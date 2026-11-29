@@ -203,8 +203,11 @@ DOMINION; it never grabs, rolls nor punches bare-handed. At the knockout the con
 camera button leave the screen for the winner's moment. No collectable swords are placed in VS arenas.
 Keyboard: 1 WITHOUT, 2 WITH, Esc back.
 
-CPU VS CPU, 8 seeds each (0.17.0, before the last damage change): armed vs Toaku 5-3 (9 blocks, 0 grabs, 0
-rolls), armed mirror 4-4 (16 / 12 blocks), unarmed vs Toaku 7-1.
+CPU VS CPU, 8 seeds each (0.17.0, final values): armed vs Toaku 6-2 (6 blocks, 0 grabs, 0 rolls, avg 52 s),
+armed vs the unarmed Dreadnought 2-6 (the grappler's 25 throws all landed — the armed CPU was mid-attack
+each time, and a started attack is never cancelled; the lost rounds were close, ~505 of 600 dealt), armed
+mirror 3-5 (10 / 13 blocks, avg 32 s), unarmed vs Toaku 7-1 — unchanged by the overhaul. Raising the
+armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
 
 ## Adding a weapon to another fighter
 
