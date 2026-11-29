@@ -308,7 +308,7 @@ export class Bohrok extends Enemy {
         T.idle = 1; this.closed = 0;
         this.turnTowards(toYaw, cfg.turnRate, dt);
         if (!pl.alive) break;
-        if (this.stateT > 0.25) this.decide(world, dist, plDist, routing);
+        if (this.stateT > 0.25 && !this.passive) this.decide(world, dist, plDist, routing);
         break;
       }
       case 'walk': {

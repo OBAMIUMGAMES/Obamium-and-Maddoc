@@ -46,6 +46,8 @@ export function createAudio() {
     unlock,
     toggleMute() { muted = !muted; return muted; },
     whoosh() { noise(0.12, 900, 0.8, 0.25); },
+    /** A blow taken on a blade: a metallic ring over a short clang (heavy: a deeper thud under it). */
+    clash(heavy = false) { tone('square', 2200, 900, 0.14, 0.18); tone('sine', 3100, 2600, 0.22, 0.12); noise(0.06, 4200, 2.2, 0.35); if (heavy) { tone('sine', 110, 50, 0.25, 0.5); noise(0.18, 500, 0.6, 0.4, 'lowpass'); } },
     hit(heavy = false) {
       tone('sine', heavy ? 140 : 190, 45, heavy ? 0.22 : 0.12, heavy ? 0.9 : 0.6);
       noise(heavy ? 0.16 : 0.08, heavy ? 1400 : 2400, 1.2, heavy ? 0.7 : 0.45);

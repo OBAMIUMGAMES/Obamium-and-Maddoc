@@ -15,9 +15,10 @@ the game knows about it is one definition, `CONFIG.weapons.<id>`:
 |---|---|
 | `owner`, `hand`, `offHand` | the fighter it belongs to; the leading hand's side; the trailing hand's |
 | `model`, `sizeFactor`, `material` | its asset; its size as a multiple of the holder's model scale; a look-dev override (the exports are matte) |
-| `grip.primary`, `grip.secondary`, `grip.inset` | where each hand holds the handle (the model's own units, +Y from the pommel to the tip); how far inside the fist the grip point sits |
+| `grip.primary`, `grip.secondary`, `grip.inset` | where each hand holds the handle by default (the model's own units, +Y from the pommel to the tip) |
 | `guard`, `blade: [base, tip]`, `thickness`, `edgeSign` | the landmarks hit detection and the trail use; which way the edge faces in the fist |
-| `grips` | the sockets, **fitted at load** from the holder's two-handed clips: on each frame of the named clip the trailing hand's grip point is measured in the leading hand's frame — the handle's axis the animator implied — and the socket puts the primary grip point in the fist with the handle along that axis and the edge along the knuckles. A grip can derive from another with a small `tweak` [pitch, yaw, roll] and hold the handle at other points (`primary` / `secondary`: the slam holds the haft at the guard and the pommel) |
+| `fist` | **the one attachment transform**, fitted at load from the holder's *closed fist* on the frames of a clip (`{ clip, from, to, frames }`): the fingers curl around the handle, so their curl planes' normal is the handle's axis (taken toward the thumb's side, where the blade comes out) and the circle they wrap is its centre — both in the hand bone's frame, so any pose will do. `offFist` (default the same clip) fits the trailing hand's own fist for its alignment on the handle |
+| `grips` | name → `{ primary, secondary, tweak? }`: every grip shares the fist's orientation and differs only in where along the handle the hands hold (the slam wide, the rest low, the block with the off hand above the lead hand), so easing between grips slides the handle through the fists and never re-seats the blade |
 | `gripBlend` | /s: the socket eases between grips; it never snaps |
 | `trail` | the blade trail's colours, sample count and life |
 | `hud` | the holder's buttons while it is held (`punch: 'SWORD'`, `grab: false`) |
@@ -27,22 +28,30 @@ the game knows about it is one definition, `CONFIG.weapons.<id>`:
 The pieces, all reusable:
 
 - `handFrame()` — a hand's axes from its finger bones (along the fingers, toward the thumb, the palm's
-  normal) and the fist's grip point. `fitGrip()` / `fitGrips()` measure the authored grip (above).
-  `socketFor()` builds the socket; `poseArmForWeapon()` poses an arm onto a weapon by arm IK with the hand
-  turned so the weapon points a given way (the armed idle is baked with it; the pickup uses it live).
+  normal). `fitFist()` measures the closed fist (above); `socketFromFist()` builds the socket — the primary
+  grip point at the fist's centre, the blade along the fist's axis, the edge along the knuckles — and
+  `fitGrips()` every grip from one fist. `poseArmForWeapon()` poses an arm onto a weapon by arm IK with the
+  hand turned so the weapon points a given way (the armed idle, the guard and the block are baked with it;
+  `offHand: true` brings the other hand onto the secondary grip at bake time too).
 - `Weapon` — the prop in its socket: `attach()` / `detach()`, `setGrip()` (eased), `captureFromWorld()`
-  (re-parent a weapon from the world without moving it a millimetre), `bladePoints()` / `primaryGrip()`
-  / `secondaryGrip()` in the world, and its `trail`.
-- `secondaryHand()` — the off hand onto the secondary grip by two-bone arm IK (`armIk.js`: the elbow
-  bends in the animated plane, the wrist meets the target, out-of-reach targets straighten the arm, the
-  hand keeps its animated orientation: no wrist twist), blended in by a weight.
-- `bladeSweepHits()` / `SweepStrike` — swept blade hits: the blade's segment last frame and this frame,
-  substepped (a 125 m/s tip never tunnels), against each enemy's body on the ground plane, with a vertical
-  band from the attacker's feet up to the blade (a sweep over a 1.7 m Bohrok still lands — the same rule
-  as Dreadnought's punches); one hit per enemy per swing; a blade that has not moved strikes nothing
-  (standing against an enemy with the sword out never hurts); hits are knocked outward from the attacker.
-- `BladeTrail` — a ribbon between the blade's base and tip over its last positions, fading with age,
-  additive purple; one draw while it shows, nothing when empty.
+  (re-parent a weapon from the world without moving it a millimetre), `reclaimProp()` (the prop back after it
+  was shown planted), `bladePoints()` / `primaryGrip()` / `secondaryGrip()` / `handleAxis()` in the world, and
+  its `trail`.
+- `secondaryHand()` / `offHandToGrip()` — the off hand onto the secondary grip: its fist's centre to the grip
+  point by two-bone arm IK (`armIk.js`: the elbow bends in the animated plane, the wrist meets the target,
+  out-of-reach targets straighten the arm) and **the hand turned so its own fist wraps the handle** (the
+  weapon's rotation less the off hand's socket), two passes; blended in by a weight.
+- `bladeSweepHits()` / `SweepStrike` — swept blade hits: the blade's centre line last frame and this frame,
+  substepped (a fast tip never tunnels), against each enemy's body on the ground plane (`pad`: the blade's
+  thickness), and in height the blade's band — its lowest point less `bottom`, its highest plus `top` — must
+  overlap the enemy's body: a blade raised over an enemy's head misses, one at a giant's waist still catches a
+  short enemy (`bottom` 1.1 m for the greatsword: it is a metre wide). One hit per enemy per swing; a blade
+  that has not moved strikes nothing; hits are knocked outward from the attacker.
+- `BladeTrail` — a curved energy ribbon: the base and tip recorded every frame, Catmull-Rom interpolated
+  between records (3 steps each), 4 columns across the blade from faint near the guard to bright at the tip,
+  every row fading with age; additive, one draw while it shows.
+- `DroppedWeapon` — a weapon let go of (its holder knocked out): it leaves the hand where it was and falls
+  flat onto the sand (no physics: it never pushes a body, the ragdoll never feels it).
 - `WeaponPickup` — the weapon standing in the ground (tilted, the blade buried), its glow and embers,
   the grip point in the world, `near(fighter)`; `pickManifestSpot()` — a random valid spot: in range of the
   player, inside the arena, on his level and a straight walk away, clear of walls / obstacles, not under
@@ -64,47 +73,85 @@ roughness 0.42 (the export is matte). The four sword clips were added to `assets
 (`tools/build-character.mjs --keep-textures`, since the base exports are no longer at hand): Attack,
 Heavy_Hammer_Swing, Sword_Parry_Backward, Sword_Shout — all on his 66-joint rig, verified.
 
-**In the hand.** Fitted grips (`CONFIG.weapons.greatsword.grips`): `default` from the Attack clip (the
-trailing hand 0.18 model units from the leading one along the hand's −Z, spread 5 cm: a steady two-handed
-grip), `heavy` from the slam clip (0.62 apart: the haft held at the guard and the pommel), `rest` = default.
-The off hand meets the handle by IK in every two-handed moment (the chop, the slam, the guard, the kick);
-it is free in the one-handed ones (the shoulder rest, the parry, the shout, the scream).
+**In the hand (0.17.0 — the root cause of the "sword on the wrist" look).** 0.16's sockets were fitted from
+the *hands' relative position* on the Attack clip; measured, that axis ran almost straight through the palm
+(its dot with the palm normal −0.95: the clip's hands are stacked back-to-palm, not along a handle), so the
+sword stuck out of the back of the hand. The socket is now fitted from the **closed fist itself**
+(`fist: { clip: 'SwordHeavy', from: 0.2, to: 1.7 }`): on the heavy clip the fingers curl 171° around an
+axis of (−0.59, −0.07, 0.80) in the right hand's frame, a 4.6 cm handle centred 12.4 cm up the hand — the
+same fist pose (to 11°) as every other sword clip, including the spin upload — so there is one authoritative
+attachment transform, and the grips only slide along the handle (`default` .47 / .27, `heavy` .56 / .10,
+`rest` .40 / .27, `block` .35 / .55). The off hand meets the handle by IK in every two-handed moment (the
+spin, the slam, the guard, the kick, the block), its fist turned to wrap the handle; it is free in the
+one-handed ones (the shoulder rest, the shout). Debug: `window.__game.debugWeapon(true)` draws both hands'
+frames, the fists' centres, the pivot and grip points, the blade, the recent sweep (red while it can strike),
+struck enemies and the block's coverage; `window.__game.lab({ dummies })` is an isolated animation
+environment (no waves, passive Bohrok dummies).
 
 **Armed idle (the reference image).** Baked at load (`breathLoops.SwordIdle`): the upright stand-up frame
-with a wide stance and the chest up; the **right arm solved by IK** so the fist sits in front of the right
-pectoral and the hand is turned so the blade points up and back over the right shoulder (`arm.palm`,
-`arm.aim`, `arm.roll` in his own frame), the fingers closed on the handle from a two-handed frame of the
-Attack clip; the left arm loose at his side; breathing moves the chest and the sword arm a little. The
-blade crosses behind his head, the pommel below the fist — the closest stable approximation of the
-reference. The two-handed **guard** (`SwordGuard`) is the Attack clip's ready stance, breathing.
+with a wide stance and the chest up; the **right arm solved by IK** (`arm.palm`, `arm.aim`, `arm.roll` in
+his own frame) so the fist is raised beside the jaw, the sword's flat rests 8–10 cm over the right pauldron
+and the blade climbs up and to the left behind his head — a spec found by a clearance search over the
+skinned mesh (`/tmp` tools; the blade box against the head, horns, pauldron and chest: no vertex inside it),
+the closest pose to the reference that this model's horns and pauldrons allow; the fingers closed on the
+handle from the heavy clip; the left arm loose at his side; breathing moves the chest and the sword arm a
+little. The two-handed **guard** (`SwordGuard`) is a baked upright ready stance of his own (feet wide, a
+slight crouch, both hands on the handle before his right hip, the blade forward and up), not the Attack
+clip's crouched first frame any more.
 
-**Stances.** The sword rests on his shoulder (one hand) until combat: a blow of his, a hit taken, a locked
-target or an enemy within 11 m puts him in the guard for 4 s, eased over ~0.2 s; walking and running
-keep the stance's arms (an arm layer over the gait: `bonePoses.SwordRestArms` / `SwordGuardArms`), so the
-sword stays on the shoulder or in both hands while he moves. Nothing snaps: the socket eases between grips,
-the stances cross-fade, the layer and the IK blend.
+**Stances.** The sword rests on his shoulder until he acts: a blow of his, a block or a hit taken puts him in
+the guard, and **1.6 s after the action ends** (the clock runs from its end) he returns to the shoulder rest
+by himself — an enemy nearby or a locked target never holds him in the guard. Walking and running keep the
+stance's arms (an arm layer over the gait: `bonePoses.SwordRestArms` / `SwordGuardArms`), so the sword stays
+on the shoulder or in both hands while he moves. Nothing snaps: the socket eases between grips, the stances
+cross-fade, the layer and the IK blend (the left hand visibly reaches the handle over ~0.3 s).
 
 **Moveset** (`CONFIG.dreadnought.sword`; the state names are his usual ones, so cooldowns, the CPU's
 perception and the HUD need no new cases):
 
 | Move | Clip | Numbers |
 |---|---|---|
-| SWORD tap — the chop | Attack 0.25→2.0 s at 1.35×: an overhead two-handed chop landing 4–5 m ahead; the blade swept over clip 0.98–1.17 s; trail 0.8–1.35 s | 34 damage (punches 20 / 36), reach 5.4 m, knockback 9, cooldown 0.7 s |
-| SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s (the blade drawn back over the shoulder); released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s: a purple shockwave that strikes everyone within 3.4 m of the impact, the sand cracked, the screen shaken | 72 damage, reach 5.6 m, knockback 16, lift 12 (launches); the impact 36 / 14 / 8; cooldown 1.9 s |
-| KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
-| DODGE | Sword_Parry_Backward at 1.4×: the blade up in guard, a hop straight back of ~2.7 m (walls stop it) | invulnerable 0.06–0.5 s, cooldown 0.5 s |
-| GRAB | none: the button is hidden, the press dropped, `canAttack('grab')` false, the CPU never considers it | — |
+| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the sword raised over his right shoulder, whipped over his head and slashed low from his left across the front and out to his right while the body turns a full circle (the clip's own pivot); the blade swept over clip 0.84–1.9 s; no tracking turn, lunge or lock-on steering (`spin`); after the slash the sword arm is swung down about the shoulder (`lower`, keyed on clip s) so the follow-through runs at waist height | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
+| SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s; released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s (a purple shockwave striking everyone within 3.4 m, the sand cracked); then the clip's last frame is **held 0.5 s** (`recover`: nothing can start) | 78 damage, reach 5.6 m, knockback 16, lift 13 (launches / knocks down); the impact 36 / 14 / 8; cooldown 3.2 s |
+| KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands before him (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
+| BLOCK (hold) | a baked braced stance (`SwordBlock`: knees bent, feet wide, the torso leaning in, the blade a diagonal wall before his chest with its flat to the enemy, both hands on the handle, breathing); a procedural flinch on every blow taken | below |
+| GRAB / DODGE | none: GRAB hidden and dropped, no roll; the DODGE button reads BLOCK | — |
 | INSATIABLE DOMINION | as before; ×1.5 on every sword blow | — |
 | Victory (VS) | Sword_Shout's first 2.5 s: the sword raised, the roar; the results wait for it | — |
 
-A tap never fires the slam and a hold never fires a chop first (the existing tap-vs-hold logic). The HUD's
-PUNCH button reads **SWORD** (gold) while he holds it; GRAB is gone. Health, meter, dodge and the no-heal
-rule are untouched; a new horde run and every VS match start from the chosen configuration (fighters are
-built fresh; nothing carries over).
+**The spin's coverage, measured** (the lab, rings of passive Bohrok): at 3.5 m the blade's real path strikes
+every dummy within ±60° of his facing, at 5 m within ±30°; 3.6 m-tall targets at 4 m the same ±60°. The
+uploaded clip raises the sword overhead during the turn and swings it from the upper left down across the
+front, so **enemies directly behind him are not in the blade's path** (the only pass behind him is the
+overhead one, 4–5 m up); the arm correction brings the follow-through down over his right side. A true
+waist-height circle would need a different clip or a procedural arm layer replacing the clip's wind-up.
+
+**BLOCK** (`CONFIG.dreadnought.sword.block`; armed only — unarmed he keeps his dive roll): **hold** the
+button: the guard comes up over ~0.23 s and stays while the button is down (a tap: at least 0.15 s, then
+down again — never a toggle), at most 4 s, then a 5 s cooldown; the button must come up before another block
+(no re-arming by holding on). Planted (no walking; he turns with a lock). Frontal blows (within 140° of his
+facing) lose 80% of their damage (heavy ones 60%), 75% of their knockback and never stagger him; a heavy blow
+also costs 1 s of the hold, and one that drives the hold past 4 s crushes the guard (he staggers). A frontal
+grab whiffs on him. Blows from behind or outside the angle land in full and break the guard; **unblockable**
+ones (Sidorak's charge) always do. Every blow taken on the blade: purple and gold sparks and a flash at the
+blade, a metallic clash (`audio.clash`), a shudder, hit-stop, the recoil flinch (torso and arms). The HUD's
+BLOCK button shows the hold used, then the cooldown, as its wedge. Keyboard: Shift held.
+
+**Hitstun that wears off** (every clip fighter, `CONFIG` STAGGER): a blow within 1.4 s of the last shortens
+the stagger by 0.72 each time (never under 45% of hurtTime), and the 4th blow in a row ends with a 0.35 s
+breather (invulnerability) — a fighter under a rain of blows can always block, step away or strike back;
+no blow is armoured by it.
+
+**Tracking.** Armed moves turn toward their target at 4.5 rad/s (his fists 9); the slam commits to its line
+once the wind-up is over (no steering through the swing); the spin never turns. The kick tracks as before.
 
 **Hit detection** never reuses the punch volumes: the blade's base and tip are read off the socket every
-frame of the active window and swept (above). Sidorak, Bohrok of any height and the VS fighters are all
-struck through the same `hitEnemy`.
+frame of the active window and swept (above), the same rule in the horde and in VS; the trail and the
+hitboxes read the same two points. Every sword hit: sparks, a purple flash, hit-stop (35 / 60 ms), a shake,
+the hit sound; the slam's ground impact alone cracks the sand (a pooled decal: at most a few, fading).
+
+**Knocked out with the sword** (VS): he lets go of it as he falls — it leaves the hand where it was and
+settles flat on the sand beside him over 0.45 s; the ragdoll is never pushed by it.
 
 ## The wave-5 manifestation (horde, Dreadnought only, once per run)
 
@@ -140,15 +187,24 @@ untouchable, his health and meter are unchanged, and INSATIABLE DOMINION's clock
 
 Picking Dreadnought in either slot opens **SELECT WEAPON CONFIGURATION** (his purple and gold): WITHOUT
 SWORD / WITH SWORD. The choice is stored per slot (independent in a mirror match), his existing throne
-cinematic plays (the sword appears in his hand with a purple pulse once he stands, at 2.95 s — delayed
-attachment: nothing interferes with the stand-up), and the select screen returns with the tag (WITH
-GREATSWORD / WITHOUT SWORD; the intro's nameplate shows it too). He enters the fight with the configuration
-already in force. The armed CPU has its own personality (`CONFIG.vs.ai['dreadnought:greatsword']`): the same
-juggernaut at the blade's reach — chops from range, the slam on openings, kicks when the opponent is inside
-half the sweep's reach (`closeKick`), the guard hop from heavy blows and out of hitstun (`hurtDodge`: a jab
-that landed before he saw it is answered with the hop, which cancels the hurt state), INSATIABLE DOMINION; it
-never grabs (no grab in its moveset) nor punches bare-handed (the button is the same, the move is the
-sword's). No collectable swords are placed in VS arenas. Keyboard: 1 WITHOUT, 2 WITH, Esc back.
+cinematic plays — **with the sword standing point-down beside the throne from the first frame, his right
+hand on its handle** (`sword.cinematic`: a planted pickup prop and arm IK while he sits and rises); once he
+stands (2.95 s) he lifts it onto his shoulder over 0.85 s (the socket eases from where it stood to the
+resting grip while the arm rises from the handle to the resting pose) — nothing materialises, nothing
+teleports, nothing crosses the throne; a skip puts it on his shoulder at once — and the select screen
+returns with the tag (WITH GREATSWORD / WITHOUT SWORD; the intro's nameplate shows it too). He enters the
+fight with the configuration already in force. The armed CPU has its own personality
+(`CONFIG.vs.ai['dreadnought:greatsword']`): the same juggernaut at the blade's reach — spins from range, the
+slam on openings (`heavy` 0.5, `counter` 0.85: on recoveries rather than at random), kicks when the opponent
+is inside half the sweep's reach (`closeKick`), **the BLOCK held against blows it sees coming** (`dodge`
+0.55: pressed and held on `dodgeHeld` until the opponent's swing has passed, at most ~1.3 s; the fighter's
+own 4 s / 5 s limits bind it too), a little more repositioning (`moveFreq` 0.5, `retreat` 0.12), INSATIABLE
+DOMINION; it never grabs, rolls nor punches bare-handed. At the knockout the controls, the lock-on and the
+camera button leave the screen for the winner's moment. No collectable swords are placed in VS arenas.
+Keyboard: 1 WITHOUT, 2 WITH, Esc back.
+
+CPU VS CPU, 8 seeds each (0.17.0, before the last damage change): armed vs Toaku 5-3 (9 blocks, 0 grabs, 0
+rolls), armed mirror 4-4 (16 / 12 blocks), unarmed vs Toaku 7-1.
 
 ## Adding a weapon to another fighter
 
@@ -172,37 +228,44 @@ sword's). No collectable swords are placed in VS arenas. Keyboard: 1 WITHOUT, 2 
    `tests/unit/vs/weapon-variants.test.mjs` show the patterns (fake rigs with finger bones, a sword arc on
    the fake mixer so sweeps land).
 
-## Tests (34, in `npm test`)
+## Tests (43, in `npm test`)
 
 - `anim/arm-ik` (5): the wrist on reachable targets, straightening toward unreachable ones, a hand's point
   placed, blends, world-space bone rotation.
-- `weapons/weapon` (13): hand frames and sockets; the authored grip measured and derived; the weapon in the
-  hand (eased between grips, never a snap; detached clean); a capture from the world keeps the exact world
-  transform, then eases home, or is held by a scene; swept hits (through / aside / beyond / above /
-  substepped), every enemy once, knocked outward, a still blade never hurts; the trail; the pickup in the
-  ground and its reach; manifest spots (random, in range, on the level, clear of the pillar and of everyone,
-  none when boxed in); attraction and area strikes; an arm posed onto a weapon.
-- `fighters/dreadnought-sword` (11): equipping keeps health / meter / cooldowns and tells the HUD; no grab while
-  armed (unarmed still grabs); tap = chop, never the slam; hold = slam, never a chop first; the chop sweeps
-  several enemies once each with the sword's damage and a still blade hurts nobody; the slam launches and
-  its impact strikes around the point; the armed cooldowns; the kick kept; the parry hop with its window;
-  the stances ease without a snap; DOMINION ×1.5 on the sword; the armed victory; a hit taken engages the
-  guard, a cinematic reset keeps the sword.
+- `weapons/weapon` (14): hand frames; the fist fitted from curled fingers (axis, centre, radius; straight
+  fingers fall back to the hand convention); the socket from the fist (grip at the centre, blade along the
+  axis, edge along the knuckles, edgeSign, tweak); one orientation for every grip, sliding along the handle,
+  the off hand's socket; the weapon in the hand (eased between grips, never a snap; detached clean); a capture
+  from the world keeps the exact world transform, then eases home, or is held by a scene; swept hits (through
+  / aside / beyond / over a short enemy's head / under a flyer / substepped; a low sweep catches a short one),
+  every enemy once, knocked outward, a still blade never hurts; the curved trail; the pickup in the ground;
+  manifest spots; attraction and area strikes; an arm posed onto a weapon.
+- `fighters/dreadnought-sword` (12): equipping keeps health / meter / cooldowns and tells the HUD; no grab while
+  armed (unarmed still grabs); tap = the spin, never the slam; hold = the slam, never a spin first; the spin
+  sweeps several enemies once each with the sword's damage and a still blade hurts nobody; the slam launches
+  and its impact strikes around the point; the armed cooldowns; the kick kept; BLOCK: a hold raises the guard
+  (never a roll), release or the limit lowers it, then the cooldown, a tap is no toggle, the latch, unarmed the
+  roll; blows on the guard (80% / 60% cut, no stagger, from behind in full and the guard broken, unblockable
+  through, heavy blows crushing it); the stances ease and return to rest by themselves; DOMINION ×1.5; the armed
+  victory; a hit taken engages the guard, a cinematic reset keeps the sword.
+- `fighters/stagger` (4): hitstun wears off blow by blow, never under the floor, in full again after a pause;
+  the breather after the chain; the slam's recovery tail and cooldown; the dropped sword on a knockout.
 - `ui/weapon-event` (2): the manifestation's phases, camera, effects, the pickup placed and dropped in; the
-  pickup scene — turned, stepped, gripped at 1.8 s with the sword not jumping, armed and resting at the end
-  in 4–6 s, untouchable, health and meter unchanged, the camera in / held / out.
+  pickup scene (unchanged).
 - `vs/weapon-variants` (4): a mirror match with one armed slot (own moveset and personality each); the armed
-  CPU never presses GRAB and chops, slams and kicks; the chop lands on Toaku in a duel; the armed CPU hops out
-  of hitstun (`hurtDodge`) after its reaction time, which the fighter honours from the hurt state.
+  CPU never presses GRAB and spins, slams and kicks; the spin lands on Toaku in a duel; the armed CPU meets an
+  attack it sees with the BLOCK held, never a roll, and lets go once the blow has passed.
+- `vs/ai`, `vs/dodge` and the rest of the suite (368 in all) run unchanged, with the diminishing hitstun in force.
 
 ## Limits
 
-- The uploads cover four sword clips. **Not supplied:** sword walking, running, a victory or a taunt of
-  their own, a sword idle. The gait keeps the walking_2 / Run_03 legs with the stance's arms layered over
-  them; the victory is the first 2.5 s of Sword_Shout; the idle is the baked reference pose.
-- Both uploaded attack clips are **overhead** blows (the "Attack" is a vertical chop, not a horizontal
-  sweep): multiple hits come from everything standing in the blade's line and, for the slam, its ground
-  impact. The trail follows the real blade, so it is a vertical arc.
-- The sword follows the hand through the ragdoll, the scream and the throne stand-up as the clips move it
-  (it may pass through the cape or the sand for a moment); Sword_Shout's forward step is stripped (played in place).
-- The grip fit is a best fit per clip (a 5–6 cm spread between frames); the off hand's IK covers the rest.
+- **Not supplied:** sword walking, running, a victory or a taunt of their own, a sword idle, a block. The
+  gait keeps the walking_2 / Run_03 legs with the stance's arms layered over them; the victory is the first
+  2.5 s of Sword_Shout; the idle, the guard and the block are baked poses from his skeleton (arm IK), not clips.
+- The spin covers the front and his right (above); nothing behind him at a reachable height — the upload's
+  own path. The arm correction after the slash is a procedural change to that clip (documented, keyed in config).
+- The dodge is gone while armed by design; without a grab or a roll the armed duellist leans on reach, the
+  block and the slam's knockdown. Balance against a grappler is tuned by CPU VS CPU runs, not by play on a phone.
+- Frame rate on a phone, the feel of the hold-to-block on touch, and the look on a real GPU remain untested here.
+- The rest pose is a clearance-searched approximation of the reference: the reference's sword is far longer
+  than the model's, so the blade ends above and behind his head rather than far out to his left.

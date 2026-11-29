@@ -1,5 +1,5 @@
 // DREADNOUGHT armed with the GREATSWORD (src/js/dreadnought.js `sword`, src/js/weapons.js): equipping keeps his
-// health and meter; no grab while armed; SWORD tap = the chop (one attack per press, never the slam too), SWORD
+// health and meter; no grab while armed; SWORD tap = the spin (one attack per press, never the slam too), SWORD
 // held = the slam; the blade is swept frame by frame (several enemies, once each; a still blade never hurts);
 // the armed cooldowns; the kick kept; the armed dodge is a guard hop back with an evasion window; the stances
 // ease; INSATIABLE DOMINION multiplies sword damage; the armed victory; a fresh fighter is unarmed.
@@ -70,7 +70,7 @@ test('no grab while armed: the press is dropped, canAttack refuses, nothing is e
   const { f, world } = setup(true);
   world.enemies.push(enemy(0, 2.4));
   assert.ok(!f.canAttack('grab'));
-  assert.deepEqual(f.armedMoves, { grab: false });
+  assert.deepEqual(f.armedMoves, { grab: false, dodge: false, block: true });
   const st = run(f, world, secs(2), { grab: true });
   assert.ok(!st.includes('grab'), 'never the grab state');
   assert.equal(f.held, null);
@@ -95,14 +95,14 @@ test('SWORD tapped: the chop (Attack clip), one attack per press; held: the slam
   assert.ok(h.f.weights.SwordHeavy > 0 || hs.filter((s) => s === 'uppercut').length > 10);
 });
 
-test('the chop sweeps the blade: enemies in its path are struck once each, with the weapon\'s damage; a still blade hurts nobody', () => {
+test('the spin sweeps the blade: enemies in its path are struck once each, with the weapon\'s damage; a still blade hurts nobody', () => {
   const { f, world } = setup(true);
-  const near = enemy(-0.5, 3.0), far = enemy(-0.9, 4.7), aside = enemy(5, 3); // the fake chop comes down a little to his right
+  const near = enemy(-0.5, 3.0), far = enemy(1.1, 3.4), aside = enemy(0, 6.5); // the fake spin sweeps across the front, the blade ahead of the hand
   world.enemies.push(near, far, aside);
   run(f, world, secs(2.5), { punch: true });
   assert.equal(near.hits, 1, 'the near one, once');
-  assert.equal(far.hits, 1, 'the far one in the blade\'s line, once');
-  assert.equal(aside.hits, 0, 'the one beside the path');
+  assert.equal(far.hits, 1, 'the one on the other side of the sweep, once');
+  assert.equal(aside.hits, 0, 'the one beyond the blade');
   assert.equal(world.log.hits[0].dmg, S.light.hits[0].damage);
   assert.ok(f.combo >= 2, 'the hits count for the combo');
   // standing against an enemy with the sword out: nothing
@@ -141,24 +141,78 @@ test('the armed cooldowns are the sword\'s: the chop again only after its cooldo
   assert.ok(world.log.hits.some((h) => h.dmg === C.kick.damage), 'the kick\'s own damage');
 });
 
-test('the armed dodge: a guard hop straight back with an evasion window, then the dodge cooldown', () => {
+test('BLOCK while armed: a hold raises the guard (never a roll), release or the time limit lowers it, then its cooldown; a tap is no toggle', () => {
+  const B = S.block;
   const { f, world } = setup(true);
-  f.pos.set(0, 0, 0);
-  const st = run(f, world, secs(1.2), { dodge: true });
-  assert.equal(st[0], 'dodge');
-  assert.ok(f.pos.z < -1.5, `hopped back ${f.pos.z.toFixed(2)} m`);
-  assert.ok(Math.abs(f.pos.x) < 0.3, 'straight back');
+  // held: up for as long as the button is down
+  const st = run(f, world, secs(1.0), { dodge: true }, { dodgeHeld: true });
+  assert.ok(!st.includes('dodge'), 'no roll while armed');
+  assert.equal(st[0], 'block', 'the guard comes up at once');
+  assert.equal(f.state, 'block');
+  assert.ok(f.weapon.grip === f.weapon.grips.block, 'the block grip');
+  assert.ok(f.dodgeCooldownFrac() > 0.2 && f.dodgeCooldownFrac() < 0.3, 'the button shows the hold used');
+  // released: down within a few frames, the cooldown running, the button wedge now the cooldown's
+  run(f, world, secs(0.2));
   assert.equal(f.state, 'idle');
-  assert.ok(f.dodgeCool > 0 && f.dodgeCool <= S.dodge.cooldown);
-  // the evasion window: a blow during it misses
+  assert.ok(f.blockCool > B.cooldown - 0.25 && f.blockCool <= B.cooldown, `cooling ${f.blockCool.toFixed(2)}`);
+  assert.ok(f.dodgeCooldownFrac() > 0.9);
+  // held again at once: nothing until the cooldown has run out
+  assert.ok(!run(f, world, secs(0.5), { dodge: true }, { dodgeHeld: true }).includes('block'));
+  run(f, world, secs(B.cooldown));
+  assert.ok(f.blockCool === 0 && f.blockReady);
+  // a tap: the guard comes up for its minimum and down again (no toggle)
+  const t = run(f, world, secs(0.8), { dodge: true });
+  assert.equal(t[0], 'block');
+  assert.ok(t.filter((x) => x === 'block').length <= secs(B.minHold) + 2 && f.state === 'idle', 'down again by itself');
+  // the time limit: a hold longer than maxHold ends by itself, and holding on does not start another
   const g = setup(true);
-  run(g.f, g.world, 1, { dodge: true });
-  run(g.f, g.world, secs(S.dodge.invuln[0] / S.dodge.speed + 0.05));
-  const hp = g.f.hp;
-  assert.ok(!g.f.takeHit(30, 0, 5, g.world), 'the blow went through the hop');
-  assert.equal(g.f.hp, hp);
+  const h = run(g.f, g.world, secs(B.maxHold + 1.5), { dodge: true }, { dodgeHeld: true });
+  const up = h.filter((x) => x === 'block').length;
+  assert.ok(Math.abs(up - secs(B.maxHold)) <= 2, `held ${up} frames of ${secs(B.maxHold)}`);
+  assert.equal(g.f.state, 'idle');
+  assert.ok(g.f.blockLatch, 'the button must come up before another block');
+  run(g.f, g.world, 2, {}, { dodgeHeld: false });
+  assert.ok(!g.f.blockLatch);
+  // unarmed: the roll as ever
+  const u = setup(false);
+  assert.equal(run(u.f, u.world, 3, { dodge: true })[0], 'dodge');
 });
-
+test('a blow on the guard: frontal light blows lose 80% and heavy ones 60% without a stagger; a blow from behind lands in full and breaks the guard; unblockable ones always land', () => {
+  const B = S.block, R = B.reduce;
+  const { f, world } = setup(true);
+  f.pos.set(0, 0, 0); f.facing = 0; // facing +Z
+  run(f, world, secs(0.3), { dodge: true }, { dodgeHeld: true });
+  assert.equal(f.state, 'block');
+  let hp = f.hp;
+  assert.equal(f.takeHit(50, 0, 5, world), true, 'landed (on the blade)');
+  assert.equal(hp - f.hp, Math.round(50 * (1 - R.light)), 'a fifth gets through');
+  assert.equal(f.state, 'block', 'no stagger');
+  assert.ok(f.blockRecoil > 0, 'the flinch');
+  run(f, world, secs(0.7), {}, { dodgeHeld: true }); // past the invulnerability frames
+  hp = f.hp;
+  f.takeHit(50, 2, 4, world, { heavy: true }); // from the front-left, heavy
+  assert.equal(hp - f.hp, Math.round(50 * (1 - R.heavy)));
+  assert.equal(f.state, 'block');
+  // from behind: the full blow, the guard broken
+  run(f, world, secs(0.7), {}, { dodgeHeld: true });
+  hp = f.hp;
+  f.takeHit(30, 0, -5, world);
+  assert.equal(hp - f.hp, 30);
+  assert.ok(f.state === 'hurt' && f.blockCool > 0, 'staggered, the block cooling');
+  // unblockable: through the guard (Sidorak's charge)
+  const g = setup(true);
+  run(g.f, g.world, secs(0.3), { dodge: true }, { dodgeHeld: true });
+  hp = g.f.hp;
+  g.f.takeHit(40, 0, 5, g.world, { heavy: true, unblockable: true });
+  assert.equal(hp - g.f.hp, 40);
+  assert.equal(g.f.state, 'hurt');
+  // heavy blows wear the hold down: enough of them crush the guard
+  const k = setup(true);
+  run(k.f, k.world, secs(0.3), { dodge: true }, { dodgeHeld: true });
+  let crushed = false;
+  for (let i = 0; i < 6 && !crushed; i++) { run(k.f, k.world, secs(0.6), {}, { dodgeHeld: true }); k.f.takeHit(20, 0, 5, k.world, { heavy: true }); crushed = k.f.state !== 'block'; }
+  assert.ok(crushed, 'the guard gives way under repeated heavy blows');
+});
 test('the stances ease: the two-handed guard after a blow, back to the shoulder rest once calm; no snap', () => {
   const { f, world } = setup(true);
   assert.equal(f.stanceW, 0);
@@ -171,10 +225,13 @@ test('the stances ease: the two-handed guard after a blow, back to the shoulder 
   assert.ok(f.stanceW < 0.05, `at rest again (${f.stanceW.toFixed(2)})`);
   assert.ok(f.weapon.grip === f.weapon.grips.rest, 'the resting grip');
   assert.ok(Math.max(...deltas) < 0.12, `eased: largest step ${Math.max(...deltas).toFixed(3)}`);
-  // an enemy near keeps him in the guard
+  // an enemy near does not hold him in the guard; a hit taken does
   world.enemies.push(enemy(0, 6));
   run(f, world, secs(1.5));
-  assert.ok(f.stanceW > 0.8);
+  assert.ok(f.stanceW < 0.05, 'still at rest beside an enemy');
+  f.takeHit(5, 0, 5, world);
+  run(f, world, secs(1.0));
+  assert.ok(f.stanceW > 0.8, 'in the guard after a blow taken');
 });
 
 test('INSATIABLE DOMINION while armed: the scream, the aura, sword damage x1.5', () => {

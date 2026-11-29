@@ -36,7 +36,7 @@ export function rngFrom(seed = 1) {
 
 /** A blank input frame (nothing pressed). */
 export function idleInput() {
-  return { moveX: 0, moveY: 0, camDX: 0, punch: false, punchHeld: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false };
+  return { moveX: 0, moveY: 0, camDX: 0, punch: false, punchHeld: false, kick: false, grab: false, jump: false, dodge: false, dodgeHeld: false, special: false, overflow: false };
 }
 
 /** Stick values that make a fighter updated with camYaw = 0 head for world yaw `yaw`. */
@@ -98,7 +98,8 @@ export function movesOf(f, buttons) {
     grab: B.grab && c.grab && !(A && A.grab === false) ? { reach: c.grab.assist ? c.grab.assist.select + c.radius : c.grab.range } : null,
     special: B.special ? (c.rage ? 'rage' : 'meter') : null,
     specialReach: c.special && c.special.reach ? c.special.reach + (c.special.advanceSpeed || 0) * 0.6 : 0,
-    dodge: B.dodge ? 'dodge' : null,
+    dodge: B.dodge && !(A && A.dodge === false) ? 'dodge' : null,
+    block: !!(A && A.block), // a held guard (Dreadnought's greatsword block): pressed and held on `dodgeHeld`
     overflow: !!(B.overflow && c.overflow),
     jump: B.jump === 'JUMP',
     slam: !!c.slam && B.jump === 'JUMP',
@@ -149,7 +150,8 @@ export class CombatAI {
     this.hpSeen = [this.self.hp, this.foe.hp];
     this.circleDir = this.rng() < 0.5 ? 1 : -1;
     this.stuck = { t: 0, x: this.self.pos.x, z: this.self.pos.z };
-    this.stats = { approach: 0, retreat: 0, circle: 0, wait: 0, punch: 0, combo: 0, heavy: 0, kick: 0, grab: 0, slam: 0, special: 0, overflow: 0, dodge: 0, evade: 0 };
+    this.stats = { approach: 0, retreat: 0, circle: 0, wait: 0, punch: 0, combo: 0, heavy: 0, kick: 0, grab: 0, slam: 0, special: 0, overflow: 0, dodge: 0, evade: 0, block: 0 };
+    this.guardUntil = -1; // the greatsword block: held until this time (and while the opponent still swings)
     Object.assign(this.input, idleInput());
   }
 
@@ -161,7 +163,8 @@ export class CombatAI {
   update(dt, active = true) {
     const inp = this.input, S = this.self, F = this.foe;
     inp.moveX = 0; inp.moveY = 0; inp.punch = false; inp.kick = false; inp.grab = false; inp.jump = false; inp.dodge = false; inp.special = false; inp.overflow = false;
-    if (!active || !S.alive || !F.alive) { inp.punchHeld = false; return inp; }
+    inp.dodgeHeld = false;
+    if (!active || !S.alive || !F.alive) { inp.punchHeld = false; this.guardUntil = -1; return inp; }
     // its own ENERGY OVERFLOW activation plays out: no commands until it is over
     if (S.state === 'overflow') { inp.punchHeld = false; this.intent = { kind: 'wait', at: this.t, until: this.t }; return inp; }
     this.t += dt;
@@ -170,6 +173,13 @@ export class CombatAI {
     const seen = this.seen;
     const free = this.isFree();
     this.react(seen, free);
+    // the guard held: the button stays down while the opponent is still swinging (a reaction time late), at
+    // most until guardUntil, never past the block's own limit (the fighter drops it); then it is let go
+    if (this.guardUntil >= 0) {
+      const over = this.t >= this.guardUntil && !seen.attacking;
+      if (over || S.state === 'hurt' || (S.state !== 'block' && this.t > this.guardStart + 0.3)) this.guardUntil = -1;
+      else { inp.dodgeHeld = true; this.intent = { kind: 'wait', at: this.t, until: this.t + 0.1 }; }
+    }
     this.execute(seen);
     this.thinkT -= dt;
     // an evade or a turn toward the opponent before an attack runs to its end (the turn takes at most
@@ -256,6 +266,16 @@ export class CombatAI {
     // the roll carries a body far: a fighter that keeps its distance (a counter-puncher) rolls away from
     // heavy blows and grabs, and side-steps light ones so it stays close enough to punish the miss
     const heavy = HEAVY_STATES.has(seen.state);
+    // a held guard (the greatsword block) answers the attack instead of a roll: up now, down once the blow has passed
+    if (this.moves.block && !breakOut) {
+      if (S.blockReady === false) return;
+      this.press('dodge'); this.input.dodgeHeld = true;
+      this.guardStart = this.t;
+      this.guardUntil = this.t + 0.45 + (heavy ? 0.5 : 0) + this.rng() * 0.35;
+      this.stats.block++;
+      this.intent = { kind: 'wait', at: this.t, until: this.t + 0.2 };
+      return;
+    }
     const roll = breakOut || (canDodge && (heavy || (P.spacing || 0) <= 0.5));
     if (roll) {
       this.press('dodge');

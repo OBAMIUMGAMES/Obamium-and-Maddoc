@@ -54,36 +54,33 @@ test('the armed warlord\'s chop lands on Toaku in a duel (the swept blade agains
   assert.ok(D.log.hits.filter((h) => h.from === 0).length === 1, 'once per swing');
 });
 
-test('the armed CPU hops out of hitstun: a blow that landed before it was seen is answered with the guard hop (hurtDodge)', () => {
-  // the CPU sees the opponent's attack a reaction time late; a quick jab has landed by then and the warlord is
-  // in hitstun — not free, so the ordinary reaction gives up. With `hurtDodge` he spends the hop to break out,
-  // which his fighter honours from the hurt state. The unarmed profile (no knob) stays put.
-  const run = (variant, profile) => {
-    const D = duel(['dreadnought', 'toaku'], { type: 'cvc', seed: 3, scripted: [false, true], variants: [variant, null] });
-    const [W, T] = D.fighters, ai = D.ctrls[0].ai;
-    ai.p = { ...ai.p, dodge: 0, ...profile }; // no ordinary reaction dodge: only the break-out can press it
-    D.place(0, 0, 0, 0).place(1, 0, 2.5, Math.PI);
-    // the CPU has been watching an idle opponent (its perception memory is warm, as in a fight)
-    for (let k = 0; k < secs(0.5); k++) ai.update(dt, true);
-    // Toaku's jab lands: hitstun, within the warlord's seen distance; Toaku is still in his punch
-    W.vsReceive(10, 0, -1, 2, 0, 0.5, D.worlds[0]);
-    assert.equal(W.state, 'hurt');
-    T.state = 'punch'; T.hitDone = false;
-    let pressedAt = -1;
-    for (let k = 0; k < secs(0.45) && pressedAt < 0; k++) { ai.update(dt, true); if (ai.input.dodge) pressedAt = k; }
-    return { D, W, ai, pressedAt };
-  };
-  const armed = run('greatsword', { hurtDodge: 1 });
-  assert.ok(armed.pressedAt >= 0, 'the hop is pressed while hurt');
-  assert.ok(armed.pressedAt * dt >= CONFIG.vs.ai['dreadnought:greatsword'].reaction - dt, `not before his reaction time (${(armed.pressedAt * dt).toFixed(2)} s)`);
-  assert.equal(armed.ai.stats.dodge, 1);
-  // the fighter honours it: the parry starts from hitstun
-  armed.W.update(dt, { ...armed.ai.input }, 0, armed.D.worlds[0]);
-  assert.equal(armed.W.state, 'dodge');
-  const unarmed = run(null, {});
-  assert.equal(unarmed.pressedAt, -1, 'without the knob nothing cancels hitstun');
-  assert.equal(unarmed.ai.stats.dodge, 0);
-  // the knob is set on the armed profile only
-  assert.ok(CONFIG.vs.ai['dreadnought:greatsword'].hurtDodge > 0);
-  assert.equal(CONFIG.vs.ai.dreadnought.hurtDodge, undefined);
+test('the armed CPU meets an attack it sees with the BLOCK held, never a roll, and lets go once the blow has passed', () => {
+  const D = duel(['dreadnought', 'toaku'], { type: 'cvc', seed: 3, scripted: [false, true], variants: ['greatsword', null] });
+  const [W, T] = D.fighters, ai = D.ctrls[0].ai;
+  assert.ok(ai.moves.block && ai.moves.dodge === null, 'the block in the roll\'s place');
+  ai.p = { ...ai.p, dodge: 1 }; // always answers a blow it sees
+  D.place(0, 0, 0, 0).place(1, 0, 2.5, Math.PI);
+  for (let k = 0; k < secs(0.5); k++) ai.update(dt, true); // watching an idle opponent
+  T.state = 'punch'; T.hitDone = false; // Toaku swings
+  let pressedAt = -1;
+  for (let k = 0; k < secs(0.6) && pressedAt < 0; k++) { ai.update(dt, true); if (ai.input.dodge) pressedAt = k; }
+  assert.ok(pressedAt >= 0, 'BLOCK pressed');
+  assert.ok(pressedAt * dt >= ai.p.reaction - dt, 'not before his reaction time');
+  assert.ok(ai.input.dodgeHeld, 'and held');
+  assert.equal(ai.stats.block, 1); assert.equal(ai.stats.dodge, 0);
+  // the fighter honours it: the guard up for as long as the CPU holds, while the opponent keeps swinging
+  W.update(dt, { ...ai.input }, 0, D.worlds[0]);
+  assert.equal(W.state, 'block');
+  let held = 0;
+  for (let k = 0; k < secs(0.4); k++) { ai.update(dt, true); if (ai.input.dodgeHeld) held++; W.update(dt, { ...ai.input }, 0, D.worlds[0]); }
+  assert.ok(held >= secs(0.3) && W.state === 'block', `held ${held} frames`);
+  // the opponent's swing over: the guard let go after a moment (ai.guardUntil), the fighter back in his stance
+  T.state = 'idle';
+  let released = -1;
+  for (let k = 0; k < secs(2) && released < 0; k++) { ai.update(dt, true); W.update(dt, { ...ai.input }, 0, D.worlds[0]); if (!ai.input.dodgeHeld) released = k; }
+  assert.ok(released >= 0, 'let go');
+  for (let k = 0; k < secs(0.3); k++) { ai.update(dt, true); W.update(dt, { ...ai.input }, 0, D.worlds[0]); }
+  assert.notEqual(W.state, 'block');
+  // the armed profile has no hop out of hitstun any more (there is no hop): nothing pressed while hurt
+  assert.equal(CONFIG.vs.ai['dreadnought:greatsword'].hurtDodge, undefined);
 });

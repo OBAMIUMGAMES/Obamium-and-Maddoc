@@ -7,19 +7,20 @@
  *
  *  - handFrame()        a hand's own axes from its finger bones (along the fingers, toward the thumb, the
  *                       palm's normal) and its grip point (the fist's knuckle centre, a little inset)
- *  - fitGrip()          measures, on a two-handed clip, where the trailing hand sits in the leading hand's
- *                       frame: the handle's axis and the hands' spacing. The clips were authored holding
- *                       the weapon, so this IS the authored grip; a socket per grip (e.g. the ready stance
- *                       and the heavy swing hold the haft differently) and the fighter blends between them
- *  - socketFor()        the socket transform that puts the weapon's primary grip point in the fist with
- *                       its handle along the fitted axis and its edge along the knuckles
+ *  - fitFist()          the handle from the closed fist itself: the fingers curl around it, so their curl
+ *                       planes' normal is its axis (blade toward the thumb) and the circle they wrap is its
+ *                       centre - measured on the holder's own sword clips. ONE socket for every grip; the
+ *                       grips differ only in where along the handle the hands hold (fitGrips)
+ *  - socketFromFist()   the socket transform: the weapon's primary grip point at the fist's centre, its
+ *                       handle along the fist's axis, its edge along the knuckles
  *  - Weapon             the prop in a socket: attach / detach, grips eased into (no snaps), the blade's
  *                       points in the world (hit detection, the trail), the secondary grip for the off hand
  *  - secondaryHand()    the off hand's IK onto the secondary grip (arm IK, src/js/armIk.js), blended
  *  - sweep hits         swept blade segments against enemy capsules: one hit per enemy per swing, height-
- *                       aware (a sweep over a short enemy still lands: the hit volume runs from the
- *                       attacker's feet up to the blade), substepped so a fast tip never tunnels
- *  - BladeTrail         a fading ribbon drawn between the blade's recent positions
+ *                       aware (the blade's band must overlap the enemy's body: a sweep over its head misses),
+ *                       substepped so a fast tip never tunnels
+ *  - BladeTrail         a curved energy ribbon drawn along the blade's recent positions (Catmull-Rom)
+ *  - DroppedWeapon      the weapon let go of by a knocked-out holder, falling flat onto the sand
  *  - WeaponPickup       the weapon standing in the ground as a collectable, and where it may appear
  *  - attractEnemies() / areaStrike()  foundations for cinematic weapon specials (enemy attraction, area damage)
  */
@@ -29,7 +30,7 @@ import { solveHandIK, saveArmPose, blendArmPose } from './armIk.js';
 /** The arm chain of each hand: shoulder joint, elbow joint, wrist. */
 export const ARM_BONES = { Right: ['RightArm', 'RightForeArm', 'RightHand'], Left: ['LeftArm', 'LeftForeArm', 'LeftHand'] };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const _e = new THREE.Euler();
 
 // ---------------------------------------------------------------------------- hand frames and sockets
@@ -65,10 +66,11 @@ export function handFrame(bones, side = 'Right', inset = 0.015) {
 }
 
 /**
- * Measure a two-handed grip: over the frames `times` of a clip (`pose(t)` poses the rig), the trailing
- * hand's grip point in the leading hand's frame. Returns the mean offset, the handle's axis (unit, leading
- * hand toward trailing hand), the hands' spacing `gap`, and how consistent the frames were (`spread`, the
- * mean deviation from the mean offset, source units).
+ * Measure a two-handed grip the old way: over the frames `times` of a clip (`pose(t)` poses the rig), the
+ * trailing hand's grip point in the leading hand's frame. Returns the mean offset, the handle's axis (unit,
+ * leading hand toward trailing hand), the hands' spacing `gap`, and how consistent the frames were
+ * (`spread`). Kept for measurement tools; the sockets come from the closed fist (fitFist) since the clips
+ * do not stack the hands along a handle.
  */
 export function fitGrip(bones, pose, times, lead = 'Right', trail = 'Left', inset) {
   const L = handFrame(bones, lead, inset), T = handFrame(bones, trail, inset);
@@ -87,58 +89,106 @@ export function fitGrip(bones, pose, times, lead = 'Right', trail = 'Left', inse
 }
 
 /**
- * The socket's orientation (hand space) for a handle along `axis` (leading hand toward trailing hand):
- * the weapon's +Y (handle toward the blade) points the other way; its +X (the edge) along the knuckles
- * (`frame.along`, less its part along the handle), mirrored by edgeSign; +Z completes the frame.
+ * The handle from the CLOSED FIST itself: over the frames `times` of a clip (`pose(t)` poses the rig; no
+ * clip: the rig as it stands), every finger's curl planes (Index1 -> 2 -> 3, 2 -> 3 -> 4, ...) have normals,
+ * and the fingers curl AROUND the handle, so their mean normal - taken toward the thumb's side, where the
+ * blade comes out - is the handle's axis, and the point the finger joints circle about (a circle fit in the
+ * plane perpendicular to the axis) is the handle's centre: both in the hand bone's own frame, so any pose
+ * will do. A rig without finger bones (or with straight fingers: `curl` under 0.5 rad) falls back to the
+ * hand frame's convention: the axis the thumb's way across the palm, the centre the knuckles' centre
+ * inset into the palm.
+ * @returns {{axis:THREE.Vector3, centre:THREE.Vector3, radius:number, curl:number, frame:object, fitted:boolean}}
  */
-export function socketQuaternion(frame, axis, edgeSign = 1) {
-  const y = _a.copy(axis).multiplyScalar(-1).normalize();
-  const x = _b.copy(frame.along).sub(_c.copy(y).multiplyScalar(frame.along.dot(y)));
-  if (x.lengthSq() < 1e-6) x.copy(frame.thumb).sub(_c.copy(y).multiplyScalar(frame.thumb.dot(y)));
-  x.normalize().multiplyScalar(edgeSign);
+export function fitFist(bones, pose, times = [0], side = 'Right', inset = 0.015) {
+  const F = handFrame(bones, side, inset);
+  const hand = F.hand;
+  const fingers = ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3, 4].map((i) => bones[`${side}Hand${f}${i}`])).filter((f) => f.every(Boolean));
+  const fallback = () => ({ axis: F.thumb.clone(), centre: F.palm.clone(), radius: 0, curl: 0, frame: F, fitted: false });
+  if (!hand || !fingers.length) return fallback();
+  const axis = new THREE.Vector3(), pts = [];
+  let curl = 0, n = 0;
+  for (const t of times) {
+    if (pose) pose(t);
+    hand.updateMatrixWorld(true);
+    for (const f of fingers) {
+      const p = f.map((b) => hand.worldToLocal(b.getWorldPosition(new THREE.Vector3())));
+      for (let i = 0; i < 2; i++) {
+        const a = _a.subVectors(p[i + 1], p[i]), b = _b.subVectors(p[i + 2], p[i + 1]);
+        curl += a.angleTo(b); n++;
+        const c = new THREE.Vector3().crossVectors(a, b);
+        if (c.lengthSq() < 1e-12) continue;
+        c.normalize();
+        if (axis.lengthSq() > 0 && c.dot(axis) < 0) c.negate();
+        axis.add(c);
+      }
+      pts.push(...p);
+    }
+  }
+  curl = n ? curl / n * 2 : 0; // mean bend of a finger over its two joints
+  if (axis.lengthSq() < 1e-8 || curl < 0.5) return fallback();
+  axis.normalize();
+  if (axis.dot(F.thumb) < 0) axis.negate(); // + toward the thumb's side: the blade's way
+  // a circle fit (Kasa) of the finger joints in the plane perpendicular to the axis: the handle's centre
+  const u = new THREE.Vector3().crossVectors(axis, F.along).normalize(), v = new THREE.Vector3().crossVectors(axis, u).normalize();
+  let Sx = 0, Sy = 0, Sxx = 0, Syy = 0, Sxy = 0, Sxr = 0, Syr = 0, Sr = 0, Sa = 0;
+  for (const p of pts) { const x = p.dot(u), y = p.dot(v), r = x * x + y * y; Sx += x; Sy += y; Sxx += x * x; Syy += y * y; Sxy += x * y; Sxr += x * r; Syr += y * r; Sr += r; Sa += p.dot(axis); }
+  const m = pts.length;
+  const M = new THREE.Matrix3().set(Sxx, Sxy, Sx, Sxy, Syy, Sy, Sx, Sy, m);
+  const det = M.determinant();
+  if (Math.abs(det) < 1e-12) return fallback();
+  const sol = new THREE.Vector3(-Sxr, -Syr, -Sr).applyMatrix3(M.invert());
+  const cx = -sol.x / 2, cy = -sol.y / 2;
+  const radius = Math.sqrt(Math.max(0, cx * cx + cy * cy - sol.z));
+  const centre = u.clone().multiplyScalar(cx).add(v.clone().multiplyScalar(cy)).add(axis.clone().multiplyScalar(Sa / m));
+  return { axis, centre, radius, curl, frame: F, fitted: true };
+}
+
+/**
+ * A socket (hand space) from a fitted fist: the weapon's +Y (handle toward the blade) along the fist's
+ * axis, its +X (the edge) along the knuckles (`frame.along`, less its part along the handle, mirrored by
+ * `edgeSign`), the point `primary` along its handle (weapon units, x sizeFactor) at the fist's centre.
+ * `tweak` [pitch, yaw, roll] turns the weapon in the hand about the socket's own axes. The socket carries
+ * the fist's `centre` (the IK point every hand must bring to its grip) and `axis`.
+ */
+export function socketFromFist(def, fist, primary = def.grip.primary, tweak = null) {
+  const y = _a.copy(fist.axis).normalize();
+  const x = _b.copy(fist.frame.along).sub(_c.copy(y).multiplyScalar(fist.frame.along.dot(y)));
+  if (x.lengthSq() < 1e-6) x.copy(fist.frame.palmN).sub(_c.copy(y).multiplyScalar(fist.frame.palmN.dot(y)));
+  x.normalize().multiplyScalar(def.edgeSign ?? 1);
   const z = _c.crossVectors(x, y).normalize();
   _m.makeBasis(x, y, z);
-  return new THREE.Quaternion().setFromRotationMatrix(_m);
-}
-
-/**
- * A grip's socket (hand space): the weapon's primary grip point (`def.grip.primary` along its handle,
- * scaled by `def.sizeFactor`) in the fist, its handle along the fitted axis. `tweak` [pitch, yaw, roll]
- * turns the weapon in the hand about the socket's own axes (small data-driven corrections).
- */
-export function socketFor(def, frame, axis, tweak = null, primary = def.grip.primary) {
-  const quaternion = socketQuaternion(frame, axis, def.edgeSign ?? 1);
+  const quaternion = new THREE.Quaternion().setFromRotationMatrix(_m);
   if (tweak && (tweak[0] || tweak[1] || tweak[2])) quaternion.multiply(_q.setFromEuler(_e.set(tweak[0], tweak[1], tweak[2], 'YXZ')));
-  const position = frame.palm.clone().sub(_v.set(0, primary * (def.sizeFactor || 1), 0).applyQuaternion(quaternion));
-  return { position, quaternion };
+  const position = fist.centre.clone().sub(_v.set(0, primary * (def.sizeFactor || 1), 0).applyQuaternion(quaternion));
+  return { position, quaternion, centre: fist.centre.clone(), axis: fist.axis.clone(), radius: fist.radius || 0 };
 }
 
 /**
- * Fit every grip a weapon definition names (`def.grips`: name -> { clip, from, to, frames?, tweak? } or
- * { from: otherGrip, tweak }) on a rig: `clips` maps clip names to a pose function pose(t). Returns
- * name -> { position, quaternion, gap, axis, spread } in hand space. A grip whose clip is missing falls
- * back to the Mixamo hand convention (handle across the palm).
+ * Fit a weapon's grips on a rig. ONE attachment transform: the socket from the leading hand's closed fist
+ * on `def.fist` ({ clip, from, to, frames }: the frames of that clip, posed by `clips[clip](t)`; no clip:
+ * the rig as it stands), and the trailing hand's own fist (`def.offFist`, default the same clip) for the
+ * off hand's alignment on the handle (`off`: its socket relation and fist centre). Every grip named in
+ * `def.grips` (name -> { primary?, secondary?, tweak? }) shares that orientation and differs only in where
+ * along the handle the hands hold (so easing between grips slides the handle through the fists, never
+ * re-seats the blade). Returns name -> { position, quaternion, centre, axis, primary, secondary, off }.
  */
-export function fitGrips(def, bones, clips) {
-  const out = {};
+export function fitGrips(def, bones, clips = {}) {
   const lead = def.hand || 'Right', trail = def.offHand || 'Left';
-  const frame = handFrame(bones, lead, def.grip.inset);
+  const inset = def.grip.inset;
+  const frames = (spec) => {
+    if (!spec || !spec.clip || !clips[spec.clip]) return { pose: null, times: [0] };
+    const n = spec.frames || 8, t0 = spec.from || 0, t1 = spec.to ?? t0 + 1;
+    return { pose: clips[spec.clip], times: Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / Math.max(1, n - 1)) };
+  };
+  const lf = frames(def.fist), of = frames(def.offFist || def.fist);
+  const fist = fitFist(bones, lf.pose, lf.times, lead, inset);
+  const offFist = fitFist(bones, of.pose, of.times, trail, inset);
+  const off = { ...socketFromFist({ ...def, edgeSign: def.offEdgeSign ?? def.edgeSign ?? 1 }, offFist, def.grip.secondary, def.offTweak), fitted: offFist.fitted };
+  const out = {};
   for (const [name, g] of Object.entries(def.grips || { default: {} })) {
-    const primary = g.primary ?? def.grip.primary, secondary = g.secondary ?? def.grip.secondary;
-    if (typeof g.from === 'string') {
-      const base = out[g.from];
-      out[name] = { ...base, ...socketFor(def, frame, base.axis, g.tweak, primary), axis: base.axis.clone(), primary, secondary };
-      continue;
-    }
-    const pose = g.clip && clips[g.clip];
-    let axis = new THREE.Vector3().copy(frame.thumb).multiplyScalar(-1), gap = primary - secondary, spread = 0;
-    if (pose) {
-      const n = g.frames || 24, t0 = g.from || 0, t1 = g.to ?? t0 + 1;
-      const times = Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / Math.max(1, n - 1));
-      const f = fitGrip(bones, pose, times, lead, trail, def.grip.inset);
-      axis = f.axis; gap = f.gap; spread = f.spread;
-    }
-    out[name] = { ...socketFor(def, frame, axis, g.tweak, primary), axis, gap, spread, primary, secondary };
+    const base = typeof g.from === 'string' && def.grips[g.from] ? def.grips[g.from] : {};
+    const primary = g.primary ?? base.primary ?? def.grip.primary, secondary = g.secondary ?? base.secondary ?? def.grip.secondary;
+    out[name] = { ...socketFromFist(def, fist, primary, g.tweak || base.tweak), primary, secondary, off, fitted: fist.fitted, curl: fist.curl };
   }
   return out;
 }
@@ -176,13 +226,15 @@ export function poseArmForWeapon(bones, spec, socket, root = null, w = 1, inset 
   const qHand = qWeapon.multiply(_q.copy(socket.quaternion).invert()); // weapon = hand * socket
   const saved = w < 1 ? saveArmPose(arm) : null;
   const hand = arm[2];
+  const point = socket.centre || F.palm; // the handle's centre in the fist
   for (let i = 0; i < 3; i++) {
-    solveHandIK(arm[0], arm[1], hand, F.palm, target, pole);
+    solveHandIK(arm[0], arm[1], hand, point, target, pole);
     hand.parent.getWorldQuaternion(_q);
     hand.quaternion.copy(_q.invert().multiply(qHand));
     hand.updateMatrixWorld(true);
   }
   if (saved) blendArmPose(arm, saved, w);
+  if (spec.offHand && socket.off && spec.def) offHandToGrip(bones, hand, socket, socket.secondary ?? spec.def.grip.secondary, spec.def, w, [], spec.def.offHand);
   return true;
 }
 
@@ -228,6 +280,14 @@ export class Weapon {
     this.scale = inst.scale || 1;
     this.setGrip(name, immediate);
     return true;
+  }
+
+  /** The prop back in the socket after it was shown elsewhere (a planted sword): its own units again. */
+  reclaimProp() {
+    const p = this.prop;
+    this.socket.add(p);
+    p.position.set(0, 0, 0); p.quaternion.identity(); p.scale.setScalar(this.def.sizeFactor || 1);
+    return this;
   }
 
   /** Out of the hand (the prop is handed back for the caller to place or dispose). */
@@ -286,6 +346,8 @@ export class Weapon {
   secondaryGrip(out = new THREE.Vector3()) { return this.point((this.grip && this.grip.secondary) ?? this.def.grip.secondary, out); }
   /** Where the leading hand holds it (world) in the current grip. */
   primaryGrip(out = new THREE.Vector3()) { return this.point((this.grip && this.grip.primary) ?? this.def.grip.primary, out); }
+  /** The handle's direction in the world (pommel toward the blade). */
+  handleAxis(out = new THREE.Vector3()) { return out.set(0, 1, 0).applyQuaternion(this.socket.getWorldQuaternion(_q)).normalize(); }
   /** The blade's length in game metres. */
   get bladeLength() { return (this.def.blade[1] - this.def.blade[0]) * (this.def.sizeFactor || 1) * this.scale; }
 
@@ -293,25 +355,52 @@ export class Weapon {
 }
 
 /**
- * The off hand onto the weapon's secondary grip: its palm point to the grip, by arm IK, blended in by
- * `w` (0: the animation's own pose). `saved` is scratch for the blend. The hand keeps its animated
- * orientation (no wrist twist of its own).
+ * The off hand onto the weapon's secondary grip: its fist's centre to the grip point by arm IK and the
+ * hand turned so its own fist wraps the handle (the grip's `off` socket relation: the weapon's world
+ * rotation less the off hand's socket), two passes since the fist's centre moves with the turn; blended in
+ * by `w` (0: the animation's own pose). `saved` is scratch for the blend. Returns the IK reach (> 1: the
+ * handle was out of the arm's length; it straightened toward it).
  */
 export function secondaryHand(weapon, bones, w, saved, side) {
   if (w <= 0.001 || !weapon.attached) return 0;
-  const s = side || weapon.def.offHand || 'Left';
-  const names = ARM_BONES[s];
-  const arm = names.map((n) => bones[n]);
-  if (arm.some((b) => !b)) return 0;
-  const F = handFrame(bones, s, weapon.def.grip.inset);
+  const grip = weapon.grip || weapon.grips.default;
+  return offHandToGrip(bones, weapon.hand, grip, (grip && grip.secondary) ?? weapon.def.grip.secondary, weapon.def, w, saved, side);
+}
+
+/**
+ * The off hand onto the secondary grip of a socket `grip` (position / quaternion in the lead hand `hand`'s
+ * frame, with `off`: the off hand's own socket relation and fist centre): the fist's centre to the point
+ * `secondary` along the handle by arm IK, the hand turned to wrap the handle, two passes; blended by `w`.
+ * Used live (secondaryHand) and when a two-handed pose is baked. Returns the IK reach.
+ */
+export function offHandToGrip(bones, hand, grip, secondary, def, w = 1, saved = [], side = null) {
+  const s = side || def.offHand || 'Left';
+  const arm = ARM_BONES[s].map((n) => bones[n]);
+  if (arm.some((b) => !b) || !hand || !grip) return 0;
+  const F = handFrame(bones, s, def.grip.inset);
+  const off = grip.off || null;
+  const point = off ? off.centre : F.palm;
   saveArmPose(arm, saved);
-  weapon.hand.updateMatrixWorld(true);
-  const target = weapon.secondaryGrip(_a);
+  hand.updateMatrixWorld(true);
+  // the grip point and the weapon's rotation in the world, from the lead hand and its socket
+  _m.compose(grip.position, grip.quaternion, _c.set(1, 1, 1));
+  _m2.multiplyMatrices(hand.matrixWorld, _m);
+  const target = _a.set(0, secondary * (def.sizeFactor || 1), 0).applyMatrix4(_m2);
+  const qWeapon = _q3.setFromRotationMatrix(_m2);
   // the elbow bends away from the body: a pole on the hand's side, a little down
   const pole = _b.set(s === 'Left' ? 1 : -1, -0.6, 0.2);
-  _q.setFromRotationMatrix(bones.Hips ? bones.Hips.matrixWorld : weapon.hand.matrixWorld);
+  _q.setFromRotationMatrix(bones.Hips ? bones.Hips.matrixWorld : hand.matrixWorld);
   pole.applyQuaternion(_q);
-  const r = solveHandIK(arm[0], arm[1], arm[2], F.palm, target, pole);
+  let r = { reach: 0 };
+  const offHand = arm[2];
+  for (let i = 0; i < (off ? 2 : 1); i++) {
+    r = solveHandIK(arm[0], arm[1], offHand, point, target, pole);
+    if (!off) break;
+    // the hand wraps the handle: weapon = hand x offSocket  ->  hand = weapon x offSocket^-1 (world)
+    offHand.parent.getWorldQuaternion(_q2);
+    offHand.quaternion.copy(_q2.invert().multiply(_q.copy(qWeapon).multiply(_q2.copy(off.quaternion).invert())));
+    offHand.updateMatrixWorld(true);
+  }
   blendArmPose(arm, saved, w);
   return r.reach;
 }
@@ -329,23 +418,25 @@ function segDist2D(px, pz, ax, az, bx, bz) {
 /**
  * Whether a blade segment sweeping from (p0 -> p1) last frame to (c0 -> c1) this frame passes through an
  * enemy: substepped between the two (a fast tip never tunnels), the enemy's body a circle of its radius
- * (+ `pad`, the blade's own thickness) on the ground plane, and a vertical band from the attacker's
- * feet (`floorY` + `bottom`) up to the blade's top (+ `top`): a sweep over a short enemy still lands.
+ * (+ `pad`, the blade's own thickness) on the ground plane, and in height: the blade's band (its lowest
+ * point less `bottom` to its highest plus `top`) must overlap the enemy's body (its feet to its height) -
+ * a blade passing over an enemy's head, or under a flying one, misses.
  * @param {{x:number,y:number,z:number}} p0 blade base last frame  @param p1 tip last frame
  * @param c0 base now  @param c1 tip now
  * @param {{pos:{x,y,z}, radius:number, height:number}} e the enemy
- * @param {{pad?:number, bottom?:number, top?:number, steps?:number, floorY:number}} o
+ * @param {{pad?:number, bottom?:number, top?:number, steps?:number}} o
  */
 export function bladeSweepHits(p0, p1, c0, c1, e, o) {
-  const steps = o.steps || 3, pad = o.pad ?? 0.3, floor = (o.floorY ?? e.pos.y) + (o.bottom ?? -0.6);
+  const steps = o.steps || 3, pad = o.pad ?? 0.3, below = o.bottom ?? 0.4, above = o.top ?? 0.5;
+  const eLow = e.pos.y, eHigh = e.pos.y + (e.height || 1);
   for (let k = 0; k <= steps; k++) {
     const s = k / steps;
     const ax = p0.x + (c0.x - p0.x) * s, az = p0.z + (c0.z - p0.z) * s, ay = p0.y + (c0.y - p0.y) * s;
     const bx = p1.x + (c1.x - p1.x) * s, bz = p1.z + (c1.z - p1.z) * s, by = p1.y + (c1.y - p1.y) * s;
     const { d } = segDist2D(e.pos.x, e.pos.z, ax, az, bx, bz);
     if (d > e.radius + pad) continue;
-    const top = Math.max(ay, by) + (o.top ?? 0.5);
-    if (e.pos.y + (e.height || 1) < floor || e.pos.y > top) continue;
+    const low = Math.min(ay, by) - below, high = Math.max(ay, by) + above;
+    if (eHigh < low || eLow > high) continue;
     return true;
   }
   return false;
@@ -375,7 +466,7 @@ export class SweepStrike {
     // blade out, or holding it still, never hurts)
     const moved = !this.prev || this.c0.distanceToSquared(this.p0) > 1e-4 || this.c1.distanceToSquared(this.p1) > 1e-4;
     if (this.prev && moved) {
-      const o = { pad: h.pad ?? 0.3, bottom: h.bottom ?? -0.6, top: h.top ?? 0.5, steps: h.steps || 3, floorY: self.pos.y };
+      const o = { pad: h.pad ?? 0.3, bottom: h.bottom ?? 0.4, top: h.topMargin ?? 0.5, steps: h.steps || 3 };
       for (const e of world.enemies) {
         if (!e.alive || !e.targetable || this.hit.has(e) || (filter && !filter(e))) continue;
         if (world.map && world.map.sameLevel && !world.map.sameLevel(self.pos, e.pos)) continue;
@@ -397,28 +488,49 @@ export class SweepStrike {
 
 // ---------------------------------------------------------------------------- the blade trail
 const TRAIL_VERT = `attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const TRAIL_FRAG = `uniform vec3 uColor; uniform vec3 uCore; varying float vA; void main(){ vec3 c = mix(uColor, uCore, vA * vA); gl_FragColor = vec4(c, vA); }`;
+const TRAIL_FRAG = `uniform vec3 uColor; uniform vec3 uCore; varying float vA; void main(){ float a = vA; vec3 c = mix(uColor, uCore, a * a * 0.8); gl_FragColor = vec4(c, a); }`;
+const _t0 = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3();
+/** Catmull-Rom between p1 and p2 (p0, p3 the neighbours) at k, into out. */
+function catmull(p0, p1, p2, p3, k, out) {
+  const k2 = k * k, k3 = k2 * k;
+  return out.set(
+    0.5 * ((2 * p1.x) + (-p0.x + p2.x) * k + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * k2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * k3),
+    0.5 * ((2 * p1.y) + (-p0.y + p2.y) * k + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * k2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * k3),
+    0.5 * ((2 * p1.z) + (-p0.z + p2.z) * k + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * k2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * k3));
+}
 
 /**
- * A ribbon between the blade's base and tip over its last positions, fading with age: an additive
- * purple (or any colour) sweep that follows the real blade. Hidden (no draw call) while empty.
+ * A curved energy ribbon the blade leaves behind: its base and tip are recorded every frame, the curve
+ * between the records is Catmull-Rom interpolated (`sub` steps each) so a fast swing draws a smooth arc,
+ * not a fan of flat polygons; across the blade the ribbon runs from near the guard (faint) to the tip
+ * (bright) over `cols` columns, and every row fades with its age (`life` s) and its strength `w`. Additive,
+ * no depth write: it glows over the arena and never hides the fighter under a solid shape. Hidden (no draw
+ * call) while empty.
  */
 export class BladeTrail {
   /**
    * @param {THREE.Scene} scene
-   * @param {{color?:number, core?:number, samples?:number, life?:number}} [o]
+   * @param {{color?:number, core?:number, samples?:number, life?:number, sub?:number, cols?:number, from?:number}} [o]
+   *   from: where along the blade (0 base .. 1 tip) the ribbon starts
    */
   constructor(scene, o = {}) {
-    this.n = o.samples || 24;
+    this.n = o.samples || 20;
     this.life = o.life || 0.2;
+    this.sub = o.sub || 3;
+    this.cols = o.cols || 4;
+    this.from = o.from ?? 0.15;
     this.samples = []; // { t (age), a (base), b (tip), w }
+    const rows = (this.n - 1) * this.sub + 1;
     const geo = new THREE.BufferGeometry();
-    this.pos = new Float32Array(this.n * 2 * 3);
-    this.alpha = new Float32Array(this.n * 2);
+    this.pos = new Float32Array(rows * this.cols * 3);
+    this.alpha = new Float32Array(rows * this.cols);
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1));
     const idx = [];
-    for (let i = 0; i < this.n - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < this.cols - 1; c++) {
+      const a = r * this.cols + c, b = a + this.cols;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
     geo.setIndex(idx);
     geo.setDrawRange(0, 0);
     this.material = new THREE.ShaderMaterial({
@@ -432,6 +544,7 @@ export class BladeTrail {
     this.mesh.renderOrder = 3;
     this.scene = scene;
     if (scene) scene.add(this.mesh);
+    this.rows = rows;
   }
   /** Record the blade now (world points), with strength w (0..1). */
   push(base, tip, w = 1) {
@@ -442,21 +555,78 @@ export class BladeTrail {
   update(dt) {
     for (const s of this.samples) s.t += dt;
     while (this.samples.length && this.samples[0].t > this.life) this.samples.shift();
-    const m = this.samples.length;
+    const S = this.samples, m = S.length, cols = this.cols;
     if (m < 2) { this.mesh.visible = false; this.mesh.geometry.setDrawRange(0, 0); return; }
-    for (let i = 0; i < m; i++) {
-      const s = this.samples[i], k = i * 2, f = Math.max(0, 1 - s.t / this.life) * s.w;
-      this.pos[k * 3] = s.a.x; this.pos[k * 3 + 1] = s.a.y; this.pos[k * 3 + 2] = s.a.z;
-      this.pos[k * 3 + 3] = s.b.x; this.pos[k * 3 + 4] = s.b.y; this.pos[k * 3 + 5] = s.b.z;
-      this.alpha[k] = f * 0.25; this.alpha[k + 1] = f * 0.75;
+    let r = 0;
+    const put = (a, b, age, w) => {
+      const f = Math.max(0, 1 - age / this.life) * w;
+      for (let c = 0; c < cols; c++) {
+        const k = this.from + (1 - this.from) * (c / (cols - 1)); // along the blade
+        const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
+        const i = (r * cols + c) * 3;
+        this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z;
+        // faint near the guard, brightest toward the tip, feathered at the very tip
+        const across = c === cols - 1 ? 0.55 : 0.2 + 0.8 * (c / (cols - 1));
+        this.alpha[r * cols + c] = f * f * across * 1.15;
+      }
+      r++;
+    };
+    for (let i = 0; i < m - 1; i++) {
+      const p0 = S[Math.max(0, i - 1)], p1 = S[i], p2 = S[i + 1], p3 = S[Math.min(m - 1, i + 2)];
+      for (let k = 0; k < this.sub; k++) {
+        const u = k / this.sub;
+        catmull(p0.a, p1.a, p2.a, p3.a, u, _t0);
+        catmull(p0.b, p1.b, p2.b, p3.b, u, _t1);
+        put(_t0, _t1, p1.t + (p2.t - p1.t) * u, p1.w + (p2.w - p1.w) * u);
+      }
     }
+    put(S[m - 1].a, S[m - 1].b, S[m - 1].t, S[m - 1].w);
     const g = this.mesh.geometry;
     g.attributes.position.needsUpdate = true; g.attributes.alpha.needsUpdate = true;
-    g.setDrawRange(0, (m - 1) * 6);
+    g.setDrawRange(0, (r - 1) * (cols - 1) * 6);
     this.mesh.visible = true;
   }
   clear() { this.samples.length = 0; this.mesh.visible = false; this.mesh.geometry.setDrawRange(0, 0); }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.material.dispose(); }
+}
+
+/**
+ * A weapon let go of (its holder knocked out): the prop, taken out of the hand where it was, falls flat
+ * onto the sand over `fall` s - the blade along its own heading, its flat down - and lies there. No
+ * physics: it never pushes anything, and the ragdoll never feels it.
+ */
+export class DroppedWeapon {
+  /**
+   * @param {object} def
+   * @param {THREE.Object3D} prop the weapon's model, still carrying the socket's world transform
+   * @param {THREE.Object3D} parent the scene (or group) it lies in
+   * @param {number} groundY
+   * @param {{fall?:number, scale?:number}} [o]
+   */
+  constructor(def, prop, parent, groundY, o = {}) {
+    this.def = def; this.prop = prop; this.t = 0; this.fall = o.fall ?? 0.45; this.done = false;
+    prop.updateMatrixWorld(true);
+    const m = prop.matrixWorld.clone();
+    parent.add(prop);
+    m.decompose(prop.position, prop.quaternion, prop.scale);
+    this.from = { p: prop.position.clone(), q: prop.quaternion.clone() };
+    // where it lies: the blade along its heading on the ground, the flat down, the handle near where it was
+    const y = _a.set(0, 1, 0).applyQuaternion(prop.quaternion); y.y = 0;
+    if (y.lengthSq() < 1e-4) y.set(Math.sin(o.heading || 0), 0, Math.cos(o.heading || 0));
+    y.normalize();
+    const z = _b.set(0, 1, 0), x = _c.crossVectors(y, z).normalize();
+    _m.makeBasis(x, y, z);
+    this.to = { p: new THREE.Vector3(prop.position.x, groundY + 0.07 * (o.scale || 1), prop.position.z), q: new THREE.Quaternion().setFromRotationMatrix(_m) };
+  }
+  update(dt) {
+    if (this.done) return;
+    this.t += dt;
+    const k = Math.min(1, this.t / this.fall), e = k * k * (3 - 2 * k);
+    this.prop.position.lerpVectors(this.from.p, this.to.p, e);
+    this.prop.quaternion.slerpQuaternions(this.from.q, this.to.q, e);
+    if (k >= 1) this.done = true;
+  }
+  dispose() { this.prop.removeFromParent(); }
 }
 
 // ---------------------------------------------------------------------------- the weapon in the world

@@ -99,17 +99,20 @@ export function fakeDreadnought() {
   const rig = mixamoRig(s.model, 5.2, { RightForeArm: [-1.3, 3.9, 0.2], RightHand: [-1.9, 3.6, 0.4], LeftForeArm: [0.9, 3.6, 0.3], LeftHand: [1.0, 3.2, 0.6], RightFoot: [-0.3, 0.3, 0], LeftFoot: [0.3, 0.3, 0] });
   s.bones = rig.bones;
   const hand = s.bones.RightHand;
-  const arc = (clip, from, to) => {
+  const arc = (clip, from, to, p0, p1) => {
     const a = s.actions[clip];
     if (!a.enabled || a.weight < 0.5) return false;
     const k = Math.max(0, Math.min(1, (a.time - from) / (to - from)));
-    // the hand from (-0.6, 5.2, -0.8) behind and above to (-0.4, 1.0, 2.2) low in front, in the hand's parent frame (world-ish: the rig is upright)
-    const w = new THREE.Vector3(-0.6 + 0.2 * k, 5.2 - 4.2 * k, -0.8 + 3.0 * k);
+    // the hand from p0 to p1 in his own frame (world-ish: the rig is upright)
+    const w = new THREE.Vector3().lerpVectors(p0, p1, k);
     hand.parent.updateMatrixWorld(true);
     hand.position.copy(hand.parent.worldToLocal(s.root.localToWorld(w)));
     return true;
   };
-  s.restore = () => { rig.restore(); arc('SwordAttack', 0.95, 1.2) || arc('SwordHeavy', 1.4, 1.7); };
+  // the fake blade sweeps: the spin from his left-front to his right-front at waist height (the blade ahead), the
+  // slam from behind and above to low in front
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  s.restore = () => { rig.restore(); arc('SwordSpin', 0.84, 1.36, V(2.6, 1.6, 1.0), V(-2.6, 1.4, 1.0)) || arc('SwordHeavy', 1.4, 1.7, V(-0.6, 5.2, -0.8), V(-0.4, 1.0, 2.2)); };
   for (const [n, x] of [['RightHandIndex1', 0.04], ['RightHandMiddle1', 0.01], ['RightHandRing1', -0.02], ['RightHandPinky1', -0.05]]) s.bones[n] = bone(hand, x, -0.32, 0.12);
   s.bones.RightHandThumb1 = bone(hand, 0, -0.05, 0.14); // the thumb ahead: a weapon's blade points forward out of the fist
   s.rootMotion = {

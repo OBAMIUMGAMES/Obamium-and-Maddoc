@@ -296,7 +296,7 @@ export function createVsMode(d) {
   /** FIGHTING: controls and CPUs on, gameplay camera, HUD. Exactly once per match. */
   function beginFight() {
     if (!flow.fight()) return false;
-    document.body.classList.remove('cine', 'vs-intro');
+    document.body.classList.remove('cine', 'vs-intro', 'vs-ko');
     document.body.classList.add('vs-fight');
     d.setScreen(null);
     const [a, b] = m.fighters;
@@ -313,6 +313,7 @@ export function createVsMode(d) {
     const i = m.fighters.indexOf(f);
     if (i < 0 || !flow.ko(i)) return;
     m.koT = 0;
+    document.body.classList.add('vs-ko'); // the controls and the lock-on go: the camera's on the winner
     fxState.slow = V.koSlowMo;
     env.hitStop(0.12);
     env.shake(0.6);
@@ -388,7 +389,7 @@ export function createVsMode(d) {
     disposeMatch();
     flow.exit();
     paused = false;
-    document.body.classList.remove('vs-pvc', 'vs-cvc', 'vs-fight', 'vs-intro', 'cine', 'raging', 'overflowing');
+    document.body.classList.remove('vs-pvc', 'vs-cvc', 'vs-fight', 'vs-intro', 'cine', 'raging', 'overflowing', 'vs-ko');
   }
 
   /** Remove the match's fighters and effects (rematch, reselect, exit). */
@@ -403,7 +404,7 @@ export function createVsMode(d) {
     fightText(false);
     $('.vsi-vs').classList.remove('show');
     for (const p of document.querySelectorAll('.vsi-plate')) p.classList.remove('show');
-    document.body.classList.remove('raging', 'overflowing', 'vs-fight', 'vs-intro', 'cine');
+    document.body.classList.remove('raging', 'overflowing', 'vs-fight', 'vs-intro', 'cine', 'vs-ko');
   }
 
   // ------------------------------------------------------------------ presentation hooks

@@ -296,6 +296,8 @@ export class WeaponPickupScene {
     const arm = ARM_BONES[side].map((n) => B[n]);
     if (ka > 0.001 && arm.every(Boolean)) {
       const F = handFrame(B, side, this.weapon.def.grip.inset);
+      const gripSock = this.weapon.grips.rest || this.weapon.grips.default;
+      const point = (gripSock && gripSock.centre) || F.palm; // the handle's centre in the fist
       let target;
       if (!this.grabbed) target = this.pickup.gripWorld(_v);
       else {
@@ -306,7 +308,7 @@ export class WeaponPickupScene {
       }
       saveArmPose(arm, this.saved);
       const pole = _u.set(side === 'Right' ? -0.6 : 0.6, -0.4, 0.8).transformDirection(f.inst.model.matrixWorld);
-      solveHandIK(arm[0], arm[1], arm[2], F.palm, target, pole);
+      solveHandIK(arm[0], arm[1], arm[2], point, target, pole);
       // the hand turns to the haft before the grip closes (the standing weapon's frame in the world, less
       // its socket) and keeps that turn through the pull, letting go of it as the rest pose takes over
       const kh = (t < C.grab ? smooth(C.reach * 0.85, C.grab, t) : 1 - smooth(C.pull, C.shoulder, t)) * 0.85;
@@ -320,7 +322,7 @@ export class WeaponPickupScene {
         _q2.invert().multiply(this.qHandGrip); // the hand's local rotation for that world rotation
         arm[2].quaternion.slerp(_q2, kh);
         arm[2].updateMatrixWorld(true);
-        solveHandIK(arm[0], arm[1], arm[2], F.palm, target, pole);
+        solveHandIK(arm[0], arm[1], arm[2], point, target, pole);
       }
       blendArmPose(arm, this.saved, ka);
     }

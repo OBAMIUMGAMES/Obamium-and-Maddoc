@@ -83,10 +83,11 @@ export function makeVsWorld(env, self, other, match, hooks = {}) {
         if (r.landed) call('hit', attacker, e, { dealt: r.dealt, heavy, rapid, at, killed: false });
         return false;
       }
-      const r = e.vsReceive(dmg, dx, dz, knock, lift, stun, world);
+      const r = e.vsReceive(dmg, dx, dz, knock, lift, stun, world, !!heavy, !!(rapid && rapid.unblockable));
       if (!r.landed) { call('miss', attacker, e, { at }); return false; }
-      if (attacker.onDealtDamage) attacker.onDealtDamage(dmg); // DREADNOUGHT's WARLORD RAGE meter
-      call('hit', attacker, e, { dealt: dmg, heavy, rapid, at, killed: r.killed });
+      const dealt = r.dealt ?? dmg; // a guard lets only part of it through
+      if (attacker.onDealtDamage) attacker.onDealtDamage(dealt); // DREADNOUGHT's WARLORD RAGE meter
+      call('hit', attacker, e, { dealt, heavy, rapid: rapid === true, at, killed: r.killed, blocked: !!r.blocked });
       return r.killed;
     },
     onCombo: (n) => call('combo', self, n),

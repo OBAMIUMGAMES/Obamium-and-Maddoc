@@ -2,7 +2,7 @@
 
 - **Play in a browser:** `npm install && npm run build:web`, open `dist/index.html`.
   Keys: WASD move (Dreadnought: a light push walks, a full one runs), J punch (hold: Dreadnought's heavy uppercut), K kick, G grab,
-  Space jump (not Dreadnought), Shift dodge, L special (Dreadnought: INSATIABLE DOMINION when the meter is full),
+  Space jump (not Dreadnought), Shift dodge (armed Dreadnought: hold Shift to BLOCK), L special (Dreadnought: INSATIABLE DOMINION when the meter is full),
   O ENERGY OVERFLOW (Toaku, when its green bar is full), T target lock-on (on / off), Z / X previous / next target, F PICK UP THE SWORD (Dreadnought, near it), Q/R camera,
   Enter confirm (start / select / skip the intro / fight), ←/→ browse fighters and locations, Esc back / pause.
   VS MODE: V on the main menu opens it; 1 / 2 (or Enter = 1) pick PLAYER VS CPU / CPU VS CPU; on the select screen
@@ -63,6 +63,16 @@
   WEAPON CONFIGURATION when he is picked. Design: `design/weapons.md`.
 - **0.16.1:** the armed VS CPU hops out of hitstun (`hurtDodge` in `CONFIG.vs.ai['dreadnought:greatsword']`): a
   jab that landed before he saw it coming no longer pins him; the unarmed CPU is unchanged.
+- **DREADNOUGHT: GREATSWORD OVERHAUL (0.17.0):** one attachment transform fitted from his closed fist
+  (`CONFIG.weapons.greatsword.fist`; the 0.16 hand-to-hand fit put the handle through the palm), the off hand
+  turned onto the handle by IK, the shoulder-rest idle rebuilt from the reference (a clearance search over the
+  mesh), an upright two-handed guard, the light attack = the uploaded **Axe_Spin_Attack** (added with
+  `node tools/build-character.mjs assets/models/dreadnought.glb --keep-textures assets/models/dreadnought.glb Axe_Spin_Attack_1.glb`),
+  the slam with a recovery tail, **BLOCK** (hold DODGE / Shift while armed; no roll, no grab), hitstun that
+  wears off for every fighter, the armed CPU blocking, a curved blade trail, the sword standing beside the throne
+  in the WITH SWORD cinematic, the sword dropped on a knockout. Debug: `window.__game.debugWeapon(true)` (hand
+  frames, grips, blade, sweep, block fan), `window.__game.lab({ dummies: [{ a, d }] })` (an isolated animation
+  environment). Design: `design/weapons.md`.
 - **App icon:** `node tools/build-icons.mjs` rebuilds `android/res/mipmap-*` from `assets/branding/app-icon-source.jpg`.
 - **Interface:** `src/index.html` + `src/style.css` (per-fighter themes = `body[data-fighter]` blocks); fonts in `assets/fonts/` are inlined at build, the main-menu art comes from `assets/branding/key-art.jpg`.
 - **Tuning:** everything is in `src/js/config.js` — the fighters' moves and clip timings, their look, enemies, waves, the arena and the throne intro; the roster is `src/js/characters.js`, the locations `src/js/locations.js`. Design: `design/game-brief.md`.

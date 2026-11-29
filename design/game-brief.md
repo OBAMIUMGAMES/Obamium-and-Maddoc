@@ -22,7 +22,7 @@ One visual language: angular metal frames, Oxanium display type, Rajdhani text (
 | Character select | name plate, subtitle (Toaku: THE BUILDER; Super Tahu: none; Dreadnought: A MEANS TO ALL ENDS), five animated stat bars, special, moves, home arena, roster strip with 3D-rendered portraits, **SELECT**, ◀ MENU; the fighter idles live in their home arena (Dreadnought sits on his throne) |
 | Selection cinematic | every fighter, once per visit to the menus, on his showcase spot (`src/js/selectCinematic.js`, data in `CONFIG.<id>.cinematic`; how-to: `design/selection-cinematics.md`): **Dreadnought** rises from his throne into his stance under a pushing-in front camera (4.1 s); **Toaku** in his stance, his ENERGY OVERFLOW emote with the green aura gathering and bursting, a cut to a low side angle for the whole MACHINEGUN IMPACT (for show: nothing hit, nothing spent), a hero framing in his stance (7.3 s); anyone else a short push-in (2.4 s). Letterbox, his name card in his colours (**DREADNOUGHT / A MEANS TO ALL ENDS**, **TOAKU / THE BUILDER**); TAP TO SKIP (also Enter, Esc, Android back) — a skip leaves no effect, aura, light tint or move behind |
 | Select location | **SELECT LOCATION** heading, a large card (pre-rendered arena preview, tag, name, one-line description), a strip of location cards with ◀ ▶, **FIGHT**, ◀ FIGHTER; the chosen fighter idles live in the focused arena behind the menu |
-| Combat HUD | portrait — his head and mask rendered from his own model at load (same framing and light for everyone, transparent background, cached), in a frame of his colours: Toaku gunmetal with a neon-green ring, Dreadnought gold with purple, Super Tahu gold with fire orange (`src/js/portraits.js`; the SVG emblem only until it exists) — name, health bar, thinner/shorter energy bar under it (Toaku: ENERGY OVERFLOW, Super Tahu: INFERNO ENERGY, Dreadnought: INSATIABLE DOMINION — fills with his damage and kills, then counts down his 30 s of rage with the seconds left), WAVE 0N panel, separate red enemies-left chip, score, pause; the **LOCK** button above the stick (◀ ▶ switch arrows beside it while locked) and the target reticle (see Target lock-on); cooldown wipes on KICK, GRAB and DODGE; while Dreadnought holds his greatsword PUNCH reads **SWORD** (gold) and GRAB is gone; **PICK UP THE SWORD** (a purple-and-gold prompt above the action buttons) while he stands near the sword standing in the arena (see Dreadnought's greatsword) |
+| Combat HUD | portrait — his head and mask rendered from his own model at load (same framing and light for everyone, transparent background, cached), in a frame of his colours: Toaku gunmetal with a neon-green ring, Dreadnought gold with purple, Super Tahu gold with fire orange (`src/js/portraits.js`; the SVG emblem only until it exists) — name, health bar, thinner/shorter energy bar under it (Toaku: ENERGY OVERFLOW, Super Tahu: INFERNO ENERGY, Dreadnought: INSATIABLE DOMINION — fills with his damage and kills, then counts down his 30 s of rage with the seconds left), WAVE 0N panel, separate red enemies-left chip, score, pause; the **LOCK** button above the stick (◀ ▶ switch arrows beside it while locked) and the target reticle (see Target lock-on); cooldown wipes on KICK, GRAB and DODGE; while Dreadnought holds his greatsword PUNCH reads **SWORD** (gold), DODGE reads **BLOCK** (its wedge the hold used, then the cooldown) and GRAB is gone; **PICK UP THE SWORD** (a purple-and-gold prompt above the action buttons) while he stands near the sword standing in the arena (see Dreadnought's greatsword) |
 | Effects | wave announcement sweep, combo counter, banners, damage numbers (pop-in; heavy hits bigger and gold, 30+ largest with a red-orange glow), special-ready ring around the special button; Dreadnought's rage: **INSATIABLE DOMINION!!** banner, a violet vignette while it lasts, a green **+N** pop and flash on his health bar for each healing kill |
 | Pause / defeat | framed panels; defeat lists wave, robots scrapped, best combo, score, personal best |
 
@@ -388,26 +388,34 @@ visible over his shoulders.
 
 ## Dreadnought's greatsword
 `design/weapons.md` is the full record. In short: an enormous two-handed greatsword (its own model,
-`assets/models/greatsword.glb`, 4.7 m at his scale) rides on his right hand in a socket fitted from the
-uploaded sword clips (the two-handed grip the animator implied); the off hand meets the handle by arm IK.
-It rests on his right shoulder, one-handed, in a baked idle after the reference image (the fist before the
-right pectoral, the blade up and back behind the head, the pommel below, the left arm loose), and goes to
-both hands — the guard, the Attack clip's ready stance — as combat starts; walking and running keep the
-stance's arms over the gait. **SWORD** tap: an overhead two-handed chop (Attack) landing 4–5 m ahead, the
-blade swept frame by frame through everything in its path, once each (34, cooldown 0.7 s), a purple trail
-on the real blade; **SWORD** held: the slam (Heavy_Hammer_Swing, 72, launches) whose ground impact strikes
-everyone within 3.4 m (36), cracks the sand and shakes the screen; **KICK** kept with the sword in both
-hands; **DODGE** a guard hop back (Sword_Parry_Backward); **no GRAB**; INSATIABLE DOMINION ×1.5 on every
-blow; VS victory the raised-sword roar (Sword_Shout). It **manifests on wave 5**, before Sidorak's warning —
-the camera flies to a random valid spot, purple energy and lightning gather, the blast, the sword drops in
-and impales the sand, a dwell, then the boss intro as before — and stays collectable through the boss
-fight and later waves; **PICK UP THE SWORD** near it starts a ~5 s cinematic (turn, step, the low camera,
-bend and grip by IK, the sword changing hands exactly where it stood, the extraction, the shoulder, a pulse)
-with enemies held and him untouchable. In VS MODE picking him asks **SELECT WEAPON CONFIGURATION**
-(WITHOUT SWORD / WITH SWORD, per slot, mirror matches included), plays his throne cinematic with the sword
-appearing once he stands, and the armed CPU fights at the blade's reach with its own personality, never
-grabbing. Health, meter, the no-heal rule and the dodge rules are untouched; nothing carries over between
-runs or modes.
+`assets/models/greatsword.glb`, 4.7 m at his scale) rides on his right hand in **one** socket fitted from his
+closed fist on the sword clips (the fingers curl around the handle: their curl axis is the handle's, the blade
+out of the thumb's side); the off hand meets the handle by arm IK with its fist turned onto it. It rests on his
+right shoulder, one-handed, in a baked idle after the reference image (the fist raised beside the jaw, the
+flat over the pauldron, the blade up and to the left behind his head, the left arm loose), and goes to both
+hands — an upright guard of his own — when he acts, returning to the shoulder 1.6 s after; walking and
+running keep the stance's arms over the gait. **SWORD** tap: a full-body **spinning slash**
+(Axe_Spin_Attack: the sword over his right shoulder, over his head and low across the front out to his
+right while he turns a full circle; everything the blade's real path crosses is struck once, 38, cooldown
+1 s, a curved purple trail on the real blade; the front ±60° and his right side — nothing behind him);
+**SWORD** held: the slam (Heavy_Hammer_Swing, 78, knocks down) whose ground impact strikes everyone within
+3.4 m (36) and cracks the sand, then half a second of recovery and a 3.2 s cooldown; **KICK** kept with the
+sword in both hands before him; **BLOCK** (the DODGE button, held; Shift): a braced guard with the blade a
+wall before his chest — frontal blows lose 80% (heavy 60%) and never stagger him, a frontal grab whiffs,
+blows from behind and Sidorak's charge go through, at most 4 s then 5 s to cool, purple sparks and a clash
+on every blow taken; **no GRAB, no roll**; INSATIABLE DOMINION ×1.5 on every blow; VS victory the
+raised-sword roar (Sword_Shout); knocked out he lets go of the sword, which lies flat on the sand. It
+**manifests on wave 5**, before Sidorak's warning — the camera flies to a random valid spot, purple energy
+and lightning gather, the blast, the sword drops in and impales the sand, a dwell, then the boss intro as
+before — and stays collectable through the boss fight and later waves; **PICK UP THE SWORD** near it starts
+a ~5 s cinematic (turn, step, the low camera, bend and grip by IK, the sword changing hands exactly where it
+stood, the extraction, the shoulder, a pulse) with enemies held and him untouchable. In VS MODE picking him
+asks **SELECT WEAPON CONFIGURATION** (WITHOUT SWORD / WITH SWORD, per slot, mirror matches included), plays
+his throne cinematic with the sword standing beside the throne under his hand from the first frame and
+lifted onto his shoulder once he stands, and the armed CPU fights at the blade's reach with its own
+personality — spins, slams on openings, close kicks, the block held against blows it sees — never grabbing
+or rolling. Hitstun wears off for everyone (blow by blow, a breather after four in a row). Health, meter
+and the no-heal rule are untouched; nothing carries over between runs or modes.
 
 ## Dreadnought's throne & intro
 `src/js/throne.js` builds the throne from ~60 blocks merged into three meshes (one per material: black

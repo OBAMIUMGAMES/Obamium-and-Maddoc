@@ -3,10 +3,10 @@
  * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, lock,
  * lockPrev, lockNext, pickup } where actions
  * are edge-triggered "pressed this frame" flags consumed by `consume()`; punchHeld is true while PUNCH
- * is down (Dreadnought's hold-to-charge uppercut).
+ * is down (Dreadnought's hold-to-charge uppercut); dodgeHeld while DODGE / BLOCK is down (his greatsword block).
  */
 export function createInput(root) {
-  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false };
+  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
   const keys = new Set();
 
   // ---- joystick ----
@@ -59,8 +59,8 @@ export function createInput(root) {
   // ---- buttons ----
   const bind = (id, key) => {
     const el = root.querySelector(id);
-    const down = (e) => { e.preventDefault(); e.stopPropagation(); state[key] = true; if (key === 'punch') state.punchHeld = true; el.classList.add('down'); };
-    const up = (e) => { e.preventDefault(); if (key === 'punch') state.punchHeld = false; el.classList.remove('down'); };
+    const down = (e) => { e.preventDefault(); e.stopPropagation(); state[key] = true; if (key === 'punch') state.punchHeld = true; if (key === 'dodge') state.dodgeHeld = true; el.classList.add('down'); };
+    const up = (e) => { e.preventDefault(); if (key === 'punch') state.punchHeld = false; if (key === 'dodge') state.dodgeHeld = false; el.classList.remove('down'); };
     el.addEventListener('touchstart', down, { passive: false });
     el.addEventListener('touchend', up, { passive: false });
     el.addEventListener('touchcancel', up, { passive: false });
@@ -87,7 +87,7 @@ export function createInput(root) {
     if (e.code === 'KeyJ') { state.punch = true; state.punchHeld = true; }
     if (e.code === 'KeyK') state.kick = true;
     if (e.code === 'KeyG') state.grab = true;
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { state.jump = true; state.dodge = true; } // Super Tahu dodges on jump; Dreadnought has both
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { state.jump = true; state.dodge = true; state.dodgeHeld = true; } // Super Tahu dodges on jump; Dreadnought has both (held: his BLOCK)
     if (e.code === 'Space') state.jump = true;
     if (e.code === 'KeyL' || e.code === 'KeyE') state.special = true;
     if (e.code === 'KeyO') state.overflow = true; // TOAKU: ENERGY OVERFLOW
@@ -99,6 +99,7 @@ export function createInput(root) {
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
     if (e.code === 'KeyJ') state.punchHeld = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') state.dodgeHeld = false;
   });
   let dragging = false, lastMX = 0;
   zone.addEventListener('mousedown', (e) => { dragging = true; lastMX = e.clientX; });

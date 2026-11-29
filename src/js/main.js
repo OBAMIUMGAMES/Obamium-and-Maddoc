@@ -17,6 +17,7 @@ import { ToakuClassic, Tonua } from './fighters.js';
 import { Toaku } from './toaku.js';
 import { SuperTahu } from './tahu.js';
 import { Dreadnought } from './dreadnought.js';
+import { WeaponGizmos } from './weaponDebug.js';
 import { buildGlatorian, GLATORIAN_ENV } from './glatorian.js';
 import { buildThrone } from './throne.js';
 import { SelectCinematic, defaultCinematic } from './selectCinematic.js';
@@ -709,6 +710,12 @@ function applyWeaponHud(p) {
   hud.punch.innerHTML = `<svg class="ic"><use href="#${icon}"></use></svg><span>${label}</span>`;
   document.body.classList.toggle('has-grab', !!c.buttons.grab && !(H && H.grab === false));
   document.body.classList.toggle('armed', !!(p && p.weapon));
+  // the DODGE button: the weapon's hold (BLOCK) while it is held, his own dodge otherwise
+  if (c.buttons.dodge) {
+    const dl = H && H.dodge ? H.dodge : c.buttons.dodge, di = H && H.dodgeIcon ? H.dodgeIcon : c.buttons.dodgeIcon;
+    hud.dodge.innerHTML = `<svg class="ic"><use href="#${di}"></use></svg><span>${dl}</span>`;
+  }
+  document.body.classList.toggle('blocking-hud', !!(H && H.dodge));
 }
 /** Per-fighter HUD: theme, name, portrait, energy label, button set (`f`: the fighter, for his weapon's buttons). */
 function configureHud(c, f = null) {
@@ -945,7 +952,8 @@ function confirmFighter(id) {
 }
 /**
  * A fighter's cinematic on request (VS MODE: Dreadnought's throne after the weapon choice; `variant`: the
- * weapon that appears in his hand once he stands — his cinematic's own `weaponAt`, else near its end), then
+ * weapon standing beside him from the start, lifted onto his shoulder once he stands — his cinematic's own
+ * `weaponAt`, else near its end), then
  * `done()`. The showcase fighter is left as the menus had him (unarmed).
  */
 function playCinematic(id, opts, done) {
@@ -954,7 +962,7 @@ function playCinematic(id, opts, done) {
   let def = cinematicOf(c, f);
   if (opts && opts.variant && cfg.weapons[opts.variant] && f.equipWeapon) {
     const w = createWeapon(opts.variant);
-    if (w) { f.cineWeapon = w; def = { ...def, sequence: [...(def.sequence || []), { at: def.weaponAt ?? Math.max(0, def.duration - 1.15), move: 'manifestWeapon' }] }; }
+    if (w) { f.cineWeapon = w; def = { ...def, sequence: [...(def.sequence || []), { at: 0, move: 'plantWeapon' }, { at: def.weaponAt ?? Math.max(0, def.duration - 1.15), move: 'liftWeapon' }] }; }
   }
   startIntro(c, { def, onEnd: () => { if (f.weapon) f.unequipWeapon().dispose(); if (f.cineWeapon) { f.cineWeapon.dispose(); f.cineWeapon = null; } done(); } });
   return true;
@@ -1248,7 +1256,7 @@ window.addEventListener('keydown', (e) => {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), camScript = new THREE.Vector3(), menuLook = new THREE.Vector3();
-const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false };
+const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
 const NO_CAM = { distance: 1, height: 1, look: 1 }; // fighters without their own camera framing
 let titleT = 0;
 
@@ -1528,6 +1536,7 @@ setScreen('title');
 frame();
 
 // ---------- automated smoke tests / animation capture ----------
+let gizmos = null, gizmoSlot = 0; // WEAPON DEBUG gizmos (development only)
 window.__game = {
   vs: vsMode,
   G, world, CONFIG, ROSTER, LOCATIONS, spawnTonua, spawnBohrok, elements, newGame, showSelect, select, fire,
@@ -1549,6 +1558,45 @@ window.__game = {
   get pickupScene() { return G.pickupScene; },
   get weaponTemplates() { return weaponTpl; },
   get dreadnoughtGrips() { return dreadTpl && dreadTpl.grips; },
+  /**
+   * WEAPON DEBUG (development): gizmos drawn on the inspected fighter - hand frames, the weapon's pivot and
+   * grip points, handle and blade, the blade's recent sweep (red while it can strike), struck enemies, the
+   * block's coverage. `slot`: in VS MODE, which fighter (0 / 1).
+   */
+  debugWeapon(on = true, slot = 0) {
+    if (on && !gizmos) gizmos = new WeaponGizmos(scene);
+    if (!on && gizmos) { gizmos.dispose(); gizmos = null; }
+    gizmoSlot = slot;
+    return !!gizmos;
+  },
+  get gizmos() { return gizmos; },
+  /**
+   * THE LAB: an isolated animation environment - Dreadnought alone in the arena (no waves), armed, the HUD
+   * hidden, optionally ringed by passive Bohrok dummies ({ a: rad from his facing, d: m, kind? }: they
+   * stand, take hits and never attack) and the debug gizmos on. Every action can be played and captured
+   * from any angle (orbit / step) without interruption.
+   */
+  lab({ armed = true, dummies = [], hud = false, debug = true, variant = 'greatsword' } = {}) {
+    newGame('dreadnought', 'glatorian'); G.noWaves = true; skipIntro();
+    const p = G.player;
+    if (armed && !p.weapon) p.equipWeapon(createWeapon(variant), { grip: 'rest', immediate: true });
+    for (const d of dummies) {
+      spawnBohrok(d.kind || 'lehvak');
+      const e = G.enemies[G.enemies.length - 1];
+      if (!e) continue;
+      const a = p.facing + (d.a || 0), x = p.pos.x + Math.sin(a) * d.d, z = p.pos.z + Math.cos(a) * d.d;
+      e.pos.set(x, G.map.groundHeight(x, z), z);
+      e.groundY = e.pos.y; e.spawnY = e.pos.y;
+      e.facing = Math.atan2(p.pos.x - x, p.pos.z - z);
+      e.passive = true; e.targetable = true;
+      e.setState('idle');
+      e.sync();
+    }
+    const h = document.getElementById('hud'); if (h) h.style.display = hud ? '' : 'none';
+    this.debugWeapon(debug, 0);
+    for (let k = 0; k < 6; k++) this.step(1);
+    return p;
+  },
   /** Look-dev: the showcase fighter `id` armed (or disarmed) with the greatsword. */
   armShowcase(id = 'dreadnought', on = true) { const f = showcases[id]; if (!f || !f.equipWeapon) return false; if (on && !f.weapon) f.equipWeapon(createWeapon('greatsword'), { grip: 'rest', immediate: true }); else if (!on && f.weapon) f.unequipWeapon().dispose(); return true; },
   get bohrokTemplates() { return bohrokTpl; },
@@ -1580,6 +1628,7 @@ window.__game = {
       if (G.mode === 'title') stepShowcase(1 / fps, true);
       else stepMode(1 / fps, tickInput);
     }
+    if (gizmos) { const f = G.mode === 'vs' ? (vsMode.match && vsMode.match.fighters[gizmoSlot]) : G.player; if (f) gizmos.update(f, 1 / fps); }
     const t0 = performance.now();
     renderer.render(scene, camera);
     G.lastRenderMs = performance.now() - t0; // test-harness timing only (the real frame loop is untouched)

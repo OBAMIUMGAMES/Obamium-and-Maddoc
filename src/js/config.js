@@ -15,6 +15,14 @@
  * (Dreadnought's held punch), special (MACHINEGUN IMPACT, INFERNO SLAM, INSATIABLE DOMINION's scream).
  */
 
+/**
+ * Hitstun that wears off (every clip fighter, horde and VS): a blow within `window` s of the last shortens
+ * the stagger by `decay` each time (never under `min` of the fighter's hurtTime), and the `chainMax`th blow
+ * in a row is followed by a `breather` s of invulnerability as the stagger ends, so a fighter under a rain
+ * of blows always gets a moment to block, step away or strike back. No blow is ever armoured by this.
+ */
+const STAGGER = { window: 1.4, decay: 0.72, min: 0.45, chainMax: 4, breather: 0.35 };
+
 export const CONFIG = {
   arena: { radius: 38, gravity: 26 },
 
@@ -78,6 +86,7 @@ export const CONFIG = {
     hurtInvuln: 0.5,
     cooldowns: { punch: 0.35, kick: 1.5, grab: 3.0, slam: 0.8, special: 1.5 }, // s, per attack (see ATTACK_COOLDOWNS' note)
     hurtTime: 0.32,
+    stagger: STAGGER,
 
     // ---- Meshy/Mixamo rigged model (assets/models/toaku.glb, tools/build-character.mjs) ----
     // Clip times are in the clips' own seconds, measured from bone trajectories of the rigged
@@ -244,6 +253,7 @@ export const CONFIG = {
     hurtInvuln: 0.5,
     cooldowns: { punch: 0.35, kick: 1.5, special: 1.5 }, // s, per attack (no grab, no heavy punch)
     hurtTime: 0.3,
+    stagger: STAGGER,
   },
 
   /**
@@ -275,6 +285,7 @@ export const CONFIG = {
       SwordHeavy: 'Heavy_Hammer_Swing',    // the heavy attack: a huge two-handed overhead slam (1.83 s)
       SwordParry: 'Sword_Parry_Backward',  // the armed dodge: a guard hop back (1.33 s)
       SwordShout: 'Sword_Shout',           // the armed victory: the sword raised, a roar (6.17 s, 2.5 used)
+      SwordSpin: 'Axe_Spin_Attack',        // the light attack: a full-body spinning slash (2.5 s; the hips pivot and return)
     },
     rootMotion: ['Dodge', 'Walk', 'SwordShout'], // played in place: gameplay moves him along their hips travel (walls stop him)
     rootMotionCentred: ['GetUp', 'Launch'], // hips over the root (the get-up's drift moves the root)
@@ -349,8 +360,10 @@ export const CONFIG = {
           LeftFoot: [-0.04, 0, -0.08], RightFoot: [-0.04, 0, 0.08],
           LeftShoulder: [0, 0, 0.04], LeftArm: [0.02, 0, 0.1], LeftForeArm: [-0.14, 0, 0],          // the free arm loose at his side
         },
-        overlay: { clip: 'SwordAttack', at: 1.5, bones: 'RightHandFingers' },
-        arm: { side: 'Right', weapon: 'greatsword', grip: 'rest', palm: [-0.22, 1.15, 0.3], aim: [0.3, 0.72, -0.62], roll: 0.4, pole: [-0.6, -0.3, 0.8] },
+        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'RightHandFingers' },
+        // (found by a clearance search over the skinned mesh: the blade's flat 8-10 cm over the pauldron, clear of
+        // both horns, the fist raised beside the jaw, the tip above and behind his head to the left)
+        arm: { side: 'Right', weapon: 'greatsword', grip: 'rest', palm: [-0.40, 1.42, 0.38], aim: [0.44, 0.72, -0.55], roll: -1.5, pole: [-0.9, -0.5, 0.25] },
         breathe: {
           Hips: { lift: 0.004 },
           Spine1: { amp: [-0.008, 0, 0] }, Spine2: { amp: [-0.012, 0, 0] },
@@ -359,10 +372,41 @@ export const CONFIG = {
           Neck: { amp: [0.012, 0, 0] }, Head: { amp: [0, 0.03, 0], phase: 1.2 },
         },
       },
-      // ARMED GUARD (the two-handed combat stance between blows): the ready stance the Attack clip starts
-      // from, both hands on the handle, the blade low to his right, breathing
+      // GREATSWORD BLOCK (hold BLOCK while armed): a wide, braced stance from the stand-up frame - knees bent,
+      // the torso leaning in - with the right arm posed by IK so the blade stands as a diagonal wall before
+      // his chest (its flat to the enemy, the tip over his left shoulder) and the left hand brought onto the
+      // handle above the right (`offHand`: arm IK onto the grip's secondary point, the fist closed); the
+      // off hand keeps meeting the handle at run time. Breathing: a braced body barely moves
+      SwordBlock: {
+        clip: 'StandUp', at: 2.2, period: 3.4,
+        edits: {
+          Spine1: [0.10, 0, 0], Spine2: [0.09, -0.05, 0], Head: [-0.08, 0.05, 0],                     // leaning into the guard, eyes up
+          LeftUpLeg: [-0.14, 0, 0.16], RightUpLeg: [-0.14, 0, -0.16],                                // feet wide, knees bent
+          LeftLeg: [0.30, 0, 0], RightLeg: [0.30, 0, 0],
+          LeftFoot: [-0.14, 0, -0.12], RightFoot: [-0.14, 0, 0.12],
+        },
+        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
+        arm: { side: 'Right', weapon: 'greatsword', grip: 'block', palm: [-0.12, 1.12, 0.40], aim: [0.6, 0.78, 0.15], roll: 0, pole: [-0.8, -0.6, 0.3], offHand: true },
+        breathe: {
+          Hips: { lift: 0.002 },
+          Spine1: { amp: [-0.006, 0, 0] }, Spine2: { amp: [-0.008, 0, 0] },
+          RightArm: { amp: [0.005, 0, 0] }, LeftArm: { amp: [0.005, 0, 0] },
+          Neck: { amp: [0.008, 0, 0] }, Head: { amp: [0, 0.02, 0], phase: 1.2 },
+        },
+      },
+      // ARMED GUARD (the two-handed combat stance for a moment after a blow or a hit): upright, feet wide, a
+      // slight crouch, both hands on the handle before his right hip with the blade pointing forward and up
+      // (the right arm by IK, the left brought onto the handle), breathing
       SwordGuard: {
-        clip: 'SwordAttack', at: 0.05, period: 3.2,
+        clip: 'StandUp', at: 2.2, period: 3.2,
+        edits: {
+          Spine1: [0.05, 0.06, 0], Spine2: [0.04, 0.06, 0], Head: [-0.04, -0.08, 0],
+          LeftUpLeg: [-0.08, 0, 0.12], RightUpLeg: [-0.08, 0, -0.12],
+          LeftLeg: [0.18, 0, 0], RightLeg: [0.18, 0, 0],
+          LeftFoot: [-0.08, 0, -0.1], RightFoot: [-0.08, 0, 0.1],
+        },
+        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
+        arm: { side: 'Right', weapon: 'greatsword', grip: 'default', palm: [-0.30, 1.00, 0.34], aim: [-0.12, 0.55, 0.83], roll: 0.35, pole: [-0.9, -0.6, 0.2], offHand: true },
         breathe: {
           Hips: { lift: 0.003 },
           Spine1: { amp: [-0.008, 0, 0] }, Spine2: { amp: [-0.01, 0, 0] },
@@ -377,12 +421,13 @@ export const CONFIG = {
     bonePoses: {
       SwordRestArms: { loop: 'SwordIdle', bones: 'Arms' },
       SwordGuardArms: { loop: 'SwordGuard', bones: 'Arms' },
+      SwordBlockArms: { loop: 'SwordBlock', bones: 'Arms' },
     },
     material: { metalness: 0.55, roughness: 0.5, envMapIntensity: 0.75 },
     // attack tracking: when a melee move starts, the nearest enemy within its reach (+ lunge) in a
     // forward cone, with no wall between, is tracked: he turns toward it during the wind-up and a
     // short, capped lunge closes a small gap. Hit volumes run from the ground up to `top` x his height.
-    track: { cone: 2.2, turnRate: 9, lunge: 1.6, lungeSpeed: 3.2 },
+    track: { cone: 2.2, turnRate: 9, lunge: 1.6, lungeSpeed: 3.2, armedTurnRate: 4.5 }, // armed: a slower correction, and the slam commits to its line once the wind-up is over
     // regular punches: the 2 strikes of Punch_Combo (a left hook, then a right uppercut finisher)
     punch: {
       start: 0.25, speed: 1.25, window: 0.4,
@@ -458,6 +503,7 @@ export const CONFIG = {
     hurtInvuln: 0.5,
     cooldowns: { punch: 0.35, uppercut: 0.8, kick: 1.5, grab: 3.0, special: 1.5 }, // s, per attack
     hurtTime: 0.3,
+    stagger: STAGGER,
     /**
      * THE GREATSWORD (design/weapons.md): his armed moveset, once CONFIG.weapons.greatsword is in his
      * hand (the wave-5 manifestation of the horde, or VS MODE's WITH SWORD). Clip times are the clips'
@@ -466,13 +512,24 @@ export const CONFIG = {
      */
     sword: {
       weapon: 'greatsword',
-      // SWORD (tap): the Attack clip, an overhead two-handed chop that lands ~4-5 m ahead: the blade is
-      // swept frame by frame over `active` (clip s), everything in its path struck once; reach = where
-      // the tip lands (attack tracking turns him toward the nearest enemy in it). Deliberate: 0.55 s of
-      // wind-up, the chop, then the recovery back to the guard (the clip's long hold is cut short)
+      // SWORD (tap): Axe_Spin_Attack, a 360-degree spinning slash. The blade is swept frame by frame over
+      // `active` (clip s): it is raised over his right shoulder, whips over his head and comes round low from
+      // his left, across the front and out to his right while the body turns through a full circle, so
+      // everything the blade's real path crosses is struck once (the sweep follows the blade, not his facing:
+      // enemies beside and behind him are hit where the blade passes). `spin`: no tracking turn or lunge, no
+      // lock-on steering - the rotation is the animation's. reach = the tip's furthest sweep from where he
+      // stood (5.1 m, plus the pivot's step; tracking / the CPU's range); `start` skips the clip's static first
+      // frames. The swept segment is the blade's centre line: `pad` is its thickness on the ground plane and
+      // `bottom` how far below its lowest point a short enemy's head may still be (his blade is a metre wide; a
+      // sweep at his waist is over a Bohrok's head) - a blade raised higher than that passes over harmlessly
       light: {
-        start: 0.25, speed: 1.35, window: 0,
-        hits: [{ end: 2.0, impact: 0.98, active: [0.98, 1.17], damage: 34, reach: 5.4, arc: 1.4, knockback: 9, lift: 0, top: 1.2, hand: 'RightHand', pad: 0.4, trail: [0.8, 1.35] }],
+        start: 0.25, speed: 1.3, window: 0,
+        hits: [{ end: 2.05, impact: 0.84, active: [0.84, 1.9], damage: 38, reach: 5.5, arc: 6.3, knockback: 11, lift: 0, top: 1.3, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [0.78, 1.95], spin: true }],
+        // a skeletal correction over the clip: after the slash the sword arm is swung down about the shoulder by
+        // this much (rad, keyed on clip s) so the follow-through sweeps his right side at waist height instead
+        // of over the heads of short enemies (the clip was made with no weapon: its hands float high); the
+        // wind-up and the slash itself are the clip's own
+        lower: [[1.12, 0], [1.3, 0.9], [1.86, 0.9], [2.0, 0]],
       },
       // SWORD (held `hold` s): Heavy_Hammer_Swing. The wind-up shows from `windFrom` s of holding and
       // reaches clip time `windTo` at `hold` s (the blade drawn back over his shoulder); released, the
@@ -480,18 +537,40 @@ export const CONFIG = {
       // everyone within `slam.radius` of the impact, the ground cracked, the screen shaken. Launches.
       heavy: {
         windFrom: 0.15, hold: 0.5, windTo: 1.3, speed: 1.15,
-        impact: 1.45, active: [1.45, 1.68], slamAt: 1.62, end: 1.83, damage: 72, reach: 5.6, arc: 1.6, knockback: 16, lift: 12, top: 1.5, hand: 'RightHand', pad: 0.45, trail: [1.3, 1.75],
+        impact: 1.45, active: [1.45, 1.68], slamAt: 1.62, end: 1.83, recover: 0.5, damage: 78, reach: 5.6, arc: 1.6, knockback: 16, lift: 13, top: 1.5, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [1.3, 1.75],
         slam: { radius: 3.4, damage: 36, knockback: 14, lift: 8 },
       },
       // DODGE while armed: Sword_Parry_Backward, a guard hop back of ~`back` m (gameplay moves him: walls
       // stop him), evasion window `invuln`, then the same cooldown as his roll
       dodge: { start: 0.0, end: 1.25, speed: 1.4, invuln: [0.08, 0.7], back: 11, brake: 4, cancelAfter: 0.95, cooldown: 0.5 }, // back: m/s of the hop (~2.7 m)
       victory: { to: 2.5, speed: 1 }, // Sword_Shout: the sword raised, the roar, held
-      // the stances: the sword rests on his shoulder (one hand) until combat; a blow of his, a hit taken,
-      // a target locked or an enemy within `near` m puts him in the two-handed guard for `combatFor` s
-      stance: { combatFor: 4.0, near: 11, blend: 4.5, layerBlend: 9 },
-      cooldowns: { punch: 0.7, uppercut: 1.9, kick: 1.5, special: 1.5 }, // s, per attack while armed (no grab)
+      // the stances: the sword rests on his shoulder (one hand); a blow of his or a hit taken puts him in the
+      // two-handed guard for `combatFor` s, after which, standing still, he returns to the shoulder rest
+      // (an enemy nearby or a locked target never holds him in the guard by itself)
+      stance: { combatFor: 1.6, near: 0, blend: 4.5, layerBlend: 9 },
+      // GREATSWORD BLOCK (hold BLOCK; replaces the dodge while armed): the blade held as a wall before him.
+      // Frontal blows (within `angle` rad of his facing) lose `reduce.light` of their damage (`reduce.heavy`
+      // for heavy ones), most of their knockback (`knockReduce`) and never stagger him; a heavy blow also
+      // costs `heavyCost` s of the hold, and a hold driven past `maxHold` by one breaks the guard (he
+      // staggers). Blows from behind or outside the angle land in full and break it; `unblockable` ones
+      // always do. The hold lasts while the button is down, at most `maxHold` s, then `cooldown` s before
+      // another; a tap gives at least `minHold` s (the guard comes up and down). Planted: no walking
+      // (a grab reaching him from inside the angle is shrugged off too: nobody takes hold of a warlord with a
+      // greatsword held before him; from behind it takes him as usual)
+      block: {
+        maxHold: 4.0, cooldown: 5.0, minHold: 0.15, angle: 2.443,        // 140 degrees
+        reduce: { light: 0.8, heavy: 0.6 }, knockReduce: 0.75, heavyCost: 1.0,
+        recoil: { time: 0.22, lean: 0.12, arms: 0.1 }, shake: { light: 0.12, heavy: 0.3 }, hitStop: 0.03,
+        hud: { label: 'BLOCK', icon: 'i-block' },
+      },
+      cooldowns: { punch: 1.0, uppercut: 3.2, kick: 1.5, special: 1.5 }, // s, per attack while armed (no grab): the slam's is long (its `recover` tail holds him first)
       hud: { punch: 'SWORD', punchIcon: 'i-sword' },
+      // VS MODE's WITH SWORD selection cinematic: the sword stands point-down beside the throne from the first
+      // frame (`at`: his frame, source units; `tilt` / `embed` like a pickup), his right hand on its handle while
+      // he sits and rises; once he stands (cinematic.weaponAt) he lifts it onto his shoulder over `lift` s
+      // (the socket eases from the planted sword to the resting grip while the arm goes from the handle to
+      // the resting pose). Nothing materialises, nothing teleports
+      cinematic: { at: [-0.64, 0, -0.12], yaw: 0, tilt: 0.06, embed: 0.03, lift: 0.85 },
       // the pickup cinematic (src/js/weaponEvent.js WeaponPickupScene), ~5 s: turn, step, the low camera,
       // bend and grip (arm IK onto the handle), the extraction, the sword up onto the shoulder, the pulse
       pickup: {
@@ -519,17 +598,21 @@ export const CONFIG = {
       // landmarks along the handle (model units): the leading hand's grip, the trailing hand's, the guard, the blade
       grip: { primary: 0.47, secondary: 0.27, inset: 0.015 },
       guard: 0.62, blade: [0.72, 1.70], thickness: 0.05, edgeSign: 1,
-      // the grips: fitted at load from the holder's two-handed clips (where the trailing hand sits in the
-      // leading hand's frame = the handle's axis); the slam holds the haft wider (the trailing hand at the
-      // pommel); the rest grip is the ready grip turned a little in the fist (tweak: [pitch, yaw, roll])
+      // ONE attachment transform (src/js/weapons.js fitFist): the handle's axis and centre are measured from
+      // the holder's closed fist on these frames of the heavy clip (his fingers curl around the handle; the
+      // blade comes out of the thumb's side, the edge along the knuckles), the off hand's from its own fist
+      // on the same clip. The grips below share that orientation and differ only in where along the handle
+      // the hands hold (model units): easing between them slides the handle through the fists
+      fist: { clip: 'SwordHeavy', from: 0.2, to: 1.7, frames: 8 },
       grips: {
-        default: { clip: 'SwordAttack', from: 0.2, to: 2.6, frames: 24 },
-        heavy: { clip: 'SwordHeavy', from: 0.2, to: 1.7, frames: 24, primary: 0.56, secondary: 0.1 },
-        rest: { from: 'default', tweak: [0, 0, 0] },
+        default: { primary: 0.47, secondary: 0.27 },  // the two-handed guard, the spin, the kick, the block
+        heavy: { primary: 0.56, secondary: 0.10 },    // the slam: the hands wide, the off hand at the pommel
+        rest: { primary: 0.40, secondary: 0.27 },     // on the shoulder, one hand low on the handle
+        block: { primary: 0.35, secondary: 0.55 },    // the guard: the right hand low, the left above it under the guard
       },
       gripBlend: 5, // /s: the socket eases between grips (never snaps)
       trail: { color: 0x8a35ff, core: 0xd9b3ff, samples: 22, life: 0.16 },
-      hud: { punch: 'SWORD', punchIcon: 'i-sword', grab: false }, // the PUNCH button's label while held; no GRAB
+      hud: { punch: 'SWORD', punchIcon: 'i-sword', grab: false, dodge: 'BLOCK', dodgeIcon: 'i-block' }, // the PUNCH button's label while held; no GRAB; DODGE becomes BLOCK
       // standing in the ground as a collectable: tilted `tilt` rad, the blade `embed` of its length under
       // the sand; collectable within `radius` m (body to spot); a purple glow and rising embers
       pickup: { tilt: 0.32, spin: 0.6, embed: 0.42, radius: 3.6, label: 'PICK UP THE SWORD', glow: 0xa64dff, glowSize: 3.4, embers: 8 },
@@ -819,14 +902,11 @@ export const CONFIG = {
       },
       // the armed warlord (WITH SWORD): the same juggernaut fighting at the blade's reach: sweeps from range,
       // the overhead slam on openings, kicks when the opponent is inside the blade's arc (closeKick: the
-      // kick's extra pull when the opponent is within half the sweep's reach), a guard hop from heavy
-      // blows, INSATIABLE DOMINION; it never grabs (the weapon has no grab) nor punches bare-handed
+      // kick's extra pull when the opponent is within half the sweep's reach), the greatsword BLOCK held
+      // against blows it sees coming, INSATIABLE DOMINION; it never grabs, rolls nor punches bare-handed
       'dreadnought:greatsword': {
-        aggression: 0.88, range: 0.82, moveFreq: 0.4, dodge: 0.3, heavy: 0.68, grab: 0, combo: 0.4,
-        counter: 0.7, special: 0.9, reaction: 0.3, defense: 0.14, retreat: 0.06, jump: 0, think: 0.2, spacing: 0, closeKick: 0.9,
-        // a blow that landed before he saw it coming (a quick jab, a combination): the chance he spends the hop
-        // to break out of hitstun — his dodge cancels the hurt state, the universal reaction otherwise gives up
-        hurtDodge: 0.6,
+        aggression: 0.85, range: 0.82, moveFreq: 0.5, dodge: 0.55, heavy: 0.5, grab: 0, combo: 0.4, // dodge: the chance he raises the BLOCK against a blow he sees
+        counter: 0.85, special: 0.9, reaction: 0.3, defense: 0.14, retreat: 0.12, jump: 0, think: 0.22, spacing: 0, closeKick: 0.9,
       },
       default: {
         aggression: 0.7, range: 0.85, moveFreq: 0.6, dodge: 0.45, heavy: 0.4, grab: 0.35, combo: 0.7,

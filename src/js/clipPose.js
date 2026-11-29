@@ -54,6 +54,7 @@ function posedCopy(scene, clip, at, edits = {}, hips = {}, overlay = null, adjus
   model.updateMatrixWorld(true);
   const toModel = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const bones = boneIndex(model);
+  const sampled = new Map(Object.values(bones).map((b) => [b, b.quaternion.clone()])); // the clip's own frame, before any change
   // some bones from another clip's frame (e.g. fingers closed on a handle from a sword clip)
   if (overlay && overlay.clip) overlayBones(model, bones, overlay);
   const footY = () => { let lo = Infinity; for (const [n, b] of Object.entries(bones)) if (FEET.test(n)) lo = Math.min(lo, _v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(toModel).y); return lo; };
@@ -71,7 +72,7 @@ function posedCopy(scene, clip, at, edits = {}, hips = {}, overlay = null, adjus
   }
   // a custom posing step on the posed copy (e.g. an arm solved onto a weapon's grip)
   if (adjust) { adjust(model, bones, toModel); model.updateMatrixWorld(true); }
-  return { model, bones, toModel, mixer };
+  return { model, bones, toModel, mixer, sampled };
 }
 
 /**
@@ -127,15 +128,18 @@ export function bakeEditedPose(scene, clip, name, at, edits = {}, hips = {}) {
  * @returns {THREE.AnimationClip} duration = period; first and last keys are identical
  */
 export function bakeEditedLoop(scene, clip, name, o) {
-  const { model, bones, toModel, mixer } = posedCopy(scene, clip, o.at, o.edits, o.hips, o.overlay, o.adjust);
+  const { model, bones, toModel, mixer, sampled } = posedCopy(scene, clip, o.at, o.edits, o.hips, o.overlay, o.adjust);
   const fps = o.fps || 30;
-  // the bones the source clip animates (rotation; position only for the hips)
+  // the bones the source clip animates (rotation; position only for the hips), plus every bone the edits, the
+  // overlay or the adjust turned (a hand posed onto a weapon on a clip that never animates the hand would
+  // otherwise be left to the other clips)
   const animated = new Map();
   for (const tr of clip.tracks) {
     const [node, prop] = tr.name.split('.');
     const b = bones[node];
     if (b && (prop === 'quaternion' || (prop === 'position' && shortName(node) === 'Hips'))) animated.set(tr.name, { b, prop });
   }
+  for (const [b, q] of sampled) { const key = `${b.name}.quaternion`; if (!animated.has(key) && b.quaternion.angleTo(q) > 1e-6) animated.set(key, { b, prop: 'quaternion' }); }
   const base = new Map([...new Set([...animated.values()].map((a) => a.b))].map((b) => [b, { q: b.quaternion.clone(), p: b.position.clone() }]));
   const swing = Object.entries(o.breathe || {}).map(([k, s]) => [Object.values(bones).find((b) => shortName(b.name) === k), s])
     .filter(([b]) => b).sort(([a], [b]) => depth(a, model) - depth(b, model));

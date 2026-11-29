@@ -685,6 +685,7 @@ body.one-location #loc-row .arrow { display: none; }
 body.vs-fight #vs-bars { display: flex; }
 body.vs-fight #player-panel, body.vs-fight #wave-panel, body.vs-fight #enemy-panel, body.vs-fight .score-box, body.vs-fight #bossbar, body.vs-fight #sidorak-bar { display: none !important; }
 body.vs-fight.vs-cvc #stick, body.vs-fight.vs-cvc #buttons { display: none; }
+body.vs-ko #stick, body.vs-ko #buttons, body.vs-ko #lock-ui, body.vs-ko #btn-lock, body.vs-ko #vs-cam, body.vs-ko #combo { display: none !important; } /* the knockout: the winner's moment, no controls */
 body.vs-fight.vs-cvc #vs-cam { display: block; position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); }
 #vs-bars { position: absolute; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(64px + var(--safe-r)); align-items: flex-start; justify-content: space-between; gap: 10px; }
 .vs-side { flex: 1; max-width: 44%; display: flex; align-items: flex-start; gap: 6px; }

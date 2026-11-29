@@ -16,6 +16,7 @@ import { fitGrips, poseArmForWeapon } from './weapons.js';
 export const BONE_SETS = {
   RightHandFingers: /^RightHand(Thumb|Index|Middle|Ring|Pinky)\d$/,
   LeftHandFingers: /^LeftHand(Thumb|Index|Middle|Ring|Pinky)\d$/,
+  Fingers: /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)\d$/,
   Arms: /^(Left|Right)(Shoulder|Arm|ForeArm|Hand(Thumb|Index|Middle|Ring|Pinky)?\d?)$/,
   RightArm: /^Right(Shoulder|Arm|ForeArm|Hand(Thumb|Index|Middle|Ring|Pinky)?\d?)$/,
   LeftArm: /^Left(Shoulder|Arm|ForeArm|Hand(Thumb|Index|Middle|Ring|Pinky)?\d?)$/,
@@ -78,7 +79,8 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
   for (const [name, L] of Object.entries(cfg.breathLoops || {})) {
     const overlay = L.overlay ? { clip: clips[L.overlay.clip], at: L.overlay.at, bones: boneSet(L.overlay.bones) } : null;
     const arm = L.arm && grips[L.arm.weapon] && grips[L.arm.weapon][L.arm.grip || 'default'];
-    const adjust = arm ? (model, bones) => poseArmForWeapon(Object.fromEntries(Object.entries(bones).map(([n, b]) => [shortName(n), b])), L.arm, arm, model) : null;
+    const wdef = L.arm && (opts.weapons || []).find((d) => d.id === L.arm.weapon);
+    const adjust = arm ? (model, bones) => poseArmForWeapon(Object.fromEntries(Object.entries(bones).map(([n, b]) => [shortName(n), b])), { ...L.arm, def: wdef }, arm, model) : null;
     clips[name] = bakeEditedLoop(gltf.scene, clips[L.clip], name, { at: L.at, edits: L.edits, period: L.period, breathe: L.breathe, overlay, adjust });
   }
   // pose layers (cfg.bonePoses): the local rotations of a bone set at the first frame of a baked loop (e.g.

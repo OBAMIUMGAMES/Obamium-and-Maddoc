@@ -586,7 +586,7 @@ export class Sidorak extends Enemy {
       const d = Math.hypot(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z);
       if (!this.hitDone && d < this.radius + pl.radius + 0.4 && same && pl.altitude() < 1.6) {
         this.hitDone = true;
-        this.strike(world, cfg.charge.damage, cfg.charge.knock, cfg.charge.lift, this.chargeDir);
+        this.strike(world, cfg.charge.damage, cfg.charge.knock, cfg.charge.lift, this.chargeDir, { heavy: true, unblockable: true }); // a full-body ram: no guard stops it
         world.shake(0.5);
         this.vel.x *= 0.2; this.vel.z *= 0.2;
         this.setState('recover'); this.recoverT = cfg.recover.charge;
@@ -626,11 +626,15 @@ export class Sidorak extends Enemy {
   }
 
   /** Land a blow on the player (their invulnerability frames apply), with extra shove. */
-  strike(world, dmg, knock, lift, dir) {
+  strike(world, dmg, knock, lift, dir, opts = { heavy: true }) {
     const pl = world.player;
-    if (pl.takeHit(dmg, this.pos.x, this.pos.z, world) === false) return false;
+    const r = pl.takeHit(dmg, this.pos.x, this.pos.z, world, opts);
+    if (r === false) return false;
+    const blocked = pl.blocking && pl.blocking(); // taken on a guard: most of the shove is lost too
     const dx = dir ? dir.x : pl.pos.x - this.pos.x, dz = dir ? dir.z : pl.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
-    pl.vel.x += (dx / d) * knock; pl.vel.z += (dz / d) * knock;
+    const k = blocked ? knock * 0.25 : knock;
+    pl.vel.x += (dx / d) * k; pl.vel.z += (dz / d) * k;
+    if (blocked) return true;
     if (lift) { pl.vel.y = Math.max(pl.vel.y, lift); pl.onGround = false; }
     return true;
   }

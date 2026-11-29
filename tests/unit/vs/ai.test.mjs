@@ -27,7 +27,8 @@ function fight(ids, seed, max = 240) {
       for (const k of ATTACK_KEYS) if (inp[k]) {
         rec[i].presses.push({ k, dist, held: inp.punchHeld });
         const M = c.moves, reach = { punch: M.punch.reach, kick: M.kick && M.kick.reach, grab: M.grab && M.grab.reach, special: M.special === 'meter' ? M.specialReach : 99 }[k] || 0;
-        if (k !== 'special' && dist > reach + o.radius + M.lunge + 1.2) rec[i].outOfRange++;
+        // judged from what the CPU saw a reaction time ago: the opponent may have stepped away since (~6.5 m/s)
+        if (k !== 'special' && dist > reach + o.radius + M.lunge + 1.2 + 6.5 * c.p.reaction) rec[i].outOfRange++;
       }
       if (inp.jump) rec[i].jumps++;
       // a dodge answers an attack the CPU has seen: the foe must have been attacking a reaction-delay ago

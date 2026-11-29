@@ -58,6 +58,8 @@ export class ClipFighter extends Fighter {
     this.hitDone = false;
     this.clipT = 0;
     this.hurtK = 0;
+    // hitstun that wears off (cfg.stagger): blows in a row shorten it, and a breather follows a chain
+    this.clock = 0; this.hurtChain = 0; this.lastHurtAt = -9; this.hurtDur = cfg.hurtTime; this.breather = 0;
     this.pitch = 0; // whole-body lean the current move asks for (+ = forward), smoothed
     this.pitchSm = 0;
     this.pitchRate = 12;
@@ -109,6 +111,7 @@ export class ClipFighter extends Fighter {
     this.world = world;
     const cfg = this.cfg;
     this.stateT += dt;
+    this.clock += dt;
     this.invuln = Math.max(0, this.invuln - dt);
     this.comboGap = Math.max(0, this.comboGap - dt);
     this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -134,7 +137,10 @@ export class ClipFighter extends Fighter {
       case 'punch': this.updatePunch(dt, world); break;
       case 'hurt':
         this.vel.x *= 0.85; this.vel.z *= 0.85;
-        if (this.stateT > cfg.hurtTime) this.setState('idle');
+        if (this.stateT > this.hurtDur) {
+          this.setState('idle');
+          if (this.breather > 0) { this.invuln = Math.max(this.invuln, this.breather); this.breather = 0; this.hurtChain = 0; } // the chain's end: a moment to act
+        }
         break;
       case 'dead': this.vel.x *= 0.9; this.vel.z *= 0.9; break;
       case 'cine': friction = this.updateCineClip(dt); break; // a selection cinematic's clip step
@@ -175,6 +181,20 @@ export class ClipFighter extends Fighter {
   postAnimate() {}
   /** States in which a hit does not interrupt the move. */
   armored() { return this.state === 'special'; }
+
+  /**
+   * Into hitstun (cfg.stagger): a blow within `window` s of the last one shortens the stagger by `decay`
+   * (never under `min` of hurtTime), and the `chainMax`th in a row ends with a `breather` s of
+   * invulnerability, so a target under a rain of blows can always act again.
+   */
+  stagger() {
+    const C = this.cfg.stagger || { window: 1.4, decay: 0.72, min: 0.45, chainMax: 3, breather: 0.35 };
+    this.hurtChain = this.clock - this.lastHurtAt < C.window ? this.hurtChain + 1 : 1;
+    this.lastHurtAt = this.clock;
+    this.hurtDur = this.cfg.hurtTime * Math.max(C.min, Math.pow(C.decay, this.hurtChain - 1));
+    if (this.hurtChain >= C.chainMax) this.breather = C.breather;
+    this.setState('hurt');
+  }
 
   // ---------------------------------------------------------------- attack cooldowns
   /** The regular-attack config in use (cfg.punch; an armed moveset may replace it). */
@@ -332,11 +352,19 @@ export class ClipFighter extends Fighter {
     world.onCombo(this.combo);
   }
 
-  /** Called by the world when an enemy lands a blow. */
-  takeHit(dmg, fromX, fromZ, world) {
+  /**
+   * Called by the world when an enemy lands a blow. `opts`: { heavy, unblockable } (a guard, if the fighter
+   * has one, judges the blow by them: `guardHit` returns the damage that gets through, or -1 when the blow
+   * is not blocked at all).
+   */
+  takeHit(dmg, fromX, fromZ, world, opts = null) {
     if (!this.alive || this.invuln > 0) {
       if (this.alive && this.state === 'dodge' && this.onEvade) this.onEvade(); // dodged through it
       return false;
+    }
+    if (this.guardHit) {
+      const g = this.guardHit(dmg, fromX - this.pos.x, fromZ - this.pos.z, !!(opts && opts.heavy), !!(opts && opts.unblockable), world);
+      if (g >= 0) { this.invuln = this.cfg.hurtInvuln * 0.6; world.onPlayerHurt(g); return true; }
     }
     const r = applyDamage(this.hp, dmg);
     this.hp = r.hp;
@@ -344,7 +372,7 @@ export class ClipFighter extends Fighter {
     this.meter = addMeter(this.meter, this.cfg.special.meterPerHurt, this.cfg.special.meterMax);
     const dx = this.pos.x - fromX, dz = this.pos.z - fromZ, d = Math.hypot(dx, dz) || 1;
     this.vel.x += (dx / d) * 3; this.vel.z += (dz / d) * 3;
-    if (!this.armored()) this.setState('hurt');
+    if (!this.armored()) this.stagger();
     this.hurtK = 1;
     world.fx.sparks(this.center(), 10, 0xff8a5a, 7);
     world.audio.hurt();
@@ -454,7 +482,7 @@ export class ClipFighter extends Fighter {
    * scaled by mass and hitstun, or a launch into a knockdown. A killing blow is a knockout.
    * @returns {{landed:boolean, killed:boolean}}
    */
-  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world) {
+  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false) {
     const V = this.vs;
     if (!this.alive || !V) return NO_HIT;
     const carried = this.carried;
@@ -462,14 +490,19 @@ export class ClipFighter extends Fighter {
       if (this.state === 'dodge' && this.onEvade) this.onEvade(); // the blow went through the roll
       return NO_HIT;
     }
+    // a guard (the greatsword block): the blow is judged by where it comes from; what gets through is dealt
+    if (!carried && this.guardHit) {
+      const g = this.guardHit(dmg, -dirX, -dirZ, heavy, unblockable, world, knock * V.knockMul);
+      if (g >= 0) { this.invuln = Math.max(this.invuln, V.hurtInvuln * 0.6); return { landed: true, killed: !this.alive, dealt: g, blocked: true }; }
+    }
     const r = applyDamage(this.hp, dmg);
     this.hp = r.hp;
     this.hurtK = 1;
-    if (r.killed) { this.vsKnockout(dirX, dirZ, Math.max(lift, 4)); return { landed: true, killed: true }; }
-    if (carried) return { landed: true, killed: false };
+    if (r.killed) { this.vsKnockout(dirX, dirZ, Math.max(lift, 4)); return { landed: true, killed: true, dealt: dmg }; }
+    if (carried) return { landed: true, killed: false, dealt: dmg };
     this.invuln = Math.max(this.invuln, V.hurtInvuln);
     this.meter = addMeter(this.meter, this.cfg.special.meterPerHurt, this.cfg.special.meterMax);
-    if (this.armored() || this.state === 'pinned' || this.state === 'victory') return { landed: true, killed: false };
+    if (this.armored() || this.state === 'pinned' || this.state === 'victory') return { landed: true, killed: false, dealt: dmg };
     const m = V.knockMul;
     this.vel.x = dirX * knock * m; this.vel.z = dirZ * knock * m;
     if (dirX || dirZ) this.facing = Math.atan2(-dirX, -dirZ); // turns into the blow
@@ -480,9 +513,9 @@ export class ClipFighter extends Fighter {
       this.setState('launched');
     } else if (m > 0) {
       this.vsLetGo();
-      this.setState('hurt');
+      this.stagger();
     }
-    return { landed: true, killed: false };
+    return { landed: true, killed: false, dealt: dmg };
   }
 
   /** Knocked out: stops everything (a held body is let go), falls; the world declares the result. */
