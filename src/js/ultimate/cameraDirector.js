@@ -38,6 +38,12 @@ const VIEW_YAW = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI /
 const PITCH = { low: -12, eye: 4, high: 28, aerial: 68, top: 85 };
 const DEG = Math.PI / 180;
 const OCCLUSION_TRIES = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25];
+/** Points of a shot (eased progress) checked for a clear view when it starts. */
+const OCCLUSION_SAMPLES = [0, 0.25, 0.5, 0.75, 1];
+/** Share of the frame's half-width around its centre line that declared scenery must stay out of. */
+const OBSTACLE_SHARE = 0.6;
+/** Room kept between the camera and declared scenery (m). */
+const OBSTACLE_CLEARANCE = 0.3;
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3();
 
@@ -71,6 +77,37 @@ export function blocked(pos, look, caps) {
     }
   }
   return null;
+}
+
+const _F = new THREE.Vector3(), _R = new THREE.Vector3(), _U = new THREE.Vector3();
+/**
+ * How near the middle of the frame a scenery obstacle (an upright cylinder {x, z, y0, y1, r}: a pillar, a lamp
+ * pole) stands, seen from `pos` looking at `look`. The result is in shares of the frame's half-width, between its
+ * vertical centre line and the cylinder's near side: 0 means it covers the centre line, Infinity means none of it
+ * is in view. Only the part that is on screen counts, and only between the camera and the look point (what stands
+ * behind the subject is background).
+ * @param {number} tanHalf tan(vertical fov / 2)
+ * @param {number} aspect the frame's width / height
+ */
+export function obstacleShare(pos, look, o, tanHalf, aspect) {
+  _F.subVectors(look, pos);
+  const L = _F.length();
+  if (L < 1e-6) return Infinity;
+  _F.divideScalar(L);
+  _R.set(-_F.z, 0, _F.x); // forward x up: horizontal, screen-right
+  if (_R.lengthSq() < 1e-12) _R.set(1, 0, 0); else _R.normalize();
+  _U.crossVectors(_R, _F);
+  const n = Math.min(40, Math.max(2, Math.ceil((o.y1 - o.y0) / 0.5)));
+  let best = Infinity;
+  for (let i = 0; i <= n; i++) {
+    const px = o.x - pos.x, py = o.y0 + ((o.y1 - o.y0) * i) / n - pos.y, pz = o.z - pos.z;
+    const along = px * _F.x + py * _F.y + pz * _F.z;
+    if (along <= 0.02 * L || along >= 0.98 * L) continue;
+    if (Math.abs(px * _U.x + py * _U.y + pz * _U.z) > along * tanHalf) continue; // above or below the frame there
+    const side = Math.abs(px * _R.x + py * _R.y + pz * _R.z) - o.r;
+    best = Math.min(best, Math.max(0, side) / (along * tanHalf * aspect));
+  }
+  return best;
 }
 
 /** The director. One per cinematic; `begin` takes the camera, `end` gives its lens back. */
@@ -133,7 +170,7 @@ export class CameraDirector {
     this.t = 0;
     this.blendT = 0;
     this.occYaw = 0;
-    if (shot.clip !== false && ctx && ctx.occluders) this.occYaw = this.solveOcclusion(shot, ctx);
+    if (shot.clip !== false && ctx && (ctx.occluders || ctx.obstacles)) this.occYaw = this.solveOcclusion(shot, ctx);
     return this;
   }
 
@@ -241,21 +278,32 @@ export class CameraDirector {
     return subj ? list.filter((c) => c.ref !== subj) : list;
   }
 
-  /** The smallest extra yaw for which the shot's line of sight is clear of every character (0 if none is). */
+  /**
+   * The smallest extra yaw for which the shot stays clear all through: no character in its line of sight and no
+   * declared scenery (ctx.obstacles) in the middle of its frame, checked on the poses the camera will really take
+   * (limits applied). When no angle is clear all through, the one clear the longest (the smaller turn on a tie).
+   */
   solveOcclusion(shot, ctx) {
     if (shot.pos && shot.look) return 0;
     const caps = this.capsules(ctx, shot);
-    if (!caps.length) return 0;
+    const obs = ctx.obstacles ? ctx.obstacles() : [];
+    if (!caps.length && !obs.length) return 0;
+    const aspect = (this.camera && this.camera.aspect) || 16 / 9;
+    const ease = EASE[shot.ease] || EASE.inOut;
     const p = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58, roll: 0, dist: 0 };
+    let best = 0, bestHits = Infinity;
     for (const dy of OCCLUSION_TRIES) {
-      let clear = true;
-      for (const k of [0, 0.5, 1]) {
-        this.ideal(shot, (EASE[shot.ease] || EASE.inOut)(k), ctx, dy, p);
-        if (blocked(p.pos, p.look, caps)) { clear = false; break; }
+      let hits = 0;
+      for (const k of OCCLUSION_SAMPLES) {
+        this.ideal(shot, ease(k), ctx, dy, p);
+        this.unclip(p.pos, p.look, ctx, shot);
+        const tanHalf = Math.tan((p.fov * DEG) / 2);
+        if ((caps.length && blocked(p.pos, p.look, caps)) || obs.some((o) => obstacleShare(p.pos, p.look, o, tanHalf, aspect) < OBSTACLE_SHARE)) hits++;
       }
-      if (clear) return dy;
+      if (!hits) return dy;
+      if (hits < bestHits) { bestHits = hits; best = dy; }
     }
-    return 0;
+    return best;
   }
 
   /**
@@ -274,6 +322,16 @@ export class CameraDirector {
       if (r > lim) { pos.x = B.x + (bx / r) * lim; pos.z = B.z + (bz / r) * lim; }
     }
     if (ctx.floor) pos.y = Math.max(pos.y, ctx.floor(pos.x, pos.z) + (shot.floorMargin ?? 0.35));
+    // never inside declared scenery (a pillar, a pole): pushed out sideways
+    if (ctx.obstacles) {
+      for (const o of ctx.obstacles()) {
+        const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), r = o.r + OBSTACLE_CLEARANCE;
+        if (d < r && pos.y > o.y0 - OBSTACLE_CLEARANCE && pos.y < o.y1 + OBSTACLE_CLEARANCE) {
+          const s = d > 1e-4 ? r / d : 1;
+          pos.x = o.x + (d > 1e-4 ? dx * s : r); pos.z = o.z + (d > 1e-4 ? dz * s : 0);
+        }
+      }
+    }
     // never inside a body (the subject's included): pushed out sideways
     if (ctx.occluders) {
       for (const c of ctx.occluders()) {

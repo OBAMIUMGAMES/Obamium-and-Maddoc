@@ -63,6 +63,19 @@
   WEAPON CONFIGURATION when he is picked. Design: `design/weapons.md`.
 - **0.16.1:** the armed VS CPU hops out of hitstun (`hurtDodge` in `CONFIG.vs.ai['dreadnought:greatsword']`): a
   jab that landed before he saw it coming no longer pins him; the unarmed CPU is unchanged.
+- **SUPER TAHU: INFERNO SLAM, A CINEMATIC ULTIMATE (0.18.0):**
+  - **The framework** (`src/js/ultimate/`, data in `CONFIG.ultimates`, hosts for the horde and VS MODE) is universal
+    and data-driven. It covers activation checks, a timeline synchronised to the attacker's own animation frames,
+    and a camera director framed in each fighter's heights. It freezes bodies selectively, scripts movement, and
+    deals deduplicated damage. It handles outcomes, deferred results, restoration, and cleanup on any exit.
+  - **INFERNO SLAM**, its first use: the world freezes and his slam plays in a low frontal shot. Geysers sweep the
+    arena and the arena blows apart. Then the storyboard's planet, Spherus Magna, breaks up in space, and the match
+    ends on **SUPER TAHU WINS** in gold.
+  - **The planet's texture:** `node tools/build-planet.mjs`, from `assets/source/cinematics/spherus-magna-storyboard.jpg`.
+  - **A new ultimate** is a `CONFIG.ultimates` entry. Templates: `_standard`, and `_gravityGreatsword` for
+    Dreadnought (prepared, not enabled).
+
+  Design: `design/ultimates.md`.
 - **THE SWORD IN BOTH HANDS (0.17.1):** the stretched off hand fixed at its root (the live IK read the sword's
   rotation off a matrix carrying the rig's 2.75x scale: the left hand was drawn ~6x its size, 30-35% of the left
   arm's skin stretched in every two-handed move); `holdTwoHanded` keeps both fists on the handle in the spin, the

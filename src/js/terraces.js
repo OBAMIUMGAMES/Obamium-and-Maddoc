@@ -195,10 +195,14 @@ export function buildTerraces() {
     }
   }
 
+  // scenery a cinematic camera keeps clear of (upright cylinders): the rotunda, the lamp poles
+  const camObstacles = [];
+
   // ---------- rotunda on the top disc ----------
   const topY = levelHeight(0);
   const rot = new THREE.Group();
   rot.position.y = topY;
+  camObstacles.push({ x: 0, z: 0, y0: topY, y1: topY + 7.4, r: 3.3 }); // its colonnade, ring and dome
   const body = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 4.2, 32), whitePlain);
   body.position.y = 2.1; body.castShadow = true; rot.add(body);
   for (let i = 0; i < 12; i++) {
@@ -233,6 +237,7 @@ export function buildTerraces() {
     group.add(base);
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffd9a0, emissiveIntensity: 0.6 }));
     orb.position.set(pole.position.x, 16.3, pole.position.z);
+    camObstacles.push({ x: pole.position.x, z: pole.position.z, y0: 0, y1: 16.85, r: 0.3 });
     group.add(orb);
     orbs.push(orb);
   }
@@ -291,6 +296,10 @@ export function buildTerraces() {
     sameLevel(a, b) { return Math.abs(map.groundHeight(a.x, a.z) - map.groundHeight(b.x, b.z)) < 1.2; },
     /** lowest height the camera may sit at above (x, z) */
     cameraFloor(x, z) { const r = Math.hypot(x, z); if (r > L.outer) return 0; return terraceHeight(x, z, L) + 2.2; },
+    /** The arena's extent (cinematic aerial framing, arena-wide effects): the outer terrace, the top one's height. */
+    bounds: () => ({ x: 0, y: 0, z: 0, radius: L.outer, top: levelHeight(nLevels - 1) + 4 }),
+    /** Scenery a cinematic camera keeps clear of (upright cylinders): the lamp poles and the rotunda. */
+    cameraObstacles: () => camObstacles,
     /** spawn mostly on the player's terrace, sometimes one level away (they must take the stairs) */
     spawnPoint(near, minD = 8) {
       const lvlNear = levelFromHeight(map.groundHeight(near.x, near.z), L);

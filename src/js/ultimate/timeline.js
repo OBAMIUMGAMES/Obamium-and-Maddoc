@@ -86,7 +86,8 @@ export class CinematicTimeline {
   /**
    * Advance one frame.
    * @param {number} dt real seconds
-   * @param {{time:number, active:boolean}} anim the attacker's animation clock and whether its state still plays
+   * @param {{time:number, active:boolean, held?:boolean}} anim the attacker's animation clock, whether its state still
+   *   plays, and whether the cinematic is holding it on purpose (not a stall)
    * @returns {{started:object[], updated:object[], ended:object[]}} entries `{ev, index, k}` - events that
    *   fired this frame (in order), running events and their progress, events that just finished
    */
@@ -120,7 +121,8 @@ export class CinematicTimeline {
   /** Take in the animation clock (stall detection, the end of the move). */
   observe(anim = { time: 0, active: false }) {
     const at = anim.time || 0;
-    if (at > this.animT + 1e-6) this.lastAdvanceT = this.t;
+    // a clock the cinematic holds on purpose (animation speed ~0, a hit-stop) is not a stalled one
+    if (at > this.animT + 1e-6 || anim.held) this.lastAdvanceT = this.t;
     this.animT = at;
     if (!anim.active && !this.animEnded) { this.animEnded = true; this.animEndAt = this.t; }
   }

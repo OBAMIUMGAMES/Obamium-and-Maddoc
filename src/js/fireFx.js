@@ -81,6 +81,8 @@ export function createFireFx(scene, fx) {
   const light = new THREE.PointLight(0xff7a2a, 0, 70, 1.4);
   scene.add(light);
   let lightK = 0;
+  // a cinematic may borrow this light (no light is ever added mid-game: that would recompile every lit material)
+  const boost = { on: false, intensity: 0, x: 0, y: 0, z: 0, color: new THREE.Color(0xff7a2a), base: new THREE.Color(0xff7a2a), range: 70 };
 
   /**
    * Raise a column at (x, y, z) after `delay` seconds.
@@ -155,16 +157,27 @@ export function createFireFx(scene, fx) {
     lightK += ((lit > 0 ? 1 : 0) - lightK) * Math.min(1, dt * 6);
     light.intensity = lightK * (60 + Math.sin(time * 37) * 12 + Math.sin(time * 13) * 8);
     if (lit > 0) light.position.set(v.x / lit, v.y / lit, v.z / lit);
+    if (boost.on && boost.intensity >= light.intensity) { light.intensity = boost.intensity; light.position.set(boost.x, boost.y, boost.z); light.color.copy(boost.color); light.distance = boost.range; } else { light.color.copy(boost.base); light.distance = 70; }
   }
 
   function clear() {
     for (const c of active) { c.state = 'free'; c.g.visible = false; }
     active.length = 0;
     light.intensity = 0; lightK = 0;
+    boost.on = false;
   }
+
+  /** Borrow the fire light (a cinematic's glow): `intensity` at (x, y, z) in `color` over `range` m, until unboosted. */
+  function setBoost(intensity, x, y, z, color = 0xff7a2a, range = 70) {
+    boost.on = true; boost.intensity = intensity; boost.x = x; boost.y = y; boost.z = z; boost.color.set(color); boost.range = range;
+    if (boost.intensity >= light.intensity) { light.intensity = intensity; light.position.set(x, y, z); light.color.copy(boost.color); light.distance = range; }
+  }
+  function clearBoost() { boost.on = false; light.color.copy(boost.base); light.distance = 70; }
+  /** A column to show for one shader compile (warm-up: its programs ready before a cinematic needs them). */
+  function warmTarget() { prewarm(4); return pool[0].g; }
 
   /** Build the column pool up front so INFERNO SLAM does not allocate dozens of meshes on impact. */
   function prewarm(n = 48) { while (pool.length < n) pool.push(makeColumn()); }
 
-  return { erupt, update, clear, prewarm, get busy() { return active.length > 0; }, stats: () => ({ pool: pool.length, active: active.length, burning: active.filter((c) => c.state !== 'wait' && c.t >= 0).length }) };
+  return { erupt, update, clear, prewarm, setBoost, clearBoost, warmTarget, get busy() { return active.length > 0; }, stats: () => ({ pool: pool.length, active: active.length, burning: active.filter((c) => c.state !== 'wait' && c.t >= 0).length }) };
 }

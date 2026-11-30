@@ -52,6 +52,12 @@ import sidorakRunFast from '../../assets/models/sidorak-runfast.json'; // captur
 import { Sidorak, loadSidorakTemplate } from './sidorak.js';
 import { createSidorakFx, paintRhotuka } from './sidorakFx.js';
 import { BossEncounter } from './bossEncounter.js';
+import { UltimateSystem } from './ultimate/ultimateSystem.js';
+import { createUltimateKit, arenaBounds } from './ultimate/hostKit.js';
+import { registerCineFx } from './ultimate/cineFx.js';
+import { buildPlanetScene } from './ultimate/planetScene.js';
+import { registerSpaceVictory } from './ultimate/spaceVictory.js';
+import { animateOnly as ultAnimateOnly, react as ultReact, boneOf as ultBoneOf, weaponOf as ultWeaponOf } from './ultimate/bodies.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -92,6 +98,47 @@ let sidorakTpl = null;  // the boss template (clips baked once)
 let encounter = null;   // the running boss encounter (warning, cinematic, fight, defeat)
 const audio = createAudio();
 const input = createInput(document.body);
+
+// ---------- CINEMATIC ULTIMATES (src/js/ultimate/, design/ultimates.md) ----------
+// One framework for every mode: the horde and VS MODE each give it their host; one cinematic at a time owns
+// the frame (its attacker animates, everyone else stands frozen), the camera and the screen.
+const ultimates = new UltimateSystem(cfg.ultimates);
+const ultKit = createUltimateKit({ scene, camera, renderer, audio, reticle });
+registerCineFx(ultimates, { scene, camera, renderer, fx, fire, map: () => G.map, bounds: () => arenaBounds(G.map) });
+/** INFERNO SLAM's space scene: built when a match that can use it starts (or at the ultimate), freed after its result. */
+let planetView = null;
+function planetScene() {
+  if (!planetView) {
+    const v = buildPlanetScene({ renderer });
+    const free = v.dispose;
+    v.dispose = () => { free(); if (planetView === v) planetView = null; };
+    planetView = v;
+    v.decode.then(() => v.compile(renderer)).catch(() => {});
+  }
+  return planetView;
+}
+ultimates.registerScene('planet', Object.assign(() => planetScene(), { preload: () => { planetScene(); } }));
+/** Free the space scene unless a cinematic or its result is still showing it. */
+function releasePlanet() { if (planetView && !ultimates.running) planetView.dispose(); }
+/** The match is over: the space scene and the fighters' auras freed. */
+function releaseUltimates() { releasePlanet(); if (!ultimates.running) ultKit.releaseAuras(); }
+/**
+ * Fighters who can use a cinematic ultimate entered play (Super Tahu): everything it will show is built and its
+ * shaders compiled now, while the match starts - the effects, his aura, the fire columns, the space scene - so
+ * the cinematic never stalls on a compile. No light is added during a cinematic (that would recompile every
+ * lit material). Returns whether anything was warmed.
+ */
+function warmUltimates(fighters) {
+  const able = fighters.filter((f) => f && ultimates.available(f).length);
+  if (!able.length) return false;
+  for (const f of able) ultimates.prepare(f);
+  const show = [...(ultimates.warmEffects ? ultimates.warmEffects() : []), fire.warmTarget(), ...able.flatMap((f) => ultKit.warmAura(f))];
+  for (const o of show) o.visible = true;
+  try { renderer.compile(scene, camera); } catch (e) { console.warn('[ultimate] warm-up', e); }
+  for (const o of show) o.visible = false;
+  return true;
+}
+registerSpaceVictory(ultimates, { sound: (n) => audio.cine(n), nameOf: (f) => ((rosterOf(f.kind) || {}).name || String(f.kind).toUpperCase()) });
 
 /**
  * Reflection environment from a map palette so the fighters' metal picks up its light. One texture
@@ -177,6 +224,8 @@ const world = {
   get map() { return G.map; },
   get player() { return G.player; },
   get enemies() { return G.enemies; },
+  /** The cinematic ultimate framework (SUPER TAHU's INFERNO SLAM asks it in startSpecial). */
+  get ultimates() { return ultimates; },
   shake(a) { G.shake = Math.min(1.2, Math.max(G.shake, a)); },
   hitStop(t) { G.hitStop = Math.max(G.hitStop, t); },
   /** A scripted sequence holds the fight (boss warning, cinematic, defeat focus, a weapon's manifestation or pickup): the player cannot act. */
@@ -185,6 +234,7 @@ const world = {
   onWeapon(f) { if (f === G.player) applyWeaponHud(f); },
   attackersActive() { let n = 0; for (const e of G.enemies) if (e.alive && e.attacking) n++; return n; },
   hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy, rapid = false) {
+    if (ultimates.suppressHits(G.player)) return; // a cinematic ultimate plays: only its own damage events land
     const c = e.center(hitPos);
     const killed = e.receiveHit(dmg, dx, dz, knock, lift, stun, world, rapid);
     fx.sparks(c, rapid ? 4 : heavy ? 22 : 12, rapid ? 0xc8ffd0 : 0xffd27a, heavy ? 12 : 8);
@@ -220,6 +270,7 @@ const world = {
   },
   /** INFERNO SLAM: the eruption front races outward; every enemy gets a fire column under its feet. */
   onSpecialImpact(p) {
+    if (ultimates.owns(p)) { ultimates.signal(p, 'impact'); return; } // the cinematic owns what happens now
     const S = p.cfg.special, map = G.map;
     const o = p.pos;
     world.shake(1.0);
@@ -745,6 +796,9 @@ function configureHud(c, f = null) {
 
 // ---------- flow ----------
 function clearWorld() {
+  ultimates.abort('clear');
+  releaseUltimates();
+  G.camBlend = null; G.ultLock = null; G.ultResult = null;
   for (const e of G.enemies) { scene.remove(e.root); e.dispose(); }
   G.enemies = [];
   if (G.player) { scene.remove(G.player.root); if (G.player.dispose) G.player.dispose(); }
@@ -786,6 +840,8 @@ function newGame(id = G.charId, mapId) {
   G.player = p;
   scene.add(p.root);
   p.sync();
+  ultimates.setHost(hordeHost);
+  warmUltimates([p]); // INFERNO SLAM's effects, aura, columns and space scene ready before the fight starts
   G.wave = 0; G.score = 0; G.kills = 0; G.bestCombo = 0;
   G.noWaves = false; G.view = null; G.camLock = false; // test-harness switches never leak into a new game
   lockOn.release(); G.lockW = 0; G.lockPull = 1; G.lockLook = 0; G.lockFor = null; G.lockOff = 0;
@@ -842,6 +898,76 @@ window.__backPressed = () => {
   if (G.mode === 'location') { showSelect(); return true; }
   pause(G.mode === 'playing');
   return true;
+};
+
+// ---------- the horde's host for cinematic ultimates (src/js/ultimate/ultimateSystem.js) ----------
+/**
+ * What the framework drives in the horde: the player and the enemies; the player's ultimate plays on (his own
+ * update, no input) while the enemies, their projectiles, the waves, the boss encounter and every timer stand
+ * still - they are simply not stepped. Damage and the guaranteed defeat go through the horde's own rules.
+ */
+const hordeHost = {
+  kind: 'horde',
+  get camera() { return camera; },
+  characters: () => [G.player, ...G.enemies].filter((f) => f && !f.removed),
+  opponentsOf: (f) => (f === G.player ? G.enemies.filter((e) => !e.removed) : [G.player].filter(Boolean)),
+  world: () => world,
+  updateCharacter(f, dt) { if (f === G.player) f.update(dt, idleInput, G.camYaw, world); else f.update(dt, world); },
+  animateOnly: ultAnimateOnly,
+  updateEnvironment(sdt) { G.map.update(sdt, G.player ? G.player.pos : camPos); fx.update(sdt); fire.update(sdt); },
+  suspend(on, spec, c, o = {}) {
+    ultKit.suspend(on, spec, o);
+    if (on) { G.ultLock = lockOn.target; reticle.update(null, 0); return; }
+    // the lock comes back on its target if it is still there (released otherwise)
+    if (!G.ultLock || !G.ultLock.alive || G.ultLock.removed) lockOn.release();
+    G.ultLock = null;
+  },
+  damage(a, t, amount, ev = {}) {
+    if (a === G.player) {
+      const was = t.alive;
+      const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
+      world.hitEnemy(t, amount, dx / l, dz / l, ev.knock ?? 0, ev.lift ?? 0, ev.stun ?? 0.6, true);
+      return { dealt: amount, killed: was && !t.alive };
+    }
+    if (t === G.player && t.takeHit) { t.takeHit(amount, a.pos.x, a.pos.z, world); return { dealt: amount, killed: !t.alive }; }
+    return { dealt: 0, killed: false };
+  },
+  /** The guaranteed defeat: through the horde's own kill (score, kills), whatever a boss's per-hit cap says. */
+  defeat(a, t) {
+    if (!t || !t.alive) return false;
+    world.hitEnemy(t, 99999, 0, 0, 0, 0, 1, true);
+    if (t.alive) { t.hp = 0; t.alive = false; if (t.setState) t.setState('dead'); onKill(t); }
+    return true;
+  },
+  endMatch(r) { G.ultResult = r; },
+  /** The special result: the run is won. Its screen, with the horde's own way on. */
+  present(r, pres) {
+    G.mode = 'over';
+    let best = 0;
+    const key = `toaku.best.${G.charId}`;
+    try { best = Math.max(Number(localStorage.getItem(key) || 0), G.score); localStorage.setItem(key, best); } catch (_) { /* storage unavailable */ }
+    setScreen('ult-victory');
+    if (pres) pres.show({
+      options: [{ label: 'FIGHT AGAIN', fn: () => newGame(G.charId, G.mapId), primary: true }, { label: 'CHANGE FIGHTER', fn: showSelect }, { label: 'MAIN MENU', fn: toTitle }],
+      detailText: `WAVE ${pad2(G.wave)} · ${G.kills} ROBOT${G.kills === 1 ? '' : 'S'} SCRAPPED · SCORE ${G.score.toLocaleString()}`,
+    });
+  },
+  restore(c) { G.camBlend = ultKit.blendFrom(c); },
+  overlay: (k, p, c) => ultKit.overlay(k, p, c),
+  env: (k, p) => ultKit.env(k, p),
+  sound: (n, p) => ultKit.sound(n, p),
+  tick: (dt) => ultKit.tick(dt),
+  react: ultReact,
+  aura: (f, ev) => ultKit.aura(f, ev),
+  arena: () => arenaBounds(G.map),
+  floor: (x, z) => G.map.cameraFloor(x, z),
+  get reach() { return G.map && G.map.cameraReach ? (px, pz, yaw, maxD) => G.map.cameraReach(px, pz, yaw, maxD) : undefined; },
+  obstacles: () => (G.map && G.map.cameraObstacles ? G.map.cameraObstacles() : []),
+  groundHeight: (x, z) => G.map.groundHeight(x, z),
+  boneOf: ultBoneOf,
+  weaponOf: ultWeaponOf,
+  /** Only during play, and never over another scripted sequence (a boss's entrance, the sword's events). */
+  busy: () => G.mode !== 'playing' || world.cinematic(),
 };
 
 // ---------- character select ----------
@@ -1221,6 +1347,7 @@ function flash(kind) {
 }
 const vsMode = createVsMode({
   cfg, $, scene, camera, audio, fx, fire, maps, ROSTER, portraits, headshots, setEmblem,
+  ultimates, ultKit, releaseUltimateResources: releaseUltimates, warmUltimates,
   available: (c) => assetsReady && available(c),
   createFighter, setScreen, setMap, hideShowcases, configureHud, banner, flash, reticle, playCinematic, weaponHud: applyWeaponHud,
   clearHorde: () => { if (G.player || G.enemies.length) clearWorld(); endIntroUi(); },
@@ -1492,6 +1619,7 @@ function stepGame(dt, inp) {
     look.lerp(camScript.set(camOverride.look.x, camOverride.look.y, camOverride.look.z), camOverride.w);
   }
   camera.lookAt(look);
+  if (G.camBlend && !G.camBlend.apply(camera, look, dt)) G.camBlend = null; // back from a cinematic ultimate, eased
   if (G.view) {
     // test/replay camera: fixed angle relative to the fighter's facing (set by the capture harness)
     const v = G.view, a = p.facing + v.rel;
@@ -1515,6 +1643,11 @@ function stepGame(dt, inp) {
 
 /** One tick of whatever the current mode runs. */
 function stepMode(dt, inp) {
+  // a cinematic ultimate (or its special result) owns the frame; the pause menu holds it
+  if (ultimates.running) {
+    if (!(G.mode === 'paused' || (G.mode === 'vs' && vsMode.paused))) ultimates.step(dt);
+    return;
+  }
   if (G.mode === 'vs') { vsMode.step(dt, inp); return; }
   if (G.mode === 'select') stepShowcase(dt, true);
   else if (G.mode === 'location') stepShowcase(dt, false);
@@ -1529,8 +1662,14 @@ function frame() {
   const inp = input.poll();
   if (G.mode === 'title') { input.consume(); return; } // the opaque main menu hides the 3D scene: skip it
   stepMode(dt, inp);
-  renderer.render(scene, camera);
+  renderFrame();
   input.consume();
+}
+/** Draw the frame: the arena, or a cinematic's separate scene (the planet); then its screen-space passes. */
+function renderFrame() {
+  const v = ultimates.view();
+  renderer.render(v ? v.scene : scene, v ? v.camera : camera);
+  if (ultimates.active) ultimates.postRender(renderer);
 }
 setScreen('title');
 frame();
@@ -1539,6 +1678,9 @@ frame();
 let gizmos = null, gizmoSlot = 0; // WEAPON DEBUG gizmos (development only)
 window.__game = {
   vs: vsMode,
+  /** The cinematic ultimate framework, its browser kit, INFERNO SLAM's space scene (tests, captures). */
+  ultimates, ultKit,
+  get planetView() { return planetView; },
   G, world, CONFIG, ROSTER, LOCATIONS, spawnTonua, spawnBohrok, elements, newGame, showSelect, select, fire,
   confirmFighter, skipIntro, showLocations, focusLocation, fightAt, maps,
   get intro() { return intro; },
@@ -1630,7 +1772,7 @@ window.__game = {
     }
     if (gizmos) { const f = G.mode === 'vs' ? (vsMode.match && vsMode.match.fighters[gizmoSlot]) : G.player; if (f) gizmos.update(f, 1 / fps); }
     const t0 = performance.now();
-    renderer.render(scene, camera);
+    renderFrame();
     G.lastRenderMs = performance.now() - t0; // test-harness timing only (the real frame loop is untouched)
   },
   /** Place the chase camera at an angle relative to the fighter's facing (0 = behind, PI/2 = side). */

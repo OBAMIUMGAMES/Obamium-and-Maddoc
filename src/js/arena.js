@@ -144,12 +144,12 @@ export function buildArena(cfg) {
   const pillar = (x, z, h, w = 1.6) => {
     addMesh(new THREE.BoxGeometry(w, h, w), stone, x, h / 2 - 0.2, z, 0, rand(), (rand() - 0.5) * 0.08);
     addMesh(new THREE.BoxGeometry(w * 1.3, 0.5, w * 1.3), stoneDark, x, 0.1, z, 0, rand(), 0);
-    colliders.push({ x, z, r: w * 0.75 });
+    colliders.push({ x, z, r: w * 0.75, h: h - 0.2 });
   };
   const blocks = (x, z) => {
     const s = 1.2 + rand() * 1.2;
     addMesh(new THREE.BoxGeometry(s * 1.6, s, s * 1.2), stoneDark, x, s / 2 - 0.15, z, 0, rand() * 3, (rand() - 0.5) * 0.2);
-    colliders.push({ x, z, r: s * 0.85 });
+    colliders.push({ x, z, r: s * 0.85, h: s - 0.15 });
   };
   pillar(-14, -8, 5.5); pillar(15, -12, 3.2); pillar(-11, 16, 2.2); pillar(19, 10, 6.5, 1.8);
   pillar(-24, -20, 7, 2); pillar(26, -24, 4);
@@ -261,6 +261,8 @@ export function buildArena(cfg) {
     sun.target.position.set(focus.x, 0, focus.z);
   }
 
+  const camObstacles = colliders.map((c) => ({ x: c.x, z: c.z, y0: 0, y1: c.h, r: c.r }));
+
   /** Desert map interface (see terraces.js for the multi-level one). */
   const map = {
     id: 'desert',
@@ -288,6 +290,10 @@ export function buildArena(cfg) {
     waypoint: (from, to) => to,
     sameLevel: () => true,
     cameraFloor: () => 0.5,
+    /** The arena's extent (cinematic aerial framing, arena-wide effects): the ring. */
+    bounds: () => ({ x: 0, y: 0, z: 0, radius: R, top: 6 }),
+    /** Scenery a cinematic camera keeps clear of (upright cylinders): the broken pillars and blocks. */
+    cameraObstacles: () => camObstacles,
     spawnPoint(near, minD = 14, maxD = 26) {
       for (let tries = 0; tries < 20; tries++) {
         const a = Math.random() * Math.PI * 2, d = minD + Math.random() * (maxD - minD);

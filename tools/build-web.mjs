@@ -13,7 +13,7 @@ await build({
   entryPoints: ['src/js/main.js'],
   bundle: true, minify: true, format: 'iife', target: ['chrome80'],
   outfile: 'dist/game.js', legalComments: 'none',
-  loader: { '.glb': 'binary' }, // the fighter models are embedded so the game also runs from file:// and in the APK WebView
+  loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
 });
 cpSync('src/index.html', 'dist/index.html');
 

@@ -143,3 +143,60 @@ test('a positive side offset moves the look point to screen-right, so the subjec
   const c = new THREE.Vector3(s.pos.x, s.pos.y + s.height * 0.6, s.pos.z).project(d.camera);
   assert.ok(c.x < -0.05, `the subject's chest is on the left of the frame (ndc x ${c.x.toFixed(3)})`);
 });
+
+/**
+ * How close to the middle of the frame a declared scenery obstacle (an upright cylinder {x, z, y0, y1, r}) reaches:
+ * the least distance, in shares of the frame's half-width, between the frame's vertical centre line and the
+ * cylinder's near side, over the points of its axis that are on screen and between the camera and its look point.
+ * Measured with the camera's own projection. Infinity: none of it is in view.
+ */
+function obstacleShare(camera, look, o) {
+  camera.updateMatrixWorld(true);
+  const F = new THREE.Vector3(), L = camera.position.distanceTo(look);
+  camera.getWorldDirection(F);
+  const tanW = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+  let best = Infinity;
+  for (let i = 0; i <= 400; i++) {
+    const p = new THREE.Vector3(o.x, o.y0 + ((o.y1 - o.y0) * i) / 400, o.z);
+    const along = p.clone().sub(camera.position).dot(F);
+    if (along <= 0 || along >= 0.98 * L) continue;
+    const n = p.clone().project(camera);
+    if (Math.abs(n.y) > 1 || n.z < -1 || n.z > 1) continue;
+    best = Math.min(best, Math.max(0, Math.abs(n.x) - o.r / (along * tanW)));
+  }
+  return best;
+}
+
+test('a scenery obstacle near the lens (a lamp pole) turns the shot until it is out of the middle of the frame', () => {
+  const s = subject(3.6, 0, 0, 0);
+  // the pull-back after the slam: low and close, then high and far
+  const shot = { subject: 'attacker', view: 'front', pitch: -8, pitchTo: 36, dist: 1.55, distTo: 9.5, focus: 0.62, focusTo: 0.2, fov: 46, fovTo: 56, ease: 'outCubic' };
+  const base = { attacker: s, targets: [], occluders: () => [{ x: 0, z: 0, y0: 0, y1: 3.6, r: 1.1, ref: s }] };
+  // a 17 m pole a quarter of the way from the shot's last camera position to its look point (in the game: a
+  // Terraces lamp pole ~10 m from the lens), 1 m off the line of sight: the line of sight is clear, the pole
+  // stands in the middle of the frame
+  const end = new CameraDirector().begin(cam()).ideal({ dur: 1, ...shot }, 1, base);
+  const at = end.pos.clone().lerp(end.look, 0.25);
+  const right = new THREE.Vector3().subVectors(end.look, end.pos).cross(new THREE.Vector3(0, 1, 0)).setY(0).normalize();
+  const pole = { x: at.x + right.x, z: at.z + right.z, y0: 0, y1: 16.9, r: 0.3 };
+  const unaware = frame(shot, base);
+  assert.ok(obstacleShare(unaware.camera, unaware.look, pole) < 0.2, 'the fixture: shot straight on, the pole is in the middle of the frame');
+  const ctx = { ...base, obstacles: () => [pole] };
+  for (const k of [0.25, 0.5, 0.75, 1]) {
+    const d = frame(shot, ctx, k);
+    const share = obstacleShare(d.camera, d.look, pole);
+    assert.ok(share >= 0.5, `out of the middle of the frame at ${k} of the shot (${share.toFixed(2)} of the half-width from the centre)`);
+    const toSubject = d.look.clone().sub(d.camera.position).normalize();
+    const facing = new THREE.Vector3();
+    d.camera.getWorldDirection(facing);
+    assert.ok(facing.dot(toSubject) > 0.999, 'still looking at him');
+  }
+});
+
+test('the camera is never left inside a scenery obstacle', () => {
+  const s = subject(3);
+  const pillar = { x: 0, z: 3, y0: 0, y1: 6, r: 1 };
+  const d = frame({ subject: 'attacker', view: 'front', pitch: 0, dist: 1 }, { attacker: s, targets: [], obstacles: () => [pillar] });
+  const r = Math.hypot(d.camera.position.x - pillar.x, d.camera.position.z - pillar.z);
+  assert.ok(r >= pillar.r + 0.3 - 1e-6, `pushed out of the pillar (${r.toFixed(2)} m from its axis)`);
+});

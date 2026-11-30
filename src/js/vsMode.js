@@ -15,6 +15,8 @@ import { createCombatAI } from './vsTactician.js';
 import { VsIntro } from './vsIntro.js';
 import { VersusCamera, SpectatorCamera } from './vsCamera.js';
 import { CineCamera, orbitShot } from './cineCam.js';
+import { createVsUltimateHost } from './ultimate/vsHost.js';
+import { arenaBounds } from './ultimate/hostKit.js';
 
 /** States in which a fighter is floored or flying: no victory pose from these. */
 const VS_FLOORED = new Set(['launched', 'thrown', 'ragdoll', 'rollover', 'down', 'getup', 'grabbed', 'pinned']);
@@ -23,7 +25,8 @@ const VS_FLOORED = new Set(['launched', 'thrown', 'ragdoll', 'rollover', 'down',
  * @param {object} d services from main.js: cfg, $, scene, camera, audio, fx, fire, maps, ROSTER,
  *   available(c), createFighter(id, cfg), portraits (cards), headshots (HUD), setEmblem(el, c) (a
  *   portrait frame), setScreen(id|null), setMap(id), hideShowcases(),
- *   clearHorde(), toTitle(), configureHud(c), banner(text, kind), setMode(m), flash(kind)
+ *   clearHorde(), toTitle(), configureHud(c), banner(text, kind), setMode(m), flash(kind); the cinematic
+ *   ultimate framework (ultimates), its browser kit (ultKit), releaseUltimateResources()
  */
 export function createVsMode(d) {
   const { cfg, $ } = d;
@@ -55,6 +58,8 @@ export function createVsMode(d) {
     get map() { return d.maps.glatorian; },
     shake: (a) => { fxState.shake = Math.min(1.2, Math.max(fxState.shake, a)); },
     hitStop: (t) => { fxState.hitStop = Math.max(fxState.hitStop, t); },
+    /** The cinematic ultimate framework the duel's worlds carry (SUPER TAHU's INFERNO SLAM). */
+    get ultimates() { return d.ultimates || null; },
   };
 
   // ------------------------------------------------------------------ menus
@@ -234,6 +239,7 @@ export function createVsMode(d) {
       stats: { hits: [0, 0], damage: [0, 0] },
     };
     m.spectator.setMode(camModeOf());
+    if (d.ultimates) { d.ultimates.setHost(ultHost); if (d.warmUltimates) d.warmUltimates(fighters); else for (const f of fighters) d.ultimates.prepare(f); }
     fxState.shake = 0; fxState.hitStop = 0; fxState.slow = 0;
     d.fx.clear(); d.fire.clear();
     setupHud();
@@ -307,11 +313,21 @@ export function createVsMode(d) {
     return true;
   }
 
-  /** A fighter is knocked out: the first knockout decides the match. */
+  /**
+   * A fighter is knocked out: the first knockout decides the match (registered at once, exactly once). While a
+   * cinematic ultimate plays, its presentation waits: shown once the sequence is over (a standard ultimate) or
+   * replaced by the ultimate's own result (INFERNO SLAM's special victory).
+   */
   function onKnockout(f) {
     if (!m) return;
     const i = m.fighters.indexOf(f);
     if (i < 0 || !flow.ko(i)) return;
+    if (d.ultimates && d.ultimates.defersResults) { m.koDeferred = true; m.koT = -1; return; }
+    presentKnockout();
+  }
+
+  /** The knockout's presentation: the banner, slow motion, the camera on the winner (stepFight goes on). */
+  function presentKnockout() {
     m.koT = 0;
     document.body.classList.add('vs-ko'); // the controls and the lock-on go: the camera's on the winner
     fxState.slow = V.koSlowMo;
@@ -394,6 +410,8 @@ export function createVsMode(d) {
 
   /** Remove the match's fighters and effects (rematch, reselect, exit). */
   function disposeMatch() {
+    if (d.ultimates) d.ultimates.abort('match disposed');
+    if (d.releaseUltimateResources) d.releaseUltimateResources();
     lock.release();
     d.reticle.update(null, 0);
     if (!m) return;
@@ -504,6 +522,43 @@ export function createVsMode(d) {
       defeated() {},
       tahu,
     };
+  }
+
+  // ------------------------------------------------------------------ cinematic ultimates
+  /** The framework's host for duels (src/js/ultimate/vsHost.js) with this mode's presentation. */
+  const ultHost = d.ultimates ? createVsUltimateHost(() => m, () => flow.fighting, {
+    camera: d.camera,
+    map: () => d.maps.glatorian,
+    updateEnvironment(sdt) { if (m) d.maps.glatorian.update(sdt, m.fighters[0].pos); d.fx.update(sdt); d.fire.update(sdt); },
+    suspend(on, spec, c, o) {
+      d.ultKit.suspend(on, spec, o);
+      if (on) { lock.release(); d.reticle.update(null, 0); fightText(false); }
+    },
+    endMatch(r) { if (m) m.ultResult = r; },
+    present: (r, pres) => showUltimateResults(r, pres),
+    restore(c) { if (m) m.camBlend = d.ultKit.blendFrom(c); },
+    afterRestore() { if (m && m.koDeferred) { m.koDeferred = false; presentKnockout(); } },
+    overlay: (k, p, c) => d.ultKit.overlay(k, p, c),
+    env: (k, p) => d.ultKit.env(k, p),
+    sound: (n, p) => d.ultKit.sound(n, p),
+    tick: (dt) => d.ultKit.tick(dt),
+    aura: (f, ev) => d.ultKit.aura(f, ev),
+    arena: () => arenaBounds(d.maps.glatorian),
+    hit: (a, t, info) => uiHooks.hit(a, t, { ...info, at: t.center(new THREE.Vector3()) }),
+  }) : null;
+
+  /** A special ultimate's result (INFERNO SLAM): its own screen over empty space, this mode's way on. */
+  function showUltimateResults(r, pres) {
+    if (!m || m.resultsShown) return;
+    m.resultsShown = true;
+    m.koDeferred = false;
+    const wi = flow.winner, loser = rosterOf(m.ids[1 - wi]), c = rosterOf(m.ids[wi]);
+    document.body.classList.remove('vs-fight', 'vs-ko');
+    d.setScreen('ult-victory');
+    if (pres) pres.show({
+      options: [{ label: 'REMATCH', fn: rematch, primary: true }, { label: 'CHARACTER SELECTION', fn: reselect }, { label: 'MAIN MENU', fn: toMenu }],
+      detailText: c && c.vs && c.vs.counter && loser ? `${loser.name} attacked first.` : '',
+    });
   }
 
   // ------------------------------------------------------------------ HUD
@@ -682,6 +737,7 @@ export function createVsMode(d) {
       if (m.koT >= V.resultDelay && m.koT >= Math.min(until, V.resultDelay + V.victoryWait + 4)) showResults();
     }
     applyPose(pose.pos, pose.look);
+    if (m.camBlend && !m.camBlend.apply(d.camera, pose.look, dt)) m.camBlend = null; // back from a cinematic ultimate
     d.maps.glatorian.update(sdt, a.pos);
     d.fx.update(sdt);
     d.fire.update(sdt);

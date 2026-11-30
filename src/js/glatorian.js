@@ -213,6 +213,8 @@ export function buildGlatorian(model, layout, cfg) {
     cameraFloor: (x, z) => L.groundHeight(x, z) + (Math.hypot(x, z) < L.edgeAt(x, z) ? 0.5 : 2.4),
     /** the gameplay camera's arm stays over the floor (see main.js) */
     cameraReach: (px, pz, yaw, maxD) => L.cameraReach(px, pz, yaw, maxD),
+    /** The arena's extent (cinematic aerial framing, arena-wide effects): the floor to the podium wall. */
+    bounds: () => ({ x: 0, y: 0, z: 0, radius: L.maxEdge, top: L.wallTop }),
     spawnPoint: (near, minD = cfg.spawnDist[0], maxD = cfg.spawnDist[1]) => arenaSpawnPoint(L, near, minD, maxD, cfg.spawnMargin),
     /** scenery fire columns for specials: rings around the centre, all on the sand (36, like the
      *  desert: with the columns under the enemies they stay inside the pre-built pool) */

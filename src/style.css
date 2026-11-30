@@ -748,3 +748,58 @@ body.vs-fight.vs-cvc #vs-cam { display: block; position: absolute; right: calc(1
 #vs-winner img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--acc), 0 0 14px rgba(var(--acc-rgb), .7); }
 #vs-winner span { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 20px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000; }
 #vs-detail { margin: 0; font-family: var(--text); font-weight: 600; font-size: 12.5px; color: rgba(255, 255, 255, .75); max-width: 320px; }
+
+/* ======================= CINEMATIC ULTIMATES (src/js/ultimate/, design/ultimates.md) ======================= */
+/* the screen layer: tweened by the game clock (hostKit.js), above the HUD, under the screens */
+#ult-fx { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+#ult-fx > div { position: absolute; inset: 0; opacity: 0; }
+.uf-vig { background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,.94) 100%); }
+.uf-spot { background: radial-gradient(ellipse 34% 51% at 50% 50%, rgba(0,0,0,0) 0%, rgba(0,0,0,.35) 55%, rgba(4,2,0,.95) 100%); }
+.uf-fade { background: #fff4dc; }
+.uf-flash { background: #fff; }
+.uf-tint { background: radial-gradient(circle at 50% 60%, transparent 20%, rgba(255,120,30,.6) 100%); }
+#ult-fx .uf-bars { opacity: 1; }
+.uf-bars i { position: absolute; left: 0; right: 0; height: 9vh; background: #000; transform: scaleY(0); transition: transform .55s ease; }
+.uf-bars i:first-child { top: 0; transform-origin: top; }
+.uf-bars i:last-child { bottom: 0; transform-origin: bottom; }
+body.ult-bars .uf-bars i { transform: scaleY(1); }
+#ult-fx .uf-cap { opacity: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(10.5vh + var(--safe-b)); }
+.uf-cap b, .uf-cap small { opacity: 0; }
+.uf-cap b { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(28px, 6.6vw, 72px); letter-spacing: .14em; padding-left: .14em; line-height: 1; color: transparent;
+  background: linear-gradient(180deg, #fff8dc 0%, #ffd36b 40%, #ff7a1a 74%, #a82800 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 14px rgba(255,110,20,.75)) drop-shadow(0 3px 0 rgba(0,0,0,.6)); }
+.uf-cap small { font-family: var(--display); font-weight: 600; font-size: clamp(10px, 1.7vw, 15px); letter-spacing: .6em; padding-left: .6em; color: #ffd9a8; text-shadow: 0 0 10px rgba(255,120,30,.8); margin-top: 8px; }
+.uf-cap.show b { animation: uf-cap-in 1.7s cubic-bezier(.2,.9,.2,1) both; }
+.uf-cap.show small { animation: uf-cap-in 1.7s .12s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes uf-cap-in { 0% { opacity: 0; transform: translateY(14px) scale(1.08); } 16% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* the suspension: nothing of the combat HUD (bars, buttons, numbers, banners, reticle UI) while an ultimate plays */
+body.ult-cine #hud, body.ult-cine #numbers, body.ult-cine #vs-fight-txt, body.ult-cine #sidorak-bar, body.ult-cine #boss-title,
+body.ult-cine #boss-warning, body.ult-cine #frost, body.ult-cine #hurt, body.ult-cine #flash { opacity: 0 !important; visibility: hidden; transition: none; }
+body.ult-cine #touchzone, body.ult-cine #hud button { pointer-events: none; }
+
+/* the special victory: SUPER TAHU WINS over empty space - metallic gold, a fiery glow, a short entrance */
+#ult-victory { background: transparent; }
+#ult-victory.show { animation: none; }
+#ult-victory .uv-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; }
+.uv-title { position: relative; isolation: isolate; font-family: var(--display); font-weight: 800; font-size: clamp(38px, 9.2vw, 124px); letter-spacing: .1em; padding-left: .1em; line-height: 1.05; white-space: nowrap; color: transparent;
+  background: linear-gradient(180deg, #fffbe6 0%, #ffe7a3 17%, #f6c35a 36%, #a86812 50%, #ffe08a 62%, #d0922a 80%, #6e3c06 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 16px rgba(255,110,20,.55)) drop-shadow(0 4px 0 rgba(30,10,0,.9)); opacity: 0; }
+.uv-title::after { content: attr(data-text); position: absolute; inset: 0; padding-left: .1em; color: transparent; text-shadow: 0 0 22px rgba(255,120,30,.9), 0 0 64px rgba(255,70,0,.55); z-index: -1; opacity: 0; }
+#ult-victory.go .uv-title { animation: uv-in 1.15s cubic-bezier(.16,.9,.2,1) both; }
+#ult-victory.go .uv-title::after { animation: uv-glow 2.8s 1.1s ease-in-out infinite alternate both; }
+@keyframes uv-in {
+  0% { opacity: 0; transform: scale(1.6); filter: blur(14px) brightness(2.6) drop-shadow(0 0 30px rgba(255,140,40,1)); }
+  55% { opacity: 1; transform: scale(.97); filter: blur(0) brightness(1.45) drop-shadow(0 0 26px rgba(255,120,30,.9)); }
+  100% { opacity: 1; transform: none; filter: brightness(1) drop-shadow(0 0 16px rgba(255,110,20,.55)) drop-shadow(0 4px 0 rgba(30,10,0,.9)); } }
+@keyframes uv-glow { from { opacity: .3; } to { opacity: .85; } }
+.uv-rule { display: flex; align-items: center; gap: 14px; opacity: 0; }
+.uv-rule i { display: block; width: clamp(36px, 11vw, 140px); height: 1px; background: linear-gradient(90deg, transparent, #f2c66d, transparent); }
+.uv-sub { font-family: var(--display); font-weight: 600; font-size: clamp(10px, 1.6vw, 15px); letter-spacing: .5em; padding-left: .5em; color: #f6d7a0; text-shadow: 0 0 12px rgba(255,120,30,.7); white-space: nowrap; }
+.uv-detail { margin: 0; font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 1px; color: rgba(255,230,200,.72); min-height: 1em; opacity: 0; }
+#ult-victory.go .uv-rule, #ult-victory.go .uv-detail { animation: uv-fade .9s .75s ease-out both; }
+@keyframes uv-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.uv-nav { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; align-items: center; margin-top: 18px; opacity: 0; pointer-events: none; transition: opacity .6s; }
+#ult-victory.nav-on .uv-nav { opacity: 1; pointer-events: auto; }
+#ult-victory { --acc: #f2b84b; --acc-rgb: 242, 184, 75; --acc2: #fff1c4; --acc-3: #a8640c; }
+#ult-victory .chip-btn { background: rgba(40, 22, 6, .55); color: #ffe6b8; border: 0; box-shadow: inset 0 0 0 1px rgba(242,184,75,.55); }

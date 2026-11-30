@@ -96,3 +96,11 @@ test('an animation that ends early reaches its pending markers at once', () => {
   const { fired } = run(tl, 200, (n) => ({ time: n * dt, active: n < 40 }));
   assert.equal(firstFrame(fired, 'impact'), 40);
 });
+
+test('a clock the cinematic holds on purpose is not a stall: its markers wait for it', () => {
+  const tl = new CinematicTimeline([{ id: 'impact', at: { marker: 'impact' }, type: 'x' }], { markers: { impact: 1.0 }, stallAfter: 1.5 });
+  // held at 0.2 s of the clip for 3 s (a pose held while enemies are pulled in), then played on
+  const { fired } = run(tl, 400, (n) => ({ time: n < 12 ? n * dt : n < 192 ? 0.2 : 0.2 + (n - 192) * dt, active: true, held: n >= 12 && n < 192 }));
+  const f = firstFrame(fired, 'impact');
+  assert.ok(f >= 192 + 48 - 1 && f <= 192 + 48 + 1, `fired when the clip reached it after the hold (frame ${f})`);
+});

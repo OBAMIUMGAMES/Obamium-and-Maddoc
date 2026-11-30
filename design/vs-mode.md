@@ -13,7 +13,7 @@ Horde mode (waves, bosses, locations) is untouched.
 | Input | polled `{moveX, moveY, punch, punchHeld, kick, grab, jump, dodge, special}` | the player's pad for fighter 1; the CPU drives the **same input object** (virtual controller), so it can only do what the fighter can |
 | Attacks | strikes scan `world.enemies`, call `world.hitEnemy(e, dmg, dir, knock, lift, stun, heavy, rapid)`; grabs call `e.grabbedBy / thrownBy / release` | each fighter gets its own VS world whose only enemy is its opponent |
 | Being hit | fighters: `takeHit(dmg, fromX, fromZ)` (horde enemies); enemies: `receiveHit(...)` with knockback, launch, grabbed / thrown states | fighters gain the enemy side of that interface (VS only) |
-| Specials | Toaku MACHINEGUN IMPACT (meter), Dreadnought INSATIABLE DOMINION (meter + scream), Super Tahu INFERNO SLAM (`Charged_Ground_Slam` clip + fire columns) | INFERNO SLAM is Super Tahu's ultimate counter |
+| Specials | Toaku MACHINEGUN IMPACT (meter), Dreadnought INSATIABLE DOMINION (meter + scream), Super Tahu INFERNO SLAM (`Charged_Ground_Slam` clip + fire columns) | INFERNO SLAM is Super Tahu's ultimate counter; since 0.18.0 a cinematic ultimate that ends the match (`design/ultimates.md`) |
 | Arena | `maps.glatorian`: flat floor (y = 0), wall boundary `resolve/clamp`, `cameraReach`, `cameraFloor` | the only VS arena; spawns on its floor |
 | Cameras | chase cam + spring arm; scripted shots (throne intro, boss cinematic) | new reusable cinematic controller, versus + spectator cameras |
 | HUD | single-player panel, waves, score, touch buttons per fighter | VS HUD: two bars + resources; controls shown in PvC only |
@@ -99,10 +99,20 @@ Horde mode (waves, bosses, locations) is untouched.
 - **SUPER TAHU** (`SuperTahuCounter`, not the ordinary AI): `PASSIVE_WAITING` (idle, slowly faces the
   opponent, never moves or presses anything) → `ATTACK_DETECTED` on a *confirmed* hostile contact (a hit
   that lands on him, or a grab closing on him — proximity never counts) → `ULTIMATE_COUNTER`: the
-  attacker is pinned, Super Tahu turns to him and performs INFERNO SLAM; at the slam's impact a fire column
-  erupts under the attacker and applies **instant defeat** (HP 0, AI stopped, KO — ignores health, armour,
-  invulnerability and INSATIABLE DOMINION; ordinary damage rules unchanged) → `VICTORY`. Once per match; the
+  attacker is pinned, Super Tahu turns to him and performs INFERNO SLAM → `VICTORY`. Once per match; the
   triggering hit can never knock him out (HP floor 1); a new match builds a new controller.
+  Since 0.18.0, INFERNO SLAM is a **cinematic ultimate** (`design/ultimates.md`, `src/js/ultimate/vsHost.js`):
+  - Everything but Super Tahu freezes where it stands: the pinned attacker, AI, timers and the match clock.
+  - The HUD, controls, lock-on and ordinary sounds are suspended, and the camera director takes over.
+  - The slam's geysers sweep the arena, and the arena explodes.
+  - At the white-out the framework applies the **instant defeat**: HP 0, AI stopped, KO. It ignores health,
+    armour, invulnerability and INSATIABLE DOMINION; ordinary damage rules are unchanged. The match is
+    registered won exactly once (`flow.ko`); no K.O. banner, slow motion, victory pose or results panel
+    interrupts.
+  - The planet breaks apart in space, and the results are replaced by **SUPER TAHU WINS** in gold over the
+    drifting remains, with REMATCH / CHARACTER SELECTION / MAIN MENU (Enter, Esc and M as on the results).
+  - A world without the framework (the `tests/unit/vs/` fixtures) keeps the original counter: a fire column
+    under the attacker at the slam's impact, with the same instant defeat.
 
 ## Files
 
@@ -146,6 +156,12 @@ each fighter's height. SKIP ends it at once and starts the fight (once).
   a closing grab triggers him; one-shot defeat of a full-health Dreadnought, a raging Dreadnought and
   Toaku, applied at the slam's impact and not before; the triggering blow cannot knock him out; once per
   match; reset on rematch.
+- **INFERNO SLAM cinematic** (8, `tests/unit/ultimate/vs-inferno.test.mjs`, the duel run with the framework):
+  - his activation is unchanged, and the attacker is frozen in place;
+  - the impact lands on the clip's own frame, and the move plays intact;
+  - one result, presented after the planet sequence, with nothing interrupting it;
+  - a rematch mid-cinematic cleans everything up;
+  - no other fighter can use it.
 - **CPU** (10): real fights to a knockout; mirrors — either slot wins; only legal moves (in range,
   Dreadnought never jumps, reactions take their delay, no spam over three matches); personalities
   (Dreadnought presses with heavy blows and grabs and never backs off; Toaku plans combinations, grabs as
@@ -251,6 +267,15 @@ emulation, the real models, clips and arena (`dist/`); a harness steps the game 
   uppercut. Performance (SwiftShader, 0.14.0 -> 0.15.0): VS game logic 0.23 -> 0.27 ms a frame (both CPUs),
   shader programs 35 -> 35, VS GPU objects unchanged, the cinematic 1.1 ms a frame (the select screen 1.5);
   three full cinematics leave GPU object counts flat; loading +0.8 s here (the six extra portrait renders).
+- **INFERNO SLAM cinematic** (0.18.0, evidence `156`–`161`, `design/ultimates.md` §10), all with 0 page errors:
+  - **PvC:** a Toaku player walks up and punches CPU Super Tahu (two presses). The punch that lands starts
+    `ULTIMATE_COUNTER` and the cinematic: the attacker is pinned and stays frozen where he stood (the same
+    position at every sample) until the white-out. `MATCH_FINISHED` comes once, at the outcome event (7.5 s in), then at 15.3 s
+    the gold screen with REMATCH / CHARACTER SELECTION / MAIN MENU.
+  - **REMATCH afterwards:** `FIGHTING` again, nothing frozen, every overlay cleared, the HUD classes back, and
+    the space scene rebuilt for the new match.
+  - **CPU VS CPU** Dreadnought vs Super Tahu: the CPU attacks after 3.5 s. The cinematic runs 15.2 s, then
+    `MATCH_FINISHED` (fighter 1 wins) and the victory screen.
 
 ## Needs an Android device
 
@@ -270,7 +295,7 @@ cost at load on a phone GPU, and how the new CPU Toaku feels to fight as a playe
 
 - No dedicated victory clips: Dreadnought roars (his Scream clip; armed, the first 2.5 s of Sword_Shout),
   Toaku raises a fist (key pose), Super Tahu stays calm. INFERNO SLAM is Super Tahu's existing
-  `Charged_Ground_Slam` clip plus a fire column.
+  `Charged_Ground_Slam` clip, played untouched inside its cinematic (`design/ultimates.md`).
 - The ragdoll has no self-collision (a limb can pass through the body for a moment) and does not simulate
   hands and toes (they keep their animated rotation; a tip under the sand turns them up to rest on it).
   The turn-over is procedural (no clip): the torso is carried, the limbs follow physically.

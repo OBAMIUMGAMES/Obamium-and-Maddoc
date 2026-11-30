@@ -256,8 +256,17 @@ optimised asset (`production/qa/evidence/tahu-rig-verify.jpg`). Textures 2048² 
 
 Special, dodge and kick presses are buffered for 0.35 s so a tap mid-move still comes out.
 
-**INFERNO SLAM** — an eruption front races outward from Tahu at 40 m/s. Every enemy is rooted by the
-heat and gets its own fire column (instantly fatal), and scenery columns rise on every terrace.
+**INFERNO SLAM** — since 0.18.0, his **cinematic ultimate** (`design/ultimates.md`). He activates it the same
+way as before: a full meter and the button. Then:
+- The world freezes around him, the HUD goes, and the camera turns to a low frontal view as his aura burns.
+- The slam's geysers race across the arena, and the arena explodes.
+- Every enemy is defeated, bosses included.
+- Spherus Magna breaks apart in space, and the run ends with **SUPER TAHU WINS** (FIGHT AGAIN / CHANGE FIGHTER /
+  MAIN MENU; the best score is kept).
+
+Without the framework (`special.ultimate` removed) it is the original move: an eruption front racing outward from
+Tahu at 40 m/s, every enemy rooted by the heat and consumed by its own fire column, and scenery columns rising on
+every terrace.
 The fire is a shader effect (`src/js/fireFx.js`): noise-animated flame shell + white-hot additive
 core, rising embers, smoke at the crown, glowing base, scorch decal, shock ring, a warm light.
 
@@ -531,9 +540,14 @@ VS MODE refuses to open and says why). Code: `src/js/vsMode.js` (flow, HUD, resu
   anything — approaching, circling or touching him does nothing. The first blow that **lands** on him,
   or a grab closing on him, wakes him (that blow can never knock him out): the attacker is pinned,
   Super Tahu turns on him and performs **INFERNO SLAM** (his `Charged_Ground_Slam` clip, the fire in his
-  fist, the crown of fire); at the slam's impact a fire column erupts under the attacker and **defeats
-  him outright** — health to zero whatever his health, armour, invulnerability or INSATIABLE DOMINION. Once per
-  match; every match starts him waiting again.
+  fist, the crown of fire). Since 0.18.0 it is his cinematic ultimate (`design/ultimates.md`):
+  - Everything else freezes, and the slam's geysers sweep the arena.
+  - The arena explodes, and the attacker is **defeated outright**: health to zero whatever his health,
+    armour, invulnerability or INSATIABLE DOMINION.
+  - The planet breaks apart in space, and **SUPER TAHU WINS** in gold replaces the results (REMATCH /
+    CHARACTER SELECTION / MAIN MENU).
+
+  Once per match; every match starts him waiting again.
 - **Intro (8 s, SKIP):** 0–2 s low angle pushing in on fighter 1 with his nameplate; 2–4 s orbit around
   fighter 2 with his; 4–6 s mask close-ups of both with a slight shake; 6–7 s wide standoff with the VS
   graphic and both names; 7–8 s FIGHT! as the camera flies into the gameplay camera. Framing is in each
@@ -697,8 +711,9 @@ He turns slowly (1.8 rad/s — circle him), must face the player before starting
 a recovery window after each one. Weak hits never interrupt him (a jolt only); heavy hits in an
 opening, or 220 poise damage in quick succession, **stagger** him — then he cannot be staggered for
 7 s (no stun-lock), and nothing he does chains into an unavoidable hit on the player. A single hit is
-capped at 120 (Super Tahu's INFERNO SLAM is a huge chunk, not an instant kill); he cannot be launched
-or knocked away, and shoves the player aside instead. Only Dreadnought can grab him (his crushing grab,
+capped at 120. Super Tahu's cinematic INFERNO SLAM (0.18.0) goes through the cap: its defeat is guaranteed
+(`design/ultimates.md`). Before, it was a huge chunk, not an instant kill.
+He cannot be launched or knocked away, and shoves the player aside instead. Only Dreadnought can grab him (his crushing grab,
 see Dreadnought — never during the warning, intro or defeat): Sidorak hangs in his palm, takes the
 crushes and the slam through his own hit handling, then stumbles, recovers and resumes his AI. Toaku's
 grab still cannot lift him.

@@ -57,6 +57,7 @@ import { selectTargets, validTarget, damageScale } from './targeting.js';
  * @property {(f:object,name:string,out:THREE.Vector3)=>boolean} [boneOf]
  * @property {(f:object,out:THREE.Vector3)=>boolean} [weaponOf]
  * @property {()=>boolean} [busy]  another scripted sequence holds the mode (boss intro, a weapon event)
+ * @property {(dt:number)=>void} [tick]  every frame of a cinematic and its presentation (overlays, light tweens)
  * @property {(x:number,z:number)=>number} [groundHeight]
  */
 
@@ -130,6 +131,8 @@ class Cinematic {
       get bounds() { return H().arena ? H().arena() : null; },
       floor: (x, z) => (c.view ? -1e9 : H().floor ? H().floor(x, z) : -1e9),
       get reach() { return c.view || !H().reach ? undefined : H().reach; },
+      /** The arena's scenery (upright cylinders) the camera keeps clear of; none in a separate scene. */
+      obstacles: () => (c.view || !H().obstacles ? [] : H().obstacles()),
       boneOf: (f, n, out) => (H().boneOf ? H().boneOf(f, n, out) : false),
       weaponOf: (f, out) => (H().weaponOf ? H().weaponOf(f, out) : false),
       occluders: () => {
@@ -161,7 +164,7 @@ class Cinematic {
     const f = this.attacker;
     const time = f[A.clock || 'clipT'] || 0;
     const active = A.state ? f.state === A.state : this.t < (this.markers.end ?? 0);
-    return { time, active };
+    return { time, active, held: this.animSpeed * this.scale() < 0.05 };
   }
 
   /** Bodies a role names: 'attacker' | 'targets' | 'others' | 'opponents' | 'all' | an array of bodies. */
@@ -334,7 +337,7 @@ const HANDLERS = {
   /** A sound from the host's cinematic sound bank. */
   sound(c, ev) { if (c.host.sound) c.host.sound(ev.name, ev); },
   /** Screen overlay: flash / fade / tint / vignette / bars / caption / clear. */
-  overlay(c, ev) { if (c.host.overlay) c.host.overlay(ev.kind, ev); },
+  overlay(c, ev) { if (c.host.overlay) c.host.overlay(ev.kind, ev, c); },
   /** The arena's light: dim / tint / restore. */
   env(c, ev) { if (c.host.env) c.host.env(ev.kind, ev); },
   /** Render a separate cinematic scene from now on (`scene` name), or the arena again ('arena'). */
@@ -386,6 +389,7 @@ export class UltimateSystem {
     this.scenes = {};
     this.presentations = {};
     this.predicates = { ...PREDICATES };
+    this.cleanups = [];
     this.host = null;
     this.cine = null;
     this.after = null;
@@ -403,6 +407,9 @@ export class UltimateSystem {
   registerEffect(name, fn) { this.effects[name] = fn; }
   registerScene(name, fn) { this.scenes[name] = fn; }
   registerPresentation(name, fn) { this.presentations[name] = fn; }
+  /** Called whenever a cinematic's arena effects must be gone (its end, an abort, a released presentation). */
+  addCleanup(fn) { this.cleanups.push(fn); }
+  runCleanups() { for (const fn of this.cleanups) { try { fn(); } catch (e) { this.fail(null, e, 'cleanup'); } } }
   /** The game mode now running (its host). */
   setHost(host) { if (this.host !== host && (this.cine || this.after)) this.abort('host changed'); this.host = host; }
 
@@ -455,6 +462,22 @@ export class UltimateSystem {
       if (!t.length) return { ok: false, reason: 'range' };
     }
     return { ok: true, reason: null };
+  }
+
+  /**
+   * A fighter able to use ultimates entered play: warm up the separate scenes they will cut to (textures,
+   * shaders) now, so their cut is instant. Returns the scene names prepared.
+   */
+  prepare(f) {
+    const done = [];
+    for (const d of Object.values(this.defs)) {
+      if (!this.check(f, d.id, { dry: true }).ok) continue;
+      for (const ev of d.timeline || []) {
+        const s = (ev.type === 'scene' || ev.type === 'preload') && this.scenes[ev.scene];
+        if (s && s.preload && !done.includes(ev.scene)) { try { s.preload(null, ev, this); done.push(ev.scene); } catch (e) { this.fail(null, e, 'prepare'); } }
+      }
+    }
+    return done;
   }
 
   /** The targets a rule picks for a cinematic (its attacker's opponents). */
@@ -602,6 +625,7 @@ export class UltimateSystem {
       if (c.view && c.view.update) c.view.update(dt, sdt);
       c.director.update(dt, c.frameCtx);
       if (!c.view) H.updateEnvironment(sdt, dt);
+      if (H.tick) H.tick(dt);
       if (c.ending || c.timeline.done) return this.finish(c);
       if (c.t > (c.def.maxDuration ?? 25)) { this.note('watchdog: over its maximum duration'); return this.finish(c, 'timeout'); }
       if (c.errors >= this.maxErrors) { this.note('too many errors'); return this.finish(c, 'errors'); }
@@ -628,6 +652,7 @@ export class UltimateSystem {
     c.persist.length = 0;
     c.movers.clear();
     c.director.end();
+    this.runCleanups();
     const f = c.attacker;
     if (f.ultimate === c) f.ultimate = null;
     f.invuln = Math.min(f.invuln || 0, c.def.recoverInvuln ?? 0.5);
@@ -676,6 +701,7 @@ export class UltimateSystem {
     try {
       if (A.view && A.view.update) A.view.update(dt, dt);
       if (A.pres && A.pres.update) A.pres.update(dt);
+      if (this.host && this.host.tick) this.host.tick(dt);
     } catch (e) { this.fail(null, e, 'after'); }
     return true;
   }
@@ -699,9 +725,11 @@ export class UltimateSystem {
     const A = this.after;
     this.after = null;
     if (!A) return false;
+    this.runCleanups();
     try { if (A.pres && A.pres.dispose) A.pres.dispose(); } catch (e) { this.fail(null, e, 'release'); }
     try { if (A.view && A.view.dispose) A.view.dispose(); } catch (e) { this.fail(null, e, 'release'); }
     try { if (this.host && this.host.overlay) this.host.overlay('clear', {}); if (this.host && this.host.env) this.host.env('restore', {}); } catch (e) { this.fail(null, e, 'release'); }
+    try { if (this.host) this.host.suspend(false, (A.cine && A.cine.def.suspension) || {}, A.cine, { released: true }); } catch (e) { this.fail(null, e, 'release'); }
     return true;
   }
 
@@ -729,8 +757,9 @@ export class UltimateSystem {
   }
 }
 
-/** Nobody stays frozen or scripted. */
+/** Nobody stays frozen or scripted (nor keeps a cinematic reaction pose). */
 function frozenRelease(c) {
+  for (const f of c.animated) if (f && f.cineT) delete f.cineT;
   c.frozen.clear();
   c.animated.clear();
   c.movers.clear();
