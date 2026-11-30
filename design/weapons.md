@@ -270,5 +270,10 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
 - The dodge is gone while armed by design; without a grab or a roll the armed duellist leans on reach, the
   block and the slam's knockdown. Balance against a grappler is tuned by CPU VS CPU runs, not by play on a phone.
 - Frame rate on a phone, the feel of the hold-to-block on touch, and the look on a real GPU remain untested here.
+  Measured against 0.16.1 in the headless harness (SwiftShader, 900 frames per duel): CPU VS CPU logic
+  0.30 → 0.31 ms/frame unarmed and 0.37 → 0.33 ms armed (p95 ≤ 1.0 ms; one earlier armed run read 0.54 with a
+  commit running beside it), horde step+render 1.2 ms (p95 2.5) in both, 22 / 24 draw calls, 38 / 39
+  shader programs, no growth in geometries or textures over three selection cinematics. The sword's cost
+  per frame (two IK passes, the blade sweep, the trail) is within the noise of the measurement.
 - The rest pose is a clearance-searched approximation of the reference: the reference's sword is far longer
   than the model's, so the blade ends above and behind his head rather than far out to his left.
