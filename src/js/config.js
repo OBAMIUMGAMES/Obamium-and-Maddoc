@@ -247,8 +247,9 @@ export const CONFIG = {
       meterPerHit: 5,
       meterPerHurt: 4,
       meterPassive: 1.6,
-      columnDamage: 999, // every enemy on the map is consumed
+      columnDamage: 999, // every enemy on the map is consumed (only without the ultimate framework)
       waveSpeed: 40, // m/s the eruption front travels outward
+      ultimate: 'infernoSlam', // his cinematic ultimate (CONFIG.ultimates.infernoSlam, src/js/ultimate/)
     },
     hurtInvuln: 0.5,
     cooldowns: { punch: 0.35, kick: 1.5, special: 1.5 }, // s, per attack (no grab, no heavy punch)
@@ -1001,6 +1002,156 @@ export const CONFIG = {
       // CPU VS CPU: from the side of the fight, both fighters in frame
       spectator: { minDist: 10, sepK: 0.95, heightK: 1.55, rise: 0.5, look: 0.42, lerp: 2.2, sideHold: 0.35 },
       wide: { r: 34, h: 15, look: 1.5, track: 0.5 },
+    },
+  },
+
+  /**
+   * CINEMATIC ULTIMATES (src/js/ultimate/, design/ultimates.md). One entry per ultimate; entries whose key
+   * starts with '_' are templates (never registered). Times in s; distances in m unless noted. Timeline
+   * triggers: a number (s of the cinematic's own clock), { marker } (the attacker's animation clock, the
+   * markers below), { after: '<event id>', offset }. Camera shots: see src/js/ultimate/cameraDirector.js
+   * (framing in the subject's heights, so it fits any character).
+   */
+  ultimates: {
+    /**
+     * SUPER TAHU - INFERNO SLAM: his own Charged_Ground_Slam (untouched) at the heart of a planet-ending
+     * cinematic. SPECIAL outcome: every opponent defeated, the match won once, the arena and then the planet
+     * (the supplied storyboard's Spherus Magna) destroyed, SUPER TAHU WINS in empty space. Exclusive to him.
+     */
+    infernoSlam: {
+      name: 'INFERNO SLAM',
+      character: 'tahu',
+      // his own activation conditions stay his (a full meter + the button in the horde, his counter in VS
+      // MODE): the framework adds none
+      activation: { cost: 0, cooldown: 0, requires: [] },
+      animation: { begin: 'beginSpecial', state: 'special', clock: 'clipT', markers: { charge: '@special.chargeFrom', impact: '@special.impact', end: '@special.end' } },
+      targeting: { mode: 'opponents' },
+      suspension: { freeze: 'others', hud: false, lockOn: false, inputs: false, timers: false, sfx: 0 },
+      outcome: { type: 'special', defeat: 'opponents', endMatch: true, presentation: 'spaceVictory' },
+      maxDuration: 30,
+      timeline: [
+        // ---- SCENE ONE: THE AWAKENING (activation -> the fist meets the ground)
+        { at: 0, type: 'animSpeed', speed: 0.8 },
+        { at: 0, type: 'shot', subject: 'attacker', view: 'front', pitch: -14, pitchTo: -9, fit: 0.6, fitTo: 0.82, focus: 0.6, focusTo: 0.66, fov: 50, fovTo: 44, dur: 2.5, blend: 0.6, ease: 'inOut' },
+        { at: 0, type: 'env', kind: 'dim', to: 0.42, dur: 1.4 },
+        { at: 0, type: 'overlay', kind: 'bars', on: true },
+        { at: 0, type: 'overlay', kind: 'vignette', amount: 0.55, dur: 1.2 },
+        { at: 0, type: 'sound', name: 'energyBuild', dur: 2.4 },
+        { at: 0, type: 'sound', name: 'fireAmbience', dur: 7.5 },
+        { at: 0, type: 'preload', scene: 'planet' },
+        { id: 'aura', at: 0.05, type: 'aura', color: 0xff6a12, rim: 0xffe08a, inflate: 0.022, opacity: 0.85, rise: 1.7 },
+        { id: 'embers', at: 0.05, type: 'fx', fx: 'emberField', color: 0xffa040, rate: 70, radius: 0.9, rise: 1.6 },
+        { id: 'heat', at: 0.1, type: 'fx', fx: 'heatHaze', strength: 0.010, rise: 1.4 },
+        { id: 'glowLight', at: 0.05, type: 'fx', fx: 'auraLight', color: 0xff8a2a, intensity: 55, rise: 1.6 },
+        { at: 0.1, type: 'shake', amount: 0.04, amountTo: 0.42, dur: 2.1, ease: 'in', decay: 0.6 },
+        { at: 0.35, type: 'overlay', kind: 'caption', text: 'INFERNO SLAM', sub: 'SUPER TAHU', dur: 1.7 },
+        // ---- SCENE TWO: INFERNO SLAM (synchronised with the frame his fist hits the ground)
+        { id: 'impact', at: { marker: 'impact' }, type: 'impact', ahead: 0.9 },
+        { at: { marker: 'impact' }, type: 'animSpeed', speed: 1 },
+        { at: { marker: 'impact' }, type: 'overlay', kind: 'flash', color: '#fff2d0', peak: 0.95, dur: 0.32 },
+        { at: { marker: 'impact' }, type: 'hitstop', dur: 0.07 },
+        { at: { marker: 'impact' }, type: 'shake', amount: 1, decay: 1.9 },
+        { at: { marker: 'impact' }, type: 'sound', name: 'groundImpact' },
+        { at: { marker: 'impact' }, type: 'fx', fx: 'groundShockwave', radius: 30, dur: 1.1, color: 0xffb060 },
+        { at: { marker: 'impact' }, type: 'fx', fx: 'slamGeysers', crown: 5, waves: 4, spacing: 7, speed: 16, height: 13, radius: 1.5 },
+        { at: { marker: 'impact' }, type: 'fx', fx: 'groundDebris', count: 46, speed: 14 },
+        { at: { marker: 'impact', offset: 0.05 }, type: 'release', ref: 'heat' },
+        { at: { marker: 'impact', offset: 0.1 }, type: 'sound', name: 'geyserRoar', dur: 2.6 },
+        { id: 'pull', at: { marker: 'impact', offset: 0.1 }, type: 'shot', subject: 'attacker', view: 'front', yaw: 0, yawTo: 0.5, pitch: -8, pitchTo: 36, dist: 1.55, distTo: 9.5, focus: 0.62, focusTo: 0.2, fov: 46, fovTo: 56, dur: 2.5, blend: 0.18, ease: 'outCubic' },
+        { at: { marker: 'impact', offset: 0.4 }, type: 'env', kind: 'warm', to: 0.65, dur: 2.2 },
+        // ---- SCENE THREE: ARENA ANNIHILATION (a high aerial view sized to whatever arena this is)
+        { id: 'aerial', at: { after: 'pull', offset: 2.35 }, type: 'shot', cut: true, subject: 'arena', view: 'aerial', pitch: 64, pitchTo: 70, fit: 1.05, fitTo: 0.86, yaw: 0.2, yawTo: 0.42, fov: 56, dur: 3.1, ease: 'linear', clip: false },
+        { at: { after: 'aerial' }, type: 'release', ref: 'embers' },
+        { at: { after: 'aerial' }, type: 'fx', fx: 'fireRing', dur: 1.7, reach: 1.35, color: 0xff7a1a },
+        { at: { after: 'aerial', offset: 0.1 }, type: 'fx', fx: 'arenaGeysers', count: 40, speed: 1.4, height: 22, radius: 2.4 },
+        { at: { after: 'aerial', offset: 0.2 }, type: 'fx', fx: 'groundFractures', dur: 1.5, reach: 1.25, color: 0xff9a2a },
+        { at: { after: 'aerial', offset: 0.2 }, type: 'env', kind: 'engulf', to: 1, dur: 1.6 },
+        { at: { after: 'aerial', offset: 0.1 }, type: 'sound', name: 'rumble', dur: 3 },
+        { at: { after: 'aerial', offset: 0.3 }, type: 'shake', amount: 0.25, amountTo: 0.65, dur: 1.2, decay: 0.8 },
+        { id: 'boom', at: { after: 'aerial', offset: 1.35 }, type: 'fx', fx: 'arenaExplosion', dur: 1.6, reach: 1.9 },
+        { at: { after: 'boom' }, type: 'sound', name: 'arenaExplosion' },
+        { at: { after: 'boom' }, type: 'shake', amount: 0.95, decay: 0.7 },
+        { id: 'whiteout', at: { after: 'boom', offset: 0.85 }, type: 'overlay', kind: 'fade', color: '#fff4dc', to: 1, dur: 0.6 },
+        { at: { after: 'whiteout', offset: 0.6 }, type: 'outcome' },
+        // ---- SCENE FOUR: PLANETARY DESTRUCTION (a separate, lightweight space scene)
+        { id: 'space', at: { after: 'whiteout', offset: 0.7 }, type: 'scene', scene: 'planet' },
+        { at: { after: 'space' }, type: 'env', kind: 'restore' },
+        { at: { after: 'space' }, type: 'overlay', kind: 'bars', on: false },
+        { at: { after: 'space' }, type: 'overlay', kind: 'vignette', amount: 0.35, dur: 0.1 },
+        { at: { after: 'space' }, type: 'shot', cut: true, pos: [0, 0.32, 4.6], posTo: [0.12, 0.1, 3.05], look: [0, 0, 0], fov: 38, fovTo: 36, dur: 4.6, ease: 'inOut' },
+        { at: { after: 'space', offset: 0.05 }, type: 'overlay', kind: 'fade', color: '#fff4dc', to: 0, dur: 1.1 },
+        { at: { after: 'space', offset: 0.9 }, type: 'cue', cue: 'glow', dur: 0.9 },
+        { at: { after: 'space', offset: 1.0 }, type: 'sound', name: 'planetCrack', dur: 2.6 },
+        { at: { after: 'space', offset: 1.35 }, type: 'cue', cue: 'crack', dur: 2.1 },
+        { at: { after: 'space', offset: 2.1 }, type: 'cue', cue: 'energy', dur: 2.2 },
+        { at: { after: 'space', offset: 2.5 }, type: 'cue', cue: 'destabilize', dur: 1.45 },
+        { at: { after: 'space', offset: 2.6 }, type: 'shake', amount: 0.1, amountTo: 0.38, dur: 1.3, decay: 0.5 },
+        { id: 'hush', at: { after: 'space', offset: 3.75 }, type: 'sound', name: 'silence', dur: 0.62 },
+        { at: { after: 'hush' }, type: 'cue', cue: 'hold', dur: 0.62 },
+        { id: 'explode', at: { after: 'hush', offset: 0.62 }, type: 'cue', cue: 'explode', dur: 4.2 },
+        { at: { after: 'explode' }, type: 'sound', name: 'planetExplosion' },
+        { at: { after: 'explode' }, type: 'overlay', kind: 'flash', color: '#ffffff', peak: 0.9, dur: 0.5 },
+        { at: { after: 'explode' }, type: 'shake', amount: 1, decay: 0.55 },
+        { at: { after: 'explode' }, type: 'shot', cut: true, pos: [0.12, 0.1, 3.05], posTo: [0.3, 0.75, 7.2], look: [0, 0, 0], fov: 36, fovTo: 44, dur: 4.2, ease: 'outCubic' },
+        { at: { after: 'explode', offset: 2.6 }, type: 'cue', cue: 'aftermath', dur: 4 },
+        // ---- SCENE FIVE: the special result (SUPER TAHU WINS in empty space) takes over
+        { at: { after: 'explode', offset: 3.3 }, type: 'end' },
+      ],
+    },
+
+    /**
+     * TEMPLATE - a standard cinematic ultimate (copy it, rename the key without '_', fill it in). Plays in the
+     * arena, damages, restores combat; the match continues if the opponent survives.
+     */
+    _standard: {
+      name: 'ULTIMATE',
+      character: 'toaku',            // the owner (or an array of ids)
+      weapon: null,                  // a weapon id it needs ('greatsword'), 'none' for unarmed only, null: either
+      stance: null,                  // a combat stance it needs (fighter.stanceName())
+      activation: { cost: 100, resource: 'meter', cooldown: 20, range: 8, requires: ['alive', 'grounded', 'notHeld'] },
+      animation: { clip: 'Ultimate', state: 'ultimate', clock: 'clipT', speed: 1, markers: { impact: 1.2, end: 2.6 } },
+      targeting: { mode: 'lockOn', fallback: 'nearest', radius: 8 },
+      suspension: { freeze: 'others', animate: ['targets'], hud: false, lockOn: false, inputs: false, timers: false, sfx: 0.15 },
+      outcome: { type: 'standard' },
+      maxDuration: 12,
+      timeline: [
+        { at: 0, type: 'shot', subject: 'attacker', view: 'front', pitch: -10, fit: 0.7, fitTo: 0.85, dur: 1.2, blend: 0.4 },
+        { id: 'hit', at: { marker: 'impact' }, type: 'damage', amount: 120, mods: { boss: 0.5 } },
+        { at: { marker: 'impact' }, type: 'react', kind: 'launch' },
+        { at: { marker: 'impact' }, type: 'shake', amount: 0.8 },
+        { at: { animEnd: true, offset: 0.3 }, type: 'end' },
+      ],
+    },
+
+    /**
+     * TEMPLATE - DREADNOUGHT's gravitational greatsword ultimate (planned; not implemented: needs his rigged
+     * "sword to the sky" clip). With the greatsword only. Everything it needs exists: the weapon stays in his
+     * two-handed grip through his own state machine, `aura` / `fx` for the purple aura and the concentric
+     * rings, `attract` pulls the enemies in (AI off, animated only), `damage` with a boss modifier, a standard
+     * outcome restores combat.
+     */
+    _gravityGreatsword: {
+      enabled: false,
+      name: 'GRAVITY OF THE DOMINION',
+      character: 'dreadnought',
+      weapon: 'greatsword',
+      activation: { cost: 100, resource: 'rageMeter', cooldown: 45, requires: ['alive', 'grounded', 'notHeld'] },
+      animation: { clip: 'SwordToSky', state: 'ultimate', clock: 'clipT', markers: { raise: 0.6, slam: 3.4, end: 4.6 } },
+      targeting: { mode: 'arena' },
+      suspension: { freeze: 'others', hud: false, lockOn: false, inputs: false, timers: false, sfx: 0.1 },
+      outcome: { type: 'aoe' },
+      maxDuration: 15,
+      timeline: [
+        { at: 0, type: 'shot', subject: { bone: 'RightHand', of: 'attacker' }, view: 'front', pitch: -16, fit: 0.55, fitTo: 0.75, dur: 1.4, blend: 0.5 },
+        { id: 'aura', at: { marker: 'raise' }, type: 'aura', color: 0x7a2cff, rim: 0xffd27a, inflate: 0.02, opacity: 0.9, rise: 0.8 },
+        { at: { marker: 'raise' }, type: 'fx', fx: 'groundRings', count: 4, color: 0xa64dff, dur: 2.6 },
+        { at: { marker: 'raise', offset: 0.3 }, type: 'attract', who: 'targets', stop: 2.5, dur: 2.2, ease: 'in' },
+        { at: { marker: 'raise', offset: 0.3 }, type: 'shot', subject: 'attacker', view: 'aerial', pitch: 55, fit: 0.3, dur: 2.2 },
+        { at: { marker: 'slam' }, type: 'damage', amount: 999, mods: { boss: 0.25 } },
+        { at: { marker: 'slam' }, type: 'fx', fx: 'groundShockwave', radius: 22, color: 0xa64dff, dur: 0.9 },
+        { at: { marker: 'slam' }, type: 'launch', speed: 14, lift: 10, dur: 1.2 },
+        { at: { animEnd: true, offset: 0.4 }, type: 'end' },
+      ],
     },
   },
 };

@@ -171,7 +171,8 @@ const noop = () => {};
 /**
  * Two fighters set up for a duel the way vsMode.js does it.
  * @param {[string,string]} ids fighter ids (slot 0, slot 1)
- * @param {{type?:'pvc'|'cvc', seed?:number, fighting?:boolean, controllers?:boolean, variants?:(string|null)[]}} [o]
+ * @param {{type?:'pvc'|'cvc', seed?:number, fighting?:boolean, controllers?:boolean, variants?:(string|null)[], ultimates?:object}} [o]
+ *   ultimates: the universal ultimate framework the worlds carry (src/js/ultimate/), as vsMode.js gives it
  *   variants: each slot's weapon configuration ('greatsword' arms a Dreadnought from the start, like VS MODE's WITH SWORD)
  */
 export function duel(ids, o = {}) {
@@ -186,7 +187,7 @@ export function duel(ids, o = {}) {
   const log = { hits: [], kos: [], erupts: 0, specials: [], misses: 0, overflow: [] };
   const match = { get fighting() { return flow.fighting; }, ko: (f) => { const i = fighters.indexOf(f); if (flow.ko(i)) log.kos.push(i); } };
   const fx = new Proxy({}, { get: () => noop }), audio = new Proxy({}, { get: () => noop });
-  const env = { cfg: CONFIG, fx, audio, map, shake: noop, hitStop: noop };
+  const env = { cfg: CONFIG, fx, audio, map, shake: noop, hitStop: noop, ultimates: o.ultimates || null };
   const hooks = {
     hit: (a, t, info) => log.hits.push({ from: fighters.indexOf(a), to: fighters.indexOf(t), dmg: info.dealt }),
     miss: () => { log.misses++; },

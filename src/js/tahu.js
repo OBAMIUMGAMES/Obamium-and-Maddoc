@@ -112,16 +112,31 @@ export class SuperTahu extends ClipFighter {
     }
   }
 
+  /**
+   * INFERNO SLAM requested (his own activation conditions - a full meter and the button in the horde, his
+   * counter in VS MODE - were met by the caller). Where the world runs the universal ultimate framework
+   * (src/js/ultimate/), it is his cinematic ultimate (CONFIG.ultimates.infernoSlam: `special.ultimate`),
+   * which starts the very same move through beginSpecial; otherwise (a world without it, or the framework
+   * refusing) the move plays as it always did.
+   */
   startSpecial(world) {
+    const U = world && world.ultimates, id = this.cfg.special.ultimate;
+    if (U && id && !this.ultimate && U.activate(this, id)) return;
+    this.beginSpecial(world);
+  }
+
+  /** The INFERNO SLAM move itself: Charged_Ground_Slam from its start, untouched. */
+  beginSpecial(world) {
     const S = this.cfg.special;
     this.setState('special');
     this.clipT = 0;
     this.meter = 0;
     this.impactDone = false;
-    this.invuln = S.end / S.speed + 0.5;
+    this.invuln = Math.max(this.invuln, S.end / S.speed + 0.5);
     this.vel.set(0, 0, 0);
     this.aimAssist(world, 9, 3.2);
-    world.onSpecial(S.name, 'fire');
+    // a cinematic owns the presentation (its own camera and sound; no banner, no flash)
+    if (!this.ultimate) world.onSpecial(S.name, 'fire');
   }
 
   updateSpecial(dt, world) {

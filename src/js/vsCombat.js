@@ -66,6 +66,8 @@ export function makeVsWorld(env, self, other, match, hooks = {}) {
     enemies: [other],
     shake: (a) => env.shake(a),
     hitStop: (t) => env.hitStop(t),
+    /** The universal cinematic ultimate framework (src/js/ultimate/), when the mode runs one. */
+    get ultimates() { return env.ultimates || null; },
     /** Outside FIGHTING the match is held (intro, results): WARLORD RAGE's clock stands still too. */
     cinematic: () => !match.fighting,
     attackersActive: () => 0,
@@ -75,6 +77,8 @@ export function makeVsWorld(env, self, other, match, hooks = {}) {
      */
     hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy, rapid = false) {
       const attacker = e === self ? other : self;
+      // a cinematic ultimate plays: its own damage events hit; the attacker's ordinary move hits do not
+      if (env.ultimates && env.ultimates.suppressHits(self)) return false;
       if (!match.fighting || !e.alive) return false;
       const at = e.center(tmpV).clone();
       // SUPER TAHU: his counter judges the blow (the first one wakes him; he cannot be knocked out by it)
@@ -92,7 +96,8 @@ export function makeVsWorld(env, self, other, match, hooks = {}) {
     },
     onCombo: (n) => call('combo', self, n),
     onSpecial: (name, kind) => call('special', self, name, kind),
-    onSpecialImpact: (p) => call('specialImpact', p, world),
+    // the move's impact frame: a cinematic ultimate takes it as its marker (the sequence owns what happens)
+    onSpecialImpact: (p) => { if (env.ultimates && env.ultimates.owns(p)) { env.ultimates.signal(p, 'impact'); return; } call('specialImpact', p, world); },
     onRage: (on) => call('rage', self, on),
     onOverflow: (phase) => call('overflow', self, phase),
     onPlayerHeal: (n) => call('heal', self, n),

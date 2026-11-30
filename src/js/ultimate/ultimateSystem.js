@@ -1,0 +1,737 @@
+/**
+ * UNIVERSAL CINEMATIC ULTIMATE FRAMEWORK (design/ultimates.md).
+ *
+ * An ultimate is data (CONFIG.ultimates.<id>): who can use it and when (activation), the attacker's move
+ * (animation), whom it affects (targeting), what is frozen (suspension), a timeline of events (camera
+ * shots, effects, sounds, damage, scripted movement, scene changes) and how it ends (outcome). This
+ * module runs any of them; nothing in it knows a particular character.
+ *
+ * Responsibilities, each kept apart:
+ *   activation      requirements (character, weapon, stance, energy, cooldown, range, predicates), one
+ *                   cinematic at a time (it owns the suspension, the camera and the frame)
+ *   suspension      who is frozen (pose and timers stand still: they are simply not updated), who is
+ *                   animated only (scripted, no AI), HUD / lock-on / inputs / timers / ordinary sounds off
+ *                   (through the host) - never a global pause: the attacker, effects and camera run on
+ *   sequencing      CinematicTimeline (time, animation markers, progress, chains)
+ *   camera          CameraDirector (shots, blends, cuts, shake, lens), owned by the cinematic only
+ *   damage          deduplicated per event x hit x target, unblockable unless configured; ordinary hits
+ *                   from the attacker's own move code are suppressed while it plays
+ *   outcome         standard / aoe / finishing / special; a special outcome may end the match and replace
+ *                   the result presentation; results are queued and shown only once the sequence is over
+ *   restoration     everything given back, legitimate effects kept (damage, positions, energy, cooldowns)
+ *   cleanup         on completion, failure (handler errors, a watchdog on the duration) or abort (restart,
+ *                   exit to a menu): nobody stays frozen, no camera / HUD / overlay / sound stays taken
+ *
+ * Game modes plug in through a HOST (see `UltimateHost` below); the system calls nothing else.
+ */
+import * as THREE from 'three';
+import { CinematicTimeline } from './timeline.js';
+import { CameraDirector, EASE } from './cameraDirector.js';
+import { selectTargets, validTarget, damageScale } from './targeting.js';
+
+/**
+ * @typedef {object} UltimateHost  what a game mode provides (vsMode.js, main.js; tests use fakes)
+ * @property {string} kind                     'vs' | 'horde' | ...
+ * @property {THREE.PerspectiveCamera} camera  the gameplay camera (taken while a cinematic plays)
+ * @property {()=>object[]} characters         every character in play
+ * @property {(f:object)=>object[]} opponentsOf
+ * @property {(f:object)=>object} world        the world facade f is updated with
+ * @property {(f:object, dt:number)=>void} updateCharacter  a full update with no input (the attacker)
+ * @property {(f:object, dt:number)=>void} animateOnly      pose / mixer only, no AI, no physics (scripted)
+ * @property {(sdt:number, dt:number)=>void} updateEnvironment  particles, fire, map visuals
+ * @property {(on:boolean, spec:object, cine:object)=>void} suspend   HUD, lock-on, inputs, timers, sounds
+ * @property {(attacker:object, target:object, amount:number, ev:object)=>{dealt:number, killed:boolean}} damage
+ * @property {(attacker:object, target:object, ev:object)=>boolean} defeat   a silent, guaranteed defeat
+ * @property {(result:object)=>void} endMatch     register the match result (presentation deferred)
+ * @property {(result:object, pres:object|null)=>void} present  show the result (special outcomes)
+ * @property {(cine:object)=>void} restore        gameplay back (camera blended from the cinematic's pose)
+ * @property {(cine:object)=>void} [afterRestore] queued knockouts presented by the mode's own rules
+ * @property {(kind:string, params:object)=>void} [overlay]  flash / fade / tint / vignette / bars / caption / clear
+ * @property {(kind:string, params:object)=>void} [env]      dim / tint / restore the arena's light
+ * @property {(name:string, params:object)=>void} [sound]
+ * @property {(f:object, kind:string, ev:object)=>void} [react]  a cinematic hit reaction pose
+ * @property {(f:object, ev:object)=>object|null} [aura]      an aura on f ({set(w,t), dispose()})
+ * @property {()=>{x:number,y:number,z:number,radius:number,top?:number}} [arena]  the arena's bounds
+ * @property {(x:number,z:number)=>number} [floor]  lowest camera height
+ * @property {(px:number,pz:number,yaw:number,maxD:number)=>number} [reach]  camera room toward yaw
+ * @property {(f:object,name:string,out:THREE.Vector3)=>boolean} [boneOf]
+ * @property {(f:object,out:THREE.Vector3)=>boolean} [weaponOf]
+ * @property {()=>boolean} [busy]  another scripted sequence holds the mode (boss intro, a weapon event)
+ * @property {(x:number,z:number)=>number} [groundHeight]
+ */
+
+const _v = new THREE.Vector3();
+let uidNext = 1;
+const uids = new WeakMap();
+/** A stable id per body (damage ledger keys). */
+export const uidOf = (o) => { let u = uids.get(o); if (!u) { u = uidNext++; uids.set(o, u); } return u; };
+
+/** Read `@a.b.c` from an object (marker values taken from the fighter's own config). */
+export function cfgPath(obj, path) {
+  let o = obj;
+  for (const k of path.replace(/^@/, '').split('.')) { if (o == null) return undefined; o = o[k]; }
+  return typeof o === 'number' ? o : undefined;
+}
+
+/** Built-in activation predicates (an ultimate lists the ones it needs in `activation.requires`). */
+export const PREDICATES = {
+  alive: (f) => f.alive !== false,
+  grounded: (f) => f.onGround !== false,
+  free: (f) => f.state === 'idle' || f.state === 'run' || f.state === 'walk' || ((f.state === 'punch' || f.state === 'kick') && !!f.hitDone),
+  notHeld: (f) => !f.holder && !['grabbed', 'thrown', 'launched', 'pinned', 'ragdoll', 'dead', 'down', 'getup'].includes(f.state),
+  armed: (f) => !!f.weapon,
+  unarmed: (f) => !f.weapon,
+};
+
+/** One running cinematic (created by UltimateSystem.activate). */
+class Cinematic {
+  constructor(sys, def, attacker, opts) {
+    this.sys = sys;
+    this.def = def;
+    this.id = def.id;
+    this.attacker = attacker;
+    this.host = sys.host;
+    this.opts = opts || {};
+    this.t = 0;                 // real seconds since activation
+    this.wt = 0;                // world (scaled) seconds
+    this.targets = [];
+    this.frozen = new Set();
+    this.animated = new Set();  // animated only (scripted), no AI
+    this.movers = new Map();    // body -> scripted movement
+    this.persist = [];          // effect instances running until the end
+    this.ledger = new Set();    // damage already applied (event x hit x target)
+    this.kills = [];
+    this.hits = 0;
+    this.animSpeed = def.animation && def.animation.speed ? def.animation.speed : 1;
+    this.speedTween = null;
+    this.slow = null;
+    this.stopUntil = -1;
+    this.impact = new THREE.Vector3().copy(attacker.pos);
+    this.view = null;           // a separate cinematic scene being rendered ({scene, camera, update, dispose})
+    this.result = null;         // the match result this cinematic produced (queued)
+    this.outcomeApplied = false;
+    this.ending = false;
+    this.errors = 0;
+    this.applying = false;      // the framework itself is applying damage (ordinary hits are suppressed otherwise)
+    this.markers = {};
+    this.named = {};            // event id -> its running instance (a `release` event can end it early)
+    this.director = new CameraDirector({ rng: sys.rng });
+    this.frameCtx = this.makeFrameCtx();
+  }
+
+  /** Framing context for the camera director (live: positions are read every frame). */
+  makeFrameCtx() {
+    const c = this, H = () => c.host;
+    return {
+      get attacker() { return c.attacker; },
+      get targets() { return c.targets; },
+      get impact() { return c.impact; },
+      get arena() { return H().arena ? H().arena() : null; },
+      get bounds() { return H().arena ? H().arena() : null; },
+      floor: (x, z) => (c.view ? -1e9 : H().floor ? H().floor(x, z) : -1e9),
+      get reach() { return c.view || !H().reach ? undefined : H().reach; },
+      boneOf: (f, n, out) => (H().boneOf ? H().boneOf(f, n, out) : false),
+      weaponOf: (f, out) => (H().weaponOf ? H().weaponOf(f, out) : false),
+      occluders: () => {
+        if (c.view) return [];
+        const out = [];
+        for (const f of H().characters()) {
+          if (!f || f.removed || !f.pos) continue;
+          out.push({ x: f.pos.x, z: f.pos.z, y0: f.pos.y, y1: f.pos.y + (f.height || 2), r: (f.radius || 0.8) * 1.05, ref: f });
+        }
+        return out;
+      },
+    };
+  }
+
+  /** The world clock's scale now: hit-stop, slow motion, or 1. */
+  scale() {
+    if (this.t < this.stopUntil) return 0.02;
+    const S = this.slow;
+    if (!S) return 1;
+    const u = this.t - S.start;
+    if (u >= S.dur) { this.slow = null; return 1; }
+    const left = S.dur - u, r = S.ramp || 0;
+    return left < r ? S.scale + (1 - S.scale) * EASE.inOut(1 - left / r) : S.scale;
+  }
+
+  /** The attacker's animation clock (markers live on it) and whether the move still plays. */
+  anim() {
+    const A = this.def.animation || {};
+    const f = this.attacker;
+    const time = f[A.clock || 'clipT'] || 0;
+    const active = A.state ? f.state === A.state : this.t < (this.markers.end ?? 0);
+    return { time, active };
+  }
+
+  /** Bodies a role names: 'attacker' | 'targets' | 'others' | 'opponents' | 'all' | an array of bodies. */
+  bodies(who) {
+    if (Array.isArray(who)) return who;
+    const all = this.host.characters().filter((f) => f && !f.removed);
+    switch (who) {
+      case 'attacker': return [this.attacker];
+      case 'targets': return this.targets.slice();
+      case 'opponents': return this.host.opponentsOf(this.attacker).filter((f) => f && !f.removed);
+      case 'others': return all.filter((f) => f !== this.attacker);
+      case 'bystanders': return all.filter((f) => f !== this.attacker && !this.targets.includes(f));
+      case 'all': return all;
+      default: return [];
+    }
+  }
+}
+
+/** Built-in event types. Each: (cine, ev, sys) -> optional instance {update(k|null, dt, sdt), stop()}. */
+const HANDLERS = {
+  /** A camera shot (fields: see cameraDirector.js). */
+  shot(c, ev) { c.director.play(ev, c.frameCtx); },
+  /** Camera shake: `amount` (0..1) at once, or rising to `amountTo` over `dur`. */
+  shake(c, ev) {
+    c.director.shake(ev.amount ?? 0.5, ev.decay);
+    if (!(ev.dur > 0) || ev.amountTo === undefined) return undefined;
+    return { update(k) { c.director.shake((ev.amount ?? 0) + ((ev.amountTo - (ev.amount ?? 0)) * (ev.ease ? EASE[ev.ease](k) : k)), ev.decay); } };
+  },
+  /** World slow motion: `scale` for `dur` s (eased back to 1 over `ramp` s). */
+  slowmo(c, ev) { c.slow = { scale: ev.scale ?? 0.3, start: c.t, dur: ev.dur || 0.5, ramp: ev.ramp ?? 0 }; },
+  /** A brief world freeze (impacts). */
+  hitstop(c, ev) { c.stopUntil = c.t + (ev.dur ?? 0.08); },
+  /** The attacker's animation speed (tweened over `dur` when given). */
+  animSpeed(c, ev) {
+    const from = c.animSpeed, to = ev.speed ?? 1;
+    if (!(ev.dur > 0)) { c.animSpeed = to; return undefined; }
+    return { update(k) { c.animSpeed = from + (to - from) * EASE.inOut(k); } };
+  },
+  /** Freeze bodies (pose and timers stand still). */
+  freeze(c, ev) { for (const f of c.bodies(ev.who || 'others')) if (f !== c.attacker) { c.frozen.add(f); c.animated.delete(f); } },
+  /** Unfreeze bodies: `animate: true` = animated only (scripted, no AI); otherwise they are left alone. */
+  unfreeze(c, ev) { for (const f of c.bodies(ev.who || 'targets')) { c.frozen.delete(f); if (ev.animate !== false) c.animated.add(f); } },
+  /** (Re)select targets now (`rule`), replacing them or adding (`add`). */
+  targets(c, ev, sys) {
+    const t = sys.pickTargets(c, ev.rule || c.def.targeting);
+    c.targets = ev.add ? [...new Set([...c.targets, ...t])] : t;
+  },
+  /** Where the attack lands: `ahead` m in front of the attacker (or a bone of his) - camera subject 'impact'. */
+  impact(c, ev) {
+    const f = c.attacker;
+    if (ev.bone && c.host.boneOf && c.host.boneOf(f, ev.bone, _v)) c.impact.copy(_v);
+    else c.impact.set(f.pos.x + Math.sin(f.facing) * (ev.ahead ?? 0), f.pos.y, f.pos.z + Math.cos(f.facing) * (ev.ahead ?? 0));
+    if (c.host.groundHeight) c.impact.y = c.host.groundHeight(c.impact.x, c.impact.z);
+  },
+  /** Damage to the targets (deduplicated). `hits` x `interval` = several scripted impacts; `dps` over `dur`. */
+  damage(c, ev, sys, entry) {
+    const evKey = entry ? entry.index : 'x';
+    const apply = (hitIndex, amount) => {
+      const list = ev.rule ? sys.pickTargets(c, ev.rule) : c.targets;
+      for (const t of list) {
+        if (!validTarget(t, c.attacker)) continue;
+        const key = `${evKey}:${hitIndex}:${uidOf(t)}`;
+        if (c.ledger.has(key)) continue;
+        c.ledger.add(key);
+        sys.applyDamage(c, t, amount * damageScale(ev.mods, t), ev);
+      }
+    };
+    if (ev.dps && ev.dur > 0) {
+      let done = 0, tick = 0; const step = ev.tick || 0.25, total = ev.dps * ev.dur;
+      return { update(k) { const want = total * k; while (want - done >= ev.dps * step - 1e-9 && done < total - 1e-9) { done += ev.dps * step; apply(`dot${tick++}`, ev.dps * step); } } };
+    }
+    const n = ev.hits || 1;
+    if (n <= 1 || !(ev.interval > 0)) { apply(0, ev.amount ?? 0); return undefined; }
+    let next = 1;
+    apply(0, ev.amount ?? 0);
+    const t0 = c.t;
+    return { update() { while (next < n && c.t - t0 >= next * ev.interval) { apply(next, ev.amount ?? 0); next++; } return next < n; } };
+  },
+  /** A cinematic hit reaction on the targets (or `who`): 'hurt' | 'stagger' | 'launch' | 'knockdown'. */
+  react(c, ev) { for (const f of c.bodies(ev.who || 'targets')) if (c.host.react) c.host.react(f, ev.kind || 'hurt', ev); },
+  /**
+   * Scripted pull toward the attacker (gravity): every body in `who` (default targets) slides to within
+   * `stop` m of him over `dur` s (eased `ease`), on the ground, animated only (its AI stays off).
+   */
+  attract(c, ev) {
+    const list = c.bodies(ev.who || 'targets');
+    const H = c.host, a = c.attacker;
+    const starts = list.map((f) => ({ f, x: f.pos.x, z: f.pos.z }));
+    for (const s of starts) { c.frozen.delete(s.f); c.animated.add(s.f); c.movers.set(s.f, 'attract'); }
+    const E = EASE[ev.ease || 'in'];
+    return {
+      update(k) {
+        const e = E(k);
+        for (const s of starts) {
+          const f = s.f;
+          if (c.movers.get(f) !== 'attract') continue;
+          const dx = s.x - a.pos.x, dz = s.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+          const stop = (ev.stop ?? 2) + (a.radius || 1) + (f.radius || 0.8);
+          const r = d <= stop ? d : d + (stop - d) * e;
+          f.pos.x = a.pos.x + (dx / d) * r; f.pos.z = a.pos.z + (dz / d) * r;
+          if (H.groundHeight) f.pos.y = H.groundHeight(f.pos.x, f.pos.z) + (ev.lift || 0) * Math.sin(Math.PI * e);
+          if (ev.face !== false) f.facing = Math.atan2(a.pos.x - f.pos.x, a.pos.z - f.pos.z);
+          if (f.vel) f.vel.set(0, 0, 0);
+          if (f.sync) f.sync();
+        }
+      },
+      stop() { for (const s of starts) if (c.movers.get(s.f) === 'attract') c.movers.delete(s.f); },
+    };
+  },
+  /**
+   * Scripted ballistic launch of the targets away from the attacker (or `from` 'impact'): `speed` m/s
+   * outward, `lift` m/s up, gravity `g`; lands on the ground. Lasts `dur`.
+   */
+  launch(c, ev) {
+    const H = c.host, o = ev.from === 'impact' ? c.impact : c.attacker.pos;
+    const bodies = c.bodies(ev.who || 'targets').map((f) => {
+      const dx = f.pos.x - o.x, dz = f.pos.z - o.z, d = Math.hypot(dx, dz) || 1;
+      c.frozen.delete(f); c.animated.add(f); c.movers.set(f, 'launch');
+      return { f, vx: (dx / d) * (ev.speed ?? 10), vz: (dz / d) * (ev.speed ?? 10), vy: ev.lift ?? 8 };
+    });
+    const g = ev.g ?? 26;
+    return {
+      update(k, dt, sdt) {
+        for (const b of bodies) {
+          const f = b.f;
+          if (c.movers.get(f) !== 'launch') continue;
+          b.vy -= g * sdt;
+          f.pos.x += b.vx * sdt; f.pos.z += b.vz * sdt; f.pos.y += b.vy * sdt;
+          const gy = H.groundHeight ? H.groundHeight(f.pos.x, f.pos.z) : 0;
+          if (f.pos.y <= gy) { f.pos.y = gy; b.vx *= 0.6; b.vz *= 0.6; b.vy = 0; }
+          if (f.sync) f.sync();
+        }
+      },
+      stop() { for (const b of bodies) if (c.movers.get(b.f) === 'launch') c.movers.delete(b.f); },
+    };
+  },
+  /** Scripted move of a body (`who`, default attacker) by `by` [right, up, forward] m (his frame) over `dur`. */
+  move(c, ev) {
+    const [f] = c.bodies(ev.who || 'attacker');
+    if (!f) return undefined;
+    const x0 = f.pos.x, y0 = f.pos.y, z0 = f.pos.z, yaw = f.facing, [r, u, fw] = ev.by || [0, 0, 0];
+    const tx = x0 + Math.sin(yaw) * fw + Math.cos(yaw) * -r, tz = z0 + Math.cos(yaw) * fw - Math.sin(yaw) * -r;
+    if (f !== c.attacker) { c.frozen.delete(f); c.animated.add(f); }
+    const E = EASE[ev.ease || 'inOut'];
+    return { update(k) { const e = E(k); f.pos.set(x0 + (tx - x0) * e, y0 + u * e, z0 + (tz - z0) * e); if (f.sync) f.sync(); } };
+  },
+  /** An aura on a body (`who`, default attacker): `color`, `rim`, `opacity`, rising over `rise` s. */
+  aura(c, ev) {
+    const [f] = c.bodies(ev.who || 'attacker');
+    const a = f && c.host.aura ? c.host.aura(f, ev) : null;
+    if (!a) return undefined;
+    let w = 0, out = false, outT = 0;
+    const inst = {
+      update(k, dt) {
+        if (out) { outT += dt; w = Math.max(0, 1 - outT / (ev.fade || 0.4)); } else w = Math.min(1, w + dt / Math.max(0.01, ev.rise ?? 0.5));
+        a.set(w * (ev.peak ?? 1), c.t);
+        return !(out && w <= 0);
+      },
+      stop() { a.set(0, c.t); a.dispose(); },
+      fadeOut() { out = true; },
+    };
+    return inst;
+  },
+  /** A named effect module (registered with registerEffect). */
+  fx(c, ev, sys) {
+    const make = sys.effects[ev.fx];
+    if (!make) { sys.note(`unknown effect ${ev.fx}`); return undefined; }
+    return make(c, ev, sys);
+  },
+  /** A sound from the host's cinematic sound bank. */
+  sound(c, ev) { if (c.host.sound) c.host.sound(ev.name, ev); },
+  /** Screen overlay: flash / fade / tint / vignette / bars / caption / clear. */
+  overlay(c, ev) { if (c.host.overlay) c.host.overlay(ev.kind, ev); },
+  /** The arena's light: dim / tint / restore. */
+  env(c, ev) { if (c.host.env) c.host.env(ev.kind, ev); },
+  /** Render a separate cinematic scene from now on (`scene` name), or the arena again ('arena'). */
+  scene(c, ev, sys) {
+    if (ev.scene === 'arena') { if (c.view && c.view.dispose && ev.dispose !== false) c.view.dispose(); c.view = null; c.director.retarget(c.host.camera); return undefined; }
+    const make = sys.scenes[ev.scene];
+    if (!make) { sys.note(`unknown scene ${ev.scene}`); return undefined; }
+    const v = make(c, ev, sys);
+    if (!v) return undefined;
+    if (c.view && c.view !== v && c.view.dispose) c.view.dispose();
+    c.view = v;
+    c.director.retarget(v.camera);
+    return undefined;
+  },
+  /** A phase of the separate scene being rendered (its module's `cue(name, ev)`, e.g. the planet's 'crack'). */
+  cue(c, ev, sys) {
+    if (!c.view || !c.view.cue) { sys.note(`cue ${ev.cue} without a scene`); return undefined; }
+    return c.view.cue(ev.cue, ev) || undefined;
+  },
+  /** Warm a scene up ahead of time (textures, shaders) so its cut is instant. */
+  preload(c, ev, sys) { const s = sys.scenes[ev.scene]; if (s && s.preload) s.preload(c, ev, sys); },
+  /** Apply the ultimate's outcome now (defeats, the match result) - it is guaranteed anyway. */
+  outcome(c, ev, sys) { sys.applyOutcome(c); },
+  /** End the cinematic now (gameplay restored, or the special presentation takes over). */
+  end(c) { c.ending = true; },
+  /** Let a running effect (the event with id `ref`) fade out now instead of at the cinematic's end. */
+  release(c, ev) {
+    const inst = c.named[ev.ref];
+    if (!inst) return;
+    if (inst.fadeOut) inst.fadeOut(ev);
+    else if (inst.stop) { inst.stop(); const i = c.persist.indexOf(inst); if (i >= 0) c.persist.splice(i, 1); }
+  },
+  /** Escape hatch: a host hook by name. */
+  call(c, ev) { if (c.host.hooks && c.host.hooks[ev.hook]) return c.host.hooks[ev.hook](c, ev) || undefined; return undefined; },
+};
+
+/** The framework: one per game (both modes share it; one cinematic at a time). */
+export class UltimateSystem {
+  /**
+   * @param {Object<string,object>} defs CONFIG.ultimates (entries starting with '_' are templates, not registered)
+   * @param {{rng?:()=>number, maxErrors?:number}} [opts]
+   */
+  constructor(defs = {}, opts = {}) {
+    this.rng = opts.rng || Math.random;
+    this.maxErrors = opts.maxErrors ?? 3;
+    this.defs = {};
+    this.handlers = { ...HANDLERS };
+    this.effects = {};
+    this.scenes = {};
+    this.presentations = {};
+    this.predicates = { ...PREDICATES };
+    this.host = null;
+    this.cine = null;
+    this.after = null;
+    this.log = [];
+    this.stats = { activations: 0, refused: 0, completed: 0, aborted: 0, errors: 0, emergencies: 0, results: 0 };
+    for (const [id, d] of Object.entries(defs || {})) if (!id.startsWith('_') && d && d.enabled !== false) this.register({ id, ...d });
+  }
+
+  /** Add (or replace) an ultimate definition. */
+  register(def) { this.defs[def.id] = def; return def; }
+  /** Remove one (the internal test configuration is registered only by the test harness). */
+  unregister(id) { delete this.defs[id]; }
+  /** Event type handlers, effect modules, cinematic scenes, result presentations. */
+  registerHandler(type, fn) { this.handlers[type] = fn; }
+  registerEffect(name, fn) { this.effects[name] = fn; }
+  registerScene(name, fn) { this.scenes[name] = fn; }
+  registerPresentation(name, fn) { this.presentations[name] = fn; }
+  /** The game mode now running (its host). */
+  setHost(host) { if (this.host !== host && (this.cine || this.after)) this.abort('host changed'); this.host = host; }
+
+  /** A cinematic is playing (it owns the suspension, the camera and the frame). */
+  get active() { return !!this.cine; }
+  /** The frame belongs to the framework: a cinematic, or a special outcome's presentation after it. */
+  get running() { return !!(this.cine || this.after); }
+  /** The id of the ultimate playing. */
+  get current() { return this.cine ? this.cine.id : null; }
+  /** Whether `f` is the attacker of the playing cinematic. */
+  owns(f) { return !!this.cine && this.cine.attacker === f; }
+  /** Whether `f` is frozen. */
+  isFrozen(f) { return !!this.cine && this.cine.frozen.has(f); }
+  /** Whether `f`'s own move hits must be ignored (the framework applies the ultimate's damage itself). */
+  suppressHits(f) { return !!this.cine && this.cine.attacker === f && !this.cine.applying; }
+  /** Knockouts must not be presented now (they are queued until the sequence is over). */
+  get defersResults() { return this.running; }
+
+  note(msg) { this.log.push({ t: this.cine ? this.cine.t : 0, msg }); if (this.log.length > 60) this.log.shift(); }
+
+  /** The definitions a fighter could use (its character, its weapon). */
+  available(f) { return Object.values(this.defs).filter((d) => this.check(f, d.id, { dry: true }).ok); }
+
+  /**
+   * Whether fighter `f` may activate ultimate `id` now.
+   * @returns {{ok:boolean, reason:string|null}}
+   */
+  check(f, id, opts = {}) {
+    const def = this.defs[id];
+    if (!def) return { ok: false, reason: 'unknown' };
+    if (!f || f.alive === false) return { ok: false, reason: 'dead' };
+    const chars = Array.isArray(def.character) ? def.character : [def.character];
+    if (def.character && !chars.includes(f.kind)) return { ok: false, reason: 'character' };
+    if (def.weapon === 'none' && f.weapon) return { ok: false, reason: 'weapon' };
+    if (def.weapon && def.weapon !== 'none' && !(f.weapon && f.weapon.def && f.weapon.def.id === def.weapon)) return { ok: false, reason: 'weapon' };
+    if (def.stance) {
+      const st = typeof f.stanceName === 'function' ? f.stanceName() : f.stance;
+      if (st !== def.stance) return { ok: false, reason: 'stance' };
+    }
+    if (opts.dry) return { ok: true, reason: null };
+    if (this.cine || this.after) return { ok: false, reason: 'busy' };
+    if (!this.host) return { ok: false, reason: 'no host' };
+    if (this.host.busy && this.host.busy()) return { ok: false, reason: 'scene' };
+    const A = def.activation || {};
+    if (A.cost > 0 && (f[A.resource || 'meter'] || 0) < A.cost) return { ok: false, reason: 'energy' };
+    if (f.cool && f.cool['ult:' + id] > 0) return { ok: false, reason: 'cooldown' };
+    for (const p of A.requires || []) { const fn = this.predicates[p]; if (fn && !fn(f)) return { ok: false, reason: p }; }
+    if (A.range > 0) {
+      const t = selectTargets({ mode: 'nearest', radius: A.range }, f, this.host.opponentsOf(f));
+      if (!t.length) return { ok: false, reason: 'range' };
+    }
+    return { ok: true, reason: null };
+  }
+
+  /** The targets a rule picks for a cinematic (its attacker's opponents). */
+  pickTargets(c, rule) {
+    return selectTargets(rule || { mode: 'opponents' }, c.attacker, c.host.opponentsOf(c.attacker));
+  }
+
+  /**
+   * Activate ultimate `id` for fighter `f` (player or CPU). Once this returns true the sequence plays
+   * through to its end: nothing in ordinary combat can skip or interrupt it.
+   */
+  activate(f, id, opts = {}) {
+    const chk = this.check(f, id, opts);
+    if (!chk.ok) { this.stats.refused++; this.lastRefusal = chk.reason; return false; }
+    const def = this.defs[id];
+    const c = new Cinematic(this, def, f, opts);
+    const A = def.activation || {};
+    // the price and the cooldown are paid now (they stay paid, whatever happens next)
+    if (A.cost > 0) f[A.resource || 'meter'] = Math.max(0, (f[A.resource || 'meter'] || 0) - A.cost);
+    if (A.cooldown > 0) { f.cool = f.cool || {}; f.cool['ult:' + id] = A.cooldown; }
+    // targets locked now (or later by a `targets` event)
+    const T = def.targeting || { mode: 'opponents' };
+    if (T.lock !== 'event') c.targets = this.pickTargets(c, T);
+    // markers on the attacker's animation clock (numbers, or '@path' into his config)
+    const M = (def.animation && def.animation.markers) || {};
+    c.markers = {};
+    for (const [k, v] of Object.entries(M)) { const n = typeof v === 'string' ? cfgPath(f.cfg, v) : v; if (typeof n === 'number') c.markers[k] = n; }
+    c.timeline = new CinematicTimeline(def.timeline || [], { markers: c.markers, stallAfter: def.stallAfter ?? 1.5 });
+    this.cine = c;
+    this.stats.activations++;
+    // the suspension: everyone else frozen (or the configured set), the mode's HUD / controls / timers off
+    const S = def.suspension || {};
+    const freeze = S.freeze ?? 'others';
+    if (freeze !== 'none') for (const b of c.bodies(freeze)) if (b !== f) c.frozen.add(b);
+    for (const role of S.animate || []) for (const b of c.bodies(role)) { c.frozen.delete(b); c.animated.add(b); }
+    f.ultimate = c;
+    f.invuln = Math.max(f.invuln || 0, 999); // untouchable while it plays
+    c.director.begin(this.host.camera);
+    try { this.host.suspend(true, S, c); } catch (e) { this.fail(c, e, 'suspend'); }
+    // the attacker's move: its own method (his state machine plays the clip untouched) or the generic clip state
+    const AN = def.animation || {};
+    try {
+      const w = this.host.world ? this.host.world(f) : f.world;
+      if (AN.begin && typeof f[AN.begin] === 'function') f[AN.begin](w, def);
+      else if (AN.clip && typeof f.beginUltimate === 'function') f.beginUltimate(def, w);
+    } catch (e) { this.fail(c, e, 'animation'); }
+    this.note(`activate ${id} by ${f.kind}`);
+    return true;
+  }
+
+  /** A fighter-side signal while its cinematic plays (e.g. 'impact' from its move code): reaches that marker now. */
+  signal(f, name) {
+    const c = this.cine;
+    if (!c || c.attacker !== f) return false;
+    if (c.timeline.markerAt[name] === undefined) c.timeline.markerAt[name] = c.timeline.t;
+    return true;
+  }
+
+  /** Apply damage through the host (ordinary hit suppression lifted for the call). */
+  applyDamage(c, target, amount, ev) {
+    c.applying = true;
+    try {
+      const r = this.host.damage(c.attacker, target, amount, ev) || {};
+      c.hits++;
+      if (r.killed && !c.kills.includes(target)) c.kills.push(target);
+      return r;
+    } catch (e) { this.fail(c, e, 'damage'); return { dealt: 0, killed: false }; } finally { c.applying = false; }
+  }
+
+  /** The outcome's defeats and the match result (once). Guaranteed outcomes also run at the end / on failure. */
+  applyOutcome(c) {
+    if (c.outcomeApplied) return c.result;
+    c.outcomeApplied = true;
+    const O = c.def.outcome || { type: 'standard' };
+    if (O.defeat) {
+      const list = O.defeat === 'opponents' ? c.bodies('opponents') : c.targets;
+      for (const t of list) {
+        if (!t || t.alive === false) { if (t && !c.kills.includes(t)) c.kills.push(t); continue; }
+        let ok = false;
+        try { ok = this.host.defeat(c.attacker, t, O); } catch (e) { this.fail(c, e, 'defeat'); }
+        if (ok && !c.kills.includes(t)) c.kills.push(t);
+      }
+    }
+    if (O.endMatch && !c.result) {
+      c.result = { winner: c.attacker, losers: c.kills.slice(), ultimate: c.id, presentation: O.presentation || null };
+      this.stats.results++;
+      try { this.host.endMatch(c.result); } catch (e) { this.fail(c, e, 'endMatch'); }
+    }
+    return c.result;
+  }
+
+  /** A handler / effect / host call threw: noted; enough of them end the cinematic safely. */
+  fail(c, err, where) {
+    this.stats.errors++;
+    if (c) c.errors++;
+    this.note(`error in ${where}: ${err && err.message ? err.message : err}`);
+    if (typeof console !== 'undefined' && console.warn) console.warn('[ultimate]', where, err);
+  }
+
+  /** Start one timeline entry's handler. */
+  startEvent(c, entry) {
+    const h = this.handlers[entry.ev.type];
+    if (!h) { this.note(`unknown event ${entry.ev.type}`); return; }
+    try {
+      const inst = h(c, entry.ev, this, entry);
+      if (!inst) return;
+      if (entry.ev.id) c.named[entry.ev.id] = inst;
+      if (entry.ev.dur > 0) entry.inst = inst;
+      else c.persist.push(inst);
+    } catch (e) { this.fail(c, e, `event ${entry.ev.type}`); }
+  }
+
+  /**
+   * One frame (real `dt` seconds) of whatever the framework runs: the cinematic (attacker and animated
+   * bodies, scripted movement, timeline, effects, camera, environment), or a special outcome's
+   * presentation afterwards. The game mode calls this instead of its own step while `running`.
+   */
+  step(dt) {
+    if (this.cine) return this.stepCinematic(dt);
+    if (this.after) return this.stepAfter(dt);
+    return false;
+  }
+
+  stepCinematic(dt) {
+    const c = this.cine, H = this.host;
+    try {
+      c.t += dt;
+      // 1. the sequence's own (real) clock: events due by now start (a hit-stop or a speed change at once)
+      const r = c.timeline.step(dt, c.anim());
+      for (const e of r.started) this.startEvent(c, e);
+      // 2. the world clock: the attacker plays his move (his own update, no input); animated bodies pose only
+      const sdt = dt * c.scale();
+      c.wt += sdt;
+      if (!c.attacker.removed) H.updateCharacter(c.attacker, sdt * c.animSpeed);
+      for (const f of c.animated) if (!f.removed && !c.frozen.has(f)) H.animateOnly(f, sdt);
+      // 3. markers his clock crossed in this very frame fire now (frame-exact synchronisation)
+      for (const e of c.timeline.fire(c.anim())) this.startEvent(c, e);
+      // 4. running events and effects
+      for (const e of r.updated) this.updateInst(c, e.inst, e.k, dt, sdt);
+      for (const e of r.ended) { this.updateInst(c, e.inst, 1, dt, sdt); this.stopInst(c, e.inst); e.inst = null; }
+      for (let i = c.persist.length - 1; i >= 0; i--) {
+        const inst = c.persist[i];
+        if (inst.update && this.updateInst(c, inst, null, dt, sdt) === false) { this.stopInst(c, inst); c.persist.splice(i, 1); }
+      }
+      if (c.view && c.view.update) c.view.update(dt, sdt);
+      c.director.update(dt, c.frameCtx);
+      if (!c.view) H.updateEnvironment(sdt, dt);
+      if (c.ending || c.timeline.done) return this.finish(c);
+      if (c.t > (c.def.maxDuration ?? 25)) { this.note('watchdog: over its maximum duration'); return this.finish(c, 'timeout'); }
+      if (c.errors >= this.maxErrors) { this.note('too many errors'); return this.finish(c, 'errors'); }
+    } catch (e) {
+      this.fail(c, e, 'step');
+      if (c.errors >= this.maxErrors) return this.finish(c, 'errors');
+    }
+    return true;
+  }
+
+  updateInst(c, inst, k, dt, sdt) {
+    if (!inst || !inst.update) return undefined;
+    try { return inst.update(k, dt, sdt); } catch (e) { this.fail(c, e, 'update'); return false; }
+  }
+  stopInst(c, inst) {
+    if (!inst || !inst.stop) return;
+    try { inst.stop(); } catch (e) { this.fail(c, e, 'stop'); }
+  }
+
+  /** Stop everything the cinematic started (effects, movers, scripted bodies). */
+  teardown(c) {
+    for (const e of c.timeline ? c.timeline.events : []) { if (e.inst) { this.stopInst(c, e.inst); e.inst = null; } e.running = false; }
+    for (const inst of c.persist) this.stopInst(c, inst);
+    c.persist.length = 0;
+    c.movers.clear();
+    c.director.end();
+    const f = c.attacker;
+    if (f.ultimate === c) f.ultimate = null;
+    f.invuln = Math.min(f.invuln || 0, c.def.recoverInvuln ?? 0.5);
+  }
+
+  /**
+   * The cinematic is over (its `end` event, its timeline done, the watchdog, or repeated errors). Its
+   * guaranteed outcome is applied if it was not yet; then either gameplay is restored or a special
+   * outcome's presentation takes over. `why`: null (normal) | 'timeout' | 'errors'.
+   */
+  finish(c, why = null) {
+    if (this.cine !== c) return false;
+    if (why) this.stats.emergencies++;
+    const O = c.def.outcome || { type: 'standard' };
+    if ((O.type === 'special' || O.type === 'finishing' || O.endMatch) && !c.outcomeApplied) this.applyOutcome(c);
+    this.teardown(c);
+    this.cine = null;
+    this.stats.completed++;
+    const H = this.host;
+    const pres = O.presentation && c.result ? O.presentation : null;
+    if (pres) {
+      // a special outcome: the separate scene (if any) stays on screen under the result presentation; the
+      // arena's gameplay never resumes. The mode is told to show its result screen (navigation).
+      let p = null;
+      try { p = this.presentations[pres] ? this.presentations[pres](c, c.result, this) : null; } catch (e) { this.fail(null, e, 'presentation'); }
+      this.after = { cine: c, view: c.view, pres: p, t: 0 };
+      frozenRelease(c);
+      try { H.suspend(false, c.def.suspension || {}, c, { keepHud: true }); } catch (e) { this.fail(null, e, 'unsuspend'); }
+      try { H.present(c.result, p); } catch (e) { this.fail(null, e, 'present'); }
+      return false;
+    }
+    // gameplay back: everyone unfrozen, HUD / lock-on / inputs / timers / sounds, the camera blended home
+    if (c.view && c.view.dispose) { try { c.view.dispose(); } catch (e) { this.fail(null, e, 'dispose'); } }
+    c.view = null;
+    frozenRelease(c);
+    try { if (H.overlay) H.overlay('clear', {}); if (H.env) H.env('restore', {}); } catch (e) { this.fail(null, e, 'overlay'); }
+    try { H.suspend(false, c.def.suspension || {}, c); } catch (e) { this.fail(null, e, 'unsuspend'); }
+    try { H.restore(c); } catch (e) { this.fail(null, e, 'restore'); }
+    try { if (H.afterRestore) H.afterRestore(c); } catch (e) { this.fail(null, e, 'afterRestore'); }
+    return false;
+  }
+
+  stepAfter(dt) {
+    const A = this.after;
+    A.t += dt;
+    try {
+      if (A.view && A.view.update) A.view.update(dt, dt);
+      if (A.pres && A.pres.update) A.pres.update(dt);
+    } catch (e) { this.fail(null, e, 'after'); }
+    return true;
+  }
+
+  /** The scene to render instead of the arena, if any: {scene, camera}. */
+  view() {
+    const v = (this.cine && this.cine.view) || (this.after && this.after.view);
+    return v && v.scene && v.camera ? v : null;
+  }
+
+  /** Extra passes after the frame is rendered (an effect's screen-space pass). */
+  postRender(renderer) {
+    const c = this.cine;
+    if (!c) return;
+    for (const inst of c.persist) if (inst.postRender) { try { inst.postRender(renderer); } catch (e) { this.fail(c, e, 'postRender'); } }
+    for (const e of c.timeline.events) if (e.inst && e.inst.postRender) { try { e.inst.postRender(renderer); } catch (er) { this.fail(c, er, 'postRender'); } }
+  }
+
+  /** A special outcome's presentation is dismissed (rematch, menus): its scene and screen are released. */
+  release() {
+    const A = this.after;
+    this.after = null;
+    if (!A) return false;
+    try { if (A.pres && A.pres.dispose) A.pres.dispose(); } catch (e) { this.fail(null, e, 'release'); }
+    try { if (A.view && A.view.dispose) A.view.dispose(); } catch (e) { this.fail(null, e, 'release'); }
+    try { if (this.host && this.host.overlay) this.host.overlay('clear', {}); if (this.host && this.host.env) this.host.env('restore', {}); } catch (e) { this.fail(null, e, 'release'); }
+    return true;
+  }
+
+  /**
+   * Emergency / forced cleanup (the match restarted, the player left for a menu, the mode changed): the
+   * cinematic stops where it is, nothing is presented, nothing stays frozen or taken. Not a skip: the
+   * game itself is tearing the scene down.
+   */
+  abort(reason = 'abort') {
+    const c = this.cine;
+    if (c) {
+      this.note(`abort: ${reason}`);
+      this.stats.aborted++;
+      this.teardown(c);
+      this.cine = null;
+      if (c.view && c.view.dispose) { try { c.view.dispose(); } catch (e) { this.fail(null, e, 'abort'); } }
+      c.view = null;
+      frozenRelease(c);
+      const H = this.host;
+      try { if (H && H.overlay) H.overlay('clear', {}); if (H && H.env) H.env('restore', {}); } catch (e) { this.fail(null, e, 'abort'); }
+      try { if (H) H.suspend(false, c.def.suspension || {}, c, { aborted: true }); } catch (e) { this.fail(null, e, 'abort'); }
+    }
+    this.release();
+    return !!c;
+  }
+}
+
+/** Nobody stays frozen or scripted. */
+function frozenRelease(c) {
+  c.frozen.clear();
+  c.animated.clear();
+  c.movers.clear();
+}

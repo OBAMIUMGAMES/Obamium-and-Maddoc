@@ -144,6 +144,7 @@ export class ClipFighter extends Fighter {
         break;
       case 'dead': this.vel.x *= 0.9; this.vel.z *= 0.9; break;
       case 'cine': friction = this.updateCineClip(dt); break; // a selection cinematic's clip step
+      case 'ultimate': friction = this.updateUltimateClip(dt); break; // a cinematic ultimate's own clip (src/js/ultimate/)
       default: friction = this.act(dt, ctl, world);
     }
 
@@ -165,6 +166,7 @@ export class ClipFighter extends Fighter {
   animTargets(T, A) {
     if (this.state === 'punch') { T.Punch = 1; A.Punch.time = this.clipT; return 22; }
     if (this.state === 'cine') { T[this.cineClip] = 1; A[this.cineClip].time = this.clipT; return this.cineRate; }
+    if (this.state === 'ultimate' && this.ultClip && A[this.ultClip]) { T[this.ultClip] = 1; A[this.ultClip].time = this.clipT; return 16; }
     if (this.ragdoll && this.vs) {
       // flying (launched, thrown, knocked out): the launch clip; getting up: the get-up clip
       if (this.state === 'launched' || this.state === 'thrown' || this.state === 'dead') { T.Launch = 1; A.Launch.time = this.launchT; return 14; }
@@ -651,6 +653,32 @@ export class ClipFighter extends Fighter {
   cineMove() { return false; }
 
   /** A clip step plays: planted, the clip once, then his stance. */
+  /**
+   * UNIVERSAL ULTIMATE (src/js/ultimate/ultimateSystem.js): play an ultimate's own imported clip
+   * (`def.animation.clip`, one of this fighter's animation channels) as the state 'ultimate', from
+   * `animation.start` to its `end` marker at `animation.speed`. The framework reads `clipT` for its markers.
+   * Returns false if the fighter has no such clip (the definition is then refused by its own check).
+   */
+  beginUltimate(def) {
+    const A = def.animation || {};
+    if (!A.clip || !this.inst.actions[A.clip]) return false;
+    const endV = A.markers && A.markers.end;
+    this.ultEnd = typeof endV === 'number' ? endV : (typeof endV === 'string' ? endV.replace(/^@/, '').split('.').reduce((o, k) => (o == null ? o : o[k]), this.cfg) : undefined) ?? 2;
+    this.ultSpeed = A.speed || 1;
+    this.ultClip = A.clip;
+    this.setState('ultimate');
+    this.clipT = A.start || 0;
+    this.vel.set(0, this.vel.y, 0);
+    return true;
+  }
+
+  updateUltimateClip(dt) {
+    this.vel.x *= 0.8; this.vel.z *= 0.8;
+    this.clipT = Math.min(this.ultEnd, this.clipT + dt * this.ultSpeed);
+    if (this.clipT >= this.ultEnd) { this.setState('idle'); this.ultClip = null; }
+    return 10;
+  }
+
   updateCineClip(dt) {
     this.vel.x = 0; this.vel.z = 0;
     this.clipT = Math.min(this.cineTo, this.clipT + dt * this.cineSpeed);
