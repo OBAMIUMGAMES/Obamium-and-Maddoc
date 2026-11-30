@@ -34,8 +34,8 @@ import { rotateBoneWorld } from './armIk.js';
 import { glowSpriteTexture } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, offAngle, clearLine } from './grabAssist.js';
-import { SweepStrike, secondaryHand, areaStrike, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
-import { solveHandIK, saveArmPose, blendArmPose } from './armIk.js';
+import { SweepStrike, holdTwoHanded, areaStrike, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
+import { solveHandIK, saveArmPose, blendArmPose, bindLocalQuaternion, armRest } from './armIk.js';
 
 /** Enemy states that cannot be grabbed. */
 const UNGRABBABLE = new Set(['spawn', 'dying', 'grabbed', 'thrown']);
@@ -53,6 +53,29 @@ function keyed(keys, t) {
   return keys[keys.length - 1][1];
 }
 const lerp = (a, b, k) => a + (b - a) * k;
+/** Catmull-Rom through the keys (sorted by `t`) of the value get(key), at t; clamped at the ends. */
+function spline(keys, t, get) {
+  const n = keys.length;
+  if (t <= keys[0].t) return get(keys[0]);
+  if (t >= keys[n - 1].t) return get(keys[n - 1]);
+  let i = 1;
+  while (keys[i].t < t) i++;
+  const p0 = get(keys[Math.max(0, i - 2)]), p1 = get(keys[i - 1]), p2 = get(keys[i]), p3 = get(keys[Math.min(n - 1, i + 1)]);
+  const u = (t - keys[i - 1].t) / Math.max(1e-6, keys[i].t - keys[i - 1].t), u2 = u * u, u3 = u2 * u;
+  return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (3 * p1 - p0 - 3 * p2 + p3) * u3);
+}
+/**
+ * A pose of the sword on a keyed path ({ t, w, palm[3], aim[3], roll }) at clip time t, into `spec` (palm, aim, roll)
+ * by Catmull-Rom (the aim normalised); the weight `w` linear between keys. Returns the weight.
+ */
+export function samplePath(keys, t, spec) {
+  for (let a = 0; a < 3; a++) { spec.palm[a] = spline(keys, t, (k) => k.palm[a]); spec.aim[a] = spline(keys, t, (k) => k.aim[a]); }
+  const l = Math.hypot(spec.aim[0], spec.aim[1], spec.aim[2]) || 1;
+  for (let a = 0; a < 3; a++) spec.aim[a] /= l;
+  spec.roll = spline(keys, t, (k) => k.roll);
+  return clamp01(keyed(keys.map((k) => [k.t, k.w]), t));
+}
+const _dv = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * The grip point in the right hand's own frame: the centre of the knuckles in the bind pose (with
@@ -121,6 +144,12 @@ export class Dreadnought extends ClipFighter {
     this.swing = null;      // { h, heavy, slammed }
     this.sweep = new SweepStrike();
     this.ikSaved = [];
+    // both hands on the handle (holdTwoHanded): the arms' saved rotations, the off wrist's rest (from the bind pose)
+    this.hold = { savedL: this.ikSaved, savedR: [], neutral: null, comfort: cfg.sword && cfg.sword.hold ? cfg.sword.hold.comfort : undefined, pole: cfg.sword && cfg.sword.hold ? cfg.sword.hold.pole : undefined };
+    this.holdInfo = null;   // the last hold: { shift, reachL, reachR }
+    // the sword driver (swordDrive): the pose it asks of the lead arm, and the chest frame it is given in
+    this.drive = { spec: { side: 'Right', palm: [0, 0, 0], aim: [0, 1, 0], roll: 0, pole: null, grip: 'default' }, w: 0, follow: 1 };
+    this.cframe = new THREE.Object3D();
     this.layerQ = null;     // scratch quaternions for the arm layer
     this.driver = null;     // a scripted sequence driving him (state 'scripted': the sword pickup)
     // GREATSWORD BLOCK (cfg.sword.block): the hold's clock, its cooldown, the flinch of a blocked blow, the latch
@@ -1241,10 +1270,78 @@ export class Dreadnought extends ClipFighter {
   }
 
   // ---------------------------------------------------------------- the weapon, every frame
+  /**
+   * The frame the sword driver's poses are given in: at the chest bone, turned to his facing plus `follow` of the
+   * chest's own turn away from it (1: the spin carries the sword round with the body), never leaning or rolling with
+   * the torso, in his model's units.
+   */
+  chestFrame(follow = 1) {
+    const B = this.inst.bones, c = B.Spine2 || B.Spine1 || B.Hips, F = this.cframe;
+    c.getWorldPosition(F.position);
+    _dv.set(0, 0, 1).transformDirection(c.matrixWorld);
+    const d = Math.atan2(Math.sin(Math.atan2(_dv.x, _dv.z) - this.facing), Math.cos(Math.atan2(_dv.x, _dv.z) - this.facing));
+    F.quaternion.setFromAxisAngle(_UP, this.facing + d * follow);
+    this.inst.model.getWorldScale(F.scale);
+    F.updateMatrixWorld(true);
+    return F;
+  }
+
+  /**
+   * What the sword driver asks now: the spin's keyed sweep (cfg.sword.light.path) during the light attack, the carry
+   * (cfg.sword.carry, swayed with the stride) while walking or running; null otherwise (the clips hold the sword).
+   * @returns {{spec:object, w:number, follow:number}|null}
+   */
+  swordDrive(st) {
+    const S = this.cfg.sword, D = this.drive, sp = D.spec;
+    if (st === 'punch' && S.light.path) {
+      const P = S.light.path;
+      D.w = samplePath(P.keys, this.clipT, sp);
+      sp.grip = P.grip || 'default'; sp.pole = P.pole || null; D.follow = P.follow ?? 1;
+      this.autoRoll(sp, P.autoRoll, 'spin');
+      return D;
+    }
+    const C = S.carry;
+    if (C && st === 'idle' && this.layerW > 0.002 && this.weights.Walk + this.weights.Run > 0.01) {
+      for (let a = 0; a < 3; a++) { sp.palm[a] = C.palm[a]; sp.aim[a] = C.aim[a]; }
+      sp.roll = C.roll || 0; sp.grip = C.grip || 'default'; sp.pole = C.pole || null;
+      // the stride: two steps a cycle of whichever gait leads
+      const A = this.inst.actions, run = this.weights.Run >= this.weights.Walk, act = run ? A.Run : A.Walk;
+      const dur = act && act.getClip ? act.getClip().duration || 1 : 1;
+      const ph = act ? (act.time / dur) * Math.PI * 4 : 0;
+      if (C.sway) { sp.roll += C.sway.roll * Math.sin(ph); sp.palm[1] += C.sway.lift * Math.cos(ph); }
+      D.w = this.layerW; D.follow = C.follow ?? 0.3;
+      this.autoRoll(sp, C.autoRoll, 'carry');
+      return D;
+    }
+    this.rollState = null; // the driver is idle: the next move starts its roll afresh
+    return null;
+  }
+
+  /**
+   * The arms' rest rotations from the skinned mesh's bind pose (once): the off wrist's neutral for the hold's roll and
+   * each arm's rest for twist care (armIk.js naturalHandIK) - the driver's lead arm and both arms of the hold.
+   */
+  armRests() {
+    const B = this.inst.bones;
+    let mesh = null; this.inst.model.traverse((o) => { if (o.isSkinnedMesh && !mesh) mesh = o; });
+    this.hold.neutral = bindLocalQuaternion(mesh, B.LeftHand) || false;
+    this.hold.restL = B.LeftForeArm && B.LeftHand ? armRest(mesh, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1) : null;
+    this.hold.restR = B.RightForeArm && B.RightHand ? armRest(mesh, B.RightForeArm, B.RightHand, B.RightHandMiddle1) : null;
+    this.drive.spec.rest = this.hold.restR;
+  }
+
+  /** The driver's auto-roll state for `mode` (a fresh one when the mode changes: no roll is carried across moves). */
+  autoRoll(sp, cfg, mode) {
+    if (!cfg) { sp.autoRoll = null; return; }
+    if (!this.rollState || this.rollState.mode !== mode) this.rollState = { mode, prefer: cfg.prefer, keep: cfg.keep, last: null };
+    sp.autoRoll = this.rollState;
+  }
+
   /** The grip the sword is eased into now: the slam's wide haft, the shoulder rest, or the ready grip. */
   gripName() {
     if (this.state === 'block') return 'block';
     if (this.state === 'uppercut' || this.state === 'charge') return 'heavy';
+    if (this.state === 'idle' && this.weights.Walk + this.weights.Run > 0.5 && this.weapon && this.weapon.grips.carry) return 'carry';
     if ((this.state === 'idle' || this.state === 'hurt' || this.state === 'scripted' || this.state === 'standup') && this.stanceW < 0.5) return 'rest';
     return 'default';
   }
@@ -1259,36 +1356,33 @@ export class Dreadnought extends ClipFighter {
     W.setGrip(this.gripName());
     W.update(dt);
     this.root.updateMatrixWorld(true);
-    // the arm layer: walking / running in a stance, and the kick, keep the stance's arms (the sword on the
-    // shoulder, or both hands on the handle); nothing else (the clips pose the whole body)
-    const P = this.inst.bonePoses || {}, rest = P.SwordRestArms, guard = P.SwordGuardArms;
-    const moving = this.weights.Walk + this.weights.Run;
-    const layerWant = st === 'kick' ? 1 : st === 'idle' && moving > 0.01 ? Math.min(1, moving) : 0;
+    // the arm layer over the gait and the kick (the clips pose the whole body otherwise): walking or running he
+    // carries the sword in BOTH hands (the carry, either stance); kicking he keeps the two-handed guard
+    const P = this.inst.bonePoses || {}, rest = P.SwordRestArms, guard = P.SwordGuardArms, carry = P.SwordCarryArms;
+    const moving = st === 'idle' ? Math.min(1, this.weights.Walk + this.weights.Run) : 0;
+    const layerWant = st === 'kick' ? 1 : moving > 0.01 ? moving : 0;
     this.layerW += (layerWant - this.layerW) * (1 - Math.exp(-S.layerBlend * dt));
     if (rest && guard && this.layerW > 0.002) {
-      const names = Object.keys(rest), k = st === 'kick' ? 1 : this.stanceW;
-      for (const n of names) {
+      const kick = st === 'kick';
+      for (const n of Object.keys(rest)) {
         const b = B[n], g = guard[n];
         if (!b || !g) continue;
-        _lq.copy(rest[n]).slerp(g, k);
+        if (kick || !carry || !carry[n]) _lq.copy(rest[n]).slerp(g, kick ? 1 : this.stanceW);
+        else _lq.copy(carry[n]);
         b.quaternion.slerp(_lq, this.layerW);
       }
       if (B.LeftShoulder) B.LeftShoulder.updateMatrixWorld(true);
       if (B.RightShoulder) B.RightShoulder.updateMatrixWorld(true);
     }
     if (this.armOverride) { poseArmForWeapon(B, this.armOverride, W.grips[this.armOverride.grip || 'rest'] || W.grips.default, this.inst.model, this.armOverride.w ?? 1, W.def.grip.inset); this.root.updateMatrixWorld(true); }
-    // the spin's correction: the sword arm swung down about the shoulder (about the horizontal axis across the
-    // arm, so it works whichever way the arm points) over the clip's high passes (cfg.sword.light.hits[0].lower);
-    // the off hand follows the handle by IK below
-    const H0 = st === 'punch' ? this.punchCfg().hits[0] : null;
-    if (H0 && H0.lower && B.RightArm && B.RightHand) {
-      const a = keyed(H0.lower, this.clipT);
-      if (Math.abs(a) > 0.001) {
-        B.RightArm.getWorldPosition(tmpV); B.RightHand.getWorldPosition(tmpH);
-        tmpH.sub(tmpV).normalize();
-        tmpW.set(0, 1, 0).cross(tmpH);
-        if (tmpW.lengthSq() > 1e-4) { rotateBoneWorld(B.RightArm, _lq.setFromAxisAngle(tmpW.normalize(), a)); this.root.updateMatrixWorld(true); }
-      }
+    // THE SWORD DRIVER: the lead arm by IK to a pose of the sword given in his chest's frame (its position and turn,
+    // never its lean) - the spin's two-handed sweep, and the carry while walking or running, whose blade keeps its
+    // angle while he leans into the stride. Blended over the clip's / the layer's arms by its weight
+    if (this.hold.neutral === null) this.armRests();
+    const drive = this.swordDrive(st);
+    if (drive && drive.w > 0.002) {
+      poseArmForWeapon(B, drive.spec, W.grips[drive.spec.grip] || W.grip || W.grips.default, this.chestFrame(drive.follow), drive.w, W.def.grip.inset);
+      this.root.updateMatrixWorld(true);
     }
     // a blocked blow's flinch: the torso gives back and the arms compress toward the body for `recoil.time` s
     if (this.blockRecoil > 0.001 && st === 'block') {
@@ -1300,10 +1394,24 @@ export class Dreadnought extends ClipFighter {
       if (B.LeftArm) turnBone(B.LeftArm, [-R.arms * r, 0, 0], this.toModel);
       this.root.updateMatrixWorld(true);
     }
-    // the off hand meets the handle in every two-handed moment: the spin, the slam, the guard, the kick, the block
-    const twoHanded = st === 'punch' || st === 'uppercut' || st === 'charge' || st === 'block' ? 1 : st === 'kick' ? 1 : st === 'idle' || st === 'hurt' ? this.stanceW : 0;
-    this.ikW += (twoHanded - this.ikW) * (1 - Math.exp(-S.layerBlend * dt));
-    if (this.ikW > 0.01) secondaryHand(W, B, this.ikW, this.ikSaved);
+    // BOTH HANDS ON THE HANDLE in every two-handed moment - the spin, the slam, the kick, the block, the guard and
+    // walking / running (the carry) - with the sword moved only as far as both arms need (holdTwoHanded): no arm
+    // ever straightens toward a handle out of its reach. Eased: the off hand is seen travelling to the grip
+    const H = this.cfg.sword.hold || {};
+    const attack = st === 'punch' || st === 'uppercut' || st === 'charge' || st === 'block' || st === 'kick';
+    const twoHanded = attack ? 1 : st === 'idle' || st === 'hurt' ? Math.max(this.stanceW, moving) : 0;
+    // a ramp, not an exponential approach: the off hand arrives on the handle exactly (smoothstepped below)
+    if (twoHanded > this.ikW) this.ikW = Math.min(twoHanded, this.ikW + (attack ? H.attackRate ?? 6 : H.carryRate ?? 4) * dt);
+    else this.ikW = Math.max(twoHanded, this.ikW - (H.releaseRate ?? 3) * dt);
+    const holdW = this.ikW * this.ikW * (3 - 2 * this.ikW);
+    if (this.hold.neutral === null) this.armRests();
+    this.holdInfo = holdW > 0.001 ? holdTwoHanded(W, B, holdW, this.hold) : null;
+    // the off hand's fingers closed round the handle (the carry pose's fist) whenever it holds it
+    const carryPose = P.SwordCarryArms;
+    if (carryPose && holdW > 0.001) {
+      if (!this.offFingers) this.offFingers = Object.keys(carryPose).filter((n) => /^LeftHand(Thumb|Index|Middle|Ring|Pinky)\d$/.test(n) && B[n]);
+      for (const n of this.offFingers) B[n].quaternion.slerp(carryPose[n], holdW);
+    }
     this.swingUpdate(dt, world);
   }
 }

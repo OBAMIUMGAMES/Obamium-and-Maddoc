@@ -394,10 +394,12 @@ out of the thumb's side); the off hand meets the handle by arm IK with its fist 
 right shoulder, one-handed, in a baked idle after the reference image (the fist raised beside the jaw, the
 flat over the pauldron, the blade up and to the left behind his head, the left arm loose), and goes to both
 hands — an upright guard of his own — when he acts, returning to the shoulder 1.6 s after; walking and
-running keep the stance's arms over the gait. **SWORD** tap: a full-body **spinning slash**
-(Axe_Spin_Attack: the sword over his right shoulder, over his head and low across the front out to his
-right while he turns a full circle; everything the blade's real path crosses is struck once, 38, cooldown
-1 s, a curved purple trail on the real blade; the front ±60° and his right side — nothing behind him);
+running he carries it **in both hands**, upright before his right breast (a high two-handed carry held by IK
+in a frame that ignores his lean, so the blade stays steady through the stride). **SWORD** tap: a full-body
+**spinning slash** (Axe_Spin_Attack's legs and full turn, its one-handed axe arms replaced by a two-handed
+sweep: both fists on the handle, the blade level below his waist line all the way round, whipped across the
+front; everything the blade's real path crosses is struck once, 38, cooldown 1 s, a curved purple trail on the
+real blade; every direction within 3.5 m, behind him included);
 **SWORD** held: the slam (Heavy_Hammer_Swing, 78, knocks down) whose ground impact strikes everyone within
 3.4 m (36) and cracks the sand, then half a second of recovery and a 3.2 s cooldown; **KICK** kept with the
 sword in both hands before him; **BLOCK** (the DODGE button, held; Shift): a braced guard with the blade a

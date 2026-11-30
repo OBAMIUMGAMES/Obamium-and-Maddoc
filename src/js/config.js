@@ -394,6 +394,24 @@ export const CONFIG = {
           Neck: { amp: [0.008, 0, 0] }, Head: { amp: [0, 0.02, 0], phase: 1.2 },
         },
       },
+      // THE CARRY (walking and running armed, in either stance): BOTH hands on the handle, the right fist at
+      // shoulder height before his right breast, the left just below it on the grip, the blade raised up and
+      // out over his right side - the high two-handed carry (Vom Tag) of HEMA and of the souls-likes' two-handed
+      // greatswords, chosen by a search over the skinned mesh (both elbows bent: reach <= 0.78; the blade 10 cm
+      // clear of the horns, the pauldron and the head; no forearm in the torso). Only its arms are used: a layer
+      // over the walk and the run (bonePoses.SwordCarryArms), the off hand closed on the grip live (holdTwoHanded)
+      SwordCarry: {
+        clip: 'StandUp', at: 2.2, period: 3.8,
+        edits: {
+          Spine1: [-0.02, 0, 0], Spine2: [-0.05, 0.08, 0], Head: [0.03, -0.06, 0],
+          LeftUpLeg: [-0.03, 0, 0.09], RightUpLeg: [-0.03, 0, -0.09],
+          LeftLeg: [0.07, 0, 0], RightLeg: [0.07, 0, 0],
+          LeftFoot: [-0.04, 0, -0.08], RightFoot: [-0.04, 0, 0.08],
+        },
+        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
+        arm: { side: 'Right', weapon: 'greatsword', grip: 'carry', palm: [-0.14, 1.42, 0.26], aim: [-0.423, 0.906, 0], roll: 0, pole: [-0.8, -0.6, 0.2], offHand: true },
+        breathe: { Hips: { lift: 0.003 } },
+      },
       // ARMED GUARD (the two-handed combat stance for a moment after a blow or a hit): upright, feet wide, a
       // slight crouch, both hands on the handle before his right hip with the blade pointing forward and up
       // (the right arm by IK, the left brought onto the handle), breathing
@@ -422,6 +440,7 @@ export const CONFIG = {
       SwordRestArms: { loop: 'SwordIdle', bones: 'Arms' },
       SwordGuardArms: { loop: 'SwordGuard', bones: 'Arms' },
       SwordBlockArms: { loop: 'SwordBlock', bones: 'Arms' },
+      SwordCarryArms: { loop: 'SwordCarry', bones: 'Arms' },
     },
     material: { metalness: 0.55, roughness: 0.5, envMapIntensity: 0.75 },
     // attack tracking: when a melee move starts, the nearest enemy within its reach (+ lunge) in a
@@ -524,12 +543,32 @@ export const CONFIG = {
       // sweep at his waist is over a Bohrok's head) - a blade raised higher than that passes over harmlessly
       light: {
         start: 0.25, speed: 1.3, window: 0,
-        hits: [{ end: 2.05, impact: 0.84, active: [0.84, 1.9], damage: 38, reach: 5.5, arc: 6.3, knockback: 11, lift: 0, top: 1.3, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [0.78, 1.95], spin: true }],
-        // a skeletal correction over the clip: after the slash the sword arm is swung down about the shoulder by
-        // this much (rad, keyed on clip s) so the follow-through sweeps his right side at waist height instead
-        // of over the heads of short enemies (the clip was made with no weapon: its hands float high); the
-        // wind-up and the slash itself are the clip's own
-        lower: [[1.12, 0], [1.3, 0.9], [1.86, 0.9], [2.0, 0]],
+        hits: [{ end: 2.05, impact: 0.40, active: [0.40, 1.35], damage: 38, reach: 5.5, arc: 6.3, knockback: 11, lift: 0, top: 1.3, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [0.36, 1.45], spin: true }],
+        // THE TWO-HANDED SWEEP (src/js/dreadnought.js swordDrive). The clip's legs, hips and 360-degree turn are kept;
+        // its arms are not - they were made for a one-handed axe (the left hand lets go mid-spin, the blade rides high
+        // through the turn). The sword follows this path in his chest's frame instead (`follow` 1: the frame turns with
+        // the chest, never leans; X his left, Y up, Z ahead, model units from the chest bone; Catmull-Rom between keys,
+        // `w` its weight over the clip's arms): both fists on the handle, the blade level a little below his waist line,
+        // held out before him to his right in both fists, the blade level a little below his waist line, while the body's
+        // full turn carries it round him (so it sweeps everything around him), with a whip further out to the right and
+        // lower at the slash, then raised back toward the guard. Forward-right lies across the forearms - one of the only
+        // two blade directions in which a wrist can stay straight (a scan of every direction at the wind-up, the slash and
+        // the follow-through; the other, back past his left hip, would carry the blade through his own hips on the way
+        // round); the keys' `roll` is a preference: the driver turns the blade in the fist each frame for the straightest
+        // wrist (autoRoll). The off hand closes on the handle (holdTwoHanded)
+        path: {
+          follow: 1, grip: 'default', pole: [-0.7, -0.7, -0.1], autoRoll: { prefer: 0.15, keep: 0.6 },
+          keys: [
+            { t: 0.25, w: 0, palm: [-0.02, -0.12, 0.38], aim: [-0.633, 0.174, 0.754], roll: 0.8 },
+            { t: 0.40, w: 1, palm: [-0.04, -0.20, 0.46], aim: [-0.759, -0.139, 0.637], roll: 1.4 },
+            { t: 0.84, w: 1, palm: [-0.04, -0.20, 0.46], aim: [-0.807, -0.174, 0.565], roll: 1.5 },
+            { t: 0.95, w: 1, palm: [-0.06, -0.24, 0.50], aim: [-0.937, -0.242, 0.251], roll: 1.57 },
+            { t: 1.07, w: 1, palm: [-0.06, -0.22, 0.50], aim: [-0.974, -0.208, 0.085], roll: 1.6 },
+            { t: 1.35, w: 1, palm: [-0.08, -0.16, 0.44], aim: [-0.901, -0.105, 0.42], roll: 1.5 },
+            { t: 1.75, w: 0.8, palm: [-0.06, -0.12, 0.48], aim: [-0.148, 0.819, 0.554], roll: 0.6 },
+            { t: 2.05, w: 0, palm: [-0.06, -0.10, 0.46], aim: [-0.048, 0.94, 0.339], roll: 0.3 },
+          ],
+        },
       },
       // SWORD (held `hold` s): Heavy_Hammer_Swing. The wind-up shows from `windFrom` s of holding and
       // reaches clip time `windTo` at `hold` s (the blade drawn back over his shoulder); released, the
@@ -548,6 +587,23 @@ export const CONFIG = {
       // two-handed guard for `combatFor` s, after which, standing still, he returns to the shoulder rest
       // (an enemy nearby or a locked target never holds him in the guard by itself)
       stance: { combatFor: 1.6, near: 0, blend: 4.5, layerBlend: 9 },
+      // BOTH HANDS ON THE HANDLE (src/js/weapons.js holdTwoHanded): in every two-handed moment the sword keeps the
+      // animation's angle and moves only as far as it must for both wrists to stay within `comfort` of their arm's
+      // length (elbows bent, never straightened toward a handle out of reach); the off hand's elbow bends toward
+      // `pole` (the chest's frame: out to his left, down, a little back), its fist rolled about the handle for the
+      // most natural wrist. The off hand travels onto the handle on a smoothstepped ramp (exactly there, no lingering
+      // gap): `carryRate` /s when he starts walking, `attackRate` /s when a two-handed move starts from the one-handed
+      // shoulder rest (0.17 s), `releaseRate` /s back to the rest
+      hold: { comfort: { lead: 0.95, off: 0.9 }, pole: [0.75, -1, -0.15], carryRate: 4, attackRate: 6, releaseRate: 3 },
+      // THE CARRY while walking or running, either stance (the sword driver: the lead arm by IK to this pose of the sword
+      // in his chest's frame - its position, `follow` of its turn, none of its lean, so the blade keeps its angle while
+      // he leans 20-40 degrees into the stride). Both hands on the handle: the high two-handed carry (Vom Tag), the right
+      // fist at shoulder height before his right breast, the blade raised up and out over his right side and tilted a
+      // little back (found by a reach and clearance search over the skinned mesh). `sway`: the blade's roll (rad) and
+      // lift (model units) with each step, so it rides the stride instead of floating
+      // `roll` -140 degrees: of every turn of the blade about its own axis, the one that wrings the arms least (a scan
+      // over the skinned mesh: 4% of the right arm's skin pinched against 19% at 0, the blade 13 cm from the horns)
+      carry: { grip: 'carry', follow: 0.3, palm: [-0.14, 0.04, 0.36], aim: [-0.423, 0.906, 0], roll: -2.443, pole: [-0.8, -0.6, 0.2], sway: { roll: 0.04, lift: 0.01 } },
       // GREATSWORD BLOCK (hold BLOCK; replaces the dodge while armed): the blade held as a wall before him.
       // Frontal blows (within `angle` rad of his facing) lose `reduce.light` of their damage (`reduce.heavy`
       // for heavy ones), most of their knockback (`knockReduce`) and never stagger him; a heavy blow also
@@ -609,6 +665,7 @@ export const CONFIG = {
         heavy: { primary: 0.56, secondary: 0.10 },    // the slam: the hands wide, the off hand at the pommel
         rest: { primary: 0.40, secondary: 0.27 },     // on the shoulder, one hand low on the handle
         block: { primary: 0.35, secondary: 0.55 },    // the guard: the right hand low, the left above it under the guard
+        carry: { primary: 0.40, secondary: 0.27 },    // walking / running: both hands close together on the handle
       },
       gripBlend: 5, // /s: the socket eases between grips (never snaps)
       trail: { color: 0x8a35ff, core: 0xd9b3ff, samples: 22, life: 0.16 },

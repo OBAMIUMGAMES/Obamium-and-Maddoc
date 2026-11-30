@@ -25,12 +25,12 @@
  *  - attractEnemies() / areaStrike()  foundations for cinematic weapon specials (enemy attraction, area damage)
  */
 import * as THREE from 'three';
-import { solveHandIK, saveArmPose, blendArmPose } from './armIk.js';
+import { solveHandIK, placeHandIK, naturalHandIK, saveArmPose, blendArmPose, nearestInTwoBalls } from './armIk.js';
 
 /** The arm chain of each hand: shoulder joint, elbow joint, wrist. */
 export const ARM_BONES = { Right: ['RightArm', 'RightForeArm', 'RightHand'], Left: ['LeftArm', 'LeftForeArm', 'LeftHand'] };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const _e = new THREE.Euler();
 
 // ---------------------------------------------------------------------------- hand frames and sockets
@@ -193,6 +193,17 @@ export function fitGrips(def, bones, clips = {}) {
   return out;
 }
 
+const _hA = new THREE.Vector3(), _hB = new THREE.Vector3(), _hC = new THREE.Vector3(), _hD = new THREE.Vector3(), _hE = new THREE.Vector3(), _hF = new THREE.Vector3(), _hG = new THREE.Vector3();
+const _hq = new THREE.Quaternion(), _wz = new THREE.Vector3(), _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wq = new THREE.Quaternion(), _wm = new THREE.Matrix4();
+/** A weapon's world rotation from its blade's direction `aim` (unit) and its roll about it: +Y the aim, the flat's normal (+Z) horizontal, then rolled. */
+export function weaponQuat(aim, roll, out = new THREE.Quaternion()) {
+  _wz.crossVectors(aim, _wy.set(0, 1, 0));
+  if (_wz.lengthSq() < 1e-6) _wz.set(1, 0, 0);
+  _wz.normalize().applyQuaternion(_wq.setFromAxisAngle(aim, roll || 0));
+  _wx.crossVectors(aim, _wz).normalize();
+  return out.setFromRotationMatrix(_wm.makeBasis(_wx, _wy.copy(aim), _wz));
+}
+
 /**
  * Pose an arm so the fist holds a weapon a given way, on a rig (a pose being baked, or a live fighter):
  * the hand's grip point to `spec.palm` (the rig's own frame, its units) by arm IK, then the hand turned so
@@ -216,23 +227,39 @@ export function poseArmForWeapon(bones, spec, socket, root = null, w = 1, inset 
   const target = _a.fromArray(spec.palm).applyMatrix4(frame.matrixWorld);
   const aim = _b.fromArray(spec.aim).transformDirection(frame.matrixWorld).normalize();
   const pole = spec.pole ? _c.fromArray(spec.pole).transformDirection(frame.matrixWorld) : null;
-  // the weapon's frame in the world: +Y the aim, its flat side's normal (+Z) horizontal then rolled
-  const up = new THREE.Vector3(0, 1, 0);
-  let z = new THREE.Vector3().crossVectors(aim, up);
-  if (z.lengthSq() < 1e-6) z.set(1, 0, 0);
-  z.normalize().applyQuaternion(new THREE.Quaternion().setFromAxisAngle(aim, spec.roll || 0));
-  const x = new THREE.Vector3().crossVectors(aim, z).normalize();
-  const qWeapon = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(x, aim.clone(), z));
-  const qHand = qWeapon.multiply(_q.copy(socket.quaternion).invert()); // weapon = hand * socket
-  const saved = w < 1 ? saveArmPose(arm) : null;
   const hand = arm[2];
   const point = socket.centre || F.palm; // the handle's centre in the fist
-  for (let i = 0; i < 3; i++) {
-    solveHandIK(arm[0], arm[1], hand, point, target, pole);
-    hand.parent.getWorldQuaternion(_q);
-    hand.quaternion.copy(_q.invert().multiply(qHand));
-    hand.updateMatrixWorld(true);
+  // AUTO-ROLL (spec.autoRoll, with the arm's rest): the blade turned about its own axis in the fist for the straightest
+  // wrist - every roll holds the same blade line, but only some let the hand lie along the forearm (scored with the
+  // elbow where a solve in the pole's plane puts it) - pulled toward the asked roll (`prefer`, per rad) and toward last
+  // frame's (`keep`, per rad: the blade never flips in the hand)
+  let roll = spec.roll || 0;
+  if (spec.autoRoll && spec.rest && pole) {
+    const AR = spec.autoRoll, S = arm[0].getWorldPosition(_hA), E = arm[1].getWorldPosition(_hB), H = hand.getWorldPosition(_hC);
+    const a = S.distanceTo(E), b = E.distanceTo(H), sc = hand.getWorldScale(_hD);
+    const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    let bestCost = Infinity, best = roll;
+    for (let k = -12; k < 12; k++) {
+      const r = roll + (k / 12) * Math.PI;
+      const qH = weaponQuat(aim, r, _hq).multiply(_q.copy(socket.quaternion).invert());
+      const W = _hE.copy(point).multiply(sc).applyQuaternion(qH).negate().add(target); // the wrist
+      const d = Math.min((a + b) * 0.999, S.distanceTo(W)), u = _hF.copy(W).sub(S).normalize();
+      const v = _hG.copy(pole).addScaledVector(u, -pole.dot(u)).normalize();
+      const cosA = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
+      const El = _hB.copy(S).addScaledVector(u, a * cosA).addScaledVector(v, a * Math.sqrt(1 - cosA * cosA));
+      const f = W.sub(El).normalize(), h = _hF.copy(spec.rest.aH).applyQuaternion(qH);
+      const cost = Math.acos(Math.max(-1, Math.min(1, h.dot(f)))) + (AR.prefer ?? 0.15) * Math.abs(wrap(r - roll))
+        + (AR.last != null ? (AR.keep ?? 0.6) * Math.abs(wrap(r - AR.last)) : 0);
+      if (cost < bestCost) { bestCost = cost; best = r; }
+    }
+    roll = AR.last = best;
   }
+  const qWeapon = weaponQuat(aim, roll, new THREE.Quaternion());
+  const qHand = qWeapon.multiply(_q.copy(socket.quaternion).invert()); // weapon = hand * socket
+  const saved = w < 1 ? saveArmPose(arm) : null;
+  // with the arm's rest (spec.rest, armRest): the elbow's swing and the forearm's roll chosen for the least wrist twist
+  if (spec.rest && pole) naturalHandIK(arm[0], arm[1], hand, point, target, qHand, pole, spec.rest);
+  else placeHandIK(arm[0], arm[1], hand, point, target, qHand, pole);
   if (saved) blendArmPose(arm, saved, w);
   if (spec.offHand && socket.off && spec.def) offHandToGrip(bones, hand, socket, socket.secondary ?? spec.def.grip.secondary, spec.def, w, [], spec.def.offHand);
   return true;
@@ -382,27 +409,144 @@ export function offHandToGrip(bones, hand, grip, secondary, def, w = 1, saved = 
   const point = off ? off.centre : F.palm;
   saveArmPose(arm, saved);
   hand.updateMatrixWorld(true);
-  // the grip point and the weapon's rotation in the world, from the lead hand and its socket
+  // the grip point in the world, from the lead hand and its socket (positions scale with the rig: the grip's
+  // offsets are in the hand's own units)
   _m.compose(grip.position, grip.quaternion, _c.set(1, 1, 1));
   _m2.multiplyMatrices(hand.matrixWorld, _m);
   const target = _a.set(0, secondary * (def.sizeFactor || 1), 0).applyMatrix4(_m2);
-  const qWeapon = _q3.setFromRotationMatrix(_m2);
+  // the weapon's rotation in the world: the lead hand's (decomposed: free of the rig's scale) times the grip's.
+  // Never read off the scaled matrix - a rotation taken from it is not a rotation (0.17.0: the off hand's
+  // quaternion came out ~2x unit length and the hand grew six times its size)
+  const qWeapon = hand.getWorldQuaternion(_q3).multiply(grip.quaternion).normalize();
   // the elbow bends away from the body: a pole on the hand's side, a little down
   const pole = _b.set(s === 'Left' ? 1 : -1, -0.6, 0.2);
-  _q.setFromRotationMatrix(bones.Hips ? bones.Hips.matrixWorld : hand.matrixWorld);
-  pole.applyQuaternion(_q);
-  let r = { reach: 0 };
+  pole.applyQuaternion((bones.Hips || hand).getWorldQuaternion(_q));
   const offHand = arm[2];
-  for (let i = 0; i < (off ? 2 : 1); i++) {
-    r = solveHandIK(arm[0], arm[1], offHand, point, target, pole);
-    if (!off) break;
-    // the hand wraps the handle: weapon = hand x offSocket  ->  hand = weapon x offSocket^-1 (world)
-    offHand.parent.getWorldQuaternion(_q2);
-    offHand.quaternion.copy(_q2.invert().multiply(_q.copy(qWeapon).multiply(_q2.copy(off.quaternion).invert())));
-    offHand.updateMatrixWorld(true);
-  }
+  let r;
+  if (off) {
+    // the hand wraps the handle: weapon = hand x offSocket  ->  hand(world) = weapon x offSocket^-1; known
+    // before the solve, so the fist's centre lands on the grip exactly
+    _q.copy(qWeapon).multiply(_q4.copy(off.quaternion).invert());
+    r = placeHandIK(arm[0], arm[1], offHand, point, target, _q, pole);
+  } else r = solveHandIK(arm[0], arm[1], offHand, point, target, pole);
   blendArmPose(arm, saved, w);
   return r.reach;
+}
+
+const _hv = Array.from({ length: 16 }, () => new THREE.Vector3());
+const _hq1 = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion(), _hq4 = new THREE.Quaternion(), _hq5 = new THREE.Quaternion();
+const _ZERO = new THREE.Vector3(), _UPY = new THREE.Vector3(0, 1, 0), rollCand = new Float32Array(16);
+
+/** Shoulder, elbow, wrist of an arm in the world and the wrist's world scale; returns the arm's length. */
+function armGeom(arm, S, E, H, scale) {
+  arm[0].getWorldPosition(S); arm[1].getWorldPosition(E); arm[2].getWorldPosition(H);
+  arm[2].getWorldScale(scale);
+  return S.distanceTo(E) + E.distanceTo(H);
+}
+
+/**
+ * BOTH HANDS ON THE WEAPON, every frame it is held two-handed (the spin, the slam, the kick, the block, the
+ * guard, the carry while walking and running). The weapon keeps the rotation its lead hand gives it (the
+ * animation's swing, untouched); its position moves as little as needed (nearestInTwoBalls) for BOTH wrists
+ * to sit within `comfort` of their arm's length - the elbows stay bent, no arm ever straightens toward a
+ * handle it cannot reach, and nothing stretches. The lead arm carries the weapon there with its hand's
+ * rotation kept; the off hand closes on the secondary grip, its fist wrapped around the handle and rolled
+ * about it for the most natural wrist (the least twist from its rest rotation `st.neutral`), its elbow bending
+ * down and out (`st.pole`, in the chest's frame). Blended over the animation by `w` (0..1): the off hand is
+ * seen travelling to the handle and back.
+ * @param {Weapon} weapon attached to its holder's lead hand
+ * @param {Object<string,THREE.Object3D>} bones short names
+ * @param {number} w 0..1
+ * @param {{savedL?:THREE.Quaternion[], savedR?:THREE.Quaternion[], neutral?:THREE.Quaternion|null,
+ *   comfort?:{lead:number, off:number}, pole?:number[]}} [st] scratch and settings (kept by the holder)
+ * @returns {{shift:number, reachL:number, reachR:number}|null} the weapon's move (world m) and the arms' reach
+ */
+export function holdTwoHanded(weapon, bones, w, st = {}) {
+  if (w <= 0.001 || !weapon || !weapon.attached) return null;
+  const def = weapon.def, grip = weapon.grip || weapon.grips.default;
+  const armR = ARM_BONES[def.hand || 'Right'].map((n) => bones[n]), armL = ARM_BONES[def.offHand || 'Left'].map((n) => bones[n]);
+  if (!grip || !grip.off || armR.some((b) => !b) || armL.some((b) => !b)) return null;
+  const off = grip.off, C = st.comfort || { lead: 0.95, off: 0.9 };
+  const savedR = saveArmPose(armR, st.savedR || (st.savedR = []));
+  const savedL = saveArmPose(armL, st.savedL || (st.savedL = []));
+  const [P2, axis, pole, SL, EL, HL, scL, WL, SR, ER, HR, scR, cA, cB, t, tgt] = _hv;
+  weapon.socket.updateMatrixWorld(true);
+  // the weapon as the animation holds it: its rotation, its axis, the off hand's grip point
+  const qW = weapon.socket.getWorldQuaternion(_hq1);
+  weapon.point(grip.secondary ?? def.grip.secondary, P2);
+  axis.set(0, 1, 0).applyQuaternion(qW).normalize();
+  // the off hand's rotation: the fist around the handle (weapon x offSocket^-1); its elbow down and out of the chest
+  const qL = _hq2.copy(qW).multiply(_hq3.copy(off.quaternion).invert()).normalize();
+  const chest = bones.Spine2 || bones.Spine1 || bones.Spine || armL[0].parent;
+  pole.fromArray(st.pole || [0.75, -1, -0.15]).applyQuaternion(chest.getWorldQuaternion(_hq4)).normalize();
+  // rolled about the handle so the wrist sits on the shoulder's side of it, straight with the forearm: every roll keeps
+  // the fist round the handle, but only some let the forearm come to the wrist without folding it back (scored with
+  // the elbow placed as the solve will place it - in the plane of the pole - against the hand's own axis)
+  if (st.roll !== false) {
+    const aH = st.restL ? st.restL.aH : _UPY;
+    const len = armGeom(armL, SL, EL, HL, scL), a = SL.distanceTo(EL), b = EL.distanceTo(HL);
+    let best = 0, bestCost = Infinity;
+    for (let k = 0; k < 16; k++) {
+      const phi = (k / 16) * Math.PI * 2;
+      const q = _hq4.setFromAxisAngle(axis, phi).multiply(qL);
+      WL.copy(off.centre).multiply(scL).applyQuaternion(q).negate().add(P2); // the wrist for this roll
+      const dW = Math.min(len * 0.999, SL.distanceTo(WL));
+      cA.copy(WL).sub(SL).normalize();
+      cB.copy(pole).addScaledVector(cA, -pole.dot(cA)).normalize();
+      const cosA = Math.min(1, Math.max(-1, (a * a + dW * dW - b * b) / (2 * a * dW)));
+      EL.copy(SL).addScaledVector(cA, a * cosA).addScaledVector(cB, a * Math.sqrt(1 - cosA * cosA)); // the elbow
+      const fore = t.copy(WL).sub(EL).normalize();
+      const hand = tgt.copy(aH).applyQuaternion(q).normalize();
+      const bend = Math.acos(Math.max(-1, Math.min(1, fore.dot(hand)))); // the wrist folded off the forearm's line
+      const cost = bend + (SL.distanceTo(WL) > len ? 2 : 0) + 0.15 * Math.min(phi, Math.PI * 2 - phi); // reachable, near the fit
+      rollCand[k] = cost;
+      if (cost < bestCost) { bestCost = cost; best = phi; }
+    }
+    // the estimate's elbow is not the solve's: with the arm's rest known, the best three rolls are solved for real and the
+    // straightest wrist kept (the sword has not moved yet, so the grip point is P2 here)
+    if (st.restL) {
+      const order = Array.from(rollCand, (c, k) => [c, k]).sort((x, y) => x[0] - y[0]).slice(0, 3);
+      let realBest = Infinity;
+      for (const [, k] of order) {
+        const phi = (k / 16) * Math.PI * 2;
+        const q = _hq4.setFromAxisAngle(axis, phi).multiply(qL);
+        const r = naturalHandIK(armL[0], armL[1], armL[2], off.centre, P2, _hq3.copy(q), pole, st.restL);
+        const fore = t.copy(armL[2].getWorldPosition(WL)).sub(armL[1].getWorldPosition(EL)).normalize();
+        const bend = Math.acos(Math.max(-1, Math.min(1, fore.dot(tgt.copy(aH).applyQuaternion(q).normalize()))));
+        const cost = Math.max(0, bend - 0.8) * 2 + Math.max(...r.twist.map(Math.abs)) * 0.5 + 0.15 * Math.min(phi, Math.PI * 2 - phi);
+        if (cost < realBest) { realBest = cost; best = phi; }
+        for (let i = 0; i < 3; i++) armL[i].quaternion.copy(savedL[i]);
+        armL[0].updateMatrixWorld(true);
+      }
+    }
+    qL.premultiply(_hq5.setFromAxisAngle(axis, best)).normalize();
+  }
+  // the reach: each wrist within comfort of its shoulder; the smallest move of the weapon that gives both
+  const lenL = armGeom(armL, SL, EL, HL, scL);
+  WL.copy(off.centre).multiply(scL).applyQuaternion(qL).negate().add(P2); // where the off wrist must be
+  const lenR = armGeom(armR, SR, ER, HR, scR);
+  cA.copy(SL).sub(WL); cB.copy(SR).sub(HR);
+  nearestInTwoBalls(cA, C.off * lenL, cB, C.lead * lenR, t);
+  // the lead arm carries the weapon by t (its hand's rotation kept: the swing's angle is the animation's); with the
+  // arm's rest known its elbow keeps near the animation's swing but turns for the least wrist twist
+  if (t.lengthSq() > 1e-10) {
+    const qR = armR[2].getWorldQuaternion(_hq4);
+    tgt.copy(HR).add(t);
+    if (st.restR) {
+      cA.copy(ER).sub(SR); cB.copy(tgt).sub(SR).normalize(); cA.addScaledVector(cB, -cA.dot(cB)); // the animated swing
+      if (cA.lengthSq() < 1e-8) cA.set(0, -1, 0);
+      naturalHandIK(armR[0], armR[1], armR[2], _ZERO, tgt, _hq5.copy(qR), cA.normalize(), st.restR, { range: 0.8 });
+    } else placeHandIK(armR[0], armR[1], armR[2], _ZERO, tgt, qR, null);
+  }
+  const rR = armR[0].getWorldPosition(ER).distanceTo(armR[2].getWorldPosition(HR)) / lenR;
+  // the off hand on its grip where the weapon now actually is (its elbow down and out; with its rest known, swung and
+  // rolled for the least twist)
+  weapon.socket.updateMatrixWorld(true);
+  weapon.point(grip.secondary ?? def.grip.secondary, tgt);
+  const rL = (st.restL ? naturalHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, st.restL) : placeHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, true)).reach;
+  blendArmPose(armR, savedR, w);
+  blendArmPose(armL, savedL, w);
+  return { shift: t.length(), reachL: rL, reachR: rR };
 }
 
 // ---------------------------------------------------------------------------- swept blade hits

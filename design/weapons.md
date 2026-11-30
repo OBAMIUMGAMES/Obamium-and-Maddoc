@@ -37,10 +37,22 @@ The pieces, all reusable:
   (re-parent a weapon from the world without moving it a millimetre), `reclaimProp()` (the prop back after it
   was shown planted), `bladePoints()` / `primaryGrip()` / `secondaryGrip()` / `handleAxis()` in the world, and
   its `trail`.
-- `secondaryHand()` / `offHandToGrip()` — the off hand onto the secondary grip: its fist's centre to the grip
-  point by two-bone arm IK (`armIk.js`: the elbow bends in the animated plane, the wrist meets the target,
-  out-of-reach targets straighten the arm) and **the hand turned so its own fist wraps the handle** (the
-  weapon's rotation less the off hand's socket), two passes; blended in by a weight.
+- `holdTwoHanded()` — **both hands on the weapon**, every frame it is held two-handed. The weapon keeps the
+  rotation its lead hand gives it (the animation's swing); its position moves as little as needed
+  (`nearestInTwoBalls`) for both wrists to stay within `comfort` of their arm's length — so no arm ever
+  straightens toward a handle out of its reach, and nothing stretches; the lead arm carries it there, and the off
+  hand closes on the secondary grip, its fist wrapped round the handle and rolled about it so the wrist sits on
+  the shoulder's side straight with the forearm, the elbow down and out (`pole`). Blended by a weight on a
+  smoothstepped ramp: the off hand is seen travelling to the handle and arrives exactly.
+- `armIk.js`: `placeHandIK()` places a hand whose world rotation is decided, exactly, in one solve (its offset
+  turned **and scaled** before the wrist is solved); `naturalHandIK()` builds the arm the way a body bends — the
+  elbow a hinge about the forearm's own +X (measured on the clips), the upper arm rolled so it bends in the arm's
+  plane, the elbow's swing round the shoulder–wrist line chosen for the least twist at the shoulder and the wrist,
+  the wrist's remaining twist shared with the forearm — so procedural arms never wring the skin;
+  `nearestInTwoBalls()`; `armRest()` / `bindLocalQuaternion()` read rest rotations off the skinned mesh's bind
+  matrices.
+- `offHandToGrip()` — the off hand onto a grip when a two-handed pose is baked (the block); `secondaryHand()` is
+  its live wrapper, kept for tools.
 - `bladeSweepHits()` / `SweepStrike` — swept blade hits: the blade's centre line last frame and this frame,
   substepped (a fast tip never tunnels), against each enemy's body on the ground plane (`pad`: the blade's
   thickness), and in height the blade's band — its lowest point less `bottom`, its highest plus `top` — must
@@ -88,6 +100,17 @@ frames, the fists' centres, the pivot and grip points, the blade, the recent swe
 struck enemies and the block's coverage; `window.__game.lab({ dummies })` is an isolated animation
 environment (no waves, passive Bohrok dummies).
 
+**The stretched arm (0.17.1 — root cause).** In 0.17.0 the off hand's live IK read the weapon's rotation off
+the lead hand's *world matrix*, which carries the rig's 2.75× scale (a rotation read off a scaled matrix is not
+a rotation), and a scratch quaternion was overwritten in the middle of the expression that turned the hand: the
+left hand bone got a rotation about twice unit length, so the hand and fingers were drawn six times their size
+and thrown off the handle — measured on the skinned mesh, 30–35 % of the left arm's skin edges stretched past
+1.35× their rest length (up to 24×) in every two-handed move: the spin, the slam, the kick, the guard, the block.
+The fist's offset was applied unscaled too. All fixed (rotations from decomposed world quaternions, no shared
+scratch, the offset scaled, the hand placed exactly); the left arm is now at the unarmed clips' level (0.4–1.5 %
+past 1.35×). Separately the two-handed guard, as authored, put the handle 1.4 arm-lengths from the left
+shoulder: the hold now brings the sword within reach.
+
 **Armed idle (the reference image).** Baked at load (`breathLoops.SwordIdle`): the upright stand-up frame
 with a wide stance and the chest up; the **right arm solved by IK** (`arm.palm`, `arm.aim`, `arm.roll` in
 his own frame) so the fist is raised beside the jaw, the sword's flat rests 8–10 cm over the right pauldron
@@ -101,17 +124,27 @@ clip's crouched first frame any more.
 
 **Stances.** The sword rests on his shoulder until he acts: a blow of his, a block or a hit taken puts him in
 the guard, and **1.6 s after the action ends** (the clock runs from its end) he returns to the shoulder rest
-by himself — an enemy nearby or a locked target never holds him in the guard. Walking and running keep the
-stance's arms (an arm layer over the gait: `bonePoses.SwordRestArms` / `SwordGuardArms`), so the sword stays
-on the shoulder or in both hands while he moves. Nothing snaps: the socket eases between grips, the stances
-cross-fade, the layer and the IK blend (the left hand visibly reaches the handle over ~0.3 s).
+by himself — an enemy nearby or a locked target never holds him in the guard. Nothing snaps: the socket eases
+between grips, the stances cross-fade, the layer and the IK blend.
+
+**Walking and running: both hands on the sword (the carry, 0.17.1).** No sword locomotion clip was supplied.
+The reference search (souls-like two-handed greatswords, HEMA guards, game animation packs) gave two ways of
+moving with a two-handed sword: the blade on the shoulder, or held up before the body in both hands (Vom Tag).
+This model's horns and pauldrons and its short arms rule the shoulder carry out (the blade crosses the right horn,
+or the left hand cannot reach the handle), so he carries it **upright before his right breast in both hands**, the
+blade up and out over his right side and tilted a little back (`sword.carry`, from a reach and clearance search
+over the skinned mesh: both elbows bent, the blade 13 cm clear of the horns; its roll about the blade the one that
+wrings the arms least). It is held by the **sword driver**: the lead arm by IK to that pose in a frame at his
+chest that follows 30 % of the chest's turn and none of its lean, so the blade keeps its angle while he leans
+20° (walk) to 40° (run) into the stride, riding each step a little (`sway`). In either stance the off hand closes
+on the handle over 0.25 s as he starts moving and lets go again when he stops in the shoulder rest.
 
 **Moveset** (`CONFIG.dreadnought.sword`; the state names are his usual ones, so cooldowns, the CPU's
 perception and the HUD need no new cases):
 
 | Move | Clip | Numbers |
 |---|---|---|
-| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the sword raised over his right shoulder, whipped over his head and slashed low from his left across the front and out to his right while the body turns a full circle (the clip's own pivot); the blade swept over clip 0.84–1.9 s; no tracking turn, lunge or lock-on steering (`spin`); after the slash the sword arm is swung down about the shoulder (`lower`, keyed on clip s) so the follow-through runs at waist height | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
+| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed sweep keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade level a little below his waist line, cocked to his left while his body turns, whipped across the front and carried on round to his right, then raised back toward the guard; the blade swept over clip 0.40–1.35 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
 | SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s; released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s (a purple shockwave striking everyone within 3.4 m, the sand cracked); then the clip's last frame is **held 0.5 s** (`recover`: nothing can start) | 78 damage, reach 5.6 m, knockback 16, lift 13 (launches / knocks down); the impact 36 / 14 / 8; cooldown 3.2 s |
 | KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands before him (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
 | BLOCK (hold) | a baked braced stance (`SwordBlock`: knees bent, feet wide, the torso leaning in, the blade a diagonal wall before his chest with its flat to the enemy, both hands on the handle, breathing); a procedural flinch on every blow taken | below |
@@ -119,12 +152,10 @@ perception and the HUD need no new cases):
 | INSATIABLE DOMINION | as before; ×1.5 on every sword blow | — |
 | Victory (VS) | Sword_Shout's first 2.5 s: the sword raised, the roar; the results wait for it | — |
 
-**The spin's coverage, measured** (the lab, rings of passive Bohrok): at 3.5 m the blade's real path strikes
-every dummy within ±60° of his facing, at 5 m within ±30°; 3.6 m-tall targets at 4 m the same ±60°. The
-uploaded clip raises the sword overhead during the turn and swings it from the upper left down across the
-front, so **enemies directly behind him are not in the blade's path** (the only pass behind him is the
-overhead one, 4–5 m up); the arm correction brings the follow-through down over his right side. A true
-waist-height circle would need a different clip or a procedural arm layer replacing the clip's wind-up.
+**The spin's coverage, measured** (the lab, rings of eight passive Bohrok around him, one tap): at 2.6 m and
+3.5 m **every direction is struck, behind him included**; at 4.5 m the front, both sides and the front diagonals;
+at 5.5 m the front. (0.17.0, with the clip's own arms, struck only within ±60° of his facing: the clip carried
+the sword overhead through the turn.)
 
 **BLOCK** (`CONFIG.dreadnought.sword.block`; armed only — unarmed he keeps his dive roll): **hold** the
 button: the guard comes up over ~0.23 s and stays while the button is down (a tap: at least 0.15 s, then
@@ -263,10 +294,14 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
 ## Limits
 
 - **Not supplied:** sword walking, running, a victory or a taunt of their own, a sword idle, a block. The
-  gait keeps the walking_2 / Run_03 legs with the stance's arms layered over them; the victory is the first
-  2.5 s of Sword_Shout; the idle, the guard and the block are baked poses from his skeleton (arm IK), not clips.
-- The spin covers the front and his right (above); nothing behind him at a reachable height — the upload's
-  own path. The arm correction after the slash is a procedural change to that clip (documented, keyed in config).
+  gait keeps the walking_2 / Run_03 legs with the carry held over them by the sword driver; the victory is the
+  first 2.5 s of Sword_Shout; the idle, the guard and the block are baked poses from his skeleton (arm IK), not
+  clips; the spin's arms are procedural (keyed in config) over the upload's legs and body turn.
+- Skin under the two-handed poses: the share of arm skin edges compressed below 70 % of their rest length peaks
+  at ~11–12 % in the spin's slash and ~4–7 % in the carry — the same as the model's own two-handed clip (the
+  slam's right arm: 10.5 % in 0.17.0) and above the unarmed punches (≤ 4 %): this auto-rigged model pinches at
+  the shoulders whenever both arms reach across the body; the IK no longer adds twist to it (shoulder twist in
+  the spin ≤ 50°, was 120°).
 - The dodge is gone while armed by design; without a grab or a roll the armed duellist leans on reach, the
   block and the slam's knockdown. Balance against a grappler is tuned by CPU VS CPU runs, not by play on a phone.
 - Frame rate on a phone, the feel of the hold-to-block on touch, and the look on a real GPU remain untested here.

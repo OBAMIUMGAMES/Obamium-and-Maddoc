@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { handFrame, fitFist, fitGrips, socketFromFist, Weapon, bladeSweepHits, SweepStrike, BladeTrail, WeaponPickup, pickManifestSpot, attractEnemies, areaStrike, poseArmForWeapon } from '../../../src/js/weapons.js';
+import { handFrame, fitFist, fitGrips, socketFromFist, Weapon, bladeSweepHits, SweepStrike, BladeTrail, WeaponPickup, pickManifestSpot, attractEnemies, areaStrike, poseArmForWeapon, offHandToGrip, holdTwoHanded } from '../../../src/js/weapons.js';
 import { CONFIG } from '../../../src/js/config.js';
 import { mixamoRig } from '../vs/fixture.mjs';
 
@@ -301,4 +301,106 @@ test('an arm posed onto a weapon: the fist at the spec\'s point, the blade along
   const q = bones.RightHand.getWorldQuaternion(new THREE.Quaternion()).multiply(socket.quaternion);
   const y = V3(0, 1, 0).applyQuaternion(q), aim = V3(...spec.aim).normalize();
   assert.ok(y.dot(aim) > 0.995, `the blade along the aim (${y.toArray()})`);
+});
+
+test('the off hand grips the handle on a scaled rig too: a unit rotation, the rig\'s own scale, its fist on the secondary grip, wrapped around the handle', () => {
+  // the live two-handed hold (spin, slam, kick, block, guard): the off hand's rotation came from a matrix that
+  // carried the rig's scale (and a scratch quaternion was overwritten mid-expression): a non-unit rotation
+  // that blew the hand up about six times and threw it off the handle
+  for (const scale of [1, 2.75]) {
+    const { model, bones } = rig();
+    model.scale.setScalar(scale); model.updateMatrixWorld(true);
+    const def = { ...DEF, fist: { clip: 'Heavy', from: 0.2, to: 1.0, frames: 3 }, grips: { default: { primary: 0.47, secondary: 0.27 } } };
+    const G = fitGrips(def, bones, { Heavy: () => model.updateMatrixWorld(true) });
+    const grip = G.default;
+    const spec = { side: 'Right', palm: [0.05, 1.27, 0.26], aim: [0.25, 0.85, 0.3], roll: 0, pole: [-0.6, -0.3, 0.6] };
+    assert.ok(poseArmForWeapon(bones, spec, grip, model, 1, DEF.grip.inset));
+    const gripM = bones.RightHand.matrixWorld.clone().multiply(new THREE.Matrix4().compose(grip.position, grip.quaternion, V3(1, 1, 1)));
+    const target = V3(0, grip.secondary * DEF.sizeFactor, 0).applyMatrix4(gripM);
+    // the geometry: the secondary grip well within the left arm's length (shoulder to wrist, plus the fist)
+    const sh = bones.LeftArm.getWorldPosition(V3(0, 0, 0)), el = bones.LeftForeArm.getWorldPosition(V3(0, 0, 0)), wr = bones.LeftHand.getWorldPosition(V3(0, 0, 0));
+    const armLen = sh.distanceTo(el) + el.distanceTo(wr);
+    assert.ok(target.distanceTo(sh) < 0.9 * armLen, `x${scale}: the handle within reach (${target.distanceTo(sh)} of ${armLen})`);
+    const reach = offHandToGrip(bones, bones.RightHand, grip, grip.secondary, def, 1, [], 'Left');
+    model.updateMatrixWorld(true);
+    assert.ok(reach < 0.97, `x${scale}: the IK reached it (${reach})`);
+    const q = bones.LeftHand.quaternion;
+    assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-6, `x${scale}: a unit rotation (|q| ${Math.hypot(q.x, q.y, q.z, q.w)})`);
+    const s = bones.LeftHand.getWorldScale(new THREE.Vector3());
+    assert.ok(Math.abs(s.x - scale) < 1e-3 && Math.abs(s.y - scale) < 1e-3 && Math.abs(s.z - scale) < 1e-3, `x${scale}: the hand keeps the rig's scale (${s.toArray()})`);
+    const fist = bones.LeftHand.localToWorld(grip.off.centre.clone());
+    assert.ok(fist.distanceTo(target) < 0.006 * scale, `x${scale}: the fist on the secondary grip (${fist.distanceTo(target)})`);
+    const qL = bones.LeftHand.getWorldQuaternion(new THREE.Quaternion()).multiply(grip.off.quaternion);
+    const qW = bones.RightHand.getWorldQuaternion(new THREE.Quaternion()).multiply(grip.quaternion);
+    assert.ok(qL.angleTo(qW) < 0.01, `x${scale}: the hand wrapped around the handle (off by ${qL.angleTo(qW)} rad)`);
+  }
+});
+
+/** A scaled rig holding the sword in its right hand at `spec`; the weapon attached in its default grip. */
+function holding(spec, scale = 2.75) {
+  const { model, bones } = rig();
+  model.scale.setScalar(scale); model.updateMatrixWorld(true);
+  const def = { ...DEF, fist: { clip: 'Heavy', from: 0.2, to: 1.0, frames: 3 }, grips: { default: { primary: 0.47, secondary: 0.27 } } };
+  const G = fitGrips(def, bones, { Heavy: () => model.updateMatrixWorld(true) });
+  const weapon = new Weapon(def, prop(), G);
+  weapon.attach({ bones, scale }, 'default', true);
+  assert.ok(poseArmForWeapon(bones, { side: 'Right', pole: [-0.6, -0.3, 0.6], roll: 0, ...spec }, G.default, model, 1, DEF.grip.inset));
+  model.updateMatrixWorld(true);
+  return { model, bones, weapon, grip: G.default, scale };
+}
+const armOf = (bones, side) => ['Arm', 'ForeArm', 'Hand'].map((n) => bones[side + n]);
+const lengths = (bones, side) => { const [a, e, h] = armOf(bones, side).map((b) => b.getWorldPosition(V3(0, 0, 0))); return [a.distanceTo(e), e.distanceTo(h), a.distanceTo(h) / (a.distanceTo(e) + e.distanceTo(h))]; };
+
+/** The arm's rest for twist care, from the rig's own starting pose (as armRest reads it off a skinned mesh's bind). */
+const restOf = (bones, side) => ({ upper: bones[side + 'Arm'].quaternion.clone(), lower: bones[side + 'ForeArm'].quaternion.clone(), hand: bones[side + 'Hand'].quaternion.clone(),
+  au: bones[side + 'ForeArm'].position.clone().normalize(), aF: bones[side + 'Hand'].position.clone().normalize(), aH: bones[side + 'HandMiddle1'].position.clone().normalize(), hinge: V3(1, 0, 0) });
+
+for (const care of [false, true]) test(`two hands on a handle out of the off arm's reach${care ? ' (with twist care: the rests known)' : ''}: the sword moves just enough, keeps its angle, both fists on it, both elbows bent`, () => {
+  // the sword held out to his right (the spin's slash, a one-handed clip): the left hand cannot reach it as it is
+  const H = holding({ palm: [-0.62, 1.2, 0.3], aim: [-0.9, 0.2, 0.3] });
+  const { bones, weapon, grip, scale } = H;
+  const st = care ? { comfort: { lead: 0.95, off: 0.9 }, restL: restOf(rig().bones, 'Left'), restR: restOf(rig().bones, 'Right') } : { comfort: { lead: 0.95, off: 0.9 } };
+  const qBefore = weapon.socket.getWorldQuaternion(new THREE.Quaternion());
+  const lenBefore = [...lengths(bones, 'Left').slice(0, 2), ...lengths(bones, 'Right').slice(0, 2)];
+  const sh = bones.LeftArm.getWorldPosition(V3(0, 0, 0));
+  assert.ok(weapon.secondaryGrip().distanceTo(sh) > (lenBefore[0] + lenBefore[1]) * 1.2, 'out of reach to begin with');
+  const r = holdTwoHanded(weapon, bones, 1, st);
+  H.model.updateMatrixWorld(true);
+  assert.ok(r && r.shift > 0.05 * scale, `the sword moved toward him (${r && r.shift})`);
+  assert.ok(weapon.socket.getWorldQuaternion(new THREE.Quaternion()).angleTo(qBefore) < 1e-5, 'its angle is the animation\'s');
+  const fist = bones.LeftHand.localToWorld(grip.off.centre.clone());
+  assert.ok(fist.distanceTo(weapon.secondaryGrip()) < 0.01 * scale, `the off fist on the secondary grip (${fist.distanceTo(weapon.secondaryGrip())})`);
+  const fistR = bones.RightHand.localToWorld(grip.centre.clone());
+  assert.ok(fistR.distanceTo(weapon.point(grip.primary)) < 0.01 * scale, 'the lead fist on the primary grip');
+  const [la, lb, lr] = lengths(bones, 'Left'), [ra, rb, rr] = lengths(bones, 'Right');
+  assert.ok(lr <= 0.9 + 0.01 && rr <= 0.95 + 0.01, `both elbows bent (reach ${lr.toFixed(3)} / ${rr.toFixed(3)})`);
+  [la, lb, ra, rb].forEach((x, i) => assert.ok(Math.abs(x - lenBefore[i]) < 1e-6 * scale, 'no bone stretched'));
+  for (const b of [...armOf(bones, 'Left'), ...armOf(bones, 'Right')]) assert.ok(Math.abs(b.quaternion.length() - 1) < 1e-6, `${b.name}: a unit rotation`);
+  const axisW = V3(0, 1, 0).applyQuaternion(weapon.socket.getWorldQuaternion(new THREE.Quaternion()));
+  const axisL = V3(0, 1, 0).applyQuaternion(bones.LeftHand.getWorldQuaternion(new THREE.Quaternion()).multiply(grip.off.quaternion));
+  assert.ok(axisW.dot(axisL) > 0.9999, 'the off fist wraps the handle along its axis');
+  // the off elbow bends down and out, not up
+  const [s0, e0, h0] = armOf(bones, 'Left').map((b) => b.getWorldPosition(V3(0, 0, 0)));
+  assert.ok(e0.y < (s0.y + h0.y) / 2, 'the off elbow below the shoulder-wrist line');
+});
+
+test('two hands on a handle already within reach: the sword stays where the animation put it', () => {
+  const H = holding({ palm: [0.05, 1.27, 0.26], aim: [0.25, 0.85, 0.3] });
+  const p0 = H.weapon.point(0.5).clone();
+  const r = holdTwoHanded(H.weapon, H.bones, 1, {});
+  H.model.updateMatrixWorld(true);
+  assert.ok(r.shift < 1e-6 && H.weapon.point(0.5).distanceTo(p0) < 1e-6, 'not moved');
+  const fist = H.bones.LeftHand.localToWorld(H.grip.off.centre.clone());
+  assert.ok(fist.distanceTo(H.weapon.secondaryGrip()) < 0.01 * H.scale, 'the off fist on its grip');
+});
+
+test('a partial hold blends from the animation: half way, the off hand is on its way to the handle', () => {
+  const A = holding({ palm: [0.05, 1.27, 0.26], aim: [0.25, 0.85, 0.3] });
+  const start = A.bones.LeftHand.localToWorld(A.grip.off.centre.clone());
+  const goal = A.weapon.secondaryGrip().clone();
+  holdTwoHanded(A.weapon, A.bones, 0.5, {});
+  A.model.updateMatrixWorld(true);
+  const half = A.bones.LeftHand.localToWorld(A.grip.off.centre.clone());
+  const total = start.distanceTo(goal);
+  assert.ok(total > 0.1 && half.distanceTo(goal) < total * 0.85 && half.distanceTo(start) < total * 0.85, `between (${half.distanceTo(start).toFixed(3)} / ${half.distanceTo(goal).toFixed(3)} of ${total.toFixed(3)})`);
 });

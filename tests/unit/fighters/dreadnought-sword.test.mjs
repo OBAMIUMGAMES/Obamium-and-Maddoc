@@ -97,14 +97,17 @@ test('SWORD tapped: the chop (Attack clip), one attack per press; held: the slam
 
 test('the spin sweeps the blade: enemies in its path are struck once each, with the weapon\'s damage; a still blade hurts nobody', () => {
   const { f, world } = setup(true);
-  const near = enemy(-0.5, 3.0), far = enemy(1.1, 3.4), aside = enemy(0, 6.5); // the fake spin sweeps across the front, the blade ahead of the hand
+  // the fake spin turns his body a full circle with the blade held out at his chest's height (Toaku-sized targets: the
+  // fake's arms are not the model's; the model's own coverage of short Bohrok is measured on the real mesh)
+  const near = enemy(-0.5, 3.0, 3.6), far = enemy(1.1, 3.4, 3.6), aside = enemy(0, 7.5, 3.6);
   world.enemies.push(near, far, aside);
-  run(f, world, secs(2.5), { punch: true });
+  run(f, world, secs(1.2), { punch: true }); // the blade's active sweep (the combo counter lapses 2.2 s after the last hit)
+  assert.ok(f.combo >= 2, `the hits count for the combo (${f.combo})`);
+  run(f, world, secs(1.3));
   assert.equal(near.hits, 1, 'the near one, once');
   assert.equal(far.hits, 1, 'the one on the other side of the sweep, once');
   assert.equal(aside.hits, 0, 'the one beyond the blade');
   assert.equal(world.log.hits[0].dmg, S.light.hits[0].damage);
-  assert.ok(f.combo >= 2, 'the hits count for the combo');
   // standing against an enemy with the sword out: nothing
   const s2 = setup(true);
   s2.world.enemies.push(enemy(0, 2.2));
@@ -239,7 +242,7 @@ test('INSATIABLE DOMINION while armed: the scream, the aura, sword damage x1.5',
   f.meter = C.rage.max;
   const st = run(f, world, secs(2.5), { special: true });
   assert.ok(st.includes('scream') && f.rageT > 0 && f.raging);
-  world.enemies.push(enemy(0, 3.2));
+  world.enemies.push(enemy(0, 3.2, 3.6));
   run(f, world, secs(2.5), { punch: true });
   assert.equal(world.log.hits[0].dmg, Math.round(S.light.hits[0].damage * C.rage.damageMul));
 });
@@ -269,4 +272,64 @@ test('a hit taken while armed hurts and puts him in the guard; a cinematic reset
   assert.ok(f.stanceW > 0.5);
   f.cineReset();
   assert.ok(f.armed && f.stanceW === 0 && f.combatT === 0 && f.swing === null);
+});
+
+/** The off fist's distance from the sword's secondary grip (world m). */
+function offFistGap(f) {
+  const W = f.weapon, grip = W.grip || W.grips.default;
+  f.inst.root.updateMatrixWorld(true);
+  return f.inst.bones.LeftHand.localToWorld(grip.off.centre.clone()).distanceTo(W.secondaryGrip());
+}
+
+test('walking and running armed he carries the sword in BOTH hands, either stance; standing still in the shoulder rest the off hand lets go', () => {
+  const { f, world } = setup(true);
+  run(f, world, secs(1));
+  assert.ok(f.stanceW < 0.05 && f.ikW < 0.05, 'the shoulder rest: one hand');
+  // walking, then running, from the shoulder rest: the off hand comes onto the handle and stays there
+  run(f, world, secs(0.8), {}, { moveY: 0.4 });
+  assert.ok(f.weights.Walk > 0.5 && f.ikW > 0.95, `walking: both hands (off hand weight ${f.ikW.toFixed(2)})`);
+  assert.ok(offFistGap(f) < 0.05, `walking: the off fist on the handle (${offFistGap(f).toFixed(3)} m off)`);
+  let worst = 0;
+  for (let i = 0; i < secs(1.2); i++) { f.update(dt, { ...idle, moveY: 1 }, Math.PI, world); if (i > secs(0.4)) worst = Math.max(worst, offFistGap(f)); }
+  assert.ok(f.weights.Run > 0.5 && f.ikW > 0.95, 'running: both hands');
+  assert.ok(worst < 0.05, `running: the off fist never leaves the handle (worst ${worst.toFixed(3)} m)`);
+  // stopping: back in the shoulder rest, the off hand lets go - eased, not dropped
+  const w = [];
+  for (let i = 0; i < secs(1.5); i++) { f.update(dt, idle, Math.PI, world); w.push(f.ikW); }
+  assert.ok(w[w.length - 1] < 0.05, 'stopped in the rest: one hand again');
+  for (let i = 1; i < w.length; i++) assert.ok(Math.abs(w[i] - w[i - 1]) < 0.2, 'the off hand eases off, no snap');
+});
+
+test('the spin is two-handed from the wind-up to the recovery: the off fist stays on the handle, both arms within reach', () => {
+  const { f, world } = setup(true);
+  run(f, world, secs(0.5));
+  f.update(dt, { ...idle, punch: true }, Math.PI, world);
+  let worst = 0, frames = 0, minW = 1;
+  for (let i = 0; i < secs(1.6) && f.state === 'punch'; i++) {
+    f.update(dt, idle, Math.PI, world);
+    if (f.clipT < 0.5) continue; // the off hand travelling onto the handle from the shoulder rest (~0.2 s)
+    frames++; minW = Math.min(minW, f.ikW);
+    worst = Math.max(worst, offFistGap(f));
+    assert.ok(f.holdInfo && f.holdInfo.reachL < 0.99 && f.holdInfo.reachR < 0.99, `both arms within reach, never locked straight, at ${f.clipT.toFixed(2)} (${f.holdInfo && f.holdInfo.reachL.toFixed(2)} / ${f.holdInfo && f.holdInfo.reachR.toFixed(2)})`);
+  }
+  assert.ok(frames > 30, 'the spin played');
+  assert.ok(minW > 0.95, `the off hand never lets go (least weight ${minW.toFixed(2)})`);
+  assert.ok(worst < 0.05, `the off fist on the handle throughout (worst ${worst.toFixed(3)} m)`);
+});
+
+test('no arm ever stretches: on a scaled rig every arm bone keeps a unit rotation and the rig\'s scale through every armed move', () => {
+  const { f, world } = setup(true);
+  f.inst.model.scale.setScalar(2.75); // the real model is scaled 2.75x: rotations read off scaled matrices are not rotations
+  const arms = ['Arm', 'ForeArm', 'Hand'].flatMap((n) => ['Left' + n, 'Right' + n]).map((n) => f.inst.bones[n]);
+  const check = (label) => {
+    f.inst.root.updateMatrixWorld(true);
+    for (const b of arms) {
+      const q = b.quaternion, n = Math.hypot(q.x, q.y, q.z, q.w);
+      assert.ok(Math.abs(n - 1) < 1e-6, `${label}: ${b.name} rotation of length ${n}`);
+      const s = b.getWorldScale(new THREE.Vector3());
+      assert.ok(Math.abs(s.x - 2.75) < 1e-3 && Math.abs(s.y - 2.75) < 1e-3 && Math.abs(s.z - 2.75) < 1e-3, `${label}: ${b.name} world scale ${s.toArray().map((x) => x.toFixed(3))}`);
+    }
+  };
+  const seq = [['spin', { punch: true }, {}, 2.0], ['run', {}, { moveY: 1 }, 1.0], ['kick', { kick: true }, {}, 1.6], ['block', { dodge: true, dodgeHeld: true }, { dodgeHeld: true }, 1.0], ['slam', { punch: true, punchHeld: true }, { punchHeld: true }, 0.7], ['slam release', {}, {}, 1.6]];
+  for (const [label, first, held, s] of seq) for (let i = 0; i < secs(s); i++) { f.update(dt, { ...idle, ...held, ...(i === 0 ? first : {}) }, Math.PI, world); if (i % 6 === 0) check(`${label} ${i}`); }
 });
