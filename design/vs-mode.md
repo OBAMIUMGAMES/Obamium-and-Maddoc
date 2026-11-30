@@ -270,12 +270,12 @@ emulation, the real models, clips and arena (`dist/`); a harness steps the game 
 - **INFERNO SLAM cinematic** (0.18.0, evidence `156`–`161`, `design/ultimates.md` §10), all with 0 page errors:
   - **PvC:** a Toaku player walks up and punches CPU Super Tahu (two presses). The punch that lands starts
     `ULTIMATE_COUNTER` and the cinematic: the attacker is pinned and stays frozen where he stood (the same
-    position at every sample) until the white-out. `MATCH_FINISHED` comes once, at the outcome event (7.5 s in), then at 15.3 s
+    position at every sample) until the white-out. `MATCH_FINISHED` comes once, at the outcome event (7.5 s in), then at 12.5 s
     the gold screen with REMATCH / CHARACTER SELECTION / MAIN MENU.
   - **REMATCH afterwards:** `FIGHTING` again, nothing frozen, every overlay cleared, the HUD classes back, and
     the space scene rebuilt for the new match.
-  - **CPU VS CPU** Dreadnought vs Super Tahu: the CPU attacks after 3.5 s. The cinematic runs 15.2 s, then
-    `MATCH_FINISHED` (fighter 1 wins) and the victory screen.
+  - **CPU VS CPU** Dreadnought vs Super Tahu: the CPU attacks after 2.9 s. The cinematic runs 12.43 s, with
+    `MATCH_FINISHED` once at 7.43 s (fighter 1 wins), then the victory screen ("DREADNOUGHT attacked first.").
 
 ## Needs an Android device
 
