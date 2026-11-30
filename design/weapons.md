@@ -44,6 +44,14 @@ The pieces, all reusable:
   hand closes on the secondary grip, its fist wrapped round the handle and rolled about it so the wrist sits on
   the shoulder's side straight with the forearm, the elbow down and out (`pole`). Blended by a weight on a
   smoothstepped ramp: the off hand is seen travelling to the handle and arrives exactly.
+- The **sword driver** (`src/js/dreadnought.js` `swordDrive`): the lead arm by IK (`poseArmForWeapon`) to a pose of the
+  sword given in a frame at the chest bone that follows the chest's turn (all of it for the spin, 30 % for the carry)
+  and none of its lean; with `autoRoll` the blade is turned about its own axis in the fist each frame for the
+  straightest wrist (a roll keeps the blade's line; only some let the hand lie along the forearm), pulled toward the
+  keyed roll and last frame's so it never flips; a driven move that ends lets go over `driveRelease` s. Forward-right
+  and back past the left hip are the only blade directions across the forearms (a scan of every direction at the
+  spin's wind-up, slash and follow-through); the second would carry the blade through his own hips, so the spin holds
+  the first and lets the body's turn sweep it round.
 - `armIk.js`: `placeHandIK()` places a hand whose world rotation is decided, exactly, in one solve (its offset
   turned **and scaled** before the wrist is solved); `naturalHandIK()` builds the arm the way a body bends — the
   elbow a hinge about the forearm's own +X (measured on the clips), the upper arm rolled so it bends in the arm's
@@ -144,7 +152,7 @@ perception and the HUD need no new cases):
 
 | Move | Clip | Numbers |
 |---|---|---|
-| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed sweep keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade level a little below his waist line, cocked to his left while his body turns, whipped across the front and carried on round to his right, then raised back toward the guard; the blade swept over clip 0.40–1.35 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
+| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed hold keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade held out before him to his right, level a little below his waist line, carried round him by the clip's full-body turn, with a whip further out and lower at the slash, then raised toward the guard and let go into the stance; the blade swept over clip 0.40–1.35 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
 | SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s; released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s (a purple shockwave striking everyone within 3.4 m, the sand cracked); then the clip's last frame is **held 0.5 s** (`recover`: nothing can start) | 78 damage, reach 5.6 m, knockback 16, lift 13 (launches / knocks down); the impact 36 / 14 / 8; cooldown 3.2 s |
 | KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands before him (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
 | BLOCK (hold) | a baked braced stance (`SwordBlock`: knees bent, feet wide, the torso leaning in, the blade a diagonal wall before his chest with its flat to the enemy, both hands on the handle, breathing); a procedural flinch on every blow taken | below |
@@ -152,10 +160,11 @@ perception and the HUD need no new cases):
 | INSATIABLE DOMINION | as before; ×1.5 on every sword blow | — |
 | Victory (VS) | Sword_Shout's first 2.5 s: the sword raised, the roar; the results wait for it | — |
 
-**The spin's coverage, measured** (the lab, rings of eight passive Bohrok around him, one tap): at 2.6 m and
-3.5 m **every direction is struck, behind him included**; at 4.5 m the front, both sides and the front diagonals;
-at 5.5 m the front. (0.17.0, with the clip's own arms, struck only within ±60° of his facing: the clip carried
-the sword overhead through the turn.)
+**The spin's coverage, measured** (the lab, rings of eight passive Bohrok around him, one tap): at 2.6 m **every
+direction is struck, behind him included**; at 3.5 m seven of eight (all but the front-right diagonal); at 4.5 m
+six (not directly behind, not the front-right); at 5.5 m the front. (0.17.0, with the clip's own arms, struck only
+within ±60° of his facing: the clip carried the sword overhead through the turn.) The blade never passes through
+his own body (no body vertex inside the blade's box on any frame of the spin, the walk or the run).
 
 **BLOCK** (`CONFIG.dreadnought.sword.block`; armed only — unarmed he keeps his dive roll): **hold** the
 button: the guard comes up over ~0.23 s and stays while the button is down (a tap: at least 0.15 s, then
@@ -234,7 +243,9 @@ DOMINION; it never grabs, rolls nor punches bare-handed. At the knockout the con
 camera button leave the screen for the winner's moment. No collectable swords are placed in VS arenas.
 Keyboard: 1 WITHOUT, 2 WITH, Esc back.
 
-CPU VS CPU, 8 seeds each (0.17.0, final values): armed vs Toaku 6-2 (6 blocks, 0 grabs, 0 rolls, avg 52 s),
+CPU VS CPU, 8 seeds each (0.17.1, the two-handed spin): armed vs Toaku 6-2 (avg 61 s), armed vs the unarmed
+Dreadnought 3-5 (was 2-6), armed mirror 7-1 (a mirror: slot noise), unarmed vs Toaku 7-1 with the very same
+numbers as 0.17.0 (the unarmed moveset untouched). Before it, 0.17.0: armed vs Toaku 6-2 (6 blocks, 0 grabs, 0 rolls, avg 52 s),
 armed vs the unarmed Dreadnought 2-6 (the grappler's 25 throws all landed — the armed CPU was mid-attack
 each time, and a started attack is never cancelled; the lost rounds were close, ~505 of 600 dealt), armed
 mirror 3-5 (10 / 13 blocks, avg 32 s), unarmed vs Toaku 7-1 — unchanged by the overhaul. Raising the
@@ -262,11 +273,16 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
    `tests/unit/vs/weapon-variants.test.mjs` show the patterns (fake rigs with finger bones, a sword arc on
    the fake mixer so sweeps land).
 
-## Tests (43, in `npm test`)
+## Tests (54, in `npm test`)
 
-- `anim/arm-ik` (5): the wrist on reachable targets, straightening toward unreachable ones, a hand's point
-  placed, blends, world-space bone rotation.
-- `weapons/weapon` (14): hand frames; the fist fitted from curled fingers (axis, centre, radius; straight
+- `anim/arm-ik` (10): the wrist on reachable targets, straightening toward unreachable ones, a hand's point
+  placed (on a 2.75×-scaled rig too: the offset scaled), a hand with a decided rotation placed exactly, blends,
+  world-space bone rotation, the pole-plane elbow, the smallest move into two balls (against brute force), twist
+  care (the worst twist less than a plain solve from an animated arm, the wrist's twist shared).
+- `weapons/weapon` (19): the off hand on a scaled rig (a unit rotation, the rig's scale, the fist on the secondary grip,
+  wrapped round the handle — the 0.17.0 bug, watched failing first); two hands on a handle out of reach (the sword
+  moved just enough, its angle kept, both fists on it, both elbows bent, no bone stretched, a hanging off elbow —
+  with and without twist care) and within reach (not moved); a partial hold blends; hand frames; the fist fitted from curled fingers (axis, centre, radius; straight
   fingers fall back to the hand convention); the socket from the fist (grip at the centre, blade along the
   axis, edge along the knuckles, edgeSign, tweak); one orientation for every grip, sliding along the handle,
   the off hand's socket; the weapon in the hand (eased between grips, never a snap; detached clean); a capture
@@ -274,7 +290,11 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
   / aside / beyond / over a short enemy's head / under a flyer / substepped; a low sweep catches a short one),
   every enemy once, knocked outward, a still blade never hurts; the curved trail; the pickup in the ground;
   manifest spots; attraction and area strikes; an arm posed onto a weapon.
-- `fighters/dreadnought-sword` (12): equipping keeps health / meter / cooldowns and tells the HUD; no grab while
+- `fighters/dreadnought-sword` (15): walking and running armed both hands carry the sword (either stance), the off
+  hand lets go at rest, eased; the spin two-handed from the wind-up to the recovery (the off fist on the handle, no
+  arm locked straight); no arm bone ever gets a non-unit rotation or loses the rig's scale through the spin, the run,
+  the kick, the block and the slam on a 2.75× rig (all three watched failing on 0.17.0); equipping keeps health /
+  meter / cooldowns and tells the HUD; no grab while
   armed (unarmed still grabs); tap = the spin, never the slam; hold = the slam, never a spin first; the spin
   sweeps several enemies once each with the sword's damage and a still blade hurts nobody; the slam launches
   and its impact strikes around the point; the armed cooldowns; the kick kept; BLOCK: a hold raises the guard
@@ -289,7 +309,9 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
 - `vs/weapon-variants` (4): a mirror match with one armed slot (own moveset and personality each); the armed
   CPU never presses GRAB and spins, slams and kicks; the spin lands on Toaku in a duel; the armed CPU meets an
   attack it sees with the BLOCK held, never a roll, and lets go once the blow has passed.
-- `vs/ai`, `vs/dodge` and the rest of the suite (368 in all) run unchanged, with the diminishing hitstun in force.
+- `vs/ai`, `vs/dodge` and the rest of the suite (381 in all) run unchanged, with the diminishing hitstun in force.
+  The fake Dreadnought turns its hips through the spin as the real clip does (the chest's yaw measured on it) and has
+  arms of the model's proportions, so the driven sword sweeps round it as in the game.
 
 ## Limits
 
@@ -297,11 +319,14 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
   gait keeps the walking_2 / Run_03 legs with the carry held over them by the sword driver; the victory is the
   first 2.5 s of Sword_Shout; the idle, the guard and the block are baked poses from his skeleton (arm IK), not
   clips; the spin's arms are procedural (keyed in config) over the upload's legs and body turn.
-- Skin under the two-handed poses: the share of arm skin edges compressed below 70 % of their rest length peaks
-  at ~11–12 % in the spin's slash and ~4–7 % in the carry — the same as the model's own two-handed clip (the
-  slam's right arm: 10.5 % in 0.17.0) and above the unarmed punches (≤ 4 %): this auto-rigged model pinches at
-  the shoulders whenever both arms reach across the body; the IK no longer adds twist to it (shoulder twist in
-  the spin ≤ 50°, was 120°).
+- Skin under the two-handed poses (every triangle edge of both arms against its bind length, worst frame): at most
+  **8.3 % of the edges compressed below 70 %** in any armed move (spin 8.0 / 8.2 %, run 7.7 / 4.7, walk 6.3 / 3.6,
+  guard 4.2 / 3.9, block 5.6 / 2.0, kick 5.3 / 8.3, slam 3.3 / 8.3 — left / right) and at most **1.7 % stretched past
+  1.35×**; the unarmed punches reach 4.2 %, the shipped 0.17.0 slam 10.5 %, and 0.17.0's left arm had 30–35 %
+  stretched. What pinch remains is this auto-rigged model's shoulders whenever both arms reach across the body.
+- The off hand's wrist still bends 90–110° off the forearm's line for a few frames of the spin's wind-up (the model's
+  own clips stay under ~70°): the hand's roll round the handle is chosen for the straightest wrist the grip allows;
+  in close renders it reads as a fist closed on the handle.
 - The dodge is gone while armed by design; without a grab or a roll the armed duellist leans on reach, the
   block and the slam's knockdown. Balance against a grappler is tuned by CPU VS CPU runs, not by play on a phone.
 - Frame rate on a phone, the feel of the hold-to-block on touch, and the look on a real GPU remain untested here.
@@ -309,6 +334,8 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
   0.30 → 0.31 ms/frame unarmed and 0.37 → 0.33 ms armed (p95 ≤ 1.0 ms; one earlier armed run read 0.54 with a
   commit running beside it), horde step+render 1.2 ms (p95 2.5) in both, 22 / 24 draw calls, 38 / 39
   shader programs, no growth in geometries or textures over three selection cinematics. The sword's cost
-  per frame (two IK passes, the blade sweep, the trail) is within the noise of the measurement.
+  per frame (two IK passes, the blade sweep, the trail) is within the noise of the measurement. 0.17.1 (the
+  two-handed hold, the driver, twist care) against 0.17.0, same harness: armed duel logic 0.38 → 0.45 ms/frame
+  (p95 1.0 → 1.3), unarmed 0.27 → 0.28; draw calls and programs unchanged.
 - The rest pose is a clearance-searched approximation of the reference: the reference's sword is far longer
   than the model's, so the blade ends above and behind his head rather than far out to his left.

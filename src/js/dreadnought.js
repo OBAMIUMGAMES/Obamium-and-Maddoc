@@ -1313,7 +1313,7 @@ export class Dreadnought extends ClipFighter {
       this.autoRoll(sp, C.autoRoll, 'carry');
       return D;
     }
-    this.rollState = null; // the driver is idle: the next move starts its roll afresh
+    if (!(this.driveOut > 0.002)) this.rollState = null; // the driver is idle: the next move starts its roll afresh
     return null;
   }
 
@@ -1380,8 +1380,12 @@ export class Dreadnought extends ClipFighter {
     // angle while he leans into the stride. Blended over the clip's / the layer's arms by its weight
     if (this.hold.neutral === null) this.armRests();
     const drive = this.swordDrive(st);
-    if (drive && drive.w > 0.002) {
-      poseArmForWeapon(B, drive.spec, W.grips[drive.spec.grip] || W.grip || W.grips.default, this.chestFrame(drive.follow), drive.w, W.def.grip.inset);
+    // a driven move that ends lets go over `driveRelease` s from its last pose (never a pop back to the clip's arms)
+    if (drive) { this.driveOut = drive.w; this.driveFollow = drive.follow; } else this.driveOut = Math.max(0, (this.driveOut || 0) - (this.cfg.sword.driveRelease ?? 6) * dt);
+    const dw = drive ? drive.w : this.driveOut;
+    if (dw > 0.002) {
+      const sp = this.drive.spec;
+      poseArmForWeapon(B, sp, W.grips[sp.grip] || W.grip || W.grips.default, this.chestFrame(drive ? drive.follow : this.driveFollow), dw, W.def.grip.inset);
       this.root.updateMatrixWorld(true);
     }
     // a blocked blow's flinch: the torso gives back and the arms compress toward the body for `recoil.time` s

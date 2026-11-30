@@ -543,7 +543,7 @@ export const CONFIG = {
       // sweep at his waist is over a Bohrok's head) - a blade raised higher than that passes over harmlessly
       light: {
         start: 0.25, speed: 1.3, window: 0,
-        hits: [{ end: 2.05, impact: 0.40, active: [0.40, 1.35], damage: 38, reach: 5.5, arc: 6.3, knockback: 11, lift: 0, top: 1.3, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [0.36, 1.45], spin: true }],
+        hits: [{ end: 2.05, impact: 0.32, active: [0.32, 1.62], damage: 38, reach: 5.5, arc: 6.3, knockback: 11, lift: 0, top: 1.3, hand: 'RightHand', pad: 0.45, bottom: 1.1, trail: [0.30, 1.66], spin: true }],
         // THE TWO-HANDED SWEEP (src/js/dreadnought.js swordDrive). The clip's legs, hips and 360-degree turn are kept;
         // its arms are not - they were made for a one-handed axe (the left hand lets go mid-spin, the blade rides high
         // through the turn). The sword follows this path in his chest's frame instead (`follow` 1: the frame turns with
@@ -555,18 +555,21 @@ export const CONFIG = {
         // two blade directions in which a wrist can stay straight (a scan of every direction at the wind-up, the slash and
         // the follow-through; the other, back past his left hip, would carry the blade through his own hips on the way
         // round); the keys' `roll` is a preference: the driver turns the blade in the fist each frame for the straightest
-        // wrist (autoRoll). The off hand closes on the handle (holdTwoHanded)
+        // wrist (autoRoll). The path holds to the clip's end (the axe clip's own last pose would put the blade through his
+        // pauldron) and the driver lets go over `release` s as the stance takes over. The off hand closes on the handle
+        // (holdTwoHanded)
         path: {
           follow: 1, grip: 'default', pole: [-0.7, -0.7, -0.1], autoRoll: { prefer: 0.15, keep: 0.6 },
           keys: [
             { t: 0.25, w: 0, palm: [-0.02, -0.12, 0.38], aim: [-0.633, 0.174, 0.754], roll: 0.8 },
+            { t: 0.32, w: 1, palm: [-0.04, -0.18, 0.44], aim: [-0.740, -0.100, 0.665], roll: 1.3 },
             { t: 0.40, w: 1, palm: [-0.04, -0.20, 0.46], aim: [-0.759, -0.139, 0.637], roll: 1.4 },
             { t: 0.84, w: 1, palm: [-0.04, -0.20, 0.46], aim: [-0.807, -0.174, 0.565], roll: 1.5 },
             { t: 0.95, w: 1, palm: [-0.06, -0.24, 0.50], aim: [-0.937, -0.242, 0.251], roll: 1.57 },
             { t: 1.07, w: 1, palm: [-0.06, -0.22, 0.50], aim: [-0.974, -0.208, 0.085], roll: 1.6 },
             { t: 1.35, w: 1, palm: [-0.08, -0.16, 0.44], aim: [-0.901, -0.105, 0.42], roll: 1.5 },
-            { t: 1.75, w: 0.8, palm: [-0.06, -0.12, 0.48], aim: [-0.148, 0.819, 0.554], roll: 0.6 },
-            { t: 2.05, w: 0, palm: [-0.06, -0.10, 0.46], aim: [-0.048, 0.94, 0.339], roll: 0.3 },
+            { t: 1.75, w: 1, palm: [-0.08, -0.16, 0.46], aim: [-0.262, 0.643, 0.72], roll: 0.8 },
+            { t: 2.05, w: 1, palm: [-0.08, -0.18, 0.44], aim: [-0.148, 0.819, 0.554], roll: 0.6 },
           ],
         },
       },
@@ -601,9 +604,11 @@ export const CONFIG = {
       // fist at shoulder height before his right breast, the blade raised up and out over his right side and tilted a
       // little back (found by a reach and clearance search over the skinned mesh). `sway`: the blade's roll (rad) and
       // lift (model units) with each step, so it rides the stride instead of floating
-      // `roll` -140 degrees: of every turn of the blade about its own axis, the one that wrings the arms least (a scan
-      // over the skinned mesh: 4% of the right arm's skin pinched against 19% at 0, the blade 13 cm from the horns)
-      carry: { grip: 'carry', follow: 0.3, palm: [-0.14, 0.04, 0.36], aim: [-0.423, 0.906, 0], roll: -2.443, pole: [-0.8, -0.6, 0.2], sway: { roll: 0.04, lift: 0.01 } },
+      driveRelease: 6, // /s: how fast the sword driver lets the arms go back to the clips when a driven move ends
+      // `roll` 150 degrees: of every turn of the blade about its own axis, the one that wrings the arms least (a scan
+      // over the skinned mesh: 3.4% of the right arm's skin pinched against 15% at the worst rolls, the blade 0.67 m
+      // clear of his head even at the run's 40-degree lean)
+      carry: { grip: 'carry', follow: 0.3, palm: [-0.14, 0.04, 0.36], aim: [-0.423, 0.906, 0], roll: 2.618, pole: [-0.8, -0.6, 0.2], sway: { roll: 0.04, lift: 0.01 } },
       // GREATSWORD BLOCK (hold BLOCK; replaces the dodge while armed): the blade held as a wall before him.
       // Frontal blows (within `angle` rad of his facing) lose `reduce.light` of their damage (`reduce.heavy`
       // for heavy ones), most of their knockback (`knockReduce`) and never stagger him; a heavy blow also

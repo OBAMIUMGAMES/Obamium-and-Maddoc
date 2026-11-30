@@ -96,7 +96,7 @@ export function fakeTahu() {
  */
 export function fakeDreadnought() {
   const s = shell('dreadnought', DREADNOUGHT_CHANNELS, { Walk: 1.167, Run: 0.8 });
-  const rig = mixamoRig(s.model, 5.2, { RightForeArm: [-1.3, 3.9, 0.2], RightHand: [-1.9, 3.6, 0.4], LeftForeArm: [0.9, 3.6, 0.3], LeftHand: [1.0, 3.2, 0.6], RightFoot: [-0.3, 0.3, 0], LeftFoot: [0.3, 0.3, 0] });
+  const rig = mixamoRig(s.model, 5.2, { RightForeArm: [-1.3, 3.9, 0.2], RightHand: [-1.9, 3.6, 0.4], LeftForeArm: [0.9, 3.6, 0.35], LeftHand: [0.85, 3.0, 0.8], RightFoot: [-0.3, 0.3, 0], LeftFoot: [0.3, 0.3, 0] });
   s.bones = rig.bones;
   const hand = s.bones.RightHand;
   const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();

@@ -63,6 +63,15 @@
   WEAPON CONFIGURATION when he is picked. Design: `design/weapons.md`.
 - **0.16.1:** the armed VS CPU hops out of hitstun (`hurtDodge` in `CONFIG.vs.ai['dreadnought:greatsword']`): a
   jab that landed before he saw it coming no longer pins him; the unarmed CPU is unchanged.
+- **THE SWORD IN BOTH HANDS (0.17.1):** the stretched off hand fixed at its root (the live IK read the sword's
+  rotation off a matrix carrying the rig's 2.75x scale: the left hand was drawn ~6x its size, 30-35% of the left
+  arm's skin stretched in every two-handed move); `holdTwoHanded` keeps both fists on the handle in the spin, the
+  slam, the kick, the block, the guard and walking / running, moving the sword only as far as both arms need (no
+  arm ever straightens toward it); walking and running he carries the sword upright in both hands (the high
+  two-handed carry, held in a chest frame that ignores the lean); the spin's one-handed axe arms replaced by a
+  two-handed hold carried round by the clip's full-body turn (every direction within 2.6 m struck, behind him included); arms built the
+  way a body bends (`naturalHandIK`: the elbow a hinge, the least twist and wrist bend, hanging elbows). Design:
+  `design/weapons.md`.
 - **DREADNOUGHT: GREATSWORD OVERHAUL (0.17.0):** one attachment transform fitted from his closed fist
   (`CONFIG.weapons.greatsword.fist`; the 0.16 hand-to-hand fit put the handle through the palm), the off hand
   turned onto the handle by IK, the shoulder-rest idle rebuilt from the reference (a clearance search over the
