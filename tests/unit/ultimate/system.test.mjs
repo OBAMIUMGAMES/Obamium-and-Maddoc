@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { body, recordingHost, system, runUntil, basicDef, dt } from './fixture.mjs';
 import { duel } from '../vs/fixture.mjs';
 import { idleInput } from '../../../src/js/vsAI.js';
+import { CONFIG } from '../../../src/js/config.js';
+import { UltimateSystem } from '../../../src/js/ultimate/ultimateSystem.js';
 
 /** A hero (side 0) with a meter of 100 against two Bohrok and a boss (side 1). */
 function arena(over = {}, heroOpts = {}) {
@@ -311,4 +313,11 @@ test('the generic clip path plays a fighter\'s own imported ultimate clip, marke
   assert.ok(poseAt >= 1.0 && poseAt < 1.0 + 2 * dt, `the marker on the clip's own clock (${poseAt.toFixed(3)})`);
   assert.equal(T.state, 'idle', 'back to his stance when the clip ends');
   assert.equal(sys.running, false);
+});
+
+test('the shipped config makes INFERNO SLAM the only playable ultimate: templates and test configurations never register', () => {
+  const sys = new UltimateSystem(CONFIG.ultimates);
+  assert.deepEqual(Object.keys(sys.defs), ['infernoSlam']);
+  assert.ok(Object.keys(CONFIG.ultimates).filter((k) => k.startsWith('_')).length >= 2, 'the templates are in the config, unregistered');
+  assert.ok(!Object.values(CONFIG.ultimates).some((d) => d && d.id === 'testStandard') && !('testStandard' in CONFIG.ultimates), 'the internal standard test configuration is not in the game');
 });

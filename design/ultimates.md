@@ -239,7 +239,7 @@ Measured in the headless harness (SwiftShader: relative numbers, not a phone):
 
 Frame rate on a phone is **not measured**.
 
-## 10. Tests (51 new; 432 total passing)
+## 10. Tests (52 new; 433 total passing)
 
 - `timeline` (9): time, markers at any speed, progress, chains, durations, stalls, a held clock.
 - `director` (11): framing a 3.6 m and a 5.2 m fighter alike, floor, wall reach, occlusion, bodies, blends, cuts,
@@ -247,10 +247,11 @@ Frame rate on a phone is **not measured**.
   frame, and the camera is pushed out of a pillar. The side-offset and both scenery tests were watched failing
   on the director without the fix.
 - `targeting` (4).
-- `system` (19): requirements, one at a time, selective freezing, damage on the marker frame and only once,
+- `system` (20): requirements, one at a time, selective freezing, damage on the marker frame and only once,
   multi-hit and over time, standard restoration, the special result once and after the sequence, watchdog,
   errors, abort, suppressed hits, hit-stop and slow motion, signals, CPU use, mirror matches, attraction, the
-  imported-clip path on a real fighter.
+  imported-clip path on a real fighter, and the shipped config registering INFERNO SLAM only (the templates and the
+  internal test configuration never playable; mutation-checked by removing the registry's filter).
 - `vs-inferno` (8): unchanged activation, the frozen opponent, the impact frame, the intact move, one result after
   the planet, no interruption, restart cleanup, exclusivity.
 
