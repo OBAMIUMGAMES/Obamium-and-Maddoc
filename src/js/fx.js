@@ -276,23 +276,43 @@ export function createFx(scene, camera, overlay) {
     el.style.display = 'none';
     el.appendChild(document.createElement('span'));
     overlay.appendChild(el);
-    nums.push({ el, x: 0, y: 0, z: 0, t: 0, life: 0, live: false });
+    nums.push({ el, x: 0, y: 0, z: 0, t: 0, life: 0, live: false, numeric: false, value: 0, kind: '' });
   }
   let ni = 0;
   const v3 = new THREE.Vector3();
-  /** Floating damage number. kind: '' | 'big' (heavy hit) | 'small' (rapid) | 'tiny'; big values get 'crit'. */
-  function damageNumber(at, value, kind = '') {
-    if (!nums.length) return;
-    const n = nums[ni = (ni + 1) % nums.length];
+  // Clutter: a numeric hit this soon (s) and this close (m) to a live number joins it (the two values add up
+  // and the number pops again) instead of stacking a second one — the slam's blade and its shockwave on one
+  // body, a spin's touch and the trail's. Rapid 'small' / 'tiny' streams (MACHINEGUN IMPACT) keep their own.
+  const NUM_MERGE = { within: 0.35, dist: 1.2, rise: 1.5 };
+  /** Set a pooled number's look and restart its pop-in. */
+  function showNum(n, value, kind) {
     const crit = typeof value === 'number' && value >= 30;
     n.el.className = 'dmg ' + kind + (crit ? ' crit' : '');
     n.el.firstChild.textContent = value;
     n.el.style.display = '';
     // restart the CSS pop-in animation on the reused element
     n.el.style.animation = 'none'; void n.el.offsetWidth; n.el.style.animation = '';
-    n.x = at.x + (Math.random() - 0.5) * 0.6; n.y = at.y; n.z = at.z; n.t = 0;
+    n.t = 0;
     n.life = kind === 'small' ? 0.55 : crit || kind === 'big' ? 1.0 : 0.8;
     n.live = true;
+  }
+  /** Floating damage number. kind: '' | 'big' (heavy hit) | 'small' (rapid) | 'tiny'; big values get 'crit'. */
+  function damageNumber(at, value, kind = '') {
+    if (!nums.length) return;
+    const numeric = typeof value === 'number';
+    if (numeric && kind !== 'small' && kind !== 'tiny') {
+      for (const m of nums) {
+        if (!m.live || !m.numeric || m.t > NUM_MERGE.within) continue;
+        if (Math.hypot(m.x - at.x, m.z - at.z) > NUM_MERGE.dist || Math.abs(m.y - at.y) > NUM_MERGE.rise) continue;
+        m.value += value;
+        showNum(m, m.value, m.kind === 'big' || kind === 'big' ? 'big' : kind);
+        return;
+      }
+    }
+    const n = nums[ni = (ni + 1) % nums.length];
+    n.x = at.x + (Math.random() - 0.5) * 0.6; n.y = at.y; n.z = at.z;
+    n.numeric = numeric; n.value = numeric ? value : 0; n.kind = kind;
+    showNum(n, value, kind);
   }
 
   function update(dt) {

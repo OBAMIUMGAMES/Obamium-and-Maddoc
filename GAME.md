@@ -70,7 +70,9 @@
   `node tools/build-character.mjs assets/models/dreadnought.glb --keep-textures assets/models/dreadnought.glb Axe_Spin_Attack_1.glb`),
   the slam with a recovery tail, **BLOCK** (hold DODGE / Shift while armed; no roll, no grab), hitstun that
   wears off for every fighter, the armed CPU blocking, a curved blade trail, the sword standing beside the throne
-  in the WITH SWORD cinematic, the sword dropped on a knockout. Debug: `window.__game.debugWeapon(true)` (hand
+  in the WITH SWORD cinematic, the sword dropped on a knockout, damage numbers landing on one body within
+  0.35 s adding up into one total that pops on each hit (`NUM_MERGE` in `src/js/fx.js`; MACHINEGUN IMPACT's
+  stream keeps its own). Debug: `window.__game.debugWeapon(true)` (hand
   frames, grips, blade, sweep, block fan), `window.__game.lab({ dummies: [{ a, d }] })` (an isolated animation
   environment). Design: `design/weapons.md`.
 - **App icon:** `node tools/build-icons.mjs` rebuilds `android/res/mipmap-*` from `assets/branding/app-icon-source.jpg`.

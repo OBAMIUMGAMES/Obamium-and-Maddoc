@@ -89,7 +89,9 @@ Horde mode (waves, bosses, locations) is untouched.
   `dodgeHeld` kept down until the opponent's swing has passed, at most ~1.3 s, within the block's own limits).
   Hitstun wears off for every fighter (CONFIG STAGGER: blow by blow, a breather after four in a row), so a
   combination's later blows can be blocked or stepped away from. At the knockout `body.vs-ko` hides the
-  controls, the lock-on and the camera button for the winner's moment.
+  controls, the lock-on and the camera button for the winner's moment. Damage numbers landing on one body
+  within 0.35 s add up into one total that pops on each hit (a combination reads 12, 25, 39, 65 over the
+  head, not four stacked numbers; `fx.js` `NUM_MERGE`); MACHINEGUN IMPACT's rapid stream keeps its own.
 - **Victory**: after the K.O. the winner celebrates once his last exchange is over (on his feet, out of his
   move; at most `vs.victoryWait` s after `vs.victoryDelay`) — Dreadnought's roar, **Toaku's ENERGY OVERFLOW
   emote with its aura, for show** (no mode, no meter, health or cooldown change) — and the results wait for
