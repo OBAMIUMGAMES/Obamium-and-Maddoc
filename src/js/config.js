@@ -548,9 +548,9 @@ export const CONFIG = {
         // its arms are not - they were made for a one-handed axe (the left hand lets go mid-spin, the blade rides high
         // through the turn). The sword follows this path in his chest's frame instead (`follow` 1: the frame turns with
         // the chest, never leans; X his left, Y up, Z ahead, model units from the chest bone; Catmull-Rom between keys,
-        // `w` its weight over the clip's arms): both fists on the handle, the blade level a little below his waist line,
-        // held out before him to his right in both fists, the blade level a little below his waist line, while the body's
-        // full turn carries it round him (so it sweeps everything around him), with a whip further out to the right and
+        // `w` its weight over the clip's arms): the blade held out before him to his right in both fists, level a little
+        // below his waist line, while the body's full turn carries it round him (so it sweeps everything around him),
+        // with a whip further out to the right and
         // lower at the slash, then raised back toward the guard. Forward-right lies across the forearms - one of the only
         // two blade directions in which a wrist can stay straight (a scan of every direction at the wind-up, the slash and
         // the follow-through; the other, back past his left hip, would carry the blade through his own hips on the way

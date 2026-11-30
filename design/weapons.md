@@ -140,9 +140,12 @@ The reference search (souls-like two-handed greatswords, HEMA guards, game anima
 moving with a two-handed sword: the blade on the shoulder, or held up before the body in both hands (Vom Tag).
 This model's horns and pauldrons and its short arms rule the shoulder carry out (the blade crosses the right horn,
 or the left hand cannot reach the handle), so he carries it **upright before his right breast in both hands**, the
-blade up and out over his right side and tilted a little back (`sword.carry`, from a reach and clearance search
-over the skinned mesh: both elbows bent, the blade 13 cm clear of the horns; its roll about the blade the one that
-wrings the arms least). It is held by the **sword driver**: the lead arm by IK to that pose in a frame at his
+blade up and leaning 25° out over his right side (`sword.carry`, from a reach and clearance search over the skinned
+mesh: both elbows bent; its roll about the blade the one that wrings the arms least). Measured on every frame
+against the blade's own outline (its width and thickness slice by slice along it), the carry keeps the blade 0.57 m
+(walk) and 0.47 m (run) from his head and horns and at least 0.29 m from all of him but the fists on the handle; the
+nearest it comes is 8 cm from a shoulder in the first half-second of a run from standing, as the hold blends in. It
+is held by the **sword driver**: the lead arm by IK to that pose in a frame at his
 chest that follows 30 % of the chest's turn and none of its lean, so the blade keeps its angle while he leans
 20° (walk) to 40° (run) into the stride, riding each step a little (`sway`). In either stance the off hand closes
 on the handle over 0.25 s as he starts moving and lets go again when he stops in the shoulder rest.
@@ -152,7 +155,7 @@ perception and the HUD need no new cases):
 
 | Move | Clip | Numbers |
 |---|---|---|
-| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed hold keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade held out before him to his right, level a little below his waist line, carried round him by the clip's full-body turn, with a whip further out and lower at the slash, then raised toward the guard and let go into the stance; the blade swept over clip 0.40–1.35 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
+| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed hold keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade held out before him to his right, level a little below his waist line, carried round him by the clip's full-body turn, with a whip further out and lower at the slash, then raised toward the guard and let go into the stance; the blade swept over clip 0.32–1.62 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
 | SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s; released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s (a purple shockwave striking everyone within 3.4 m, the sand cracked); then the clip's last frame is **held 0.5 s** (`recover`: nothing can start) | 78 damage, reach 5.6 m, knockback 16, lift 13 (launches / knocks down); the impact 36 / 14 / 8; cooldown 3.2 s |
 | KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands before him (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
 | BLOCK (hold) | a baked braced stance (`SwordBlock`: knees bent, feet wide, the torso leaning in, the blade a diagonal wall before his chest with its flat to the enemy, both hands on the handle, breathing); a procedural flinch on every blow taken | below |
@@ -164,7 +167,10 @@ perception and the HUD need no new cases):
 direction is struck, behind him included**; at 3.5 m seven of eight (all but the front-right diagonal); at 4.5 m
 six (not directly behind, not the front-right); at 5.5 m the front. (0.17.0, with the clip's own arms, struck only
 within ±60° of his facing: the clip carried the sword overhead through the turn.) The blade never passes through
-his own body (no body vertex inside the blade's box on any frame of the spin, the walk or the run).
+his own body: measured on every frame against the blade's own outline, the spin keeps it 0.16 m or more from all of
+him but the fists on the handle (0.34 m from his head and horns), where 0.17.0's spin, with the clip's one-handed
+arms, ran it through his head, horns and shoulders (2,766 shoulder vertices inside it on one frame; evidence 155);
+the walk and the run as above.
 
 **BLOCK** (`CONFIG.dreadnought.sword.block`; armed only — unarmed he keeps his dive roll): **hold** the
 button: the guard comes up over ~0.23 s and stays while the button is down (a tap: at least 0.15 s, then
