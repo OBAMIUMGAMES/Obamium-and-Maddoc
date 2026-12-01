@@ -284,14 +284,28 @@ export const CONFIG = {
       // the GREATSWORD (`sword` below)
       SwordHeavy: 'Heavy_Hammer_Swing',    // a Mixamo two-handed slam on his rig: only the sword's grip is fitted from it (his closed fists)
       SwordShout: 'Sword_Shout',           // the armed victory: the sword raised, a roar (6.17 s, 2.5 used)
-      // the greatsword moveset, authored for this rig and this sword (tools/greatsword/build.mjs; design/greatsword-moveset.md)
-      GSIdle: 'GS_Idle',     // the combat stance, breathing (3.2 s loop)
-      GSLight1: 'GS_Light1', // the horizontal cleave (0.66 s)
-      GSLight2: 'GS_Light2', // the reverse diagonal (0.73 s)
-      GSLight3: 'GS_Light3', // the executioner's diagonal (1.05 s)
-      GSSlam: 'GS_Slam',     // CATACLYSM SLAM (1.70 s)
-      GSRoll: 'GS_Roll',     // the roll with the greatsword (0.80 s)
-      GSKick: 'GS_Kick',     // WARLORD'S REJECTION (1.15 s)
+      // THE GREATSWORD MOVESET: motion capture from the Great Sword Pack retargeted onto his rig and baked with both hands
+      // on the handle (tools/greatsword/pack.mjs; which pack clip plays what, and why: tools/greatsword/pack-clips.mjs;
+      // design/greatsword-moveset.md). The roll is the authored one (tools/greatsword/build.mjs): the pack has none
+      GSIdle: 'GS_Idle',         // the combat guard, both hands, blade forward and up (2.0 s loop) <- "great sword idle"
+      GSRest: 'GS_Rest',         // out of combat: the sword upright against his right shoulder (1.4 s loop) <- "idle (3)"
+      GSSheathe: 'GS_Sheathe',   // the guard lifted onto the shoulder (0.93 s) <- "idle (3)"
+      GSDraw: 'GS_Draw',         // the draw: off the shoulder into the two-handed guard (0.40 s) <- "draw a great sword 2"
+      GSWalk: 'GS_Walk',         // the armed walk, in place (1.37 s loop) <- "great sword walk"
+      GSRun: 'GS_Run',           // the armed run, in place (0.60 s loop) <- "great sword run (2)"
+      GSLight1: 'GS_Light1',     // the low backhand sweep (1.63 s) <- "slash (3)"
+      GSLight2: 'GS_Light2',     // the overhead diagonal cut (1.00 s) <- "slash"
+      GSLight3: 'GS_Light3',     // the finisher: a full spin into an overhead chop down before him (1.87 s) <- "high spin attack"
+      GSSlam: 'GS_Slam',         // CATACLYSM SLAM: the blade driven flat into the ground on one knee (3.47 s) <- "casting"
+      GSRoll: 'GS_Roll',         // the roll with the greatsword (0.80 s, authored)
+      GSKick: 'GS_Kick',         // WARLORD'S REJECTION: the cut into the spinning kick (1.50 s) <- "slash (2)" + "kick"
+      GSBlockIn: 'GS_BlockIn',   // the guard raised (0.50 s) <- "blocking"
+      GSBlock: 'GS_Block',       // the guard held (0.97 s loop) <- "blocking (2)"
+      GSBlockOut: 'GS_BlockOut', // the guard lowered (0.50 s) <- "blocking (3)"
+      GSBlockHit: 'GS_BlockHit', // a blow taken on the guard (0.87 s) <- "impact"
+      GSHit: 'GS_Hit',           // struck: the torso thrown back, the off hand flung off (1.27 s) <- "impact (3)"
+      GSHitHeavy: 'GS_HitHeavy', // struck hard: doubled over (1.20 s) <- "impact (2)"
+      GSPowerUp: 'GS_PowerUp',   // WARLORD RAGE armed: the sword raised, the roar (3.10 s) <- "power up"
     },
     rootMotion: ['Dodge', 'Walk', 'SwordShout'], // played in place: gameplay moves him along their hips travel (walls stop him)
     // hips over the root (the root follows their drift: the get-up's; the greatsword moves' steps and the roll's travel
@@ -301,7 +315,7 @@ export const CONFIG = {
     // he rises from a seat behind him: recentred where he ends up standing; the sword clips start a little off-centre
     // (the slam keeps its lunge and its feet where they are: played in place)
     recentre: { StandUp: 2.2, SwordHeavy: 0, GSIdle: 0, GSSlam: 0 },
-    loopClips: ['GSIdle'], // played on their own, looping
+    loopClips: ['GSIdle', 'GSRest', 'GSWalk', 'GSRun', 'GSBlock'], // played on their own, looping
     // analog movement from the virtual joystick: idle under deadZone, walking up to walkTop (speed
     // follows the stick), running from runEnter (back to walking under runExit: hysteresis) up to
     // moveSpeed at full stick. Both clips play at the rate the ground moves under the planted foot
@@ -383,75 +397,12 @@ export const CONFIG = {
           Neck: { amp: [0.012, 0, 0] }, Head: { amp: [0, 0.03, 0], phase: 1.2 },
         },
       },
-      // GREATSWORD BLOCK (hold BLOCK while armed): a wide, braced stance from the stand-up frame - knees bent,
-      // the torso leaning in - with the right arm posed by IK so the blade stands as a diagonal wall before
-      // his chest (its flat to the enemy, the tip over his left shoulder) and the left hand brought onto the
-      // handle above the right (`offHand`: arm IK onto the grip's secondary point, the fist closed); the
-      // off hand keeps meeting the handle at run time. Breathing: a braced body barely moves
-      SwordBlock: {
-        clip: 'StandUp', at: 2.2, period: 3.4,
-        edits: {
-          Spine1: [0.10, 0, 0], Spine2: [0.09, -0.05, 0], Head: [-0.08, 0.05, 0],                     // leaning into the guard, eyes up
-          LeftUpLeg: [-0.14, 0, 0.16], RightUpLeg: [-0.14, 0, -0.16],                                // feet wide, knees bent
-          LeftLeg: [0.30, 0, 0], RightLeg: [0.30, 0, 0],
-          LeftFoot: [-0.14, 0, -0.12], RightFoot: [-0.14, 0, 0.12],
-        },
-        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
-        arm: { side: 'Right', weapon: 'greatsword', grip: 'block', palm: [-0.12, 1.12, 0.40], aim: [0.6, 0.78, 0.15], roll: 0, pole: [-0.8, -0.6, 0.3], offHand: true },
-        breathe: {
-          Hips: { lift: 0.002 },
-          Spine1: { amp: [-0.006, 0, 0] }, Spine2: { amp: [-0.008, 0, 0] },
-          RightArm: { amp: [0.005, 0, 0] }, LeftArm: { amp: [0.005, 0, 0] },
-          Neck: { amp: [0.008, 0, 0] }, Head: { amp: [0, 0.02, 0], phase: 1.2 },
-        },
-      },
-      // THE CARRY (walking and running armed, in either stance): BOTH hands on the handle, the right fist at
-      // shoulder height before his right breast, the left just below it on the grip, the blade raised up and
-      // out over his right side - the high two-handed carry (Vom Tag) of HEMA and of the souls-likes' two-handed
-      // greatswords, chosen by a search over the skinned mesh (both elbows bent: reach <= 0.78; the blade 10 cm
-      // clear of the horns, the pauldron and the head; no forearm in the torso). Only its arms are used: a layer
-      // over the walk and the run (bonePoses.SwordCarryArms), the off hand closed on the grip live (holdTwoHanded)
-      SwordCarry: {
-        clip: 'StandUp', at: 2.2, period: 3.8,
-        edits: {
-          Spine1: [-0.02, 0, 0], Spine2: [-0.05, 0.08, 0], Head: [0.03, -0.06, 0],
-          LeftUpLeg: [-0.03, 0, 0.09], RightUpLeg: [-0.03, 0, -0.09],
-          LeftLeg: [0.07, 0, 0], RightLeg: [0.07, 0, 0],
-          LeftFoot: [-0.04, 0, -0.08], RightFoot: [-0.04, 0, 0.08],
-        },
-        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
-        arm: { side: 'Right', weapon: 'greatsword', grip: 'carry', palm: [-0.14, 1.42, 0.26], aim: [-0.423, 0.906, 0], roll: 0, pole: [-0.8, -0.6, 0.2], offHand: true },
-        breathe: { Hips: { lift: 0.003 } },
-      },
-      // ARMED GUARD (the two-handed combat stance for a moment after a blow or a hit): upright, feet wide, a
-      // slight crouch, both hands on the handle before his right hip with the blade pointing forward and up
-      // (the right arm by IK, the left brought onto the handle), breathing
-      SwordGuard: {
-        clip: 'StandUp', at: 2.2, period: 3.2,
-        edits: {
-          Spine1: [0.05, 0.06, 0], Spine2: [0.04, 0.06, 0], Head: [-0.04, -0.08, 0],
-          LeftUpLeg: [-0.08, 0, 0.12], RightUpLeg: [-0.08, 0, -0.12],
-          LeftLeg: [0.18, 0, 0], RightLeg: [0.18, 0, 0],
-          LeftFoot: [-0.08, 0, -0.1], RightFoot: [-0.08, 0, 0.1],
-        },
-        overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'Fingers' },
-        arm: { side: 'Right', weapon: 'greatsword', grip: 'default', palm: [-0.30, 1.00, 0.34], aim: [-0.12, 0.55, 0.83], roll: 0.35, pole: [-0.9, -0.6, 0.2], offHand: true },
-        breathe: {
-          Hips: { lift: 0.003 },
-          Spine1: { amp: [-0.008, 0, 0] }, Spine2: { amp: [-0.01, 0, 0] },
-          RightArm: { amp: [0.008, 0, 0] }, LeftArm: { amp: [0.008, 0, 0] },
-          Neck: { amp: [0.01, 0, 0] }, Head: { amp: [0, 0.025, 0], phase: 1.2 },
-        },
-      },
     },
-    // the arm poses his armed moveset layers over his gait and his kick (src/js/dreadnought.js): the arms
-    // of the two stances above, so the sword stays on his shoulder while he walks and in both hands while
-    // he kicks (the off hand then meets the handle by arm IK)
+    // the arms of the shoulder rest above (the pickup and the VS cinematic close his fist from it; the armed moveset
+    // itself is captured: CONFIG.dreadnought.sword)
     bonePoses: {
       SwordRestArms: { loop: 'SwordIdle', bones: 'Arms' },
-      SwordGuardArms: { loop: 'SwordGuard', bones: 'Arms' },
-      SwordBlockArms: { loop: 'SwordBlock', bones: 'Arms' },
-      SwordCarryArms: { loop: 'SwordCarry', bones: 'Arms' },
+      SwordGuardArms: { clip: 'GSIdle', bones: 'Arms' }, // the captured guard: both fists on the handle (the off fist when a hold is solved live)
     },
     material: { metalness: 0.55, roughness: 0.5, envMapIntensity: 0.75 },
     // attack tracking: when a melee move starts, the nearest enemy within its reach (+ lunge) in a
@@ -542,103 +493,124 @@ export const CONFIG = {
      */
     sword: {
       weapon: 'greatsword',
-      // THE GREATSWORD MOVESET (design/greatsword-moveset.md): seven clips authored for this rig and this sword
-      // (tools/greatsword/: key poses, arm IK onto the handle, both hands baked into every frame - no IK at run time
-      // once a move has blended in), all frame data in their own clip seconds. Every blow's damage is the blade's
-      // real path (SweepStrike: swept frame by frame over `active`, one hit per enemy per blow), or the kicking leg's,
-      // or the slam's ground impact. `bottom`: how far under the blade's lowest point a short enemy's head may be and
-      // still be struck (his waist-height cleave passes a metre over a Bohrok otherwise).
+      // THE GREATSWORD MOVESET (design/greatsword-moveset.md): motion capture from the Great Sword Pack retargeted onto
+      // his rig (tools/greatsword/pack.mjs; which pack clip plays what, chosen from its keyframes:
+      // tools/greatsword/pack-clips.mjs), both hands baked on the handle in every frame (no IK at run time once a move
+      // has blended in). All frame data are the clips' own seconds, measured on the baked blade's path (pack.mjs
+      // --timing); each move plays at `speed` x its capture (atkSpeed on top). Every blow's damage is the blade's real
+      // path (SweepStrike: swept frame by frame over `active`, one hit per enemy per blow), or the kicking leg's, or the
+      // slam's ground impact. `bottom`: how far under the blade's lowest point a short enemy's head may be and still be
+      // struck.
       //
-      // THE COMBO (SWORD taps): GS_Light1 horizontal cleave -> GS_Light2 reverse diagonal -> GS_Light3 executioner
-      // diagonal finisher. A press inside `queue` (clip s) is remembered; at `chain` (the follow-through pose the next
-      // hit was authored from) a remembered press starts the next hit at once. Presses before `queue[0]` are dropped
-      // (mashing does not chain), the third hit never chains, and the light attack's cooldown (cooldowns.punch) runs
-      // from the moment the string ends - a string is at most three hits. Unchained, the clip recovers into the stance;
-      // from `cancel` the stick or another move cuts that recovery short (`rollFrom`: the roll may cut in earlier).
-      // `step`: the clip's own step forward (root motion); `track`: the turn toward the target and a capped lunge if
-      // it stands beyond reach, until `trackUntil`
+      // THE COMBO (SWORD taps): GS_Light1 the low backhand sweep -> GS_Light2 the overhead diagonal cut -> GS_Light3 the
+      // spinning overhead chop, the finisher - each picks the sword up where the last leaves it (the sweep ends on his right
+      // where the cut's backswing starts; the cut ends turned left, the spin carries that turn round). A press inside `queue` (clip s)
+      // is remembered; at `chain` (that follow-through) a remembered press starts the next hit, cross-faded at `blend`.
+      // Presses before `queue[0]` are dropped (mashing does not chain), the third hit never chains, and the light
+      // attack's cooldown (cooldowns.punch) runs from the moment the string ends - a string is at most three hits.
+      // Unchained, the clip recovers into the guard; from `cancel` the stick or another move cuts that recovery short
+      // (`rollFrom`: the roll may cut in earlier). The clips' own steps are root motion; until `trackUntil` he turns
+      // toward the target, with a capped lunge if it stands beyond reach
       combo: {
         hits: [
-          { clip: 'GSLight1', end: 0.66, active: [0.13, 0.31], trail: [0.1, 0.34], queue: [0.1, 0.6], chain: 0.33, cancel: 0.45, trackUntil: 0.16,
-            damage: 20, knockback: 5, lift: 0, reach: 5.0, arc: 2.4, pad: 0.5, bottom: 1.3, hitStop: 0.035, shake: 0.18 },
-          { clip: 'GSLight2', end: 0.733, active: [0.11, 0.31], trail: [0.08, 0.34], queue: [0.08, 0.62], chain: 0.36, cancel: 0.5, trackUntil: 0.12,
+          { clip: 'GSLight1', speed: 1.3, end: 1.633, active: [0.58, 0.8], trail: [0.53, 0.84], queue: [0.3, 1.2], chain: 0.72, cancel: 1.05, trackUntil: 0.5,
+            damage: 20, knockback: 5, lift: 0, reach: 5.0, arc: 2.4, pad: 0.5, bottom: 1.0, hitStop: 0.035, shake: 0.18 },
+          { clip: 'GSLight2', speed: 1.6, end: 1.0, active: [0.35, 0.52], trail: [0.32, 0.55], queue: [0.15, 0.85], chain: 0.6, cancel: 0.65, trackUntil: 0.3,
             damage: 22, knockback: 6, lift: 0, reach: 5.0, arc: 2.0, pad: 0.5, bottom: 1.3, hitStop: 0.04, shake: 0.2 },
-          { clip: 'GSLight3', end: 1.05, active: [0.34, 0.5], trail: [0.3, 0.54], cancel: 0.75, rollFrom: 0.62, trackUntil: 0.34,
+          // (the finisher's blade sweeps low behind him as he spins, circles overhead, then chops down before him: it strikes
+          // in the `live` parts of its window - the sweep and the chop - never while it circles above everyone's heads)
+          { clip: 'GSLight3', speed: 1.25, end: 1.867, active: [0.45, 1.3], live: [[0.45, 0.7], [1.1, 1.3]], trail: [0.42, 1.33], cancel: 1.5, rollFrom: 1.3, trackUntil: 1.0,
             damage: 36, knockback: 16, lift: 3, reach: 5.4, arc: 1.6, pad: 0.5, bottom: 1.0, heavy: true, hitStop: 0.08, shake: 0.42 },
         ],
-        blend: 26, // cross-fade rate into a hit (the chains were authored pose to pose: they meet)
+        // cross-fade rate into a chained hit (~0.15 s: two takes, joined where they meet). The first hit chains as its
+        // sweep clears the centre and the second plays fast from its backswing, so its cut lands inside the first one's
+        // hitstun (the old authored pair's rhythm: ~0.25-0.3 s between the blows)
+        blend: 16,
       },
-      // cross-fade rate into a move started from the stance (GS_Idle at least `entryFrom` of his pose): every move's
-      // first frame IS the stance, so it cuts in at once (~0.06 s) and its anticipation - the coil, the cock, the
-      // sink - plays at full strength; from anywhere else (the carry, the guard) the move's own rate
-      entryBlend: 70, entryFrom: 0.85,
-      // CATACLYSM SLAM (SWORD held `hold` s): GS_Slam. While the button is held the plant shows (clip 0 .. `plantTo`);
-      // at `hold` s it commits (let go earlier: the cleave instead). He turns toward the target until `trackUntil`; super
-      // armour from `armour[0]` to `armour[1]` (the downswing and the impact - never traded away); the blade meets the
-      // ground at `contact`: everything within `radius` m of the point of impact is struck - `damage[0]` within `core`
-      // m, falling by `falloff` per m to `damage[1]` at the edge; within `launchBand` m it is launched (`launch`), beyond
-      // it the shockwave throws it back (`wave`: knockback near .. far, lift). A purple shockwave, the ground cracked and
-      // thrown up (its own colours on every map: CONFIG.surfaces), the screen shaken. From `rollFrom` the roll may cut
-      // the recovery short; cooldowns.uppercut is its cooldown
+      // cross-fade rate into the combo's first hit started from the guard (GS_Idle at least `entryFrom` of his pose: its
+      // capture starts from that guard) - ~0.1 s; from anywhere else (the rest, the walk) the combo's own rate. The REJECTION
+      // (its capture starts mid wind-up) and the authored roll fade in at their own rates from anywhere
+      entryBlend: 30, entryFrom: 0.85,
+      // every armed cross-fade EASES IN over `easeIn` s (src/js/dreadnought.js blendRateNow): an exponential fade takes its
+      // biggest step on its first frame, and a capture seldom starts on the very pose he leaves
+      easeIn: 0.12,
+      // CATACLYSM SLAM (SWORD held `hold` s): GS_Slam - the sword raised overhead, swung down behind and over him as he
+      // drops to one knee, the blade driven flat into the ground before him, the kneel, the rise. While the button is
+      // held the raise shows (clip 0 .. `plantTo`); at `hold` s it commits (let go earlier: the sweep instead). He turns
+      // toward the target until `trackUntil`; super armour from `armour[0]` to `armour[1]` (the downswing and the impact -
+      // never traded away); the blade meets the ground at `contact`: everything within `radius` m of the point of impact
+      // is struck - `damage[0]` within `core` m, falling by `falloff` per m to `damage[1]` at the edge; within
+      // `launchBand` m it is launched (`launch`), beyond it the shockwave throws it back (`wave`: knockback near .. far,
+      // lift). A purple shockwave, the ground cracked and thrown up (its own colours on every map: CONFIG.surfaces), the
+      // screen shaken. From `rollFrom` the roll may cut the kneel short, from `moveFrom` the stick the rise;
+      // cooldowns.uppercut is its cooldown
       slam: {
-        clip: 'GSSlam', hold: 0.35, windFrom: 0.12, plantTo: 0.22, end: 1.7, trackUntil: 0.8, armour: [0.86, 1.16], rollFrom: 1.45,
-        trail: [0.9, 1.12], contact: 1.1, impactAhead: 4.2,
+        clip: 'GSSlam', speed: 1.1, hold: 0.35, windFrom: 0.12, plantTo: 0.3, end: 3.467, trackUntil: 1.0, armour: [1.0, 1.55], rollFrom: 2.0, moveFrom: 2.7,
+        trail: [1.08, 1.5], contact: 1.48, impactAhead: 5.4,
         radius: 4.5, core: 1.0, damage: [70, 28], falloff: 12, launchBand: 1.5,
         launch: { knockback: 12, lift: 10 }, wave: { knockback: [10, 6], lift: 3 }, airHeight: 1.5, // m: a body higher above the ground is over the wave
         hitStop: 0.1, shake: 0.85, crack: 3.0,
-        reach: 5.8, arc: 1.4, // tracking / the CPU's range (the impact lands ~4.2 m ahead)
+        reach: 6.4, arc: 1.4, // tracking / the CPU's range (the blade lands ~5.4 m ahead)
       },
       // THE ROLL (DODGE with the stick pushed; neutral, DODGE is the BLOCK): GS_Roll, a forward roll over his back with
-      // the sword in both hands, turned toward the stick first. The clip's own travel (3.2 m, root motion; walls stop
-      // it); evasion `invuln` (clip s); from `attackFrom` an attack or the block may cut the rise short, from `moveFrom`
-      // the stick; never from hitstun; `cooldown` s before the next
-      roll: { clip: 'GSRoll', end: 0.8, speed: 1, invuln: [0.1, 0.42], attackFrom: 0.62, moveFrom: 0.7, cooldown: 1.0, stick: 0.35, thud: 0.2 },
-      // WARLORD'S REJECTION (KICK): GS_Kick, one move in two blows. The cut (`slash`: the blade swept over its window,
-      // a light stagger) and the front kick (`kick`: the kicking leg swept over its window - the knee to the toes, a
-      // `pad` thick - launching whoever it meets; nobody is launched by a kick that misses). Between them he steps in
-      // (the lunge, `track`) so the cut never leaves its target out of the kick's reach. `rollFrom`: the roll may cut the
-      // re-chamber short; cooldowns.kick is its cooldown (a long one: no launch loops)
+      // the sword in both hands, turned toward the stick first (authored: the pack has no roll; baked on grip 'moveset' -
+      // the handle eases there for it, gripBlend). The clip's own travel (3.2 m, root motion; walls stop it); evasion
+      // `invuln` (clip s); from `attackFrom` an attack or the block may cut the rise short, from `moveFrom` the stick;
+      // never from hitstun; `cooldown` s before the next
+      roll: { clip: 'GSRoll', grip: 'moveset', end: 0.8, speed: 1, invuln: [0.1, 0.42], attackFrom: 0.62, moveFrom: 0.7, cooldown: 1.0, stick: 0.35, thud: 0.2 },
+      // WARLORD'S REJECTION (KICK): GS_Kick, one move in two blows - the cut (slash (2)'s diagonal: `slash`, the blade
+      // swept over its window, a light stagger) turning into the spinning kick ("great sword kick": `kick`, the kicking
+      // leg swept over its window - the knee to the toes, a `pad` thick - launching whoever it meets; nobody is launched
+      // by a kick that misses). Between them he steps in (the lunge, `track`) so the cut never leaves its target out of
+      // the kick's reach. `rollFrom`: the roll may cut the spin's end short; cooldowns.kick is its cooldown (a long one:
+      // no launch loops)
       rejection: {
-        clip: 'GSKick', end: 1.15, rollFrom: 0.95, armour: [0.46, 0.6],
-        slash: { active: [0.15, 0.3], trail: [0.12, 0.33], trackUntil: 0.15, damage: 20, knockback: 3, lift: 0, reach: 4.8, arc: 1.5, pad: 0.5, bottom: 1.3, hitStop: 0.035, shake: 0.2 },
-        kick: { active: [0.47, 0.57], trackFrom: 0.3, trackUntil: 0.47, damage: 40, knockback: 15, lift: 7.5, forceLaunch: true, reach: 3.6, arc: 1.2, pad: 0.9, bottom: 0.6, hitStop: 0.09, shake: 0.5 },
+        clip: 'GSKick', speed: 1.1, end: 1.5, rollFrom: 1.2, armour: [0.46, 0.75],
+        slash: { active: [0.27, 0.44], trail: [0.24, 0.47], trackUntil: 0.25, damage: 20, knockback: 3, lift: 0, reach: 4.8, arc: 1.5, pad: 0.5, bottom: 1.3, hitStop: 0.035, shake: 0.2 },
+        kick: { active: [0.5, 0.74], trackFrom: 0.3, trackUntil: 0.5, damage: 40, knockback: 15, lift: 7.5, forceLaunch: true, reach: 3.6, arc: 1.2, pad: 0.9, bottom: 1.2, hitStop: 0.09, shake: 0.5 },
       },
       victory: { to: 2.5, speed: 1 }, // Sword_Shout: the sword raised, the roar, held
-      // the stances: the sword rests on his shoulder (one hand); a blow of his or a hit taken puts him in the
-      // two-handed guard for `combatFor` s, after which, standing still, he returns to the shoulder rest
-      // (an enemy nearby or a locked target never holds him in the guard by itself)
-      stance: { combatFor: 1.6, near: 0, blend: 4.5, layerBlend: 9 },
-      // BOTH HANDS ON THE HANDLE (src/js/weapons.js holdTwoHanded): in every two-handed moment the sword keeps the
-      // animation's angle and moves only as far as it must for both wrists to stay within `comfort` of their arm's
-      // length (elbows bent, never straightened toward a handle out of reach); the off hand's elbow bends toward
-      // `pole` (the chest's frame: out to his left, down, a little back), its fist rolled about the handle for the
-      // most natural wrist. The off hand travels onto the handle on a smoothstepped ramp (exactly there, no lingering
-      // gap): `carryRate` /s when he starts walking, `attackRate` /s when a two-handed move starts from the one-handed
-      // shoulder rest (0.17 s), `releaseRate` /s back to the rest
+      // THE STANCES: out of combat the sword stands upright against his right shoulder in one hand (GS_Rest); a blow of
+      // his, a hit taken, a locked target or an enemy within `near` m puts him in the two-handed guard (GS_Idle) for
+      // `combatFor` s, after which he returns to the rest. Standing still, the change is the capture's own move: the
+      // DRAW (`draw`: off the shoulder into the guard) and the SHEATHE (`sheathe`: the guard lifted onto the shoulder),
+      // each at its `speed`; moving or striking, a cross-fade (`blend` /s)
+      // (`cutIn`: each one's cross-fade rate in - the sheathe begins on the guard itself; the draw's capture begins with the
+      // sword over his shoulder, the rest's stands upright before it: he lifts it back into the draw)
+      stance: { combatFor: 1.6, near: 9, blend: 4.5, draw: { clip: 'GSDraw', speed: 1, cutIn: 12 }, sheathe: { clip: 'GSSheathe', speed: 1, cutIn: 40 } },
+      // ARMED LOCOMOTION: the captured walk and run (both hands on the handle, the blade raised before him; GS_Walk,
+      // GS_Run), played in place at the rate the ground moves under the planted foot: `walkClipSpeed` / `runClipSpeed`
+      // m/s covered at 1x at his size (the capture's 1.10 / 4.37 m/s x his legs' scale 0.884 x 5.2 / 1.89); heel
+      // strikes (`footfalls`, clip s) as for his unarmed gait
+      locomotion: { walkClipSpeed: 2.69, runClipSpeed: 10.62, runOverspeed: 1.0, footfalls: { Walk: [[0.33, 'LeftFoot'], [1.03, 'RightFoot']], Run: [[0.2, 'LeftFoot'], [0.5, 'RightFoot']] } },
+      // HIT REACTIONS (armed): a blow that staggers him plays the capture's reaction - `heavy` (GS_HitHeavy: doubled over)
+      // for a heavy blow or a knockback of `heavyKnock` m/s or more, else `light` (GS_Hit: thrown back, the off hand flung
+      // off the handle) - at `speed`. The stagger's length stays the game's (hurtTime, stagger): once it is over, standing
+      // still he finishes the reaction; the stick or a move cuts it (cross-fade at `blend`)
+      hit: { light: 'GSHit', heavy: 'GSHitHeavy', speed: 1.2, heavyKnock: 10, blend: 20 },
+      // WARLORD RAGE while armed: GS_PowerUp - the sword raised upright before him, the head thrown back in the roar
+      // (`roarAt`), until `end` (clip s, at `speed`); then the guard
+      rage: { clip: 'GSPowerUp', speed: 1.4, roarAt: 1.75, end: 2.6, blend: 10 },
+      // BOTH HANDS ON THE HANDLE (src/js/weapons.js holdTwoHanded) whenever a clip without both hands baked is blended
+      // in: the sword keeps the animation's angle and moves only as far as it must for both wrists to stay within
+      // `comfort` of their arm's length; the off hand's elbow bends toward `pole` (the chest's frame), its fist rolled
+      // about the handle for the most natural wrist; it travels onto the handle on a smoothstepped ramp (`attackRate` /s
+      // into a two-handed move, `releaseRate` /s back)
       hold: { comfort: { lead: 0.95, off: 0.9 }, pole: [0.75, -1, -0.15], carryRate: 4, attackRate: 6, releaseRate: 3 },
-      // THE CARRY while walking or running, either stance (the sword driver: the lead arm by IK to this pose of the sword
-      // in his chest's frame - its position, `follow` of its turn, none of its lean, so the blade keeps its angle while
-      // he leans 20-40 degrees into the stride). Both hands on the handle: the high two-handed carry (Vom Tag), the right
-      // fist at shoulder height before his right breast, the blade raised up and out over his right side and tilted a
-      // little back (found by a reach and clearance search over the skinned mesh). `sway`: the blade's roll (rad) and
-      // lift (model units) with each step, so it rides the stride instead of floating
-      driveRelease: 6, // /s: how fast the sword driver lets the arms go back to the clips when a driven move ends
-      // `roll` 150 degrees: of every turn of the blade about its own axis, the one that wrings the arms least (a scan
-      // over the skinned mesh: 3.4% of the right arm's skin pinched against 15% at the worst rolls, the blade 0.67 m
-      // clear of his head even at the run's 40-degree lean)
-      carry: { grip: 'carry', follow: 0.3, palm: [-0.14, 0.04, 0.36], aim: [-0.423, 0.906, 0], roll: 2.618, pole: [-0.8, -0.6, 0.2], sway: { roll: 0.04, lift: 0.01 } },
-      // GREATSWORD BLOCK (hold BLOCK; replaces the dodge while armed): the blade held as a wall before him.
-      // Frontal blows (within `angle` rad of his facing) lose `reduce.light` of their damage (`reduce.heavy`
-      // for heavy ones), most of their knockback (`knockReduce`) and never stagger him; a heavy blow also
-      // costs `heavyCost` s of the hold, and a hold driven past `maxHold` by one breaks the guard (he
-      // staggers). Blows from behind or outside the angle land in full and break it; `unblockable` ones
-      // always do. The hold lasts while the button is down, at most `maxHold` s, then `cooldown` s before
-      // another; a tap gives at least `minHold` s (the guard comes up and down). Planted: no walking
-      // (a grab reaching him from inside the angle is shrugged off too: nobody takes hold of a warlord with a
-      // greatsword held before him; from behind it takes him as usual)
+      driveRelease: 6, // /s: how fast the sword driver (look-dev arm overrides) lets the arms go back to the clips
+      // GREATSWORD BLOCK (hold BLOCK; replaces the dodge while armed): the blade raised level above his head, turned
+      // side-on (the captured guard: GS_BlockIn raised at `inSpeed`, GS_Block held, GS_BlockOut lowered at `outSpeed`;
+      // a blow taken on it jolts it - GS_BlockHit at `hitSpeed`). Frontal blows (within `angle` rad of his facing) lose
+      // `reduce.light` of their damage (`reduce.heavy` for heavy ones), most of their knockback (`knockReduce`) and never
+      // stagger him; a heavy blow also costs `heavyCost` s of the hold, and a hold driven past `maxHold` by one breaks
+      // the guard (he staggers). Blows from behind or outside the angle land in full and break it; `unblockable` ones
+      // always do. The hold lasts while the button is down, at most `maxHold` s, then `cooldown` s before another; a tap
+      // gives at least `minHold` s. Planted: no walking (a grab reaching him from inside the angle is shrugged off too:
+      // nobody takes hold of a warlord with a greatsword held before him; from behind it takes him as usual)
       block: {
         maxHold: 4.0, cooldown: 5.0, minHold: 0.15, angle: 2.443,        // 140 degrees
         reduce: { light: 0.8, heavy: 0.6 }, knockReduce: 0.75, heavyCost: 1.0,
+        clips: { in: 'GSBlockIn', hold: 'GSBlock', out: 'GSBlockOut', hit: 'GSBlockHit' }, inSpeed: 2.0, outSpeed: 1.6, hitSpeed: 1.4,
         recoil: { time: 0.22, lean: 0.12, arms: 0.1 }, shake: { light: 0.12, heavy: 0.3 }, hitStop: 0.03,
         hud: { label: 'BLOCK', icon: 'i-block' },
       },
@@ -690,7 +662,8 @@ export const CONFIG = {
         rest: { primary: 0.40, secondary: 0.27 },     // on the shoulder, one hand low on the handle
         block: { primary: 0.35, secondary: 0.55 },    // the guard: the right hand low, the left above it under the guard
         carry: { primary: 0.40, secondary: 0.27 },    // walking / running: both hands close together on the handle
-        moveset: { primary: 0.44, secondary: 0.18 },  // the greatsword moveset (its clips were baked with the hands here)
+        moveset: { primary: 0.44, secondary: 0.18 },  // the authored roll (GS_Roll was baked with the hands here)
+        pack: { primary: 0.40, secondary: 0.26 },     // the captured moveset (the Great Sword Pack's clips were baked with the hands here)
       },
       gripBlend: 5, // /s: the socket eases between grips (never snaps)
       trail: { color: 0x8a35ff, core: 0xd9b3ff, samples: 22, life: 0.16 },

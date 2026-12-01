@@ -595,6 +595,18 @@ export function bladeSweepHits(p0, p1, c0, c1, e, o) {
 }
 
 /**
+ * Whether blow `h` strikes at clip time `t`: inside its `active` window and, when it lists `live` parts ([from, to]
+ * windows inside it: the parts of the swing that really pass through bodies), inside one of them. Between them the
+ * blade is only followed - a swing circling overhead strikes nobody under it.
+ * @param {{active?:number[], live?:number[][]}} h
+ * @param {number} t
+ */
+export function swingLive(h, t) {
+  if (!h.active || t < h.active[0] || t > h.active[1]) return false;
+  return !h.live || h.live.some(([a, b]) => t >= a && t <= b);
+}
+
+/**
  * One swing's hit state: call step() every frame of the active window with the blade's current points;
  * every enemy in the sweep is struck once (`hit` set), knocked outward from the attacker.
  */

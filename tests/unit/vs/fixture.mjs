@@ -97,7 +97,12 @@ export function fakeTahu() {
  * leg out ahead at hip height - so the blade or the leg strikes whatever stands in its real path.
  */
 export function fakeDreadnought() {
-  const s = shell('dreadnought', DREADNOUGHT_CHANNELS, { Walk: 1.167, Run: 0.8, GSIdle: 3.2 });
+  // the looping clips' lengths (the captured stances, walk, run and held guard: tools/greatsword/pack.mjs)
+  const s = shell('dreadnought', DREADNOUGHT_CHANNELS, { Walk: 1.167, Run: 0.8, GSIdle: 2.0, GSRest: 1.4, GSWalk: 1.367, GSRun: 0.6, GSBlock: 0.967 });
+  // the captured one-shots' own lengths (the moves play them by clip time; the stance changes, the guard and the
+  // reactions end with them)
+  for (const [n, d] of Object.entries({ GSDraw: 0.4, GSSheathe: 0.933, GSBlockIn: 0.5, GSBlockOut: 0.5, GSBlockHit: 0.867, GSHit: 1.267, GSHitHeavy: 1.2, GSPowerUp: 3.1,
+    GSLight1: 1.633, GSLight2: 1.0, GSLight3: 1.867, GSSlam: 3.467, GSKick: 1.5, GSRoll: 0.8 })) s.actions[n].getClip = () => ({ duration: d });
   const rig = mixamoRig(s.model, 5.2, { RightForeArm: [-1.3, 3.9, 0.2], RightHand: [-1.9, 3.6, 0.4], LeftForeArm: [0.9, 3.6, 0.35], LeftHand: [0.85, 3.0, 0.8], RightFoot: [-0.3, 0.3, 0], LeftFoot: [0.3, 0.3, 0] });
   s.bones = rig.bones;
   const hand = s.bones.RightHand;
@@ -151,7 +156,7 @@ export function fakeDreadnought() {
     Walk: { times: Float32Array.from([0, 1.167]), x: Float32Array.from([0, 0]), z: Float32Array.from([0, 1.37]) },
     GSLight1: line([0, 0.2, 0.66], [0, 0.3, 0.6]),
     GSLight2: line([0, 0.16, 0.733], [0, 0.2, 0.39]),
-    GSLight3: line([0, 0.4, 1.05], [0, 0.45, 0.8]),
+    GSLight3: line([0, 0.5, 0.8, 1.1, 1.867], [0, 3.35, 4.53, 5.47, 5.79]), // (the finisher's spin lunges ~5.8 m)
     GSKick: line([0, 0.2, 0.55, 1.15], [0, 0.15, 0.3, 0.33]),
     GSRoll: line([0, 0.04, 0.55, 0.8], [0, 0, 3.2, 3.2]),
   };

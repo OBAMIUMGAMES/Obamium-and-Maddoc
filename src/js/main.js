@@ -668,7 +668,7 @@ function startPickup() {
   if (!pk || pk.taken || !p || !p.equipWeapon || p.armed || G.pickupScene || G.mode !== 'playing') return false;
   const w = createWeapon(def.id);
   if (!w) return false;
-  G.pickupScene = new WeaponPickupScene(p.cfg.sword.pickup, p, pk, w, { fx, audio, ui: { cinematic: bossUi.cinematic, banner }, map: G.map, restArm: p.cfg.breathLoops.SwordIdle.arm });
+  G.pickupScene = new WeaponPickupScene(p.cfg.sword.pickup, p, pk, w, { fx, audio, ui: { cinematic: bossUi.cinematic, banner }, map: G.map, restArm: p.cfg.breathLoops.SwordIdle.arm, restChannel: 'GSRest' });
   G.pickupScene.start();
   G.canPick = false;
   return true;

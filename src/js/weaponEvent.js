@@ -199,8 +199,9 @@ export class WeaponPickupScene {
    * @param {object} fighter the owner (a Dreadnought: startScripted / endScripted / equipWeapon)
    * @param {object} pickup the WeaponPickup standing in the ground
    * @param {object} weapon the Weapon to put in his hand (its grips fitted)
-   * @param {{fx:object, audio?:object, ui:{cinematic:(on:boolean)=>void, banner?:Function}, map?:object, restArm?:object}} hooks
-   *   restArm: the armed idle's arm spec (CONFIG breathLoops.SwordIdle.arm: where the resting fist is)
+   * @param {{fx:object, audio?:object, ui:{cinematic:(on:boolean)=>void, banner?:Function}, map?:object, restArm?:object, restChannel?:string}} hooks
+   *   restArm: the armed idle's arm spec (CONFIG breathLoops.SwordIdle.arm: where the resting fist is, roughly);
+   *   restChannel: the fighter's channel for the rest the scene ends in (Dreadnought: GSRest, the captured shoulder rest)
    */
   constructor(cfg, fighter, pickup, weapon, hooks) {
     this.cfg = cfg;
@@ -264,7 +265,7 @@ export class WeaponPickupScene {
       if (t >= C.step - 0.01 && this.delay < 1.0) this.delay += dt; // not there yet: the timeline waits (a little)
     } else {
       f.vel.x *= 0.5; f.vel.z *= 0.5;
-      if (t >= C.pull) { const k = smooth(C.pull, C.shoulder, t); this.weights = { SwordIdle: k, Idle: 1 - k }; }
+      if (t >= C.pull) { const k = smooth(C.pull, C.shoulder, t); this.weights = { [this.h.restChannel || 'SwordIdle']: k, Idle: 1 - k }; }
       else this.weights = { Idle: 1 };
     }
     this.world = world;

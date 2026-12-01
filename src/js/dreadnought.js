@@ -38,7 +38,7 @@ import { rotateBoneWorld } from './armIk.js';
 import { glowSpriteTexture } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, offAngle, clearLine } from './grabAssist.js';
-import { SweepStrike, holdTwoHanded, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
+import { SweepStrike, swingLive, holdTwoHanded, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
 import { groundImpact, shockwaveStrike, surfaceAt, surfaceLook } from './groundImpact.js';
 import { solveHandIK, saveArmPose, blendArmPose, bindLocalQuaternion, armRest } from './armIk.js';
 
@@ -49,6 +49,8 @@ const ARMORED = new Set(['uppercut', 'grab', 'kick', 'standup', 'scream']);
 /** The knuckles of the gripping hand: their centre is where a grabbed enemy is held. */
 const KNUCKLES = ['RightHandIndex1', 'RightHandMiddle1', 'RightHandRing1', 'RightHandPinky1'];
 const PURPLE = 0xa64dff, GOLD = 0xffcf5a;
+/** The right hand's finger bones. */
+const ARM_FINGERS_R = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((f) => [1, 2, 3].map((i) => `RightHand${f}${i}`));
 const tmpV = new THREE.Vector3(), tmpH = new THREE.Vector3(), tmpW = new THREE.Vector3(), tmpP = new THREE.Vector3();
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 /** A piecewise-linear curve [[t, v], ...] (sorted by t) sampled at t. */
@@ -104,12 +106,15 @@ function palmPoint(inst) {
 /** The heavyweight warlord. Same public surface as Toaku / Super Tahu (update, takeHit, meter, combo...). */
 /** Every action Dreadnought blends (the instance must carry each). The Sword* ones are his armed moveset's. */
 export const DREADNOUGHT_CHANNELS = ['Idle', 'Walk', 'Run', 'Punch', 'Uppercut', 'Kick', 'Grab', 'Dodge', 'StandUp', 'Seated', 'Scream', 'Launch', 'GetUp',
-  'SwordIdle', 'SwordShout', 'SwordBlock', 'GSIdle', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick'];
+  'SwordIdle', 'SwordShout', 'GSIdle', 'GSRest', 'GSSheathe', 'GSDraw', 'GSWalk', 'GSRun', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick',
+  'GSBlockIn', 'GSBlock', 'GSBlockOut', 'GSBlockHit', 'GSHit', 'GSHitHeavy', 'GSPowerUp'];
 /**
- * The greatsword moveset's clips (tools/greatsword/): both hands are baked on the handle in every frame (or off it
- * where the move lets go), so once one of them has blended in nothing re-poses the arms at run time.
+ * The greatsword moveset's clips (the Great Sword Pack's captures, tools/greatsword/pack.mjs; the roll authored,
+ * tools/greatsword/build.mjs): both hands are baked on the handle in every frame (or off it where the move lets go),
+ * so once one of them has blended in nothing re-poses the arms at run time.
  */
-const GS_CHANNELS = ['GSIdle', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick'];
+const GS_CHANNELS = ['GSIdle', 'GSRest', 'GSSheathe', 'GSDraw', 'GSWalk', 'GSRun', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick',
+  'GSBlockIn', 'GSBlock', 'GSBlockOut', 'GSBlockHit', 'GSHit', 'GSHitHeavy', 'GSPowerUp'];
 /** The armed moves' states (the moveset's clips play in them). */
 const GS_STATES = new Set(['combo', 'cataclysm', 'rejection']);
 /** Arm bones the armed stances layer over his gait and his kick (both arms, hands and fingers). */
@@ -160,6 +165,11 @@ export class Dreadnought extends ClipFighter {
     // the moveset's state: the combo's hit (0..2) and a remembered press, the kick's leg swept like a blade
     this.comboIdx = 0; this.comboQueued = false;
     this.gsEntry = false; // the sword move began from the stance: it cuts in at once (CONFIG.dreadnought.sword.entryBlend)
+    // a captured move played while he stands (the draw, the sheathe, the guard lowered, the end of a hit reaction):
+    // { clip, t, speed, end, to? } - the stick or a move cuts it (cross-fade)
+    this.overlay = null;
+    this.blockHitT = -1;  // s into the jolt of a blow taken on the guard (GS_BlockHit), -1: none
+    this.hitHeavy = false; // the blow that staggers him was a heavy one (the heavy reaction)
     this.legSweep = new SweepStrike();
     const LB = inst.bones;
     this.legSegment = { bladePoints: (a, b) => { LB.RightLeg.getWorldPosition(a); (LB.RightToeBase || LB.RightFoot).getWorldPosition(b); } };
@@ -257,7 +267,7 @@ export class Dreadnought extends ClipFighter {
   /** The guard comes up: planted, both hands on the handle before his chest. */
   startBlock(world) {
     this.setState('block');
-    this.blockT = 0; this.blockHits = 0; this.blockRecoil = 0;
+    this.blockT = 0; this.blockHits = 0; this.blockRecoil = 0; this.blockHitT = -1; this.overlay = null;
     this.target = null;
     this.vel.x *= 0.3; this.vel.z *= 0.3;
     this.engage();
@@ -268,6 +278,11 @@ export class Dreadnought extends ClipFighter {
   updateBlock(dt, ctl, world) {
     const B = this.blockCfg;
     this.blockT += dt;
+    // a blow taken on the guard jolts it (GS_BlockHit), then it is held again
+    if (this.blockHitT >= 0 && B.clips) {
+      this.blockHitT += dt;
+      if (this.blockHitT * B.hitSpeed >= this.inst.actions[B.clips.hit].getClip().duration) this.blockHitT = -1;
+    }
     this.vel.x *= 0.6; this.vel.z *= 0.6;
     this.faceLockTarget(dt, ctl);
     const held = !!ctl.input.dodgeHeld;
@@ -278,7 +293,11 @@ export class Dreadnought extends ClipFighter {
   /** The guard comes down: its cooldown starts; the button must be let go of before the next one. */
   endBlock(world, timedOut = false) {
     const B = this.blockCfg || this.cfg.sword.block;
-    if (this.state === 'block') this.setState('idle');
+    if (this.state === 'block') {
+      this.setState('idle');
+      if (B.clips) this.startOverlay(B.clips.out, B.outSpeed || 1); // the guard lowered (a blow that broke it plays its reaction instead)
+    }
+    this.blockHitT = -1;
     this.blockCool = B.cooldown;
     this.blockLatch = true;
     this.blockT = 0;
@@ -307,6 +326,7 @@ export class Dreadnought extends ClipFighter {
     this.blockHits++;
     this.blockRecoil = Math.min(1, this.blockRecoil + (heavy ? 1 : 0.6));
     this.blockHeavy = heavy;
+    this.blockHitT = 0; // the guard jolted (GS_BlockHit)
     // the push that gets through: the body gives a little, never staggers
     const l = Math.hypot(dirX, dirZ) || 1;
     const push = knock * (1 - B.knockReduce);
@@ -324,6 +344,7 @@ export class Dreadnought extends ClipFighter {
     const ang = Math.abs(angleDiff(Math.atan2(holder.pos.x - this.pos.x, holder.pos.z - this.pos.z), this.facing));
     if (ang > B.angle / 2) return false;
     this.blockRecoil = Math.min(1, this.blockRecoil + 0.5);
+    this.blockHitT = 0;
     this.onBlocked(false, world);
     return true;
   }
@@ -478,7 +499,45 @@ export class Dreadnought extends ClipFighter {
     }
     if (S.near > 0 && this.lockTarget && this.lockTarget.alive !== false) this.combatT = Math.max(this.combatT, 0.6);
     const want = this.combatT > 0 ? 1 : 0;
-    this.stanceW += (want - this.stanceW) * (1 - Math.exp(-S.blend * dt));
+    // a captured move played while he stands (cfg.sword.stance.draw / sheathe, the guard lowered, a hit reaction's end)
+    const still = Math.hypot(this.vel.x, this.vel.z) < 0.4, O = this.overlay;
+    if (O) {
+      O.t += dt * O.speed;
+      if (O.to !== undefined) {
+        // the draw / the sheathe: cut by moving or a move (the stances cross-fade from there); done, the stance it reached
+        if (this.state !== 'idle' || !still || want !== O.to) this.overlay = null;
+        else if (O.t >= O.end) {
+          // done: the stance it reached, its loop from its first frame (the transition's last frame - the ends were matched)
+          this.overlay = null; this.stanceW = O.to;
+          const loop = this.inst.actions[O.to ? 'GSIdle' : 'GSRest'];
+          if (loop) loop.time = 0;
+        }
+      } else if ((this.state !== 'idle' && this.state !== 'hurt') || (this.state === 'idle' && !still) || O.t >= O.end) this.overlay = null;
+    }
+    // standing still in one stance when the other is called for: the capture's own move takes him there
+    if (!this.overlay && this.state === 'idle' && still && Math.abs(this.stanceW - (1 - want)) < 0.05) {
+      const spec = want ? S.draw : S.sheathe;
+      if (spec) this.startOverlay(spec.clip, spec.speed || 1, { to: want });
+    }
+    if (!(this.overlay && this.overlay.to !== undefined)) this.stanceW += (want - this.stanceW) * (1 - Math.exp(-S.blend * dt));
+  }
+
+  /**
+   * Play a captured move (`clip`, at `speed`) while he stands: the draw, the sheathe, the guard lowered, the end of a
+   * hit reaction. `extra.to`: a stance change (the stance it reaches when done).
+   */
+  startOverlay(clip, speed = 1, extra = {}) {
+    const a = this.inst.actions[clip];
+    if (!a) { this.overlay = null; return null; }
+    this.overlay = { clip, t: 0, speed, end: a.getClip().duration, ...extra };
+    return this.overlay;
+  }
+
+  /** Into hitstun (ClipFighter.stagger); armed, the capture's reaction plays - the heavy one for a heavy blow. */
+  stagger() {
+    super.stagger();
+    const H = this.weapon && this.cfg.sword.hit;
+    if (H) this.startOverlay(this.hitHeavy ? H.heavy : H.light, H.speed || 1);
   }
 
   think(ctl, world) {
@@ -634,7 +693,7 @@ export class Dreadnought extends ClipFighter {
   updateCombo(dt, ctl, world) {
     const C = this.cfg.sword.combo, h = this.comboHit();
     const prev = this.clipT;
-    this.clipT = Math.min(h.end, this.clipT + dt * this.atkSpeed);
+    this.clipT = Math.min(h.end, this.clipT + dt * (h.speed ?? 1) * this.atkSpeed);
     this.rootVelocity(this.inst.rootMotion[h.clip], prev, this.clipT, dt);
     this.trackArmed(dt, h, this.clipT < h.trackUntil);
     // the chain: a remembered press, at the pose the next hit was authored from
@@ -658,9 +717,11 @@ export class Dreadnought extends ClipFighter {
     world.audio.charge();
   }
 
-  updateCataclysm(dt, world) {
+  updateCataclysm(dt, world, ctl = null) {
     const U = this.cfg.sword.slam;
-    this.clipT = Math.min(U.end, this.clipT + dt * this.atkSpeed);
+    this.clipT = Math.min(U.end, this.clipT + dt * (U.speed ?? 1) * this.atkSpeed);
+    // the rise from the kneel: the stick cuts it short
+    if (U.moveFrom != null && this.clipT >= U.moveFrom && ctl && ctl.mag > 0.15) { this.setState('idle'); return 10; }
     this.vel.x *= 0.7; this.vel.z *= 0.7; // planted
     this.trackArmed(dt, U, this.clipT < U.trackUntil, false); // turns toward the target, then commits to its line
     if (!this.hitDone && this.clipT >= U.contact) { this.hitDone = true; this.cataclysmImpact(world); }
@@ -712,7 +773,7 @@ export class Dreadnought extends ClipFighter {
   updateRejection(dt, world) {
     const R = this.cfg.sword.rejection, K = R.kick;
     const prev = this.clipT;
-    this.clipT = Math.min(R.end, this.clipT + dt * this.atkSpeed);
+    this.clipT = Math.min(R.end, this.clipT + dt * (R.speed ?? 1) * this.atkSpeed);
     this.rootVelocity(this.inst.rootMotion.GSKick, prev, this.clipT, dt);
     // the cut's turn; then the step in, so the cut never leaves its target out of the kick's reach
     if (this.clipT < R.slash.trackUntil) this.trackArmed(dt, R.slash, true);
@@ -807,7 +868,7 @@ export class Dreadnought extends ClipFighter {
       case 'uppercut': this.updateUppercut(dt, world); return 10;
       case 'kick': this.updateKick(dt, world); return 10;
       case 'combo': return this.updateCombo(dt, ctl, world);
-      case 'cataclysm': return this.updateCataclysm(dt, world);
+      case 'cataclysm': return this.updateCataclysm(dt, world, ctl);
       case 'rejection': return this.updateRejection(dt, world);
       case 'grab': this.updateGrab(dt, ctl, world); return 0;
       case 'dodge': return this.weapon ? this.updateSwordRoll(dt, ctl, world) : (this.updateRoll(dt, world), 0);
@@ -857,8 +918,21 @@ export class Dreadnought extends ClipFighter {
     const L = this.cfg.locomotion, A = this.inst.actions;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     const move = this.state === 'dead' ? 0 : smooth(0.15, 0.9, hs);
-    // armed: the sword resting on his shoulder out of combat, the moveset's combat stance in it
-    if (this.weapon) { T.Idle = 0; T.SwordIdle = (1 - move) * (1 - this.stanceW); T.GSIdle = (1 - move) * this.stanceW; } else T.Idle = 1 - move;
+    if (this.weapon) {
+      // armed (the captured moveset): the sword upright on his shoulder out of combat (GS_Rest), the two-handed guard in
+      // it (GS_Idle), the captured walk and run with both hands on the handle; a captured move played while he stands
+      // (the overlay: the draw, the sheathe, the guard lowered, a hit reaction - which his stagger plays in full)
+      const W = this.cfg.sword.locomotion, O = this.overlay, hurt = this.state === 'hurt';
+      const stand = 1 - move, wo = O ? (hurt ? 1 : stand) : 0, ws = Math.max(0, stand - wo), wm = O && hurt ? 0 : move;
+      T.Idle = 0;
+      T.GSRest = ws * (1 - this.stanceW); T.GSIdle = ws * this.stanceW;
+      T.GSWalk = wm * (1 - this.runW); T.GSRun = wm * this.runW;
+      if (O) { T[O.clip] = (T[O.clip] || 0) + wo; A[O.clip].time = Math.min(O.t, O.end - 1e-3); }
+      A.GSWalk.timeScale = Math.max(0.2, hs / W.walkClipSpeed);
+      A.GSRun.timeScale = Math.max(0.25, (hs / W.runClipSpeed) * (W.runOverspeed ?? 1));
+      return;
+    }
+    T.Idle = 1 - move;
     T.Walk = move * (1 - this.runW);
     T.Run = move * this.runW;
     A.Walk.timeScale = Math.max(0.2, hs / L.walkClipSpeed);
@@ -871,12 +945,13 @@ export class Dreadnought extends ClipFighter {
    * and, running near top speed, nudges the camera: the weight of a 5.2 m warlord.
    */
   footfalls(world) {
-    const F = this.cfg.locomotion.footfalls, A = this.inst.actions;
+    const armed = !!this.weapon, F = armed ? this.cfg.sword.locomotion.footfalls : this.cfg.locomotion.footfalls, A = this.inst.actions;
     const moving = this.state === 'idle' && this.onGround && this.alive;
     for (const gait of ['Walk', 'Run']) {
-      const t = A[gait].time, prev = this.footT[gait];
-      this.footT[gait] = t;
-      if (!moving || this.weights[gait] < 0.5 || prev === t) continue;
+      const ch = armed ? `GS${gait}` : gait; // (armed: the captured gait's own heel strikes)
+      const t = A[ch].time, prev = this.footT[ch];
+      this.footT[ch] = t;
+      if (!moving || this.weights[ch] < 0.5 || prev === t || prev === undefined) continue;
       for (const [at, foot] of F[gait]) {
         const crossed = prev < t ? prev < at && at <= t : at > prev || at <= t; // the clip may have wrapped
         if (crossed) this.footfall(foot, gait === 'Run', world);
@@ -1043,11 +1118,13 @@ export class Dreadnought extends ClipFighter {
     const t = this.clipT;
     const live = sw && sw.state === this.state && (sw.idx < 0 || sw.idx === this.comboIdx);
     if (live) {
-      const h = sw.h;
-      // before its window the blade's place is kept, so the window's first frame already sweeps (from the last
-      // frame before it): no part of the window is lost, however long the frame
+      const h = sw.h, strikes = swingLive(h, t);
+      // before its window (and between its live parts) the blade's place is kept, so the next striking frame sweeps
+      // from the last frame before it: no part of a live window is lost, however long the frame, and nothing moved
+      // outside one strikes
       if (h.active && t < h.active[0]) this.sweep.prime(W);
-      if (h.active && t >= h.active[0] && t <= h.active[1]) {
+      else if (h.active && t <= h.active[1] && !strikes) this.sweep.prime(W);
+      if (strikes) {
         const n = this.sweep.step(this, W, world, h, sw.heavy);
         if (n) {
           this.registerHits(n, world);
@@ -1065,6 +1142,12 @@ export class Dreadnought extends ClipFighter {
     } else if (sw) this.swing = null;
     this.kickSweep(world);
     if (W.trail) W.trail.update(dt);
+  }
+
+  /** Whether the blow in progress strikes now (in a live part of its window): the debug gizmo's red sweep. */
+  swingActive() {
+    const sw = this.swing;
+    return !!(sw && sw.state === this.state && (sw.idx < 0 || sw.idx === this.comboIdx) && swingLive(sw.h, this.clipT));
   }
 
   // ---------------------------------------------------------------- kick
@@ -1252,13 +1335,18 @@ export class Dreadnought extends ClipFighter {
   }
 
   takeHit(dmg, fromX, fromZ, world, opts = null) {
+    this.hitHeavy = !!(opts && opts.heavy);
     const r = super.takeHit(dmg, fromX, fromZ, world, opts);
     if (r) this.engage();
+    if (this.weapon && this.state === 'hurt') this.hurtK = 0; // (armed: the captured reaction, no procedural flinch on top)
     return r;
   }
   vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false, forceLaunch = false) {
+    const H = this.weapon && this.cfg.sword.hit;
+    this.hitHeavy = heavy || (!!H && knock >= H.heavyKnock);
     const r = super.vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy, unblockable, forceLaunch);
     if (r.landed) this.engage();
+    if (this.weapon && this.state === 'hurt') this.hurtK = 0;
     return r;
   }
 
@@ -1286,8 +1374,11 @@ export class Dreadnought extends ClipFighter {
     if (world.onRage) world.onRage(true);
   }
 
+  /** The rage's clip timing: armed, the captured power-up (cfg.sword.rage); else the scream (cfg.rage.scream). */
+  screamCfg() { return this.weapon && this.cfg.sword.rage ? this.cfg.sword.rage : this.cfg.rage.scream; }
+
   updateScream(dt, world) {
-    const S = this.cfg.rage.scream;
+    const S = this.screamCfg();
     this.vel.x *= 0.5; this.vel.z *= 0.5;
     this.invuln = Math.max(this.invuln, 0.05);
     this.clipT += dt * S.speed;
@@ -1299,7 +1390,7 @@ export class Dreadnought extends ClipFighter {
       world.fx.sparks(tmpV, 14, GOLD, 10);
       world.shake(0.7);
     }
-    if (this.clipT >= S.end + S.hold) this.setState('idle');
+    if (this.clipT >= S.end + (S.hold || 0)) this.setState('idle');
   }
 
   // ---------------------------------------------------------------- cinematic
@@ -1383,15 +1474,19 @@ export class Dreadnought extends ClipFighter {
       hand.updateMatrixWorld(true);
       solveHandIK(arm[0], arm[1], hand, point, target, pole);
     };
+    // (the clip's own fingers, kept for the lift's end)
+    const fingers = ARM_FINGERS_R.filter((n) => B[n]), clipFingers = fingers.map((n) => B[n].quaternion.clone());
     holdHandle();
     const P = this.inst.bonePoses && this.inst.bonePoses.SwordRestArms;
-    if (P) for (const n of Object.keys(P)) if (/^RightHand(Thumb|Index|Middle|Ring|Pinky)\d$/.test(n) && B[n]) B[n].quaternion.copy(P[n]);
+    if (P) for (const n of fingers) if (P[n]) B[n].quaternion.copy(P[n]);
     if (CS.phase === 'lift') {
+      // the sword lifted off the ground into his rest: from the hand on the handle to the clip's own arm (the captured
+      // shoulder rest), the socket easing into the resting grip - the hand-off to the clip shows nothing
       CS.t += dt;
       const k = smooth(0, C.lift, CS.t);
       W.setGripProgress(k);
-      const spec = this.cfg.breathLoops.SwordIdle.arm;
-      poseArmForWeapon(B, { ...spec, def: W.def }, grip, this.inst.model, k, W.def.grip.inset);
+      blendArmPose(arm, CS.saved, 1 - k);
+      fingers.forEach((n, i) => B[n].quaternion.slerp(clipFingers[i], k));
       if (k >= 1) { W.hold = false; this.cineSword = null; }
     }
     this.root.updateMatrixWorld(true);
@@ -1455,8 +1550,28 @@ export class Dreadnought extends ClipFighter {
   }
 
   // ---------------------------------------------------------------- animation
+  /**
+   * Armed, every cross-fade EASES IN: when the channel he heads for changes, the fade's rate ramps up from nothing over
+   * `sword.easeIn` s. The captures seldom start on the very pose he leaves, and an exponential fade takes its biggest
+   * step on its first frame (a blade tip 4 m in one frame); eased in, no transition jumps.
+   */
+  blendRateNow(rate, T, dt) {
+    const E = this.weapon ? this.cfg.sword.easeIn || 0 : 0;
+    if (!(E > 0)) return rate;
+    let top = null, tw = 0;
+    for (const n in T) if (T[n] > tw) { tw = T[n]; top = n; }
+    if (top !== this.blendTop) { this.blendTop = top; this.blendT = 0; }
+    this.blendT += dt;
+    return rate * Math.min(1, this.blendT / E);
+  }
+
   animTargets(T, A) {
     const cfg = this.cfg, W = !!this.weapon;
+    // the draw / the sheathe start from the very pose of the stance they leave: they cut in at once (cfg.sword.stance)
+    if (W && this.state === 'idle' && this.overlay && this.overlay.to !== undefined) {
+      const S = cfg.sword.stance, spec = this.overlay.to ? S.draw : S.sheathe;
+      this.locomotion(T); return spec.cutIn || cfg.blendRate;
+    }
     switch (this.state) {
       case 'charge': {
         const U = this.heavyCfg();
@@ -1473,17 +1588,24 @@ export class Dreadnought extends ClipFighter {
       // the greatsword moveset: each move's own clip (the combo's hits chain pose to pose)
       case 'combo': { const h = this.comboHit(); T[h.clip] = 1; A[h.clip].time = this.clipT; return this.gsEntry && this.comboIdx === 0 ? cfg.sword.entryBlend : cfg.sword.combo.blend; }
       case 'cataclysm': T.GSSlam = 1; A.GSSlam.time = this.clipT; return 16;
-      case 'rejection': T.GSKick = 1; A.GSKick.time = this.clipT; return this.gsEntry ? cfg.sword.entryBlend : 18;
+      case 'rejection': T.GSKick = 1; A.GSKick.time = this.clipT; return 18; // (its capture starts mid wind-up: its own rate, from anywhere)
       case 'grab': T.Grab = 1; A.Grab.time = Math.min(this.clipT, cfg.grab.end); return 15;
-      case 'dodge': if (W) { T.GSRoll = 1; A.GSRoll.time = this.clipT; return this.gsEntry ? cfg.sword.entryBlend : 20; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16;
-      case 'block': T.SwordBlock = 1; return 13; // the guard comes up over ~0.23 s (and down the same way, into the stance)
+      case 'dodge': if (W) { T.GSRoll = 1; A.GSRoll.time = this.clipT; return 20; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16; // (the authored roll starts from the old stance: its own rate)
+      case 'block': {
+        // the captured guard: raised (GS_BlockIn at inSpeed), held (GS_Block), jolted by a blow (GS_BlockHit)
+        const K = cfg.sword.block, C = K.clips;
+        if (this.blockHitT >= 0) { T[C.hit] = 1; A[C.hit].time = Math.min(this.blockHitT * K.hitSpeed, A[C.hit].getClip().duration - 1e-3); return 24; }
+        const inEnd = A[C.in].getClip().duration;
+        if (this.blockT * K.inSpeed < inEnd) { T[C.in] = 1; A[C.in].time = this.blockT * K.inSpeed; return 30; }
+        T[C.hold] = 1; return 16;
+      }
       case 'scripted': {
         const D = this.driver;
         if (!D || !D.weights) return 0;
         for (const [n, w] of Object.entries(D.weights)) if (n in T) { T[n] = w; if (D.times && D.times[n] != null && A[n]) A[n].time = D.times[n]; }
         return D.blend || 10;
       }
-      case 'scream': T.Scream = 1; A.Scream.time = Math.min(this.clipT, cfg.rage.scream.end); return 14;
+      case 'scream': { const S = this.screamCfg(), c = S.clip || 'Scream'; T[c] = 1; A[c].time = Math.min(this.clipT, S.end); return S.blend || 14; }
       case 'standup':
         if (this.standHold > 0) { T.Seated = 1; return 40; }
         T.StandUp = 1; A.StandUp.time = this.clipT; return 40;
@@ -1592,11 +1714,10 @@ export class Dreadnought extends ClipFighter {
    * the moveset's (its clips were baked with the hands there: the combat stance and every move).
    */
   gripName() {
-    if (this.state === 'block') return 'block';
-    if (GS_STATES.has(this.state) || this.state === 'charge' || this.state === 'dodge') return 'moveset';
-    if (this.state === 'idle' && this.weights.Walk + this.weights.Run > 0.5 && this.weapon && this.weapon.grips.carry) return 'carry';
-    if ((this.state === 'idle' || this.state === 'hurt' || this.state === 'scripted' || this.state === 'standup') && this.stanceW < 0.5) return 'rest';
-    return this.weapon && this.weapon.grips.moveset ? 'moveset' : 'default';
+    const W = this.weapon;
+    if (this.state === 'dodge') return this.cfg.sword.roll.grip || 'moveset'; // the authored roll's own
+    if ((this.state === 'scripted' || this.state === 'standup') && this.stanceW < 0.5) return 'rest'; // the pickup, the cinematics
+    return W && W.grips.pack ? 'pack' : 'default'; // the captured moveset: every clip baked with the hands here
   }
 
   /**
@@ -1605,27 +1726,11 @@ export class Dreadnought extends ClipFighter {
    * hits and trail. Everything blends; nothing snaps.
    */
   weaponUpdate(dt, world) {
-    const W = this.weapon, S = this.cfg.sword.stance, B = this.inst.bones, st = this.state;
+    const W = this.weapon, B = this.inst.bones, st = this.state;
     W.setGrip(this.gripName());
     W.update(dt);
     this.root.updateMatrixWorld(true);
-    // the arm layer over the gait and the kick (the clips pose the whole body otherwise): walking or running he
-    // carries the sword in BOTH hands (the carry, either stance); kicking he keeps the two-handed guard
-    const P = this.inst.bonePoses || {}, rest = P.SwordRestArms, guard = P.SwordGuardArms, carry = P.SwordCarryArms;
-    const moving = st === 'idle' ? Math.min(1, this.weights.Walk + this.weights.Run) : 0;
-    const layerWant = moving > 0.01 ? moving : 0;
-    this.layerW += (layerWant - this.layerW) * (1 - Math.exp(-S.layerBlend * dt));
-    if (rest && guard && this.layerW > 0.002) {
-      for (const n of Object.keys(rest)) {
-        const b = B[n], g = guard[n];
-        if (!b || !g) continue;
-        if (!carry || !carry[n]) _lq.copy(rest[n]).slerp(g, this.stanceW);
-        else _lq.copy(carry[n]);
-        b.quaternion.slerp(_lq, this.layerW);
-      }
-      if (B.LeftShoulder) B.LeftShoulder.updateMatrixWorld(true);
-      if (B.RightShoulder) B.RightShoulder.updateMatrixWorld(true);
-    }
+    const P = this.inst.bonePoses || {};
     if (this.armOverride) { poseArmForWeapon(B, this.armOverride, W.grips[this.armOverride.grip || 'rest'] || W.grips.default, this.inst.model, this.armOverride.w ?? 1, W.def.grip.inset); this.root.updateMatrixWorld(true); }
     // THE SWORD DRIVER: the lead arm by IK to a pose of the sword given in his chest's frame (its position and turn,
     // never its lean) - the spin's two-handed sweep, and the carry while walking or running, whose blade keeps its
@@ -1641,7 +1746,7 @@ export class Dreadnought extends ClipFighter {
       this.root.updateMatrixWorld(true);
     }
     // a blocked blow's flinch: the torso gives back and the arms compress toward the body for `recoil.time` s
-    if (this.blockRecoil > 0.001 && st === 'block') {
+    if (this.blockRecoil > 0.001 && st === 'block' && !this.cfg.sword.block.clips) {
       const R = this.cfg.sword.block.recoil, r = this.blockRecoil * this.blockRecoil * (this.blockHeavy ? 1.4 : 1);
       this.toModel.copy(this.inst.model.matrixWorld).invert();
       if (B.Spine1) turnBone(B.Spine1, [-R.lean * 0.5 * r, 0, 0], this.toModel);
@@ -1657,7 +1762,7 @@ export class Dreadnought extends ClipFighter {
     // run time, and the REJECTION's left hand lets go where its clip lets go
     const H = this.cfg.sword.hold || {};
     const attack = GS_STATES.has(st) || st === 'charge' || st === 'block' || st === 'dodge';
-    const twoHanded = attack ? 1 : st === 'idle' || st === 'hurt' ? Math.max(this.stanceW, moving) : 0;
+    const twoHanded = attack ? 1 : st === 'idle' || st === 'hurt' ? this.stanceW : 0;
     // a ramp, not an exponential approach: the off hand arrives on the handle exactly (smoothstepped below)
     if (twoHanded > this.ikW) this.ikW = Math.min(twoHanded, this.ikW + (attack ? H.attackRate ?? 6 : H.carryRate ?? 4) * dt);
     else this.ikW = Math.max(twoHanded, this.ikW - (H.releaseRate ?? 3) * dt);
@@ -1667,11 +1772,11 @@ export class Dreadnought extends ClipFighter {
     const holdW = this.baked ? 0 : this.ikW * this.ikW * (3 - 2 * this.ikW);
     if (this.hold.neutral === null) this.armRests();
     this.holdInfo = holdW > 0.001 ? holdTwoHanded(W, B, holdW, this.hold) : null;
-    // the off hand's fingers closed round the handle (the carry pose's fist) whenever it holds it
-    const carryPose = P.SwordCarryArms;
-    if (carryPose && holdW > 0.001) {
-      if (!this.offFingers) this.offFingers = Object.keys(carryPose).filter((n) => /^LeftHand(Thumb|Index|Middle|Ring|Pinky)\d$/.test(n) && B[n]);
-      for (const n of this.offFingers) B[n].quaternion.slerp(carryPose[n], holdW);
+    // the off hand's fingers closed round the handle (the captured guard's off fist) whenever a hold is solved live
+    const fist = P.SwordGuardArms;
+    if (fist && holdW > 0.001) {
+      if (!this.offFingers) this.offFingers = Object.keys(fist).filter((n) => /^LeftHand(Thumb|Index|Middle|Ring|Pinky)\d$/.test(n) && B[n]);
+      for (const n of this.offFingers) B[n].quaternion.slerp(fist[n], holdW);
     }
     this.swingUpdate(dt, world);
   }

@@ -5,12 +5,13 @@
 //     differs (vertex count), so a clip can never be played on a rig it was not authored for
 //   - textures -> WebP (resized to --size, default 1024); tracks resampled; meshopt-compressed
 //   - Draco-compressed exports are read too (decoded at build time; the game only needs meshopt)
-// usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] <base.glb> [clip.glb ...]
+// usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] [--drop a,b] <base.glb> [clip.glb ...]
 //   --keep-textures: the base is an asset this tool already built (its textures are WebP at their final
 //   size): they are copied as they are instead of being re-encoded (no generation loss when clips are
 //   added to a built model whose source exports are no longer at hand)
 //   --replace: a clip whose name the base already has replaces it (default: the base's is kept) - re-baked clips
-//   (tools/greatsword/build.mjs --out) are merged again this way
+//   (tools/greatsword/build.mjs --out, tools/greatsword/pack.mjs --out) are merged again this way
+//   --drop a,b: clips no longer used are left out of the output (mobile: every clip is downloaded and parsed)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
@@ -28,9 +29,12 @@ if (keepTextures) args.splice(ki, 1);
 const ri = args.indexOf('--replace');
 const replace = ri >= 0;
 if (replace) args.splice(ri, 1);
+const di = args.indexOf('--drop');
+const drop = new Set(di >= 0 ? args[di + 1].split(',') : []);
+if (di >= 0) args.splice(di, 2);
 const [out, base, ...clips] = args;
 if (!out || !base || !(size > 0)) {
-  console.error('usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] <base.glb> [clip.glb ...]');
+  console.error('usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] [--drop a,b] <base.glb> [clip.glb ...]');
   process.exit(1);
 }
 await MeshoptDecoder.ready;
@@ -84,6 +88,8 @@ for (const file of clips) {
   }
 }
 
+// clips no longer used (--drop)
+for (const anim of root.listAnimations()) if (drop.has(anim.getName())) { console.log(`  - ${anim.getName()} (dropped: unused)`); anim.dispose(); }
 // translation / scale channels that only ever hold the bone's rest value are dropped (lossless: the
 // bone keeps its rest transform; it halves the clip data and the mixer's per-frame work)
 let dropped = 0;

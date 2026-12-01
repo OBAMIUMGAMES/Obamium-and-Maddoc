@@ -83,6 +83,40 @@
   - **Entering a move:** a move started from the combat stance cuts in at once (`entryBlend`), so its anticipation
     plays at full strength.
   Code: `src/js/dreadnought.js`, `src/js/groundImpact.js`; design: `design/greatsword-moveset.md`.
+- **DREADNOUGHT: THE GREAT SWORD PACK, MOTION CAPTURE (0.20.0):** his armed moveset is now prerecorded motion capture,
+  18 clips cut from the Great Sword Pack (Mixamo, X Bot) and retargeted onto his rig. Each was chosen from what its
+  keyframes do, measured frame by frame, not from its file name ("great sword attack" never strikes, "great sword
+  run" runs backwards).
+  - **The clips:**
+    - the guard and the shoulder rest, with the draw and the sheathe between them (played standing; an enemy within
+      9 m draws the sword);
+    - the walk and the run (both hands on the handle, at the ground's rate);
+    - the combo: a low sweep, an overhead cut, and a spinning finisher that chops down before him;
+    - CATACLYSM SLAM (the blade driven into the ground on one knee);
+    - WARLORD'S REJECTION (a cut into a spinning kick);
+    - the block (raised, held, jolted by blows, lowered);
+    - light and heavy hit reactions, and the rage power-up.
+
+    The roll stays the authored one (the pack has none).
+  - **The pipeline** (`tools/greatsword/`):
+    - `pack-convert.py`: Blender, FBX → GLB;
+    - `pack-inspect.mjs`: keyframe measurements and contact sheets;
+    - `retarget.mjs`, `pack-clips.mjs`: the selection, each choice with its measured reason;
+    - `pack.mjs`: the bake. It corrects the ground height, locks planted feet by leg IK, and closes both fists on the
+      handle with the game's own two-handed hold. It also brings the off shoulder forward, carries the sword out of
+      his armour, and joins, loops and end-matches the clips.
+  - **In game:**
+    - armed cross-fades ease in (no first-frame jumps);
+    - the finisher strikes only in the live parts of its swing (`swingLive`);
+    - the combo's second cut lands within the first's hitstun.
+
+    Damage, cooldowns and abilities are unchanged.
+  - **The model:** mesh, skin, skeleton, materials and textures byte-identical to 0.19.0's; 2.78 MB with 32 clips.
+  - **Rebuild:** `blender -b --factory-startup -P tools/greatsword/pack-convert.py -- <pack> <glbs>`, then
+    `node tools/greatsword/pack.mjs <glbs> --out <carrier.glb>`, then `tools/build-character.mjs` twice (see the
+    design doc, section 7).
+
+  Design: `design/greatsword-moveset.md`.
 - **SUPER TAHU: INFERNO SLAM, A CINEMATIC ULTIMATE (0.18.0):**
   - **The framework** (`src/js/ultimate/`, data in `CONFIG.ultimates`, hosts for the horde and VS MODE) is universal
     and data-driven. It covers activation checks, a timeline synchronised to the attacker's own animation frames,

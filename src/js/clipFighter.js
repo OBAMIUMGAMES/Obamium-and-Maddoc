@@ -164,6 +164,11 @@ export class ClipFighter extends Fighter {
   think(ctl, world) { this.handlePunch(ctl, world); }
   /** Run a subclass state; returns ground friction for this frame. */
   act() { return 10; }
+  /**
+   * The cross-fade rate this frame (`rate` from animTargets / the locomotion's): a subclass may shape the fade (e.g.
+   * ease it in when the pose it heads for changes). `T`: this frame's target weights.
+   */
+  blendRateNow(rate) { return rate; }
   /** Fill target weights for the current state; return the blend rate, or 0 for idle/run. */
   animTargets(T, A) {
     if (this.state === 'punch') { T.Punch = 1; A.Punch.time = this.clipT; return 22; }
@@ -443,7 +448,7 @@ export class ClipFighter extends Fighter {
     this.pitch = 0;
     let rate = this.animTargets(T, A);
     if (!rate) { this.locomotion(T); rate = this.cfg.blendRate; }
-    const k = 1 - Math.exp(-rate * dt);
+    const k = 1 - Math.exp(-this.blendRateNow(rate, T, dt) * dt);
     let sum = 0;
     for (const n of this.channels) { this.weights[n] += (T[n] - this.weights[n]) * k; sum += this.weights[n]; }
     for (const n of this.channels) this.weights[n] /= sum || 1; // weights must total 1 or the bind pose leaks in

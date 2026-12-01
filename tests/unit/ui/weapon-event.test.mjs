@@ -85,7 +85,10 @@ test('the pickup: he turns, steps, bends and grips; the sword changes hands exac
   assert.ok(Math.abs(Math.atan2(Math.sin(f.facing - want), Math.cos(f.facing - want))) < 0.3, 'turned to face it');
   assert.ok(minInv > 0, 'untouchable throughout');
   assert.equal(f.hp, 480); assert.equal(f.meter, 33);
-  assert.ok(weapon.grip === weapon.grips.rest && !weapon.hold && weapon.gripT >= 1, 'resting on his shoulder, the grip his own again');
+  // resting on his shoulder: the captured rest's grip (the scene eased the handle into the resting grip; the moveset's sits
+  // at the same place on it)
+  assert.ok(weapon.grip === weapon.grips.pack && !weapon.hold, 'resting on his shoulder, the grip his own again');
+  assert.ok(weapon.grips.rest.primary === weapon.grips.pack.primary && Math.abs(weapon.grips.rest.secondary - weapon.grips.pack.secondary) < 0.02, 'the handle does not slide in his fist');
   assert.ok(ui.includes(false) && banners.length === 1 && log.shockwaves >= 2 && w.shakes.length > 0, 'letterbox off, the pulse');
   // the camera: low and in during the scene, released at the end
   const s2 = new WeaponPickupScene(P, fakeDreadnought(), new WeaponPickup(DEF, new THREE.Group(), 2.75).place(1.4, 0, 4.2, 0), fakeGreatsword(f), { fx, ui: { cinematic: noop }, map: w.map });

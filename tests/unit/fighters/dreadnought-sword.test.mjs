@@ -86,12 +86,13 @@ test('no grab while armed: the press is dropped, canAttack refuses, nothing is e
 /** Frames until the predicate holds (or `max`), pressing nothing. */
 function until(f, world, pred, max = 400, held = {}) { let n = 0; while (!pred() && n++ < max) run(f, world, 1, {}, held); return n; }
 
-test('SWORD tapped: the combo\'s cleave, one hit per press (no chain without a second press); held: CATACLYSM SLAM, never a cleave first', () => {
+test('SWORD tapped: the combo\'s sweep, one hit per press (no chain without a second press); held: CATACLYSM SLAM, never a sweep first', () => {
   const { f, world } = setup(true);
-  const st = run(f, world, secs(1.0), { punch: true });
+  const H0 = S.combo.hits[0], real = H0.end / (H0.speed ?? 1); // (each move plays at its capture's speed)
+  const st = run(f, world, secs(real + 0.3), { punch: true });
   assert.equal(st[0], 'combo');
   assert.equal(f.comboIdx, 0, 'the first hit only');
-  assert.ok(st.filter((s) => s === 'combo').length >= secs(S.combo.hits[0].end) - 2, 'the cleave played to its end');
+  assert.ok(st.filter((s) => s === 'combo').length >= secs(real) - 2, 'the sweep played to its end');
   assert.equal(f.state, 'idle');
   const h = setup(true);
   const hs = run(h.f, h.world, secs(2.4), { punch: true, punchHeld: true }, { punchHeld: true });
@@ -164,6 +165,34 @@ test('a combo hit\'s blade strikes the enemies in its path once each, only insid
   assert.equal(s2.world.log.hits.length, 0);
 });
 
+test('the finisher strikes only in the live parts of its swing (the sweep behind him, the chop): its blade circling overhead between them strikes nobody under it', () => {
+  // (the captured spin's blade passes over a fighter's head between its sweep and its chop: counted as a blow, the
+  // 1 m reach under the blade struck a 3.6 m fighter there - before the chop ever came down on him)
+  const H = S.combo.hits[2];
+  assert.ok(Array.isArray(H.live) && H.live.length >= 2, 'the finisher lists the parts of its swing that strike');
+  const [[, a1], [b0, b1]] = H.live;
+  assert.ok(H.active[0] <= H.live[0][0] && b1 <= H.active[1] && a1 < b0, 'its live parts lie inside its window, apart');
+  /** One pass of the finisher's window with the blade crossing a body straight ahead from `t0` (still otherwise). */
+  const crossAt = (t0) => {
+    const { f, world } = setup(true);
+    const e = enemy(0, 3.0, 3.6);
+    world.enemies.push(e);
+    f.setState('combo'); f.comboIdx = 2; f.beginSwing(H, true);
+    const base = new THREE.Vector3(-0.5, 2.5, 1.0), tip = new THREE.Vector3(-4, 2.5, 3.0);
+    f.weapon.bladePoints = (a, b) => { a.copy(base); b.copy(tip); };
+    for (let t = H.active[0] - 0.1; t <= H.active[1] + 0.05; t += dt) {
+      f.clipT = t;
+      const k = Math.max(0, Math.min(1, (t - t0) / 0.06)); // the tip swept from his right across the body to his left
+      tip.set(-4 + 8 * k, 2.5, 3.0);
+      f.swingUpdate(dt, world);
+    }
+    return e.hits;
+  };
+  assert.equal(crossAt((a1 + b0) / 2 - 0.03), 0, 'between the live parts: the blade passing through strikes nobody');
+  assert.equal(crossAt((b0 + b1) / 2 - 0.03), 1, 'in the chop: struck once');
+  assert.equal(crossAt(H.live[0][0] + 0.05), 1, 'in the sweep: struck once');
+});
+
 test('CATACLYSM SLAM: the ground impact strikes by distance - the core launched, the ring thrown back, nobody beyond its radius - then its long cooldown', () => {
   const U = S.slam;
   const { f, world } = setup(true);
@@ -193,7 +222,8 @@ test('WARLORD\'S REJECTION: the cut, then the kick that launches whom it meets; 
   const { f, world } = setup(true);
   const e = enemy(0, 3.2, 3.6);
   world.enemies.push(e);
-  const st = run(f, world, secs(R.end + 0.1), { kick: true });
+  const real = R.end / (R.speed ?? 1); // (at its capture's speed)
+  const st = run(f, world, secs(real + 0.1), { kick: true });
   assert.equal(st[0], 'rejection');
   const hits = world.log.hits.filter((h) => h.e === e);
   assert.equal(hits.length, 2, 'two blows');
@@ -208,7 +238,7 @@ test('WARLORD\'S REJECTION: the cut, then the kick that launches whom it meets; 
   const m = setup(true);
   const far = enemy(0, 9.5, 3.6);
   m.world.enemies.push(far);
-  run(m.f, m.world, secs(R.end + 0.1), { kick: true });
+  run(m.f, m.world, secs(real + 0.1), { kick: true });
   assert.ok(!m.world.log.hits.some((h) => h.forceLaunch), 'a kick that misses launches nobody');
 });
 
@@ -224,10 +254,11 @@ test('the REJECTION ends the combo\'s first hit once its blade has passed, never
   // a full string: KICK pressed again and again through the finisher and its recovery starts nothing while it plays
   const g = setup(true);
   run(g.f, g.world, 1, { punch: true });
-  until(g.f, g.world, () => g.f.clipT >= 0.2); run(g.f, g.world, 1, { punch: true });
+  until(g.f, g.world, () => g.f.clipT >= H[0].queue[0] + 0.02); run(g.f, g.world, 1, { punch: true });
   until(g.f, g.world, () => g.f.comboIdx === 1);
-  until(g.f, g.world, () => g.f.clipT >= 0.2); run(g.f, g.world, 1, { punch: true });
+  until(g.f, g.world, () => g.f.clipT >= H[1].queue[0] + 0.02); run(g.f, g.world, 1, { punch: true });
   until(g.f, g.world, () => g.f.comboIdx === 2);
+  assert.equal(g.f.comboIdx, 2, 'the finisher reached');
   const seen = [];
   while (g.f.state === 'combo' && seen.length < 200) { const st = run(g.f, g.world, 1, { kick: true })[0]; seen.push(st === 'combo' ? g.f.clipT : st); }
   assert.ok(!seen.includes('rejection'), 'never out of the finisher');
@@ -322,7 +353,8 @@ test('BLOCK while armed: DODGE held with the stick neutral raises the guard (no 
   assert.ok(!st.includes('dodge'), 'the stick neutral: no roll');
   assert.equal(st[0], 'block', 'the guard comes up at once');
   assert.equal(f.state, 'block');
-  assert.ok(f.weapon.grip === f.weapon.grips.block, 'the block grip');
+  assert.ok(f.weapon.grip === f.weapon.grips.pack, 'the captured moveset\'s grip (the guard was baked with the hands there)');
+  assert.ok(f.weights[B.clips.hold] > 0.9, 'the captured guard, raised (GS_BlockIn) and now held (GS_Block)');
   assert.ok(f.dodgeCooldownFrac() > 0.2 && f.dodgeCooldownFrac() < 0.3, 'the button shows the hold used');
   // released: down within a few frames, the cooldown running, the button wedge now the cooldown's
   run(f, world, secs(0.2));
@@ -394,15 +426,24 @@ test('the stances ease: the two-handed guard after a blow, back to the shoulder 
   // (the cleave lasts 0.66 s; the guard holds `combatFor` s after it)
   for (let i = 0; i < secs(1.5); i++) { f.update(dt, { ...idle, ...(i === 0 ? { punch: true } : {}) }, Math.PI, world); deltas.push(Math.abs(f.stanceW - prev)); prev = f.stanceW; }
   assert.ok(f.stanceW > 0.95, `in the guard (${f.stanceW.toFixed(2)})`);
-  assert.ok(f.weapon.grip === f.weapon.grips.moveset, 'the moveset\'s grip (its clips were baked with the hands there)');
-  run(f, world, secs(S.stance.combatFor + 2.5));
-  assert.ok(f.stanceW < 0.05, `at rest again (${f.stanceW.toFixed(2)})`);
-  assert.ok(f.weapon.grip === f.weapon.grips.rest, 'the resting grip');
+  assert.ok(f.weapon.grip === f.weapon.grips.pack, 'the captured moveset\'s grip (its clips were baked with the hands there)');
+  // calm again, standing: the captured SHEATHE takes him to the shoulder rest (the stance reached when it ends)
+  let sheathed = false;
+  for (let i = 0; i < secs(S.stance.combatFor + 2.5); i++) { f.update(dt, idle, Math.PI, world); if (f.overlay && f.overlay.clip === S.stance.sheathe.clip) sheathed = true; }
+  assert.ok(sheathed, 'the sheathe played');
+  assert.ok(f.stanceW < 0.05 && !f.overlay, `at rest again (${f.stanceW.toFixed(2)})`);
+  assert.ok(f.weapon.grip === f.weapon.grips.pack, 'the rest was baked on the same grip');
   assert.ok(Math.max(...deltas) < 0.12, `eased: largest step ${Math.max(...deltas).toFixed(3)}`);
-  // an enemy near does not hold him in the guard; a hit taken does
-  world.enemies.push(enemy(0, 6));
+  // an enemy beyond `near` m leaves him at rest; within it he DRAWS (the captured draw, then the guard); a hit taken too
+  world.enemies.push(enemy(0, S.stance.near + 3));
   run(f, world, secs(1.5));
-  assert.ok(f.stanceW < 0.05, 'still at rest beside an enemy');
+  assert.ok(f.stanceW < 0.05, 'still at rest with an enemy far off');
+  world.enemies[0].pos.z = S.stance.near - 2;
+  let drew = false;
+  for (let i = 0; i < secs(1.5); i++) { f.update(dt, idle, Math.PI, world); if (f.overlay && f.overlay.clip === S.stance.draw.clip) drew = true; }
+  assert.ok(drew && f.stanceW > 0.95, `an enemy within ${S.stance.near} m: the draw, then the guard (${f.stanceW.toFixed(2)})`);
+  world.enemies.length = 0;
+  run(f, world, secs(S.stance.combatFor + 2.5));
   f.takeHit(5, 0, 5, world);
   run(f, world, secs(1.0));
   assert.ok(f.stanceW > 0.8, 'in the guard after a blow taken');
@@ -452,73 +493,79 @@ function offFistGap(f) {
   return f.inst.bones.LeftHand.localToWorld(grip.off.centre.clone()).distanceTo(W.secondaryGrip());
 }
 
-test('walking and running armed he carries the sword in BOTH hands, either stance; standing still in the shoulder rest the off hand lets go', () => {
+test('walking and running armed he plays the captured walk and run (both hands baked on the handle), at the rate of the ground; standing still, the captured shoulder rest', () => {
   const { f, world } = setup(true);
   run(f, world, secs(1));
-  assert.ok(f.stanceW < 0.05 && f.ikW < 0.05, 'the shoulder rest: one hand');
-  // walking, then running, from the shoulder rest: the off hand comes onto the handle and stays there
+  assert.ok(f.stanceW < 0.05 && f.weights.GSRest > 0.9, 'the shoulder rest (GS_Rest: one hand)');
+  // walking, then running: the captured gait, its hands baked - no live hold
   run(f, world, secs(0.8), {}, { moveY: 0.4 });
-  assert.ok(f.weights.Walk > 0.5 && f.ikW > 0.95, `walking: both hands (off hand weight ${f.ikW.toFixed(2)})`);
-  assert.ok(offFistGap(f) < 0.05, `walking: the off fist on the handle (${offFistGap(f).toFixed(3)} m off)`);
-  let worst = 0;
-  for (let i = 0; i < secs(1.2); i++) { f.update(dt, { ...idle, moveY: 1 }, Math.PI, world); if (i > secs(0.4)) worst = Math.max(worst, offFistGap(f)); }
-  assert.ok(f.weights.Run > 0.5 && f.ikW > 0.95, 'running: both hands');
-  assert.ok(worst < 0.05, `running: the off fist never leaves the handle (worst ${worst.toFixed(3)} m)`);
-  // stopping: back in the shoulder rest, the off hand lets go - eased, not dropped
+  assert.ok(f.weights.GSWalk > 0.5 && f.baked && !f.holdInfo, `walking: GS_Walk (${f.weights.GSWalk.toFixed(2)}), both hands in the clip`);
+  const hs = Math.hypot(f.vel.x, f.vel.z), L = S.locomotion;
+  assert.ok(Math.abs(f.inst.actions.GSWalk.timeScale - Math.max(0.2, hs / L.walkClipSpeed)) < 1e-9, 'played at the rate the ground moves under his feet');
+  run(f, world, secs(1.2), {}, { moveY: 1 });
+  assert.ok(f.weights.GSRun > 0.5 && f.baked && !f.holdInfo, `running: GS_Run (${f.weights.GSRun.toFixed(2)})`);
+  // stopping: back in a stance, eased (the weights cross-fade, nothing snaps)
   const w = [];
-  for (let i = 0; i < secs(1.5); i++) { f.update(dt, idle, Math.PI, world); w.push(f.ikW); }
-  assert.ok(w[w.length - 1] < 0.05, 'stopped in the rest: one hand again');
-  for (let i = 1; i < w.length; i++) assert.ok(Math.abs(w[i] - w[i - 1]) < 0.2, 'the off hand eases off, no snap');
+  for (let i = 0; i < secs(1.5); i++) { f.update(dt, idle, Math.PI, world); w.push(f.weights.GSRun); }
+  assert.ok(w[w.length - 1] < 0.05, 'stopped');
+  for (let i = 1; i < w.length; i++) assert.ok(Math.abs(w[i] - w[i - 1]) < 0.25, 'the run eases out, no snap');
 });
 
-test('the moveset holds the sword itself: the off hand is put on the handle by IK only while a move blends in, never once its clip has taken over', () => {
+test('the moveset holds the sword itself: every armed clip carries both hands (or lets go) - no IK at run time, from the rest into a move, through it, walking', () => {
   const { f, world } = setup(true);
   run(f, world, secs(0.5));
   f.update(dt, { ...idle, punch: true }, Math.PI, world);
   const ik = [], baked = [];
   for (let i = 0; i < secs(0.6) && f.state === 'combo'; i++) { f.update(dt, idle, Math.PI, world); ik.push(!!f.holdInfo); baked.push(!!f.baked); }
-  assert.ok(ik[0], 'blending in: the hold keeps the off hand on the handle');
-  const first = baked.indexOf(true);
-  assert.ok(first > 0 && first < secs(0.25), `the clip takes over within ${(first * dt).toFixed(2)} s`);
-  assert.ok(ik.slice(first).every((x) => !x), 'then no IK at run time');
-  // walking: the carry's two-handed hold is live IK again
+  assert.ok(baked.every(Boolean) && ik.every((x) => !x), 'from the shoulder rest into the sweep: both clips baked, no live hold');
   run(f, world, secs(1.5));
   run(f, world, secs(0.8), {}, { moveY: 0.4 });
-  assert.ok(!f.baked && f.holdInfo, 'walking: the carry, held by IK');
+  assert.ok(f.baked && !f.holdInfo, 'walking: the captured walk holds it');
 });
 
-test('a sword move started from the combat stance shows its anticipation at full strength (its clip in within ~0.07 s: its first frame IS the stance); from the shoulder rest or the walk it blends in at the move\'s own rate', () => {
-  // (art review X1: the coil, the cock and the sink were played inside a cross-fade toward the stance)
-  const moves = [['combo', 'GSLight1', { punch: true }, {}], ['rejection', 'GSKick', { kick: true }, {}], ['dodge', 'GSRoll', { dodge: true, moveY: 1 }, { moveY: 1 }]];
-  // how long until the move's own clip carries 95% of his pose
+test('armed cross-fades ease in (no first-frame jump: a capture seldom starts on the pose he leaves); the sweep from the guard is in fast (entryBlend), from the rest or the walk at the combo\'s own rate', () => {
+  // (the transitions probe in the real build found a fade\'s first frame jumping 21-49% of the way: a blade tip 4 m in a frame)
   const inAfter = (f, world, state, clip, held) => {
     let n = 1;
-    while (f.state === state && f.weights[clip] < 0.95 && n < secs(0.5)) { f.update(dt, { ...idle, ...held }, Math.PI, world); n++; }
+    while (f.state === state && f.weights[clip] < 0.95 && n < secs(0.6)) { f.update(dt, { ...idle, ...held }, Math.PI, world); n++; }
     return f.weights[clip] >= 0.95 ? n * dt : Infinity;
   };
   const inGuard = () => {
     const { f, world } = setup(true);
     run(f, world, secs(2.0)); // the shoulder rest
-    run(f, world, secs(0.8), { punch: true }); // a cleave...
-    run(f, world, secs(0.9)); // ...over: the combat stance holds for stance.combatFor s, the light cooldown spent
+    run(f, world, 1, { punch: true }); // a sweep...
+    until(f, world, () => f.state !== 'combo');
+    run(f, world, secs(S.cooldowns.punch + 0.05)); // ...over: the combat stance holds for stance.combatFor s, the light cooldown spent
     assert.ok(f.state === 'idle' && f.weights.GSIdle >= S.entryFrom, `in the combat stance (GSIdle ${f.weights.GSIdle.toFixed(2)})`);
     return { f, world };
   };
-  for (const [state, clip, press, held] of moves) {
+  // every armed move: its first frame takes a small share of the fade, the next ones more (eased in)
+  for (const [state, clip, press, held] of [['combo', 'GSLight1', { punch: true }, {}], ['rejection', 'GSKick', { kick: true }, {}], ['dodge', 'GSRoll', { dodge: true, moveY: 1 }, { moveY: 1 }], ['block', 'GSBlockIn', { dodge: true, dodgeHeld: true }, { dodgeHeld: true }]]) {
     const { f, world } = inGuard();
+    const w0 = f.weights[clip];
     f.update(dt, { ...idle, ...press }, Math.PI, world);
     assert.equal(f.state, state, `${state} started`);
-    const t = inAfter(f, world, state, clip, held);
-    assert.ok(t <= 0.075, `${state} from the stance: its clip in after ${t.toFixed(3)} s`);
+    const w1 = f.weights[clip];
+    f.update(dt, { ...idle, ...held }, Math.PI, world);
+    const w2 = f.weights[clip];
+    assert.ok(w1 - w0 <= 0.12, `${state}: its first frame takes ${(w1 - w0).toFixed(3)} of the fade (eased in)`);
+    assert.ok(w2 - w1 > w1 - w0, `${state}: the fade accelerates (${(w1 - w0).toFixed(3)} then ${(w2 - w1).toFixed(3)})`);
   }
-  // from the shoulder rest (another pose than the moves' first frame) and from the walk: the ordinary cross-fade
+  // the sweep from the guard: in fast; from the shoulder rest and from the walk: the combo's own, slower fade
+  let fromGuard;
+  {
+    const { f, world } = inGuard();
+    f.update(dt, { ...idle, punch: true }, Math.PI, world);
+    fromGuard = inAfter(f, world, 'combo', 'GSLight1', {});
+    assert.ok(fromGuard <= Math.log(20) / S.entryBlend + S.easeIn + 2 * dt, `the sweep from the guard: in after ${fromGuard.toFixed(3)} s`);
+  }
   {
     const { f, world } = setup(true);
     run(f, world, secs(2.0));
     assert.ok(f.weights.GSIdle < 0.5, 'calm: the shoulder rest');
     f.update(dt, { ...idle, punch: true }, Math.PI, world);
     const t = inAfter(f, world, 'combo', 'GSLight1', {});
-    assert.ok(t > 0.1, `from the shoulder rest the cleave blends in (${t.toFixed(3)} s)`);
+    assert.ok(t > fromGuard, `from the shoulder rest the sweep blends in slower (${t.toFixed(3)} s against ${fromGuard.toFixed(3)} s)`);
   }
   {
     const { f, world } = inGuard();
@@ -526,7 +573,7 @@ test('a sword move started from the combat stance shows its anticipation at full
     f.update(dt, { ...idle, moveY: 0.5, punch: true }, Math.PI, world);
     assert.equal(f.state, 'combo');
     const t = inAfter(f, world, 'combo', 'GSLight1', {});
-    assert.ok(t > 0.1, `from the walk the cleave blends in (${t.toFixed(3)} s)`);
+    assert.ok(t > fromGuard, `from the walk the sweep blends in slower (${t.toFixed(3)} s against ${fromGuard.toFixed(3)} s)`);
   }
 });
 
@@ -546,4 +593,107 @@ test('no arm ever stretches: on a scaled rig every arm bone keeps a unit rotatio
   const seq = [['combo', { punch: true }, {}, 0.3], ['combo 2', { punch: true }, {}, 0.5], ['combo 3', { punch: true }, {}, 1.2], ['run', {}, { moveY: 1 }, 1.0], ['rejection', { kick: true }, {}, 1.3],
     ['block', { dodge: true, dodgeHeld: true }, { dodgeHeld: true }, 1.0], ['slam', { punch: true, punchHeld: true }, { punchHeld: true }, 0.7], ['slam on', {}, {}, 1.6], ['roll', { dodge: true, moveY: 1 }, { moveY: 1 }, 0.9]];
   for (const [label, first, held, s] of seq) for (let i = 0; i < secs(s); i++) { f.update(dt, { ...idle, ...held, ...(i === 0 ? first : {}) }, Math.PI, world); if (i % 6 === 0) check(`${label} ${i}`); }
+});
+
+// ------------------------------------------------------------ the captured moveset (the Great Sword Pack)
+
+test('armed, a blow that staggers him plays the captured reaction (the heavy one for a heavy blow) through the stagger, and after it while he stands; the stick cuts it', () => {
+  const H = S.hit;
+  const { f, world } = setup(true);
+  run(f, world, secs(0.5));
+  assert.ok(f.takeHit(10, 0, 5, world));
+  assert.equal(f.state, 'hurt');
+  assert.ok(f.overlay && f.overlay.clip === H.light, 'the light reaction');
+  assert.equal(f.hurtK, 0, 'no procedural flinch on top of it');
+  run(f, world, secs(0.12));
+  assert.ok(f.weights[H.light] > 0.5, `its clip carries his pose through the stagger (${f.weights[H.light].toFixed(2)})`);
+  until(f, world, () => f.state !== 'hurt');
+  assert.equal(f.state, 'idle', 'the stagger is the game\'s own length');
+  run(f, world, secs(0.15));
+  assert.ok(f.overlay && f.overlay.clip === H.light && f.weights[H.light] > 0.5, 'standing, he finishes the reaction');
+  until(f, world, () => !f.overlay, 200);
+  assert.equal(f.overlay, null, 'and it ends');
+  // a heavy blow: the heavy reaction, cut by the stick once the stagger is over
+  f.invuln = 0;
+  f.takeHit(10, 0, 5, world, { heavy: true });
+  assert.ok(f.overlay && f.overlay.clip === H.heavy, 'the heavy reaction');
+  until(f, world, () => f.state !== 'hurt');
+  run(f, world, secs(0.3), {}, { moveY: 1 });
+  assert.equal(f.overlay, null, 'the stick cut it');
+  // unarmed: no captured reaction
+  const u = setup(false);
+  u.f.takeHit(10, 0, 5, u.world);
+  assert.equal(u.f.overlay, null);
+});
+
+test('the captured guard: raised (GS_BlockIn at its speed), held (GS_Block), jolted by a blow taken on it (GS_BlockHit), lowered when let go (GS_BlockOut)', () => {
+  const B = S.block, K = B.clips;
+  const { f, world } = setup(true);
+  run(f, world, 1, { dodge: true }, { dodgeHeld: true });
+  assert.equal(f.state, 'block');
+  run(f, world, 4, {}, { dodgeHeld: true });
+  assert.ok(f.weights[K.in] > f.weights[K.hold], 'raised first');
+  const inEnd = f.inst.actions[K.in].getClip().duration / B.inSpeed;
+  run(f, world, secs(inEnd + 0.3), {}, { dodgeHeld: true });
+  assert.ok(f.weights[K.hold] > 0.9, 'then held');
+  f.takeHit(10, 0, 5, world); // a frontal blow (he faces +z)
+  assert.equal(f.state, 'block', 'taken on the blade');
+  run(f, world, 3, {}, { dodgeHeld: true });
+  assert.ok(f.blockHitT > 0 && f.weights[K.hit] > 0.1, 'jolted');
+  until(f, world, () => f.blockHitT < 0, 120, { dodgeHeld: true });
+  run(f, world, secs(0.3), {}, { dodgeHeld: true });
+  assert.ok(f.weights[K.hold] > 0.9, 'held again');
+  run(f, world, 2);
+  assert.equal(f.state, 'idle', 'let go');
+  assert.ok(f.overlay && f.overlay.clip === K.out, 'lowered');
+});
+
+test('WARLORD RAGE armed is the captured power-up (GS_PowerUp, played to its end at its speed); unarmed the scream', () => {
+  const R = S.rage;
+  const { f, world } = setup(true);
+  f.meter = C.rage.max;
+  run(f, world, 1, { special: true });
+  assert.equal(f.state, 'scream');
+  run(f, world, 8);
+  assert.ok(f.weights[R.clip] > 0.4, `the power-up (${f.weights[R.clip].toFixed(2)})`);
+  const len = (R.end + (R.hold || 0)) / R.speed;
+  const st = run(f, world, secs(len + 0.3));
+  assert.ok(st.filter((s) => s === 'scream').length >= secs(len) - 10, 'played to its end');
+  assert.equal(f.state, 'idle');
+  assert.ok(f.raging, 'raging');
+  const u = setup(false);
+  u.f.meter = C.rage.max;
+  run(u.f, u.world, 1, { special: true });
+  run(u.f, u.world, 8);
+  assert.ok(u.f.weights.Scream > 0.4, 'unarmed: the scream');
+});
+
+test('CATACLYSM SLAM: the stick never cuts the strike or the kneel; from `moveFrom` it cuts the rise short', () => {
+  const U = S.slam;
+  const { f, world } = setup(true);
+  run(f, world, secs(U.hold + 0.1), { punch: true, punchHeld: true }, { punchHeld: true });
+  assert.equal(f.state, 'cataclysm');
+  until(f, world, () => f.clipT >= U.moveFrom - 0.2 || f.state !== 'cataclysm', 600, { moveY: 1 });
+  assert.equal(f.state, 'cataclysm', 'the stick does nothing before the rise');
+  until(f, world, () => f.state !== 'cataclysm', 300, { moveY: 1 });
+  assert.ok(f.clipT >= U.moveFrom && f.clipT < U.end - 0.2, `the rise cut at ${f.clipT.toFixed(2)} s`);
+});
+
+test('the combo links: the second hit reaches a man-sized target before him while the first hit\'s hitstun (Toaku\'s) still holds it', () => {
+  // (the captures' longer wind-ups once put the second blow ~0.5 s after the first: a target got away every time)
+  const H = S.combo.hits;
+  const { f, world } = setup(true);
+  world.enemies.push(enemy(0, 3.6, 3.6));
+  let frame = 0;
+  const hitAt = [];
+  const hitEnemy = world.hitEnemy.bind(world);
+  world.hitEnemy = (...a) => { hitAt.push(frame); return hitEnemy(...a); };
+  const step = (inp = {}) => { f.update(dt, { ...idle, ...inp }, Math.PI, world); frame++; };
+  step({ punch: true });
+  while (f.clipT < H[0].queue[0] + 0.02 && frame < 400) step();
+  step({ punch: true });
+  while (!(f.comboIdx === 1 && f.clipT > H[1].active[1]) && f.state === 'combo' && frame < 600) step();
+  assert.equal(hitAt.length, 2, 'both blows land');
+  const gap = (hitAt[1] - hitAt[0]) * dt;
+  assert.ok(gap <= CONFIG.toaku.hurtTime, `${gap.toFixed(3)} s between the blows (Toaku's hitstun: ${CONFIG.toaku.hurtTime} s)`);
 });

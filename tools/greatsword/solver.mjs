@@ -272,5 +272,7 @@ export function createSolver(rig, o = {}) {
     };
   }
 
-  return { rig, B, def, grips, grip, gripName, weapon, solve, capture, blade, restHips, restAnkle, restWorldQ, restLocal, names, lenR, lenL, legLen, weaponQuat };
+  return { rig, B, def, grips, grip, gripName, weapon, solve, capture, blade, restHips, restAnkle, restWorldQ, restLocal, names, lenR, lenL, legLen, weaponQuat,
+    // (for the retargeter: the hold, the hands, the arms' rests, a bone's world rotation set)
+    hold, fist, open, restR, restL, setWorld };
 }

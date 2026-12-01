@@ -740,9 +740,9 @@ export class GreatswordAI extends CombatAI {
   }
 
   /**
-   * The string in progress. Each hit is watched until its blade has passed: one that landed (the opponent's health
-   * dropped) is followed up a hit confirm later (`confirm`: inside the hit's queue window, never on the frame it
-   * opens); one that missed ends the string. Over, or the REJECTION has taken over: the next decision.
+   * The string in progress. Each hit is watched until it lands (the opponent's health drops) or its blade has passed:
+   * one that landed is followed up a hit confirm later (`confirm`: inside the hit's queue window, never on the frame
+   * it opens); one that missed ends the string. Over, or the REJECTION has taken over: the next decision.
    */
   runString(seen) {
     const S = this.self, I = this.intent, G = this.g;
@@ -753,7 +753,9 @@ export class GreatswordAI extends CombatAI {
     }
     const idx = S.comboIdx, h = S.cfg.sword.combo.hits[idx];
     if (idx !== I.idx) { I.idx = idx; I.hp = this.foe.hp; I.next = null; } // a new hit: does it land?
-    if (I.next === null && S.clipT > h.active[1]) {
+    // the hit confirm: as soon as the blow lands (or, a whiff, once its blade has passed) - the next hit's cut must
+    // come inside this one's hitstun
+    if (I.next === null && (S.clipT > h.active[1] || (S.clipT >= h.active[0] && this.foe.hp < I.hp))) {
       const landed = this.foe.hp < I.hp;
       if (!landed) this.stats.whiff++;
       I.next = this.followUp(idx, landed, seen) || 'none';
