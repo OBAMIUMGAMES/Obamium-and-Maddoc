@@ -78,7 +78,7 @@ Hit-stop and camera shake per hit: cleave 35 ms / 0.18, diagonal 40 ms / 0.2, fi
 - **The blade is swept** (`SweepStrike`, `src/js/weapons.js`): over a blow's active window its base-to-tip segment
   is swept from its last frame's place to this frame's (substepped), against every enemy's body (radius `pad`, its
   feet to its height; `bottom`: how far under the blade's lowest point a short enemy's head may be and still be
-  struck — his waist-height cleave passes a metre over a Bohrok otherwise). **One hit per enemy per blow**; a
+  struck — the cleave slopes down to ~2 m at its tip, a Bohrok's hit height is the 1 m default). **One hit per enemy per blow**; a
   blade that does not move hurts nobody; nothing is struck before the blade gets there.
 - **The kick** sweeps the kicking leg's segment (the knee to the toes) the same way over its window: only bodies the
   leg actually reaches are kicked, and only they are launched — a kick that meets nobody launches nobody. Between
