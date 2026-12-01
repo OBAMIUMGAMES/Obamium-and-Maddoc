@@ -159,6 +159,7 @@ export class Dreadnought extends ClipFighter {
     this.sweep = new SweepStrike();
     // the moveset's state: the combo's hit (0..2) and a remembered press, the kick's leg swept like a blade
     this.comboIdx = 0; this.comboQueued = false;
+    this.gsEntry = false; // the sword move began from the stance: it cuts in at once (CONFIG.dreadnought.sword.entryBlend)
     this.legSweep = new SweepStrike();
     const LB = inst.bones;
     this.legSegment = { bladePoints: (a, b) => { LB.RightLeg.getWorldPosition(a); (LB.RightToeBase || LB.RightFoot).getWorldPosition(b); } };
@@ -611,12 +612,16 @@ export class Dreadnought extends ClipFighter {
     }
   }
 
+  /** Whether he stands in the sword stance now (its clip most of his pose): a move then cuts in at once. */
+  fromStance() { return (this.weights.GSIdle || 0) >= this.cfg.sword.entryFrom; }
+
   /** The blow whose blade is swept now (swingUpdate): this move's, from the start of its window. */
   beginSwing(h, heavy) { this.swing = { h, heavy, state: this.state, idx: this.state === 'combo' ? this.comboIdx : -1 }; this.sweep.begin(); }
 
   /** THE COMBO: hit `i` (0 cleave, 1 reverse diagonal, 2 the executioner's finisher). */
   startCombo(i, world) {
     const C = this.cfg.sword.combo, h = C.hits[i];
+    if (i === 0) this.gsEntry = this.fromStance();
     this.setState('combo'); // (one state through the string: the light cooldown starts only when it ends)
     this.stateT = 0;
     this.comboIdx = i; this.clipT = 0; this.comboQueued = false; this.hitDone = false;
@@ -694,6 +699,7 @@ export class Dreadnought extends ClipFighter {
   /** WARLORD'S REJECTION: the cut, then the launching front kick. */
   startRejection(world) {
     const R = this.cfg.sword.rejection;
+    this.gsEntry = this.fromStance();
     this.setState('rejection');
     this.clipT = 0; this.hitDone = false;
     this.target = this.acquire(world, R.kick.reach + this.cfg.track.lunge, this.cfg.track.cone);
@@ -737,6 +743,7 @@ export class Dreadnought extends ClipFighter {
 
   /** THE ROLL (armed): turned to the stick, the clip's own 3.2 m of travel, its evasion window. */
   startSwordRoll(yaw, world) {
+    this.gsEntry = this.fromStance();
     this.setState('dodge');
     this.clipT = 0;
     this.dodgeFacing = yaw; this.facing = yaw; // the roll goes straight ahead in its clip
@@ -1464,11 +1471,11 @@ export class Dreadnought extends ClipFighter {
       case 'uppercut': T.Uppercut = 1; A.Uppercut.time = this.clipT; return 18;
       case 'kick': T.Kick = 1; A.Kick.time = this.clipT; return 18;
       // the greatsword moveset: each move's own clip (the combo's hits chain pose to pose)
-      case 'combo': { const h = this.comboHit(); T[h.clip] = 1; A[h.clip].time = this.clipT; return cfg.sword.combo.blend; }
+      case 'combo': { const h = this.comboHit(); T[h.clip] = 1; A[h.clip].time = this.clipT; return this.gsEntry && this.comboIdx === 0 ? cfg.sword.entryBlend : cfg.sword.combo.blend; }
       case 'cataclysm': T.GSSlam = 1; A.GSSlam.time = this.clipT; return 16;
-      case 'rejection': T.GSKick = 1; A.GSKick.time = this.clipT; return 18;
+      case 'rejection': T.GSKick = 1; A.GSKick.time = this.clipT; return this.gsEntry ? cfg.sword.entryBlend : 18;
       case 'grab': T.Grab = 1; A.Grab.time = Math.min(this.clipT, cfg.grab.end); return 15;
-      case 'dodge': if (W) { T.GSRoll = 1; A.GSRoll.time = this.clipT; return 20; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16;
+      case 'dodge': if (W) { T.GSRoll = 1; A.GSRoll.time = this.clipT; return this.gsEntry ? cfg.sword.entryBlend : 20; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16;
       case 'block': T.SwordBlock = 1; return 13; // the guard comes up over ~0.23 s (and down the same way, into the stance)
       case 'scripted': {
         const D = this.driver;

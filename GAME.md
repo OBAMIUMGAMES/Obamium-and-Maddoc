@@ -73,6 +73,15 @@
   the game's own arm IK, sword-placement optimiser, spherical blade interpolation, roll planning, contact sheets,
   Blender renders) - rebuild with `node tools/greatsword/build.mjs --out <carrier.glb>` then
   `node tools/build-character.mjs assets/models/dreadnought.glb --keep-textures --replace <base.glb> <carrier.glb>`.
+  After an independent technical-art review the clips were reworked:
+  - **Feet:** they no longer pop or skate (they move on their own key tracks).
+  - **The slam:** it gathers speed all the way down and stops dead in the ground.
+  - **The kick:** the knee rises over 0.18 s, the blade comes back up slower, and his weight sits over the support
+    foot.
+  - **The light hits:** the cleave slopes down through a man-sized enemy, and the finisher's wind-up leans back.
+  - **Arms:** elbow and grip pops are smoothed.
+  - **Entering a move:** a move started from the combat stance cuts in at once (`entryBlend`), so its anticipation
+    plays at full strength.
   Code: `src/js/dreadnought.js`, `src/js/groundImpact.js`; design: `design/greatsword-moveset.md`.
 - **SUPER TAHU: INFERNO SLAM, A CINEMATIC ULTIMATE (0.18.0):**
   - **The framework** (`src/js/ultimate/`, data in `CONFIG.ultimates`, hosts for the horde and VS MODE) is universal

@@ -8,7 +8,7 @@
  *   node tools/greatsword/build.mjs [--clips GS_Idle,GS_Light1] [--sheets <dir>] [--out <carrier.glb>] [--rig <glb>]
  *     [--views front,left,3q,back] [--at t1,t2] [--frames <clip> [--all]] [--grip 0.44,0.18] [--comfort lead,off]
  *     [--depenetrate]
- *   --frames: the clip's per-frame measurements (every 2nd frame, every frame with --all); --at: sheet times
+ *   --frames: the clip's per-frame measurements (`all`: every clip's; every 2nd frame, every frame with --all); --at: sheet times
  *
  *   then: node tools/build-character.mjs assets/models/dreadnought.glb --keep-textures --replace <base.glb> <carrier.glb>
  */
@@ -47,15 +47,22 @@ const clearSetDP = clearanceSet(rig, 11), clearPtsDP = new Float32Array(clearSet
 const groundSet = Int32Array.from({ length: Math.floor(rig.mesh.count / 9) }, (_, i) => i * 9);
 const groundPts = new Float32Array(groundSet.length * 3);
 
-/** A key's full pose (the clip's keys normalised: every channel carried forward). */
+/**
+ * A key's full pose (the clip's keys normalised: every channel carried forward; the feet where their own tracks have
+ * them at the key's time - a foot may be mid-step there).
+ */
 function keyPose(spec, i) {
   const keys = spec.keys;
   let p = {};
   for (let j = 0; j <= i; j++) {
     const k = keys[j];
     p = { ...p, ...k, sword: { ...(p.sword || {}), ...(k.sword || {}) } };
-    for (const f of ['lfoot', 'rfoot']) if (k[f]) p[f] = { ...(p[f] || {}), ...k[f] };
   }
+  const s = samplePose(spec, keys[i].t);
+  for (const f of ['lfoot', 'rfoot']) if (s[f]) p[f] = s[f]; else delete p[f];
+  // (the off hand as its own tracks have it then)
+  p.lw = s.lw;
+  if (s.lfree) p.lfree = s.lfree; else delete p.lfree;
   return p;
 }
 
@@ -139,7 +146,7 @@ for (const spec of specs) {
   baked.push(b);
   // per-frame clearance of the sword from his body (the bake's own frames)
   let worstClear = { min: Infinity, t: 0, part: '' };
-  for (let f = 0; f < b.frames.length; f += (listFrames === spec.name && args.includes("--all") ? 1 : 2)) {
+  for (let f = 0; f < b.frames.length; f += ((listFrames === spec.name || listFrames === "all") && args.includes("--all") ? 1 : 2)) {
     solver.solve(samplePoseAt(spec, b, f));
     skinSubset(rig, clearSet, clearPts);
     const c = swordClearance(solver, clearPts, clearSet.length);
@@ -149,10 +156,10 @@ for (const spec of specs) {
       let bw = -1, bjn = 0; for (let k = 0; k < 4; k++) if (Wt[vi * 4 + k] > bw) { bw = Wt[vi * 4 + k]; bjn = J[vi * 4 + k]; }
       worstClear = { min: c.min, t: b.frames[f].t, part: `${c.part} on ${rig.list[bjn].name.replace('mixamorig', '')}` };
     }
-    if (listFrames === spec.name) {
+    if (listFrames === spec.name || listFrames === "all") {
       const m = b.metrics[f];
       const bl = b.blades[f];
-      console.log(`   ${b.frames[f].t.toFixed(3)} bend ${m.bendR.toFixed(0).padStart(3)} ${m.bendL.toFixed(0).padStart(3)} reach ${m.reachR.toFixed(2)} ${(m.reachL ?? 0).toFixed(2)} legs ${m.reachLegL.toFixed(2)} ${m.reachLegR.toFixed(2)} shift ${(m.shift || 0).toFixed(3)} err ${(m.rightErr || 0).toFixed(3)} elb ${(m.elbowR || 0).toFixed(0)}/${(m.elbowL || 0).toFixed(0)} roll ${b.poses[f].sword.roll.toFixed(2)} clear ${c.min.toFixed(3)} ${c.part} blade-low ${Math.min(bl.tip.y, bl.pommel.y).toFixed(3)}${m.low !== undefined ? ' body-low ' + m.low.toFixed(3) : ''}`);
+      console.log(`   ${b.frames[f].t.toFixed(3)} bend ${m.bendR.toFixed(0).padStart(3)} ${m.bendL.toFixed(0).padStart(3)} reach ${m.reachR.toFixed(2)} ${(m.reachL ?? 0).toFixed(2)} legs ${m.reachLegL.toFixed(2)} ${m.reachLegR.toFixed(2)} shift ${(m.shift || 0).toFixed(3)} err ${(m.rightErr || 0).toFixed(3)} elb ${(m.elbowR || 0).toFixed(0)}/${(m.elbowL || 0).toFixed(0)} roll ${b.poses[f].sword.roll.toFixed(2)} clear ${c.min.toFixed(3)} ${c.part} blade-low ${Math.min(bl.tip.y, bl.pommel.y).toFixed(3)}${m.low !== undefined ? ' body-low ' + m.low.toFixed(3) : ''} swing ${Object.entries({ ...(b.poses[f].armSwing || {}), ...(b.poses[f].armForce || {}) }).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k.replace(/^mixamorig/, '').replace(/Arm$/, '')}=${v.toFixed(2)}`).join(' ')}`);
     }
   }
   if (args.includes('--timing')) {
@@ -234,7 +241,8 @@ if (out) {
 /** The pose a baked frame was solved from (its edge alignment and ground correction included). */
 function samplePoseAt(spec, b, f) { return b.poses[f]; }
 function sampleTimes(spec) {
-  const ks = spec.keys.map((k) => k.t);
+  // (the keys' times within the clip: a loop's keys beyond its ends only shape its tangents)
+  const ks = spec.keys.map((k) => k.t).filter((t) => t >= 0 && t <= spec.duration);
   return ks.length > 7 ? ks.filter((_, i) => i % Math.ceil(ks.length / 7) === 0).concat(ks[ks.length - 1]) : ks;
 }
 

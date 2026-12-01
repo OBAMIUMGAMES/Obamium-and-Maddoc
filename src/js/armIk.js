@@ -174,8 +174,14 @@ function alignFrames(a1, b1, a2, b2, out) {
  * shoulder to the wrist (`samples` swings within `range` rad of `pole`, a little against straying from it). What twist the wrist still carries is then shared
  * with the forearm (rolled about its own axis), so no joint carries it all. Positions exact; nothing stretches.
  * @param {object} rest armRest(...)
- * @param {{samples?:number, range?:number, stray?:number, bend?:number, elbowUp?:number, up?:THREE.Vector3}} [opts]
- *   up: the body's own up (world, unit) the hanging elbow is measured along - default the world's +Y
+ * @param {{samples?:number, range?:number, stray?:number, bend?:number, elbowUp?:number, up?:THREE.Vector3,
+ *   swing?:Object<string,number>, force?:Object<string,number>, swingCost?:Object<string,number>}} [opts]
+ *   up: the body's own up (world, unit) the hanging elbow is measured along - default the world's +Y;
+ *   swing: the swing chosen is recorded in it, by the upper bone's name; force: a swing to take instead of searching,
+ *   by the upper bone's name; swingCost: the cost of the swing taken is recorded in it (an offline bake records every
+ *   frame's swings and replaces a jump between frames - two swings of nearly equal cost trading places, or a switch
+ *   to another - by the cheapest continuous passage, found from these costs). Without them each solve stands alone
+ *   (as at run time).
  * @returns {{reach:number, twist:number[]}} reach as solveArmIK; the shoulder's, elbow's and wrist's twist after (rad)
  */
 export function naturalHandIK(upper, lower, hand, offset, target, qWorld, pole, rest, opts = {}) {
@@ -225,16 +231,22 @@ export function naturalHandIK(upper, lower, hand, offset, target, qWorld, pole, 
     const up = Math.max(0, hy(Ew) - (hy(S) + hy(_O2.copy(S).addScaledVector(u0, d))) / 2 + 0.1 * a) / a; // a hanging elbow: a tenth of the upper arm below it
     return Math.max(Math.abs(ts), Math.abs(tw)) + (opts.bend ?? 0.8) * Math.max(0, bend - 0.8) + (opts.elbowUp ?? 3) * up + stray * Math.abs(phi);
   };
+  const forced = opts.force ? opts.force[upper.name] : undefined;
   let best = 0, bestCost = Infinity;
-  for (let k = 0; k < n; k++) {
-    const phi = n > 1 ? -range + (2 * range * k) / (n - 1) : 0;
-    const c = evalSwing(phi, false);
-    if (c < bestCost) { bestCost = c; best = phi; }
+  if (forced !== undefined) best = forced;
+  else {
+    for (let k = 0; k < n; k++) {
+      const phi = n > 1 ? -range + (2 * range * k) / (n - 1) : 0;
+      const c = evalSwing(phi, false);
+      if (c < bestCost) { bestCost = c; best = phi; }
+    }
+    // a finer look either side of the best
+    const step = n > 1 ? (2 * range) / (n - 1) : 0;
+    for (const dphi of [-step / 2, step / 2]) { const c = evalSwing(best + dphi, false); if (c < bestCost) { bestCost = c; best += dphi; } }
   }
-  // a finer look either side of the best
-  const step = n > 1 ? (2 * range) / (n - 1) : 0;
-  for (const dphi of [-step / 2, step / 2]) { const c = evalSwing(best + dphi, false); if (c < bestCost) { bestCost = c; best += dphi; } }
-  evalSwing(best, true);
+  const taken = evalSwing(best, true);
+  if (opts.swing) opts.swing[upper.name] = best;
+  if (opts.swingCost) opts.swingCost[upper.name] = taken;
   // the wrist's remaining twist shared with the forearm (rolled about its own axis; the hand's world rotation kept)
   let te = jointTwist(lower.quaternion, rest.lower, rest.aF), tw = jointTwist(hand.quaternion, rest.hand, rest.aH);
   for (let i = 0; i < 2; i++) {

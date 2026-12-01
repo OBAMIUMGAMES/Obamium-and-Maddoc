@@ -459,7 +459,9 @@ function armGeom(arm, S, E, H, scale) {
  * @param {Object<string,THREE.Object3D>} bones short names
  * @param {number} w 0..1
  * @param {{savedL?:THREE.Quaternion[], savedR?:THREE.Quaternion[], neutral?:THREE.Quaternion|null,
- *   comfort?:{lead:number, off:number}, pole?:number[]}} [st] scratch and settings (kept by the holder)
+ *   comfort?:{lead:number, off:number}, pole?:number[], ik?:object}} [st] scratch and settings (kept by the holder);
+ *   `ik`: naturalHandIK's options for the off arm - an offline bake's `swing` records, besides each arm's elbow swing,
+ *   the fist's roll about the handle chosen here (`offRoll`), and its `force` imposes them (frame-to-frame continuity)
  * @returns {{shift:number, reachL:number, reachR:number}|null} the weapon's move (world m) and the arms' reach
  */
 export function holdTwoHanded(weapon, bones, w, st = {}) {
@@ -483,7 +485,11 @@ export function holdTwoHanded(weapon, bones, w, st = {}) {
   // rolled about the handle so the wrist sits on the shoulder's side of it, straight with the forearm: every roll keeps
   // the fist round the handle, but only some let the forearm come to the wrist without folding it back (scored with
   // the elbow placed as the solve will place it - in the plane of the pole - against the hand's own axis)
-  if (st.roll !== false) {
+  const forcedRoll = st.ik && st.ik.force ? st.ik.force.offRoll : undefined;
+  if (st.roll !== false && forcedRoll !== undefined) {
+    qL.premultiply(_hq5.setFromAxisAngle(axis, forcedRoll)).normalize();
+    if (st.ik.swing) st.ik.swing.offRoll = forcedRoll;
+  } else if (st.roll !== false) {
     const aH = st.restL ? st.restL.aH : _UPY;
     const len = armGeom(armL, SL, EL, HL, scL), a = SL.distanceTo(EL), b = EL.distanceTo(HL);
     let best = 0, bestCost = Infinity;
@@ -521,6 +527,7 @@ export function holdTwoHanded(weapon, bones, w, st = {}) {
       }
     }
     qL.premultiply(_hq5.setFromAxisAngle(axis, best)).normalize();
+    if (st.ik && st.ik.swing) st.ik.swing.offRoll = best;
   }
   // the reach: each wrist within comfort of its shoulder; the smallest move of the weapon that gives both
   const lenL = armGeom(armL, SL, EL, HL, scL);
@@ -544,7 +551,7 @@ export function holdTwoHanded(weapon, bones, w, st = {}) {
   // rolled for the least twist)
   weapon.socket.updateMatrixWorld(true);
   weapon.point(grip.secondary ?? def.grip.secondary, tgt);
-  const rL = (st.restL ? naturalHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, st.restL) : placeHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, true)).reach;
+  const rL = (st.restL ? naturalHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, st.restL, st.ik && { swing: st.ik.swing, force: st.ik.force, swingCost: st.ik.swingCost }) : placeHandIK(armL[0], armL[1], armL[2], off.centre, tgt, qL, pole, true)).reach;
   blendArmPose(armR, savedR, w);
   blendArmPose(armL, savedL, w);
   return { shift: t.length(), reachL: rL, reachR: rR };

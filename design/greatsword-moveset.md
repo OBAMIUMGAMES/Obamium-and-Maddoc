@@ -33,13 +33,13 @@ leaving his hands.
 
 | Clip | Length | What he does |
 |---|---|---|
-| `GS_Idle` | 3.2 s loop | the combat stance: feet wide, left foot forward, knees bent, both hands on the handle before his right hip, the blade diagonal before him (up and out to his right); breathing in the chest, the shoulders and the sword |
-| `GS_Light1` | 0.66 s | a short coil to the right (the blade drawn back level), the hips start the turn, the chest follows, the blade crosses his front at waist height right to left, the front foot stepping 0.6 m; the follow-through settles to his left (the pose `GS_Light2` starts from); left alone he rises into the stance |
-| `GS_Light2` | 0.73 s | from that follow-through the blade is turned over past his left shoulder and comes down the diagonal from his upper left to his lower right, the rear foot closing in; it finishes low on his right (`GS_Light3`'s start) |
-| `GS_Light3` | 1.05 s | the blade swung back and up behind his right shoulder, leaning back on the rear foot; the lunge lands, the body drops and uncoils and the blade crosses down the diagonal to the ground before his left foot; held; he rises |
-| `GS_Slam` | 1.70 s | planted wide, the blade brought up the centre line and over his head in both hands, leaning back (a held peak), then driven down over his head with his whole body — knees folding, chest pitching over — into the ground 4.2 m ahead; the impact held; the blade levered out of the ground; the stance |
-| `GS_Roll` | 0.80 s | he sinks with the sword drawn to his right flank, dives and rolls over his upper back, tucked, the blade laid along his right side (it turns with him); as he comes up the blade swings forward and stays level ahead of him (never into the ground); feet planted, crouched, he rises into the stance 3.2 m ahead |
-| `GS_Kick` | 1.15 s | the blade cocked past his right shoulder, a quick diagonal cut across his front; the blade comes back up, the left hand lets go and swings out for balance, the sword is raised at his right side in one hand; the weight goes onto the front foot, the rear knee comes up and he drives a front kick through the enemy's middle, the chest leaning back against it; held, re-chambered, the foot set down a little ahead, the left hand back on the handle, the stance |
+| `GS_Idle` | 3.2 s loop | the combat stance: feet wide, left foot forward, knees bent, both hands on the handle before his right hip, the blade diagonal before him (up and out to his right). Breathing: on the breath in the chest lifts, the shoulders rise, the hands and the blade come up and the hips settle; the blade's tip drifts a beat behind the chest; the weight sways gently between the feet; no hitch where it loops |
+| `GS_Light1` | 0.66 s | a short coil to the right (the blade drawn back level, both feet planted), the hips start the turn, the blade crosses his front right to left **sloping down** — the knees bent into it, its tip ~2 m up at full reach, through a man-sized enemy rather than over its head — the front foot stepping 0.6 m; the follow-through settles to his left (the pose `GS_Light2` starts from); left alone the blade rises beside his head and he settles into the stance, the rear foot stepping after the front one |
+| `GS_Light2` | 0.74 s (0.733 s baked) | from that follow-through the blade is turned over past his left shoulder and comes down the diagonal from his upper left to his lower right while the rear foot, left behind by the cleave's step, follows it in to the stance's width (lifted, 0–0.16 s: the step drives the blow); it finishes low on his right (`GS_Light3`'s start); the front foot never moves |
+| `GS_Light3` | 1.05 s | the blade swung back and up behind his right shoulder, **the hips drawn back over the rear foot** (he gives 0.4 m of ground: the contrast that sells the lunge); the front foot starts its lunge a beat before the body uncoils (0.27 s); the body drops and the blade crosses down the diagonal and is **driven into its finish at full speed** before his left foot (an impact, stopped dead); held to 0.72; he rises, the blade settling as it arrives |
+| `GS_Slam` | 1.70 s | planted wide (the front foot steps out, the rear foot turns out on its heel), the blade brought up the centre line and over his head in both hands, leaning back (a held peak); the body starts down first, the blade passes upright over his head and **gathers speed all the way down** (152 m/s at the tip on the impact frame) and is **stopped dead** in the ground 4.2 m ahead — knees folded, chest over, the tip bitten in; the impact held; the blade levered out of the ground; the stance |
+| `GS_Roll` | 0.80 s | he sinks with the sword snapped to his right flank, dives and rolls over his upper back, tucked (the feet stay tucked until 0.42), the blade laid along his right side (it turns with him); as he comes up the blade swings forward and stays ahead of him; feet planted, crouched, he rises into the stance 3.2 m ahead |
+| `GS_Kick` | 1.15 s | the blade cocked past his right shoulder, a quick diagonal cut across his front (a short step in); the blade comes back up in both hands — unhurried — while **his weight moves over the front foot** and the rear knee rises (0.28–0.46: no pop); the left hand peels off the handle (0.40–0.46) and swings out for balance, the sword raised at his right side in one hand; the leg **snaps out** through the enemy's middle (~1.7 m up) and locks, the chest leaning back against it, his body over the straight support leg; held, re-chambered, the foot set down a little ahead, the left hand back on the handle (0.77–0.88), the stance |
 
 ### Controls and states
 
@@ -93,7 +93,8 @@ Hit-stop and camera shake per hit: cleave 35 ms / 0.18, diagonal 40 ms / 0.2, fi
 ### Movement
 
 Every move except the slam carries its own travel (root motion: the hips pinned over the root, the root moved by
-the clip's hips travel; walls stop him): the hits step 0.6 / 0.39 / 0.8 m, the REJECTION 0.33 m, the roll 3.2 m.
+the clip's hips travel; walls stop him): the hits step 0.6 / 0.2 / 0.8 m (the finisher first gives 0.4 m of ground in
+its wind-up, then lunges 1.2 m), the REJECTION 0.33 m, the roll 3.2 m.
 The slam is played in place (its lunge is a weight shift over planted feet). **Tracking**: each move turns toward
 the target it acquired (`cfg.track`, 4.5 rad/s armed) until its `trackUntil`, and, if the target stands beyond the
 blow's reach, adds a capped lunge to the clip's own step (never a teleport). The slam turns until 0.8 s and then
@@ -103,10 +104,16 @@ commits to its line; the roll never turns.
 
 The clips carry both hands: the right fist on the moveset grip (`grips.moveset`: 0.44 of the handle, the left at
 0.18 — the hands where the clips were baked), the left fist wrapped round the handle in every two-handed frame (it
-lets go only in the REJECTION, 0.41–0.88). Once a moveset clip has blended in (its channels' weight > 0.985) **no IK
-runs**: the off hand's two-handed hold (`holdTwoHanded`) works only while a move blends in from or out to a pose
-that is not baked (the walk's carry, the shoulder rest, the block) — so the hands never leave the handle in a
-cross-fade, and nothing is solved at run time in a move or in the combat stance.
+lets go only in the REJECTION: peeled off 0.40–0.46, back on 0.77–0.88). Once a moveset clip has blended in (its
+channels' weight > 0.985) **no IK runs**: the off hand's two-handed hold (`holdTwoHanded`) works only while a move
+blends in from or out to a pose that is not baked (the walk's carry, the shoulder rest, the block) — so the hands
+never leave the handle in a cross-fade, and nothing is solved at run time in a move or in the combat stance.
+
+**Entering a move.** Every clip's first frame is the combat stance, so a move started from it (`GS_Idle` carrying
+at least `entryFrom` of his pose: in a fight, the stance holds `stance.combatFor` s after any move) cuts in at
+`entryBlend` (70/s: its clip at 95% within ~0.05 s) — the coil, the cock, the sink play at full strength, never
+averaged with the stance in a cross-fade. From the shoulder rest, the walk or the guard (other poses) a move blends
+in at its own rate (combo `blend` 26, REJECTION 18, roll 20); the combo's chained hits meet pose to pose.
 
 ## 4. Formulas
 
@@ -163,7 +170,8 @@ KICK, DODGE).
 ## 7. Tuning knobs
 
 `CONFIG.dreadnought.sword`: per hit `active`, `trail`, `queue`, `chain`, `cancel`, `rollFrom`, `trackUntil`,
-`damage`, `knockback`, `lift`, `reach`, `arc`, `pad`, `bottom`, `hitStop`, `shake`; `combo.blend`; `slam.hold`,
+`damage`, `knockback`, `lift`, `reach`, `arc`, `pad`, `bottom`, `hitStop`, `shake`; `combo.blend`; `entryBlend`,
+`entryFrom` (the cut-in from the stance); `slam.hold`,
 `windFrom`, `plantTo`, `trackUntil`, `armour`, `rollFrom`, `contact`, `impactAhead`, `radius`, `core`, `damage`,
 `falloff`, `launchBand`, `launch`, `wave`, `airHeight`, `crack`; `roll.invuln`, `attackFrom`, `moveFrom`, `cooldown`, `stick`;
 `rejection.slash.*`, `rejection.kick.*` (`trackFrom`, `forceLaunch`), `rejection.armour`, `rollFrom`;
@@ -191,6 +199,10 @@ themselves: `tools/greatsword/clips.mjs` (key poses, timings) → `node tools/gr
    refused roll press never a block; the block's cooldown and latch when the guard is lost to a grab; a primed sweep
    strikes on its window's first frame; the shockwave only on the impact's level and on the ground; unequipping
    mid-move ends it cleanly.
+9. The independent technical-art review's run-time finding (X1): a move started from the combat stance has its own
+   clip at 95% of his pose within 0.075 s, from the shoulder rest or the walk it blends in at its own rate (unit
+   test, watched failing first: 0.117 s before the fix). Its animation findings are measured on every frame of the
+   bake (section 9).
 
 ## 9. Authoring and quality (tools/greatsword/)
 
@@ -206,38 +218,77 @@ every clip was authored as key poses and baked by a purpose-built Node pipeline 
 - `optimize.mjs` refines each key pose's sword placement (blade within a cone of the intent, grip within a box,
   the roll free or near the intent) for the most natural wrists, arms neither straight nor cramped, the hold not
   having to move the sword, and the blade's real outline (its width profile along its length) clear of his body.
-- `bake.mjs` interpolates (Hermite for the body, **spherical Hermite for the blade's direction** — a per-component
-  spline of nearly opposite directions passes through zero and flips the blade in one frame; the keys'
-  orientations slerped for the twist), eases the feet with lift arcs, offsets channels for overlapping action
-  (the hips lead, the head settles), plans the blade's roll over the whole clip by dynamic programming (36 rolls
-  per frame, costs: wrists, the hold's shift, the flat blade inside his body, a cut's edge not leading; the
-  frame-to-frame cost measured as the **real twist** — the roll number's reference swings fast near an upright
-  blade), keeps the body on the ground through the roll, and records every bone per frame.
-- `build.mjs` prints per-frame measurements, renders contact sheets (a CPU rasteriser, several views) and writes a
-  carrier GLB; `tools/build-character.mjs --replace` merges it (rig verified, resampled, meshopt-compressed).
-  Blender 4.0 (headless) rendered turntables of the rig for inspection (`blender_turntable.py`, `for-blender.mjs`).
+- `bake.mjs` interpolates and solves every frame:
+  - **Body channels**: cubic Hermite (Catmull-Rom tangents over the keys' real times; `stop` keys settle; a `hit` key
+    is an IMPACT — arrived at with the incoming segment's own velocity times its gain and left at rest: the slam's
+    blade driven into the ground at full speed and stopped dead, the finisher's, the kick's leg locking out).
+  - **The blade's direction**: a spherical Hermite (log map, each key's tangent taken in its own frame and carried
+    into the segment's by the map's differential — a neighbour half a turn away, the slam's peak and impact, no
+    longer bends the path); the keys' orientations slerped for the twist.
+  - **Feet and the off hand on their own tracks**: a foot moves only between the keys that name it (`hold`: planted
+    until then; `flow`: a path through the air; `lift`: a step's arc; `hit`: a kick locking out) — a step lasts from
+    its previous entry to its own, whatever else is keyed between, so no foot pops or skates; the off hand's weight
+    on the handle and its free target likewise.
+  - **Overlapping action**: the hips lead (`lag.pelvis` −35 to −40 ms), the head settles (+40 ms).
+  - **The blade's roll**, planned over the whole clip by dynamic programming (36 rolls per frame, costs: wrists, the
+    hold's shift, the flat blade inside his body, a cut's edge not leading; the frame-to-frame cost measured as the
+    real twist).
+  - **Elbow continuity**: the arm IK picks each frame's elbow swing for the least twist and wrist bend; where its
+    pick jumps between frames (two swings of nearly equal cost trading places, or a switch to another branch — an
+    elbow pop), the frames round the jump are solved again along the cheapest continuous passage (dynamic programming
+    over the IK's own cost of each swing, between the IK's own choices either side). `src/js/armIk.js naturalHandIK`
+    takes the swing to record and to force (`swing`, `force`, `swingCost` — unused at run time).
+  - **The off hand's grip round the handle**: the two-handed hold picks the fist's roll about the handle (16) for the
+    straightest wrist — from one frame to the next its pick could turn the fist half round the handle (135–158° in a
+    frame); planned over the whole clip instead (each frame solved with each roll: the off wrist's real bend and the
+    hold's move of the sword; a cost on the fist's turn), it turns at most 45° in a frame (68° once in the slam's
+    lever-out).
+  - **The ground**: the body kept on the floor through the roll; every bone recorded per frame.
+- `build.mjs` prints per-frame measurements (`--frames <clip>|all --all`: wrists, reach, elbows, roll, clearance, the
+  swings and the fist's roll), tip speeds and the feet (`--timing`), renders contact sheets (a CPU rasteriser, several
+  views) and writes a carrier GLB; `tools/build-character.mjs --replace` merges it (rig verified, resampled,
+  meshopt-compressed). Blender 4.0 (headless) rendered turntables of the rig for inspection (`blender_turntable.py`,
+  `for-blender.mjs`).
 
-Measured on the final bake (every frame; rig units are ×2.75 in the game):
+**The technical-art review** (an independent agent, every clip from the bake's data and contact sheets) found the
+anticipation lost in the entry cross-fade, feet that popped and skated, a cleave passing over a man-sized enemy's
+head, a slam fastest over his head and eased into the ground, a kick whose chamber popped, whose blade came back up
+faster than the cut and whose weight hung off the support foot, and a finisher's wind-up leaning forward. Each was
+verified in the bake's numbers and fixed (sections 3 and 8, the pipeline above); its minor suggestions that bent
+his wrists or pushed the pommel into him (a coil drawn further back, a deeper landing, a lower finish, a chest
+trailing the blade) were tried, measured and not kept.
 
-| Clip | Wrist bend max R / L | Off hand on the grip | Blade vs body (worst) | Blade vs ground | Legs |
+Measured on the final bake (every frame; rig units are ×2.75 in the game), against the 0.19.0 bake before the review:
+
+| Clip | Wrist bend max R / L (before) | Off hand on the grip | Blade vs body (worst) | Blade vs ground | Legs |
 |---|---|---|---|---|---|
-| GS_Idle | 43° / 15° | exact | 0.032 clear | 0.72 above | ≤ 0.90 |
-| GS_Light1 | 72° / 61° | exact | −0.025 (pommel at the hip, 1–2 frames) | 0.72 | ≤ 0.98 |
-| GS_Light2 | 78° / 48° | exact | −0.023 | 0.54 | ≤ 1.00 |
-| GS_Light3 | 85° / 89° | exact | −0.024 | 0.06 (the finisher's tip at the ground) | ≤ 0.96 |
-| GS_Slam | 94° / 84° | exact | −0.026 | −0.032 (the tip bites 9 cm in at impact) | ≤ 0.99 |
-| GS_Roll | 60° / 59° | exact | −0.024 (the guard at the tucked shin) | ≥ 0.00 (never into the ground) | ≤ 0.90 |
-| GS_Kick | 64° / 78° | exact (lets go 0.41–0.88) | −0.024 | 0.41 | ≤ 0.97 |
+| GS_Idle | 47° / 29° (43° / 15°) | exact | 0.025 clear | 0.71 above | ≤ 0.91 |
+| GS_Light1 | 86° / 104° (72° / 61°) | exact | −0.024 (pommel at the hip) | 0.64 | ≤ 0.96 |
+| GS_Light2 | 77° / 61° (78° / 48°) | exact | −0.026 | 0.54 | ≤ 0.96 |
+| GS_Light3 | 58° / 75° (85° / 89°) | exact | −0.023 | 0.23 (the finish just over the ground) | ≤ 0.97 |
+| GS_Slam | 90° / 80° (94° / 84°) | exact | −0.028 (pommel at the pauldron in the lever-out) | −0.035 (the tip bites in at impact) | ≤ 1.00 |
+| GS_Roll | 60° / 72° (60° / 59°) | exact | −0.025 | −0.019 (one frame of the dive) | ≤ 0.90 |
+| GS_Kick | 50° / 80° (64° / 78°) | exact (lets go 0.40–0.88) | −0.026 | 0.71 | ≤ 0.94 |
 
-The blade's tip speed peaks at 85–145 m/s for one or two frames in the strikes (a 4.7 m blade at a giant's
-angular speed; the slam the fastest), continuous through every swing.
+Frames with the pommel more than 2 cm (rig) into his body: Light2 4 (8 before), Light3 3 (7), roll 3 (6), kick 6 (9),
+slam 12 (7, all ≤ 2.8 cm). The largest frame-to-frame change of an elbow's angle fell in every strike clip (the kick's
+67° → 37°) and rose in the roll (20° → 30°, as he comes over). The blade's tip speed peaks at 81–118 m/s in the hits and the kick's cut and 152 m/s on the slam's impact
+frame, continuous through every swing; the slam's rises frame by frame from 21 m/s after the peak to the impact.
 
 ## 10. Known limits
 
-- The pommel or the guard grazes his hip, thigh or shoulder armour by up to ~7 cm for a frame or two in some
-  transitions (the long handle, his short arms and wide pauldrons); a de-penetration pass exists behind
-  `--depenetrate` but did not remove them without distorting the swings.
-- Brief wrist peaks of 85–94° in the slam's downswing and the finisher's wind-up (a cocked wrist in the fastest part
-  of the swing).
+- **The cleave's off hand**: lowering the cleave (so it meets a man-sized enemy) costs the off wrist a bend of up to
+  ~104° for three frames as the strike leaves the coil (0.12–0.15 s, the fastest moment of the move); the right
+  wrist peaks at 86° at contact.
+- **Its height**: the cleave's tip passes ~2 m up at full reach — through a Toaku-sized body, at a Bohrok's head;
+  the hit volume's `bottom` still reaches below it (the Bohrok's hit height is the 1 m default: its config gives it
+  none).
+- The pommel or the guard grazes his hip, thigh or shoulder armour by up to ~3 cm (rig; ~8 cm in game) for some
+  frames (the long handle, his short arms and wide pauldrons); a de-penetration pass exists behind `--depenetrate` but
+  did not remove them without distorting the swings.
+- The roll's blade dips ~5 cm into the floor for one frame of the dive (0.18 s).
+- The REJECTION's blade still comes back up at 58–73 m/s (0.33–0.43 s) — slower than before (96 m/s) but quicker than
+  its cut's average; the move's frame data leaves 0.12 s for it.
+- The fist turns up to 45° about the handle in a frame (68° once in the slam's lever-out): the hand regripping.
 - The roll cannot be aimed sideways relative to his body: he turns toward the stick first and rolls forward.
 - The model has no cape (its back armour is skinned to the spine and shoulders); nothing to simulate.

@@ -568,6 +568,10 @@ export const CONFIG = {
         ],
         blend: 26, // cross-fade rate into a hit (the chains were authored pose to pose: they meet)
       },
+      // cross-fade rate into a move started from the stance (GS_Idle at least `entryFrom` of his pose): every move's
+      // first frame IS the stance, so it cuts in at once (~0.06 s) and its anticipation - the coil, the cock, the
+      // sink - plays at full strength; from anywhere else (the carry, the guard) the move's own rate
+      entryBlend: 70, entryFrom: 0.85,
       // CATACLYSM SLAM (SWORD held `hold` s): GS_Slam. While the button is held the plant shows (clip 0 .. `plantTo`);
       // at `hold` s it commits (let go earlier: the cleave instead). He turns toward the target until `trackUntil`; super
       // armour from `armour[0]` to `armour[1]` (the downswing and the impact - never traded away); the blade meets the

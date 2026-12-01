@@ -7,9 +7,14 @@
  * Interpolation, per channel, between consecutive keys (each key sets the channels it names; the others hold):
  *   - body and blade channels: cubic Hermite with Catmull-Rom tangents over the keys' real times (C1: motion flows
  *     through a key), a key with `stop: true` has zero tangents (the motion settles into it and starts out of it:
- *     anticipation holds, the impact pose, the end of a follow-through);
- *   - feet: eased from key to key (they never overshoot: a planted foot stays exactly where it is), a key's
- *     `lift` raising the foot on an arc on its way there (a step);
+ *     anticipation holds, the end of a follow-through); a key with `hit` (true, or the gain) is an IMPACT: the motion
+ *     arrives at full speed - its incoming tangent the last segment's own velocity times the gain (1.5) - and stops
+ *     dead there (zero outgoing tangent): a blade driven into the ground, never eased into it;
+ *   - feet: each on ITS OWN TRACK - the keys that name it (the others leave it alone): from one of its entries to the
+ *     next it settles (zero speed at each: a planted foot stays exactly where it is), unless the entry has `flow: true`
+ *     (a foot on a path in the air - the kick's chamber - passes through it); `hold: true` keeps it where it was until
+ *     that key (planted until then); an entry's `lift` raises it on an arc on its way there (a step). A step lasts
+ *     from the foot's previous entry to this one, whatever other channels are keyed between;
  *   - `ease` on a key warps the time of the segment that ends at it ('in': accelerate, 'out': decelerate).
  * Overlapping action: `lag: { pelvis, chest, head, sword }` (s) samples a channel that much later than the clock (a
  * negative lag leads) - the hips start the turn, the chest follows, the blade comes through last, the head settles.
@@ -48,27 +53,72 @@ function normalise(keys) {
     if (k.sword || prev.sword) n.sword = { ...(prev.sword || {}), ...(k.sword || {}) };
     for (const f of ['lfoot', 'rfoot']) if (k[f] || prev[f]) n[f] = { ...(prev[f] || {}), ...(k[f] || {}), lift: k[f] && k[f].lift ? k[f].lift : 0 };
     if (k.lfree || prev.lfree) n.lfree = { ...(prev.lfree || {}), ...(k.lfree || {}) };
-    n.stop = !!k.stop; n.ease = k.ease || 'lin';
+    n.stop = !!k.stop; n.hit = k.hit ? (k.hit === true ? 1.5 : k.hit) : 0; n.ease = k.ease || 'lin';
     out.push(n);
     prev = n;
   }
   return out;
 }
 
-/** Hermite on arrays (Catmull-Rom tangents over real times; zero at stops). */
+/**
+ * A foot's own track: the keys that name it, each entry merged over the foot's previous one (`hold: true` - where it
+ * was), with its key's time and ease, settling into it (`stop`) unless it flows through (`flow: true`) or is struck
+ * (`hit`: arrived at speed - a kick's extension - and stopped dead).
+ */
+function footTrack(keys, f) {
+  const tr = [];
+  let prev = null;
+  for (const k of keys) {
+    const e = k[f];
+    if (!e) continue;
+    const { hold, flow, lift, hit, ...rest } = e;
+    const n = { ...(prev || {}), ...(hold ? {} : rest), lift: hold ? 0 : lift || 0, t: k.t, ease: k.ease || 'lin', stop: !flow && !hit,
+      hit: hold || !hit ? 0 : hit === true ? 1.5 : hit };
+    tr.push(n);
+    prev = n;
+  }
+  return tr;
+}
+
+/**
+ * The off hand's tracks: its weight on the handle (`lw`, from 1 at the start) and its free target (`lfree`), each
+ * moving only between the keys that name it - a key naming nothing else is no pose key for the body or the blade.
+ */
+function handTracks(keys) {
+  const lw = [{ t: keys[0].t, v: keys[0].lw ?? 1, ease: 'lin' }], lfree = [];
+  let prev = null;
+  for (const k of keys) {
+    if (k.lw !== undefined && k !== keys[0]) lw.push({ t: k.t, v: k.lw, ease: k.ease || 'lin' });
+    if (k.lfree) { prev = { ...(prev || {}), ...k.lfree, t: k.t, ease: k.ease || 'lin' }; lfree.push(prev); }
+  }
+  return { lw, lfree };
+}
+
+/** The channels a POSE key sets (a key naming none of them, and no stop or impact, only moves the feet or the off hand). */
+const POSE_CH = ['hips', 'pelvis', 'chest', 'head', 'rpole', 'lclav', 'rclav', 'sword', 'autoEdge', 'ground', 'floor'];
+const isPoseKey = (k, i, all) => i === 0 || i === all.length - 1 || k.stop || k.hit || POSE_CH.some((c) => k[c] !== undefined);
+
+/** Hermite on arrays (Catmull-Rom tangents over real times; zero at stops; an impact's arrival at full speed). */
 function hermite(keys, i, u, get, tShift = 0) {
   const n = keys.length, k1 = keys[i], k2 = keys[Math.min(n - 1, i + 1)];
   const p1 = get(k1), p2 = get(k2);
   if (!p1 || !p2) return p1 || p2;
   const h = k2.t - k1.t || 1;
-  const tan = (j) => {
+  // the tangent at key j leaving it (out) or arriving at it (in): an impact (`hit`) is arrived at with the incoming
+  // segment's own velocity times its gain and left at rest
+  const tan = (j, side) => {
     const k = keys[j];
-    if (k.stop || j === 0 || j === n - 1) return null;
+    if (k.hit && side === 'in' && j > 0) {
+      const pa = get(keys[j - 1]), pj = get(k);
+      if (!pa || !pj) return null;
+      return pj.map((v, c) => ((v - pa[c]) / (k.t - keys[j - 1].t || 1)) * k.hit);
+    }
+    if (k.stop || k.hit || j === 0 || j === n - 1) return null;
     const a = keys[j - 1], b = keys[j + 1], pa = get(a), pb = get(b);
     if (!pa || !pb) return null;
     return pa.map((v, c) => (pb[c] - v) / (b.t - a.t || 1));
   };
-  const m1 = tan(i), m2 = tan(Math.min(n - 1, i + 1));
+  const m1 = tan(i, 'out'), m2 = i + 1 < n ? tan(i + 1, 'in') : null;
   const u2 = u * u, u3 = u2 * u;
   const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   return p1.map((v, c) => h00 * v + h10 * h * (m1 ? m1[c] : 0) + h01 * p2[c] + h11 * h * (m2 ? m2[c] : 0));
@@ -82,23 +132,52 @@ function hermite(keys, i, u, get, tShift = 0) {
  * through zero and flips the blade within a frame.
  */
 function slerpHermite(keys, i, u, get) {
-  const a = get(keys[i]);
+  const n = keys.length, k1 = keys[i], k2 = keys[Math.min(n - 1, i + 1)];
+  const a = get(k1);
   if (!a) return null;
-  const A = new THREE.Vector3().fromArray(a).normalize();
-  const log = (v) => {
-    if (!v) return null;
-    const V = new THREE.Vector3().fromArray(v).normalize();
-    const c = Math.max(-1, Math.min(1, A.dot(V)));
-    const w = V.clone().addScaledVector(A, -c);
-    const l = w.length();
-    if (l < 1e-9) return [0, 0, 0];
-    return w.multiplyScalar(Math.acos(c) / l).toArray();
+  const vec = (v) => new THREE.Vector3().fromArray(v).normalize();
+  const A = vec(a);
+  const b = get(k2);
+  if (!b || k2 === k1) return A.toArray();
+  const B = vec(b);
+  // the log map at P: the tangent vector at P toward V, as long as the angle between them
+  const logAt = (P, V) => {
+    const c = Math.max(-1, Math.min(1, P.dot(V)));
+    const w = V.clone().addScaledVector(P, -c), l = w.length();
+    return l < 1e-9 ? new THREE.Vector3() : w.multiplyScalar(Math.acos(c) / l);
   };
-  const w = hermite(keys, i, u, (k) => log(get(k)));
-  if (!w) return A.toArray();
-  const W = new THREE.Vector3().fromArray(w), th = W.length();
-  if (th < 1e-9) return A.toArray();
-  return A.clone().multiplyScalar(Math.cos(th)).addScaledVector(W.multiplyScalar(1 / th), Math.sin(th)).normalize().toArray();
+  // the angular velocity at key j, in ITS OWN tangent plane (its neighbours seen from it - a tangent taken from the
+  // segment's first key instead is meaningless for a neighbour half a turn away from it: the slam's peak and impact)
+  const tangentAt = (j, P, side) => {
+    const k = keys[j];
+    if (k.hit && side === 'in' && j > 0) {
+      const pa = get(keys[j - 1]);
+      return pa ? logAt(P, vec(pa)).multiplyScalar(-k.hit / (k.t - keys[j - 1].t || 1)) : null;
+    }
+    if (k.stop || k.hit || j === 0 || j === n - 1) return null;
+    const pa = get(keys[j - 1]), pb = get(keys[j + 1]);
+    if (!pa || !pb) return null;
+    return logAt(P, vec(pb)).sub(logAt(P, vec(pa))).multiplyScalar(1 / (keys[j + 1].t - keys[j - 1].t || 1));
+  };
+  const h = k2.t - k1.t || 1;
+  const chord = logAt(A, B), th = chord.length();
+  const m1 = tangentAt(i, A, 'out'); // (the log map at A is the identity there)
+  let m2 = i + 1 < n ? tangentAt(i + 1, B, 'in') : null;
+  if (m2 && th > 1e-6) {
+    // into A's log coordinates (the map's differential at B): along the great circle from A unchanged, across it
+    // stretched by th / sin th
+    const U = chord.clone().divideScalar(th), N = new THREE.Vector3().crossVectors(A, U);
+    const rB = A.clone().multiplyScalar(-Math.sin(th)).addScaledVector(U, Math.cos(th));
+    const al = m2.dot(rB), be = m2.dot(N);
+    m2 = U.multiplyScalar(al).addScaledVector(N, be * Math.min(6, th / Math.max(1e-3, Math.sin(th))));
+  }
+  const u2 = u * u, u3 = u2 * u;
+  const W = chord.clone().multiplyScalar(-2 * u3 + 3 * u2);
+  if (m1) W.addScaledVector(m1, (u3 - 2 * u2 + u) * h);
+  if (m2) W.addScaledVector(m2, (u3 - u2) * h);
+  const tw = W.length();
+  if (tw < 1e-9) return A.toArray();
+  return A.clone().multiplyScalar(Math.cos(tw)).addScaledVector(W.multiplyScalar(1 / tw), Math.sin(tw)).normalize().toArray();
 }
 
 /** The segment holding time t and its eased local time. */
@@ -117,7 +196,7 @@ function segment(keys, t) {
  * @param {{keys:object[], lag?:object}} spec
  */
 export function samplePose(spec, t) {
-  const keys = spec._keys || (spec._keys = normalise(spec.keys));
+  const keys = spec._keys || (spec._keys = normalise(spec.keys.filter(isPoseKey)));
   const lag = spec.lag || {};
   const at = (ch) => segment(keys, t - (lag[ch] || 0));
   const p = {};
@@ -125,15 +204,18 @@ export function samplePose(spec, t) {
     const { i, u } = at(ch);
     if (keys[i][ch]) p[ch] = hermite(keys, i, u, (k) => k[ch]);
   }
-  // feet: eased key to key, lifted on the way; a target in the world (`at`), or in the pelvis's frame (`loc`, `rotL`) by `fw`
+  // feet: each along its own track (the keys naming it), settling into each entry or flowing through it, lifted on a
+  // step; a target in the world (`at`), or in the pelvis's frame (`loc`, `rotL`) by `fw`
+  const feet = spec._feet || (spec._feet = { lfoot: footTrack(spec.keys, 'lfoot'), rfoot: footTrack(spec.keys, 'rfoot') });
   for (const f of ['lfoot', 'rfoot']) {
-    const { i, u } = at(f);
-    const a = keys[i][f], b = keys[Math.min(keys.length - 1, i + 1)][f];
-    if (!a) continue;
+    const tr = feet[f];
+    if (!tr.length) continue;
+    const { i, u } = segment(tr, t - (lag[f] || 0));
+    const a = tr[i], b = tr[Math.min(tr.length - 1, i + 1)];
     const e = u * u * (3 - 2 * u);
     const mix = (x, y) => (x && y ? x.map((v, c) => v + (y[c] - v) * e) : x || y);
-    const at3 = mix(a.at, b.at), rot = mix(a.rot || [0, 0, 0], b.rot || [0, 0, 0]);
-    const lift = b && b.lift && i < keys.length - 1 ? b.lift * Math.sin(Math.PI * u) : 0;
+    const at3 = hermite(tr, i, u, (k) => k.at), rot = hermite(tr, i, u, (k) => k.rot || [0, 0, 0]);
+    const lift = b && b.lift && i < tr.length - 1 ? b.lift * Math.sin(Math.PI * u) : 0;
     const loc = a.loc || b.loc ? mix(a.loc || b.loc, b.loc || a.loc) : null;
     const rotL = a.rotL || b.rotL ? mix(a.rotL || b.rotL, b.rotL || a.rotL) : null;
     p[f] = { at: [at3[0], at3[1] + lift, at3[2]], rot, toe: (a.toe || 0) + ((b.toe || 0) - (a.toe || 0)) * e,
@@ -182,21 +264,28 @@ export function samplePose(spec, t) {
       }
     }
   }
-  // scalars and the free hand
+  // scalars (on the pose keys)
   {
-    const { i, u } = at('lw');
-    const a = keys[i].lw ?? 1, b = keys[Math.min(keys.length - 1, i + 1)].lw ?? a;
+    const { i, u } = at('sword');
     const e = u * u * (3 - 2 * u);
-    p.lw = a + (b - a) * e;
     const ae = keys[i].autoEdge ?? 0, be = keys[Math.min(keys.length - 1, i + 1)].autoEdge ?? ae;
     p.autoEdge = ae + (be - ae) * e;
     const ga = keys[i].ground ?? 0, gb = keys[Math.min(keys.length - 1, i + 1)].ground ?? ga;
     p.ground = ga + (gb - ga) * e;
     p.floor = !!(keys[i].floor || keys[Math.min(keys.length - 1, i + 1)].floor);
-    const fa = keys[i].lfree, fb = keys[Math.min(keys.length - 1, i + 1)].lfree;
-    if (fa) {
+  }
+  // the off hand: its weight on the handle and its free target, each along its own track (settling into each entry)
+  {
+    const H = spec._hand || (spec._hand = handTracks(spec.keys));
+    const s = segment(H.lw, t);
+    const a = H.lw[s.i], b = H.lw[Math.min(H.lw.length - 1, s.i + 1)];
+    p.lw = a.v + (b.v - a.v) * s.u * s.u * (3 - 2 * s.u);
+    if (H.lfree.length) {
+      const f = segment(H.lfree, t);
+      const fa = H.lfree[f.i], fb = H.lfree[Math.min(H.lfree.length - 1, f.i + 1)];
+      const e = f.u * f.u * (3 - 2 * f.u);
       const mix = (x, y) => (x && y ? x.map((v, c) => v + (y[c] - v) * e) : x || y);
-      p.lfree = { wrist: mix(fa.wrist, fb && fb.wrist), pole: mix(fa.pole, fb && fb.pole), hand: mix(fa.hand, fb && fb.hand) };
+      p.lfree = { wrist: mix(fa.wrist, fb.wrist), pole: mix(fa.pole, fb.pole), hand: mix(fa.hand, fb.hand) };
     }
   }
   p.knee = spec.knee;
@@ -370,6 +459,7 @@ export function bakeClip(solver, spec, o = {}) {
   for (let f = 0; f <= n; f++) {
     const t = Math.min(spec.duration, f / fps);
     const p = samplePose(spec, t);
+    p.armSwing = {}; // (each arm's elbow swing recorded: the flip check below)
     if (planned && p.sword && planned[f] !== null) p.sword.roll = planned[f];
     if (p.sword && (push[f][0] || push[f][1] || push[f][2])) p.sword.grip = p.sword.grip.map((v, c) => v + push[f][c]);
     else if (p.sword && p.autoEdge > 0.001) {
@@ -398,21 +488,156 @@ export function bakeClip(solver, spec, o = {}) {
       while (p.sword.roll - lastRoll < -Math.PI) p.sword.roll += 2 * Math.PI;
     }
     if (p.sword) lastRoll = p.sword.roll;
-    let m = solver.solve(p);
-    if ((p.ground > 0.001 || p.floor) && p.hips && o.groundSet) {
-      // the lowest point of his body: pulled onto the ground by `ground` (a roll on his back), or lifted out of it
-      const low = lowest(solver.rig, o.groundSet, o.groundPts);
-      // (in the ground: always lifted fully out; above it: pulled down by the ground weight)
-      const dy = low < -0.004 ? -low : -low * (p.ground > 0.001 ? p.ground : 0);
-      if (Math.abs(dy) > 1e-4) { p.hips = [p.hips[0], p.hips[1] + dy, p.hips[2]]; m = solver.solve(p); }
-      m.low = lowest(solver.rig, o.groundSet, o.groundPts);
-    }
-    frames.push({ t, ...solver.capture() });
-    metrics.push({ t, ...m });
-    blades.push(solver.blade());
+    const r = solveFrame(solver, p, o);
+    frames.push({ t, ...r.frame });
+    metrics.push({ t, ...r.m });
+    blades.push(r.blade);
     poses.push(p);
   }
+  // ELBOW CONTINUITY: the arm IK picks each frame's elbow swing (round the line from the shoulder to the wrist) for
+  // the least twist and wrist bend - but two swings can cost nearly the same, and from one frame to the next its choice
+  // may trade places for a frame or two (the elbow and the wrist flip and back: a pop) or switch to another branch at
+  // once. Every such jump is repaired: across a short window round it the swing is eased from the IK's own choice
+  // before it to its own choice after it, and those frames solved again with it - everywhere else the IK's choice.
+  planOffRolls(solver, poses, frames, metrics, blades, o);
+  repairSwings(solver, poses, frames, metrics, blades, o);
   return { name: spec.name, duration: spec.duration, fps, frames, metrics, blades, poses };
+}
+
+/**
+ * THE OFF HAND'S GRIP ROUND THE HANDLE over a baked clip: the two-handed hold picks, each frame, the roll of the fist
+ * about the handle (16 of them) for the straightest wrist - and from one frame to the next its pick can turn the fist
+ * half round the handle (a pop). Planned over the whole clip instead: each frame solved with each of the 16 (the off
+ * wrist's real bend, and the hold's move of the sword, its cost), a cost on the fist's turn between frames, the
+ * cheapest path (dynamic programming) - and every frame whose roll changes solved again.
+ */
+function planOffRolls(solver, poses, frames, metrics, blades, o) {
+  const n = poses.length, K = 16, lam = o.offRollTurn ?? 3;
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const phi = (k) => (k / K) * Math.PI * 2;
+  const held = poses.map((p) => !!(p.armSwing && p.armSwing.offRoll !== undefined));
+  if (!held.some(Boolean)) return;
+  const rows = poses.map((p, f) => {
+    if (!held[f]) return null;
+    const row = new Float64Array(K);
+    for (let k = 0; k < K; k++) {
+      const m = solver.solve({ ...p, armSwing: {}, armForce: { offRoll: phi(k) } });
+      row[k] = (Math.max(0, (m.bendL ?? 0) - 30) / 40) ** 2 + 10 * (m.shift || 0);
+    }
+    return row;
+  });
+  const cost = new Array(n).fill(null), back = new Array(n).fill(null);
+  let prev = null;
+  for (let f = 0; f < n; f++) {
+    const row = rows[f];
+    if (!row) { prev = null; continue; } // (a run without the hold: planned apart)
+    const D = new Float64Array(K), B = new Int16Array(K).fill(-1);
+    for (let k = 0; k < K; k++) {
+      if (!prev) { D[k] = row[k]; continue; }
+      let best = Infinity, bj = 0;
+      for (let j = 0; j < K; j++) { const c = prev[j] + lam * wrap(phi(k) - phi(j)) ** 2; if (c < best) { best = c; bj = j; } }
+      D[k] = best + row[k]; B[k] = bj;
+    }
+    cost[f] = D; back[f] = B; prev = D;
+  }
+  const plan = new Array(n).fill(null);
+  for (let f = n - 1; f >= 0; f--) {
+    if (!cost[f]) continue;
+    // the end of a run: its cheapest roll; then back along the run
+    let k = 0;
+    for (let j = 1; j < K; j++) if (cost[f][j] < cost[f][k]) k = j;
+    let g = f;
+    while (g >= 0 && cost[g] && k >= 0) { plan[g] = k; k = back[g][k]; g--; }
+    f = g + 1;
+  }
+  for (let f = 0; f < n; f++) {
+    if (plan[f] === null) continue;
+    const p = poses[f], want = phi(plan[f]);
+    if (Math.abs(wrap(want - p.armSwing.offRoll)) < 1e-3) continue;
+    p.armSwing = {};
+    p.armForce = { offRoll: want };
+    const r = solveFrame(solver, p, o);
+    p.armSwing.offRoll = want;
+    frames[f] = { t: frames[f].t, ...r.frame };
+    metrics[f] = { t: metrics[f].t, ...r.m };
+    blades[f] = r.blade;
+  }
+}
+
+/**
+ * The elbows' swing jumps across a baked clip replaced (see bakeClip): round each jump, a short window whose ends keep
+ * the IK's own choices; inside it, every frame's cost of each of a range of swings (the IK's own cost, every other
+ * choice of the frame pinned) and the cheapest passage from one end to the other with a cost on each frame-to-frame
+ * change (dynamic programming) - a flip and back disappears, a switch to another swing is spread over the window by
+ * the least awkward way. The off hand's roll about the handle is recorded and pinned, never changed: its changes are
+ * the hand regripping round the handle (the rolls between two good ones fold the wrist).
+ */
+function repairSwings(solver, poses, frames, metrics, blades, o) {
+  const n = poses.length, W = o.swingWindow ?? 4, jump = o.swingJump ?? 0.5, lam = o.swingTurn ?? 1;
+  const G = 37, lo = -1.52, hi = 1.52, grid = Array.from({ length: G }, (_, k) => lo + (k * (hi - lo)) / (G - 1));
+  const names = [...new Set(poses.flatMap((p) => Object.keys(p.armSwing || {})))].filter((x) => x !== 'offRoll');
+  const fixed = poses.map(() => ({}));
+  for (const nm of names) {
+    const s = poses.map((p) => (p.armSwing && p.armSwing[nm] !== undefined ? p.armSwing[nm] : null));
+    const wins = [];
+    for (let f = 1; f < n; f++) if (s[f] !== null && s[f - 1] !== null && Math.abs(s[f] - s[f - 1]) > jump) wins.push([Math.max(0, f - W - 1), Math.min(n - 1, f + W)]);
+    const merged = [];
+    for (const w of wins) { const last = merged[merged.length - 1]; if (last && w[0] <= last[1] + 1) last[1] = Math.max(last[1], w[1]); else merged.push(w); }
+    for (const [a, b] of merged) {
+      if (s[a] === null || s[b] === null) continue;
+      const inner = [];
+      for (let f = a + 1; f < b; f++) if (s[f] !== null) inner.push(f);
+      if (!inner.length) continue;
+      // each inner frame's cost of each swing
+      const cost = inner.map((f) => {
+        const row = new Float64Array(G);
+        for (let k = 0; k < G; k++) {
+          const p = { ...poses[f], armCost: {}, armSwing: {}, armForce: { ...(poses[f].armSwing || {}), ...fixed[f], [nm]: grid[k] } };
+          solver.solve(p);
+          row[k] = p.armCost[nm] ?? 0;
+        }
+        return row;
+      });
+      // the cheapest passage from s[a] to s[b]
+      let prev = Float64Array.from(grid, (g) => lam * (g - s[a]) ** 2 + cost[0][grid.indexOf(g)]);
+      const back = [new Int16Array(G).fill(-1)];
+      for (let i = 1; i < inner.length; i++) {
+        const D = new Float64Array(G), B = new Int16Array(G);
+        for (let k = 0; k < G; k++) {
+          let best = Infinity, bj = 0;
+          for (let j = 0; j < G; j++) { const c = prev[j] + lam * (grid[k] - grid[j]) ** 2; if (c < best) { best = c; bj = j; } }
+          D[k] = best + cost[i][k]; B[k] = bj;
+        }
+        prev = D; back.push(B);
+      }
+      let k = 0, bestEnd = Infinity;
+      for (let j = 0; j < G; j++) { const c = prev[j] + lam * (s[b] - grid[j]) ** 2; if (c < bestEnd) { bestEnd = c; k = j; } }
+      for (let i = inner.length - 1; i >= 0; i--) { fixed[inner[i]][nm] = grid[k]; k = back[i][k]; }
+    }
+  }
+  for (let f = 0; f < n; f++) {
+    if (!Object.keys(fixed[f]).length) continue;
+    const p = poses[f];
+    p.armForce = { ...(p.armSwing || {}), ...fixed[f] };
+    const r = solveFrame(solver, p, o);
+    frames[f] = { t: frames[f].t, ...r.frame };
+    metrics[f] = { t: metrics[f].t, ...r.m, eased: true };
+    blades[f] = r.blade;
+  }
+}
+
+/** One frame solved (its body kept on - or pulled onto - the ground where asked): the rig's pose, measurements, blade. */
+function solveFrame(solver, p, o) {
+  let m = solver.solve(p);
+  if ((p.ground > 0.001 || p.floor) && p.hips && o.groundSet) {
+    // the lowest point of his body: pulled onto the ground by `ground` (a roll on his back), or lifted out of it
+    const low = lowest(solver.rig, o.groundSet, o.groundPts);
+    // (in the ground: always lifted fully out; above it: pulled down by the ground weight)
+    const dy = low < -0.004 ? -low : -low * (p.ground > 0.001 ? p.ground : 0);
+    if (Math.abs(dy) > 1e-4) { p.hips = [p.hips[0], p.hips[1] + dy, p.hips[2]]; m = solver.solve(p); }
+    m.low = lowest(solver.rig, o.groundSet, o.groundPts);
+  }
+  return { m, frame: solver.capture(), blade: solver.blade() };
 }
 
 /** A baked clip as a THREE.AnimationClip (every bone's rotation, the hips' position) on the GLTFLoader's track names. */
@@ -447,7 +672,9 @@ export function summarise(baked) {
     elbowRmax: +worst('elbowR').toFixed(1), elbowLmax: +worst('elbowL').toFixed(1),
     legReach: +Math.max(worst('reachLegL'), worst('reachLegR')).toFixed(3),
     bladeLow: +Math.min(...baked.blades.map((b) => Math.min(b.tip.y, b.pommel.y))).toFixed(3),
-    // when the wrists bend the most
+    // when the sword misses its authored path the most (the arm short of it: the sword follows the fist), and when
+    // the wrists bend the most
+    rightErrAt: +(M.reduce((a, m) => (m.rightErr > a.v ? { v: m.rightErr, t: m.t } : a), { v: -1, t: 0 }).t).toFixed(3),
     bendRat: +(M.reduce((a, m) => (m.bendR > a.v ? { v: m.bendR, t: m.t } : a), { v: -1, t: 0 }).t).toFixed(3),
     bendLat: +(M.reduce((a, m) => (m.bendL > a.v ? { v: m.bendL, t: m.t } : a), { v: -1, t: 0 }).t).toFixed(3),
   };

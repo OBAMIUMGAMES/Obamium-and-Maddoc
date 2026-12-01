@@ -206,7 +206,14 @@ export function createSolver(rig, o = {}) {
       let pole = p.rpole || [-0.8, -0.6, 0.2];
       if (inChest > 0) pole = new THREE.Vector3().fromArray(pole).lerp(new THREE.Vector3().fromArray(pole).applyQuaternion(Dc), inChest).normalize().toArray();
       // (a body turned over: the elbows hang along his own up, not the world's)
-      const ik = inChest > 0 ? { up: new THREE.Vector3(0, 1, 0).lerp(new THREE.Vector3(0, 1, 0).applyQuaternion(Dc), inChest).normalize() } : undefined;
+      // (a bake records each frame's elbow swings - p.armSwing - and eases out a jump between frames - p.armForce:
+      // naturalHandIK)
+      const ik = inChest > 0 || p.armSwing || p.armForce || p.armCost ? {
+        ...(inChest > 0 ? { up: new THREE.Vector3(0, 1, 0).lerp(new THREE.Vector3(0, 1, 0).applyQuaternion(Dc), inChest).normalize() } : {}),
+        ...(p.armSwing ? { swing: p.armSwing } : {}),
+        ...(p.armForce ? { force: p.armForce } : {}),
+        ...(p.armCost ? { swingCost: p.armCost } : {}),
+      } : undefined;
       hold.ik = ik;
       poseArmForWeapon(B, { side: 'Right', palm: sw.grip, aim: sw.aim, roll: sw.roll || 0, pole, rest: restR, ik }, grip, rig.armature, 1, def.grip.inset);
       rig.armature.updateMatrixWorld(true);

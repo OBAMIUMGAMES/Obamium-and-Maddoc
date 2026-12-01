@@ -487,6 +487,49 @@ test('the moveset holds the sword itself: the off hand is put on the handle by I
   assert.ok(!f.baked && f.holdInfo, 'walking: the carry, held by IK');
 });
 
+test('a sword move started from the combat stance shows its anticipation at full strength (its clip in within ~0.07 s: its first frame IS the stance); from the shoulder rest or the walk it blends in at the move\'s own rate', () => {
+  // (art review X1: the coil, the cock and the sink were played inside a cross-fade toward the stance)
+  const moves = [['combo', 'GSLight1', { punch: true }, {}], ['rejection', 'GSKick', { kick: true }, {}], ['dodge', 'GSRoll', { dodge: true, moveY: 1 }, { moveY: 1 }]];
+  // how long until the move's own clip carries 95% of his pose
+  const inAfter = (f, world, state, clip, held) => {
+    let n = 1;
+    while (f.state === state && f.weights[clip] < 0.95 && n < secs(0.5)) { f.update(dt, { ...idle, ...held }, Math.PI, world); n++; }
+    return f.weights[clip] >= 0.95 ? n * dt : Infinity;
+  };
+  const inGuard = () => {
+    const { f, world } = setup(true);
+    run(f, world, secs(2.0)); // the shoulder rest
+    run(f, world, secs(0.8), { punch: true }); // a cleave...
+    run(f, world, secs(0.9)); // ...over: the combat stance holds for stance.combatFor s, the light cooldown spent
+    assert.ok(f.state === 'idle' && f.weights.GSIdle >= S.entryFrom, `in the combat stance (GSIdle ${f.weights.GSIdle.toFixed(2)})`);
+    return { f, world };
+  };
+  for (const [state, clip, press, held] of moves) {
+    const { f, world } = inGuard();
+    f.update(dt, { ...idle, ...press }, Math.PI, world);
+    assert.equal(f.state, state, `${state} started`);
+    const t = inAfter(f, world, state, clip, held);
+    assert.ok(t <= 0.075, `${state} from the stance: its clip in after ${t.toFixed(3)} s`);
+  }
+  // from the shoulder rest (another pose than the moves' first frame) and from the walk: the ordinary cross-fade
+  {
+    const { f, world } = setup(true);
+    run(f, world, secs(2.0));
+    assert.ok(f.weights.GSIdle < 0.5, 'calm: the shoulder rest');
+    f.update(dt, { ...idle, punch: true }, Math.PI, world);
+    const t = inAfter(f, world, 'combo', 'GSLight1', {});
+    assert.ok(t > 0.1, `from the shoulder rest the cleave blends in (${t.toFixed(3)} s)`);
+  }
+  {
+    const { f, world } = inGuard();
+    run(f, world, secs(0.4), {}, { moveY: 0.5 });
+    f.update(dt, { ...idle, moveY: 0.5, punch: true }, Math.PI, world);
+    assert.equal(f.state, 'combo');
+    const t = inAfter(f, world, 'combo', 'GSLight1', {});
+    assert.ok(t > 0.1, `from the walk the cleave blends in (${t.toFixed(3)} s)`);
+  }
+});
+
 test('no arm ever stretches: on a scaled rig every arm bone keeps a unit rotation and the rig\'s scale through every armed move', () => {
   const { f, world } = setup(true);
   f.inst.model.scale.setScalar(2.75); // the real model is scaled 2.75x: rotations read off scaled matrices are not rotations
