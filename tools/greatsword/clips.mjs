@@ -110,16 +110,16 @@ export function light1(S) {
         sword: { grip: [-0.32, 1.12, 0.17], aim: n3([-0.85, 0.2, -0.42]), roll: 1.2 } },
       // the blade comes through his front sloping down - through a man-sized enemy's body, not over its head - the
       // knees bent into it, the front foot landing its step (contact)
-      { t: 0.2, autoEdge: 1, hips: [0.0, 0.87, 0.06], pelvis: [9, -2, 0], chest: [13, 4, 1], head: [-3, 0, 0],
+      { t: 0.2, autoEdge: 1, hips: [0.0, 0.83, 0.06], pelvis: [9, -2, 0], chest: [15, 4, 1], head: [-3, 0, 0],
         lfoot: { ...F.lfoot, lift: 0.05 },
-        sword: { grip: [-0.04, 0.96, 0.44], aim: n3([0.28, -0.3, 0.96]), roll: 0 } },
-      { t: 0.26, autoEdge: 1, pelvis: [9, 26, 0], chest: [12, 40, 2], hips: [0.01, 0.87, 0.1],
+        sword: { grip: [-0.04, 0.88, 0.44], aim: n3([0.28, -0.36, 0.96]), roll: 0 } },
+      { t: 0.26, autoEdge: 1, pelvis: [9, 26, 0], chest: [14, 40, 2], hips: [0.01, 0.83, 0.1],
         rfoot: { at: [-0.26, 0.176, -0.21], rot: [0, -18, 0] }, // (the rear heel pivots with the turn)
-        sword: { grip: [0.1, 0.94, 0.36], aim: n3([0.84, -0.3, 0.54]), roll: 0 } },
+        sword: { grip: [0.1, 0.87, 0.36], aim: n3([0.84, -0.36, 0.54]), roll: 0 } },
       // the follow-through: carried round to his left (as far as his lead arm takes it across him), decelerating,
       // settled (the chain pose); the torso has carried the blade round, the hands stay before his chest
       { t: 0.33, stop: true, autoEdge: 0, opt: { cone: 14, box: 0.07, rollFree: true },
-        hips: [0.02, 0.89, 0.12], pelvis: [8, 40, 0], chest: [10, 58, 2], head: [-2, 8, 0],
+        hips: [0.02, 0.86, 0.12], pelvis: [8, 40, 0], chest: [11, 58, 2], head: [-2, 8, 0],
         sword: { grip: [0.14, 0.99, 0.32], aim: n3([0.85, -0.18, 0.5]), roll: 0 } },
       // recovery: the blade raised beside his head on the way back (never across his face, never through his body)...
       { t: 0.5, opt: { cone: 14, box: 0.07, rollFree: true },
@@ -202,7 +202,7 @@ export function light3(S, from) {
       // contact: the lunge lands, the body drops and uncoils, the blade crossing his front on the diagonal
       { t: 0.4, autoEdge: 1, hips: [0.0, 0.89, base + 0.12], pelvis: [12, 8, 0], chest: [20, 16, 3], head: [0, 0, 0],
         lfoot: { at: F.lfoot.at, rot: F.lfoot.rot, lift: 0.08 },
-        sword: { grip: [0.0, 1.2, base + 0.52], aim: n3([-0.3, 0.25, 0.92]), roll: 0 } },
+        sword: { grip: [0.0, 1.2, base + 0.52], aim: n3([-0.36, 0.42, 0.83]), roll: 0 } },
       { t: 0.46, autoEdge: 1, hips: [0.01, 0.86, base + 0.18], pelvis: [14, 22, 0], chest: [25, 30, 4],
         sword: { grip: [0.1, 0.96, base + 0.46], aim: n3([0.45, -0.36, 0.82]), roll: 0 } },
       // the finish: driven down before his left foot at full speed and stopped dead there (an impact), then held
@@ -390,7 +390,7 @@ export function kick(S) {
       // the kick: the leg snaps out through the enemy's middle at full speed and locks (an impact), hips extended,
       // chest back - his weight over the support foot
       { t: 0.54, hips: [0.16, 0.94, 0.2], pelvis: [-14, 6, -3], chest: [-17, 4, -4], head: [-6, 0, 0],
-        rfoot: { at: [0.0, 0.62, 0.86], rot: [-65, -4, 0], hit: 1.4 },
+        rfoot: { at: [0.0, 0.62, 0.86], rot: [-65, -4, 0], hit: 1.2 },
         lfree: { wrist: [0.52, 1.18, 0.1] } },
       { t: 0.64, stop: true, rfoot: { at: [0.0, 0.61, 0.85], rot: [-62, -4, 0] } },
       // re-chamber (the foot on its way back down, flowing); the sword swung forward and up in front of his right side,

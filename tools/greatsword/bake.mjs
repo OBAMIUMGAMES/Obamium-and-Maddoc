@@ -509,7 +509,8 @@ export function bakeClip(solver, spec, o = {}) {
  * about the handle (16 of them) for the straightest wrist - and from one frame to the next its pick can turn the fist
  * half round the handle (a pop). Planned over the whole clip instead: each frame solved with each of the 16 (the off
  * wrist's real bend, and the hold's move of the sword, its cost), a cost on the fist's turn between frames, the
- * cheapest path (dynamic programming) - and every frame whose roll changes solved again.
+ * cheapest path (dynamic programming), its 22.5-degree steps smoothed into a continuous turn - and every frame whose
+ * roll changes solved again.
  */
 function planOffRolls(solver, poses, frames, metrics, blades, o) {
   const n = poses.length, K = 16, lam = o.offRollTurn ?? 3;
@@ -550,9 +551,28 @@ function planOffRolls(solver, poses, frames, metrics, blades, o) {
     while (g >= 0 && cost[g] && k >= 0) { plan[g] = k; k = back[g][k]; g--; }
     f = g + 1;
   }
+  // the path's steps (the 16 rolls are 22.5 degrees apart) smoothed into a continuous turn of the fist, within each run
+  const run = new Array(n).fill(-1), ang = new Array(n).fill(null);
+  for (let f = 0, r = 0; f < n; f++) {
+    if (plan[f] === null) { r++; continue; }
+    run[f] = r;
+    ang[f] = phi(plan[f]);
+    if (f > 0 && run[f - 1] === r) ang[f] = ang[f - 1] + wrap(ang[f] - ang[f - 1]);
+  }
+  const turn = ang.map((v, f) => {
+    if (v === null) return null;
+    let s = 0, w = 0;
+    for (let d = -4; d <= 4; d++) {
+      const g = f + d;
+      if (g < 0 || g >= n || run[g] !== run[f]) continue;
+      const ww = Math.exp(-(d * d) / (2 * 1.5 * 1.5));
+      s += ang[g] * ww; w += ww;
+    }
+    return s / w;
+  });
   for (let f = 0; f < n; f++) {
     if (plan[f] === null) continue;
-    const p = poses[f], want = phi(plan[f]);
+    const p = poses[f], want = turn[f];
     if (Math.abs(wrap(want - p.armSwing.offRoll)) < 1e-3) continue;
     p.armSwing = {};
     p.armForce = { offRoll: want };
