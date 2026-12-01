@@ -2,7 +2,7 @@
 
 - **Play in a browser:** `npm install && npm run build:web`, open `dist/index.html`.
   Keys: WASD move (Dreadnought: a light push walks, a full one runs), J punch (hold: Dreadnought's heavy uppercut), K kick, G grab,
-  Space jump (not Dreadnought), Shift dodge (armed Dreadnought: hold Shift to BLOCK), L special (Dreadnought: INSATIABLE DOMINION when the meter is full),
+  Space jump (not Dreadnought), Shift dodge (armed Dreadnought: Shift with a direction rolls, Shift held alone BLOCKS), L special (Dreadnought: INSATIABLE DOMINION when the meter is full),
   O ENERGY OVERFLOW (Toaku, when its green bar is full), T target lock-on (on / off), Z / X previous / next target, F PICK UP THE SWORD (Dreadnought, near it), Q/R camera,
   Enter confirm (start / select / skip the intro / fight), ←/→ browse fighters and locations, Esc back / pause.
   VS MODE: V on the main menu opens it; 1 / 2 (or Enter = 1) pick PLAYER VS CPU / CPU VS CPU; on the select screen
@@ -63,6 +63,17 @@
   WEAPON CONFIGURATION when he is picked. Design: `design/weapons.md`.
 - **0.16.1:** the armed VS CPU hops out of hitstun (`hurtDodge` in `CONFIG.vs.ai['dreadnought:greatsword']`): a
   jab that landed before he saw it coming no longer pins him; the unarmed CPU is unchanged.
+- **DREADNOUGHT: THE GREATSWORD MOVESET (0.19.0):** seven skeletal clips authored for his rig and the greatsword
+  (`GS_Idle`, `GS_Light1`–`3`, `GS_Slam`, `GS_Roll`, `GS_Kick` in `assets/models/dreadnought.glb`; the 0.18.0 model is kept
+  at `assets/source/dreadnought/dreadnought-0.18.0.glb`): a combat stance, a three-hit combo (SWORD taps: cleave, reverse
+  diagonal, executioner's finisher; queue windows, chain points, no mashing), CATACLYSM SLAM (SWORD held: a ground
+  shockwave by distance, launches in its core, surface-coloured dust / debris / crack), WARLORD'S REJECTION (KICK: a cut,
+  then a launching front kick - only whom it meets), the roll (DODGE with the stick; alone, the BLOCK). Both hands are
+  baked on the handle: no IK at run time once a move has blended in. Authoring pipeline: `tools/greatsword/` (key poses,
+  the game's own arm IK, sword-placement optimiser, spherical blade interpolation, roll planning, contact sheets,
+  Blender renders) - rebuild with `node tools/greatsword/build.mjs --out <carrier.glb>` then
+  `node tools/build-character.mjs assets/models/dreadnought.glb --keep-textures --replace <base.glb> <carrier.glb>`.
+  Code: `src/js/dreadnought.js`, `src/js/groundImpact.js`; design: `design/greatsword-moveset.md`.
 - **SUPER TAHU: INFERNO SLAM, A CINEMATIC ULTIMATE (0.18.0):**
   - **The framework** (`src/js/ultimate/`, data in `CONFIG.ultimates`, hosts for the horde and VS MODE) is universal
     and data-driven. It covers activation checks, a timeline synchronised to the attacker's own animation frames,

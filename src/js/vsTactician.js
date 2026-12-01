@@ -26,14 +26,14 @@
  *
  * Nothing here reads the opponent's inputs or timers (only his visible state, a reaction time late).
  */
-import { CombatAI } from './vsAI.js';
+import { CombatAI, GreatswordAI } from './vsAI.js';
 
 /** The opponent is on the floor or flying (no blow lands, no grab). */
 const FLOORED = new Set(['ragdoll', 'rollover', 'down', 'getup', 'launched', 'thrown', 'grabbed', 'pinned']);
 /** Slow wind-ups a grab beats: the uppercut charge, a rage scream (plus a grab still reaching, a kick before it lands). */
 const WINDUPS = new Set(['charge', 'scream']);
-/** Heavy attacks worth a roll. */
-const HEAVY = new Set(['uppercut', 'charge', 'kick', 'grab', 'special', 'slam', 'scream']);
+/** Heavy attacks worth a roll (with the armed warlord's CATACLYSM SLAM and WARLORD'S REJECTION). */
+const HEAVY = new Set(['uppercut', 'charge', 'kick', 'grab', 'special', 'slam', 'scream', 'cataclysm', 'rejection']);
 /** Own states a blow can interrupt, by attack kind. */
 const OWN_ATTACK = { punch: 'punch', kick: 'kick', grab: 'grab', slam: 'slam' };
 /** Own states he gets back up / out of. */
@@ -132,7 +132,7 @@ export class TacticianAI extends CombatAI {
     }
     const hpS = S.hp / S.maxHp;
     if (this.rng() >= P.dodge * (1 + (1 - hpS) * 0.4)) return;
-    const heavy = HEAVY.has(seen.state);
+    const heavy = HEAVY.has(seen.state) || !!seen.heavy; // (seen.heavy: also the greatsword combo's finisher)
     // toward the attacker's back: the side away from the arm he leads with is unknown, so either side,
     // bent away from the wall; heavy blows a little backward too
     const side = this.rng() < 0.5 ? 1 : -1;
@@ -373,8 +373,14 @@ export class TacticianAI extends CombatAI {
   }
 }
 
-/** The CPU for a fighter: his profile's style picks the decision-making ('tactician'), else the universal CPU. */
+/**
+ * The CPU for a fighter: his profile's style picks the decision-making ('tactician'); a fighter with the greatsword
+ * in hand (VS MODE's WITH SWORD: armed before his CPU is made) fights with its moveset (GreatswordAI); else the
+ * universal CPU.
+ */
 export function createCombatAI(self, foe, profile, opts) {
-  return profile && profile.style === 'tactician' ? new TacticianAI(self, foe, profile, opts) : new CombatAI(self, foe, profile, opts);
+  if (profile && profile.style === 'tactician') return new TacticianAI(self, foe, profile, opts);
+  if (self.armedMoves && self.cfg && self.cfg.sword) return new GreatswordAI(self, foe, profile, opts);
+  return new CombatAI(self, foe, profile, opts);
 }
 

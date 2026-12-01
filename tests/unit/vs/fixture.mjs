@@ -89,25 +89,27 @@ export function fakeTahu() {
   return new SuperTahu(vsFighterConfig(CONFIG, 'tahu'), s);
 }
 /**
- * Dreadnought: right hand out at his side, knuckles ahead of the wrist; the roll goes diagonally. His sword
- * clips are mimicked by the fake mixer: while SwordAttack / SwordHeavy play, the right hand swings down an
- * arc in front of him (from high behind the head to low in front) over the clip's active window, so a
- * weapon in that hand sweeps its blade through whatever stands ahead.
+ * Dreadnought: right hand out at his side, knuckles ahead of the wrist; the roll goes diagonally. His greatsword
+ * moveset's clips (tools/greatsword/) are mimicked by the fake mixer: while one of them plays, the right hand sweeps
+ * the blade along that blow's path over its active window (the cleave level across his front from right to left,
+ * the reverse diagonal from upper left to lower right, the finisher from high to low, the REJECTION's cut across
+ * his front, the slam from above his head down to the ground ahead), and the REJECTION's kick swings his right
+ * leg out ahead at hip height - so the blade or the leg strikes whatever stands in its real path.
  */
 export function fakeDreadnought() {
-  const s = shell('dreadnought', DREADNOUGHT_CHANNELS, { Walk: 1.167, Run: 0.8 });
+  const s = shell('dreadnought', DREADNOUGHT_CHANNELS, { Walk: 1.167, Run: 0.8, GSIdle: 3.2 });
   const rig = mixamoRig(s.model, 5.2, { RightForeArm: [-1.3, 3.9, 0.2], RightHand: [-1.9, 3.6, 0.4], LeftForeArm: [0.9, 3.6, 0.35], LeftHand: [0.85, 3.0, 0.8], RightFoot: [-0.3, 0.3, 0], LeftFoot: [0.3, 0.3, 0] });
   s.bones = rig.bones;
   const hand = s.bones.RightHand;
   const _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
+  const k01 = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
+  const place = (b, w) => { b.parent.updateMatrixWorld(true); b.position.copy(b.parent.worldToLocal(s.root.localToWorld(w.clone()))); };
   const arc = (clip, from, to, p0, p1, dir = null) => {
     const a = s.actions[clip];
     if (!a.enabled || a.weight < 0.5) return false;
-    const k = Math.max(0, Math.min(1, (a.time - from) / (to - from)));
+    const k = k01(a.time, from, to);
     // the hand from p0 to p1 in his own frame (world-ish: the rig is upright)
-    const w = new THREE.Vector3().lerpVectors(p0, p1, k);
-    hand.parent.updateMatrixWorld(true);
-    hand.position.copy(hand.parent.worldToLocal(s.root.localToWorld(w)));
+    place(hand, new THREE.Vector3().lerpVectors(p0, p1, k));
     // the fist turned so the blade (the attached weapon's +Y, read off its socket in the hand) points along dir(k)
     const sock = dir && hand.children.find((c) => c.name && c.name.endsWith('-socket'));
     if (sock) {
@@ -117,23 +119,41 @@ export function fakeDreadnought() {
     }
     return true;
   };
-  // the fake blade sweeps. The spin: both hands before his chest (within reach of both arms: a two-handed sweep),
-  // the blade pitched down 40 degrees and swept from his left-front to his right-front; the slam from behind and
-  // above to low in front
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const sweep = (k) => { const yaw = 1.22 - 2.44 * k; return V(Math.sin(yaw) * Math.cos(0.7), -Math.sin(0.7), Math.cos(yaw) * Math.cos(0.7)); };
-  // the spin clip turns his whole body a full circle and more (the chest's yaw from his facing, deg, on clip s -
-  // measured on the real Axe_Spin_Attack): the fake turns its hips the same, so the sword driver's blade, held in
-  // the chest's frame, sweeps round him as it does in the game
-  const TURN = [[0.25, -15], [0.29, -26], [0.36, -66], [0.42, -97], [0.49, -123], [0.55, -149], [0.62, -174], [0.68, -202], [0.75, -229], [0.81, -259], [0.88, -281], [0.94, -289], [1.07, -304], [1.20, -334], [1.40, -351], [1.59, -374], [1.79, -392], [2.05, -403]];
-  const turnAt = (t) => { if (t <= TURN[0][0]) return TURN[0][1]; for (let i = 1; i < TURN.length; i++) if (t <= TURN[i][0]) { const [t0, a0] = TURN[i - 1], [t1, a1] = TURN[i]; return a0 + ((a1 - a0) * (t - t0)) / (t1 - t0); } return TURN[TURN.length - 1][1]; };
-  const spinTurn = () => { const a = s.actions.SwordSpin; if (!a.enabled || a.weight < 0.5) return; s.bones.Hips.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (turnAt(a.time) * Math.PI) / 180 * Math.min(1, a.weight))); };
-  s.restore = () => { rig.restore(); spinTurn(); arc('SwordSpin', 0.84, 1.36, V(0.35, 3.3, 0.9), V(0.35, 3.3, 0.9), sweep) || arc('SwordHeavy', 1.4, 1.7, V(-0.6, 5.2, -0.8), V(-0.4, 1.0, 2.2)); };
+  // a blade direction swung in yaw from `from` to `to` (rad, + toward his left), pitched down `pitch` rad
+  const swing = (from, to, pitch0, pitch1 = pitch0) => (k) => { const yaw = from + (to - from) * k, p = pitch0 + (pitch1 - pitch0) * k; return V(Math.sin(yaw) * Math.cos(p), -Math.sin(p), Math.cos(yaw) * Math.cos(p)); };
+  const C = CONFIG.dreadnought.sword, H = C.combo.hits, R = C.rejection, U = C.slam;
+  const SWEEPS = [
+    ['GSLight1', H[0].active, V(-0.3, 3.0, 1.0), V(0.3, 3.0, 1.0), swing(-1.4, 1.4, 0.35)],        // level, right to left
+    ['GSLight2', H[1].active, V(0.3, 3.4, 1.0), V(-0.3, 2.6, 1.0), swing(1.3, -1.3, 0.15, 0.75)],  // upper left to lower right
+    ['GSLight3', H[2].active, V(-0.2, 4.0, 0.9), V(0.2, 2.4, 1.2), swing(-0.9, 0.9, 0.1, 1.0)],    // high to low
+    ['GSKick', R.slash.active, V(-0.2, 3.6, 0.9), V(0.2, 2.6, 1.0), swing(-1.1, 1.1, 0.2, 0.8)],   // the cut
+  ];
+  const kickLeg = () => {
+    const a = s.actions.GSKick;
+    if (!a.enabled || a.weight < 0.5) return;
+    // the right foot from beside him to out ahead at hip height (fully out at the kick window's middle)
+    const k = k01(a.time, R.kick.active[0] - 0.08, (R.kick.active[0] + R.kick.active[1]) / 2);
+    place(s.bones.RightFoot, V(-0.3, 0.3 + 1.9 * k, 2.6 * k));
+  };
+  s.restore = () => {
+    rig.restore();
+    kickLeg();
+    for (const [clip, w, p0, p1, dir] of SWEEPS) if (arc(clip, w[0], w[1], p0, p1, dir)) return;
+    arc('GSSlam', U.contact - 0.18, U.contact, V(0, 5.6, -0.6), V(0, 1.6, 2.2), (k) => V(0, Math.cos(Math.PI * (0.2 + 0.62 * k)), Math.sin(Math.PI * (0.2 + 0.62 * k))));
+  };
   for (const [n, x] of [['RightHandIndex1', 0.04], ['RightHandMiddle1', 0.01], ['RightHandRing1', -0.02], ['RightHandPinky1', -0.05]]) s.bones[n] = bone(hand, x, -0.32, 0.12);
   s.bones.RightHandThumb1 = bone(hand, 0, -0.05, 0.14); // the thumb ahead: a weapon's blade points forward out of the fist
+  // root motion (m: the fake's scale is 1): the moveset's steps and the roll's 3.2 m, as baked
+  const line = (times, z) => ({ times: Float32Array.from(times), x: Float32Array.from(times.map(() => 0)), z: Float32Array.from(z) });
   s.rootMotion = {
     Dodge: { times: Float32Array.from([0, 0.4, 1.4, 1.95]), x: Float32Array.from([0, 0.3, 3.0, 3.2]), z: Float32Array.from([0, 0.3, 2.9, 3.1]) },
     Walk: { times: Float32Array.from([0, 1.167]), x: Float32Array.from([0, 0]), z: Float32Array.from([0, 1.37]) },
+    GSLight1: line([0, 0.2, 0.66], [0, 0.3, 0.6]),
+    GSLight2: line([0, 0.16, 0.733], [0, 0.2, 0.39]),
+    GSLight3: line([0, 0.4, 1.05], [0, 0.45, 0.8]),
+    GSKick: line([0, 0.2, 0.55, 1.15], [0, 0.15, 0.3, 0.33]),
+    GSRoll: line([0, 0.04, 0.55, 0.8], [0, 0, 3.2, 3.2]),
   };
   return new Dreadnought(vsFighterConfig(CONFIG, 'dreadnought'), s);
 }

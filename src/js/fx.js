@@ -74,13 +74,27 @@ export function createFx(scene, camera, overlay) {
     }
     emit(parts, false, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, g: 0, s: 2.2, max: 0.12, r: 1, gC: 0.95, b: 0.8, drag: 0 });
   }
-  /** Sand puff (landings, slams, footsteps). */
-  function dust(at, count = 10, spread = 3, sizeMul = 1) {
+  /** Sand puff (landings, slams, footsteps); `tint` [r, g, b] (0..1) for another ground (CONFIG.surfaces). */
+  function dust(at, count = 10, spread = 3, sizeMul = 1, tint = null) {
+    const r = tint ? tint[0] : 0.86, gC = tint ? tint[1] : 0.72, b = tint ? tint[2] : 0.5;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = spread * (0.5 + Math.random());
       emit(smoke, true, { x: at.x, y: at.y + 0.2, z: at.z, vx: Math.cos(a) * v, vy: 0.6 + Math.random() * 1.5, vz: Math.sin(a) * v,
-        g: -0.4, s: (0.8 + Math.random() * 1.2) * sizeMul, max: 0.6 + Math.random() * 0.6, r: 0.86, gC: 0.72, b: 0.5, drag: 2.5 });
+        g: -0.4, s: (0.8 + Math.random() * 1.2) * sizeMul, max: 0.6 + Math.random() * 0.6, r, gC, b, drag: 2.5 });
+    }
+  }
+  /**
+   * Chunks of the ground thrown up by an impact (a slam's): `count` pieces up to `speed` m/s, falling back under
+   * gravity, in the ground's colour `tint` [r, g, b] (pooled particles: nothing is allocated).
+   */
+  function debris(at, count = 12, speed = 8, tint = [0.7, 0.56, 0.36], size = 0.32) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, up = 0.45 + Math.random() * 0.55;
+      const v = speed * (0.35 + Math.random() * 0.65), k = 0.8 + Math.random() * 0.35;
+      emit(parts, false, { x: at.x + Math.cos(a) * 0.4, y: at.y + 0.15, z: at.z + Math.sin(a) * 0.4,
+        vx: Math.cos(a) * v * (1 - up * 0.6), vy: v * up * 1.3, vz: Math.sin(a) * v * (1 - up * 0.6),
+        g: 22, s: size * (0.6 + Math.random() * 0.9), max: 0.55 + Math.random() * 0.45, r: tint[0] * k, gC: tint[1] * k, b: tint[2] * k, drag: 0.6 });
     }
   }
   /** Thruster exhaust. */
@@ -201,8 +215,8 @@ export function createFx(scene, camera, overlay) {
     cracks.push({ m, t: 0 });
   }
   let ci = 0;
-  /** Cracked-ground decal that fades out over a few seconds. */
-  function crack(at, size = 2, yaw = 0) {
+  /** Cracked-ground decal that fades out over a few seconds; `tint` (hex) darkens it to another ground's colour. */
+  function crack(at, size = 2, yaw = 0, tint = null) {
     const c = cracks[ci = (ci + 1) % cracks.length];
     c.t = 0;
     c.m.visible = true;
@@ -210,6 +224,7 @@ export function createFx(scene, camera, overlay) {
     c.m.rotation.y = yaw + Math.random() * 6.28;
     c.m.scale.set(size * 2, 1, size * 2);
     c.m.material.opacity = 1;
+    c.m.material.color.setHex(tint == null ? 0xffffff : tint);
   }
 
   // ---- lightning bolts and glows (weapon manifestations, energy effects) ----
@@ -403,5 +418,5 @@ export function createFx(scene, camera, overlay) {
   /** Floor height lookup for particle bounces (the active map's ground). */
   function setGround(fn) { groundAt = fn; }
 
-  return { sparks, dust, exhaust, explode, shockwave, fistGhost, crack, bolt, glow, glowOff, damageNumber, update, clear, setGround, emit: (o, isSmoke = false) => emit(isSmoke ? smoke : parts, isSmoke, o) };
+  return { sparks, dust, debris, exhaust, explode, shockwave, fistGhost, crack, bolt, glow, glowOff, damageNumber, update, clear, setGround, emit: (o, isSmoke = false) => emit(isSmoke ? smoke : parts, isSmoke, o) };
 }

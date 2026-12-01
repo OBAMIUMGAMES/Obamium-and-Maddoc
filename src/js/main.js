@@ -236,13 +236,18 @@ const world = {
   hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy, rapid = false) {
     if (ultimates.suppressHits(G.player)) return; // a cinematic ultimate plays: only its own damage events land
     const c = e.center(hitPos);
-    const killed = e.receiveHit(dmg, dx, dz, knock, lift, stun, world, rapid);
-    fx.sparks(c, rapid ? 4 : heavy ? 22 : 12, rapid ? 0xc8ffd0 : 0xffd27a, heavy ? 12 : 8);
+    // (`rapid` true: one of a rapid volley; an object carries a blow's options - VS's unblockable / forceLaunch - and
+    // is an ordinary blow here)
+    const quick = rapid === true;
+    const killed = e.receiveHit(dmg, dx, dz, knock, lift, stun, world, quick);
+    fx.sparks(c, quick ? 4 : heavy ? 22 : 12, quick ? 0xc8ffd0 : 0xffd27a, heavy ? 12 : 8);
     // a boss shows what it really took (one hit is capped)
     const dealt = e.boss ? e.lastHitDamage : dmg;
-    fx.damageNumber(c.setY(c.y + 0.6), dealt >= 999 ? 'BURN' : dealt, heavy ? 'big' : rapid ? 'small' : '');
+    fx.damageNumber(c.setY(c.y + 0.6), dealt >= 999 ? 'BURN' : dealt, heavy ? 'big' : quick ? 'small' : '');
     if (G.player && G.player.onDealtDamage) G.player.onDealtDamage(Math.min(dealt, 999)); // DREADNOUGHT's WARLORD RAGE meter
-    if (!rapid) {
+    // (a blow that gives its own hit-stop, shake and sound - the greatsword's swings and shockwave: `ownFeedback` -
+    // gets none from here: each blow's hit-stop is its own, never doubled)
+    if (!quick && !(rapid && rapid.ownFeedback)) {
       audio.hit(heavy);
       world.hitStop(heavy ? cfg.feel.hitStopHeavy : cfg.feel.hitStop);
       world.shake(heavy ? cfg.feel.shakeHeavy * 0.6 : cfg.feel.shakeLight);
@@ -504,7 +509,9 @@ function warmShaders() {
   // on-screen appearance would otherwise upload them mid-fight
   for (const tpl of [...Object.values(bohrokTpl), sidorakTpl].filter(Boolean)) tpl.scene.traverse((o) => { if (o.isMesh && o.material.map) renderer.initTexture(o.material.map); });
   for (const d of temps) { scene.remove(d.root); d.dispose(); }
-  for (const { prop, trail } of props) { scene.remove(prop); trail.dispose(); }
+  // the warm-up trail goes, its material stays: disposing it would release the compiled program, and the first real
+  // swing would compile it again mid-fight (every trail draws with the same shaders, so this one keeps them warm)
+  for (const { prop, trail } of props) { scene.remove(prop); trail.mesh.removeFromParent(); trail.mesh.geometry.dispose(); }
   setMap(start);
 }
 

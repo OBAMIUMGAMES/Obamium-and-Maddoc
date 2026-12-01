@@ -13,8 +13,12 @@
  *  - GRAB: Grip_and_Throw_Down. He turns his right side to the enemy and grips it in his right
  *    PALM (not the wrist), lifts it, crushes it three times, slams it into the ground. Sidorak too
  *  - DODGE: Roll_Dodge_2, a dive roll that travels diagonally while he keeps facing ahead: he is
- *    turned so it travels toward the stick, carried by its own root motion. Armed, the button is BLOCK:
- *    a held guard with the blade before him (cfg.sword.block) and no roll
+ *    turned so it travels toward the stick, carried by its own root motion
+ *  - THE GREATSWORD (cfg.sword, design/greatsword-moveset.md): seven clips authored for his rig and the sword
+ *    (tools/greatsword/), both hands baked on the handle - the combat stance (GS_Idle), the three-hit combo
+ *    (SWORD taps: cleave, reverse diagonal, executioner's finisher), CATACLYSM SLAM (SWORD held: the ground
+ *    shockwave), WARLORD'S REJECTION (KICK: a cut, then the launching front kick), the roll (DODGE with the
+ *    stick pushed) and the BLOCK (DODGE held with the stick neutral)
  *  - WARLORD RAGE (RAGE, meter full): the Skill_01 scream, a purple aura, +50% damage, kills heal him,
  *    30 s of play
  *  - no jump: a grounded heavyweight; StandUp / Seated: his throne in the character select
@@ -34,7 +38,8 @@ import { rotateBoneWorld } from './armIk.js';
 import { glowSpriteTexture } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, offAngle, clearLine } from './grabAssist.js';
-import { SweepStrike, holdTwoHanded, areaStrike, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
+import { SweepStrike, holdTwoHanded, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
+import { groundImpact, shockwaveStrike, surfaceAt, surfaceLook } from './groundImpact.js';
 import { solveHandIK, saveArmPose, blendArmPose, bindLocalQuaternion, armRest } from './armIk.js';
 
 /** Enemy states that cannot be grabbed. */
@@ -53,6 +58,8 @@ function keyed(keys, t) {
   return keys[keys.length - 1][1];
 }
 const lerp = (a, b, k) => a + (b - a) * k;
+/** The colour of the dust the ground under `p` raises (CONFIG.surfaces). */
+const groundTint = (world, p) => surfaceLook(surfaceAt(world.map, p.x, p.z)).dust.color;
 /** Catmull-Rom through the keys (sorted by `t`) of the value get(key), at t; clamped at the ends. */
 function spline(keys, t, get) {
   const n = keys.length;
@@ -97,7 +104,14 @@ function palmPoint(inst) {
 /** The heavyweight warlord. Same public surface as Toaku / Super Tahu (update, takeHit, meter, combo...). */
 /** Every action Dreadnought blends (the instance must carry each). The Sword* ones are his armed moveset's. */
 export const DREADNOUGHT_CHANNELS = ['Idle', 'Walk', 'Run', 'Punch', 'Uppercut', 'Kick', 'Grab', 'Dodge', 'StandUp', 'Seated', 'Scream', 'Launch', 'GetUp',
-  'SwordIdle', 'SwordGuard', 'SwordAttack', 'SwordHeavy', 'SwordParry', 'SwordShout', 'SwordSpin', 'SwordBlock'];
+  'SwordIdle', 'SwordShout', 'SwordBlock', 'GSIdle', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick'];
+/**
+ * The greatsword moveset's clips (tools/greatsword/): both hands are baked on the handle in every frame (or off it
+ * where the move lets go), so once one of them has blended in nothing re-poses the arms at run time.
+ */
+const GS_CHANNELS = ['GSIdle', 'GSLight1', 'GSLight2', 'GSLight3', 'GSSlam', 'GSRoll', 'GSKick'];
+/** The armed moves' states (the moveset's clips play in them). */
+const GS_STATES = new Set(['combo', 'cataclysm', 'rejection']);
 /** Arm bones the armed stances layer over his gait and his kick (both arms, hands and fingers). */
 const ARM_LAYER = /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/;
 const _lq = new THREE.Quaternion();
@@ -141,8 +155,13 @@ export class Dreadnought extends ClipFighter {
     this.layerW = 0;        // eased weight of the arm layer
     this.ikW = 0;           // eased weight of the off hand's IK onto the handle
     this.nearT = 0;         // enemy-proximity check timer
-    this.swing = null;      // { h, heavy, slammed }
+    this.swing = null;      // the blow in progress: { h, heavy, state, idx } (its blade swept over h.active)
     this.sweep = new SweepStrike();
+    // the moveset's state: the combo's hit (0..2) and a remembered press, the kick's leg swept like a blade
+    this.comboIdx = 0; this.comboQueued = false;
+    this.legSweep = new SweepStrike();
+    const LB = inst.bones;
+    this.legSegment = { bladePoints: (a, b) => { LB.RightLeg.getWorldPosition(a); (LB.RightToeBase || LB.RightFoot).getWorldPosition(b); } };
     this.ikSaved = [];
     // both hands on the handle (holdTwoHanded): the arms' saved rotations, the off wrist's rest (from the bind pose)
     this.hold = { savedL: this.ikSaved, savedR: [], neutral: null, comfort: cfg.sword && cfg.sword.hold ? cfg.sword.hold.comfort : undefined, pole: cfg.sword && cfg.sword.hold ? cfg.sword.hold.pole : undefined };
@@ -198,16 +217,18 @@ export class Dreadnought extends ClipFighter {
   get armed() { return !!this.weapon; }
   /** The weapon definition in hand (CONFIG.weapons.<id>) or null. */
   get weaponDef() { return this.weapon ? this.weapon.def : null; }
-  /** The regular attack in use: the sword's chop while armed, his punches otherwise. */
-  punchCfg() { return this.weapon ? this.cfg.sword.light : this.cfg.punch; }
-  /** The heavy (held) attack in use: the sword's slam while armed, the uppercut otherwise. */
-  heavyCfg() { return this.weapon ? this.cfg.sword.heavy : this.cfg.uppercut; }
+  /** The regular attack in use: the sword's combo while armed, his punches otherwise. */
+  punchCfg() { return this.weapon ? this.cfg.sword.combo : this.cfg.punch; }
+  /** The heavy (held) attack in use: CATACLYSM SLAM while armed, the uppercut otherwise. */
+  heavyCfg() { return this.weapon ? this.cfg.sword.slam : this.cfg.uppercut; }
   coolCfg() { return this.weapon ? this.cfg.sword.cooldowns : this.cfg.cooldowns; }
-  dodgeCfg() { return this.weapon ? this.cfg.sword.dodge : this.cfg.dodge; }
+  dodgeCfg() { return this.weapon ? this.cfg.sword.roll : this.cfg.dodge; }
   /** No grab while armed (the weapon takes both hands); otherwise the usual rules. */
   canAttack(kind) { return !(kind === 'grab' && this.weapon) && super.canAttack(kind); }
-  /** The moves the CPU may consider while armed: no grab, no roll, the block instead (src/js/vsAI.js movesOf reads it). */
-  get armedMoves() { return this.weapon ? { grab: false, dodge: false, block: true } : null; }
+  /** The moves the CPU may consider while armed: no grab; the roll and the block (src/js/vsAI.js movesOf reads it). */
+  get armedMoves() { return this.weapon ? { grab: false, dodge: true, block: true } : null; }
+  /** The combo hit being played (cfg.sword.combo.hits). */
+  comboHit() { return this.cfg.sword.combo.hits[this.comboIdx]; }
 
   // ---------------------------------------------------------------- GREATSWORD BLOCK
   /** The block's rules while armed (cfg.sword.block), else null. */
@@ -226,7 +247,10 @@ export class Dreadnought extends ClipFighter {
     const B = this.blockCfg;
     if (!B) return super.dodgeCooldownFrac();
     if (this.state === 'block') return Math.min(1, this.blockT / B.maxHold);
-    return B.cooldown > 0 ? Math.min(1, Math.max(0, this.blockCool) / B.cooldown) : 0;
+    if (this.state === 'dodge') return 1;
+    // the roll's cooldown (the button's most frequent use); the block's own shows while it is held
+    const R = this.cfg.sword.roll;
+    return R.cooldown > 0 ? Math.min(1, Math.max(0, this.dodgeCool) / R.cooldown) : 0;
   }
 
   /** The guard comes up: planted, both hands on the handle before his chest. */
@@ -338,7 +362,10 @@ export class Dreadnought extends ClipFighter {
   unequipWeapon() {
     const w = this.weapon;
     if (!w) return null;
+    // a sword move in progress ends with the sword (its clip, its blow and its root motion are the sword's)
+    const swordMove = GS_STATES.has(this.state) || this.state === 'charge' || this.state === 'dodge';
     this.weapon = null;
+    if (swordMove) this.setState('idle');
     this.swing = null;
     this.combatT = 0; this.stanceW = 0; this.layerW = 0; this.ikW = 0;
     if (this.state === 'block') this.setState('idle');
@@ -400,7 +427,7 @@ export class Dreadnought extends ClipFighter {
     // 0 -> 1 from the moment the wind-up shows (a quick tap shows nothing) to the threshold; held
     // full for a moment as the blow comes out
     this.charge = this.state === 'charge' ? clamp01((this.stateT - U.windFrom) / (U.hold - U.windFrom))
-      : this.state === 'uppercut' && this.stateT < 0.3 ? 1 : 0;
+      : (this.state === 'uppercut' || this.state === 'cataclysm') && this.stateT < 0.3 ? 1 : 0;
     if (this.weapon) this.tickStance(dt);
     // 30 s of active play: counted from the end of the scream, standing still while a scripted
     // sequence holds the fight (the boss warning and cinematic, controls locked)
@@ -414,7 +441,24 @@ export class Dreadnought extends ClipFighter {
     this.runW += ((this.gait === 'run' ? 1 : 0) - this.runW) * (1 - Math.exp(-this.cfg.locomotion.gaitBlend * dt));
   }
 
-  armored() { return ARMORED.has(this.state) || this.state === 'scripted' || this.state === 'block'; }
+  /**
+   * Armed, the roll's cooldown and the block's cooldown and latch start however the move is left - at its end, cut
+   * short into another move, by a blow or a grab - as the attacks' cooldowns do (ClipFighter.setState).
+   */
+  setState(s) {
+    const prev = this.state;
+    super.setState(s);
+    if (prev === s || !this.weapon) return;
+    if (prev === 'dodge') this.dodgeCool = Math.max(this.dodgeCool, this.cfg.sword.roll.cooldown);
+    if (prev === 'block') { this.blockCool = Math.max(this.blockCool, this.cfg.sword.block.cooldown); this.blockLatch = true; this.blockT = 0; }
+  }
+
+  armored() {
+    if (ARMORED.has(this.state) || this.state === 'scripted' || this.state === 'block') return true;
+    // the greatsword's super armour: CATACLYSM SLAM's downswing and impact, the REJECTION's kick
+    const A = this.state === 'cataclysm' ? this.cfg.sword.slam.armour : this.state === 'rejection' ? this.cfg.sword.rejection.armour : null;
+    return !!A && this.clipT >= A[0] && this.clipT <= A[1];
+  }
 
   /**
    * The armed stances: the sword rests on his shoulder (one hand) until combat — a blow of his, a hit
@@ -439,18 +483,26 @@ export class Dreadnought extends ClipFighter {
   think(ctl, world) {
     const B = this.buffer;
     const afterImpact = (this.state === 'punch' || this.state === 'kick') && this.hitDone;
-    const free = (this.state === 'idle' || afterImpact) && this.onGround;
+    const free = (this.weapon ? this.armedFree() : this.state === 'idle' || afterImpact) && this.onGround;
     // RAGE: at a free moment (a press during a move waits for its end, within `rage.queue` s; never
     // mid-grab, cinematic or scream). A scripted sequence (boss warning, cinematic) drops a pending press
     if (world.cinematic && world.cinematic()) this.rageQueue = 0;
     else if (ctl.input.special && this.specialReady) this.rageQueue = this.cfg.rage.queue;
     if (this.rageQueue > 0 && this.specialReady && free) { this.startScream(world); return; }
     if (this.weapon) {
-      // GREATSWORD BLOCK: a hold, from a free stance only; no roll while armed. The button must come up between blocks
+      // DODGE while armed: with the stick pushed, the roll toward it; with the stick neutral, the BLOCK (a hold, from a
+      // free stance; the button must come up between blocks - a roll's press never turns into a block)
+      const R = this.cfg.sword.roll;
       if (!ctl.input.dodgeHeld) this.blockLatch = false;
-      const press = ctl.input.dodgeHeld || B.dodge > 0; // a press (even a tap: the guard comes up for its minimum)
-      B.dodge = 0;
-      if (press && free && this.blockReady) { this.startBlock(world); return; }
+      const pushed = ctl.mag >= R.stick;
+      if (B.dodge > 0 && pushed) {
+        if (this.canRoll()) { B.dodge = 0; this.startSwordRoll(ctl.wishYaw, world); return; }
+        this.blockLatch = true; // a roll press not yet possible stays a roll press (it never turns into a block)
+      } else {
+        const press = ctl.input.dodgeHeld || B.dodge > 0; // a press (even a tap: the guard comes up for its minimum)
+        B.dodge = 0;
+        if (press && free && this.blockReady) { this.startBlock(world); return; }
+      }
     } else if (B.dodge > 0 && this.dodgeCool <= 0 && this.onGround && (free || this.state === 'hurt' || this.state === 'charge')) {
       B.dodge = 0;
       this.startDodge(ctl.mag > 0.15 ? ctl.wishYaw : this.facing, world);
@@ -459,9 +511,259 @@ export class Dreadnought extends ClipFighter {
     if (free) {
       if (B.grab > 0 && this.canAttack('grab')) { B.grab = 0; this.startGrab(world); return; }
       if (B.grab > 0 && this.weapon) B.grab = 0; // no grab while armed: the press is dropped, nothing else fires
-      if (B.kick > 0 && this.canAttack('kick')) { B.kick = 0; this.startKick(world); return; }
     }
-    this.handlePunchHold(ctl, world);
+    // KICK: armed, WARLORD'S REJECTION - from a free stance, or as the ender of the combo's first or second hit once its
+    // blade has passed; never out of the finisher, not even its recovery (no cut-kick-launch after a full string)
+    const finisher = this.weapon && this.state === 'combo' && this.comboIdx >= this.cfg.sword.combo.hits.length - 1;
+    if (B.kick > 0 && this.canAttack('kick') && ((free && !finisher) || this.comboKickable())) {
+      B.kick = 0;
+      if (this.weapon) this.startRejection(world); else this.startKick(world);
+      return;
+    }
+    if (this.weapon) this.handleSword(ctl, world); else this.handlePunchHold(ctl, world);
+  }
+
+  /**
+   * Free to start a move while armed: standing (or walking), or a move's recovery past its cancel point - a combo hit
+   * after `cancel` with no press remembered, the roll from `attackFrom`, the slam's and the REJECTION's from `rollFrom`.
+   */
+  armedFree() {
+    const s = this.state, S = this.cfg.sword;
+    if (s === 'idle') return true;
+    if (s === 'combo') return this.clipT >= this.comboHit().cancel && !this.comboQueued;
+    if (s === 'dodge') return this.clipT >= S.roll.attackFrom;
+    if (s === 'cataclysm') return this.clipT >= S.slam.rollFrom;
+    if (s === 'rejection') return this.clipT >= S.rejection.rollFrom;
+    return false;
+  }
+
+  /** The roll may start now: on the ground, its cooldown over, from a free stance or a move's roll-cancel point (never from hitstun). */
+  canRoll() {
+    if (!this.onGround || this.dodgeCool > 0 || !this.alive) return false;
+    const s = this.state, S = this.cfg.sword;
+    if (s === 'idle') return true;
+    if (s === 'combo') { const h = this.comboHit(); return this.clipT >= (h.rollFrom ?? h.cancel); }
+    if (s === 'cataclysm') return this.clipT >= S.slam.rollFrom;
+    if (s === 'rejection') return this.clipT >= S.rejection.rollFrom;
+    return false;
+  }
+
+  /** The combo's first or second hit, its blade past: the REJECTION may follow at once (a combo ender). */
+  comboKickable() {
+    if (!this.weapon || this.state !== 'combo' || this.comboIdx >= this.cfg.sword.combo.hits.length - 1) return false;
+    return this.clipT > this.comboHit().active[1];
+  }
+
+  /**
+   * SWORD while armed: a tap starts the combo (or, mid-combo, is remembered inside the hit's queue window and chains
+   * at its chain point; presses in a hit's first moments, before its window, are dropped); held `slam.hold` s it
+   * becomes CATACLYSM SLAM (let go earlier: the cleave). A string is at most three hits; a new one waits for the light
+   * cooldown.
+   */
+  handleSword(ctl, world) {
+    const inp = ctl.input, U = this.cfg.sword.slam;
+    if (this.state === 'combo') {
+      const h = this.comboHit();
+      if (inp.punch && h.queue && this.clipT >= h.queue[0] && this.clipT <= h.queue[1]) this.comboQueued = true;
+      return;
+    }
+    if (this.state === 'charge') {
+      if (!inp.punchHeld) { if (this.canAttack('punch')) this.startCombo(0, world); else this.setState('idle'); return; } // let go early: the cleave
+      if (this.stateT >= U.hold && this.canAttack('uppercut')) this.startCataclysm(world);
+      return;
+    }
+    if (!inp.punch || !this.armedFree() || !this.onGround) return;
+    const light = this.canAttack('punch'), heavy = this.canAttack('uppercut');
+    if (!inp.punchHeld) { if (light) this.startCombo(0, world); return; } // a press already released (keyboard tap, scripted input)
+    if (light || heavy) this.setState('charge');
+  }
+
+  // ---------------------------------------------------------------- the greatsword moveset
+  /**
+   * The clip's own travel between two of its times (root motion, his frame: +x his left, +z ahead) as this frame's
+   * velocity along `facing` (walls stop him).
+   */
+  rootVelocity(rm, from, to, dt, facing = this.facing) {
+    if (!rm) { this.vel.x = 0; this.vel.z = 0; return; }
+    const s = this.inst.scale;
+    const dx = rm.x ? (sampleRoot(rm, to, 'x') - sampleRoot(rm, from, 'x')) * s : 0;
+    const dz = (sampleRoot(rm, to) - sampleRoot(rm, from)) * s;
+    const c = Math.cos(facing), sn = Math.sin(facing), inv = dt > 0 ? 1 / dt : 0;
+    this.vel.x = (dx * c + dz * sn) * inv;
+    this.vel.z = (-dx * sn + dz * c) * inv;
+  }
+
+  /**
+   * Armed attack tracking: turn toward the tracked enemy and, if it stands beyond the blow's reach, step in (a capped
+   * lunge added to the clip's own travel - never a teleport).
+   */
+  trackArmed(dt, h, on, lunge = true) {
+    const e = this.target, T = this.cfg.track;
+    if (!e || !on) return;
+    if (!e.alive || !e.targetable) { this.target = null; return; }
+    const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
+    this.turnTowards(Math.atan2(dx, dz), T.armedTurnRate || T.turnRate, dt);
+    if (!lunge) return;
+    const gap = Math.hypot(dx, dz) - e.radius - (h.reach - 0.6);
+    if (gap > 0) {
+      const v = Math.min(T.lungeSpeed, gap / Math.max(dt, 1 / 30));
+      this.vel.x += Math.sin(this.facing) * v; this.vel.z += Math.cos(this.facing) * v;
+    }
+  }
+
+  /** The blow whose blade is swept now (swingUpdate): this move's, from the start of its window. */
+  beginSwing(h, heavy) { this.swing = { h, heavy, state: this.state, idx: this.state === 'combo' ? this.comboIdx : -1 }; this.sweep.begin(); }
+
+  /** THE COMBO: hit `i` (0 cleave, 1 reverse diagonal, 2 the executioner's finisher). */
+  startCombo(i, world) {
+    const C = this.cfg.sword.combo, h = C.hits[i];
+    this.setState('combo'); // (one state through the string: the light cooldown starts only when it ends)
+    this.stateT = 0;
+    this.comboIdx = i; this.clipT = 0; this.comboQueued = false; this.hitDone = false;
+    this.target = this.acquire(world, h.reach + this.cfg.track.lunge, this.cfg.track.cone);
+    this.beginSwing(h, !!h.heavy);
+    this.engage();
+    world.audio.whoosh();
+  }
+
+  updateCombo(dt, ctl, world) {
+    const C = this.cfg.sword.combo, h = this.comboHit();
+    const prev = this.clipT;
+    this.clipT = Math.min(h.end, this.clipT + dt * this.atkSpeed);
+    this.rootVelocity(this.inst.rootMotion[h.clip], prev, this.clipT, dt);
+    this.trackArmed(dt, h, this.clipT < h.trackUntil);
+    // the chain: a remembered press, at the pose the next hit was authored from
+    if (this.comboQueued && h.chain != null && this.clipT >= h.chain && this.comboIdx < C.hits.length - 1) { this.startCombo(this.comboIdx + 1, world); return 0; }
+    // the recovery: the stick cuts it short from `cancel`
+    if (!this.comboQueued && this.clipT >= h.cancel && ctl.mag > 0.15) { this.setState('idle'); return 0; }
+    if (this.clipT >= h.end) this.setState('idle');
+    return 0;
+  }
+
+  /** CATACLYSM SLAM: committed (the plant has shown while the button was held). */
+  startCataclysm(world) {
+    const U = this.cfg.sword.slam;
+    this.setState('cataclysm');
+    this.clipT = U.plantTo;
+    this.hitDone = false;
+    this.target = this.acquire(world, U.reach + this.cfg.track.lunge, this.cfg.track.cone);
+    this.beginSwing(U, true);
+    this.engage();
+    world.audio.whoosh();
+    world.audio.charge();
+  }
+
+  updateCataclysm(dt, world) {
+    const U = this.cfg.sword.slam;
+    this.clipT = Math.min(U.end, this.clipT + dt * this.atkSpeed);
+    this.vel.x *= 0.7; this.vel.z *= 0.7; // planted
+    this.trackArmed(dt, U, this.clipT < U.trackUntil, false); // turns toward the target, then commits to its line
+    if (!this.hitDone && this.clipT >= U.contact) { this.hitDone = true; this.cataclysmImpact(world); }
+    if (this.clipT >= U.end) this.setState('idle');
+    return 10;
+  }
+
+  /**
+   * The blade meets the ground: where its tip strikes (no further than `impactAhead` + 1 m), everyone within the
+   * shockwave's radius struck by distance (groundImpact.js shockwaveStrike: the core launched, the ring thrown back),
+   * a purple shockwave, the ground cracked and thrown up in its own colours, the screen shaken.
+   */
+  cataclysmImpact(world) {
+    const U = this.cfg.sword.slam, W = this.weapon;
+    if (!W) return 0;
+    W.bladePoints(tmpV, tmpH);
+    const fx = Math.sin(this.facing), fz = Math.cos(this.facing);
+    // the tip's point on the ground, along his line (a blade that ends short or long of it is held to the design's range)
+    const ahead = Math.max(U.impactAhead - 1, Math.min(U.impactAhead + 1, (tmpH.x - this.pos.x) * fx + (tmpH.z - this.pos.z) * fz));
+    const x = this.pos.x + fx * ahead, z = this.pos.z + fz * ahead;
+    const gy = world.map && world.map.groundHeight ? world.map.groundHeight(x, z) : this.pos.y;
+    const at = tmpP.set(x, gy, z);
+    const hits = shockwaveStrike(world, this, at, U, this.sweep.hit);
+    world.fx.shockwave(tmpW.set(x, gy + 0.2, z), U.radius * 2.2, PURPLE, 0.45);
+    world.fx.shockwave(tmpW, U.radius * 1.2, GOLD, 0.3);
+    groundImpact(world.fx, at, surfaceAt(world.map, x, z), { size: U.crack, strength: 1, yaw: this.facing });
+    world.fx.sparks(tmpW.set(x, gy + 0.5, z), 30, PURPLE, 12);
+    world.fx.sparks(tmpW, 14, GOLD, 9);
+    if (world.fx.glow) world.fx.glow(tmpW, 4.5, PURPLE, 0.25);
+    world.shake(hits ? U.shake : U.shake * 0.65);
+    world.audio.slam();
+    if (hits) { this.registerHits(hits, world); world.hitStop(U.hitStop); world.audio.hit(true); }
+    return hits;
+  }
+
+  /** WARLORD'S REJECTION: the cut, then the launching front kick. */
+  startRejection(world) {
+    const R = this.cfg.sword.rejection;
+    this.setState('rejection');
+    this.clipT = 0; this.hitDone = false;
+    this.target = this.acquire(world, R.kick.reach + this.cfg.track.lunge, this.cfg.track.cone);
+    this.beginSwing(R.slash, false);
+    this.legSweep.begin();
+    this.engage();
+    world.audio.whoosh();
+  }
+
+  updateRejection(dt, world) {
+    const R = this.cfg.sword.rejection, K = R.kick;
+    const prev = this.clipT;
+    this.clipT = Math.min(R.end, this.clipT + dt * this.atkSpeed);
+    this.rootVelocity(this.inst.rootMotion.GSKick, prev, this.clipT, dt);
+    // the cut's turn; then the step in, so the cut never leaves its target out of the kick's reach
+    if (this.clipT < R.slash.trackUntil) this.trackArmed(dt, R.slash, true);
+    else if (this.clipT >= K.trackFrom && this.clipT < K.trackUntil) this.trackArmed(dt, K, true);
+    if (this.clipT >= R.end) this.setState('idle');
+    return 0;
+  }
+
+  /**
+   * The REJECTION's kick, every frame after the pose is final (as the blade's sweep): over its window the kicking leg
+   * (knee to toes) is swept like a blade - everyone it meets is struck and launched, once; nobody else.
+   */
+  kickSweep(world) {
+    const K = this.cfg.sword.rejection.kick;
+    if (this.state !== 'rejection' || this.clipT > K.active[1]) return;
+    if (this.clipT < K.active[0]) { this.legSweep.prime(this.legSegment); return; } // (as the blade's: primed before its window)
+    const n = this.legSweep.step(this, this.legSegment, world, K, true);
+    if (!n) return;
+    this.registerHits(n, world);
+    const B = this.inst.bones, foot = (B.RightToeBase || B.RightFoot).getWorldPosition(tmpV);
+    world.fx.shockwave(tmpH.set(foot.x, foot.y, foot.z), 3.2, GOLD, 0.25);
+    world.fx.sparks(foot, 18, GOLD, 10);
+    world.fx.sparks(foot, 10, PURPLE, 8);
+    world.hitStop(K.hitStop);
+    world.shake(K.shake);
+    world.audio.hit(true);
+  }
+
+  /** THE ROLL (armed): turned to the stick, the clip's own 3.2 m of travel, its evasion window. */
+  startSwordRoll(yaw, world) {
+    this.setState('dodge');
+    this.clipT = 0;
+    this.dodgeFacing = yaw; this.facing = yaw; // the roll goes straight ahead in its clip
+    this.target = null; this.swing = null;
+    this.blockLatch = true; // the press that rolled never becomes a block
+    this.engage();
+    world.audio.jump();
+    world.fx.dust(this.pos, 8, 3.5, 1, groundTint(world, this.pos));
+  }
+
+  updateSwordRoll(dt, ctl, world) {
+    const R = this.cfg.sword.roll;
+    const prev = this.clipT;
+    this.clipT = Math.min(R.end, this.clipT + dt * R.speed);
+    this.rootVelocity(this.inst.rootMotion.GSRoll, prev, this.clipT, dt, this.dodgeFacing);
+    this.facing = this.dodgeFacing;
+    if (this.clipT >= R.invuln[0] && this.clipT <= R.invuln[1]) this.invuln = Math.max(this.invuln, 0.05);
+    if (prev < R.thud && this.clipT >= R.thud) { // his shoulders meet the ground
+      groundImpact(world.fx, this.pos, surfaceAt(world.map, this.pos.x, this.pos.z), { size: 0, strength: 0.45 });
+      world.shake(0.15);
+    }
+    if (this.clipT >= R.end || (this.clipT >= R.moveFrom && ctl.mag > 0.15)) {
+      this.setState('idle');
+      this.dodgeCool = R.cooldown;
+      this.vel.x *= 0.3; this.vel.z *= 0.3;
+    }
+    return 0;
   }
 
   /**
@@ -497,8 +799,11 @@ export class Dreadnought extends ClipFighter {
         return 10;
       case 'uppercut': this.updateUppercut(dt, world); return 10;
       case 'kick': this.updateKick(dt, world); return 10;
+      case 'combo': return this.updateCombo(dt, ctl, world);
+      case 'cataclysm': return this.updateCataclysm(dt, world);
+      case 'rejection': return this.updateRejection(dt, world);
       case 'grab': this.updateGrab(dt, ctl, world); return 0;
-      case 'dodge': return this.weapon ? this.updateParry(dt, world) : (this.updateRoll(dt, world), 0);
+      case 'dodge': return this.weapon ? this.updateSwordRoll(dt, ctl, world) : (this.updateRoll(dt, world), 0);
       case 'block': return this.updateBlock(dt, ctl, world);
       case 'scream': this.updateScream(dt, world); return 10;
       case 'scripted': return this.driver ? this.driver.step(dt, this, world) : (this.setState('idle'), 10);
@@ -545,7 +850,8 @@ export class Dreadnought extends ClipFighter {
     const L = this.cfg.locomotion, A = this.inst.actions;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     const move = this.state === 'dead' ? 0 : smooth(0.15, 0.9, hs);
-    if (this.weapon) { T.Idle = 0; T.SwordIdle = (1 - move) * (1 - this.stanceW); T.SwordGuard = (1 - move) * this.stanceW; } else T.Idle = 1 - move;
+    // armed: the sword resting on his shoulder out of combat, the moveset's combat stance in it
+    if (this.weapon) { T.Idle = 0; T.SwordIdle = (1 - move) * (1 - this.stanceW); T.GSIdle = (1 - move) * this.stanceW; } else T.Idle = 1 - move;
     T.Walk = move * (1 - this.runW);
     T.Run = move * this.runW;
     A.Walk.timeScale = Math.max(0.2, hs / L.walkClipSpeed);
@@ -586,6 +892,11 @@ export class Dreadnought extends ClipFighter {
   // ---------------------------------------------------------------- attack tracking
   /** The hit description of the move being played. */
   currentHit() {
+    if (this.weapon) {
+      if (this.state === 'combo') return this.comboHit();
+      if (this.state === 'rejection') return this.cfg.sword.rejection.kick;
+      return this.cfg.sword.slam;
+    }
     if (this.state === 'punch') return this.punchCfg().hits[Math.max(0, this.punchIdx)];
     if (this.state === 'kick') return this.cfg.kick;
     return this.heavyCfg();
@@ -658,8 +969,6 @@ export class Dreadnought extends ClipFighter {
    * multiplies the damage.
    */
   strike(world, h, heavy, except = null) {
-    // armed, a sword blow: no punch volume — the blade is swept frame by frame from here (swingUpdate)
-    if (this.weapon && h.active) { this.swing = { h, heavy, slammed: false, hits: 0 }; this.sweep.begin(); return 0; }
     const fx = Math.sin(this.facing), fz = Math.cos(this.facing);
     const mul = this.dmgMul;
     let top = this.pos.y + this.height * (h.top || 1);
@@ -680,25 +989,9 @@ export class Dreadnought extends ClipFighter {
     return hits;
   }
 
-  startPunch(i, world) {
-    super.startPunch(i, world);
-    if (this.weapon) { this.engage(); world.audio.charge(); }
-  }
-
   updatePunch(dt, world) {
-    if (!this.weapon) {
-      super.updatePunch(dt, world); // advances the clip, strikes at the impact, chains or ends
-      if (this.state === 'punch') this.track(dt, this.punchCfg().hits[this.punchIdx], this.clipT < this.punchCfg().hits[this.punchIdx].impact);
-      return;
-    }
-    // armed: the spinning slash. No step into it and no tracking turn: the blade's real path does the hitting,
-    // all round him (swingUpdate); the clip's own pivot moves his hips
-    const P = this.punchCfg(), h = P.hits[this.punchIdx];
-    this.clipT += dt * P.speed * this.atkSpeed;
-    this.vel.x *= 0.7; this.vel.z *= 0.7;
-    if (!h.spin) this.track(dt, h, this.clipT < h.impact);
-    if (!this.hitDone && this.clipT >= h.impact) { this.hitDone = true; this.strike(world, h, false); }
-    if (this.clipT >= h.end) { this.setState('idle'); this.comboGap = P.window; }
+    super.updatePunch(dt, world); // advances the clip, strikes at the impact, chains or ends
+    if (this.state === 'punch') this.track(dt, this.punchCfg().hits[this.punchIdx], this.clipT < this.punchCfg().hits[this.punchIdx].impact);
   }
 
   // ---------------------------------------------------------------- heavy uppercut
@@ -709,7 +1002,6 @@ export class Dreadnought extends ClipFighter {
     this.hitDone = false;
     this.aimAssist(world);
     world.audio.whoosh();
-    if (this.weapon) { this.engage(); world.audio.charge(); return; }
     world.fx.sparks(this.fistGlow.getWorldPosition(tmpV), 10, GOLD, 5);
   }
 
@@ -717,77 +1009,55 @@ export class Dreadnought extends ClipFighter {
     const U = this.heavyCfg();
     this.clipT += dt * U.speed;
     this.vel.x *= 0.7; this.vel.z *= 0.7;
-    // armed, the slam commits to its line once the wind-up is over (no steering through the swing)
-    this.track(dt, U, this.clipT < (this.weapon ? U.windTo + 0.12 : U.impact));
+    this.track(dt, U, this.clipT < U.impact);
     if (!this.hitDone && this.clipT >= U.impact) {
       this.hitDone = true;
-      const hits = this.strike(world, U, true); // launched up and back (lift + knockback); armed: the sweep begins
-      if (!this.weapon) {
-        const fist = this.fistGlow.getWorldPosition(tmpV);
-        world.fx.shockwave(tmpH.set(this.pos.x + Math.sin(this.facing) * 2.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.facing) * 2.9), 4.6, PURPLE);
-        world.fx.sparks(fist, 26, GOLD, 12);
-        world.fx.sparks(fist, 14, PURPLE, 9);
-        world.shake(hits ? 0.6 : 0.25);
-        if (hits) { world.hitStop(0.08); world.audio.hit(true); }
-      }
+      const hits = this.strike(world, U, true); // launched up and back (lift + knockback)
+      const fist = this.fistGlow.getWorldPosition(tmpV);
+      world.fx.shockwave(tmpH.set(this.pos.x + Math.sin(this.facing) * 2.9, this.pos.y + 0.2, this.pos.z + Math.cos(this.facing) * 2.9), 4.6, PURPLE);
+      world.fx.sparks(fist, 26, GOLD, 12);
+      world.fx.sparks(fist, 14, PURPLE, 9);
+      world.shake(hits ? 0.6 : 0.25);
+      if (hits) { world.hitStop(0.08); world.audio.hit(true); }
     }
-    // the slam's recovery: the clip's last frame held `recover` s (the blade pulled from the ground) before
-    // anything else can start; its cooldown starts as the state is left
-    if (this.clipT >= U.end + (this.weapon ? U.recover || 0 : 0)) this.setState('idle');
+    if (this.clipT >= U.end) this.setState('idle');
   }
 
   // ---------------------------------------------------------------- the sword's swings
   /**
-   * The blow in progress (a chop or the slam), every frame after the pose is final: over the hit's
-   * `active` clip window the blade's segment is swept against every enemy (one hit each); over its `trail`
-   * window the trail records the blade; the slam's ground impact (`slamAt`) cracks the ground and strikes
-   * everyone around the point of impact.
+   * The blow in progress (a combo hit, the REJECTION's cut, the slam's downswing), every frame after the pose is
+   * final: over the blow's `active` clip window the blade's segment is swept against every enemy (one hit each per
+   * blow: SweepStrike); over its `trail` window the trail records the blade. A blow lives only as long as its own
+   * move (and, in the combo, its own hit).
    */
   swingUpdate(dt, world) {
     const W = this.weapon, sw = this.swing;
     if (!W) return;
-    const t = this.clipT, live = sw && (this.state === 'punch' || this.state === 'uppercut');
+    const t = this.clipT;
+    const live = sw && sw.state === this.state && (sw.idx < 0 || sw.idx === this.comboIdx);
     if (live) {
       const h = sw.h;
-      if (t >= h.active[0] && t <= h.active[1]) {
+      // before its window the blade's place is kept, so the window's first frame already sweeps (from the last
+      // frame before it): no part of the window is lost, however long the frame
+      if (h.active && t < h.active[0]) this.sweep.prime(W);
+      if (h.active && t >= h.active[0] && t <= h.active[1]) {
         const n = this.sweep.step(this, W, world, h, sw.heavy);
         if (n) {
-          sw.hits += n;
           this.registerHits(n, world);
           W.bladePoints(tmpV, tmpH);
           const at = tmpV.lerp(tmpH, 0.6);
           world.fx.sparks(at, sw.heavy ? 18 : 10, PURPLE, 8);
           world.fx.sparks(at, sw.heavy ? 8 : 4, GOLD, 6);
           if (world.fx.glow) world.fx.glow(at, sw.heavy ? 3.4 : 2.2, PURPLE, 0.14); // a flash of energy at the blade
-          world.hitStop(sw.heavy ? 0.06 : 0.035);
-          world.shake(sw.heavy ? 0.35 : 0.18);
+          world.hitStop(h.hitStop ?? (sw.heavy ? 0.06 : 0.035));
+          world.shake(h.shake ?? (sw.heavy ? 0.35 : 0.18));
           world.audio.hit(sw.heavy);
         }
       }
       if (W.trail && h.trail && t >= h.trail[0] && t <= h.trail[1]) { W.bladePoints(tmpV, tmpH); W.trail.push(tmpV, tmpH, sw.heavy ? 1 : 0.8); }
-      if (h.slam && h.slamAt != null && !sw.slammed && t >= h.slamAt) this.swordSlam(world, h);
     } else if (sw) this.swing = null;
+    this.kickSweep(world);
     if (W.trail) W.trail.update(dt);
-  }
-
-  /** The slam's blade meets the ground: a purple shockwave, the sand cracked, everyone around it struck. */
-  swordSlam(world, h) {
-    this.swing.slammed = true;
-    const W = this.weapon;
-    W.bladePoints(tmpV, tmpH);
-    const at = tmpP.set(tmpH.x, this.pos.y, tmpH.z);
-    const far = Math.hypot(at.x - this.pos.x, at.z - this.pos.z), lim = h.reach * 0.9;
-    if (far > lim) { at.x = this.pos.x + (at.x - this.pos.x) * lim / far; at.z = this.pos.z + (at.z - this.pos.z) * lim / far; }
-    const hits = areaStrike(world, this, at, h.slam.radius, h.slam, true, this.sweep.hit);
-    world.fx.shockwave(tmpW.set(at.x, at.y + 0.2, at.z), h.slam.radius * 2.2, PURPLE, 0.45);
-    world.fx.shockwave(tmpW, h.slam.radius * 1.2, GOLD, 0.3);
-    if (world.fx.crack) world.fx.crack(at, 2.6, this.facing);
-    world.fx.dust(at, 22, 5, 1.4);
-    world.fx.sparks(tmpW.set(at.x, at.y + 0.5, at.z), 30, PURPLE, 12);
-    world.fx.sparks(tmpW, 14, GOLD, 9);
-    world.shake(hits ? 0.85 : 0.55);
-    world.audio.slam();
-    if (hits) { this.registerHits(hits, world); world.hitStop(0.1); world.audio.hit(true); }
   }
 
   // ---------------------------------------------------------------- kick
@@ -816,37 +1086,10 @@ export class Dreadnought extends ClipFighter {
   }
 
   // ---------------------------------------------------------------- dodge: the dive roll (ClipFighter.startRoll)
-  /** Roll toward yaw (the roll goes where the stick points); the attack target is dropped. */
+  /** Roll toward yaw (the roll goes where the stick points); the attack target is dropped. Armed: the greatsword's roll. */
   startDodge(yaw, world) {
     this.target = null;
-    if (this.weapon) this.startParry(world); else this.startRoll(yaw, world);
-  }
-
-  /** Armed DODGE: Sword_Parry_Backward — the blade up in guard, a hop straight back (cfg.sword.dodge). */
-  startParry(world) {
-    const D = this.cfg.sword.dodge;
-    this.setState('dodge');
-    this.clipT = D.start;
-    this.dodgeFacing = this.facing;
-    this.vel.x = -Math.sin(this.facing) * D.back; this.vel.z = -Math.cos(this.facing) * D.back;
-    this.engage();
-    world.audio.whoosh();
-    world.fx.dust(this.pos, 8, 3.5);
-  }
-
-  /** The parry hop: the clip plays, the hop brakes (walls stop it), an evasion window, then the guard. */
-  updateParry(dt, world) {
-    const D = this.cfg.sword.dodge;
-    this.clipT = Math.min(D.end, this.clipT + dt * D.speed);
-    const k = Math.max(0, 1 - D.brake * dt);
-    this.vel.x *= k; this.vel.z *= k;
-    this.facing = this.dodgeFacing;
-    if (this.clipT >= D.invuln[0] && this.clipT <= D.invuln[1]) this.invuln = Math.max(this.invuln, 0.05);
-    if (this.clipT >= D.end || (this.clipT >= D.cancelAfter && this.inputActive)) {
-      this.setState('idle');
-      this.dodgeCool = D.cooldown;
-    }
-    return 0;
+    if (this.weapon) this.startSwordRoll(yaw, world); else this.startRoll(yaw, world);
   }
 
   onLanded(vy, world) {
@@ -1006,8 +1249,8 @@ export class Dreadnought extends ClipFighter {
     if (r) this.engage();
     return r;
   }
-  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false) {
-    const r = super.vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy, unblockable);
+  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false, forceLaunch = false) {
+    const r = super.vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy, unblockable, forceLaunch);
     if (r.landed) this.engage();
     return r;
   }
@@ -1171,6 +1414,7 @@ export class Dreadnought extends ClipFighter {
     this.aura.set(0, this.age);
     // the weapon (if any) stays in his hand, resting on his shoulder; no swing, no guard left over
     this.combatT = 0; this.stanceW = 0; this.layerW = 0; this.ikW = 0; this.swing = null; this.driver = null;
+    this.comboIdx = 0; this.comboQueued = false;
     this.blockT = 0; this.blockCool = 0; this.blockRecoil = 0; this.blockLatch = false;
     this.cineAuraFlash = 0;
     if (this.weapon) { this.weapon.setGrip('rest', true); if (this.weapon.trail) this.weapon.trail.clear(); }
@@ -1208,17 +1452,23 @@ export class Dreadnought extends ClipFighter {
     const cfg = this.cfg, W = !!this.weapon;
     switch (this.state) {
       case 'charge': {
-        const U = this.heavyCfg(), ch = W ? 'SwordHeavy' : 'Uppercut';
-        if (this.stateT < U.windFrom) return 0; // a quick tap shows nothing but the punch
-        T[ch] = 1;
-        A[ch].time = U.windTo * smooth(U.windFrom, U.hold, this.stateT);
+        const U = this.heavyCfg();
+        if (this.stateT < U.windFrom) return 0; // a quick tap shows nothing but the blow
+        // armed: CATACLYSM SLAM's plant shows while the button is held; unarmed, the uppercut's wind-up
+        if (W) { T.GSSlam = 1; A.GSSlam.time = U.plantTo * smooth(U.windFrom, U.hold, this.stateT); return 14; }
+        T.Uppercut = 1;
+        A.Uppercut.time = U.windTo * smooth(U.windFrom, U.hold, this.stateT);
         return 14;
       }
-      case 'punch': if (W) { T.SwordSpin = 1; A.SwordSpin.time = this.clipT; return 14; } T.Punch = 1; A.Punch.time = this.clipT; return 18; // a heavy body: ~0.17 s cross-fades
-      case 'uppercut': if (W) { T.SwordHeavy = 1; A.SwordHeavy.time = Math.min(this.clipT, this.heavyCfg().end); return 14; } T.Uppercut = 1; A.Uppercut.time = this.clipT; return 18;
+      case 'punch': T.Punch = 1; A.Punch.time = this.clipT; return 18; // a heavy body: ~0.17 s cross-fades
+      case 'uppercut': T.Uppercut = 1; A.Uppercut.time = this.clipT; return 18;
       case 'kick': T.Kick = 1; A.Kick.time = this.clipT; return 18;
+      // the greatsword moveset: each move's own clip (the combo's hits chain pose to pose)
+      case 'combo': { const h = this.comboHit(); T[h.clip] = 1; A[h.clip].time = this.clipT; return cfg.sword.combo.blend; }
+      case 'cataclysm': T.GSSlam = 1; A.GSSlam.time = this.clipT; return 16;
+      case 'rejection': T.GSKick = 1; A.GSKick.time = this.clipT; return 18;
       case 'grab': T.Grab = 1; A.Grab.time = Math.min(this.clipT, cfg.grab.end); return 15;
-      case 'dodge': if (W) { T.SwordParry = 1; A.SwordParry.time = this.clipT; return 16; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16;
+      case 'dodge': if (W) { T.GSRoll = 1; A.GSRoll.time = this.clipT; return 20; } T.Dodge = 1; A.Dodge.time = this.clipT; return 16;
       case 'block': T.SwordBlock = 1; return 13; // the guard comes up over ~0.23 s (and down the same way, into the stance)
       case 'scripted': {
         const D = this.driver;
@@ -1287,19 +1537,12 @@ export class Dreadnought extends ClipFighter {
   }
 
   /**
-   * What the sword driver asks now: the spin's keyed sweep (cfg.sword.light.path) during the light attack, the carry
-   * (cfg.sword.carry, swayed with the stride) while walking or running; null otherwise (the clips hold the sword).
+   * What the sword driver asks now: the carry (cfg.sword.carry, swayed with the stride) while walking or running;
+   * null otherwise (the clips hold the sword - the moveset's with both hands baked on it).
    * @returns {{spec:object, w:number, follow:number}|null}
    */
   swordDrive(st) {
     const S = this.cfg.sword, D = this.drive, sp = D.spec;
-    if (st === 'punch' && S.light.path) {
-      const P = S.light.path;
-      D.w = samplePath(P.keys, this.clipT, sp);
-      sp.grip = P.grip || 'default'; sp.pole = P.pole || null; D.follow = P.follow ?? 1;
-      this.autoRoll(sp, P.autoRoll, 'spin');
-      return D;
-    }
     const C = S.carry;
     if (C && st === 'idle' && this.layerW > 0.002 && this.weights.Walk + this.weights.Run > 0.01) {
       for (let a = 0; a < 3; a++) { sp.palm[a] = C.palm[a]; sp.aim[a] = C.aim[a]; }
@@ -1337,13 +1580,16 @@ export class Dreadnought extends ClipFighter {
     sp.autoRoll = this.rollState;
   }
 
-  /** The grip the sword is eased into now: the slam's wide haft, the shoulder rest, or the ready grip. */
+  /**
+   * The grip the sword is eased into now: the block's, the carry while walking, the shoulder rest out of combat, else
+   * the moveset's (its clips were baked with the hands there: the combat stance and every move).
+   */
   gripName() {
     if (this.state === 'block') return 'block';
-    if (this.state === 'uppercut' || this.state === 'charge') return 'heavy';
+    if (GS_STATES.has(this.state) || this.state === 'charge' || this.state === 'dodge') return 'moveset';
     if (this.state === 'idle' && this.weights.Walk + this.weights.Run > 0.5 && this.weapon && this.weapon.grips.carry) return 'carry';
     if ((this.state === 'idle' || this.state === 'hurt' || this.state === 'scripted' || this.state === 'standup') && this.stanceW < 0.5) return 'rest';
-    return 'default';
+    return this.weapon && this.weapon.grips.moveset ? 'moveset' : 'default';
   }
 
   /**
@@ -1360,14 +1606,13 @@ export class Dreadnought extends ClipFighter {
     // carries the sword in BOTH hands (the carry, either stance); kicking he keeps the two-handed guard
     const P = this.inst.bonePoses || {}, rest = P.SwordRestArms, guard = P.SwordGuardArms, carry = P.SwordCarryArms;
     const moving = st === 'idle' ? Math.min(1, this.weights.Walk + this.weights.Run) : 0;
-    const layerWant = st === 'kick' ? 1 : moving > 0.01 ? moving : 0;
+    const layerWant = moving > 0.01 ? moving : 0;
     this.layerW += (layerWant - this.layerW) * (1 - Math.exp(-S.layerBlend * dt));
     if (rest && guard && this.layerW > 0.002) {
-      const kick = st === 'kick';
       for (const n of Object.keys(rest)) {
         const b = B[n], g = guard[n];
         if (!b || !g) continue;
-        if (kick || !carry || !carry[n]) _lq.copy(rest[n]).slerp(g, kick ? 1 : this.stanceW);
+        if (!carry || !carry[n]) _lq.copy(rest[n]).slerp(g, this.stanceW);
         else _lq.copy(carry[n]);
         b.quaternion.slerp(_lq, this.layerW);
       }
@@ -1398,16 +1643,21 @@ export class Dreadnought extends ClipFighter {
       if (B.LeftArm) turnBone(B.LeftArm, [-R.arms * r, 0, 0], this.toModel);
       this.root.updateMatrixWorld(true);
     }
-    // BOTH HANDS ON THE HANDLE in every two-handed moment - the spin, the slam, the kick, the block, the guard and
-    // walking / running (the carry) - with the sword moved only as far as both arms need (holdTwoHanded): no arm
-    // ever straightens toward a handle out of its reach. Eased: the off hand is seen travelling to the grip
+    // BOTH HANDS ON THE HANDLE in every two-handed moment - the moveset, the block, the combat stance and walking /
+    // running (the carry) - with the sword moved only as far as both arms need (holdTwoHanded): no arm ever
+    // straightens toward a handle out of its reach. Eased: the off hand is seen travelling to the grip. The moveset's
+    // clips carry both hands baked: once one of them has blended in (`baked`) the hold is left to the clip - no IK at
+    // run time, and the REJECTION's left hand lets go where its clip lets go
     const H = this.cfg.sword.hold || {};
-    const attack = st === 'punch' || st === 'uppercut' || st === 'charge' || st === 'block' || st === 'kick';
+    const attack = GS_STATES.has(st) || st === 'charge' || st === 'block' || st === 'dodge';
     const twoHanded = attack ? 1 : st === 'idle' || st === 'hurt' ? Math.max(this.stanceW, moving) : 0;
     // a ramp, not an exponential approach: the off hand arrives on the handle exactly (smoothstepped below)
     if (twoHanded > this.ikW) this.ikW = Math.min(twoHanded, this.ikW + (attack ? H.attackRate ?? 6 : H.carryRate ?? 4) * dt);
     else this.ikW = Math.max(twoHanded, this.ikW - (H.releaseRate ?? 3) * dt);
-    const holdW = this.ikW * this.ikW * (3 - 2 * this.ikW);
+    let gsW = 0;
+    for (const n of GS_CHANNELS) gsW += this.weights[n] || 0;
+    this.baked = gsW > 0.985;
+    const holdW = this.baked ? 0 : this.ikW * this.ikW * (3 - 2 * this.ikW);
     if (this.hold.neutral === null) this.armRests();
     this.holdInfo = holdW > 0.001 ? holdTwoHanded(W, B, holdW, this.hold) : null;
     // the off hand's fingers closed round the handle (the carry pose's fist) whenever it holds it

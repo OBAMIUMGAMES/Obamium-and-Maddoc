@@ -5,10 +5,12 @@
 //     differs (vertex count), so a clip can never be played on a rig it was not authored for
 //   - textures -> WebP (resized to --size, default 1024); tracks resampled; meshopt-compressed
 //   - Draco-compressed exports are read too (decoded at build time; the game only needs meshopt)
-// usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] <base.glb> [clip.glb ...]
+// usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] <base.glb> [clip.glb ...]
 //   --keep-textures: the base is an asset this tool already built (its textures are WebP at their final
 //   size): they are copied as they are instead of being re-encoded (no generation loss when clips are
 //   added to a built model whose source exports are no longer at hand)
+//   --replace: a clip whose name the base already has replaces it (default: the base's is kept) - re-baked clips
+//   (tools/greatsword/build.mjs --out) are merged again this way
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
@@ -23,9 +25,12 @@ if (si >= 0) { size = Number(args[si + 1]); args.splice(si, 2); }
 const ki = args.indexOf('--keep-textures');
 const keepTextures = ki >= 0;
 if (keepTextures) args.splice(ki, 1);
+const ri = args.indexOf('--replace');
+const replace = ri >= 0;
+if (replace) args.splice(ri, 1);
 const [out, base, ...clips] = args;
 if (!out || !base || !(size > 0)) {
-  console.error('usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] <base.glb> [clip.glb ...]');
+  console.error('usage: node tools/build-character.mjs <out.glb> [--size 2048] [--keep-textures] [--replace] <base.glb> [clip.glb ...]');
   process.exit(1);
 }
 await MeshoptDecoder.ready;
@@ -62,7 +67,9 @@ for (const file of clips) {
   }
   // --- copy clips ---
   for (const anim of other.getRoot().listAnimations()) {
-    if (root.listAnimations().some((a) => a.getName() === anim.getName())) continue;
+    const existing = root.listAnimations().find((a) => a.getName() === anim.getName());
+    if (existing && !replace) continue;
+    if (existing) { existing.dispose(); console.log(`  - ${anim.getName()} (replaced)`); }
     const copy = doc.createAnimation(anim.getName());
     for (const ch of anim.listChannels()) {
       const target = joints.get(ch.getTargetNode().getName()) || root.listNodes().find((n) => n.getName() === ch.getTargetNode().getName());

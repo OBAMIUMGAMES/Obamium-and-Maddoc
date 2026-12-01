@@ -174,6 +174,8 @@ function alignFrames(a1, b1, a2, b2, out) {
  * shoulder to the wrist (`samples` swings within `range` rad of `pole`, a little against straying from it). What twist the wrist still carries is then shared
  * with the forearm (rolled about its own axis), so no joint carries it all. Positions exact; nothing stretches.
  * @param {object} rest armRest(...)
+ * @param {{samples?:number, range?:number, stray?:number, bend?:number, elbowUp?:number, up?:THREE.Vector3}} [opts]
+ *   up: the body's own up (world, unit) the hanging elbow is measured along - default the world's +Y
  * @returns {{reach:number, twist:number[]}} reach as solveArmIK; the shoulder's, elbow's and wrist's twist after (rad)
  */
 export function naturalHandIK(upper, lower, hand, offset, target, qWorld, pole, rest, opts = {}) {
@@ -218,7 +220,9 @@ export function naturalHandIK(upper, lower, hand, offset, target, qWorld, pole, 
       upper.updateMatrixWorld(true);
     }
     // an elbow raised above the line from the shoulder to the wrist (a chicken wing): elbows hang, unless the arm is overhead
-    const up = Math.max(0, Ew.y - (S.y + _O2.copy(S).addScaledVector(u0, d).y) / 2 + 0.1 * a) / a; // a hanging elbow: a tenth of the upper arm below it
+    // ("above" along opts.up - his own up when his body is turned over - else the world's)
+    const hy = (P) => (opts.up ? P.dot(opts.up) : P.y);
+    const up = Math.max(0, hy(Ew) - (hy(S) + hy(_O2.copy(S).addScaledVector(u0, d))) / 2 + 0.1 * a) / a; // a hanging elbow: a tenth of the upper arm below it
     return Math.max(Math.abs(ts), Math.abs(tw)) + (opts.bend ?? 0.8) * Math.max(0, bend - 0.8) + (opts.elbowUp ?? 3) * up + stray * Math.abs(phi);
   };
   let best = 0, bestCost = Infinity;

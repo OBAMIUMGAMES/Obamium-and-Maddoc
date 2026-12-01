@@ -205,6 +205,8 @@ export function buildGlatorian(model, layout, cfg) {
     activate(scene) { scene.fog = fog; scene.background = fogColor; group.visible = true; },
     deactivate() { group.visible = false; },
     groundHeight: L.groundHeight,
+    /** What the ground is made of (src/js/groundImpact.js): the arena's sand floor, the stone of its stands beyond the wall. */
+    surfaceAt: (x, z) => (Math.hypot(x, z) < L.edgeAt(x, z) ? 'sand' : 'stone'),
     /** the floor is open: only the podium wall stops anyone */
     resolve: (px, pz, nx, nz, radius) => L.clamp(nx, nz, radius),
     waypoint: (from, to) => to,

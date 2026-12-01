@@ -275,6 +275,8 @@ export function buildArena(cfg) {
     activate(scene) { scene.fog = fog; scene.background = fogColor; group.visible = true; },
     deactivate() { group.visible = false; },
     groundHeight: () => 0,
+    /** What the ground is made of (src/js/groundImpact.js): desert sand everywhere. */
+    surfaceAt: () => 'sand',
     /** push out of ruins and keep inside the arena ring */
     resolve(px, pz, nx, nz, radius, y) {
       let x = nx, z = nz;

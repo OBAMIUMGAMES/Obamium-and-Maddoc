@@ -150,27 +150,24 @@ chest that follows 30 % of the chest's turn and none of its lean, so the blade k
 20° (walk) to 40° (run) into the stride, riding each step a little (`sway`). In either stance the off hand closes
 on the handle over 0.25 s as he starts moving and lets go again when he stops in the shoulder rest.
 
-**Moveset** (`CONFIG.dreadnought.sword`; the state names are his usual ones, so cooldowns, the CPU's
-perception and the HUD need no new cases):
+**Moveset (0.19.0): `design/greatsword-moveset.md`.** Seven clips authored for his rig and this sword (`tools/greatsword/`)
+replace 0.16–0.18's borrowed Mixamo clips (the axe spin, the hammer slam, the parry hop; the old model is kept at
+`assets/source/dreadnought/dreadnought-0.18.0.glb`): the combat stance (`GS_Idle`, replacing the baked `SwordGuard` as the
+guard), the three-hit combo (SWORD taps), CATACLYSM SLAM (SWORD held), WARLORD'S REJECTION (KICK), the roll (DODGE with the
+stick) - the BLOCK below is unchanged, on DODGE held with the stick neutral. Both hands are baked on the handle on the
+`moveset` grip (.44 / .18): once a move's clip has blended in no IK runs at all; the off hand's hold below works only in
+cross-fades, the shoulder rest, the carry and the block.
 
 | Move | Clip | Numbers |
 |---|---|---|
-| SWORD tap — the spin | Axe_Spin_Attack 0.25→2.05 s at 1.3×: the clip's legs, hips and full body turn are kept, **its arms are replaced** (made for a one-handed axe: the left hand let go mid-spin, the blade rode high through the turn) by a two-handed hold keyed in his chest's frame (`light.path`, the sword driver): both fists on the handle, the blade held out before him to his right, level a little below his waist line, carried round him by the clip's full-body turn, with a whip further out and lower at the slash, then raised toward the guard and let go into the stance; the blade swept over clip 0.32–1.62 s; no tracking turn, lunge or lock-on steering (`spin`) | 38 damage per enemy (punches 20 / 36), reach 5.5 m, knockback 11, cooldown 1.0 s |
-| SWORD held 0.5 s — the slam | Heavy_Hammer_Swing: the wind-up shown from 0.15 s of holding up to clip 1.3 s; released, the slam comes down (active 1.45–1.68 s), the blade hits the ground at 1.62 s (a purple shockwave striking everyone within 3.4 m, the sand cracked); then the clip's last frame is **held 0.5 s** (`recover`: nothing can start) | 78 damage, reach 5.6 m, knockback 16, lift 13 (launches / knocks down); the impact 36 / 14 / 8; cooldown 3.2 s |
-| KICK | Spartan_Kick's legs and torso; the arms hold the sword in both hands before him (the guard's arms layered over it, the off hand by IK) | unchanged (45, reach 5.8, cooldown 1.5) |
-| BLOCK (hold) | a baked braced stance (`SwordBlock`: knees bent, feet wide, the torso leaning in, the blade a diagonal wall before his chest with its flat to the enemy, both hands on the handle, breathing); a procedural flinch on every blow taken | below |
-| GRAB / DODGE | none: GRAB hidden and dropped, no roll; the DODGE button reads BLOCK | — |
+| SWORD taps — the combo | `GS_Light1` cleave → `GS_Light2` reverse diagonal → `GS_Light3` executioner's finisher; a press inside a hit's queue window chains at its chain pose | 20 / 22 / 36 damage, reach 5.0–5.4 m; light cooldown 0.8 s after the string |
+| SWORD held 0.35 s — CATACLYSM SLAM | `GS_Slam`: the plant shows while held; the blade meets the ground at 1.10 s | the shockwave by distance: 70 in the core (launched) → 28 at 4.5 m; cooldown 3.5 s |
+| KICK — WARLORD'S REJECTION | `GS_Kick`: the cut, then the launching front kick (the leg swept) | 20, then 40 (lift 7.5, forced launch); cooldown 6 s |
+| DODGE + stick — the roll | `GS_Roll`, toward the stick | evasion 0.10–0.42 s, 3.2 m, cooldown 1 s |
+| BLOCK (DODGE held, stick neutral) | a baked braced stance (`SwordBlock`) | below |
+| GRAB | none: hidden and dropped | — |
 | INSATIABLE DOMINION | as before; ×1.5 on every sword blow | — |
 | Victory (VS) | Sword_Shout's first 2.5 s: the sword raised, the roar; the results wait for it | — |
-
-**The spin's coverage, measured** (the lab, rings of eight passive Bohrok around him, one tap): at 2.6 m **every
-direction is struck, behind him included**; at 3.5 m seven of eight (all but the front-right diagonal); at 4.5 m
-six (not directly behind, not the front-right); at 5.5 m the front. (0.17.0, with the clip's own arms, struck only
-within ±60° of his facing: the clip carried the sword overhead through the turn.) The blade never passes through
-his own body: measured on every frame against the blade's own outline, the spin keeps it 0.16 m or more from all of
-him but the fists on the handle (0.34 m from his head and horns), where 0.17.0's spin, with the clip's one-handed
-arms, ran it through his head, horns and shoulders (2,766 shoulder vertices inside it on one frame; evidence 155);
-the walk and the run as above.
 
 **BLOCK** (`CONFIG.dreadnought.sword.block`; armed only — unarmed he keeps his dive roll): **hold** the
 button: the guard comes up over ~0.23 s and stays while the button is down (a tap: at least 0.15 s, then
@@ -188,13 +185,16 @@ the stagger by 0.72 each time (never under 45% of hurtTime), and the 4th blow in
 breather (invulnerability) — a fighter under a rain of blows can always block, step away or strike back;
 no blow is armoured by it.
 
-**Tracking.** Armed moves turn toward their target at 4.5 rad/s (his fists 9); the slam commits to its line
-once the wind-up is over (no steering through the swing); the spin never turns. The kick tracks as before.
+**Tracking.** Armed moves turn toward their target at 4.5 rad/s (his fists 9) until each move's `trackUntil`, adding a
+capped lunge to the clip's own step when the target stands beyond reach; the slam commits to its line at 0.8 s; the
+roll never turns (it was turned to the stick).
 
 **Hit detection** never reuses the punch volumes: the blade's base and tip are read off the socket every
 frame of the active window and swept (above), the same rule in the horde and in VS; the trail and the
 hitboxes read the same two points. Every sword hit: sparks, a purple flash, hit-stop (35 / 60 ms), a shake,
-the hit sound; the slam's ground impact alone cracks the sand (a pooled decal: at most a few, fading).
+the hit sound; the slam's ground impact alone cracks the ground (a pooled decal, tinted to the ground: sand or stone,
+`CONFIG.surfaces`), raising dust and debris in the ground's own colours. The kick sweeps the kicking leg (knee to toes) the
+same way.
 
 **Knocked out with the sword** (VS): he lets go of it as he falls — it leaves the hand where it was and
 settles flat on the sand beside him over 0.45 s; the ragdoll is never pushed by it.
@@ -239,17 +239,25 @@ stands (2.95 s) he lifts it onto his shoulder over 0.85 s (the socket eases from
 resting grip while the arm rises from the handle to the resting pose) — nothing materialises, nothing
 teleports, nothing crosses the throne; a skip puts it on his shoulder at once — and the select screen
 returns with the tag (WITH GREATSWORD / WITHOUT SWORD; the intro's nameplate shows it too). He enters the
-fight with the configuration already in force. The armed CPU has its own personality
-(`CONFIG.vs.ai['dreadnought:greatsword']`): the same juggernaut at the blade's reach — spins from range, the
-slam on openings (`heavy` 0.5, `counter` 0.85: on recoveries rather than at random), kicks when the opponent
-is inside half the sweep's reach (`closeKick`), **the BLOCK held against blows it sees coming** (`dodge`
-0.55: pressed and held on `dodgeHeld` until the opponent's swing has passed, at most ~1.3 s; the fighter's
-own 4 s / 5 s limits bind it too), a little more repositioning (`moveFreq` 0.5, `retreat` 0.12), INSATIABLE
-DOMINION; it never grabs, rolls nor punches bare-handed. At the knockout the controls, the lock-on and the
+fight with the configuration already in force. The armed CPU (0.19.0: `GreatswordAI`, `src/js/vsAI.js`; its
+profile `CONFIG.vs.ai['dreadnought:greatsword']` with an `armed` block) drives the greatsword moveset with the
+player's own buttons, windows and cooldowns: it holds 5.2 m (the blade's tip), starts a combo string in the
+cleave's reach and follows a landed hit up a hit-confirm later (0.04–0.16 s after its blade has passed, inside the
+queue window: the second hit always, the finisher 60%, the REJECTION as an ender 25% after the first / instead of
+the finisher), kicks an opponent inside 3.5 m away with the REJECTION, brings CATACLYSM SLAM down on a committed
+opponent 4–8 m away (recovering, in hitstun, in a long move) — never one on the floor or getting up — and answers a
+blow it sees (`dodge` 0.55) with a roll away or aside (grabs 80%, heavy blows 50%, light ones 10%) or the BLOCK,
+whichever the fighter allows at that moment; INSATIABLE DOMINION; it never grabs nor punches bare-handed. Every
+CPU now sees the moveset's states (`combo`, `cataclysm`, `rejection`) as attacks until the blade (or the kick) has
+passed and as openings after; the slam, the REJECTION and the finisher count as heavy (rolled from). At the
+knockout the controls, the lock-on and the
 camera button leave the screen for the winner's moment. No collectable swords are placed in VS arenas.
 Keyboard: 1 WITHOUT, 2 WITH, Esc back.
 
-CPU VS CPU, 8 seeds each (0.17.1, the two-handed spin): armed vs Toaku 6-2 (avg 61 s), armed vs the unarmed
+CPU VS CPU, 0.19.0 (the new moveset, 10 seeds, 2–29): armed vs Toaku 9-1 — the moveset is stronger against Toaku's
+CPU than 0.17's spin was; rolls are rare in real duels (Toaku's grab closes in ~0.14 s, under the CPU's 0.3 s
+reaction), blocks 0–2 a match. Balance knobs: the combo's damage, the profile's `aggression` / `combo` / `heavy`,
+the slam's band. Earlier, 8 seeds each (0.17.1, the two-handed spin): armed vs Toaku 6-2 (avg 61 s), armed vs the unarmed
 Dreadnought 3-5 (was 2-6), armed mirror 7-1 (a mirror: slot noise), unarmed vs Toaku 7-1 with the very same
 numbers as 0.17.0 (the unarmed moveset untouched). Before it, 0.17.0: armed vs Toaku 6-2 (6 blocks, 0 grabs, 0 rolls, avg 52 s),
 armed vs the unarmed Dreadnought 2-6 (the grappler's 25 throws all landed — the armed CPU was mid-attack
@@ -312,9 +320,13 @@ armed profile's `dodge` (its block chance) is the knob for the grappler matchup.
   the breather after the chain; the slam's recovery tail and cooldown; the dropped sword on a knockout.
 - `ui/weapon-event` (2): the manifestation's phases, camera, effects, the pickup placed and dropped in; the
   pickup scene (unchanged).
-- `vs/weapon-variants` (4): a mirror match with one armed slot (own moveset and personality each); the armed
-  CPU never presses GRAB and spins, slams and kicks; the spin lands on Toaku in a duel; the armed CPU meets an
-  attack it sees with the BLOCK held, never a roll, and lets go once the blow has passed.
+- `vs/weapon-variants` (5) and `vs/greatsword-ai` (10), 0.19.0: a mirror match with one armed slot; the armed CPU never
+  grabs, chains strings to the finisher on hit confirms (every mid-string press inside a queue window), slams, uses
+  the REJECTION and defends; the cleave and the string land on Toaku once per swing; a whiff ends the string; the
+  REJECTION only up close and off cooldown; the slam only on a committed opponent 4–8 m away (never one getting up);
+  rolls away from grabs (never toward the grabber), blocks or rolls by what is available, nothing from hitstun; the
+  5.2 m spacing. `fighters/dreadnought-sword` (18) and `combat/ground-impact` (5): the moveset's own rules
+  (`design/greatsword-moveset.md`, section 8).
 - `vs/ai`, `vs/dodge` and the rest of the suite (381 in all) run unchanged, with the diminishing hitstun in force.
   The fake Dreadnought turns its hips through the spin as the real clip does (the chest's yaw measured on it) and has
   arms of the model's proportions, so the driven sword sweeps round it as in the game.

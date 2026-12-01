@@ -1,13 +1,16 @@
-// DREADNOUGHT armed with the GREATSWORD (src/js/dreadnought.js `sword`, src/js/weapons.js): equipping keeps his
-// health and meter; no grab while armed; SWORD tap = the spin (one attack per press, never the slam too), SWORD
-// held = the slam; the blade is swept frame by frame (several enemies, once each; a still blade never hurts);
-// the armed cooldowns; the kick kept; the armed dodge is a guard hop back with an evasion window; the stances
-// ease; INSATIABLE DOMINION multiplies sword damage; the armed victory; a fresh fighter is unarmed.
+// DREADNOUGHT armed with the GREATSWORD (src/js/dreadnought.js, CONFIG.dreadnought.sword, design/greatsword-moveset.md):
+// equipping keeps his health and meter; no grab while armed; SWORD taps = the three-hit combo (queue windows, chain
+// points, no mashing, no fourth hit, the light cooldown after a string), SWORD held = CATACLYSM SLAM (the ground
+// shockwave by distance, launches in its core); KICK = WARLORD'S REJECTION (the cut, then the kick that launches only
+// whom it meets); DODGE with the stick = the roll (its evasion window, its travel, never from hitstun), without = the
+// BLOCK; the blade (or the leg) is swept frame by frame (once per enemy per blow; a still blade never hurts); the
+// stances ease; INSATIABLE DOMINION multiplies sword damage; no runtime IK once the moveset's clip has blended in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CONFIG } from '../../../src/js/config.js';
 import { fakeDreadnought, fakeGreatsword, arm, dt } from '../vs/fixture.mjs';
+import { SweepStrike } from '../../../src/js/weapons.js';
 
 const C = CONFIG.dreadnought, S = C.sword, DEF = CONFIG.weapons.greatsword;
 const secs = (s) => Math.round(s / dt);
@@ -31,7 +34,7 @@ function makeWorld(player) {
     map: { groundHeight: () => 0, resolve: (px, pz, nx, nz) => [nx, nz], waypoint: (f, t) => t, sameLevel: () => true, snapDown: 0.3, cameraFloor: () => 0 },
     shake: noop, hitStop: noop, onCombo: noop, onPlayerHurt: noop, onPlayerDead: noop, attackersActive: () => 0, onSpecial: noop, onPlayerHeal: noop,
     onRage: (on) => log.rage.push(on), onWeapon: (f, w) => log.weapon.push(w ? w.def.id : null), cinematic: () => false,
-    hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy) { log.hits.push({ e, dmg, dx, dz, knock, lift, heavy }); e.hits++; e.hp -= dmg; if (e.hp <= 0) e.alive = false; return !e.alive; },
+    hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy, opts) { log.hits.push({ e, dmg, dx, dz, knock, lift, heavy, forceLaunch: !!(opts && opts.forceLaunch) }); e.hits++; e.hp -= dmg; if (e.hp <= 0) e.alive = false; return !e.alive; },
   };
   return world;
 }
@@ -70,7 +73,7 @@ test('no grab while armed: the press is dropped, canAttack refuses, nothing is e
   const { f, world } = setup(true);
   world.enemies.push(enemy(0, 2.4));
   assert.ok(!f.canAttack('grab'));
-  assert.deepEqual(f.armedMoves, { grab: false, dodge: false, block: true });
+  assert.deepEqual(f.armedMoves, { grab: false, dodge: true, block: true });
   const st = run(f, world, secs(2), { grab: true });
   assert.ok(!st.includes('grab'), 'never the grab state');
   assert.equal(f.held, null);
@@ -80,34 +83,80 @@ test('no grab while armed: the press is dropped, canAttack refuses, nothing is e
   assert.ok(run(u.f, u.world, secs(1), { grab: true }).includes('grab'), 'unarmed: the grab');
 });
 
-test('SWORD tapped: the chop (Attack clip), one attack per press; held: the slam, and never a chop first', () => {
+/** Frames until the predicate holds (or `max`), pressing nothing. */
+function until(f, world, pred, max = 400, held = {}) { let n = 0; while (!pred() && n++ < max) run(f, world, 1, {}, held); return n; }
+
+test('SWORD tapped: the combo\'s cleave, one hit per press (no chain without a second press); held: CATACLYSM SLAM, never a cleave first', () => {
   const { f, world } = setup(true);
-  const st = run(f, world, secs(2.5), { punch: true });
-  assert.equal(st[0], 'punch');
-  assert.ok(f.weights.SwordAttack > 0.5 || st.filter((s) => s === 'punch').length > 30, 'the sword clip plays');
-  assert.ok(!st.includes('uppercut') && !st.includes('charge'), 'a tap is the chop alone');
-  const punches = st.reduce((n, s, i) => n + (s === 'punch' && st[i - 1] !== 'punch' ? 1 : 0), 0);
-  assert.equal(punches, 1, 'one attack');
+  const st = run(f, world, secs(1.0), { punch: true });
+  assert.equal(st[0], 'combo');
+  assert.equal(f.comboIdx, 0, 'the first hit only');
+  assert.ok(st.filter((s) => s === 'combo').length >= secs(S.combo.hits[0].end) - 2, 'the cleave played to its end');
+  assert.equal(f.state, 'idle');
   const h = setup(true);
-  const hs = run(h.f, h.world, secs(2.6), { punch: true, punchHeld: true }, { punchHeld: true });
-  assert.ok(hs.includes('charge') && hs.includes('uppercut'), 'held: the wind-up, then the slam');
-  assert.ok(!hs.includes('punch'), 'no chop before the slam');
-  assert.ok(h.f.weights.SwordHeavy > 0 || hs.filter((s) => s === 'uppercut').length > 10);
+  const hs = run(h.f, h.world, secs(2.4), { punch: true, punchHeld: true }, { punchHeld: true });
+  assert.ok(hs.includes('charge') && hs.includes('cataclysm'), 'held: the plant, then the slam');
+  assert.ok(!hs.includes('combo'), 'no cleave before the slam');
+  const charge = hs.filter((s) => s === 'charge').length;
+  assert.ok(Math.abs(charge - secs(S.slam.hold)) <= 2, `committed after ${charge} frames of holding`);
+  // let go before it commits: the cleave instead
+  const r = setup(true);
+  const rs = run(r.f, r.world, secs(0.2), { punch: true, punchHeld: true }, { punchHeld: true }).concat(run(r.f, r.world, secs(0.3)));
+  assert.ok(rs.includes('charge') && rs.includes('combo') && !rs.includes('cataclysm'), 'released early: the cleave');
 });
 
-test('the spin sweeps the blade: enemies in its path are struck once each, with the weapon\'s damage; a still blade hurts nobody', () => {
+test('the combo chains on a press inside the queue window, at the chain pose; early presses are dropped; three hits at most, then the light cooldown', () => {
+  const H = S.combo.hits;
   const { f, world } = setup(true);
-  // the fake spin turns his body a full circle with the blade held out at his chest's height (Toaku-sized targets: the
-  // fake's arms are not the model's; the model's own coverage of short Bohrok is measured on the real mesh)
-  const near = enemy(-0.5, 3.0, 3.6), far = enemy(1.1, 3.4, 3.6), aside = enemy(0, 7.5, 3.6);
-  world.enemies.push(near, far, aside);
-  run(f, world, secs(1.2), { punch: true }); // the blade's active sweep (the combo counter lapses 2.2 s after the last hit)
-  assert.ok(f.combo >= 2, `the hits count for the combo (${f.combo})`);
-  run(f, world, secs(1.3));
-  assert.equal(near.hits, 1, 'the near one, once');
-  assert.equal(far.hits, 1, 'the one on the other side of the sweep, once');
-  assert.equal(aside.hits, 0, 'the one beyond the blade');
-  assert.equal(world.log.hits[0].dmg, S.light.hits[0].damage);
+  run(f, world, 1, { punch: true });
+  // a press too early (before the queue window) is dropped: no chain
+  run(f, world, 1, { punch: true });
+  assert.ok(f.clipT < H[0].queue[0]);
+  assert.ok(!f.comboQueued, 'an early press is not remembered');
+  let furthest = 0;
+  until(f, world, () => { furthest = Math.max(furthest, f.comboIdx); return f.state !== 'combo'; });
+  assert.equal(furthest, 0, 'an early press never chains');
+  assert.equal(f.state, 'idle');
+  assert.ok(f.cool.punch > 0, 'the string is over: the light cooldown');
+  run(f, world, secs(S.cooldowns.punch + 0.05));
+  // presses inside the windows: the cleave, the reverse diagonal, the finisher - each starting at its chain point
+  run(f, world, 1, { punch: true });
+  until(f, world, () => f.clipT >= (H[0].queue[0] + H[0].chain) / 2);
+  run(f, world, 1, { punch: true });
+  assert.ok(f.comboQueued, 'remembered');
+  let at = 0;
+  until(f, world, () => { if (f.comboIdx === 1 && !at) at = 1; return f.comboIdx === 1; });
+  assert.equal(f.comboIdx, 1, 'the second hit');
+  assert.ok(f.clipT <= 1.5 * dt, 'from its first frame');
+  until(f, world, () => f.clipT >= (H[1].queue[0] + H[1].chain) / 2);
+  run(f, world, 1, { punch: true });
+  until(f, world, () => f.comboIdx === 2);
+  assert.equal(f.comboIdx, 2, 'the finisher');
+  assert.equal(f.cool.punch || 0, 0, 'no cooldown inside a string');
+  // a fourth press does nothing: the finisher plays out, then the cooldown
+  until(f, world, () => f.clipT >= 0.5);
+  run(f, world, 1, { punch: true });
+  until(f, world, () => f.state !== 'combo');
+  assert.equal(f.state, 'idle');
+  assert.ok(f.cool.punch > S.cooldowns.punch - 0.05 && f.cool.punch <= S.cooldowns.punch, `the light cooldown ${f.cool.punch.toFixed(2)}`);
+  // inside the cooldown a press starts nothing
+  assert.ok(!run(f, world, secs(0.3), { punch: true }).includes('combo'));
+});
+
+test('a combo hit\'s blade strikes the enemies in its path once each, only inside its active window, with its own damage; a still blade hurts nobody', () => {
+  const H = S.combo.hits;
+  const { f, world } = setup(true);
+  const ahead = enemy(0, 3.0), left = enemy(2.2, 2.8), far = enemy(0, 9.0);
+  world.enemies.push(ahead, left, far);
+  run(f, world, 1, { punch: true });
+  // nothing before the blade arrives
+  until(f, world, () => f.clipT >= H[0].active[0] - dt);
+  assert.equal(world.log.hits.length, 0, 'no damage before the blade gets there');
+  until(f, world, () => f.state !== 'combo');
+  assert.equal(ahead.hits, 1, 'the one ahead, once');
+  assert.equal(left.hits, 1, 'the one the cut sweeps on to, once');
+  assert.equal(far.hits, 0, 'the one beyond the blade');
+  assert.ok(world.log.hits.every((h) => h.dmg === H[0].damage && h.knock === H[0].knockback), 'the cleave\'s damage and knockback');
   // standing against an enemy with the sword out: nothing
   const s2 = setup(true);
   s2.world.enemies.push(enemy(0, 2.2));
@@ -115,41 +164,162 @@ test('the spin sweeps the blade: enemies in its path are struck once each, with 
   assert.equal(s2.world.log.hits.length, 0);
 });
 
-test('the slam: heavier, launching, with a ground impact that strikes around the point of impact', () => {
+test('CATACLYSM SLAM: the ground impact strikes by distance - the core launched, the ring thrown back, nobody beyond its radius - then its long cooldown', () => {
+  const U = S.slam;
   const { f, world } = setup(true);
-  const e1 = enemy(0, 4.0), e2 = enemy(2.6, 4.6);
-  world.enemies.push(e1, e2);
-  run(f, world, secs(3), { punch: true, punchHeld: true }, { punchHeld: true });
-  const heavy = world.log.hits.filter((h) => h.heavy);
-  assert.ok(heavy.length >= 2, `heavy hits: ${heavy.length}`);
-  assert.ok(e1.hits >= 1, 'in the blade\'s line');
-  assert.ok(e2.hits >= 1, 'beside the impact: the shockwave');
-  const big = world.log.hits.find((h) => h.e === e1);
-  assert.ok(big.dmg >= S.heavy.slam.damage, `damage ${big.dmg}`);
-  assert.ok(world.log.hits.some((h) => h.lift >= S.heavy.slam.lift), 'launched');
+  const core = enemy(0, 4.0), ring = enemy(2.5, 4.0), out = enemy(0, 9.6);
+  world.enemies.push(core, ring, out);
+  run(f, world, 1, { punch: true, punchHeld: true });
+  until(f, world, () => f.state === 'cataclysm', 60, { punchHeld: true });
+  // super armour through the downswing
+  until(f, world, () => f.clipT >= (U.armour[0] + U.armour[1]) / 2);
+  assert.ok(f.armored(), 'armoured in the downswing');
+  until(f, world, () => f.hitDone);
+  const c = world.log.hits.find((h) => h.e === core), r = world.log.hits.find((h) => h.e === ring);
+  assert.ok(c && r, 'both in the shockwave');
+  assert.equal(out.hits, 0, 'beyond the radius: untouched');
+  assert.equal(c.dmg, U.damage[0], 'the core: full damage');
+  assert.ok(c.forceLaunch && c.lift === U.launch.lift, 'the core: launched');
+  assert.ok(r.dmg < U.damage[0] && r.dmg >= U.damage[1], `the ring: less (${r.dmg})`);
+  assert.ok(!r.forceLaunch && r.lift === U.wave.lift, 'the ring: thrown back, not launched');
+  assert.equal(world.log.hits.filter((h) => h.e === core).length, 1, 'once each');
+  until(f, world, () => f.state !== 'cataclysm');
+  assert.ok(f.cool.uppercut > U.end - U.contact && !f.canAttack('uppercut'), 'cooling');
+  assert.ok(f.cool.uppercut <= S.cooldowns.uppercut + 1e-9);
 });
 
-test('the armed cooldowns are the sword\'s: the chop again only after its cooldown; the kick is kept', () => {
+test('WARLORD\'S REJECTION: the cut, then the kick that launches whom it meets; a kick that meets nobody launches nobody; a long cooldown', () => {
+  const R = S.rejection;
+  const { f, world } = setup(true);
+  const e = enemy(0, 3.2, 3.6);
+  world.enemies.push(e);
+  const st = run(f, world, secs(R.end + 0.1), { kick: true });
+  assert.equal(st[0], 'rejection');
+  const hits = world.log.hits.filter((h) => h.e === e);
+  assert.equal(hits.length, 2, 'two blows');
+  assert.equal(hits[0].dmg, R.slash.damage, 'the cut');
+  assert.ok(!hits[0].forceLaunch && hits[0].lift === 0, 'the cut staggers, never launches');
+  assert.equal(hits[1].dmg, R.kick.damage, 'the kick');
+  assert.ok(hits[1].forceLaunch && hits[1].lift === R.kick.lift, 'the kick launches');
+  assert.equal(f.state, 'idle');
+  assert.ok(f.cool.kick > S.cooldowns.kick - 0.2 && !f.canAttack('kick'), 'its cooldown');
+  assert.ok(!run(f, world, secs(0.5), { kick: true }).includes('rejection'), 'not again inside it');
+  // nobody within the kick's reach: no launch at all
+  const m = setup(true);
+  const far = enemy(0, 9.5, 3.6);
+  m.world.enemies.push(far);
+  run(m.f, m.world, secs(R.end + 0.1), { kick: true });
+  assert.ok(!m.world.log.hits.some((h) => h.forceLaunch), 'a kick that misses launches nobody');
+});
+
+test('the REJECTION ends the combo\'s first hit once its blade has passed, never the finisher - not even its recovery', () => {
+  const H = S.combo.hits;
   const { f, world } = setup(true);
   run(f, world, 1, { punch: true });
-  let n = 0;
-  while (f.state === 'punch' && n++ < 300) run(f, world, 1);
-  assert.equal(f.state, 'idle');
-  assert.ok(!f.canAttack('punch') && f.cooldown('punch') > S.cooldowns.punch - 0.05 && f.cooldown('punch') <= S.cooldowns.punch + 1e-9, `cooling ${f.cooldown('punch')}`);
-  run(f, world, secs(S.cooldowns.punch + 0.05));
-  assert.ok(f.canAttack('punch'));
-  world.enemies.push(enemy(0, 3.2));
-  const st = run(f, world, secs(1.6), { kick: true });
-  assert.ok(st.includes('kick'), 'the kick');
-  assert.ok(world.log.hits.some((h) => h.dmg === C.kick.damage), 'the kick\'s own damage');
+  // during the cut's own window: not yet
+  until(f, world, () => f.clipT >= H[0].active[0] + 0.02);
+  assert.ok(!run(f, world, 1, { kick: true }).includes('rejection') || f.clipT > H[0].active[1], 'not mid-blade');
+  until(f, world, () => f.clipT > H[0].active[1] + 0.02 || f.state !== 'combo');
+  assert.ok(run(f, world, 3, { kick: true }).includes('rejection'), 'the ender');
+  // a full string: KICK pressed again and again through the finisher and its recovery starts nothing while it plays
+  const g = setup(true);
+  run(g.f, g.world, 1, { punch: true });
+  until(g.f, g.world, () => g.f.clipT >= 0.2); run(g.f, g.world, 1, { punch: true });
+  until(g.f, g.world, () => g.f.comboIdx === 1);
+  until(g.f, g.world, () => g.f.clipT >= 0.2); run(g.f, g.world, 1, { punch: true });
+  until(g.f, g.world, () => g.f.comboIdx === 2);
+  const seen = [];
+  while (g.f.state === 'combo' && seen.length < 200) { const st = run(g.f, g.world, 1, { kick: true })[0]; seen.push(st === 'combo' ? g.f.clipT : st); }
+  assert.ok(!seen.includes('rejection'), 'never out of the finisher');
+  assert.equal(g.f.state, 'idle', 'the finisher plays out into the stance');
+  assert.ok(seen.some((x) => typeof x === 'number' && x > H[2].cancel), 'pressed through its recovery too');
 });
 
-test('BLOCK while armed: a hold raises the guard (never a roll), release or the time limit lowers it, then its cooldown; a tap is no toggle', () => {
+test('the roll\'s cooldown runs however the roll is left: cut short into the cleave, the next roll waits for it', () => {
+  const R = S.roll;
+  const { f, world } = setup(true);
+  run(f, world, 1, { dodge: true, moveY: 1 }, { moveY: 1 });
+  assert.equal(f.state, 'dodge');
+  until(f, world, () => f.clipT >= R.attackFrom);
+  run(f, world, 1, { punch: true });
+  assert.equal(f.state, 'combo', 'cut short into the cleave');
+  assert.ok(f.dodgeCool > R.cooldown - 0.05, `its cooldown started (${f.dodgeCool.toFixed(2)})`);
+  until(f, world, () => f.clipT >= 0.45);
+  assert.ok(!run(f, world, 2, { dodge: true, moveY: 1 }, { moveY: 1 }).includes('dodge'), 'no second roll inside the cooldown');
+  // and a roll press refused (cooling) never turns into a block, the button held, the stick let go
+  const st = run(f, world, secs(0.4), {}, { dodgeHeld: true });
+  assert.ok(!st.includes('block'), 'not a block');
+});
+
+test('the block\'s cooldown and latch start however the guard is lost - even to a grab from behind', () => {
+  const B = S.block;
+  const { f, world } = setup(true);
+  run(f, world, secs(0.3), { dodge: true }, { dodgeHeld: true });
+  assert.equal(f.state, 'block');
+  f.grabbedBy({ pos: new THREE.Vector3(0, 0, -3) });
+  assert.equal(f.state, 'grabbed');
+  assert.ok(f.blockCool > B.cooldown - 0.05 && f.blockLatch, 'cooling, latched');
+});
+
+test('a sweep primed before its window strikes on the window\'s first frame (a long frame loses nothing); unprimed it only records', () => {
+  // a blade crossing an enemy between the last frame before the window and the first frame inside it
+  const blade = (x) => ({ bladePoints: (a, b) => { a.set(x, 2, 1); b.set(x, 2, 4.5); } });
+  const e = { pos: new THREE.Vector3(0, 0, 3), radius: 0.6, height: 3, alive: true, targetable: true };
+  const hits = [];
+  const world = { enemies: [e], map: { sameLevel: () => true }, hitEnemy: (...a) => hits.push(a) };
+  const self = { pos: new THREE.Vector3(0, 0, 0), facing: 0, dmgMul: 1 };
+  const h = { damage: 10, knockback: 1, lift: 0, pad: 0.3, bottom: 0.4 };
+  const primed = new SweepStrike().begin();
+  primed.prime(blade(-1.2));                       // the frame before the window: the blade to his right
+  primed.step(self, blade(1.2), world, h, false);  // the first frame inside it: the blade has crossed him
+  assert.equal(hits.length, 1, 'primed: struck');
+  hits.length = 0;
+  const cold = new SweepStrike().begin();
+  cold.step(self, blade(1.2), world, h, false);
+  assert.equal(hits.length, 0, 'unprimed: the first frame only records');
+});
+
+test('unequipping mid-move ends the sword move cleanly (no blow without the sword, nothing thrown)', () => {
+  const U = S.slam;
+  const { f, world } = setup(true);
+  world.enemies.push(enemy(0, 4.2));
+  run(f, world, 1, { punch: true, punchHeld: true });
+  until(f, world, () => f.state === 'cataclysm', 60, { punchHeld: true });
+  until(f, world, () => f.clipT >= U.contact - 0.05);
+  f.unequipWeapon();
+  assert.equal(f.state, 'idle');
+  assert.doesNotThrow(() => run(f, world, secs(1)));
+  assert.equal(world.log.hits.length, 0, 'no impact without the sword');
+});
+
+test('DODGE with the stick pushed: the roll toward it - evasive in its window, ~3.2 m of travel, its cooldown; never from hitstun; never turned into a block', () => {
+  const R = S.roll;
+  const { f, world } = setup(true);
+  f.pos.set(0, 0, 0);
+  const st = run(f, world, 2, { dodge: true, moveY: 1 }, { moveY: 1 });
+  assert.equal(st[0], 'dodge', 'the roll');
+  assert.ok(f.weights.GSRoll > 0 || f.inst.actions.GSRoll.time >= 0, 'its clip');
+  until(f, world, () => f.clipT >= (R.invuln[0] + R.invuln[1]) / 2, 120, { moveY: 1 });
+  assert.equal(f.takeHit(30, 0, 9, world), false, 'evaded inside the window');
+  until(f, world, () => f.state !== 'dodge', 120, {});
+  const travelled = Math.hypot(f.pos.x, f.pos.z);
+  assert.ok(travelled > 2.8 && travelled < 3.6, `travelled ${travelled.toFixed(2)} m`);
+  assert.ok(f.pos.z > 2.5, 'toward the stick');
+  assert.ok(f.dodgeCool > R.cooldown - 0.1 && f.dodgeCool <= R.cooldown, 'its cooldown');
+  assert.notEqual(f.state, 'block', 'the roll\'s press never becomes a block');
+  // from hitstun: no roll
+  const h = setup(true);
+  h.f.takeHit(10, 0, 5, h.world);
+  assert.equal(h.f.state, 'hurt');
+  assert.ok(!run(h.f, h.world, 2, { dodge: true, moveY: 1 }, { moveY: 1 }).includes('dodge'), 'never out of hitstun');
+});
+
+test('BLOCK while armed: DODGE held with the stick neutral raises the guard (no roll), release or the time limit lowers it, then its cooldown; a tap is no toggle', () => {
   const B = S.block;
   const { f, world } = setup(true);
   // held: up for as long as the button is down
   const st = run(f, world, secs(1.0), { dodge: true }, { dodgeHeld: true });
-  assert.ok(!st.includes('dodge'), 'no roll while armed');
+  assert.ok(!st.includes('dodge'), 'the stick neutral: no roll');
   assert.equal(st[0], 'block', 'the guard comes up at once');
   assert.equal(f.state, 'block');
   assert.ok(f.weapon.grip === f.weapon.grips.block, 'the block grip');
@@ -158,7 +328,7 @@ test('BLOCK while armed: a hold raises the guard (never a roll), release or the 
   run(f, world, secs(0.2));
   assert.equal(f.state, 'idle');
   assert.ok(f.blockCool > B.cooldown - 0.25 && f.blockCool <= B.cooldown, `cooling ${f.blockCool.toFixed(2)}`);
-  assert.ok(f.dodgeCooldownFrac() > 0.9);
+  assert.equal(f.dodgeCooldownFrac(), 0, 'the button shows the roll ready (the block cools on its own)');
   // held again at once: nothing until the cooldown has run out
   assert.ok(!run(f, world, secs(0.5), { dodge: true }, { dodgeHeld: true }).includes('block'));
   run(f, world, secs(B.cooldown));
@@ -221,9 +391,10 @@ test('the stances ease: the two-handed guard after a blow, back to the shoulder 
   assert.equal(f.stanceW, 0);
   const deltas = [];
   let prev = 0;
-  for (let i = 0; i < secs(2.5); i++) { f.update(dt, { ...idle, ...(i === 0 ? { punch: true } : {}) }, Math.PI, world); deltas.push(Math.abs(f.stanceW - prev)); prev = f.stanceW; }
+  // (the cleave lasts 0.66 s; the guard holds `combatFor` s after it)
+  for (let i = 0; i < secs(1.5); i++) { f.update(dt, { ...idle, ...(i === 0 ? { punch: true } : {}) }, Math.PI, world); deltas.push(Math.abs(f.stanceW - prev)); prev = f.stanceW; }
   assert.ok(f.stanceW > 0.95, `in the guard (${f.stanceW.toFixed(2)})`);
-  assert.ok(f.weapon.grip === f.weapon.grips.default, 'the ready grip');
+  assert.ok(f.weapon.grip === f.weapon.grips.moveset, 'the moveset\'s grip (its clips were baked with the hands there)');
   run(f, world, secs(S.stance.combatFor + 2.5));
   assert.ok(f.stanceW < 0.05, `at rest again (${f.stanceW.toFixed(2)})`);
   assert.ok(f.weapon.grip === f.weapon.grips.rest, 'the resting grip');
@@ -244,7 +415,7 @@ test('INSATIABLE DOMINION while armed: the scream, the aura, sword damage x1.5',
   assert.ok(st.includes('scream') && f.rageT > 0 && f.raging);
   world.enemies.push(enemy(0, 3.2, 3.6));
   run(f, world, secs(2.5), { punch: true });
-  assert.equal(world.log.hits[0].dmg, Math.round(S.light.hits[0].damage * C.rage.damageMul));
+  assert.equal(world.log.hits[0].dmg, Math.round(S.combo.hits[0].damage * C.rage.damageMul));
 });
 
 test('armed, his victory is the raised-sword roar and the results wait for it; unarmed, the scream as before', () => {
@@ -300,21 +471,20 @@ test('walking and running armed he carries the sword in BOTH hands, either stanc
   for (let i = 1; i < w.length; i++) assert.ok(Math.abs(w[i] - w[i - 1]) < 0.2, 'the off hand eases off, no snap');
 });
 
-test('the spin is two-handed from the wind-up to the recovery: the off fist stays on the handle, both arms within reach', () => {
+test('the moveset holds the sword itself: the off hand is put on the handle by IK only while a move blends in, never once its clip has taken over', () => {
   const { f, world } = setup(true);
   run(f, world, secs(0.5));
   f.update(dt, { ...idle, punch: true }, Math.PI, world);
-  let worst = 0, frames = 0, minW = 1;
-  for (let i = 0; i < secs(1.6) && f.state === 'punch'; i++) {
-    f.update(dt, idle, Math.PI, world);
-    if (f.clipT < 0.5) continue; // the off hand travelling onto the handle from the shoulder rest (~0.2 s)
-    frames++; minW = Math.min(minW, f.ikW);
-    worst = Math.max(worst, offFistGap(f));
-    assert.ok(f.holdInfo && f.holdInfo.reachL < 0.99 && f.holdInfo.reachR < 0.99, `both arms within reach, never locked straight, at ${f.clipT.toFixed(2)} (${f.holdInfo && f.holdInfo.reachL.toFixed(2)} / ${f.holdInfo && f.holdInfo.reachR.toFixed(2)})`);
-  }
-  assert.ok(frames > 30, 'the spin played');
-  assert.ok(minW > 0.95, `the off hand never lets go (least weight ${minW.toFixed(2)})`);
-  assert.ok(worst < 0.05, `the off fist on the handle throughout (worst ${worst.toFixed(3)} m)`);
+  const ik = [], baked = [];
+  for (let i = 0; i < secs(0.6) && f.state === 'combo'; i++) { f.update(dt, idle, Math.PI, world); ik.push(!!f.holdInfo); baked.push(!!f.baked); }
+  assert.ok(ik[0], 'blending in: the hold keeps the off hand on the handle');
+  const first = baked.indexOf(true);
+  assert.ok(first > 0 && first < secs(0.25), `the clip takes over within ${(first * dt).toFixed(2)} s`);
+  assert.ok(ik.slice(first).every((x) => !x), 'then no IK at run time');
+  // walking: the carry's two-handed hold is live IK again
+  run(f, world, secs(1.5));
+  run(f, world, secs(0.8), {}, { moveY: 0.4 });
+  assert.ok(!f.baked && f.holdInfo, 'walking: the carry, held by IK');
 });
 
 test('no arm ever stretches: on a scaled rig every arm bone keeps a unit rotation and the rig\'s scale through every armed move', () => {
@@ -330,6 +500,7 @@ test('no arm ever stretches: on a scaled rig every arm bone keeps a unit rotatio
       assert.ok(Math.abs(s.x - 2.75) < 1e-3 && Math.abs(s.y - 2.75) < 1e-3 && Math.abs(s.z - 2.75) < 1e-3, `${label}: ${b.name} world scale ${s.toArray().map((x) => x.toFixed(3))}`);
     }
   };
-  const seq = [['spin', { punch: true }, {}, 2.0], ['run', {}, { moveY: 1 }, 1.0], ['kick', { kick: true }, {}, 1.6], ['block', { dodge: true, dodgeHeld: true }, { dodgeHeld: true }, 1.0], ['slam', { punch: true, punchHeld: true }, { punchHeld: true }, 0.7], ['slam release', {}, {}, 1.6]];
+  const seq = [['combo', { punch: true }, {}, 0.3], ['combo 2', { punch: true }, {}, 0.5], ['combo 3', { punch: true }, {}, 1.2], ['run', {}, { moveY: 1 }, 1.0], ['rejection', { kick: true }, {}, 1.3],
+    ['block', { dodge: true, dodgeHeld: true }, { dodgeHeld: true }, 1.0], ['slam', { punch: true, punchHeld: true }, { punchHeld: true }, 0.7], ['slam on', {}, {}, 1.6], ['roll', { dodge: true, moveY: 1 }, { moveY: 1 }, 0.9]];
   for (const [label, first, held, s] of seq) for (let i = 0; i < secs(s); i++) { f.update(dt, { ...idle, ...held, ...(i === 0 ? first : {}) }, Math.PI, world); if (i % 6 === 0) check(`${label} ${i}`); }
 });

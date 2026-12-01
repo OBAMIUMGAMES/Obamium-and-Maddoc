@@ -31,6 +31,8 @@ const CARRIED = new Set(['grabbed', 'thrown']);
  */
 export const ATTACK_OF_STATE = Object.freeze({
   punch: 'punch', kick: 'kick', grab: 'grab', slam: 'slam', uppercut: 'uppercut', special: 'special', scream: 'special',
+  // DREADNOUGHT's greatsword moveset: a combo string, CATACLYSM SLAM, WARLORD'S REJECTION
+  combo: 'punch', cataclysm: 'uppercut', rejection: 'kick',
 });
 const NO_HIT = Object.freeze({ landed: false, killed: false });
 const tmpC = new THREE.Vector3();
@@ -92,7 +94,7 @@ export class ClipFighter extends Fighter {
     this.poseBlend = null; // ragdoll pose -> get-up clip blend
     this.weights = Object.fromEntries(channels.map((n) => [n, n === 'Idle' ? 1 : 0]));
     const A = inst.actions;
-    const loops = new Set(['Run', 'Walk', ...Object.keys(cfg.breathLoops || {})]); // play on their own, looping
+    const loops = new Set(['Run', 'Walk', ...Object.keys(cfg.breathLoops || {}), ...(cfg.loopClips || [])]); // play on their own, looping
     for (const n of channels) {
       const a = A[n];
       if (!a) throw new Error(`${kind}: no action "${n}"`);
@@ -484,7 +486,7 @@ export class ClipFighter extends Fighter {
    * scaled by mass and hitstun, or a launch into a knockdown. A killing blow is a knockout.
    * @returns {{landed:boolean, killed:boolean}}
    */
-  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false) {
+  vsReceive(dmg, dirX, dirZ, knock, lift, stun, world, heavy = false, unblockable = false, forceLaunch = false) {
     const V = this.vs;
     if (!this.alive || !V) return NO_HIT;
     const carried = this.carried;
@@ -508,7 +510,8 @@ export class ClipFighter extends Fighter {
     const m = V.knockMul;
     this.vel.x = dirX * knock * m; this.vel.z = dirZ * knock * m;
     if (dirX || dirZ) this.facing = Math.atan2(-dirX, -dirZ); // turns into the blow
-    if (lift * m >= V.launchFrom || (!this.onGround && lift > 0)) {
+    // (a launcher - WARLORD'S REJECTION's kick - sends any body it can move flying, however heavy)
+    if (lift * m >= V.launchFrom || (!this.onGround && lift > 0) || (forceLaunch && lift > 0 && m > 0)) {
       this.vsLetGo();
       this.vel.y = Math.max(this.vel.y * 0.3, lift * m);
       this.onGround = false;

@@ -209,9 +209,10 @@ export function weaponQuat(aim, roll, out = new THREE.Quaternion()) {
  * the hand's grip point to `spec.palm` (the rig's own frame, its units) by arm IK, then the hand turned so
  * the weapon in `socket` points its +Y (the blade) along `spec.aim`, its flat side rolled by `spec.roll`
  * (rad about the blade); three passes, since the fist's offset turns with the hand. `spec.pole`: the
- * direction the elbow bends toward. `w` blends the result over the rig's current pose.
+ * direction the elbow bends toward. `w` blends the result over the rig's current pose. `spec.ik`: options for the
+ * natural hand IK (armIk.js naturalHandIK - e.g. elbowUp 0 for a body turned over, where "up" is not his up).
  * @param {Object<string,THREE.Object3D>} bones short names
- * @param {{side?:string, palm:number[], aim:number[], roll?:number, pole?:number[]}} spec
+ * @param {{side?:string, palm:number[], aim:number[], roll?:number, pole?:number[], ik?:object}} spec
  * @param {{position:THREE.Vector3, quaternion:THREE.Quaternion}} socket the grip's socket (hand space)
  * @param {THREE.Object3D} [root] the rig's root (its frame is the spec's); default: the hips' ancestor
  * @param {number} [w]
@@ -258,7 +259,7 @@ export function poseArmForWeapon(bones, spec, socket, root = null, w = 1, inset 
   const qHand = qWeapon.multiply(_q.copy(socket.quaternion).invert()); // weapon = hand * socket
   const saved = w < 1 ? saveArmPose(arm) : null;
   // with the arm's rest (spec.rest, armRest): the elbow's swing and the forearm's roll chosen for the least wrist twist
-  if (spec.rest && pole) naturalHandIK(arm[0], arm[1], hand, point, target, qHand, pole, spec.rest);
+  if (spec.rest && pole) naturalHandIK(arm[0], arm[1], hand, point, target, qHand, pole, spec.rest, spec.ik);
   else placeHandIK(arm[0], arm[1], hand, point, target, qHand, pole);
   if (saved) blendArmPose(arm, saved, w);
   if (spec.offHand && socket.off && spec.def) offHandToGrip(bones, hand, socket, socket.secondary ?? spec.def.grip.secondary, spec.def, w, [], spec.def.offHand);
@@ -510,7 +511,7 @@ export function holdTwoHanded(weapon, bones, w, st = {}) {
       for (const [, k] of order) {
         const phi = (k / 16) * Math.PI * 2;
         const q = _hq4.setFromAxisAngle(axis, phi).multiply(qL);
-        const r = naturalHandIK(armL[0], armL[1], armL[2], off.centre, P2, _hq3.copy(q), pole, st.restL);
+        const r = naturalHandIK(armL[0], armL[1], armL[2], off.centre, P2, _hq3.copy(q), pole, st.restL, st.ik);
         const fore = t.copy(armL[2].getWorldPosition(WL)).sub(armL[1].getWorldPosition(EL)).normalize();
         const bend = Math.acos(Math.max(-1, Math.min(1, fore.dot(tgt.copy(aH).applyQuaternion(q).normalize()))));
         const cost = Math.max(0, bend - 0.8) * 2 + Math.max(...r.twist.map(Math.abs)) * 0.5 + 0.15 * Math.min(phi, Math.PI * 2 - phi);
@@ -595,6 +596,11 @@ export class SweepStrike {
   /** A new swing: nothing struck yet, no previous blade position. */
   begin() { this.hit.clear(); this.prev = null; return this; }
   /**
+   * Keep the blade's place without striking (the frames before a blow's window): the window's first frame then
+   * sweeps from it, so a long frame (a slow device) loses no part of the window.
+   */
+  prime(weapon) { weapon.bladePoints(this.p0, this.p1); this.prev = true; return this; }
+  /**
    * @param {object} self the attacker (pos, facing, dmgMul)
    * @param {Weapon} weapon
    * @param {object} world enemies, map, hitEnemy
@@ -620,7 +626,8 @@ export class SweepStrike {
         const l = Math.hypot(dx, dz);
         if (l < 0.05) { dx = Math.sin(self.facing); dz = Math.cos(self.facing); } else { dx /= l; dz /= l; }
         const mul = self.dmgMul ?? 1;
-        world.hitEnemy(e, Math.round(h.damage * mul), dx, dz, h.knockback, h.lift, heavy ? 0.6 : 0.4, heavy);
+        // (the swing gives its own hit-stop, shake and sound: the world adds none - `ownFeedback`)
+        world.hitEnemy(e, Math.round(h.damage * mul), dx, dz, h.knockback, h.lift, heavy ? 0.6 : 0.4, heavy, { forceLaunch: !!h.forceLaunch, ownFeedback: true });
         hits++;
       }
     }

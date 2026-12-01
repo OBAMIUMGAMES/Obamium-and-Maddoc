@@ -290,6 +290,8 @@ export function buildTerraces() {
     activate(scene) { scene.fog = fog; scene.background = fogColor; group.visible = true; },
     deactivate() { group.visible = false; },
     groundHeight(x, z) { const h = terraceHeight(x, z, L); return Number.isNaN(h) ? 0 : h; },
+    /** What the ground is made of (src/js/groundImpact.js): the terraces, their staircase and floor are stone. */
+    surfaceAt() { return 'stone'; },
     resolve(px, pz, nx, nz, radius, y, ground) { return terraceResolve(px, pz, nx, nz, radius, y, ground, L); },
     waypoint(from, to) { return terraceWaypoint(from, to, L); },
     /** true when two points are on the same terrace (attacks never reach between levels) */

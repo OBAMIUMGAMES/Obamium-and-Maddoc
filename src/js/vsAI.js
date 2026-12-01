@@ -15,6 +15,10 @@
  *  - wall avoidance, stuck detection, a penalty for repeating the same attack
  * Inputs assume camYaw = 0 (stickFor).
  *
+ * GreatswordAI — the same CPU driving DREADNOUGHT's GREATSWORD moveset (VS MODE's WITH SWORD): combo strings
+ * followed up on a hit confirm, WARLORD'S REJECTION up close and as a string's ender, CATACLYSM SLAM on a committed
+ * opponent, rolls and the BLOCK against what it sees coming, at the blade's distance (GREATSWORD_AI).
+ *
  * SuperTahuCounter — SUPER TAHU's own controller, never the ordinary AI. PASSIVE_WAITING: he stands,
  * calmly facing the opponent, and presses nothing — ever. ATTACK_DETECTED: the first blow that lands
  * on him (or a grab closing on him) pins the attacker. ULTIMATE_COUNTER: he turns on him and performs
@@ -45,19 +49,35 @@ export function stickFor(yaw, mag) {
 }
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
-/** States in which a fighter is attacking (before its blow lands, for the strikes). */
-const ATTACKING = new Set(['punch', 'kick', 'uppercut', 'charge', 'grab', 'special', 'slam', 'jumpSquat']);
+/** States in which a fighter is attacking (before its blow lands, for the strikes and the greatsword's moves). */
+const ATTACKING = new Set(['punch', 'kick', 'uppercut', 'charge', 'grab', 'special', 'slam', 'jumpSquat', 'combo', 'cataclysm', 'rejection']);
 const STRIKES = new Set(['punch', 'kick', 'uppercut']);
 /** CPU options that are attacks (the rest is movement). */
 const ATTACK_KINDS = new Set(['punch', 'heavy', 'kick', 'grab', 'slam', 'special']);
+
+/**
+ * Where one of DREADNOUGHT's greatsword moves stands, from its frame data (CONFIG.<fighter>.sword, clip s):
+ * 'attack' while the blade (or the REJECTION's kick) has still to pass, 'recover' once it has; null in any other
+ * state. Each hit of a combo string is a blow of its own: attack, recovery, then the next hit if it chains.
+ */
+export function swordPhase(f) {
+  const W = f.cfg && f.cfg.sword;
+  if (!W) return null;
+  switch (f.state) {
+    case 'combo': { const h = W.combo.hits[f.comboIdx] || W.combo.hits[0]; return f.clipT <= h.active[1] ? 'attack' : 'recover'; }
+    case 'cataclysm': return f.hitDone ? 'recover' : 'attack'; // hitDone: the blade has met the ground
+    case 'rejection': return f.clipT <= W.rejection.kick.active[1] ? 'attack' : 'recover';
+    default: return null;
+  }
+}
 
 /** Whether fighter f is (still) winding up or delivering an attack. */
 export function isAttacking(f) {
   if (!ATTACKING.has(f.state)) return false;
   if (STRIKES.has(f.state) && f.hitDone) return false;
   if (f.state === 'grab' && f.grabPhase && f.grabPhase !== 'reach') return false;
-  if (f.state === 'charge') return true;
-  return true;
+  const sw = swordPhase(f);
+  return sw ? sw === 'attack' : true;
 }
 /** How fast fighter f is moving toward fighter g (m/s; negative: away). */
 export function closingSpeed(f, g) {
@@ -65,15 +85,24 @@ export function closingSpeed(f, g) {
   return (f.vel.x * dx + f.vel.z * dz) / d;
 }
 
-/** Opponent states an evasive roll is worth spending on (heavy blows, grabs, specials). */
 /** An opponent on the floor (knocked down, getting up): a safe moment for a self-buff. */
 const FLOORED_STATES = new Set(['ragdoll', 'rollover', 'down', 'getup']);
-const HEAVY_STATES = new Set(['uppercut', 'charge', 'kick', 'grab', 'special', 'slam', 'scream']);
+/** Opponent states an evasive roll is worth spending on (heavy blows, grabs, specials, the greatsword's slam and REJECTION). */
+const HEAVY_STATES = new Set(['uppercut', 'charge', 'kick', 'grab', 'special', 'slam', 'scream', 'cataclysm', 'rejection']);
+
+/** Whether fighter f's attack is a heavy one (worth a roll): the heavy states, and the greatsword combo's finisher. */
+export function isHeavyAttack(f) {
+  if (HEAVY_STATES.has(f.state)) return true;
+  if (f.state !== 'combo' || !f.cfg || !f.cfg.sword) return false;
+  const h = f.cfg.sword.combo.hits[f.comboIdx];
+  return !!(h && h.heavy);
+}
 
 /** Whether fighter f is in a recovery a counterattack can punish. */
 export function isRecovering(f) {
   if (STRIKES.has(f.state) && f.hitDone) return true;
   if (f.state === 'grab' && f.grabPhase === 'miss') return true;
+  if (swordPhase(f) === 'recover') return true; // a greatsword move whose blade (or kick) has passed
   // the ENERGY OVERFLOW activation: a long emote, blows land on it (it is not interrupted, but hurts)
   return f.state === 'hurt' || f.state === 'launched' || f.state === 'overflow';
 }
@@ -87,13 +116,15 @@ export function movesOf(f, buttons) {
   // an armed fighter's regular and heavy attacks are its weapon's (punchCfg / heavyCfg), and it may have no grab
   const P = f.punchCfg ? f.punchCfg() : c.punch, H = f.heavyCfg ? f.heavyCfg() : c.uppercut;
   const A = f.armedMoves || null;
+  // armed with the greatsword, KICK is WARLORD'S REJECTION: the cut, then the kick he steps into
+  const R = A && c.sword ? c.sword.rejection : null;
   const punchReach = Math.max(...P.hits.map((h) => h.reach));
   const lunge = c.track ? Math.max(0, c.track.lunge - 0.6) : 0;
   return {
-    punch: { reach: punchReach, hits: P.hits.length },
+    punch: { reach: punchReach, hits: P.hits.length }, // armed: the combo string's hits (three)
     heavy: H ? { reach: H.reach } : null,
     // the flying kick carries its kicker forward before it lands
-    kick: B.kick && c.kick ? { reach: c.kick.reach + (c.rootMotion && c.rootMotion.includes('Kick') ? 1.5 : 0) } : null,
+    kick: B.kick && c.kick ? { reach: R ? Math.max(R.slash.reach, R.kick.reach) : c.kick.reach + (c.rootMotion && c.rootMotion.includes('Kick') ? 1.5 : 0) } : null,
     // the grab's reach from the grabber's centre to the target's body (grabAssist: select is body to body)
     grab: B.grab && c.grab && !(A && A.grab === false) ? { reach: c.grab.assist ? c.grab.assist.select + c.radius : c.grab.range } : null,
     special: B.special ? (c.rage ? 'rage' : 'meter') : null,
@@ -208,7 +239,7 @@ export class CombatAI {
     if (attacking && !this.foeWasAttacking) this.foeAttackId++;
     this.foeWasAttacking = attacking;
     this.mem.push({
-      t: this.t, x: F.pos.x, z: F.pos.z, state: F.state, attacking, recovering: isRecovering(F),
+      t: this.t, x: F.pos.x, z: F.pos.z, state: F.state, attacking, recovering: isRecovering(F), heavy: isHeavyAttack(F),
       attackId: this.foeAttackId, airborne: !F.onGround, invuln: F.invuln > 0, hp: F.hp / F.maxHp,
       closing: closingSpeed(F, this.self),
     });
@@ -265,15 +296,12 @@ export class CombatAI {
     const dir = this.avoidWalls(toFoe + side * ((P.spacing || 0) > 0.5 ? Math.PI - 0.45 : Math.PI / 2 + 0.35));
     // the roll carries a body far: a fighter that keeps its distance (a counter-puncher) rolls away from
     // heavy blows and grabs, and side-steps light ones so it stays close enough to punish the miss
-    const heavy = HEAVY_STATES.has(seen.state);
-    // a held guard (the greatsword block) answers the attack instead of a roll: up now, down once the blow has passed
+    const heavy = seen.heavy;
+    // a held guard answers the attack instead of a roll: up now, down once the blow has passed
+    // (the armed warlord's own CPU, GreatswordAI, mixes the guard with his roll)
     if (this.moves.block && !breakOut) {
       if (S.blockReady === false) return;
-      this.press('dodge'); this.input.dodgeHeld = true;
-      this.guardStart = this.t;
-      this.guardUntil = this.t + 0.45 + (heavy ? 0.5 : 0) + this.rng() * 0.35;
-      this.stats.block++;
-      this.intent = { kind: 'wait', at: this.t, until: this.t + 0.2 };
+      this.raiseGuard(heavy);
       return;
     }
     const roll = breakOut || (canDodge && (heavy || (P.spacing || 0) <= 0.5));
@@ -288,6 +316,18 @@ export class CombatAI {
     this.intent = { kind: 'evade', at: this.t, until: this.t + ((P.spacing || 0) > 0.5 ? 0.55 : 0.38), dir };
     if (this.moves.jump && this.rng() < P.jump) this.press('jump');
     this.stats.evade++;
+  }
+
+  /**
+   * BLOCK (a held guard): DODGE pressed and held with the stick neutral, kept down while the blow is still coming
+   * (update: a reaction time late), let go a moment after it has passed - longer for a heavy one.
+   */
+  raiseGuard(heavy) {
+    this.press('dodge'); this.input.dodgeHeld = true;
+    this.guardStart = this.t;
+    this.guardUntil = this.t + 0.45 + (heavy ? 0.5 : 0) + this.rng() * 0.35;
+    this.stats.block++;
+    this.intent = { kind: 'wait', at: this.t, until: this.t + 0.2 };
   }
 
   // ---------------------------------------------------------------- decisions
@@ -507,6 +547,243 @@ export class CombatAI {
 
   press(key) { this.input[key] = true; if (key === 'punch') this.input.punchHeld = false; }
   stick(yaw, mag) { const [x, y] = stickFor(yaw, mag); this.input.moveX = x; this.input.moveY = y; }
+}
+
+/**
+ * The armed CPU's numbers (DREADNOUGHT WITH SWORD): these defaults, overridden key by key by the profile's `armed`
+ * block (CONFIG.vs.ai['dreadnought:greatsword'].armed). The moveset's own frame data, reaches and cooldowns are read
+ * from the fighter (CONFIG.dreadnought.sword), never copied here.
+ */
+export const GREATSWORD_AI = Object.freeze({
+  holdDist: 5.2,                    // m, centre to centre, held while not attacking: the tip of the cleave (reach 5.0 m)
+  chain2: 1,                        // a first hit that landed goes on to the second (unless the REJECTION ends it)
+  chain3: 0.6,                      // a second hit that landed goes on to the executioner's finisher (else the REJECTION)
+  ender: 0.25,                      // a first hit that landed is ended by the REJECTION instead (when it is ready)
+  kickDist: 3.5,                    // m: an opponent inside this is kicked away (the REJECTION: room for the blade)
+  slamDist: Object.freeze([4, 8]),  // m: the CATACLYSM SLAM's band, against a committed opponent
+  roll: Object.freeze({ grab: 0.8, heavy: 0.5, light: 0.1 }), // a blow it answers: the share answered by a roll (else BLOCK)
+  confirm: Object.freeze([0.04, 0.16]), // s after its blade has passed before the follow-up press (the hit confirm)
+});
+
+/** The opponent cannot be struck now: on the floor, getting up, flying, held or pinned. */
+const OUT_OF_PLAY = new Set(['ragdoll', 'rollover', 'down', 'getup', 'launched', 'thrown', 'grabbed', 'pinned']);
+/** Opponent moves that hold him for a while, with no roll out of them before they end: openings for the slam. */
+const LONG_MOVES = new Set(['special', 'overflow', 'scream', 'dodge']);
+
+/**
+ * DREADNOUGHT WITH SWORD's CPU (CONFIG.vs.ai['dreadnought:greatsword']): the universal CPU - its perception and
+ * reaction time, virtual controller, movement, variety, WARLORD RAGE - driving the GREATSWORD moveset with the same
+ * buttons, windows and cooldowns as a player (src/js/dreadnought.js; design/greatsword-moveset.md):
+ *  - spacing: holds `holdDist` (5.2 m, the tip of the blade) while not attacking; backs out from inside it
+ *  - THE COMBO (SWORD taps): a string at the blade's reach. Each hit is watched until its blade has passed; one that
+ *    landed is followed up a hit confirm later (`confirm`), inside its queue window: the second hit always (`chain2`)
+ *    unless the REJECTION ends it (`ender`); after the second, the finisher (`chain3`, 60%) or else the REJECTION
+ *    when it is ready. A whiff ends the string
+ *  - WARLORD'S REJECTION (KICK): an opponent inside `kickDist` (3.5 m) is kicked away; and as a string's ender
+ *  - CATACLYSM SLAM (SWORD held 0.35 s): an opponent `slamDist` (4-8 m) away who is committed - recovering, in
+ *    hitstun, in a long move or a roll - never one on the floor or getting up (untouchable then)
+ *  - defence: a blow it sees is answered (profile `dodge`) by a roll away or to the side - grabs mostly, heavy blows
+ *    half the time, light ones rarely (`roll`) - or by the BLOCK held until it has passed; whichever is available
+ * Without the sword in hand it is the universal CPU. Nothing here reads the opponent's inputs or timers.
+ */
+export class GreatswordAI extends CombatAI {
+  reset() {
+    super.reset();
+    // chain: follow-up SWORD presses (finisher: those for the third hit); ender: REJECTIONs ending a string; whiff: hits that missed
+    Object.assign(this.stats, { chain: 0, finisher: 0, ender: 0, whiff: 0 });
+  }
+
+  /** The armed numbers in force: GREATSWORD_AI under the profile's `armed` block (read again when the profile changes). */
+  get g() {
+    if (this.gOf !== this.p) {
+      const A = (this.p && this.p.armed) || {};
+      this.gOf = this.p;
+      this.gNow = { ...GREATSWORD_AI, ...A, roll: { ...GREATSWORD_AI.roll, ...(A.roll || {}) } };
+    }
+    return this.gNow;
+  }
+
+  /** The greatsword is in his hand: its moveset is in force (else he fights as the universal CPU). */
+  get withSword() { return !!(this.self.armed && this.self.cfg.sword); }
+  /** An attack of `kind` may start (its cooldown over, the move not running): what the player's press needs too. */
+  ready(kind) { const S = this.self; return !S.canAttack || S.canAttack(kind); }
+  /** The opponent (as seen) can be struck: not invulnerable, not in the air, not on the floor or getting up. */
+  hittable(seen) { return !seen.invuln && !seen.airborne && !OUT_OF_PLAY.has(seen.state); }
+  /** The opponent (as seen) is committed: recovering, in hitstun, or in a long move or a roll he cannot leave. */
+  committed(seen) { return !OUT_OF_PLAY.has(seen.state) && (seen.recovering || seen.state === 'hurt' || LONG_MOVES.has(seen.state)); }
+  /** Centre distance at which the string's first hit (the cleave) reaches the opponent's body. */
+  comboRange() { return this.self.cfg.sword.combo.hits[0].reach + this.foe.radius; }
+  /** Centre distance at which the REJECTION reaches him (its cut, or the kick he steps into). */
+  kickReach() { const R = this.self.cfg.sword.rejection; return Math.max(R.slash.reach, R.kick.reach) + this.foe.radius; }
+  /** Armed, the distance held is the blade's: `holdDist`. */
+  prefDist(opening, pressure) { return this.withSword ? this.g.holdDist : super.prefDist(opening, pressure); }
+
+  // ---------------------------------------------------------------- reactions
+  /**
+   * A newly perceived attack in reach (once per attack), answered as often as the profile's `dodge` says: a roll away
+   * or to the side (`roll`: grabs mostly, heavy blows half the time, light ones rarely) or the BLOCK, whichever the
+   * fighter allows now - the roll: its cooldown over, from a free stance or a move's roll-cancel point, never from
+   * hitstun; the BLOCK: its cooldown over, from a free stance. Nothing it is doing is cancelled otherwise.
+   */
+  react(seen, free) {
+    if (!this.withSword) return super.react(seen, free);
+    if (!seen.attacking || seen.attackId === this.reactedTo) return;
+    this.reactedTo = seen.attackId;
+    const S = this.self, G = this.g, rng = this.rng;
+    if (this.seenDist(seen) > this.foeReach + S.radius + 1.2) return;
+    if (rng() >= this.p.dodge * (1 + (1 - S.hp / S.maxHp) * 0.4)) return;
+    const canRoll = !!(S.canRoll && S.canRoll());
+    const canBlock = !!S.blockReady && S.onGround && (S.armedFree ? S.armedFree() : free);
+    if (!canRoll && !canBlock) return;
+    const grab = seen.state === 'grab', heavy = !grab && !!seen.heavy;
+    const share = grab ? G.roll.grab : heavy ? G.roll.heavy : G.roll.light;
+    if (canRoll && (!canBlock || rng() < share)) {
+      // away from him, to one side (bent off the wall): sideways out of a grab's line, diagonally back out of a heavy arc
+      const toFoe = Math.atan2(seen.x - S.pos.x, seen.z - S.pos.z);
+      const side = rng() < 0.5 ? 1 : -1;
+      const dir = this.avoidWalls(toFoe + side * (grab ? Math.PI / 2 + 0.35 : Math.PI - 0.6));
+      this.press('dodge');
+      this.stick(dir, 1);
+      this.stats.dodge++;
+      this.intent = { kind: 'roll', at: this.t, dir };
+      return;
+    }
+    this.raiseGuard(heavy || grab);
+  }
+
+  // ---------------------------------------------------------------- decisions
+  /** Score the armed options - the string, the REJECTION, the slam, RAGE, movement at the blade's distance - and start the best. */
+  decide(seen) {
+    if (!this.withSword) return super.decide(seen);
+    const S = this.self, P = this.p, G = this.g, C = this.common, rng = this.rng;
+    const dist = this.seenDist(seen);
+    const hpS = S.hp / S.maxHp, hpF = seen.hp;
+    const pressure = Math.min(1, this.calm * C.pressureRamp);
+    const threat = seen.attacking && dist < this.foeReach + S.radius + 0.6;
+    const opening = seen.recovering;
+    const pref = this.prefDist(opening, pressure);
+    const reach = this.comboRange();
+    const agg = Math.min(1.6, P.aggression * (1 + 0.5 * (1 - hpF)) * (1 - P.defense * (1 - hpS) * 0.6) + pressure * 0.6);
+    const U = {};
+    // movement: the blade's distance - in from further out, back out from inside it (the deeper, the more), round him at it
+    U.approach = dist > pref + 0.4 ? agg * clamp01((dist - pref) / 5) + 0.12 + pressure * 0.3 : 0;
+    U.retreat = (dist < pref - 1 ? 0.3 + P.retreat + 0.3 * clamp01((pref - 1 - dist) / 2) : P.retreat * 0.15) + (threat ? P.defense * 0.8 * (1.25 - hpS) : 0) - pressure * 0.4;
+    U.circle = P.moveFreq * (Math.abs(dist - pref) < 1 ? 0.55 : 0.2) * (1 - pressure * 0.7);
+    if (opening && dist > reach) { U.approach += P.counter * 0.5; U.circle *= 0.3; }
+    U.wait = 0.06 + (1 - P.aggression) * 0.12 - pressure * 0.3;
+    if (this.hittable(seen)) {
+      const punish = opening ? P.counter : 0;
+      const wary = threat ? (1 - P.aggression) * 0.45 : 0;
+      // THE COMBO: a string at the blade's reach
+      if (dist <= reach && this.ready('punch')) U.punch = agg * (0.3 + P.combo * 0.6) + punish * 0.7 - wary;
+      // WARLORD'S REJECTION: an opponent inside kickDist is kicked away (room for the blade)
+      if (dist < G.kickDist && this.ready('kick')) U.kick = agg * (0.35 + (P.closeKick || 0) * 0.9) + punish * 0.4;
+      // CATACLYSM SLAM: a committed opponent in its band (the impact lands ~4.2 m ahead and strikes 4.5 m round it)
+      if (dist >= G.slamDist[0] && dist <= G.slamDist[1] && this.committed(seen) && this.ready('uppercut')) U.heavy = agg * (0.4 + P.heavy * 1.2) + 0.25;
+    }
+    // WARLORD RAGE: a self-buff when the fight is on (about to engage, not under attack)
+    if (this.moves.special === 'rage' && S.specialReady && dist < pref + 10 && !threat && this.ready('special')) U.special = P.special * 1.45;
+    // variety: an attack used among the last few is less attractive; and no endless retreating
+    for (const k of this.history) if (U[k] !== undefined && k !== 'special') U[k] -= C.repeatPenalty * 0.6;
+    if (this.lastAttack && U[this.lastAttack] !== undefined) U[this.lastAttack] -= C.repeatPenalty * 0.4;
+    if (this.lastKind === 'retreat' && this.repeat >= 2) U.retreat -= 0.5;
+    let best = 'wait', bu = -Infinity;
+    for (const [k, u] of Object.entries(U)) {
+      const v = u + (rng() - 0.5) * 0.16;
+      if (v > bu) { bu = v; best = k; }
+    }
+    this.start(best, seen, dist, pref);
+  }
+
+  /** Press what starts option `kind`: 'punch' the string (a SWORD tap), 'heavy' the slam (SWORD held); the rest as the universal CPU. */
+  begin(kind) {
+    if (!this.withSword) return super.begin(kind);
+    switch (kind) {
+      case 'punch':
+        this.press('punch');
+        this.intent = { kind: 'string', at: this.t, idx: -1, hp: this.foe.hp, next: null, pressAt: 0 };
+        this.lastAttack = 'punch';
+        return;
+      case 'heavy':
+        this.press('punch'); this.input.punchHeld = true;
+        this.intent = { kind: 'cataclysm', at: this.t };
+        this.lastAttack = 'heavy';
+        return;
+      default: super.begin(kind); // the REJECTION (KICK), WARLORD RAGE, movement
+    }
+  }
+
+  /** Carry on: the string's follow-ups, SWORD held through the slam's plant, the stick kept on a roll until it starts. */
+  execute(seen) {
+    if (!this.withSword) return super.execute(seen);
+    const S = this.self, I = this.intent, inp = this.input;
+    switch (I.kind) {
+      case 'string':
+        inp.punchHeld = false;
+        this.runString(seen);
+        return;
+      case 'cataclysm':
+        // held until it commits (slam.hold s); meanwhile the stick aims the plant at him, under the roll's threshold
+        inp.punchHeld = true;
+        if (S.state === 'charge') this.stick(Math.atan2(seen.x - S.pos.x, seen.z - S.pos.z), 0.3);
+        if (S.state === 'cataclysm' || (S.state !== 'charge' && this.t - I.at > 0.1) || this.t - I.at > 1) { inp.punchHeld = false; this.intent = { kind: 'busy', at: this.t }; }
+        return;
+      case 'roll':
+        // the press waits in the buffer until the roll starts: the stick stays on its direction (DODGE with the stick
+        // neutral is the BLOCK)
+        inp.punchHeld = false;
+        if (S.state !== 'dodge' && this.t - I.at < 0.4) this.stick(I.dir, 1);
+        else this.intent = { kind: 'wait', at: this.t, until: this.t };
+        return;
+      default: super.execute(seen);
+    }
+  }
+
+  /**
+   * The string in progress. Each hit is watched until its blade has passed: one that landed (the opponent's health
+   * dropped) is followed up a hit confirm later (`confirm`: inside the hit's queue window, never on the frame it
+   * opens); one that missed ends the string. Over, or the REJECTION has taken over: the next decision.
+   */
+  runString(seen) {
+    const S = this.self, I = this.intent, G = this.g;
+    if (S.state !== 'combo') {
+      if (S.state === 'rejection') { this.intent = { kind: 'busy', at: this.t }; return; } // the ender
+      if (this.t - I.at > 0.25) this.afterAttack();
+      return;
+    }
+    const idx = S.comboIdx, h = S.cfg.sword.combo.hits[idx];
+    if (idx !== I.idx) { I.idx = idx; I.hp = this.foe.hp; I.next = null; } // a new hit: does it land?
+    if (I.next === null && S.clipT > h.active[1]) {
+      const landed = this.foe.hp < I.hp;
+      if (!landed) this.stats.whiff++;
+      I.next = this.followUp(idx, landed, seen) || 'none';
+      I.pressAt = this.t + G.confirm[0] + this.rng() * (G.confirm[1] - G.confirm[0]);
+    }
+    if ((I.next === 'punch' || I.next === 'kick') && this.t >= I.pressAt) {
+      this.press(I.next);
+      if (I.next === 'punch') { this.stats.chain++; if (idx === 0) this.stats.combo++; else this.stats.finisher++; }
+      else { this.stats.ender++; this.lastAttack = 'kick'; this.history.push('kick'); if (this.history.length > 3) this.history.shift(); }
+      I.next = 'pressed';
+    }
+  }
+
+  /**
+   * What follows hit `idx` of the string: 'punch' (the next hit), 'kick' (the REJECTION as its ender) or null (the
+   * string ends). A whiff ends it and the finisher never chains; after the first hit, the second (`chain2`) unless
+   * the REJECTION ends it (`ender`, when it is ready and reaches him); after the second, the finisher (`chain3`) or
+   * else the REJECTION when it is ready and reaches him.
+   */
+  followUp(idx, landed, seen) {
+    const G = this.g, rng = this.rng;
+    if (!landed || idx >= this.self.cfg.sword.combo.hits.length - 1) return null;
+    const kickOk = this.ready('kick') && this.seenDist(seen) <= this.kickReach();
+    if (idx === 0) {
+      if (kickOk && rng() < G.ender) return 'kick';
+      return rng() < G.chain2 ? 'punch' : null;
+    }
+    if (rng() < G.chain3) return 'punch';
+    return kickOk ? 'kick' : null;
+  }
 }
 
 /** SUPER TAHU's counter states. */

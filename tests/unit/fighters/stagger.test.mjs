@@ -57,19 +57,19 @@ test('the chain ends with a breather: after chainMax blows in a row the next one
   assert.equal(f.takeHit(10, 0, 5, w), true, 'then blows land again');
 });
 
-test('the slam keeps him in its recovery tail (no action starts), then its long cooldown; a tap mid-recovery does nothing', () => {
+test('CATACLYSM SLAM holds him until its roll-cancel point (presses before it start nothing), then its long cooldown', () => {
   const f = fakeDreadnought(), w = world(f);
   arm(f);
-  const U = f.cfg.sword.heavy, C = f.cfg.sword.cooldowns;
+  const U = f.cfg.sword.slam, C = f.cfg.sword.cooldowns;
   f.update(dt, { ...idle, punch: true, punchHeld: true }, Math.PI, w);
   for (let i = 0; i < secs(U.hold + 0.1); i++) f.update(dt, { ...idle, punchHeld: true }, Math.PI, w);
-  assert.equal(f.state, 'uppercut');
-  // at the clip's end the state is still the slam (the recovery), whatever is pressed
-  while (f.clipT < U.end) run(f, w, 1);
-  let tail = 0;
-  while (f.state === 'uppercut' && tail < 200) { run(f, w, 1, { punch: true, kick: true }); tail++; }
-  assert.ok(Math.abs(tail * dt - U.recover) < 0.1, `a recovery of ${(tail * dt).toFixed(2)} s`);
-  assert.equal(f.state, 'idle');
+  assert.equal(f.state, 'cataclysm');
+  // until `rollFrom` nothing pressed starts anything
+  let n = 0;
+  while (f.clipT < U.rollFrom - 0.02 && n++ < 300) { run(f, w, 1, { punch: true, kick: true }); assert.equal(f.state, 'cataclysm', `held at ${f.clipT.toFixed(2)}`); }
+  // then it plays out (or is cut short), and its cooldown runs from there
+  while (f.state === 'cataclysm' && n++ < 400) run(f, w, 1);
+  assert.notEqual(f.state, 'cataclysm');
   assert.ok(f.cool.uppercut > C.uppercut - 0.1 && f.cool.uppercut <= C.uppercut, 'the slam cooling for a long while');
   assert.ok(!f.canAttack('uppercut'));
 });
