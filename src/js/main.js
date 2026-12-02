@@ -55,6 +55,7 @@ import { BossEncounter } from './bossEncounter.js';
 import { UltimateSystem } from './ultimate/ultimateSystem.js';
 import { createUltimateKit, arenaBounds } from './ultimate/hostKit.js';
 import { registerCineFx } from './ultimate/cineFx.js';
+import { registerGalaxyFx } from './ultimate/galaxyFx.js';
 import { buildPlanetScene } from './ultimate/planetScene.js';
 import { registerSpaceVictory } from './ultimate/spaceVictory.js';
 import { animateOnly as ultAnimateOnly, react as ultReact, boneOf as ultBoneOf, weaponOf as ultWeaponOf } from './ultimate/bodies.js';
@@ -105,7 +106,12 @@ const input = createInput(document.body);
 const ultimates = new UltimateSystem(cfg.ultimates);
 const ultKit = createUltimateKit({ scene, camera, renderer, audio, reticle });
 registerCineFx(ultimates, { scene, camera, renderer, fx, fire, map: () => G.map, bounds: () => arenaBounds(G.map) });
-/** INFERNO SLAM's space scene: built when a match that can use it starts (or at the ultimate), freed after its result. */
+// TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its own effects (the green impacts, the barrage, the pillar of light)
+registerGalaxyFx(ultimates, { scene, fx, fire, map: () => G.map, bounds: () => arenaBounds(G.map), sound: (n, p) => audio.cine(n, p), armsCfg: () => cfg.toaku.galaxy.arms });
+/**
+ * The space scene (INFERNO SLAM's planet; SUPER GALAXY MACHINEGUN IMPACT shows the same planet, intact): built when a
+ * match that can use it starts (or at the ultimate), kept between uses within the match, freed when the match ends.
+ */
 let planetView = null;
 function planetScene() {
   if (!planetView) {
@@ -117,7 +123,7 @@ function planetScene() {
   }
   return planetView;
 }
-ultimates.registerScene('planet', Object.assign(() => planetScene(), { preload: () => { planetScene(); } }));
+ultimates.registerScene('planet', Object.assign(() => { const v = planetScene(); v.reset(); return v; }, { preload: () => { planetScene(); } }));
 /** Free the space scene unless a cinematic or its result is still showing it. */
 function releasePlanet() { if (planetView && !ultimates.running) planetView.dispose(); }
 /** The match is over: the space scene and the fighters' auras freed. */
@@ -132,7 +138,7 @@ function warmUltimates(fighters) {
   const able = fighters.filter((f) => f && ultimates.available(f).length);
   if (!able.length) return false;
   for (const f of able) ultimates.prepare(f);
-  const show = [...(ultimates.warmEffects ? ultimates.warmEffects() : []), fire.warmTarget(), ...able.flatMap((f) => ultKit.warmAura(f))];
+  const show = [...(ultimates.warmEffects ? ultimates.warmEffects() : []), ...(ultimates.warmGalaxy ? ultimates.warmGalaxy() : []), fire.warmTarget(), ...able.flatMap((f) => ultKit.warmAura(f)), ...able.flatMap((f) => (f.warmGalaxy ? f.warmGalaxy() : []))];
   for (const o of show) o.visible = true;
   try { renderer.compile(scene, camera); } catch (e) { console.warn('[ultimate] warm-up', e); }
   for (const o of show) o.visible = false;
@@ -234,17 +240,18 @@ const world = {
   onWeapon(f) { if (f === G.player) applyWeaponHud(f); },
   attackersActive() { let n = 0; for (const e of G.enemies) if (e.alive && e.attacking) n++; return n; },
   hitEnemy(e, dmg, dx, dz, knock, lift, stun, heavy, rapid = false) {
-    if (ultimates.suppressHits(G.player)) return; // a cinematic ultimate plays: only its own damage events land
+    if (ultimates.suppressHits(G.player)) return 0; // a cinematic ultimate plays: only its own damage events land
     const c = e.center(hitPos);
     // (`rapid` true: one of a rapid volley; an object carries a blow's options - VS's unblockable / forceLaunch - and
-    // is an ordinary blow here)
-    const quick = rapid === true;
+    // is an ordinary blow here. A cinematic ultimate's blow brings its own sparks (`ownSparks`) and feeds no meter of
+    // the fighter's (`noCredit`: its damage is its own, not ENERGY OVERFLOW's or WARLORD RAGE's))
+    const quick = rapid === true, opt = rapid && typeof rapid === 'object' ? rapid : null;
     const killed = e.receiveHit(dmg, dx, dz, knock, lift, stun, world, quick);
-    fx.sparks(c, quick ? 4 : heavy ? 22 : 12, quick ? 0xc8ffd0 : 0xffd27a, heavy ? 12 : 8);
+    if (!(opt && opt.ownSparks)) fx.sparks(c, quick ? 4 : heavy ? 22 : 12, quick ? 0xc8ffd0 : 0xffd27a, heavy ? 12 : 8);
     // a boss shows what it really took (one hit is capped)
     const dealt = e.boss ? e.lastHitDamage : dmg;
     fx.damageNumber(c.setY(c.y + 0.6), dealt >= 999 ? 'BURN' : dealt, heavy ? 'big' : quick ? 'small' : '');
-    if (G.player && G.player.onDealtDamage) G.player.onDealtDamage(Math.min(dealt, 999)); // DREADNOUGHT's WARLORD RAGE meter
+    if (!(opt && opt.noCredit) && G.player && G.player.onDealtDamage) G.player.onDealtDamage(Math.min(dealt, 999)); // DREADNOUGHT's WARLORD RAGE meter
     // (a blow that gives its own hit-stop, shake and sound - the greatsword's swings and shockwave: `ownFeedback` -
     // gets none from here: each blow's hit-stop is its own, never doubled)
     if (!quick && !(rapid && rapid.ownFeedback)) {
@@ -253,7 +260,10 @@ const world = {
       world.shake(heavy ? cfg.feel.shakeHeavy * 0.6 : cfg.feel.shakeLight);
     }
     if (killed) onKill(e);
+    return dealt;
   },
+  /** SUPER GALAXY MACHINEGUN IMPACT was pressed with nobody in reach: a word on the screen (nothing was spent). */
+  onUltimateRefused(f, why) { if (f === G.player && (why === 'range' || why === 'answered')) banner('NO TARGET IN RANGE', 'info'); },
   onCombo(n) {
     G.bestCombo = Math.max(G.bestCombo, n);
     const el = $('#combo');
@@ -693,7 +703,7 @@ function banner(text, kind) {
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { el.className = kind; }, 1600);
 }
-const hud = { hp: $('#hp-fill'), hpLag: $('#hp-lag'), meter: $('#meter'), meterLabel: $('#meter-label'), sp: $('#btn-special'), of: $('#btn-overflow'), punch: $('#btn-punch'), kick: $('#btn-kick'), grab: $('#btn-grab'), dodge: $('#btn-dodge'), lock: $('#btn-lock'), lockUi: $('#lock-ui'), wave: $('#wave'), score: $('#score'), left: $('#left'), boss: $('#boss-fill'), combo: $('#combo') };
+const hud = { hp: $('#hp-fill'), hpLag: $('#hp-lag'), meter: $('#meter'), meterLabel: $('#meter-label'), sp: $('#btn-special'), of: $('#btn-overflow'), gx: $('#btn-galaxy'), gxFill: $('#galaxy-fill'), gxWrap: $('#galaxy-wrap'), punch: $('#btn-punch'), kick: $('#btn-kick'), grab: $('#btn-grab'), dodge: $('#btn-dodge'), lock: $('#btn-lock'), lockUi: $('#lock-ui'), wave: $('#wave'), score: $('#score'), left: $('#left'), boss: $('#boss-fill'), combo: $('#combo') };
 let hpLag = 1;
 /** Last values written to the DOM: the HUD only touches an element when its value changes. */
 const shown = {};
@@ -725,6 +735,7 @@ function updateHud(dt) {
     put('raging', p.rageT > 0, (v) => { hud.meter.classList.toggle('raging', v); hud.sp.classList.toggle('raging', v); });
     put('rageSecs', p.rageT > 0 ? Math.ceil(p.rageT) : 0, (v) => { hud.meterLabel.textContent = v ? `${rosterOf(G.charId).meterLabel} · ${v}s` : rosterOf(G.charId).meterLabel; });
   }
+  if (p.ultCharge !== undefined) galaxyHud(p, put, hud);
   // KICK / GRAB / DODGE: their cooldowns (enforced by the combat logic) shown on the buttons
   updateCooldownButtons(p, put, hud);
   // LOCK-ON: lit while a target is held; the switch arrows shown, dimmed when nobody else is in range
@@ -744,6 +755,16 @@ function updateHud(dt) {
   if (G.tonuaRef) put('boss', Math.round((G.tonuaRef.hp / G.tonuaRef.maxHp) * 200) / 200, (v) => { hud.boss.style.transform = `scaleX(${Math.max(0, v)})`; });
   put('comboOn', p.comboTimer > 0, (v) => { if (!v) hud.combo.style.opacity = 0; });
 }
+/**
+ * TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its named gauge under his bars and the GALAXY button's ring (its own charge,
+ * not MACHINEGUN IMPACT's), lit and pulsing once full. Shared by the horde and VS MODE's player HUD.
+ */
+function galaxyHud(p, put, H) {
+  const f = p.ultChargeFrac;
+  put('gxFill', Math.round(f * 200) / 200, (v) => { H.gxFill.style.transform = `scaleX(${v})`; H.gx.style.setProperty('--fill', v * 360 + 'deg'); });
+  put('gxReady', f >= 1, (v) => { H.gx.classList.toggle('ready', v); H.gxWrap.classList.toggle('ready', v); });
+}
+
 /**
  * A fighter's portrait frame next to a health bar: his head portrait (rendered from his model at load),
  * or, until there is one, his emblem (an SVG symbol) or card portrait.
@@ -787,12 +808,15 @@ function configureHud(c, f = null) {
   document.body.classList.toggle('has-grab', !!B.grab);
   document.body.classList.toggle('has-dodge', !!B.dodge);     // its own DODGE button (the JUMP slot when he cannot jump)
   document.body.classList.toggle('has-overflow', !!B.overflow); // TOAKU: ENERGY OVERFLOW
+  document.body.classList.toggle('has-galaxy', !!B.galaxy);     // TOAKU: SUPER GALAXY MACHINEGUN IMPACT
   document.body.classList.toggle('no-special', !B.special);
   document.body.classList.toggle('no-jump', !B.jump);         // DREADNOUGHT: a grounded heavyweight
   document.body.classList.toggle('has-charge', !!cfg[c.id].uppercut); // hold PUNCH to charge
   document.body.classList.remove('raging', 'overflowing');
   hud.meter.classList.remove('raging', 'overflowing', 'ready'); hud.sp.classList.remove('raging');
   hud.of.classList.remove('ready', 'active');
+  hud.gx.classList.remove('ready'); hud.gxWrap.classList.remove('ready');
+  if (B.galaxy) { hud.gx.innerHTML = `<svg class="ic"><use href="#${B.galaxyIcon}"></use></svg><span>${B.galaxy}</span>`; $('#galaxy-label').textContent = B.galaxyLabel || B.galaxy; }
   if (B.overflow) hud.of.innerHTML = `<svg class="ic"><use href="#${B.overflowIcon}"></use></svg><span>${B.overflow}</span>`;
   if (B.jump) $('#btn-jump').innerHTML = `<svg class="ic"><use href="#${B.jumpIcon}"></use></svg><span>${B.jump}</span>`;
   if (B.special) $('#btn-special').innerHTML = `<svg class="ic"><use href="#${B.specialIcon}"></use></svg><span>${B.special}</span>`;
@@ -933,11 +957,23 @@ const hordeHost = {
     if (a === G.player) {
       const was = t.alive;
       const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
-      world.hitEnemy(t, amount, dx / l, dz / l, ev.knock ?? 0, ev.lift ?? 0, ev.stun ?? 0.6, true);
-      return { dealt: amount, killed: was && !t.alive };
+      // (the cinematic gives every blow its own hit-stop, shake, sound and sparks, and they feed no meter)
+      const dealt = world.hitEnemy(t, amount, dx / l, dz / l, ev.knock ?? 0, ev.lift ?? 0, ev.stun ?? 0.6, true, { ownFeedback: true, ownSparks: ev.feedback === 'own', noCredit: true });
+      return { dealt: dealt ?? amount, killed: was && !t.alive };
     }
     if (t === G.player && t.takeHit) { t.takeHit(amount, a.pos.x, a.pos.z, world); return { dealt: amount, killed: !t.alive }; }
     return { dealt: 0, killed: false };
+  },
+  /**
+   * Sent flying on the way out of a cinematic (a `free` event's launch), by each body's own system: a robot still
+   * standing is launched, one already dying flies off in its death; a boss (too heavy to knock back) is thrown into
+   * his fall all the same, shorter.
+   */
+  launch(a, t, L) {
+    const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
+    if (t.alive && !t.boss && t.receiveHit) { t.receiveHit(0, dx / l, dz / l, L.speed, L.lift, 0.8, world); return; }
+    const km = t.boss ? 0.45 : t.knockMul || 1;
+    if (t.vel) { t.vel.set((dx / l) * L.speed * km, L.lift * km, (dz / l) * L.speed * km); t.onGround = false; t.pos.y += 0.05; }
   },
   /** The guaranteed defeat: through the horde's own kill (score, kills), whatever a boss's per-hit cap says. */
   defeat(a, t) {
@@ -1357,6 +1393,7 @@ const vsMode = createVsMode({
   ultimates, ultKit, releaseUltimateResources: releaseUltimates, warmUltimates,
   available: (c) => assetsReady && available(c),
   createFighter, setScreen, setMap, hideShowcases, configureHud, banner, flash, reticle, playCinematic, weaponHud: applyWeaponHud,
+  galaxyHud: (p, put) => galaxyHud(p, put, hud),
   clearHorde: () => { if (G.player || G.enemies.length) clearWorld(); endIntroUi(); },
   toTitle,
   setMode: (m) => { G.mode = m; },
@@ -1390,7 +1427,7 @@ window.addEventListener('keydown', (e) => {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), camScript = new THREE.Vector3(), menuLook = new THREE.Vector3();
-const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
+const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
 const NO_CAM = { distance: 1, height: 1, look: 1 }; // fighters without their own camera framing
 let titleT = 0;
 
@@ -1773,7 +1810,7 @@ window.__game = {
   step(frames = 1, inp = {}, fps = 60) {
     for (let i = 0; i < frames; i++) {
       const tickInput = { ...idleInput, ...inp };
-      if (i > 0) { tickInput.punch = false; tickInput.kick = false; tickInput.grab = false; tickInput.jump = false; tickInput.dodge = false; tickInput.special = false; tickInput.overflow = false; tickInput.lock = false; tickInput.lockPrev = false; tickInput.lockNext = false; tickInput.pickup = false; }
+      if (i > 0) { tickInput.punch = false; tickInput.kick = false; tickInput.grab = false; tickInput.jump = false; tickInput.dodge = false; tickInput.special = false; tickInput.overflow = false; tickInput.ultimate = false; tickInput.lock = false; tickInput.lockPrev = false; tickInput.lockNext = false; tickInput.pickup = false; }
       if (G.mode === 'title') stepShowcase(1 / fps, true);
       else stepMode(1 / fps, tickInput);
     }

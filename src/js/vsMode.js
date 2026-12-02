@@ -429,15 +429,18 @@ export function createVsMode(d) {
   const uiHooks = {
     hit(attacker, target, info) {
       const fx = d.fx, at = info.at;
-      fx.sparks(at, info.rapid ? 4 : info.heavy ? 22 : 12, info.rapid ? 0xc8ffd0 : 0xffd27a, info.heavy ? 12 : 8);
+      // (a cinematic ultimate's blow with its own sparks, hit-stop, shake and sound: `own`)
+      if (!info.own) fx.sparks(at, info.rapid ? 4 : info.heavy ? 22 : 12, info.rapid ? 0xc8ffd0 : 0xffd27a, info.heavy ? 12 : 8);
       if (info.dealt > 0) fx.damageNumber(tmp.set(at.x, at.y + 0.6, at.z), Math.round(info.dealt), info.heavy ? 'big' : info.rapid ? 'small' : '');
-      if (!info.rapid) {
+      if (!info.rapid && !info.own) {
         d.audio.hit(info.heavy);
         env.hitStop(info.heavy ? cfg.feel.hitStopHeavy : cfg.feel.hitStop);
         env.shake(info.heavy ? cfg.feel.shakeHeavy * 0.6 : cfg.feel.shakeLight);
       }
       if (m) { const i = m.fighters.indexOf(attacker); if (i >= 0) { m.stats.hits[i]++; m.stats.damage[i] += info.dealt || 0; } }
     },
+    /** SUPER GALAXY MACHINEGUN IMPACT pressed with the opponent out of reach: a word for the player (nothing spent). */
+    ultimateRefused(f, why) { if (m && m.type === 'pvc' && m.fighters[0] === f && why === 'range') d.banner('NO TARGET IN RANGE', 'info'); },
     combo(f, n) {
       if (!m || n < 2) return;
       const el = $('#combo'), i = m.fighters.indexOf(f);
@@ -564,7 +567,7 @@ export function createVsMode(d) {
   // ------------------------------------------------------------------ HUD
   const hudEls = [0, 1].map((i) => {
     const s = $(`#vs-side-${i}`);
-    return { s, name: s.querySelector('.vs-name'), tag: s.querySelector('.vs-tag'), fill: s.querySelector('.vs-hp .fill'), lag: s.querySelector('.vs-hp .lag'), res: s.querySelector('.vs-res'), resFill: s.querySelector('.vs-res i'), resLabel: s.querySelector('.vs-res span'), emb: s.querySelector('.vs-emb'), img: s.querySelector('.vs-emb img'), use: s.querySelector('.vs-emb use') };
+    return { s, name: s.querySelector('.vs-name'), tag: s.querySelector('.vs-tag'), fill: s.querySelector('.vs-hp .fill'), lag: s.querySelector('.vs-hp .lag'), res: s.querySelector('.vs-res'), resFill: s.querySelector('.vs-res i'), resLabel: s.querySelector('.vs-res span'), ult: s.querySelector('.vs-ult'), ultFill: s.querySelector('.vs-ult i'), emb: s.querySelector('.vs-emb'), img: s.querySelector('.vs-emb img'), use: s.querySelector('.vs-emb use') };
   });
   const shown = {};
   const put = (k, v, fn) => { if (shown[k] !== v) { shown[k] = v; fn(v); } };
@@ -589,6 +592,9 @@ export function createVsMode(d) {
       const hasRes = !c.vs.counter;
       e.res.style.display = hasRes ? '' : 'none';
       e.resLabel.textContent = c.meterLabel;
+      // TOAKU: his SUPER GALAXY MACHINEGUN IMPACT charge, named, under it
+      e.ult.style.display = m.fighters[i] && m.fighters[i].ultCharge !== undefined ? '' : 'none';
+      e.ult.classList.remove('ready');
     });
     $('#vs-cam').textContent = `CAM: ${camModeOf().toUpperCase()}`;
   }
@@ -609,6 +615,10 @@ export function createVsMode(d) {
         const secs = f.overflowT > 0 ? Math.ceil(f.overflowT) : 0;
         put(`ofs${i}`, secs, (v) => { e.resLabel.textContent = v ? `${rosterOf(m.ids[i]).meterLabel} · ${v}s` : rosterOf(m.ids[i]).meterLabel; });
       }
+      if (f.ultCharge !== undefined) {
+        const u = f.ultChargeFrac;
+        put(`ult${i}`, Math.round(u * 200) / 200, (v) => { e.ultFill.style.transform = `scaleX(${v})`; e.ult.classList.toggle('ready', v >= 1); });
+      }
       if (f.rageT !== undefined) {
         const secs = f.rageT > 0 ? Math.ceil(f.rageT) : 0;
         put(`rage${i}`, secs, (v) => { e.res.classList.toggle('raging', v > 0); e.resLabel.textContent = v ? `${rosterOf(m.ids[i]).meterLabel} · ${v}s` : rosterOf(m.ids[i]).meterLabel; });
@@ -627,6 +637,7 @@ export function createVsMode(d) {
         put('ofActive', p.overflowT > 0 || p.state === 'overflow', (v) => of.classList.toggle('active', v));
       }
       put('spReady', p.specialReady !== undefined ? p.specialReady : mf >= 1, (v) => sp.classList.toggle('ready', v));
+      if (p.ultCharge !== undefined && d.galaxyHud) d.galaxyHud(p, put);
       put('spRaging', !!(p.rageT > 0), (v) => sp.classList.toggle('raging', v));
       updateCooldownButtons(p, put, cdButtons);
       put('lockOn', !!lock.target, (v) => { lockEls.btn.classList.toggle('on', v); lockEls.ui.classList.toggle('on', v); });

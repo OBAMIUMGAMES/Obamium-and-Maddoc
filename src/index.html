@@ -25,6 +25,14 @@
         <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".7"/>
         <path d="M27 9L15 26h8l-3 13 13-18h-8z" fill="currentColor"/>
       </symbol>
+      <!-- SUPER GALAXY MACHINEGUN IMPACT: a fist with four arms of energy fanning out behind it, in a ring of stars -->
+      <symbol id="i-galaxy" viewBox="0 0 48 48">
+        <g fill="currentColor" opacity=".55"><circle cx="6" cy="10" r="1.6"/><circle cx="42" cy="9" r="1.4"/><circle cx="44" cy="36" r="1.6"/><circle cx="5" cy="38" r="1.3"/><circle cx="24" cy="3" r="1.2"/></g>
+        <g stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"><path d="M17 20L7 13M31 20l10-7M16 28L6 33M32 28l10 5"/></g>
+        <rect x="16" y="15" width="16" height="17" rx="5" fill="currentColor"/>
+        <path d="M16 24h16M21 15v9M27 15v9" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/>
+        <circle cx="24" cy="24" r="20.5" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>
+      </symbol>
       <!-- TARGET LOCK-ON: a crosshair; and the switch arrows -->
       <symbol id="i-lock" viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="4"/>
@@ -118,6 +126,8 @@
         <div class="bar hp"><div id="hp-lag"></div><div id="hp-fill"></div><i class="ticks"></i></div>
         <span id="heal-pop" aria-hidden="true"></span>
         <div class="bar meter-wrap"><div id="meter"></div><span id="meter-label">ENERGY OVERFLOW</span></div>
+        <!-- TOAKU: SUPER GALAXY MACHINEGUN IMPACT's own charge, named -->
+        <div class="bar galaxy-wrap" id="galaxy-wrap"><div id="galaxy-fill"></div><span id="galaxy-label">SUPER GALAXY MGI</span></div>
       </div>
     </div>
     <div id="wave-panel"><small>WAVE</small><div id="wave">01</div></div>
@@ -126,9 +136,9 @@
     <div id="bossbar"><div class="name">TONUA</div><div class="bar"><div id="boss-fill"></div></div></div>
     <!-- VS MODE (src/js/vsMode.js): both fighters' health and resource bars -->
     <div id="vs-bars" aria-hidden="true">
-      <div class="vs-side l vs-theme" id="vs-side-0"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><span class="vs-heal"></span></div></div>
+      <div class="vs-side l vs-theme" id="vs-side-0"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><div class="vs-ult"><i></i><span>SUPER GALAXY MGI</span></div><span class="vs-heal"></span></div></div>
       <div class="vs-mid-tag">VS</div>
-      <div class="vs-side r vs-theme" id="vs-side-1"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><span class="vs-heal"></span></div></div>
+      <div class="vs-side r vs-theme" id="vs-side-1"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><div class="vs-ult"><i></i><span>SUPER GALAXY MGI</span></div><span class="vs-heal"></span></div></div>
     </div>
     <button id="vs-cam" class="chip-btn">CAM: DYNAMIC</button>
     <div id="combo"></div>
@@ -146,6 +156,7 @@
       <button id="btn-special" class="act"><svg class="ic"><use href="#i-mgi"></use></svg><span>MACHINEGUN<br>IMPACT</span></button>
       <button id="btn-dodge" class="act"><svg class="ic"><use href="#i-dodge"></use></svg><span>DODGE</span></button>
       <button id="btn-overflow" class="act"><svg class="ic"><use href="#i-overflow"></use></svg><span>OVERFLOW</span></button>
+      <button id="btn-galaxy" class="act" aria-label="super galaxy machinegun impact"><svg class="ic"><use href="#i-galaxy"></use></svg><span>GALAXY</span></button>
       <button id="btn-jump" class="act"><svg class="ic"><use href="#i-jump"></use></svg><span>JUMP</span></button>
       <button id="btn-kick" class="act"><svg class="ic"><use href="#i-kick"></use></svg><span>KICK</span></button>
       <button id="btn-grab" class="act"><svg class="ic"><use href="#i-grab"></use></svg><span>GRAB</span></button>

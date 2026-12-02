@@ -40,7 +40,7 @@ export function rngFrom(seed = 1) {
 
 /** A blank input frame (nothing pressed). */
 export function idleInput() {
-  return { moveX: 0, moveY: 0, camDX: 0, punch: false, punchHeld: false, kick: false, grab: false, jump: false, dodge: false, dodgeHeld: false, special: false, overflow: false };
+  return { moveX: 0, moveY: 0, camDX: 0, punch: false, punchHeld: false, kick: false, grab: false, jump: false, dodge: false, dodgeHeld: false, special: false, overflow: false, ultimate: false };
 }
 
 /** Stick values that make a fighter updated with camYaw = 0 head for world yaw `yaw`. */
@@ -193,7 +193,7 @@ export class CombatAI {
    */
   update(dt, active = true) {
     const inp = this.input, S = this.self, F = this.foe;
-    inp.moveX = 0; inp.moveY = 0; inp.punch = false; inp.kick = false; inp.grab = false; inp.jump = false; inp.dodge = false; inp.special = false; inp.overflow = false;
+    inp.moveX = 0; inp.moveY = 0; inp.punch = false; inp.kick = false; inp.grab = false; inp.jump = false; inp.dodge = false; inp.special = false; inp.overflow = false; inp.ultimate = false;
     inp.dodgeHeld = false;
     if (!active || !S.alive || !F.alive) { inp.punchHeld = false; this.guardUntil = -1; return inp; }
     // its own ENERGY OVERFLOW activation plays out: no commands until it is over
@@ -203,6 +203,14 @@ export class CombatAI {
     this.trackCalm(dt);
     const seen = this.seen;
     const free = this.isFree();
+    // SUPER GALAXY MACHINEGUN IMPACT (TOAKU, its charge full): pressed soon after the opponent comes within its reach
+    // (the fighter's own button: the framework judges it) - never against Super Tahu, whose counter answers any blow
+    if (free && S.ultReady && F.alive && !F.vsCounter && S.cfg.galaxy && this.seenDist(seen) <= S.cfg.galaxy.cpuRange && this.rng() < dt * 4) {
+      inp.ultimate = true;
+      this.intent = { kind: 'busy', at: this.t };
+      this.stats.ultimate = (this.stats.ultimate || 0) + 1;
+      return inp;
+    }
     this.react(seen, free);
     // the guard held: the button stays down while the opponent is still swinging (a reaction time late), at
     // most until guardUntil, never past the block's own limit (the fighter drops it); then it is let go

@@ -119,7 +119,8 @@ export class ClipFighter extends Fighter {
     this.comboTimer = Math.max(0, this.comboTimer - dt);
     if (this.comboTimer === 0) this.combo = 0;
     for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] = Math.max(0, this.cool[k] - dt);
-    if (this.state !== 'special' && this.alive) this.meter = addMeter(this.meter, cfg.special.meterPassive * dt, cfg.special.meterMax);
+    // (the meters stand still while his own cinematic ultimate plays: its seconds are not play)
+    if (this.state !== 'special' && this.alive && !this.ultimate) this.gainMeter(cfg.special.meterPassive * dt);
     this.tick(dt);
     if (this.vs && VS_STATES.has(this.state)) { this.vsStep(dt, world); return; } // VS: not in control
     if (this.vs && this.state === 'dead' && this.ragdoll) { this.vsFall(dt, world); return; } // knocked out
@@ -353,9 +354,19 @@ export class ClipFighter extends Fighter {
     return hits;
   }
 
+  /**
+   * MACHINEGUN IMPACT's meter gains `g` (clamped to its max). Every gain goes through here - the passive charge, hits
+   * landed, blows taken - so a fighter can feed another charge from the very same gains (`onMeterGain`: TOAKU's
+   * SUPER GALAXY MACHINEGUN IMPACT fills at a share of them).
+   */
+  gainMeter(g) {
+    this.meter = addMeter(this.meter, g, this.cfg.special.meterMax);
+    if (this.onMeterGain) this.onMeterGain(g);
+  }
+
   /** Hits feed the special meter and the combo counter. */
   registerHits(n, world) {
-    this.meter = addMeter(this.meter, this.cfg.special.meterPerHit * n, this.cfg.special.meterMax);
+    this.gainMeter(this.cfg.special.meterPerHit * n);
     this.combo += n;
     this.comboTimer = 2.2;
     world.onCombo(this.combo);
@@ -375,10 +386,10 @@ export class ClipFighter extends Fighter {
       const g = this.guardHit(dmg, fromX - this.pos.x, fromZ - this.pos.z, !!(opts && opts.heavy), !!(opts && opts.unblockable), world);
       if (g >= 0) { this.invuln = this.cfg.hurtInvuln * 0.6; world.onPlayerHurt(g); return true; }
     }
-    const r = applyDamage(this.hp, dmg);
+    const r = applyDamage(this.hp, dmg, this.hpFloor || 0);
     this.hp = r.hp;
     this.invuln = this.cfg.hurtInvuln;
-    this.meter = addMeter(this.meter, this.cfg.special.meterPerHurt, this.cfg.special.meterMax);
+    this.gainMeter(this.cfg.special.meterPerHurt);
     const dx = this.pos.x - fromX, dz = this.pos.z - fromZ, d = Math.hypot(dx, dz) || 1;
     this.vel.x += (dx / d) * 3; this.vel.z += (dz / d) * 3;
     if (!this.armored()) this.stagger();
@@ -482,8 +493,11 @@ export class ClipFighter extends Fighter {
   // Another fighter's blows and grabs reach this fighter only in VS MODE (its VS world routes them
   // here); horde enemies still go through takeHit. Nothing below runs unless `this.vs` is set.
 
-  /** Held in a grip or flying from a throw: damage only, no stagger. */
-  get carried() { return CARRIED.has(this.state); }
+  /**
+   * Held in a grip or flying from a throw - or held by a cinematic ultimate's barrage (`cineHeld`): damage only,
+   * no stagger, no knockback, no invulnerability between blows.
+   */
+  get carried() { return CARRIED.has(this.state) || !!this.cineHeld; }
 
   /**
    * A blow from the opponent. Misses while invulnerable (dodge, specials, getting up) and on a fighter
@@ -504,13 +518,13 @@ export class ClipFighter extends Fighter {
       const g = this.guardHit(dmg, -dirX, -dirZ, heavy, unblockable, world, knock * V.knockMul);
       if (g >= 0) { this.invuln = Math.max(this.invuln, V.hurtInvuln * 0.6); return { landed: true, killed: !this.alive, dealt: g, blocked: true }; }
     }
-    const r = applyDamage(this.hp, dmg);
+    const r = applyDamage(this.hp, dmg, this.hpFloor || 0);
     this.hp = r.hp;
     this.hurtK = 1;
     if (r.killed) { this.vsKnockout(dirX, dirZ, Math.max(lift, 4)); return { landed: true, killed: true, dealt: dmg }; }
     if (carried) return { landed: true, killed: false, dealt: dmg };
     this.invuln = Math.max(this.invuln, V.hurtInvuln);
-    this.meter = addMeter(this.meter, this.cfg.special.meterPerHurt, this.cfg.special.meterMax);
+    this.gainMeter(this.cfg.special.meterPerHurt);
     if (this.armored() || this.state === 'pinned' || this.state === 'victory') return { landed: true, killed: false, dealt: dmg };
     const m = V.knockMul;
     this.vel.x = dirX * knock * m; this.vel.z = dirZ * knock * m;

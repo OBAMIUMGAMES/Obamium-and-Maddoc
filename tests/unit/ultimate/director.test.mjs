@@ -200,3 +200,48 @@ test('the camera is never left inside a scenery obstacle', () => {
   const r = Math.hypot(d.camera.position.x - pillar.x, d.camera.position.z - pillar.z);
   assert.ok(r >= pillar.r + 0.3 - 1e-6, `pushed out of the pillar (${r.toFixed(2)} m from its axis)`);
 });
+
+test('regression: a shot after a bone close-up frames its own subject at its focus height, not at the bone rule\'s', () => {
+  // Arrange: two fighters; a close-up on the attacker's head bone, then a two-shot of both
+  const a = subject(3.6, 0, 0, 0), t = subject(3.6, 0, 2, Math.PI);
+  const head = new THREE.Vector3(0, 3.2, 0);
+  const ctx = { attacker: a, targets: [t], boneOf: (f, n, out) => { out.copy(head); return true; } };
+  const d = new CameraDirector({ rng: seeded(3) }).begin(cam());
+  d.play({ dur: 1, subject: { bone: 'Head', of: 'attacker' }, view: 'front', fit: 2 }, ctx);
+  d.update(dt, ctx);
+  // Act
+  d.play({ dur: 1, subject: 'midpoint', view: 'left', fit: 0.8, focus: 0.5, cut: true }, ctx);
+  d.update(dt, ctx);
+  // Assert: the look point sits at half the pair's height (1.8 m), not near the ground
+  assert.ok(Math.abs(d.look.y - 1.8) < 0.05, `look height ${d.look.y.toFixed(2)} m`);
+});
+
+test('a shot asking for its room turns away from a wall that would push the camera in; without it, it stays put', () => {
+  // Arrange: a stretch of wall 3 m off the subject's left side (within 0.5 rad of it) blocks the camera there only
+  const s = subject(3.6, 0, 0, 0);
+  const reach = (px, pz, yaw, maxD) => (Math.abs(Math.atan2(Math.sin(yaw - Math.PI / 2), Math.cos(yaw - Math.PI / 2))) < 0.5 ? Math.min(maxD, 3) : maxD);
+  const ctx = { attacker: s, targets: [], reach };
+  // Act
+  const plain = frame({ subject: 'attacker', view: 'left', fit: 0.6 }, ctx);
+  const roomy = frame({ subject: 'attacker', view: 'left', fit: 0.6, room: 0.75 }, ctx);
+  // Assert
+  const dist = (d) => Math.hypot(d.pos.x - d.look.x, d.pos.z - d.look.z);
+  assert.equal(plain.occYaw, 0);
+  assert.ok(dist(plain) <= 3.01, 'pushed in against the wall');
+  assert.notEqual(roomy.occYaw, 0, 'turned to an angle with room');
+  const ideal = (3.6 / 0.6) / (2 * Math.tan((58 * Math.PI) / 360)); // fit 0.6 of the frame at the 58 deg lens
+  assert.ok(Math.abs(dist(roomy) - ideal) < 0.05, `its distance kept (${dist(roomy).toFixed(2)} of ${ideal.toFixed(2)} m)`);
+});
+
+test('reverse shot: behind the target, off to its side, looking at the attacker\'s face - the target never counts as blocking', () => {
+  // Arrange: the attacker at the origin facing +z, the target 2 m in front of him facing back
+  const a = subject(3.6, 0, 0, 0), t = subject(3.6, 0, 2, Math.PI);
+  const occluders = () => [a, t].map((f) => ({ x: f.pos.x, z: f.pos.z, y0: 0, y1: f.height, r: f.radius, ref: f }));
+  // Act
+  const d = frame({ subject: 'attacker', view: 'reverse', side: 0.4, dist: 0.6, pitch: 4, focus: 0.84 }, { attacker: a, targets: [t], occluders });
+  // Assert
+  assert.equal(d.occYaw, 0, 'not turned away: the near body frames the shot');
+  assert.ok(d.pos.z > t.pos.z + 1, `behind the target (z ${d.pos.z.toFixed(2)})`);
+  assert.ok(Math.abs(d.pos.x) > 1, 'off to its side');
+  assert.ok(Math.abs(d.look.y - 3.6 * 0.84) < 0.01 && Math.abs(d.look.z) < 0.01, 'at the attacker\'s face');
+});

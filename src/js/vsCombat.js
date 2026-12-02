@@ -100,6 +100,7 @@ export function makeVsWorld(env, self, other, match, hooks = {}) {
     onSpecialImpact: (p) => { if (env.ultimates && env.ultimates.owns(p)) { env.ultimates.signal(p, 'impact'); return; } call('specialImpact', p, world); },
     onRage: (on) => call('rage', self, on),
     onOverflow: (phase) => call('overflow', self, phase),
+    onUltimateRefused: (f, why) => call('ultimateRefused', f, why),
     onPlayerHeal: (n) => call('heal', self, n),
     onPlayerHurt: (d) => call('hurt', self, d),
     onPlayerDead: () => match.ko(self),

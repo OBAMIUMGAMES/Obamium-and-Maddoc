@@ -178,9 +178,11 @@ test('INFERNO SLAM is Super Tahu\'s alone, and planetary destruction / the space
   const live = Object.entries(CONFIG.ultimates).filter(([k, d]) => !k.startsWith('_') && d.enabled !== false);
   const special = live.filter(([, d]) => d.outcome && d.outcome.type === 'special');
   assert.deepEqual(special.map(([k]) => k), ['infernoSlam']);
+  // (another ultimate may show the same planet - SUPER GALAXY MACHINEGUN IMPACT does - but never break it up)
+  const DESTRUCTION = ['glow', 'crack', 'energy', 'destabilize', 'hold', 'explode', 'aftermath'];
   for (const [k, d] of Object.entries(CONFIG.ultimates)) {
     if (k === 'infernoSlam') continue;
-    assert.ok(!(d.timeline || []).some((e) => e.type === 'scene' && e.scene === 'planet'), `${k}: no planet`);
+    assert.ok(!(d.timeline || []).some((e) => e.type === 'cue' && DESTRUCTION.includes(e.cue)), `${k}: no planetary destruction`);
     assert.ok(!d.outcome || d.outcome.presentation !== 'spaceVictory', `${k}: no space victory`);
   }
 });

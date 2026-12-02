@@ -45,10 +45,16 @@ export function animateOnly(f, dt) {
 export function react(f, kind = 'hurt') {
   if (!f || f.alive === false) return false;
   if (typeof f.animTargets !== 'function') {
-    // a target-weight animator: its hurt clip if it has one
+    // a target-weight animator: its hurt clip if it has one (or its stagger: a boss reels), each blow showing
+    // another reeling frame of it (a clip the game drives by hand holds the frame it is given)
     const A = f.inst && f.inst.actions;
-    const ch = A && (A.hurt ? 'hurt' : A.hit ? 'hit' : null);
-    if (ch) f.cineT = { [ch]: 1 };
+    const ch = A && ['hurt', 'hit', 'stagger', 'stumble'].find((n) => A[n]);
+    if (ch) {
+      f.cineT = { [ch]: 1 };
+      const a = A[ch], d = a.getClip ? a.getClip().duration : 1;
+      f.cineFlip = !f.cineFlip;
+      a.time = d * (f.cineFlip ? 0.2 : 0.34);
+    }
     return !!ch;
   }
   if (typeof f.setState !== 'function') return false;

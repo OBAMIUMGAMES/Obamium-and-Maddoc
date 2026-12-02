@@ -538,7 +538,7 @@ export class ToakuClassic extends Fighter {
   /** Called by world when an enemy lands a blow. */
   takeHit(dmg, fromX, fromZ, world) {
     if (!this.alive || this.invuln > 0) return false;
-    const r = applyDamage(this.hp, dmg);
+    const r = applyDamage(this.hp, dmg, this.hpFloor || 0);
     this.hp = r.hp;
     this.invuln = this.cfg.hurtInvuln;
     this.meter = addMeter(this.meter, this.cfg.special.meterPerHurt, this.cfg.special.meterMax);
@@ -573,7 +573,7 @@ export class Enemy extends Fighter {
   }
   /** Apply a hit. Returns true if this hit killed. */
   receiveHit(dmg, dirX, dirZ, knock, lift, stun, world, juggle = false) {
-    const r = applyDamage(this.hp, dmg);
+    const r = applyDamage(this.hp, dmg, this.hpFloor || 0);
     this.hp = r.hp;
     this.vel.x = dirX * knock * this.knockMul; this.vel.z = dirZ * knock * this.knockMul;
     if (lift > 0) { this.vel.y = Math.max(this.vel.y * (juggle ? 0.3 : 0), lift * this.knockMul * (juggle ? 0.35 : 1)); this.onGround = false; }

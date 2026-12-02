@@ -12,7 +12,9 @@
  *
  * Shot fields (all optional; `<field>To` = its value at the shot's end, eased by `ease`):
  *   subject  'attacker' | 'target' | 'midpoint' | 'impact' | 'arena' | 'scene' | {bone, of} | {weapon} | {point:[x,y,z]}
- *   view     'front' | 'back' | 'left' | 'right' | 'shoulder' | 'aerial'   (relative to the subject's facing)
+ *   view     'front' | 'back' | 'left' | 'right' | 'shoulder' | 'reverse' | 'aerial'   (relative to the subject's
+ *            facing; 'shoulder': over the attacker's shoulder at the target, 'reverse': over the target's at the
+ *            attacker's face - the near body frames one side, it never counts as blocking the view)
  *   yaw      extra yaw (rad) on top of the view (orbit: yaw -> yawTo)
  *   pitch    elevation of the camera above the look point (deg; negative = a low angle looking up)
  *   fit      share of the frame's height the subject fills (auto distance) | dist: distance in subject heights
@@ -21,6 +23,11 @@
  *   roll     camera roll (deg)
  *   pos/look explicit points ([x,y,z], scene units) for predefined positions (subject 'scene')
  *   dur, ease ('linear' | 'in' | 'out' | 'inOut'), blend (s from the previous pose; 0 = a cut), shake (0..1 floor)
+ *   room     (0..1) the shot wants its distance: an angle where the arena's walls would push the camera in to less
+ *            than `room` of it counts as blocked, like a body in the way (the nearest roomy angle is taken)
+ *
+ * On top of a shot: `shake` (trauma: angular noise, decaying) and `kick` (a blow's directional jolt of the view and a
+ * punch of the lens, springing back) - both ride on whatever the shot does and never move its framing for good.
  */
 import * as THREE from 'three';
 
@@ -34,7 +41,7 @@ export const EASE = {
   inCubic: (k) => k * k * k,
 };
 
-const VIEW_YAW = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2, aerial: Math.PI, shoulder: Math.PI };
+const VIEW_YAW = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2, aerial: Math.PI, shoulder: Math.PI, reverse: 0 };
 const PITCH = { low: -12, eye: 4, high: 28, aerial: 68, top: 85 };
 const DEG = Math.PI / 180;
 const OCCLUSION_TRIES = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25];
@@ -45,7 +52,7 @@ const OBSTACLE_SHARE = 0.6;
 /** Room kept between the camera and declared scenery (m). */
 const OBSTACLE_CLEARANCE = 0.3;
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /** Linear interpolation of a shot field toward its `<name>To` value. */
 function field(shot, name, k, dflt) {
@@ -134,6 +141,10 @@ export class CameraDirector {
     this.occYaw = 0;         // occlusion yaw offset chosen at the shot's start
     this.cuts = 0;
     this.shots = 0;
+    this.kickX = 0;          // the view's directional jolt (deg, screen-right / up) and the lens punch (deg of fov)
+    this.kickY = 0;
+    this.kickFov = 0;
+    this.kickDecay = 9;      // per second
   }
 
   /** Take `camera` (its current pose becomes the first blend's start). */
@@ -170,8 +181,19 @@ export class CameraDirector {
     this.t = 0;
     this.blendT = 0;
     this.occYaw = 0;
-    if (shot.clip !== false && ctx && (ctx.occluders || ctx.obstacles)) this.occYaw = this.solveOcclusion(shot, ctx);
+    if (shot.clip !== false && ctx && (ctx.occluders || ctx.obstacles || shot.room > 0)) this.occYaw = this.solveOcclusion(shot, ctx);
     return this;
+  }
+
+  /**
+   * A blow's jolt: the view thrown `x` deg toward screen-right and `y` deg up, the lens widened by `fov` deg - all
+   * springing back at `decay`/s. Jolts add up (a barrage's rhythm) within a few degrees.
+   */
+  kick(x = 0, y = 0, fov = 0, decay) {
+    this.kickX = Math.max(-8, Math.min(8, this.kickX + x));
+    this.kickY = Math.max(-8, Math.min(8, this.kickY + y));
+    this.kickFov = Math.max(-12, Math.min(16, this.kickFov + fov));
+    if (decay !== undefined) this.kickDecay = decay;
   }
 
   /** Add camera shake (0..1 trauma; it decays by itself). */
@@ -187,6 +209,7 @@ export class CameraDirector {
   subject(spec, ctx, out = { base: new THREE.Vector3(), height: 1, facing: 0, size: 1 }) {
     const a = ctx.attacker, t0 = (ctx.targets && ctx.targets[0]) || null;
     const S = spec ?? 'attacker';
+    out.bone = false; // (the object is reused from shot to shot: only a bone / weapon subject sets it again)
     const fighter = (f) => { out.base.copy(f.pos); out.height = f.height || 3; out.facing = f.facing || 0; out.size = out.height; return out; };
     if (S === 'attacker' && a) return fighter(a);
     if (S === 'target' && t0) return fighter(t0);
@@ -252,6 +275,18 @@ export class CameraDirector {
       out.dist = out.pos.distanceTo(out.look);
       return out;
     }
+    if (view === 'reverse' && ctx.attacker && ctx.targets && ctx.targets[0]) {
+      // over the target's shoulder toward the attacker's face: behind it on the line from him, off to `side`
+      const a = ctx.attacker, t = ctx.targets[0], th = t.height || 3;
+      yawW = Math.atan2(t.pos.x - a.pos.x, t.pos.z - a.pos.z) + field(shot, 'yaw', k, 0) + dyaw;
+      // (a bone subject - his head - is followed exactly: the face stays framed whatever his pose)
+      if (S.bone) out.look.copy(S.base); else out.look.set(a.pos.x, a.pos.y + (a.height || 3) * focus, a.pos.z);
+      const d = field(shot, 'dist', k, 0.6) * th;
+      const rx = Math.cos(yawW), rz = -Math.sin(yawW);
+      out.pos.set(t.pos.x + Math.sin(yawW) * d * Math.cos(pitch) + rx * side * th, out.look.y + Math.sin(pitch) * d, t.pos.z + Math.cos(yawW) * d * Math.cos(pitch) + rz * side * th);
+      out.dist = out.pos.distanceTo(out.look);
+      return out;
+    }
     let dist;
     if (shot.dist !== undefined) dist = field(shot, 'dist', k, 2) * S.height;
     else {
@@ -275,7 +310,9 @@ export class CameraDirector {
   capsules(ctx, shot) {
     const list = ctx.occluders ? ctx.occluders() : [];
     const subj = shot.subject === 'target' ? ctx.targets && ctx.targets[0] : shot.subject === 'attacker' || shot.subject === undefined ? ctx.attacker : null;
-    return subj ? list.filter((c) => c.ref !== subj) : list;
+    // (over a body's shoulder, that body frames the shot: it does not block it)
+    const near = shot.view === 'reverse' ? ctx.targets && ctx.targets[0] : shot.view === 'shoulder' ? ctx.attacker : null;
+    return list.filter((c) => c.ref !== subj && c.ref !== near);
   }
 
   /**
@@ -287,7 +324,8 @@ export class CameraDirector {
     if (shot.pos && shot.look) return 0;
     const caps = this.capsules(ctx, shot);
     const obs = ctx.obstacles ? ctx.obstacles() : [];
-    if (!caps.length && !obs.length) return 0;
+    const room = shot.room > 0 ? shot.room : 0;
+    if (!caps.length && !obs.length && !room) return 0;
     const aspect = (this.camera && this.camera.aspect) || 16 / 9;
     const ease = EASE[shot.ease] || EASE.inOut;
     const p = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58, roll: 0, dist: 0 };
@@ -296,9 +334,11 @@ export class CameraDirector {
       let hits = 0;
       for (const k of OCCLUSION_SAMPLES) {
         this.ideal(shot, ease(k), ctx, dy, p);
+        const want = Math.hypot(p.pos.x - p.look.x, p.pos.z - p.look.z);
         this.unclip(p.pos, p.look, ctx, shot);
         const tanHalf = Math.tan((p.fov * DEG) / 2);
-        if ((caps.length && blocked(p.pos, p.look, caps)) || obs.some((o) => obstacleShare(p.pos, p.look, o, tanHalf, aspect) < OBSTACLE_SHARE)) hits++;
+        const cramped = room && Math.hypot(p.pos.x - p.look.x, p.pos.z - p.look.z) < want * room;
+        if (cramped || (caps.length && blocked(p.pos, p.look, caps)) || obs.some((o) => obstacleShare(p.pos, p.look, o, tanHalf, aspect) < OBSTACLE_SHARE)) hits++;
       }
       if (!hits) return dy;
       if (hits < bestHits) { bestHits = hits; best = dy; }
@@ -353,6 +393,8 @@ export class CameraDirector {
   update(dt, ctx) {
     this.time += dt;
     this.trauma = Math.max(0, this.trauma - this.traumaDecay * dt);
+    const kd = Math.exp(-this.kickDecay * dt);
+    this.kickX *= kd; this.kickY *= kd; this.kickFov *= kd;
     const shot = this.shot;
     if (shot) {
       this.t += dt;
@@ -391,11 +433,26 @@ export class CameraDirector {
       const ang = this.maxShakeDeg * DEG * a;
       _f.x += n(0, 23) * ang * d; _f.y += n(1, 29) * ang * d; _f.z += n(2, 19) * ang * d;
     }
+    if (Math.abs(this.kickX) > 1e-3 || Math.abs(this.kickY) > 1e-3) {
+      // the jolt: the look point swung across the screen (right = forward x up)
+      _v.subVectors(_f, this.pos);
+      const d = _v.length();
+      if (d > 1e-4) {
+        _v.divideScalar(d);
+        _w.crossVectors(_v, UP);
+        if (_w.lengthSq() > 1e-8) {
+          _w.normalize();
+          _u.crossVectors(_w, _v);
+          _f.addScaledVector(_w, Math.tan(this.kickX * DEG) * d).addScaledVector(_u, Math.tan(this.kickY * DEG) * d);
+        }
+      }
+    }
     cam.up.set(0, 1, 0);
     cam.lookAt(_f);
     const roll = this.roll + (a > 0 ? n(3, 17) * this.maxRollDeg * DEG * a : 0);
     if (roll) cam.rotateZ(roll);
-    if (Math.abs(cam.fov - this.fov) > 1e-3) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const fov = this.fov + this.kickFov;
+    if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
 
   /** Give the lens back (the gameplay camera's field of view, whichever camera was driven last). */
@@ -406,5 +463,6 @@ export class CameraDirector {
     this.shot = null;
     this.from = null;
     this.trauma = 0;
+    this.kickX = 0; this.kickY = 0; this.kickFov = 0;
   }
 }

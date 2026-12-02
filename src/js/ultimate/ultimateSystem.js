@@ -15,7 +15,10 @@
  *   sequencing      CinematicTimeline (time, animation markers, progress, chains)
  *   camera          CameraDirector (shots, blends, cuts, shake, lens), owned by the cinematic only
  *   damage          deduplicated per event x hit x target, unblockable unless configured; ordinary hits
- *                   from the attacker's own move code are suppressed while it plays
+ *                   from the attacker's own move code are suppressed while it plays; scripted rhythms (a
+ *                   schedule of hits on the attacker's own animation clock, so blows, the arms that throw
+ *                   them and their effects never drift apart); a held target cannot die before the blow
+ *                   meant to finish it (`hold` floors its health, `lethal` lifts the floor)
  *   outcome         standard / aoe / finishing / special; a special outcome may end the match and replace
  *                   the result presentation; results are queued and shown only once the sequence is over
  *   restoration     everything given back, legitimate effects kept (damage, positions, energy, cooldowns)
@@ -59,6 +62,11 @@ import { selectTargets, validTarget, damageScale } from './targeting.js';
  * @property {()=>boolean} [busy]  another scripted sequence holds the mode (boss intro, a weapon event)
  * @property {(dt:number)=>void} [tick]  every frame of a cinematic and its presentation (overlays, light tweens)
  * @property {(x:number,z:number)=>number} [groundHeight]
+ * @property {(attacker:object, f:object, p:{speed:number, lift:number})=>void} [launch]  send a body flying away from the
+ *   attacker through its own launch / knockout / death flight (a `free` event's `launch`)
+ * @property {(attacker:object, targets:object[], def:object)=>boolean} [connect]  the attack is about to connect
+ *   with its targets: false refuses the activation (nothing is paid) - e.g. VS MODE's Super Tahu answering any
+ *   blow with his counter
  */
 
 const _v = new THREE.Vector3();
@@ -72,6 +80,40 @@ export function cfgPath(obj, path) {
   let o = obj;
   for (const k of path.replace(/^@/, '').split('.')) { if (o == null) return undefined; o = o[k]; }
   return typeof o === 'number' ? o : undefined;
+}
+
+/** Deterministic random 0..1 (schedules, spreads: the same every activation, so tests and captures repeat). */
+export function seededRandom(seed = 1) { let x = (seed >>> 0) || 1; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+
+/**
+ * The hits of a scripted rhythm (an ultimate's `schedules.<name>`, a `damage` event's `schedule`), offsets in s of
+ * the clock it runs on from its start:
+ *   hits             how many
+ *   interval/intervalTo  the gap between hits at the start / the end (it ramps; `curve` > 1 keeps it slow longer)
+ *   jitter           +- share of each gap, deterministic (`seed`): blows that do not march in step
+ *   cycle            which arm throws each blow, in turn ('P' = the attacker's own fists; numbers = extra arms)
+ *   join             the hit from which each numbered arm takes its turns (before it: skipped in the cycle)
+ * Returns [{t, arm, i}] - every consumer (the damage, the arms' animation, the effects) reads this same list.
+ */
+export function scheduleHits(S) {
+  if (!S || !(S.hits > 0)) return [];
+  const rnd = seededRandom(S.seed ?? 7), cycle = S.cycle || ['P'], join = S.join || [];
+  const out = [];
+  let t = 0, ci = 0;
+  for (let i = 0; i < S.hits; i++) {
+    if (i > 0) {
+      const u = (i - 1) / Math.max(1, S.hits - 2);
+      const iv = S.interval + ((S.intervalTo ?? S.interval) - S.interval) * Math.pow(u, S.curve ?? 1);
+      t += iv * (1 + (rnd() * 2 - 1) * (S.jitter ?? 0));
+    }
+    let arm = 'P';
+    for (let k = 0; k < cycle.length; k++) {
+      const a = cycle[(ci + k) % cycle.length];
+      if (a === 'P' || i >= (join[a] ?? 0)) { arm = a; ci = (ci + k + 1) % cycle.length; break; }
+    }
+    out.push({ t, arm, i });
+  }
+  return out;
 }
 
 /** Built-in activation predicates (an ultimate lists the ones it needs in `activation.requires`). */
@@ -116,6 +158,9 @@ class Cinematic {
     this.applying = false;      // the framework itself is applying damage (ordinary hits are suppressed otherwise)
     this.markers = {};
     this.named = {};            // event id -> its running instance (a `release` event can end it early)
+    this.held = new Set();      // bodies a `hold` pins (their health floored, damage only) - given back at the end
+    this.live = new Set();      // bodies given back their own full update (`free`): physics, falls, knockdowns
+    this.bus = {};              // event name -> listeners ('hit': every blow the framework lands)
     this.director = new CameraDirector({ rng: sys.rng });
     this.frameCtx = this.makeFrameCtx();
   }
@@ -145,6 +190,16 @@ class Cinematic {
         return out;
       },
     };
+  }
+
+  /** Listen to the cinematic's events ('hit' {target, index, i, arm, event, dealt, killed}); returns the unsubscribe. */
+  on(name, fn) {
+    (this.bus[name] || (this.bus[name] = [])).push(fn);
+    return () => { const L = this.bus[name]; const i = L ? L.indexOf(fn) : -1; if (i >= 0) L.splice(i, 1); };
+  }
+  /** Tell the listeners (an effect that throws is noted, never stops the blow). */
+  emit(name, data) {
+    for (const fn of (this.bus[name] || []).slice()) { try { fn(data); } catch (e) { this.sys.fail(this, e, `on ${name}`); } }
   }
 
   /** The world clock's scale now: hit-stop, slow motion, or 1. */
@@ -219,19 +274,44 @@ const HANDLERS = {
     else c.impact.set(f.pos.x + Math.sin(f.facing) * (ev.ahead ?? 0), f.pos.y, f.pos.z + Math.cos(f.facing) * (ev.ahead ?? 0));
     if (c.host.groundHeight) c.impact.y = c.host.groundHeight(c.impact.x, c.impact.z);
   },
-  /** Damage to the targets (deduplicated). `hits` x `interval` = several scripted impacts; `dps` over `dur`. */
+  /**
+   * Damage to the targets (deduplicated). `hits` x `interval` = several scripted impacts; `dps` over `dur`;
+   * `schedule` = the hits of `def.schedules[name]` (scheduleHits) on the attacker's animation clock from the
+   * marker the event fires at (frame-exact with the move that throws them). Options: `react` (a reaction pose per
+   * blow), `jolt` (m a held body is knocked back), `lethal` (the blow meant to finish: a hold's health floor is
+   * lifted first), `release` (also out of the hold's grip: knockback and launches as usual). Every blow that lands
+   * is told on the cinematic's bus ('hit').
+   */
   damage(c, ev, sys, entry) {
     const evKey = entry ? entry.index : 'x';
-    const apply = (hitIndex, amount) => {
+    const apply = (hitIndex, amount, h = null) => {
       const list = ev.rule ? sys.pickTargets(c, ev.rule) : c.targets;
       for (const t of list) {
         if (!validTarget(t, c.attacker)) continue;
         const key = `${evKey}:${hitIndex}:${uidOf(t)}`;
         if (c.ledger.has(key)) continue;
         c.ledger.add(key);
-        sys.applyDamage(c, t, amount * damageScale(ev.mods, t), ev);
+        if (ev.lethal || ev.release) t.hpFloor = 0;
+        if (ev.release) t.cineHeld = false;
+        const r = sys.applyDamage(c, t, amount * damageScale(ev.mods, t), ev) || {};
+        if (ev.react && c.host.react && t.alive !== false) c.host.react(t, ev.react, ev);
+        c.emit('hit', { target: t, index: hitIndex, i: h ? h.i : 0, arm: h ? h.arm : null, event: ev, jolt: ev.jolt ?? 0, dealt: r.dealt ?? 0, killed: !!r.killed });
       }
     };
+    if (ev.schedule) {
+      const list = scheduleHits(c.def.schedules && c.def.schedules[ev.schedule]);
+      const at = ev.at && typeof ev.at === 'object' && ev.at.marker !== undefined ? c.markers[ev.at.marker] : undefined;
+      const base = at ?? c.anim().time;
+      let next = 0;
+      const run = () => {
+        const A = c.anim();
+        // (the move ended early: what is left lands now - a blow is never lost)
+        while (next < list.length && (!A.active || A.time >= base + list[next].t - 1e-9)) { apply(next, ev.amount ?? 0, list[next]); next++; }
+        return next < list.length;
+      };
+      if (!run()) return undefined;
+      return { update: run };
+    }
     if (ev.dps && ev.dur > 0) {
       let done = 0, tick = 0; const step = ev.tick || 0.25, total = ev.dps * ev.dur;
       return { update(k) { const want = total * k; while (want - done >= ev.dps * step - 1e-9 && done < total - 1e-9) { done += ev.dps * step; apply(`dot${tick++}`, ev.dps * step); } } };
@@ -301,6 +381,71 @@ const HANDLERS = {
       stop() { for (const b of bodies) if (c.movers.get(b.f) === 'launch') c.movers.delete(b.f); },
     };
   },
+  /**
+   * Hold the targets (`who`) in front of the attacker while he strikes: each is drawn over `ease` s from where it
+   * stands to `gap` m from his body (their radii apart), facing him; a body shorter than he is is lifted until its
+   * middle is at `lift` x his height (over `liftIn` s: held up by the blows); every blow's `jolt` knocks it back,
+   * springing home (`spring`/s). While held it is animated only (no AI), takes damage only (`cineHeld`: no stagger,
+   * knockback or invulnerability in between) and cannot die (`hpFloor` = `floor` hp) until a `lethal` blow. Until
+   * `free`, a `release` of its id, or the cinematic's end.
+   */
+  hold(c, ev) {
+    const H = c.host, a = c.attacker;
+    const st = new Map();
+    for (const f of c.bodies(ev.who || 'targets')) {
+      if (!f || f === a || f.alive === false) continue;
+      c.frozen.delete(f); c.animated.add(f); c.movers.set(f, 'hold');
+      f.cineHeld = true; f.hpFloor = ev.floor ?? 1;
+      c.held.add(f);
+      if (f.vel) f.vel.set(0, 0, 0);
+      st.set(f, { x0: f.pos.x, y0: f.pos.y, z0: f.pos.z, t: 0, jolt: 0 });
+    }
+    if (!st.size) return undefined;
+    const off = c.on('hit', (e) => { const s = st.get(e.target); if (s && e.jolt) s.jolt = Math.min(ev.maxJolt ?? 1.2, s.jolt + e.jolt); });
+    const E = EASE.outCubic;
+    return {
+      update(k, dt, sdt) {
+        const fx = Math.sin(a.facing), fz = Math.cos(a.facing);
+        for (const [f, s] of st) {
+          if (c.movers.get(f) !== 'hold') continue;
+          s.t += sdt;
+          s.jolt *= Math.exp(-(ev.spring ?? 7) * sdt);
+          const d = (a.radius || 1) + (f.radius || 0.8) + (ev.gap ?? 0.3) + s.jolt;
+          const tx = a.pos.x + fx * d, tz = a.pos.z + fz * d;
+          const gy = H.groundHeight ? H.groundHeight(tx, tz) : a.pos.y;
+          const up = Math.max(0, (ev.lift ?? 0) * (a.height || 3) - (f.height || 2) * 0.5) * E(Math.min(1, s.t / Math.max(0.01, ev.liftIn ?? 0.5)));
+          const e = E(Math.min(1, s.t / Math.max(0.01, ev.ease ?? 0.2)));
+          f.pos.x = s.x0 + (tx - s.x0) * e; f.pos.z = s.z0 + (tz - s.z0) * e;
+          f.pos.y = s.y0 + (gy - s.y0) * e + up;
+          f.facing = Math.atan2(a.pos.x - f.pos.x, a.pos.z - f.pos.z);
+          if (f.vel) f.vel.set(0, 0, 0);
+          // (a body's own flinch - a boss's recoil - springs back between blows: its update, which eases it, is off)
+          if (typeof f.recoil === 'number') f.recoil = Math.max(0, f.recoil - sdt * 3);
+          if (f.sync) f.sync();
+        }
+      },
+      stop() { off(); for (const f of st.keys()) if (c.movers.get(f) === 'hold') c.movers.delete(f); },
+    };
+  },
+  /**
+   * Give bodies (`who`, default targets) back their own full update for the rest of the cinematic: their physics,
+   * their own falls and knockdowns (a VS fighter's launch and ragdoll, a robot's flight, a boss's collapse) carry
+   * on from the blow that sent them. Out of any hold. The host's update for them has no AI or input.
+   * `launch` {speed, lift}: each is sent flying away from the attacker through its own launch (the host's `launch`:
+   * a VS fighter's launch or knockout flight into its ragdoll, a robot's death flight, a boss's fall).
+   */
+  free(c, ev, sys) {
+    for (const f of c.bodies(ev.who || 'targets')) {
+      if (!f || f === c.attacker || f.removed) continue;
+      c.frozen.delete(f); c.animated.delete(f); c.movers.delete(f);
+      if (f.cineT) delete f.cineT;
+      unhold(f);
+      c.live.add(f);
+      if (ev.launch && c.host.launch) { try { c.host.launch(c.attacker, f, ev.launch); } catch (e) { sys.fail(c, e, 'launch'); } }
+    }
+  },
+  /** A directional jolt of the camera (deg: `x` screen-right, `y` up) and a lens punch (`fov` deg), springing back. */
+  kick(c, ev) { c.director.kick(ev.x ?? 0, ev.y ?? 0, ev.fov ?? 0, ev.decay); },
   /** Scripted move of a body (`who`, default attacker) by `by` [right, up, forward] m (his frame) over `dur`. */
   move(c, ev) {
     const [f] = c.bodies(ev.who || 'attacker');
@@ -495,12 +640,18 @@ export class UltimateSystem {
     const def = this.defs[id];
     const c = new Cinematic(this, def, f, opts);
     const A = def.activation || {};
-    // the price and the cooldown are paid now (they stay paid, whatever happens next)
-    if (A.cost > 0) f[A.resource || 'meter'] = Math.max(0, (f[A.resource || 'meter'] || 0) - A.cost);
-    if (A.cooldown > 0) { f.cool = f.cool || {}; f.cool['ult:' + id] = A.cooldown; }
     // targets locked now (or later by a `targets` event)
     const T = def.targeting || { mode: 'opponents' };
     if (T.lock !== 'event') c.targets = this.pickTargets(c, T);
+    // the attack is about to connect: the mode may answer it instead (nothing is paid then)
+    if (this.host.connect) {
+      let ok = true;
+      try { ok = this.host.connect(f, c.targets, def) !== false; } catch (e) { this.fail(null, e, 'connect'); }
+      if (!ok) { this.stats.refused++; this.lastRefusal = 'answered'; this.note(`${id}: answered by the mode`); return false; }
+    }
+    // the price and the cooldown are paid now (they stay paid, whatever happens next)
+    if (A.cost > 0) f[A.resource || 'meter'] = Math.max(0, (f[A.resource || 'meter'] || 0) - A.cost);
+    if (A.cooldown > 0) { f.cool = f.cool || {}; f.cool['ult:' + id] = A.cooldown; }
     // markers on the attacker's animation clock (numbers, or '@path' into his config)
     const M = (def.animation && def.animation.markers) || {};
     c.markers = {};
@@ -513,6 +664,8 @@ export class UltimateSystem {
     const freeze = S.freeze ?? 'others';
     if (freeze !== 'none') for (const b of c.bodies(freeze)) if (b !== f) c.frozen.add(b);
     for (const role of S.animate || []) for (const b of c.bodies(role)) { c.frozen.delete(b); c.animated.add(b); }
+    // (`settle`: the animated bodies stop where they are - a body caught mid-run poses its stance, not a run in place)
+    if (S.settle) for (const b of c.animated) if (b.vel) { b.vel.x = 0; b.vel.z = 0; }
     f.ultimate = c;
     f.invuln = Math.max(f.invuln || 0, 999); // untouchable while it plays
     c.director.begin(this.host.camera);
@@ -613,6 +766,7 @@ export class UltimateSystem {
       c.wt += sdt;
       if (!c.attacker.removed) H.updateCharacter(c.attacker, sdt * c.animSpeed);
       for (const f of c.animated) if (!f.removed && !c.frozen.has(f)) H.animateOnly(f, sdt);
+      for (const f of c.live) if (!f.removed) H.updateCharacter(f, sdt);
       // 3. markers his clock crossed in this very frame fire now (frame-exact synchronisation)
       for (const e of c.timeline.fire(c.anim())) this.startEvent(c, e);
       // 4. running events and effects
@@ -651,6 +805,8 @@ export class UltimateSystem {
     for (const inst of c.persist) this.stopInst(c, inst);
     c.persist.length = 0;
     c.movers.clear();
+    for (const b of c.held) unhold(b);
+    c.held.clear();
     c.director.end();
     this.runCleanups();
     const f = c.attacker;
@@ -763,4 +919,12 @@ function frozenRelease(c) {
   c.frozen.clear();
   c.animated.clear();
   c.movers.clear();
+  c.live.clear();
+}
+
+/** A held body given back: its health may fall to zero again, blows treat it as usual. */
+function unhold(f) {
+  if (!f) return;
+  delete f.hpFloor;
+  delete f.cineHeld;
 }

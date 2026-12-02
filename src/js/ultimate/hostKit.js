@@ -55,6 +55,7 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
         if (!cap.el) break;
         cap.el.querySelector('b').textContent = p.text || '';
         cap.el.querySelector('small').textContent = p.sub || '';
+        if (p.theme) cap.el.dataset.theme = p.theme; else delete cap.el.dataset.theme; // its colours (style.css)
         cap.el.classList.remove('show'); void cap.el.offsetWidth; cap.el.classList.add('show');
         cap.t = 0; cap.dur = p.dur ?? 1.6; cap.on = true;
         break;
@@ -70,8 +71,8 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
   }
 
   // ---------------------------------------------------------------- the arena's light
-  const L = { captured: false, lights: [], fogColor: null, bg: null, exposure: 1, dim: 1, warm: 0, engulf: 0, tw: {} };
-  const warmC = new THREE.Color(0xff7a2a), goldC = new THREE.Color(0xffb347), _c = new THREE.Color();
+  const L = { captured: false, lights: [], fogColor: null, bg: null, exposure: 1, dim: 1, warm: 0, engulf: 0, tint: 0, tw: {} };
+  const warmC = new THREE.Color(0xff7a2a), goldC = new THREE.Color(0xffb347), tintC = new THREE.Color(0x39ff6a), _c = new THREE.Color();
   function capture() {
     if (L.captured) return;
     L.captured = true;
@@ -82,18 +83,18 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
     L.bgObj = scene.background && scene.background.isColor ? scene.background : null;
     L.bg = L.bgObj ? L.bgObj.clone() : null;
     L.exposure = renderer ? renderer.toneMappingExposure : 1;
-    L.dim = 1; L.warm = 0; L.engulf = 0;
+    L.dim = 1; L.warm = 0; L.engulf = 0; L.tint = 0;
   }
   function applyLight() {
     if (!L.captured) return;
-    const d = L.dim, w = L.warm, e = L.engulf;
+    const d = L.dim, w = L.warm, e = L.engulf, ti = L.tint;
     for (const l of L.lights) {
-      l.o.intensity = l.i * d * (1 + e * 1.4);
-      _c.copy(l.c).lerp(warmC, Math.min(1, w * 0.55)).lerp(goldC, Math.min(1, e * 0.8));
+      l.o.intensity = l.i * d * (1 + e * 1.4 + ti * 0.25);
+      _c.copy(l.c).lerp(warmC, Math.min(1, w * 0.55)).lerp(goldC, Math.min(1, e * 0.8)).lerp(tintC, Math.min(1, ti * 0.6));
       l.o.color.copy(_c);
     }
-    if (L.fog && L.fogColor) L.fog.color.copy(L.fogColor).multiplyScalar(Math.max(0.15, d)).lerp(warmC, Math.min(1, w * 0.35 + e * 0.75));
-    if (L.bgObj && L.bg) L.bgObj.copy(L.bg).multiplyScalar(Math.max(0.15, d)).lerp(warmC, Math.min(1, w * 0.35 + e * 0.75));
+    if (L.fog && L.fogColor) L.fog.color.copy(L.fogColor).multiplyScalar(Math.max(0.15, d)).lerp(warmC, Math.min(1, w * 0.35 + e * 0.75)).lerp(tintC, Math.min(1, ti * 0.45));
+    if (L.bgObj && L.bg) L.bgObj.copy(L.bg).multiplyScalar(Math.max(0.15, d)).lerp(warmC, Math.min(1, w * 0.35 + e * 0.75)).lerp(tintC, Math.min(1, ti * 0.45));
     if (renderer) renderer.toneMappingExposure = L.exposure * (1 + e * 0.3);
   }
   function restoreLight() {
@@ -104,11 +105,15 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
     if (renderer) renderer.toneMappingExposure = L.exposure;
     L.captured = false; L.tw = {};
   }
-  /** The arena's light (an ultimate's `env` events): dim / warm / engulf to `to` over `dur`; restore. */
+  /**
+   * The arena's light (an ultimate's `env` events): dim / warm / engulf / tint (toward `color`, default green) to `to`
+   * over `dur`; restore.
+   */
   function env(kind, p = {}) {
     if (kind === 'restore') { restoreLight(); return; }
     capture();
-    const key = kind === 'dim' ? 'dim' : kind === 'warm' ? 'warm' : kind === 'engulf' ? 'engulf' : null;
+    if (kind === 'tint' && p.color !== undefined) tintC.set(p.color);
+    const key = kind === 'dim' ? 'dim' : kind === 'warm' ? 'warm' : kind === 'engulf' ? 'engulf' : kind === 'tint' ? 'tint' : null;
     if (!key) return;
     L.tw[key] = { from: L[key], to: p.to ?? (key === 'dim' ? 0.5 : 1), t: 0, dur: Math.max(0.0001, p.dur || 0.0001) };
   }
@@ -200,5 +205,5 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
     };
   }
 
-  return { overlay, env, tick, aura, warmAura, releaseAuras, suspend, sound, blendFrom, get lightState() { return { dim: L.dim, warm: L.warm, engulf: L.engulf, captured: L.captured }; } };
+  return { overlay, env, tick, aura, warmAura, releaseAuras, suspend, sound, blendFrom, get lightState() { return { dim: L.dim, warm: L.warm, engulf: L.engulf, tint: L.tint, captured: L.captured }; } };
 }

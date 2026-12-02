@@ -8,6 +8,10 @@ definition only. Every other ultimate plays in the arena and gives combat back i
 Code: `src/js/ultimate/` · data: `CONFIG.ultimates` (`src/js/config.js`) · tests: `tests/unit/ultimate/` ·
 evidence: `production/qa/evidence/156`–`164` · planet asset: `tools/build-planet.mjs`.
 
+**0.21.0:** the second complete ultimate, TOAKU's **SUPER GALAXY MACHINEGUN IMPACT** (`design/super-galaxy-mgi.md`):
+a standard outcome with real, capped damage, held targets, scheduled barrages, energy arms, and Super Tahu's planet
+reused without its destruction. What it added to the framework is in section 12.
+
 ## 1. Architecture
 
 | Module | Owns |
@@ -79,13 +83,15 @@ material; the effects borrow the fire system's light. Measured: zero programs co
 - `character`: the owner's id or ids.
 - `weapon`: a weapon id, `'none'`, or `null`.
 - `stance`: optional (compared with `fighter.stanceName()`).
-- `activation`: `{ cost, resource ('meter'), cooldown, range, requires: [predicates: alive, grounded, free, notHeld, armed, unarmed] }`.
+- `activation`: `{ cost, resource ('meter' or any field: TOAKU's `'ultCharge'`), cooldown, range, requires: [predicates: alive, grounded, free, notHeld, armed, unarmed] }`.
   Energy is paid and the cooldown started at activation, and they stay paid.
 - `animation`: either `{ begin: '<fighter method>', state, clock: 'clipT', markers }` (the fighter's own move plays,
   untouched) or `{ clip: '<imported clip>', state: 'ultimate', markers }`, the generic imported-clip state in
   `ClipFighter`. Markers can be numbers or `'@path'` into the fighter's config.
 - `targeting`: a rule (section 1). `lock: 'event'` to pick later.
-- `suspension`: `{ freeze: 'others' | 'none' | role, animate: ['targets'], hud, lockOn, inputs, timers, sfx }`.
+- `suspension`: `{ freeze: 'others' | 'none' | role, animate: ['targets'], settle, hud, lockOn, inputs, timers, sfx }`
+  (`settle`: animated bodies stop where they stand).
+- `schedules`: named hit rhythms (`scheduleHits`) a `damage` event can play on the attacker's animation clock.
 - `outcome`: `{ type, defeat: 'targets' | 'opponents', endMatch, presentation }`.
 - `maxDuration`, `stallAfter`.
 - `timeline`: a list of `{ id?, at, type, dur?, ... }`.
@@ -93,8 +99,9 @@ material; the effects borrow the fire system's light. Measured: zero programs co
 | Event types | |
 |---|---|
 | Camera and time | `shot` (fields in `cameraDirector.js`), `shake` (`amount → amountTo` over `dur`), `slowmo`, `hitstop`, `animSpeed` |
-| Bodies | `freeze`, `unfreeze`, `targets`, `impact`, `attract`, `launch`, `move`, `react` |
-| Damage and outcome | `damage` (`amount`, `hits` × `interval`, `dps` over `dur`, `mods: {boss, regular, kinds}`), `outcome`, `end` |
+| Bodies | `freeze`, `unfreeze`, `targets`, `impact`, `attract`, `launch`, `move`, `react`, `hold`, `free` |
+| Damage and outcome | `damage` (`amount`, `hits` × `interval`, `dps` over `dur`, `schedule`, `mods: {boss, regular, kinds}`, `react`, `jolt`, `lethal`, `release`, `feedback: 'own'`), `outcome`, `end` |
+| Camera extras | `kick` (a directional jolt and lens punch) |
 | Presentation | `aura`, `fx`, `release` (fade an effect early), `sound`, `overlay`, `env`, `scene` / `cue` / `preload` |
 | Escape hatch | `call` (a host hook) |
 
@@ -286,3 +293,27 @@ Browser runs on the final build, all with 0 errors:
   middle.
 - **The CSS entrances** (caption, title) run on wall-clock time; everything else is on the game clock.
 - **Untested here:** frame rate on a phone, the sound on a device, the APK on hardware.
+
+## 12. What SUPER GALAXY MACHINEGUN IMPACT added (0.21.0)
+
+All generic; INFERNO SLAM is unchanged by them (its tests pass as before).
+
+- **Held targets** (`hold`): drawn to striking distance in front of the attacker, facing him, lifted to his punch height
+  when shorter, knocked back by each blow (`jolt`) and springing home. A held body's health cannot fall below
+  `floor` (`hpFloor`, honoured by `combat.applyDamage` for every kind of body) until a `lethal` blow. A VS fighter
+  counts as carried (`cineHeld`): damage only. Given back at `free`, at the end, or on an abort.
+- **Scheduled blows** (`damage` with `schedule`): the hits of `def.schedules.<name>` (`scheduleHits`: count, a
+  quickening gap, jitter, which arm throws each) land on the attacker's animation clock from the event's marker, so
+  the blows stay in step with the move under hit-stops and slow motion. A move that ends early lands what is left.
+- **The hit bus:** the cinematic tells `on('hit')` listeners about every blow it lands (target, blow, arm), on the
+  frame the damage is applied: effects, camera rhythm and the arms read it.
+- **`free`** gives bodies back their own full update before the end (their own launch, ragdoll, death flight),
+  optionally with a host `launch`.
+- **Host hooks:** `connect(attacker, targets, def)` may answer an attack instead of letting it start (VS: Super Tahu's
+  counter; nothing is paid); `launch(attacker, body, {speed, lift})` sends a body flying through its own systems.
+- **Camera:** `kick` (a directional view jolt and lens punch, springing back); a shot's `room` (an angle where the
+  arena's walls would push the camera in counts as blocked); the `reverse` view (over the target's shoulder at the
+  attacker). Fixed: a shot after a bone close-up looked at the ground (`subject()` never cleared its bone flag).
+- **Planet scene:** non-destructive cues (`greenSurge`, `greenWave`, `calm`) and `reset()`, so the scene can be reused
+  within a match. INFERNO SLAM's destruction cues are untouched and belong to it alone.
+- **Kit:** caption themes, an `env` colour `tint`, a master muffle (`galaxyCompress`).

@@ -120,6 +120,14 @@ body.in-game #hud { display: block; animation: hud-in .35s ease-out; }
 .meter-wrap { margin: 4px 0 0 4px; height: 11px; width: 74%; border-width: 1.5px; }
 #meter { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, var(--en-3), var(--en-2) 70%, var(--en-1)); transition: transform .15s ease-out; }
 #meter.ready { background: linear-gradient(90deg, var(--en-2), var(--en-1), #fff, var(--en-1), var(--en-2)); background-size: 200% 100%; animation: shimmer .7s linear infinite; }
+/* TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its own named charge, thinner still, under the energy bar - neon green,
+   a white-hot shimmer once full */
+.galaxy-wrap { display: none; margin: 3px 0 0 4px; height: 9px; width: 66%; border-width: 1.5px; }
+body.has-galaxy .galaxy-wrap { display: block; }
+#galaxy-fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #06521f, #00ff66 70%, #39ff14); transition: transform .15s ease-out; }
+.galaxy-wrap.ready #galaxy-fill { background: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); background-size: 200% 100%; animation: shimmer .6s linear infinite; }
+.galaxy-wrap.ready { box-shadow: 0 0 10px rgba(57, 255, 20, .75); }
+.galaxy-wrap span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 6.5px; letter-spacing: 1.5px; color: #eaffe0; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 .meter-wrap span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 7.5px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 body.special-on #player-panel .emblem { animation: emblem-glow .35s ease-in-out infinite alternate; }
@@ -237,6 +245,21 @@ body.has-overflow #btn-overflow { display: flex; right: 112px; bottom: 184px; wi
   box-shadow: 0 0 22px rgba(57, 255, 106, .9), 0 4px 0 rgba(0, 0, 0, .4); }
 #btn-overflow.active .ic { color: #fff; filter: drop-shadow(0 0 8px #39ff6a); }
 #btn-overflow.active span { color: #fff; }
+/* SUPER GALAXY MACHINEGUN IMPACT (TOAKU): his ultimate's own button, left of OVERFLOW above DODGE / GRAB; the ring is
+   its charge (half as fast as MACHINEGUN IMPACT's), neon when full */
+#btn-galaxy { display: none; --fill: 0deg; --btn-rgb: 57, 255, 20; --btn-ic: #f0ffe6;
+  background: radial-gradient(circle, rgba(2, 14, 5, .88) 0 58%, transparent 59%) padding-box,
+              conic-gradient(#39ff14 var(--fill), rgba(255, 255, 255, .08) var(--fill)) padding-box,
+              conic-gradient(from 200deg, var(--frame-1), var(--frame-2), var(--frame-3), var(--frame-1)) border-box; }
+body.has-galaxy #btn-galaxy { display: flex; right: 190px; bottom: 182px; width: 74px; height: 74px; }
+#btn-galaxy .ic { width: 46%; height: 46%; color: rgba(150, 255, 150, .45); filter: none; }
+#btn-galaxy span { font-size: 7.5px; letter-spacing: 1px; color: rgba(225, 255, 220, .65); }
+#btn-galaxy.ready { animation: gx-ready .4s ease-in-out infinite alternate; }
+#btn-galaxy.ready .ic { color: #f0ffe6; filter: drop-shadow(0 0 8px #39ff14); }
+#btn-galaxy.ready span { color: #fff; }
+#btn-galaxy.ready::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #39ff14; opacity: .85; animation: sp-ring .8s ease-out infinite; }
+@keyframes gx-ready { to { transform: scale(1.08); box-shadow: 0 0 30px rgba(57, 255, 20, 1), 0 4px 0 rgba(0, 0, 0, .4); } }
+#banner.info { font-size: clamp(16px, 3.4vw, 30px); }
 /* the ENERGY OVERFLOW bar while the mode runs: the time left, in surging greens */
 #meter.overflowing, .vs-res.overflowing i { background: linear-gradient(90deg, #0b6a28, #39ff6a 45%, #eaffd8 70%, #39ff6a 85%, #0b6a28); background-size: 200% 100%; animation: shimmer .8s linear infinite; }
 /* the screen edges glow green while it runs (the player's own fighter) */
@@ -734,6 +757,15 @@ body.vs-fight.vs-cvc #vs-cam { display: block; position: absolute; right: calc(1
 .vs-res.raging i { background: linear-gradient(90deg, #5a12a8, #b45cff 45%, #ffd36a 70%, #b45cff 85%, #5a12a8); background-size: 200% 100%; animation: shimmer .9s linear infinite; }
 .vs-res span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 6.5px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 .vs-side.r .vs-res span { left: auto; right: 8px; transform: translateY(-50%) skewX(-20deg); }
+/* TOAKU's SUPER GALAXY MACHINEGUN IMPACT charge in a duel (player or CPU) */
+.vs-ult { position: relative; height: 7px; width: 66%; margin-top: 3px; transform: skewX(-20deg); overflow: hidden; border: 1.5px solid transparent;
+  background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.72)) padding-box, linear-gradient(180deg, var(--frame-1), var(--frame-2) 45%, var(--frame-3) 55%, var(--frame-2)) border-box; }
+.vs-side.r .vs-ult { margin-left: auto; transform: skewX(20deg); }
+.vs-ult i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #06521f, #00ff66 70%, #39ff14); transition: transform .15s ease-out; }
+.vs-side.r .vs-ult i { transform-origin: 100% 50%; }
+.vs-ult.ready i { background: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); background-size: 200% 100%; animation: shimmer .6s linear infinite; }
+.vs-ult span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 5.5px; letter-spacing: 1.4px; color: #eaffe0; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
+.vs-side.r .vs-ult span { left: auto; right: 8px; transform: translateY(-50%) skewX(-20deg); }
 .vs-heal { position: absolute; right: 6px; top: 2px; opacity: 0; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 13px; color: #c8ffd4; text-shadow: 0 1px 0 #000, 0 0 8px rgba(120, 255, 160, .9); }
 .vs-side.r .vs-heal { right: auto; left: 6px; }
 .vs-heal.go { animation: heal-pop 1s ease-out both; }
@@ -770,6 +802,10 @@ body.ult-bars .uf-bars i { transform: scaleY(1); }
   filter: drop-shadow(0 0 14px rgba(255,110,20,.75)) drop-shadow(0 3px 0 rgba(0,0,0,.6)); }
 .uf-cap small { font-family: var(--display); font-weight: 600; font-size: clamp(10px, 1.7vw, 15px); letter-spacing: .6em; padding-left: .6em; color: #ffd9a8; text-shadow: 0 0 10px rgba(255,120,30,.8); margin-top: 8px; }
 .uf-cap.show b { animation: uf-cap-in 1.7s cubic-bezier(.2,.9,.2,1) both; }
+/* SUPER GALAXY MACHINEGUN IMPACT's title: neon green, white-hot at the top */
+.uf-cap[data-theme="galaxy"] b { background: linear-gradient(180deg, #ffffff 0%, #d8ffd0 30%, #39ff14 62%, #00a83c 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 16px rgba(57,255,20,.85)) drop-shadow(0 3px 0 rgba(0,0,0,.6)); }
+.uf-cap[data-theme="galaxy"] small { color: #d8ffd0; text-shadow: 0 0 10px rgba(0,255,102,.9); }
 .uf-cap.show small { animation: uf-cap-in 1.7s .12s cubic-bezier(.2,.9,.2,1) both; }
 @keyframes uf-cap-in { 0% { opacity: 0; transform: translateY(14px) scale(1.08); } 16% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 

@@ -12,6 +12,12 @@
  * Points, animated on the GPU), the explosion (flash, fireballs, rays, a shockwave ring and shell) and debris
  * (one Points). Nothing is simulated on the CPU per fragment; everything is built once (when the match that
  * can use it starts, or at the ultimate's activation) and released after the result screen.
+ *
+ * TOAKU's SUPER GALAXY MACHINEGUN IMPACT reuses this very scene - the same planet, sky, camera and cue mechanism -
+ * through its own cues, which leave the planet whole: greenSurge (a green flash erupting from the surface where the
+ * blow's energy comes out) -> greenWave (a luminous green shockwave racing over the surface, the atmosphere lit, a
+ * shell swelling into space) -> calm. `reset()` puts everything back before each use (the scene is kept between
+ * them).
  */
 import * as THREE from 'three';
 import planetJpg from '../../../assets/cinematics/spherus-magna.jpg';
@@ -82,7 +88,8 @@ uniform sampler2D uMap;
 uniform vec3 uSeedsA[${PLATES}];
 uniform vec3 uSeedsB[${BRANCHES}];
 uniform vec3 uImpact, uSun;
-uniform float uGlow, uCrack, uBranch, uWiden, uHeat, uCool, uFade, uClock, uBoom;
+uniform float uGlow, uCrack, uBranch, uWiden, uHeat, uCool, uFade, uClock, uBoom, uWave, uWaveA;
+uniform vec3 uGlowCol, uWaveCol;
 varying vec3 vRest; varying vec3 vN; varying vec3 vView; varying float vPlateR;
 ${NOISE}
 // the fault lines' wander: smooth sines (exact on the GPU and in JS, so the jets found in JS sit on the drawn cracks)
@@ -141,7 +148,16 @@ void main() {
   col += hot * c * (1.5 + 2.5 * uHeat) * heatK + vec3(1.0, 0.38, 0.06) * halo * (0.5 + 1.2 * uHeat) * heatK;
   // the first glow where the blow lands, and the interior shining through as it destabilizes
   float spot = exp(-ang * ang / (0.0035 + 0.02 * uGlow)) * uGlow;
-  col += vec3(1.0, 0.65, 0.25) * spot * 3.0;
+  col += uGlowCol * spot * 3.0;
+  // a shockwave racing over the surface from the impact, the ground behind it still glowing, the air lit (the
+  // planet itself untouched)
+  if (uWaveA > 0.0) {
+    float wf = uWave * 3.3;
+    float band = exp(-pow((ang - wf) / (0.045 + 0.09 * uWave), 2.0));
+    float behind = smoothstep(wf + 0.05, wf - 0.45, ang) * (1.0 - 0.7 * uWave);
+    col += uWaveCol * (band * 2.4 + behind * 0.4) * uWaveA * (0.55 + 0.45 * lit);
+    col += uWaveCol * fr * uWaveA * (0.35 + 0.9 * band);
+  }
   col += vec3(1.0, 0.42, 0.08) * uHeat * uHeat * 0.35 * (0.6 + 0.4 * vn(p * 6.0 + uClock));
   // the texture was decoded to linear light: back to the display's colour space (the painting's own colours)
   gl_FragColor = linearToOutputTexel(vec4(col * uFade, 1.0));
@@ -313,6 +329,7 @@ export function buildPlanetScene(kit) {
       uMap: { value: placeholder }, uSeedsA: { value: seedsA }, uSeedsB: { value: seedsB }, uImpact: { value: IMPACT.clone() }, uSun: { value: new THREE.Vector3(-0.62, 0.5, 0.6).normalize() },
       uGlow: { value: 0 }, uCrack: { value: 0 }, uBranch: { value: 0 }, uWiden: { value: 0 }, uHeat: { value: 0 }, uCool: { value: 0 }, uFade: { value: 1 },
       uDrift: { value: 0 }, uShake: { value: 0 }, uClock: { value: 0 }, uBoom: { value: -1 }, uSpeed: { value: 3.4 },
+      uGlowCol: { value: new THREE.Color(1.0, 0.65, 0.25) }, uWave: { value: 0 }, uWaveA: { value: 0 }, uWaveCol: { value: new THREE.Color(0.25, 1.0, 0.4) },
     },
   }));
   const planet = new THREE.Mesh(ico, pm);
@@ -385,9 +402,19 @@ export function buildPlanetScene(kit) {
   const shell = new THREE.Mesh(own(new THREE.SphereGeometry(1, 48, 32)), shellMat);
   shell.visible = false;
   scene.add(shell);
+  // ---- SUPER GALAXY MACHINEGUN IMPACT: a ring riding the surface wave's front and a shell of light swelling off it
+  const waveRingMat = own(new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uColor: { value: new THREE.Color(0.35, 1, 0.45) }, uAlpha: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const waveRing = new THREE.Mesh(own(new THREE.RingGeometry(0.86, 1, 128, 1)), waveRingMat);
+  waveRing.visible = false;
+  scene.add(waveRing);
+  const waveShellMat = own(new THREE.ShaderMaterial({ vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, uniforms: { uColor: { value: new THREE.Color(0.3, 1, 0.42) }, uAlpha: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const waveShell = new THREE.Mesh(own(new THREE.SphereGeometry(1, 48, 32)), waveShellMat);
+  waveShell.visible = false;
+  scene.add(waveShell);
+  const surgeRays = sprite(rt, 0x7dff9a, 0.4, 0); surgeRays.renderOrder = 8;
 
   // ---- the clock and the cues
-  const S = { t: 0, boomAt: -1, heat: 0, fade: 1, after: 0 };
+  const S = { t: 0, boomAt: -1, heat: 0, fade: 1, after: 0, surge: 0, surgeOn: false, wave: 0, waveOn: false, calm: 0 };
   const U = pm.uniforms;
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (k) => k * k * (3 - 2 * k);
@@ -406,6 +433,13 @@ export function buildPlanetScene(kit) {
     explode: () => { S.boomAt = S.t; ring.visible = true; shell.visible = true; return { update(k) { U.uCool.value = ease(Math.min(1, k * 1.3)); } }; },
     /** The light fades; the remains drift. */
     aftermath: () => ({ update(k) { S.after = k; } }),
+    // ---- SUPER GALAXY MACHINEGUN IMPACT (the planet is not destroyed)
+    /** A green flash erupting from the surface where the blow's energy comes out. */
+    greenSurge: () => { S.surgeOn = true; impactGlow.material.color.set(0x8dffa8); U.uGlowCol.value.setRGB(0.35, 1.0, 0.5); return { update(k) { S.surge = k; U.uGlow.value = Math.min(1, k * 2.5) * (1 - 0.35 * k); } }; },
+    /** A luminous green shockwave racing out over the surface and swelling into space. */
+    greenWave: () => { S.waveOn = true; waveRing.visible = true; waveShell.visible = true; return { update(k) { S.wave = k; } }; },
+    /** The light settles: the planet, intact, turning on. */
+    calm: () => ({ update(k) { S.calm = k; } }),
   };
 
   const tmpV = new THREE.Vector3(), size = new THREE.Vector2();
@@ -449,6 +483,60 @@ export function buildPlanetScene(kit) {
       U.uFade.value = fade * S.fade; dm.uniforms.uFade.value = (1 - S.after * 0.75) * S.fade;
     }
     U.uFade.value = Math.min(U.uFade.value, S.fade);
+    if (S.surgeOn || S.waveOn) updateGreen();
+  }
+
+  const _imp = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
+  /** SUPER GALAXY MACHINEGUN IMPACT's light on and around the intact planet. */
+  function updateGreen() {
+    const calm = 1 - S.calm;
+    _imp.copy(IMPACT).applyQuaternion(planet.getWorldQuaternion(_q)).normalize();
+    // the surge: a flash out of the surface and rays bursting from it
+    const sk = S.surge;
+    if (S.surgeOn) {
+      flash.position.copy(_imp).multiplyScalar(1.02);
+      flash.material.color.set(0xd8ffe0);
+      flash.material.opacity = Math.max(0, 1 - sk * 1.6) * calm;
+      flash.scale.setScalar(0.3 + sk * 2.4);
+      surgeRays.position.copy(flash.position);
+      surgeRays.material.opacity = Math.sin(Math.min(1, sk) * Math.PI) * 0.9 * calm;
+      surgeRays.scale.setScalar(0.4 + sk * 2.2);
+      surgeRays.material.rotation = sk * 0.4;
+      impactGlow.material.opacity = Math.min(1, sk * 3) * (0.55 + 0.45 * (1 - S.wave)) * calm;
+      impactGlow.scale.setScalar(0.3 + sk * 0.6);
+    }
+    // the wave: its front races over the surface (the shader), a ring rides it, a shell of light swells off the planet
+    if (S.waveOn) {
+      const wk = 1 - (1 - S.wave) * (1 - S.wave);
+      const fadeW = (1 - Math.max(0, (S.wave - 0.7) / 0.3)) * calm;
+      U.uWave.value = wk;
+      U.uWaveA.value = Math.min(1, S.wave * 6) * fadeW;
+      const ang = Math.min(Math.PI * 0.98, wk * 3.3);
+      waveRing.position.copy(_imp).multiplyScalar(Math.cos(ang) * 1.012);
+      waveRing.quaternion.setFromUnitVectors(_z, _imp);
+      waveRing.scale.setScalar(Math.max(0.02, Math.sin(ang) * 1.012));
+      waveRingMat.uniforms.uAlpha.value = Math.min(1, S.wave * 5) * fadeW * 0.9;
+      waveShell.scale.setScalar(1.0 + wk * 0.32);
+      waveShellMat.uniforms.uAlpha.value = Math.min(1, S.wave * 4) * fadeW * 0.75;
+    }
+  }
+
+  /** Back to the intact, quiet planet (the scene is reused: SUPER GALAXY MACHINEGUN IMPACT can strike again). */
+  function reset() {
+    Object.assign(S, { t: 0, boomAt: -1, heat: 0, fade: 1, after: 0, surge: 0, surgeOn: false, wave: 0, waveOn: false, calm: 0 });
+    U.uGlow.value = 0; U.uCrack.value = 0; U.uBranch.value = 0; U.uWiden.value = 0; U.uHeat.value = 0; U.uCool.value = 0; U.uFade.value = 1;
+    U.uDrift.value = 0; U.uShake.value = 0; U.uBoom.value = -1; U.uWave.value = 0; U.uWaveA.value = 0;
+    U.uGlowCol.value.setRGB(1.0, 0.65, 0.25);
+    impactGlow.material.color.set(0xffb050); impactGlow.material.opacity = 0;
+    flash.material.color.set(0xffffff); flash.material.opacity = 0;
+    surgeRays.material.opacity = 0;
+    jm.uniforms.uEnergy.value = 0; jm.uniforms.uBoom.value = 0; dm.uniforms.uBoom.value = -1; dm.uniforms.uFade.value = 1;
+    for (const f of fires) f.material.opacity = 0;
+    rays.material.opacity = 0;
+    ring.visible = false; shell.visible = false; waveRing.visible = false; waveShell.visible = false;
+    ringMat.uniforms.uAlpha.value = 0; shellMat.uniforms.uAlpha.value = 0; waveRingMat.uniforms.uAlpha.value = 0; waveShellMat.uniforms.uAlpha.value = 0;
+    starMat.uniforms.uFade.value = 1;
+    camera.position.set(0, 0.32, 4.6); camera.lookAt(0, 0, 0);
   }
 
   // the result screen keeps this scene: the remains drift away and fade over `afterFade` s
@@ -461,7 +549,7 @@ export function buildPlanetScene(kit) {
   }
 
   return {
-    scene, camera, update, dispose, fadeOut,
+    scene, camera, update, dispose, fadeOut, reset,
     /** A phase of the destruction (the ultimate's `cue` events). */
     cue(name) { const c = cues[name]; return c ? c() : null; },
     get ready() { return ready; },
@@ -469,7 +557,7 @@ export function buildPlanetScene(kit) {
     state: S,
     /** Shader warm-up (KHR_parallel_shader_compile when available: no hitch at the cut). */
     compile(renderer) {
-      const hidden = [ring, shell].filter((m) => !m.visible);
+      const hidden = [ring, shell, waveRing, waveShell].filter((m) => !m.visible);
       for (const m of hidden) m.visible = true;
       const done = () => { for (const m of hidden) m.visible = false; };
       if (renderer.compileAsync) return renderer.compileAsync(scene, camera).then(done, done);

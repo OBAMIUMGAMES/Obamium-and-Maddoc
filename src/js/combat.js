@@ -65,13 +65,17 @@ export function isBossWave(wave, cfg) {
 }
 
 /**
- * Applies damage to a health pool, clamping at zero.
+ * Applies damage to a health pool, clamping at zero - or at `floor` (a cinematic ultimate holding its target:
+ * every blow before its final one lands in full but leaves at least `floor` hp, so nothing dies before the
+ * blow meant to finish it; a pool already below the floor only stops falling).
  * @param {number} hp current hp
  * @param {number} dmg incoming damage
+ * @param {number} [floor=0] the lowest the pool may fall to
  * @returns {{hp:number, killed:boolean}}
  */
-export function applyDamage(hp, dmg) {
-  const next = Math.max(0, hp - Math.max(0, dmg));
+export function applyDamage(hp, dmg, floor = 0) {
+  const lo = Math.min(hp, Math.max(0, floor || 0));
+  const next = Math.max(lo, hp - Math.max(0, dmg));
   return { hp: next, killed: hp > 0 && next === 0 };
 }
 

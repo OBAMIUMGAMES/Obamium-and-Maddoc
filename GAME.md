@@ -3,7 +3,7 @@
 - **Play in a browser:** `npm install && npm run build:web`, open `dist/index.html`.
   Keys: WASD move (Dreadnought: a light push walks, a full one runs), J punch (hold: Dreadnought's heavy uppercut), K kick, G grab,
   Space jump (not Dreadnought), Shift dodge (armed Dreadnought: Shift with a direction rolls, Shift held alone BLOCKS), L special (Dreadnought: INSATIABLE DOMINION when the meter is full),
-  O ENERGY OVERFLOW (Toaku, when its green bar is full), T target lock-on (on / off), Z / X previous / next target, F PICK UP THE SWORD (Dreadnought, near it), Q/R camera,
+  O ENERGY OVERFLOW (Toaku, when its green bar is full), U SUPER GALAXY MACHINEGUN IMPACT (Toaku, when its charge is full), T target lock-on (on / off), Z / X previous / next target, F PICK UP THE SWORD (Dreadnought, near it), Q/R camera,
   Enter confirm (start / select / skip the intro / fight), ←/→ browse fighters and locations, Esc back / pause.
   VS MODE: V on the main menu opens it; 1 / 2 (or Enter = 1) pick PLAYER VS CPU / CPU VS CPU; on the select screen
   ←/→ browse fighter 1, ↑/↓ fighter 2 (Dreadnought asks SELECT WEAPON CONFIGURATION: 1 WITHOUT SWORD, 2 WITH SWORD), Enter FIGHT; Enter / Space skip the intro; C switches the CPU VS CPU camera;
@@ -117,6 +117,25 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **TOAKU: SUPER GALAXY MACHINEGUN IMPACT, A CINEMATIC ULTIMATE (0.21.0):** his own ultimate, on its own charge (the
+  GALAXY button / U, a named SUPER GALAXY MGI gauge). It fills from MACHINEGUN IMPACT's gains at half their size, so it
+  takes twice as long. A target within 11 m locks into a ~13.5 s unskippable cinematic that follows the supplied
+  storyboard:
+  - the extreme Energy Overflow and four articulated energy arms bursting from his upper back (an effect on his
+    unchanged model);
+  - the dash and one devastating straight;
+  - a quickening barrage of his own MACHINEGUN IMPACT and the energy arms, each throwing its own blows;
+  - the compression and the colossal final blow;
+  - Super Tahu's planet seen from space, flashing green, intact;
+  - the target flung away on the return.
+
+  The damage is real (150 + 48 × 28 + 400), calibrated through Sidorak's 120-per-hit cap to defeat him from full
+  health (1584 ≥ 1400), and nobody dies before the final blow. In VS MODE Super Tahu's counter answers it, the CPU
+  uses it, and a knockout ends in the normal victory; the horde's waves carry on.
+  Framework additions: held targets, scheduled blows, a hit bus, `free`, the `connect` / `launch` host hooks, a
+  directional camera kick, room-seeking and reverse shots, and the planet's green cues. Fixed: the camera director's
+  bone flag. Design: `design/super-galaxy-mgi.md`; code: `src/js/energyArms.js`, `src/js/ultimate/galaxyFx.js`,
+  `src/js/toaku.js`.
 - **SUPER TAHU: INFERNO SLAM, A CINEMATIC ULTIMATE (0.18.0):**
   - **The framework** (`src/js/ultimate/`, data in `CONFIG.ultimates`, hosts for the horde and VS MODE) is universal
     and data-driven. It covers activation checks, a timeline synchronised to the attacker's own animation frames,

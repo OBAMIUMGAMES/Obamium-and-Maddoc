@@ -315,9 +315,9 @@ test('the generic clip path plays a fighter\'s own imported ultimate clip, marke
   assert.equal(sys.running, false);
 });
 
-test('the shipped config makes INFERNO SLAM the only playable ultimate: templates and test configurations never register', () => {
+test('the shipped config registers INFERNO SLAM and SUPER GALAXY MACHINEGUN IMPACT only: templates and test configurations never register', () => {
   const sys = new UltimateSystem(CONFIG.ultimates);
-  assert.deepEqual(Object.keys(sys.defs), ['infernoSlam']);
+  assert.deepEqual(Object.keys(sys.defs).sort(), ['galaxyMGI', 'infernoSlam']);
   assert.ok(Object.keys(CONFIG.ultimates).filter((k) => k.startsWith('_')).length >= 2, 'the templates are in the config, unregistered');
   assert.ok(!Object.values(CONFIG.ultimates).some((d) => d && d.id === 'testStandard') && !('testStandard' in CONFIG.ultimates), 'the internal standard test configuration is not in the game');
 });

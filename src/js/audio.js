@@ -6,7 +6,7 @@
  * silence (`silence`); its own sounds are synthesized here like everything else (design/ultimates.md).
  */
 export function createAudio() {
-  let ctx = null, master = null, sfx = null, cineBus = null, noiseBuf = null, muted = false;
+  let ctx = null, master = null, sfx = null, cineBus = null, noiseBuf = null, muted = false, muffleLp = null;
   let silenceUntil = 0;
 
   /** Must be called from a user gesture (first touch). */
@@ -18,7 +18,9 @@ export function createAudio() {
     master = ctx.createGain();
     master.gain.value = 0.55;
     const comp = ctx.createDynamicsCompressor();
-    master.connect(comp); comp.connect(ctx.destination);
+    // a low-pass on everything, wide open - a cinematic can muffle the whole mix for a moment (`muffle`)
+    muffleLp = ctx.createBiquadFilter(); muffleLp.type = 'lowpass'; muffleLp.frequency.value = 22000; muffleLp.Q.value = 0.7;
+    master.connect(muffleLp); muffleLp.connect(comp); comp.connect(ctx.destination);
     sfx = ctx.createGain(); sfx.connect(master);
     cineBus = ctx.createGain(); cineBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -155,6 +157,98 @@ export function createAudio() {
       noiseLayer(t + 0.4, 5, 'lowpass', 420, 120, 0.7, shape(t + 0.4, 0.4, 1.5, 3, 0.4));
       crackles(t + 0.15, 2.5, 30, 0.28);
     },
+    // ---- SUPER GALAXY MACHINEGUN IMPACT (TOAKU): electric green energy, then blows, then the planet
+    /** The activation: a bright energy drone climbing, a shimmer of high crackles over it, for `dur`. */
+    galaxyCharge(p) {
+      const t = ctx.currentTime, d = p.dur || 2.6;
+      oscLayer(t, d + 0.3, 'sawtooth', 55, 165, shape(t, d * 0.85, 0.15, 0.35, 0.14), 300, 3600);
+      oscLayer(t, d + 0.3, 'sawtooth', 55, 165, shape(t, d * 0.85, 0.15, 0.35, 0.11), 300, 3600, 9);
+      oscLayer(t, d + 0.3, 'square', 110, 330, shape(t, d * 0.9, 0.1, 0.3, 0.05), 600, 5200);
+      oscLayer(t, d + 0.3, 'sine', 38, 60, shape(t, d * 0.7, 0.3, 0.35, 0.42));
+      noiseLayer(t, d + 0.3, 'bandpass', 1400, 5200, 1.4, shape(t, d, 0.05, 0.3, 0.08));
+      crackles(t + d * 0.3, d * 0.7, 26, 0.18, true);
+    },
+    /** The energy arms burst out: a tearing whoosh, a chord stab, crackling. */
+    galaxyArms() {
+      const t = ctx.currentTime;
+      noiseLayer(t, 0.9, 'bandpass', 600, 4200, 0.9, shape(t, 0.03, 0.12, 0.75, 0.6));
+      for (const [f, a] of [[220, 0.12], [329.6, 0.1], [440, 0.09], [659.2, 0.06]]) oscLayer(t, 1.3, 'sawtooth', f, f * 1.02, shape(t, 0.01, 0.2, 1.0, a), 1200, 5200);
+      oscLayer(t, 0.8, 'sine', 70, 34, shape(t, 0.005, 0.05, 0.7, 0.7));
+      crackles(t, 0.9, 22, 0.3);
+    },
+    /** The dash: a rushing roar of thrusters and air. */
+    galaxyDash() {
+      const t = ctx.currentTime;
+      noiseLayer(t, 0.55, 'bandpass', 500, 2600, 0.8, shape(t, 0.05, 0.2, 0.3, 0.65));
+      noiseLayer(t, 0.6, 'lowpass', 900, 300, 0.7, shape(t, 0.02, 0.25, 0.3, 0.5));
+      oscLayer(t, 0.5, 'sawtooth', 90, 200, shape(t, 0.02, 0.2, 0.25, 0.12), 400, 1600);
+    },
+    /** A devastating blow: a sub-bass boom, a crushing burst, a crack on top. */
+    galaxyImpact() {
+      const t = ctx.currentTime;
+      oscLayer(t, 1.2, 'sine', 70, 26, shape(t, 0.004, 0.04, 1.1, 1.15));
+      oscLayer(t, 0.4, 'square', 120, 45, shape(t, 0.004, 0.02, 0.36, 0.22));
+      noiseLayer(t, 0.9, 'lowpass', 3200, 160, 0.7, shape(t, 0.004, 0.04, 0.8, 0.95));
+      noise(0.07, 4200, 0.8, 0.7, 'highpass', cineBus);
+      crackles(t + 0.02, 0.4, 10, 0.3);
+    },
+    /** Under the barrage: a churning roar that climbs with it, for `dur`. */
+    galaxyBarrage(p) {
+      const t = ctx.currentTime, d = p.dur || 3.7;
+      noiseLayer(t, d, 'bandpass', 380, 1500, 0.7, shape(t, 0.2, d - 0.35, 0.15, 0.32));
+      oscLayer(t, d, 'sawtooth', 70, 150, shape(t, 0.3, d - 0.45, 0.15, 0.1), 260, 1800);
+      oscLayer(t, d, 'sine', 42, 64, shape(t, 0.3, d - 0.45, 0.15, 0.35));
+    },
+    /** One blow of the barrage (`k` 0..1: how far into it; `own`: his own fists, heavier). */
+    galaxyHit(p) {
+      const k = p.k || 0, own = !!p.own;
+      tone('sine', (own ? 120 : 160) + Math.random() * 40, 48, 0.07 + k * 0.03, 0.32 + k * 0.18, 0, cineBus);
+      noise(0.04 + k * 0.02, 2200 + Math.random() * 1600, 1.4, 0.2 + k * 0.12, 'bandpass', cineBus);
+    },
+    /** The compression: everything goes dull for `dur`, a heartbeat thuds, a whine climbs to the blow. */
+    galaxyCompress(p) {
+      const t = ctx.currentTime, d = p.dur || 0.85;
+      if (muffleLp) {
+        const F = muffleLp.frequency;
+        F.cancelScheduledValues(t); F.setValueAtTime(F.value, t);
+        F.exponentialRampToValueAtTime(420, t + 0.08);
+        F.setValueAtTime(420, t + d - 0.04);
+        F.exponentialRampToValueAtTime(22000, t + d + 0.02);
+      }
+      for (const at of [0.05, 0.45]) oscLayer(t + at, 0.3, 'sine', 62, 38, shape(t + at, 0.01, 0.04, 0.24, 0.9));
+      oscLayer(t, d, 'sawtooth', 180, 1400, shape(t, d * 0.9, 0.02, 0.06, 0.09), 400, 2600);
+      noiseLayer(t, d, 'bandpass', 300, 3000, 1.2, shape(t, d * 0.9, 0.02, 0.06, 0.12));
+    },
+    /** The final blow: the biggest boom of all, a bright crack and a long falling tail. */
+    galaxyFinal() {
+      const t = ctx.currentTime;
+      oscLayer(t, 3, 'sine', 64, 18, shape(t, 0.005, 0.25, 2.7, 1.4));
+      oscLayer(t, 0.9, 'square', 110, 32, shape(t, 0.005, 0.05, 0.85, 0.3));
+      noiseLayer(t, 3.2, 'lowpass', 6200, 90, 0.6, shape(t, 0.005, 0.3, 2.9, 1.2));
+      noise(0.3, 3000, 0.5, 0.8, 'highpass', cineBus);
+      for (const [f, a] of [[110, 0.1], [164.8, 0.08], [220, 0.07]]) oscLayer(t, 2.2, 'sawtooth', f, f * 0.5, shape(t, 0.01, 0.3, 1.8, a), 1800, 300);
+      crackles(t + 0.08, 1.4, 22, 0.32);
+    },
+    /** The release: a roaring column of energy tearing up into the sky. */
+    galaxyRelease() {
+      const t = ctx.currentTime;
+      noiseLayer(t, 1.1, 'bandpass', 300, 4800, 0.8, shape(t, 0.08, 0.5, 0.5, 0.75));
+      oscLayer(t, 1.1, 'sawtooth', 80, 420, shape(t, 0.05, 0.6, 0.45, 0.14), 500, 4200);
+      oscLayer(t, 1.2, 'sine', 40, 28, shape(t, 0.05, 0.6, 0.55, 0.8));
+    },
+    /** Seen from space: a deep, distant pulse and a shimmering wave rolling round the planet. */
+    planetPulse() {
+      const t = ctx.currentTime;
+      oscLayer(t, 2.6, 'sine', 52, 24, shape(t, 0.02, 0.3, 2.2, 1.1));
+      noiseLayer(t, 2.4, 'lowpass', 1800, 120, 0.6, shape(t, 0.02, 0.3, 2.0, 0.7));
+      for (const [f, a] of [[330, 0.05], [495, 0.04], [660, 0.035]]) oscLayer(t + 0.2, 1.8, 'sine', f, f * 1.01, shape(t + 0.2, 0.3, 0.4, 1.1, a));
+    },
+    /** Back in the arena: the energy dissolving, a falling shimmer. */
+    galaxyOutro() {
+      const t = ctx.currentTime;
+      noiseLayer(t, 1.2, 'highpass', 6000, 2400, 0.7, shape(t, 0.05, 0.3, 0.85, 0.12));
+      for (const [f, a] of [[880, 0.05], [660, 0.045], [440, 0.04]]) oscLayer(t, 1.2, 'sine', f, f * 0.7, shape(t, 0.02, 0.2, 0.95, a));
+    },
     /** Victory: a heroic chord swelling over a timpani hit. */
     victory() {
       const t = ctx.currentTime;
@@ -183,6 +277,7 @@ export function createAudio() {
     cineStop() {
       if (!ctx) return;
       const t = ctx.currentTime;
+      if (muffleLp) { muffleLp.frequency.cancelScheduledValues(t); muffleLp.frequency.setValueAtTime(22000, t); }
       cineBus.gain.cancelScheduledValues(t);
       cineBus.gain.setValueAtTime(cineBus.gain.value, t);
       cineBus.gain.linearRampToValueAtTime(0, t + 0.08);

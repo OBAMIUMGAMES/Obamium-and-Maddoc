@@ -653,7 +653,7 @@ export class Sidorak extends Enemy {
     const heavy = knock >= cfg.poise.heavyKnock || lift >= cfg.poise.heavyKnock || dmg >= cfg.poise.heavyDamage;
     let d = Math.min(dmg, cfg.maxDamagePerHit) * (this.vulnerable ? cfg.vulnerableMul : 1);
     d = Math.max(1, Math.round(d));
-    const r = applyDamage(this.hp, d);
+    const r = applyDamage(this.hp, d, this.hpFloor || 0);
     this.hp = r.hp;
     this.lastHitDamage = d;
     this.flash = 0.08;

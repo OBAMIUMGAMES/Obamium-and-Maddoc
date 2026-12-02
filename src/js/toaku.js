@@ -9,6 +9,10 @@
  *    with Dive_Down_and_Land_2; DODGE rolls with Roll_Dodge_2
  *  - ENERGY OVERFLOW (OVERFLOW, its green bar full): the Charged_Spell_Cast emote, whole and once, a
  *    green surge at its peak, then 30 s faster, quicker and stronger in a green aura
+ *  - SUPER GALAXY MACHINEGUN IMPACT (GALAXY, its own charge full): his cinematic ultimate
+ *    (CONFIG.ultimates.galaxyMGI, design/super-galaxy-mgi.md) - the 'galaxy' state is his performance in it,
+ *    on its own clock `galT`: the Overflow emote, four ENERGY ARMS bursting out of his back (energyArms.js), the
+ *    dash, the opener, MACHINEGUN IMPACT with six arms, the compression, the final blow, back to his stance
  */
 import * as THREE from 'three';
 import { ClipFighter } from './clipFighter.js';
@@ -18,12 +22,14 @@ import { smooth } from './pose.js';
 import { attachAtBindPose, glowSprite } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, bodyGap, offAngle, clearLine } from './grabAssist.js';
+import { EnergyArms } from './energyArms.js';
+import { scheduleHits } from './ultimate/ultimateSystem.js';
 
 const tmpV = new THREE.Vector3(), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 /** Enemy states that cannot be grabbed. */
 const UNGRABBABLE = new Set(['spawn', 'dying', 'grabbed', 'thrown']);
 /** Moves a hit does not interrupt (the ENERGY OVERFLOW activation among them: blows still hurt). */
-const ARMORED = new Set(['special', 'slam', 'grab', 'kick', 'overflow']);
+const ARMORED = new Set(['special', 'slam', 'grab', 'kick', 'overflow', 'galaxy']);
 const GREEN = 0x39ff6a, PALE = 0xeaffd8;
 
 /** Distance from point (px, pz) to the segment a-b on the ground plane. */
@@ -62,7 +68,7 @@ export class Toaku extends ClipFighter {
    */
   constructor(cfg, inst) {
     super(cfg, inst, 'toaku', TOAKU_CHANNELS);
-    this.bufferedKeys = ['special', 'jump', 'kick', 'grab', 'dodge'];
+    this.bufferedKeys = ['special', 'jump', 'kick', 'grab', 'dodge', 'ultimate'];
     this.age = 0;
     this.jumps = 0;
     this.thrust = 0;
@@ -91,16 +97,25 @@ export class Toaku extends ClipFighter {
     this.emoteLen = 0;          // the activation emote's real length (s), read from its clip
     this.emoteCosmetic = false; // the emote plays for show (a cinematic): no meter spent, no mode, no HUD
     this.winEmote = null;       // VS victory: the activation emote replayed for show ({surged})
+    this.ultCharge = 0;         // SUPER GALAXY MACHINEGUN IMPACT's charge, 0..galaxy.max
+    this.galT = 0;              // his performance clock in it (world-scaled: hit-stops and slow motion hold it)
+    this.galK = 0;              // its "extremely powerful" Overflow look, 0..1
+    this.galaxyArms = null;     // the four energy arms (made at the first use; reused)
+    this.galHits = null;        // the barrage's blows (scheduleHits of its definition)
+    this.galM = null;           // its markers
+    this.flurryPhase = 0;       // MACHINEGUN IMPACT's punch loop, quickening through the barrage
+    this.galSurged = false;
     this.dress(inst);
     this.aura = createRageAura(inst, cfg.overflow.aura);
     // the activation is the uploaded emote and nothing else: without it the mode cannot start
     if (!inst.actions.Overflow) console.warn('ENERGY OVERFLOW: the activation emote (clips.Overflow, Charged_Spell_Cast) is missing from the model - the mode cannot be activated');
   }
 
-  /** Release his own GPU resources (the aura's material; geometry and skeleton are shared). */
+  /** Release his own GPU resources (the aura's material, the energy arms; geometry and skeleton are shared). */
   dispose() {
     super.dispose();
     this.aura.dispose();
+    if (this.galaxyArms) { this.galaxyArms.dispose(); this.galaxyArms = null; }
   }
 
   // ---------------------------------------------------------------- ENERGY OVERFLOW state (HUD)
@@ -124,6 +139,21 @@ export class Toaku extends ClipFighter {
   get specialCharge() { return Math.min(1, this.meter / this.cfg.special.meterMax); }
   /** MACHINEGUN IMPACT can be used. */
   get specialReady() { return this.alive && this.meter >= this.cfg.special.meterMax; }
+  /** SUPER GALAXY MACHINEGUN IMPACT's charge (its own indicator), 0..1. */
+  get ultChargeFrac() { return Math.min(1, this.ultCharge / this.cfg.galaxy.max); }
+  /** SUPER GALAXY MACHINEGUN IMPACT can be pressed (full; not already playing; alive). */
+  get ultReady() { return this.alive && !this.ultimate && this.state !== 'galaxy' && this.ultCharge >= this.cfg.galaxy.max; }
+
+  /**
+   * Every gain of MACHINEGUN IMPACT's meter (ClipFighter.gainMeter: the passive charge, blows landed, blows taken)
+   * fills SUPER GALAXY MACHINEGUN IMPACT's charge by `galaxy.rate` of it - twice as long to fill. Not while his own
+   * cinematic plays, nor once dead.
+   */
+  onMeterGain(g) {
+    if (!(g > 0) || !this.alive || this.ultimate || this.state === 'galaxy') return;
+    const G = this.cfg.galaxy;
+    this.ultCharge = Math.min(G.max, this.ultCharge + g * G.rate);
+  }
 
   /** The bar fills with the damage his blows and grabs deal (never while the mode runs or emotes). */
   onDealtDamage(dmg) { this.gainOverflow(dmg * this.cfg.overflow.perDamage); }
@@ -197,7 +227,7 @@ export class Toaku extends ClipFighter {
     this.overflowQueue = Math.max(0, this.overflowQueue - dt);
     if (this.state !== 'dodge') this.evaded = false;
     // the mode's 30 s are of play: the clock stands still while a scripted sequence holds the fight
-    const held = this.world && this.world.cinematic && this.world.cinematic();
+    const held = !!this.ultimate || (this.world && this.world.cinematic && this.world.cinematic());
     if (this.overflowT > 0 && !held) {
       this.overflowT -= dt;
       if (this.overflowT <= 0) this.endOverflow(this.world);
@@ -220,7 +250,7 @@ export class Toaku extends ClipFighter {
 
   think(ctl, world) {
     const cfg = this.cfg, B = this.buffer;
-    if (this.state === 'overflow') return; // the activation: no move, no attack, no second activation
+    if (this.state === 'overflow' || this.state === 'galaxy') return; // the activation / his ultimate: nothing else starts
     const afterImpact = (this.state === 'punch' || this.state === 'kick') && this.hitDone;
     const free = this.state === 'idle' || afterImpact;
     // ENERGY OVERFLOW: the OVERFLOW button (the CPU calls requestOverflow() itself), at a free moment on
@@ -233,6 +263,13 @@ export class Toaku extends ClipFighter {
       B.dodge = 0;
       this.startRoll(ctl.mag > 0.15 ? ctl.wishYaw : this.facing, world);
       return;
+    }
+    // SUPER GALAXY MACHINEGUN IMPACT: the GALAXY button (the CPU presses the same), from a free moment on the ground
+    // once its charge is full; with no target in reach the framework refuses it and nothing is spent
+    if (B.ultimate > 0 && free && this.onGround && this.ultReady && world.ultimates) {
+      B.ultimate = 0;
+      if (world.ultimates.activate(this, cfg.galaxy.ultimate)) return;
+      if (world.onUltimateRefused) world.onUltimateRefused(this, world.ultimates.lastRefusal);
     }
     if (free) {
       if (B.special > 0 && this.meter >= cfg.special.meterMax && this.canAttack('special')) { B.special = 0; this.startSpecial(world); return; }
@@ -256,8 +293,134 @@ export class Toaku extends ClipFighter {
       case 'special': this.updateSpecial(dt, world); return 4;
       case 'dodge': this.updateRoll(dt, world); return 0; // velocity comes from the clip's root motion
       case 'overflow': this.updateOverflow(dt, world); return 20;
+      case 'galaxy': return this.updateGalaxy(dt, world);
     }
     return 10;
+  }
+
+  // ---------------------------------------------------------------- SUPER GALAXY MACHINEGUN IMPACT
+  /**
+   * His performance in the cinematic (the framework calls this when it starts: `animation.begin`). Everything is
+   * timed on `galT` against the definition's markers - the same markers the timeline fires its shots, damage and
+   * effects on - so his body, his arms and the blows cannot drift apart.
+   */
+  beginGalaxy(world, def) {
+    this.setState('galaxy');
+    this.galT = 0;
+    this.galSurged = false;
+    this.flurryPhase = 0;
+    this.galM = def.animation.markers;
+    this.galHits = scheduleHits(def.schedules && def.schedules.barrage);
+    const hold = (def.timeline || []).find((e) => e.type === 'hold');
+    this.galGap = hold ? hold.gap ?? 0.3 : 0.3;
+    this.vel.set(0, Math.min(this.vel.y, 0), 0);
+    this.overflowQueue = 0;
+    this.held = null;
+    this.emoteLen = this.inst.actions.Overflow ? this.inst.actions.Overflow.getClip().duration : 0;
+    if (!this.galaxyArms && this.inst.bones && this.inst.bones.Spine2) this.galaxyArms = new EnergyArms(this, this.cfg.galaxy.arms);
+    if (this.world !== world) this.world = world;
+  }
+
+  /** The target his ultimate holds (if any). */
+  galTarget() { const c = this.ultimate; return c && c.targets && c.targets[0] && !c.targets[0].removed ? c.targets[0] : null; }
+
+  updateGalaxy(dt, world) {
+    const M = this.galM, G = this.cfg.galaxy, E = this.cfg.overflow.emote;
+    const t0 = this.galT;
+    this.galT += dt;
+    const t = this.galT;
+    let friction = 20;
+    if (this.vel.y > 0) this.vel.y = 0;
+    this.vel.x = 0; this.vel.z = 0;
+    const tgt = this.galTarget();
+    // the Overflow emote's energy gathering and its surge (for show: no meter, no mode)
+    if (t < E.surge && t >= E.charge) {
+      this.emberT -= dt;
+      if (this.emberT <= 0) { this.emberT = this.cfg.overflow.emberEvery; world.fx.sparks(this.center(tmpV), 2, GREEN, 3); }
+    }
+    if (!this.galSurged && t >= E.surge) { this.galSurged = true; this.surge(world, true); }
+    // turn toward the target before the dash; the dash closes the distance to the hold's gap by `contact`
+    if (tgt && t >= M.menace && t < M.contact) {
+      const want = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
+      this.turnTowards(want, t < M.dash ? 9 : 30, dt);
+    }
+    if (t >= M.dash && t < M.contact) {
+      this.thrust = Math.max(this.thrust, 0.45);
+      if (tgt) {
+        const dx = tgt.pos.x - this.pos.x, dz = tgt.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+        const stop = this.radius + (tgt.radius || 0.8) + this.galGap;
+        const left = Math.max(dt, M.contact - t);
+        const sp = Math.min(40, Math.max(0, d - stop) / left);
+        this.vel.x = (dx / d) * sp; this.vel.z = (dz / d) * sp;
+        friction = 0;
+      }
+      if (t0 < M.dash) { world.fx.dust(this.pos, 14, 4.5); world.audio.thruster(); }
+    }
+    // MACHINEGUN IMPACT's own fists, quickening
+    if (t >= M.barrage && t < M.compress) {
+      const k = (t - M.barrage) / (M.compress - M.barrage);
+      this.flurryPhase += dt * (G.flurry[0] + (G.flurry[1] - G.flurry[0]) * k);
+    }
+    this.galK = smooth(M.gather, M.emerge, t) * (1 - smooth(M.back, M.end, t));
+    this.cineAuraW = this.galK;
+    if (t >= M.end) this.endGalaxy();
+    return friction;
+  }
+
+  /**
+   * The match that can use his ultimate starts: the energy arms are made now and shown for one shader compile
+   * (main.js warmUltimates), so the cinematic never waits on a compile.
+   */
+  warmGalaxy() {
+    if (!this.galaxyArms && this.inst.bones && this.inst.bones.Spine2) this.galaxyArms = new EnergyArms(this, this.cfg.galaxy.arms);
+    return this.galaxyArms ? this.galaxyArms.warm() : [];
+  }
+
+  /** His performance is over: the fight stance, the arms gone, the aura back to what the fight says. */
+  endGalaxy() {
+    if (this.state === 'galaxy') this.setState('idle');
+    this.galK = 0;
+    this.cineAuraW = 0;
+    this.thrust = 0;
+    if (this.galaxyArms) this.galaxyArms.hide();
+    // his own aura and eyes exactly as the fight has them
+    this.aura.material.uniforms.uInflate.value = this.cfg.overflow.aura.inflate;
+    for (const e of this.glow.eyes) e.scale.set(e.userData.base, e.userData.base, 1);
+  }
+
+  /** The pose of his performance (animTargets for 'galaxy'). */
+  galaxyPose(T, A) {
+    const M = this.galM, S = this.cfg.galaxy.straight, t = this.galT;
+    const straight = (time) => { T.Punch = 1; A.Punch.time = time; };
+    if (t < M.menace && this.emoteLen > 0) {
+      T.Overflow = 1;
+      A.Overflow.time = Math.min(t * this.cfg.overflow.emote.speed, this.emoteLen - 0.02);
+      return 20;
+    }
+    if (t < M.dash) { T.Idle = 1; this.pitch = -0.04; return 10; }
+    if (t < M.contact) { T.Run = 1; this.inst.actions.Run.timeScale = 2.2; this.pitch = 0.32; return 16; }
+    if (t < M.barrage) {
+      // the opener: drawn back in the slow wind-up, the straight lands on `opener`, held, then recovered
+      const W = M.opener - 0.15;
+      if (t < W) straight(S.from + (S.chamber - S.from) * smooth(M.contact, W, t));
+      else if (t < M.opener) straight(S.chamber + (S.impact - S.chamber) * ((t - W) / 0.15));
+      else straight(S.impact + (S.recover - S.impact) * 0.35 * smooth(M.opener + 0.2, M.barrage, t));
+      this.pitch = t >= M.opener ? 0.16 : -0.05;
+      return 30;
+    }
+    if (t < M.compress) {
+      T.Flurry = 1;
+      A.Flurry.time = this.flurryPhase % A.Flurry.getClip().duration;
+      this.pitch = 0.1;
+      return 30;
+    }
+    if (t < M.strike) { straight(S.chamber); this.pitch = -0.08; return 14; } // the energy pours into the drawn fist
+    if (t < M.final) { straight(S.chamber + (S.impact - S.chamber) * ((t - M.strike) / (M.final - M.strike))); this.pitch = 0.1; return 60; }
+    if (t < M.back) { T.PoseDive = 1; this.pitch = 0.18; return 40; }
+    // back to his boxing stance
+    if (t < M.back + 0.45) { straight(S.impact + (S.recover - S.impact) * smooth(M.back, M.back + 0.45, t)); this.pitch = 0.05; return 20; }
+    T.Idle = 1;
+    return 8;
   }
 
   // ---------------------------------------------------------------- ENERGY OVERFLOW
@@ -623,8 +786,8 @@ export class Toaku extends ClipFighter {
     world.onSpecial(this.cfg.special.name);
   }
 
-  /** Moves a grab cannot take him out of (MACHINEGUN IMPACT, the ENERGY OVERFLOW activation). */
-  grabProof() { return this.state === 'special' || this.state === 'overflow'; }
+  /** Moves a grab cannot take him out of (MACHINEGUN IMPACT, the ENERGY OVERFLOW activation, his cinematic ultimate). */
+  grabProof() { return this.state === 'special' || this.state === 'overflow' || this.state === 'galaxy'; }
 
   updateSpecial(dt, world) {
     const S = this.cfg.special, M = this.cfg.mgi;
@@ -693,6 +856,7 @@ export class Toaku extends ClipFighter {
       case 'grab': T.Grab = 1; A.Grab.time = Math.min(this.clipT, cfg.grab.end); return 24;
       case 'slam': T.Land = 1; A.Land.time = this.clipT; return 30; // Dive_Down_and_Land_2
       case 'overflow': T.Overflow = 1; A.Overflow.time = Math.min(this.clipT, this.emoteLen - 0.02); return 20;
+      case 'galaxy': return this.galaxyPose(T, A);
       case 'special': {
         const S = cfg.special, M = cfg.mgi, t = this.specT;
         if (t < M.windup) { T.Punch = 1; A.Punch.time = cfg.idle.to; this.pitch = -0.12; return 20; }
@@ -782,6 +946,9 @@ export class Toaku extends ClipFighter {
     this.specT = 0; this.specialHitT = 0; this.specialFinished = false;
     this.thrust = 0; this.jumps = 0; this.held = null; this.grabTarget = null;
     this.ofW = 0;
+    this.galT = 0; this.galK = 0; this.flurryPhase = 0; this.cineAuraW = 0;
+    if (this.galaxyArms) this.galaxyArms.hide();
+    this.aura.material.uniforms.uInflate.value = this.cfg.overflow.aura.inflate;
     this.aura.set(0, this.age);
   }
 
@@ -803,6 +970,8 @@ export class Toaku extends ClipFighter {
     if (this.ofW > 0) glow = Math.max(glow, this.ofW * (2.2 + Math.sin(this.age * 9) * 0.35));
     this.setCoreGlow(glow);
     this.aura.set(this.ofW, this.age);
+    if (this.state === 'galaxy' || this.galK > 0) this.galaxyLook(dt, world);
+    else if (this.galaxyArms && this.galaxyArms.group.visible) this.galaxyArms.hide();
     if (this.state === 'victory' && this.winEmote) {
       // the victory emote (for show): energy gathering, then the burst at its peak
       const E = this.cfg.overflow.emote, t = this.stateT * E.speed;
@@ -822,6 +991,24 @@ export class Toaku extends ClipFighter {
       }
     }
     if (this.held) this.holdUpdate(dt, world);
+  }
+
+  /**
+   * SUPER GALAXY MACHINEGUN IMPACT's look this frame: the "extremely powerful" Overflow (his own aura swollen and
+   * opaque, the core and eyes blazing) and the energy arms (after his pose: the shoulders follow his back).
+   */
+  galaxyLook(dt, world) {
+    const O = this.cfg.galaxy.overdrive, A = this.cfg.overflow.aura, k = this.galK;
+    const U = this.aura.material.uniforms;
+    U.uInflate.value = A.inflate + (O.inflate - A.inflate) * k;
+    U.uOpacity.value = this.ofW * (A.opacity + (O.opacity - A.opacity) * k);
+    const g = this.glow, flick = 1 + Math.sin(this.age * 31) * 0.08;
+    for (const e of g.eyes) { const s = e.userData.base * (1 + (O.eyes - 1) * k) * flick; e.scale.set(s, s, 1); e.material.opacity = Math.min(1, e.material.opacity + k); }
+    const cs = g.core.userData.base * (0.7 + 1.6 * 0.45) * (1 + (O.core - 1) * k * 0.5);
+    if (k > 0) g.core.scale.set(cs, cs, 1);
+    if (this.state !== 'galaxy' || !this.galaxyArms) return;
+    const M = this.galM;
+    this.galaxyArms.perform(this.galT, { M, hits: this.galHits, base: M.barrage, end: M.compress, target: this.galTarget(), dt, world });
   }
 
   /** 0..1 meter charge, >1 = ready / overdrive. */

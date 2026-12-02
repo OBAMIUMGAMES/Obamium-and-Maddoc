@@ -1,12 +1,12 @@
 /**
  * Touch controls (virtual joystick + action buttons + camera drag) with keyboard/mouse fallback.
- * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, lock,
+ * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, ultimate, lock,
  * lockPrev, lockNext, pickup } where actions
  * are edge-triggered "pressed this frame" flags consumed by `consume()`; punchHeld is true while PUNCH
  * is down (Dreadnought's hold-to-charge uppercut); dodgeHeld while DODGE / BLOCK is down (his greatsword block).
  */
 export function createInput(root) {
-  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
+  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
   const keys = new Set();
 
   // ---- joystick ----
@@ -75,6 +75,7 @@ export function createInput(root) {
   bind('#btn-special', 'special');
   bind('#btn-dodge', 'dodge');
   bind('#btn-overflow', 'overflow');
+  bind('#btn-galaxy', 'ultimate');     // TOAKU: SUPER GALAXY MACHINEGUN IMPACT
   bind('#btn-lock', 'lock');          // TARGET LOCK-ON on / off
   bind('#btn-lock-prev', 'lockPrev'); // the next target to the left
   bind('#btn-lock-next', 'lockNext'); // ... to the right
@@ -91,6 +92,7 @@ export function createInput(root) {
     if (e.code === 'Space') state.jump = true;
     if (e.code === 'KeyL' || e.code === 'KeyE') state.special = true;
     if (e.code === 'KeyO') state.overflow = true; // TOAKU: ENERGY OVERFLOW
+    if (e.code === 'KeyU') state.ultimate = true; // TOAKU: SUPER GALAXY MACHINEGUN IMPACT
     if (e.code === 'KeyT') state.lock = true;     // TARGET LOCK-ON on / off
     if (e.code === 'KeyZ') state.lockPrev = true; // switch target: left
     if (e.code === 'KeyX') state.lockNext = true; // ... right
@@ -117,6 +119,6 @@ export function createInput(root) {
     if (keys.has('KeyR')) state.camDX += 6;
     return state;
   }
-  function consume() { state.punch = false; state.kick = false; state.grab = false; state.jump = false; state.dodge = false; state.special = false; state.overflow = false; state.lock = false; state.lockPrev = false; state.lockNext = false; state.pickup = false; state.camDX = 0; }
+  function consume() { state.punch = false; state.kick = false; state.grab = false; state.jump = false; state.dodge = false; state.special = false; state.overflow = false; state.ultimate = false; state.lock = false; state.lockPrev = false; state.lockNext = false; state.pickup = false; state.camDX = 0; }
   return { poll, consume, state };
 }

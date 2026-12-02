@@ -45,8 +45,36 @@ export function createVsUltimateHost(getMatch, fighting, svc) {
       const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
       if (t.vsCounter) { const r = t.vsCounter.struck(a, amount, w); return { dealt: r.dealt || 0, killed: false }; }
       const r = t.vsReceive(amount, dx / l, dz / l, ev.knock ?? 0, ev.lift ?? 0, ev.stun ?? 0.4, w, !!ev.heavy, !ev.blockable);
-      if (r.landed && svc.hit) svc.hit(a, t, { dealt: r.dealt ?? amount, heavy: true, killed: !!r.killed });
+      // (`feedback: 'own'`: the cinematic gives the blow its own sparks, hit-stop, shake and sound)
+      if (r.landed && svc.hit) svc.hit(a, t, { dealt: r.dealt ?? amount, heavy: true, killed: !!r.killed, own: ev.feedback === 'own' });
       return { dealt: r.landed ? r.dealt ?? amount : 0, killed: !!r.killed };
+    },
+    /**
+     * The attack is about to connect: Super Tahu answers any blow with his counter (INFERNO SLAM) - the ultimate
+     * does not start and nothing is spent.
+     */
+    connect(a, targets) {
+      const t = (targets || []).find((x) => x && x.vsCounter);
+      if (!t) return true;
+      t.vsCounter.trigger(a);
+      return false;
+    },
+    /**
+     * Sent flying on the way out of a cinematic (a `free` event's launch), through the duel's own systems: a fighter
+     * still standing is launched (the launch clip, then the ragdoll and the get-up); one knocked out flies on into
+     * his knockout fall.
+     */
+    launch(a, t, L) {
+      const m = getMatch();
+      if (!m || !t) return;
+      const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, l = Math.hypot(dx, dz) || 1;
+      if (t.alive && typeof t.vsReceive === 'function') {
+        t.invuln = 0;
+        t.vsReceive(0, dx / l, dz / l, L.speed, L.lift, 0.8, m.worlds[slot(a)], true, true, true);
+        return;
+      }
+      const km = t.vs ? Math.max(0.35, t.vs.knockMul) : 1;
+      if (t.vel) { t.vel.set((dx / l) * L.speed * km, L.lift * km, (dz / l) * L.speed * km); t.onGround = false; t.pos.y += 0.05; }
     },
     /** The guaranteed defeat of a special / finishing outcome: whatever his health, armour or state. */
     defeat(a, t) {
