@@ -4,47 +4,79 @@
  * existing skeleton. His model, its proportions, armour, mask, textures and materials are left exactly as they
  * are: nothing here touches his mesh.
  *
+ * Each arm is TOAKU's own arm made of energy: the triangles of his real shoulder armour, upper arm, forearm and closed
+ * fist, baked out of his model (tools/energyarms/bake.mjs -> assets/models/energy-arms.glb; the left arm for the arms
+ * on his left, the right for those on his right), skinned with his own weights to four groups - the shoulder, the
+ * upper arm, the forearm, the hand - and drawn as semi-transparent neon-green energy: his armour's facets lit where
+ * they face you, a glowing outline, glowing seams along his armour's creases, pulses running down the arm toward the
+ * fist (brightest), a slight flicker, wisps drifting off it.
+ *
  * Each arm is articulated - shoulder, upper arm, elbow, forearm, fist. Its shoulder is fixed to his upper back (an
  * anchor on the Spine2 bone at a point measured on the bind pose, so it follows his torso through every move), its
  * elbow is solved by two-bone IK and always bent outward and back (away from his body: the arms never pass through
  * him), its fist is driven by the choreography below: a pose (menace, dash, ready, compress, recoil) or a punch -
  * out to a point on the target's front at the exact moment the ultimate's schedule lands that blow
- * (scheduleHits: the damage, these fists and the impact effects all read the same list).
+ * (scheduleHits: the damage, these fists and the impact effects all read the same list). The arm mesh follows that
+ * solved chain: its shoulder rides the anchor, its upper arm spans shoulder -> elbow, its forearm elbow -> wrist, and
+ * its fist sits on the fist's point, his elbow's point turned the way the elbow bends.
  *
- * Mobile cost: two instanced draw calls (8 limb segments, 12 joints and fists: one additive fresnel shader) and one
- * Points call for the fists' glow. Built once per fighter; nothing allocated per frame.
+ * Mobile cost: the four arms in one buffer (~2,100 triangles skinned on the GPU, 16 matrices) drawn twice - a depth
+ * pass, then the energy on the nearest surface only (no overdraw of hidden plates) - and one Points call for the
+ * fists' glow. Built once per fighter; nothing allocated per frame.
  */
 import * as THREE from 'three';
 import { attachAtBindPose } from './characterModel.js';
 import { seededRandom } from './ultimate/ultimateSystem.js';
 
-const ARM_VERT = `attribute float aFade;
-varying vec3 vN; varying vec3 vV; varying float vFade; varying float vY;
+const ARM_VERT = `attribute vec3 aRim; attribute vec3 aEdge; attribute vec4 aGroups; attribute vec2 aFx; attribute float aArm;
+uniform mat4 uBones[16]; uniform vec4 uFade; uniform float uTime;
+varying vec3 vN; varying vec3 vR; varying vec3 vE; varying vec3 vV; varying float vFade; varying float vAlong; varying float vFlick;
 void main() {
-  mat4 im = mat4(1.0);
-#ifdef USE_INSTANCING
-  im = instanceMatrix;
-#endif
-  vec4 wp = modelMatrix * im * vec4(position, 1.0);
-  vN = normalize(mat3(modelMatrix * im) * normal);
+  // his own skinning, four groups per arm: shoulder, upper arm, forearm, hand
+  int b = int(aArm + 0.5) * 4;
+  mat4 m = uBones[b] * aGroups.x + uBones[b + 1] * aGroups.y + uBones[b + 2] * aGroups.z + uBones[b + 3] * aGroups.w;
+  vec4 wp = modelMatrix * (m * vec4(position, 1.0));
+  mat3 nm = mat3(modelMatrix) * mat3(m);
+  vN = normalize(nm * normal);
+  vR = normalize(nm * aRim);
+  vE = aEdge;
   vV = cameraPosition - wp.xyz;
-  vFade = aFade;
-  vY = position.y;
+  float f = aArm < 0.5 ? uFade.x : aArm < 1.5 ? uFade.y : aArm < 2.5 ? uFade.z : uFade.w;
+  vFade = f * aFx.y;
+  vAlong = aFx.x;
+  vFlick = 0.92 + 0.08 * sin(uTime * 47.0 + aArm * 2.3) * sin(uTime * 29.0 + aArm * 1.1);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
-const ARM_FRAG = `uniform vec3 uColor, uRim; uniform float uTime, uOpacity, uFlow;
-varying vec3 vN; varying vec3 vV; varying float vFade; varying float vY;
+// (fading out in front of the lens: a close-up never looks through a wall of glowing arm; `uNear` = the fade's start
+// and end distance, then where the veil starts and is full - up close the arms only glow, they tint nothing)
+const NEAR = 'smoothstep(uNear.x, uNear.y, length(vV))';
+/**
+ * The energy: only the arm's outer surface (the depth pass below keeps the nearest one), so it reads as his arm, not
+ * a tangle of overlapping plates - its facets (his own hard normals) lit where they face you, a hot outline (smooth
+ * normals), glowing seams along his armour's creases (the mechanical detail), pulses running down the arm toward the
+ * fist, the fist brightest; premultiplied, so it both glows and tints what lies behind it green (`uLook`: body,
+ * facets, outline, veil; `uFist`: the fist's extra; `uSeam`: the seams').
+ */
+const ARM_FRAG = `uniform vec3 uColor, uRim; uniform vec4 uLook, uNear; uniform float uTime, uOpacity, uFlow, uFist, uSeam;
+varying vec3 vN; varying vec3 vR; varying vec3 vE; varying vec3 vV; varying float vFade; varying float vAlong; varying float vFlick;
 void main() {
-  // a neon tube: a white-hot core where it faces you, the green body, a soft glowing rim; energy flowing along it
-  float ndv = abs(dot(normalize(vN), normalize(vV)));
-  float rim = pow(1.0 - ndv, 1.6), core = pow(ndv, 2.5);
-  float flow = 1.0 - uFlow + uFlow * (0.5 + 0.5 * sin(vY * 16.0 - uTime * 15.0));
-  vec3 c = mix(uColor, uRim, rim * 0.7) + vec3(0.85, 1.0, 0.85) * core * 0.3;
-  // (fading out right in front of the lens: a close-up never looks through a wall of glowing tube)
-  float near = smoothstep(0.9, 2.4, length(vV));
-  float a = (0.22 + 0.3 * core + 0.85 * rim) * uOpacity * vFade * (0.75 + 0.35 * flow) * near;
-  gl_FragColor = vec4(c * a, 1.0);
+  vec3 v = normalize(vV);
+  // his armour's creases as glowing seams, a pixel or so wide whatever the distance (thinning out far away)
+  vec3 d = vE / max(fwidth(vE), vec3(1e-5));
+  float seam = (1.0 - smoothstep(0.5, 1.5, min(min(d.x, d.y), d.z))) * smoothstep(30.0, 10.0, length(vV));
+  float facet = pow(abs(dot(normalize(vN), v)), 1.5);
+  float rim = pow(1.0 - abs(dot(normalize(vR), v)), 2.2);
+  float flow = 1.0 - uFlow + uFlow * (0.5 + 0.5 * sin(vAlong * 24.0 - uTime * 14.0));
+  float k = vFade * ${NEAR};
+  // the fist burns brightest: where the blows come from
+  float fist = 1.0 + uFist * smoothstep(0.78, 0.92, vAlong);
+  vec3 emit = uColor * (uLook.x + uLook.y * facet) * (0.8 + 0.4 * flow) + uRim * (rim * uLook.z + seam * uSeam) + vec3(0.75, 1.0, 0.75) * pow(facet, 8.0) * 0.1;
+  float veil = (uLook.w + 0.25 * rim + 0.2 * seam) * smoothstep(uNear.z, uNear.w, length(vV));
+  gl_FragColor = vec4(emit * uOpacity * vFlick * fist * k, veil * k);
 }`;
+/** The depth pass: the arms' nearest surface only (none where they have faded out: nothing invisible hides anything). */
+const DEPTH_FRAG = `uniform vec4 uNear; varying vec3 vV; varying float vFade;
+void main() { if (vFade * ${NEAR} < 0.04) discard; gl_FragColor = vec4(0.0); }`;
 const GLOW_VERT = `attribute float aSize; attribute float aAlpha; uniform float uScale; varying float vA;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aAlpha * smoothstep(0.9, 2.4, -mv.z); gl_PointSize = aSize * uScale / -mv.z; gl_Position = projectionMatrix * mv; }`;
 const GLOW_FRAG = `uniform vec3 uColor; varying float vA;
@@ -54,6 +86,8 @@ void main() { vec2 d = gl_PointCoord - 0.5; float r = length(d); float a = smoot
 const Y = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
+const _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _I = new THREE.Quaternion();
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** Arm i: 0 upper-left, 1 upper-right, 2 lower-left, 3 lower-right (his left is +x on the model). */
@@ -105,38 +139,157 @@ export function blowPoint(a, t, h, S, out = new THREE.Vector3()) {
   return out;
 }
 
+// ---------------------------------------------------------------- his arms as energy: the baked mesh
+/**
+ * A limb segment's frame as a matrix: origin `o`, +Y along `axis` (a unit vector), +Z toward `out` (made
+ * perpendicular to the axis: the side the elbow's point faces), +X = Y x Z; the axes scaled by `across` (X, Z) and
+ * `along` (Y). The baked arms' reference frames and the energy arms' frames are both built here, so they agree.
+ */
+export function segmentFrame(o, axis, out, across, along, m) {
+  _y.copy(axis);
+  _z.copy(out).addScaledVector(_y, -out.dot(_y));
+  if (_z.lengthSq() < 1e-10) _z.set(0, 0, 1).addScaledVector(_y, -_y.z);
+  if (_z.lengthSq() < 1e-10) _z.set(1, 0, 0).addScaledVector(_y, -_y.x);
+  _z.normalize();
+  _x.crossVectors(_y, _z);
+  m.makeBasis(_x.multiplyScalar(across), _y.multiplyScalar(along), _z.multiplyScalar(across));
+  return m.setPosition(o);
+}
+
+/** Read one GLB's JSON and binary chunk (the format tools/energyarms/bake.mjs writes: plain accessors, no extensions). */
+function readGlb(bytes) {
+  const u8 = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('energy arms: not a GLB');
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jsonLen)));
+  const bin = 28 + jsonLen; // the binary chunk's data, after its 8-byte header
+  const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const accessor = (i) => {
+    const A = json.accessors[i], V = json.bufferViews[A.bufferView], n = SIZE[A.type], ct = A.componentType;
+    const cs = ct === 5126 || ct === 5125 ? 4 : ct === 5123 ? 2 : 1, stride = V.byteStride || n * cs;
+    const base = bin + (V.byteOffset || 0) + (A.byteOffset || 0);
+    const get = ct === 5126 ? (o) => dv.getFloat32(o, true) : ct === 5125 ? (o) => dv.getUint32(o, true) : ct === 5123 ? (o) => dv.getUint16(o, true) : (o) => dv.getUint8(o);
+    const scale = A.normalized ? 1 / (cs === 2 ? 65535 : 255) : 1;
+    const out = ct === 5126 || A.normalized ? new Float32Array(A.count * n) : ct === 5125 ? new Uint32Array(A.count * n) : ct === 5123 ? new Uint16Array(A.count * n) : new Uint8Array(A.count * n);
+    for (let k = 0; k < A.count; k++) for (let j = 0; j < n; j++) out[k * n + j] = get(base + k * stride + j * cs) * scale;
+    return out;
+  };
+  return { json, accessor };
+}
+
+/**
+ * The baked arms (assets/models/energy-arms.glb) ready to skin: per side (L, R) the geometry's arrays, its reference
+ * joints, segment lengths and the inverse reference frame of each group (shoulder, upper arm, forearm, hand).
+ * @param {Uint8Array|ArrayBuffer} bytes
+ */
+export function parseArmMesh(bytes) {
+  const { json, accessor } = readGlb(bytes);
+  const sides = {};
+  for (const mesh of json.meshes) {
+    const p = mesh.primitives[0], A = p.attributes, R = mesh.extras;
+    const v3 = (a) => new THREE.Vector3().fromArray(a);
+    const S = v3(R.S), E = v3(R.E), W = v3(R.W), out = v3(R.out);
+    const up = _u.subVectors(E, S).normalize().clone(), fore = new THREE.Vector3().subVectors(W, E).normalize();
+    const inv = [
+      new THREE.Matrix4().makeTranslation(-S.x, -S.y, -S.z),
+      segmentFrame(S, up, out, 1, 1, new THREE.Matrix4()).invert(),
+      segmentFrame(E, fore, out, 1, 1, new THREE.Matrix4()).invert(),
+      segmentFrame(W, fore, out, 1, 1, new THREE.Matrix4()).invert(),
+    ];
+    sides[R.side === 'Right' ? 'R' : 'L'] = {
+      position: accessor(A.POSITION), normal: accessor(A.NORMAL), rim: accessor(A._RIM), edge: accessor(A._EDGE), groups: accessor(A._GROUPS), fx: accessor(A._FX), index: accessor(p.indices),
+      ref: R, S, E, W, out, up, upper: S.distanceTo(E), fore: E.distanceTo(W), knuckles: R.knuckles, sourceHeight: R.sourceHeight || 1.7, inv,
+    };
+  }
+  if (!sides.L || !sides.R) throw new Error('energy arms: the mesh needs a left and a right arm');
+  return sides;
+}
+
+let ARM_MESH = null;
+/** The game's energy-arm mesh (main.js registers the embedded GLB once; tests read it from disk). */
+export function useArmMesh(bytes) { ARM_MESH = bytes ? parseArmMesh(bytes) : null; return ARM_MESH; }
+/** The registered mesh (null until useArmMesh). */
+export function armMesh() { return ARM_MESH; }
+
+/**
+ * The four skin matrices of one energy arm (world): its baked side's groups placed on the solved chain.
+ * The upper arm spans S -> E, the forearm E -> the wrist, the fist (unstretched) from the wrist so that its knuckles
+ * reach `reach` (world) past T; every segment turned so that his elbow's point faces `bend`. The shoulder - the
+ * pauldron - rides `q` (his torso's orientation: the anchor's), turned `padFollow` of the way with the upper arm.
+ * @param {object} side parseArmMesh(...).L or .R
+ * @param {THREE.Vector3} S @param {THREE.Vector3} E @param {THREE.Vector3} T the solved shoulder, elbow, fist (world)
+ * @param {THREE.Vector3} bend the elbow's outward side (unit, world)
+ * @param {THREE.Quaternion} q the shoulder's orientation (world)
+ * @param {number} s the arm's scale (world metres per metre of the source model)
+ * @param {number} reach how far past T the knuckles reach (world metres)
+ * @param {number} padFollow 0..1: how far the shoulder turns with the upper arm
+ * @param {THREE.Matrix4[]} out four matrices: shoulder, upper arm, forearm, hand
+ */
+export function armSkin(side, S, E, T, bend, q, s, reach, padFollow, out) {
+  // the upper arm: shoulder -> elbow
+  _a.subVectors(E, S);
+  const lu = Math.max(1e-5, _a.length());
+  _a.divideScalar(lu);
+  out[1].multiplyMatrices(segmentFrame(S, _a, bend, s, lu / side.upper, _m), side.inv[1]);
+  // the forearm: elbow -> wrist, the wrist short of T by the fist's length (less its reach past T)
+  _c.subVectors(T, E);
+  const lf = Math.max(1e-5, _c.length());
+  _c.divideScalar(lf);
+  const lw = Math.max(0.2 * lf, lf - (side.knuckles * s - reach));
+  _w.copy(E).addScaledVector(_c, lw);
+  out[2].multiplyMatrices(segmentFrame(E, _c, bend, s, lw / side.fore, _m), side.inv[2]);
+  // the fist: rigid, at the wrist
+  out[3].multiplyMatrices(segmentFrame(_w, _c, bend, s, s, _m), side.inv[3]);
+  // the shoulder: his torso's turn, partly following the upper arm's swing away from its reference direction
+  _q2.copy(q);
+  if (padFollow > 0) {
+    _u.copy(side.up).applyQuaternion(q);
+    _q3.setFromUnitVectors(_u, _a);
+    _q2.premultiply(_q3.slerp(_I, 1 - padFollow));
+  }
+  out[0].multiplyMatrices(_m.compose(S, _q2, _s.set(s, s, s)), side.inv[0]);
+  return out;
+}
+
 /** The four arms of one fighter (made when his first ultimate starts; reused). */
 export class EnergyArms {
   /**
    * @param {object} f the fighter (TOAKU: `inst` with Spine2, `pos`, `facing`, `height`)
    * @param {object} cfg CONFIG.toaku.galaxy.arms
+   * @param {object} [mesh] the arm mesh (parseArmMesh; default: the registered one)
    */
-  constructor(f, cfg) {
+  constructor(f, cfg, mesh = ARM_MESH) {
     this.f = f;
     this.cfg = cfg;
     const h = f.height || 3.6;
     this.h = h;
     // the shoulders: fixed to his upper back (bind-pose points, source units, on Spine2)
     this.anchors = cfg.anchors.map((p) => attachAtBindPose(f.inst, 'Spine2', p, new THREE.Object3D()));
-    const seg = new THREE.CylinderGeometry(cfg.taper ?? 0.78, 1, 1, 12, 1, true);
-    seg.translate(0, 0.5, 0);
-    const ball = new THREE.SphereGeometry(1, 14, 10);
+    this.mesh = mesh;
+    this.bones = Array.from({ length: 16 }, () => new THREE.Matrix4());
+    this.boneSets = [0, 1, 2, 3].map((i) => this.bones.slice(i * 4, i * 4 + 4)); // each arm's four (shared matrices)
+    const L = cfg.look;
+    const shared = { uBones: { value: this.bones }, uFade: { value: new THREE.Vector4() }, uTime: { value: 0 }, uNear: { value: new THREE.Vector4(...L.near) } };
     this.mat = new THREE.ShaderMaterial({
       vertexShader: ARM_VERT, fragmentShader: ARM_FRAG,
-      uniforms: { uColor: { value: new THREE.Color(cfg.color) }, uRim: { value: new THREE.Color(cfg.rim) }, uTime: { value: 0 }, uOpacity: { value: cfg.opacity }, uFlow: { value: 0.35 } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: {
+        ...shared, uColor: { value: new THREE.Color(cfg.color) }, uRim: { value: new THREE.Color(cfg.rim) }, uOpacity: { value: cfg.opacity }, uFlow: { value: 0.35 },
+        uLook: { value: new THREE.Vector4(L.body, L.facet, L.outline, L.veil) }, uFist: { value: L.fist }, uSeam: { value: L.seam },
+      },
+      transparent: true, depthWrite: false, side: THREE.FrontSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
-    this.segs = new THREE.InstancedMesh(seg, this.mat, 8);
-    this.joints = new THREE.InstancedMesh(ball, this.mat, 12);
-    for (const m of [this.segs, this.joints]) {
-      m.frustumCulled = false;
-      m.renderOrder = 4;
-      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.depthMat = new THREE.ShaderMaterial({ vertexShader: ARM_VERT, fragmentShader: DEPTH_FRAG, uniforms: shared, transparent: true, colorWrite: false, depthWrite: true, side: THREE.FrontSide });
+    this.group = new THREE.Group();
+    if (mesh) {
+      // after every other effect of the cinematic (its flashes show through the arms, veiled, not hidden by them)
+      const geo = this.geometry(mesh);
+      this.depthPass = new THREE.Mesh(geo, this.depthMat);
+      this.limbs = new THREE.Mesh(geo, this.mat);
+      this.depthPass.renderOrder = 13; this.limbs.renderOrder = 13.5;
+      for (const m of [this.depthPass, this.limbs]) { m.frustumCulled = false; this.group.add(m); }
     }
-    this.segFade = new THREE.InstancedBufferAttribute(new Float32Array(8), 1);
-    this.jointFade = new THREE.InstancedBufferAttribute(new Float32Array(12), 1);
-    seg.setAttribute('aFade', this.segFade);
-    ball.setAttribute('aFade', this.jointFade);
     // the fists' glow: one point each
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
@@ -145,14 +298,39 @@ export class EnergyArms {
     this.glowMat = new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: { uColor: { value: new THREE.Color(cfg.color) }, uScale: { value: 380 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     this.glow = new THREE.Points(gg, this.glowMat);
     this.glow.frustumCulled = false;
-    this.glow.renderOrder = 5;
-    this.group = new THREE.Group();
-    this.group.add(this.segs, this.joints, this.glow);
+    this.glow.renderOrder = 12.5; // under the fists' energy: a hot core seen through them
+    this.group.add(this.glow);
     this.group.visible = false;
     // per arm: the shoulder, elbow and fist this frame; the fist's smoothed target; its punch; its grow/fade
-    this.arm = [0, 1, 2, 3].map(() => ({ S: new THREE.Vector3(), E: new THREE.Vector3(), T: new THREE.Vector3(), cur: new THREE.Vector3(), want: new THREE.Vector3(), from: new THREE.Vector3(), punch: -1, fade: 0, grow: 0, ready: false, heat: 0 }));
+    this.arm = [0, 1, 2, 3].map(() => ({ S: new THREE.Vector3(), E: new THREE.Vector3(), T: new THREE.Vector3(), cur: new THREE.Vector3(), want: new THREE.Vector3(), from: new THREE.Vector3(), punch: -1, fade: 0, grow: 0, ready: false, heat: 0, bend: new THREE.Vector3() }));
     this.time = 0;
     this.fade = 0;
+    this.wispK = 0;
+  }
+
+  /** The four arms' geometry in one buffer: his left arm for arms 0 and 2, his right for 1 and 3 (aArm = the arm). */
+  geometry(mesh) {
+    const parts = [0, 1, 2, 3].map((i) => (ARM_SIDE[i] > 0 ? mesh.L : mesh.R));
+    const nv = parts.reduce((s, p) => s + p.position.length / 3, 0), ni = parts.reduce((s, p) => s + p.index.length, 0);
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), rim = new Float32Array(nv * 3), edge = new Float32Array(nv * 3), grp = new Float32Array(nv * 4), fx = new Float32Array(nv * 2), arm = new Float32Array(nv);
+    const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let v = 0, k = 0;
+    parts.forEach((p, i) => {
+      const n = p.position.length / 3;
+      pos.set(p.position, v * 3); nrm.set(p.normal, v * 3); rim.set(p.rim, v * 3); edge.set(p.edge, v * 3); grp.set(p.groups, v * 4); fx.set(p.fx, v * 2); arm.fill(i, v, v + n);
+      for (let j = 0; j < p.index.length; j++) idx[k++] = p.index[j] + v;
+      v += n;
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    g.setAttribute('aRim', new THREE.BufferAttribute(rim, 3));
+    g.setAttribute('aEdge', new THREE.BufferAttribute(edge, 3));
+    g.setAttribute('aGroups', new THREE.BufferAttribute(grp, 4));
+    g.setAttribute('aFx', new THREE.BufferAttribute(fx, 2));
+    g.setAttribute('aArm', new THREE.BufferAttribute(arm, 1));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return g;
   }
 
   /** Into the scene the fighter is in (once). */
@@ -225,9 +403,17 @@ export class EnergyArms {
       this.pole(i, _d);
       const L = this.h * A.grow;
       solveLimb(A.S, A.cur, C.upper * L, C.fore * L, _d, A.E, A.T, C.stretch);
+      // the side the elbow bends out to, as the solver bent it (the arm mesh turns his elbow's point that way)
+      _a.subVectors(A.T, A.S).normalize();
+      A.bend.copy(_d).addScaledVector(_a, -_d.dot(_a));
+      if (A.bend.lengthSq() < 1e-8) A.bend.copy(Y).addScaledVector(_a, -_a.y);
+      A.bend.normalize();
     }
     this.write(dissolve);
-    if (dissolve > 0 && dissolve < 1 && ctx.world) this.dust(ctx.world, dt);
+    if (ctx.world) {
+      if (dissolve > 0 && dissolve < 1) this.dust(ctx.world, dt);
+      else if (dissolve === 0) this.wisps(ctx.world, dt);
+    }
     if (dissolve >= 1) this.hide();
   }
 
@@ -281,24 +467,23 @@ export class EnergyArms {
     });
   }
 
-  /** The instance matrices, fades and glows from the solved arms. */
+  /** The arm's scale this frame (world metres per source metre): his arm x `mesh.scale`, growing as it bursts out. */
+  scaleOf(A) {
+    const K = this.cfg.mesh;
+    return (this.h / (this.mesh ? this.mesh.L.sourceHeight : 1.7)) * K.scale * (K.grow0 + (1 - K.grow0) * A.grow);
+  }
+
+  /** The skin matrices, fades and glows from the solved arms. */
   write(dissolve) {
-    const C = this.cfg, h = this.h;
-    let si = 0, ji = 0;
+    const C = this.cfg, h = this.h, K = C.mesh;
+    const fade = this.mat.uniforms.uFade.value;
     for (let i = 0; i < 4; i++) {
-      const A = this.arm[i], L = A.grow;
-      const ru = C.radius.upper * h * (0.6 + 0.4 * L), rf = C.radius.fore * h * (0.6 + 0.4 * L), rj = C.radius.joint * h * (0.6 + 0.4 * L);
-      this.segment(si++, A.S, A.E, ru, A.fade);
-      this.segment(si++, A.E, A.T, rf, A.fade);
-      this.ball(ji++, A.S, rj * 1.05, null, A.fade * 0.8);
-      this.ball(ji++, A.E, rj * 0.92, null, A.fade * 0.8);
-      _p.subVectors(A.T, A.E).normalize();
-      this.ball(ji++, A.T, C.radius.fist * h * (0.5 + 0.5 * L), _p, Math.min(1, A.fade * 1.25));
+      const A = this.arm[i];
+      fade.setComponent(i, A.fade);
+      if (!this.mesh) continue;
+      this.anchors[i].getWorldQuaternion(_q);
+      armSkin(ARM_SIDE[i] > 0 ? this.mesh.L : this.mesh.R, A.S, A.E, A.T, A.bend, _q, this.scaleOf(A), K.reach * h * A.grow, K.padFollow, this.boneSets[i]);
     }
-    this.segs.instanceMatrix.needsUpdate = true;
-    this.joints.instanceMatrix.needsUpdate = true;
-    this.segFade.needsUpdate = true;
-    this.jointFade.needsUpdate = true;
     this.mat.uniforms.uTime.value = this.time;
     this.mat.uniforms.uOpacity.value = C.opacity * (1 + 0.6 * dissolve);
     const G = this.glow.geometry.attributes;
@@ -311,19 +496,21 @@ export class EnergyArms {
     G.position.needsUpdate = true; G.aSize.needsUpdate = true; G.aAlpha.needsUpdate = true;
   }
 
-  segment(n, a, b, r, fade) {
-    _a.subVectors(b, a);
-    const len = Math.max(1e-4, _a.length());
-    _q.setFromUnitVectors(Y, _a.divideScalar(len));
-    _m.compose(a, _q, _s.set(r, len, r));
-    this.segs.setMatrixAt(n, _m);
-    this.segFade.setX(n, fade);
-  }
+  /** A point on arm A's chain (u: 0 shoulder .. 0.5 elbow .. 1 fist). */
+  along(A, u, out) { return u < 0.5 ? out.lerpVectors(A.S, A.E, u * 2) : out.lerpVectors(A.E, A.T, (u - 0.5) * 2); }
 
-  ball(n, at, r, dir, fade) {
-    if (dir) { _q.setFromUnitVectors(Y, dir); _m.compose(at, _q, _s.set(r * 0.92, r * 1.22, r * 0.86)); } else { _q.identity(); _m.compose(at, _q, _s.set(r, r, r)); }
-    this.joints.setMatrixAt(n, _m);
-    this.jointFade.setX(n, fade);
+  /** While they live: a few green wisps drifting off the arms (their soft, unstable edges). */
+  wisps(world, dt) {
+    const K = this.cfg.mesh;
+    this.wispK += dt * (K.wisps || 0);
+    while (this.wispK >= 1) {
+      this.wispK -= 1;
+      const A = this.arm[(Math.random() * 4) | 0];
+      if (A.fade < 0.3) continue;
+      this.along(A, 0.15 + Math.random() * 0.85, _p);
+      const r = 0.05 * this.h;
+      world.fx.emit({ x: _p.x + (Math.random() - 0.5) * r, y: _p.y + (Math.random() - 0.5) * r, z: _p.z + (Math.random() - 0.5) * r, vx: (Math.random() - 0.5) * 0.8, vy: 0.4 + Math.random() * 0.9, vz: (Math.random() - 0.5) * 0.8, g: -0.5, s: 0.05 + Math.random() * 0.08, max: 0.35 + Math.random() * 0.4, r: 0.25, gC: 1, b: 0.4, drag: 0.8 });
+    }
   }
 
   /** Dissolving: green motes shed along the limbs. */
@@ -351,7 +538,8 @@ export class EnergyArms {
   dispose() {
     if (this.group.parent) this.group.parent.remove(this.group);
     for (const a of this.anchors) if (a.parent) a.parent.remove(a);
-    this.segs.geometry.dispose(); this.joints.geometry.dispose(); this.glow.geometry.dispose();
-    this.mat.dispose(); this.glowMat.dispose();
+    if (this.limbs) this.limbs.geometry.dispose();
+    this.glow.geometry.dispose();
+    this.mat.dispose(); this.depthMat.dispose(); this.glowMat.dispose();
   }
 }

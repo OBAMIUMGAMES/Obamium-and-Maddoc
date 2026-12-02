@@ -47,6 +47,7 @@ import kohrakGlb from '../../assets/models/bohrok/kohrak.glb';
 import { Bohrok, loadBohrokTemplate, bohrokConfig } from './bohrok.js';
 import { createBohrokElements } from './bohrokElements.js';
 import sidorakGlb from '../../assets/models/sidorak.glb';
+import energyArmsGlb from '../../assets/models/energy-arms.glb'; // tools/energyarms/bake.mjs: TOAKU's own arms, for the energy arms
 import rhotukaGlb from '../../assets/models/rhotuka.glb';
 import sidorakRunFast from '../../assets/models/sidorak-runfast.json'; // captured run for the charge (motion only)
 import { Sidorak, loadSidorakTemplate } from './sidorak.js';
@@ -56,6 +57,7 @@ import { UltimateSystem } from './ultimate/ultimateSystem.js';
 import { createUltimateKit, arenaBounds } from './ultimate/hostKit.js';
 import { registerCineFx } from './ultimate/cineFx.js';
 import { registerGalaxyFx } from './ultimate/galaxyFx.js';
+import { useArmMesh } from './energyArms.js';
 import { buildPlanetScene } from './ultimate/planetScene.js';
 import { registerSpaceVictory } from './ultimate/spaceVictory.js';
 import { animateOnly as ultAnimateOnly, react as ultReact, boneOf as ultBoneOf, weaponOf as ultWeaponOf } from './ultimate/bodies.js';
@@ -106,7 +108,9 @@ const input = createInput(document.body);
 const ultimates = new UltimateSystem(cfg.ultimates);
 const ultKit = createUltimateKit({ scene, camera, renderer, audio, reticle });
 registerCineFx(ultimates, { scene, camera, renderer, fx, fire, map: () => G.map, bounds: () => arenaBounds(G.map) });
-// TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its own effects (the green impacts, the barrage, the pillar of light)
+// TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its own effects (the green impacts, the barrage, the pillar of light), and
+// its four energy arms' mesh - his own arms (shoulder armour, upper arm, forearm, fist) baked from his model
+useArmMesh(energyArmsGlb);
 registerGalaxyFx(ultimates, { scene, fx, fire, map: () => G.map, bounds: () => arenaBounds(G.map), sound: (n, p) => audio.cine(n, p), armsCfg: () => cfg.toaku.galaxy.arms });
 /**
  * The space scene (INFERNO SLAM's planet; SUPER GALAXY MACHINEGUN IMPACT shows the same planet, intact): built when a

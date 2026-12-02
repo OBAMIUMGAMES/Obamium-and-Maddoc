@@ -1,23 +1,27 @@
-# TOAKU — SUPER GALAXY MACHINEGUN IMPACT (0.21.0)
+# TOAKU — SUPER GALAXY MACHINEGUN IMPACT (0.21.0; the energy arms' look: 0.21.1)
 
 Toaku's cinematic ultimate, built on the universal ultimate framework (`design/ultimates.md`) and following the
-supplied 13-shot storyboard (`production/qa/evidence/187`–`192` show it in the game).
+supplied 13-shot storyboard (`production/qa/evidence/187`–`192` show it in the game; `193`–`195` the energy arms as
+his own arms, 0.21.1).
 
 Code: `CONFIG.ultimates.galaxyMGI` and `CONFIG.toaku.galaxy` (`src/js/config.js`) · his performance:
-`src/js/toaku.js` (`beginGalaxy`, the `galaxy` state) · the energy arms: `src/js/energyArms.js` · effects:
-`src/js/ultimate/galaxyFx.js` · the planet's green cues: `src/js/ultimate/planetScene.js` · sounds:
-`src/js/audio.js` · tests: `tests/unit/ultimate/galaxy.test.mjs`, `galaxy-fx.test.mjs`, `director.test.mjs`.
+`src/js/toaku.js` (`beginGalaxy`, the `galaxy` state) · the energy arms: `src/js/energyArms.js`, their mesh
+`assets/models/energy-arms.glb` (baked by `tools/energyarms/bake.mjs`, inspected with `tools/energyarms/preview.mjs`) ·
+effects: `src/js/ultimate/galaxyFx.js` · the planet's green cues: `src/js/ultimate/planetScene.js` · sounds:
+`src/js/audio.js` · tests: `tests/unit/ultimate/galaxy.test.mjs`, `energy-arms.test.mjs`, `galaxy-fx.test.mjs`,
+`director.test.mjs`.
 
 **Character preservation.** Toaku is the in-game model and skeleton, untouched: geometry, proportions, armour, the
 Kanohi mask, textures and materials are exactly as they were. The four extra arms are a temporary effect on his
-existing skeleton (four anchors on the `Spine2` bone), hidden when the cinematic ends. The enemies and the arenas
-are untouched too. The storyboard is used for choreography, timing, camera and effects only.
+existing skeleton (four anchors on the `Spine2` bone), hidden when the cinematic ends. Their shape is his own arms:
+a copy of his arm triangles, baked once from his model file (the model itself is not modified). The enemies and the
+arenas are untouched too. The storyboard is used for choreography, timing, camera and effects only.
 
 ## 1. Overview
 
 A full GALAXY charge lets Toaku lock onto the nearest enemy within 11 m (or the one he is locked onto) and play a
-~13.5 s unskippable cinematic. In it he enters an extreme Energy Overflow, four neon-green energy arms burst out of
-his upper back, he dashes in, lands one devastating straight, then hits with a quickening barrage of his own
+~13.5 s unskippable cinematic. In it he enters an extreme Energy Overflow, four extra arms burst out of his upper
+back (his own arms, made of green energy), he dashes in, lands one devastating straight, then hits with a quickening barrage of his own
 MACHINEGUN IMPACT and all four energy arms, and finishes with a colossal punch. Super Tahu's planet, seen from
 space, flashes green and a shockwave races round it (the planet stays whole). Back in the arena the target is
 flung away. The damage is real damage, calibrated to defeat SIDORAK from full health through his per-hit cap. It
@@ -80,10 +84,36 @@ recoil jolt.
 
 **The energy arms.** Each arm has a shoulder, upper arm, elbow, forearm and fist. The shoulders are fixed to his
 upper back, so they follow his torso through every pose. The elbows are solved by two-bone IK and always bent
-outward and back, away from him. The arms are semi-transparent neon tubes (a bright core, a glowing rim, energy
-flowing along them) that fade near the camera. In the barrage each energy arm throws its own blows from the shared
-schedule: out on an accelerating path, on the target for 35 ms (the frame the blow lands), back to a chamber pose.
-Green afterimages trail the fists.
+outward and back, away from him. In the barrage each energy arm throws its own blows from the shared schedule: out
+on an accelerating path, on the target for 35 ms (the frame the blow lands), back to a chamber pose. Green
+afterimages trail the fists.
+
+**What the energy arms look like (0.21.1).** Each one is a copy of Toaku's own arm, made of semi-transparent green
+energy. The arms on his left are his left arm and those on his right are his right arm.
+- **The shape is his.** `tools/energyarms/bake.mjs` takes the triangles of his real pauldron, upper arm, forearm and
+  hand from `toaku.glb`. The hand is closed into the fist he punches with: his bind pose, with the finger joints of
+  his most tightly clenched frame. Each side is ~530 triangles.
+- **It moves on the chain the arms already solve.** Every vertex keeps his own skin weights, summed into four
+  groups: shoulder, upper arm, forearm, hand. The upper arm spans shoulder → elbow, the forearm elbow → wrist. The
+  fist stays rigid and sits on the fist's point, its knuckles `reach` past it. Each part is turned so his elbow's
+  point faces the way the arm bends. The pauldron rides his back and turns `padFollow` of the way with the upper arm.
+- **Size.** The arms are `mesh.scale` = 1.7 × the size of his own arm. That matches the length of the arms' chain,
+  which is unchanged: the upper arm is drawn 14% longer than his proportion and the forearm 9% shorter.
+- **The energy.** Only the arm's outer surface is drawn: a depth pass first, then the energy on the nearest surface.
+  - His armour's facets light up where they face the camera (his own normals).
+  - The silhouette glows (smooth normals).
+  - His armour's sharp creases glow as seams about a pixel wide: the mechanical detail.
+  - Pulses run down the arm toward the fist, and the fist burns brightest.
+  - A slight flicker plays, and wisps drift off the arms.
+  - The blend is premultiplied: the energy both glows and tints whatever is behind it green (`veil`), so the arms
+    read as green over the bright desert sky as well as in shadow.
+  - The energy fades out toward the edges where the bake cut his skin (the root at his back, the armpit).
+  - Close to the camera the arms fade in and only glow (`near`): no green tint up close, so in the close-ups the
+    subject behind them (his mask, the target) stays readable.
+  - The depth pass skips faded parts, so an invisible arm never hides anything. The cinematic's flashes draw first,
+    so they show through the arms.
+- **Unchanged.** The arms' movement, timing, attachment points, poses and punches are those of 0.21.0, and so is
+  every blow.
 
 **The return.** The target is given back to its own physics with a launch away from Toaku: a VS fighter's launch,
 or its knockout flight into the ragdoll; a robot's death flight; a boss's fall (shorter: bosses resist knockback).
@@ -152,7 +182,14 @@ The ultimate framework (`ultimateSystem.js`, `timeline.js`, `cameraDirector.js`,
 
 - `CONFIG.toaku.galaxy`: `max`, `rate` (charge), `cpuRange`, `flurry` (his loop speed through the barrage),
   `straight` (the opener's and final blow's clip times), `overdrive` (aura inflate/opacity, eye and core glow),
-  `arms` (anchors, lengths, radii, colours, opacity, emerge/dissolve times, poses, pole, punch timing, spread).
+  `arms`:
+  - anchors, lengths, emerge/dissolve times, poses, pole, punch timing, spread (the movement);
+  - `mesh` (scale × his arm, the knuckles' `reach` past the fist point, `padFollow`, `grow0`, `wisps` per second);
+  - `look` (body glow, facets, outline, veil, the fist's extra, seams, `near`: the fade and the veil's distances
+    from the lens), colours, opacity (the energy's look).
+- `tools/energyarms/bake.mjs`: `FIST` (the frames his fists are taken from), `PAD` (where the pauldron ends),
+  `EDGE_FADE`, `CREASE` (the angles at which a crease becomes a seam). Rebuild: `node tools/energyarms/bake.mjs`.
+  QA renders: `node tools/energyarms/preview.mjs out.jpg`.
 - `CONFIG.ultimates.galaxyMGI`: `activation` (range, requirements), `targeting`, `animation.markers` (the 13 shots'
   timing), `schedules.barrage`, the damage events' `amount`s (150 / 28 / 400), `hold` (`gap`, `lift`, `liftIn`,
   `spring`, `maxJolt`), every camera shot, the planet cues' timing, sounds.
@@ -168,15 +205,19 @@ The ultimate framework (`ultimateSystem.js`, `timeline.js`, `cameraDirector.js`,
 | Every blow once; no death before the final blow | `galaxy.test.mjs` (VS: 50 blows; held at 1 HP) |
 | Controls, AI, HUD off; others frozen; unskippable; all restored | `galaxy.test.mjs` (suspension), evidence 192 |
 | Four articulated arms from the upper back, fists on the blows they throw | `galaxy.test.mjs` (worst offset < 0.2 m), evidence 187–188 |
+| The arms are his own arms in green energy: pauldron, upper arm, elbow, forearm, wrist, fist, on the same chain | `energy-arms.test.mjs` (the parts, the chain, the rigid fist, one buffer), evidence 193–195 |
 | Planet reused, not destroyed | `vs-inferno.test.mjs` (no destruction cues outside INFERNO SLAM), evidence 189 |
 | VS: Super Tahu counters; knockout → normal victory; CPU uses it | `galaxy.test.mjs`, evidence 191 |
 | Horde: the wave carries on | evidence 192 |
 | 12–14 s | 13.4–13.5 s measured (VS test asserts 12–14) |
-| No regressions | 481 tests pass (INFERNO SLAM's included) |
+| No regressions | 487 tests pass (INFERNO SLAM's included) |
 
 **Performance** (headless SwiftShader: relative numbers, not a phone). No shader program is compiled during the
-cinematic: the arms, the effects and the planet are built and compiled when the match starts (programs stay at 56).
+cinematic: the arms, the effects and the planet are built and compiled when the match starts (programs stay at 56;
+57 from 0.21.1, the arms' depth pass).
 Per frame: game logic ≤ 0.7 ms median in every phase. Rendering costs ~1–2 ms per frame, like ordinary combat, apart
 from intermittent stalls of the software renderer that also occur in plain gameplay. Draw calls peak at 120 (the
-dash) against ~99 in combat, triangles +12%. The space scene: 17 calls. The arms are two instanced draw calls and
-one Points call. No light is added (the fire system's light is borrowed). **Frame rate on a phone is not measured.**
+dash) against ~99 in combat, triangles +12%. The space scene: 17 calls. The arms (0.21.1) are one buffer of ~2,100
+triangles skinned on the GPU, drawn twice (the depth pass, then the energy on the nearest surface only), and one
+Points call. Measured on identical frames, arms drawn against arms hidden (median of 15 each): 1.7 / 1.7 ms in the
+dash, 1.2 / 1.1 ms in the barrage, 0.4 / 0.4 ms in the compression. No light is added (the fire system's light is borrowed). **Frame rate on a phone is not measured.**

@@ -117,6 +117,19 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **TOAKU: THE ENERGY ARMS ARE HIS OWN ARMS (0.21.1):** SUPER GALAXY MACHINEGUN IMPACT's four energy arms now look
+  like Toaku's real arms made of semi-transparent green energy, not glowing tubes.
+  - **The shape:** his own pauldron, upper arm, elbow, forearm, wrist and closed fist, baked from his model
+    (`tools/energyarms/bake.mjs` -> `assets/models/energy-arms.glb`; his left arm for the arms on his left, his right
+    for those on his right).
+  - **The energy:** his armour's facets lit, a glowing outline, glowing seams along his armour's creases, pulses
+    running toward the fist, the fist brightest, a slight flicker and drifting wisps. The arms tint what lies behind
+    them green, so they read over the bright sky too.
+  - **Unchanged:** the movement, punches, timing, attachment points, camera, effects and damage.
+  - **Mobile cost:** one buffer of ~2,100 triangles skinned on the GPU, drawn twice (a depth pass, then the energy on
+    the nearest surface only).
+
+  Design: `design/super-galaxy-mgi.md` ("What the energy arms look like").
 - **TOAKU: SUPER GALAXY MACHINEGUN IMPACT, A CINEMATIC ULTIMATE (0.21.0):** his own ultimate, on its own charge (the
   GALAXY button / U, a named SUPER GALAXY MGI gauge). It fills from MACHINEGUN IMPACT's gains at half their size, so it
   takes twice as long. A target within 11 m locks into a ~13.5 s unskippable cinematic that follows the supplied

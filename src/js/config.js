@@ -185,14 +185,21 @@ export const CONFIG = {
       overdrive: { inflate: 0.05, opacity: 1, eyes: 2.8, core: 2.6 },
       // the four ENERGY ARMS (src/js/energyArms.js) - effects on his skeleton, his model untouched. Shoulders on his
       // upper back (bind-pose points on Spine2, source units: +x his left, -z his back), arms 0 upper-left,
-      // 1 upper-right, 2 lower-left, 3 lower-right. Lengths and radii in his heights; poses = the fist's point from
-      // the shoulder [out, up, forward] in his heights; the elbow bends toward `pole` (out, up, forward: out and back).
+      // 1 upper-right, 2 lower-left, 3 lower-right. Lengths in his heights; poses = the fist's point from the
+      // shoulder [out, up, forward] in his heights; the elbow bends toward `pole` (out, up, forward: out and back).
       arms: {
         anchors: [[0.165, 1.445, -0.2], [-0.165, 1.445, -0.2], [0.15, 1.27, -0.205], [-0.15, 1.27, -0.205]],
         upper: 0.27, fore: 0.265, stretch: 1.3,
-        radius: { upper: 0.05, fore: 0.043, joint: 0.05, fist: 0.068 },
-        taper: 0.78, glow: 0.2,
-        color: 0x39ff14, rim: 0xd8ffc8, opacity: 0.4,
+        // their look: his own arms (assets/models/energy-arms.glb, tools/energyarms/bake.mjs) at `scale` x his arm's
+        // size; the knuckles `reach` (his heights) past the fist's point; the pauldron turns `padFollow` of the way
+        // with the upper arm; `grow0` = their size as they first burst out; `wisps` drifting off them per second
+        mesh: { scale: 1.7, reach: 0.083, padFollow: 0.75, grow0: 0.15, wisps: 22 },
+        // the energy's look: its body's glow, the extra on facets facing you, the outline's, the veil over what lies
+        // behind it, the fist's extra glow, the seams along his armour's creases; `near` (m from the lens): the arms
+        // fade in over [0], [1], and veil nothing closer than [2], fully from [3]
+        look: { body: 0.3, facet: 1.1, outline: 2.4, veil: 0.3, fist: 0.35, seam: 1.6, near: [1.5, 4.5, 4.0, 8.0] },
+        glow: 0.2,
+        color: 0x39ff14, rim: 0xb4ff9a, opacity: 0.4,
         emerge: 0.45, dissolve: 0.6, follow: 14,
         pole: { upper: [0.75, 0.55, -0.55], lower: [0.85, -0.25, -0.5] },
         poses: {
