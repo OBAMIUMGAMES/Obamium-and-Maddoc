@@ -5,7 +5,9 @@
 //    pre-blurred backdrop, so the menu never runs a live blur filter
 import { build } from 'esbuild';
 import sharp from 'sharp';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { dirname, resolve } from 'node:path';
 
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/ui', { recursive: true });
@@ -16,6 +18,27 @@ await build({
   loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
 });
 cpSync('src/index.html', 'dist/index.html');
+
+// The open worlds' data: one script per world (dist/world/<id>.js), added to the page when the world is first
+// entered (src/js/world/loader.js). The pipeline's raw .bin files are deflated here (src/js/world/data/ inflates
+// them); an `optional:` import of a file that is not there yet is an empty array.
+const worldData = {
+  name: 'world-data',
+  setup(b) {
+    b.onResolve({ filter: /^optional:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice('optional:'.length)), namespace: 'optional' }));
+    b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => ({ contents: existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0), loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) }));
+    b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));
+  },
+};
+for (const id of ['matanui']) {
+  await build({
+    entryPoints: [`src/js/world/data/${id}Data.js`],
+    bundle: true, minify: true, format: 'iife', target: ['chrome80'],
+    outfile: `dist/world/${id}.js`, legalComments: 'none',
+    loader: { '.png': 'binary', '.webp': 'binary' }, plugins: [worldData],
+  });
+  console.log(`world data -> dist/world/${id}.js (${(statSync(`dist/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
+}
 
 const css = readFileSync('src/style.css', 'utf8').replace(/url\('fonts\/([\w.-]+\.woff2)'\)/g, (_, f) =>
   `url(data:font/woff2;base64,${readFileSync(`assets/fonts/${f}`).toString('base64')})`);

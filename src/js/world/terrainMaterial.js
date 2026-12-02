@@ -32,6 +32,7 @@ uniform vec4 uSurf;      // world x0, z0 of the first sample; 1 / (nx * cell), 1
 uniform vec2 uSurfHalf;  // half a pixel
 uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
+uniform float uSunComp;  // undoes the dimming of the scene's sun where the viewer stands in baked shadow (atmosphere.js)
 varying vec3 vMat;
 varying vec3 vBary;
 varying vec3 vWPos;
@@ -89,7 +90,7 @@ const FRAG_NORMAL = /* glsl */`
 }
 `;
 const FRAG_LIGHT = /* glsl */`
-reflectedLight.directDiffuse *= mnShade;                       // the island's own baked shadow
+reflectedLight.directDiffuse *= mnShade * uSunComp;            // the island's own baked shadow
 reflectedLight.indirectDiffuse *= 0.82 + 0.18 * mnShade;
 `;
 
@@ -109,6 +110,7 @@ export function createTerrainMaterial(o) {
     uSurfHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
     uTile: { value: 1 / (o.tileMeters || 6) },
     uBump: { value: o.bump ?? 0.55 },
+    uSunComp: { value: 1 },
   };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
@@ -122,7 +124,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => 'matanui-terrain-1';
+  mat.customProgramCacheKey = () => 'matanui-terrain-2';
   mat.userData.uniforms = uniforms;
   return mat;
 }

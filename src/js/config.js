@@ -748,6 +748,12 @@ export const CONFIG = {
   surfaces: {
     sand: { dust: { color: [0.86, 0.72, 0.5], count: 26, spread: 5, size: 1.5 }, debris: { color: [0.74, 0.6, 0.4], count: 16, speed: 9, size: 0.34 }, crack: 0xffffff, sparks: 0, sparkColor: 0xffd27a },
     stone: { dust: { color: [0.66, 0.63, 0.6], count: 18, spread: 4.2, size: 1.3 }, debris: { color: [0.58, 0.55, 0.52], count: 22, speed: 11, size: 0.38 }, crack: 0x8a8580, sparks: 14, sparkColor: 0xffe2b0 },
+    // the open world's grounds (MATA NUI: CONFIG.matanui.surfaces names one of these per ground material)
+    earth: { dust: { color: [0.55, 0.45, 0.34], count: 22, spread: 4.6, size: 1.4 }, debris: { color: [0.44, 0.35, 0.26], count: 18, speed: 10, size: 0.36 }, crack: 0x6d5a48, sparks: 0, sparkColor: 0xffd27a },
+    grass: { dust: { color: [0.5, 0.48, 0.32], count: 16, spread: 4.2, size: 1.3 }, debris: { color: [0.3, 0.42, 0.2], count: 18, speed: 9, size: 0.3 }, crack: 0x4c4634, sparks: 0, sparkColor: 0xffd27a },
+    mud: { dust: { color: [0.3, 0.28, 0.2], count: 10, spread: 3.2, size: 1.1 }, debris: { color: [0.26, 0.24, 0.16], count: 24, speed: 8, size: 0.36 }, crack: 0x2a261a, sparks: 0, sparkColor: 0xffd27a },
+    ash: { dust: { color: [0.4, 0.37, 0.36], count: 30, spread: 5.4, size: 1.7 }, debris: { color: [0.16, 0.14, 0.14], count: 16, speed: 10, size: 0.32 }, crack: 0x2c2422, sparks: 6, sparkColor: 0xff9a4a },
+    snow: { dust: { color: [0.94, 0.96, 1.0], count: 30, spread: 5.2, size: 1.6 }, debris: { color: [0.86, 0.92, 1.0], count: 20, speed: 9, size: 0.34 }, crack: 0xb8cfe2, sparks: 0, sparkColor: 0xffffff },
   },
 
   // DREADNOUGHT's throne and his character-select cinematic (rising from it). The throne stands on
@@ -772,6 +778,63 @@ export const CONFIG = {
     // the menus' spot (DREADNOUGHT's throne stands here): toward the south stands, facing the centre;
     // the camera sweeps in front, framing the fighter right of the menus' panels
     showcase: { x: 0, z: -30, facing: 0, tonua: null, cam: { cx: 0, cz: -30, r: 12.6, h: 3.9, sweep: 0.3, base: 0.32, look: { x: -1.9, y: 3.5, z: -28.2 } } },
+  },
+
+  /**
+   * MATA NUI - the open world (src/js/world/, design/mata-nui/MATA_NUI_WORLD_BIBLE.md): the island as one map.
+   * Its geography is data (assets/world/matanui, made by tools/matanui); these are the rules and the look.
+   */
+  matanui: {
+    // a journey begins on Ta-Wahi's beach, facing inland (the Mangai ahead)
+    start: { landmark: 'ta_beach', offset: [0, 0], facing: -Math.PI / 2 },
+    clip: { near: 0.4, far: 5200 },   // m: the camera's planes on the island (the far shore and the horizon)
+    seaName: 'OPEN SEA',
+    landmarkReach: 90,                // m: within this of a named place the viewer is "at" it
+    // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 16, 8, 4 and 2 m); a tile gives way
+    // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
+    // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
+    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4 },
+    // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
+    ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
+    // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
+    // above them at the arm's end, and may dip `slack` m into the ground before the arm shortens; the camera
+    // keeps `margin` m above ground and water; `clearance`: how far above the viewer a surface still counts as
+    // ground for the camera (a deck over his head does)
+    camera: { eye: 2.0, top: 5.2, slack: 0.4, margin: 0.8, clearance: 8 },
+    // the ground around the viewer as an "arena" for what expects one (cinematic framing, arena-wide effects,
+    // spawns): its radius and height, how far away others appear and how much higher or lower they may stand
+    arena: { radius: 42, top: 14, spawn: [14, 26], spawnRise: 5, fireRings: [[10, 8], [21, 12], [33, 16]] },
+    // ground material id (tools/matanui/02_surface.py MATERIALS) -> how an impact on it looks (CONFIG.surfaces)
+    surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone'],
+    env: { top: [0.34, 0.54, 0.86], horizon: [0.84, 0.9, 0.95], ground: [0.46, 0.43, 0.36], deep: [0.2, 0.2, 0.18], sun: [-0.67, 0.67, 0.31] },
+    // the air (src/js/world/atmosphere.js). Per region: the sky's zenith and horizon (the haze has the horizon's
+    // colour), the haze's density per m (exponential squared), the sun [colour, intensity], the ambient light
+    // [from the sky, from the ground, intensity], the clouds [cover 0..1, lit colour, shaded colour]. `sea`: away
+    // from every region. The viewer's air eases toward the blend around him at `ease` per s; in the island's baked
+    // shadow the scene's sun falls to `shadeFloor` of itself; the sun's shadow map covers `half` m to each side.
+    atmosphere: {
+      ease: 0.6, shadeFloor: 0.3,
+      underground: { ambientCut: 0.75 },
+      shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
+      regions: {
+        sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00042, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.15], clouds: [0.42, 0xffffff, 0xaebdcc] },
+        ta: { zenith: 0x4a5f86, horizon: 0xd9b592, density: 0.00085, sun: [0xffd9a8, 2.3], ambient: [0xe8cdb8, 0x6b4a3a, 1.05], clouds: [0.6, 0xf3dcc4, 0x8a7468] },
+        ga: { zenith: 0x2a72c8, horizon: 0xbfe3f0, density: 0.00038, sun: [0xfff6e4, 2.5], ambient: [0xd4ecff, 0x7fa08a, 1.2], clouds: [0.35, 0xffffff, 0xb4c6d8] },
+        po: { zenith: 0x4f8fd0, horizon: 0xecd6ac, density: 0.0006, sun: [0xfff0cf, 2.7], ambient: [0xf3e3c4, 0xb08a5c, 1.15], clouds: [0.15, 0xfff7e6, 0xc9b79a] },
+        le: { zenith: 0x3f7fa8, horizon: 0xb7d0a8, density: 0.0012, sun: [0xf4f2c4, 2.0], ambient: [0xcfe6c0, 0x4d6a3c, 1.1], clouds: [0.55, 0xf2f7e8, 0x8fa58c] },
+        ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00095, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.25], clouds: [0.6, 0xffffff, 0xb8c4d2] },
+        onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.0007, sun: [0xffe6c8, 2.2], ambient: [0xdcd0cc, 0x6e5a50, 1.05], clouds: [0.45, 0xf2e6dc, 0x94867e] },
+      },
+    },
+    // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
+    // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
+    // blocks of `block` height samples; the sea is one plane `seaSize` m across around the viewer
+    water: {
+      seaSize: 16000, block: 64,
+      sea: { shallow: 0x3fc1b8, deep: 0x0c3f6e, foam: 0xf4fbff, clarity: 0.22 },
+      fresh: { shallow: 0x5fb0a0, deep: 0x1d4f5c, foam: 0xeaf6f2, clarity: 0.35 },
+      lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0 },
+    },
   },
 
   tonua: {

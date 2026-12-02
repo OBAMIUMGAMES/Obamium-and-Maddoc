@@ -11,7 +11,9 @@ Files (all small enough to keep in git; src/js/world/data/matanuiData.js bundles
   mat.bin        ground material id per sample, uint8
   fluid.bin      per sample: 0 none, 1 fresh water, 2 lava (the sea is implied below y = 0), uint8
   fluidh.bin     the fluid's surface height per sample (same quantisation as height.bin), 0 where there is none
-  regions.bin    the six Wahi weights on a coarse grid (REGION_CELL metres), uint8, region after region
+  regions.bin    the six Wahi weights on a coarse grid (REGION_CELL metres), uint8, region after region, then one
+                 more channel: the baked sun visibility averaged over each coarse cell (the scene's sun dims with
+                 it where the viewer stands in a mountain's shadow)
   surface.png    RGB = tint (neutral 128), A = baked sun visibility; one pixel per height sample
 """
 import json
@@ -57,7 +59,8 @@ def main():
     # region weights on a coarse grid
     step = int(REGION_CELL / W.CELL)
     rw = np.stack([T[f'w_{r}'][::step, ::step] for r in L.REGION_ORDER])
-    np.clip(np.round(rw * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
+    coarse_shade = F.blur(S['shade'].astype(np.float64) / 255.0, REGION_CELL * 0.75)[::step, ::step]
+    np.clip(np.round(np.concatenate([rw, coarse_shade[None]]) * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
 
     rgba = np.dstack([S['tint'], S['shade']])
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
@@ -78,7 +81,7 @@ def main():
         'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W},
         'sun': [round(float(v), 5) for v in S['sun']],
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
-        'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1])},
+        'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade']},
         'landmarks': [{'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
                        'layer': m.get('layer', 'surface'), 'at': wpt(m['at']), 'y': ground(m['at'])} for m in L.LANDMARKS],
         'sites': {k: {'at': wpt(v['at']), 'r': v['r'], 'y': ground(v['at']), **({'water': True} if v.get('water') else {}), **({'underground': True} if v.get('underground') else {})} for k, v in L.SITES.items()},

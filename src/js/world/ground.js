@@ -1,0 +1,365 @@
+/**
+ * The open world's ground rules (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, "Traversal"): where a body stands
+ * and where it may go. Pure (no three.js): the map (matanui.js) hands the game's fighters these answers, and the
+ * tests ask the same questions of the same data.
+ *
+ * The ground is layered. Under everything lies the height field; on it stand DECKS (flat or sloping walkable
+ * surfaces: a bridge, a village platform, a lily pad, a ramp) and OBSTACLES (things bodies walk around: trunks,
+ * boulders, walls). A body stands on the highest surface it can reach from its own height (no more than
+ * `stepUp` above its feet), so the same (x, z) can hold a bridge and the ground under it.
+ *
+ * What stops a body:
+ *   - ground it would have to step up more than `stepUp` onto (a deck's side, a wall);
+ *   - slopes: uphill movement fades out between `slowSlope` and `maxClimb` (rise over run); on ground steeper
+ *     than `slideSlope` it slides down - cliffs are not climbed, and nobody stands on one;
+ *   - fluid: water deeper than `wade` m, lava at all, and the edge of the world. A body already in too deep
+ *     may always move to where it is shallower;
+ *   - a railed deck's edge, where the step would be a drop;
+ *   - obstacles, which push it out along their surface.
+ * Blocked moves slide: first along x, then along z, else the body stays.
+ */
+import { FLUID } from './worldData.js';
+
+export const GROUND_DEFAULTS = {
+  stepUp: 0.6,       // m a body steps up without jumping
+  stepDown: 0.9,     // m: a larger drop off a railed deck is barred
+  slowSlope: 0.7,    // rise over run from which uphill movement slows (35 degrees)
+  maxClimb: 1.0,     // ... and stops (45 degrees)
+  slideSlope: 1.2,   // steeper ground than this slides a standing body down (50 degrees)
+  slideSpeed: 7,     // m/s of that slide at its fastest
+  wade: 1.0,         // m of water a body walks into
+  headroom: 1.6,     // m of clearance under a deck for a body to pass below it
+  lavaDepth: 0.05,   // m of lava (none)
+  span: 1.5,         // m: the slope is measured over this distance to each side
+  bucket: 16,        // m: cell size of the decks' and obstacles' index
+};
+
+/** A deck's top at (x, z), or NaN outside it. */
+export function deckTop(d, x, z) {
+  switch (d.shape) {
+    case 'disc': {
+      const dx = x - d.x, dz = z - d.z;
+      return dx * dx + dz * dz <= d.r * d.r ? d.top : NaN;
+    }
+    case 'box': {
+      const dx = x - d.x, dz = z - d.z;
+      const lx = dx * d.cos + dz * d.sin, lz = -dx * d.sin + dz * d.cos;
+      if (Math.abs(lx) > d.hx || Math.abs(lz) > d.hz) return NaN;
+      return d.top + d.rise * (lz + d.hz) / (2 * d.hz);
+    }
+    case 'span': {                                   // a straight stretch of a path, round-ended
+      const ex = d.bx - d.ax, ez = d.bz - d.az, l2 = ex * ex + ez * ez;
+      let t = l2 > 1e-9 ? ((x - d.ax) * ex + (z - d.az) * ez) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = d.ax + ex * t - x, cz = d.az + ez * t - z;
+      return cx * cx + cz * cz <= d.half * d.half ? d.ay + (d.by - d.ay) * t : NaN;
+    }
+    default: return NaN;
+  }
+}
+
+export class Ground {
+  /**
+   * @param {{field:import('./heightfield.js').Heightfield, fluid:Uint8Array, fluidLevel:Float32Array}} world decodeWorld()'s result
+   * @param {Partial<typeof GROUND_DEFAULTS>} [cfg]
+   */
+  constructor(world, cfg = {}) {
+    this.field = world.field;
+    this.fluid = world.fluid;
+    this.level = world.fluidLevel;
+    this.c = { ...GROUND_DEFAULTS, ...cfg };
+    /** The height assumed for a caller who gives none (the map keeps it at the player's): which layer "the ground" means. */
+    this.focusY = Infinity;
+    /** The frame's time step (the slide down steep ground needs it; the map sets it). */
+    this.dt = 1 / 60;
+    this.decks = [];
+    this.obstacles = [];
+    const F = this.field, b = this.c.bucket;
+    this.cols = Math.ceil((F.x1 - F.x0) / b) + 1;
+    this.rows = Math.ceil((F.z1 - F.z0) / b) + 1;
+    this.deckCells = new Array(this.cols * this.rows);
+    this.obstacleCells = new Array(this.cols * this.rows);
+    this._g = { x: 0, z: 0 };
+    this._f = { kind: 0, level: 0, depth: 0 };
+    this._f2 = { kind: 0, level: 0, depth: 0 };
+  }
+
+  // ---- building the layers --------------------------------------------------------------------------------
+
+  _cells(store, x0, z0, x1, z1, item) {
+    const F = this.field, b = this.c.bucket;
+    const i0 = Math.max(0, Math.floor((x0 - F.x0) / b)), i1 = Math.min(this.cols - 1, Math.floor((x1 - F.x0) / b));
+    const k0 = Math.max(0, Math.floor((z0 - F.z0) / b)), k1 = Math.min(this.rows - 1, Math.floor((z1 - F.z0) / b));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) (store[k * this.cols + i] || (store[k * this.cols + i] = [])).push(item);
+  }
+
+  _cell(store, x, z) {
+    const F = this.field, b = this.c.bucket;
+    const i = Math.floor((x - F.x0) / b), k = Math.floor((z - F.z0) / b);
+    if (i < 0 || k < 0 || i >= this.cols || k >= this.rows) return undefined;
+    return store[k * this.cols + i];
+  }
+
+  /**
+   * A walkable surface above the ground.
+   *   { shape: 'disc', x, z, r, top }
+   *   { shape: 'box', x, z, hx, hz, yaw, top, rise? }   half sizes; `rise`: its top climbs by this from its -z to its +z end
+   *   { shape: 'path', points: [{x, y, z}, ...], width }  a bridge, a ramp, a walkway: straight stretches, round joints
+   * `rail: true`: no step off it that would be a drop (bodies leave it only where other ground adjoins).
+   * `thick`: how deep its body is below its top (a bridge's slab: bodies pass under it); default solid to the
+   * ground, so its sides are walls to anyone who cannot step onto it.
+   * @returns the deck(s) as stored
+   */
+  addDeck(d) {
+    if (d.shape === 'path') {
+      const out = [];
+      for (let i = 0; i + 1 < d.points.length; i++) {
+        const a = d.points[i], b = d.points[i + 1];
+        out.push(this.addDeck({ shape: 'span', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, half: d.width / 2, rail: d.rail, thick: d.thick, id: d.id }));
+      }
+      return out;
+    }
+    const k = { rail: false, id: null, ...d };
+    if (k.thick === undefined) k.thick = Infinity;
+    let x0, z0, x1, z1;
+    if (k.shape === 'disc') { x0 = k.x - k.r; x1 = k.x + k.r; z0 = k.z - k.r; z1 = k.z + k.r; }
+    else if (k.shape === 'box') {
+      k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); k.rise = k.rise || 0;
+      const r = Math.hypot(k.hx, k.hz);
+      x0 = k.x - r; x1 = k.x + r; z0 = k.z - r; z1 = k.z + r;
+    } else if (k.shape === 'span') {
+      x0 = Math.min(k.ax, k.bx) - k.half; x1 = Math.max(k.ax, k.bx) + k.half; z0 = Math.min(k.az, k.bz) - k.half; z1 = Math.max(k.az, k.bz) + k.half;
+    } else throw new Error(`deck shape ${k.shape}`);
+    this.decks.push(k);
+    this._cells(this.deckCells, x0, z0, x1, z1, k);
+    return k;
+  }
+
+  /**
+   * Something bodies walk around.
+   *   { shape: 'circle', x, z, r }
+   *   { shape: 'box', x, z, hx, hz, yaw }
+   * `y0`, `y1`: it only stops bodies whose feet are between them (default: all); `top`: its top (the camera stays
+   * out of anything taller than its line of sight; default y1).
+   */
+  addObstacle(o) {
+    const k = { y0: -Infinity, y1: Infinity, ...o };
+    if (k.top === undefined) k.top = k.y1;
+    let r;
+    if (k.shape === 'circle') r = k.r;
+    else if (k.shape === 'box') { k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); r = Math.hypot(k.hx, k.hz); } else throw new Error(`obstacle shape ${k.shape}`);
+    this.obstacles.push(k);
+    // (indexed with a margin, so a body's own radius never has to widen the search)
+    const m = 3;
+    this._cells(this.obstacleCells, k.x - r - m, k.z - r - m, k.x + r + m, k.z + r + m, k);
+    return k;
+  }
+
+  // ---- questions ------------------------------------------------------------------------------------------
+
+  /** The open ground's height at (x, z): the height field alone. */
+  terrain(x, z) { return this.field.height(x, z); }
+
+  /**
+   * The ground under a body at (x, z) whose feet are at `y`: the highest surface no more than a step above them.
+   * Without `y`: for a body at the focus's height.
+   */
+  height(x, z, y = this.focusY) {
+    let h = this.field.height(x, z);
+    const cell = this._cell(this.deckCells, x, z);
+    if (cell) {
+      const lim = y + this.c.stepUp;
+      for (let i = 0; i < cell.length; i++) { const t = deckTop(cell[i], x, z); if (t === t && t <= lim && t > h) h = t; }
+    }
+    return h;
+  }
+
+  /** The deck a body at (x, z, y) stands on or would land on, or null (the open ground). */
+  deckUnder(x, z, y = this.focusY) {
+    const cell = this._cell(this.deckCells, x, z);
+    if (!cell) return null;
+    let h = this.field.height(x, z), best = null;
+    const lim = y + this.c.stepUp;
+    for (let i = 0; i < cell.length; i++) { const t = deckTop(cell[i], x, z); if (t === t && t <= lim && t > h) { h = t; best = cell[i]; } }
+    return best;
+  }
+
+  /**
+   * The fluid at (x, z) for a body at height y: { kind (FLUID), level (its surface, m), depth (m over the ground the
+   * body stands on; 0 when dry) }. `out` is reused.
+   */
+  fluidAt(x, z, y = this.focusY, out = this._f) {
+    const F = this.field;
+    const ground = this.height(x, z, y);
+    out.kind = FLUID.NONE; out.level = 0; out.depth = 0;
+    if (!F.inside(x, z)) { out.kind = FLUID.SEA; out.depth = Math.max(0, -ground); return out; }
+    const p = F.index(x, z), k = this.fluid[p];
+    if (k) { out.kind = k; out.level = this.level[p]; out.depth = out.level - ground; } else if (ground < 0) { out.kind = FLUID.SEA; out.depth = -ground; }
+    if (out.depth <= 0) { out.kind = FLUID.NONE; out.depth = 0; }
+    return out;
+  }
+
+  /** How far past what a body may stand in the fluid at (x, z) is: <= 0 is fine. */
+  _excess(x, z, y) {
+    const f = this.fluidAt(x, z, y, this._f2);
+    if (f.kind === FLUID.LAVA) return f.depth - this.c.lavaDepth;
+    if (f.kind === FLUID.WATER || f.kind === FLUID.SEA) return f.depth - this.c.wade;
+    return -1;
+  }
+
+  /** The open ground's slope at (x, z), rise over run. */
+  slope(x, z) { return this.field.steepness(x, z, this.c.span); }
+
+  /** Whether a body may not step from (px, pz) to (x, z), its feet at y. */
+  barred(px, pz, x, z, y) {
+    if (!this.field.inside(x, z)) return true;
+    const h1 = this.height(x, z, y);
+    if (h1 > y + this.c.stepUp) return true;                         // a wall
+    const cell = this._cell(this.deckCells, x, z);
+    if (cell) {
+      // the side of a deck too high to step onto, unless the body passes under it
+      for (let i = 0; i < cell.length; i++) {
+        const t = deckTop(cell[i], x, z);
+        if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return true;
+      }
+    }
+    const over = this._excess(x, z, y);
+    if (over > 0 && over >= this._excess(px, pz, y)) return true;     // deeper water, lava (moving out of it is allowed)
+    const d = this.deckUnder(px, pz, y);
+    if (d && d.rail && h1 < y - this.c.stepDown) return true;         // a railed edge
+    return false;
+  }
+
+  /** Push (x, z) out of the obstacles around it; `out`: [x, z]. */
+  pushOut(x, z, radius, y, out) {
+    const cell = this._cell(this.obstacleCells, x, z);
+    if (cell) {
+      for (let pass = 0; pass < 2; pass++) {
+        let moved = false;
+        for (let i = 0; i < cell.length; i++) {
+          const o = cell[i];
+          if (y >= o.y1 || y + 2 < o.y0) continue;
+          if (o.shape === 'circle') {
+            const dx = x - o.x, dz = z - o.z, min = o.r + radius, d2 = dx * dx + dz * dz;
+            if (d2 >= min * min) continue;
+            const d = Math.sqrt(d2);
+            if (d < 1e-6) { x = o.x + min; } else { x = o.x + (dx / d) * min; z = o.z + (dz / d) * min; }
+            moved = true;
+          } else {
+            const dx = x - o.x, dz = z - o.z;
+            const lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
+            const cx = Math.max(-o.hx, Math.min(o.hx, lx)), cz = Math.max(-o.hz, Math.min(o.hz, lz));
+            let nx = lx - cx, nz = lz - cz;
+            const d2 = nx * nx + nz * nz;
+            if (d2 >= radius * radius) continue;
+            let px, pz;
+            if (d2 > 1e-10) {                                         // outside the box, nearer than its radius
+              const d = Math.sqrt(d2);
+              px = cx + (nx / d) * radius; pz = cz + (nz / d) * radius;
+            } else {                                                  // inside: out through the nearest side
+              const ex = o.hx - Math.abs(lx), ez = o.hz - Math.abs(lz);
+              if (ex < ez) { px = (lx < 0 ? -1 : 1) * (o.hx + radius); pz = lz; } else { px = lx; pz = (lz < 0 ? -1 : 1) * (o.hz + radius); }
+            }
+            x = o.x + px * o.cos - pz * o.sin; z = o.z + px * o.sin + pz * o.cos;
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    out[0] = x; out[1] = z;
+    return out;
+  }
+
+  /**
+   * Where a body ends up when it tries to move from (px, pz) to (nx, nz): the map interface's `resolve`.
+   * @param {number} radius the body's radius
+   * @param {number} y its feet
+   * @param {number} ground0 the ground under it before the move
+   * @returns {[number, number]}
+   */
+  resolve(px, pz, nx, nz, radius, y, ground0) {
+    const c = this.c;
+    let mx = nx - px, mz = nz - pz;
+    if (y <= ground0 + 0.25 && !this.deckUnder(px, pz, y)) {
+      // on the open ground: the slope
+      const g = this.field.gradient(px, pz, this._g, c.span);
+      const s = Math.hypot(g.x, g.z);
+      if (s > c.slowSlope) {
+        const ux = g.x / s, uz = g.z / s;                             // uphill
+        const up = mx * ux + mz * uz;
+        if (up > 0) {
+          const keep = Math.max(0, Math.min(1, (c.maxClimb - s) / (c.maxClimb - c.slowSlope)));
+          mx -= ux * up * (1 - keep); mz -= uz * up * (1 - keep);
+        }
+        if (s > c.slideSlope) {
+          const v = c.slideSpeed * Math.min(1, (s - c.slideSlope) / 0.5) * this.dt;
+          mx -= ux * v; mz -= uz * v;
+        }
+      }
+    }
+    const out = [px + mx, pz + mz];
+    this.pushOut(out[0], out[1], radius, y, out);
+    if (this.barred(px, pz, out[0], out[1], y)) {
+      if (!this.barred(px, pz, out[0], pz, y)) out[1] = pz;
+      else if (!this.barred(px, pz, px, out[1], y)) out[0] = px;
+      else { out[0] = px; out[1] = pz; }
+    }
+    return out;
+  }
+
+  /**
+   * Whether a body of `radius` can be put down at (x, z): on the world, not in deep fluid, not on a slope it
+   * could not hold, clear of obstacles.
+   */
+  standable(x, z, radius = 0.5, y = Infinity) {
+    if (!this.field.inside(x, z)) return false;
+    const h = this.height(x, z, y);
+    if (this._excess(x, z, h) > 0) return false;
+    if (!this.deckUnder(x, z, y) && this.slope(x, z) > this.c.slowSlope) return false;
+    const cell = this._cell(this.obstacleCells, x, z);
+    if (cell) {
+      for (const o of cell) {
+        if (h >= o.y1 || h + 2 < o.y0) continue;
+        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r + radius) return false; } else {
+          const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
+          if (Math.abs(lx) < o.hx + radius && Math.abs(lz) < o.hz + radius) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** The top of the tallest obstacle standing at (x, z) (the camera's line of sight), or -Infinity. */
+  obstacleTop(x, z) {
+    const cell = this._cell(this.obstacleCells, x, z);
+    let top = -Infinity;
+    if (cell) {
+      for (const o of cell) {
+        if (o.top <= top) continue;
+        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; } else {
+          const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
+          if (Math.abs(lx) < o.hx && Math.abs(lz) < o.hz) top = o.top;
+        }
+      }
+    }
+    return top;
+  }
+}
+
+/**
+ * A place to stand near (x, z): the point itself if a body can stand there, else the nearest one found on rings
+ * around it out to `reach` m (null if there is none).
+ * @returns {{x:number, z:number, y:number}|null}
+ */
+export function nearestStand(ground, x, z, radius = 0.5, reach = 80) {
+  if (ground.standable(x, z, radius)) return { x, z, y: ground.height(x, z, Infinity) };
+  for (let r = 2; r <= reach; r += r < 12 ? 2 : 4) {
+    const n = Math.max(8, Math.round(r * 1.6));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      if (ground.standable(px, pz, radius)) return { x: px, z: pz, y: ground.height(px, pz, Infinity) };
+    }
+  }
+  return null;
+}

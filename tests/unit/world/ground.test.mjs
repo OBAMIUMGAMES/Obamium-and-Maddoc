@@ -1,0 +1,192 @@
+// The open world's ground rules (src/js/world/ground.js): slopes, fluid, the world's edge, decks, obstacles.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Ground, GROUND_DEFAULTS, deckTop, nearestStand } from '../../../src/js/world/ground.js';
+import { FLUID } from '../../../src/js/world/worldData.js';
+import { makeWorld, walk } from './fixture.mjs';
+
+const RUN = 6.2;                       // m/s (TOAKU)
+const C = GROUND_DEFAULTS;
+const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b} (+-${eps})`);
+/** A plane rising toward +x at `slope` (rise over run), 10 m high at x = 0. */
+const ramp = (slope) => makeWorld((x) => 10 + x * slope);
+
+test('the ground between samples is the plane through them', () => {
+  const g = new Ground(ramp(0.25));
+  near(g.height(3.3, -7.1), 10 + 3.3 * 0.25, 1e-4);
+  near(g.slope(0, 0), 0.25, 1e-4);
+});
+
+test('a body runs freely up a gentle slope', () => {
+  const g = new Ground(ramp(0.4));
+  const end = walk(g, { x: -20, z: 0 }, { x: 1, z: 0 }, RUN, 2);
+  near(end.x, -20 + RUN * 2, 0.05, 'covered the full distance');
+});
+
+test('uphill movement slows between the slow slope and the climb limit, and stops beyond it', () => {
+  const mid = (C.slowSlope + C.maxClimb) / 2;
+  const half = walk(new Ground(ramp(mid)), { x: -20, z: 0 }, { x: 1, z: 0 }, RUN, 2);
+  near(half.x - -20, RUN * 2 * 0.5, 0.3, 'half speed halfway between the limits');
+  const none = walk(new Ground(ramp(C.maxClimb + 0.05)), { x: -20, z: 0 }, { x: 1, z: 0 }, RUN, 2);
+  assert.ok(none.x <= -20 + 1e-6, `no ground gained on a slope past the limit (x = ${none.x})`);
+});
+
+test('a steep slope does not slow a body going down it or along it', () => {
+  const g = new Ground(ramp(C.maxClimb + 0.05));
+  const down = walk(g, { x: 20, z: 0 }, { x: -1, z: 0 }, RUN, 2);
+  near(20 - down.x, RUN * 2, 0.05, 'downhill');
+  const along = walk(g, { x: 0, z: -20 }, { x: 0, z: 1 }, RUN, 2);
+  near(along.z - -20, RUN * 2, 0.05, 'along the contour');
+  near(along.x, 0, 0.05, 'without drifting');
+});
+
+test('nobody stands on a cliff: ground steeper than the slide slope carries a still body down', () => {
+  const g = new Ground(ramp(C.slideSlope + 0.5));
+  const end = walk(g, { x: 10, z: 0 }, { x: 1, z: 0 }, 0, 1);
+  near(10 - end.x, C.slideSpeed, 0.2, 'slid at the full slide speed for a second');
+  const held = walk(new Ground(ramp(C.slideSlope - 0.05)), { x: 10, z: 0 }, { x: 1, z: 0 }, 0, 1);
+  near(held.x, 10, 1e-6, 'no slide below the slide slope');
+});
+
+test('a body wades into the sea as deep as the wade depth and no further, and walks back out', () => {
+  // a beach: dry at x < 0, the sea floor dropping 1 m every 10 m
+  const g = new Ground(makeWorld((x) => -x * 0.1));
+  const end = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 8);
+  near(g.fluidAt(end.x, end.z, end.y).depth, C.wade, 0.03, 'stopped at the wade depth');
+  assert.equal(g.fluidAt(end.x, end.z, end.y).kind, FLUID.SEA);
+  const back = walk(g, end, { x: -1, z: 0 }, RUN, 1);
+  near(end.x - back.x, RUN, 0.05, 'and came straight back out');
+});
+
+test('a body dropped into deep water can still make for the shore', () => {
+  const g = new Ground(makeWorld((x) => -x * 0.1));
+  const end = walk(g, { x: 40, z: 0 }, { x: -1, z: 0 }, RUN, 2);        // 4 m deep
+  near(40 - end.x, RUN * 2, 0.05, 'toward the shallows');
+  const out = walk(g, { x: 40, z: 0 }, { x: 1, z: 0 }, RUN, 2);
+  near(out.x, 40, 1e-6, 'never deeper');
+});
+
+test('a lake above sea level is water with its own surface; its shallows are walkable, its depths are not', () => {
+  // a bowl 6 m deep in a plateau at 50 m, filled to 48 m
+  const bowl = (x, z) => 50 - 6 * Math.max(0, 1 - Math.hypot(x, z) / 30);
+  const g = new Ground(makeWorld(bowl, { fluid: (x, z, h) => (h < 48 ? { kind: FLUID.WATER, level: 48 } : null) }));
+  const f = g.fluidAt(0, 0);
+  assert.equal(f.kind, FLUID.WATER);
+  near(f.level, 48, 1e-3); near(f.depth, 4, 0.05);
+  const end = walk(g, { x: -40, z: 0 }, { x: 1, z: 0 }, RUN, 10);
+  near(g.fluidAt(end.x, end.z, end.y).depth, C.wade, 0.06, 'stopped at the wade depth');
+  assert.equal(g.fluidAt(-40, 0).kind, FLUID.NONE, 'dry on the plateau');
+});
+
+test('lava is never entered', () => {
+  const pool = (x) => (x > 0 ? 9 : 10);
+  const g = new Ground(makeWorld(pool, { fluid: (x, z, h) => (h < 10 ? { kind: FLUID.LAVA, level: 9.6 } : null) }));
+  const end = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 4);
+  assert.ok(g.fluidAt(end.x, end.z, end.y).depth <= C.lavaDepth + 1e-6, `stopped at the lava's edge (depth ${g.fluidAt(end.x, end.z, end.y).depth})`);
+  assert.ok(end.x > -2 && end.x < 2, `at the pool's rim (x = ${end.x})`);
+});
+
+test('the edge of the world stops a body', () => {
+  const g = new Ground(makeWorld(() => 5));
+  const end = walk(g, { x: 50, z: 0 }, { x: 1, z: 0 }, RUN, 5);
+  assert.ok(end.x <= 64 + 1e-6 && end.x > 63, `at the grid's edge (x = ${end.x})`);
+});
+
+test('a blocked move slides along the obstacle instead of stopping dead', () => {
+  const g = new Ground(makeWorld((x) => -x * 0.1));                       // the sea to the east
+  const start = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 8);         // at the wade line
+  const end = walk(g, start, { x: 1, z: 1 }, RUN, 2);                      // pushing diagonally into the sea
+  assert.ok(end.z - start.z > RUN * 2 * 0.6, `kept its movement along the shore (dz = ${end.z - start.z})`);
+  near(g.fluidAt(end.x, end.z, end.y).depth, C.wade, 0.05, 'without going deeper');
+});
+
+test('a deck is ground for a body at its height and not for one below it', () => {
+  // a river in a trench 6 m below the banks, a bridge across it at bank height
+  const trench = (x) => (Math.abs(x) < 8 ? 4 : 10);
+  const g = new Ground(makeWorld(trench));
+  g.addDeck({ shape: 'box', x: 0, z: 0, hx: 9, hz: 2.5, yaw: 0, top: 10.2, thick: 0.8 });
+  near(g.height(0, 0, 10.2), 10.2, 1e-6, 'on the bridge');
+  near(g.height(0, 0, 4), 4, 1e-6, 'under the bridge');
+  near(g.height(0, 0), 10.2, 1e-6, 'with no height given: the topmost surface');
+  near(g.height(0, 6, 10.2), 4, 1e-6, 'beside the bridge: the trench');
+  const over = walk(g, { x: -20, z: 0 }, { x: 1, z: 0 }, RUN, 6);
+  near(over.x, -20 + RUN * 6, 0.05, 'crossed the bridge');
+  const under = walk(g, { x: 0, z: -20, y: 4 }, { x: 0, z: 1 }, RUN, 6);
+  near(under.z, -20 + RUN * 6, 0.05, 'walked the trench under it');
+  near(under.y, 4, 1e-6);
+  // the same bridge as a solid block (no `thick`): the trench is closed under it
+  const solid = new Ground(makeWorld(trench));
+  solid.addDeck({ shape: 'box', x: 0, z: 0, hx: 9, hz: 2.5, yaw: 0, top: 10.2 });
+  const stopped = walk(solid, { x: 0, z: -20, y: 4 }, { x: 0, z: 1 }, RUN, 6);
+  assert.ok(stopped.z <= -2.5 + 1e-6, `stopped at its side (z = ${stopped.z})`);
+});
+
+test('a deck a step high is stepped onto; a taller one is a wall', () => {
+  const g = new Ground(makeWorld(() => 5));
+  g.addDeck({ shape: 'disc', x: 0, z: 0, r: 5, top: 5 + C.stepUp - 0.05 });
+  g.addDeck({ shape: 'disc', x: 0, z: 30, r: 5, top: 5 + C.stepUp + 0.4 });
+  const up = walk(g, { x: -12, z: 0 }, { x: 1, z: 0 }, RUN, 2);
+  near(up.y, 5 + C.stepUp - 0.05, 1e-6, 'stepped up');
+  const wall = walk(g, { x: -12, z: 30 }, { x: 1, z: 0 }, RUN, 2);
+  assert.ok(wall.x < -5 + 1e-6, `stopped at its side (x = ${wall.x})`);
+  near(wall.y, 5, 1e-6);
+});
+
+test('a railed deck is left only where ground adjoins; an open one can be stepped off', () => {
+  const g = new Ground(makeWorld(() => 5));
+  g.addDeck({ shape: 'box', x: 0, z: 0, hx: 6, hz: 6, yaw: 0, top: 12, rail: true });
+  g.addDeck({ shape: 'path', points: [{ x: 6, y: 12, z: 0 }, { x: 26, y: 5, z: 0 }], width: 4, rail: true });   // a ramp down to the east
+  const west = walk(g, { x: 0, z: 0, y: 12 }, { x: -1, z: 0 }, RUN, 3);
+  assert.ok(west.x >= -6 - 1e-6 && west.y === 12, `held by the rail (x = ${west.x}, y = ${west.y})`);
+  const east = walk(g, { x: 0, z: 0, y: 12 }, { x: 1, z: 0 }, RUN, 6);
+  assert.ok(east.x > 26 && Math.abs(east.y - 5) < 1e-6, `down the ramp to the ground (x = ${east.x}, y = ${east.y})`);
+  const open = new Ground(makeWorld(() => 5));
+  open.addDeck({ shape: 'box', x: 0, z: 0, hx: 6, hz: 6, yaw: 0, top: 12 });
+  const off = walk(open, { x: 0, z: 0, y: 12 }, { x: -1, z: 0 }, RUN, 3);
+  assert.ok(off.x < -6, 'stepped off the open edge');
+});
+
+test('a path deck climbs evenly along its stretches and is round at its joints', () => {
+  const d = { shape: 'span', ax: 0, ay: 0, az: 0, bx: 10, by: 5, bz: 0, half: 2 };
+  near(deckTop(d, 5, 0), 2.5, 1e-9);
+  near(deckTop(d, 5, 1.9), 2.5, 1e-9);
+  assert.ok(Number.isNaN(deckTop(d, 5, 2.1)), 'outside its width');
+  near(deckTop(d, -1.5, 0), 0, 1e-9, 'the round end');
+  assert.ok(Number.isNaN(deckTop(d, -2.5, 0)));
+});
+
+test('obstacles push a body out along their surface: a trunk, a wall', () => {
+  const g = new Ground(makeWorld(() => 5));
+  g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2 });
+  g.addObstacle({ shape: 'box', x: 0, z: 30, hx: 1, hz: 8, yaw: 0 });
+  const r = 0.9;
+  const a = walk(g, { x: -10, z: 0.4 }, { x: 1, z: 0 }, RUN, 4, r);
+  assert.ok(a.x > 6, `went round the trunk (x = ${a.x})`);
+  for (let t = 0; t < 1; t += 0.05) {
+    const p = walk(g, { x: -10, z: 0.4 }, { x: 1, z: 0 }, RUN, t * 4, r);
+    assert.ok(Math.hypot(p.x, p.z) >= 2 + r - 1e-6, `never inside it (t = ${t})`);
+  }
+  const b = walk(g, { x: -10, z: 30 }, { x: 1, z: 0.3 }, RUN, 3, r);
+  assert.ok(b.x <= -1 - r + 1e-6, `stopped by the wall (x = ${b.x})`);
+  assert.ok(b.z > 31, 'sliding along it');
+  assert.equal(g.standable(0, 0, r), false);
+  assert.equal(g.standable(0, 30, r), false);
+  assert.equal(g.standable(10, 10, r), true);
+});
+
+test('an obstacle only stops bodies at its own height', () => {
+  const g = new Ground(makeWorld(() => 5));
+  g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2, y0: 20, y1: 30 });      // something overhead
+  const end = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 3);
+  near(end.x, -10 + RUN * 3, 0.05, 'walked under it');
+  assert.equal(g.obstacleTop(0, 0), 30);
+  assert.equal(g.obstacleTop(5, 0), -Infinity);
+});
+
+test('nearestStand finds the shore from the sea and a level spot from a cliff', () => {
+  const g = new Ground(makeWorld((x) => -x * 0.1));
+  const s = nearestStand(g, 40, 0, 0.9);
+  assert.ok(s && g.standable(s.x, s.z, 0.9), 'a standable point');
+  assert.ok(s.x < 12, `back at wading depth (x = ${s.x})`);
+  assert.deepEqual(nearestStand(g, -20, 3, 0.9), { x: -20, z: 3, y: 2 });
+});

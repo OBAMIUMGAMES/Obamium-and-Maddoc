@@ -1,0 +1,199 @@
+/**
+ * MATA NUI - the open world (design/mata-nui/MATA_NUI_WORLD_BIBLE.md): the whole island as one map, in the
+ * interface every map of the game implements (arena.js, terraces.js, glatorian.js), so the fighters, the
+ * camera, the effects and the cinematics run on it unchanged.
+ *
+ * It is assembled from the island's data (worldData.js) and its own modules: the ground rules (ground.js), the
+ * streamed terrain (terrainTiles.js, terrainMaterial.js), the air and light (atmosphere.js), the sea, the fresh
+ * water and the lava (water.js). Nothing here knows about a fight: main.js decides what happens on the island.
+ */
+import * as THREE from 'three';
+import { Ground, nearestStand } from './ground.js';
+import { TerrainTiles } from './terrainTiles.js';
+import { createTerrainMaterial, layerTexture, placeholderLayers } from './terrainMaterial.js';
+import { createAtmosphere } from './atmosphere.js';
+import { createWater } from './water.js';
+import { FLUID, regionAt } from './worldData.js';
+import { sampleChannel } from './heightfield.js';
+
+const TAU = Math.PI * 2;
+
+/**
+ * @param {object} world decodeWorld()'s result
+ * @param {object} cfg CONFIG.matanui
+ * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number}} [assets]
+ *   surface: the island's tint and baked shade (surface.png); layers: the ground materials' textures (ground.webp)
+ */
+export function buildMataNui(world, cfg, assets = {}) {
+  const meta = world.meta, g = world.grid;
+  const group = new THREE.Group();
+  group.name = 'matanui';
+  const ground = new Ground(world, cfg.ground);
+
+  // --- textures ---
+  let surface = assets.surface;
+  if (!surface) {
+    surface = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
+    surface.needsUpdate = true;
+  }
+  const L = assets.layers || placeholderLayers(meta.materials, 128);
+  const layers = layerTexture(L.data, L.size, L.count, Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
+  const material = createTerrainMaterial({ layers, surface, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump });
+
+  // --- the pieces ---
+  const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
+  group.add(tiles.group);
+  const atmosphere = createAtmosphere({ sun: meta.sun, regions: world.regions.order, cfg: cfg.atmosphere });
+  group.add(atmosphere.group);
+  const water = createWater({ world, surface, cfg: cfg.water });
+  group.add(water.group);
+
+  // --- state that follows the viewer ---
+  const focus = new THREE.Vector3();
+  const weights = world.regions.order.map(() => 0);
+  const shadeChannel = world.regions.order.length;            // the coarse baked shade rides with the region weights
+  const hasShade = world.regions.bytes.length >= (shadeChannel + 1) * world.regions.grid.nx * world.regions.grid.nz;
+  const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
+  const place = { region: -1, id: null, name: '', landmark: null };
+  const camera = cfg.camera;
+
+  /** The region and the nearest named place at (x, z). */
+  function whereIs(x, z, out = {}) {
+    const r = regionAt(world, x, z);
+    out.region = r;
+    out.id = r >= 0 ? world.regions.order[r] : null;
+    out.name = r >= 0 ? world.regions.names[out.id] : cfg.seaName;
+    let best = null, bd = Infinity;
+    for (const m of meta.landmarks) {
+      const d = Math.hypot(m.at[0] - x, m.at[1] - z);
+      if (d < (m.reach || cfg.landmarkReach) && d < bd) { bd = d; best = m; }
+    }
+    out.landmark = best;
+    return out;
+  }
+
+  function start() {
+    const m = world.landmark(cfg.start.landmark);
+    const at = m ? m.at : [0, 0];
+    const s = nearestStand(ground, at[0] + (cfg.start.offset ? cfg.start.offset[0] : 0), at[1] + (cfg.start.offset ? cfg.start.offset[1] : 0), 1.4, 200) || { x: at[0], z: at[1] };
+    return { x: s.x, z: s.z, facing: cfg.start.facing };
+  }
+
+  function update(dt, at, snap = false) {
+    focus.set(at.x, at.y ?? ground.terrain(at.x, at.z), at.z);
+    ground.focusY = focus.y;
+    ground.dt = dt || 1 / 60;
+    tiles.update(focus.x, focus.z, snap ? 1e9 : cfg.terrain.budgetMs);
+    world.regionWeights(focus.x, focus.z, weights);
+    const shade = hasShade ? sampleChannel(world.regions.bytes, world.regions.grid, shadeChannel, focus.x, focus.z) : 1;
+    atmosphere.update(dt, focus, weights, shade, 0, snap);
+    material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
+    water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
+    // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
+    safe.t -= dt;
+    if (safe.t <= 0) {
+      safe.t = 0.4;
+      if (Math.abs(focus.y - ground.height(focus.x, focus.z, focus.y)) < 0.3 && ground.standable(focus.x, focus.z, 1.0, focus.y)) { safe.x = focus.x; safe.y = focus.y; safe.z = focus.z; safe.set = true; }
+      whereIs(focus.x, focus.z, place);
+    }
+  }
+
+  const map = {
+    id: 'matanui',
+    name: meta.name,
+    openWorld: true,
+    group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
+    world, ground, tiles, atmosphere, water, material,
+    clip: cfg.clip,
+    env: cfg.env,
+    get start() { return start(); },
+    showcase: null,
+    activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
+    deactivate() { group.visible = false; },
+
+    /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
+    groundHeight: (x, z, y) => ground.height(x, z, y),
+    /** What the ground is made of (src/js/groundImpact.js): by its material at the nearest height sample. */
+    surfaceAt(x, z) { return world.field.inside(x, z) ? cfg.surfaces[world.mat[world.field.index(x, z)]] || 'sand' : 'sand'; },
+    resolve: (px, pz, nx, nz, radius, y, ground0) => ground.resolve(px, pz, nx, nz, radius, y, ground0),
+    waypoint: (from, to) => to,
+    /** Two bodies can reach each other: on ground that differs by no more than a walkable slope between them. */
+    sameLevel(a, b) {
+      const ha = a.y !== undefined ? ground.height(a.x, a.z, a.y) : ground.height(a.x, a.z);
+      const hb = b.y !== undefined ? ground.height(b.x, b.z, b.y) : ground.height(b.x, b.z);
+      return Math.abs(ha - hb) < 1.2 + cfg.ground.maxClimb * Math.hypot(a.x - b.x, a.z - b.z);
+    },
+    /** The lowest the camera may be over (x, z): clear of the ground and of any water. */
+    cameraFloor(x, z) {
+      const y = ground.height(x, z, focus.y + camera.clearance);
+      const f = ground.fluidAt(x, z, focus.y + camera.clearance);
+      return Math.max(y, f.kind ? (f.kind === FLUID.SEA ? 0 : f.level) : -Infinity) + camera.margin;
+    },
+    /**
+     * How far the camera's arm reaches from (px, pz) toward yaw before the ground or something standing on it
+     * comes between the fighter and the camera (the line from his chest to where the camera would be).
+     */
+    cameraReach(px, pz, yaw, maxD) {
+      const sx = Math.sin(yaw), sz = Math.cos(yaw);
+      const y0 = focus.y + camera.eye, rise = (camera.top - camera.eye) / Math.max(1, maxD);
+      let d = 0;
+      for (const step of [2, 0.5]) {
+        while (d + step <= maxD) {
+          const k = d + step, x = px + sx * k, z = pz + sz * k, y = y0 + rise * k;
+          if (ground.terrain(x, z) > y + camera.slack || ground.obstacleTop(x, z) > y) break;
+          d = k;
+        }
+      }
+      return d;
+    },
+    /** The "arena" of an island without one: the ground around the viewer (cinematic framing, arena-wide effects). */
+    bounds: () => ({ x: focus.x, y: ground.height(focus.x, focus.z, focus.y), z: focus.z, radius: cfg.arena.radius, top: cfg.arena.top }),
+    /** A place for someone to appear: minD..maxD m from `near`, on ground a body can stand on, near its level. */
+    spawnPoint(near, minD = cfg.arena.spawn[0], maxD = cfg.arena.spawn[1], rnd = Math.random) {
+      const y0 = ground.height(near.x, near.z, near.y ?? focus.y);
+      for (let tries = 0; tries < 48; tries++) {
+        const a = rnd() * TAU, d = minD + rnd() * (maxD - minD);
+        const x = near.x + Math.sin(a) * d, z = near.z + Math.cos(a) * d;
+        if (!ground.standable(x, z, 1.4, y0 + 4)) continue;
+        if (Math.abs(ground.height(x, z, y0 + 4) - y0) > cfg.arena.spawnRise) continue;
+        return { x, z };
+      }
+      return { x: near.x, z: near.z };
+    },
+    /** Scenery fire columns for specials: rings around the viewer, on ground he could stand on. */
+    fireSpots() {
+      const spots = [];
+      for (const [r, n] of cfg.arena.fireRings) for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + r * 0.1, x = focus.x + Math.sin(a) * r, z = focus.z + Math.cos(a) * r;
+        if (ground.standable(x, z, 0.5, focus.y + 4)) spots.push({ x, z, y: ground.height(x, z, focus.y + 4) });
+      }
+      return spots;
+    },
+    update,
+
+    // ---- the open world's own ----
+    /** Build everything the viewer would see from (x, z) now (the loading screen), and set the air for it. */
+    prepare(x, z) { update(0, { x, y: ground.height(x, z, Infinity), z }, true); },
+    /** Where the viewer is: { region (index), id, name, landmark }. */
+    get place() { return place; },
+    whereIs,
+    /** The last place the viewer stood safely, or the nearest standable ground to (x, z). */
+    safePoint(x = focus.x, z = focus.z) {
+      if (safe.set) return { x: safe.x, y: safe.y, z: safe.z };
+      return nearestStand(ground, x, z, 1.4, 300) || { x, z, y: ground.terrain(x, z) };
+    },
+    /**
+     * Whether a body at `pos` is somewhere it cannot be: in fluid deeper than it may wade (thrown, knocked or
+     * carried there), or off the world.
+     */
+    lost(pos) {
+      if (!world.field.inside(pos.x, pos.z)) return true;
+      if (pos.y > ground.height(pos.x, pos.z, pos.y) + 0.5) return false;       // still in the air
+      const f = ground.fluidAt(pos.x, pos.z, pos.y);
+      return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
+    },
+    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); layers.dispose(); material.dispose(); },
+  };
+  group.visible = false;
+  return map;
+}
