@@ -1004,13 +1004,15 @@ const hordeHost = {
   env: (k, p) => ultKit.env(k, p),
   sound: (n, p) => ultKit.sound(n, p),
   tick: (dt) => ultKit.tick(dt),
-  react: ultReact,
+  react: (f, kind, ev, hit) => ultReact(f, kind, hit),
   aura: (f, ev) => ultKit.aura(f, ev),
   arena: () => arenaBounds(G.map),
   floor: (x, z) => G.map.cameraFloor(x, z),
   get reach() { return G.map && G.map.cameraReach ? (px, pz, yaw, maxD) => G.map.cameraReach(px, pz, yaw, maxD) : undefined; },
   obstacles: () => (G.map && G.map.cameraObstacles ? G.map.cameraObstacles() : []),
   groundHeight: (x, z) => G.map.groundHeight(x, z),
+  /** The map's collision (a stand-off checks a run-up is open: walls, ruins, terrace ledges). */
+  resolve: (px, pz, nx, nz, r, y) => G.map.resolve(px, pz, nx, nz, r, y, G.map.groundHeight(px, pz)),
   boneOf: ultBoneOf,
   weaponOf: ultWeaponOf,
   /** Only during play, and never over another scripted sequence (a boss's entrance, the sword's events). */

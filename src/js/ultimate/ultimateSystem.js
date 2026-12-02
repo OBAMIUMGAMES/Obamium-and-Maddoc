@@ -67,6 +67,8 @@ import { selectTargets, validTarget, damageScale } from './targeting.js';
  * @property {(attacker:object, targets:object[], def:object)=>boolean} [connect]  the attack is about to connect
  *   with its targets: false refuses the activation (nothing is paid) - e.g. VS MODE's Super Tahu answering any
  *   blow with his counter
+ * @property {(px:number,pz:number,nx:number,nz:number,r:number,y:number)=>number[]} [resolve]  the map's collision:
+ *   where a body of radius r moving from (px, pz) to (nx, nz) at height y ends up (walls, scenery, ledges)
  */
 
 const _v = new THREE.Vector3();
@@ -85,17 +87,173 @@ export function cfgPath(obj, path) {
 /** Deterministic random 0..1 (schedules, spreads: the same every activation, so tests and captures repeat). */
 export function seededRandom(seed = 1) { let x = (seed >>> 0) || 1; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
 
+/** A piecewise-linear curve: `keys[i]` at `times[i]` (held flat before the first and after the last). */
+export function rampAt(times, keys, t) {
+  if (!times || !times.length) return keys && keys.length ? keys[0] : 0;
+  if (t <= times[0]) return keys[0];
+  for (let i = 0; i < times.length - 1; i++) {
+    if (t <= times[i + 1]) return keys[i] + (keys[i + 1] - keys[i]) * ((t - times[i]) / Math.max(1e-9, times[i + 1] - times[i]));
+  }
+  return keys[keys.length - 1];
+}
+
+/** The integral of that curve from times[0] to t (exact: trapezoids) - a tempo's phase. */
+export function rampIntegral(times, keys, t) {
+  if (!times || !times.length || t <= times[0]) return 0;
+  let acc = 0;
+  for (let i = 0; i < times.length - 1; i++) {
+    const a = times[i], b = times[i + 1];
+    if (t <= a) return acc;
+    const e = Math.min(t, b);
+    acc += (keys[i] + rampAt(times, keys, e)) * 0.5 * (e - a);
+    if (t <= b) return acc;
+  }
+  return acc + keys[keys.length - 1] * (t - times[times.length - 1]);
+}
+
+/**
+ * The first time a tempo's phase (rampIntegral) reaches `phase` (bisection: the phase only grows).
+ * @returns {number} s from times[0]
+ */
+export function rampSolve(times, keys, phase, hi = 600) {
+  let lo = times[0] || 0, top = lo + 1;
+  while (rampIntegral(times, keys, top) < phase && top < hi) top *= 2;
+  for (let k = 0; k < 48; k++) { const m = (lo + top) / 2; if (rampIntegral(times, keys, m) < phase) lo = m; else top = m; }
+  return top;
+}
+
+/** `total` in `n` whole shares (the first ones a point larger where it does not divide evenly): they sum to it. */
+export function splitTotal(total, n) {
+  const out = new Array(Math.max(0, n)).fill(0);
+  for (let i = 0; i < n; i++) out[i] = Math.floor(((i + 1) * total) / n) - Math.floor((i * total) / n);
+  return out;
+}
+
+/**
+ * Where a stand-off puts an attacker `a` and its target `t` (the `standoff` event): `o.dist` [min, max] x his height
+ * apart (centre to centre, `o.prefer` x first), facing each other. The attacker stays where he is if he can: the
+ * target goes back along their line, or round him (the nearest clear bearing); failing that both move, centred
+ * between them and the arena's middle. A placing is clear when each stands inside the arena (`env.bounds`, room to
+ * spare), on the attacker's level, where the map lets a body stand, clear of every other body (`env.others`
+ * {x, z, r}), and the straight run from one to the other is walkable - stepped through the map's own collision
+ * (`env.resolve`, its walls, scenery and ledges) without a step down or up. Where even the shortest of it does not
+ * fit (a narrow terrace), the longest run that does, down to `o.least` (2.5) x his height - never closer than they
+ * stand; null when not even that.
+ * @param {object} a @param {object} t bodies {pos, radius, height}
+ * @param {{ground:(x:number,z:number)=>number, resolve?:Function|null, bounds?:{x:number,z:number,radius:number}|null, others?:{x:number,z:number,r:number}[]}} env
+ * @param {{dist?:number[], prefer?:number, margin?:number}} [o]
+ * @returns {{attacker:{x:number,z:number}, target:{x:number,z:number}, d:number}|null}
+ */
+export function placeStandoff(a, t, env, o = {}) {
+  const h = a.height || 3, ra = a.radius || 1, rt = t.radius || 0.8, rr = Math.max(ra, rt);
+  const [kMin, kMax] = o.dist || [4, 6], kPref = o.prefer ?? (kMin + kMax) / 2;
+  const ks = [kPref];
+  for (let s = 0.25; kPref - s >= kMin - 1e-9 || kPref + s <= kMax + 1e-9; s += 0.25) { if (kPref - s >= kMin - 1e-9) ks.push(kPref - s); if (kPref + s <= kMax + 1e-9) ks.push(kPref + s); }
+  const turns = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2.0, -2.0, 2.5, -2.5, Math.PI];
+  const y0 = env.ground(a.pos.x, a.pos.z), B = env.bounds, margin = o.margin ?? 1.5, others = env.others || [];
+  const level = (x, z) => Math.abs(env.ground(x, z) - y0) < 0.6;
+  const inside = (x, z, r) => !B || Math.hypot(x - B.x, z - B.z) <= B.radius - r - margin;
+  const free = (x, z, r, pad) => others.every((b) => Math.hypot(x - b.x, z - b.z) > r + b.r + pad);
+  // walked through the map's collision in short steps: blocked if it ever pushes the body off its line or the
+  // ground under it changes level
+  const walk = (x0, z0, x1, z1, r) => {
+    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.5));
+    let px = x0, pz = z0;
+    for (let i = 1; i <= n; i++) {
+      const nx = x0 + ((x1 - x0) * i) / n, nz = z0 + ((z1 - z0) * i) / n;
+      if (!level(nx, nz) || !free(nx, nz, r, 0.2)) return false;
+      if (env.resolve) { const q = env.resolve(px, pz, nx, nz, r, y0); if (Math.hypot(q[0] - nx, q[1] - nz) > 0.02) return false; }
+      px = nx; pz = nz;
+    }
+    return true;
+  };
+  const clear = (A, T, fromA) => inside(A.x, A.z, ra) && inside(T.x, T.z, rt) && level(A.x, A.z) && level(T.x, T.z)
+    && free(A.x, A.z, ra, 0.4) && free(T.x, T.z, rt, 0.4)
+    && (!fromA || walk(a.pos.x, a.pos.z, A.x, A.z, ra)) && walk(A.x, A.z, T.x, T.z, rr);
+  const bearing = Math.atan2(t.pos.x - a.pos.x, t.pos.z - a.pos.z);
+  const mx = (a.pos.x + t.pos.x) / 2, mz = (a.pos.z + t.pos.z) / 2;
+  const search = (list) => {
+    // 1. he stays; the target goes back along their line (or round him)
+    for (const dy of turns) {
+      for (const k of list) {
+        const D = k * h, b = bearing + dy;
+        const T = { x: a.pos.x + Math.sin(b) * D, z: a.pos.z + Math.cos(b) * D };
+        if (clear({ x: a.pos.x, z: a.pos.z }, T, false)) return { attacker: { x: a.pos.x, z: a.pos.z }, target: T, d: D };
+      }
+    }
+    // 2. both move: centred between them, drawn toward the arena's middle
+    for (const pull of [0.3, 0.6, 1]) {
+      const cx = B ? mx + (B.x - mx) * pull : mx, cz = B ? mz + (B.z - mz) * pull : mz;
+      for (const dy of turns) {
+        for (const k of list) {
+          const D = k * h, b = bearing + dy, ux = Math.sin(b), uz = Math.cos(b);
+          const A = { x: cx - (ux * D) / 2, z: cz - (uz * D) / 2 }, T = { x: cx + (ux * D) / 2, z: cz + (uz * D) / 2 };
+          if (clear(A, T, true)) return { attacker: A, target: T, d: D };
+        }
+      }
+    }
+    return null;
+  };
+  const found = search(ks);
+  if (found) return found;
+  // 3. somewhere too cramped for the whole stand-off (a narrow terrace): the longest run that fits, down to `least`
+  // x his height - and never closer than they already stand
+  const least = Math.max(o.least ?? 2.5, Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) / h + 0.25);
+  const short = [];
+  for (let k = kMin - 0.25; k >= least - 1e-9; k -= 0.25) short.push(k);
+  return short.length ? search(short) : null;
+}
+
+/**
+ * The blows of one arm on its own rhythm (a schedule's stream):
+ *   rate [..]        blows per second at each of the schedule's `phases` keys (linear between): it quickens
+ *   start, jitter    its first blow, +- share of each gap (deterministic): every arm out of step with the others
+ *   speed [..], loop, beats, every   instead of a rate: a looped punch animation at `speed` x (`loop` s of clip,
+ *                    a fist landing at each of `beats` s into it), every `every`-th of those punches a blow - so
+ *                    the blows are the frames the fists land on (`sides` [..]: which fist each beat is)
+ *   side, height     where its blows come from: +1 the attacker's left .. -1 his right; +1 high .. -1 low (the
+ *                    target's reactions read them)
+ */
+function streamHits(st, phases, dur, rnd) {
+  const out = [], height = st.height ?? 0;
+  if (st.speed) {
+    const beats = st.beats || [0], loop = st.loop || 1, every = Math.max(1, st.every || 1);
+    for (let n = 0; ; n += every) {
+      const j = n % beats.length, ph = Math.floor(n / beats.length) * loop + beats[j];
+      const t = rampSolve(phases, st.speed, ph);
+      if (t > dur) break;
+      if (t >= (st.start || 0)) out.push({ t, side: st.sides ? st.sides[j] ?? 0 : st.side ?? 0, height });
+    }
+    return out;
+  }
+  for (let t = st.start || 0; t <= dur;) {
+    out.push({ t, side: st.side ?? 0, height });
+    const rate = Math.max(0.2, rampAt(phases, st.rate, t));
+    t += (1 / rate) * (1 + (rnd() * 2 - 1) * (st.jitter ?? 0));
+  }
+  return out;
+}
+
 /**
  * The hits of a scripted rhythm (an ultimate's `schedules.<name>`, a `damage` event's `schedule`), offsets in s of
- * the clock it runs on from its start:
- *   hits             how many
- *   interval/intervalTo  the gap between hits at the start / the end (it ramps; `curve` > 1 keeps it slow longer)
- *   jitter           +- share of each gap, deterministic (`seed`): blows that do not march in step
- *   cycle            which arm throws each blow, in turn ('P' = the attacker's own fists; numbers = extra arms)
- *   join             the hit from which each numbered arm takes its turns (before it: skipped in the cycle)
- * Returns [{t, arm, i}] - every consumer (the damage, the arms' animation, the effects) reads this same list.
+ * the clock it runs on from its start. Two forms:
+ *   streams [..]     every arm on its own rhythm (streamHits), over `dur` s, tempo keys at `phases` [s]; the arms
+ *                    are independent - blows overlap, none waits for another (seed: their jitter)
+ *   hits             a single rhythm: how many,
+ *     interval/intervalTo  the gap between hits at the start / the end (it ramps; `curve` > 1 keeps it slow longer)
+ *     jitter         +- share of each gap, deterministic (`seed`): blows that do not march in step
+ *     cycle          which arm throws each blow, in turn ('P' = the attacker's own fists; numbers = extra arms)
+ *     join           the hit from which each numbered arm takes its turns (before it: skipped in the cycle)
+ * Returns [{t, arm, i}] in time order - every consumer (the damage, the arms' animation, the effects) reads this list.
  */
 export function scheduleHits(S) {
+  if (S && Array.isArray(S.streams)) {
+    const rnd = seededRandom(S.seed ?? 7), phases = S.phases || [0, S.dur || 1], dur = S.dur ?? phases[phases.length - 1];
+    const all = [];
+    for (const st of S.streams) for (const h of streamHits(st, phases, dur, rnd)) all.push({ t: h.t, arm: st.arm, side: h.side, height: h.height });
+    all.sort((a, b) => a.t - b.t || (a.arm === 'P' ? -1 : 1));
+    return all.map((h, i) => ({ ...h, i }));
+  }
   if (!S || !(S.hits > 0)) return [];
   const rnd = seededRandom(S.seed ?? 7), cycle = S.cycle || ['P'], join = S.join || [];
   const out = [];
@@ -277,13 +435,16 @@ const HANDLERS = {
   /**
    * Damage to the targets (deduplicated). `hits` x `interval` = several scripted impacts; `dps` over `dur`;
    * `schedule` = the hits of `def.schedules[name]` (scheduleHits) on the attacker's animation clock from the
-   * marker the event fires at (frame-exact with the move that throws them). Options: `react` (a reaction pose per
-   * blow), `jolt` (m a held body is knocked back), `lethal` (the blow meant to finish: a hold's health floor is
-   * lifted first), `release` (also out of the hold's grip: knockback and launches as usual). Every blow that lands
-   * is told on the cinematic's bus ('hit').
+   * marker the event fires at (frame-exact with the move that throws them); with `total` instead of `amount`, that
+   * total is shared out over the schedule's blows in whole points (splitTotal: they sum to it exactly, however many
+   * blows its rhythm makes). Options: `react` (a reaction pose per blow: the host's react gets the blow - attacker,
+   * index, arm - for its direction), `jolt` (m a held body is knocked back), `lethal` (the blow meant to finish: a
+   * hold's health floor is lifted first), `release` (also out of the hold's grip: knockback and launches as usual).
+   * Every blow that lands is told on the cinematic's bus ('hit').
    */
   damage(c, ev, sys, entry) {
     const evKey = entry ? entry.index : 'x';
+    let share = null; // `total` split over a schedule's blows (whole points, summing to it exactly)
     const apply = (hitIndex, amount, h = null) => {
       const list = ev.rule ? sys.pickTargets(c, ev.rule) : c.targets;
       for (const t of list) {
@@ -294,19 +455,20 @@ const HANDLERS = {
         if (ev.lethal || ev.release) t.hpFloor = 0;
         if (ev.release) t.cineHeld = false;
         const r = sys.applyDamage(c, t, amount * damageScale(ev.mods, t), ev) || {};
-        if (ev.react && c.host.react && t.alive !== false) c.host.react(t, ev.react, ev);
+        if (ev.react && c.host.react && t.alive !== false) c.host.react(t, ev.react, ev, { attacker: c.attacker, i: h ? h.i : typeof hitIndex === 'number' ? hitIndex : 0, arm: h ? h.arm : null, side: h ? h.side ?? 0 : 0, height: h ? h.height ?? 0 : 0.3, heavy: !!ev.heavy });
         c.emit('hit', { target: t, index: hitIndex, i: h ? h.i : 0, arm: h ? h.arm : null, event: ev, jolt: ev.jolt ?? 0, dealt: r.dealt ?? 0, killed: !!r.killed });
       }
     };
     if (ev.schedule) {
       const list = scheduleHits(c.def.schedules && c.def.schedules[ev.schedule]);
+      if (ev.total !== undefined) share = splitTotal(ev.total, list.length);
       const at = ev.at && typeof ev.at === 'object' && ev.at.marker !== undefined ? c.markers[ev.at.marker] : undefined;
       const base = at ?? c.anim().time;
       let next = 0;
       const run = () => {
         const A = c.anim();
         // (the move ended early: what is left lands now - a blow is never lost)
-        while (next < list.length && (!A.active || A.time >= base + list[next].t - 1e-9)) { apply(next, ev.amount ?? 0, list[next]); next++; }
+        while (next < list.length && (!A.active || A.time >= base + list[next].t - 1e-9)) { apply(next, share ? share[next] : ev.amount ?? 0, list[next]); next++; }
         return next < list.length;
       };
       if (!run()) return undefined;
@@ -382,6 +544,37 @@ const HANDLERS = {
     };
   },
   /**
+   * The stand-off: the attacker and its (first) target set apart for a long run-up - `dist` [min, max] x the
+   * attacker's height between them (`prefer` first), facing each other - by placeStandoff (inside the arena, on one
+   * level, out of walls and scenery, clear of every other body, the run between them open). Meant for the opening
+   * cut, which hides the move. The target is left standing still (animated only, its run settled).
+   */
+  standoff(c, ev, sys) {
+    const a = c.attacker, t = c.targets[0];
+    if (!t || t === a) return;
+    const H = c.host;
+    const others = c.bodies('all').filter((f) => f && f !== a && f !== t).map((f) => ({ x: f.pos.x, z: f.pos.z, r: f.radius || 0.8 }));
+    const P = placeStandoff(a, t, {
+      ground: (x, z) => (H.groundHeight ? H.groundHeight(x, z) : a.pos.y),
+      resolve: H.resolve ? (px, pz, nx, nz, r, y) => H.resolve(px, pz, nx, nz, r, y) : null,
+      bounds: H.arena ? H.arena() : null,
+      others,
+    }, ev);
+    if (!P) { sys.note('standoff: no room - they stay where they are'); return; }
+    c.standoff = P;
+    const put = (f, p, facing) => {
+      f.pos.set(p.x, H.groundHeight ? H.groundHeight(p.x, p.z) : f.pos.y, p.z);
+      f.facing = facing;
+      if (f.vel) f.vel.set(0, 0, 0);
+      if (f.sync) f.sync();
+    };
+    const yaw = Math.atan2(P.target.x - P.attacker.x, P.target.z - P.attacker.z);
+    put(a, P.attacker, yaw);
+    put(t, P.target, yaw + Math.PI);
+    // a fighter caught mid-run stands in its stance while it waits (a scripted body: no AI)
+    if (typeof t.setState === 'function' && ['run', 'walk', 'dodge', 'land'].includes(t.state)) t.setState('idle');
+  },
+  /**
    * Hold the targets (`who`) in front of the attacker while he strikes: each is drawn over `ease` s from where it
    * stands to `gap` m from his body (their radii apart), facing him; a body shorter than he is is lifted until its
    * middle is at `lift` x his height (over `liftIn` s: held up by the blows); every blow's `jolt` knocks it back,
@@ -439,6 +632,7 @@ const HANDLERS = {
       if (!f || f === c.attacker || f.removed) continue;
       c.frozen.delete(f); c.animated.delete(f); c.movers.delete(f);
       if (f.cineT) delete f.cineT;
+      if (f.flinch && f.flinch.clear) f.flinch.clear();
       unhold(f);
       c.live.add(f);
       if (ev.launch && c.host.launch) { try { c.host.launch(c.attacker, f, ev.launch); } catch (e) { sys.fail(c, e, 'launch'); } }
@@ -915,7 +1109,7 @@ export class UltimateSystem {
 
 /** Nobody stays frozen or scripted (nor keeps a cinematic reaction pose). */
 function frozenRelease(c) {
-  for (const f of c.animated) if (f && f.cineT) delete f.cineT;
+  for (const f of c.animated) { if (f && f.cineT) delete f.cineT; if (f && f.flinch && f.flinch.clear) f.flinch.clear(); }
   c.frozen.clear();
   c.animated.clear();
   c.movers.clear();

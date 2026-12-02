@@ -34,7 +34,8 @@ presentation). The system calls nothing else. The host provides:
 - `updateCharacter` (the attacker's own update with no input) and `animateOnly` (scripted bodies);
 - `updateEnvironment`, `suspend`, `damage` (through the mode's own rules), `defeat` (guaranteed, silent);
 - `endMatch`, `present` and `restore`;
-- overlay, light, sound, aura, the arena's bounds, the camera limits and the arena's scenery obstacles.
+- overlay, light, sound, aura, the arena's bounds, the camera limits and the arena's scenery obstacles;
+- optionally `resolve` (the map's own collision, for the `standoff` event's run-up check).
 
 **The frame while a cinematic runs** (it replaces the mode's step; the pause menu holds it):
 
@@ -91,7 +92,8 @@ material; the effects borrow the fire system's light. Measured: zero programs co
 - `targeting`: a rule (section 1). `lock: 'event'` to pick later.
 - `suspension`: `{ freeze: 'others' | 'none' | role, animate: ['targets'], settle, hud, lockOn, inputs, timers, sfx }`
   (`settle`: animated bodies stop where they stand).
-- `schedules`: named hit rhythms (`scheduleHits`) a `damage` event can play on the attacker's animation clock.
+- `schedules`: named hit rhythms (`scheduleHits`) a `damage` event can play on the attacker's animation clock:
+  one rhythm (`hits`, `interval → intervalTo`, `cycle`), or `streams`, every arm on its own rhythm (section 13).
 - `outcome`: `{ type, defeat: 'targets' | 'opponents', endMatch, presentation }`.
 - `maxDuration`, `stallAfter`.
 - `timeline`: a list of `{ id?, at, type, dur?, ... }`.
@@ -99,8 +101,8 @@ material; the effects borrow the fire system's light. Measured: zero programs co
 | Event types | |
 |---|---|
 | Camera and time | `shot` (fields in `cameraDirector.js`), `shake` (`amount → amountTo` over `dur`), `slowmo`, `hitstop`, `animSpeed` |
-| Bodies | `freeze`, `unfreeze`, `targets`, `impact`, `attract`, `launch`, `move`, `react`, `hold`, `free` |
-| Damage and outcome | `damage` (`amount`, `hits` × `interval`, `dps` over `dur`, `schedule`, `mods: {boss, regular, kinds}`, `react`, `jolt`, `lethal`, `release`, `feedback: 'own'`), `outcome`, `end` |
+| Bodies | `freeze`, `unfreeze`, `targets`, `impact`, `attract`, `launch`, `move`, `react`, `hold`, `free`, `standoff` (section 13) |
+| Damage and outcome | `damage` (`amount`, `hits` × `interval`, `dps` over `dur`, `schedule`, `total` (a schedule's whole damage, shared out), `mods: {boss, regular, kinds}`, `react`, `jolt`, `lethal`, `release`, `feedback: 'own'`), `outcome`, `end` |
 | Camera extras | `kick` (a directional jolt and lens punch) |
 | Presentation | `aura`, `fx`, `release` (fade an effect early), `sound`, `overlay`, `env`, `scene` / `cue` / `preload` |
 | Escape hatch | `call` (a host hook) |
@@ -317,3 +319,35 @@ All generic; INFERNO SLAM is unchanged by them (its tests pass as before).
 - **Planet scene:** non-destructive cues (`greenSurge`, `greenWave`, `calm`) and `reset()`, so the scene can be reused
   within a match. INFERNO SLAM's destruction cues are untouched and belong to it alone.
 - **Kit:** caption themes, an `env` colour `tint`, a master muffle (`galaxyCompress`).
+
+## 13. What the refined SUPER GALAXY added (0.22.0)
+
+All generic and opt-in: INFERNO SLAM and the single-rhythm schedules are unchanged (their tests pass as before).
+
+- **`standoff`** (`placeStandoff`): under an opening cut, the attacker and his target are set `dist` [min, max] ×
+  his height apart (`prefer` first), facing each other. The attacker stays put if he can; the target goes back along
+  their line, or round him to the nearest clear bearing; failing that both move toward the arena's middle. A placing
+  must be inside the arena (`margin` to spare), on the attacker's level, clear of every other body by 0.4 m, and the
+  run between them must be walkable: it is stepped through the host's `resolve` (walls, scenery, ledges) in 0.5 m
+  steps. Where nothing in range fits (a narrow terrace), the longest run that does is used, down to `least` (2.5) × his
+  height and never closer than they already stand; with no room at all they stay where they are. The target is left
+  standing in its stance (no AI: it is animated only). The placing is kept on the cinematic (`c.standoff`).
+- **Multi-stream schedules** (`schedules.<name>.streams`): every arm on its own rhythm over `dur` s, its tempo keyed
+  at `phases`. A rate stream fires `rate` blows/s (linear between keys) from `start`, each gap ± `jitter`
+  (deterministic, `seed`). A beat stream follows a looped animation instead: `speed` × (its clip speed at each key),
+  `loop` s long, a fist landing `beats` s into it, every `every`-th landing a blow, `sides` per beat. Its blows are
+  the frames the fists land on (`rampIntegral` / `rampSolve` integrate the tempo exactly). Every blow carries its
+  `arm`, `side` (+1 the attacker's left … −1 his right) and `height` (+1 high … −1 low).
+- **`damage` `total`:** a schedule's whole damage shared out in whole points over its blows (`splitTotal`: the sum is
+  exact, no blow differs from another by more than one point), so a longer, denser barrage deals the same damage.
+- **Reactions per blow:** the host's `react(body, kind, event, hit)` now receives the blow (`attacker`, `i`, `arm`,
+  `side`, `height`, `heavy`). `bodies.js` adds a **flinch layer** on top of the animation: each blow kicks the
+  target's spine, chest, neck, head and shoulders away from it (by where it lands: a high blow snaps the head back, a
+  low one folds the chest over it, a side blow twists), and a spring (170, damping 15) settles them. It is undone
+  before the mixer and applied after it, so it never accumulates; `free` and the end clear it.
+- **Fixed: two-shots of a close pair** (`cameraDirector.js`, `pairHidden`). A `midpoint` shot used to test only the
+  line to the point between the pair. When they stand close that point lies inside both bodies, so nearly every angle
+  read as blocked, and the solver settled for the least-blocked one: it could sit behind the target with the attacker
+  hidden, or fail to turn away from a bystander. Now each of the pair must stay in view past the other (the line to
+  its middle, 0.6 of its height, clear of the other's body), and only other bodies are tested on the line to the
+  midpoint. Tests: `director.test.mjs` (both cases, seen failing on the old solver).

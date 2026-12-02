@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { CONFIG } from '../../../src/js/config.js';
-import { UltimateSystem, scheduleHits } from '../../../src/js/ultimate/ultimateSystem.js';
+import { UltimateSystem, scheduleHits, rampIntegral, splitTotal } from '../../../src/js/ultimate/ultimateSystem.js';
 import { createVsUltimateHost } from '../../../src/js/ultimate/vsHost.js';
 import { animateOnly, react } from '../../../src/js/ultimate/bodies.js';
 import { blowPoint, solveLimb } from '../../../src/js/energyArms.js';
@@ -51,26 +51,82 @@ function playOut(X, each) {
   return frames * dt;
 }
 
-test('the barrage schedule quickens, staggers the six arms, and lands every blow before the compression', () => {
+const HITS = scheduleHits(GAL.schedules.barrage);
+const SHARE = splitTotal(GAL.timeline.find((e) => e.schedule === 'barrage').total, HITS.length);
+
+test('the barrage lasts over 10 s and climbs through three gears, every arm punching all through it', () => {
   // Arrange
-  const S = GAL.schedules.barrage;
+  const S = GAL.schedules.barrage, [, g2, g3, end] = S.phases;
   // Act
   const hits = scheduleHits(S);
-  // Assert
-  assert.equal(hits.length, S.hits);
-  const gaps = hits.slice(1).map((h, i) => h.t - hits[i].t);
-  const early = gaps.slice(0, 8).reduce((a, b) => a + b, 0) / 8, late = gaps.slice(-8).reduce((a, b) => a + b, 0) / 8;
-  assert.ok(late < early * 0.6, `the rhythm quickens (${early.toFixed(3)} s -> ${late.toFixed(3)} s between blows)`);
-  assert.ok(gaps.every((g) => g > 0), 'strictly in order');
-  for (let i = 1; i < hits.length; i++) if (hits[i].arm !== 'P') assert.notEqual(hits[i].arm, hits[i - 1].arm, 'an energy arm never throws twice in a row');
-  for (const arm of [0, 1, 2, 3]) {
-    const own = hits.filter((h) => h.arm === arm);
-    assert.ok(own.length >= 5, `energy arm ${arm} punches (${own.length})`);
-    for (let i = 1; i < own.length; i++) assert.ok(own[i].t - own[i - 1].t >= 0.13, `arm ${arm}: room to punch out and back between its blows`);
-  }
-  assert.ok(hits.filter((h) => h.arm === 'P').length >= 12, 'his own fists (MACHINEGUN IMPACT) carry part of it');
-  assert.ok(hits.slice(0, 5).every((h) => h.arm === 'P'), 'it starts as MACHINEGUN IMPACT; the energy arms join in');
+  const rate = (a, b) => hits.filter((h) => h.t >= a && h.t < b).length / (b - a);
+  // Assert: 10 s of continuous punching between the opener and the compression
+  const span = hits[hits.length - 1].t - hits[0].t;
+  assert.ok(span >= 10, `the barrage spans ${span.toFixed(2)} s`);
   assert.ok(M.barrage + hits[hits.length - 1].t < M.compress, 'the last blow lands before the compression');
+  assert.ok(M.compress - M.barrage >= 10, 'its stretch of the cinematic is at least 10 s');
+  assert.ok(hits.slice(1).every((h, i) => h.t >= hits[i].t), 'in time order');
+  // the gears: faster each time (0-3 s, 3-7 s, 7-10 s), no pause anywhere longer than a blink
+  const r1 = rate(0, g2), r2 = rate(g2, g3), r3 = rate(g3, end + 1e-6);
+  assert.ok(r1 >= 12 && r2 > r1 * 1.15 && r3 > r2 * 1.1, `gears ${r1.toFixed(1)} -> ${r2.toFixed(1)} -> ${r3.toFixed(1)} blows/s`);
+  assert.ok(hits.slice(1).every((h, i) => h.t - hits[i].t < 0.2), 'never a pause in it');
+  // every arm - his own fists and the four energy arms - in every gear
+  for (const arm of ['P', 0, 1, 2, 3]) {
+    for (const [a, b] of [[0, g2], [g2, g3], [g3, end + 1e-6]]) assert.ok(hits.filter((h) => h.arm === arm && h.t >= a && h.t < b).length >= 6, `arm ${arm} punching in ${a}-${b} s`);
+  }
+});
+
+test('the arms punch on their own rhythms: staggered, overlapping, never all at once, never in lockstep', () => {
+  // Arrange / Act
+  const hits = HITS;
+  // Assert: room for each arm to punch out and back between its own blows
+  for (const arm of ['P', 0, 1, 2, 3]) {
+    const own = hits.filter((h) => h.arm === arm);
+    for (let i = 1; i < own.length; i++) assert.ok(own[i].t - own[i - 1].t >= 0.13, `arm ${arm}: room between its blows`);
+  }
+  // blows of different arms overlap (strikes from several directions at once)...
+  const overlaps = hits.slice(1).filter((h, i) => h.t - hits[i].t < 0.04 && h.arm !== hits[i].arm).length;
+  assert.ok(overlaps >= 40, `overlapping strikes (${overlaps})`);
+  // ...but they are staggered: within two frames (34 ms) mostly one or two arms land, never all five
+  const together = hits.map((h) => new Set(hits.filter((o) => o.t >= h.t && o.t < h.t + 0.034).map((o) => o.arm)).size);
+  assert.ok(Math.max(...together) <= 4, `at most ${Math.max(...together)} arms within two frames`);
+  assert.ok(together.filter((n) => n <= 2).length >= hits.length * 0.8, 'mostly one or two at a time');
+  // no two arms keep a fixed offset: where each blow of one falls within the other's cycle drifts all over it
+  const times = (arm) => hits.filter((h) => h.arm === arm).map((h) => h.t);
+  for (const [x, y] of [[0, 1], [0, 2], [1, 3], [2, 3], ['P', 0], ['P', 3]]) {
+    const tx = times(x), ty = times(y), bins = [0, 0, 0, 0, 0];
+    let n = 0;
+    for (const t of tx) {
+      const j = ty.findIndex((u) => u > t);
+      if (j < 1) continue;
+      bins[Math.min(4, Math.floor(((t - ty[j - 1]) / (ty[j] - ty[j - 1])) * 5))]++; n++;
+    }
+    assert.ok(bins.filter((b) => b > 0).length >= 4 && Math.max(...bins) < n * 0.5, `arms ${x} and ${y} out of step (phases ${bins.join('/')})`);
+  }
+  // each energy arm lands on its own side and height (upper arms high, lower ones low)
+  for (const [arm, side, height] of [[0, 1, 1], [1, -1, 1], [2, 1, -1], [3, -1, -1]]) assert.ok(hits.filter((h) => h.arm === arm).every((h) => h.side === side && h.height === height));
+});
+
+test('his own fists land their blows on the very frames his MACHINEGUN IMPACT punches land, left and right in turn', () => {
+  // Arrange
+  const P = GAL.schedules.barrage.streams.find((st) => st.arm === 'P'), phases = GAL.schedules.barrage.phases;
+  const own = HITS.filter((h) => h.arm === 'P');
+  // Act / Assert
+  own.forEach((h, n) => {
+    const clip = rampIntegral(phases, P.speed, h.t) % P.loop;
+    const near = P.beats.reduce((best, b) => Math.min(best, Math.abs(clip - b), Math.abs(clip - b - P.loop), Math.abs(clip - b + P.loop)), Infinity);
+    assert.ok(near < 1e-4, `blow ${n}: the flurry clip at ${clip.toFixed(4)} s is a punch landing`);
+    if (n > 0) assert.notEqual(h.side, own[n - 1].side, 'his fists alternate');
+  });
+});
+
+test('the barrage deals the same damage as before, shared out in whole points over all its blows', () => {
+  // Arrange / Act
+  const total = SHARE.reduce((a, b) => a + b, 0);
+  // Assert
+  assert.equal(total, 48 * 28, 'the barrage\'s total (1344) is unchanged');
+  assert.ok(SHARE.every((d) => Number.isInteger(d) && d >= 5 && d <= 6), 'every blow 5-6 points');
+  assert.equal(SHARE.length, HITS.length);
 });
 
 test('the charge fills at half the rate of MACHINEGUN IMPACT\'s meter, from the very same gains', () => {
@@ -120,8 +176,8 @@ test('VS: it plays through to its end against Dreadnought - every blow once, no 
     if (X.P.galT < M.final - 0.02) hpAt.beforeFinal = T.hp;
   });
   // Assert
-  assert.ok(real >= 12 && real <= 14, `12-14 s (${real.toFixed(2)} s)`);
-  assert.equal(X.log.hits.length, 1 + GAL.schedules.barrage.hits + 1, 'the opener, every blow of the barrage and the final blow - each once');
+  assert.ok(real >= 20 && real <= 24, `20-24 s (${real.toFixed(2)} s)`);
+  assert.equal(X.log.hits.length, 1 + HITS.length + 1, 'the opener, every blow of the barrage and the final blow - each once');
   assert.equal(hpAt.beforeFinal, 1, 'held at 1 hp until the final blow (no premature death)');
   assert.ok(killedAt >= M.final && killedAt < M.final + 0.1, `defeated by the final blow (galT ${killedAt.toFixed(3)})`);
   assert.deepEqual(X.D.log.kos, [1], 'one knockout');
@@ -242,11 +298,11 @@ test('it defeats SIDORAK from full health in one activation, through his per-hit
   assert.equal(B.alive, false, 'Sidorak defeated');
   assert.equal(B.state, 'defeated');
   assert.ok(taken.every((d) => d <= CONFIG.sidorak.maxDamagePerHit), 'no blow above his per-hit cap');
-  const capped = 2 * CONFIG.sidorak.maxDamagePerHit + GAL.schedules.barrage.hits * Math.min(28, CONFIG.sidorak.maxDamagePerHit);
+  const capped = 2 * CONFIG.sidorak.maxDamagePerHit + SHARE.reduce((a, d) => a + Math.min(d, CONFIG.sidorak.maxDamagePerHit), 0);
   assert.ok(capped >= CONFIG.sidorak.maxHp, `the calibration: ${capped} >= ${CONFIG.sidorak.maxHp}`);
   assert.equal(hpBeforeFinal, 1, 'alive (at 1 hp) until the final blow: no premature death');
   assert.ok(killedAt >= M.final && killedAt < M.final + 0.1, `the final blow defeats him (galT ${killedAt.toFixed(3)})`);
-  assert.equal(taken.length, 1 + GAL.schedules.barrage.hits + 1, 'each blow once (no double damage)');
+  assert.equal(taken.length, 1 + HITS.length + 1, 'each blow once (no double damage)');
   assert.equal(B.hpFloor, undefined);
   assert.equal(sys.stats.errors, 0);
 });
@@ -272,7 +328,7 @@ test('a target with more health than the attack deals survives it: no instant ki
   for (let i = 0; i < 60 * 30 && sys.running; i++) sys.step(dt);
   // Assert
   assert.equal(B.alive, true);
-  assert.equal(B.hp, 5000 - (2 * CONFIG.sidorak.maxDamagePerHit + GAL.schedules.barrage.hits * 28));
+  assert.equal(B.hp, 5000 - (2 * CONFIG.sidorak.maxDamagePerHit + 48 * 28));
 });
 
 test('ENERGY OVERFLOW\'s 30 s and MACHINEGUN IMPACT\'s meter stand still while the cinematic plays', () => {

@@ -117,6 +117,29 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **TOAKU: SUPER GALAXY MACHINEGUN IMPACT, REFINED (0.22.0):** the same ultimate, now ~21 s:
+  - **The stand-off:** the opening cut sets the two of them 4–6× his height apart, facing each other. The spot comes
+    from the arena's own space and walls, and the run between them never crosses scenery or another body or leaves a
+    terrace's level. The target stands still while he powers up.
+  - **The dash:** he crouches, trembling with charge, the arms drawn back. Then he crosses the whole gap in 0.75 s
+    (speed lines, a shockwave, green trails, the camera tracking from the side). He stops at punching distance for
+    the target's size and goes straight into the opening blow.
+  - **A 10 s barrage in three gears:** his own MACHINEGUN IMPACT and all four arms, each on its own rhythm
+    (staggered, overlapping, never in lockstep). It climbs from 17 to 22 to 27 blows a second, hooks and uppercuts
+    join in, and the trails and impacts grow. 226 blows share out the same 1344 damage.
+  - **Reactions:** every blow jolts the target's torso, head and shoulders by where it lands. The target stays in
+    reach and in hitstun until the finisher.
+  - **Camera:** the original shots kept and spread over the longer sequence: a wide stand-off, a close-up of the
+    charge, a side tracking shot of the dash, low angles on the arms, side views and close-ups of the blows, orbits in
+    the frenzy.
+  - **Unchanged:** the damage (150 + 1344 + 400), the charge, the activation, the energy arms and the finale (the
+    final blow, the arena's eruption, the planet from space, the green flash). Sidorak still falls to one activation;
+    the horde and VS MODE work as before.
+
+  Framework additions: the `standoff` event, multi-stream schedules, a damage `total` shared over a schedule's blows,
+  and per-blow reactions with a flinch layer. Fixed: in a two-shot of two fighters standing close, the camera could
+  settle behind one of them and hide the other (against Dreadnought the frenzy's first orbit hid Toaku for ~0.6 s).
+  Design: `design/super-galaxy-mgi.md`, `design/ultimates.md` section 13.
 - **TOAKU: THE ENERGY ARMS ARE HIS OWN ARMS (0.21.1):** SUPER GALAXY MACHINEGUN IMPACT's four energy arms now look
   like Toaku's real arms made of semi-transparent green energy, not glowing tubes.
   - **The shape:** his own pauldron, upper arm, elbow, forearm, wrist and closed fist, baked from his model

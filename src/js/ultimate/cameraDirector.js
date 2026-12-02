@@ -86,6 +86,21 @@ export function blocked(pos, look, caps) {
   return null;
 }
 
+const _MID = new THREE.Vector3();
+/**
+ * Whether either of a two-shot's pair is hidden behind the other: the line from the camera to its middle (0.6 of its
+ * height) passes through the other's body (`caps`: the pair's capsules, `ref` the body).
+ */
+export function pairHidden(pos, pair, caps) {
+  for (let i = 0; i < 2; i++) {
+    const f = pair[i], other = caps.filter((c) => c.ref === pair[1 - i]);
+    if (!other.length || !f || !f.pos) continue;
+    _MID.set(f.pos.x, f.pos.y + (f.height || 3) * 0.6, f.pos.z);
+    if (blocked(pos, _MID, other)) return true;
+  }
+  return false;
+}
+
 const _F = new THREE.Vector3(), _R = new THREE.Vector3(), _U = new THREE.Vector3();
 /**
  * How near the middle of the frame a scenery obstacle (an upright cylinder {x, z, y0, y1, r}: a pillar, a lamp
@@ -322,10 +337,15 @@ export class CameraDirector {
    */
   solveOcclusion(shot, ctx) {
     if (shot.pos && shot.look) return 0;
-    const caps = this.capsules(ctx, shot);
+    let caps = this.capsules(ctx, shot);
+    // a two-shot: each of the pair must stay in view past the other. The point between them lies inside both bodies
+    // when they stand close (a barrage), so the line to it says nothing about them - only about anyone else.
+    const pair = shot.subject === 'midpoint' && ctx.attacker && ctx.targets && ctx.targets[0] ? [ctx.attacker, ctx.targets[0]] : null;
+    const pairCaps = pair ? caps.filter((c) => c.ref === pair[0] || c.ref === pair[1]) : [];
+    if (pair) caps = caps.filter((c) => c.ref !== pair[0] && c.ref !== pair[1]);
     const obs = ctx.obstacles ? ctx.obstacles() : [];
     const room = shot.room > 0 ? shot.room : 0;
-    if (!caps.length && !obs.length && !room) return 0;
+    if (!caps.length && !pairCaps.length && !obs.length && !room) return 0;
     const aspect = (this.camera && this.camera.aspect) || 16 / 9;
     const ease = EASE[shot.ease] || EASE.inOut;
     const p = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 58, roll: 0, dist: 0 };
@@ -338,7 +358,7 @@ export class CameraDirector {
         this.unclip(p.pos, p.look, ctx, shot);
         const tanHalf = Math.tan((p.fov * DEG) / 2);
         const cramped = room && Math.hypot(p.pos.x - p.look.x, p.pos.z - p.look.z) < want * room;
-        if (cramped || (caps.length && blocked(p.pos, p.look, caps)) || obs.some((o) => obstacleShare(p.pos, p.look, o, tanHalf, aspect) < OBSTACLE_SHARE)) hits++;
+        if (cramped || (caps.length && blocked(p.pos, p.look, caps)) || (pairCaps.length && pairHidden(p.pos, pair, pairCaps)) || obs.some((o) => obstacleShare(p.pos, p.look, o, tanHalf, aspect) < OBSTACLE_SHARE)) hits++;
       }
       if (!hits) return dy;
       if (hits < bestHits) { bestHits = hits; best = dy; }

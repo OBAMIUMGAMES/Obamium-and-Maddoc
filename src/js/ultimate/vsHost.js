@@ -90,13 +90,15 @@ export function createVsUltimateHost(getMatch, fighting, svc) {
     env: (k, p) => { if (svc.env) svc.env(k, p); },
     sound: (n, p) => { if (svc.sound) svc.sound(n, p); },
     tick: (dt) => { if (svc.tick) svc.tick(dt); },
-    react: (f, kind) => react(f, kind),
+    react: (f, kind, ev, hit) => react(f, kind, hit),
     aura: (f, ev) => (svc.aura ? svc.aura(f, ev) : null),
     arena: () => svc.arena(),
     floor: (x, z) => svc.map().cameraFloor(x, z),
     reach: (px, pz, yaw, maxD) => (svc.map().cameraReach ? svc.map().cameraReach(px, pz, yaw, maxD) : maxD),
     obstacles: () => { const m = svc.map(); return m && m.cameraObstacles ? m.cameraObstacles() : []; },
     groundHeight: (x, z) => svc.map().groundHeight(x, z),
+    /** The arena's collision (a stand-off checks a run-up is open: the podium wall). */
+    resolve: (px, pz, nx, nz, r, y) => svc.map().resolve(px, pz, nx, nz, r, y, svc.map().groundHeight(px, pz)),
     boneOf,
     weaponOf,
     /** Ultimates start only while the duel is being fought (not in the intro, not after the knockout). */

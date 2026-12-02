@@ -177,7 +177,7 @@ export const CONFIG = {
       ultimate: 'galaxyMGI', name: 'SUPER GALAXY MACHINEGUN IMPACT', short: 'GALAXY',
       max: 100, rate: 0.5,
       cpuRange: 8,          // VS MODE's CPU presses it once the opponent is this close (m, centre to centre)
-      flurry: [3.2, 4.6],   // his own fists' MACHINEGUN IMPACT loop speed through the barrage (it quickens)
+      flurry: [3.2, 4.6],   // his fists' loop speed through a barrage with no tempo of its own (the barrage's 'P' stream sets it)
       // the opener's power straight and the final blow: the 4th punch of Punch_Combo_1 (clip s: drawn back at
       // `chamber`, landing at `impact`, recovered by `recover`)
       straight: { from: 1.0, chamber: 1.21, impact: 1.333, recover: 1.85 },
@@ -204,6 +204,7 @@ export const CONFIG = {
         pole: { upper: [0.75, 0.55, -0.55], lower: [0.85, -0.25, -0.5] },
         poses: {
           menace: { upper: [0.37, 0.16, 0.02], lower: [0.38, -0.07, 0.1] },
+          charge: { upper: [0.3, 0.12, -0.16], lower: [0.33, -0.08, -0.13] }, // drawn back, trembling, before the dash
           dash: { upper: [0.24, 0.1, -0.24], lower: [0.27, -0.1, -0.22] },
           ready: { upper: [0.27, 0.1, 0.17], lower: [0.3, -0.06, 0.2] },
           chamber: { upper: [0.24, 0.08, 0.2], lower: [0.28, -0.05, 0.22] },
@@ -211,8 +212,10 @@ export const CONFIG = {
           recoil: { upper: [0.36, 0.2, -0.12], lower: [0.38, -0.08, -0.08] },
         },
         // a punch: out in at most `ext` s, on the target for `hold` s (the blow lands on the first frame past its
-        // time: the fist is there), back in `ret` s (shorter when the arm's next blow comes sooner)
-        punch: { ext: 0.12, hold: 0.035, ret: 0.16 },
+        // time: the fist is there), back in `ret` s (shorter when the arm's next blow comes sooner). `styles`: the
+        // share of hooks / uppercuts [at the barrage's start, at its end] (the rest are straights), how far their
+        // path bows (his heights), and how far each recoil lands off the pose (+-, his heights)
+        punch: { ext: 0.12, hold: 0.035, ret: 0.16, styles: { hook: [0.12, 0.45], upper: [0.05, 0.22], hookArc: 0.2, upperArc: 0.17, back: 0.045 } },
         // where the blows land on the target (its heights from its middle: up [min, max], side [min, max] toward
         // the arm's own side; `front` x its radius toward him): the upper arms high, the lower ones low and wide
         spread: { front: 0.3, upper: { up: [0.1, 0.26], side: [0.06, 0.2] }, lower: { up: [-0.14, 0.02], side: [0.14, 0.28] }, own: { up: [-0.02, 0.12], side: [0, 0.1] } },
@@ -1177,35 +1180,52 @@ export const CONFIG = {
       animation: {
         begin: 'beginGalaxy', state: 'galaxy', clock: 'galT',
         // his performance (s of galT): the Energy Overflow emote 0 -> 2.67 (it gathers from `gather`, the arms burst out
-        // at its surge `emerge`), the menace, the dash, the opener, MACHINEGUN IMPACT and the full barrage, the
-        // compression, the final blow, the planet, back in the arena
-        markers: { gather: 0.6, emerge: 1.9, menace: 2.7, dash: 3.2, contact: 3.55, opener: 3.9, barrage: 4.4, full: 5.6, b2: 6.25, b3: 6.9, b4: 7.5, compress: 8.1, strike: 8.95, final: 9.05, release: 9.6, space: 10.25, back: 11.9, end: 12.9 },
+        // at its surge `emerge`), the menace, the charge, the dash across the stand-off, the opener, the barrage's three
+        // gears (`barrage` 0-3 s, `full` 3-7 s, `frenzy` 7-10.3 s), the compression, the final blow, the planet, back
+        markers: {
+          gather: 0.6, emerge: 1.9, menace: 2.7, charge: 3.3, dash: 4.2, contact: 4.95, opener: 5.3,
+          barrage: 5.8, full: 8.8, frenzy: 12.8, compress: 16.1, strike: 16.95, final: 17.05,
+          release: 17.6, space: 18.25, back: 19.9, end: 20.9,
+        },
       },
       targeting: { mode: 'lockOn', fallback: 'nearest', radius: 11, max: 1 },
       suspension: { freeze: 'others', animate: ['targets'], settle: true, hud: false, lockOn: false, inputs: false, timers: false, sfx: 0.12 },
       outcome: { type: 'standard' },
       recoverInvuln: 0.6,
-      maxDuration: 20,
-      // the barrage: his own fists ('P') and the four energy arms in a staggered rotation, quickening (scheduleHits)
+      maxDuration: 30,
+      // the barrage (scheduleHits): 10.2 s, in three gears (tempo keys at `phases`), his own fists ('P': his
+      // MACHINEGUN IMPACT loop at `speed` x, every 3rd punch it throws a blow - the punches it lands are the blows) and
+      // each energy arm on its own rhythm (blows/s at each key, its own lead-in, +-jitter: never in step, overlapping)
       schedules: {
-        barrage: { hits: 48, interval: 0.11, intervalTo: 0.045, jitter: 0.16, seed: 11, cycle: [0, 'P', 3, 1, 'P', 2], join: [5, 8, 11, 14] },
+        barrage: {
+          dur: 10.2, phases: [0, 3, 7, 10.2], seed: 11,
+          streams: [
+            { arm: 'P', speed: [3.0, 3.6, 4.4, 5.2], loop: 0.92, beats: [0.133, 0.367, 0.6, 0.833], sides: [1, -1, 1, -1], every: 3, height: 0 },
+            { arm: 0, side: 1, height: 1, rate: [2.8, 3.6, 4.6, 5.6], start: 0.16, jitter: 0.22 },
+            { arm: 3, side: -1, height: -1, rate: [2.6, 3.4, 4.4, 5.4], start: 0.3, jitter: 0.22 },
+            { arm: 1, side: -1, height: 1, rate: [2.9, 3.7, 4.8, 5.7], start: 0.45, jitter: 0.22 },
+            { arm: 2, side: 1, height: -1, rate: [2.7, 3.5, 4.5, 5.5], start: 0.6, jitter: 0.22 },
+          ],
+        },
       },
       timeline: [
-        // ---- 1. ACTIVATION: a push in on his mask, the world darkening round him
+        // ---- 1. ACTIVATION: a snap zoom onto his mask - the cut that sets the two of them apart for the run-up
         { at: 0, type: 'preload', scene: 'planet' },
-        { at: 0, type: 'shot', room: 0.75, subject: 'attacker', view: 'front', pitch: -4, pitchTo: -2, fit: 0.8, fitTo: 2.3, focus: 0.62, focusTo: 0.86, fov: 46, fovTo: 40, dur: 1.0, blend: 0.45, ease: 'inOut' },
+        { at: 0, type: 'standoff', dist: [4, 6], prefer: 5 },
+        { at: 0, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'front', pitch: -4, pitchTo: -2, fit: 1.0, fitTo: 2.3, focus: 0.66, focusTo: 0.86, fov: 46, fovTo: 40, dur: 0.85, ease: 'out' },
+        { at: 0, type: 'overlay', kind: 'flash', color: '#eaffef', edge: 'rgba(40,255,110,0.7)', peak: 0.7, dur: 0.35 },
         { at: 0, type: 'overlay', kind: 'bars', on: true },
         { at: 0, type: 'overlay', kind: 'vignette', amount: 0.5, dur: 0.8 },
         { at: 0, type: 'overlay', kind: 'spot', amount: 0.7, size: 0.4, dur: 0.9 },
         { at: 0, type: 'env', kind: 'dim', to: 0.5, dur: 1.2 },
         { at: 0, type: 'env', kind: 'tint', color: 0x39ff6a, to: 0.45, dur: 2.4 },
-        { at: 0, type: 'sound', name: 'galaxyCharge', dur: 2.6 },
+        { at: 0, type: 'sound', name: 'galaxyCharge', dur: 4.1 },
         { at: 0.25, type: 'overlay', kind: 'caption', text: 'SUPER GALAXY', sub: 'MACHINEGUN IMPACT', theme: 'galaxy', dur: 1.9 },
-        // ---- 2. ENERGY OVERFLOW: the emote gathers, the camera circles him
+        // ---- 2. THE STAND-OFF: wide - the two of them far apart across the arena, the energy gathering on him
         { id: 'embers', at: { marker: 'gather' }, type: 'fx', fx: 'emberField', color: 0x5dff7a, rate: 70, radius: 0.85, rise: 1.2 },
         { id: 'glowLight', at: { marker: 'gather' }, type: 'fx', fx: 'auraLight', color: 0x39ff6a, intensity: 34, rise: 1.2 },
-        { at: { marker: 'gather' }, type: 'shot', room: 0.75, subject: 'attacker', view: 'front', yaw: 0.6, yawTo: -0.3, pitch: 2, pitchTo: 10, fit: 0.85, fitTo: 0.75, focus: 0.58, fov: 44, dur: 1.3, blend: 0.3, ease: 'inOut' },
-        { at: { marker: 'gather' }, type: 'shake', amount: 0.04, amountTo: 0.32, dur: 1.2, ease: 'in', decay: 0.7 },
+        { at: 0.85, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 0.12, yawTo: 0.26, pitch: 4, pitchTo: 6, fit: 0.94, fitTo: 1.02, focus: 0.5, fov: 46, dur: 0.95, ease: 'inOut' },
+        { at: { marker: 'gather' }, type: 'shake', amount: 0.04, amountTo: 0.28, dur: 1.2, ease: 'in', decay: 0.7 },
         // ---- 3. THE ENERGY ARMS EMERGE from his upper back at the emote's surge (seen from behind)
         { at: { marker: 'emerge', offset: -0.12 }, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'back', yaw: -0.65, yawTo: -0.4, pitch: 12, pitchTo: 5, fit: 0.88, fitTo: 0.74, focus: 0.62, fov: 50, dur: 0.95, ease: 'out' },
         { at: { marker: 'emerge' }, type: 'fx', fx: 'galaxyBurst' },
@@ -1214,14 +1234,22 @@ export const CONFIG = {
         { at: { marker: 'emerge' }, type: 'kick', y: 1.5, fov: 6 },
         { at: { marker: 'emerge' }, type: 'sound', name: 'galaxyArms' },
         // ---- 4. MENACE: a low-angle reveal, six arms
-        { at: { marker: 'menace' }, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'front', yaw: 0.28, yawTo: 0.14, pitch: -24, pitchTo: -19, fit: 0.68, fitTo: 0.6, focus: 0.55, fov: 56, fovTo: 52, dur: 0.55, ease: 'out' },
+        { at: { marker: 'menace' }, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'front', yaw: 0.28, yawTo: 0.14, pitch: -24, pitchTo: -19, fit: 0.68, fitTo: 0.6, focus: 0.55, fov: 56, fovTo: 52, dur: 0.6, ease: 'out' },
         { at: { marker: 'menace' }, type: 'overlay', kind: 'spot', amount: 0, dur: 0.4 },
-        // ---- 5. THE DASH: over his shoulder, rushing the target
-        { at: { marker: 'dash' }, type: 'shot', cut: true, subject: 'attacker', view: 'shoulder', side: 0.32, dist: 1.05, pitch: 10, focus: 0.55, fov: 64, fovTo: 72, dur: 0.38, ease: 'in' },
-        { at: { marker: 'dash' }, type: 'fx', fx: 'galaxyDash', dur: 0.36 },
-        { at: { marker: 'dash' }, type: 'sound', name: 'galaxyDash' },
-        // ---- 6. THE OPENER: one physical straight - a slow wind-up, then the impact
-        { id: 'hold', at: { marker: 'contact' }, type: 'hold', gap: -0.3, lift: 0.62, liftIn: 0.7, ease: 0.12, spring: 6, maxJolt: 1.3 },
+        // ---- 5. THE CHARGE: a close push on him - arms drawn back and trembling, thrusters lighting, the ground pulsing
+        { at: { marker: 'charge' }, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'front', yaw: 0.55, yawTo: 0.3, pitch: -9, pitchTo: -5, fit: 0.95, fitTo: 1.3, focus: 0.6, fov: 46, fovTo: 40, dur: 0.9, ease: 'inOut' },
+        { at: { marker: 'charge' }, type: 'fx', fx: 'galaxyGather', dur: 0.9 },
+        { at: { marker: 'charge' }, type: 'sound', name: 'galaxyLoad', dur: 0.9 },
+        { at: { marker: 'charge' }, type: 'shake', amount: 0.05, amountTo: 0.22, dur: 0.85, ease: 'in', decay: 0.8 },
+        // ---- 6. THE DASH: an explosive launch across the arena - tracked from the side, then over his shoulder
+        { at: { marker: 'dash' }, type: 'shot', cut: true, room: 0.6, subject: 'attacker', view: 'right', yaw: -0.5, yawTo: 0.2, pitch: 4, pitchTo: 6, fit: 0.42, fitTo: 0.5, focus: 0.5, fov: 58, fovTo: 66, dur: 0.45, ease: 'linear' },
+        { at: { marker: 'dash' }, type: 'fx', fx: 'galaxyDash', dur: 0.75 },
+        { at: { marker: 'dash' }, type: 'sound', name: 'galaxyDash', dur: 0.75 },
+        { at: { marker: 'dash' }, type: 'kick', y: -1, fov: 6 },
+        { at: { marker: 'dash' }, type: 'shake', amount: 0.3, decay: 1.6 },
+        { at: { marker: 'dash', offset: 0.42 }, type: 'shot', cut: true, subject: 'attacker', view: 'shoulder', side: 0.45, sideTo: 0.95, dist: 1.05, distTo: 0.95, pitch: 10, focus: 0.55, fov: 64, fovTo: 72, dur: 0.36, ease: 'in' },
+        // ---- 7. THE OPENER: one physical straight - a slow wind-up, then the impact
+        { id: 'hold', at: { marker: 'contact' }, type: 'hold', gap: -0.3, lift: 0.62, liftIn: 0.7, ease: 0.12, spring: 8, maxJolt: 0.9 },
         { at: { marker: 'contact' }, type: 'slowmo', scale: 0.28, dur: 0.42, ramp: 0.12 },
         { at: { marker: 'contact' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 0.18, yawTo: 0.1, pitch: 2, fit: 0.95, fitTo: 0.85, focus: 0.55, fov: 46, dur: 0.85, ease: 'out' },
         { at: { marker: 'opener' }, type: 'damage', amount: 150, react: 'hurt', jolt: 0.85, heavy: true, feedback: 'own' },
@@ -1231,17 +1259,27 @@ export const CONFIG = {
         { at: { marker: 'opener' }, type: 'overlay', kind: 'flash', color: '#eaffef', edge: 'rgba(40,255,110,0.85)', peak: 0.7, dur: 0.28 },
         { at: { marker: 'opener' }, type: 'fx', fx: 'galaxyImpact', scale: 1 },
         { at: { marker: 'opener' }, type: 'sound', name: 'galaxyImpact' },
-        // ---- 7. MACHINEGUN IMPACT: his own fists, then the energy arms joining in
-        { at: { marker: 'barrage' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 0.55, yawTo: 0.85, pitch: 6, pitchTo: 12, fit: 1.0, fitTo: 0.9, focus: 0.5, fov: 50, dur: 1.2, ease: 'linear' },
-        { at: { marker: 'barrage' }, type: 'damage', schedule: 'barrage', amount: 28, react: 'hurt', jolt: 0.14, feedback: 'own' },
+        // ---- 8. THE BARRAGE, 10 s - gear 1: his own fists and the four energy arms, each on its own rhythm (the
+        // barrage's total split over every blow: the damage is unchanged, only far more blows deliver it)
+        { at: { marker: 'barrage' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 0.55, yawTo: 0.85, pitch: 6, pitchTo: 12, fit: 1.0, fitTo: 0.9, focus: 0.5, fov: 50, dur: 1.7, ease: 'linear' },
+        { at: { marker: 'barrage' }, type: 'damage', schedule: 'barrage', total: 1344, react: 'hurt', jolt: 0.025, feedback: 'own' },
         { id: 'rain', at: { marker: 'barrage' }, type: 'fx', fx: 'galaxyBarrage' },
-        { at: { marker: 'barrage' }, type: 'sound', name: 'galaxyBarrage', dur: 3.7 },
+        { at: { marker: 'barrage' }, type: 'sound', name: 'galaxyBarrage', dur: 10.4 },
         { at: { marker: 'barrage' }, type: 'overlay', kind: 'vignette', amount: 0.35, dur: 0.3 },
-        // ---- 8. THE FULL BARRAGE: six arms, quickening; cut after cut
-        { at: { marker: 'full' }, type: 'shot', cut: true, room: 0.75, subject: 'midpoint', view: 'left', yaw: -0.42, yawTo: -0.3, pitch: -6, pitchTo: -3, fit: 1.25, fitTo: 1.4, focus: 0.66, fov: 40, fovTo: 37, dur: 0.65, ease: 'linear' },
-        { at: { marker: 'b2' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'left', yaw: -0.42, yawTo: -0.15, pitch: -10, pitchTo: -4, fit: 0.85, fitTo: 0.75, focus: 0.48, fov: 58, dur: 0.65, ease: 'linear' },
-        { at: { marker: 'b3' }, type: 'shot', cut: true, subject: 'attacker', view: 'shoulder', side: 0.42, sideTo: 0.36, dist: 1.2, distTo: 1.05, yaw: 0.22, pitch: 14, focus: 0.55, fov: 54, dur: 0.6, ease: 'linear' },
-        { at: { marker: 'b4' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 1.05, yawTo: 0.7, pitch: 40, pitchTo: 30, fit: 0.62, fitTo: 0.55, focus: 0.4, fov: 52, dur: 0.6, ease: 'linear' },
+        // low, on his arms
+        { at: { marker: 'barrage', offset: 1.7 }, type: 'shot', room: 0.75, cut: true, subject: 'attacker', view: 'front', yaw: 1.05, yawTo: 0.8, pitch: -20, pitchTo: -14, fit: 0.66, fitTo: 0.72, focus: 0.62, fov: 56, fovTo: 52, dur: 1.5, ease: 'inOut' },
+        // gear 2: faster, from every side - the target taking it, close; the profile; over his shoulder
+        { at: { marker: 'full' }, type: 'fx', fx: 'galaxySurge', scale: 0.8 },
+        { at: { marker: 'full' }, type: 'sound', name: 'galaxySurge', k: 0.5 },
+        { at: { marker: 'full', offset: 0.2 }, type: 'shot', room: 0.75, cut: true, subject: 'target', view: 'front', yaw: 1.35, yawTo: 1.15, pitch: -3, pitchTo: 2, fit: 1.0, fitTo: 1.12, focus: 0.6, fov: 44, dur: 1.6, ease: 'linear' },
+        { at: { marker: 'full', offset: 1.8 }, type: 'shot', cut: true, room: 0.75, subject: 'midpoint', view: 'left', yaw: -0.42, yawTo: -0.3, pitch: -6, pitchTo: -3, fit: 1.25, fitTo: 1.4, focus: 0.66, fov: 40, fovTo: 37, dur: 1.4, ease: 'linear' },
+        { at: { marker: 'full', offset: 3.2 }, type: 'shot', cut: true, subject: 'attacker', view: 'shoulder', side: 0.76, sideTo: 0.68, dist: 1.0, distTo: 0.9, yaw: 0.22, pitch: 14, focus: 0.55, fov: 54, dur: 0.8, ease: 'linear' },
+        // gear 3: the frenzy - orbiting round them
+        { at: { marker: 'frenzy' }, type: 'fx', fx: 'galaxySurge', scale: 1.15 },
+        { at: { marker: 'frenzy' }, type: 'sound', name: 'galaxySurge', k: 1 },
+        { at: { marker: 'frenzy' }, type: 'overlay', kind: 'vignette', amount: 0.5, dur: 0.6 },
+        { at: { marker: 'frenzy' }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'right', yaw: 0.1, yawTo: 1.5, pitch: 6, pitchTo: 14, fit: 0.88, fitTo: 0.8, focus: 0.52, fov: 52, dur: 1.75, ease: 'inOut' },
+        { at: { marker: 'frenzy', offset: 1.75 }, type: 'shot', room: 0.75, cut: true, subject: 'midpoint', view: 'left', yaw: -0.9, yawTo: 0.5, pitch: 34, pitchTo: 26, fit: 0.64, fitTo: 0.58, focus: 0.42, fov: 52, dur: 1.55, ease: 'inOut' },
         // ---- 9. ENERGY COMPRESSION: the barrage stops, the sound goes dull, the energy pours into his fist
         { at: { marker: 'compress' }, type: 'release', ref: 'rain' },
         { at: { marker: 'compress' }, type: 'shot', room: 0.75, cut: true, subject: { bone: 'RightHand', of: 'attacker' }, view: 'right', yaw: 0.35, yawTo: 0.12, pitch: 3, fit: 1.2, fitTo: 1.6, fov: 44, fovTo: 38, dur: 0.85, ease: 'inOut' },

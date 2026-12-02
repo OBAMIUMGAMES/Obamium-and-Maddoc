@@ -377,16 +377,18 @@ export class EnergyArms {
       A.grow = 0.18 + 0.82 * emergeK;
       A.fade = emergeK * (1 - dissolve);
       // the pose the phase asks for (a little life in it: breathing, trembling as the energy gathers)
+      const charging = M.charge !== undefined && t >= M.charge && t < M.dash;
       let v;
-      if (t < M.dash) v = P.menace[up];
+      if (t < M.dash) v = (charging && P.charge ? P.charge : P.menace)[up];
       else if (t < M.contact) v = P.dash[up];
       else if (t < M.barrage) v = P.ready[up];
       else if (t < M.compress) v = P.chamber[up];
       else if (t < M.strike) v = P.compress[up];
       else v = P.recoil[up];
       this.posePoint(i, v, A.want);
-      const sway = (t < M.dash ? 0.025 : t >= M.compress && t < M.strike ? 0.012 : 0.008) * this.h;
-      const w = this.time * (t >= M.compress && t < M.strike ? 38 : 2.4) + i * 1.7;
+      const quake = charging || (t >= M.compress && t < M.strike);
+      const sway = (quake ? 0.012 : t < M.dash ? 0.025 : 0.008) * this.h;
+      const w = this.time * (quake ? 38 : 2.4) + i * 1.7;
       A.want.x += Math.sin(w) * sway; A.want.y += Math.sin(w * 1.3 + 0.7) * sway; A.want.z += Math.cos(w * 0.9) * sway;
       if (t < M.emerge + C.emerge) {
         // bursting out of his back: from just behind the shoulder, out to the pose
@@ -431,20 +433,33 @@ export class EnergyArms {
       if (t > P.at + hold + P.ret) continue;
       blowPoint(this.f, tgt, P.h, C.spread, _c);
       if (A.punch !== P.h.i) { A.punch = P.h.i; A.from.copy(A.cur); }
+      const f = this.f, lx = Math.cos(f.facing) * ARM_SIDE[i], lz = -Math.sin(f.facing) * ARM_SIDE[i], h = this.h;
       if (t <= P.at) {
-        const k = (t - (P.at - P.ext)) / P.ext;
-        A.cur.lerpVectors(A.from, _c, k * k); // accelerating into the blow
+        const k = (t - (P.at - P.ext)) / P.ext, e = k * k; // accelerating into the blow
+        // a straight, or a hook bowed out from the arm's own side, or an uppercut from below: the fist's path is a
+        // curve through a point pushed off the line by `arc` - it still meets the blow point at its moment
+        _p.lerpVectors(A.from, _c, 0.5);
+        _p.x += lx * P.arc[0] * h; _p.y += P.arc[1] * h; _p.z += lz * P.arc[0] * h;
+        const u = 1 - e;
+        A.cur.set(u * u * A.from.x + 2 * u * e * _p.x + e * e * _c.x, u * u * A.from.y + 2 * u * e * _p.y + e * e * _c.y, u * u * A.from.z + 2 * u * e * _p.z + e * e * _c.z);
         A.heat = 1;
-        if (ctx.world && Math.random() < 0.6) {
-          // the afterimages and trail behind the fist
+        const hot = ctx.intensity || 0;
+        if (ctx.world && Math.random() < 0.45 + 0.55 * hot) {
+          // the afterimages and trail behind the fist (thicker as the barrage reaches its frenzy)
           _p.subVectors(A.cur, A.E);
-          ctx.world.fx.fistGhost(A.cur, Math.atan2(_p.x, _p.z), 0.9 + Math.random() * 0.6);
+          ctx.world.fx.fistGhost(A.cur, Math.atan2(_p.x, _p.z), 0.9 + Math.random() * 0.6 + hot * 0.6);
+          if (hot > 0.68 && ctx.world.fx.emit) ctx.world.fx.emit({ x: A.cur.x, y: A.cur.y, z: A.cur.z, vx: -_p.x * 1.5, vy: 0.3, vz: -_p.z * 1.5, g: 0, s: 0.12 + 0.12 * hot, max: 0.18, r: 0.3, gC: 1, b: 0.45, drag: 3 });
         }
         return k;
       }
-      // on the target for `hold` (the blow lands on the first frame past its time: the fist is there), then back
+      // on the target for `hold` (the blow lands on the first frame past its time: the fist is there), then back -
+      // toward its pose, each time a little off it (`back`): no two recoils alike, the arms never fall in step
       const k = Math.max(0, (t - P.at - hold) / P.ret);
-      A.cur.lerpVectors(_c, A.want, 1 - (1 - k) * (1 - k));
+      _p.copy(A.want);
+      _p.x += lx * P.back[0] * h; _p.y += P.back[1] * h; _p.z += lz * P.back[0] * h;
+      const fx = Math.sin(f.facing), fz = Math.cos(f.facing);
+      _p.x += fx * P.back[2] * h; _p.z += fz * P.back[2] * h;
+      A.cur.lerpVectors(_c, _p, 1 - (1 - k) * (1 - k));
       A.heat = 1 - k;
       return 1;
     }
@@ -452,16 +467,27 @@ export class EnergyArms {
     return null;
   }
 
-  /** Each arm's punches of the schedule: when each lands, how long its fist takes out and back (from its neighbours). */
+  /**
+   * Each arm's punches of the schedule: when each lands, how long its fist takes out and back (from its neighbours),
+   * and its shape - deterministic per blow (`punch.styles`): a straight, a hook or an uppercut (`arc` [side, up] in
+   * his heights; hooks and uppercuts grow commoner as the barrage goes on), and where its recoil goes (`back`).
+   */
   plan(ctx) {
-    const C = this.cfg;
+    const C = this.cfg, S = C.punch.styles || {};
+    const span = ctx.hits.length ? ctx.hits[ctx.hits.length - 1].t || 1 : 1;
     this.planFor = ctx.hits; this.planBase = ctx.base;
     this.plans = [0, 1, 2, 3].map((i) => {
-      const list = ctx.hits.filter((h) => h.arm === i).map((h) => ({ h, at: ctx.base + h.t, ext: 0, ret: 0 }));
+      const list = ctx.hits.filter((h) => h.arm === i).map((h) => ({ h, at: ctx.base + h.t, ext: 0, ret: 0, arc: [0, 0], back: [0, 0, 0] }));
       list.forEach((P, n) => {
         const prev = n > 0 ? list[n - 1].at : -Infinity, next = n + 1 < list.length ? list[n + 1].at : Infinity;
         P.ext = Math.min(C.punch.ext, (P.at - prev) * 0.5);
         P.ret = Math.min(C.punch.ret, Math.max(0.02, (next - P.at) * 0.45 - (C.punch.hold ?? 0)));
+        const r = seededRandom(5101 + P.h.i * 977), u = Math.min(1, P.h.t / span), roll = r();
+        const hook = S.hook ? S.hook[0] + (S.hook[1] - S.hook[0]) * u : 0, upper = S.upper ? S.upper[0] + (S.upper[1] - S.upper[0]) * u : 0;
+        if (roll < hook) P.arc = [(S.hookArc || 0.2) * (0.7 + 0.6 * r()), (r() - 0.5) * 0.06];
+        else if (roll < hook + upper) P.arc = [(r() - 0.5) * 0.06, -(S.upperArc || 0.18) * (0.7 + 0.6 * r()) * (ARM_UPPER[i] ? 0.6 : 1)];
+        const b = S.back || 0.05;
+        P.back = [(r() - 0.5) * 2 * b, (r() - 0.5) * 2 * b, (r() - 0.5) * 2 * b];
       });
       return list;
     });

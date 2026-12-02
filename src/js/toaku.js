@@ -23,7 +23,24 @@ import { attachAtBindPose, glowSprite } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, bodyGap, offAngle, clearLine } from './grabAssist.js';
 import { EnergyArms } from './energyArms.js';
-import { scheduleHits } from './ultimate/ultimateSystem.js';
+import { scheduleHits, rampIntegral } from './ultimate/ultimateSystem.js';
+
+/**
+ * The dash's run-up, 0..1 of the way over 0..1 of its time: an explosive launch (most of its top speed within the
+ * first tenth), a flat-out rush, a hard stop at the punch - a table of the normalised integral of that speed.
+ */
+const DASH_CURVE = (() => {
+  const n = 96, out = new Float32Array(n + 1);
+  const v = (u) => (1 - Math.exp(-u / 0.05)) * (1 - 0.85 * Math.min(1, Math.max(0, (u - 0.86) / 0.14)) ** 2);
+  for (let i = 1; i <= n; i++) out[i] = out[i - 1] + (v((i - 0.5) / n) / n);
+  for (let i = 1; i <= n; i++) out[i] /= out[n];
+  return out;
+})();
+/** The dash's share of its distance covered at `u` of its time. */
+export function dashCurve(u) {
+  const x = Math.min(1, Math.max(0, u)) * (DASH_CURVE.length - 1), i = Math.floor(x), k = x - i;
+  return i >= DASH_CURVE.length - 1 ? 1 : DASH_CURVE[i] + (DASH_CURVE[i + 1] - DASH_CURVE[i]) * k;
+}
 
 const tmpV = new THREE.Vector3(), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 /** Enemy states that cannot be grabbed. */
@@ -102,6 +119,8 @@ export class Toaku extends ClipFighter {
     this.galK = 0;              // its "extremely powerful" Overflow look, 0..1
     this.galaxyArms = null;     // the four energy arms (made at the first use; reused)
     this.galHits = null;        // the barrage's blows (scheduleHits of its definition)
+    this.galBeat = null;        // his own fists' tempo in it (the schedule's 'P' stream: the flurry loop's speed)
+    this.galDash = null;        // the dash under way: where it started, where it stops
     this.galM = null;           // its markers
     this.flurryPhase = 0;       // MACHINEGUN IMPACT's punch loop, quickening through the barrage
     this.galSurged = false;
@@ -310,7 +329,11 @@ export class Toaku extends ClipFighter {
     this.galSurged = false;
     this.flurryPhase = 0;
     this.galM = def.animation.markers;
-    this.galHits = scheduleHits(def.schedules && def.schedules.barrage);
+    const B = def.schedules && def.schedules.barrage;
+    this.galHits = scheduleHits(B);
+    const own = B && Array.isArray(B.streams) ? B.streams.find((st) => st.arm === 'P' && st.speed) : null;
+    this.galBeat = own ? { phases: B.phases, speed: own.speed } : null;
+    this.galDash = null;
     const hold = (def.timeline || []).find((e) => e.type === 'hold');
     this.galGap = hold ? hold.gap ?? 0.3 : 0.3;
     this.vel.set(0, Math.min(this.vel.y, 0), 0);
@@ -339,27 +362,37 @@ export class Toaku extends ClipFighter {
       if (this.emberT <= 0) { this.emberT = this.cfg.overflow.emberEvery; world.fx.sparks(this.center(tmpV), 2, GREEN, 3); }
     }
     if (!this.galSurged && t >= E.surge) { this.galSurged = true; this.surge(world, true); }
-    // turn toward the target before the dash; the dash closes the distance to the hold's gap by `contact`
+    // turn toward the target before the dash (the stand-off already faces them)
     if (tgt && t >= M.menace && t < M.contact) {
       const want = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z);
       this.turnTowards(want, t < M.dash ? 9 : 30, dt);
     }
+    // the charge before it: his thrusters lighting, sparks crackling off him, dust stirring round his feet
+    if (M.charge !== undefined && t >= M.charge && t < M.dash) {
+      this.thrust = Math.max(this.thrust, 0.6 * smooth(M.dash - 0.45, M.dash, t));
+      this.emberT -= dt;
+      if (this.emberT <= 0) { this.emberT = 0.05; world.fx.sparks(this.center(tmpV), 3, GREEN, 4 + 4 * smooth(M.charge, M.dash, t)); }
+    }
+    // the dash: from where he stands to his punching distance from the target (their radii and the hold's gap)
+    // by `contact` - an explosive launch, a flat-out rush across the arena, a hard stop at the punch (dashCurve)
     if (t >= M.dash && t < M.contact) {
-      this.thrust = Math.max(this.thrust, 0.45);
-      if (tgt) {
-        const dx = tgt.pos.x - this.pos.x, dz = tgt.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
-        const stop = this.radius + (tgt.radius || 0.8) + this.galGap;
-        const left = Math.max(dt, M.contact - t);
-        const sp = Math.min(40, Math.max(0, d - stop) / left);
-        this.vel.x = (dx / d) * sp; this.vel.z = (dz / d) * sp;
+      this.thrust = 1;
+      if (tgt && !this.galDash) this.galDash = { x0: this.pos.x, z0: this.pos.z, stop: this.radius + (tgt.radius || 0.8) + this.galGap };
+      const D = this.galDash;
+      if (tgt && D) {
+        const dx = tgt.pos.x - D.x0, dz = tgt.pos.z - D.z0, d = Math.hypot(dx, dz) || 1, run = Math.max(0, d - D.stop);
+        const s = dashCurve((t - M.dash) / (M.contact - M.dash));
+        const wx = D.x0 + (dx / d) * run * s, wz = D.z0 + (dz / d) * run * s, step = Math.max(dt, 1e-4);
+        this.vel.x = (wx - this.pos.x) / step; this.vel.z = (wz - this.pos.z) / step;
         friction = 0;
       }
-      if (t0 < M.dash) { world.fx.dust(this.pos, 14, 4.5); world.audio.thruster(); }
-    }
-    // MACHINEGUN IMPACT's own fists, quickening
+      if (t0 < M.dash) { world.fx.dust(this.pos, 22, 6.5); world.fx.shockwave(this.pos, this.height * 1.4, GREEN, 0.35); world.audio.thruster(); }
+    } else if (this.galDash && t >= M.contact) this.galDash = null;
+    // MACHINEGUN IMPACT's own fists, quickening on the barrage's own tempo (its 'P' stream: the very punches it
+    // lands its blows on)
     if (t >= M.barrage && t < M.compress) {
-      const k = (t - M.barrage) / (M.compress - M.barrage);
-      this.flurryPhase += dt * (G.flurry[0] + (G.flurry[1] - G.flurry[0]) * k);
+      if (this.galBeat) this.flurryPhase = rampIntegral(this.galBeat.phases, this.galBeat.speed, t - M.barrage);
+      else { const k = (t - M.barrage) / (M.compress - M.barrage); this.flurryPhase += dt * (G.flurry[0] + (G.flurry[1] - G.flurry[0]) * k); }
     }
     this.galK = smooth(M.gather, M.emerge, t) * (1 - smooth(M.back, M.end, t));
     this.cineAuraW = this.galK;
@@ -397,8 +430,13 @@ export class Toaku extends ClipFighter {
       A.Overflow.time = Math.min(t * this.cfg.overflow.emote.speed, this.emoteLen - 0.02);
       return 20;
     }
-    if (t < M.dash) { T.Idle = 1; this.pitch = -0.04; return 10; }
-    if (t < M.contact) { T.Run = 1; this.inst.actions.Run.timeScale = 2.2; this.pitch = 0.32; return 16; }
+    if (t < M.dash) {
+      // the menace, then the charge: crouched into the launch at the end of it
+      const w = M.charge !== undefined ? smooth(M.dash - 0.4, M.dash, t) : 0;
+      T.Idle = 1 - w; T.PoseSquat = w; this.pitch = -0.04 + 0.12 * w;
+      return 10;
+    }
+    if (t < M.contact) { T.Run = 1; this.inst.actions.Run.timeScale = 2.6; this.pitch = 0.36; return 18; }
     if (t < M.barrage) {
       // the opener: drawn back in the slow wind-up, the straight lands on `opener`, held, then recovered
       const W = M.opener - 0.15;
@@ -1008,7 +1046,9 @@ export class Toaku extends ClipFighter {
     if (k > 0) g.core.scale.set(cs, cs, 1);
     if (this.state !== 'galaxy' || !this.galaxyArms) return;
     const M = this.galM;
-    this.galaxyArms.perform(this.galT, { M, hits: this.galHits, base: M.barrage, end: M.compress, target: this.galTarget(), dt, world });
+    // (`intensity`: how far into the barrage - the punches grow wilder and their trails hotter)
+    const intensity = Math.min(1, Math.max(0, (this.galT - M.barrage) / Math.max(0.1, M.compress - M.barrage)));
+    this.galaxyArms.perform(this.galT, { M, hits: this.galHits, base: M.barrage, end: M.compress, target: this.galTarget(), dt, world, intensity });
   }
 
   /** 0..1 meter charge, >1 = ready / overdrive. */

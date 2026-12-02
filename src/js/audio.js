@@ -176,12 +176,28 @@ export function createAudio() {
       oscLayer(t, 0.8, 'sine', 70, 34, shape(t, 0.005, 0.05, 0.7, 0.7));
       crackles(t, 0.9, 22, 0.3);
     },
-    /** The dash: a rushing roar of thrusters and air. */
-    galaxyDash() {
-      const t = ctx.currentTime;
-      noiseLayer(t, 0.55, 'bandpass', 500, 2600, 0.8, shape(t, 0.05, 0.2, 0.3, 0.65));
-      noiseLayer(t, 0.6, 'lowpass', 900, 300, 0.7, shape(t, 0.02, 0.25, 0.3, 0.5));
-      oscLayer(t, 0.5, 'sawtooth', 90, 200, shape(t, 0.02, 0.2, 0.25, 0.12), 400, 1600);
+    /** Gathering for the dash: a whine climbing over `dur`, crackling, a deep thump as it lets go. */
+    galaxyLoad(p) {
+      const t = ctx.currentTime, d = p.dur || 0.9;
+      oscLayer(t, d, 'sawtooth', 140, 900, shape(t, d * 0.85, 0.05, 0.08, 0.08), 500, 4200);
+      oscLayer(t, d, 'sine', 36, 58, shape(t, d * 0.7, 0.2, 0.1, 0.4));
+      noiseLayer(t, d, 'bandpass', 600, 4200, 1.1, shape(t, d * 0.8, 0.1, 0.1, 0.1));
+      crackles(t + d * 0.2, d * 0.8, 16, 0.22, true);
+    },
+    /** The dash: a launch boom, then a rushing roar of thrusters and air for `dur`. */
+    galaxyDash(p) {
+      const t = ctx.currentTime, d = p.dur || 0.55;
+      oscLayer(t, 0.6, 'sine', 64, 30, shape(t, 0.004, 0.04, 0.5, 0.75));
+      noiseLayer(t, d, 'bandpass', 500, 2600, 0.8, shape(t, 0.03, d * 0.5, d * 0.45, 0.65));
+      noiseLayer(t, d + 0.05, 'lowpass', 900, 300, 0.7, shape(t, 0.02, d * 0.5, d * 0.45, 0.5));
+      oscLayer(t, d, 'sawtooth', 90, 220, shape(t, 0.02, d * 0.45, d * 0.45, 0.12), 400, 1600);
+    },
+    /** The barrage steps up a gear: a swelling whoosh into a hit (`k` 0..1: how hard). */
+    galaxySurge(p) {
+      const t = ctx.currentTime, k = p.k ?? 0.5;
+      noiseLayer(t, 0.5, 'bandpass', 500, 3800, 0.9, shape(t, 0.25, 0.05, 0.2, 0.35 + 0.2 * k));
+      oscLayer(t + 0.22, 0.6, 'sine', 80, 34, shape(t + 0.22, 0.004, 0.05, 0.5, 0.6 + 0.3 * k));
+      oscLayer(t, 0.5, 'sawtooth', 120, 360, shape(t, 0.25, 0.05, 0.2, 0.08), 400, 2600);
     },
     /** A devastating blow: a sub-bass boom, a crushing burst, a crack on top. */
     galaxyImpact() {

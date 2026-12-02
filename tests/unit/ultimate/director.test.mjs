@@ -245,3 +245,50 @@ test('reverse shot: behind the target, off to its side, looking at the attacker\
   assert.ok(Math.abs(d.pos.x) > 1, 'off to its side');
   assert.ok(Math.abs(d.look.y - 3.6 * 0.84) < 0.01 && Math.abs(d.look.z) < 0.01, 'at the attacker\'s face');
 });
+
+/** The pair of a close two-shot (the barrage's distance: the point between them lies inside both bodies). */
+function closePair(hT = 5.2) {
+  const a = subject(3.6, 0, 0, 0), t = subject(hT, 0, a.radius + 0.3 * hT - 0.3, Math.PI);
+  const caps = [a, t].map((f) => ({ x: f.pos.x, z: f.pos.z, y0: 0, y1: f.height, r: f.radius * 1.05, ref: f }));
+  return { a, t, caps, ctx: { attacker: a, targets: [t], occluders: () => caps } };
+}
+/** Play a shot to its end, calling `each(director, k)` on every frame. */
+function playEach(shot, ctx, each) {
+  const d = new CameraDirector({ rng: seeded(3) }).begin(cam());
+  d.play({ dur: 1, ...shot }, ctx);
+  for (let t = 0; t < 1 - 1e-9; t += dt) { d.update(dt, ctx); each(d, t); }
+  return d;
+}
+
+test('regression: a two-shot of a close pair keeps both in view - it turns away from where one stands in front of the other', () => {
+  for (const hT of [5.2, 3.6]) {
+    // Arrange: the target right in front of the attacker (a towering one, then one his size); an orbit that swings
+    // round behind the target (the frenzy's first orbit)
+    const { a, t, caps, ctx } = closePair(hT);
+    const chest = (f) => new THREE.Vector3(f.pos.x, f.height * 0.6, f.pos.z);
+    const capOf = (f) => caps.filter((c) => c.ref === f);
+    let hidden = 0, frames = 0;
+    // Act
+    playEach({ subject: 'midpoint', view: 'right', yaw: 0.1, yawTo: 1.5, pitch: 8, fit: 0.9, focus: 0.5 }, ctx, (d) => {
+      if (blocked(d.camera.position, chest(a), capOf(t)) || blocked(d.camera.position, chest(t), capOf(a))) hidden++;
+      frames++;
+    });
+    // Assert: on no frame does either stand between the camera and the other
+    assert.equal(hidden, 0, `${hT} m target: one of them hidden behind the other on ${hidden} of ${frames} frames`);
+  }
+});
+
+test('a two-shot from the side, where neither hides the other, is not turned - but a third body in the way still turns it', () => {
+  // Arrange
+  const { a, t, caps, ctx } = closePair(3.6);
+  const shot = { subject: 'midpoint', view: 'right', pitch: 6, fit: 0.9, focus: 0.5 };
+  // Act / Assert: square on to the pair's side, both in view: left as it is
+  assert.equal(frame(shot, ctx).occYaw, 0, 'square on: straight');
+  // a bystander standing between the camera and the pair (half way to the camera, on their right)
+  const by = { pos: new THREE.Vector3(-2.4, 0, (a.pos.z + t.pos.z) / 2), height: 3, radius: 0.6 };
+  const withBy = { ...ctx, occluders: () => [...caps, { x: by.pos.x, z: by.pos.z, y0: 0, y1: by.height, r: by.radius, ref: by }] };
+  const d = frame(shot, withBy);
+  assert.notEqual(d.occYaw, 0, 'turned away from the bystander');
+  const mid = new THREE.Vector3((a.pos.x + t.pos.x) / 2, 1.8, (a.pos.z + t.pos.z) / 2);
+  assert.equal(blocked(d.camera.position, mid, [{ x: by.pos.x, z: by.pos.z, y0: 0, y1: by.height, r: by.radius, ref: by }]), null, 'the bystander out of the line of sight');
+});

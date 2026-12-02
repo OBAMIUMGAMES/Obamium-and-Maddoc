@@ -3,11 +3,14 @@
  * framework by name and used from CONFIG.ultimates.galaxyMGI's timeline (`{ type: 'fx', fx: '<name>' }`), in the
  * storyboard's neon green (#00FF66-#39FF14):
  *   galaxyBurst     the energy arms bursting out of his back (rings, sparks, a flash)
- *   galaxyDash      the dash: green after-images and streaks behind him, dust off the ground
+ *   galaxyGather    the charge before the dash: dust and motes drawn in to his feet, pulses of green across the ground
+ *   galaxyDash      the dash: green after-images and streaks behind him, dust off the ground, speed lines rushing
+ *                   past along his run (camera-facing ribbons)
  *   galaxyImpact    the opener's impact: a flash on the target, rings thrown out from the blow, sparks, dust
  *   galaxyBarrage   every blow of the barrage (the cinematic's 'hit' bus - the same frame the damage lands): a flash
- *                   where it lands, sparks, a ring now and then, the camera's rhythmic shake and jolt - all growing
- *                   with the barrage
+ *                   where it lands, sparks, a ring now and then, the camera's rhythmic pulse and jolt - all growing
+ *                   with the barrage, restrained so the blows stay readable
+ *   galaxySurge     the barrage steps up a gear: a ring of energy bursting off him, a flash, a jolt
  *   galaxyConverge  the compression: green energy streaming from the arms into his right fist, the fist blazing
  *   galaxyFinal     the final blow: a sphere of green energy bursting from the target, rings, shockwaves, light
  *   galaxyPillar    the planetary release: a column of green light shooting out of the arena into the sky
@@ -17,6 +20,7 @@
  */
 import * as THREE from 'three';
 import { blowPoint } from '../energyArms.js';
+import { scheduleHits } from './ultimateSystem.js';
 
 const GREEN = 0x39ff6a, NEON = 0x39ff14, PALE = 0xdfffe4, MINT = 0x8dffa8;
 
@@ -31,6 +35,9 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float n = n2(vec2(atan(vP.z, vP.x) * 4.0 + uTime * 2.0, vP.y * 5.0 - uTime * 6.0));
   vec3 c = mix(vec3(0.9, 1.0, 0.9), uColor, smoothstep(0.0, 0.7, f)); float a = uAlpha * (0.3 + 1.1 * pow(f, 1.5)) * (0.6 + 0.6 * n);
   gl_FragColor = vec4(c * a * 1.6, 1.0); }`;
+const STREAK_VERT = `attribute float aA; attribute float aU; varying float vA; varying float vU; void main() { vA = aA; vU = aU; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const STREAK_FRAG = `varying float vA; varying float vU; uniform vec3 uColor;
+void main() { float a = vA * smoothstep(0.0, 0.35, vU) * smoothstep(1.0, 0.8, vU); gl_FragColor = vec4(mix(uColor, vec3(0.92, 1.0, 0.92), vU * vU) * a * 1.6, 1.0); }`;
 const PILLAR_VERT = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
 const PILLAR_FRAG = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uColor; uniform float uAlpha, uTime;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -113,6 +120,54 @@ export function registerGalaxyFx(sys, kit) {
     }
   }
 
+  // ---- speed lines: thin camera-facing ribbons, still in the world, that a fast body rushes past
+  const STREAKS = 40;
+  let speed = null;
+  const speedMesh = () => {
+    if (!speed) {
+      const g = new THREE.BufferGeometry(), n = STREAKS * 4;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      g.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
+      const u = new Float32Array(n), idx = [];
+      for (let i = 0; i < STREAKS; i++) { u.set([0, 0, 1, 1], i * 4); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); }
+      g.setAttribute('aU', new THREE.BufferAttribute(u, 1));
+      g.setIndex(idx);
+      const m = keep(new THREE.Mesh(g, additive(STREAK_VERT, STREAK_FRAG, { uColor: { value: new THREE.Color(MINT) } }, { side: THREE.DoubleSide })));
+      m.renderOrder = 11;
+      speed = { m, lines: Array.from({ length: STREAKS }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0, max: 0, w: 0, on: false })), next: 0 };
+    }
+    return speed;
+  };
+  const _r = new THREE.Vector3(), _e = new THREE.Vector3();
+  /** A streak from `from` back along `dir` for `len` m, `w` m wide, alive `life` s. */
+  function streak(from, dir, len, w, life) {
+    const S = speedMesh(), L = S.lines[S.next = (S.next + 1) % STREAKS];
+    L.a.copy(from); L.b.copy(from).addScaledVector(dir, -len); L.w = w; L.t = 0; L.max = life; L.on = true;
+    S.m.visible = true;
+  }
+  /** Lay the streaks out facing `eye`, fading out over their lives. */
+  function stepStreaks(dt, eye) {
+    if (!speed) return;
+    const P = speed.m.geometry.attributes.position, A = speed.m.geometry.attributes.aA;
+    let any = false;
+    speed.lines.forEach((L, i) => {
+      if (L.on) { L.t += dt; if (L.t >= L.max) L.on = false; }
+      const k = L.on ? 1 - L.t / L.max : 0;
+      if (L.on) {
+        any = true;
+        _e.subVectors(L.a, L.b);
+        _r.subVectors(eye, L.a).cross(_e);
+        if (_r.lengthSq() < 1e-9) _r.set(0, 1, 0);
+        _r.normalize().multiplyScalar(L.w * 0.5);
+        P.setXYZ(i * 4, L.b.x - _r.x, L.b.y - _r.y, L.b.z - _r.z); P.setXYZ(i * 4 + 1, L.b.x + _r.x, L.b.y + _r.y, L.b.z + _r.z);
+        P.setXYZ(i * 4 + 2, L.a.x - _r.x, L.a.y - _r.y, L.a.z - _r.z); P.setXYZ(i * 4 + 3, L.a.x + _r.x, L.a.y + _r.y, L.a.z + _r.z);
+      }
+      for (let j = 0; j < 4; j++) A.setX(i * 4 + j, k * k);
+    });
+    P.needsUpdate = true; A.needsUpdate = true;
+    if (!any) speed.m.visible = false;
+  }
+
   // ---- the final blow's sphere of energy and the release's pillar of light (one each, lazily built)
   let shell = null, pillar = null, disc = null;
   const shellMesh = () => shell || (shell = keep(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), additive(SHELL_VERT, SHELL_FRAG, { uColor: { value: new THREE.Color(GREEN) }, uAlpha: { value: 0 }, uTime: { value: 0 } }, { side: THREE.DoubleSide }))));
@@ -138,11 +193,12 @@ export function registerGalaxyFx(sys, kit) {
     for (const o of made) o.visible = false;
     for (const r of rings) r.on = false;
     for (const f of flashes) f.on = false;
+    if (speed) for (const L of speed.lines) L.on = false;
     fire.clearBoost();
   });
 
   /** For one shader compile ahead of the cinematic. */
-  sys.warmGalaxy = () => { ringPool(); flashPool(); shellMesh(); pillarMesh(); return [rings[0].m, flashes[0].s, shell, pillar, disc]; };
+  sys.warmGalaxy = () => { ringPool(); flashPool(); shellMesh(); pillarMesh(); speedMesh(); return [rings[0].m, flashes[0].s, shell, pillar, disc, speed.m]; };
 
   const target = (c) => (c.targets && c.targets[0]) || null;
   /** The target's middle (or a point ahead of him when there is none). */
@@ -167,15 +223,49 @@ export function registerGalaxyFx(sys, kit) {
     return ticker(c);
   });
 
+  // ---------------------------------------------------------------- the charge before the dash
+  sys.registerEffect('galaxyGather', (c) => {
+    const a = c.attacker;
+    let acc = 0, pulse = 0;
+    return {
+      update(k, dt) {
+        const h = a.height || 3.6, gy = ground(a.pos.x, a.pos.z);
+        acc += dt; pulse -= dt;
+        // a pulse of green across the ground at his feet, quicker as it builds
+        if (pulse <= 0) { pulse = 0.34 - 0.18 * k; fx.shockwave(w.set(a.pos.x, gy + 0.1, a.pos.z), h * (1.1 + 0.8 * k), k > 0.6 ? NEON : GREEN, 0.3); }
+        while (acc >= 0.02) {
+          acc -= 0.02;
+          // dust and motes drawn in to him from all round, rising as they come
+          const ang = R() * Math.PI * 2, r = h * (1.2 + R() * 1.4), life = 0.3 + R() * 0.2;
+          const x = a.pos.x + Math.sin(ang) * r, z = a.pos.z + Math.cos(ang) * r;
+          fx.emit({ x, y: gy + 0.15 + R() * h * 0.3, z, vx: (a.pos.x - x) / life, vy: 1 + R() * 2.5 * k, vz: (a.pos.z - z) / life, g: 0, s: 0.1 + R() * 0.12, max: life, r: 0.35, gC: 1, b: 0.5, drag: 0.4 });
+          if (R() < 0.5) fx.emit({ x, y: gy + 0.1, z, vx: (a.pos.x - x) / (life * 1.4), vy: 0.4, vz: (a.pos.z - z) / (life * 1.4), g: 1, s: 0.3 + R() * 0.3, max: life * 1.4, r: 0.72, gC: 0.6, b: 0.42, drag: 0.6 }, true);
+        }
+        stepPools(c, dt);
+      },
+    };
+  });
+
   // ---------------------------------------------------------------- the dash
   sys.registerEffect('galaxyDash', (c) => {
     const a = c.attacker;
-    let acc = 0;
+    let acc = 0, lacc = 0;
     fx.dust(a.pos, 14, 4.5, 1.4);
+    const dir = new THREE.Vector3(), at = new THREE.Vector3();
     return {
       update(k, dt) {
-        acc += dt;
+        acc += dt; lacc += dt;
         const h = a.height || 3.6, fx2 = Math.sin(a.facing), fz = Math.cos(a.facing);
+        // speed lines: streaks hung in the air round his line of run, ahead of him and beside, that he tears past
+        dir.set(fx2, 0, fz);
+        while (lacc >= 0.008) {
+          lacc -= 0.008;
+          const ang = R() * Math.PI * 2, rad = h * (0.35 + R() * 0.9), ahead = h * (-0.4 + R() * 2.2);
+          at.set(a.pos.x + fx2 * ahead + fz * Math.cos(ang) * rad, a.pos.y + h * 0.55 + Math.sin(ang) * rad * 0.75, a.pos.z + fz * ahead - fx2 * Math.cos(ang) * rad);
+          if (at.y < a.pos.y + 0.15) at.y = a.pos.y + 0.15 + R() * 0.3;
+          streak(at, dir, h * (0.9 + R() * 1.6), 0.02 + R() * 0.035, 0.12 + R() * 0.1);
+        }
+        if (c.director.camera) stepStreaks(dt, c.director.camera.position);
         while (acc >= 0.025) {
           acc -= 0.025;
           // after-images streaming off his body (the game's green ghost-fist trails), dust off the ground
@@ -188,7 +278,26 @@ export function registerGalaxyFx(sys, kit) {
         }
         stepPools(c, dt);
       },
+      stop() {
+        // the last streaks fade on their own (a short tail after the stop)
+        let left = 0.25;
+        const tail = { update(k, dt) { left -= dt; if (c.director.camera) stepStreaks(dt, c.director.camera.position); return left > 0; } };
+        c.persist.push(tail);
+      },
     };
+  });
+
+  // ---------------------------------------------------------------- the barrage steps up
+  sys.registerEffect('galaxySurge', (c, ev) => {
+    const a = c.attacker, h = a.height || 3.6, s = ev.scale ?? 1;
+    v.set(a.pos.x, a.pos.y + h * 0.62, a.pos.z);
+    flash(v, h * 1.2 * s, 0.25, MINT);
+    ring(v, w.set(0, 1, 0), h * 0.3, h * 2.2 * s, 0.35, NEON);
+    ring(v, w.set(Math.sin(a.facing), 0.25, Math.cos(a.facing)), h * 0.2, h * 1.4 * s, 0.3, PALE);
+    fx.sparks(v, Math.round(30 * s), NEON, 14);
+    fx.shockwave(w.set(a.pos.x, ground(a.pos.x, a.pos.z) + 0.15, a.pos.z), h * 2.4 * s, GREEN, 0.45);
+    c.director.kick(0, 1.2 * s, 3 * s);
+    return ticker(c);
   });
 
   // ---------------------------------------------------------------- the opener's impact
@@ -215,22 +324,26 @@ export function registerGalaxyFx(sys, kit) {
 
   // ---------------------------------------------------------------- every blow of the barrage
   sys.registerEffect('galaxyBarrage', (c) => {
-    const a = c.attacker, S = kit.armsCfg().spread, N = (c.def.schedules && c.def.schedules.barrage && c.def.schedules.barrage.hits) || 48;
+    const a = c.attacker, S = kit.armsCfg().spread, B = c.def.schedules && c.def.schedules.barrage;
+    const N = Math.max(1, B ? scheduleHits(B).length : 48);
     const p = new THREE.Vector3(), dir = new THREE.Vector3();
-    let n = 0;
+    let n = 0, lastSound = -1;
     const off = c.on('hit', (e) => {
       if (!e.event || e.event.schedule !== 'barrage') return;
-      const t = e.target, k = Math.min(1, e.i / N);
+      // k: how far into the barrage (its three gears: under 0.3, to 0.68, the frenzy after)
+      const t = e.target, k = Math.min(1, e.i / N), frenzy = k > 0.68, h = a.height || 3.6;
       blowPoint(a, t, { i: e.i, arm: e.arm ?? 'P' }, S, p);
       blowDir(c, dir);
-      flash(p, (a.height || 3.6) * (0.15 + 0.15 * k), 0.09, e.arm === 'P' ? 0xeaffea : MINT);
-      fx.sparks(p, 6 + Math.round(10 * k), NEON, 8 + 6 * k);
-      if (n % 3 === 0) ring(p, dir, 0.2, 1.1 + 1.4 * k, 0.16, n % 2 ? PALE : NEON);
-      if (n % 5 === 0) fx.dust(w.set(t.pos.x, ground(t.pos.x, t.pos.z), t.pos.z), 4, 3, 1);
-      // the camera's rhythm: a pulse of shake and a small jolt on every blow, harder as it quickens
-      c.director.shake(0.16 + 0.24 * k);
-      c.director.kick((R() - 0.5) * (0.8 + 1.4 * k), (R() - 0.3) * (0.6 + 0.8 * k), 0.4 + 1.2 * k);
-      if (kit.sound) kit.sound('galaxyHit', { k, own: e.arm === 'P' });
+      flash(p, h * (0.13 + 0.17 * k), 0.08 + 0.03 * k, e.arm === 'P' ? 0xeaffea : MINT);
+      fx.sparks(p, 4 + Math.round(8 * k), NEON, 8 + 7 * k);
+      if (n % (frenzy ? 2 : k > 0.3 ? 3 : 4) === 0) ring(p, dir, 0.2, 1.0 + 1.6 * k, 0.15, n % 2 ? PALE : NEON);
+      if (n % 6 === 0) fx.dust(w.set(t.pos.x, ground(t.pos.x, t.pos.z), t.pos.z), 4, 3, 1);
+      // the camera's rhythm: a light pulse of shake on the blows and a small jolt now and then - enough to feel
+      // them, never so much the punches cannot be followed
+      c.director.shake(0.07 + 0.11 * k);
+      if (n % 3 === 0) c.director.kick((R() - 0.5) * (0.5 + 0.9 * k), (R() - 0.3) * (0.4 + 0.5 * k), 0.25 + 0.6 * k);
+      // (one blow's sound at a time: under a frenzy of 30 a second they would only pile up into noise)
+      if (kit.sound && c.t - lastSound >= 0.07 - 0.03 * k) { lastSound = c.t; kit.sound('galaxyHit', { k, own: e.arm === 'P' }); }
       n++;
     });
     let out = false;
