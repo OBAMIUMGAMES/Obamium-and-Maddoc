@@ -839,3 +839,38 @@ body.ult-cine #touchzone, body.ult-cine #hud button { pointer-events: none; }
 #ult-victory.nav-on .uv-nav { opacity: 1; pointer-events: auto; }
 #ult-victory { --acc: #f2b84b; --acc-rgb: 242, 184, 75; --acc2: #fff1c4; --acc-3: #a8640c; }
 #ult-victory .chip-btn { background: rgba(40, 22, 6, .55); color: #ffe6b8; border: 0; box-shadow: inset 0 0 0 1px rgba(242,184,75,.55); }
+
+
+/* ======================= MATA NUI: the open world (src/js/world/) ======================= */
+/* the main menu's third way in, in the island's own colours (sea and sand) */
+.world-cta { --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
+.world-cta .cta-text { background: linear-gradient(180deg, #2f8f8a, #14504f 55%, #0c3436) !important; color: #fff3d6; text-shadow: 0 2px 0 #06201f, 0 0 14px rgba(255, 217, 138, .55); }
+/* three buttons and the how-to in a short window: closer together */
+@media (max-height: 430px) { #title .menu-side { gap: 11px; } #title .cta .cta-text { padding-top: 11px; padding-bottom: 12px; } }
+@media (max-height: 360px) { #title .menu-side { gap: 8px; } .howto { display: none; } }
+
+/* the HUD on the island: no waves, no robots left, no score - where he is, and the map */
+#world-panel, #btn-map { display: none; }
+body.open-world #wave-panel, body.open-world #enemy-panel, body.open-world .score-box, body.open-world #bossbar { display: none !important; }
+body.open-world #world-panel { display: block; position: absolute; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%); min-width: 150px; padding: 3px 22px 5px; text-align: center; line-height: 1.05;
+  background: linear-gradient(90deg, transparent, rgba(5, 10, 14, .62) 22%, rgba(5, 10, 14, .62) 78%, transparent); pointer-events: none; }
+#world-region { display: block; font-family: var(--display); font-weight: 600; font-size: 9px; letter-spacing: 5px; color: var(--acc); text-shadow: 0 1px 0 #000; }
+#world-place { min-height: 17px; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 16px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(var(--acc-rgb), .45); white-space: nowrap; }
+#world-place:empty { min-height: 0; }
+body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0; align-items: center; justify-content: center; border: 2px solid transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(135deg, var(--frame-1), var(--frame-2) 38%, var(--frame-3) 62%, var(--frame-1)) border-box;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+#btn-map .ic { width: 22px; height: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(var(--acc-rgb), .8)); }
+#btn-map:active { filter: brightness(1.4); }
+/* arriving somewhere: its name, quieter than a fight's banners */
+#banner.place { top: 17%; color: #fff6e0; font-size: clamp(22px, 5vw, 46px); letter-spacing: 9px; -webkit-text-stroke-width: 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .85), 0 0 22px rgba(0, 0, 0, .7); --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
+
+/* the island being brought in: over everything */
+#world-loading { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 42%, #123b45 0%, #071a22 55%, #03080c 100%); }
+#world-loading.show { display: flex; }
+.wl-box { width: min(78vw, 460px); text-align: center; }
+.wl-title { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(34px, 8vw, 64px); letter-spacing: 10px; color: #fff3d6; text-shadow: 0 4px 0 #04151a, 0 0 28px rgba(255, 217, 138, .5); }
+.wl-sub { margin: 8px 0 14px; font-family: var(--display); font-weight: 600; font-size: 11px; letter-spacing: 5px; color: #8fd8d2; }
+.wl-bar { height: 6px; background: rgba(255, 255, 255, .12); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); overflow: hidden; }
+.wl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2fb5a8, #ffd98a); transform: scaleX(0); transform-origin: left center; transition: transform .35s ease-out; }

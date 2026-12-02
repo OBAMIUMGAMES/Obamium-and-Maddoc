@@ -55,6 +55,13 @@
         <path d="M17 24l5 2-1 2-4-1zM31 24l-5 2 1 2 4-1z" fill="rgba(0,0,0,.6)"/>
         <path d="M20 31h8l-1.5 7h-5z" fill="rgba(0,0,0,.6)"/>
       </symbol>
+      <!-- MATA NUI's map: an island on a chart, a marker on it -->
+      <symbol id="i-map" viewBox="0 0 48 48">
+        <path d="M6 10l12-4 12 4 12-4v32l-12 4-12-4-12 4z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M18 6v32M30 10v32" stroke="currentColor" stroke-width="2" opacity=".45"/>
+        <path d="M24 14c-4 0-6.5 2.8-6.5 6.2 0 4.6 6.5 11.800 6.5 11.800s6.500-7.200 6.500-11.800c0-3.400-2.500-6.200-6.500-6.200z" fill="currentColor"/>
+        <circle cx="24" cy="20.300" r="2.300" fill="#0b1016"/>
+      </symbol>
       <symbol id="i-bot" viewBox="0 0 24 24"><path d="M6 7h12v9H6zM9 16h6v4H9zM11 3h2v4h-2z" fill="currentColor"/><path d="M8 10h8v2H8z" fill="#ff3b2a"/></symbol>
       <!-- Toaku's mask: grilled crown, heavy brow, green eyes, armoured jaw -->
       <symbol id="mask-toaku" viewBox="0 0 64 64">
@@ -132,7 +139,9 @@
     </div>
     <div id="wave-panel"><small>WAVE</small><div id="wave">01</div></div>
     <div id="enemy-panel"><svg class="bot"><use href="#i-bot"></use></svg><div id="left">0</div><small>ENEMIES</small></div>
-    <div id="score-panel"><div class="score-box"><small>SCORE</small><div id="score">0</div></div><button id="btn-pause" aria-label="Pause"><i></i><i></i></button></div>
+    <!-- MATA NUI (the open world): where he is - the region, and the named place he stands at -->
+    <div id="world-panel"><small id="world-region"></small><div id="world-place"></div></div>
+    <div id="score-panel"><div class="score-box"><small>SCORE</small><div id="score">0</div></div><button id="btn-map" aria-label="Map"><svg class="ic"><use href="#i-map"></use></svg></button><button id="btn-pause" aria-label="Pause"><i></i><i></i></button></div>
     <div id="bossbar"><div class="name">TONUA</div><div class="bar"><div id="boss-fill"></div></div></div>
     <!-- VS MODE (src/js/vsMode.js): both fighters' health and resource bars -->
     <div id="vs-bars" aria-hidden="true">
@@ -170,6 +179,7 @@
     <img class="key-art" src="ui/key-art.webp" alt="BIONICLE ITALIA: BRAWLERS">
     <div class="menu-side">
       <button id="btn-start" class="cta"><span class="cta-text">INIZIO</span></button>
+      <button id="btn-world" class="cta vs-cta world-cta"><span class="cta-text">MATA NUI</span></button>
       <button id="btn-vs" class="cta vs-cta"><span class="cta-text">VS MODE</span></button>
       <div id="vs-error" class="vs-error"></div>
       <div class="howto">
@@ -307,6 +317,14 @@
       <p id="over-best"></p>
       <button id="btn-retry" class="cta small"><span class="cta-text">FIGHT AGAIN</span></button>
       <button id="btn-change" class="chip-btn">CHANGE FIGHTER</button>
+    </div>
+  </div>
+  <!-- MATA NUI: the island is being brought in (the first time) and the ground around the fighter built -->
+  <div id="world-loading" aria-live="polite">
+    <div class="wl-box">
+      <div class="wl-title">MATA NUI</div>
+      <div class="wl-sub" id="wl-sub">CHARTING THE ISLAND</div>
+      <div class="wl-bar"><i id="wl-fill"></i></div>
     </div>
   </div>
   <script src="game.js"></script>

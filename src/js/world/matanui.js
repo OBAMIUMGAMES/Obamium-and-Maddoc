@@ -172,8 +172,15 @@ export function buildMataNui(world, cfg, assets = {}) {
     update,
 
     // ---- the open world's own ----
-    /** Build everything the viewer would see from (x, z) now (the loading screen), and set the air for it. */
-    prepare(x, z) { update(0, { x, y: ground.height(x, z, Infinity), z }, true); },
+    /**
+     * Build everything the viewer would see from (x, z) now (behind the loading screen, or a cut), and set the
+     * air for it. `y`: his feet, where two levels share the spot (default: the top one).
+     */
+    prepare(x, z, y) { update(0, { x, y: ground.height(x, z, y === undefined ? Infinity : y + cfg.ground.stepUp), z }, true); },
+    /** The nearest ground to (x, z) a fighter can stand on: { x, y, z }, or null within `reach` m. */
+    standNear(x, z, y, reach = 200) { return nearestStand(ground, x, z, 1.4, reach, y); },
+    /** The fluid a body at `pos` is in: 'lava', 'water', 'sea', or null. */
+    fluidKind(pos) { const k = ground.fluidAt(pos.x, pos.z, pos.y).kind; return k === FLUID.LAVA ? 'lava' : k === FLUID.WATER ? 'water' : k === FLUID.SEA ? 'sea' : null; },
     /** Where the viewer is: { region (index), id, name, landmark }. */
     get place() { return place; },
     whereIs,

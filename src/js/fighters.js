@@ -125,14 +125,16 @@ export class Fighter {
   physics(dt, world, friction = 10) {
     const map = world.map;
     const g = world.cfg.arena.gravity;
-    const px = this.pos.x, pz = this.pos.z;
-    const ground0 = map.groundHeight(px, pz);
+    const px = this.pos.x, pz = this.pos.z, y0 = this.pos.y;
+    // (his own height says which of two levels at one spot is his ground - a bridge and the ground below it; a
+    // map with one level per spot ignores it)
+    const ground0 = map.groundHeight(px, pz, y0);
     this.vel.y -= g * dt;
     const mm = this.slowT > 0 ? this.slowMul : 1; // slowed (ice, stagger): covers less ground
     const [nx, nz] = map.resolve(px, pz, px + this.vel.x * dt * mm, pz + this.vel.z * dt * mm, this.radius, this.pos.y, ground0);
     this.pos.x = nx; this.pos.z = nz;
     this.pos.y += this.vel.y * dt;
-    const gy = map.groundHeight(nx, nz);
+    const gy = map.groundHeight(nx, nz, Math.max(y0, this.pos.y)); // (from where he was: a fast fall does not pass a deck)
     this.groundY = gy;
     const wasAir = !this.onGround;
     // walking down stairs: stay glued to the steps instead of hopping off each one

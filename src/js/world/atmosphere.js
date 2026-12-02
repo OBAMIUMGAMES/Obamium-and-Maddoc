@@ -7,9 +7,14 @@
  * few seconds, so walking from the Motara desert into Le-Wahi's jungle turns dust into green mist without a
  * border. The sun never moves (the island's large shadows are baked for it).
  *
- * One sky dome (always around the camera, drawn at the far plane), one exponential fog whose colour is the
- * sky's horizon (distant mountains fade into the sky they stand against), one hemisphere light, one sun with a
- * shadow map that follows the viewer.
+ * One sky dome (always around the camera, drawn at the far plane), one fog whose colour is the sky's horizon
+ * (distant mountains fade into the sky they stand against), one hemisphere light, one sun with a shadow map
+ * that follows the viewer.
+ *
+ * The fog is the linear kind the arenas use, not an exponential one: three.js builds a separate shader for
+ * every material per fog kind, and the fighters, the robots and every effect are already compiled for the
+ * linear kind. It runs from the viewer to `fogReach / density` m (three.js eases it with a smoothstep, which
+ * over that span is within a few percent of 1 - exp(-(d * density)^2)).
  */
 import * as THREE from 'three';
 import { noiseBytes } from './noise.js';
@@ -107,7 +112,7 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
   sky.matrixAutoUpdate = false;
   group.add(sky);
 
-  const fog = new THREE.FogExp2(0xffffff, 0.001);
+  const fog = new THREE.Fog(0xffffff, 0, 2000);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x808080, 1);
   group.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
@@ -126,7 +131,7 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
     U.uSunColor.value.fromArray(now.sun); U.uCloudLit.value.fromArray(now.cloudLit); U.uCloudDark.value.fromArray(now.cloudDark);
     U.uCover.value = now.cover; U.uGlow.value = 1 - dark;
     fog.color.setRGB(now.horizon[0] * (1 - dark), now.horizon[1] * (1 - dark), now.horizon[2] * (1 - dark), THREE.SRGBColorSpace);
-    fog.density = now.density;
+    fog.far = cfg.fogReach / Math.max(1e-6, now.density);
     hemi.color.setRGB(now.skyLight[0], now.skyLight[1], now.skyLight[2], THREE.SRGBColorSpace);
     hemi.groundColor.setRGB(now.groundLight[0], now.groundLight[1], now.groundLight[2], THREE.SRGBColorSpace);
     hemi.intensity = now.ambientPower * (1 - dark * cfg.underground.ambientCut);

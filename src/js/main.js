@@ -1,7 +1,8 @@
 /**
  * TOAKU: DESERT BRAWL — entry point. Scene, menus, maps, game loop, waves, HUD.
  * Flow: MAIN MENU -> CHARACTER SELECT -> the fighter's intro (DREADNOUGHT rises from his throne) ->
- * SELECT LOCATION -> the fight. VS MODE (vsMode.js): 1v1 duels in the Glatorian Arena.
+ * SELECT LOCATION -> the fight. VS MODE (vsMode.js): 1v1 duels in the Glatorian Arena. MATA NUI (src/js/world/):
+ * the open world - the whole island as one map, entered from the main menu with any fighter.
  * Fighters: TOAKU, SUPER TAHU, DREADNOUGHT; locations: GLATORIAN ARENA (featured), DESERT RUINS,
  * SUNSET TERRACES (locations.js).
  */
@@ -63,6 +64,10 @@ import { registerSpaceVictory } from './ultimate/spaceVictory.js';
 import { animateOnly as ultAnimateOnly, react as ultReact, boneOf as ultBoneOf, weaponOf as ultWeaponOf } from './ultimate/bodies.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { decodeWorld } from './world/worldData.js';
+import { buildMataNui } from './world/matanui.js';
+import { loadWorldScript, surfaceTexture, groundLayers } from './world/loader.js';
+import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -214,11 +219,15 @@ const G = {
   tonuaRef: null,
 };
 
+const ARENA_CLIP = { near: camera.near, far: camera.far };
 function setMap(id) {
   if (G.map && G.map.id === id) return;
   for (const m of Object.values(maps)) m.deactivate();
   G.map = maps[id];
   G.map.activate(scene);
+  // an open world sees as far as its horizon (its own clip planes); an arena keeps the game's
+  const clip = G.map.clip || ARENA_CLIP;
+  if (camera.near !== clip.near || camera.far !== clip.far) { camera.near = clip.near; camera.far = clip.far; camera.updateProjectionMatrix(); }
   fx.setGround((x, z) => G.map.groundHeight(x, z));
 }
 setMap('desert');
@@ -346,6 +355,8 @@ const world = {
   },
   onPlayerDead() {
     banner(`${rosterOf(G.charId).name} IS DOWN`, 'bad');
+    // the island has no game over: he gets up where he last stood safely (stepWorld)
+    if (G.openWorld) { G.respawnT = cfg.matanui.journey.downTime; return; }
     setTimeout(showGameOver, 2200);
   },
 };
@@ -379,6 +390,7 @@ let assetsReady = false;
 const startBtn = $('#btn-start');
 startBtn.disabled = true;
 $('#btn-vs').disabled = true;
+$('#btn-world').disabled = true;
 const startLabel = startBtn.querySelector('.cta-text');
 startLabel.textContent = 'LOADING';
 const loadStart = performance.now();
@@ -407,6 +419,7 @@ Promise.allSettled([
   startBtn.disabled = false;
   startLabel.textContent = 'INIZIO';
   $('#btn-vs').disabled = false;
+  $('#btn-world').disabled = false;
 });
 /** The Glatorian Arena (model, sky, desert) and DREADNOUGHT's throne on its menu spot. */
 async function loadGlatorian(bytes) {
@@ -856,7 +869,7 @@ function clearWorld() {
  * Start a fight: fighter `id` on map `mapId` (default: his home map). Spawns him on the map's start
  * spot; the map brings its collision and navigation, the waves start after a short break.
  */
-function newGame(id = G.charId, mapId) {
+function newGame(id = G.charId, mapId, at = null) {
   if (!assetsReady) return;
   const c = rosterOf(id);
   if (!c || !available(c)) return;
@@ -868,8 +881,9 @@ function newGame(id = G.charId, mapId) {
   setMap(mid);
   hideShowcases();
   const p = createFighter(id);
-  const s = G.map.start;
-  p.pos.set(s.x, G.map.groundHeight(s.x, s.z), s.z);
+  const s = at || G.map.start;   // (`at`: the open world's saved place - { x, z, facing, y? })
+  if (G.map.prepare) G.map.prepare(s.x, s.z, s.y); // an open world builds what is seen from there before the first frame
+  p.pos.set(s.x, G.map.groundHeight(s.x, s.z, s.y), s.z);
   p.groundY = p.pos.y;
   p.facing = s.facing;
   G.player = p;
@@ -878,7 +892,13 @@ function newGame(id = G.charId, mapId) {
   ultimates.setHost(hordeHost);
   warmUltimates([p]); // INFERNO SLAM's effects, aura, columns and space scene ready before the fight starts
   G.wave = 0; G.score = 0; G.kills = 0; G.bestCombo = 0;
-  G.noWaves = false; G.view = null; G.camLock = false; // test-harness switches never leak into a new game
+  G.view = null; G.camLock = false; // test-harness switches never leak into a new game
+  // the open world: no waves, no score; its own HUD (where he is, the map)
+  G.openWorld = !!G.map.openWorld;
+  G.noWaves = G.openWorld;
+  G.respawnT = 0; G.lostT = 0; G.saveT = cfg.matanui.journey.saveEvery;
+  document.body.classList.toggle('open-world', G.openWorld);
+  placeWatch.reset();
   lockOn.release(); G.lockW = 0; G.lockPull = 1; G.lockLook = 0; G.lockFor = null; G.lockOff = 0;
   G.camYaw = G.camYawTarget = s.facing + Math.PI;
   G.camLift = 0;
@@ -911,11 +931,15 @@ function showGameOver() {
 function pause(on) {
   if (G.mode === 'vs') { vsMode.pause(on); return; }
   if (G.mode !== 'playing' && G.mode !== 'paused') return;
+  if (on) saveJourney();
   G.mode = on ? 'paused' : 'playing';
   setScreen(on ? 'pause' : null);
 }
 function toTitle() {
   if (vsMode && vsMode.active) vsMode.exit();
+  saveJourney();
+  G.openWorld = false; G.worldPick = false;
+  document.body.classList.remove('open-world');
   clearWorld();
   endIntroUi();
   G.mode = 'title';
@@ -928,6 +952,7 @@ window.__pauseGame = () => pause(true);
 /** Android back: one step back through the menus; in a fight, pause. */
 window.__backPressed = () => {
   if (G.mode === 'vs') return vsMode.back();
+  if (G.mode === 'loading') return true; // the island is being loaded: nothing to go back to yet
   if (G.mode === 'select') { toTitle(); return true; }
   if (G.mode === 'intro') { skipIntro(); return true; }
   if (G.mode === 'location') { showSelect(); return true; }
@@ -1122,7 +1147,10 @@ function confirmFighter(id) {
   const c = rosterOf(id);
   if (!assetsReady || !c || !available(c) || G.mode !== 'select') return;
   G.charId = id;
-  if (!G.introSeen.has(id) && showcases[id]) { G.introSeen.add(id); startIntro(c); }
+  // chosen for MATA NUI: his cinematic, then the island (no location to pick)
+  const then = G.worldPick ? () => enterWorld(id) : null;
+  if (!G.introSeen.has(id) && showcases[id]) { G.introSeen.add(id); startIntro(c, then ? { onEnd: then } : {}); }
+  else if (then) then();
   else showLocations();
 }
 /**
@@ -1368,7 +1396,8 @@ const tap = (sel, fn) => {
   const el = $(sel);
   el.addEventListener('click', (e) => { e.preventDefault(); audio.unlock(); fn(); });
 };
-tap('#btn-start', showSelect);
+tap('#btn-start', () => { G.worldPick = false; showSelect(); });
+tap('#btn-world', () => { if (assetsReady) { G.worldPick = true; showSelect(); } });
 tap('#btn-go', () => confirmFighter(ROSTER[G.sel].id));
 tap('#btn-back', toTitle);
 tap('#intro', skipIntro);
@@ -1385,6 +1414,160 @@ tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
 document.addEventListener('touchstart', () => audio.unlock(), { passive: true });
+
+// ---------- MATA NUI: the open world (src/js/world/, design/mata-nui/MATA_NUI_WORLD_BIBLE.md) ----------
+// The island is one more map (maps.matanui), built the first time it is entered: its data arrives as a script the
+// page adds (the game's own script does not carry it), is decoded and kept. The fight's own step runs on it with the
+// waves off; what is the island's own - where he is, the way back from where he cannot be, getting up after a
+// defeat, the place kept between visits - is stepWorld's.
+const placeWatch = new PlaceWatch(cfg.matanui.journey);
+let worldLoad = null; // the island being loaded (a promise of its map)
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+/** The loading screen of the island: shown / hidden, its line of text and its bar (0..1). */
+function worldLoading(on, text = '', k = 0) {
+  $('#world-loading').classList.toggle('show', on);
+  if (text) $('#wl-sub').textContent = text;
+  $('#wl-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`;
+}
+/** The island's map, loaded once: the data script, the height field and its layers, the textures. */
+function loadMataNui(step = () => {}) {
+  if (maps.matanui) return Promise.resolve(maps.matanui);
+  if (worldLoad) return worldLoad;
+  const t0 = performance.now();
+  worldLoad = (async () => {
+    step('CHARTING THE ISLAND', 0.1);
+    await nextFrame();
+    const d = await loadWorldScript('matanui');
+    step('RAISING THE MOUNTAINS', 0.4);
+    await nextFrame();
+    const data = decodeWorld(d.meta, d.files);
+    const [surface, layers] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null]);
+    step('FILLING THE SEAS', 0.7);
+    await nextFrame();
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso });
+    maps.matanui = m;
+    scene.add(m.group);
+    G.worldLoadMs = Math.round(performance.now() - t0);
+    return m;
+  })();
+  worldLoad.catch(() => { worldLoad = null; });
+  return worldLoad;
+}
+/**
+ * Into MATA NUI with fighter `id`: the loading screen while the island is brought in (the first time) and the
+ * ground around his place is built, then the game on the island - where he last was, or on Ta-Wahi's beach.
+ * @param {{x:number, z:number, facing?:number, y?:number}|string} [at] a place to start at instead (or a landmark's id)
+ */
+async function enterWorld(id = G.charId, at = null) {
+  const c = rosterOf(id);
+  if (!assetsReady || !c || !available(c) || G.mode === 'loading') return false;
+  G.mode = 'loading';
+  endIntroUi();
+  setScreen(null);
+  document.body.classList.remove('in-game'); // (no HUD behind the loading screen)
+  worldLoading(true, 'CHARTING THE ISLAND', 0.05);
+  try {
+    const map = await loadMataNui((text, k) => worldLoading(true, text, k));
+    worldLoading(true, 'ARRIVING', 0.9);
+    await nextFrame();
+    const t0 = performance.now();
+    let place = typeof at === 'string' ? landmarkPlace(map, at) : at;
+    if (!place) place = readPlace(journeyStore(), 'matanui', (q) => map.ground.standable(q.x, q.z, 1.4, q.y) && !map.lost(q));
+    G.mode = 'title'; // (newGame takes it from here)
+    newGame(id, 'matanui', place);
+    // every shader the island and what stands on it need, and one real frame, before the screen clears
+    renderer.compile(scene, camera);
+    stepGame(0, idleInput);
+    renderFrame();
+    G.worldEnterMs = Math.round(performance.now() - t0);
+    await nextFrame();
+    worldLoading(false);
+    const pl = G.map.whereIs(G.player.pos.x, G.player.pos.z);
+    placeWatch.reset(pl);
+    banner(placeTitle(pl), 'place');
+    return true;
+  } catch (e) {
+    console.error('MATA NUI could not be loaded:', e);
+    worldLoading(false);
+    G.mode = 'title';
+    toTitle();
+    $('#vs-error').textContent = 'MATA NUI could not be loaded';
+    return false;
+  }
+}
+/** A landmark of the island as a place to start at (the nearest ground a fighter can stand on). */
+function landmarkPlace(map, id) {
+  const m = map.world.landmark(id);
+  if (!m) return null;
+  const s = map.standNear(m.at[0], m.at[1]);
+  return s ? { x: s.x, z: s.z, y: s.y, facing: 0 } : null;
+}
+/** What a banner says of a place: the landmark he stands at, or else the region. */
+const placeTitle = (pl) => ((pl.landmark && pl.landmark.name) || pl.name || '').toUpperCase();
+/** Where the journey is kept between visits (null when the page has no storage). */
+function journeyStore() { try { return window.localStorage; } catch (_) { return null; } }
+/** Keep the fighter's place on the island (he is standing somewhere safe). */
+function saveJourney() {
+  const p = G.player;
+  if (!G.openWorld || !p || !p.alive || !G.map.openWorld) return;
+  const s = G.map.safePoint(p.pos.x, p.pos.z);
+  try { const st = journeyStore(); if (st) st.setItem(placeRecord.key('matanui'), placeRecord.write({ x: s.x, y: s.y, z: s.z, facing: p.facing, fighter: G.charId })); } catch (_) { /* storage full or unavailable */ }
+}
+/** Put the fighter on safe ground (a cut hides the move): where he last stood, or the nearest ground to `near`. */
+function recoverInWorld(why) {
+  const map = G.map, J = cfg.matanui.journey;
+  const s = map.safePoint(G.player.pos.x, G.player.pos.z);
+  let p = G.player;
+  if (why === 'down') {
+    // defeated: a fresh body (full health, nothing carried over from the fall), the robots around him gone
+    for (const e of G.enemies) { scene.remove(e.root); e.dispose(); }
+    G.enemies = []; G.tonuaRef = null; G.bossRef = null; encounter = null;
+    lockOn.release(); elements.clear(); if (bossFx) bossFx.clear();
+    scene.remove(p.root); if (p.dispose) p.dispose();
+    p = G.player = createFighter(G.charId);
+    scene.add(p.root);
+    configureHud(rosterOf(G.charId), p);
+    hpLag = 1;
+  } else if (why === 'lava') {
+    p.hp = Math.max(1, p.hp - p.maxHp * J.lavaBurn);
+    world.onPlayerHurt();
+  }
+  p.pos.set(s.x, s.y, s.z);
+  p.vel.set(0, 0, 0);
+  p.groundY = s.y; p.onGround = true;
+  p.sync();
+  map.prepare(s.x, s.z, s.y);
+  G.camArm = -1; G.camLift = 0;
+  const cm = p.cfg.camera || NO_CAM;
+  camera.position.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance * cm.distance, p.pos.y + cfg.camera.height * cm.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance * cm.distance);
+  G.gameCam.copy(camera.position);
+  G.respawnT = 0; G.lostT = 0;
+  const cut = $('#cut');
+  cut.classList.remove('go'); void cut.offsetWidth; cut.classList.add('go');
+  if (why !== 'down') banner(why === 'lava' ? 'THE LAVA BURNS' : 'SWEPT BACK ASHORE', 'info');
+}
+/**
+ * The island's own rules, each tick of the game on it: getting up after a defeat, the way back from where a body
+ * cannot be (thrown or carried into deep water, lava, off the island), where he is (the HUD's place, a banner on
+ * arriving somewhere), the place kept between visits.
+ */
+function stepWorld(dt, p) {
+  const map = G.map, J = cfg.matanui.journey;
+  if (!p.alive) {
+    if (G.respawnT > 0 && (G.respawnT -= dt) <= 0) recoverInWorld('down');
+    return;
+  }
+  if (!ultimates.running && map.lost(p.pos)) {
+    G.lostT += dt;
+    if (G.lostT >= J.lostGrace) recoverInWorld(map.fluidKind(p.pos) === 'lava' ? 'lava' : 'water');
+  } else G.lostT = 0;
+  // where he is: named on arriving (a region, then a place in it), shown in the HUD
+  const pl = map.place, news = placeWatch.update(dt, pl);
+  if (news && !world.cinematic()) banner(placeTitle(news), 'place');
+  put('wRegion', pl.id || 'sea', () => { $('#world-region').textContent = (pl.name || '').toUpperCase(); });
+  put('wPlace', pl.landmark ? pl.landmark.id : '', () => { $('#world-place').textContent = pl.landmark ? pl.landmark.name.toUpperCase() : ''; });
+  if ((G.saveT -= dt) <= 0) { G.saveT = J.saveEvery; saveJourney(); }
+}
 
 // ---------- VS MODE (vsMode.js): 1v1 duels, Glatorian Arena only ----------
 /** Full-screen flash of a special (fire or energy). */
@@ -1417,8 +1600,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'KeyV' && G.mode === 'title') { if (assetsReady) vsMode.open(); return; }
+  if (e.code === 'KeyM' && G.mode === 'title') { if (assetsReady) { G.worldPick = true; showSelect(); } return; }
   if (e.code === 'Enter' || (e.code === 'Space' && G.mode === 'intro')) {
-    if (G.mode === 'title') showSelect();
+    if (G.mode === 'title') { G.worldPick = false; showSelect(); }
     else if (G.mode === 'select') confirmFighter(ROSTER[G.sel].id);
     else if (G.mode === 'intro') skipIntro();
     else if (G.mode === 'location') fightAt(G.locSel);
@@ -1688,6 +1872,7 @@ function stepGame(dt, inp) {
   fx.update(dt);
   fire.update(dt);
   if (!frozen) elements.update(dt, world);
+  if (G.openWorld) stepWorld(dt, p);
   updateHud(dt);
 }
 
@@ -1710,7 +1895,7 @@ function frame() {
   if (window.__game && window.__game.manual) return; // a test harness is stepping the game
   const dt = Math.min(clock.getDelta(), 1 / 20);
   const inp = input.poll();
-  if (G.mode === 'title') { input.consume(); return; } // the opaque main menu hides the 3D scene: skip it
+  if (G.mode === 'title' || G.mode === 'loading') { input.consume(); return; } // the opaque main menu (or loading screen) hides the 3D scene: skip it
   stepMode(dt, inp);
   renderFrame();
   input.consume();
@@ -1733,6 +1918,22 @@ window.__game = {
   get planetView() { return planetView; },
   G, world, CONFIG, ROSTER, LOCATIONS, spawnTonua, spawnBohrok, elements, newGame, showSelect, select, fire,
   confirmFighter, skipIntro, showLocations, focusLocation, fightAt, maps,
+  /** MATA NUI (tests, captures): load the island, enter it (at a landmark's id or { x, z }), move the fighter there. */
+  loadMataNui, enterWorld, saveJourney,
+  travel(to) {
+    const map = G.map, p = G.player;
+    if (!map || !map.openWorld || !p) return false;
+    const s = typeof to === 'string' ? landmarkPlace(map, to) : map.standNear(to.x, to.z, to.y);
+    if (!s) return false;
+    p.pos.set(s.x, s.y, s.z); p.vel.set(0, 0, 0); p.groundY = s.y; p.onGround = true;
+    if (to && to.facing !== undefined) p.facing = to.facing;
+    p.sync();
+    map.prepare(s.x, s.z, s.y);
+    G.camArm = -1; G.camLift = 0;
+    G.camYaw = G.camYawTarget = p.facing + Math.PI;
+    G.gameCam.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance, p.pos.y + cfg.camera.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance);
+    return true;
+  },
   get intro() { return intro; },
   get showcases() { return showcases; },
   get throne() { return throne; },
@@ -1812,6 +2013,8 @@ window.__game = {
   get dreadnoughtLoaded() { return !!dreadTpl; },
   /** The shared material of a fighter's model (for look-dev captures). */
   charMaterial(id) { const t = id === 'tahu' ? tahuTpl : id === 'dreadnought' ? dreadTpl : toakuTpl; let m = null; if (t) t.scene.traverse((o) => { if (o.isMesh && !m) m = o.material; }); return m; },
+  /** Draw the frame as it stands (a capture's own camera, nothing stepped). */
+  renderOnly() { renderFrame(); },
   /** Step `frames` fixed ticks with the given input (edge-triggered actions fire on the first tick), then render. */
   step(frames = 1, inp = {}, fps = 60) {
     for (let i = 0; i < frames; i++) {

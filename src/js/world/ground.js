@@ -348,17 +348,17 @@ export class Ground {
 }
 
 /**
- * A place to stand near (x, z): the point itself if a body can stand there, else the nearest one found on rings
- * around it out to `reach` m (null if there is none).
+ * The nearest place to (x, z) where a body of `radius` can stand: (x, z) itself, else the first found on rings
+ * of growing radius up to `reach` m. `y`: his feet, where two levels share a spot (default: the top one).
  * @returns {{x:number, z:number, y:number}|null}
  */
-export function nearestStand(ground, x, z, radius = 0.5, reach = 80) {
-  if (ground.standable(x, z, radius)) return { x, z, y: ground.height(x, z, Infinity) };
+export function nearestStand(ground, x, z, radius = 0.5, reach = 80, y = Infinity) {
+  if (ground.standable(x, z, radius, y)) return { x, z, y: ground.height(x, z, y) };
   for (let r = 2; r <= reach; r += r < 12 ? 2 : 4) {
     const n = Math.max(8, Math.round(r * 1.6));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
-      if (ground.standable(px, pz, radius)) return { x: px, z: pz, y: ground.height(px, pz, Infinity) };
+      if (ground.standable(px, pz, radius, y)) return { x: px, z: pz, y: ground.height(px, pz, y) };
     }
   }
   return null;

@@ -789,11 +789,17 @@ export const CONFIG = {
     start: { landmark: 'ta_beach', offset: [0, 0], facing: -Math.PI / 2 },
     clip: { near: 0.4, far: 5200 },   // m: the camera's planes on the island (the far shore and the horizon)
     seaName: 'OPEN SEA',
+    // the journey (src/js/world/journey.js, main.js stepWorld): a defeated fighter gets up `downTime` s later where
+    // he last stood safely; a body in deep water or lava for `lostGrace` s is put back there (lava takes `lavaBurn`
+    // of his health); his place is kept every `saveEvery` s; a place is announced once he has been in it `settle` s,
+    // and not again within `again` s
+    journey: { downTime: 2.2, lostGrace: 0.5, lavaBurn: 0.15, saveEvery: 5, settle: 1.2, again: 60 },
     landmarkReach: 90,                // m: within this of a named place the viewer is "at" it
     // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 16, 8, 4 and 2 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
-    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4 },
+    // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): cells of `size` px, `cols` per row
+    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4, sheet: { size: 512, cols: 8, count: 16 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
@@ -814,6 +820,7 @@ export const CONFIG = {
     // shadow the scene's sun falls to `shadeFloor` of itself; the sun's shadow map covers `half` m to each side.
     atmosphere: {
       ease: 0.6, shadeFloor: 0.3,
+      fogReach: 2.0, // the fog is full at fogReach / density metres (linear fog standing in for an exponential one)
       underground: { ambientCut: 0.75 },
       shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
       regions: {
