@@ -1,0 +1,269 @@
+/**
+ * The open world's ground, drawn: a quadtree of square tiles over the heightfield, every tile the same
+ * 32 x 32 cells whatever its size, so near ground is fine (2 m cells) and far ground coarse (16 m) for the
+ * same cost per tile. Tiles are built from the heightfield when the viewer comes near, a few per frame, and
+ * given back when he leaves (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, "Streaming").
+ *
+ * A tile's triangles are not indexed: each triangle carries the ground materials of its own three corners,
+ * and the shader blends them across it (terrainMaterial.js). Skirts hang from every edge, so neighbours of
+ * different detail never show a crack.
+ *
+ * selectTiles() and buildTile() are pure (unit-tested); TerrainTiles adds the three.js meshes.
+ */
+import * as THREE from 'three';
+
+export const TILE_CELLS = 32;
+/** Vertices of one tile: its cells' two triangles, plus two per cell along each of the four edges. */
+export const TILE_VERTS = TILE_CELLS * TILE_CELLS * 6 + 4 * TILE_CELLS * 6;
+
+/**
+ * The tile layout over a heightfield: `levels` deep, the finest tiles' cells as large as the grid's.
+ * The root tiles cover the whole grid (and a margin of open sea where its size is not a multiple of theirs).
+ * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} grid
+ */
+export function tileLayout(grid, levels = 4) {
+  const rootSize = TILE_CELLS * grid.cell * (1 << (levels - 1));
+  const w = (grid.nx - 1) * grid.cell, d = (grid.nz - 1) * grid.cell;
+  const nx = Math.ceil(w / rootSize), nz = Math.ceil(d / rootSize);
+  // centred over the grid, on whole cells
+  const padX = Math.floor((nx * rootSize - w) / 2 / grid.cell) * grid.cell, padZ = Math.floor((nz * rootSize - d) / 2 / grid.cell) * grid.cell;
+  return { levels, rootSize, nx, nz, x0: grid.x0 - padX, z0: grid.z0 - padZ, cell: grid.cell };
+}
+
+/** A tile's square: {x0, z0, size, step (metres between its vertices)}. */
+export function tileRect(layout, level, ix, iz) {
+  const size = layout.rootSize / (1 << level);
+  return { x0: layout.x0 + ix * size, z0: layout.z0 + iz * size, size, step: size / TILE_CELLS };
+}
+
+/** Horizontal distance from (x, z) to a tile's square (0 inside it). */
+export function tileDistance(layout, level, ix, iz, x, z) {
+  const r = tileRect(layout, level, ix, iz);
+  return Math.hypot(Math.max(r.x0 - x, 0, x - (r.x0 + r.size)), Math.max(r.z0 - z, 0, z - (r.z0 + r.size)));
+}
+
+/**
+ * The tiles to draw for a viewer at (x, z): a tile of level L is replaced by its four children while the
+ * viewer is within split[L] metres of it.
+ * @param {number[]} split one distance per level except the finest
+ * @returns {{level:number, ix:number, iz:number}[]}
+ */
+export function selectTiles(layout, x, z, split) {
+  const out = [];
+  const visit = (level, ix, iz) => {
+    if (level < layout.levels - 1 && tileDistance(layout, level, ix, iz, x, z) < split[level]) {
+      for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) visit(level + 1, ix * 2 + a, iz * 2 + b);
+    } else out.push({ level, ix, iz });
+  };
+  for (let iz = 0; iz < layout.nz; iz++) for (let ix = 0; ix < layout.nx; ix++) visit(0, ix, iz);
+  return out;
+}
+
+/**
+ * Fill a tile's vertex arrays from the heightfield.
+ * @param {import('./heightfield.js').Heightfield} field
+ * @param {Uint8Array} mat ground material id per height sample
+ * @param {{x0:number, z0:number, size:number, step:number}} rect
+ * @param {{position:Float32Array, normal:Int8Array, mat:Uint8Array}} out arrays of TILE_VERTS vertices (3 values each)
+ * @param {number} [seaMat] the material beyond the grid
+ * @returns {{min:number, max:number}} the tile's lowest and highest ground
+ */
+export function buildTile(field, mat, rect, out, seaMat = 0) {
+  const N = TILE_CELLS, n1 = N + 1, step = rect.step;
+  const s = Math.round(step / field.cell);                    // grid samples per tile vertex
+  const i0 = Math.round((rect.x0 - field.x0) / field.cell), k0 = Math.round((rect.z0 - field.z0) / field.cell);
+  const H = SCRATCH.h, M = SCRATCH.m, NX = SCRATCH.nx, NY = SCRATCH.ny, NZ = SCRATCH.nz;
+  let min = Infinity, max = -Infinity;
+  for (let b = 0; b < n1; b++) {
+    for (let a = 0; a < n1; a++) {
+      const i = i0 + a * s, k = k0 + b * s, p = b * n1 + a;
+      const h = field.at(i, k);
+      H[p] = h;
+      if (h < min) min = h;
+      if (h > max) max = h;
+      const inGrid = i >= 0 && k >= 0 && i < field.nx && k < field.nz;
+      M[p] = inGrid ? mat[k * field.nx + i] : seaMat;
+      // the slope over this tile's own spacing (coarse tiles are lit as the smooth shapes they are)
+      const gx = (field.at(i + s, k) - field.at(i - s, k)) / (2 * step), gz = (field.at(i, k + s) - field.at(i, k - s)) / (2 * step);
+      const l = 127 / Math.hypot(gx, 1, gz);
+      NX[p] = Math.round(-gx * l); NY[p] = Math.round(l); NZ[p] = Math.round(-gz * l);
+    }
+  }
+  const P = out.position, Nn = out.normal, Mm = out.mat;
+  let v = 0;
+  const put = (p, a, b, drop, m0, m1, m2) => {
+    const o = v * 3;
+    P[o] = rect.x0 + a * step; P[o + 1] = H[p] - drop; P[o + 2] = rect.z0 + b * step;
+    Nn[o] = NX[p]; Nn[o + 1] = NY[p]; Nn[o + 2] = NZ[p];
+    Mm[o] = m0; Mm[o + 1] = m1; Mm[o + 2] = m2;
+    v++;
+  };
+  const tri = (pa, aa, ab, pb, ba, bb, pc, ca, cb, da = 0, db = 0, dc = 0) => {
+    const m0 = M[pa], m1 = M[pb], m2 = M[pc];
+    put(pa, aa, ab, da, m0, m1, m2); put(pb, ba, bb, db, m0, m1, m2); put(pc, ca, cb, dc, m0, m1, m2);
+  };
+  for (let b = 0; b < N; b++) {
+    for (let a = 0; a < N; a++) {
+      const p00 = b * n1 + a, p10 = p00 + 1, p01 = p00 + n1, p11 = p01 + 1;
+      if ((a + b) & 1) {                                      // the diagonal alternates: no grain across the tile
+        tri(p00, a, b, p01, a, b + 1, p11, a + 1, b + 1);
+        tri(p00, a, b, p11, a + 1, b + 1, p10, a + 1, b);
+      } else {
+        tri(p00, a, b, p01, a, b + 1, p10, a + 1, b);
+        tri(p10, a + 1, b, p01, a, b + 1, p11, a + 1, b + 1);
+      }
+    }
+  }
+  // skirts: a wall hanging from each edge, facing outward
+  const drop = step * 2.5 + 0.5;
+  for (let a = 0; a < N; a++) {
+    let p = a, q = a + 1;                                     // north edge (b = 0)
+    tri(p, a, 0, q, a + 1, 0, p, a, 0, 0, 0, drop); tri(q, a + 1, 0, q, a + 1, 0, p, a, 0, 0, drop, drop);
+    p = N * n1 + a; q = p + 1;                                // south edge (b = N)
+    tri(q, a + 1, N, p, a, N, q, a + 1, N, 0, 0, drop); tri(p, a, N, p, a, N, q, a + 1, N, 0, drop, drop);
+    p = a * n1; q = p + n1;                                   // west edge (a = 0)
+    tri(q, 0, a + 1, p, 0, a, q, 0, a + 1, 0, 0, drop); tri(p, 0, a, p, 0, a, q, 0, a + 1, 0, drop, drop);
+    p = a * n1 + N; q = p + n1;                               // east edge (a = N)
+    tri(p, N, a, q, N, a + 1, p, N, a, 0, 0, drop); tri(q, N, a + 1, q, N, a + 1, p, N, a, 0, drop, drop);
+  }
+  return { min, max };
+}
+const SCRATCH = (() => {
+  const n = (TILE_CELLS + 1) * (TILE_CELLS + 1);
+  return { h: new Float32Array(n), m: new Uint8Array(n), nx: new Int8Array(n), ny: new Int8Array(n), nz: new Int8Array(n) };
+})();
+
+/** The meshes: builds, shows and frees tiles as the viewer moves. */
+export class TerrainTiles {
+  /**
+   * @param {object} o
+   * @param {import('./heightfield.js').Heightfield} o.field
+   * @param {Uint8Array} o.mat ground material per sample
+   * @param {THREE.Material} o.material the shared terrain material
+   * @param {number[]} [o.split] split distances per level (m)
+   * @param {number} [o.levels]
+   * @param {number} [o.seaFloor] tiles wholly below this height are open sea: never built
+   */
+  constructor(o) {
+    this.field = o.field;
+    this.mat = o.mat;
+    this.material = o.material;
+    this.layout = tileLayout(o.field, o.levels || 4);
+    this.split = o.split || [760, 340, 130];
+    this.seaFloor = o.seaFloor ?? -9;
+    this.group = new THREE.Group();
+    this.group.name = 'terrain';
+    this.tiles = new Map();        // key -> record
+    this.pool = [];                // geometries to reuse
+    this.queue = [];
+    this.stats = { built: 0, shown: 0, live: 0, buildMs: 0 };
+    this.frame = 0;
+    for (let iz = 0; iz < this.layout.nz; iz++) for (let ix = 0; ix < this.layout.nx; ix++) this.build(this.record(0, ix, iz));
+  }
+
+  key(level, ix, iz) { return (level << 24) | (iz << 12) | ix; }
+
+  record(level, ix, iz) {
+    const k = this.key(level, ix, iz);
+    let t = this.tiles.get(k);
+    if (!t) { t = { level, ix, iz, mesh: null, ready: false, empty: false, queued: false, split: false, used: 0 }; this.tiles.set(k, t); }
+    return t;
+  }
+
+  geometry() {
+    const g = this.pool.pop();
+    if (g) return g;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TILE_VERTS * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(TILE_VERTS * 3), 3, true));
+    geo.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(TILE_VERTS * 3), 3, false));
+    geo.boundingSphere = new THREE.Sphere();
+    return geo;
+  }
+
+  build(t) {
+    const t0 = performance.now();
+    const rect = tileRect(this.layout, t.level, t.ix, t.iz);
+    const geo = this.geometry();
+    const A = geo.attributes;
+    const r = buildTile(this.field, this.mat, rect, { position: A.position.array, normal: A.normal.array, mat: A.aMat.array });
+    t.queued = false;
+    if (r.max < this.seaFloor) { this.pool.push(geo); t.empty = true; t.ready = true; return; }
+    A.position.needsUpdate = true; A.normal.needsUpdate = true; A.aMat.needsUpdate = true;
+    const drop = rect.step * 2.5 + 0.5, lo = r.min - drop;
+    geo.boundingSphere.center.set(rect.x0 + rect.size / 2, (lo + r.max) / 2, rect.z0 + rect.size / 2);
+    geo.boundingSphere.radius = Math.hypot(rect.size * 0.7072, (r.max - lo) / 2);
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.matrixAutoUpdate = false;
+    mesh.receiveShadow = true;
+    mesh.visible = false;
+    this.group.add(mesh);
+    t.mesh = mesh; t.ready = true; t.min = r.min; t.max = r.max;
+    this.stats.built++;
+    this.stats.buildMs = performance.now() - t0;
+  }
+
+  free(t) {
+    if (t.mesh) { this.group.remove(t.mesh); this.pool.push(t.mesh.geometry); t.mesh = null; }
+    this.tiles.delete(this.key(t.level, t.ix, t.iz));
+  }
+
+  /**
+   * Show the tiles for a viewer at (x, z); build what is missing, at most `budgetMs` of it this frame
+   * (always at least one tile).
+   */
+  update(x, z, budgetMs = 3) {
+    this.frame++;
+    const L = this.layout, shown = [];
+    const visit = (t) => {
+      t.used = this.frame;
+      const d = tileDistance(L, t.level, t.ix, t.iz, x, z);
+      const S = this.split[t.level];
+      // (a tile that has split stays split a little further out: no flicker on the line)
+      t.split = t.level < L.levels - 1 && d < (t.split ? S * 1.12 : S);
+      if (t.split) {
+        let all = true;
+        const kids = [];
+        for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) {
+          const c = this.record(t.level + 1, t.ix * 2 + a, t.iz * 2 + b);
+          c.used = this.frame;
+          kids.push(c);
+          if (!c.ready) { all = false; if (!c.queued) { c.queued = true; c.d = d; this.queue.push(c); } }
+        }
+        if (all) { for (const c of kids) visit(c); return; }
+      }
+      if (!t.empty) shown.push(t);
+    };
+    for (let iz = 0; iz < L.nz; iz++) for (let ix = 0; ix < L.nx; ix++) visit(this.record(0, ix, iz));
+
+    // build: the nearest first (the queue is short; a sort per frame is cheap)
+    if (this.queue.length) {
+      for (const c of this.queue) c.d = tileDistance(L, c.level, c.ix, c.iz, x, z);
+      this.queue.sort((a, b) => b.d - a.d);
+      const t0 = performance.now();
+      do {
+        const c = this.queue.pop();
+        if (c.used >= this.frame - 1) this.build(c); else c.queued = false;   // (no longer wanted: skip)
+      } while (this.queue.length && performance.now() - t0 < budgetMs);
+    }
+
+    for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
+    for (const t of shown) if (t.mesh) t.mesh.visible = true;
+    // free what has not been wanted for a while (never the roots)
+    if (this.frame % 30 === 0) {
+      for (const t of [...this.tiles.values()]) if (t.level > 0 && t.used < this.frame - 180 && !t.queued) this.free(t);
+    }
+    this.stats.shown = shown.length;
+    this.stats.live = this.tiles.size;
+    return shown.length;
+  }
+
+  /** Whether everything wanted around (x, z) is built (the loading screen waits on this). */
+  settled() { return this.queue.length === 0; }
+
+  dispose() {
+    for (const t of this.tiles.values()) if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); }
+    for (const g of this.pool) g.dispose();
+    this.tiles.clear(); this.pool.length = 0; this.queue.length = 0;
+  }
+}
