@@ -26,8 +26,8 @@ import fields as F
 MAX_CLIMB = 1.0      # rise over run a body still climbs (CONFIG.matanui.ground.maxClimb)
 WADE = 1.0           # metres of water it wades (CONFIG.matanui.ground.wade)
 STAND_SLOPE = 0.7    # ground gentler than this is somewhere to stand (CONFIG.matanui.ground.slowSlope)
-REACH = 60.0         # a landmark is reached if standable, reached ground lies this close to it (m)
-REACH_WATER = 140.0  # the same for the name of a bay or a lake (its anchor is out on the water)
+REACH = 100.0        # a landmark is reached if standable, reached ground lies this close to it (m)
+REACH_WATER = 260.0  # the same for the name of a bay or a lake (its anchor is out on the water)
 START = 'ta_beach'
 # landmarks no body is meant to walk to on the bare terrain, and why
 EXEMPT = {
@@ -103,7 +103,7 @@ def main():
         x, z = where(m)
         hy, ds = float(F.sample(h, x, z)[0]), float(F.sample(sd, x, z)[0])
         reach = REACH_WATER if m['kind'] in ('bay', 'lake') else REACH
-        st = near_stand(x, z, stand & seen, reach) or near_stand(x, z, stand, 250.0)
+        st = near_stand(x, z, stand & seen, reach) or near_stand(x, z, stand, 450.0)
         row = {'at': [round(x, 1), round(z, 1)], 'y': round(hy, 2), 'shore': round(ds, 1)}
         note = ''
         if st:

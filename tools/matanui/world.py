@@ -10,9 +10,16 @@ Two coordinate frames are used everywhere in the pipeline, the game and the in-g
   WORLD (x, z)       metres, the game's frame: x east, z south, y up. The map point ORIGIN is the
                      world origin.
 
-One map unit is SCALE metres. The value comes from the playable characters, not from canon: with
-the fighters running 5.6-7.5 m/s it puts neighbouring villages 1-2 minutes apart and the whole island
-about 6 minutes end to end (see the world bible).
+One map unit is SCALE metres: the island's size is this one number. It is a gameplay size, not a canon one
+(the owner's targets of 2026-12-03: a mainland about 4,000 m long and 2,200-2,400 m wide), set against the
+playable characters, who keep their own size whatever the island's: the game's unit is the metre, and in it
+Toaku stands 3.6 m and Dreadnought 5.2 m (villagers of half Toaku's height are of human size).
+
+The island was first built at REF_SCALE. GROW says how much larger it is now: every length that belongs to its
+geography (a mountain's foot, a region's border, a river's bends, a landform's noise) grows by it, so the same
+island comes out larger. What belongs to a body (a route's floor, a wading depth, a beach's berm) does not grow.
+Heights grow by less (RISE for ordinary relief; the two mountains have their own heights in layout.py), so the
+larger island's slopes are gentler, not steeper.
 """
 import os
 import numpy as np
@@ -29,16 +36,28 @@ MAP_W = 1000
 MAP_V0, MAP_V1 = -260, 1260
 MAP_H = MAP_V1 - MAP_V0
 ORIGIN = (500.0, 500.0)      # map point at the world origin
-SCALE = 1.6                  # metres per map unit
+SCALE = 2.96                 # metres per map unit
+REF_SCALE = 1.6              # ... at the island's first build
+GROW = SCALE / REF_SCALE     # 1.85: how much longer every length of the island's geography is than at first
+RISE = 1.35                  # how much higher its ordinary relief stands than at first
 
 # --- world grid ---------------------------------------------------------------------------------
-CELL = 2.0                   # metres between height samples
-CHUNK = 128.0                # metres: one terrain chunk (64 cells)
-X0, X1 = -832.0, 832.0       # 13 chunks east-west
-Z0, Z1 = -1280.0, 1280.0     # 20 chunks north-south
-NX = int(round((X1 - X0) / CELL)) + 1   # 833 samples
-NZ = int(round((Z1 - Z0) / CELL)) + 1   # 1281 samples
+# Height samples every CELL metres; the game draws them as tiles of 32 x 32 cells, so NX - 1 and NZ - 1 are
+# multiples of 32. A larger island is sampled a little more coarsely, not with as many more samples as it has
+# more ground (1.6 million samples for 3.5 times the first build's area).
+CELL = 3.0
+NX, NZ = 32 * 32 + 1, 49 * 32 + 1           # 1025 x 1569 samples: 3072 x 4704 m
+X0, Z0 = -(NX - 1) * CELL / 2, -(NZ - 1) * CELL / 2
+X1, Z1 = -X0, -Z0
 SEA_LEVEL = 0.0
+# the first build's grid: noise that grows with the island is laid out on it (fields.noise), so the larger
+# island has the same hills where the smaller one had them
+REF_CELL, REF_SHAPE, REF_X0, REF_Z0 = 2.0, (1281, 833), -832.0, -1280.0
+
+
+def mu(units):
+    """A length given in map units, in metres (the island's own lengths are authored in map units)."""
+    return np.asarray(units, float) * SCALE if not np.isscalar(units) else units * SCALE
 
 
 def map_to_world(u, v):

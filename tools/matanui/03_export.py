@@ -28,9 +28,9 @@ import world as W
 import layout as L
 import fields as F
 
-H_MIN, H_STEP = -40.0, 0.01          # metres: uint16 covers -40 .. 615 m
-REGION_CELL = 16.0                   # metres between region-weight samples
-STAND_REACH = 250.0                  # how far from a landmark its standing place may be (m)
+H_MIN, H_STEP = -40.0, 0.02          # metres: uint16 covers -40 .. 1270 m
+REGION_CELL = 24.0                   # metres between region-weight samples
+STAND_REACH = 450.0                  # how far from a landmark its standing place may be (m)
 SPREAD = 2                           # samples a fluid's surface is carried past its edge
 CANOPY_DARK, CANOPY_SHADE = 0.3, 0.45  # how much closed canopy darkens the ground's colour, and dims its sun
 
@@ -112,7 +112,7 @@ def main():
 
     def site(key, v):
         x, z = placed['sites'][key]
-        o = {'at': [x, z], 'r': v['r'], 'y': ground(x, z)}
+        o = {'at': [x, z], 'size': list(v['size']), 'axis': list(v.get('axis', (1.0, 0.0))), 'y': ground(x, z)}
         for flag in ('water', 'underground'):
             if v.get(flag):
                 o[flag] = True
@@ -125,7 +125,7 @@ def main():
         'id': 'matanui', 'name': 'MATA NUI',
         'grid': {'nx': W.NX, 'nz': W.NZ, 'x0': W.X0, 'z0': W.Z0, 'cell': W.CELL},
         'height': {'min': H_MIN, 'step': H_STEP, 'max': round(float(h.max()), 2)},
-        'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W},
+        'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W, 'grow': round(W.GROW, 4)},
         'sun': [round(float(v), 5) for v in S['sun']],
         'surface': {'rgb': 'macro'},
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
@@ -135,11 +135,11 @@ def main():
         'routes': placed['routes'],
         'crossings': placed['crossings'],
         **({'props': props} if props else {}),
-        'beaches': [{'id': b['id'], 'at': wpt(b['at']), 'r': b['r']} for b in L.BEACHES],
+        'beaches': [{'id': b['id'], 'at': wpt(b['at']), 'r': r1(W.mu(b['r_mu']))} for b in L.BEACHES],
         'lakes': {k: {'name': v['name'], 'level': v['level']} for k, v in L.LAKES.items()},
-        'lakeOfFire': {'at': wpt(LF['at']), 'radius': LF['radius_m'], 'level': LF['level'], 'rock': LF['island_r_m'], 'rockY': LF['island_h'],
-                       'bridge': list(LF['bridge'])},
-        'mangai': {'at': wpt(L.MANGAI['at']), 'craterRadius': L.MANGAI['crater_r']},
+        'lakeOfFire': {'at': wpt(LF['at']), 'size': list(LF['size']), 'rock': list(LF['rock']), 'usable': list(LF['usable']), 'level': LF['level'],
+                       'rockY': LF['rock_h'], 'bridge': list(LF['bridge'])},
+        'mangai': {'at': wpt(L.MANGAI['at']), 'craterRadius': r1(W.mu(L.MANGAI['crater_r_mu']))},
     }
     json.dump(meta, open(f'{out}/island.json', 'w'), separators=(',', ':'))
     for f in sorted(os.listdir(out)):

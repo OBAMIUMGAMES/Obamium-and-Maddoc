@@ -34,34 +34,47 @@ def blur(f, metres):
     return ndi.gaussian_filter(f, metres / W.CELL, mode='nearest')
 
 
-def noise(seed, wavelength, shape=SHAPE):
-    """Smooth value noise in -1..1 with features about `wavelength` metres across (bicubic lattice)."""
+def noise(seed, wavelength, shape=SHAPE, grow=True):
+    """
+    Smooth value noise in -1..1 (bicubic lattice). With `grow` (the default) `wavelength` is the size of its
+    features in metres AT THE ISLAND'S FIRST SIZE, and the pattern is laid out on that first grid: on a larger
+    island the same features are in the same places, larger (world.GROW). Without it the features are
+    `wavelength` metres across whatever the island's size (what belongs to a body's scale, not to geography).
+    """
     rng = np.random.default_rng(seed)
-    step = wavelength / W.CELL
-    gh, gw = int(shape[0] / step) + 4, int(shape[1] / step) + 4
-    lattice = rng.uniform(-1, 1, (gh, gw))
-    yy = (np.arange(shape[0]) / step + 1.5)[:, None] * np.ones((1, shape[1]))
-    xx = (np.arange(shape[1]) / step + 1.5)[None, :] * np.ones((shape[0], 1))
+    if grow:
+        step = wavelength / W.REF_CELL                      # the lattice's step in cells of the first grid
+        gh, gw = int(W.REF_SHAPE[0] / step) + 4, int(W.REF_SHAPE[1] / step) + 4
+        lattice = rng.uniform(-1, 1, (gh, gw))
+        z = ((W.Z0 + np.arange(shape[0]) * W.CELL) / W.GROW - W.REF_Z0) / W.REF_CELL
+        x = ((W.X0 + np.arange(shape[1]) * W.CELL) / W.GROW - W.REF_X0) / W.REF_CELL
+    else:
+        step = wavelength / W.CELL
+        gh, gw = int(shape[0] / step) + 4, int(shape[1] / step) + 4
+        lattice = rng.uniform(-1, 1, (gh, gw))
+        z, x = np.arange(shape[0], dtype=float), np.arange(shape[1], dtype=float)
+    yy = (z / step + 1.5)[:, None] * np.ones((1, shape[1]))
+    xx = (x / step + 1.5)[None, :] * np.ones((shape[0], 1))
     return np.clip(ndi.map_coordinates(lattice, [yy, xx], order=3, mode='nearest'), -1, 1)   # (the bicubic overshoots a little)
 
 
-def fbm(seed, wavelength, octaves=5, gain=0.5, lacunarity=2.0, shape=SHAPE):
-    """Fractal noise, roughly -1..1."""
+def fbm(seed, wavelength, octaves=5, gain=0.5, lacunarity=2.0, shape=SHAPE, grow=True):
+    """Fractal noise, roughly -1..1 (`grow`: see noise)."""
     out = np.zeros(shape)
     amp, total = 1.0, 0.0
     for o in range(octaves):
-        out += amp * noise(seed + 101 * o, wavelength / lacunarity ** o, shape)
+        out += amp * noise(seed + 101 * o, wavelength / lacunarity ** o, shape, grow)
         total += amp
         amp *= gain
     return out / total
 
 
-def ridged(seed, wavelength, octaves=5, gain=0.55, lacunarity=2.0, sharp=1.0, shape=SHAPE):
+def ridged(seed, wavelength, octaves=5, gain=0.55, lacunarity=2.0, sharp=1.0, shape=SHAPE, grow=True):
     """Ridged multifractal, 0..1: sharp crests, the next octave weighted by the last (crests carry detail)."""
     out = np.zeros(shape)
     amp, total, weight = 1.0, 0.0, np.ones(shape)
     for o in range(octaves):
-        n = np.clip(1.0 - np.abs(noise(seed + 131 * o, wavelength / lacunarity ** o, shape)), 0, 1)
+        n = np.clip(1.0 - np.abs(noise(seed + 131 * o, wavelength / lacunarity ** o, shape, grow)), 0, 1)
         n = n ** (1 + sharp)
         out += amp * n * weight
         total += amp
@@ -71,9 +84,9 @@ def ridged(seed, wavelength, octaves=5, gain=0.55, lacunarity=2.0, sharp=1.0, sh
 
 
 def warp(field, seed, wavelength, metres):
-    """Domain-warp a field by noise (`metres` of displacement)."""
-    dx = noise(seed, wavelength) * metres / W.CELL
-    dz = noise(seed + 7, wavelength) * metres / W.CELL
+    """Domain-warp a field by noise (`metres` of displacement at the island's first size: it grows with the island)."""
+    dx = noise(seed, wavelength) * metres * W.GROW / W.CELL
+    dz = noise(seed + 7, wavelength) * metres * W.GROW / W.CELL
     kk, ii = np.mgrid[0:SHAPE[0], 0:SHAPE[1]].astype(float)
     return ndi.map_coordinates(field, [kk + dz, ii + dx], order=1, mode='nearest')
 
@@ -151,7 +164,12 @@ def dist_polyline(points, values=None):
 
 
 def meander(points, seed, metres=8.0, wavelength=110.0, step_m=2.0):
-    """A map-unit polyline resampled and bent by smooth noise (its ends stay put): map-unit points."""
+    """
+    A map-unit polyline resampled and bent by smooth noise (its ends stay put): map-unit points. `metres` and
+    `wavelength` are given at the island's first size and grow with it: a larger island's river has the same
+    bends, larger.
+    """
+    metres, wavelength = metres * W.GROW, wavelength * W.GROW
     xs, zs, s = resample_polyline(points, step_m)
     rng = np.random.default_rng(seed)
     n = max(4, int(s[-1] / wavelength) + 3)
@@ -159,7 +177,7 @@ def meander(points, seed, metres=8.0, wavelength=110.0, step_m=2.0):
     kz = np.interp(s, np.linspace(0, s[-1], n), rng.uniform(-1, 1, n))
     kx = ndi.gaussian_filter1d(kx, wavelength / step_m / 5)
     kz = ndi.gaussian_filter1d(kz, wavelength / step_m / 5)
-    pin = np.minimum(smoothstep(0, 40, s), smoothstep(0, 40, s[-1] - s))
+    pin = np.minimum(smoothstep(0, 40 * W.GROW, s), smoothstep(0, 40 * W.GROW, s[-1] - s))
     u, v = W.world_to_map(xs + kx * metres * pin, zs + kz * metres * pin)
     return list(zip(u, v))
 

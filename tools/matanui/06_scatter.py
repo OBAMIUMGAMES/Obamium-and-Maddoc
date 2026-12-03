@@ -54,8 +54,9 @@ ID = {name: i for i, name, _ in MATERIALS}
 #   The height is not stored: an instance stands on the ground under it.
 # ------------------------------------------------------------------------------------------------------------
 CELL_M = 64
-POS_STEP = 0.04
+POS_STEP = 0.08                      # (uint16 x this: 5.2 km)
 SEED = 2001
+K, V = W.GROW, W.RISE                # the island's growth since its first build (world.py): lengths of geography, heights
 
 # model: (kit file, model name in it, class, size range (a factor on the kit model), radius of the ground it
 # keeps to itself at size 1, collider (radius at size 1; 0: none), crown radius at size 1 (0: closes no sky))
@@ -73,12 +74,14 @@ MODELS = [
     ('ta', 'charred_b', 'tree', (0.8, 1.35), 1.2, 0.38, 0),
     ('ta', 'charred_log', 'rock', (0.8, 1.3), 1.8, 0.0, 0),
     ('ta', 'charred_stump', 'rock', (0.8, 1.4), 0.9, 0.45, 0),
-    ('le', 'giant_a', 'tree', (0.85, 1.25), 4.5, 1.9, 11.0),
-    ('le', 'giant_b', 'tree', (0.85, 1.25), 4.5, 2.1, 12.0),
-    ('le', 'tree_a', 'tree', (0.75, 1.35), 2.2, 0.42, 4.6),
-    ('le', 'tree_b', 'tree', (0.75, 1.35), 2.2, 0.38, 4.0),
-    ('le', 'palm_a', 'tree', (0.8, 1.3), 1.6, 0.3, 2.6),
-    ('ga', 'bamboo_a', 'tree', (0.8, 1.3), 1.3, 0.75, 1.6),
+    # (owner's targets: Le-Wahi's giants 25-50 m, ordinary tropical trees 8-20 m; the kit models stand 33, 26,
+    #  12.7, 12 and 9.8 m at size 1)
+    ('le', 'giant_a', 'tree', (0.76, 1.5), 4.5, 1.9, 11.0),
+    ('le', 'giant_b', 'tree', (0.96, 1.6), 4.5, 2.1, 12.0),
+    ('le', 'tree_a', 'tree', (0.63, 1.57), 2.2, 0.42, 4.6),
+    ('le', 'tree_b', 'tree', (0.67, 1.6), 2.2, 0.38, 4.0),
+    ('le', 'palm_a', 'tree', (0.82, 1.6), 1.6, 0.3, 2.6),
+    ('ga', 'bamboo_a', 'tree', (0.8, 1.4), 1.3, 0.75, 1.6),
     ('ga', 'harakeke_a', 'plant', (0.75, 1.4), 1.1, 0.0, 0),
     ('ko', 'conifer_a', 'tree', (0.75, 1.35), 1.9, 0.36, 2.0),
     ('ko', 'conifer_b', 'tree', (0.75, 1.3), 1.7, 0.32, 1.7),
@@ -109,17 +112,16 @@ def main():
     rng = np.random.default_rng(SEED)
 
     on = lambda *names: np.isin(mat, [ID[n] for n in names])
-    clump = lambda seed, wl, lo=0.38, hi=0.62: F.smoothstep(lo, hi, F.fbm(seed, wl, 3) * 0.5 + 0.5)
+    # (stands and glades are a body's scale: as large on a larger island, only more of them)
+    clump = lambda seed, wl, lo=0.38, hi=0.62: F.smoothstep(lo, hi, F.fbm(seed, wl, 3, grow=False) * 0.5 + 0.5)
     off_route = lambda m: F.smoothstep(m * 0.6, m * 1.4, route_d)
     dry = land & ~T['water_mask'] & ~T['lava_mask'] & (d_lava > 5)
     # the grounds things are kept off: the villages' own (they are built in a later step), the Quarry's yard,
     # Ta-Koro's rock and the lake's rim
-    LF = L.LAKE_OF_FIRE
-    dlf = F.dist_point(*LF['at'])
     Q = L.QUARRY
-    clear = (pad < 0.3) & (F.dist_point(*Q['at']) > Q['r'] * 1.35) & (dlf > LF['radius_m'] + 22)
+    clear = (pad < 0.3) & (F.dist_point(*Q['at']) > W.mu(Q['r_mu']) * 1.35) & (T['lake_d'] > 30)
     for S_ in L.SITES.values():
-        clear &= F.dist_point(*S_['at']) > S_['r'] * 1.05
+        clear &= F.dist_point(*S_['at']) > max(S_['size']) * 0.56
     free = dry & clear
 
     dens = {}
@@ -138,7 +140,7 @@ def main():
 
     # ---- Ta-Wahi: the Charred Forest, and burnt snags scattered over the old flows ----
     cf = next(m for m in L.LANDMARKS if m['id'] == 'charred_forest')
-    forest = F.smoothstep(165, 95, F.dist_point(*cf['at']) + F.fbm(631, 70, 2) * 40) * F.smoothstep(0.35, 0.6, w['ta'])
+    forest = F.smoothstep(165 * K, 95 * K, F.dist_point(*cf['at']) + F.fbm(631, 70, 2) * 40 * K) * F.smoothstep(0.35, 0.6, w['ta'])
     burnt = (forest * 0.8 * clump(632, 26, 0.15, 0.5) + w['ta'] * 0.018 * ~on('lava_crust')) * (d_lava > 9) * (slope < 0.6) * off_route(5.0) * free * (sd > 10)
     dens['charred'] = (5.6, burnt)
     dens['charred_litter'] = (8.0, forest * 0.3 * (d_lava > 7) * (slope < 0.5) * off_route(4.0) * free)
@@ -147,7 +149,7 @@ def main():
     floor = on('jungle_floor', 'mud', 'grass')
     le = F.smoothstep(0.3, 0.65, w['le'])
     dens['giant'] = (15.0, le * on('jungle_floor', 'mud') * 0.7 * clump(611, 95, 0.25, 0.58) * (slope < 0.5) * off_route(9.0) * free * (sd > 26))
-    patches = clump(613, 150, 0.56, 0.7) * F.smoothstep(60, 150, sd)                     # the jungle's patches inland in Ga-Wahi
+    patches = F.smoothstep(0.56, 0.7, F.fbm(613, 150, 3) * 0.5 + 0.5) * F.smoothstep(60, 150, sd)                     # the jungle's patches inland in Ga-Wahi
     kini = F.smoothstep(0.25, 0.5, w['le']) * 0                                          # (Kini-Nui's own edge comes with its site)
     jungle = (le * 0.9 * clump(612, 46, 0.14, 0.48) + w['ga'] * patches * 0.7 + kini) * floor * (slope < 0.62) * off_route(6.0) * free * (sd > 14)
     dens['tree'] = (6.0, jungle)
@@ -161,8 +163,8 @@ def main():
 
     # ---- Ko-Wahi: snow-laden conifers where the ground is sheltered and low; none on the high slopes ----
     ko_koro = F.dist_point(*L.SITES['ko_koro']['at'])
-    shelter = F.smoothstep(330, 110, ko_koro) * 0.6 + F.smoothstep(120, 70, h) * 0.14 * clump(641, 70, 0.45, 0.65)
-    dens['conifer'] = (6.2, F.smoothstep(0.4, 0.7, w['ko']) * shelter * on('snow') * (slope < 0.55) * (h < 150) * off_route(6.0) * free * (sd > 12))
+    shelter = F.smoothstep(330 * K, 110 * K, ko_koro) * 0.6 + F.smoothstep(120 * V, 70 * V, h) * 0.14 * clump(641, 70, 0.45, 0.65)
+    dens['conifer'] = (6.2, F.smoothstep(0.4, 0.7, w['ko']) * shelter * on('snow') * (slope < 0.55) * (h < 210) * off_route(6.0) * free * (sd > 12))
 
     # ---- placing: the largest first; each keeps its own ground ----
     taken = Image.new('L', (int((W.X1 - W.X0) / 0.5) + 1, int((W.Z1 - W.Z0) / 0.5) + 1), 0)      # 0.5 m raster of kept ground

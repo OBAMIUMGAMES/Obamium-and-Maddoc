@@ -10,6 +10,11 @@ as a design interpretation; `ev` says which (the world bible explains the levels
     'design'  a gameplay / layout decision of this project
 The terrain, the placement of villages, the in-game map and the world bible's gazetteer all read
 this one file.
+
+Units. Positions are map units, and so is every length that belongs to the island's geography (keys ending in
+`_mu`: a beach's reach, a river's width, a mountain's foot): they grow with the island (world.SCALE). Heights,
+and the sizes of what is built for bodies (a village's ground, a crossing), are metres and do not (keys without
+`_mu`). The owner's size targets of 2026-12-03 are written where they apply.
 """
 
 # ---------------------------------------------------------------------------------------------
@@ -37,18 +42,20 @@ REGION_ORDER = ['ta', 'ga', 'po', 'le', 'ko', 'onu']
 # ---------------------------------------------------------------------------------------------
 # MOUNTAINS
 # ---------------------------------------------------------------------------------------------
-MANGAI = {'at': (505, 630), 'height': 255.0, 'apron': 120.0, 'crater_r': 30.0, 'crater_depth': 42.0}
-# Mount Ihu: the summit and the ridges that run off it (heights in metres along each ridge)
+# (owner's target: 350-450 m)
+MANGAI = {'at': (505, 630), 'height': 420.0, 'apron_mu': 75.0, 'crater_r_mu': 18.75, 'crater_depth': 62.0}
+# Mount Ihu: the summit (owner's target: 600-700 m) and the ridges that run off it (`h`: each ridge point's
+# height as a share of the summit's)
 IHU = {
-    'summit': (410, 470), 'height': 345.0,
+    'summit': (410, 470), 'height': 700.0,   # (the massif's own crest stands a little under this: about 650 m as built)
     'ridges': [
-        {'pts': [(410, 470), (365, 440), (320, 410), (280, 375)], 'h': [345, 290, 245, 185]},   # north-west
-        {'pts': [(410, 470), (430, 425), (455, 380), (470, 335)], 'h': [345, 300, 260, 170]},   # north
-        {'pts': [(410, 470), (470, 462), (525, 450), (575, 430)], 'h': [345, 285, 225, 150]},   # east, to the Hura-Mafa's head
-        {'pts': [(410, 470), (440, 515), (462, 552)], 'h': [345, 280, 200]},                    # south-east, down to the North March
-        {'pts': [(410, 470), (350, 490), (295, 505), (262, 535)], 'h': [345, 285, 235, 185]},   # west: the glacier wall south of Ko-Koro
-        {'pts': [(320, 410), (270, 440), (235, 440)], 'h': [245, 210, 165]},                    # the spur over the Drifts: the wall north of Ko-Koro
-        {'pts': [(350, 490), (340, 545), (318, 585)], 'h': [285, 215, 150]},                    # south spur, above Kini-Nui's valley
+        {'pts': [(410, 470), (365, 440), (320, 410), (280, 375)], 'h': [1, 0.841, 0.71, 0.536]},   # north-west
+        {'pts': [(410, 470), (430, 425), (455, 380), (470, 335)], 'h': [1, 0.87, 0.754, 0.493]},   # north
+        {'pts': [(410, 470), (470, 462), (525, 450), (575, 430)], 'h': [1, 0.826, 0.652, 0.435]},   # east, to the Hura-Mafa's head
+        {'pts': [(410, 470), (440, 515), (462, 552)], 'h': [1, 0.812, 0.58]},                    # south-east, down to the North March
+        {'pts': [(410, 470), (350, 490), (295, 505), (262, 535)], 'h': [1, 0.826, 0.681, 0.536]},   # west: the glacier wall south of Ko-Koro
+        {'pts': [(320, 410), (270, 440), (235, 440)], 'h': [0.71, 0.609, 0.478]},                    # the spur over the Drifts: the wall north of Ko-Koro
+        {'pts': [(350, 490), (340, 545), (318, 585)], 'h': [0.826, 0.623, 0.435]},                    # south spur, above Kini-Nui's valley
     ],
 }
 
@@ -61,44 +68,47 @@ LAKES = {
                                              (492, 812), (508, 822), (506, 845), (488, 866), (466, 868)],
               'level': 2.0, 'depth': 3.5, 'ev': 'map'},
     'pala': {'name': 'LAKE PALA', 'poly': [(640, 722), (628, 705), (640, 688), (660, 672), (676, 668), (682, 680), (670, 698), (656, 716)],
-             'level': 15.0, 'depth': 3.0, 'ev': 'map'},
+             'level': 20.0, 'depth': 3.0, 'ev': 'map'},
 }
 # The Lake of Fire (lava) around Ta-Koro; the village's rock stands in it. One bridge crosses it, on the
 # north-north-east side: whoever comes from the beach sees the fortress with the Mangai behind it.
-# `bridge`: the bearing of the bridge from the rock's centre, as a unit vector in map units (design).
-# `rim_h`: how high the basin's rock rim stands over the lava (metres).
-LAKE_OF_FIRE = {'at': (790, 535), 'radius_m': 86.0, 'level': 4.0, 'island_r_m': 48.0, 'island_h': 11.0, 'ev': 'text',
-                'rim_h': 6.5, 'bridge': (0.25, -0.97)}
+# `bridge`: the bearing of the bridge from the rock's centre, as a unit vector in map units (design); the lake
+# and the rock are ovals, longer across the bridge's line, so the fortress shows its long side to the approach.
+# `size`: the lake, shore to shore, with the rock in it (owner's target: 320 x 280 m); `rock`: the rock itself;
+# `usable`: the level ground on it for building (owner's target: 180 x 150 m). `level`: the lava's surface;
+# `rock_h`: the rock's top; `rim_h`: how high the basin's rim stands over the lava. All metres.
+LAKE_OF_FIRE = {'at': (790, 535), 'size': (320.0, 280.0), 'rock': (198.0, 168.0), 'usable': (180.0, 150.0), 'level': 5.0, 'rock_h': 14.0,
+                'rim_h': 9.0, 'bridge': (0.25, -0.97), 'ev': 'text'}
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
     'hura_mafa': {'name': 'HURA-MAFA RIVER', 'pts': [(604, 446), (610, 420), (612, 388), (606, 352), (602, 324), (600, 306), (600, 300)],
-                  'width_m': 13.0, 'head': 46.0, 'lip': 21.0, 'ev': 'map'},
+                  'width_mu': 8.1, 'head': 62.0, 'lip': 28.0, 'ev': 'map'},
     # Lake Kanae's outlet, south-west through the delta
-    'kanae_out': {'name': None, 'pts': [(462, 862), (440, 892), (410, 918), (372, 936), (335, 958)], 'width_m': 10.0, 'ev': 'map'},
+    'kanae_out': {'name': None, 'pts': [(462, 862), (440, 892), (410, 918), (372, 936), (335, 958)], 'width_mu': 6.25, 'ev': 'map'},
     # the stream that feeds Lake Kanae from the Fau Swamp
-    'fau': {'name': None, 'pts': [(340, 742), (372, 762), (410, 782), (452, 800), (478, 814)], 'width_m': 7.0, 'ev': 'map'},
+    'fau': {'name': None, 'pts': [(340, 742), (372, 762), (410, 782), (452, 800), (478, 814)], 'width_mu': 4.4, 'ev': 'map'},
     # the stream of Kini-Nui's valley, west along the foot of the snow massif to the inlet on the west coast
     # (`fall`: where along it, 0..1, it drops over a ledge, and by how many metres: the waterfall near the temple)
     'kini': {'name': None, 'pts': [(436, 616), (408, 630), (378, 632), (336, 626), (296, 612), (262, 598), (236, 594)],
-             'width_m': 6.0, 'head': 43.2, 'fall': (0.3, 11.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 44 m)
+             'width_mu': 3.75, 'head': 59.2, 'fall': (0.3, 15.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 60 m)
     # the stream on the floor of Tiro Canyon, out into Naho Bay's north-west corner (`along`: it follows the
     # canyon's own line from that fraction of its length on; `pts`: from the canyon's end to the shore)
-    'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_m': 5.0, 'ev': 'map'},
+    'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_mu': 3.1, 'ev': 'map'},
 }
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through
-    'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (748, 563)], 'width_m': 12.0, 'ev': 'early'},
+    'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (752, 560)], 'width_mu': 7.5, 'ev': 'early'},
     # the lake's outflow: the Tren Krom Break reaches the sea south of Ta-Wahi Beach
-    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_m': 11.0, 'ev': 'text', 'to': 'sea'},
-    # the Mangai Lava Falls, south-east of the cone: the stream drops into a pit (`pool`: its radius and how far
+    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_mu': 6.9, 'ev': 'text', 'to': 'sea'},
+    # the Mangai Lava Falls, south-east of the cone: the stream drops into a pit (`pool`: its radius, and how far
     # the lava falls, metres)
-    'falls': {'pts': [(628, 650), (662, 656), (694, 668), (714, 686)], 'width_m': 9.0, 'ev': 'map',
-              'pool': {'r': 21.0, 'drop': 13.0}},
+    'falls': {'pts': [(628, 650), (662, 656), (694, 668), (714, 686)], 'width_mu': 5.6, 'ev': 'map',
+              'pool': {'r_mu': 13.0, 'drop': 20.0}},
 }
 # Where a lava stream runs under a roof of cooled crust for a stretch (a lava tube): the only places a body can
 # cross it. `at`: the middle of the roofed stretch, `r`: half its length along the stream (metres). Design.
 LAVA_CROSSINGS = [
-    {'id': 'tren_krom_arch', 'flow': 'flow', 'at': (722, 586), 'r': 17.0},
+    {'id': 'tren_krom_arch', 'flow': 'flow', 'at': (722, 586), 'r': 26.0},
 ]
 
 # ---------------------------------------------------------------------------------------------
@@ -106,40 +116,43 @@ LAVA_CROSSINGS = [
 # ---------------------------------------------------------------------------------------------
 # The Po-Wahi Quarry: a canyon-enclosed pit off the desert (the giant Kanohi stand around its walls)
 # (placed by description: "a large, canyon-enclosed area" inside the Motara, reached by a branch path)
-QUARRY = {'at': (644, 69), 'r': 52.0, 'depth': 16.0, 'mouth': (619, 50)}
+QUARRY = {'at': (644, 69), 'r_mu': 32.5, 'depth': 22.0, 'mouth': (619, 50)}
 TIRO_CANYON = {'pts': [(352, 196), (392, 176), (430, 162), (470, 158), (512, 168), (548, 186), (578, 204)],
-               'depth': 34.0, 'floor_m': 16.0, 'rim_m': 46.0, 'ev': 'map'}
+               'depth': 50.0, 'floor_mu': 10.0, 'rim_mu': 28.75, 'ev': 'map'}
 
 # ---------------------------------------------------------------------------------------------
-# VILLAGE AND TEMPLE SITES: flattened pads the settlements are built on (radius in metres)
+# VILLAGE AND TEMPLE SITES. `size`: the ground a settlement is built on, metres (long side, short side): the
+# owner's targets of 2026-12-03, set against the characters and not grown with the island. `axis`: the long
+# side's direction as a map vector (default east-west). With `level` the terrain step lays that ground level
+# there ('ground': at the land's own height, within `min`..`max`), easing it into the land around.
 # ---------------------------------------------------------------------------------------------
 SITES = {
-    'ta_koro': {'at': (790, 535), 'r': 48.0},     # on its rock in the Lake of Fire (LAKE_OF_FIRE)
-    'telescope': {'at': (853, 503), 'r': 15.0, 'level': 13.0, 'snap': 22.0},   # the Great Telescope's bluff over the beach
-    'ga_koro': {'at': (660, 274), 'r': 70.0, 'water': True},  # floats on Naho Bay's inner basin
-    'po_koro': {'at': (455, 45), 'r': 75.0, 'level': 'ground'},   # (level 'ground': the land's own height there)
-    'le_koro': {'at': (428, 852), 'r': 70.0},     # no pad: the village's trees stand in the marsh (MARSHES)
-    'ko_koro': {'at': (215, 500), 'r': 62.0, 'level': 'ground', 'min': 60.0, 'max': 66.0},   # high over the sea, low enough to be walked up to
-    'onu_koro': {'at': (300, 215), 'r': 60.0, 'underground': True},
-    'kini_nui': {'at': (390, 640), 'r': 78.0, 'level': 44.0},
+    'ta_koro': {'at': (790, 535), 'size': (180.0, 150.0), 'axis': (0.97, 0.25)},   # on its rock in the Lake of Fire (LAKE_OF_FIRE)
+    'telescope': {'at': (853, 503), 'size': (36.0, 36.0), 'level': 17.0, 'snap': 40.0},   # the Great Telescope's bluff over the beach
+    'ga_koro': {'at': (660, 274), 'size': (200.0, 180.0), 'water': True},          # floats on Naho Bay
+    'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
+    'le_koro': {'at': (428, 852), 'size': (220.0, 220.0)},                         # no pad: its trees stand in the marsh (MARSHES)
+    'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
+    'onu_koro': {'at': (300, 215), 'size': (250.0, 200.0), 'underground': True},   # the main cavern, without its tunnels and mines
+    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0},         # the temple complex; its valley is wider
 }
 # The Fau Swamp: a waterlogged flat with standing pools; and the marsh at Lake Kanae's west shore, where
 # Le-Koro's trees stand in the water (written sources put the village over the swamp and its trees in the lake)
-FAU_SWAMP = {'at': (332, 742), 'r': 160.0, 'level': 2.4}
-MARSHES = [dict(FAU_SWAMP, id='fau'), {'id': 'kanae_marsh', 'at': (430, 842), 'r': 100.0, 'level': 2.5}]
+FAU_SWAMP = {'at': (332, 742), 'r_mu': 100.0, 'level': 2.4}
+MARSHES = [dict(FAU_SWAMP, id='fau'), {'id': 'kanae_marsh', 'at': (430, 842), 'r_mu': 66.0, 'level': 2.5}]
 # Naho Falls: the Hura-Mafa drops over the bay's south cliff here (the cliff is raised around it)
-NAHO_FALLS = {'at': (600, 302), 'cliff': 24.0, 'r': 95.0}
+NAHO_FALLS = {'at': (600, 302), 'cliff': 32.0, 'r_mu': 59.4}
 
 # ---------------------------------------------------------------------------------------------
 # SHORES. The terrain step makes each region's coast low or steep by its own character and by noise; these
-# are the shores that must be gentle, landable beaches (`r`: metres). `ev`: as for the landmarks.
+# are the shores that must be gentle, landable beaches. `ev`: as for the landmarks.
 # ---------------------------------------------------------------------------------------------
 BEACHES = [
-    {'id': 'ta_beach', 'at': (822, 453), 'r': 95.0, 'ev': 'map'},       # Ta-Wahi Beach: black sand below the telescope's bluff
-    {'id': 'ga_beach', 'at': (688, 299), 'r': 110.0, 'ev': 'design'},   # Naho Bay's south shore, south-east of Ga-Koro
-    {'id': 'leva_dock', 'at': (688, -31), 'r': 85.0, 'ev': 'design'},   # Leva Bay's inner shore, where the dock is
-    {'id': 'ko_beach', 'at': (198, 360), 'r': 105.0, 'ev': 'map'},      # Ko-Wahi Beach (the map's "Kopaka's landing site"): the cove below the ice cliffs
-    {'id': 'onu_cove', 'at': (253, 141), 'r': 60.0, 'ev': 'design'},    # Onua's landing: the cove of the Onu-Wahi coast
+    {'id': 'ta_beach', 'at': (822, 453), 'r_mu': 59.4, 'ev': 'map'},       # Ta-Wahi Beach: black sand below the telescope's bluff
+    {'id': 'ga_beach', 'at': (688, 299), 'r_mu': 68.75, 'ev': 'design'},   # Naho Bay's south shore, south-east of Ga-Koro
+    {'id': 'leva_dock', 'at': (688, -31), 'r_mu': 53.0, 'ev': 'design'},   # Leva Bay's inner shore, where the dock is
+    {'id': 'ko_beach', 'at': (198, 360), 'r_mu': 65.6, 'ev': 'map'},      # Ko-Wahi Beach (the map's "Kopaka's landing site"): the cove below the ice cliffs
+    {'id': 'onu_cove', 'at': (253, 141), 'r_mu': 37.5, 'ev': 'design'},    # Onua's landing: the cove of the Onu-Wahi coast
 ]
 
 # ---------------------------------------------------------------------------------------------

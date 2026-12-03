@@ -787,21 +787,21 @@ export const CONFIG = {
   matanui: {
     // a journey begins on Ta-Wahi's beach, facing inland (the Mangai ahead)
     start: { landmark: 'ta_beach', offset: [0, 0], facing: -Math.PI / 2 },
-    clip: { near: 0.4, far: 5200 },   // m: the camera's planes on the island (the far shore and the horizon)
+    clip: { near: 0.4, far: 9500 },   // m: the camera's planes on the island (the far shore and the horizon)
     seaName: 'OPEN SEA',
     // the journey (src/js/world/journey.js, main.js stepWorld): a defeated fighter gets up `downTime` s later where
     // he last stood safely; a body in deep water or lava for `lostGrace` s is put back there (lava takes `lavaBurn`
     // of his health); his place is kept every `saveEvery` s; a place is announced once he has been in it `settle` s,
     // and not again within `again` s
     journey: { downTime: 2.2, lostGrace: 0.5, lavaBurn: 0.15, saveEvery: 5, settle: 1.2, again: 60 },
-    landmarkReach: 90,                // m: within this of a named place the viewer is "at" it
-    // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 16, 8, 4 and 2 m); a tile gives way
+    landmarkReach: 160,               // m: within this of a named place the viewer is "at" it
+    // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 24, 12, 6 and 3 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row; `far`: metres from the viewer between which the textures give way to the ground's baked
     // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced
-    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
+    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
       sheet: { size: 512, cols: 7, count: 16, gutter: 8 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
@@ -827,13 +827,13 @@ export const CONFIG = {
       underground: { ambientCut: 0.75 },
       shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
       regions: {
-        sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00042, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.36], clouds: [0.42, 0xffffff, 0xaebdcc] },
-        ta: { zenith: 0x4a5f86, horizon: 0xd8c0aa, density: 0.00085, sun: [0xffe9d0, 2.3], ambient: [0xd9d6dc, 0x5c4c46, 1.42], clouds: [0.6, 0xf3dcc4, 0x8a7468] },
-        ga: { zenith: 0x2a72c8, horizon: 0xbfe3f0, density: 0.00038, sun: [0xfff6e4, 2.5], ambient: [0xd4ecff, 0x7fa08a, 1.42], clouds: [0.35, 0xffffff, 0xb4c6d8] },
-        po: { zenith: 0x4f8fd0, horizon: 0xecd6ac, density: 0.0006, sun: [0xfff4e0, 2.5], ambient: [0xe2e4e8, 0xa89070, 1.36], clouds: [0.15, 0xfff7e6, 0xc9b79a] },
-        le: { zenith: 0x3f7fa8, horizon: 0xc2d6c4, density: 0.0009, sun: [0xf4f2c4, 2.0], ambient: [0xcfe6c0, 0x4d6a3c, 1.30], clouds: [0.55, 0xf2f7e8, 0x8fa58c] },
-        ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00095, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.47], clouds: [0.6, 0xffffff, 0xb8c4d2] },
-        onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.0007, sun: [0xffeedc, 2.2], ambient: [0xd6d8de, 0x6e625a, 1.32], clouds: [0.45, 0xf2e6dc, 0x94867e] },
+        sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00023, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.36], clouds: [0.42, 0xffffff, 0xaebdcc] },
+        ta: { zenith: 0x4a5f86, horizon: 0xd8c0aa, density: 0.00046, sun: [0xffe9d0, 2.3], ambient: [0xd9d6dc, 0x5c4c46, 1.42], clouds: [0.6, 0xf3dcc4, 0x8a7468] },
+        ga: { zenith: 0x2a72c8, horizon: 0xbfe3f0, density: 0.00021, sun: [0xfff6e4, 2.5], ambient: [0xd4ecff, 0x7fa08a, 1.42], clouds: [0.35, 0xffffff, 0xb4c6d8] },
+        po: { zenith: 0x4f8fd0, horizon: 0xecd6ac, density: 0.00032, sun: [0xfff4e0, 2.5], ambient: [0xe2e4e8, 0xa89070, 1.36], clouds: [0.15, 0xfff7e6, 0xc9b79a] },
+        le: { zenith: 0x3f7fa8, horizon: 0xc2d6c4, density: 0.00049, sun: [0xf4f2c4, 2.0], ambient: [0xcfe6c0, 0x4d6a3c, 1.30], clouds: [0.55, 0xf2f7e8, 0x8fa58c] },
+        ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00051, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.47], clouds: [0.6, 0xffffff, 0xb8c4d2] },
+        onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.00038, sun: [0xffeedc, 2.2], ambient: [0xd6d8de, 0x6e625a, 1.32], clouds: [0.45, 0xf2e6dc, 0x94867e] },
       },
     },
     // what stands on the ground: rocks, trees, large plants (src/js/world/props.js; placed by tools/matanui/06_scatter.py,
@@ -848,7 +848,7 @@ export const CONFIG = {
     // `sway`: metres the wind moves a leaf.
     props: {
       near: [48, 140], plants: 60, refresh: 6, overlap: 10, capacity: [192, 1024],
-      far: 1300, keep: 1.25, block: 4, farLight: [0.5, 0.72],
+      far: 1700, keep: 1.25, block: 4, farLight: [0.5, 0.72],
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12],
       stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown'],
@@ -858,7 +858,7 @@ export const CONFIG = {
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
     // blocks of `block` height samples; the sea is one plane `seaSize` m across around the viewer
     water: {
-      seaSize: 16000, block: 64,
+      seaSize: 30000, block: 64,
       sea: { shallow: 0x3fc1b8, deep: 0x0c3f6e, foam: 0xf4fbff, clarity: 0.22 },
       fresh: { shallow: 0x5fb0a0, deep: 0x1d4f5c, foam: 0xeaf6f2, clarity: 0.35 },
       lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0 },

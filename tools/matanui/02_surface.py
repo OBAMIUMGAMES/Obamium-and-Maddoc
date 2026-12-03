@@ -26,6 +26,8 @@ import world as W
 import layout as L
 import fields as F
 
+K, V = W.GROW, W.RISE          # the island's growth since its first build: lengths of geography, heights (world.py)
+
 # id, name, mean colour (sRGB) of its texture (the previews and the in-game map use it). The dark grounds
 # (jungle floor, mud, basalt, crust) are kept lighter than the real thing: under the game's exposure their true
 # values read as black, in shadow above all.
@@ -59,7 +61,7 @@ def sun_vector():
     return np.array([np.sin(az) * np.cos(el), np.sin(el), -np.cos(az) * np.cos(el)])
 
 
-def bake_shadow(h, reach_m=520.0):
+def bake_shadow(h, reach_m=520.0 * W.GROW):
     """Sun visibility per sample, 0 (in shadow) .. 1: marched toward the sun over the height field."""
     sx, sy, sz = sun_vector()
     hor = np.hypot(sx, sz)
@@ -89,12 +91,12 @@ def main():
     gz, gx = np.gradient(h, W.CELL)
     slope = np.degrees(np.arctan(np.hypot(gx, gz)))
     d = np.maximum(sd, 0)
-    r_m = F.dist_point(*L.MANGAI['at'])
+    r_m = T['mangai_d'].astype(np.float64)
     d_water = ndi.distance_transform_edt(~water_mask) * W.CELL
     d_lava = ndi.distance_transform_edt(~lava_mask) * W.CELL
     gxw, gzw = W.grid_xz()
     # nothing of Ko-Wahi's snow lies on the Mangai's hot cone: there its share of the ground is Ta-Wahi's
-    hot = 1 - F.smoothstep(150, 330, r_m)
+    hot = 1 - F.smoothstep(150 * K, 330 * K, r_m)
     w['ta'], w['ko'] = w['ta'] + w['ko'] * hot, w['ko'] * (1 - hot)
 
     S = np.zeros((len(MATERIALS),) + h.shape)          # each material's claim on each sample
@@ -107,7 +109,7 @@ def main():
 
     # Po-Wahi: dune sand on the flats, bare sandstone on anything steep and on the mesa tops' edges
     c = steep(24, 36)
-    dune_zone = F.smoothstep(-60, 120, gxw - W.map_to_world(520, 0)[0]) * F.smoothstep(40, -160, gzw - W.map_to_world(0, 120)[1])
+    dune_zone = T['dunes'].astype(np.float64)                 # the Motara's dunes (step 1)
     stony = F.smoothstep(0.52, 0.7, patch(201, 120)) * (1 - dune_zone * 0.85)
     claim('sandstone', w['po'] * np.maximum(c, stony * 0.3))            # bare rock on the faces; on the flats only here and there
     claim('sand_dune', w['po'] * (1 - c) * (1 - stony * 0.3))
@@ -123,14 +125,14 @@ def main():
     claim('grass', w['ga'] * (1 - c))
     # Le-Wahi: the jungle floor, mud where it is low and wet, mossy brown rock
     c = steep(34, 46)
-    wet = np.maximum(F.smoothstep(4.2, 2.6, h), F.smoothstep(14, 3, d_water)) * F.smoothstep(0.3, 0.6, patch(203, 40) + F.smoothstep(4.2, 2.4, h) * 0.5)
+    wet = np.maximum(F.smoothstep(4.2, 2.6, h), F.smoothstep(18, 4, d_water)) * F.smoothstep(0.3, 0.6, patch(203, 40) + F.smoothstep(4.2, 2.4, h) * 0.5)
     claim('rock_brown', w['le'] * c)
     claim('mud', w['le'] * (1 - c) * wet)
     claim('jungle_floor', w['le'] * (1 - c) * (1 - wet))
     # Ta-Wahi: ash on the flats, basalt on the faces and in sheets, crust beside the lava
     c = steep(26, 38)
     sheet = F.smoothstep(0.48, 0.66, patch(204, 80))
-    crust = np.maximum(F.smoothstep(16, 5, d_lava), F.smoothstep(120, 40, r_m) * 0.8)
+    crust = np.maximum(F.smoothstep(22, 7, d_lava), F.smoothstep(120 * K, 40 * K, r_m) * 0.8)
     claim('lava_crust', w['ta'] * crust)
     claim('basalt', w['ta'] * (1 - crust) * np.maximum(c, sheet * 0.85))
     claim('ash', w['ta'] * (1 - crust) * (1 - np.maximum(c, sheet * 0.85)))
@@ -142,15 +144,15 @@ def main():
     claim('snow', w['ko'] * (1 - c) * (1 - scoured))
 
     # the snowline: above it snow lies on anything gentle enough, whoever's region it is; never on the Mangai's hot cone
-    snowline = 150 + F.fbm(206, 200, 3) * 26
-    cold = F.smoothstep(snowline - 14, snowline + 14, h) * F.smoothstep(300, 430, r_m)
+    snowline = (150 + F.fbm(206, 200, 3) * 26) * L.IHU['height'] / 345.0      # (it rises with the mountain: about 0.43 of its height)
+    cold = F.smoothstep(snowline - 22, snowline + 22, h) * F.smoothstep(300 * K, 430 * K, r_m)
     lie = 1 - F.smoothstep(50, 62, slope)
     S *= (1 - cold * 0.96)[None]
     claim('snow', cold * lie * 0.96)
     claim('rock_alpine', cold * (1 - lie) * 0.96)
 
     # shores: the beach by region (sand; black sand in Ta-Wahi; shingle on the reef coast; ice in Ko-Wahi)
-    reach = F.lerp(26, 70, G) * (1 + F.fbm(207, 60, 2) * 0.25)
+    reach = F.lerp(32, 90, G) * (1 + F.fbm(207, 60, 2) * 0.25)
     beach = F.smoothstep(reach, reach * 0.4, d) * F.smoothstep(F.lerp(3.0, 4.4, G), 1.5, h) * (1 - F.smoothstep(22, 34, slope))
     jungle_shore = F.smoothstep(0.35, 0.6, patch(208, 150)) * 0.6          # much of Le-Wahi's shore is mud under the trees, not sand
     sandy = w['ga'] + w['le'] * (1 - jungle_shore) + w['po']
@@ -161,7 +163,7 @@ def main():
     claim('gravel', beach * 0.97 * w['onu'])
     claim('ice', beach * 0.97 * w['ko'])
     # river and lake margins: gravel (mud in the jungle)
-    margin = F.smoothstep(5.5, 1.5, d_water) * (1 - cold)
+    margin = F.smoothstep(7.0, 2.0, d_water) * (1 - cold)
     S *= (1 - margin * 0.9)[None]
     claim('gravel', margin * 0.9 * (1 - w['le']))
     claim('mud', margin * 0.9 * w['le'])
@@ -184,21 +186,21 @@ def main():
 
     # ---------------- tint: slow colour variation, neutral 128 ----------------
     tone = 1 + F.fbm(401, 240, 3) * 0.10 + F.fbm(402, 46, 2) * 0.06
-    hollow = np.clip((F.blur(h, 14) - h) / 5.0, -1, 1)              # + in hollows, - on crests
+    hollow = np.clip((F.blur(h, 18) - h) / 6.0, -1, 1)              # + in hollows, - on crests
     tone *= 1 - 0.16 * np.clip(hollow, 0, 1) + 0.07 * np.clip(-hollow, 0, 1)
-    damp = F.smoothstep(16, 2, d_water) * (1 - cold)
+    damp = F.smoothstep(20, 3, d_water) * (1 - cold)
     tone *= 1 - 0.22 * damp
-    scorch = F.smoothstep(26, 4, d_lava)
+    scorch = F.smoothstep(34, 5, d_lava)
     tint = np.stack([tone * (1 + 0.20 * scorch), tone * (1 - 0.06 * scorch - 0.02 * damp), tone * (1 - 0.14 * scorch + 0.03 * damp)], -1)
     # warm / cool drift by region: bleached warm crests in the desert, blue hollows in the snow, deep green in the jungle
     warm = F.fbm(403, 130, 2)
     tint[..., 0] *= 1 + 0.05 * warm * (w['po'] + w['onu'] + w['ta'])
     tint[..., 2] *= 1 - 0.05 * warm * (w['po'] + w['onu'] + w['ta']) + 0.07 * np.clip(hollow, 0, 1) * w['ko']
     tint[..., 1] *= 1 + 0.06 * F.fbm(404, 90, 2) * (w['le'] + w['ga'])
-    tint = ndi.gaussian_filter(tint, (1.5, 1.5, 0), mode='nearest')   # (a 2 m plan sample is a tall stripe on a cliff: nothing finer than a few metres)
+    tint = ndi.gaussian_filter(tint, (1.1, 1.1, 0), mode='nearest')   # (a 2 m plan sample is a tall stripe on a cliff: nothing finer than a few metres)
     # the far view: mean colours x tint, averaged in linear light over a few metres
     lin = (np.array([c for _, _, c in MATERIALS], float) / 255.0) ** 2.2
-    macro = ndi.gaussian_filter(lin[mat] * tint ** 2.2, (1.3, 1.3, 0), mode='nearest')
+    macro = ndi.gaussian_filter(lin[mat] * tint ** 2.2, (1.0, 1.0, 0), mode='nearest')
     macro8 = np.clip(np.round(macro ** (1 / 2.2) * 255), 0, 255).astype(np.uint8)
     tint = np.clip(tint * 128, 0, 255).astype(np.uint8)
 

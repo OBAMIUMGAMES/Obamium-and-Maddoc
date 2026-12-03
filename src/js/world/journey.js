@@ -8,7 +8,8 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** The record of a place: a line of versioned JSON (a record of another version, or anything else, is nothing). */
 export const placeRecord = {
-  version: 1,
+  // 2: the island of 2026-12-03 (1.85 times the first one's size: a place kept on the first is somewhere else now)
+  version: 2,
   /** The storage key of world `id`'s record. */
   key: (id) => `toaku.journey.${id}`,
   /** @param {{x:number, y:number, z:number, facing?:number, fighter?:string}} p */

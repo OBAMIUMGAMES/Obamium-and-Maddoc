@@ -99,3 +99,10 @@ test('the kept place is read from the store, checked, and refused when the check
   assert.equal(readPlace(null, 'matanui'), null, 'a page without storage');
   assert.equal(readPlace({ getItem() { throw new Error('denied'); } }, 'matanui'), null);
 });
+
+test('a place kept for an earlier build of the island is forgotten, not carried onto the new one', () => {
+  const now = JSON.parse(placeRecord.write({ x: 100, y: 5, z: -40, facing: 1, fighter: 'toaku' }));
+  const earlier = JSON.stringify({ ...now, v: now.v - 1 });
+  assert.equal(placeRecord.read(earlier), null);
+  assert.deepEqual(placeRecord.read(JSON.stringify(now)), { x: 100, y: 5, z: -40, facing: 1, fighter: 'toaku' });
+});
