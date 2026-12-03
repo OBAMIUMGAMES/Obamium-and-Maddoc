@@ -1,6 +1,6 @@
 # MATA NUI - external assets: what has to be modelled by hand, and how
 
-**Status:** sixth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro), Ko-Wahi (with Ko-Koro), Le-Wahi (with Le-Koro) and the centre (with Kini-Nui). Onu-Wahi follows when its village is built.
+**Status:** seventh issue, 2026-12-04: every region: Ta-Wahi, Ga-Wahi, Po-Wahi, Ko-Wahi, Le-Wahi, the centre (Kini-Nui) and Onu-Wahi (with Onu-Koro and the Great Mine).
 **Reads with:** `MATA_NUI_WORLD_BIBLE.md` (section 9.3 lists every unresolved asset and what reference is missing),
 `MATA_NUI_DEVELOPMENT_REPORT.md` (what is built), `tools/matanui/kits/README.md` (the kit file contract).
 
@@ -414,13 +414,64 @@ middle. It needs what Onu-Koro needs first: ground under the terrain, darkness a
 | The collapsed bridge and the rockslide of the 2001 approach | "Where each stage lies [UNKNOWN]" |
 | The crossroads, the film's cone-shaped temple | 2003: not on the baseline |
 
-## 9. Onu-Wahi (to be specified when its village is built)
+## 9. Onu-Wahi
 
-One line now, from bible 9.3; the full table of section 3 is written when the site's kit is.
+Onu-Koro is built (report 3.13) under the ground: the cavern, its dwellings, columns, lightstones and stream, the
+way in from Tiro Canyon and the Great Mine. Heights are metres over the sea; the cave's floor is at 4.47 m.
 
-| Region | Asset | Anchor (x, z; ground) | Blocked by |
+### ON-01 Onu-Suva
+
+| | |
+|---|---|
+| Blocked by | **Reference**: look unknown (bible 5.6) |
+| What the sources give | "a large hut with a shrine in front of it" in the 2001 game; a plaza with the Onu-Suva |
+| Place kept for it | Before the Turaga's hut, south of the stream: (-634.0, -731.6), a circle of 5.5 m kept clear at the south way's end |
+| Size | As TA-01: at most 6 m across and 4.5 m high, six Kanohi about 0.9 m high |
+
+### ON-02 The Great Hall, the Great Takara pit, the race track
+
+| | |
+|---|---|
+| Blocked by | **Reference**: the texts name them; nothing shows them |
+| Place kept | None is built over: the cavern's west half between the west way and the south wall is open floor with columns, about 60 by 50 m round (-700, -770) |
+| Size | A hall front a fighter passes: at least 6 by 7.5 m of door; a pit about 12 m across |
+| Budget | 3,000 / 1,000 / 250 triangles each; material `cave` (the game shows it by lamp light: colours as seen, no lighting of its own) |
+
+### ON-03 The lift, as a thing that moves
+
+Built: its platform, hung under a timber gantry at the top ring's level, and a gangway to it (kit `mine_a`): one
+can walk onto it; it does not go down. It needs what Le-Koro's lift needs (LE-01): a deck whose top changes with
+time and carries who stands on it. Its true look is one thumbnail 185 pixels wide: a round platform with figures.
+
+### ON-04 The Great Sundial and the way down to Mangaia
+
+"In the Great Mine a disk lies planted into the ground", 18 sections, a way down beneath it. Size and light
+unknown. Place kept: the shaft's foot, which is darkness 30 m under the ring. With KN-04.
+
+### ON-05 The other mouths and the long tunnels
+
+| Mouth | What the sources give | Place | State |
 |---|---|---|---|
-| Onu-Wahi | Onu-Koro's Great Hall front, the Great Mine's lift, the Great Sundial, Onu-Suva; Onu-Kini | (-592.0, -843.6; underground) | Reference |
+| Onua's landing, the cove | "made his way to Onu-Koro across the reef" | The cove at about (-731, -1062) | Not dug |
+| The pass to Ko-Koro | 2003: "a small tunnel entrance dug out of an icy mountainside" | On `onu_ko`, south of the cavern | Not dug |
+| To Le-Koro and Ta-Koro | The Le-Koro Highway; the tunnel signed "TA-ONU-LE-KORO" | In the cavern's wall at bearings 148 and 250 degrees | Two bays shut with stone and timber (`barricade_a`): a decision (bible 9.4 no. 6) |
+
+A dug tunnel is layout work, not an asset: `09_structures.py` lays lengths of `tunnel_a` along a line and the
+ground rules take the floor as a deck under the ground. A mouth needs a porch of its region's stone.
+
+### ON-06 The Cavern of Light
+
+A side cave "behind a lava flow that a pump clears"; the thumbnail shows dark columns, yellow-green points and a
+cyan band. Position unknown. Not built.
+
+### ON-07 Not placed
+
+| Asset | Why |
+|---|---|
+| Ussal crabs, at the mouth and in the stable | Creatures: not an environment asset. The stable is built (`stable_a`), empty |
+| The 2003 film's garden (kiosks, paired lanterns, terraced plots) | 2003 concept art: not on the baseline (bible 5.6, do not) |
+| Onu-Kini | The map marks it underground, east of the village, where three regions meet. Look unknown |
+| The mine's true machinery | Built plain and said so: gantry, winches, carts, ladders, tool racks are this project's (bible D-42) |
 
 ## 10. What is NOT in this list
 
@@ -430,5 +481,6 @@ One line now, from bible 9.3; the full table of section 3 is written when the si
 Everything a kit builds: walls, gates, pylons, huts, pillars, braziers, bridge platforms, decks, stairs, plain
 houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces,
 sheets and spikes of ice, ice huts, a vaulted passage, trees that carry a village, woven decks, rope walkways and rails,
-beehive huts, vines, a frame of chimes, a temple's platform and stair, leaning pillars, a plain bridge. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
+beehive huts, vines, a frame of chimes, a temple's platform and stair, leaning pillars, a plain bridge, a cavern, its
+columns and stalactites, earth huts, lightstones on posts, tunnels, a mine's terraces and gear, Lightvine. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
 header says which is which.

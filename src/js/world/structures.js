@@ -31,7 +31,7 @@
  * decks to walk on.
  */
 import * as THREE from 'three';
-import { mergeSite, siteLevel, groundObstacle, groundDeck } from './structuresData.js';
+import { mergeSite, siteLevel, groundObstacle, groundDeck, lampLight } from './structuresData.js';
 
 const LIT = ['stone', 'fibre', 'earth', 'paint'];        // (these take and throw the sun's shadows)
 
@@ -305,21 +305,8 @@ export function createStructures(o) {
     stats.drawn = drawn; stats.triangles = triangles;
   }
 
-  /**
-   * How much lamp light reaches (x, y, z) under the ground, 0..1: each lamp gives its full light beside it and
-   * none at its reach; together no more than 1.
-   */
-  function lightAt(x, y, z) {
-    let sum = 0;
-    for (let i = 0; i < lamps.length; i++) {
-      const l = lamps[i], dx = x - l[0], dy = y - l[1], dz = z - l[2], d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 >= l[3] * l[3]) continue;
-      const k = 1 - Math.sqrt(d2) / l[3];
-      sum += k * k;
-      if (sum >= 1) return 1;
-    }
-    return sum;
-  }
+  /** How much lamp light reaches (x, y, z) under the ground, 0..1 (structuresData.js lampLight). */
+  const lightAt = (x, y, z) => lampLight(lamps, x, y, z);
 
   function dispose() {
     for (const site of sites) clear(site);

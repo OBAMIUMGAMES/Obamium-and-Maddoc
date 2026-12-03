@@ -23,7 +23,7 @@ ROOF_EDGE, ROOF_RISE = 15.5, 9.0   # the roof's height over the floor at the wal
 #   mine: east, to the Great Mine; the tunnel leaves due east
 DOORS = {'in': (20.0, (0.0, -1.0)), 'mine': (95.0, (1.0, 0.0))}
 BAY = 11.0                     # the straight stretch of wall a door stands in
-CLOSED = (172.0, 250.0)        # bearings of the two barricaded mouths (the long tunnels to Le-Koro and Ta-Koro: not dug here)
+CLOSED = (148.0, 250.0)        # bearings of the two barricaded mouths (the long tunnels to Le-Koro and Ta-Koro: not dug here)
 # The Great Mine (the one thumbnail: a round shaft with ring terraces and a lift platform at its middle): a round
 # chamber `tunnel` m east of the mine door; its top ring is walked on, `ring` m wide; inside it the terraces step
 # down ((their inner radius, their depth), ...) to the shaft; the lift's platform hangs at the top ring's level.
@@ -31,7 +31,7 @@ MINE = {'tunnel': 44.0, 'r': 25.0, 'ring': 7.0, 'steps': ((18.0, -3.2), (12.5, -
 TUNNEL_W, TUNNEL_H = 7.0, 7.6  # a tunnel's clear width at its floor, and its clear height (a fighter of 5.2 m passes)
 PLAZA = (0.0, 12.0, 26.0)      # the plaza: its middle and its radius (clear ground to fight on)
 PATH_W = 6.0
-STREAM_W = 1.8
+STREAM_W = 1.3
 # the stream: out of the west wall, south of the plaza, into the east wall (the thumbnail's thin turquoise line
 # across the middle ground; that it is a stream is this project's reading)
 STREAM = [(-131.0, 38.0), (-84.0, 54.0), (-46.0, 47.0), (-10.0, 57.0), (28.0, 50.0), (64.0, 60.0), (98.0, 47.0), (132.0, 40.0)]

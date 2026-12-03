@@ -96,7 +96,7 @@ const SHOTS = [
       { label: 'from the canyon into the tunnel', from: { gate: [26, 0] }, look: { gate: [-200, 0] }, seconds: 24, shot: 'walk-into-the-tunnel' },
       { label: 'in the cavern from the door to the plaza', from: [33, -88], look: [4, 6], seconds: 18, shot: 'walk-to-the-plaza' },
       { label: 'in the cavern straight at its wall', from: [0, -40], look: [0, -400], seconds: 12, shot: 'walk-at-the-cavern-wall' },
-      { label: 'on the mine ring straight at the shaft', from: [163, 22], look: [182, 10], seconds: 5, shot: 'walk-at-the-shaft' },
+      { label: 'on the mine ring straight at the shaft', from: [176, -11], look: [182, 10], seconds: 5, shot: 'walk-at-the-shaft' },
       { label: 'from the tunnel back out into the canyon', from: { gate: [-40, 0] }, look: { gate: [200, 0] }, seconds: 12, shot: 'walk-out-into-the-canyon' },
     ];
     for (const leg of legs) {

@@ -1,7 +1,7 @@
 // Villages and landmarks as data (src/js/world/structuresData.js): where a piece's points go, what a site is at a distance.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placePoint, mergeSite, siteLevel, groundObstacle, groundDeck } from '../../../src/js/world/structuresData.js';
+import { placePoint, mergeSite, siteLevel, groundObstacle, groundDeck, lampLight } from '../../../src/js/world/structuresData.js';
 import { Ground } from '../../../src/js/world/ground.js';
 import { makeWorld } from './fixture.mjs';
 
@@ -115,4 +115,14 @@ test('what stands on a deck is solid from its own foot: a body on the ground und
   assert.equal(g.obstacleTop(0, 0, 5), -Infinity);
   assert.equal(g.obstacleTop(0, 0, 26), 32);
   assert.equal(g.obstacleTop(0, 0), 32, 'asked without a height, everything counts as before');
+});
+
+test('lamp light under the ground: full beside a lamp, none at its reach, never more than all of it', () => {
+  const lamps = [[0, 4, 0, 10], [30, 4, 0, 10]];
+  assert.equal(lampLight(lamps, 0, 4, 0), 1);
+  assert.ok(Math.abs(lampLight(lamps, 5, 4, 0) - 0.25) < 1e-9, 'half way to its reach: a quarter');
+  assert.equal(lampLight(lamps, 10, 4, 0), 0, 'at its reach');
+  assert.equal(lampLight(lamps, 15, 4, 0), 0, 'between two lamps too far apart');
+  assert.equal(lampLight(lamps, 0, 20, 0), 0, 'height counts');
+  assert.equal(lampLight([[0, 0, 0, 10], [1, 0, 0, 10], [0, 0, 1, 10]], 0.5, 0, 0.5), 1, 'three together are not more than light');
 });

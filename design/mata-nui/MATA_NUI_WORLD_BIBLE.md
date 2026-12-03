@@ -1283,6 +1283,18 @@ underground material set exists yet.
   Reserve both; block out only.
 - Surface: bare rocky peninsulas with shingle; reef islets offshore; a real beach in Onua's landing cove (D-21).
 - Streaming: the PDF brief asks to "Stream caves separately without rendering the surface above them."
+- **As built (2026-12-04, D-42, D-43; the development report's 3.13 has the table).** A cavern of 250 by 200 m,
+  its floor at 4.5 m and its roof 15 to 25 m over it, under 12 m and more of rock, its middle 57 m south-west of
+  the layout's point (the nearest place the rock is thick enough). One way in is dug: a post and lintel doorway
+  in the headwall at the west end of Tiro Canyon, where the 2001 game has its tunnel mouth from Po-Wahi, and 166
+  m of level tunnel with one turn; no portal, no loading. In the cavern: 69 dwellings (domes carved from earth
+  with round glowing doorways: round the plaza, along its ways, 27 of them built into the wall), the Turaga's hut
+  with two lightstones on pikes before it, a stable, three market stalls, 27 columns from floor to roof, 63
+  stalactites with lightstones, 30 lightstones on posts, a stream, cobbled ways and a plaza of 26 m. East of it,
+  by a tunnel with cart rails, the Great Mine: a round chamber, a ring to walk, three terraces down to the
+  shaft, the lift's platform under a gantry. Lightvine grows in the tunnels and by the stream (D-43). Not built:
+  the mouths at the cove and on the pass, the long tunnels (two barricaded mouths stand for them), Onu-Suva, the
+  Great Hall, the Takara pit, the Great Sundial, the Cavern of Light: `MATA_NUI_EXTERNAL_ASSETS.md` ON-01 to ON-07.
 
 **Open questions.**
 
@@ -1768,9 +1780,9 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | 19 | Fau Swamp at ground level | Text | Any image; the carnivorous plants |
 | 20 | Ko-Koro gate, crevasse crossing, ice roof | Text; one screen of the plaza. The village is built on a plan of our own (D-39): open to the sky, the gate a gap, no crevasse yet | The gate; the block of ice from outside; rooms cut in the glacier |
 | 21 | Gate of Ice | A stray text fragment | Everything |
-| 22 | Onu-Koro cavern | One dark thumbnail; text | Plan; the Great Hall, the Takara pit, the bazaar, the stable, the race track |
+| 22 | Onu-Koro cavern | One dark thumbnail; text. Built on a plan of our own (D-42) | Plan; the Great Hall, the Takara pit, the bazaar, the stable, the race track |
 | 23 | Tunnel mouths, all | Two short descriptions, one of them 2003 | Position and look of each |
-| 24 | Great Mine, Great Sundial, Cavern of Light | Two thumbnails; text | Machinery, the lift, the sundial, the pump; where they lie |
+| 24 | Great Mine, Great Sundial, Cavern of Light | Two thumbnails; text. The mine is built from its thumbnail, its gear ours (D-42); the sundial and the Cavern of Light are not | Machinery, the lift, the sundial, the pump; where they lie |
 | 25 | Kini-Nui temple | Two thumbnails; text that disagrees with them. Built as the thumbnail shows it, its floor crowned half a metre for the text's dome (D-41) | The true form, step count, pillar shape, the Suva-Kaita |
 | 26 | Amaja-Nui, giant head, bridge, waterfall | Text. The bridge is built as plain masonry (D-41); the fall is the stream's own surface | Their look, and whether they belong to 2001 |
 | 27 | Mangaia | Text | Everything |
@@ -1787,12 +1799,12 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 3. Lava Falls, a 2003 item, stays on a 2001 island (D-13). Confirm.
 4. Le-Koro: make the ground under the village wet, as the sources say (5.4)? Built over the marsh as it lies, pools and all (D-40). Is the ramp acceptable until the lift can be modelled?
 5. Ko-Koro: full roof, half roof or open (K-5)? Built open, as the 2001 screen shows it (D-39).
-6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)?
-7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)?
+6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)? Barricaded for now (D-42).
+7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)? Built 57 m south-west of the layout's point, where the rock allows (D-42).
 8. Kini-Nui: platform or dome (N-3)? Built as the thumbnail's platform, its floor crowned half a metre, on the
    stream's north bank looking south (D-41). Are the Amaja-Nui and the giant head part of the 2001 site? The
    south bank is kept empty for them.
-9. Underground plants: Lightvine and the film's garden, or none (F-2)?
+9. Underground plants: Lightvine and the film's garden, or none (F-2)? Lightvine: yes, by the owner's word (D-43). The garden: not built.
 10. Po-Koro's position once the full map can be seen (P-1).
 11. The working sizes of 3.5: door, hut, 25 m clear floor (D-20).
 12. Rename the `ev` level `canon` in `layout.py` (D-15).
@@ -1848,3 +1860,5 @@ flagged for review. Every row is [DESIGN].
 | D-39 | 2026-12-03 | Ko-Koro is an enclosure of tall ice sheets in two rows, open to the sky as the 2001 screen shows it. It has two ways in, as the texts have it: the gate toward the gully the Le-Wahi way climbs, left as a gap because its look is unknown, and a vaulted passage beside the Sanctum where the northern way arrives, standing for the "tunnel that led from the Sanctum to the Drifts". The Sanctum is turned 19 degrees off the gate's line so that the back way passes beside its terrace. Terraces and stair flights are walked on as turned box decks | Two routes reach the village from opposite sides and the texts give two entrances: a single gate would have sent one of them 250 m round the ring. The roof is the owner's to decide (9.4 no. 5). No crevasse is cut yet: terrain work (report, section 0) | TL |
 | D-40 | 2026-12-03 | Le-Koro is a plaza and five lesser decks at one height, 24 m over the marsh, among twelve trees of 56 to 70 m; huts both stand on the decks and hang under them. The way up is a ramp winding round the great tree: an invention of this project, built so that a fighter can walk up, and named as such wherever it is described. Decks have a thickness one walks under; what stands on a deck is solid from its own foot | The texts give platforms, beehive huts that dangle, and a lift "carved out of large pods and attached to long vines" whose look is unknown; the screen shows huts that seem to stand. A village nobody can reach is not a place in a game: the ramp is the smallest honest answer until the lift exists (it also needs a deck that moves) | TL |
 | D-41 | 2026-12-03 | Kini-Nui is built as the thumbnail shows it: a flat-topped platform with sloping sides, a wide front stair, four cleft pillars leaning outward beyond its corners, the front pair taller. Its floor swells half a metre toward its middle. It stands on the north bank of its stream and looks south across it; a plain masonry bridge crosses the stream on its line. The Suva-Kaita, the Amaja-Nui, the giant head and Mangaia are not built | A picture of the platform is in hand and the text's "broad, flattened dome" is shown nowhere; half a metre of crown over 28 m contradicts neither (5.7's brief). From the south the temple has Mount Ihu behind it, as both pictures have it ("mountains behind, grass in front"; "snow slopes to the north"): first laid out on the south bank looking north, it had only sky behind it. The texts give the bridge ("A bridge joins the upper and lower areas") and no body crosses the stream's cut without one; nothing shows it, so it is plain. Owner to confirm platform or dome (9.4 no. 8) | TL |
+| D-42 | 2026-12-04 | Onu-Koro is a true cavern under the terrain, walked into without a portal: a doorway in the headwall at the west end of Tiro Canyon, a level tunnel with one turn, the cavern, and the Great Mine beyond it. A cave is a set of floors under the ground: the rock is wherever the floor is not; deep inside nothing of the surface is drawn; the rock is lit by nothing but its lamps. The village is dense (69 dwellings) and lit by lightstones on posts, in doorways and in stalactites. The mine follows its thumbnail (ring terraces, a platform at the middle); its gantry, winches, carts, ladders and racks are ours. The other mouths and the long tunnels are not dug: two barricades stand for them | The sources give the cavern, its columns, huts, lightstones, stream and paths, a single lift down a shaft, and a tunnel mouth where "the sands give way to the rocks" on the Po-Wahi side; the canyon's floor lies at the height a level tunnel needs. No source gives a plan, a size or any equipment. The owner asked on 2026-12-04 for the mine, mining gear and a settlement that reads as lived in | TL |
+| D-43 | 2026-12-04 | Lightvine grows in Onu-Wahi's tunnels and by the cavern's stream: clumps of blue glowing tubular stems with serrated leaves and small flowers, sparingly (24 clumps) | One wiki puts it "on the ground of the tunnels of Onu-Wahi"; another puts it in a later place (8.9). The owner asked for it on 2026-12-04, "where appropriate": the tunnels are what the source names; the stream is ours | Owner |

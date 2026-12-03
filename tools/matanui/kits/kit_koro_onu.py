@@ -172,7 +172,7 @@ def cavern(seed):
     for k in range(n):
         b.tri(rings[3][k], rings[3][(k + 1) % n], top, ROCK_BLACK, 'cave')
     # the stream: a thin line of water that gives a little light of its own (the thumbnail's turquoise line)
-    ribbon(b, P.STREAM, P.STREAM_W / 2, 0.05, TEAL * 0.5, 'glow', step=6.0, mid=TEAL_HOT * 0.8)
+    ribbon(b, P.STREAM, P.STREAM_W / 2, 0.05, TEAL * 0.3, 'glow', step=6.0, mid=TEAL_HOT * 0.5)
     ribbon(b, P.STREAM, P.STREAM_W / 2 + 0.9, 0.025, ROCK_BLACK * 1.6, 'cave', step=6.0)          # its wet banks
     # the cobbled ways and the plaza: flagstones (coursed), a hand above the floor
     for name, line in P.paths().items():

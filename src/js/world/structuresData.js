@@ -96,6 +96,22 @@ export function groundObstacle(o, groundY) {
  * @param {object} d the deck as laid out: { shape: 'box', x, z, hx, hz, yaw, top, rise?, rail?, thick?, id } or a disc or a path
  * @returns {object} a new object for a box, `d` itself otherwise
  */
+/**
+ * How much lamp light reaches (x, y, z) under the ground, 0..1: each lamp ([x, y, z, reach]) gives its full light
+ * beside it and none at its reach; together no more than 1.
+ */
+export function lampLight(lamps, x, y, z) {
+  let sum = 0;
+  for (let i = 0; i < lamps.length; i++) {
+    const l = lamps[i], dx = x - l[0], dy = y - l[1], dz = z - l[2], d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= l[3] * l[3]) continue;
+    const k = 1 - Math.sqrt(d2) / l[3];
+    sum += k * k;
+    if (sum >= 1) return 1;
+  }
+  return sum;
+}
+
 export function groundDeck(d) {
   return d.shape === 'box' ? { ...d, yaw: -(d.yaw || 0) } : d;
 }

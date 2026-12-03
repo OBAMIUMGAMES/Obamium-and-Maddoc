@@ -50,6 +50,8 @@ model is sized over (`MODELS` in `06_scatter.py`).
 
 ## Architecture kits (`kit_koro_*.py`, `kit_kini_nui.py`, built with `arch.py`)
 
+(Onu-Koro's, `kit_koro_onu.py`, is made to a plan it shares with the layout: `plan_onu.py`. Its cavern is one model.)
+
 A village's pieces (walls, gates, huts, bridge platforms, floating leaves, domes, rocks of a ring) follow the same
 file contract with these differences:
 
@@ -71,6 +73,7 @@ file contract with these differences:
   | `paint` | the colour as given | rgb: the colour |
   | `glow` | light of its own: windows, flames, fire-lit doorways; shown as it is | rgb: the light's colour; a: how much the vertex sways (a flame's tip) |
   | `halo` | light thrown on what is behind it: a torch's on its wall, a brazier's on the ground; added to the picture | rgb: the light (black is none) |
+  | `cave` | rock under the ground: textured and coursed as stone, but lit by nothing | rgb: the rock as lamp light shows it; a: how much it is coursed |
 
   Which ground texture breaks a kit's `stone`, `fibre` and `earth` is set per kit in `CONFIG.matanui.structures`.
 - One-sided, except what `Build.quad2` makes (a leaf, a pennant: its back is a second face). A face wound the

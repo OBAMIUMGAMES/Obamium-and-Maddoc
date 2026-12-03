@@ -1397,10 +1397,12 @@ def onu_koro(h, placed):
     ring_in = M['r'] - M['ring']
     ang = np.linspace(0, 2 * np.pi, 40)                                # the ring: a floor with a hole (out round, back round the hole)
     ring = [[round(mw[0] + np.cos(a) * M['r'], 2), round(mw[1] + np.sin(a) * M['r'], 2)] for a in ang] + [[round(mw[0] + np.cos(a) * ring_in, 2), round(mw[1] + np.sin(a) * ring_in, 2)] for a in ang[::-1]]
-    site.decks.append({'shape': 'poly', 'outline': ring, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_ring'})
+    site.decks.append({'shape': 'poly', 'outline': ring, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'rail': True, 'id': 'onu_mine_ring'})
     site.decks.append({'shape': 'box', 'x': round(mw[0] + (ring_in + M['lift']) / 2, 2), 'z': round(mw[1], 2), 'hx': round((ring_in - M['lift']) / 2 + 0.8, 2), 'hz': M['gang'] / 2 - 0.2, 'yaw': 0.0,
-                       'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_gangway'})
-    site.decks.append({'shape': 'disc', 'x': round(mw[0], 2), 'z': round(mw[1], 2), 'r': M['lift'] - 0.2, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_lift'})
+                       'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'rail': True, 'id': 'onu_mine_gangway'})
+    site.decks.append({'shape': 'disc', 'x': round(mw[0], 2), 'z': round(mw[1], 2), 'r': M['lift'] - 0.2, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'rail': True, 'id': 'onu_mine_lift'})
+    # the terraces and the shaft: nobody walks there (the ring is railed), but it is air, not rock, to the camera
+    site.decks.append({'shape': 'disc', 'x': round(mw[0], 2), 'z': round(mw[1], 2), 'r': ring_in, 'top': round(FLOOR + M['steps'][0][1], 2), 'under': True, 'roof': 13.0, 'dark': 1.0, 'id': 'onu_mine_pit'})
     for a in np.linspace(0, 2 * np.pi, 7, endpoint=False) + 0.45:
         site.lights.append([mw[0] + np.cos(a) * (M['r'] - 3), FLOOR + 4.0, mw[1] + np.sin(a) * (M['r'] - 3), 16.0])
     site.lights.append([mw[0], FLOOR + 3.0, mw[1], 14.0])

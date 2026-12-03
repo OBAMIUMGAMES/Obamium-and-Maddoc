@@ -4,41 +4,33 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-03, eighth issue (Kini-Nui built on its stream's north bank, before the mountains; a
-crowned floor in the ground rules). Earlier the same day: the island rebuilt at the owner's scale, rocks and
-vegetation as systems inside a frame budget, the scale study (second issue), the world map (third issue), the
-structures system and Ta-Koro (fourth issue), Ga-Koro and Po-Koro with the two checks that need no browser
-(fifth issue), Ko-Koro (sixth issue), Le-Koro and the ground rules for a village above the ground (seventh
-issue).
+Last update: 2026-12-04, ninth issue (Onu-Koro built under the ground, with the Great Mine and the way in from
+Tiro Canyon; caves in the ground rules and in the drawing). Earlier: the island rebuilt at the owner's scale,
+rocks and vegetation as systems inside a frame budget, the scale study (second issue), the world map (third),
+the structures system and Ta-Koro (fourth), Ga-Koro and Po-Koro with the two checks that need no browser
+(fifth), Ko-Koro (sixth), Le-Koro (seventh), Kini-Nui (eighth).
 
 ## 0. Resume here
 
-**Last completed step:** Kini-Nui (section 3.12). Six sites are in the game, each from a kit of its own: the
-five surface villages (Ta-Koro, the fortress in the Lake of Fire, 3.7; Ga-Koro, twelve floating leaves on Naho
-Bay, 3.8; Po-Koro, sand domes in a closed ring of rock, 3.9; Ko-Koro, sheets of ice round a snow plaza, 3.10;
-Le-Koro, woven decks 24 m over the marsh among twelve giant trees, 3.11) and the great temple: a platform 40 m
-square with a crowned floor, its front stair, four leaning pillars and a bridge over the stream, on the north
-bank so that Mount Ihu stands behind it. Every site is walked without a browser by five body sizes
-(`tools/matanui/walkcheck.mjs`): into it by each way in, out of it in 72 directions, up its stairs and ramps,
-and not off its decks; every kit file is measured (`tools/matanui/kits/check.py`). Evidence
-`production/qa/evidence/232` to `298`.
+**Last completed step:** Onu-Koro (section 3.13). All six villages and the great temple are in the game, each
+from a kit of its own: Ta-Koro (3.7), Ga-Koro (3.8), Po-Koro (3.9), Ko-Koro (3.10), Le-Koro (3.11), Kini-Nui
+(3.12) and Onu-Koro: a cavern of 250 x 200 m under the ground with 69 dwellings, columns, lightstones and a
+stream, the Great Mine beyond it, and a way in walked without a break from the west end of Tiro Canyon. Every
+site is walked without a browser by five body sizes (`tools/matanui/walkcheck.mjs`); every kit file is measured
+(`tools/matanui/kits/check.py`). Evidence `production/qa/evidence/232` to `313`.
 
 **Next, in order:**
 
-1. The underground Onu-Koro (bible 5.6; reference `06-onu-wahi/`): a cavern of 250 x 200 m under
-   (-592.0, -843.6) with a way down. The ground rules carry levels (decks with `thick`, things solid from their
-   own `foot`) and the map has its underground layer; what does not exist is ground UNDER the terrain: a
-   cavern's floor, walls and roof as kit pieces below a surface that is not drawn there, darkness and lamps, and
-   the camera under a roof. Mangaia under Kini-Nui (KN-04) needs the same.
-2. Ko-Koro's crevasse (terrain trench and a span of ice); small ground cover; spray and mist at the falls; flag
-   poles through the Drifts.
-3. Phase 9 (every fighter, ultimate and combat on the island) and phase 10. Phase 10's measured items (4.3):
-   fresh water and lava drawn at the 3 m grid at any distance (62 000 to 67 000 triangles a frame at Ga-Koro and
-   Po-Koro); the third level of Ta-Koro and Po-Koro too rich (9 500 and 8 600 triangles), and from the island's
-   middle all five villages lie inside their lines (36 800 triangles of far villages built at Kini-Nui); nothing
-   culled behind terrain or walls; the forest at Le-Koro (173 000 triangles of trees in a frame). Then a phone
-   measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the version and the
-   APK.
+1. Phase 9: every fighter, ultimate and combat on the island, and under it (an ultimate's cinematic camera in a
+   tunnel is untested; enemies are placed nowhere yet).
+2. Phase 10. Measured items (4.3): fresh water and lava drawn at the 3 m grid at any distance (62 000 to 67 000
+   triangles a frame at Ga-Koro and Po-Koro); the third level of Ta-Koro and Po-Koro too rich; from the island's
+   middle all five surface villages lie inside their lines; nothing culled behind terrain or walls; the forest
+   at Le-Koro. Then a phone measurement, the title menu at phone sizes, regression captures of horde and VS,
+   GAME.md, the version and the APK.
+3. What is left of phases 6 and 7: Ko-Koro's crevasse; Onu-Koro's other mouths and long tunnels (ON-05) and its
+   place on the map's underground layer; small ground cover; spray and mist at the falls; flag poles through
+   the Drifts.
 
 **How to rebuild the island** (each step reads the ones before; about five minutes in all):
 
@@ -57,11 +49,12 @@ node walkcheck.mjs --strict   # every village walked by every body's size, on th
 python3 07_travel.py       # the island's measured size and walking times -> out/travel.json (a report)
 python3 05_textures.py     # only when a ground material changes -> assets/world/matanui/ground.webp (35 s)
 python3 kits/kit_rocks.py  # only when a model changes (also kit_ta, kit_ko, kit_le, kit_ga) -> assets/world/kits/
-python3 kits/kit_koro_ta.py   # a site's architecture kit (also kit_koro_ga, kit_koro_po, kit_koro_ko, kit_koro_le, kit_kini_nui) -> assets/world/kits/<kit>.glb
+python3 kits/kit_koro_ta.py   # a site's architecture kit (also kit_koro_ga, kit_koro_po, kit_koro_ko, kit_koro_le, kit_kini_nui, kit_koro_onu) -> assets/world/kits/<kit>.glb
 python3 kits/check.py ../../assets/world/kits/koro_*.glb ../../assets/world/kits/kini_nui.glb --strict   # the kit files measured: thin or turned triangles, levels, bounds
 cd ../.. && npm run build:web && npm test
 node tools/matanui/scale.cjs <out-dir>                      # the scale study's pictures, from the built game
 node tools/matanui/koroshots.cjs <out-dir> --site=<id> [--only=name,...] [--walk]   # a village from set places; --walk: the fighter walked through it on the game's controls
+node tools/matanui/caveshots.cjs <out-dir> [--only=name,...] [--walk]               # the same for Onu-Koro: under the ground, and the walk in from the canyon
 node tools/matanui/mapshots.cjs <out-dir>                   # the map screen at phone sizes, and what it shows as numbers
 node tools/matanui/shots.cjs <out-dir> <shots.json>         # any other captures of the running game
 ```
@@ -89,12 +82,12 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-41). |
+| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-43). |
 | 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
-| 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Underground not started. |
+| 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Under the ground: Onu-Koro's cavern, its tunnel and the Great Mine (3.13), as floors under the terrain. |
 | 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
-| 6 | Villages and landmarks | **Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro and Kini-Nui built** (sections 3.7 to 3.12) on the system every site uses. The underground Onu-Koro and the landmarks' structures: not started; their grounds are laid. |
+| 6 | Villages and landmarks | **All six villages and Kini-Nui built** (sections 3.7 to 3.13) on the system every site uses, Onu-Koro under the ground. The landmarks' structures (telescope, Kini, quarry statues and the rest): not started; they wait for hand-made assets. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
 | 8 | World map | Done for the surface (section 3.6). Its underground layer shows only what is reserved below: there are no caverns to chart yet. |
 | 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
@@ -316,8 +309,8 @@ changes none of this: the rings are in metres around the camera and the data is 
 
 ### 3.4 Locations
 
-"Terrain" means the landform exists in the height field. Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro and Kini-Nui have their structures (sections
-3.7 to 3.12); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
+"Terrain" means the landform exists in the height field. The six villages and Kini-Nui have their structures (sections
+3.7 to 3.13); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
 what each is worth.
 
 | Place | Terrain today | Evidence for the position | Still missing |
@@ -344,7 +337,7 @@ what each is worth.
 | Po-Wahi Quarry | A walled yard 190 m across, 22 m deep, one mouth | text (spot: design) | Benched faces, the six giant Kanohi |
 | Leva Bay, Po-Wahi dock | Bay and beach at its inner corner (157 m zone) | text (spot: design) | The stone dock |
 | Tiro Canyon | Canyon 50 m deep with cliff bands, a stream to Naho Bay | map | Rock detail |
-| Onu-Koro | Surface position only; 250 x 200 m reserved for the cavern | map | Everything: it is underground |
+| Onu-Koro | **Built** (3.13), under the ground: a cavern of 250 x 200 m, its floor at 4.5 m under a plateau of 40 to 58 m; 69 dwellings, the Turaga's hut, a stable, stalls, 27 columns, lightstones, a stream; the Great Mine beyond a railed tunnel; the way in a doorway in the headwall at the west end of Tiro Canyon and 166 m of tunnel | map (the cavern's middle 57 m south-west of it, where the rock allows); its plan is ours | Onu-Suva, the Great Hall, the Takara pit, the Great Sundial, the other mouths and the long tunnels, the lift as a thing that moves (`MATA_NUI_EXTERNAL_ASSETS.md` ON-01 to ON-07); villagers |
 | Onu-Wahi coast | Cove (Onua's landing, 111 m zone) | map (moved to the shore) | Canister |
 | Papa Nihu Reef | Islets off the north-west coast | map | Reef detail |
 | Ko-Koro | **Built** (3.10): 180 x 150 m of level snow at 139 m in a hollow between Ihu's west ridges, enclosed by 54 sheets of ice 11 to 37 m tall; the gate a gap toward the gully on the south-south-east, a vaulted back way on the north; the Sanctum on a terrace; 18 ice huts round a plaza clear to 26 m | map; its plan is ours | The gate itself, the crevasse it faces, the block of ice over the village, Ko-Suva (`MATA_NUI_EXTERNAL_ASSETS.md` KO-01 to KO-06); villagers |
@@ -441,6 +434,18 @@ while it is open and resumes where it was.
   on it from below. A path that climbs as it turns (a ramp round a trunk) is walked like any path: where two of
   its stretches meet, each follows the other's height in the round of the joint. A deck high over the ground
   darkens the ground under it in the baked shadows, and a thing on a deck throws its shadow from its own foot.
+- **Under the ground.** A cave is a set of floors under the terrain (decks marked `under`, each with the height
+  of its roof and how `dark` it is). To a body under its roof a cave's floor is the ground and the terrain over
+  it does not exist, so the rock is wherever the floor is not: a cavern needs no walls in the rules, only an
+  outline (a floor of any outline: `poly`). To a body on the hill above, the cave is not there. A cave is dry
+  whatever lies over it. Where a mouth opens, the terrain is cut away inside a box (`holes`: the ground's shader
+  discards it) and a porch of the kit stands in the cut. Rock under the ground is material `cave`: lit by
+  nothing, the kit's colour being the rock as lamp light shows it; lamps are `glow`, their pools `halo`. The air
+  follows the floor one stands on: daylight in the porch, 0.6 dark in the tunnel's first stretch, dark beyond
+  its turn, where nothing of the open air is drawn at all (no ground, water, sky, plants or surface villages).
+  A cavern's site is drawn only to a viewer in a cave. Fighters are lit by the lamps near them
+  (`structuresData.js` `lampLight`: the ambient light warms and rises beside a lamp). The camera's arm stays
+  over a cave's floor and under its roof.
 - **Checked without a browser.** `tools/matanui/walkcheck.mjs` gives the exported island, with every site's solid
   things and decks, to the game's own ground rules (`ground.js`) and walks each kind of body (a villager, a
   Bohrok, Super Tahu, Toaku, Dreadnought: radii 0.45 to 1.35 m) into every site along its way in, then from its
@@ -592,6 +597,34 @@ Every body size does the same without a browser (296: each arrives, leaves only 
 5.60 m, and none falls). From 800 m to the south only the pillars' tops show over the jungle, before Ihu's snow
 (293). 530 triangles while near, in two draw calls; 364 at its second level, 186 at its third.
 
+### 3.13 Onu-Koro
+
+Kit `koro_onu`, 32 pieces, the cavern made to a plan the kit shares with the layout (`kits/plan_onu.py`); bible
+5.6; plan picture `production/qa/evidence/311`. The pictures in hand are three thumbnails 185 pixels wide (the
+village, the mine, the Cavern of Light) and a 2003 concept sheet that is not used.
+
+| What | As built | From |
+|---|---|---|
+| The way in | A post and lintel doorway of three great stones in the headwall at the west end of Tiro Canyon, 7 m wide and 7.6 m high inside; behind it 135 m of level passage west, a room where it turns, 22 m south to the cavern's door: 166 m in all, ribbed with dressed stone, a lightstone on the wall every third length. The ground is cut away inside the porch; there is no door, portal or loading | 2001, from Po-Wahi: "The sands give way to the rocks of the mountain", a tunnel mouth, "a long, dark tunnel"; 2003: "A post and lintel doorway which leads underground". Its place is found on the terrain (where the canyon's floor meets the headwall on the tunnel's line); its look and every size are ours |
+| The cavern | 250 x 200 m, an uneven oval; its floor at 4.47 m, 0.2 m over the canyon's; its wall upright to 6 m and leaning in to a roof 15 to 25 m up; 12 m and more of rock over it. 27 columns from floor to roof, 3 to 5 m thick; 63 stalactites, a lightstone in each | "a massive cavern", "dozens of stone columns stretching up to the high ceiling", stalactites "decorated with Lightstones" (texts); near-black rock with small lights (the thumbnail); size the owner's, plan ours |
+| Dwellings | 69: low domes carved from earth, 5, 6 and 7.5 m across, on a footing, in bands of tool marks, a round doorway in a raised collar with the house's light in it, one or two round windows, a vent; 11 round the plaza, 30 along its ways, 27 built half into the wall; a bench or a lightstone on a pike by many. The Turaga's hut, 10 m, south of the stream, two lightstones on pikes before it | Houses "carved from earth", some "built into the cavern wall"; "each house had a lightstone"; "low dark dome huts with glowing round openings" (the thumbnail); lightstones on pikes outside the Turaga's hut; "a large hut with a shrine in front of it". Count, collars, windows and vents ours |
+| Public places | A plaza 26 m in radius, flagged, clear; three market stalls on its rim; a stable with a pen by the west way; stone benches; cobbled ways 6 m wide from the door, to the east, west and south | "a plaza", "a bazaar", "an Ussal stable hut", "cobblestone paths, stone benches" (texts); their look and places ours |
+| Light | 30 lightstones on posts along the ways and round the plaza, each with its pool on the ground; light in every doorway; lightstones over the doors and in the stalactites. Rock away from them is near black | "lit only by the occasional torch or candle"; "glowing yellow orbs on posts" (the thumbnail, its colours #e2d77c and #f9f7ca) |
+| The stream | A thin line of water from the west wall to the east, south of the plaza, a slab over it where the south way crosses | "a small stream" (text); "a thin turquoise line across the middle ground" (the thumbnail). No depth: one walks through it |
+| The Great Mine | East of the cavern by 44 m of tunnel with cart rails: a round chamber 50 m across; a ring 7 m wide to walk, kerbed; three terraces stepping 3.2 m each down to a shaft, ochre where lightstones light them; the lift's platform at the middle, 9 m across, hung by four ropes under a three-legged timber gantry with its wheel, a gangway out to it. On the ring: three ore carts, six heaps of ore with lightstones in them, three winches with buckets over the terraces, three tool racks, timber props; nine ladders between the terraces | "A single lift goes down the shaft"; "a deep circular shaft with concentric ring terraces in brown and ochre and a central lift platform" (the thumbnail). The gantry, the gangway and every piece of gear are ours: the texts give mining, no picture shows equipment. The lift does not move |
+| Lightvine | 24 clumps: in the tunnels at the foot of the walls, and by the stream. Blue glowing tubular stems, serrated leaves, a small flower at each tip, their light on the ground | "found growing on the ground of the tunnels of Onu-Wahi"; "tubular plants with serrated leaves and small flowers", "a bright blue" (one wiki; another places it elsewhere). Included at the owner's request (bible D-43) |
+| Shut | Two bays in the cavern wall closed with stone and crossed timbers, a lightstone over each: the long tunnels to Le-Koro and Ta-Koro are not dug | The Le-Koro Highway; "TA-ONU-LE-KORO" (texts). The barricades are ours |
+| Left out | Onu-Suva (its place before the Turaga's hut is kept), the Great Hall, the Takara pit, the Great Sundial, the Cavern of Light, the cove's and the pass's mouths, the crabs | ON-01 to ON-07 |
+
+In the game (evidence 299 to 310): from the canyon's floor the doorway stands in the headwall, Dreadnought (5.2
+m) and a villager before it for scale (299); from inside the porch the canyon shows in daylight through the door
+(300). On the game's controls a fighter walks from the canyon into the tunnel without a break, 148 m in 24 s,
+the light going from day to 0.6 dark; from the cavern's door to the plaza, 111 m in 18 s; he is held by the
+cavern's wall and at the mine's kerb; and he walks back out into daylight. The camera was in rock in none of the
+samples (310). Without a browser every body size walks the 288 m from the canyon to the plaza and the 241 m on
+to the lift, and none leaves the cavern any other way (312). Under the ground a frame is 61 000 to 92 000
+triangles in 15 to 58 draw calls, the surface not drawn; both of its sites together are 53 088 triangles.
+
 ## 4. Checks and measurements
 
 ### 4.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03, at the new scale)
@@ -607,7 +640,7 @@ Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, n
 
 ### 4.2 Automated tests
 
-579 pass (`npm test`), 77 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
+582 pass (`npm test`), 80 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
 choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
 per-model capacities. New in the third: the map's arithmetic (world, chart and screen frames both ways, the
 clamp, zoom about a point, pinch, name placement, picking, scale bar, the arrow, bearings, markers by zoom).
@@ -632,6 +665,13 @@ rim all round, and a body walks it at the floor's own height to the rail. `walkc
 (evidence 296; its stair measure now ends where a body first stands at the flights' head, since the floor
 beyond may rise); `kits/check.py` with its new measure `within` (triangles that look into their own model) on
 Kini-Nui's kit (297).
+New in the ninth, the first two seen failing first: a floor of any outline is ground inside it and none outside;
+a cave under a hill (its floor is ground to a body inside, the rock round it a wall, the hill over it ground to a
+body up there, a lake above does not wet it, one walks in from the open ground and out again); lamp light is full
+beside a lamp, none at its reach, never more than all of it. `walkcheck.mjs` with Onu-Koro (evidence 312: a
+cavern's walks begin on its own floor and its ways in are walked point by point); `kits/check.py` on its kit
+(313). `caveshots.cjs --walk` walks in from the canyon on the game's controls and records, every half second,
+the floor stood on, the darkness, whether the surface is drawn and whether the camera is in rock (310).
 
 ### 4.3 In the game: triangles a frame
 
@@ -662,6 +702,11 @@ three.js reports them for one frame. These are counts, not frame rates, and not 
 | Kini-Nui, on the bridge (the place of the row above, the valley floor now clear) | 329 424 (temple not built) | **297 154** | 112 | 103 680 | 30 024 | 146 559, and structures 10 346 in 3 calls (the temple 530; the rest far villages) |
 | Kini-Nui, on the platform looking south | - | **302 521** | 117 | 105 984 | 30 024 | 149 606, and structures 10 362 |
 | Kini-Nui, from the south bank toward the temple | - | **215 150** | 118 | 115 200 | 10 886 | 66 479, and structures 16 040 in 9 calls |
+| Tiro Canyon, before Onu-Koro's doorway (two more fighters in the picture) | - | **133 908** | 114 | - | - | structures 37 675 built (the porch and tunnel 4 600; the rest far villages) |
+| Onu-Koro, in the tunnel's first stretch (0.6 dark; the surface still drawn) | - | **150 149** | 70 | - | - | the cave's two sites 53 088; no surface village |
+| Onu-Koro, coming into the cavern (dark; the surface not drawn) | - | **65 971** | 19 | 0 | 0 | the cave's two sites 53 088 |
+| Onu-Koro, the plaza (two more fighters in the picture) | - | **91 400** | 57 | 0 | 0 | 53 088 |
+| Onu-Koro, on the Great Mine's ring | - | **60 725** | 15 | 0 | 0 | 53 088 |
 
 Where the triangles go now: the terrain 70 000 to 120 000 (35 to 52 tiles of 2304), fresh water and lava up to
 67 000 (they are meshed at the height grid's 3 m everywhere), the fighter about 5 600, and what stands on the
@@ -681,6 +726,7 @@ work (coarser fluid meshes away from the viewer, tile split distances, indexed t
   | Ko-Koro | 112 | 15 816 | 7 622 | 3 947 |
   | Le-Koro | 225 | 22 632 | 9 832 | 1 736 |
   | Kini-Nui | 9 | 530 | 364 | 186 |
+  | Onu-Koro (its gate and its cavern) | 31 + 282 | 53 088 | (only its porch: 86) | (66) |
 
 - **Villages were drawn from everywhere.** With the first lines (400 m, 1100 m, 6 km) every village was drawn at
   its third level at least from any point of the island, and at its second from 1.1 km: 49 901 triangles of
@@ -778,6 +824,25 @@ Found and fixed in the eighth issue:
 - **The far picture was taken from inside a mountain** (1200 m to the north is Ihu's flank). A scan of the
   terrain for lines of sight chose the place: the lowland 800 m to the south-south-west.
 
+Found and fixed in the ninth issue:
+
+- **The camera would have left through the roof.** Its arm shortens where the terrain rises over its line, and
+  under the ground the terrain is always over it; its floor was the top surface, 40 m up. In a cave the arm now
+  stays over the cave's floor and under its roof, and the camera's floor and ceiling are the cave's.
+- **A lake over a cave would have drowned whoever walked under it**: the fluid at a place was the surface's. A
+  cave is dry.
+- **The cavern was black.** Rock lit by nothing, under black fog, showed only its lamps: columns, wall and
+  stalactites could not be told from the dark. The far air under the ground is now the lamps' haze, a very dark
+  brown against which rock stands darker; the lower rock and the stalactites' points are lighter.
+- **The floor inside the porch lay below the ground outside it** (a body sank 0.3 m at the door): the cave's
+  floor is set from the ground before the door, not from the lowest point on the tunnel's line.
+- **The mine's gear closed its ring** to the largest fighter (`walkcheck.mjs`: "STOPS at point 5 of 8"): what
+  stands on the ring stands against the wall, a lane of 3.4 m by the kerb.
+- **Far villages were drawn from the tunnel**, 33 000 triangles nobody could see: not drawn from a cave's dark
+  stretches.
+- **Over the mine's pit the camera's arm collapsed** (no floor under it: taken for rock): the pit is air to the
+  camera, and the ring is railed.
+
 ## 5. Sources and what could not be reached
 
 - Used: the owner's PDF (visual reference bible) and its 31 embedded images (`design/mata-nui/reference/`, with
@@ -816,6 +881,9 @@ Full log: bible section 10. The ones a player meets first:
 - Kini-Nui's plan is ours: the thumbnail's platform, stair and four leaning pillars, with the floor crowned half
   a metre for the text's "flattened dome"; on the stream's north bank looking south, so that the mountains stand
   behind it; a plain bridge, which the texts give and nothing shows (bible D-41).
+- Onu-Koro's plan is ours: where the cavern lies (the nearest place to the map's point under which the rock is
+  thick enough), its outline, door, plaza, ways and stream; the level tunnel from the canyon's head; the mine's
+  gantry and gear; the two barricaded mouths. Lightvine is in at the owner's request (bible D-42, D-43).
 - The Quarry stands inland in the Motara; one dock, on Leva Bay.
 - Ko-Koro's ground is at 139 m, lowered from the mountain's own 234 m there so it can be walked up to.
 - A crust arch over the lava river and the walkable North March are ours (the texts give a cable car).
@@ -847,14 +915,16 @@ the sources give, what reference is missing, the place kept for it in the world,
   first), the temple's true form if the owner decides for the text's dome, Mangaia (underground: not a surface
   asset).
 
-Onu-Wahi has one line there until its village is built.
+- Onu-Wahi (ON-01 to ON-07): Onu-Suva, the Great Hall and the Takara pit, the lift as a thing that moves, the
+  Great Sundial, the other mouths and the long tunnels (layout work and a decision), the Cavern of Light.
 
 Nothing in the game stands in for any of them: their places are empty. What the kits build (walls, gates,
 huts, bridge platforms, floating leaves and walkways, sand domes, a ring of rock, terraces, sheets of ice, a
 vaulted passage, trees that carry a village, woven decks, beehive huts, a temple's platform, stair and leaning
 pillars) is architecture or landform whose manner a source shows; each kit says what is ours. One thing built
 has no source at all and says so: Le-Koro's ramp. One is given by the texts and shown nowhere, and is built
-plain: Kini-Nui's bridge.
+plain: Kini-Nui's bridge. The Great Mine's gear (gantry, winches, carts, ladders, racks) is likewise this
+project's: the texts give mining and one lift, the thumbnail a platform and terraces.
 
 ## 8. What the vegetation is and is not
 
@@ -866,9 +936,8 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 
 ## 9. Limitations today
 
-- Five villages and the great temple are built (Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro, Kini-Nui); the
-  underground Onu-Koro and every landmark structure are not. No villager or enemy anywhere; no undergrowth,
-  grass or reeds.
+- The six villages and the great temple are built; every landmark structure that needs a hand-made asset is
+  not. No villager or enemy anywhere; no undergrowth, grass or reeds.
 - Ga-Koro: its plan is this project's; the pads do not move on the water and nothing rocks under a fighter; the
   gate is a plain frame without its mechanism; the leaf huts are shells one looks into, with nothing inside; the
   pads' green is one flat tone with veins, no wet edge where the sea laps it; the stems are not seen through the
@@ -898,7 +967,14 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
   rock texture laid through the masonry), so it reads as banded rock cut in blocks; the slope behind the temple
   is dark bare rock with boulders, not the thumbnail's pale mountains, which begin higher up; from 800 m to the
   south only the pillars' tops show over the jungle.
-- Underground Onu-Wahi does not exist.
+- Onu-Koro: its plan is this project's; one way in of five; the lift does not move; the stream has no depth and
+  no bed; a dwelling's doorway is a lit disc, not a room (no interiors, by the brief); the huts are three models
+  and the eye finds the repeats; the rock is unlit by design, so a fighter throws no shadow under the ground
+  and no lamp lights the rock beyond its drawn pool; the lamp light on a fighter is the scene's ambient light
+  warmed and raised near lamps, not light from a direction; the stalls, the stable and the mine's gear are plain
+  inventions; nothing moves (no carts, no crabs, no villagers); the cavern's roof is a dark vault with little
+  form; the map's underground layer does not chart it yet. An ultimate's cinematic camera has not been tried in
+  a tunnel.
 - The map's underground layer has nothing to chart; the map has no fog of discovery and no way-marks set by the player.
 - Waterfalls and the lava falls are still the fluid's own surface where it stands steep, not meshes of their
   own: there the pattern is now laid along the face and runs down it (white threads of water, glowing lava with
@@ -935,3 +1011,6 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-03: eighth issue. Kini-Nui (3.12); a terrace's crowned floor in the ground rules (3.7); the kit
   check's `within` measure and the walk check's stair measure (4.2); measurements at Kini-Nui and the far
   villages' cost at the island's middle (4.3); defects of 4.4; `MATA_NUI_EXTERNAL_ASSETS.md` gains the centre.
+- 2026-12-04: ninth issue. Onu-Koro, the Great Mine and the way in (3.13); caves in the ground rules and the
+  drawing (3.7); `caveshots.cjs`; tests and the walk on the game's controls (4.2); frames under the ground
+  (4.3); defects of 4.4; `MATA_NUI_EXTERNAL_ASSETS.md` gains Onu-Wahi (ON-01 to ON-07); bible D-42, D-43.

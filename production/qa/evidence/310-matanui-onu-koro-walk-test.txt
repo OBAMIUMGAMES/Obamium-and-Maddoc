@@ -1,0 +1,50 @@
+MATA NUI - Onu-Koro walk test (tools/matanui/caveshots.cjs --walk; headless Chromium, the game's own controls: the stick held forward).
+x, z: metres from the porch's threshold (x east, z south); y: the fighter's feet; on: the cave floor he stands on; dark: how far from daylight (0..1);
+surface: whether the ground, water, sky and plants of the open air are drawn; cam: the camera's height over the cave's floor, and whether it is in rock.
+Toaku (radius 0.9 m, 6.2 m/s). A line where something changes, and every 4 s.
+
+
+== from the canyon into the tunnel ==
+t   0.0 s   x    26.0   z     0.0   y  4.37   on open ground       dark 0.00   surface True    cam None m, in rock False   health 400
+t   3.5 s   x     4.8   z     0.0   y  4.47   on onu_porch         dark 0.08   surface True    cam None m, in rock False   health 400
+t   4.0 s   x     1.7   z     0.0   y  4.47   on onu_porch         dark 0.19   surface True    cam None m, in rock False   health 400
+t   7.5 s   x   -20.0   z     0.0   y  4.47   on onu_leg1          dark 0.45   surface True    cam 4.6 m, in rock False   health 400
+t   8.0 s   x   -23.1   z     0.0   y  4.47   on onu_leg1          dark 0.55   surface True    cam 4.6 m, in rock False   health 400
+t  12.0 s   x   -47.9   z     0.0   y  4.47   on onu_leg1          dark 0.60   surface True    cam 4.6 m, in rock False   health 400
+t  16.0 s   x   -72.7   z     0.0   y  4.47   on onu_leg1          dark 0.60   surface True    cam 4.6 m, in rock False   health 400
+t  20.0 s   x   -97.5   z     0.0   y  4.47   on onu_leg1          dark 0.60   surface True    cam 4.6 m, in rock False   health 400
+t  24.0 s   x  -122.3   z     0.0   y  4.47   on onu_leg1          dark 0.60   surface True    cam 4.6 m, in rock False   health 400
+
+== in the cavern from the door to the plaza ==
+t   0.0 s   x  -140.6   z    31.9   y  4.47   on onu_leg2          dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t   0.5 s   x  -141.4   z    34.4   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t   4.0 s   x  -147.8   z    55.2   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t   8.0 s   x  -155.1   z    78.9   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t  12.0 s   x  -162.4   z   102.6   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t  16.0 s   x  -169.7   z   126.3   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t  18.0 s   x  -173.4   z   138.1   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+
+== in the cavern straight at its wall ==
+t   0.0 s   x  -173.6   z    79.9   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t   4.0 s   x  -173.6   z    55.6   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t   8.0 s   x  -173.6   z    30.8   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+t  12.0 s   x  -173.6   z    22.8   y  4.47   on onu_cavern        dark 1.00   surface False   cam 4.6 m, in rock False   health 400
+
+== on the mine ring straight at the shaft ==
+t   0.0 s   x     2.4   z   108.9   y  4.47   on onu_mine_ring     dark 1.00   surface False   cam 6.8 m, in rock False   health 400
+t   4.0 s   x     0.8   z   113.5   y  4.47   on onu_mine_ring     dark 1.00   surface False   cam 5.3 m, in rock False   health 400
+t   5.0 s   x     0.2   z   113.9   y  4.47   on onu_mine_ring     dark 1.00   surface False   cam 5.3 m, in rock False   health 400
+
+== from the tunnel back out into the canyon ==
+t   0.0 s   x   -40.0   z     0.0   y  4.47   on onu_leg1          dark 0.60   surface True    cam 4.6 m, in rock False   health 400
+t   4.0 s   x   -15.7   z     0.0   y  4.47   on onu_porch         dark 0.44   surface True    cam 4.6 m, in rock False   health 400
+t   7.5 s   x     6.0   z     0.0   y  4.25   on open ground       dark 0.23   surface True    cam 4.6 m, in rock False   health 400
+t   8.0 s   x     9.1   z     0.0   y  4.29   on open ground       dark 0.08   surface True    cam 4.4 m, in rock False   health 400
+t  12.0 s   x    33.9   z     0.0   y  4.31   on open ground       dark 0.00   surface True    cam None m, in rock False   health 400
+
+Observations:
+- From the canyon into the tunnel: 148.3 m in 24.0 s; nothing stopped him; floors: open ground -> onu_porch -> onu_leg1; dark 0.00 to 0.60; surface drawn throughout; the camera in rock in 0 of 49 samples, at most 4.6 m over the floor; health 400 to 400.
+- In the cavern from the door to the plaza: 111.1 m in 18.0 s; nothing stopped him; floors: onu_leg2 -> onu_cavern; dark 1.00 to 1.00; surface drawn never; the camera in rock in 0 of 37 samples, at most 4.6 m over the floor; health 400 to 400.
+- In the cavern straight at its wall: 57.1 m in 9.5 s; he stops at x -173.6, z 22.8 on onu_cavern and stays there; floors: onu_cavern; dark 1.00 to 1.00; surface drawn never; the camera in rock in 0 of 25 samples, at most 4.6 m over the floor; health 400 to 400.
+- On the mine ring straight at the shaft: 5.5 m in 5.0 s; nothing stopped him; floors: onu_mine_ring; dark 1.00 to 1.00; surface drawn never; the camera in rock in 0 of 11 samples, at most 6.8 m over the floor; health 400 to 400.
+- From the tunnel back out into the canyon: 73.9 m in 12.0 s; nothing stopped him; floors: onu_leg1 -> onu_porch -> open ground; dark 0.60 to 0.00; surface drawn throughout; the camera in rock in 0 of 25 samples, at most 4.6 m over the floor; health 400 to 400.
