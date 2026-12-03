@@ -67,6 +67,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { buildMataNui } from './world/matanui.js';
 import { loadWorldScript, surfaceTexture, groundLayers } from './world/loader.js';
+import { createWorldMap } from './world/worldMap.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
 
 const $ = (s) => document.querySelector(s);
@@ -937,6 +938,7 @@ function pause(on) {
 }
 function toTitle() {
   if (vsMode && vsMode.active) vsMode.exit();
+  if (worldMap.isOpen) worldMap.close();
   saveJourney();
   G.openWorld = false; G.worldPick = false;
   document.body.classList.remove('open-world');
@@ -1413,6 +1415,36 @@ tap('#btn-pause', () => pause(true));
 tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
+
+// ---------- the island's map (src/js/world/worldMap.js): the game holds still while it is open ----------
+const worldMap = createWorldMap({ root: $('#world-map'), cfg: cfg.matanui.map });
+/** The chart as an image: decoded the first time the map is opened, kept after. */
+function chartImage() {
+  if (worldChart instanceof Uint8Array) worldChart = createImageBitmap(new Blob([worldChart], { type: 'image/webp' })).catch(() => null);
+  return Promise.resolve(worldChart);
+}
+/** Open the map on the player: at once with its names, the chart under them as soon as it is decoded. */
+async function openMap() {
+  if (!G.openWorld || G.mode !== 'playing' || ultimates.running || !G.map.world.meta.chart) return;
+  saveJourney();
+  G.mode = 'paused';
+  setScreen('world-map');
+  const p = G.player, c = rosterOf(G.charId);
+  const o = {
+    meta: G.map.world.meta, chart: null, onClose: closeMap,
+    player: () => ({ x: p.pos.x, z: p.pos.z, facing: p.facing, name: c ? c.name : '', under: !!(G.map.place && G.map.place.under) }),
+  };
+  worldMap.open(o);
+  const img = await chartImage();
+  if (worldMap.isOpen) worldMap.setChart(img);
+}
+function closeMap() {
+  if (!worldMap.isOpen) return;
+  worldMap.close();
+  G.mode = 'playing';
+  setScreen(null);
+}
+tap('#btn-map', openMap);
 document.addEventListener('touchstart', () => audio.unlock(), { passive: true });
 
 // ---------- MATA NUI: the open world (src/js/world/, design/mata-nui/MATA_NUI_WORLD_BIBLE.md) ----------
@@ -1422,6 +1454,7 @@ document.addEventListener('touchstart', () => audio.unlock(), { passive: true })
 // defeat, the place kept between visits - is stepWorld's.
 const placeWatch = new PlaceWatch(cfg.matanui.journey);
 let worldLoad = null; // the island being loaded (a promise of its map)
+let worldChart = null; // the map screen's chart: its bytes until the map is first opened, then the decoded image
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 /** The loading screen of the island: shown / hidden, its line of text and its bar (0..1). */
 function worldLoading(on, text = '', k = 0) {
@@ -1445,6 +1478,7 @@ function loadMataNui(step = () => {}) {
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
     const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits });
+    worldChart = d.chart || null;
     maps.matanui = m;
     scene.add(m.group);
     G.worldLoadMs = Math.round(performance.now() - t0);
@@ -1593,6 +1627,8 @@ window.addEventListener('keydown', (e) => {
   audio.unlock();
   if (e.repeat) return;
   if (G.mode === 'vs') { vsMode.key(e.code); return; }
+  if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
+  if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (G.mode === 'select') toTitle();
     else if (G.mode === 'intro') skipIntro();
@@ -1961,6 +1997,7 @@ window.__game = {
     },
   },
   THREE,
+  worldMap, openMap, closeMap,
   get intro() { return intro; },
   get showcases() { return showcases; },
   get throne() { return throne; },

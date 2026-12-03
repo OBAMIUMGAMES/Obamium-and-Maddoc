@@ -17,6 +17,7 @@ import regions from '../../../../assets/world/matanui/regions.bin';
 import surface from '../../../../assets/world/matanui/surface.png';
 import ground from 'optional:../../../../assets/world/matanui/ground.webp';
 import props from 'optional:../../../../assets/world/matanui/props.bin';
+import chart from 'optional:../../../../assets/world/matanui/chart.webp';
 import kitRocks from 'optional:../../../../assets/world/kits/rocks.glb';
 import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
 import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
@@ -26,8 +27,8 @@ import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
 const registry = window.__worldData || (window.__worldData = {});
 /**
  * @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null, props:Uint8Array|null,
- *   kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `kits`: the models it is made of,
- *   by kit name (a kit not built yet is absent)
+ *   chart:Uint8Array|null, kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `chart`:
+ *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent)
  */
 registry.matanui = () => ({
   meta,
@@ -35,5 +36,6 @@ registry.matanui = () => ({
   surfacePng: surface,
   groundSheet: ground.length ? ground : null,
   props: props.length ? props : null,
+  chart: chart.length ? chart : null,
   kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa }).filter(([, bytes]) => bytes.length)),
 });

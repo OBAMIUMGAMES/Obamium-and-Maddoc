@@ -862,6 +862,34 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
   clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
 #btn-map .ic { width: 22px; height: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(var(--acc-rgb), .8)); }
 #btn-map:active { filter: brightness(1.4); }
+/* the world map (src/js/world/worldMap.js): the chart fills the screen, the controls sit on its edges */
+#world-map { padding: 0; background: #11293f; --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
+#world-map.show { animation-duration: .18s; }
+#wm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; pointer-events: auto; cursor: grab; }
+#wm-top { position: absolute; top: calc(8px + var(--safe-t)); left: calc(12px + var(--safe-l)); display: flex; align-items: center; gap: 14px; pointer-events: none; }
+#wm-title { padding: 4px 16px 5px 12px; text-align: left; line-height: 1.05; background: linear-gradient(90deg, rgba(5, 10, 14, .78), rgba(5, 10, 14, .78) 70%, transparent); }
+#wm-title small { display: block; font-family: var(--display); font-weight: 600; font-size: 8px; letter-spacing: 4px; color: var(--acc); }
+#wm-title b { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 19px; letter-spacing: 4px; color: #fff; text-shadow: 0 2px 0 #000; }
+#wm-layers { display: flex; gap: 4px; }
+#wm-layers button { font-family: var(--display); font-weight: 700; font-size: 10px; letter-spacing: 2px; padding: 8px 12px; color: #c9d3dc; background: rgba(5, 10, 14, .72); border: 1px solid rgba(201, 211, 220, .35);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+#wm-layers button.on { color: #10151b; background: var(--acc); border-color: var(--acc); }
+.wm-btn { width: 42px; height: 42px; padding: 0; display: flex; align-items: center; justify-content: center; border: 2px solid transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(135deg, var(--frame-1), var(--frame-2) 38%, var(--frame-3) 62%, var(--frame-1)) border-box;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.wm-btn .ic { width: 20px; height: 20px; color: #fff; pointer-events: none; }
+.wm-btn:active { filter: brightness(1.5); }
+#wm-close { position: absolute; top: calc(10px + var(--safe-t)); right: calc(14px + var(--safe-r)); }
+#wm-side { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; }
+#wm-me .ic { color: var(--acc); }
+#wm-info { position: absolute; left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); min-width: 190px; max-width: 70vw; padding: 6px 22px 8px; text-align: center; line-height: 1.15; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(5, 10, 14, .86) 16%, rgba(5, 10, 14, .86) 84%, transparent); }
+#wm-info[hidden], #wm-note[hidden] { display: none; }
+#wm-info small { display: block; font-family: var(--display); font-weight: 600; font-size: 9px; letter-spacing: 4px; }
+#wm-info b { display: block; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 17px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000; }
+#wm-info span { font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 2px; color: var(--acc); }
+#wm-note { position: absolute; left: 50%; top: calc(58px + var(--safe-t)); transform: translateX(-50%); max-width: 76vw; padding: 5px 18px; font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 1px; color: #f1e6c4; pointer-events: none;
+  background: rgba(5, 10, 14, .8); border-left: 3px solid var(--acc); }
 /* arriving somewhere: its name, quieter than a fight's banners */
 #banner.place { top: 17%; color: #fff6e0; font-size: clamp(22px, 5vw, 46px); letter-spacing: 9px; -webkit-text-stroke-width: 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .85), 0 0 22px rgba(0, 0, 0, .7); --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
 

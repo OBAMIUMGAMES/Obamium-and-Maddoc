@@ -4,31 +4,29 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-03, second issue (the island rebuilt at the owner's scale; rocks and vegetation finished
-as systems and brought inside a frame budget; scale study with comparison pictures).
+Last update: 2026-12-03, third issue (the world map). The second issue of the same day covered the island
+rebuilt at the owner's scale, rocks and vegetation as systems inside a frame budget, and the scale study.
 
 ## 0. Resume here
 
-**Last completed step:** the world scale is settled and applied through the whole pipeline (section 2), the
-rock and vegetation systems are complete as reusable systems (kits in four levels of detail, placement, a
-renderer that draws each thing by its apparent size: section 3.3), and the scale study is filed with its
-pictures (`production/qa/evidence/200` to `210`). Commits `1f6b6e5`, `0d41370`, `b674c77` and the two after it.
+**Last completed step:** the world map (section 3.6): the HUD's map button opens a chart painted from the island
+as built, with the six Wahi, the six Koro, Kini-Nui, the mountains, lakes and landmarks named, the player's
+arrow where he stands and faces, drag, pinch, centre-on-me and an underground layer. Before it, in the same
+day: the world scale settled and applied (section 2), rocks and vegetation complete as reusable systems (3.3),
+the scale study filed (`production/qa/evidence/200` to `210`; the map is `211` to `216`).
 
 **Not started, and deliberately so:** populating the island beyond what the scatter step places, and every
 village and landmark structure. The owner's instruction of 2026-12-03 was to settle the scale first.
 
 **Next, in order:**
 
-1. Phase 8, the world map: the pipeline writes a chart image; a map screen behind the HUD's map button
-   (`#btn-map` exists, no handler yet) with pan, zoom, pinch, markers, the player's arrow and an underground
-   layer. To be built directly in this repository (an earlier helper agent for it was stopped by the owner and
-   is not to be started again unless the owner asks).
-2. Phase 6, villages and landmarks at the sizes of section 2.3: Ta-Koro and its bridge first (the one landmark
+1. Phase 6, villages and landmarks at the sizes of section 2.3: Ta-Koro and its bridge first (the one landmark
    the terrain alone cannot reach), then decks for Ga-Koro and Le-Koro. A GLB specification is written for
    whatever procedural modelling cannot carry (section 7).
-3. Small ground cover grown at run time (grass, ferns, reeds), waterfall and lava-fall meshes.
-4. Underground Onu-Wahi (not started; the ground rules already support levels under the surface).
-5. Phase 9 (every fighter, ultimate and combat on the island) and phase 10 (terrain and water triangle counts,
+2. Small ground cover grown at run time (grass, ferns, reeds), waterfall and lava-fall meshes.
+3. Underground Onu-Wahi (not started; the ground rules already support levels under the surface, and the map
+   has its layer waiting).
+4. Phase 9 (every fighter, ultimate and combat on the island) and phase 10 (terrain and water triangle counts,
    a phone measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the
    version and the APK).
 
@@ -39,6 +37,7 @@ cd tools/matanui
 python3 01_terrain.py      # heights, water, lava, routes        -> out/terrain.npz, out/placed.json
 python3 02_surface.py      # materials, far-view colour, shadow  -> out/surface.npz
 python3 06_scatter.py      # rocks, trees, plants; the canopy    -> assets/world/matanui/props.bin, out/props.*
+python3 08_chart.py        # the map screen's chart, painted from all of the above -> assets/world/matanui/chart.webp
 python3 04_check.py        # can it be walked? (observations; --strict fails on an unreached landmark)
 python3 03_export.py       # -> assets/world/matanui/ (what the game ships)
 python3 07_travel.py       # the island's measured size and walking times -> out/travel.json (a report)
@@ -46,6 +45,7 @@ python3 05_textures.py     # only when a ground material changes -> assets/world
 python3 kits/kit_rocks.py  # only when a model changes (also kit_ta, kit_ko, kit_le, kit_ga) -> assets/world/kits/
 cd ../.. && npm run build:web && npm test
 node tools/matanui/scale.cjs <out-dir>                      # the scale study's pictures, from the built game
+node tools/matanui/mapshots.cjs <out-dir>                   # the map screen at phone sizes, and what it shows as numbers
 node tools/matanui/shots.cjs <out-dir> <shots.json>         # any other captures of the running game
 ```
 
@@ -69,14 +69,14 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-30). |
+| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-31). |
 | 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
 | 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Underground not started. |
 | 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
 | 6 | Villages and landmarks | Not started, on purpose. Every site's ground is laid at its target size. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
-| 8 | World map | Not started (button only). |
+| 8 | World map | Done for the surface (section 3.6). Its underground layer shows only what is reserved below: there are no caverns to chart yet. |
 | 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
 | 10 | Optimisation, profiling, APK | Props are inside a budget (section 4.3); terrain and water are not yet reduced. Last APK (0.22.0) predates the island. |
 
@@ -234,7 +234,7 @@ their size, and nothing more can be claimed until they are built:
   kept from the last visit (localStorage) or on Ta-Wahi Beach.
 - No waves and no game over on the island: a defeated fighter stands up at the last safe ground; deep water
   carries him back ashore; lava costs 15% health and carries him back.
-- HUD: the region and the named place, arrival banners, a map button without a handler yet.
+- HUD: the region and the named place, arrival banners, the map button (section 3.6).
 - Code: `src/js/main.js` (the MATA NUI block), `src/js/world/journey.js`.
 
 ### 3.2 The island's data and how it is drawn
@@ -345,6 +345,42 @@ floor climbs no faster than 0.36 (0.5 on the Ko-Wahi mountain ways, 0.45 to Ko-W
 open with depth; ground already walkable is left alone; a village's ground is never cut. The world bible (4.8)
 records that almost none of them has a source: the walkable surface network is decision D-11.
 
+### 3.6 The world map
+
+Opened from the HUD's map button (or M on a keyboard) at any time during exploration; the game holds still
+while it is open and resumes where it was.
+
+- **The chart** (`tools/matanui/08_chart.py` -> `chart.webp`, 1536 x 2352 px at 2 m, 172 KB) is painted from the
+  island as built, never from a reference picture: the coast is the land mask, the relief is the height field
+  under a north-west light, the colours are the ground's own far-view colours leaning to each region's tint,
+  the forest is the canopy the scatter step laid, water and lava are where the terrain step put them, the dotted
+  ways are the routes as cut. It borrows the manner of the printed maps of Mata Nui only: a painted relief from
+  straight above, a region to a colour, an inked coast on a blue sea. It is redrawn by the pipeline whenever the
+  island changes.
+- **What is on it**: the whole silhouette; the six Wahi named across their land in their own colours; the six
+  Koro (Onu-Koro hollow, marked as lying below), Kini-Nui, Mount Ihu and the Mangai at every zoom; lakes from a
+  little closer, then the Kini, bays, structures, landforms, the river, and the landings at the closest zooms
+  (42 places in all, from the same list the game announces places from). Names are drawn by the game over the
+  chart, so they are sharp at any zoom; each takes a free place beside its sign, the most important first
+  (evidence 212: all sixteen head names fit a phone held sideways with the whole island in view).
+- **The player**: an arrow at his real position, turned the way he faces, with his fighter's name; computed at
+  every frame from his world coordinates through one conversion (`mapView.js`), which the tests cover both ways.
+- **Moving about it**: one finger drags, two fingers pinch about the point between them, a double tap or the
+  wheel zooms, buttons for closer, further and "centre on me"; a tap on a place gives its region, name, and how
+  far and which way it lies from the player ("TA-KORO, 250 m S"). The middle of the screen can never leave the
+  chart; a compass and a scale bar that keeps to round metres stay in the corner.
+- **Underground layer**: chosen by itself when the player is below ground, or by its tab. It shows the surface
+  as a ghost and what is known to lie below: today the 250 x 200 m reserved for Onu-Koro's cavern and Onu-Kini's
+  mark, with a line saying the caverns are not dug yet. Tunnels will be drawn by the pipeline when they exist.
+- **Checked in the built game** (`tools/matanui/mapshots.cjs`, real taps and touch gestures, phone 844 x 390 and
+  1280 x 720): the button opens it and the game is paused; the arrow is drawn exactly where the player's world
+  position projects; a pinch zooms, a drag moves the chart, "centre on me" centres him even straight after a
+  flick; close, Escape and M return to play. Two faults were found this way and fixed: after a flick the browser
+  swallows the next tap's click, so the buttons act on the press; and the click that followed the close button
+  fell through to the HUD's pause button under it, so that click is swallowed.
+- Code: `src/js/world/worldMap.js` (the screen), `mapView.js` (its arithmetic, 13 tests), `CONFIG.matanui.map`
+  (which kinds of place show from which zoom, colours, sizes), markup and styles in `src/index.html`, `style.css`.
+
 ## 4. Checks and measurements
 
 ### 4.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03, at the new scale)
@@ -360,9 +396,10 @@ Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, n
 
 ### 4.2 Automated tests
 
-557 pass (`npm test`), 55 of them the island's (`tests/unit/world/`). New in this issue: the rings' block
+570 pass (`npm test`), 68 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
 choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
-per-model capacities.
+per-model capacities. New in the third: the map's arithmetic (world, chart and screen frames both ways, the
+clamp, zoom about a point, pinch, name placement, picking, scale bar, the arrow, bearings, markers by zoom).
 
 ### 4.3 In the game: triangles a frame
 
@@ -458,7 +495,7 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 
 - No building, bridge, statue, villager or enemy anywhere; no undergrowth, grass or reeds.
 - Underground Onu-Wahi does not exist.
-- The map button does nothing.
+- The map's underground layer has nothing to chart; the map has no fog of discovery and no way-marks set by the player.
 - Waterfalls and the lava fall are steep fluid surfaces, not fall meshes.
 - Region borders are hard in places in the far view (grass against ash, jungle floor against rock).
 - The jungle floor reads as an even green; it wants litter, mud and roots.
@@ -473,3 +510,4 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-03: first issue.
 - 2026-12-03: second issue. World scale (new section 2); rocks and vegetation (3.3); measurements redone at
   the new scale; defects of 4.4; limitations revised.
+- 2026-12-03: third issue. The world map (3.6).

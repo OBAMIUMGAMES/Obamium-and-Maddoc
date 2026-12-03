@@ -382,7 +382,8 @@ Ta-Koro and Ga-Koro include the straight stretch their bridge and causeway will 
   `02_surface.py` (16 ground materials, tint, baked sun shadow), `06_scatter.py` (rocks, trees, plants, the
   canopy), `04_check.py` (the walk test), `03_export.py` (`island.json`, `height.bin`, `mat.bin`, `fluid.bin`,
   `fluidh.bin`, `regions.bin`, `surface.png`, with `props.bin`), `07_travel.py` (measured size and walking times),
-  `05_textures.py` (the ground texture sheet), `kits/` (the models). `layout.py` holds every authored position,
+  `08_chart.py` (the map screen's chart, painted from the island as built), `05_textures.py` (the ground texture
+  sheet), `kits/` (the models). `layout.py` holds every authored position,
   in map units; sizes that belong to a body (a route's floor, a village's ground) are in metres.
 - **Figures in 4.2 to 4.11 that were measured on the first export** (distances, world coordinates, heights other
   than a site's own level) describe an island 1.85 times smaller across and about 1.35 times lower. The positions
@@ -1789,3 +1790,4 @@ flagged for review. Every row is [DESIGN].
 | D-28 | 2026-12-03 | Heights are scaled on their own, by 1.35: Mount Ihu 642 m, the Mangai's rim 380 m; routes re-cut at the same grades. Supersedes D-08's heights | The owner's targets (Ihu 600 to 700 m, Mangai 350 to 450 m) and "believable slopes and accessible traversal": every landmark is still reached on foot | Owner |
 | D-29 | 2026-12-03 | Settlement grounds are sized on their own, in metres (3.5), and laid level in the terrain; dwellings 5 to 8 m; clearances wherever a fighter passes raised to 6 m by 7.5 m, 10 m wide where a fight is expected. Supersedes D-03's 4 m by 6 m and D-20's sizes | The owner's targets; DREADNOUGHT is 2.7 m across, two fighters pass at 6 m | Owner, TL |
 | D-30 | 2026-12-03 | What stands on the island is drawn by its apparent size, in four levels; beyond 400 m a forest is one sheet over its trees; tree crowns are several masses, not one dome. Giants 25 to 50 m, ordinary trees 8 to 20 m | The frame budget on a phone at the new scale; 6.2's "ball canopies on poles" is a keep-out, and the first crowns were that | TL |
+| D-31 | 2026-12-03 | The in-game map is a chart painted by the pipeline from the island as built (coast, relief, ground colours, canopy, water, lava, routes); names and marks are drawn over it by the game. It follows the printed maps' manner only (painted relief, a colour to a region, north up) and copies none of them. Its underground layer shows only what the layout reserves below until the caverns exist | The owner's brief: "based on the actual implemented world geography rather than an unrelated static illustration"; no reference map could be reproduced without claiming an accuracy the build does not have (4.4) | TL |

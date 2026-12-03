@@ -62,6 +62,10 @@
         <path d="M24 14c-4 0-6.5 2.8-6.5 6.2 0 4.6 6.5 11.800 6.5 11.800s6.500-7.200 6.500-11.800c0-3.400-2.500-6.200-6.500-6.200z" fill="currentColor"/>
         <circle cx="24" cy="20.300" r="2.300" fill="#0b1016"/>
       </symbol>
+      <symbol id="i-close" viewBox="0 0 48 48"><path d="M12 12l24 24M36 12L12 36" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 48 48"><path d="M24 9v30M9 24h30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 48 48"><path d="M9 24h30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-target" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><path d="M24 3v8M24 37v8M3 24h8M37 24h8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
       <symbol id="i-bot" viewBox="0 0 24 24"><path d="M6 7h12v9H6zM9 16h6v4H9zM11 3h2v4h-2z" fill="currentColor"/><path d="M8 10h8v2H8z" fill="#ff3b2a"/></symbol>
       <!-- Toaku's mask: grilled crown, heavy brow, green eyes, armoured jaw -->
       <symbol id="mask-toaku" viewBox="0 0 64 64">
@@ -309,6 +313,21 @@
       <button id="btn-mute" class="chip-btn">SOUND: ON</button>
       <button id="btn-quit" class="chip-btn">QUIT TO MENU</button>
     </div>
+  </div>
+  <div id="world-map" class="screen">
+    <canvas id="wm-canvas"></canvas>
+    <div id="wm-top">
+      <div id="wm-title"><small>THE ISLAND OF</small><b>MATA NUI</b></div>
+      <div id="wm-layers"><button data-layer="surface" class="on">SURFACE</button><button data-layer="under">UNDERGROUND</button></div>
+    </div>
+    <button id="wm-close" class="wm-btn" aria-label="Close the map"><svg class="ic"><use href="#i-close"></use></svg></button>
+    <div id="wm-side">
+      <button id="wm-me" class="wm-btn" aria-label="Centre on me"><svg class="ic"><use href="#i-target"></use></svg></button>
+      <button id="wm-in" class="wm-btn" aria-label="Closer"><svg class="ic"><use href="#i-plus"></use></svg></button>
+      <button id="wm-out" class="wm-btn" aria-label="Further"><svg class="ic"><use href="#i-minus"></use></svg></button>
+    </div>
+    <div id="wm-info" hidden></div>
+    <div id="wm-note" hidden></div>
   </div>
   <div id="over" class="screen">
     <div class="panel">

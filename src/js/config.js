@@ -864,6 +864,27 @@ export const CONFIG = {
       stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
     },
+    // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
+    // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:
+    // the closest view, screen px per chart px; `step`: one press of + or -, one double tap; `margin`: px kept
+    // round the whole island at the widest view; `pick`: px within which a tap finds a place. `kinds`: by a
+    // place's kind, its importance when names compete and the zoom (over the widest view) from which it is shown;
+    // `as`: places drawn as another kind; `rank`: more importance for single places; `lava`: the lakes that are
+    // not water. The six Wahi are named
+    // across their land until the view is `regionNames.until` times closer than the widest (their importance
+    // among the names: `rank`). `sea`: the colour beyond the chart's edge. `colours`: a
+    // region's own, for its places and its name. `underNote`: what the underground layer says while it is empty.
+    map: {
+      open: 1500, maxScale: 3, step: 1.7, margin: 10, pick: 28, sea: '#0f2c49',
+      kinds: {
+        koro: { rank: 100, from: 0 }, temple: { rank: 96, from: 0 }, mountain: { rank: 90, from: 0 }, lake: { rank: 62, from: 1.5 }, kini: { rank: 58, from: 2.0 },
+        bay: { rank: 50, from: 2.2 }, structure: { rank: 46, from: 2.6 }, landform: { rank: 42, from: 2.6 }, river: { rank: 36, from: 2.6 }, shore: { rank: 30, from: 3.4 },
+      },
+      as: { kini_nui: 'temple' }, rank: { lake_of_fire: 12, charred_forest: 4, quarry: 6, naho_falls: 5 }, lava: ['lake_of_fire'],
+      regionNames: { until: 2.6, rank: 85 },
+      colours: { ta: '#ff6a3a', ga: '#56b6ff', po: '#f0b060', le: '#6ee06a', ko: '#f2f8ff', onu: '#c0a0ff', none: '#ffd98a' },
+      underNote: 'The caverns of Onu-Wahi are not dug yet: only what is known to lie below is marked.',
+    },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
     // blocks of `block` height samples; the sea is one plane `seaSize` m across around the viewer

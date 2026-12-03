@@ -96,6 +96,9 @@ def main():
     rgba = np.dstack([np.round(macro), np.round(shade)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
 
+    # the map screen's chart (step 8), if it has been painted: its frame on the world, where the regions' names go
+    chart = json.load(open(f'{W.OUT}/chart.json')) if os.path.exists(f'{W.OUT}/chart.json') else None
+
     r1 = lambda v: round(float(v), 1)
     wpt = lambda at: [r1(v) for v in W.map_to_world(*at)]
     ground = lambda x, z: round(float(F.sample(h, x, z)[0]), 2)
@@ -134,6 +137,7 @@ def main():
         'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W, 'grow': round(W.GROW, 4)},
         'sun': [round(float(v), 5) for v in S['sun']],
         'surface': {'rgb': 'macro', 'canopyShade': CANOPY_SHADE, 'canopyCover': CANOPY_COVER},
+        'chart': chart,
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},
         'landmarks': [landmark(m) for m in L.LANDMARKS],
