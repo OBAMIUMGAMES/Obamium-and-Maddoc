@@ -826,8 +826,8 @@ export const CONFIG = {
       fogReach: 2.0, // the fog is full at fogReach / density metres (linear fog standing in for an exponential one)
       // under the ground: how much of the open air's ambient light is lost at full dark; the lamps' light that takes
       // its place (from above, from below) and how much stronger it is beside a lamp; where a cave's air ends in
-      // darkness (m); and how dark it must be before nothing of the surface is drawn
-      underground: { ambientCut: 0.75, sky: 0xe8d48c, ground: 0x2a1d0e, lampGain: 1.8, fogFar: 170, hide: 0.97 },
+      // its lamps' haze (m, and that haze's colour); and how dark it must be before nothing of the surface is drawn
+      underground: { ambientCut: 0.75, sky: 0xe8d48c, ground: 0x2a1d0e, lampGain: 1.8, fogFar: 300, haze: 0x1c140b, hide: 0.97 },
       shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
       regions: {
         sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00023, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.36], clouds: [0.42, 0xffffff, 0xaebdcc] },
@@ -882,7 +882,7 @@ export const CONFIG = {
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
       near: 220, mid: 560, far: 2500, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan' }, stoneTile: 4, grain: [0.55, 1.7],
+      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneTile: 4, grain: [0.55, 1.7],
       fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the

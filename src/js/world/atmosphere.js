@@ -126,13 +126,14 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
   group.add(sun.target);
 
   let sunScale = 1, dark = 0, lamp = 0, t = 0;
-  const ug = cfg.underground, lampSky = rgb(ug.sky), lampGround = rgb(ug.ground);
+  const ug = cfg.underground, lampSky = rgb(ug.sky), lampGround = rgb(ug.ground), haze = rgb(ug.haze);
   const mix = (a, b, k, c) => a[c] + (b[c] - a[c]) * k;
   const apply = () => {
     U.uZenith.value.fromArray(now.zenith); U.uHorizon.value.fromArray(now.horizon);
     U.uSunColor.value.fromArray(now.sun); U.uCloudLit.value.fromArray(now.cloudLit); U.uCloudDark.value.fromArray(now.cloudDark);
     U.uCover.value = now.cover; U.uGlow.value = 1 - dark;
-    fog.color.setRGB(now.horizon[0] * (1 - dark), now.horizon[1] * (1 - dark), now.horizon[2] * (1 - dark), THREE.SRGBColorSpace);
+    // (under the ground the far air is the lamps' haze: rock stands dark against it)
+    fog.color.setRGB(mix(now.horizon, haze, dark, 0), mix(now.horizon, haze, dark, 1), mix(now.horizon, haze, dark, 2), THREE.SRGBColorSpace);
     // (a cave's air ends in darkness a short way off)
     const openFar = cfg.fogReach / Math.max(1e-6, now.density);
     fog.far = openFar + (ug.fogFar - openFar) * dark * dark;

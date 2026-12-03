@@ -131,13 +131,17 @@ def main():
     if os.path.exists(f'{W.OUT}/structures.json'):
         gxw, gzw = W.grid_xz()
         for site in json.load(open(f'{W.OUT}/structures.json'))['sites']:
+            for k in site.get('keep', []):
+                clear &= np.hypot(gxw - k['x'], gzw - k['z']) > k['r']
+            if site.get('cave') == 'deep':
+                continue                                              # (what stands in a cavern keeps nothing off the ground over it)
             for o in site['obstacles']:
                 clear &= np.hypot(gxw - o['x'], gzw - o['z']) > (o['r'] if o['shape'] == 'circle' else np.hypot(o['hx'], o['hz'])) + 6.0
             for d in site['decks']:
+                if d.get('under'):
+                    continue                                          # (nor does a tunnel)
                 for q in d.get('points', []):
                     clear &= np.hypot(gxw - q['x'], gzw - q['z']) > d['width'] / 2 + 9.0
-            for k in site.get('keep', []):
-                clear &= np.hypot(gxw - k['x'], gzw - k['z']) > k['r']
     free = dry & clear
 
     dens = {}

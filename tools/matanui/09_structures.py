@@ -43,6 +43,11 @@ class Site:
         self.keep = []                             # ground kept clear of rocks and plants (06_scatter.py): the way up to a gate
         self.ways = []                             # its other ways out, if it has any (a back way): directions like `way_out`
         self.climbs = []                           # ways a body must be able to walk, point to point (a ramp up to a village in the trees): walkcheck.mjs walks them
+        self.cave = None                           # under the ground: 'mouth' (a porch and its tunnel: drawn as any site, and in a cave) or 'deep' (drawn only in a cave)
+        self.mouths = []                           # a deep site's ways in, on the surface: [x, z] (it is made ready when the viewer nears one)
+        self.holes = []                            # where the ground is cut away for a mouth: boxes like `box`, with the height under which it is gone
+        self.lights = []                           # lamps under the ground: [x, y, z, reach] (what lights a body there)
+        self.floor = None                          # a deep site's floor height (where its walks begin)
 
     def piece(self, model, x, z, y, yaw, scale=1.0):
         """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike)."""
@@ -69,6 +74,8 @@ class Site:
                 'keep': [{'x': round(float(x), 1), 'z': round(float(z), 1), 'r': round(float(r), 1)} for x, z, r in self.keep],
                 **({'ways': [[round(float(a), 4), round(float(b), 4)] for a, b in self.ways]} if self.ways else {}),
                 **({'climbs': self.climbs} if self.climbs else {}),
+                **({'cave': self.cave} if self.cave else {}), **({'mouths': self.mouths} if self.mouths else {}), **({'holes': self.holes} if self.holes else {}),
+                **({'lights': [[round(float(v), 1) for v in l] for l in self.lights]} if self.lights else {}), **({'floor': self.floor} if self.floor is not None else {}),
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -1122,16 +1129,334 @@ def kini_nui(h, placed):
     return site, note
 
 
+def onu_koro(h, placed):
+    """
+    Onu-Koro, under the ground (bible 5.6; kits/kit_koro_onu.py; the cavern's own plan is kits/plan_onu.py), as
+    two sites: `onu_gate`, the way in (a porch in the headwall at the west end of Tiro Canyon, where the 2001 game
+    has its tunnel mouth from Po-Wahi, and the tunnel behind it), and `onu_koro`, the cavern with the village and
+    the Great Mine beyond it, which is drawn only to someone under the ground.
+
+    Where things lie is found on the ground, not typed: the cavern's middle is the place nearest the layout's point
+    under which the rock stands thick enough over its roof and over the mine's; from its door the tunnel runs north
+    to a room where it turns, then due east, level, until the canyon's floor opens; the porch stands where the
+    headwall begins. The whole cave lies a hand above the canyon's floor.
+    """
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kits'))
+    import plan_onu as P
+    S = L.SITES['onu_koro']
+    lx0, lz0 = placed['sites']['onu_koro']
+    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    rng = np.random.default_rng(3006)
+    TW, TH, LEG2, ROOM, PORCH = P.TUNNEL_W, P.TUNNEL_H, 22.0, 4.5, 14.0
+    pts, bays = P.outline()
+    dx, dz = P.door('in')
+    mdx, mdz = P.door('mine')
+    mx, mz = P.mine()
+    M = P.MINE
+    ROOF_MAX = P.ROOF_EDGE + P.ROOF_RISE + 1.5
+
+    def survey(cx, cz):
+        """With the cavern's middle at (cx, cz): the tunnel's line and the rock over everything; None where it cannot be."""
+        jx, jz = cx + dx, cz + dz - LEG2 - ROOM                        # the room where the tunnel turns
+        line = [(jx + ROOM + d, ground(jx + ROOM + d, jz)) for d in np.arange(0.0, 220.0, 0.5)]
+        low = min(g for _, g in line)
+        floor = round(low + 0.15, 2)
+        opens = next((i for i, (_, g) in enumerate(line) if g < floor + 1.0 and all(q < floor + 1.0 for _, q in line[i:i + 16])), None)
+        if opens is None or opens < 2 * (PORCH + 16):
+            return None
+        mouth = line[opens][0] + 0.6                                   # the porch's threshold: just out of the headwall's foot
+        before = [g for x, g in line if mouth + 0.5 <= x <= mouth + 7.0]
+        if len(before) < 10:
+            return None
+        floor = round(max(before) + 0.12, 2)                           # (a hand over the ground before the door)
+        over_cavern = min(ground(cx + x * 1.1, cz + z * 1.1) for x, z in pts) - floor - ROOF_MAX
+        over_cavern = min(over_cavern, min(ground(cx + x * f, cz + z * f) for x, z in pts for f in (0.35, 0.7)) - floor - ROOF_MAX)
+        over_mine = min(ground(cx + mx + np.cos(a) * r, cz + mz + np.sin(a) * r) for a in np.linspace(0, 6.2, 12) for r in (0.0, M['r'] + 4)) - floor - M['roof']
+        buried = [g - floor - (TH + 1.9) for x, g in line if x < mouth - PORCH]
+        legs = min([ground(jx, cz + dz - d) - floor - 9.0 for d in np.arange(0.0, LEG2 + 2 * ROOM, 2.0)] + buried)
+        if min(over_cavern, over_mine) < 10.0 or legs < 2.0:
+            return None
+        return {'c': (cx, cz), 'j': (jx, jz), 'floor': floor, 'mouth': mouth, 'over_cavern': over_cavern, 'over_mine': over_mine, 'over_tunnel': legs}
+
+    cand = sorted(((ox, oz) for ox in np.arange(-80.0, 81.0, 10.0) for oz in np.arange(-80.0, 121.0, 10.0)), key=lambda q: np.hypot(*q))
+    plan = next((s for s in (survey(lx0 + ox, lz0 + oz) for ox, oz in cand) if s), None)
+    assert plan, 'no place for the cavern under the layout point'
+    (cx, cz), (jx, jz), FLOOR, mouth = plan['c'], plan['j'], plan['floor'], plan['mouth']
+    W_ = lambda x, z: (cx + x, cz + z)                                 # the cavern's frame in the world
+
+    # ---------------- the way in ----------------
+    gate = Site('onu_gate', (mouth, jz), 30)
+    gate.cave, gate.way_out = 'mouth', (1.0, 0.0)
+    yaw_in = facing(-1.0, 0.0)                                         # (the porch's passage, its +z, runs west into the hill)
+    gate.piece('koro_onu/porch_a', mouth, jz, FLOOR, yaw_in)
+    for sx in (-1, 1):                                                 # its two walls, and its roof to anyone on the hill
+        wx, wz = local(mouth, jz, yaw_in, sx * (TW / 2 + 0.85), PORCH / 2 - 0.35)
+        gate.box(wx, wz, 0.85, PORCH / 2 + 0.35, yaw_in, FLOOR + TH + 1.85, foot=FLOOR - 1.0)
+    wx, wz = local(mouth, jz, yaw_in, 0.0, PORCH / 2)
+    gate.box(wx, wz, TW / 2 + 1.7, PORCH / 2, yaw_in, FLOOR + TH + 1.85, foot=FLOOR + TH + 0.6)
+    gate.holes.append({'x': round(mouth - (PORCH / 2 - 0.4), 2), 'z': round(jz, 2), 'hx': 4.3, 'hz': PORCH / 2, 'yaw': round(yaw_in, 4), 'top': round(FLOOR + TH + 1.0, 2)})
+    inner = mouth - PORCH
+    point = lambda x, z: {'x': round(float(x), 2), 'y': FLOOR, 'z': round(float(z), 2)}
+    gate.decks.append({'shape': 'path', 'points': [point(mouth + 2.4, jz), point(inner, jz)], 'width': TW, 'under': True, 'roof': TH, 'dark': 0.25, 'id': 'onu_porch'})
+    gate.decks.append({'shape': 'path', 'points': [point(inner, jz), point(jx + ROOM, jz)], 'width': TW, 'under': True, 'roof': 7.0, 'dark': 0.6, 'id': 'onu_leg1'})
+    gate.decks.append({'shape': 'box', 'x': round(jx, 2), 'z': round(jz, 2), 'hx': ROOM, 'hz': ROOM, 'yaw': 0.0, 'top': FLOOR, 'under': True, 'roof': 8.0, 'dark': 1.0, 'id': 'onu_room'})
+    door_w = W_(dx, dz)
+    gate.decks.append({'shape': 'path', 'points': [point(jx, jz + ROOM), point(door_w[0], door_w[1] + 2.5)], 'width': TW, 'under': True, 'roof': 7.0, 'dark': 1.0, 'id': 'onu_leg2'})
+
+    def tunnel(site, a, b_, models, vine=True):
+        """Lengths of tunnel from a to b (their ends overlapping to fit), Lightvine at the foot of the walls here and there."""
+        a, b_ = np.array(a, float), np.array(b_, float)
+        l = float(np.linalg.norm(b_ - a))
+        u = (b_ - a) / l
+        n = int(np.ceil(l / 8.0))
+        for k in range(n):
+            q = a + u * (4.0 + (l - 8.0) * (k / max(1, n - 1)))
+            site.piece(f'koro_onu/{models[k % len(models)]}', q[0], q[1], FLOOR, facing(u[0], u[1]))
+            if 'b' in models[k % len(models)][-2:] or models[k % len(models)].endswith('l'):
+                site.lights.append([q[0], FLOOR + 4.4, q[1], 12.0])
+            if vine and k % 2 == 1:
+                s = 1 if (k // 2) % 2 else -1
+                v = q + np.array([-u[1], u[0]]) * s * (TW / 2 - 0.7) + u * rng.uniform(-2, 2)
+                site.piece(f"koro_onu/lightvine_{'a' if k % 4 == 1 else 'b'}", v[0], v[1], FLOOR, rng.uniform(0, 6.28))
+                site.lights.append([v[0], FLOOR + 0.6, v[1], 5.0])
+        return n
+
+    n1 = tunnel(gate, (inner, jz), (jx + ROOM, jz), ['tunnel_a', 'tunnel_a', 'tunnel_b'])
+    gate.piece('koro_onu/junction_a', jx, jz, FLOOR, 0.0)
+    lx, lz = jx - ROOM + 1.3, jz - ROOM + 1.3
+    gate.piece('koro_onu/lamp_a', lx, lz, FLOOR, 0.0)
+    gate.circle(lx, lz, 0.35, FLOOR + 4.0, foot=FLOOR)
+    gate.lights.append([lx, FLOOR + 3.9, lz, 13.0])
+    n2 = tunnel(gate, (jx, jz + ROOM), (door_w[0], door_w[1] - 1.4), ['tunnel_b', 'tunnel_a'])
+    gate.keep += [(mouth + 6.0, jz, 12.0), (mouth + 18.0, jz, 10.0)]
+
+    # ---------------- the cavern ----------------
+    site = Site('onu_koro', (cx, cz), 140)
+    site.cave, site.floor, site.mouths, site.way_out = 'deep', FLOOR, [[round(mouth, 1), round(jz, 1)]], (0.0, -1.0)
+    site.piece('koro_onu/cavern_a', cx, cz, FLOOR, 0.0)
+    site.decks.append({'shape': 'poly', 'outline': [[round(cx + x, 2), round(cz + z, 2)] for x, z in pts], 'top': FLOOR, 'under': True, 'roof': P.ROOF_EDGE - 0.5, 'dark': 1.0, 'id': 'onu_cavern'})
+    site.piece('koro_onu/portal_a', door_w[0], door_w[1], FLOOR, facing(*P.DOORS['in'][1]))
+    mdw = W_(mdx, mdz)
+    site.piece('koro_onu/portal_a', mdw[0], mdw[1], FLOOR, facing(*P.DOORS['mine'][1]))
+    for dw, (ox, oz) in ((door_w, P.DOORS['in'][1]), (mdw, P.DOORS['mine'][1])):       # the bays' walls beside the openings
+        for s in (-1, 1):
+            site.box(dw[0] - oz * s * (TW / 2 + 1.0) + ox * 0.4, dw[1] + ox * s * (TW / 2 + 1.0) + oz * 0.4, 1.0, 1.0, 0.0, FLOOR + 9.0, foot=FLOOR)
+        site.lights.append([dw[0] - ox * 3, FLOOR + 6.0, dw[1] - oz * 3, 13.0])
+    taken = []                                                         # (x, z, r) in the cavern's frame: what already stands
+
+    def free(x, z, r, wall=3.0, ways=True, plaza=True):
+        """Whether a thing of radius r may stand at (x, z): on the floor, off the ways, the plaza, the stream and what stands already."""
+        d = float(np.hypot(x, z))
+        if d + r + wall > float(P.radius(np.degrees(np.arctan2(x, -z)))):
+            return False
+        if plaza and np.hypot(x - P.PLAZA[0], z - P.PLAZA[1]) < P.PLAZA[2] + r + 1.0:
+            return False
+        if ways and any(P.away(x, z, line) < P.PATH_W / 2 + r + 1.2 for line in P.paths().values()):
+            return False
+        if P.away(x, z, P.STREAM) < P.STREAM_W / 2 + r + 1.0:
+            return False
+        if np.hypot(x - dx, z - dz) < 16 + r or np.hypot(x - mdx, z - mdz) < 16 + r:
+            return False
+        return all(np.hypot(x - tx, z - tz) > r + tr + 1.6 for tx, tz, tr in taken)
+
+    def stand(model, x, z, yaw, r, top, light=None, solid=True, scale=1.0):
+        w = W_(x, z)
+        site.piece(f'koro_onu/{model}', w[0], w[1], FLOOR, yaw, scale=scale)
+        if solid:
+            site.circle(w[0], w[1], r, FLOOR + top, foot=FLOOR)
+        taken.append((x, z, r))
+        if light:
+            site.lights.append([w[0] + light[0], FLOOR + light[1], w[1] + light[2], light[3]])
+
+    HUTS = {'hut_a': (3.0, 3.9), 'hut_b': (3.75, 4.6), 'hut_c': (2.5, 3.5)}
+
+    def hut(x, z, toward, k):
+        """A dwelling at (x, z), its door toward the point `toward`; a bench or a pike of light by some."""
+        model = ('hut_a', 'hut_b', 'hut_a', 'hut_c')[k % 4]
+        r, top = HUTS[model]
+        ux, uz = toward[0] - x, toward[1] - z
+        l = float(np.hypot(ux, uz)); ux, uz = ux / l, uz / l
+        stand(model, x, z, facing(-ux, -uz), r + 0.25, top, light=(ux * (r + 1.5), 1.2, uz * (r + 1.5), 7.0))
+        side = (-uz, ux)
+        if k % 3 == 0:
+            bx, bz = x + ux * (r + 0.9) + side[0] * 2.6, z + uz * (r + 0.9) + side[1] * 2.6
+            w = W_(bx, bz)
+            site.piece('koro_onu/bench_a', w[0], w[1], FLOOR, facing(-ux, -uz))
+            site.box(w[0], w[1], 1.25, 0.3, facing(-ux, -uz), FLOOR + 0.52, foot=FLOOR)
+        if k % 4 == 1:
+            bx, bz = x + ux * (r + 1.3) - side[0] * 2.2, z + uz * (r + 1.3) - side[1] * 2.2
+            w = W_(bx, bz)
+            site.piece('koro_onu/pike_a', w[0], w[1], FLOOR, 0.0)
+            site.lights.append([w[0], FLOOR + 2.6, w[1], 8.0])
+
+    px, pz, pr = P.PLAZA
+    count = {'ring': 0, 'ways': 0, 'wall': 0, 'stalls': 0}
+    # the Turaga's hut south of the stream at the south way's end, two lightstones on pikes before it; its forecourt is kept for the Suva
+    tx, tz = -2.0, 86.0
+    stand('hut_great', tx, tz, facing(0.0, 1.0), 5.3, 6.0, light=(0.0, 1.6, -7.0, 9.0))
+    for s in (-1, 1):
+        w = W_(tx + s * 3.4, tz - 7.2)
+        site.piece('koro_onu/pike_a', w[0], w[1], FLOOR, 0.0)
+        site.lights.append([w[0], FLOOR + 2.6, w[1], 8.0])
+    taken.append((-2.0, 72.0, 5.5))                                   # (the shrine's place: MATA_NUI_EXTERNAL_ASSETS.md ON-01)
+    # the stable by the west way
+    stand('stable_a', -92.0, -9.0, facing(0.0, -1.0), 5.2, 3.6)
+    taken.append((-92.0, -3.0, 4.6)); site.box(*W_(-92.0, -4.8), 4.6, 3.3, 0.0, FLOOR + 1.4, foot=FLOOR)
+    # the bazaar: stalls on the plaza's rim to the north-east, between the door's way and the east way
+    for a in np.radians([-62, -46, -30, -14]):                        # (angles from +x toward -z)
+        x, z = px + np.cos(a) * (pr + 3.2), pz + np.sin(a) * (pr + 3.2)
+        if free(x, z, 2.2, plaza=False):
+            stand('stall_a', x, z, facing(np.cos(a), np.sin(a)), 2.3, 2.9, light=(0, 1.4, 0, 6.0))
+            count['stalls'] += 1
+    # dwellings round the plaza, their doors to it
+    for k, a in enumerate(np.radians(np.arange(8.0, 360.0, 21.0))):
+        x, z = px + np.cos(a) * (pr + 8.5), pz + np.sin(a) * (pr + 8.5)
+        if free(x, z, 3.9, plaza=False):
+            hut(x, z, (px, pz), k); count['ring'] += 1
+    # ... along the east and west ways and the door's way, both sides, their doors to the way
+    for name in ('east', 'west', 'door'):
+        for i, (x, z, ux, uz) in enumerate(P.along(P.paths()[name], 12.5)[1:-1]):
+            for s in (-1, 1):
+                hx, hz = x - uz * s * 10.5, z + ux * s * 10.5
+                if free(hx, hz, 3.9):
+                    hut(hx, hz, (x, z), i * 2 + (s > 0) + 1); count['ways'] += 1
+    # ... and built into the wall, half in the rock, all round
+    for k, bearing in enumerate(np.arange(4.0, 360.0, 9.5)):
+        r = float(P.radius(bearing)) - 0.6
+        x, z = P.at(bearing, r)
+        near_door = min(abs((bearing - b + 180) % 360 - 180) for b in [d[0] for d in P.DOORS.values()] + list(P.CLOSED)) < 9.0
+        if near_door or P.away(x, z, P.STREAM) < 9.0 or not all(np.hypot(x - tx_, z - tz_) > 4.0 + tr + 1.5 for tx_, tz_, tr in taken):
+            continue
+        model = ('hut_a', 'hut_c', 'hut_b')[k % 3]
+        rr, top = HUTS[model]
+        stand(model, x, z, facing(x, z), rr + 0.25, top, light=(-x / r * (rr + 1.5), 1.2, -z / r * (rr + 1.5), 7.0))
+        count['wall'] += 1
+    # the two mouths that are not dug: shut
+    for bearing in P.CLOSED:
+        x, z = P.at(bearing, float(P.radius(bearing)) - 0.7)
+        w = W_(x, z)
+        site.piece('koro_onu/barricade_a', w[0], w[1], FLOOR, facing(x, z))
+        site.box(w[0], w[1], P.BAY / 2, 1.2, facing(x, z), FLOOR + 9.0, foot=FLOOR)
+        taken.append((x, z, 7.0))
+        site.lights.append([w[0] - x / np.hypot(x, z) * 3, FLOOR + 6.0, w[1] - z / np.hypot(x, z) * 3, 12.0])
+    # lightstones on posts: along the ways, round the plaza
+    lamps = 0
+    for name, line in P.paths().items():
+        for i, (x, z, ux, uz) in enumerate(P.along(line, 15.0)[1:]):
+            s = 1 if i % 2 else -1
+            lx_, lz_ = x - uz * s * (P.PATH_W / 2 + 1.1), z + ux * s * (P.PATH_W / 2 + 1.1)
+            if all(np.hypot(lx_ - a_, lz_ - b_) > c_ + 0.8 for a_, b_, c_ in taken) and P.away(lx_, lz_, P.STREAM) > 2.0:
+                stand('lamp_a', lx_, lz_, 0.0, 0.35, 4.0, light=(0, 3.9, 0, 14.0)); lamps += 1
+    for k, a in enumerate(np.radians(np.arange(0.0, 360.0, 45.0) + 20.0)):
+        x, z = px + np.cos(a) * (pr - 1.2), pz + np.sin(a) * (pr - 1.2)
+        if all(P.away(x, z, line) > P.PATH_W / 2 + 1.5 for line in P.paths().values()):
+            stand('lamp_a', x, z, 0.0, 0.35, 4.0, light=(0, 3.9, 0, 14.0)); lamps += 1
+            bx, bz = px + np.cos(a + 0.16) * (pr - 1.0), pz + np.sin(a + 0.16) * (pr - 1.0)
+            w = W_(bx, bz)
+            site.piece('koro_onu/bench_a', w[0], w[1], FLOOR, facing(np.cos(a + 0.16), np.sin(a + 0.16)))
+            site.box(w[0], w[1], 1.25, 0.3, facing(np.cos(a + 0.16), np.sin(a + 0.16)), FLOOR + 0.52, foot=FLOOR)
+    # a slab over the stream where the south way crosses it
+    cross = min(P.along(P.paths()['south'], 0.5), key=lambda q: P.away(q[0], q[1], P.STREAM))
+    w = W_(cross[0], cross[1])
+    site.piece('koro_onu/slab_a', w[0], w[1], FLOOR, facing(cross[3], -cross[2]))
+    # the columns: "dozens", from the floor into the roof, wherever nothing else stands, no two nearer than 13 m
+    cols = 0
+    for gx in np.arange(-P.A + 12, P.A - 11, 21.0):
+        for gz in np.arange(-P.B + 12, P.B - 11, 21.0):
+            x, z = gx + rng.uniform(-5, 5), gz + rng.uniform(-5, 5)
+            sc = P.roof(x, z) / 20.0
+            model, r = (('column_a', 2.5), ('column_b', 1.9))[cols % 2]
+            if free(x, z, r * sc + 2.5, wall=7.0):
+                stand(model, x, z, rng.uniform(0, 6.28), r * sc, P.roof(x, z), scale=sc); cols += 1
+    # stone hanging from the roof, a lightstone in each
+    hang = 0
+    for k in range(70):
+        a, f = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.02, 0.72))
+        x, z = P.at(np.degrees(a), float(P.radius(np.degrees(a))) * f)
+        if all(np.hypot(x - tx_, z - tz_) > 6.0 for tx_, tz_, tr in taken if tr > 1.5 and tr < 3.2):
+            w = W_(x, z)
+            site.piece(f"koro_onu/stalactite_{'a' if k % 3 else 'b'}", w[0], w[1], round(FLOOR + P.roof(x, z) - 0.6, 2), rng.uniform(0, 6.28), scale=rng.uniform(0.8, 1.5))
+            hang += 1
+    # Lightvine by the stream, a few clumps
+    vines = 0
+    for i, (x, z, ux, uz) in enumerate(P.along(P.STREAM, 19.0)[1:-1]):
+        s = 1 if i % 2 else -1
+        vx, vz = x - uz * s * 2.4, z + ux * s * 2.4
+        if P.rho(vx, vz) < 0.93 and all(np.hypot(vx - a_, vz - b_) > c_ + 1.0 for a_, b_, c_ in taken) and all(P.away(vx, vz, line) > 4.5 for line in P.paths().values()):
+            w = W_(vx, vz)
+            site.piece(f"koro_onu/lightvine_{'a' if i % 2 else 'b'}", w[0], w[1], FLOOR, rng.uniform(0, 6.28))
+            site.lights.append([w[0], FLOOR + 0.6, w[1], 5.0]); vines += 1
+
+    # ---------------- the Great Mine ----------------
+    mw = W_(mx, mz)
+    t0, t1 = (mdw[0] + 1.4, mdw[1]), (mw[0] - M['r'] + 0.6, mw[1])
+    nm = tunnel(site, t0, t1, ['tunnel_r', 'tunnel_rl', 'tunnel_r'], vine=True)
+    site.decks.append({'shape': 'path', 'points': [point(mdw[0] - 2.5, mdw[1]), point(t1[0] + 2.0, t1[1])], 'width': TW, 'under': True, 'roof': 7.0, 'dark': 1.0, 'id': 'onu_mine_way'})
+    site.piece('koro_onu/mine_a', mw[0], mw[1], FLOOR, 0.0)
+    ring_in = M['r'] - M['ring']
+    ang = np.linspace(0, 2 * np.pi, 40)                                # the ring: a floor with a hole (out round, back round the hole)
+    ring = [[round(mw[0] + np.cos(a) * M['r'], 2), round(mw[1] + np.sin(a) * M['r'], 2)] for a in ang] + [[round(mw[0] + np.cos(a) * ring_in, 2), round(mw[1] + np.sin(a) * ring_in, 2)] for a in ang[::-1]]
+    site.decks.append({'shape': 'poly', 'outline': ring, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_ring'})
+    site.decks.append({'shape': 'box', 'x': round(mw[0] + (ring_in + M['lift']) / 2, 2), 'z': round(mw[1], 2), 'hx': round((ring_in - M['lift']) / 2 + 0.8, 2), 'hz': M['gang'] / 2 - 0.2, 'yaw': 0.0,
+                       'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_gangway'})
+    site.decks.append({'shape': 'disc', 'x': round(mw[0], 2), 'z': round(mw[1], 2), 'r': M['lift'] - 0.2, 'top': FLOOR, 'under': True, 'roof': 10.0, 'dark': 1.0, 'id': 'onu_mine_lift'})
+    for a in np.linspace(0, 2 * np.pi, 7, endpoint=False) + 0.45:
+        site.lights.append([mw[0] + np.cos(a) * (M['r'] - 3), FLOOR + 4.0, mw[1] + np.sin(a) * (M['r'] - 3), 16.0])
+    site.lights.append([mw[0], FLOOR + 3.0, mw[1], 14.0])
+    gear = 0
+
+    def on_ring(model, a, r, yaw, solid_r, top):
+        nonlocal gear
+        x, z = mw[0] + np.cos(a) * r, mw[1] + np.sin(a) * r
+        site.piece(f'koro_onu/{model}', x, z, FLOOR, yaw)
+        site.circle(x, z, solid_r, FLOOR + top, foot=FLOOR)
+        gear += 1
+
+    # What stands on the ring stands against the wall, so that a lane of 3.4 m and more runs round by the kerb for the
+    # largest fighter; only the winches stand at the kerb, on the half of the ring the way to the lift does not take.
+    lane = ring_in + 1.8
+    for k, a in enumerate(np.radians([205.0, 228.0, 152.0])):          # carts by the tunnel's mouth (it comes in from -x)
+        on_ring('cart_a', a, M['r'] - 2.2, a + (np.pi / 2 if k % 2 else 0.3), 1.4, 1.8)
+    for a in np.radians([30.0, 85.0, 120.0, 262.0, 296.0, 335.0]):     # heaps of ore against the wall
+        on_ring('ore_a', a, M['r'] - 1.8, rng.uniform(0, 6.28), 1.4, 1.4)
+    for a in np.radians([48.0, 100.0, 138.0]):                         # winches at the kerb, their jibs out over the terraces
+        on_ring('winch_a', a, ring_in + 1.5, facing(np.cos(a), np.sin(a)), 1.3, 2.3)
+    for a in np.radians([12.0, 68.0, 280.0]):                          # tool racks against the wall
+        on_ring('rack_a', a, M['r'] - 0.9, facing(np.cos(a), np.sin(a)), 1.2, 2.0)
+    for a in np.radians([165.0, 248.0, 315.0, 350.0]):                 # timber holding the wall
+        on_ring('props_a', a, M['r'] - 0.5, facing(np.cos(a), np.sin(a)), 0.5, 3.6)
+    for k, (r, y) in enumerate(M['steps']):                            # ladders from terrace to terrace
+        for a in np.radians([75.0 + k * 40, 215.0 + k * 55, 320.0 - k * 30]):
+            rr = (r if k else ring_in) - 0.25 if k == 0 else r - 0.25
+            x, z = mw[0] + np.cos(a) * rr, mw[1] + np.sin(a) * rr
+            site.piece('koro_onu/ladder_a', x, z, round(FLOOR + y, 2), facing(np.cos(a), np.sin(a)))
+            gear += 1
+
+    # the ways a body must be able to walk: from the canyon to the plaza; from the plaza to the lift
+    way = [(mouth + 12.0, jz), (mouth, jz), (jx, jz), (door_w[0], door_w[1] + 6.0)] + [W_(x, z) for x, z in P.paths()['door'][1:]] + [W_(px, pz)]
+    site.climbs.append({'id': 'canyon_to_plaza', 'points': [[round(float(x), 2), round(float(z), 2)] for x, z in way], 'to': FLOOR})
+    way = [W_(px, pz)] + [W_(x, z) for x, z in P.paths()['east'][1:]] + [(mw[0] + np.cos(a) * lane, mw[1] + np.sin(a) * lane) for a in np.radians(np.arange(180.0, 361.0, 20.0))] + [(mw[0], mw[1])]
+    site.climbs.append({'id': 'plaza_to_the_lift', 'points': [[round(float(x), 2), round(float(z), 2)] for x, z in way], 'to': FLOOR, 'from': FLOOR})
+    note = {'middle_from_the_layout_point': [round(cx - lx0), round(cz - lz0)], 'floor': FLOOR, 'mouth': [round(mouth, 1), round(jz, 1)], 'canyon_floor': round(ground(mouth + 8, jz), 2),
+            'tunnel_m': round((mouth - jx) + LEG2 + ROOM, 1), 'tunnel_pieces': [n1, n2, nm], 'rock_over_cavern_m': round(plan['over_cavern'], 1), 'rock_over_mine_m': round(plan['over_mine'], 1),
+            'rock_over_tunnel_m': round(plan['over_tunnel'], 1), 'dwellings': {'ring': count['ring'], 'ways': count['ways'], 'in_the_wall': count['wall'], 'great': 1}, 'stalls': count['stalls'], 'columns': cols,
+            'lamps': lamps, 'stalactites': hang, 'lightvine_by_the_stream': vines, 'mine_gear': gear, 'lights': len(site.lights) + len(gate.lights), 'pieces': [len(gate.pieces), len(site.pieces)],
+            'obstacles': [len(gate.obstacles), len(site.obstacles)], 'decks': [len(gate.decks), len(site.decks)]}
+    return [gate, site], note
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     placed = json.load(open(f'{W.OUT}/placed.json'))
     h = T['h'].astype(np.float64)
     sites, notes = [], {}
-    for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui):
-        site, note = build(h, placed)
-        sites.append(site.out())
-        notes[site.key] = note
-        print(site.key, note)
+    for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui, onu_koro):
+        built, note = build(h, placed)
+        for site in built if isinstance(built, list) else [built]:
+            sites.append(site.out())
+            notes[site.key] = note
+        print(sites[-1]['id'], note)
     kits = sorted({p['m'].split('/')[0] for s in sites for p in s['pieces']})
     json.dump({'kits': kits, 'sites': sites}, open(f'{W.OUT}/structures.json', 'w'), separators=(',', ':'))
 
@@ -1148,6 +1473,9 @@ def main():
     print('models used:', len(used), '| not in their kit:', sorted(used - have) or 'none', '| in the kits, not placed:', sorted(have - used) or 'none')
     for s in sites:
         # how far each piece's foot is from the ground it stands on (a wall's foot goes 1.6 m down, a hut's 0.8 m)
+        if s.get('cave'):
+            print(f"{s['id']}: under the ground ({s['cave']}): {len(s['pieces'])} pieces, {len(s.get('lights', []))} lamps")
+            continue
         off = [p['y'] - float(F.sample(h, np.array([p['x']]), np.array([p['z']]))[0]) for p in s['pieces'] if '/bridge' not in p['m'] and '/ramp' not in p['m']]
         print(f"{s['id']}: pieces stand {min(off):+.2f} .. {max(off):+.2f} m off the ground under their middles" + (' (some stand on its decks: a village on the water, a terrace)' if max(off) > 2 else ''))
         for d in s['decks']:
@@ -1172,6 +1500,12 @@ def main():
         base[lava] = (230, 110, 30)
         im = Image.fromarray(base.astype(np.uint8))
         dr = ImageDraw.Draw(im)
+        if s.get('cave') == 'deep':
+            im = Image.new('RGB', (n, n), (14, 11, 9))
+            dr = ImageDraw.Draw(im)
+            for d in sorted(s['decks'], key=lambda q: q['shape'] != 'poly'):
+                if d['shape'] == 'poly':
+                    dr.polygon([to(x, z) for x, z in d['outline']], fill=(52, 44, 34), outline=(120, 200, 255))
         for o in s['obstacles']:
             if o['shape'] == 'circle':
                 x, z = to(o['x'], o['z'])
@@ -1184,6 +1518,8 @@ def main():
             if d['shape'] == 'disc':
                 x, z = to(d['x'], d['z'])
                 dr.ellipse([x - d['r'] * px, z - d['r'] * px, x + d['r'] * px, z + d['r'] * px], fill=(40, 120, 60), outline=(120, 200, 255))
+            elif d['shape'] == 'poly':
+                dr.polygon([to(x, z) for x, z in d['outline']], fill=(52, 44, 34), outline=(120, 200, 255))
             elif d['shape'] == 'box':
                 c, sn = np.cos(d['yaw']), np.sin(d['yaw'])
                 pts = [to(d['x'] + lx * c + lz * sn, d['z'] - lx * sn + lz * c) for lx, lz in ((-d['hx'], -d['hz']), (d['hx'], -d['hz']), (d['hx'], d['hz']), (-d['hx'], d['hz']))]

@@ -9,7 +9,8 @@ colour as given), `glow` (light of its own: a window, a flame, a doorway's fire;
 much the wind moves the vertex: a flame's tip), `halo` (light thrown on what is behind it: added to it, so its
 colour is how much light, and black is none), `fibre` (what grew: leaf, seaweed, woven mat, wood; the colour
 given, broken by a ground texture's grain as stone is, never coursed), `earth` (what was moulded or packed: sand,
-clay, snow, ice; likewise, with a ground texture of its own).
+clay, snow, ice; likewise, with a ground texture of its own), `cave` (rock under the ground: textured and
+coursed as stone is, but lit by nothing: the colour given is the rock as lamp light shows it).
 """
 import numpy as np
 
@@ -67,7 +68,7 @@ class Build:
         col = np.asarray(col, float)
         cols = np.repeat(col[None, :], 3, 0) if col.ndim == 1 else col
         if alpha is None:
-            alpha = self.courses if mat == 'stone' else 0.0
+            alpha = self.courses if mat in ('stone', 'cave') else 0.0
         al = np.full(3, float(alpha)) if np.ndim(alpha) == 0 else np.asarray(alpha, float)
         self.tris.setdefault(mat, []).append((self._world([a, b, c]), cols[:, :3], al, None if normals is None else self._turn(normals)))
 
