@@ -374,6 +374,14 @@ def main():
         if 'snap' in S:                                   # a site by the sea goes to the nearest ground this far inland
             at = nearest_cell(land & (sd >= S['snap']) & ~water_mask, *at)
         placed['sites'][key] = [round(float(at[0]), 1), round(float(at[1]), 1)]
+        if S.get('water'):
+            # a village on the water: the sea floor under the whole of its ground is deep enough to float its leaves
+            # over, shelving up to the shore over a dozen metres (the land itself is not touched)
+            rho, r = oval(gx, gz, at, S['size'], S.get('axis', (1.0, 0.0)))
+            inside = F.smoothstep(8.0, -4.0, (rho - 1) * r)
+            bay_floor = -2.6 * F.smoothstep(0.0, 12.0, -sd)
+            h = np.where(~land, F.lerp(h, np.minimum(h, bay_floor), inside), h)
+            notes[f'water_{key}'] = round(float(h[(inside > 0.5) & ~land].max()), 1)
         if 'level' not in S:
             continue
         rho, r = oval(gx, gz, at, S['size'], S.get('axis', (1.0, 0.0)))

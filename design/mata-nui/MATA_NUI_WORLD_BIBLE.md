@@ -883,6 +883,13 @@ shows otherwise (D-26).
 
 **Modelling brief** [DESIGN].
 
+- **As built (2026-12-03, D-36; the development report's 3.8 has the table).** Twelve pads inside the 200 by
+  180 m ground on the bay's inner basin, 186 by 163 m across them: one of 22 m radius, six of 15 m, two of 12 m,
+  three of 9.5 m; their tops 0.6 m above the sea with a railed collision surface; the bay under them dredged to
+  2.6 m. 22 walkways 6 m wide. Eleven huts: nine leaf shells of 8.4 and 6.8 m, two ribbed domes of 5.2 m. The
+  gate stands on the beach south of the village at the head of a 50 m shore walkway: a plain stone frame, clear
+  opening 6.5 by 8 m, a grille drawn up; its mechanism waits for a reference (`MATA_NUI_EXTERNAL_ASSETS.md`
+  GA-02). The sizes in the lines below are the first scale's (D-27 to D-29 replaced them).
 - Village: inside the 70 m site radius on the bay's inner basin, close to the beach south-east of it. One main
   pad at least 30 m across as the combat floor, five to seven pads of 12 to 20 m, decks 0.6 to 1.0 m above the
   water with a collision surface (PDF brief: "Use a collision surface above the water"). Walkways 4 to 5 m wide.
@@ -968,6 +975,12 @@ screens are blue to navy, not brown [SEEN po-koro-settlement-mnog; po-koro-gate]
 
 **Modelling brief** [DESIGN].
 
+- **As built (2026-12-03, D-37; the development report's 3.9 has the table).** The 250 by 200 m ground level
+  at y 41. A closed ring of 84 pinnacles (13 to 24 m, each stood at its own size) and 82 low rocks on an oval
+  7 m inside its edge, with one gap of 13 m on the east side toward the Path of Prophecies. 42 dome huts of 5,
+  7 and 9 m in twelve yards round an open middle. The Koli field, 46 by 30 m, behind the middle between two
+  stepped terraces of 36 m. The carved head is not built: the gap is its place (`MATA_NUI_EXTERNAL_ASSETS.md`
+  PO-01); no bazaar, no goals, no Po-Suva (PO-04, PO-05). The sizes in the lines below are the first scale's.
 - Village: pad of 75 m radius at about y 41, at the western edge of the widened dune zone (D-22). A ring of
   pinnacles 12 to 25 m high with one way in. Dome huts 5 to 7 m, some stacked. A sand pitch of about 30 by 20 m
   towards the back with stepped terraces on two sides; it doubles as the combat floor. A bazaar corner. A 6 m
@@ -1716,9 +1729,9 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | 7 | Cable car, both stations, the outpost hut | Route only | Everything |
 | 8 | Toa canister | Text: opened, on the beach | Size and shape |
 | 9 | Mangai summit and crater | Two map paintings; one distant thumbnail | Crater interior, rim, vents |
-| 10 | Ga-Koro gate, pump, boats | Text | Their look. The pads' plan and number |
+| 10 | Ga-Koro gate, pump, boats | Text. The village is built on a plan of our own (D-36), its gate as a plain stone frame | The gate's look and mechanism; the pump; boats. The pads' true plan and number |
 | 11 | Ga-Kini | A map point | Everything, including whether it is underwater |
-| 12 | Po-Koro gate head and road statues | One thumbnail of the gate | Detail of the head; the statues' look and count; the Mata Nui stones (an image URL is known, 7.4) |
+| 12 | Po-Koro gate head and road statues | One thumbnail of the gate. Not built: the ring's one gap is kept for the head (D-37) | Detail of the head; the statues' look and count; the Mata Nui stones (an image URL is known, 7.4) |
 | 13 | Po-Koro: the pale frame structure | Visible in the screen | What it is |
 | 14 | Quarry statues | One thumbnail showing two | Which six masks, their doorways and key holes, the Quarry's sections |
 | 15 | Leva Bay dock, souvenir stand, ferry | Text | Their look |
@@ -1755,6 +1768,8 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 11. The working sizes of 3.5: door, hut, 25 m clear floor (D-20).
 12. Rename the `ev` level `canon` in `layout.py` (D-15).
 13. Region sizes: should Po-Wahi be larger than Ko-Wahi, as the text has it (I-10)?
+14. Ga-Koro and Po-Koro are built on plans of our own (D-36, D-37): twelve pads; a closed ring with one gap and
+    no carved head yet. Confirm, or give a plan.
 
 ## 10. Design decision log
 
@@ -1798,3 +1813,6 @@ flagged for review. Every row is [DESIGN].
 | D-33 | 2026-12-03 | Ta-Koro follows the 2001 game's screen: dark grey masonry in tiers with ledges and crags, tall narrow amber windows, flames with their light on the stone, pale domed huts. Tall tapering masses stand at the gate (the thumbnail shows two) and, ours, at every joint of the wall. The film's khaki blocks are not used | The baseline is 2001 (D-07); mixing the two needs a logged decision (5.1 "Do not"). Settles T-8; T-7 is built with the image and flagged for the owner | AD |
 | D-34 | 2026-12-03 | Ground laid by hands is a ground material of its own (`paving`), put by `layout.PAVED` inside a village's building ground, which the terrain step makes level to the stone there; its tone is set per place (Ta-Koro: dark). Light from torches and braziers is drawn as additive pools on walls and ground | The screen shows "dark flagstones with pools of amber light". A paved mesh over uneven ground would cut through it or float; as terrain it also shows in the far view and on the chart | TA |
 | D-35 | 2026-12-03 | Ta-Koro's bridge is six stone piers end to end with half-metre seams, their flat tops the deck; bodies walk one continuous railed deck 9 m wide. At its head a lesser gate and a closed house (the winch room); no winch is modelled | The texts give "several stone platforms that could be raised and lowered into the lava" and a "winch room", nothing of their look. A fighter must be seen to stand on stone: gaps wide enough to read as gaps would have him walk on air | TL |
+| D-36 | 2026-12-03 | Ga-Koro is twelve floating leaves (one of 22 m radius to fight on, six of 15 m, five smaller), their tops 0.6 m above the sea on water dredged to 2.6 m, joined by leaf walkways 6 m wide that are railed for the ground rules; eleven huts in the screen's two forms; the gate a plain stone frame on the beach south of the village. Its greens are less saturated than the screen's | The texts give pads, walkways "made from a similar material" and "a gate on the beach", no number and no plan. Walkways are sized for a fighter of 5.2 m (3.5). The screen's near-pure green (#058c05) read as paint beside this island's plants | TL |
+| D-37 | 2026-12-03 | Po-Koro is closed by a ring of pinnacles and low rocks standing shoulder to shoulder, with one gap toward the Path of Prophecies. The gate "carved into the mouth of a large Matoran head" is not approximated: the gap is left for a modelled head. Domes stand in yards round an open middle; the Koli field lies behind it between two stepped terraces | "surrounded by huge rocks and there was only one entrance in". A head is a sculpture: one made of rules would be a guess presented as an asset, which the owner's brief forbids | TL |
+| D-38 | 2026-12-03 | A village is drawn at the level of detail that still shows of it: everything within 220 m of its edge, its masses to 560 m, its silhouette to 2.5 km, nothing beyond. Whether bodies can walk a village, and leave it only by its way in, is checked on the shipped data with the game's own ground rules, without a browser, for every body size (`walkcheck.mjs`); every kit file is measured (`kits/check.py`) | Three villages drawn from everywhere cost up to 19 000 triangles a frame out of sight. Po-Koro's first ring left 1.75 m between two rocks and no picture showed it | TL |

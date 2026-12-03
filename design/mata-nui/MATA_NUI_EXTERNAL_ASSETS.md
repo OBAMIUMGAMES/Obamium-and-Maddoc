@@ -1,6 +1,6 @@
 # MATA NUI - external assets: what has to be modelled by hand, and how
 
-**Status:** first issue, 2026-12-03, written with Ta-Koro's construction. It grows as each village is built.
+**Status:** third issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro) and Po-Wahi (with Po-Koro). It grows as each village is built.
 **Reads with:** `MATA_NUI_WORLD_BIBLE.md` (section 9.3 lists every unresolved asset and what reference is missing),
 `MATA_NUI_DEVELOPMENT_REPORT.md` (what is built), `tools/matanui/kits/README.md` (the kit file contract).
 
@@ -31,7 +31,7 @@ An asset is delivered as one glTF binary and is placed like a kit piece (`tools/
 | Units and axes | Metres; +Y up; the origin on the ground at the footprint's middle; the front (door, face) toward -Z |
 | Foot | Geometry continues 0.8 to 1.6 m below the origin (the ground under a site is level to a hand or two, never exactly) |
 | Levels of detail | Three nodes named `<model>__lod0`, `__lod1`, `__lod2`: the whole thing; its masses and lights; its silhouette. Budgets are given per asset; a level is remade with fewer parts, not decimated to noise |
-| Materials | By NAME, as the game's shaders are picked by it: `stone` (COLOR_0 rgb = the stone's colour, a = 1 for coursed masonry, 0 for a single stone), `paint` (COLOR_0 = the colour), `glow` (light of its own: windows, flames, eyes), `halo` (light thrown on what is behind it: additive, black = none). COLOR_0 is sRGB, unsigned bytes |
+| Materials | By NAME, as the game's shaders are picked by it: `stone` (COLOR_0 rgb = the stone's colour, a = 1 for coursed masonry, 0 for a single stone), `fibre` (what grew: leaf, seaweed, mat, cane, wood; COLOR_0 = its colour), `earth` (what was moulded or packed: a sand dome, snow, ice; COLOR_0 = its colour), `paint` (COLOR_0 = the colour), `glow` (light of its own: windows, flames, eyes), `halo` (light thrown on what is behind it: additive, black = none). COLOR_0 is sRGB, unsigned bytes |
 | Textures | None by default: the kits add only geometry to the download. A sculpted asset that cannot read without one may carry ONE base-colour texture of at most 1024 px under a material named `textured`; the game has no shader for that name yet (it is a day's work, listed in the report's remaining work) |
 | Normals | Flat faces for masonry (every face its own vertices); smooth for round and sculpted surfaces |
 | Lights | A window, a flame or an eye is a `glow` face. No baked lighting except occlusion painted into COLOR_0 (darker toward the ground and in hollows) |
@@ -131,23 +131,143 @@ World coordinates are the built island's (metres: x east, z south; `assets/world
 | Lava farms beneath the Mangai | "any farm structure [UNKNOWN]" |
 | Vakama's hut | Exterior unknown: "only 'a fire-lit room'". The largest domed hut stands across the court from the gate; it is not labelled |
 
-## 4. The other regions (to be specified as each village is built)
+## 4. Ga-Wahi
+
+### GA-01 The mask carved at Naho Falls, 2001 form
+
+| | |
+|---|---|
+| Blocked by | **Reference and hands.** The only picture in hand shows the 2003 Nuva form, the wrong year |
+| What the sources give | "At the mouth of the falls, a giant Kanohi Kaukau statue was constructed in Toa Mata Gali's honor" [DIGEST bs01:Naho_Falls]; in the 2001 game "three waterfalls cascade down from a cliff carved into a mysterious mask shape" [DIGEST bs01:MNOG-W/2]; from memory, a giant stone face with the main fall from its mouth [RECALLED, research 02] |
+| Reference needed | A picture of the 2001 game's falls. The Kaukau's own shape (Gali's mask, 2001) is needed as orthographic views |
+| Place kept for it | The cliff the Hura-Mafa drops over into the bay: (296.0, -586.1). The cliff stands 32 m; the fall is drawn as white water (evidence 231) on bare rock |
+| Size | The mask 20 to 22 m tall, carved into the cliff's face, three streams, the main one from its mouth; behind the fall a cave mouth of at least 6 by 7.5 m is kept in mind for the way toward Kini-Nui (bible 5.2) |
+| Budget | 5,000 / 1,800 / 350 triangles; material `stone` (single stone: a = 0) in the cliff's ochre (#cca040 to #dbc181) |
+| Solid | Part of the cliff: none of its own |
+
+### GA-02 The gate's mechanism
+
+| | |
+|---|---|
+| Blocked by | **Reference** |
+| What the sources give | A stone gate on the beach with a weight mechanism: "stones into a shell basket, an inner circle turns, it opens when two blue markers line up"; "a portcullis" bars the entrance; the counterweights are Mata Nui stones [DIGEST bs01:MNOG-W/2; bs01:Mata_Nui_Stone] |
+| Built instead | A plain frame of the cliffs' ochre stone (`koro_ga/gate`): two posts and a lintel, 6.5 m wide and 8 m high in the clear, a grille of canes drawn up. At (470.0, -553.1), 7 m up the sand from the walkway's end |
+| What is missing | The shell basket, the turning circle with its two blue markers, the Mata Nui stones. The gate stands open |
+| Budget when referenced | 900 / 350 / 80 triangles for the mechanism, set against the gate's west post |
+
+### GA-03 Ga-Suva
+
+| | |
+|---|---|
+| Blocked by | **Reference**: "Shrine to Toa Gali"; shape and site unknown (bible 5.2) |
+| Place kept for it | None fixed. The great pad's heart (473.6, -669.0) carries only a woven mat and would take it; so would a pad of its own on the deep side |
+| Size | As TA-01: at most 6 m across and 4.5 m high, six Kanohi about 0.9 m high |
+
+### GA-04 Boats and the pump
+
+| | |
+|---|---|
+| Blocked by | **Reference**: "the Ga-Matoran's boat"; "a strange pump-like machine"; "Some huts relied on pumps to stay afloat" (bible 5.2). No picture of either |
+| Place kept for them | A boat moors at an outer pad on the east side, about (553.6, -666.5); the pump stands by a hut |
+| Size | Boat: for two villagers, about 5 m by 1.6 m. Pump: about 1.5 m high |
+| Budget | 700 / 250 / 60 triangles each |
+
+### GA-05 Not placed
+
+| Asset | Why |
+|---|---|
+| Ga-Kini | "The Temple of Water"; the map marks it "(underwater)" north of the bay's mouth at (678.0, -999.0); no depiction. A footprint only |
+| Gali's canister | As TA-07; its place is the islet in the bay's mouth (606.8, -808.1) |
+| The ring of sharpened bamboo poles | Set "during the Dark Time" by the Guard: a state of the story, not of the place |
+| Kolhii pad, shipyard, the huts named in the 2003 game | Not on the 2001 baseline |
+
+## 5. Po-Wahi
+
+Po-Koro is built (report 3.9): the ring of rock, the domes, the Koli field with its terraces. Its people carve,
+and everything they carved is missing: that is exactly what a kit of rules cannot make.
+
+### PO-01 The gate: a great Matoran head whose mouth is the way in
+
+| | |
+|---|---|
+| Blocked by | **Hands** (a sculpture), and a better **reference**: one thumbnail is in hand |
+| What the sources give | The entrance is "carved into the mouth of a large Matoran head" [DIGEST bs01:Path_of_Prophecies]; the village is "surrounded by huge rocks and there was only one entrance in" [DIGEST fw:Po-Koro]. The thumbnail (reference/03-po-wahi, `po-koro-gate`): a large carved stone head with a glowing doorway at its mouth, grey-blue stone, jagged tan rock with navy shadows beside it, a stack of carved blocks at the left, dusk light |
+| Reference needed | A larger picture of the 2001 gate: the head's brow and eyes, how the mouth frames the doorway, whether the head stands free or is cut from the ring's rock |
+| Built instead | Nothing stands in for it. The ring of rock has ONE gap, 16 m clear between two of its tallest pinnacles, looking east down the road; two pennants stand inside it. Its middle is at (-13.6, -1337.0), ground 40.5 m |
+| Place kept for it | The gap. Three circles of 14 m along the road outside it, at (-15.8, -1337.2), (2.1, -1335.7) and (20.0, -1334.2), are kept free of rocks and plants by the scatter step |
+| Size | A head 13 to 15 m tall and 16 m wide (it closes the gap), its mouth a clear opening of at least 6 by 7.5 m (a fighter of 5.2 m passes: bible 3.5) |
+| Budget | 6,000 / 2,200 / 400 triangles. Material `stone`, a single stone (a = 0), grey-blue (#72736e) warming to the ring's tan (#bc9465 to #eacd98); the doorway's light `glow` if the reference confirms it by day |
+| Solid | Two boxes, one each side of the mouth, 5 by 6 m, as high as the head; the passage between them 6 m wide |
+
+### PO-02 The Path of Prophecies: the carved heads, the arching stone, the Rahi stone
+
+| | |
+|---|---|
+| Blocked by | **Reference and hands**: no picture; the count is disputed |
+| What the sources give | The road to the village's entrance, carved by Hafu: "Three statues of Matoran heads on either side of the road."; "an intricately-carved arching stone and an enormous Rahi Stone" [DIGEST bs01:Path_of_Prophecies]. Against that: "flanked on either side by six large statues of maskless Matoran heads" [DIGEST bs01:Po-Koro] (bible 8.4) |
+| Place kept for it | The last 110 m of the road before the gap: from about (95, -1329) west to the gap at (-13.6, -1337.0); the game announces the place at (47.4, -1332.0; ground 32.2 m). The road is graded there and climbs 8 m to the village |
+| Size | Heads 4 to 5 m tall, three a side until the count is settled, 5 m off the road's middle, about 16 m apart; the arching stone spans the road with 6 by 7.5 m clear under it |
+| Budget | A head 1,200 / 400 / 90 triangles (two or three different heads, turned and scaled, not one repeated six times); the arch 800 / 300 / 60; all `stone`, single stone |
+| Solid | A circle of 2 m per head; two circles of 1.5 m for the arch's feet |
+
+### PO-03 The Quarry's six great Kanohi on Matoran heads
+
+| | |
+|---|---|
+| Blocked by | **Hands**, and **reference** for four of the six |
+| What the sources give | The Quarry "featured six large statues of the Toa Mata's Kanohi mounted on Matoran heads", which "served as doorways to the various sections of the quarry, unlocked by means of small keys emblazoned with the symbols of the elements" [DIGEST bs01:Po-Wahi_Quarry]; in the game "Enormous mask carvings. Below each mask is a small hole." [DIGEST bs01:MNOG-W/4]. The thumbnail (`quarry`): a canyon amphitheatre with red-brown jagged cliffs, a pale sand floor and two giant carved heads in tan stone, small figures for scale. Which masks: from memory Hau, Kaukau, Miru, Kakama, Pakari, Akaku [RECALLED, research 02] |
+| Reference needed | The six masks' 2001 shapes as orthographic views, and one picture showing how a mask sits on its head |
+| Place kept for it | The Quarry: a walled yard 190 m across and 22 m deep with one mouth, at (426.2, -1275.8; floor 21.8 m). Bare today: its faces are not benched either |
+| Size | 12 to 15 m tall each, standing against the yard's wall, evenly round it; a key hole a villager can reach under each |
+| Budget | 3,000 / 1,000 / 200 triangles each; `stone`, single stone, the statues' tan (#bb9a6a) against the cliffs' red-brown (#885a43) |
+| Solid | A circle of 4 m each |
+
+### PO-04 Po-Suva
+
+| | |
+|---|---|
+| Blocked by | **Reference**: "A shrine made for and which honored Pohatu, located in the village of Po-Koro"; shape unknown (bible 5.3) |
+| Place kept for it | Po-Koro's open middle, (-133.2, -1346.8; 41.3 m): the domes stand back from it in their yards |
+| Size | As TA-01: at most 6 m across and 4.5 m high, six Kanohi about 0.9 m high |
+
+### PO-05 In the village: the field's goals, the bazaar, the pale frame
+
+| Asset | What is known | Built instead |
+|---|---|---|
+| The Koli field's goals | A "Koli field" "toward the back of the village"; size and goals unknown; from memory a sand pitch inside the village [RECALLED] | The pitch: 46 by 30 m of open sand behind the middle, a kerb of low stones round it, a stepped terrace of 36 m along each long side (the screen shows spectators on stepped tan terraces). No goals |
+| The bazaar | "a bazaar with a ball merchant" [DIGEST bs01:MNOG-W/4]; no picture | Nothing: no stall is modelled |
+| The pale carved frame | A pale blue-white carved frame structure at the far right of the village screen | Nothing: what it is, is not known (bible 9.3 no. 13) |
+
+### PO-06 Leva Bay: the souvenir stand and the ferry
+
+The dock itself, "a spit of stone extending out into the water", is plain masonry and will be laid by a kit when
+Po-Wahi's landmarks are dressed, at (556.5, -1571.8). What needs a reference: the "souvenir stand, selling
+statues and other items to travelers" and the "boat that ferried Matoran between Po-Wahi and Ga-Koro" [DIGEST
+bs01:Leva_Bay]. Budget 700 / 250 / 60 triangles each.
+
+### PO-07 Not placed
+
+| Asset | Why |
+|---|---|
+| Po-Kini | It exists [DIGEST bs01:Po-Kini]; site and look unknown |
+| Mata Nui stones along the paths | "large Mata Nui stones carved by Hafu"; an image URL is known (bible 7.4) and could not be opened |
+| The stone carver's stand at the fork | "A stone carver at a fork" [DIGEST bs01:MNOG-W/4]: the Motara crossing at (204.2, -1406.0); no picture |
+| Onewa's hut, the Po-Koro Ruins | 2003: not on the baseline |
+
+## 6. The other regions (to be specified as each village is built)
 
 One line each now, from bible 9.3; the full table of section 3 is written when the site's kit is.
 
 | Region | Asset | Anchor (x, z; ground) | Blocked by |
 |---|---|---|---|
-| Ga-Wahi | Naho Falls sculpture, 2001 form (a giant Kanohi Kaukau at the mouth of the falls) | (296.0, -586.1; 1.0) | Reference: only the 2003 form is in hand |
-| Ga-Wahi | Ga-Koro's gate, pump and boats; Ga-Suva; Ga-Kini | (473.6, -669.0; on the bay) and (678.0, -999.0) | Reference |
-| Po-Wahi | Po-Koro's gate head, the road statues, the pale frame structure; Po-Suva | (-133.2, -1346.8; 41.3) | Reference and hands |
-| Po-Wahi | The Quarry's six great Kanohi statues | (426.2, -1275.8; 21.8) | Hands; reference shows two of six |
 | Le-Wahi | Le-Koro's lift, perches, Le-Suva; Le-Kini | (-213.1, 1041.9; 4.7) and (-266.4, 725.2) | Reference |
 | Ko-Wahi | Ko-Koro's gate, the Sanctum's front, Ko-Suva; Ko-Kini | (-843.6, 0.0; 138.8) and (-213.1, -177.6) | Reference |
 | Onu-Wahi | Onu-Koro's Great Hall front, the Great Mine's lift, the Great Sundial, Onu-Suva; Onu-Kini | (-592.0, -843.6; underground) | Reference |
 | Centre | Kini-Nui's temple: its true form, the Suva-Kaita, the six Toa statues if any | (-325.6, 414.4; 58.5) | Reference: two thumbnails that disagree with the text |
 
-## 5. What is NOT in this list
+## 7. What is NOT in this list
+
 
 Everything a kit builds: walls, gates, pylons, huts, pillars, braziers, bridge platforms, decks, stairs, plain
-houses. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
+houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
 header says which is which.

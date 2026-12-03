@@ -39,9 +39,15 @@ class Site:
     def __init__(self, key, at, radius):
         self.key, self.at, self.radius = key, at, radius
         self.pieces, self.obstacles, self.decks = [], [], []
+        self.way_out = (0.0, -1.0)                 # the direction its gate, bridge or shore walkway leaves by
+        self.keep = []                             # ground kept clear of rocks and plants (06_scatter.py): the way up to a gate
 
-    def piece(self, model, x, z, y, yaw):
-        self.pieces.append({'m': model, 'x': round(float(x), 2), 'y': round(float(y), 2), 'z': round(float(z), 2), 'yaw': round(float(yaw), 4)})
+    def piece(self, model, x, z, y, yaw, scale=1.0):
+        """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike)."""
+        p = {'m': model, 'x': round(float(x), 2), 'y': round(float(y), 2), 'z': round(float(z), 2), 'yaw': round(float(yaw), 4)}
+        if abs(scale - 1.0) > 1e-3:
+            p['s'] = round(float(scale), 3)
+        self.pieces.append(p)
 
     def box(self, x, z, hx, hz, yaw, top):
         """A solid block: half sizes along and across the piece it belongs to (`yaw`: that piece's turn), its top's height."""
@@ -53,6 +59,8 @@ class Site:
 
     def out(self):
         return {'id': self.key, 'at': [round(float(self.at[0]), 1), round(float(self.at[1]), 1)], 'radius': self.radius,
+                'out': [round(float(self.way_out[0]), 4), round(float(self.way_out[1]), 4)],
+                'keep': [{'x': round(float(x), 1), 'z': round(float(z), 1), 'r': round(float(r), 1)} for x, z, r in self.keep],
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -80,6 +88,7 @@ def ta_koro(h, placed):
     g = np.array(LF['bridge'], float); g /= np.linalg.norm(g)        # toward the bridge
     level = float(F.sample(h, np.array([cx]), np.array([cz]))[0])
     site = Site('ta_koro', (cx, cz), 220)
+    site.way_out = (g[0], g[1])
     at = lambda a, b: (cx + e1[0] * a + e2[0] * b, cz + e1[1] * a + e2[1] * b)        # metres along / across the rock
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
 
@@ -176,6 +185,7 @@ def ta_koro(h, placed):
     hx_, hz_ = local(fort[0], fort[1], gyaw, 14.5, 1.0)              # (its door looks back at the bridge)
     site.piece('koro_ta/house_a', hx_, hz_, ground(hx_, hz_), gyaw)
     site.box(hx_, hz_, 3.7, 3.0, gyaw, ground(hx_, hz_) + 6.0)
+    site.keep += [(fort[0] + g[0] * 14.0, fort[1] + g[1] * 14.0, 16.0), (fort[0] + g[0] * 34.0, fort[1] + g[1] * 34.0, 12.0)]
     for sx in (-1, 1):                                               # two braziers light the way on from the bridge head
         bx, bz = local(fort[0], fort[1], gyaw, sx * 7.2, 9.5)
         site.piece('koro_ta/brazier_a', bx, bz, ground(bx, bz), 0.0)
@@ -244,12 +254,316 @@ def ta_koro(h, placed):
     return site, note
 
 
+def ga_koro(h, placed):
+    """
+    The village on its floating leaves (bible 5.2; kits/kit_koro_ga.py). Its ground is water: layout.SITES gives
+    200 by 180 m of Naho Bay, which the terrain step keeps deep enough. One great pad in the middle to fight on,
+    six round it, six more beyond, leaf walkways between them, and one walkway to the gate on the beach
+    ("with one connecting to a gate on the beach"). The plan is this project's: no source gives one.
+    """
+    WALK_W, WALK_PITCH, RIM_L = 6.0, 7.0, 3.0                        # (kits/kit_koro_ga.py's own: keep them in step)
+    DECK = 0.6                                                        # the leaves' tops above the sea
+    rng = np.random.default_rng(SEED + 2)
+    cx, cz = placed['sites']['ga_koro']
+    site = Site('ga_koro', (cx, cz), 200)
+    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    pol = lambda a, d: (cx + np.cos(a) * d, cz + np.sin(a) * d)
+
+    # the way to the beach: of the directions within 50 degrees of the beach's middle, the one where dry sand is nearest
+    beach = W.map_to_world(*next(b['at'] for b in L.BEACHES if b['id'] == 'ga_beach'))
+    a_beach = float(np.arctan2(beach[1] - cz, beach[0] - cx))
+
+    def dry_at(a):
+        d = np.arange(40.0, 320.0, 1.0)
+        hh = F.sample(h, cx + np.cos(a) * d, cz + np.sin(a) * d)
+        return float(d[np.argmax(hh > DECK)]) if (hh > DECK).any() else 1e9
+    a0 = min(np.radians(np.arange(-50, 51, 2.0)) + a_beach, key=dry_at)
+    d_shore = dry_at(a0)
+    u = np.array([np.cos(a0), np.sin(a0)])
+    site.way_out = (u[0], u[1])
+
+    # ---- the pads ----
+    pads = [{'m': 'pad_a', 'r': 22.0, 'at': (cx, cz), 'ring': 0}]
+    # (leaves grow where they will: no pad stands exactly on the ring or the spoke a compass would give it)
+    for k in range(6):
+        pads.append({'m': 'pad_b', 'r': 15.0, 'at': pol(a0 + k * np.pi / 3 + (rng.uniform(-0.1, 0.1) if k else 0.0), 44.0 + rng.uniform(-1.5, 4.0)), 'ring': 1})
+    for k in range(6):
+        big = k % 2 == 0
+        pads.append({'m': 'pad_c' if big else 'pad_d', 'r': 12.0 if big else 9.5, 'at': pol(a0 + np.pi / 6 + k * np.pi / 3 + rng.uniform(-0.13, 0.13), (82.0 if big else 78.0) + rng.uniform(-5.0, 4.0)), 'ring': 2})
+    # a leaf floats where there is water under all of it
+    def afloat(p):
+        t = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        xs = np.concatenate([[p['at'][0]], p['at'][0] + np.cos(t) * (p['r'] + 1.5)]); zs = np.concatenate([[p['at'][1]], p['at'][1] + np.sin(t) * (p['r'] + 1.5)])
+        return float(F.sample(h, xs, zs).max()) < -0.3              # (its lip goes 0.15 m under the water)
+    pads = [p for p in pads if afloat(p)]
+    for i, p in enumerate(pads):
+        p['i'], p['ways'] = i, []
+        site.piece(f"koro_ga/{p['m']}", p['at'][0], p['at'][1], DECK, rng.uniform(0, 6.28))
+        site.decks.append({'shape': 'disc', 'x': round(p['at'][0], 2), 'z': round(p['at'][1], 2), 'r': round(p['r'] - 0.25, 2), 'top': DECK, 'rail': True, 'id': f'ga_pad_{i}'})
+
+    # ---- the walkways: every pad to its neighbours ----
+    walks = []
+
+    def join(p, q):
+        d = np.hypot(q['at'][0] - p['at'][0], q['at'][1] - p['at'][1])
+        if any({w[0]['i'], w[1]['i']} == {p['i'], q['i']} for w in walks):
+            return
+        walks.append((p, q, d))
+    for p in pads:
+        for q in pads:
+            if p['i'] >= q['i']:
+                continue
+            d = np.hypot(q['at'][0] - p['at'][0], q['at'][1] - p['at'][1])
+            gap = d - p['r'] - q['r']
+            if (p['ring'] == 0 and q['ring'] == 1) or (p['ring'] == 1 and q['ring'] == 1 and gap < 24.0) or (p['ring'] == 1 and q['ring'] == 2 and gap < 30.0):
+                join(p, q)
+    n_walk = 0
+
+    def lay(ax, az, bx, bz, ra, rb, name):
+        """A walkway from the rim of one pad (or point a) to the rim of the next: its deck, and leaf pieces along it."""
+        nonlocal n_walk
+        d = float(np.hypot(bx - ax, bz - az))
+        w = np.array([bx - ax, bz - az]) / d
+        site.decks.append({'shape': 'path', 'width': WALK_W, 'rail': True, 'id': name,
+                           'points': [{'x': round(ax, 2), 'y': DECK, 'z': round(az, 2)}, {'x': round(bx, 2), 'y': DECK, 'z': round(bz, 2)}]})
+        s0, s1 = ra - 2.0, d - rb + 2.0                               # the leaves lie two metres onto each pad
+        n = max(1, int(np.ceil((s1 - s0) / WALK_PITCH)))
+        for k in range(n):
+            t = s0 + (k + 0.25) * (s1 - s0) / n
+            site.piece('koro_ga/walk_a', ax + w[0] * t, az + w[1] * t, DECK + 0.04, facing(w[0], w[1]) + (np.pi if (k + n_walk) % 2 else 0.0))
+        n_walk += n
+        return w
+    for p, q, d in walks:
+        w = lay(p['at'][0], p['at'][1], q['at'][0], q['at'][1], p['r'], q['r'], f"ga_walk_{p['i']}_{q['i']}")
+        p['ways'].append(float(np.arctan2(w[1], w[0]))); q['ways'].append(float(np.arctan2(-w[1], -w[0])))
+    # the walkway to the beach, from the pad that lies that way, level until the sand rises to meet it
+    shore_pad = min((p for p in pads if p['ring'] == 1), key=lambda p: np.hypot(p['at'][0] - (cx + u[0] * 44), p['at'][1] - (cz + u[1] * 44)))
+    end = (cx + u[0] * d_shore, cz + u[1] * d_shore)
+    lay(shore_pad['at'][0], shore_pad['at'][1], end[0], end[1], shore_pad['r'], 1.0, 'ga_walk_shore')
+    shore_pad['ways'].append(float(a0))
+    # the gate on the beach: a few steps up the sand from the walkway's end
+    gx, gz = end[0] + u[0] * 7.0, end[1] + u[1] * 7.0
+    gyaw = facing(u[0], u[1])
+    site.piece('koro_ga/gate', gx, gz, ground(gx, gz), gyaw)
+    site.keep += [(gx, gz, 15.0), (gx + u[0] * 18.0, gz + u[1] * 18.0, 15.0), (gx + u[0] * 36.0, gz + u[1] * 36.0, 12.0)]
+    for sx in (-1, 1):
+        px, pz = local(gx, gz, gyaw, sx * 4.75, 0)
+        site.box(px, pz, 1.8, 2.0, gyaw, ground(gx, gz) + 10.6)
+
+    # ---- on the pads ----
+    free = lambda p, n=1: sorted(np.linspace(0, 2 * np.pi, 72, endpoint=False), key=lambda a: -min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways']] or [9]))[:n]
+
+    def spread(p, taken, n):
+        """`n` directions on a pad away from its walkways and from each other."""
+        out = []
+        for a in sorted(np.linspace(0, 2 * np.pi, 72, endpoint=False) + rng.uniform(0, 0.08), key=lambda a: -min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways'] + taken + out] or [9])):
+            if len(out) < n and min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways'] + taken + out] or [9]) > 0.42:
+                out.append(float(a))
+        return out
+    huts = 0
+    for p in pads:
+        px, pz, R = p['at'][0], p['at'][1], p['r']
+        # the raised rim, all round but where a walkway comes on
+        m = int(round(2 * np.pi * R / RIM_L))
+        for k in range(m):
+            a = (k + 0.5) / m * 2 * np.pi
+            if any(abs((a - w + np.pi) % (2 * np.pi) - np.pi) < np.arcsin(min(1.0, (WALK_W / 2 + 1.0) / R)) for w in p['ways']):
+                continue
+            site.piece('koro_ga/rim_a', px + np.cos(a) * (R - 0.25), pz + np.sin(a) * (R - 0.25), DECK, facing(np.cos(a), np.sin(a)))
+        if p['ring'] == 0:
+            site.piece('koro_ga/mat_b', px, pz, DECK, rng.uniform(0, 6.28))       # the great pad is kept clear: only a mat at its heart
+            continue
+        taken = []
+        a = free(p)[0]
+        big = p['ring'] == 1
+        model, hr = ('hut_leaf_a', 4.2) if big else (('hut_leaf_b', 3.4) if p['i'] % 2 else ('hut_rib_a', 2.6))
+        d = R - hr - 1.9
+        hx, hz = px + np.cos(a) * d, pz + np.sin(a) * d
+        site.piece(f'koro_ga/{model}', hx, hz, DECK, facing(np.cos(a), np.sin(a)))      # (its back to the water, its front to the pad)
+        site.circle(hx, hz, hr * (0.84 if 'leaf' in model else 1.02), DECK + hr * 1.2)
+        if 'leaf' in model:
+            site.piece('koro_ga/mat_a', hx - np.cos(a) * hr * 0.75, hz - np.sin(a) * hr * 0.75, DECK, facing(np.cos(a), np.sin(a)))
+        huts += 1
+        taken.append(a)
+        # what grows and stands at the pad's edge: flax, bamboo, a loom
+        for j, a2 in enumerate(spread(p, taken, 3 if big else 2)):
+            kind = ('flax_a', 'bamboo_a', 'flax_a')[j] if (p['i'] + j) % 4 else 'loom_a'
+            d2 = R - (1.6 if kind != 'loom_a' else 2.4)
+            x2, z2 = px + np.cos(a2) * d2, pz + np.sin(a2) * d2
+            site.piece(f'koro_ga/{kind}', x2, z2, DECK, facing(-np.cos(a2), -np.sin(a2)) if kind == 'loom_a' else rng.uniform(0, 6.28))
+            site.circle(x2, z2, 0.8 if kind != 'loom_a' else 1.1, DECK + (3.0 if kind != 'bamboo_a' else 6.5))
+    xs = [p['at'][0] for p in pads]; zs = [p['at'][1] for p in pads]
+    note = {'deck': DECK, 'pads': len(pads), 'huts': huts, 'walkways': len(walks) + 1, 'walk_pieces': n_walk, 'shore_walk_m': round(d_shore - 44 - 15, 1),
+            'to_the_beach_deg': round(float(np.degrees(a0)), 0), 'across_m': [round(max(xs) - min(xs) + 24, 0), round(max(zs) - min(zs) + 24, 0)],
+            'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
+    return site, note
+
+
+def po_koro(h, placed):
+    """
+    The carvers' village in its ring of rock (bible 5.3; kits/kit_koro_po.py). Its ground is layout.SITES' level
+    oval of 250 by 200 m on the desert's edge. Pinnacles and low rocks close it round ("surrounded by huge rocks
+    and there was only one entrance in"); the one gap looks down the road the Path of Prophecies comes by. Inside:
+    domes in loose clusters, a way from the gap to an open middle, and the Koli field "toward the back of the
+    village" between two stepped terraces. The plan is this project's: no source gives one.
+    The gate itself - "carved into the mouth of a large Matoran head" - is a sculpture this step does not make:
+    the gap is left clear for it (MATA_NUI_EXTERNAL_ASSETS.md PO-01).
+    """
+    rng = np.random.default_rng(SEED + 3)
+    S = L.SITES['po_koro']
+    cx, cz = placed['sites']['po_koro']
+    A, B = S['size'][0] / 2, S['size'][1] / 2
+    site = Site('po_koro', (cx, cz), 190)
+    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    road = W.map_to_world(*next(m['at'] for m in L.LANDMARKS if m['id'] == 'path_of_prophecies'))
+    g = np.array([road[0] - cx, road[1] - cz]); g /= np.linalg.norm(g)
+    side = np.array([-g[1], g[0]])
+    site.way_out = (g[0], g[1])
+    at = lambda a, b: (cx + a, cz + b)                               # (the oval's long side lies east-west: layout gives no other axis)
+
+    # ---- the ring of rock ----
+    ra, rb = A - 7.0, B - 7.0
+    t = np.linspace(0, 2 * np.pi, 4001)
+    ring = np.stack([ra * np.cos(t), rb * np.sin(t)], 1)
+    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))])
+    t_gate = float(np.arctan2(g[1] / rb, g[0] / ra))                 # where the ring's outward normal looks down the road
+    s_gate = float(np.interp(t_gate % (2 * np.pi), t, arc))
+    point = lambda s_: (float(np.interp(s_ % arc[-1], arc, ring[:, 0])), float(np.interp(s_ % arc[-1], arc, ring[:, 1])))
+    GAP = 6.5                                                         # half the clear way in (a fighter of 5.2 m passes, and the carved head will stand here)
+    kinds = {'pinnacle_a': 5.6, 'pinnacle_b': 4.4, 'pinnacle_c': 3.3, 'rock_a': 3.3}      # what stands in the ring, and how wide it is as a thing to walk round
+    tops = {'pinnacle_a': 22.0, 'pinnacle_b': 16.0, 'pinnacle_c': 12.0, 'rock_a': 4.5}
+    s_, n_rock, first = s_gate + GAP + 5.6, 0, True
+    order = ('pinnacle_b', 'rock_a', 'pinnacle_c', 'pinnacle_a', 'pinnacle_c', 'rock_a', 'pinnacle_b', 'pinnacle_a', 'rock_a', 'pinnacle_c')
+    in_ring = []                                                      # the ring's rocks in order: (x, z, radius)
+    while s_ < s_gate + arc[-1] - GAP - 5.0:
+        left = s_gate + arc[-1] - GAP - s_
+        flank = first or left < 13.0                                  # the two that flank the way in are the tallest
+        m = 'pinnacle_a' if flank else order[n_rock % len(order)]
+        k = 1.15 if flank else float(rng.uniform(0.72, 1.35))         # no two rocks of one size
+        r = kinds[m] * k
+        a, b = point(s_)
+        out = np.array([a / ra ** 2, b / rb ** 2]); out /= np.linalg.norm(out)
+        push = 0.0 if flank else float(rng.uniform(-1.5, 5.0))        # ... nor on one line
+        x, z = at(a + out[0] * push, b + out[1] * push)
+        site.piece(f'koro_po/{m}', x, z, ground(x, z), rng.uniform(0, 6.28), scale=k)
+        site.circle(x, z, r, ground(x, z) + tops[m] * k)
+        in_ring.append((x, z, r))
+        if not flank and m != 'rock_a' and rng.random() < 0.45:      # here and there a second rock stands behind the first
+            m2, k2 = ('pinnacle_c', 'rock_a')[int(rng.integers(0, 2))], float(rng.uniform(0.8, 1.5))
+            x2, z2 = at(a + out[0] * (push + r + 4.0), b + out[1] * (push + r + 4.0) + rng.uniform(-3, 3))
+            site.piece(f'koro_po/{m2}', x2, z2, ground(x2, z2), rng.uniform(0, 6.28), scale=k2)
+            site.circle(x2, z2, kinds[m2] * k2, ground(x2, z2) + tops[m2] * k2)
+        first = False
+        n_rock += 1
+        s_ += r * 0.9 + kinds[order[n_rock % len(order)]] * 0.78      # (they stand shoulder to shoulder: no body passes between two)
+    ga, gb = point(s_gate)
+    gate = at(ga, gb)
+    site.keep += [(gate[0] + g[0] * k, gate[1] + g[1] * k, 14.0) for k in (0.0, 18.0, 36.0)]
+    for sx, model in ((-1, 'pennant_a'), (1, 'pennant_b')):           # two pennants mark the way in
+        x, z = gate[0] + side[0] * sx * 4.6 - g[0] * 4.0, gate[1] + side[1] * sx * 4.6 - g[1] * 4.0
+        site.piece(f'koro_po/{model}', x, z, ground(x, z), facing(g[0], g[1]) + sx * 0.4)
+        site.circle(x, z, 0.3, ground(x, z) + 6.0)
+
+    # ---- the Koli field toward the back, between two terraces ----
+    FL, FW = 46.0, 30.0                                               # the pitch: along `side`, along the road's line
+    fc = np.array([cx, cz]) - g * (A * 0.46)
+    for sg in (-1, 1):
+        for k in (-1, 0, 1):
+            p = fc + g * sg * (FW / 2 + 4.6) + side * k * 12.0
+            site.piece('koro_po/terrace_a', p[0], p[1], ground(p[0], p[1]), facing(g[0] * sg, g[1] * sg))      # (it rises away from the pitch)
+            site.box(p[0], p[1], 6.0, 3.2, facing(g[0] * sg, g[1] * sg), ground(p[0], p[1]) + 3.4)
+    for k in np.arange(-FL / 2, FL / 2 + 0.1, 5.75):                  # low stones along the two open ends and under the terraces
+        for sg in (-1, 1):
+            p = fc + side * k + g * sg * (FW / 2 + 0.6)
+            site.piece('koro_po/kerb_a', p[0], p[1], ground(p[0], p[1]), facing(g[0], g[1]) + np.pi / 2)
+    for k in np.arange(-FW / 2 + 3.0, FW / 2 - 2.9, 6.0):
+        for sg in (-1, 1):
+            p = fc + side * sg * (FL / 2 + 0.6) + g * k
+            site.piece('koro_po/kerb_a', p[0], p[1], ground(p[0], p[1]), facing(g[0], g[1]))
+    for sa, sb in ((-1, -1), (-1, 1), (1, -1), (1, 1)):               # a pennant at each corner
+        p = fc + side * sa * (FL / 2 + 2.0) + g * sb * (FW / 2 + 2.0)
+        site.piece('koro_po/pennant_a' if sa * sb > 0 else 'koro_po/pennant_b', p[0], p[1], ground(p[0], p[1]), rng.uniform(0, 6.28))
+        site.circle(p[0], p[1], 0.3, ground(p[0], p[1]) + 6.0)
+
+    # ---- the huts: domes in clusters, each round a little yard its doors open on ----
+    plaza = 15.0                                                      # the open middle (a place is kept here for the Po-Suva: no source shows it)
+    sizes = {'dome_a': 5.1, 'dome_b': 4.0, 'dome_c': 2.9, 'dome_stack_a': 5.6}
+    huts, yards, tries = [], [], 0
+
+    def free(w, r):
+        """Whether a thing of radius r may stand at w (world): off the middle, the way in, the field, the ring and the other huts."""
+        p = w - np.array([cx, cz])
+        if np.hypot(*p) < plaza + r + 2.0:
+            return False
+        if p @ g > 0 and abs(p @ side) < 8.5 + r:
+            return False                                              # the way from the gap to the middle stays open
+        f = w - fc
+        if abs(f @ side) < FL / 2 + 6.0 + r and abs(f @ g) < FW / 2 + 11.5 + r:
+            return False                                              # the field and its terraces
+        if (p[0] / (ra - 11.0 - r)) ** 2 + (p[1] / (rb - 11.0 - r)) ** 2 > 1:
+            return False                                              # under the ring of rock
+        return not any(np.hypot(*(w - q)) < r + rq + 4.4 for q, rq in huts)      # a fighter passes between two huts
+    while len(yards) < 12 and tries < 20000:
+        tries += 1
+        a_, k = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.06, 0.62))
+        y_ = np.array([cx + ra * k * np.cos(a_), cz + rb * k * np.sin(a_)])
+        if not free(y_, 9.0) or any(np.hypot(*(y_ - q)) < 37.0 for q in yards):
+            continue
+        yards.append(y_)
+        n = int(rng.integers(4, 7))
+        a0 = rng.uniform(0, 2 * np.pi)
+        models = ['dome_a' if len(yards) % 3 == 1 else 'dome_stack_a'] + [('dome_b', 'dome_c', 'dome_b', 'dome_c', 'dome_c')[j % 5] for j in range(n - 1)]
+        for j, model in enumerate(models):
+            r = sizes[model]
+            for attempt in range(12):
+                ang = a0 + j * 2 * np.pi / n + rng.uniform(-0.25, 0.25)
+                w = y_ + np.array([np.cos(ang), np.sin(ang)]) * (7.5 + r + rng.uniform(0.0, 4.5) + attempt * 0.8)
+                if free(w, r):
+                    break
+            else:
+                continue
+            huts.append((w, r))
+            door = y_ - w; door /= np.linalg.norm(door)
+            ang_d = np.arctan2(door[1], door[0]) + rng.uniform(-0.3, 0.3)
+            yaw = facing(-np.cos(ang_d), -np.sin(ang_d))               # (the piece's -z is its doorway: it opens on the yard)
+            site.piece(f'koro_po/{model}', w[0], w[1], ground(w[0], w[1]), yaw)
+            site.circle(w[0], w[1], r, ground(w[0], w[1]) + (4.6 if model != 'dome_c' else 3.2))
+            if model == 'dome_stack_a':                               # the small dome at its foot
+                x2, z2 = local(w[0], w[1], yaw, -3.6, -1.2)
+                site.circle(x2, z2, 2.3, ground(x2, z2) + 2.0)
+            if model == 'dome_a':                                     # a pennant by a great dome
+                x2, z2 = local(w[0], w[1], yaw, r + 0.8, -2.0)
+                site.piece('koro_po/pennant_a' if len(yards) % 2 else 'koro_po/pennant_b', x2, z2, ground(x2, z2), rng.uniform(0, 6.28))
+                site.circle(x2, z2, 0.3, ground(x2, z2) + 6.0)
+    lo = [ground(*at(ra * 0.9 * np.cos(q), rb * 0.9 * np.sin(q))) for q in np.linspace(0, 6.28, 60)]
+    # No body passes between two rocks of the ring: where two stand apart (they are set unevenly), a low rock
+    # lies between them, wide enough to touch both.
+    closed = [in_ring[0]]
+    for a_, b_ in zip(in_ring[:-1], in_ring[1:]):
+        room_ = float(np.hypot(b_[0] - a_[0], b_[1] - a_[1]) - a_[2] - b_[2])
+        if room_ > -0.5:
+            # (set where the room is: between the two rocks' sides, not between their middles)
+            d_ = np.array([b_[0] - a_[0], b_[1] - a_[1]]); d_ /= np.linalg.norm(d_)
+            mx, mz = a_[0] + d_[0] * (a_[2] + room_ / 2), a_[1] + d_[1] * (a_[2] + room_ / 2)
+            rf = max(1.7, room_ / 2 + 1.1)
+            site.piece('koro_po/rock_a', mx, mz, ground(mx, mz), rng.uniform(0, 6.28), scale=rf / 3.3)
+            site.circle(mx, mz, rf, ground(mx, mz) + 4.5 * rf / 3.3)
+            closed.append((mx, mz, rf))
+        closed.append(b_)
+    # how much room is left between each thing of the ring and the next (less than nothing: they touch)
+    room = [float(np.hypot(b_[0] - a_[0], b_[1] - a_[1]) - a_[2] - b_[2]) for a_, b_ in zip(closed[:-1], closed[1:])]
+    way_in = float(np.hypot(in_ring[0][0] - in_ring[-1][0], in_ring[0][1] - in_ring[-1][1]) - in_ring[0][2] - in_ring[-1][2])
+    note = {'ground': [round(min(lo), 1), round(max(lo), 1)], 'ring_pieces': len(closed), 'widest_room_between_two_rocks_m': round(max(room), 2), 'way_in_clear_m': round(way_in, 1), 'gap_m': 2 * GAP, 'huts': len(huts), 'yards': len(yards), 'field_m': [FL, FW],
+            'way_out': [round(float(g[0]), 2), round(float(g[1]), 2)], 'pieces': len(site.pieces), 'obstacles': len(site.obstacles)}
+    return site, note
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     placed = json.load(open(f'{W.OUT}/placed.json'))
     h = T['h'].astype(np.float64)
     sites, notes = [], {}
-    for build in (ta_koro,):
+    for build in (ta_koro, ga_koro, po_koro):
         site, note = build(h, placed)
         sites.append(site.out())
         notes[site.key] = note
@@ -271,8 +585,10 @@ def main():
     for s in sites:
         # how far each piece's foot is from the ground it stands on (a wall's foot goes 1.6 m down, a hut's 0.8 m)
         off = [p['y'] - float(F.sample(h, np.array([p['x']]), np.array([p['z']]))[0]) for p in s['pieces'] if '/bridge' not in p['m']]
-        print(f"{s['id']}: pieces stand {min(off):+.2f} .. {max(off):+.2f} m off the ground under their middles")
+        print(f"{s['id']}: pieces stand {min(off):+.2f} .. {max(off):+.2f} m off the ground under their middles" + (' (a village on the water: its pieces stand on its decks)' if max(off) > 3 else ''))
         for d in s['decks']:
+            if d['shape'] != 'path' or not ('bridge' in d['id'] or 'shore' in d['id']):
+                continue                                              # (only the ways that come ashore)
             ends = [(q['y'], float(F.sample(h, np.array([q['x']]), np.array([q['z']]))[0])) for q in (d['points'][0], d['points'][-1])]
             print(f"{s['id']}: deck {d['id']}: its ends at {ends[0][0]:.2f} and {ends[1][0]:.2f} m, the ground there {ends[0][1]:.2f} and {ends[1][1]:.2f} m")
 
@@ -287,6 +603,7 @@ def main():
         lava = F.sample(T['lava_mask'].astype(np.float32), xs.ravel(), zs.ravel()).reshape(n, n) > 0.5
         hh = F.sample(h.astype(np.float32), xs.ravel(), zs.ravel()).reshape(n, n)
         base = np.dstack([40 + hh * 4, 34 + hh * 3.4, 32 + hh * 3.2]).clip(0, 255)
+        base[hh < 0] = (20, 60, 96)
         base[lava] = (230, 110, 30)
         im = Image.fromarray(base.astype(np.uint8))
         dr = ImageDraw.Draw(im)
@@ -299,8 +616,12 @@ def main():
                 pts = [to(o['x'] + lx * c + lz * sn, o['z'] - lx * sn + lz * c) for lx, lz in ((-o['hx'], -o['hz']), (o['hx'], -o['hz']), (o['hx'], o['hz']), (-o['hx'], o['hz']))]
                 dr.polygon(pts, outline=(250, 250, 250))
         for d in s['decks']:
-            pts = [to(p['x'], p['z']) for p in d['points']]
-            dr.line(pts, fill=(120, 200, 255), width=int(d['width'] * px))
+            if d['shape'] == 'disc':
+                x, z = to(d['x'], d['z'])
+                dr.ellipse([x - d['r'] * px, z - d['r'] * px, x + d['r'] * px, z + d['r'] * px], fill=(40, 120, 60), outline=(120, 200, 255))
+            else:
+                pts = [to(p['x'], p['z']) for p in d['points']]
+                dr.line(pts, fill=(120, 200, 255), width=int(d['width'] * px))
         for p in s['pieces']:
             x, z = to(p['x'], p['z'])
             dr.line([x, z, x + np.sin(p['yaw']) * 8, z + np.cos(p['yaw']) * 8], fill=(255, 220, 90))

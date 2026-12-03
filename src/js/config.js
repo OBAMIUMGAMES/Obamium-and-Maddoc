@@ -869,14 +869,19 @@ export const CONFIG = {
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to
     // `far`; it keeps a level until `slack` x past the line it would cross. `stone`: the ground texture that breaks
     // a kit's masonry, by kit; `stoneTile`: metres per repeat of it; `grain`: how far it may darken or lighten a
-    // stone [least, most]; `course`: blocks [length, height] on upright faces and slabs [length, width] on level
+    // stone [least, most]; `fibre`, `fibreGrain`: the same for what grew (leaf, seaweed, mat, cane); `earth`,
+    // `earthGrain`: the same for what was moulded or packed (sand domes, snow, ice); `course`: blocks [length, height] on upright faces and slabs [length, width] on level
     // ones, m; `joint`: [half width m, how dark]; `block`: how much one block's tone may be off the next's; `glow`:
     // how bright what gives light of its own is (1: the kit's colour as it is); `halo`: how strong the light it
     // throws on stone and ground is; `flicker`: [how much, how fast] that light wavers; `sway`: metres a flame's
     // tip moves; `fill`: how much of the sun's light reaches a face in the island's baked shadow, bounced.
+    // The three lines are set by what still shows on a 720-line screen: from 220 m a window is under two pixels
+    // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
-      near: 400, mid: 1100, far: 6000, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt' }, stoneTile: 4, grain: [0.55, 1.7],
+      near: 220, mid: 560, far: 2500, slack: 1.12,
+      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone' }, stoneTile: 4, grain: [0.55, 1.7],
+      fibre: { default: 'jungle_floor', koro_ga: 'grass' }, fibreGrain: [0.9, 1.1],
+      earth: { default: 'earth_dry', koro_po: 'sand_dune' }, earthGrain: [0.86, 1.16],
       course: [2.6, 1.15, 3.2, 2.1], joint: [0.035, 0.5], block: 0.18,
       glow: 1.0, halo: 0.9, flicker: [0.1, 7], sway: 0.16, fill: 0.3,
     },

@@ -37,6 +37,15 @@ test('a site is one mesh per material: every piece set where it stands, its face
   assert.deepEqual([...stone.color.slice(0, 4)], [255, 128, 0, 255]);
 });
 
+test('a piece may be larger or smaller than its model: its points and its height with it, about its own foot', () => {
+  const kit = new Map([['koro/rock', [part('stone', [[1, 0, 0], [0, 2, 0], [0, 0, 1]])]]]);
+  const out = mergeSite([{ m: 'koro/rock', x: 10, y: 5, z: 20, yaw: 0, s: 1.5 }], (name) => kit.get(name) || null).get('stone');
+  assert.deepEqual([...out.position], [11.5, 5, 20, 10, 8, 20, 10, 5, 21.5]);
+  near(Math.hypot(out.normal[0], out.normal[1], out.normal[2]), 1);       // a direction is not stretched
+  assert.deepEqual(placePoint({ x: 10, y: 5, z: 20, yaw: 0, s: 1.5 }, 1, 2, 0), [11.5, 8, 20]);
+  assert.deepEqual(placePoint({ x: 10, y: 5, z: 20, yaw: 0 }, 1, 2, 0), [11, 7, 20], 'a piece that gives no size is its model\'s');
+});
+
 test('a site is drawn finer as it comes near, and keeps its level across the line by the slack', () => {
   const cfg = { near: 400, mid: 1000, far: 4000, slack: 1.15 };
   assert.equal(siteLevel(100, cfg, -1), 0);

@@ -50,23 +50,47 @@ model is sized over (`MODELS` in `06_scatter.py`).
 
 ## Architecture kits (`kit_koro_*.py`, built with `arch.py`)
 
-A village's pieces (walls, gates, huts, bridge platforms) follow the same file contract with these differences:
+A village's pieces (walls, gates, huts, bridge platforms, floating leaves, domes, rocks of a ring) follow the same
+file contract with these differences:
 
 - Three levels, `__lod0` .. `__lod2`: everything; the masses, ledges and lights; the silhouette and the brightest
   lights. The game draws a whole site at one level by its distance (`CONFIG.matanui.structures`), merged into one
-  mesh per material (`src/js/world/structures.js`).
+  mesh per material (`src/js/world/structures.js`). A model may lack a level: it is then not drawn from that far
+  (a mat's bands, a clump of flax, a loom have no third level). Keep the same outline at every level: a level of
+  another size pops when the game changes level (`check.py` prints the drift).
 - A piece's origin is its middle on the ground, its foot going well below (a wall's 1.6 m): the ground under a
-  village is level to a hand or two, never exactly.
+  village is level to a hand or two, never exactly. A piece that lies on a deck (a mat, a walkway) has none.
 - Faces are flat (every face its own vertices) except round surfaces (a dome, a shaft), which give their own
-  normals. Materials: `stone` (COLOR_0 rgb: the stone's colour, which a ground rock texture only breaks; a: how
-  much it is coursed masonry, 0 for a single stone), `paint` (the colour as given), `glow` (light of its own:
-  windows, flames, fire-lit doorways; rgb is the light's colour, shown as it is; a: how much the vertex sways,
-  a flame's tip), `halo` (light thrown on what is behind it: a torch's on its wall, a brazier's on the ground;
-  added to the picture, so black is none).
-- The ground under a village is the terrain's own paving (`layout.py` `PAVED`), level to the stone: a kit has
-  no floor pieces.
-- Where each piece stands is `../09_structures.py`'s work (rules, not typed coordinates), together with what of
-  it is solid for the game's ground rules.
+  normals. Materials, by name:
 
-    python3 tools/matanui/kits/kit_koro_ta.py
-    blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/koro_ta.glb tools/matanui/out/kit-koro_ta --cull
+  | name | what | COLOR_0 |
+  |---|---|---|
+  | `stone` | masonry and rock: the kit's colour, which a ground rock texture only breaks | rgb: the stone's colour; a: how much it is coursed masonry, 0 for a single stone |
+  | `fibre` | what grew: leaf, seaweed, mat, cane, wood; broken by a ground texture of plants | rgb: its colour |
+  | `earth` | what was moulded or packed: a sand dome, snow, ice; broken by the sand's or the ice's texture | rgb: its colour |
+  | `paint` | the colour as given | rgb: the colour |
+  | `glow` | light of its own: windows, flames, fire-lit doorways; shown as it is | rgb: the light's colour; a: how much the vertex sways (a flame's tip) |
+  | `halo` | light thrown on what is behind it: a torch's on its wall, a brazier's on the ground; added to the picture | rgb: the light (black is none) |
+
+  Which ground texture breaks a kit's `stone`, `fibre` and `earth` is set per kit in `CONFIG.matanui.structures`.
+- One-sided, except what `Build.quad2` makes (a leaf, a pennant: its back is a second face). A face wound the
+  wrong way round is a hole in the game.
+- The ground under a village is the terrain's own (paving where `layout.py` `PAVED` says so, else the site's sand
+  or snow): a kit has no floor pieces. A village on the water has decks instead (a pad's flat top).
+- Where each piece stands is `../09_structures.py`'s work (rules, not typed coordinates), together with what of
+  it is solid for the game's ground rules, what is walked on, and what the scatter step keeps clear. A piece may
+  be stood at a size of its own (`Site.piece(..., scale=)`): three rock models make a ring in which no two are
+  alike.
+
+    python3 tools/matanui/kits/kit_koro_ta.py            # also kit_koro_ga.py, kit_koro_po.py, kit_koro_ko.py
+    python3 tools/matanui/kits/check.py assets/world/kits/koro_*.glb --shells --strict
+    blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/koro_ta.glb tools/matanui/out/kit-koro_ta --cull [--back]
+
+`check.py` reads a kit file back and prints, per model: its triangles by level, triangles with no area,
+triangles whose stored normals look the other way than their winding, shells of a metre or more whose faces look
+inward (rightly so for a hut's inside or a doorway's recess: `--shells` lists them to be looked at), how far a
+level's bounds drift from the finest one's, and how far the model reaches under its origin. `--strict` exits 1
+on a thin or turned triangle, a number that is not finite, or a level richer than the one before it.
+`preview.py --cull` draws one-sided, so a face wound the wrong way shows as a hole; `--back` looks from the
+piece's -z side (its doorway's). A wide piece shows the edge of the preview's 400 m ground plane as a pale band:
+that is the picture, not the model.

@@ -21,6 +21,7 @@ Small ground cover (grass, ferns, reeds) is not placed here: the game grows it a
 material (src/js/world/props.js).
 """
 import json
+import os
 import zlib
 import numpy as np
 from PIL import Image, ImageDraw
@@ -126,6 +127,17 @@ def main():
     clear = (pad < 0.3) & (F.dist_point(*Q['at']) > W.mu(Q['r_mu']) * 1.35) & (T['lake_d'] > 30)
     for S_ in L.SITES.values():
         clear &= F.dist_point(*S_['at']) > max(S_['size']) * 0.56
+    # ... and whatever is built, where step 9 has laid it out: nothing grows in a gateway or on a walkway's end
+    if os.path.exists(f'{W.OUT}/structures.json'):
+        gxw, gzw = W.grid_xz()
+        for site in json.load(open(f'{W.OUT}/structures.json'))['sites']:
+            for o in site['obstacles']:
+                clear &= np.hypot(gxw - o['x'], gzw - o['z']) > (o['r'] if o['shape'] == 'circle' else np.hypot(o['hx'], o['hz'])) + 6.0
+            for d in site['decks']:
+                for q in d.get('points', []):
+                    clear &= np.hypot(gxw - q['x'], gzw - q['z']) > d['width'] / 2 + 9.0
+            for k in site.get('keep', []):
+                clear &= np.hypot(gxw - k['x'], gzw - k['z']) > k['r']
     free = dry & clear
 
     dens = {}

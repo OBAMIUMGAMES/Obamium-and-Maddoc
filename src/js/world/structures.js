@@ -11,6 +11,9 @@
  *   stone   masonry: the colour the kit gives, broken by one of the ground's own rock textures (seen from the side
  *           it faces) and laid in courses of blocks on upright faces, in slabs on level ones (a part's colour
  *           alpha says how much: 0 for a single stone)
+ *   fibre   what grew (leaf, seaweed, woven mat, cane): the kit's colour broken by another of the ground's
+ *           textures, as stone is, never coursed
+ *   earth   what was moulded or packed (a dome of sand, a wall of snow or ice): likewise, with a texture of its own
  *   paint   the colour as given (a hut's shell, a door)
  *   glow    light of its own: a window, a flame, a doorway's fire. Not lit, never shaded, shown in the colour the
  *           kit gives (no tone mapping), wavering a little; a flame's tip sways (the colour's alpha says how much)
@@ -23,7 +26,7 @@
 import * as THREE from 'three';
 import { mergeSite, siteLevel, groundObstacle } from './structuresData.js';
 
-const LIT = ['stone', 'paint'];
+const LIT = ['stone', 'fibre', 'earth', 'paint'];
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol;
@@ -42,7 +45,7 @@ uniform sampler2D tOpen;
 uniform vec4 uOpen;
 uniform vec3 uStoneMean;
 uniform vec4 uCourse;
-uniform vec2 uGrain, uJoint;
+uniform vec2 uGrain, uJoint;       // (uGrain: how far the texture may darken or lighten the colour, per material)
 uniform float uLayer, uTile, uBlock, uSunComp, uFill;
 varying vec4 vCol;
 varying vec3 vObj;
@@ -84,8 +87,11 @@ const FRAG_LIGHT = /* glsl */`
 }
 `;
 
-/** Stone or paint: lit by the scene, shaded by the island. `U`: the uniforms every structure shares, `own`: this kit's. */
-function litMaterial(kind, U, own, key) {
+/**
+ * Stone, fibre or paint: lit by the scene, shaded by the island. `kind`: 'stone' (textured: stone and fibre both)
+ * or 'paint'. `U`: the uniforms every structure shares, `own`: this material's (its texture layer, its grain).
+ */
+function litMaterial(kind, U, own) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U, own);
@@ -98,7 +104,7 @@ function litMaterial(kind, U, own, key) {
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-structure-1-${kind}-${key}`;
+  mat.customProgramCacheKey = () => `matanui-structure-2-${kind}`;      // (one program a kind: the kits differ in uniforms only)
   return mat;
 }
 
@@ -169,22 +175,26 @@ export function createStructures(o) {
   const U = {
     tLayers: { value: o.layers }, tOpen: { value: open },
     uOpen: { value: new THREE.Vector4(rg.x0 - rg.cell / 2, rg.z0 - rg.cell / 2, 1 / (rg.nx * rg.cell), 1 / (rg.nz * rg.cell)) },
-    uTile: { value: 1 / cfg.stoneTile }, uGrain: { value: new THREE.Vector2(cfg.grain[0], cfg.grain[1]) },
+    uTile: { value: 1 / cfg.stoneTile },
     uCourse: { value: new THREE.Vector4(...cfg.course) }, uJoint: { value: new THREE.Vector2(cfg.joint[0], cfg.joint[1]) }, uBlock: { value: cfg.block },
     uSunComp: { value: 1 }, uFill: { value: cfg.fill },
     uTime: { value: 0 }, uGlow: { value: cfg.glow }, uHalo: { value: cfg.halo }, uSway: { value: cfg.sway }, uFlicker: { value: new THREE.Vector2(cfg.flicker[0], cfg.flicker[1]) },
   };
-  // materials: one stone per kit (its own rock texture), the rest shared
-  const paint = litMaterial('paint', U, {}, 'all');
+  // materials: stone, fibre and earth per kit (each its own ground texture), the rest shared
+  const paint = litMaterial('paint', U, { uGrain: { value: new THREE.Vector2(1, 1) } });
   const glow = glowMaterial(U), halo = haloMaterial(U);
-  const stones = new Map();
-  const stoneOf = (kit) => {
-    if (!stones.has(kit)) {
-      const layer = layerOf(cfg.stone[kit] || cfg.stone.default), mean = o.means[layer];
-      stones.set(kit, litMaterial('stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) } }, kit));
+  const textured = new Map();
+  /** A kit's stone or fibre: the ground texture `cfg[what]` names for it, within `grain`. */
+  const texturedOf = (what, kit, grain) => {
+    const key = `${what}:${kit}`;
+    if (!textured.has(key)) {
+      const layer = layerOf(cfg[what][kit] || cfg[what].default), mean = o.means[layer];
+      textured.set(key, litMaterial('stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
     }
-    return stones.get(kit);
+    return textured.get(key);
   };
+  const materialOf = (name, kit) => (name === 'stone' ? texturedOf('stone', kit, cfg.grain) : name === 'fibre' ? texturedOf('fibre', kit, cfg.fibreGrain)
+    : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'paint' ? paint : name === 'halo' ? halo : glow);
 
   const stats = { sites: data.sites.length, drawn: 0, triangles: 0, built: 0, obstacles: 0, decks: 0 };
 
@@ -202,7 +212,7 @@ export function createStructures(o) {
     for (const p of s.pieces) {
       const kit = p.m.slice(0, p.m.indexOf('/'));
       if (!byKit.has(kit)) byKit.set(kit, []);
-      byKit.get(kit).push({ m: p.m.slice(kit.length + 1), x: p.x - s.at[0], y: p.y - y0, z: p.z - s.at[1], yaw: p.yaw });
+      byKit.get(kit).push({ m: p.m.slice(kit.length + 1), x: p.x - s.at[0], y: p.y - y0, z: p.z - s.at[1], yaw: p.yaw, s: p.s || 1 });
     }
     const holder = new THREE.Group();
     holder.name = s.id;
@@ -218,13 +228,13 @@ export function createStructures(o) {
     site.triangles = 0;
   }
 
-  /** Make a site's meshes at `level` (the kits' level of detail; a kit without it gives its coarsest). */
+  /** Make a site's meshes at `level` (the kits' level of detail; a model that has none at that level is not drawn from that far). */
   function build(site, level) {
     clear(site);
     for (const [kitName, pieces] of site.byKit) {
       const kit = o.kits.get(kitName);
       if (!kit) continue;                                            // (a kit not made yet: its pieces are not drawn)
-      const merged = mergeSite(pieces, (name) => { const m = kit.get(name); return m ? (m.lods[level] || m.lods[m.lods.length - 1]) : null; });
+      const merged = mergeSite(pieces, (name) => { const m = kit.get(name); return (m && m.lods[level]) || null; });
       for (const [material, a] of merged) {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
@@ -234,7 +244,7 @@ export function createStructures(o) {
         geo.computeBoundingSphere();
         geo.computeBoundingBox();
         const lit = LIT.includes(material);
-        const mesh = new THREE.Mesh(geo, material === 'stone' ? stoneOf(kitName) : lit ? paint : material === 'halo' ? halo : glow);
+        const mesh = new THREE.Mesh(geo, materialOf(material, kitName));
         if (material === 'halo') mesh.renderOrder = 2;                 // (after the water and the lava it may lie over)
         mesh.name = `${site.def.id}:${kitName}:${material}:${level}`;
         mesh.castShadow = lit && level === 0;
@@ -272,7 +282,7 @@ export function createStructures(o) {
   function dispose() {
     for (const site of sites) clear(site);
     paint.dispose(); glow.dispose(); halo.dispose();
-    for (const m of stones.values()) m.dispose();
+    for (const m of textured.values()) m.dispose();
     open.dispose();
   }
 

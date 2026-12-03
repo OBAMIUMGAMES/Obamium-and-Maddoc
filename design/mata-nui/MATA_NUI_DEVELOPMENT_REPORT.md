@@ -4,34 +4,49 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-03, fourth issue (villages begin: the structures system, and Ta-Koro built). Earlier the
-same day: the island rebuilt at the owner's scale, rocks and vegetation as systems inside a frame budget, the
-scale study (second issue), the world map (third issue).
+Last update: 2026-12-03, fifth issue (Ga-Koro and Po-Koro built; a walk check and a kit check that need no
+browser; villages drawn by what still shows of them). Earlier the same day: the island rebuilt at the owner's
+scale, rocks and vegetation as systems inside a frame budget, the scale study (second issue), the world map
+(third issue), the structures system and Ta-Koro (fourth issue).
 
 ## 0. Resume here
 
-**Last completed step:** Ta-Koro (section 3.7). The first village is in the game: the fortress on its rock in
-the Lake of Fire, a wall of 35 sections with a tower at every joint, 21 dwellings built into the wall, the
-gatehouse, the bridge of six platforms to the shore, a small fort and the winch house at its head, 22 domed huts
-round a clear court, braziers and pillars; a fighter walks from the shore through the gate into the court and is
-stopped by every wall. With it came what every later village uses: architecture kits (`kits/arch.py`), the
-layout step (`09_structures.py`), the game's structures module, a seventeenth ground material (paving), wall
-shadows baked on the ground, and a list of what must be modelled by hand (`MATA_NUI_EXTERNAL_ASSETS.md`).
-Evidence `production/qa/evidence/217` onward.
+**Last completed step:** Ga-Koro and Po-Koro (sections 3.8 and 3.9). Three of the six villages are in the
+game, each from a kit of its own: Ta-Koro, the fortress in the Lake of Fire (3.7); Ga-Koro, twelve floating leaves
+on Naho Bay joined by leaf walkways, eleven huts, a stone gate on the beach; Po-Koro, 42 sand domes in twelve
+yards inside a closed ring of rock with one gap, the Koli field between two terraces. A fighter walks into each by
+its one way in and is held everywhere else. That is now checked without a browser, for every body's size, in under
+a second (`tools/matanui/walkcheck.mjs`), and every kit file is measured for broken geometry
+(`tools/matanui/kits/check.py`). Evidence `production/qa/evidence/232` to `255`.
+
+**In hand, not yet in the game:** Ko-Koro's kit (`kits/kit_koro_ko.py` -> `assets/world/kits/koro_ko.glb`: ice
+huts, the Sanctum's terrace, stair, hall and towers, the enclosure's slabs, conifers, shards). It passes the kit
+check and has been previewed (`tools/matanui/out/kit-koro_ko/`). Its slabs read as thin checkered flats and change
+outline from one level to the next (1.2 m): remodel them as massive ice before the village is laid out. Nothing of
+it is in `09_structures.py`, `matanuiData.js` or the config yet.
 
 **Next, in order:**
 
-1. Phase 6 continues, one village at a time, each with its own kit (no shared generic building): Ga-Koro (decks
-   on Naho Bay and the causeway), Po-Koro, Ko-Koro, Le-Koro (platforms in the trees), Kini-Nui, then the
-   underground Onu-Koro. For each: read the bible's section 5.x and its reference images first, write
-   `kits/kit_koro_<x>.py`, add its `def <site>(h, placed)` to `09_structures.py`, add its hand-made assets to
-   `MATA_NUI_EXTERNAL_ASSETS.md`, capture with `koroshots.cjs` (add the site's shot list there).
-2. Small ground cover (grass, ferns, reeds); spray and mist at the feet of the falls (the falls themselves are
-   drawn as falls since the commit after Ta-Koro's: evidence 230, 231).
-3. Underground Onu-Wahi (not started; the ground rules support levels under the surface, the map has its layer).
-4. Phase 9 (every fighter, ultimate and combat on the island) and phase 10 (terrain and water triangle counts,
-   a phone measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the
-   version and the APK).
+1. Ko-Koro (bible 5.5). Remodel the slabs. Write `ko_koro(h, placed)` in `09_structures.py` on the 180 x 150 m
+   ground at (-843.6, 0.0), 138.8 m: a ring of ice with one gap toward the lowest ground outside it, the Sanctum
+   at the back on a terrace 3 m high reached by two stair flights, huts round a plaza clear to 28 m, conifers.
+   The terrace and the stairs are walked on: they are the first turned box decks, and a box deck's turn runs the
+   other way round in the ground rules, exactly as a box obstacle's does. Add `groundDeck()` beside
+   `groundObstacle()` in `structuresData.js` with its test and pass decks through it in `structures.js` and in
+   `walkcheck.mjs`. Then: import the kit in `matanuiData.js`, `CONFIG.matanui.structures.earth.koro_ko: 'ice'`,
+   the site's shot list in `koroshots.cjs`, the walk check, captures, and the hand-made assets in
+   `MATA_NUI_EXTERNAL_ASSETS.md` (the gate, the block of ice over the village, the Wall of Prophecy, Ko-Suva,
+   Ko-Kini).
+2. Le-Koro (platforms in the trees), Kini-Nui (paved), then the underground Onu-Koro. For each: read the bible's
+   section 5.x and its reference images first, write `kits/kit_koro_<x>.py`, add its `def <site>(h, placed)` to
+   `09_structures.py`, run `kits/check.py` and `walkcheck.mjs`, capture with `koroshots.cjs` (add the site's shot
+   list there), add its hand-made assets to `MATA_NUI_EXTERNAL_ASSETS.md`.
+3. Small ground cover (grass, ferns, reeds); spray and mist at the feet of the falls.
+4. Phase 9 (every fighter, ultimate and combat on the island) and phase 10. Phase 10 has three items measured in
+   this issue (4.3): fresh water and lava are drawn at the 3 m grid at any distance (62 000 to 67 000 triangles a
+   frame at Ga-Koro and Po-Koro); a village's third level is still 8 600 to 9 500 triangles; nothing is culled
+   behind terrain or walls. Then a phone measurement, the title menu at phone sizes, regression captures of horde
+   and VS, GAME.md, the version and the APK.
 
 **How to rebuild the island** (each step reads the ones before; about five minutes in all):
 
@@ -39,18 +54,22 @@ Evidence `production/qa/evidence/217` onward.
 cd tools/matanui
 python3 01_terrain.py      # heights, water, lava, routes        -> out/terrain.npz, out/placed.json
 python3 02_surface.py      # materials, far-view colour, shadow  -> out/surface.npz
-python3 06_scatter.py      # rocks, trees, plants; the canopy    -> assets/world/matanui/props.bin, out/props.*
+python3 09_structures.py   # villages: where every kit piece stands, what is solid, what is walked on, what
+                           # the scatter must keep clear -> out/structures.json, out/structures-<site>.png
+python3 06_scatter.py      # rocks, trees, plants; the canopy (it reads what 09 built and stays out of it)
+                           # -> assets/world/matanui/props.bin, out/props.*
 python3 08_chart.py        # the map screen's chart, painted from all of the above -> assets/world/matanui/chart.webp
-python3 09_structures.py   # villages: where every kit piece stands, what is solid -> out/structures.json, out/structures-<site>.png
-python3 04_check.py        # can it be walked? (observations; --strict fails on an unreached landmark)
+python3 04_check.py        # can the island be walked? (observations; --strict fails on an unreached landmark)
 python3 03_export.py       # -> assets/world/matanui/ (what the game ships; bakes the walls' shadows on the ground)
+node walkcheck.mjs --strict   # every village walked by every body's size, on the exported data (under a second)
 python3 07_travel.py       # the island's measured size and walking times -> out/travel.json (a report)
 python3 05_textures.py     # only when a ground material changes -> assets/world/matanui/ground.webp (35 s)
 python3 kits/kit_rocks.py  # only when a model changes (also kit_ta, kit_ko, kit_le, kit_ga) -> assets/world/kits/
-python3 kits/kit_koro_ta.py   # a village's architecture kit -> assets/world/kits/koro_ta.glb
+python3 kits/kit_koro_ta.py   # a village's architecture kit (also kit_koro_ga, kit_koro_po, kit_koro_ko) -> assets/world/kits/koro_<x>.glb
+python3 kits/check.py ../../assets/world/kits/koro_*.glb --strict   # the kit files measured: thin or turned triangles, levels, bounds
 cd ../.. && npm run build:web && npm test
 node tools/matanui/scale.cjs <out-dir>                      # the scale study's pictures, from the built game
-node tools/matanui/koroshots.cjs <out-dir> [--walk]         # a village from set places; --walk: the fighter walked through it on the game's controls
+node tools/matanui/koroshots.cjs <out-dir> --site=<id> [--only=name,...] [--walk]   # a village from set places; --walk: the fighter walked through it on the game's controls
 node tools/matanui/mapshots.cjs <out-dir>                   # the map screen at phone sizes, and what it shows as numbers
 node tools/matanui/shots.cjs <out-dir> <shots.json>         # any other captures of the running game
 ```
@@ -69,22 +88,25 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
   rendering). Nothing here is a phone measurement.
 - Research and reference material stay under `design/mata-nui/` and are never packaged: the APK takes only
   `dist/` (`tools/build-apk.sh`), and the game's island data comes from `assets/world/`.
-- Captures take about a minute each under software rendering: run long capture jobs in the background.
+- Captures take 60 to 90 s each under software rendering: run long capture jobs in the background, and retake
+  only the pictures a change touches (`koroshots.cjs --only=`). What can be checked without a picture is checked
+  without one: `walkcheck.mjs` (can it be walked, by whom, where does it leak) and `kits/check.py` (is the file
+  sound) take a second between them.
 
 ## 1. Status by phase
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-35). |
+| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-38). |
 | 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
 | 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Underground not started. |
 | 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
-| 6 | Villages and landmarks | **Ta-Koro built** (section 3.7) with the system every village will use. The other five Koro, Kini-Nui and the landmarks' structures: not started; their grounds are laid. |
+| 6 | Villages and landmarks | **Ta-Koro, Ga-Koro and Po-Koro built** (sections 3.7 to 3.9) on the system every village uses. Ko-Koro's kit is written, not laid out. Le-Koro, Kini-Nui, Onu-Koro and the landmarks' structures: not started; their grounds are laid. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
 | 8 | World map | Done for the surface (section 3.6). Its underground layer shows only what is reserved below: there are no caverns to chart yet. |
 | 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
-| 10 | Optimisation, profiling, APK | Props are inside a budget (section 4.3); terrain and water are not yet reduced. Last APK (0.22.0) predates the island. |
+| 10 | Optimisation, profiling, APK | Props are inside a budget and villages are drawn by what still shows of them (section 4.3); terrain and water are not yet reduced, and nothing is culled behind terrain. Last APK (0.22.0) predates the island. |
 
 ## 2. World scale
 
@@ -302,8 +324,8 @@ changes none of this: the rings are in metres around the camera and the data is 
 
 ### 3.4 Locations
 
-"Terrain" means the landform exists in the height field. Ta-Koro is the one place with its structures (section
-3.7); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
+"Terrain" means the landform exists in the height field. Ta-Koro, Ga-Koro and Po-Koro have their structures (sections
+3.7 to 3.9); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
 what each is worth.
 
 | Place | Terrain today | Evidence for the position | Still missing |
@@ -318,13 +340,13 @@ what each is worth.
 | Mangai Lava Falls | The stream drops into a pit | map (2003 only) | Fall mesh, glow |
 | Lake Pala | Lake at 20 m | map | Shore plants |
 | Ta-Kini | Position only | map | The temple |
-| Ga-Koro | 200 x 180 m reserved on Naho Bay, 87 m offshore | map | The village, its causeway |
+| Ga-Koro | **Built** (3.8): twelve floating leaves on Naho Bay, 186 x 163 m across, their tops 0.6 m above the sea over water dredged to 2.6 m; one walkway of 50 m to a stone gate on the beach | map; its plan is ours | The gate's mechanism, Ga-Suva, boats, the pump (`MATA_NUI_EXTERNAL_ASSETS.md` GA-02 to GA-04); villagers |
 | Naho Bay, Ga-Wahi Beach | Bay, beach south-east of the village (204 m zone), bamboo and Harakeke | map / design | Reeds, lily pads |
 | Naho Falls | 32 m cliff, the Hura-Mafa drops over it | text | Waterfall mesh, the Kaukau sculpture |
 | Hura-Mafa River | Winding valley from Ihu's east flank | map | Bank plants |
 | Gali's landing | Islet in the bay's mouth | map | Canister |
 | Ga-Kini | Anchor in the water beside the map's marker | map ("underwater") | The temple |
-| Po-Koro | 250 x 200 m of level ground at 41 m on the desert's edge | map (between two unlabelled markers) | The village |
+| Po-Koro | **Built** (3.9): 250 x 200 m of level sand at 41 m closed by a ring of rock with one way in, 13 m wide, toward the road; 42 domes in twelve yards; the Koli field of 46 x 30 m between two terraces | map (between two unlabelled markers); its plan is ours | The gate carved as a head, Po-Suva, the field's goals, the bazaar (PO-01, PO-04, PO-05); villagers |
 | Path of Prophecies | A graded way east of Po-Koro | text (spot: design) | The statues |
 | Motara crossing | Four ways meet | text (spot: design) | Signpost |
 | Po-Wahi Quarry | A walled yard 190 m across, 22 m deep, one mouth | text (spot: design) | Benched faces, the six giant Kanohi |
@@ -395,21 +417,39 @@ while it is open and resumes where it was.
 
 - **Architecture kits** (`tools/matanui/kits/arch.py`, `kit_koro_<x>.py` -> `assets/world/kits/koro_<x>.glb`): a
   village's pieces written as rules, in flat-faced masonry, at three levels of detail (everything; masses, ledges
-  and lights; silhouette and brightest lights). Four materials, picked by name: `stone` (the kit's colour broken
-  by one of the ground's rock textures and laid in courses of blocks by the shader), `paint`, `glow` (windows,
+  and lights; silhouette and brightest lights). Six materials, picked by name: `stone` (the kit's colour broken
+  by one of the ground's rock textures and laid in courses of blocks by the shader, or left a single stone),
+  `fibre` (what grew: leaf, seaweed, mat, cane; broken by a ground texture of plants), `earth` (what was moulded
+  or packed: a sand dome, snow, ice; broken by the sand's or the ice's texture), `paint`, `glow` (windows,
   flames, fire-lit doorways: shown in the kit's own colour, flames swaying), `halo` (the light a flame throws on
-  a wall or on the ground: added to the picture). Each kit's header says what a source shows and what is ours.
+  a wall or on the ground: added to the picture). Which ground texture breaks a kit's stone, fibre and earth is
+  set per kit in `CONFIG.matanui.structures`. Each kit's header says what a source shows and what is ours.
 - **Layout** (`tools/matanui/09_structures.py` -> `island.json` `structures`): where every piece stands, from
   rules on the site's own ground (never typed coordinates), with what is solid (boxes and circles with a top)
-  and what is walked on (decks). It prints what it built and checks itself (every model in its kit, every piece
-  on its ground, the deck's ends on the ground).
+  and what is walked on (decks: a path with a width, a disc, railed or not). A piece may be placed at a size of
+  its own (a ring of rock from three models, no two alike). It also says what the scatter step must keep clear
+  (every solid thing, the ends of every deck, and `keep` circles such as a gate's approach): `06_scatter.py`
+  runs after it and puts no rock or plant there. It prints what it built and checks itself (every model in its
+  kit, every piece on its ground, the decks' ends on the ground, the widest room between two rocks of a ring).
 - **In the game** (`src/js/world/structures.js`, rules in `structuresData.js`): a site is ONE mesh per material,
-  made at the level its distance is worth (within 400 m of its edge, to 1100 m, to 6 km) and remade when that
-  changes; its solid things and decks go to the ground rules once. Four draw calls for a whole village.
+  made at the level its distance is worth and remade when that changes: everything within 220 m of its edge,
+  masses and lights to 560 m, the silhouette to 2.5 km, nothing beyond. The three lines are what still shows on
+  a 720-line screen (a window under two pixels, a storey under four, a 20 m wall under six); they were 400 m,
+  1100 m and 6 km, which drew every village from everywhere on a 4 km island (4.3). Its solid things and decks
+  go to the ground rules once. Four or five draw calls for a whole village.
 - **Ground laid by hands** (`layout.py` `PAVED`, material `paving`): inside a village the terrain itself is
   flagstones, level to the stone, toned to the place. Nothing lies on the ground to z-fight with it.
 - **Shadows**: the sun's shadow map draws walls' shadows round the viewer; from further off the ground carries
   them baked (`03_export.py` `built_shadow`, from the same boxes and circles).
+- **Checked without a browser.** `tools/matanui/walkcheck.mjs` gives the exported island, with every site's solid
+  things and decks, to the game's own ground rules (`ground.js`) and walks each kind of body (a villager, a
+  Bohrok, Super Tahu, Toaku, Dreadnought: radii 0.45 to 1.35 m) into every site along its way in, then from its
+  middle straight out in 72 directions; it says who arrives, who gets out where no way out is, and who stood in
+  water or lava. 0.9 s for three villages; `--strict` fails on a leak. `tools/matanui/kits/check.py` reads a kit
+  file back and counts, per model and level: triangles with no area, triangles lit from behind, shells whose
+  faces look inward (a hut's inside, a doorway's recess: listed to be looked at), how far a level's bounds drift
+  from the finest one's, how far the model reaches under its origin. Both print observations; neither replaces
+  looking at the village (`koroshots.cjs`), they say when looking again is needed.
 
 **Ta-Koro** (kit `koro_ta`, 16 pieces; bible 5.1; plan picture `production/qa/evidence/229`).
 
@@ -432,6 +472,46 @@ a fighter walks the 170 m from outside the bridge head to the court in 27.5 s wi
 is stopped by the wall and its dwellings, and cannot step off the bridge's side (4.5 m from its middle, 9 m above
 the lava). From 1.6 km the silhouette and its lights still read (the third level, 9 497 triangles).
 
+### 3.8 Ga-Koro
+
+Kit `koro_ga`, 15 pieces; bible 5.2; plan picture `production/qa/evidence/242`.
+
+| What | As built | From |
+|---|---|---|
+| Pads | Twelve floating leaves: one of 22 m radius in the middle to fight on, six of 15 m round it, two of 12 m and three of 9.5 m beyond; flat tops 0.6 m above the sea, veins, a lip, a stem going down into the water; none stands exactly on the star the rule starts from | "huge floating pads growing from the seabed" (text); a bright green surface with leaf-vein streaks (the 2001 game's screen); number, sizes and plan ours |
+| Rims | 225 three-metre lengths of raised rim round the pads, open where a walkway lands | The bible's brief asks for a raised rim; ours |
+| Walkways | 22, each 6 m wide and 38 to 65 m long (1 003 m in all), of long leaves laid lengthwise, 75 pieces; railed for the ground rules, so no body steps off into the bay | "connected by walkways made from a similar material" (text); leaf strips (the screen); the width is ours (a fighter of 5.2 m passes) |
+| Shore walkway and gate | One walkway of 50 m from the southern pad to the beach; 7 m up the sand a stone frame 6.5 m wide and 8 m high in the clear, a grille of canes drawn up | "with one connecting to a gate on the beach"; "a stone gate on the beach"; "a portcullis" (texts); its look is ours and its weight mechanism is not built (GA-02) |
+| Huts | Eleven: nine curled-leaf huts of 8.4 and 6.8 m, open at the front under a leaning crest, and two ribbed domes of 5.2 m with a dark triangular opening; each opens toward its pad's middle | The two forms the screen shows; "floating green dome buildings" (text); count and placing ours |
+| Mats, looms, plants | Ten woven mats of concentric bands before the huts and on the great pad; seven pale frames strung with threads; 13 clumps of Harakeke and 8 of bamboo on the pads | Mat and loom from the screen; "Harakeke plants and Bamboo" grow from the pads (text); the plants' forms are ours (named, not shown) |
+| Water under it | The bay inside the village's ground is dredged to 2.6 m so that every pad floats; one pad lies over the north sandbank, where the bed comes within 0.3 m of the surface | Ours |
+| Left out | The gate's weight mechanism and Mata Nui stones, Ga-Suva, boats, the pump | No reference: `MATA_NUI_EXTERNAL_ASSETS.md` GA-02 to GA-04 |
+
+In the game (evidence 232 to 242): the gate stands on the sand with the pads beyond it; a fighter walks the
+123.5 m from the sand through the gate along the shore walkway to the great pad in 20 s, his feet at 0.60 m
+over a bed up to 7.2 m below, never wet; walking at the great pad's edge he is held 21.7 m from its middle;
+walking at a walkway's side he is held 3.0 m from its middle. Dreadnought (5.2 m) and a villager (1.75 m) stand
+on the great pad beside a hut for scale (234). 21 240 triangles while near, 9 234 at its second level, 1 263 at
+its third.
+
+### 3.9 Po-Koro
+
+Kit `koro_po`, 12 pieces; bible 5.3; plan picture `production/qa/evidence/253`.
+
+| What | As built | From |
+|---|---|---|
+| Ring of rock | 84 pinnacles (groups of spires 13, 18 and 24 m tall, each stood at its own size, 0.7 to 1.45 of the model's, and its own turn) and 82 low rocks between and behind them, on an oval 7 m inside the ground's edge. No two neighbours leave room for a body: where the first laying left any (1.75 m at the widest), a low rock was set in it, and they now overlap by half a metre at the least | "surrounded by huge rocks and there was only one entrance in" (text); tall jagged pinnacles in cream and peach with hard facets and orange-brown caps (the 2001 game's screen); number, sizes and plan ours |
+| The way in | One gap on the east side, where the road from the Path of Prophecies arrives: 13 m wide by rule, 16 m clear between the feet of the two pinnacles that flank it, the ring's tallest; two pennants stand inside it | "only one entrance in" (text). The gate itself, "carved into the mouth of a large Matoran head", is a sculpture and is NOT built: the gap is its place (PO-01) |
+| Huts | 42 sand domes: two of 9 m, nineteen of 7 m, fourteen of 5 m, and seven groups grown together (a large dome, a smaller on its shoulder, a small one at its foot); an arched doorway in a raised surround, round window holes; in twelve yards round an open middle, every doorway toward its yard | "domed huts hewn from stone and sand" (text); smooth low domes the colour of the sand with round dark holes and an arched doorway, stacked domes (the screen); count, sizes and the yards ours |
+| Koli field | 46 x 30 m of open sand behind the middle, a kerb of 28 low stones round it, a stepped terrace of 36 m (five steps, 2.8 m high) along each long side, a pennant at each corner | A "Koli field" "toward the back of the village" (texts); spectators on stepped tan terraces with pennants (the screen); its size is ours; it has no goals (PO-05) |
+| Ground | The site's own level sand, 40.2 to 42.5 m; nothing is paved | The screen's village sand |
+| Left out | The gate head, the statues of the road, Po-Suva, the field's goals, the bazaar, the pale carved frame at the screen's edge | `MATA_NUI_EXTERNAL_ASSETS.md` PO-01 to PO-05 |
+
+In the game (evidence 243 to 253): from the road the ring stands closed with one way through; a fighter walks the
+154.5 m from the road through the gap to the middle in 25 s without leaving a straight line; walking from the
+middle at the ring he is stopped 90.7 m out and stays there. From 1.5 km the ring still reads as a crown of rock
+on the desert's edge (251). 31 170 triangles while near, 16 444 at its second level, 8 615 at its third.
+
 ## 4. Checks and measurements
 
 ### 4.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03, at the new scale)
@@ -447,7 +527,7 @@ Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, n
 
 ### 4.2 Automated tests
 
-574 pass (`npm test`), 72 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
+575 pass (`npm test`), 73 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
 choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
 per-model capacities. New in the third: the map's arithmetic (world, chart and screen frames both ways, the
 clamp, zoom about a point, pinch, name placement, picking, scale bar, the arrow, bearings, markers by zoom).
@@ -456,7 +536,11 @@ material, the level of detail by distance with its slack, a solid box handed to 
 way). The pipeline checks itself where the game's tests cannot reach the shipped data: `09_structures.py`
 prints whether every model is in its kit, how far every piece stands off its ground, and where the deck's ends
 meet the ground; `tools/matanui/koroshots.cjs --walk` walks the fighter through the village in the built game
-(evidence 228: the log and three pictures).
+(evidence 228, 241, 252: the logs and three pictures each). New in the fifth: a piece placed at a size of its own
+(the merge scales it); and, outside `npm test`, the two checks of 3.7 that read the shipped files:
+`walkcheck.mjs --strict` (evidence 254: every body arrives in all three villages and none leaves but by the way
+out; none stands in water or lava) and `kits/check.py --strict` (evidence 255: no triangle without area or lit
+from behind in the three kits the game ships, nor in Ko-Koro's).
 
 ### 4.3 In the game: triangles a frame
 
@@ -474,6 +558,11 @@ three.js reports them for one frame. These are counts, not frame rates, and not 
 | The Lake of Fire's rim, with Ta-Koro built | - | **130 799** | 71 | 71 424 | 3 646 | 19 284, and the village 27 398 in 4 calls |
 | On Ta-Koro's bridge | - | **132 018** | 67 | 78 336 | 3 646 | 13 591, and the village 27 398 |
 | Ta-Koro's court | - | **231 812** | 94 | 87 552 | 29 254 | 78 561 (the forests beyond the wall, drawn though hidden), and the village 27 398 |
+| Ga-Koro, the great pad | - | **301 349** | 150 | 124 416 | 62 370 | 77 161, and villages 30 737 (Ga-Koro 21 240; Ta-Koro's third level 9 497, 640 m from its edge and behind the hills) |
+| Ga-Koro, on the shore walkway toward the village | - | **133 810** | 70 | 78 336 | 1 990 | 17 178, and villages 29 761 |
+| Po-Koro, the middle | 237 849 (village not built) | **279 899** | 161 | 115 200 | 67 424 | 48 680, and villages 41 930 (Po-Koro 31 170; Ga-Koro's third level 1 263; Ta-Koro's 9 497) |
+| Po-Koro, the Koli field | - | **284 260** | 161 | 117 504 | 67 424 | 50 739, and villages 41 928 |
+| Po-Koro, in the gap looking in | - | **126 797** | 67 | 80 640 | 2 | 8 568, and the village 31 170 |
 
 Where the triangles go now: the terrain 70 000 to 120 000 (35 to 52 tiles of 2304), fresh water and lava up to
 67 000 (they are meshed at the height grid's 3 m everywhere), the fighter about 5 600, and what stands on the
@@ -483,9 +572,28 @@ work (coarser fluid meshes away from the viewer, tile split distances, indexed t
 - One refill of the near ring (a quarter turn of the camera): 0.1 to 0.3 ms.
 - Game step: 1.1 to 2.5 ms median; the longest step in 90 after a jump across the island 5 to 19 ms (blocks being built, one a frame).
 - Buffers held for what stands on the island: 4 to 6 MB (was 19 to 24 MB); terrain tiles 14 MB at one place.
-- A village costs its whole level of detail while it is near: Ta-Koro 27 398 triangles (9 497 at its third
-  level, from 1.1 km), four draw calls. In its court a third of the frame is still forest that the wall hides:
-  nothing culls what stands behind a building yet (phase 10).
+- A village costs its whole level of detail while it is near, in four or five draw calls:
+
+  | Village | Pieces | Near (to 220 m from its edge) | Second level (to 560 m) | Third level (to 2.5 km) |
+  |---|---|---|---|---|
+  | Ta-Koro | 119 | 27 398 | 18 562 | 9 497 |
+  | Ga-Koro | 362 | 21 240 | 9 234 | 1 263 |
+  | Po-Koro | 250 | 31 170 | 16 444 | 8 615 |
+
+- **Villages were drawn from everywhere.** With the first lines (400 m, 1100 m, 6 km) every village was drawn at
+  its third level at least from any point of the island, and at its second from 1.1 km: 49 901 triangles of
+  villages in a frame at Po-Koro's middle, 18 731 of them two villages out of sight. With the lines set by what
+  still shows (220 m, 560 m, 2.5 km) it is 41 930 there and 30 737 on Ga-Koro's great pad (was 39 802). Pictures
+  from 600 m, 1.3 km and 1.6 km were taken again at the levels the game now uses (evidence 226, 240, 227):
+  no difference shows at 720 lines.
+- **What is still drawn in vain.** A village behind a hill or 2 km off in haze still costs its third level
+  (Ta-Koro's 9 497 from Ga-Koro's pad): the third level of Ta-Koro and Po-Koro is too rich for what it shows, and
+  nothing is culled behind terrain. In Ta-Koro's court a third of the frame is forest that the wall hides.
+- **The largest items are not the villages.** At Ga-Koro and Po-Koro the terrain is 115 000 to 124 000 triangles
+  and fresh water and lava 62 000 to 67 000: every lake and river block the camera faces is drawn at the 3 m
+  grid whatever its distance (the sea is one plane). Both are phase 10 work; for the water the plan is a coarse
+  mesh per block beyond about 400 m (level water merged into large rectangles, rivers left fine), the shader
+  fading what depends on depth toward a deep look with distance so that the change of mesh does not show.
 
 No frame rate on a phone has been measured. The budget (30 FPS on Android) is unverified.
 
@@ -499,6 +607,18 @@ No frame rate on a phone has been measured. The budget (30 FPS on Android) is un
   now several masses at every level, take the open sky's shade, and the merged rings use the scene's own light.
 - **Kini-Nui's stream fell into its ravine inside the temple's ground**: the fall is moved beyond its edge.
 - **A stream on a hillside was white from bank to bank**: white water now needs a slope of about one in ten.
+
+Found and fixed in the fifth issue:
+
+- **Po-Koro's ring let small bodies through.** The first laying left up to 1.75 m between the solid feet of two
+  neighbouring rocks: a villager, a Bohrok or Super Tahu could have walked out between them. The pictures did not
+  show it and the browser walk (Toaku, straight at the ring in one direction) did not find it. A measure added to
+  the layout step did (the widest room between two neighbours); a low rock now closes every such space, and
+  `walkcheck.mjs` confirms it for five body sizes in 72 directions.
+- **Plants grew in gateways and on walkway ends.** The scatter step did not know what the layout had built. It
+  now runs after it and keeps out of every solid thing, deck end and `keep` circle.
+- **Every village was drawn from everywhere** (4.3): the level lines are now what still shows.
+- **A fall of lava or water was a striped sheet**: fixed in the commit after Ta-Koro's (evidence 230, 231).
 
 ## 5. Sources and what could not be reached
 
@@ -523,6 +643,11 @@ Full log: bible section 10. The ones a player meets first:
   high walls, most huts in the walls, the bridge of platforms, the manner of the masonry and its lights) is
   listed against what is ours in section 3.7 and in `kits/kit_koro_ta.py`. Its masonry follows the 2001 game's
   dark grey, not the 2003 film's khaki blocks (bible D-33).
+- Ga-Koro's plan is ours: twelve pads (the sources give no number), one great pad to fight on, walkways 6 m
+  wide, the gate on the beach south of the village as a plain stone frame; its greens are less saturated than the 2001
+  game's screen, whose near-pure green read as paint beside this island's plants (bible D-36).
+- Po-Koro's plan is ours: a closed ring of pinnacles and low rocks with one gap toward the road, domes in yards,
+  the Koli field behind the middle. The gate carved as a head is left out rather than approximated (bible D-37).
 - The Quarry stands inland in the Motara; one dock, on Leva Bay.
 - Ko-Koro's ground is at 139 m, lowered from the mountain's own 234 m there so it can be walked up to.
 - A crust arch over the lava river and the walkable North March are ours (the texts give a cable car).
@@ -536,13 +661,22 @@ Full log: bible section 10. The ones a player meets first:
 ## 7. External assets required
 
 `MATA_NUI_EXTERNAL_ASSETS.md` is the list and the specification: the delivery contract for a hand-made GLB
-(units, axes, levels of detail, the four material names, budgets, how it is placed) and, for Ta-Wahi, one entry
-per asset with what the sources give, what reference is missing, the place kept for it in the world and its
-size and budget: the Ta-Suva, the tunnel doorway, the winch, Ta-Kini, the Great Telescope, the Amaja Circle,
-the Toa canister. The other regions have one line each there until their village is built.
+(units, axes, levels of detail, the material names, budgets, how it is placed) and one entry per asset with what
+the sources give, what reference is missing, the place kept for it in the world, its size and its budget.
+
+- Ta-Wahi (TA-01 to TA-08): the Ta-Suva, the tunnel doorway, the winch, Ta-Kini, the Great Telescope, the Amaja
+  Circle, the Toa canister.
+- Ga-Wahi (GA-01 to GA-05): the mask carved at Naho Falls in its 2001 form, the gate's mechanism, Ga-Suva, boats
+  and the pump, Ga-Kini.
+- Po-Wahi (PO-01 to PO-07): the gate carved as a great Matoran head, the Path of Prophecies' heads and arching
+  stone, the Quarry's six Kanohi on heads, Po-Suva, the Koli field's goals, the bazaar, the souvenir stand and
+  the ferry.
+
+The other regions have one line each there until their village is built.
 
 Nothing in the game stands in for any of them: their places are empty. What the kits build (walls, gates,
-huts, bridge platforms) is architecture whose manner a source shows; each kit says what is ours.
+huts, bridge platforms, floating leaves and walkways, sand domes, a ring of rock, terraces) is architecture or
+landform whose manner a source shows; each kit says what is ours.
 
 ## 8. What the vegetation is and is not
 
@@ -554,8 +688,16 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 
 ## 9. Limitations today
 
-- One village is built (Ta-Koro); the other five, Kini-Nui and every landmark structure are not. No villager or
-  enemy anywhere; no undergrowth, grass or reeds.
+- Three villages are built (Ta-Koro, Ga-Koro, Po-Koro); Ko-Koro, Le-Koro, Onu-Koro, Kini-Nui and every landmark
+  structure are not. No villager or enemy anywhere; no undergrowth, grass or reeds.
+- Ga-Koro: its plan is this project's; the pads do not move on the water and nothing rocks under a fighter; the
+  gate is a plain frame without its mechanism; the leaf huts are shells one looks into, with nothing inside; the
+  pads' green is one flat tone with veins, no wet edge where the sea laps it; the stems are not seen through the
+  water from above.
+- Po-Koro: its plan is this project's; the way in is a gap, not the carved head the sources give; the pinnacles'
+  rock texture is the ground's sandstone turned on each face, so strata do not run level round a spire; the
+  screen's navy shadows are not reproduced (the island has one light); the Koli field has no goals and the
+  village no stalls.
 - Ta-Koro: its plan is this project's; no door opens (no interiors, by the brief); the Ta-Suva, the tunnel
   doorway and the winch are missing (no reference); a hut far from the viewer is not shadowed by the wall beside
   it (the built things take the island's large shadows and the near shadow map, not each other's baked ones);
@@ -571,7 +713,10 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - The lava flow's pattern stretches where it runs down the Mangai's flank.
 - Ground textures are procedural paintings, not photographs of anything; they repeat every 6 m.
 - All light is one fixed afternoon.
-- Triangle counts in the forest are still high for a modest phone (section 4.3), and nothing is measured on one.
+- Triangle counts are still high for a modest phone in the forest and at Ga-Koro and Po-Koro (280 000 to
+  300 000 a frame: section 4.3 says where they go), and nothing is measured on one.
+- The two checks that need no browser test what is solid and what the files hold, not what is seen: a piece
+  floating a hand above the ground or a colour that is wrong passes both.
 
 ## 10. Change log of this report
 
@@ -581,3 +726,7 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-03: third issue. The world map (3.6).
 - 2026-12-03: fourth issue. Villages begin: the structures system and Ta-Koro (3.7); the paving ground material;
   `MATA_NUI_EXTERNAL_ASSETS.md` (section 7 now points to it); measurements at Ta-Koro (4.3).
+- 2026-12-03: fifth issue. Ga-Koro (3.8) and Po-Koro (3.9); materials `fibre` and `earth`, pieces at their own
+  size, the scatter's keep-outs (3.7); `walkcheck.mjs` and `kits/check.py`; the level lines set by what still
+  shows, measurements at the three villages and what they show about water and terrain (4.3); defects of 4.4;
+  `MATA_NUI_EXTERNAL_ASSETS.md` gains Ga-Wahi and Po-Wahi.

@@ -4,18 +4,19 @@
  * modelled by tools/matanui/kits/kit_koro_*.py). Pure: no three.js, no DOM (tests/unit/world/structures.test.mjs).
  *
  * A piece stands at (x, y, z), turned `yaw` about the vertical: its own +z looks along (sin yaw, cos yaw) in the
- * world's (x, z), its own +x along (cos yaw, -sin yaw).
+ * world's (x, z), its own +x along (cos yaw, -sin yaw). It may be `s` times its model's size (a rock, a tree: no
+ * two alike; default 1).
  */
 
 /** A point (lx, ly, lz) of a piece's own frame, in the world. */
 export function placePoint(p, lx, ly, lz) {
-  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-  return [p.x + lx * c + lz * s, p.y + ly, p.z - lx * s + lz * c];
+  const k = p.s || 1, c = Math.cos(p.yaw) * k, s = Math.sin(p.yaw) * k;
+  return [p.x + lx * c + lz * s, p.y + ly * k, p.z - lx * s + lz * c];
 }
 
 /**
  * A site's pieces as one set of arrays per material.
- * @param {{m:string, x:number, y:number, z:number, yaw:number}[]} pieces
+ * @param {{m:string, x:number, y:number, z:number, yaw:number, s?:number}[]} pieces
  * @param {(model:string) => {material:string, position:Float32Array, normal:Float32Array, color:Uint8Array, index:Uint16Array|Uint32Array}[]|null} partsOf
  *   a model's parts at the level wanted (propsData.js parseKit gives them), or null for a model that is not there
  * @returns {Map<string, {position:Float32Array, normal:Float32Array, color:Uint8Array, index:Uint16Array|Uint32Array}>}
@@ -39,12 +40,12 @@ export function mergeSite(pieces, partsOf) {
   for (const p of pieces) {
     const parts = partsOf(p.m);
     if (!parts) continue;
-    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    const k = p.s || 1, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     for (const part of parts) {
       const o = out.get(part.material), P = part.position, N = part.normal, base = o.v;
       for (let j = 0; j < P.length; j += 3) {
         const q = o.v * 3;
-        o.position[q] = p.x + P[j] * c + P[j + 2] * s; o.position[q + 1] = p.y + P[j + 1]; o.position[q + 2] = p.z - P[j] * s + P[j + 2] * c;
+        o.position[q] = p.x + (P[j] * c + P[j + 2] * s) * k; o.position[q + 1] = p.y + P[j + 1] * k; o.position[q + 2] = p.z + (-P[j] * s + P[j + 2] * c) * k;
         o.normal[q] = N[j] * c + N[j + 2] * s; o.normal[q + 1] = N[j + 1]; o.normal[q + 2] = -N[j] * s + N[j + 2] * c;
         o.v++;
       }

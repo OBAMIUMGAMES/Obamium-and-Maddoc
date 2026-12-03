@@ -7,7 +7,9 @@ Materials (README.md): `stone` (the ground's rock texture under the colour given
 its colour's alpha says how much, 1 by default, 0 for what is one stone - set `Build.courses`), `paint` (the
 colour as given), `glow` (light of its own: a window, a flame, a doorway's fire; its colour's alpha says how
 much the wind moves the vertex: a flame's tip), `halo` (light thrown on what is behind it: added to it, so its
-colour is how much light, and black is none).
+colour is how much light, and black is none), `fibre` (what grew: leaf, seaweed, woven mat, wood; the colour
+given, broken by a ground texture's grain as stone is, never coursed), `earth` (what was moulded or packed: sand,
+clay, snow, ice; likewise, with a ground texture of its own).
 """
 import numpy as np
 
@@ -76,6 +78,12 @@ class Build:
         cc = lambda idx: col if col.ndim == 1 else col[list(idx)]
         self.tri(a, b, c, cc((0, 1, 2)), mat, pick(alpha, (0, 1, 2)), pick(normals, (0, 1, 2)))
         self.tri(a, c, d, cc((0, 2, 3)), mat, pick(alpha, (0, 2, 3)), pick(normals, (0, 2, 3)))
+
+    def quad2(self, a, b, c, d, col, mat='fibre', back=None):
+        """A face seen from both sides (a leaf's blade, a mat's edge); `back`: the other side's colour."""
+        self.quad(a, b, c, d, col, mat)
+        col = np.asarray(col if back is None else back, float)
+        self.quad(d, c, b, a, col if col.ndim == 1 else col[::-1], mat)
 
     def fan(self, pts, col, mat='stone'):
         """A flat face from its outline (counter-clockwise seen from outside)."""
@@ -288,7 +296,7 @@ class Build:
                     n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
                     assert (n @ fn[i]).min() > -0.2, f'{mat}: a round surface turned inside out'
                     nrm[i * 3:i * 3 + 3] = n
-            if mat in ('stone', 'paint') and ao:
+            if mat in ('stone', 'paint', 'fibre', 'earth') and ao:
                 col = col * (ao[0] + (1 - ao[0]) * smoothstep(ao[1], ao[2], pos[:, 1]))[:, None]
             alpha = np.concatenate([t[2] for t in tris])
             out.append(Part(mat, pos, nrm, np.hstack([col, alpha[:, None]]), None, np.arange(len(pos)).reshape(-1, 3)))

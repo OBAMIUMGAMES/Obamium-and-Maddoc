@@ -32,6 +32,36 @@ const SITES = {
     // the walk: from outside the bridge head, straight in until the court; then into the wall; then off the bridge's side
     walk: { from: [182, 0], until: 12, wall: [0, 1], bridge: [112, 0] },
   },
+  ga_koro: {
+    shots: [
+      { name: 'from-the-beach-gate', player: [124, 2], look: [60, 0], eye: [136, -5, 4.6], target: [60, 2, 4.5] },
+      { name: 'on-the-shore-walkway', player: [86, 0], look: [44, 0] },
+      { name: 'the-great-pad', player: [5, -3], look: [44, 0], eye: [-23, -15, 7], target: [30, 8, 2], figures: true },
+      { name: 'a-leaf-hut', piece: 'koro_ga/hut_leaf_a', eye: [5, -15, 3.6], target: [0, 0, 2.6], figures: true },
+      { name: 'a-ribbed-hut', piece: 'koro_ga/hut_rib_a', eye: [7, -13, 3.2], target: [0, 0, 1.8], figures: true },
+      { name: 'between-the-pads', player: [44, 0], look: [80, 46], eye: [22, -12, 6], target: [60, 28, 1] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [150, -110, 150], target: [10, 0, 0], far: 20000 },
+      { name: 'from-the-bay', player: [0, 0], look: [40, 0], eyeAway: -300, up: 26, far: 30000 },
+      { name: 'from-1300-m', player: [0, 0], look: [40, 0], eyeAway: -1300, up: 150, far: 60000, lens: 28 },
+    ],
+    // the walk: from the sand outside the gate along the shore walkway to the great pad; then at the pad's edge; then at the walkway's
+    walk: { from: [126, 0], until: 4, wall: [0, 1], bridge: [84, 0] },
+  },
+  po_koro: {
+    shots: [
+      { name: 'the-way-in', player: [150, 0], look: [100, 0], eye: [166, -7, 6], target: [100, 1, 8] },
+      { name: 'in-the-gap', player: [118, 0], look: [60, 0] },
+      { name: 'the-middle', player: [4, 3], look: [-40, 0], eye: [26, 16, 6], target: [-30, -8, 3], figures: true },
+      { name: 'a-great-dome', piece: 'koro_po/dome_a', eye: [6, -15, 3.4], target: [0, 0, 2.2], figures: true },
+      { name: 'domes-grown-together', piece: 'koro_po/dome_stack_a', eye: [-6, -14, 3.2], target: [-1, 0, 2.0], figures: true },
+      { name: 'the-koli-field', player: [-56, 0], look: [-56, 30], eye: [-30, -34, 9], target: [-60, 4, 1], figures: true },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [190, -150, 170], target: [-10, 0, 0], far: 20000 },
+      { name: 'from-the-desert', player: [0, 0], look: [40, 0], eyeAway: 420, up: 40, far: 30000 },
+      { name: 'from-1500-m', player: [0, 0], look: [40, 0], eyeAway: 1500, up: 150, far: 60000, lens: 28 },
+    ],
+    // the walk: from the road through the gap to the middle; then at the ring of rock; (no bridge here: the third leg walks at a terrace)
+    walk: { from: [160, 0], until: 6, wall: [0, 1], bridge: [-56, 0] },
+  },
 };
 
 (async () => {
@@ -59,11 +89,9 @@ const SITES = {
   await page.evaluate((id) => {
     const g = window.__game, map = g.G.map, meta = map.world.meta;
     const s = meta.structures.sites.find((q) => q.id === id), c = s.at;
-    const deck = (s.decks || [])[0];
-    let out = [0, -1];
-    if (deck) { const a = deck.points[0], b = deck.points[deck.points.length - 1], l = Math.hypot(b.x - a.x, b.z - a.z); out = [(b.x - a.x) / l, (b.z - a.z) / l]; }
+    const out = s.out || [0, -1];                                      // (its way out: 09_structures.py gives it)
     const side = [-out[1], out[0]];
-    const y0 = map.ground.terrain(c[0], c[1]);
+    const y0 = map.ground.height(c[0], c[1], Infinity);              // (its ground: a deck, where the village stands on the water)
     window.__koro = {
       site: s, c, out, side, y0,
       at: (o, d) => [c[0] + out[0] * o + side[0] * d, c[1] + out[1] * o + side[1] * d],
@@ -102,7 +130,7 @@ const SITES = {
       const c = g.camera;
       if (s.lens) { c.fov = s.lens; c.updateProjectionMatrix(); }
       if (s.eyeAway) {
-        // from far off, on the side its way out leaves by, a little to one side
+        // from far off, on the side its way out leaves by (the other side if negative), a little to one side
         const e = K.at(s.eyeAway * 0.94, s.eyeAway * 0.34);
         c.position.set(e[0], Math.max(map.ground.terrain(e[0], e[1]) + 12, K.y0 + s.up), e[1]);
         c.lookAt(K.c[0], K.y0 + 8, K.c[1]);
