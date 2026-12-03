@@ -77,11 +77,12 @@ export function siteLevel(distance, cfg, current) {
 /**
  * A solid thing of a site as the ground rules take it (ground.js addObstacle): a box turned their way (their turn
  * runs the other way round from a piece's), stopping bodies from a little under the site's ground up to its top.
- * @param {object} o the obstacle as laid out: { shape, x, z, r | hx, hz, yaw, top }
+ * @param {object} o the obstacle as laid out: { shape, x, z, r | hx, hz, yaw, top, foot? }
  * @param {number} groundY the site's ground
  */
 export function groundObstacle(o, groundY) {
-  const k = { shape: o.shape, x: o.x, z: o.z, y0: groundY - 3, y1: o.top, top: o.top };
+  // (what stands on a deck high over the ground gives its own `foot`: bodies walking under the deck pass under it too)
+  const k = { shape: o.shape, x: o.x, z: o.z, y0: o.foot !== undefined ? o.foot - 0.5 : groundY - 3, y1: o.top, top: o.top };
   if (o.shape === 'circle') k.r = o.r;
   else { k.hx = o.hx; k.hz = o.hz; k.yaw = -o.yaw; }
   return k;

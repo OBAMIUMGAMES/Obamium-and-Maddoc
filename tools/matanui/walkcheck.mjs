@@ -13,6 +13,10 @@
 //   wet   whether any step of any of those walks stood in water or lava deeper than a body may
 //   stair where a site has flights of a stair (box decks that rise), it walks from before the lowest one's foot
 //         straight up them: how high does it get, against what the flights rise together
+//   climb where a site gives a way to be walked point to point (`climbs`: a ramp up to a village in the trees), it
+//         walks it: does it reach the last point, at what height against the height it should reach
+//   fall  the walks out of a village that stands on decks begin on its deck: how far below it any of them ended
+//         (a railed deck lets nobody step off)
 // Observations, one line per site and body. With --strict it exits 1 if a body got out where no way out is, or
 // did not get in.
 import { readFileSync } from 'node:fs';
@@ -60,6 +64,26 @@ function walk(x, z, ux, uz, radius, far, stop) {
   return { x, z, y, wet, stray, gone };
 }
 
+/** Walk from point to point of `pts` ([x, z]), turning toward each next one; returns where it ends and how high. */
+function follow(pts, radius) {
+  let [x, z] = pts[0], y = ground.height(x, z, ground.terrain(x, z) + 0.2), gone = 0, reached = 0;
+  ground.dt = STEP / 6;
+  for (let k = 1; k < pts.length; k++) {
+    const [tx, tz] = pts[k];
+    for (let n = 0; n < 2000; n++) {
+      const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz);
+      if (d < 1.2) { reached = k; break; }
+      const g0 = ground.height(x, z, y);
+      const [nx, nz] = ground.resolve(x, z, x + (dx / d) * STEP, z + (dz / d) * STEP, radius, y, g0);
+      if (Math.hypot(nx - x, nz - z) < STEP * 0.02) break;              // held
+      gone += Math.hypot(nx - x, nz - z);
+      x = nx; z = nz; y = ground.height(x, z, y);
+    }
+    if (reached < k) break;
+  }
+  return { x, z, y, gone, reached };
+}
+
 let bad = 0;
 for (const s of meta.structures.sites) {
   if (flags.site && flags.site !== s.id) continue;
@@ -82,10 +106,13 @@ for (const s of meta.structures.sites) {
     // out: straight out from the middle in every direction
     const escaped = [];
     let wet = Math.max(...ins.map((q) => q.a.wet));
+    const deckY = ground.height(cx, cz, Infinity), onDeck = deckY - ground.terrain(cx, cz) > 3;   // (its middle stands on a deck high over the ground)
+    let fell = 0;
     for (let k = 0; k < DIRECTIONS; k++) {
       const t = (k / DIRECTIONS) * Math.PI * 2, ux = Math.sin(t), uz = -Math.cos(t);        // (bearing: 0 north, clockwise)
       const b = walk(cx, cz, ux, uz, radius, outside + 40, (x, z) => Math.hypot(x - cx, z - cz) > outside);
       wet = Math.max(wet, b.wet);
+      if (onDeck) fell = Math.max(fell, deckY - b.y);
       if (Math.hypot(b.x - cx, b.z - cz) > outside) {
         // which way it finally left by (a body slides along walls: it may leave far from where it set out)
         escaped.push([Math.round(t * 180 / Math.PI), Math.round((Math.atan2(b.x - cx, -(b.z - cz)) * 180 / Math.PI + 360) % 360)]);
@@ -103,6 +130,14 @@ for (const s of meta.structures.sites) {
       stair = `; stair: climbs ${got.toFixed(2)} of ${rise.toFixed(2)} m`;
       if (got < rise - 0.1) { stair += ' (NOT to its head)'; bad++; }
     }
+    // a way to be walked point to point
+    for (const c of s.climbs || []) {
+      const w = follow(c.points, radius), n = c.points.length - 1;
+      const ok = w.reached === n && Math.abs(w.y - c.to) < 0.3;
+      stair += `; climb ${c.id}: ${ok ? `walks its ${w.gone.toFixed(0)} m to ${w.y.toFixed(2)} m` : `STOPS at point ${w.reached} of ${n}, ${w.y.toFixed(2)} of ${c.to} m`}`;
+      if (!ok) bad++;
+    }
+    if (onDeck) { stair += `; falls: ${fell > 0.9 ? `FELL ${fell.toFixed(1)} m` : 'none'}`; if (fell > 0.9) bad++; }
     const deepest = wet > 10 ? 'LAVA' : wet > cfg.wade + 0.05 ? `${wet.toFixed(2)} m of water` : wet > 0 ? `wades ${wet.toFixed(2)} m` : 'dry';
     const verdictIn = ins.map((q) => (q.arrived ? `arrives (${q.a.gone.toFixed(0)} m, strays ${q.a.stray.toFixed(1)} m)` : `STOPS ${Math.hypot(q.a.x - cx, q.a.z - cz).toFixed(0)} m short`)).join(' | ');
     console.log(`  ${name.padEnd(12)} r ${radius.toFixed(2)}  in: ${verdictIn.padEnd(34)} out: ${String(escaped.length).padStart(2)} of ${DIRECTIONS} directions leave, ${elsewhere.length ? `${elsewhere.length} NOT by the way out (set out toward ${elsewhere.slice(0, 6).map((e) => e[0]).join(', ')} deg; left at ${elsewhere.slice(0, 6).map((e) => e[1]).join(', ')})` : (ways.length > 1 ? 'all by a way out' : 'all by the way out')}; ${deepest}${stair}`);

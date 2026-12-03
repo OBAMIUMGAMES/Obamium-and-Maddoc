@@ -15,7 +15,7 @@ vertical (its +z looks that way: for a wall, outward), and the height of its foo
 the game's ground rules: boxes and circles to walk round (a box's `yaw` is its piece's turn, its `top` what the
 camera must stay clear of), decks to walk on.
 
-Built so far: TA-KORO (bible 5.1), GA-KORO (5.2), PO-KORO (5.3), KO-KORO (5.5); each has its own function below. What is from a source and what is ours is said in kits/kit_koro_ta.py; the
+Built so far: TA-KORO (bible 5.1), GA-KORO (5.2), PO-KORO (5.3), KO-KORO (5.5), LE-KORO (5.4); each has its own function below. What is from a source and what is ours is said in kits/kit_koro_ta.py; the
 plan below - a wall round the rock's edge, one gate toward the bridge, dwellings in the wall and domed huts
 round an open court, a street from the gate lined with pillars - is this project's: no source gives a plan.
 """
@@ -42,6 +42,7 @@ class Site:
         self.way_out = (0.0, -1.0)                 # the direction its gate, bridge or shore walkway leaves by
         self.keep = []                             # ground kept clear of rocks and plants (06_scatter.py): the way up to a gate
         self.ways = []                             # its other ways out, if it has any (a back way): directions like `way_out`
+        self.climbs = []                           # ways a body must be able to walk, point to point (a ramp up to a village in the trees): walkcheck.mjs walks them
 
     def piece(self, model, x, z, y, yaw, scale=1.0):
         """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike)."""
@@ -50,19 +51,24 @@ class Site:
             p['s'] = round(float(scale), 3)
         self.pieces.append(p)
 
-    def box(self, x, z, hx, hz, yaw, top):
-        """A solid block: half sizes along and across the piece it belongs to (`yaw`: that piece's turn), its top's height."""
+    def box(self, x, z, hx, hz, yaw, top, foot=None):
+        """
+        A solid block: half sizes along and across the piece it belongs to (`yaw`: that piece's turn), its top's height.
+        `foot`: where it begins, if it stands on a deck high over the ground (bodies under the deck pass under it).
+        """
         self.obstacles.append({'shape': 'box', 'x': round(float(x), 2), 'z': round(float(z), 2), 'hx': round(float(hx), 2), 'hz': round(float(hz), 2),
-                               'yaw': round(float(yaw), 4), 'top': round(float(top), 1)})
+                               'yaw': round(float(yaw), 4), 'top': round(float(top), 1), **({'foot': round(float(foot), 2)} if foot is not None else {})})
 
-    def circle(self, x, z, r, top):
-        self.obstacles.append({'shape': 'circle', 'x': round(float(x), 2), 'z': round(float(z), 2), 'r': round(float(r), 2), 'top': round(float(top), 1)})
+    def circle(self, x, z, r, top, foot=None):
+        self.obstacles.append({'shape': 'circle', 'x': round(float(x), 2), 'z': round(float(z), 2), 'r': round(float(r), 2), 'top': round(float(top), 1),
+                               **({'foot': round(float(foot), 2)} if foot is not None else {})})
 
     def out(self):
         return {'id': self.key, 'at': [round(float(self.at[0]), 1), round(float(self.at[1]), 1)], 'radius': self.radius,
                 'out': [round(float(self.way_out[0]), 4), round(float(self.way_out[1]), 4)],
                 'keep': [{'x': round(float(x), 1), 'z': round(float(z), 1), 'r': round(float(r), 1)} for x, z, r in self.keep],
                 **({'ways': [[round(float(a), 4), round(float(b), 4)] for a, b in self.ways]} if self.ways else {}),
+                **({'climbs': self.climbs} if self.climbs else {}),
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -573,6 +579,189 @@ def po_koro(h, placed):
     return site, note
 
 
+def le_koro(h, placed):
+    """
+    The village in the treetops (bible 5.4; kits/kit_koro_le.py). Its ground is layout.SITES' 220 by 220 m of marsh
+    beside Lake Kanae, pools and all: nothing is levelled, the village is "suspended high above" it. A woven plaza
+    24 m up among six trees that carry it, five lesser decks round it each by a tree of its own, walkways between
+    them, beehive huts standing on the lesser decks and hanging under the rims ("dangling huts"), vines and great
+    leaves. The plan is this project's: no source gives one.
+    The way up the sources give is a lift on vines whose look is unknown (MATA_NUI_EXTERNAL_ASSETS.md): what is
+    built instead, and is ours, is a ramp winding round the great tree beside the plaza, wide enough for a fighter.
+    """
+    rng = np.random.default_rng(SEED + 4)
+    cx, cz = placed['sites']['le_koro']
+    c0 = np.array([cx, cz])
+    site = Site('le_koro', (cx, cz), 110)
+    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    water = np.load(f'{W.OUT}/terrain.npz')['water_mask'].astype(np.float32)
+    wet = lambda x, z: float(F.sample(water, np.array([x]), np.array([z]))[0]) > 0.5
+    UP = 24.0
+    Y = round(ground(cx, cz) + UP, 2)                                  # the decks' tops: one height (a walkway's pieces are level)
+    RP = 19.0                                                         # the plaza
+    WALK_W, WALK_PITCH, RAIL_L, THICK = 6.0, 7.0, 3.0, 0.8            # (kits/kit_koro_le.py's own: keep them in step)
+    R_IN, R_OUT, ARC, RISE = 5.5, 11.5, np.radians(30.0), 1.425       # (its RAMP)
+    R_MID = (R_IN + R_OUT) / 2
+    unit = lambda a: np.array([np.cos(a), np.sin(a)])                 # (an angle here runs from +x toward +z)
+
+    def toward(route):
+        P = np.array(placed['routes'][route], float)[:, :2]
+        d = np.hypot(P[:, 0] - cx, P[:, 1] - cz)
+        q = P[d > 125][np.argmin(d[d > 125])]
+        return (q - c0) / np.linalg.norm(q - c0)
+    north = toward('kini_le')
+    site.way_out = (north[0], north[1])
+
+    # the great tree and its ramp: to the side of the line the two ways run on, on whichever side is drier
+    DG = RP + 15.5 + R_OUT
+    cand = [np.array([-north[1], north[0]]) * sg for sg in (1, -1)]
+    dry = [sum(not wet(*(c0 + v * DG + unit(a) * 12.0)) for a in np.linspace(0, 6.28, 12, endpoint=False)) for v in cand]
+    gdir = cand[int(np.argmax(dry))]
+    G = c0 + gdir * DG
+    a_g = float(np.arctan2(gdir[1], gdir[0]))                         # the plaza's direction toward the great tree
+    yg = ground(G[0], G[1])
+    site.piece('koro_le/tree_great', G[0], G[1], yg, rng.uniform(0, 6.28))
+    site.circle(G[0], G[1], 4.9, yg + 60.0)
+    n_ramp = int(np.ceil((Y - yg) / RISE))                            # twelfths of a turn: its foot begins a hand under the ground
+    a_top = float(np.arctan2(-gdir[1], -gdir[0]))                     # seen from the tree, where the plaza lies: the ramp ends there
+    a_foot = a_top - n_ramp * ARC
+    y_foot = Y - n_ramp * RISE
+    for i in range(n_ramp):
+        site.piece('koro_le/ramp_a', G[0], G[1], y_foot + i * RISE, -(a_foot + i * ARC))
+    # (one point to a piece: a stretch of the path, 4.4 m, is then longer than the path's half width, so that only
+    # neighbouring stretches overlap in the round of a joint: src/js/world/ground.js deckTop)
+    ramp_pts = [{'x': round(float(G[0] + np.cos(a_foot + k * ARC) * R_MID), 2), 'y': round(float(y_foot + k * RISE), 2),
+                 'z': round(float(G[1] + np.sin(a_foot + k * ARC) * R_MID), 2)} for k in range(n_ramp + 1)]
+    # at its head the ramp runs on level for a few metres, onto the landing: a deck's edge laid over the climbing
+    # part would stand before a body as a wall (the ground rules: a deck's side too high to step onto)
+    head = np.array([ramp_pts[-1]['x'], ramp_pts[-1]['z']])
+    on = unit(a_top + np.pi / 2)                                      # the way the ramp runs at its head
+    level = head + on * 3.5
+    site.decks.append({'shape': 'path', 'points': ramp_pts + [{'x': round(float(level[0]), 2), 'y': Y, 'z': round(float(level[1]), 2)}],
+                       'width': R_OUT - R_IN, 'rail': True, 'thick': 0.6, 'id': 'le_ramp'})
+    foot = np.array([ramp_pts[0]['x'], ramp_pts[0]['z']])
+    site.keep.append((foot[0], foot[1], 12.0))
+
+    decks = []                                                        # (centre, radius, model, the directions its walkways leave by)
+
+    def deck(c, radius, model, ident):
+        site.piece(f'koro_le/{model}', c[0], c[1], Y, rng.uniform(0, 6.28))
+        site.decks.append({'shape': 'disc', 'x': round(float(c[0]), 2), 'z': round(float(c[1]), 2), 'r': round(radius - 0.25, 2), 'top': Y, 'rail': True, 'thick': THICK, 'id': ident})
+        decks.append([np.array(c, float), radius, []])
+        return len(decks) - 1
+
+    def walkway(i, j, ident):
+        """Walkway pieces from deck i's rim to deck j's, and the two decks told where it lands."""
+        (ca, ra, la), (cb, rb, lb) = decks[i], decks[j]
+        d = cb - ca
+        dist = float(np.linalg.norm(d)); d = d / dist
+        a, b = ca + d * (ra - 0.9), cb - d * (rb - 0.9)
+        length = float(np.linalg.norm(b - a))
+        n = max(1, int(np.ceil(length / WALK_PITCH)))
+        for k in range(n):
+            w = a + (b - a) * (k + 0.5) / n
+            site.piece('koro_le/walk_a', w[0], w[1], Y, facing(d[0], d[1]), scale=1.0)
+        site.decks.append({'shape': 'path', 'points': [{'x': round(float(q[0]), 2), 'y': Y, 'z': round(float(q[1]), 2)} for q in (a, b)], 'width': WALK_W, 'rail': True, 'thick': 0.4, 'id': ident})
+        la.append((float(np.arctan2(d[1], d[0])), False)); lb.append((float(np.arctan2(-d[1], -d[0])), False))
+        return length
+
+    plaza = deck(c0, RP, 'deck_main', 'le_plaza')
+    landing = deck(head + on * 7.5, 8.0, 'deck_b', 'le_landing')      # (its rim meets the ramp's head; it lies wholly beyond the climbing part)
+    walks = [walkway(landing, plaza, 'le_walk_ramp')]
+    # the trees that carry the plaza: six round it, between the ways off it
+    for k in range(6):
+        a = a_g + np.radians(30 + 60 * k)
+        w = c0 + unit(a) * (RP + 2.6)
+        model, tall, rad = (('tree_a', 52.0, 3.0), ('tree_b', 46.0, 2.6))[k % 2]
+        site.piece(f'koro_le/{model}', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28))
+        site.circle(w[0], w[1], rad * 1.12, ground(w[0], w[1]) + tall)
+        decks[plaza][2].append((float(a), True))                      # (no rail where a trunk stands in the rim)
+    # the lesser decks, each by a tree of its own beyond it, a hut or two on it
+    huts = hung = 0
+    for k in range(1, 6):
+        a = a_g + np.radians(60 * k)
+        radius, model = ((10.0, 'deck_a'), (8.0, 'deck_b'))[k % 2]
+        dist = RP + radius + (13.0, 9.0, 16.0, 10.0, 14.0)[k - 1]
+        c = c0 + unit(a) * dist
+        i = deck(c, radius, model, f'le_deck_{k}')
+        walks.append(walkway(plaza, i, f'le_walk_{k}'))
+        t = c + unit(a) * (radius + 2.4)
+        tm, tall, rad = (('tree_b', 46.0, 2.6), ('tree_a', 52.0, 3.0))[k % 2]
+        site.piece(f'koro_le/{tm}', t[0], t[1], ground(t[0], t[1]), rng.uniform(0, 6.28))
+        site.circle(t[0], t[1], rad * 1.12, ground(t[0], t[1]) + tall)
+        decks[i][2].append((float(a), True))
+        for model_h, off, back in ((('hut_a', 0.9, 0.42), ('hut_b', -0.95, 0.5)) if radius > 9 else (('hut_a', 0.75, 0.4),)):
+            hr, hh = ((2.9, 8.2) if model_h == 'hut_a' else (2.3, 6.4))
+            w = c + unit(a + off) * radius * back
+            door = c - w                                              # its opening looks to the deck's middle
+            site.piece(f'koro_le/{model_h}', w[0], w[1], Y, facing(-door[0], -door[1]))
+            site.circle(w[0], w[1], hr * 0.95, Y + hh, foot=Y)
+            huts += 1
+    walks.append(walkway(2, 3, 'le_walk_ring_a'))                     # two ways round between neighbours
+    walks.append(walkway(5, 6, 'le_walk_ring_b'))
+
+    # the rails: round every deck's rim, open where a walkway lands and where a trunk stands in it. Each free stretch
+    # of rim is filled with as many rail pieces as fit, drawn out or in a little to fill it exactly.
+    rails = 0
+    for c, radius, lands in decks:
+        rr = radius - 0.3
+        walk_gap = float(np.arcsin(min(1.0, (WALK_W / 2 + 0.25) / rr)))
+        trunk_gap = float(np.arcsin(min(1.0, 3.3 / (radius + 2.5))))
+        shut = sorted(((l - w) % (2 * np.pi), 2 * w) for l, w in ((l, trunk_gap if tag else walk_gap) for l, tag in lands))
+        for k, (a0, wide) in enumerate(shut):
+            nxt = shut[(k + 1) % len(shut)][0]
+            free = (nxt - (a0 + wide)) % (2 * np.pi) if len(shut) > 1 else 2 * np.pi - wide
+            arc = free * rr
+            if arc < 1.4:
+                continue
+            n = max(1, int(round(arc / RAIL_L)))
+            for q in range(n):
+                a = a0 + wide + free * (q + 0.5) / n
+                w = c + unit(a) * rr
+                site.piece('koro_le/rail_a', w[0], w[1], Y, facing(np.cos(a), np.sin(a)), scale=float(np.clip(arc / (n * RAIL_L), 0.75, 1.3)))
+                rails += 1
+    # what hangs and grows: huts dangling under the rims, loops and curtains of vine, great leaves, the chimes
+    for k in range(6):
+        a = a_g + np.radians(60 * k + 30) + rng.uniform(-0.12, 0.12)
+        w = c0 + unit(a) * (RP - 3.2)
+        if k % 2 == 0:
+            site.piece('koro_le/hut_hang_a', w[0], w[1], Y - THICK, rng.uniform(0, 6.28)); hung += 1
+        else:
+            site.piece('koro_le/vine_a', w[0], w[1], Y - THICK, a + np.pi / 2)
+    for i, (c, radius, lands) in enumerate(decks[2:], start=2):
+        a = lands[0][0] + np.pi + rng.uniform(-0.7, 0.7)               # on the side away from its walkway
+        w = c + unit(a) * (radius - 2.6)
+        site.piece('koro_le/hut_hang_a' if i % 2 else 'koro_le/vine_b', w[0], w[1], Y - THICK, rng.uniform(0, 6.28))
+        hung += i % 2
+        for da in (1.9, -1.9):
+            w = c + unit(lands[0][0] + da) * (radius - 0.2)
+            site.piece('koro_le/leaf_a', w[0], w[1], Y, facing(np.cos(lands[0][0] + da), np.sin(lands[0][0] + da)))
+    for k in range(6):
+        a = a_g + np.radians(60 * k + 14)
+        w = c0 + unit(a) * (RP - 0.2)
+        site.piece('koro_le/leaf_a', w[0], w[1], Y, facing(np.cos(a), np.sin(a)))
+        w = c0 + unit(a + 0.5) * (RP - 1.0)
+        site.piece('koro_le/vine_b', w[0], w[1], Y - THICK, rng.uniform(0, 6.28))
+    ch = c0 + unit(a_g + np.radians(196)) * (RP - 4.5)
+    yaw_c = facing(*unit(a_g + np.radians(196)))
+    site.piece('koro_le/chimes_a', ch[0], ch[1], Y, yaw_c)
+    site.box(ch[0], ch[1], 1.8, 0.25, yaw_c, Y + 2.7, foot=Y)
+
+    # what a body must be able to walk: from the ground at the ramp's foot up the ramp, across the landing and the
+    # walkway, to the plaza's middle (walkcheck.mjs walks it point to point)
+    start = foot - unit(a_foot + np.pi / 2) * 6.0                     # 6 m before the foot, on the ramp's own line
+    way = [[round(float(start[0]), 2), round(float(start[1]), 2)]] + [[p['x'], p['z']] for p in ramp_pts]
+    way += [[round(float(level[0]), 2), round(float(level[1]), 2)], [round(float(decks[landing][0][0]), 2), round(float(decks[landing][0][1]), 2)], [round(float(cx), 2), round(float(cz), 2)]]
+    site.climbs.append({'id': 'le_ramp', 'points': way, 'to': Y})
+
+    note = {'ground_under_it': [round(min(ground(*(c0 + unit(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1), round(max(ground(*(c0 + unit(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1)],
+            'decks_top': Y, 'above_the_ground_m': UP, 'plaza_radius_m': RP, 'lesser_decks': 5, 'walkways': len(walks), 'walk_m': [round(min(walks), 1), round(max(walks), 1)],
+            'trees': sum(1 for p_ in site.pieces if '/tree_' in p_['m']), 'ramp_pieces': n_ramp, 'ramp_turns': round(n_ramp / 12, 2), 'ramp_rise_m': round(n_ramp * RISE, 2),
+            'ramp_slope': round(RISE / (ARC * R_MID), 2), 'great_tree_bears_deg': round(float((np.degrees(np.arctan2(gdir[0], -gdir[1])) + 360) % 360)), 'huts_standing': huts, 'huts_hanging': hung,
+            'rails': rails, 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
+    return site, note
+
+
 def ko_koro(h, placed):
     """
     The village of ice in its hollow on Mount Ihu (bible 5.5; kits/kit_koro_ko.py). Its ground is layout.SITES'
@@ -827,7 +1016,7 @@ def main():
     placed = json.load(open(f'{W.OUT}/placed.json'))
     h = T['h'].astype(np.float64)
     sites, notes = [], {}
-    for build in (ta_koro, ga_koro, po_koro, ko_koro):
+    for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro):
         site, note = build(h, placed)
         sites.append(site.out())
         notes[site.key] = note
@@ -848,7 +1037,7 @@ def main():
     print('models used:', len(used), '| not in their kit:', sorted(used - have) or 'none', '| in the kits, not placed:', sorted(have - used) or 'none')
     for s in sites:
         # how far each piece's foot is from the ground it stands on (a wall's foot goes 1.6 m down, a hut's 0.8 m)
-        off = [p['y'] - float(F.sample(h, np.array([p['x']]), np.array([p['z']]))[0]) for p in s['pieces'] if '/bridge' not in p['m']]
+        off = [p['y'] - float(F.sample(h, np.array([p['x']]), np.array([p['z']]))[0]) for p in s['pieces'] if '/bridge' not in p['m'] and '/ramp' not in p['m']]
         print(f"{s['id']}: pieces stand {min(off):+.2f} .. {max(off):+.2f} m off the ground under their middles" + (' (some stand on its decks: a village on the water, a terrace)' if max(off) > 2 else ''))
         for d in s['decks']:
             if d['shape'] != 'path' or not ('bridge' in d['id'] or 'shore' in d['id']):

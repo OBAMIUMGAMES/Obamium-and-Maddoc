@@ -1,7 +1,7 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
 //
 // Places are given in the site's own frame, so that a village moved or resized by the pipeline is still found:
 // metres `out` from its middle along its way out (toward its gate and bridge), `side` across that, `up` above its
@@ -62,6 +62,30 @@ const SITES = {
     // the walk: from the road through the gap to the middle; then at the ring of rock; (no bridge here: the third leg walks at a terrace)
     walk: { from: [160, 0], until: 6, wall: [0, 1], bridge: [-56, 0] },
   },
+  le_koro: {
+    // (the village stands on decks 24 m over the ground: `up` is counted from the plaza's top)
+    shots: [
+      { name: 'arriving-under-the-village', player: [74, 0], look: [0, 0], ground: true },
+      { name: 'the-great-tree-and-its-ramp', piece: 'koro_le/tree_great', player: [0, 0], eye: [26, -40, 15], target: [0, 0, 13] },
+      { name: 'on-the-ramp', player: { deck: 'le_ramp', at: 8 }, look: { deck: 'le_ramp', at: 10 } },
+      { name: 'the-plaza', player: [4, 3], look: [-40, 0], eye: [15, 13, 5.5], target: [-30, -8, 4], figures: true },
+      { name: 'a-beehive-hut', piece: 'koro_le/hut_a', eye: [5, -13, 3.4], target: [0, 0, 3.6], figures: true },
+      { name: 'on-a-walkway', player: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 1 } },
+      { name: 'huts-hanging-under-the-plaza', player: [0, 0], look: [40, 0], eye: [44, 26, -20], target: [0, 0, -5] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [120, -95, 85], target: [0, 0, -8], far: 20000 },
+      { name: 'from-over-the-canopy', player: [0, 0], look: [40, 0], eyeAway: 240, up: 46, far: 30000 },
+      { name: 'from-1300-m', player: [0, 0], look: [40, 0], eyeAway: 1300, up: 200, far: 60000, lens: 28 },
+    ],
+    // the walk: on the ground under the village; from the ramp's landing over the walkway to the plaza; at the plaza's rim; at a walkway's side
+    walk: {
+      legs: [
+        { label: 'on the ground from the north way to under the plaza', from: [76, 0], look: [0, 0], seconds: 30, until: 4, ground: true, shot: 'walk-under-the-village' },
+        { label: 'from the ramp\'s landing over the walkway to the plaza\'s middle', from: { deck: 'le_landing' }, look: [0, 0], seconds: 14, until: 3, shot: 'walk-landing-to-plaza' },
+        { label: 'on the plaza straight at its rim', from: [0, 0], look: [0, 400], seconds: 8, shot: 'walk-at-the-plaza-rim' },
+        { label: 'on a walkway straight at its side', from: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 'side' }, seconds: 6, shot: 'walk-at-a-walkway-side' },
+      ],
+    },
+  },
   ko_koro: {
     shots: [
       { name: 'up-the-gully-to-the-gate', player: [104, 0], look: [50, 0], eye: [122, -8, 9], target: [50, 1, 10] },
@@ -116,8 +140,23 @@ const SITES = {
     const out = s.out || [0, -1];                                      // (its way out: 09_structures.py gives it)
     const side = [-out[1], out[0]];
     const y0 = map.ground.height(c[0], c[1], Infinity);              // (its ground: a deck, where the village stands on the water)
+    // a place: [out, side] in the site's frame; { piece, local: [x, z] } in the frame of the first piece of that model;
+    // { deck: id, at } on a deck: a path's point by its number, 'mid' its middle, 'side' 400 m to its side; a disc's middle
+    const place = (q) => {
+      if (Array.isArray(q)) return [c[0] + out[0] * q[0] + side[0] * q[1], c[1] + out[1] * q[0] + side[1] * q[1]];
+      if (q.piece) {
+        const pc = s.pieces.find((m) => m.m === q.piece), co = Math.cos(pc.yaw), sn = Math.sin(pc.yaw);
+        return [pc.x + q.local[0] * co + q.local[1] * sn, pc.z - q.local[0] * sn + q.local[1] * co];
+      }
+      const d = s.decks.find((m) => m.id === q.deck);
+      if (!d.points) return [d.x, d.z];
+      const P = d.points, a = P[0], b = P[P.length - 1];
+      if (q.at === 'mid') return [(a.x + b.x) / 2, (a.z + b.z) / 2];
+      if (q.at === 'side') { const l = Math.hypot(b.x - a.x, b.z - a.z); return [(a.x + b.x) / 2 - (b.z - a.z) / l * 400, (a.z + b.z) / 2 + (b.x - a.x) / l * 400]; }
+      return [P[q.at].x, P[q.at].z];
+    };
     window.__koro = {
-      site: s, c, out, side, y0,
+      site: s, c, out, side, y0, place,
       at: (o, d) => [c[0] + out[0] * o + side[0] * d, c[1] + out[1] * o + side[1] * d],
       frame: (x, z) => [(x - c[0]) * out[0] + (z - c[1]) * out[1], (x - c[0]) * side[0] + (z - c[1]) * side[1]],
     };
@@ -130,20 +169,21 @@ const SITES = {
     const info = await page.evaluate((s) => {
       const g = window.__game, G = g.G, map = G.map, K = window.__koro, T = g.THREE;
       g.stage.clear();
-      let base = s.player ? K.at(s.player[0], s.player[1]) : null, yaw = 0, frameAt = [0, 0, 0];
+      let base = s.player ? K.place(s.player) : null, yaw = 0, frameAt = [0, 0, 0];
       if (s.piece) {
         // in front of the first piece of that kind: the picture's frame is the piece's own (its -z is its front)
         const p = K.site.pieces.find((q) => q.m === s.piece);
         yaw = p.yaw;
         const c = Math.cos(yaw), sn = Math.sin(yaw);
         const local = (lx, lz) => [p.x + lx * c + lz * sn, p.z - lx * sn + lz * c];
-        base = local(-3.5, -11);
+        if (!base) base = local(-3.5, -11);
         frameAt = (lx, ly, lz) => { const q = local(lx, lz); return [q[0], p.y + ly, q[1]]; };
       }
-      const look = s.look ? K.at(s.look[0], s.look[1]) : s.piece ? [K.site.pieces.find((q) => q.m === s.piece).x, K.site.pieces.find((q) => q.m === s.piece).z] : K.c;
+      const look = s.look ? K.place(s.look) : s.piece ? [K.site.pieces.find((q) => q.m === s.piece).x, K.site.pieces.find((q) => q.m === s.piece).z] : K.c;
       const facing = Math.atan2(look[0] - base[0], look[1] - base[1]);
       g.travel({ x: base[0], z: base[1], facing });
       const p = G.player;
+      if (s.ground) { p.pos.y = map.ground.terrain(base[0], base[1]); p.sync(); }       // (under the decks, not on them)
       const out = { name: s.name, player: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], frame: K.frame(p.pos.x, p.pos.z).map((v) => +v.toFixed(1)) };
       if (s.figures) {
         const fx = Math.cos(facing), fz = -Math.sin(facing);                 // to his right
@@ -179,18 +219,13 @@ const SITES = {
   }
 
   if (flags.walk && plan.walk) {
-    const walk = async (label, from, look, seconds, stopInside) => {
-      const trace = await page.evaluate(({ from, look, seconds, stopInside }) => {
+    const walk = async (label, from, look, seconds, stopInside, onGround) => {
+      const trace = await page.evaluate(({ from, look, seconds, stopInside, onGround }) => {
         const g = window.__game, G = g.G, map = G.map, K = window.__koro, p = G.player;
         g.stage.clear();
-        // a place: [out, side] in the site's frame, or { piece, local: [x, z] } in the frame of the first piece of that model
-        const place = (q) => {
-          if (Array.isArray(q)) return K.at(q[0], q[1]);
-          const pc = K.site.pieces.find((m) => m.m === q.piece), c = Math.cos(pc.yaw), sn = Math.sin(pc.yaw);
-          return [pc.x + q.local[0] * c + q.local[1] * sn, pc.z - q.local[0] * sn + q.local[1] * c];
-        };
-        const a = place(from), b = place(look);
+        const a = K.place(from), b = K.place(look);
         g.travel({ x: a[0], z: a[1], facing: Math.atan2(b[0] - a[0], b[1] - a[1]) });
+        if (onGround) { p.pos.y = map.ground.terrain(a[0], a[1]); p.sync(); }
         const rows = [], radius = p.radius || (p.cfg && p.cfg.radius) || 0;
         const row = (t) => {
           const f = K.frame(p.pos.x, p.pos.z), fl = map.fluidKind(p.pos);
@@ -203,7 +238,7 @@ const SITES = {
           if (stopInside !== null && K.frame(p.pos.x, p.pos.z)[0] < stopInside) break;
         }
         return { radius, rows };
-      }, { from, look, seconds, stopInside });
+      }, { from, look, seconds, stopInside, onGround: !!onGround });
       console.log(JSON.stringify({ walk: label, radius: trace.radius, steps: trace.rows.length }));
       for (const r of trace.rows) console.log('  ' + JSON.stringify(r));
       return trace.rows;
@@ -211,7 +246,7 @@ const SITES = {
     const W = plan.walk;
     if (W.legs) {
       for (const leg of W.legs) {
-        await walk(leg.label, leg.from, leg.look, leg.seconds, leg.until === undefined ? null : leg.until);
+        await walk(leg.label, leg.from, leg.look, leg.seconds, leg.until === undefined ? null : leg.until, leg.ground);
         await page.screenshot({ path: path.join(outDir, `${siteId}-${leg.shot}.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
       }
       W.from = null;

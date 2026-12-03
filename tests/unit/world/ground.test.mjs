@@ -155,6 +155,34 @@ test('a path deck climbs evenly along its stretches and is round at its joints',
   assert.ok(Number.isNaN(deckTop(d, -2.5, 0)));
 });
 
+test('a ramp that winds as it climbs is walked from its foot to its head, at the ramp\'s own height all the way', () => {
+  // a spiral ramp 6 m wide round a trunk: a point every twelfth of a turn at 8.5 m from the axis, climbing 1.425 m
+  // a point (one in three: the slope a body walks without slowing); half a turn of it, on flat ground at 0
+  const R = 8.5, RISE = 1.425, N = 6, ARC = Math.PI / 6;
+  const points = [];
+  for (let k = 0; k <= N; k++) points.push({ x: Math.cos(k * ARC) * R, y: k * RISE, z: Math.sin(k * ARC) * R });
+  const g = new Ground(makeWorld(() => 0));
+  g.addDeck({ shape: 'path', points, width: 6, rail: true, thick: 0.6, id: 'ramp' });
+  // a body walks it point to point, as a player would steer
+  let x = points[0].x + 0.01, z = points[0].z - 2, y = 0;
+  g.dt = 1 / 60;
+  let worst = 0;
+  for (let k = 0; k <= N; k++) {
+    for (let n = 0; n < 600; n++) {
+      const dx = points[k].x - x, dz = points[k].z - z, d = Math.hypot(dx, dz);
+      if (d < 0.6) break;
+      const [nx, nz] = g.resolve(x, z, x + (dx / d) * 0.1, z + (dz / d) * 0.1, 1.35, y, g.height(x, z, y));
+      x = nx; z = nz; y = g.height(x, z, y);
+      // where it stands on the ramp, against the ramp's own height there (by its angle round the axis)
+      const turn = Math.atan2(z, x);
+      if (turn > 0.05 && turn < N * ARC - 0.05) worst = Math.max(worst, Math.abs(y - turn / ARC * RISE));
+    }
+  }
+  near(Math.hypot(x - points[N].x, z - points[N].z), 0, 0.7, 'it reaches the ramp\'s head');
+  near(y, N * RISE, 0.25, 'at the head\'s height');
+  assert.ok(worst < 0.35, `it never stands more than a step's third off the ramp's own surface (worst ${worst.toFixed(2)} m)`);
+});
+
 test('obstacles push a body out along their surface: a trunk, a wall', () => {
   const g = new Ground(makeWorld(() => 5));
   g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2 });

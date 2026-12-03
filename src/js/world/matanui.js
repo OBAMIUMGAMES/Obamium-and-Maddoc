@@ -186,7 +186,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       for (const step of [2, 0.5]) {
         while (d + step <= maxD) {
           const k = d + step, x = px + sx * k, z = pz + sz * k, y = y0 + rise * k;
-          if (ground.terrain(x, z) > y + camera.slack || ground.obstacleTop(x, z) > y) break;
+          if (ground.terrain(x, z) > y + camera.slack || ground.obstacleTop(x, z, y) > y) break;
           d = k;
         }
       }

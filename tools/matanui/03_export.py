@@ -49,7 +49,9 @@ def built_shadow(structures, h, sun):
     hor = float(np.hypot(sun[0], sun[2]))
     ux, uz, climb = sun[0] / hor, sun[2] / hor, sun[1] / hor         # along the ground toward the sun; metres up per metre along
     for site in structures['sites']:
-        obs = site['obstacles']
+        # (a deck high over the ground throws its shadow too: a village in the trees darkens the marsh under it)
+        obs = site['obstacles'] + [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top'], 'foot': d['top'] - d['thick']}
+                                   for d in site['decks'] if d['shape'] == 'disc' and 'thick' in d]
         if not obs:
             continue
         foot = min(float(F.sample(h, np.array([o['x']]), np.array([o['z']]))[0]) for o in obs)
@@ -59,6 +61,7 @@ def built_shadow(structures, h, sun):
         nx, nz = int(x1 - x0) + 1, int(z1 - z0) + 1
         gx, gz = np.meshgrid(x0 + np.arange(nx), z0 + np.arange(nz))
         occ = np.full(gx.shape, -1e9)
+        und = np.full(gx.shape, -1e9)                                  # where the thing standing there begins (`foot`: it stands on a deck; else from the ground)
         for o in obs:
             if o['shape'] == 'circle':
                 m = (gx - o['x']) ** 2 + (gz - o['z']) ** 2 <= (o['r'] * 0.8) ** 2      # (a tower tapers: its shadow is narrower than its foot)
@@ -66,18 +69,22 @@ def built_shadow(structures, h, sun):
                 c, sn = np.cos(o['yaw']), np.sin(o['yaw'])
                 dx, dz = gx - o['x'], gz - o['z']
                 m = (np.abs(dx * c - dz * sn) <= o['hx']) & (np.abs(dx * sn + dz * c) <= o['hz'])    # in the piece's own frame
+            higher = m & (o['top'] > occ)
+            und[higher] = o.get('foot', -1e9)
             occ[m] = np.maximum(occ[m], o['top'])
         i0, i1 = max(0, int((x0 - W.X0) / W.CELL) + 1), min(W.NX - 1, int((x1 - W.X0) / W.CELL))
         k0, k1 = max(0, int((z0 - W.Z0) / W.CELL) + 1), min(W.NZ - 1, int((z1 - W.Z0) / W.CELL))
         X, Z = np.meshgrid(W.X0 + np.arange(i0, i1 + 1) * W.CELL, W.Z0 + np.arange(k0, k1 + 1) * W.CELL)
         Y = h[k0:k1 + 1, i0:i1 + 1] + 0.1
         dark = np.zeros(X.shape)
-        at = lambda px, pz: occ[np.clip(np.round(pz - z0).astype(int), 0, nz - 1), np.clip(np.round(px - x0).astype(int), 0, nx - 1)]
+        cell = lambda px, pz: (np.clip(np.round(pz - z0).astype(int), 0, nz - 1), np.clip(np.round(px - x0).astype(int), 0, nx - 1))
+        at = lambda px, pz: occ[cell(px, pz)]
+        under = lambda px, pz: und[cell(px, pz)]
         for ox in (-1.0, 0.0, 1.0):
             for oz in (-1.0, 0.0, 1.0):
-                hit = at(X + ox, Z + oz) > Y                          # under the thing itself
+                hit = (at(X + ox, Z + oz) > Y) & (under(X + ox, Z + oz) < -1e8)        # under the thing itself (if it stands on the ground)
                 for t in np.arange(0.5, reach, 1.0):
-                    hit |= at(X + ox + ux * t, Z + oz + uz * t) > Y + climb * t
+                    hit |= (at(X + ox + ux * t, Z + oz + uz * t) > Y + climb * t) & (under(X + ox + ux * t, Z + oz + uz * t) < Y + climb * t)
                 dark += hit
         vis[k0:k1 + 1, i0:i1 + 1] = np.minimum(vis[k0:k1 + 1, i0:i1 + 1], 1 - dark / 9.0)
     return ndi.gaussian_filter(vis, 0.6)

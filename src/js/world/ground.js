@@ -49,10 +49,16 @@ export function deckTop(d, x, z) {
     }
     case 'span': {                                   // a straight stretch of a path, round-ended
       const ex = d.bx - d.ax, ez = d.bz - d.az, l2 = ex * ex + ez * ez;
-      let t = l2 > 1e-9 ? ((x - d.ax) * ex + (z - d.az) * ez) / l2 : 0;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const raw = l2 > 1e-9 ? ((x - d.ax) * ex + (z - d.az) * ez) / l2 : 0;
+      const t = raw < 0 ? 0 : raw > 1 ? 1 : raw;
       const cx = d.ax + ex * t - x, cz = d.az + ez * t - z;
-      return cx * cx + cz * cz <= d.half * d.half ? d.ay + (d.by - d.ay) * t : NaN;
+      if (cx * cx + cz * cz > d.half * d.half) return NaN;
+      // Within its length: its own line. In the round of a joint where the path goes on, the neighbouring stretch's
+      // line: two stretches of a path that climbs as it turns then agree where they overlap, and neither stands
+      // over the other as a wall (a ramp winding round a trunk). At the path's own two ends the round is level.
+      if (raw > 1 && d.nl) return d.by + d.ndy * Math.min(1, (raw - 1) * Math.sqrt(l2) / d.nl);
+      if (raw < 0 && d.pl) return d.ay + d.pdy * Math.min(1, -raw * Math.sqrt(l2) / d.pl);
+      return d.ay + (d.by - d.ay) * t;
     }
     default: return NaN;
   }
@@ -116,6 +122,12 @@ export class Ground {
       for (let i = 0; i + 1 < d.points.length; i++) {
         const a = d.points[i], b = d.points[i + 1];
         out.push(this.addDeck({ shape: 'span', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, half: d.width / 2, rail: d.rail, thick: d.thick, id: d.id }));
+      }
+      // each stretch knows the one before it and the one after: their lengths, and how far they climb (deckTop)
+      const len = (k) => Math.hypot(k.bx - k.ax, k.bz - k.az);
+      for (let i = 0; i < out.length; i++) {
+        if (i > 0) { out[i].pl = len(out[i - 1]); out[i].pdy = out[i - 1].ay - out[i].ay; }
+        if (i + 1 < out.length) { out[i].nl = len(out[i + 1]); out[i].ndy = out[i + 1].by - out[i].by; }
       }
       return out;
     }
@@ -330,13 +342,16 @@ export class Ground {
     return true;
   }
 
-  /** The top of the tallest obstacle standing at (x, z) (the camera's line of sight), or -Infinity. */
-  obstacleTop(x, z) {
+  /**
+   * The top of the tallest obstacle standing at (x, z) (the camera's line of sight), or -Infinity. With `y`, the
+   * height of that line there: what begins above it does not count (a hut on a deck high over a body on the ground).
+   */
+  obstacleTop(x, z, y) {
     const cell = this._cell(this.obstacleCells, x, z);
     let top = -Infinity;
     if (cell) {
       for (const o of cell) {
-        if (o.top <= top) continue;
+        if (o.top <= top || (y !== undefined && o.y0 > y)) continue;
         if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
           if (Math.abs(lx) < o.hx && Math.abs(lz) < o.hz) top = o.top;

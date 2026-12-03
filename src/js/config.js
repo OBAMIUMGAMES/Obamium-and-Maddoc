@@ -880,7 +880,7 @@ export const CONFIG = {
     structures: {
       near: 220, mid: 560, far: 2500, slack: 1.12,
       stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone' }, stoneTile: 4, grain: [0.55, 1.7],
-      fibre: { default: 'jungle_floor', koro_ga: 'grass' }, fibreGrain: [0.9, 1.1],
+      fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
       course: [2.6, 1.15, 3.2, 2.1], joint: [0.035, 0.5], block: 0.18,
       glow: 1.0, halo: 0.9, flicker: [0.1, 7], sway: 0.16, fill: 0.3,

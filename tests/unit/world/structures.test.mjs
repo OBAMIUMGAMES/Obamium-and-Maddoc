@@ -94,3 +94,25 @@ test('a turned stair is handed to the ground rules turned their way: it climbs t
   const disc = { shape: 'disc', x: 1, z: 2, r: 3, top: 0.6, rail: true, id: 'pad' };
   assert.deepEqual(groundDeck(disc), disc);
 });
+
+test('what stands on a deck is solid from its own foot: a body on the ground under it walks through, one on the deck does not', () => {
+  // a hut 2.5 m in radius standing on a deck 24 m over flat ground at 0, its top at 32
+  const hut = groundObstacle({ shape: 'circle', x: 0, z: 0, r: 2.5, top: 32, foot: 24 }, 0);
+  assert.equal(hut.y0, 23.5);
+  const g = new Ground(makeWorld(() => 0));
+  g.addDeck({ shape: 'disc', x: 0, z: 0, r: 12, top: 24, rail: true, thick: 0.8, id: 'deck' });
+  g.addObstacle(hut);
+  g.dt = 1 / 60;
+  // on the ground, walking under the deck straight through where the hut stands above
+  let [x, z] = [-10, 0];
+  for (let i = 0; i < 400; i++) [x, z] = g.resolve(x, z, x + 0.05, z, 0.9, 0, g.height(x, z, 0));
+  near(x, 10, 1e-6); near(z, 0, 1e-6);
+  // on the deck, walking at the hut: held at its side
+  [x, z] = [-10, 0];
+  for (let i = 0; i < 400; i++) [x, z] = g.resolve(x, z, x + 0.05, z, 0.9, 24, g.height(x, z, 24));
+  assert.ok(x < -3.3 && x > -3.5, `stopped at the hut's side, not at ${x}`);
+  // the camera's line of sight: from the ground the hut above does not stand in it, from the deck it does
+  assert.equal(g.obstacleTop(0, 0, 5), -Infinity);
+  assert.equal(g.obstacleTop(0, 0, 26), 32);
+  assert.equal(g.obstacleTop(0, 0), 32, 'asked without a height, everything counts as before');
+});
