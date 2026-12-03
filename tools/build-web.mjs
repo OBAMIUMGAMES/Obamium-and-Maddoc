@@ -35,7 +35,7 @@ for (const id of ['matanui']) {
     entryPoints: [`src/js/world/data/${id}Data.js`],
     bundle: true, minify: true, format: 'iife', target: ['chrome80'],
     outfile: `dist/world/${id}.js`, legalComments: 'none',
-    loader: { '.png': 'binary', '.webp': 'binary' }, plugins: [worldData],
+    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary' }, plugins: [worldData],
   });
   console.log(`world data -> dist/world/${id}.js (${(statSync(`dist/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }

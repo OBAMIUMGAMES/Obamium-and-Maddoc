@@ -1,0 +1,138 @@
+// What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseProps, cellAt, forEachNear, parseKit, modelExtent } from '../../../src/js/world/propsData.js';
+
+const GRID = { x0: -128, z0: -192 };
+const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
+const CELL = 64, COLS = 4, ROWS = 6;
+
+/** A props file as the pipeline writes it, from instances { x, z, model, scale, yaw, shade, hue } (world metres, bytes). */
+function propsFile(list) {
+  const cellOf = (p) => Math.floor((p.z - GRID.z0) / CELL) * COLS + Math.floor((p.x - GRID.x0) / CELL);
+  const sorted = [...list].sort((a, b) => cellOf(a) - cellOf(b));
+  const bytes = new Uint8Array(16 + COLS * ROWS * 2 + sorted.length * 8), dv = new DataView(bytes.buffer);
+  dv.setUint32(0, 0x52504e4d, true); dv.setUint16(4, 1, true); dv.setUint16(6, CELL, true); dv.setUint16(8, COLS, true); dv.setUint16(10, ROWS, true); dv.setUint32(12, sorted.length, true);
+  for (const p of sorted) { const c = 16 + cellOf(p) * 2; dv.setUint16(c, dv.getUint16(c, true) + 1, true); }
+  sorted.forEach((p, i) => {
+    const o = 16 + COLS * ROWS * 2 + i * 8;
+    dv.setUint16(o, Math.round((p.x - GRID.x0) / META.step), true); dv.setUint16(o + 2, Math.round((p.z - GRID.z0) / META.step), true);
+    dv.setUint8(o + 4, p.model); dv.setUint8(o + 5, p.scale); dv.setUint8(o + 6, p.yaw); dv.setUint8(o + 7, p.shade + p.hue * 16);
+  });
+  return bytes;
+}
+
+/** A one-node .glb the way tools/matanui/kits/glb.py lays it out: one triangle, material `material`. */
+function kitFile(nodes) {
+  const chunks = [], views = [], accessors = [], meshes = [], gl = [], materials = [];
+  let size = 0;
+  const add = (arr, comp, type, normalized) => {
+    while (size % 4) { chunks.push(new Uint8Array(1)); size++; }
+    views.push({ buffer: 0, byteOffset: size, byteLength: arr.byteLength });
+    chunks.push(new Uint8Array(arr.buffer)); size += arr.byteLength;
+    accessors.push({ bufferView: views.length - 1, componentType: comp, count: arr.length / { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type], type, ...(normalized ? { normalized: true } : {}) });
+    return accessors.length - 1;
+  };
+  for (const n of nodes) {
+    let mi = materials.findIndex((m) => m.name === n.material);
+    if (mi < 0) { materials.push({ name: n.material }); mi = materials.length - 1; }
+    meshes.push({ primitives: [{ attributes: { POSITION: add(new Float32Array(n.position), 5126, 'VEC3'), NORMAL: add(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 5126, 'VEC3'),
+      COLOR_0: add(new Uint8Array(n.color), 5121, 'VEC4', true), TEXCOORD_0: add(new Float32Array(6), 5126, 'VEC2') }, indices: add(new Uint16Array([0, 1, 2]), 5123, 'SCALAR'), material: mi }] });
+    gl.push({ name: n.name, mesh: meshes.length - 1, ...(n.extras ? { extras: n.extras } : {}) });
+  }
+  while (size % 4) { chunks.push(new Uint8Array(1)); size++; }
+  let json = JSON.stringify({ asset: { version: '2.0' }, nodes: gl, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }] });
+  while (json.length % 4) json += ' ';
+  const out = new Uint8Array(12 + 8 + json.length + 8 + size), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, json.length, true); dv.setUint32(16, 0x4e4f534a, true);
+  out.set(new TextEncoder().encode(json), 20);
+  dv.setUint32(20 + json.length, size, true); dv.setUint32(24 + json.length, 0x004e4942, true);
+  let o = 28 + json.length;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+
+const LIST = [
+  { x: -100, z: -150, model: 0, scale: 0, yaw: 0, shade: 0, hue: 7 },
+  { x: -98.48, z: -151.2, model: 1, scale: 255, yaw: 64, shade: 15, hue: 3 },   // (on the file's 4 cm step)
+  { x: 20.24, z: 100.4, model: 0, scale: 128, yaw: 128, shade: 8, hue: 12 },
+  { x: 120, z: 190, model: 1, scale: 51, yaw: 192, shade: 4, hue: 0 },
+];
+
+test('an instance comes back from the file where it was put, to the stored step', () => {
+  const store = parseProps(propsFile(LIST), META, GRID);
+  assert.equal(store.count, LIST.length);
+  const found = LIST.map((p) => { let hit = -1; forEachNear(store, p.x, p.z, 0.05, (i) => { hit = i; }); return hit; });
+  found.forEach((i, n) => {
+    assert.ok(i >= 0, `instance ${n} is in the store`);
+    assert.ok(Math.abs(store.x(i) - LIST[n].x) <= META.step / 2 + 1e-9 && Math.abs(store.z(i) - LIST[n].z) <= META.step / 2 + 1e-9);
+    assert.equal(store.model(i), LIST[n].model);
+    assert.equal(store.shade(i), LIST[n].shade);
+    assert.equal(store.hue(i), LIST[n].hue);
+  });
+});
+
+test('its size runs over its model\'s own range, its turn over the full circle', () => {
+  const store = parseProps(propsFile(LIST), META, GRID);
+  const at = (p) => { let hit = -1; forEachNear(store, p.x, p.z, 0.05, (i) => { hit = i; }); return hit; };
+  assert.equal(store.size(at(LIST[0])), 0.5);                       // smallest boulder
+  assert.equal(store.size(at(LIST[1])), 1.2);                       // largest tree
+  assert.ok(Math.abs(store.size(at(LIST[3])) - (0.8 + 0.4 * 51 / 255)) < 1e-9);
+  assert.equal(store.yaw(at(LIST[0])), 0);
+  assert.ok(Math.abs(store.yaw(at(LIST[1])) - Math.PI / 2) < 1e-9);
+  assert.ok(Math.abs(store.yaw(at(LIST[2])) - Math.PI) < 1e-9);
+});
+
+test('asking what stands near a point finds exactly what is within the radius, across cells', () => {
+  const store = parseProps(propsFile(LIST), META, GRID);
+  const near = (x, z, r) => { const got = []; forEachNear(store, x, z, r, (i, dx, dz) => got.push([Math.round(Math.hypot(dx, dz) * 100) / 100, store.model(i)])); return got.sort((a, b) => a[0] - b[0]); };
+  assert.deepEqual(near(-100, -150, 1), [[0, 0]]);
+  assert.deepEqual(near(-100, -150, 2), [[0, 0], [1.94, 1]]);        // hypot(1.52, 1.2)
+  assert.deepEqual(near(-100, -150, 1.9), [[0, 0]]);
+  assert.equal(near(0, 0, 50).length, 0);
+  assert.equal(near(0, 0, 400).length, 4);                           // everything, from a point in another cell
+});
+
+test('a point is in the cell its coordinates say, or in none outside the cells', () => {
+  const store = parseProps(propsFile(LIST), META, GRID);
+  assert.equal(cellAt(store, -128, -192), 0);
+  assert.equal(cellAt(store, -64.01, -192), 0);
+  assert.equal(cellAt(store, -64, -192), 1);
+  assert.equal(cellAt(store, 127.9, 191.9), COLS * ROWS - 1);
+  assert.equal(cellAt(store, 128, 0), -1);
+  assert.equal(cellAt(store, 0, -193), -1);
+});
+
+test('a file that is not a props file, or is cut short, is refused', () => {
+  const good = propsFile(LIST);
+  assert.throws(() => parseProps(good.slice(0, good.length - 3), META, GRID), /bytes/);
+  const bad = good.slice(); bad[0] = 0x58;
+  assert.throws(() => parseProps(bad, META, GRID), /not a props file/);
+});
+
+test('a kit gives each model its levels of detail and their parts by material', () => {
+  const tri = [0, 0, 0, 2, 0, 0, 0, 3, 1];
+  const kit = parseKit(kitFile([
+    { name: 'boulder_a__lod0', material: 'stone', position: tri, color: [255, 128, 0, 64, 1, 2, 3, 4, 5, 6, 7, 8], extras: { kind: 'rock' } },
+    { name: 'boulder_a__lod1', material: 'stone', position: tri.map((v) => v * 0.5), color: new Array(12).fill(200) },
+    { name: 'tree_a__lod0', material: 'bark', position: tri, color: new Array(12).fill(90) },
+    { name: 'ignored', material: 'paint', position: tri, color: new Array(12).fill(0) },
+  ]));
+  assert.deepEqual([...kit.keys()].sort(), ['boulder_a', 'tree_a']);
+  const b = kit.get('boulder_a');
+  assert.equal(b.lods.length, 2);
+  assert.equal(b.extras.kind, 'rock');
+  assert.equal(b.lods[0][0].material, 'stone');
+  assert.deepEqual([...b.lods[0][0].position], tri);
+  assert.deepEqual([...b.lods[0][0].color], [255, 128, 0, 64, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual([...b.lods[0][0].index], [0, 1, 2]);
+  assert.deepEqual([...b.lods[1][0].position], tri.map((v) => v * 0.5));
+});
+
+test('a model\'s extent is its height and its widest reach from its axis', () => {
+  const kit = parseKit(kitFile([{ name: 'tree_a__lod0', material: 'bark', position: [0, 0, 0, 3, 0, 4, 0, 7.5, 1], color: new Array(12).fill(90) }]));
+  const e = modelExtent(kit.get('tree_a'));
+  assert.equal(e.top, 7.5);
+  assert.equal(e.reach, 5);
+});

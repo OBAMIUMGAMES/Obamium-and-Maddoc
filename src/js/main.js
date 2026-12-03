@@ -1444,7 +1444,7 @@ function loadMataNui(step = () => {}) {
     const [surface, layers] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null]);
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits });
     maps.matanui = m;
     scene.add(m.group);
     G.worldLoadMs = Math.round(performance.now() - t0);

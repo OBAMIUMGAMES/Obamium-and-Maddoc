@@ -1,5 +1,6 @@
 """
-Step 3: write the island for the game (reads out/terrain.npz, out/surface.npz, out/placed.json).
+Step 3: write the island for the game (reads out/terrain.npz, out/surface.npz, out/placed.json and, when step 6
+has run, out/props.json and out/props.npz).
 
     python3 tools/matanui/03_export.py   ->  assets/world/matanui/
 
@@ -31,6 +32,7 @@ H_MIN, H_STEP = -40.0, 0.01          # metres: uint16 covers -40 .. 615 m
 REGION_CELL = 16.0                   # metres between region-weight samples
 STAND_REACH = 250.0                  # how far from a landmark its standing place may be (m)
 SPREAD = 2                           # samples a fluid's surface is carried past its edge
+CANOPY_DARK, CANOPY_SHADE = 0.3, 0.45  # how much closed canopy darkens the ground's colour, and dims its sun
 
 
 def quantise(h):
@@ -77,7 +79,15 @@ def main():
     coarse_shade = F.blur(S['shade'].astype(np.float64) / 255.0, REGION_CELL * 0.75)[::step, ::step]
     np.clip(np.round(np.concatenate([rw, coarse_shade[None]]) * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
 
-    rgba = np.dstack([S['macro'], S['shade']])
+    # under the trees the ground is darker and less of the sun reaches it (step 6's canopy), in the far view too
+    macro, shade = S['macro'].astype(np.float64), S['shade'].astype(np.float64)
+    props = None
+    if os.path.exists(f'{W.OUT}/props.json'):
+        props = json.load(open(f'{W.OUT}/props.json'))
+        canopy = np.load(f'{W.OUT}/props.npz')['canopy'].astype(np.float64)
+        macro = macro * (1 - CANOPY_DARK * canopy)[..., None]
+        shade = shade * (1 - CANOPY_SHADE * canopy)
+    rgba = np.dstack([np.round(macro), np.round(shade)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
 
     r1 = lambda v: round(float(v), 1)
@@ -124,6 +134,7 @@ def main():
         'sites': {k: site(k, v) for k, v in L.SITES.items()},
         'routes': placed['routes'],
         'crossings': placed['crossings'],
+        **({'props': props} if props else {}),
         'beaches': [{'id': b['id'], 'at': wpt(b['at']), 'r': b['r']} for b in L.BEACHES],
         'lakes': {k: {'name': v['name'], 'level': v['level']} for k, v in L.LAKES.items()},
         'lakeOfFire': {'at': wpt(LF['at']), 'radius': LF['radius_m'], 'level': LF['level'], 'rock': LF['island_r_m'], 'rockY': LF['island_h'],

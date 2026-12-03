@@ -836,6 +836,24 @@ export const CONFIG = {
         onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.0007, sun: [0xffeedc, 2.2], ambient: [0xd6d8de, 0x6e625a, 1.32], clouds: [0.45, 0xf2e6dc, 0x94867e] },
       },
     },
+    // what stands on the ground: rocks, trees, large plants (src/js/world/props.js; placed by tools/matanui/06_scatter.py,
+    // modelled by tools/matanui/kits). `near`: within near[1] m each is a GPU instance of its model, the finest level
+    // of detail to near[0] m; large plants are drawn to `plants` m; the instances are refilled every `refresh` m the
+    // viewer moves, at most `capacity` of one model per level. Beyond, to `far` m, blocks of `block` x `block` cells
+    // are one merged mesh each (kept until `keep` x far away), cut away `overlap` m inside the near ring's edge and
+    // lit once with `farLight` [ambient, sun]. Trunks and rocks within `solid` m stop bodies. `stoneTile`: metres per
+    // repeat of a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`:
+    // the stone a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the
+    // ground texture that gives a trunk its grain, by model or kit; `shade`: the instances' range of brightness;
+    // `sway`: metres the wind moves a leaf.
+    props: {
+      near: [48, 140], plants: 60, refresh: 6, overlap: 10, capacity: [192, 1024],
+      far: 1300, keep: 1.25, block: 4, farLight: [0.5, 0.72],
+      solid: 150,
+      stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12],
+      stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown'],
+      bark: { default: 'rock_brown', ta: 'lava_crust' },
+    },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
     // blocks of `block` height samples; the sea is one plane `seaSize` m across around the viewer

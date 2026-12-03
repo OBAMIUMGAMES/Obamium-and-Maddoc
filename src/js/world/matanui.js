@@ -15,14 +15,18 @@ import { createAtmosphere } from './atmosphere.js';
 import { createWater } from './water.js';
 import { FLUID, regionAt } from './worldData.js';
 import { sampleChannel } from './heightfield.js';
+import { parseProps, parseKit } from './propsData.js';
+import { createProps } from './props.js';
 
 const TAU = Math.PI * 2;
 
 /**
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
- * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number}} [assets]
- *   surface: the island's tint and baked shade (surface.png); layers: the ground materials' textures (ground.webp)
+ * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number,
+ *   props?:Uint8Array, kits?:Object<string, Uint8Array>}} [assets]
+ *   surface: the island's far-view colour and baked shade (surface.png); layers: the ground materials' textures
+ *   (ground.webp); props and kits: what stands on the island and the models it is made of
  */
 export function buildMataNui(world, cfg, assets = {}) {
   const meta = world.meta, g = world.grid;
@@ -48,6 +52,13 @@ export function buildMataNui(world, cfg, assets = {}) {
   group.add(atmosphere.group);
   const water = createWater({ world, surface, cfg: cfg.water });
   group.add(water.group);
+  // what stands on the ground: rocks, trees, large plants (absent until the pipeline has placed them)
+  let props = null;
+  if (assets.props && meta.props) {
+    const kits = new Map(Object.entries(assets.kits || {}).map(([name, bytes]) => [name, parseKit(bytes)]));
+    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun: meta.sun, cfg: cfg.props });
+    group.add(props.group);
+  }
 
   // --- state that follows the viewer ---
   const focus = new THREE.Vector3();
@@ -90,6 +101,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     atmosphere.update(dt, focus, weights, shade, 0, snap);
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
+    if (props) props.update(dt, focus, atmosphere.sunCompensation, snap);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {
@@ -104,7 +116,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material,
+    world, ground, tiles, atmosphere, water, material, props,
     clip: cfg.clip,
     env: cfg.env,
     get start() { return start(); },
@@ -200,7 +212,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); layers.dispose(); material.dispose(); },
+    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); layers.dispose(); material.dispose(); },
   };
   group.visible = false;
   return map;

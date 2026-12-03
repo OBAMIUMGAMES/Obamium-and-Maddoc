@@ -16,12 +16,24 @@ import fluidh from '../../../../assets/world/matanui/fluidh.bin';
 import regions from '../../../../assets/world/matanui/regions.bin';
 import surface from '../../../../assets/world/matanui/surface.png';
 import ground from 'optional:../../../../assets/world/matanui/ground.webp';
+import props from 'optional:../../../../assets/world/matanui/props.bin';
+import kitRocks from 'optional:../../../../assets/world/kits/rocks.glb';
+import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
+import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
+import kitLe from 'optional:../../../../assets/world/kits/le.glb';
+import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
-/** @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null}} */
+/**
+ * @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null, props:Uint8Array|null,
+ *   kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `kits`: the models it is made of,
+ *   by kit name (a kit not built yet is absent)
+ */
 registry.matanui = () => ({
   meta,
   files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions) },
   surfacePng: surface,
   groundSheet: ground.length ? ground : null,
+  props: props.length ? props : null,
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa }).filter(([, bytes]) => bytes.length)),
 });

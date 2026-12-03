@@ -67,6 +67,68 @@ def paint(v, f, colour, flat=False):
     return Part('paint', v, n, colour, None, f)
 
 
+def leaves(blades, centre=None):
+    """
+    Blades as one part of material 'leaf' (two-sided in the game, moved by the wind). `blades`: a list of
+    (vertices n x 3, triangles, colours n x 3, sway n: 0 at the stem .. 1 at the tip). Normals lean outward from
+    `centre` (the crown's middle), so a crown is shaded as one soft mass, not blade by blade.
+    """
+    v = np.vstack([b[0] for b in blades])
+    off = np.cumsum([0] + [len(b[0]) for b in blades[:-1]])
+    f = np.vstack([np.asarray(b[1]) + o for b, o in zip(blades, off)])
+    col = np.vstack([np.hstack([np.asarray(b[2], float), np.asarray(b[3], float)[:, None]]) for b in blades])
+    out = S.unit(v - (v.mean(0) if centre is None else np.asarray(centre, float))) * 0.8 + S.UP * 0.6
+    return Part('leaf', v, S.unit(out), col, None, f)
+
+
+def blade(rng, base, direction, length, width, colours, droop=0.35, fold=0.12, detail=2):
+    """
+    One large leaf: pointed, widest two fifths along, folded along its midrib, its tip hanging by `droop`.
+    `colours`: (at the stem, at the tip). detail 2: four triangles; 1: two. Returns a `leaves` blade.
+    """
+    d = S.unit(direction)
+    side = S.unit(np.cross(d, S.UP) if abs(d[1]) < 0.95 else np.array([1.0, 0, 0]))
+    up = np.cross(side, d)
+    tip = base + d * length - S.UP * droop * length
+    mid = base + d * length * 0.42 - S.UP * droop * length * 0.12
+    l, r = mid - side * width / 2 + up * fold * width, mid + side * width / 2 + up * fold * width
+    c0, c1 = np.asarray(colours[0], float), np.asarray(colours[1], float)
+    j = 1 + rng.uniform(-0.12, 0.12)
+    if detail == 1:
+        return np.array([base, l, tip, r]), [(0, 1, 2), (0, 2, 3)], np.array([c0, (c0 + c1) / 2, c1, (c0 + c1) / 2]) * j, [0, 0.5, 1, 0.5]
+    return (np.array([base, l, mid - up * fold * width * 0.6, r, tip]), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)],
+            np.array([c0, (c0 + c1) / 2, c0 * 0.8 + c1 * 0.1, (c0 + c1) / 2, c1]) * j, [0, 0.5, 0.4, 0.5, 1])
+
+
+def rosette(rng, centre, axis, count, length, width, colours, spread=(0.9, 1.35), droop=0.35, detail=2):
+    """Leaves radiating from the end of a branch, leaning out from `axis` by `spread` radians."""
+    axis = S.unit(axis)
+    a = S.unit(np.cross(axis, [0.3, 0.1, 0.9])); b = np.cross(axis, a)
+    out = []
+    for i in range(count):
+        az = 2 * np.pi * (i + rng.uniform(-0.3, 0.3)) / count
+        tilt = rng.uniform(*spread)
+        d = axis * np.cos(tilt) + (a * np.cos(az) + b * np.sin(az)) * np.sin(tilt)
+        out.append(blade(rng, np.asarray(centre, float), d, length * rng.uniform(0.75, 1.15), width * rng.uniform(0.8, 1.15), colours, droop, detail=detail))
+    return out
+
+
+def dome(rng, centre, radius, height, colours, sides=6):
+    """A crown seen from far away: a low faceted dome in the leaves' colours (material 'leaf', no sway)."""
+    centre = np.asarray(centre, float)
+    ang = np.linspace(0, 2 * np.pi, sides, endpoint=False) + rng.uniform(0, 1)
+    rim = np.stack([np.cos(ang) * radius * rng.uniform(0.82, 1.1, sides), np.full(sides, -height * 0.45) + rng.uniform(-0.15, 0.15, sides) * height, np.sin(ang) * radius * rng.uniform(0.82, 1.1, sides)], 1)
+    mid = np.stack([np.cos(ang + 0.5) * radius * 0.62, np.full(sides, height * 0.25), np.sin(ang + 0.5) * radius * 0.62], 1)
+    v = np.vstack([rim, mid, [[0, height * 0.55, 0]]]) + centre
+    f = []
+    for j in range(sides):
+        k = (j + 1) % sides
+        f += [(j, sides + j, k), (k, sides + j, sides + k), (sides + j, 2 * sides, sides + k)]
+    c0, c1 = np.asarray(colours[0], float), np.asarray(colours[1], float)
+    col = np.vstack([np.repeat(c0[None] * 0.8, sides, 0), np.repeat(((c0 + c1) / 2)[None], sides, 0), c1[None]]) * rng.uniform(0.9, 1.1, (2 * sides + 1, 1))
+    return v, f, col, np.zeros(len(v))
+
+
 def save(kit, models):
     """
     Write assets/world/kits/<kit>.glb. `models`: [(name, kind, [lod0 parts], [lod1 parts], [lod2 parts], extras)].
