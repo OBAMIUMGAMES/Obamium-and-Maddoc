@@ -334,6 +334,28 @@ def main():
         water = np.where(pools, FS['level'] - 0.12, water)
         water_mask |= pools
 
+    # ---------------- village and temple pads ----------------
+    # (before the rivers, the lakes and the lava are cut: water then runs on a pad's ground, never perched over it)
+    pad = np.zeros(F.SHAPE)                    # 1 on a pad's own ground: the routes leave it alone
+    pads = []                                  # (level, metres outside its own ground): beside a pad a route cuts no deeper than its own grade down from it
+    for key, S in L.SITES.items():
+        at = W.map_to_world(*S['at'])
+        if 'snap' in S:                                   # a site by the sea goes to the nearest ground this far inland
+            at = nearest_cell(land & (sd >= S['snap']) & ~water_mask, *at)
+        placed['sites'][key] = [round(float(at[0]), 1), round(float(at[1]), 1)]
+        if 'level' not in S:
+            continue
+        ds = np.hypot(gx - at[0], gz - at[1]) + F.fbm(seed_of(key), 50, 2) * min(8.0, S['r'] * 0.2)
+        natural = float(F.sample(F.blur(h, S['r'] * 0.5), *at)[0])
+        level = float(np.clip(natural, S.get('min', -1e9), S.get('max', 1e9))) if S['level'] == 'ground' else S['level']
+        # the pad eases into the land over a distance that grows with the step between them (a height, not a drum)
+        t = F.smoothstep(S['r'] * 1.9 + abs(level - natural) * 2.5, S['r'] * 0.8, ds)
+        notes[f'natural_{key}'] = round(natural, 1)
+        h = np.where(land & ~water_mask, F.lerp(h, level + (h - level) * 0.06 + F.fbm(seed_of(key) + 1, 24, 2) * 0.25, t), h)
+        pad = np.maximum(pad, F.smoothstep(S['r'] * 1.25, S['r'] * 0.85, ds))
+        pads.append((level, np.maximum(ds - S['r'] * 0.85, 0)))
+        notes[f'pad_{key}'] = round(level, 1)
+
     # rivers: beds that fall steadily to their mouths; they wind, widen and narrow
     for key, R in L.RIVERS.items():
         if 'along' in R:                                  # it runs on the canyon's floor, then out to the shore
@@ -451,27 +473,6 @@ def main():
     fluid = water_mask | lava_mask
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
     near_fluid = ndi.binary_dilation(fluid, iterations=2)
-
-    # ---------------- village and temple pads ----------------
-    pad = np.zeros(F.SHAPE)                    # 1 on a pad's own ground: the routes leave it alone
-    pads = []                                  # (level, metres outside its own ground): beside a pad a route cuts no deeper than its own grade down from it
-    for key, S in L.SITES.items():
-        at = W.map_to_world(*S['at'])
-        if 'snap' in S:                                   # a site by the sea goes to the nearest ground this far inland
-            at = nearest_cell(land & (sd >= S['snap']) & ~near_fluid, *at)
-        placed['sites'][key] = [round(float(at[0]), 1), round(float(at[1]), 1)]
-        if 'level' not in S:
-            continue
-        ds = np.hypot(gx - at[0], gz - at[1]) + F.fbm(seed_of(key), 50, 2) * min(8.0, S['r'] * 0.2)
-        natural = float(F.sample(F.blur(h, S['r'] * 0.5), *at)[0])
-        level = float(np.clip(natural, S.get('min', -1e9), S.get('max', 1e9))) if S['level'] == 'ground' else S['level']
-        # the pad eases into the land over a distance that grows with the step between them (a height, not a drum)
-        t = F.smoothstep(S['r'] * 1.9 + abs(level - natural) * 2.5, S['r'] * 0.8, ds)
-        notes[f'natural_{key}'] = round(natural, 1)
-        h = np.where(land & ~fluid, F.lerp(h, level + (h - level) * 0.06 + F.fbm(seed_of(key) + 1, 24, 2) * 0.25, t), h)
-        pad = np.maximum(pad, F.smoothstep(S['r'] * 1.25, S['r'] * 0.85, ds))
-        pads.append((level, np.maximum(ds - S['r'] * 0.85, 0)))
-        notes[f'pad_{key}'] = round(level, 1)
 
     # ---------------- natural routes ----------------
     # Each is a line the terrain must let a body walk. Along it the ground may nowhere climb faster than

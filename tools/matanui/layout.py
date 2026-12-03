@@ -80,7 +80,7 @@ RIVERS = {
     # the stream of Kini-Nui's valley, west along the foot of the snow massif to the inlet on the west coast
     # (`fall`: where along it, 0..1, it drops over a ledge, and by how many metres: the waterfall near the temple)
     'kini': {'name': None, 'pts': [(436, 616), (408, 630), (378, 632), (336, 626), (296, 612), (262, 598), (236, 594)],
-             'width_m': 6.0, 'head': 47.0, 'fall': (0.3, 11.0), 'ev': 'map'},
+             'width_m': 6.0, 'head': 43.2, 'fall': (0.3, 11.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 44 m)
     # the stream on the floor of Tiro Canyon, out into Naho Bay's north-west corner (`along`: it follows the
     # canyon's own line from that fraction of its length on; `pts`: from the canyon's end to the shore)
     'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_m': 5.0, 'ev': 'map'},
@@ -118,8 +118,8 @@ SITES = {
     'telescope': {'at': (853, 503), 'r': 15.0, 'level': 13.0, 'snap': 22.0},   # the Great Telescope's bluff over the beach
     'ga_koro': {'at': (660, 274), 'r': 70.0, 'water': True},  # floats on Naho Bay's inner basin
     'po_koro': {'at': (455, 45), 'r': 75.0, 'level': 'ground'},   # (level 'ground': the land's own height there)
-    'le_koro': {'at': (428, 852), 'r': 70.0, 'level': 'ground'},   # the wet ground under the village's trees (the marsh, MARSHES)
-    'ko_koro': {'at': (215, 500), 'r': 62.0, 'level': 'ground', 'min': 66.0, 'max': 80.0},   # high over the sea, low enough to be walked up to
+    'le_koro': {'at': (428, 852), 'r': 70.0},     # no pad: the village's trees stand in the marsh (MARSHES)
+    'ko_koro': {'at': (215, 500), 'r': 62.0, 'level': 'ground', 'min': 60.0, 'max': 66.0},   # high over the sea, low enough to be walked up to
     'onu_koro': {'at': (300, 215), 'r': 60.0, 'underground': True},
     'kini_nui': {'at': (390, 640), 'r': 78.0, 'level': 44.0},
 }
