@@ -146,6 +146,25 @@ test('a railed deck is left only where ground adjoins; an open one can be steppe
   assert.ok(off.x < -6, 'stepped off the open edge');
 });
 
+test('a terrace with a crown swells toward its middle and is level with its rim all round', () => {
+  // a temple's top 28 m across whose floor rises half a metre to its middle (a flattened dome)
+  const d = { shape: 'box', x: 0, z: 0, hx: 14, hz: 14, cos: 1, sin: 0, rise: 0, top: 20, crown: 0.5 };
+  near(deckTop(d, 0, 0), 20.5, 1e-9, 'its middle');
+  near(deckTop(d, 14, 0), 20, 1e-9, 'its rim');
+  near(deckTop(d, 0, -14), 20, 1e-9, 'its rim');
+  near(deckTop(d, 14, 14), 20, 1e-9, 'a corner');
+  near(deckTop(d, 7, 0), 20 + 0.5 * 0.75, 1e-9, 'half way out: three quarters of it');
+  assert.ok(Number.isNaN(deckTop(d, 14.1, 0)), 'outside it');
+  // a body walks out over it on the floor's own height, down to the rim, and the rail holds it there
+  const g = new Ground(makeWorld(() => 5));
+  const [deck] = [g.addDeck({ shape: 'box', x: 0, z: 0, hx: 14, hz: 14, yaw: 0, top: 20, crown: 0.5, rail: true })];
+  near(g.height(0, 0, 21), 20.5, 1e-9, 'standing at its middle');
+  const end = walk(g, { x: 0, z: 0, y: 20.5 }, { x: 1, z: 0 }, RUN, 6);
+  assert.ok(end.x > 12 && end.x <= 14 + 1e-6, `held at the rim (x = ${end.x})`);
+  near(end.y, deckTop(deck, end.x, end.z), 1e-9, 'on the floor');
+  assert.ok(end.y < 20.1, `nearly level with the rim there (y = ${end.y})`);
+});
+
 test('a path deck climbs evenly along its stretches and is round at its joints', () => {
   const d = { shape: 'span', ax: 0, ay: 0, az: 0, bx: 10, by: 5, bz: 0, half: 2 };
   near(deckTop(d, 5, 0), 2.5, 1e-9);

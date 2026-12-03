@@ -1366,6 +1366,17 @@ jungle floor (62, 94, 46), brown rock (118, 96, 76) [DESIGN]. Temple stone is kh
   Reserve it; no layout exists.
 - Hub: four routes meet here. The site does the work of the 2003 crossroads without being it.
 - Planting: broad leaves and roots at the valley's edge only.
+- **As built (2026-12-03, D-41; the development report's 3.12 has the table).** The temple stands on the north
+  bank of the stream that crosses its 120 by 120 m ground and looks south across it: seen from its front it has
+  Mount Ihu's snow slopes behind it and grass before it, as the thumbnail has it, and the jungle lies to the
+  south. Which bank, which way it looks and every size are ours. A platform 40 m square at its foot and 28 m on
+  top, 5.6 m high (its rim at 67.9 m), its four sides sloping, its floor swelling half a metre to its middle; a
+  front stair 14 m wide (the brief said 12) of fourteen steps between two cheek walls; four pillars beyond its
+  corners, each two tapering slabs side by side with a dark cleft between them, leaning outward, 24 m tall in
+  front and 18 m behind; a plain masonry bridge of 21.5 m over the stream on the temple's line. The valley
+  floor is kept clear of trees to 110 m from the stream's crossing. Left empty: the platform's middle
+  (Suva-Kaita), the south bank (Amaja-Nui and the giant head); nothing leads down (Mangaia):
+  `MATA_NUI_EXTERNAL_ASSETS.md` KN-01 to KN-05.
 
 **Open questions.**
 
@@ -1760,8 +1771,8 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | 22 | Onu-Koro cavern | One dark thumbnail; text | Plan; the Great Hall, the Takara pit, the bazaar, the stable, the race track |
 | 23 | Tunnel mouths, all | Two short descriptions, one of them 2003 | Position and look of each |
 | 24 | Great Mine, Great Sundial, Cavern of Light | Two thumbnails; text | Machinery, the lift, the sundial, the pump; where they lie |
-| 25 | Kini-Nui temple | Two thumbnails; text that disagrees with them | The true form, step count, pillar shape, the Suva-Kaita |
-| 26 | Amaja-Nui, giant head, bridge, waterfall | Text | Their look, and whether they belong to 2001 |
+| 25 | Kini-Nui temple | Two thumbnails; text that disagrees with them. Built as the thumbnail shows it, its floor crowned half a metre for the text's dome (D-41) | The true form, step count, pillar shape, the Suva-Kaita |
+| 26 | Amaja-Nui, giant head, bridge, waterfall | Text. The bridge is built as plain masonry (D-41); the fall is the stream's own surface | Their look, and whether they belong to 2001 |
 | 27 | Mangaia | Text | Everything |
 | 28 | Named plants | Names (6.1) | The look of the Madu, Bula, Vuata Maca, Daikau and Volo plants and of Harakeke |
 | 29 | Island outline, north and south ends | An early concept painting | The final map's north coast, Leva Bay, the north-east spit, the southern tail, the Kumu Islets |
@@ -1778,7 +1789,9 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 5. Ko-Koro: full roof, half roof or open (K-5)? Built open, as the 2001 screen shows it (D-39).
 6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)?
 7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)?
-8. Kini-Nui: platform or dome (N-3)? Are the Amaja-Nui and the giant head part of the 2001 site?
+8. Kini-Nui: platform or dome (N-3)? Built as the thumbnail's platform, its floor crowned half a metre, on the
+   stream's north bank looking south (D-41). Are the Amaja-Nui and the giant head part of the 2001 site? The
+   south bank is kept empty for them.
 9. Underground plants: Lightvine and the film's garden, or none (F-2)?
 10. Po-Koro's position once the full map can be seen (P-1).
 11. The working sizes of 3.5: door, hut, 25 m clear floor (D-20).
@@ -1834,3 +1847,4 @@ flagged for review. Every row is [DESIGN].
 | D-38 | 2026-12-03 | A village is drawn at the level of detail that still shows of it: everything within 220 m of its edge, its masses to 560 m, its silhouette to 2.5 km, nothing beyond. Whether bodies can walk a village, and leave it only by its way in, is checked on the shipped data with the game's own ground rules, without a browser, for every body size (`walkcheck.mjs`); every kit file is measured (`kits/check.py`) | Three villages drawn from everywhere cost up to 19 000 triangles a frame out of sight. Po-Koro's first ring left 1.75 m between two rocks and no picture showed it | TL |
 | D-39 | 2026-12-03 | Ko-Koro is an enclosure of tall ice sheets in two rows, open to the sky as the 2001 screen shows it. It has two ways in, as the texts have it: the gate toward the gully the Le-Wahi way climbs, left as a gap because its look is unknown, and a vaulted passage beside the Sanctum where the northern way arrives, standing for the "tunnel that led from the Sanctum to the Drifts". The Sanctum is turned 19 degrees off the gate's line so that the back way passes beside its terrace. Terraces and stair flights are walked on as turned box decks | Two routes reach the village from opposite sides and the texts give two entrances: a single gate would have sent one of them 250 m round the ring. The roof is the owner's to decide (9.4 no. 5). No crevasse is cut yet: terrain work (report, section 0) | TL |
 | D-40 | 2026-12-03 | Le-Koro is a plaza and five lesser decks at one height, 24 m over the marsh, among twelve trees of 56 to 70 m; huts both stand on the decks and hang under them. The way up is a ramp winding round the great tree: an invention of this project, built so that a fighter can walk up, and named as such wherever it is described. Decks have a thickness one walks under; what stands on a deck is solid from its own foot | The texts give platforms, beehive huts that dangle, and a lift "carved out of large pods and attached to long vines" whose look is unknown; the screen shows huts that seem to stand. A village nobody can reach is not a place in a game: the ramp is the smallest honest answer until the lift exists (it also needs a deck that moves) | TL |
+| D-41 | 2026-12-03 | Kini-Nui is built as the thumbnail shows it: a flat-topped platform with sloping sides, a wide front stair, four cleft pillars leaning outward beyond its corners, the front pair taller. Its floor swells half a metre toward its middle. It stands on the north bank of its stream and looks south across it; a plain masonry bridge crosses the stream on its line. The Suva-Kaita, the Amaja-Nui, the giant head and Mangaia are not built | A picture of the platform is in hand and the text's "broad, flattened dome" is shown nowhere; half a metre of crown over 28 m contradicts neither (5.7's brief). From the south the temple has Mount Ihu behind it, as both pictures have it ("mountains behind, grass in front"; "snow slopes to the north"): first laid out on the south bank looking north, it had only sky behind it. The texts give the bridge ("A bridge joins the upper and lower areas") and no body crosses the stream's cut without one; nothing shows it, so it is plain. Owner to confirm platform or dome (9.4 no. 8) | TL |

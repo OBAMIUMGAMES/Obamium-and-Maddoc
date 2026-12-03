@@ -127,7 +127,8 @@ for (const s of meta.structures.sites) {
     const flights = s.decks.filter((d) => d.shape === 'box' && d.rise).sort((p, q) => p.top - q.top);
     if (flights.length) {
       const f = flights[0], ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), rise = flights.reduce((t, d) => t + d.rise, 0);
-      const up = walk(f.x - ux * (f.hz + 2), f.z - uz * (f.hz + 2), ux, uz, radius, flights.length * 2 * f.hz + 6, null);
+      // (it ends where it first stands as high as the flights' head: what lies beyond may rise further, a crowned floor)
+      const up = walk(f.x - ux * (f.hz + 2), f.z - uz * (f.hz + 2), ux, uz, radius, flights.length * 2 * f.hz + 6, (x, z) => ground.height(x, z, Infinity) >= f.top + rise - 0.01);
       const got = up.y - f.top;
       stair = `; stair: climbs ${got.toFixed(2)} of ${rise.toFixed(2)} m`;
       if (got < rise - 0.1) { stair += ' (NOT to its head)'; bad++; }

@@ -13,8 +13,9 @@ stood side by side, the front pair taller.
 
 Text and picture do not agree (a flattened dome with spires from its sides; a flat-topped platform with pillars
 at its corners) and at that size the picture cannot settle it (bible 5.7, open question 1). This kit builds the
-picture's reading, because a picture is in hand and the text's dome is not shown anywhere; it is flagged for the
-owner (bible 9.4 no. 8).
+picture's reading, because a picture is in hand and the text's dome is not shown anywhere, and gives the floor
+the slight crown of the bible's brief (half a metre over 28 m) so that the text's word is not contradicted
+either; it is flagged for the owner (bible 9.4 no. 8).
 
 What is this project's own, because no source gives it: every dimension (bible 3.5); how many steps the stair
 has; the stair's cheek walls; how far the pillars lean.
@@ -26,7 +27,8 @@ the upper and lower areas"), nothing shows it, and without it no body crosses th
 
 Pieces (origin on the ground at the piece's middle; the platform's front and a pillar's inner side look toward -z;
 the stair rises toward +z):
-  platform_a    the platform: 40 x 40 m at its foot, 28 x 28 m on top, 5.6 m high, its four sides sloping
+  platform_a    the platform: 40 x 40 m at its foot, 28 x 28 m on top, 5.6 m high, its four sides sloping; its floor
+                swells half a metre toward its middle
   stair_a       its front stair: 14 m wide between two cheek walls, rising 5.6 m over 12 m
   pillar_a/b    a pillar: two tapering slabs side by side, leaning outward (toward +z); 24 and 18 m
   bridge_a      10 m of the bridge over the stream, 7 m wide: a slab between two kerbs on a pier (it runs along z)
@@ -48,6 +50,7 @@ KITS = os.path.normpath(os.path.join(HERE, '../../../assets/world/kits'))
 STONE, STONE_LIGHT, STONE_DARK, CLEFT = (0.58, 0.54, 0.40), (0.68, 0.64, 0.49), (0.42, 0.39, 0.28), (0.16, 0.15, 0.11)
 
 PLATFORM = (20.0, 14.0, 5.6)          # half its foot, half its top, its height (09_structures.py reads these)
+CROWN = 0.5                           # how far its floor swells toward its middle (09_structures.py's `crown` on the deck)
 BRIDGE = (3.5, 5.0, 0.9)              # the bridge: half its width, half a piece's length, its slab's thickness
 STAIR = (7.0, 6.0, 5.6, 1.0)          # half its width between the cheeks, half its run, its rise, a cheek's width
 
@@ -63,7 +66,23 @@ def platform(seed, lod):
     foot, top, high = PLATFORM
     b.courses = 1.0                                                     # (coursed: big dressed blocks)
     b.frustum(-1.6, 0.0, (foot + 0.5, foot + 0.5), (foot, foot), col=tone(rng, STONE_DARK), mat='stone', top=False)
-    b.frustum(0.0, high, (foot, foot), (top, top), col=tone(rng, STONE), mat='stone', top_col=tone(rng, STONE_LIGHT))
+    b.frustum(0.0, high, (foot, foot), (top, top), col=tone(rng, STONE), mat='stone', top=False)
+    # Its floor: level with the rim all round and half a metre higher at its middle (bible 5.7's brief: a slight
+    # crown, so that the texts' "flattened dome" and the picture's flat top both hold). The ground rules walk the
+    # same surface (a box deck's `crown`).
+    n = (8, 4, 2)[lod]
+    xs = np.linspace(-top, top, n + 1)
+    floor = lambda x, z: (x, high + CROWN * (1 - (x / top) ** 2) * (1 - (z / top) ** 2), z)
+
+    def up(x, z):
+        v = np.array([CROWN * 2 * x / top ** 2 * (1 - (z / top) ** 2), 1.0, CROWN * 2 * z / top ** 2 * (1 - (x / top) ** 2)])
+        return v / np.linalg.norm(v)
+
+    col = tone(rng, STONE_LIGHT)
+    for i in range(n):
+        for j in range(n):
+            ring = [(xs[i], xs[j]), (xs[i], xs[j + 1]), (xs[i + 1], xs[j + 1]), (xs[i + 1], xs[j])]
+            b.quad(*[floor(x, z) for x, z in ring], col, 'stone', normals=[up(x, z) for x, z in ring])
     if lod < 2:                                                         # a low plinth course round its foot (the picture's darker base line)
         b.frustum(0.0, 0.5, (foot + 0.35, foot + 0.35), (foot + 0.2, foot + 0.2), col=tone(rng, STONE_DARK), mat='stone', top_col=tone(rng, STONE))
     return b.parts(ao=(0.8, -0.5, 3.0))
@@ -76,10 +95,12 @@ def stair(seed, lod):
     hw, hr, rise, cheek = STAIR
     steps = (14, 7, 1)[lod]
     b.courses = 0.0                                                     # (each step one stone)
-    for k in range(steps):
+    for k in range(steps if steps > 1 else 0):
         z0 = -hr + k * 2 * hr / steps
         y1 = (k + 1) * rise / steps
         b.box(-hw, hw, -1.2, y1, z0, hr, tone(rng, STONE_DARK if k % 2 else STONE, 0.04), 'stone', top_col=tone(rng, STONE_LIGHT, 0.04))
+    if steps == 1:                                                      # from far off: one slope between the cheeks (a block would stand up as a wall)
+        b.quad((-hw, 0.0, -hr), (-hw, rise, hr), (hw, rise, hr), (hw, 0.0, -hr), tone(rng, STONE, 0.04), 'stone')
     b.courses = 1.0
     for sx in (-1, 1):                                                  # the cheeks: low walls that climb beside the steps
         x0, x1 = (hw, hw + cheek) if sx > 0 else (-hw - cheek, -hw)

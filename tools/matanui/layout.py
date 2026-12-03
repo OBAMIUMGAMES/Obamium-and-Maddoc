@@ -134,7 +134,7 @@ SITES = {
     'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
     'onu_koro': {'at': (300, 215), 'size': (250.0, 200.0), 'underground': True},   # the main cavern, without its tunnels and mines
-    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0},         # the temple complex; its valley is wider
+    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'clear': 110.0},   # the temple complex; its valley is wider. `clear`: the valley floor is open (bible 5.7: long sightlines; planting at the valley's edge only)
 }
 # Ground laid by hands: inside a site's building ground the terrain is flagstones (the ground material `paving`),
 # level to the stone, toned to the place: `tone` times the paving's own colour (sRGB). Ta-Koro: the 2001 game's

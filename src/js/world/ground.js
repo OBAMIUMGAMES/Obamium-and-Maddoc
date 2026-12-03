@@ -45,7 +45,10 @@ export function deckTop(d, x, z) {
       const dx = x - d.x, dz = z - d.z;
       const lx = dx * d.cos + dz * d.sin, lz = -dx * d.sin + dz * d.cos;
       if (Math.abs(lx) > d.hx || Math.abs(lz) > d.hz) return NaN;
-      return d.top + d.rise * (lz + d.hz) / (2 * d.hz);
+      const y = d.top + d.rise * (lz + d.hz) / (2 * d.hz);
+      if (!d.crown) return y;
+      const u = lx / d.hx, v = lz / d.hz;              // a crowned floor: highest at its middle, level with its rim all round
+      return y + d.crown * (1 - u * u) * (1 - v * v);
     }
     case 'span': {                                   // a straight stretch of a path, round-ended
       const ex = d.bx - d.ax, ez = d.bz - d.az, l2 = ex * ex + ez * ez;
@@ -109,7 +112,8 @@ export class Ground {
   /**
    * A walkable surface above the ground.
    *   { shape: 'disc', x, z, r, top }
-   *   { shape: 'box', x, z, hx, hz, yaw, top, rise? }   half sizes; `rise`: its top climbs by this from its -z to its +z end
+   *   { shape: 'box', x, z, hx, hz, yaw, top, rise?, crown? }   half sizes; `rise`: its top climbs by this from its -z to
+   *                                                     its +z end; `crown`: its floor swells by this toward its middle
    *   { shape: 'path', points: [{x, y, z}, ...], width }  a bridge, a ramp, a walkway: straight stretches, round joints
    * `rail: true`: no step off it that would be a drop (bodies leave it only where other ground adjoins).
    * `thick`: how deep its body is below its top (a bridge's slab: bodies pass under it); default solid to the

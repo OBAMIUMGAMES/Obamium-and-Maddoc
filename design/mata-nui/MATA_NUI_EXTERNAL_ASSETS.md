@@ -1,6 +1,6 @@
 # MATA NUI - external assets: what has to be modelled by hand, and how
 
-**Status:** fifth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro), Ko-Wahi (with Ko-Koro) and Le-Wahi (with Le-Koro). It grows as each village is built.
+**Status:** sixth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro), Ko-Wahi (with Ko-Koro), Le-Wahi (with Le-Koro) and the centre (with Kini-Nui). Onu-Wahi follows when its village is built.
 **Reads with:** `MATA_NUI_WORLD_BIBLE.md` (section 9.3 lists every unresolved asset and what reference is missing),
 `MATA_NUI_DEVELOPMENT_REPORT.md` (what is built), `tools/matanui/kits/README.md` (the kit file contract).
 
@@ -360,16 +360,69 @@ with chimes from the same screen is plain and is built by the kit (`koro_le/chim
 | The mouth of the tunnel from Onu-Koro | "Where the tunnel surfaces [UNKNOWN]" |
 | The kolhii field, the disc range, the cut-tree village centre, the arch in a tree | 2003: not on the baseline |
 
-## 8. The other regions (to be specified as each village is built)
+## 8. The centre: Kini-Nui
 
-One line each now, from bible 9.3; the full table of section 3 is written when the site's kit is.
+Kini-Nui is built (report 3.12) as the one picture of the 2001 temple shows it: the platform with its sloping
+sides and crowned floor, the front stair, the four leaning pillars, and a plain bridge over the stream. It
+stands on the stream's north bank and looks south; the bank and the direction are this project's.
+
+### KN-01 The Suva-Kaita
+
+| | |
+|---|---|
+| Blocked by | **Reference**: its shape is unknown (bible 5.7), and a decision: mask slots or six carvings (bible 8.8) |
+| What the sources give | The shrine at the temple's centre and the main entrance to Mangaia [DIGEST bs01:Suva-Kaita]. The Toa's masks sit "in slots" on one page and on "six life-size carvings of the maskless Toa Mata" on another, the carvings attested in a novel only [DIGEST bs01:Kini-Nui] |
+| Reference needed | Any picture of the 2001 game's Suva-Kaita |
+| Place kept for it | The platform's middle, (-325.6, 364.9), the floor there at 68.4 m (the top of its crown): 28 by 28 m of open floor on which nothing stands |
+| Size | A low round dais about 8 m across (bible 5.7's brief); carvings, if decided, 3.0 to 3.6 m tall: life size for this game's Toa |
+| Budget | 2,500 / 900 / 200 triangles; `stone`, `paint` |
+| Also needed | It must leave the floor a fight can use: the brief keeps the platform open. For the ground rules a disc deck a body steps onto (at most 0.6 m a step) or a circle it walks round |
+
+### KN-02 The Amaja-Nui and the giant head
+
+| | |
+|---|---|
+| Blocked by | **A decision** (bible 9.4 no. 8: do they belong to the 2001 site, or to 2003 only?) and **reference** |
+| What the sources give | Across the ravine from the temple, "A raised, larger version of the Amaja Circles" with "a pit of sand in the middle, and some stairs leading to it"; its stones (Mata Nui "a smooth white rock", Makuta "a rough black rock", six more). Beside it "a giant statue of the head of the Great Spirit Mata Nui"; in the 2003 film a fight "broke apart a portion of the giant stone bust of a maskless Matoran head that overshadowed the Amaja-Nui" |
+| Reference needed | A picture of either, and of the year they belong to |
+| Place kept for them | The south bank, beyond the bridge's south end at (-325.6, 418.9; 62.4 m): the level grass on the temple's line from about z = 425 to z = 480, clear of trees |
+| Size | A raised circle about 12 m across with a sand pit and steps; the head about 15 m tall (bible 5.7's brief) |
+| Budget | The circle 1,200 / 400 / 100; the head 3,000 / 1,000 / 250 triangles; `stone`, `earth` for the sand |
+
+### KN-03 The temple's true form
+
+Not an asset to add: one that would replace the kit's, if the owner decides for the text against the picture.
+The text has "a broad, flattened dome with spires rising from its sides"; the thumbnail, 185 pixels wide, reads
+as a flat-topped platform with pillars at its corners, and at that size cannot rule a low dome out. Built: the
+picture's reading, its floor swelling half a metre toward its middle (bible D-41). Reference needed: a larger
+picture of the 2001 game's temple. If it shows a dome, the platform and the pillars are remodelled; the stair,
+the bridge, the site and the ground rules' deck (a box with a `crown`) stay.
+
+### KN-04 Mangaia
+
+Not a surface asset: an underground area "beneath Kini-Nui and Onu-Wahi" whose main entrance lies below the
+Suva-Kaita. No layout exists (bible 5.7). Reserved: a stair or shaft of at least 5 by 7 m under the platform's
+middle. It needs what Onu-Koro needs first: ground under the terrain, darkness and lamps, a camera under a roof.
+
+### KN-05 Not placed
+
+| Asset | Why |
+|---|---|
+| The bridge's own look | Built plain (`kini_nui/bridge_a`): the texts give a bridge and nothing shows it |
+| The waterfall near the temple | It is the stream's own surface where it drops 15 m beyond the ground's west edge: no mesh of its own, no spray (report 9) |
+| The "high gate carved with a face" of the 2001 approach | Research takes it to be the Gate of Ice (bible 5.5); where it stands is unknown |
+| The collapsed bridge and the rockslide of the 2001 approach | "Where each stage lies [UNKNOWN]" |
+| The crossroads, the film's cone-shaped temple | 2003: not on the baseline |
+
+## 9. Onu-Wahi (to be specified when its village is built)
+
+One line now, from bible 9.3; the full table of section 3 is written when the site's kit is.
 
 | Region | Asset | Anchor (x, z; ground) | Blocked by |
 |---|---|---|---|
 | Onu-Wahi | Onu-Koro's Great Hall front, the Great Mine's lift, the Great Sundial, Onu-Suva; Onu-Kini | (-592.0, -843.6; underground) | Reference |
-| Centre | Kini-Nui's temple: its true form, the Suva-Kaita, the six Toa statues if any | (-325.6, 414.4; 58.5) | Reference: two thumbnails that disagree with the text |
 
-## 9. What is NOT in this list
+## 10. What is NOT in this list
 
 
 
@@ -377,5 +430,5 @@ One line each now, from bible 9.3; the full table of section 3 is written when t
 Everything a kit builds: walls, gates, pylons, huts, pillars, braziers, bridge platforms, decks, stairs, plain
 houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces,
 sheets and spikes of ice, ice huts, a vaulted passage, trees that carry a village, woven decks, rope walkways and rails,
-beehive huts, vines, a frame of chimes. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
+beehive huts, vines, a frame of chimes, a temple's platform and stair, leaning pillars, a plain bridge. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
 header says which is which.

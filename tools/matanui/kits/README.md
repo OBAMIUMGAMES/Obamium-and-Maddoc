@@ -48,7 +48,7 @@ Every model's docstring says what a source gives for it and what is this project
 section 6: "a name in a source is not a look"). Sizes are gameplay sizes; the scatter step sets the range each
 model is sized over (`MODELS` in `06_scatter.py`).
 
-## Architecture kits (`kit_koro_*.py`, built with `arch.py`)
+## Architecture kits (`kit_koro_*.py`, `kit_kini_nui.py`, built with `arch.py`)
 
 A village's pieces (walls, gates, huts, bridge platforms, floating leaves, domes, rocks of a ring) follow the same
 file contract with these differences:
@@ -82,14 +82,16 @@ file contract with these differences:
   be stood at a size of its own (`Site.piece(..., scale=)`): three rock models make a ring in which no two are
   alike.
 
-    python3 tools/matanui/kits/kit_koro_ta.py            # also kit_koro_ga.py, kit_koro_po.py, kit_koro_ko.py
-    python3 tools/matanui/kits/check.py assets/world/kits/koro_*.glb --shells --strict
+    python3 tools/matanui/kits/kit_koro_ta.py            # also kit_koro_ga.py, kit_koro_po.py, kit_koro_ko.py, kit_koro_le.py, kit_kini_nui.py
+    python3 tools/matanui/kits/check.py assets/world/kits/koro_*.glb assets/world/kits/kini_nui.glb --shells --strict
     blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/koro_ta.glb tools/matanui/out/kit-koro_ta --cull [--back]
 
 `check.py` reads a kit file back and prints, per model: its triangles by level, triangles with no area,
 triangles whose stored normals look the other way than their winding, shells of a metre or more whose faces look
-inward (rightly so for a hut's inside or a doorway's recess: `--shells` lists them to be looked at), how far a
-level's bounds drift from the finest one's, and how far the model reaches under its origin. `--strict` exits 1
+inward (rightly so for a hut's inside or a doorway's recess: `--shells` lists them to be looked at), triangles
+that look into their own model (`within`: a part wound the wrong way inside a larger thing, which the shells'
+count cannot see; faces hidden where two solids run through each other count too), how far a level's bounds
+drift from the finest one's, and how far the model reaches under its origin. `--strict` exits 1
 on a thin or turned triangle, a number that is not finite, or a level richer than the one before it.
 `preview.py --cull` draws one-sided, so a face wound the wrong way shows as a hole; `--back` looks from the
 piece's -z side (its doorway's). A wide piece shows the edge of the preview's 400 m ground plane as a pale band:

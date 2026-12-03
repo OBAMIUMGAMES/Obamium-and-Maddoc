@@ -87,7 +87,7 @@ const SITES = {
     },
   },
   kini_nui: {
-    // (the site's middle is the platform's top; `up` is counted from it; its way out looks down the stair, across the stream)
+    // (the site's middle is the platform's top; `up` is counted from it; its way out looks down the stair, south across the stream)
     shots: [
       { name: 'across-the-stream', player: [58, 0], look: [0, 0], ground: true, eye: [78, -10, 2], target: [0, 0, 2] },
       { name: 'at-the-foot-of-the-stair', player: [32, 3], look: [0, 0], ground: true, figures: true, eye: [48, -12, -2.5], target: [0, 2, 3] },
@@ -95,8 +95,9 @@ const SITES = {
       { name: 'on-the-platform', player: [3, 2], look: [-30, 0], eye: [13, 9, 5], target: [-10, -3, 2.5], figures: true },
       { name: 'a-front-pillar', piece: 'kini_nui/pillar_a', player: [34, 12], ground: true, eye: [-9, -17, 5], target: [0, 0, 11] },
       { name: 'from-above', player: [0, 0], look: [40, 0], eye: [90, -70, 70], target: [4, 0, -4], far: 20000 },
-      { name: 'from-the-valley', player: [0, 0], look: [40, 0], eyeAway: 190, up: 16, far: 30000 },
-      { name: 'from-1200-m', player: [0, 0], look: [40, 0], eyeAway: 1200, up: 190, far: 60000, lens: 28 },
+      { name: 'from-the-valley', player: [0, 0], look: [40, 0], eyeAway: 140, up: 16, far: 30000 },
+      // (it looks south: the far picture is taken from the lowland to the south-south-west, the mountains behind it)
+      { name: 'from-800-m-to-the-south', player: [0, 0], look: [40, 0], eye: [773, 207, 10], target: [0, 0, 8], far: 60000, lens: 28 },
     ],
     walk: {
       legs: [

@@ -1018,9 +1018,12 @@ def kini_nui(h, placed):
     """
     The great temple in its valley (bible 5.7; kits/kit_kini_nui.py). Its ground is layout.SITES' level 120 by 120 m
     with the stream running through its middle ("A stream runs between the temple's two areas"). The temple stands
-    on the larger dry part, south of the stream, and looks north across it down the valley: the platform, its front
-    stair, and four pillars at its corners leaning outward, the front pair taller (the thumbnail's).
-    Which side of the stream it stands on, and which way it looks, are this project's: no source gives a plan.
+    on the stream's NORTH bank and looks south across it: the platform, its front stair, and four pillars at its
+    corners leaning outward, the front pair taller (the thumbnail's). Seen from its front it then has the snow
+    slopes of Mount Ihu behind it and grass before it, and the jungle lies to the south, as the two pictures in
+    hand have it ("mountains behind, grass in front"; "jungle to the south and snow slopes to the north"); and the
+    ground rises behind it, which makes it the texts' upper area and the far bank the lower one.
+    Which bank it stands on, and which way it looks, are still this project's: no source gives a plan.
     Left empty: the platform's middle, for the Suva-Kaita; the far bank, for the Amaja-Nui, if it belongs to 2001
     (MATA_NUI_EXTERNAL_ASSETS.md).
     """
@@ -1029,18 +1032,34 @@ def kini_nui(h, placed):
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
     water = np.load(f'{W.OUT}/terrain.npz')['water_mask'].astype(np.float32)
     wet = lambda x, z: float(F.sample(water, np.array([x]), np.array([z]))[0]) > 0.5
-    FOOT, TOP, HIGH = 20.0, 14.0, 5.6                                 # (kits/kit_kini_nui.py PLATFORM)
+    FOOT, TOP, HIGH, CROWN = 20.0, 14.0, 5.6, 0.5                     # (kits/kit_kini_nui.py PLATFORM and CROWN)
     S_HW, S_HR, S_UP, CHEEK = 7.0, 6.0, 5.6, 1.0                      # (its STAIR)
+    FORECOURT = 8.0                                                   # level ground between the stair's foot and the bridge's end
     half = S['size'][1] / 2
-    # the dry side of the stream that holds the platform and its stair, as far from the water as the ground allows
+
+    def bank(sg):
+        """From the layout point along its meridian (sg -1: northward, +1: southward): metres to the top of the stream's bank."""
+        ds = np.arange(0.0, half + 30.0, 0.5)
+        g = np.array([ground(cx, cz + sg * d) for d in ds])
+        bed = g[:60].min()                                            # the stream's bed (within 30 m of the layout point)
+        for i, d in enumerate(ds[:-12]):                              # (the top: above the bed, dry, and level for the next 6 m)
+            if g[i] > bed + 2.0 and not wet(cx, cz + sg * d) and g[i + 12] - g[i] < 0.4:
+                return float(d)
+        return None
+
+    # the north bank first; the south one if the north has no room: the top of the bank, a forecourt, the stair, the platform
     best = None
-    for sg in (1, -1):                                                # south of the stream, north of it
-        pz = cz + sg * (half - FOOT - 2.0)
-        front = pz - sg * (TOP + 2 * S_HR + 2.0)                      # two metres before the stair's foot
-        dry = not any(wet(cx + dx, z) for dx in np.linspace(-FOOT, FOOT, 9) for z in np.linspace(min(pz - sg * FOOT, front), max(pz + sg * FOOT, front), 12))
+    for sg in (-1, 1):
+        d = bank(sg)
+        if d is None:
+            continue
+        pz = cz + sg * (d + FORECOURT + 2 * S_HR + TOP)
+        # (dry under the platform and its pillars, and under the stair and the forecourt at the stair's own width)
+        dry = not any(wet(cx + dx, z) for dx in np.linspace(-FOOT - 4.5, FOOT + 4.5, 9) for z in np.linspace(pz - sg * (FOOT + 4.5), pz + sg * (FOOT + 4.5), 12))
+        dry = dry and not any(wet(cx + dx, z) for dx in np.linspace(-S_HW - CHEEK - 2.0, S_HW + CHEEK + 2.0, 5) for z in np.linspace(cz + sg * (d + 4.0), pz - sg * FOOT, 8))
         if dry and best is None:
             best = (sg, pz)
-    sg, pz = best if best else (1, cz + half - FOOT - 2.0)
+    sg, pz = best if best else (-1, cz - (half - FOOT - 2.0))
     px = cx
     site = Site('kini_nui', (px, pz), 70)                             # (the site's middle here is the platform's: the layout's own lies in the stream)
     look = np.array([0.0, -float(sg)])                                # the temple's front: toward the stream
@@ -1048,10 +1067,14 @@ def kini_nui(h, placed):
     yaw = facing(-look[0], -look[1])                                  # (the platform's front is its -z; the stair rises toward +z)
     side = np.array([np.cos(yaw), -np.sin(yaw)])                      # the platform's own +x in the world
     at = lambda lx, lz: np.array([px, pz]) + side * lx - look * lz    # (its own +z looks away from its front)
-    yb = ground(px, pz)
+    # It is bedded at the ground of its stair's foot: where the ground rises behind it, its back stands in the slope
+    # and the stair still meets the ground it is walked from.
+    front = at(0.0, -TOP - 2 * S_HR)
+    yb = ground(front[0], front[1])
+    under = [ground(*at(lx, lz)) for lx in np.linspace(-FOOT, FOOT, 9) for lz in np.linspace(-TOP - 2 * S_HR, FOOT, 12)]
     top = round(yb + HIGH, 2)
     site.piece('kini_nui/platform_a', px, pz, yb, yaw)
-    site.decks.append({'shape': 'box', 'x': round(float(px), 2), 'z': round(float(pz), 2), 'hx': TOP, 'hz': TOP, 'yaw': round(yaw, 4), 'top': top, 'rail': True, 'id': 'kini_top'})
+    site.decks.append({'shape': 'box', 'x': round(float(px), 2), 'z': round(float(pz), 2), 'hx': TOP, 'hz': TOP, 'yaw': round(yaw, 4), 'top': top, 'crown': CROWN, 'rail': True, 'id': 'kini_top'})
     sw = at(0.0, -TOP - S_HR)
     site.piece('kini_nui/stair_a', sw[0], sw[1], yb, yaw)
     site.decks.append({'shape': 'box', 'x': round(float(sw[0]), 2), 'z': round(float(sw[1]), 2), 'hx': S_HW, 'hz': S_HR, 'yaw': round(yaw, 4), 'top': round(yb, 2), 'rise': S_UP, 'rail': True, 'id': 'kini_stair'})
@@ -1061,7 +1084,7 @@ def kini_nui(h, placed):
     for lx, lz, hx, hz in ((-mid, 0.0, band, FOOT), (mid, 0.0, band, FOOT), (0.0, mid, FOOT, band),
                            (-(FOOT + S_HW + CHEEK) / 2, -mid, (FOOT - S_HW - CHEEK) / 2, band), ((FOOT + S_HW + CHEEK) / 2, -mid, (FOOT - S_HW - CHEEK) / 2, band)):
         w = at(lx, lz)
-        site.box(w[0], w[1], hx, hz, yaw, top)
+        site.box(w[0], w[1], hx, hz, yaw, round(top - 0.2, 2))        # (a hand under the rim: it holds bodies on the ground, never one standing on the floor, whom the rail holds)
     for sx in (-1, 1):                                                # the stair's cheek walls
         w = at(sx * (S_HW + CHEEK / 2), -TOP - S_HR)
         site.box(w[0], w[1], CHEEK / 2, S_HR + 0.3, yaw, top + 0.7)
@@ -1093,9 +1116,9 @@ def kini_nui(h, placed):
         way = [b_ + look * 5.0, b_, a, foot]
         site.keep += [(q[0], q[1], 9.0) for q in (a, b_, b_ + look * 10.0)]
     site.keep += [(foot[0] + look[0] * k, foot[1] + look[1] * k, 10.0) for k in (4.0,)]
-    site.climbs.append({'id': 'kini_bridge_and_stair', 'points': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in way + [at(0.0, -TOP), np.array([px, pz])]], 'to': top})
-    note = {'stands': 'south of the stream' if sg > 0 else 'north of the stream', 'looks_deg': round(float((np.degrees(np.arctan2(look[0], -look[1])) + 360) % 360)), 'ground': round(yb, 2), 'top': top,
-            'stair_foot_dry': not wet(foot[0], foot[1]), 'stair_slope': round(S_UP / (2 * S_HR), 2), 'bridge_m': round(bridge_m, 1), 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
+    site.climbs.append({'id': 'kini_bridge_and_stair', 'points': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in way + [at(0.0, -TOP), np.array([px, pz])]], 'to': round(top + CROWN, 2)})
+    note = {'stands': 'south of the stream' if sg > 0 else 'north of the stream', 'looks_deg': round(float((np.degrees(np.arctan2(look[0], -look[1])) + 360) % 360)), 'ground': round(yb, 2), 'top': top, 'crown': CROWN,
+            'ground_under_it': [round(min(under), 2), round(max(under), 2)], 'stair_foot_dry': not wet(foot[0], foot[1]), 'stair_slope': round(S_UP / (2 * S_HR), 2), 'bridge_m': round(bridge_m, 1), 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
     return site, note
 
 
