@@ -74,12 +74,13 @@ MODELS = [
     ('ta', 'charred_b', 'tree', (0.8, 1.35), 1.2, 0.38, 0),
     ('ta', 'charred_log', 'rock', (0.8, 1.3), 1.8, 0.0, 0),
     ('ta', 'charred_stump', 'rock', (0.8, 1.4), 0.9, 0.45, 0),
-    # (owner's targets: Le-Wahi's giants 25-50 m, ordinary tropical trees 8-20 m; the kit models stand 33, 26,
-    #  12.7, 12 and 9.8 m at size 1)
-    ('le', 'giant_a', 'tree', (0.76, 1.5), 4.5, 1.9, 11.0),
+    # (owner's targets: Le-Wahi's giants 25-50 m, ordinary tropical trees 8-20 m; the kit models stand 36.2, 26.2,
+    #  14.1, 11.6 and 9.8 m at size 1: giants 25.3-50.0 m and 25.2-41.9 m, trees 8.0-20.0 m and 8.0-18.6 m,
+    #  palms 8.0-15.7 m)
+    ('le', 'giant_a', 'tree', (0.70, 1.38), 4.5, 1.9, 11.0),
     ('le', 'giant_b', 'tree', (0.96, 1.6), 4.5, 2.1, 12.0),
-    ('le', 'tree_a', 'tree', (0.63, 1.57), 2.2, 0.42, 4.6),
-    ('le', 'tree_b', 'tree', (0.67, 1.6), 2.2, 0.38, 4.0),
+    ('le', 'tree_a', 'tree', (0.57, 1.42), 2.2, 0.42, 4.6),
+    ('le', 'tree_b', 'tree', (0.69, 1.6), 2.2, 0.38, 4.0),
     ('le', 'palm_a', 'tree', (0.82, 1.6), 1.6, 0.3, 2.6),
     ('ga', 'bamboo_a', 'tree', (0.8, 1.4), 1.3, 0.75, 1.6),
     ('ga', 'harakeke_a', 'plant', (0.75, 1.4), 1.1, 0.0, 0),

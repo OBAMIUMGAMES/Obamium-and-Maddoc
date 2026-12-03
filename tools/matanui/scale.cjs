@@ -28,7 +28,7 @@ const SHOTS = [
     eye: [48, 9, -196], target: [0, 8, 0], stage: 'village', fog: 20000, playerAt: [42, -176],
   },
   {
-    name: 'scale-04-trees', at: [-227, 887], note: 'Le-Wahi, on the way from Kini-Nui to Le-Koro: a giant of 44.8 m (at -237, 886) with an ordinary tree of 22.1 m beside it (sizes from the scatter data); the two fighters, the villager and the 10 m pole at its foot',
+    name: 'scale-04-trees', at: [-227, 887], note: 'Le-Wahi, on the way from Kini-Nui to Le-Koro: a giant of 41.3 m (at -237, 886) with an ordinary tree of 20.0 m, the tallest of its kind, beside it (sizes from the scatter data); the two fighters, the villager and the 10 m pole at its foot',
     eye: [-8.6, 4, -53.4], target: [-8, 19, 0], stage: 'pair',
   },
   {
