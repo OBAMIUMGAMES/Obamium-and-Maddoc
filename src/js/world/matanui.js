@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Ground, nearestStand } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
-import { createTerrainMaterial, layerTexture, placeholderLayers } from './terrainMaterial.js';
+import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers } from './terrainMaterial.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createWater } from './water.js';
 import { FLUID, regionAt } from './worldData.js';
@@ -32,13 +32,14 @@ export function buildMataNui(world, cfg, assets = {}) {
 
   // --- textures ---
   let surface = assets.surface;
-  if (!surface) {
-    surface = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
+  if (!surface) {   // (no baked surface: a neutral ground colour, no baked shadow)
+    surface = new THREE.DataTexture(new Uint8Array([150, 140, 120, 255]), 1, 1, THREE.RGBAFormat);
     surface.needsUpdate = true;
   }
   const L = assets.layers || placeholderLayers(meta.materials, 128);
   const layers = layerTexture(L.data, L.size, L.count, Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
-  const material = createTerrainMaterial({ layers, surface, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump });
+  const means = layerMeans(L.data, L.size, L.count).map((c) => new THREE.Vector3(c[0], c[1], c[2]));
+  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -74,7 +75,7 @@ export function buildMataNui(world, cfg, assets = {}) {
 
   function start() {
     const m = world.landmark(cfg.start.landmark);
-    const at = m ? m.at : [0, 0];
+    const at = m ? m.stand || m.at : [0, 0];
     const s = nearestStand(ground, at[0] + (cfg.start.offset ? cfg.start.offset[0] : 0), at[1] + (cfg.start.offset ? cfg.start.offset[1] : 0), 1.4, 200) || { x: at[0], z: at[1] };
     return { x: s.x, z: s.z, facing: cfg.start.facing };
   }

@@ -318,30 +318,39 @@ def main():
     h = np.where(land, F.lerp(h, np.minimum(h, pit_floor + F.fbm(88, 20, 2) * 0.4), cutq), h)
     # the rock that walls it: its crest rises and dips, its outer side runs out into the desert
     wall = pit_floor + Q['depth'] * (1 + F.fbm(94, 60, 2) * 0.55) * F.smoothstep(Q['r'] - 2, Q['r'] + 12, dq)
-    outer = F.smoothstep(Q['r'] + 78, Q['r'] + 18, dq + F.fbm(98, 50, 2) * 16)
+    outer = F.smoothstep(Q['r'] + 52, Q['r'] + 14, dq + F.fbm(98, 50, 2) * 14)
     h = np.where(land & (dq > Q['r'] - 2), F.lerp(h, np.maximum(h, wall), outer * F.smoothstep(14, 26, dm)), h)
     notes['quarry_floor'] = round(pit_floor, 1)
 
-    # the Fau Swamp: a waterlogged flat with standing pools
-    FS = L.FAU_SWAMP
-    ds_f = F.dist_point(*FS['at']) + F.fbm(85, 80, 2) * 30
-    flat = F.smoothstep(FS['r'], FS['r'] * 0.45, ds_f) * land
-    hummock = F.fbm(86, 26, 3) * 0.9
-    h = F.lerp(h, FS['level'] + hummock, flat * 0.96)
-
+    # the swamps: waterlogged flats with standing pools between hummocks
     water = np.zeros(F.SHAPE, np.float32)      # fresh water surface height where there is any, else 0
     water_mask = np.zeros(F.SHAPE, bool)
-    pools = (flat > 0.8) & (hummock < -0.28)
-    water = np.where(pools, FS['level'] - 0.12, water)
-    water_mask |= pools
+    for n, FS in enumerate(L.MARSHES):
+        ds_f = F.dist_point(*FS['at']) + F.fbm(85 + 13 * n, 80, 2) * FS['r'] * 0.24
+        flat = F.smoothstep(FS['r'], FS['r'] * 0.45, ds_f) * land
+        hummock = F.fbm(86 + 13 * n, 26, 3) * 0.9
+        h = F.lerp(h, FS['level'] + hummock, flat * 0.96)
+        pools = (flat > 0.8) & (hummock < -0.28)
+        water = np.where(pools, FS['level'] - 0.12, water)
+        water_mask |= pools
 
     # rivers: beds that fall steadily to their mouths; they wind, widen and narrow
     for key, R in L.RIVERS.items():
-        pts = F.meander(F.meander(R['pts'], seed_of(key), 20, 200), seed_of(key) + 1, 6, 60)
+        if 'along' in R:                                  # it runs on the canyon's floor, then out to the shore
+            pts = tiro[int(len(tiro) * R['along']):] + list(R['pts'][1:])
+        else:
+            pts = F.meander(F.meander(R['pts'], seed_of(key), 20, 200), seed_of(key) + 1, 6, 60)
         xs, zs, s = F.resample_polyline(pts, 2.0)
         bed = np.minimum.accumulate(F.sample(F.blur(h, 16), xs, zs)) - 2.2
         end = L.LAKES['kanae']['level'] if key == 'fau' else 0.0
-        if 'lip' in R:                                    # the Hura-Mafa: a set fall to the lip of Naho Falls, then the drop
+        if 'along' in R:
+            bed = np.minimum(np.minimum.accumulate(F.sample(F.blur(h, 5), xs, zs)) - 0.9, np.linspace(floor - 0.6, -0.6, len(bed)))
+        elif 'fall' in R:                                 # a stream with a set head and a fall: level above the ledge, then down to the sea
+            at, drop = R['fall']
+            s_f = s[-1] * at
+            below = (R['head'] - drop) * np.clip(1 - (s - s_f) / (s[-1] - s_f), 0, 1) ** 0.7 - 0.5
+            bed = np.where(s < s_f - 2, R['head'] - 0.5 - 0.012 * s, below)
+        elif 'lip' in R:                                    # the Hura-Mafa: a set fall to the lip of Naho Falls, then the drop
             lip = s[-1] - 26
             bed = np.where(s < lip, R['head'] + (R['lip'] - R['head']) * (s / lip) ** 0.8, R['lip'] * np.clip((s[-1] - 6 - s) / 20, 0, 1) ** 0.5)
         elif 'head' in R:                                 # a stream with a set head, falling to the sea

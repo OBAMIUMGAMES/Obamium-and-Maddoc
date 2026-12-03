@@ -5,7 +5,8 @@ Every position here was read off the reference maps (design/mata-nui/reference/0
 as a design interpretation; `ev` says which (the world bible explains the levels):
     'map'     read off the comparative map (the label's own marker or the painted feature)
     'early'   read off Faber's early island design (the cut-off north and south)
-    'canon'   stated by a written source, placed by its description (not marked on the map we have)
+    'text'    stated by a written source (a wiki digest of the primary media), placed by its description:
+              the place exists, the exact spot is ours (not marked on the map we have)
     'design'  a gameplay / layout decision of this project
 The terrain, the placement of villages, the in-game map and the world bible's gazetteer all read
 this one file.
@@ -55,7 +56,9 @@ IHU = {
 # WATER AND LAVA
 # ---------------------------------------------------------------------------------------------
 LAKES = {
-    'kanae': {'name': 'LAKE KANAE', 'poly': [(455, 842), (470, 822), (492, 812), (508, 822), (506, 845), (488, 866), (466, 868)],
+    # (its north-west arm reaches toward the Fau Swamp: written sources; the arm's shape is ours)
+    'kanae': {'name': 'LAKE KANAE', 'poly': [(452, 846), (447, 828), (432, 808), (412, 792), (420, 784), (442, 795), (464, 811),
+                                             (492, 812), (508, 822), (506, 845), (488, 866), (466, 868)],
               'level': 2.0, 'depth': 3.5, 'ev': 'map'},
     'pala': {'name': 'LAKE PALA', 'poly': [(640, 722), (628, 705), (640, 688), (660, 672), (676, 668), (682, 680), (670, 698), (656, 716)],
              'level': 15.0, 'depth': 3.0, 'ev': 'map'},
@@ -64,7 +67,7 @@ LAKES = {
 # north-north-east side: whoever comes from the beach sees the fortress with the Mangai behind it.
 # `bridge`: the bearing of the bridge from the rock's centre, as a unit vector in map units (design).
 # `rim_h`: how high the basin's rock rim stands over the lava (metres).
-LAKE_OF_FIRE = {'at': (790, 535), 'radius_m': 86.0, 'level': 4.0, 'island_r_m': 48.0, 'island_h': 11.0, 'ev': 'map',
+LAKE_OF_FIRE = {'at': (790, 535), 'radius_m': 86.0, 'level': 4.0, 'island_r_m': 48.0, 'island_h': 11.0, 'ev': 'text',
                 'rim_h': 6.5, 'bridge': (0.25, -0.97)}
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
@@ -75,14 +78,18 @@ RIVERS = {
     # the stream that feeds Lake Kanae from the Fau Swamp
     'fau': {'name': None, 'pts': [(340, 742), (372, 762), (410, 782), (452, 800), (478, 814)], 'width_m': 7.0, 'ev': 'map'},
     # the stream of Kini-Nui's valley, west along the foot of the snow massif to the inlet on the west coast
+    # (`fall`: where along it, 0..1, it drops over a ledge, and by how many metres: the waterfall near the temple)
     'kini': {'name': None, 'pts': [(436, 616), (408, 630), (378, 632), (336, 626), (296, 612), (262, 598), (236, 594)],
-             'width_m': 6.0, 'head': 47.0, 'ev': 'map'},
+             'width_m': 6.0, 'head': 47.0, 'fall': (0.3, 11.0), 'ev': 'map'},
+    # the stream on the floor of Tiro Canyon, out into Naho Bay's north-west corner (`along`: it follows the
+    # canyon's own line from that fraction of its length on; `pts`: from the canyon's end to the shore)
+    'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_m': 5.0, 'ev': 'map'},
 }
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through
     'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (748, 563)], 'width_m': 12.0, 'ev': 'early'},
     # the lake's outflow: the Tren Krom Break reaches the sea south of Ta-Wahi Beach
-    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_m': 11.0, 'ev': 'canon', 'to': 'sea'},
+    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_m': 11.0, 'ev': 'text', 'to': 'sea'},
     # the Mangai Lava Falls, south-east of the cone: the stream drops into a pit (`pool`: its radius and how far
     # the lava falls, metres)
     'falls': {'pts': [(628, 650), (662, 656), (694, 668), (714, 686)], 'width_m': 9.0, 'ev': 'map',
@@ -111,13 +118,15 @@ SITES = {
     'telescope': {'at': (853, 503), 'r': 15.0, 'level': 13.0, 'snap': 22.0},   # the Great Telescope's bluff over the beach
     'ga_koro': {'at': (660, 274), 'r': 70.0, 'water': True},  # floats on Naho Bay's inner basin
     'po_koro': {'at': (455, 45), 'r': 75.0, 'level': 'ground'},   # (level 'ground': the land's own height there)
-    'le_koro': {'at': (428, 852), 'r': 70.0, 'level': 6.0},   # the ground under the village's trees
+    'le_koro': {'at': (428, 852), 'r': 70.0, 'level': 'ground'},   # the wet ground under the village's trees (the marsh, MARSHES)
     'ko_koro': {'at': (215, 500), 'r': 62.0, 'level': 'ground', 'min': 66.0, 'max': 80.0},   # high over the sea, low enough to be walked up to
     'onu_koro': {'at': (300, 215), 'r': 60.0, 'underground': True},
     'kini_nui': {'at': (390, 640), 'r': 78.0, 'level': 44.0},
 }
-# The Fau Swamp: a waterlogged flat with standing pools
-FAU_SWAMP = {'at': (332, 742), 'r': 125.0, 'level': 2.4}
+# The Fau Swamp: a waterlogged flat with standing pools; and the marsh at Lake Kanae's west shore, where
+# Le-Koro's trees stand in the water (written sources put the village over the swamp and its trees in the lake)
+FAU_SWAMP = {'at': (332, 742), 'r': 160.0, 'level': 2.4}
+MARSHES = [dict(FAU_SWAMP, id='fau'), {'id': 'kanae_marsh', 'at': (430, 842), 'r': 100.0, 'level': 2.5}]
 # Naho Falls: the Hura-Mafa drops over the bay's south cliff here (the cliff is raised around it)
 NAHO_FALLS = {'at': (600, 302), 'cliff': 24.0, 'r': 95.0}
 
@@ -127,9 +136,9 @@ NAHO_FALLS = {'at': (600, 302), 'cliff': 24.0, 'r': 95.0}
 # ---------------------------------------------------------------------------------------------
 BEACHES = [
     {'id': 'ta_beach', 'at': (822, 453), 'r': 95.0, 'ev': 'map'},       # Ta-Wahi Beach: black sand below the telescope's bluff
-    {'id': 'ga_beach', 'at': (688, 299), 'r': 110.0, 'ev': 'map'},      # Naho Bay's south shore, south-east of Ga-Koro
+    {'id': 'ga_beach', 'at': (688, 299), 'r': 110.0, 'ev': 'design'},   # Naho Bay's south shore, south-east of Ga-Koro
     {'id': 'leva_dock', 'at': (688, -31), 'r': 85.0, 'ev': 'design'},   # Leva Bay's inner shore, where the dock is
-    {'id': 'ko_beach', 'at': (194, 347), 'r': 105.0, 'ev': 'map'},      # Ko-Wahi Beach: the cove below the ice cliffs
+    {'id': 'ko_beach', 'at': (198, 360), 'r': 105.0, 'ev': 'map'},      # Ko-Wahi Beach (the map's "Kopaka's landing site"): the cove below the ice cliffs
     {'id': 'onu_cove', 'at': (253, 141), 'r': 60.0, 'ev': 'design'},    # Onua's landing: the cove of the Onu-Wahi coast
 ]
 
@@ -150,7 +159,7 @@ ROUTES = {
     'po_tiro':    [(470, 70), (462, 110), (452, 140), (440, 160)],                                    # Po-Koro down into Tiro Canyon
     'tiro_onu':   [(352, 196), (322, 200), (296, 190), (278, 168), (262, 150), (255, 143)],           # the canyon's west end to the cove of the Onu-Wahi coast
     'onu_ko':     [(322, 200), (300, 250), (262, 300), (228, 352), (212, 410), (214, 460), (215, 492)],  # the west-coast pass up to Ko-Koro
-    'ko_beach':   [(240, 322), (226, 334), (210, 343), (198, 348)],                                   # down from the pass to Ko-Wahi Beach
+    'ko_beach':   [(240, 322), (226, 336), (212, 352), (200, 364)],                                   # down from the pass to Ko-Wahi Beach
     'ko_le':      [(215, 508), (232, 545), (262, 580), (296, 606), (336, 626), (372, 640)],           # down the southern snowfields to Kini-Nui's valley
     'kini_le':    [(392, 662), (398, 712), (408, 760), (420, 806), (428, 838)],                       # the jungle floor south to Le-Koro
     'kini_ta':    [(412, 648), (440, 690), (480, 722), (540, 742), (600, 742), (648, 728)],           # round Mangai's southern foot to Lake Pala
@@ -172,32 +181,33 @@ ROUTE_GRADES = {'onu_ko': 0.5, 'ko_le': 0.5, 'ko_beach': 0.45}
 LANDMARKS = [
     # Ta-Wahi
     {'id': 'ta_koro', 'name': 'TA-KORO', 'kind': 'koro', 'region': 'ta', 'at': (790, 535), 'ev': 'map'},
-    {'id': 'lake_of_fire', 'name': 'LAKE OF FIRE', 'kind': 'lake', 'region': 'ta', 'at': (800, 574), 'ev': 'canon'},
+    {'id': 'lake_of_fire', 'name': 'LAKE OF FIRE', 'kind': 'lake', 'region': 'ta', 'at': (800, 574), 'ev': 'text'},
     {'id': 'mangai', 'name': 'MANGAI VOLCANO', 'kind': 'mountain', 'region': 'ta', 'at': (505, 630), 'ev': 'map'},
     {'id': 'tren_krom_break', 'name': 'TREN KROM BREAK', 'kind': 'landform', 'region': 'ta', 'at': (620, 650), 'ev': 'map'},
     {'id': 'lava_falls', 'name': 'MANGAI LAVA FALLS', 'kind': 'landform', 'region': 'ta', 'at': (700, 672), 'ev': 'map'},
     {'id': 'lake_pala', 'name': 'LAKE PALA', 'kind': 'lake', 'region': 'le', 'at': (656, 698), 'ev': 'map'},
     {'id': 'ta_kini', 'name': 'TA-KINI', 'kind': 'kini', 'region': 'ta', 'at': (640, 603), 'ev': 'map'},
-    {'id': 'charred_forest', 'name': 'CHARRED FOREST', 'kind': 'landform', 'region': 'ta', 'at': (700, 519), 'ev': 'canon'},
+    {'id': 'charred_forest', 'name': 'CHARRED FOREST', 'kind': 'landform', 'region': 'ta', 'at': (700, 519), 'ev': 'text'},
     {'id': 'ta_beach', 'name': 'TA-WAHI BEACH', 'kind': 'shore', 'region': 'ta', 'at': (822, 453), 'ev': 'map'},
-    {'id': 'great_telescope', 'name': 'GREAT TELESCOPE', 'kind': 'structure', 'region': 'ta', 'at': (853, 503), 'ev': 'canon', 'site': 'telescope'},
+    {'id': 'great_telescope', 'name': 'GREAT TELESCOPE', 'kind': 'structure', 'region': 'ta', 'at': (853, 503), 'ev': 'text', 'site': 'telescope'},
     # Ga-Wahi
     {'id': 'ga_koro', 'name': 'GA-KORO', 'kind': 'koro', 'region': 'ga', 'at': (660, 274), 'ev': 'map'},
     {'id': 'naho_bay', 'name': 'NAHO BAY', 'kind': 'bay', 'region': 'ga', 'at': (630, 228), 'ev': 'map'},
-    {'id': 'naho_falls', 'name': 'NAHO FALLS', 'kind': 'landform', 'region': 'ga', 'at': (600, 302), 'ev': 'canon'},
+    {'id': 'naho_falls', 'name': 'NAHO FALLS', 'kind': 'landform', 'region': 'ga', 'at': (600, 302), 'ev': 'text'},
     {'id': 'hura_mafa', 'name': 'HURA-MAFA RIVER', 'kind': 'river', 'region': 'ga', 'at': (602, 380), 'ev': 'map'},
-    {'id': 'ga_beach', 'name': 'GA-WAHI BEACH', 'kind': 'shore', 'region': 'ga', 'at': (700, 299), 'ev': 'map'},
+    {'id': 'ga_beach', 'name': 'GA-WAHI BEACH', 'kind': 'shore', 'region': 'ga', 'at': (700, 299), 'ev': 'design'},
+    {'id': 'gali_landing', 'name': "GALI'S LANDING", 'kind': 'shore', 'region': 'ga', 'at': (705, 227), 'ev': 'map'},
     # (the comparative map marks it "(underwater)": the anchor is put in the water beside the map's marker)
     {'id': 'ga_kini', 'name': 'GA-KINI', 'kind': 'kini', 'region': 'ga', 'at': (712, 182), 'ev': 'map', 'under_water': True},
     # Po-Wahi
     {'id': 'po_koro', 'name': 'PO-KORO', 'kind': 'koro', 'region': 'po', 'at': (455, 45), 'ev': 'map'},
     {'id': 'motara', 'name': 'MOTARA DESERT', 'kind': 'landform', 'region': 'po', 'at': (700, 40), 'ev': 'map'},
     {'id': 'tiro_canyon', 'name': 'TIRO CANYON', 'kind': 'landform', 'region': 'po', 'at': (452, 160), 'ev': 'map'},
-    {'id': 'quarry', 'name': 'PO-WAHI QUARRY', 'kind': 'structure', 'region': 'po', 'at': (644, 69), 'ev': 'canon'},
-    {'id': 'po_dock', 'name': 'PO-WAHI DOCK', 'kind': 'shore', 'region': 'po', 'at': (688, -31), 'ev': 'canon'},
-    {'id': 'po_junction', 'name': 'MOTARA CROSSING', 'kind': 'landform', 'region': 'po', 'at': (569, 25), 'ev': 'canon'},
+    {'id': 'quarry', 'name': 'PO-WAHI QUARRY', 'kind': 'structure', 'region': 'po', 'at': (644, 69), 'ev': 'text'},
+    {'id': 'po_dock', 'name': 'PO-WAHI DOCK', 'kind': 'shore', 'region': 'po', 'at': (688, -31), 'ev': 'text'},
+    {'id': 'po_junction', 'name': 'MOTARA CROSSING', 'kind': 'landform', 'region': 'po', 'at': (569, 25), 'ev': 'text'},
     {'id': 'path_of_prophecies', 'name': 'PATH OF PROPHECIES', 'kind': 'structure', 'region': 'po', 'at': (516, 50), 'ev': 'design'},
-    {'id': 'leva_bay', 'name': 'LEVA BAY', 'kind': 'bay', 'region': 'po', 'at': (656, -75), 'ev': 'canon'},
+    {'id': 'leva_bay', 'name': 'LEVA BAY', 'kind': 'bay', 'region': 'po', 'at': (656, -75), 'ev': 'text'},
     # Le-Wahi
     {'id': 'le_koro', 'name': 'LE-KORO', 'kind': 'koro', 'region': 'le', 'at': (428, 852), 'ev': 'map'},
     {'id': 'lake_kanae', 'name': 'LAKE KANAE', 'kind': 'lake', 'region': 'le', 'at': (482, 840), 'ev': 'map'},
@@ -208,12 +218,13 @@ LANDMARKS = [
     # Ko-Wahi
     {'id': 'ko_koro', 'name': 'KO-KORO', 'kind': 'koro', 'region': 'ko', 'at': (215, 500), 'ev': 'map'},
     {'id': 'mount_ihu', 'name': 'MOUNT IHU', 'kind': 'mountain', 'region': 'ko', 'at': (410, 470), 'ev': 'map'},
-    {'id': 'north_march', 'name': 'NORTH MARCH', 'kind': 'landform', 'region': 'ko', 'at': (492, 574), 'ev': 'canon'},
-    {'id': 'drifts', 'name': 'THE DRIFTS', 'kind': 'landform', 'region': 'ko', 'at': (300, 452), 'ev': 'canon'},
-    {'id': 'ko_beach', 'name': 'KO-WAHI BEACH', 'kind': 'shore', 'region': 'ko', 'at': (194, 347), 'ev': 'map'},
-    {'id': 'ko_kini', 'name': 'KO-KINI', 'kind': 'kini', 'region': 'ko', 'at': (410, 425), 'ev': 'map'},
+    {'id': 'north_march', 'name': 'NORTH MARCH', 'kind': 'landform', 'region': 'ko', 'at': (492, 574), 'ev': 'text'},
+    {'id': 'drifts', 'name': 'THE DRIFTS', 'kind': 'landform', 'region': 'ko', 'at': (300, 452), 'ev': 'text'},
+    {'id': 'ko_beach', 'name': 'KO-WAHI BEACH', 'kind': 'shore', 'region': 'ko', 'at': (197, 366), 'ev': 'map'},
+    {'id': 'ko_kini', 'name': 'KO-KINI', 'kind': 'kini', 'region': 'ko', 'at': (428, 440), 'ev': 'map'},
     # Onu-Wahi
     {'id': 'onu_koro', 'name': 'ONU-KORO', 'kind': 'koro', 'region': 'onu', 'at': (300, 215), 'ev': 'map', 'layer': 'under'},
+    {'id': 'onu_kini', 'name': 'ONU-KINI', 'kind': 'kini', 'region': 'onu', 'at': (470, 290), 'ev': 'map', 'layer': 'under'},
     {'id': 'papa_nihu', 'name': 'PAPA NIHU REEF', 'kind': 'shore', 'region': 'onu', 'at': (150, 150), 'ev': 'map'},
     {'id': 'onu_beach', 'name': 'ONU-WAHI COAST', 'kind': 'shore', 'region': 'onu', 'at': (253, 141), 'ev': 'map'},
     # the centre

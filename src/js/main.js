@@ -1499,7 +1499,8 @@ async function enterWorld(id = G.charId, at = null) {
 function landmarkPlace(map, id) {
   const m = map.world.landmark(id);
   if (!m) return null;
-  const s = map.standNear(m.at[0], m.at[1]);
+  const from = m.stand || m.at;   // (the pipeline's own standing place beside the name's anchor, where it found one)
+  const s = map.standNear(from[0], from[1]);
   return s ? { x: s.x, z: s.z, y: s.y, facing: 0 } : null;
 }
 /** What a banner says of a place: the landmark he stands at, or else the region. */

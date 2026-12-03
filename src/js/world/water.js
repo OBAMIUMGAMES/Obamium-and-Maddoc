@@ -128,10 +128,11 @@ void main() {
   // foam where it touches the shore, breaking up with the ripples; white water where a river runs steep
   float n = texture2D(tNoise, vWorld.xz * 0.21 + uTime * vec2(0.02, -0.015) - drift * 0.21).r;
   float lap = sin(uTime * 0.9 + n * 6.0) * 0.5 + 0.5;
-  float foam = smoothstep(0.42 + lap * 0.22, 0.0, depth + (n - 0.5) * 0.3) * step(0.0, depth);
+  float foam = smoothstep(0.14 + lap * 0.12, 0.0, depth + (n - 0.5) * 0.1) * step(0.0, depth);   // (a line at the shore, not the whole shallows)
   foam = max(foam, smoothstep(0.55, 1.0, length(vFlow)) * smoothstep(0.35, 0.75, n + 0.25));
   col = mix(col, uFoam * (0.5 + 0.5 * shade), foam * 0.85);
-  float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0) * smoothstep(-0.02, 0.06, depth);
+  // (the edge fades in over the first hand of depth: the shoreline is soft, whatever the ground's triangles do under it)
+  float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0) * smoothstep(0.0, 0.11, depth);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

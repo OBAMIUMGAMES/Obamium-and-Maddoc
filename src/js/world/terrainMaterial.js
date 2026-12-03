@@ -5,9 +5,17 @@
  * three corners (terrainTiles.js); the shader samples them from one array texture (a layer per material:
  * colour, and a height in alpha) and blends them across the triangle, the higher-standing one winning, so
  * sand runs into grass along the texture's own grain. Steep faces are textured from the side, not from
- * above (no stretched rock). Over that: the island's baked tint and its baked sun shadow (surface.png, one
- * pixel per height sample), a bump from the materials' heights near the viewer, and three.js's own lights,
- * shadow map and fog (the material is a MeshLambertMaterial with its colour and normal stages replaced).
+ * above (no stretched rock).
+ *
+ * The island also carries its far-view colour (surface.png, one pixel per height sample: the materials' mean
+ * colours with the pipeline's slow tint, softened over a few metres; its alpha is the baked sun shadow). Far
+ * from the viewer the ground is drawn in that colour alone. Near him the textures are bent toward it: the
+ * blend is multiplied by (far-view colour / the mean colour of what was blended), so on average the near
+ * ground has exactly the far ground's colour. The 2 m steps of the material grid never show as steps of
+ * colour, only as a change of grain, and nothing shifts where the textures give way to the far view.
+ *
+ * Over that: a bump from the materials' heights near the viewer, and three.js's own lights, shadow map and
+ * fog (the material is a MeshLambertMaterial with its colour and normal stages replaced).
  */
 import * as THREE from 'three';
 
@@ -33,6 +41,9 @@ uniform vec2 uSurfHalf;  // half a pixel
 uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
 uniform float uSunComp;  // undoes the dimming of the scene's sun where the viewer stands in baked shadow (atmosphere.js)
+uniform vec3 uMean[MN_LAYERS];   // each material's mean colour (linear)
+uniform vec2 uFar;       // metres from the viewer: where the far-view colour begins to take over, and where it has
+uniform float uFill;     // how much of the sun's light still reaches ground in baked shadow, bounced (0..1)
 varying vec3 vMat;
 varying vec3 vBary;
 varying vec3 vWPos;
@@ -48,38 +59,48 @@ vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
 `;
 const FRAG_COLOR = /* glsl */`
 vec3 mnN = normalize(vWNrm);
-vec3 mnIds = floor(vMat + 0.5);
-// steep faces are textured from the side: 0 on the flat .. 1 from about 60 degrees
-float mnSteep = smoothstep(0.30, 0.52, 1.0 - mnN.y);
-vec2 uvT = vWPos.xz * uTile, uvX = vWPos.zy * uTile, uvZ = vWPos.xy * uTile;
-vec2 gTx = dFdx(uvT), gTy = dFdy(uvT), gXx = dFdx(uvX), gXy = dFdy(uvX), gZx = dFdx(uvZ), gZy = dFdy(uvZ);
-float mnSide = smoothstep(0.3, 0.7, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
-bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;       // most triangles: one material
-vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0);
-if (mnSteep < 0.999) {
-  c0 = textureGrad(tLayers, vec3(uvT, mnIds.x), gTx, gTy);
-  if (!mnOne) { c1 = textureGrad(tLayers, vec3(uvT, mnIds.y), gTx, gTy); c2 = textureGrad(tLayers, vec3(uvT, mnIds.z), gTx, gTy); }
-}
-if (mnSteep > 0.001) {
-  vec4 s0 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.x), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.x), gXx, gXy), mnSide);
-  c0 = mix(c0, s0, mnSteep);
-  if (!mnOne) {
-    vec4 s1 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.y), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.y), gXx, gXy), mnSide);
-    vec4 s2 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.z), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.z), gXx, gXy), mnSide);
-    c1 = mix(c1, s1, mnSteep); c2 = mix(c2, s2, mnSteep);
-  }
-}
-vec4 mnCol = c0;
-if (!mnOne) {
-  // across the triangle: each corner's material by its share, the higher-standing one pushing through
-  vec3 wgt = vBary * (0.3 + vec3(c0.a, c1.a, c2.a));
-  float top = max(wgt.x, max(wgt.y, wgt.z));
-  wgt = max(wgt - top * 0.6, 0.0);
-  wgt /= (wgt.x + wgt.y + wgt.z);
-  mnCol = c0 * wgt.x + c1 * wgt.y + c2 * wgt.z;
-}
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
-diffuseColor.rgb = mnCol.rgb * mnSrf.rgb * 2.0;
+vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
+float mnFar = smoothstep(uFar.x, uFar.y, length(vViewPosition));
+vec4 mnCol = vec4(mnMacro, 0.5);
+if (mnFar < 0.999) {
+  vec3 mnIds = floor(vMat + 0.5);
+  // steep faces are textured from the side: 0 on the flat .. 1 from about 60 degrees
+  float mnSteep = smoothstep(0.30, 0.52, 1.0 - mnN.y);
+  vec2 uvT = vWPos.xz * uTile, uvX = vWPos.zy * uTile, uvZ = vWPos.xy * uTile;
+  vec2 gTx = dFdx(uvT), gTy = dFdy(uvT), gXx = dFdx(uvX), gXy = dFdy(uvX), gZx = dFdx(uvZ), gZy = dFdy(uvZ);
+  float mnSide = smoothstep(0.3, 0.7, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
+  bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;       // most triangles: one material
+  vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0);
+  if (mnSteep < 0.999) {
+    c0 = textureGrad(tLayers, vec3(uvT, mnIds.x), gTx, gTy);
+    if (!mnOne) { c1 = textureGrad(tLayers, vec3(uvT, mnIds.y), gTx, gTy); c2 = textureGrad(tLayers, vec3(uvT, mnIds.z), gTx, gTy); }
+  }
+  if (mnSteep > 0.001) {
+    vec4 s0 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.x), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.x), gXx, gXy), mnSide);
+    c0 = mix(c0, s0, mnSteep);
+    if (!mnOne) {
+      vec4 s1 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.y), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.y), gXx, gXy), mnSide);
+      vec4 s2 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.z), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.z), gXx, gXy), mnSide);
+      c1 = mix(c1, s1, mnSteep); c2 = mix(c2, s2, mnSteep);
+    }
+  }
+  vec4 mnTex = c0;
+  vec3 mnMean = uMean[int(mnIds.x)];
+  if (!mnOne) {
+    // across the triangle: each corner's material by its share, the higher-standing one pushing through
+    vec3 wgt = vBary * (0.3 + vec3(c0.a, c1.a, c2.a));
+    float top = max(wgt.x, max(wgt.y, wgt.z));
+    wgt = max(wgt - top * 0.6, 0.0);
+    wgt /= (wgt.x + wgt.y + wgt.z);
+    mnTex = c0 * wgt.x + c1 * wgt.y + c2 * wgt.z;
+    mnMean = mnMean * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
+  }
+  // the textures, bent to the far-view colour (within reason: a pale neighbour does not bleach rock to chalk)
+  vec3 mnNear = mnTex.rgb * clamp(mnMacro / max(mnMean, vec3(0.003)), 0.4, 2.5);
+  mnCol = vec4(mix(mnNear, mnMacro, mnFar), mnTex.a);
+}
+diffuseColor.rgb = mnCol.rgb;
 float mnShade = mnSrf.a;
 float mnHeight = mnCol.a;
 `;
@@ -90,16 +111,23 @@ const FRAG_NORMAL = /* glsl */`
 }
 `;
 const FRAG_LIGHT = /* glsl */`
-reflectedLight.directDiffuse *= mnShade * uSunComp;            // the island's own baked shadow
-reflectedLight.indirectDiffuse *= 0.82 + 0.18 * mnShade;
+{
+  // the island's own baked shadow; what the sun lays on the land around still reaches shaded ground, bounced
+  vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
+  reflectedLight.directDiffuse = mnSun * mnShade;
+  reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+}
 `;
 
 /**
  * @param {object} o
  * @param {THREE.DataArrayTexture} o.layers one layer per ground material: rgb colour, a height
- * @param {THREE.Texture} o.surface the island's tint (rgb, neutral 0.5) and baked sun visibility (a)
+ * @param {THREE.Texture} o.surface the island's far-view colour (rgb, sRGB bytes) and baked sun visibility (a)
  * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} o.grid the height grid surface.png matches
+ * @param {THREE.Vector3[]} o.means each material's mean colour, linear (layerMeans)
  * @param {number} [o.tileMeters] metres per repeat of the material textures
+ * @param {number[]} [o.far] metres: where the far-view colour begins to replace the textures, and where it has
+ * @param {number} [o.fill] how much of the sun's light reaches ground in baked shadow, bounced (0..1)
  */
 export function createTerrainMaterial(o) {
   const g = o.grid;
@@ -111,6 +139,9 @@ export function createTerrainMaterial(o) {
     uTile: { value: 1 / (o.tileMeters || 6) },
     uBump: { value: o.bump ?? 0.55 },
     uSunComp: { value: 1 },
+    uMean: { value: o.means },
+    uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
+    uFill: { value: o.fill ?? 0.12 },
   };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
@@ -119,12 +150,12 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => 'matanui-terrain-2';
+  mat.customProgramCacheKey = () => `matanui-terrain-3-${o.means.length}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }
@@ -145,6 +176,28 @@ export function layerTexture(data, size, count, anisotropy = 1) {
   tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * The mean colour of each layer in linear light (what the GPU averages when it shrinks the texture), from every
+ * `stride`-th texel each way. Pure.
+ * @param {Uint8Array} data layers of size * size RGBA texels, sRGB colour
+ * @returns {number[][]} one [r, g, b] per layer, 0..1
+ */
+export function layerMeans(data, size, count, stride = 4) {
+  const lut = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; lut[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+  const out = [];
+  for (let l = 0; l < count; l++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    const o = l * size * size * 4;
+    for (let y = 0; y < size; y += stride) for (let x = 0; x < size; x += stride) {
+      const p = o + (y * size + x) * 4;
+      r += lut[data[p]]; g += lut[data[p + 1]]; b += lut[data[p + 2]]; n++;
+    }
+    out.push([r / n, g / n, b / n]);
+  }
+  return out;
 }
 
 /**

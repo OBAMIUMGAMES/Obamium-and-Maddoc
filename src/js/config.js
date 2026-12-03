@@ -798,8 +798,11 @@ export const CONFIG = {
     // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 16, 8, 4 and 2 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
-    // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): cells of `size` px, `cols` per row
-    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4, sheet: { size: 512, cols: 7, count: 16, gutter: 8 } },
+    // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
+    // `cols` per row; `far`: metres from the viewer between which the textures give way to the ground's baked
+    // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced
+    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
+      sheet: { size: 512, cols: 7, count: 16, gutter: 8 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
@@ -824,13 +827,13 @@ export const CONFIG = {
       underground: { ambientCut: 0.75 },
       shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
       regions: {
-        sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00042, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.15], clouds: [0.42, 0xffffff, 0xaebdcc] },
-        ta: { zenith: 0x4a5f86, horizon: 0xd9b592, density: 0.00085, sun: [0xffd9a8, 2.3], ambient: [0xe8cdb8, 0x6b4a3a, 1.05], clouds: [0.6, 0xf3dcc4, 0x8a7468] },
-        ga: { zenith: 0x2a72c8, horizon: 0xbfe3f0, density: 0.00038, sun: [0xfff6e4, 2.5], ambient: [0xd4ecff, 0x7fa08a, 1.2], clouds: [0.35, 0xffffff, 0xb4c6d8] },
-        po: { zenith: 0x4f8fd0, horizon: 0xecd6ac, density: 0.0006, sun: [0xfff0cf, 2.7], ambient: [0xf3e3c4, 0xb08a5c, 1.15], clouds: [0.15, 0xfff7e6, 0xc9b79a] },
-        le: { zenith: 0x3f7fa8, horizon: 0xb7d0a8, density: 0.0012, sun: [0xf4f2c4, 2.0], ambient: [0xcfe6c0, 0x4d6a3c, 1.1], clouds: [0.55, 0xf2f7e8, 0x8fa58c] },
-        ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00095, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.25], clouds: [0.6, 0xffffff, 0xb8c4d2] },
-        onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.0007, sun: [0xffe6c8, 2.2], ambient: [0xdcd0cc, 0x6e5a50, 1.05], clouds: [0.45, 0xf2e6dc, 0x94867e] },
+        sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00042, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.36], clouds: [0.42, 0xffffff, 0xaebdcc] },
+        ta: { zenith: 0x4a5f86, horizon: 0xd8c0aa, density: 0.00085, sun: [0xffe9d0, 2.3], ambient: [0xd9d6dc, 0x5c4c46, 1.42], clouds: [0.6, 0xf3dcc4, 0x8a7468] },
+        ga: { zenith: 0x2a72c8, horizon: 0xbfe3f0, density: 0.00038, sun: [0xfff6e4, 2.5], ambient: [0xd4ecff, 0x7fa08a, 1.42], clouds: [0.35, 0xffffff, 0xb4c6d8] },
+        po: { zenith: 0x4f8fd0, horizon: 0xecd6ac, density: 0.0006, sun: [0xfff4e0, 2.5], ambient: [0xe2e4e8, 0xa89070, 1.36], clouds: [0.15, 0xfff7e6, 0xc9b79a] },
+        le: { zenith: 0x3f7fa8, horizon: 0xc2d6c4, density: 0.0009, sun: [0xf4f2c4, 2.0], ambient: [0xcfe6c0, 0x4d6a3c, 1.30], clouds: [0.55, 0xf2f7e8, 0x8fa58c] },
+        ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00095, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.47], clouds: [0.6, 0xffffff, 0xb8c4d2] },
+        onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.0007, sun: [0xffeedc, 2.2], ambient: [0xd6d8de, 0x6e625a, 1.32], clouds: [0.45, 0xf2e6dc, 0x94867e] },
       },
     },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the

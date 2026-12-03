@@ -2,7 +2,8 @@
 // usage: node tools/matanui/shots.cjs <out-dir> <shots.json | '[{...}]'> [--size=1280x720] [--fighter=toaku] [--scale=1]
 //   a shot: { name, at: "<landmark id>" | {x, z, y?}, facing?: rad, yaw?: rad (camera, default behind him),
 //             dist?, height?, look?: m (camera), settle?: frames, hud?: bool, stats?: bool,
-//             eye?: {x, y, z}, target?: {x, y, z} (a free camera instead of the chase camera; the fighter stays at `at`) }
+//             eye?: {x, y, z}, target?: {x, y, z} (a free camera instead of the chase camera; the fighter stays at `at`),
+//             fog?: m (with `eye`: the haze's reach for this shot) }
 // Prints one JSON line per shot (place, ground height, renderer counters, frame times) - observations only.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -48,6 +49,7 @@ const path = require('path');
         const c = g.camera, t = s.target || { x: p.pos.x, y: p.pos.y + 2, z: p.pos.z };
         c.position.set(s.eye.x, s.eye.y, s.eye.z); c.lookAt(t.x, t.y, t.z);
         map.update(0, { x: s.eye.x, y: p.pos.y, z: s.eye.z }, true);
+        if (s.fog) map.atmosphere.fog.far = s.fog;      // (an overview from high up: the air's haze would hide the island)
         g.renderOnly();
       }
       g.finishGL();

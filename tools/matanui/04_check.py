@@ -37,6 +37,8 @@ EXEMPT = {
     'mangai': 'the crater: lava',
     'kumu_islets': 'islets off the south cape',
     'papa_nihu': 'a reef off the coast',
+    'gali_landing': "an islet in Naho Bay's mouth",
+    'onu_kini': 'underground',
 }
 
 

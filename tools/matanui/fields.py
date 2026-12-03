@@ -177,3 +177,19 @@ def hillshade(h, azimuth=315.0, altitude=40.0, z=1.0):
     lx, lz, ly = np.sin(az) * np.cos(al), -np.cos(az) * np.cos(al), np.sin(al)
     n = np.sqrt(gx ** 2 + gz ** 2 + 1)
     return np.clip((-gx * lx - gz * lz + ly) / n, 0, 1)
+
+
+def standable(h, land, water_mask, lava_mask, sd, max_slope=0.7):
+    """Per sample: dry land gentle enough to stand on, clear of the waterline (the game's slowSlope by default)."""
+    gz, gx = np.gradient(h, W.CELL)
+    return land & ~water_mask & ~lava_mask & (np.hypot(gx, gz) <= max_slope) & (sd >= 3.0)
+
+
+def nearest_true(mask, x, z, reach=np.inf):
+    """World (x, z) of the grid sample nearest to (x, z) where `mask` holds, and its distance; None beyond `reach`."""
+    gx, gz = W.grid_xz()
+    dd = np.where(mask, np.hypot(gx - x, gz - z), np.inf)
+    j = int(np.argmin(dd))
+    if not np.isfinite(dd.flat[j]) or dd.flat[j] > reach:
+        return None
+    return float(gx.flat[j]), float(gz.flat[j]), float(dd.flat[j])

@@ -1,11 +1,11 @@
 """
-Step 3: write the island for the game (reads out/terrain.npz and out/surface.npz).
+Step 3: write the island for the game (reads out/terrain.npz, out/surface.npz, out/placed.json).
 
     python3 tools/matanui/03_export.py   ->  assets/world/matanui/
 
 Files (all small enough to keep in git; src/js/world/data/matanuiData.js bundles them):
   island.json    the grid, the height quantisation, the sun, the materials, the regions, the landmarks
-                 (world metres), the natural routes, the water bodies
+                 (world metres), the natural routes as built, the sites, the water bodies
   height.bin     heights: uint16 of (h - min) / step per sample, row by row from the north-west, each row stored
                  as int16 differences from the sample before it (it compresses far better in the APK)
   mat.bin        ground material id per sample, uint8
@@ -14,12 +14,14 @@ Files (all small enough to keep in git; src/js/world/data/matanuiData.js bundles
   regions.bin    the six Wahi weights on a coarse grid (REGION_CELL metres), uint8, region after region, then one
                  more channel: the baked sun visibility averaged over each coarse cell (the scene's sun dims with
                  it where the viewer stands in a mountain's shadow)
-  surface.png    RGB = tint (neutral 128), A = baked sun visibility; one pixel per height sample
+  surface.png    RGB = the ground's far-view colour (sRGB; step 2's `macro`), A = baked sun visibility; one pixel
+                 per height sample
 """
 import json
 import os
 import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 
 import world as W
 import layout as L
@@ -27,6 +29,8 @@ import fields as F
 
 H_MIN, H_STEP = -40.0, 0.01          # metres: uint16 covers -40 .. 615 m
 REGION_CELL = 16.0                   # metres between region-weight samples
+STAND_REACH = 250.0                  # how far from a landmark its standing place may be (m)
+SPREAD = 2                           # samples a fluid's surface is carried past its edge
 
 
 def quantise(h):
@@ -42,16 +46,27 @@ def delta_rows(q):
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     S = np.load(f'{W.OUT}/surface.npz')
+    placed = json.load(open(f'{W.OUT}/placed.json'))
     out = f'{W.ASSETS}/matanui'
     os.makedirs(out, exist_ok=True)
     h = T['h'].astype(np.float64)
     delta_rows(quantise(h)).tofile(f'{out}/height.bin')
     S['mat'].astype(np.uint8).tofile(f'{out}/mat.bin')
+    # A fluid's surface is carried SPREAD samples past its edge, at the level of the nearest wet sample: the game
+    # draws it there too and drops what lies under the ground, so a shoreline is where the land rises through
+    # the surface, not the stair of the 2 m grid (a body standing on such a sample is on dry ground: the fluid
+    # is below it).
+    def spread(mask, level):
+        _, (nk, ni) = ndi.distance_transform_edt(~mask, return_indices=True)
+        wide = ndi.binary_dilation(mask, iterations=SPREAD)
+        return wide, np.where(wide, level[nk, ni], 0.0)
+    wet, wet_level = spread(T['water_mask'], T['water'])
+    hot, hot_level = spread(T['lava_mask'], T['lava'])
     fluid = np.zeros(h.shape, np.uint8)
-    fluid[T['water_mask']] = 1
-    fluid[T['lava_mask']] = 2
+    fluid[wet] = 1
+    fluid[hot] = 2
     fluid.tofile(f'{out}/fluid.bin')
-    fh = np.where(T['water_mask'], T['water'], np.where(T['lava_mask'], T['lava'], H_MIN)).astype(np.float64)
+    fh = np.where(hot, hot_level, np.where(wet, wet_level, H_MIN)).astype(np.float64)
     fq = quantise(fh)
     fq[fluid == 0] = 0
     fq.astype('<u2').tofile(f'{out}/fluidh.bin')
@@ -62,32 +77,57 @@ def main():
     coarse_shade = F.blur(S['shade'].astype(np.float64) / 255.0, REGION_CELL * 0.75)[::step, ::step]
     np.clip(np.round(np.concatenate([rw, coarse_shade[None]]) * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
 
-    rgba = np.dstack([S['tint'], S['shade']])
+    rgba = np.dstack([S['macro'], S['shade']])
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
 
-    def wpt(at):
-        x, z = W.map_to_world(*at)
-        return [round(float(x), 1), round(float(z), 1)]
+    r1 = lambda v: round(float(v), 1)
+    wpt = lambda at: [r1(v) for v in W.map_to_world(*at)]
+    ground = lambda x, z: round(float(F.sample(h, x, z)[0]), 2)
+    stand = F.standable(h, T['land'], T['water_mask'], T['lava_mask'], T['sd'])
+    deep = (~T['land']) & (h <= -3.0)
 
-    def ground(at):
-        return round(float(F.sample(h, *W.map_to_world(*at))[0]), 2)
+    def landmark(m):
+        """A gazetteer entry: `at` is where the name belongs, `stand` the nearest ground a body can stand on."""
+        x, z = placed['sites'][m['site']] if m.get('site') else W.map_to_world(*m['at'])
+        if m.get('under_water'):                          # the comparative map marks it "(underwater)": beside its marker, in the sea
+            x, z, _ = F.nearest_true(deep, x, z)
+        o = {'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
+             'layer': m.get('layer', 'surface'), 'at': [r1(x), r1(z)], 'y': ground(x, z)}
+        near = F.nearest_true(stand, float(x), float(z), STAND_REACH)
+        if near:
+            o['stand'] = [r1(near[0]), r1(near[1]), ground(near[0], near[1])]
+        if m.get('under_water'):
+            o['underWater'] = True
+        return o
+
+    def site(key, v):
+        x, z = placed['sites'][key]
+        o = {'at': [x, z], 'r': v['r'], 'y': ground(x, z)}
+        for flag in ('water', 'underground'):
+            if v.get(flag):
+                o[flag] = True
+        return o
 
     from importlib import import_module
     mats = import_module('02_surface').MATERIALS
+    LF = L.LAKE_OF_FIRE
     meta = {
         'id': 'matanui', 'name': 'MATA NUI',
         'grid': {'nx': W.NX, 'nz': W.NZ, 'x0': W.X0, 'z0': W.Z0, 'cell': W.CELL},
         'height': {'min': H_MIN, 'step': H_STEP, 'max': round(float(h.max()), 2)},
         'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W},
         'sun': [round(float(v), 5) for v in S['sun']],
+        'surface': {'rgb': 'macro'},
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade']},
-        'landmarks': [{'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
-                       'layer': m.get('layer', 'surface'), 'at': wpt(m['at']), 'y': ground(m['at'])} for m in L.LANDMARKS],
-        'sites': {k: {'at': wpt(v['at']), 'r': v['r'], 'y': ground(v['at']), **({'water': True} if v.get('water') else {}), **({'underground': True} if v.get('underground') else {})} for k, v in L.SITES.items()},
-        'routes': {k: [wpt(p) for p in pts] for k, pts in L.ROUTES.items()},
+        'landmarks': [landmark(m) for m in L.LANDMARKS],
+        'sites': {k: site(k, v) for k, v in L.SITES.items()},
+        'routes': placed['routes'],
+        'crossings': placed['crossings'],
+        'beaches': [{'id': b['id'], 'at': wpt(b['at']), 'r': b['r']} for b in L.BEACHES],
         'lakes': {k: {'name': v['name'], 'level': v['level']} for k, v in L.LAKES.items()},
-        'lakeOfFire': {'at': wpt(L.LAKE_OF_FIRE['at']), 'radius': L.LAKE_OF_FIRE['radius_m'], 'level': L.LAKE_OF_FIRE['level'], 'rock': L.LAKE_OF_FIRE['island_r_m'], 'rockY': L.LAKE_OF_FIRE['island_h']},
+        'lakeOfFire': {'at': wpt(LF['at']), 'radius': LF['radius_m'], 'level': LF['level'], 'rock': LF['island_r_m'], 'rockY': LF['island_h'],
+                       'bridge': list(LF['bridge'])},
         'mangai': {'at': wpt(L.MANGAI['at']), 'craterRadius': L.MANGAI['crater_r']},
     }
     json.dump(meta, open(f'{out}/island.json', 'w'), separators=(',', ':'))
