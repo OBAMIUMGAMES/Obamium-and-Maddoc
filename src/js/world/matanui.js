@@ -9,7 +9,7 @@
  * Nothing here knows about a fight: main.js decides what happens on the island.
  */
 import * as THREE from 'three';
-import { Ground, nearestStand } from './ground.js';
+import { Ground, nearestStand, deckTop } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
 import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers } from './terrainMaterial.js';
 import { createAtmosphere } from './atmosphere.js';
@@ -58,7 +58,10 @@ export function buildMataNui(world, cfg, assets = {}) {
     texture.needsUpdate = true;
     canopy = { texture, grid: rg, cover: meta.surface.canopyCover ?? 0.85, shade: meta.surface.canopyShade ?? 0.5 };
   }
-  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, canopy });
+  // where a cave's mouth opens, the ground is cut away (the sites' `holes`)
+  const holes = [];
+  for (const st of (meta.structures && meta.structures.sites) || []) for (const q of st.holes || []) holes.push(q);
+  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, canopy, holes });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -98,6 +101,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
   const place = { region: -1, id: null, name: '', landmark: null };
   const camera = cfg.camera;
+  const under = { cave: null, deep: false };                  // the cave the viewer stands in, and whether the open air is hidden
 
   /** The region and the nearest named place at (x, z). */
   function whereIs(x, z, out = {}) {
@@ -128,11 +132,21 @@ export function buildMataNui(world, cfg, assets = {}) {
     tiles.update(focus.x, focus.z, snap ? 1e9 : cfg.terrain.budgetMs);
     world.regionWeights(focus.x, focus.z, weights);
     const shade = hasShade ? sampleChannel(world.regions.bytes, world.regions.grid, shadeChannel, focus.x, focus.z) : 1;
-    atmosphere.update(dt, focus, weights, shade, 0, snap);
+    // under the ground: how far from daylight the viewer's cave floor says he is, and the lamps' light where he stands
+    const cave = ground.caveAt(focus.x, focus.z, focus.y);
+    atmosphere.update(dt, focus, weights, shade, cave ? cave.dark : 0, snap, cave && structures ? structures.lightAt(focus.x, focus.y + camera.eye, focus.z) : 0);
+    // deep in a cave nothing of the open air is drawn: no ground, no water, no sky, nothing that stands on the island
+    const deep = !!cave && cave.dark >= 1 && atmosphere.dark >= cfg.atmosphere.underground.hide;
+    if (deep !== under.deep) {
+      under.deep = deep;
+      tiles.group.visible = water.group.visible = atmosphere.sky.visible = !deep;
+      if (props) props.group.visible = !deep;
+    }
+    under.cave = cave;
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap);
-    if (structures) structures.update(dt, focus, atmosphere.sunCompensation);
+    if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {
@@ -154,7 +168,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     showcase: null,
     activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
-    beforeRender(camera) { if (props) props.view(camera); },
+    beforeRender(camera) { if (props && !under.deep) props.view(camera); },
     deactivate() { group.visible = false; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
@@ -171,13 +185,29 @@ export function buildMataNui(world, cfg, assets = {}) {
     },
     /** The lowest the camera may be over (x, z): clear of the ground and of any water. */
     cameraFloor(x, z) {
+      // in a cave: its floor there; where the camera's place is not over the floor, the viewer's own
+      const c = ground.caveAt(x, z, focus.y + 0.3);
+      if (c) return deckTop(c, x, z) + camera.margin;
+      if (under.cave && ground.terrain(x, z) > focus.y + camera.clearance) return focus.y + camera.margin;
       const y = ground.height(x, z, focus.y + camera.clearance);
       const f = ground.fluidAt(x, z, focus.y + camera.clearance);
       return Math.max(y, f.kind ? (f.kind === FLUID.SEA ? 0 : f.level) : -Infinity) + camera.margin;
     },
     /**
+     * The highest the camera may be over (x, z): under a cave's roof where the viewer is in one; no limit in the
+     * open air.
+     */
+    cameraCeiling(x, z) {
+      const c = ground.caveAt(x, z, focus.y + 0.3);
+      if (c) return deckTop(c, x, z) + c.roof - camera.roofMargin;
+      // (the camera's place is in the rock beside the viewer's cave: his own roof)
+      if (under.cave && ground.terrain(x, z) > focus.y + camera.clearance) return focus.y + under.cave.roof - camera.roofMargin;
+      return Infinity;
+    },
+    /**
      * How far the camera's arm reaches from (px, pz) toward yaw before the ground or something standing on it
-     * comes between the fighter and the camera (the line from his chest to where the camera would be).
+     * comes between the fighter and the camera (the line from his chest to where the camera would be). In a
+     * cave the line stays over its floor and under its roof: the rock is wherever the floor is not.
      */
     cameraReach(px, pz, yaw, maxD) {
       const sx = Math.sin(yaw), sz = Math.cos(yaw);
@@ -186,7 +216,9 @@ export function buildMataNui(world, cfg, assets = {}) {
       for (const step of [2, 0.5]) {
         while (d + step <= maxD) {
           const k = d + step, x = px + sx * k, z = pz + sz * k, y = y0 + rise * k;
-          if (ground.terrain(x, z) > y + camera.slack || ground.obstacleTop(x, z, y) > y) break;
+          const c = ground.caveAt(x, z, focus.y + 0.3);
+          if (c ? y > deckTop(c, x, z) + c.roof - camera.roofMargin : ground.terrain(x, z) > y + camera.slack) break;
+          if (ground.obstacleTop(x, z, y) > y) break;
           d = k;
         }
       }

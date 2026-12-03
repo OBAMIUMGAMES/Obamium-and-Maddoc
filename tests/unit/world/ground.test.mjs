@@ -202,6 +202,57 @@ test('a ramp that winds as it climbs is walked from its foot to its head, at the
   assert.ok(worst < 0.35, `it never stands more than a step's third off the ramp's own surface (worst ${worst.toFixed(2)} m)`);
 });
 
+test('a floor of any outline is ground inside it and none outside (a cavern\'s plan)', () => {
+  // an L: 20 by 20 with its north-east quarter missing
+  const g = new Ground(makeWorld(() => 5));
+  const [d] = [g.addDeck({ shape: 'poly', outline: [[0, 0], [10, 0], [10, 10], [20, 10], [20, 20], [0, 20]], top: 8 })];
+  near(deckTop(d, 5, 5), 8, 1e-9, 'in its foot');
+  near(deckTop(d, 15, 15), 8, 1e-9, 'in its arm');
+  assert.ok(Number.isNaN(deckTop(d, 15, 5)), 'in the missing quarter');
+  assert.ok(Number.isNaN(deckTop(d, -1, 5)) && Number.isNaN(deckTop(d, 5, 21)), 'outside it');
+  near(g.height(5, 5, 8), 8, 1e-9, 'a body on it stands on it');
+  near(g.height(15, 5, 8), 5, 1e-9, 'beside it: the ground');
+});
+
+test('a cave under a hill: its floor is ground to a body inside, the rock round it is a wall, the hill over it is ground to a body up there', () => {
+  // open ground at 4 m east of x = 20; a cliff up to a plateau at 50 m west of x = 14; a lake on the plateau
+  const hill = (x) => (x >= 20 ? 4 : x <= 14 ? 50 : 4 + (20 - x) / 6 * 46);
+  const lake = (x, z, h) => (x < -45 && x > -75 && Math.abs(z) < 12 ? { kind: FLUID.WATER, level: h + 2.5 } : null);
+  const g = new Ground(makeWorld(hill, { fluid: lake }));
+  assert.equal(g.caveAt(0, 0, 4.5), null, 'no cave yet');
+  // a tunnel 7 m wide from the cliff's foot 62 m into the hill, and a hall at its end, both at 4.5 m
+  g.addDeck({ shape: 'path', points: [{ x: 22, y: 4.5, z: 0 }, { x: -40, y: 4.5, z: 0 }], width: 7, under: true, roof: 7.6, dark: 0.6, id: 'tunnel' });
+  g.addDeck({ shape: 'poly', outline: [[-80, -20], [-38, -20], [-38, 20], [-80, 20]], top: 4.5, under: true, roof: 20, dark: 1, id: 'hall' });
+  // in: from the open ground through the tunnel into the hall
+  const inn = walk(g, { x: 30, z: 0 }, { x: -1, z: 0 }, RUN, 14);
+  assert.ok(inn.x < -45, `walked in (x = ${inn.x})`);
+  near(inn.y, 4.5, 1e-9, 'on the hall\'s floor');
+  assert.equal(g.caveAt(inn.x, inn.z, inn.y).id, 'hall');
+  assert.equal(g.caveAt(0, 0, 4.5).dark, 0.6, 'the tunnel says how dark it is');
+  // the rock: in the tunnel a body walking at its side is held where the floor ends; in the hall likewise
+  const side = walk(g, { x: 0, z: 0, y: 4.5 }, { x: 0, z: 1 }, RUN, 3);
+  assert.ok(side.z <= 3.5 + 1e-6, `held by the tunnel's wall (z = ${side.z})`);
+  near(side.y, 4.5, 1e-9);
+  const end = walk(g, { x: -60, z: 0, y: 4.5 }, { x: -1, z: 0 }, RUN, 6);
+  assert.ok(end.x >= -80 - 1e-6, `held by the hall's end (x = ${end.x})`);
+  // the lake over the hall does not wet a body in it; up on the plateau it does
+  assert.equal(g.fluidAt(-60, 0, 4.5).kind, FLUID.NONE, 'dry in the hall');
+  assert.equal(g.fluidAt(-60, 0, 50).kind, FLUID.WATER, 'the lake above');
+  assert.ok(g.standable(-60, 0, 0.9, 4.5), 'a body can be put down in the hall');
+  // up on the plateau the hill is the ground, over the tunnel and over the hall
+  near(g.height(0, 0, 50), 50, 1e-9, 'over the tunnel');
+  near(g.height(-60, 18, 50), 50, 1e-9, 'over the hall');
+  near(g.height(0, 0), 50, 1e-9, 'with no height given: the top');
+  assert.equal(g.caveAt(0, 0, 50), null);
+  const over = walk(g, { x: 0, z: 30, y: 50 }, { x: 0, z: -1 }, RUN, 8);
+  near(over.z, 30 - RUN * 8, 0.05, 'walked across over the tunnel');
+  near(over.y, 50, 1e-9);
+  // out again: from the tunnel to the open ground
+  const out = walk(g, { x: 0, z: 0, y: 4.5 }, { x: 1, z: 0 }, RUN, 6);
+  assert.ok(out.x > 28, `walked out (x = ${out.x})`);
+  near(out.y, 4, 1e-9, 'on the open ground');
+});
+
 test('obstacles push a body out along their surface: a trunk, a wall', () => {
   const g = new Ground(makeWorld(() => 5));
   g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2 });

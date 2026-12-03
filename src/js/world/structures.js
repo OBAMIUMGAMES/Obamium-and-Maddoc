@@ -18,7 +18,14 @@
  *   glow    light of its own: a window, a flame, a doorway's fire. Not lit, never shaded, shown in the colour the
  *           kit gives (no tone mapping), wavering a little; a flame's tip sways (the colour's alpha says how much)
  *   halo    light thrown on what is behind it (a torch's on its wall, a brazier's on the ground): added to it
+ *   cave    rock under the ground: the kit's colour broken by a rock texture, as stone is, but lit by nothing: no
+ *           sky or sun reaches it, and the colour the kit gives is the rock as lamp light shows it. The lamps'
+ *           own pools are halos over it.
  * Stone and paint are lit by the scene's lights and take the island's large baked shadows and the sun's shadow map.
+ *
+ * A site under the ground (island.json `cave`) is drawn by other rules than its distance alone: `deep` (a cavern)
+ * only while the viewer is in a cave; `mouth` (a porch and the tunnel behind it) as any site and also in a cave.
+ * Deep in a cave the sites of the open air are not drawn at all.
  *
  * What is solid is given to the ground rules once, when the island is built: boxes and circles to walk round,
  * decks to walk on.
@@ -26,7 +33,7 @@
 import * as THREE from 'three';
 import { mergeSite, siteLevel, groundObstacle, groundDeck } from './structuresData.js';
 
-const LIT = ['stone', 'fibre', 'earth', 'paint'];
+const LIT = ['stone', 'fibre', 'earth', 'paint'];        // (these take and throw the sun's shadows)
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol;
@@ -46,7 +53,7 @@ uniform vec4 uOpen;
 uniform vec3 uStoneMean;
 uniform vec4 uCourse;
 uniform vec2 uGrain, uJoint;       // (uGrain: how far the texture may darken or lighten the colour, per material)
-uniform float uLayer, uTile, uBlock, uSunComp, uFill;
+uniform float uLayer, uTile, uBlock, uSunComp, uFill, uCave;
 varying vec4 vCol;
 varying vec3 vObj;
 varying vec3 vObjN;
@@ -78,6 +85,13 @@ vec3 mnC = pow(vCol.rgb, vec3(2.2));                   // (kits store sRGB)
 diffuseColor.rgb = mnC;
 `;
 const FRAG_LIGHT = /* glsl */`
+#ifdef MN_CAVE
+{
+  // under the ground: neither sky nor sun; the colour is the rock as its lamps show it
+  reflectedLight.directDiffuse = vec3(0.0);
+  reflectedLight.indirectDiffuse = diffuseColor.rgb * uCave;
+}
+#else
 {
   // the island's large shadows (a mountain's), as the open sky gives them; the sun's shadow map does the near ones
   float mnShade = texture2D(tOpen, (vWXZ - uOpen.xy) * uOpen.zw).r;
@@ -85,17 +99,19 @@ const FRAG_LIGHT = /* glsl */`
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
 }
+#endif
 `;
 
 /**
- * Stone, fibre or paint: lit by the scene, shaded by the island. `kind`: 'stone' (textured: stone and fibre both)
- * or 'paint'. `U`: the uniforms every structure shares, `own`: this material's (its texture layer, its grain).
+ * Stone, fibre or paint: lit by the scene, shaded by the island. `kind`: 'stone' (textured: stone and fibre both),
+ * 'paint', or 'cave' (textured as stone, lit by nothing). `U`: the uniforms every structure shares, `own`: this
+ * material's (its texture layer, its grain).
  */
 function litMaterial(kind, U, own) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U, own);
-    const def = `#define MN_${kind.toUpperCase()}\n`;
+    const def = kind === 'cave' ? '#define MN_STONE\n#define MN_CAVE\n' : `#define MN_${kind.toUpperCase()}\n`;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
@@ -104,7 +120,7 @@ function litMaterial(kind, U, own) {
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-structure-2-${kind}`;      // (one program a kind: the kits differ in uniforms only)
+  mat.customProgramCacheKey = () => `matanui-structure-3-${kind}`;      // (one program a kind: the kits differ in uniforms only)
   return mat;
 }
 
@@ -177,7 +193,7 @@ export function createStructures(o) {
     uOpen: { value: new THREE.Vector4(rg.x0 - rg.cell / 2, rg.z0 - rg.cell / 2, 1 / (rg.nx * rg.cell), 1 / (rg.nz * rg.cell)) },
     uTile: { value: 1 / cfg.stoneTile },
     uCourse: { value: new THREE.Vector4(...cfg.course) }, uJoint: { value: new THREE.Vector2(cfg.joint[0], cfg.joint[1]) }, uBlock: { value: cfg.block },
-    uSunComp: { value: 1 }, uFill: { value: cfg.fill },
+    uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uCave: { value: cfg.caveLight },
     uTime: { value: 0 }, uGlow: { value: cfg.glow }, uHalo: { value: cfg.halo }, uSway: { value: cfg.sway }, uFlicker: { value: new THREE.Vector2(cfg.flicker[0], cfg.flicker[1]) },
   };
   // materials: stone, fibre and earth per kit (each its own ground texture), the rest shared
@@ -189,12 +205,12 @@ export function createStructures(o) {
     const key = `${what}:${kit}`;
     if (!textured.has(key)) {
       const layer = layerOf(cfg[what][kit] || cfg[what].default), mean = o.means[layer];
-      textured.set(key, litMaterial('stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
+      textured.set(key, litMaterial(what === 'cave' ? 'cave' : 'stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
     }
     return textured.get(key);
   };
   const materialOf = (name, kit) => (name === 'stone' ? texturedOf('stone', kit, cfg.grain) : name === 'fibre' ? texturedOf('fibre', kit, cfg.fibreGrain)
-    : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'paint' ? paint : name === 'halo' ? halo : glow);
+    : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'cave' ? texturedOf('cave', kit, cfg.caveGrain) : name === 'paint' ? paint : name === 'halo' ? halo : glow);
 
   const stats = { sites: data.sites.length, drawn: 0, triangles: 0, built: 0, obstacles: 0, decks: 0 };
 
@@ -203,6 +219,10 @@ export function createStructures(o) {
     for (const ob of s.obstacles || []) { ground.addObstacle(groundObstacle(ob, ground.terrain(ob.x, ob.z))); stats.obstacles++; }
     for (const d of s.decks || []) { ground.addDeck(groundDeck(d)); stats.decks++; }
   }
+
+  // the lamps under the ground: [x, y, z, reach] each (what lights a body down there: lightAt)
+  const lamps = [];
+  for (const s of data.sites) for (const l of s.lights || []) lamps.push(l);
 
   // ---- the sites ----
   const sites = data.sites.map((s) => {
@@ -265,18 +285,40 @@ export function createStructures(o) {
    * @param {number} dt seconds
    * @param {{x:number, z:number}} at the viewer
    * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
+   * @param {boolean} [inCave] the viewer stands in a cave
+   * @param {boolean} [deep] ... so deep that nothing of the open air is seen
    */
-  function update(dt, at, sunComp) {
+  function update(dt, at, sunComp, inCave = false, deep = false) {
     U.uTime.value += dt;
     U.uSunComp.value = sunComp;
     let drawn = 0, triangles = 0;
     for (const site of sites) {
-      const d = Math.max(0, Math.hypot(at.x - site.def.at[0], at.z - site.def.at[1]) - site.def.radius);
+      const cave = site.def.cave;
+      // (a cavern is made ready while the viewer is near one of its mouths, and shown once he is under the ground)
+      let d = Math.max(0, Math.hypot(at.x - site.def.at[0], at.z - site.def.at[1]) - site.def.radius);
+      for (const m of site.def.mouths || []) d = Math.min(d, Math.hypot(at.x - m[0], at.z - m[1]));
       const level = siteLevel(d, cfg, site.level);
       if (level !== site.level) { if (level < 0) { clear(site); site.level = -1; } else build(site, level); }
-      if (site.level >= 0) { drawn++; triangles += site.triangles; }
+      site.holder.visible = cave === 'deep' ? inCave : cave === 'mouth' ? true : !deep;
+      if (site.level >= 0 && site.holder.visible) { drawn++; triangles += site.triangles; }
     }
     stats.drawn = drawn; stats.triangles = triangles;
+  }
+
+  /**
+   * How much lamp light reaches (x, y, z) under the ground, 0..1: each lamp gives its full light beside it and
+   * none at its reach; together no more than 1.
+   */
+  function lightAt(x, y, z) {
+    let sum = 0;
+    for (let i = 0; i < lamps.length; i++) {
+      const l = lamps[i], dx = x - l[0], dy = y - l[1], dz = z - l[2], d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= l[3] * l[3]) continue;
+      const k = 1 - Math.sqrt(d2) / l[3];
+      sum += k * k;
+      if (sum >= 1) return 1;
+    }
+    return sum;
   }
 
   function dispose() {
@@ -286,5 +328,5 @@ export function createStructures(o) {
     open.dispose();
   }
 
-  return { group, stats, uniforms: U, sites, update, dispose };
+  return { group, stats, uniforms: U, sites, update, lightAt, dispose };
 }

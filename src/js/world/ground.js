@@ -50,6 +50,16 @@ export function deckTop(d, x, z) {
       const u = lx / d.hx, v = lz / d.hz;              // a crowned floor: highest at its middle, level with its rim all round
       return y + d.crown * (1 - u * u) * (1 - v * v);
     }
+    case 'poly': {                                   // a level floor of any outline: inside by the even-odd rule
+      if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) return NaN;
+      const p = d.outline;
+      let inside = false;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const zi = p[i][1], zj = p[j][1];
+        if ((zi > z) !== (zj > z) && x < (p[j][0] - p[i][0]) * (z - zi) / (zj - zi) + p[i][0]) inside = !inside;
+      }
+      return inside ? d.top : NaN;
+    }
     case 'span': {                                   // a straight stretch of a path, round-ended
       const ex = d.bx - d.ax, ez = d.bz - d.az, l2 = ex * ex + ez * ez;
       const raw = l2 > 1e-9 ? ((x - d.ax) * ex + (z - d.az) * ez) / l2 : 0;
@@ -82,6 +92,7 @@ export class Ground {
     /** The frame's time step (the slide down steep ground needs it; the map sets it). */
     this.dt = 1 / 60;
     this.decks = [];
+    this.caves = false;       // whether any deck is a cave's floor (`under`)
     this.obstacles = [];
     const F = this.field, b = this.c.bucket;
     this.cols = Math.ceil((F.x1 - F.x0) / b) + 1;
@@ -115,9 +126,14 @@ export class Ground {
    *   { shape: 'box', x, z, hx, hz, yaw, top, rise?, crown? }   half sizes; `rise`: its top climbs by this from its -z to
    *                                                     its +z end; `crown`: its floor swells by this toward its middle
    *   { shape: 'path', points: [{x, y, z}, ...], width }  a bridge, a ramp, a walkway: straight stretches, round joints
+   *   { shape: 'poly', outline: [[x, z], ...], top }      a level floor of any outline (a cavern's)
    * `rail: true`: no step off it that would be a drop (bodies leave it only where other ground adjoins).
    * `thick`: how deep its body is below its top (a bridge's slab: bodies pass under it); default solid to the
    * ground, so its sides are walls to anyone who cannot step onto it.
+   * `under: true`: a cave's floor, lying UNDER the open ground. To a body whose feet are below its `roof` (m over
+   * the floor; default 8) it is the ground, and the open ground over it does not exist: where the floor ends the
+   * rock begins, so a cave needs no walls of its own. To a body above its roof it is not there. `dark` (0..1)
+   * rides with it: how far from daylight someone standing on it is.
    * @returns the deck(s) as stored
    */
   addDeck(d) {
@@ -125,7 +141,8 @@ export class Ground {
       const out = [];
       for (let i = 0; i + 1 < d.points.length; i++) {
         const a = d.points[i], b = d.points[i + 1];
-        out.push(this.addDeck({ shape: 'span', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, half: d.width / 2, rail: d.rail, thick: d.thick, id: d.id }));
+        out.push(this.addDeck({ shape: 'span', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, half: d.width / 2, rail: d.rail, thick: d.thick, id: d.id,
+          under: d.under, roof: d.roof, dark: d.dark }));
       }
       // each stretch knows the one before it and the one after: their lengths, and how far they climb (deckTop)
       const len = (k) => Math.hypot(k.bx - k.ax, k.bz - k.az);
@@ -137,8 +154,15 @@ export class Ground {
     }
     const k = { rail: false, id: null, ...d };
     if (k.thick === undefined) k.thick = Infinity;
+    k.under = !!k.under;
+    if (k.under) { if (k.roof === undefined) k.roof = 8; if (k.dark === undefined) k.dark = 1; this.caves = true; }
     let x0, z0, x1, z1;
     if (k.shape === 'disc') { x0 = k.x - k.r; x1 = k.x + k.r; z0 = k.z - k.r; z1 = k.z + k.r; }
+    else if (k.shape === 'poly') {
+      x0 = z0 = Infinity; x1 = z1 = -Infinity;
+      for (const q of k.outline) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      k.x0 = x0; k.x1 = x1; k.z0 = z0; k.z1 = z1;
+    }
     else if (k.shape === 'box') {
       k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); k.rise = k.rise || 0;
       const r = Math.hypot(k.hx, k.hz);
@@ -181,11 +205,12 @@ export class Ground {
    * Without `y`: for a body at the focus's height.
    */
   height(x, z, y = this.focusY) {
-    let h = this.field.height(x, z);
     const cell = this._cell(this.deckCells, x, z);
+    if (cell && this.caves) { const c = this._cave(cell, x, z, y); if (c) return deckTop(c, x, z); }
+    let h = this.field.height(x, z);
     if (cell) {
       const lim = y + this.c.stepUp;
-      for (let i = 0; i < cell.length; i++) { const t = deckTop(cell[i], x, z); if (t === t && t <= lim && t > h) h = t; }
+      for (let i = 0; i < cell.length; i++) { const d = cell[i]; if (d.under) continue; const t = deckTop(d, x, z); if (t === t && t <= lim && t > h) h = t; }
     }
     return h;
   }
@@ -194,9 +219,32 @@ export class Ground {
   deckUnder(x, z, y = this.focusY) {
     const cell = this._cell(this.deckCells, x, z);
     if (!cell) return null;
+    if (this.caves) { const c = this._cave(cell, x, z, y); if (c) return c; }
     let h = this.field.height(x, z), best = null;
     const lim = y + this.c.stepUp;
-    for (let i = 0; i < cell.length; i++) { const t = deckTop(cell[i], x, z); if (t === t && t <= lim && t > h) { h = t; best = cell[i]; } }
+    for (let i = 0; i < cell.length; i++) { const d = cell[i]; if (d.under) continue; const t = deckTop(d, x, z); if (t === t && t <= lim && t > h) { h = t; best = d; } }
+    return best;
+  }
+
+  /**
+   * The cave a body at (x, z) with its feet at `y` is in: the `under` deck that is its floor there (no more than a
+   * step above its feet, its roof over them), or null (the open air, or rock).
+   */
+  caveAt(x, z, y = this.focusY) {
+    if (!this.caves) return null;
+    const cell = this._cell(this.deckCells, x, z);
+    return cell ? this._cave(cell, x, z, y) : null;
+  }
+
+  _cave(cell, x, z, y) {
+    let best = null, h = -Infinity;
+    const lim = y + this.c.stepUp;
+    for (let i = 0; i < cell.length; i++) {
+      const d = cell[i];
+      if (!d.under) continue;
+      const t = deckTop(d, x, z);
+      if (t === t && t <= lim && y < t + d.roof && t > h) { h = t; best = d; }
+    }
     return best;
   }
 
@@ -206,8 +254,9 @@ export class Ground {
    */
   fluidAt(x, z, y = this.focusY, out = this._f) {
     const F = this.field;
-    const ground = this.height(x, z, y);
     out.kind = FLUID.NONE; out.level = 0; out.depth = 0;
+    if (this.caves && this.caveAt(x, z, y)) return out;              // (a cave is dry whatever lies on the ground over it)
+    const ground = this.height(x, z, y);
     if (!F.inside(x, z)) { out.kind = FLUID.SEA; out.depth = Math.max(0, -ground); return out; }
     const p = F.index(x, z), k = this.fluid[p];
     if (k) { out.kind = k; out.level = this.level[p]; out.depth = out.level - ground; } else if (ground < 0) { out.kind = FLUID.SEA; out.depth = -ground; }
@@ -235,6 +284,7 @@ export class Ground {
     if (cell) {
       // the side of a deck too high to step onto, unless the body passes under it
       for (let i = 0; i < cell.length; i++) {
+        if (cell[i].under) continue;                                 // (a cave's floor is no side to anything)
         const t = deckTop(cell[i], x, z);
         if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return true;
       }

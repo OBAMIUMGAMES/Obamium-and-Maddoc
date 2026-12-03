@@ -125,16 +125,22 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
   group.add(sun);
   group.add(sun.target);
 
-  let sunScale = 1, dark = 0, t = 0;
+  let sunScale = 1, dark = 0, lamp = 0, t = 0;
+  const ug = cfg.underground, lampSky = rgb(ug.sky), lampGround = rgb(ug.ground);
+  const mix = (a, b, k, c) => a[c] + (b[c] - a[c]) * k;
   const apply = () => {
     U.uZenith.value.fromArray(now.zenith); U.uHorizon.value.fromArray(now.horizon);
     U.uSunColor.value.fromArray(now.sun); U.uCloudLit.value.fromArray(now.cloudLit); U.uCloudDark.value.fromArray(now.cloudDark);
     U.uCover.value = now.cover; U.uGlow.value = 1 - dark;
     fog.color.setRGB(now.horizon[0] * (1 - dark), now.horizon[1] * (1 - dark), now.horizon[2] * (1 - dark), THREE.SRGBColorSpace);
-    fog.far = cfg.fogReach / Math.max(1e-6, now.density);
-    hemi.color.setRGB(now.skyLight[0], now.skyLight[1], now.skyLight[2], THREE.SRGBColorSpace);
-    hemi.groundColor.setRGB(now.groundLight[0], now.groundLight[1], now.groundLight[2], THREE.SRGBColorSpace);
-    hemi.intensity = now.ambientPower * (1 - dark * cfg.underground.ambientCut);
+    // (a cave's air ends in darkness a short way off)
+    const openFar = cfg.fogReach / Math.max(1e-6, now.density);
+    fog.far = openFar + (ug.fogFar - openFar) * dark * dark;
+    // under the ground the sky's light gives way to the lamps': warm from above, earth-dark from below, and
+    // stronger the nearer a lamp stands (`lamp`, 0..1)
+    hemi.color.setRGB(mix(now.skyLight, lampSky, dark, 0), mix(now.skyLight, lampSky, dark, 1), mix(now.skyLight, lampSky, dark, 2), THREE.SRGBColorSpace);
+    hemi.groundColor.setRGB(mix(now.groundLight, lampGround, dark, 0), mix(now.groundLight, lampGround, dark, 1), mix(now.groundLight, lampGround, dark, 2), THREE.SRGBColorSpace);
+    hemi.intensity = now.ambientPower * (1 - dark * ug.ambientCut) * (1 + dark * ug.lampGain * lamp);
     sun.color.setRGB(now.sun[0], now.sun[1], now.sun[2], THREE.SRGBColorSpace);
     sun.intensity = now.sunPower * sunScale * (1 - dark);
   };
@@ -153,6 +159,8 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
      * which carries the baked shadow itself, undoes that.
      */
     get sunCompensation() { return 1 / (sunScale * (1 - dark) || 1e-3); },
+    /** How far from daylight the viewer is right now, 0..1 (eased toward what `update` was last given). */
+    get dark() { return dark; },
     /**
      * @param {number} dt
      * @param {{x:number, y:number, z:number}} focus the viewer
@@ -160,8 +168,9 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
      * @param {number} shade 0..1: how much of the sun reaches the viewer through the island's baked shadows
      * @param {number} [under] 0..1: how far underground the viewer is (no sun, no sky light)
      * @param {boolean} [snap] no easing (a new place: the loading screen)
+     * @param {number} [lampLight] 0..1: how much lamp light reaches the viewer there (under the ground only)
      */
-    update(dt, focus, weights, shade = 1, under = 0, snap = false) {
+    update(dt, focus, weights, shade = 1, under = 0, snap = false, lampLight = 0) {
       t += dt;
       U.uTime.value = t;
       blendAir(airs, weights, rest, target);
@@ -171,6 +180,8 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
       const want = cfg.shadeFloor + (1 - cfg.shadeFloor) * shade;
       sunScale += (want - sunScale) * (snap ? 1 : Math.min(1, dt * 2.5));
       dark += (under - dark) * (snap ? 1 : Math.min(1, dt * 2));
+      if (Math.abs(under - dark) < 0.004) dark = under;              // (it arrives: eased alone it never would)
+      lamp += (lampLight - lamp) * (snap ? 1 : Math.min(1, dt * 4));
       apply();
       // the shadow map follows the viewer, snapped to its own texels (no shimmer as he walks)
       const texel = (cfg.shadow.half * 2) / cfg.shadow.size;

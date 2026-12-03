@@ -51,6 +51,10 @@ varying vec3 vMat;
 varying vec3 vBary;
 varying vec3 vWPos;
 varying vec3 vWNrm;
+#if MN_HOLES > 0
+uniform vec4 uHole[MN_HOLES];      // a cave mouth's opening in the ground: its middle (x, z), cos and sin of its turn
+uniform vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and the height under which the ground is cut away
+#endif
 
 vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
   vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
@@ -61,6 +65,14 @@ vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
 }
 `;
 const FRAG_COLOR = /* glsl */`
+#if MN_HOLES > 0
+// a cave's mouth: the ground inside the porch, below its roof, is not there (structures.js builds what is)
+for (int mnH = 0; mnH < MN_HOLES; mnH++) {
+  vec2 mnD = vWPos.xz - uHole[mnH].xy;
+  vec2 mnL = vec2(mnD.x * uHole[mnH].z - mnD.y * uHole[mnH].w, mnD.x * uHole[mnH].w + mnD.y * uHole[mnH].z);
+  if (abs(mnL.x) < uHoleBox[mnH].x && abs(mnL.y) < uHoleBox[mnH].y && vWPos.y < uHoleBox[mnH].z) discard;
+}
+#endif
 vec3 mnN = normalize(vWNrm);
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
 vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
@@ -140,6 +152,9 @@ const FRAG_LIGHT = /* glsl */`
  * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
  *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
  *   of the sun the ground under it was baked without
+ * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
+ *   away for a cave's mouth: boxes turned as the layout turns its pieces (structuresData.js placePoint), the
+ *   ground inside them gone below `top`
  */
 export function createTerrainMaterial(o) {
   const g = o.grid, c = o.canopy;
@@ -160,6 +175,11 @@ export function createTerrainMaterial(o) {
     uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
     uFill: { value: o.fill ?? 0.12 },
   };
+  const holes = o.holes || [];
+  if (holes.length) {
+    uniforms.uHole = { value: holes.map((q) => new THREE.Vector4(q.x, q.z, Math.cos(q.yaw || 0), Math.sin(q.yaw || 0))) };
+    uniforms.uHoleBox = { value: holes.map((q) => new THREE.Vector3(q.hx, q.hz, q.top)) };
+  }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -167,12 +187,12 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_HOLES ${holes.length}\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-4-${o.means.length}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-5-${o.means.length}-${holes.length}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

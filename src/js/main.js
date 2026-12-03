@@ -1879,6 +1879,7 @@ function stepGame(dt, inp) {
   const floor = Math.max(G.map.cameraFloor(tx, tz), G.map.cameraFloor((tx + p.pos.x) / 2, (tz + p.pos.z) / 2));
   G.camLift += (Math.max(0, floor - ty) - G.camLift) * Math.min(1, dt * 5);
   ty += G.camLift;
+  if (G.map.cameraCeiling) ty = Math.min(ty, G.map.cameraCeiling(tx, tz));   // (under a cave's roof)
   camPos.set(tx, ty, tz);
   // the gameplay camera is smoothed on its own; a scripted shot is blended over it (no snaps in or out)
   G.gameCam.lerp(camPos, Math.min(1, dt * cfg.camera.followLerp + (dt === 0 ? 0 : 0.02)));
