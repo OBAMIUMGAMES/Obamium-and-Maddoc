@@ -42,6 +42,9 @@ uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
 uniform float uSunComp;  // undoes the dimming of the scene's sun where the viewer stands in baked shadow (atmosphere.js)
 uniform vec3 uMean[MN_LAYERS];   // each material's mean colour (linear)
+uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
+uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
+uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
 uniform vec2 uFar;       // metres from the viewer: where the far-view colour begins to take over, and where it has
 uniform float uFill;     // how much of the sun's light still reaches ground in baked shadow, bounced (0..1)
 varying vec3 vMat;
@@ -100,8 +103,14 @@ if (mnFar < 0.999) {
   vec3 mnNear = mnTex.rgb * clamp(mnMacro / max(mnMean, vec3(0.003)), 0.4, 2.5);
   mnCol = vec4(mix(mnNear, mnMacro, mnFar), mnTex.a);
 }
-diffuseColor.rgb = mnCol.rgb;
 float mnShade = mnSrf.a;
+if (mnFar > 0.001) {
+  // far away the ground under trees is their canopy, in the open sky's light
+  vec4 mnCan = texture2D(tCanopy, (vWPos.xz - uCanopy.xy) * uCanopy.zw);
+  mnCol.rgb = mix(mnCol.rgb, pow(mnCan.rgb / max(mnCan.a, 0.004), vec3(2.2)), mnCan.a * uCanopyK.x * mnFar);
+  mnShade = mix(mnShade, min(1.0, mnShade / max(1.0 - uCanopyK.y * mnCan.a, 0.25)), mnFar);
+}
+diffuseColor.rgb = mnCol.rgb;
 float mnHeight = mnCol.a;
 `;
 const FRAG_NORMAL = /* glsl */`
@@ -128,10 +137,18 @@ const FRAG_LIGHT = /* glsl */`
  * @param {number} [o.tileMeters] metres per repeat of the material textures
  * @param {number[]} [o.far] metres: where the far-view colour begins to replace the textures, and where it has
  * @param {number} [o.fill] how much of the sun's light reaches ground in baked shadow, bounced (0..1)
+ * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
+ *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
+ *   of the sun the ground under it was baked without
  */
 export function createTerrainMaterial(o) {
-  const g = o.grid;
+  const g = o.grid, c = o.canopy;
+  let none = null;
+  if (!c) { none = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); none.needsUpdate = true; }
   const uniforms = {
+    tCanopy: { value: c ? c.texture : none },
+    uCanopy: { value: c ? new THREE.Vector4(c.grid.x0 - c.grid.cell / 2, c.grid.z0 - c.grid.cell / 2, 1 / (c.grid.nx * c.grid.cell), 1 / (c.grid.nz * c.grid.cell)) : new THREE.Vector4(0, 0, 1, 1) },
+    uCanopyK: { value: new THREE.Vector2(c ? c.cover : 0, c ? c.shade : 0) },
     tLayers: { value: o.layers },
     tSurface: { value: o.surface },
     uSurf: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
@@ -155,7 +172,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-3-${o.means.length}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-4-${o.means.length}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

@@ -10,8 +10,18 @@ step (`../06_scatter.py`) places the models; the game draws them (`src/js/world/
 ## The contract
 
 - Metres, +Y up, the model's origin where it meets the ground (a little of it below, so it sits on a slope).
-- A model is three nodes, `<model>__lod0`, `__lod1`, `__lod2`: the same thing at three levels of detail, made
-  from the same seed with fewer parts (never by decimation).
+- A model is four nodes, `<model>__lod0` .. `__lod3`: the same thing at four levels of detail, made from the
+  same seed with fewer parts (never by decimation). How the game uses them (`CONFIG.matanui.props`):
+
+  | level | what it is | drawn as |
+  |---|---|---|
+  | `lod0` | everything: every limb, leaf and facet | a GPU instance, while the thing looks large (within about 1.5 x its own size) |
+  | `lod1` | the same shape with a third of the parts | a GPU instance, to about 6 x its own size |
+  | `lod2` | its masses only: a trunk, three lumps of crown, a faceted stone | merged with its neighbours into one mesh a block, to 220 m |
+  | `lod3` | what it is at a few pixels' height: a dozen faces | merged likewise, to 400 m |
+
+  A plant (`kind` plant) has no `lod3`: it is never drawn that far. Beyond 400 m a tree is not drawn by itself
+  at all: the game lays one sheet over a block's trees, from their places, heights and crown colours.
 - One mesh per node, one primitive per material. The material's NAME picks the game's shader:
 
   | name | colour | COLOR_0 |
@@ -24,8 +34,12 @@ step (`../06_scatter.py`) places the models; the game draws them (`src/js/world/
 - COLOR_0 is stored as sRGB (the game decodes it). Baked occlusion is painted into it by the kit script
   (`kitlib.py`: darker at the foot, in hollows, inside a crown).
 - Triangle budgets per level (`kitlib.BUDGET`; `save()` fails a kit that breaks one):
-  rock 800 / 220 / 48, spire 1300 / 360 / 64, tree 1600 / 420 / 48, giant 2600 / 700 / 64, plant 320 / 90 / 24.
-- The coarsest level is what the far ring merges, thousands at a time: keep it to a silhouette.
+  rock 800 / 220 / 48 / 12, spire 1300 / 360 / 64 / 24, tree 1600 / 420 / 48 / 16, giant 2600 / 700 / 64 / 32,
+  plant 320 / 90 / 24 / none.
+- The two coarse levels are merged thousands at a time: keep them to a silhouette, closed underneath (they are
+  seen from below on a slope), dark low down and light on top (`kitlib.crown_far`, `spike`, `lump`).
+- A crown is several masses (one over the fork, one at each limb's end), not one dome: it is what makes a tree
+  read as a tree from any distance, and the leaves only break its outline.
 - No textures of their own: a kit adds only geometry to the game's download.
 
 ## What a kit may claim

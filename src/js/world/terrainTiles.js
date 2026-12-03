@@ -143,6 +143,7 @@ export class TerrainTiles {
    * @param {number[]} [o.split] split distances per level (m)
    * @param {number} [o.levels]
    * @param {number} [o.seaFloor] tiles wholly below this height are open sea: never built
+   * @param {number} [o.poolMax] how many freed tile geometries are kept for reuse (the rest are released)
    */
   constructor(o) {
     this.field = o.field;
@@ -155,6 +156,7 @@ export class TerrainTiles {
     this.group.name = 'terrain';
     this.tiles = new Map();        // key -> record
     this.pool = [];                // geometries to reuse
+    this.poolMax = o.poolMax ?? 48;
     this.queue = [];
     this.stats = { built: 0, shown: 0, live: 0, buildMs: 0 };
     this.frame = 0;
@@ -204,7 +206,12 @@ export class TerrainTiles {
   }
 
   free(t) {
-    if (t.mesh) { this.group.remove(t.mesh); this.pool.push(t.mesh.geometry); t.mesh = null; }
+    if (t.mesh) {
+      this.group.remove(t.mesh);
+      // (kept for the next tile, up to a point: after a long jump twice the usual number of tiles is live for a moment)
+      if (this.pool.length < this.poolMax) this.pool.push(t.mesh.geometry); else t.mesh.geometry.dispose();
+      t.mesh = null;
+    }
     this.tiles.delete(this.key(t.level, t.ix, t.iz));
   }
 

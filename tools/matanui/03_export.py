@@ -32,7 +32,9 @@ H_MIN, H_STEP = -40.0, 0.02          # metres: uint16 covers -40 .. 1270 m
 REGION_CELL = 24.0                   # metres between region-weight samples
 STAND_REACH = 450.0                  # how far from a landmark its standing place may be (m)
 SPREAD = 2                           # samples a fluid's surface is carried past its edge
-CANOPY_DARK, CANOPY_SHADE = 0.3, 0.45  # how much closed canopy darkens the ground's colour, and dims its sun
+# under closed canopy: how much darker the ground is and how much of the sun it loses; and, seen from far away,
+# how much of the ground's colour is the crowns' own (step 6's canopy colour, which the game lays over the far view)
+CANOPY_DARK, CANOPY_SHADE, CANOPY_COVER = 0.3, 0.5, 0.85
 
 
 def quantise(h):
@@ -73,20 +75,24 @@ def main():
     fq[fluid == 0] = 0
     fq.astype('<u2').tofile(f'{out}/fluidh.bin')
 
-    # region weights on a coarse grid
-    step = int(REGION_CELL / W.CELL)
-    rw = np.stack([T[f'w_{r}'][::step, ::step] for r in L.REGION_ORDER])
-    coarse_shade = F.blur(S['shade'].astype(np.float64) / 255.0, REGION_CELL * 0.75)[::step, ::step]
-    np.clip(np.round(np.concatenate([rw, coarse_shade[None]]) * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
-
-    # under the trees the ground is darker and less of the sun reaches it (step 6's canopy), in the far view too
-    macro, shade = S['macro'].astype(np.float64), S['shade'].astype(np.float64)
-    props = None
+    # what stands on the island (step 6), if it has been placed: its canopy
+    props, canopy, canopy_rgb = None, np.zeros(S['shade'].shape), np.zeros(S['shade'].shape + (3,))
     if os.path.exists(f'{W.OUT}/props.json'):
         props = json.load(open(f'{W.OUT}/props.json'))
-        canopy = np.load(f'{W.OUT}/props.npz')['canopy'].astype(np.float64)
-        macro = macro * (1 - CANOPY_DARK * canopy)[..., None]
-        shade = shade * (1 - CANOPY_SHADE * canopy)
+        npz = np.load(f'{W.OUT}/props.npz')
+        canopy, canopy_rgb = npz['canopy'].astype(np.float64), npz['canopy_rgb'].astype(np.float64)
+
+    # region weights on a coarse grid, and what rides with them: the island's baked shade as the open sky gives it
+    # (without the trees' own), and the canopy from above: its colour times its cover, and its cover
+    step = int(REGION_CELL / W.CELL)
+    coarse = lambda a: F.blur(a, REGION_CELL * 0.75)[::step, ::step]
+    rw = np.stack([T[f'w_{r}'][::step, ::step] for r in L.REGION_ORDER])
+    ride = [coarse(S['shade'].astype(np.float64) / 255.0)] + [coarse(canopy_rgb[..., c] / 255.0 * canopy) for c in range(3)] + [coarse(canopy)]
+    np.clip(np.round(np.concatenate([rw, np.stack(ride)]) * 255), 0, 255).astype(np.uint8).tofile(f'{out}/regions.bin')
+
+    # under the trees the ground is darker and less of the sun reaches it
+    macro = S['macro'].astype(np.float64) * (1 - CANOPY_DARK * canopy)[..., None]
+    shade = S['shade'].astype(np.float64) * (1 - CANOPY_SHADE * canopy)
     rgba = np.dstack([np.round(macro), np.round(shade)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
 
@@ -127,9 +133,9 @@ def main():
         'height': {'min': H_MIN, 'step': H_STEP, 'max': round(float(h.max()), 2)},
         'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W, 'grow': round(W.GROW, 4)},
         'sun': [round(float(v), 5) for v in S['sun']],
-        'surface': {'rgb': 'macro'},
+        'surface': {'rgb': 'macro', 'canopyShade': CANOPY_SHADE, 'canopyCover': CANOPY_COVER},
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
-        'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade']},
+        'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},
         'landmarks': [landmark(m) for m in L.LANDMARKS],
         'sites': {k: site(k, v) for k, v in L.SITES.items()},
         'routes': placed['routes'],

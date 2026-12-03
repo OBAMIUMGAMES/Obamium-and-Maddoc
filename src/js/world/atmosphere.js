@@ -144,6 +144,8 @@ export function createAtmosphere({ sun: sunDir, regions, cfg }) {
     group, fog, sun, hemi, sky,
     /** The blended air right now (the water and the terrain read the horizon, the zenith and the sun from it). */
     get air() { return now; },
+    /** The air of a place by its region weights, wherever the viewer is (what is lit once, far away, is lit with it). */
+    airAt(weights, out = {}) { return blendAir(airs, weights, rest, out); },
     get sunDir() { return dir; },
     /**
      * What the terrain multiplies its sunlight by: the scene's sun dims where the viewer stands in the island's

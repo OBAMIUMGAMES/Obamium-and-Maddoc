@@ -15,6 +15,6 @@ for i, (im, f) in enumerate(zip(ims, files)):
     x, y = (i % cols) * w, (i // cols) * h
     sheet.paste(im, (x, y))
     draw.rectangle([x, y, x + 10 + 8 * len(f), y + 18], fill=(0, 0, 0))
-    draw.text((x + 5, y + 3), f[:-4] + '   lod 0 | 1 | 2   (post: 3.6 m)', fill=(255, 255, 0))
+    draw.text((x + 5, y + 3), f[:-4] + '   lod 0 | 1 | 2 | 3   (post: 3.6 m)', fill=(255, 255, 0))
 sheet.save(folder + '.png')
 print(folder + '.png', sheet.size)

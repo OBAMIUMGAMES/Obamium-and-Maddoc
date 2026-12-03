@@ -90,7 +90,7 @@ RIVERS = {
     # the stream of Kini-Nui's valley, west along the foot of the snow massif to the inlet on the west coast
     # (`fall`: where along it, 0..1, it drops over a ledge, and by how many metres: the waterfall near the temple)
     'kini': {'name': None, 'pts': [(436, 616), (408, 630), (378, 632), (336, 626), (296, 612), (262, 598), (236, 594)],
-             'width_mu': 3.75, 'head': 59.2, 'fall': (0.3, 15.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 60 m)
+             'width_mu': 3.75, 'head': 59.2, 'fall': (0.37, 15.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 60 m)
     # the stream on the floor of Tiro Canyon, out into Naho Bay's north-west corner (`along`: it follows the
     # canyon's own line from that fraction of its length on; `pts`: from the canyon's end to the shore)
     'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_mu': 3.1, 'ev': 'map'},

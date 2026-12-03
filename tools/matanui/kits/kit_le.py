@@ -16,7 +16,7 @@ No species is described: the mix and every proportion here is this project's int
 import numpy as np
 
 import shapes as S
-from kitlib import bark, leaves, blade, rosette, dome, save
+from kitlib import bark, leaves, blade, rosette, crown_far, spike, save
 
 SEED = 2001
 BARK = np.array([0.40, 0.295, 0.17])
@@ -49,18 +49,26 @@ def crowned(seed, bole, girth, limbs, limb_len, leaf, clusters, buttress=0.0, vi
             d = S.unit(path[j + 1] - path[j]) + rng.normal(size=3) * 0.6 + S.UP * 0.3
             twigs.append(S.limb(rng, path[j], d, limb_len * rng.uniform(0.35, 0.55), 3, wander=0.4, lift=0.2))
     crown_c = top + S.UP * limb_len * (0.25 if flat else 0.5)
+    # the crown's masses: one over the fork, one at the end of every limb (centre, radius, height)
+    lobes = [(crown_c + S.UP * limb_len * (0.08 if flat else 0.2), limb_len * (0.74 if flat else 0.62), limb_len * (0.42 if flat else 0.74))]
+    for path in arms:
+        lobes.append((path[-1] * 0.9 + crown_c * 0.1 + S.UP * limb_len * 0.06, limb_len * (0.5 if flat else 0.46) * rng.uniform(0.85, 1.15), limb_len * (0.34 if flat else 0.52) * rng.uniform(0.85, 1.15)))
+    body = (colours[0] * 0.8, colours[0] * 0.5 + colours[1] * 0.5)          # the masses: darker than the leaves standing out of them
     levels = []
     for lod in range(3):
         parts, blades = [], []
-        keep = [np.arange(len(trunk)), np.arange(0, len(trunk), 2 if buttress else 3), np.array([0, len(trunk) - 1])][lod]
+        keep = [np.arange(len(trunk)), np.arange(0, len(trunk), 3 if buttress else 4), np.array([0, len(trunk) - 1])][lod]
         if lod < 2 and keep[-1] != len(trunk) - 1:
             keep = np.append(keep, len(trunk) - 1)
-        v, f, uv = S.tube(trunk[keep], radius[keep], ((12 if buttress else 8), (7 if buttress else 5), 4)[lod], profile if lod < 2 else None, closed_top=False, v_per_m=0.25)
+        tp, tr = trunk[keep], radius[keep]
+        if lod == 2:                                                   # (no limbs at this level: the trunk runs on into the crown)
+            tp, tr = np.vstack([tp, lobes[0][0][None]]), np.append(tr, tr[-1] * 0.5)
+        v, f, uv = S.tube(tp, tr, ((12 if buttress else 8), (7 if buttress else 5), 4)[lod], profile if lod < 2 else None, closed_top=False, v_per_m=0.25)
         parts.append(bark(v, f, uv, BARK, np.random.default_rng(seed + 3), foot=bole * 0.12 + 0.8, dark=0.62))
         if lod < 2:
             for a, path in enumerate(arms):
-                pk = np.arange(len(path)) if lod == 0 else np.array([0, 3, len(path) - 1])
-                v, f, uv = S.tube(path[pk], np.linspace(girth * 0.42, girth * 0.1, len(pk)), (6, 4)[lod], v_per_m=0.25)
+                pk = np.arange(len(path)) if lod == 0 else np.array([0, len(path) - 1])
+                v, f, uv = S.tube(path[pk], np.linspace(girth * 0.42, girth * 0.1, len(pk)), (6, 3)[lod], closed_top=(lod == 0), v_per_m=0.25)
                 parts.append(bark(v, f, uv, BARK_DARK, np.random.default_rng(seed + 10 + a), foot=-1, dark=1))
             if lod == 0:
                 for a, path in enumerate(twigs):
@@ -69,11 +77,12 @@ def crowned(seed, bole, girth, limbs, limb_len, leaf, clusters, buttress=0.0, vi
             r2 = np.random.default_rng(seed + 7)                       # the same leaves at both levels, fewer of them
             ends = [p[-1] for p in arms] + [p[-1] for p in twigs] + [p[3] for p in arms]
             dirs = [p[-1] - p[-2] for p in arms] + [p[-1] - p[-2] for p in twigs] + [S.UP for _ in arms]
-            # the crown's mass: a dark body of foliage inside, the leaves standing out of it all round
-            inner = (colours[0] * 0.7, colours[0] * 1.25)
-            blades.append(dome(r2, crown_c - S.UP * limb_len * 0.05, limb_len * (0.95 if flat else 0.78), limb_len * (0.42 if flat else 0.72), inner, (8, 6)[lod]))
+            # the crown's masses: bodies of foliage, the leaves standing out of them all round
+            r6 = np.random.default_rng(seed + 6)
+            for c, r, hgt in lobes:
+                blades.append(crown_far(r6, c, r, hgt, body, (6, 5)[lod], shoulder=(lod == 0)))
             for e, d in list(zip(ends, dirs))[: (len(ends), limbs * 2)[lod]]:
-                n = (clusters, max(4, clusters // 2))[lod]
+                n = (max(4, round(clusters * 0.65)), max(3, clusters // 3))[lod]      # (the masses carry the crown: the leaves only break its outline)
                 blades += rosette(r2, e, S.unit(d) + S.UP * 0.5, n, leaf * (1, 1.25)[lod], leaf * 0.5 * (1, 1.25)[lod], colours, droop=0.3, detail=(2, 1)[lod])
             for _ in range(vines if lod == 0 else vines // 2):         # vines hanging from the limbs
                 path = arms[int(r2.integers(0, len(arms)))]
@@ -82,11 +91,24 @@ def crowned(seed, bole, girth, limbs, limb_len, leaf, clusters, buttress=0.0, vi
                 pts = np.array([p0, p0 - S.UP * drop * 0.5 + r2.normal(size=3) * 0.3, p0 - S.UP * drop + r2.normal(size=3) * 0.5])
                 sv, sf, _ = S.strip(pts, [0.16, 0.2, 0.05], facing=r2.normal(size=3))
                 blades.append((sv, sf, np.repeat(VINE[0][None], len(sv), 0) * r2.uniform(0.8, 1.2), np.clip((p0[1] - sv[:, 1]) / drop, 0, 1)))
-        else:
+        else:                                                          # three masses: the middle one and two opposite limbs', swollen to close the crown
             r2 = np.random.default_rng(seed + 8)
-            blades.append(dome(r2, crown_c, limb_len * (1.15 if flat else 0.95), limb_len * (0.5 if flat else 0.9), colours, 6))
+            far_col = (colours[0] * 0.9, colours[0] * 0.42 + colours[1] * 0.58)
+            for (c, r, hgt), k in ((lobes[0], 1.3), (lobes[1], 1.45), (lobes[1 + limbs // 2], 1.45)):
+                blades.append(crown_far(r2, c, r * k, hgt * k * 0.9, far_col, 6 if buttress else 5, shoulder=False))
         parts.append(leaves(blades, crown_c))
         levels.append(parts)
+    # from afar: the crown as one low lump on a tapering trunk (a giant's trunk keeps its flared foot)
+    r3 = np.random.default_rng(seed + 9)
+    far = []
+    if buttress:
+        v, f, uv = S.tube(trunk[[0, 4]], [radius[0] * 1.7, radius[4] * 1.2], 3, closed_top=False, v_per_m=0.25)
+        far += [bark(v, f, uv, BARK, np.random.default_rng(seed + 3), foot=bole * 0.12 + 0.8, dark=0.62), spike(trunk[4], lobes[0][0], radius[4] * 1.2, BARK, 3, dark=1.0)]
+    else:
+        far.append(spike(trunk[0], lobes[0][0], radius[0] * 1.5, BARK, 3, dark=0.62))
+    far_col = (colours[0] * 0.9, colours[0] * 0.42 + colours[1] * 0.58)
+    far.append(leaves([crown_far(r3, crown_c + S.UP * limb_len * 0.1, limb_len * (1.25 if flat else 1.08), limb_len * (0.6 if flat else 0.95), far_col, 5, shoulder=bool(buttress))], crown_c))
+    levels.append(far)
     return levels
 
 
@@ -128,6 +150,15 @@ def palm(seed, height):
                 from kitlib import paint
                 parts.append(paint(fv, ff, FRUIT))
         levels.append(parts)
+    # from afar: the trunk as a spike, five fronds as plain hanging blades
+    far, blades = [spike(trunk[0], top, 0.3, np.array([0.47, 0.39, 0.25]), 3, dark=0.7)], []
+    for path in fronds[::2][:5]:
+        d = path[-1] - top
+        side = S.unit(np.cross(d, S.UP)) * 0.85
+        tip, midp = top + d * 1.05, top + d * 0.45 + S.UP * 0.5
+        blades.append((np.array([top, midp - side, tip, midp + side]), [(0, 1, 2), (0, 2, 3)], np.array([LEAF_PALE[0], (LEAF_PALE[0] + LEAF_PALE[1]) / 2, LEAF_PALE[1] * 0.9, (LEAF_PALE[0] + LEAF_PALE[1]) / 2]), np.zeros(4)))
+    far.append(leaves(blades, top))
+    levels.append(far)
     return levels
 
 

@@ -13,8 +13,9 @@ from glb import Part, write_glb
 HERE = os.path.dirname(os.path.abspath(__file__))
 KITS = os.path.normpath(os.path.join(HERE, '../../../assets/world/kits'))
 
-# triangle budgets per level of detail, by what a model is (README.md)
-BUDGET = {'rock': (800, 220, 48), 'spire': (1300, 360, 64), 'tree': (1600, 420, 48), 'giant': (2600, 700, 64), 'plant': (320, 90, 24)}
+# triangle budgets per level of detail, by what a model is (README.md). The fourth level is what stands in the
+# far ring, hundreds of metres off, a handful of pixels tall: a plant has none (it is not drawn that far).
+BUDGET = {'rock': (800, 220, 48, 12), 'spire': (1300, 360, 64, 24), 'tree': (1600, 420, 48, 16), 'giant': (2600, 700, 64, 32), 'plant': (320, 90, 24, 0)}
 
 
 def smoothstep(a, b, x):
@@ -129,22 +130,79 @@ def dome(rng, centre, radius, height, colours, sides=6):
     return v, f, col, np.zeros(len(v))
 
 
+def crown_far(rng, centre, radius, height, colours, sides=6, shoulder=True):
+    """
+    A crown seen from far away: a closed, faceted lump, widest low down, dark underneath and lightest on top
+    (material 'leaf', no sway). With `shoulder` it is domed (4 x sides triangles); without, a low double cone
+    (2 x sides): what a tree is at a few pixels' height. Returns a `leaves` blade.
+    """
+    centre = np.asarray(centre, float)
+    c0, c1 = np.asarray(colours[0], float), np.asarray(colours[1], float)
+    tone = lambda k: c0 * (1 - k) + c1 * k
+    ang = np.linspace(0, 2 * np.pi, sides, endpoint=False) + rng.uniform(0, 6.28)
+    wide = radius * rng.uniform(0.84, 1.12, sides)
+    eq = np.stack([np.cos(ang) * wide, rng.uniform(-0.1, 0.06, sides) * height, np.sin(ang) * wide], 1)
+    v, col, f = [eq], [np.repeat(tone(0.22)[None], sides, 0)], []
+    n = sides
+    if shoulder:
+        a2 = ang + np.pi / sides
+        sh = np.stack([np.cos(a2) * wide * 0.62, np.full(sides, 0.42 * height) + rng.uniform(-0.06, 0.06, sides) * height, np.sin(a2) * wide * 0.62], 1)
+        v.append(sh); col.append(np.repeat(tone(0.5)[None], sides, 0))
+        for j in range(sides):
+            k = (j + 1) % sides
+            f += [(j, sides + j, k), (k, sides + j, sides + k)]
+        n = 2 * sides
+    top, bottom = n, n + 1
+    v.append(np.array([[rng.uniform(-0.1, 0.1) * radius, (0.72 if shoulder else 0.6) * height, rng.uniform(-0.1, 0.1) * radius], [0, -0.3 * height, 0]]))
+    col.append(np.array([tone(0.68), c0 * 0.5]))
+    rim = n - sides                                                  # the ring the top fan closes
+    for j in range(sides):
+        k = (j + 1) % sides
+        f += [(rim + j, top, rim + k), (k, bottom, j)]
+    col = np.vstack(col) * rng.uniform(0.92, 1.08, (len(np.vstack(v)), 1))
+    return np.vstack(v) + centre, f, col, np.zeros(len(col))
+
+
+def spike(foot, tip, radius, colour, sides=3, rng=None, dark=0.6):
+    """A trunk or a bare limb seen from far away: `sides` triangles from a ring at `foot` to a point at `tip` (material 'bark')."""
+    foot, tip = np.asarray(foot, float), np.asarray(tip, float)
+    axis = S.unit(tip - foot)
+    a = S.unit(np.cross(axis, [0.31, 0.2, 0.93])); b = np.cross(axis, a)
+    ang = np.linspace(0, 2 * np.pi, sides, endpoint=False) + (rng.uniform(0, 6.28) if rng is not None else 0.0)
+    ring = foot + (np.cos(ang)[:, None] * a + np.sin(ang)[:, None] * b) * radius
+    v = np.vstack([ring, tip[None]])
+    f = np.array([(j, sides, (j + 1) % sides) for j in range(sides)])
+    uv = np.vstack([np.stack([ang / (2 * np.pi), np.zeros(sides)], 1), [[0.5, np.linalg.norm(tip - foot) * 0.25]]])
+    col = np.asarray(colour, float)[None, :] * np.concatenate([np.full(sides, dark), [1.0]])[:, None]
+    return Part('bark', v, S.vertex_normals(v, f), col, uv, f)
+
+
+def lump(rng, radii, points=6, at=(0, 0, 0)):
+    """A rock seen from far away: the hull of a few points on its ellipsoid, flat-faced (8 to 12 triangles)."""
+    v, f = S.rock(rng, radii, points, 1, 0, 0, 0)
+    return v + np.asarray(at, float), f
+
+
 def save(kit, models):
     """
-    Write assets/world/kits/<kit>.glb. `models`: [(name, kind, [lod0 parts], [lod1 parts], [lod2 parts], extras)].
-    Prints each model's triangles per level and size, and fails on a broken budget.
+    Write assets/world/kits/<kit>.glb. `models`: [(name, kind, [lod0 parts], [lod1 parts], [lod2 parts], [lod3 parts], extras)]
+    (lod3: the far level; None or empty for what is never drawn far). Prints each model's triangles per level and
+    size, and fails on a broken budget.
     """
     nodes, ok = [], True
-    print(f'{"model":<16}{"lod0":>6}{"lod1":>6}{"lod2":>6}   width x height x depth (m)')
-    for name, kind, l0, l1, l2, extras in models:
-        tris = [sum(p.triangles for p in l) for l in (l0, l1, l2)]
-        pos = np.vstack([p.pos for p in l0])
+    print(f'{"model":<16}{"lod0":>6}{"lod1":>6}{"lod2":>6}{"lod3":>6}   width x height x depth (m)')
+    for name, kind, *levels, extras in models:
+        assert len(levels) == 4, f'{name}: four levels of detail'
+        levels = [l or [] for l in levels]
+        tris = [sum(p.triangles for p in l) for l in levels]
+        pos = np.vstack([p.pos for p in levels[0]])
         size = pos.max(0) - pos.min(0)
         over = [t > b for t, b in zip(tris, BUDGET[kind])]
         ok &= not any(over)
-        print(f'{name:<16}{tris[0]:>6}{tris[1]:>6}{tris[2]:>6}   {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f}' + ('   OVER BUDGET' if any(over) else ''))
-        for i, parts in enumerate((l0, l1, l2)):
-            nodes.append({'name': f'{name}__lod{i}', 'parts': parts, 'extras': dict(extras or {}, kind=kind) if i == 0 else None})
+        print(f'{name:<16}{tris[0]:>6}{tris[1]:>6}{tris[2]:>6}{tris[3]:>6}   {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f}' + ('   OVER BUDGET' if any(over) else ''))
+        for i, parts in enumerate(levels):
+            if parts:
+                nodes.append({'name': f'{name}__lod{i}', 'parts': parts, 'extras': dict(extras or {}, kind=kind) if i == 0 else None})
     os.makedirs(KITS, exist_ok=True)
     path = os.path.join(KITS, f'{kit}.glb')
     size = write_glb(path, nodes)

@@ -837,20 +837,30 @@ export const CONFIG = {
       },
     },
     // what stands on the ground: rocks, trees, large plants (src/js/world/props.js; placed by tools/matanui/06_scatter.py,
-    // modelled by tools/matanui/kits). `near`: within near[1] m each is a GPU instance of its model, the finest level
-    // of detail to near[0] m; large plants are drawn to `plants` m; the instances are refilled every `refresh` m the
-    // viewer moves, at most `capacity` of one model per level. Beyond, to `far` m, blocks of `block` x `block` cells
-    // are one merged mesh each (kept until `keep` x far away), cut away `overlap` m inside the near ring's edge and
-    // lit once with `farLight` [ambient, sun]. Trunks and rocks within `solid` m stop bodies. `stoneTile`: metres per
-    // repeat of a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`:
-    // the stone a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the
-    // ground texture that gives a trunk its grain, by model or kit; `shade`: the instances' range of brightness;
-    // `sway`: metres the wind moves a leaf.
+    // modelled by tools/matanui/kits). How a thing is drawn follows how large it looks: its span (m across) against
+    // its distance. `detail`: [metres per metre of span, at least, at most] to which it is a GPU instance at its
+    // finest level (`fine`) and at its middle one (`near`); only what the camera can face is filled in (its view and
+    // `wedge` degrees to either side, and everything within `always` m), again when it has moved `refresh` m or
+    // turned out of that. Beyond, merged blocks of `block` cells a side: the kits' third level to `mid` m, their
+    // fourth to `far[0]` m; from there to `far[1]` m no tree by itself but one `sheet` a block over its trees (a
+    // grid of `cell` m raised to the crowns: `edge` of a tree's height at its crown's rim; the points `jitter` of
+    // a cell off the grid; `skirt`: how dark the sheet is where it comes down to the ground). Blocks are kept
+    // until `keep` x their ring's reach away; a thing is drawn as far as `reach` m per metre of span; rings
+    // overlap by `overlap` m and their edges are dithered over `band` m; lit once, as the scene's lights would
+    // light them where they stand, times `farLight` [sky and ground, sun].
+    // Trunks and rocks within `solid` m stop bodies. `stoneTile`: metres per repeat of
+    // a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
+    // a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the ground
+    // texture that gives a trunk its grain, by model or kit; `shade`: the instances' range of brightness;
+    // `leafHue`: how much warmer or cooler one plant's leaves are than the next's (red, blue); `crown`: metres up a
+    // model between which the ground's shade (the trees' own included) gives way to the open sky's; `sway`: metres
+    // the wind moves a leaf.
     props: {
-      near: [48, 140], plants: 60, refresh: 6, overlap: 10, capacity: [192, 1024],
-      far: 1700, keep: 1.25, block: 4, farLight: [0.5, 0.72],
+      detail: { fine: [1.5, 10, 36], near: [6, 60, 240] },
+      wedge: 25, always: 36, refresh: 6,
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, overlap: 10, band: [12, 18], farLight: [1, 1],
       solid: 150,
-      stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12],
+      stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
     },

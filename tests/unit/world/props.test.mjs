@@ -1,7 +1,7 @@
 // What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey } from '../../../src/js/world/propsData.js';
+import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -174,4 +174,84 @@ test('the far ring holds every block near the viewer and keeps what it built whi
   const before = new Set(r.have);
   const moved = settle(120, -90, r.have);                              // (a short walk: nothing built before is dropped)
   for (const key of before) assert.ok(moved.have.has(key), 'a short walk dropped a block');
+});
+
+// How a thing is drawn follows how large it looks: its span (metres across) against its distance.
+const DETAIL = { fine: [2.2, 10, 45], near: [6, 60, 240] };
+
+test('a reach is the span times its metres per metre, kept within its bounds', () => {
+  assert.equal(reachOf(10, [6, 60, 240]), 60);
+  assert.equal(reachOf(20, [6, 60, 240]), 120);
+  assert.equal(reachOf(50, [6, 60, 240]), 240);
+});
+
+test('near the camera a thing is drawn at its finest level, further at the middle one, beyond its reach not as an instance', () => {
+  const tree = 12.7, boulder = 2, giant = 40;
+  assert.equal(nearLevel(20, tree, DETAIL), 0);
+  assert.equal(nearLevel(40, tree, DETAIL), 1);
+  assert.equal(nearLevel(80, tree, DETAIL), -1);
+  assert.equal(nearLevel(8, boulder, DETAIL), 0);
+  assert.equal(nearLevel(12, boulder, DETAIL), 1, 'a small stone leaves its finest level a few steps away');
+  assert.equal(nearLevel(61, boulder, DETAIL), -1);
+  assert.equal(nearLevel(44, giant, DETAIL), 0);
+  assert.equal(nearLevel(200, giant, DETAIL), 1, 'a giant keeps its limbs and leaves where a small tree is long a lump');
+  assert.equal(nearLevel(241, giant, DETAIL), -1);
+});
+
+test('the view wedge holds what the camera can face, what is close by, and what reaches in from its edge', () => {
+  const half = 70 * Math.PI / 180, see = viewWedge(0, 1, half, 45);          // looking along +z
+  assert.ok(see(0, 100, 0), 'straight ahead');
+  assert.ok(!see(0, -100, 0), 'straight behind');
+  assert.ok(see(0, -30, 0), 'behind, but close by (its shadow may fall into view)');
+  assert.ok(see(Math.sin(half - 0.05) * 100, Math.cos(half - 0.05) * 100, 0), 'just inside the edge');
+  assert.ok(!see(Math.sin(half + 0.2) * 100, Math.cos(half + 0.2) * 100, 0), 'outside the edge');
+  assert.ok(see(Math.sin(half + 0.2) * 100, Math.cos(half + 0.2) * 100, 25), 'outside the edge, but 25 m wide: its crown reaches in');
+  const left = viewWedge(-1, 0, half, 45);                                   // looking along -x
+  assert.ok(left(-80, 10, 0) && !left(80, 10, 0));
+  assert.ok(viewWedge(0, 1, Math.PI, 45)(0, -500, 0), 'a wedge of the whole circle holds everything');
+  const wide = viewWedge(0, 1, 2.2, 0);                                      // wider than a half circle
+  assert.ok(wide(100, -10, 0) && !wide(0, -100, 0));
+});
+
+test('a span is stored in a byte in quarter metres', () => {
+  assert.equal(spanCode(12.7) * SPAN_STEP, 12.75);
+  assert.equal(spanCode(0.1), 1, 'never nothing');
+  assert.equal(spanCode(500), 255);
+});
+
+test('the most instances of a model within a square of cells is found over the whole island', () => {
+  const list = [];
+  for (let i = 0; i < 5; i++) list.push({ x: -100 + i, z: -100, model: 1, scale: 0, yaw: 0, shade: 0, hue: 0 });      // cell (0, 1)
+  for (let i = 0; i < 3; i++) list.push({ x: -40 + i, z: -100, model: 1, scale: 0, yaw: 0, shade: 0, hue: 0 });       // cell (1, 1)
+  list.push({ x: 100, z: 150, model: 1, scale: 0, yaw: 0, shade: 0, hue: 0 }, { x: -100, z: -100, model: 0, scale: 0, yaw: 0, shade: 0, hue: 0 });
+  const store = parseProps(propsFile(list), META, GRID);
+  assert.equal(mostWithin(store, 1, 0), 5, 'in one cell');
+  assert.equal(mostWithin(store, 1, 1), 8, 'in a cell and its neighbours');
+  assert.equal(mostWithin(store, 1, 9), 9, 'a square larger than the island: all of them');
+  assert.equal(mostWithin(store, 0, 1), 1);
+});
+
+test('a ring that begins far out builds no block near the viewer, and drops the ones he walks up to', () => {
+  const { store, block } = RING, bw = block * store.cell, inner = 800, reach = 1700, keep = 2125, slack = 120;
+  const have = new Set();
+  for (let n = 0; n < 2000; n++) {
+    const want = nextBlock(store, block, 0, 0, reach, (i, k) => have.has(blockKey(i, k)), inner);
+    if (!want) break;
+    have.add(blockKey(want[0], want[1]));
+  }
+  assert.ok(have.size > 20);
+  for (const key of have) {
+    const i = key % 4096, k = Math.floor(key / 4096), d = Math.hypot(store.x0 + (i + 0.5) * bw, store.z0 + (k + 0.5) * bw);
+    assert.ok(d >= inner - bw - 1e-6 && d <= reach + bw + 1e-6, `block ${i},${k} at ${d.toFixed(0)} m`);
+    assert.ok(!blockStale(store, block, i, k, 0, 0, keep, inner, slack), 'a block just built is kept');
+  }
+  // every block the ring's own distances can show is there: from `inner` out to `reach`
+  for (let k = 0; k < Math.ceil(store.rows / block); k++) for (let i = 0; i < Math.ceil(store.cols / block); i++) {
+    const d = Math.hypot(store.x0 + (i + 0.5) * bw, store.z0 + (k + 0.5) * bw);
+    if (d >= inner && d <= reach) assert.ok(have.has(blockKey(i, k)), `block ${i},${k} at ${d.toFixed(0)} m is missing`);
+  }
+  // walked up to: a block now 300 m away is dropped (the nearer ring draws that ground)
+  const [i, k] = [...have].map((key) => [key % 4096, Math.floor(key / 4096)])[0];
+  const cx = store.x0 + (i + 0.5) * bw, cz = store.z0 + (k + 0.5) * bw;
+  assert.ok(blockStale(store, block, i, k, cx + 300, cz, keep, inner, slack));
 });

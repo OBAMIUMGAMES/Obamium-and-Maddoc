@@ -11,7 +11,7 @@ Kit `ta`: what stands in Ta-Wahi's Charred Forest. Nothing alive (world bible 6.
 import numpy as np
 
 import shapes as S
-from kitlib import bark, save
+from kitlib import bark, spike, save
 
 SEED = 2001
 CHAR = np.array([0.105, 0.098, 0.098])        # charcoal
@@ -48,6 +48,14 @@ def tree(seed, height, lean, stubs):
             v, f, uv = S.tube(path[pk], rr, (5, 3, 3)[lod], v_per_m=0.5)
             parts.append(bark(v, f, uv, CHAR, np.random.default_rng(seed + 9 + j), foot=-1, dark=1.0))
         levels.append(parts)
+    # from afar: the trunk in two tapering lengths and its two longest limbs, each a few faces
+    mid = len(trunk) // 2
+    v, f, uv = S.tube(trunk[[0, mid]], [radius[0] * 1.25, radius[mid] * 1.5], 3, closed_top=False, v_per_m=0.5)
+    far = [bark(v, f, uv, CHAR + (ASH - CHAR) * 0.25, np.random.default_rng(seed + 5), foot=1.2, dark=0.6),
+           spike(trunk[mid], trunk[-1], radius[mid] * 1.5, CHAR, 3, dark=1.0)]
+    for path, r in sorted(limbs, key=lambda l: -np.linalg.norm(l[0][-1] - l[0][0]))[:2]:
+        far.append(spike(path[0], path[-1], r * 1.7, CHAR, 3, dark=1.0))
+    levels.append(far)
     return levels
 
 
@@ -61,6 +69,7 @@ def log(seed):
         keep = [np.arange(len(path)), np.array([0, 2, 4, 6]), np.array([0, 6])][lod]
         v, f, uv = S.tube(path[keep], radius[keep], (8, 5, 3)[lod], v_per_m=0.5)
         levels.append([bark(v, f, uv, CHAR + (ASH - CHAR) * 0.35, np.random.default_rng(seed + 1), foot=0.25, dark=0.6)])
+    levels.append(levels[2])                                                  # (already six faces; it is left out long before the far ring's edge)
     return levels
 
 
@@ -78,6 +87,7 @@ def stump(seed):
         v[len(v) - 1 - (sides + 1) + sides] = v[len(v) - 1 - (sides + 1)]            # (the doubled seam vertex stays closed)
         v[-1, 1] = 0.7
         levels.append([bark(v, f, uv, CHAR, np.random.default_rng(seed + 1), foot=0.4, dark=0.6)])
+    levels.append([spike((0, -0.3, 0), (0.06, 0.9, 0.0), 0.5, CHAR, 4, dark=0.6)])
     return levels
 
 

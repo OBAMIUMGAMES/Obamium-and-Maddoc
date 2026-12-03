@@ -56,7 +56,7 @@ export function buildFluidGeometry(world, kind, block) {
     const sx = (a + 1 < w && surf[q + 1] === surf[q + 1] ? surf[q + 1] : y) - (a > 0 && surf[q - 1] === surf[q - 1] ? surf[q - 1] : y);
     const sz = (b + 1 < d && surf[q + w] === surf[q + w] ? surf[q + w] : y) - (b > 0 && surf[q - w] === surf[q - w] ? surf[q - w] : y);
     const g = Math.hypot(sx, sz) / (2 * F.cell), l = Math.hypot(sx, sz) || 1;
-    const speed = Math.min(1, g * 12);                  // 0 on a lake .. 1 from a slope of about 8 %
+    const speed = Math.min(2, g * 12);                  // 0 on a lake, 1 on a slope of about 8 %, 2 from twice that (white water)
     flow.push((-sx / l) * speed, (-sz / l) * speed);
     if (y < min) min = y; if (y > max) max = y;
     return (id[q] = pos.length / 3 - 1);
@@ -129,7 +129,7 @@ void main() {
   float n = texture2D(tNoise, vWorld.xz * 0.21 + uTime * vec2(0.02, -0.015) - drift * 0.21).r;
   float lap = sin(uTime * 0.9 + n * 6.0) * 0.5 + 0.5;
   float foam = smoothstep(0.14 + lap * 0.12, 0.0, depth + (n - 0.5) * 0.1) * step(0.0, depth);   // (a line at the shore, not the whole shallows)
-  foam = max(foam, smoothstep(0.55, 1.0, length(vFlow)) * smoothstep(0.35, 0.75, n + 0.25));
+  foam = max(foam, smoothstep(1.15, 1.95, length(vFlow)) * smoothstep(0.42, 0.8, n + 0.2));   // (only where it really tumbles: a brook on a hillside is not all froth)
   col = mix(col, uFoam * (0.5 + 0.5 * shade), foam * 0.85);
   // (the edge fades in over the first hand of depth: the shoreline is soft, whatever the ground's triangles do under it)
   float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0) * smoothstep(0.0, 0.11, depth);
@@ -152,7 +152,8 @@ void main() {
   if (vDepth < -0.05) discard;
   // the crust creeps downhill: two copies of the pattern half a cycle apart, cross-faded, so it never smears
   vec2 uv = vWorld.xz * 0.045;
-  vec2 f = vFlow * 0.9 + vec2(0.012, 0.007);
+  vec2 flow = vFlow / max(1.0, length(vFlow));          // (lava creeps: past a slope of 8 % it runs no faster)
+  vec2 f = flow * 0.9 + vec2(0.012, 0.007);
   float ph = fract(uTime * 0.05), ph2 = fract(uTime * 0.05 + 0.5);
   vec4 a = texture2D(tNoise, uv - f * ph * 3.0);
   vec4 b = texture2D(tNoise, uv - f * ph2 * 3.0 + 0.37);
@@ -161,8 +162,8 @@ void main() {
   float fine = mix(texture2D(tNoise, uv * 3.7 - f * ph * 9.0).b, texture2D(tNoise, uv * 3.7 - f * ph2 * 9.0 + 0.61).b, w);
   float slow = texture2D(tNoise, uv * 0.23 + uTime * 0.002).a;
   // hot where the plates part: the pattern's ridges, wider where the lava runs fast and where it wells up
-  float heat = smoothstep(0.13 + 0.1 * slow, 0.0, abs(plates - 0.5) - 0.03 * length(vFlow)) ;
-  heat = clamp(heat + (fine - 0.5) * 0.35 + (slow - 0.5) * 0.5 + length(vFlow) * 0.25, 0.0, 1.0);
+  float heat = smoothstep(0.13 + 0.1 * slow, 0.0, abs(plates - 0.5) - 0.03 * length(flow)) ;
+  heat = clamp(heat + (fine - 0.5) * 0.35 + (slow - 0.5) * 0.5 + length(flow) * 0.25, 0.0, 1.0);
   heat *= 0.85 + 0.15 * sin(uTime * 1.3 + slow * 12.0);
   vec3 col = mix(uCrust * (0.7 + 0.6 * fine), uGlow, smoothstep(0.25, 0.7, heat));
   col = mix(col, uCore, smoothstep(0.72, 1.0, heat));

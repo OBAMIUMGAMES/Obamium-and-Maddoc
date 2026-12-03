@@ -43,7 +43,20 @@ export function buildMataNui(world, cfg, assets = {}) {
   const L = assets.layers || placeholderLayers(meta.materials, 128);
   const layers = layerTexture(L.data, L.size, L.count, Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
   const means = layerMeans(L.data, L.size, L.count).map((c) => new THREE.Vector3(c[0], c[1], c[2]));
-  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill });
+  // what rides with the region weights on their coarse grid: the open sky's shade, the canopy from above
+  const rg = world.regions.grid, rn = rg.nx * rg.nz, extras = meta.regions.extra || [];
+  const riding = (name) => { const i = extras.indexOf(name); return i < 0 ? -1 : world.regions.order.length + i; };
+  let canopy = null;
+  const canopyChannel = riding('canopy');
+  if (canopyChannel >= 0 && world.regions.bytes.length >= (canopyChannel + 1) * rn) {
+    const px = new Uint8Array(rn * 4), from = ['canopyR', 'canopyG', 'canopyB', 'canopy'].map(riding);
+    for (let c = 0; c < 4; c++) for (let i = 0; i < rn; i++) px[i * 4 + c] = world.regions.bytes[from[c] * rn + i];
+    const texture = new THREE.DataTexture(px, rg.nx, rg.nz, THREE.RGBAFormat);
+    texture.magFilter = texture.minFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    canopy = { texture, grid: rg, cover: meta.surface.canopyCover ?? 0.85, shade: meta.surface.canopyShade ?? 0.5 };
+  }
+  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, canopy });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -56,7 +69,17 @@ export function buildMataNui(world, cfg, assets = {}) {
   let props = null;
   if (assets.props && meta.props) {
     const kits = new Map(Object.entries(assets.kits || {}).map(([name, bytes]) => [name, parseKit(bytes)]));
-    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun: meta.sun, cfg: cfg.props });
+    // the light of a place, as the scene's own lights would give it there (what is lit once, far away, matches what is lit live)
+    const airW = world.regions.order.map(() => 0), airOut = {};
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const air = (x, z) => {
+      world.regionWeights(x, z, airW);
+      const a = atmosphere.airAt(airW, airOut);
+      return { sun: a.sun.map((v) => lin(v) * a.sunPower / Math.PI), sky: a.skyLight.map((v) => lin(v) * a.ambientPower / Math.PI), ground: a.groundLight.map((v) => lin(v) * a.ambientPower / Math.PI) };
+    };
+    const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : () => 0;
+    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun: meta.sun, cfg: cfg.props,
+      air, canopyAt, canopyShade: canopy ? canopy.shade : 0 });
     group.add(props.group);
   }
 
@@ -122,6 +145,8 @@ export function buildMataNui(world, cfg, assets = {}) {
     get start() { return start(); },
     showcase: null,
     activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
+    /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
+    beforeRender(camera) { if (props) props.view(camera); },
     deactivate() { group.visible = false; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
@@ -212,7 +237,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); layers.dispose(); material.dispose(); },
+    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

@@ -1,6 +1,6 @@
 """
 Pictures of a kit, rendered by Blender's Workbench from the kit file itself (so they also prove the file loads):
-one picture per model, its three levels of detail side by side with a 3.6 m post (the height of the game's
+one picture per model, its four levels of detail side by side with a 3.6 m post (the height of the game's
 tallest common fighter) for scale.
 
     blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/rocks.glb tools/matanui/out/kit-rocks
@@ -42,7 +42,7 @@ post = bpy.context.object
 bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, 0))
 
 for name in models:
-    lods = [objs.get(f'{name}__lod{i}') for i in range(3)]
+    lods = [objs.get(f'{name}__lod{i}') for i in range(4)]
     wide = max(max(o.dimensions.x, o.dimensions.y) for o in lods if o)
     tall = max(o.dimensions.z for o in lods if o)
     step = wide * 1.12 + 0.8
@@ -51,9 +51,9 @@ for name in models:
             o.hide_render = False
             o.location = Vector((i * step, 0, 0))
     post.location = Vector((-step * 0.5 - 0.6, 0, 1.8))
-    span = step * 3 + 1.5
+    span = step * 4 + 1.5
     cam.data.ortho_scale = max(span, (tall + 1.0) * 900 / 520) * 1.06
-    centre = Vector((step - step * 0.25 - 0.3, 0, max(tall, 3.6) * 0.5))
+    centre = Vector((step * 1.5 - step * 0.25 - 0.3, 0, max(tall, 3.6) * 0.5))
     cam.location = centre + Vector((0.3, -1.0, 0.22)).normalized() * 600
     cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
     s.render.filepath = os.path.join(out_dir, f'{name}.png')

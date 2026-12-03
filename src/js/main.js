@@ -1904,6 +1904,7 @@ function frame() {
 /** Draw the frame: the arena, or a cinematic's separate scene (the planet); then its screen-space passes. */
 function renderFrame() {
   const v = ultimates.view();
+  if (!v && G.map && G.map.beforeRender) G.map.beforeRender(camera);
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
   if (ultimates.active) ultimates.postRender(renderer);
 }

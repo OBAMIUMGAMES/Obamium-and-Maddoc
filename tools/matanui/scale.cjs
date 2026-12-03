@@ -28,8 +28,12 @@ const SHOTS = [
     eye: [48, 9, -196], target: [0, 8, 0], stage: 'village', fog: 20000, playerAt: [42, -176],
   },
   {
-    name: 'scale-04-trees', at: [-634, 720], note: 'Le-Wahi: a giant of 48.8 m and an ordinary tree of 18.4 m (sizes from the scatter data), the two fighters and the 10 m pole between them',
-    eye: [24, 5, 30], target: [-3, 13, -2], stage: 'pair',
+    name: 'scale-04-trees', at: [-227, 887], note: 'Le-Wahi, on the way from Kini-Nui to Le-Koro: a giant of 44.8 m (at -237, 886) with an ordinary tree of 22.1 m beside it (sizes from the scatter data); the two fighters, the villager and the 10 m pole at its foot',
+    eye: [-8.6, 4, -53.4], target: [-8, 19, 0], stage: 'pair',
+  },
+  {
+    name: 'scale-04b-at-the-giants-foot', at: [-227, 887], note: 'the same giant from 20 m: its buttressed foot against the fighters',
+    eye: [12, 3.2, -16], target: [-6, 6.5, 1], stage: 'pair',
   },
   {
     name: 'scale-05-po-koro-building-ground', site: 'po_koro', note: 'Po-Koro\'s ground from above: the line is 250 x 200 m; the same dwellings and figures at its middle',
@@ -37,7 +41,7 @@ const SHOTS = [
   },
   {
     name: 'scale-06-kini-nui-ground', site: 'kini_nui', note: 'Kini-Nui\'s ground: the line is 120 x 120 m',
-    eye: [-100, 70, 120], target: [0, 0, 0], stage: 'village', fog: 20000,
+    eye: [-60, 135, 95], target: [0, 0, 0], stage: 'village', fog: 20000,
   },
   {
     name: 'scale-07-ko-koro-ground', site: 'ko_koro', note: 'Ko-Koro\'s ground in its hollow: the line is 180 x 150 m',

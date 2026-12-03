@@ -10,7 +10,7 @@ Kit `ko`: Ko-Wahi's trees.
 import numpy as np
 
 import shapes as S
-from kitlib import bark, paint, save
+from kitlib import bark, paint, spike, save
 
 SEED = 2001
 SNOW = np.array([0.90, 0.93, 0.97])
@@ -48,6 +48,16 @@ def conifer(seed, height, spread, tiers):
             if lod < 2:
                 parts.append(paint(v, under, np.where(rim[:, None], NEEDLE, NEEDLE_DARK)))
         levels.append(parts)
+    # from afar: one snowy cone over a dark underside, on a stub of trunk
+    sides = 5
+    ang = np.linspace(0, 2 * np.pi, sides, endpoint=False) + phases[0]
+    wide = spread * 0.9 * (1 + 0.12 * np.cos(ang * 2 + phases[1]))
+    rim = np.stack([np.cos(ang) * wide, np.full(sides, 1.15), np.sin(ang) * wide], 1)
+    v = np.vstack([rim, [[lean[0] * height, height, lean[1] * height], [0, 1.6, 0]]])
+    up = np.array([(j, sides, (j + 1) % sides) for j in range(sides)])
+    under = np.array([((j + 1) % sides, sides + 1, j) for j in range(sides)])
+    snow = np.vstack([np.repeat((SNOW_SHADE * 0.62 + NEEDLE * 0.38)[None], sides, 0), [SNOW, NEEDLE_DARK]])
+    levels.append([spike((0, -0.3, 0), (0, 1.7, 0), 0.26, TRUNK, 3, dark=0.6), paint(v, up, snow), paint(v, under, np.repeat(NEEDLE_DARK[None], sides + 2, 0))])
     return levels
 
 

@@ -76,35 +76,100 @@ function blockDistance2(store, block, i, k, x, z) {
 }
 
 /**
- * The block of cells the far ring should build next: the nearest one it lacks among those whose centre is within
- * `reach` m (and a block's width) of (x, z). The same measure as `blockStale`, on a shorter radius: a block that is
- * built is never one that is dropped at once.
+ * The block of cells a merged ring should build next: the nearest one it lacks among those whose centre is within
+ * `reach` m (and a block's width) of (x, z), and, for a ring that begins `inner` m out, not nearer than that (less
+ * a block's width). The same measure as `blockStale`, on a tighter band: a block that is built is never one that is
+ * dropped at once.
  * @param {object} store the placed instances (parseProps)
  * @param {number} block cells along a block's side
  * @param {number} reach how far the ring reaches, m
  * @param {(i:number, k:number) => boolean} has whether the ring already has block (i, k)
+ * @param {number} [inner] where the ring begins, m
  * @returns {[number, number]|null} the block's column and row, or null when the ring is complete
  */
-export function nextBlock(store, block, x, z, reach, has) {
+export function nextBlock(store, block, x, z, reach, has, inner = 0) {
   const bw = block * store.cell;
-  const i0 = Math.max(0, Math.floor((x - reach - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / block) - 1, Math.floor((x + reach - store.x0) / bw));
-  const k0 = Math.max(0, Math.floor((z - reach - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / block) - 1, Math.floor((z + reach - store.z0) / bw));
+  const i0 = Math.max(0, Math.floor((x - reach - bw - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / block) - 1, Math.floor((x + reach + bw - store.x0) / bw));
+  const k0 = Math.max(0, Math.floor((z - reach - bw - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / block) - 1, Math.floor((z + reach + bw - store.z0) / bw));
+  const near = Math.max(0, inner - bw);
   let want = null, best = (reach + bw) * (reach + bw);
   for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
     if (has(i, k)) continue;
     const d = blockDistance2(store, block, i, k, x, z);
-    if (d <= best) { best = d; want = [i, k]; }
+    if (d <= best && d >= near * near) { best = d; want = [i, k]; }
   }
   return want;
 }
 
 /**
- * Whether the far ring should drop block (i, k): its centre is more than `keep` m (and a block's width) from (x, z).
+ * Whether a merged ring should drop block (i, k): its centre is more than `keep` m (and a block's width) from
+ * (x, z), or, for a ring that begins `inner` m out, well inside that (`slack` m and a block's width nearer).
  * `keep` is wider than the ring's reach, so that a viewer pacing about one spot does not rebuild the rim at each turn.
  */
-export function blockStale(store, block, i, k, x, z, keep) {
-  const edge = keep + block * store.cell;
-  return blockDistance2(store, block, i, k, x, z) > edge * edge;
+export function blockStale(store, block, i, k, x, z, keep, inner = 0, slack = 0) {
+  const bw = block * store.cell, edge = keep + bw, d = blockDistance2(store, block, i, k, x, z);
+  if (d > edge * edge) return true;
+  const near = inner - bw - slack;
+  return near > 0 && d < near * near;
+}
+
+/**
+ * How far something `span` m across is drawn in a given way: `rule` = [metres per metre of span, at least, at most].
+ * A boulder and a forest giant at the same distance do not look the same size, so no distance is fixed.
+ */
+export const reachOf = (span, rule) => Math.min(rule[2], Math.max(rule[1], span * rule[0]));
+
+/**
+ * How an instance `distance` m from the camera is drawn in the near ring: 0 (its finest level), 1 (the middle one),
+ * or -1: not as an instance (it belongs to the merged rings beyond).
+ * @param {{fine:number[], near:number[]}} detail the two reaches' rules (`reachOf`)
+ */
+export function nearLevel(distance, span, detail) {
+  if (distance < reachOf(span, detail.fine)) return 0;
+  return distance < reachOf(span, detail.near) ? 1 : -1;
+}
+
+/**
+ * What a camera looking along (dx, dz) on the ground plane (a unit vector) may see: the wedge `half` radians to
+ * either side of that direction, and everything within `always` m (what casts its shadow into view, what a quick
+ * turn shows first).
+ * @returns {(px:number, pz:number, r:number) => boolean} whether a thing of radius r at (px, pz) from the camera
+ *   reaches into it
+ */
+export function viewWedge(dx, dz, half, always) {
+  if (half >= Math.PI) return () => true;
+  const s = Math.sin(half), c = Math.cos(half);
+  const ax = dx * c - dz * s, az = dx * s + dz * c;                  // the edge `half` to one side
+  const bx = dx * c + dz * s, bz = -dx * s + dz * c;                 // ... and to the other
+  const both = half <= Math.PI / 2;                                  // (narrower than a half circle: inside both edges; wider: inside either)
+  return (px, pz, r) => {
+    const reach = always + r;
+    if (px * px + pz * pz < reach * reach) return true;
+    const ina = ax * pz - az * px <= r, inb = bx * pz - bz * px >= -r;
+    return both ? ina && inb : ina || inb;
+  };
+}
+
+/** A span is kept in a byte, in steps of this many metres (the merged rings carry it in their vertices). */
+export const SPAN_STEP = 0.25;
+export const spanCode = (span) => Math.max(1, Math.min(255, Math.round(span / SPAN_STEP)));
+
+/**
+ * The most instances of model `model` found in any square of (2 x `cells` + 1) cells a side: how many the near
+ * ring can ever hold of it, whatever its radius within that square.
+ */
+export function mostWithin(store, model, cells) {
+  const { cols, rows } = store, n = new Uint32Array(cols * rows);
+  for (let c = 0; c < cols * rows; c++) for (let p = store.offsets[c], e = store.offsets[c + 1]; p < e; p++) if (store.model(p) === model) n[c]++;
+  // a summed-area table: any square's total in four reads
+  const sat = new Uint32Array((cols + 1) * (rows + 1));
+  for (let k = 0; k < rows; k++) for (let i = 0, row = 0; i < cols; i++) { row += n[k * cols + i]; sat[(k + 1) * (cols + 1) + i + 1] = sat[k * (cols + 1) + i + 1] + row; }
+  let most = 0;
+  for (let k = 0; k < rows; k++) for (let i = 0; i < cols; i++) {
+    const i0 = Math.max(0, i - cells), i1 = Math.min(cols, i + cells + 1), k0 = Math.max(0, k - cells), k1 = Math.min(rows, k + cells + 1);
+    most = Math.max(most, sat[k1 * (cols + 1) + i1] - sat[k0 * (cols + 1) + i1] - sat[k1 * (cols + 1) + i0] + sat[k0 * (cols + 1) + i0]);
+  }
+  return most;
 }
 
 const COMPONENTS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -145,12 +210,12 @@ export function parseKit(bytes) {
   return out;
 }
 
-/** The height and the widest reach from its axis of a model's finest level (metres at size 1). */
+/** The height and the widest reach from its axis of a model's finest level, and its span: the larger of its height and its width (metres at size 1). */
 export function modelExtent(model) {
   let top = 0, reach = 0;
   for (const part of model.lods[0]) {
     const p = part.position;
     for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); reach = Math.max(reach, Math.hypot(p[i], p[i + 2])); }
   }
-  return { top, reach };
+  return { top, reach, span: Math.max(top, 2 * reach) };
 }

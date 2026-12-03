@@ -12,7 +12,7 @@ Kit `ga`: Ga-Wahi's plants.
 import numpy as np
 
 import shapes as S
-from kitlib import bark, leaves, blade, paint, save
+from kitlib import bark, leaves, blade, paint, crown_far, save
 
 SEED = 2001
 CULM = np.array([0.52, 0.56, 0.24])
@@ -45,6 +45,14 @@ def bamboo(seed):
                 blades.append(blade(r2, at, d, r2.uniform(0.9, 1.5) * (1, 1.3, 1.8)[lod], 0.3 * (1, 1.3, 1.8)[lod], BAMBOO_LEAF, droop=0.3, detail=1))
         parts.append(leaves(blades, (0, 5.5, 0)))
         levels.append(parts)
+    # from afar: the stand as one tall tuft of its leaves' colour over one of its canes
+    far = []
+    for path, r in culms[:1]:
+        v, f, _ = S.tube(path[[0, len(path) - 1]], [r * 3.0, r * 1.5], 3, closed_top=False, v_per_m=1.0)
+        far.append(paint(v, f, CULM * 0.9))
+    tuft = crown_far(np.random.default_rng(seed + 7), (0, 5.4, 0), 1.9, 4.2, BAMBOO_LEAF, 4, shoulder=False)
+    far.append(leaves([tuft], (0, 5.5, 0)))
+    levels.append(far)
     return levels
 
 
@@ -74,6 +82,7 @@ def harakeke(seed):
                 col = np.where((v[:, 1] > 2.2)[:, None], FLOWER, np.array([0.25, 0.2, 0.12]))
                 parts.append(paint(v, f, col))
         levels.append(parts)
+    levels.append(None)                                                 # (a plant: never drawn in the far ring)
     return levels
 
 

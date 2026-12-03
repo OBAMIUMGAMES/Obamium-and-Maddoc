@@ -87,6 +87,10 @@ MODELS = [
     ('ko', 'conifer_b', 'tree', (0.75, 1.3), 1.7, 0.32, 1.7),
 ]
 MODEL = {m[1]: i for i, m in enumerate(MODELS)}
+# what a closed canopy of each looks like from above, far away (sRGB): its kit's far crown in the sun. The ground's
+# far-view colour takes it under the trees, so that a forest beyond the last drawn tree is still a forest.
+CROWN_RGB = {'giant_a': (33, 84, 16), 'giant_b': (33, 84, 16), 'tree_a': (35, 88, 17), 'tree_b': (54, 106, 24), 'palm_a': (56, 108, 26),
+             'bamboo_a': (72, 120, 38), 'conifer_a': (196, 208, 220), 'conifer_b': (196, 208, 220)}
 
 # which ground a rock is made of, by the material it lies on (its stone is one of the ground's own textures)
 STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_dune': 'sandstone', 'sandstone': 'sandstone',
@@ -109,7 +113,6 @@ def main():
     d_water, d_lava = S['d_water'].astype(np.float64), S['d_lava'].astype(np.float64)
     route_d, pad = T['route_d'].astype(np.float64), T['pad'].astype(np.float64)
     gx, gz = W.grid_xz()
-    rng = np.random.default_rng(SEED)
 
     on = lambda *names: np.isin(mat, [ID[n] for n in names])
     # (stands and glades are a body's scale: as large on a larger island, only more of them)
@@ -152,7 +155,7 @@ def main():
     patches = F.smoothstep(0.56, 0.7, F.fbm(613, 150, 3) * 0.5 + 0.5) * F.smoothstep(60, 150, sd)                     # the jungle's patches inland in Ga-Wahi
     kini = F.smoothstep(0.25, 0.5, w['le']) * 0                                          # (Kini-Nui's own edge comes with its site)
     jungle = (le * 0.9 * clump(612, 46, 0.14, 0.48) + w['ga'] * patches * 0.7 + kini) * floor * (slope < 0.62) * off_route(6.0) * free * (sd > 14)
-    dens['tree'] = (6.0, jungle)
+    dens['tree'] = (8.0, jungle)                 # (their crowns are 6 to 14 m across: the canopy stays closed at this spacing)
     dens['palm'] = (6.5, le * (0.26 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud') * (slope < 0.4) * off_route(4.5) * free * (sd > 7))
 
     # ---- Ga-Wahi: bamboo in stands near the water, Harakeke on the upper beach and over the plains ----
@@ -178,32 +181,34 @@ def main():
         spacing, d = dens[name]
         nx, nz = int((W.X1 - W.X0) / spacing), int((W.Z1 - W.Z0) / spacing)
         ii, kk = np.meshgrid(np.arange(nx), np.arange(nz))
-        x = (W.X0 + (ii + rng.uniform(0.12, 0.88, ii.shape)) * spacing).ravel()
-        z = (W.Z0 + (kk + rng.uniform(0.12, 0.88, kk.shape)) * spacing).ravel()
+        # everything about a candidate is drawn for its own place on the grid, whether or not it is kept: a change
+        # to the land in one valley does not reshuffle the trees of another
+        r = np.random.default_rng(SEED + seed_of(name))
+        x = (W.X0 + (ii + r.uniform(0.12, 0.88, ii.shape)) * spacing).ravel()
+        z = (W.Z0 + (kk + r.uniform(0.12, 0.88, kk.shape)) * spacing).ravel()
+        dice, pick = r.random(len(x)), r.integers(0, len(models), len(x))
+        size_all = r.random(len(x)) ** 1.5                                             # more small ones than large
+        yaw_all, shade_all, hue_all = r.integers(0, 256, len(x)), r.integers(0, 16, len(x)), r.integers(0, 16, len(x))
         p = F.sample(np.clip(d, 0, 1).astype(np.float32), x, z)
-        keep = rng.random(len(x)) < p
-        x, z = x[keep], z[keep]
         occ = np.asarray(taken)
-        ok = occ[np.clip(((z - W.Z0) / 0.5).astype(int), 0, occ.shape[0] - 1), np.clip(((x - W.X0) / 0.5).astype(int), 0, occ.shape[1] - 1)] == 0
+        ok = (dice < p) & (occ[np.clip(((z - W.Z0) / 0.5).astype(int), 0, occ.shape[0] - 1), np.clip(((x - W.X0) / 0.5).astype(int), 0, occ.shape[1] - 1)] == 0)
         x, z = x[ok], z[ok]
         n = len(x)
-        model = np.array([MODEL[m] for m in models])[rng.integers(0, len(models), n)]
-        size = rng.random(n) ** 1.5                                                    # more small ones than large
-        yaw = rng.integers(0, 256, n)
-        shade = rng.integers(0, 16, n)
+        model = np.array([MODEL[m] for m in models])[pick[ok]]
+        size, yaw, shade = size_all[ok], yaw_all[ok], shade_all[ok]
         if MODELS[MODEL[models[0]]][2] == 'rock' and name not in ('charred_litter',):
             i, k = np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1), np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1)
             here = mat[k, i]
             stone = np.zeros(n, int)
             for j in range(n):
                 s = STONE_OF[MATERIALS[here[j]][1]]
-                if s is None:                                                          # beach sand: the stone of the region behind it
+                if s is None or MATERIALS[here[j]][1] == 'grass':                      # beach sand, grass: the stone of the region around it
                     best = max(L.REGION_ORDER, key=lambda r: w[r][k[j], i[j]])
                     s = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'cliff_tan', 'le': 'rock_brown'}[best]
                 stone[j] = ID['ice'] if name == 'ice' else ID[s]
             hue = stone
         else:
-            hue = rng.integers(0, 16, n)
+            hue = hue_all[ok]
         for j in range(n):
             lo, hi = MODELS[model[j]][3]
             r = MODELS[model[j]][4] * (lo + (hi - lo) * size[j])
@@ -216,16 +221,21 @@ def main():
 
     # ---- the canopy: how much of the sky the trees close ----
     crown = Image.new('L', (W.NX, W.NZ), 0)
-    cd = ImageDraw.Draw(crown)
-    for x, z, m, s, _, _ in P:
+    tint = Image.new('RGB', (W.NX, W.NZ), (0, 0, 0))
+    cd, td = ImageDraw.Draw(crown), ImageDraw.Draw(tint)
+    for x, z, m, s, _, _ in P[np.argsort(-P[:, 2], kind='stable')]:                    # (the giants last: theirs is the top storey)
         cr = MODELS[int(m)][6]
         if cr:
             lo, hi = MODELS[int(m)][3]
             r = cr * (lo + (hi - lo) * s / 255) / W.CELL
             ci, ck = (x - W.X0) / W.CELL, (z - W.Z0) / W.CELL
             cd.ellipse([ci - r, ck - r, ci + r, ck + r], fill=255)
-    canopy = np.clip(ndi.gaussian_filter(np.asarray(crown).astype(np.float32) / 255.0, 1.6) * 1.15, 0, 1)
-    np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy)
+            td.ellipse([ci - r, ck - r, ci + r, ck + r], fill=CROWN_RGB[MODELS[int(m)][1]])
+    cover = ndi.gaussian_filter(np.asarray(crown).astype(np.float32) / 255.0, 1.6)
+    canopy = np.clip(cover * 1.15, 0, 1)
+    # the canopy's colour: the crowns' own, spread to where the cover thins out
+    canopy_rgb = np.dstack([ndi.gaussian_filter(np.asarray(tint)[..., c].astype(np.float32), 1.6) for c in range(3)]) / np.maximum(cover, 1e-3)[..., None]
+    np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8))
 
     # ---- the file ----
     cols, rws = int(np.ceil((W.X1 - W.X0) / CELL_M)), int(np.ceil((W.Z1 - W.Z0) / CELL_M))
