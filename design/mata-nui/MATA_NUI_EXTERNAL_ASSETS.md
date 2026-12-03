@@ -1,6 +1,6 @@
 # MATA NUI - external assets: what has to be modelled by hand, and how
 
-**Status:** third issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro) and Po-Wahi (with Po-Koro). It grows as each village is built.
+**Status:** fourth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro) and Ko-Wahi (with Ko-Koro). It grows as each village is built.
 **Reads with:** `MATA_NUI_WORLD_BIBLE.md` (section 9.3 lists every unresolved asset and what reference is missing),
 `MATA_NUI_DEVELOPMENT_REPORT.md` (what is built), `tools/matanui/kits/README.md` (the kit file contract).
 
@@ -254,20 +254,84 @@ bs01:Leva_Bay]. Budget 700 / 250 / 60 triangles each.
 | The stone carver's stand at the fork | "A stone carver at a fork" [DIGEST bs01:MNOG-W/4]: the Motara crossing at (204.2, -1406.0); no picture |
 | Onewa's hut, the Po-Koro Ruins | 2003: not on the baseline |
 
-## 6. The other regions (to be specified as each village is built)
+## 6. Ko-Wahi
+
+Ko-Koro is built (report 3.10): the enclosure of ice sheets, the Sanctum on its terrace, the huts, the back way.
+
+### KO-01 The gate
+
+| | |
+|---|---|
+| Blocked by | **Reference** |
+| What the sources give | "a single gate facing a massive crevasse, which was guarded at all times by the Sanctum Guard" [DIGEST bs01:Ko-Koro]. In the 2001 game: "a hidden door in a drift, an icy tunnel, then a gate with a lock of mask blocks" [DIGEST bs01:MNOG-W/7]. Its look: [UNKNOWN] (bible 5.5) |
+| Reference needed | Any picture of the 2001 gate: its frame, its leaf, the lock of mask blocks |
+| Built instead | Nothing stands in for it. The enclosure has a gap of 13 m between its two tallest sheets (30 m), looking south-south-east down the gully the way from Le-Wahi climbs; spikes of ice stand to either side outside. Its middle is at (-817.9, 65.7), ground 138 m |
+| Place kept for it | The gap. Three circles of 14 m down the gully from it are kept free of rocks and plants |
+| Size | A frame up to 13 m wide and 12 m high; open, it leaves at least 6 by 7.5 m clear |
+| Budget | 2,500 / 900 / 200 triangles; `earth` for its ice, `paint` for the mask blocks |
+| Solid | Two boxes, one each side of the opening |
+
+### KO-02 The block of ice over the village
+
+| | |
+|---|---|
+| Blocked by | **A decision** (bible 9.4 no. 5), then hands |
+| What the sources give | The village is "hidden beneath a giant block of ice that separated two glaciers" [DIGEST bs01:Ko-Koro]. The 2001 game's screen shows the enclosure open at the top, dark blue sky through the gap (bible K-5) |
+| Built instead | Open to the sky: 77 sheets of ice 11 to 37 m tall stand round the ground in two rows and lean in over it |
+| If a roof is wanted | One mesh spanning the 180 by 150 m ground at 40 m or more, or over the Sanctum's half only (the bible's brief). It changes the light on the plaza and what the camera may do: decide first |
+| Budget | 3,000 / 1,000 / 250 triangles; `earth` |
+
+### KO-03 The Sanctum's inside: the Wall of Prophecy
+
+Not an asset to make now: "A massive wall of ice where prophecies were recorded" [DIGEST bs01:Sanctum]; "The Wall
+took up the entire building" [DIGEST fw:Wall_of_Prophecy]. It is an interior and the brief asks for none. The
+Sanctum's outside is built from the one thumbnail in hand (a hall with a bevelled top, a door, a row of windows,
+six towers); its door does not open.
+
+### KO-04 Ko-Suva
+
+| | |
+|---|---|
+| Blocked by | **Reference**: its look is unknown (bible 5.5) |
+| Place kept for it | The plaza's middle, (-843.6, 0.0; 138.8 m), clear to 26 m |
+| Size | As TA-01: at most 6 m across and 4.5 m high, six Kanohi about 0.9 m high |
+
+### KO-05 Rooms cut into the ice
+
+"huts made of ice on the ground, or in rooms carved into the glaciers" [DIGEST bs01:Ko-Koro]. The huts on the
+ground are built. A doorway cut into a sheet of the enclosure is not: nothing shows how such a room's front
+looks, and a door set into a sheet by rule would be a guess. Wanted: one picture; then it is a kit piece (a sheet
+with a recessed arched door), not an asset.
+
+### KO-06 Not placed
+
+| Asset | Why |
+|---|---|
+| Ko-Kini | The map marks it high on the massif east of the village, at (-213.1, -177.6; 542 m); look unknown |
+| Kopaka's canister | As TA-07; its place is Ko-Wahi Beach, (-896.9, -396.6) |
+| The cable car, its two stations, the outpost hut | "could only be reached by cable car" [DIGEST bs01:North_March]; route only, no picture. The North March is at (-23.7, 219.0) |
+| Gate of Ice, Three Brothers Bridge | Position and look unknown (bible 5.5) |
+| The kolhii field at the Sanctum, the rope-ladder plateau, the thin ice bridge | 2003: not on the baseline |
+
+Two things the texts name are terrain and kit work, not hand-made assets, and are listed in the report's
+remaining work instead: the crevasse the gate faces (a trench across the approach with a span of ice over it),
+and the flag poles that mark the way through the Drifts.
+
+## 7. The other regions (to be specified as each village is built)
 
 One line each now, from bible 9.3; the full table of section 3 is written when the site's kit is.
 
 | Region | Asset | Anchor (x, z; ground) | Blocked by |
 |---|---|---|---|
 | Le-Wahi | Le-Koro's lift, perches, Le-Suva; Le-Kini | (-213.1, 1041.9; 4.7) and (-266.4, 725.2) | Reference |
-| Ko-Wahi | Ko-Koro's gate, the Sanctum's front, Ko-Suva; Ko-Kini | (-843.6, 0.0; 138.8) and (-213.1, -177.6) | Reference |
 | Onu-Wahi | Onu-Koro's Great Hall front, the Great Mine's lift, the Great Sundial, Onu-Suva; Onu-Kini | (-592.0, -843.6; underground) | Reference |
 | Centre | Kini-Nui's temple: its true form, the Suva-Kaita, the six Toa statues if any | (-325.6, 414.4; 58.5) | Reference: two thumbnails that disagree with the text |
 
-## 7. What is NOT in this list
+## 8. What is NOT in this list
+
 
 
 Everything a kit builds: walls, gates, pylons, huts, pillars, braziers, bridge platforms, decks, stairs, plain
-houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
+houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces,
+sheets and spikes of ice, ice huts, a vaulted passage. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
 header says which is which.

@@ -86,3 +86,15 @@ export function groundObstacle(o, groundY) {
   else { k.hx = o.hx; k.hz = o.hz; k.yaw = -o.yaw; }
   return k;
 }
+
+/**
+ * A deck of a site as the ground rules take it (ground.js addDeck). A box deck (a terrace, a flight of a stair)
+ * is laid out with its piece's turn; the ground rules turn a box the other way round, as they do a solid one
+ * (groundObstacle): handed on with its turn reversed, a stair climbs toward its piece's +z. Discs and paths have
+ * no turn of their own and are handed on as they are.
+ * @param {object} d the deck as laid out: { shape: 'box', x, z, hx, hz, yaw, top, rise?, rail?, thick?, id } or a disc or a path
+ * @returns {object} a new object for a box, `d` itself otherwise
+ */
+export function groundDeck(d) {
+  return d.shape === 'box' ? { ...d, yaw: -(d.yaw || 0) } : d;
+}

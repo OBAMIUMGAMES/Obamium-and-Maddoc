@@ -24,7 +24,7 @@
  * decks to walk on.
  */
 import * as THREE from 'three';
-import { mergeSite, siteLevel, groundObstacle } from './structuresData.js';
+import { mergeSite, siteLevel, groundObstacle, groundDeck } from './structuresData.js';
 
 const LIT = ['stone', 'fibre', 'earth', 'paint'];
 
@@ -201,7 +201,7 @@ export function createStructures(o) {
   // ---- what is solid, once ----
   for (const s of data.sites) {
     for (const ob of s.obstacles || []) { ground.addObstacle(groundObstacle(ob, ground.terrain(ob.x, ob.z))); stats.obstacles++; }
-    for (const d of s.decks || []) { ground.addDeck(d); stats.decks++; }
+    for (const d of s.decks || []) { ground.addDeck(groundDeck(d)); stats.decks++; }
   }
 
   // ---- the sites ----

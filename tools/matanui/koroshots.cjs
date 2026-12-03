@@ -1,7 +1,7 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
 //
 // Places are given in the site's own frame, so that a village moved or resized by the pipeline is still found:
 // metres `out` from its middle along its way out (toward its gate and bridge), `side` across that, `up` above its
@@ -61,6 +61,30 @@ const SITES = {
     ],
     // the walk: from the road through the gap to the middle; then at the ring of rock; (no bridge here: the third leg walks at a terrace)
     walk: { from: [160, 0], until: 6, wall: [0, 1], bridge: [-56, 0] },
+  },
+  ko_koro: {
+    shots: [
+      { name: 'up-the-gully-to-the-gate', player: [104, 0], look: [50, 0], eye: [122, -8, 9], target: [50, 1, 10] },
+      { name: 'in-the-gate', player: [76, 0], look: [30, 0] },
+      { name: 'the-plaza', player: [4, 3], look: [-40, 0], eye: [26, 16, 6], target: [-30, -8, 5], figures: true },
+      { name: 'an-ice-hut', piece: 'koro_ko/hut_a', eye: [6, -14, 3.2], target: [0, 0, 2.2], figures: true },
+      { name: 'the-stair-to-the-sanctum', piece: 'koro_ko/stair_a', eye: [9, -24, 4.5], target: [0, 16, 8], figures: true },
+      { name: 'on-the-terrace', piece: 'koro_ko/hall_a', eye: [8, -18, 3.5], target: [0, 0, 5.5], figures: true },
+      { name: 'the-back-way', piece: 'koro_ko/vault_a', eye: [5, -22, 4.5], target: [0, 0, 4.5], figures: true },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [150, -120, 150], target: [0, 0, 0], far: 20000 },
+      { name: 'from-the-gully', player: [0, 0], look: [40, 0], eyeAway: 300, up: 20, far: 30000 },
+      { name: 'from-1400-m', player: [0, 0], look: [40, 0], eyeAway: 1400, up: 160, far: 60000, lens: 28 },
+    ],
+    // the walk: up the gully through the gate to the plaza; at the ring of ice; up the stair onto the terrace; out by the back way
+    walk: {
+      legs: [
+        { label: 'from the gully through the gate to the plaza', from: [106, 0], look: [0, 0], seconds: 40, until: 6, shot: 'walk-arrived' },
+        { label: 'from the plaza straight at the ring of ice', from: [0, 0], look: [0, 400], seconds: 30, shot: 'walk-at-the-ring' },
+        { label: 'from the plaza up the stair onto the terrace', from: { piece: 'koro_ko/stair_a', local: [0, -10] }, look: { piece: 'koro_ko/stair_a', local: [0, 60] }, seconds: 7, shot: 'walk-up-the-stair' },
+        { label: 'on the terrace straight at its edge', from: { piece: 'koro_ko/terrace_a', local: [9, -6] }, look: { piece: 'koro_ko/terrace_a', local: [60, -6] }, seconds: 6, shot: 'walk-at-the-terrace-edge' },
+        { label: 'from the plaza out by the back way', from: [0, 0], look: { piece: 'koro_ko/vault_a', local: [0, 0] }, seconds: 24, shot: 'walk-out-by-the-back-way' },
+      ],
+    },
   },
 };
 
@@ -159,7 +183,13 @@ const SITES = {
       const trace = await page.evaluate(({ from, look, seconds, stopInside }) => {
         const g = window.__game, G = g.G, map = G.map, K = window.__koro, p = G.player;
         g.stage.clear();
-        const a = K.at(from[0], from[1]), b = K.at(look[0], look[1]);
+        // a place: [out, side] in the site's frame, or { piece, local: [x, z] } in the frame of the first piece of that model
+        const place = (q) => {
+          if (Array.isArray(q)) return K.at(q[0], q[1]);
+          const pc = K.site.pieces.find((m) => m.m === q.piece), c = Math.cos(pc.yaw), sn = Math.sin(pc.yaw);
+          return [pc.x + q.local[0] * c + q.local[1] * sn, pc.z - q.local[0] * sn + q.local[1] * c];
+        };
+        const a = place(from), b = place(look);
         g.travel({ x: a[0], z: a[1], facing: Math.atan2(b[0] - a[0], b[1] - a[1]) });
         const rows = [], radius = p.radius || (p.cfg && p.cfg.radius) || 0;
         const row = (t) => {
@@ -179,12 +209,21 @@ const SITES = {
       return trace.rows;
     };
     const W = plan.walk;
+    if (W.legs) {
+      for (const leg of W.legs) {
+        await walk(leg.label, leg.from, leg.look, leg.seconds, leg.until === undefined ? null : leg.until);
+        await page.screenshot({ path: path.join(outDir, `${siteId}-${leg.shot}.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
+      }
+      W.from = null;
+    }
+    if (W.from) {
     await walk('from the shore through the gate into the court', W.from, [0, 0], 60, W.until);
     await page.screenshot({ path: path.join(outDir, `${siteId}-walk-arrived.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
     await walk('from the court straight at the wall', [0, 0], [W.wall[0] * 400, W.wall[1] * 400], 40, null);
     await page.screenshot({ path: path.join(outDir, `${siteId}-walk-at-the-wall.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
     await walk('on the bridge, straight at its side', W.bridge, [W.bridge[0], 400], 8, null);
     await page.screenshot({ path: path.join(outDir, `${siteId}-walk-bridge-side.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
+    }
   }
   if (problems.length) console.log('PROBLEMS:\n' + [...new Set(problems)].slice(0, 20).join('\n'));
   await browser.close();

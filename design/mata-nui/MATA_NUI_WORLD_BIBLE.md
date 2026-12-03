@@ -1165,6 +1165,15 @@ is teal to slate blue, never grey [SEEN ko-koro-conifers-mnog; mount-ihu].
 
 **Modelling brief** [DESIGN].
 
+- **As built (2026-12-03, D-39; the development report's 3.10 has the table).** The 180 by 150 m ground at
+  y 139. An enclosure of 54 sheets of ice in two rows, 11 to 37 m tall, open to the sky (K-5 stays open). Two
+  ways through it: the gate, a gap of 13 m toward the gully the way from Le-Wahi climbs (bearing 159), its look
+  unknown and nothing standing in for it; and the back way, a vaulted passage 6.5 by 7.5 m beside the Sanctum
+  where the way from the north arrives (bearing 354), for the texts' tunnel from the Sanctum to the Drifts.
+  The Sanctum at the back (bearing 320): a terrace 30 by 20 m and 3 m high, a stair 10 m wide in two flights,
+  a hall 20 by 10 m and 9.6 m high, six towers of 10 to 20 m. 18 ice huts round a plaza clear to 26 m from
+  the middle; ten conifers. No crevasse is cut before the gate and no room is cut into the ice
+  (`MATA_NUI_EXTERNAL_ASSETS.md` KO-01 to KO-06). The sizes in the lines below are the first scale's.
 - Village: pad of 62 m radius at y 104 (D-23) between the two ridge walls that the layout draws north and south
   of it; these stand for the glacier walls. Ring the pad with curved ice slabs 15 to 25 m high. Roof: span the
   back half, over the Sanctum, with an ice block and leave the plaza open to the sky; this keeps the camera
@@ -1739,7 +1748,7 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | 17 | Le-Koro lift, deck plan, bird perches | One screen, one thumbnail of the trunk | The lift's design; how huts hang; the plan; any perch |
 | 18 | Nui-Rama hive | A recalled interior | Exterior and place |
 | 19 | Fau Swamp at ground level | Text | Any image; the carnivorous plants |
-| 20 | Ko-Koro gate, crevasse crossing, ice roof | Text; one screen of the plaza | The gate; the block of ice from outside; rooms cut in the glacier |
+| 20 | Ko-Koro gate, crevasse crossing, ice roof | Text; one screen of the plaza. The village is built on a plan of our own (D-39): open to the sky, the gate a gap, no crevasse yet | The gate; the block of ice from outside; rooms cut in the glacier |
 | 21 | Gate of Ice | A stray text fragment | Everything |
 | 22 | Onu-Koro cavern | One dark thumbnail; text | Plan; the Great Hall, the Takara pit, the bazaar, the stable, the race track |
 | 23 | Tunnel mouths, all | Two short descriptions, one of them 2003 | Position and look of each |
@@ -1759,7 +1768,7 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 2. Ta-Koro is built with the game's dark masonry and with towers (D-33). Confirm, or say film and none.
 3. Lava Falls, a 2003 item, stays on a 2001 island (D-13). Confirm.
 4. Le-Koro: make the ground under the village wet, as the sources say (5.4)?
-5. Ko-Koro: full roof, half roof or open (K-5)?
+5. Ko-Koro: full roof, half roof or open (K-5)? Built open, as the 2001 screen shows it (D-39).
 6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)?
 7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)?
 8. Kini-Nui: platform or dome (N-3)? Are the Amaja-Nui and the giant head part of the 2001 site?
@@ -1816,3 +1825,4 @@ flagged for review. Every row is [DESIGN].
 | D-36 | 2026-12-03 | Ga-Koro is twelve floating leaves (one of 22 m radius to fight on, six of 15 m, five smaller), their tops 0.6 m above the sea on water dredged to 2.6 m, joined by leaf walkways 6 m wide that are railed for the ground rules; eleven huts in the screen's two forms; the gate a plain stone frame on the beach south of the village. Its greens are less saturated than the screen's | The texts give pads, walkways "made from a similar material" and "a gate on the beach", no number and no plan. Walkways are sized for a fighter of 5.2 m (3.5). The screen's near-pure green (#058c05) read as paint beside this island's plants | TL |
 | D-37 | 2026-12-03 | Po-Koro is closed by a ring of pinnacles and low rocks standing shoulder to shoulder, with one gap toward the Path of Prophecies. The gate "carved into the mouth of a large Matoran head" is not approximated: the gap is left for a modelled head. Domes stand in yards round an open middle; the Koli field lies behind it between two stepped terraces | "surrounded by huge rocks and there was only one entrance in". A head is a sculpture: one made of rules would be a guess presented as an asset, which the owner's brief forbids | TL |
 | D-38 | 2026-12-03 | A village is drawn at the level of detail that still shows of it: everything within 220 m of its edge, its masses to 560 m, its silhouette to 2.5 km, nothing beyond. Whether bodies can walk a village, and leave it only by its way in, is checked on the shipped data with the game's own ground rules, without a browser, for every body size (`walkcheck.mjs`); every kit file is measured (`kits/check.py`) | Three villages drawn from everywhere cost up to 19 000 triangles a frame out of sight. Po-Koro's first ring left 1.75 m between two rocks and no picture showed it | TL |
+| D-39 | 2026-12-03 | Ko-Koro is an enclosure of tall ice sheets in two rows, open to the sky as the 2001 screen shows it. It has two ways in, as the texts have it: the gate toward the gully the Le-Wahi way climbs, left as a gap because its look is unknown, and a vaulted passage beside the Sanctum where the northern way arrives, standing for the "tunnel that led from the Sanctum to the Drifts". The Sanctum is turned 19 degrees off the gate's line so that the back way passes beside its terrace. Terraces and stair flights are walked on as turned box decks | Two routes reach the village from opposite sides and the texts give two entrances: a single gate would have sent one of them 250 m round the ring. The roof is the owner's to decide (9.4 no. 5). No crevasse is cut yet: terrain work (report, section 0) | TL |

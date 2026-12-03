@@ -1,7 +1,9 @@
 // Villages and landmarks as data (src/js/world/structuresData.js): where a piece's points go, what a site is at a distance.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placePoint, mergeSite, siteLevel, groundObstacle } from '../../../src/js/world/structuresData.js';
+import { placePoint, mergeSite, siteLevel, groundObstacle, groundDeck } from '../../../src/js/world/structuresData.js';
+import { Ground } from '../../../src/js/world/ground.js';
+import { makeWorld } from './fixture.mjs';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} is not ${b}`);
 /** One triangle of material `material` in a piece's own frame. */
@@ -71,4 +73,24 @@ test('a solid box is handed to the ground rules turned their way: its long side 
   assert.equal(o.y0, 11, 'bodies below its foot are not stopped by it');
   const c = groundObstacle({ shape: 'circle', x: 1, z: 2, r: 3, top: 20 }, 14);
   assert.deepEqual([c.shape, c.x, c.z, c.r, c.top], ['circle', 1, 2, 3, 20]);
+});
+
+test('a turned stair is handed to the ground rules turned their way: it climbs toward its piece\'s +z', () => {
+  // a flight 10 m wide rising 1.5 m over 5 m; its piece is turned a quarter, so its +z (the way it climbs) looks east
+  const piece = { x: 10, y: 0, z: 20, yaw: Math.PI / 2 };
+  const laid = { shape: 'box', x: 10, z: 20, hx: 5, hz: 2.5, yaw: piece.yaw, top: 0, rise: 1.5, id: 'stair' };
+  const d = groundDeck(laid);
+  assert.equal(d.yaw, -Math.PI / 2);
+  assert.equal(laid.yaw, Math.PI / 2, 'what the layout wrote is left as it was');
+  const g = new Ground(makeWorld(() => 0));
+  g.addDeck(d);
+  const foot = placePoint(piece, 0, 0, -2.4), head = placePoint(piece, 0, 0, 2.4), flank = placePoint(piece, 4.8, 0, 1.0), beside = placePoint(piece, 5.6, 0, 1.0);
+  near(head[0], 12.4); near(head[2], 20);                                  // (east of its middle)
+  near(g.height(foot[0], foot[2], 0), 1.5 * 0.1 / 5, 1e-6);                // a hand above the ground at its foot
+  near(g.height(head[0], head[2], 1.2), 1.5 * 4.9 / 5, 1e-6);              // almost its whole rise at its head
+  near(g.height(flank[0], flank[2], 1.0), 1.5 * 3.5 / 5, 1e-6);            // as wide as its piece: 4.8 m to the side is still stair
+  near(g.height(beside[0], beside[2], 1.0), 0, 1e-6);                      // and 5.6 m to the side is the ground again
+  // a deck that has no turn of its own is handed on as it is
+  const disc = { shape: 'disc', x: 1, z: 2, r: 3, top: 0.6, rail: true, id: 'pad' };
+  assert.deepEqual(groundDeck(disc), disc);
 });
