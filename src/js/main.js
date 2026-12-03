@@ -1935,6 +1935,31 @@ window.__game = {
     G.gameCam.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance, p.pos.y + cfg.camera.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance);
     return true;
   },
+  /**
+   * SCALE STUDIES (captures: tools/matanui/scale.cjs). Figures and shapes that stand on the current map without
+   * taking part in the game: another fighter beside the player, the small robot as a villager-sized figure,
+   * shapes of known size. `clear()` takes them all away.
+   */
+  stage: {
+    figures: [], shapes: [],
+    figure(id, x, z, facing = 0) {
+      const f = id === 'tonua' ? new Tonua(cfg.tonua) : createFighter(id), y = G.map.groundHeight(x, z);
+      const put = () => { f.pos.set(x, y, z); f.vel.set(0, 0, 0); f.groundY = y; f.onGround = true; f.facing = facing; f.root.position.set(x, y, z); f.root.rotation.y = facing; if (f.sync) f.sync(); };
+      put();
+      scene.add(f.root);
+      if (id !== 'tonua') for (let i = 0; i < 40; i++) f.update(1 / 60, idleInput, facing + Math.PI, world);   // (its idle stance)
+      put();
+      this.figures.push(f);
+      return f;
+    },
+    add(object) { scene.add(object); this.shapes.push(object); return object; },
+    clear() {
+      for (const f of this.figures) { scene.remove(f.root); if (f.dispose) f.dispose(); }
+      for (const o of this.shapes) scene.remove(o);
+      this.figures.length = 0; this.shapes.length = 0;
+    },
+  },
+  THREE,
   get intro() { return intro; },
   get showcases() { return showcases; },
   get throne() { return throne; },

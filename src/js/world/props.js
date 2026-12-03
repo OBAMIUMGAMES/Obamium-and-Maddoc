@@ -17,7 +17,7 @@
  * All take the island's baked shadow, like the ground.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent } from './propsData.js';
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey } from './propsData.js';
 import { sampleChannel } from './heightfield.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf'];
@@ -236,7 +236,7 @@ export function createProps(o) {
 
   // ---- far: one merged mesh per block of cells ----
   const blocks = new Map();
-  const B = cfg.block, bw = B * store.cell;
+  const B = cfg.block;
   const [ambient, sunK] = cfg.farLight;
   function buildBlock(bx, bz) {
     let verts = 0, tris = 0;
@@ -287,28 +287,16 @@ export function createProps(o) {
     return { mesh, tris };
   }
   function farStep(x, z) {
-    const r = cfg.far, keep = r * cfg.keep;
-    const i0 = Math.max(0, Math.floor((x - r - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / B) - 1, Math.floor((x + r - store.x0) / bw));
-    const k0 = Math.max(0, Math.floor((z - r - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / B) - 1, Math.floor((z + r - store.z0) / bw));
-    let want = null, best = Infinity;
-    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
-      const key = k * 4096 + i;
-      if (blocks.has(key)) continue;
-      const cx = store.x0 + (i + 0.5) * bw - x, cz = store.z0 + (k + 0.5) * bw - z, d = cx * cx + cz * cz;
-      if (d < best) { best = d; want = [i, k, key]; }
-    }
+    const want = nextBlock(store, B, x, z, cfg.far, (i, k) => blocks.has(blockKey(i, k)));
     if (want) {                                                       // (one block a call: building is spread over frames)
       const b = buildBlock(want[0], want[1]);
-      blocks.set(want[2], b);
+      blocks.set(blockKey(want[0], want[1]), b);
       if (b) { group.add(b.mesh); stats.farBuilt++; }
     }
     for (const [key, b] of blocks) {
-      const i = key % 4096, k = Math.floor(key / 4096);
-      const cx = store.x0 + (i + 0.5) * bw - x, cz = store.z0 + (k + 0.5) * bw - z;
-      if (cx * cx + cz * cz > (keep + bw) * (keep + bw)) {
-        if (b) { group.remove(b.mesh); b.mesh.geometry.dispose(); stats.farTriangles -= b.tris; }
-        blocks.delete(key);
-      }
+      if (!blockStale(store, B, key % 4096, Math.floor(key / 4096), x, z, cfg.far * cfg.keep)) continue;
+      if (b) { group.remove(b.mesh); b.mesh.geometry.dispose(); stats.farTriangles -= b.tris; }
+      blocks.delete(key);
     }
     stats.farBlocks = blocks.size;
     return !!want;

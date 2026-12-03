@@ -66,6 +66,47 @@ export function forEachNear(store, x, z, radius, fn) {
   return n;
 }
 
+/** The far ring's key of the block of cells in column `i`, row `k` of blocks. */
+export const blockKey = (i, k) => k * 4096 + i;
+
+/** How far the centre of block (i, k) of `block` x `block` cells lies from (x, z), squared. */
+function blockDistance2(store, block, i, k, x, z) {
+  const bw = block * store.cell, cx = store.x0 + (i + 0.5) * bw - x, cz = store.z0 + (k + 0.5) * bw - z;
+  return cx * cx + cz * cz;
+}
+
+/**
+ * The block of cells the far ring should build next: the nearest one it lacks among those whose centre is within
+ * `reach` m (and a block's width) of (x, z). The same measure as `blockStale`, on a shorter radius: a block that is
+ * built is never one that is dropped at once.
+ * @param {object} store the placed instances (parseProps)
+ * @param {number} block cells along a block's side
+ * @param {number} reach how far the ring reaches, m
+ * @param {(i:number, k:number) => boolean} has whether the ring already has block (i, k)
+ * @returns {[number, number]|null} the block's column and row, or null when the ring is complete
+ */
+export function nextBlock(store, block, x, z, reach, has) {
+  const bw = block * store.cell;
+  const i0 = Math.max(0, Math.floor((x - reach - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / block) - 1, Math.floor((x + reach - store.x0) / bw));
+  const k0 = Math.max(0, Math.floor((z - reach - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / block) - 1, Math.floor((z + reach - store.z0) / bw));
+  let want = null, best = (reach + bw) * (reach + bw);
+  for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+    if (has(i, k)) continue;
+    const d = blockDistance2(store, block, i, k, x, z);
+    if (d <= best) { best = d; want = [i, k]; }
+  }
+  return want;
+}
+
+/**
+ * Whether the far ring should drop block (i, k): its centre is more than `keep` m (and a block's width) from (x, z).
+ * `keep` is wider than the ring's reach, so that a viewer pacing about one spot does not rebuild the rim at each turn.
+ */
+export function blockStale(store, block, i, k, x, z, keep) {
+  const edge = keep + block * store.cell;
+  return blockDistance2(store, block, i, k, x, z) > edge * edge;
+}
+
 const COMPONENTS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 

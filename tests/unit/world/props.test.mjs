@@ -1,7 +1,7 @@
 // What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProps, cellAt, forEachNear, parseKit, modelExtent } from '../../../src/js/world/propsData.js';
+import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -135,4 +135,43 @@ test('a model\'s extent is its height and its widest reach from its axis', () =>
   const e = modelExtent(kit.get('tree_a'));
   assert.equal(e.top, 7.5);
   assert.equal(e.reach, 5);
+});
+
+// The far ring: blocks of cells built one a frame around the viewer, dropped again when left behind.
+const RING = { store: { x0: -2000, z0: -3000, cols: 64, rows: 96, cell: 64 }, block: 4, reach: 1700, keep: 2125 };
+
+/** Let the far ring settle about (x, z) the way the game does behind a loading screen; returns the blocks it holds and the steps it took. */
+function settle(x, z, have = new Set()) {
+  const { store, block, reach, keep } = RING, all = Math.ceil(store.cols / block) * Math.ceil(store.rows / block);
+  let steps = 0;
+  for (;;) {
+    const want = nextBlock(store, block, x, z, reach, (i, k) => have.has(blockKey(i, k)));
+    if (!want) break;
+    have.add(blockKey(want[0], want[1]));
+    for (const key of have) if (blockStale(store, block, key % 4096, Math.floor(key / 4096), x, z, keep)) have.delete(key);
+    if (++steps > all) return { have, steps, settled: false };
+  }
+  return { have, steps, settled: true };
+}
+
+test('the far ring settles wherever the viewer stands: it never builds a block it would drop at once', () => {
+  // (as built first, the ring chose blocks in a square and dropped them outside a circle: at Ta-Koro's rock the square's
+  //  corners lay on the island, were built, dropped and wanted again for ever, and travelling there never returned)
+  for (let z = -2400; z <= 2400; z += 600) for (let x = -1500; x <= 1500; x += 500) {
+    const r = settle(x, z);
+    assert.ok(r.settled, `at (${x}, ${z}) the ring is still building after ${r.steps} steps`);
+    assert.ok(r.have.size > 0);
+  }
+});
+
+test('the far ring holds every block near the viewer and keeps what it built while the viewer paces about', () => {
+  const { store, block, reach } = RING, bw = block * store.cell;
+  const r = settle(0, 0);
+  for (let k = 0; k < Math.ceil(store.rows / block); k++) for (let i = 0; i < Math.ceil(store.cols / block); i++) {
+    const d = Math.hypot(store.x0 + (i + 0.5) * bw, store.z0 + (k + 0.5) * bw);
+    if (d <= reach) assert.ok(r.have.has(blockKey(i, k)), `block ${i},${k} at ${d.toFixed(0)} m is missing`);
+  }
+  const before = new Set(r.have);
+  const moved = settle(120, -90, r.have);                              // (a short walk: nothing built before is dropped)
+  for (const key of before) assert.ok(moved.have.has(key), 'a short walk dropped a block');
 });
