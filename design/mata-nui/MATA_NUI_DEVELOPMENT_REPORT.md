@@ -26,8 +26,8 @@ Evidence `production/qa/evidence/217` onward.
    underground Onu-Koro. For each: read the bible's section 5.x and its reference images first, write
    `kits/kit_koro_<x>.py`, add its `def <site>(h, placed)` to `09_structures.py`, add its hand-made assets to
    `MATA_NUI_EXTERNAL_ASSETS.md`, capture with `koroshots.cjs` (add the site's shot list there).
-2. The lava fall behind Ta-Koro and the waterfalls as meshes (today they are steep fluid surfaces with a
-   stretched pattern: it shows from Ta-Koro's court); small ground cover (grass, ferns, reeds).
+2. Small ground cover (grass, ferns, reeds); spray and mist at the feet of the falls (the falls themselves are
+   drawn as falls since the commit after Ta-Koro's: evidence 230, 231).
 3. Underground Onu-Wahi (not started; the ground rules support levels under the surface, the map has its layer).
 4. Phase 9 (every fighter, ultimate and combat on the island) and phase 10 (terrain and water triangle counts,
    a phone measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the
@@ -259,7 +259,8 @@ their size, and nothing more can be claimed until they are built:
 - Air and light (`atmosphere.js`): per-region sky, haze, sun and ambient light, blended by where the viewer
   stands; one fixed sun (west-south-west, 42 degrees up); linear fog as in the arenas.
 - Water and lava (`water.js`): the sea, rivers and lakes with depth colour, shore foam and flow; white water
-  only where a stream runs steeper than about one in ten; lava with a moving crust.
+  only where a stream runs steeper than about one in ten; lava with a moving crust; where either surface stands
+  steep (Naho Falls, the lava falls) it is drawn as a fall running down its face.
 - Ground rules (`ground.js`): steps, slopes (slows above 0.7, stops at 1.0, slides above 1.2), wading to 1 m,
   lava bars; trunks, rocks, walls and huts are obstacles; levels above one another are supported (decks): the
   first is Ta-Koro's bridge.
@@ -425,7 +426,8 @@ while it is open and resumes where it was.
 | Ground | Dark flagstones, level at 14.0 m | "dark flagstones with pools of amber light" (the screen) |
 | Left empty | The court's middle (the Ta-Suva's place), a tunnel doorway, the winch | No reference: `MATA_NUI_EXTERNAL_ASSETS.md` TA-01 to TA-03 |
 
-In the game (evidence 217 to 229): from the shore the fortress stands on its rock with the Mangai behind it;
+In the game (evidence 217 to 229; 221 was taken again after the lava fall behind the village was redrawn, the
+others show it as the striped sheet it was): from the shore the fortress stands on its rock with the Mangai behind it;
 a fighter walks the 170 m from outside the bridge head to the court in 27.5 s without leaving a straight line,
 is stopped by the wall and its dwellings, and cannot step off the bridge's side (4.5 m from its middle, 9 m above
 the lava). From 1.6 km the silhouette and its lights still read (the third level, 9 497 triangles).
@@ -560,8 +562,9 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
   the whole village is one level of detail at a time, 27 398 triangles while it is near.
 - Underground Onu-Wahi does not exist.
 - The map's underground layer has nothing to chart; the map has no fog of discovery and no way-marks set by the player.
-- Waterfalls and the lava fall are steep fluid surfaces, not fall meshes: the lava fall behind Ta-Koro is a
-  striped orange sheet, in plain view from its court.
+- Waterfalls and the lava falls are still the fluid's own surface where it stands steep, not meshes of their
+  own: there the pattern is now laid along the face and runs down it (white threads of water, glowing lava with
+  dark threads; evidence 230, 231), but there is no spray, no mist and no pool turbulence at their feet.
 - Region borders are hard in places in the far view (grass against ash, jungle floor against rock).
 - The jungle floor reads as an even green; it wants litter, mud and roots.
 - At the edges of the merged rings the dither that hides the hand-over is visible as stipple at 720p.
