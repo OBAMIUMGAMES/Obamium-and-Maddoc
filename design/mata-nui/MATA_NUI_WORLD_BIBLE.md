@@ -279,81 +279,92 @@ on Faber's sheet it is about 48.9 by 24.4 km (arithmetic of research 01) [DESIGN
 
 ### 3.2 Gameplay scale
 
-All of 3.2 to 3.6 is [DESIGN]: decisions of the technical lead, with measurements of the export.
+All of 3.2 to 3.6 is [DESIGN]. The scale was set twice: on 2026-12-02 from the characters' speeds (1.6 m per map
+unit, an island of 1278 by 2148 m), and on 2026-12-03 on the owner's targets, after captures showed the island,
+and Ta-Koro's rock above all, too small beside TOAKU (D-27 to D-29). What follows is the second, as built and
+measured; the measured tables are in `MATA_NUI_DEVELOPMENT_REPORT.md`, section 2.
 
-- 1.6 m per unit of the 1000 px comparative map. World x is east, z is south, y is up. Map point (500, 500) is the
-  world origin.
-- As built, land spans x -640 to 660 (1300 m east-west) and z -1122 to 1206 (2328 m north-south). Land area is
-  1.457 km2: a mainland of 1.426 km2 (1278 by 2148 m) and 27 islets. The layout's nominal figures are about 1301 m
-  by 2330 m and about 1.46 km2.
-- This is a gameplay scale, not canon. Against 489.09 by 243.86 km the reduction is about 1:210 in length and
-  about 1:188 in width. Against the 48.9 by 24.4 km reading it is about 1:21 and 1:19.
-- The owner's PDF proposed "an approximately 2 km bounding extent as a proposed gameplay scale, not a canonical
-  measurement". The build is close to that.
-- Proportion check: the built outline is 1.79 times longer than wide (1.68 for the mainland alone). The official
-  figures give 357:178, that is 2.01, and research 01 measured about 1.9 on Faber's painting. The built island is
-  about 11% short for its width. The cause is not established: the reconstructed ends (4.2) or the proportions of
-  the later painting. Open question (9.4).
+- 2.96 m per unit of the 1000 px comparative map (1.85 times the first build). World x is east, z is south, y is
+  up. Map point (500, 500) is the world origin. Heights grow by 1.35 on their own.
+- The game's unit is the metre: the fighters are authored in metres. The owner's targets, "gameplay design
+  targets, not canonical measurements", are applied one to one in those metres.
+- As built: a mainland of 3978 m north to south by 2364 m west to east, 4.88 km2; with its 26 islets 4308 by
+  2406 m and 4.99 km2. Mount Ihu 642 m. The Mangai's rim 380 m, its crater floor 316 m.
+- This is a gameplay scale, not canon. Against 489.09 by 243.86 km the reduction is about 1:123 in length and
+  about 1:103 in width. Against the 48.9 by 24.4 km reading it is about 1:12 and 1:10.
+- The owner's PDF had proposed "an approximately 2 km bounding extent as a proposed gameplay scale, not a canonical
+  measurement"; the owner's later targets (about 4000 m by 2200 to 2400 m) replace it.
+- Proportion check: the mainland is 1.68 times longer than wide (1.79 with the islets). The official figures give
+  357:178, that is 2.01, and research 01 measured about 1.9 on Faber's painting. The built island is short for its
+  width; the owner's width target (2200 to 2400 m for 4000 m of length, 1.67 to 1.82) accepts it. The cause is not
+  established: the reconstructed ends (4.2) or the proportions of the later painting. Open question (9.4).
+- An alternative reading, not applied: if "real-world metres" were meant against a canon Toa of 2.19 m (3.1) and
+  not against TOAKU's 3.6 m, every target would be 1.64 times larger in engine units. It is the owner's to decide.
 
-### 3.3 Why that size: the characters
+### 3.3 The characters against the island
 
-| Character | Height | Body radius | Run speed |
-|---|---|---|---|
-| TOAKU | 3.6 m | 0.9 m | 6.2 m/s |
-| SUPER TAHU | 3.0 m | 0.75 m | 7.4 m/s |
-| DREADNOUGHT | 5.2 m | 1.35 m | 5.6 m/s |
-| TONUA (Matoran-sized enemy) | 1.75 m | 0.45 m | 7.5 m/s |
+| Character | Height | Body radius | Run speed | The mainland is |
+|---|---|---|---|---|
+| TOAKU | 3.6 m | 0.9 m | 6.2 m/s | 1105 of him long, 657 wide |
+| SUPER TAHU | 3.0 m | 0.75 m | 7.4 m/s | 1326 long, 788 wide |
+| DREADNOUGHT | 5.2 m | 1.35 m | 5.6 m/s | 765 long, 455 wide |
+| TONUA (Matoran-sized) | 1.75 m | 0.45 m | 7.5 m/s | 2273 long, 1351 wide |
 
-- `tools/matanui/world.py` records the reason: the scale "comes from the playable characters, not from canon: with
-  the fighters running 5.6-7.5 m/s it puts neighbouring villages 1-2 minutes apart and the whole island about 6
-  minutes end to end".
-- The characters are not reduced with the island. A 2.19 m Toa reduced 1:210 would stand about 1 cm tall; the
-  fighters are 3.0 to 5.2 m. Landforms are miniatures beside them: Mount Ihu (315 m) is about 88 TOAKU heights,
-  the Mangai's rim (about 230 m) about 64.
+- The characters are not scaled with the island: sizes, animations, reaches and speeds are untouched.
+- Landforms beside them: Mount Ihu (642 m) is about 178 TOAKU heights, the Mangai's rim (380 m) about 106.
+  A 2.19 m Toa reduced 1:123 would stand under 2 cm tall; the fighters are 3.0 to 5.2 m, so the land is still a
+  miniature of the canon island, but no longer of a village.
 - TONUA at 1.75 m is 0.58 of SUPER TAHU's height. That sits inside the range of the two reported Matoran answers
-  in 3.1 (0.33 to 0.63 of a Toa).
+  in 3.1 (0.33 to 0.63 of a Toa). A villager is half of TOAKU.
 
 ### 3.4 Travel times
 
-Straight-line distance between site centres in `island.json`, and the time at TOAKU's 6.2 m/s. Real routes wind:
-these are lower bounds.
+Measured, not estimated: the shortest walk under the game's movement rules, found over the built height grid by
+`tools/matanui/07_travel.py` (every pair in `out/travel.json`). Metres on foot and minutes at TOAKU's 6.2 m/s;
+Ta-Koro and Ga-Koro include the straight stretch their bridge and causeway will carry.
 
 | From / to | Ga-Koro | Po-Koro | Le-Koro | Ko-Koro | Onu-Koro | Kini-Nui |
 |---|---|---|---|---|---|---|
-| Ta-Koro | 467 m, 75 s | 950 m, 153 s | 770 m, 124 s | 922 m, 149 s | 936 m, 151 s | 662 m, 107 s |
-| Ga-Koro | | 492 m, 79 s | 997 m, 161 s | 799 m, 129 s | 584 m, 94 s | 728 m, 117 s |
-| Po-Koro | | | 1292 m, 208 s | 823 m, 133 s | 368 m, 59 s | 958 m, 154 s |
-| Le-Koro | | | | 658 m, 106 s | 1040 m, 168 s | 345 m, 56 s |
-| Ko-Koro | | | | | 476 m, 77 s | 359 m, 58 s |
-| Onu-Koro | | | | | | 695 m, 112 s |
+| Ta-Koro | 945 m, 2.5 min | 2047 m, 5.5 | 2025 m, 5.4 | 2024 m, 5.4 | 1955 m, 5.3 | 1546 m, 4.2 |
+| Ga-Koro | | 1378 m, 3.7 | 2002 m, 5.4 | 1759 m, 4.7 | 1290 m, 3.5 | 1426 m, 3.8 |
+| Po-Koro | | | 2643 m, 7.1 | 1643 m, 4.4 | 698 m, 1.9 | 2057 m, 5.5 |
+| Le-Koro | | | | 1302 m, 3.5 | 2195 m, 5.9 | 671 m, 1.8 |
+| Ko-Koro | | | | | 947 m, 2.5 | 691 m, 1.9 |
+| Onu-Koro | | | | | | 1556 m, 4.2 |
 
-- For the other characters multiply the time by 1.11 (DREADNOUGHT, 5.6 m/s), 0.84 (SUPER TAHU, 7.4 m/s) or 0.83
-  (TONUA, 7.5 m/s).
-- The island end to end (2328 m) takes 375 s (6 min 15 s) at 6.2 m/s, 416 s at 5.6 m/s and 310 s at 7.5 m/s.
-- Along the authored routes the two cases checked are about 20% longer than the straight line: Ta-Koro to Ga-Koro
-  about 560 m (90 s), Po-Koro to the Onu-Koro site through Tiro Canyon about 440 m (71 s).
-- Shortest pairs: Le-Koro to Kini-Nui (56 s), Ko-Koro to Kini-Nui (58 s), Po-Koro to Onu-Koro (59 s). Longest:
-  Po-Koro to Le-Koro (3 min 28 s).
+- For the other characters multiply the time by 1.11 (DREADNOUGHT, 5.6 m/s) or 0.84 (SUPER TAHU, 7.4 m/s).
+- North cape to south cape: 4505 m on foot (4085 m straight), 12.1 min for TOAKU, 13.4 for DREADNOUGHT, 10.1 for
+  SUPER TAHU. West coast to east coast: 2578 m, 6.9 min. A tour of the six villages and the temple from the
+  beach: 6200 m, 16.7 min.
+- Shortest pairs: Le-Koro to Kini-Nui (1.8 min), Ko-Koro to Kini-Nui and Po-Koro to Onu-Koro (1.9 min). Longest:
+  Po-Koro to Le-Koro (7.1 min).
 
-### 3.5 Structure clearances
+### 3.5 Structure clearances and settlement sizes
 
-- Structures are built at the characters' scale, not the island's. Wherever a fighter must pass, a walkway or
-  gate is at least 4 m clear in width and 6 m clear in height. The largest fighter is 2.7 m across and 5.2 m tall.
+- Structures are built at the characters' scale, not the island's. Wherever a fighter must pass, a gate, bridge,
+  walkway or deck is at least 6 m clear in width and 7.5 m clear in height, and 10 m wide where a fight is
+  expected. The largest fighter is 2.7 m across and 5.2 m tall; two fighters pass at 6 m (D-29, replacing the 4 m
+  by 6 m of D-03).
 - No interiors are required. Huts are exterior shells.
-- Working sizes used by the modelling briefs of section 5, proposed here and open to review:
-  - a Matoran-scale door, dressing only, is about 1.2 m by 2.2 m for a 1.75 m figure;
-  - a hut is 5 to 7 m across and 4 to 5 m high, so that it reads as the home of a TONUA-sized figure and a fighter
-    stands taller than its doorway;
-  - a place where a fight is expected keeps at least 25 m of unobstructed floor. Confirm against the sizes of the
-    existing arenas before fixing it.
+- Working sizes, the owner's of 2026-12-03:
+  - a dwelling is 5 to 8 m across; at those widths a domed hut stands 3.3 to 5.3 m tall with a doorway of about
+    1.5 by 2.4 m for a 1.75 m figure, and a fighter does not fit through it;
+  - Le-Wahi's giant trees stand 25 to 50 m, ordinary tropical trees 8 to 20 m;
+  - a place where a fight is expected keeps a clear floor about 60 m across (the game's arena-wide effects reach
+    42 m from the fighter).
+- Settlement grounds (the owner's targets, laid in the terrain as level ovals): Ta-Koro's rock 180 by 150 m usable
+  in a Lake of Fire of 320 by 280 m; Ga-Koro 200 by 180 m; Po-Koro 250 by 200 m; Le-Koro 220 by 220 m with its
+  platforms; Onu-Koro's main cavern 250 by 200 m; Ko-Koro 180 by 150 m; Kini-Nui 120 by 120 m. None of these is a
+  canonical measurement: no source gives the size of any village (3.1).
 
 ### 3.6 What the scale does to canon proportions
 
-- Relief is exaggerated on purpose. The highest sample (322 m) is about 14% of the built length. On Faber's side
-  profile the volcano is about 12% of the drawn length (inference of research 01). The built relief has the
-  proportions of that drawn profile, not of a real island of 489 km.
-- No stated size survives the reduction. A 305 m Lava Falls would be as tall as the built Mount Ihu; reduced 1:210
-  it would be 1.5 m. Every height and width in section 5 is a gameplay figure.
+- Relief is exaggerated on purpose. The highest sample (642 m) is about 16% of the mainland's length. On Faber's
+  side profile the volcano is about 12% of the drawn length (inference of research 01).
+- Mount Ihu is the highest point, as every text has it (4.6): 642 m against the Mangai's 380 m. Faber's early side
+  profile, which draws the volcano taller, is not followed.
+- No stated size survives the reduction. A 305 m Lava Falls would be nearly as tall as the Mangai; reduced 1:123
+  it would be 2.5 m. Every height and width in section 5 is a gameplay figure.
 - Positions quoted as fractions of the island's width carry over. Kilometre figures do not.
 
 ## 4. Island geography as implemented
@@ -363,12 +374,20 @@ these are lower bounds.
 - Map units (u east, v south) are pixels of the comparative map at 1000 px width. The local crop is that map's
   centre at half resolution: crop pixel (px, py) is map (2 px, 2 py). The canvas runs from v -260 to v 1260 to
   hold the reconstructed north and south.
-- World metres: x = (u - 500) * 1.6, z = (v - 500) * 1.6, y up, sea level y = 0.
-- Grid: 833 by 1281 height samples 2 m apart (x -832 to 832, z -1280 to 1280), in 128 m chunks (13 by 20). Heights
-  are stored in 0.01 m steps from -40 m.
+- World metres: x = (u - 500) * 2.96, z = (v - 500) * 2.96, y up, sea level y = 0 (`world.py`; the first build
+  used 1.6).
+- Grid: 1025 by 1569 height samples 3 m apart (x -1536 to 1536, z -2352 to 2352), drawn as a quadtree of tiles of
+  32 by 32 cells. Heights are stored in 0.02 m steps from -40 m.
 - Pipeline in `tools/matanui/`: `00_coast.py` (coast mask), `01_terrain.py` (heights, water, lava, pads, routes),
-  `02_surface.py` (16 ground materials, tint, baked sun shadow), `03_export.py` (`island.json`, `height.bin`,
-  `mat.bin`, `fluid.bin`, `fluidh.bin`, `regions.bin`, `surface.png`). `layout.py` holds every authored position.
+  `02_surface.py` (16 ground materials, tint, baked sun shadow), `06_scatter.py` (rocks, trees, plants, the
+  canopy), `04_check.py` (the walk test), `03_export.py` (`island.json`, `height.bin`, `mat.bin`, `fluid.bin`,
+  `fluidh.bin`, `regions.bin`, `surface.png`, with `props.bin`), `07_travel.py` (measured size and walking times),
+  `05_textures.py` (the ground texture sheet), `kits/` (the models). `layout.py` holds every authored position,
+  in map units; sizes that belong to a body (a route's floor, a village's ground) are in metres.
+- **Figures in 4.2 to 4.11 that were measured on the first export** (distances, world coordinates, heights other
+  than a site's own level) describe an island 1.85 times smaller across and about 1.35 times lower. The positions
+  in map units, the relationships and the reasoning stand. Current measurements: the development report,
+  sections 2.2, 2.3 and 3.4.
 - Sun: fixed at azimuth 245 degrees (west-south-west) and elevation 42 degrees; large shadows are baked. The
   vector towards the sun in `island.json` is [-0.67352, 0.66913, 0.31407] (west, up, south). The script gives the
   reason: "Ta-Koro sees the Mangai against the light". No source states a time of day or a sun position
@@ -1766,3 +1785,7 @@ flagged for review. Every row is [DESIGN].
 | D-24 | 2026-12-03 | Ga-Kini is underwater; its anchor moves into the water | The comparative map labels it "(underwater)". No text confirms it (G-6) | TL |
 | D-25 | 2026-12-03 | Sections 4.5, 4.7, 4.8 and 4.10 describe the export of 2026-12-02 and are kept as a record until the next export is measured (4.11) | The terrain was under revision while this bible was finished | WB |
 | D-26 | 2026-12-03 | Ga-Wahi's cliffs are pale ochre | Both local images show ochre; "white" and "sandstone" are text only (G-3) | WB |
+| D-27 | 2026-12-03 | World scale reset on the owner's targets: 2.96 m per map unit (1.85 times D-01), applied one to one in the game's metres. Mainland 3978 by 2364 m, 4.88 km2. Supersedes D-01's figures and D-02's travel times | Captures showed the island, and Ta-Koro's rock above all, too small beside TOAKU; the owner set about 4000 m by 2200 to 2400 m. The characters are untouched (3.2, 3.3) | Owner |
+| D-28 | 2026-12-03 | Heights are scaled on their own, by 1.35: Mount Ihu 642 m, the Mangai's rim 380 m; routes re-cut at the same grades. Supersedes D-08's heights | The owner's targets (Ihu 600 to 700 m, Mangai 350 to 450 m) and "believable slopes and accessible traversal": every landmark is still reached on foot | Owner |
+| D-29 | 2026-12-03 | Settlement grounds are sized on their own, in metres (3.5), and laid level in the terrain; dwellings 5 to 8 m; clearances wherever a fighter passes raised to 6 m by 7.5 m, 10 m wide where a fight is expected. Supersedes D-03's 4 m by 6 m and D-20's sizes | The owner's targets; DREADNOUGHT is 2.7 m across, two fighters pass at 6 m | Owner, TL |
+| D-30 | 2026-12-03 | What stands on the island is drawn by its apparent size, in four levels; beyond 400 m a forest is one sheet over its trees; tree crowns are several masses, not one dome. Giants 25 to 50 m, ordinary trees 8 to 20 m | The frame budget on a phone at the new scale; 6.2's "ball canopies on poles" is a keep-out, and the first crowns were that | TL |

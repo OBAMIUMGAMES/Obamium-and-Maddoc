@@ -4,74 +4,230 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-03 (phase 3 closed, phase 5 started).
+Last update: 2026-12-03, second issue (the island rebuilt at the owner's scale; rocks and vegetation finished
+as systems and brought inside a frame budget; scale study with comparison pictures).
 
 ## 0. Resume here
 
-**Last completed step:** the island's geography is final enough to build on (terrain generator rewritten, every
-landmark reached on foot in the pipeline's own walk test), the sixteen ground textures are in, the game draws
-the island with them and with the baked far-view colour, and the world bible is complete.
+**Last completed step:** the world scale is settled and applied through the whole pipeline (section 2), the
+rock and vegetation systems are complete as reusable systems (kits in four levels of detail, placement, a
+renderer that draws each thing by its apparent size: section 3.3), and the scale study is filed with its
+pictures (`production/qa/evidence/200` to `210`). Commits `1f6b6e5`, `0d41370`, `b674c77` and the two after it.
 
-**In progress:** tuning the look of the bare ground in the game (lighting per region, water edges, material
-assignment), from captures of the running game.
+**Not started, and deliberately so:** populating the island beyond what the scatter step places, and every
+village and landmark structure. The owner's instruction of 2026-12-03 was to settle the scale first.
 
 **Next, in order:**
 
-1. Finish the ground look pass and capture evidence into `production/qa/evidence/`.
-2. Phase 8 can start any time (data is stable): the map screen behind the HUD's map button
-   (`#btn-map` exists, no handler yet).
-3. Phase 7 first half: vegetation and rock scatter (pipeline step + instanced rendering), Ta-Wahi first as the
-   benchmark region.
-4. Phase 6: village and landmark kits (Ta-Koro and its bridge first: it is the only landmark the terrain alone
-   cannot reach).
-5. Underground Onu-Wahi (not started; the ground model already supports levels under the surface).
-6. Phases 9 and 10: every fighter and ultimate on the terrain, profiling, APK.
+1. Phase 8, the world map: the pipeline writes a chart image; a map screen behind the HUD's map button
+   (`#btn-map` exists, no handler yet) with pan, zoom, pinch, markers, the player's arrow and an underground
+   layer. To be built directly in this repository (an earlier helper agent for it was stopped by the owner and
+   is not to be started again unless the owner asks).
+2. Phase 6, villages and landmarks at the sizes of section 2.3: Ta-Koro and its bridge first (the one landmark
+   the terrain alone cannot reach), then decks for Ga-Koro and Le-Koro. A GLB specification is written for
+   whatever procedural modelling cannot carry (section 7).
+3. Small ground cover grown at run time (grass, ferns, reeds), waterfall and lava-fall meshes.
+4. Underground Onu-Wahi (not started; the ground rules already support levels under the surface).
+5. Phase 9 (every fighter, ultimate and combat on the island) and phase 10 (terrain and water triangle counts,
+   a phone measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the
+   version and the APK).
 
-**How to rebuild the island** (each step reads the one before; 2 to 3 minutes in all):
+**How to rebuild the island** (each step reads the ones before; about five minutes in all):
 
 ```
 cd tools/matanui
-python3 01_terrain.py      # heights, water, lava, routes  -> out/terrain.npz, out/placed.json
-python3 02_surface.py      # materials, far-view colour, baked shadow -> out/surface.npz
-python3 04_check.py        # can it be walked? (observations; --strict to fail on an unreached landmark)
+python3 01_terrain.py      # heights, water, lava, routes        -> out/terrain.npz, out/placed.json
+python3 02_surface.py      # materials, far-view colour, shadow  -> out/surface.npz
+python3 06_scatter.py      # rocks, trees, plants; the canopy    -> assets/world/matanui/props.bin, out/props.*
+python3 04_check.py        # can it be walked? (observations; --strict fails on an unreached landmark)
 python3 03_export.py       # -> assets/world/matanui/ (what the game ships)
-python3 05_textures.py     # only when a material changes -> assets/world/matanui/ground.webp
+python3 07_travel.py       # the island's measured size and walking times -> out/travel.json (a report)
+python3 05_textures.py     # only when a ground material changes -> assets/world/matanui/ground.webp
+python3 kits/kit_rocks.py  # only when a model changes (also kit_ta, kit_ko, kit_le, kit_ga) -> assets/world/kits/
 cd ../.. && npm run build:web && npm test
-node tools/matanui/shots.cjs <out-dir> <shots.json> --size=960x540   # captures of the running game
+node tools/matanui/scale.cjs <out-dir>                      # the scale study's pictures, from the built game
+node tools/matanui/shots.cjs <out-dir> <shots.json>         # any other captures of the running game
 ```
 
 `00_coast.py` (the coast mask from the reference maps) is not re-run: its output `data/coast-mask.png` is the
-fixed outline. `layout.py` is the one place positions are authored.
+fixed outline. `layout.py` is the one place positions are authored, in units of the 1000-unit comparative map;
+`world.py` turns them into metres.
 
 **Constraints a new session must know:**
 
 - The reference hosts (biosector01.com, fandom, maskofdestiny, biomediaproject and the rest) are blocked by
   this environment's network policy. The owner declined the proposed environment change on 2026-12-02: do not
   propose it again; work from `design/mata-nui/reference/` and `research/`.
-- Web search budget for the session was used up during research.
+- Web search budget was used up during research.
 - No device is attached: every performance figure below is from headless Chromium with SwiftShader (software
   rendering). Nothing here is a phone measurement.
 - Research and reference material stay under `design/mata-nui/` and are never packaged: the APK takes only
-  `dist/` (`tools/build-apk.sh`), and the game's island data comes from `assets/world/matanui/`.
+  `dist/` (`tools/build-apk.sh`), and the game's island data comes from `assets/world/`.
+- Captures take about a minute each under software rendering: run long capture jobs in the background.
 
 ## 1. Status by phase
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-26). |
-| 2 | Game analysis, scale | Done (bible section 3). 1.6 m per unit of the 1000-unit comparative map; island 1301 x 2330 m. |
-| 3 | Geography: coast, heights, water, lava, routes | Done for the surface. Underground not started. |
-| 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, long-walk memory check, regression captures. |
-| 5 | Six biomes and transitions | Ground materials, per-region air and light: in. Look pass in progress. |
-| 6 | Villages and landmarks | Not started. Sites are flattened or shaped in the terrain; no structure exists yet. |
-| 7 | Vegetation, props | Not started. The ground is bare. |
+| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-30). |
+| 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
+| 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Underground not started. |
+| 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
+| 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
+| 6 | Villages and landmarks | Not started, on purpose. Every site's ground is laid at its target size. |
+| 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
 | 8 | World map | Not started (button only). |
 | 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
-| 10 | Optimisation, profiling, APK | Not started. Last APK (0.22.0) predates the island. |
+| 10 | Optimisation, profiling, APK | Props are inside a budget (section 4.3); terrain and water are not yet reduced. Last APK (0.22.0) predates the island. |
 
-## 2. What is implemented
+## 2. World scale
 
-### 2.1 The mode
+### 2.1 The unit and the decision
+
+The game's unit is the metre by its own convention: the fighters' sizes and speeds are authored in metres
+(`CONFIG.toaku.height` 3.6, `CONFIG.dreadnought.height` 5.2, speeds in m/s). The owner's targets are "gameplay
+design targets expressed in equivalent real-world metres", and they are applied one to one in those metres.
+Nothing about a fighter was changed: sizes, animations, reaches, speeds and camera are as they were.
+
+The first build measured 1278 x 2148 m; the targets asked for about 4000 m. The horizontal factor is **1.85**
+(`world.py`: 2.96 m per unit of the comparative map, was 1.6), heights grow by **1.35** on their own, and
+village grounds are sized independently in metres.
+
+One alternative reading is recorded and was not applied: if "real-world metres" were meant against a canon Toa
+of about 2.2 m rather than against Toaku's 3.6 m, every target would be 1.64 times larger in engine units
+(an island 6.5 km long). The reading used here keeps the owner's "approximately 1.8x" and gives the walking
+times of 2.6; it is the owner's to overturn.
+
+### 2.2 Final island dimensions (measured by `07_travel.py` on the built height field)
+
+| | Owner's target | As built |
+|---|---|---|
+| Mainland length (north to south) | about 4000 m | **3978 m** |
+| Mainland width (west to east) | 2200 to 2400 m | **2364 m** |
+| With its 26 islets and reefs | - | 4308 x 2406 m |
+| Land area | - | 4.88 km2 mainland, 4.99 km2 in all (was 1.48 km2) |
+| Mount Ihu | 600 to 700 m | **642 m** |
+| Mangai volcano | 350 to 450 m | **380 m** at the rim; crater floor at 316 m, crater 111 m across |
+| Length to width | "preserving the original island proportions" | 1.68 (unchanged: the outline is the same mask) |
+
+The height grid is 1025 x 1569 samples at 3 m (the first build: 833 x 1281 at 2 m): 1.6 million samples for
+3.4 times the land, so the terrain's polygon density went down, not up.
+
+### 2.3 Settlements and landmarks
+
+Each site's ground is laid by the terrain step as a level oval of the target size (`layout.py` `SITES`), eased
+into the land around it. "Ground" below is the lowest and highest point inside the target oval, sampled in the
+running game.
+
+| Place | Owner's target | As built | Area | Ground inside it |
+|---|---|---|---|---|
+| Ta-Koro's rock | 180 x 150 m usable | rock 198 x 168 m, 180 x 150 m level on it | 21 200 m2 | 13.6 to 14.4 m |
+| Lake of Fire with Ta-Koro | 320 x 280 m | 320 x 280 m of lava, rock rim 9 m above it | 70 400 m2 | lava at 5 m |
+| Ga-Koro | 200 x 180 m | reserved on Naho Bay, its middle 87 m from the shore | 28 300 m2 | open water: decks to build |
+| Po-Koro | 250 x 200 m | 250 x 200 m level | 39 300 m2 | 40.1 to 42.7 m |
+| Le-Koro | 220 x 220 m with platforms | reserved beside Lake Kanae, kept clear of scattered trees | 38 000 m2 | marsh ground at 4.7 m: its trees and platforms come with the village |
+| Onu-Koro main cavern | 250 x 200 m | reserved below its surface mark | 39 300 m2 | not built: underground |
+| Ko-Koro | 180 x 150 m | 180 x 150 m level, in a hollow of Ihu's west flank | 21 200 m2 | 137.3 to 140.0 m |
+| Kini-Nui | 120 x 120 m | 120 x 120 m, a shallow stream across it, its fall beyond the edge | 11 300 m2 | 57.3 to 63.7 m |
+
+Before the rescale Ta-Koro's whole rock was 96 m across (7 200 m2).
+
+### 2.4 Character-relative scale
+
+| | Height | Radius | Top speed | The island is | Ta-Koro's ground is |
+|---|---|---|---|---|---|
+| Toaku | 3.6 m | 0.9 m | 6.2 m/s | 1105 of him long, 657 wide | 50 x 42 of him; 29 s to cross |
+| Dreadnought | 5.2 m | 1.35 m | 5.6 m/s | 765 long, 455 wide | 35 x 29; 32 s |
+| Super Tahu | 3.0 m | 0.75 m | 7.4 m/s | 1326 long, 788 wide | 60 x 50; 24 s |
+| A villager (Tonua's size) | 1.75 m | 0.45 m | - | 2273 long, 1351 wide | 103 x 86 |
+
+A villager stands to Toaku's waist. That ratio is the game's own (Tonua was built at half Toaku's height) and
+it is what makes a dwelling for villagers too small for a fighter to enter: section 2.5.
+
+### 2.5 Environmental scale
+
+| | Owner's target | As built or as decided |
+|---|---|---|
+| Villagers' dwellings | 5 to 8 m wide, adjusted to the villagers | Mock-ups of 5, 6.5 and 8 m stand 3.3 to 5.3 m tall with a 2.4 m doorway: right for a 1.75 m villager, and Toaku cannot enter. Dwellings will be built at these sizes (evidence 200). |
+| What a fighter must pass | "comfortably accommodate the existing playable characters" | Rule for every gate, bridge, walkway and deck: at least 6 m clear width and 7.5 m clear height (Dreadnought is 2.7 m wide and 5.2 m tall; two fighters pass at 6 m); 10 m wide where a fight is expected. The mock-up gate in evidence 200 is 6 x 7.5 m. |
+| Giant Le-Wahi trees | 25 to 50 m | 25.3 to 49.9 m (`giant_a`) and 25.2 to 41.9 m (`giant_b`), 1877 of them |
+| Ordinary tropical trees | 8 to 20 m | 8.0 to 20.0 m (`tree_a`), 8.0 to 18.6 m (`tree_b`), palms 8.0 to 15.7 m: 11 558 in all |
+| Other trees (not in the targets) | - | Ko-Wahi conifers 4.3 to 10.1 m, burnt trees 5.3 to 10.7 m, bamboo stands 6.8 to 11.9 m |
+
+Heights are measured from the placed instances, not from the settings.
+
+### 2.6 Traversal times
+
+The shortest walk between places under the game's own movement rules (climb at most 1.0, slower uphill from
+0.7, wade at most 1 m, never lava), found over the height grid by `07_travel.py`; minutes at each fighter's top
+running speed, without stopping. "Over" is the stretch a structure will carry (Ta-Koro's bridge, Ga-Koro's
+causeway), added as a straight line.
+
+| From | To | On foot | Over | Toaku | Dreadnought | Super Tahu |
+|---|---|---|---|---|---|---|
+| Ta-Wahi Beach (start) | Ta-Koro | 117 m | 145 m | 0.7 min | 0.8 min | 0.6 min |
+| Ta-Koro | Ga-Koro | 713 m | 232 m | 2.5 | 2.8 | 2.1 |
+| Ga-Koro | Po-Koro | 1291 m | 87 m | 3.7 | 4.1 | 3.1 |
+| Po-Koro | Onu-Koro | 698 m | - | 1.9 | 2.1 | 1.6 |
+| Onu-Koro | Ko-Koro | 947 m | - | 2.5 | 2.8 | 2.1 |
+| Ko-Koro | Kini-Nui | 691 m | - | 1.9 | 2.1 | 1.6 |
+| Kini-Nui | Le-Koro | 671 m | - | 1.8 | 2.0 | 1.5 |
+| Ta-Koro | Kini-Nui | 1401 m | 145 m | 4.2 | 4.6 | 3.5 |
+| Ta-Koro | Le-Koro | 1880 m | 145 m | 5.4 | 6.0 | 4.6 |
+| Po-Koro | Le-Koro (the longest between villages) | 2643 m | - | 7.1 | 7.9 | 6.0 |
+| North cape to south cape | | 4505 m (4085 m straight) | - | **12.1** | **13.4** | **10.1** |
+| West coast to east coast | | 2578 m (2393 m straight) | - | 6.9 | 7.7 | 5.8 |
+| A tour of the six villages and the temple from the beach | | 6200 m | incl. | 16.7 | 18.5 | 14.0 |
+
+Every pair is in `tools/matanui/out/travel.json`. Before the rescale the island was crossed end to end in
+under six minutes.
+
+### 2.7 What the scale study shows
+
+Pictures from the built game (`tools/matanui/scale.cjs`; every dome, gate, post and banded pole in them is a
+mock-up for judging size, none is an asset): `production/qa/evidence/`.
+
+| Evidence | What it shows |
+|---|---|
+| 200 | On Ta-Koro's rock: Dreadnought, Toaku, a villager-sized robot, a 10 m pole banded every metre, three dwellings (5, 6.5, 8 m) and a 6 x 7.5 m gate. The ground's far edge is 75 to 90 m behind them. |
+| 201 | The same from 95 m up: the white line is the 180 x 150 m ground; the three dwellings and the gate take a corner of it. |
+| 202 | Ta-Koro's rock across the lava from the lake's rim, Toaku in the foreground. |
+| 203, 204 | Le-Wahi: the fighters, the villager and the pole at the foot of a 41.3 m giant, a 20.0 m ordinary tree beside it. |
+| 205 | Po-Koro's 250 x 200 m ground from above. |
+| 206 | Kini-Nui's 120 x 120 m ground with its stream. |
+| 207 | Ko-Koro's 180 x 150 m ground in its hollow, conifers around it. |
+| 208 | The whole island from 3 km up. |
+| 209 | The kits' four levels of detail (Le-Wahi's trees, the rocks). |
+| 210 | The same trees drawn as GPU instances and as merged blocks: the two looks agree. |
+
+Do the settlements read as places that could be lived in rather than as miniatures? On the evidence, yes for
+their size, and nothing more can be claimed until they are built:
+
+- Ta-Koro's ground holds a central square 60 m across (a fight needs about that: the arena-wide effects in
+  `CONFIG.matanui.arena` reach 42 m) and still leaves a ring 45 to 60 m deep for building. At one 6.5 m
+  dwelling to 110 m2 of ground (the dwelling and two metres around it) and a third of that ring built on, that
+  is about 55 dwellings; Po-Koro's ground gives about 110 on the same count.
+- A villager needs a minute and three quarters to walk across Ta-Koro at 1.7 m/s; Toaku crosses it at a run in
+  29 s. The old rock was crossed in 15 s.
+- What the pictures cannot show is the thing itself: there is no building, no villager and no prop yet.
+
+### 2.8 How the rescale was done
+
+- Geography is authored in map units and turned into metres in one place (`world.py`), so the silhouette, the
+  relative positions, the routes and the biome layout are the same; nothing was scaled as a scene.
+- Body-scale things keep their metres: route floors (6.5 m to either side), fordable rivers (0.8 m deep), dune
+  and hummock sizes, tree spacing, rock sizes, ground texture repeat (6 m).
+- Large landforms keep their shape: noise that makes them is laid out on the first build's grid and sampled at
+  the new one, so the same headlands, ridges and valleys are where they were, 1.85 times larger.
+- Heights grow by 1.35, not 1.85, and routes are re-cut at the same maximum grades (0.36; 0.5 on the two
+  Ko-Wahi mountain ways), so slopes are believable and every landmark is still reached on foot (section 4.1).
+- Updated with it: landmark and site coordinates, terrain tiles and their split distances, collision, water
+  and lava, the camera's far plane, fog per region, the sea, saved positions (a place saved at the old scale
+  is forgotten), the start point, the props' file format (positions in 8 cm steps).
+
+## 3. What is implemented
+
+### 3.1 The mode
 
 - Title menu: INIZIO (horde), MATA NUI, VS MODE. Horde and VS are untouched.
 - MATA NUI: fighter select, the fighter's selection cinematic, a loading screen, then the island at the place
@@ -81,108 +237,170 @@ fixed outline. `layout.py` is the one place positions are authored.
 - HUD: the region and the named place, arrival banners, a map button without a handler yet.
 - Code: `src/js/main.js` (the MATA NUI block), `src/js/world/journey.js`.
 
-### 2.2 The island's data and how it is drawn
+### 3.2 The island's data and how it is drawn
 
-- One height field, 833 x 1281 samples at 2 m, heights to 1 cm; per sample a ground material, a fluid kind and
-  level; region weights and a coarse shadow map at 16 m. Shipped as one extra script, `dist/world/matanui.js`
-  (5.15 MB with the texture sheet), added to the page on first entry: the horde and VS modes do not pay for it.
-- Terrain: a quadtree of 32 x 32-cell tiles in 4 levels of detail (2, 4, 8, 16 m cells), built within a time
+- One height field, 1025 x 1569 samples at 3 m, heights to 2 cm; per sample a ground material, a fluid kind
+  and level; on a coarse grid of 24 m the region weights, the open sky's baked shade and the canopy's colour and
+  cover. Shipped as one extra script, `dist/world/matanui.js` (7.9 MB with the texture sheet and the kits),
+  added to the page on first entry: the horde and VS modes do not pay for it.
+- Terrain: a quadtree of 32 x 32-cell tiles in 4 levels of detail (3, 6, 12, 24 m cells), built within a time
   budget per frame, skirts between levels (`terrainTiles.js`).
 - Ground material (`terrainMaterial.js`): sixteen tileable textures in one array texture, blended across each
   triangle by height; steep faces textured from the side; near the viewer the textures are bent to the baked
-  far-view colour, far away the far-view colour alone is drawn; baked sun shadow of the whole island; bounce
-  light in baked shadow.
+  far-view colour, far away the far-view colour alone is drawn, and under trees the far view takes the canopy's
+  colour; baked sun shadow of the whole island; bounce light in baked shadow.
 - Air and light (`atmosphere.js`): per-region sky, haze, sun and ambient light, blended by where the viewer
   stands; one fixed sun (west-south-west, 42 degrees up); linear fog as in the arenas.
-- Water and lava (`water.js`): the sea, rivers and lakes with depth colour, shore foam and flow; lava with a
-  moving crust.
+- Water and lava (`water.js`): the sea, rivers and lakes with depth colour, shore foam and flow; white water
+  only where a stream runs steeper than about one in ten; lava with a moving crust.
 - Ground rules (`ground.js`): steps, slopes (slows above 0.7, stops at 1.0, slides above 1.2), wading to 1 m,
-  lava bars; levels above one another are supported (decks, for bridges and tree villages) but none is placed.
+  lava bars; trunks and rocks are obstacles; levels above one another are supported (decks, for bridges and
+  tree villages) but none is placed.
 
-### 2.3 Locations
+### 3.3 Rocks and vegetation
 
-"Terrain" means the landform exists in the height field. No location has a structure, a plant or a prop yet,
-so none of them looks finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`);
-the bible explains what each is worth.
+Three reusable parts, none of them tied to a place:
+
+**Kits** (`tools/matanui/kits/`, contract in its README): each model is written by a script from a seed, in
+four levels of detail made with fewer parts (never by decimation), into one glTF binary per region
+(`assets/world/kits/`: rocks, ta, ko, le, ga; 0.9 MB together). 22 models: three boulders, a slab, two spires,
+basalt columns, two ice forms; two burnt trees, a log, a stump; two giants, two ordinary trees, a palm; a
+bamboo stand, the Harakeke; two conifers. Rocks carry no colour of their own: they take the ground's rock
+texture where they lie, and their tops take the colour of the ground under them (snow, sand, moss, ash).
+
+**Placement** (`06_scatter.py`): by region, ground material, slope, distance to water, lava and routes; clear
+of every site's ground and of the routes; each candidate's size, turn and shade drawn for its own place, so a
+change to the land in one valley does not reshuffle another. 32 867 instances in 270 KB (8 bytes each, by
+64 m cell): 10 098 ordinary trees, 1877 giants, 1460 palms, 970 conifers, 2651 burnt trees, 1081 bamboo stands,
+2819 Harakeke, 10 267 boulders, 376 slabs, 172 spires, 80 column groups, 518 ice forms, 498 logs and stumps.
+Closed canopy over 23% of the land.
+
+**Drawing** (`src/js/world/props.js`, rules in `propsData.js`): a thing's span (metres across) against its
+distance decides how it is drawn, so a boulder and a 50 m giant are treated by how large they look:
+
+| Ring | Distance | What is drawn |
+|---|---|---|
+| near | to 1.5 x its span (10 to 36 m) | a GPU instance of its finest level |
+| | to 6 x its span (60 to 240 m) | a GPU instance of its middle level; both only inside the camera's view and 25 degrees to either side, and everything within 36 m |
+| mid | to 220 m | its third level, merged with its neighbours into one mesh per 128 m block, coloured and lit when built |
+| far | to 400 m | its fourth level (8 to 29 triangles), merged per 256 m block |
+| horizon | to 1700 m | no tree by itself: one sheet per 512 m block, a grid of 8 m raised to the crowns that cover each point |
+
+A thing is drawn only as far as its size is worth (120 m per metre of span: a 2 m boulder to 240 m, a 12 m tree
+to 1440 m as part of the sheet). The merged rings are lit from the same per-region sun, sky and ground light the
+scene's own lights give, and crowns take the open sky's shade while trunks take the canopy's, so a tree does
+not change tone as it passes from one ring to the next (evidence 210: within 10%). Changing the island's size
+changes none of this: the rings are in metres around the camera and the data is by cell.
+
+### 3.4 Locations
+
+"Terrain" means the landform exists in the height field. No location has a structure yet, so none of them
+looks finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
+what each is worth.
 
 | Place | Terrain today | Evidence for the position | Still missing |
 |---|---|---|---|
-| Ta-Wahi Beach | Gentle black-sand beach, 95 m zone | map | Canister, props |
-| Great Telescope | A 13 m bluff over the beach | text (spot: design) | The telescope, the Amaja circle |
-| Charred Forest | Sloping ground west of the Lake of Fire | text (spot: design) | Every tree |
-| Ta-Koro | A rock 48 m in radius in the Lake of Fire | map | The fortress, the bridge (north-north-east side) |
-| Lake of Fire | Lava basin 86 m in radius, rock rim 6.5 m | text | Rim detail |
-| Mangai | Cone to 228 m with crater and lava pool | map | Smoke, crater detail |
+| Ta-Wahi Beach | Gentle black-sand beach, 176 m zone | map | Canister, props |
+| Great Telescope | A bluff at 16.5 m over the beach, 36 m of level ground | text (spot: design) | The telescope, the Amaja circle |
+| Charred Forest | Sloping ground west of the Lake of Fire, 2651 burnt trees, logs and stumps | text (spot: design) | Ash drifts, embers |
+| Ta-Koro | A rock 198 x 168 m in the Lake of Fire, 9 m above the lava | map | The fortress, the bridge (north-north-east side, 145 m to the rim) |
+| Lake of Fire | Lava basin 320 x 280 m, rock rim | text | Rim detail |
+| Mangai | Cone to 380 m with a crater 111 m across and a lava pool | map | Smoke, crater detail |
 | Tren Krom Break | Lava river from the crater to the lake, one crust arch | map / early | Arch mesh |
-| Mangai Lava Falls | The stream drops 13 m into a pit | map (2003 only) | Fall mesh, glow |
-| Lake Pala | Lake at 15 m | map | Shore plants |
+| Mangai Lava Falls | The stream drops into a pit | map (2003 only) | Fall mesh, glow |
+| Lake Pala | Lake at 20 m | map | Shore plants |
 | Ta-Kini | Position only | map | The temple |
-| Ga-Koro | Position only, 45 m offshore in Naho Bay | map | The village, its causeway |
-| Naho Bay, Ga-Wahi Beach | Bay, beach south-east of the village | map / design | Plants |
-| Naho Falls | 24 m cliff, the Hura-Mafa drops over it | text | Waterfall mesh, the Kaukau sculpture |
+| Ga-Koro | 200 x 180 m reserved on Naho Bay, 87 m offshore | map | The village, its causeway |
+| Naho Bay, Ga-Wahi Beach | Bay, beach south-east of the village (204 m zone), bamboo and Harakeke | map / design | Reeds, lily pads |
+| Naho Falls | 32 m cliff, the Hura-Mafa drops over it | text | Waterfall mesh, the Kaukau sculpture |
 | Hura-Mafa River | Winding valley from Ihu's east flank | map | Bank plants |
 | Gali's landing | Islet in the bay's mouth | map | Canister |
 | Ga-Kini | Anchor in the water beside the map's marker | map ("underwater") | The temple |
-| Po-Koro | Level ground at 32 m on the desert's edge | map (between two unlabelled markers) | The village |
+| Po-Koro | 250 x 200 m of level ground at 41 m on the desert's edge | map (between two unlabelled markers) | The village |
 | Path of Prophecies | A graded way east of Po-Koro | text (spot: design) | The statues |
 | Motara crossing | Four ways meet | text (spot: design) | Signpost |
-| Po-Wahi Quarry | A walled yard, one mouth | text (spot: design) | Benched faces, the six giant Kanohi |
-| Leva Bay, Po-Wahi dock | Bay and beach at its inner corner | text (spot: design) | The stone dock |
-| Tiro Canyon | Canyon with three cliff bands, a stream to Naho Bay | map | Rock detail |
-| Onu-Koro | Surface position only | map | Everything: it is underground |
-| Onu-Wahi coast | Cove (Onua's landing) | map (moved to the shore) | Canister |
+| Po-Wahi Quarry | A walled yard 190 m across, 22 m deep, one mouth | text (spot: design) | Benched faces, the six giant Kanohi |
+| Leva Bay, Po-Wahi dock | Bay and beach at its inner corner (157 m zone) | text (spot: design) | The stone dock |
+| Tiro Canyon | Canyon 50 m deep with cliff bands, a stream to Naho Bay | map | Rock detail |
+| Onu-Koro | Surface position only; 250 x 200 m reserved for the cavern | map | Everything: it is underground |
+| Onu-Wahi coast | Cove (Onua's landing, 111 m zone) | map (moved to the shore) | Canister |
 | Papa Nihu Reef | Islets off the north-west coast | map | Reef detail |
-| Ko-Koro | A hollow at 80 m between Ihu's west ridges | map | The village, the ice above it |
-| Ko-Wahi Beach | Cove below the ice cliffs | map | Canister |
-| Mount Ihu | Massif to 323 m, seven ridges | map | Glacier detail |
+| Ko-Koro | 180 x 150 m of level ground at 139 m in a hollow between Ihu's west ridges, conifers around | map | The village, the ice above it |
+| Ko-Wahi Beach | Cove below the ice cliffs (194 m zone) | map | Canister |
+| Mount Ihu | Massif to 642 m, seven ridges | map | Glacier detail |
 | The Drifts, North March | Snowfields; the saddle between the mountains | text | Outpost, cable car |
 | Ko-Kini | Position only | map | The temple |
-| Kini-Nui | A basin at 44 m, stream with an 11 m fall | map | The temple, Amaja-Nui |
-| Le-Koro | Marsh ground beside Lake Kanae | map | The trees, the village in them |
-| Lake Kanae | Lake with a north-west arm, outlet to the sea | map | Plants |
-| Fau Swamp | Flat with pools, 160 m | map | Plants |
+| Kini-Nui | 120 x 120 m at 58 m, a shallow stream across it, a 15 m fall beyond its west edge | map | The temple, Amaja-Nui |
+| Le-Koro | 220 x 220 m of marsh ground beside Lake Kanae, kept clear | map | The trees that carry it, the village in them |
+| Lake Kanae | Lake with a north-west arm, outlet to the sea | map | Reeds |
+| Fau Swamp | Flat with pools, 590 m across | map | Swamp plants |
 | Le-Kini | Position only | map | The temple |
 | Kanae Bay, Kumu Islets | Bay; islets off the south cape | map / early | - |
 
-### 2.4 Natural routes
+### 3.5 Natural routes
 
-Twenty routes join the regions (list and lines: `layout.py` `ROUTES`, as built in `island.json`). They are not
-roads: where the land stands in the way it is cut to a valley, gully or pass whose floor climbs no faster than
-0.36 (0.5 on the Ko-Wahi mountain ways) and whose sides open with depth; ground already walkable is left alone.
-The world bible (4.8) records that almost none of them has a source: the walkable surface network is decision
-D-11.
+Twenty routes join the regions, 11.0 km in all (list and lines: `layout.py` `ROUTES`, as built in
+`island.json`). They are not roads: where the land stands in the way it is cut to a valley, gully or pass whose
+floor climbs no faster than 0.36 (0.5 on the Ko-Wahi mountain ways, 0.45 to Ko-Wahi's beach) and whose sides
+open with depth; ground already walkable is left alone; a village's ground is never cut. The world bible (4.8)
+records that almost none of them has a source: the walkable surface network is decision D-11.
 
-## 3. Checks and measurements
+## 4. Checks and measurements
 
-### 3.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03)
+### 4.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03, at the new scale)
 
 Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, no lava), both ways.
 
-- Reached: 95.4% of the land; 98.4% of the ground a body can stand on.
-- Ground a body can stand on: 66.9% of the land. Steeper than a body climbs: 16.9%.
+- Reached: 95.2% of the land; 97.4% of the ground a body can stand on.
+- Ground a body can stand on: 68.6% of the land. Steeper than a body climbs: 18.1%.
 - Every landmark is reached except those meant not to be on bare terrain: Ta-Koro (bridge), Ga-Koro (causeway),
-  Onu-Koro and Onu-Kini (underground), the Mangai's crater (lava), the Kumu Islets, the reef.
-- Steepest 10 m along any route: 0.89 (onu_ko, the climb to Ko-Koro); all others at or below 0.84.
+  Onu-Koro and Onu-Kini (underground), the Mangai's crater (lava), the Kumu Islets, the reef, Gali's landing.
+- Steepest 10 m along any route: 0.97 (le_south, a bank at a ford); 0.89 on the climb to Ko-Koro, 0.79 on the
+  way from Ko-Koro to Le-Wahi; all others at or below 0.71.
 
-### 3.2 Automated tests
+### 4.2 Automated tests
 
-537 passed on 2026-12-03 before the data was regenerated; the 35 world tests pass on the new data. The full
-suite is run again at every commit (`npm test`).
+557 pass (`npm test`), 55 of them the island's (`tests/unit/world/`). New in this issue: the rings' block
+choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
+per-model capacities.
 
-### 3.3 In the game (headless Chromium, SwiftShader, 960 x 540)
+### 4.3 In the game: triangles a frame
 
-Observations of 2026-12-03 over 17 places, not phone measurements:
+Headless Chromium, SwiftShader, 1280 x 720, the gameplay camera behind Toaku; triangles and draw calls as
+three.js reports them for one frame. These are counts, not frame rates, and not a phone.
 
-- First entry: data decoded and textures built in 0.67 s; arrival 0.2 s.
-- 33 to 90 draw calls, 53 000 to 148 000 triangles per frame, 62 shader programs, 50 textures.
-- Game step 0.7 to 1.2 ms median.
-- No console error or warning.
-- Open: geometry count rises with every long jump across the island (373 to 584 over 17 jumps); to be
-  measured on a continuous walk before it is called a leak or the tile pool filling.
+| Place | Triangles before (commit `1f6b6e5`) | Triangles now | Draw calls now (before) | Terrain | Water, lava | What stands on the island |
+|---|---|---|---|---|---|---|
+| Ta-Wahi Beach, the start | 517 497 | **190 031** | 99 (112) | 80 640 | 39 904 | 62 942 |
+| The Lake of Fire's rim | 151 526 | **100 899** | 66 (77) | 71 424 | 3 646 | 19 284 |
+| Deep in Le-Wahi's forest | 1 045 819 | **422 483** | 122 (123) | 89 856 | 26 232 | 299 850 |
+| Kini-Nui | 713 407 | **329 424** | 118 (118) | 105 984 | 30 024 | 186 871 |
+| Po-Koro | 777 235 | **237 849** | 149 (183) | 115 200 | 67 424 | 48 680 |
+| Ko-Koro | 655 240 | **235 719** | 103 (113) | 92 160 | 30 220 | 106 794 |
+
+Where the triangles go now: the terrain 70 000 to 120 000 (35 to 52 tiles of 2304), fresh water and lava up to
+67 000 (they are meshed at the height grid's 3 m everywhere), the fighter about 5 600, and what stands on the
+island 19 000 to 300 000. The two that have not been reduced are the terrain and the water: both are phase 10
+work (coarser fluid meshes away from the viewer, tile split distances, indexed tile geometry).
+
+- One refill of the near ring (a quarter turn of the camera): 0.1 to 0.3 ms.
+- Game step: 1.1 to 2.5 ms median; the longest step in 90 after a jump across the island 5 to 19 ms (blocks being built, one a frame).
+- Buffers held for what stands on the island: 4 to 6 MB (was 19 to 24 MB); terrain tiles 14 MB at one place.
 
 No frame rate on a phone has been measured. The budget (30 FPS on Android) is unverified.
 
-## 4. Sources and what could not be reached
+### 4.4 Defects found and fixed in this issue
+
+- **Travelling to Ta-Koro's rock never returned** (after the rescale). The far ring chose the blocks to build
+  inside a square around the viewer and dropped them outside a circle; where the square's corners lay on the
+  island they were built, dropped and wanted again without end. One measure now decides both
+  (`propsData.js` `nextBlock`, `blockStale`), with a regression test that was seen failing against the old rule.
+- **Distant trees were bright green domes** and near ones were lit as if under their own shade: crowns are
+  now several masses at every level, take the open sky's shade, and the merged rings use the scene's own light.
+- **Kini-Nui's stream fell into its ravine inside the temple's ground**: the fall is moved beyond its edge.
+- **A stream on a hillside was white from bank to bank**: white water now needs a slope of about one in ten.
+
+## 5. Sources and what could not be reached
 
 - Used: the owner's PDF (visual reference bible) and its 31 embedded images (`design/mata-nui/reference/`, with
   `manifest.json`), and the search digests recorded in `design/mata-nui/research/01` to `04`.
@@ -192,25 +410,31 @@ No frame rate on a phone has been measured. The budget (30 FPS on Android) is un
 - Consequence: nothing in the build has been compared with a primary source. The bible tags every statement
   with what it rests on, and its section 9 lists what was not found.
 
-## 5. Interpretations (design decisions) that shape the build
+## 6. Interpretations (design decisions) that shape the build
 
 Full log: bible section 10. The ones a player meets first:
 
+- Every size in section 2 is a gameplay target of the owner's, not a canonical measurement; no source gives the
+  island's size in a form that could be built from (bible 3).
 - The coast's low and steep stretches come from noise weighted by region, not from a source; the five authored
   beaches are where the maps or texts put a landing.
 - Ta-Koro has one bridge, facing the beach approach; the Charred Forest lies west of the lake.
 - The Quarry stands inland in the Motara; one dock, on Leva Bay.
-- Ko-Koro's ground is at 80 m, lowered from the mountain's own 117 m so it can be walked up to.
+- Ko-Koro's ground is at 139 m, lowered from the mountain's own 234 m there so it can be walked up to.
 - A crust arch over the lava river and the walkable North March are ours (the texts give a cable car).
 - Region sizes: Ko-Wahi is larger than Po-Wahi in the build; a wiki digest calls Po-Wahi the second largest.
-- Outline: the build's length to width is 1.79; the official dimensions give 2.0. The north and south ends
+- Outline: the build's length to width is 1.68; the official dimensions give 2.0. The north and south ends
   come from an early concept painting.
+- Vegetation: no source describes a species' form. Crowns in lobed masses with large leaves standing out of
+  them, buttressed giants, the palm, the bamboo stand and the conifers are this project's reading of what the
+  2001 game's screens show (bible 6.1); the mix and every proportion are ours.
 
-## 6. External assets required
+## 7. External assets required
 
-Nothing that needs an artist-made model has been substituted with a primitive, because no structure is built
-yet. The bible's section 9.3 lists 32 unresolved assets with what is known of each. Those that procedural
-modelling is least likely to carry, and for which a GLB specification will be written before they are built:
+Nothing that needs an artist-made model has been substituted with a primitive: no structure is built, and the
+domes, gate, posts and pole of the scale study exist only in the capture tool. The bible's section 9.3 lists 32
+unresolved assets with what is known of each. Those that procedural modelling is least likely to carry, and for
+which a GLB specification will be written before they are built:
 
 - The six giant Kanohi of the Quarry and the Kaukau sculpture of Naho Falls (2001 form: no image in hand).
 - Ta-Koro's gate, towers and bridge platforms.
@@ -219,16 +443,33 @@ modelling is least likely to carry, and for which a GLB specification will be wr
 - The Great Telescope.
 - The named plants (no visual reference at all for most of them).
 
-## 7. Limitations today
+Sizes for those specifications follow section 2.5: dwellings 5 to 8 m wide for 1.75 m villagers; whatever a
+fighter passes at least 6 m wide and 7.5 m high.
 
-- The ground is bare: no tree, plant, rock prop, building, bridge or statue anywhere.
+## 8. What the vegetation is and is not
+
+The trees and rocks are stylised low-polygon models written by scripts, in the manner of the 2001 game's flat
+shapes; they are the game's vegetation, not stand-ins, but they are not what an artist would model: leaves are
+single large blades, bark has no texture of its own (it borrows a ground texture's grain), and there is no
+undergrowth yet. If the owner wants a richer forest than this can give, the kit contract
+(`tools/matanui/kits/README.md`) is also the specification an artist's GLB would have to meet to drop in.
+
+## 9. Limitations today
+
+- No building, bridge, statue, villager or enemy anywhere; no undergrowth, grass or reeds.
 - Underground Onu-Wahi does not exist.
 - The map button does nothing.
-- No enemy lives on the island.
 - Waterfalls and the lava fall are steep fluid surfaces, not fall meshes.
+- Region borders are hard in places in the far view (grass against ash, jungle floor against rock).
+- The jungle floor reads as an even green; it wants litter, mud and roots.
+- At the edges of the merged rings the dither that hides the hand-over is visible as stipple at 720p.
+- The lava flow's pattern stretches where it runs down the Mangai's flank.
 - Ground textures are procedural paintings, not photographs of anything; they repeat every 6 m.
 - All light is one fixed afternoon.
+- Triangle counts in the forest are still high for a modest phone (section 4.3), and nothing is measured on one.
 
-## 8. Change log of this report
+## 10. Change log of this report
 
 - 2026-12-03: first issue.
+- 2026-12-03: second issue. World scale (new section 2); rocks and vegetation (3.3); measurements redone at
+  the new scale; defects of 4.4; limitations revised.
