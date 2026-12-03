@@ -3,7 +3,7 @@
 Persistent reference for the open-world mode of BIONICLE ITALIA: BRAWLERS: a scaled-down, seamless, explorable
 recreation of the island of Mata Nui (story years 2001-2003, baseline 2001).
 
-- Written 2026-12-02. Update it in place; record every change in section 10.
+- Written 2026-12-02 and 2026-12-03. Update it in place; record every change in section 10.
 - Holds: findings, source URLs, visual references, design decisions, uncertainties, unresolved assets.
 - Does not hold: story retelling. Only what places look like and where they are.
 - Describes these files: `tools/matanui/layout.py` (authored layout), `assets/world/matanui/island.json` and the
@@ -39,7 +39,20 @@ Rules set by the project owner that bind every reader:
   not combine contradictory village states."
 - Things that are later than the baseline, and how this bible treats them:
 
-<!-- BASELINE-MARK -->
+| Item | Year | Evidence for the year | Treatment |
+|---|---|---|---|
+| Naho Falls sculpture in the Nuva form | 2003 | Rebuilt "in the image of a Kanohi Kaukau Nuva" [DIGEST bs01:Kaukau_Nuva]; image naho-falls-nuva-sculpture | Use the earlier Kaukau form (5.2) |
+| Wall of History in Ta-Koro | 2003 | "Built in Ta-Koro shortly after the Bohrok-Kal's unsuccessful attempt" [DIGEST bs01:Wall_of_History_(Location)] | Not built |
+| Kolhii stadium in Ta-Koro | 2003 | "After the Bohrok-Kal, the Ta-Matoran built a large kolhii stadium" [DIGEST bs01:Ta-Koro_Kolhii_Stadium] | Not built. The owner's PDF asks for a Kolhii field there: conflict noted in 5.1 |
+| Lava Falls | 2003 | Research 02: "Attested only for 2003. No 2001 source names it" | Kept at the map's position and labelled (D-13) |
+| Kolhii fields in Ga-Koro, Le-Koro and Ko-Koro | 2003 | 5.2, 5.4, 5.5 | Not built. Po-Koro's "Koli field" is 2001 |
+| Ga-Koro rebuilt further out, its gate moved | 2003 | "reconstructed and moved from the shore" [DIGEST bs01:Ga-Koro] | 2001 state: the gate stands on the beach |
+| Le-Koro's cleared village centre | After the Bohrok War | "three large trees were cut down" [DIGEST bs01:Le-Koro] | Not built |
+| MNOG II places: named huts, East Garden, shipyard, temples named for virtues, the central crossroads, the pathway from Onu-Koro to Ga-Koro, the "Ruins" | 2003 | Walkthrough chapters cited in 5.2 to 5.7 | Reference only |
+| Film designs: Ta-Koro's khaki masonry, Kini-Nui as a truncated cone, the Onu-Koro garden, the tunnel mouth in Ko-Wahi | 2003 | Images 6, 28 and 31 of 2.2; 5.5; 5.7 | May inform rendering. They do not change the layout |
+| Bohrok damage: the Kaukau statue destroyed, Ta-Koro's gate damaged, a tunnel dug from Tiro Canyon to the sea | 2002 | 5.2, 5.3; research 02 | Not shown |
+| Kini interiors of BIONICLE: The Game | 2003 | The game is "semi-canon" [DIGEST fw:Kini] | Not used |
+| The bird name Gukko | 2003 | Research 03 | Use the 2001 names Kahu and Kewa |
 
 ### 1.3 Evidence levels
 
@@ -526,7 +539,7 @@ The build follows the texts, with Mount Ihu above the Mangai, against the early 
 |---|---|---|
 | Naho Bay | Cuts deep into the eastern shore, "though not a true lake"; islets in its mouth [DIGEST bs01:Naho_Bay]; [SEEN comparative-topographic-map-crop] | A sea inlet. The Ga-Koro site is 87% water, with the seabed down to -10.6 m |
 | Hura-Mafa River | North from Mount Ihu to Naho Bay, entering by Naho Falls [DIGEST bs01:Hura-Mafa_River] | 13 m wide, head at 46 m, lip at 21 m above the bay; the cliff around the falls is raised (ground reaches 33 m within 60 m) |
-| Kini-Nui's stream | A stream on the valley floor that becomes a waterfall near the temple [DIGEST bs01:Kini-Nui] | 6 m wide from 47 m, west along the foot of the snow massif to an inlet on the west coast, on the line of a river painted on the map [SEEN comparative-topographic-map-crop]. That the painted river is Kini-Nui's stream is [DESIGN]. No waterfall is authored |
+| Kini-Nui's stream | A stream runs between the temple's two areas and becomes a waterfall not far from the temple [DIGEST bs01:Kini-Nui] | 6 m wide from 47 m, west along the foot of the snow massif to an inlet on the west coast, on the line of a river painted on the map [SEEN comparative-topographic-map-crop]. That the painted river is Kini-Nui's stream is [DESIGN]. No waterfall is authored |
 | River into the north-west corner of Naho Bay | Painted, unnamed, coming from Po-Wahi's canyon country [SEEN comparative-topographic-map-crop] | Not built |
 | Le-Wahi channels | Painted channels link the Lake Kanae area to Kanae Bay [SEEN comparative-topographic-map-crop] | An outlet 10 m wide south-west through the delta; a 7 m stream from the swamp into the lake |
 | Lake Kanae | The island's largest lake; "a narrow arm reached northwest into Fau Swamp" [DIGEST bs01:Lake_Kanae] | About 6,000 m2 at y 2.0, 3.5 m deep. No north-west arm |
@@ -560,7 +573,7 @@ link between the same places. Where it says "none found", the route is entirely 
 | kini_le | The jungle floor south to Le-Koro | 288 m, 46 s | 2003: a path from the crossroads enters Le-Koro "through a natural arch in a tree" [DIGEST bs01:MNOG2-W/5, 2003] | [DESIGN] |
 | kini_ta | Round the Mangai's southern foot to Lake Pala | 440 m, 71 s | None found | [DESIGN] |
 | pala_ta | Lake Pala north-east to the Lake of Fire | 295 m, 48 s | 2003: a suspension bridge "at the cliff's edge" on the Le-Koro path leads into Ta-Wahi [DIGEST bs01:MNOG2-W/7, 2003] | Ends 56 m into the lava ring from the south-west: a second crossing that no source describes |
-| ihu_pass | The North March: the saddle between Mount Ihu and the Mangai, to the head of the Hura-Mafa | 387 m, 62 s | The North March separates the two mountains [DIGEST bs01:Ko-Wahi]. The Ta-Koro Guard outpost there "could only be reached by cable car" [DIGEST bs01:North_March] | A walkable pass goes against "only by cable car": [DESIGN] |
+| ihu_pass | The North March: the saddle between Mount Ihu and the Mangai, to the head of the Hura-Mafa | 387 m, 62 s | The North March separates the two mountains [DIGEST bs01:Ko-Wahi]. The Ta-Koro Guard outpost there "could only be reached by cable car" [DIGEST bs01:North_March] | A walkable pass goes against "could only be reached by cable car": [DESIGN] |
 | hura_ga | Down the river valley to Ga-Wahi | 258 m, 42 s | 2001 way to Kini-Nui: the cave behind Naho Falls, a tunnel, the Gate of Ice, then down "into a protected green valley" [DIGEST bs01:Kini-Nui; bs01:Gate_of_Ice] | An open valley replaces the tunnel: [DESIGN]. 44 m in the river |
 | le_south | Le-Koro to the southern cape | 377 m, 61 s | None found | [DESIGN] |
 | le_east | The south-east lowlands, up the coast to Ta-Wahi | 778 m, 126 s | 2001: a tunnel joins Ta-Koro, Onu-Koro and Le-Koro, signed "TA-ONU-LE-KORO" [DIGEST bs01:MNOG-W/7; bs01:Onu-Wahi] | The surface route is [DESIGN]. Ends at the lava ring from the south |
@@ -602,12 +615,14 @@ What this table shows:
 - The shore fort of the Lake of Fire, the Amaja Circle on the telescope cliff, the lava fields "to the north,
   beneath the Mangai" [DIGEST bs01:MNOG-W/3] (5.1).
 - The central crossroads of 2003 (4.8).
-- Names with nothing else found: Three Brothers Bridge, the Wastes, Lava Lagoon, Temple of Courage, Temple of
+- Three Brothers Bridge: a bridge over a crevice between glaciers in Ko-Wahi (8.6); position [UNKNOWN].
+- Names with nothing else found: Lava Lagoon, Temple of Courage, Temple of
   Purity, Temple of Faith, Temple of Peace, Temple of Prosperity, Old Fusa Path, Kraata Cave.
 
 ### 4.10 Problems seen in the last export
 
-Measured on the export of 2026-12-02; all [DESIGN]. Listed so they are not mistaken for intent.
+Measured on the export of 2026-12-02; all [DESIGN]. Listed so they are not mistaken for intent. The terrain is
+being revised for them: see 4.11.
 
 1. PO-WAHI QUARRY: the whole 58 m radius is below sea level (mean -9.4 m); the nearest land is 56 m away; the
    Quarry's mouth is below sea level too; 364 of po_north's 422 m are under the sea. The reconstructed north coast
@@ -632,6 +647,26 @@ Measured on the export of 2026-12-02; all [DESIGN]. Listed so they are not mista
     Check in the engine.
 12. "MANGAI LAVA FALLS" is a sloping channel (4.7).
 13. ONU-KORO has no cavern floor or depth authored; the surface above it is at 19.5 to 45.5 m.
+
+### 4.11 Revision in progress (2026-12-03)
+
+The terrain was being revised while this bible was finished. Sections 4.5, 4.7, 4.8 and 4.10 record the export
+of 2026-12-02 and were not measured again (D-25). Decisions of 2026-12-03, all [DESIGN]:
+
+| Decision | What changes | Answers item of 4.10 |
+|---|---|---|
+| D-21 | Relief fades to the shoreline everywhere; real beaches at Ta-Wahi Beach, south-east of Ga-Koro, on Leva Bay's inner shore, at Ko-Wahi Beach and in Onua's landing cove; shore landmarks snapped onto land | 2, 5 |
+| D-17 | Ta-Koro keeps one bridge, on the lake's north-north-east side; the lake's radius becomes about 86 m | 9 |
+| D-18 | Southern routes cross the lava river west of the lake on one natural crust bridge and join the north shore | 9 |
+| D-19 | The Charred Forest moves to the plain west and north-west of the lake | 3 |
+| D-13 | The Lava Falls become a real drop into a pool | 12 |
+| D-22 | The Quarry moves inland to about world (230, -690); a four-way junction at about world (110, -760); one dock on Leva Bay's inner shore; po_north and po_dock replaced; the dune zone widened west | 1, 8, and the dock of item 2 |
+| D-23 | Ko-Koro's pad returns to 104 m; routes become broad natural grades | 6, 11 |
+| D-24 | Ga-Kini's anchor moves into the water | 4 |
+
+Still open after these: item 7 (Le-Koro stands beside the water, not over it), item 10 (route lines in water)
+and item 13 (no depth for Onu-Koro's cavern). After the next export, measure again and replace the tables of 4.5
+to 4.8, the travel times of 3.4 and the figures of 3.2 and 4.6.
 
 ## 5. The regions
 
@@ -666,7 +701,7 @@ ash and the silhouette of a burned jungle."
 | Tren Krom Break | "A lava river on the border between Ta-Wahi and Ko-Wahi, famous for its Ignalu Lava Surfing competitions"; "The Cable Car spanned the Break" [DIGEST bs01:Tren_Krom_Break]. Against that: the region's heart "followed the Tren Krom Break eastward to the sea from the Mangai Volcano" [DIGEST bs01:Ta-Wahi], and "a large lava flow ran from the volcano's eastern side to the sea, separating the south and northeast" [DIGEST bs01:Mata_Nui_(Location)]. One red channel from the crater to the east coast [SEEN faber-early-island-with-side-profile]; a thin dark crack line with orange flecks [SEEN comparative-topographic-map-crop] | Width, depth, banks [UNKNOWN]. Which of the two it is: 8.2 |
 | Cable car | One end "at the North March in Ta-Wahi and the other near Mount Ihu in Ko-Wahi" [DIGEST bs01:Tren_Krom_Break]; "a transportation device used by the Guard and Sanctum Guard" [DIGEST bs01:Items_in_the_Mata_Nui_Online_Game]; a guard blocks it until the player carries the Guard's insignia [DIGEST bs01:MNOG-W/7] | Design of the car, cable and stations [UNKNOWN] |
 | Charred Forest | "A forest of burnt trees"; fires in a battle "burned all the green trees" [DIGEST bs01:Charred_Jungle]. It was "once a lush jungle" and the fire left "the trees twisted and black" [DIGEST fw:Charred_Forest]. In the game it is reached by "a much smaller bridge off to the right" of the beach path, and "someone has marked some of the trees along the path with an 'X'" [DIGEST bs01:MNOG-W/3]. Its trunks "did not burn in molten magma" and are cut into lavaboards [DIGEST fw:Lavaboard]. Slender black leafless trunks, leaning, over deep red glowing ground with black fallen logs and grey haze [SEEN charred-forest] | Extent, tree height. A southern placement appears only in a fan role-play wiki [DIGEST https://bzprpg.fandom.com/wiki/The_Charred_Forest, fan] |
-| The beach | "At Ta-Wahi's edge was an unnamed beach with volcanic sand and steep black cliffs; carved into the cliff was a statue of a face representing Mata Nui (which concealed a portal into the Bohrok Nest)." [DIGEST bs01:Ta-Wahi]. "Ta-Wahi Beach" is not an official name [DIGEST bs01:Ta-Wahi_Beach]. In the game: "a large, opened Toa Canister", "large footprints in the sand leading away" toward "a field of volcanic rock", ending where "a fresh flow of lava meets the sea, steam blowing across the rocks"; "A bird circles an unusual rocky outcropping" [DIGEST bs01:MNOG-W/1] | Whether the carved face shows in the 2001 game: research 04 cites the walkthrough for "a large stone face carved into the side of the cliff", research 02 says it is not stated. Canister size and shape [UNKNOWN] |
+| The beach | "At Ta-Wahi's edge was an unnamed beach with volcanic sand and steep black cliffs; carved into the cliff was a statue of a face representing Mata Nui (which concealed a portal into the Bohrok Nest)." [DIGEST bs01:Ta-Wahi_Beach; fw:Ta-Wahi_Beach, page uncertain]. "Ta-Wahi Beach" is not an official name [DIGEST bs01:Ta-Wahi_Beach]. In the game: "a large, opened Toa Canister", "large footprints in the sand leading away" toward "a field of volcanic rock", ending where "a fresh flow of lava meets the sea, steam blowing across the rocks"; "A bird circles an unusual rocky outcropping" [DIGEST bs01:MNOG-W/1] | Whether the carved face shows in the 2001 game: research 04 cites the walkthrough for "a large stone face carved into the side of the cliff", research 02 says it is not stated. Canister size and shape [UNKNOWN] |
 | Great Telescope and Amaja Circle | "A staircase carved into a side cliff gave access to the Amaja Circle and the mysterious Great Telescope at the cliff's summit." [DIGEST bs01:Ta-Wahi_Beach]; the telescope is "located on top of the stairway on the beach, on a side opposite to the stones." [DIGEST bs01:Great_Telescope]; "Near the top, the stone is smooth and conical." [DIGEST bs01:MNOG-W/1]; "Around the telescope's base are several pictures" of constellations, each with a red star [DIGEST bs01:Great_Telescope]. A pale truncated-pyramid stone base with small marks carries a dark jointed arm with a green faceted lens; pale sky, sandy ground and a strip of sea behind [SEEN great-telescope]. An Amaja Circle is a sand pit with stones [DIGEST fw:Amaja_Circle] | Size, material, mount, number of base panels (the image is 92 px wide) [UNKNOWN] |
 | Ta-Kini | "The Temple of Fire in Ta-Wahi, built by the Ta-Matoran in honour of Toa Mata Tahu." [DIGEST bs01:Ta-Kini]. The Lake of Fire "served as the site of Ta-Koro and Ta-Kini" [DIGEST bs01:Ta-Wahi]; the map puts it between the volcano and the village (4.5). Shown only in the 2003 console game | Shape, size, site: no 2001 depiction found [UNKNOWN] |
 | Lava Falls (2003) | "Falls downstream of Ta-Koro, reaching 1000 feet in height; Tahu Nuva saved Takua here" [DIGEST bs01:Ta-Wahi, 2003]; "the spectacular thousand-foot Lava Falls", surfed "down the sheer vertical face" [DIGEST https://wallofhistory.com/read/ridingthewave/, 2003]. Research 02: "Attested only for 2003. No 2001 source names it" | Position: "downstream of Ta-Koro" against the map's box on the Mangai's flank (8.2) |
@@ -721,37 +756,1013 @@ comparative-topographic-map-crop], so the region's edges grade into grass and ju
 **Modelling brief** [DESIGN].
 
 - Village rock: radius 48 m, deck at y 11, 7 m above the lava. Wall ring near radius 44 m, about 8 m high, so it
-  tops the tallest fighter. One gate on the north side facing the bridge, clear opening 5 m by 7 m (minimum 4 by
+  tops the tallest fighter. One gate on the north-north-east side facing the bridge, clear opening 5 m by 7 m (minimum 4 by
   6). Huts 5 to 7 m across set against the inner face of the wall; a free-standing domed hut as in the screen.
   A clear court of at least 25 m in the middle. Reserve a 6 m footprint at the centre for the Ta-Suva and a closed
   tunnel doorway in the wall.
-- Bridge: from the rock's north-west edge to the rim, a span of about 48 m. Platforms at least 6 m wide. One
+- Bridge: one only, on the lake's north-north-east side, facing the approach from the beach, so that the Mangai
+  stands behind the fortress for someone arriving (D-17). With the lake's radius reduced to about 86 m the span is
+  about 38 m. Platforms at least 6 m wide. One
   continuous collision deck under the visible platforms; gaps are visual only. Raised state is the default.
 - Shore fort: a small gatehouse at the bridge head on the rim with a winch room, exterior only.
-- The routes pala_ta and le_east end in the lava ring. Either stop them at the shore or add crossings labelled as
-  gameplay inventions (9.4).
+- Routes from the south do not cross the lava ring. They cross the lava river west of the lake on one natural
+  crust bridge, a roofed lava-tube stretch, then follow the lake's north shore to the bridge head. No source
+  describes that crossing: it is a gameplay invention (D-18).
 - Mangai: crater radius 30 m with lava at about 189 m; rim near 230 m; radial gullies down the cone; no snow.
 - Tren Krom Break: a 12 m lava channel in a rift with basalt banks; give every crossing a rock span at least 6 m
   wide.
-- Charred Forest: move the anchor off the lava ring to the ground between the bridge head and the beach. Trunks
+- Charred Forest: on the plain west and north-west of the lake, "off to the right" of the approach from the
+  beach, reached along the lake's north shore (D-19). Trunks
   8 to 15 m tall, 0.5 to 1 m thick, leaning; at least 5 m between trunks along the route.
 - Beach: black sand, an opened canister as a prop (size unresolved), a cliff with a carved stair at least 4 m
   wide up to the telescope. Telescope base about 4 m wide and 3 m high, the arm reaching about 6 m. Amaja Circle
   beside it, about 6 m across.
 - Ta-Kini: reserve a 20 m footprint at the anchor. Block out only; no final model until a reference is found.
-- Lava Falls: a 2003 item. If kept, label it so; any fall height is ours.
+- Lava Falls: kept at the map's [4] position on the Mangai's south-east flank, as a real drop into a pool (D-13).
+  It is a 2003 item: label it so. The fall height is ours; a thousand feet cannot be honoured at this scale (3.6).
 - Cable car: reserve a lower station near the shore fort and an upper station at the North March.
 
 **Open questions.**
 
 1. Is the Lake of Fire an open lake near the coast (the map) or inside the volcano (8.2)? The build has it open,
    481 m from the Mangai.
-2. How many crossings does Ta-Koro have?
+2. Decided on 2026-12-03: one bridge (D-17). Still open: the number and shape of its platforms.
 3. Game masonry or film masonry?
 4. What the Tren Krom Break is, and whether the lake drains to the sea (8.2).
-5. Lava Falls on a 2001 baseline: keep, move or cut?
-6. Where the Charred Forest lies and how large it is.
+5. Lava Falls: kept as a labelled 2003 item at the map's position (D-13). The text's "downstream of Ta-Koro" is
+   not followed. Owner to confirm.
+6. The Charred Forest's place is our choice (D-19). Its real extent is unknown.
 7. The carved face on the beach cliff: present in 2001 or only from 2002?
 8. Ta-Kini's look and exact site.
 
-<!-- APPEND-MARK -->
+### 5.2 Ga-Wahi
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X ,
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n and `bs01:MNOG2-W/n` =
+https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_n (1.3).
+
+**Identity.** The water region on the north-east side: "Its central feature was Naho Bay, extending far inland
+from the open ocean" [DIGEST bs01:Ga-Wahi]. Fandom calls it the smallest region "because the majority of it was
+underwater" [DIGEST fw:Ga-Wahi]. Its village floats on giant plant pads in the bay, under cliffs and a waterfall
+carved as a mask. PDF brief: "A coastal tropical region with a village built from giant floating vegetation."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| Coast and interior | "The coastline was lined with long, sandy beaches surrounded by steep white cliffs, while the interior was split between plains of plentiful vegetation and thick jungle. The entire region had very high humidity." [DIGEST, page uncertain, research 02 section 2.0]. "grasslands and white-sand beaches on its western half"; the northern side "lined with high sandstone cliffs, from which Naho Falls constantly flowed" [DIGEST fw:Ga-Wahi]. Ochre cliffs with green tops above a sandy beach [SEEN ga-koro-on-naho-bay]; pale green-tan lowland on the map [SEEN comparative-topographic-map-crop] | Cliff heights. White cliffs (text) against ochre cliffs (images): 8.3 |
+| Naho Bay | "Though not a true lake, it was by far the largest body of water within the island."; it held Ga-Koro, Ga-Kini and Ga-Suva "as well as several underwater caves" [DIGEST bs01:Naho_Bay]; "whirlpools and strong currents" [DIGEST bs01:Ga-Koro]. Turquoise to teal water [SEEN ga-koro-on-naho-bay; ga-koro-plaza-mnog] | Depth; where the caves are [UNKNOWN] |
+| Hura-Mafa River | "flowed northward from the slopes of Mount Ihu and emptied out onto its southern shore"; "habitable to Takea sharks for part of its length" [DIGEST bs01:Naho_Bay; bs01:Naho_Falls, page uncertain] | Width, banks [UNKNOWN] |
+| Naho Falls and its mask | "At the mouth of the falls, a giant Kanohi Kaukau statue was constructed in Toa Mata Gali's honor" [DIGEST bs01:Naho_Falls]. In the 2001 game "three waterfalls cascade down from a cliff carved into a mysterious mask shape" [DIGEST bs01:MNOG-W/2]. Fandom: the waterfall "was shaped like a Kaukau" [DIGEST https://bionicle.fandom.com/wiki/Ga-Koro_Waterfall]; "the rock face of the falls was sculpted into the likeness of Toa Mata Gali" [DIGEST fw:Ga-Wahi]. "Under the waterfall lay a path to the Kini-Nui" [DIGEST https://bionicle.fandom.com/wiki/Ga-Koro_Waterfall]. "Four musical horns are located in the 'mouth' of the statue where the main fall is" [DIGEST, single digest, unconfirmed]. From memory, the game's backdrop is a giant stone face with the main fall from its mouth [RECALLED, research 02]. 2002: a Pahrak "destroyed the Kanohi Kaukau statue on Naho Falls, and used it as a bridge to Ga-Koro" [DIGEST bs01:Attack_on_Ga-Koro, 2002]. 2003: rebuilt "in the image of a Kanohi Kaukau Nuva" [DIGEST bs01:Kaukau_Nuva, 2003]. The only local image is that 2003 form: a grey-white angular mask set in ochre-gold cliff with streams falling beneath it [SEEN naho-falls-nuva-sculpture]. A waterfall drops from ochre cliffs at the left of the bay view [SEEN ga-koro-on-naho-bay] | The exact form of the 2001 sculpture: no local image shows it. Height of the falls [UNKNOWN] |
+| Ga-Koro, pads and walkways | "The village was mainly built on top of huge floating pads growing from the seabed. The huts themselves were made from thick Seaweed, and the various pads were connected by walkways made from a similar material, with one connecting to a gate on the beach" [DIGEST bs01:Ga-Koro]; "the large green floating pads" [DIGEST bs01:MNOG-W/2]. Bright green pad surface with leaf-vein streaks and a walkway of leaf strips [SEEN ga-koro-plaza-mnog]. Green pads with dome huts floating just off a sandy beach [SEEN ga-koro-on-naho-bay] | Number, size and layout of the pads [UNKNOWN] |
+| Ga-Koro, huts | "floating green dome buildings"; "a flooded dome building" [DIGEST bs01:MNOG-W/2]. Huts "mostly from seaweed, with a few round windows" [DIGEST fw:Matoran_Homes]; the village was "built from bamboo and durable plants that resembled lily pads and seaweed", also "large durable plants and pieces salvaged from the airships" [DIGEST fw:Ga-Koro]. "Some huts relied on pumps to stay afloat. If the pump stopped working, then the hut sank." [DIGEST, page uncertain, research 02 section 2.4]; "a strange pump-like machine" [DIGEST bs01:MNOG-W/2]. A large hut shaped like a curled giant leaf, a thick green shell with a glossy rim, open at the front onto a pale woven mat of concentric bands; a smaller ribbed dome hut with a dark triangular opening; a pale frame loom [SEEN ga-koro-plaza-mnog] | Hut count [UNKNOWN] |
+| Gate | 2001: a stone gate on the beach with a weight mechanism (stones into a shell basket, an inner circle turns, it opens when two blue markers line up); "a portcullis" bars the entrance; the counterweights are Mata Nui stones [DIGEST bs01:MNOG-W/2; bs01:Mata_Nui_Stone]. 2003: "reconstructed and moved from the shore" [DIGEST bs01:Ga-Koro, 2003] | Its look: not resolvable in the thumbnail [UNKNOWN] |
+| Gardens, boats, defences | "Harakeke plants and Bamboo" grow from the pads; "floating Harakeke gardens" [DIGEST bs01:Ga-Koro]. "the Ga-Matoran's boat" [DIGEST bs01:MNOG-W/1]. The Guard ringed the village "with sharpened bamboo poles during the Dark Time" [DIGEST bs01:Ga-Koro_Guard] | Boat design [UNKNOWN] |
+| Ga-Suva | "Shrine to Toa Gali" [DIGEST fw:Ga-Suva] | Shape, site [UNKNOWN] |
+| Ga-Kini | "The Temple of Water in Ga-Wahi, built by the Ga-Matoran and dedicated to Toa Mata Gali" [DIGEST https://www.biosector01.com/wiki/Ga-Kini]. The map labels it "Ga-Kini (underwater)[2]", in the water north of the bay mouth [SEEN comparative-topographic-map-crop]. Research 02: "No result says Ga-Kini is underwater" | Look [UNKNOWN]. Underwater or not: 8.3 |
+| Gali's landing | Gali "arrived in the waters of Ga-Wahi" [DIGEST bs01:Gali_(Generation_1)]. The map marks "Gali's landing site[2]" on an islet in the bay mouth [SEEN comparative-topographic-map-crop] | |
+| MNOG II places (2003) | Hahli's, Amaya's and Nireta's huts; the East Garden, where "small seashells can often be found"; "West of Nireta's hut is the shipyard." [DIGEST bs01:MNOG2-W/1, 2003]. An underwater scene of tall green blades, rounded stones and dark bulbous shapes with light dots [SEEN east-garden]. "Old Fusa Path" surfaced in gallery captions only; "Amaya's jetty" returned no result | Not on the baseline |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Pad surface | #058c05, #029402 | ga-koro-plaza-mnog |
+| Hut shell | dark #022201; mid #177015; light #57a54f | ga-koro-plaza-mnog |
+| Woven mat | #cbcc68, shadow #b09b37 | ga-koro-plaza-mnog |
+| Water | #198273, #0a6a8b; in the bay view #0eabc1 | ga-koro-plaza-mnog; ga-koro-on-naho-bay |
+| Sky | #abc5cb to #ddece9 | ga-koro-plaza-mnog |
+| Cliffs and beach | #dbc181; cliff tops #178321 | ga-koro-on-naho-bay |
+| Cliff at the falls (2003 image) | #cca040, #f8cb67; water #66a5b2, #1a7499 | naho-falls-nuva-sculpture |
+| Underwater (2003 image) | #007279, #019294, #034938, #78d5b8 | east-garden |
+
+**Ground and rock.** Sources: sandy beaches, cliffs called white on one page and sandstone on another, plains
+and jungle inland (table above). Build materials: beach sand (214, 198, 156), tan cliff (192, 164, 114), grass
+(104, 148, 72), jungle floor (62, 94, 46) [DESIGN]. The cliffs follow the images, pale ochre, until a 2001 image
+shows otherwise (D-26).
+
+**Do.**
+
+- Make the pads read as living leaves: veins, a raised rim, stems going down to the seabed.
+- Shape huts as curled leaves and ribbed domes with round windows; lay woven mats on the pads.
+- Keep the mask-shaped falls the dominant landmark of the bay.
+- Plant bamboo and Harakeke on the pads and along the beach (section 6).
+
+**Do not.**
+
+- "no generic wooden stilt village" (PDF brief).
+- No Nuva-form mask on the falls: the PDF brief says "do not confuse Mata and Nuva versions". Image
+  naho-falls-nuva-sculpture is the wrong year.
+- No Kolhii pad, shipyard or MNOG II huts on the baseline.
+- No palm trees as a default: none is attested for Ga-Wahi.
+- Do not moor the village far out in the bay: that is the 2003 state ("placed further into the water" [DIGEST
+  bs01:Ga-Koro, 2003]).
+
+**Modelling brief** [DESIGN].
+
+- Village: inside the 70 m site radius on the bay's inner basin, close to the beach south-east of it. One main
+  pad at least 30 m across as the combat floor, five to seven pads of 12 to 20 m, decks 0.6 to 1.0 m above the
+  water with a collision surface (PDF brief: "Use a collision surface above the water"). Walkways 4 to 5 m wide.
+- Huts: leaf shells 6 to 8 m across and about 5 m high, opening towards the pad's centre; ribbed domes of 5 m.
+- Gate: on the beach at the head of the one shore walkway. A stone frame with a clear opening of 5 by 7 m, a
+  portcullis drawn up, Mata Nui stones as counterweights. Its style is unresolved (9.3).
+- Naho Falls: the river lip is 21 m above the bay and the cliff 24 m or more. Carve the earlier Kaukau form about
+  14 to 16 m tall into the cliff, with three streams and the main fall at the mouth. Keep a cave mouth of at
+  least 4 by 6 m behind the fall for the way towards Kini-Nui.
+- Beach: a real beach on the shore south-east of Ga-Koro (D-21).
+- Ga-Kini: underwater, north of the bay mouth, per the map label (D-24). Reserve a footprint only.
+- Gali's landing: a small islet in the bay mouth.
+
+**Open questions.**
+
+1. The exact form of the 2001 mask sculpture. Needs a 2001 image.
+2. Kaukau statue or a likeness of Gali; southern shore or northern cliffs (8.3).
+3. Cliff colour: white, sandstone or the images' ochre (8.3).
+4. The gate's look, and how the 2001 gate sits on the beach.
+5. Pad count and plan; boat design.
+6. Is Ga-Kini underwater, and what does it look like?
+
+### 5.3 Po-Wahi
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X and
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n (1.3).
+
+**Identity.** The stone region: "The northernmost and second largest region of Mata Nui by area." [DIGEST
+bs01:Po-Wahi]. Its terrain is "largely formed by the Motara Desert, with steep sandstone cliffs, mesas and
+canyons where there was no sand" [DIGEST fw:Po-Wahi]. Its people carve: statues line the roads and the village
+gate is a carved head. PDF brief: "A dry northern desert shaped by rock, sand, erosion and a culture of
+monumental stone carving."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| Motara Desert | It "covered the vast eastern portion of Po-Wahi"; "Included in its expanse was the village of Po-Koro ... the Po-Wahi Quarry, and many great mountains and canyons." [DIGEST bs01:Motara_Desert]. "Dominated by strange cliff formations" [DIGEST, page uncertain, research 02 section 3.1]. Sharp-crested pale dunes under a blue sky, no rock and no plants [SEEN motara-desert]. Tan desert across the north on both maps [SEEN comparative-topographic-map-crop; faber-early-island-with-side-profile] | Dune size. No plant is named for the region [UNKNOWN] |
+| Tiro Canyon | "A large canyon in Po-Wahi" [DIGEST bs01:Tiro_Canyon]. It enters the story in 2002, when "Onua dug a tunnel from the canyon to the sea" [DIGEST bs01:Timeline/The_Bohrok_Swarms, 2002] | Position, size and 2001 look [UNKNOWN] |
+| Leva Bay and the dock | "A bay located off the northern coast of Po-Wahi", "used as a port for a boat that ferried Matoran between Po-Wahi and Ga-Koro"; "The dock consisted of a spit of stone extending out into the water"; "The Matoran also ran a souvenir stand, selling statues and other items to travelers." [DIGEST bs01:Leva_Bay]. In the game: "A dry, sandy Po-Wahi dock where a solitary merchant is the only one there to greet the player" [DIGEST bs01:MNOG-W/4]. Against that: "a dock was also on its eastern coast for transit between Ga-Koro and Po-Koro" [DIGEST bs01:Motara_Desert] (8.4) | Which coast. Boat and stand design [UNKNOWN] |
+| Roads and the fork | From the dock "a stone path" leads to "A stone carver at a fork" [DIGEST bs01:MNOG-W/4]; "a third path led to Po-Koro's coastline, Leva Bay, while the fourth led into the Quarry" [DIGEST, page uncertain, research 02 section 3.0]. The road to Onu-Koro: "The sands give way to the rocks of the mountain", then a "long, dark tunnel" [DIGEST bs01:MNOG-W/5]. "large Mata Nui stones carved by Hafu" stand along the paths [DIGEST bs01:Mata_Nui_Stone] | Where each path runs [UNKNOWN] |
+| Path of Prophecies | The road to the village's entrance, carved by Hafu: "Three statues of Matoran heads on either side of the road."; "an intricately-carved arching stone and an enormous Rahi Stone" [DIGEST bs01:Path_of_Prophecies]. Against that: "flanked on either side by six large statues of maskless Matoran heads" [DIGEST bs01:Po-Koro] (8.4) | Statue count, length [UNKNOWN] |
+| Po-Koro, gate | The entrance is "carved into the mouth of a large Matoran head" [DIGEST bs01:Path_of_Prophecies]. The village is "surrounded by huge rocks and there was only one entrance in" [DIGEST fw:Po-Koro]. A large carved stone head with a glowing doorway at its mouth, grey-blue stone, jagged tan rock with navy shadows, a stack of carved blocks at the left, dusk light [SEEN po-koro-gate] | Size of the head [UNKNOWN] |
+| Po-Koro, huts | "The Po-Matoran carved their houses out of stone" [DIGEST bs01:Po-Koro]; "domed huts hewn from stone and sand" [DIGEST fw:Po-Koro]; "Organic-looking shelters built from rock and sand, which blend into the desert" [DIGEST, page uncertain, research 02 section 3.5]. Smooth low sand-coloured domes with round dark window holes and an arched doorway, small domes with two or three holes, stacked domes at the right, and a pale blue-white carved frame structure at the far right [SEEN po-koro-settlement-mnog] | Hut count, plan. What the pale frame structure is [UNKNOWN] |
+| Po-Koro, field and bazaar | 2001: a "Koli field" and a bazaar with a ball merchant [DIGEST bs01:MNOG-W/4]; the field is "toward the back of the village" [DIGEST bs01:Po-Koro]. Spectators on stepped tan terraces with pennants, under tall jagged pinnacles in cream and peach with navy shadow facets and orange-brown caps [SEEN po-koro-settlement-mnog]. From memory the field is a sand pitch inside the village [RECALLED, research 02] | Field size and goals [UNKNOWN] |
+| Po-Suva | "A shrine made for and which honored Pohatu, located in the village of Po-Koro" [DIGEST https://bionicle.fandom.com/da/wiki/Suva] | Shape [UNKNOWN] |
+| Quarry | "A large, canyon-enclosed area", "inside a canyon formation in the Motara Desert"; it "featured six large statues of the Toa Mata's Kanohi mounted on Matoran heads", which "served as doorways to the various sections of the quarry, unlocked by means of small keys emblazoned with the symbols of the elements" [DIGEST bs01:Po-Wahi_Quarry]. In the game: "Enormous mask carvings. Below each mask is a small hole." [DIGEST bs01:MNOG-W/4]. A canyon amphitheatre with red-brown jagged cliffs, a pale sand floor and two giant carved heads in tan stone; small figures give the scale [SEEN quarry] | Which masks: the thumbnail cannot identify them; from memory Hau, Kaukau, Miru, Kakama, Pakari, Akaku [RECALLED, research 02]. Position [UNKNOWN] |
+| Po-Kini | Exists [DIGEST bs01:Po-Kini] | Site and look [UNKNOWN] |
+| Later (2003) | Onewa's hut is "the largest of the stone huts" [DIGEST https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_6, 2003]; the "Po-Koro Ruins", with "a statue half covered in sand", lie "in the dunes of Po-Wahi" [DIGEST bs01:Po-Koro_Ruins, 2003] | Not on the baseline |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Dune sand | #fefbc7, #fde49b, #eec266; shadow #bf9d59, #957b47 | motara-desert |
+| Village sand | #f6c56e, #ffcc67, #d2a03c; shadow #915e1d | po-koro-settlement-mnog |
+| Hut domes | #fcd781, #d7a44d; far domes #faefb8 | po-koro-settlement-mnog |
+| Pinnacles | light #e5bb8a, #ebe3be; shadow navy #012951, #09213a; caps #c77748 | po-koro-settlement-mnog |
+| Gate at dusk | #bc9465, #ceaf87, #eacd98; shadow #0a2540; stone #72736e | po-koro-gate |
+| Quarry | cliffs #885a43; floor #efc87e; statues #bb9a6a | quarry |
+| Sky | #a7d3fe (desert); #bfd5d7 (village) | motara-desert; po-koro-settlement-mnog |
+| Map colour of the region | #c29d5c, #a98449 | comparative-topographic-map-crop |
+
+**Ground and rock.** Sources: sand, sandstone cliffs, mesas, canyons. Build materials: dune sand (224, 188,
+122), sandstone (190, 138, 88), dry earth (142, 114, 86), tan cliff (192, 164, 114) [DESIGN]. Shadows in the game
+screens are blue to navy, not brown [SEEN po-koro-settlement-mnog; po-koro-gate].
+
+**Do.**
+
+- Use pale sand, ochre and red-brown rock, and carved stone. Give pinnacles hard facets with blue shadow.
+- Build huts as smooth domes that look grown from the sand.
+- Line the road with carved heads; make the gate a head whose mouth is the doorway.
+- Keep one entrance through a ring of rock.
+
+**Do not.**
+
+- No cactus fields or oases: "Avoid introducing cactus forests or lush oases without evidence" (PDF brief).
+- No Egyptian architecture: no pyramids, obelisks or columned temples (owner's rule).
+- No box houses of brick or adobe.
+- No plants as set dressing unless logged: none is named for Po-Wahi. The PDF brief allows "Sparse dry grass or
+  shrubs" only as "optional design extrapolation".
+- Do not call the 2001 field a Kolhii stadium: the 2001 game has a "Koli field".
+
+**Modelling brief** [DESIGN].
+
+- Village: pad of 75 m radius at about y 41, at the western edge of the widened dune zone (D-22). A ring of
+  pinnacles 12 to 25 m high with one way in. Dome huts 5 to 7 m, some stacked. A sand pitch of about 30 by 20 m
+  towards the back with stepped terraces on two sides; it doubles as the combat floor. A bazaar corner. A 6 m
+  footprint for the Po-Suva.
+- Gate: a carved head about 12 m tall; the mouth is a clear opening of 5 by 7 m.
+- Path of Prophecies: the last 80 to 100 m of road before the gate, 6 m wide, with three heads of 4 to 5 m on each
+  side until the count is settled (8.4).
+- Junction: a four-way meeting of paths at about world (110, -760): to Po-Koro, to Leva Bay, to the Quarry and
+  towards Onu-Wahi (D-22). Dress it with a stone carver's stand and Mata Nui stones.
+- Quarry: inland in the Motara at about world (230, -690), a pit of 58 m radius with its floor 16 m below the rim
+  and its mouth towards the junction (D-22). Six statues of 12 to 15 m around the walls, each a Kanohi on a head.
+- Leva Bay: a beach on the inner shore and one dock, a spit of stone about 30 m long and 5 m wide, with a small
+  souvenir stand (D-22). No second dock on the east coast.
+- Tiro Canyon: 34 m deep, floor 16 m wide, stratified sandstone walls, the route on the floor.
+- Desert: dunes with sharp crests 3 to 8 m high; rock outcrops and capped mesas between them.
+
+**Open questions.**
+
+1. Where Po-Koro stands: its labels are outside the map crop (8.4).
+2. Leva Bay on the northern or the eastern coast. The build uses one dock on the northern bay (D-22).
+3. Three heads per side or six.
+4. Which six masks stand in the Quarry, and how its sections are laid out.
+5. Tiro Canyon's position and 2001 look.
+6. Po-Kini; the pale frame structure in the village screen.
+7. Region size: the texts make Po-Wahi the second largest; the build makes it third (4.3).
+
+### 5.4 Le-Wahi
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X ,
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n and `bs01:MNOG2-W/n` =
+https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_n (1.3).
+
+**Identity.** The air region: the southern third of the island and its largest region [DIGEST bs01:Le-Wahi], "a
+marshy, overgrown region located on the southern end of Mata Nui, known for its thick jungle" [DIGEST
+https://thegreatarchives.com/encyclopedia/le-wahi]. Tall rainforest stands over swamp; the village hangs in the
+treetops by the island's largest lake. PDF brief: "Dense southern tropical rainforest with towering trees,
+wetlands and a treetop settlement."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| Jungle | "almost entirely lush forest and jungle, with trees that reached incredible heights" [DIGEST bs01:Le-Wahi]. A saturated green glade with light shafts, dark trunks, curved roots and curtains of hanging vines [SEEN forest-of-le-wahi]. From above: a rolling canopy with rounded emergent crowns, dark frond silhouettes and a grey-white rock outcrop [SEEN treetops-of-le-wahi]. The team that made the 2001 game wanted Le-Koro to be "a bright, airy contrast to the dark caverns of Onu-Koro" [DIGEST https://templargames.tumblr.com/post/45924317969/mnolg-program-6-le-koro] | Tree heights; species (section 6) [UNKNOWN] |
+| Fau Swamp | "Almost the entire ground level of Le-Wahi was taken up by the Fau Swamp, particularly in the west"; "the dark swamp that lies beneath their treetops" [DIGEST bs01:Le-Wahi; bs01:Le-Koro]. It holds "carnivorous plants" [DIGEST bs01:Fau_Swamp]. The map label sits in north-west Le-Wahi over brownish channels [SEEN comparative-topographic-map-crop] | Water depth, look of the swamp floor [UNKNOWN] |
+| Lake Kanae | The island's largest lake, south of the Mangai; "A narrow arm of Lake Kanae protruded northwest into the heart of the Fau Swamp" [DIGEST bs01:Lake_Kanae]. A giant buttress-rooted tree base straddles a turquoise pool with white-pink water flowers [SEEN lake-kanae] | Depth, shore [UNKNOWN] |
+| Le-Koro, setting | "The Le-Wahi treetops that Le-Koro was located on grew in Lake Kanae" [DIGEST bs01:Lake_Kanae]; the village is "suspended high above the Fau Swamp" [DIGEST bs01:Le-Koro]. 2001 official website: "The village is disguised to look like hanging jungle weeds to protect it from the evil beasts of Makuta." [DIGEST https://thegreatarchives.com/sources/official-bionicle-website-2001]. The map puts it at the lake's western tip (4.4) | Height above the ground; how many trees carry it [UNKNOWN] |
+| Le-Koro, huts and decks | Houses "all in the trees and made of wood and vines"; "dangling huts which resembled beehives" [DIGEST fw:Le-Koro; bs01:Matoran_Homes]. A fan account of the game: "a bunch of huts on suspended platforms", huts that "hang in mid-air beneath the platform" [DIGEST https://www.maskofdestiny.com/?p=8370, fan]. In the game the village is first found empty: "All of the huts appear to have been closed up and abandoned" [DIGEST bs01:MNOG-W/6]. The large screen shows tall beehive huts wrapped in russet-brown fibre with round dark openings and small woven basket ledges, a straw-yellow woven deck, dark looping vines, big lobed leaves, a frame of hanging chimes and large curled horns [SEEN le-koro-celebration-mnog] | In that screen the huts seem to rise from the deck; their tops are hidden by leaves, so hanging cannot be confirmed from the image. Hut count, deck plan [UNKNOWN] |
+| Le-Koro, lift | An elevator "carved out of large pods and attached to long vines" [DIGEST bs01:MNOG-W/6]. The thumbnail looks up a massive, vertically fluted brown trunk into a dark canopy; the lift itself cannot be made out [SEEN le-koro-elevator] | Lift design [UNKNOWN] |
+| Le-Koro, plaza | "the Le-Koro central plaza", in a search paraphrase of the game makers' notes [DIGEST https://templargames.tumblr.com/post/45924317969/mnolg-program-6-le-koro]; a round village square with a flute, in a fan play-through [DIGEST https://www.lp.zone/t/takua-the-chroniclers-day-off-lets-play-the-mata-nui-online-game/3960, fan] | Size [UNKNOWN] |
+| Le-Kini, Le-Suva | The map marks "Le-Kini[2]" north of the village (4.5) [SEEN comparative-topographic-map-crop]. One digest says the Le-Kini was "housed in Le-Koro" (8.5). The BS01 page exists but its content was not retrieved [DIGEST bs01:Le-Kini] | Look and site of both [UNKNOWN] |
+| Nui-Rama hive | "Built in Le-Wahi" [DIGEST bs01:Battle_of_Le-Wahi]; reached by bird from Le-Koro in the game [DIGEST bs01:MNOG-W/6]. From memory, a yellow-brown honeycomb chamber [RECALLED, research 03] | Position, exterior [UNKNOWN] |
+| Lake Pala | "north of Kanae Bay and south of the Tren Krom Break"; isolated, with no waterway to the sea; the second-largest lake [DIGEST bs01:Lake_Pala] | Look [UNKNOWN] |
+| Kanae Bay | "A large bay in southern Le-Wahi", "where Toa Mata Lewa's Toa canister washed ashore" [DIGEST bs01:Kanae_Bay] | Shore type [UNKNOWN] |
+| Kumu Islets | "Small islands just south of Kanae Bay" [DIGEST bs01:Kumu_Islets]; "at the southern tip of Mata Nui" [DIGEST fw:Kumu_Islets]. Outside the map crop; islets are drawn off the southern tail of the early painting [SEEN faber-early-island-with-side-profile] | Number, size, cover [UNKNOWN] |
+| Tunnel and paths | The Le-Koro Highway tunnel comes from Onu-Koro; in the game it is unfinished at first [DIGEST bs01:Le-Koro_Highway; bs01:MNOG-W/5]. 2003: the path from the island's centre enters Le-Koro "through a natural arch in a tree" [DIGEST bs01:MNOG2-W/5, 2003] | Where the tunnel surfaces [UNKNOWN] |
+| Later (2003) | After the Bohrok War "three large trees were cut down" for a village centre, a kolhii field and a disc range [DIGEST bs01:Le-Koro]; "Le-Koro Ruins" stand "on the highest tree in Le-Wahi" [DIGEST bs01:Le-Koro_Ruins, 2003] | Not on the baseline |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Forest floor light | #448d11, #72b91d, #afb754; depth #063a03, #0a0e03 | forest-of-le-wahi |
+| Canopy from above | #284404, #619007, #87a74c; sky #6087ad, #d3dce1 | treetops-of-le-wahi |
+| Roots and water | roots #61662e, #2d3a17; water #4ebcaf, #298e76 | lake-kanae |
+| Great trunk | #706137, #a19657; leaves #9acb10, #5f9c0c | le-koro-elevator |
+| Huts | russet #b3701d, #a26718; shadow #301f04 | le-koro-celebration-mnog |
+| Woven deck | #fbe46e, #f9e67a; shadow #ab840d | le-koro-celebration-mnog |
+| Leaves | #89d134, #199506, #5c720c; dark #061201 | le-koro-celebration-mnog |
+| Map colour of the region | #667b36, #7b8e44 | comparative-topographic-map-crop |
+
+**Ground and rock.** Sources: swamp over most of the ground, jungle, lakes, a few rock outcrops. Build materials:
+jungle floor (62, 94, 46), mud (78, 72, 46), grass (104, 148, 72), brown rock (118, 96, 76) [DESIGN]. The build's
+swamp is one flat of 125 m radius; the sources' swamp covers most of the region (4.7).
+
+**Do.**
+
+- Give trees irregular fluted trunks, buttress roots and layered crowns of large leaves; hang vines in curtains.
+- Keep the ground wet: pools, mud, roots, low visibility under the canopy.
+- Build the village from woven fibre, vines and wood; huts are tall beehives; decks are woven mats.
+- Let light fall in shafts through gaps; the canopy level is bright and airy, the floor dark.
+
+**Do not.**
+
+- No cylinder trunks with ball canopies (owner's rule).
+- "Do not make the entire biome a flat lawn." (PDF brief).
+- No kolhii field, disc range or cut-tree village centre: those are after the Bohrok War.
+- No sawn-plank tree-house village with shingle roofs. Nothing in the images is carpentered.
+- Do not name real species as if they were canon: "Botanical species equivalents are design aids, not canon
+  identities." (PDF brief).
+
+**Modelling brief** [DESIGN].
+
+- Layers: the village is a canopy layer above the site; the ground under it stays walkable. No portal joins
+  them: a lift and ramps do.
+- Trees: one great tree with a trunk 8 to 10 m thick at the site's centre and four to six carriers of 5 to 7 m,
+  45 to 60 m tall, with buttress roots spreading 10 m.
+- Decks: main deck about 24 m above the ground with a clear plaza of at least 25 m; secondary decks of 10 to
+  15 m; walkways 4 to 5 m wide with side collision. Huts are beehives 5 to 6 m across and 7 to 8 m tall, hung
+  beside and below the decks and standing on them; both readings of the evidence stay visible.
+- Ways up: a pod lift on vines with a platform of at least 6 m, and a root ramp of 4 m width winding round the
+  great trunk, so a fighter can walk up.
+- Ground under the village: make it wet. Extend the lake's north-west arm and swamp pools under the site, since
+  the sources put the village over water (9.4). The build has dry ground there now (4.10).
+- Fau Swamp: water 0.3 to 0.8 m deep over mud, root islands, routes on firmer ridges.
+- Jungle along routes: at least 6 m between trunks; emergent trees 40 to 60 m, a middle storey of 20 to 30 m.
+- Le-Kini and the hive: reserve sites; block out only.
+- Kumu Islets: low wooded islets off the southern tip; low confidence in their place (4.2).
+
+**Open questions.**
+
+1. Does Le-Koro stand over the lake, over the swamp, or over both?
+2. Do the huts hang, or stand on the decks? How high is the village?
+3. The lift's design.
+4. Le-Kini: a separate site north of the village (map) or inside it?
+5. The hive's place and exterior.
+6. How much of Le-Wahi's floor is swamp in the build.
+7. The 2001 website's "on the west of Mata Nui" against the southern third (8.1, I-7).
+
+### 5.5 Ko-Wahi
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X ,
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n and `bs01:MNOG2-W/n` =
+https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_n (1.3).
+
+**Identity.** The ice region: "Ko-Wahi occupied the western region of Mata Nui", with "numerous snowy peaks" and
+two massive glaciers [DIGEST bs01:Ko-Wahi]. It holds Mount Ihu, the island's highest mountain, and a village
+hidden under ice between the glaciers. PDF brief: "Snow-covered mountains, icy passes and a settlement carved
+into the frozen landscape."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| Mount Ihu | "the largest mountain of the island"; its massif runs from the Onu-Wahi foothills to the Mangai [DIGEST bs01:Ko-Wahi]. "a high snow-and-ice-capped mountain near the center of Mata Nui" [DIGEST fw:Mount_Ihu]. A steep asymmetric pointed peak, white snow broken by angular slate-blue and navy rock facets, under a deep blue sky with streaked cloud [SEEN mount-ihu]. A broad field of snow ridges on the map [SEEN comparative-topographic-map-crop] | Height: "Unknown" in Fandom's infobox. Summit position (4.5) |
+| Glaciers and crevasses | "two massive glaciers, separated by a block of ice which Ko-Koro hid under" [DIGEST bs01:Ko-Wahi]; the village is "surrounded by huge crevasses" [DIGEST bs01:Ko-Koro] | Where the glaciers run [UNKNOWN] |
+| The Drifts | "massive, nearly featureless snowfields that experienced almost constant storm" [DIGEST bs01:Ko-Wahi]. In the game, footprints lead "up the mountain ... through the drifts" and signal flags mark the way from the hut to the village [DIGEST bs01:MNOG-W/7] | Extent [UNKNOWN]. "The most hazardous section of the Drifts was known as the Wastes." [DIGEST bs01:Ko-Wahi] |
+| Weather | The region "often experienced fierce storms that made it impossible to travel, either by foot, Gukko, or Cable Car" [DIGEST bs01:Ko-Wahi] | |
+| North March and cable car | The gap between the Mount Ihu massif and the Mangai [DIGEST bs01:Ko-Wahi]. A Ta-Koro Guard outpost there "could only be reached by cable car" [DIGEST bs01:North_March]; in the game the top station is an abandoned hut holding a Heatstone [DIGEST bs01:MNOG-W/7; bs01:Items_in_the_Mata_Nui_Online_Game]. BS01's Tren Krom Break page puts the North March "in Ta-Wahi" [DIGEST bs01:Tren_Krom_Break] | Hut and car design [UNKNOWN]. Region: 8.6 |
+| Ko-Koro, setting | "hidden beneath a giant block of ice that separated two glaciers" [DIGEST bs01:Ko-Koro]; "safe from dangerous avalanches and icy storms" [DIGEST bs01:Ko-Koro]; "Ko-Koro is cradled in the slopes of Mount Ihu, highest of Mata Nui's peaks" [DIGEST bs01:MNOG2-W/4, 2003]. The game screen shows an enclosure of tall curved ice slabs, white with teal-grey shading, with pointed shards; a gap at the top centre shows dark blue cloudy sky [SEEN ko-koro-conifers-mnog; ko-koro-before-bohrok] | Whether the village is fully roofed: the text says beneath a block of ice, the screen shows sky |
+| Ko-Koro, huts | "huts made of ice on the ground, or in rooms carved into the glaciers" [DIGEST bs01:Ko-Koro]. Block-shaped ice huts with rounded corners, snow caps and recessed arched doorways around an open snow plaza with pale teal ice patches [SEEN ko-koro-conifers-mnog] | Hut count [UNKNOWN] |
+| Ko-Koro, entrances | "a single gate facing a massive crevasse, which was guarded at all times by the Sanctum Guard. The only other known entrance was a tunnel that led from the Sanctum to the Drifts." [DIGEST bs01:Ko-Koro]. 2001 game: a hidden door in a drift, an icy tunnel, then a gate with a lock of mask blocks [DIGEST bs01:MNOG-W/7]. 2003: a path that "climbs into the mountain itself, carved into the uneven rocky terrain", a rope ladder to "an icy plateau guarded by two Ko-Matoran", a thin ice bridge [DIGEST bs01:MNOG2-W/4, 2003] | Look of the gate [UNKNOWN] |
+| Sanctum | "A massive wall of ice where prophecies were recorded" [DIGEST bs01:Sanctum]; "The Wall took up the entire building" [DIGEST fw:Wall_of_Prophecy]. A broad stair, about a dozen steps in two flights, climbs to a terrace; on it a blocky ice hall with a small arched door and a row of slit windows, under a cluster of tall round-topped ice towers [SEEN ko-koro-conifers-mnog; sanctum-exterior] | Interior not needed |
+| Trees | About eight snow-laden, fir-like conifers with short brown trunks stand in the village screen [SEEN ko-koro-conifers-mnog]. No text names them | Species [UNKNOWN] |
+| Ko-Wahi Beach | "The site of Kopaka's awakening when the canister bearing him washed ashore" [DIGEST fw:Ko-Wahi_Beach]; the map marks "Kopaka's landing site[2]" on the west coast [SEEN comparative-topographic-map-crop] | Look [UNKNOWN] |
+| Ko-Kini, Ko-Suva | The map marks "Ko-Kini[2]" high on the massif, east of the village [SEEN comparative-topographic-map-crop] | Look of both [UNKNOWN] |
+| Gate of Ice | On the 2001 way from Naho Falls to Kini-Nui's valley, in Ko-Wahi [DIGEST bs01:Gate_of_Ice]. A stray search fragment: "a giant carving of a Great Spirit's head, known as the Gate of Ice, reached across a snow field" [DIGEST, page uncertain, research 04] | Position, look [UNKNOWN] |
+| Tunnel mouth | The Onu-Koro tunnels open in Ko-Wahi; in the film it is "a small tunnel entrance dug out of an icy mountainside" [DIGEST bs01:Onu-Koro_Highway, 2003] | Position [UNKNOWN] |
+| Later (2003) | A kolhii field at the Sanctum [DIGEST bs01:Ko-Wahi, 2003]; "Ko-Koro Ruins" in the 2003 game [DIGEST bs01:Ko-Koro_Ruins, 2003] | Not on the baseline |
+| Three Brothers Bridge | "The Three Brothers Bridge was an icy formation", named for "its position spanning a deep crevice between three massive glaciers" [DIGEST bs01:Ko-Wahi] | Place and look [UNKNOWN]. Research 03 could not tell which medium it comes from |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Snow | #fefefe, #e0edf2 | ko-koro-conifers-mnog |
+| Ice, light to deep | #c3dbe4, #9ac2d1, #6fa6bb, #51889a, #306670 | ko-koro-conifers-mnog |
+| Sanctum | #fafdfe, #c7dee5, #679eb4, #487d91 | sanctum-exterior |
+| Mountain rock | #32415f, #2b5299; snow shade #d0e1ec | mount-ihu |
+| Sky | #6997c9 (peak); #6892c2, #316184 (village) | mount-ihu; ko-koro-conifers-mnog |
+| Map colour of the region | #d4dadf down to #6a7075 in shadow | comparative-topographic-map-crop |
+
+**Ground and rock.** Sources: snowfields, glaciers, crevasses, rock under the snow. Build materials: snow (238,
+244, 250), ice (172, 208, 230), alpine rock (112, 114, 124) [DESIGN]. In the images the shading of snow and ice
+is teal to slate blue, never grey [SEEN ko-koro-conifers-mnog; mount-ihu].
+
+**Do.**
+
+- Break the white: rock facets through the snow, blue-teal shadow, bare ice against snow, crevasses, flags,
+  conifers in shelter. Ko-Wahi is not featureless white (owner's rule).
+- Build with ice blocks with rounded corners and snow caps; doorways are recessed arches.
+- PDF brief: "Use ice blue shadows and restrained reflections rather than solid glossy glass."
+- Thin the conifers with height; leave exposed ridges bare. The PDF brief calls that "a naturalistic design
+  interpretation".
+
+**Do not.**
+
+- No igloo camp and no glass castle.
+- No kolhii field, rope-ladder plateau or Bohrok damage on the baseline.
+- No invented temple shapes: the PDF brief asks to "Confirm geometry against MNOG II instead of inventing detailed
+  temple shapes."
+- No dense forest on the high slopes.
+
+**Modelling brief** [DESIGN].
+
+- Village: pad of 62 m radius at y 104 (D-23) between the two ridge walls that the layout draws north and south
+  of it; these stand for the glacier walls. Ring the pad with curved ice slabs 15 to 25 m high. Roof: span the
+  back half, over the Sanctum, with an ice block and leave the plaza open to the sky; this keeps the camera
+  clear and matches the screen (9.4).
+- Plaza: clear snow floor of at least 30 m. Huts: ice blocks 5 to 6 m with snow caps; a few doorways cut into
+  the glacier wall.
+- Gate: one, with a clear opening of 5 by 7 m, facing a crevasse 8 to 12 m wide crossed by a span at least 6 m
+  wide.
+- Sanctum: a stair at least 8 m wide up a 3 m terrace; a hall about 20 m wide and 10 m high with slit windows;
+  towers 15 to 20 m. Exterior only.
+- Mount Ihu: an asymmetric pointed summit with slate-blue facets; the layout aims at 345 m.
+- The Drifts: open snowfields with flag poles of about 3 m every 40 to 60 m along the route.
+- North March: a saddle near 100 m with the outpost hut as the cable car's upper station; block out only.
+- Beach: a real beach at Kopaka's landing on the west coast, shingle rimmed with ice (D-21), with a canister
+  prop.
+- Ko-Kini, Gate of Ice, the tunnel mouth: reserve sites; block out only.
+- Routes are broad natural grades, not trenches (D-23).
+
+**Open questions.**
+
+1. Is Ko-Koro roofed by the ice block or open to the sky?
+2. Which of the five map positions is right (4.4)?
+3. The 2001 way in: a hidden door and tunnel, or the gate on the crevasse?
+4. Where the Gate of Ice stands, and whether the way from Ga-Wahi to Kini-Nui is a tunnel.
+5. The cable car's line and both stations.
+6. Ko-Kini's look.
+7. "Western region" against Mount Ihu "in the center" (8.6).
+
+### 5.6 Onu-Wahi
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X ,
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n and `bs01:MNOG2-W/n` =
+https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_n (1.3).
+
+**Identity.** The earth region lies under the island's north-west corner: "Onu-Wahi sat at the northwest corner
+of Mata Nui, sharing the island's northern third with larger neighbor Po-Wahi." [DIGEST bs01:Papa_Nihu_Reef]. The
+village is "entirely underground, with mines extending under most of the island" [DIGEST bs01:Onu-Koro]. Above
+ground there is only a rocky coast behind a reef. PDF brief: "A subterranean region with excavated tunnels, a
+cavern village, mining infrastructure and luminous resources."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| Surface and reef | The "coastline was dominated by the reef's archipelago, with narrow inlets and channels" [DIGEST bs01:Papa_Nihu_Reef]. Rocky peninsulas and a fringe of islets along the north-west coast on both maps [SEEN comparative-topographic-map-crop; faber-early-island-with-side-profile]. Onua landed on the reef and "made his way to Onu-Koro across the reef" [DIGEST https://bionicle.fandom.com/wiki/Onua_(2001)]; the map marks "Onua's landing site[2]" on the north coast [SEEN comparative-topographic-map-crop] | Surface cover: one digest calls it barren [DIGEST bs01:Onu-Koro]. Do not use the "Region of Earth" page: it describes another island |
+| Entrances | Tunnels opened "at Ta-Koro, Po-Wahi, Ko-Wahi, Le-Wahi and the nearby Papa Nihu Reef" [DIGEST bs01:Onu-Koro]. 2001, from Po-Wahi: "The sands give way to the rocks of the mountain", two Ussal crabs at a tunnel mouth, then a "long, dark tunnel" [DIGEST bs01:MNOG-W/5]. 2003, film: in Ko-Wahi "a small tunnel entrance dug out of an icy mountainside" [DIGEST bs01:Onu-Koro_Highway, 2003]. 2003, MNOG II: "A post and lintel doorway which leads underground" on the pathway to Ga-Koro [DIGEST bs01:MNOG2-W/3, 2003] | Position and look of every mouth [UNKNOWN] |
+| Onu-Koro, cavern | 2001 official website: the village "consists of huge caves dug deep underground, safely hidden from the surface" [DIGEST https://thegreatarchives.com/sources/official-bionicle-website-2001]. It lay "chiefly ... in a massive cavern" [DIGEST bs01:Onu-Koro], with "dozens of stone columns stretching up to the high ceiling", cobblestone paths, stone benches and a small stream [DIGEST bs01:Onu-Koro]. 2001 game: "many huts here in the darkness, lit only by the occasional torch or candle" [DIGEST bs01:MNOG-W/5]; stalactites "decorated with Lightstones" [DIGEST fw:Cavern_of_Light]. A near-black cavern with glowing yellow orbs on posts, small point lights and a thin turquoise line across the middle ground [SEEN onu-koro] | Cavern size and depth [UNKNOWN]. What the turquoise line is: a stream is our reading [DESIGN] |
+| Onu-Koro, huts | Houses "carved from earth" (research 03, C15); some are built into the cavern wall [DIGEST https://biosector01.com/wiki/Gallery:Matoran_Homes]. Low dark dome huts with glowing round openings [SEEN onu-koro]. In the game: an Ussal stable hut and "a large hut with a shrine in front of it" [DIGEST bs01:MNOG-W/5] | Hut count, plan [UNKNOWN] |
+| Onu-Koro, public places | A plaza with the Onu-Suva, a Great Hall, a Great Takara pit and a bazaar [DIGEST bs01:Onu-Koro]; the Ussal crab race [DIGEST bs01:Great_Ussal_Race] | Their look and the race track [UNKNOWN] |
+| Great Mine | A single lift goes down the shaft [DIGEST bs01:MNOG-W/5; bs01:Great_Mine]. A deep circular shaft with concentric ring terraces in brown and ochre and a central lift platform carrying figures [SEEN great-mine]. 2003: flooded in MNOG II [DIGEST bs01:Secret_Cave, 2003] | Position relative to the village; depth [UNKNOWN] |
+| Great Sundial | In the Great Mine "a disk lies planted into the ground" [DIGEST bs01:Nixie; bs01:MNOG-W/5, page uncertain]. It has 18 sections, and a way down to Mangaia lies beneath it [DIGEST bs01:Great_Sundial; bs01:Sundial_Entrance] | Size, light source [UNKNOWN] |
+| Cavern of Light | The lightstone cave, entered from the tunnels towards Ta-Koro and Le-Koro, behind a lava flow that a pump clears [DIGEST bs01:Cavern_of_Light]. A dark cavern with tall dark columns, many yellow-green glowing points on walls and ceiling and a bright cyan band along the floor [SEEN cavern-of-light] | Position; what the cyan band is [UNKNOWN] |
+| Tunnels | The Le-Koro Highway and the tunnel signed "TA-ONU-LE-KORO"; the Onu-Koro Highway built "to service transportation between the villages" [DIGEST bs01:Le-Koro_Highway; bs01:MNOG-W/7; bs01:Onu-Koro_Highway]. Research 01: "No tunnel was found that opens inside Ga-Koro or Ko-Koro" | Tunnel courses and cross-sections [UNKNOWN] |
+| Onu-Kini, Onu-Suva | The map marks "Onu-Kini (underground)[2]" east of the village, where three regions meet (4.9) [SEEN comparative-topographic-map-crop] | Look of both [UNKNOWN] |
+| Lightstones | "glowing crystals that grew in caves and were mined by Matoran, specifically Onu-Matoran"; "typically yellow, although they were known to exist in other colors, such as blue and red" [DIGEST fw:Lightstone]. "Each house had a lightstone for illumination" [DIGEST bs01:Onu-Koro]; lightstones on pikes stand outside Whenua's hut [DIGEST bs01:MNOG-W/5] | Sizes [UNKNOWN] |
+| Lightvine | "found growing on the ground of the tunnels of Onu-Wahi"; it "resembled tubular plants with serrated leaves and small flowers, and glowed a bright blue" [DIGEST bs01:Lightvine, single wiki]. Fandom's glossary says "vines that grew in Karda Nui", a later place [DIGEST fw:Lightvine] | Whether it grew on Mata Nui at all: 8.9 |
+| Garden (2003 film concept) | An ink and cyan-marker sheet, lettered "ONU-KORO / GARDEN / ENVIRONMENT / DETAIL": a cavern with huge scalloped walls and arched alcoves, a tall drip-textured spire with slots, a raised paved causeway, terraced plots edged with rounded bulb forms, posts carrying paired dome-capped lanterns, small domed kiosks [SEEN onu-koro-garden-film-concept] | No colour. The only image of plants grown underground, and it is 2003 concept art |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Cavern rock | #020101, #140c04, #2c200e, #4b3c20 | onu-koro |
+| Lamp glow | #e2d77c, #f9f7ca; dim #b19950 | onu-koro |
+| Mine terraces | #2d1906, #4a2d0c, #896f3a, #bd9c51, #e9c97d | great-mine |
+| Cavern of Light | rock #040d03, #2b3017; points #8d8241; band #268891, #3ab7d5 | cavern-of-light |
+
+**Ground and rock.** Sources: earth, rock, clay, cobbles underground; reef rock on the coast. Build materials on
+the surface: brown rock (118, 96, 76), dry earth (142, 114, 86), gravel shingle (124, 118, 106) [DESIGN]. No
+underground material set exists yet.
+
+**Do.**
+
+- Put the village below ground and reach it through cave mouths that a fighter walks into (owner's rule).
+- Light by pools of warm yellow from lightstones on posts and in doorways; leave most rock near black.
+- Carry the roof on many stone columns; cut huts as low domes, some into the wall.
+- Show mining: ring terraces, a lift, carts and tools.
+
+**Do not.**
+
+- No village on the surface.
+- "Avoid giant mushroom forests or arbitrary neon crystal coverage." (PDF brief).
+- Lightstones "are mineral light sources, not plants" (PDF brief): do not grow them like flowers.
+- No portal or loading screen at a cave mouth (D-06).
+- Do not use the film's garden as a 2001 feature without a logged decision.
+
+**Modelling brief** [DESIGN].
+
+- Cavern: under the 60 m site radius. Floor near y -8, ceiling about 20 m above it. The ground above stands at
+  about 20 to 45 m, which leaves at least 7 m of roof. Columns 3 to 5 m thick, at least 10 m apart. A clear plaza
+  of at least 25 m.
+- Entrances: tunnel mouths at least 5 m wide and 7 m high, floors no steeper than 20%, so a descent of 30 to 40 m
+  needs 150 to 200 m of tunnel. Three near mouths: in Po-Wahi where sand meets rock at the west end of Tiro
+  Canyon (the 2001 one); at Onua's landing cove on the coast; on the pass towards Ko-Koro.
+- Long tunnels to Le-Koro and Ta-Koro would be about 1 km each. Build them or leave their mouths barricaded:
+  undecided (9.4).
+- Huts: domes 5 to 6 m with round glowing openings; lamp posts 3 to 4 m; a stream across the floor; a stable; a
+  large hut with a shrine in front, taken as the Turaga's hut and the Onu-Suva.
+- Great Mine: a shaft about 30 m across with ring terraces and a central lift. Cavern of Light: a side cave.
+  Reserve both; block out only.
+- Surface: bare rocky peninsulas with shingle; reef islets offshore; a real beach in Onua's landing cove (D-21).
+- Streaming: the PDF brief asks to "Stream caves separately without rendering the surface above them."
+
+**Open questions.**
+
+1. Cavern depth, size and plan.
+2. Where each tunnel surfaces.
+3. The village's place: the map's "(underground)" points lie 58 to 83 m south-east of the layout's site (4.4).
+4. Where the Great Mine and the Cavern of Light lie.
+5. Did Lightvine grow on Mata Nui?
+6. May the 2003 garden concept dress the 2001 cavern?
+7. Are the long tunnels built?
+
+### 5.7 Kini-Nui and the centre
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X ,
+`bs01:MNOG-W/n` = https://biosector01.com/wiki/Mata_Nui_Online_Game_Walkthrough/Chapter_n and `bs01:MNOG2-W/n` =
+https://biosector01.com/wiki/Mata_Nui_Online_Game_II_Walkthrough/Chapter_n (1.3).
+
+**Identity.** Kini-Nui is "the massive temple in the center of the island" [DIGEST bs01:Kini-Nui], "in a valley
+to the west of the Mangai Volcano" [DIGEST bs01:Kini-Nui]. It belongs to no Wahi in any source found; from memory
+it is neutral ground [RECALLED, research 03]. Under it lies Mangaia. PDF brief: "The inland sacred temple and
+its underground connections. Maintain a distinct monumental, ritualistic identity."
+
+**Places.**
+
+| Place | What the sources and images give | Not known |
+|---|---|---|
+| The valley | The 2001 way leads down "into a protected green valley" [DIGEST bs01:Kini-Nui]. From a brown rocky rim, a broad flat green valley with a small tan temple and pale grey-lilac mountains all round [SEEN kini-nui-distant-view]. A stream runs between the temple's two areas and becomes a waterfall not far from the temple [DIGEST bs01:Kini-Nui] | Valley size [UNKNOWN] |
+| Temple, 2001 | BS01: "Kini-Nui has appeared differently in every medium depicting it". In the 2001 game "the base is a broad, flattened dome with spires rising from its sides" [DIGEST bs01:Kini-Nui]. The upper area is "a tall temple with four spires, at the center of which was the Suva-Kaita" [DIGEST bs01:Kini-Nui]. The thumbnail shows a broad flat-topped platform with sloping sides and wide shallow front steps, in khaki to olive-tan stone, with four tall tapering pillars at its corners that lean outward, the front pair taller; mountains behind, grass in front [SEEN kini-nui-main-temple] | Text and image differ: the text says a flattened dome with spires from its sides; the thumbnail reads as a flat-topped platform with pillars at the corners. At 185 px a low dome cannot be ruled out. Sizes [UNKNOWN] |
+| Temple, 2003 | In the film it is "much smaller; the base is a tall, steep cone with the top cut off; and the spires emerge from the flat top" [DIGEST bs01:Kini-Nui, 2003]. A dark high-angle view of a round stone dais with a pale central block and figures round it [SEEN suva-kaita-approach] | Not on the baseline |
+| Suva-Kaita | The shrine at the temple's centre and the main entrance to Mangaia [DIGEST bs01:Suva-Kaita]. The Toa's masks sit "in slots" on one page and on six carvings on another [DIGEST bs01:Suva-Kaita; fw:Suva_Kaita]: "six life-size carvings of the maskless Toa Mata" [DIGEST bs01:Kini-Nui], attested in a novel only | Shape [UNKNOWN]. Slots or carvings: 8.8 |
+| Amaja-Nui | The lower area, across a ravine from the temple: "A raised, larger version of the Amaja Circles" [DIGEST bs01:Kini-Nui], with "a pit of sand in the middle, and some stairs leading to it" [DIGEST fw:Amaja-Nui]. Its stones: Mata Nui "a smooth white rock", Makuta "a rough black rock", and six more [DIGEST fw:Amaja-Nui; fw:Amaja_Circle, page uncertain]. A bridge joins the upper and lower areas [DIGEST bs01:Kini-Nui] | Whether the 2001 game shows it [UNKNOWN] |
+| Giant head | Beside the Amaja-Nui stands "a giant statue of the head of the Great Spirit Mata Nui" [DIGEST bs01:Kini-Nui]. In the film a fight "broke apart a portion of the giant stone bust of a maskless Matoran head that overshadowed the Amaja-Nui" [DIGEST fw:Avohkii, 2003] | Size; present in 2001 or only in 2003 [UNKNOWN] |
+| Approach, 2001 | By canoe through the tunnel behind Naho Falls, then forest, a collapsed bridge, a rockslide and a "high gate carved with a face", then the valley [DIGEST bs01:MNOG-W/8]. Research 01 takes this gate to be the Gate of Ice (5.5) | Where each stage lies [UNKNOWN] |
+| Mangaia | "Beneath Kini-Nui and Onu-Wahi" [DIGEST bs01:Mangaia]: "many twisting passages and several huge chambers", with a main entrance below the Suva-Kaita and a second below the Great Sundial [DIGEST bs01:Mangaia]. 2003, film: "a large chamber with three pools of Energized Protodermis, which form the Three Virtues symbol, and a large, Hau-shaped gate" [DIGEST bs01:BIONICLE:_Mask_of_Light, 2003]. The map draws a long underground band west of the Mangai (4.4) [SEEN comparative-topographic-map-crop] | Layout, depth, look [UNKNOWN] |
+| Crossroads (2003) | MNOG II starts from "the crossroads at the center of the island", with a path to each region [DIGEST https://biosector01.com/wiki/Mata_Nui_Online_Game_II:_The_Final_Chronicle, 2003] | Not on the baseline. Its place [UNKNOWN] |
+| Map positions | Three variants up to 440 m apart at gameplay scale; the build uses [2] (4.4) | 8.8 |
+
+**Palette** (colours of the local copies).
+
+| Element | Colours | Image |
+|---|---|---|
+| Temple stone | #a59974, #7b7251; shadow #524b37 | kini-nui-main-temple |
+| Grass | #628525, #234508 | kini-nui-main-temple |
+| Valley | floor #334d2d; rim rock #927d66, #5d574c; far mountains #8592ae | kini-nui-distant-view |
+| Sky | #aac3ca | kini-nui-main-temple |
+| Film dais (2003) | #707752, #d3d9b6; dark #1a2009 | suva-kaita-approach |
+
+**Ground and rock.** A grass valley floor with a stream, rock rims, jungle to the south and snow slopes to the
+north [SEEN kini-nui-distant-view; comparative-topographic-map-crop]. Build materials: grass (104, 148, 72),
+jungle floor (62, 94, 46), brown rock (118, 96, 76) [DESIGN]. Temple stone is khaki to olive-tan, not grey.
+
+**Do.**
+
+- Keep the silhouette of the thumbnail: a broad low platform and four tall tapering pillars that lean outward.
+- Keep the platform open and clean. PDF brief: "Keep the ritual platform open; do not turn it into an overgrown
+  abandoned ruin."
+- Keep long sightlines to the temple across the valley floor.
+- Label every Mangaia corridor as interpretation, as the PDF brief requires.
+
+**Do not.**
+
+- No columned classical temple, no stepped pyramid.
+- Do not mix the 2001 valley temple with the 2003 cone on a plateau.
+- Do not present the boss arena as canon: "A Biokoto boss arena is a game-specific addition, not a canonical
+  event." (PDF brief).
+- No ruin dressing: no fallen pillars, no vines over the steps.
+
+**Modelling brief** [DESIGN].
+
+- Site: a flat valley floor of 78 m radius at about y 45, with the stream along one side and a viewpoint on the
+  rim.
+- Platform: about 40 m across at the base and 5 to 6 m high, sides sloping, front steps 12 m wide. The top is a
+  terrace at least 28 m across with a slight crown of about 0.5 m, so that the "flattened dome" of the text and
+  the flat top of the thumbnail both hold. It is the open floor for the boss fight.
+- Pillars: four tapering monoliths at the corners, leaning outward, 18 to 24 m tall, the front pair taller.
+- Suva-Kaita: a low round dais about 8 m across at the centre with six mask slots. No Toa carvings unless decided;
+  if used they are 3.0 to 3.6 m tall, life size for our Toa.
+- Amaja-Nui: a raised circle about 12 m across with a sand pit and steps, across the stream, joined by a bridge at
+  least 6 m wide; the giant head about 15 m tall beside it. Both wait for a decision on their year (9.4).
+- Mangaia: a separate underground area reached by a stair or shaft of at least 5 by 7 m under the Suva-Kaita.
+  Reserve it; no layout exists.
+- Hub: four routes meet here. The site does the work of the 2003 crossroads without being it.
+- Planting: broad leaves and roots at the valley's edge only.
+
+**Open questions.**
+
+1. Flattened dome or flat-topped platform? Spires from the sides or pillars at the corners?
+2. Which map position (4.4)?
+3. Are the Amaja-Nui and the giant head part of the 2001 site?
+4. Mask slots or six carvings?
+5. Mangaia: plan, depth, entrance.
+6. Does the Gate of Ice close the valley?
+7. Which Wahi, if any? The export files it under Le-Wahi for convenience.
+
+## 6. Flora and natural features
+
+Tags use `bs01:X` = https://biosector01.com/wiki/X and `fw:X` = https://bionicle.fandom.com/wiki/X (1.3). The
+rule of this section: a name in a source is not a look. Where the last column says so, the plant's shape in the
+game is ours, and the asset must be labelled as an interpretation.
+
+### 6.1 Named plants and what is documented
+
+| Name | Where | Documented look or use | What must be our interpretation |
+|---|---|---|---|
+| Madu (tree, fruit) | Le-Wahi in BS01's list; "trees in jungles of the Matoran Universe, and previously all over the island of Mata Nui" [DIGEST bs01:Madu] | Fruit "small coconut-like"; its juice is "somewhat volatile" and "known to sometimes explode" [DIGEST bs01:Madu]. The unripe fruit, Madu Cabolo, is used as an explosive [DIGEST bs01:Items_in_the_Quest_for_the_Toa] | The whole tree: no source describes it [UNKNOWN]. A palm form would be our guess from "coconut-like" [DESIGN] |
+| Bula (berry) | "grew on Mata Nui" [DIGEST bs01:Bula] | "green berries", "small and tasty", "famous for their ability to restore energy" [DIGEST bs01:Bula] | The bush [UNKNOWN] |
+| Vuata Maca (tree) | "one in every village" [DIGEST bs01:Vuata_Maca] | The tree is "rare and mysterious"; in the 2001 game its fruit is "depicted with the black and gray color scheme used in The Legend of Mata Nui" [DIGEST bs01:Vuata_Maca]. In Quest for the Toa, crystals "provide energy to the Vuata Maca tree and maintain its life" [DIGEST bs01:Vuata_Maca_Crystal] | Trunk, crown, size [UNKNOWN]. One per village is a strong hook for a landmark tree, but its look is ours [DESIGN] |
+| Harakeke | "found all over Mata Nui, but especially around Ga-Wahi" [DIGEST bs01:Flora]; in MNOG II "growing around town, mostly, and along the beach" [DIGEST bs01:Items_in_the_Mata_Nui_Online_Game_II, 2003] | "bush-like flowering plant" [DIGEST bs01:Flora] | Leaf and flower. Harakeke is the Maori name of New Zealand flax, Phormium tenax [DIGEST https://teara.govt.nz/en/node/229450], but research 04 found that "no result says the fictional plant is drawn after Phormium". Strap leaves in a fan are a design aid [DESIGN] |
+| Bamboo | "common plant found on Mata Nui"; it "proliferated in and around Ga-Koro" [DIGEST bs01:Flora] | "woody plant"; cut into poles, which the Ga-Koro Guard sharpened and set round the village [DIGEST bs01:Ga-Koro_Guard] | Height and colour [DESIGN] |
+| Giant floating pads | Naho Bay | "large green floating pads" that "grew in Naho Bay" [DIGEST bs01:Flora]; bright green, veined [SEEN ga-koro-plaza-mnog] | Underside, stem, rim detail [DESIGN] |
+| Seaweed | "grows in the sea surrounding Mata Nui and Mahri Nui" [DIGEST bs01:Flora] | "Strong, elastic", "thick"; woven into Ga-Koro's huts and walkways [DIGEST bs01:Flora; bs01:Ga-Koro] | Colour and frond shape [DESIGN] |
+| Underwater plants of Ga-Koro (2003) | East Garden | Tall kelp-like green blades, rounded stones, dark bulbous shapes with light dots [SEEN east-garden] | 2003 image; species unnamed |
+| Daikau (carnivorous) | "sporadically around Mata Nui, but primarily in Ga-Wahi" [DIGEST bs01:Flora] against "primarily in Le-Wahi" [DIGEST bs01:Template:MPFlora] | It "mainly fed on insects and small birds, though it would also attack Matoran if one came too close" [DIGEST bs01:Flora] | Its whole look [UNKNOWN]. Region disputed (8.9) |
+| Volo tree | "A type of tree found in Le-Wahi" [DIGEST bs01:Flora] | Not described | Everything [UNKNOWN] |
+| Le-Wahi vine | "grew in Le-Wahi" [DIGEST bs01:Flora] | "attracted to living things" [DIGEST bs01:Flora]; dark looping vines and vine curtains [SEEN le-koro-celebration-mnog; forest-of-le-wahi] | Leaf form [DESIGN] |
+| Swamp Tree | Named in BS01's list only [DIGEST bs01:Flora] | Not described. A buttress-rooted giant stands in Lake Kanae [SEEN lake-kanae] | That the tree in the image is the "Swamp Tree" is not established |
+| Le-Wahi jungle trees | Le-Wahi | "trees that reached incredible heights" [DIGEST bs01:Le-Wahi]; fluted trunks, curved roots, rounded emergent crowns, frond silhouettes [SEEN le-koro-elevator; forest-of-le-wahi; treetops-of-le-wahi] | Species mix [DESIGN] |
+| Water flowers | Lake Kanae | White-pink flowers on the water [SEEN lake-kanae] | Unnamed |
+| Carnivorous swamp plants | Fau Swamp | "carnivorous plants" [DIGEST bs01:Fau_Swamp] | Look [UNKNOWN] |
+| Charred trees | Charred Forest | "the trees twisted and black" [DIGEST fw:Charred_Forest]; slender leaning leafless trunks [SEEN charred-forest] | Bark detail [DESIGN] |
+| Conifers | Ko-Koro | Snow-laden fir-like trees with short brown trunks [SEEN ko-koro-conifers-mnog]. No text names them | Species; where else they grow [DESIGN] |
+| Lightvine | Onu-Wahi tunnels, on one wiki only | "resembled tubular plants with serrated leaves and small flowers, and glowed a bright blue" [DIGEST bs01:Lightvine, single wiki]; contradicted by "vines that grew in Karda Nui" [DIGEST fw:Lightvine] | Whether to use it at all (8.9) |
+| Underground garden crops (2003) | Onu-Koro, film concept | Dotted crops in terraced plots [SEEN onu-koro-garden-film-concept] | 2003 concept art; plants unnamed |
+| Ocean Grass, Thornplants | Named only; perhaps not Mata Nui at all [DIGEST bs01:Flora] | Not described | Do not use without a source |
+| Po-Wahi and Ta-Wahi plants | None | No plant is named for either region; Ta-Wahi has only the burnt trunks | Any shrub or grass there is ours [DESIGN] |
+
+Not found at all: "Cliffvine", "Kalama", "Volo Lutu fruit" (research 04). Lightstones are minerals, not plants
+(5.6).
+
+### 6.2 Vegetation kit by region
+
+All of this table is [DESIGN], built on the evidence in 6.1 and section 5.
+
+| Region | Kit | Keep out |
+|---|---|---|
+| Ta-Wahi | Charred trunks and logs. Nothing alive on the lava field. Grass only at the region's green edges | Living trees in the Charred Forest |
+| Ga-Wahi | Giant pads, seaweed, bamboo stands, Harakeke clumps on pads and beach, grass plains, jungle patches inland. A Vuata Maca by the village | Palms as a default; mangrove stilts |
+| Po-Wahi | Bare sand and rock. At most sparse dry tufts in rock shade, logged as extrapolation | Cactus, oases, palms |
+| Le-Wahi | Giant buttressed trees, a middle storey, large-leaf understorey, vine curtains, swamp plants, water flowers, Madu and Volo as named but interpreted trees | Ball canopies on poles; lawns |
+| Ko-Wahi | Snow-laden conifers in sheltered ground near the village, thinning with height; bare ridges | Forest on the high slopes |
+| Onu-Wahi | Surface: bare rock. Underground: none by default; Lightvine and garden plots only by a logged decision | Mushroom forests |
+| Kini-Nui | Grass floor; broad-leaf jungle at the southern edge; nothing on the temple | Overgrowth on the platform |
+
+## 7. Visual style
+
+### 7.1 The target and what is known about it
+
+- The owner's target is "detailed stylized realism inspired by BIONICLE: Mask of Light and BIONICLE: Masks of
+  Power". The second is a supplementary style reference only. No image or description of it is in the reference
+  set or the research files, and nothing in this bible rests on it.
+- Of the film this project has seen two 185 px stills and one concept sheet (2.2). So "Mask of Light style" is
+  defined below mostly by [DESIGN], anchored on the few things seen.
+- The film: directors Terry Shakespeare and David Molina, made by Creative Capers Entertainment; the credits list
+  "Environmental Design: Dan Fausett, Eric Hilleary, Duane Loose, Dave Max, Ronald Roesch, Roy Smith" [DIGEST
+  https://www.imdb.com/title/tt0369281/fullcredits/]. The directors "noted that there were several already
+  existing interpretations of the BIONICLE look and chose the commercial style" [DIGEST
+  https://en.wikipedia.org/wiki/Bionicle:_Mask_of_Light]. The film "drew heavy inspiration from" the 2001 online
+  game [DIGEST fw:Mata_Nui_Online_Game].
+- The 2001 game, the source of most of our images: made by Templar Studios as "a Myst-style adventure" in Flash;
+  "much of our art was created first in 3D Studio Max, and then rendered to vector for import into Flash" [DIGEST
+  https://medium.com/subpixelfilms-com/the-making-of-the-mata-nui-online-game-98d41dfa8089;
+  https://www.maskofdestiny.com/news/the-wizards-of-mata-nui, page uncertain]. Its screens are flat
+  vector pictures. They give shapes, layouts and colours. They do not give materials, surface detail or
+  lighting behaviour: those are ours.
+- The setting's roots: Christian Faber "helped to develop the idea of a tropical island setting, which later
+  became the island of Mata Nui" [DIGEST bs01:Christian_Faber]; a writer on the original team speaks of "the
+  Polynesian feel" [DIGEST https://alastairswinnerton.com/2015/09/07/bionicle-my-actual-part-in-its-origins/].
+  Research 04 found no statement that a village's architecture copies a specific Polynesian or Maori building
+  type, and adds that "Polynesian-style huts" is interpretation. So no village is to be modelled on a named real
+  building tradition.
+
+### 7.2 What stylised realism means here
+
+All [DESIGN] unless tagged.
+
+| Element | Rule | Anchor |
+|---|---|---|
+| Terrain | Real landform logic (gullies, talus, strata, river cuts) under exaggerated silhouettes. Materials blend by slope, height and wetness; no single-colour ground. The PDF brief: "Avoid generic fantasy villages, flat color-only terrain and primitive final assets." | Ribbed cone, snow ridges [SEEN comparative-topographic-map-crop] |
+| Rock | Large clear planes with a hard split between light and shadow, then real surface detail up close. Shadow colour is part of the region's identity: navy in Po-Wahi, slate blue in Ko-Wahi, near black in Ta-Wahi | [SEEN po-koro-settlement-mnog; mount-ihu; ta-koro-architecture-mnog] |
+| Vegetation | Big readable masses and large leaves; clumps, not scatter; trunks with character. Kits per region (6.2) | [SEEN le-koro-celebration-mnog; forest-of-le-wahi] |
+| Water | Clear teal to turquoise in Ga-Wahi and Lake Kanae, dark and still in the swamp. Soft reflections, visible bed in the shallows | [SEEN ga-koro-plaza-mnog; lake-kanae] |
+| Lava | Emissive orange to yellow under plates of dark crust; it lights rock and smoke from below; steam at the sea | [SEEN charred-forest; ta-koro-architecture-mnog] |
+| Ice and snow | Snow matt and bright; ice translucent teal with "restrained reflections" (PDF brief) | [SEEN ko-koro-conifers-mnog] |
+| Built things | Each village is made of what its region gives: cooled lava and dark masonry, leaves and seaweed, sand and stone, fibre and vines, ice, earth. BS01 says homes were made from whatever the Matoran had to hand [DIGEST bs01:Matoran_Homes] | Section 5 |
+| Light | One fixed sun (4.1), warm key, cool fill. Local emitters carry the mood: lava, torches and amber windows, lightstones | [SEEN ta-koro-architecture-mnog; onu-koro] |
+| Sky and air | One sky for a seamless island, tinted per region by fog and haze (7.3) | See 7.3 |
+
+### 7.3 Palette and atmosphere by region
+
+Sources give almost nothing on weather and sky. Research 04: "Not found: sky colours, time of day, fog, ash fall,
+snowfall, wind, or any per-region ambient sound list". The third column is therefore [DESIGN].
+
+| Region | Key colours seen (full tables in section 5) | What a source says about the air | Proposed atmosphere |
+|---|---|---|---|
+| Ta-Wahi | #343434 rock, #e7b534 amber, #832304 ember, #f09b40 sky | "a fresh flow of lava meets the sea, steam blowing across the rocks" [DIGEST bs01:MNOG-W/1] | Warm haze, drifting ash and smoke, heat shimmer over lava, orange horizon towards the Mangai |
+| Ga-Wahi | #058c05 pads, #198273 water, #dbc181 cliff, #abc5cb sky | "The entire region had very high humidity." [DIGEST, page uncertain, research 02 section 2.0] | Bright soft light, pale blue-grey haze, mist at the falls |
+| Po-Wahi | #fde49b sand, #c77748 caps, #012951 shadow, #a7d3fe sky | A route "previously blocked by a sandstorm" [DIGEST bs01:MNOG-W/5] | Hard clear light, deep blue shadow, blown sand at dune crests, dust haze low down |
+| Le-Wahi | #448d11 leaf light, #063a03 depth, #b3701d huts, #fbe46e deck | "the dark swamp that lies beneath their treetops" [DIGEST bs01:Le-Koro] | Dim green floor with light shafts and ground mist; bright and airy at canopy level |
+| Ko-Wahi | #fefefe snow, #6fa6bb ice, #32415f rock, #6997c9 sky | Fierce storms "made it impossible to travel" [DIGEST bs01:Ko-Wahi]; the Drifts lie under "almost constant storm" [DIGEST bs01:Ko-Wahi] | Cold clear air at the village, blowing snow on the Drifts, low visibility in storms |
+| Onu-Wahi | #020101 rock, #e2d77c glow, #bd9c51 mine | "scant torchlight" [DIGEST bs01:MNOG-W/5] | Darkness with warm pools of light; dust in lamp beams; no sky |
+| Kini-Nui | #a59974 stone, #628525 grass, #8592ae far mountains | None found | Clear and calm; distant mountains pale and blue |
+
+Build ground tints against the colours seen, for tuning [DESIGN]:
+
+| Build material | Build colour | Nearest colour seen | Note |
+|---|---|---|---|
+| sand_dune | (224, 188, 122) #e0bc7a | #fde49b, #eec266 [SEEN motara-desert] | The images are paler and yellower in light |
+| jungle_floor | (62, 94, 46) #3e5e2e | #1a630a to #448d11 [SEEN forest-of-le-wahi] | The images are more saturated |
+| basalt | (60, 56, 58) #3c383a | #343434 [SEEN ta-koro-architecture-mnog] | Close |
+| ice | (172, 208, 230) #acd0e6 | #9ac2d1, #6fa6bb [SEEN ko-koro-conifers-mnog] | The images are more teal |
+| cliff_tan | (192, 164, 114) #c0a472 | #dbc181 [SEEN ga-koro-on-naho-bay] | The image is lighter |
+| grass | (104, 148, 72) #689448 | #628525 [SEEN kini-nui-main-temple] | The image is yellower |
+
+### 7.4 Architecture kits and recurring structures
+
+The village kits, in one line each; detail and evidence are in section 5.
+
+| Village | Forms | Materials | Light | Gate or way in |
+|---|---|---|---|---|
+| Ta-Koro | Tiered gatehouse, wall ring, domed huts against the wall | Dark masonry, cooled lava | Torches, amber windows, lava glow | Raisable platform bridge and a lifting gate |
+| Ga-Koro | Curled-leaf shells and ribbed domes on floating pads | Leaf, seaweed, bamboo, woven mats | Daylight | Shore walkway and a weighted stone gate on the beach |
+| Po-Koro | Smooth domes, some stacked; terraces; carved heads | Stone and sand | Daylight; glowing doorways at dusk | Through the mouth of a carved head |
+| Le-Koro | Tall beehive huts, woven decks, vine walkways | Fibre, vines, wood, leaves | Shafts through the canopy | Lift and ramps; no gate described |
+| Ko-Koro | Ice-block huts, slab enclosure, hall with round-topped towers | Ice and snow | Cold daylight through the gap | One gate on a crevasse |
+| Onu-Koro | Low domes, columns, mine terraces | Earth, rock, clay | Lightstones, torches | Cave mouths and tunnels; no gate described |
+
+Recurring structures. None has a stated size (3.1).
+
+| Structure | What is documented | Status for modelling |
+|---|---|---|
+| Village Suva | A shrine in each village; the Ta-Suva stood "In the center of the village" [DIGEST fw:Ta-Suva]. No source found gives its 2001 shape. From memory, a low stone dome displaying Kanohi [RECALLED, research 04] | Unresolved (9.3) |
+| Regional Kini | One temple per Wahi; "little is known about them" [DIGEST fw:Kini]. Interiors appear only in the 2003 console game, which is "semi-canon" [DIGEST fw:Kini] | Unresolved (9.3) |
+| MNOG II temples (2003) | Temple of Courage "near Ta-Koro's bridge" and others named for virtues [DIGEST fw:Temple_of_Courage, 2003] | Not on the baseline |
+| Amaja Circle | A sand pit with stones used for story-telling; one on the telescope cliff, a larger one at Kini-Nui [DIGEST fw:Amaja_Circle; bs01:Kini-Nui] | Buildable from text; stones' shapes ours |
+| Mata Nui stone | A carved head with "three lines on the cheek of the statue resembling a Kanohi Hau, slits for the eyes and nose, and a tiny circle for a mouth" [DIGEST bs01:Mata_Nui_Stone]; used as Ga-Koro's gate weights and along Po-Wahi's paths | Buildable from text; verify against https://bionicle.fandom.com/wiki/File:MNOG_Mata_Nui_stone.PNG |
+| Koli or Kolhii field | 2001: a "Koli field" in Po-Koro only. 2003: fields in the other villages. No shape or size found | Po-Koro only on the baseline |
+| Lightstone lamp | Yellow crystals on posts and in houses (5.6) | Buildable; sizes ours |
+| Toa canister | Lies opened on the beaches where the Toa landed, with "overly large, deep footprints" leading away at Ta-Wahi [DIGEST bs01:MNOG-W/1]. No size or shape found | Unresolved (9.3) |
+| Cable car | Route only (5.1, 5.5) | Unresolved (9.3) |
+| Ussal stable | Named in Onu-Koro [DIGEST bs01:MNOG-W/5] | Unresolved (9.3) |
+
+## 8. Contradictions register
+
+Merged from the four research files and from our own reading of the images. Each row gives both sides with
+their sources, then what the build follows. "Undecided" means nobody has chosen. Tags use `bs01:X` =
+https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X , `bs01:MNOG-W/n` and
+`bs01:MNOG2-W/n` for the walkthrough chapters (1.3). "Map" means comparative-topographic-map-crop.
+
+### 8.1 Island, scale, orientation
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| I-1 | Island size | 357 by 178 kio [SEEN faber-early-island-with-side-profile]; the same on the 2001 website [DIGEST https://thegreatarchives.com/encyclopedia/mata-nui-island]; 489 by 244 km [DIGEST bs01:Mata_Nui_(Location)] | 486 km by 285 km; "The May/June 2001 LEGO Magazine gives the length as 257 kio" [DIGEST bs01:Mata_Nui_(Location); fw:Mata_Nui_(Location), page uncertain] | Neither: a gameplay scale (D-01) |
+| I-2 | The kio | 1,000 bio [DIGEST bs01:Lexicon; fw:Kio] | "100 BIO = 1 KIO" [SEEN faber-early-island-with-side-profile] | Undecided. It changes only the stated reduction ratio (3.2) |
+| I-3 | Matoran height | "a third the height of Toa, half at most" [DIGEST https://board.ttvchannel.com/t/what-are-the-real-world-toa-and-matoran-sizes/51050, fan] | 4.5 ft [DIGEST https://www.bzpower.com/topic/17193-how-tall-are-various-bionicle-supposed-to-be/, fan] | Our own figure: TONUA at 1.75 m (3.3) |
+| I-4 | Highest mountain | Mount Ihu in every text (4.6). Research 03 notes that "highest" and "largest" are different claims. Research 01 dates the "highest" line to MNOG II (2003); research 03 calls it 2001 game dialogue | The volcano is drawn taller on the early side profile [SEEN faber-early-island-with-side-profile] | Mount Ihu (D-09) |
+| I-5 | Where the Mangai is | "An active volcano at the center of the island" [DIGEST bs01:Mangai_Volcano] | Inside Ta-Wahi on the island's eastern or south-eastern side [DIGEST bs01:Ta-Wahi] | The paintings: mid-way from west to east, about 40% up from the south end |
+| I-6 | Where Ta-Wahi is | "in the eastern part of the island" [DIGEST bs01:Ta-Wahi, as research 02 reports it] | "near the south-eastern side of Mata Nui" [DIGEST bs01:Ta-Wahi, as research 01 reports it; research 02 marks that line page uncertain] | The map: the east coast south of Naho Bay |
+| I-7 | Where Le-Wahi is | "Turaga Matau's village, Le-Koro, lies hidden in Lewa's jungle region on the west of Mata Nui" [DIGEST https://thegreatarchives.com/sources/official-bionicle-website-2001] | The southern third [DIGEST bs01:Le-Wahi]; "on the southern end of Mata Nui" [DIGEST https://thegreatarchives.com/encyclopedia/le-wahi] | The south (map) |
+| I-8 | Where Ko-Wahi is | "Ko-Wahi occupied the western region of Mata Nui" [DIGEST bs01:Ko-Wahi] | Mount Ihu "in the center of Mata Nui" [DIGEST https://thegreatarchives.com/encyclopedia/mount-ihu] | The map: a massif from the west coast to the centre |
+| I-9 | Links between villages | 2001: boat, tunnels, cable car (4.8) | 2003: footpaths from a central crossroads (4.8) | A walkable network of our own (D-11) |
+| I-10 | Region sizes | Po-Wahi is "second largest" [DIGEST bs01:Po-Wahi] | In the build Ko-Wahi is second and Po-Wahi third (4.3) | Undecided |
+| I-11 | Village positions | Up to five map variants per village (4.4) | | One variant each (D-14) |
+
+### 8.2 Ta-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| T-1 | Ta-Koro's setting | "in the shadow of the Mangai Volcano" [DIGEST bs01:Ta-Koro]; "a fortified city at the base of the volcano" [DIGEST bs01:MNOG-W/3]; the cone looms behind the gate [SEEN ta-koro-entrance-mangai]; on an island in a lava lake "inside Mangai Volcano" [DIGEST, Fandom page uncertain] | Every map variant puts the village on the east coast, about 300 map units from the crater [SEEN Map] | The map. The one bridge faces the beach, so the Mangai stands behind the fortress for someone arriving (D-17) |
+| T-2 | Tren Krom Break | "A lava river on the border between Ta-Wahi and Ko-Wahi", spanned by the cable car [DIGEST bs01:Tren_Krom_Break] | The region's spine "eastward to the sea from the Mangai Volcano" [DIGEST bs01:Ta-Wahi]; the map's label and the early painting's channel run that way [SEEN Map; faber-early-island-with-side-profile] | The spine (D-12). Research 02: "Not resolved" |
+| T-3 | Lava Falls | "Falls downstream of Ta-Koro" [DIGEST bs01:Ta-Wahi, 2003] | The map's box [4] on the Mangai's south-east flank, upstream of the village [SEEN Map] | The map (D-13) |
+| T-4 | Charred Forest | BS01 titles its page "Charred Jungle" and dates the fire to a battle of the Great War [DIGEST bs01:Charred_Jungle] | The walkthrough says "charred forest" [DIGEST bs01:MNOG-W/3]; another account dates the fire differently (research 04, A.1) | The name Charred Forest. Its place is ours (D-19) |
+| T-5 | Great Telescope | At the cliff's summit with the Amaja Circle [DIGEST bs01:Ta-Wahi_Beach] | "on a side opposite to the stones" [DIGEST bs01:Great_Telescope]. Its origin and fate also differ between pages (research 02, C6; research 04, no. 8) | On the outcrop above Ta-Wahi Beach |
+| T-6 | The carved face on the beach cliff | In the 2001 game, per research 04: "a large stone face carved into the side of the cliff" [DIGEST bs01:MNOG-W/1] | Research 02: not stated for 2001; it matters as a portal only in 2002 [DIGEST bs01:Bohrok_Nest_Portal] | Undecided |
+| T-7 | Towers | Research 02: "No source mentions towers" | Two taller masses flank the gate [SEEN ta-koro-entrance-mangai] | Undecided: text against image |
+| T-8 | Masonry | Dark grey in the 2001 game [SEEN ta-koro-architecture-mnog] | Khaki blocks in the 2003 film [SEEN ta-koro-courtyard-mask-of-light] | Undecided |
+| T-9 | Temple of Courage | From MNOG II, "near Ta-Koro's bridge" [DIGEST fw:Temple_of_Courage, as research 04 reports it] | From the 2001 Game Boy Advance game [RECALLED, research 01] | Not placed |
+| T-10 | Fates in 2003 | The wikis disagree on how the Wall of History and the Ta-Suva ended (research 02, C4 and C5) | | No effect on 2001 |
+
+### 8.3 Ga-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| G-1 | The falls' sculpture | "a giant Kanohi Kaukau statue" [DIGEST bs01:Naho_Falls] | "sculpted into the likeness of Toa Mata Gali" [DIGEST fw:Ga-Wahi] | A Kaukau |
+| G-2 | Which shore | "Ga-Koro, Naho Falls and the Hura-Mafa River were all located on the bay's southern shore." [DIGEST bs01:Naho_Bay] | The northern side "lined with high sandstone cliffs, from which Naho Falls constantly flowed" [DIGEST fw:Ga-Wahi] | The southern shore, at the painted river mouth |
+| G-3 | Cliff colour | "steep white cliffs" [DIGEST, page uncertain] | "high sandstone cliffs" [DIGEST fw:Ga-Wahi]; ochre in both images [SEEN ga-koro-on-naho-bay; naho-falls-nuva-sculpture] | Ochre (D-26) |
+| G-4 | The gate | "a gate on the beach" [DIGEST bs01:Ga-Koro] | A gate in the bay in other summaries (research 02, C9); moved from the shore in 2003 | The beach |
+| G-5 | Village materials | Pads "growing from the seabed", huts of seaweed [DIGEST bs01:Ga-Koro] | "built from bamboo and durable plants that resembled lily pads and seaweed" [DIGEST fw:Ga-Koro] | The screen: leaf shells on leaf pads |
+| G-6 | Ga-Kini | "(underwater)" on the map [SEEN Map] | Research 02: "No result says Ga-Kini is underwater". The underwater temple in the results is a different, 2003 place [DIGEST https://bionicle.fandom.com/wiki/Temple_of_Purity] | Underwater (D-24) |
+| G-7 | Way to Kini-Nui | Behind the waterfall at Ga-Koro, in two digests | "Behind the waterfall near the village of Le-Koro", in one digest; research 03 thinks it an error (C14) | Ga-Koro's falls |
+
+### 8.4 Po-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| P-1 | Po-Koro's place | Inside the Motara Desert, the east of Po-Wahi [DIGEST bs01:Motara_Desert] | Unlabelled markers in central-west Po-Wahi [SEEN Map] | The markers, with the dune zone widened west (D-22) |
+| P-2 | The dock | In Leva Bay, "A bay located off the northern coast of Po-Wahi" [DIGEST bs01:Leva_Bay] | "a dock was also on its eastern coast" [DIGEST bs01:Motara_Desert] | Leva Bay (D-22) |
+| P-3 | Statues on the Path of Prophecies | "Three statues of Matoran heads on either side of the road." [DIGEST bs01:Path_of_Prophecies] | "flanked on either side by six large statues of maskless Matoran heads" [DIGEST bs01:Po-Koro] | Three a side, provisional |
+| P-4 | Quarry sculptures | "six large statues of the Toa Mata's Kanohi mounted on Matoran heads" [DIGEST bs01:Po-Wahi_Quarry] | "statues of the Kanohi masks, such as Akaku, Hau and Miru" [DIGEST bs01:Po-Wahi]; a mask "beneath a giant bust" [DIGEST https://en.brickimedia.org/wiki/Pohatu] | Six |
+| P-5 | Hut material | "The Po-Matoran carved their houses out of stone" [DIGEST bs01:Po-Koro] | "domed huts hewn from stone and sand" [DIGEST fw:Po-Koro] | Smooth domes as seen |
+| P-6 | Tiro Canyon trap (2002) | Who set it differs between pages (research 02, C13) | | No effect on 2001 |
+
+### 8.5 Le-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| L-1 | Lake Pala | "Second-largest lake", north of Kanae Bay [DIGEST bs01:Lake_Pala] | "A small lake in the northeast of the Wahi" (research 03, C2); one line puts Kanae Bay "west of Lake Pala" (research 01, no. 13) | The map |
+| L-2 | Le-Koro's huts | Hanging beehives; a village "disguised to look like hanging jungle weeds" | Built "from tree bark" [DIGEST bs01:Matoran_Homes]; huts on platforms [DIGEST https://www.maskofdestiny.com/?p=8370, fan]; huts that seem to rise from the deck [SEEN le-koro-celebration-mnog] | Both forms (5.4) |
+| L-3 | Under Le-Koro | Its trees "grew in Lake Kanae" [DIGEST bs01:Lake_Kanae] | "suspended high above the Fau Swamp" [DIGEST bs01:Le-Koro] | Research 03: "Compatible if the lake's arm and the swamp meet there; no source says so." The build has dry ground (5.4) |
+| L-4 | Le-Kini | "housed in Le-Koro" (research 01, no. 11) | A separate map point north of the village [SEEN Map] | The map point |
+| L-5 | Lewa's landing | Kanae Bay [DIGEST bs01:Kanae_Bay] | Elsewhere in a comic that is not canon (research 01, no. 17) | Kanae Bay |
+
+### 8.6 Ko-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| K-1 | Way into Ko-Koro | "a single gate facing a massive crevasse" [DIGEST bs01:Ko-Koro] | 2001 game: a hidden door, an ice tunnel, a lock [DIGEST bs01:MNOG-W/7]. 2003 game: a rope ladder to a guarded plateau [DIGEST bs01:MNOG2-W/4] | The gate on the crevasse |
+| K-2 | North March | "in Ta-Wahi" [DIGEST bs01:Tren_Krom_Break] | Listed under Ko-Wahi [DIGEST bs01:Ko-Wahi] | A border saddle; filed under Ko-Wahi |
+| K-3 | Reaching the North March | "could only be reached by cable car" [DIGEST bs01:North_March] | | A walkable pass (D-11) |
+| K-4 | Glaciers | Two, with the village between them [DIGEST bs01:Ko-Wahi] | The Three Brothers Bridge spans "a deep crevice between three massive glaciers" [DIGEST bs01:Ko-Wahi] | Two walls at the village; the bridge is not placed |
+| K-5 | Roof | "hidden beneath a giant block of ice" [DIGEST bs01:Ko-Koro] | Sky shows above the plaza [SEEN ko-koro-conifers-mnog] | Undecided; a half roof is proposed (5.5) |
+
+### 8.7 Onu-Wahi
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| O-1 | Onu-Koro's place | The map's "(underground)" points [1] and [2][3] [SEEN Map] | The [5] circle and [4] box on the reef coast, which research 01 reads as surface icons [SEEN Map] | The [5] circle. Undecided |
+| O-2 | House material | "carved from earth" | "Rock or clay"; "built into the cavern wall" (both as research 03 gives them, C15) | Domes as seen |
+| O-3 | Lighting | A lightstone in each house [DIGEST bs01:Onu-Koro] | 2001 game: "lit only by the occasional torch or candle" [DIGEST bs01:MNOG-W/5]. Research 03 explains it by the story (C16) | Both |
+| O-4 | Way down to Mangaia | "The dial then gave way to a spiral staircase" | "A one-way elevator from Onu-Wahi into Mangaia"; both from one page [DIGEST bs01:Sundial_Entrance] | Not built |
+| O-5 | Mine shaft | "Shaft B" | "Mine Shaft 8" (research 03, C10) | No effect |
+
+### 8.8 Kini-Nui and Mangaia
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| N-1 | Position | Variant [2], west of the Mangai, and the text [DIGEST bs01:Kini-Nui] | Variant [4], north-east of the Mangai; variant [5], north of Mount Ihu [SEEN Map] | [2] (D-10) |
+| N-2 | Form by year | 2001: a flattened dome, spires from its sides, large, in a valley | 2003: a steep truncated cone, spires from the flat top, much smaller, on a plateau [DIGEST bs01:Kini-Nui] | 2001 |
+| N-3 | 2001 form, text against image | "the base is a broad, flattened dome with spires rising from its sides" [DIGEST bs01:Kini-Nui] | A flat-topped platform with pillars at its corners [SEEN kini-nui-main-temple] | A platform with a slight crown. Undecided |
+| N-4 | Suva-Kaita | Masks "in slots" [DIGEST bs01:Suva-Kaita] | Masks on six carvings of the Toa [DIGEST bs01:Kini-Nui] | Slots, provisional |
+| N-5 | Kini and "temples" | The regional Kini [DIGEST fw:Kini] | MNOG II's temples named for virtues [DIGEST fw:Temple_of_Courage, 2003]. No result says whether they are the same buildings (research 04, no. 5) | Kini anchors only |
+| N-6 | Mangaia on the map | The band labelled "...a (underground)[4]" [SEEN Map] | That it is Mangaia is research 01's inference | Not built |
+
+### 8.9 Flora and objects
+
+| ID | Topic | Side A | Side B | The build follows |
+|---|---|---|---|---|
+| F-1 | Daikau's region | "primarily in Ga-Wahi" [DIGEST bs01:Flora] | "primarily in Le-Wahi" [DIGEST bs01:Template:MPFlora] | Not placed |
+| F-2 | Lightvine | In Onu-Wahi's tunnels [DIGEST bs01:Lightvine] | "vines that grew in Karda Nui" [DIGEST fw:Lightvine]; research 03 found nothing on Mata Nui | Not used by default |
+| F-3 | Vuata Maca crystals | A Quest for the Toa item [DIGEST bs01:Vuata_Maca_Crystal] | The "Crystals" of MNOG II are six other objects [DIGEST bs01:Crystals] | Not used |
+| F-4 | Bird names | Kahu and Kewa in 2001 | Gukko in 2003 (research 03) | 2001 names, if any are shown |
+
+### 8.10 Where text and our images disagree
+
+Collected for convenience; each is a row above or a note in section 5.
+
+- Ta-Koro: no towers in the text, tower-like masses in the thumbnail (T-7).
+- Ta-Koro: dark grey masonry in the game, khaki in the film still (T-8).
+- Tren Krom Break: a "lava river" in the text; on the map crop only a thin crack line with orange flecks (4.2).
+- Ga-Wahi: "white cliffs" in one text, ochre cliffs in both images (G-3).
+- Le-Koro: "hanging" huts in the texts; in the screen they seem to stand on the deck (L-2).
+- Ko-Koro: "beneath a giant block of ice" in the text; open sky in the screen (K-5).
+- Kini-Nui: a "flattened dome" in the text; a flat-topped platform in the thumbnail (N-3).
+- Ko-Wahi: conifers in the screen; no text names a tree there (6.1).
+
+## 9. Not found, not run, unresolved
+
+### 9.1 Not found
+
+Merged from the "not found" lists of the four research files. Every item is [UNKNOWN]: no source was found with
+the access we had. Several are budget gaps.
+
+- **Maps.** Who painted the final island map and when; any text that compares the maps; the meaning of the
+  numbers [1] to [5]; maps printed in guide books, the Encyclopedia or the film; the book behind 486 by 285 km;
+  what the 2001 website said about villages other than Le-Koro.
+- **Sizes.** Any height of a mountain, cliff or fall except the 2003 Lava Falls; any size of a hut, wall, bridge,
+  Suva, Kini, field, tree, lake, river or canister; an official Matoran height; any travel time or distance.
+- **Positions.** Leva Bay's coast; Po-Kini; Po-Koro on a map we can see; the Nui-Rama hive; the Cavern of Light;
+  the Great Mine relative to Onu-Koro; the Ta-Suva inside Ta-Koro; the Three Brothers Bridge; the Gate of Ice;
+  the Kumu Islets on a map; the ends of the Onu-Koro Highway; the cable car's line; every tunnel mouth.
+- **Looks.** All six Kini and all six village Suva for 2001; the Suva-Kaita; the hive inside and out; a bird
+  perch or stable in Le-Koro; the Ussal race track, the bazaar and mine machinery in Onu-Koro; any underground
+  plant; step, statue and carving counts at Kini-Nui; the cable car; a Toa canister; the trees and bushes behind
+  the names Madu, Bula, Vuata Maca, Daikau and Volo.
+- **The film.** Any comparison of the 2001 villages with their 2003 film designs; film designs for Ga-Koro and
+  Po-Koro (from memory the film shows neither [RECALLED, research 04]); Mask of Light concept art beyond the one
+  sheet we hold; the film's route across the island.
+- **State of the island.** Bohrok damage of 2002 by region; fixed air routes; which Wahi Kini-Nui belongs to.
+- **Atmosphere.** Research 04: "Not found: sky colours, time of day, fog, ash fall, snowfall, wind, or any
+  per-region ambient sound list".
+- **Readings to look at again** (research 01): the "100 BIO = 1 KIO" line; every position read from the crop;
+  "Mangaia" as the completion of the cut label; the two unlabelled markers in Po-Wahi.
+- **Stray search fragments** that no page confirmed (research 04): a Suva with a "head on top" seen "only on the
+  toy canister lids"; the Gate of Ice as "a giant carving of a Great Spirit's head"; that Kini-Nui "was cancelled
+  from The Legend of Mata Nui"; Takua reaching Onu-Koro "from Vakama's hut through a large tunnel network".
+
+### 9.2 Follow-up searches that did not run
+
+The search budget ran out. These are the research files' own lists, in their order.
+
+Research 01:
+
+1. The Great Archives' page for the 2001 official website: village descriptions.
+2. The exact figures "486 kilometers" and "285 kilometers" for Mata Nui, to find the book.
+3. The Great Archives encyclopedia entries for the Mangai Volcano, Ta-Koro, the Lake of Fire, the Tren Krom
+   Break and the Lava Falls.
+4. BS01 pages: Ko-Kini, Po-Kini, Onu-Koro Highway, Leva Bay, Three Brothers Bridge, Nui-Rama Hive.
+5. The film's route (https://biosector01.com/wiki/Saga_Guides/The_Mask_of_Light) and the 2002 Bohrok attacks per
+   village.
+6. The full-size comparative map and https://wiki.thegreatarchives.com/index.php/Map_of_Mata_Nui, for the legend
+   and the Po-Koro, Leva Bay and Kumu Islets labels.
+
+Research 02: the story chapters for Ga-Koro and Po-Koro on wallofhistory.com; Quest for the Toa; BS01's Ta-Wahi
+wildlife pages.
+
+Research 03:
+
+1. Templar Studios notes for the 2001 game's Onu-Koro, Ko-Koro and Kini-Nui chapters (templargames.tumblr.com).
+2. BS01 pages: Le-Kini, Ko-Kini, Onu-Kini, Suva, Kumu Islets, Papa Nihu Reef, Place of Shadow, Gate of Ice, Marn
+   Tunnels.
+3. BS01 "Mata Nui Explorer (2003)" texts per location.
+4. Mask of Light scene breakdowns, concept art and director's commentary for Ko-Koro, Onu-Koro, Kini-Nui and
+   Mangaia.
+5. The 2002 Bohrok online animations' views of Le-Koro, Onu-Koro and Ko-Koro.
+6. BIONICLE Encyclopedia and Tale of the Toa passages for Kini-Nui, Mangaia, Onu-Koro and Ko-Wahi.
+7. Official statements on Matoran and Toa height and on the island's size.
+8. The cancelled 2001 PC game The Legend of Mata Nui: its Le-Wahi, Ko-Wahi, Onu-Wahi, Kini-Nui and Mangaia
+   levels.
+
+Research 04: the walkthrough chapters of the 2001 game for Ta-Koro, Po-Koro and Le-Koro; every follow-up on
+plant looks, the 2001 Suva, the Kini, the cable car, canister size and atmosphere.
+
+Research 03 adds: "Most open questions are visual." The fastest fixes are to look at these, none of which was
+opened:
+
+- https://wiki.thegreatarchives.com/index.php/Map_of_Mata_Nui (the full comparative map and its legend)
+- https://biosector01.com/wiki/Gallery:Mata_Nui_Online_Game and
+  https://bionicle.fandom.com/wiki/Gallery:Mata_Nui_Online_Game (2001 game screens)
+- https://biosector01.com/wiki/Gallery:Mata_Nui_(Location) , https://biosector01.com/wiki/Gallery:Concept_Art
+  and https://biosector01.com/wiki/Gallery:Matoran_Homes
+- https://templargames.tumblr.com/post/6254371419/storyboards-from-mnolg-2001 and
+  https://templargames.tumblr.com/post/6494704713/mnolg-storyboards-ta-koro
+- https://www.maskofdestiny.com/biomediaproject/movies/mask-of-light/concept-art (film concept art)
+- https://biomediaproject.com/bmp/play/web-games/mnog/ and https://archive.org/details/MataNuiOnlineGame (the
+  2001 game itself)
+
+### 9.3 Unresolved assets
+
+Every structure or object the build needs for which the reference is missing or too weak for a final model. Do
+not finish any of these as a final asset; block out and label. "Have" lists what this project holds.
+
+| # | Asset | Have | Missing |
+|---|---|---|---|
+| 1 | Naho Falls sculpture, 2001 form | Text; one image of the 2003 Nuva form | Any image of the 2001 sculpture: the mask's shape, how the streams fall, the cliff around it |
+| 2 | Ta-Koro bridge and shore fort | Text only | Number, shape and spacing of the platforms; the fort's exterior; the winch |
+| 3 | Ta-Koro plan | One screen of the gate court; one distant thumbnail | Wall height and plan, towers or none, hut types and count, Vakama's hut exterior |
+| 4 | Village Suva, all six | A recalled dome shape | The 2001 shape, size and place in each village |
+| 5 | Regional Kini, all six | Map points for four; names | Everything about their look. Only a 2003 console game shows them |
+| 6 | Great Telescope and its Amaja Circle | One image 92 px wide; text | Joints and mount, base panels and carvings, scale, the circle's stones |
+| 7 | Cable car, both stations, the outpost hut | Route only | Everything |
+| 8 | Toa canister | Text: opened, on the beach | Size and shape |
+| 9 | Mangai summit and crater | Two map paintings; one distant thumbnail | Crater interior, rim, vents |
+| 10 | Ga-Koro gate, pump, boats | Text | Their look. The pads' plan and number |
+| 11 | Ga-Kini | A map point | Everything, including whether it is underwater |
+| 12 | Po-Koro gate head and road statues | One thumbnail of the gate | Detail of the head; the statues' look and count; the Mata Nui stones (an image URL is known, 7.4) |
+| 13 | Po-Koro: the pale frame structure | Visible in the screen | What it is |
+| 14 | Quarry statues | One thumbnail showing two | Which six masks, their doorways and key holes, the Quarry's sections |
+| 15 | Leva Bay dock, souvenir stand, ferry | Text | Their look |
+| 16 | Tiro Canyon | A map label | Any image; its true course |
+| 17 | Le-Koro lift, deck plan, bird perches | One screen, one thumbnail of the trunk | The lift's design; how huts hang; the plan; any perch |
+| 18 | Nui-Rama hive | A recalled interior | Exterior and place |
+| 19 | Fau Swamp at ground level | Text | Any image; the carnivorous plants |
+| 20 | Ko-Koro gate, crevasse crossing, ice roof | Text; one screen of the plaza | The gate; the block of ice from outside; rooms cut in the glacier |
+| 21 | Gate of Ice | A stray text fragment | Everything |
+| 22 | Onu-Koro cavern | One dark thumbnail; text | Plan; the Great Hall, the Takara pit, the bazaar, the stable, the race track |
+| 23 | Tunnel mouths, all | Two short descriptions, one of them 2003 | Position and look of each |
+| 24 | Great Mine, Great Sundial, Cavern of Light | Two thumbnails; text | Machinery, the lift, the sundial, the pump; where they lie |
+| 25 | Kini-Nui temple | Two thumbnails; text that disagrees with them | The true form, step count, pillar shape, the Suva-Kaita |
+| 26 | Amaja-Nui, giant head, bridge, waterfall | Text | Their look, and whether they belong to 2001 |
+| 27 | Mangaia | Text | Everything |
+| 28 | Named plants | Names (6.1) | The look of the Madu, Bula, Vuata Maca, Daikau and Volo plants and of Harakeke |
+| 29 | Island outline, north and south ends | An early concept painting | The final map's north coast, Leva Bay, the north-east spit, the southern tail, the Kumu Islets |
+| 30 | Mask of Light environments | Two thumbnails, one concept sheet | The film's look for every region: the style target itself |
+| 31 | Underground material set | Thumbnail palettes | Rock, earth and cobble references for caves and tunnels |
+| 32 | Sky and weather | Sky colours in a few screens | Any per-region reference |
+
+### 9.4 Decisions waiting for the owner or the technical lead
+
+1. The built island is about 11% short for its width against the official 2:1 (3.2). Stretch it or accept it?
+2. Ta-Koro's masonry: game or film (T-8)? Towers or none (T-7)?
+3. Lava Falls, a 2003 item, stays on a 2001 island (D-13). Confirm.
+4. Le-Koro: make the ground under the village wet, as the sources say (5.4)?
+5. Ko-Koro: full roof, half roof or open (K-5)?
+6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)?
+7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)?
+8. Kini-Nui: platform or dome (N-3)? Are the Amaja-Nui and the giant head part of the 2001 site?
+9. Underground plants: Lightvine and the film's garden, or none (F-2)?
+10. Po-Koro's position once the full map can be seen (P-1).
+11. The working sizes of 3.5: door, hut, 25 m clear floor (D-20).
+12. Rename the `ev` level `canon` in `layout.py` (D-15).
+13. Region sizes: should Po-Wahi be larger than Ko-Wahi, as the text has it (I-10)?
+
+## 10. Design decision log
+
+Newest entries at the bottom. "TL" is the technical lead; "WB" marks a decision taken while writing this bible,
+flagged for review. Every row is [DESIGN].
+
+| ID | Date | Decision | Reason | By |
+|---|---|---|---|---|
+| D-01 | 2026-12-02 | World scale 1.6 m per unit of the 1000 px comparative map; x east, z south, y up; map (500, 500) is the origin. Island about 1301 m by 2330 m, about 1.46 km2 | A gameplay scale, not canon: about 1:210 against 489 by 244 km (3.2) | TL |
+| D-02 | 2026-12-02 | The island's size is set by the characters | Fighters are 3.0 to 5.2 m tall and run 5.6 to 7.5 m/s; neighbouring villages come out 1 to 2 minutes apart and the island about 6 minutes end to end (3.3, 3.4) | TL |
+| D-03 | 2026-12-02 | Structures are built at the characters' scale: at least 4 m clear width and 6 m clear height wherever a fighter passes; no interiors | The largest fighter is 2.7 m across and 5.2 m tall | TL |
+| D-04 | 2026-12-02 | Outline: the centre from the comparative map crop, the north and south ends from Faber's early painting fitted through six landmark pairs | The PDF embeds only the centre crop. The north-east spit and the southern tail are low confidence (4.2) | TL |
+| D-05 | 2026-12-02 | One fixed sun: azimuth 245 degrees, elevation 42 degrees; large shadows baked | Economy on mobile hardware; Ta-Koro sees the Mangai against the light | TL |
+| D-06 | 2026-12-02 | Multi-level places are physical: an underground layer for Onu-Wahi with cave mouths, a canopy layer for Le-Koro, Ga-Koro on the water. No portals, no loading screens | The island is seamless | TL |
+| D-07 | 2026-12-02 | Baseline: the intact island of 2001. Later items are flagged (1.2) and need a row here to enter the build | The owner's rule | Owner |
+| D-08 | 2026-12-02 | Heights as exported: Mount Ihu about 315 m, Mangai crater floor about 187 m, Kini-Nui 45 m, Po-Koro 41 m, Le-Koro 8 m, Ta-Koro's rock 11 m | No source gives a height (4.6); relief is exaggerated on purpose (3.6) | TL |
+| D-09 | 2026-12-02 | Mount Ihu stands higher than the Mangai | Every text says so; only the early side profile draws the opposite (I-4) | TL |
+| D-10 | 2026-12-02 | Kini-Nui at map variant [2], west of the Mangai | The one variant the text supports (N-1) | TL |
+| D-11 | 2026-12-02 | A fully walkable surface network of natural routes joins all sites | The game is a brawler on foot. The 2001 sources link villages by boat, tunnel and cable car (4.8) | TL |
+| D-12 | 2026-12-02 | The Tren Krom Break is built as the lava river from the Mangai's crater east to the Lake of Fire and on to the sea | The Ta-Wahi text, the map label and the early painting agree; the border-river reading is not followed (T-2) | TL |
+| D-13 | 2026-12-02, revised 2026-12-03 | The Lava Falls stand at the map's box [4] on the Mangai's south-east flank, as a real drop into a pool | The map position is the only one we can see. It is a 2003 item on a 2001 island and must be labelled so (T-3) | TL |
+| D-14 | 2026-12-02 | Each village sits at or between map variants: Ta-Koro, Ga-Koro and Le-Koro inside their dashed circles, Onu-Koro inside its [5] circle, Ko-Koro between [3] and [5], Po-Koro between two unlabelled markers | The legend that would rank the variants is outside the crop (4.4) | TL |
+| D-15 | 2026-12-02 | The `ev` level `canon` of `layout.py` is read in this bible as "stated by a text digest". Proposal: rename it `text` | The sources behind it are search digests of wiki pages; the owner forbids claiming canonical accuracy without evidence | WB |
+| D-16 | 2026-12-02 | Five evidence tags and a URL shorthand are used throughout (1.3); research tags are carried over without upgrade | The owner's rules on evidence | WB |
+| D-17 | 2026-12-03 | Ta-Koro has one bridge, on the lake's north-north-east side facing the beach approach; the Lake of Fire's radius becomes about 86 m | The sources describe one bridge. Someone arriving from the beach sees the Mangai behind the fortress, as in the game's view | TL |
+| D-18 | 2026-12-03 | Routes from the south no longer end at the lava ring. One natural crust bridge, a roofed lava-tube stretch, carries the walk over the lava river west of the lake | Keeps the single bridge and still joins the south to the village. A gameplay invention: no source describes it | TL |
+| D-19 | 2026-12-03 | The Charred Forest lies on the plain west and north-west of the lake, reached along the lake's north shore | The game reaches it "off to the right" of the approach; the old anchor lay in the lava | TL |
+| D-20 | 2026-12-02 | Working sizes: Matoran door 1.2 by 2.2 m, hut 5 to 7 m across, at least 25 m of clear floor where a fight is expected (3.5) | No size exists in any source; these keep villages readable beside 3 to 5 m fighters. To be confirmed against the existing arenas | WB |
+| D-21 | 2026-12-03 | Coast: every region's relief fades to the shoreline. Real beaches at Ta-Wahi Beach, on Ga-Wahi's shore south-east of Ga-Koro, on Leva Bay's inner shore, at Ko-Wahi Beach and in Onua's landing cove. Shore landmarks are snapped onto land | Fixes the offshore anchors and cliff-top landings of 4.10 | TL |
+| D-22 | 2026-12-03 | Po-Wahi: the reconstructed north coast stands. The Quarry moves inland to about world (230, -690) with its mouth towards a four-way junction at about world (110, -760). One dock, on Leva Bay's inner shore, replaces the east-coast dock. The routes po_north and po_dock give way to junction to Leva Bay and junction to Quarry. The dune zone is widened west so Po-Koro stands at the desert's edge | The Quarry lay under the sea (4.10); the texts put it inside the desert on a branch path, describe the dock as a spit of stone in Leva Bay, and place Po-Koro in the desert (P-1, P-2) | TL |
+| D-23 | 2026-12-03 | Ko-Koro's pad returns to 104 m. Routes no longer cut pads and become broad natural grades, not trenches | Route grading had cut the pad to 79 m at its centre (4.10) | TL |
+| D-24 | 2026-12-03 | Ga-Kini is underwater; its anchor moves into the water | The comparative map labels it "(underwater)". No text confirms it (G-6) | TL |
+| D-25 | 2026-12-03 | Sections 4.5, 4.7, 4.8 and 4.10 describe the export of 2026-12-02 and are kept as a record until the next export is measured (4.11) | The terrain was under revision while this bible was finished | WB |
+| D-26 | 2026-12-03 | Ga-Wahi's cliffs are pale ochre | Both local images show ochre; "white" and "sandstone" are text only (G-3) | WB |

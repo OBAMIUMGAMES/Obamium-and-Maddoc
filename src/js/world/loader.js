@@ -46,26 +46,32 @@ export async function surfaceTexture(bytes) {
 }
 
 /**
- * The ground materials' layers from their sheet (tools/matanui/05_textures.py): `cols` cells of `size` px per
- * row; the first rows hold the colours of materials 0..count-1, the rows after them their heights (grey).
+ * The ground materials' layers from their sheet (tools/matanui/05_textures.py, "THE SHEET"): slots of
+ * `size + 2 * gutter` px, `cols` to a row; slots 0..count-1 hold the colours of the materials, the next `count`
+ * their heights (grey). Only the inner `size` px of a slot are read: the gutter around a cell is its own wrapped
+ * picture, there so the image codec's filters do not carry the next material into the cell's edge.
  * @returns {Promise<{data:Uint8Array, size:number, count:number}>} RGBA per layer: colour, height in alpha
  */
-export async function groundLayers(bytes, { size = 512, cols = 8, count = 16 } = {}) {
+export async function groundLayers(bytes, { size = 512, cols = 7, count = 16, gutter = 8 } = {}) {
   const bmp = await bitmapOf(bytes, 'image/webp');
-  const rows = Math.ceil(count / cols);
-  if (bmp.width < cols * size || bmp.height < rows * 2 * size) throw new Error(`ground sheet is ${bmp.width} x ${bmp.height}, expected ${cols * size} x ${rows * 2 * size}`);
+  const pitch = size + 2 * gutter, rows = Math.ceil(count * 2 / cols);
+  if (bmp.width < cols * pitch || bmp.height < rows * pitch) throw new Error(`ground sheet is ${bmp.width} x ${bmp.height}, expected ${cols * pitch} x ${rows * pitch}`);
   const canvas = document.createElement('canvas');
-  canvas.width = bmp.width; canvas.height = bmp.height;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bmp, 0, 0);
-  bmp.close();
+  /** The inner picture of slot k. */
+  const cell = (k) => {
+    ctx.drawImage(bmp, (k % cols) * pitch + gutter, Math.floor(k / cols) * pitch + gutter, size, size, 0, 0, size, size);
+    return ctx.getImageData(0, 0, size, size).data;
+  };
   const data = new Uint8Array(size * size * 4 * count);
   for (let l = 0; l < count; l++) {
-    const cx = (l % cols) * size, cy = Math.floor(l / cols) * size;
-    const colour = ctx.getImageData(cx, cy, size, size).data, heightPx = ctx.getImageData(cx, cy + rows * size, size, size).data;
     const o = l * size * size * 4;
-    for (let p = 0; p < size * size * 4; p += 4) { data[o + p] = colour[p]; data[o + p + 1] = colour[p + 1]; data[o + p + 2] = colour[p + 2]; data[o + p + 3] = heightPx[p]; }
+    data.set(cell(l), o);
+    const heightPx = cell(count + l);
+    for (let p = 0; p < size * size * 4; p += 4) data[o + p + 3] = heightPx[p];
   }
+  bmp.close();
   canvas.width = canvas.height = 0;
   return { data, size, count };
 }

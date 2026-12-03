@@ -799,7 +799,7 @@ export const CONFIG = {
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): cells of `size` px, `cols` per row
-    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4, sheet: { size: 512, cols: 8, count: 16 } },
+    terrain: { levels: 4, split: [760, 340, 130], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.55, anisotropy: 4, sheet: { size: 512, cols: 7, count: 16, gutter: 8 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
