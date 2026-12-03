@@ -140,3 +140,26 @@ export function markersFor(marks, rules, zoom, layer) {
   }
   return out;
 }
+
+/**
+ * The floors of the caves that are dug, for the map's underground layer: every floor under the ground of the
+ * island's sites (island.json `structures`), as shapes in world metres. What nobody walks (a mine's pit) is left
+ * out. `site`: whose it is.
+ * @returns {{site:string, kind:'poly'|'path'|'disc', points?:number[][], width?:number, x?:number, z?:number, r?:number}[]}
+ */
+export function caveShapes(structures) {
+  const out = [];
+  for (const s of (structures && structures.sites) || []) {
+    for (const d of s.decks || []) {
+      if (!d.under || /pit$/.test(d.id || '')) continue;
+      if (d.shape === 'poly') out.push({ site: s.id, kind: 'poly', points: d.outline.map((q) => [q[0], q[1]]) });
+      else if (d.shape === 'path') out.push({ site: s.id, kind: 'path', points: d.points.map((q) => [q.x, q.z]), width: d.width });
+      else if (d.shape === 'disc') out.push({ site: s.id, kind: 'disc', x: d.x, z: d.z, r: d.r });
+      else if (d.shape === 'box') {
+        const c = Math.cos(d.yaw || 0), sn = Math.sin(d.yaw || 0);      // (turned as the layout turns its pieces)
+        out.push({ site: s.id, kind: 'poly', points: [[-d.hx, -d.hz], [d.hx, -d.hz], [d.hx, d.hz], [-d.hx, d.hz]].map(([lx, lz]) => [d.x + lx * c + lz * sn, d.z - lx * sn + lz * c]) });
+      }
+    }
+  }
+  return out;
+}

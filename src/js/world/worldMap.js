@@ -13,8 +13,7 @@
  */
 import {
   worldToChart, toScreen, fitScale, clampView, zoomAbout, pinch, centreOn, viewAround, placeLabels, pickMarker,
-  scaleBar, arrowPoints, bearing, markersFor,
-} from './mapView.js';
+  scaleBar, arrowPoints, bearing, markersFor, caveShapes } from './mapView.js';
 
 const TAU = Math.PI * 2;
 
@@ -27,7 +26,7 @@ export function createWorldMap({ root, cfg }) {
   const $ = (sel) => root.querySelector(sel);
   const canvas = $('#wm-canvas'), ctx = canvas.getContext('2d');
   const info = $('#wm-info'), note = $('#wm-note');
-  const S = { open: false, layer: 'surface', view: { u: 0, v: 0, s: 1 }, vp: { w: 1, h: 1 }, dpr: 1, frame: null, marks: [], drawn: [], labels: [], unnamed: [], layout: null, picked: null, t: 0, raf: 0, onClose: null, player: null, meta: null, chart: null, me: null };
+  const S = { open: false, layer: 'surface', view: { u: 0, v: 0, s: 1 }, vp: { w: 1, h: 1 }, dpr: 1, frame: null, marks: [], drawn: [], labels: [], unnamed: [], layout: null, picked: null, t: 0, raf: 0, onClose: null, player: null, meta: null, chart: null, me: null, caves: [] };
   const fonts = () => getComputedStyle(root).getPropertyValue('--display').trim() || 'sans-serif';
 
   const limits = () => ({ min: fitScale(S.vp, S.frame, cfg.margin), max: cfg.maxScale });
@@ -92,9 +91,20 @@ export function createWorldMap({ root, cfg }) {
     const z = zoom(), at = (x, zz) => toScreen(view, vp, ...worldToChart(frame, x, zz));
 
     if (under) {
-      // what is known of the underground: the cavern each underground place has reserved (its size in the island's data)
+      // the caves that are dug, as their floors lie: caverns, tunnels, the mine's ring
+      const dug = new Set();
+      ctx.fillStyle = 'rgba(226, 215, 124, .34)'; ctx.strokeStyle = 'rgba(226, 215, 124, .9)'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (const c of S.caves) {
+        dug.add(c.site);
+        if (c.kind === 'disc') { const [cx, cy] = at(c.x, c.z); ctx.beginPath(); ctx.arc(cx, cy, c.r / frame.mpp * view.s, 0, TAU); ctx.fill(); continue; }
+        ctx.beginPath();
+        c.points.forEach((q, i) => { const [px, py] = at(q[0], q[1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+        if (c.kind === 'path') { ctx.save(); ctx.strokeStyle = 'rgba(226, 215, 124, .55)'; ctx.lineWidth = Math.max(2, c.width / frame.mpp * view.s); ctx.stroke(); ctx.restore(); }
+        else { ctx.closePath(); ctx.fill('evenodd'); ctx.lineWidth = 1.2; ctx.stroke(); }
+      }
+      // what is only known of: the cavern an underground place has reserved (its size in the island's data)
       for (const m of S.marks) {
-        if (m.layer !== 'under') continue;
+        if (m.layer !== 'under' || dug.has(m.id)) continue;
         const site = S.meta.sites[m.id], [cx, cy] = at(m.at[0], m.at[1]);
         if (site && site.size) {
           const rx = site.size[0] / 2 / frame.mpp * view.s, ry = site.size[1] / 2 / frame.mpp * view.s;
@@ -309,6 +319,7 @@ export function createWorldMap({ root, cfg }) {
      */
     open(o) {
       S.meta = o.meta; S.chart = o.chart; S.player = o.player; S.onClose = o.onClose;
+      S.caves = caveShapes(o.meta.structures);
       const c = o.meta.chart;
       S.frame = { x0: c.x0, z0: c.z0, mpp: c.metresPerPixel, w: c.size[0], h: c.size[1] };
       S.marks = o.meta.landmarks.map((m) => ({ id: m.id, name: m.name, kind: cfg.as[m.id] || m.kind, region: m.region, layer: m.layer || 'surface', at: m.at, rank: (cfg.rank && cfg.rank[m.id]) || 0 }));

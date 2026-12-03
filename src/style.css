@@ -902,3 +902,6 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
 .wl-sub { margin: 8px 0 14px; font-family: var(--display); font-weight: 600; font-size: 11px; letter-spacing: 5px; color: #8fd8d2; }
 .wl-bar { height: 6px; background: rgba(255, 255, 255, .12); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); overflow: hidden; }
 .wl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2fb5a8, #ffd98a); transform: scaleX(0); transform-origin: left center; transition: transform .35s ease-out; }
+
+/* the developer performance overlay (src/js/perfOverlay.js): off unless turned on in the pause menu */
+#perf-overlay { position: fixed; left: 4px; top: 42%; z-index: 9000; pointer-events: none; white-space: pre; font: 600 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .62); padding: 4px 7px; border-left: 2px solid #7dff6a; letter-spacing: .3px; }

@@ -3,8 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   worldToChart, chartToWorld, toScreen, toChart, fitScale, clampView, zoomAbout, pinch, centreOn, viewAround,
-  placeLabels, pickMarker, scaleBar, arrowPoints, bearing, markersFor,
-} from '../../../src/js/world/mapView.js';
+  placeLabels, pickMarker, scaleBar, arrowPoints, bearing, markersFor, caveShapes } from '../../../src/js/world/mapView.js';
 
 // the island's own chart: a pixel per 3 m sample, the grid's north-west corner at pixel (0, 0)
 const FRAME = { x0: -1536, z0: -2352, mpp: 3, w: 1024, h: 1568 };
@@ -141,4 +140,23 @@ test('markers: each kind from the zoom it is worth; a layer shows only its own p
   assert.deepEqual(ids(3, 'surface'), ['ta_koro', 'lake_pala', 'ta_beach']);
   assert.deepEqual(ids(3, 'under'), ['onu_koro']);
   assert.equal(markersFor(marks, rules, 3, 'surface')[0].rank, 100, 'ranked for the names');
+});
+
+test('the underground layer draws the caves that are dug: floors under the ground, as they lie, and nothing else', () => {
+  const structures = { sites: [
+    { id: 'village', decks: [{ shape: 'disc', x: 0, z: 0, r: 5, top: 3, id: 'pad' }] },                 // (on the surface: not a cave)
+    { id: 'gate', decks: [{ shape: 'path', points: [{ x: 0, y: 4, z: 0 }, { x: -50, y: 4, z: 0 }], width: 7, under: true, id: 'leg' },
+      { shape: 'box', x: -54.5, z: 0, hx: 4.5, hz: 2, yaw: Math.PI / 2, top: 4, under: true, id: 'room' }] },
+    { id: 'cavern', decks: [{ shape: 'poly', outline: [[-60, 0], [-100, -30], [-100, 30]], top: 4, under: true, id: 'hall' },
+      { shape: 'disc', x: -200, z: 0, r: 4.4, top: 4, under: true, id: 'lift' }, { shape: 'disc', x: -200, z: 0, r: 18, top: 1, under: true, id: 'mine_pit' }] },
+  ] };
+  const c = caveShapes(structures);
+  assert.deepEqual(c.map((q) => `${q.site}:${q.kind}`), ['gate:path', 'gate:poly', 'cavern:poly', 'cavern:disc']);
+  assert.deepEqual(c[0].points, [[0, 0], [-50, 0]]);
+  assert.equal(c[0].width, 7);
+  // the room, turned a quarter: its long side (9 m) now runs north-south
+  const xs = c[1].points.map((q) => q[0]), zs = c[1].points.map((q) => q[1]);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 4) < 1e-9 && Math.abs(Math.max(...zs) - Math.min(...zs) - 9) < 1e-9);
+  assert.equal(c[3].r, 4.4);
+  assert.deepEqual(caveShapes(undefined), []);
 });

@@ -58,6 +58,7 @@ import { UltimateSystem } from './ultimate/ultimateSystem.js';
 import { createUltimateKit, arenaBounds } from './ultimate/hostKit.js';
 import { registerCineFx } from './ultimate/cineFx.js';
 import { registerGalaxyFx } from './ultimate/galaxyFx.js';
+import { createPerfOverlay } from './perfOverlay.js';
 import { useArmMesh } from './energyArms.js';
 import { buildPlanetScene } from './ultimate/planetScene.js';
 import { registerSpaceVictory } from './ultimate/spaceVictory.js';
@@ -1415,6 +1416,11 @@ tap('#btn-pause', () => pause(true));
 tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
+// the developer performance overlay (perfOverlay.js): the pause menu's PERF, or F3; remembered
+const perf = createPerfOverlay({ store: journeyStore(), renderer });
+const perfLabel = () => { $('#btn-perf').textContent = perf.on ? 'PERF: ON' : 'PERF: OFF'; };
+tap('#btn-perf', () => { perf.toggle(); perfLabel(); });
+perfLabel();
 
 // ---------- the island's map (src/js/world/worldMap.js): the game holds still while it is open ----------
 const worldMap = createWorldMap({ root: $('#world-map'), cfg: cfg.matanui.map });
@@ -1432,7 +1438,7 @@ async function openMap() {
   const p = G.player, c = rosterOf(G.charId);
   const o = {
     meta: G.map.world.meta, chart: null, onClose: closeMap,
-    player: () => ({ x: p.pos.x, z: p.pos.z, facing: p.facing, name: c ? c.name : '', under: !!(G.map.place && G.map.place.under) }),
+    player: () => ({ x: p.pos.x, z: p.pos.z, facing: p.facing, name: c ? c.name : '', under: !!G.map.ground.caveAt(p.pos.x, p.pos.z, p.pos.y) }),
   };
   worldMap.open(o);
   const img = await chartImage();
@@ -1627,6 +1633,7 @@ window.addEventListener('keydown', (e) => {
   audio.unlock();
   if (e.repeat) return;
   if (G.mode === 'vs') { vsMode.key(e.code); return; }
+  if (e.code === 'F3') { e.preventDefault(); perf.toggle(); perfLabel(); return; }
   if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
   if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -1928,9 +1935,10 @@ function stepMode(dt, inp) {
   else stepGame(dt, inp);
 }
 
-function frame() {
+function frame(now) {
   requestAnimationFrame(frame);
   if (window.__game && window.__game.manual) return; // a test harness is stepping the game
+  perf.tick(now);
   const dt = Math.min(clock.getDelta(), 1 / 20);
   const inp = input.poll();
   if (G.mode === 'title' || G.mode === 'loading') { input.consume(); return; } // the opaque main menu (or loading screen) hides the 3D scene: skip it
@@ -1943,6 +1951,7 @@ function renderFrame() {
   const v = ultimates.view();
   if (!v && G.map && G.map.beforeRender) G.map.beforeRender(camera);
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
+  perf.drew();
   if (ultimates.active) ultimates.postRender(renderer);
 }
 setScreen('title');
@@ -2059,6 +2068,10 @@ window.__game = {
   armShowcase(id = 'dreadnought', on = true) { const f = showcases[id]; if (!f || !f.equipWeapon) return false; if (on && !f.weapon) f.equipWeapon(createWeapon('greatsword'), { grip: 'rest', immediate: true }); else if (!on && f.weapon) f.unequipWeapon().dispose(); return true; },
   get bohrokTemplates() { return bohrokTpl; },
   manual: false,
+  /** The developer performance overlay (perfOverlay.js). */
+  perf,
+  /** The island's map screen (tests). */
+  worldMap, openMap, closeMap,
   get ready() { return assetsReady; },
   /** Test harness: block until the GPU has finished all queued work (real render cost per frame). */
   finishGL() { renderer.getContext().finish(); },

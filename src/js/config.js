@@ -910,7 +910,7 @@ export const CONFIG = {
       as: { kini_nui: 'temple' }, rank: { lake_of_fire: 12, charred_forest: 4, quarry: 6, naho_falls: 5 }, lava: ['lake_of_fire'],
       regionNames: { until: 2.6, rank: 85 },
       colours: { ta: '#ff6a3a', ga: '#56b6ff', po: '#f0b060', le: '#6ee06a', ko: '#f2f8ff', onu: '#c0a0ff', none: '#ffd98a' },
-      underNote: 'The caverns of Onu-Wahi are not dug yet: only what is known to lie below is marked.',
+      underNote: 'Onu-Koro: its cavern, the Great Mine, and the tunnel in from the west end of Tiro Canyon. What else lies below is only marked.',
     },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
