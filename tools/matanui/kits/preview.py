@@ -28,9 +28,9 @@ for o in objs.values():
 s = bpy.context.scene
 s.render.engine = 'BLENDER_WORKBENCH'
 sh = s.display.shading
-sh.light, sh.color_type, sh.show_shadows, sh.show_cavity = 'STUDIO', 'VERTEX', True, True
+sh.light, sh.color_type, sh.show_shadows, sh.show_cavity = 'STUDIO', 'VERTEX', '--cull' not in argv, True   # (open-bottomed masonry throws false shadows)
 sh.cavity_type = 'WORLD'
-sh.show_backface_culling = False
+sh.show_backface_culling = '--cull' in argv              # (masonry is one-sided in the game: a face wound the wrong way shows as a hole)
 s.display.render_aa = '8'
 s.render.resolution_x, s.render.resolution_y = 900, 520
 s.world = bpy.data.worlds.new('w'); s.world.color = (0.36, 0.40, 0.46)
@@ -54,7 +54,7 @@ for name in models:
     span = step * 4 + 1.5
     cam.data.ortho_scale = max(span, (tall + 1.0) * 900 / 520) * 1.06
     centre = Vector((step * 1.5 - step * 0.25 - 0.3, 0, max(tall, 3.6) * 0.5))
-    cam.location = centre + Vector((0.3, -1.0, 0.22)).normalized() * 600
+    cam.location = centre + Vector((-0.3, 1.0, 0.22) if '--back' in argv else (0.3, -1.0, 0.22)).normalized() * 600   # (--back: from the piece's -z side)
     cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
     s.render.filepath = os.path.join(out_dir, f'{name}.png')
     bpy.ops.render.render(write_still=True)

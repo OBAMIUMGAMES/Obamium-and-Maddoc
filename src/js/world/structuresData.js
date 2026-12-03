@@ -1,0 +1,87 @@
+/**
+ * Villages and landmarks as data (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, section 5): the placed pieces of the
+ * architecture kits (island.json `structures`, written by tools/matanui/09_structures.py; the pieces are
+ * modelled by tools/matanui/kits/kit_koro_*.py). Pure: no three.js, no DOM (tests/unit/world/structures.test.mjs).
+ *
+ * A piece stands at (x, y, z), turned `yaw` about the vertical: its own +z looks along (sin yaw, cos yaw) in the
+ * world's (x, z), its own +x along (cos yaw, -sin yaw).
+ */
+
+/** A point (lx, ly, lz) of a piece's own frame, in the world. */
+export function placePoint(p, lx, ly, lz) {
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  return [p.x + lx * c + lz * s, p.y + ly, p.z - lx * s + lz * c];
+}
+
+/**
+ * A site's pieces as one set of arrays per material.
+ * @param {{m:string, x:number, y:number, z:number, yaw:number}[]} pieces
+ * @param {(model:string) => {material:string, position:Float32Array, normal:Float32Array, color:Uint8Array, index:Uint16Array|Uint32Array}[]|null} partsOf
+ *   a model's parts at the level wanted (propsData.js parseKit gives them), or null for a model that is not there
+ * @returns {Map<string, {position:Float32Array, normal:Float32Array, color:Uint8Array, index:Uint16Array|Uint32Array}>}
+ */
+export function mergeSite(pieces, partsOf) {
+  const sizes = new Map();
+  for (const p of pieces) {
+    const parts = partsOf(p.m);
+    if (!parts) continue;
+    for (const part of parts) {
+      const s = sizes.get(part.material) || { verts: 0, idx: 0 };
+      s.verts += part.position.length / 3; s.idx += part.index.length;
+      sizes.set(part.material, s);
+    }
+  }
+  const out = new Map();
+  for (const [material, s] of sizes) {
+    out.set(material, { position: new Float32Array(s.verts * 3), normal: new Float32Array(s.verts * 3), color: new Uint8Array(s.verts * 4),
+      index: s.verts > 65535 ? new Uint32Array(s.idx) : new Uint16Array(s.idx), v: 0, t: 0 });
+  }
+  for (const p of pieces) {
+    const parts = partsOf(p.m);
+    if (!parts) continue;
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    for (const part of parts) {
+      const o = out.get(part.material), P = part.position, N = part.normal, base = o.v;
+      for (let j = 0; j < P.length; j += 3) {
+        const q = o.v * 3;
+        o.position[q] = p.x + P[j] * c + P[j + 2] * s; o.position[q + 1] = p.y + P[j + 1]; o.position[q + 2] = p.z - P[j] * s + P[j + 2] * c;
+        o.normal[q] = N[j] * c + N[j + 2] * s; o.normal[q + 1] = N[j + 1]; o.normal[q + 2] = -N[j] * s + N[j + 2] * c;
+        o.v++;
+      }
+      o.color.set(part.color, base * 4);
+      const I = part.index;
+      for (let j = 0; j < I.length; j++) o.index[o.t++] = base + I[j];
+    }
+  }
+  for (const o of out.values()) { delete o.v; delete o.t; }
+  return out;
+}
+
+/**
+ * The level of detail a site is drawn at, `distance` m away: 0 (everything) within `near`, 1 to `mid`, 2 (its
+ * masses and its lights) to `far`, -1 beyond. A site keeps the level it has until it is `slack` times past the
+ * line it would cross: walking along a line does not flicker.
+ * @param {{near:number, mid:number, far:number, slack:number}} cfg
+ * @param {number} current the level it has now (-1: none)
+ */
+export function siteLevel(distance, cfg, current) {
+  const lines = [cfg.near, cfg.mid, cfg.far];
+  let level = lines.findIndex((l) => distance < l);
+  if (level < 0) level = 3;
+  const now = current < 0 ? 3 : current;
+  if (level > now && distance < lines[now] * cfg.slack) level = now;
+  return level > 2 ? -1 : level;
+}
+
+/**
+ * A solid thing of a site as the ground rules take it (ground.js addObstacle): a box turned their way (their turn
+ * runs the other way round from a piece's), stopping bodies from a little under the site's ground up to its top.
+ * @param {object} o the obstacle as laid out: { shape, x, z, r | hx, hz, yaw, top }
+ * @param {number} groundY the site's ground
+ */
+export function groundObstacle(o, groundY) {
+  const k = { shape: o.shape, x: o.x, z: o.z, y0: groundY - 3, y1: o.top, top: o.top };
+  if (o.shape === 'circle') k.r = o.r;
+  else { k.hx = o.hx; k.hz = o.hz; k.yaw = -o.yaw; }
+  return k;
+}

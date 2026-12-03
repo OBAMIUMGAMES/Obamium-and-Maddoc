@@ -802,7 +802,7 @@ export const CONFIG = {
     // `cols` per row; `far`: metres from the viewer between which the textures give way to the ground's baked
     // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 7, count: 16, gutter: 8 } },
+      sheet: { size: 512, cols: 7, count: 17, gutter: 8 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
@@ -814,7 +814,7 @@ export const CONFIG = {
     // spawns): its radius and height, how far away others appear and how much higher or lower they may stand
     arena: { radius: 42, top: 14, spawn: [14, 26], spawnRise: 5, fireRings: [[10, 8], [21, 12], [33, 16]] },
     // ground material id (tools/matanui/02_surface.py MATERIALS) -> how an impact on it looks (CONFIG.surfaces)
-    surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone'],
+    surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone', 'stone'],
     env: { top: [0.34, 0.54, 0.86], horizon: [0.84, 0.9, 0.95], ground: [0.46, 0.43, 0.36], deep: [0.2, 0.2, 0.18], sun: [-0.67, 0.67, 0.31] },
     // the air (src/js/world/atmosphere.js). Per region: the sky's zenith and horizon (the haze has the horizon's
     // colour), the haze's density per m (exponential squared), the sun [colour, intensity], the ambient light
@@ -861,8 +861,24 @@ export const CONFIG = {
       mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, overlap: 10, band: [12, 18], farLight: [1, 1],
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
-      stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown'],
+      stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown', 'basalt'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
+    },
+    // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
+    // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
+    // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to
+    // `far`; it keeps a level until `slack` x past the line it would cross. `stone`: the ground texture that breaks
+    // a kit's masonry, by kit; `stoneTile`: metres per repeat of it; `grain`: how far it may darken or lighten a
+    // stone [least, most]; `course`: blocks [length, height] on upright faces and slabs [length, width] on level
+    // ones, m; `joint`: [half width m, how dark]; `block`: how much one block's tone may be off the next's; `glow`:
+    // how bright what gives light of its own is (1: the kit's colour as it is); `halo`: how strong the light it
+    // throws on stone and ground is; `flicker`: [how much, how fast] that light wavers; `sway`: metres a flame's
+    // tip moves; `fill`: how much of the sun's light reaches a face in the island's baked shadow, bounced.
+    structures: {
+      near: 400, mid: 1100, far: 6000, slack: 1.12,
+      stone: { default: 'rock_brown', koro_ta: 'basalt' }, stoneTile: 4, grain: [0.55, 1.7],
+      course: [2.6, 1.15, 3.2, 2.1], joint: [0.035, 0.5], block: 0.18,
+      glow: 1.0, halo: 0.9, flicker: [0.1, 7], sway: 0.16, fill: 0.3,
     },
     // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
     // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:

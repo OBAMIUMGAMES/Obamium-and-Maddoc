@@ -775,16 +775,19 @@ comparative-topographic-map-crop], so the region's edges grade into grass and ju
 
 **Modelling brief** [DESIGN].
 
-- Village rock: radius 48 m, deck at y 11, 7 m above the lava. Wall ring near radius 44 m, about 8 m high, so it
-  tops the tallest fighter. One gate on the north-north-east side facing the bridge, clear opening 5 m by 7 m (minimum 4 by
-  6). Huts 5 to 7 m across set against the inner face of the wall; a free-standing domed hut as in the screen.
-  A clear court of at least 25 m in the middle. Reserve a 6 m footprint at the centre for the Ta-Suva and a closed
-  tunnel doorway in the wall.
+- **As built (2026-12-03, D-32 to D-35; the development report's 3.7 has the table).** Village rock: 198 by
+  168 m, its ground 180 by 150 m level at y 14, 9 m above the lava, paved in dark flags. Wall ring 2.2 m inside
+  the ground's edge: 35 sections of 12.4 m, 10 m to the upper ledge, a tower of 17 or 20.5 m at every joint. One
+  gate on the north-north-east side facing the bridge, clear opening 6.5 by 8 m. Dwellings in 21 of the wall's
+  sections; 22 free-standing domed huts of 5 to 8 m; a court clear to 26 m from the middle. The middle is kept
+  empty for the Ta-Suva (6 m footprint), and a wall section opposite the gate for the closed tunnel doorway: both
+  wait for a reference (`MATA_NUI_EXTERNAL_ASSETS.md`).
 - Bridge: one only, on the lake's north-north-east side, facing the approach from the beach, so that the Mangai
-  stands behind the fortress for someone arriving (D-17). With the lake's radius reduced to about 86 m the span is
-  about 38 m. Platforms at least 6 m wide. One
-  continuous collision deck under the visible platforms; gaps are visual only. Raised state is the default.
-- Shore fort: a small gatehouse at the bridge head on the rim with a winch room, exterior only.
+  stands behind the fortress for someone arriving (D-17). As built: 75 m of walkway, 66 m of it over lava, on six
+  piers of 11 by 10.8 m with 0.5 m seams. One continuous collision deck 9 m wide under the visible platforms;
+  the seams are visual only. Raised state is the default.
+- Shore fort: a lesser gate at the bridge head on the rim and a closed house beside it (the winch room),
+  exterior only.
 - Routes from the south do not cross the lava ring. They cross the lava river west of the lake on one natural
   crust bridge, a roofed lava-tube stretch, then follow the lake's north shore to the bridge head. No source
   describes that crossing: it is a gameplay invention (D-18).
@@ -1525,8 +1528,8 @@ https://biosector01.com/wiki/X , `fw:X` = https://bionicle.fandom.com/wiki/X , `
 | T-4 | Charred Forest | BS01 titles its page "Charred Jungle" and dates the fire to a battle of the Great War [DIGEST bs01:Charred_Jungle] | The walkthrough says "charred forest" [DIGEST bs01:MNOG-W/3]; another account dates the fire differently (research 04, A.1) | The name Charred Forest. Its place is ours (D-19) |
 | T-5 | Great Telescope | At the cliff's summit with the Amaja Circle [DIGEST bs01:Ta-Wahi_Beach] | "on a side opposite to the stones" [DIGEST bs01:Great_Telescope]. Its origin and fate also differ between pages (research 02, C6; research 04, no. 8) | On the outcrop above Ta-Wahi Beach |
 | T-6 | The carved face on the beach cliff | In the 2001 game, per research 04: "a large stone face carved into the side of the cliff" [DIGEST bs01:MNOG-W/1] | Research 02: not stated for 2001; it matters as a portal only in 2002 [DIGEST bs01:Bohrok_Nest_Portal] | Undecided |
-| T-7 | Towers | Research 02: "No source mentions towers" | Two taller masses flank the gate [SEEN ta-koro-entrance-mangai] | Undecided: text against image |
-| T-8 | Masonry | Dark grey in the 2001 game [SEEN ta-koro-architecture-mnog] | Khaki blocks in the 2003 film [SEEN ta-koro-courtyard-mask-of-light] | Undecided |
+| T-7 | Towers | Research 02: "No source mentions towers" | Two taller masses flank the gate [SEEN ta-koro-entrance-mangai] | Built with the image: tall tapering masses at the gate, and at every joint of the wall (ours). Owner to confirm (D-33) |
+| T-8 | Masonry | Dark grey in the 2001 game [SEEN ta-koro-architecture-mnog] | Khaki blocks in the 2003 film [SEEN ta-koro-courtyard-mask-of-light] | The game's: the baseline is 2001 (D-33) |
 | T-9 | Temple of Courage | From MNOG II, "near Ta-Koro's bridge" [DIGEST fw:Temple_of_Courage, as research 04 reports it] | From the 2001 Game Boy Advance game [RECALLED, research 01] | Not placed |
 | T-10 | Fates in 2003 | The wikis disagree on how the Wall of History and the Ta-Suva ended (research 02, C4 and C5) | | No effect on 2001 |
 
@@ -1705,8 +1708,8 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | # | Asset | Have | Missing |
 |---|---|---|---|
 | 1 | Naho Falls sculpture, 2001 form | Text; one image of the 2003 Nuva form | Any image of the 2001 sculpture: the mask's shape, how the streams fall, the cliff around it |
-| 2 | Ta-Koro bridge and shore fort | Text only | Number, shape and spacing of the platforms; the fort's exterior; the winch |
-| 3 | Ta-Koro plan | One screen of the gate court; one distant thumbnail | Wall height and plan, towers or none, hut types and count, Vakama's hut exterior |
+| 2 | Ta-Koro bridge and shore fort | Text only. Built from it (D-35): six piers, a lesser gate, a closed house | Number, shape and spacing of the platforms; the fort's exterior; the winch |
+| 3 | Ta-Koro plan | One screen of the gate court; one distant thumbnail. Built on a plan of our own (D-32) | Wall height and plan, towers or none, hut types and count, Vakama's hut exterior |
 | 4 | Village Suva, all six | A recalled dome shape | The 2001 shape, size and place in each village |
 | 5 | Regional Kini, all six | Map points for four; names | Everything about their look. Only a 2003 console game shows them |
 | 6 | Great Telescope and its Amaja Circle | One image 92 px wide; text | Joints and mount, base panels and carvings, scale, the circle's stones |
@@ -1740,7 +1743,7 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 ### 9.4 Decisions waiting for the owner or the technical lead
 
 1. The built island is about 11% short for its width against the official 2:1 (3.2). Stretch it or accept it?
-2. Ta-Koro's masonry: game or film (T-8)? Towers or none (T-7)?
+2. Ta-Koro is built with the game's dark masonry and with towers (D-33). Confirm, or say film and none.
 3. Lava Falls, a 2003 item, stays on a 2001 island (D-13). Confirm.
 4. Le-Koro: make the ground under the village wet, as the sources say (5.4)?
 5. Ko-Koro: full roof, half roof or open (K-5)?
@@ -1791,3 +1794,7 @@ flagged for review. Every row is [DESIGN].
 | D-29 | 2026-12-03 | Settlement grounds are sized on their own, in metres (3.5), and laid level in the terrain; dwellings 5 to 8 m; clearances wherever a fighter passes raised to 6 m by 7.5 m, 10 m wide where a fight is expected. Supersedes D-03's 4 m by 6 m and D-20's sizes | The owner's targets; DREADNOUGHT is 2.7 m across, two fighters pass at 6 m | Owner, TL |
 | D-30 | 2026-12-03 | What stands on the island is drawn by its apparent size, in four levels; beyond 400 m a forest is one sheet over its trees; tree crowns are several masses, not one dome. Giants 25 to 50 m, ordinary trees 8 to 20 m | The frame budget on a phone at the new scale; 6.2's "ball canopies on poles" is a keep-out, and the first crowns were that | TL |
 | D-31 | 2026-12-03 | The in-game map is a chart painted by the pipeline from the island as built (coast, relief, ground colours, canopy, water, lava, routes); names and marks are drawn over it by the game. It follows the printed maps' manner only (painted relief, a colour to a region, north up) and copies none of them. Its underground layer shows only what the layout reserves below until the caverns exist | The owner's brief: "based on the actual implemented world geography rather than an unrelated static illustration"; no reference map could be reproduced without claiming an accuracy the build does not have (4.4) | TL |
+| D-32 | 2026-12-03 | Villages are built from procedural architecture kits (one per village, no shared generic building) laid out by rules on the site's own ground; what a kit cannot honestly carry is left out and specified for hand modelling (`MATA_NUI_EXTERNAL_ASSETS.md`). Ta-Koro's plan (a wall ring at the rock's edge, one gate, dwellings in 21 of 35 wall sections, 22 huts round a court clear to 26 m, a street from the gate) is ours | The owner's brief: detailed exteriors, modular kits with variations per region, no primitives presented as assets. No source gives a plan of any village | TL |
+| D-33 | 2026-12-03 | Ta-Koro follows the 2001 game's screen: dark grey masonry in tiers with ledges and crags, tall narrow amber windows, flames with their light on the stone, pale domed huts. Tall tapering masses stand at the gate (the thumbnail shows two) and, ours, at every joint of the wall. The film's khaki blocks are not used | The baseline is 2001 (D-07); mixing the two needs a logged decision (5.1 "Do not"). Settles T-8; T-7 is built with the image and flagged for the owner | AD |
+| D-34 | 2026-12-03 | Ground laid by hands is a ground material of its own (`paving`), put by `layout.PAVED` inside a village's building ground, which the terrain step makes level to the stone there; its tone is set per place (Ta-Koro: dark). Light from torches and braziers is drawn as additive pools on walls and ground | The screen shows "dark flagstones with pools of amber light". A paved mesh over uneven ground would cut through it or float; as terrain it also shows in the far view and on the chart | TA |
+| D-35 | 2026-12-03 | Ta-Koro's bridge is six stone piers end to end with half-metre seams, their flat tops the deck; bodies walk one continuous railed deck 9 m wide. At its head a lesser gate and a closed house (the winch room); no winch is modelled | The texts give "several stone platforms that could be raised and lowered into the lava" and a "winch room", nothing of their look. A fighter must be seen to stand on stone: gaps wide enough to read as gaps would have him walk on air | TL |

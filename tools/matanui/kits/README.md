@@ -47,3 +47,26 @@ step (`../06_scatter.py`) places the models; the game draws them (`src/js/world/
 Every model's docstring says what a source gives for it and what is this project's interpretation (world bible,
 section 6: "a name in a source is not a look"). Sizes are gameplay sizes; the scatter step sets the range each
 model is sized over (`MODELS` in `06_scatter.py`).
+
+## Architecture kits (`kit_koro_*.py`, built with `arch.py`)
+
+A village's pieces (walls, gates, huts, bridge platforms) follow the same file contract with these differences:
+
+- Three levels, `__lod0` .. `__lod2`: everything; the masses, ledges and lights; the silhouette and the brightest
+  lights. The game draws a whole site at one level by its distance (`CONFIG.matanui.structures`), merged into one
+  mesh per material (`src/js/world/structures.js`).
+- A piece's origin is its middle on the ground, its foot going well below (a wall's 1.6 m): the ground under a
+  village is level to a hand or two, never exactly.
+- Faces are flat (every face its own vertices) except round surfaces (a dome, a shaft), which give their own
+  normals. Materials: `stone` (COLOR_0 rgb: the stone's colour, which a ground rock texture only breaks; a: how
+  much it is coursed masonry, 0 for a single stone), `paint` (the colour as given), `glow` (light of its own:
+  windows, flames, fire-lit doorways; rgb is the light's colour, shown as it is; a: how much the vertex sways,
+  a flame's tip), `halo` (light thrown on what is behind it: a torch's on its wall, a brazier's on the ground;
+  added to the picture, so black is none).
+- The ground under a village is the terrain's own paving (`layout.py` `PAVED`), level to the stone: a kit has
+  no floor pieces.
+- Where each piece stands is `../09_structures.py`'s work (rules, not typed coordinates), together with what of
+  it is solid for the game's ground rules.
+
+    python3 tools/matanui/kits/kit_koro_ta.py
+    blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/koro_ta.glb tools/matanui/out/kit-koro_ta --cull

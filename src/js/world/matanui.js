@@ -5,7 +5,8 @@
  *
  * It is assembled from the island's data (worldData.js) and its own modules: the ground rules (ground.js), the
  * streamed terrain (terrainTiles.js, terrainMaterial.js), the air and light (atmosphere.js), the sea, the fresh
- * water and the lava (water.js). Nothing here knows about a fight: main.js decides what happens on the island.
+ * water and the lava (water.js), what grows and lies on it (props.js), what is built on it (structures.js).
+ * Nothing here knows about a fight: main.js decides what happens on the island.
  */
 import * as THREE from 'three';
 import { Ground, nearestStand } from './ground.js';
@@ -17,6 +18,7 @@ import { FLUID, regionAt } from './worldData.js';
 import { sampleChannel } from './heightfield.js';
 import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
+import { createStructures } from './structures.js';
 
 const TAU = Math.PI * 2;
 
@@ -65,10 +67,15 @@ export function buildMataNui(world, cfg, assets = {}) {
   group.add(atmosphere.group);
   const water = createWater({ world, surface, cfg: cfg.water });
   group.add(water.group);
-  // what stands on the ground: rocks, trees, large plants (absent until the pipeline has placed them)
+  // the kits' models: what stands on the ground is made of them (a kit is read when something first asks for it)
+  const kitCache = new Map();
+  const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
+  // villages and landmarks (absent until the pipeline has laid them out)
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures }) : null;
+  if (structures) group.add(structures.group);
+  // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
-    const kits = new Map(Object.entries(assets.kits || {}).map(([name, bytes]) => [name, parseKit(bytes)]));
     // the light of a place, as the scene's own lights would give it there (what is lit once, far away, matches what is lit live)
     const airW = world.regions.order.map(() => 0), airOut = {};
     const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -125,6 +132,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap);
+    if (structures) structures.update(dt, focus, atmosphere.sunCompensation);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {
@@ -139,7 +147,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props,
+    world, ground, tiles, atmosphere, water, material, props, structures,
     clip: cfg.clip,
     env: cfg.env,
     get start() { return start(); },
@@ -237,7 +245,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

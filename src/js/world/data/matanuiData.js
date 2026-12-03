@@ -4,8 +4,8 @@
  * entered (src/js/world/loader.js). A page opened from file:// - the APK's WebView - cannot fetch its own files,
  * but it can always run another script.
  *
- * The build deflates the .bin files (they are the pipeline's raw output in the repository); here they are
- * inflated again when the game asks for them.
+ * The build deflates the .bin files and the kits (they are the pipeline's raw output in the repository); here
+ * they are inflated again when the game asks for them.
  */
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import meta from '../../../../assets/world/matanui/island.json';
@@ -23,6 +23,7 @@ import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
 import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
 import kitLe from 'optional:../../../../assets/world/kits/le.glb';
 import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
+import kitKoroTa from 'optional:../../../../assets/world/kits/koro_ta.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -37,5 +38,5 @@ registry.matanui = () => ({
   groundSheet: ground.length ? ground : null,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa }).filter(([, bytes]) => bytes.length)),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
 });

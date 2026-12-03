@@ -1,0 +1,280 @@
+/**
+ * Villages and landmarks, drawn (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, sections 5 and 7.4): the pieces of the
+ * architecture kits where the pipeline set them (island.json `structures`; the rules are in structuresData.js).
+ *
+ * A site is a few hundred pieces that never move. It is ONE mesh per material, made when the viewer comes within
+ * sight of it, at the level of detail its distance is worth: everything, then its masses and its lights, then
+ * its silhouette (the kits' three levels). A fortress is seen from the mountain as it is from its own gate; the
+ * number of draw calls does not grow with the number of its stones.
+ *
+ * Materials, by the kit part's material name:
+ *   stone   masonry: the colour the kit gives, broken by one of the ground's own rock textures (seen from the side
+ *           it faces) and laid in courses of blocks on upright faces, in slabs on level ones (a part's colour
+ *           alpha says how much: 0 for a single stone)
+ *   paint   the colour as given (a hut's shell, a door)
+ *   glow    light of its own: a window, a flame, a doorway's fire. Not lit, never shaded, shown in the colour the
+ *           kit gives (no tone mapping), wavering a little; a flame's tip sways (the colour's alpha says how much)
+ *   halo    light thrown on what is behind it (a torch's on its wall, a brazier's on the ground): added to it
+ * Stone and paint are lit by the scene's lights and take the island's large baked shadows and the sun's shadow map.
+ *
+ * What is solid is given to the ground rules once, when the island is built: boxes and circles to walk round,
+ * decks to walk on.
+ */
+import * as THREE from 'three';
+import { mergeSite, siteLevel, groundObstacle } from './structuresData.js';
+
+const LIT = ['stone', 'paint'];
+
+const VERT_PARS = /* glsl */`
+attribute vec4 aCol;
+varying vec4 vCol;
+varying vec3 vObj;
+varying vec3 vObjN;
+varying vec2 vWXZ;
+`;
+const VERT_MAIN = /* glsl */`
+vCol = aCol; vObj = position; vObjN = normal;
+vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
+`;
+const FRAG_PARS = /* glsl */`
+uniform mediump sampler2DArray tLayers;
+uniform sampler2D tOpen;
+uniform vec4 uOpen;
+uniform vec3 uStoneMean;
+uniform vec4 uCourse;
+uniform vec2 uGrain, uJoint;
+uniform float uLayer, uTile, uBlock, uSunComp, uFill;
+varying vec4 vCol;
+varying vec3 vObj;
+varying vec3 vObjN;
+varying vec2 vWXZ;
+`;
+const FRAG_COLOR = /* glsl */`
+vec3 mnC = pow(vCol.rgb, vec3(2.2));                   // (kits store sRGB)
+#ifdef MN_STONE
+{
+  vec3 mnN = normalize(vObjN);
+  vec3 mnW = abs(mnN); mnW = mnW * mnW * mnW; mnW /= (mnW.x + mnW.y + mnW.z);
+  vec3 mnQ = vObj * uTile;
+  vec3 mnTex = texture(tLayers, vec3(mnQ.zy, uLayer)).rgb * mnW.x + texture(tLayers, vec3(mnQ.xz, uLayer)).rgb * mnW.y + texture(tLayers, vec3(mnQ.xy, uLayer)).rgb * mnW.z;
+  mnC *= clamp(mnTex / max(uStoneMean, vec3(0.01)), uGrain.x, uGrain.y);
+  // masonry: courses of blocks along an upright face, slabs on a level one; each a little off its neighbours'
+  // tone, the joints dark. Both fade out where a pixel covers more than a joint, then more than a block.
+  float mnLevel = step(0.82, abs(mnN.y));
+  vec2 mnT = mix(vec2(dot(vObj.xz, normalize(vec2(-mnN.z, mnN.x) + vec2(1e-4, 0.0))), vObj.y), vObj.xz, mnLevel);
+  vec2 mnCell = mix(uCourse.xy, uCourse.zw, mnLevel);
+  float mnRow = floor(mnT.y / mnCell.y);
+  vec2 mnBk = vec2(mnT.x / mnCell.x + fract(sin(mnRow * 91.7) * 43758.5453), mnT.y / mnCell.y);
+  vec2 mnEdge = min(fract(mnBk), 1.0 - fract(mnBk)) * mnCell;
+  float mnPx = max(fwidth(mnT.x), fwidth(mnT.y));       // metres a pixel covers
+  float mnJoint = (1.0 - smoothstep(uJoint.x, uJoint.x + mnPx, min(mnEdge.x, mnEdge.y))) * clamp(1.5 - mnPx / (uJoint.x * 3.0), 0.0, 1.0);
+  float mnTone = (fract(sin(dot(floor(mnBk), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * clamp(1.0 - mnPx / (mnCell.y * 0.35), 0.0, 1.0);
+  mnC *= (1.0 + uBlock * mnTone * vCol.a) * (1.0 - uJoint.y * mnJoint * vCol.a);
+}
+#endif
+diffuseColor.rgb = mnC;
+`;
+const FRAG_LIGHT = /* glsl */`
+{
+  // the island's large shadows (a mountain's), as the open sky gives them; the sun's shadow map does the near ones
+  float mnShade = texture2D(tOpen, (vWXZ - uOpen.xy) * uOpen.zw).r;
+  vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
+  reflectedLight.directDiffuse = mnSun * mnShade;
+  reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+}
+`;
+
+/** Stone or paint: lit by the scene, shaded by the island. `U`: the uniforms every structure shares, `own`: this kit's. */
+function litMaterial(kind, U, own, key) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U, own);
+    const def = `#define MN_${kind.toUpperCase()}\n`;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
+      .replace('#include <map_fragment>', FRAG_COLOR)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
+  };
+  mat.customProgramCacheKey = () => `matanui-structure-1-${kind}-${key}`;
+  return mat;
+}
+
+/**
+ * What gives light of its own: the colour as given times `uGlow`, wavering by `uFlicker` [how much, how fast]; a
+ * vertex moves in the wind by its colour's alpha times `uSway` m (a flame's tip).
+ */
+function glowMaterial(U) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol;\nuniform float uTime, uGlow, uSway;\nuniform vec2 uFlicker;\nvarying vec3 vGlow;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float mnPh = position.x * 1.7 + position.z * 2.3;
+        transformed.xz += vec2(sin(uTime * 6.3 + mnPh + position.y * 2.0), cos(uTime * 5.1 + mnPh * 1.3 + position.y * 1.6)) * (aCol.a * uSway);
+        vGlow = pow(aCol.rgb, vec3(2.2)) * uGlow * (1.0 + uFlicker.x * sin(uTime * uFlicker.y + mnPh + position.y * 0.9));`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+      .replace('#include <map_fragment>', 'diffuseColor.rgb = vGlow;');
+  };
+  mat.customProgramCacheKey = () => 'matanui-structure-glow-2';
+  return mat;
+}
+
+/** Light thrown on what is behind it: added to the picture, `uHalo` times the colour given, wavering with the flames. */
+function haloMaterial(U) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol;\nuniform float uTime, uHalo;\nuniform vec2 uFlicker;\nvarying vec3 vGlow;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGlow = pow(aCol.rgb, vec3(2.2)) * uHalo * (1.0 + uFlicker.x * sin(uTime * uFlicker.y * 0.7 + floor(position.x * 0.2) + floor(position.z * 0.2)));`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+      .replace('#include <map_fragment>', 'diffuseColor.rgb = vGlow;');
+  };
+  mat.customProgramCacheKey = () => 'matanui-structure-halo-1';
+  return mat;
+}
+
+/**
+ * @param {object} o
+ * @param {object} o.world decodeWorld()'s result (its coarse baked shade is the island's large shadows)
+ * @param {{kits:string[], sites:object[]}} o.data island.json `structures`
+ * @param {Map<string, Map<string, {lods:object[][]}>>} o.kits kit name -> parseKit()'s result
+ * @param {import('./ground.js').Ground} o.ground it is given the sites' solid things and decks
+ * @param {THREE.DataArrayTexture} o.layers the ground materials' textures
+ * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
+ * @param {object} o.cfg CONFIG.matanui.structures
+ */
+export function createStructures(o) {
+  const { world, data, ground, cfg } = o;
+  const group = new THREE.Group();
+  group.name = 'structures';
+  const layerOf = (name) => Math.max(0, world.meta.materials.findIndex((m) => m.name === name));
+
+  // the island's large shadows as the open sky gives them (the coarse channel that rides with the region weights)
+  const rg = world.regions.grid, shadeChannel = world.regions.order.length;
+  const hasShade = world.regions.bytes.length >= (shadeChannel + 1) * rg.nx * rg.nz;
+  const open = new THREE.DataTexture(hasShade ? new Uint8Array(world.regions.bytes.subarray(shadeChannel * rg.nx * rg.nz, (shadeChannel + 1) * rg.nx * rg.nz)) : new Uint8Array([255]),
+    hasShade ? rg.nx : 1, hasShade ? rg.nz : 1, THREE.RedFormat);
+  open.magFilter = open.minFilter = THREE.LinearFilter;
+  open.needsUpdate = true;
+
+  const U = {
+    tLayers: { value: o.layers }, tOpen: { value: open },
+    uOpen: { value: new THREE.Vector4(rg.x0 - rg.cell / 2, rg.z0 - rg.cell / 2, 1 / (rg.nx * rg.cell), 1 / (rg.nz * rg.cell)) },
+    uTile: { value: 1 / cfg.stoneTile }, uGrain: { value: new THREE.Vector2(cfg.grain[0], cfg.grain[1]) },
+    uCourse: { value: new THREE.Vector4(...cfg.course) }, uJoint: { value: new THREE.Vector2(cfg.joint[0], cfg.joint[1]) }, uBlock: { value: cfg.block },
+    uSunComp: { value: 1 }, uFill: { value: cfg.fill },
+    uTime: { value: 0 }, uGlow: { value: cfg.glow }, uHalo: { value: cfg.halo }, uSway: { value: cfg.sway }, uFlicker: { value: new THREE.Vector2(cfg.flicker[0], cfg.flicker[1]) },
+  };
+  // materials: one stone per kit (its own rock texture), the rest shared
+  const paint = litMaterial('paint', U, {}, 'all');
+  const glow = glowMaterial(U), halo = haloMaterial(U);
+  const stones = new Map();
+  const stoneOf = (kit) => {
+    if (!stones.has(kit)) {
+      const layer = layerOf(cfg.stone[kit] || cfg.stone.default), mean = o.means[layer];
+      stones.set(kit, litMaterial('stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) } }, kit));
+    }
+    return stones.get(kit);
+  };
+
+  const stats = { sites: data.sites.length, drawn: 0, triangles: 0, built: 0, obstacles: 0, decks: 0 };
+
+  // ---- what is solid, once ----
+  for (const s of data.sites) {
+    for (const ob of s.obstacles || []) { ground.addObstacle(groundObstacle(ob, ground.terrain(ob.x, ob.z))); stats.obstacles++; }
+    for (const d of s.decks || []) { ground.addDeck(d); stats.decks++; }
+  }
+
+  // ---- the sites ----
+  const sites = data.sites.map((s) => {
+    // a site's pieces about its own middle (small numbers for the GPU), by the kit they are of
+    const y0 = ground.terrain(s.at[0], s.at[1]);
+    const byKit = new Map();
+    for (const p of s.pieces) {
+      const kit = p.m.slice(0, p.m.indexOf('/'));
+      if (!byKit.has(kit)) byKit.set(kit, []);
+      byKit.get(kit).push({ m: p.m.slice(kit.length + 1), x: p.x - s.at[0], y: p.y - y0, z: p.z - s.at[1], yaw: p.yaw });
+    }
+    const holder = new THREE.Group();
+    holder.name = s.id;
+    holder.position.set(s.at[0], y0, s.at[1]);
+    holder.updateMatrixWorld(true);
+    group.add(holder);
+    return { def: s, byKit, holder, level: -1, meshes: [], triangles: 0 };
+  });
+
+  function clear(site) {
+    for (const m of site.meshes) { site.holder.remove(m); m.geometry.dispose(); }
+    site.meshes.length = 0;
+    site.triangles = 0;
+  }
+
+  /** Make a site's meshes at `level` (the kits' level of detail; a kit without it gives its coarsest). */
+  function build(site, level) {
+    clear(site);
+    for (const [kitName, pieces] of site.byKit) {
+      const kit = o.kits.get(kitName);
+      if (!kit) continue;                                            // (a kit not made yet: its pieces are not drawn)
+      const merged = mergeSite(pieces, (name) => { const m = kit.get(name); return m ? (m.lods[level] || m.lods[m.lods.length - 1]) : null; });
+      for (const [material, a] of merged) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
+        geo.setAttribute('aCol', new THREE.BufferAttribute(a.color, 4, true));
+        geo.setIndex(new THREE.BufferAttribute(a.index, 1));
+        geo.computeBoundingSphere();
+        geo.computeBoundingBox();
+        const lit = LIT.includes(material);
+        const mesh = new THREE.Mesh(geo, material === 'stone' ? stoneOf(kitName) : lit ? paint : material === 'halo' ? halo : glow);
+        if (material === 'halo') mesh.renderOrder = 2;                 // (after the water and the lava it may lie over)
+        mesh.name = `${site.def.id}:${kitName}:${material}:${level}`;
+        mesh.castShadow = lit && level === 0;
+        mesh.receiveShadow = lit;
+        mesh.matrixAutoUpdate = false;
+        site.holder.add(mesh);
+        mesh.updateMatrixWorld(true);
+        site.meshes.push(mesh);
+        site.triangles += a.index.length / 3;
+      }
+    }
+    site.level = level;
+    stats.built++;
+  }
+
+  /**
+   * Follow the viewer: each site at the level its distance is worth.
+   * @param {number} dt seconds
+   * @param {{x:number, z:number}} at the viewer
+   * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
+   */
+  function update(dt, at, sunComp) {
+    U.uTime.value += dt;
+    U.uSunComp.value = sunComp;
+    let drawn = 0, triangles = 0;
+    for (const site of sites) {
+      const d = Math.max(0, Math.hypot(at.x - site.def.at[0], at.z - site.def.at[1]) - site.def.radius);
+      const level = siteLevel(d, cfg, site.level);
+      if (level !== site.level) { if (level < 0) { clear(site); site.level = -1; } else build(site, level); }
+      if (site.level >= 0) { drawn++; triangles += site.triangles; }
+    }
+    stats.drawn = drawn; stats.triangles = triangles;
+  }
+
+  function dispose() {
+    for (const site of sites) clear(site);
+    paint.dispose(); glow.dispose(); halo.dispose();
+    for (const m of stones.values()) m.dispose();
+    open.dispose();
+  }
+
+  return { group, stats, uniforms: U, sites, update, dispose };
+}

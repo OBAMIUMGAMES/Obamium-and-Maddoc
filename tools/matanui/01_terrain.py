@@ -495,7 +495,10 @@ def main():
     rock_d = (rho_r - 1) * r_r + F.fbm(92, 26, 2, grow=False) * 2.5
     h = F.lerp(h, np.minimum(h, LF['level'] - 2.5), F.smoothstep(18, -8, lake_d))
     rock = F.smoothstep(4, -5, rock_d)                     # (level over all of `rock`; the usable ground lies well inside)
-    h = F.lerp(h, LF['rock_h'] + F.fbm(93, 30, 2, grow=False) * 0.4, rock)
+    # the ground to build on is level to the stone (it is paved: layout.PAVED); round it the rock is left rough
+    rho_u, r_u = oval(gx, gz, centre, LF['usable'], long_side)
+    rough = F.smoothstep(2.0, 10.0, (rho_u - 1) * r_u)
+    h = F.lerp(h, LF['rock_h'] + F.fbm(93, 30, 2, grow=False) * 0.4 * rough, rock)
     # its rim: the lava stands in a basin walled by rock (low ground beside it is not flooded: from outside the
     # lake is seen only from the rim's crest); the river in and the stream out keep their gaps
     channels = ndi.binary_dilation(lava_mask, iterations=5)

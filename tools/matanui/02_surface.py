@@ -18,6 +18,8 @@ Per height sample:
   * `shade`: how much of the sun reaches the sample (the island's own shadows, baked for the world's fixed
     sun: SUN below), softened.
 """
+import json
+
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
@@ -48,6 +50,7 @@ MATERIALS = [
     (13, 'rock_brown', (132, 112, 92)),
     (14, 'cliff_tan', (192, 164, 114)),
     (15, 'gravel', (130, 124, 112)),
+    (16, 'paving', (112, 108, 106)),      # flagstones laid by hands: only where layout.PAVED puts them
 ]
 ID = {name: i for i, name, _ in MATERIALS}
 
@@ -184,6 +187,22 @@ def main():
         votes[mat, np.arange(mat.shape[0])[:, None], np.arange(mat.shape[1])[None, :]] += 0.06
         mat = np.argmax(votes, 0).astype(np.uint8)
 
+    # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
+    placed = json.load(open(f'{W.OUT}/placed.json'))
+    paved, paved_tone = np.zeros(h.shape), np.ones(h.shape + (3,))
+    for key, P in L.PAVED.items():
+        site = L.SITES[key]
+        size = L.LAKE_OF_FIRE['usable'] if key == 'ta_koro' else site['size']       # (Ta-Koro's ground is the rock's level oval)
+        cx, cz = placed['sites'][key]
+        e = np.array(site.get('axis', (1.0, 0.0)), float)
+        e /= np.linalg.norm(e)
+        along, across = (gxw - cx) * e[0] + (gzw - cz) * e[1], -(gxw - cx) * e[1] + (gzw - cz) * e[0]
+        out_m = (np.hypot(along / (size[0] / 2), across / (size[1] / 2)) - 1) * np.sqrt(size[0] * size[1]) / 2     # metres outside its edge
+        here = F.smoothstep(1.5, -1.5, out_m)
+        paved = np.maximum(paved, here)
+        paved_tone = np.where((here > 0)[..., None], np.array(P['tone'])[None, None, :], paved_tone)
+    mat[paved > 0.5] = ID['paving']
+
     # ---------------- tint: slow colour variation, neutral 128 ----------------
     tone = 1 + F.fbm(401, 240, 3) * 0.10 + F.fbm(402, 46, 2) * 0.06
     hollow = np.clip((F.blur(h, 18) - h) / 6.0, -1, 1)              # + in hollows, - on crests
@@ -198,6 +217,9 @@ def main():
     tint[..., 2] *= 1 - 0.05 * warm * (w['po'] + w['onu'] + w['ta']) + 0.07 * np.clip(hollow, 0, 1) * w['ko']
     tint[..., 1] *= 1 + 0.06 * F.fbm(404, 90, 2) * (w['le'] + w['ga'])
     tint = ndi.gaussian_filter(tint, (1.1, 1.1, 0), mode='nearest')   # (a 2 m plan sample is a tall stripe on a cliff: nothing finer than a few metres)
+    # paving has its place's tone and little else: swept stone does not scorch or go damp like open ground
+    slab = paved_tone * (1 + F.fbm(405, 34, 2) * 0.05)[..., None]
+    tint = tint * (1 - paved[..., None]) + slab * paved[..., None]
     # the far view: mean colours x tint, averaged in linear light over a few metres
     lin = (np.array([c for _, _, c in MATERIALS], float) / 255.0) ** 2.2
     macro = ndi.gaussian_filter(lin[mat] * tint ** 2.2, (1.0, 1.0, 0), mode='nearest')

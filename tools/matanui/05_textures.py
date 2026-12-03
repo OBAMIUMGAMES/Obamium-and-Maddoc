@@ -7,10 +7,10 @@ Step 5: the ground materials' textures (needs only the material list of step 2; 
         -> out/ground-height-preview.png        the same for the heights
         -> out/ground-closeup-<name>.png        per material: colour 1:1, lit 1:1 / 3 x 3 tiling, height 1:1
 
-    --only grass,snow     render just these (previews only: the sheet needs all sixteen)
+    --only grass,snow     render just these (previews only: the sheet needs every material)
     --out DIR, --sheet FILE   write the previews / the sheet somewhere else
 
-Sixteen tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
+Seventeen tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
 COLOUR and a HEIGHT picture of SIZE x SIZE px covering TILE_M x TILE_M metres of ground. Everything is built
 from functions that are periodic over the tile (noise shaped in the frequency domain on whole cycles per tile,
 Voronoi cells and scattered shapes that wrap, filters with mode='wrap'), so the edges match by construction;
@@ -24,7 +24,7 @@ How the game uses them (src/js/world/terrainMaterial.js) decides how they are bu
   * HEIGHT is how high the material stands at the texel. Where two materials meet the higher one wins (stones
     poke through sand, tufts stand above earth), and near the camera the shader takes a bump normal from it, so
     it is smooth where the surface is smooth and its features are the colour's features.
-    All sixteen are drawn against one yardstick, RELIEF_M: black to white is about that much real relief.
+    All of them are drawn against one yardstick, RELIEF_M: black to white is about that much real relief.
   * Steep faces show the texture from the side, u along the face and v up: the rock materials are laid out for
     that (strata and bedding along x; blocky joints), and nothing depends on which way up a face shows them.
 """
@@ -52,8 +52,8 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 #     A slot holds one cell of SIZE px with GUTTER px of the cell's own wrapped picture around it: the codec's
 #     filters reach across slot borders, and without the gutter the next material bleeds into a cell's edge
 #     rows (a line every TILE_M metres on the ground). The game reads only the inner SIZE x SIZE.
-#     slots 0..15    COLOUR of materials 0..15 (sRGB)         slot k: column k % COLS, row k // COLS
-#     slots 16..31   HEIGHT of materials 0..15 (R = G = B)    material m: slot HEIGHT_SLOT + m
+#     slots 0..16    COLOUR of materials 0..16 (sRGB)         slot k: column k % COLS, row k // COLS
+#     slots 17..33   HEIGHT of materials 0..16 (R = G = B)    material m: slot HEIGHT_SLOT + m
 #   A cell is TILE_M x TILE_M metres of ground and repeats seamlessly in x and y.
 #   HEIGHT: 0 = the material's lowest (cracks, gaps, hollows) .. 255 = its highest (stones, plates, tufts);
 #   0..255 stands for about RELIEF_M metres in every material.
@@ -63,8 +63,8 @@ GUTTER = 8                               # px of wrapped picture around each cel
 PITCH = SIZE + 2 * GUTTER
 COLS = 7
 ROWS = 5
-COLOUR_SLOT = 0                          # the colour cells are slots 0..15
-HEIGHT_SLOT = 16                         # the height cells are slots 16..31
+COLOUR_SLOT = 0                          # the colour cells are the first len(MATERIALS) slots
+HEIGHT_SLOT = len(MATERIALS)             # the height cells are the next len(MATERIALS) (CONFIG.matanui.terrain.sheet.count)
 SHEET_W, SHEET_H = COLS * PITCH, ROWS * PITCH
 TILE_M = 6.0                             # metres of ground per repeat (terrainMaterial.js: tileMeters)
 RELIEF_M = 0.12                          # the real relief the height range was drawn for (as a bump scale: true to life; more = stylised)
@@ -201,6 +201,9 @@ PALETTES = {
         stone_mid=rel(+0.005, 0.7), stone_pale=rel(+0.115, 0.6), stone_blue=rel(-0.075, 0.3, 0, b=-0.014),
         stone_tan=rel(+0.045, 3.0, -8), stone_red=rel(-0.030, 3.0, -40), stone_dark=rel(-0.155, 0.4, 0, b=-0.005),
         quartz=fix(226, 224, 216)),
+    'paving': dict(
+        stone=rel(0.0), stone_dark=rel(-0.055), stone_light=rel(+0.055, 0.9), stone_warm=rel(+0.010, 1.0, 0, a=0.006, b=0.010),
+        stone_cool=rel(-0.015, 1.0, 0, a=-0.003, b=-0.012), edge=rel(+0.11, 0.9), pit=rel(-0.15), joint=rel(-0.26)),
 }
 
 
@@ -1386,8 +1389,45 @@ def gravel(c):
     return np.maximum(bed, sp.z), col
 
 
+def paving(c):
+    """Flagstones laid by hands: uneven slabs about a metre across, close-jointed, worn smooth, their edges chipped; a few cracked across."""
+    P = c.pal
+    r = c.rng('slabs')
+    pts = grid_points(r, 6, 6, 0.36, False, 0)                         # slabs about 1 m, no two alike (unrelaxed: some long, some small)
+    wx, wy = 1.3 * noise(c.rng('wx'), 60), 1.3 * noise(c.rng('wy'), 60)       # (cut stone: its sides nearly straight)
+    v = voronoi(pts, wx=wx, wy=wy)
+    n = len(pts)
+    i = v['id']
+    # every slab its own flat, a hair off level and off its neighbours' height
+    top = 0.66 + 0.10 * (r.random(n)[i] - 0.5) + r.normal(0, 0.0012, n)[i] * v['ux'] + r.normal(0, 0.0012, n)[i] * v['uy']
+    w1 = 2.2 + 1.8 * pair_hash(i, v['id2'], c.rng('wall'))             # px: half-width of each joint
+    joint = 1.0 - smoothstep(0.0, 1.0, v['edge'] / w1)
+    bevel = np.clip((v['edge'] - 0.5 * w1) / (w1 + 3.0), 0.0, 1.0) ** 0.7
+    pts2 = grid_points(c.rng('cross'), 9, 8, 0.45)
+    v2 = voronoi(pts2, wx=0.6 * wx, wy=0.6 * wy, k=4)
+    split = (r.random(n) < 0.22)[i]
+    hair = (1.0 - smoothstep(0.0, 0.8, v2['edge'])) * split
+    rough = noise(c.rng('rough'), 18, 3, 0.55)
+    wear = noise(c.rng('wear'), 90, 2)
+    pit = smoothstep(1.3, 1.85, noise(c.rng('pits'), 3.4, width=0.35))
+    grain = white(c.rng('grain'), 0.5)
+    h = 0.06 + (top - 0.06) * bevel - 0.06 * hair * bevel + 0.014 * rough - 0.05 * pit * bevel + 0.005 * grain
+
+    val = r.normal(0, 1, n)[i]
+    warm = r.random(n)[i]
+    col = ramp(0.5 + 0.20 * val + 0.08 * rough + 0.05 * wear, (0.0, P['stone_dark']), (0.5, P['stone']), (1.0, P['stone_light']))
+    col = mix(col, P['stone_warm'], 0.5 * smoothstep(0.72, 0.90, warm))
+    col = mix(col, P['stone_cool'], 0.5 * smoothstep(0.25, 0.10, warm))
+    col = col * (1.0 + 0.04 * grain + 0.03 * noise(c.rng('mottle'), 50, 2))[..., None]
+    rim = smoothstep(w1 + 4.5, w1 + 1.0, v['edge']) * (1.0 - joint)      # worn, paler edges
+    col = mix(col, P['edge'], 0.30 * rim)
+    col = mix(col, P['pit'], 0.6 * pit)
+    col = mix(col, P['joint'], np.maximum(0.94 * joint, 0.55 * hair))
+    return h, col
+
+
 BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry, grass, jungle_floor, mud, basalt,
-                                    ash, lava_crust, snow, ice, rock_alpine, rock_brown, cliff_tan, gravel)}
+                                    ash, lava_crust, snow, ice, rock_alpine, rock_brown, cliff_tan, gravel, paving)}
 
 
 # ============================================================================================================

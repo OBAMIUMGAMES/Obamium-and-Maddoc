@@ -97,7 +97,7 @@ CROWN_RGB = {'giant_a': (33, 84, 16), 'giant_b': (33, 84, 16), 'tree_a': (35, 88
 STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_dune': 'sandstone', 'sandstone': 'sandstone',
             'earth_dry': 'rock_brown', 'rock_brown': 'rock_brown', 'gravel': 'rock_brown', 'mud': 'rock_brown',
             'jungle_floor': 'rock_brown', 'snow': 'rock_alpine', 'ice': 'rock_alpine', 'rock_alpine': 'rock_alpine',
-            'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None}
+            'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt'}
 
 
 def seed_of(name):
