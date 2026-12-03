@@ -28,6 +28,7 @@ import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
 import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
 import kitKoroLe from 'optional:../../../../assets/world/kits/koro_le.glb';
+import kitKiniNui from 'optional:../../../../assets/world/kits/kini_nui.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -42,5 +43,5 @@ registry.matanui = () => ({
   groundSheet: ground.length ? ground : null,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
 });

@@ -1,7 +1,7 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
 //
 // Places are given in the site's own frame, so that a village moved or resized by the pipeline is still found:
 // metres `out` from its middle along its way out (toward its gate and bridge), `side` across that, `up` above its
@@ -83,6 +83,26 @@ const SITES = {
         { label: 'from the ramp\'s landing over the walkway to the plaza\'s middle', from: { deck: 'le_landing' }, look: [0, 0], seconds: 14, until: { near: 3 }, shot: 'walk-landing-to-plaza' },
         { label: 'on the plaza straight at its rim, between a trunk and a walkway', from: [0, 0], look: [104, 388], seconds: 8, shot: 'walk-at-the-plaza-rim' },
         { label: 'on a walkway straight at its side', from: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 'side' }, seconds: 6, shot: 'walk-at-a-walkway-side' },
+      ],
+    },
+  },
+  kini_nui: {
+    // (the site's middle is the platform's top; `up` is counted from it; its way out looks down the stair, across the stream)
+    shots: [
+      { name: 'across-the-stream', player: [58, 0], look: [0, 0], ground: true, eye: [78, -10, 2], target: [0, 0, 2] },
+      { name: 'at-the-foot-of-the-stair', player: [32, 3], look: [0, 0], ground: true, figures: true, eye: [48, -12, -2.5], target: [0, 2, 3] },
+      { name: 'on-the-stair', player: [20, 0], look: [0, 0] },
+      { name: 'on-the-platform', player: [3, 2], look: [-30, 0], eye: [13, 9, 5], target: [-10, -3, 2.5], figures: true },
+      { name: 'a-front-pillar', piece: 'kini_nui/pillar_a', player: [34, 12], ground: true, eye: [-9, -17, 5], target: [0, 0, 11] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [90, -70, 70], target: [4, 0, -4], far: 20000 },
+      { name: 'from-the-valley', player: [0, 0], look: [40, 0], eyeAway: 190, up: 16, far: 30000 },
+      { name: 'from-1200-m', player: [0, 0], look: [40, 0], eyeAway: 1200, up: 190, far: 60000, lens: 28 },
+    ],
+    walk: {
+      legs: [
+        { label: 'from across the stream up the stair onto the platform', from: [64, 0], look: [0, 0], seconds: 30, until: { near: 3 }, ground: true, shot: 'walk-up-the-stair' },
+        { label: 'on the platform straight at its edge', from: [0, 0], look: [0, 400], seconds: 6, shot: 'walk-at-the-platform-edge' },
+        { label: 'on the ground straight at the platform\'s side', from: [-6, 44], look: [-6, -400], seconds: 8, ground: true, shot: 'walk-at-the-platform-side' },
       ],
     },
   },

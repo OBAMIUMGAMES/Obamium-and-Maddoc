@@ -15,7 +15,7 @@ vertical (its +z looks that way: for a wall, outward), and the height of its foo
 the game's ground rules: boxes and circles to walk round (a box's `yaw` is its piece's turn, its `top` what the
 camera must stay clear of), decks to walk on.
 
-Built so far: TA-KORO (bible 5.1), GA-KORO (5.2), PO-KORO (5.3), KO-KORO (5.5), LE-KORO (5.4); each has its own function below. What is from a source and what is ours is said in kits/kit_koro_ta.py; the
+Built so far: TA-KORO (bible 5.1), GA-KORO (5.2), PO-KORO (5.3), KO-KORO (5.5), LE-KORO (5.4), KINI-NUI (5.7); each has its own function below. What is from a source and what is ours is said in kits/kit_koro_ta.py; the
 plan below - a wall round the rock's edge, one gate toward the bridge, dwellings in the wall and domed huts
 round an open court, a street from the gate lined with pillars - is this project's: no source gives a plan.
 """
@@ -1014,12 +1014,97 @@ def ko_koro(h, placed):
     return site, note
 
 
+def kini_nui(h, placed):
+    """
+    The great temple in its valley (bible 5.7; kits/kit_kini_nui.py). Its ground is layout.SITES' level 120 by 120 m
+    with the stream running through its middle ("A stream runs between the temple's two areas"). The temple stands
+    on the larger dry part, south of the stream, and looks north across it down the valley: the platform, its front
+    stair, and four pillars at its corners leaning outward, the front pair taller (the thumbnail's).
+    Which side of the stream it stands on, and which way it looks, are this project's: no source gives a plan.
+    Left empty: the platform's middle, for the Suva-Kaita; the far bank, for the Amaja-Nui, if it belongs to 2001
+    (MATA_NUI_EXTERNAL_ASSETS.md).
+    """
+    S = L.SITES['kini_nui']
+    cx, cz = placed['sites']['kini_nui']
+    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    water = np.load(f'{W.OUT}/terrain.npz')['water_mask'].astype(np.float32)
+    wet = lambda x, z: float(F.sample(water, np.array([x]), np.array([z]))[0]) > 0.5
+    FOOT, TOP, HIGH = 20.0, 14.0, 5.6                                 # (kits/kit_kini_nui.py PLATFORM)
+    S_HW, S_HR, S_UP, CHEEK = 7.0, 6.0, 5.6, 1.0                      # (its STAIR)
+    half = S['size'][1] / 2
+    # the dry side of the stream that holds the platform and its stair, as far from the water as the ground allows
+    best = None
+    for sg in (1, -1):                                                # south of the stream, north of it
+        pz = cz + sg * (half - FOOT - 2.0)
+        front = pz - sg * (TOP + 2 * S_HR + 2.0)                      # two metres before the stair's foot
+        dry = not any(wet(cx + dx, z) for dx in np.linspace(-FOOT, FOOT, 9) for z in np.linspace(min(pz - sg * FOOT, front), max(pz + sg * FOOT, front), 12))
+        if dry and best is None:
+            best = (sg, pz)
+    sg, pz = best if best else (1, cz + half - FOOT - 2.0)
+    px = cx
+    site = Site('kini_nui', (px, pz), 70)                             # (the site's middle here is the platform's: the layout's own lies in the stream)
+    look = np.array([0.0, -float(sg)])                                # the temple's front: toward the stream
+    site.way_out = (look[0], look[1])
+    yaw = facing(-look[0], -look[1])                                  # (the platform's front is its -z; the stair rises toward +z)
+    side = np.array([np.cos(yaw), -np.sin(yaw)])                      # the platform's own +x in the world
+    at = lambda lx, lz: np.array([px, pz]) + side * lx - look * lz    # (its own +z looks away from its front)
+    yb = ground(px, pz)
+    top = round(yb + HIGH, 2)
+    site.piece('kini_nui/platform_a', px, pz, yb, yaw)
+    site.decks.append({'shape': 'box', 'x': round(float(px), 2), 'z': round(float(pz), 2), 'hx': TOP, 'hz': TOP, 'yaw': round(yaw, 4), 'top': top, 'rail': True, 'id': 'kini_top'})
+    sw = at(0.0, -TOP - S_HR)
+    site.piece('kini_nui/stair_a', sw[0], sw[1], yb, yaw)
+    site.decks.append({'shape': 'box', 'x': round(float(sw[0]), 2), 'z': round(float(sw[1]), 2), 'hx': S_HW, 'hz': S_HR, 'yaw': round(yaw, 4), 'top': round(yb, 2), 'rise': S_UP, 'rail': True, 'id': 'kini_stair'})
+    # its sloping sides are solid to a body on the ground: a band round the top, open where the stair comes up
+    band = (FOOT - TOP) / 2
+    mid = (FOOT + TOP) / 2
+    for lx, lz, hx, hz in ((-mid, 0.0, band, FOOT), (mid, 0.0, band, FOOT), (0.0, mid, FOOT, band),
+                           (-(FOOT + S_HW + CHEEK) / 2, -mid, (FOOT - S_HW - CHEEK) / 2, band), ((FOOT + S_HW + CHEEK) / 2, -mid, (FOOT - S_HW - CHEEK) / 2, band)):
+        w = at(lx, lz)
+        site.box(w[0], w[1], hx, hz, yaw, top)
+    for sx in (-1, 1):                                                # the stair's cheek walls
+        w = at(sx * (S_HW + CHEEK / 2), -TOP - S_HR)
+        site.box(w[0], w[1], CHEEK / 2, S_HR + 0.3, yaw, top + 0.7)
+    # the four pillars at its corners, leaning outward; the front pair the taller
+    for sx in (-1, 1):
+        for sz, model, tall in ((-1, 'pillar_a', 24.0), (1, 'pillar_b', 18.0)):
+            w = at(sx * (FOOT + 2.2), sz * (FOOT + 2.2))
+            out = w - np.array([px, pz])
+            site.piece(f'kini_nui/{model}', w[0], w[1], ground(w[0], w[1]), facing(out[0], out[1]))
+            site.circle(w[0], w[1], 2.0, ground(w[0], w[1]) + tall)
+    foot = at(0.0, -TOP - 2 * S_HR)
+    # the bridge over the stream, on the temple's line ("A bridge joins the upper and lower areas"): from bank to
+    # bank where the ground falls into the stream's cut, a little onto each bank; level, at the banks' height
+    BR_HW, BR_HL, BR_THICK = 3.5, 5.0, 0.9                            # (kits/kit_kini_nui.py BRIDGE)
+    along = [foot + look * d for d in np.arange(0.0, 70.0, 0.5)]
+    low = [i for i, q in enumerate(along) if ground(q[0], q[1]) < yb - 1.0]
+    bridge_m = 0.0
+    way = [foot + look * 6.0, foot]
+    if low:
+        a, b_ = along[max(0, low[0] - 5)], along[min(len(along) - 1, low[-1] + 5)]      # (2.5 m of bank at each end)
+        deck_y = round(max(ground(a[0], a[1]), ground(b_[0], b_[1])) + 0.12, 2)
+        bridge_m = float(np.linalg.norm(b_ - a))
+        n = max(1, int(np.ceil(bridge_m / (2 * BR_HL))))
+        for k in range(n):
+            w = a + (b_ - a) * (k + 0.5) / n
+            site.piece('kini_nui/bridge_a', w[0], w[1], deck_y, yaw)
+        site.decks.append({'shape': 'path', 'points': [{'x': round(float(q[0]), 2), 'y': deck_y, 'z': round(float(q[1]), 2)} for q in (a, b_)], 'width': 2 * BR_HW - 1.0,
+                           'rail': True, 'thick': BR_THICK, 'id': 'kini_bridge'})
+        way = [b_ + look * 5.0, b_, a, foot]
+        site.keep += [(q[0], q[1], 9.0) for q in (a, b_, b_ + look * 10.0)]
+    site.keep += [(foot[0] + look[0] * k, foot[1] + look[1] * k, 10.0) for k in (4.0,)]
+    site.climbs.append({'id': 'kini_bridge_and_stair', 'points': [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in way + [at(0.0, -TOP), np.array([px, pz])]], 'to': top})
+    note = {'stands': 'south of the stream' if sg > 0 else 'north of the stream', 'looks_deg': round(float((np.degrees(np.arctan2(look[0], -look[1])) + 360) % 360)), 'ground': round(yb, 2), 'top': top,
+            'stair_foot_dry': not wet(foot[0], foot[1]), 'stair_slope': round(S_UP / (2 * S_HR), 2), 'bridge_m': round(bridge_m, 1), 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
+    return site, note
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     placed = json.load(open(f'{W.OUT}/placed.json'))
     h = T['h'].astype(np.float64)
     sites, notes = [], {}
-    for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro):
+    for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui):
         site, note = build(h, placed)
         sites.append(site.out())
         notes[site.key] = note

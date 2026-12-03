@@ -8,6 +8,10 @@ level of detail:
   inward   shells of a metre or more whose faces look into them. The game draws masonry one-sided: a face wound the
            wrong way round is a hole. A niche looks inward rightly (a window's reveal, a doorway's recess), which is
            why this is a count to look at and not a fault: --shells lists each with its size and place.
+  within   triangles that look INTO their own model: a line from the triangle's middle along the way it faces
+           crosses an odd number of the model's other faces (a face of a closed thing looks out: none, or in and
+           out again). It finds a part wound the wrong way inside a larger thing, which `inward` cannot. Faces
+           hidden where two solids run through each other are counted too: a number to look at, never a fault.
   drift    how far the level's bounds stand from lod0's, in metres (a level of another size pops when the game
            changes level)
   below    how far the model reaches under its origin (what stands on uneven ground needs some)
@@ -80,6 +84,32 @@ def shells(pos, tri):
     return [np.nonzero(root == r)[0] for r in np.unique(root)]
 
 
+def looking_in(a, b, c, unit, thin):
+    """How many triangles look into their own model: their outward line crosses an odd number of the other triangles."""
+    n = len(a)
+    if n > 4000:
+        return -1                                                    # (too many to try each against each)
+    mid = (a + b + c) / 3 + unit * 1e-3
+    e1, e2 = b - a, c - a
+    count = 0
+    for i in np.nonzero(~thin)[0]:
+        d = unit[i]
+        h = np.cross(d, e2)
+        det = (e1 * h).sum(1)
+        ok = np.abs(det) > 1e-10
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        sv = mid[i] - a
+        u = (sv * h).sum(1) * inv
+        q = np.cross(sv, e1)
+        v = (q @ d) * inv
+        t = (e2 * q).sum(1) * inv
+        hit = ok & (u > 1e-6) & (v > 1e-6) & (u + v < 1 - 1e-6) & (t > 2e-3)
+        hit[i] = False
+        if len(np.unique(np.round(t[hit], 3))) % 2:                   # (two faces at one place, a leaf's two sides, are one crossing... counted as they lie)
+            count += 1
+    return count
+
+
 def look(prims):
     """One level's measures."""
     pos = np.vstack([p[1] for p in prims])
@@ -108,7 +138,7 @@ def look(prims):
         outward = (((mid - centre) * unit[idx]).sum(1) * w).sum() / (reach * w).sum()
         if outward < INWARD:
             inward.append((float(outward), size, centre, len(idx)))
-    return {'tris': len(tri), 'thin': int(thin.sum()), 'turned': int(turned.sum()), 'finite': bool(np.isfinite(pos).all() and np.isfinite(nrm).all()),
+    return {'tris': len(tri), 'thin': int(thin.sum()), 'turned': int(turned.sum()), 'within': looking_in(a, b, c, unit, thin), 'finite': bool(np.isfinite(pos).all() and np.isfinite(nrm).all()),
             'lo': pos.min(0), 'hi': pos.max(0), 'inward': inward, 'materials': {p[0]: len(p[4]) for p in prims}}
 
 
@@ -120,7 +150,7 @@ def main():
         nodes = read_glb(path)
         models = sorted({n.split('__')[0] for n in nodes})
         print(f'{path}: {len(models)} models, {len(nodes)} nodes')
-        print(f'  {"model":<16}{"tris by level":<22}{"thin":>5}{"turned":>7}{"inward":>7}{"drift m":>9}{"below m":>9}   size at lod0 (m)')
+        print(f'  {"model":<16}{"tris by level":<22}{"thin":>5}{"turned":>7}{"inward":>7}{"within":>12}{"drift m":>9}{"below m":>9}   size at lod0 (m)')
         for model in models:
             levels = [look(nodes[f'{model}__lod{i}']) if f'{model}__lod{i}' in nodes else None for i in range(4)]
             have = [l for l in levels if l]
@@ -130,14 +160,15 @@ def main():
             inward = sum(len(l['inward']) for l in have)
             tris = [l['tris'] for l in have]
             size = first['hi'] - first['lo']
-            print(f'  {model:<16}{" ".join(str(t) for t in tris):<22}{thin:>5}{turned:>7}{inward:>7}{drift:>9.2f}{-first["lo"][1]:>9.2f}   {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f}')
+            within = '/'.join(str(l['within']) for l in have)
+            print(f'  {model:<16}{" ".join(str(t) for t in tris):<22}{thin:>5}{turned:>7}{inward:>7}{within:>12}{drift:>9.2f}{-first["lo"][1]:>9.2f}   {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f}')
             if show:
                 for i, l in enumerate(levels):
                     for outward, sz, centre, n in (l['inward'] if l else []):
                         print(f'      lod{i}: a shell of {n} triangles, {sz[0]:.1f} x {sz[1]:.1f} x {sz[2]:.1f} m about ({centre[0]:.1f}, {centre[1]:.1f}, {centre[2]:.1f}), looks {outward:+.2f}')
             if thin or turned or not all(l['finite'] for l in have) or any(b > a for a, b in zip(tris, tris[1:])):
                 bad += 1
-        total = [sum(look(nodes[n])['tris'] for n in nodes if n.endswith(f'__lod{i}')) for i in range(4)]
+        total = [sum(sum(len(p[4]) for p in nodes[n]) for n in nodes if n.endswith(f'__lod{i}')) for i in range(4)]
         print(f'  every model once: {" / ".join(str(t) for t in total if t)} triangles by level')
     if strict and bad:
         print(f'{bad} model(s) above need looking at')

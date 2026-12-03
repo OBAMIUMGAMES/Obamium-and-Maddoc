@@ -15,8 +15,8 @@
 //         straight up them: how high does it get, against what the flights rise together
 //   climb where a site gives a way to be walked point to point (`climbs`: a ramp up to a village in the trees), it
 //         walks it: does it reach the last point, at what height against the height it should reach
-//   fall  the walks out of a village that stands on decks begin on its deck: how far below it any of them ended
-//         (a railed deck lets nobody step off)
+//   fall  the walks out of a site that stands on decks begin on its deck: the most any single step of them went
+//         down (a railed deck lets nobody step off; walking down a stair is no fall)
 // Observations, one line per site and body. With --strict it exits 1 if a body got out where no way out is, or
 // did not get in.
 import { readFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ const STEP = 0.2, DIRECTIONS = 72;
 
 /** Walk from (x, z) along (ux, uz) for at most `far` m; `stop(x, z)` ends it. Returns where it ends, how deep it ever stood, how far it strayed sideways. */
 function walk(x, z, ux, uz, radius, far, stop) {
-  let y = ground.height(x, z, Infinity), wet = 0, stray = 0, gone = 0;
+  let y = ground.height(x, z, Infinity), wet = 0, stray = 0, gone = 0, drop = 0;
   const x0 = x, z0 = z;
   ground.dt = STEP / 6;
   for (let d = 0; d < far; d += STEP) {
@@ -55,13 +55,15 @@ function walk(x, z, ux, uz, radius, far, stop) {
     const [nx, nz] = ground.resolve(x, z, x + ux * STEP, z + uz * STEP, radius, y, g0);
     gone += Math.hypot(nx - x, nz - z);
     x = nx; z = nz;
-    y = ground.height(x, z, y);
+    const y1 = ground.height(x, z, y);
+    drop = Math.max(drop, y - y1);                                   // (the most one step went down)
+    y = y1;
     const f = ground.fluidAt(x, z, y);
     if (f.kind) wet = Math.max(wet, f.kind === FLUID.LAVA ? f.depth + 10 : f.depth);
     stray = Math.max(stray, Math.abs((x - x0) * -uz + (z - z0) * ux));
     if (stop && stop(x, z)) break;
   }
-  return { x, z, y, wet, stray, gone };
+  return { x, z, y, wet, stray, gone, drop };
 }
 
 /** Walk from point to point of `pts` ([x, z]), turning toward each next one; returns where it ends and how high. */
@@ -112,7 +114,7 @@ for (const s of meta.structures.sites) {
       const t = (k / DIRECTIONS) * Math.PI * 2, ux = Math.sin(t), uz = -Math.cos(t);        // (bearing: 0 north, clockwise)
       const b = walk(cx, cz, ux, uz, radius, outside + 40, (x, z) => Math.hypot(x - cx, z - cz) > outside);
       wet = Math.max(wet, b.wet);
-      if (onDeck) fell = Math.max(fell, deckY - b.y);
+      if (onDeck) fell = Math.max(fell, b.drop);                       // (going down a stair is no fall: a fall is one step that drops)
       if (Math.hypot(b.x - cx, b.z - cz) > outside) {
         // which way it finally left by (a body slides along walls: it may leave far from where it set out)
         escaped.push([Math.round(t * 180 / Math.PI), Math.round((Math.atan2(b.x - cx, -(b.z - cz)) * 180 / Math.PI + 360) % 360)]);
