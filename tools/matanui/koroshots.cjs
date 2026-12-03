@@ -74,14 +74,14 @@ const SITES = {
       { name: 'huts-hanging-under-the-plaza', player: [0, 0], look: [40, 0], eye: [44, 26, -20], target: [0, 0, -5] },
       { name: 'from-above', player: [0, 0], look: [40, 0], eye: [120, -95, 85], target: [0, 0, -8], far: 20000 },
       { name: 'from-over-the-canopy', player: [0, 0], look: [40, 0], eyeAway: 240, up: 46, far: 30000 },
-      { name: 'from-1300-m', player: [0, 0], look: [40, 0], eyeAway: 1300, up: 200, far: 60000, lens: 28 },
+      { name: 'from-900-m-over-the-forest', player: [0, 0], look: [40, 0], eyeAway: -900, up: 150, far: 60000, lens: 28 },
     ],
     // the walk: on the ground under the village; from the ramp's landing over the walkway to the plaza; at the plaza's rim; at a walkway's side
     walk: {
       legs: [
         { label: 'on the ground from the north way to under the plaza', from: [76, 0], look: [0, 0], seconds: 30, until: 4, ground: true, shot: 'walk-under-the-village' },
-        { label: 'from the ramp\'s landing over the walkway to the plaza\'s middle', from: { deck: 'le_landing' }, look: [0, 0], seconds: 14, until: 3, shot: 'walk-landing-to-plaza' },
-        { label: 'on the plaza straight at its rim', from: [0, 0], look: [0, 400], seconds: 8, shot: 'walk-at-the-plaza-rim' },
+        { label: 'from the ramp\'s landing over the walkway to the plaza\'s middle', from: { deck: 'le_landing' }, look: [0, 0], seconds: 14, until: { near: 3 }, shot: 'walk-landing-to-plaza' },
+        { label: 'on the plaza straight at its rim, between a trunk and a walkway', from: [0, 0], look: [104, 388], seconds: 8, shot: 'walk-at-the-plaza-rim' },
         { label: 'on a walkway straight at its side', from: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 'side' }, seconds: 6, shot: 'walk-at-a-walkway-side' },
       ],
     },
@@ -235,7 +235,8 @@ const SITES = {
         for (let i = 1; i <= seconds * 2; i++) {
           g.step(30, { moveY: 1 });
           row(i / 2);
-          if (stopInside !== null && K.frame(p.pos.x, p.pos.z)[0] < stopInside) break;
+          // (a number: until he is that near the middle along the way in; { near }: until he is that near the middle by any way)
+          if (stopInside !== null && (typeof stopInside === 'number' ? K.frame(p.pos.x, p.pos.z)[0] < stopInside : Math.hypot(p.pos.x - K.c[0], p.pos.z - K.c[1]) < stopInside.near)) break;
         }
         return { radius, rows };
       }, { from, look, seconds, stopInside, onGround: !!onGround });

@@ -20,8 +20,8 @@ MATA_NUI_EXTERNAL_ASSETS.md; a fighter must be able to walk up, so the ramp is b
 
 Pieces (origin at the piece's middle: on the ground for a tree, on its own top for a deck, a walkway and a ramp;
 a hut's lowest opening looks toward -z):
-  tree_great    the great tree: a fluted trunk 9 m thick spreading in buttresses, 60 m tall, its crown in masses
-  tree_a/b      a tree that carries the village: trunks 6 and 5.2 m thick, 52 and 46 m tall
+  tree_great    the great tree: a fluted trunk 9 m thick spreading in buttresses, 70 m tall, its crown in masses
+  tree_a/b      a tree that carries the village: trunks 6 and 5.2 m thick, 62 and 56 m tall
   deck_main     the plaza: a woven deck 19 m in radius, a bound edge, beams under it
   deck_a/b      lesser decks, 10 and 8 m in radius
   walk_a        7 m of walkway 6 m wide: woven slats, a post and two ropes to each side (it runs along z)
@@ -54,8 +54,11 @@ KITS = os.path.normpath(os.path.join(HERE, '../../../assets/world/kits'))
 # greyer), keeping the screen's order of light and dark.
 DECK, DECK_LIGHT, DECK_DARK, DECK_UNDER = (0.78, 0.68, 0.34), (0.86, 0.77, 0.44), (0.52, 0.41, 0.14), (0.17, 0.13, 0.06)
 RUSSET, RUSSET_LIGHT, RUSSET_DARK = (0.56, 0.35, 0.13), (0.66, 0.43, 0.17), (0.27, 0.16, 0.06)
-BARK, BARK_LIGHT, BARK_DARK = (0.38, 0.33, 0.20), (0.56, 0.51, 0.32), (0.20, 0.17, 0.10)
-LEAF, LEAF_LIGHT, LEAF_DARK, LEAF_DEEP = (0.22, 0.46, 0.11), (0.44, 0.66, 0.20), (0.09, 0.25, 0.06), (0.04, 0.11, 0.03)
+BARK, BARK_LIGHT, BARK_DARK = (0.46, 0.40, 0.25), (0.63, 0.57, 0.36), (0.27, 0.23, 0.14)
+# (the crowns: lit, they keep to the green of the forest round the village; from below a crown is leaf with the
+# sky behind it, lighter and yellower than its shaded side, never a dark roof: the game's makers wanted Le-Koro
+# "a bright, airy contrast to the dark caverns of Onu-Koro")
+LEAF, LEAF_LIGHT, LEAF_DARK, LEAF_DEEP = (0.19, 0.41, 0.10), (0.33, 0.55, 0.16), (0.12, 0.29, 0.07), (0.20, 0.36, 0.10)
 VINE, ROPE, BASKET, VOID, CHIME = (0.06, 0.13, 0.05), (0.50, 0.42, 0.22), (0.76, 0.64, 0.31), (0.03, 0.03, 0.02), (0.72, 0.60, 0.26)
 
 WALK_W, WALK_PITCH = 6.0, 7.0                    # a walkway's width; how far apart its pieces are laid (09_structures.py reads these)
@@ -122,7 +125,7 @@ def lump(b, rng, c, r, lod, lean=1.0):
     n, lats = (8, 6, 5)[lod], ((-0.55, -0.1, 0.45), (-0.4, 0.3), (0.0,))[lod]
     rx, ry, rz = r * 1.1, r * 0.66 * lean, r * 1.1
     ph = rng.uniform(0, 1)
-    rings, cols = [[(c[0], c[1] - ry, c[2])] * n], [mix(LEAF_DEEP, LEAF_DARK, 0.4)]
+    rings, cols = [[(c[0], c[1] - ry, c[2])] * n], [LEAF_DEEP]
     for q in lats:
         k = np.cos(q * np.pi / 2 * 1.2)
         rings.append([(c[0] + np.cos(a) * rx * k * rng.uniform(0.86, 1.14), c[1] + ry * np.sin(q * np.pi / 2 * 1.2) + rng.uniform(-0.1, 0.1) * ry,
@@ -155,10 +158,10 @@ def tree(seed, height, r, lod, lobes=6, spread=1.7):
     shape = np.random.default_rng(seed)                                  # where its limbs and masses are: the same at every level
     rng = np.random.default_rng(seed + 7 + lod)                          # how each face is toned and thrown: its own at each level
     b = Build(seed)
-    fork = height * 0.6
-    crown = height * 0.17
+    fork = height * 0.72                                                 # (high: the village hangs well under the crowns, in the open)
+    crown = height * 0.15
     a0 = shape.uniform(0, 2 * np.pi)
-    limbs = [(a0 + 2 * np.pi * k / 5 + shape.uniform(-0.25, 0.25), height * shape.uniform(0.2, 0.3), height * shape.uniform(0.1, 0.2), crown * shape.uniform(0.8, 1.05)) for k in range(5)]
+    limbs = [(a0 + 2 * np.pi * k / 5 + shape.uniform(-0.25, 0.25), height * shape.uniform(0.2, 0.3), height * shape.uniform(0.08, 0.15), crown * shape.uniform(0.8, 1.05)) for k in range(5)]
     ends = [(np.cos(a) * reach, fork + rise, np.sin(a) * reach) for a, reach, rise, _ in limbs]
     between = [(shape.uniform(-2, 2), shape.uniform(-2, 2)) for _ in range(3)]
     n = (2 * lobes, lobes, 5)[lod]
@@ -429,9 +432,9 @@ def leaf_spray(seed, lod):
 
 
 MODELS = [
-    ('tree_great', lambda lod: tree(SEED + 101, 60.0, 4.5, lod, lobes=7, spread=0.9)),
-    ('tree_a', lambda lod: tree(SEED + 102, 52.0, 3.0, lod)),
-    ('tree_b', lambda lod: tree(SEED + 103, 46.0, 2.6, lod)),
+    ('tree_great', lambda lod: tree(SEED + 101, 70.0, 4.5, lod, lobes=7, spread=0.9)),
+    ('tree_a', lambda lod: tree(SEED + 102, 62.0, 3.0, lod)),
+    ('tree_b', lambda lod: tree(SEED + 103, 56.0, 2.6, lod)),
     ('deck_main', lambda lod: deck(SEED + 111, 19.0, lod)),
     ('deck_a', lambda lod: deck(SEED + 112, 10.0, lod)),
     ('deck_b', lambda lod: deck(SEED + 113, 8.0, lod)),

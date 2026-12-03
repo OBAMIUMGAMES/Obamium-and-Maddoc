@@ -620,8 +620,9 @@ def le_koro(h, placed):
     G = c0 + gdir * DG
     a_g = float(np.arctan2(gdir[1], gdir[0]))                         # the plaza's direction toward the great tree
     yg = ground(G[0], G[1])
+    TALL = {m: kit_size('koro_le', m)[1] for m in ('tree_great', 'tree_a', 'tree_b')}      # the trees' heights, from the kit
     site.piece('koro_le/tree_great', G[0], G[1], yg, rng.uniform(0, 6.28))
-    site.circle(G[0], G[1], 4.9, yg + 60.0)
+    site.circle(G[0], G[1], 4.9, yg + TALL['tree_great'])
     n_ramp = int(np.ceil((Y - yg) / RISE))                            # twelfths of a turn: its foot begins a hand under the ground
     a_top = float(np.arctan2(-gdir[1], -gdir[0]))                     # seen from the tree, where the plaza lies: the ramp ends there
     a_foot = a_top - n_ramp * ARC
@@ -672,7 +673,8 @@ def le_koro(h, placed):
     for k in range(6):
         a = a_g + np.radians(30 + 60 * k)
         w = c0 + unit(a) * (RP + 2.6)
-        model, tall, rad = (('tree_a', 52.0, 3.0), ('tree_b', 46.0, 2.6))[k % 2]
+        model, rad = (('tree_a', 3.0), ('tree_b', 2.6))[k % 2]
+        tall = TALL[model]
         site.piece(f'koro_le/{model}', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28))
         site.circle(w[0], w[1], rad * 1.12, ground(w[0], w[1]) + tall)
         decks[plaza][2].append((float(a), True))                      # (no rail where a trunk stands in the rim)
@@ -686,7 +688,8 @@ def le_koro(h, placed):
         i = deck(c, radius, model, f'le_deck_{k}')
         walks.append(walkway(plaza, i, f'le_walk_{k}'))
         t = c + unit(a) * (radius + 2.4)
-        tm, tall, rad = (('tree_b', 46.0, 2.6), ('tree_a', 52.0, 3.0))[k % 2]
+        tm, rad = (('tree_b', 2.6), ('tree_a', 3.0))[k % 2]
+        tall = TALL[tm]
         site.piece(f'koro_le/{tm}', t[0], t[1], ground(t[0], t[1]), rng.uniform(0, 6.28))
         site.circle(t[0], t[1], rad * 1.12, ground(t[0], t[1]) + tall)
         decks[i][2].append((float(a), True))

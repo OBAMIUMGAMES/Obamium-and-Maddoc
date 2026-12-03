@@ -1,6 +1,6 @@
 # MATA NUI - external assets: what has to be modelled by hand, and how
 
-**Status:** fourth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro) and Ko-Wahi (with Ko-Koro). It grows as each village is built.
+**Status:** fifth issue, 2026-12-03: Ta-Wahi (with Ta-Koro), Ga-Wahi (with Ga-Koro), Po-Wahi (with Po-Koro), Ko-Wahi (with Ko-Koro) and Le-Wahi (with Le-Koro). It grows as each village is built.
 **Reads with:** `MATA_NUI_WORLD_BIBLE.md` (section 9.3 lists every unresolved asset and what reference is missing),
 `MATA_NUI_DEVELOPMENT_REPORT.md` (what is built), `tools/matanui/kits/README.md` (the kit file contract).
 
@@ -317,21 +317,65 @@ Two things the texts name are terrain and kit work, not hand-made assets, and ar
 remaining work instead: the crevasse the gate faces (a trench across the approach with a span of ice over it),
 and the flag poles that mark the way through the Drifts.
 
-## 7. The other regions (to be specified as each village is built)
+## 7. Le-Wahi
+
+Le-Koro is built (report 3.11): the trees that carry it, its decks 24 m over the marsh, walkways, beehive huts
+standing and hanging, and a ramp up that is this project's own.
+
+### LE-01 The lift
+
+| | |
+|---|---|
+| Blocked by | **Reference**, and an engine feature (a deck that moves) |
+| What the sources give | An elevator "carved out of large pods and attached to long vines" [DIGEST bs01:MNOG-W/6]. The one thumbnail (reference/04-le-wahi, `le-koro-elevator`) looks up a massive fluted trunk into a dark canopy; the lift itself cannot be made out |
+| Reference needed | A picture of the 2001 game's lift: the pod, how it hangs, where it lands above and below |
+| Built instead | NOT a lift. So that a fighter can walk up at all, a ramp winds round the great tree west of the plaza: 17 pieces, 1.4 turns, 6 m wide, rising 24.2 m at one in three, with a landing and a walkway to the plaza. No source gives a ramp: it is this project's and is said so wherever it is described |
+| Place kept for it | The plaza's rim on its south side, toward the way to the south coast: about (-213.1, 1061) at 28.7 m, the ground 24 m under it. The rail is closed there today |
+| Size | A platform of at least 6 m for a fighter (bible 5.4), travelling 24 m |
+| Budget | 1,500 / 500 / 120 triangles; `fibre` |
+| Also needed | The ground rules carry no moving deck yet: a deck whose top changes with time, and a body standing on it carried with it |
+
+### LE-02 Le-Suva
+
+| | |
+|---|---|
+| Blocked by | **Reference**: look and site unknown (bible 5.4) |
+| Place kept for it | The plaza's middle, (-213.1, 1041.9) at 28.7 m: nothing stands on the plaza but the chimes at its rim |
+| Size | As TA-01: at most 6 m across and 4.5 m high, six Kanohi about 0.9 m high |
+
+### LE-03 The horns and the flute
+
+The 2001 screen shows "large curled horns" lying on the deck beside the players; a fan play-through speaks of a
+round village square with a flute. Sculptural, small: 400 / 150 / 40 triangles each, `fibre`. The frame hung
+with chimes from the same screen is plain and is built by the kit (`koro_le/chimes_a`).
+
+### LE-04 Not placed
+
+| Asset | Why |
+|---|---|
+| Le-Kini | The map marks it north of the village, at (-266.4, 725.2); one digest says it was "housed in Le-Koro" (bible 8.5). Look unknown |
+| The Nui-Rama hive | "Built in Le-Wahi"; position and exterior unknown; from memory a yellow-brown honeycomb chamber [RECALLED] |
+| Perches for the birds | Bible 9.3 no. 17: "any perch": no picture |
+| Lewa's canister | As TA-07; Kanae Bay |
+| The mouth of the tunnel from Onu-Koro | "Where the tunnel surfaces [UNKNOWN]" |
+| The kolhii field, the disc range, the cut-tree village centre, the arch in a tree | 2003: not on the baseline |
+
+## 8. The other regions (to be specified as each village is built)
 
 One line each now, from bible 9.3; the full table of section 3 is written when the site's kit is.
 
 | Region | Asset | Anchor (x, z; ground) | Blocked by |
 |---|---|---|---|
-| Le-Wahi | Le-Koro's lift, perches, Le-Suva; Le-Kini | (-213.1, 1041.9; 4.7) and (-266.4, 725.2) | Reference |
 | Onu-Wahi | Onu-Koro's Great Hall front, the Great Mine's lift, the Great Sundial, Onu-Suva; Onu-Kini | (-592.0, -843.6; underground) | Reference |
 | Centre | Kini-Nui's temple: its true form, the Suva-Kaita, the six Toa statues if any | (-325.6, 414.4; 58.5) | Reference: two thumbnails that disagree with the text |
 
-## 8. What is NOT in this list
+## 9. What is NOT in this list
+
 
 
 
 Everything a kit builds: walls, gates, pylons, huts, pillars, braziers, bridge platforms, decks, stairs, plain
 houses, floating leaves and their walkways, mats, clumps of flax and bamboo, domes of sand, rings of rock, terraces,
-sheets and spikes of ice, ice huts, a vaulted passage. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
+sheets and spikes of ice, ice huts, a vaulted passage, trees that carry a village, woven decks, rope walkways and rails,
+beehive huts, vines, a frame of chimes. Their manner comes from the reference images and their dimensions from the gameplay scale; each kit's
 header says which is which.

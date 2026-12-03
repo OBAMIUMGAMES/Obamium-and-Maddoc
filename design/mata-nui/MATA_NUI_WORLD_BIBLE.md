@@ -1073,6 +1073,13 @@ swamp is one flat of 125 m radius; the sources' swamp covers most of the region 
 
 **Modelling brief** [DESIGN].
 
+- **As built (2026-12-03, D-40; the development report's 3.11 has the table).** A woven plaza 19 m in radius
+  24 m over the marsh (top at y 28.7) among six trees, five lesser decks of 10 and 8 m radius each by a tree of
+  its own, eight walkways 6 m wide; twelve trees of 56 to 70 m with trunks of 5.2 to 9 m, their forks at seven
+  tenths of their height. Seven beehive huts stand on the lesser decks and five hang under the rims. The way up
+  is a ramp of 1.4 turns round the great tree west of the plaza, 6 m wide, one in three: ours, not the lift
+  (`MATA_NUI_EXTERNAL_ASSETS.md` LE-01). The ground under the village is the marsh with its pools, untouched.
+  The jungle grows to 68 m from the village's middle. The sizes in the lines below are the first scale's.
 - Layers: the village is a canopy layer above the site; the ground under it stays walkable. No portal joins
   them: a lift and ramps do.
 - Trees: one great tree with a trunk 8 to 10 m thick at the site's centre and four to six carriers of 5 to 7 m,
@@ -1745,7 +1752,7 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 | 14 | Quarry statues | One thumbnail showing two | Which six masks, their doorways and key holes, the Quarry's sections |
 | 15 | Leva Bay dock, souvenir stand, ferry | Text | Their look |
 | 16 | Tiro Canyon | A map label | Any image; its true course |
-| 17 | Le-Koro lift, deck plan, bird perches | One screen, one thumbnail of the trunk | The lift's design; how huts hang; the plan; any perch |
+| 17 | Le-Koro lift, deck plan, bird perches | One screen, one thumbnail of the trunk. The village is built on a plan of our own, with a ramp of our own in the lift's stead (D-40) | The lift's design; how huts hang; the plan; any perch |
 | 18 | Nui-Rama hive | A recalled interior | Exterior and place |
 | 19 | Fau Swamp at ground level | Text | Any image; the carnivorous plants |
 | 20 | Ko-Koro gate, crevasse crossing, ice roof | Text; one screen of the plaza. The village is built on a plan of our own (D-39): open to the sky, the gate a gap, no crevasse yet | The gate; the block of ice from outside; rooms cut in the glacier |
@@ -1767,7 +1774,7 @@ not finish any of these as a final asset; block out and label. "Have" lists what
 1. The built island is about 11% short for its width against the official 2:1 (3.2). Stretch it or accept it?
 2. Ta-Koro is built with the game's dark masonry and with towers (D-33). Confirm, or say film and none.
 3. Lava Falls, a 2003 item, stays on a 2001 island (D-13). Confirm.
-4. Le-Koro: make the ground under the village wet, as the sources say (5.4)?
+4. Le-Koro: make the ground under the village wet, as the sources say (5.4)? Built over the marsh as it lies, pools and all (D-40). Is the ramp acceptable until the lift can be modelled?
 5. Ko-Koro: full roof, half roof or open (K-5)? Built open, as the 2001 screen shows it (D-39).
 6. Onu-Koro: build the long tunnels to Le-Koro and Ta-Koro, or barricade their mouths (5.6)?
 7. Onu-Koro's site: the [5] circle or the "(underground)" points (O-1)?
@@ -1826,3 +1833,4 @@ flagged for review. Every row is [DESIGN].
 | D-37 | 2026-12-03 | Po-Koro is closed by a ring of pinnacles and low rocks standing shoulder to shoulder, with one gap toward the Path of Prophecies. The gate "carved into the mouth of a large Matoran head" is not approximated: the gap is left for a modelled head. Domes stand in yards round an open middle; the Koli field lies behind it between two stepped terraces | "surrounded by huge rocks and there was only one entrance in". A head is a sculpture: one made of rules would be a guess presented as an asset, which the owner's brief forbids | TL |
 | D-38 | 2026-12-03 | A village is drawn at the level of detail that still shows of it: everything within 220 m of its edge, its masses to 560 m, its silhouette to 2.5 km, nothing beyond. Whether bodies can walk a village, and leave it only by its way in, is checked on the shipped data with the game's own ground rules, without a browser, for every body size (`walkcheck.mjs`); every kit file is measured (`kits/check.py`) | Three villages drawn from everywhere cost up to 19 000 triangles a frame out of sight. Po-Koro's first ring left 1.75 m between two rocks and no picture showed it | TL |
 | D-39 | 2026-12-03 | Ko-Koro is an enclosure of tall ice sheets in two rows, open to the sky as the 2001 screen shows it. It has two ways in, as the texts have it: the gate toward the gully the Le-Wahi way climbs, left as a gap because its look is unknown, and a vaulted passage beside the Sanctum where the northern way arrives, standing for the "tunnel that led from the Sanctum to the Drifts". The Sanctum is turned 19 degrees off the gate's line so that the back way passes beside its terrace. Terraces and stair flights are walked on as turned box decks | Two routes reach the village from opposite sides and the texts give two entrances: a single gate would have sent one of them 250 m round the ring. The roof is the owner's to decide (9.4 no. 5). No crevasse is cut yet: terrain work (report, section 0) | TL |
+| D-40 | 2026-12-03 | Le-Koro is a plaza and five lesser decks at one height, 24 m over the marsh, among twelve trees of 56 to 70 m; huts both stand on the decks and hang under them. The way up is a ramp winding round the great tree: an invention of this project, built so that a fighter can walk up, and named as such wherever it is described. Decks have a thickness one walks under; what stands on a deck is solid from its own foot | The texts give platforms, beehive huts that dangle, and a lift "carved out of large pods and attached to long vines" whose look is unknown; the screen shows huts that seem to stand. A village nobody can reach is not a place in a game: the ramp is the smallest honest answer until the lift exists (it also needs a deck that moves) | TL |

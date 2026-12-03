@@ -126,7 +126,7 @@ def main():
     Q = L.QUARRY
     clear = (pad < 0.3) & (F.dist_point(*Q['at']) > W.mu(Q['r_mu']) * 1.35) & (T['lake_d'] > 30)
     for S_ in L.SITES.values():
-        clear &= F.dist_point(*S_['at']) > max(S_['size']) * 0.56
+        clear &= F.dist_point(*S_['at']) > S_.get('clear', max(S_['size']) * 0.56)      # (`clear`: a village in the trees lets the forest come up to its decks)
     # ... and whatever is built, where step 9 has laid it out: nothing grows in a gateway or on a walkway's end
     if os.path.exists(f'{W.OUT}/structures.json'):
         gxw, gzw = W.grid_xz()

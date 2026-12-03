@@ -131,7 +131,7 @@ SITES = {
     'telescope': {'at': (853, 503), 'size': (36.0, 36.0), 'level': 17.0, 'snap': 40.0},   # the Great Telescope's bluff over the beach
     'ga_koro': {'at': (660, 274), 'size': (200.0, 180.0), 'water': True},          # floats on Naho Bay
     'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
-    'le_koro': {'at': (428, 852), 'size': (220.0, 220.0)},                         # no pad: its trees stand in the marsh (MARSHES)
+    'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
     'onu_koro': {'at': (300, 215), 'size': (250.0, 200.0), 'underground': True},   # the main cavern, without its tunnels and mines
     'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0},         # the temple complex; its valley is wider

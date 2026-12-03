@@ -4,45 +4,43 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-03, sixth issue (Ko-Koro built; terraces and stairs that are walked on; the walk check
-learns second ways in and stairs). Earlier the same day: the island rebuilt at the owner's scale, rocks and
-vegetation as systems inside a frame budget, the scale study (second issue), the world map (third issue), the
-structures system and Ta-Koro (fourth issue), Ga-Koro and Po-Koro with the two checks that need no browser
-(fifth issue).
+Last update: 2026-12-03, seventh issue (Le-Koro built in the trees; the ground rules for a village above the
+ground). Earlier the same day: the island rebuilt at the owner's scale, rocks and vegetation as systems inside a
+frame budget, the scale study (second issue), the world map (third issue), the structures system and Ta-Koro
+(fourth issue), Ga-Koro and Po-Koro with the two checks that need no browser (fifth issue), Ko-Koro (sixth
+issue).
 
 ## 0. Resume here
 
-**Last completed step:** Ko-Koro (section 3.10). Four of the six villages are in the game, each from a kit of
+**Last completed step:** Le-Koro (section 3.11). Five of the six villages are in the game, each from a kit of
 its own: Ta-Koro, the fortress in the Lake of Fire (3.7); Ga-Koro, twelve floating leaves on Naho Bay (3.8);
-Po-Koro, sand domes in a closed ring of rock (3.9); Ko-Koro, an enclosure of 54 tall sheets of ice round a snow
-plaza, the Sanctum on its terrace up a stair in two flights, 18 ice huts, its gate toward the gully and a
-vaulted back way through the ice. A fighter walks into each by its way in and is held everywhere else; at
-Ko-Koro he also climbs the stair onto the terrace and is held at its edge. All of it is checked without a
-browser for five body sizes (`tools/matanui/walkcheck.mjs`), and every kit file is measured
-(`tools/matanui/kits/check.py`). Evidence `production/qa/evidence/232` to `270`.
+Po-Koro, sand domes in a closed ring of rock (3.9); Ko-Koro, sheets of ice round a snow plaza (3.10); Le-Koro,
+a woven plaza and five lesser decks 24 m over the marsh among twelve giant trees, beehive huts standing on the
+decks and hanging under them, and a ramp winding round the great tree. Every village is walked without a browser
+by five body sizes (`tools/matanui/walkcheck.mjs`): into it by each way in, out of it in 72 directions, up its
+stairs and ramps, and not off its decks; every kit file is measured (`tools/matanui/kits/check.py`). Evidence
+`production/qa/evidence/232` to `285`.
 
 **Next, in order:**
 
-1. Le-Koro (bible 5.4; reference `04-le-wahi/le-koro-celebration-mnog.png`): 220 x 220 m at (-213.1, 1041.9)
-   beside Lake Kanae. The great trees that carry it, a main deck some 24 m up with a plaza clear to 25 m,
-   lesser decks, walkways, beehive huts of russet fibre with round openings and basket ledges, and a way up a
-   fighter can walk (a ramp winding round the great trunk: decks that rise, which the ground rules now take;
-   the lift is a hand-made asset). It is the first village on a level above the ground: decks need `thick`, so
-   that bodies pass under them, and the camera must be looked at under a deck.
-2. Kini-Nui (120 x 120 m, paved), then the underground Onu-Koro. For each: read the bible's section 5.x and its
-   reference images first, write `kits/kit_koro_<x>.py`, add its `def <site>(h, placed)` to `09_structures.py`,
-   run `kits/check.py` and `walkcheck.mjs`, capture with `koroshots.cjs` (add the site's shot list there), add
-   its hand-made assets to `MATA_NUI_EXTERNAL_ASSETS.md`.
-3. Ko-Koro's crevasse: "a single gate facing a massive crevasse". A trench 8 to 12 m wide across the gully before
-   the gate in `01_terrain.py`, a span of ice over it as a railed deck, and the island walk test told that the
-   trench's floor is not meant to be reached. Terrain and kit work, no hand-made asset.
-4. Small ground cover (grass, ferns, reeds); spray and mist at the feet of the falls; flag poles through the
-   Drifts.
-5. Phase 9 (every fighter, ultimate and combat on the island) and phase 10. Phase 10 has three measured items
-   (4.3): fresh water and lava are drawn at the 3 m grid at any distance (62 000 to 67 000 triangles a frame at
-   Ga-Koro and Po-Koro); a village's third level is still 4 000 to 9 500 triangles and three of them can stand
-   in one frame; nothing is culled behind terrain or walls. Then a phone measurement, the title menu at phone
-   sizes, regression captures of horde and VS, GAME.md, the version and the APK.
+1. Kini-Nui (bible 5.7; reference `07-kini-nui/kini-nui-main-temple.png`): 120 x 120 m at (-325.6, 414.4). What
+   a kit can honestly carry: the broad platform with sloping sides and a wide front stair, and four tall
+   tapering pillars leaning outward at its corners, the front pair taller. The platform's top and its stair are
+   box decks (as Ko-Koro's terrace); its sloping skirt needs solid boxes round it, open at the stair. The
+   Suva-Kaita, the Amaja-Nui, the giant head and the bridge go to `MATA_NUI_EXTERNAL_ASSETS.md`.
+2. The underground Onu-Koro (bible 5.6): a cavern under (-592.0, -843.6) with a way down. The ground rules
+   carry levels (decks with `thick`, things solid from their own `foot`) and the map has its underground layer;
+   what does not exist is ground UNDER the terrain: a cavern's floor, walls and roof as kit pieces below a
+   surface that is not drawn there, darkness and lamps, and the camera under a roof.
+3. Ko-Koro's crevasse (terrain trench and a span of ice); small ground cover; spray and mist at the falls; flag
+   poles through the Drifts.
+4. Phase 9 (every fighter, ultimate and combat on the island) and phase 10. Phase 10's measured items (4.3):
+   fresh water and lava drawn at the 3 m grid at any distance (62 000 to 67 000 triangles a frame at Ga-Koro and
+   Po-Koro); the third level of Ta-Koro and Po-Koro too rich (9 500 and 8 600 triangles), and from any village
+   the others lie inside the 2.5 km line (up to 23 300 triangles of far villages built at Le-Koro); nothing
+   culled behind terrain or walls; the forest at Le-Koro (173 000 triangles of trees in a frame). Then a phone
+   measurement, the title menu at phone sizes, regression captures of horde and VS, GAME.md, the version and the
+   APK.
 
 **How to rebuild the island** (each step reads the ones before; about five minutes in all):
 
@@ -93,12 +91,12 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-39). |
+| 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-40). |
 | 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
 | 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Underground not started. |
 | 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
-| 6 | Villages and landmarks | **Ta-Koro, Ga-Koro, Po-Koro and Ko-Koro built** (sections 3.7 to 3.10) on the system every village uses. Le-Koro, Kini-Nui, Onu-Koro and the landmarks' structures: not started; their grounds are laid. |
+| 6 | Villages and landmarks | **Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro and Le-Koro built** (sections 3.7 to 3.11) on the system every village uses. Kini-Nui, Onu-Koro and the landmarks' structures: not started; their grounds are laid. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
 | 8 | World map | Done for the surface (section 3.6). Its underground layer shows only what is reserved below: there are no caverns to chart yet. |
 | 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
@@ -320,8 +318,8 @@ changes none of this: the rings are in metres around the camera and the data is 
 
 ### 3.4 Locations
 
-"Terrain" means the landform exists in the height field. Ta-Koro, Ga-Koro, Po-Koro and Ko-Koro have their structures (sections
-3.7 to 3.10); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
+"Terrain" means the landform exists in the height field. Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro and Le-Koro have their structures (sections
+3.7 to 3.11); every other location is terrain only and does not look finished. Evidence levels are those of `layout.py` (`map`, `early`, `text`, `design`); the bible explains
 what each is worth.
 
 | Place | Terrain today | Evidence for the position | Still missing |
@@ -357,7 +355,7 @@ what each is worth.
 | The Drifts, North March | Snowfields; the saddle between the mountains | text | Outpost, cable car |
 | Ko-Kini | Position only | map | The temple |
 | Kini-Nui | 120 x 120 m at 58 m, a shallow stream across it, a 15 m fall beyond its west edge | map | The temple, Amaja-Nui |
-| Le-Koro | 220 x 220 m of marsh ground beside Lake Kanae, kept clear | map | The trees that carry it, the village in them |
+| Le-Koro | **Built** (3.11): a woven plaza 19 m in radius and five lesser decks 24 m over the marsh beside Lake Kanae, among twelve trees of 56 to 70 m; eight walkways; a ramp of 1.4 turns round the great tree; the jungle grows up to 68 m from its middle | map; its plan is ours | The lift (the ramp is ours, not the lift), Le-Suva, the horns (`MATA_NUI_EXTERNAL_ASSETS.md` LE-01 to LE-04); villagers |
 | Lake Kanae | Lake with a north-west arm, outlet to the sea | map | Reeds |
 | Fau Swamp | Flat with pools, 590 m across | map | Swamp plants |
 | Le-Kini | Position only | map | The temple |
@@ -438,13 +436,21 @@ while it is open and resumes where it was.
   flagstones, level to the stone, toned to the place. Nothing lies on the ground to z-fight with it.
 - **Shadows**: the sun's shadow map draws walls' shadows round the viewer; from further off the ground carries
   them baked (`03_export.py` `built_shadow`, from the same boxes and circles).
+- **A village above the ground.** A deck may have a thickness (`thick`): bodies on the ground pass under it. What
+  stands on such a deck gives the height of its own foot (`foot`), and is solid, and in the camera's line of
+  sight, only from there up: one walks under a hut that stands 24 m overhead, and the camera does not close in
+  on it from below. A path that climbs as it turns (a ramp round a trunk) is walked like any path: where two of
+  its stretches meet, each follows the other's height in the round of the joint. A deck high over the ground
+  darkens the ground under it in the baked shadows, and a thing on a deck throws its shadow from its own foot.
 - **Checked without a browser.** `tools/matanui/walkcheck.mjs` gives the exported island, with every site's solid
   things and decks, to the game's own ground rules (`ground.js`) and walks each kind of body (a villager, a
   Bohrok, Super Tahu, Toaku, Dreadnought: radii 0.45 to 1.35 m) into every site along its way in, then from its
   middle straight out in 72 directions; it says who arrives, who gets out where no way out is, and who stood in
   water or lava. Where a site has flights of a stair it walks up them from before the lowest one's foot and
-  says how high each body gets. About a second for four villages; `--strict` fails on a leak or a stair not
-  climbed. `tools/matanui/kits/check.py` reads a kit
+  says how high each body gets. Where a site names a way to be walked point to point (`climbs`: Le-Koro's ramp
+  from the ground to the plaza) it walks it, and for a village on decks it says whether any walk out of it
+  ended below the deck. About a second for five villages; `--strict` fails on a leak, a stair or a way not
+  climbed, or a fall. `tools/matanui/kits/check.py` reads a kit
   file back and counts, per model and level: triangles with no area, triangles lit from behind, shells whose
   faces look inward (a hut's inside, a doorway's recess: listed to be looked at), how far a level's bounds drift
   from the finest one's, how far the model reaches under its origin. Both print observations; neither replaces
@@ -536,6 +542,32 @@ above the snow; he walks out by the back way in a straight line through the vaul
 villager (1.75 m) stand at the stair's foot and before the Sanctum's door for scale (260, 261). 15 816 triangles
 while near, 7 622 at its second level, 3 947 at its third.
 
+### 3.11 Le-Koro
+
+Kit `koro_le`, 16 pieces (evidence 285 shows them at their three levels); bible 5.4; plan picture
+`production/qa/evidence/282`. The one large picture in hand is the 2001 game's screen of the village in
+celebration; a thumbnail looks up a great fluted trunk.
+
+| What | As built | From |
+|---|---|---|
+| The trees that carry it | Twelve: the great tree west of the plaza (70 m, its trunk 9 m thick), six round the plaza's rim and one beyond each lesser deck (62 and 56 m, 6 and 5.2 m thick). Trunks fluted from foot to fork and spreading in buttresses; the fork at seven tenths of the height, so that the crowns hang some 15 m and more over the decks; a crown is six masses of leaf, single great lobed leaves standing out of it | "trees that reached incredible heights" (text); a massive trunk "vertically fluted" (the thumbnail); big lobed leaves in two greens (the screen); the trees' form, number and height ours. The bible's brief asked for 45 to 60 m: they are taller so that the village hangs in the open |
+| Plaza | A woven deck 19 m in radius, 24 m over the marsh (its top at 28.7 m), a bound edge, beams under it, rails between the trunks and the walkways; nothing on it but the frame of chimes at its rim | "a bunch of huts on suspended platforms"; "the Le-Koro central plaza" (texts); a straw-yellow woven deck and the chimes (the screen); size, height and plan ours |
+| Lesser decks | Five, 10 and 8 m in radius, at the same height, 38 to 43 m from the plaza's middle, each against a tree of its own | The texts' platforms; number and plan ours |
+| Walkways | Eight, 6 m wide and 11 to 24 m long (23 pieces): woven slats, a post and two ropes to each side; from the plaza to each lesser deck and to the ramp's landing, and two between neighbouring decks. Railed for the ground rules | The texts' platforms need joining; rope rails ours; the width is ours (a fighter of 5.2 m passes) |
+| Huts | Seven standing on the lesser decks (five of 5.8 m across and 8.2 m tall, two of 4.6 by 6.4 m) and five hanging on vines under the rims: beehives wound in coils of russet fibre, round dark openings, a little woven basket ledge under an opening, a tuft at the tip | "dangling huts which resembled beehives"; huts that "hang in mid-air beneath the platform" (a fan's account) against huts that seem to rise from the deck in the screen: both readings are built, as the bible asks; their look is the screen's |
+| The way up | A ramp of 17 pieces winding 1.4 turns round the great tree, 6 m wide, rising 24.2 m at one in three, a post and two ropes along its outer edge, a strut under each piece; at its head a landing and a walkway of 13 m to the plaza | **Ours.** The sources give a lift, "carved out of large pods and attached to long vines", whose look is unknown (LE-01). The ramp is not the lift and is not presented as one: it is there so that a fighter can walk up |
+| What hangs and grows | Three loops and nine curtains of vine under the rims, sixteen sprays of great leaves on them | "disguised to look like hanging jungle weeds" (the 2001 website); dark looping vines and big lobed leaves (the screen) |
+| Under it | The marsh as the terrain step made it, pools and all (1.9 to 5.4 m): nothing is levelled or built; the decks' shadow lies on it | "suspended high above the Fau Swamp"; "the dark swamp that lies beneath their treetops" (texts) |
+| Left out | The lift, Le-Suva, the horns and the flute, perches | LE-01 to LE-04 |
+
+In the game (evidence 271 to 282): from the north one comes out of the jungle under the village, the trunks
+standing in the marsh and the huts hanging overhead; one walks under it (through a pool, wading). The ramp is
+walked by every body size from the ground to the plaza's middle, 121 m (evidence 283); on the game's controls a
+fighter walks from the ramp's landing over the walkway to the plaza's middle in 6 s at 28.69 m, is held at the
+plaza's rim 18.7 m out and at a walkway's side 3.0 m out, 24 m over the ground, and does not step off (281).
+Dreadnought (5.2 m) and a villager (1.75 m) stand on the plaza for scale (274). 22 632 triangles while near,
+9 832 at its second level, 1 736 at its third.
+
 ## 4. Checks and measurements
 
 ### 4.1 Walk test (`tools/matanui/04_check.py`, 2026-12-03, at the new scale)
@@ -551,7 +583,7 @@ Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, n
 
 ### 4.2 Automated tests
 
-576 pass (`npm test`), 74 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
+578 pass (`npm test`), 76 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
 choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
 per-model capacities. New in the third: the map's arithmetic (world, chart and screen frames both ways, the
 clamp, zoom about a point, pinch, name placement, picking, scale bar, the arrow, bearings, markers by zoom).
@@ -567,7 +599,10 @@ out; none stands in water or lava) and `kits/check.py --strict` (evidence 255: n
 from behind in the three kits the game ships, nor in Ko-Koro's). New in the sixth: a turned stair handed to the
 ground rules climbs toward its piece's +z (seen failing first with the turn passed through unchanged);
 `walkcheck.mjs` with Ko-Koro (evidence 268: every body arrives by both ways, leaves only by a way out, and
-climbs 3.00 of 3.00 m of stair); `kits/check.py` on Ko-Koro's kit (evidence 269).
+climbs 3.00 of 3.00 m of stair); `kits/check.py` on Ko-Koro's kit (evidence 269). New in the seventh, both seen
+failing first: a ramp that winds as it climbs is walked from its foot to its head at the ramp's own height; what
+stands on a deck is solid, and in the camera's line of sight, from its own foot (a body under the deck walks
+through, one on it is held). `walkcheck.mjs` with Le-Koro (evidence 283); `kits/check.py` on its kit (284).
 
 ### 4.3 In the game: triangles a frame
 
@@ -593,6 +628,8 @@ three.js reports them for one frame. These are counts, not frame rates, and not 
 | Ko-Koro, the plaza's middle | 235 719 (village not built) | **250 426** | 106 | 92 160 | 30 220 | 105 685 (the conifers on the slopes round it), and the village 15 816 in 3 calls |
 | Ko-Koro, in the gate looking in | - | **163 668** | 79 | 82 944 | 2 | 49 746, and villages 24 431 (Ko-Koro 15 816; Po-Koro's third level 8 615, 1.3 km off) |
 | Ko-Koro, at the stair's foot toward the Sanctum | - | **104 603** | 54 | 57 600 | 2 | 24 640, and the village 15 816 |
+| Le-Koro, the plaza's middle | - | **292 397** | 87 | 76 032 | 13 898 | 173 290 (the jungle round it), and the village 22 632 in 2 calls |
+| Le-Koro, on the plaza looking across it | - | **306 015** | 89 | 80 640 | 13 898 | 182 300, and the village 22 632 |
 
 Where the triangles go now: the terrain 70 000 to 120 000 (35 to 52 tiles of 2304), fresh water and lava up to
 67 000 (they are meshed at the height grid's 3 m everywhere), the fighter about 5 600, and what stands on the
@@ -610,6 +647,7 @@ work (coarser fluid meshes away from the viewer, tile split distances, indexed t
   | Ga-Koro | 362 | 21 240 | 9 234 | 1 263 |
   | Po-Koro | 250 | 31 170 | 16 444 | 8 615 |
   | Ko-Koro | 112 | 15 816 | 7 622 | 3 947 |
+  | Le-Koro | 225 | 22 632 | 9 832 | 1 736 |
 
 - **Villages were drawn from everywhere.** With the first lines (400 m, 1100 m, 6 km) every village was drawn at
   its third level at least from any point of the island, and at its second from 1.1 km: 49 901 triangles of
@@ -621,8 +659,8 @@ work (coarser fluid meshes away from the viewer, tile split distances, indexed t
   (Ta-Koro's 9 497 from Ga-Koro's pad): the third level of Ta-Koro and Po-Koro is too rich for what it shows, and
   nothing is culled behind terrain. The villages stand 1.3 to 1.7 km apart, so from any one of them the three
   others lie inside the 2.5 km line: from Ko-Koro that is 19 375 triangles of far villages built, drawn whenever
-  the camera faces them. The remedy is a leaner third level in the two heavy kits (a wall section as a box, a
-  pinnacle as three spikes), not a shorter line. In Ta-Koro's court a third of the frame is forest that the wall
+  the camera faces them, and from Le-Koro 23 322. The remedy is a leaner third level in the two heavy kits (a
+  wall section as a box, a pinnacle as three spikes), not a shorter line. In Ta-Koro's court a third of the frame is forest that the wall
   hides.
 - **The largest items are not the villages.** At Ga-Koro and Po-Koro the terrain is 115 000 to 124 000 triangles
   and fresh water and lava 62 000 to 67 000: every lake and river block the camera faces is drawn at the 3 m
@@ -666,6 +704,21 @@ Found and fixed in the sixth issue:
 - **A village at 139 m had a white plan picture**: the plans are now drawn against each site's own ground.
 - **A sheet changed outline between levels** (1.2 m): its point and its two ends are now corners of all three.
 
+Found and fixed in the seventh issue:
+
+- **Nobody could climb a ramp that turns.** The ground rules round the end of every straight stretch of a path;
+  on a path that climbs as it turns, the next stretch's round end, held at that stretch's own height, stood over
+  the current one as a wall, and where it did not it lifted a body off the ramp. No body got past the foot of
+  Le-Koro's ramp (`walkcheck.mjs`: "STOPS at point 1 of 20, 5.18 of 28.69 m", before any picture). In the round
+  of a joint a stretch now follows its neighbour's height; a test walks a winding ramp to its head.
+- **A deck's edge over a ramp's climbing end was a wall.** The landing first lay over the last metres of the ramp
+  (bodies stopped 1.5 m under the top). The ramp now runs on level at its head and the landing lies wholly
+  beyond its climbing part.
+- **A hut on a deck was a column to the ground** for bodies and for the camera: `foot` (3.7).
+- **Le-Koro's crowns hung on the plaza like a roof**, dark from below; and the village stood in a bald clearing
+  123 m in radius. The forks are higher, a crown's underside is lit leaf, and the jungle now grows up to 68 m
+  from the village's middle (`layout.py` `clear`).
+
 ## 5. Sources and what could not be reached
 
 - Used: the owner's PDF (visual reference bible) and its 31 embedded images (`design/mata-nui/reference/`, with
@@ -698,6 +751,9 @@ Full log: bible section 10. The ones a player meets first:
   the block of ice the texts give (owner to decide: bible 9.4 no. 5); two ways in, the gate toward the gully and
   a vaulted passage on the north for the texts' tunnel from the Sanctum to the Drifts; the Sanctum turned off
   the gate's line so the back way passes beside it (bible D-39).
+- Le-Koro's plan is ours: one plaza and five lesser decks at one height, 24 m up, among twelve trees; huts both
+  standing on the decks and hanging under them, since the evidence is read both ways. **The ramp round the great
+  tree is this project's invention**: the sources give a lift whose look is unknown (bible D-40).
 - The Quarry stands inland in the Motara; one dock, on Leva Bay.
 - Ko-Koro's ground is at 139 m, lowered from the mountain's own 234 m there so it can be walked up to.
 - A crust arch over the lava river and the walkable North March are ours (the texts give a cable car).
@@ -723,12 +779,15 @@ the sources give, what reference is missing, the place kept for it in the world,
   the ferry.
 - Ko-Wahi (KO-01 to KO-06): Ko-Koro's gate, the block of ice over the village (a decision first), the Wall of
   Prophecy (an interior: not to be made), Ko-Suva, rooms cut into the ice, Ko-Kini, the cable car.
+- Le-Wahi (LE-01 to LE-04): Le-Koro's lift (with the moving deck it needs in the ground rules), Le-Suva, the
+  horns and the flute, Le-Kini, the Nui-Rama hive.
 
 The other regions have one line each there until their village is built.
 
 Nothing in the game stands in for any of them: their places are empty. What the kits build (walls, gates,
 huts, bridge platforms, floating leaves and walkways, sand domes, a ring of rock, terraces, sheets of ice, a
-vaulted passage) is architecture or landform whose manner a source shows; each kit says what is ours.
+vaulted passage, trees that carry a village, woven decks, beehive huts) is architecture or landform whose manner
+a source shows; each kit says what is ours. One thing built has no source at all and says so: Le-Koro's ramp.
 
 ## 8. What the vegetation is and is not
 
@@ -740,7 +799,7 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 
 ## 9. Limitations today
 
-- Four villages are built (Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro); Le-Koro, Onu-Koro, Kini-Nui and every landmark
+- Five villages are built (Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro); Onu-Koro, Kini-Nui and every landmark
   structure are not. No villager or enemy anywhere; no undergrowth, grass or reeds.
 - Ga-Koro: its plan is this project's; the pads do not move on the water and nothing rocks under a fighter; the
   gate is a plain frame without its mechanism; the leaf huts are shells one looks into, with nothing inside; the
@@ -759,6 +818,12 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
   at many sizes, so the eye finds the repeats from above; the conifers are tiers of flat white boughs; no light
   comes through the ice (it is drawn as painted snow-ice, not as glass: the brief asks for "restrained
   reflections", and it has none).
+- Le-Koro: its plan is this project's and its way up is a ramp the sources do not have; the decks are all at one
+  height; nothing sways; the trees are the kit's own (fluted trunks, crowns in six masses), not the forest's, and
+  from above their crowns are a shade lighter than the jungle's; the ground under the village is bare marsh (no
+  roots, no undergrowth); a deck's underside is one dark colour; from the ground the camera sometimes has a
+  trunk between itself and the fighter. On the plaza a frame holds about 290 000 triangles, most of them the
+  jungle round it.
 - Underground Onu-Wahi does not exist.
 - The map's underground layer has nothing to chart; the map has no fog of discovery and no way-marks set by the player.
 - Waterfalls and the lava falls are still the fluid's own surface where it stands steep, not meshes of their
@@ -790,3 +855,6 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-03: sixth issue. Ko-Koro (3.10); turned box decks for terraces and stairs, a site's second way out
   (3.7); the walk check walks every way in and climbs stairs; measurements at Ko-Koro and the far villages'
   cost (4.3); defects of 4.4; `MATA_NUI_EXTERNAL_ASSETS.md` gains Ko-Wahi.
+- 2026-12-03: seventh issue. Le-Koro (3.11); the rules for a village above the ground (3.7): decks one walks
+  under, things solid from their own foot, paths that climb as they turn; the walk check's climbs and falls;
+  measurements at Le-Koro (4.3); defects of 4.4; `MATA_NUI_EXTERNAL_ASSETS.md` gains Le-Wahi.
