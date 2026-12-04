@@ -25,9 +25,9 @@
 //   ga-koro-dive    running off a pad he dives in by himself, unhurt; swimming back, CLIMB pulls him onto the pad
 //   ta-wahi-lava    walking into a lava river burns him by his share (Super Tahu not at all), slows him, raises no
 //                   fight; he walks back out on his own
-//   ta-koro-moat    dropped into Ta-Koro's moat he is held up near its surface; deep for him he is put back on safe
-//                   ground; shallow for him (Dreadnought) he wades to the nearest bank - out, or, where it is too
-//                   steep to climb, put back on safe ground
+//   ta-koro-moat    dropped into Ta-Koro's moat, having stood on its bank, he is held up near its surface; deep for him
+//                   he is put back on that bank (where he last stood safely); shallow for him (Dreadnought) he wades
+//                   to the nearest bank - out, or, where it is too steep to climb, put back on that bank
 //   ta-koro-bridge  Ta-Koro's bridge carries him over the moat
 //   po-wahi-wall    CLIMB is lit before the wall; he climbs it, hangs from its ledge and pulls up onto its top
 //   po-wahi-ledge   jumping at the step's ledge, CLIMB in the air catches it; CLIMB again pulls him up onto it
@@ -365,9 +365,42 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     // back on safe ground after its grace; shallower (Dreadnought: 2.5 m is under half his height) he wades to the
     // nearest bank and out - or, pushing at a bank too steep to climb, only creeping along it, is put back on safe
     // ground (CONFIG.traversal.lava `trapped`, `trapShare`). Never stuck.
+    // Safe ground is the last place he stood safely (the island's safePoint, src/js/world/matanui.js). So first he stands
+    // on the moat's nearest dry bank, as a player who walked up to it would have, and must be put back there: the
+    // teleport alone would leave that place where the previous check left him, as far off as Ga-Koro.
     await fresh();
+    const bank = await page.evaluate(() => {
+      // the nearest ground to the drop a body can stand on, dry as the island counts it (no lava, and no water deeper
+      // than a wade, within `safeClear` m): 64 headings, out to 40 m
+      const g = window.__game, gr = g.G.map.ground, M = g.CONFIG.matanui, S = g.trav.spots.ta_moat, LAVA = 2;
+      const dry = (x, z, y) => {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2, k = gr.fluidAt(x + Math.cos(a) * M.safeClear, z + Math.sin(a) * M.safeClear, y + 0.3);
+          if (k.kind === LAVA || (k.kind && k.depth > M.ground.wade)) return false;
+        }
+        return true;
+      };
+      let best = null;
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        for (let d = 1; d <= 40; d += 0.5) {
+          const x = S.x + Math.sin(a) * d, z = S.z + Math.cos(a) * d, y = gr.height(x, z, Infinity);
+          if (!gr.fluidAt(x, z, y + 0.3).kind && gr.standable(x, z, 1.4, y + 0.3) && dry(x, z, y)) {
+            if (!best || d < best.d) best = { x, z, d, facing: Math.atan2(S.x - x, S.z - z) };
+            break;
+          }
+        }
+      }
+      return best;
+    });
+    const stood = !!bank && (await tv.stand(bank.x, bank.z, bank.facing));
+    await tv.run({ frames: 30 });   // (the island notes where he stands safely every 0.4 s)
+    const kept = await page.evaluate(() => {
+      const G = window.__game.G, p = G.player, s = G.map.safePoint();
+      return { x: p.pos.x, z: p.pos.z, off: Math.hypot(s.x - p.pos.x, s.z - p.pos.z) };
+    });
     const rec0 = (await tv.state()).recovered;
-    const ok = await tv.put('ta_moat');
+    const ok = stood && kept.off < 0.05 && (await tv.put('ta_moat'));
     const done = `(s.recovered > ${rec0} || (s.fluid.kind === 0 && s.onGround)) && s.mode === "ground" && p.trav.t > 0.2`;
     const fall = await tv.run({ frames: 150, chunk: 2, until: `s.recovered > ${rec0} || (s.fluid.kind === 2 && s.mode === "ground" && p.trav.t > 0.3)` });
     const depth = fall.depth || 0, deep = depth > T.lava.deep * CFG.height;
@@ -393,10 +426,11 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     await shot('ta-koro-moat', 'back');
     const hold = Math.min(T.lava.sink * CFG.height, T.lava.sinkMax ?? Infinity);
     const sink = Math.max(fall.sink, out.sink), inLava = (fall.inLava + out.inLava) * 2 / 60, s = out.state;
-    const how = s.recovered > rec0 ? `put back on safe ground after ${f2((fall.frames + out.frames) / 60)} s` : `waded out onto the bank ${f2(out.bank && out.bank.d)} m off after ${f2(out.frames / 60)} s`;
-    report('ta-koro-moat', `dropped into the moat he is held up within ${f2(hold)} m of its surface; deep for him he is put back on safe ground; shallow for him he wades to the bank - out, or put back where it is too steep to climb`,
-      ok && fall.inLava > 0 && sink <= hold + 0.05 && out.stopped && (deep ? s.recovered > rec0 : true) && s.fluid.kind === 0 && !fall.engaged && !out.engaged,
-      `${f2(depth)} m deep, ${deep ? 'deep' : 'not deep'} for him (deep: over ${f2(T.lava.deep * CFG.height)} m); in the lava ${f2(inLava)} s, down to ${f2(sink)} m under its surface; ${how} (${trailOf(out)}); hp ${fall.hp0}->${s.hp}`);
+    const back = Math.hypot(s.pos.x - kept.x, s.pos.z - kept.z), putBack = s.recovered > rec0;
+    const how = putBack ? `put back on safe ground after ${f2((fall.frames + out.frames) / 60)} s, ${f2(back)} m from where he stood on the bank` : `waded out onto the bank ${f2(out.bank && out.bank.d)} m off after ${f2(out.frames / 60)} s`;
+    report('ta-koro-moat', `dropped into the moat from the air over it, having stood on its bank, he is held up within ${f2(hold)} m of its surface; deep for him he is put back on that bank; shallow for him he wades to the nearest bank - out, or put back on that bank where it is too steep to climb`,
+      ok && fall.inLava > 0 && sink <= hold + 0.05 && out.stopped && (deep ? putBack : true) && (putBack ? back < 0.5 : true) && s.fluid.kind === 0 && !fall.engaged && !out.engaged,
+      `stood first on the bank ${f2(bank && bank.d)} m from the drop (the island kept it as his safe place: ${f2(kept.off)} m off); ${f2(depth)} m deep, ${deep ? 'deep' : 'not deep'} for him (deep: over ${f2(T.lava.deep * CFG.height)} m); in the lava ${f2(inLava)} s, down to ${f2(sink)} m under its surface; ${how} (${trailOf(out)}); hp ${fall.hp0}->${s.hp}`);
   }
   if (want('ta-koro-bridge')) {
     await fresh();

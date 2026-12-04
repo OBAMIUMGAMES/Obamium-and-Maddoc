@@ -492,7 +492,11 @@ through, and a rail over deep water lets him go.
     bank is for Dreadnought (2.5 m of lava is shallow for him, so the deep rule does not apply). The way is counted
     along his path, so wading back and forth through open lava never counts as trapped. In a fight only the 0.3 m rule
     applies.
-  The recovery is the journey's (`recoverInWorld`): the nearest safe point, the camera re-placed and nothing else reset.
+  The recovery is the journey's (`recoverInWorld`): a cut back to **the last place he stood safely**, the camera
+  re-placed and nothing else reset. The island notes that place every 0.4 s while he stands on ground he can stand on,
+  with no lava and no water deeper than a wade within 1.6 m of him (`CONFIG.matanui.safeClear`). For a fighter who
+  walked into the lava, it is the bank he came from. Until he has stood anywhere like that on the island, it is the
+  nearest ground he can stand on.
 - **Feedback.** A heat vignette rises at 3/s while he is in lava and fades at 1.2/s after. The thin health line shows the loss.
 - **Not a fight.** Lava's and falls' hurt is reported as self-damage, so it never raises the fight's HUD.
 - **Falling in from high up.** He is held at the same sink depth, so he never plunges under. A landing in lava is
@@ -537,6 +541,13 @@ The post-alpha collision view (F4, or COLLISION in the pause menu) still shows t
 - `state`: the mode, plan, availability, fluid, HUD, weapon, mode `trail` and `recovered` count;
 - `spots` and `teleport(id)`;
 - `routes`, `modeSwitch` and `debug(on)`.
+
+A teleport is a test's shortcut, not something a player can do, and two things stay as they were before it:
+- **Where the island last saw him stand safely.** Only standing somewhere safe for 0.4 s changes it, so a fighter
+  teleported over lava and dropped in is put back at the previous place he stood. The location checks therefore stand
+  him on Ta-Koro's moat's bank before dropping him into the moat, as a player who walked there would have.
+- **The traversal's speed, with `__game.travel`** (the journey's test hook). A fighter moved while running carries on
+  about 1.4 m. `teleport(id)` resets the traversal after the move (`afterRecover`), so it does not.
 
 ---
 
@@ -599,8 +610,8 @@ Permanent routes are meant to live in the improved rock formations. **Do not mar
 - **The trial courses are placeholders.** They are drawn as simple vertex-coloured blocks, and the overhaul is to
   replace them.
 - **Lava banks.** A fighter held up in deep lava can step out only where the bank is within a step of the lava's level.
-  Elsewhere the deep-lava or trapped rule puts him back on safe ground. The recovery is a teleport to the nearest safe
-  point, not an animation.
+  Elsewhere the deep-lava or trapped rule puts him back where he last stood safely (see "Water and hazards"). The
+  recovery is a cut, not an animation.
 - **Ladders** use the wall-climb clips on the ladder's plane. They read as climbing, but the hands do not grip rungs.
 - **Stairs** are taken with the walk and the run. The pack's stair clips are not used.
 - **Fall damage while exploring.** One fall takes at most 60 % of full health, so a single fall from full health never
