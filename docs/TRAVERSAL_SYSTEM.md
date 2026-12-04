@@ -625,10 +625,233 @@ Permanent routes are meant to live in the improved rock formations. **Do not mar
 
 ## Performance measurements
 
-_Being measured for 0.25.0: the results follow with the release commit._ <!-- PERF_RESULTS -->
+**No phone was measured.** Every number below comes from this container: headless desktop Chromium with SwiftShader
+(software rendering on the CPU) at 640×360. They are CPU times and counts that compare two builds on the same
+frames. They are not a phone's frame rate, and no frame rate on Android is claimed. The 60 FPS and 30 FPS targets
+still have to be checked on a real device with the APK (the PERF overlay, F3 or pause → PERF, shows the frame rate
+there).
+
+### Before and after: 0.24.0 and 0.25.0 on the same frames
+
+Method (`production/qa/evidence/343`):
+- **Builds:** 0.24.0 (`f647a41`, the island without the traversal) and this build.
+- **Where:** the same six places, with Toaku and the chase camera turned behind him.
+- **Frames:** 60 frames to settle, then 240 frames stepped one at a time standing, or 600 running at the beach.
+- **What is timed, per frame:**
+  - the whole step (logic and drawing);
+  - the drawing alone (the game's own timer around the render);
+  - the logic, as the difference.
+- **Passes:** two of each build, alternated. Each time is the median of the two passes' medians, with their range
+  in brackets where they differ. A first pass of 0.24.0 overlapped another heavy job in the container and was set
+  aside.
+
+Each cell is 0.24.0 → 0.25.0.
+
+| Place | Frame median (ms) | Frame p95 (ms) | Logic median (ms) | Drawing median (ms) | Draw calls | Triangles |
+|---|---|---|---|---|---|---|
+| Ta-Wahi beach: standing | 1.5 (1.3-1.7) → 1.5 (1.3-1.6) | 2.7 (2.6-2.8) → 2.8 (2.5-3.0) | 0.3 (0.2-0.3) → 0.3 (0.2-0.3) | 1.3 (1.1-1.5) → 1.2 (1.1-1.3) | 110 → 111 | 243 K → 250 K |
+| Ta-Wahi beach: running | 1.1 (1.0-1.2) → 1.1 (1.0-1.2) | 1.9 (1.7-2.0) → 1.7 | 0.2 → 0.2 | 0.9 → 0.9 (0.8-0.9) | 113 → 116 | 254 K → 261 K |
+| Po-Wahi course (in view) | 0.8 → 0.8 | 1.3 (1.2-1.3) → 1.2 (1.1-1.3) | 0.2 (0.1-0.2) → 0.2 | 0.6 → 0.6 (0.6-0.7) | 59 → 59 | 82 K → 87 K |
+| Ga-Koro pads | 1.0 (0.9-1.0) → 1.0 (0.9-1.0) | 1.5 (1.4-1.5) → 1.5 (1.4-1.5) | 0.2 → 0.2 | 0.8 → 0.8 | 108 → 109 | 235 K → 242 K |
+| Ta-Koro bridge | 0.9 → 0.9 (0.8-0.9) | 1.3 → 1.4 (1.2-1.5) | 0.1 → 0.2 (0.1-0.2) | 0.7 → 0.8 (0.7-0.8) | 75 → 76 | 154 K → 161 K |
+| Le-Wahi vine ladder | 1.4 (1.2-1.6) → 1.2 (1.1-1.3) | 2.2 (2.1-2.2) → 1.6 (1.3-1.9) | 0.2 → 0.2 | 1.2 (1.0-1.4) → 1.1 (1.0-1.1) | 152 → 153 | 368 K → 375 K |
+
+- **Frame and logic times are the same within the noise between passes, at all six places.** Frame medians are
+  0.8-1.5 ms on both builds and logic medians 0.1-0.3 ms. No p95 is worse by more than the two passes of one build
+  differ from each other.
+- **One draw call and 6,624 triangles more, everywhere on the island:** the trial courses and the vine ladder,
+  which are one merged mesh of plain vertex-coloured boxes (`sites.js`). The cost probe (evidence 343) hides and
+  shows that mesh at each course and at the beach, and finds exactly that difference every time.
+  - It stays one mesh on purpose. The island's camera sees to its horizon (a 9.5 km far plane), so a mesh per
+    course would rarely be culled, and two courses in view would cost two calls. Hiding the courses by distance
+    would bring back pop-in.
+  - The courses are placeholders, and the graphical overhaul replaces them.
+- **Running at the beach: 3 calls and 7 K triangles more** (113 → 116). One call is the course mesh. The rest is
+  what the camera sees from farther along the beach: the traversal's run carried Toaku 65.3 m in those 600 frames,
+  where 0.24.0's carried him 61.2 m.
+- **At the Po-Wahi course the totals read 59 → 59 calls.** The test hook that moved Toaku there from the run
+  (`__game.travel`) keeps the traversal's speed, so on the new build he carried on 1.4 m after arriving. The camera
+  stood that much farther on, with one terrain tile (2,304 triangles) out of view.
+  - Arriving there standing, both builds draw the same terrain, water, props and fighter, and the new one adds only
+    the course mesh: 59 → 60 calls, 82,271 → 88,895 triangles.
+  - This was found by hiding each part of the scene in turn on both builds.
+
+### What the traversal itself costs
+
+The controller's update and its pose were timed every frame through each of its own methods (`update`,
+`animTargets`, `afterWeights`), in six activities, lava twice. The browser's clock here steps in 0.1 ms, so most
+single frames read 0. The mean over all the frames is the useful figure, with the 95th percentile and the worst frame
+beside it.
+
+| Activity | Frames | Traversal per frame: mean (ms) | p95 (ms) | Worst frame (ms) | The whole frame's logic (ms per frame) |
+|---|---|---|---|---|---|
+| Running (Ta-Wahi beach) | 600 | 0.025 | 0.1 | 0.6 | 0.23 |
+| Sprinting (Ta-Wahi beach) | 300 | 0.008 | 0.1 | 0.1 | 0.14 |
+| Climbing the Po-Wahi wall, onto its top | 400 | 0.015 | 0.1 | 0.5 | 0.15 |
+| Swimming (Ga-Koro) | 400 | 0.021 | 0.1 | 0.7 | 0.17 |
+| Walking into a lava river (Ta-Wahi), the first time | 300 | 0.048 | 0.3 | 1.5 | 0.27 |
+| The same, again | 300 | 0.032 | 0.2 | 0.6 | 0.18 |
+| Up the vine ladder (Le-Wahi) | 400 | 0.010 | 0.1 | 0.3 | 0.17 |
+
+- **Under 0.05 ms a frame on average in every activity,** against a frame budget of 16.7 ms at 60 FPS and 33.3 ms
+  at 30 FPS.
+- **The first steps into lava cost one frame of 1.5-2.3 ms, once.** That is a first-use cost: the same walk into
+  lava again costs at most 0.6 ms.
+- **Lava is the dearest activity** (mean 0.03-0.05 ms). Each frame it checks the burn ticks, holds him up and runs
+  the trapped rule.
+
+### Local queries only
+
+- **No raycasts against the scene's meshes.** Every question is asked of the ground rules and the route registry.
+- **The route registry is a grid of 16 m cells.** A question about faces, ledges or ladders reads only the cells
+  around the body, never the whole island. The unit test "a question looks only at the cells around the body"
+  holds this.
+- **CLIMB and VAULT** are checked every 0.1 s (`hud.check`), and the automatic dive every 0.1 s (`dive.check`).
+  Each probe is a handful of ground-height and fluid reads in front of the body.
+- **Water and lava** are read from the ground's fluid lookup at the body's position.
+
+### Memory and download
+
+- **The island's data file grows by 0.68 MB**, which is the three fighters' baked traversal clips (26, 25 and 26
+  clips). It is loaded only with the island, and each fighter's clips are parsed once and shared by every body of
+  his kind.
+- **The game's code grows by 0.08 MB.**
+- **The whole web build grows from 23.16 MB to 23.91 MB.**
 
 ---
 
 ## Regression test results
 
-_Being run on the final 0.25.0 build: the results follow with the release commit._ <!-- TEST_RESULTS -->
+Everything below ran on the build in this commit. The in-game checks ran in headless desktop Chromium with SwiftShader
+(software rendering) at 640×360. The game's own code was stepped frame by frame at 60 frames a second, and each place
+was reached with the traversal's teleport (`__game.trav.teleport`). At Ta-Koro's moat he first stands on its bank, as a
+player who walked there would have (see "Test hooks" under "Debug visualization").
+
+### Unit tests
+
+`npm test`: **687 tests, 687 pass, 0 fail.** 75 of them are the traversal's (`tests/unit/traversal/`):
+
+| File | Tests | What they hold |
+|---|---|---|
+| `clips.test.mjs` | 6 | Root curves read and inverted; every clip the controller plays is in each fighter's library; clip lengths match their events; the hang and the pull-up put the ledge where each fighter's hands are. |
+| `locomotion.test.mjs` | 10 | Walk, run and sprint speeds per fighter; the dead zone; SPRINT on and off; jumps; the landing chosen by the impact; fall damage from its threshold, capped; the body handed back to his own moves in a fight. |
+| `routes.test.mjs` | 11 | The registry: blocks are solid and standable; faces and ledges are registered and found only in front of the body, within reach and within the height window; ladders at their foot and top; a query reads only the cells around the body; the island's three courses and the vine ladder. |
+| `probes.test.mjs` | 10 | The VAULT probe (vault, jump over, refusals for too tall, too deep, too low, out of reach, lava or deep water beyond, side-on); the dive plan; the roll's room; the way out of the water; the slope. |
+| `climbing.test.mjs` | 5 | Climb, hang and pull up; walking into a wall never climbs it; CLIMB catches a ledge in a fall; the vine ladder; CLIMB under a leaning ladder. |
+| `moves.test.mjs` | 5 | VAULT over a box; a low box jumped; a tall one refused; steep ground slid down (capped) into a run; gentle ground not slid. |
+| `water.test.mjs` | 8 | Swimming with no wall and wading back out, the sword put away; CLIMB lit at a pad and dark at open water; the pull-out with his head kept out of the water; plants near a pad's rim; a post where the pull-up would end; the automatic dive; the feet-first drop; deep water in a fight. |
+| `lava.test.mjs` | 11 | The burn per fighter (Super Tahu immune, Dreadnought 0.7×), in ticks; the slow; walking out; stepping out onto a level bank; a fall held up at the sink depth; the deep-lava and trapped rules; creeping along a bank too steep to climb; wading back and forth never counts as trapped; no fight raised. |
+| `mode-switch.test.mjs` | 9 | The HUD switch: the engage and disengage distances, the exit delay, defeated enemies, an unseen blow versus the island's own hurt, values never changed, the HUD held while he is down. |
+
+### Location checks
+
+`node tests/integration/traversal/locations.spec.cjs --fighter=<id>` (after `npm run build:web`) runs 20 checks for
+each fighter. The modes listed are the traversal's own record of every mode he went through.
+
+| Check | What it holds | Toaku | Super Tahu | Dreadnought |
+|---|---|---|---|---|
+| `hud-exploring` | Exploring: the stick, JUMP, SPRINT, CLIMB, VAULT, map and pause shown; none of the fight's; the fight's sets inert | PASS | PASS | PASS |
+| `hud-fight` | A Bohrok 18 m away (within 24 m) brings the fight's HUD up at once; health, meters, cooldowns kept | PASS: kept hp 320, meter 40.08, kick cooldown 1.17 s | PASS: kept hp 272, meter 40.05, kick cooldown 1.17 s | PASS: kept hp 480, meter 40.00, kick cooldown 1.17 s |
+| `hud-back` | No enemy near: the exploration HUD back after 4 s, nothing reset | PASS: back after 4.02 s | PASS: back after 4.02 s | PASS: back after 4.02 s |
+| `hud-hidden` | At each hidden button's place the page hits something else, both ways round | PASS: 4 + 9 places | PASS: 4 + 5 places | PASS: 4 + 6 places |
+| `hud-touch` | A real touch on JUMP jumps; touches where the fight's buttons were reach none of them | PASS: up 1.87 m; 9 places, none the fight's | PASS: up 1.69 m; 5 places, none the fight's | PASS: up 1.50 m; 6 places, none the fight's |
+| `ga-koro-swim` | Swims in the deep water between the pads (no wall), hands free | PASS: 6.19 m in 2.5 s, 12.29 m deep | PASS: 6.60 m in 2.5 s, 12.31 m deep | PASS: 5.37 m in 2.5 s, 12.24 m deep |
+| `ga-koro-dive` | Runs off a pad: dives in by himself, unhurt; CLIMB at the pad pulls him out onto it | PASS: hp 400 → 400; CLIMB lit after 1.90 s; out: `dive>swim>ease>mantle>ground` | PASS: hp 340 → 340; CLIMB lit after 1.60 s; out: `dive>swim>ease>mantle>ground` | PASS: hp 600 → 600; CLIMB lit after 2.20 s; out: `dive>swim>ease>mantle>ground` |
+| `ta-wahi-lava` | Walks into a lava river: burned by his share, slowed, no fight; walks back out | PASS: 7.50 % in 1.5 s; 3.74 m/s; out after 2.30 s | PASS: 0.00 % in 1.5 s; 6.81 m/s; out after 2.20 s | PASS: 5.25 % in 1.5 s; 3.08 m/s; out after 2.60 s |
+| `ta-koro-moat` | Having stood on its bank, dropped into the moat: held up near its surface; put back on that bank (or, shallow for him, wades out) | PASS: deep for him; put back after 1.87 s, 0.00 m from where he stood; hp 400 → 385 | PASS: deep for him; put back after 1.87 s, 0.00 m from where he stood; hp 340 → 340 | PASS: shallow for him; put back after 5.83 s, 0.17 m from where he stood; hp 600 → 500.25 |
+| `ta-koro-bridge` | The bridge carries him over the moat | PASS: 14.95 m along it, never below 14.05 | PASS: 15.82 m along it, never below 14.05 | PASS: 11.43 m along it, never below 14.05 |
+| `po-wahi-wall` | CLIMB lit before the wall; climbs, hangs, pulls up onto the top | PASS: lit 4.75 m out; top after 6.20 s | PASS: lit 5.25 m out; top after 7.80 s | PASS: lit 4.15 m out; top after 5.50 s |
+| `po-wahi-ledge` | Jumps at the step's ledge: CLIMB in the air catches it; CLIMB pulls him up | PASS: lit 0.45 s after JUMP; up to 26.20 | PASS: lit 0.57 s after JUMP; up to 26.20 | PASS: lit 0.92 s after JUMP; up to 26.20 |
+| `po-wahi-vault` | VAULT: over the 1.4 m box (low enough for Dreadnought to jump over, under `leapMax` H); the 0.8 m box jumped; the 3.2 m one refused | PASS: vault (feet 1.73 m up); leap; tall refused | PASS: vault (feet 1.57 m up); leap; tall refused | PASS: leap (feet 1.76 m up); leap; tall refused |
+| `ko-wahi-wall` | Climbs the ice wall onto its top | PASS: top after 5.40 s | PASS: top after 6.80 s | PASS: top after 4.80 s |
+| `ko-wahi-wall:off` | Walks off its 8 m top: a hard landing | PASS: hard at 19.93 m/s | PASS: hard at 19.93 m/s | PASS: hard at 19.93 m/s |
+| `ko-wahi-slope` | The too-steep slope slid down, capped at 15 m/s, into a run | PASS: slid 70.39 m, at most 15.00 m/s | PASS: slid 70.22 m, at most 15.00 m/s | PASS: slid 67.45 m, at most 15.00 m/s |
+| `le-wahi-wall` | Climbs the mossy wall onto its top | PASS: climbs; top after 5.10 s | PASS: climbs; top after 6.40 s | PASS: jumps to the ledge; top after 2.60 s |
+| `le-wahi-vines` | The vine ladder up onto a Le-Koro platform | PASS: 23.67 m up in 17.50 s | PASS: 23.67 m up in 21.80 s | PASS: 23.67 m up in 16.90 s |
+| `onu-koro-ladder` | A mine ladder up to the terrace; CLIMB still lit from under it at the wall | PASS: lit 1.14 m past its foot; up in 1.70 s | PASS: lit 1.15 m past its foot; up in 2.30 s | PASS: lit 1.14 m past its foot; up in 1.60 s |
+| `page` | No error on the page | PASS | PASS | PASS |
+
+**Toaku 20/20 passed. Super Tahu 20/20 passed. Dreadnought 20/20 passed.**
+
+### Horde and VS Mode
+
+`node tests/integration/traversal/other-modes.spec.cjs` checks that Horde and VS Mode are as they were. It was run on
+this build and on 0.24.0 (`f647a41`):
+
+| Check | 0.25.0 | 0.24.0 |
+|---|---|---|
+| `horde-toaku`, `horde-tahu`, `horde-dreadnought`: in a wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; a touch at PUNCH reaches PUNCH; his punches hurt a Lehvak | PASS | PASS |
+| `island-then-horde`: leaving the island (its exploration HUD up) for a wave brings the fight's HUD back as it was | PASS | FAIL: 0.24.0 has no exploration HUD to leave |
+| `vs-match`: in a VS match the fight's HUD is up and live, no traversal on either fighter; the CPU fights | PASS | PASS |
+| `page`: no error on the page | PASS | FAIL: the space scene's error (below), there since 0.18.0 |
+
+**The same fights, to the hit point.** Stepped through the same frames, a Lehvak's health after his punches is the same on
+both builds: 60 → 48 for Toaku, → 49 for Super Tahu, → 40 for Dreadnought. In VS Mode, after 3 s the player has 356 of
+400 on both.
+
+**The fight's buttons have not moved.** In Horde (each fighter) and in VS Mode, every fight button's rectangle on the
+page is identical on both builds: 29 buttons, the same x, y, width and height.
+
+### What the brief asked to be checked, and where
+
+| The brief | Debug view (F6) | Unit tests | In the game |
+|---|---|---|---|
+| Climbing volumes | Faces: outline, a line every metre, the normal | `routes`, `climbing` | `po-wahi-wall`, `ko-wahi-wall`, `le-wahi-wall` |
+| Ledge anchors | Yellow double line | `routes`, `climbing`, `clips` | `po-wahi-ledge`; every climb ends on its top's height |
+| Mantle trajectories | The 2 s path, yellow | `clips` (the pull-up's root), `water` (the pull-out's depth) | Each climb's `mantle>ground` |
+| Vaultable obstacles | The probe: ray, near and far tops, landing; green or red | `probes`, `moves` | `po-wahi-vault` |
+| Water volumes | Blue marks within 9 m | `water` | `ga-koro-swim` |
+| Diving entry points and trajectories | The dive's edge and entry point; the blue path | `probes`, `water` | `ga-koro-dive` |
+| Character colliders | The circles at his feet and head | `routes` (a block is solid), `water` (never inside a post) | (the collision view, F4) |
+| Ground normals and slope angles | The normal, green or red; the slope in degrees | `probes`, `moves` | `ko-wahi-slope` |
+| Landing velocities | The predicted landing; the last impact | `locomotion` | `ko-wahi-wall:off` |
+| Hazards | Orange marks; the heat | `lava` | `ta-wahi-lava`, `ta-koro-moat`, `ta-koro-bridge` |
+| Traversal and animation states | The mode; the clip with its time and weight | Every test reads the mode sequence; `clips` | Every check prints the modes |
+| HUD states | Which HUD and why | `mode-switch` | `hud-exploring`, `hud-fight`, `hud-back` |
+| Contextual button availability | What CLIMB and VAULT would do | `water`, `climbing`, `probes` | CLIMB lit before each wall, in the air, at the pad, under a ladder; VAULT refused at the tall box |
+| The exploration buttons replace the fight's | | | `hud-exploring`, `island-then-horde` |
+| Hidden buttons take no touch | | | `hud-hidden`, `hud-touch` |
+| A switch resets no health, meter or cooldown | | `mode-switch` | `hud-fight`, `hud-back` |
+
+The evidence pictures are `production/qa/evidence/334` to `340`, and the result logs are 341 to 343.
+
+### What the checks found, all fixed
+
+The fixes in the traversal's code each have a unit test that was run against the unfixed code and failed first.
+The two HUD fixes in `main.js` are held by `hud-exploring` and `hud-fight`.
+
+- **The hidden HUD set is now `inert` as well as hidden:** out of hit-testing and focus whatever its styling.
+  `hud-exploring` reads the flags; `hud-hidden` and `hud-touch` touch where its buttons are.
+- **The fight's HUD came up one frame late** when a fight started while he stood. It now comes up on the frame the
+  traversal hands the body back to his own moves.
+- **Put back on safe ground,** the controller still read the lava he had been taken out of until its next step. It now
+  reads the ground under him at once.
+- **Walked in under a leaning ladder** (Onu-Koro's mine), CLIMB went dark. It stays lit up to the wall the ladder
+  rests on.
+- **Ga-Koro, Dreadnought:** the plants a metre or two in from a pad's rim stopped CLIMB at the pad. The room checked
+  on top is now half his radius (`topRoom`; it was 0.8 of it).
+- **Ga-Koro, Dreadnought:** where a hut's post stood near the spot the pull-up left him, the ground pushed him back
+  over the edge into the water. The spot must now fit his whole body (`endPush`), and if it does not he comes out
+  beside it (`exitSide`).
+- **Ta-Koro's moat, Dreadnought:** the moat is shallow for him, and its outer bank is too steep to climb. Pushing at it,
+  he crept along it at a little over 0.2 m/s: just over the trapped rule's 0.3 m in 1.6 s, so he was never put back
+  and burned with no way out (still in it after 11.7 s, 600 → 358 hp). Making under a quarter of the way the stick asks
+  for now counts as trapped (`trapShare`): he is put back after 5.8 s at 500 hp.
+- **Leaving a match with Super Tahu or Toaku in its first seconds** threw an error on the page: the space scene was
+  freed while three.js was still compiling its shaders. It is now freed once that compile is done. This was there since
+  0.18.0, in Horde and VS Mode, and nothing a player saw.
+
+Five things in the checks themselves were corrected, not the game:
+- The moat is 2.5 m deep, shallow for Dreadnought (deep is over 2.86 m for him), so he wades rather than being put back
+  by the deep rule.
+- The mossy wall's ledge is within Dreadnought's Jump To Hang reach, so he jumps to it rather than climbing the face.
+- Each fighter's fight HUD has its own number of buttons: Super Tahu 5, Dreadnought 6, Toaku 9.
+- **Dropped into Ta-Koro's moat straight from the previous check,** a fighter was put back at the last place he had
+  stood safely before the teleport, as far off as Ga-Koro. A player cannot teleport, so the check now stands him on
+  the moat's bank first, and requires the island to have noted that bank and to put him back on it. Run without that
+  stand, the check fails: Toaku is put back 285.86 m from the bank.
+- **The ladder checks pressed on for a fixed 4 s before their first picture.** On the 3.2 m mine ladder that read as
+  "up in 4.10 s", padded by the wait, and both pictures showed him after he had walked on past its top into the
+  mine's dark. The first picture is now taken halfway up, or as he pulls up, and the time is his own: 1.70 s for
+  Toaku, 2.30 s for Super Tahu, 1.60 s for Dreadnought. The pictures also wait for the cut that hides a put-back to
+  fade. It fades on the page's clock, not the game's stepped one.
