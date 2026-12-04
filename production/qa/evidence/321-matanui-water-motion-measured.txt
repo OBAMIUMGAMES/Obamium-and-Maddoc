@@ -1,0 +1,31 @@
+MATA NUI - how much the water moves, 0.23.0 and 0.24.0 (post-alpha fixes, item 2). The built game in headless Chromium (SwiftShader), 780 x 360;
+at each place the camera is settled behind the fighter, the fighter hidden, the lamps' flicker held still; two frames 0.4 s apart (24 ticks of
+1/60 s) from that one camera, the same camera in both builds (0.24.0's, handed to the 0.23.0 run). The water's pixels: those that change when
+the sea and fresh water alone are not drawn, at the same moment (0.24.0's mask, used for both). Per place: the water's pixels, then for each
+build the mean change of a pixel (levels of 255, the mean of R, G, B) and the share changing by more than 6 levels, over the water and over
+the rest of the picture. Scripts: the session's watershots2.cjs and watermetrics.py (scratch tools; the pictures are evidence 318).
+Onu-Koro's stream (1170 x 540, its own capture with the same method; evidence 320): 0.23.0 0.9 % of its 30 437 pixels changed (mean 0.25),
+0.24.0 9.4 % (mean 2.87); the rest of the picture 0 % in both. Its pattern's correlation between the frames: 0.983 before, 0.953 after.
+
+| Place | water pixels | 0.23.0: water mean / changed | rest mean / changed | 0.24.0: water mean / changed | rest mean / changed |
+|---|---|---|---|---|---|
+| The sea, from Ta-Wahi's shore | 123650 | 0.66 / 0.7 % | 0.03 / 0.02 % | 3.55 / 18.5 % | 0.03 / 0.02 % |
+| Naho Falls and its pool | 196528 | 6.14 / 27.5 % | 0.01 / 0.04 % | 10.04 / 47.7 % | 0.07 / 0.1 % |
+| A river's steepest stretch (white water) | 115205 | 52.35 / 69.9 % | 0.03 / 0.09 % | 50.29 / 74.9 % | 0.05 / 0.15 % |
+| Ga-Koro's lake | 110188 | 2.6 / 10.8 % | 0.05 / 0.09 % | 8.46 / 39.8 % | 0.05 / 0.09 % |
+
+A river after half an hour (evidence 319): the water's shader clock set to 1 s and to 1 800 s from the river's camera above. 0.23.0 moved the
+pattern by flow x time, so where the flow differs from place to place it shears: at 1 800 s the river is fine stripes. 0.24.0 carries two
+copies of the pattern, each laid down again while the other is at its full (CONFIG.map.water anim.flow): at 1 800 s it looks as at 1 s.
+
+--- the capture's own lines (0.24.0, then 0.23.0 from 0.24.0's cameras; threshold there 4 levels) ---
+{"shot":"sea","at":[936,0.2,-135],"waterMeshesHidden":35,"water":{"pixels":123650,"meanChange":3.55,"changedShare":0.2877},"rest":{"pixels":157150,"meanChange":0.03,"changedShare":0.0002}}
+{"shot":"naho","at":[285,-0.87,-601],"waterMeshesHidden":35,"water":{"pixels":196528,"meanChange":10.04,"changedShare":0.6},"rest":{"pixels":84272,"meanChange":0.07,"changedShare":0.0034}}
+{"shot":"river","at":[-741,7.68,279],"waterMeshesHidden":35,"water":{"pixels":115205,"meanChange":50.29,"changedShare":0.7922},"rest":{"pixels":165595,"meanChange":0.05,"changedShare":0.0026}}
+{"shot":"ga-lake","at":[521.41,0.6,-638.59],"waterMeshesHidden":35,"water":{"pixels":110188,"meanChange":8.46,"changedShare":0.5123},"rest":{"pixels":170612,"meanChange":0.05,"changedShare":0.001}}
+{"build":"dist","size":"780x360","poses":"<scratch>/wf/after-poses.json","errors":[]}
+{"shot":"sea","at":[936,0.2,-135],"waterMeshesHidden":35,"water":{"pixels":123650,"meanChange":0.66,"changedShare":0.0302},"rest":{"pixels":157150,"meanChange":0.03,"changedShare":0.0002}}
+{"shot":"naho","at":[285,-0.87,-601],"waterMeshesHidden":35,"water":{"pixels":196528,"meanChange":6.14,"changedShare":0.3808},"rest":{"pixels":84272,"meanChange":0.01,"changedShare":0.0004}}
+{"shot":"river","at":[-741,7.68,279],"waterMeshesHidden":35,"water":{"pixels":115205,"meanChange":52.35,"changedShare":0.7453},"rest":{"pixels":165595,"meanChange":0.03,"changedShare":0.0009}}
+{"shot":"ga-lake","at":[521.41,0.6,-638.59],"waterMeshesHidden":35,"water":{"pixels":110188,"meanChange":2.6,"changedShare":0.2022},"rest":{"pixels":170612,"meanChange":0.05,"changedShare":0.001}}
+{"build":"<scratch>/dist-before","size":"780x360","poses":"<scratch>/wf/after-poses.json","errors":[]}

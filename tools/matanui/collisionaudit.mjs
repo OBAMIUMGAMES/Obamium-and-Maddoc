@@ -126,7 +126,9 @@ function main() {
     const badSolids = solids.filter((o) => o.open);
     console.log(`  solid things: ${solids.length} walked round, ${badSolids.length} stand off what is drawn by more than ${AUDIT.tol} m somewhere`);
     for (const o of badSolids.sort((p, q) => q.open - p.open).slice(0, LIST)) {
-      const k = o.obstacle, size = k.shape === 'circle' ? `r ${f2(k.r)}` : `${f2(k.hx * 2)} x ${f2(k.hz * 2)}`;
+      const k = o.obstacle, size = k.shape === 'circle' ? `r ${f2(k.r)}`
+        : k.shape === 'poly' ? `${f2(Math.max(...k.px) - Math.min(...k.px))} x ${f2(Math.max(...k.pz) - Math.min(...k.pz))}`   // (its outline's extent)
+          : `${f2(k.hx * 2)} x ${f2(k.hz * 2)}`;
       console.log(`    ${label(k).padEnd(34)} ${k.shape.padEnd(6)} ${size.padEnd(12)} at (${f1(k.x)}, ${f1(k.z)}): ${o.open} of ${o.n} samples open, widest ${f2(o.worst)} m${o.at ? ` at (${f1(o.at[0])}, ${f1(o.at[1])}) feet ${f2(o.at[2])}` : ''}`);
     }
     report.sites.push({

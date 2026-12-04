@@ -3,6 +3,7 @@
 // game, with the developer collision view on (world/collisionView.js).
 //
 //   node tools/matanui/walkshots.cjs [--fighters=toaku,tahu,dreadnought] [--shots=dir] [--size=1170x540] [--dist=dist]
+//                                    [--only=shots]
 //
 // For each fighter, with the game's own input and chase camera (headless Chromium, software rendering):
 //   walks     straight from one floor to the next along a walkway or bridge: how far it got of the way, where it
@@ -12,7 +13,8 @@
 //             middle (about nothing when it stands at the floor's own end, more when something solid held it
 //             short), and why the next step is refused (ground.whyBarred). That floor against what is drawn is
 //             the audit's to measure (tools/matanui/collisionaudit.mjs); the pictures show the two together.
-// One line of JSON per walk and per edge; --shots: a picture at each named place with the collision view on.
+// One line of JSON per walk and per edge; --shots: a picture at each named place with the collision view on
+// (--only=shots: the pictures alone, no walks).
 // Observations: it prints and judges nothing (tests/integration/world/collision.spec.mjs judges the island).
 const { chromium } = require('playwright');
 const path = require('path');
@@ -99,8 +101,10 @@ const SHOTS = [
       return out;
     }, { spec, tmax: spec.to ? 1200 : 400 });
 
-    for (const s of WALKS) console.log(JSON.stringify({ fighter: who, radius, walk: s.name, ...(await walk(s)) }));
-    for (const s of EDGES) console.log(JSON.stringify({ fighter: who, radius, edge: s.name, ...(await walk(s)) }));
+    if (flags.only !== 'shots') {
+      for (const s of WALKS) console.log(JSON.stringify({ fighter: who, radius, walk: s.name, ...(await walk(s)) }));
+      for (const s of EDGES) console.log(JSON.stringify({ fighter: who, radius, edge: s.name, ...(await walk(s)) }));
+    }
 
     if (flags.shots) {
       for (const s of SHOTS) {
