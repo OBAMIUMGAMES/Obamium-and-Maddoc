@@ -157,7 +157,12 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}: ${what} - ${numbers}`);
   };
   // (a software-rendered frame of the forest can take a while: a generous timeout)
-  const shot = async (name, moment) => { if (shots) await page.screenshot({ path: path.join(shots, `${fighter}-${name}-${moment}.png`), timeout: 180000 }); };
+  const shot = async (name, moment) => {
+    if (!shots) return;
+    // (the cut that hides a put-back fades on the page's clock, not the game's stepped one: let it end first)
+    await page.evaluate(() => { const c = document.getElementById('cut'); return c ? Promise.all(c.getAnimations().map((a) => a.finished)) : null; });
+    await page.screenshot({ path: path.join(shots, `${fighter}-${name}-${moment}.png`), timeout: 180000 });
+  };
   const f2 = (v) => (typeof v === 'number' ? v.toFixed(2) : String(v));
   const trailOf = (r) => r.state.trail.join('>');
   const fresh = async () => {   // health back to full between places (a burn at one place is not the next one's)
@@ -555,7 +560,10 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     // (how far past the ladder's foot he stands, along the way it faces)
     const past = under && lad ? (under.state.pos.x - lad.foot.x) * lad.fx + (under.state.pos.z - lad.foot.z) * lad.fz : 0;
     const underOk = !walkIn || (under.state.avail.climb && past > 0.3 && Math.hypot(under.state.pos.x - under.x0, under.state.pos.z - under.z0) < 3.5);
-    const up = await tv.run({ frames: 240, stick: 1, aim: s0.facing, press: { climb: true } });
+    // (up to half its height, or off it already - a tall body on a short ladder pulls up sooner: the picture of him
+    // on it, and the time to the top his own, not a fixed stretch)
+    const half = lad ? `(s.mode === "ladder" && s.pos.y > ${lad.foot.y + (lad.exit.y - lad.foot.y) / 2}) || (s.trail.includes("ladder") && s.mode !== "ladder")` : undefined;
+    const up = await tv.run({ frames: half ? 1800 : 240, stick: 1, aim: s0.facing, press: { climb: true }, until: half });
     await shot(name, 'climbing');
     const top = await tv.run({ frames: 3600, stick: 1, aim: s0.facing, until: 's.mode === "ground" && s.onGround && p.trav.t > 0.2' });
     await shot(name, 'top');

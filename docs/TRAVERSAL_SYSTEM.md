@@ -613,6 +613,8 @@ Permanent routes are meant to live in the improved rock formations. **Do not mar
   Elsewhere the deep-lava or trapped rule puts him back where he last stood safely (see "Water and hazards"). The
   recovery is a cut, not an animation.
 - **Ladders** use the wall-climb clips on the ladder's plane. They read as climbing, but the hands do not grip rungs.
+- **Onu-Koro's mine is dark away from its lamps.** Walking on from the top of a mine ladder towards the rock, a fighter
+  can be hard to make out. This is the cave's lighting, not the traversal's.
 - **Stairs** are taken with the walk and the run. The pack's stair clips are not used.
 - **Fall damage while exploring.** One fall takes at most 60 % of full health, so a single fall from full health never
   ends the journey. Several falls, or long enough in lava, can: when his health runs out, it is the normal defeat.
