@@ -848,9 +848,13 @@ export const CONFIG = {
     // fourth to `far[0]` m; from there to `far[1]` m no tree by itself but one `sheet` a block over its trees (a
     // grid of `cell` m raised to the crowns: `edge` of a tree's height at its crown's rim; the points `jitter` of
     // a cell off the grid; `skirt`: how dark the sheet is where it comes down to the ground). Blocks are kept
-    // until `keep` x their ring's reach away; a thing is drawn as far as `reach` m per metre of span; rings
-    // overlap by `overlap` m and their edges are dithered over `band` m; lit once, as the scene's lights would
-    // light them where they stand, times `farLight` [sky and ground, sun].
+    // until `keep` x their ring's reach away; a thing is drawn as far as `reach` m per metre of span (a plant
+    // `fade.plantReach`); lit once, as the scene's lights would light them where they stand, times `farLight`
+    // [sky and ground, sun]. `fade`: every change of level is a dithered crossfade by the thing's own distance
+    // (propsData.js fadeEdges): `band` [width as a share of the distance, at least, at most] m; the edges in
+    // steps of `unit` m. Every instance that can throw a shadow into the sun's shadow map casts one, whichever way
+    // the camera faces. The rings are built toward where the viewer will be `lead` [s ahead, at most m, the fastest
+    // m/s that counts as moving] and for at most `buildMs` ms a frame (always one block when one is wanted).
     // Trunks and rocks within `solid` m stop bodies. `stoneTile`: metres per repeat of
     // a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
     // a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the ground
@@ -861,7 +865,8 @@ export const CONFIG = {
     props: {
       detail: { fine: [1.5, 10, 36], near: [6, 60, 240] },
       wedge: 25, always: 36, refresh: 6,
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, overlap: 10, band: [12, 18], farLight: [1, 1],
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, farLight: [1, 1],
+      fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown', 'basalt'],

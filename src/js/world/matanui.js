@@ -89,7 +89,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     };
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : () => 0;
     props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun: meta.sun, cfg: cfg.props,
-      air, canopyAt, canopyShade: canopy ? canopy.shade : 0 });
+      air, canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half });
     group.add(props.group);
   }
 

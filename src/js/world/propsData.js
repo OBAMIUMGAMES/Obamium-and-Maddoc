@@ -87,30 +87,45 @@ function blockDistance2(store, block, i, k, x, z) {
  * @param {number} [inner] where the ring begins, m
  * @returns {[number, number]|null} the block's column and row, or null when the ring is complete
  */
-export function nextBlock(store, block, x, z, reach, has, inner = 0) {
-  const bw = block * store.cell;
-  const i0 = Math.max(0, Math.floor((x - reach - bw - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / block) - 1, Math.floor((x + reach + bw - store.x0) / bw));
-  const k0 = Math.max(0, Math.floor((z - reach - bw - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / block) - 1, Math.floor((z + reach + bw - store.z0) / bw));
+export function nextBlock(store, block, x, z, reach, has, inner = 0, lead = null) {
+  const bw = block * store.cell, lx = lead ? lead.x : x, lz = lead ? lead.z : z;
+  // (with a lead: the blocks about where the viewer is heading count as well, and come first when nearer to it)
+  const i0 = Math.max(0, Math.floor((Math.min(x, lx) - reach - bw - store.x0) / bw)), i1 = Math.min(Math.ceil(store.cols / block) - 1, Math.floor((Math.max(x, lx) + reach + bw - store.x0) / bw));
+  const k0 = Math.max(0, Math.floor((Math.min(z, lz) - reach - bw - store.z0) / bw)), k1 = Math.min(Math.ceil(store.rows / block) - 1, Math.floor((Math.max(z, lz) + reach + bw - store.z0) / bw));
   const near = Math.max(0, inner - bw);
   let want = null, best = (reach + bw) * (reach + bw);
   for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
     if (has(i, k)) continue;
-    const d = blockDistance2(store, block, i, k, x, z);
-    if (d <= best && d >= near * near) { best = d; want = [i, k]; }
+    const d0 = blockDistance2(store, block, i, k, x, z);
+    const d = lead ? Math.min(d0, blockDistance2(store, block, i, k, lx, lz)) : d0;
+    if (d <= best && d0 >= near * near) { best = d; want = [i, k]; }
   }
   return want;
 }
 
 /**
  * Whether a merged ring should drop block (i, k): its centre is more than `keep` m (and a block's width) from
- * (x, z), or, for a ring that begins `inner` m out, well inside that (`slack` m and a block's width nearer).
- * `keep` is wider than the ring's reach, so that a viewer pacing about one spot does not rebuild the rim at each turn.
+ * (x, z) - and from the lead, when one is given - or, for a ring that begins `inner` m out, well inside that
+ * (`slack` m and a block's width nearer). `keep` is wider than the ring's reach, so that a viewer pacing about one
+ * spot does not rebuild the rim at each turn.
  */
-export function blockStale(store, block, i, k, x, z, keep, inner = 0, slack = 0) {
+export function blockStale(store, block, i, k, x, z, keep, inner = 0, slack = 0, lead = null) {
   const bw = block * store.cell, edge = keep + bw, d = blockDistance2(store, block, i, k, x, z);
-  if (d > edge * edge) return true;
+  if (d > edge * edge && (!lead || blockDistance2(store, block, i, k, lead.x, lead.z) > edge * edge)) return true;
   const near = inner - bw - slack;
   return near > 0 && d < near * near;
+}
+
+/**
+ * Where the viewer will be: `ahead` s on at his velocity (vx, vz m/s), no further than `most` m. Blocks are built
+ * toward it first, so that what he runs toward is ready before he gets there.
+ */
+export function leadPoint(x, z, vx, vz, ahead, most, out = { x: 0, z: 0 }) {
+  let dx = vx * ahead, dz = vz * ahead;
+  const l = Math.hypot(dx, dz);
+  if (l > most) { dx *= most / l; dz *= most / l; }
+  out.x = x + dx; out.z = z + dz;
+  return out;
 }
 
 /**
@@ -153,6 +168,66 @@ export function viewWedge(dx, dz, half, always) {
 /** A span is kept in a byte, in steps of this many metres (the merged rings carry it in their vertices). */
 export const SPAN_STEP = 0.25;
 export const spanCode = (span) => Math.max(1, Math.min(255, Math.round(span / SPAN_STEP)));
+/** A span as every rule sees it: stored to its step, so that what is worked out for an instance and for its ring agree. */
+export const quantSpan = (span) => spanCode(span) * SPAN_STEP;
+
+// ---------------------------------------------------------------------------------------------------------------
+// How a thing is drawn at each distance: five representations, one after another, each over a range of distance from
+// the camera, handed over by a dithered crossfade at each edge (no gap, no double drawing):
+//   0 its finest level, as a GPU instance;          1 its middle level, as an instance;
+//   2 its masses, merged into the mid ring;          3 its far level, merged into the far ring;
+//   4 a rock's far level, merged into the horizon ring (a crowned tree's place out there is the horizon's sheet).
+// A thing of span s is drawn as far as `reach` m per metre of s (a plant `plantReach`); a crowned tree to far[0],
+// where the sheet takes over. Every edge is kept to `unit` m, the same number on both sides of it.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** What kind of drawing a model gets: by its class and whether it has a crown (props.models in island.json). */
+export const KIND = { ROCK: 0, TREE: 1, BARE: 2, PLANT: 3 };
+export const kindOf = (def) => (def.class === 'plant' ? KIND.PLANT : def.class === 'rock' ? KIND.ROCK : def.crown > 0 ? KIND.TREE : KIND.BARE);
+
+/** The width of the crossfade at an edge `e` m out: `band` = [fraction of e, at least, at most] m. */
+export const fadeBand = (e, band) => Math.min(band[2], Math.max(band[1], e * band[0]));
+
+/** How far across the crossfade at edge `e` a thing `d` m from the camera is: 0 wholly inside it, 1 wholly past it. */
+export function fadeT(d, e, band) {
+  const w = fadeBand(e, band);
+  return Math.min(1, Math.max(0, (d - e + w / 2) / w));
+}
+
+/**
+ * How much of a representation that runs from edge `ein` to edge `eout` is drawn at `d` m: a pixel shows it when
+ * its dither value n lies in [t(eout), t(ein)) (ein < 0: no inner edge). Two representations that meet at an edge
+ * share it exactly, so the shares of a thing's representations add up to 1 until its last edge.
+ */
+export function fadeShare(d, ein, eout, band) {
+  const tin = ein < 0 ? 1 : fadeT(d, ein, band);
+  return Math.max(0, tin - fadeT(d, eout, band));
+}
+
+/**
+ * The edges of a thing's five representations (metres from the camera): representation r covers [e[r-1], e[r])
+ * (e[-1] = 0); an empty range is one it does not have; its last edge is where it is gone.
+ * @param {number} span m across (the larger of its height and width)
+ * @param {number} kind KIND
+ * @param {{fine:number[], near:number[], mid:number, far:number[], reach:number, plantReach:number, unit:number}} rule
+ *   fine, near: the instance levels' reaches ([m per m of span, at least, at most]); mid, far: where the mid ring
+ *   ends and where the far ring and the horizon end
+ * @param {Float32Array|number[]} [out]
+ */
+export function fadeEdges(span, kind, rule, out = new Float32Array(5)) {
+  const s = quantSpan(span), u = rule.unit, q = (v) => Math.round(v / u) * u;
+  const F = reachOf(s, rule.fine), N = Math.max(F, reachOf(s, rule.near));
+  const mid = Math.max(N, rule.mid), far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
+  // where it is gone, and the last representation it has
+  const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * rule.reach;
+  const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK ? 4 : 3;
+  const nominal = [F, N, mid, far, horizon];
+  for (let r = 0; r < 5; r++) out[r] = q(Math.min(nominal[Math.min(r, last)], gone));
+  return out;
+}
+
+/** Whether a thing whose edges are `e` has representation r (0..4). */
+export const hasRep = (e, r) => e[r] > (r ? e[r - 1] : 0);
 
 /**
  * The most instances of model `model` found in any square of (2 x `cells` + 1) cells a side: how many the near

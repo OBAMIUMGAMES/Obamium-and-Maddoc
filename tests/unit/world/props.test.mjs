@@ -1,7 +1,8 @@
 // What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin } from '../../../src/js/world/propsData.js';
+import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
+  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -254,4 +255,103 @@ test('a ring that begins far out builds no block near the viewer, and drops the 
   const [i, k] = [...have].map((key) => [key % 4096, Math.floor(key / 4096)])[0];
   const cx = store.x0 + (i + 0.5) * bw, cz = store.z0 + (k + 0.5) * bw;
   assert.ok(blockStale(store, block, i, k, cx + 300, cz, keep, inner, slack));
+});
+
+// ---- pop-in (2026-12-04, the first device test): every thing handed from one way of drawing it to the next ----
+// The rule the game is configured with (CONFIG.matanui.props: detail, mid, far, reach, fade).
+const RULE = { fine: [1.5, 10, 36], near: [6, 60, 240], mid: 220, far: [400, 1700], reach: 120, plantReach: 50, unit: 2 };
+const BAND = [0.2, 3, 60];
+const SPANS = { [KIND.ROCK]: [0.6, 1.1, 2.4, 4.2, 6.6, 9.8, 14], [KIND.TREE]: [4.1, 6.7, 8.1, 11.8, 17.6, 25.6, 41.8, 56.4], [KIND.BARE]: [1.0, 3.9, 6.1, 9.5], [KIND.PLANT]: [2.2, 3.1, 3.9, 5.6] };
+
+test('a model is drawn by its kind: rocks, crowned trees, bare trees and plants', () => {
+  assert.equal(kindOf({ class: 'rock', crown: 0 }), KIND.ROCK);
+  assert.equal(kindOf({ class: 'tree', crown: 4.6 }), KIND.TREE);
+  assert.equal(kindOf({ class: 'tree', crown: 0 }), KIND.BARE, 'a charred tree has no crown to raise the horizon sheet');
+  assert.equal(kindOf({ class: 'plant', crown: 0 }), KIND.PLANT);
+});
+
+test('a crossfade is narrow close by and wider far out, within its bounds', () => {
+  assert.equal(fadeBand(10, BAND), 3);
+  assert.equal(fadeBand(60, BAND), 12);
+  assert.equal(fadeBand(1000, BAND), 60);
+  assert.equal(fadeT(54, 60, BAND), 0, 'inside the band\'s near side: not yet faded');
+  assert.equal(fadeT(60, 60, BAND), 0.5);
+  assert.equal(fadeT(66, 60, BAND), 1);
+});
+
+test('the shares of a thing\'s representations add up to one at every distance until it is gone', () => {
+  // (as built first, the rings' dithered edges did not fit together: a tree 215 m out was drawn at about a third of
+  //  its pixels, and a harakeke was simply not drawn beyond 60 m)
+  const e = new Float32Array(5);
+  for (const kind of Object.values(KIND)) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, RULE, e);
+    const last = e[4];
+    for (let d = 0; d <= last + 80; d += 0.5) {
+      let sum = 0;
+      for (let r = 0; r < 5; r++) sum += fadeShare(d, r ? e[r - 1] : -1, e[r], BAND);
+      const want = 1 - fadeT(d, last, BAND);
+      assert.ok(Math.abs(sum - want) < 1e-6, `kind ${kind}, span ${span} m at ${d} m: drawn ${sum.toFixed(3)}, should be ${want.toFixed(3)}`);
+      if (d <= last - fadeBand(last, BAND) / 2) assert.ok(Math.abs(sum - 1) < 1e-6, `kind ${kind}, span ${span} m at ${d} m is not whole`);
+    }
+  }
+});
+
+test('a thing fades away only once it looks small, and a crowned tree is handed to the horizon sheet', () => {
+  const e = new Float32Array(5);
+  // (the angle a thing still covers where its fading begins: about 4 px of a 540-line picture for a rock; a plant,
+  //  of which there are thousands, goes from about 14 px, over a wide band; a bare, charred tree - a trunk under a
+  //  pixel wide out there - goes with the far ring, at 400 m)
+  const most = { [KIND.ROCK]: 1 / 100, [KIND.PLANT]: 1 / 34 };
+  for (const kind of [KIND.ROCK, KIND.PLANT]) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, RULE, e);
+    const start = e[4] - fadeBand(e[4], BAND) / 2;
+    assert.ok(quantSpan(span) / start <= most[kind] + 1e-9, `kind ${kind}, span ${span} m begins to fade at ${start.toFixed(0)} m`);
+  }
+  for (const span of SPANS[KIND.BARE]) {
+    fadeEdges(span, KIND.BARE, RULE, e);
+    const start = e[4] - fadeBand(e[4], BAND) / 2, far = RULE.far[0] - fadeBand(RULE.far[0], BAND) / 2;
+    assert.ok(start >= Math.min(quantSpan(span) * 100, far) - RULE.unit, `a bare tree of ${span} m begins to fade at ${start.toFixed(0)} m`);
+  }
+  for (const span of SPANS[KIND.TREE]) {
+    fadeEdges(span, KIND.TREE, RULE, e);
+    assert.equal(e[3], RULE.far[0], 'its own drawing ends where the sheet begins');
+    assert.equal(e[4], e[3], 'no fifth representation of its own');
+  }
+});
+
+test('the representations follow one another outward, each edge kept to the unit on both sides of it', () => {
+  const e = new Float32Array(5);
+  for (const kind of Object.values(KIND)) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, RULE, e);
+    for (let r = 0; r < 5; r++) {
+      assert.ok(e[r] >= (r ? e[r - 1] : 0), `kind ${kind}, span ${span}: edge ${r} before edge ${r - 1}`);
+      assert.equal(e[r] % RULE.unit, 0);
+    }
+  }
+  // a plant is merged with the mid ring and stops there; a rock goes on into the horizon; a giant skips the mid ring
+  fadeEdges(3.9, KIND.PLANT, RULE, e);
+  assert.ok(hasRep(e, 2) && !hasRep(e, 3) && !hasRep(e, 4), 'a harakeke: instances, then its masses in the mid ring');
+  fadeEdges(9.8, KIND.ROCK, RULE, e);
+  assert.ok(hasRep(e, 3) && hasRep(e, 4) && e[4] > 1000, 'a spire is still drawn a kilometre away');
+  fadeEdges(41.8, KIND.TREE, RULE, e);
+  assert.ok(!hasRep(e, 2) && hasRep(e, 1) && hasRep(e, 3), 'a forest giant goes from its instance straight to the far ring');
+  fadeEdges(0.6, KIND.ROCK, RULE, e);
+  assert.ok(!hasRep(e, 2) && e[4] === e[1], 'a pebble is only ever an instance');
+});
+
+test('the rings build first toward where the viewer is heading, and keep what lies about it', () => {
+  const { store, block } = RING, bw = block * store.cell;
+  const lead = leadPoint(0, 0, 0, 20, 4, 150);
+  assert.deepEqual([lead.x, lead.z], [0, 80], 'four seconds on at 20 m/s');
+  assert.deepEqual(Object.values(leadPoint(0, 0, 0, 400, 4, 150)), [0, 150], 'never further than the most');
+  // a ring built about the viewer: the next block it wants lies ahead of him, not behind
+  const have = new Set();
+  const reach = 300;
+  for (;;) { const want = nextBlock(store, block, 0, 0, reach, (i, k) => have.has(blockKey(i, k))); if (!want) break; have.add(blockKey(want[0], want[1])); }
+  const ahead = nextBlock(store, block, 0, 0, reach, (i, k) => have.has(blockKey(i, k)), 0, { x: 0, z: 150 });
+  assert.ok(ahead, 'with a lead there is more to build');
+  const cz = store.z0 + (ahead[1] + 0.5) * bw;
+  assert.ok(cz > 0, `the first block built with a lead lies ahead (z ${cz.toFixed(0)})`);
+  // a block about the lead is not dropped while the viewer is short of it
+  assert.ok(!blockStale(store, block, ahead[0], ahead[1], 0, 0, reach * 1.25 - 100, 0, 0, { x: 0, z: 150 }));
 });
