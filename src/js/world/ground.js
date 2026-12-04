@@ -77,6 +77,29 @@ export function deckTop(d, x, z) {
   }
 }
 
+/**
+ * Where (x, z) stands to a convex outline (an obstacle of shape 'poly' as addObstacle keeps it): whether inside it,
+ * the nearest point of its edge (x, z) and how far (d), and the outward normal of the side that point is on
+ * (nx, nz). `out` is filled and returned.
+ */
+export function polyNearest(o, x, z, out = { inside: false, d: 0, x: 0, z: 0, nx: 0, nz: 0 }) {
+  const n = o.px.length;
+  let inside = true, best = Infinity;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, ax = o.px[i], az = o.pz[i], ex = o.px[j] - ax, ez = o.pz[j] - az, l = Math.hypot(ex, ez);
+    if (l < 1e-9) continue;
+    const nx = ez / l, nz = -ex / l;                                 // (outward: the corners run counter-clockwise)
+    if ((x - ax) * nx + (z - az) * nz > 0) inside = false;
+    let t = ((x - ax) * ex + (z - az) * ez) / (l * l);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + ex * t, qz = az + ez * t, d = Math.hypot(x - qx, z - qz);
+    if (d < best) { best = d; out.x = qx; out.z = qz; out.nx = nx; out.nz = nz; }
+  }
+  out.inside = inside;
+  out.d = best;
+  return out;
+}
+
 export class Ground {
   /**
    * @param {{field:import('./heightfield.js').Heightfield, fluid:Uint8Array, fluidLevel:Float32Array}} world decodeWorld()'s result
@@ -100,6 +123,7 @@ export class Ground {
     this.deckCells = new Array(this.cols * this.rows);
     this.obstacleCells = new Array(this.cols * this.rows);
     this._g = { x: 0, z: 0 };
+    this._near = { inside: false, d: 0, x: 0, z: 0, nx: 0, nz: 0 };
     this._f = { kind: 0, level: 0, depth: 0 };
     this._f2 = { kind: 0, level: 0, depth: 0 };
   }
@@ -179,6 +203,8 @@ export class Ground {
    * Something bodies walk around.
    *   { shape: 'circle', x, z, r }
    *   { shape: 'box', x, z, hx, hz, yaw }
+   *   { shape: 'poly', points: [[x, z], ...] }   a convex outline, either way round (a hut as it is drawn at a body's
+   *                                              height: tools/matanui/09_structures.py fits it to its model)
    * `y0`, `y1`: it only stops bodies whose feet are between them (default: all); `top`: its top (the camera stays
    * out of anything taller than its line of sight; default y1).
    */
@@ -187,7 +213,21 @@ export class Ground {
     if (k.top === undefined) k.top = k.y1;
     let r;
     if (k.shape === 'circle') r = k.r;
-    else if (k.shape === 'box') { k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); r = Math.hypot(k.hx, k.hz); } else throw new Error(`obstacle shape ${k.shape}`);
+    else if (k.shape === 'box') { k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); r = Math.hypot(k.hx, k.hz); }
+    else if (k.shape === 'poly') {
+      // its middle (the index's centre), its reach from it, and its corners turned one way round (counter-clockwise
+      // seen from above, +x east and +z south: then every side's outward normal is (dz, -dx) of its run)
+      const p = k.points;
+      if (!p || p.length < 3) throw new Error('a poly obstacle needs three corners');
+      let area = 0;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) area += p[j][0] * p[i][1] - p[i][0] * p[j][1];
+      const pts = area > 0 ? p.slice() : p.slice().reverse();
+      k.px = Float64Array.from(pts, (q) => q[0]); k.pz = Float64Array.from(pts, (q) => q[1]);
+      k.x = k.px.reduce((t, v) => t + v, 0) / pts.length; k.z = k.pz.reduce((t, v) => t + v, 0) / pts.length;
+      r = 0;
+      for (let i = 0; i < pts.length; i++) r = Math.max(r, Math.hypot(k.px[i] - k.x, k.pz[i] - k.z));
+      k.reach = r;
+    } else throw new Error(`obstacle shape ${k.shape}`);
     this.obstacles.push(k);
     // (indexed with a margin, so a body's own radius never has to widen the search)
     const m = 3;
@@ -301,24 +341,32 @@ export class Ground {
   slope(x, z) { return this.field.steepness(x, z, this.c.span); }
 
   /** Whether a body may not step from (px, pz) to (x, z), its feet at y. */
-  barred(px, pz, x, z, y) {
-    if (!this.field.inside(x, z)) return true;
+  barred(px, pz, x, z, y) { return this.whyBarred(px, pz, x, z, y) !== null; }
+
+  /**
+   * Why a body may not step from (px, pz) to (x, z), its feet at y, or null when it may: 'outside' (off the
+   * island's grid), 'wall' (the ground there is more than a step higher), 'side' (the side of a deck too high to
+   * step onto and too low to pass under), 'fluid' (deeper water or lava), 'rail' (over a railed deck's edge, a
+   * drop). The collision audit (collisionAudit.js) sets each against what is drawn.
+   */
+  whyBarred(px, pz, x, z, y) {
+    if (!this.field.inside(x, z)) return 'outside';
     const h1 = this.height(x, z, y);
-    if (h1 > y + this.c.stepUp) return true;                         // a wall
+    if (h1 > y + this.c.stepUp) return 'wall';
     const cell = this._cell(this.deckCells, x, z);
     if (cell) {
       // the side of a deck too high to step onto, unless the body passes under it
       for (let i = 0; i < cell.length; i++) {
         if (cell[i].under) continue;                                 // (a cave's floor is no side to anything)
         const t = deckTop(cell[i], x, z);
-        if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return true;
+        if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return 'side';
       }
     }
     const over = this._excess(x, z, y);
-    if (over > 0 && over >= this._excess(px, pz, y)) return true;     // deeper water, lava (moving out of it is allowed)
+    if (over > 0 && over >= this._excess(px, pz, y)) return 'fluid';  // deeper water, lava (moving out of it is allowed)
     const d = this.deckUnder(px, pz, y);
-    if (d && d.rail && h1 < y - this.c.stepDown) return true;         // a railed edge
-    return false;
+    if (d && d.rail && h1 < y - this.c.stepDown) return 'rail';       // a railed edge
+    return null;
   }
 
   /** Push (x, z) out of the obstacles around it; `out`: [x, z]. */
@@ -335,6 +383,12 @@ export class Ground {
             if (d2 >= min * min) continue;
             const d = Math.sqrt(d2);
             if (d < 1e-6) { x = o.x + min; } else { x = o.x + (dx / d) * min; z = o.z + (dz / d) * min; }
+            moved = true;
+          } else if (o.shape === 'poly') {
+            const q = polyNearest(o, x, z, this._near);
+            if (!q.inside && q.d >= radius) continue;
+            if (q.inside) { x = q.x + q.nx * radius; z = q.z + q.nz * radius; }        // (out through the nearest side)
+            else { x = q.x + ((x - q.x) / q.d) * radius; z = q.z + ((z - q.z) / q.d) * radius; }
             moved = true;
           } else {
             const dx = x - o.x, dz = z - o.z;
@@ -412,7 +466,8 @@ export class Ground {
     if (cell) {
       for (const o of cell) {
         if (h >= o.y1 || h + 2 < o.y0) continue;
-        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r + radius) return false; } else {
+        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r + radius) return false; }
+        else if (o.shape === 'poly') { const q = polyNearest(o, x, z, this._near); if (q.inside || q.d < radius) return false; } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
           if (Math.abs(lx) < o.hx + radius && Math.abs(lz) < o.hz + radius) return false;
         }
@@ -431,7 +486,8 @@ export class Ground {
     if (cell) {
       for (const o of cell) {
         if (o.top <= top || (y !== undefined && o.y0 > y)) continue;
-        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; } else {
+        if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; }
+        else if (o.shape === 'poly') { if (polyNearest(o, x, z, this._near).inside) top = o.top; } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
           if (Math.abs(lx) < o.hx && Math.abs(lz) < o.hz) top = o.top;
         }
