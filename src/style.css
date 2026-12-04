@@ -905,3 +905,6 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
 
 /* the developer performance overlay (src/js/perfOverlay.js): off unless turned on in the pause menu */
 #perf-overlay { position: fixed; left: 4px; top: 21%; z-index: 9000; pointer-events: none; white-space: pre; font: 600 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .62); padding: 4px 7px; border-left: 2px solid #7dff6a; letter-spacing: .3px; }
+#collision-legend { position: fixed; right: 4px; top: 21%; z-index: 9000; pointer-events: none; font: 600 11px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #f2f2f2; background: rgba(0, 0, 0, .62); padding: 4px 8px; border-right: 2px solid #ff3b30; }
+#collision-legend b { display: block; letter-spacing: .4px; margin-bottom: 2px; }
+#collision-legend i { display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; vertical-align: middle; }

@@ -805,6 +805,9 @@ export const CONFIG = {
       sheet: { size: 512, cols: 7, count: 17, gutter: 8 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
+    // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
+    // goes before they are worked out again, a body's height they rise to, a rail's height, the water's sample spacing
+    collisionView: { reach: 30, rebuild: 4, level: 1.0, band: 1.8, rail: 0.9, cell: 1.0, levels: 8 },
     // the gameplay camera on open ground: its line of sight runs from `eye` m above the fighter's feet to `top` m
     // above them at the arm's end, and may dip `slack` m into the ground before the arm shortens; the camera
     // keeps `margin` m above ground and water; `clearance`: how far above the viewer a surface still counts as

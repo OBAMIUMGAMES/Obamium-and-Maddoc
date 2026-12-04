@@ -59,6 +59,7 @@ import { createUltimateKit, arenaBounds } from './ultimate/hostKit.js';
 import { registerCineFx } from './ultimate/cineFx.js';
 import { registerGalaxyFx } from './ultimate/galaxyFx.js';
 import { createPerfOverlay } from './perfOverlay.js';
+import { createCollisionView } from './world/collisionView.js';
 import { useArmMesh } from './energyArms.js';
 import { buildPlanetScene } from './ultimate/planetScene.js';
 import { registerSpaceVictory } from './ultimate/spaceVictory.js';
@@ -1423,6 +1424,11 @@ const perf = createPerfOverlay({ store: journeyStore(), renderer });
 const perfLabel = () => { $('#btn-perf').textContent = perf.on ? 'PERF: ON' : 'PERF: OFF'; };
 tap('#btn-perf', () => { perf.toggle(); perfLabel(); });
 perfLabel();
+// the developer collision view (world/collisionView.js): the pause menu's COLLISION, or F4; off at every start
+const colView = createCollisionView({ scene, cfg: cfg.matanui.collisionView });
+const colLabel = () => { $('#btn-col').textContent = colView.on ? 'COLLISION: ON' : 'COLLISION: OFF'; };
+tap('#btn-col', () => { colView.toggle(); colLabel(); });
+colLabel();
 
 // ---------- the island's map (src/js/world/worldMap.js): the game holds still while it is open ----------
 const worldMap = createWorldMap({ root: $('#world-map'), cfg: cfg.matanui.map });
@@ -1636,6 +1642,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (G.mode === 'vs') { vsMode.key(e.code); return; }
   if (e.code === 'F3') { e.preventDefault(); perf.toggle(); perfLabel(); return; }
+  if (e.code === 'F4') { e.preventDefault(); colView.toggle(); colLabel(); return; }
   if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
   if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -1952,6 +1959,7 @@ function frame(now) {
 function renderFrame() {
   const v = ultimates.view();
   if (!v && G.map && G.map.beforeRender) G.map.beforeRender(camera);
+  if (colView.on) colView.update(!v && G.map && G.map.openWorld && G.player ? G.map.ground : null, G.player && G.player.pos);
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
   perf.drew();
   if (ultimates.active) ultimates.postRender(renderer);
@@ -2072,6 +2080,8 @@ window.__game = {
   manual: false,
   /** The developer performance overlay (perfOverlay.js). */
   perf,
+  /** The developer collision view (world/collisionView.js). */
+  collisionView: colView,
   /** The island's map screen (tests). */
   worldMap, openMap, closeMap,
   get ready() { return assetsReady; },
