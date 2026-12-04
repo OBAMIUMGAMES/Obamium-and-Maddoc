@@ -79,6 +79,8 @@ export class Fighter {
     // status effects from Bohrok specials (see tickStatus)
     this.slowT = 0; this.slowMul = 1; this.slowKind = null;
     this.dots = null; this.dotAcc = 0;
+    /** Ground rules lifted for this body's moves (map.resolve's `rules`; the open world's traversal sets them). */
+    this.moveRules = null;
   }
   setState(s) { this.state = s; this.stateT = 0; }
 
@@ -131,7 +133,8 @@ export class Fighter {
     const ground0 = map.groundHeight(px, pz, y0);
     this.vel.y -= g * dt;
     const mm = this.slowT > 0 ? this.slowMul : 1; // slowed (ice, stagger): covers less ground
-    const [nx, nz] = map.resolve(px, pz, px + this.vel.x * dt * mm, pz + this.vel.z * dt * mm, this.radius, this.pos.y, ground0);
+    // (`moveRules`: the open world's traversal lifts some of the ground's rules for him - src/js/traversal/)
+    const [nx, nz] = map.resolve(px, pz, px + this.vel.x * dt * mm, pz + this.vel.z * dt * mm, this.radius, this.pos.y, ground0, this.moveRules);
     this.pos.x = nx; this.pos.z = nz;
     this.pos.y += this.vel.y * dt;
     const gy = map.groundHeight(nx, nz, Math.max(y0, this.pos.y)); // (from where he was: a fast fall does not pass a deck)

@@ -321,6 +321,13 @@ export function createAudio() {
     /** Heavy footstep; k = 0 (walk) .. 1 (sprint). */
     step(k = 0.5) { tone('sine', 62 + Math.random() * 14, 32, 0.1 + k * 0.08, 0.18 + k * 0.32); noise(0.07, 320, 0.7, 0.06 + k * 0.12, 'lowpass'); },
     land() { tone('sine', 90, 40, 0.15, 0.5); noise(0.15, 400, 0.6, 0.3, 'lowpass'); },
+    // TRAVERSAL (src/js/traversal/): water taken by a body (k: 0 a step, 1 a dive or a long fall), a hand closing on
+    // a ledge or a rung, lava hissing round the feet, a heavy landing's scrape, a stroke through the water
+    splash(k = 0.5) { noise(0.25 + k * 0.35, 900 + k * 500, 0.6, 0.25 + k * 0.45); noise(0.18 + k * 0.2, 320, 0.7, 0.15 + k * 0.3, 'lowpass'); if (k > 0.6) tone('sine', 140, 60, 0.2, 0.25); },
+    grip() { noise(0.05, 1800, 1.2, 0.22); tone('sine', 180, 120, 0.06, 0.12); },
+    sizzle() { noise(0.35, 4200, 0.9, 0.12); noise(0.25, 900, 0.5, 0.08, 'lowpass'); },
+    scrape() { noise(0.22, 1400, 0.8, 0.16); },
+    stroke() { noise(0.18, 700, 0.5, 0.07); },
     slam() { tone('sine', 80, 30, 0.45, 1); noise(0.4, 300, 0.5, 0.8, 'lowpass'); },
     explode() { noise(0.5, 600, 0.4, 0.8, 'lowpass'); tone('triangle', 120, 30, 0.4, 0.5); },
     hurt() { tone('sawtooth', 220, 90, 0.18, 0.25); noise(0.1, 1500, 1, 0.3); },

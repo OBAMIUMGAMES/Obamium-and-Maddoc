@@ -176,7 +176,8 @@ export function buildMataNui(world, cfg, assets = {}) {
     groundHeight: (x, z, y) => ground.height(x, z, y),
     /** What the ground is made of (src/js/groundImpact.js): by its material at the nearest height sample. */
     surfaceAt(x, z) { return world.field.inside(x, z) ? cfg.surfaces[world.mat[world.field.index(x, z)]] || 'sand' : 'sand'; },
-    resolve: (px, pz, nx, nz, radius, y, ground0) => ground.resolve(px, pz, nx, nz, radius, y, ground0),
+    /** Where a body moving from (px, pz) toward (nx, nz) ends up (ground.js resolve; `rules`: the traversal's). */
+    resolve: (px, pz, nx, nz, radius, y, ground0, rules) => ground.resolve(px, pz, nx, nz, radius, y, ground0, rules),
     waypoint: (from, to) => to,
     /** Two bodies can reach each other: on ground that differs by no more than a walkable slope between them. */
     sameLevel(a, b) {
@@ -272,10 +273,12 @@ export function buildMataNui(world, cfg, assets = {}) {
     },
     /**
      * Whether a body at `pos` is somewhere it cannot be: in fluid deeper than it may wade (thrown, knocked or
-     * carried there), or off the world.
+     * carried there), or off the world. `fluids` false: a body that swims and is brought out of lava by its own
+     * traversal (src/js/traversal/) - only off the world is lost.
      */
-    lost(pos) {
+    lost(pos, fluids = true) {
       if (!world.field.inside(pos.x, pos.z)) return true;
+      if (!fluids) return false;
       if (pos.y > ground.height(pos.x, pos.z, pos.y) + 0.5) return false;       // still in the air
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;

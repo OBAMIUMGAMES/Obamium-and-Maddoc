@@ -946,7 +946,7 @@ export class Dreadnought extends ClipFighter {
    */
   footfalls(world) {
     const armed = !!this.weapon, F = armed ? this.cfg.sword.locomotion.footfalls : this.cfg.locomotion.footfalls, A = this.inst.actions;
-    const moving = this.state === 'idle' && this.onGround && this.alive;
+    const moving = (this.state === 'idle' || (this.trav && this.trav.onFoot())) && this.onGround && this.alive;
     for (const gait of ['Walk', 'Run']) {
       const ch = armed ? `GS${gait}` : gait; // (armed: the captured gait's own heel strikes)
       const t = A[ch].time, prev = this.footT[ch];
@@ -1641,7 +1641,7 @@ export class Dreadnought extends ClipFighter {
     if (this.cineAuraFlash > 0) { this.cineAuraFlash = Math.max(0, this.cineAuraFlash - dt * 1.4); this.auraW = Math.max(this.auraW, this.cineAuraFlash); }
     this.aura.set(this.auraW, this.age);
     if (this.held) this.holdUpdate(dt, world);
-    if (this.weapon) this.weaponUpdate(dt, world);
+    if (this.weapon && !(this.trav && this.trav.handsBusy())) this.weaponUpdate(dt, world);   // (put away while his hands hold on)
     if (this.cineSword) this.cineSwordPose(dt);
     if (this.dropped) this.dropped.update(dt);
     if (this.driver && this.driver.pose && this.state === 'scripted') this.driver.pose(this, dt);

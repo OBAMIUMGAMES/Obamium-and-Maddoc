@@ -344,16 +344,18 @@ export class Ground {
   /** The open ground's slope at (x, z), rise over run. */
   slope(x, z) { return this.field.steepness(x, z, this.c.span); }
 
-  /** Whether a body may not step from (px, pz) to (x, z), its feet at y. */
-  barred(px, pz, x, z, y) { return this.whyBarred(px, pz, x, z, y) !== null; }
+  /** Whether a body may not step from (px, pz) to (x, z), its feet at y (`rules`: see resolve). */
+  barred(px, pz, x, z, y, rules) { return this.whyBarred(px, pz, x, z, y, rules) !== null; }
 
   /**
    * Why a body may not step from (px, pz) to (x, z), its feet at y, or null when it may: 'outside' (off the
    * island's grid), 'wall' (the ground there is more than a step higher), 'side' (the side of a deck too high to
    * step onto and too low to pass under), 'fluid' (deeper water or lava), 'rail' (over a railed deck's edge, a
-   * drop). The collision audit (collisionAudit.js) sets each against what is drawn.
+   * drop). The collision audit (collisionAudit.js) sets each against what is drawn. `rules.fluids`: water and lava
+   * do not bar (a body that swims and wades, and treats lava as a hazard - src/js/traversal/); `rules.overWater`: a
+   * railed edge over deep water does not either (a swimmer may go in off a pad).
    */
-  whyBarred(px, pz, x, z, y) {
+  whyBarred(px, pz, x, z, y, rules) {
     if (!this.field.inside(x, z)) return 'outside';
     const h1 = this.height(x, z, y);
     if (h1 > y + this.c.stepUp) return 'wall';
@@ -366,11 +368,19 @@ export class Ground {
         if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return 'side';
       }
     }
-    const over = this._excess(x, z, y);
-    if (over > 0 && over >= this._excess(px, pz, y)) return 'fluid';  // deeper water, lava (moving out of it is allowed)
+    if (!(rules && rules.fluids)) {
+      const over = this._excess(x, z, y);
+      if (over > 0 && over >= this._excess(px, pz, y)) return 'fluid';  // deeper water, lava (moving out of it is allowed)
+    }
     const d = this.deckUnder(px, pz, y);
-    if (d && d.rail && h1 < y - this.c.stepDown) return 'rail';       // a railed edge
+    if (d && d.rail && h1 < y - this.c.stepDown && !(rules && rules.overWater && this._wet(x, z, y))) return 'rail';  // a railed edge
     return null;
+  }
+
+  /** Whether (x, z) lies over water deeper than a body at y may wade (one that swims may go in). */
+  _wet(x, z, y) {
+    const f = this.fluidAt(x, z, y, this._f2);
+    return (f.kind === FLUID.WATER || f.kind === FLUID.SEA) && f.depth > this.c.wade;
   }
 
   /** Push (x, z) out of the obstacles around it; `out`: [x, z]. */
@@ -427,9 +437,12 @@ export class Ground {
    * @param {number} radius the body's radius
    * @param {number} y its feet
    * @param {number} ground0 the ground under it before the move
+   * @param {{fluids?:boolean, noSlide?:boolean, overWater?:boolean}} [rules] the traversal's (src/js/traversal/):
+   *   `fluids` - water and lava do not bar; `noSlide` - steep ground does not push the body down (its own slide does);
+   *   `overWater` - a railed edge over deep water lets him go in
    * @returns {[number, number]}
    */
-  resolve(px, pz, nx, nz, radius, y, ground0) {
+  resolve(px, pz, nx, nz, radius, y, ground0, rules) {
     const c = this.c;
     let mx = nx - px, mz = nz - pz;
     if (y <= ground0 + 0.25 && !this.deckUnder(px, pz, y)) {
@@ -443,7 +456,7 @@ export class Ground {
           const keep = Math.max(0, Math.min(1, (c.maxClimb - s) / (c.maxClimb - c.slowSlope)));
           mx -= ux * up * (1 - keep); mz -= uz * up * (1 - keep);
         }
-        if (s > c.slideSlope) {
+        if (s > c.slideSlope && !(rules && rules.noSlide)) {
           const v = c.slideSpeed * Math.min(1, (s - c.slideSlope) / 0.5) * this.dt;
           mx -= ux * v; mz -= uz * v;
         }
@@ -451,9 +464,9 @@ export class Ground {
     }
     const out = [px + mx, pz + mz];
     this.pushOut(out[0], out[1], radius, y, out);
-    if (this.barred(px, pz, out[0], out[1], y)) {
-      if (!this.barred(px, pz, out[0], pz, y)) out[1] = pz;
-      else if (!this.barred(px, pz, px, out[1], y)) out[0] = px;
+    if (this.barred(px, pz, out[0], out[1], y, rules)) {
+      if (!this.barred(px, pz, out[0], pz, y, rules)) out[1] = pz;
+      else if (!this.barred(px, pz, px, out[1], y, rules)) out[0] = px;
       else { out[0] = px; out[1] = pz; }
     }
     return out;

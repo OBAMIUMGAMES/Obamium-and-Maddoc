@@ -1,0 +1,451 @@
+/**
+ * CLIMBING - the traversal's wall modes (traverser.js): a registered face (Climbing Up / Down Wall), a ledge (Braced
+ * Hang and its shimmy), Jump To Hang (from the ground, or a ledge caught in the air), pulling up over a ledge (Braced
+ * Hang To Crouch - also the top of a climb, of a ladder and the way out of the water - and played backwards to lower
+ * himself onto a ledge from above), letting go (Braced Hang Drop), ladders.
+ *
+ * Only what routes.js registered can be climbed, and only CLIMB starts a climb: walking into a wall never does.
+ *
+ * Placement: the body is put where the clip's root (its feet's point under the hanging or climbing body, baked) stands
+ * against the real ledge or face - `out` m in front of it (the clip's own distance from its wall, or the distance of
+ * the pose being shown, blended), its hands on the ledge (M.hang.up under it). One-shots follow their root curve,
+ * stretched to the real ledge's height and distance; what remains between the body and the clip's start is eased out
+ * over the move's first part. No full-body IK: the hands meet the ledge because the body is put under them.
+ */
+import { rootAt } from './clips.js';
+import { pointOn, segment, angleDelta } from './routes.js';
+import { clamp, lerp, smooth, approach } from './kit.js';
+
+const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 };
+
+// ---------------------------------------------------------------- what CLIMB would do here
+/**
+ * What CLIMB would start where he stands: a ladder (at its foot or its top), Jump To Hang (a ledge at his catch
+ * height ahead), a face to climb, or lowering himself onto a ledge he stands over. Null: nothing (the button stays
+ * subdued, and a press does nothing).
+ * @returns {{kind:'ladder'|'hangJump'|'face'|'lower', item:object, s?:number, d?:number, end?:string}|null}
+ */
+export function planClimb(tr) {
+  const R = tr.routes;
+  if (!R || !tr.M.hang) return null;
+  const f = tr.f, p = f.pos, C = tr.cfg.climb, D = tr.cfg.ladder, M = tr.M;
+  const lad = R.ladderAt(p.x, p.z, p.y, f.facing, D.reach, D.face);
+  if (lad && tr.has.has('TR_ClimbUp')) return { kind: 'ladder', item: lad.ladder, end: lad.end };
+  if (M.catch && tr.has.has('TR_HangJump')) {
+    const c = M.catch.ledge;
+    const lg = R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + C.jumpReach, C.face, c * C.hangJump[0], c * C.hangJump[1], C.shimmyEnd, c);
+    if (lg && lg.d >= tr.R * 0.5) return { kind: 'hangJump', item: lg.ledge, s: lg.s, d: lg.d };
+  }
+  const fa = R.faceAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach, C.face);
+  if (fa && tr.has.has('TR_ClimbUp') && p.y < (fa.face.ledge ? fa.face.ledge.y : fa.face.y1) - M.hang.up * 0.9) return { kind: 'face', item: fa.face, s: fa.s, d: fa.d };
+  const lb = R.ledgeBelowFeet(p.x, p.z, p.y, f.facing, tr.R, C.lowerReach, C.face);
+  if (lb && lowerOk(tr, lb.ledge, lb.s)) return { kind: 'lower', item: lb.ledge, s: lb.s, d: lb.d };
+  return null;
+}
+
+/** CLIMB pressed on the ground: start what planClimb finds. False: nothing here (the press stays buffered). */
+export function startClimb(tr, world) {
+  const pl = planClimb(tr);
+  tr.dbg.plan = pl ? pl.kind : null;
+  if (!pl) return false;
+  tr.climbBuf = 0;
+  tr.sprint = false;
+  tr.speed = 0;
+  if (pl.kind === 'ladder') { if (pl.end === 'foot') ladderFromFoot(tr, pl.item, world); else ladderFromTop(tr, pl.item, world); }
+  else if (pl.kind === 'hangJump') hangJumpFromGround(tr, pl.item, pl.s, pl.d, world);
+  else if (pl.kind === 'face') faceFromGround(tr, pl.item, pl.s, world);
+  else lowerOnto(tr, pl.item, pl.s, world, null);
+  return true;
+}
+
+/** A ledge the hands could catch in the air now (CLIMB while jumping or falling past it). */
+export function airGrabPlan(tr) {
+  const R = tr.routes;
+  if (!R || !tr.M.hang || !tr.has.has('TR_HangJump')) return null;
+  const f = tr.f, p = f.pos, C = tr.cfg.climb, up = tr.M.hang.up;
+  if (f.vel.y > C.grabRise) return null;
+  return R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + 0.3, C.face, up - C.grabWindow, up + C.grabWindow, C.shimmyEnd, up);
+}
+
+/** CLIMB in the air: catch the ledge - Jump To Hang from its catch, the body eased onto it (no snap). */
+export function startAirGrab(tr, world) {
+  const lg = airGrabPlan(tr);
+  if (!lg) return false;
+  const f = tr.f, L = lg.ledge, m = tr.C.TR_HangJump, sc = tr.s, e = tr.cfg.climb.shimmyEnd;
+  tr.climbBuf = 0;
+  tr.sprint = false;
+  tr.ledge = L;
+  tr.hs = clamp(lg.s, e, L.len - e);
+  tr.ct = m.events.grab;
+  const r = rootAt(m, tr.ct, _a);
+  pointOn(L, lg.s, (m.wall - r.z) * sc, _q);
+  tr.hj = { air: true, s0: lg.s, f0: f.facing, y0: f.pos.y, d0: 0, dx: f.pos.x - _q.x, dy: f.pos.y - (L.y - (m.ledge - r.y) * sc), dz: f.pos.z - _q.z };
+  f.vel.set(0, 0, 0);
+  tr.go('hangJump');
+  world.audio.grip();
+  world.shake(0.06);
+  return true;
+}
+
+/**
+ * Whether he can pull up over ledge L at s: standable ground on its top behind the edge (his radius, and `topDepth`
+ * m in), level with it, and headroom (`topClear` H) over it.
+ */
+export function topOk(tr, L, s) {
+  if (!L || !tr.has.has('TR_Mantle')) return false;
+  const g = tr.g, C = tr.cfg.climb;
+  for (const back of [tr.R + 0.3, tr.R + C.topDepth]) {
+    pointOn(L, s, -back, _q);
+    const h = g.height(_q.x, _q.z, L.y + 0.3);
+    if (Math.abs(h - L.y) > 0.35) return false;
+    if (!g.standable(_q.x, _q.z, tr.R * 0.8, L.y + 0.3)) return false;
+  }
+  pointOn(L, s, -(tr.R + 0.3), _q);
+  return !(g.height(_q.x, _q.z, L.y + C.topClear * tr.H) > L.y + 0.4);
+}
+
+/** Whether he can lower himself to hang from L at s: the drop under the hanging body is deeper than his hang. */
+function lowerOk(tr, L, s) {
+  if (!tr.has.has('TR_Mantle') || !tr.has.has('TR_Hang')) return false;
+  pointOn(L, s, tr.M.hang.out, _q);
+  return tr.g.height(_q.x, _q.z, L.y - tr.M.hang.up) < L.y - tr.M.hang.up - 0.3;
+}
+
+/** The raw stick's up / down (a climber's: stick up climbs up), -1..1 past a dead zone. */
+function climbStick(ctl) {
+  const my = ctl.input.moveY || 0;
+  return Math.abs(my) < 0.3 ? 0 : clamp((my - 0.3 * Math.sign(my)) / 0.55, -1, 1);
+}
+
+// ---------------------------------------------------------------- a face
+function faceFromGround(tr, face, s, world) {
+  const f = tr.f, C = tr.cfg.climb;
+  tr.face = face;
+  tr.fs = clamp(s, tr.R * 0.5, face.len - tr.R * 0.5);
+  tr.vy = 0;
+  pointOn(face, tr.fs, tr.M.climbIdle, _q);
+  tr.easeTo({ x: _q.x, y: Math.max(f.pos.y, tr.g.height(_q.x, _q.z, f.pos.y + 0.3)), z: _q.z, facing: face.facing, T: C.onTime, pose: poseClimbIdle, then: (t) => t.go('climb') });
+  world.audio.grip();
+}
+
+function stepClimb(tr, dt, ctl, world) {
+  const f = tr.f, face = tr.face, P = tr.prof, M = tr.M;
+  if (tr.jumpBuf > 0) { tr.jumpBuf = 0; letGo(tr, face.nx, face.nz, world); return; }
+  const want = climbStick(ctl) * P.climb;
+  tr.vy = approach(tr.vy, want, P.climb * 6 * dt);
+  f.pos.y += tr.vy * dt;
+  pointOn(face, tr.fs, tr.wallOut(), _q);
+  f.pos.x = _q.x; f.pos.z = _q.z;
+  f.facing = face.facing;
+  // the top: the hands reach the ledge - he hangs from it (or stops, where nothing can be held)
+  const L = face.ledge, top = (L ? L.y : face.y1) - M.hang.up;
+  if (f.pos.y >= top) {
+    f.pos.y = top;
+    if (L && want > 0) { toHang(tr, L, tr.fs); return; }
+    tr.vy = Math.min(0, tr.vy);
+  }
+  // the foot: the ground again
+  const gy = tr.g.height(f.pos.x, f.pos.z, f.pos.y + 0.3);
+  if (f.pos.y <= gy) {
+    f.pos.y = gy;
+    tr.vy = Math.max(0, tr.vy);
+    if (want < 0) offWall(tr, face, world);
+  }
+}
+
+/** Off the foot of a face: a step back from it onto the ground. */
+function offWall(tr, face, world) {
+  pointOn(face, tr.fs, tr.R + 0.08, _q);
+  const y = tr.g.height(_q.x, _q.z, tr.f.pos.y + 0.5);
+  tr.face = null;
+  tr.easeTo({ x: _q.x, y, z: _q.z, T: 0.25, pose: (t, T) => { T[t.idleClip] = 1; return 10; }, then: (t) => t.toGround(0) });
+  world.audio.step(0.3);
+}
+
+/** JUMP on a face or a ladder: let go, pushed off it (along (nx, nz)), falling backwards. */
+function letGo(tr, nx, nz, world) {
+  const f = tr.f, push = tr.cfg.climb.dropPush;
+  f.vel.set(nx * push, 0, nz * push);
+  f.onGround = false;
+  tr.face = null; tr.ladder = null;
+  tr.toAir('drop');
+  tr.ct = tr.C.TR_Drop.events.release;
+  world.audio.whoosh();
+}
+
+// ---------------------------------------------------------------- a ledge
+/** Hanging from L at s (from a climb's top, Jump To Hang, a pull-up played backwards). */
+function toHang(tr, L, s) {
+  const e = tr.cfg.climb.shimmyEnd;
+  tr.ledge = L;
+  tr.hs = clamp(s, e, L.len - e);
+  tr.shim = 0;
+  tr.face = null;
+  tr.sprint = false;
+  tr.go('hang');
+  placeHang(tr);
+}
+function placeHang(tr) {
+  const f = tr.f, L = tr.ledge;
+  pointOn(L, tr.hs, tr.wallOut(), _q);
+  f.pos.x = _q.x; f.pos.z = _q.z;
+  f.pos.y = L.y - tr.M.hang.up;
+  f.facing = L.facing;
+}
+
+function stepHang(tr, dt, ctl, world) {
+  const L = tr.ledge, P = tr.prof, C = tr.cfg.climb;
+  if (tr.jumpBuf > 0) { tr.jumpBuf = 0; tr.ct = 0; tr.go('drop'); return; }
+  const mx = ctl.input.moveX || 0, my = ctl.input.moveY || 0;
+  const vertical = Math.abs(my) > 1.2 * Math.abs(mx);
+  // up, or CLIMB: pull up onto the top (where there is room)
+  if ((tr.climbBuf > 0 || (vertical && my > 0.5)) && topOk(tr, L, tr.hs)) { tr.climbBuf = 0; startMantle(tr, L, tr.hs, world); return; }
+  // down: back onto the face under the ledge
+  if (vertical && my < -0.5 && L.face && tr.has.has('TR_ClimbDown')) {
+    tr.face = L.face; tr.fs = clamp(tr.hs, tr.R * 0.5, L.face.len - tr.R * 0.5); tr.vy = 0;
+    tr.go('climb');
+    return;
+  }
+  // sideways: the shimmy (the stick, as the camera sees it, along the ledge: +u is his right)
+  let lat = 0;
+  if (!vertical && ctl.mag >= tr.cfg.stick.dead) {
+    lat = (Math.sin(ctl.wishYaw) * L.ux + Math.cos(ctl.wishYaw) * L.uz) * ctl.mag;
+    if (Math.abs(lat) < 0.3) lat = 0;
+  }
+  tr.shim = approach(tr.shim, lat === 0 ? 0 : Math.sign(lat) * P.shimmy * Math.min(1, Math.abs(lat) * 1.3), P.shimmy * 5 * dt);
+  const e = C.shimmyEnd, hs = tr.hs + tr.shim * dt;
+  tr.hs = clamp(hs, e, L.len - e);
+  if (tr.hs !== hs) tr.shim = 0;
+  placeHang(tr);
+}
+
+// ---------------------------------------------------------------- Jump To Hang
+function hangJumpFromGround(tr, L, s, d, world) {
+  const f = tr.f, e = tr.cfg.climb.shimmyEnd;
+  tr.ledge = L;
+  tr.hs = clamp(s, e, L.len - e);
+  tr.hj = { air: false, s0: s, f0: f.facing, y0: f.pos.y, d0: d, dx: 0, dy: 0, dz: 0 };
+  tr.ct = 0;
+  f.vel.set(0, 0, 0);
+  tr.go('hangJump');
+}
+
+function stepHangJump(tr, dt, ctl, world) {
+  const f = tr.f, L = tr.ledge, m = tr.C.TR_HangJump, E = m.events, sc = tr.s, J = tr.hj, C = tr.cfg.climb;
+  const prev = tr.ct;
+  tr.ct = Math.min(m.duration, tr.ct + dt);
+  const r = rootAt(m, tr.ct, _a), r0 = rootAt(m, 0, _b);
+  let out, y;
+  if (tr.ct < E.grab) {
+    // on the way up: the clip's own travel, stretched to this ledge's height and distance (the height in the flight,
+    // the distance over the crouch and the flight)
+    const kh = smooth(E.takeoff, E.grab, tr.ct), kd = smooth(0, E.grab, tr.ct);
+    out = J.d0 - (r.z - r0.z) * sc - (J.d0 - (m.wall - r0.z) * sc) * kd;
+    y = J.y0 + (r.y - r0.y) * sc + (L.y - J.y0 - (m.ledge - r0.y) * sc) * kh;
+  } else {
+    // caught: the hands on the ledge, the body swinging in under them
+    out = (m.wall - r.z) * sc;
+    y = L.y - (m.ledge - r.y) * sc;
+  }
+  const k = J.air ? smooth(0, C.grabBlend, tr.t) : smooth(0, E.takeoff, tr.ct);
+  pointOn(L, lerp(J.s0, tr.hs, k), out, _q);
+  const off = J.air ? 1 - k : 0;
+  f.pos.x = _q.x + J.dx * off; f.pos.y = y + J.dy * off; f.pos.z = _q.z + J.dz * off;
+  f.facing = J.f0 + angleDelta(L.facing, J.f0) * k;
+  if (!J.air && prev < E.takeoff && tr.ct >= E.takeoff) world.audio.jump();
+  if (!J.air && prev < E.grab && tr.ct >= E.grab) { world.audio.grip(); world.shake(0.05); }
+  if (tr.ct >= E.settled) { tr.hj = null; toHang(tr, L, tr.hs); }
+}
+
+// ---------------------------------------------------------------- pulling up (and lowering down)
+/**
+ * Braced Hang To Crouch over L at s: from a hang, the top of a climb or a ladder, the water. Its root curve rises
+ * from the hang to the crouch on top; `ky` stretches it to the real rise (a short ladder, a low edge). The difference
+ * between where he is and where the clip starts is eased out before the hands let go (`release`).
+ */
+function startMantle(tr, L, s, world, pitch = 0) {
+  const f = tr.f, m = tr.C.TR_Mantle, sc = tr.s;
+  const r0 = rootAt(m, 0, _a), rise = (m.ledge - r0.y) * sc;
+  pointOn(L, s, (m.wall - r0.z) * sc, _q);
+  tr.ledge = L; tr.hs = s;
+  tr.mantle = { reverse: false, ky: clamp((L.y - f.pos.y) / rise, 0.25, 1.3), dx: f.pos.x - _q.x, dz: f.pos.z - _q.z, pitch, then: null };
+  tr.ct = 0;
+  tr.sprint = false;
+  tr.face = null; tr.ladder = null;
+  tr.go('mantle');
+  world.audio.grip();
+}
+
+/**
+ * From standing on top of L, facing out over it, down to hang from it (or onto a ladder below its top): a turn to
+ * face it while stepping to where a pull-up ends, then the pull-up backwards. `then(tr)`: what follows (default: the
+ * hang); `bottom`: the lowest the body may go (a short ladder's foot).
+ */
+function lowerOnto(tr, L, s, world, then, bottom = -Infinity) {
+  const m = tr.C.TR_Mantle, sc = tr.s, C = tr.cfg.climb;
+  const r0 = rootAt(m, 0, _a), rise = (m.ledge - r0.y) * sc;
+  const rEnd = rootAt(m, m.duration, _b);
+  pointOn(L, s, (m.wall - rEnd.z) * sc, _q);
+  const ky = clamp((L.y - Math.max(bottom, L.y - rise)) / rise, 0.25, 1.3);
+  tr.ledge = L; tr.hs = s;
+  tr.easeTo({
+    x: _q.x, y: L.y, z: _q.z, facing: L.facing, T: C.turnTime,
+    pose: (t, T, A) => { T.TR_Mantle = 1; A.TR_Mantle.time = m.duration; return 12; },
+    then: (t) => { t.mantle = { reverse: true, ky, dx: 0, dz: 0, pitch: 0, then }; t.ct = m.duration; t.go('mantle'); },
+  });
+  world.audio.step(0.3);
+}
+
+function stepMantle(tr, dt, ctl, world) {
+  const f = tr.f, L = tr.ledge, m = tr.C.TR_Mantle, E = m.events, Mn = tr.mantle, sc = tr.s;
+  const rate = tr.cfg.climb.mantleRate;
+  tr.ct = Mn.reverse ? Math.max(0, tr.ct - dt * rate) : Math.min(m.duration, tr.ct + dt * rate);
+  const r = rootAt(m, tr.ct, _a);
+  const k = Mn.reverse ? 0 : 1 - smooth(0, E.release, tr.ct);
+  pointOn(L, tr.hs, (m.wall - r.z) * sc, _q);
+  f.pos.x = _q.x + Mn.dx * k; f.pos.z = _q.z + Mn.dz * k;
+  f.pos.y = L.y + (r.y - m.ledge) * sc * Mn.ky;
+  f.facing = L.facing;
+  if (Mn.reverse) {
+    if (tr.ct <= 0) { tr.mantle = null; if (Mn.then) Mn.then(tr, world); else toHang(tr, L, tr.hs); }
+    return;
+  }
+  if (tr.ct >= m.duration - 1e-4 || (tr.ct >= E.top + 0.1 && ctl.mag >= tr.cfg.stick.dead)) {
+    f.pos.y = Math.max(f.pos.y, L.y);
+    tr.mantle = null; tr.ledge = null;
+    tr.toGround(0);
+  }
+}
+
+// ---------------------------------------------------------------- letting go (Braced Hang Drop)
+function stepDrop(tr, dt, ctl, world) {
+  const f = tr.f, L = tr.ledge, m = tr.C.TR_Drop, E = m.events, sc = tr.s;
+  tr.ct = Math.min(E.release, tr.ct + dt);
+  const r = rootAt(m, tr.ct, _a);
+  pointOn(L, tr.hs, (m.wall - r.z) * sc, _q);
+  f.pos.x = _q.x; f.pos.z = _q.z;
+  f.pos.y = L.y - (m.ledge - r.y) * sc;
+  f.facing = L.facing;
+  if (tr.ct < E.release) return;
+  // let go: the clip's own motion at the release, and a push off the wall
+  const rp = rootAt(m, E.release - 0.05, _b);
+  const away = -((r.z - rp.z) * sc) / 0.05 + tr.cfg.climb.dropPush, vy = ((r.y - rp.y) * sc) / 0.05;
+  f.vel.set(L.nx * away, vy, L.nz * away);
+  f.onGround = false;
+  tr.ledge = null;
+  tr.toAir('drop');
+  tr.ct = E.release;
+  world.audio.whoosh();
+}
+
+// ---------------------------------------------------------------- ladders
+/** A ladder's axes (cached on it): up along it, and out of its plane toward the climber. */
+function axes(lad) {
+  if (!lad._a) {
+    const s = Math.sin(lad.lean), c = Math.cos(lad.lean);
+    lad._a = [lad.fx * s, c, lad.fz * s];
+    lad._n = [-lad.fx * c, s, -lad.fz * c];
+    // its top as a ledge (the floor's edge above): what the pull-up at its top holds
+    const rx = -Math.cos(lad.facing), rz = Math.sin(lad.facing), hw = Math.max(0.5, (lad.width || 0.8) / 2);
+    lad._ledge = Object.assign(segment(lad.top.x - rx * hw, lad.top.z - rz * hw, lad.top.x + rx * hw, lad.top.z + rz * hw, lad.facing + Math.PI),
+      { kind: 'ledge', id: `${lad.id}:top`, y: lad.top.y, depth: 1.5, face: null });
+  }
+  return lad;
+}
+/** The body's place `ls` m up the ladder, `off` m out of its plane. */
+function ladderPoint(lad, ls, off, out) {
+  axes(lad);
+  out.x = lad.foot.x + lad._a[0] * ls + lad._n[0] * off;
+  out.y = lad.foot.y + lad._a[1] * ls + lad._n[1] * off;
+  out.z = lad.foot.z + lad._a[2] * ls + lad._n[2] * off;
+  return out;
+}
+
+function ladderFromFoot(tr, lad, world) {
+  const C = tr.cfg.climb;
+  tr.ladder = axes(lad); tr.ls = 0; tr.vy = 0; tr.lfix = null;
+  ladderPoint(lad, 0, tr.M.climbIdle, _a);
+  tr.easeTo({ x: _a.x, y: _a.y, z: _a.z, facing: lad.facing, T: C.onTime, pose: poseClimbIdle, then: (t) => t.go('ladder') });
+  world.audio.grip();
+}
+
+function ladderFromTop(tr, lad, world) {
+  axes(lad);
+  const L = lad._ledge;
+  lowerOnto(tr, L, L.len / 2, world, (t) => {
+    // on the ladder where the pull-up's start leaves him (the difference eased out on the ladder)
+    const f = t.f, off = t.M.climbIdle;
+    const ls = clamp((f.pos.y - lad.foot.y - lad._n[1] * off) / lad._a[1], 0, lad.len);
+    ladderPoint(lad, ls, off, _a);
+    t.ladder = lad; t.ls = ls; t.vy = 0;
+    t.lfix = { x: f.pos.x - _a.x, y: f.pos.y - _a.y, z: f.pos.z - _a.z };
+    t.go('ladder');
+  }, lad.foot.y + 0.05);
+}
+
+function stepLadder(tr, dt, ctl, world) {
+  const f = tr.f, lad = tr.ladder, P = tr.prof, M = tr.M;
+  if (tr.jumpBuf > 0) { tr.jumpBuf = 0; letGo(tr, -lad.fx, -lad.fz, world); return; }
+  const want = climbStick(ctl) * P.climb;
+  tr.vy = approach(tr.vy, want, P.climb * 6 * dt);
+  tr.ls = Math.min(lad.len, tr.ls + tr.vy * dt);
+  if (tr.ls <= 0) { tr.ls = 0; tr.vy = Math.max(0, tr.vy); if (want < 0) { offLadder(tr, world); return; } }
+  ladderPoint(lad, tr.ls, tr.wallOut(), _a);
+  const k = tr.lfix ? 1 - smooth(0, 0.3, tr.t) : 0;
+  f.pos.x = _a.x + (k ? tr.lfix.x * k : 0); f.pos.y = _a.y + (k ? tr.lfix.y * k : 0); f.pos.z = _a.z + (k ? tr.lfix.z * k : 0);
+  f.facing = lad.facing;
+  // the top: the hands at its last hold - pulled up onto the floor above
+  if (want > 0 && f.pos.y + M.hang.up * Math.cos(lad.lean) >= lad.top.y) { startMantle(tr, lad._ledge, lad._ledge.len / 2, world, lad.lean); return; }
+  if (tr.ls >= lad.len) tr.vy = Math.min(0, tr.vy);
+}
+
+/** Off the foot of a ladder: a step back onto its floor. */
+function offLadder(tr, world) {
+  const lad = tr.ladder, f = tr.f;
+  const x = lad.foot.x - lad.fx * (tr.R + 0.2), z = lad.foot.z - lad.fz * (tr.R + 0.2);
+  const y = tr.g.height(x, z, f.pos.y + 0.5);
+  tr.ladder = null;
+  tr.easeTo({ x, y, z, T: 0.3, pose: (t, T) => { T[t.idleClip] = 1; return 10; }, then: (t) => t.toGround(0) });
+  world.audio.step(0.3);
+}
+
+// ---------------------------------------------------------------- poses
+function poseClimbIdle(tr, T) { T.TR_ClimbIdle = 1; return 10; }
+function poseClimb(tr, T, A) {
+  const P = tr.prof, M = tr.M, v = tr.vy;
+  const up = smooth(0.05, 0.35, v / P.climb), down = smooth(0.05, 0.35, -v / P.climb);
+  T.TR_ClimbUp = up; T.TR_ClimbDown = down; T.TR_ClimbIdle = Math.max(0, 1 - up - down);
+  // each cycle at the rate of the climb (frozen, not reset, when he stops: it carries on where it was)
+  A.TR_ClimbUp.timeScale = v > 0.01 ? v / M.climb : 0;
+  A.TR_ClimbDown.timeScale = v < -0.01 ? -v / M.climbDownSpeed : 0;
+  return 8;
+}
+function poseLadder(tr, T, A) { const r = poseClimb(tr, T, A); tr.f.pitch = tr.ladder ? tr.ladder.lean : 0; return r; }
+function poseHang(tr, T, A) {
+  const P = tr.prof, M = tr.M, v = tr.shim;
+  const r = smooth(0.05, 0.3, v / P.shimmy), l = smooth(0.05, 0.3, -v / P.shimmy);
+  T.TR_ShimmyR = r; T.TR_ShimmyL = l; T.TR_Hang = Math.max(0, 1 - r - l);
+  A.TR_ShimmyR.timeScale = v > 0.01 ? v / M.shimmy : 0;
+  A.TR_ShimmyL.timeScale = v < -0.01 ? -v / M.shimmy : 0;
+  return 10;
+}
+function poseHangJump(tr, T, A) { T.TR_HangJump = 1; A.TR_HangJump.time = tr.ct; return tr.hj && tr.hj.air ? 26 : 16; }
+function poseMantle(tr, T, A) {
+  T.TR_Mantle = 1;
+  A.TR_Mantle.time = tr.ct;
+  if (tr.mantle && tr.mantle.pitch) tr.f.pitch = tr.mantle.pitch * (1 - smooth(0, 0.6, tr.ct));
+  return 18;
+}
+function poseDrop(tr, T, A) { T.TR_Drop = 1; A.TR_Drop.time = tr.ct; return 18; }
+
+/** The climbing modes (traverser.js MODES). */
+export const CLIMB_MODES = {
+  climb: { step: stepClimb, pose: poseClimb },
+  hang: { step: stepHang, pose: poseHang },
+  hangJump: { step: stepHangJump, pose: poseHangJump },
+  mantle: { step: stepMantle, pose: poseMantle },
+  drop: { step: stepDrop, pose: poseDrop },
+  ladder: { step: stepLadder, pose: poseLadder },
+};
+
+export { startMantle, toHang, ladderPoint };

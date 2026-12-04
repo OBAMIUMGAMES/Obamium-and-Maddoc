@@ -74,6 +74,8 @@ export class ClipFighter extends Fighter {
     this.targetable = true;
     this.holder = null;
     this.vsCounter = null;
+    // THE OPEN WORLD's traversal controller (src/js/traversal/traverser.js), when he walks Mata Nui: null elsewhere
+    this.trav = null;
     // attack cooldowns by kind (cfg.cooldowns): s until another attack of that kind may start
     this.cool = {};
     this.dodgeCool = 0; // s before the next dodge
@@ -129,6 +131,9 @@ export class ClipFighter extends Fighter {
     const mag = Math.min(1, Math.hypot(mx, my));
     const ctl = { input, mag, wishYaw: mag > 0.15 ? Math.atan2(-mx, my) + camYaw + Math.PI : this.facing };
     this.inputActive = mag > 0.15 || !!(input.punch || input.kick || input.jump || input.grab);
+    // the open world's traversal: while it holds the body it alone moves it (his own moves wait; his meters, timers and
+    // cooldowns run on as ever)
+    if (this.trav && this.trav.update(dt, ctl, world)) { this.animate(dt); this.sync(); this.postAnimate(dt, world); return; }
     // buffer move presses briefly so a tap while another move finishes still comes out
     for (const k of this.bufferedKeys) this.buffer[k] = input[k] ? cfg.inputBuffer : Math.max(0, (this.buffer[k] || 0) - dt);
 
@@ -392,7 +397,7 @@ export class ClipFighter extends Fighter {
     this.gainMeter(this.cfg.special.meterPerHurt);
     const dx = this.pos.x - fromX, dz = this.pos.z - fromZ, d = Math.hypot(dx, dz) || 1;
     this.vel.x += (dx / d) * 3; this.vel.z += (dz / d) * 3;
-    if (!this.armored()) this.stagger();
+    if (!this.armored() && !(this.trav && this.trav.braced())) this.stagger();   // (hanging, climbing, mid-vault: it hurts, he holds on)
     this.hurtK = 1;
     world.fx.sparks(this.center(), 10, 0xff8a5a, 7);
     world.audio.hurt();
@@ -457,13 +462,14 @@ export class ClipFighter extends Fighter {
     const A = this.inst.actions;
     const T = Object.fromEntries(this.channels.map((n) => [n, 0]));
     this.pitch = 0;
-    let rate = this.animTargets(T, A);
+    let rate = this.trav && this.state === 'trav' ? this.trav.animTargets(T, A) : this.animTargets(T, A);
     if (!rate) { this.locomotion(T); rate = this.cfg.blendRate; }
     const k = 1 - Math.exp(-this.blendRateNow(rate, T, dt) * dt);
     let sum = 0;
     for (const n of this.channels) { this.weights[n] += (T[n] - this.weights[n]) * k; sum += this.weights[n]; }
     for (const n of this.channels) this.weights[n] /= sum || 1; // weights must total 1 or the bind pose leaks in
     this.applyWeights();
+    if (this.trav) this.trav.afterWeights();       // (the fingers' rest pose under the traversal clips that do not grip)
     // the mixer only writes a bone whose value changed since its last update: give back the pose it
     // wrote (the blend replaced it), or a held key would leave that bone in the blended pose
     if (this.poseBlend) this.restoreClipPose();

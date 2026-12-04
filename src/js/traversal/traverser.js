@@ -1,0 +1,822 @@
+/**
+ * THE TRAVERSAL CONTROLLER (docs/TRAVERSAL_SYSTEM.md): how a fighter moves about Mata Nui outside a fight - standing,
+ * walking, running, sprinting, jumping, falling and landing, climbing what is registered (routes.js), hanging,
+ * shimmying, pulling up, dropping, ladders, vaulting, sliding down ground too steep to stand on, swimming and diving,
+ * wading through lava. One instance per fighter on the island; the same code for every fighter, his own numbers
+ * (CONFIG.traversal.characters) and his own baked clips (clips.js).
+ *
+ * AUTHORITY. While it holds the body (`active`: the fighter's state is 'trav') this controller alone moves it. On the
+ * ground and in the air it steers the velocity and lets the fighter's own physics (fighters.js) apply gravity and the
+ * ground rules - with the traversal's `rules` (water and lava do not bar, the ground's own slide push is off, a rail
+ * over deep water lets him go). Hanging, climbing, pulling up, vaulting and diving place the body themselves: the
+ * clip's ROOT CURVE (its travel, baked in rig units) is mapped onto the real ledge, wall or obstacle - stretched to
+ * its height and distance - and the clip is played at the time that matches. The clips themselves never move the body
+ * (the bake took the hips' travel out): no double displacement, nothing to tunnel through a wall.
+ *
+ * COMBAT. The fighter's own controller (moves, blows, specials) drives the body while the combat HUD is up
+ * (`explore` false, set by main.js from hud.js ModeSwitch); this one then only keeps the island's hazards (lava) and
+ * takes the body back where the fighter's own moves cannot follow it - deep water. A body hanging or climbing when a
+ * fight starts finishes on its feet first.
+ *
+ * Modes (this.mode), each a { step, pose } pair here or in climbing.js / moves.js / swimming.js:
+ *   ground  idle, walk, run, sprint; wading; lava          squat  the crouch before a jump
+ *   air     jumping, falling (and Toaku's thrusters)        land   a landing's recovery (normal, hard, roll)
+ *   ease    a short placed move between two modes           climb  a registered face
+ *   hang    a ledge (shimmy)                                hangJump  Jump To Hang (from the ground or the air)
+ *   mantle  pulling up (or lowering down) over a ledge      drop   letting go of a ledge
+ *   ladder  a registered ladder                             vault  over a box, or a jump over a low obstacle
+ *   slide   down a slope too steep to stand on              swim   at the surface        dive   the automatic dive
+ */
+import { attachTraversalClips, clipMeasures, rootAt, GRIPPING } from './clips.js';
+import { fluidHere, isWater, rollClear } from './probes.js';
+import { angleDelta } from './routes.js';
+import { FLUID } from '../world/worldData.js';
+import { clamp, clamp01, lerp, smooth, approach, BRACED, HANDS_BUSY, HELD, SPRINTABLE, OWNED_ELSEWHERE } from './kit.js';
+import { CLIMB_MODES, planClimb, startClimb, airGrabPlan, startAirGrab, topOk } from './climbing.js';
+import { MOVE_MODES, vaultPlan, startVault, slideWanted, startSlide } from './moves.js';
+import { WATER_MODES, startSwim, swimExitPlan, divePlan, startDive, airDive, splash } from './swimming.js';
+
+const _r = { x: 0, y: 0, z: 0 };
+/** Lava burns in ticks this many seconds apart. */
+const LAVA_TICK = 0.25;
+/** How long a light landing's dip lasts (s). */
+const DIP = 0.3;
+/** The landing clips, by kind. */
+const LAND_CLIP = { normal: 'TR_Land', hard: 'TR_LandHard', roll: 'TR_LandRoll' };
+
+export class Traverser {
+  /**
+   * @param {import('../clipFighter.js').ClipFighter} fighter
+   * @param {{meta:object, clips:object}} lib his traversal library (clips.js parseTraversal)
+   * @param {{cfg:object, routes?:import('./routes.js').Routes|null, kind?:string}} opts `cfg`: CONFIG.traversal;
+   *   `routes`: the island's registered climbs (none: nothing is climbable); `kind`: his entry in cfg.characters
+   */
+  constructor(fighter, lib, opts) {
+    const f = (this.f = fighter);
+    const { names, hands } = attachTraversalClips(fighter, lib);
+    /** The traversal channels added to his blend, and the finger rest pose weighed apart (null: no fingers). */
+    this.names = names;
+    this.hands = hands;
+    this.has = new Set(names);
+    this.cfg = opts.cfg;
+    this.routes = opts.routes || null;
+    this.kind = opts.kind || f.kind;
+    this.prof = { ...opts.cfg.characters.default, ...(opts.cfg.characters[this.kind] || {}) };
+    this.s = f.inst.scale;
+    /** Each clip's metadata (rig units), and the measures that place the body against real geometry (metres). */
+    this.C = lib.meta.clips;
+    this.M = clipMeasures(lib.meta, this.s);
+    this.H = f.height;
+    this.R = this.prof.radius || f.radius;
+    const ch = new Set(f.channels);
+    this.walkClip = ch.has(this.prof.walkClip) ? this.prof.walkClip : 'TR_Walk';
+    this.walkSpeed = this.walkClip === 'TR_Walk' ? this.M.walk : this.prof.walkClipSpeed;
+    this.idleClip = ch.has('TR_Idle') ? 'TR_Idle' : 'Idle';
+    // his own jump (Toaku: the crouch, rise and fall poses and the thruster double jump) or the pack's
+    this.ownJump = this.prof.jump === 'own' && ch.has('PoseRise') && ch.has('PoseFall') && typeof f.thrusterJump === 'function';
+    this.ownLanded = Object.prototype.hasOwnProperty.call(Object.getPrototypeOf(f), 'onLanded');
+    /** The ground rules while he traverses, and while his own controller fights. */
+    this.rulesOn = { fluids: true, noSlide: true, overWater: true };
+    this.rulesOff = { fluids: true };
+    f.moveRules = this.rulesOff;
+    /** Whether this controller holds the body, and whether the exploration HUD is up (main.js). */
+    this.active = false;
+    this.explore = false;
+    this.world = null;
+    this.g = null;
+    /** The fluid at his feet (probes.js fluidHere), sensed each frame. */
+    this.fl = { kind: 0, level: 0, depth: 0 };
+    /** What the exploration HUD lights: CLIMB, VAULT available; SPRINT usable. */
+    this.avail = { climb: false, vault: false, sprint: false };
+    /** What he hurt himself with since main.js last asked (falls, lava): not a reason to raise the combat HUD. */
+    this.selfDmg = 0;
+    /** s left of the thin health line after a self-inflicted hurt (the exploration HUD's damage feedback). */
+    this.vitT = 0;
+    /** Lava's heat on him (0..1): the HUD's vignette. */
+    this.heat = 0;
+    /** A recovery to be made by the journey (main.js): 'lava', or null. */
+    this.recoverWhy = null;
+    /** Debug: the last probes and plans (debugView.js). */
+    this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0 };
+    this.reset();
+  }
+
+  /** Back to standing, nothing under way (after a recovery or a respawn). */
+  reset() {
+    this.mode = 'ground';
+    this.t = 0;
+    this.ct = 0;
+    this.speed = 0;
+    this.stride = 0;
+    this.sprint = false;
+    this.stickOff = 0;
+    this.jumpBuf = 0; this.climbBuf = 0; this.vaultBuf = 0; this.coyote = 0;
+    this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.fallW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
+    this.tImp = 0; this.vImp = 0; this.pre = null; this.preCt = 0;
+    this.land = null; this.runOut = 9; this.dipT = 9; this.dipK = 0;
+    this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0;
+    this.ease = null; this.vault = null; this.slide = null; this.dive = null; this.mantle = null; this.hj = null;
+    this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; this.trapX = 0; this.trapZ = 0; this.burnFx = 0;
+    this.diveT = 0; this.availT = 0; this.stroke = 0;
+    this.recoverWhy = null;
+  }
+
+  // ---------------------------------------------------------------- the frame
+  /**
+   * One frame of the fighter (from ClipFighter.update, before his own moves are thought of).
+   * @returns {boolean} true when this controller moved the body this frame (the fighter's own update is skipped)
+   */
+  update(dt, ctl, world) {
+    const f = this.f, map = world.map;
+    if (!map || !map.ground) return false;
+    this.world = world;
+    this.g = map.ground;
+    if (!this.canOwn()) {
+      if (this.active) this.release(f.state === 'trav');
+      this.passive(dt, ctl, world, false);
+      return false;
+    }
+    if (this.active && f.state !== 'trav') this.release(false);       // a blow or a move took the body
+    // a scripted moment holds the game: he stays as he is
+    if (this.active && world.cinematic && world.cinematic()) { f.vel.set(0, 0, 0); return true; }
+    this.sense();
+    if (!this.active) {
+      if ((this.explore && f.state === 'idle') || this.deepWater()) this.take(world);
+      else { this.passive(dt, ctl, world, true); return false; }
+    }
+    // a fight: back to his own moves as soon as he stands
+    if (!this.explore && this.handBack()) { this.release(true); this.passive(dt, ctl, world, true); return false; }
+    this.readInput(dt, ctl);
+    this.t += dt;
+    MODES[this.mode].step(this, dt, ctl, world);
+    if (this.active) this.after(dt, world);
+    return true;
+  }
+
+  /** Whether the body may be his: not while something else drives it (a cinematic, an ultimate, death, a hold). */
+  canOwn() {
+    const f = this.f;
+    return f.alive && !f.vs && !f.ultimate && !f.holder && !f.cineHeld && !OWNED_ELSEWHERE.has(f.state);
+  }
+  /** Water deep enough to swim in, where his feet are. */
+  deepWater() {
+    const fl = this.fl, f = this.f;
+    return isWater(fl.kind) && fl.depth > this.cfg.water.swim * this.H && f.pos.y <= fl.level + 0.15;
+  }
+  /** The fluid at his feet (in the water: a little under him, so a deck at the surface is not taken for ground). */
+  sense() {
+    const f = this.f, wet = this.mode === 'swim' || (this.mode === 'dive' && this.dive && this.dive.phase !== 'run');
+    fluidHere(this.g, f.pos.x, f.pos.z, wet ? f.pos.y - 0.8 : f.pos.y + 0.05, this.fl);
+    return this.fl;
+  }
+
+  /** Take the body (exploring and free, or in deep water from anything but what OWNED_ELSEWHERE lists). */
+  take(world) {
+    const f = this.f;
+    this.active = true;
+    f.moveRules = this.rulesOn;
+    this.clearBuffers();
+    f.setState('trav');
+    const keep = { selfDmg: this.selfDmg, vitT: this.vitT, heat: this.heat };
+    this.reset();
+    Object.assign(this, keep);
+    const hs = Math.hypot(f.vel.x, f.vel.z);
+    this.speed = hs; this.stride = hs;
+    if (this.deepWater()) startSwim(this, world, f.vel.y * this.cfg.water.sinkFall, true);
+    else if (!f.onGround) this.toAir(this.ownJump && f.jumps > 0 ? 'own' : 'fall');
+    else this.go('ground');
+  }
+
+  /** Give the body back to the fighter's own controller (`toIdle`: into his idle state). */
+  release(toIdle) {
+    const f = this.f;
+    this.active = false;
+    f.moveRules = this.rulesOff;
+    this.showWeapon(true);
+    this.clearBuffers();
+    if (HELD.has(this.mode) || this.mode === 'swim' || this.mode === 'dive') f.onGround = false;
+    if (toIdle && f.state === 'trav') f.setState('idle');
+    this.mode = 'ground';
+    this.face = this.ledge = this.ladder = null;
+    this.ease = this.vault = this.slide = this.dive = this.mantle = this.hj = null;
+    this.pre = null;
+  }
+
+  /** Whether a fight may have the body back now: standing on the ground, nothing under way. */
+  handBack() { return this.mode === 'ground' && this.f.onGround; }
+
+  /** The fighter's own controller drives (a fight): the island's hazards still apply. */
+  passive(dt, ctl, world, alive) {
+    const f = this.f;
+    f.moveRules = this.rulesOff;
+    if (alive && this.g) { this.sense(); this.lavaStep(dt, ctl, world, false); } else this.lavaT = 0;
+    this.heatStep(dt);
+    this.vitT = Math.max(0, this.vitT - dt);
+    this.avail.climb = this.avail.vault = this.avail.sprint = false;
+  }
+
+  /** The press flags: buffered for a moment, so a press just before it becomes possible still counts. */
+  readInput(dt, ctl) {
+    const I = ctl.input, C = this.cfg;
+    this.jumpBuf = I.jump ? C.jump.buffer : Math.max(0, this.jumpBuf - dt);
+    this.climbBuf = I.climb ? C.climb.buffer : Math.max(0, this.climbBuf - dt);
+    this.vaultBuf = I.vault ? C.vault.buffer : Math.max(0, this.vaultBuf - dt);
+    if (I.sprint && SPRINTABLE.has(this.mode)) this.sprint = !this.sprint;
+    if (ctl.mag < C.stick.dead) { this.stickOff += dt; if (this.stickOff >= C.sprint.stopOff) this.sprint = false; } else this.stickOff = 0;
+  }
+  clearBuffers() {
+    const B = this.f.buffer;
+    if (B) for (const k in B) B[k] = 0;
+    this.jumpBuf = this.climbBuf = this.vaultBuf = 0;
+  }
+
+  /** After the mode's step: the hands, the body's ground, the HUD's availability. */
+  after(dt, world) {
+    const f = this.f;
+    this.showWeapon(!HANDS_BUSY.has(this.mode));
+    if (HELD.has(this.mode)) { f.vel.set(0, 0, 0); f.groundY = f.pos.y; f.onGround = true; }
+    else if (this.mode === 'swim') f.groundY = f.pos.y;
+    this.heatStep(dt);
+    this.vitT = Math.max(0, this.vitT - dt);
+    if ((this.availT -= dt) <= 0) { this.availT = this.cfg.hud.check; this.availability(world); }
+  }
+
+  /** What the exploration HUD's CLIMB and VAULT say (lit when they would do something now). */
+  availability(world) {
+    const a = this.avail, f = this.f;
+    a.sprint = SPRINTABLE.has(this.mode);
+    a.climb = false; a.vault = false;
+    if (this.mode === 'ground' && f.onGround) {
+      a.climb = !!planClimb(this);
+      a.vault = !!vaultPlan(this, world);
+    } else if (this.mode === 'air') a.climb = !!airGrabPlan(this);
+    else if (this.mode === 'hang') a.climb = topOk(this, this.ledge, this.hs);
+    else if (this.mode === 'swim') a.climb = !!swimExitPlan(this);
+  }
+
+  // ---------------------------------------------------------------- shared pieces for the modes
+  /** Into `mode` (its clock from 0). */
+  go(mode) { this.mode = mode; this.t = 0; }
+
+  /** The ground speed the stick asks for (m/s), before the ground's own slowing. */
+  wishSpeed(ctl) {
+    const P = this.prof, S = this.cfg.stick, m = ctl.mag;
+    if (m < S.dead) return 0;
+    let v;
+    if (this.sprint) v = P.sprint;
+    else if (m <= S.walk) v = lerp(P.walk[0], P.walk[1], (m - S.dead) / (S.walk - S.dead));
+    else v = lerp(P.walk[1], P.run, clamp01((m - S.walk) / (S.full - S.walk)));
+    return v * this.groundMul();
+  }
+  /** What the ground under him does to his speed: water he wades through, lava; his own speed bonus. */
+  groundMul() {
+    const fl = this.fl, W = this.cfg.water;
+    let k = this.f.speedMul || 1;
+    if (isWater(fl.kind)) k *= 1 - (1 - W.wade) * clamp01(fl.depth / (W.swim * this.H));
+    else if (fl.kind === FLUID.LAVA) k *= this.prof.lavaSlow ?? this.cfg.lava.slow;
+    return k;
+  }
+  /** Turn toward `yaw` at his ground turn rate (slower at a sprint); a sharp turn at speed costs speed. */
+  turn(yaw, dt) {
+    const P = this.prof, f = this.f;
+    const rate = lerp(P.turn, P.turnSprint, smooth(P.run, P.sprint, this.speed));
+    if (Math.abs(angleDelta(yaw, f.facing)) > this.cfg.stick.sharp && this.speed > P.walk[1]) this.speed = Math.max(P.walk[1], this.speed - P.decel * 1.5 * dt);
+    f.turnTowards(yaw, rate, dt);
+  }
+
+  /** Into the air: `kind` says which pose he flies in ('own', 'stand', 'leap', 'drop', 'fall'). */
+  toAir(kind) {
+    const f = this.f;
+    this.go('air');
+    this.airKind = kind;
+    this.airT = 0; this.descT = 0;
+    this.apexY = f.pos.y;
+    this.fallW = 0;
+    this.pre = null;
+    this.airTop = Math.hypot(f.vel.x, f.vel.z);
+    this.tUp = Math.max(0.05, f.vel.y / this.world.cfg.arena.gravity);
+    this.tDown = 0;
+  }
+  /** Off the ground: `vy` m/s up, the ground speed kept along his facing. */
+  launch(kind, vy, world) {
+    const f = this.f;
+    f.vel.x = Math.sin(f.facing) * this.speed;
+    f.vel.z = Math.cos(f.facing) * this.speed;
+    f.vel.y = vy;
+    f.onGround = false;
+    f.pos.y += 0.01;
+    this.toAir(kind);
+    if (kind === 'leap') this.ct = this.C.TR_Leap.events.takeoff;
+    if (kind === 'own') f.jumps = Math.max(1, f.jumps || 0);
+    world.audio.jump();
+    world.fx.dust(f.pos, 8, 3 * this.H / 3.6, this.H / 3.6);
+  }
+  /** A jump at once (no crouch): from a slide, in the coyote time. */
+  jumpNow(world) {
+    this.jumpBuf = 0;
+    if (this.ownJump) this.launch('own', this.prof.jumpVel, world);
+    else if (this.speed >= this.cfg.jump.run && this.has.has('TR_Leap')) this.launch('leap', this.prof.jumpVel, world);
+    else { this.launch('stand', this.prof.jumpVel, world); }
+  }
+  /** JUMP on the ground: his own crouch (Toaku), the standing jump's, or the running leap straight away. */
+  startJump(world) {
+    this.jumpBuf = 0;
+    this.dbg.plan = 'jump';
+    if (this.ownJump) { this.go('squat'); this.squatKind = 'own'; return; }
+    if (this.speed >= this.cfg.jump.run && this.has.has('TR_Leap')) { this.launch('leap', this.prof.jumpVel, world); return; }
+    this.go('squat'); this.squatKind = 'stand';
+    this.ct = this.prof.jumpStart;
+  }
+
+  /**
+   * A short placed move: from where he is to (x, y, z) facing `facing` over `T` s, eased; `pose(tr, T, A)` gives the
+   * pose meanwhile, `then(tr, world)` the mode after.
+   */
+  easeTo(o) {
+    const f = this.f;
+    this.ease = { x0: f.pos.x, y0: f.pos.y, z0: f.pos.z, f0: f.facing, k: 0, ...o };
+    this.go('ease');
+  }
+  /** Standing again (from a climb's foot, the water, a mantle): ground mode at `speed`. */
+  toGround(speed = 0) {
+    const f = this.f;
+    this.go('ground');
+    this.speed = speed; this.stride = Math.min(this.stride, speed);
+    f.vel.set(Math.sin(f.facing) * speed, 0, Math.cos(f.facing) * speed);
+    f.groundY = this.g.height(f.pos.x, f.pos.z, f.pos.y + 0.3);
+    if (f.pos.y < f.groundY) f.pos.y = f.groundY;
+    f.onGround = f.pos.y - f.groundY < 0.05;
+    this.face = this.ledge = this.ladder = null;
+  }
+
+  /** The wall's distance in front of the body for the climbing / hanging pose shown (its clips' weights). */
+  wallOut() {
+    const W = this.f.weights, M = this.M;
+    let w = 0, d = 0;
+    const add = (n, off) => { const k = W[n] || 0; if (k > 0.001) { w += k; d += k * off; } };
+    add('TR_ClimbUp', M.climbUp); add('TR_ClimbDown', M.climbDown); add('TR_ClimbIdle', M.climbIdle);
+    if (M.hang) { add('TR_Hang', M.hang.out); add('TR_ShimmyR', M.shimmyR.out); add('TR_ShimmyL', M.shimmyL.out); }
+    return w > 0.05 ? d / w : M.climbIdle;
+  }
+
+  /**
+   * Hurt by the island, not by an enemy (a fall, lava): no flinch, the thin health line, a flash when `flash`.
+   * Counted apart (selfDmg) so it does not raise the combat HUD.
+   */
+  selfDamage(dmg, world, flash = false) {
+    const f = this.f;
+    if (!f.alive || !(dmg > 0)) return;
+    this.selfDmg += Math.min(dmg, f.hp);
+    this.vitT = this.cfg.hud.vitality;
+    f.statusDamage(dmg, world);
+    if (flash && f.alive && world.onPlayerHurt) world.onPlayerHurt(dmg);
+  }
+  /** What he hurt himself with since the last call (main.js's mode switch). */
+  takeSelfDamage() { const d = this.selfDmg; this.selfDmg = 0; return d; }
+
+  /** A carried weapon is put away while his hands hold on (a two-handed sword never stays in a climber's hands). */
+  showWeapon(on) {
+    const w = this.f.weapon;
+    if (w && w.prop && w.prop.visible !== on) w.prop.visible = on;
+  }
+
+  // ---------------------------------------------------------------- landings
+  /**
+   * Which landing an impact of `v` m/s down at a ground speed `hs` calls for, at (x, y, z): 'light' (a squash of the
+   * stride), 'run' (into a run), 'normal', 'hard', or 'roll' (momentum and clear ground ahead for the whole roll).
+   */
+  landingKind(v, hs, x, y, z) {
+    const L = this.cfg.landing, run = this.cfg.jump.run;
+    const roll = () => this.has.has('TR_LandRoll') && hs >= L.roll.speed && v >= L.roll.minImpact && this.rollClear(x, y, z);
+    if (v < L.soft) return hs >= run ? 'run' : 'light';
+    if (v < L.hard) return roll() ? 'roll' : 'normal';
+    return v < L.hardMax && roll() ? 'roll' : 'hard';
+  }
+  /** The ground ahead of a roll from (x, y, z) along his facing: level, dry, standable, wide enough, no edge. */
+  rollClear(x, y, z) {
+    const f = this.f, m = this.C.TR_LandRoll, L = this.cfg.landing.roll;
+    const dist = (rootAt(m, m.duration, _r).z - rootAt(m, m.events.land, _r).z) * this.s;
+    return rollClear(this.g, x, z, y, Math.sin(f.facing), Math.cos(f.facing), dist, this.R, this.R + L.margin);
+  }
+  /** Touched down at `v` m/s: fall damage, his own landing (dust, sound, thrusters back), then the landing's clip. */
+  touchdown(v, world) {
+    const f = this.f, L = this.cfg.landing;
+    const hs = Math.hypot(f.vel.x, f.vel.z);
+    if (v > L.damage.from) this.selfDamage(Math.min(L.damage.max, (v - L.damage.from) * L.damage.perMps) * f.maxHp, world, true);
+    if (this.ownLanded) f.onLanded(-v, world);
+    else {
+      const k = Math.min(1, v / 20), sz = this.H / 3.6;
+      world.fx.dust(f.pos, 8 + Math.round(k * 12), (3 + k * 2.5) * sz, sz);
+      world.audio.land();
+      world.shake(0.05 + k * 0.2);
+    }
+    this.dbg.impact = v;
+    if (!f.alive || f.state !== 'trav') return;
+    const kind = this.landingKind(v, hs, f.pos.x, f.pos.y, f.pos.z);
+    this.dbg.land = kind;
+    this.pre = null;
+    this.speed = hs;
+    if (kind === 'light' || kind === 'run') {
+      this.go('ground');
+      if (this.airKind === 'leap' && kind === 'run') this.runOut = this.C.TR_Leap.events.land;
+      else if (!this.ownJump && v > 3) { this.dipT = 0; this.dipK = clamp01(v / L.soft); }
+      return;
+    }
+    const clip = LAND_CLIP[kind], m = this.C[clip], P = this.prof;
+    let rate = 1 / P.landRecovery, cancelAt = m.events.land + (m.events.recovered - m.events.land) * L.cancel;
+    if (kind === 'hard') {
+      const sev = clamp01((v - L.hard) / (L.hardMax - L.hard));
+      rate = 1 / (P.landRecovery * lerp(0.55, 1, sev));
+      cancelAt = m.events.recovered;
+      world.shake(0.25 + sev * 0.3);
+    } else if (kind === 'roll') {
+      rate = clamp(hs / L.roll.clipSpeed / this.s, 0.8, 1.5);
+      cancelAt = m.events.up;
+      world.audio.whoosh();
+    }
+    this.land = { kind, clip, rate, cancelAt };
+    this.ct = m.events.land;
+    this.go('land');
+  }
+
+  /**
+   * In the air: when he will touch down and how hard (the ground under the predicted point), the landing chosen
+   * before he gets there - its clip leads into the touchdown so its own impact frame meets the ground - and the
+   * dive into deep water from high enough.
+   */
+  predict(world) {
+    const f = this.f, g = world.cfg.arena.gravity, G = this.g;
+    const vy = f.vel.y;
+    let gy = f.groundY, t = 0, x = f.pos.x, z = f.pos.z;
+    for (let i = 0; i < 2; i++) {
+      const dh = f.pos.y - gy;
+      if (dh <= 0) { t = 0; break; }
+      t = (vy + Math.sqrt(vy * vy + 2 * g * dh)) / g;
+      x = f.pos.x + f.vel.x * t; z = f.pos.z + f.vel.z * t;
+      gy = G.height(x, z, f.pos.y);
+    }
+    this.tImp = t;
+    this.vImp = Math.sqrt(Math.max(0, vy * vy + 2 * g * Math.max(0, f.pos.y - gy)));
+    // the water under the arc (deep: no landing; high enough: a dive)
+    const w = fluidHere(G, x, z, gy + 0.05, _fl);
+    if (isWater(w.kind) && w.depth > this.cfg.water.swim * this.H) { this.pre = null; airDive(this, w, world); return; }
+    if (vy >= 0 || t <= 0) return;
+    const hs = Math.hypot(f.vel.x, f.vel.z);
+    if (!this.pre) {
+      const kind = this.landingKind(this.vImp, hs, x, gy, z);
+      const clip = LAND_CLIP[kind];
+      if (clip && this.has.has(clip) && t <= this.C[clip].events.land) this.pre = kind;
+    }
+    if (this.pre) this.preCt = Math.max(0, this.C[LAND_CLIP[this.pre]].events.land - t);
+  }
+
+  // ---------------------------------------------------------------- lava
+  /**
+   * Lava under his feet: it burns (his `lava` share of `dps`, in ticks; 0 = immune), holds him up `sink` H into it,
+   * slows him; deep lava for `deepGrace` s, pushing for `trapped` s without getting anywhere, or `grace` s in it (0:
+   * no limit) - he is put back on safe ground (`recoverWhy`, carried out by main.js). Returns true when he must be.
+   */
+  lavaStep(dt, ctl, world, active) {
+    const f = this.f, L = this.cfg.lava, fl = this.fl, P = this.prof;
+    const inLava = fl.kind === FLUID.LAVA && f.alive && f.pos.y <= fl.level + 0.1 && (f.onGround || active);
+    if (!inLava) { this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; return false; }
+    if (this.lavaT === 0) { this.trapX = f.pos.x; this.trapZ = f.pos.z; this.trapT = 0; world.audio.sizzle(); }
+    this.lavaT += dt;
+    if (P.lava > 0) {
+      this.burnAcc += dt;
+      while (this.burnAcc >= LAVA_TICK) {
+        this.burnAcc -= LAVA_TICK;
+        this.selfDamage(L.dps * P.lava * f.maxHp * LAVA_TICK, world, this.lavaT <= LAVA_TICK + dt);
+      }
+    }
+    // embers at the feet (a few pooled sparks a second)
+    if ((this.burnFx -= dt) <= 0) {
+      this.burnFx = 0.14;
+      _p.x = f.pos.x; _p.y = fl.level + 0.1; _p.z = f.pos.z;
+      world.fx.sparks(_p, 3, 0xff7a2a, 3.5);
+      if (Math.random() < 0.35) world.audio.sizzle();
+    }
+    if (!active) f.applySlow(P.lavaSlow ?? L.slow, 0.25, 'lava');
+    if (!f.alive) return false;
+    // never trapped in it
+    if (fl.depth > L.deep * this.H) { this.deepT += dt; if (this.deepT >= L.deepGrace) return this.recover('lava'); } else this.deepT = 0;
+    if (L.grace > 0 && this.lavaT >= L.grace) return this.recover('lava');
+    if (ctl.mag >= this.cfg.stick.dead) {
+      this.trapT += dt;
+      if (this.trapT >= L.trapped) {
+        if (Math.hypot(f.pos.x - this.trapX, f.pos.z - this.trapZ) < L.trapMove) return this.recover('lava');
+        this.trapT = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z;
+      }
+    } else { this.trapT = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z; }
+    return false;
+  }
+  /** The heat vignette's level follows lava under his feet. */
+  heatStep(dt) {
+    const H = this.cfg.lava.heat, on = this.lavaT > 0;
+    this.heat = on ? Math.min(1, this.heat + dt * H[0]) : Math.max(0, this.heat - dt * H[1]);
+  }
+  /** Ask the journey to put him back on safe ground (main.js recoverInWorld). */
+  recover(why) { this.recoverWhy = why; return true; }
+  /** After the journey put him back on safe ground: standing, nothing under way. */
+  afterRecover() {
+    const f = this.f;
+    const keep = { selfDmg: this.selfDmg, vitT: this.vitT, heat: this.heat };
+    this.reset();
+    Object.assign(this, keep);
+    if (this.active) { f.setState('trav'); this.go('ground'); }
+  }
+
+  // ---------------------------------------------------------------- the pose
+  /** The clip weights for this frame (ClipFighter.animate, while the state is 'trav'); returns the blend rate. */
+  animTargets(T, A) { return MODES[this.mode].pose(this, T, A); }
+
+  /** After the weights are applied: the fingers' rest pose under every clip that does not grip. */
+  afterWeights() {
+    const h = this.hands;
+    if (!h) return;
+    const W = this.f.weights;
+    let w = 0;
+    for (const n of this.names) if (!GRIPPING.has(n)) w += W[n] || 0;
+    h.enabled = w > 0.001;
+    h.setEffectiveWeight(Math.min(1, w));
+  }
+
+  /** A blow hurts but does not stagger him (hanging, climbing, mid-vault, swimming). */
+  braced() { return this.active && BRACED.has(this.mode); }
+  /** His hands are taken (no weapon in them). */
+  handsBusy() { return this.active && HANDS_BUSY.has(this.mode); }
+  /** Walking or running on the ground under this controller (footfalls). */
+  onFoot() { return this.active && this.mode === 'ground' && this.f.onGround; }
+}
+
+const _fl = { kind: 0, level: 0, depth: 0 };
+const _p = { x: 0, y: 0, z: 0 };
+
+/** Every weight of T times k (a clip laid over the blend takes its share). */
+function scaleAll(tr, T, k) { for (const n of tr.f.channels) T[n] *= k; }
+
+// ===================================================================== GROUND
+function stepGround(tr, dt, ctl, world) {
+  const f = tr.f, P = tr.prof, C = tr.cfg;
+  // what he can start here: CLIMB, VAULT, then JUMP (each pressed a moment ago at most)
+  if (f.onGround) {
+    if (tr.climbBuf > 0 && startClimb(tr, world)) return;
+    if (tr.vaultBuf > 0 && startVault(tr, world)) return;
+    if (tr.jumpBuf > 0) { tr.startJump(world); return; }
+  }
+  const wish = tr.wishSpeed(ctl);
+  if (ctl.mag >= C.stick.dead) tr.turn(ctl.wishYaw, dt);
+  tr.speed = approach(tr.speed, wish, (wish > tr.speed ? P.accel : P.decel) * dt);
+  f.vel.x = Math.sin(f.facing) * tr.speed;
+  f.vel.z = Math.cos(f.facing) * tr.speed;
+  const px = f.pos.x, pz = f.pos.z;
+  f.physics(dt, world, 0);
+  // the speed he really made (a wall stops him): what the stride shows, and what a wall takes off the momentum
+  const made = dt > 0 ? Math.hypot(f.pos.x - px, f.pos.z - pz) / dt : 0;
+  tr.stride += (made - tr.stride) * Math.min(1, dt * 12);
+  if (made < tr.speed * 0.5 && tr.speed > 1) tr.speed = Math.max(made, tr.speed - P.decel * 2 * dt);
+  tr.runOut += dt * clamp(tr.stride / Math.max(1, P.run), 0.7, 1.3);
+  tr.dipT += dt;
+  tr.sense();
+  // lava holds a body up, `sink` H into it
+  if (tr.fl.kind === FLUID.LAVA) {
+    const floor = tr.fl.level - tr.cfg.lava.sink * tr.H;
+    if (f.pos.y < floor && f.pos.y >= f.groundY - 0.01) { f.pos.y = floor; f.groundY = floor; f.onGround = true; }
+  }
+  if (tr.lavaStep(dt, ctl, world, true)) return;
+  if (!f.onGround) {
+    tr.coyote = C.jump.coyote;
+    tr.toAir('fall');
+    return;
+  }
+  if (tr.deepWater()) { startSwim(tr, world, 0, false); return; }
+  if (slideWanted(tr)) { startSlide(tr, world); return; }
+  // the automatic dive: running toward deep water off an edge
+  if ((tr.diveT -= dt) <= 0 && tr.speed >= C.water.dive.speed) {
+    tr.diveT = C.water.dive.check;
+    const d = divePlan(tr, world);
+    tr.dbg.dive = d;
+    if (d && startDive(tr, d, world)) return;
+  }
+}
+
+function poseGround(tr, T, A) {
+  const f = tr.f, P = tr.prof, M = tr.M, v = tr.stride;
+  const move = smooth(0.15, 0.9, v);
+  const w1 = P.walk[1];
+  const run = smooth(w1 * 0.95, w1 + (P.run - w1) * 0.5, v);
+  const spr = A.TR_Sprint ? smooth(P.run * 1.02, P.run + (P.sprint - P.run) * 0.6, v) : 0;
+  T[tr.idleClip] += 1 - move;
+  T[tr.walkClip] += move * (1 - run);
+  T.Run += move * run * (1 - spr);
+  if (A.TR_Sprint) T.TR_Sprint += move * run * spr;
+  A[tr.walkClip].timeScale = clamp(v / tr.walkSpeed, 0.25, 1.6);
+  A.Run.timeScale = Math.max(P.runMinRate, (v / P.runClipSpeed) * P.runOverspeed);
+  if (A.TR_Sprint) A.TR_Sprint.timeScale = clamp(v / M.sprint, 0.5, 1.5);
+  f.pitch = 0.07 * move * run * spr;
+  let rate = 10;
+  // a running leap's own landing: its run-out laid over the stride
+  const Lp = tr.C.TR_Leap;
+  if (Lp && tr.runOut < Lp.duration) {
+    const w = 1 - smooth(Lp.events.land, Lp.duration, tr.runOut);
+    scaleAll(tr, T, 1 - w);
+    T.TR_Leap += w;
+    A.TR_Leap.time = tr.runOut;
+    rate = 16;
+  }
+  // light landings: Toaku's own squash; the others dip into the landing's impact frames
+  if (tr.ownJump && f.landT < 0.32 && f.landK > 0 && T.PoseSquat !== undefined) {
+    const e = 1 - f.landT / 0.32, w = f.landK * e * e;
+    scaleAll(tr, T, 1 - w);
+    T.PoseSquat += w;
+    rate = 26;
+  } else if (tr.dipT < DIP && A.TR_Land) {
+    const e = 1 - tr.dipT / DIP, w = 0.7 * tr.dipK * e * e;
+    scaleAll(tr, T, 1 - w);
+    T.TR_Land += w;
+    A.TR_Land.time = tr.C.TR_Land.events.land + tr.dipT * 0.6;
+    rate = 26;
+  }
+  return rate;
+}
+
+// ===================================================================== SQUAT (before a jump)
+function stepSquat(tr, dt, ctl, world) {
+  const f = tr.f, P = tr.prof;
+  if (ctl.mag >= tr.cfg.stick.dead) tr.turn(ctl.wishYaw, dt);
+  // a standing jump's crouch settles the feet; the run carries on through Toaku's short one
+  if (tr.squatKind === 'stand') tr.speed = approach(tr.speed, 0, P.decel * dt);
+  f.vel.x = Math.sin(f.facing) * tr.speed;
+  f.vel.z = Math.cos(f.facing) * tr.speed;
+  f.physics(dt, world, 0);
+  if (!f.onGround) { tr.toAir('fall'); return; }
+  if (tr.squatKind === 'own') {
+    if (tr.t >= f.cfg.jumpSquat) tr.launch('own', P.jumpVel, world);
+    return;
+  }
+  const to = tr.C.TR_JumpStand.events.takeoff;
+  tr.ct = Math.min(to, tr.ct + dt);
+  if (tr.ct >= to) tr.launch('stand', P.jumpVel, world);
+}
+function poseSquat(tr, T, A) {
+  if (tr.squatKind === 'own') { T.PoseSquat = 1; tr.f.pitch = 0.08; return 30; }
+  T.TR_JumpStand = 1;
+  A.TR_JumpStand.time = tr.ct;
+  return 20;
+}
+
+// ===================================================================== AIR
+function stepAir(tr, dt, ctl, world) {
+  const f = tr.f, P = tr.prof, C = tr.cfg;
+  tr.airT += dt;
+  tr.ct += dt;
+  // a jump in the coyote time (just walked off an edge)
+  if (tr.jumpBuf > 0 && tr.coyote > 0 && tr.airKind === 'fall') {
+    tr.coyote = 0;
+    tr.speed = Math.hypot(f.vel.x, f.vel.z);
+    tr.jumpNow(world);
+    return;
+  }
+  tr.coyote = Math.max(0, tr.coyote - dt);
+  // TOAKU's thrusters: his second jump (the first too, off an edge)
+  if (tr.ownJump && tr.jumpBuf > 0 && f.jumps < 2 && tr.airKind !== 'drop') {
+    tr.jumpBuf = 0;
+    f.jumps = Math.max(1, f.jumps || 0);
+    f.thrusterJump(ctl, world);
+    if (f.state !== 'trav') f.setState('trav');
+    tr.airKind = 'own'; tr.apexY = f.pos.y; tr.airTop = Math.hypot(f.vel.x, f.vel.z); tr.fallW = 0; tr.pre = null; tr.descT = 0;
+  }
+  // CLIMB in the air: a ledge the hands can reach
+  if (tr.climbBuf > 0 && startAirGrab(tr, world)) return;
+  // the momentum is kept; the stick bends it
+  if (ctl.mag >= C.stick.dead) {
+    const want = Math.max(tr.airTop, P.run * 0.5 * ctl.mag);
+    const wx = Math.sin(ctl.wishYaw) * want, wz = Math.cos(ctl.wishYaw) * want;
+    const dx = wx - f.vel.x, dz = wz - f.vel.z, d = Math.hypot(dx, dz), step = P.airAccel * dt;
+    if (d > step) { f.vel.x += (dx / d) * step; f.vel.z += (dz / d) * step; } else { f.vel.x = wx; f.vel.z = wz; }
+    f.turnTowards(ctl.wishYaw, P.turn * 0.4, dt);
+  }
+  const vy0 = f.vel.y, y0 = f.pos.y;
+  const landed = f.physics(dt, world, 0);
+  tr.apexY = Math.max(tr.apexY, f.pos.y);
+  if (f.vel.y < 0) tr.descT += dt;
+  tr.sense();
+  // into water: deep - swimming (feet first: a jump toward deep water from high enough became a dive in predict());
+  // shallow - a splash, then the bottom
+  const fl = tr.fl;
+  if (isWater(fl.kind) && f.pos.y <= fl.level && y0 > fl.level) splash(tr, world, fl.level, -vy0);
+  if (tr.deepWater()) { startSwim(tr, world, vy0 * C.water.sinkFall, false); return; }
+  if (landed) { tr.touchdown(-vy0, world); return; }
+  tr.predict(world);
+  if (tr.mode !== 'air') return;                                  // (it became a dive)
+  // the fall loop (Falling Idle): once a descent has lasted, or dropped far below its highest point
+  const J = C.jump, falling = tr.descT >= J.fallAfter || tr.apexY - f.pos.y >= J.fallDrop || (f.vel.y < 0 && tr.tImp > 0.55 && tr.airKind === 'fall');
+  tr.fallW = approach(tr.fallW, falling && !tr.pre ? 1 : 0, dt * 4);
+}
+function poseAir(tr, T, A) {
+  const f = tr.f;
+  let rate = 9;
+  switch (tr.airKind) {
+    case 'own':
+      if (f.jumps === 2 && f.thrust > 0.1) { T.PoseBoost = 1; f.pitch = 0.32; rate = 18; } else {
+        const k = smooth(4, -6, f.vel.y);
+        T.PoseRise = 1 - k; T.PoseFall = k; f.pitch = 0.04;
+      }
+      break;
+    case 'stand': {
+      const m = tr.C.TR_JumpStand;
+      T.TR_JumpStand = 1;
+      A.TR_JumpStand.time = lerp(m.events.takeoff, m.duration, clamp01(tr.airT / tr.tUp));
+      rate = 16;
+      break;
+    }
+    case 'leap': {
+      // the leap's own time: takeoff to apex over the real rise, apex to touchdown over the predicted descent
+      const E = tr.C.TR_Leap.events;
+      let t;
+      if (f.vel.y > 0) t = lerp(E.takeoff, E.apex, clamp01(tr.airT / tr.tUp));
+      else { if (tr.tDown <= 0) tr.tDown = Math.max(0.1, tr.tImp); t = lerp(E.apex, E.land, clamp01(1 - tr.tImp / tr.tDown)); }
+      T.TR_Leap = 1;
+      A.TR_Leap.time = t;
+      rate = 16;
+      break;
+    }
+    case 'drop': T.TR_Drop = 1; A.TR_Drop.time = Math.min(tr.ct, tr.cfg.climb.dropHold); rate = 14; break;
+    default: rate = poseGround(tr, T, A);   // walked off an edge: the stride carries on until the fall shows
+  }
+  if (tr.fallW > 0.001 && A.TR_Fall) { scaleAll(tr, T, 1 - tr.fallW); T.TR_Fall += tr.fallW; }
+  // the landing chosen ahead: its clip leads into the touchdown
+  if (tr.pre) {
+    const c = LAND_CLIP[tr.pre];
+    scaleAll(tr, T, 0);
+    T[c] = 1;
+    A[c].time = tr.preCt;
+    rate = 22;
+  }
+  return rate;
+}
+
+// ===================================================================== LAND (a landing's recovery)
+function stepLand(tr, dt, ctl, world) {
+  const f = tr.f, Ld = tr.land, m = tr.C[Ld.clip], P = tr.prof;
+  const prev = tr.ct;
+  tr.ct = Math.min(m.duration, tr.ct + dt * Ld.rate);
+  if (Ld.kind === 'roll') {
+    // the roll's own travel (its root curve) along his facing
+    const dz = (rootAt(m, tr.ct, _r).z - rootAt(m, prev, _p).z) * tr.s;
+    const v = dt > 0 ? dz / dt : 0;
+    f.vel.x = Math.sin(f.facing) * v; f.vel.z = Math.cos(f.facing) * v;
+    tr.speed = v;
+  } else {
+    tr.speed = approach(tr.speed, 0, P.decel * 1.5 * dt);
+    f.vel.x = Math.sin(f.facing) * tr.speed; f.vel.z = Math.cos(f.facing) * tr.speed;
+  }
+  f.physics(dt, world, 0);
+  if (!f.onGround) { tr.land = null; tr.toAir('fall'); return; }
+  tr.sense();
+  if (tr.deepWater()) { tr.land = null; startSwim(tr, world, 0, false); return; }
+  if (tr.lavaStep(dt, ctl, world, true)) return;
+  const done = tr.ct >= (m.events.recovered ?? m.duration) || tr.ct >= m.duration - 1e-4;
+  const go = tr.ct >= Ld.cancelAt && (ctl.mag >= tr.cfg.stick.dead || tr.jumpBuf > 0);
+  if (done || go) {
+    tr.land = null;
+    tr.toGround(Math.hypot(f.vel.x, f.vel.z));
+  }
+}
+function poseLand(tr, T, A) {
+  const c = tr.land.clip;
+  T[c] = 1;
+  A[c].time = tr.ct;
+  return 24;
+}
+
+// ===================================================================== EASE
+function stepEase(tr, dt, ctl, world) {
+  const E = tr.ease, f = tr.f;
+  E.k = Math.min(1, E.k + dt / E.T);
+  const k = smooth(0, 1, E.k);
+  f.pos.x = lerp(E.x0, E.x, k); f.pos.y = lerp(E.y0, E.y, k); f.pos.z = lerp(E.z0, E.z, k);
+  if (E.facing !== undefined) f.facing = E.f0 + angleDelta(E.facing, E.f0) * k;
+  if (E.k >= 1) { const then = E.then; tr.ease = null; then(tr, world); }
+}
+function poseEase(tr, T, A) {
+  const E = tr.ease;
+  if (E && E.pose) return E.pose(tr, T, A);
+  T[tr.idleClip] = 1;
+  return 10;
+}
+
+/** Every mode: its step (the body's motion) and its pose (the clip weights). */
+const MODES = {
+  ground: { step: stepGround, pose: poseGround },
+  squat: { step: stepSquat, pose: poseSquat },
+  air: { step: stepAir, pose: poseAir },
+  land: { step: stepLand, pose: poseLand },
+  ease: { step: stepEase, pose: poseEase },
+  ...CLIMB_MODES,
+  ...MOVE_MODES,
+  ...WATER_MODES,
+};
+
+/** The ground's pose (idle, walk, run, sprint by the stride) for the other modes' blends. */
+Traverser.prototype.groundPose = function groundPose(T, A) { return poseGround(this, T, A); };

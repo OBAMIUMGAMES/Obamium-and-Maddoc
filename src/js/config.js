@@ -949,6 +949,133 @@ export const CONFIG = {
     },
   },
 
+  /**
+   * TRAVERSAL (src/js/traversal/, docs/TRAVERSAL_SYSTEM.md): how a fighter moves through Mata Nui outside a fight -
+   * walking, running, sprinting, jumping, falling and landing, climbing the registered routes and ladders, vaulting,
+   * sliding down ground too steep to stand on, swimming, diving, crossing lava. Speeds m/s, times s, lengths m unless
+   * a value says `H` (times the fighter's height, cfg.height). Each fighter's own numbers are in `characters`.
+   */
+  traversal: {
+    // EXPLORATION vs COMBAT. The combat HUD and the fighter's own moves come up when an enemy that can fight is within
+    // `engage` m (or one hurts him); the exploration HUD comes back `exitDelay` s after the last one is beyond
+    // `disengage` m and nothing has hurt him (health, meters and cooldowns are never touched by the switch)
+    mode: { engage: 24, disengage: 32, exitDelay: 4 },
+    // the stick: under `dead` he stands; up to `walk` he walks (the walk's speed follows the stick); beyond, he runs,
+    // full speed at `full` - the speed easing in at the character's `accel` (a full push from standing walks, jogs, then
+    // runs). A turn sharper than `sharp` rad at a run costs speed
+    stick: { dead: 0.15, walk: 0.62, full: 0.92, sharp: 1.9 },
+    // SPRINT is a toggle (no stamina). It ends when the stick has been let go for `stopOff` s, and on climbing,
+    // swimming or mantling; a vault keeps it
+    sprint: { stopOff: 0.35 },
+    // JUMPING: a press up to `buffer` s before touching down jumps on landing; for `coyote` s after walking off an edge
+    // a press still jumps from the ground; the fall loop (Falling Idle) comes in once a descent has lasted `fallAfter` s
+    // or has dropped `fallDrop` m below its highest point; it is never forced at a cliff (walking off one just falls).
+    // From `run` m/s the jump is the running one (its momentum kept; a character with his own jump keeps his)
+    jump: { buffer: 0.15, coyote: 0.12, fallAfter: 0.4, fallDrop: 2.2, run: 2.5 },
+    // LANDINGS by the speed of the impact (m/s down) - the clip is chosen before touchdown, from the predicted impact:
+    // under `soft` a squash of the stride; under `hard` the normal landing (short recovery); from `hard` the hard landing,
+    // its recovery stretched by severity up to `hardMax`; the ROLL needs `roll.speed` m/s of run, an impact of at least
+    // `roll.minImpact` and safe ground ahead for the whole roll (`roll.margin` m to each side: no edge, wall, narrow
+    // footing, water or lava; `roll.clipSpeed` rig units a second its clip covers at rate 1: the roll plays at the
+    // run's pace); `cancel`: share of a recovery after which the stick may take over. FALL DAMAGE is
+    // separate from the animation: from `damage.from` m/s, `damage.perMps` of full health per m/s beyond, `damage.max`
+    // at most (a fall can kill only through the normal defeat)
+    landing: { soft: 11, hard: 19, hardMax: 30, cancel: 0.6, roll: { speed: 5.5, minImpact: 12.5, margin: 0.35, clipSpeed: 2.12 },
+      damage: { from: 24, perMps: 0.035, max: 0.6 } },
+    // CLIMBING - only what is registered (src/js/traversal/routesData.js): everything else stays unclimbable.
+    // CLIMB starts it: on the ground within `reach` m of a registered face (front of the body to the face), facing it
+    // within `face` rad; a ledge above is jumped to (Jump To Hang) when its height is `hangJump` x the character's own
+    // catch height (the clip's: higher or lower than that is out of reach), else the face is climbed from its foot. In
+    // the air a ledge is caught when the hands pass it within `grabWindow` m. `grabBlend`: s the body takes to settle on
+    // a ledge (no snap); `shimmyEnd`: m short of a ledge's ends the shimmy stops; `topClear`: H of headroom a mantle
+    // needs over a ledge, `topDepth` m of standable ground beyond it. Jump To Hang reaches `jumpReach` m farther than a
+    // climb; the air grab is refused while still rising faster than `grabRise` m/s. Standing at a ledge's top looking out
+    // over it (within `lowerReach` m of its edge) CLIMB lowers him onto it. `onTime` s onto a wall, `turnTime` s to
+    // turn round at a top, `mantleRate` x the pull-up's speed; `dropPush` m/s off the wall when letting go, the drop's
+    // pose held up to `dropHold` s of its clip in a long fall. A press counts for `buffer` s
+    climb: { reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
+      topClear: 0.85, topDepth: 1.0, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2 },
+    // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within
+    // `face` rad. The body leans with the ladder.
+    ladder: { reach: 1.4, face: 1.1 },
+    // VAULT (the VAULT button only): the probe looks `probe` m ahead of the body's front for an obstacle with a known
+    // top. Its height must be over the step and at most the character's `vaultMax` H (`leapMax` H or lower and deeper:
+    // jumped over instead), its depth at most the character's `vaultDepth` m, `clear` H free over it, standable landing
+    // ground beyond it within `land` m of drop (no water deeper than a wade, no lava), and the body facing it within
+    // `face` rad. Never toward an enemy within `enemy` m. Plays at `rate` x (`sprintRate` while sprinting). `box`: the
+    // clip's own box (rig units: its near and far side, its height), laid over the real one. A press counts `buffer` s
+    vault: { probe: 2.6, clear: 0.9, land: 2.5, face: 0.7, enemy: 6, rate: 1.0, sprintRate: 1.25, buffer: 0.2, box: [1.622, 2.086, 0.742] },
+    // SLIDING: open ground steeper than `enter` (rise over run) cannot be stood on - Running Slide's held pose rides it
+    // down, gravity's pull along it (`accel` x g x the slope's sine) against `drag`, up to `maxSpeed`; the stick steers
+    // `steer` of the speed across; the slide ends once the ground is gentler than `exit` (getting up into a run), or
+    // the ground drops away (a fall); JUMP jumps out of it
+    slide: { enter: 1.2, exit: 0.8, accel: 0.8, drag: 0.6, maxSpeed: 15, steer: 0.35, minTime: 0.35 },
+    // WATER. Deeper than `swim` H he swims (floats: the waterline at the swimming clips' own); shallower than `stand`
+    // H he stands again (between: whichever he was doing). Wading slows to `wade` x at the swim depth. `buoyancy` (1/s^2)
+    // and `damp` (1/s) spring the body to the surface; `drag` (1/s) is the water's resistance; `turn` x the
+    // character's turn rate. Out of the water: onto a beach he walks; to a platform's edge within `exitReach` H above
+    // the surface (in front of him) CLIMB pulls him out. DIVE (automatic, never a button): running or walking at
+    // `dive.speed` m/s or more toward water at least the character's `diveDepth` deep, off an edge `dive.drop` m or
+    // more above it (no headfirst dive off a beach), the way ahead clear for `dive.reach` m and nothing below; a jump
+    // or a fall toward such water from `dive.airDrop` m or more turns into the dive in the air; any other fall into
+    // water goes in feet first (`sinkFall` of the fall's speed carried under). Checked every `dive.check` s; `dive.hop`
+    // m/s up off the edge. CLIMB looks `exitAhead` m in front of the body for a way out and takes `exitTime` s to the
+    // edge. `splash`: the splash's foam count and spread
+    water: { swim: 0.55, stand: 0.42, wade: 0.6, buoyancy: 22, damp: 6, drag: 2.2, turn: 0.55, exitReach: 0.5, exitAhead: 1.4, exitTime: 0.45,
+      sinkFall: 0.35, dive: { speed: 2.4, drop: 0.5, reach: 4.5, airDrop: 2.5, look: 3.4, check: 0.1, hop: 4 }, splash: [18, 3.2] },
+    // LAVA is a hazard, not a wall: he can walk into it and out of it. `dps`: share of full health a second (times the
+    // character's `lava`: 0 = immune); he sinks `sink` H into it and slows to `slow` x (the character's `lavaSlow`
+    // overrides); after `grace` s in it (0: no limit - he walks out on his own) - or `deepGrace` s in lava deeper than
+    // `deep` H, or `trapped` s pushing without getting `trapMove` m anywhere - he is put back on safe ground (the
+    // journey's recovery). `heat`: how fast the heat vignette comes and goes
+    lava: { dps: 0.05, sink: 0.16, slow: 0.55, grace: 0, deep: 0.55, deepGrace: 0.9, trapped: 1.6, trapMove: 0.3, heat: [3, 1.2] },
+    // THE EXPLORATION HUD: CLIMB and VAULT are subdued, lit when available (checked every `check` s); the damage
+    // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
+    hud: { check: 0.1, vitality: 2.6 },
+    // EACH CHARACTER (anything left out comes from `default`). Speeds: `walk` [slowest, fastest], `run`, `sprint`;
+    // `accel` / `decel` m/s^2; `turn` / `turnSprint` rad/s. Clips: `walkClip` (TR_Walk, or his own 'Walk' at
+    // `walkClipSpeed`), the run is his own 'Run' at `runClipSpeed` (x `runOverspeed`, never slower than `runMinRate`),
+    // the sprint TR_Sprint; each plays at the rate of the ground under the planted foot. `jump`: 'own' (his own jump: Toaku's crouch, rise, fall and
+    // thruster double jump) or 'clip' (TR_JumpStand standing, TR_Leap running) - `jumpVel` m/s up, `jumpStart` the
+    // standing clip's first second (a shorter crouch), `airAccel` m/s^2 of steering in the air (the momentum is kept).
+    // `climb` / `shimmy` m/s; `swim` m/s, `swimClipSpeed` m/s of the swim cycle at rate 1 (its baked speed is not used);
+    // `vaultMax` / `leapMax` H, `vaultDepth` / `leapDepth` m (the deepest obstacle vaulted / jumped over); `waterline` m (the swimming body raised); `diveDepth` m of water a dive
+    // needs; `landRecovery` x the landings' recovery; `lava` x the lava's damage (0: immune), `lavaSlow`; `radius`
+    // (optional) the collider instead of the fighter's own
+    characters: {
+      default: {
+        walk: [1.0, 3.0], run: 6.5, sprint: 9.5, accel: 9, decel: 14, turn: 10, turnSprint: 4.2,
+        walkClip: 'TR_Walk', runClipSpeed: 6.5, runOverspeed: 1, runMinRate: 0.55,
+        jump: 'clip', jumpVel: 10, jumpStart: 0.2, airAccel: 3.2,
+        climb: 1.2, shimmy: 0.9, swim: 3, swimClipSpeed: 2.4,
+        vaultMax: 0.56, leapMax: 0.3, vaultDepth: 2.0, leapDepth: 3.0, waterline: 0, diveDepth: 3.6,
+        landRecovery: 1, lava: 1, lavaSlow: null,
+      },
+      // agile: quick to get going, turns tight, lands light; his own jump (and thruster) kept
+      toaku: {
+        walk: [1.2, 3.3], run: 6.8, sprint: 10.6, accel: 11, decel: 16, turn: 11, turnSprint: 4.6,
+        runClipSpeed: 6.57, jump: 'own', jumpVel: 10.5, airAccel: 4,
+        climb: 1.3, shimmy: 0.95, swim: 3.0, swimClipSpeed: 2.4,
+        vaultMax: 0.58, vaultDepth: 2.2, leapDepth: 3.2, diveDepth: 3.6, landRecovery: 0.8, lava: 1,
+      },
+      // fire: lava does not burn him and barely slows him
+      tahu: {
+        walk: [1.0, 2.8], run: 7.4, sprint: 9.4, accel: 10, decel: 15, turn: 11, turnSprint: 4.4,
+        runClipSpeed: 7.8, jump: 'clip', jumpVel: 10, jumpStart: 0.2, airAccel: 3.4,
+        climb: 1.05, shimmy: 0.8, swim: 3.2, swimClipSpeed: 2.2,
+        vaultMax: 0.55, vaultDepth: 1.8, leapDepth: 2.6, diveDepth: 3.0, landRecovery: 0.9, lava: 0, lavaSlow: 0.92,
+      },
+      // heavy: slow to get going and to stop, wide turns, a low jump after a long crouch, long recoveries; his own walk
+      dreadnought: {
+        walk: [0.9, 2.6], run: 5.6, sprint: 9.5, accel: 6, decel: 9, turn: 6, turnSprint: 2.4,
+        walkClip: 'Walk', walkClipSpeed: 3.22, runClipSpeed: 13.2, runOverspeed: 1.25, runMinRate: 0.25,
+        jump: 'clip', jumpVel: 9.5, jumpStart: 0.12, airAccel: 2.2,
+        climb: 1.3, shimmy: 1.1, swim: 2.6, swimClipSpeed: 3.0,
+        vaultMax: 0.5, vaultDepth: 2.8, leapDepth: 3.6, waterline: 0.1, diveDepth: 5.2, landRecovery: 1.25, lava: 0.7,
+      },
+    },
+  },
+
   tonua: {
     height: 1.75,
     radius: 0.45,
