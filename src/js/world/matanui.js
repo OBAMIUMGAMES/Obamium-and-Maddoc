@@ -74,7 +74,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   const kitCache = new Map();
   const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
-  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures }) : null;
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures, water: water.textures }) : null;
   if (structures) group.add(structures.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;

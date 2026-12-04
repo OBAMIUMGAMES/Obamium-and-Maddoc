@@ -898,6 +898,11 @@ export const CONFIG = {
       cave: { default: 'rock_brown' }, caveGrain: [0.62, 1.5], caveLight: 1.0,
       course: [2.6, 1.15, 3.2, 2.1], joint: [0.035, 0.5], block: 0.18,
       glow: 1.0, halo: 0.9, flicker: [0.1, 7], sway: 0.16, fill: 0.3,
+      // water under the ground (a kit's `water`: Onu-Koro's stream; structures.js streamMaterial): it runs `flow`
+      // [m/s, s a copy of its pattern runs before it is laid down again], its ripples `ripple` [m per repeat, how far
+      // they brighten and darken it] and the lamps' light on their crests `fleck` [how bright, the ripple height (0..1)
+      // above which a crest catches it: 0.72 is about one part in fifty]
+      stream: { flow: [0.6, 2.5], ripple: [1.1, 0.6], fleck: [0.16, 0.72] },
     },
     // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
     // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:

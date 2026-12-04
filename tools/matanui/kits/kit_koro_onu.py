@@ -28,8 +28,9 @@ What is NOT here (MATA_NUI_EXTERNAL_ASSETS.md, Onu-Wahi): Onu-Suva, the Great Ha
 Sundial, the Ussal crabs, the lift as a thing that moves.
 
 Materials: `cave` everywhere under the ground (rock lit by nothing: the colour is the rock as lamp light shows
-it), `glow` for lightstones, openings, the stream and Lightvine, `halo` for the light they throw; the porch, which
-stands in daylight, is `stone`.
+it), `glow` for lightstones, openings and Lightvine, `halo` for the light they throw, `water` for the stream (a light
+of its own, broken by ripples that run downstream: the game takes the way it runs from its normals, which lean
+toward it); the porch, which stands in daylight, is `stone`.
 
 Pieces (origin on the floor at the piece's middle unless said; a piece's front looks toward -z):
   cavern_a      the cavern to plan_onu.py: floor, wall, roof, stream, paths, plaza (its own frame: x east, z south)
@@ -121,6 +122,29 @@ def ribbon(b, pts, half, y, colour, mat='cave', alpha=None, step=5.0, mid=None):
             face(b, [am, a1, b1, bm], (am[0], y + 9, am[2]), np.array([mid, c, c, mid]), mat, alpha)
 
 
+def stream(b, pts, half, y, edge, mid, step=5.0, lean=0.5):
+    """
+    Running water along `pts` (it runs the way they go): the strip `ribbon` lays, `half` m to each side, `edge` at its
+    banks and `mid` along its middle, in the material `water`. Nothing lights water under the ground, so its normals
+    are free to carry the way it runs: each leans `lean` (horizontal over vertical) toward it, and the game's stream
+    shader (src/js/world/structures.js, streamMaterial) carries its ripples that way.
+    """
+    run = P.along(pts, step)
+    rows = []
+    for i, (x, z, ux, uz) in enumerate(run):
+        if 0 < i < len(run) - 1:                                       # (at a corner: the mean of the two ways)
+            ux, uz = ux + run[i - 1][2], uz + run[i - 1][3]
+            l = np.hypot(ux, uz); ux, uz = ux / l, uz / l
+        n = np.array([ux * lean, 1.0, uz * lean]) / np.sqrt(1.0 + lean * lean)
+        rows.append(((x + uz * half, y, z - ux * half), (x, y, z), (x - uz * half, y, z + ux * half), n))
+    for (a0, am, a1, na), (b0, bm, b1, nb) in zip(rows[:-1], rows[1:]):
+        for q, c in (([a0, am, bm, b0], [edge, mid, mid, edge]), ([am, a1, b1, bm], [mid, edge, edge, mid])):
+            q, nn = [np.asarray(p, float) for p in q], [na, na, nb, nb]
+            if np.cross(q[1] - q[0], q[2] - q[0])[1] < 0:              # (corners counter-clockwise seen from above: it looks up)
+                q, c, nn = q[::-1], c[::-1], nn[::-1]
+            b.quad(*[tuple(p) for p in q], np.array(c), 'water', 0.0, nn)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 def cavern(seed):
     """The cavern, to the plan: its floor, its wall leaning in to the roof, the roof, the stream, the cobbled ways and the plaza."""
@@ -171,8 +195,9 @@ def cavern(seed):
     top = (0.0, P.roof(0, 0), 0.0)
     for k in range(n):
         b.tri(rings[3][k], rings[3][(k + 1) % n], top, ROCK_BLACK, 'cave')
-    # the stream: a thin line of water that gives a little light of its own (the thumbnail's turquoise line)
-    ribbon(b, P.STREAM, P.STREAM_W / 2, 0.05, TEAL * 0.3, 'glow', step=6.0, mid=TEAL_HOT * 0.5)
+    # the stream: a thin line of water that gives a little light of its own (the thumbnail's turquoise line),
+    # running from the west wall to the east
+    stream(b, P.STREAM, P.STREAM_W / 2, 0.05, TEAL * 0.3, TEAL_HOT * 0.5, step=6.0)
     ribbon(b, P.STREAM, P.STREAM_W / 2 + 0.9, 0.025, ROCK_BLACK * 1.6, 'cave', step=6.0)          # its wet banks
     # the cobbled ways and the plaza: flagstones (coursed), a hand above the floor
     for name, line in P.paths().items():

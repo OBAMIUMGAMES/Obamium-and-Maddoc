@@ -74,6 +74,7 @@ file contract with these differences:
   | `glow` | light of its own: windows, flames, fire-lit doorways; shown as it is | rgb: the light's colour; a: how much the vertex sways (a flame's tip) |
   | `halo` | light thrown on what is behind it: a torch's on its wall, a brazier's on the ground; added to the picture | rgb: the light (black is none) |
   | `cave` | rock under the ground: textured and coursed as stone, but lit by nothing | rgb: the rock as lamp light shows it; a: how much it is coursed |
+  | `water` | water under the ground (Onu-Koro's stream): its own light, broken by ripples that run downstream | rgb: its light; normals lean toward the way it runs (nothing lights it, so they carry that) |
 
   Which ground texture breaks a kit's `stone`, `fibre` and `earth` is set per kit in `CONFIG.matanui.structures`.
 - One-sided, except what `Build.quad2` makes (a leaf, a pennant: its back is a second face). A face wound the

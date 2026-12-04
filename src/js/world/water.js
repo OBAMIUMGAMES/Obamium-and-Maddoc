@@ -19,7 +19,8 @@
  * than on the sea; on a river carried downstream as well, in two copies half a cycle apart and cross-faded (the
  * lava's way), so that the pattern never smears however long it runs; the sun glittering on the smallest
  * ripples (`anim.glint`). Every offset that grows with time is taken modulo its pattern's repeat, so a phone's
- * float precision never runs out. (There is no water under the ground: the caves hold none.)
+ * float precision never runs out. (The water under the ground - Onu-Koro's stream - is a village kit's, drawn by
+ * structures.js streamMaterial with these same patterns: `textures`.)
  *
  * buildFluidGeometry() and seaLines() are pure (unit-tested); the rest is three.js.
  */
@@ -404,6 +405,8 @@ export function createWater({ world, surface, cfg }) {
   const tmp = new THREE.Color();
   return {
     group, sea, stats,
+    /** The ripples' normal map (alpha: their height) and the noise the water is patterned with, for other water to share. */
+    textures: { ripple, noise },
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} focus the viewer

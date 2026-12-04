@@ -21,6 +21,8 @@
  *   cave    rock under the ground: the kit's colour broken by a rock texture, as stone is, but lit by nothing: no
  *           sky or sun reaches it, and the colour the kit gives is the rock as lamp light shows it. The lamps'
  *           own pools are halos over it.
+ *   water   water under the ground (Onu-Koro's stream): its own light, broken by ripples that run downstream, flecks
+ *           of lamp light on their crests (streamMaterial; the island's own water is water.js)
  * Stone and paint are lit by the scene's lights and take the island's large baked shadows and the sun's shadow map.
  *
  * A site under the ground (island.json `cave`) is drawn by other rules than its distance alone: `deep` (a cavern)
@@ -146,6 +148,42 @@ function glowMaterial(U) {
   return mat;
 }
 
+/**
+ * Water under the ground (kit material `water`: Onu-Koro's stream). No sky lies over it and no sun reaches it, so
+ * unlike the island's water (water.js) it reflects nothing: it shows the light of its own the kit gives it (the
+ * colour as given times `uGlow`), broken by ripples that run downstream the rivers' way - two copies of the pattern
+ * half a cycle apart, cross-faded, so it never smears however long it runs - with flecks of the cavern's lamp light
+ * on their crests. The way it runs is its normals' lean (the kit leans them toward it: nothing lights this water,
+ * so they serve no other end). `U.uStream`: [m/s it runs, s a copy runs before it is laid down again, m per repeat
+ * of its ripples, how far they brighten and darken it]; `U.uFleck`: [how bright a fleck is, the ripple height
+ * (0..1) above which a crest catches the light]. Everything moves by the shader's time alone.
+ */
+function streamMaterial(U) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol;\nuniform float uGlow;\nvarying vec3 vGlow;\nvarying vec2 vFlow, vWXZ;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGlow = pow(aCol.rgb, vec3(2.2)) * uGlow;
+        vFlow = normal.xz / max(length(normal.xz), 1e-4);
+        vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tRipple, tNoise;\nuniform float uTime;\nuniform vec4 uStream;\nuniform vec2 uFleck;\nvarying vec3 vGlow;\nvarying vec2 vFlow, vWXZ;')
+      .replace('#include <map_fragment>', `
+        float mnPh = fract(uTime / uStream.y), mnPh2 = fract(uTime / uStream.y + 0.5), mnW = abs(mnPh * 2.0 - 1.0);
+        vec2 mnRun = vFlow * uStream.x * uStream.y;                  // (how far a copy is carried over its cycle)
+        vec2 mnA = (vWXZ - mnRun * mnPh) / uStream.z, mnB = (vWXZ - mnRun * mnPh2) / uStream.z + 0.37;
+        vec4 mnRa = texture2D(tRipple, mnA), mnRb = texture2D(tRipple, mnB);
+        float mnN = mix(texture2D(tNoise, mnA * 0.31).r, texture2D(tNoise, mnB * 0.31).r, mnW);
+        float mnSlope = mix(mnRa.x + mnRa.y, mnRb.x + mnRb.y, mnW) - 1.0;    // (the ripples' faces: toward the light or away)
+        float mnFleck = mix(smoothstep(uFleck.y, uFleck.y + 0.08, mnRa.a), smoothstep(uFleck.y, uFleck.y + 0.08, mnRb.a), mnW);
+        diffuseColor.rgb = vGlow * max(0.0, 1.0 + uStream.w * (mnSlope * 1.6 + (mnN - 0.5) * 0.8)) + vec3(0.7, 0.95, 0.9) * (uFleck.x * mnFleck);`);
+  };
+  mat.customProgramCacheKey = () => 'matanui-structure-stream-1';
+  return mat;
+}
+
 /** Light thrown on what is behind it: added to the picture, `uHalo` times the colour given, wavering with the flames. */
 function haloMaterial(U) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false, transparent: true, depthWrite: false,
@@ -173,6 +211,8 @@ function haloMaterial(U) {
  * @param {THREE.DataArrayTexture} o.layers the ground materials' textures
  * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
  * @param {object} o.cfg CONFIG.matanui.structures
+ * @param {{ripple:THREE.Texture, noise:THREE.Texture}} [o.water] the island water's own patterns (water.js
+ *   `textures`), which water under the ground moves too; without them it is shown still, in its own light
  */
 export function createStructures(o) {
   const { world, data, ground, cfg } = o;
@@ -196,9 +236,17 @@ export function createStructures(o) {
     uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uCave: { value: cfg.caveLight },
     uTime: { value: 0 }, uGlow: { value: cfg.glow }, uHalo: { value: cfg.halo }, uSway: { value: cfg.sway }, uFlicker: { value: new THREE.Vector2(cfg.flicker[0], cfg.flicker[1]) },
   };
+  // water under the ground: the island water's patterns, run as cfg.stream says (still without them: see streamMaterial)
+  const st = cfg.stream || { flow: [0, 1], ripple: [1, 0], fleck: [0, 1] };
+  const still = !(o.water && o.water.ripple && o.water.noise);
+  const W = {
+    tRipple: { value: still ? null : o.water.ripple }, tNoise: { value: still ? null : o.water.noise },
+    uStream: { value: new THREE.Vector4(still ? 0 : st.flow[0], st.flow[1], st.ripple[0], still ? 0 : st.ripple[1]) },
+    uFleck: { value: new THREE.Vector2(still ? 0 : st.fleck[0], st.fleck[1]) },
+  };
   // materials: stone, fibre and earth per kit (each its own ground texture), the rest shared
   const paint = litMaterial('paint', U, { uGrain: { value: new THREE.Vector2(1, 1) } });
-  const glow = glowMaterial(U), halo = haloMaterial(U);
+  const glow = glowMaterial(U), halo = haloMaterial(U), stream = streamMaterial({ ...U, ...W });
   const textured = new Map();
   /** A kit's stone or fibre: the ground texture `cfg[what]` names for it, within `grain`. */
   const texturedOf = (what, kit, grain) => {
@@ -210,7 +258,8 @@ export function createStructures(o) {
     return textured.get(key);
   };
   const materialOf = (name, kit) => (name === 'stone' ? texturedOf('stone', kit, cfg.grain) : name === 'fibre' ? texturedOf('fibre', kit, cfg.fibreGrain)
-    : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'cave' ? texturedOf('cave', kit, cfg.caveGrain) : name === 'paint' ? paint : name === 'halo' ? halo : glow);
+    : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'cave' ? texturedOf('cave', kit, cfg.caveGrain) : name === 'paint' ? paint : name === 'halo' ? halo
+      : name === 'water' ? stream : glow);
 
   const stats = { sites: data.sites.length, drawn: 0, triangles: 0, built: 0, obstacles: 0, decks: 0 };
 
@@ -310,7 +359,7 @@ export function createStructures(o) {
 
   function dispose() {
     for (const site of sites) clear(site);
-    paint.dispose(); glow.dispose(); halo.dispose();
+    paint.dispose(); glow.dispose(); halo.dispose(); stream.dispose();
     for (const m of textured.values()) m.dispose();
     open.dispose();
   }
