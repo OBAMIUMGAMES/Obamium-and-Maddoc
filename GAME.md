@@ -117,6 +117,32 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: TRAVERSAL (0.25.0):** one traversal system for every playable fighter on the island (Toaku, Super
+  Tahu, Dreadnought), on the supplied motion capture retargeted to each rig: idle, walk, run and SPRINT; jumps, falls
+  and landings (normal, hard, a roll); climbing, hanging, shimmying, pulling up and dropping; ladders; VAULT; sliding
+  down slopes too steep to stand on; swimming, automatic diving and climbing out; wading through lava.
+  - **Two HUDs on the island:** exploring, the stick, JUMP, SPRINT, CLIMB, VAULT, the map and pause. The fight's HUD
+    comes up when an enemy comes within 24 m or something hurts him, and goes 4 s after the last enemy is beyond 32 m.
+    The switch never resets health, meters or cooldowns, and the hidden set takes no touch. CLIMB and VAULT light only
+    when they would do something. Keyboard: Space, Shift, C, V, Ctrl to walk.
+  - **Climbing only where it is registered** (`src/js/traversal/routesData.js`): three trial courses (Po-Wahi,
+    Ko-Wahi, Le-Wahi), a vine ladder up to a Le-Koro platform and Onu-Koro's mine ladders. No cliff of the island is
+    climbable yet.
+  - **Water and lava:** deep water is swum, no longer a wall; running off an edge into deep water dives (there is no
+    DIVE button); CLIMB pulls him out onto a pad or a bank. Lava burns (Super Tahu is immune, Dreadnought takes 0.7x),
+    slows him and never traps him: deep lava, pushing without getting anywhere, or only creeping along a bank too
+    steep to climb (Dreadnought in Ta-Koro's moat) puts him back on safe ground.
+  - **Developer:** F6 (or `__game.trav.debug()`) draws what the traversal sees; `__game.trav.teleport(id)` goes to the
+    test spots.
+  - **Checks:** `npm test` (`tests/unit/traversal/`); after `npm run build:web`,
+    `node tests/integration/traversal/locations.spec.cjs --fighter=<id>` (every place, each fighter) and
+    `node tests/integration/traversal/other-modes.spec.cjs` (Horde and VS Mode unchanged).
+  - **The animations:** `tools/traversal/` (bone maps kept in `tools/traversal/bonemaps/`). The full record:
+    `docs/TRAVERSAL_SYSTEM.md`. Horde, VS Mode, combat and the other modes' HUDs are unchanged. No frame rate has
+    been measured on a phone.
+  - **Fixed (there since 0.18.0):** a match with Super Tahu or Toaku left within its first seconds, while the space
+    scene's shaders were still compiling in the background, threw an error on the page (nothing a player saw). The
+    scene is now freed once that compile is done. The ultimates themselves are unchanged.
 - **MATA NUI, POST-ALPHA FIXES (0.24.0):** what the first test of the island on phones found, fixed; the island's
   ground, the villages' layouts and the shapes of their pieces, the fighters and combat are unchanged.
   - **No pop-in:** rocks, trees and plants hand over between their levels by dithered crossfades, each by its own
