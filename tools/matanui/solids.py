@@ -45,6 +45,8 @@ from scipy.spatial import ConvexHull, QhullError
 import fields as F
 
 BAND = (0.3, 1.8)       # m over a body's feet: its legs and trunk (src/js/world/collisionAudit.js AUDIT.band)
+KNEE = 0.05             # m: what reaches into that band by less is no wall - a kerb or a root's tip at a knee's height
+                        # exactly is stepped over (and the audit, measuring from a body's own feet, finds nothing there)
 MARGIN = 0.5            # m a fitted solid may reach past the shape it replaces, to meet what is drawn there
 SPACING = 0.08          # m between the points the drawn surfaces are sampled at
 CELL = 0.1              # m: the grid what is drawn is laid on
@@ -343,9 +345,9 @@ def in_band(members, terrain, P):
     for m in members:
         if m['kind'] == 'ground':
             base = terrain(P[:, 0], P[:, 2])
-            keep |= (P[:, 1] >= base + BAND[0]) & (P[:, 1] <= base + BAND[1])
+            keep |= (P[:, 1] >= base + BAND[0] + KNEE) & (P[:, 1] <= base + BAND[1])
         else:
-            keep |= (P[:, 1] >= m['lo'] + BAND[0]) & (P[:, 1] <= m['hi'] + BAND[1])
+            keep |= (P[:, 1] >= m['lo'] + BAND[0] + KNEE) & (P[:, 1] <= m['hi'] + BAND[1])
     return keep
 
 
@@ -532,6 +534,58 @@ def fit_obstacle(o, drawn, decks, terrain, standable, ground_y, own=None):
 
 def old_area(o):
     return np.pi * o['r'] ** 2 if o['shape'] == 'circle' else 4 * o['hx'] * o['hz']
+
+
+# ---- floors fitted to what is drawn ------------------------------------------------------------------------
+
+def _thin(C, tol):
+    """The corners of the open chain C (n, 2) that keep it within `tol` m of itself (Douglas and Peucker)."""
+    keep = np.zeros(len(C), bool)
+    keep[[0, -1]] = True
+    todo = [(0, len(C) - 1)]
+    while todo:
+        i, j = todo.pop()
+        if j <= i + 1:
+            continue
+        a, e = C[i], C[j] - C[i]
+        d = np.abs(e[0] * (C[i + 1:j, 1] - a[1]) - e[1] * (C[i + 1:j, 0] - a[0])) / max(np.hypot(*e), 1e-12)
+        k = int(np.argmax(d))
+        if d[k] > tol:
+            keep[i + 1 + k] = True
+            todo += [(i, i + 1 + k), (i + 1 + k, j)]
+    return C[keep]
+
+
+def walk_outline(pieces, ax, az, ux, uz, step=0.1):
+    """
+    The floor a straight run of pieces draws (a walkway of leaves laid end to end along (ux, uz) from (ax, az)),
+    seen from above, as one outline in the world [[x, z], ...] for a 'poly' deck (src/js/world/ground.js): every
+    `step` m along the run, from the farthest point drawn on one side to the farthest on the other, out to the
+    run's two ends; corners thinned to SIMPLIFY m.
+
+    Post-alpha fix (invisible walls on Ga-Koro's walkways): a walkway's deck was a strip of one width, 6 m, while
+    its leaves are 6.9 m across at their middles and 5.5 m where they meet - a body was stopped up to 0.45 m short
+    of a leaf's edge, and could stand 0.25 m out over the water at a joint. Where a walkway comes onto a pad, its
+    widest leaf lies across the pad's edge, and the strip's corner left a metre of drawn leaf no body could reach.
+    """
+    T = np.concatenate([piece_triangles(p) for p in pieces])[..., [0, 2]] - np.array([ax, az])
+    s, q = T @ np.array([ux, uz]), T @ np.array([uz, -ux])            # along the run; across it (a piece's own +x)
+    b_s, b_q = np.roll(s, -1, axis=1), np.roll(q, -1, axis=1)          # each triangle's edges: (s, q) -> (b_s, b_q)
+    lo_end, hi_end = np.unravel_index(np.argmin(s), s.shape), np.unravel_index(np.argmax(s), s.shape)
+    right, left = [(s[lo_end], q[lo_end])], [(s[lo_end], q[lo_end])]
+    for v in np.arange(np.floor(s.min() / step) * step + step, s.max(), step):
+        ds = b_s - s
+        on = ((s - v) * (b_s - v) <= 0) & (np.abs(ds) > 1e-9)
+        if not on.any():
+            raise ValueError(f'walk_outline: nothing drawn across the run {v:.1f} m along it')
+        cut = (q + (v - s) / np.where(on, ds, 1.0) * (b_q - q))[on]
+        right.append((v, cut.max()))
+        left.append((v, cut.min()))
+    right.append((s[hi_end], q[hi_end]))
+    left.append((s[hi_end], q[hi_end]))
+    C = np.concatenate([_thin(np.array(right), SIMPLIFY), _thin(np.array(left), SIMPLIFY)[::-1][1:-1]])
+    X, Z = ax + C[:, 0] * ux + C[:, 1] * uz, az + C[:, 0] * uz - C[:, 1] * ux
+    return [[round(float(x), 2), round(float(z), 2)] for x, z in zip(X, Z)]
 
 
 def fit(sites, h, T):

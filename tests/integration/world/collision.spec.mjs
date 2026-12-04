@@ -22,14 +22,19 @@ const flags = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^
 const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : resolve(root, 'assets/world/matanui');
 
 // The limits. A body held with nothing drawn within NEAR of it reads as an invisible wall; the audit's own ruler
-// (a 0.35 m tolerance, samples 0.25 m apart round each body) leaves a little over that where two drawn surfaces
-// meet at a corner. Places accepted on purpose are named, each with why (MATA_NUI_POST_ALPHA_FIXES.md, 3.4).
-const NEAR = 0.6;             // m: the widest gap between a held body and what is drawn, anywhere
+// (a 0.35 m tolerance, samples 0.25 m apart round each body, what is drawn 0.3 to 1.8 m over the body's feet) leaves
+// a little over that where two drawn surfaces meet at a corner, and on sloping ground beside a buttress root: the
+// root is drawn there, but lower than a knee over the feet of a large body standing uphill of it (Le-Koro's ground,
+// Toaku and Dreadnought, up to 0.74 m; a solid stops feet of every height alike, so it holds that body as it holds
+// one coming from downhill, whose shins it would meet). Before the fix: 1 188 places, the widest 2.83 m.
+// Places accepted on purpose are named, each with why (design/mata-nui/MATA_NUI_POST_ALPHA_FIXES.md, 3.4).
+const NEAR = 0.75;            // m: the widest gap between a held body and what is drawn, anywhere
 const NAMED = 0.5;            // m: ... at the three places the testers named
-const TOTAL = 30;             // invisible places on the whole island at most (1 317 before the fix)
+const TOTAL = 12;             // invisible places on the whole island at most (1 188 before the fix, 9 after it)
 const ACCEPTED = [
   // the summit of Kini-Nui: its deck is the temple's drawn top, 28 m square, railed; the audit's floor "goes on"
-  // down the temple's 43 degree sides, which no body may walk
+  // 1.2 m down the temple's 43 degree sides (it follows a drawn face as floor while it is no steeper than 53 degrees
+  // and has dropped less than 0.9 m), which no body may walk
   { site: 'kini_nui', key: 'rail', why: 'the summit platform\'s railed edge over the temple\'s steep sides' },
 ];
 

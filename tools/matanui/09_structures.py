@@ -353,17 +353,21 @@ def ga_koro(h, placed):
     n_walk = 0
 
     def lay(ax, az, bx, bz, ra, rb, name):
-        """A walkway from the rim of one pad (or point a) to the rim of the next: its deck, and leaf pieces along it."""
+        """
+        A walkway from the rim of one pad (or point a) to the rim of the next: leaf pieces along it, and its deck -
+        the floor those leaves draw, outline and all (solids.walk_outline; it was a strip WALK_W wide, which fell
+        short of the leaves' middles and stood out over the water where they meet).
+        """
         nonlocal n_walk
         d = float(np.hypot(bx - ax, bz - az))
         w = np.array([bx - ax, bz - az]) / d
-        site.decks.append({'shape': 'path', 'width': WALK_W, 'rail': True, 'id': name,
-                           'points': [{'x': round(ax, 2), 'y': DECK, 'z': round(az, 2)}, {'x': round(bx, 2), 'y': DECK, 'z': round(bz, 2)}]})
         s0, s1 = ra - 2.0, d - rb + 2.0                               # the leaves lie two metres onto each pad
         n = max(1, int(np.ceil((s1 - s0) / WALK_PITCH)))
+        first = len(site.pieces)
         for k in range(n):
             t = s0 + (k + 0.25) * (s1 - s0) / n
             site.piece('koro_ga/walk_a', ax + w[0] * t, az + w[1] * t, DECK + 0.04, facing(w[0], w[1]) + (np.pi if (k + n_walk) % 2 else 0.0))
+        site.decks.append({'shape': 'poly', 'outline': solids.walk_outline(site.pieces[first:], ax, az, float(w[0]), float(w[1])), 'top': DECK, 'rail': True, 'id': name})
         n_walk += n
         return w
     for p, q, d in walks:
