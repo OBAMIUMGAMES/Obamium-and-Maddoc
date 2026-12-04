@@ -919,11 +919,22 @@ export const CONFIG = {
     },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in
-    // blocks of `block` height samples; the sea is one plane `seaSize` m across around the viewer
+    // blocks of `block` height samples; the sea is one sheet `seaSize` m across around the viewer. Per kind
+    // `ripple`: [how strong, metres per repeat of the large layer, of the small]. `anim`, how it moves (all by
+    // the shaders' time, nothing on the CPU): `wind` [the large ripples' velocity x, z m/s, the small ones'] -
+    // two directions, two speeds; `flow` [m/s a river runs at flow 1 (a slope of about 8 %), seconds a copy of
+    // its pattern runs before it is laid down again]; `fall` [steepness (1 - the surface normal's y) where water
+    // begins to fall, where it is all fall (0.08: a slope of about 23 degrees; 0.2: 37 - Naho Falls runs down a
+    // face of 40); the threads' speed m/s; their width m]; `glint` [how bright the sun's glitter, metres per
+    // repeat of the ripples it comes off]; the sea's `swell` [height m (none where the sea is under a metre deep, all
+    // of it at 4 m: the shoreline stays where the land meets the sea); metres of depth from one crest to the next as it
+    // comes in; crests a second; m from the viewer where it has died away] and its `grid` [cell m, how far about
+    // the viewer the cells are that fine m].
     water: {
       seaSize: 30000, block: 64,
-      sea: { shallow: 0x3fc1b8, deep: 0x0c3f6e, foam: 0xf4fbff, clarity: 0.22 },
-      fresh: { shallow: 0x5fb0a0, deep: 0x1d4f5c, foam: 0xeaf6f2, clarity: 0.35 },
+      sea: { shallow: 0x3fc1b8, deep: 0x0c3f6e, foam: 0xf4fbff, clarity: 0.22, ripple: [1, 14, 4.5] },
+      fresh: { shallow: 0x5fb0a0, deep: 0x1d4f5c, foam: 0xeaf6f2, clarity: 0.35, ripple: [0.62, 9, 3.2] },
+      anim: { wind: [0.55, 0.22, -0.3, 0.62], flow: [1.4, 3], fall: [0.08, 0.2, 7.5, 0.9], glint: [1, 2.2], swell: [0.14, 1.4, 0.1, 76], grid: [4, 80] },
       lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0 },
     },
   },

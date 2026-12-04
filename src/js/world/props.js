@@ -52,6 +52,7 @@ const KINDS = ['stone', 'bark', 'paint', 'leaf'];
 // gradient noise: well spread, and exact in a phone's float precision.
 const FADE_T = /* glsl */`
 uniform vec3 uBand;
+uniform vec3 uEye;           // the camera the frame is drawn from (the shadow pass's own camera is the sun's)
 float mnFadeT(float d, float e) {
   float w = clamp(e * uBand.x, uBand.y, uBand.z);
   return clamp((d - e + 0.5 * w) / w, 0.0, 1.0);
@@ -88,7 +89,7 @@ vObjN = normal;
 #endif
 vWXZ = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;
 {
-  float mnD = length(instanceMatrix[3].xz - cameraPosition.xz);   // (by its foot: the whole instance fades as one)
+  float mnD = length(instanceMatrix[3].xz - uEye.xz);   // (by its foot: the whole instance fades as one)
   vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
 }
 `;
@@ -158,6 +159,36 @@ function propMaterial(kind, U, layerCount) {
 }
 
 /**
+ * What an instance of one kind of part throws into the sun's shadow map: the same wind and the same crossfade as
+ * it is drawn with (by the distance from the frame's camera, not the sun's), so that a thing's shadow is cast by
+ * the level that is drawn and never by one that has faded out.
+ */
+function propDepthMaterial(kind, U) {
+  const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uTime: U.uTime, uSway: U.uSway, uBand: U.uBand, uEye: U.uEye });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec4 aCol;\nattribute vec2 aFade;\nuniform float uTime, uSway;\nvarying vec2 vFade;\n${FADE_T}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef MN_LEAF
+        {
+          float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.29;
+          transformed.xz += vec2(sin(uTime * 1.3 + ph + position.y * 0.3), cos(uTime * 1.1 + ph * 1.3 + position.y * 0.27)) * (uSway * aCol.a);
+        }
+        #endif
+        {
+          float mnD = length(instanceMatrix[3].xz - uEye.xz);
+          vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
+        }`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFade;')
+      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `matanui-prop-depth-3-${kind}`;
+  return mat;
+}
+
+/**
  * A merged ring's material: colours as given (lit when the block was built). Every vertex carries its thing's foot
  * (`aThing.xy`: its offset from the vertex, quarter metres about 128) and the ring's two edges for it (`aThing.zw`, in
  * `unit` m): the whole thing fades in and out together, by the same rule as the instances.
@@ -167,12 +198,12 @@ function ringMaterial(U, unit, side = THREE.FrontSide) {
   const u = { uUnit: { value: unit } };
   mat.userData.uniforms = u;
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, u, { uBand: U.uBand });
+    Object.assign(shader.uniforms, u, { uBand: U.uBand, uEye: U.uEye });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 aThing;\nuniform float uUnit;\nvarying vec2 vFade;\n${FADE_T}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         {
-          float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - cameraPosition.xz);
+          float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - uEye.xz);
           vFade = vec2(mnFadeT(mnD, aThing.z * uUnit), mnFadeT(mnD, aThing.w * uUnit));
         }`);
     shader.fragmentShader = shader.fragmentShader
@@ -246,9 +277,10 @@ export function createProps(o) {
     uTile: { value: 1 / cfg.stoneTile }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill },
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
     uTime: { value: 0 }, uSway: { value: cfg.sway },
-    uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) },
+    uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) }, uEye: { value: new THREE.Vector3() },
   };
   const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length)]));
+  const depthMats = Object.fromEntries(KINDS.map((k) => [k, propDepthMaterial(k, U)]));
   const stoneLayer = cfg.stoneOf.map(layerOf);
   const cellsFor = (m) => Math.ceil(m / store.cell);
   const E = new Float32Array(5);                                    // (scratch: one thing's edges)
@@ -300,6 +332,7 @@ export function createProps(o) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;                                    // (its instances are chosen by the camera's wedge already)
       mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.customDepthMaterial = depthMats[kindOfPart];
       mesh.userData.shadow = 0;
       mesh.onBeforeShadow = shadowCount; mesh.onAfterShadow = shadowDone;
       mesh.count = 0; mesh.visible = false;
@@ -693,6 +726,7 @@ export function createProps(o) {
     view(camera) {
       camera.getWorldDirection(dir);
       eye.x = camera.position.x; eye.z = camera.position.z; eye.seen = true;
+      U.uEye.value.copy(camera.position);
       const moved = Math.hypot(eye.x - last.x, eye.z - last.z) > cfg.refresh;
       // how far to either side of its direction the view reaches on the ground plane: its half width, more for
       // a camera looking down or up (its corner rays lean outward); looking steeply enough, the whole circle
@@ -723,7 +757,7 @@ export function createProps(o) {
     dispose() {
       for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) { p.mesh.geometry.dispose(); p.mesh.dispose(); }
       for (const ring of rings) ring.dispose();
-      for (const k of KINDS) mats[k].dispose();
+      for (const k of KINDS) { mats[k].dispose(); depthMats[k].dispose(); }
       open.dispose();
     },
   };
