@@ -26,10 +26,11 @@ const worldData = {
   name: 'world-data',
   setup(b) {
     b.onResolve({ filter: /^optional:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice('optional:'.length)), namespace: 'optional' }));
-    const kit = /[\\/]assets[\\/]world[\\/]kits[\\/][^\\/]+\.glb$/;   // (flat-shaded geometry: it deflates to a fifth)
+    // deflated: the kits (flat-shaded geometry: a fifth of their size) and the fighters' traversal clips (two fifths)
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$/;
     b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => {
       const bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
-      return { contents: bytes.length && kit.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
+      return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
     });
     b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));
   },

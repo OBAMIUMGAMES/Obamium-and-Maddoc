@@ -30,12 +30,17 @@ import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
 import kitKoroLe from 'optional:../../../../assets/world/kits/koro_le.glb';
 import kitKiniNui from 'optional:../../../../assets/world/kits/kini_nui.glb';
 import kitKoroOnu from 'optional:../../../../assets/world/kits/koro_onu.glb';
+// the fighters' traversal clips (tools/traversal/bake.mjs): played only on the island
+import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
+import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
+import travDreadnought from 'optional:../../../../assets/models/traversal/dreadnought.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
  * @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null, props:Uint8Array|null,
  *   chart:Uint8Array|null, kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `chart`:
- *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent)
+ *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent);
+ *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id
  */
 registry.matanui = () => ({
   meta,
@@ -45,4 +50,5 @@ registry.matanui = () => ({
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
   kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
+  traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });
