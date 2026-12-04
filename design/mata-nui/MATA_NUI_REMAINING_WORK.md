@@ -92,8 +92,9 @@ None of it was done before the device test on purpose: the test decides which of
    the island (`CONFIG.matanui.props`), the villages' level lines (`CONFIG.matanui.structures` near / mid / far),
    the terrain's split distance (`CONFIG.matanui.terrain.split`) and the canvas's pixel ratio.
 8. **What the pop-in fix costs (0.24.0)**, measured on the same twelve scenes as 0.23.0 (`MATA_NUI_POST_ALPHA_FIXES.md`
-   5): 7 to 36 % more triangles a frame, 17 % over the twelve (large rocks drawn to the horizon, plants carried into
-   the mid ring, the sea's grid, shadows round the viewer), up to 14 more draw calls, 2.7 to 5 MB more geometry. An
+   5): 7 to 36 % more triangles a frame above the ground (none in Onu-Koro's cavern), 17 % over the twelve (large
+   rocks drawn to the horizon, plants carried into the mid ring, the sea's grid, shadows round the viewer), up to 14
+   more draw calls, 2.7 to 5.1 MB more geometry. An
    ordinary frame's streaming costs what it did; the worst one, where a mid-ring block heavy with harakeke is built in
    one frame, went from 4.1 to 6.6 ms at a run into Ga-Koro (4.5 to 10.7 ms at 28 m/s) on a desktop processor.
    Levers: `CONFIG.matanui.props.fade.plantReach`, `reach`, `fade.band`, `CONFIG.map.water.anim.grid`; in code, a

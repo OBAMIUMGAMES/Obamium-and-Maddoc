@@ -353,7 +353,7 @@ time of the island's own work in a frame. Whether 0.24.0 holds 30 frames a secon
 
 Over the twelve scenes, 17 % more triangles (2 414 000 to 2 832 000); up to 14 more draw calls; 2 to 4 more shader
 programs (the materials that are new: the sea's, the stream's, the props' shadows with their crossfade); 2.7 to
-5.0 MB more geometry.
+5.1 MB more geometry.
 The villages, the terrain and the fresh water and lava draw what they drew (the same triangles in every scene). The
 difference is what stands on the island, and the sea:
 
@@ -379,7 +379,7 @@ the run; 0.23.0 -> 0.24.0):
 | | 28 m/s | 0 / 0.6 / 4.5 -> 0 / 1.1 / 10.7 | 0.1 / 0.3 -> 0.3 / 0.8 | 21 -> 23 | 37 -> 37 |
 
 (The browser's clock here counts in tenths of a millisecond: 0 is under 0.1 ms.) An ordinary frame costs what it
-did: the island's update is under 0.1 ms in 95 frames of 100 at a run, in both builds. The camera pass, where every
+did: the island's update takes 0.1 ms or less in 95 frames of 100 at a run, in both builds. The camera pass, where every
 instance now finds its own share of each level every frame, takes up to 0.5 ms at the 95th percentile. The worst
 frame is the one in which a block is built: through Ga-Wahi's harakeke into Ga-Koro it went from 4.1 to 6.6 ms at a
 run and from 4.5 to 10.7 ms at 28 m/s, because the mid ring's blocks there now carry the plants and a block is built
@@ -428,9 +428,10 @@ with the collision view on), `tools/matanui/walkcheck.mjs`, `tools/matanui/perfs
 
 - **No phone has run this build.** Every number here comes from headless software rendering. Whether the island
   holds 30 frames a second on a phone is still unmeasured (`MATA_NUI_REMAINING_WORK.md` 1).
-- **The fixes cost something** (section 5): 7 to 36 % more triangles a frame, and a heavier worst frame where a
-  block full of plants is built (6.6 ms at a run into Ga-Koro, 4.1 ms before, on a desktop processor). A block is
-  still built in one frame; building one over several is the code-side fix if a phone shows the hitch.
+- **The fixes cost something** (section 5): 7 to 36 % more triangles a frame above the ground (none in Onu-Koro's
+  cavern), and a heavier worst frame where a block full of plants is built (6.6 ms at a run into Ga-Koro, 4.1 ms
+  before, on a desktop processor). A block is still built in one frame; building one over several is the code-side
+  fix if a phone shows the hitch.
 - **Deep water is a barrier** everywhere until swimming exists (3.5).
 - **Nine small gaps** remain where a body is held up to 0.74 m short of what is drawn (3.4), and the accepted
   summit edge on Kini-Nui.
