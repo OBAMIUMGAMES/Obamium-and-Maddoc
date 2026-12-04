@@ -16,7 +16,7 @@ import { rootAt } from './clips.js';
 import { pointOn, segment, angleDelta } from './routes.js';
 import { clamp, lerp, smooth, approach } from './kit.js';
 
-const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 };
+const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0];
 
 // ---------------------------------------------------------------- what CLIMB would do here
 /**
@@ -89,17 +89,21 @@ export function startAirGrab(tr, world) {
 
 /**
  * Whether he can pull up over ledge L at s: standable ground on its top behind the edge (his radius, and `topDepth`
- * m in), level with it, and headroom (`topClear` H) over it.
+ * m in), level with it, headroom (`topClear` H) over it, and room for his whole body where the pull-up leaves him - a
+ * hand past the edge, where whatever stands within his radius would push him (`endPush`) back over it.
  */
 export function topOk(tr, L, s) {
   if (!L || !tr.has.has('TR_Mantle')) return false;
-  const g = tr.g, C = tr.cfg.climb;
+  const g = tr.g, C = tr.cfg.climb, m = tr.C.TR_Mantle;
   for (const back of [tr.R + 0.3, tr.R + C.topDepth]) {
     pointOn(L, s, -back, _q);
     const h = g.height(_q.x, _q.z, L.y + 0.3);
     if (Math.abs(h - L.y) > 0.35) return false;
-    if (!g.standable(_q.x, _q.z, tr.R * 0.8, L.y + 0.3)) return false;
+    if (!g.standable(_q.x, _q.z, tr.R * C.topRoom, L.y + 0.3)) return false;
   }
+  pointOn(L, s, (m.wall - rootAt(m, m.duration, _e).z) * tr.s, _q);
+  g.pushOut(_q.x, _q.z, tr.R, L.y, _o);
+  if (Math.hypot(_o[0] - _q.x, _o[1] - _q.z) > C.endPush) return false;
   pointOn(L, s, -(tr.R + 0.3), _q);
   return !(g.height(_q.x, _q.z, L.y + C.topClear * tr.H) > L.y + 0.4);
 }

@@ -17,6 +17,11 @@ const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 const shallow = () => groundOf(() => 10, { fluid: (x) => (Math.abs(x) <= 8 ? { kind: FLUID.LAVA, level: 10.3 } : null) });
 /** A pit 2.5 m deep full of lava (|x|, |z| <= 8) in ground at 10, its surface level with the ground. */
 const moat = () => groundOf((x, z) => (Math.max(Math.abs(x), Math.abs(z)) <= 8 ? 7.5 : 10), { fluid: (x, z, h) => (h < 10 ? { kind: FLUID.LAVA, level: 10 } : null) });
+/**
+ * Lava 1 m deep (level 10 over a bed at 9) for x < 4 - shallow for every fighter - then a bank rising out of it at 1.6
+ * rise over run, steeper than anyone climbs (as Ta-Koro's moat's outer bank is).
+ */
+const steepBank = () => groundOf((x) => (x < 4 ? 9 : 9 + (x - 4) * 1.6), { fluid: (x, z, h) => (h < 10 ? { kind: FLUID.LAVA, level: 10 } : null) });
 /** Lava 1.5 m deep over a bed at 8.5 for x <= 6, then a stone quay (a deck) whose top is level with the lava. */
 function quay() {
   const g = groundOf(() => 8.5, { fluid: (x) => (x <= 6 ? { kind: FLUID.LAVA, level: 10 } : null) });
@@ -89,6 +94,15 @@ test('deep lava puts him back on safe ground after its grace; shallow lava never
   assert.equal(s.tr.recoverWhy, null);
 });
 
+test('put back on safe ground, what he reads under him is that ground at once, not the lava he was taken out of', () => {
+  const { f, tr, world } = bench('toaku', moat(), { x: 0, z: 0, y: 10.5 });
+  run(tr, world, 3, 0, 0, {}, () => !!tr.recoverWhy);
+  assert.equal(tr.fl.kind, FLUID.LAVA, 'in the moat');
+  f.pos.set(30, 10, 0);                              // where the journey puts him (main.js recoverInWorld)
+  tr.afterRecover();
+  assert.equal(tr.fl.kind, FLUID.NONE, 'dry ground under him');
+});
+
 test('pushing against a wall in lava without getting anywhere puts him back on safe ground', () => {
   for (const kind of FIGHTERS) {
     const g = shallow();
@@ -99,6 +113,38 @@ test('pushing against a wall in lava without getting anywhere puts him back on s
     run(tr, world, 4, 1, EAST, {}, (i) => { if (tr.recoverWhy) { t = (i + 1) * DT; return true; } return false; });
     assert.equal(tr.recoverWhy, 'lava', kind);
     assert.ok(t >= L.trapped - 0.05 && t <= L.trapped + 0.3, `${kind}: after ${t && t.toFixed(2)} s`);
+  }
+});
+
+test('pushing into a lava bank too steep to climb, only creeping along it, puts him back on safe ground - Dreadnought too', () => {
+  // (as at Ta-Koro's moat, shallow for Dreadnought: the stick nearly square to its outer bank slid him along it a few
+  // centimetres a second - more than trapMove in each `trapped` s, so never put back, never out, burning)
+  const aim = EAST - 0.25;   // (14 degrees off square to the bank: a little along it - he creeps along at ~0.24 m/s)
+  for (const kind of FIGHTERS) {
+    const { f, tr, world } = bench(kind, steepBank(), { x: 0, z: 0, y: 9.5, facing: aim });
+    let t = null, atBank = null;
+    run(tr, world, 8, 1, aim, {}, (i) => {
+      if (atBank === null && f.pos.x > 4) atBank = { z: f.pos.z, i };
+      if (tr.recoverWhy) { t = (i + 1) * DT; return true; }
+      return false;
+    });
+    assert.ok(atBank, `${kind}: reached the bank`);
+    assert.ok(f.pos.x < 4 + 1, `${kind}: never up it (x ${f.pos.x.toFixed(2)})`);
+    if (t === null) {
+      // (the case the rule missed: creeping along the bank faster than trapMove a window, never out)
+      const creep = (f.pos.z - atBank.z) / ((Math.round(8 / DT) - atBank.i) * DT);
+      assert.fail(`${kind}: never put back - crept along the bank at ${creep.toFixed(2)} m/s for 8 s`);
+    }
+    assert.equal(tr.recoverWhy, 'lava', kind);
+    assert.ok(t <= (atBank.i + 1) * DT + 2 * L.trapped + 0.05, `${kind}: put back ${t.toFixed(2)} s in, at the bank from ${((atBank.i + 1) * DT).toFixed(2)} s`);
+  }
+});
+
+test('wading back and forth through open lava is never taken for being trapped', () => {
+  for (const kind of FIGHTERS) {
+    const { tr, world } = bench(kind, shallow(), { x: 0, z: 0, facing: EAST });
+    for (let k = 0; k < 6; k++) run(tr, world, 0.7, 1, k % 2 ? -EAST : EAST);   // (turning about every 0.7 s)
+    assert.equal(tr.recoverWhy, null, kind);
   }
 });
 

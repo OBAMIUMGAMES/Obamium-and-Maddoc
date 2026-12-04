@@ -121,18 +121,24 @@ const _ledge = {};
 
 /**
  * A way out of the water ahead (CLIMB): an edge within `exitAhead` m in front of him, between 0.2 m and `exitReach` H
- * over the surface, with room on top for the pull-up. Null where there is none (a beach: he wades out on his own).
+ * over the surface, with room on top for the pull-up - straight ahead, else the nearest place `exitSide` x his radius
+ * to either side along it (a post at the rim right ahead: he comes out beside it). Null where there is none (a beach:
+ * he wades out on his own).
  * @returns {{e:object, L:object}|null}
  */
 export function swimExitPlan(tr) {
   if (!tr.M.hang || !tr.has.has('TR_Mantle') || !tr.has.has('TR_Hang')) return null;
   const f = tr.f, W = tr.cfg.water, fl = tr.fl;
   if (!isWater(fl.kind)) return null;
-  const e = edgeAhead(tr.g, f.pos.x, f.pos.z, fl.level, f.facing, tr.R, W.exitAhead, 0.2, W.exitReach * tr.H);
-  if (!e) return null;
-  const L = edgeLedge(e, Math.max(0.6, tr.R), _ledge);
-  if (!topOk(tr, L, L.len / 2)) return null;
-  return { e, L };
+  const rx = -Math.cos(f.facing), rz = Math.sin(f.facing);     // (his right)
+  for (let k = 0; k <= W.exitSide.length * 2; k++) {
+    const o = k === 0 ? 0 : W.exitSide[(k - 1) >> 1] * tr.R * (k & 1 ? 1 : -1);
+    const e = edgeAhead(tr.g, f.pos.x + rx * o, f.pos.z + rz * o, fl.level, f.facing, tr.R, W.exitAhead, 0.2, W.exitReach * tr.H, tr.R * tr.cfg.climb.topRoom);
+    if (!e) continue;
+    const L = edgeLedge(e, Math.max(0.6, tr.R), _ledge);
+    if (topOk(tr, L, L.len / 2)) return { e, L };
+  }
+  return null;
 }
 
 /**

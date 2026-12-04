@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../../../src/js/config.js';
-import { buildRoutes } from '../../../src/js/traversal/routes.js';
+import { buildRoutes, Routes } from '../../../src/js/traversal/routes.js';
 import { bench, groundOf, run, control, DT } from './fixture.mjs';
 
 const NORTH = Math.PI;      // facing -z: toward the faces below
@@ -89,4 +89,24 @@ test('a vine ladder is climbed from its foot out onto the floor above', () => {
   run(tr, world, 20, 1, NORTH, { climb: true }, () => { t.see(tr.mode); return t.m.length > 2 && tr.mode === 'ground'; });
   assert.deepEqual(t.m, ['ease', 'ladder', 'mantle', 'ground']);
   assert.ok(Math.abs(f.pos.y - 17) < 1e-6 && f.pos.z < 0, `on the floor above (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+});
+
+test('walked in under a leaning ladder, up to the wall it rests on, CLIMB is still lit and takes him up it', () => {
+  for (const kind of FIGHTERS) {
+    // a terrace 4 m up, its wall facing +z at z = 0; a ladder leaning on its edge, its foot 2 m out (as in Onu-Koro's
+    // mine, where the terrace's wall stands about 2 m behind a ladder's foot)
+    const g = groundOf(() => 5);
+    g.addObstacle({ shape: 'box', x: 0, z: -4, hx: 4, hz: 4, yaw: 0, y0: 4, y1: 9, top: 9 });
+    g.addDeck({ shape: 'box', x: 0, z: -4, hx: 4, hz: 4, yaw: 0, top: 9 });
+    const routes = new Routes();
+    routes.addLadder({ id: 'lad', foot: { x: 0, y: 5, z: 2 }, top: { x: 0, y: 9, z: 0 }, facing: NORTH, exit: { x: 0, y: 9, z: -0.9 }, width: 0.8 });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 4.5, facing: NORTH }, { routes });
+    run(tr, world, 2.5, 1, NORTH);
+    assert.ok(f.pos.z < 2 - 0.3 && f.pos.z > 0, `${kind}: under it, against the wall (z ${f.pos.z.toFixed(2)})`);
+    assert.equal(tr.avail.climb, true, `${kind}: CLIMB lit under it`);
+    const t = trail();
+    run(tr, world, 20, 1, NORTH, { climb: true }, () => { t.see(tr.mode); return t.m.length > 2 && tr.mode === 'ground'; });
+    assert.deepEqual(t.m, ['ease', 'ladder', 'mantle', 'ground'], kind);
+    assert.ok(Math.abs(f.pos.y - 9) < 1e-6 && f.pos.z < 0, `${kind}: on the terrace (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+  }
 });

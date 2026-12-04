@@ -14,7 +14,7 @@
  * (the bake took the hips' travel out): no double displacement, nothing to tunnel through a wall.
  *
  * COMBAT. The fighter's own controller (moves, blows, specials) drives the body while the combat HUD is up
- * (`explore` false, set by main.js from hud.js ModeSwitch); this one then only keeps the island's hazards (lava) and
+ * (`explore` false, set by main.js from modeSwitch.js ModeSwitch); this one then only keeps the island's hazards (lava) and
  * takes the body back where the fighter's own moves cannot follow it - deep water. A body hanging or climbing when a
  * fight starts finishes on its feet first.
  *
@@ -43,6 +43,8 @@ const LAVA_TICK = 0.25;
 const DIP = 0.3;
 /** The landing clips, by kind. */
 const LAND_CLIP = { normal: 'TR_Land', hard: 'TR_LandHard', roll: 'TR_LandRoll' };
+/** How many of the modes he went into the debug record keeps (dbg.trail). */
+const TRAIL = 32;
 
 export class Traverser {
   /**
@@ -96,8 +98,11 @@ export class Traverser {
     this.heat = 0;
     /** A recovery to be made by the journey (main.js): 'lava', or null. */
     this.recoverWhy = null;
-    /** Debug: the last probes and plans (debugView.js). */
-    this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0 };
+    /**
+     * Debug: the last probes and plans (debugView.js); for tests, `trail` (the modes he went into, the last TRAIL of
+     * them) and `recovered` (how many times he has been put back on safe ground).
+     */
+    this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0, trail: [], recovered: 0 };
     this.reset();
   }
 
@@ -117,6 +122,7 @@ export class Traverser {
     this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0;
     this.ease = null; this.vault = null; this.slide = null; this.dive = null; this.mantle = null; this.hj = null;
     this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; this.trapX = 0; this.trapZ = 0; this.burnFx = 0;
+    this.trapMade = 0; this.trapWant = 0; this.trapPX = 0; this.trapPZ = 0;
     this.diveT = 0; this.availT = 0; this.stroke = 0; this.exitT0 = 0;
     this.recoverWhy = null;
   }
@@ -256,7 +262,11 @@ export class Traverser {
 
   // ---------------------------------------------------------------- shared pieces for the modes
   /** Into `mode` (its clock from 0). */
-  go(mode) { this.mode = mode; this.t = 0; }
+  go(mode) {
+    this.mode = mode; this.t = 0;
+    const tr = this.dbg.trail;
+    if (tr.push(mode) > TRAIL) tr.shift();
+  }
 
   /** The ground speed the stick asks for (m/s), before the ground's own slowing. */
   wishSpeed(ctl) {
@@ -489,14 +499,16 @@ export class Traverser {
 
   /**
    * Lava under his feet: it burns (his `lava` share of `dps`, in ticks; 0 = immune), holds him up `sink` H into it,
-   * slows him; deep lava for `deepGrace` s, pushing for `trapped` s without getting anywhere, or `grace` s in it (0:
-   * no limit) - he is put back on safe ground (`recoverWhy`, carried out by main.js). Returns true when he must be.
+   * slows him; deep lava for `deepGrace` s, pushing for `trapped` s without getting anywhere (`trapMove` m - or,
+   * exploring on his feet, `trapShare` of the way the stick asked for: a bank too steep to climb, crept along), or
+   * `grace` s in it (0: no limit) - he is put back on safe ground (`recoverWhy`, carried out by main.js). Returns true
+   * when he must be.
    */
   lavaStep(dt, ctl, world, active) {
     const f = this.f, L = this.cfg.lava, fl = this.fl, P = this.prof;
     const inLava = fl.kind === FLUID.LAVA && f.alive && f.pos.y <= fl.level + 0.1 && (f.onGround || active);
     if (!inLava) { this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; return false; }
-    if (this.lavaT === 0) { this.trapX = f.pos.x; this.trapZ = f.pos.z; this.trapT = 0; world.audio.sizzle(); }
+    if (this.lavaT === 0) { this.trapX = this.trapPX = f.pos.x; this.trapZ = this.trapPZ = f.pos.z; this.trapT = this.trapMade = this.trapWant = 0; world.audio.sizzle(); }
     this.lavaT += dt;
     if (P.lava > 0) {
       this.burnAcc += dt;
@@ -519,11 +531,18 @@ export class Traverser {
     if (L.grace > 0 && this.lavaT >= L.grace) return this.recover('lava');
     if (ctl.mag >= this.cfg.stick.dead) {
       this.trapT += dt;
-      if (this.trapT >= L.trapped) {
-        if (Math.hypot(f.pos.x - this.trapX, f.pos.z - this.trapZ) < L.trapMove) return this.recover('lava');
-        this.trapT = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z;
+      if (active && this.mode === 'ground') {
+        // exploring, on his feet: the way he made, and the way the stick asked for at his pace in lava (a bank too
+        // steep to climb that he only creeps along is no way out - nor a reason to keep him there)
+        this.trapMade += Math.hypot(f.pos.x - this.trapPX, f.pos.z - this.trapPZ);
+        this.trapWant += this.wishSpeed(ctl) * dt;
       }
-    } else { this.trapT = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z; }
+      if (this.trapT >= L.trapped) {
+        if (Math.hypot(f.pos.x - this.trapX, f.pos.z - this.trapZ) < L.trapMove || this.trapMade < L.trapShare * this.trapWant) return this.recover('lava');
+        this.trapT = 0; this.trapMade = 0; this.trapWant = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z;
+      }
+    } else { this.trapT = 0; this.trapMade = 0; this.trapWant = 0; this.trapX = f.pos.x; this.trapZ = f.pos.z; }
+    this.trapPX = f.pos.x; this.trapPZ = f.pos.z;
     return false;
   }
   /** The heat vignette's level follows lava under his feet. */
@@ -532,13 +551,14 @@ export class Traverser {
     this.heat = on ? Math.min(1, this.heat + dt * H[0]) : Math.max(0, this.heat - dt * H[1]);
   }
   /** Ask the journey to put him back on safe ground (main.js recoverInWorld). */
-  recover(why) { this.recoverWhy = why; return true; }
+  recover(why) { this.recoverWhy = why; this.dbg.recovered++; return true; }
   /** After the journey put him back on safe ground: standing, nothing under way. */
   afterRecover() {
     const f = this.f;
     const keep = { selfDmg: this.selfDmg, vitT: this.vitT, heat: this.heat };
     this.reset();
     Object.assign(this, keep);
+    if (this.g) this.sense();               // (what is under him now, not the lava or water he was taken out of)
     if (this.active) { f.setState('trav'); this.go('ground'); }
   }
 

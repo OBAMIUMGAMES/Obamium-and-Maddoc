@@ -137,9 +137,11 @@ function planetScene() {
   if (!planetView) {
     const v = buildPlanetScene({ renderer });
     const free = v.dispose;
-    v.dispose = () => { free(); if (planetView === v) planetView = null; };
+    // (its shaders compile in the background - three.js polls each program until it is ready: a scene freed under
+    // that poll leaves it reading a program that is gone, an uncaught error. A match left that soon frees it after.)
+    let warming = v.decode.then(() => v.compile(renderer)).catch(() => {}).then(() => { warming = null; });
+    v.dispose = () => { if (planetView === v) planetView = null; if (warming) warming.then(free); else free(); };
     planetView = v;
-    v.decode.then(() => v.compile(renderer)).catch(() => {});
   }
   return planetView;
 }
@@ -1545,10 +1547,17 @@ function attachTraversal(p) {
   try { p.trav = new Traverser(p, lib, { cfg: cfg.traversal, routes: T.routes, kind: p.kind }); } catch (e) { console.warn(`MATA NUI: no traversal for ${p.kind}:`, e); }
   return p.trav;
 }
-/** Which of the island's HUDs is up: the exploration HUD (and its input bindings) or the fight's. */
+/** The two HUDs' button sets (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"): the fight's, and the exploration HUD's. */
+const hudSets = { combat: ['#buttons', '#lock-ui', '#btn-pickup'].map((s) => $(s)).filter(Boolean), explore: [$('#explore-buttons')].filter(Boolean) };
+/**
+ * Which of the island's HUDs is up: the exploration HUD (and its input bindings) or the fight's. The set not shown is
+ * also inert - out of hit-testing and focus - so a hidden button can never take a touch (and acts on none: input.js).
+ */
 function setExploreHud(on) {
   input.setExplore(on);
   document.body.classList.toggle('explore', on);
+  for (const el of hudSets.combat) el.inert = on;
+  for (const el of hudSets.explore) el.inert = !on;
   shown.explore = on;
   if (on) lockOn.release();
 }
@@ -1693,7 +1702,8 @@ function stepWorldHud(dt, p) {
   const T = p.trav;
   const engaged = modeSwitch.update(dt, p, G.enemies, T ? T.takeSelfDamage() : 0);
   if (T) T.explore = !engaged;
-  const explore = !engaged || !!(T && T.active);
+  // (standing, the traversal hands the body back at the start of the next frame: the fight's HUD comes up now)
+  const explore = !engaged || !!(T && T.active && !T.handBack());
   if (shown.explore !== explore) setExploreHud(explore);
   travDebug.update(p, modeSwitch);
   if (!T) return;
@@ -2079,7 +2089,8 @@ window.__game = {
       return { mode: T.mode, airKind: T.airKind, active: T.active, explore: T.explore, sprint: T.sprint, speed: T.speed, avail: { ...T.avail }, fluid: { ...T.fl },
         heat: T.heat, vitT: T.vitT, land: T.dbg.land, impact: T.dbg.impact, plan: T.dbg.plan, vault: T.dbg.vault ? { ok: T.dbg.vault.ok, kind: T.dbg.vault.kind, reason: T.dbg.vault.reason, h: T.dbg.vault.h } : null,
         state: p.state, pos: { x: p.pos.x, y: p.pos.y, z: p.pos.z }, facing: p.facing, hp: p.hp, maxHp: p.maxHp, onGround: p.onGround,
-        weaponShown: p.weapon && p.weapon.prop ? p.weapon.prop.visible : null, engaged: modeSwitch.engaged, why: modeSwitch.why, hudExplore: !!shown.explore };
+        weaponShown: p.weapon && p.weapon.prop ? p.weapon.prop.visible : null, engaged: modeSwitch.engaged, why: modeSwitch.why, hudExplore: !!shown.explore,
+        trail: [...T.dbg.trail], recovered: T.dbg.recovered };
     },
     spots: TRAVERSAL_ROUTES.spots,
     get routes() { return G.map && G.map.traversal ? G.map.traversal.routes : null; },

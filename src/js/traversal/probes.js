@@ -212,11 +212,12 @@ export function rollClear(ground, x, z, y, dx, dz, dist, radius, side, rise = 0.
 /**
  * A way out of the water ahead of a swimmer at (x, z) (the water's surface at `level`), facing `facing`: the first
  * ground ahead within `reach` m whose top stands between `lo` and `hi` m over the water, with room to stand on it
- * behind its edge. A bank, a pad, a jetty: whatever the ground rules hold.
+ * behind its edge (no obstacle within `room` m of a place `radius` + 0.3 m past it). A bank, a pad, a jetty: whatever
+ * the ground rules hold.
  * @returns {{x:number, z:number, y:number, nx:number, nz:number, d:number}|null} the edge (its point and outward
  *   normal: toward the swimmer), `d` m ahead
  */
-export function edgeAhead(ground, x, z, level, facing, radius, reach, lo, hi) {
+export function edgeAhead(ground, x, z, level, facing, radius, reach, lo, hi, room = radius * 0.5) {
   const dx = Math.sin(facing), dz = Math.cos(facing);
   let prev = 0;
   for (let d = radius * 0.4; d <= radius + reach; d += 0.2) {
@@ -234,7 +235,7 @@ export function edgeAhead(ground, x, z, level, facing, radius, reach, lo, hi) {
     // room on top: a standing place a little past the edge, level with it, dry
     const sx = ex + dx * (radius + 0.3), sz = ez + dz * (radius + 0.3);
     const sy = ground.height(sx, sz, h + 0.5);
-    if (Math.abs(sy - h) > 0.5 || fluidHere(ground, sx, sz, sy).kind || !ground.standable(sx, sz, radius * 0.8, sy + 0.3)) return null;
+    if (Math.abs(sy - h) > 0.5 || fluidHere(ground, sx, sz, sy).kind || !ground.standable(sx, sz, room, sy + 0.3)) return null;
     return { x: ex, z: ez, y: h, nx: -dx, nz: -dz, d: b };
   }
   return null;

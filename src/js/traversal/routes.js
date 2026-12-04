@@ -189,9 +189,11 @@ export class Routes {
       if (it.kind !== 'ladder') continue;
       const df = Math.hypot(x - it.foot.x, z - it.foot.z);
       if (Math.abs(y - it.foot.y) < 0.8 && df < reach + 0.9 && df < bd && Math.abs(angleDelta(facing, it.facing)) < tol) {
-        // (in front of it, not beside or behind)
+        // (in front of it, not behind it - or under it: walked in between a leaning ladder's foot and the wall it
+        // rests on, he still gets on at its foot)
         const ahead = (it.foot.x - x) * it.fx + (it.foot.z - z) * it.fz;
-        if (ahead > -0.3) { bd = df; best = { ladder: it, end: 'foot', d: df }; }
+        const under = Math.max(0, (it.top.x - it.foot.x) * it.fx + (it.top.z - it.foot.z) * it.fz);
+        if (ahead > -0.3 - under) { bd = df; best = { ladder: it, end: 'foot', d: df }; }
       }
       const dt = Math.hypot(x - it.exit.x, z - it.exit.z);
       if (Math.abs(y - it.exit.y) < 0.6 && dt < reach + 1.4 && dt < bd && Math.abs(angleDelta(facing, it.facing + Math.PI)) < tol) {

@@ -66,6 +66,43 @@ test('CLIMB pulls a swimmer out onto a low pad with his head kept out of the wat
   }
 });
 
+test('a plant on the pad a little way in from its edge, clear of where the pull-up leaves him, does not stop it - Dreadnought too', () => {
+  // (as on Ga-Koro's pads: small props stand a metre or two in from the rim, beside the way up)
+  const post = { x: 6, z: 1.25, r: 0.4 };
+  for (const kind of FIGHTERS) {
+    const g = pond();
+    g.addObstacle({ shape: 'circle', x: post.x, z: post.z, r: post.r, y0: 0.6, y1: 1.8 });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 0, y: -0.4, facing: EAST });
+    run(tr, world, 4, 1, EAST, {}, () => tr.avail.climb);
+    assert.equal(tr.avail.climb, true, `${kind}: CLIMB lit at the pad`);
+    const modes = [];
+    run(tr, world, 5, 0, EAST, { climb: true }, () => { if (modes[modes.length - 1] !== tr.mode) modes.push(tr.mode); return modes.length > 2 && tr.mode === 'ground'; });
+    assert.deepEqual(modes, ['ease', 'mantle', 'ground'], kind);
+    assert.ok(Math.abs(f.pos.y - 0.6) < 1e-6 && f.pos.x > 4, `${kind}: standing on the pad (${f.pos.x.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+    assert.ok(Math.hypot(f.pos.x - post.x, f.pos.z - post.z) >= tr.R + post.r - 1e-6, `${kind}: not inside the plant`);
+  }
+});
+
+test('a post standing where the pull-up would leave him: he comes out beside it, where he fits, and stays on the pad - Dreadnought too', () => {
+  // (as at Ga-Koro: a hut's post a little in from a pad's rim. Stood up against it, the ground would push him out of it
+  // - back over the edge, into the water - so the way out is the nearest place along the edge where he fits)
+  const post = { x: 5, z: 1, r: 0.3 };
+  for (const kind of FIGHTERS) {
+    const g = pond();
+    g.addObstacle({ shape: 'circle', x: post.x, z: post.z, r: post.r, y0: -6, y1: 3.6 });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 0, y: -0.4, facing: EAST });
+    run(tr, world, 4, 1, EAST, {}, () => tr.avail.climb);
+    assert.equal(tr.avail.climb, true, `${kind}: CLIMB lit at the pad`);
+    const modes = [];
+    const see = () => { if (modes[modes.length - 1] !== tr.mode) modes.push(tr.mode); };
+    run(tr, world, 5, 0, EAST, { climb: true }, () => { see(); return modes.length > 2 && tr.mode === 'ground'; });
+    run(tr, world, 1, 0, EAST, {}, see);
+    assert.deepEqual(modes, ['ease', 'mantle', 'ground'], `${kind}: out, and still on the pad a second later`);
+    assert.ok(Math.abs(f.pos.y - 0.6) < 1e-6 && f.pos.x > 4, `${kind}: standing on the pad (${f.pos.x.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+    assert.ok(Math.hypot(f.pos.x - post.x, f.pos.z - post.z) >= tr.R + post.r - 1e-6, `${kind}: not inside the post`);
+  }
+});
+
 test('running off a bank toward deep water dives in and swims up, unhurt', () => {
   for (const kind of FIGHTERS) {
     const { f, tr, world } = bench(kind, bank(), { x: -12, z: 0, facing: EAST });

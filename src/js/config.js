@@ -990,13 +990,16 @@ export const CONFIG = {
     // catch height (the clip's: higher or lower than that is out of reach), else the face is climbed from its foot. In
     // the air a ledge is caught when the hands pass it within `grabWindow` m. `grabBlend`: s the body takes to settle on
     // a ledge (no snap); `shimmyEnd`: m short of a ledge's ends the shimmy stops; `topClear`: H of headroom a mantle
-    // needs over a ledge, `topDepth` m of standable ground beyond it. Jump To Hang reaches `jumpReach` m farther than a
+    // needs over a ledge, `topDepth` m of standable ground beyond it, clear of obstacles for `topRoom` x his radius (a
+    // prop a metre or two in, beside the way up, never stops it); and where the pull-up leaves him, a hand past the
+    // edge, nothing within his full radius may push him more than `endPush` m (the ground pushes a body out of what
+    // stands in it: there, back over the edge). Jump To Hang reaches `jumpReach` m farther than a
     // climb; the air grab is refused while still rising faster than `grabRise` m/s. Standing at a ledge's top looking out
     // over it (within `lowerReach` m of its edge) CLIMB lowers him onto it. `onTime` s onto a wall, `turnTime` s to
     // turn round at a top, `mantleRate` x the pull-up's speed; `dropPush` m/s off the wall when letting go, the drop's
     // pose held up to `dropHold` s of its clip in a long fall. A press counts for `buffer` s
     climb: { reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
-      topClear: 0.85, topDepth: 1.0, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2 },
+      topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2 },
     // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within
     // `face` rad. The body leans with the ladder.
     ladder: { reach: 1.4, face: 1.1 },
@@ -1021,18 +1024,20 @@ export const CONFIG = {
     // more above it (no headfirst dive off a beach), the way ahead clear for `dive.reach` m and nothing below; a jump
     // or a fall toward such water from `dive.airDrop` m or more turns into the dive in the air; any other fall into
     // water goes in feet first (`sinkFall` of the fall's speed carried under). Checked every `dive.check` s; `dive.hop`
-    // m/s up off the edge. CLIMB looks `exitAhead` m in front of the body for a way out and takes `exitTime` s to the
-    // edge; a low edge's pull-up starts where his head (`exitHead` H over his feet) is `exitAir` m over the surface,
-    // not from a full hang under it. `splash`: the splash's foam count and spread
-    water: { swim: 0.55, stand: 0.42, wade: 0.6, buoyancy: 22, damp: 6, drag: 2.2, turn: 0.55, exitReach: 0.5, exitAhead: 1.4, exitTime: 0.45, exitHead: 0.6, exitAir: 0.1,
+    // m/s up off the edge. CLIMB looks `exitAhead` m in front of the body for a way out - straight ahead, then
+    // `exitSide` x his radius to either side along the edge (a post at the rim straight ahead: he comes out beside
+    // it) - and takes `exitTime` s to the edge; a low edge's pull-up starts where his head (`exitHead` H over his feet)
+    // is `exitAir` m over the surface, not from a full hang under it. `splash`: the splash's foam count and spread
+    water: { swim: 0.55, stand: 0.42, wade: 0.6, buoyancy: 22, damp: 6, drag: 2.2, turn: 0.55, exitReach: 0.5, exitAhead: 1.4, exitSide: [0.5, 1], exitTime: 0.45, exitHead: 0.6, exitAir: 0.1,
       sinkFall: 0.35, dive: { speed: 2.4, drop: 0.5, reach: 4.5, airDrop: 2.5, look: 3.4, check: 0.1, hop: 4 }, splash: [18, 3.2] },
     // LAVA is a hazard, not a wall: he can walk into it and out of it. `dps`: share of full health a second (times the
     // character's `lava`: 0 = immune); he sinks `sink` H into it - never more than `sinkMax` m, so a bank level with
     // the lava is a step any of them can take out - and slows to `slow` x (the character's `lavaSlow` overrides);
     // after `grace` s in it (0: no limit - he walks out on his own) - or `deepGrace` s in lava deeper than `deep` H,
-    // or `trapped` s pushing without getting `trapMove` m anywhere - he is put back on safe ground (the journey's
-    // recovery). `heat`: how fast the heat vignette comes and goes
-    lava: { dps: 0.05, sink: 0.16, sinkMax: 0.5, slow: 0.55, grace: 0, deep: 0.55, deepGrace: 0.9, trapped: 1.6, trapMove: 0.3, heat: [3, 1.2] },
+    // or `trapped` s pushing without getting `trapMove` m anywhere, or (exploring, on his feet) making less than
+    // `trapShare` of the way the stick asks for at his pace in it (a bank too steep to climb, only crept along) - he is
+    // put back on safe ground (the journey's recovery). `heat`: how fast the heat vignette comes and goes
+    lava: { dps: 0.05, sink: 0.16, sinkMax: 0.5, slow: 0.55, grace: 0, deep: 0.55, deepGrace: 0.9, trapped: 1.6, trapMove: 0.3, trapShare: 0.25, heat: [3, 1.2] },
     // THE EXPLORATION HUD: CLIMB and VAULT are subdued, lit when available (checked every `check` s); the damage
     // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
     hud: { check: 0.1, vitality: 2.6 },

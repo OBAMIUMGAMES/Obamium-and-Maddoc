@@ -1,17 +1,30 @@
 /**
  * THE TRAVERSAL DEBUG VIEW (developer; F6, or `__game.trav.debug()`): what the controller sees around the player -
- * the registered faces (green), ledges (yellow) and ladders (cyan) near him, the VAULT probe's last answer (its ray, the
- * obstacle's near and far sides, the landing; green when it may vault, red when refused), the automatic dive's edge and
- * entry, the predicted landing - and a panel of its state: the mode, the speed, SPRINT, what CLIMB and VAULT would do,
- * the fluid underfoot, the slope, the last landing and its impact, which HUD is up and why. Off, it costs nothing.
+ * the registered faces (green: their outline, a line every metre of the climbable area, their outward normal) and ledges (yellow: the anchors the hands take) and
+ * ladders (cyan) near him; the VAULT probe's last answer (its ray, the obstacle's near and far sides, the landing;
+ * green when it may vault, red when refused); the automatic dive's edge and entry point; the predicted landing; his
+ * collider (the circle at his feet and his head); the ground's normal under him (green while it can be stood on, red
+ * where it is slid down); the water (blue) and lava (orange) within a few metres, marked at their surface; the path
+ * his body took over the last two seconds, coloured by mode (a mantle, a vault, a dive, a fall: their trajectories as
+ * played) - and a panel of its state: the HUD up and why, the mode, the clip playing, the speed, SPRINT, what CLIMB
+ * and VAULT would do, the fluid underfoot, the slope (rise over run and degrees), the landing predicted in the air and
+ * the last one with its impact. Off, it costs nothing.
  */
 import * as THREE from 'three';
+import { fluidHere } from './probes.js';
 
-const MAX = 4096; // line vertices
+const MAX = 8192; // line vertices
 const COL = {
   face: [0.3, 1, 0.45], ledge: [1, 0.86, 0.2], ladder: [0.3, 0.9, 1], ok: [0.35, 1, 0.35], bad: [1, 0.3, 0.25],
   ray: [1, 1, 1], dive: [0.4, 0.7, 1], land: [1, 0.55, 0.9], body: [1, 1, 1],
+  water: [0.25, 0.6, 1], lava: [1, 0.45, 0.1], collider: [0.85, 0.85, 0.95],
 };
+/** The path's colour by mode (the moves placed along a trajectory stand out; the rest is grey). */
+const PATH = { mantle: [1, 0.86, 0.2], hangJump: [1, 0.86, 0.2], vault: [0.35, 1, 0.35], dive: [0.4, 0.7, 1], air: [1, 0.55, 0.9], slide: [1, 0.6, 0.3], ladder: [0.3, 0.9, 1], climb: [0.3, 1, 0.45] };
+const PATH_N = 120;   // positions kept (two seconds at 60 frames a second)
+/** The fluids marked around him: within FLUID_R m, every FLUID_STEP m. */
+const FLUID_R = 9, FLUID_STEP = 1.5;
+const _fl = { kind: 0, level: 0, depth: 0 };
 
 /**
  * @param {{scene:THREE.Scene}} opts
@@ -22,13 +35,17 @@ export function createTraversalDebug({ scene }) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
-  const mat = new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95 });
+  // (drawn over everything, in its own colours: no fog, no tone mapping)
+  const mat = new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95, fog: false, toneMapped: false });
   const lines = new THREE.LineSegments(geo, mat);
   lines.frustumCulled = false;
   lines.renderOrder = 999;
   lines.visible = false;
   scene.add(lines);
   let panel = null, n = 0, on = false;
+  // the body's recent path: x, y, z and the mode of each of the last PATH_N frames (a ring)
+  const path = new Float32Array(PATH_N * 3), pathMode = new Array(PATH_N).fill(null);
+  let pathN = 0, pathAt = 0;
 
   const seg = (ax, ay, az, bx, by, bz, c) => {
     if (n + 2 > MAX) return;
@@ -46,6 +63,7 @@ export function createTraversalDebug({ scene }) {
         seg(it.ax, it.y1, it.az, it.bx, it.y1, it.bz, COL.face);
         seg(it.ax, it.y0, it.az, it.ax, it.y1, it.az, COL.face);
         seg(it.bx, it.y0, it.bz, it.bx, it.y1, it.bz, COL.face);
+        for (let y = it.y0 + 1; y < it.y1 - 0.2; y += 1) seg(it.ax, y, it.az, it.bx, y, it.bz, COL.face);   // (the climbable area: a line a metre)
         const mx = (it.ax + it.bx) / 2, mz = (it.az + it.bz) / 2, my = (it.y0 + it.y1) / 2;
         seg(mx, my, mz, mx + it.nx, my, mz + it.nz, COL.face);   // (its outward normal)
       } else if (it.kind === 'ledge') {
@@ -84,6 +102,65 @@ export function createTraversalDebug({ scene }) {
     }
   }
 
+  /** His collider (its circle at his feet and at his head, joined), the ground's normal under him. */
+  function drawBody(tr) {
+    const f = tr.f, R = tr.R, H = tr.H, x = f.pos.x, y = f.pos.y, z = f.pos.z;
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2;
+      const x0 = x + Math.cos(a0) * R, z0 = z + Math.sin(a0) * R, x1 = x + Math.cos(a1) * R, z1 = z + Math.sin(a1) * R;
+      seg(x0, y + 0.04, z0, x1, y + 0.04, z1, COL.collider);
+      seg(x0, y + H, z0, x1, y + H, z1, COL.collider);
+      if (i % 4 === 0) seg(x0, y + 0.04, z0, x0, y + H, z0, COL.collider);
+    }
+    const g = tr.g, e = 0.5;
+    const gy = g.height(x, z, y);
+    const hx = (g.height(x + e, z, y) - g.height(x - e, z, y)) / (2 * e), hz = (g.height(x, z + e, y) - g.height(x, z - e, y)) / (2 * e);
+    const l = Math.hypot(hx, 1, hz);
+    const steep = Math.hypot(hx, hz) > tr.cfg.slide.enter;
+    seg(x, gy, z, x - (hx / l) * 1.6, gy + 1.6 / l, z - (hz / l) * 1.6, steep ? COL.bad : COL.ok);
+  }
+
+  /** The water and the lava within FLUID_R m: a small cross at their surface every FLUID_STEP m. */
+  function drawFluids(tr) {
+    const f = tr.f, g = tr.g;
+    for (let dx = -FLUID_R; dx <= FLUID_R; dx += FLUID_STEP) {
+      for (let dz = -FLUID_R; dz <= FLUID_R; dz += FLUID_STEP) {
+        const x = f.pos.x + dx, z = f.pos.z + dz;
+        const w = fluidHere(g, x, z, f.pos.y + 2, _fl);
+        if (!w.kind || w.depth <= 0) continue;
+        const c = w.kind === 2 ? COL.lava : COL.water;
+        seg(x - 0.25, w.level + 0.02, z, x + 0.25, w.level + 0.02, z, c);
+        seg(x, w.level + 0.02, z - 0.25, x, w.level + 0.02, z + 0.25, c);
+      }
+    }
+  }
+
+  /** The body's path over the last PATH_N frames, coloured by the mode it was in. */
+  function drawPath(tr) {
+    const f = tr.f;
+    path.set([f.pos.x, f.pos.y + 0.05, f.pos.z], pathAt * 3);
+    pathMode[pathAt] = tr.mode;
+    pathAt = (pathAt + 1) % PATH_N;
+    pathN = Math.min(PATH_N, pathN + 1);
+    for (let k = 1; k < pathN; k++) {
+      const i = (pathAt - k - 1 + PATH_N) % PATH_N, j = (i + 1) % PATH_N;
+      const c = PATH[pathMode[j]] || [0.6, 0.6, 0.6];
+      seg(path[i * 3], path[i * 3 + 1], path[i * 3 + 2], path[j * 3], path[j * 3 + 1], path[j * 3 + 2], c);
+    }
+  }
+
+  /** The clip with the most weight on him now (its name, time and weight). */
+  function topClip(f) {
+    const acts = f.inst && f.inst.actions;
+    if (!acts) return '-';
+    let best = null, bw = 0;
+    for (const [name, a] of Object.entries(acts)) {
+      const w = a.getEffectiveWeight ? a.getEffectiveWeight() : 0;
+      if (w > bw) { bw = w; best = [name, a]; }
+    }
+    return best ? `${best[0]} ${best[1].time.toFixed(2)}s (w ${bw.toFixed(2)})` : '-';
+  }
+
   function text(tr, p, sw) {
     if (!panel) {
       panel = document.createElement('div');
@@ -98,12 +175,14 @@ export function createTraversalDebug({ scene }) {
       'TRAVERSAL (F6)',
       `hud    ${sw ? (sw.engaged ? `COMBAT (${sw.why})` : 'EXPLORE') : '-'}${tr.active ? '  [controller]' : '  [own moves]'}`,
       `mode   ${tr.mode}${tr.mode === 'air' ? ' ' + tr.airKind : ''}  state ${f.state}  t ${tr.t.toFixed(2)}`,
+      `clip   ${topClip(f)}`,
       `speed  ${tr.speed.toFixed(2)} (body ${hs.toFixed(2)})  vy ${f.vel.y.toFixed(2)}  ${tr.sprint ? 'SPRINT' : ''}`,
       `CLIMB  ${a.climb ? 'yes' : 'no'}   VAULT ${a.vault ? 'yes' : 'no'}   plan ${D.plan || '-'}`,
       `vault  ${v}`,
       `fluid  ${['-', 'water', 'lava', 'sea'][fl.kind] || fl.kind}  depth ${fl.depth.toFixed(2)}  heat ${tr.heat.toFixed(2)}`,
-      `slope  ${D.slope.toFixed(2)}   ground ${f.onGround ? 'yes' : 'no'}  y ${f.pos.y.toFixed(2)}`,
-      `land   ${D.land || '-'}  impact ${D.impact.toFixed(1)} m/s`,
+      `slope  ${D.slope.toFixed(2)} (${(Math.atan(D.slope) * 180 / Math.PI).toFixed(0)} deg, slid from ${(Math.atan(tr.cfg.slide.enter) * 180 / Math.PI).toFixed(0)})   ground ${f.onGround ? 'yes' : 'no'}  y ${f.pos.y.toFixed(2)}`,
+      tr.mode === 'air' && tr.tImp > 0 ? `fall   lands in ${tr.tImp.toFixed(2)} s at ${tr.vImp.toFixed(1)} m/s${tr.pre ? ' - ' + tr.pre : ''}` : `fall   -`,
+      `land   ${D.land || '-'}  impact ${D.impact.toFixed(1)} m/s  (normal from ${tr.cfg.landing.soft}, hard from ${tr.cfg.landing.hard})`,
       `hp     ${f.hp.toFixed(1)} / ${f.maxHp}`,
     ].join('\n');
   }
@@ -124,6 +203,9 @@ export function createTraversalDebug({ scene }) {
       if (tr) {
         drawRoutes(tr.routes, p);
         drawProbes(tr, p);
+        drawBody(tr);
+        drawFluids(tr);
+        drawPath(tr);
         text(tr, p, sw);
       }
       geo.setDrawRange(0, n);
