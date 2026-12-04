@@ -117,6 +117,22 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI, POST-ALPHA FIXES (0.24.0):** what the first test of the island on phones found, fixed; the island's
+  ground, the villages' layouts and the shapes of their pieces, the fighters and combat are unchanged.
+  - **No pop-in:** rocks, trees and plants hand over between their levels by dithered crossfades, each by its own
+    distance, every frame; plants no longer vanish at 60 m; shadows are drawn from the level that is shown; the
+    rings of scenery are built toward where the fighter is running. Checked at 7, 14 and 28 m/s and with the camera
+    swinging: `node tests/integration/world/popin.spec.cjs` (after `npm run build:web`).
+  - **The water moves:** the sea swells and breaks on the shore, lakes ripple, rivers carry their ripples downstream
+    (and no longer smear as time passes), Naho Falls and the hill streams fall, Onu-Koro's stream runs. All in the
+    shaders, by time alone; the lava is unchanged. Tuning: `CONFIG.map.water`, `CONFIG.matanui.structures.stream`.
+  - **No invisible walls:** every solid thing (huts, walls, towers, trunks, stones) is fitted to what is drawn, at
+    each floor's height; Ga-Koro's walkways follow their leaves. Deep water stays a barrier until there is swimming.
+    `node tests/integration/world/collision.spec.mjs`; the audit by site: `node tools/matanui/collisionaudit.mjs`.
+  - **Developer collision view:** pause, COLLISION (or F4): solid things red, floors green, railed edges yellow,
+    deep water blue, lava orange, round the fighter. Off at every start.
+  - The full record, with every before and after: `design/mata-nui/MATA_NUI_POST_ALPHA_FIXES.md`. No frame rate has
+    been measured on a phone.
 - **MATA NUI, THE OPEN WORLD (0.23.0, first playable build):** MATA NUI on the main menu (M on a keyboard): pick a
   fighter and walk the island, about 4.0 x 2.4 km, with no loading between places. Six villages and the great temple
   are built (Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro, Onu-Koro under the ground with the Great Mine, Kini-Nui).

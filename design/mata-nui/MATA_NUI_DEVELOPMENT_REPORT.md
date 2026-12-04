@@ -4,25 +4,31 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-04, tenth issue (the first playable Android build, 0.23.0: every fighter's moves and
-ultimates checked on and under the island, the developer performance overlay, the map's underground layer).
+Last update: 2026-12-04, eleventh issue (0.24.0: the fixes for what the first test of 0.23.0 on phones found -
+objects popping in, still water, invisible walls - with an audit of every site and a developer collision view;
+every before and after is in `MATA_NUI_POST_ALPHA_FIXES.md`).
 Earlier: the island rebuilt at the owner's scale, rocks and vegetation as systems inside a frame budget, the
 scale study (second issue), the world map (third), the structures system and Ta-Koro (fourth), Ga-Koro and
-Po-Koro (fifth), Ko-Koro (sixth), Le-Koro (seventh), Kini-Nui (eighth), Onu-Koro (ninth).
+Po-Koro (fifth), Ko-Koro (sixth), Le-Koro (seventh), Kini-Nui (eighth), Onu-Koro (ninth), the first playable
+Android build, 0.23.0 (tenth).
 
 ## 0. Resume here
 
-**Last completed step:** the first playable Android build with the island in it: 0.23.0, versionCode 27,
-`builds/toaku-desert-brawl.apk`, 15.1 MB (15 055 557 bytes), debug-signed. Phase 9's checks are run (section 4.5): every fighter's moves and
-cinematic ultimate at four places, on the surface and under the ground. **No frame rate has been measured on a
-phone**: the build carries a developer overlay for that (pause, PERF).
+**Last completed step:** 0.24.0, versionCode 28, `builds/toaku-desert-brawl.apk`, 15.2 MB (15 227 589 bytes),
+debug-signed: the fixes for what the testers of 0.23.0 found on phones (`MATA_NUI_POST_ALPHA_FIXES.md`). What
+stands on the island crossfades between its levels and is built ahead of a runner; the water moves by its kind
+(sea, lakes, rivers, falls, Onu-Koro's stream); solid things are fitted to what is drawn and Ga-Koro's walkways
+traced from their leaves, held by an audit of every site; a developer collision view (pause, COLLISION, or F4).
+Regression specs for pop-in and collisions were watched failing on 0.23.0 (`tests/integration/world/`). **No frame
+rate has been measured on a phone**: the build carries a developer overlay for that (pause, PERF).
 
 **What is not finished is one list: `MATA_NUI_REMAINING_WORK.md`.** Read it before anything else.
 
 **Next, in order:**
 
-1. The owner's test on a real device, with the overlay: frames a second and the worst frame at the places the list
-   names. Its result decides which of the measured performance items (4.3; the list's section 4) are done first.
+1. The owner's test on a real device, with the overlays: frames a second and the worst frame at the places the list
+   names, and the testers' three faults looked at again where they were found (the list's section 1). Its result
+   decides which of the measured performance items (4.3; the list's section 4) are done first.
 2. Then what the list defers: landmarks that need hand-made assets, more ways into Onu-Koro, the lifts, village
    refinements, ground cover; and a decision on enemies on the island.
 
@@ -82,13 +88,13 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
 | 1 | Research, reference set, world bible | Done. Bible complete (sections 1 to 10, decision log D-01 to D-43). |
 | 2 | Game analysis, scale | Done, then redone on the owner's targets of 2026-12-03 (section 2). |
 | 3 | Geography: coast, heights, water, lava, routes | Done for the surface at the new scale. Under the ground: Onu-Koro's cavern, its tunnel and the Great Mine (3.13), as floors under the terrain. |
-| 4 | Mode, traversal, collision, streaming, camera | Working in the game. Open: menu check on small phones, a long continuous walk, regression captures. |
+| 4 | Mode, traversal, collision, streaming, camera | Working in the game. Solids fitted to what is drawn and audited site by site; props streamed without pop-in (0.24.0). Open: menu check on small phones, a long continuous walk, regression captures, swimming (deep water is a barrier). |
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
 | 6 | Villages and landmarks | **All six villages and Kini-Nui built** (sections 3.7 to 3.13) on the system every site uses, Onu-Koro under the ground. The landmarks' structures (telescope, Kini, quarry statues and the rest): not started; they wait for hand-made assets. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
 | 8 | World map | Done for the surface (section 3.6). Its underground layer draws the caves that are dug from their floors (Onu-Koro's cavern, tunnels, the mine's ring) and marks the player there; no painted underground chart. |
 | 9 | Fighters and combat on the island | **Checked** (4.5): all three fighters' moves and cinematic ultimates at four places, on the surface and under the ground; cinematic cameras kept out of rock and roofs. No enemies are placed on the island (a decision). |
-| 10 | Optimisation, profiling, APK | **APK 0.23.0 built with the island** and a developer performance overlay. Props are inside a budget and villages are drawn by what still shows of them (4.3); terrain and water are not yet reduced and nothing is culled behind terrain: left until a device says what matters (`MATA_NUI_REMAINING_WORK.md` section 4). Not measured on a phone. |
+| 10 | Optimisation, profiling, APK | **APK 0.24.0 built**: 0.23.0 (the island's first) with the testers' faults fixed, and developer performance and collision overlays. Props are inside a budget and villages are drawn by what still shows of them (4.3); terrain and water are not yet reduced and nothing is culled behind terrain: left until a device says what matters (`MATA_NUI_REMAINING_WORK.md` section 4). Not measured on a phone. |
 
 ## 2. World scale
 
@@ -268,6 +274,11 @@ their size, and nothing more can be claimed until they are built:
 - Ground rules (`ground.js`): steps, slopes (slows above 0.7, stops at 1.0, slides above 1.2), wading to 1 m,
   lava bars; trunks, rocks, walls and huts are obstacles; levels above one another are supported (decks): the
   first is Ta-Koro's bridge.
+- **Changed in 0.24.0** (`MATA_NUI_POST_ALPHA_FIXES.md` 2 and 3): the water moves by its kind (two layers of
+  ripples, a river's pattern carried by its flow without shearing, falls from 23 degrees, a swell and surf on a grid
+  of sea about the viewer, Onu-Koro's stream in a water material of its own); every offset is wrapped, so a phone's
+  shader precision holds. Solid things are convex outlines fitted to what is drawn, per floor height, and may hold
+  only feet in a range of heights. `dist/world/matanui.js` is 9.7 MB (8.8 MB in 0.23.0: the outlines add 0.9 MB).
 
 ### 3.3 Rocks and vegetation
 
@@ -303,6 +314,12 @@ to 1440 m as part of the sheet). The merged rings are lit from the same per-regi
 scene's own lights give, and crowns take the open sky's shade while trunks take the canopy's, so a tree does
 not change tone as it passes from one ring to the next (evidence 210: within 10%). Changing the island's size
 changes none of this: the rings are in metres around the camera and the data is by cell.
+
+**Changed in 0.24.0** (`MATA_NUI_POST_ALPHA_FIXES.md` 1): levels no longer switch when the near ring is refilled.
+Each thing hands over between neighbouring levels by a dithered crossfade decided by its own distance every frame,
+on one schedule shared by the instances and the merged rings (`propsData.js fadeEdges`); plants go on into the mid
+ring; both instance levels cast shadows, from the level drawn, in every direction round the viewer; the rings build
+the blocks nearest to where the viewer will be in 2.5 s. The rings reach as far as before.
 
 ### 3.4 Locations
 
@@ -456,6 +473,15 @@ while it is open and resumes where it was.
   faces look inward (a hut's inside, a doorway's recess: listed to be looked at), how far a level's bounds drift
   from the finest one's, how far the model reaches under its origin. Both print observations; neither replaces
   looking at the village (`koroshots.cjs`), they say when looking again is needed.
+- **Solids fitted to what is drawn (0.24.0;** `MATA_NUI_POST_ALPHA_FIXES.md` 3 and 4**).** The boxes and circles
+  typed into the layout were up to 2.83 m wider than the pieces they stood for: the invisible walls the testers
+  found. `solids.py`, the last step of `09_structures.py`, fits every solid to what its pieces draw between 0.3 and
+  1.8 m over the feet of a body standing there, as convex outlines, one set per floor height, with a knee's margin
+  (738 shapes became 4 349 outlines); Ga-Koro's walkway floors are traced from their leaves. The pieces did not
+  move: re-running the step leaves every one where it was. `tools/matanui/collisionaudit.mjs` stands every body size
+  at every place round every site and sets each stop against what is drawn (1 188 places on 0.23.0's island, 9
+  now); `tests/integration/world/collision.spec.mjs` holds the limits. In the game, pause, COLLISION (or F4) draws
+  what stops a body round the player.
 
 **Ta-Koro** (kit `koro_ta`, 16 pieces; bible 5.1; plan picture `production/qa/evidence/229`).
 
@@ -876,6 +902,31 @@ Found and fixed in the tenth issue:
 - **The check that judges the island afterwards judged nothing** for a while: an edit had cut the line's test
   off. Found because a run that should have been flagged was not; every finished run was then read by hand.
 
+Found and fixed in the eleventh issue (0.24.0; the first three by the testers of 0.23.0 on phones, every before and
+after in `MATA_NUI_POST_ALPHA_FIXES.md`):
+
+- **Objects popped in.** The near ring chose each instance's level only when it was refilled, every 6 m, so a batch
+  of trees and rocks switched together about every 0.9 s at a run; plants vanished at 60 m; only the finest level
+  cast a shadow, and only what lay in the camera's wedge; nothing was built ahead of a runner. Now a crossfade by
+  each thing's own distance every frame, plants carried into the mid ring, shadows from the level drawn round the
+  viewer, rings built toward where he goes. `tests/integration/world/popin.spec.cjs`: 13 of 13 checks failed on
+  0.23.0 (up to 15 486 pixels changing at once), 13 pass with none.
+- **Ordinary water stood still** while the lava moved: ripples drifting at 0.2 and 0.09 m/s, a river's pattern
+  sheared by its own flow until it was stripes, falls only on faces steeper than 60 degrees (Naho Falls is 40), a
+  flat sea, Onu-Koro's stream a band of lamp light. Of the water's pixels, those that change in 0.4 s: the sea 0.7 to
+  18.5 %, Ga-Koro's lake 10.8 to 39.8 %, the stream 0.9 to 9.4 %; after half an hour the river looks as at the first
+  second.
+- **Invisible walls** at Ga-Koro's pads and walkways, on the bridge into Ta-Koro and on Le-Koro's platforms and
+  bridges: every solid was the circle or box typed into the layout (up to 2.83 m too wide), and Ga-Koro's walkways
+  were strips narrower than their leaves. Solids fitted to what is drawn, walkways traced from their leaves; the
+  audit of every site went from 1 188 places to 9; every fighter walks every named walkway and bridge to its end.
+- **Fitting made kerbs into walls**: Kini-Nui's plinth kerb (0.30 m) and a Le-Koro root tip (0.315 m) reached a
+  body's band by a hair. What reaches into it by less than 0.05 m is not a wall.
+- **The collision view lost the bridge into Ta-Koro's edges** (75 m lines) whenever one end was behind the camera,
+  and drew the lava's edge at the lava instead of at the deck a body is stopped on: long lines are drawn in pieces
+  of at most 2 m, and lava's edge under a floor at the floor's top. Found in the view's own pictures.
+- **The audit printed a fitted outline's size as "NaN x NaN"**: it prints the outline's extent.
+
 ## 5. Sources and what could not be reached
 
 - Used: the owner's PDF (visual reference bible) and its 31 embedded images (`design/mata-nui/reference/`, with
@@ -1052,3 +1103,6 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-04: tenth issue. The first playable Android build (0.23.0); phase 9's checks (4.5); the developer
   performance overlay; the map's underground layer; cinematic cameras kept in caves (4.4);
   `MATA_NUI_REMAINING_WORK.md`.
+- 2026-12-04: eleventh issue. 0.24.0, the post-alpha fixes: pop-in, water, invisible walls, the island's collision
+  audit and the developer collision view (3.2, 3.3, 3.7; defects of 4.4); `MATA_NUI_POST_ALPHA_FIXES.md`;
+  `MATA_NUI_REMAINING_WORK.md` revised.
