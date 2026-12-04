@@ -7,9 +7,10 @@ on the bridge into Ta-Koro and on Le-Koro's platforms and bridges. This build fi
 landmark for the same fault, adds a developer view of what stops a body, and measures the cost.
 **Reads with:** `MATA_NUI_REMAINING_WORK.md` (what is still unfinished), `MATA_NUI_DEVELOPMENT_REPORT.md` (4.4, the
 defects found and fixed; 10, the change log).
-**Not changed:** the island's ground, water and lava, the villages' layouts and every piece in them, the kits'
-shapes (Onu-Koro's stream has a material of its own, and normals that carry the way it runs: its positions, colours
-and indices are as they were), the fighters and combat. The island was not regenerated: re-running the layout step
+**Not changed:** the island's ground and where its water and lava lie (how the water is drawn did change: section
+2), the villages' layouts and every piece in them, the kits' shapes (Onu-Koro's stream has a material of its own,
+and normals that carry the way it runs: its positions, colours and indices are as they were), the fighters and
+combat. The island was not regenerated: re-running the layout step
 (09) leaves every piece where it was (checked against the previous `structures.json`); what changed in the island's
 data is the solid things the ground rules hold and the floors of Ga-Koro's walkways.
 
@@ -314,8 +315,8 @@ everything, round the player within 30 m:
 
 The lines are worked out again when the player has gone 4 m or a level up or down; off, it costs nothing. Long
 lines are drawn in pieces of at most 2 m: drawn whole, the bridge into Ta-Koro's 75 m edges were lost when one end
-was behind the camera (ed7e40d; evidence 326, the same frame drawn both ways). Settings: `CONFIG.matanui.collisionView`. Tests:
-`tests/unit/world/collision-view.test.mjs` (10).
+was behind the camera (ed7e40d; evidence 326, the same frame drawn both ways). Settings:
+`CONFIG.matanui.collisionView`. Tests: `tests/unit/world/collision-view.test.mjs` (10).
 
 ## 5. Performance, before and after
 
@@ -435,9 +436,9 @@ with the collision view on), `tools/matanui/walkcheck.mjs`, `tools/matanui/perfs
 - **Deep water is a barrier** everywhere until swimming exists (3.5).
 - **Nine small gaps** remain where a body is held up to 0.74 m short of what is drawn (3.4), and the accepted
   summit edge on Kini-Nui.
-- **The kerb stones of the bridge into Ta-Koro are not solid** (0.35 to 0.6 m high, along the walkway's edges): a body at
-  the edge stands partly over them. The walkway stops a body's middle where it ends over the lava, so a large body
-  (Dreadnought) overhangs the platform's edge by up to 0.45 m. Small floors not drawn: the 0.5 m seams between the
+- **The kerb stones of the bridge into Ta-Koro are not solid** (0.35 to 0.6 m high, along the walkway's edges): a
+  body at the edge stands partly over them. The walkway stops a body's middle where it ends over the lava, so a large
+  body (Dreadnought) overhangs the platform's edge by up to 0.45 m. Small floors not drawn: the 0.5 m seams between the
   bridge's platforms and their cut corners are walkway (136 of 2 964 samples).
 - **The collision view's lines** are sampled every metre for water and lava, so those edges are stepped; it is in
   the pause menu of every build (with PERF) until there is a release build.
