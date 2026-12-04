@@ -1,13 +1,26 @@
 /**
  * Touch controls (virtual joystick + action buttons + camera drag) with keyboard/mouse fallback.
  * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, ultimate, lock,
- * lockPrev, lockNext, pickup } where actions
+ * lockPrev, lockNext, pickup, sprint, climb, vault } where actions
  * are edge-triggered "pressed this frame" flags consumed by `consume()`; punchHeld is true while PUNCH
  * is down (Dreadnought's hold-to-charge uppercut); dodgeHeld while DODGE / BLOCK is down (his greatsword block).
+ *
+ * TWO SETS OF BINDINGS (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"). The fight's: the combat HUD's buttons and the keys
+ * below. MATA NUI's exploration (`setExplore(true)`, while the exploration HUD is up): its JUMP, SPRINT, CLIMB and VAULT
+ * buttons; on the keyboard Space jumps, Shift is SPRINT (a toggle, kept by the traversal), C is CLIMB, V is VAULT and
+ * Ctrl held walks (the stick at `walkKey`). Each set's presses are ignored while the other is up: a hidden button never
+ * acts, and nothing pressed or held in one carries into the other.
+ * @param {ParentNode} root where the HUD's elements are
+ * @param {{walkKey?: number}} [opts] `walkKey`: the stick's tilt while Ctrl is held (CONFIG.traversal.stick.walkKey)
  */
-export function createInput(root) {
-  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
+export function createInput(root, opts = {}) {
+  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
+  /** The edge-triggered flags (cleared by consume()). */
+  const EDGES = ['punch', 'kick', 'grab', 'jump', 'dodge', 'special', 'overflow', 'ultimate', 'lock', 'lockPrev', 'lockNext', 'pickup', 'sprint', 'climb', 'vault'];
+  const walkKey = opts.walkKey ?? 0.5;
   const keys = new Set();
+  /** Whether the exploration bindings are the live ones (setExplore). */
+  let explore = false;
 
   // ---- joystick ----
   const stick = root.querySelector('#stick');
@@ -57,9 +70,12 @@ export function createInput(root) {
   zone.addEventListener('touchcancel', end);
 
   // ---- buttons ----
-  const bind = (id, key) => {
+  /** A button of the fight's set, or (`set` 'explore') of the exploration HUD's: it acts only while its set is live. */
+  const bind = (id, key, set = 'combat') => {
     const el = root.querySelector(id);
-    const down = (e) => { e.preventDefault(); e.stopPropagation(); state[key] = true; if (key === 'punch') state.punchHeld = true; if (key === 'dodge') state.dodgeHeld = true; el.classList.add('down'); };
+    if (!el) return;
+    const live = () => (set === 'explore') === explore;
+    const down = (e) => { e.preventDefault(); e.stopPropagation(); if (!live()) return; state[key] = true; if (key === 'punch') state.punchHeld = true; if (key === 'dodge') state.dodgeHeld = true; el.classList.add('down'); };
     const up = (e) => { e.preventDefault(); if (key === 'punch') state.punchHeld = false; if (key === 'dodge') state.dodgeHeld = false; el.classList.remove('down'); };
     el.addEventListener('touchstart', down, { passive: false });
     el.addEventListener('touchend', up, { passive: false });
@@ -80,11 +96,23 @@ export function createInput(root) {
   bind('#btn-lock-prev', 'lockPrev'); // the next target to the left
   bind('#btn-lock-next', 'lockNext'); // ... to the right
   bind('#btn-pickup', 'pickup');      // PICK UP THE SWORD (shown near a weapon standing in the arena)
+  // MATA NUI's exploration HUD
+  bind('#btn-xjump', 'jump', 'explore');
+  bind('#btn-sprint', 'sprint', 'explore');
+  bind('#btn-climb', 'climb', 'explore');
+  bind('#btn-vault', 'vault', 'explore');
 
   // ---- keyboard (desktop testing) ----
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     keys.add(e.code);
+    if (explore) {
+      if (e.code === 'Space') state.jump = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') state.sprint = true;
+      if (e.code === 'KeyC') state.climb = true;
+      if (e.code === 'KeyV') state.vault = true;
+      return; // (no blow, special, lock or pickup while exploring)
+    }
     if (e.code === 'KeyJ') { state.punch = true; state.punchHeld = true; }
     if (e.code === 'KeyK') state.kick = true;
     if (e.code === 'KeyG') state.grab = true;
@@ -112,13 +140,25 @@ export function createInput(root) {
     if (stickId === null) {
       const x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
       const y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-      const l = Math.hypot(x, y) || 1;
+      const l = (Math.hypot(x, y) || 1) / (explore && (keys.has('ControlLeft') || keys.has('ControlRight')) ? walkKey : 1);
       state.moveX = x / l; state.moveY = y / l;
     }
     if (keys.has('KeyQ')) state.camDX -= 6;
     if (keys.has('KeyR')) state.camDX += 6;
     return state;
   }
-  function consume() { state.punch = false; state.kick = false; state.grab = false; state.jump = false; state.dodge = false; state.special = false; state.overflow = false; state.ultimate = false; state.lock = false; state.lockPrev = false; state.lockNext = false; state.pickup = false; state.camDX = 0; }
-  return { poll, consume, state };
+  function consume() { for (const k of EDGES) state[k] = false; state.camDX = 0; }
+  /**
+   * Which bindings are live: the exploration HUD's (true) or the fight's (false). A switch drops every press and hold
+   * of the set going away (a held PUNCH's charge, a held BLOCK).
+   */
+  function setExplore(on) {
+    on = !!on;
+    if (on === explore) return;
+    explore = on;
+    for (const k of EDGES) state[k] = false;
+    state.punchHeld = false; state.dodgeHeld = false;
+    for (const el of root.querySelectorAll('.act.down')) el.classList.remove('down');
+  }
+  return { poll, consume, setExplore, state, get explore() { return explore; } };
 }

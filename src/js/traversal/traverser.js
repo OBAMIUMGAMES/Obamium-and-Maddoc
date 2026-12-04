@@ -117,7 +117,7 @@ export class Traverser {
     this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0;
     this.ease = null; this.vault = null; this.slide = null; this.dive = null; this.mantle = null; this.hj = null;
     this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; this.trapX = 0; this.trapZ = 0; this.burnFx = 0;
-    this.diveT = 0; this.availT = 0; this.stroke = 0;
+    this.diveT = 0; this.availT = 0; this.stroke = 0; this.exitT0 = 0;
     this.recoverWhy = null;
   }
 
@@ -471,6 +471,22 @@ export class Traverser {
   }
 
   // ---------------------------------------------------------------- lava
+  /** How deep lava lets him sink before it holds him up (m): `sink` H, `sinkMax` m at most (a step out onto a level bank). */
+  lavaSink() { const L = this.cfg.lava; return Math.min(L.sink * this.H, L.sinkMax ?? Infinity); }
+  /**
+   * Lava holds a body up, lavaSink() m into it: below that (and not below the ground under the lava) he stands there.
+   * Call after sense(). Returns true when it held him (his feet put on it, the fall stopped).
+   */
+  holdUp() {
+    const f = this.f, fl = this.fl;
+    if (fl.kind !== FLUID.LAVA) return false;
+    const floor = fl.level - this.lavaSink();
+    if (!(f.pos.y < floor && f.pos.y >= f.groundY - 0.01)) return false;
+    f.pos.y = floor; f.groundY = floor; f.onGround = true;
+    if (f.vel.y < 0) f.vel.y = 0;
+    return true;
+  }
+
   /**
    * Lava under his feet: it burns (his `lava` share of `dps`, in ticks; 0 = immune), holds him up `sink` H into it,
    * slows him; deep lava for `deepGrace` s, pushing for `trapped` s without getting anywhere, or `grace` s in it (0:
@@ -578,11 +594,7 @@ function stepGround(tr, dt, ctl, world) {
   tr.runOut += dt * clamp(tr.stride / Math.max(1, P.run), 0.7, 1.3);
   tr.dipT += dt;
   tr.sense();
-  // lava holds a body up, `sink` H into it
-  if (tr.fl.kind === FLUID.LAVA) {
-    const floor = tr.fl.level - tr.cfg.lava.sink * tr.H;
-    if (f.pos.y < floor && f.pos.y >= f.groundY - 0.01) { f.pos.y = floor; f.groundY = floor; f.onGround = true; }
-  }
+  tr.holdUp();
   if (tr.lavaStep(dt, ctl, world, true)) return;
   if (!f.onGround) {
     tr.coyote = C.jump.coyote;
@@ -706,6 +718,8 @@ function stepAir(tr, dt, ctl, world) {
   const fl = tr.fl;
   if (isWater(fl.kind) && f.pos.y <= fl.level && y0 > fl.level) splash(tr, world, fl.level, -vy0);
   if (tr.deepWater()) { startSwim(tr, world, vy0 * C.water.sinkFall, false); return; }
+  // (a fall into lava lands where it holds him up, not on the ground beneath it)
+  if (f.vel.y <= 0 && tr.holdUp()) { tr.touchdown(-vy0, world); return; }
   if (landed) { tr.touchdown(-vy0, world); return; }
   tr.predict(world);
   if (tr.mode !== 'air') return;                                  // (it became a dive)
@@ -772,8 +786,9 @@ function stepLand(tr, dt, ctl, world) {
     f.vel.x = Math.sin(f.facing) * tr.speed; f.vel.z = Math.cos(f.facing) * tr.speed;
   }
   f.physics(dt, world, 0);
-  if (!f.onGround) { tr.land = null; tr.toAir('fall'); return; }
   tr.sense();
+  tr.holdUp();
+  if (!f.onGround) { tr.land = null; tr.toAir('fall'); return; }
   if (tr.deepWater()) { tr.land = null; startSwim(tr, world, 0, false); return; }
   if (tr.lavaStep(dt, ctl, world, true)) return;
   const done = tr.ct >= (m.events.recovered ?? m.duration) || tr.ct >= m.duration - 1e-4;

@@ -135,22 +135,33 @@ export function swimExitPlan(tr) {
   return { e, L };
 }
 
-/** CLIMB in the water: Treading Water to the edge, the hands onto it, the pull-up out. */
+/**
+ * CLIMB in the water: Treading Water to the edge, the hands onto it, the pull-up out. A low edge (a lily pad a hand
+ * over the surface) would hang him with his head under water: the pull-up starts later in its clip (`t0`), where the
+ * head is `exitAir` m over the surface (it stands `exitHead` H over his feet), the hands already on the edge.
+ */
 function startExit(tr, plan, world) {
-  const f = tr.f, L = Object.assign({}, plan.L), s = L.len / 2;
-  pointOn(L, s, tr.M.hang.out, _q);
+  const f = tr.f, L = Object.assign({}, plan.L), s = L.len / 2, W = tr.cfg.water, m = tr.C.TR_Mantle, sc = tr.s;
+  const lowest = tr.fl.level + W.exitAir - W.exitHead * tr.H;
+  let t0 = 0;
+  while (t0 < m.events.top - 0.05 && L.y + (rootAt(m, t0, _a).y - m.ledge) * sc < lowest) t0 += 0.01;
+  const r = rootAt(m, t0, _a);
+  pointOn(L, s, (m.wall - r.z) * sc, _q);
   const bottom = tr.g.height(_q.x, _q.z, tr.fl.level - 0.8);
-  const y = Math.max(bottom + 0.05, L.y - tr.M.hang.up);
+  const y = Math.max(bottom + 0.05, L.y + (r.y - m.ledge) * sc);
   tr.ledge = L; tr.hs = s;
+  tr.exitT0 = t0;
   f.vel.set(0, 0, 0);
-  tr.easeTo({ x: _q.x, y, z: _q.z, facing: L.facing, T: tr.cfg.water.exitTime, pose: poseToEdge, then: (t, w) => startMantle(t, L, s, w) });
+  tr.easeTo({ x: _q.x, y, z: _q.z, facing: L.facing, T: W.exitTime, pose: poseToEdge, then: (t, w) => startMantle(t, L, s, w, 0, t0) });
   world.audio.stroke();
 }
-function poseToEdge(tr, T) {
-  const k = tr.ease ? smooth(0.35, 1, tr.ease.k) : 1;
+/** Treading Water into the pull-up's first frame (the one it starts from). */
+function poseToEdge(tr, T, A) {
+  const k = tr.ease ? smooth(0.15, 0.85, tr.ease.k) : 1;
   T.TR_Tread = 1 - k;
-  T.TR_Hang = k;
-  return 10;
+  T.TR_Mantle = k;
+  A.TR_Mantle.time = tr.exitT0 || 0;
+  return 16;
 }
 
 // ================================================================= the automatic dive
@@ -161,7 +172,9 @@ function poseToEdge(tr, T) {
 export function divePlan(tr, world) {
   if (!tr.has.has('TR_Dive') || tr.stickOff > 0) return null;
   const f = tr.f, D = tr.cfg.water.dive;
-  return diveProbe(tr.g, f.pos, f.facing, tr.speed, tr.R, tr.prof.diveDepth, D, world.cfg.arena.gravity, D.hop);
+  const d = diveProbe(tr.g, f.pos, f.facing, tr.speed, tr.R, tr.prof.diveDepth, D, world.cfg.arena.gravity, D.hop);
+  tr.dbg.dive = d;
+  return d;
 }
 
 /** Into the dive: Run To Dive started where its run-up left matches the real distance to the edge. */

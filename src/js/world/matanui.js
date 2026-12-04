@@ -99,6 +99,15 @@ export function buildMataNui(world, cfg, assets = {}) {
   const shadeChannel = world.regions.order.length;            // the coarse baked shade rides with the region weights
   const hasShade = world.regions.bytes.length >= (shadeChannel + 1) * world.regions.grid.nx * world.regions.grid.nz;
   const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
+  /** No lava, and no water deeper than a body wades, within `cfg.safeClear` m of (x, z): a place to be put back on. */
+  const dryAround = (x, z, y) => {
+    const r = cfg.safeClear ?? 1.6, f = {};
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, k = ground.fluidAt(x + Math.cos(a) * r, z + Math.sin(a) * r, y + 0.3, f);
+      if (k.kind === FLUID.LAVA || (k.kind && k.depth > cfg.ground.wade)) return false;
+    }
+    return true;
+  };
   const place = { region: -1, id: null, name: '', landmark: null };
   const camera = cfg.camera;
   const under = { cave: null, deep: false };                  // the cave the viewer stands in, and whether the open air is hidden
@@ -152,7 +161,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     safe.t -= dt;
     if (safe.t <= 0) {
       safe.t = 0.4;
-      if (Math.abs(focus.y - ground.height(focus.x, focus.z, focus.y)) < 0.3 && ground.standable(focus.x, focus.z, 1.0, focus.y)) { safe.x = focus.x; safe.y = focus.y; safe.z = focus.z; safe.set = true; }
+      if (Math.abs(focus.y - ground.height(focus.x, focus.z, focus.y)) < 0.3 && ground.standable(focus.x, focus.z, 1.0, focus.y) && dryAround(focus.x, focus.z, focus.y)) { safe.x = focus.x; safe.y = focus.y; safe.z = focus.z; safe.set = true; }
       whereIs(focus.x, focus.z, place);
     }
   }

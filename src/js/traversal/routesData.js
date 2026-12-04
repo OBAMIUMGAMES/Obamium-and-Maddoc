@@ -60,15 +60,16 @@ export const TRAVERSAL_ROUTES = {
     { site: 'onu_koro', model: 'koro_onu/ladder_a', route: 'onu_koro', foot: [0, -0.2, -0.9], top: [0, 3.9, 0.25], below: 0.7, width: 0.8 },
   ],
   // where the location tests (and the debug panel's teleports) put a fighter: [x, z, facing (rad)], or a registered
-  // feature to stand before (`face`/`ladder`: its id; `back` m in front of it, facing it)
+  // feature to stand before (`face`/`ladder`: its id; `back` m in front of it, facing it); `air`: dropped from `y`
   spots: {
     ga_pad: { x: 421.8, z: -648.7, facing: -80 * deg, note: 'Ga-Koro: a lily pad 9 m from its rim over deep water (dive, swim, climb back)' },
     ga_swim: { x: 409.0, z: -652.0, facing: -100 * deg, note: 'Ga-Koro: in the deep water between two pads' },
     ta_bridge: { x: 885.5, z: -1.4, facing: 165 * deg, y: 14, note: 'Ta-Koro: the bridge over the lava moat' },
-    ta_lava: { x: 716, z: 236, facing: -90 * deg, note: 'Ta-Wahi: the bank of a lava river (walk in: burns, slows, never traps)' },
+    ta_lava: { x: 716, z: 233.5, facing: -90 * deg, note: 'Ta-Wahi: the bank of a lava river, a clear line in (walk in: burns, slows, never traps)' },
+    ta_moat: { x: 944, z: 160, facing: 0, y: 12, air: true, note: 'Ta-Koro: over its lava moat, 2.5 m deep (falls in: deep lava, put back on safe ground)' },
     po_wall: { face: 'po_wall:face', back: 6, note: 'Po-Wahi: the climbing wall (CLIMB), its ledge, the step' },
     po_vault: { x: 417, z: -1214, facing: 180 * deg, note: 'Po-Wahi: three boxes to vault (low: jump over; tall: refused)' },
-    ko_wall: { face: 'ko_wall:face', back: 6, note: 'Ko-Wahi: the ice wall (climb, jump off: a hard landing)' },
+    ko_wall: { face: 'ko_wall:face', back: 6, note: 'Ko-Wahi: the ice wall (climb it; walk off its 8 m top: a hard landing)' },
     ko_slope: { x: -722, z: 88, facing: -15 * deg, note: 'Ko-Wahi: the top of a slope too steep to stand on (slide)' },
     le_wall: { face: 'le_wall:face', back: 6, note: 'Le-Wahi: the mossy wall and step' },
     le_vines: { ladder: 'le_vines', back: 1.6, note: 'Le-Wahi: the vine ladder up to a Le-Koro platform' },

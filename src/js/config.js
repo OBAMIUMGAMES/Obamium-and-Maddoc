@@ -794,6 +794,7 @@ export const CONFIG = {
     // of his health); his place is kept every `saveEvery` s; a place is announced once he has been in it `settle` s,
     // and not again within `again` s
     journey: { downTime: 2.2, lostGrace: 0.5, lavaBurn: 0.15, saveEvery: 5, settle: 1.2, again: 60 },
+    safeClear: 1.6,                   // m: a place counts as safe (to be put back on) only with no lava or deep water this near
     landmarkReach: 160,               // m: within this of a named place the viewer is "at" it
     // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 24, 12, 6 and 3 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
@@ -958,12 +959,13 @@ export const CONFIG = {
   traversal: {
     // EXPLORATION vs COMBAT. The combat HUD and the fighter's own moves come up when an enemy that can fight is within
     // `engage` m (or one hurts him); the exploration HUD comes back `exitDelay` s after the last one is beyond
-    // `disengage` m and nothing has hurt him (health, meters and cooldowns are never touched by the switch)
-    mode: { engage: 24, disengage: 32, exitDelay: 4 },
+    // `disengage` m and nothing has hurt him (health, meters and cooldowns are never touched by the switch). A loss of
+    // more than `hurt` health from anything but the island itself (falls, lava) counts as a blow
+    mode: { engage: 24, disengage: 32, exitDelay: 4, hurt: 0.5 },
     // the stick: under `dead` he stands; up to `walk` he walks (the walk's speed follows the stick); beyond, he runs,
     // full speed at `full` - the speed easing in at the character's `accel` (a full push from standing walks, jogs, then
-    // runs). A turn sharper than `sharp` rad at a run costs speed
-    stick: { dead: 0.15, walk: 0.62, full: 0.92, sharp: 1.9 },
+    // runs). A turn sharper than `sharp` rad at a run costs speed. On a keyboard, Ctrl held walks: the stick at `walkKey`
+    stick: { dead: 0.15, walk: 0.62, full: 0.92, sharp: 1.9, walkKey: 0.5 },
     // SPRINT is a toggle (no stamina). It ends when the stick has been let go for `stopOff` s, and on climbing,
     // swimming or mantling; a vault keeps it
     sprint: { stopOff: 0.35 },
@@ -1020,15 +1022,17 @@ export const CONFIG = {
     // or a fall toward such water from `dive.airDrop` m or more turns into the dive in the air; any other fall into
     // water goes in feet first (`sinkFall` of the fall's speed carried under). Checked every `dive.check` s; `dive.hop`
     // m/s up off the edge. CLIMB looks `exitAhead` m in front of the body for a way out and takes `exitTime` s to the
-    // edge. `splash`: the splash's foam count and spread
-    water: { swim: 0.55, stand: 0.42, wade: 0.6, buoyancy: 22, damp: 6, drag: 2.2, turn: 0.55, exitReach: 0.5, exitAhead: 1.4, exitTime: 0.45,
+    // edge; a low edge's pull-up starts where his head (`exitHead` H over his feet) is `exitAir` m over the surface,
+    // not from a full hang under it. `splash`: the splash's foam count and spread
+    water: { swim: 0.55, stand: 0.42, wade: 0.6, buoyancy: 22, damp: 6, drag: 2.2, turn: 0.55, exitReach: 0.5, exitAhead: 1.4, exitTime: 0.45, exitHead: 0.6, exitAir: 0.1,
       sinkFall: 0.35, dive: { speed: 2.4, drop: 0.5, reach: 4.5, airDrop: 2.5, look: 3.4, check: 0.1, hop: 4 }, splash: [18, 3.2] },
     // LAVA is a hazard, not a wall: he can walk into it and out of it. `dps`: share of full health a second (times the
-    // character's `lava`: 0 = immune); he sinks `sink` H into it and slows to `slow` x (the character's `lavaSlow`
-    // overrides); after `grace` s in it (0: no limit - he walks out on his own) - or `deepGrace` s in lava deeper than
-    // `deep` H, or `trapped` s pushing without getting `trapMove` m anywhere - he is put back on safe ground (the
-    // journey's recovery). `heat`: how fast the heat vignette comes and goes
-    lava: { dps: 0.05, sink: 0.16, slow: 0.55, grace: 0, deep: 0.55, deepGrace: 0.9, trapped: 1.6, trapMove: 0.3, heat: [3, 1.2] },
+    // character's `lava`: 0 = immune); he sinks `sink` H into it - never more than `sinkMax` m, so a bank level with
+    // the lava is a step any of them can take out - and slows to `slow` x (the character's `lavaSlow` overrides);
+    // after `grace` s in it (0: no limit - he walks out on his own) - or `deepGrace` s in lava deeper than `deep` H,
+    // or `trapped` s pushing without getting `trapMove` m anywhere - he is put back on safe ground (the journey's
+    // recovery). `heat`: how fast the heat vignette comes and goes
+    lava: { dps: 0.05, sink: 0.16, sinkMax: 0.5, slow: 0.55, grace: 0, deep: 0.55, deepGrace: 0.9, trapped: 1.6, trapMove: 0.3, heat: [3, 1.2] },
     // THE EXPLORATION HUD: CLIMB and VAULT are subdued, lit when available (checked every `check` s); the damage
     // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
     hud: { check: 0.1, vitality: 2.6 },

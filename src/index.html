@@ -56,6 +56,9 @@
         <path d="M20 31h8l-1.5 7h-5z" fill="rgba(0,0,0,.6)"/>
       </symbol>
       <!-- MATA NUI's map: an island on a chart, a marker on it -->
+      <symbol id="i-climb" viewBox="0 0 48 48"><path d="M6 3v42" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".5"/><path d="M6 12h9M6 26h9M6 40h9" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/><path d="M20 23l11-11 11 11M20 38l11-11 11 11" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-vault" viewBox="0 0 48 48"><path d="M17 30h14v13H17z" fill="currentColor" opacity=".55"/><path d="M4 41C8 14 38 9 42 34" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M34 31l8 5 3-9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-sprint" viewBox="0 0 48 48"><path d="M18 9l15 15-15 15M30 9l15 15-15 15" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 16h10M1 24h12M3 32h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".6"/></symbol>
       <symbol id="i-map" viewBox="0 0 48 48">
         <path d="M6 10l12-4 12 4 12-4v32l-12 4-12-4-12 4z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
         <path d="M18 6v32M30 10v32" stroke="currentColor" stroke-width="2" opacity=".45"/>
@@ -98,6 +101,8 @@
   <div id="flash"></div>
   <div id="hurt"></div>
   <div id="frost"></div>
+  <!-- MATA NUI: lava's heat on him (src/js/traversal/traverser.js heat), a vignette -->
+  <div id="heat"></div>
   <div id="cut" aria-hidden="true"></div>
 
   <!-- ======================= CINEMATIC ULTIMATES (src/js/ultimate/): the screen layer ======================= -->
@@ -175,6 +180,16 @@
       <button id="btn-grab" class="act"><svg class="ic"><use href="#i-grab"></use></svg><span>GRAB</span></button>
       <button id="btn-punch" class="act"><svg class="ic"><use href="#i-punch"></use></svg><span>PUNCH</span></button>
     </div>
+    <!-- MATA NUI's EXPLORATION HUD (src/js/traversal/, docs/TRAVERSAL_SYSTEM.md): JUMP, SPRINT (a toggle, lit while on),
+         CLIMB and VAULT (subdued, lit when they would do something); shown instead of the fight's buttons while exploring -->
+    <div id="explore-buttons">
+      <button id="btn-climb" class="act" aria-label="climb"><svg class="ic"><use href="#i-climb"></use></svg><span>CLIMB</span></button>
+      <button id="btn-vault" class="act" aria-label="vault"><svg class="ic"><use href="#i-vault"></use></svg><span>VAULT</span></button>
+      <button id="btn-sprint" class="act" aria-label="sprint"><svg class="ic"><use href="#i-sprint"></use></svg><span>SPRINT</span></button>
+      <button id="btn-xjump" class="act" aria-label="jump"><svg class="ic"><use href="#i-jump"></use></svg><span>JUMP</span></button>
+    </div>
+    <!-- exploring: the thin health line shown for a moment after the island hurts him (a fall, lava) -->
+    <div id="vitality" aria-hidden="true"><i></i></div>
   </div>
 
   <!-- ======================= MAIN MENU ======================= -->

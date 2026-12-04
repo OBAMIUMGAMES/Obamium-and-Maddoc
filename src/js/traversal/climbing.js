@@ -261,15 +261,16 @@ function stepHangJump(tr, dt, ctl, world) {
 /**
  * Braced Hang To Crouch over L at s: from a hang, the top of a climb or a ladder, the water. Its root curve rises
  * from the hang to the crouch on top; `ky` stretches it to the real rise (a short ladder, a low edge). The difference
- * between where he is and where the clip starts is eased out before the hands let go (`release`).
+ * between where he is and where the clip starts is eased out before the hands let go (`release`). `t0`: the clip
+ * time it starts from (out of the water onto a low edge: the pull-up already under way, the head above the surface).
  */
-function startMantle(tr, L, s, world, pitch = 0) {
+function startMantle(tr, L, s, world, pitch = 0, t0 = 0) {
   const f = tr.f, m = tr.C.TR_Mantle, sc = tr.s;
-  const r0 = rootAt(m, 0, _a), rise = (m.ledge - r0.y) * sc;
+  const r0 = rootAt(m, t0, _a), rise = (m.ledge - r0.y) * sc;
   pointOn(L, s, (m.wall - r0.z) * sc, _q);
   tr.ledge = L; tr.hs = s;
   tr.mantle = { reverse: false, ky: clamp((L.y - f.pos.y) / rise, 0.25, 1.3), dx: f.pos.x - _q.x, dz: f.pos.z - _q.z, pitch, then: null };
-  tr.ct = 0;
+  tr.ct = t0;
   tr.sprint = false;
   tr.face = null; tr.ladder = null;
   tr.go('mantle');

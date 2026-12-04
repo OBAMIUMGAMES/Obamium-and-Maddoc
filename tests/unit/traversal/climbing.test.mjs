@@ -1,0 +1,92 @@
+// Climbing what is registered, and only that (src/js/traversal/climbing.js): CLIMB before a registered face climbs
+// it, hangs from its ledge and pulls up onto its top; walking into a wall never climbs; a ledge is caught in the air
+// with CLIMB when the hands pass it; a vine ladder is climbed from its foot out onto the floor above; the sword is put
+// away while the hands hold on.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFIG } from '../../../src/js/config.js';
+import { buildRoutes } from '../../../src/js/traversal/routes.js';
+import { bench, groundOf, run, control, DT } from './fixture.mjs';
+
+const NORTH = Math.PI;      // facing -z: toward the faces below
+const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
+/** Flat ground at 10: a 9 m wall (climb + ledge) and a 4.5 m step (ledge only), their faces looking +z at z = 2.5. */
+function course() {
+  const g = groundOf(() => 10);
+  const routes = buildRoutes(g, { routes: [{ id: 't', blocks: [
+    { id: 'wall', x: 0, z: 0, yaw: 0, w: 12, d: 5, h: 9, climb: true, ledge: true },
+    { id: 'step', x: 14, z: 0, yaw: 0, w: 6, d: 5, h: 4.5, climb: false, ledge: true },
+  ] }] });
+  return { g, routes };
+}
+/** Modes in the order they came, each once. */
+const trail = () => { const m = []; return { m, see: (mode) => { if (m[m.length - 1] !== mode) m.push(mode); } }; };
+
+test('CLIMB before a registered wall climbs it, hangs from its ledge and pulls up onto its top', () => {
+  for (const kind of FIGHTERS) {
+    const { g, routes } = course();
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes });
+    f.weapon = { prop: { visible: true } };
+    run(tr, world, 0.2);
+    assert.equal(tr.avail.climb, true, `${kind}: CLIMB lit before the wall`);
+    const t = trail();
+    let swordOut = false;
+    run(tr, world, 16, 1, NORTH, { climb: true }, () => { t.see(tr.mode); if (tr.mode === 'climb' && f.weapon.prop.visible) swordOut = true; return t.m.length > 2 && tr.mode === 'ground'; });
+    assert.deepEqual(t.m, ['ease', 'climb', 'hang', 'mantle', 'ground'], kind);
+    assert.ok(Math.abs(f.pos.y - 19) < 1e-6 && f.pos.z < 2.5, `${kind}: on top (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+    assert.equal(swordOut, false, `${kind}: no sword in a climber's hands`);
+    assert.equal(f.weapon.prop.visible, true, `${kind}: back in hand on top`);
+  }
+});
+
+test('walking into a wall never climbs it, and CLIMB with nothing registered there does nothing', () => {
+  const { g, routes } = course();
+  const { f, tr, world } = bench('toaku', g, { x: 0, z: 8, facing: NORTH }, { routes });
+  const seen = new Set();
+  run(tr, world, 3, 1, NORTH, {}, () => { seen.add(tr.mode); });
+  assert.deepEqual([...seen], ['ground']);
+  assert.ok(Math.abs(f.pos.z - (2.5 + f.radius)) < 0.05, 'stopped against it');
+  // the same wall with nothing registered: a wall like any other
+  const bare = bench('toaku', groundOf(() => 10), { x: 0, z: 4, facing: NORTH });
+  bare.world.map.ground.addObstacle({ shape: 'box', x: 0, z: 0, hx: 6, hz: 2.5, yaw: 0, y0: 9, y1: 19, top: 19 });
+  run(bare.tr, bare.world, 0.3, 0, NORTH, { climb: true });
+  assert.equal(bare.tr.mode, 'ground');
+  assert.equal(bare.tr.dbg.plan, null);
+});
+
+test('falling past a ledge, CLIMB catches it when the hands reach it; without CLIMB he falls past', () => {
+  for (const kind of FIGHTERS) {
+    const drop = (pressAt) => {
+      const { g, routes } = course();
+      const { f, tr, world } = bench(kind, g, { x: 14, z: 2.5 + CONFIG[kind].radius + 0.35, y: 14.4, facing: NORTH }, { routes });
+      f.onGround = false; f.groundY = 10;
+      const t = trail();
+      for (let i = 0; i < 150; i++) {
+        tr.update(DT, control(0, NORTH, i === Math.round(pressAt / DT) ? { climb: true } : {}), world);
+        t.see(tr.mode);
+      }
+      return { f, tr, modes: t.m };
+    };
+    const caught = drop(0.42);
+    assert.deepEqual(caught.modes, ['air', 'hangJump', 'hang'], `${kind}: caught`);
+    assert.ok(Math.abs(caught.f.pos.y - (14.5 - caught.tr.M.hang.up)) < 1e-6, `${kind}: hanging by the hands from it`);
+    const missed = drop(-1);
+    assert.deepEqual(missed.modes.slice(0, 1), ['air'], kind);
+    assert.ok(!missed.modes.includes('hang') && missed.f.pos.y === 10, `${kind}: fell past it to the ground`);
+  }
+});
+
+test('a vine ladder is climbed from its foot out onto the floor above', () => {
+  const g = groundOf(() => 5);
+  // a deck 12 m up whose rim the vines hang from (the climber faces -z, into the deck)
+  g.addDeck({ shape: 'box', x: 0, z: -6, hx: 4, hz: 6, yaw: 0, top: 17 });
+  const routes = buildRoutes(g, { routes: [{ id: 'v', ladders: [{ id: 'vines', rim: [0, 0], top: 17, facing: NORTH, hang: 0.18, exitIn: 1.6, width: 1.1 }] }] });
+  assert.equal(routes.ladders.length, 1);
+  const { f, tr, world } = bench('toaku', g, { x: 0, z: 1.6, facing: NORTH }, { routes });
+  run(tr, world, 0.2);
+  assert.equal(tr.avail.climb, true, 'CLIMB lit at its foot');
+  const t = trail();
+  run(tr, world, 20, 1, NORTH, { climb: true }, () => { t.see(tr.mode); return t.m.length > 2 && tr.mode === 'ground'; });
+  assert.deepEqual(t.m, ['ease', 'ladder', 'mantle', 'ground']);
+  assert.ok(Math.abs(f.pos.y - 17) < 1e-6 && f.pos.z < 0, `on the floor above (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
+});

@@ -71,6 +71,14 @@ import { buildMataNui } from './world/matanui.js';
 import { loadWorldScript, surfaceTexture, groundLayers } from './world/loader.js';
 import { createWorldMap } from './world/worldMap.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
+import { parseTraversal } from './traversal/clips.js';
+import { Traverser } from './traversal/traverser.js';
+import { buildRoutes } from './traversal/routes.js';
+import { TRAVERSAL_ROUTES } from './traversal/routesData.js';
+import { buildRouteSites } from './traversal/sites.js';
+import { fluidHere } from './traversal/probes.js';
+import { ModeSwitch } from './traversal/modeSwitch.js';
+import { createTraversalDebug } from './traversal/debugView.js';
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -108,7 +116,7 @@ let bossFx = null;      // Sidorak's projectiles and shockwave (pooled; created 
 let sidorakTpl = null;  // the boss template (clips baked once)
 let encounter = null;   // the running boss encounter (warning, cinematic, fight, defeat)
 const audio = createAudio();
-const input = createInput(document.body);
+const input = createInput(document.body, { walkKey: cfg.traversal.stick.walkKey });
 
 // ---------- CINEMATIC ULTIMATES (src/js/ultimate/, design/ultimates.md) ----------
 // One framework for every mode: the horde and VS MODE each give it their host; one cinematic at a time owns
@@ -901,6 +909,10 @@ function newGame(id = G.charId, mapId, at = null) {
   G.noWaves = G.openWorld;
   G.respawnT = 0; G.lostT = 0; G.saveT = cfg.matanui.journey.saveEvery;
   document.body.classList.toggle('open-world', G.openWorld);
+  // the island's traversal and its two HUDs: exploring until a fight starts (traversal/modeSwitch.js)
+  if (G.openWorld) attachTraversal(p);
+  modeSwitch.reset(p);
+  $('#heat').style.opacity = 0;
   placeWatch.reset();
   lockOn.release(); G.lockW = 0; G.lockPull = 1; G.lockLook = 0; G.lockFor = null; G.lockOff = 0;
   G.camYaw = G.camYawTarget = s.facing + Math.PI;
@@ -914,6 +926,7 @@ function newGame(id = G.charId, mapId, at = null) {
   G.breakT = 1.2; G.waveActive = false;
   hpLag = 1;
   configureHud(c, p);
+  setExploreHud(G.openWorld);
   $('#bossbar').classList.remove('show');
   G.mode = 'playing';
   setScreen(null);
@@ -944,6 +957,8 @@ function toTitle() {
   saveJourney();
   G.openWorld = false; G.worldPick = false;
   document.body.classList.remove('open-world');
+  setExploreHud(false);
+  $('#heat').style.opacity = 0;
   clearWorld();
   endIntroUi();
   G.mode = 'title';
@@ -1467,6 +1482,9 @@ document.addEventListener('touchstart', () => audio.unlock(), { passive: true })
 // waves off; what is the island's own - where he is, the way back from where he cannot be, getting up after a
 // defeat, the place kept between visits - is stepWorld's.
 const placeWatch = new PlaceWatch(cfg.matanui.journey);
+/** MATA NUI: which HUD is up (exploring, or a fight), and the traversal's debug view (F6). */
+const modeSwitch = new ModeSwitch(cfg.traversal.mode);
+const travDebug = createTraversalDebug({ scene });
 let worldLoad = null; // the island being loaded (a promise of its map)
 let worldChart = null; // the map screen's chart: its bytes until the map is first opened, then the decoded image
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -1492,6 +1510,9 @@ function loadMataNui(step = () => {}) {
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
     const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits });
+    step('MARKING THE CLIMBS', 0.85);
+    await nextFrame();
+    m.traversal = await loadTraversal(d, m);
     worldChart = d.chart || null;
     maps.matanui = m;
     scene.add(m.group);
@@ -1501,6 +1522,37 @@ function loadMataNui(step = () => {}) {
   worldLoad.catch(() => { worldLoad = null; });
   return worldLoad;
 }
+/**
+ * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of
+ * his kind), the registered routes measured on its ground (their blocks handed to the ground rules), and drawn.
+ */
+async function loadTraversal(d, m) {
+  const libs = {};
+  for (const [id, bytes] of Object.entries(d.traversal || {})) {
+    try { libs[id] = await parseTraversal(bytes); } catch (e) { console.warn(`MATA NUI: ${id}'s traversal clips could not be read:`, e); }
+  }
+  const routes = buildRoutes(m.ground, TRAVERSAL_ROUTES, { sites: (m.world.meta.structures && m.world.meta.structures.sites) || [] });
+  const sites = buildRouteSites(routes);
+  m.group.add(sites);
+  return { libs, routes, sites };
+}
+/** On the island: the traversal controller for fighter `p` (his own clips, the island's routes); null without his clips. */
+function attachTraversal(p) {
+  const T = G.map && G.map.openWorld && G.map.traversal;
+  const lib = T && T.libs[p.kind];
+  p.trav = null;
+  if (!lib) return null;
+  try { p.trav = new Traverser(p, lib, { cfg: cfg.traversal, routes: T.routes, kind: p.kind }); } catch (e) { console.warn(`MATA NUI: no traversal for ${p.kind}:`, e); }
+  return p.trav;
+}
+/** Which of the island's HUDs is up: the exploration HUD (and its input bindings) or the fight's. */
+function setExploreHud(on) {
+  input.setExplore(on);
+  document.body.classList.toggle('explore', on);
+  shown.explore = on;
+  if (on) lockOn.release();
+}
+
 /**
  * Into MATA NUI with fighter `id`: the loading screen while the island is brought in (the first time) and the
  * ground around his place is built, then the game on the island - where he last was, or on Ta-Wahi's beach.
@@ -1562,8 +1614,11 @@ function saveJourney() {
   const s = G.map.safePoint(p.pos.x, p.pos.z);
   try { const st = journeyStore(); if (st) st.setItem(placeRecord.key('matanui'), placeRecord.write({ x: s.x, y: s.y, z: s.z, facing: p.facing, fighter: G.charId })); } catch (_) { /* storage full or unavailable */ }
 }
-/** Put the fighter on safe ground (a cut hides the move): where he last stood, or the nearest ground to `near`. */
-function recoverInWorld(why) {
+/**
+ * Put the fighter on safe ground (a cut hides the move): where he last stood, or the nearest ground to `near`.
+ * `burn`: lava takes its toll on the way out (not when the traversal already burned him for standing in it).
+ */
+function recoverInWorld(why, burn = true) {
   const map = G.map, J = cfg.matanui.journey;
   const s = map.safePoint(G.player.pos.x, G.player.pos.z);
   let p = G.player;
@@ -1575,15 +1630,19 @@ function recoverInWorld(why) {
     scene.remove(p.root); if (p.dispose) p.dispose();
     p = G.player = createFighter(G.charId);
     scene.add(p.root);
+    attachTraversal(p);
+    modeSwitch.reset(p);
     configureHud(rosterOf(G.charId), p);
+    setExploreHud(true);
     hpLag = 1;
-  } else if (why === 'lava') {
+  } else if (why === 'lava' && burn) {
     p.hp = Math.max(1, p.hp - p.maxHp * J.lavaBurn);
     world.onPlayerHurt();
   }
   p.pos.set(s.x, s.y, s.z);
   p.vel.set(0, 0, 0);
   p.groundY = s.y; p.onGround = true;
+  if (p.trav) p.trav.afterRecover();
   p.sync();
   map.prepare(s.x, s.z, s.y);
   G.camArm = -1; G.camLift = 0;
@@ -1606,16 +1665,45 @@ function stepWorld(dt, p) {
     if (G.respawnT > 0 && (G.respawnT -= dt) <= 0) recoverInWorld('down');
     return;
   }
-  if (!ultimates.running && map.lost(p.pos)) {
+  // (with the traversal, water is swum in and lava waded through: only off the island is lost; it brings him out of
+  // lava he cannot get out of itself)
+  if (!ultimates.running && map.lost(p.pos, !p.trav)) {
     G.lostT += dt;
     if (G.lostT >= J.lostGrace) recoverInWorld(map.fluidKind(p.pos) === 'lava' ? 'lava' : 'water');
   } else G.lostT = 0;
+  if (p.trav && p.trav.recoverWhy) recoverInWorld(p.trav.recoverWhy, false);
+  stepWorldHud(dt, p);
   // where he is: named on arriving (a region, then a place in it), shown in the HUD
   const pl = map.place, news = placeWatch.update(dt, pl);
   if (news && !world.cinematic()) banner(placeTitle(news), 'place');
   put('wRegion', pl.id || 'sea', () => { $('#world-region').textContent = (pl.name || '').toUpperCase(); });
   put('wPlace', pl.landmark ? pl.landmark.id : '', () => { $('#world-place').textContent = pl.landmark ? pl.landmark.name.toUpperCase() : ''; });
   if ((G.saveT -= dt) <= 0) { G.saveT = J.saveEvery; saveJourney(); }
+}
+
+/** The exploration HUD's own elements. */
+const xb = { climb: $('#btn-climb'), vault: $('#btn-vault'), sprint: $('#btn-sprint'), vit: $('#vitality'), vitFill: $('#vitality i'), heat: $('#heat') };
+/**
+ * MATA NUI's two HUDs (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"): the fight's while one is on (modeSwitch), the
+ * exploration HUD otherwise - and while the traversal holds the body in a fight (swimming: no blow can be thrown); its
+ * CLIMB and VAULT lit when they would do something, SPRINT lit while on, the thin health line after the island hurt him,
+ * lava's heat. Health, meters and cooldowns are the fight's: nothing here touches them.
+ */
+function stepWorldHud(dt, p) {
+  const T = p.trav;
+  const engaged = modeSwitch.update(dt, p, G.enemies, T ? T.takeSelfDamage() : 0);
+  if (T) T.explore = !engaged;
+  const explore = !engaged || !!(T && T.active);
+  if (shown.explore !== explore) setExploreHud(explore);
+  travDebug.update(p, modeSwitch);
+  if (!T) return;
+  put('xClimb', T.avail.climb, (v) => xb.climb.classList.toggle('avail', v));
+  put('xVault', T.avail.vault, (v) => xb.vault.classList.toggle('avail', v));
+  put('xSprint', T.sprint, (v) => xb.sprint.classList.toggle('on', v));
+  put('xSprintOff', T.active && !T.avail.sprint, (v) => xb.sprint.classList.toggle('off', v));
+  put('vitOn', T.vitT > 0, (v) => xb.vit.classList.toggle('show', v));
+  put('vitHp', Math.round(Math.max(0, p.hp / p.maxHp) * 200) / 200, (v) => { xb.vitFill.style.transform = `scaleX(${v})`; xb.vit.classList.toggle('low', v < 0.3); });
+  put('heat', Math.round(T.heat * 40) / 40, (v) => { xb.heat.style.opacity = v; });
 }
 
 // ---------- VS MODE (vsMode.js): 1v1 duels, Glatorian Arena only ----------
@@ -1643,6 +1731,7 @@ window.addEventListener('keydown', (e) => {
   if (G.mode === 'vs') { vsMode.key(e.code); return; }
   if (e.code === 'F3') { e.preventDefault(); perf.toggle(); perfLabel(); return; }
   if (e.code === 'F4') { e.preventDefault(); colView.toggle(); colLabel(); return; }
+  if (e.code === 'F6') { e.preventDefault(); travDebug.toggle(); return; }
   if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
   if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -1670,7 +1759,7 @@ window.addEventListener('keydown', (e) => {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), camScript = new THREE.Vector3(), menuLook = new THREE.Vector3();
-const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false };
+const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
 const NO_CAM = { distance: 1, height: 1, look: 1 }; // fighters without their own camera framing
 let titleT = 0;
 
@@ -1978,6 +2067,52 @@ window.__game = {
   confirmFighter, skipIntro, showLocations, focusLocation, fightAt, maps,
   /** MATA NUI (tests, captures): load the island, enter it (at a landmark's id or { x, z }), move the fighter there. */
   loadMataNui, enterWorld, saveJourney,
+  /**
+   * THE TRAVERSAL (tests, the debug view): its state, the route spots (routesData.js) and a teleport to one, the routes,
+   * the HUD switch, the debug view on / off.
+   */
+  trav: {
+    debug(on) { return travDebug.toggle(on); },
+    get state() {
+      const p = G.player, T = p && p.trav;
+      if (!T) return null;
+      return { mode: T.mode, airKind: T.airKind, active: T.active, explore: T.explore, sprint: T.sprint, speed: T.speed, avail: { ...T.avail }, fluid: { ...T.fl },
+        heat: T.heat, vitT: T.vitT, land: T.dbg.land, impact: T.dbg.impact, plan: T.dbg.plan, vault: T.dbg.vault ? { ok: T.dbg.vault.ok, kind: T.dbg.vault.kind, reason: T.dbg.vault.reason, h: T.dbg.vault.h } : null,
+        state: p.state, pos: { x: p.pos.x, y: p.pos.y, z: p.pos.z }, facing: p.facing, hp: p.hp, maxHp: p.maxHp, onGround: p.onGround,
+        weaponShown: p.weapon && p.weapon.prop ? p.weapon.prop.visible : null, engaged: modeSwitch.engaged, why: modeSwitch.why, hudExplore: !!shown.explore };
+    },
+    spots: TRAVERSAL_ROUTES.spots,
+    get routes() { return G.map && G.map.traversal ? G.map.traversal.routes : null; },
+    modeSwitch,
+    /** Put the fighter at a route spot (its id in routesData.js spots); in deep water, at its surface. */
+    teleport(id) {
+      const S = TRAVERSAL_ROUTES.spots[id], map = G.map, p = G.player, R = this.routes;
+      if (!S || !map || !map.openWorld || !p || !R) return false;
+      let x = S.x, z = S.z, facing = S.facing || 0, y = S.y;
+      if (S.face) {
+        const f = R.faces.find((q) => q.id === S.face);
+        if (!f) return false;
+        x = (f.ax + f.bx) / 2 + f.nx * S.back; z = (f.az + f.bz) / 2 + f.nz * S.back; facing = f.facing; y = f.y0 + 1;
+      } else if (S.ladder) {
+        const l = R.ladders.find((q) => q.id === S.ladder);
+        if (!l) return false;
+        x = l.foot.x - l.fx * S.back; z = l.foot.z - l.fz * S.back; facing = l.facing; y = l.foot.y + 1;
+      }
+      const w = fluidHere(map.ground, x, z, y !== undefined ? y : map.ground.terrain(x, z) + 50);
+      // in the air (`air`: he falls from y) or in deep water (at its surface): put there as he is, no ground sought
+      const put = (py, groundY) => {
+        p.pos.set(x, py, z); p.vel.set(0, 0, 0); p.facing = facing; p.onGround = false; p.groundY = groundY;
+        p.sync(); map.prepare(x, z, py);
+        G.camYaw = G.camYawTarget = facing + Math.PI; G.camArm = -1; G.camLift = 0;
+        G.gameCam.set(x + Math.sin(G.camYaw) * cfg.camera.distance, py + cfg.camera.height, z + Math.cos(G.camYaw) * cfg.camera.distance);
+      };
+      if (S.air && y !== undefined) put(y, map.ground.height(x, z, y));
+      else if ((w.kind === 1 || w.kind === 3) && w.depth > cfg.traversal.water.swim * p.height) put(w.level - 0.4, w.level - 0.4);
+      else if (!window.__game.travel({ x, z, y, facing })) return false;
+      if (p.trav) p.trav.afterRecover();
+      return true;
+    },
+  },
   travel(to) {
     const map = G.map, p = G.player;
     if (!map || !map.openWorld || !p) return false;
@@ -2109,7 +2244,7 @@ window.__game = {
   step(frames = 1, inp = {}, fps = 60) {
     for (let i = 0; i < frames; i++) {
       const tickInput = { ...idleInput, ...inp };
-      if (i > 0) { tickInput.punch = false; tickInput.kick = false; tickInput.grab = false; tickInput.jump = false; tickInput.dodge = false; tickInput.special = false; tickInput.overflow = false; tickInput.ultimate = false; tickInput.lock = false; tickInput.lockPrev = false; tickInput.lockNext = false; tickInput.pickup = false; }
+      if (i > 0) { tickInput.punch = false; tickInput.kick = false; tickInput.grab = false; tickInput.jump = false; tickInput.dodge = false; tickInput.special = false; tickInput.overflow = false; tickInput.ultimate = false; tickInput.lock = false; tickInput.lockPrev = false; tickInput.lockNext = false; tickInput.pickup = false; tickInput.sprint = false; tickInput.climb = false; tickInput.vault = false; }
       if (G.mode === 'title') stepShowcase(1 / fps, true);
       else stepMode(1 / fps, tickInput);
     }
