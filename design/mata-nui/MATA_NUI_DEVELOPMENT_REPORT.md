@@ -4,33 +4,27 @@ Running record of the open-world mode "MATA NUI" of BIONICLE ITALIA: BRAWLERS. U
 Companion to `MATA_NUI_WORLD_BIBLE.md` (what the island is, by which evidence); this file says what is built,
 how it was checked, what is still a placeholder and what comes next.
 
-Last update: 2026-12-04, ninth issue (Onu-Koro built under the ground, with the Great Mine and the way in from
-Tiro Canyon; caves in the ground rules and in the drawing). Earlier: the island rebuilt at the owner's scale,
-rocks and vegetation as systems inside a frame budget, the scale study (second issue), the world map (third),
-the structures system and Ta-Koro (fourth), Ga-Koro and Po-Koro with the two checks that need no browser
-(fifth), Ko-Koro (sixth), Le-Koro (seventh), Kini-Nui (eighth).
+Last update: 2026-12-04, tenth issue (the first playable Android build, 0.23.0: every fighter's moves and
+ultimates checked on and under the island, the developer performance overlay, the map's underground layer).
+Earlier: the island rebuilt at the owner's scale, rocks and vegetation as systems inside a frame budget, the
+scale study (second issue), the world map (third), the structures system and Ta-Koro (fourth), Ga-Koro and
+Po-Koro (fifth), Ko-Koro (sixth), Le-Koro (seventh), Kini-Nui (eighth), Onu-Koro (ninth).
 
 ## 0. Resume here
 
-**Last completed step:** Onu-Koro (section 3.13). All six villages and the great temple are in the game, each
-from a kit of its own: Ta-Koro (3.7), Ga-Koro (3.8), Po-Koro (3.9), Ko-Koro (3.10), Le-Koro (3.11), Kini-Nui
-(3.12) and Onu-Koro: a cavern of 250 x 200 m under the ground with 69 dwellings, columns, lightstones and a
-stream, the Great Mine beyond it, and a way in walked without a break from the west end of Tiro Canyon. Every
-site is walked without a browser by five body sizes (`tools/matanui/walkcheck.mjs`); every kit file is measured
-(`tools/matanui/kits/check.py`). Evidence `production/qa/evidence/232` to `313`.
+**Last completed step:** the first playable Android build with the island in it: 0.23.0, versionCode 27,
+`builds/toaku-desert-brawl.apk`, 15.1 MB (15 055 557 bytes), debug-signed. Phase 9's checks are run (section 4.5): every fighter's moves and
+cinematic ultimate at four places, on the surface and under the ground. **No frame rate has been measured on a
+phone**: the build carries a developer overlay for that (pause, PERF).
+
+**What is not finished is one list: `MATA_NUI_REMAINING_WORK.md`.** Read it before anything else.
 
 **Next, in order:**
 
-1. Phase 9: every fighter, ultimate and combat on the island, and under it (an ultimate's cinematic camera in a
-   tunnel is untested; enemies are placed nowhere yet).
-2. Phase 10. Measured items (4.3): fresh water and lava drawn at the 3 m grid at any distance (62 000 to 67 000
-   triangles a frame at Ga-Koro and Po-Koro); the third level of Ta-Koro and Po-Koro too rich; from the island's
-   middle all five surface villages lie inside their lines; nothing culled behind terrain or walls; the forest
-   at Le-Koro. Then a phone measurement, the title menu at phone sizes, regression captures of horde and VS,
-   GAME.md, the version and the APK.
-3. What is left of phases 6 and 7: Ko-Koro's crevasse; Onu-Koro's other mouths and long tunnels (ON-05) and its
-   place on the map's underground layer; small ground cover; spray and mist at the falls; flag poles through
-   the Drifts.
+1. The owner's test on a real device, with the overlay: frames a second and the worst frame at the places the list
+   names. Its result decides which of the measured performance items (4.3; the list's section 4) are done first.
+2. Then what the list defers: landmarks that need hand-made assets, more ways into Onu-Koro, the lifts, village
+   refinements, ground cover; and a decision on enemies on the island.
 
 **How to rebuild the island** (each step reads the ones before; about five minutes in all):
 
@@ -55,6 +49,9 @@ cd ../.. && npm run build:web && npm test
 node tools/matanui/scale.cjs <out-dir>                      # the scale study's pictures, from the built game
 node tools/matanui/koroshots.cjs <out-dir> --site=<id> [--only=name,...] [--walk]   # a village from set places; --walk: the fighter walked through it on the game's controls
 node tools/matanui/caveshots.cjs <out-dir> [--only=name,...] [--walk]               # the same for Onu-Koro: under the ground, and the walk in from the canyon
+node tools/matanui/combatcheck.cjs [--fighters=..] [--places=..]                   # every fighter's moves and ultimate on and under the island; where the camera was; the island afterwards
+node tools/matanui/smokecheck.cjs [--only=horde,vs,island,map,perf]                # the game as a whole: horde, VS, a run across the island, the map, the overlay
+npm run build:apk                                                                  # builds/toaku-desert-brawl.apk (debug-signed)
 node tools/matanui/mapshots.cjs <out-dir>                   # the map screen at phone sizes, and what it shows as numbers
 node tools/matanui/shots.cjs <out-dir> <shots.json>         # any other captures of the running game
 ```
@@ -89,9 +86,9 @@ fixed outline. `layout.py` is the one place positions are authored, in units of 
 | 5 | Six biomes and transitions | Ground materials, per-region air and light, canopy colour in the far view: in. Transitions between regions are still hard in places (section 9). |
 | 6 | Villages and landmarks | **All six villages and Kini-Nui built** (sections 3.7 to 3.13) on the system every site uses, Onu-Koro under the ground. The landmarks' structures (telescope, Kini, quarry statues and the rest): not started; they wait for hand-made assets. |
 | 7 | Vegetation, props | Rocks, trees and large plants: placed and drawn island-wide as systems. Small ground cover, fall meshes: not started. |
-| 8 | World map | Done for the surface (section 3.6). Its underground layer shows only what is reserved below: there are no caverns to chart yet. |
-| 9 | Fighters and combat on the island | Fighters walk, fight and recover on it; no enemies are placed; ultimates untested there. |
-| 10 | Optimisation, profiling, APK | Props are inside a budget and villages are drawn by what still shows of them (section 4.3); terrain and water are not yet reduced, and nothing is culled behind terrain. Last APK (0.22.0) predates the island. |
+| 8 | World map | Done for the surface (section 3.6). Its underground layer draws the caves that are dug from their floors (Onu-Koro's cavern, tunnels, the mine's ring) and marks the player there; no painted underground chart. |
+| 9 | Fighters and combat on the island | **Checked** (4.5): all three fighters' moves and cinematic ultimates at four places, on the surface and under the ground; cinematic cameras kept out of rock and roofs. No enemies are placed on the island (a decision). |
+| 10 | Optimisation, profiling, APK | **APK 0.23.0 built with the island** and a developer performance overlay. Props are inside a budget and villages are drawn by what still shows of them (4.3); terrain and water are not yet reduced and nothing is culled behind terrain: left until a device says what matters (`MATA_NUI_REMAINING_WORK.md` section 4). Not measured on a phone. |
 
 ## 2. World scale
 
@@ -640,7 +637,7 @@ Floods the grid from Ta-Wahi Beach with the game's rules (climb 1.0, wade 1 m, n
 
 ### 4.2 Automated tests
 
-582 pass (`npm test`), 80 of them the island's (`tests/unit/world/`). New in the second issue: the rings' block
+589 pass (`npm test`), 82 of them the island's (`tests/unit/world/`), 5 the performance overlay's. New in the second issue: the rings' block
 choice (the regression of 4.4), a ring that begins far out, size-based detail, the view wedge, span codes,
 per-model capacities. New in the third: the map's arithmetic (world, chart and screen frames both ways, the
 clamp, zoom about a point, pinch, name placement, picking, scale bar, the arrow, bearings, markers by zoom).
@@ -672,6 +669,9 @@ beside a lamp, none at its reach, never more than all of it. `walkcheck.mjs` wit
 cavern's walks begin on its own floor and its ways in are walked point by point); `kits/check.py` on its kit
 (313). `caveshots.cjs --walk` walks in from the canyon on the game's controls and records, every half second,
 the floor stood on, the darkness, whether the surface is drawn and whether the camera is in rock (310).
+New in the tenth: a camera is kept in the cave its subject stands in (seen failing first); the map's cave shapes;
+the overlay's arithmetic (a steady rate, one reading a window, a long frame shown for 3 s and forgotten, frames
+that are no frames left out).
 
 ### 4.3 In the game: triangles a frame
 
@@ -750,6 +750,25 @@ work (coarser fluid meshes away from the viewer, tile split distances, indexed t
   fading what depends on depth toward a deep look with distance so that the change of mesh does not show.
 
 No frame rate on a phone has been measured. The budget (30 FPS on Android) is unverified.
+
+### 4.5 Fighters and combat on the island (phase 9)
+
+`tools/matanui/combatcheck.cjs` (evidence 314): each fighter at four places (open sand; Kini-Nui's platform;
+Onu-Koro's plaza; 60 m into its tunnel) against three Bohrok that stand still. `tools/matanui/smokecheck.cjs`
+(evidence 315, 316): the rest of the game.
+
+| What | Result |
+|---|---|
+| Moves, all places | Toaku: punch (12 health off an enemy), three punches, kick (96, knocked 10 m), grab and throw (83, 15 m), jump (2.0 m), dodge, ENERGY OVERFLOW, MACHINEGUN IMPACT (180). Super Tahu: his moves; INFERNO SLAM is his ultimate. Dreadnought: punch (60), kick (135, 11 m), crushing grab (60), dodge, WARLORD RAGE. The same under the ground as on it. No fighter ended at a place that is no number or off the ground |
+| Toaku's SUPER GALAXY MACHINEGUN IMPACT | Runs its 21.5 s at all four places; afterwards the game goes on. Camera: in nothing, in 322 samples a run |
+| Super Tahu's INFERNO SLAM | Runs at all four places: the slam, the planet's destruction in a scene of its own, his victory screen. **It ends the session, on the island as in the horde.** The island is entered afresh afterwards and is whole. Camera: in nothing |
+| Dreadnought | No cinematic ultimate (his special is the rage). Camera: in nothing |
+| The island afterwards | Mode, what is drawn (ground, water, sky), the floors of the ground rules, the scene's objects, light, fog and darkness: as before, at every place (Super Tahu's ending apart) |
+| A run across the island | 40 s forward with a jump every 2.5 s: never under the ground in 480 samples; the game's own step 0.2 ms at the median, 4.7 ms at worst (software rendering apart); 141 terrain tiles at most |
+| A jump to every site | The fighter stands on the ground at all eight; arriving takes 17 to 146 ms of script (a server's, not a phone's) |
+| The map | On the surface: the surface layer, the mark on the screen and where he stands, following him. Under the ground: the underground layer by itself, the cavern drawn, the mark in it |
+| Horde, VS | A horde game reaches its second wave and scores; a CPU VS CPU duel fights (both hurt, eleven and twelve states seen) |
+| The performance overlay | Off until asked; on, it reads (under software rendering: 10 FPS, 61 000 triangles, 15 draw calls in Onu-Koro's plaza); off again, it is gone; its choice is remembered |
 
 ### 4.4 Defects found and fixed in this issue
 
@@ -842,6 +861,20 @@ Found and fixed in the ninth issue:
   stretches.
 - **Over the mine's pit the camera's arm collapsed** (no floor under it: taken for rock): the pit is air to the
   camera, and the ring is railed.
+
+Found and fixed in the tenth issue:
+
+- **Under the ground a cinematic's camera went through the roof and into the rock.** Toaku's ultimate at
+  Onu-Koro's plaza had the camera over the cave's roof in 9 of 322 samples; in the tunnel, in rock in 80 and over
+  the roof in 76; Super Tahu's, over the roof in 52 to 58 of 1050. A shot's camera goes where the shot says, and
+  the arenas' limits (a floor, a reach along the gameplay camera's line) know no roof. A cinematic's camera is
+  now brought back, last of all, into the cave its subject stands in: along its line to the last place over a
+  cave's floor, under that roof, over that floor; where a shot looks at a point in the rock, it is kept by the
+  viewer instead. All four underground runs are clean.
+- **The map never marked the player under the ground**: it read a flag that did not exist. It now asks the
+  ground rules whether he stands in a cave, opens on the underground layer there, and that layer draws the caves.
+- **The check that judges the island afterwards judged nothing** for a while: an edit had cut the line's test
+  off. Found because a run that should have been flagged was not; every finished run was then read by hand.
 
 ## 5. Sources and what could not be reached
 
@@ -936,8 +969,11 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 
 ## 9. Limitations today
 
+- **No frame rate has been measured on a phone.** `MATA_NUI_REMAINING_WORK.md` is the list of everything unfinished.
 - The six villages and the great temple are built; every landmark structure that needs a hand-made asset is
   not. No villager or enemy anywhere; no undergrowth, grass or reeds.
+- Super Tahu's ultimate ends the session on the island as it does in the horde. Under the ground a cinematic's
+  camera is kept inside the cave, which squeezes shots framed for an arena.
 - Ga-Koro: its plan is this project's; the pads do not move on the water and nothing rocks under a fighter; the
   gate is a plain frame without its mechanism; the leaf huts are shells one looks into, with nothing inside; the
   pads' green is one flat tone with veins, no wet edge where the sea laps it; the stems are not seen through the
@@ -973,8 +1009,7 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
   and no lamp lights the rock beyond its drawn pool; the lamp light on a fighter is the scene's ambient light
   warmed and raised near lamps, not light from a direction; the stalls, the stable and the mine's gear are plain
   inventions; nothing moves (no carts, no crabs, no villagers); the cavern's roof is a dark vault with little
-  form; the map's underground layer does not chart it yet. An ultimate's cinematic camera has not been tried in
-  a tunnel.
+  form; the map's underground layer shows it as plain shapes.
 - The map's underground layer has nothing to chart; the map has no fog of discovery and no way-marks set by the player.
 - Waterfalls and the lava falls are still the fluid's own surface where it stands steep, not meshes of their
   own: there the pattern is now laid along the face and runs down it (white threads of water, glowing lava with
@@ -1014,3 +1049,6 @@ undergrowth yet. If the owner wants a richer forest than this can give, the kit 
 - 2026-12-04: ninth issue. Onu-Koro, the Great Mine and the way in (3.13); caves in the ground rules and the
   drawing (3.7); `caveshots.cjs`; tests and the walk on the game's controls (4.2); frames under the ground
   (4.3); defects of 4.4; `MATA_NUI_EXTERNAL_ASSETS.md` gains Onu-Wahi (ON-01 to ON-07); bible D-42, D-43.
+- 2026-12-04: tenth issue. The first playable Android build (0.23.0); phase 9's checks (4.5); the developer
+  performance overlay; the map's underground layer; cinematic cameras kept in caves (4.4);
+  `MATA_NUI_REMAINING_WORK.md`.

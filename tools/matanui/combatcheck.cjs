@@ -159,8 +159,13 @@ const fs = require('fs');
       }
       if (Object.keys(r.camera).length) problem(`${tag}: in the moves the camera was ${JSON.stringify(r.camera)}`);
       if (r.moves.punch && r.moves.punch.enemiesLost <= 0) problem(`${tag}: a punch took nothing from an enemy 3.2 m before him`);
-      for (const k of ['mode', 'mapDrawn', 'ground', 'water', 'sky', 'floors', 'alive', 'sceneObjects'])   // (`solids` grows as trees come into reach: reported, not judged) if (JSON.stringify(r.before[k]) !== JSON.stringify(r.after[k])) problem(`${tag}: afterwards ${k} is ${JSON.stringify(r.after[k])}, was ${JSON.stringify(r.before[k])}`);
-      for (const k of ['fogFar', 'sun', 'ambient', 'dark']) if (Math.abs(r.before[k] - r.after[k]) > Math.max(0.06, Math.abs(r.before[k]) * 0.06)) problem(`${tag}: afterwards ${k} is ${r.after[k]}, was ${r.before[k]}`);
+      // (`solids` grows as trees come into reach, and under the ground the ambient light is the lamps' at the place he ends: reported, not judged)
+      // (an ultimate that ends the session by design - Super Tahu's destroys the planet and shows his victory - is said, not judged:
+      // the next entry into the island is the proof that nothing of it was lost, and every run here begins with one)
+      const ended = r.modeAfter === 'over';
+      if (ended) console.log('   his ultimate ended the session (the victory screen): the island is entered afresh by the next run');
+      for (const k of ended ? ['mapDrawn', 'floors', 'alive'] : ['mode', 'mapDrawn', 'ground', 'water', 'sky', 'floors', 'alive', 'sceneObjects']) if (JSON.stringify(r.before[k]) !== JSON.stringify(r.after[k])) problem(`${tag}: afterwards ${k} is ${JSON.stringify(r.after[k])}, was ${JSON.stringify(r.before[k])}`);
+      for (const k of r.cave ? ['fogFar', 'sun', 'dark'] : ['fogFar', 'sun', 'ambient', 'dark']) if (Math.abs(r.before[k] - r.after[k]) > Math.max(0.06, Math.abs(r.before[k]) * 0.06)) problem(`${tag}: afterwards ${k} is ${r.after[k]}, was ${r.before[k]}`);
       if (!r.standing) problem(`${tag}: he does not end on the ground`);
       for (const e of errors.slice(seen)) problem(`${tag}: ${e}`);
       if (flags.shots) await page.screenshot({ path: path.join(flags.shots, `${fighter}-${place}-after.jpg`), type: 'jpeg', quality: 85, timeout: 240000 }).catch((e) => console.log('   (no picture: ' + String(e).slice(0, 80) + ')'));

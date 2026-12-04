@@ -205,6 +205,8 @@ export function buildMataNui(world, cfg, assets = {}) {
       if (under.cave && ground.terrain(x, z) > focus.y + camera.clearance) return focus.y + under.cave.roof - camera.roofMargin;
       return Infinity;
     },
+    /** Keep a cinematic's camera in the cave its subject stands in (ground.js confineToCave); in the open air it is left alone. */
+    confineCamera(pos, look) { return ground.confineToCave(pos, look, focus.y, camera.roofMargin, camera.margin, focus); },
     /**
      * How far the camera's arm reaches from (px, pz) toward yaw before the ground or something standing on it
      * comes between the fighter and the camera (the line from his chest to where the camera would be). In a

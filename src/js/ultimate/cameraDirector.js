@@ -372,7 +372,7 @@ export class CameraDirector {
    * point toward yaw; ctx.bounds {x, z, radius, top} for maps without a reach.
    */
   unclip(pos, look, ctx, shot) {
-    if (shot.clip === false) return pos;
+    if (shot.clip === false) { if (ctx.confine) ctx.confine(pos, look); return pos; }   // (a cave's rock is not a shot's to ignore)
     const hx = pos.x - look.x, hz = pos.z - look.z, hd = Math.hypot(hx, hz);
     if (ctx.reach && hd > 0.01) {
       const room = ctx.reach(look.x, look.z, Math.atan2(hx, hz), hd);
@@ -402,6 +402,7 @@ export class CameraDirector {
         }
       }
     }
+    if (ctx.confine) ctx.confine(pos, look);                         // last: nothing above may push it into a cave's rock
     return pos;
   }
 

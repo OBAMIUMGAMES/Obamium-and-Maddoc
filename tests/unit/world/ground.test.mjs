@@ -253,6 +253,31 @@ test('a cave under a hill: its floor is ground to a body inside, the rock round 
   near(out.y, 4, 1e-9, 'on the open ground');
 });
 
+test('a camera is kept in the cave its subject stands in: out of the rock, under the roof, over the floor', () => {
+  const g = new Ground(makeWorld((x) => (x >= 20 ? 4 : 50)));
+  g.addDeck({ shape: 'path', points: [{ x: 22, y: 4.5, z: 0 }, { x: -40, y: 4.5, z: 0 }], width: 7, under: true, roof: 7, id: 'tunnel' });
+  g.addDeck({ shape: 'poly', outline: [[-80, -20], [-38, -20], [-38, 20], [-80, 20]], top: 4.5, under: true, roof: 20, id: 'hall' });
+  const look = { x: 0, y: 6.5, z: 0 };
+  // beside the subject, through the tunnel's wall: brought back inside it
+  let pos = g.confineToCave({ x: 0, y: 7, z: 9 }, look, 4.5, 0.6, 0.8);
+  assert.ok(Math.abs(pos.z) <= 3.5 && g.caveAt(pos.x, pos.z, 4.8), `inside the tunnel (z = ${pos.z})`);
+  // high over him: under the roof
+  pos = g.confineToCave({ x: -3, y: 30, z: 0 }, look, 4.5, 0.6, 0.8);
+  near(pos.y, 4.5 + 7 - 0.6, 1e-9, 'under the tunnel\'s roof');
+  // under the floor: over it
+  pos = g.confineToCave({ x: 3, y: 2, z: 0 }, look, 4.5, 0.6, 0.8);
+  near(pos.y, 4.5 + 0.8, 1e-9);
+  // along the tunnel into the hall: where it is, it stays (the hall's own roof is higher)
+  pos = g.confineToCave({ x: -60, y: 18, z: 5 }, { x: -50, y: 6.5, z: 0 }, 4.5, 0.6, 0.8);
+  assert.deepEqual([pos.x, pos.y, pos.z], [-60, 18, 5]);
+  // a subject in the open air: nothing is done
+  pos = g.confineToCave({ x: 40, y: 30, z: 9 }, { x: 40, y: 6, z: 0 }, 4, 0.6, 0.8);
+  assert.deepEqual([pos.x, pos.y, pos.z], [40, 30, 9]);
+  // a shot that looks at a point in the rock (past the tunnel's wall): the camera is kept by whoever stands in the cave
+  pos = g.confineToCave({ x: 4, y: 9, z: 14 }, { x: 2, y: 6, z: 8 }, 4.5, 0.6, 0.8, { x: 0, z: 0 });
+  assert.ok(g.caveAt(pos.x, pos.z, 4.8) && pos.y <= 4.5 + 7 - 0.6 + 1e-9, `inside the tunnel (${pos.x}, ${pos.y}, ${pos.z})`);
+});
+
 test('obstacles push a body out along their surface: a trunk, a wall', () => {
   const g = new Ground(makeWorld(() => 5));
   g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2 });

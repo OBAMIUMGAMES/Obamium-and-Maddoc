@@ -1036,6 +1036,8 @@ const hordeHost = {
   aura: (f, ev) => ultKit.aura(f, ev),
   arena: () => arenaBounds(G.map),
   floor: (x, z) => G.map.cameraFloor(x, z),
+  /** Under the ground a cinematic's camera stays in its subject's cave (the island: matanui.js confineCamera). */
+  confine: (pos, look) => { if (G.map && G.map.confineCamera) G.map.confineCamera(pos, look); },
   get reach() { return G.map && G.map.cameraReach ? (px, pz, yaw, maxD) => G.map.cameraReach(px, pz, yaw, maxD) : undefined; },
   obstacles: () => (G.map && G.map.cameraObstacles ? G.map.cameraObstacles() : []),
   groundHeight: (x, z) => G.map.groundHeight(x, z),

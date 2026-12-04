@@ -117,6 +117,18 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI, THE OPEN WORLD (0.23.0, first playable build):** MATA NUI on the main menu (M on a keyboard): pick a
+  fighter and walk the island, about 4.0 x 2.4 km, with no loading between places. Six villages and the great temple
+  are built (Ta-Koro, Ga-Koro, Po-Koro, Ko-Koro, Le-Koro, Onu-Koro under the ground with the Great Mine, Kini-Nui).
+  The map (the map button, or M) follows the fighter and has an UNDERGROUND layer. The island keeps where he stood.
+  No enemies live on it yet; every fighter's moves and cinematic ultimate work there and under the ground.
+  - **Developer performance overlay:** pause, PERF (or F3): frames a second, the frame's time and the worst in 3 s,
+    triangles, draw calls, the canvas's size. Remembered between sessions; off by default.
+  - **Checks:** `node tools/matanui/walkcheck.mjs --strict` (every site walked by every body size),
+    `node tools/matanui/combatcheck.cjs` (moves and ultimates on and under the island, the camera, the island
+    afterwards), `node tools/matanui/smokecheck.cjs` (horde, VS, a run across the island, the map, the overlay).
+  - **State and what is left:** `design/mata-nui/MATA_NUI_REMAINING_WORK.md`; the full record is
+    `design/mata-nui/MATA_NUI_DEVELOPMENT_REPORT.md`. No frame rate has been measured on a phone.
 - **TOAKU: SUPER GALAXY MACHINEGUN IMPACT, REFINED (0.22.0):** the same ultimate, now ~21 s:
   - **The stand-off:** the opening cut sets the two of them 4–6× his height apart, facing each other. The spot comes
     from the arena's own space and walls, and the run between them never crosses scenery or another body or leaves a

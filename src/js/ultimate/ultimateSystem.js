@@ -333,6 +333,8 @@ class Cinematic {
       get arena() { return H().arena ? H().arena() : null; },
       get bounds() { return H().arena ? H().arena() : null; },
       floor: (x, z) => (c.view ? -1e9 : H().floor ? H().floor(x, z) : -1e9),
+      /** Where the host's world closes over the camera (a cave): the camera is brought back inside it. */
+      confine: (pos, look) => { if (!c.view && H().confine) H().confine(pos, look); },
       get reach() { return c.view || !H().reach ? undefined : H().reach; },
       /** The arena's scenery (upright cylinders) the camera keeps clear of; none in a separate scene. */
       obstacles: () => (c.view || !H().obstacles ? [] : H().obstacles()),

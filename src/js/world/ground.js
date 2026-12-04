@@ -236,6 +236,31 @@ export class Ground {
     return cell ? this._cave(cell, x, z, y) : null;
   }
 
+  /**
+   * Keep a camera in the cave its subject stands in (a cinematic's camera, which goes where its shot says). `look`:
+   * the subject (x, z); `y`: the feet of whoever stands there. The camera is brought back along its line from the
+   * subject to the last place over a cave's floor, then under that cave's roof by `roofMargin` and over its floor
+   * by `floorMargin`. A subject in the open air: nothing is done. `pos` is changed and returned. `anchor`: someone
+   * who stands in the cave, used where the shot's own subject does not.
+   */
+  confineToCave(pos, look, y, roofMargin = 0.6, floorMargin = 0.8, anchor = null) {
+    let home = this.caveAt(look.x, look.z, y + 0.3);
+    // (a shot may look at a point in the rock: then whoever stands in the cave, `anchor`, is what the camera is kept by)
+    if (!home && anchor) { home = this.caveAt(anchor.x, anchor.z, y + 0.3); look = anchor; }
+    if (!home) return pos;
+    const dx = pos.x - look.x, dz = pos.z - look.z, d = Math.hypot(dx, dz);
+    if (d > 1e-3 && !this.caveAt(pos.x, pos.z, y + 0.3)) {
+      let ok = 0;
+      for (let k = 0.25; k <= d; k += 0.25) { if (!this.caveAt(look.x + (dx / d) * k, look.z + (dz / d) * k, y + 0.3)) break; ok = k; }
+      const s = Math.max(0, ok - 0.4) / d;
+      pos.x = look.x + dx * s; pos.z = look.z + dz * s;
+    }
+    const k = this.caveAt(pos.x, pos.z, y + 0.3) || home, floor = deckTop(k, pos.x, pos.z);
+    const base = floor === floor ? floor : y;
+    pos.y = Math.max(base + floorMargin, Math.min(pos.y, base + k.roof - roofMargin));
+    return pos;
+  }
+
   _cave(cell, x, z, y) {
     let best = null, h = -Infinity;
     const lim = y + this.c.stepUp;

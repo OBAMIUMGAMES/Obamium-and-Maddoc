@@ -904,4 +904,4 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
 .wl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2fb5a8, #ffd98a); transform: scaleX(0); transform-origin: left center; transition: transform .35s ease-out; }
 
 /* the developer performance overlay (src/js/perfOverlay.js): off unless turned on in the pause menu */
-#perf-overlay { position: fixed; left: 4px; top: 42%; z-index: 9000; pointer-events: none; white-space: pre; font: 600 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .62); padding: 4px 7px; border-left: 2px solid #7dff6a; letter-spacing: .3px; }
+#perf-overlay { position: fixed; left: 4px; top: 21%; z-index: 9000; pointer-events: none; white-space: pre; font: 600 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .62); padding: 4px 7px; border-left: 2px solid #7dff6a; letter-spacing: .3px; }
