@@ -54,10 +54,46 @@ test('decks are drawn at their tops; a railed one\'s edges again at a rail\'s he
   assert.deepEqual([...tops].sort(), ['3.05', '6.05'], 'each deck at its own top');
   for (const [x, y, z] of ends(L.rail)) assert.equal(y.toFixed(2), (6 + VIEW_DEFAULTS.rail).toFixed(2), `rail at (${x.toFixed(1)}, ${z.toFixed(1)})`);
   assert.ok(!ends(L.rail).some(([x]) => x > 8), 'the box has no rail');
-  // the path's rails run along it (z = +-2), never across its ends
+  // the path's rails run along it (z = +-2), never across its ends: its two long sides, 10 m each
   const pathRails = segs(L.rail).filter((s) => s[0] < -11);
-  assert.equal(pathRails.length, 2, 'its two long sides');
   for (const s of pathRails) assert.ok(Math.abs(s[2] - s[5]) < 1e-6 && Math.abs(Math.abs(s[2]) - 2) < 0.05, 'along its side');
+  for (const side of [-2, 2]) {
+    const run = pathRails.filter((s) => Math.sign(s[2]) === Math.sign(side)).reduce((t, s) => t + Math.abs(s[3] - s[0]), 0);
+    assert.ok(Math.abs(run - 10) < 0.1, `its side at z ${side}: ${run.toFixed(2)} m of rail`);
+  }
+});
+
+test('a long line is drawn in pieces, so that none is lost where it passes behind the camera', () => {
+  // (the bridge into Ta-Koro: 75 m long; its edges and rails drawn whole were not drawn at all once one end of
+  // each was behind the camera - the software renderer the checks use - while pieces in front of it are)
+  const g = flat(0);
+  g.addDeck({ shape: 'path', points: [{ x: -40, y: 6, z: 0 }, { x: 40, y: 6, z: 0 }], width: 9, rail: true });
+  g.addObstacle({ shape: 'poly', points: [[-30, 10], [30, 10], [30, 12], [-30, 12]], y0: -3, y1: 5 });
+  for (const [kind, y, length] of [['deck', 6, 2 * 80], ['rail', 6, 2 * 80], ['solid', 0, 2 * 60]]) {
+    const L = collisionLines(g, 0, 0, y, { reach: 30 })[kind];
+    const pieces = segs(L), long = Math.max(...pieces.map((s) => Math.hypot(s[3] - s[0], s[4] - s[1], s[5] - s[2])));
+    assert.ok(long <= VIEW_DEFAULTS.piece + 1e-9, `${kind}: its longest line ${long.toFixed(2)} m`);
+    // (and the pieces still make the whole: the deck's two long sides, the wall's two long sides at least)
+    const along = pieces.filter((s) => Math.abs(s[2] - s[5]) < 1e-9 && Math.abs(s[1] - s[4]) < 1e-9).reduce((t, s) => t + Math.abs(s[3] - s[0]), 0);
+    assert.ok(along >= length - 0.2, `${kind}: ${along.toFixed(1)} m drawn along its length`);
+  }
+});
+
+test('lava under a bridge has its edge drawn at the bridge\'s top, where a body is stopped, not at the lava far below', () => {
+  // (the bridge into Ta-Koro: drawn through everything, the lava's edge 9 m under the deck read as two barriers
+  // down the middle of the bridge)
+  const fluid = () => ({ kind: FLUID.LAVA, level: 5 });
+  const g = flat(2.5, fluid);
+  g.addDeck({ shape: 'path', points: [{ x: -40, y: 14, z: 0 }, { x: 40, y: 14, z: 0 }], width: 9, rail: true });
+  const L = collisionLines(g, 0, 0, 14, { reach: 12 });
+  assert.ok(L.lava.length > 0, 'drawn');
+  for (const [x, y, z] of ends(L.lava)) {
+    assert.ok(Math.abs(Math.abs(z) - 4.5) <= 0.5 + 1e-9, `along the bridge's edge (${x.toFixed(1)}, ${z.toFixed(1)})`);
+    assert.equal(y.toFixed(2), '14.08', 'at its top');
+  }
+  // the lava's own shore is drawn at the lava's surface as before (a body on the bed's bank, 0.3 m over it)
+  const shore = collisionLines(flat(5.3, (x) => (x > 6 ? { kind: FLUID.LAVA, level: 5.6 } : null)), 0, 0, 5.3, { reach: 12 });
+  assert.ok(shore.lava.length > 0 && ends(shore.lava).every(([, y]) => y.toFixed(2) === '5.68'), 'a shore: at the surface');
 });
 
 test('decks far above or below the player\'s feet are left out', () => {

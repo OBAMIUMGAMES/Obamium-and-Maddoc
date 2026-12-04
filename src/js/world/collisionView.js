@@ -10,6 +10,8 @@
  *   yellow  a railed deck's edge: no stepping off it where that would be a drop (drawn a rail's height over it)
  *   blue    deep water's edge: a body may not wade in deeper (no swimming yet: an invisible barrier, kept on purpose)
  *   orange  lava's edge
+ *   (a fluid's edge is drawn at its surface; where a floor stands well over it - a bridge, a walkway - at the floor's
+ *   top, where a body on it is stopped)
  *
  * Turned on and off from the pause menu (COLLISION) or with F4; not remembered. While it is off it costs nothing:
  * nothing is worked out and nothing is drawn. The lines are worked out round the player (`reach` m) and again when
@@ -37,6 +39,8 @@ export const VIEW_DEFAULTS = {
   rail: 0.9,          // m over a railed deck
   cell: 1.0,          // m between the samples the water's and lava's edges are found on
   levels: 8,          // m: decks further above or below the player's feet than this are left out
+  lift: 0.5,          // m: a floor this far over a fluid has the fluid's edge drawn at its top, not at the surface
+  piece: 2,           // m: the longest line drawn; longer ones are cut (one end behind the camera, a whole line was lost)
 };
 
 /** The obstacles or decks of `store` (Ground.obstacleCells or deckCells) whose buckets touch the square about (x, z). */
@@ -88,7 +92,19 @@ export function deckOutline(d, segments = 32) {
 export function collisionLines(ground, x, z, y, opts = {}) {
   const o = { ...VIEW_DEFAULTS, ...opts }, R = o.reach;
   const out = { solid: [], deck: [], rail: [], water: [], lava: [] };
-  const seg = (a, x0, y0, z0, x1, y1, z1) => a.push(x0, y0, z0, x1, y1, z1);
+  // a line, in pieces of at most `piece` m: drawn whole, a long one with an end behind the camera was not drawn at
+  // all (the edges of the bridge into Ta-Koro, 75 m long, in the software renderer the checks use); its pieces in
+  // front of the camera are
+  const seg = (a, x0, y0, z0, x1, y1, z1) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0, z1 - z0) / o.piece);
+    let px = x0, py = y0, pz = z0;
+    for (let k = 1; k < n; k++) {
+      const t = k / n, qx = x0 + (x1 - x0) * t, qy = y0 + (y1 - y0) * t, qz = z0 + (z1 - z0) * t;
+      a.push(px, py, pz, qx, qy, qz);
+      px = qx; py = qy; pz = qz;
+    }
+    a.push(px, py, pz, x1, y1, z1);
+  };
   // solid things that stop feet at y: from the ground under each corner to a body's height over it
   for (const s of near(ground, ground.obstacleCells, x, z, R)) {
     if (y >= s.f1 || y < s.f0) continue;
@@ -130,7 +146,9 @@ export function collisionLines(ground, x, z, y, opts = {}) {
   const edge = (p, q, ax, az, bx, bz) => {
     const kp = kind[p], kq = kind[q];
     if (kp === kq || kp < 0 || kq < 0 || (kp && kq)) return;
-    const wet = kp ? p : q, h = level[wet] + 0.08;
+    // at the fluid's surface, or where a floor stands well over it (a bridge) at its top: drawn through everything,
+    // the lava's edge 9 m under the bridge into Ta-Koro read as two barriers down the middle of the bridge
+    const wet = kp ? p : q, dry = kp ? q : p, h = (level[dry] > level[wet] + o.lift ? level[dry] : level[wet]) + 0.08;
     seg(kind[wet] === 2 ? out.lava : out.water, ax, h, az, bx, h, bz);
   };
   for (let k = 0; k < size; k++) for (let i = 0; i < size; i++) {
