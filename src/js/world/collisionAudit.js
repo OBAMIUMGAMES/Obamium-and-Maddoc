@@ -224,7 +224,7 @@ export function holders(ground, x, z, radius, y) {
   const cell = ground._cell(ground.obstacleCells, x, z), out = [];
   if (!cell) return out;
   for (const o of cell) {
-    if (y >= o.y1 || y + 2 < o.y0) continue;
+    if (y >= o.f1 || y < o.f0) continue;
     if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r + radius - 1e-6) out.push(o); continue; }
     if (o.shape === 'poly') { const q = polyNearest(o, x, z); if (q.inside || q.d < radius - 1e-6) out.push(o); continue; }
     const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
@@ -273,6 +273,7 @@ function belowKind(ground, x, z) {
 export function probeSite(ground, drawn, area, radii, opts = {}) {
   const o = { ...AUDIT, ...opts }, stops = [], tmp = [0, 0];
   const small = Math.min(...radii), up = ground.c.stepUp;
+  const known = o.walkIn === false ? null : (o.known || reachable(ground, area, o.grid));
   let tried = 0;
   const hasDeck = (x, z) => {
     const cell = ground._cell(ground.deckCells, x, z);
@@ -284,6 +285,7 @@ export function probeSite(ground, drawn, area, radii, opts = {}) {
     for (const y of levelsAt(ground, x, z)) {
       // (no one stands there: another level is the ground there, the water is too deep, the slope too steep to stand on)
       if (Math.abs(ground.height(x, z, y) - y) > 1e-4 || !ground.standable(x, z, 0, y)) continue;
+      if (known && !known(x, z, y)) continue;                         // (shut in: no body comes here)
       for (let k = 0; k < o.dirs; k++) {
         const a = (k / o.dirs) * Math.PI * 2, ux = Math.sin(a), uz = Math.cos(a), tx = x + ux * o.step, tz = z + uz * o.step;
         tried++;
@@ -324,6 +326,63 @@ export function probeSite(ground, drawn, area, radii, opts = {}) {
     }
   }
   return { tried, stops };
+}
+
+/**
+ * Where a body can get to about a site: the places of the probe's grid (`grid` m over `area`), at each level one can
+ * stand at there, that the ground rules' own steps reach from the area's edge, or from a floor under the ground (a
+ * cave is entered by ways walkcheck.mjs walks). A place shut in - the inside of a temple's platform, under its deck
+ * and behind its sloping sides - is never reached.
+ * @returns {(x:number, z:number, y:number, tol?:number) => boolean} for a place of the grid and one of its levels;
+ *   with `tol` (m) for any place: whether a grid place about it was reached at a level within `tol` of y
+ */
+export function reachable(ground, area, grid = AUDIT.grid) {
+  const nx = Math.floor((area.x1 - area.x0) / grid + 1e-9) + 1, nz = Math.floor((area.z1 - area.z0) / grid + 1e-9) + 1;
+  const levels = new Map();
+  const at = (i, k) => {
+    const key = k * nx + i;
+    let l = levels.get(key);
+    if (l === undefined) {
+      const x = area.x0 + i * grid, z = area.z0 + k * grid;
+      l = levelsAt(ground, x, z).filter((y) => Math.abs(ground.height(x, z, y) - y) <= 1e-4 && ground.standable(x, z, 0, y));
+      levels.set(key, l);
+    }
+    return l;
+  };
+  const seen = new Set(), queue = [];
+  const visit = (i, k, j) => { const s = (k * nx + i) * 8 + j; if (!seen.has(s)) { seen.add(s); queue.push(i, k, j); } };
+  for (let i = 0; i < nx; i++) for (const k of [0, nz - 1]) at(i, k).forEach((_, j) => visit(i, k, j));
+  for (let k = 1; k < nz - 1; k++) for (const i of [0, nx - 1]) at(i, k).forEach((_, j) => visit(i, k, j));
+  if (ground.caves) {
+    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+      const x = area.x0 + i * grid, z = area.z0 + k * grid;
+      at(i, k).forEach((y, j) => { if (ground.caveAt(x, z, y + 0.3)) visit(i, k, j); });
+    }
+  }
+  while (queue.length) {
+    const j = queue.pop(), k = queue.pop(), i = queue.pop();
+    const x = area.x0 + i * grid, z = area.z0 + k * grid, y = at(i, k)[j];
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const ni = i + a, nk = k + b;
+      if ((a === 0 && b === 0) || ni < 0 || nk < 0 || ni >= nx || nk >= nz) continue;
+      const tx = area.x0 + ni * grid, tz = area.z0 + nk * grid;
+      if (ground.barred(x, z, tx, tz, y)) continue;
+      const ty = ground.height(tx, tz, y), l = at(ni, nk);
+      for (let q = 0; q < l.length; q++) if (Math.abs(l[q] - ty) < 1e-3) { visit(ni, nk, q); break; }
+    }
+  }
+  const reached = (i, k, y, tol) => {
+    if (i < 0 || k < 0 || i >= nx || k >= nz) return false;
+    const l = at(i, k);
+    for (let q = 0; q < l.length; q++) if (Math.abs(l[q] - y) < tol && seen.has((k * nx + i) * 8 + q)) return true;
+    return false;
+  };
+  return (x, z, y, tol) => {
+    const fi = (x - area.x0) / grid, fk = (z - area.z0) / grid;
+    if (tol === undefined) return reached(Math.round(fi), Math.round(fk), y, 1e-3);
+    const i = Math.floor(fi), k = Math.floor(fk);
+    return reached(i, k, y, tol) || reached(i + 1, k, y, tol) || reached(i, k + 1, y, tol) || reached(i + 1, k + 1, y, tol);
+  };
 }
 
 /**
@@ -395,6 +454,8 @@ export function checkDecks(ground, drawn, decks, opts = {}) {
  * body's height reaches, the gap from its edge to the nearest drawn thing at that height (none where something is
  * drawn over the edge: the thing is drawn larger than it is solid there).
  * @param {object[]} obstacles as the ground rules hold them
+ * @param {Partial<typeof AUDIT> & {known?: Function}} [opts] `known` (reachable()): a side no body gets to (one facing
+ *   the inside of a temple's platform) is not sampled
  * @returns {{obstacle:object, n:number, open:number, worst:number, at:number[]|null}[]} per solid thing: samples, how
  *   many stand further than `tol` from anything drawn, the widest gap and where
  */
@@ -428,9 +489,10 @@ export function checkObstacles(ground, drawn, obstacles, opts = {}) {
     for (const [px, pz, nx, nz] of pts) {
       const sx = px + nx * 0.05, sz = pz + nz * 0.05;
       for (const y of levelsAt(ground, sx, sz)) {
-        if (y >= ob.y1 || y + 2 < ob.y0) continue;                   // (it does not stop a body standing there)
+        if (y >= ob.f1 || y < ob.f0) continue;                        // (it does not stop a body standing there)
         // (no one stands there: another level is the ground there, the water is too deep, the slope too steep)
         if (Math.abs(ground.height(sx, sz, y) - y) > 1e-4 || !ground.standable(sx, sz, 0, y)) continue;
+        if (o.known && !o.known(sx, sz, y, 0.5)) continue;             // (nor where no body comes: inside a mass)
         r.n++;
         if (drawn.covered(px, pz, y + o.band[0], y + o.band[1] + 1)) continue;
         const gap = drawn.gap(px, pz, y + o.band[0], y + o.band[1], o.reach);

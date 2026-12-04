@@ -75,6 +75,16 @@ test('a solid box is handed to the ground rules turned their way: its long side 
   assert.deepEqual([c.shape, c.x, c.z, c.r, c.top], ['circle', 1, 2, 3, 20]);
 });
 
+test('a solid fitted to its model is handed on as it is: its outline, and the feet it stops when it was fitted at one height of several', () => {
+  const pts = [[0, 0], [2, 0], [2, 2]];
+  const o = groundObstacle({ shape: 'poly', points: pts, x: 1, z: 1, top: 30 }, 14);
+  assert.equal(o.points, pts);
+  assert.equal(o.y0, 11);
+  assert.equal(o.f0, undefined, 'the ground rules\' own default');
+  const f = groundObstacle({ shape: 'poly', points: pts, x: 1, z: 1, top: 30, foot: 20, feet: [18, 26.5] }, 14);
+  assert.deepEqual([f.y0, f.y1, f.f0, f.f1], [19.5, 30, 18, 26.5]);
+});
+
 test('a turned stair is handed to the ground rules turned their way: it climbs toward its piece\'s +z', () => {
   // a flight 10 m wide rising 1.5 m over 5 m; its piece is turned a quarter, so its +z (the way it climbs) looks east
   const piece = { x: 10, y: 0, z: 20, yaw: Math.PI / 2 };

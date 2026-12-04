@@ -1,7 +1,7 @@
 // The open world's ground rules (src/js/world/ground.js): slopes, fluid, the world's edge, decks, obstacles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ground, GROUND_DEFAULTS, deckTop, nearestStand } from '../../../src/js/world/ground.js';
+import { Ground, GROUND_DEFAULTS, deckTop, nearestStand, polyNearest } from '../../../src/js/world/ground.js';
 import { FLUID } from '../../../src/js/world/worldData.js';
 import { makeWorld, walk } from './fixture.mjs';
 
@@ -304,6 +304,55 @@ test('an obstacle only stops bodies at its own height', () => {
   near(end.x, -10 + RUN * 3, 0.05, 'walked under it');
   assert.equal(g.obstacleTop(0, 0), 30);
   assert.equal(g.obstacleTop(5, 0), -Infinity);
+});
+
+test('a convex outline is walked round like any solid, from either winding, and a body inside it is put out by its nearest side', () => {
+  const g = new Ground(makeWorld(() => 5));
+  // a hut's footprint as fitted to its model (tools/matanui/solids.py): a long hexagon, given clockwise
+  const hex = [[-4, 0], [-2, -2], [2, -2], [4, 0], [2, 2], [-2, 2]].reverse();
+  g.addObstacle({ shape: 'poly', points: hex });
+  const r = 0.9;
+  for (let t = 0; t < 1; t += 0.05) {
+    const p = walk(g, { x: -10, z: 0.3 }, { x: 1, z: 0 }, RUN, t * 4, r);
+    const q = polyNearest(g.obstacles[0], p.x, p.z);
+    assert.ok(!q.inside && q.d >= r - 1e-6, `never inside it, nor nearer than its radius (t = ${t}: ${q.d})`);
+  }
+  const a = walk(g, { x: -10, z: 0.3 }, { x: 1, z: 0 }, RUN, 4, r);
+  assert.ok(a.x > 4, `went round it (x = ${a.x})`);
+  // straight at a side: stopped with its radius from that side, not from a circle round the whole
+  const b = walk(g, { x: 0, z: -10 }, { x: 0, z: 1 }, RUN, 3, r);
+  near(b.z, -2 - r, 1e-6, 'stopped at the side');
+  near(b.x, 0, 1e-6, 'without being turned aside');
+  const out = g.pushOut(1, 1.5, r, 5, [0, 0]);
+  near(out[1], 2 + r, 1e-6, 'out through the nearest side (z)');
+  near(out[0], 1, 1e-6, '(x unchanged)');
+  assert.equal(g.standable(0, 0, r), false);
+  assert.equal(g.standable(0, -2 - r - 0.01, r), true, 'beside a side');
+  assert.equal(g.standable(3.6, 1.6, 0.3), true, 'in the corner the hexagon cuts off: no circle round it');
+  assert.equal(g.obstacleTop(0, 0), Infinity);
+  assert.equal(g.obstacleTop(3.6, 1.6), -Infinity);
+});
+
+test('a solid fitted at one height of several stops only the feet it was fitted for', () => {
+  // a trunk wide at its roots and slender 20 m up, where a platform stands round it (tools/matanui/solids.py
+  // fits it once at each height: `f0`, `f1` are the feet each fit stops)
+  const g = new Ground(makeWorld(() => 5));
+  const square = (s) => [[-s, -s], [s, -s], [s, s], [-s, s]];
+  g.addObstacle({ shape: 'poly', points: square(4), y0: 2, y1: 50, f0: 0, f1: 15 });
+  g.addObstacle({ shape: 'poly', points: square(1.5), y0: 2, y1: 50, f0: 15, f1: 50 });
+  g.addDeck({ shape: 'disc', x: 0, z: 0, r: 20, top: 25, thick: 1 });
+  const r = 0.9;
+  const low = walk(g, { x: -15, z: 0, y: 5 }, { x: 1, z: 0 }, RUN, 3, r);
+  near(low.y, 5, 1e-6, '(on the ground, under the platform)');
+  near(low.x, -4 - r, 1e-6, 'on the ground: held by the roots');
+  const high = walk(g, { x: -15, z: 0, y: 25 }, { x: 1, z: 0 }, RUN, 3, r);
+  near(high.y, 25, 1e-6, '(on the platform)');
+  near(high.x, -1.5 - r, 1e-6, 'on the platform: held by the trunk as it is up there, not by its roots');
+  assert.equal(g.standable(-3, 0, r, 25), true, 'stood on beside the slender trunk');
+  assert.equal(g.standable(-3, 0, r, 5), false, 'not beside the roots');
+  // without `f0`, `f1` a solid stops the feet from 2 m under its foot to its top, as before
+  const k = g.addObstacle({ shape: 'circle', x: 30, z: 30, r: 1, y0: 10, y1: 20 });
+  assert.deepEqual([k.f0, k.f1], [8, 20]);
 });
 
 test('nearestStand finds the shore from the sea and a level spot from a cliff', () => {

@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 import world as W
 import layout as L
 import fields as F
+import solids
 
 SEED = 2001
 
@@ -64,9 +65,13 @@ class Site:
         self.obstacles.append({'shape': 'box', 'x': round(float(x), 2), 'z': round(float(z), 2), 'hx': round(float(hx), 2), 'hz': round(float(hz), 2),
                                'yaw': round(float(yaw), 4), 'top': round(float(top), 1), **({'foot': round(float(foot), 2)} if foot is not None else {})})
 
-    def circle(self, x, z, r, top, foot=None):
+    def circle(self, x, z, r, top, foot=None, own=False):
+        """
+        A solid round thing. `own`: it is laid round the piece placed last, and its fit to what is drawn
+        (solids.py) follows all of that piece, past the circle wherever the piece reaches (a trunk's buttress roots).
+        """
         self.obstacles.append({'shape': 'circle', 'x': round(float(x), 2), 'z': round(float(z), 2), 'r': round(float(r), 2), 'top': round(float(top), 1),
-                               **({'foot': round(float(foot), 2)} if foot is not None else {})})
+                               **({'foot': round(float(foot), 2)} if foot is not None else {}), **({'piece': len(self.pieces) - 1} if own else {})})
 
     def out(self):
         return {'id': self.key, 'at': [round(float(self.at[0]), 1), round(float(self.at[1]), 1)], 'radius': self.radius,
@@ -629,7 +634,7 @@ def le_koro(h, placed):
     yg = ground(G[0], G[1])
     TALL = {m: kit_size('koro_le', m)[1] for m in ('tree_great', 'tree_a', 'tree_b')}      # the trees' heights, from the kit
     site.piece('koro_le/tree_great', G[0], G[1], yg, rng.uniform(0, 6.28))
-    site.circle(G[0], G[1], 4.9, yg + TALL['tree_great'])
+    site.circle(G[0], G[1], 4.9, yg + TALL['tree_great'], own=True)
     n_ramp = int(np.ceil((Y - yg) / RISE))                            # twelfths of a turn: its foot begins a hand under the ground
     a_top = float(np.arctan2(-gdir[1], -gdir[0]))                     # seen from the tree, where the plaza lies: the ramp ends there
     a_foot = a_top - n_ramp * ARC
@@ -683,7 +688,7 @@ def le_koro(h, placed):
         model, rad = (('tree_a', 3.0), ('tree_b', 2.6))[k % 2]
         tall = TALL[model]
         site.piece(f'koro_le/{model}', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28))
-        site.circle(w[0], w[1], rad * 1.12, ground(w[0], w[1]) + tall)
+        site.circle(w[0], w[1], rad * 1.12, ground(w[0], w[1]) + tall, own=True)
         decks[plaza][2].append((float(a), True))                      # (no rail where a trunk stands in the rim)
     # the lesser decks, each by a tree of its own beyond it, a hut or two on it
     huts = hung = 0
@@ -698,7 +703,7 @@ def le_koro(h, placed):
         tm, rad = (('tree_b', 2.6), ('tree_a', 3.0))[k % 2]
         tall = TALL[tm]
         site.piece(f'koro_le/{tm}', t[0], t[1], ground(t[0], t[1]), rng.uniform(0, 6.28))
-        site.circle(t[0], t[1], rad * 1.12, ground(t[0], t[1]) + tall)
+        site.circle(t[0], t[1], rad * 1.12, ground(t[0], t[1]) + tall, own=True)
         decks[i][2].append((float(a), True))
         for model_h, off, back in ((('hut_a', 0.9, 0.42), ('hut_b', -0.95, 0.5)) if radius > 9 else (('hut_a', 0.75, 0.4),)):
             hr, hh = ((2.9, 8.2) if model_h == 'hut_a' else (2.3, 6.4))
@@ -1460,6 +1465,11 @@ def main():
             notes[site.key] = note
         print(sites[-1]['id'], note)
     kits = sorted({p['m'].split('/')[0] for s in sites for p in s['pieces']})
+    # the solid things as laid out throw the ground's far shadow (03_export.py); the game's bodies walk round them
+    # fitted to what is drawn (solids.py)
+    json.dump({s['id']: s['obstacles'] for s in sites}, open(f'{W.OUT}/casts.json', 'w'), separators=(',', ':'))
+    for line in solids.fit(sites, h, T):
+        print(line)
     json.dump({'kits': kits, 'sites': sites}, open(f'{W.OUT}/structures.json', 'w'), separators=(',', ':'))
 
     # ---- observations (nothing here stops the step) ----
@@ -1512,6 +1522,8 @@ def main():
             if o['shape'] == 'circle':
                 x, z = to(o['x'], o['z'])
                 dr.ellipse([x - o['r'] * px, z - o['r'] * px, x + o['r'] * px, z + o['r'] * px], outline=(250, 250, 250))
+            elif o['shape'] == 'poly':
+                dr.polygon([to(x, z) for x, z in o['points']], outline=(250, 250, 250) if 'feet' not in o or o['feet'][0] < o['top'] - 30 else (250, 200, 120))
             else:
                 c, sn = np.cos(o['yaw']), np.sin(o['yaw'])
                 pts = [to(o['x'] + lx * c + lz * sn, o['z'] - lx * sn + lz * c) for lx, lz in ((-o['hx'], -o['hz']), (o['hx'], -o['hz']), (o['hx'], o['hz']), (-o['hx'], o['hz']))]

@@ -41,19 +41,22 @@ CANOPY_DARK, CANOPY_SHADE, CANOPY_COVER = 0.3, 0.5, 0.85
 def built_shadow(structures, h, sun):
     """
     How much of the sun reaches the ground past what is built (1 in the open, 0 in a wall's shadow), per height
-    sample: the structures' solid things (boxes and circles with a top: 09_structures.py) stand on a 1 m grid, and
-    from nine points of every sample's ground a line is walked toward the sun. The game's own shadow map draws
-    these shadows sharply round the viewer; this is what the ground shows of them from further off.
+    sample: the structures' solid things (boxes and circles with a top, as 09_structures.py laid them out: out/casts.json;
+    the game walks round them fitted to what is drawn) stand on a 1 m grid, and from nine points of every sample's
+    ground a line is walked toward the sun. The game's own shadow map draws these shadows sharply round the viewer;
+    this is what the ground shows of them from further off.
     """
     vis = np.ones(h.shape)
+    casts = json.load(open(f'{W.OUT}/casts.json')) if os.path.exists(f'{W.OUT}/casts.json') else {}
     hor = float(np.hypot(sun[0], sun[2]))
     ux, uz, climb = sun[0] / hor, sun[2] / hor, sun[1] / hor         # along the ground toward the sun; metres up per metre along
     for site in structures['sites']:
         if site.get('cave') == 'deep':
             continue                                                  # (a cavern throws no shadow on the ground over it)
         # (a deck high over the ground throws its shadow too: a village in the trees darkens the marsh under it)
-        obs = site['obstacles'] + [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top'], 'foot': d['top'] - d['thick']}
-                                   for d in site['decks'] if d['shape'] == 'disc' and 'thick' in d]
+        obs = [o for o in casts.get(site['id'], site['obstacles']) if o['shape'] != 'poly']
+        obs += [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top'], 'foot': d['top'] - d['thick']}
+                for d in site['decks'] if d['shape'] == 'disc' and 'thick' in d]
         if not obs:
             continue
         foot = min(float(F.sample(h, np.array([o['x']]), np.array([o['z']]))[0]) for o in obs)

@@ -2,7 +2,7 @@
 // walls and wrong collisions.) The game's own ground rules (src/js/world/ground.js) and the island's own kits, as
 // exported (assets/world), without a browser: src/js/world/collisionAudit.js does the measuring.
 //
-//   node tools/matanui/collisionaudit.mjs [--site=id[,id]] [--props] [--json=out.json] [--strict] [--list=n]
+//   node tools/matanui/collisionaudit.mjs [--site=id[,id]] [--props] [--json=out.json] [--strict] [--list=n] [--dir=path]
 //
 // For every site of island.json `structures` (its pieces drawn at their finest level, its solid things and decks
 // handed to the ground rules as the game hands them, and every other site's too):
@@ -24,13 +24,14 @@ import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck, mergeSite } from '../../src/js/world/structuresData.js';
 import { parseKit } from '../../src/js/world/propsData.js';
-import { Drawn, trianglesOf, probeSite, cluster, checkDecks, checkObstacles, checkCollider, AUDIT } from '../../src/js/world/collisionAudit.js';
+import { Drawn, trianglesOf, probeSite, reachable, cluster, checkDecks, checkObstacles, checkCollider, AUDIT } from '../../src/js/world/collisionAudit.js';
 import { CONFIG } from '../../src/js/config.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const dir = resolve(root, 'assets/world/matanui');
 const flags = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
+// (--dir: an island exported elsewhere, a candidate checked before it replaces the one the game loads)
+const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : resolve(root, 'assets/world/matanui');
 const only = typeof flags.site === 'string' ? flags.site.split(',') : null;
 const LIST = Number(flags.list || 8);
 
@@ -52,10 +53,13 @@ export function loadIsland() {
   return { meta, world, ground, sites, kits, owner };
 }
 
-/** What is drawn of a site: its pieces at their finest level, in the world (the halo of a lamp is light, not a thing). */
-export function drawnOf(site, kits) {
+/**
+ * What is drawn of a site: its pieces at their finest level, in the world (the halo of a lamp is light, not a thing),
+ * with `others` (pieces of the sites beside it that stand in its ground: the cavern's mouth inside the gate's).
+ */
+export function drawnOf(site, kits, others = []) {
   const byKit = new Map();
-  for (const p of site.pieces) {
+  for (const p of site.pieces.concat(others)) {
     const kit = p.m.slice(0, p.m.indexOf('/'));
     if (!byKit.has(kit)) byKit.set(kit, []);
     byKit.get(kit).push({ ...p, m: p.m.slice(kit.length + 1) });
@@ -84,9 +88,14 @@ function main() {
   for (const site of sites) {
     const s = site.def;
     if (only && !only.includes(s.id)) continue;
-    const drawn = drawnOf(s, kits);
+    let drawn = drawnOf(s, kits);
     const b = drawn.bounds, area = { x0: b.x0 - 3, z0: b.z0 - 3, x1: b.x1 + 3, z1: b.z1 + 3 };
-    const { tried, stops } = probeSite(ground, drawn, area, radii);
+    // what other sites draw in its ground is drawn too: their solids stop bodies here, fitted to their own pieces
+    const others = sites.filter((o) => o !== site).flatMap((o) => o.def.pieces)
+      .filter((p) => p.x > area.x0 - 20 && p.x < area.x1 + 20 && p.z > area.z0 - 20 && p.z < area.z1 + 20);
+    if (others.length) drawn = drawnOf(s, kits, others);
+    const known = reachable(ground, area);                            // (where a body can get to: probed, and outlines checked, only there)
+    const { tried, stops } = probeSite(ground, drawn, area, radii, { known });
     const label = (o) => { const w = owner.get(o); return w ? `${w.site === s.id ? '' : `${w.site} `}${w.kind} #${w.i}${w.src.id ? ` ${w.src.id}` : ''}` : 'a tree or rock'; };
     // the invisible stops, gathered: a held body by what held it, a step by why
     const invisible = stops.filter((q) => q.invisible);
@@ -96,7 +105,7 @@ function main() {
     const lava = stops.filter((q) => !q.invisible && q.under === 'lava').length;
     const drop = cluster(stops.filter((q) => !q.invisible && q.under === 'drop'), (q) => `${q.why}${q.marked ? ' (marked)' : ''}`, 1.2);
     const decks = checkDecks(ground, drawn, site.decks);
-    const solids = checkObstacles(ground, drawn, site.obstacles);
+    const solids = checkObstacles(ground, drawn, site.obstacles, { known });
     console.log(`\n${s.id}: ${s.pieces.length} pieces (${drawn.count} triangles drawn), ${site.obstacles.length} solid things, ${site.decks.length} deck stretches; ${tried} steps tried, ${stops.length} stopped`);
     console.log(`  INVISIBLE: ${clusters.length} place(s) where a body is stopped by nothing drawn`);
     for (const c of clusters.slice(0, LIST)) {
@@ -122,7 +131,9 @@ function main() {
     }
     report.sites.push({
       id: s.id, tried, stopped: stops.length,
-      invisible: clusters.map((c) => ({ key: c.key, n: c.n, at: [c.x, c.y, c.z], box: [c.x0, c.z0, c.x1, c.z1], bodies: [...new Set(c.items.map((r) => bodyOf(r.radius)))] })),
+      // (worst: a held body's widest gap to what is drawn, or how far the drawn floor goes on past a barred step)
+      invisible: clusters.map((c) => ({ key: c.key, why: c.items[0].why, n: c.n, at: [c.x, c.y, c.z], box: [c.x0, c.z0, c.x1, c.z1], bodies: [...new Set(c.items.map((r) => bodyOf(r.radius)))],
+        worst: c.items.reduce((m, r) => Math.max(m, r.why === 'held' ? r.gap : r.run || 0), 0) })),
       water: water.map((c) => ({ key: c.key, n: c.n, at: [c.x, c.y, c.z], box: [c.x0, c.z0, c.x1, c.z1] })),
       decks: badDecks.map((d) => ({ deck: label(d.deck), n: d.n, air: d.air, off: d.off, through: d.through, worst: d.worst, at: d.at })),
       solids: badSolids.map((o) => ({ solid: label(o.obstacle), n: o.n, open: o.open, worst: o.worst, at: o.at })),

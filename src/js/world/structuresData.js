@@ -77,16 +77,18 @@ export function siteLevel(distance, cfg, current) {
 /**
  * A solid thing of a site as the ground rules take it (ground.js addObstacle): a box turned their way (their turn
  * runs the other way round from a piece's), stopping bodies from a little under the site's ground up to its top. A
- * 'poly' (the outline of its piece's model at a body's height, in the world) is handed on as it is.
- * @param {object} o the obstacle as laid out: { shape, x, z, r | hx, hz, yaw | points, top, foot? }
+ * 'poly' (a convex piece of what is drawn at a body's height, in the world: tools/matanui/solids.py) is handed on as
+ * it is, with the feet it stops (`feet`: [from, to)) when it was fitted at one height of several.
+ * @param {object} o the obstacle as laid out: { shape, x, z, r | hx, hz, yaw | points, top, foot?, feet? }
  * @param {number} groundY the site's ground
  */
 export function groundObstacle(o, groundY) {
   // (what stands on a deck high over the ground gives its own `foot`: bodies walking under the deck pass under it too)
   const k = { shape: o.shape, x: o.x, z: o.z, y0: o.foot !== undefined ? o.foot - 0.5 : groundY - 3, y1: o.top, top: o.top };
   if (o.shape === 'circle') k.r = o.r;
-  else if (o.shape === 'poly') k.points = o.points;                   // (in the world already: its piece's model's outline)
+  else if (o.shape === 'poly') k.points = o.points;
   else { k.hx = o.hx; k.hz = o.hz; k.yaw = -o.yaw; }
+  if (o.feet) { k.f0 = o.feet[0]; k.f1 = o.feet[1]; }
   return k;
 }
 

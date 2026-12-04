@@ -205,12 +205,16 @@ export class Ground {
    *   { shape: 'box', x, z, hx, hz, yaw }
    *   { shape: 'poly', points: [[x, z], ...] }   a convex outline, either way round (a hut as it is drawn at a body's
    *                                              height: tools/matanui/09_structures.py fits it to its model)
-   * `y0`, `y1`: it only stops bodies whose feet are between them (default: all); `top`: its top (the camera stays
-   * out of anything taller than its line of sight; default y1).
+   * `y0`, `y1`: where it begins and ends (default: everywhere); it stops the feet of bodies from 2 m under its
+   * beginning (a head under it) up to its end. `f0`, `f1`: the feet it stops, if given otherwise (a solid fitted at
+   * one height of several: a trunk as it is beside the ground, and as it is 24 m up beside the platform round it).
+   * `top`: its top (the camera stays out of anything taller than its line of sight; default y1).
    */
   addObstacle(o) {
     const k = { y0: -Infinity, y1: Infinity, ...o };
     if (k.top === undefined) k.top = k.y1;
+    if (k.f0 === undefined) k.f0 = k.y0 - 2;
+    if (k.f1 === undefined) k.f1 = k.y1;
     let r;
     if (k.shape === 'circle') r = k.r;
     else if (k.shape === 'box') { k.cos = Math.cos(k.yaw || 0); k.sin = Math.sin(k.yaw || 0); r = Math.hypot(k.hx, k.hz); }
@@ -377,7 +381,7 @@ export class Ground {
         let moved = false;
         for (let i = 0; i < cell.length; i++) {
           const o = cell[i];
-          if (y >= o.y1 || y + 2 < o.y0) continue;
+          if (y >= o.f1 || y < o.f0) continue;
           if (o.shape === 'circle') {
             const dx = x - o.x, dz = z - o.z, min = o.r + radius, d2 = dx * dx + dz * dz;
             if (d2 >= min * min) continue;
@@ -385,6 +389,8 @@ export class Ground {
             if (d < 1e-6) { x = o.x + min; } else { x = o.x + (dx / d) * min; z = o.z + (dz / d) * min; }
             moved = true;
           } else if (o.shape === 'poly') {
+            const dx = x - o.x, dz = z - o.z, reach = o.reach + radius;
+            if (dx * dx + dz * dz >= reach * reach) continue;          // (out of its reach)
             const q = polyNearest(o, x, z, this._near);
             if (!q.inside && q.d >= radius) continue;
             if (q.inside) { x = q.x + q.nx * radius; z = q.z + q.nz * radius; }        // (out through the nearest side)
@@ -465,9 +471,13 @@ export class Ground {
     const cell = this._cell(this.obstacleCells, x, z);
     if (cell) {
       for (const o of cell) {
-        if (h >= o.y1 || h + 2 < o.y0) continue;
+        if (h >= o.f1 || h < o.f0) continue;
         if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r + radius) return false; }
-        else if (o.shape === 'poly') { const q = polyNearest(o, x, z, this._near); if (q.inside || q.d < radius) return false; } else {
+        else if (o.shape === 'poly') {
+          if (Math.hypot(x - o.x, z - o.z) >= o.reach + radius) continue;
+          const q = polyNearest(o, x, z, this._near);
+          if (q.inside || q.d < radius) return false;
+        } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
           if (Math.abs(lx) < o.hx + radius && Math.abs(lz) < o.hz + radius) return false;
         }
@@ -487,7 +497,7 @@ export class Ground {
       for (const o of cell) {
         if (o.top <= top || (y !== undefined && o.y0 > y)) continue;
         if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; }
-        else if (o.shape === 'poly') { if (polyNearest(o, x, z, this._near).inside) top = o.top; } else {
+        else if (o.shape === 'poly') { if (Math.hypot(x - o.x, z - o.z) < o.reach && polyNearest(o, x, z, this._near).inside) top = o.top; } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
           if (Math.abs(lx) < o.hx && Math.abs(lz) < o.hz) top = o.top;
         }
