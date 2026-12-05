@@ -31,8 +31,8 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | 12 | Day/night cycle | done (night retune included) | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
 | 14 | Collision and traversal validation | done | On the final build (`dist-final`, from b98cd87): unit tests 759 pass / 0 fail; `routecheck.mjs` 61 routes and 73 vaults pass for each of the three fighters; network checks 24/24 x3; the 0.25.0 location checks 20/20 x3; other modes 6/6; developer map ok; collision audit: the same 10 village places as the baseline, none new; placed props standing off what is drawn (2+ samples over 0.35 m) 5,746 -> 1,608 (see "Prop solids" below). Lateral climbing (climbing.js `sideStick`, CONFIG.traversal.climb.side) and its check `network-lateral`. Evidence `production/qa/evidence/env-overhaul/routes/`; results in the report's "Regression test results". Again on 0.26.2 (58cfac5): unit tests 771 pass / 0 fail; `routecheck.mjs` all pass; the sites audit's json and the placed audit identical to 0.26.1's (apart from times) |
-| 15 | Performance | in progress (measured again on 0.26.2, `dist-262`, with the baseline in full: `$SP/integ10.sh pics`, then `perf` alone) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
-| 16 | Final APK | done | 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files. Its web build is `dist-262` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
+| 15 | Performance | in progress (measured again on 0.26.3, `dist-263`, with the baseline in full: `$SP/integ10.sh pics dist-263`, then `perf dist-263` alone) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
+| 16 | Final APK | in progress | 0.26.3, versionCode 33 (package.json and the manifest set; APK not built yet): its web build must be `dist-263` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files, its web build `dist-262`; it lit Ga-Wahi's flax and bamboo dark (fixed in 0.26.3). 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
 
 ## The far rocks drawn white in 0.26.0 (stages 5, 14 and 15)
 
@@ -94,8 +94,38 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   `isle_tree_b`'s bark has one at its three nearest levels, a corner of one face, lit NaN (black) by the rings'
   vertex shader (`normalize(0)`). `parseKit` now gives such a vertex the up direction (`mendNormals`); two
   regression tests (`props.test.mjs`), watched failing (11 levels in 2 kits) before the fix. 771 unit tests pass.
-- **Taken again on 0.26.2 (`dist-262`, with the zero-normal guard):** the after pictures, the comparison sheets,
-  Horde and VS, the developer map, the memory split and the performance scenes of both builds, then the APK.
+- **0.26.2 (`dist-262`, with the zero-normal guard):** the unit tests, the route validation and the collision
+  audits ran, and the APK was built (f4f5ca6). Its after pictures were stopped part way (`$SP/i10-262/`) when the
+  kit check found Ga-Wahi's flax and bamboo (next section); everything is taken on 0.26.3 instead.
+
+## Ga-Wahi's flax and bamboo drawn dark (0.26.3)
+
+- **Found:** `check.py` over every kit (once the far cards' side-on normals were no longer counted as turned:
+  `SIDE_ON`, `check_test.py`): the turned faces were all `ga.glb` leaves, 250 of the flax's 302 triangles and 122 of
+  the bamboo's 930; nearest level 178/192 (flax) and 96/140 (bamboo). Six tiny faces elsewhere (`spire_a` 3,
+  `slab_a` 2, `charred_stump` 1). Only `harakeke_a` (2,478 placed) and `bamboo_a` (1,001) of the placed models have
+  `leaf` parts; `le.glb` (giants, trees, palm) is bundled with no instance.
+- **Cause:** (a) `kitlib.leaves()` leaned normals out from the crown's middle but kept each blade's winding, and
+  the game lit a leaf's back with its normal turned round (three.js DoubleSide): a blade wound against its normals
+  was lit as facing away from either side. (b) The flax's middle 0.8 m up: 41 % of its nearest level's normals
+  faced down (lowest -0.88). Rewinding alone (`$SP/gafix/probe263`, `am263`) drew it DARKER (0.69x at 14:48).
+- **Fix (`be50985`):** `CROWN_LIT = {card, leaf}` and `backNormal(kind)` in `propsData.js`;
+  `props.js` defines `MN_CROWNLIT` for those kinds (no flip on the back) and the rings' back copies of a leaf keep
+  its normal. `kit_ga.py`: the flax's middle at (0, -0.1, 0), its foot (normals' y: least 0.50, mean 0.83). The
+  bamboo keeps (0, 5.5, 0). `kitlib.leaves()` winds each triangle the way its normals lean (ga 380, le 2,713
+  triangles). Tests: `props.test.mjs` (CROWN_LIT/backNormal; flax normals y > 0.3), both watched failing (132 of
+  288 at or under 0.3); `kitlib_test.py` (3); `check_test.py` (3). 773 unit tests pass; route validation and both
+  collision audits identical to 0.26.2's (`$SP/codecheck263.sh` -> `$SP/i10`).
+- **Seen (`$SP/gafix`):** ga-dense at 14:48, the flax's changed pixels 2.8x brighter (0.030 -> 0.083 luminance; the
+  darkest tenth 0.005 -> 0.024); ga-ground has no flax or bamboo in view (byte-identical). Counts identical at
+  both cameras. At 10:30 (sun behind the camera; `fixam263` vs `am262`): 2.7x (0.036 -> 0.099; darkest tenth
+  0.0036 -> 0.023). Still to see: the bamboo stand at (685, -425) from east and west
+  (`bamboo-<262|263>-<14.8|10.5>`, `bambooshots.cjs`), for `@@BAMBOO@@` in part3.
+- **Next:** judge the bamboo; `$SP/integ10.sh pics dist-263` (bg), then `perf dist-263` ALONE; `$SP/file263.sh`;
+  perf summary; the APK 0.26.3 (`npm run build:apk`, dist == dist-263, `git add -f` the APK); the fix sheets
+  (`fixes/black-palms.jpg`, `fixes/flax.jpg`) and `extra.json` (`flax_commit`, `flax_sheet`, `fix2_sheet`, `apk*`);
+  assemble the report (`assemble.py ... $SP/i5 $SP/i9 $SP/i10 ...`); replace `@@BAMBOO@@` in part3. `flax_commit` is
+  in `extra.json`. `dist-263` was built from `be50985`'s tree (ga.glb and le.glb rebuild byte for byte).
 
 ## Day and night (stage 12)
 

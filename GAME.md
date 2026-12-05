@@ -117,6 +117,18 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: GA-WAHI'S FLAX AND BAMBOO LIT (0.26.3):** every build up to 0.26.2, the baseline 0.25.0 included,
+  drew Ga-Wahi's flax (`harakeke_a`, 2,478 on the island) and bamboo (`bamboo_a`, 1,001) dark by day. Their blades
+  are lit by normals leaning out from the plant's middle, as a crown is, but the game lit a blade's back with its
+  normal turned round, and most blades were wound against their normals: a bush was lit as if its blades faced away
+  from the viewer. The flax's middle was also set 0.8 m up a bush whose blades rise from the ground, so that half its
+  normals faced the ground. Fixed, with regression tests watched failing first:
+  - a leaf is lit by its crown's normal from either side, as a foliage card is, near and in the merged rings
+    (`CROWN_LIT` and `backNormal` in `src/js/world/propsData.js`, `MN_CROWNLIT` in `props.js`);
+  - the flax is lit as a fan rising from its foot (`tools/matanui/kits/kit_ga.py`), and `leaves()` in
+    `tools/matanui/kits/kitlib.py` winds each blade the way its normals lean (the kit check now passes `ga.glb`).
+  Nothing else is drawn differently: no other placed model has leaf blades. The overhaul's pictures and
+  measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken on this build.
 - **MATA NUI: PALMS AND FAR TREES LIT, NOT BLACK (0.26.2):** 0.26.0 and 0.26.1 drew both palms' fronds
   near-black in daylight at every distance, far trees (220-400 m) near-black from some sides, and past 400 m the
   horizon sheet drew the dunes' palms and every tree standing alone as black pyramids. Three causes, all fixed with
@@ -134,13 +146,12 @@
   - a kit vertex without a normal (a zero one: one in `isle_tree_b`'s bark at its three nearest levels, unused ones
     in the island's snow conifers) is now given the up direction when the kit is read (`mendNormals`). The merged
     rings light each vertex by its normal, and a zero one lit its faces NaN, drawn black.
-  The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken again on
-  this build.
+  The overhaul's pictures and measurements were taken on 0.26.3, which also lights Ga-Wahi's flax and bamboo.
 - **MATA NUI: FAR ROCKS IN THEIR OWN COLOUR (0.26.1):** 0.26.0 drew every scanned rock past its near levels of
   detail (the mid, far and horizon rings) white: the rings take a rock's colour from its detail cell's mean, which
   the rock sheet keeps as bytes and which was read as a fraction. Each sheet's means are now read in their own units
   (`sheetMeans` in `src/js/world/propsData.js`, with regression tests); nothing else changed. (The overhaul's
-  pictures and measurements were taken on this build first, and again on 0.26.2.)
+  pictures and measurements were taken on this build first, and again on 0.26.3.)
 - **MATA NUI: THE ENVIRONMENT OVERHAUL (0.26.0):** the whole island dressed again from CC0 photographed and scanned
   sources, on the same geography. The coastline, heights, rivers, villages, landmarks, fighters, combat, both HUDs and
   every traversal move are unchanged.

@@ -1,11 +1,11 @@
 """Assemble design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md from the three parts, the generated tables, the route
 registry (ROUTES.md) and the final run's results.
 
-    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.2 results (i10)> <out .md>
+    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.3 results (i10)> <out .md>
 
 The in-game route and location checks are 0.26.0's (i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
-Everything else is 0.26.2's (i10): the performance scenes of both builds, the unit tests, Horde and VS, the developer
-map, and the counts of 0.26.2 against 0.26.1 (vs-fix.json, written by merge_after10.py).
+Everything else is 0.26.3's (i10): the performance scenes of both builds, the unit tests, Horde and VS, the developer
+map, and the counts of 0.26.3 against 0.26.1 (vs-fix.json, written by merge_after10.py).
 """
 import json
 import os
@@ -95,7 +95,7 @@ sub['SHOTS_TABLE'] = '\n'.join(rows) + (
     f"(×{min(rc):.2f} to ×{max(rc):.2f}).")
 SHOT_RATIOS = (rt, rc)
 
-# --- the performance scenes: 0.26.2 (perf-new) / 0.25.0 (perf-base)
+# --- the performance scenes: 0.26.3 (perf-new) / 0.25.0 (perf-base)
 pf, pb = jsonl(os.path.join(RES10, 'perf-new.log')), jsonl(os.path.join(RES10, 'perf-base.log'))
 scene = lambda L: {x['scene']: x for x in L if 'scene' in x}
 run = lambda L: {(x['run'], x['speed']): x for x in L if 'run' in x}
@@ -110,7 +110,7 @@ sub['PERF_TABLE'] = '\n'.join(rows)
 
 fr, br = run(pf), run(pb)
 q = lambda x: f"{x['p50']:.2f} / {x['p95']:.2f} / {x['max']:.2f}" if x else '-'
-rows = ['| Run | m/s | Update, 0.25.0 | Update, 0.26.2 | View, 0.25.0 | View, 0.26.2 | Blocks built |', '|---|---|---|---|---|---|---|']
+rows = ['| Run | m/s | Update, 0.25.0 | Update, 0.26.3 | View, 0.25.0 | View, 0.26.3 | Blocks built |', '|---|---|---|---|---|---|---|']
 for key in fr:
     a, b = fr[key], br.get(key, {})
     rows.append(f"| {key[0]} | {key[1]} | {q(b.get('updateMs'))} | {q(a.get('updateMs'))} | {q(b.get('viewMs'))} | {q(a.get('viewMs'))} | {ba(b.get('blocksBuilt'), a.get('blocksBuilt'))} |")
@@ -124,7 +124,7 @@ def heap(h, w):
         return '-'
     return f"{x['heapMB'] + x['buffersMB']:.1f} ({x['heapMB']:.1f} + {x['buffersMB']:.1f})"
 beach = 'ta-wahi-beach-start'
-rows = ['| | 0.25.0 | 0.26.2 |', '|---|---|---|',
+rows = ['| | 0.25.0 | 0.26.3 |', '|---|---|---|',
         f"| Load, ms | {n(hb.get('entered', {}).get('loadMs'))} | {n(hf.get('entered', {}).get('loadMs'))} |",
         f"| Enter, ms | {n(hb.get('entered', {}).get('enterMs'))} | {n(hf.get('entered', {}).get('enterMs'))} |",
         f"| JS heap at the menu, MB (V8 + buffers) | {heap(hb, 'menu')} | {heap(hf, 'menu')} |",
@@ -173,7 +173,7 @@ rows = ['| Region | ' + ' | '.join(kn for _, kn in KINDS) + ' |', '|---|---|---|
 for r, rn in REGIONS:
     rows.append(f'| {rn} | ' + ' | '.join(f'[{r}-{k}]({rel}/{r}-{k}.jpg)' for k, _ in KINDS) + ' |')
 imgs = ['', '### The ground cameras', '',
-        'Top: 0.25.0. Middle: 0.26.2 at the same hour. Bottom: 0.26.2 at 22:30.', '']
+        'Top: 0.25.0. Middle: 0.26.3 at the same hour. Bottom: 0.26.3 at 22:30.', '']
 for r, rn in REGIONS:
     imgs += [f'**{rn}**', '', f'![{rn}, ground camera: before, after, night]({rel}/{r}-ground.jpg)', '']
 sub['COMPARE_TABLE'] = '\n'.join(rows) + '\n' + '\n'.join(imgs).rstrip('\n')
@@ -188,6 +188,8 @@ sub['APK_COMMIT'] = extra['apk_commit']
 sub['PLACED_BUILD'] = extra['placed_build']
 sub['FIX_SHEET'] = extra['fix_sheet']
 sub['FIX2_SHEET'] = extra['fix2_sheet']
+sub['FLAX_COMMIT'] = extra['flax_commit']
+sub['FLAX_SHEET'] = extra['flax_sheet']
 sub['APK_FILES'] = extra['apk_files']
 
 # --- the fix for the white far rocks: each camera's counts on 0.26.1 against the same camera on 0.26.0 (vs_final.py)
@@ -205,8 +207,9 @@ sub['FIX_COUNTS'] = (
        "different orders." if not drawn else
        f"{len(drawn)} draw differently: {', '.join(f'`{k}`' for k in drawn)}."))
 
-# --- the fixes for the black palms and far trees: each camera's counts on 0.26.2 against the same camera on 0.26.1
-# (vs-fix.json: differ[camera][key] = [0.26.2, 0.26.1])
+# --- the fixes for the black palms and far trees: each camera's counts on 0.26.3 against the same camera on 0.26.1
+# (vs-fix.json: differ[camera][key] = [0.26.3, 0.26.1]). 0.26.3 counts as 0.26.2 does: its fix (the flax) moves no
+# triangle and no draw call
 vx = json.loads(read(os.path.join(RES10, 'vs-fix.json')))
 on_both = [k for k in vx['same']] + list(vx['differ'])
 def delta(k, key):
@@ -222,7 +225,8 @@ down_c = sorted(v for v in dc.values() if v < 0)
 pct = sorted(100.0 * dt[k] / old(k, 'triangles') for k in on_both if dt[k] and old(k, 'triangles'))
 night = [k for k in on_both if k.endswith('-night')]
 sub['FIX2_COUNTS'] = (
-    f"Against 0.26.1, at the {len(on_both)} cameras taken on both builds ({len(on_both) - len(night)} by day, "
+    "Taken on 0.26.3, whose fix for the flax and bamboo (next section) changes no count: "
+    f"against 0.26.1, at the {len(on_both)} cameras taken on both builds ({len(on_both) - len(night)} by day, "
     f"{len(night)} at night): "
     + (f"the draw calls rose at {len(up_c)}, by {up_c[0]} to {up_c[-1]} (median {statistics.median(up_c):g})"
        if up_c else "no camera drew more calls")

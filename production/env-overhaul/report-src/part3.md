@@ -3,7 +3,7 @@
 
 ## Performance
 
-**Method.** The final build (0.26.2) and the baseline (`f18c533`, 0.25.0) were measured on the same machine, with the
+**Method.** The final build (0.26.3) and the baseline (`f18c533`, 0.25.0) were measured on the same machine, with the
 same scripts and the same fixed cameras, one after the other, with nothing else running. Headless Chromium draws with
 SwiftShader, its software WebGL2, at 1170 × 540 CSS pixels and a pixel ratio of 1.
 
@@ -33,7 +33,7 @@ the two `envshots.json` files, in `before/` and `after/`.
 ### At the 21 cameras
 
 Triangles and draw calls of the frame, the textures the scene holds (MB) and the island's geometry (MB). Before is
-0.25.0, after is 0.26.2.
+0.25.0, after is 0.26.3.
 
 {{SHOTS_TABLE}}
 
@@ -86,16 +86,17 @@ fighter at the beach start. It is split into V8's own heap (code, strings and ob
 
 ### Package sizes
 
-| File | 0.25.0 | 0.26.2 |
+| File | 0.25.0 | 0.26.3 |
 |---|---|---|
-| `game.js` | 12,870,388 B | 12,940,250 B |
-| `world/matanui.js` | 10,412,061 B | 35,394,142 B |
-| Web build, all files | 23,913,337 B | 48,966,155 B |
+| `game.js` | 12,870,388 B | 12,940,355 B |
+| `world/matanui.js` | 10,412,061 B | 35,395,534 B |
+| Web build, all files | 23,913,337 B | 48,967,652 B |
 | APK | 15,768,261 B | {{APK}} |
 
-The APK carries the web build zip-compressed: {{APK_FILES}} of files in {{APK}} for 0.26.2, against 24,252,743 B in
-15,768,261 B for 0.25.0. Its web build is byte for byte the `dist-262` build that the after pictures, the
-performance scenes and the memory split were taken on. The 0.26.0 and 0.26.1 APKs were 34,364,101 B each.
+The APK carries the web build zip-compressed: {{APK_FILES}} of files in {{APK}} for 0.26.3, against 24,252,743 B in
+15,768,261 B for 0.25.0. Its web build is byte for byte the `dist-263` build that the after pictures, the
+performance scenes and the memory split were taken on. The 0.26.0 and 0.26.1 APKs were 34,364,101 B each, and
+the 0.26.2 APK 34,347,717 B.
 
 ### How the triangle count was brought down
 
@@ -122,10 +123,10 @@ The tables above are the final build.
 
 ### For the phone
 
-The 0.25.0 APK ran at about 60 FPS on the owner's Samsung Galaxy S24. The 0.26.2 build draws more, holds more and
+The 0.25.0 APK ran at about 60 FPS on the owner's Samsung Galaxy S24. The 0.26.3 build draws more, holds more and
 loads more, so **whether it keeps 60 FPS, or at least 30, has to be checked on the phone**:
 
-1. Install the 0.26.2 APK.
+1. Install the 0.26.3 APK.
 2. Turn on the PERF overlay (pause → PERF, or F3).
 3. Stand where the 21 cameras stand. The developer map's **GO THERE** reaches any route or vault nearby.
 
@@ -146,22 +147,23 @@ For the route chunks, the lever is `CONFIG.traversal.network.drawDistance` (1,10
 ## Regression test results
 
 The route and location checks that drive the game in the browser ran on 0.26.0 (`dist-final`, built from
-`b98cd87`), before the two fixes. 0.26.1 changes only the colour values of the far rings' vertices. 0.26.2 changes
-the far trees' cards and pictures, and which trees the horizon sheet draws. None of those checks reads any of that:
+`b98cd87`), before the fixes. 0.26.1 changes only the colour values of the far rings' vertices. 0.26.2 changes
+the far trees' cards and pictures, which trees the horizon sheet draws, and the normal of the few kit vertices
+that had none. 0.26.3 changes how the flax and bamboo are lit. None of those checks reads any of that:
 they check traversal, collision, the HUDs, water and lava. Every check that runs on the code alone, and Horde and VS
-Mode and the developer map, ran again on 0.26.2. The checks that drive the game do so through its own debug
+Mode and the developer map, ran again on 0.26.3. The checks that drive the game do so through its own debug
 interface (`window.__game`), with teleport.
 
 | Suite | What it covers | Build | Result |
 |---|---|---|---|
-| Unit tests (`npm test`) | every system's rules, including traversal, the network, solids, day and night, water, terrain material, the developer map and the collision view | 0.26.2 | {{UNIT}} |
-| Route validation (`tools/matanui/routecheck.mjs`) | every route and vault, per fighter, on the real ground with the game's own traversal controller: each route up to standing on its mantle destination, then the way back down over the edge (tried and recorded), each vault from both sides | 0.26.2 | 61/61 routes and 73/73 vaults for each of Toaku, Super Tahu and Dreadnought |
+| Unit tests (`npm test`) | every system's rules, including traversal, the network, solids, day and night, water, terrain material, the developer map and the collision view | 0.26.3 | {{UNIT}} |
+| Route validation (`tools/matanui/routecheck.mjs`) | every route and vault, per fighter, on the real ground with the game's own traversal controller: each route up to standing on its mantle destination, then the way back down over the edge (tried and recorded), each vault from both sides | 0.26.3 | 61/61 routes and 73/73 vaults for each of Toaku, Super Tahu and Dreadnought |
 | Network checks in the game (`locations.spec.cjs --only=network`) | per fighter: 13 routes (two in each Wahi, one at Kini-Nui) climbed to their tops, 8 vaults, lateral climbing, the debug view and the route-list teleport, and no page error | 0.26.0 | {{NET}} |
 | Location checks in the game (`locations.spec.cjs`, the 0.25.0 list) | per fighter: both HUDs and their switching, touches on hidden buttons, swimming, the automatic dive and the climb out at Ga-Koro, lava and the moat and bridge at Ta-Koro, the walls and ledge in Po-, Ko- and Le-Wahi, the hard landing, the slope slide, the vine ladder, the mine ladder, and no page error | 0.26.0 | {{OLD}} |
-| Other modes (`other-modes.spec.cjs`) | Horde and VS Mode on the overhaul's build | 0.26.2 | {{OTHER}} |
-| Developer map (`tools/matanui/devmapshots.cjs`) | the developer layer on the world map, its cards and GO THERE | 0.26.2 | {{DEVMAP}} |
-| Collision audit, sites (`collisionaudit.mjs --props --strict`) | every village's and landmark's solids, against what is drawn, with every fighter's body | 0.26.2 (its report is the same as 0.26.0's and 0.26.1's, byte for byte) | 10 places where a body is stopped by nothing drawn: Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2. All 10 are the same as at the baseline, and none is new. |
-| Collision audit, props models | each tree's and rock's solid against its model, on level ground, at its smallest, middle and largest size | 0.26.2 | 33 of the models stand off what is drawn by more than 0.35 m in some sample at some size. Mostly these are hollow or overhanging models, such as `boulder_coast_a`, `isle_tree_c`, the giants' buttresses and `bamboo_a`. |
+| Other modes (`other-modes.spec.cjs`) | Horde and VS Mode on the overhaul's build | 0.26.3 | {{OTHER}} |
+| Developer map (`tools/matanui/devmapshots.cjs`) | the developer layer on the world map, its cards and GO THERE | 0.26.3 | {{DEVMAP}} |
+| Collision audit, sites (`collisionaudit.mjs --props --strict`) | every village's and landmark's solids, against what is drawn, with every fighter's body | 0.26.3 (its report is the same as 0.26.0's, 0.26.1's and 0.26.2's, byte for byte) | 10 places where a body is stopped by nothing drawn: Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2. All 10 are the same as at the baseline, and none is new. |
+| Collision audit, props models | each tree's and rock's solid against its model, on level ground, at its smallest, middle and largest size | 0.26.3 | 33 of the models stand off what is drawn by more than 0.35 m in some sample at some size. Mostly these are hollow or overhanging models, such as `boulder_coast_a`, `isle_tree_c`, the giants' buttresses and `bamboo_a`. |
 | Collision audit, placed props (`collisionaudit.mjs --placed`) | every placed rock and giant, on its own ground | {{PLACED_BUILD}} | 1,608 placed props have 2 or more samples standing off by more than 0.35 m, against 5,746 with the outline solids. Open samples: 2.85 %, against 26.8 %. |
 
 The per-fighter results:
@@ -224,7 +226,7 @@ ground camera, white blocks along Ga-Wahi's shore. Close up, the same rocks were
   the geometry, the draw calls and the collision are unchanged. {{FIX_COUNTS}}
 - **What was checked on 0.26.1:** 16 of the 21 cameras by day, against the same cameras on 0.26.0 (above), the
   unit tests, the route validation and the collision audits, and the APK was built. Those 16 pictures showed the
-  black palms (next section), so the rest of the pictures and the performance were taken on 0.26.2 instead.
+  black palms (next section), so the pictures and the performance were taken on the final build instead.
 
 {{FIX_SHEET}}
 
@@ -272,6 +274,10 @@ horizon as black pyramids.
     (`CONFIG.matanui.props.sheet`: `canopy`, `apart`). That is 97 % of the trees whose crowns touch no other, and
     18 % of those touching five or more.
   - Five regression tests in `tests/unit/world/props.test.mjs`, each watched failing on the old kit or code.
+  - The kit check (`tools/matanui/kits/check.py --strict`) counted those cards as turned, because their normals
+    lie in the card's own plane, and failed 12 flora models. It now counts a normal within 0.05 (cosine) of the
+    face's plane as side-on, not turned (with the next section's fix, {{FLAX_COMMIT}}). It has three tests in
+    `tools/matanui/kits/check_test.py`; the side-on test was watched failing on the old check.
 - **A smaller fault, found by the same probe (`58cfac5`).** The probe also counted the rings' vertices that have no
   normal at all. The snow conifers (`conifer_a` and `conifer_b` in `ko.glb`) carry two at their far level. Those
   two are on no face, so they draw nothing. They reached the horizon ring only once lone trees were drawn there.
@@ -282,22 +288,78 @@ horizon as black pyramids.
 - **What it changes.** In the flora kit, only the far cards' normals in `flora.glb` and only the far views in
   `foliage.webp`. In the game, the lone trees leave the sheet and are drawn past 400 m by their far pictures, in
   blocks of their own. {{FIX2_COUNTS}}
-- **What was taken again on 0.26.2:** all 35 after pictures and the comparison sheets, the performance scenes of
-  both builds, the memory split, Horde and VS Mode, the developer map, the unit tests, the route validation, the
-  collision audits, and the APK.
+- **What was checked on 0.26.2:** the unit tests, the route validation and the collision audits, and the APK was
+  built. Its after pictures were stopped part way when the kit check found Ga-Wahi's flax and bamboo (next
+  section), and the pictures, the performance and the memory split were taken on 0.26.3.
 
 {{FIX2_SHEET}}
+
+---
+
+## Ga-Wahi's flax and bamboo drawn dark
+
+Every build up to 0.26.2, the baseline 0.25.0 included, drew Ga-Wahi's flax (`harakeke_a`, 2,478 on the island) and
+bamboo (`bamboo_a`, 1,001) dark by day, the flax most of all. Both models are in `ga.glb`, a kit from before the
+overhaul that the overhaul kept. They are the only placed models whose leaves are blades of material `leaf`; the
+overhaul's own plants are foliage cards.
+
+- **How it was found.** With the side-on cards no longer counted (above), the kit check was run over every kit file,
+  not only the overhaul's. Apart from six small faces (listed under the fix), the turned faces were all in `ga.glb`,
+  and all were leaves: 250 of the flax's 302 triangles and 122 of the bamboo's 930. At the nearest level, 178 of the
+  flax's 192 leaf triangles (93 %) and 96 of the bamboo's 140 (69 %) were wound against their normals.
+- **Cause.** Two things together:
+  - `leaves()` in `tools/matanui/kits/kitlib.py` leans every blade's normals out from the plant's middle, so that
+    a bush is shaded as one soft mass, as a tree's crown is. It left each blade wound the way it was built, and most
+    of the flax's strap leaves and many of the bamboo's blades are built facing in. The game drew a leaf from both
+    sides and lit its back with its normal turned round, as three.js lights a two-sided face. A blade wound against
+    its normals was therefore lit as if it faced away from the viewer, from whichever side it was seen.
+  - The flax's middle was set 0.8 m up a bush whose blades rise from the ground. The lower half of every blade
+    leaned its normals down: 79 of the nearest level's 192 vertices (41 %), the lowest at -0.88, nearly straight at
+    the ground.
+- **Fix ({{FLAX_COMMIT}}).**
+  - A leaf is lit by its crown's normal from either side, as the overhaul's foliage cards are: the instances' shader
+    keeps the normal on a leaf's back (`MN_CROWNLIT` in `src/js/world/props.js`), and so do the back faces that the
+    merged rings add for a leaf (`CROWN_LIT` and `backNormal` in `src/js/world/propsData.js`). A bush is lit as one
+    mass from wherever it is seen: bright on its sunny side, in shade on the other.
+  - The flax is lit as a fan rising from its foot: its middle is set 0.1 m under the ground, where its blades begin
+    (`tools/matanui/kits/kit_ga.py`). Every leaf normal now leans up, by 0.50 at the least and 0.83 on average (the
+    flora kit's grass and broadleaf plants: 0.80 and 0.86). The bamboo keeps its middle in its plume, 5.5 m up, as a
+    crowned tree does.
+  - `leaves()` winds each triangle to face the way its normals lean, so that a one-sided draw shows the side its
+    normal lights. `le.glb` was rebuilt the same way (2,713 triangles turned round), though nothing on the island is
+    drawn from it. The strict kit check now passes `ga.glb` as it does the overhaul's kits. Over every kit file, six
+    faces are still counted as turned, too small to see: three slivers on `spire_a` (0.0014 m² of its 33 m²), two on
+    `slab_a` (not placed), and one face of `charred_stump`'s third level (0.05 m² of its 2.8 m²).
+  - Regression tests, each watched failing first: two in `tests/unit/world/props.test.mjs` (a leaf lit by its
+    crown's normal from either side, which failed on `leaf`; no blade of the flax facing the ground, which failed with
+    132 of its 288 leaf normals at or under 0.3) and one in `tools/matanui/kits/kitlib_test.py` (a blade wound
+    against its normals is turned round, which failed on the old `leaves()`).
+- **What it changes.** Only how the flax and bamboo are lit. In `ga.glb`, the flax's leaf normals and the order of the
+  flax's and bamboo's leaf corners changed. The vertices, colours and triangle counts did not. `game.js` grows by 105
+  bytes and `world/matanui.js` by 1,392. Ga-Wahi's ground and dense cameras count the same on 0.26.3 as on 0.26.2,
+  in everything. The unit tests, the route validation and both collision audits give the same results as on 0.26.2,
+  with two more unit tests. In the dense camera's picture at 14:48, with the sun ahead of the camera, the pixels where
+  the two builds differ are the flax's. Over them the leaves are 2.8 times as bright on average (luminance 0.083
+  against 0.030) and the darkest tenth 5 times (0.024 against 0.005); the sunlit grass beside them is 0.17. At 10:30,
+  with the sun behind the camera, they are 2.7 times as bright (0.099 against 0.036) and the darkest tenth 6 times
+  (0.023 against 0.0036); the grass is 0.22. The ground camera sees no flax and no bamboo: its pictures are the same
+  byte for byte. Turning the blades round alone, with the old lighting, was tried first and not kept: it drew the
+  flax darker still at 14:48 (0.69 times 0.26.2's) and about the same at 10:30 (1.12 times). Every blade was then lit
+  as if it faced the viewer, so with the sun ahead of the camera all of them were in shade, and the lower halves were
+  lit as if they faced the ground. @@BAMBOO@@
+
+{{FLAX_SHEET}}
 
 ---
 
 ## Before and after
 
 `production/qa/evidence/env-overhaul/compare/` holds one sheet per camera. Each sheet shows the 0.25.0 picture and
-the 0.26.2 picture from the same camera at the same hour (14.8 h). The ground and distant cameras' sheets add the
+the 0.26.3 picture from the same camera at the same hour (14.8 h). The ground and distant cameras' sheets add the
 same camera at night (22:30). They were made by `tools/matanui/envcompare.py` from:
 
 - `before/` (21 pictures and `envshots.json`, from the baseline build);
-- `after/` (21 day pictures, 14 night pictures and `envshots.json`), taken on 0.26.2 by two runs of the script side
+- `after/` (21 day pictures, 14 night pictures and `envshots.json`), taken on 0.26.3 by two runs of the script side
   by side, as `envshots.json` records under `runs`: one took Ta-, Ga-, Po- and Le-Wahi, the other Ko-, Onu-Wahi and
   Kini-Nui. Every screenshot was allowed 900 s (`--shotTimeout=900`), because Le-Wahi's ground camera had taken
   longer than the script's default 240 s while another run ran beside it.
@@ -431,6 +493,7 @@ python3 -I tools/envassets/fetch.py                       # the source cache (gi
 python3 tools/envassets/flora_kit.py all                  # flora.glb, foliage.webp/json, barkdetail-* (Blender for the sprites)
 blender -b --factory-startup --python tools/envassets/scan_rocks.py -- --stage all   # scan_rocks.glb, rockdetail-*
 python3 tools/matanui/kits/check.py assets/world/kits/scan_rocks.glb assets/world/kits/flora.glb --strict
+python3 tools/matanui/kits/check_test.py                 # the kit check's own regression tests
 python3 tools/matanui/02_surface.py                       # ground materials per cell
 python3 tools/matanui/06_scatter.py                       # props.bin, the fitted solids, the canopy
 python3 tools/matanui/05_textures.py                      # ground.webp

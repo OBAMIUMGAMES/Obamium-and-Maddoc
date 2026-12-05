@@ -3,13 +3,14 @@ folder's format, key "shots"), and compare each camera's counts with the same ca
 
     python3 -I merge_after10.py <repo root> <scratchpad> <dist>
 
-The runs, both of tools/matanui/envshots.cjs on <dist> (0.26.2: 0.26.1 with the palms and far trees lit, the lone
-trees and palms off the horizon sheet, and no vertex without a normal), their logs in <scratchpad>/i10/ and their
+The runs, both of tools/matanui/envshots.cjs on <dist> (0.26.3: 0.26.1 with the palms and far trees lit, the lone
+trees and palms off the horizon sheet, no vertex without a normal, and Ga-Wahi's flax and bamboo lit from the front),
+their logs in <scratchpad>/i10/ and their
 pictures in <scratchpad>/i10/pics/<part>/ (integ10.sh):
   f1   ta, ga, po, le by day and at night
   f2   ko, onu, kini by day and at night (beside f1)
 dist-fix's runs (integ9, stopped once the palms were found; logs in <scratchpad>/i9/) are read only for the comparison
-of counts: 0.26.2 draws the lone trees' far pictures in the horizon ring and leaves them out of the sheet, so a camera
+of counts: 0.26.3 draws the lone trees' far pictures in the horizon ring and leaves them out of the sheet, so a camera
 that sees them counts differently; a camera can also differ by what the island still holds from the places a run saw
 before it.
 """
@@ -96,9 +97,10 @@ for n, d in differ.items():
 with open(os.path.join(SP, 'i10', 'vs-fix.json'), 'w', encoding='utf-8') as f:
     json.dump({'same': same, 'differ': differ, 'not_on_fix': [n for n in ORDER if n not in final]}, f, indent=1)
 out = {
-    'build': f'{DIST}: 0.26.2 (versionCode 32): 0.26.1 with the palms and far trees lit (0.26.0 and 0.26.1 drew the '
+    'build': f'{DIST}: 0.26.3 (versionCode 33): 0.26.1 with the palms and far trees lit (0.26.0 and 0.26.1 drew the '
              'palms near-black at every distance, the far trees dark from some sides, and the lone trees as black '
-             'pyramids on the horizon)',
+             'pyramids on the horizon) and Ga-Wahi\'s flax and bamboo lit from the front (every earlier build, the '
+             'baseline included, lit most of their blades from behind)',
     'renderer': 'headless Chromium, SwiftShader (software WebGL2): triangle and draw-call counts are exact; '
                 'milliseconds are NOT phone timings',
     'size': '1170x540',
@@ -109,7 +111,7 @@ out = {
             'screenshot was allowed 900 s (--shotTimeout=900): Le-Wahi\'s ground camera had passed the default 240 s '
             'with another run beside it. The 0.26.0 and 0.26.1 pictures are not kept: 0.26.0 drew every scanned rock '
             'beyond the near levels white (fixed in 1bdf39c), and both drew the palms near-black and the far trees dark '
-            '(fixed in 0.26.2).',
+            '(fixed in 0.26.2). 0.26.2 differs from 0.26.3 only in the flax and bamboo; its pictures were stopped part way.',
     'runs': runs,
     'shots': [shots[n] for n in ORDER],
     'problems': problems,

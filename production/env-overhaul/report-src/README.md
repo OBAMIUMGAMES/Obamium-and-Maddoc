@@ -5,7 +5,7 @@
 runs (logs kept outside the repository, in the session's scratch folder):
 
     python3 -I merge_after10.py <repo root> <scratch folder> <dist>     # the after pictures into the evidence folder
-    python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.2 results> <out .md>
+    python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.3 results> <out .md>
 
 `extra.json` holds what is set by hand: the APK's size and commit, the placed-props audit's build, and the
 evidence sheets of the two fixes (`production/qa/evidence/env-overhaul/fixes/`).
