@@ -525,6 +525,29 @@ export const CROWN_LIT = new Set(['card', 'leaf']);
  */
 export const backNormal = (kind) => (CROWN_LIT.has(kind) ? 1 : -1);
 
+/**
+ * How much of the sun a part takes, by the cosine `nl` of its normal with the direction to the light: max(nl, 0); a
+ * crown's part (CROWN_LIT) also lets `through` of the light on its far side show through it, a leaf being thin, so
+ * that a crown's underside and its side away from the sun glow as leaves against the light do, and its lit side is
+ * as it was. Up to 0.26.3 a crown's underside took none of the sun, only the ground's light, and Le-Wahi's canopy
+ * drew near-black from below. The instances' shader (props.js FRAG_LIGHT, MN_CROWNLIT) and the merged rings' (a
+ * crown's normal at half length, ringNormalLength) sum it alike.
+ * @param {number} nl the cosine of the angle between the part's normal and the direction to the light
+ * @param {string} kind a kit part's material
+ * @param {number} through how much of the light on a leaf's far side shows through it (0..1; CONFIG.matanui.props)
+ * @returns {number} the share of the light that falls on it
+ */
+export const sunOn = (nl, kind, through) => Math.max(nl, 0) + (CROWN_LIT.has(kind) ? through * Math.max(-nl, 0) : 0);
+
+/**
+ * The length a merged ring stores a part's normals at (props.js mergeThing, buildSheet): a crown's at half, any
+ * other's whole. The ring's shader tells a crown's vertex by it (its squared length under 0.5, after the byte
+ * rounding) and lets the sun show through it from behind (sunOn); it normalises the normal before it lights.
+ * @param {string} kind a kit part's material ('crown': a point of the horizon's sheet under a crown)
+ * @returns {number} the length, 0..1
+ */
+export const ringNormalLength = (kind) => (CROWN_LIT.has(kind) || kind === 'crown' ? 0.5 : 1);
+
 /** The full value of a detail sheet's colours, in each sheet's own units: the rock sheet's bytes, the bark sheet's fractions. */
 export const SHEET_FULL = { rock: 255, bark: 1 };
 

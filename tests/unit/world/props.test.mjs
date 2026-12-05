@@ -5,7 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
   KIND, kindOf, instanceKind, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
-  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal } from '../../../src/js/world/propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, sunOn,
+  ringNormalLength } from '../../../src/js/world/propsData.js';
+import { sunPlace } from '../../../src/js/world/daynight.js';
 import { CONFIG } from '../../../src/js/config.js';
 import { sampleChannel } from '../../../src/js/world/heightfield.js';
 
@@ -797,6 +799,74 @@ test("no blade of Ga-Wahi's flax faces the ground: its leaves are lit as a fan r
   assert.ok(ups.length >= 250, String(ups.length));
   const low = ups.filter((y) => !(y > 0.3)).length;
   assert.equal(low, 0, `${low} of ${ups.length} at or below 0.3, the lowest ${Math.min(...ups).toFixed(2)}`);
+});
+
+// ---- light through the leaves (0.26.4) ----
+// A crown is lit by its normal, which leans out from its middle (MN_CROWNLIT): its underside faces the ground. Up to
+// 0.26.3 the sun lit a leaf by max(n . sun, 0) alone, so a crown's underside, and its side away from the sun, took
+// none of it, only the ground's light: Le-Wahi's rainforest, seen from the ground at 14:48, drew its canopy as a
+// near-black ceiling (sRGB about (13, 16, 6) where the leaves were). A leaf is thin: the sun on its far side shows
+// through it (propsData sunOn, `through`), in the instances' shader and the merged rings' alike.
+
+/** The light on a crown's part with normal `n` (unit, island frame), as the props' shaders sum it: the sun by sunOn,
+ *  the sky and the ground by mix(ground, sky, 0.5 + 0.5 n.y); luminances of the region's colours times their power. */
+function crownLight(n, sunDir, region, kind, through) {
+  const sun = lumOf(hexRGB(region.sun[0])) * region.sun[1];
+  const sky = lumOf(hexRGB(region.ambient[0])) * region.ambient[2], ground = lumOf(hexRGB(region.ambient[1])) * region.ambient[2];
+  const nl = n[0] * sunDir[0] + n[1] * sunDir[1] + n[2] * sunDir[2];
+  return sun * sunOn(nl, kind, through) + ground + (sky - ground) * (0.5 + 0.5 * n[1]);
+}
+
+test("a crown's underside is lit through its leaves by day in every region: it is not drawn near-black from below", () => {
+  // Arrange: the sun at 14:48 (the pictures' hour), every region's daylight, the game's own `through`
+  const sunDir = sunPlace(14.8, CONFIG.matanui.daynight.latitude).dir;
+  const regions = Object.entries(CONFIG.matanui.atmosphere.regions).filter(([, r]) => r.ambient && r.sun);
+  const through = CONFIG.matanui.props.through;
+  assert.ok(regions.length >= 6);
+  for (const kind of CROWN_LIT) {
+    for (const [name, region] of regions) {
+      // Act: a leaf facing the ground under the crown, against one facing the sun on its top
+      const below = crownLight([0, -1, 0], sunDir, region, kind, through);
+      const top = crownLight(sunDir, sunDir, region, kind, through);
+      // Assert: at least a fifth of the top's light (0.26.3: 0.04 in Ta-Wahi, 0.06 in Le-Wahi, the ground's light alone)
+      assert.ok(below / top >= 0.2, `${kind} in ${name}: ${(below / top).toFixed(3)}`);
+    }
+  }
+});
+
+test('the sun shows through a leaf from behind and leaves its lit side as it was; nothing else is lit from behind', () => {
+  // Arrange: a leaf of a crown, and every other kind of kit part
+  const through = 0.5, others = ['stone', 'bark', 'paint', 'scanbark', 'scan'];
+  for (const kind of CROWN_LIT) {
+    // Act / Assert: lit from behind, `through` of the light on its far side; lit from the front, as it always was
+    assert.equal(sunOn(-0.8, kind, through), 0.4, kind);
+    assert.equal(sunOn(0.6, kind, through), 0.6, kind);
+    assert.equal(sunOn(-0.8, kind, 0), 0, kind);
+  }
+  for (const kind of others) {
+    assert.equal(sunOn(-0.8, kind, through), 0, kind);
+    assert.equal(sunOn(0.6, kind, through), 0.6, kind);
+  }
+});
+
+test("a merged ring's normal tells a crown's vertex from any other's by its length, after the byte rounding", () => {
+  // Arrange: the kinds a ring merges (and the horizon sheet's crown points), and normals in every direction
+  const crowns = [...CROWN_LIT, 'crown'], others = ['stone', 'bark', 'paint', 'scanbark', 'scan'];
+  const dirs = [];
+  for (let i = 0; i < 200; i++) {
+    const y = -1 + (2 * i + 1) / 200, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+    dirs.push([r * Math.cos(a), y, r * Math.sin(a)]);
+  }
+  // Act: each stored as the ring stores it (Int8, normalised), read back as the shader reads it (props.js ringMaterial)
+  const stored = (n, kind) => n.map((v) => Math.round(v * 127 * ringNormalLength(kind)) / 127);
+  const isCrown = (q) => q[0] * q[0] + q[1] * q[1] + q[2] * q[2] < 0.5;
+  // Assert: a crown's every normal reads as a crown's, any other's never; its direction kept within 2 degrees
+  for (const kind of crowns) for (const n of dirs) {
+    const q = stored(n, kind), len = Math.hypot(...q);
+    assert.ok(isCrown(q), `${kind} ${n.map((v) => v.toFixed(2))}`);
+    assert.ok((q[0] * n[0] + q[1] * n[1] + q[2] * n[2]) / len > Math.cos(2 * Math.PI / 180), `${kind} ${n.map((v) => v.toFixed(2))}`);
+  }
+  for (const kind of others) for (const n of dirs) assert.ok(!isCrown(stored(n, kind)), `${kind} ${n.map((v) => v.toFixed(2))}`);
 });
 
 test("the island's crowned trees carry their kit's crown colour, and none is near-black from above", () => {

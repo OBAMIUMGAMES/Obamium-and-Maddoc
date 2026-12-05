@@ -955,7 +955,9 @@ export const CONFIG = {
       // its shoulder is stepped over, as the collision audit takes what lies under 0.3 m over the feet (propsData
       // propObstacles)
       stepOver: 0.3,
-      stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
+      // `through`: how much of the sun on a leaf's far side shows through it (a crown's underside and its side away
+      // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black)
+      stoneTile: 5, cap: 0.7, fill: 0.3, through: 0.5, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads

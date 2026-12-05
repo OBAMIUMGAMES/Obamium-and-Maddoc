@@ -55,7 +55,7 @@
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
-  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal } from './propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
@@ -134,7 +134,7 @@ uniform sampler2D tSurface;
 uniform vec4 uSurf;
 uniform vec2 uSurfHalf;
 uniform vec3 uMean[MN_LAYERS];
-uniform float uTile, uCap, uSunComp, uFill;
+uniform float uTile, uCap, uSunComp, uFill, uThrough;
 ${HORIZON_GLSL}
 uniform vec2 uLeafHue, uCrown;
 uniform sampler2D tFoliage, tBarkC, tBarkN;
@@ -230,6 +230,12 @@ normal = normalize(vNormal);     // (a card or a leaf is lit by its crown's norm
 #endif
 `;
 const FRAG_LIGHT = /* glsl */`
+#if defined(MN_CROWNLIT) && NUM_DIR_LIGHTS > 0
+  // the light through the leaves (propsData sunOn): uThrough of the sun on a leaf's far side shows through it, in
+  // the canopy's shade and the horizon's as the sun's own light is (below). Not through the shadow map: a crown's own
+  // leaves shadow all of its underside from the sun (the kit's occlusion tint darkens a crown's inside instead)
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++) reflectedLight.directDiffuse += directionalLights[i].color * (uThrough * max(-dot(normal, directionalLights[i].direction), 0.0)) * BRDF_Lambert(diffuseColor.rgb);
+#endif
 {
   // low down: the canopy's shade (the trees' own included); up in the crowns: none. Everywhere: the island's horizon
   float mnShade = mix(texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf).a, 1.0, smoothstep(uCrown.x, uCrown.y, vObj.y)) * mnSky(vWXZ);
@@ -256,7 +262,7 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-7-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-8-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -311,7 +317,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aThing;
-        uniform float uUnit, uSunComp, uFill;
+        uniform float uUnit, uSunComp, uFill, uThrough;
         uniform vec3 uLDir, uLSun, uLSky, uLGround;
         uniform vec2 uFarK;
         ${HORIZON_GLSL}
@@ -325,8 +331,9 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
           vFade = vec2(mnFadeT(mnD, aThing.z * uUnit), mnFadeT(mnD, aThing.w * uUnit));
           ${gone ? 'if (mnGone(mnD, aThing.z * uUnit, aThing.w * uUnit)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);' : ''}
           vec3 mnW = (modelMatrix * vec4(transformed, 1.0)).xyz, mnN = normalize(mat3(modelMatrix) * normal);
-          float mnS = color.a * mnSky(mnW.xz);
-          float mnL = max(dot(mnN, uLDir), 0.0) * uSunComp * (mnS + (1.0 - mnS) * uFill);
+          float mnS = color.a * mnSky(mnW.xz), mnNL = dot(mnN, uLDir);
+          // (a crown's normal is stored at half length, ringNormalLength: the sun on its far side shows through it, sunOn)
+          float mnL = (max(mnNL, 0.0) + (dot(normal, normal) < 0.5 ? uThrough * max(-mnNL, 0.0) : 0.0)) * uSunComp * (mnS + (1.0 - mnS) * uFill);
           vLit = (uLSun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uFarK.x) * RECIPROCAL_PI;
         }`);
     shader.fragmentShader = shader.fragmentShader
@@ -341,7 +348,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-6-${side}-${card}-${gone}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-7-${side}-${card}-${gone}`;
   return mat;
 }
 
@@ -428,7 +435,7 @@ export function createProps(o) {
     uSurf: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uSurfHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
     uMean: { value: o.means.map((c) => new THREE.Vector3(c[0], c[1], c[2])) },
-    uTile: { value: 1 / cfg.stoneTile }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill },
+    uTile: { value: 1 / cfg.stoneTile }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uThrough: { value: cfg.through || 0 },
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
     uTime: { value: 0 }, uSway: { value: cfg.sway },
     uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) }, uEye: { value: new THREE.Vector3() },
@@ -698,12 +705,13 @@ export function createProps(o) {
       const cellOf = kind === 'scanbark' && part.cell ? (j) => barkMean[Math.round(part.cell[(j / 3) * 2])] || null : () => null;
       for (let side = 0; side < (twoSided && !card ? 2 : 1); side++) {
         const base = B.pos.length / 3, flip = side ? backNormal(kind) : 1;   // (a back face: CROWN_LIT keeps its normal)
+        const nk = 127 * ringNormalLength(kind);                              // (a crown's at half length: lit through from behind)
         for (let j = 0; j < P.length; j += 3) {
           const lx = P[j] * s, ly = P[j + 1] * s, lz = P[j + 2] * s;
           const vx = x + lx * c + lz * sn, vz = z - lx * sn + lz * c;
           B.pos.push(vx, y + ly, vz);
           const nx = (N[j] * c + N[j + 2] * sn) * flip, ny = N[j + 1] * flip, nz = (-N[j] * sn + N[j + 2] * c) * flip;
-          B.nrm.push(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127));
+          B.nrm.push(Math.round(nx * nk), Math.round(ny * nk), Math.round(nz * nk));
           const q = (j / 3) * 4, capK = kind === 'stone' || kind === 'scan' ? (C[q + 3] / 255) * cfg.cap : 0;
           const cellMean = cellOf(j);
           // (a scanned rock far away: the island's stone and its scan's mean colour, mixed as near)
@@ -883,7 +891,7 @@ export function createProps(o) {
       const v = (b + 1) * w + a + 1;
       if (used[v] >= 0) return used[v];
       // its slope from the points around it; lit as the trees are
-      const nx = py[v - 1] - py[v + 1], nz = py[v - w] - py[v + w], ny = 2 * SC, nl = Math.hypot(nx, ny, nz);
+      const nx = py[v - 1] - py[v + 1], nz = py[v - w] - py[v + w], ny = 2 * SC, nl = Math.hypot(nx, ny, nz) / (127 * ringNormalLength(top[v] > -Infinity ? 'crown' : 'ground'));
       let r = tone[v * 3], g2 = tone[v * 3 + 1], b2 = tone[v * 3 + 2];
       if (top[v] === -Infinity) {                                      // on the ground at a forest's edge: its neighbours' colour, in their shade
         let cnt = 0; r = g2 = b2 = 0;
@@ -893,7 +901,7 @@ export function createProps(o) {
       used[v] = buf.pos.length / 3;
       buf.pos.push(px[v], py[v], pz[v]);
       buf.col.push(toByte(linearToSrgb(Math.min(1, r))), toByte(linearToSrgb(Math.min(1, g2))), toByte(linearToSrgb(Math.min(1, b2))), 255);
-      buf.nrm.push(Math.round(nx / nl * 127), Math.round(ny / nl * 127), Math.round(nz / nl * 127));
+      buf.nrm.push(Math.round(nx / nl), Math.round(ny / nl), Math.round(nz / nl));
       buf.thing.push(128, 128, ein, eout);                             // (a point of the sheet fades by its own distance)
       return used[v];
     };
