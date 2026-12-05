@@ -67,15 +67,17 @@ import { animateOnly as ultAnimateOnly, react as ultReact, boneOf as ultBoneOf, 
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { decodeWorld } from './world/worldData.js';
+import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
-import { loadWorldScript, surfaceTexture, groundLayers } from './world/loader.js';
+import { loadWorldScript, surfaceTexture, groundLayers, floraTextures } from './world/loader.js';
 import { createWorldMap } from './world/worldMap.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
 import { parseTraversal } from './traversal/clips.js';
 import { Traverser } from './traversal/traverser.js';
 import { buildRoutes } from './traversal/routes.js';
-import { TRAVERSAL_ROUTES } from './traversal/routesData.js';
+import { TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES } from './traversal/routesData.js';
 import { buildRouteSites } from './traversal/sites.js';
+import { networkData, networkSpots, routeList } from './traversal/network.js';
 import { fluidHere } from './traversal/probes.js';
 import { ModeSwitch } from './traversal/modeSwitch.js';
 import { createTraversalDebug } from './traversal/debugView.js';
@@ -91,6 +93,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+installNightGrade(); // (before the first material compiles: the island's night grade rides the tone-mapping step; zero elsewhere)
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
 function resize() {
@@ -198,6 +201,33 @@ function makeEnv(p) {
   mat.dispose(); envScene.children[0].geometry.dispose();
   envCache.set(key, tex);
   return tex;
+}
+
+/**
+ * The fighters' reflections follow the island's hour (their reflection maps were made from daytime skies, so at
+ * night they would shine as if the sun were up): every material with a reflection map among the loaded models
+ * (shared by every fighter made from them) is scaled by `k`, 1 as loaded. Nothing is touched while `k` holds.
+ */
+const reflective = [];
+let reflectK = 1, reflectSeen = -1;
+function syncReflections(k) {
+  if (!Number.isFinite(k)) k = 1;
+  const tpls = [toakuTpl, tahuTpl, dreadTpl, sidorakTpl, ...Object.values(weaponTpl), ...Object.values(bohrokTpl)].filter(Boolean);
+  if (tpls.length !== reflectSeen) {             // (a model loaded since: gather its materials)
+    reflectSeen = tpls.length;
+    for (const t of tpls) t.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || !m.envMap || reflective.includes(m)) continue;
+        m.userData.envBase = m.envMapIntensity;
+        reflective.push(m);
+      }
+    });
+    reflectK = NaN;
+  }
+  if (Math.abs(k - reflectK) < 0.005) return;
+  reflectK = k;
+  for (const m of reflective) m.envMapIntensity = m.userData.envBase * k;
 }
 
 // ---------- game state ----------
@@ -1446,6 +1476,22 @@ const colView = createCollisionView({ scene, cfg: cfg.matanui.collisionView });
 const colLabel = () => { $('#btn-col').textContent = colView.on ? 'COLLISION: ON' : 'COLLISION: OFF'; };
 tap('#btn-col', () => { colView.toggle(); colLabel(); });
 colLabel();
+// the developer's clock on the island (daynight.js; CONFIG.matanui.daynight.dev): F7 / Shift+F7 an hour on or back,
+// F8 stops or runs the clock, F9 runs it at its speeds in turn; the pause menu's TIME moves it on three hours
+const islandDay = () => (maps.matanui && maps.matanui.day) || null;
+const timeLabel = () => { const d = islandDay(); $('#btn-time').textContent = d ? `TIME: ${d.clock()}${d.paused ? ' II' : ''}` : 'TIME: -'; };
+/** A developer's key for the island's clock (nothing before the island has been loaded). */
+function timeKey(code, back) {
+  const d = islandDay(), D = cfg.matanui.daynight.dev;
+  if (!d) return;
+  if (code === 'F7') d.shift(back ? -D.step : D.step);
+  else if (code === 'F8') d.pause();
+  else { const i = D.speeds.indexOf(d.state.speed); d.hurry(D.speeds[(i + 1) % D.speeds.length]); }
+  timeLabel();
+  banner(`${d.clock()}${d.paused ? ' - TIME STOPPED' : d.state.speed !== 1 ? ` - TIME x${d.state.speed}` : ''}`, 'place');
+}
+tap('#btn-time', () => { const d = islandDay(); if (d) d.shift(3); timeLabel(); });
+timeLabel();
 
 // ---------- the island's map (src/js/world/worldMap.js): the game holds still while it is open ----------
 const worldMap = createWorldMap({ root: $('#world-map'), cfg: cfg.matanui.map });
@@ -1486,7 +1532,7 @@ document.addEventListener('touchstart', () => audio.unlock(), { passive: true })
 const placeWatch = new PlaceWatch(cfg.matanui.journey);
 /** MATA NUI: which HUD is up (exploring, or a fight), and the traversal's debug view (F6). */
 const modeSwitch = new ModeSwitch(cfg.traversal.mode);
-const travDebug = createTraversalDebug({ scene });
+const travDebug = createTraversalDebug({ scene, teleport: (id) => window.__game.trav.teleport(id), list: () => window.__game.trav.routeList() });
 let worldLoad = null; // the island being loaded (a promise of its map)
 let worldChart = null; // the map screen's chart: its bytes until the map is first opened, then the decoded image
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -1508,10 +1554,11 @@ function loadMataNui(step = () => {}) {
     step('RAISING THE MOUNTAINS', 0.4);
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
-    const [surface, layers] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null]);
+    const [surface, layers, flora] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
+      d.flora ? floraTextures(d.flora, aniso) : null]);
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
@@ -1533,10 +1580,13 @@ async function loadTraversal(d, m) {
   for (const [id, bytes] of Object.entries(d.traversal || {})) {
     try { libs[id] = await parseTraversal(bytes); } catch (e) { console.warn(`MATA NUI: ${id}'s traversal clips could not be read:`, e); }
   }
-  const routes = buildRoutes(m.ground, TRAVERSAL_ROUTES, { sites: (m.world.meta.structures && m.world.meta.structures.sites) || [] });
-  const sites = buildRouteSites(routes);
+  // the permanent network (routes.json, design/mata-nui/env-overhaul/ROUTES.md) with the ladders; the old trial courses
+  // only as the developer's test area (CONFIG.traversal.network.testCourses)
+  const N = cfg.traversal.network, test = N.testCourses ? TRAVERSAL_TEST_ROUTES : null;
+  const routes = buildRoutes(m.ground, networkData(d.routes, TRAVERSAL_ROUTES, test), { sites: (m.world.meta.structures && m.world.meta.structures.sites) || [] });
+  const sites = buildRouteSites(routes, { ...N, ground: m.ground });
   m.group.add(sites);
-  return { libs, routes, sites };
+  return { libs, routes, sites, spots: networkSpots(d.routes, TRAVERSAL_ROUTES, test), list: routeList(d.routes) };
 }
 /** On the island: the traversal controller for fighter `p` (his own clips, the island's routes); null without his clips. */
 function attachTraversal(p) {
@@ -1622,6 +1672,7 @@ function saveJourney() {
   if (!G.openWorld || !p || !p.alive || !G.map.openWorld) return;
   const s = G.map.safePoint(p.pos.x, p.pos.z);
   try { const st = journeyStore(); if (st) st.setItem(placeRecord.key('matanui'), placeRecord.write({ x: s.x, y: s.y, z: s.z, facing: p.facing, fighter: G.charId })); } catch (_) { /* storage full or unavailable */ }
+  if (G.map.day) G.map.day.save();                                  // (the island's hour is kept with the journey)
 }
 /**
  * Put the fighter on safe ground (a cut hides the move): where he last stood, or the nearest ground to `near`.
@@ -1687,6 +1738,7 @@ function stepWorld(dt, p) {
   if (news && !world.cinematic()) banner(placeTitle(news), 'place');
   put('wRegion', pl.id || 'sea', () => { $('#world-region').textContent = (pl.name || '').toUpperCase(); });
   put('wPlace', pl.landmark ? pl.landmark.id : '', () => { $('#world-place').textContent = pl.landmark ? pl.landmark.name.toUpperCase() : ''; });
+  if (map.day) { const c = map.day.clock(); put('wClock', c, () => { $('#world-clock').textContent = c; }); }
   if ((G.saveT -= dt) <= 0) { G.saveT = J.saveEvery; saveJourney(); }
 }
 
@@ -1742,6 +1794,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'F3') { e.preventDefault(); perf.toggle(); perfLabel(); return; }
   if (e.code === 'F4') { e.preventDefault(); colView.toggle(); colLabel(); return; }
   if (e.code === 'F6') { e.preventDefault(); travDebug.toggle(); return; }
+  if (e.code === 'F7' || e.code === 'F8' || e.code === 'F9') { e.preventDefault(); timeKey(e.code, e.shiftKey); return; }
   if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
   if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -2058,6 +2111,7 @@ function frame(now) {
 function renderFrame() {
   const v = ultimates.view();
   if (!v && G.map && G.map.beforeRender) G.map.beforeRender(camera);
+  syncReflections(G.map && G.map.reflect);
   if (colView.on) colView.update(!v && G.map && G.map.openWorld && G.player ? G.map.ground : null, G.player && G.player.pos);
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
   perf.drew();
@@ -2092,12 +2146,15 @@ window.__game = {
         weaponShown: p.weapon && p.weapon.prop ? p.weapon.prop.visible : null, engaged: modeSwitch.engaged, why: modeSwitch.why, hudExplore: !!shown.explore,
         trail: [...T.dbg.trail], recovered: T.dbg.recovered };
     },
-    spots: TRAVERSAL_ROUTES.spots,
+    /** The teleport spots: the places the checks visit, one before each route and vault of the network (network.js). */
+    get spots() { return (maps.matanui && maps.matanui.traversal && maps.matanui.traversal.spots) || TRAVERSAL_ROUTES.spots; },
+    /** The network's routes and vaults, for the developer's route tour (F6, then PAGE DOWN / PAGE UP). */
+    routeList() { return (maps.matanui && maps.matanui.traversal && maps.matanui.traversal.list) || []; },
     get routes() { return G.map && G.map.traversal ? G.map.traversal.routes : null; },
     modeSwitch,
     /** Put the fighter at a route spot (its id in routesData.js spots); in deep water, at its surface. */
     teleport(id) {
-      const S = TRAVERSAL_ROUTES.spots[id], map = G.map, p = G.player, R = this.routes;
+      const S = this.spots[id], map = G.map, p = G.player, R = this.routes;
       if (!S || !map || !map.openWorld || !p || !R) return false;
       let x = S.x, z = S.z, facing = S.facing || 0, y = S.y;
       if (S.face) {

@@ -11,12 +11,14 @@ export const FLUID = { NONE: 0, WATER: 1, LAVA: 2, SEA: 3 };
 
 /**
  * @param {object} meta island.json
- * @param {{height:Uint8Array, mat:Uint8Array, fluid:Uint8Array, fluidh:Uint8Array, regions:Uint8Array}} files
- * @returns the decoded world: { meta, grid, field, mat, fluid, fluidLevel, regions, landmark(id), regionWeights(x, z, out) }
+ * @param {{height:Uint8Array, mat:Uint8Array, fluid:Uint8Array, fluidh:Uint8Array, regions:Uint8Array, sky?:Uint8Array}} files
+ *   `sky`: the horizon (sky.bin, meta.sky; src/js/world/horizon.js) - absent from data made before the day and night
+ * @returns the decoded world: { meta, grid, field, mat, fluid, fluidLevel, regions, sky, landmark(id), regionWeights(x, z, out) }
  */
 export function decodeWorld(meta, files) {
   const g = meta.grid, n = g.nx * g.nz;
   const want = { height: n * 2, mat: n, fluid: n, fluidh: n * 2, regions: meta.regions.nx * meta.regions.nz * (meta.regions.order.length + (meta.regions.extra ? meta.regions.extra.length : 0)) };
+  if (meta.sky) want.sky = meta.sky.nx * meta.sky.nz * 4 * 2;     // (two layers of four bearings)
   for (const k of Object.keys(want)) {
     if (!files[k] || files[k].length !== want[k]) throw new Error(`world data: ${k} has ${files[k] ? files[k].length : 0} bytes, expected ${want[k]}`);
   }
@@ -29,6 +31,7 @@ export function decodeWorld(meta, files) {
   return {
     meta, grid: g, field,
     mat: files.mat, fluid: files.fluid, fluidLevel,
+    sky: meta.sky ? files.sky : null,
     regions: { order: R.order, names: R.names, grid: regionGrid, bytes: files.regions },
     /** A landmark of the gazetteer by id ({ id, name, kind, region, at: [x, z], y, layer, ev }), or null. */
     landmark: (id) => byId.get(id) || null,

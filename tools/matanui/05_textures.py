@@ -10,11 +10,16 @@ Step 5: the ground materials' textures (needs only the material list of step 2; 
     --only grass,snow     render just these (previews only: the sheet needs every material)
     --out DIR, --sheet FILE   write the previews / the sheet somewhere else
 
-Seventeen tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
-COLOUR and a HEIGHT picture of SIZE x SIZE px covering TILE_M x TILE_M metres of ground. Everything is built
-from functions that are periodic over the tile (noise shaped in the frequency domain on whole cycles per tile,
-Voronoi cells and scattered shapes that wrap, filters with mode='wrap'), so the edges match by construction;
-nothing is blended or blurred to hide a seam. Everything is seeded: the same script writes the same bytes.
+Thirty-two tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
+COLOUR and a HEIGHT picture of SIZE x SIZE px covering TILE_M x TILE_M metres of ground. Two kinds:
+  * PHOTOGRAPHED (the environment overhaul; PHOTO below names each one's source): a CC0 1K scan from Poly Haven or
+    ambientCG (fetched into the git-ignored cache by tools/envassets/fetch.py, never shipped as it is), laid at
+    its true size n times across the tile or as a window of an aerial picture, its wrap seam healed, its colour
+    graded to the material's mean in OKLab and its displacement remapped to the yardstick below.
+  * DRAWN (the rest): built from functions that are periodic over the tile (noise shaped in the frequency domain on
+    whole cycles per tile, Voronoi cells and scattered shapes that wrap, filters with mode='wrap'), so the edges
+    match by construction; nothing is blended or blurred to hide a seam.
+Everything is seeded: the same script and the same cache write the same bytes.
 
 How the game uses them (src/js/world/terrainMaterial.js) decides how they are built:
   * 512 px = 6 m (1.2 cm a texel), seen from 2 m to hundreds of metres: every material has fine detail for the
@@ -48,12 +53,12 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 # ------------------------------------------------------------------------------------------------------------
 # THE SHEET  (the game's loader is written against these numbers: change both or neither)
 #
-#   ground.webp   SHEET_W x SHEET_H = 3696 x 2640 px, opaque, lossy WebP: COLS x ROWS = 7 x 5 slots of PITCH px.
+#   ground.webp   SHEET_W x SHEET_H = 4224 x 4224 px, opaque, lossy WebP: COLS x ROWS = 8 x 8 slots of PITCH px.
 #     A slot holds one cell of SIZE px with GUTTER px of the cell's own wrapped picture around it: the codec's
 #     filters reach across slot borders, and without the gutter the next material bleeds into a cell's edge
 #     rows (a line every TILE_M metres on the ground). The game reads only the inner SIZE x SIZE.
-#     slots 0..16    COLOUR of materials 0..16 (sRGB)         slot k: column k % COLS, row k // COLS
-#     slots 17..33   HEIGHT of materials 0..16 (R = G = B)    material m: slot HEIGHT_SLOT + m
+#     slots 0..31    COLOUR of materials 0..31 (sRGB)         slot k: column k % COLS, row k // COLS
+#     slots 32..63   HEIGHT of materials 0..31 (R = G = B)    material m: slot HEIGHT_SLOT + m
 #   A cell is TILE_M x TILE_M metres of ground and repeats seamlessly in x and y.
 #   HEIGHT: 0 = the material's lowest (cracks, gaps, hollows) .. 255 = its highest (stones, plates, tufts);
 #   0..255 stands for about RELIEF_M metres in every material.
@@ -61,8 +66,8 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 SIZE = 512                               # px per cell
 GUTTER = 8                               # px of wrapped picture around each cell
 PITCH = SIZE + 2 * GUTTER
-COLS = 7
-ROWS = 5
+COLS = 8
+ROWS = 8
 COLOUR_SLOT = 0                          # the colour cells are the first len(MATERIALS) slots
 HEIGHT_SLOT = len(MATERIALS)             # the height cells are the next len(MATERIALS) (CONFIG.matanui.terrain.sheet.count)
 SHEET_W, SHEET_H = COLS * PITCH, ROWS * PITCH
@@ -70,9 +75,12 @@ TILE_M = 6.0                             # metres of ground per repeat (terrainM
 RELIEF_M = 0.12                          # the real relief the height range was drawn for (as a bump scale: true to life; more = stylised)
 WEBP_QUALITY = 90                        # lowered in steps of 2 only if the sheet would pass SHEET_MAX_BYTES
 WEBP_METHOD = 6
-SHEET_MAX_BYTES = 3_500_000
+SHEET_MAX_BYTES = 7_000_000                # (32 photographed materials; 3.5 MB held the 17 drawn ones)
 
 MEAN_TOLERANCE = 0.04                    # each channel of a colour texture's mean, against MATERIALS
+SEAM_FLOOR = 3.0                         # levels (of 255): a wrap step smaller than this does not show
+SEAM_MARGIN = 1.15                       # the wrap step may pass the largest inner one by this much: the codec's own
+                                         # 16 px blocks step about as much inside a smooth picture (sand, snow)
 SEED = 2001
 PREVIEW_BUMP = 0.15                      # metres of relief the lit previews give the height range (a little bolder than life)
 EVEN_SIGMA = 56.0                        # px: colour variation broader than this is evened out (see finish)
@@ -598,7 +606,7 @@ class Ctx:
     def __init__(self, mat_id, name, mean):
         self.id, self.name = mat_id, name
         self.mean = np.array(mean, float) / 255.0
-        self.pal = {k: make(self.mean) for k, make in PALETTES[name].items()}
+        self.pal = {k: make(self.mean) for k, make in PALETTES.get(name, {}).items()}
 
     def rng(self, tag):
         """A generator of this material's own, by name: adding a feature never disturbs the others."""
@@ -1431,6 +1439,196 @@ BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry,
 
 
 # ============================================================================================================
+# Photographed materials (the environment overhaul: MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Terrain mappings")
+# ============================================================================================================
+# Every ground but the villages' paving is a scanned photograph (Poly Haven / ambientCG, CC0, fetched into the
+# asset cache by tools/envassets/fetch.py at 1K): its colour picture and its displacement picture, laid `n` times
+# across the 6 m cell so that the ground keeps about its real scale (a 2 m scan three times), or, for an aerial
+# scan much larger than the cell, a 6 m window of it cross-faded into a seamless tile (`crop`: the scan's width in
+# metres). The colour is moved to the material's own mean colour in OKLab (its lightness range kept in
+# proportion, its own hue variation kept times `chroma`), then finished as the drawn materials are (broad
+# variation evened by `even`, PHOTO_EVEN unless given: a scan's uneven light would show its repeat; the mean
+# matched exactly). The height is the scan's displacement with its 1st /
+# 50th / 99th percentiles moved to `h`, so that every material stands against its neighbours as its drawn
+# predecessor did (stones above sand, tufts above earth); `h='drawn'` keeps the drawn material's own height (the
+# dunes' ripples, the snow's wind-cut layers) under the photograph's colour, and `drawn` mixes its colour in too.
+PHOTO_EVEN = 0.85                        # a scan's broad light and shade evened out harder than a drawing's: it repeats
+PHOTO_CACHE = os.path.normpath(os.environ.get('ENVASSETS_CACHE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'envassets', 'cache')))
+PHOTO = {
+    'sand_beach':    dict(src='polyhaven:sand_03', n=3, h=(0.17, 0.36, 0.56)),
+    'sand_dune':     dict(src='polyhaven:sand_03', n=2, h='drawn', chroma=0.8),
+    'sandstone':     dict(src='polyhaven:sandstone_cracks', n=3, h=(0.27, 0.55, 0.89)),
+    'earth_dry':     dict(src='polyhaven:dirt_floor', n=3, h=(0.20, 0.50, 0.73)),
+    'grass':         dict(src='polyhaven:leafy_grass', n=3, h=(0.06, 0.63, 0.93)),
+    'jungle_floor':  dict(src='polyhaven:forest_leaves_02', n=2, h=(0.05, 0.45, 0.98), chroma=0.8),
+    'mud':           dict(src='polyhaven:mud_forest', n=3, h=(0.11, 0.23, 0.69)),
+    'basalt':        dict(src='polyhaven:dark_rock_02', n=2, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
+    'ash':           dict(src='polyhaven:burned_ground_01', n=4, h=(0.09, 0.41, 0.68)),
+    'lava_crust':    dict(src='polyhaven:rock_face_04', n=2, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
+    'snow':          dict(src='ambientcg:Snow006', n=2, h='drawn', drawn=0.45),
+    'ice':           dict(src='ambientcg:Ice004', n=1, h=(0.19, 0.51, 0.80), even=0.6, light=0.7, chroma=0.8),
+    'rock_alpine':   dict(src='polyhaven:seaside_rock', n=2, h=(0.04, 0.62, 0.91), even=0.6),
+    'rock_brown':    dict(src='polyhaven:rock_face_03', n=2, h=(0.11, 0.53, 0.82), even=0.6),
+    'cliff_tan':     dict(src='polyhaven:rock_boulder_dry', n=2, h=(0.23, 0.61, 0.84), even=0.6),
+    'gravel':        dict(src='polyhaven:gravel_floor_02', n=3, h=(0.11, 0.36, 0.80)),
+    'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', n=3, h=(0.12, 0.30, 0.50)),
+    'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, h=(0.10, 0.40, 0.85), chroma=0.8),
+    'forest_soil':   dict(src='polyhaven:forest_ground_06', n=3, h=(0.08, 0.40, 0.80)),
+    'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', n=4, h=(0.10, 0.30, 0.72)),
+    'roots':         dict(src='polyhaven:roots', n=3, h=(0.10, 0.50, 0.98)),
+    'moss':          dict(src='polyhaven:leafy_grass', n=4, h=(0.20, 0.55, 0.85), chroma=0.7, light=0.75),
+    'snow_rock':     dict(src='polyhaven:snow_03', n=2, h=(0.05, 0.50, 0.95)),
+    'basalt_scree':  dict(src='polyhaven:rock_ground_02', n=2, h=(0.10, 0.40, 0.85), chroma=0.5),
+    'crust_cracked': dict(src='polyhaven:mud_cracked_dry_03', n=4, h=(0.04, 0.50, 0.72)),
+    'scoria':        dict(src='polyhaven:terrain_red_01', n=3, h=(0.12, 0.40, 0.80)),
+    'canyon_strata': dict(src='polyhaven:cliff_side', n=1, h=(0.20, 0.55, 0.88), even=0.7),
+    'desert_gravel': dict(src='polyhaven:sandy_gravel_02', n=2, h=(0.12, 0.38, 0.78)),
+    'cave_rock':     dict(src='polyhaven:dark_rock', n=2, h=(0.11, 0.53, 0.82), even=0.6, light=0.7, chroma=0.6),
+    'sediment':      dict(src='polyhaven:rocks_ground_02', n=3, h=(0.12, 0.42, 0.85)),
+    'mossy_outcrop': dict(src='polyhaven:mossy_rock', n=2, h=(0.11, 0.55, 0.84), even=0.6),
+}
+
+
+def photo_files(src):
+    """The colour and displacement pictures of `source:id` in the asset cache."""
+    kind, pid = src.split(':')
+    if kind == 'polyhaven':
+        base = os.path.join(PHOTO_CACHE, 'polyhaven', pid, f'{pid}_%s_1k.jpg')
+        return base % 'diff', base % 'disp'
+    base = os.path.join(PHOTO_CACHE, 'ambientcg', pid, f'{pid}_1K-JPG_%s.jpg')
+    return base % 'Color', base % 'Displacement'
+
+
+def _sample(a, yy, xx):
+    """Bicubic samples of a periodic picture (2-D, or 3-D with channels last) at fractional pixel coordinates."""
+    if a.ndim == 2:
+        return ndi.map_coordinates(a, [yy, xx], order=3, mode='grid-wrap')
+    return np.stack([ndi.map_coordinates(a[..., k], [yy, xx], order=3, mode='grid-wrap') for k in range(a.shape[2])], -1)
+
+
+def heal(a, band=12):
+    """
+    A scan's small left-over step at its own wrap edge (a few are not quite seamless) spread over `band` px either
+    side of it: the step along the edge, smoothed over about 10 px, is taken away half from each side, fading to
+    nothing `band` px in.
+    """
+    a = a.astype(np.float64).copy()
+    w = (1.0 - (np.arange(band) + 0.5) / band) * 0.5
+    for axis in (0, 1):
+        step = np.take(a, [0], axis) - np.take(a, [-1], axis)        # the jump from the last line to the first,
+        along = 1 - axis                                              # its slow part only: the grain's own pixel-to-pixel
+        step = ndi.gaussian_filter1d(step, 10.0, axis=along, mode='wrap')   # steps are not a seam
+        shape = [1] * a.ndim
+        shape[axis] = band
+        ww = w.reshape(shape)
+        head = [slice(None)] * a.ndim
+        tail = [slice(None)] * a.ndim
+        head[axis] = slice(0, band)
+        tail[axis] = slice(a.shape[axis] - band, a.shape[axis])
+        a[tuple(head)] -= step * ww
+        a[tuple(tail)] += step * ww[::-1] if axis == 0 else step * ww[:, ::-1]
+    return a
+
+
+def lay_periodic(src, n):
+    """A seamless scan laid n x n times across the cell: low-passed for the step down, then resampled (S x S)."""
+    src = heal(src)
+    N = src.shape[0]
+    f = n * N / S                                                     # scan pixels per cell pixel
+    a = src.astype(np.float64)
+    if f > 1.0:
+        a = ndi.gaussian_filter(a, (0.45 * f, 0.45 * f) + (0,) * (a.ndim - 2), mode='wrap')
+    t = (np.arange(S) + 0.5) * f - 0.5
+    yy, xx = np.meshgrid(t, t, indexing='ij')
+    return _sample(a, yy, xx)
+
+
+def lay_window(src, width_m, fade=0.2):
+    """
+    A TILE_M window of a large (aerial) scan made seamless: the window and a margin of `fade` of its width are
+    resampled to (1 + fade) S px, then each axis's margin is cross-faded over the window's first columns / rows,
+    so the last column runs on into the first as the scan itself ran on.
+    """
+    N = src.shape[0]
+    f = TILE_M / width_m * N / S                                      # scan pixels per cell pixel
+    a = src.astype(np.float64)
+    if f > 1.0:
+        a = ndi.gaussian_filter(a, (0.45 * f, 0.45 * f) + (0,) * (a.ndim - 2), mode='wrap')
+    m = int(round(S * fade))
+    x0 = (N - (S + m) * f) / 2                                        # the window from the scan's middle
+    t = x0 + (np.arange(S + m) + 0.5) * f - 0.5
+    yy, xx = np.meshgrid(t, t, indexing='ij')
+    win = _sample(a, yy, xx)
+    ramp_ = (np.arange(m) + 0.5) / m
+    for axis in (1, 0):
+        head = np.take(win, np.arange(m), axis)
+        tail = np.take(win, np.arange(S, S + m), axis)
+        shape = [1] * win.ndim
+        shape[axis] = m
+        r = ramp_.reshape(shape)
+        blend = tail * (1 - r) + head * r
+        win = np.concatenate([blend, np.take(win, np.arange(m, S + m), axis)], axis)
+        win = np.take(win, np.arange(S), axis) if win.shape[axis] > S else win
+    return win[:S, :S]
+
+
+def grade(col, target, chroma=1.0, light=1.0):
+    """The scan's colours moved to the material's mean in OKLab: lightness spread kept in proportion (times `light`), hue spread times `chroma`."""
+    lab = srgb_to_oklab(np.clip(col, 0.0, 1.0))
+    mean = lab.reshape(-1, 3).mean(0)
+    tgt = srgb_to_oklab(np.asarray(target, float))
+    k = np.clip(tgt[0] / max(mean[0], 1e-3), 0.6, 1.6) * light
+    out = np.stack([tgt[0] + (lab[..., 0] - mean[0]) * k,
+                    tgt[1] + (lab[..., 1] - mean[1]) * chroma,
+                    tgt[2] + (lab[..., 2] - mean[2]) * chroma], -1)
+    return oklab_to_srgb(out)
+
+
+def remap_height(d, target):
+    """The displacement's 1st / 50th / 99th percentiles moved to `target` (piecewise linear), 0..1."""
+    p1, p50, p99 = np.percentile(d, [1, 50, 99])
+    t1, t50, t99 = target
+    lo = t50 - (p50 - d) / max(p50 - p1, 1e-6) * (t50 - t1)
+    hi = t50 + (d - p50) / max(p99 - p50, 1e-6) * (t99 - t50)
+    return np.clip(np.where(d < p50, lo, hi), 0.0, 1.0)
+
+
+def embers(c, h, col):
+    """Lava crust keeps the drawn one's glow: a few of the deepest cracks show dull red along part of their length."""
+    P = c.pal
+    deep = smoothstep(0.16, 0.02, h)
+    where = smoothstep(0.25, 0.85, noise(c.rng('glow_along'), 60, 2)) * smoothstep(0.0, 0.6, noise(c.rng('glow_where'), 140, 2))
+    g = blur(deep * where, 1.2)
+    col = mix(col, P['ember'], np.clip(0.9 * g, 0, 1))
+    col = mix(col, P['glow'], np.clip(1.4 * g - 0.35, 0, 1))
+    return h, col
+
+
+POSTS = {'embers': embers}
+
+
+def photographed(c):
+    """A material from its scan (PHOTO): (height 0..1, colour sRGB 0..1), both S x S and periodic."""
+    o = PHOTO[c.name]
+    fc, fd = photo_files(o['src'])
+    if not (os.path.exists(fc) and os.path.exists(fd)):
+        sys.exit(f'{c.name}: {o["src"]} is not in the asset cache ({PHOTO_CACHE}); run tools/envassets/fetch.py first')
+    colour = np.asarray(Image.open(fc).convert('RGB'), np.float64) / 255.0
+    disp = np.asarray(Image.open(fd).convert('L'), np.float64) / 255.0
+    lay = (lambda a: lay_window(a, o['crop'])) if 'crop' in o else (lambda a: lay_periodic(a, o['n']))
+    col = grade(lay(colour), c.mean, o.get('chroma', 1.0), o.get('light', 1.0))
+    if o['h'] == 'drawn':
+        h, drawn_col = BUILDERS[c.name](c)
+        if o.get('drawn'):
+            col = mix(col, drawn_col, o['drawn'])
+    else:
+        h = remap_height(lay(disp), o['h'])
+    if o.get('post'):
+        h, col = POSTS[o['post']](c, h, col)
+    return h, col
+
+
+# ============================================================================================================
 # Finishing and checks
 # ============================================================================================================
 def match_mean(col, target):
@@ -1470,14 +1668,14 @@ def finish(c, height, colour, even=0.6):
 def seam(img):
     """
     The step across the wrap edge against the steps between neighbouring columns / rows inside the picture.
-    Returns, for x then y: (wrap step / mean inner step, wrap step / largest inner step). Each step is the
-    mean absolute difference along one seam line.
+    Returns, for x then y: (wrap step / mean inner step, wrap step / largest inner step, wrap step in levels).
+    Each step is the mean absolute difference along one seam line.
     """
     f = img.astype(float).reshape(S, S, -1)
     out = []
     for axis in (1, 0):
         steps = np.abs(f - np.roll(f, 1, axis)).mean(axis=(1 - axis, 2))    # steps[0] is the wrap edge
-        out.append((steps[0] / steps[1:].mean(), steps[0] / steps[1:].max()))
+        out.append((steps[0] / steps[1:].mean(), steps[0] / steps[1:].max(), steps[0]))
     return out
 
 
@@ -1518,9 +1716,10 @@ def tiled(a, cell):
 
 def contact_sheet(tex, key, path, cell=128):
     """Every material tiled 3 x 3 with its name: 4 panels a row."""
-    pad, bar, n = 8, 24, 4
+    pad, bar, n = 8, 24, 6
     w = cell * 3
-    sheet = Image.new('RGB', (n * (w + pad) + pad, n * (w + bar + pad) + pad), (24, 24, 28))
+    rows = -(-len(MATERIALS) // n)
+    sheet = Image.new('RGB', (n * (w + pad) + pad, rows * (w + bar + pad) + pad), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
     for i, name, _ in MATERIALS:
         if i not in tex:
@@ -1597,7 +1796,9 @@ def report(tex, decoded=None):
         bad = []
         if worst > MEAN_TOLERANCE:
             bad.append('MEAN')
-        if max(sc[0][1], sc[1][1], sh[0][1], sh[1][1]) > 1.0:
+        # a seam: the wrap edge steps more than any line inside does (SEAM_MARGIN), and by more than SEAM_FLOOR
+        # levels (below that the codec's own noise on a very smooth picture is all there is to see)
+        if any(q[1] > SEAM_MARGIN and q[2] > SEAM_FLOOR for q in (sc[0], sc[1], sh[0], sh[1])):
             bad.append('SEAM')
         ok = ok and not bad
         print(f'{i:>2} {name:<11}{str(tuple(mean)):>14}{"(%.1f, %.1f, %.1f)" % tuple(got):>20}{worst * 100:>6.1f}%{broad_contrast(colour) * 100:>6.1f}%'
@@ -1624,8 +1825,12 @@ def main():
             continue
         t0 = time.time()
         c = Ctx(i, name, mean)
-        height, colour = BUILDERS[name](c)
-        tex[i] = finish(c, height, colour)
+        if name in PHOTO:
+            height, colour = photographed(c)
+            tex[i] = finish(c, height, colour, PHOTO[name].get('even', PHOTO_EVEN))
+        else:
+            height, colour = BUILDERS[name](c)
+            tex[i] = finish(c, height, colour)
         print(f'{i:>2} {name:<13}{time.time() - t0:5.1f} s   mean correction (power per channel) {tex[i]["gamma"][0]:.2f} {tex[i]["gamma"][1]:.2f} {tex[i]["gamma"][2]:.2f}')
     print(f'rendered {len(tex)} materials in {time.time() - t_start:.1f} s')
 

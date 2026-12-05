@@ -5,7 +5,8 @@
  *
  * It is assembled from the island's data (worldData.js) and its own modules: the ground rules (ground.js), the
  * streamed terrain (terrainTiles.js, terrainMaterial.js), the air and light (atmosphere.js), the sea, the fresh
- * water and the lava (water.js), what grows and lies on it (props.js), what is built on it (structures.js).
+ * water and the lava (water.js), what grows and lies on it (props.js), what is built on it (structures.js), and
+ * the day and night (daynight.js: the clock, the sun and the moon; horizon.js: the island's shadows wherever they are).
  * Nothing here knows about a fight: main.js decides what happens on the island.
  */
 import * as THREE from 'three';
@@ -19,6 +20,9 @@ import { sampleChannel } from './heightfield.js';
 import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
 import { createStructures } from './structures.js';
+import { createHorizon, horizonFallback } from './horizon.js';
+import { createDay } from './daynight.js';
+import { setGrade, clearGrade } from './nightGrade.js';
 
 const TAU = Math.PI * 2;
 
@@ -26,9 +30,11 @@ const TAU = Math.PI * 2;
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
  * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number,
- *   props?:Uint8Array, kits?:Object<string, Uint8Array>}} [assets]
- *   surface: the island's far-view colour and baked shade (surface.png); layers: the ground materials' textures
- *   (ground.webp); props and kits: what stands on the island and the models it is made of
+ *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
+ *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
+ *   textures (ground.webp); props and kits: what stands on the island and the models it is made of; flora: the
+ *   flora kit's pictures (loader.js floraTextures); storage: where the hour is kept between visits (the journey's:
+ *   localStorage), none to start at the configured hour
  */
 export function buildMataNui(world, cfg, assets = {}) {
   const meta = world.meta, g = world.grid;
@@ -61,43 +67,43 @@ export function buildMataNui(world, cfg, assets = {}) {
   // where a cave's mouth opens, the ground is cut away (the sites' `holes`)
   const holes = [];
   for (const st of (meta.structures && meta.structures.sites) || []) for (const q of st.holes || []) holes.push(q);
-  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, canopy, holes });
+  // the day and night: the clock, and the island's horizon toward wherever its light is (the shadows of the
+  // mountains and of what is built, for the ground, what grows, the villages and the water alike)
+  const dn = cfg.daynight;
+  const day = dn ? createDay(dn, assets.storage || null) : null;
+  // the night grade's tint (linear) and how strongly the fighters reflect their daytime reflection maps now
+  const gradeTint = dn && dn.grade ? new THREE.Color().setHex(dn.grade.tint, THREE.SRGBColorSpace).toArray() : [1, 1, 1];
+  let reflect = 1;
+  const horizon = (dn && createHorizon(world, dn.horizon)) || horizonFallback();
+  if (day) horizon.setLight(day.state.lightAz, day.state.lightEl);
+  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, canopy, holes, horizon });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
   group.add(tiles.group);
-  const atmosphere = createAtmosphere({ sun: meta.sun, regions: world.regions.order, cfg: cfg.atmosphere });
+  const atmosphere = createAtmosphere({ sun: meta.sun, regions: world.regions.order, cfg: cfg.atmosphere, day, sky: dn && dn.sky });
   group.add(atmosphere.group);
-  const water = createWater({ world, surface, cfg: cfg.water });
+  const water = createWater({ world, surface, cfg: cfg.water, horizon });
   group.add(water.group);
   // the kits' models: what stands on the ground is made of them (a kit is read when something first asks for it)
   const kitCache = new Map();
   const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
-  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures, water: water.textures }) : null;
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
-    // the light of a place, as the scene's own lights would give it there (what is lit once, far away, matches what is lit live)
-    const airW = world.regions.order.map(() => 0), airOut = {};
-    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-    const air = (x, z) => {
-      world.regionWeights(x, z, airW);
-      const a = atmosphere.airAt(airW, airOut);
-      return { sun: a.sun.map((v) => lin(v) * a.sunPower / Math.PI), sky: a.skyLight.map((v) => lin(v) * a.ambientPower / Math.PI), ground: a.groundLight.map((v) => lin(v) * a.ambientPower / Math.PI) };
-    };
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : () => 0;
-    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun: meta.sun, cfg: cfg.props,
-      air, canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half });
+    const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
+    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun, cfg: cfg.props,
+      canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null });
     group.add(props.group);
   }
 
   // --- state that follows the viewer ---
   const focus = new THREE.Vector3();
   const weights = world.regions.order.map(() => 0);
-  const shadeChannel = world.regions.order.length;            // the coarse baked shade rides with the region weights
-  const hasShade = world.regions.bytes.length >= (shadeChannel + 1) * world.regions.grid.nx * world.regions.grid.nz;
   const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
   /** No lava, and no water deeper than a body wades, within `cfg.safeClear` m of (x, z): a place to be put back on. */
   const dryAround = (x, z, y) => {
@@ -135,12 +141,18 @@ export function buildMataNui(world, cfg, assets = {}) {
   }
 
   function update(dt, at, snap = false) {
+    // the clock runs (a jump of it is a snap: the light is taken at once), and the horizon faces its light
+    if (day) {
+      day.update(dt);
+      if (day.takeSnap()) snap = true;
+      horizon.setLight(day.state.lightAz, day.state.lightEl);
+    }
     focus.set(at.x, at.y ?? ground.terrain(at.x, at.z), at.z);
     ground.focusY = focus.y;
     ground.dt = dt || 1 / 60;
     tiles.update(focus.x, focus.z, snap ? 1e9 : cfg.terrain.budgetMs);
     world.regionWeights(focus.x, focus.z, weights);
-    const shade = hasShade ? sampleChannel(world.regions.bytes, world.regions.grid, shadeChannel, focus.x, focus.z) : 1;
+    const shade = horizon.visAt(focus.x, focus.z);                // (the viewer behind a mountain from the light: in its shadow)
     // under the ground: how far from daylight the viewer's cave floor says he is, and the lamps' light where he stands
     const cave = ground.caveAt(focus.x, focus.z, focus.y);
     atmosphere.update(dt, focus, weights, shade, cave ? cave.dark : 0, snap, cave && structures ? structures.lightAt(focus.x, focus.y + camera.eye, focus.z) : 0);
@@ -152,11 +164,17 @@ export function buildMataNui(world, cfg, assets = {}) {
       if (props) props.group.visible = !deep;
     }
     under.cave = cave;
+    // the night grade: as far as the hour says, and nothing under the ground (Onu-Koro keeps its own light)
+    if (day) {
+      const look = day.state.look, open = 1 - atmosphere.dark;
+      setGrade(look.grade * open, look.lift * open, dn.grade.keep, gradeTint);
+      reflect = 1 + (look.reflect - 1) * open;
+    }
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
-    if (props) props.update(dt, focus, atmosphere.sunCompensation, snap);
+    if (props) props.update(dt, focus, atmosphere.sunCompensation, snap, atmosphere.lighting);
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
-    if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5));
+    if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {
@@ -171,15 +189,24 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures,
+    world, ground, tiles, atmosphere, water, material, props, structures, horizon,
+    /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
+    day,
+    /**
+     * The sky's controls (the developer's keys, the pictures): `setHour(h, snap)` sets the clock (snap: the light at
+     * once, default), `hour` reads it; null without a day.
+     */
+    sky: day ? { get hour() { return day.hour; }, setHour: (h, snap = true) => day.setHour(h, snap), get phase() { return day.state.phase; } } : null,
     clip: cfg.clip,
     env: cfg.env,
     get start() { return start(); },
     showcase: null,
+    /** How strongly the fighters reflect their reflection maps now (made from daytime skies): 1 by day, less at night. */
+    get reflect() { return reflect; },
     activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
     beforeRender(camera) { if (props && !under.deep) props.view(camera); },
-    deactivate() { group.visible = false; },
+    deactivate() { group.visible = false; clearGrade(); reflect = 1; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
     groundHeight: (x, z, y) => ground.height(x, z, y),
@@ -292,7 +319,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { tiles.dispose(); water.dispose(); atmosphere.dispose(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

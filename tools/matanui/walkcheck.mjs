@@ -36,7 +36,7 @@ const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : resolve(here, '
 
 const meta = JSON.parse(readFileSync(`${dir}/island.json`, 'utf8'));
 const file = (name) => new Uint8Array(readFileSync(`${dir}/${name}.bin`));
-const world = decodeWorld(meta, { height: file('height'), mat: file('mat'), fluid: file('fluid'), fluidh: file('fluidh'), regions: file('regions') });
+const world = decodeWorld(meta, { height: file('height'), mat: file('mat'), fluid: file('fluid'), fluidh: file('fluidh'), regions: file('regions'), sky: file('sky') });
 const cfg = CONFIG.matanui.ground;
 const ground = new Ground(world, cfg);
 for (const s of meta.structures.sites) {

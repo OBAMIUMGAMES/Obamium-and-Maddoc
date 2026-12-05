@@ -39,6 +39,15 @@
 //   le-wahi-vines   the vine ladder takes him up onto a Le-Koro platform
 //   onu-koro-ladder a ladder of the mine takes him up to the terrace above - also when he has walked on in under the
 //                   leaning ladder up to the wall it rests on (CLIMB still lit there)
+// (po-wahi-*, ko-wahi-wall and le-wahi-wall use the old trial courses: the developer's test area, turned on here with
+// CONFIG.traversal.network.testCourses before the island loads - never in normal play.)
+// THE PERMANENT NETWORK (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md) - `--only=network`
+//   network-route-<id>  a sample of every region's routes (its first, and a two-tier one or an outcrop where it has
+//                       one): CLIMB lit before the face; up it (and up the second tier from the resting shelf), onto
+//                       the top at its mantle destination's height
+//   network-vault-<id>  every region's first vaultable obstacle (and one trunk): VAULT lit walking at it, carried over
+//                       it onto the ground beyond - from the side its validation found for this fighter
+//   network-debug       the debug view at a route: its climbing volume, anchors and the vault boxes near
 //
 // Each check prints one line: its name, what should happen, PASS or FAIL, its numbers. With --shots=DIR a picture of
 // each place (and of each HUD) is saved there as <fighter>-<check>-<moment>.png. Exit code 1 on any FAIL.
@@ -74,7 +83,8 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
   page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 600)}`));
   await page.goto('file://' + dist + '/index.html');
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
-  const entered = await page.evaluate(async (f) => { const g = window.__game; g.manual = true; return g.enterWorld(f, 'ta_beach'); }, fighter);
+  // (the old trial courses: the developer's test area, for the po-wahi-*, ko-wahi-wall and le-wahi-wall checks)
+  const entered = await page.evaluate(async (f) => { const g = window.__game; g.manual = true; g.CONFIG.traversal.network.testCourses = true; return g.enterWorld(f, 'ta_beach'); }, fighter);
   console.log(JSON.stringify({ build: dist, fighter, size: `${w}x${h}`, entered }));
   if (!entered) { console.log(problems.join('\n')); await browser.close(); process.exit(1); }
 
@@ -151,7 +161,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
   const P = CFG.prof, T = CFG.T;
 
   const results = [];
-  const want = (name) => !only || only.includes(name);
+  const want = (name) => !only || only.includes(name) || (name.startsWith('network') && only.includes('network'));
   const report = (name, what, pass, numbers) => {
     results.push({ name, pass });
     console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}: ${what} - ${numbers}`);
@@ -573,6 +583,79 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
   };
   if (want('le-wahi-vines')) await ladder('le-wahi-vines', 'le_vines', 'le_vines', 'the vine ladder takes him up onto a Le-Koro platform');
   if (want('onu-koro-ladder')) await ladder('onu-koro-ladder', 'onu_ladder', 'onu_koro:ladder0', 'a ladder of the mine takes him up to the terrace above, CLIMB lit also from right under it at the wall', true);
+
+  // ================================================================ THE PERMANENT NETWORK
+  const NET = await page.evaluate(() => {
+    const R = window.__game.trav.routes;
+    return { routes: R && R.info ? [...R.info.values()] : [], vaults: R ? R.vaults.filter((v) => v.validation).map((v) => ({ id: v.id, region: v.region, look: v.look })) : [] };
+  });
+  const REGIONS = ['ta', 'ga', 'po', 'le', 'ko', 'onu', 'kini'];
+  const sampleRoutes = [], sampleVaults = [];
+  for (const r of REGIONS) {
+    const rs = NET.routes.filter((q) => q.region === r).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (rs[0]) sampleRoutes.push(rs[0]);
+    const other = rs.find((q) => q !== rs[0] && (q.tiers > 1 || q.form === 'outcrop'));
+    if (other) sampleRoutes.push(other);
+    const vs = NET.vaults.filter((q) => q.region === r).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (vs[0]) sampleVaults.push(vs[0]);
+  }
+  const trunk = NET.vaults.find((q) => (q.look === 'log' || q.look === 'driftwood') && !sampleVaults.includes(q));
+  if (trunk) sampleVaults.push(trunk);
+  const toTop = 's.mode === "ground" && s.onGround && p.trav.t > 0.2';
+  for (const info of sampleRoutes) {
+    const name = `network-route-${info.id}`;
+    if (!want(name)) continue;
+    await fresh();
+    const ok = await tv.put(info.id);
+    const s0 = await tv.state();
+    const walk = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.climb' });
+    const up = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { climb: true } });
+    await shot(name, 'climbing');
+    let top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
+    const modes = [...top.state.trail];
+    let lit2 = { stopped: true };
+    if (info.tiers > 1 && top.stopped) {
+      await shot(name, 'shelf');
+      lit2 = await tv.run({ frames: 300, stick: 0.5, aim: s0.facing, until: 's.avail.climb' });
+      await tv.run({ frames: 60, stick: 1, aim: s0.facing, press: { climb: true } });
+      top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
+      modes.push('|', ...top.state.trail);
+    }
+    await shot(name, 'top');
+    const last = await tv.route('ledges', `${info.id}_t${info.tiers}:ledge`);
+    report(name, `${info.name} (${info.purpose}, ${info.form}, ${info.tiers} tier${info.tiers > 1 ? 's' : ''}): CLIMB lit before its face; up ${info.tiers > 1 ? 'both tiers' : 'it'} onto its top`,
+      ok && !!last && walk.stopped && lit2.stopped && top.stopped && Math.abs(top.state.pos.y - last.y) < ON_TOP && !up.weaponOut && !top.weaponOut,
+      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${modes.join('>')}; on top at y ${f2(top.state.pos.y)} (its ledge ${f2(last && last.y)}, ${f2(info.h)} m up)`);
+  }
+  for (const v of sampleVaults) {
+    const name = `network-vault-${v.id}`;
+    if (!want(name)) continue;
+    await fresh();
+    const box = await tv.route('vaults', v.id);
+    const mine = box && box.validation && box.validation.fighters[fighter];
+    const side = mine && !mine.front && mine.back ? -1 : 1;
+    const nx = Math.sin(box.yaw) * side, nz = Math.cos(box.yaw) * side, back = box.d / 2 + 4;
+    const ok = await tv.stand(box.x + nx * back, box.z + nz * back, Math.atan2(-nx, -nz));
+    const s0 = await tv.state();
+    const lit = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.vault' });
+    const go = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { vault: true }, chunk: 2, until: 's.mode === "vault"' });
+    await shot(name, 'vaulting');
+    const land = await tv.run({ frames: 240, stick: 1, aim: s0.facing, chunk: 2, until: `p.trav.dbg.trail.includes('vault') && s.mode === 'ground' && s.onGround` });
+    const past = (land.state.pos.x - box.x) * -nx + (land.state.pos.z - box.z) * -nz;
+    report(name, `${v.id} (${box.look}, ${f2(box.h)} m high, ${f2(box.d)} m deep): VAULT lit walking at it; carried over it onto the ground beyond`,
+      ok && lit.stopped && go.stopped && land.stopped && past > box.d / 2 && Math.abs(land.state.pos.y - box.base) < 1.0,
+      `VAULT ${lit.stopped ? 'lit' : 'never lit'}; ${land.state.plan}: ${trailOf(land)}; ${f2(past)} m past its middle at y ${f2(land.state.pos.y)} (its foot ${f2(box.base)})`);
+  }
+  if (want('network-debug') && shots && sampleRoutes.length) {
+    const r = sampleRoutes.find((q) => q.tiers > 1) || sampleRoutes[0];
+    await tv.put(r.id);
+    await page.evaluate(() => { window.__game.trav.debug(true); window.__game.step(2); });
+    await shot('network-debug', r.id);
+    const tour = await page.evaluate(() => { const g = window.__game; const L = g.trav.routeList(); const ok = g.trav.teleport(L[L.length - 1].id); g.step(2); return { n: L.length, ok, id: L[L.length - 1].id }; });
+    await shot('network-debug', `tour-${tour.id}`);
+    await page.evaluate(() => { window.__game.trav.debug(false); window.__game.step(1); });
+    report('network-debug', 'the debug view draws the network near him; the route list teleports', tour.ok && tour.n > 0, `${tour.n} entries in the route list; teleported to ${tour.id}`);
+  }
 
   // ---- the page itself ----
   const pageOk = problems.length === 0;

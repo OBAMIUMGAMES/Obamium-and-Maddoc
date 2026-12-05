@@ -38,14 +38,20 @@
  *
  * Materials, by the kit part's material name: `stone` (the ground's own rock texture, from the side it is seen;
  * its upward faces take the colour of the ground it lies on: snow, sand, moss), `bark` (its own colour with a
- * ground texture's grain), `paint` (its own colour), `leaf` (its own colour, two-sided, moved by the wind).
- * All take the island's baked shadow: the ground's own (with the trees' shade) low down, the open sky's above.
+ * ground texture's grain), `paint` (its own colour), `leaf` (its own colour, two-sided, moved by the wind), and the
+ * flora kit's two (tools/envassets/flora_kit.py; the environment overhaul): `card` (alpha-cut leaf cards from real
+ * plant pictures in the foliage atlas, two-sided, moved by the wind, lit by the crown's own normals; their alpha is
+ * held up as the atlas's mip levels thin it, so that a crown does not melt away with distance) and `scanbark`
+ * (scanned bark from the bark sheet - its cell by TEXCOORD_1 - with its relief as a normal map and its crevices'
+ * occlusion). The merged rings draw cards from the same atlas, alpha-cut, and scanned bark in its cell's mean colour.
+ * All are shaded by the canopy low down (none in the crowns) and everywhere by the island's horizon toward the sun or
+ * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt } from './propsData.js';
-import { sampleChannel } from './heightfield.js';
+import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
-const KINDS = ['stone', 'bark', 'paint', 'leaf'];
+const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark'];
 
 // the crossfade (propsData.js fadeT, fadeShare): how far across the edge e a thing d m away is, and the dither that
 // shows a representation where its pixel's value n lies in [t(out edge), t(in edge)). The value is interleaved
@@ -76,12 +82,19 @@ varying vec3 vObj;
 varying vec3 vObjN;
 varying vec2 vPUv;
 varying vec2 vWXZ;
+#ifdef MN_SCANBARK
+attribute vec2 aCell;        // the bark sheet's cell (x)
+varying float vCell;
+#endif
 `;
 const VERT_MAIN = /* glsl */`
 vCol = aCol; vLook = aLook; vPUv = uv;
+#ifdef MN_SCANBARK
+vCell = aCell.x;
+#endif
 vObj = position * length(instanceMatrix[0].xyz);     // metres on the model, whatever its size
 vObjN = normal;
-#ifdef MN_LEAF
+#if defined(MN_LEAF) || defined(MN_CARD)
 {
   float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.29;
   transformed.xz += vec2(sin(uTime * 1.3 + ph + position.y * 0.3), cos(uTime * 1.1 + ph * 1.3 + position.y * 0.27)) * (uSway * aCol.a);
@@ -99,10 +112,15 @@ uniform sampler2D tSurface;
 uniform vec4 uSurf;
 uniform vec2 uSurfHalf;
 uniform vec3 uMean[MN_LAYERS];
-uniform sampler2D tOpen;
-uniform vec4 uOpen;
 uniform float uTile, uCap, uSunComp, uFill;
+${HORIZON_GLSL}
 uniform vec2 uLeafHue, uCrown;
+uniform sampler2D tFoliage, tBarkC, tBarkN;
+uniform vec2 uFlora;         // the foliage atlas's width (px); how much a card's alpha is raised per mip level
+uniform vec4 uBark;          // the bark sheet: cells across, cells down, a cell's margin (0..1 of it), the relief's strength
+#ifdef MN_SCANBARK
+varying float vCell;
+#endif
 varying vec4 vCol;
 varying vec4 vLook;
 varying vec3 vObj;
@@ -124,15 +142,50 @@ vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
 #elif defined(MN_LEAF)
   float mnHue = vLook.y / 15.0 - 0.5;                    // (each plant a little warmer or cooler than its kind)
   vec3 mnC = mnOwn * vec3(1.0 + uLeafHue.x * mnHue, 1.0, 1.0 - uLeafHue.y * mnHue);
+#elif defined(MN_CARD)
+  vec4 mnA = texture2D(tFoliage, vPUv);
+  {
+    // (a card's alpha is averaged away in the atlas's smaller mip levels: raise it with the level, or a crown thins out)
+    vec2 mnTs = vPUv * uFlora.x;
+    float mnLod = max(0.0, 0.5 * log2(max(dot(dFdx(mnTs), dFdx(mnTs)), dot(dFdy(mnTs), dFdy(mnTs)))));
+    if (mnA.a * (1.0 + mnLod * uFlora.y) < 0.5) discard;
+  }
+  float mnHue = vLook.y / 15.0 - 0.5;
+  vec3 mnC = mnA.rgb * mnOwn * vec3(1.0 + uLeafHue.x * mnHue, 1.0, 1.0 - uLeafHue.y * mnHue);
+#elif defined(MN_SCANBARK)
+  // its cell of the sheet; a tiling cell repeats (its edges kept a margin in from the next cell's)
+  float mnCi = floor(vCell + 0.5);
+  vec2 mnBuv = (vec2(mod(mnCi, uBark.x), floor(mnCi / uBark.x)) + clamp(fract(vPUv), uBark.z, 1.0 - uBark.z)) / uBark.xy;
+  vec2 mnBdx = dFdx(vPUv) / uBark.xy, mnBdy = dFdy(vPUv) / uBark.xy;
+  vec3 mnBarkN = textureGrad(tBarkN, mnBuv, mnBdx, mnBdy).rgb;   // the relief's normal (xy) and the crevices' occlusion (z)
+  vec3 mnC = textureGrad(tBarkC, mnBuv, mnBdx, mnBdy).rgb * mnOwn * (0.35 + 0.65 * mnBarkN.z);
 #else
   vec3 mnC = mnOwn;
 #endif
 diffuseColor.rgb = mnC * vLook.z;
 `;
+const FRAG_NORMAL = /* glsl */`
+#ifdef MN_SCANBARK
+{
+  // the tangent frame from the screen-space change of the position and the bark's coordinates (no tangents stored)
+  vec3 mnQ0 = dFdx(-vViewPosition), mnQ1 = dFdy(-vViewPosition);
+  vec2 mnS0 = dFdx(vPUv), mnS1 = dFdy(vPUv);
+  vec3 mnQ1p = cross(mnQ1, normal), mnQ0p = cross(normal, mnQ0);
+  vec3 mnT = mnQ1p * mnS0.x + mnQ0p * mnS1.x, mnB = mnQ1p * mnS0.y + mnQ0p * mnS1.y;
+  float mnDet = max(dot(mnT, mnT), dot(mnB, mnB));
+  float mnSc = mnDet == 0.0 ? 0.0 : inversesqrt(mnDet);
+  vec2 mnXY = (mnBarkN.xy * 2.0 - 1.0) * uBark.w;
+  normal = normalize(mat3(mnT * mnSc, mnB * mnSc, normal) * vec3(mnXY, sqrt(max(0.0, 1.0 - dot(mnXY, mnXY)))));
+}
+#endif
+#ifdef MN_CARD
+normal = normalize(vNormal);     // (a card is lit by its crown's normal from either side: no flip for its back)
+#endif
+`;
 const FRAG_LIGHT = /* glsl */`
 {
-  // low down: the ground's own shade (the trees' included); up in the crowns: the open sky's
-  float mnShade = mix(texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf).a, texture2D(tOpen, (vWXZ - uOpen.xy) * uOpen.zw).r, smoothstep(uCrown.x, uCrown.y, vObj.y));
+  // low down: the canopy's shade (the trees' own included); up in the crowns: none. Everywhere: the island's horizon
+  float mnShade = mix(texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf).a, 1.0, smoothstep(uCrown.x, uCrown.y, vObj.y)) * mnSky(vWXZ);
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
@@ -141,7 +194,7 @@ const FRAG_LIGHT = /* glsl */`
 
 /** The material of one kind of kit part (shared uniforms: the ground's textures, the baked shadow, the wind). */
 function propMaterial(kind, U, layerCount) {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: kind === 'leaf' ? THREE.DoubleSide : THREE.FrontSide });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: kind === 'leaf' || kind === 'card' ? THREE.DoubleSide : THREE.FrontSide });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n`;
@@ -152,9 +205,10 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`)
       .replace('#include <map_fragment>', FRAG_COLOR)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-3-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-5-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -165,12 +219,13 @@ function propMaterial(kind, U, layerCount) {
  */
 function propDepthMaterial(kind, U) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  if (kind === 'card') { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTime: U.uTime, uSway: U.uSway, uBand: U.uBand, uEye: U.uEye });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec4 aCol;\nattribute vec2 aFade;\nuniform float uTime, uSway;\nvarying vec2 vFade;\n${FADE_T}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        #ifdef MN_LEAF
+        #if defined(MN_LEAF) || defined(MN_CARD)
         {
           float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.29;
           transformed.xz += vec2(sin(uTime * 1.3 + ph + position.y * 0.3), cos(uTime * 1.1 + ph * 1.3 + position.y * 0.27)) * (uSway * aCol.a);
@@ -184,34 +239,58 @@ function propDepthMaterial(kind, U) {
       .replace('#include <common>', '#include <common>\nvarying vec2 vFade;')
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-depth-3-${kind}`;
+  mat.customProgramCacheKey = () => `matanui-prop-depth-4-${kind}`;
   return mat;
 }
 
 /**
- * A merged ring's material: colours as given (lit when the block was built). Every vertex carries its thing's foot
- * (`aThing.xy`: its offset from the vertex, quarter metres about 128) and the ring's two edges for it (`aThing.zw`, in
- * `unit` m): the whole thing fades in and out together, by the same rule as the instances.
+ * A merged ring's material: each vertex carries its colour (sRGB) and how much of the light the canopy lets through
+ * there (alpha), and is lit on the GPU, per vertex, by the scene's lights as they are now (`L`: the light's direction
+ * and colour, the sky's and the ground's, linear times intensity; `uFarK` [ambient, light]) through the island's
+ * horizon - the same sums as the instances' shader, so the rings follow the day as everything else does. Every
+ * vertex also carries its thing's foot (`aThing.xy`: its offset from the vertex, quarter metres about 128) and the
+ * ring's two edges for it (`aThing.zw`, in `unit` m): the whole thing fades in and out together, by the same rule as
+ * the instances.
  */
-function ringMaterial(U, unit, side = THREE.FrontSide) {
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side });
+function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false) {
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: card ? THREE.DoubleSide : side });
+  if (card) { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; }
   const u = { uUnit: { value: unit } };
   mat.userData.uniforms = u;
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, u, { uBand: U.uBand, uEye: U.uEye });
+    Object.assign(shader.uniforms, U, L, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec4 aThing;\nuniform float uUnit;\nvarying vec2 vFade;\n${FADE_T}`)
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aThing;
+        uniform float uUnit, uSunComp, uFill;
+        uniform vec3 uLDir, uLSun, uLSky, uLGround;
+        uniform vec2 uFarK;
+        ${HORIZON_GLSL}
+        varying vec2 vFade;
+        varying vec3 vLit;
+        ${FADE_T}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         {
           float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - uEye.xz);
           vFade = vec2(mnFadeT(mnD, aThing.z * uUnit), mnFadeT(mnD, aThing.w * uUnit));
+          vec3 mnW = (modelMatrix * vec4(transformed, 1.0)).xyz, mnN = normalize(mat3(modelMatrix) * normal);
+          float mnS = color.a * mnSky(mnW.xz);
+          float mnL = max(dot(mnN, uLDir), 0.0) * uSunComp * (mnS + (1.0 - mnS) * uFill);
+          vLit = (uLSun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uFarK.x) * RECIPROCAL_PI;
         }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vFade;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFade;\nvarying vec3 vLit;')
       .replace('#include <color_fragment>', `${FADE_DISCARD}
-        diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2));`);
+        diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2)) * vLit;
+        #ifdef USE_MAP
+        {
+          vec2 mnTs = vMapUv * uFlora.x;
+          diffuseColor.a *= 1.0 + uFlora.y * max(0.0, 0.5 * log2(max(dot(dFdx(mnTs), dFdx(mnTs)), dot(dFdy(mnTs), dFdy(mnTs)))));
+        }
+        #endif`);
+    if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-3-${side}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-5-${side}-${card}`;
   return mat;
 }
 
@@ -228,25 +307,35 @@ function openEdges(part) {
   return n;
 }
 
+/** One grey texel for each of the flora kit's pictures (a build without them still draws, plainly). */
+function floraFallback() {
+  const texel = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
+  return { atlas: texel(128, 140, 100, 255), barkC: texel(110, 96, 80, 255), barkN: texel(128, 128, 255, 255), bark: null };
+}
+
+/** How far the light may turn (the cosine of the angle) before what throws a shadow is chosen again. */
+const LIGHT_TURN = Math.cos(2 * Math.PI / 180);
+
 const srgbToLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /**
  * @param {object} o
- * @param {object} o.world decodeWorld()'s result (its coarse baked shade lights the merged rings and the crowns)
+ * @param {object} o.world decodeWorld()'s result
  * @param {object} o.store parseProps()'s result
  * @param {Map<string, object>} o.kits kit name -> parseKit()'s result
  * @param {import('./ground.js').Ground} o.ground heights; it is given the solid things as obstacles
  * @param {THREE.DataArrayTexture} o.layers the ground materials' textures
  * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
- * @param {THREE.Texture} o.surface the island's far-view colour and baked shadow (surface.png)
- * @param {number[]} o.sun unit vector toward the sun
- * @param {(x:number, z:number) => {sun:number[], sky:number[], ground:number[]}} o.air the light of a place: what the
- *   scene's sun and its sky and ground light give a white surface there (linear), so that what is lit once matches
- *   what is lit live
+ * @param {THREE.Texture} o.surface the island's far-view colour and the canopy's shade (surface.png)
+ * @param {number[]} o.sun unit vector toward the light at first (update() is given it as it moves)
+ * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js): the mountains' shadows, wherever the light is
  * @param {(x:number, z:number) => number} o.canopyAt how much of the sky the trees close there (0..1)
  * @param {number} o.canopyShade how much of the sun the ground under closed canopy loses
  * @param {object} o.cfg CONFIG.matanui.props
+ * @param {{atlas:THREE.Texture, barkC:THREE.Texture, barkN:THREE.Texture, bark:object}} [o.flora] the flora kit's
+ *   pictures (matanui.js floraTextures): the foliage atlas, the bark sheet's colour and relief, its layout
+ *   (barkdetail.json). Without them its cards and bark draw from one grey texel.
  */
 export function createProps(o) {
   const { world, store, ground, cfg } = o;
@@ -259,20 +348,18 @@ export function createProps(o) {
   const rule = { fine: cfg.detail.fine, near: cfg.detail.near, mid: cfg.mid, far: cfg.far, reach: cfg.reach, plantReach: F.plantReach, unit: F.unit };
   const band = F.band;
 
-  // the open sky's shade (the island's baked shadow without the trees' own): what lights a crown from above
-  const rg = world.regions.grid, shadeChannel = world.regions.order.length;
-  const hasShade = world.regions.bytes.length > shadeChannel * rg.nx * rg.nz;
-  const openBytes = hasShade ? world.regions.bytes.subarray(shadeChannel * rg.nx * rg.nz, (shadeChannel + 1) * rg.nx * rg.nz) : new Uint8Array([255]);
-  const open = new THREE.DataTexture(new Uint8Array(openBytes), hasShade ? rg.nx : 1, hasShade ? rg.nz : 1, THREE.RedFormat);
-  open.magFilter = open.minFilter = THREE.LinearFilter;
-  open.needsUpdate = true;
-  const bakedAt = (x, z) => (hasShade ? sampleChannel(world.regions.bytes, rg, shadeChannel, x, z) : 1);
-
+  const sky = o.horizon || horizonFallback();
+  const flora = o.flora || floraFallback();
+  const barkCells = flora.bark ? flora.bark.cells : [];
+  const barkCols = flora.bark ? flora.bark.cols : 1, barkRows = flora.bark ? Math.ceil(flora.bark.count / flora.bark.cols) : 1;
   const U = {
-    tLayers: { value: o.layers }, tSurface: { value: o.surface }, tOpen: { value: open },
+    ...sky.uniforms,
+    tFoliage: { value: flora.atlas }, tBarkC: { value: flora.barkC }, tBarkN: { value: flora.barkN },
+    uFlora: { value: new THREE.Vector2(flora.atlas.image && flora.atlas.image.width ? flora.atlas.image.width : 1, cfg.cardMip) },
+    uBark: { value: new THREE.Vector4(barkCols, barkRows, cfg.barkMargin, cfg.barkRelief) },
+    tLayers: { value: o.layers }, tSurface: { value: o.surface },
     uSurf: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uSurfHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
-    uOpen: { value: new THREE.Vector4(rg.x0 - rg.cell / 2, rg.z0 - rg.cell / 2, 1 / (rg.nx * rg.cell), 1 / (rg.nz * rg.cell)) },
     uMean: { value: o.means.map((c) => new THREE.Vector3(c[0], c[1], c[2])) },
     uTile: { value: 1 / cfg.stoneTile }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill },
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
@@ -281,7 +368,10 @@ export function createProps(o) {
   };
   const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length)]));
   const depthMats = Object.fromEntries(KINDS.map((k) => [k, propDepthMaterial(k, U)]));
-  const stoneLayer = cfg.stoneOf.map(layerOf);
+  // a rock's stone: an index into the data's own list of stones (island.json props.stones); older data gave the
+  // ground material it lay on, read through cfg.stoneOf
+  const stoneNames = world.meta.props && world.meta.props.stones;
+  const stoneLayer = stoneNames ? stoneNames.map(layerOf) : cfg.stoneOf.map(layerOf);
   const cellsFor = (m) => Math.ceil(m / store.cell);
   const E = new Float32Array(5);                                    // (scratch: one thing's edges)
   const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out);
@@ -292,10 +382,12 @@ export function createProps(o) {
   // whichever way the camera faces, and the shadow pass draws only those
   function shadowCount() { this.userData.full = this.count; this.count = Math.min(this.count, this.userData.shadow); }
   function shadowDone() { this.count = this.userData.full; }
-  // the shadow camera's frame (atmosphere.js: it looks down the sun's direction at the viewer, `shadowHalf` m to
-  // either side): x across the sun, y up its view
+  // the shadow camera's frame (atmosphere.js: it looks down the light's direction at the viewer, `shadowHalf` m to
+  // either side): x across the light, y up its view. The light moves with the hour: the frame with it (aimShadow)
   const sz = new THREE.Vector3(o.sun[0], o.sun[1], o.sun[2]).normalize();
-  const sx = new THREE.Vector3(sz.z, 0, -sz.x).normalize(), sy = new THREE.Vector3().crossVectors(sz, sx);
+  const sx = new THREE.Vector3(), sy = new THREE.Vector3(), lastLight = new THREE.Vector3();
+  const aimShadow = (d) => { sz.copy(d).normalize(); sx.set(sz.z, 0, -sz.x).normalize(); sy.crossVectors(sz, sx); };
+  aimShadow(sz);
   const shadowHalf = o.shadowHalf || 0;
   /** Whether a thing (foot at x, y, z; `top` m tall, `r` m about its stem) can throw a shadow into the map about the viewer. */
   const castsInto = (x, y, z, top, r) => {
@@ -321,6 +413,7 @@ export function createProps(o) {
       geo.setAttribute('normal', new THREE.BufferAttribute(part.normal, 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(part.uv, 2));
       geo.setAttribute('aCol', new THREE.BufferAttribute(part.color, 4, true));
+      if (kindOfPart === 'scanbark') geo.setAttribute('aCell', new THREE.BufferAttribute(part.cell || new Float32Array(part.position.length / 3 * 2), 2));
       geo.setIndex(new THREE.BufferAttribute(part.index, 1));
       const look = new THREE.InstancedBufferAttribute(new Float32Array(caps[lod] * 4), 4);
       look.setUsage(THREE.DynamicDrawUsage);
@@ -356,7 +449,9 @@ export function createProps(o) {
       part, kind: KINDS.includes(part.material) ? part.material : 'paint',
       twoSided: (part.material === 'leaf' || part.material === 'paint') && openEdges(part) > 0,
     })));
-    return { def: m, kind, levels, coarse, top: ext.top, reach: ext.reach, span, barkLayer, crown: cn ? crown.map((c) => c / cn) : null, crownR: m.crown || 0 };
+    // (the flora kit's crowns: their cards take their colour from the atlas. A plant or a log closes no sky: no crown)
+    const own = m.crownRGB && m.crown > 0 ? m.crownRGB.map(srgbToLinear) : null;
+    return { def: m, kind, levels, coarse, top: ext.top, reach: ext.reach, span, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
   });
   // the near ring's radius: the furthest any instance can be wanted
   const nearMost = Math.max(0, ...models.map((m) => {
@@ -364,14 +459,20 @@ export function createProps(o) {
     const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5));
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
+  // ... and a small plant's: the cells beyond it are read without their plants (propsData.js forEachNear)
+  const plantMost = Math.max(0, ...models.map((m) => {
+    if (!m || m.kind !== KIND.PLANT) return 0;
+    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5));
+    return e[1] > 0 ? spare(e[1]) : 0;
+  }));
 
   const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, built: 0, buildMs: 0, lead: 0 };
 
-  /** The look of instance i: [texture layer, ground material or hue, shade] for a part of `kind`. */
+  /** The look of instance i: [texture layer, the layer whose mean colour caps a stone (a plant: its hue), shade] for a part of `kind`. */
   const lookOf = (i, kind, barkLayer, out) => {
     const hue = store.hue(i);
-    out[0] = kind === 'stone' ? stoneLayer[hue] : barkLayer;
-    out[1] = hue;
+    out[0] = kind === 'stone' ? stoneLayer[hue] ?? 0 : barkLayer;
+    out[1] = kind === 'stone' ? out[0] : hue;               // (a stone's cap takes its own stone's colour)
     out[2] = cfg.shade[0] + (cfg.shade[1] - cfg.shade[0]) * store.shade(i) / 15;
     return out;
   };
@@ -385,7 +486,8 @@ export function createProps(o) {
   // how far from the viewer a thing may stand and still shade the map's far edge (the sun at its height, the
   // tallest crown, the margin)
   const tallest = Math.max(0, ...models.map((m) => (m ? m.top * m.def.scale[1] : 0)));
-  const shadowReach = (shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest;
+  // (the light moves with the hour: worked out at each refill, for where it stands then)
+  const shadowReach = () => (shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest;
   /** Put instance i into the meshes of one level, with that level's two edges. */
   function put(lv, lod, i, x, z, s, ein, eout) {
     const a = store.yaw(i), c = Math.cos(a) * s, sn = Math.sin(a) * s, py = ground.terrain(x, z);
@@ -430,73 +532,79 @@ export function createProps(o) {
     // first those that can throw a shadow into the map about the viewer, in every direction: each mesh draws only
     // its first ones into the shadow map
     if (shadowHalf > 0) {
-      forEachNear(store, viewer.x, viewer.z, shadowReach, (i, dx, dz) => {
+      // (a plant further from the eye than any is drawn is not taken: those cells are read without theirs)
+      const plantsTo = plantMost + Math.hypot(viewer.x - x, viewer.z - z);
+      forEachNear(store, viewer.x, viewer.z, shadowReach(), (i, dx, dz) => {
         const m = models[store.model(i)];
         if (!m) return;
         const px = viewer.x + dx, pz = viewer.z + dz, s = store.size(i);
         if (castsInto(px, ground.terrain(px, pz), pz, m.top * s, m.reach * s)) take(i, px - x, pz - z, true);
-      });
+      }, plantsTo);
     }
     let shadows = 0;
     for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) { p.mesh.userData.shadow = p.mesh.count; shadows += p.mesh.count; }
-    forEachNear(store, x, z, nearMost, (i, dx, dz) => take(i, dx, dz, false));
+    forEachNear(store, x, z, nearMost, (i, dx, dz) => take(i, dx, dz, false), plantMost);
     for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) {
       p.mesh.visible = p.mesh.count > 0;
       if (p.mesh.count) { p.mesh.instanceMatrix.needsUpdate = true; p.look.needsUpdate = true; p.fade.needsUpdate = true; }
     }
     stats.near = n; stats.fine = fine; stats.shadows = shadows; stats.refills++;
     last.x = x; last.z = z; last.all = !see;
+    lastLight.copy(sz);
   }
 
   // ---- mid, far and horizon: one merged mesh per block of cells ----
-  const [ambientK, sunK] = cfg.farLight;
-  const light3 = [0, 0, 0];
-  const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  /**
-   * The light on a surface facing (nx, ny, nz), `up` m above the foot of a thing standing at (x, z), as the scene's
-   * lights give it (the same sums as the instances' shader): the sun through the island's baked shade (under trees
-   * the canopy's too, low down), what bounces into shade, the sky's and the ground's light by how far it faces up.
-   */
-  const lightOn = (A, open, under, up, nx, ny, nz, out) => {
-    const shade = under < open ? under + (open - under) * smooth(cfg.crown[0], cfg.crown[1], up) : open;
-    const sun = sunK * Math.max(0, nx * o.sun[0] + ny * o.sun[1] + nz * o.sun[2]) * (shade + (1 - shade) * cfg.fill), h = 0.5 + 0.5 * ny;
-    for (let ch = 0; ch < 3; ch++) out[ch] = A.sun[ch] * sun + ambientK * (A.ground[ch] + (A.sky[ch] - A.ground[ch]) * h);
-    return out;
+  // (lit on the GPU by the scene's lights as they are each frame: ringMaterial; `L` is what update() keeps current)
+  const L = {
+    uLDir: { value: sz.clone() }, uLSun: { value: new THREE.Color() }, uLSky: { value: new THREE.Color() }, uLGround: { value: new THREE.Color() },
+    uFarK: { value: new THREE.Vector2(cfg.farLight[0], cfg.farLight[1]) },
   };
+  const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  /** How much of the light the canopy lets through `up` m above the foot of a thing where the canopy shades `under` (0..1). */
+  const through = (under, up) => under + (1 - under) * smooth(cfg.crown[0], cfg.crown[1], up);
+  const toByte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
   /** A growing set of vertex arrays for one block's mesh. */
-  const makeBuffers = () => ({ pos: [], col: [], thing: [], idx: [] });
+  const makeBuffers = () => ({ pos: [], col: [], nrm: [], thing: [], idx: [], uv: [] });
+  // a scanned bark cell's mean colour (linear), for the merged rings: they draw it without its picture
+  const barkMean = barkCells.map((c) => c.meanRGB.map(srgbToLinear));
   /**
    * Merge instance p (model m, size s), at representation `rep` from its kit level `level`, into the buffers: placed,
-   * lit as it stands, each vertex carrying its foot and its two edges in `unit` m.
+   * coloured, with its normals and the canopy's shade where it stands; each vertex carrying its foot and its two
+   * edges in `unit` m.
    */
-  function mergeThing(B, p, m, s, level, rep, unit) {
+  function mergeThing(B0, p, m, s, level, rep, unit, BC = B0) {
     const parts = m.coarse[level] || m.coarse[0];
     if (!parts) return 0;
     const e = edgesOf(m, s);
     const ein = Math.round(e[rep - 1] / unit), eout = Math.round(e[rep] / unit);
     const x = store.x(p), z = store.z(p), y = ground.terrain(x, z), a = store.yaw(p), c = Math.cos(a), sn = Math.sin(a);
-    const A = o.air(x, z), open = bakedAt(x, z), under = open * (1 - o.canopyShade * o.canopyAt(x, z)), hue = store.hue(p) / 15 - 0.5;
+    const under = 1 - o.canopyShade * o.canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
     let tris = 0;
     for (const { part, kind, twoSided } of parts) {
       lookOf(p, kind, m.barkLayer, look3);
-      const tint = kind === 'leaf' ? [1 + cfg.leafHue[0] * hue, 1, 1 - cfg.leafHue[1] * hue] : null;
-      const P = part.position, N = part.normal, C = part.color;
-      for (let side = 0; side < (twoSided ? 2 : 1); side++) {
+      const tint = kind === 'leaf' || kind === 'card' ? [1 + cfg.leafHue[0] * hue, 1, 1 - cfg.leafHue[1] * hue] : null;
+      const P = part.position, N = part.normal, C = part.color, card = kind === 'card', B = card ? BC : B0;
+      if (card && BC === B0) continue;                       // (a ring without a material for cards does not draw them)
+      const cellOf = kind === 'scanbark' && part.cell ? (j) => barkMean[Math.round(part.cell[(j / 3) * 2])] || null : () => null;
+      for (let side = 0; side < (twoSided && !card ? 2 : 1); side++) {
         const base = B.pos.length / 3, flip = side ? -1 : 1;
         for (let j = 0; j < P.length; j += 3) {
           const lx = P[j] * s, ly = P[j + 1] * s, lz = P[j + 2] * s;
           const vx = x + lx * c + lz * sn, vz = z - lx * sn + lz * c;
           B.pos.push(vx, y + ly, vz);
           const nx = (N[j] * c + N[j + 2] * sn) * flip, ny = N[j + 1] * flip, nz = (-N[j] * sn + N[j + 2] * c) * flip;
-          lightOn(A, open, under, ly, nx, ny, nz, light3);
+          B.nrm.push(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127));
           const q = (j / 3) * 4, capK = kind === 'stone' ? (C[q + 3] / 255) * cfg.cap : 0;
+          const cellMean = cellOf(j);
           for (let ch = 0; ch < 3; ch++) {
             let own = srgbToLinear(C[q + ch] / 255);
             if (kind === 'stone') own = (o.means[look3[0]][ch] * own) * (1 - capK) + o.means[look3[1]][ch] * capK;
             else if (tint) own *= tint[ch];
-            B.col.push(Math.min(255, Math.round(linearToSrgb(Math.min(1, own * light3[ch] * look3[2])) * 255)));
+            if (cellMean) own *= cellMean[ch];
+            B.col.push(toByte(linearToSrgb(Math.min(1, own * look3[2]))));
           }
-          B.col.push(255);
+          if (card) B.uv.push(Math.round(part.uv[(j / 3) * 2] * 65535), Math.round(part.uv[(j / 3) * 2 + 1] * 65535));
+          B.col.push(toByte(through(under, ly)));
           // its foot from this vertex in quarter metres (a forest giant's crown reaches 28 m: within the byte's 32)
           B.thing.push(Math.max(0, Math.min(255, Math.round((x - vx) * 4) + 128)), Math.max(0, Math.min(255, Math.round((z - vz) * 4) + 128)), ein, eout);
         }
@@ -515,7 +623,9 @@ export function createProps(o) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3));
     geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(B.col), 4, true));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B.nrm), 3, true));
     geo.setAttribute('aThing', new THREE.BufferAttribute(new Uint8Array(B.thing), 4));
+    if (B.uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B.uv), 2, true));
     geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, material);
@@ -524,10 +634,11 @@ export function createProps(o) {
     return { mesh, tris: B.idx.length / 3 };
   }
   /** Every instance in block (bx, bz) of `B` cells a side (and in a cell's border round it, when `border`). */
-  function eachIn(bx, bz, B, fn, border = 0) {
+  function eachIn(bx, bz, B, fn, border = 0, plants = true) {
     for (let k = Math.max(0, bz * B - border); k < Math.min(store.rows, (bz + 1) * B + border); k++) for (let i = Math.max(0, bx * B - border); i < Math.min(store.cols, (bx + 1) * B + border); i++) {
       const cell = k * store.cols + i;
-      for (let p = store.offsets[cell], e = store.offsets[cell + 1]; p < e; p++) {
+      // (`plants` false: a cell's tail of small plants is not read - parseProps `smallFrom`)
+      for (let p = store.offsets[cell], e = plants ? store.offsets[cell + 1] : store.smallFrom[cell]; p < e; p++) {
         const m = models[store.model(p)];
         if (m) fn(p, m, i >= bx * B && i < (bx + 1) * B && k >= bz * B && k < (bz + 1) * B);
       }
@@ -541,18 +652,28 @@ export function createProps(o) {
    * @param {number} reach how far from the camera blocks are built, m
    * @param {number} [inner] where the ring begins, m (no block is built nearer)
    */
-  function makeRing(name, rep, level, B, reach, material, unit, inner = 0, sheet = false) {
+  function makeRing(name, rep, level, B, reach, material, unit, inner = 0, sheet = false, cardMaterial = null) {
     const blocks = new Map();
     const build = (bx, bz) => {
-      const buf = makeBuffers();
+      const buf = makeBuffers(), cards = cardMaterial ? makeBuffers() : buf;
       let tris = 0;
       if (sheet) buildSheet(bx, bz, B, buf, unit);
       eachIn(bx, bz, B, (p, m, inside) => {
         if (!inside) return;
-        if (hasRep(edgesOf(m, store.size(p)), rep)) tris += mergeThing(buf, p, m, store.size(p), level, rep, unit);
-      });
-      return blockMesh(buf, material, `${name}:${bx}:${bz}`);
+        if (hasRep(edgesOf(m, store.size(p)), rep)) tris += mergeThing(buf, p, m, store.size(p), level, rep, unit, cards);
+      }, 0, rep <= 2);                                               // (a plant is drawn no further than the mid ring)
+      const plain = blockMesh(buf, material, `${name}:${bx}:${bz}`);
+      const leaves = cards !== buf ? blockMesh(cards, cardMaterial, `${name}:${bx}:${bz}:cards`) : null;
+      if (!leaves) return plain;
+      if (!plain) return leaves;
+      // (both: one object for the ring to add and drop)
+      const both = new THREE.Group();
+      both.name = `${name}:${bx}:${bz}`;
+      both.add(plain.mesh, leaves.mesh);
+      both.matrixAutoUpdate = false;
+      return { mesh: both, tris: plain.tris + leaves.tris };
     };
+    const drop = (obj) => obj.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
     return {
       blocks, B,
       /**
@@ -568,7 +689,7 @@ export function createProps(o) {
         }
         for (const [key, b] of blocks) {
           if (!blockStale(store, B, key % 4096, Math.floor(key / 4096), x, z, reach * cfg.keep, inner, reach * (cfg.keep - 1), lead)) continue;
-          if (b) { group.remove(b.mesh); b.mesh.geometry.dispose(); stats[`${name}Triangles`] -= b.tris; }
+          if (b) { group.remove(b.mesh); drop(b.mesh); stats[`${name}Triangles`] -= b.tris; }
           blocks.delete(key);
         }
         stats[`${name}Blocks`] = blocks.size;
@@ -579,7 +700,7 @@ export function createProps(o) {
         const c = cellAt(store, store.x(p), store.z(p));
         return blocks.has(blockKey(Math.floor((c % store.cols) / B), Math.floor(Math.floor(c / store.cols) / B)));
       },
-      dispose() { for (const b of blocks.values()) if (b) b.mesh.geometry.dispose(); material.dispose(); },
+      dispose() { for (const b of blocks.values()) if (b) drop(b.mesh); material.dispose(); if (cardMaterial) cardMaterial.dispose(); },
     };
   }
   /**
@@ -609,7 +730,7 @@ export function createProps(o) {
         tone[v * 3] = m.crown[0] * shade * (1 + cfg.leafHue[0] * hue); tone[v * 3 + 1] = m.crown[1] * shade; tone[v * 3 + 2] = m.crown[2] * shade * (1 - cfg.leafHue[1] * hue);
         any = true;
       }
-    }, 1);
+    }, 1, false);                                                    // (no plant closes the sky)
     if (!any) return;
     // every point's place and height: under a crown the crown, elsewhere the ground; a little off the grid, the same in every block
     const px = new Float32Array(w * w), py = new Float32Array(w * w), pz = new Float32Array(w * w);
@@ -621,13 +742,11 @@ export function createProps(o) {
     }
     const used = new Int32Array(w * w).fill(-1);
     const ein = Math.round(cfg.far[0] / unit), eout = Math.round(cfg.far[1] / unit);
-    const A = o.air(x0 + n * SC / 2, z0 + n * SC / 2);
     const point = (a, b) => {
       const v = (b + 1) * w + a + 1;
       if (used[v] >= 0) return used[v];
       // its slope from the points around it; lit as the trees are
-      const nx = py[v - 1] - py[v + 1], nz = py[v - w] - py[v + w], ny = 2 * SC, nl = Math.hypot(nx, ny, nz), open2 = bakedAt(px[v], pz[v]);
-      lightOn(A, open2, open2, 0, nx / nl, ny / nl, nz / nl, light3);
+      const nx = py[v - 1] - py[v + 1], nz = py[v - w] - py[v + w], ny = 2 * SC, nl = Math.hypot(nx, ny, nz);
       let r = tone[v * 3], g2 = tone[v * 3 + 1], b2 = tone[v * 3 + 2];
       if (top[v] === -Infinity) {                                      // on the ground at a forest's edge: its neighbours' colour, in their shade
         let cnt = 0; r = g2 = b2 = 0;
@@ -636,7 +755,8 @@ export function createProps(o) {
       }
       used[v] = buf.pos.length / 3;
       buf.pos.push(px[v], py[v], pz[v]);
-      buf.col.push(Math.round(linearToSrgb(Math.min(1, r * light3[0])) * 255), Math.round(linearToSrgb(Math.min(1, g2 * light3[1])) * 255), Math.round(linearToSrgb(Math.min(1, b2 * light3[2])) * 255), 255);
+      buf.col.push(toByte(linearToSrgb(Math.min(1, r))), toByte(linearToSrgb(Math.min(1, g2))), toByte(linearToSrgb(Math.min(1, b2))), 255);
+      buf.nrm.push(Math.round(nx / nl * 127), Math.round(ny / nl * 127), Math.round(nz / nl * 127));
       buf.thing.push(128, 128, ein, eout);                             // (a point of the sheet fades by its own distance)
       return used[v];
     };
@@ -649,10 +769,10 @@ export function createProps(o) {
   }
 
   const [farTo, horizonTo] = cfg.far;
-  const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, F.unit), F.unit);
-  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, F.unit), F.unit, cfg.mid);
+  const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, L, F.unit), F.unit, 0, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
+  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, cfg.mid, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
   // (the sheet is seen from under its edge too; the horizon's rocks share its blocks)
-  const horizon = makeRing('horizon', 4, 1, cfg.block[2], horizonTo, ringMaterial(U, F.unit * 4, THREE.DoubleSide), F.unit * 4, farTo, true);
+  const horizon = makeRing('horizon', 4, 1, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide), F.unit * 4, farTo, true);
   const rings = [mid, far, horizon];
 
   // ---- solid: trunks and rocks as obstacles, cell by cell as the viewer comes near ----
@@ -688,12 +808,18 @@ export function createProps(o) {
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} at the viewer (what bodies collide with is made solid around him)
-     * @param {number} sunComp what undoes the scene sun's dimming in baked shadow (atmosphere.sunCompensation)
+     * @param {number} sunComp what undoes the scene light's dimming in the island's shadow (atmosphere.sunCompensation)
      * @param {boolean} [all] build everything in reach now (a new place, behind the loading screen)
+     * @param {{dir:THREE.Vector3, sun:THREE.Color, sky:THREE.Color, ground:THREE.Color}} [light] the scene's lights now
+     *   (atmosphere.lighting): the rings are lit by them, and what throws a shadow is chosen along the light's direction
      */
-    update(dt, at, sunComp, all = false) {
+    update(dt, at, sunComp, all = false, light = null) {
       U.uTime.value += dt;
       U.uSunComp.value = sunComp;
+      if (light) {
+        L.uLDir.value.copy(light.dir); L.uLSun.value.copy(light.sun); L.uLSky.value.copy(light.sky); L.uLGround.value.copy(light.ground);
+        aimShadow(light.dir);
+      }
       solidify(at.x, at.z);
       viewer.x = at.x; viewer.y = at.y || 0; viewer.z = at.z;
       if (all || !eye.seen) { eye.x = at.x; eye.z = at.z; }
@@ -727,7 +853,7 @@ export function createProps(o) {
       camera.getWorldDirection(dir);
       eye.x = camera.position.x; eye.z = camera.position.z; eye.seen = true;
       U.uEye.value.copy(camera.position);
-      const moved = Math.hypot(eye.x - last.x, eye.z - last.z) > cfg.refresh;
+      const moved = Math.hypot(eye.x - last.x, eye.z - last.z) > cfg.refresh || sz.dot(lastLight) < LIGHT_TURN;
       // how far to either side of its direction the view reaches on the ground plane: its half width, more for
       // a camera looking down or up (its corner rays lean outward); looking steeply enough, the whole circle
       const flat = Math.hypot(dir.x, dir.z), tv = Math.tan(camera.fov * Math.PI / 360);
@@ -758,7 +884,6 @@ export function createProps(o) {
       for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) { p.mesh.geometry.dispose(); p.mesh.dispose(); }
       for (const ring of rings) ring.dispose();
       for (const k of KINDS) { mats[k].dispose(); depthMats[k].dispose(); }
-      open.dispose();
     },
   };
 }

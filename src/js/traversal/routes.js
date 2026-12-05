@@ -50,6 +50,8 @@ export class Routes {
     this.cell = cell;
     this.cells = new Map();
     this.faces = []; this.ledges = []; this.ladders = []; this.blocks = []; this.vaults = [];
+    /** The network's anchors (where a climb starts, where its pull-up leaves him) and each route's summary, by id. */
+    this.anchors = []; this.info = new Map();
     this._stamp = 0;
     this._near = [];
     this._l = { s: 0, d: 0 };
@@ -116,6 +118,20 @@ export class Routes {
     const x0 = Math.min(l.foot.x, l.top.x, l.exit.x) - 2, x1 = Math.max(l.foot.x, l.top.x, l.exit.x) + 2;
     const z0 = Math.min(l.foot.z, l.top.z, l.exit.z) - 2, z1 = Math.max(l.foot.z, l.top.z, l.exit.z) + 2;
     return this._add(lad, x0, z0, x1, z1);
+  }
+
+  /** A vaultable obstacle (a measured block) in the hash, as kind 'vault' (the debug view draws it). */
+  addVault(blk) {
+    const r = Math.hypot(blk.w, blk.d) / 2;
+    blk.kind = 'vault';
+    return this._add(blk, blk.x - r, blk.z - r, blk.x + r, blk.z + r);
+  }
+
+  /** An anchor of a route: { route, what ('entry' or 'mantle'), x, y, z, facing } (the debug view draws it). */
+  addAnchor(a) {
+    const it = { ...a, kind: 'anchor' };
+    this.anchors.push(it);
+    return this._add(it, a.x - 1, a.z - 1, a.x + 1, a.z + 1);
   }
 
   // ---- the questions --------------------------------------------------------------------------------------
@@ -205,9 +221,11 @@ export class Routes {
 }
 
 /**
- * The routes of routesData.js on an island's ground. Each block is measured on the ground (its base: the lowest
- * ground under it, so it never floats), handed to the ground rules as a solid with a walkable top, and its front face
- * and top edge registered as its entry says. Ladders are registered as given, or found among a site's pieces.
+ * The routes on an island's ground (the permanent network, network.js networkData, and the ladders of routesData.js).
+ * Each block is measured on the ground (its base: the lowest ground under it, so it never floats, unless the entry
+ * gives its own `base`), handed to the ground rules as a solid with a walkable top, and its front face and top edge
+ * registered as its entry says. A route's vaults are solids too, and with its anchors go into the hash for the debug
+ * view; `info` (a route's summary) is kept by id. Ladders are registered as given, or found among a site's pieces.
  * @param {import('../world/ground.js').Ground} ground
  * @param {{routes:object[], ladderPieces?:object[]}} data
  * @param {{sites?:{id:string, pieces:object[]}[], collide?:boolean}} [opts] the island's structure sites (for the ladders
@@ -218,6 +236,7 @@ export function buildRoutes(ground, data, opts = {}) {
   const R = new Routes();
   const collide = opts.collide !== false;
   for (const route of data.routes || []) {
+    if (route.info) R.info.set(route.id, route.info);
     for (const b of route.blocks || []) {
       const blk = measureBlock(ground, b);
       blk.route = route.id;
@@ -234,7 +253,9 @@ export function buildRoutes(ground, data, opts = {}) {
       blk.route = route.id; blk.vault = true;
       R.vaults.push(blk);
       if (collide) solidify(ground, blk);
+      R.addVault(blk);
     }
+    for (const a of route.anchors || []) R.addAnchor({ ...a, route: route.id });
     for (const l of route.ladders || []) {
       const lad = ladderFromRim(ground, l);
       if (lad) R.addLadder({ ...lad, id: l.id, route: route.id, look: l.look || 'vine', drawn: false });
@@ -268,10 +289,15 @@ export function measureBlock(ground, b) {
   return { ...b, base, top: base + b.h, groundHi: hi };
 }
 
-/** Hand a measured block to the ground rules: a solid (bodies walk round it, the camera stays out) with a walkable top. */
+/**
+ * Hand a measured block to the ground rules: a solid (bodies walk round it, the camera stays out) with a walkable top.
+ * A block whose face stands on another (a cliff module's upper tier, `floor`: the lowest ground under it) is solid
+ * from that floor up, so the rock drawn down to the hillside beside the lower tier is never walked into.
+ */
 export function solidify(ground, blk) {
   // (the ground rules turn a box the other way round from a piece's yaw: structuresData.js groundObstacle)
-  ground.addObstacle({ shape: 'box', x: blk.x, z: blk.z, hx: blk.w / 2, hz: blk.d / 2, yaw: -blk.yaw, y0: blk.base - 1, y1: blk.top, top: blk.top });
+  const floor = blk.floor !== undefined ? Math.min(blk.floor, blk.base) : blk.base;
+  ground.addObstacle({ shape: 'box', x: blk.x, z: blk.z, hx: blk.w / 2, hz: blk.d / 2, yaw: -blk.yaw, y0: floor - 1, y1: blk.top, top: blk.top });
   ground.addDeck({ shape: 'box', x: blk.x, z: blk.z, hx: blk.w / 2, hz: blk.d / 2, yaw: -blk.yaw, top: blk.top, id: `${blk.id}:top` });
 }
 

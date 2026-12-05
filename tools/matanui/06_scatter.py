@@ -10,15 +10,20 @@ Step 6: what stands on the ground (reads out/terrain.npz, out/surface.npz).
 
 Run after step 2, before steps 4 and 3.
 
-What grows and lies where follows the world bible, section 6.2 (the kit by region) and its "keep out" lists:
-charred trunks and nothing alive on Ta-Wahi's lava field; bamboo and Harakeke in Ga-Wahi, jungle only in patches
-inland; bare sand and rock in Po-Wahi; in Le-Wahi giant buttressed trees over a middle storey; snow-laden
-conifers only in Ko-Wahi's sheltered low ground; bare rock on Onu-Wahi's surface. Rocks are every region's own
-stone. Things stand in clumps, not in an even scatter; the natural ways, the village grounds, the water and the
-lava are kept clear.
+What grows and lies where follows the world bible, section 6.2 (the kit by region) and its "keep out" lists, and
+the environment overhaul (design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt, sections 9-11; the flora kit,
+tools/envassets/flora_kit.py): charred trunks and little alive on Ta-Wahi's lava field; palms on Ga-Wahi's beaches,
+bamboo and Harakeke, ferns and broad leaves by its fresh water, the jungle only in patches inland; quiver trees and
+dry scrub, sparse, in Po-Wahi; Le-Wahi's rainforest in storeys - six giant buttressed trees over mature and young
+trees, bushes, ferns, broad leaves and moss under them in clumps, fallen logs, irregular glades of grass left
+open; firs in Ko-Wahi's foothills, snow-laden conifers in its sheltered low ground; scrub on Onu-Wahi's surface;
+old jungle round Kini-Nui's valley, whose floor stays open. Rocks are every region's own stone.
 
-Small ground cover (grass, ferns, reeds) is not placed here: the game grows it around the viewer from the ground
-material (src/js/world/props.js).
+Things stand in clumps at several scales (stands, glades, a clump of ferns), never in an even scatter: each layer is
+a jittered grid of candidates kept by a density field (region, ground, slope, moisture, the natural ways kept
+clear, the villages' grounds, what is built), and the plants' candidates are the centres of clumps whose members
+fall about them. Everything about a candidate is drawn for its own place, whether or not it stands, so that a
+change in one valley does not reshuffle another; nothing stands on the ground another keeps to itself.
 """
 import json
 import os
@@ -50,8 +55,8 @@ ID = {name: i for i, name, _ in MATERIALS}
 #               uint8  model         index into props.json `models`
 #               uint8  scale         size = model.scale[0] + (model.scale[1] - model.scale[0]) x value / 255
 #               uint8  yaw           turn about the vertical = value / 256 of a full turn
-#               uint8  look          low 4 bits: shade (darker .. lighter); high 4 bits: for rocks, the ground
-#                                    material whose stone it is made of; for plants, a hue variant
+#               uint8  look          low 4 bits: shade (darker .. lighter); high 4 bits: for rocks, the stone it
+#                                    is made of (an index into STONES: a ground material); for plants, a hue variant
 #   The height is not stored: an instance stands on the ground under it.
 # ------------------------------------------------------------------------------------------------------------
 CELL_M = 64
@@ -59,8 +64,24 @@ POS_STEP = 0.08                      # (uint16 x this: 5.2 km)
 SEED = 2001
 K, V = W.GROW, W.RISE                # the island's growth since its first build (world.py): lengths of geography, heights
 
+# the flora kit's own numbers (tools/envassets/flora_kit.py writes them): each model's crown and trunk radius and the
+# colour of its crown far away (sRGB 0..1)
+_FLORA_FACTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'envassets', 'out-flora.json')
+FLORA = json.load(open(_FLORA_FACTS))['models'] if os.path.exists(_FLORA_FACTS) else {}
+
+
+def flora(name, cls, scale, keep, collider=None, crown=None):
+    """A flora kit model: its collider (radius at size 1) is its trunk's unless given, its crown radius the kit's."""
+    f = FLORA.get(name, {})
+    col = round(f.get('trunkRadius', 0.0) * 1.15, 2) if collider is None else collider
+    cr = round(f.get('crownRadius', 0.0), 2) if crown is None else crown
+    return ('flora', name, cls, scale, keep, col, cr)
+
+
 # model: (kit file, model name in it, class, size range (a factor on the kit model), radius of the ground it
-# keeps to itself at size 1, collider (radius at size 1; 0: none), crown radius at size 1 (0: closes no sky))
+# keeps to itself at size 1, collider (radius at size 1; 0: none), crown radius at size 1 (0: closes no sky)).
+# The small plants (class 'plant') come LAST: a cell's instances are written by model, so they are its tail, which
+# the game does not read where nothing so small is drawn (src/js/world/propsData.js parseProps `smallFrom`).
 MODELS = [
     ('rocks', 'boulder_a', 'rock', (0.55, 2.3), 1.2, 0.85, 0),
     ('rocks', 'boulder_b', 'rock', (0.55, 2.3), 1.2, 0.85, 0),
@@ -75,34 +96,85 @@ MODELS = [
     ('ta', 'charred_b', 'tree', (0.8, 1.35), 1.2, 0.38, 0),
     ('ta', 'charred_log', 'rock', (0.8, 1.3), 1.8, 0.0, 0),
     ('ta', 'charred_stump', 'rock', (0.8, 1.4), 0.9, 0.45, 0),
-    # (owner's targets: Le-Wahi's giants 25-50 m, ordinary tropical trees 8-20 m; the kit models stand 36.2, 26.2,
-    #  14.1, 11.6 and 9.8 m at size 1: giants 25.3-50.0 m and 25.2-41.9 m, trees 8.0-20.0 m and 8.0-18.6 m,
-    #  palms 8.0-15.7 m)
-    ('le', 'giant_a', 'tree', (0.70, 1.38), 4.5, 1.9, 11.0),
-    ('le', 'giant_b', 'tree', (0.96, 1.6), 4.5, 2.1, 12.0),
-    ('le', 'tree_a', 'tree', (0.57, 1.42), 2.2, 0.42, 4.6),
-    ('le', 'tree_b', 'tree', (0.69, 1.6), 2.2, 0.38, 4.0),
-    ('le', 'palm_a', 'tree', (0.82, 1.6), 1.6, 0.3, 2.6),
     ('ga', 'bamboo_a', 'tree', (0.8, 1.4), 1.3, 0.75, 1.6),
-    ('ga', 'harakeke_a', 'plant', (0.75, 1.4), 1.1, 0.0, 0),
     ('ko', 'conifer_a', 'tree', (0.75, 1.35), 1.9, 0.36, 2.0),
     ('ko', 'conifer_b', 'tree', (0.75, 1.3), 1.7, 0.32, 1.7),
+    # ---- the environment overhaul's flora (tools/envassets/flora_kit.py) ----
+    # Le-Wahi's giants, six configurations (spec section 10); the owner's target 25-50 m. Their collider is the trunk
+    # and the root flare about it; the ground they keep, their buttress roots'
+    flora('giant_a', 'tree', (0.80, 1.30), 6.5, 2.7),                 # 26.5-43.0 m
+    flora('giant_b', 'tree', (0.75, 1.25), 6.5, 3.3),                 # 29.1-48.4 m
+    flora('giant_c', 'tree', (0.70, 1.12), 7.0, 3.8),                 # 30.6-48.9 m
+    flora('giant_d', 'tree', (0.88, 1.40), 6.5, 2.9),                 # 25.4-40.5 m
+    flora('giant_e', 'tree', (0.60, 1.03), 7.0, 4.2),                 # 29.0-49.7 m
+    flora('giant_f', 'tree', (0.72, 1.30), 6.5, 2.6),                 # 26.6-48.1 m
+    # the island's trees, young (4-8 m) to mature (8-20 m; the owner's target for ordinary tropical trees): one size
+    # range each, of which each layer draws its own part (LAYERS `size`)
+    flora('isle_tree_a', 'tree', (0.45, 1.9), 2.4),                   # 4.5-18.8 m
+    flora('isle_tree_b', 'tree', (0.48, 1.6), 2.6),                   # 4.1-13.7 m (the widest crown)
+    flora('isle_tree_c', 'tree', (0.50, 1.7), 2.6),                   # 4.1-14.1 m
+    flora('palm_a', 'tree', (0.68, 1.25), 1.6),                       # 8.5-15.5 m
+    flora('palm_b', 'tree', (0.85, 1.55), 1.6),                       # 8.3-15.1 m
+    flora('quiver_a', 'tree', (0.65, 1.3), 1.6),                      # Po-Wahi's: 4.2-8.5 m
+    flora('quiver_b', 'tree', (0.7, 1.4), 1.8),                       # 3.5-7.0 m
+    flora('fir_a', 'tree', (0.7, 1.5), 1.6),                          # Ko-Wahi's foothills: 6.2-13.3 m
+    flora('fir_b', 'tree', (0.7, 1.6), 1.4),                          # 4.1-9.3 m
+    flora('log_a', 'tree', (0.55, 0.95), 2.4, 0.0, 0.0),              # fallen trunks, knee high
+    flora('log_b', 'tree', (0.5, 0.85), 2.8, 0.0, 0.0),
+    # ---- the small plants: last ----
+    ('ga', 'harakeke_a', 'plant', (0.75, 1.4), 1.1, 0.0, 0),
+    flora('shrub_a', 'plant', (0.7, 1.5), 0.8, 0.0, 0.0),
+    flora('shrub_b', 'plant', (0.7, 1.4), 0.95, 0.0, 0.0),
+    flora('shrub_c', 'plant', (0.7, 1.5), 0.75, 0.0, 0.0),
+    flora('fern_a', 'plant', (0.8, 1.7), 0.5, 0.0, 0.0),
+    flora('fern_b', 'plant', (0.8, 1.7), 0.45, 0.0, 0.0),
+    flora('broadleaf_a', 'plant', (0.8, 1.6), 0.55, 0.0, 0.0),
+    flora('grass_a', 'plant', (0.8, 1.5), 0.3, 0.0, 0.0),
+    flora('grass_b', 'plant', (0.8, 1.6), 0.22, 0.0, 0.0),
+    flora('grass_c', 'plant', (0.8, 1.5), 0.22, 0.0, 0.0),
+    flora('moss_a', 'plant', (0.8, 1.8), 0.9, 0.0, 0.0),
 ]
 MODEL = {m[1]: i for i, m in enumerate(MODELS)}
+assert len(MODEL) == len(MODELS), 'a model name twice'
+assert all(m[2] == 'plant' for m in MODELS[min(i for i, m in enumerate(MODELS) if m[2] == 'plant'):]), 'the plants must come last'
 # what a closed canopy of each looks like from above, far away (sRGB): its kit's far crown in the sun. The ground's
 # far-view colour takes it under the trees, so that a forest beyond the last drawn tree is still a forest.
-CROWN_RGB = {'giant_a': (33, 84, 16), 'giant_b': (33, 84, 16), 'tree_a': (35, 88, 17), 'tree_b': (54, 106, 24), 'palm_a': (56, 108, 26),
-             'bamboo_a': (72, 120, 38), 'conifer_a': (196, 208, 220), 'conifer_b': (196, 208, 220)}
+CROWN_RGB = {'bamboo_a': (72, 120, 38), 'conifer_a': (196, 208, 220), 'conifer_b': (196, 208, 220),
+             **{k: tuple(int(round(c * 255)) for c in v['crownRGB']) for k, v in FLORA.items() if 'crownRGB' in v}}
+assert all(m[1] in CROWN_RGB for m in MODELS if m[6]), 'a crowned model without its far colour'
+
+
 
 # which ground a rock is made of, by the material it lies on (its stone is one of the ground's own textures)
 STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_dune': 'sandstone', 'sandstone': 'sandstone',
             'earth_dry': 'rock_brown', 'rock_brown': 'rock_brown', 'gravel': 'rock_brown', 'mud': 'rock_brown',
             'jungle_floor': 'rock_brown', 'snow': 'rock_alpine', 'ice': 'rock_alpine', 'rock_alpine': 'rock_alpine',
-            'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt'}
+            'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt',
+            # the environment overhaul's grounds (02_surface.py MATERIALS 17-31)
+            'sand_wet': None, 'shore_rocks': 'cliff_tan', 'forest_soil': 'rock_brown', 'mud_leaves': 'rock_brown',
+            'roots': 'rock_brown', 'moss': 'mossy_outcrop', 'snow_rock': 'rock_alpine', 'basalt_scree': 'basalt',
+            'crust_cracked': 'basalt', 'scoria': 'basalt', 'canyon_strata': 'canyon_strata', 'desert_gravel': 'sandstone',
+            'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop'}
+
+
+# the stones a rock can be made of: the look byte's high four bits are an index into this list (island.json
+# `props.stones`), so no more than sixteen (the ground materials themselves number more than that)
+STONES = ['basalt', 'sandstone', 'rock_brown', 'rock_alpine', 'cliff_tan', 'ice', 'canyon_strata', 'mossy_outcrop', 'cave_rock']
+assert len(STONES) <= 16 and all(v is None or v in STONES for v in STONE_OF.values())
 
 
 def seed_of(name):
     return zlib.crc32(name.encode()) % 100000
+
+
+def hash01(seed, idx, salt):
+    """Uniform numbers in [0, 1) from (seed, index, salt) alone (splitmix64): a clump member's draws, whatever else is drawn."""
+    with np.errstate(over='ignore'):
+        v = np.uint64(seed) * np.uint64(0x9E3779B97F4A7C15) + idx * np.uint64(0xBF58476D1CE4E5B9) + np.uint64(salt) * np.uint64(0x94D049BB133111EB)
+        v = (v ^ (v >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+        v = (v ^ (v >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+        v = v ^ (v >> np.uint64(31))
+    return (v >> np.uint64(11)).astype(np.float64) / float(1 << 53)
 
 
 def main():
@@ -136,7 +208,13 @@ def main():
             if site.get('cave') == 'deep':
                 continue                                              # (what stands in a cavern keeps nothing off the ground over it)
             for o in site['obstacles']:
-                clear &= np.hypot(gxw - o['x'], gzw - o['z']) > (o['r'] if o['shape'] == 'circle' else np.hypot(o['hx'], o['hz'])) + 6.0
+                if o['shape'] == 'circle':
+                    reach = o['r']
+                elif o['shape'] == 'poly':                            # (a solid traced from what is drawn: its farthest corner)
+                    reach = max(np.hypot(px - o['x'], pz - o['z']) for px, pz in o['points'])
+                else:
+                    reach = np.hypot(o['hx'], o['hz'])
+                clear &= np.hypot(gxw - o['x'], gzw - o['z']) > reach + 6.0
             for d in site['decks']:
                 if d.get('under'):
                     continue                                          # (nor does a tunnel)
@@ -165,36 +243,101 @@ def main():
     dens['charred'] = (5.6, burnt)
     dens['charred_litter'] = (8.0, forest * 0.3 * (d_lava > 7) * (slope < 0.5) * off_route(4.0) * free)
 
-    # ---- Le-Wahi: giants over a middle storey; palms on the low shores; the jungle's patches in Ga-Wahi ----
-    floor = on('jungle_floor', 'mud', 'grass')
+    # ---- Le-Wahi: the rainforest in storeys (spec sections 9 and 11): giants over mature trees over young ones;
+    #      irregular glades left open to the sky; palms on the low shores; Kini-Nui's valley rim in old jungle ----
+    floor = on('jungle_floor', 'mud', 'grass', 'forest_soil', 'mud_leaves', 'roots', 'moss')
     le = F.smoothstep(0.3, 0.65, w['le'])
-    dens['giant'] = (15.0, le * on('jungle_floor', 'mud') * 0.7 * clump(611, 95, 0.25, 0.58) * (slope < 0.5) * off_route(9.0) * free * (sd > 26))
+    glade = F.smoothstep(0.6, 0.7, F.fbm(619, 170, 3) * 0.5 + 0.5)                       # 1 in a glade: grass, no trees
+    wood = le * floor * (1 - glade)
+    kini_d = F.dist_point(*L.SITES['kini_nui']['at'])
+    kini = F.smoothstep(100, 125, kini_d) * F.smoothstep(300, 190, kini_d)              # (its floor stays open: bible 5.7)
+    wet = F.smoothstep(150, 12, d_water)                                                # fresh water near: moisture
+    dens['giant'] = (15.0, wood * 0.5 * clump(611, 95, 0.25, 0.58) * (slope < 0.5) * off_route(9.0) * free * (sd > 26))
     patches = F.smoothstep(0.56, 0.7, F.fbm(613, 150, 3) * 0.5 + 0.5) * F.smoothstep(60, 150, sd)                     # the jungle's patches inland in Ga-Wahi
-    kini = F.smoothstep(0.25, 0.5, w['le']) * 0                                          # (Kini-Nui's own edge comes with its site)
-    jungle = (le * 0.9 * clump(612, 46, 0.14, 0.48) + w['ga'] * patches * 0.7 + kini) * floor * (slope < 0.62) * off_route(6.0) * free * (sd > 14)
-    dens['tree'] = (8.0, jungle)                 # (their crowns are 6 to 14 m across: the canopy stays closed at this spacing)
-    dens['palm'] = (6.5, le * (0.26 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud') * (slope < 0.4) * off_route(4.5) * free * (sd > 7))
+    jungle = (wood * 0.9 * clump(612, 46, 0.14, 0.48) + (w['ga'] * patches * 0.7 + kini * 0.5) * floor) * (slope < 0.62) * off_route(6.0) * free * (sd > 14)
+    dens['tree'] = (9.0, jungle)                 # (crowns 9-26 m across: the canopy stays closed at this spacing)
+    # young trees where the canopy opens: in the wood's own gaps, at the glades' edges, in Ga-Wahi's patches
+    dens['young'] = (7.0, (wood * 0.3 * clump(615, 30, 0.35, 0.7) + le * floor * glade * (1 - glade) * 0.9 + w['ga'] * patches * 0.25 * floor) * (slope < 0.6) * off_route(4.0) * free * (sd > 10))
+    dens['palm'] = (6.5, le * (0.26 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud', 'forest_soil') * (slope < 0.4) * off_route(4.5) * free * (sd > 7))
+    dens['log'] = (16.0, wood * 0.4 * clump(616, 60, 0.35, 0.65) * (slope < 0.3) * off_route(5.0) * free * (sd > 15))
 
-    # ---- Ga-Wahi: bamboo in stands near the water, Harakeke on the upper beach and over the plains ----
+    # ---- Ga-Wahi: palms on the beaches; bamboo in stands near the water, Harakeke on the upper beach and plains ----
+    dens['palm_ga'] = (7.5, w['ga'] * 0.5 * F.smoothstep(80, 14, sd) * clump(623, 70, 0.35, 0.65) * on('sand_beach', 'grass') * (slope < 0.4) * off_route(4.5) * free * (sd > 6))
     near_water = F.smoothstep(130, 30, np.minimum(d_water, np.maximum(sd, 0)))
     dens['bamboo'] = (3.1, w['ga'] * 0.85 * clump(621, 55, 0.6, 0.7) * near_water * on('grass', 'jungle_floor') * (slope < 0.4) * off_route(4.0) * free * (sd > 9))
     flax = w['ga'] * (0.4 * F.smoothstep(7, 15, sd) * F.smoothstep(85, 40, sd) + 0.05) + w['le'] * 0.025 + 0.006
     dens['harakeke'] = (2.9, flax * clump(622, 24, 0.35, 0.6) * on('grass', 'sand_beach', 'jungle_floor') * (slope < 0.45) * off_route(2.6) * free * (h > 1.2))
 
-    # ---- Ko-Wahi: snow-laden conifers where the ground is sheltered and low; none on the high slopes ----
+    # ---- Ko-Wahi: snow-laden conifers where the ground is sheltered and low; firs on the foothills' bare ground ----
     ko_koro = F.dist_point(*L.SITES['ko_koro']['at'])
     shelter = F.smoothstep(330 * K, 110 * K, ko_koro) * 0.6 + F.smoothstep(120 * V, 70 * V, h) * 0.14 * clump(641, 70, 0.45, 0.65)
     dens['conifer'] = (6.2, F.smoothstep(0.4, 0.7, w['ko']) * shelter * on('snow') * (slope < 0.55) * (h < 210) * off_route(6.0) * free * (sd > 12))
+    foothill = F.smoothstep(0.3, 0.6, w['ko']) * F.smoothstep(170 * V, 90 * V, h) * (on('grass', 'earth_dry', 'rock_alpine', 'snow_rock', 'gravel', 'jungle_floor', 'mossy_outcrop', 'forest_soil')
+                                                                                 + on('snow') * F.smoothstep(130 * V, 60 * V, h) * 0.6)
+    dens['fir'] = (9.0, foothill * 0.5 * clump(642, 60, 0.35, 0.65) * (slope < 0.6) * off_route(5.0) * free * (sd > 12))
 
-    # ---- placing: the largest first; each keeps its own ground ----
-    taken = Image.new('L', (int((W.X1 - W.X0) / 0.5) + 1, int((W.Z1 - W.Z0) / 0.5) + 1), 0)      # 0.5 m raster of kept ground
-    draw = ImageDraw.Draw(taken)
-    order = [('giant', ['giant_a', 'giant_b']), ('spire', ['spire_a', 'spire_b']), ('columns', ['columns_a']), ('tree', ['tree_a', 'tree_b']),
-             ('conifer', ['conifer_a', 'conifer_b']), ('palm', ['palm_a']), ('charred', ['charred_a', 'charred_b']), ('bamboo', ['bamboo_a']),
-             ('slab', ['slab_a']), ('ice', ['ice_a', 'ice_b']), ('boulder', ['boulder_a', 'boulder_b', 'boulder_c']),
-             ('charred_litter', ['charred_log', 'charred_stump']), ('harakeke', ['harakeke_a'])]
+    # ---- Po-Wahi: quiver trees, sparse, on rock and gravel; dry scrub here, on Onu-Wahi's surface, Ta-Wahi's ash ----
+    dens['quiver'] = (18.0, w['po'] * 0.7 * clump(651, 120, 0.35, 0.65) * on('sandstone', 'earth_dry', 'desert_gravel', 'gravel', 'canyon_strata') * (slope < 0.45) * off_route(5.0) * free * (sd > 10))
+    barren = on('sandstone', 'earth_dry', 'desert_gravel', 'gravel', 'canyon_strata', 'sand_dune', 'ash', 'basalt_scree', 'sediment')
+    dens['scrub'] = (11.0, (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.3 + w['ta'] * 0.08 * (d_lava > 25)) * clump(652, 60, 0.4, 0.7) * barren * (slope < 0.6) * off_route(2.5) * free * (sd > 5))
+
+    # ---- what grows under the trees and in the open, in clumps (LAYERS `cluster`): bushes, ferns, broad leaves, grass,
+    #      moss - thickest in Le-Wahi's wood and round Kini-Nui, by Ga-Wahi's fresh water, never on every walkable
+    #      metre: the clumps come and go with the ground, and the natural ways stay clear ----
+    dens['bush'] = (7.0, (wood * 0.5 * clump(617, 38, 0.3, 0.65) + (kini * 0.4 + w['ga'] * wet * 0.25 + le * glade * 0.15) * floor) * (slope < 0.7) * off_route(2.8) * free * (sd > 5))
+    dens['fern'] = (5.0, (wood * (0.45 + 0.4 * wet) * clump(618, 24, 0.25, 0.6) + (kini * 0.7 + w['ga'] * wet * 0.35) * floor) * (slope < 0.75) * off_route(2.2) * free * (sd > 4))
+    dens['broadleaf'] = (9.0, (wood * (0.12 + 0.3 * wet) + kini * floor * 0.3) * clump(624, 30, 0.35, 0.7) * (slope < 0.6) * off_route(2.2) * free * (sd > 4))
+    meadow = on('grass') * (w['ga'] * 0.55 + w['le'] * 0.3 + w['ko'] * 0.15 + w['ta'] * 0.1) + le * floor * glade * 0.45
+    dens['grass'] = (6.0, meadow * clump(625, 20, 0.3, 0.65) * (slope < 0.6) * off_route(1.8) * free * (sd > 3))
+    dens['moss'] = (9.0, (on('moss', 'roots', 'mossy_outcrop') * 0.6 * (w['le'] + w['ko'] * 0.3) + wood * 0.25 + kini * 0.4) * clump(626, 26, 0.3, 0.6) * (slope < 0.8) * off_route(2.0) * free)
+
+    # ---- placing: the largest first; each keeps its own ground, from what was placed before it and within its layer ----
+    occ = np.zeros((int((W.Z1 - W.Z0) / 0.5) + 1, int((W.X1 - W.X0) / 0.5) + 1), np.uint8)      # 0.5 m raster of kept ground
+    discs = {}
+
+    def keep_ground(xs, zs, rs):
+        """Of the candidates (in their order), those on ground nothing keeps yet; each then keeps its own. Indices."""
+        kept = []
+        for j in range(len(xs)):
+            ci, ck = int((xs[j] - W.X0) / 0.5), int((zs[j] - W.Z0) / 0.5)
+            if ci < 0 or ck < 0 or ci >= occ.shape[1] or ck >= occ.shape[0] or occ[ck, ci]:
+                continue
+            rc = int(round(rs[j] / 0.5))
+            if rc not in discs:
+                a_ = np.arange(-rc, rc + 1)
+                discs[rc] = ((a_[None, :] ** 2 + a_[:, None] ** 2) <= rc * rc + rc).astype(np.uint8)
+            d_ = discs[rc]
+            k0, k1, i0, i1 = ck - rc, ck + rc + 1, ci - rc, ci + rc + 1
+            sk0, si0 = max(0, -k0), max(0, -i0)
+            sk1, si1 = d_.shape[0] - max(0, k1 - occ.shape[0]), d_.shape[1] - max(0, i1 - occ.shape[1])
+            occ[max(0, k0):min(occ.shape[0], k1), max(0, i0):min(occ.shape[1], i1)] |= d_[sk0:sk1, si0:si1]
+            kept.append(j)
+        return np.array(kept, int)
+
+    # layer: (name, models, `size`: the part of each model's size range it draws [from, to, skew: >1 more small ones],
+    #         `cluster`: (radius m, members) - each candidate is a clump's centre, its members fall about it -, and
+    #         whether a clump is all one model)
+    LAYERS = [('giant', ['giant_a', 'giant_b', 'giant_c', 'giant_d', 'giant_e', 'giant_f'], (0, 1, 1.5), None, False),
+              ('spire', ['spire_a', 'spire_b'], (0, 1, 1.5), None, False), ('columns', ['columns_a'], (0, 1, 1.5), None, False),
+              ('tree', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.3, 1, 1.2), None, False),
+              ('conifer', ['conifer_a', 'conifer_b'], (0, 1, 1.5), None, False), ('fir', ['fir_a', 'fir_b'], (0, 1, 1.3), None, False),
+              ('palm', ['palm_a', 'palm_b'], (0, 1, 1.5), None, False), ('palm_ga', ['palm_a', 'palm_b'], (0, 1, 1.5), None, False),
+              ('quiver', ['quiver_a', 'quiver_b'], (0, 1, 1.3), None, False), ('charred', ['charred_a', 'charred_b'], (0, 1, 1.5), None, False),
+              ('bamboo', ['bamboo_a'], (0, 1, 1.5), None, False),
+              ('young', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0, 0.24, 1.0), None, False),
+              ('slab', ['slab_a'], (0, 1, 1.5), None, False), ('ice', ['ice_a', 'ice_b'], (0, 1, 1.5), None, False),
+              ('boulder', ['boulder_a', 'boulder_b', 'boulder_c'], (0, 1, 1.5), None, False),
+              ('log', ['log_a', 'log_b'], (0, 1, 1.0), None, False),
+              ('charred_litter', ['charred_log', 'charred_stump'], (0, 1, 1.5), None, False),
+              ('harakeke', ['harakeke_a'], (0, 1, 1.5), None, False),
+              ('bush', ['shrub_a', 'shrub_b', 'shrub_c'], (0, 1, 1.4), (3.0, 5), True),
+              ('scrub', ['shrub_b', 'shrub_c', 'grass_c'], (0, 1, 1.5), (2.5, 4), False),
+              ('broadleaf', ['broadleaf_a'], (0, 1, 1.2), (1.8, 4), True),
+              ('fern', ['fern_a', 'fern_b'], (0, 1, 1.3), (2.4, 7), True),
+              ('grass', ['grass_a', 'grass_b'], (0, 1, 1.3), (2.0, 7), False),
+              ('moss', ['moss_a'], (0, 1, 1.0), (2.0, 3), True)]
     rows, counts = [], {}
-    for name, models in order:
+    for name, models, (s_from, s_to, skew), cluster, one_model in LAYERS:
         spacing, d = dens[name]
         nx, nz = int((W.X1 - W.X0) / spacing), int((W.Z1 - W.Z0) / spacing)
         ii, kk = np.meshgrid(np.arange(nx), np.arange(nz))
@@ -204,15 +347,32 @@ def main():
         x = (W.X0 + (ii + r.uniform(0.12, 0.88, ii.shape)) * spacing).ravel()
         z = (W.Z0 + (kk + r.uniform(0.12, 0.88, kk.shape)) * spacing).ravel()
         dice, pick = r.random(len(x)), r.integers(0, len(models), len(x))
-        size_all = r.random(len(x)) ** 1.5                                             # more small ones than large
+        size_all = r.random(len(x)) ** skew                                            # (skew > 1: more small ones than large)
         yaw_all, shade_all, hue_all = r.integers(0, 256, len(x)), r.integers(0, 16, len(x)), r.integers(0, 16, len(x))
-        p = F.sample(np.clip(d, 0, 1).astype(np.float32), x, z)
-        occ = np.asarray(taken)
-        ok = (dice < p) & (occ[np.clip(((z - W.Z0) / 0.5).astype(int), 0, occ.shape[0] - 1), np.clip(((x - W.X0) / 0.5).astype(int), 0, occ.shape[1] - 1)] == 0)
-        x, z = x[ok], z[ok]
+        dc = np.clip(d, 0, 1).astype(np.float32)
+        p = F.sample(dc, x, z)
+        ok = np.flatnonzero(dice < p)
+        if cluster:
+            # a clump's members: drawn from the centre's own number and the member's, by a hash - the same members
+            # whatever else stands (members of centres that are not kept are never drawn at all)
+            radius, members = cluster
+            idx = (ok[:, None] * members + np.arange(members)[None, :]).ravel().astype(np.uint64)
+            u = lambda salt: hash01(SEED + seed_of(name), idx, salt)
+            ang, rad = u(1) * 2 * np.pi, radius * 0.5 * np.sqrt(-2 * np.log(np.maximum(u(2), 1e-9)))      # (a normal spread)
+            cx, cz = np.repeat(x[ok], members) + np.cos(ang) * rad, np.repeat(z[ok], members) + np.sin(ang) * rad
+            pk = F.sample(dc, cx, cz)
+            stand = u(3) < np.minimum(1.0, pk * 1.6)                                  # (a clump thins out with its ground)
+            mod = np.repeat(pick[ok], members) if one_model else (u(4) * len(models)).astype(int).clip(0, len(models) - 1)
+            x, z, sz_, yw, sh, hu, md = cx[stand], cz[stand], (u(5) ** skew)[stand], (u(6) * 256).astype(int)[stand], (u(7) * 16).astype(int)[stand], np.repeat(hue_all[ok], members)[stand], mod[stand]
+        else:
+            x, z, sz_, yw, sh, hu, md = x[ok], z[ok], size_all[ok], yaw_all[ok], shade_all[ok], hue_all[ok], pick[ok]
+        model = np.array([MODEL[m] for m in models])[md]
+        size = s_from + (s_to - s_from) * sz_
+        lo_hi = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)
+        keep_r = np.array([MODELS[m][4] for m in model]) * (lo_hi[:, 0] + (lo_hi[:, 1] - lo_hi[:, 0]) * size)
+        kept = keep_ground(x, z, keep_r)
+        x, z, model, size, yaw, shade, hue = x[kept], z[kept], model[kept], size[kept], yw[kept], sh[kept], hu[kept]
         n = len(x)
-        model = np.array([MODEL[m] for m in models])[pick[ok]]
-        size, yaw, shade = size_all[ok], yaw_all[ok], shade_all[ok]
         if MODELS[MODEL[models[0]]][2] == 'rock' and name not in ('charred_litter',):
             i, k = np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1), np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1)
             here = mat[k, i]
@@ -222,15 +382,8 @@ def main():
                 if s is None or MATERIALS[here[j]][1] == 'grass':                      # beach sand, grass: the stone of the region around it
                     best = max(L.REGION_ORDER, key=lambda r: w[r][k[j], i[j]])
                     s = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'cliff_tan', 'le': 'rock_brown'}[best]
-                stone[j] = ID['ice'] if name == 'ice' else ID[s]
+                stone[j] = STONES.index('ice' if name == 'ice' else s)
             hue = stone
-        else:
-            hue = hue_all[ok]
-        for j in range(n):
-            lo, hi = MODELS[model[j]][3]
-            r = MODELS[model[j]][4] * (lo + (hi - lo) * size[j])
-            cx, cz = (x[j] - W.X0) / 0.5, (z[j] - W.Z0) / 0.5
-            draw.ellipse([cx - r / 0.5, cz - r / 0.5, cx + r / 0.5, cz + r / 0.5], fill=255)
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))
         counts[name] = n
     P = np.concatenate(rows)
@@ -267,8 +420,9 @@ def main():
     head = b'MNPR' + np.array([1, CELL_M, cols, rws], '<u2').tobytes() + np.array([len(P)], '<u4').tobytes()
     out = f'{W.ASSETS}/matanui/props.bin'
     open(out, 'wb').write(head + per_cell.tobytes() + rec.tobytes())
-    meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()),
-            'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr} for k, n, c, sc, _, col, cr in MODELS]}
+    meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
+            'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr,
+                       **({'crownRGB': FLORA[n]['crownRGB']} if k == 'flora' and 'crownRGB' in FLORA.get(n, {}) else {})} for k, n, c, sc, _, col, cr in MODELS]}
     json.dump(meta, open(f'{W.OUT}/props.json', 'w'), separators=(',', ':'))
     print(f'  props.bin {len(head) + per_cell.nbytes + rec.nbytes} bytes; busiest cell {per_cell.max()} instances; canopy over {100 * (canopy[land] > 0.5).mean():.1f}% of the land')
 
@@ -278,12 +432,14 @@ def main():
     im = Image.fromarray(rgb).resize((W.NX * 2, W.NZ * 2), Image.BILINEAR)
     dr = ImageDraw.Draw(im)
     colour = {'rock': (235, 235, 235), 'tree': (20, 60, 16), 'plant': (120, 220, 60)}
-    special = {'charred_a': (0, 0, 0), 'charred_b': (0, 0, 0), 'conifer_a': (30, 80, 90), 'conifer_b': (30, 80, 90), 'giant_a': (255, 220, 0), 'giant_b': (255, 220, 0),
-               'bamboo_a': (190, 255, 120), 'palm_a': (255, 140, 0)}
+    special = {'charred_a': (0, 0, 0), 'charred_b': (0, 0, 0), 'conifer_a': (30, 80, 90), 'conifer_b': (30, 80, 90), 'fir_a': (30, 110, 90), 'fir_b': (30, 110, 90),
+               'bamboo_a': (190, 255, 120), 'palm_a': (255, 140, 0), 'palm_b': (255, 140, 0), 'quiver_a': (200, 120, 60), 'quiver_b': (200, 120, 60),
+               'log_a': (120, 70, 30), 'log_b': (120, 70, 30), 'fern_a': (60, 160, 40), 'fern_b': (60, 160, 40), 'moss_a': (90, 120, 30),
+               **{f'giant_{c}': (255, 220, 0) for c in 'abcdef'}}
     for x, z, m, s, _, _ in P:
         k, n, c = MODELS[int(m)][:3]
         px, pz = (x - W.X0) / W.CELL * 2, (z - W.Z0) / W.CELL * 2
-        r = 2.2 if n.startswith('giant') or n.startswith('spire') else 1.2
+        r = 2.2 if n.startswith('giant') or n.startswith('spire') else 0.5 if c == 'plant' else 1.2
         dr.ellipse([px - r, pz - r, px + r, pz + r], fill=special.get(n, colour[c]))
     im.save(f'{W.OUT}/props-preview.png')
 

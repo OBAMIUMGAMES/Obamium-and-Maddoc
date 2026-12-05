@@ -1,0 +1,1270 @@
+{
+ "namaqualand_cliff_01": {
+  "models": [
+   "cliff_namaqua_a"
+  ],
+  "sourceTris": 94369,
+  "lodTris": {
+   "cliff_namaqua_a": [
+    7830,
+    2933,
+    772,
+    185
+   ]
+  },
+  "glbShareBytes": 436032,
+  "detailBytes": 228116,
+  "bakeSeconds": 7.9,
+  "cells": [
+   0
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 12.9,
+  "fixes": {
+   "cliff_namaqua_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "namaqualand_cliff_02": {
+  "models": [
+   "cliff_namaqua_b"
+  ],
+  "sourceTris": 194080,
+  "lodTris": {
+   "cliff_namaqua_b": [
+    7845,
+    2943,
+    759,
+    185
+   ]
+  },
+  "glbShareBytes": 507566,
+  "detailBytes": 228116,
+  "bakeSeconds": 5.1,
+  "cells": [
+   1
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 18.5,
+  "fixes": {
+   "cliff_namaqua_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     1,
+     1,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coastal_cliff_01": {
+  "models": [
+   "cliff_coast_a",
+   "cliff_coast_b",
+   "cliff_coast_c"
+  ],
+  "sourceTris": 461824,
+  "lodTris": {
+   "cliff_coast_a": [
+    7854,
+    2954,
+    783,
+    195
+   ],
+   "cliff_coast_b": [
+    7855,
+    2951,
+    788,
+    197
+   ],
+   "cliff_coast_c": [
+    7871,
+    2948,
+    786,
+    197
+   ]
+  },
+  "glbShareBytes": 1204697,
+  "detailBytes": 228116,
+  "bakeSeconds": 10.0,
+  "cells": [
+   2
+  ],
+  "droppedFragments": [],
+  "cut": [
+   [
+    null,
+    -13.0,
+    null,
+    null
+   ],
+   [
+    -16.0,
+    16.0,
+    null,
+    null
+   ],
+   [
+    13.0,
+    null,
+    null,
+    null
+   ]
+  ],
+  "processSeconds": 55.3,
+  "fixes": {
+   "cliff_coast_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "cliff_coast_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cliff_coast_c": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coastal_cliff_02": {
+  "models": [
+   "cliff_coast_d",
+   "cliff_coast_e"
+  ],
+  "sourceTris": 943284,
+  "lodTris": {
+   "cliff_coast_d": [
+    7862,
+    2944,
+    786,
+    197
+   ],
+   "cliff_coast_e": [
+    7863,
+    2937,
+    786,
+    196
+   ]
+  },
+  "glbShareBytes": 848301,
+  "detailBytes": 228116,
+  "bakeSeconds": 12.7,
+  "cells": [
+   3
+  ],
+  "droppedFragments": [],
+  "cut": [
+   [
+    null,
+    1.5,
+    null,
+    null
+   ],
+   [
+    -1.5,
+    null,
+    null,
+    null
+   ]
+  ],
+  "processSeconds": 162.7,
+  "fixes": {
+   "cliff_coast_d": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "cliff_coast_e": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coastal_cliff_04": {
+  "models": [
+   "cliff_coast_f",
+   "cliff_coast_g",
+   "cliff_coast_h"
+  ],
+  "sourceTris": 1537926,
+  "lodTris": {
+   "cliff_coast_f": [
+    7873,
+    2955,
+    788,
+    197
+   ],
+   "cliff_coast_g": [
+    7866,
+    2948,
+    788,
+    196
+   ],
+   "cliff_coast_h": [
+    7862,
+    2948,
+    786,
+    197
+   ]
+  },
+  "glbShareBytes": 1288747,
+  "detailBytes": 228116,
+  "bakeSeconds": 9.2,
+  "cells": [
+   4
+  ],
+  "droppedFragments": [
+   {
+    "tris": 56572,
+    "size": [
+     12.27,
+     6.66,
+     4.01
+    ],
+    "share": 0.0156
+   },
+   {
+    "tris": 103342,
+    "size": [
+     14.35,
+     9.75,
+     3.13
+    ],
+    "share": 0.0209
+   }
+  ],
+  "cut": [
+   [
+    null,
+    -16.5,
+    null,
+    null
+   ],
+   [
+    -19.5,
+    10.5,
+    null,
+    null
+   ],
+   [
+    7.5,
+    null,
+    null,
+    null
+   ]
+  ],
+  "processSeconds": 326.3,
+  "fixes": {
+   "cliff_coast_f": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "cliff_coast_g": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "cliff_coast_h": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "mountainside": {
+  "models": [
+   "cliff_mount_a"
+  ],
+  "sourceTris": 153472,
+  "lodTris": {
+   "cliff_mount_a": [
+    7860,
+    2943,
+    787,
+    196
+   ]
+  },
+  "glbShareBytes": 419976,
+  "detailBytes": 228116,
+  "bakeSeconds": 8.0,
+  "cells": [
+   5
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 16.5,
+  "fixes": {
+   "cliff_mount_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "namaqualand_boulder_02": {
+  "models": [
+   "boulder_namaqua_a"
+  ],
+  "sourceTris": 97964,
+  "lodTris": {
+   "boulder_namaqua_a": [
+    2415,
+    851,
+    245,
+    58
+   ]
+  },
+  "glbShareBytes": 174698,
+  "detailBytes": 228116,
+  "bakeSeconds": 7.4,
+  "cells": [
+   6
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 12.2,
+  "fixes": {
+   "boulder_namaqua_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     1,
+     12,
+     8
+    ]
+   }
+  }
+ },
+ "namaqualand_boulder_03": {
+  "models": [
+   "boulder_namaqua_b"
+  ],
+  "sourceTris": 64826,
+  "lodTris": {
+   "boulder_namaqua_b": [
+    2454,
+    881,
+    243,
+    55
+   ]
+  },
+  "glbShareBytes": 123556,
+  "detailBytes": 228116,
+  "bakeSeconds": 7.5,
+  "cells": [
+   7
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 10.3,
+  "fixes": {
+   "boulder_namaqua_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "namaqualand_boulder_04": {
+  "models": [
+   "boulder_namaqua_c"
+  ],
+  "sourceTris": 59066,
+  "lodTris": {
+   "boulder_namaqua_c": [
+    2460,
+    886,
+    246,
+    58
+   ]
+  },
+  "glbShareBytes": 123436,
+  "detailBytes": 228116,
+  "bakeSeconds": 5.1,
+  "cells": [
+   8
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 7.4,
+  "fixes": {
+   "boulder_namaqua_c": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "namaqualand_boulder_05": {
+  "models": [
+   "boulder_namaqua_d"
+  ],
+  "sourceTris": 89618,
+  "lodTris": {
+   "boulder_namaqua_d": [
+    2462,
+    884,
+    246,
+    58
+   ]
+  },
+  "glbShareBytes": 136458,
+  "detailBytes": 228116,
+  "bakeSeconds": 5.8,
+  "cells": [
+   9
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 10.0,
+  "fixes": {
+   "boulder_namaqua_d": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coast_land_rocks_03": {
+  "models": [
+   "boulder_coast_a"
+  ],
+  "sourceTris": 1096655,
+  "lodTris": {
+   "boulder_coast_a": [
+    2372,
+    810,
+    227,
+    59
+   ]
+  },
+  "glbShareBytes": 176816,
+  "detailBytes": 228116,
+  "bakeSeconds": 8.7,
+  "cells": [
+   10
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 389.0,
+  "fixes": {
+   "boulder_coast_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     3,
+     2,
+     10
+    ]
+   }
+  }
+ },
+ "coast_land_rocks_04": {
+  "models": [
+   "boulder_coast_b"
+  ],
+  "sourceTris": 1086668,
+  "lodTris": {
+   "boulder_coast_b": [
+    2459,
+    886,
+    245,
+    59
+   ]
+  },
+  "glbShareBytes": 157754,
+  "detailBytes": 228116,
+  "bakeSeconds": 7.4,
+  "cells": [
+   11
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 177.9,
+  "fixes": {
+   "boulder_coast_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coast_rocks_02": {
+  "models": [
+   "shelf_coast_a",
+   "shelf_coast_b",
+   "shelf_coast_c"
+  ],
+  "sourceTris": 1260423,
+  "lodTris": {
+   "shelf_coast_a": [
+    2459,
+    883,
+    246,
+    59
+   ],
+   "shelf_coast_b": [
+    2458,
+    883,
+    246,
+    59
+   ],
+   "shelf_coast_c": [
+    2453,
+    885,
+    245,
+    59
+   ]
+  },
+  "glbShareBytes": 482737,
+  "detailBytes": 228116,
+  "bakeSeconds": 6.9,
+  "cells": [
+   12
+  ],
+  "droppedFragments": [],
+  "cut": [
+   [
+    null,
+    -5.5,
+    null,
+    6.0
+   ],
+   [
+    -8.0,
+    null,
+    null,
+    6.0
+   ],
+   [
+    -17.0,
+    15.0,
+    4.0,
+    null
+   ]
+  ],
+  "processSeconds": 241.7,
+  "fixes": {
+   "shelf_coast_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "shelf_coast_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "shelf_coast_c": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "coast_rocks_05": {
+  "models": [
+   "boulder_coast_c"
+  ],
+  "sourceTris": 771724,
+  "lodTris": {
+   "boulder_coast_c": [
+    2366,
+    813,
+    243,
+    56
+   ]
+  },
+  "glbShareBytes": 180708,
+  "detailBytes": 228116,
+  "bakeSeconds": 6.2,
+  "cells": [
+   13
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 109.6,
+  "fixes": {
+   "boulder_coast_c": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     1,
+     4,
+     20,
+     14
+    ]
+   }
+  }
+ },
+ "moon_rock_03": {
+  "models": [
+   "basalt_moon_a"
+  ],
+  "sourceTris": 5598,
+  "lodTris": {
+   "basalt_moon_a": [
+    2462,
+    882,
+    246,
+    58
+   ]
+  },
+  "glbShareBytes": 123950,
+  "detailBytes": 228116,
+  "bakeSeconds": 2.5,
+  "cells": [
+   14
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 2.9,
+  "fixes": {
+   "basalt_moon_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "moon_rock_06": {
+  "models": [
+   "basalt_moon_b"
+  ],
+  "sourceTris": 6920,
+  "lodTris": {
+   "basalt_moon_b": [
+    2456,
+    882,
+    244,
+    58
+   ]
+  },
+  "glbShareBytes": 132042,
+  "detailBytes": 228116,
+  "bakeSeconds": 2.3,
+  "cells": [
+   15
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 2.8,
+  "fixes": {
+   "basalt_moon_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "tree_stump_01": {
+  "models": [
+   "stump_a"
+  ],
+  "sourceTris": 41046,
+  "lodTris": {
+   "stump_a": [
+    2288,
+    815,
+    228,
+    59
+   ]
+  },
+  "glbShareBytes": 151972,
+  "detailBytes": 228116,
+  "bakeSeconds": 4.2,
+  "cells": [
+   16
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 8.5,
+  "fixes": {
+   "stump_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     4
+    ]
+   }
+  }
+ },
+ "tree_stump_02": {
+  "models": [
+   "stump_b"
+  ],
+  "sourceTris": 62345,
+  "lodTris": {
+   "stump_b": [
+    2429,
+    854,
+    240,
+    59
+   ]
+  },
+  "glbShareBytes": 150794,
+  "detailBytes": 228116,
+  "bakeSeconds": 3.3,
+  "cells": [
+   17
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 6.0,
+  "fixes": {
+   "stump_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     9
+    ]
+   }
+  }
+ },
+ "rock_09": {
+  "models": [
+   "stone_a"
+  ],
+  "sourceTris": 12416,
+  "lodTris": {
+   "stone_a": [
+    294,
+    96,
+    28
+   ]
+  },
+  "glbShareBytes": 21823,
+  "detailBytes": 228116,
+  "bakeSeconds": 2.1,
+  "cells": [
+   18
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 2.6,
+  "fixes": {
+   "stone_a": {
+    "thinDropped": [
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "rock_moss_set_01": {
+  "models": [
+   "moss_rock_a",
+   "moss_rock_b",
+   "moss_rock_c",
+   "moss_rock_d",
+   "moss_rock_e"
+  ],
+  "sourceTris": 63127,
+  "lodTris": {
+   "moss_rock_a": [
+    2492,
+    856,
+    248,
+    58
+   ],
+   "moss_rock_b": [
+    2455,
+    888,
+    232,
+    58
+   ],
+   "moss_rock_c": [
+    2454,
+    820,
+    233,
+    59
+   ],
+   "moss_rock_d": [
+    2460,
+    886,
+    246,
+    58
+   ],
+   "moss_rock_e": [
+    2388,
+    832,
+    248,
+    58
+   ]
+  },
+  "glbShareBytes": 624472,
+  "detailBytes": 228116,
+  "bakeSeconds": 2.7,
+  "cells": [
+   19
+  ],
+  "droppedFragments": [
+   {
+    "tris": 10996,
+    "node": "rock_moss_set_01_rock02",
+    "why": "left out by the source table"
+   }
+  ],
+  "cut": null,
+  "processSeconds": 6.3,
+  "fixes": {
+   "moss_rock_a": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_b": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     4
+    ]
+   },
+   "moss_rock_c": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     11
+    ]
+   },
+   "moss_rock_d": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_e": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "rock_moss_set_02": {
+  "models": [
+   "moss_rock_f",
+   "moss_rock_g",
+   "moss_rock_h",
+   "moss_rock_i",
+   "moss_rock_j",
+   "moss_rock_k",
+   "moss_rock_l"
+  ],
+  "sourceTris": 57647,
+  "lodTris": {
+   "moss_rock_f": [
+    2478,
+    880,
+    230,
+    58
+   ],
+   "moss_rock_g": [
+    2382,
+    858,
+    236,
+    54
+   ],
+   "moss_rock_h": [
+    2496,
+    858,
+    248,
+    58
+   ],
+   "moss_rock_i": [
+    2386,
+    898,
+    248,
+    58
+   ],
+   "moss_rock_j": [
+    2312,
+    884,
+    230,
+    58
+   ],
+   "moss_rock_k": [
+    2306,
+    880,
+    247,
+    56
+   ],
+   "moss_rock_l": [
+    2310,
+    832,
+    246,
+    58
+   ]
+  },
+  "glbShareBytes": 822363,
+  "detailBytes": 228116,
+  "bakeSeconds": 4.5,
+  "cells": [
+   20
+  ],
+  "droppedFragments": [],
+  "cut": null,
+  "processSeconds": 9.3,
+  "fixes": {
+   "moss_rock_f": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     7
+    ]
+   },
+   "moss_rock_g": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_h": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_i": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_j": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_k": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "moss_rock_l": {
+    "thinDropped": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "foldCornersSplit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

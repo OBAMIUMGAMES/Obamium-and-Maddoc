@@ -14,10 +14,18 @@
  * ground has exactly the far ground's colour. The 2 m steps of the material grid never show as steps of
  * colour, only as a change of grain, and nothing shifts where the textures give way to the far view.
  *
+ * The materials are photographs (MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Terrain mappings"), and a photograph's
+ * grain repeats where a drawing's would not show: seen from above, every material is read twice, the second
+ * reading turned, scaled and shifted, and a slow noise over the ground (two octaves, `antiTile.noise` m) decides
+ * which reading a place shows, the higher-standing grain winning where they meet. Both readings share the
+ * material's mean colour, so the blend changes the grain and never the colour (only pixels in the noise's
+ * crossover read both).
+ *
  * Over that: a bump from the materials' heights near the viewer, and three.js's own lights, shadow map and
  * fog (the material is a MeshLambertMaterial with its colour and normal stages replaced).
  */
 import * as THREE from 'three';
+import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const VERT_PARS = /* glsl */`
 attribute vec3 aMat;
@@ -46,7 +54,8 @@ uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its 
 uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
 uniform vec2 uFar;       // metres from the viewer: where the far-view colour begins to take over, and where it has
-uniform float uFill;     // how much of the sun's light still reaches ground in baked shadow, bounced (0..1)
+uniform float uFill;     // how much of the light still reaches ground in shadow, bounced (0..1)
+${HORIZON_GLSL}
 varying vec3 vMat;
 varying vec3 vBary;
 varying vec3 vWPos;
@@ -54,6 +63,28 @@ varying vec3 vWNrm;
 #if MN_HOLES > 0
 uniform vec4 uHole[MN_HOLES];      // a cave mouth's opening in the ground: its middle (x, z), cos and sin of its turn
 uniform vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and the height under which the ground is cut away
+#endif
+
+#if MN_ANTI
+uniform vec4 uAnti;      // 1 / metres of the noise that picks a reading; cos, sin of the second reading's turn; its scale
+float mnHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float mnValue(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mnHash(i), mnHash(i + vec2(1.0, 0.0)), f.x), mix(mnHash(i + vec2(0.0, 1.0)), mnHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// one material seen from above: its two readings, mixed where the noise crosses over, the higher grain winning
+vec4 mnTop(float id, vec2 uv, vec2 gx, vec2 gy, vec2 uv2, vec2 g2x, vec2 g2y, float k) {
+  if (k < 0.01) return textureGrad(tLayers, vec3(uv, id), gx, gy);
+  if (k > 0.99) return textureGrad(tLayers, vec3(uv2, id), g2x, g2y);
+  vec4 a = textureGrad(tLayers, vec3(uv, id), gx, gy);
+  vec4 b = textureGrad(tLayers, vec3(uv2, id), g2x, g2y);
+  return mix(a, b, clamp((b.a - a.a) * 1.5 + (k - 0.5) * 3.0 + 0.5, 0.0, 1.0));
+}
 #endif
 
 vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
@@ -88,8 +119,17 @@ if (mnFar < 0.999) {
   bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;       // most triangles: one material
   vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0);
   if (mnSteep < 0.999) {
+#if MN_ANTI
+    vec2 mnQ = vWPos.xz * uAnti.x;
+    float mnK = smoothstep(0.36, 0.64, 0.65 * mnValue(mnQ) + 0.35 * mnValue(mnQ * 2.7 + 17.3));
+    mat2 mnR = mat2(uAnti.y, uAnti.z, -uAnti.z, uAnti.y) * uAnti.w;
+    vec2 uv2 = mnR * uvT + vec2(0.37, 0.61), g2x = mnR * gTx, g2y = mnR * gTy;
+    c0 = mnTop(mnIds.x, uvT, gTx, gTy, uv2, g2x, g2y, mnK);
+    if (!mnOne) { c1 = mnTop(mnIds.y, uvT, gTx, gTy, uv2, g2x, g2y, mnK); c2 = mnTop(mnIds.z, uvT, gTx, gTy, uv2, g2x, g2y, mnK); }
+#else
     c0 = textureGrad(tLayers, vec3(uvT, mnIds.x), gTx, gTy);
     if (!mnOne) { c1 = textureGrad(tLayers, vec3(uvT, mnIds.y), gTx, gTy); c2 = textureGrad(tLayers, vec3(uvT, mnIds.z), gTx, gTy); }
+#endif
   }
   if (mnSteep > 0.001) {
     vec4 s0 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.x), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.x), gXx, gXy), mnSide);
@@ -122,6 +162,8 @@ if (mnFar > 0.001) {
   mnCol.rgb = mix(mnCol.rgb, pow(mnCan.rgb / max(mnCan.a, 0.004), vec3(2.2)), mnCan.a * uCanopyK.x * mnFar);
   mnShade = mix(mnShade, min(1.0, mnShade / max(1.0 - uCanopyK.y * mnCan.a, 0.25)), mnFar);
 }
+// the island's horizon: the sun (or the moon) behind a mountain or a wall from here
+mnShade *= mnSky(vWPos.xz);
 diffuseColor.rgb = mnCol.rgb;
 float mnHeight = mnCol.a;
 `;
@@ -133,7 +175,7 @@ const FRAG_NORMAL = /* glsl */`
 `;
 const FRAG_LIGHT = /* glsl */`
 {
-  // the island's own baked shadow; what the sun lays on the land around still reaches shaded ground, bounced
+  // the island's shadows (the canopy's, the horizon's); what the light lays on the land around still reaches shaded ground, bounced
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
@@ -143,7 +185,9 @@ const FRAG_LIGHT = /* glsl */`
 /**
  * @param {object} o
  * @param {THREE.DataArrayTexture} o.layers one layer per ground material: rgb colour, a height
- * @param {THREE.Texture} o.surface the island's far-view colour (rgb, sRGB bytes) and baked sun visibility (a)
+ * @param {THREE.Texture} o.surface the island's far-view colour (rgb, sRGB bytes) and the canopy's shade (a: 1 in the open)
+ * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js createHorizon, or horizonFallback): its
+ *   shaders' uniforms; the light is shaded by it wherever it stands in the sky
  * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} o.grid the height grid surface.png matches
  * @param {THREE.Vector3[]} o.means each material's mean colour, linear (layerMeans)
  * @param {number} [o.tileMeters] metres per repeat of the material textures
@@ -152,12 +196,14 @@ const FRAG_LIGHT = /* glsl */`
  * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
  *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
  *   of the sun the ground under it was baked without
+ * @param {{noise:number, turn:number, scale:number}} [o.antiTile] the second reading of every material from above:
+ *   metres of the noise that chooses between the readings, the second's turn (radians) and scale; absent: one reading
  * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
  *   away for a cave's mouth: boxes turned as the layout turns its pieces (structuresData.js placePoint), the
  *   ground inside them gone below `top`
  */
 export function createTerrainMaterial(o) {
-  const g = o.grid, c = o.canopy;
+  const g = o.grid, c = o.canopy, sky = o.horizon || horizonFallback();
   let none = null;
   if (!c) { none = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); none.needsUpdate = true; }
   const uniforms = {
@@ -175,6 +221,8 @@ export function createTerrainMaterial(o) {
     uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
     uFill: { value: o.fill ?? 0.12 },
   };
+  const anti = o.antiTile;
+  if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, Math.cos(anti.turn), Math.sin(anti.turn), anti.scale) };
   const holes = o.holes || [];
   if (holes.length) {
     uniforms.uHole = { value: holes.map((q) => new THREE.Vector4(q.x, q.z, Math.cos(q.yaw || 0), Math.sin(q.yaw || 0))) };
@@ -182,17 +230,17 @@ export function createTerrainMaterial(o) {
   }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, sky.uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_HOLES ${holes.length}\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti ? 1 : 0}\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-5-${o.means.length}-${holes.length}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-7-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

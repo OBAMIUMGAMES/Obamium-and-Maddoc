@@ -857,6 +857,8 @@ body.open-world #world-panel { display: block; position: absolute; top: calc(8px
 #world-region { display: block; font-family: var(--display); font-weight: 600; font-size: 9px; letter-spacing: 5px; color: var(--acc); text-shadow: 0 1px 0 #000; }
 #world-place { min-height: 17px; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 16px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(var(--acc-rgb), .45); white-space: nowrap; }
 #world-place:empty { min-height: 0; }
+#world-clock { display: block; margin-top: 2px; font-family: var(--display); font-weight: 600; font-size: 10px; letter-spacing: 3px; color: rgba(255, 255, 255, .78); text-shadow: 0 1px 0 #000; }
+#world-clock:empty { display: none; }
 body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0; align-items: center; justify-content: center; border: 2px solid transparent;
   background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(135deg, var(--frame-1), var(--frame-2) 38%, var(--frame-3) 62%, var(--frame-1)) border-box;
   clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }

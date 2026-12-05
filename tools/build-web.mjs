@@ -9,15 +9,17 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFil
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 
-rmSync('dist', { recursive: true, force: true });
-mkdirSync('dist/ui', { recursive: true });
+// OUT=<dir> builds elsewhere (a second build while checks run from dist/); dist/ by default
+const OUT = process.env.OUT || 'dist';
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(`${OUT}/ui`, { recursive: true });
 await build({
   entryPoints: ['src/js/main.js'],
   bundle: true, minify: true, format: 'iife', target: ['chrome80'],
-  outfile: 'dist/game.js', legalComments: 'none',
+  outfile: `${OUT}/game.js`, legalComments: 'none',
   loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
 });
-cpSync('src/index.html', 'dist/index.html');
+cpSync('src/index.html', `${OUT}/index.html`);
 
 // The open worlds' data: one script per world (dist/world/<id>.js), added to the page when the world is first
 // entered (src/js/world/loader.js). The pipeline's raw .bin files and the kits' models are deflated here
@@ -39,17 +41,17 @@ for (const id of ['matanui']) {
   await build({
     entryPoints: [`src/js/world/data/${id}Data.js`],
     bundle: true, minify: true, format: 'iife', target: ['chrome80'],
-    outfile: `dist/world/${id}.js`, legalComments: 'none',
+    outfile: `${OUT}/world/${id}.js`, legalComments: 'none',
     loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary' }, plugins: [worldData],
   });
-  console.log(`world data -> dist/world/${id}.js (${(statSync(`dist/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
+  console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }
 
 const css = readFileSync('src/style.css', 'utf8').replace(/url\('fonts\/([\w.-]+\.woff2)'\)/g, (_, f) =>
   `url(data:font/woff2;base64,${readFileSync(`assets/fonts/${f}`).toString('base64')})`);
-writeFileSync('dist/style.css', css);
+writeFileSync(`${OUT}/style.css`, css);
 
 const art = 'assets/branding/key-art.jpg';
-await sharp(art).webp({ quality: 86, effort: 5 }).toFile('dist/ui/key-art.webp');
-await sharp(art).resize(240, 360).blur(10).modulate({ brightness: 0.8 }).jpeg({ quality: 70 }).toFile('dist/ui/key-art-blur.jpg');
-console.log('web build -> dist/');
+await sharp(art).webp({ quality: 86, effort: 5 }).toFile(`${OUT}/ui/key-art.webp`);
+await sharp(art).resize(240, 360).blur(10).modulate({ brightness: 0.8 }).jpeg({ quality: 70 }).toFile(`${OUT}/ui/key-art-blur.jpg`);
+console.log(`web build -> ${OUT}/`);

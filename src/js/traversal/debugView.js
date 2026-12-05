@@ -9,6 +9,12 @@
  * played) - and a panel of its state: the HUD up and why, the mode, the clip playing, the speed, SPRINT, what CLIMB
  * and VAULT would do, the fluid underfoot, the slope (rise over run and degrees), the landing predicted in the air and
  * the last one with its impact. Off, it costs nothing.
+ *
+ * The permanent network (design/mata-nui/env-overhaul/ROUTES.md) adds, near him: each face's climbing volume (the box
+ * in front of it where CLIMB takes it, for his size), the entry anchors (cyan, with the way a climber faces) and the
+ * mantle destinations (magenta), the vaultable obstacles' boxes (orange) - and to the panel the nearest routes with
+ * their validation. PAGE DOWN / PAGE UP (with the view on) teleport to the next / previous route or vault of the
+ * network: the developer's route tour (__game.trav.routeList() lists them, __game.trav.teleport(id) goes to one).
  */
 import * as THREE from 'three';
 import { fluidHere } from './probes.js';
@@ -16,7 +22,8 @@ import { fluidHere } from './probes.js';
 const MAX = 8192; // line vertices
 const COL = {
   face: [0.3, 1, 0.45], ledge: [1, 0.86, 0.2], ladder: [0.3, 0.9, 1], ok: [0.35, 1, 0.35], bad: [1, 0.3, 0.25],
-  ray: [1, 1, 1], dive: [0.4, 0.7, 1], land: [1, 0.55, 0.9], body: [1, 1, 1],
+  ray: [1, 1, 1], dive: [0.4, 0.7, 1], land: [1, 0.55, 0.9], body: [1, 1, 1], volume: [0.2, 0.62, 0.3], vault: [1, 0.6, 0.15],
+  entry: [0.3, 1, 1], mantle: [1, 0.3, 0.95],
   water: [0.25, 0.6, 1], lava: [1, 0.45, 0.1], collider: [0.85, 0.85, 0.95],
 };
 /** The path's colour by mode (the moves placed along a trajectory stand out; the rest is grey). */
@@ -27,10 +34,11 @@ const FLUID_R = 9, FLUID_STEP = 1.5;
 const _fl = { kind: 0, level: 0, depth: 0 };
 
 /**
- * @param {{scene:THREE.Scene}} opts
- * @returns {{on:boolean, toggle:(on?:boolean)=>boolean, update:(p:object, sw:object|null)=>void, dispose:()=>void}}
+ * @param {{scene:THREE.Scene, teleport?:(id:string)=>boolean, list?:()=>{id:string}[]}} opts `teleport` and `list`: the
+ *   route tour's (main.js: __game.trav.teleport, the network's route list)
+ * @returns {{on:boolean, toggle:(on?:boolean)=>boolean, update:(p:object, sw:object|null)=>void, tour:(step:number)=>string|null, dispose:()=>void}}
  */
-export function createTraversalDebug({ scene }) {
+export function createTraversalDebug({ scene, teleport = null, list = null }) {
   const pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -55,10 +63,40 @@ export function createTraversalDebug({ scene }) {
   };
   const cross = (x, y, z, s, c) => { seg(x - s, y, z, x + s, y, z, c); seg(x, y, z - s, x, y, z + s, c); seg(x, y - s, z, x, y + s, z, c); };
 
+  /** A box's twelve edges (centre x, z; yaw; half sizes; from y0 to y1). */
+  const boxLines = (x, z, yaw, hw, hd, y0, y1, c) => {
+    const nx = Math.sin(yaw), nz = Math.cos(yaw), ux = Math.cos(yaw), uz = -Math.sin(yaw);
+    const P = (su, sn) => [x + ux * hw * su + nx * hd * sn, z + uz * hw * su + nz * hd * sn];
+    const q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)];
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4];
+      seg(a[0], y0, a[1], b[0], y0, b[1], c); seg(a[0], y1, a[1], b[0], y1, b[1], c); seg(a[0], y0, a[1], a[0], y1, a[1], c);
+    }
+  };
   function drawRoutes(R, p) {
     if (!R) return;
+    const out = p.trav ? p.trav.R + p.trav.cfg.climb.reach : 2;
     for (const it of R.near(p.pos.x, p.pos.z, 60)) {
+      if (it.kind === 'vault') {
+        boxLines(it.x, it.z, it.yaw, it.w / 2, it.d / 2, it.base, it.top, COL.vault);
+        cross(it.x, it.top + 0.05, it.z, 0.25, COL.vault);
+        continue;
+      }
+      if (it.kind === 'anchor') {
+        const c = it.what === 'mantle' ? COL.mantle : COL.entry;
+        cross(it.x, it.y + 0.08, it.z, 0.4, c);
+        seg(it.x, it.y + 0.08, it.z, it.x + Math.sin(it.facing) * 0.9, it.y + 0.08, it.z + Math.cos(it.facing) * 0.9, c);
+        continue;
+      }
       if (it.kind === 'face') {
+        // its climbing volume: the box in front of it within his reach (where CLIMB takes it)
+        const ox = it.nx * out, oz = it.nz * out;
+        seg(it.ax + ox, it.y0, it.az + oz, it.bx + ox, it.y0, it.bz + oz, COL.volume);
+        seg(it.ax + ox, it.y1, it.az + oz, it.bx + ox, it.y1, it.bz + oz, COL.volume);
+        seg(it.ax + ox, it.y0, it.az + oz, it.ax + ox, it.y1, it.az + oz, COL.volume);
+        seg(it.bx + ox, it.y0, it.bz + oz, it.bx + ox, it.y1, it.bz + oz, COL.volume);
+        seg(it.ax, it.y0, it.az, it.ax + ox, it.y0, it.az + oz, COL.volume); seg(it.bx, it.y0, it.bz, it.bx + ox, it.y0, it.bz + oz, COL.volume);
+        seg(it.ax, it.y1, it.az, it.ax + ox, it.y1, it.az + oz, COL.volume); seg(it.bx, it.y1, it.bz, it.bx + ox, it.y1, it.bz + oz, COL.volume);
         seg(it.ax, it.y0, it.az, it.bx, it.y0, it.bz, COL.face);
         seg(it.ax, it.y1, it.az, it.bx, it.y1, it.bz, COL.face);
         seg(it.ax, it.y0, it.az, it.ax, it.y1, it.az, COL.face);
@@ -184,8 +222,34 @@ export function createTraversalDebug({ scene }) {
       tr.mode === 'air' && tr.tImp > 0 ? `fall   lands in ${tr.tImp.toFixed(2)} s at ${tr.vImp.toFixed(1)} m/s${tr.pre ? ' - ' + tr.pre : ''}` : `fall   -`,
       `land   ${D.land || '-'}  impact ${D.impact.toFixed(1)} m/s  (normal from ${tr.cfg.landing.soft}, hard from ${tr.cfg.landing.hard})`,
       `hp     ${f.hp.toFixed(1)} / ${f.maxHp}`,
+      `routes ${nearestRoutes(tr.routes, f.pos)}`,
+      `tour   PgDn / PgUp${tourAt >= 0 && list ? `: ${tourAt + 1} of ${list().length} (${tourId})` : ''}`,
     ].join('\n');
   }
+
+  /** The three network routes nearest him: their ids, how far, their height and validation. */
+  function nearestRoutes(R, pos) {
+    if (!R || !R.info || !R.info.size) return '-';
+    const all = [...R.info.values()].map((i) => ({ i, d: Math.hypot(i.x - pos.x, i.z - pos.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    return all.map(({ i, d }) => `${i.id} ${d.toFixed(0)}m ${i.h.toFixed(0)}m ${i.status}`).join('  ');
+  }
+
+  // the route tour: the next or previous entry of the network's list, teleported to
+  let tourAt = -1, tourId = '';
+  function tour(step) {
+    const L = list ? list() : [];
+    if (!L.length || !teleport) return null;
+    tourAt = ((tourAt < 0 ? (step > 0 ? -1 : 0) : tourAt) + step + L.length) % L.length;
+    tourId = L[tourAt].id;
+    teleport(tourId);
+    return tourId;
+  }
+  const onKey = (e) => {
+    if (!on || e.repeat || (e.code !== 'PageDown' && e.code !== 'PageUp')) return;
+    e.preventDefault();
+    tour(e.code === 'PageDown' ? 1 : -1);
+  };
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
 
   return {
     get on() { return on; },
@@ -212,6 +276,7 @@ export function createTraversalDebug({ scene }) {
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
     },
-    dispose() { scene.remove(lines); geo.dispose(); mat.dispose(); if (panel) panel.remove(); },
+    tour,
+    dispose() { scene.remove(lines); geo.dispose(); mat.dispose(); if (panel) panel.remove(); if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey); },
   };
 }

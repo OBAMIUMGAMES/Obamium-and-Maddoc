@@ -1,0 +1,168 @@
+// MATA NUI - the environment overhaul's fixed cameras: the same views of every Wahi and Kini-Nui taken in two builds,
+// so that they can be compared picture for picture and number for number (headless Chromium, SwiftShader: the
+// pictures and the counts are true; the times are a desktop CPU's, never a phone's frame rate).
+//
+//   node tools/matanui/envshots.cjs --dist=<dist folder> --out=<folder> [--size=1170x540] [--only=name,...]
+//        [--hour=<h>] [--night] [--quality=82]
+//
+// Each SHOT stands the fighter at a fixed place facing a fixed way, lets the island stream and settle round him, then
+// puts the camera at a fixed offset from the terrain under him (not from the chase camera: its rules may differ between
+// builds) and draws. `kind`: 'ground' (third person at walking height), 'distant' (a landscape from high ground),
+// 'dense' (the thickest vegetation of the region). `--night` also takes every shot at 22:30 in a build with a day
+// (a build without one says so and takes nothing). `--hour`: the time of day for the plain shots in a build with a
+// day (default 14.8, 14:48: where the old fixed sun stood, azimuth 246, elevation 43 - the 'before' pictures' light).
+// Writes <out>/<name>.jpg and <out>/envshots.json (per shot: triangles, draw calls, programs, geometries, textures,
+// an estimate of the texture memory the scene's materials hold, the island's geometry MB, the JS heap, the render ms).
+// Observations only: it prints numbers and judges nothing.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+
+const deg = Math.PI / 180;
+// stand: [x, z] (m, the island's frame); facing: rad (0 = +z, PI/2 = +x); cam: [back, up] m from the stand's terrain
+// along the facing, look: [ahead, up] m - where the camera looks, from the same point
+const SHOTS = [
+  // TA-WAHI
+  { name: 'ta-ground', region: 'ta', kind: 'ground', stand: [591, 57], facing: -60 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'ta-distant', region: 'ta', kind: 'distant', stand: [354, 453], facing: 113 * deg, cam: [10, 14], look: [300, -30] },
+  { name: 'ta-dense', region: 'ta', kind: 'dense', stand: [620, 120], facing: 200 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // GA-WAHI
+  { name: 'ga-ground', region: 'ga', kind: 'ground', stand: [591, -588], facing: -150 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'ga-distant', region: 'ga', kind: 'distant', stand: [303, -354], facing: 170 * deg, cam: [10, 16], look: [300, -40] },
+  { name: 'ga-dense', region: 'ga', kind: 'dense', stand: [608, -528], facing: -136 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // PO-WAHI
+  { name: 'po-ground', region: 'po', kind: 'ground', stand: [-138, -1011], facing: 180 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'po-distant', region: 'po', kind: 'distant', stand: [48, -1332], facing: 80 * deg, cam: [10, 16], look: [300, -30] },
+  { name: 'po-dense', region: 'po', kind: 'dense', stand: [204, -1407], facing: 60 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // LE-WAHI
+  { name: 'le-ground', region: 'le', kind: 'ground', stand: [-498, 711], facing: 30 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'le-distant', region: 'le', kind: 'distant', stand: [-267, 726], facing: 10 * deg, cam: [10, 18], look: [300, -40] },
+  { name: 'le-dense', region: 'le', kind: 'dense', stand: [736, 1072], facing: 0.35, cam: [6.5, 2.4], look: [14, 1.2] },
+  // KO-WAHI
+  { name: 'ko-ground', region: 'ko', kind: 'ground', stand: [-606, -147], facing: 70 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'ko-distant', region: 'ko', kind: 'distant', stand: [-24, 219], facing: -140 * deg, cam: [10, 16], look: [300, 60] },
+  { name: 'ko-dense', region: 'ko', kind: 'dense', stand: [-225, -186], facing: -60 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // ONU-WAHI
+  { name: 'onu-ground', region: 'onu', kind: 'ground', stand: [-87, -630], facing: -110 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'onu-distant', region: 'onu', kind: 'distant', stand: [-732, -1062], facing: 40 * deg, cam: [10, 16], look: [300, -20] },
+  { name: 'onu-dense', region: 'onu', kind: 'dense', stand: [-300, -720], facing: -90 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // KINI-NUI
+  { name: 'kini-ground', region: 'kini', kind: 'ground', stand: [-300, 380], facing: -40 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 'kini-distant', region: 'kini', kind: 'distant', stand: [-200, 300], facing: -50 * deg, cam: [10, 22], look: [200, -30] },
+  { name: 'kini-dense', region: 'kini', kind: 'dense', stand: [-380, 470], facing: 140 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+];
+
+(async () => {
+  const args = process.argv.slice(2), flags = {};
+  args.forEach((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); if (m) flags[m[1]] = m[2] === undefined ? true : m[2]; });
+  const [w, h] = (flags.size || '1170x540').split('x').map(Number);
+  const only = flags.only ? flags.only.split(',') : null;
+  const dist = path.resolve(flags.dist || path.resolve(__dirname, '../../dist'));
+  const out = path.resolve(flags.out || 'envshots-out');
+  const quality = Number(flags.quality || 82);
+  const hour = flags.hour !== undefined ? Number(flags.hour) : 14.8;
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
+  const problems = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.type()}: ${m.text().slice(0, 500)}`); });
+  page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 900)}`));
+  const t0 = Date.now();
+  await page.goto('file://' + dist + '/index.html');
+  await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
+  const entered = await page.evaluate(async () => { const g = window.__game; g.manual = true; return { ok: await g.enterWorld('toaku', 'ta_beach'), loadMs: g.G.worldLoadMs, enterMs: g.G.worldEnterMs }; });
+  const head = { build: dist, size: `${w}x${h}`, entered, pageToWorldMs: Date.now() - t0 };
+  console.log(JSON.stringify(head));
+  if (!entered.ok) { console.log(problems.join('\n')); await browser.close(); process.exit(1); }
+
+  const hasDay = await page.evaluate(() => {
+    const g = window.__game;
+    document.getElementById('hud').style.display = 'none';
+    // every texture the scene's materials hold (own maps, uniforms, a material's userData uniforms), once each: bytes
+    // as uploaded (RGBA8, a full mip chain when it has one; a compressed texture by its own data)
+    const texBytes = (tex) => {
+      const img = tex.image || {};
+      const wdt = img.width || 0, hgt = img.height || 0, depth = img.depth || 1;
+      if (tex.isCompressedTexture && tex.mipmaps) return tex.mipmaps.reduce((s, m) => s + (m.data ? m.data.byteLength : 0), 0);
+      const mips = tex.generateMipmaps && tex.minFilter !== 1006 && tex.minFilter !== 1003 ? 4 / 3 : 1;
+      return wdt * hgt * depth * 4 * mips;
+    };
+    const textures = () => {
+      const seen = new Set();
+      let bytes = 0;
+      const take = (v) => { if (v && v.isTexture && !seen.has(v)) { seen.add(v); bytes += texBytes(v); } };
+      const scan = (o) => { if (!o) return; for (const k in o) { const v = o[k]; if (!v) continue; if (v.isTexture) take(v); else if (v.value && v.value.isTexture) take(v.value); else if (Array.isArray(v.value)) v.value.forEach(take); } };
+      g.scene.traverse((o) => {
+        if (!o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) { scan(m); scan(m.uniforms); scan(m.userData && m.userData.uniforms); }
+      });
+      return { count: seen.size, mb: +(bytes / 1048576).toFixed(1) };
+    };
+    const held = () => {
+      const seen = new Set();
+      let bytes = 0;
+      g.G.map.group.traverse((o) => {
+        if (!o.geometry || seen.has(o.geometry)) return;
+        seen.add(o.geometry);
+        for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
+        if (o.geometry.index) bytes += o.geometry.index.array.byteLength;
+        if (o.isInstancedMesh) bytes += o.instanceMatrix.array.byteLength;
+      });
+      return bytes;
+    };
+    window.__env = { textures, held };
+    return !!(g.G.map && g.G.map.sky && g.G.map.sky.setHour);
+  });
+
+  const take = async (s, night) => {
+    const r = await page.evaluate(async ({ s, night, hour }) => {
+      const g = window.__game, G = g.G, map = G.map, cam = g.camera;
+      if (map.sky && map.sky.setHour) map.sky.setHour(night ? 22.5 : hour, true);
+      g.stage.clear();
+      if (!g.travel({ x: s.stand[0], z: s.stand[1], facing: s.facing })) return { shot: s.name, error: 'no ground to stand on' };
+      for (let i = 0; i < 150; i++) g.step(1);
+      const p = G.player, fx = Math.sin(s.facing), fz = Math.cos(s.facing);
+      const ty = map.ground.terrain(p.pos.x, p.pos.z), by = Math.max(ty, p.pos.y);
+      cam.position.set(p.pos.x - fx * s.cam[0], by + s.cam[1], p.pos.z - fz * s.cam[0]);
+      cam.lookAt(p.pos.x + fx * s.look[0], by + s.look[1], p.pos.z + fz * s.look[0]);
+      cam.updateMatrixWorld();
+      for (let i = 0; i < 6; i++) { map.update(0, { x: p.pos.x, y: p.pos.y, z: p.pos.z }); g.renderOnly(); }
+      const times = [];
+      let info = null;
+      for (let i = 0; i < 7; i++) {
+        g.finishGL();
+        const t = performance.now(); g.renderOnly(); g.finishGL(); times.push(performance.now() - t);
+        info = g.renderStats();
+      }
+      times.sort((a, b) => a - b);
+      const tx = window.__env.textures();
+      return {
+        shot: s.name + (night ? '-night' : ''), region: s.region, kind: night ? 'night' : s.kind,
+        at: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(1), +p.pos.z.toFixed(1)], camera: cam.position.toArray().map((v) => +v.toFixed(1)),
+        triangles: info.triangles, calls: info.calls, programs: info.programs, geometries: info.geometries, textures: info.textures,
+        textureMB: tx.mb, renderMsMedian: +times[3].toFixed(1), islandGeometryMB: +(window.__env.held() / 1048576).toFixed(2),
+        heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
+      };
+    }, { s, night, hour });
+    if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: 240000 });
+    console.log(JSON.stringify(r));
+    return r;
+  };
+
+  const results = [];
+  for (const s of SHOTS) {
+    if (only && !only.includes(s.name)) continue;
+    results.push(await take(s, false));
+  }
+  if (flags.night) {
+    if (!hasDay) console.log(JSON.stringify({ night: 'this build has no day: no night shots' }));
+    else for (const s of SHOTS) {
+      if (only && !only.includes(s.name)) continue;
+      if (s.kind !== 'ground' && s.kind !== 'distant') continue;
+      results.push(await take(s, true));
+    }
+  }
+  fs.writeFileSync(path.join(out, 'envshots.json'), JSON.stringify({ ...head, hasDay, results, problems }, null, 1));
+  if (problems.length) console.log('PROBLEMS\n' + problems.join('\n'));
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

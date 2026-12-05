@@ -801,9 +801,11 @@ export const CONFIG = {
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row; `far`: metres from the viewer between which the textures give way to the ground's baked
-    // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced
+    // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
+    // `antiTile`: every material is read twice from above, the second reading turned `turn` radians and scaled by
+    // `scale`, and a noise of `noise` m picks which one a place shows (terrainMaterial.js; null: one reading)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 7, count: 17, gutter: 8 } },
+      sheet: { size: 512, cols: 8, count: 32, gutter: 8 }, antiTile: { noise: 19, turn: 0.83, scale: 1.13 } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
@@ -820,7 +822,8 @@ export const CONFIG = {
     // spawns): its radius and height, how far away others appear and how much higher or lower they may stand
     arena: { radius: 42, top: 14, spawn: [14, 26], spawnRise: 5, fireRings: [[10, 8], [21, 12], [33, 16]] },
     // ground material id (tools/matanui/02_surface.py MATERIALS) -> how an impact on it looks (CONFIG.surfaces)
-    surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone', 'stone'],
+    surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone', 'stone',
+      'sand', 'stone', 'earth', 'mud', 'earth', 'grass', 'snow', 'stone', 'stone', 'ash', 'stone', 'earth', 'stone', 'earth', 'stone'],
     env: { top: [0.34, 0.54, 0.86], horizon: [0.84, 0.9, 0.95], ground: [0.46, 0.43, 0.36], deep: [0.2, 0.2, 0.18], sun: [-0.67, 0.67, 0.31] },
     // the air (src/js/world/atmosphere.js). Per region: the sky's zenith and horizon (the haze has the horizon's
     // colour), the haze's density per m (exponential squared), the sun [colour, intensity], the ambient light
@@ -844,6 +847,57 @@ export const CONFIG = {
         ko: { zenith: 0x5f86b8, horizon: 0xe4ecf3, density: 0.00051, sun: [0xf3f6ff, 2.3], ambient: [0xdfeaf7, 0x9aa8b8, 1.47], clouds: [0.6, 0xffffff, 0xb8c4d2] },
         onu: { zenith: 0x46608f, horizon: 0xc9b9b0, density: 0.00038, sun: [0xffeedc, 2.2], ambient: [0xd6d8de, 0x6e625a, 1.32], clouds: [0.45, 0xf2e6dc, 0x94867e] },
       },
+    },
+    // the day and night (src/js/world/daynight.js, horizon.js; design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Day
+    // and night"). An island day lasts `dayMinutes` real minutes; a visit starts at `startHour` (14.8: the light the
+    // regions' air above was designed in) unless the hour was kept (`save`: in the journey's storage under
+    // `saveKey`, every `saveEvery` s and on every change). The sun crosses on the equinox path of an island
+    // `latitude` degrees north (up in the east at 6:00, highest in the south at noon, down in the west at 18:00);
+    // the full moon follows the same path twelve hours behind. The light that casts shadows - the sun, or the moon
+    // while the sun is down - grows from nothing to full between `lightFade` [none at, full at] degrees of
+    // elevation. `horizon.penumbra`: degrees over which a mountain's or a wall's shadow edge goes from dark to lit.
+    // `phases`: the hour each begins. `dev`: the developer's controls (F7 / Shift+F7: an hour on / back; F8: stop
+    // or run the clock; F9: the clock's speeds in turn). `sky`: the moon's disc [cos of its radius, colour]; the
+    // stars [how many: 0..1 of the cells hold one, cells around the sky, how much they twinkle].
+    // `keys`: how the island looks at an hour; between two keys the look eases from one to the other. A bend is
+    // [colour, how far 0..1] - how far each region's own colour gives way to the hour's (the sky's zenith and
+    // horizon (the haze is the horizon's colour), the clouds lit and shaded, the ambient light from the sky and
+    // from the ground, the light of the sun or the moon, the glow low in the sky toward the sun); the numbers
+    // multiply what the region gives (ambient light, haze density, the light's strength, the water's colour),
+    // or say how bright the stars and how lit the villages are (0..1). A key that names nothing leaves the
+    // region's air as designed.
+    daynight: {
+      dayMinutes: 48, startHour: 14.8, latitude: 23, lightFade: [0, 8],
+      save: true, saveKey: 'matanui.daynight', saveEvery: 10,
+      horizon: { penumbra: 2 },
+      phases: [[5, 'dawn'], [7.5, 'morning'], [11, 'midday'], [14, 'afternoon'], [17.25, 'sunset'], [19.5, 'night']],
+      dev: { step: 1, speeds: [1, 10, 60] },
+      sky: { moon: [0.99978, 0xe8eeff], stars: [0.012, 190, 0.35] },
+      // the night grade (src/js/world/nightGrade.js): an hour's `grade` is how far colours go to `tint` (moonlit blue,
+      // sRGB), its `lift` how far the blacks rise toward it after the tone curve; a light keeps its colour from
+      // luminance `keep[0]` to `keep[1]` (lamps, lava, lightstones). An hour's `reflect` scales the fighters' reflections
+      // (their reflection maps were made from daytime skies).
+      grade: { tint: 0x8fa6e0, keep: [0.06, 0.4] },
+      keys: [
+        { h: 0, zenith: [0x0a1430, 0.94], horizon: [0x1b2846, 0.9], cloudLit: [0x36425e, 0.9], cloudDark: [0x0e121c, 0.9], skyLight: [0x5a70b0, 0.85],
+          groundLight: [0x1a2030, 0.75], light: [0x9cb4ff, 1], ambient: 0.8, fog: 1, stars: 1, glow: 1, lightPower: 0.22, water: 0.16, grade: 0.62, lift: 0.0045, reflect: 0.28 },
+        { h: 4.75, zenith: [0x0a1430, 0.94], horizon: [0x1b2846, 0.9], cloudLit: [0x36425e, 0.9], cloudDark: [0x0e121c, 0.9], skyLight: [0x5a70b0, 0.85],
+          groundLight: [0x1a2030, 0.75], light: [0x9cb4ff, 1], ambient: 0.8, fog: 1, stars: 1, glow: 1, lightPower: 0.22, water: 0.16, grade: 0.62, lift: 0.0045, reflect: 0.28 },
+        { h: 5.75, zenith: [0x22325c, 0.8], horizon: [0xc97f6a, 0.72], cloudLit: [0xd08a78, 0.75], cloudDark: [0x3a3450, 0.75], skyLight: [0x8a8fb4, 0.55],
+          groundLight: [0x2e2a30, 0.5], light: [0x9cb4ff, 1], twilight: [0xff8a50, 0.85], ambient: 0.74, fog: 1.3, stars: 0.35, glow: 0.75, lightPower: 0.24, water: 0.3, grade: 0.38, lift: 0.0025, reflect: 0.5 },
+        { h: 6.75, zenith: [0x5b7fb6, 0.45], horizon: [0xf2b48c, 0.6], cloudLit: [0xffc49a, 0.65], cloudDark: [0x8a6f80, 0.5], skyLight: [0xd8c4c0, 0.35],
+          groundLight: [0x6a5848, 0.3], light: [0xffb36e, 0.75], twilight: [0xffa060, 0.55], ambient: 0.8, fog: 1.25, glow: 0.2, lightPower: 0.85, water: 0.75, grade: 0.06, reflect: 0.85 },
+        { h: 8.5, horizon: [0xe8e6dc, 0.12], light: [0xfff0d6, 0.25], ambient: 0.95, fog: 1.1, lightPower: 0.97, water: 0.95 },
+        { h: 12, zenith: [0x3f7fd0, 0.12], light: [0xfffcf4, 0.2], ambient: 1.04, fog: 0.95, lightPower: 1.05, water: 1.05 },
+        { h: 15 },
+        { h: 17, horizon: [0xf4caa0, 0.3], cloudLit: [0xffd8b0, 0.35], light: [0xffd09a, 0.4], ambient: 0.92, lightPower: 0.95, water: 0.92 },
+        { h: 18, zenith: [0x3a4a82, 0.55], horizon: [0xf08a5a, 0.75], cloudLit: [0xff9a68, 0.8], cloudDark: [0x5a3c5c, 0.7], skyLight: [0xc4a0b0, 0.45],
+          groundLight: [0x4a3a38, 0.4], light: [0xff8a48, 0.85], twilight: [0xff7038, 0.9], ambient: 0.72, fog: 1.1, stars: 0.05, glow: 0.55, lightPower: 0.7, water: 0.62, grade: 0.1, reflect: 0.75 },
+        { h: 19, zenith: [0x131c42, 0.88], horizon: [0x5a4468, 0.8], cloudLit: [0x6a5070, 0.8], cloudDark: [0x1a1626, 0.85], skyLight: [0x6a78b0, 0.72],
+          groundLight: [0x20222e, 0.65], light: [0x9cb4ff, 1], twilight: [0xb85848, 0.45], ambient: 0.74, fog: 1, stars: 0.6, glow: 1, lightPower: 0.24, water: 0.22, grade: 0.45, lift: 0.003, reflect: 0.42 },
+        { h: 20.5, zenith: [0x0a1430, 0.94], horizon: [0x1b2846, 0.9], cloudLit: [0x36425e, 0.9], cloudDark: [0x0e121c, 0.9], skyLight: [0x5a70b0, 0.85],
+          groundLight: [0x1a2030, 0.75], light: [0x9cb4ff, 1], ambient: 0.8, fog: 1, stars: 1, glow: 1, lightPower: 0.22, water: 0.16, grade: 0.62, lift: 0.0045, reflect: 0.28 },
+      ],
     },
     // what stands on the ground: rocks, trees, large plants (src/js/world/props.js; placed by tools/matanui/06_scatter.py,
     // modelled by tools/matanui/kits). How a thing is drawn follows how large it looks: its span (m across) against
@@ -875,7 +929,12 @@ export const CONFIG = {
       fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
-      stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown', 'basalt'],
+      // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
+      // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
+      // how deep the bark's relief reads
+      cardMip: 0.25, barkMargin: 0.012, barkRelief: 1.0,
+      stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown', 'basalt',
+        'cliff_tan', 'cliff_tan', 'rock_brown', 'rock_brown', 'rock_brown', 'mossy_outcrop', 'rock_alpine', 'basalt', 'basalt', 'basalt', 'canyon_strata', 'sandstone', 'cave_rock', 'rock_brown', 'mossy_outcrop'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
     },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
@@ -901,6 +960,8 @@ export const CONFIG = {
       cave: { default: 'rock_brown' }, caveGrain: [0.62, 1.5], caveLight: 1.0,
       course: [2.6, 1.15, 3.2, 2.1], joint: [0.035, 0.5], block: 0.18,
       glow: 1.0, halo: 0.9, flicker: [0.1, 7], sway: 0.16, fill: 0.3,
+      // at night (the day's `glow`, 0..1) what gives light of its own shines `night` [x more, its halo x more] (not under the ground)
+      night: [0.35, 1.6],
       // water under the ground (a kit's `water`: Onu-Koro's stream; structures.js streamMaterial): it runs `flow`
       // [m/s, s a copy of its pattern runs before it is laid down again], its ripples `ripple` [m per repeat, how far
       // they brighten and darken it] and the lamps' light on their crests `fleck` [how bright, the ripple height (0..1)
@@ -1041,6 +1102,12 @@ export const CONFIG = {
     // THE EXPLORATION HUD: CLIMB and VAULT are subdued, lit when available (checked every `check` s); the damage
     // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
     hud: { check: 0.1, vitality: 2.6 },
+    // THE PERMANENT CLIMBING NETWORK (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md): its
+    // cliff modules and vaultable obstacles are drawn merged in chunks of `chunk` m, each hidden beyond `drawDistance`
+    // m (their collision stays registered everywhere: nothing is streamed); a module's rock reaches `sink` m below its
+    // measured foot (no gap where the ground dips). `testCourses`: the old trial courses (routesData.js
+    // TRAVERSAL_TEST_ROUTES), a developer-only regression area - off in normal play
+    network: { chunk: 256, drawDistance: 700, sink: 1.2, testCourses: false },
     // EACH CHARACTER (anything left out comes from `default`). Speeds: `walk` [slowest, fastest], `run`, `sprint`;
     // `accel` / `decel` m/s^2; `turn` / `turnSprint` rad/s. Clips: `walkClip` (TR_Walk, or his own 'Walk' at
     // `walkClipSpeed`), the run is his own 'Run' at `runClipSpeed` (x `runOverspeed`, never slower than `runMinRate`),

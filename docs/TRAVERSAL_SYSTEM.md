@@ -29,8 +29,13 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | `src/js/traversal/swimming.js` | `swim` (and treading water), `dive` (the automatic dive) and the water exit. |
 | `src/js/traversal/probes.js` | Small local geometry queries: the vault probe, the dive plan, the roll's clear ground, edges ahead, the slope and the fluid underfoot. |
 | `src/js/traversal/routes.js` | The registry of climbable faces, ledges and ladders. A spatial hash of 16 m cells is filled once at load and queried only around the fighter. |
-| `src/js/traversal/routesData.js` | **The data**: the experimental routes, the ladders and the teleport spots. |
-| `src/js/traversal/sites.js` | Draws the registered courses (walls, steps, boxes, vine ladder) as one merged mesh. |
+| `assets/world/matanui/routes.json` | **The permanent climbing network**: its routes (cliff modules of one or two tiers, their anchors, volumes, ledges and validation) and vaultable obstacles. Generated; see `design/mata-nui/env-overhaul/ROUTES.md`. |
+| `src/js/traversal/network.js` | Turns routes.json into what `buildRoutes` registers, and makes the network's teleport spots and the developer route list. Pure (no three.js). |
+| `src/js/traversal/routesData.js` | **The hand-written data**: the ladders (Le-Koro's vines, Onu-Koro's mine), the base teleport spots, and `TRAVERSAL_TEST_ROUTES`, the old trial courses, kept as a developer test area. |
+| `src/js/traversal/sites.js` | Draws the network's rock modules and natural obstacles (and the vine ladder) as displaced, vertex-coloured rock and wood, merged into one mesh per 256 m chunk. |
+| `tools/matanui/10_routes.mjs` | The seeded placer that writes routes.json. It runs after the island's other pipeline steps. |
+| `tools/matanui/routecheck.mjs` | Validates every route and vault by driving each playable fighter's real controller on the island's ground. Used by the placer, the unit test and as a CLI. |
+| `tools/matanui/routesdoc.mjs` | Writes the registry tables of ROUTES.md from routes.json. |
 | `src/js/traversal/clips.js` | Reads a fighter's baked traversal GLB: its clips, measures and metadata. |
 | `src/js/traversal/modeSwitch.js` | Decides when the fight's HUD comes up and when it goes away. |
 | `src/js/traversal/debugView.js` | The developer view (F6). |
@@ -40,7 +45,7 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | `tools/traversal/` | The offline pipeline: `convert.py` (FBX → GLB), `map-bones.mjs`, `retarget.mjs`, `catalogue.mjs` (the clip list), `bake.mjs`, `bonemaps/<id>.json`. |
 | `assets/models/traversal/<id>.glb` | Each fighter's baked clips: bone tracks and metadata only, with no mesh. They ship inside the island's data script, deflated. |
 | `assets/source/traversal/README.md` | The source pack (kept out of the repository): its hash and how to re-run the pipeline. |
-| `tests/unit/traversal/*.test.mjs` | 75 unit tests on a bench ground (`fixture.mjs`). |
+| `tests/unit/traversal/*.test.mjs` | 83 unit tests on a bench ground (`fixture.mjs`). `network.test.mjs` re-validates the whole network on the island's ground. |
 | `tests/integration/traversal/locations.spec.cjs` | The in-game location and HUD checks. |
 | `tests/integration/traversal/other-modes.spec.cjs` | Horde and VS Mode after the traversal: the fight's HUD and fights unchanged. |
 
@@ -385,13 +390,25 @@ counts.
 
 ## Climbing route registration format
 
-Everything climbable is data in `src/js/traversal/routesData.js`. At load, `routes.js buildRoutes` measures each
-entry on the island's ground: a block's base is the lowest terrain under it, so it never floats. Each block is then
-handed to the ground rules as a solid with a walkable top, and its faces and ledges go into the spatial hash. No
-other surface is ever scanned.
+Everything climbable is data. It comes from two places:
+
+- **The permanent network**, `assets/world/matanui/routes.json`. It is written by `tools/matanui/10_routes.mjs`, and
+  every entry is validated per fighter by `tools/matanui/routecheck.mjs` (see
+  `design/mata-nui/env-overhaul/ROUTES.md` for its fields, placement rules and registry).
+  - `matanuiData.js` imports it as `registry.matanui.routes`.
+  - `network.js networkData` turns each route into its blocks (one per tier, `<route>_t1`, `_t2`) plus its entry
+    and mantle anchors, and the vaults into one route per region (`<region>_vaults`).
+- **`src/js/traversal/routesData.js`**, in the format below. `TRAVERSAL_ROUTES` holds the ladders and the base spots,
+  and is always registered. `TRAVERSAL_TEST_ROUTES` holds the old trial courses, registered only when
+  `CONFIG.traversal.network.testCourses` is `true` (off by default: a developer's regression area).
+
+At load, `routes.js buildRoutes` measures each entry on the island's ground. A block's base is the lowest terrain
+under it unless the entry gives `base` (the network's modules do), so it never floats. Each block is then handed to
+the ground rules as a solid with a walkable top, and its faces and ledges go into the spatial hash. An upper tier's
+`floor` takes its solid down to the tier below. No other surface is ever scanned.
 
 ```js
-export const TRAVERSAL_ROUTES = {
+export const TRAVERSAL_TEST_ROUTES = {   // (the same format for TRAVERSAL_ROUTES)
   routes: [{
     id: 'po_wahi', region: 'po', name: 'Po-Wahi climbing trial',
     blocks: [   // a solid w x d x h m, its front face looking along `yaw`, centred at (x, z)
@@ -418,20 +435,35 @@ export const TRAVERSAL_ROUTES = {
   - `climb: true` registers its front face as climbable, from foot to top (Climbing Up and Down Wall).
   - `ledge: true` registers its front top edge as a ledge. A ledge supports hanging, the shimmy, the pull-up, the
     drop, Jump To Hang, the airborne grab and the water exit (where the ledge is near water).
-  - `look` picks the drawing: `stone`, `ice`, `wood`, `moss` or `vine`.
+  - `look` picks the drawing: a geology (`basalt`, `shore`, `sandstone`, `mossy`, `icy`, `shale`, `temple`, or
+    `test` for the test area). For a vault it picks a kind (`log`, `driftwood`, `root`, `boulder`, `ridge`, `ice`
+    or `debris`), and for a ladder `vine`.
+  - `base` (optional) fixes the block's foot height. `floor` (optional) takes its solid lower than its base.
+- **Anchors** (the network's): `entry` where a climber starts each tier, `mantle` where the pull-up leaves him.
+  They are kept in `routes.anchors` for the debug view. `routes.info` holds each route's purpose, height and
+  validation.
 - **Registered ids** are `<block>:face` and `<block>:ledge`. Ladders keep their own id, or `<site>:ladder<n>` when
   they come from a site's pieces.
 
-**The experimental routes registered now** (the brief's three, plus ladders):
+**What is registered in normal play:**
 
-| Route | Where | What |
+| What | Where | Source |
 |---|---|---|
-| Po-Wahi climbing trial | 41 m from the quarry | A 9 m sandstone wall (climb, ledge); a 4.5 m step (ledge only: Jump To Hang, the air grab); boxes of 1.4 m (vault), 0.8 m (jumped over) and 3.2 m (too tall: refused). |
-| Ko-Wahi ice wall | 39 m from Ko-Koro | An 8 m ice wall (climb, ledge). Walking off its top is a hard landing. The slope to its west is steep enough to slide down. |
-| Le-Wahi climbing trial | 44 m from Le-Koro | A 7.5 m mossy wall, a 4.5 m step, and the vine ladder up to a Le-Koro platform (`le_deck_1`, 28.7 m). |
-| Onu-Koro | The mine | The ladders between its terraces, registered from the village's own ladder pieces. |
+| The climbing network: 63 routes (Ta-Wahi 8, Ga-Wahi 6, Po-Wahi 13, Le-Wahi 9, Ko-Wahi 18, Onu-Wahi 5, Kini-Nui 4) | Cliff modules set into natural steps, 4.5-21 m, one or two tiers | routes.json |
+| 62 vaultable obstacles (trunks, driftwood, roots, boulders, ridges, ice, rubble) | Beside the travel paths and on route approaches | routes.json |
+| Le-Koro's vine ladder | Up to a Le-Koro platform (`le_deck_1`, 28.7 m) | routesData.js |
+| Onu-Koro's mine ladders | Between its terraces, registered from the village's own ladder pieces | routesData.js |
 
-No permanent routes are placed across the island.
+**The developer test area** (`CONFIG.traversal.network.testCourses: true`; the location regression checks turn it
+on) adds the old trial courses:
+
+| Course | Where | What |
+|---|---|---|
+| Po-Wahi climbing trial | 41 m from the quarry | A 9 m wall (climb, ledge); a 4.5 m step (ledge only: Jump To Hang, the air grab); boxes of 1.4 m (vault), 0.8 m (jumped over) and 3.2 m (too tall: refused). |
+| Ko-Wahi ice wall | 39 m from Ko-Koro | An 8 m wall (climb, ledge). Walking off its top is a hard landing. The slope to its west is steep enough to slide down. |
+| Le-Wahi climbing trial | 44 m from Le-Koro | A 7.5 m wall and a 4.5 m step beside the vine ladder. |
+
+They are drawn as plain `test` rock, so they are not mistaken for the network.
 
 ---
 
@@ -512,6 +544,8 @@ fog and shade. It draws:
 
 - **Registered surfaces near him:** climbing faces (green: their outline, a line every metre across the climbable area
   and their outward normal), ledge anchors (yellow double line) and ladders (cyan, with foot and exit marks).
+- **The network near him:** each face's climbing volume (the box in front of it that a climber reaches from), the
+  entry and mantle anchors (crosses with a facing line) and the vault boxes.
 - **The VAULT probe's last answer:** its ray, the obstacle's near and far sides at its top, and the landing point.
   Green means it may vault; red means refused.
 - **Diving:** the automatic dive's edge and entry point, joined.
@@ -533,13 +567,18 @@ A panel shows:
 - the slope as rise/run and degrees, with the slide threshold;
 - in the air, the predicted landing time, speed and kind;
 - the last landing, its impact speed and the thresholds;
-- health.
+- health;
+- the three nearest routes (id, purpose, height, validation), and the tour keys.
+
+**PageDown / PageUp** (with F6 on) tour the network: each press teleports him to the next or previous route or vault
+in `__game.trav.routeList()`.
 
 The post-alpha collision view (F4, or COLLISION in the pause menu) still shows the ground's colliders and walls.
 
 **Test hooks** (`window.__game.trav`):
 - `state`: the mode, plan, availability, fluid, HUD, weapon, mode `trail` and `recovered` count;
-- `spots` and `teleport(id)`;
+- `spots` and `teleport(id)`, where every network route and vault is a spot under its own id;
+- `routeList()`: every route and vault with region, purpose, place, height and validation status;
 - `routes`, `modeSwitch` and `debug(on)`.
 
 A teleport is a test's shortcut, not something a player can do, and two things stay as they were before it:
@@ -576,7 +615,13 @@ controller reads everything per character, so no universal behaviour blocks a sp
 
 ## Adding permanent climbing routes (graphical overhaul)
 
-Permanent routes are meant to live in the improved rock formations. **Do not mark whole cliffs climbable.**
+The permanent network is placed by `tools/matanui/10_routes.mjs` and lives in `assets/world/matanui/routes.json`
+(see `design/mata-nui/env-overhaul/ROUTES.md`). To change it, change the placer's budgets, rules or looks and
+re-run it. It validates every route and vault per fighter and rewrites the registry page. When the island's props or
+ground change, re-run it: `network.test.mjs` fails on anything the new island no longer lets every fighter use.
+
+A hand-made route (a sculpted formation the placer does not know) still goes in `routesData.js`.
+**Do not mark whole cliffs climbable.**
 
 1. **Model the rock** with a clean, nearly vertical climbing face (or a ladder) and a flat top edge where hands can
    hold. Note the face's foot and top line (x, z) and its outward direction.
@@ -591,7 +636,8 @@ Permanent routes are meant to live in the improved rock formations. **Do not mar
    - Ledges at least 0.45 m longer than a shimmy needs at each end.
    - For a water exit, the ledge within 0.5 H over the surface.
 4. **Add a teleport spot** and a check in `locations.spec.cjs`. Run it for every fighter, Dreadnought especially: he
-   is 5.2 m tall and needs more headroom and reach.
+   is 5.2 m tall and needs more headroom and reach. `routecheck.mjs`'s `checkRoute` / `checkVault` can try a
+   hand-made entry with the same bench the network uses.
 5. **Leave everything else unregistered.** The registry is queried only within a few metres of the fighter (16 m
    cells), so adding routes costs nothing far from them.
 
@@ -605,10 +651,11 @@ Permanent routes are meant to live in the improved rock formations. **Do not mar
   jump played backwards reads as a jump but is not motion-captured as one.
 - **Underwater swimming** is not in the pack. Swimming stays at the surface. The `dive` mode goes under and comes up,
   and the system leaves room for underwater exploration later.
-- **Only registered surfaces are climbable**: the three trial courses and the ladders. The island's cliffs are not.
-  Permanent routes wait for the graphical overhaul.
-- **The trial courses are placeholders.** They are drawn as simple vertex-coloured blocks, and the overhaul is to
-  replace them.
+- **Only registered surfaces are climbable**: the network's 63 routes and the ladders. The island's own cliffs are not.
+- **No lateral climbing on faces.** A face is climbed straight up. The sideways move is the shimmy along a ledge.
+- **The network depends on the props.** The placer avoids trees and rocks by their colliders. After the props are
+  regenerated, the placer must run again (the unit test says so).
+- **The trial courses** exist only as the developer test area (off in normal play).
 - **Lava banks.** A fighter held up in deep lava can step out only where the bank is within a step of the lava's level.
   Elsewhere the deep-lava or trapped rule puts him back where he last stood safely (see "Water and hazards"). The
   recovery is a cut, not an animation.

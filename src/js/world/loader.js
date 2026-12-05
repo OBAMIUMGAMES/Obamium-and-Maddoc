@@ -34,6 +34,28 @@ function bitmapOf(bytes, type) {
   return createImageBitmap(new Blob([bytes], { type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 }
 
+/**
+ * The flora kit's pictures (tools/envassets/flora_kit.py; props.js `card`, `scanbark`): the foliage atlas (colour in
+ * sRGB, alpha the leaves' cut; its colour was bled into the clear pixels when it was made, so its mip levels do not
+ * darken a card's edge), the bark sheet's colour (sRGB) and its relief (normal xy, occlusion: data). Mipmapped.
+ * @param {{atlas:Uint8Array, barkC:Uint8Array, barkN:Uint8Array, bark:object}} f the bytes and the sheet's layout
+ * @param {number} [maxAnisotropy] the renderer's
+ */
+export async function floraTextures(f, maxAnisotropy = 1) {
+  const tex = async (bytes, type, srgb) => {
+    const t = new THREE.Texture(await bitmapOf(bytes, type));
+    t.flipY = false;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;            // (a bark cell's repeat is the shader's own)
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = Math.min(4, maxAnisotropy);
+    t.needsUpdate = true;
+    return t;
+  };
+  const [atlas, barkC, barkN] = await Promise.all([tex(f.atlas, 'image/webp', true), tex(f.barkC, 'image/jpeg', true), tex(f.barkN, 'image/jpeg', false)]);
+  return { atlas, barkC, barkN, bark: f.bark };
+}
+
 /** The island's tint (rgb, neutral at half) and baked sun visibility (a), one pixel per height sample; row 0 is the north. */
 export async function surfaceTexture(bytes) {
   const t = new THREE.Texture(await bitmapOf(bytes, 'image/png'));

@@ -25,8 +25,19 @@ export function parseProps(bytes, meta, grid) {
   for (let c = 0; c < cols * rows; c++) { counts[c] = dv.getUint16(HEAD + c * 2, true); offsets[c + 1] = offsets[c] + counts[c]; }
   if (offsets[cols * rows] !== count) throw new Error('props: the cells do not add up to the instances');
   const step = meta.step, models = meta.models;
+  // where each cell's small plants begin: the scatter writes a cell's instances by model, and the plants' models come
+  // last (tools/matanui/06_scatter.py), so they are a cell's tail. A reader that wants nothing so small that far away
+  // stops there (forEachNear's `smallRadius`; the rings that draw no plant). Read from the data, not assumed: a cell
+  // whose plants are not all at its end has only its trailing run counted (the rest are read as anything else is).
+  const small = models.map((m) => m.class === 'plant');
+  const smallFrom = new Uint32Array(cols * rows);
+  for (let c = 0; c < cols * rows; c++) {
+    let p = offsets[c + 1];
+    while (p > offsets[c] && small[dv.getUint8(body + (p - 1) * RECORD + 4)]) p--;
+    smallFrom[c] = p;
+  }
   return {
-    cell, cols, rows, count, counts, offsets, models, x0: grid.x0, z0: grid.z0,
+    cell, cols, rows, count, counts, offsets, smallFrom, models, x0: grid.x0, z0: grid.z0,
     x: (i) => grid.x0 + dv.getUint16(body + i * RECORD, true) * step,
     z: (i) => grid.z0 + dv.getUint16(body + i * RECORD + 2, true) * step,
     model: (i) => dv.getUint8(body + i * RECORD + 4),
@@ -49,16 +60,22 @@ export function cellAt(store, x, z) {
 
 /**
  * Call `fn(index, dx, dz)` for every instance within `radius` m of (x, z) (dx, dz: its offset from there).
+ * @param {number} [smallRadius] the small plants (models of class 'plant') only within this many metres: a cell
+ *   wholly beyond it is read without its plants (parseProps `smallFrom`); one partly within it is read whole, so
+ *   some plants a little beyond it may be given too
  * @returns how many there were
  */
-export function forEachNear(store, x, z, radius, fn) {
-  const c = store.cell, r2 = radius * radius;
+export function forEachNear(store, x, z, radius, fn, smallRadius = radius) {
+  const c = store.cell, r2 = radius * radius, s2 = smallRadius * smallRadius;
   const i0 = Math.max(0, Math.floor((x - radius - store.x0) / c)), i1 = Math.min(store.cols - 1, Math.floor((x + radius - store.x0) / c));
   const k0 = Math.max(0, Math.floor((z - radius - store.z0) / c)), k1 = Math.min(store.rows - 1, Math.floor((z + radius - store.z0) / c));
   let n = 0;
   for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
     const cell = k * store.cols + i;
-    for (let p = store.offsets[cell], e = store.offsets[cell + 1]; p < e; p++) {
+    // (the cell's nearest point to (x, z): beyond smallRadius, its plants are not read)
+    const ex = Math.max(store.x0 + i * c - x, 0, x - store.x0 - (i + 1) * c), ez = Math.max(store.z0 + k * c - z, 0, z - store.z0 - (k + 1) * c);
+    const end = smallRadius < radius && store.smallFrom && ex * ex + ez * ez > s2 ? store.smallFrom[cell] : store.offsets[cell + 1];
+    for (let p = store.offsets[cell], e = end; p < e; p++) {
       const dx = store.x(p) - x, dz = store.z(p) - z;
       if (dx * dx + dz * dz <= r2) { fn(p, dx, dz); n++; }
     }
@@ -234,8 +251,14 @@ export const hasRep = (e, r) => e[r] > (r ? e[r - 1] : 0);
  * ring can ever hold of it, whatever its radius within that square.
  */
 export function mostWithin(store, model, cells) {
-  const { cols, rows } = store, n = new Uint32Array(cols * rows);
-  for (let c = 0; c < cols * rows; c++) for (let p = store.offsets[c], e = store.offsets[c + 1]; p < e; p++) if (store.model(p) === model) n[c]++;
+  const { cols, rows } = store;
+  // (every model's count per cell, read once for the store: a forest of plants is many models over many instances)
+  if (!store.perModel) {
+    const M = store.models.length, all = new Uint32Array(cols * rows * M);
+    for (let c = 0; c < cols * rows; c++) for (let p = store.offsets[c], e = store.offsets[c + 1]; p < e; p++) all[store.model(p) * cols * rows + c]++;
+    store.perModel = all;
+  }
+  const n = store.perModel.subarray(model * cols * rows, (model + 1) * cols * rows);
   // a summed-area table: any square's total in four reads
   const sat = new Uint32Array((cols + 1) * (rows + 1));
   for (let k = 0; k < rows; k++) for (let i = 0, row = 0; i < cols; i++) { row += n[k * cols + i]; sat[(k + 1) * (cols + 1) + i + 1] = sat[k * (cols + 1) + i + 1] + row; }
@@ -254,7 +277,8 @@ const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
  * A kit's models from its file (the subset of glTF the kit writer produces: one mesh per node, plain accessors).
  * A node named `<model>__lod<n>` is level of detail n of that model.
  * @param {Uint8Array} bytes a .glb
- * @returns {Map<string, {lods: {material:string, position:Float32Array, normal:Float32Array, color:Uint8Array, uv:Float32Array, index:Uint16Array|Uint32Array}[][], extras:object}>}
+ * A part of the flora kit's `scanbark` material also carries TEXCOORD_1 (`cell`: its bark cell's index, 1).
+ * @returns {Map<string, {lods: {material:string, position:Float32Array, normal:Float32Array, color:Uint8Array, uv:Float32Array, cell:Float32Array|null, index:Uint16Array|Uint32Array}[][], extras:object}>}
  */
 export function parseKit(bytes) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -275,6 +299,7 @@ export function parseKit(bytes) {
     const parts = doc.meshes[node.mesh].primitives.map((p) => ({
       material: doc.materials[p.material].name,
       position: read(p.attributes.POSITION), normal: read(p.attributes.NORMAL), color: read(p.attributes.COLOR_0), uv: read(p.attributes.TEXCOORD_0),
+      cell: p.attributes.TEXCOORD_1 !== undefined ? read(p.attributes.TEXCOORD_1) : null,
       index: read(p.indices),
     }));
     const model = out.get(m[1]) || { lods: [], extras: {} };

@@ -39,7 +39,7 @@ const LIST = Number(flags.list || 8);
 export function loadIsland() {
   const meta = JSON.parse(readFileSync(`${dir}/island.json`, 'utf8'));
   const file = (name) => new Uint8Array(readFileSync(`${dir}/${name}.bin`));
-  const world = decodeWorld(meta, { height: file('height'), mat: file('mat'), fluid: file('fluid'), fluidh: file('fluidh'), regions: file('regions') });
+  const world = decodeWorld(meta, { height: file('height'), mat: file('mat'), fluid: file('fluid'), fluidh: file('fluidh'), regions: file('regions'), sky: file('sky') });
   const ground = new Ground(world, CONFIG.matanui.ground);
   const owner = new Map();             // a stored deck or solid thing -> { site, kind, i, src }
   const sites = meta.structures.sites.map((s) => {

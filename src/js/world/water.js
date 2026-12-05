@@ -25,8 +25,10 @@
  * buildFluidGeometry() and seaLines() are pure (unit-tested); the rest is three.js.
  */
 import * as THREE from 'three';
+import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { FLUID } from './worldData.js';
 import { noiseBytes, rippleNormalBytes } from './noise.js';
+import { gradeUniforms } from './nightGrade.js';
 
 /**
  * The surface mesh of one kind of fluid over a block of the grid.
@@ -186,6 +188,8 @@ uniform vec2 uFlowK;       // m/s a river runs at flow 1; seconds a copy of its 
 uniform vec4 uFall;        // steepness (1 - normal.y) where a surface begins to fall, where it is all fall; threads m/s; their width m
 uniform vec2 uGlint;       // how bright the glitter; metres per repeat of the ripples it comes from
 uniform vec4 uSwell;       // (the sea: see SEA_VERT)
+uniform float uWaterK;     // how bright the water's own colour is at this hour (daynight.js: dark at night)
+${HORIZON_GLSL}
 varying vec3 vWorld;
 varying float vDepth, vLift;
 varying vec2 vFlow, vTilt;
@@ -198,7 +202,7 @@ void main() {
   // grid's corners, and at the water's edge it would wet the sand between a corner out in the sea and one ashore)
   float wet = depth + vLift * smoothstep(0.3, 1.5, depth);
   if (wet < -0.02) discard;                                     // (the bank: under the ground anyway)
-  float shade = texture2D(tSurface, guv).a;
+  float shade = texture2D(tSurface, guv).a * mnSky(vWorld.xz);   // (the canopy's shade, the horizon's)
   vec3 V = cameraPosition - vWorld;
   float dist = length(V);
   V /= dist;
@@ -229,7 +233,7 @@ void main() {
   float fres = 0.03 + 0.97 * pow(1.0 - facing, 5.0);
   // the water's own colour by how much of it the light crosses
   float through = 1.0 - exp(-max(wet, 0.0) * uClarity);
-  vec3 body = mix(uShallow, uDeep, through) * (0.42 + 0.58 * shade);
+  vec3 body = mix(uShallow, uDeep, through) * (0.42 + 0.58 * shade) * uWaterK;
   vec3 R = reflect(-V, N);
   vec3 sky = mix(uHorizon, uZenith, clamp(R.y * 1.3, 0.0, 1.0));
   vec3 col = mix(body, sky, fres * 0.85);
@@ -259,7 +263,7 @@ void main() {
     foam = max(foam, fall * smoothstep(0.26, 0.6, threads));
     col *= 1.0 - 0.25 * fall * (1.0 - threads);                 // (the water between the threads runs dark and clear)
   }
-  col = mix(col, uFoam * (0.5 + 0.5 * shade), foam * 0.85);
+  col = mix(col, uFoam * (0.5 + 0.5 * shade) * (0.3 + 0.7 * uWaterK), foam * 0.85);
   // (the edge fades in over the first hand of depth: the shoreline is soft, whatever the ground's triangles do under it)
   float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0) * smoothstep(0.0, 0.11, wet);
   gl_FragColor = vec4(col, alpha);
@@ -316,11 +320,12 @@ const lin = (hex) => new THREE.Color(hex);   // (linear working colour: the shad
 /**
  * @param {object} o
  * @param {object} o.world decodeWorld()'s result
- * @param {THREE.Texture} o.surface the island's tint and baked shade (surface.png)
+ * @param {THREE.Texture} o.surface the island's tint and the canopy's shade (surface.png)
  * @param {object} o.cfg CONFIG.matanui.water
+ * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js): the mountains' shadows on the water
  */
-export function createWater({ world, surface, cfg }) {
-  const F = world.field, g = world.grid;
+export function createWater({ world, surface, cfg, horizon = null }) {
+  const F = world.field, g = world.grid, sky = horizon || horizonFallback();
   const group = new THREE.Group();
   group.name = 'water';
 
@@ -346,12 +351,12 @@ export function createWater({ world, surface, cfg }) {
     uGrid: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
     uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
-    uTime: { value: 0 }, uSunScale: { value: 1 },
+    uTime: { value: 0 }, uSunScale: { value: 1 }, uWaterK: { value: 1 }, ...sky.uniforms,
     uWind: { value: new THREE.Vector4(...A.wind) }, uFlowK: { value: new THREE.Vector2(...A.flow) }, uFall: { value: new THREE.Vector4(...A.fall) },
     uGlint: { value: new THREE.Vector2(...A.glint) }, uSwell: { value: new THREE.Vector4(...A.swell) }, uViewer: { value: new THREE.Vector2() },
   };
   const waterMaterial = (look, sea) => new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...shared,
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), ...shared,
       uShallow: { value: lin(look.shallow) }, uDeep: { value: lin(look.deep) }, uFoam: { value: lin(look.foam) }, uClarity: { value: look.clarity }, uSea: { value: sea ? 1 : 0 },
       uRipple: { value: new THREE.Vector3(...look.ripple) } },
     vertexShader: sea ? SEA_VERT : COMMON_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false, fog: true,
@@ -376,7 +381,7 @@ export function createWater({ world, surface, cfg }) {
   // --- fresh water and lava, in blocks ---
   const freshMat = waterMaterial(cfg.fresh, false);
   const lavaMat = new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tNoise: shared.tNoise, uTime: shared.uTime,
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), tNoise: shared.tNoise, uTime: shared.uTime,
       uCrust: { value: lin(cfg.lava.crust) }, uGlow: { value: lin(cfg.lava.glow).multiplyScalar(cfg.lava.glowPower) }, uCore: { value: lin(cfg.lava.core).multiplyScalar(cfg.lava.corePower) } },
     vertexShader: COMMON_VERT, fragmentShader: LAVA_FRAG, fog: true,
   });
@@ -421,6 +426,7 @@ export function createWater({ world, surface, cfg }) {
       shared.uSunColor.value.copy(tmp.setRGB(air.sun[0], air.sun[1], air.sun[2], THREE.SRGBColorSpace)).multiplyScalar(air.sunPower * 0.5);
       shared.uSunDir.value.copy(sunDir);
       shared.uSunScale.value = sunScale;
+      shared.uWaterK.value = air.water ?? 1;
       shared.uViewer.value.set(focus.x, focus.z);
       // the sea follows the viewer in whole cells of its fine grid (its lines stay on the same places of the world)
       sea.position.set(Math.round(focus.x / A.grid[0]) * A.grid[0], 0, Math.round(focus.z / A.grid[0]) * A.grid[0]);

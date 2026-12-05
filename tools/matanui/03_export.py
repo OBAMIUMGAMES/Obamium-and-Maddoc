@@ -13,11 +13,14 @@ Files (all small enough to keep in git; src/js/world/data/matanuiData.js bundles
   mat.bin        ground material id per sample, uint8
   fluid.bin      per sample: 0 none, 1 fresh water, 2 lava (the sea is implied below y = 0), uint8
   fluidh.bin     the fluid's surface height per sample (same quantisation as height.bin), 0 where there is none
-  regions.bin    the six Wahi weights on a coarse grid (REGION_CELL metres), uint8, region after region, then one
-                 more channel: the baked sun visibility averaged over each coarse cell (the scene's sun dims with
-                 it where the viewer stands in a mountain's shadow)
-  surface.png    RGB = the ground's far-view colour (sRGB; step 2's `macro`), A = baked sun visibility (the
-                 island's own shadows, the trees', and those of what is built); one pixel per height sample
+  regions.bin    the six Wahi weights on a coarse grid (REGION_CELL metres), uint8, region after region, then the
+                 channels island.json `regions.extra` names: the sun visibility of step 2's reference sun averaged
+                 over each coarse cell (a build without sky.bin dims its fixed sun with it), the canopy from above
+  surface.png    RGB = the ground's far-view colour (sRGB; step 2's `macro`), A = how much light the trees let through
+                 (whatever the hour); one pixel per height sample
+  sky.bin        the horizon round every texel of a 6 m grid (THE HORIZON, below): two RGBA layers of nz x nx, a byte
+                 per bearing of the sun's path; the game lights the ground, what grows and what is built by it as the
+                 sun and the moon move (src/js/world/horizon.js)
 """
 import json
 import os
@@ -38,35 +41,37 @@ SPREAD = 2                           # samples a fluid's surface is carried past
 CANOPY_DARK, CANOPY_SHADE, CANOPY_COVER = 0.3, 0.5, 0.85
 
 
-def built_shadow(structures, h, sun):
+def built_tops(structures, every):
     """
-    How much of the sun reaches the ground past what is built (1 in the open, 0 in a wall's shadow), per height
-    sample: the structures' solid things (boxes and circles with a top, as 09_structures.py laid them out: out/casts.json;
-    the game walks round them fitted to what is drawn) stand on a 1 m grid, and from nine points of every sample's
-    ground a line is walked toward the sun. The game's own shadow map draws these shadows sharply round the viewer;
-    this is what the ground shows of them from further off.
+    The tops of what is built, on the horizon's grid (every `every`-th height sample; -inf where nothing stands): the
+    structures' solid things (boxes and circles with a top, as 09_structures.py laid them out: out/casts.json; the
+    game walks round them fitted to what is drawn) and the decks that stand high over the ground (a village in the
+    trees darkens the marsh under it). Each is laid on a 1 m grid; a horizon texel takes the highest top that covers a
+    quarter of it or more (a thin pole throws no shadow from afar: the game's own shadow map draws it near the viewer).
     """
-    vis = np.ones(h.shape)
+    nz, nx = (W.NZ - 1) // every + 1, (W.NX - 1) // every + 1
+    tops = np.full((nz, nx), -np.inf)
     casts = json.load(open(f'{W.OUT}/casts.json')) if os.path.exists(f'{W.OUT}/casts.json') else {}
-    hor = float(np.hypot(sun[0], sun[2]))
-    ux, uz, climb = sun[0] / hor, sun[2] / hor, sun[1] / hor         # along the ground toward the sun; metres up per metre along
+    span = W.CELL * every                                              # a texel's side, m
+    sub = (np.arange(int(span)) + 0.5) - span / 2                      # its 1 m sub-samples about its middle
     for site in structures['sites']:
         if site.get('cave') == 'deep':
-            continue                                                  # (a cavern throws no shadow on the ground over it)
-        # (a deck high over the ground throws its shadow too: a village in the trees darkens the marsh under it)
+            continue                                                   # (a cavern throws no shadow on the ground over it)
         obs = [o for o in casts.get(site['id'], site['obstacles']) if o['shape'] != 'poly']
-        obs += [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top'], 'foot': d['top'] - d['thick']}
+        obs += [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top']}
                 for d in site['decks'] if d['shape'] == 'disc' and 'thick' in d]
         if not obs:
             continue
-        foot = min(float(F.sample(h, np.array([o['x']]), np.array([o['z']]))[0]) for o in obs)
-        reach = (max(o['top'] for o in obs) - foot) / climb + 6.0     # the longest shadow, m
-        x0, x1 = min(o['x'] for o in obs) - 14 - reach, max(o['x'] for o in obs) + 14 + reach
-        z0, z1 = min(o['z'] for o in obs) - 14 - reach, max(o['z'] for o in obs) + 14 + reach
-        nx, nz = int(x1 - x0) + 1, int(z1 - z0) + 1
-        gx, gz = np.meshgrid(x0 + np.arange(nx), z0 + np.arange(nz))
-        occ = np.full(gx.shape, -1e9)
-        und = np.full(gx.shape, -1e9)                                  # where the thing standing there begins (`foot`: it stands on a deck; else from the ground)
+        x0, x1 = min(o['x'] for o in obs) - 40, max(o['x'] for o in obs) + 40
+        z0, z1 = min(o['z'] for o in obs) - 40, max(o['z'] for o in obs) + 40
+        i0, i1 = max(0, int((x0 - W.X0) / span)), min(nx - 1, int((x1 - W.X0) / span) + 1)
+        k0, k1 = max(0, int((z0 - W.Z0) / span)), min(nz - 1, int((z1 - W.Z0) / span) + 1)
+        # every texel's sub-samples: (texel rows, texel cols, sub z, sub x)
+        tx = W.X0 + np.arange(i0, i1 + 1) * span
+        tz = W.Z0 + np.arange(k0, k1 + 1) * span
+        gx = tx[None, :, None, None] + sub[None, None, None, :]
+        gz = tz[:, None, None, None] + sub[None, None, :, None]
+        occ = np.full(np.broadcast_shapes(gx.shape, gz.shape), -np.inf)
         for o in obs:
             if o['shape'] == 'circle':
                 m = (gx - o['x']) ** 2 + (gz - o['z']) ** 2 <= (o['r'] * 0.8) ** 2      # (a tower tapers: its shadow is narrower than its foot)
@@ -74,25 +79,58 @@ def built_shadow(structures, h, sun):
                 c, sn = np.cos(o['yaw']), np.sin(o['yaw'])
                 dx, dz = gx - o['x'], gz - o['z']
                 m = (np.abs(dx * c - dz * sn) <= o['hx']) & (np.abs(dx * sn + dz * c) <= o['hz'])    # in the piece's own frame
-            higher = m & (o['top'] > occ)
-            und[higher] = o.get('foot', -1e9)
-            occ[m] = np.maximum(occ[m], o['top'])
-        i0, i1 = max(0, int((x0 - W.X0) / W.CELL) + 1), min(W.NX - 1, int((x1 - W.X0) / W.CELL))
-        k0, k1 = max(0, int((z0 - W.Z0) / W.CELL) + 1), min(W.NZ - 1, int((z1 - W.Z0) / W.CELL))
-        X, Z = np.meshgrid(W.X0 + np.arange(i0, i1 + 1) * W.CELL, W.Z0 + np.arange(k0, k1 + 1) * W.CELL)
-        Y = h[k0:k1 + 1, i0:i1 + 1] + 0.1
-        dark = np.zeros(X.shape)
-        cell = lambda px, pz: (np.clip(np.round(pz - z0).astype(int), 0, nz - 1), np.clip(np.round(px - x0).astype(int), 0, nx - 1))
-        at = lambda px, pz: occ[cell(px, pz)]
-        under = lambda px, pz: und[cell(px, pz)]
-        for ox in (-1.0, 0.0, 1.0):
-            for oz in (-1.0, 0.0, 1.0):
-                hit = (at(X + ox, Z + oz) > Y) & (under(X + ox, Z + oz) < -1e8)        # under the thing itself (if it stands on the ground)
-                for t in np.arange(0.5, reach, 1.0):
-                    hit |= (at(X + ox + ux * t, Z + oz + uz * t) > Y + climb * t) & (under(X + ox + ux * t, Z + oz + uz * t) < Y + climb * t)
-                dark += hit
-        vis[k0:k1 + 1, i0:i1 + 1] = np.minimum(vis[k0:k1 + 1, i0:i1 + 1], 1 - dark / 9.0)
-    return ndi.gaussian_filter(vis, 0.6)
+            occ = np.where(m, np.maximum(occ, o['top']), occ)
+        covered = np.isfinite(occ).mean(axis=(2, 3))
+        top = np.where(np.isfinite(occ), occ, -np.inf).max(axis=(2, 3))
+        tops[k0:k1 + 1, i0:i1 + 1] = np.where(covered >= 0.25, np.maximum(tops[k0:k1 + 1, i0:i1 + 1], top), tops[k0:k1 + 1, i0:i1 + 1])
+    return tops
+
+
+# THE HORIZON (the day's moving sun; design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Day and night"). The sun and
+# the moon cross the sky on one path: up in the east at 6:00 (bearing 90), highest in the south at noon, down in the
+# west at 18:00 (270); the moon twelve hours behind. For each texel and each of SKY_DIRS bearings along that half of
+# the compass, how high the land and what is built stand above it (the highest angle a line toward that bearing meets):
+# the sun or the moon lights the texel when it is higher than that. A byte per bearing: 0 .. SKY_MAX_DEG degrees.
+SKY_EVERY = 2                        # height samples per horizon texel (6 m)
+SKY_DIRS = 8                         # bearings from 90 (east) through 180 (south) to 270 (west), evenly
+SKY_MAX_DEG = 72.0                   # the sun is never higher than 67 degrees: a horizon above that is always shadow
+SKY_REACH = 3600.0                   # m: how far a line is walked (a mountain's shadow at dawn is long)
+
+
+def sky_bearings():
+    return [90.0 + 180.0 * k / (SKY_DIRS - 1) for k in range(SKY_DIRS)]
+
+
+def horizon(h, structures):
+    """
+    The horizon angle (degrees) per bearing (sky_bearings) per texel of the SKY_EVERY grid, from the height field
+    and the tops of what is built. Returns an array (SKY_DIRS, nz, nx).
+    """
+    e = SKY_EVERY
+    ground = h[::e, ::e].astype(np.float64)
+    occluder = ground.copy()
+    if structures:
+        occluder = np.maximum(occluder, built_tops(structures, e))
+    span = W.CELL * e
+    kk, ii = np.mgrid[0:ground.shape[0], 0:ground.shape[1]].astype(np.float32)
+    steps = [s for s in range(1, int(SKY_REACH / span) + 1) if s <= 48 or (s <= 160 and s % 2 == 0) or s % 4 == 0]
+    out = np.zeros((SKY_DIRS,) + ground.shape, np.float32)
+    receiver = ground + 0.5                                            # (half a metre up: no texel shadows itself)
+    for d, bearing in enumerate(sky_bearings()):
+        a = np.radians(bearing)
+        dx, dz = np.sin(a), -np.cos(a)                                # toward the bearing on the ground (north is -z)
+        best = np.full(ground.shape, -0.2, np.float32)                # tan of the highest angle met (a little below level)
+        for s in steps:
+            o = ndi.map_coordinates(occluder, [kk + dz * s, ii + dx * s], order=1, mode='nearest', cval=-100.0)
+            np.maximum(best, ((o - receiver) / (s * span)).astype(np.float32), out=best)
+        out[d] = np.degrees(np.arctan(best))
+    return out
+
+
+def sky_bytes(angles):
+    """The horizon as the game reads it: two RGBA layers (bearings 0-3, 4-7), row by row from the north-west."""
+    q = np.clip(np.round(ndi.gaussian_filter(angles, (0, 0.6, 0.6)) / SKY_MAX_DEG * 255), 0, 255).astype(np.uint8)
+    return np.stack([np.moveaxis(q[0:4], 0, -1), np.moveaxis(q[4:8], 0, -1)])
 
 
 def quantise(h):
@@ -151,13 +189,16 @@ def main():
     # villages and landmarks (step 9), if they have been laid out: the kits' pieces where they stand, what is solid
     structures = json.load(open(f'{W.OUT}/structures.json')) if os.path.exists(f'{W.OUT}/structures.json') else None
 
-    # under the trees the ground is darker and less of the sun reaches it; so it does in the shadow of what is built
+    # under the trees the ground is darker and less of the sun reaches it, whatever the hour; where the sun stands
+    # decides the rest (the horizon, below)
     macro = S['macro'].astype(np.float64) * (1 - CANOPY_DARK * canopy)[..., None]
-    shade = S['shade'].astype(np.float64) * (1 - CANOPY_SHADE * canopy)
-    if structures:
-        shade = shade * built_shadow(structures, h, S['sun'])
+    shade = 255.0 * (1 - CANOPY_SHADE * canopy)
     rgba = np.dstack([np.round(macro), np.round(shade)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
+
+    # the horizon round every texel, for the sun and the moon wherever they stand
+    sky = sky_bytes(horizon(h, structures))
+    sky.tofile(f'{out}/sky.bin')
 
     # the map screen's chart (step 8), if it has been painted: its frame on the world, where the regions' names go
     chart = json.load(open(f'{W.OUT}/chart.json')) if os.path.exists(f'{W.OUT}/chart.json') else None
@@ -200,7 +241,9 @@ def main():
         'height': {'min': H_MIN, 'step': H_STEP, 'max': round(float(h.max()), 2)},
         'map': {'scale': W.SCALE, 'origin': list(W.ORIGIN), 'v0': W.MAP_V0, 'v1': W.MAP_V1, 'width': W.MAP_W, 'grow': round(W.GROW, 4)},
         'sun': [round(float(v), 5) for v in S['sun']],
-        'surface': {'rgb': 'macro', 'canopyShade': CANOPY_SHADE, 'canopyCover': CANOPY_COVER},
+        'surface': {'rgb': 'macro', 'alpha': 'canopy', 'canopyShade': CANOPY_SHADE, 'canopyCover': CANOPY_COVER},
+        'sky': {'nx': int(sky.shape[2]), 'nz': int(sky.shape[1]), 'x0': W.X0, 'z0': W.Z0, 'cell': W.CELL * SKY_EVERY,
+                'bearings': [round(b, 4) for b in sky_bearings()], 'maxDeg': SKY_MAX_DEG},
         'chart': chart,
         'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},

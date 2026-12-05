@@ -34,6 +34,7 @@
  */
 import * as THREE from 'three';
 import { mergeSite, siteLevel, groundObstacle, groundDeck, lampLight } from './structuresData.js';
+import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const LIT = ['stone', 'fibre', 'earth', 'paint'];        // (these take and throw the sun's shadows)
 
@@ -50,8 +51,7 @@ vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
 `;
 const FRAG_PARS = /* glsl */`
 uniform mediump sampler2DArray tLayers;
-uniform sampler2D tOpen;
-uniform vec4 uOpen;
+${HORIZON_GLSL}
 uniform vec3 uStoneMean;
 uniform vec4 uCourse;
 uniform vec2 uGrain, uJoint;       // (uGrain: how far the texture may darken or lighten the colour, per material)
@@ -95,8 +95,8 @@ const FRAG_LIGHT = /* glsl */`
 }
 #else
 {
-  // the island's large shadows (a mountain's), as the open sky gives them; the sun's shadow map does the near ones
-  float mnShade = texture2D(tOpen, (vWXZ - uOpen.xy) * uOpen.zw).r;
+  // the island's large shadows (a mountain's, the sun or the moon behind it); the light's shadow map does the near ones
+  float mnShade = mnSky(vWXZ);
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
@@ -122,7 +122,7 @@ function litMaterial(kind, U, own) {
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-structure-3-${kind}`;      // (one program a kind: the kits differ in uniforms only)
+  mat.customProgramCacheKey = () => `matanui-structure-4-${kind}`;      // (one program a kind: the kits differ in uniforms only)
   return mat;
 }
 
@@ -204,7 +204,8 @@ function haloMaterial(U) {
 
 /**
  * @param {object} o
- * @param {object} o.world decodeWorld()'s result (its coarse baked shade is the island's large shadows)
+ * @param {object} o.world decodeWorld()'s result
+ * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js): the large shadows, wherever the light stands
  * @param {{kits:string[], sites:object[]}} o.data island.json `structures`
  * @param {Map<string, Map<string, {lods:object[][]}>>} o.kits kit name -> parseKit()'s result
  * @param {import('./ground.js').Ground} o.ground it is given the sites' solid things and decks
@@ -220,17 +221,11 @@ export function createStructures(o) {
   group.name = 'structures';
   const layerOf = (name) => Math.max(0, world.meta.materials.findIndex((m) => m.name === name));
 
-  // the island's large shadows as the open sky gives them (the coarse channel that rides with the region weights)
-  const rg = world.regions.grid, shadeChannel = world.regions.order.length;
-  const hasShade = world.regions.bytes.length >= (shadeChannel + 1) * rg.nx * rg.nz;
-  const open = new THREE.DataTexture(hasShade ? new Uint8Array(world.regions.bytes.subarray(shadeChannel * rg.nx * rg.nz, (shadeChannel + 1) * rg.nx * rg.nz)) : new Uint8Array([255]),
-    hasShade ? rg.nx : 1, hasShade ? rg.nz : 1, THREE.RedFormat);
-  open.magFilter = open.minFilter = THREE.LinearFilter;
-  open.needsUpdate = true;
-
+  // the island's large shadows: its horizon toward wherever the light stands (horizon.js)
+  const sky = o.horizon || horizonFallback();
   const U = {
-    tLayers: { value: o.layers }, tOpen: { value: open },
-    uOpen: { value: new THREE.Vector4(rg.x0 - rg.cell / 2, rg.z0 - rg.cell / 2, 1 / (rg.nx * rg.cell), 1 / (rg.nz * rg.cell)) },
+    ...sky.uniforms,
+    tLayers: { value: o.layers },
     uTile: { value: 1 / cfg.stoneTile },
     uCourse: { value: new THREE.Vector4(...cfg.course) }, uJoint: { value: new THREE.Vector2(cfg.joint[0], cfg.joint[1]) }, uBlock: { value: cfg.block },
     uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uCave: { value: cfg.caveLight },
@@ -336,10 +331,15 @@ export function createStructures(o) {
    * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
    * @param {boolean} [inCave] the viewer stands in a cave
    * @param {boolean} [deep] ... so deep that nothing of the open air is seen
+   * @param {number} [night] 0..1: how lit the villages are by the hour (atmosphere.js glow)
    */
-  function update(dt, at, sunComp, inCave = false, deep = false) {
+  function update(dt, at, sunComp, inCave = false, deep = false, night = 0) {
     U.uTime.value += dt;
     U.uSunComp.value = sunComp;
+    // what gives light of its own shines more at night, and its halo more again (the lamps under the ground are as made)
+    const n = cfg.night || [0, 0];
+    U.uGlow.value = cfg.glow * (1 + n[0] * night);
+    U.uHalo.value = cfg.halo * (1 + n[1] * night);
     let drawn = 0, triangles = 0;
     for (const site of sites) {
       const cave = site.def.cave;
@@ -361,7 +361,6 @@ export function createStructures(o) {
     for (const site of sites) clear(site);
     paint.dispose(); glow.dispose(); halo.dispose(); stream.dispose();
     for (const m of textured.values()) m.dispose();
-    open.dispose();
   }
 
   return { group, stats, uniforms: U, sites, update, lightAt, dispose };
