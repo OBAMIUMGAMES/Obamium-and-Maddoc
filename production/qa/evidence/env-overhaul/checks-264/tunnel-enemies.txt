@@ -1,0 +1,23 @@
+== toaku at tunnel: starts [-518.4,4.47,-923.5] in onu_leg1, the island's clock held at 14.8 h
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":9.3,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":15.3,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>trav","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate           {"cinematic":false,"seconds":4.1,"samples":0,"inItsOwnScene":0,"cameraIn":{},"enemiesLost":0,"modeAfter":"playing","state":"trav"}
+   note 1: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 2: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 3: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 4: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 5: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 6: enemies put down facing -1.57 rad (at the start -1.57): 0.0 m above his feet, 3.2 m away; 0.0 m above his feet, 4.4 m away; 0.0 m above his feet, 4.4 m away
+   note 7: enemies put down facing 2.35 rad (at the start -1.57): 39.4 m above his feet, 39.5 m away; 40.8 m above his feet, 41.0 m away; 38.5 m above his feet, 38.7 m away
+   note 8: enemies put down facing 2.35 rad (at the start -1.57): 39.4 m above his feet, 39.5 m away; 40.8 m above his feet, 41.0 m away; 38.5 m above his feet, 38.7 m away
+   note 9: enemies put down facing 2.35 rad (at the start -1.57): 39.1 m above his feet, 39.2 m away; 40.6 m above his feet, 40.8 m away; 37.4 m above his feet, 37.7 m away
+   camera during the moves: never in anything
+   the island afterwards: fogFar 3530 -> 3529; ambient 1.001 -> 0.807; he ends at [-521.1,4.47,-927], standing on the ground
+PROBLEM toaku at tunnel: ultimate did not start
+1 problem(s)

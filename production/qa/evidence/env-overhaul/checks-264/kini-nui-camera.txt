@@ -1,0 +1,18 @@
+== toaku at temple: starts [-325.6,68.42,364.9]
+   punch              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":9.7,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":7.4,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":180,"knocked":1.1,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{"in something built":3},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   DIAG {"frame":1048,"what":"in something built","camera":[-330.92,67.57,346.96],"player":[-329.86,68.02,352.62],"terrain":63.18,"hits":[{"index":3758,"shape":"poly","at":[-338.05,346.82],"y0":60.14,"top":67.7,"size":{"reach":12.41,"corners":8},"from":"site kini_nui, its solid 9"}],"drawnBelow":{"y":64.25,"what":"kini_nui / kini_nui:kini_nui:stone:0","facingUp":0.73,"cameraAbove":3.32},"picture":"toaku-temple-01-f1048.jpg"}
+   DIAG {"frame":1052,"what":"in something built","camera":[-330.86,67.61,346.95],"player":[-329.86,68.02,352.62],"terrain":63.18,"hits":[{"index":3758,"shape":"poly","at":[-338.05,346.82],"y0":60.14,"top":67.7,"size":{"reach":12.41,"corners":8},"from":"site kini_nui, its solid 9"}],"drawnBelow":{"y":64.23,"what":"kini_nui / kini_nui:kini_nui:stone:0","facingUp":0.73,"cameraAbove":3.38},"picture":"toaku-temple-02-f1052.jpg"}
+   DIAG {"frame":1056,"what":"in something built","camera":[-330.94,67.65,346.46],"player":[-329.86,68.02,352.62],"terrain":63.22,"hits":[{"index":3758,"shape":"poly","at":[-338.05,346.82],"y0":60.14,"top":67.7,"size":{"reach":12.41,"corners":8},"from":"site kini_nui, its solid 9"}],"drawnBelow":{"y":63.77,"what":"kini_nui / kini_nui:kini_nui:stone:0","facingUp":0.73,"cameraAbove":3.88},"picture":"toaku-temple-03-f1056.jpg"}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4072 -> 4064; sun 2.048 -> 2.056; ambient 1.325 -> 1.328; solids 8780 -> 8997; he ends at [-329.9,68.02,352.6], standing on the ground
+PROBLEM toaku at temple: ultimate: the camera was {"in something built":3} of 322 samples
+PROBLEM toaku at temple: a punch took nothing from an enemy 3.2 m before him
+2 problem(s)
