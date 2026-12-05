@@ -156,11 +156,11 @@ outside the APK and outside Git history. That is so:
 | What ships | Made from | Source download | Shipped (on disk) |
 |---|---|---|---|
 | **Scanned rock kit:** `scan_rocks.glb` 8.29 MB, `rockdetail-n.jpg` 4.26 MB, `rockdetail-c.jpg` 0.53 MB, `rockdetail.json` 14 KB | 21 Poly Haven scans: 8.16 M triangles as imported (Poly Haven counts 15.05 M polygons) | 277 MB | 13.09 MB |
-| **Flora kit:** `flora.glb` 5.03 MB, `foliage.webp` 1.23 MB, `foliage.json` 19 KB, `barkdetail-n.jpg` 0.44 MB, `barkdetail-c.jpg` 0.28 MB, `barkdetail.json` 2 KB | 13 plant sources plus the OpenGameArt foliage pack. The bark comes from 10 sources, mostly the same plants. | 355 MB, plant sources and bark together | 6.99 MB |
+| **Flora kit:** `flora.glb` 5.03 MB, `foliage.webp` 1.22 MB, `foliage.json` 19 KB, `barkdetail-n.jpg` 0.44 MB, `barkdetail-c.jpg` 0.28 MB, `barkdetail.json` 2 KB | 13 plant sources plus the OpenGameArt foliage pack. The bark comes from 10 sources, mostly the same plants. | 355 MB, plant sources and bark together | 6.99 MB |
 | **Ground sheet:** `ground.webp` (2.72 MB before, drawn) | 29 photographed scans for 31 materials | 109 MB | 4.44 MB |
 
 In the build, these files are embedded in the island's script, `dist/world/matanui.js`: the models deflated
-(`tools/build-web.mjs`), the pictures as they are. That script grew from 10.41 MB to 35.42 MB. The whole web build grew from 23.91 MB to 48.99 MB. The APK sizes are under
+(`tools/build-web.mjs`), the pictures as they are. That script grew from 10.41 MB to 35.40 MB. The whole web build grew from 23.91 MB to 48.97 MB. The APK sizes are under
 [Performance](#performance).
 
 ### Rocks (`tools/envassets/scan_rocks.py`, run in Blender)

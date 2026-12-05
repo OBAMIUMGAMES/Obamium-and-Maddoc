@@ -226,8 +226,8 @@ pct = sorted(100.0 * dt[k] / old(k, 'triangles') for k in on_both if dt[k] and o
 night = [k for k in on_both if k.endswith('-night')]
 sub['FIX2_COUNTS'] = (
     "Taken on 0.26.3, whose fix for the flax and bamboo (next section) changes no count: "
-    f"against 0.26.1, at the {len(on_both)} cameras taken on both builds ({len(on_both) - len(night)} by day, "
-    f"{len(night)} at night): "
+    f"against 0.26.1, at the {len(on_both)} cameras taken on both builds "
+    + (f"({len(on_both) - len(night)} by day, {len(night)} at night): " if night else "(all by day): ")
     + (f"the draw calls rose at {len(up_c)}, by {up_c[0]} to {up_c[-1]} (median {statistics.median(up_c):g})"
        if up_c else "no camera drew more calls")
     + (f", and fell at {len(down_c)}, by {-down_c[-1]} to {-down_c[0]}" if down_c else ", and fell at none")

@@ -15,6 +15,8 @@
 // take, in seconds (default 240; in SwiftShader, Le-Wahi's forest floor on 0.26.0 has taken longer).
 // Writes <out>/<name>.jpg and <out>/envshots.json (per shot: triangles, draw calls, programs, geometries, textures,
 // an estimate of the texture memory the scene's materials hold, the island's geometry MB, the JS heap, the render ms).
+// A shot with a `set` (the second dense cameras, 'dense-new') is taken only when --only names it, so that a plain run
+// takes the 21 cameras of the before folder.
 // Observations only: it prints numbers and judges nothing.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -154,13 +156,13 @@ const SHOTS = [
 
   const results = [];
   if (!flags.nightonly) for (const s of SHOTS) {
-    if (only && !only.includes(s.name)) continue;
+    if (only ? !only.includes(s.name) : s.set) continue;            // (a shot of a set is taken only when named)
     results.push(await take(s, false));
   }
   if (flags.night || flags.nightonly) {
     if (!hasDay) console.log(JSON.stringify({ night: 'this build has no day: no night shots' }));
     else for (const s of SHOTS) {
-      if (only && !only.includes(s.name)) continue;
+      if (only ? !only.includes(s.name) : s.set) continue;            // (a shot of a set is taken only when named)
       if (s.kind !== 'ground' && s.kind !== 'distant') continue;
       results.push(await take(s, true));
     }
