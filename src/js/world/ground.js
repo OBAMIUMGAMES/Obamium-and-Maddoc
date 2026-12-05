@@ -35,6 +35,7 @@ export const GROUND_DEFAULTS = {
   lavaDepth: 0.05,   // m of lava (none)
   span: 1.5,         // m: the slope is measured over this distance to each side
   moundSpan: 0.3,    // m: ... and where a mound (a rock, a log) is part of the ground, over this
+  moundEdge: 0.5,    // m: a sample that far below the ground under the feet (moundSpan away) is the drop beyond an edge, not slope
   bucket: 16,        // m: cell size of the decks' and obstacles' index
 };
 
@@ -140,6 +141,8 @@ export class Ground {
     this.field = world.field;
     this.fluid = world.fluid;
     this.level = world.fluidLevel;
+    /** The ground material of each sample (tools/matanui/02_surface.py ids), or null (a world without them). */
+    this.mat = world.mat || null;
     this.c = { ...GROUND_DEFAULTS, ...cfg };
     /** The height assumed for a caller who gives none (the map keeps it at the player's): which layer "the ground" means. */
     this.focusY = Infinity;
@@ -384,8 +387,14 @@ export class Ground {
   slopeUnder(x, z, y, out = this._g) {
     const c = this.c, e = c.moundSpan;
     if (!this.moundNear(x, z, e)) return this.field.gradient(x, z, out, c.span);
-    const lim = y + c.stepUp, h0 = this.openGround(x, z);
-    const d = (a, b) => (a <= lim ? (b <= lim ? (a - b) / (2 * e) : (a - h0) / e) : (b <= lim ? (h0 - b) / e : 0));
+    const lim = y + c.stepUp, h0 = this.openGround(x, z), low = h0 - c.moundEdge;
+    // a sample is ground to take the slope from unless it is a wall over the feet or the drop past an edge he stands
+    // at; one side only where the other is either; a wall one side and a drop the other (a steep flank): both
+    const d = (a, b) => {
+      const ua = a <= lim && a >= low, ub = b <= lim && b >= low;
+      if (ua === ub) return ua || (a > lim) !== (b > lim) ? (a - b) / (2 * e) : 0;
+      return ua ? (a - h0) / e : (h0 - b) / e;
+    };
     out.x = d(this.openGround(x + e, z), this.openGround(x - e, z));
     out.z = d(this.openGround(x, z + e), this.openGround(x, z - e));
     return out;
@@ -395,6 +404,12 @@ export class Ground {
 
   /** The open ground's height at (x, z): the height field alone. */
   terrain(x, z) { return this.field.height(x, z); }
+
+  /** The ground material at (x, z) (tools/matanui/02_surface.py ids; the nearest sample), or -1 off the island. */
+  matAt(x, z) {
+    const F = this.field;
+    return this.mat && F.inside(x, z) ? this.mat[F.index(x, z)] : -1;
+  }
 
   /**
    * The ground under a body at (x, z) whose feet are at `y`: the highest surface no more than a step above them.

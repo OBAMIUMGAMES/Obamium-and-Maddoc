@@ -51,8 +51,8 @@ versionCode 35**.
 |---|---|---|---|
 | 0 | Checkpoint, code map | done | this file |
 | 1 | Remove placeholder climb modules and vault cubes | pending | |
-| 2 | Shaped, standable collision (mounds) | pending | |
-| 3 | Surface climbing | pending | |
+| 2 | Shaped, standable collision (mounds) | done (in-game check with stage 9) | 144a8c8; a body at a rock's edge no longer slides off it (`moundEdge`, with stage 3) |
+| 3 | Surface climbing | done (in-game check with stage 9) | `src/js/traversal/surface.js`, `climbing.js`; `tests/unit/traversal/surface.test.mjs` |
 | 4 | Systemic vaulting | pending | |
 | 5 | Rock integration (caps, formations) | pending | |
 | 6 | Ko-Wahi conifers | pending | |

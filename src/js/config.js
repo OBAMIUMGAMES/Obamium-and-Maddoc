@@ -1132,7 +1132,17 @@ export const CONFIG = {
     // more to the side than up or down climbs across it (lateral climbing, between the face's sides) at `side` x the
     // fighter's shimmy speed
     climb: { side: 0.85, reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
-      topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2 },
+      topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2,
+      // NATURAL SURFACES (src/js/traversal/surface.js): the island's own ground (terrain, rocks, logs) is climbable where
+      // it rises at least `min` (rise over run: 1 = 45 deg, the steepest ground walked up) for `rise` m, read up in
+      // bands of `band` m to `scan` m over the feet (at least the hang's catch); a climber leans into a sloping one by at
+      // most `lean` rad (eased at `leanRate` rad/s), turns to stay square to a curving one at `turn` /s (probing it
+      // `probe` m to each side; across it only while it stays within `edge` m of square). A lip is caught or pulled up
+      // over where the face under it is within `plumb` x the hang's distance of upright; its ledge is at most `width` m.
+      // `noClimb`: ground materials no hand holds (tools/matanui/02_surface.py ids: the sands 0 1 17, mud 6 20, lava
+      // crust 9, snow 10, ice 11, paving 16) - besides the mounds flagged in props.mound.noClimb (ice).
+      surface: { min: 1.0, rise: 1.0, band: 0.5, scan: 6, lean: 0.9, leanRate: 2.5, turn: 5, probe: 0.45, edge: 0.9, plumb: 0.5, width: 2.4,
+        noClimb: [0, 1, 6, 9, 10, 11, 16, 17, 20] } },
     // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within
     // `face` rad. The body leans with the ladder.
     ladder: { reach: 1.4, face: 1.1 },

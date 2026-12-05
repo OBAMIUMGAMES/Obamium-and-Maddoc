@@ -120,6 +120,8 @@ export class Traverser {
     this.tImp = 0; this.vImp = 0; this.pre = null; this.preCt = 0;
     this.land = null; this.runOut = 9; this.dipT = 9; this.dipK = 0;
     this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0; this.side = 0;
+    /** A natural surface being climbed (climbing.js): its lean, and the face it is held as. */
+    this.surf = null;
     this.ease = null; this.vault = null; this.slide = null; this.dive = null; this.mantle = null; this.hj = null;
     this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; this.trapX = 0; this.trapZ = 0; this.burnFx = 0;
     this.trapMade = 0; this.trapWant = 0; this.trapPX = 0; this.trapPZ = 0;

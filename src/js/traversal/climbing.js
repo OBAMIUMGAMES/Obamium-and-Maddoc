@@ -4,7 +4,11 @@
  * Hang To Crouch - also the top of a climb, of a ladder and the way out of the water - and played backwards to lower
  * himself onto a ledge from above), letting go (Braced Hang Drop), ladders.
  *
- * Only what routes.js registered can be climbed, and only CLIMB starts a climb: walking into a wall never does.
+ * What can be climbed: what routes.js registered (ladders, and any face or ledge an island registers), and the island's
+ * own natural surfaces (surface.js: steep terrain and rock, read from the ground - no registration), their lips held
+ * as ledges. Only CLIMB starts a climb: walking into a wall never does. A natural surface is climbed leaning into it
+ * (the body at its pose's distance off the surface, its lean the surface's), turned to stay square to it as it
+ * curves, and pulled up over at its lip where the top can be stood on.
  *
  * Placement: the body is put where the clip's root (its feet's point under the hanging or climbing body, baked) stands
  * against the real ledge or face - `out` m in front of it (the clip's own distance from its wall, or the distance of
@@ -13,7 +17,8 @@
  * over the move's first part. No full-body IK: the hands meet the ledge because the body is put under them.
  */
 import { rootAt } from './clips.js';
-import { pointOn, segment, angleDelta } from './routes.js';
+import { pointOn, segment, angleDelta, local } from './routes.js';
+import { readSurface, surfaceUAt, surfaceNear, surfaceAt, dropAt, groundAlong, holdable, held, lipLedge, lipExtent, surfaceFace, squareSegment } from './surface.js';
 import { clamp, lerp, smooth, approach } from './kit.js';
 
 const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0];
@@ -27,20 +32,22 @@ const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z
  */
 export function planClimb(tr) {
   const R = tr.routes;
-  if (!R || !tr.M.hang) return null;
+  if (!tr.M.hang) return null;
   const f = tr.f, p = f.pos, C = tr.cfg.climb, D = tr.cfg.ladder, M = tr.M;
-  const lad = R.ladderAt(p.x, p.z, p.y, f.facing, D.reach, D.face);
-  if (lad && tr.has.has('TR_ClimbUp')) return { kind: 'ladder', item: lad.ladder, end: lad.end };
-  if (M.catch && tr.has.has('TR_HangJump')) {
-    const c = M.catch.ledge;
-    const lg = R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + C.jumpReach, C.face, c * C.hangJump[0], c * C.hangJump[1], C.shimmyEnd, c);
-    if (lg && lg.d >= tr.R * 0.5) return { kind: 'hangJump', item: lg.ledge, s: lg.s, d: lg.d };
+  if (R) {
+    const lad = R.ladderAt(p.x, p.z, p.y, f.facing, D.reach, D.face);
+    if (lad && tr.has.has('TR_ClimbUp')) return { kind: 'ladder', item: lad.ladder, end: lad.end };
+    if (M.catch && tr.has.has('TR_HangJump')) {
+      const c = M.catch.ledge;
+      const lg = R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + C.jumpReach, C.face, c * C.hangJump[0], c * C.hangJump[1], C.shimmyEnd, c);
+      if (lg && lg.d >= tr.R * 0.5) return { kind: 'hangJump', item: lg.ledge, s: lg.s, d: lg.d };
+    }
+    const fa = R.faceAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach, C.face);
+    if (fa && tr.has.has('TR_ClimbUp') && p.y < (fa.face.ledge ? fa.face.ledge.y : fa.face.y1) - M.hang.up * 0.9) return { kind: 'face', item: fa.face, s: fa.s, d: fa.d };
+    const lb = R.ledgeBelowFeet(p.x, p.z, p.y, f.facing, tr.R, C.lowerReach, C.face);
+    if (lb && lowerOk(tr, lb.ledge, lb.s)) return { kind: 'lower', item: lb.ledge, s: lb.s, d: lb.d };
   }
-  const fa = R.faceAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach, C.face);
-  if (fa && tr.has.has('TR_ClimbUp') && p.y < (fa.face.ledge ? fa.face.ledge.y : fa.face.y1) - M.hang.up * 0.9) return { kind: 'face', item: fa.face, s: fa.s, d: fa.d };
-  const lb = R.ledgeBelowFeet(p.x, p.z, p.y, f.facing, tr.R, C.lowerReach, C.face);
-  if (lb && lowerOk(tr, lb.ledge, lb.s)) return { kind: 'lower', item: lb.ledge, s: lb.s, d: lb.d };
-  return null;
+  return surfacePlan(tr);
 }
 
 /** CLIMB pressed on the ground: start what planClimb finds. False: nothing here (the press stays buffered). */
@@ -54,6 +61,8 @@ export function startClimb(tr, world) {
   if (pl.kind === 'ladder') { if (pl.end === 'foot') ladderFromFoot(tr, pl.item, world); else ladderFromTop(tr, pl.item, world); }
   else if (pl.kind === 'hangJump') hangJumpFromGround(tr, pl.item, pl.s, pl.d, world);
   else if (pl.kind === 'face') faceFromGround(tr, pl.item, pl.s, world);
+  else if (pl.kind === 'surface') surfaceOn(tr, world, tr.cfg.climb.onTime);
+  else if (pl.kind === 'pullUp') startMantle(tr, pl.item, pl.s, world);
   else lowerOnto(tr, pl.item, pl.s, world, null);
   return true;
 }
@@ -61,16 +70,21 @@ export function startClimb(tr, world) {
 /** A ledge the hands could catch in the air now (CLIMB while jumping or falling past it). */
 export function airGrabPlan(tr) {
   const R = tr.routes;
-  if (!R || !tr.M.hang || !tr.has.has('TR_HangJump')) return null;
+  if (!tr.M.hang || !tr.has.has('TR_HangJump')) return null;
   const f = tr.f, p = f.pos, C = tr.cfg.climb, up = tr.M.hang.up;
   if (f.vel.y > C.grabRise) return null;
-  return R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + 0.3, C.face, up - C.grabWindow, up + C.grabWindow, C.shimmyEnd, up);
+  const lg = R ? R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + 0.3, C.face, up - C.grabWindow, up + C.grabWindow, C.shimmyEnd, up) : null;
+  return lg || surfaceGrabPlan(tr);
 }
 
-/** CLIMB in the air: catch the ledge - Jump To Hang from its catch, the body eased onto it (no snap). */
+/**
+ * CLIMB in the air: catch the ledge - Jump To Hang from its catch, the body eased onto it (no snap); or a natural
+ * surface's face, held where he is.
+ */
 export function startAirGrab(tr, world) {
   const lg = airGrabPlan(tr);
   if (!lg) return false;
+  if (lg.surface) { tr.climbBuf = 0; tr.sprint = false; tr.f.vel.set(0, 0, 0); surfaceOn(tr, world, tr.cfg.climb.grabBlend); world.shake(0.05); return true; }
   const f = tr.f, L = lg.ledge, m = tr.C.TR_HangJump, sc = tr.s, e = tr.cfg.climb.shimmyEnd;
   tr.climbBuf = 0;
   tr.sprint = false;
@@ -148,6 +162,7 @@ function sideStick(tr, ctl, face) {
 
 function stepClimb(tr, dt, ctl, world) {
   const f = tr.f, face = tr.face, P = tr.prof, M = tr.M;
+  if (face.surface) { stepSurface(tr, dt, ctl, world); return; }
   if (tr.jumpBuf > 0) { tr.jumpBuf = 0; letGo(tr, face.nx, face.nz, world); return; }
   // across the face (between its sides) or up and down it: one at a time, as the stick is held
   const side = sideStick(tr, ctl, face);
@@ -194,7 +209,7 @@ function letGo(tr, nx, nz, world) {
   const f = tr.f, push = tr.cfg.climb.dropPush;
   f.vel.set(nx * push, 0, nz * push);
   f.onGround = false;
-  tr.face = null; tr.ladder = null;
+  tr.face = null; tr.ladder = null; tr.surf = null;
   tr.toAir('drop');
   tr.ct = tr.C.TR_Drop.events.release;
   world.audio.whoosh();
@@ -437,6 +452,238 @@ function offLadder(tr, world) {
   world.audio.step(0.3);
 }
 
+// ---------------------------------------------------------------- a natural surface (surface.js)
+const _pl = { x: 0, z: 0, cx: 0, cz: 0, uM: 0, over: false, hold: true };
+
+/** How a surface is read for this climber (kept): his reach, the ground's step, the climb's rules. */
+function surfOpts(tr) {
+  if (!tr._so) {
+    const C = tr.cfg.climb, S = C.surface, catchTop = tr.M.catch ? tr.M.catch.ledge * C.hangJump[1] : 0;
+    tr._so = { near: tr.R * 0.3, far: tr.R + C.reach, stepUp: tr.g.c.stepUp, min: S.min, rise: S.rise, band: S.band, scan: Math.max(S.scan, catchTop + 0.5) };
+  }
+  return tr._so;
+}
+
+/** Whether the surface reading has what it needs: a ground with mounds' open ground, the climbing clips. */
+function surfaceReady(tr) { return !!(tr.cfg.climb.surface && tr.g && tr.g.openGround && tr.M.hang && tr.has.has('TR_ClimbUp')); }
+
+/**
+ * A natural lip read before him (readSurface) as a ledge: through its edge, square to his facing, as far to each side
+ * as the lip goes on (at most half the configured width; never less than room to hold at his place), at the lip's
+ * height. `sAt`: his place along it.
+ */
+function lipOf(tr, x, z, facing, rd) {
+  const C = tr.cfg.climb, half = C.surface.width / 2, min = C.shimmyEnd + 0.05;
+  const [l, r] = lipExtent(tr.g, x, z, facing, rd.uTop, rd.top - 0.4, half);
+  const L = lipLedge(x + rd.fx * rd.uTop, z + rd.fz * rd.uTop, facing, rd.top, Math.max(l, min), Math.max(r, min));
+  L.sAt = Math.max(l, min);
+  return L;
+}
+
+/**
+ * What CLIMB would do before a natural surface (after everything registered): Jump To Hang to its lip (a top at his
+ * catch height over a face as upright as a wall), a pull-up straight onto it (a top between a vault's height and the
+ * hang's), or climbing it (taller, or sloping); or, standing at a lip looking out over a steep drop, lowering himself
+ * over it. Only from the open ground: on a deck or a cave's floor, the hill over him is no wall.
+ */
+function surfacePlan(tr) {
+  if (!surfaceReady(tr)) return null;
+  const g = tr.g, f = tr.f, p = f.pos, M = tr.M, C = tr.cfg.climb, S = C.surface;
+  if (Math.abs(g.openGround(p.x, p.z) - p.y) > 0.3) return null;
+  const rd = readSurface(g, p.x, p.z, p.y, f.facing, surfOpts(tr));
+  if (!rd) return lowerSurfacePlan(tr);
+  const hTop = rd.top - p.y;
+  if (!rd.tall && hTop < tr.prof.vaultMax * tr.H) return null;            // low: a vault's (moves.js), not a climb
+  const uh = surfaceUAt(rd, p.y + M.hang.up * 0.5) + 0.05;                  // a hand must hold it half way up his reach
+  if (!holdable(g, p.x + rd.fx * uh, p.z + rd.fz * uh, S.noClimb)) return null;
+  if (!rd.tall && tr.has.has('TR_Mantle')) {
+    const c = M.catch ? M.catch.ledge : Infinity, lo = c * C.hangJump[0], hi = c * C.hangJump[1];
+    const plumb = rd.uTop - surfaceUAt(rd, rd.top - M.hang.up + 0.3) <= S.plumb * M.hang.out;
+    if (hTop <= hi && plumb) {
+      const L = lipOf(tr, p.x, p.z, f.facing, rd);
+      if (topOk(tr, L, L.sAt)) {
+        if (hTop >= lo && M.catch && tr.has.has('TR_HangJump')) return { kind: 'hangJump', item: L, s: L.sAt, d: local(L, p.x, p.z).d };
+        if (hTop < lo) return { kind: 'pullUp', item: L, s: L.sAt };
+      }
+    }
+  }
+  return { kind: 'surface', item: null, top: rd.tall ? null : rd.top };
+}
+
+/**
+ * Standing at a natural lip looking out over a drop as upright as a wall (nothing of it within `plumb` x his hang's
+ * distance out from the lip above his hanging feet) and deeper than his hang: lower himself over it, to hang from
+ * it (and climb down the face under it).
+ */
+function lowerSurfacePlan(tr) {
+  const g = tr.g, f = tr.f, p = f.pos, M = tr.M, C = tr.cfg.climb, S = C.surface;
+  if (!tr.has.has('TR_Mantle') || !tr.has.has('TR_Hang')) return null;
+  const fx = Math.sin(f.facing), fz = Math.cos(f.facing);
+  const ue = dropAt(g, p.x, p.z, fx, fz, p.y - 0.3, 0, tr.R + C.lowerReach, 0.05);
+  if (!(ue > 0)) return null;
+  const back = f.facing + Math.PI, half = S.width / 2, cx = p.x + fx * ue, cz = p.z + fz * ue;
+  const L = lipLedge(cx, cz, back, p.y, half, half);
+  if (!lowerOk(tr, L, half)) return null;
+  pointOn(L, half, M.hang.out * S.plumb, _q);
+  if (g.openGround(_q.x, _q.z) > p.y - M.hang.up) return null;
+  if (!holdable(g, cx - fx * 0.15, cz - fz * 0.15, S.noClimb)) return null;
+  L.face = surfaceFace(cx, cz, back, half, p.y - M.hang.up - 1, p.y);
+  return { kind: 'lower', item: L, s: half, d: local(L, p.x, p.z).d };
+}
+
+/**
+ * In the air before a natural surface (CLIMB): its lip, if his hands pass it now - a ledge, caught as a registered
+ * one is - else its face, if it rises steeply over his hands: held where he is ({surface: true}).
+ */
+function surfaceGrabPlan(tr) {
+  if (!surfaceReady(tr)) return null;
+  const g = tr.g, f = tr.f, p = f.pos, M = tr.M, C = tr.cfg.climb, S = C.surface, up = M.hang.up;
+  const o = surfOpts(tr);
+  const rd = readSurface(g, p.x, p.z, p.y, f.facing, { ...o, stepUp: 0.3, far: tr.R + C.reach + 0.3, scan: up + C.grabWindow + 1 });
+  if (!rd) return null;
+  const hTop = rd.top - p.y;
+  if (!rd.tall && hTop < up + C.grabWindow) {
+    if (hTop < up - C.grabWindow) return null;                               // its top is below his hands: no hold there
+    if (rd.uTop - surfaceUAt(rd, rd.top - up + 0.3) > S.plumb * M.hang.out) return null;
+    const L = lipOf(tr, p.x, p.z, f.facing, rd);
+    if (!topOk(tr, L, L.sAt)) return null;
+    return { ledge: L, s: L.sAt, d: local(L, p.x, p.z).d };
+  }
+  const uh = surfaceUAt(rd, p.y + up * 0.5) + 0.05;
+  if (!holdable(g, p.x + rd.fx * uh, p.z + rd.fz * uh, S.noClimb)) return null;
+  return { surface: true };
+}
+
+/**
+ * The place on the natural surface ahead of the column (x, z) along `facing` for a climber whose root is at height
+ * y: by the surface at his middle (half his reach up his body), his lean (tr.surf.beta) eased toward the surface's
+ * between his feet and his hands (at most `lean`), his root `out` m off it. `over`: his hands are at its lip (no
+ * surface at their height within reach, or flat just past it); `hold`: a hand can hold it at his hands' height.
+ * Null: nothing at his middle to hold.
+ */
+function placeOnSurface(tr, x, z, facing, y, dt, out, init = false) {
+  const g = tr.g, sf = tr.surf, S = tr.cfg.climb.surface, up = tr.M.hang.up, P = _pl;
+  const fx = Math.sin(facing), fz = Math.cos(facing), b = sf.beta, cb = Math.cos(b), sb = Math.sin(b);
+  const vM = y + 0.5 * up * cb - out * sb, eM = 0.5 * up * sb + out * cb;
+  const uM = surfaceNear(g, x, z, fx, fz, vM, eM, eM + 3);
+  if (!held(uM)) return null;
+  const vH = y + up * cb - out * sb, eH = up * sb + out * cb;
+  const uH = surfaceNear(g, x, z, fx, fz, vH, eH, eH + 2.5);
+  const vL = y + 0.12 * up * cb - out * sb, eL = 0.12 * up * sb + out * cb;
+  const uL = surfaceNear(g, x, z, fx, fz, vL, eL, eL + 2);
+  let bt = b;
+  if (held(uH) && held(uL)) bt = Math.atan2(uH - uL, vH - vL);
+  else if (held(uL)) bt = Math.atan2(uM - uL, vM - vL);
+  else if (held(uH)) bt = Math.atan2(uH - uM, vH - vM);
+  bt = clamp(bt, 0, S.lean);
+  sf.beta = init ? bt : approach(b, bt, S.leanRate * dt);
+  const nb = sf.beta, root = uM - (0.5 * up * Math.sin(nb) + out * Math.cos(nb));
+  P.x = x + fx * root; P.z = z + fz * root;
+  P.cx = x + fx * uM; P.cz = z + fz * uM;
+  P.uM = uM - root;
+  P.over = uH !== -Infinity && (!held(uH) || groundAlong(g, x, z, fx, fz, uH + 0.3) < vH + 0.15);
+  P.hold = held(uH) ? holdable(g, x + fx * (uH + 0.05), z + fz * (uH + 0.05), S.noClimb) : true;
+  return P;
+}
+
+/**
+ * Onto the natural surface before him from where he is (standing at its foot, or in the air before it): eased over
+ * `T` s onto the place the climb holds him at his height, then climbing it.
+ */
+function surfaceOn(tr, world, T) {
+  const f = tr.f, half = tr.cfg.climb.surface.width / 2;
+  tr.surf = { beta: 0, face: null };
+  const pl = placeOnSurface(tr, f.pos.x, f.pos.z, f.facing, f.pos.y, 0, tr.M.climbIdle, true);
+  if (!pl) { tr.surf = null; return false; }
+  tr.face = tr.surf.face = surfaceFace(pl.cx, pl.cz, f.facing, half, f.pos.y, f.pos.y + tr.M.hang.up);
+  tr.fs = half; tr.vy = 0; tr.side = 0;
+  tr.easeTo({ x: pl.x, y: f.pos.y, z: pl.z, facing: f.facing, T, pose: poseClimbIdle, then: (t) => t.go('climb') });
+  world.audio.grip();
+  return true;
+}
+
+/** His hands at a natural lip: the highest ground just past the surface at his middle, its edge, a ledge there. */
+function lipAt(tr, pl, facing) {
+  const g = tr.g, fx = Math.sin(facing), fz = Math.cos(facing), half = tr.cfg.climb.surface.width / 2;
+  let top = -Infinity;
+  for (let k = 0; k <= 14; k++) { const h = groundAlong(g, pl.x, pl.z, fx, fz, pl.uM + k * 0.1); if (h > top) top = h; }
+  let ue = surfaceAt(g, pl.x, pl.z, fx, fz, top - 0.1, pl.uM - 0.05, pl.uM + 1.45, 0.05);
+  if (!(ue > -Infinity)) ue = pl.uM;
+  return { top, s: half, L: lipLedge(pl.x + fx * ue, pl.z + fz * ue, facing, top, half, half) };
+}
+
+/**
+ * On a natural surface: up and down it (at his climbing rate along it), across it while it goes on and a hand can
+ * hold it that way, turned to stay square to it; at its lip pulled up over it where its top can be stood on (else
+ * held there); at its foot stepped off it; JUMP lets go.
+ */
+function stepSurface(tr, dt, ctl, world) {
+  const f = tr.f, P = tr.prof, M = tr.M, g = tr.g, C = tr.cfg.climb, S = C.surface, up = M.hang.up, half = S.width / 2;
+  if (!tr.surf || tr.surf.face !== tr.face) tr.surf = { beta: 0, face: tr.face };
+  const sf = tr.surf, face = tr.face;
+  if (tr.jumpBuf > 0) { tr.jumpBuf = 0; letGo(tr, face.nx, face.nz, world); return; }
+  const side = sideStick(tr, ctl, face);
+  const want = side === 0 ? climbStick(ctl) * P.climb : 0;
+  tr.vy = approach(tr.vy, want, P.climb * 6 * dt);
+  tr.side = approach(tr.side, side, P.shimmy * C.side * 5 * dt);
+  let facing = f.facing;
+  const fx = Math.sin(facing), fz = Math.cos(facing), rx = -Math.cos(facing), rz = Math.sin(facing);
+  const out = tr.wallOut(), cb = Math.cos(sf.beta), sb = Math.sin(sf.beta), w = S.probe;
+  // the surface a hand's width to each side at his middle: square to it, and across only while it goes on that way
+  const vM = f.pos.y + 0.5 * up * cb - out * sb, eM = 0.5 * up * sb + out * cb;
+  const ul = surfaceNear(g, f.pos.x - rx * w, f.pos.z - rz * w, fx, fz, vM, eM, eM + 1.5);
+  const ur = surfaceNear(g, f.pos.x + rx * w, f.pos.z + rz * w, fx, fz, vM, eM, eM + 1.5);
+  if (held(ul) && held(ur)) facing += clamp(Math.atan2(ur - ul, 2 * w), -0.6, 0.6) * Math.min(1, S.turn * dt);
+  if (tr.side !== 0) {
+    const sg = tr.side > 0 ? 1 : -1, us = sg > 0 ? ur : ul;
+    const ok = held(us) && Math.abs(us - eM) <= S.edge && holdable(g, f.pos.x + rx * sg * w + fx * (us + 0.05), f.pos.z + rz * sg * w + fz * (us + 0.05), S.noClimb);
+    if (!ok) tr.side = 0;
+  }
+  const x = f.pos.x + rx * tr.side * dt, z = f.pos.z + rz * tr.side * dt;
+  let y = f.pos.y + tr.vy * cb * dt;
+  let pl = placeOnSurface(tr, x, z, facing, y, dt, out);
+  // up only while a hand can hold it above him
+  if (pl && tr.vy > 0 && !pl.hold) { y = f.pos.y; tr.vy = 0; pl = placeOnSurface(tr, x, z, facing, y, dt, out); }
+  if (!pl) { letGo(tr, face.nx, face.nz, world); return; }
+  // the lip: his hands at it - pulled up over it where its top can be stood on, else held there
+  if (pl.over) {
+    const lip = lipAt(tr, pl, facing);
+    const yMax = lip.top - (up * Math.cos(sf.beta) - out * Math.sin(sf.beta));
+    if (y >= yMax - 0.02) {
+      y = Math.min(y, yMax);
+      if (want > 0) {
+        if (topOk(tr, lip.L, lip.s)) {
+          f.pos.set(pl.x, y, pl.z); f.facing = facing;
+          const lean = sf.beta;
+          tr.surf = null;
+          startMantle(tr, lip.L, lip.s, world, lean);
+          return;
+        }
+        tr.vy = Math.min(0, tr.vy);
+      }
+    }
+  }
+  // the foot: the ground again
+  const gy = g.height(pl.x, pl.z, y + 0.3);
+  f.pos.set(pl.x, Math.max(y, gy), pl.z);
+  f.facing = facing;
+  squareSegment(pl.cx, pl.cz, facing, half, half, face);
+  face.y0 = gy; face.y1 = f.pos.y + up;
+  tr.fs = half;
+  if (y <= gy) { tr.vy = Math.max(0, tr.vy); if (want < 0) offSurface(tr, world); }
+}
+
+/** Off the foot of a natural surface: a step back from it onto the ground, clear of it by his radius. */
+function offSurface(tr, world) {
+  const f = tr.f, fx = Math.sin(f.facing), fz = Math.cos(f.facing);
+  const back = Math.max(0.1, tr.R + 0.08 - tr.wallOut());
+  const x = f.pos.x - fx * back, z = f.pos.z - fz * back;
+  const y = tr.g.height(x, z, f.pos.y + 0.5);
+  tr.face = null; tr.surf = null;
+  tr.easeTo({ x, y, z, T: 0.25, pose: (t, T) => { T[t.idleClip] = 1; return 10; }, then: (t) => t.toGround(0) });
+  world.audio.step(0.3);
+}
+
 // ---------------------------------------------------------------- poses
 function poseClimbIdle(tr, T) { T.TR_ClimbIdle = 1; return 10; }
 function poseClimb(tr, T, A) {
@@ -454,6 +701,8 @@ function poseClimb(tr, T, A) {
   return 8;
 }
 function poseLadder(tr, T, A) { const r = poseClimb(tr, T, A); tr.f.pitch = tr.ladder ? tr.ladder.lean : 0; return r; }
+/** On a face: a natural surface's lean (the body leaning into a sloping one, about his feet). */
+function poseFace(tr, T, A) { const r = poseClimb(tr, T, A); if (tr.face && tr.face.surface && tr.surf) tr.f.pitch = tr.surf.beta; return r; }
 function poseHang(tr, T, A) {
   const P = tr.prof, M = tr.M, v = tr.shim;
   const r = smooth(0.05, 0.3, v / P.shimmy), l = smooth(0.05, 0.3, -v / P.shimmy);
@@ -473,7 +722,7 @@ function poseDrop(tr, T, A) { T.TR_Drop = 1; A.TR_Drop.time = tr.ct; return 18; 
 
 /** The climbing modes (traverser.js MODES). */
 export const CLIMB_MODES = {
-  climb: { step: stepClimb, pose: poseClimb },
+  climb: { step: stepClimb, pose: poseFace },
   hang: { step: stepHang, pose: poseHang },
   hangJump: { step: stepHangJump, pose: poseHangJump },
   mantle: { step: stepMantle, pose: poseMantle },

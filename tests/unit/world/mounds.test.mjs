@@ -140,3 +140,17 @@ test('a small model planted many times its size gets a grid as fine as a large o
   assert.ok(G && G.cell * 25 <= 0.12 + 1e-9, `world spacing ${G && G.cell * 25}`);
   near(moundHeight(G, 0, 0), 0.03, 1e-6);
 });
+
+test('a body standing at a rock\'s edge, half over the drop, stays there: the drop past an edge is no slope', () => {
+  const { g } = withMound(box(2, 2, 3), { x: 0, z: 0 });
+  const end = walk(g, { x: 1.98, z: 0, y: 3 }, { x: 1, z: 0 }, 0, 1, 0.5);
+  near(end.x, 1.98, 1e-6, 'not slid off');
+  near(end.y, 3, 1e-6, 'still on its top');
+  assert.ok(g.standable(1.98, 0, 0.3, 3.1), 'the edge can be stood at');
+  // a steep flank (a wall over the feet one side, a drop the other) is still a slope that slides
+  const steep = withMound(wedge(2, 3, 2.5), { x: 0, z: 0 }).g;
+  const y0 = steep.height(0.5, 0, 20);
+  const slid = walk(steep, { x: 0.5, z: 0, y: y0 }, { x: 1, z: 0 }, 0, 1, 0.3);
+  assert.ok(slid.x < 0.2, `slid down the steep flank (x = ${slid.x})`);
+});
+
