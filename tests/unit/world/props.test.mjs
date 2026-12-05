@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
   KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
+  propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
   byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
@@ -534,4 +535,124 @@ test('a rock\'s horizon level is its coarsest one clustered down to the faces as
   assert.deepEqual([...clusterLevel(part, 0.8).index], [...clusterLevel(part, 0.8).index]);
   // a level already light enough is returned as it is
   assert.equal(coarserLevel([part], 2000)[0], part);
+});
+
+// ---- a prop's solid: its fitted pieces (props.json `parts`), its foot, or a circle (propsData propObstacles) ----
+const GIANT = { name: 'giant_x', collider: 3, parts: [[[0, 0], [2, 0], [2, 1], [0, 1]], [[0, 0], [0, 1], [-1, 0.5]]] };
+const TRUNK = { name: 'tree_y', collider: 0.4 };
+const ROCK = { name: 'cliff_z', collider: 2, foot: [[-2, -1], [2, -1], [2, 1], [-2, 1]], parts: [[[-1.5, -0.8], [1.5, -0.8], [1.5, 0.8], [-1.5, 0.8]]] };
+
+test('a prop with fitted pieces is solid by each of them, turned and sized with it; one without is a circle of its collider', () => {
+  // Arrange / Act: the giant at (10, 20), size 2, turned a quarter; the trunk at (5, 5), size 1.5
+  const giant = propObstacles(GIANT, 10, 20, 2, Math.PI / 2, 4, 30);
+  const trunk = propObstacles(TRUNK, 5, 5, 1.5, 0.7, 1, 8);
+  const r6 = (v) => Math.round(v * 1e6) / 1e6;
+  // Assert
+  assert.equal(giant.length, 2, 'one obstacle a piece');
+  assert.ok(giant.every((o) => o.shape === 'poly'));
+  assert.deepEqual(giant[0].points.map(([x, z]) => [r6(x), r6(z)]), hullAt(GIANT.parts[0], 10, 20, 2, Math.PI / 2).map(([x, z]) => [r6(x), r6(z)]));
+  assert.deepEqual(trunk, [{ shape: 'circle', x: 5, z: 5, r: 0.4 * 1.5, y0: -2, y1: 1 + 8 * 1.5, f1: 1 + 8 * 1.5 }]);
+  assert.deepEqual(propSolids(TRUNK), null);
+  assert.equal(propSolids({ collider: 1, hull: [[0, 0], [1, 0], [0, 1]] }).length, 1, 'an island exported before the pieces: its one outline');
+});
+
+test('a prop stops the feet of bodies only up to stepOver under its top: the last of a rock a slope has buried is stepped over', () => {
+  // Arrange / Act: seat 10 m, 1.5 m tall at size 1, size 2 (top 13 m)
+  const [o] = propObstacles(ROCK, 0, 0, 2, 0, 10, 1.5, 0.3);
+  const [plain] = propObstacles(ROCK, 0, 0, 2, 0, 10, 1.5);
+  // Assert: from 3 m under its seat; feet stopped up to 0.3 m under its top; the camera keeps out of all of it
+  assert.equal(o.y0, 7);
+  assert.equal(o.y1, 13);
+  assert.ok(Math.abs(o.f1 - 12.7) < 1e-9);
+  assert.equal(plain.f1, 13, 'without stepOver, up to its top');
+});
+
+test('a prop with a foot rests at the lowest ground under it; one without, at the ground at its axis', () => {
+  // Arrange: ground falling 0.5 m per metre toward +x
+  const height = (x) => 10 - 0.5 * x;
+  // Act
+  const rock = propSeat(ROCK, 0, 0, 1, 0, height), trunk = propSeat(TRUNK, 0, 0, 1, 0, height);
+  // Assert: the foot's downhill corners (x = 2: 9 m), the trunk's own ground (10 m); the foot is not the solid
+  assert.equal(rock, 9);
+  assert.equal(trunk, 10);
+  assert.deepEqual(propFoot(ROCK), ROCK.foot);
+  assert.equal(propFoot(TRUNK), null);
+});
+
+test("a prop's solid reaches as far as its farthest piece corner, or its collider", () => {
+  assert.equal(propReach(GIANT), Math.hypot(2, 1));
+  assert.equal(propReach(TRUNK), 0.4);
+});
+
+// a boulder in three tiers: its foot (from below up), its flank from 0.5 m over its seat, its crown from 1 m (at size 1)
+const BOULDER = {
+  name: 'boulder_t', collider: 1,
+  parts: [[[-2, -2], [2, -2], [2, 2], [-2, 2]]],
+  tiers: [[0.5, [[[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]]]], [1, [[[-1, -1], [1, -1], [1, 1], [-1, 1]], [[1, -0.5], [1.4, 0], [1, 0.5]]]]],
+};
+
+test("a prop's solid up its sides: each tier stops the feet from its own height to the next one's, sized with the prop", () => {
+  // Arrange / Act: seat 10 m, size 2, 1.8 m tall at size 1 (top 13.6 m), stepOver 0.3 (feet stopped up to 13.3 m)
+  const obs = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3);
+  const feet = obs.map((o) => [o.f0, o.f1]);
+  // Assert: the foot from 2 m under its beginning (7 m) to 11 m, the flank 11-12 m, both crown pieces 12-13.3 m
+  assert.equal(obs.length, 4);
+  assert.deepEqual(feet.map(([a, b]) => [a, Math.round(b * 1e9) / 1e9]), [[5, 11], [11, 12], [12, 13.3], [12, 13.3]]);
+  assert.ok(obs.every((o) => o.y0 === 7 && o.y1 === 13.6), 'the camera keeps out of all of it');
+  assert.equal(obs[1].points[1][0], 3, 'the flank sized with it (1.5 m at size 1)');
+  assert.deepEqual(propTiers(BOULDER).map((t) => [t.at, t.parts.length]), [[-Infinity, 1], [0.5, 1], [1, 2]]);
+  assert.equal(propTiers(TRUNK), null);
+  assert.equal(propTiers(GIANT).length, 1, 'pieces without tiers: one tier for every foot');
+});
+
+test('a tier wholly within stepOver of the top stops nobody: a small boulder keeps only the tiers under that', () => {
+  // Arrange / Act: the same boulder at size 0.5, 1.8 m tall at size 1 (top 10.9 m: feet stopped up to 10.6 m)
+  const obs = propObstacles(BOULDER, 0, 0, 0.5, 0, 10, 1.8, 0.3);
+  // Assert: the foot (to 10.25 m) and the flank (10.25-10.5 m); the crown (from 10.5 m) cut to 10.6 m, still kept
+  assert.deepEqual(obs.map((o) => Math.round(o.f1 * 1e9) / 1e9), [10.25, 10.5, 10.6, 10.6]);
+  // and at size 0.3 (top 10.54 m, stopped to 10.24 m): the crown's tier (from 10.3 m) is gone, the flank's cut
+  const small = propObstacles(BOULDER, 0, 0, 0.3, 0, 10, 1.8, 0.3);
+  assert.deepEqual(small.map((o) => [Math.round(o.f0 * 1e9) / 1e9, Math.round(o.f1 * 1e9) / 1e9]), [[5, 10.15], [10.15, 10.24]]);
+});
+
+test('only the tier pieces the ground beside them brings a body to are kept: a slope keeps its own tiers round each side', () => {
+  // Arrange: the boulder at size 2 on its seat at 10 m; ground rising 0.5 m per metre toward +x
+  const slope = (x) => 10 + 0.5 * x;
+  // Act
+  const onSlope = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(slope));
+  const atSeat = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(() => 10));
+  const raised = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(() => 10.5));
+  const low = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(() => 2));
+  // Assert: level ground at its seat brings a body to its foot and its flank, not to its crown (feet from 12 m: a full
+  // jump over that ground); half a metre higher, to all of it. On the slope the foot's +x side stands 2.5 m over its
+  // seat (over the foot's 11 m by more than a dip) and its -x side 7.5 m (a jump short of the crown's 12 m), yet each
+  // tier has ground beside it to keep it; ground 8 m under the seat (the foot stops feet from 5 m) brings nobody to any of it
+  assert.deepEqual(atSeat.map((o) => o.f0), [5, 11]);
+  assert.equal(raised.length, 4);
+  assert.equal(onSlope.length, 4);
+  assert.equal(low.length, 0);
+  const steep = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear((x) => 10 + 3 * x));
+  // (rising 3 m per metre: the ground round each piece spans every tier; but 9 m out on the crown's small piece...)
+  assert.ok(steep.length >= 3);
+  const far = pieceNear(() => 14)([[0, 0], [1, 0], [0, 1]], 10, 13.3);
+  assert.equal(far, false, 'ground 0.7 m over the feet it stops: over by more than a dip');
+  assert.equal(pieceNear(() => 13.6)([[0, 0], [1, 0], [0, 1]], 10, 13.3), true, 'ground within a dip over them');
+  assert.equal(pieceNear(() => 8.1)([[0, 0], [1, 0], [0, 1]], 10, 13.3), true, 'ground within a jump under them');
+  assert.equal(pieceNear(() => 7.9)([[0, 0], [1, 0], [0, 1]], 10, 13.3), false, 'ground more than a jump under them');
+});
+
+test('a deck beside a piece brings a body to the tier at its height, as the ground would', () => {
+  // Arrange: the boulder at size 2 (seat 10 m) with the open ground 8 m under its seat; a floor at 12.4 m beside its
+  // +x side only (feet on it are in the crown's tier, 12-13.3 m, and within a dip over the flank's, 11-12 m)
+  const deckAt = (x, z, lo, hi) => x > 2.5 && lo < 12.4 && 12.4 < hi;
+  // Act
+  const obs = propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(() => 2, { decks: deckAt }));
+  // Assert: the flank and both crown pieces; not the foot (5-11 m: the floor is more than a dip over it)
+  assert.deepEqual(obs.map((o) => o.f0), [11, 12, 12]);
+  assert.equal(propObstacles(BOULDER, 0, 0, 2, 0, 10, 1.8, 0.3, pieceNear(() => 2)).length, 0, 'without the deck, none');
+});
+
+test("a tiered solid's reach is its farthest piece corner in any tier", () => {
+  assert.equal(propReach(BOULDER), Math.hypot(2, 2));
+  assert.equal(propReach({ collider: 1, parts: [[[0, 0], [1, 0], [0, 1]]], tiers: [[0.5, [[[0, 0], [3, 0], [0, 1]]]]] }), 3);
 });

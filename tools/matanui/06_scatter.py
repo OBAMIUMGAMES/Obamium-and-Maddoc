@@ -208,8 +208,41 @@ MODELS = [
     flora('moss_a', 'plant', (0.8, 1.8), 0.9, 0.0, 0.0),
 ]
 MODEL = {m[1]: i for i, m in enumerate(MODELS)}
-# the scanned rocks solid by their outline (a long cliff or a broad shelf is no circle): their foot reaches past 1.6 m
+# the scanned rocks that rest on their foot's outline (a long cliff or a broad shelf is no point): their foot reaches past
+# 1.6 m. An instance stands at the lowest ground under it (src/js/world/propsData.js propSeat)
 HULLS = kit_hulls(_ROCK_KIT, {m[1] for m in MODELS if m[0] == 'scan_rocks' and ROCKS.get(m[1], {}).get('footRadius', 0) > 1.6})
+
+
+# how finely each kind of prop's solid follows it up its sides (tools/matanui/solids.py fit_prop): the feet heights it is
+# fitted at (m), how far the tiers it is gathered into may stand off each of them, how far its pieces may stand off
+# what is drawn, and how high over its seat bodies stand beside it at most (m at size 1; None: up to its top). A
+# boulder's flank changes at every step; a cliff, many pieces round, keeps a looser fit (its data and the obstacles a
+# body is tested against); a shore shelf, low and few, is a boulder's fit on a cliff's scan; a giant's buttresses
+# matter up to the highest ground beside one on the island (3.7 m at size 1, tools/matanui/collisionaudit.mjs
+# --placed), never in its crown.
+FIT = {'rock': (0.2, 0.12, None, None), 'cliff': (0.75, 0.25, 0.3, None), 'shelf': (0.3, 0.15, 0.3, None),
+       'giant': (0.5, 0.2, 0.25, 4.5)}
+FIT_OF = lambda name: 'giant' if name.startswith('giant_') else 'cliff' if name.startswith('cliff_') else 'shelf' if name.startswith('shelf_') else 'rock'
+
+
+def fitted_parts():
+    """The solid of each rock and giant tree (props.json `parts`, `tiers`): what its kit draws at a body's height cut
+    into convex pieces (tools/matanui/solids.py fit_prop, the structures' own fitter) - a giant's buttress roots, a
+    spire's foot, a stump - fitted at the middle of the sizes it is planted at, in tiers up its sides: the first
+    (`parts`) stops a body's feet from below its seat up, each of `tiers` ([at, pieces]: from `at` m over its seat at
+    size 1) the feet over that, where the slope it stands on has buried it to there. Any other model with a collider
+    (a trunk, a small rock of another kit) stays a circle."""
+    import solids
+    out = {}
+    for kit, name, _, sc, _, col, _ in MODELS:
+        if not col or not (kit in ('scan_rocks', 'rocks') or name.startswith('giant_')):
+            continue
+        mid = 1.0 if sc[0] <= 1 <= sc[1] else (sc[0] + sc[1]) / 2
+        step, agree, tol, cap = FIT[FIT_OF(name)]
+        tiers = solids.fit_prop(f'{kit}/{name}', mid, step, agree, tol, cap)
+        if tiers:
+            out[name] = [(round(float(at), 3), [[[round(float(x), 2), round(float(z), 2)] for x, z in H] for H in pieces]) for at, pieces in tiers]
+    return out
 assert len(MODEL) == len(MODELS), 'a model name twice'
 assert all(m[2] == 'plant' for m in MODELS[min(i for i, m in enumerate(MODELS) if m[2] == 'plant'):]), 'the plants must come last'
 # what a closed canopy of each looks like from above, far away (sRGB): its kit's far crown in the sun. The ground's
@@ -544,10 +577,13 @@ def main():
     head = b'MNPR' + np.array([1, CELL_M, cols, rws], '<u2').tobytes() + np.array([len(P)], '<u4').tobytes()
     out = f'{W.ASSETS}/matanui/props.bin'
     open(out, 'wb').write(head + per_cell.tobytes() + rec.tobytes())
+    parts = fitted_parts()
     meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
             'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr,
                        **({'crownRGB': FLORA[n]['crownRGB']} if k == 'flora' and 'crownRGB' in FLORA.get(n, {}) else {}),
-                       **({'hull': HULLS[n]} if n in HULLS else {}),
+                       **({'foot': HULLS[n]} if n in HULLS else {}),
+                       **({'parts': parts[n][0][1]} if n in parts else {}),
+                       **({'tiers': [[at, H] for at, H in parts[n][1:]]} if n in parts and len(parts[n]) > 1 else {}),
                        **({'top': round(float(ROCKS[n]['height']), 2)} if k == 'scan_rocks' and n in ROCKS else
                           {'top': round(float(FLORA[n]['height']), 2)} if k == 'flora' and 'height' in FLORA.get(n, {}) else {})}
                       for k, n, c, sc, _, col, cr in MODELS]}

@@ -30,7 +30,7 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | 11 | Water, falls and lava | done | water.js + spray.js: falls streaks, lip and boil foam, mist over water falls and steam over lava, distinct ocean / fresh / underground water, a wet shore band (sea), lava crust toward the banks; evidence (24 pictures) in `production/qa/evidence/env-overhaul/water/`. Known: the lava fall blocky up close, a foam band at Naho, the wet band at the sea only |
 | 12 | Day/night cycle | done (code), night retune in progress | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
-| 14 | Collision and traversal validation | in progress | lateral climbing added (climbing.js `sideStick`: the stick held to the side moves him across a face with the braced shimmy clips; CONFIG.traversal.climb.side) and its location check `network-lateral`. To re-run on the final build: network x3 with evidence, old location checks x3, other-modes, the collision audit; evidence `production/qa/evidence/env-overhaul/routes/` (regenerated then). Developer route map done and verified (`devmapshots.cjs`) |
+| 14 | Collision and traversal validation | in progress | lateral climbing added (climbing.js `sideStick`: the stick held to the side moves him across a face with the braced shimmy clips; CONFIG.traversal.climb.side) and its location check `network-lateral`. Prop solids refitted (see "Prop solids" below): placed rocks and giants whose solid stands off what is drawn 5,746 -> 1,608. To re-run on the final build: network x3 with evidence, old location checks x3, other-modes, the collision audit; evidence `production/qa/evidence/env-overhaul/routes/` (regenerated then). Developer route map done and verified (`devmapshots.cjs`) |
 | 15 | Performance | in progress (re-measure on the final build) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
 | 16 | Final APK | pending | 0.26.0, versionCode 30 |
 
@@ -56,6 +56,29 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   bright lights keep their colour, blacks lift by `lift`. The fighters' reflection maps (daytime skies) scale by the
   hour's `reflect` (main.js `syncReflections`). Night keys: ambient 0.8, moon 0.22, water 0.16, grade 0.62.
 - Builds for checks while another check runs from dist/: `OUT=dist-probe node tools/build-web.mjs`.
+
+## Prop solids (stages 5 and 14)
+
+- What stops a body at a rock or a giant tree is fitted to what is drawn at a body's height (`tools/matanui/solids.py
+  fit_prop`, run by 06_scatter `fitted_parts`; props.json `parts` + `tiers`): convex pieces in tiers up its sides, so
+  where a slope has buried a rock to its shoulder a body meets its shoulder, not its foot. FIT per kind in 06_scatter
+  (step, agree, tol, cap): rock 0.2 / 0.12, cliff 0.75 / 0.25 / 0.3, shelf 0.3 / 0.15 / 0.3, giant 0.5 / 0.2 / 0.25 up
+  to 4.5 m; a rock less than a step tall is fitted at thirds of its height. 2,537 pieces in all.
+- In the game (propsData `propObstacles`, `pieceNear`): only the tiers the ground (or a deck: a village's floor, a route
+  module) just outside a piece brings a body to; the last `stepOver` 0.3 m under a top is stepped over.
+- Streamed (propsData `solidStream`, CONFIG.matanui.props.solid { reach 150, release 225, ms 1.5, now 48 }): a cell's
+  solids are made nearest cell first within 1.5 ms a frame (at once within 48 m), and taken back from the ground
+  (ground.js `removeObstacle`, O(1)) once he is 225 m from it. Tour of the densest rock fields at 12 m/s (node, this
+  machine; scratch `streamsim.mjs`): p99 0.35 ms a step, at most 13,957 obstacles held, +5.6 MB heap; the heaviest
+  instance (a coast cliff) 2.7 ms warm, made in one go.
+- `node tools/matanui/collisionaudit.mjs --placed`: placed props with 2 or more samples standing off what is drawn by
+  more than 0.35 m: 5,746 with the outline (convex hull) solids, 4,713 with the first one-tier fit, 1,608 now (open
+  samples 26.8 % -> 2.85 %). Worst left: boulder_coast_a (13.8 %, its hollow sides), cliff_namaqua_a/b, moss_rock_d/e/j
+  (7-10 %).
+- After any change to the kits or 06_scatter: re-run 06_scatter (props.bin md5 must stay
+  `24591d91ca8338370fdd5719ebaa509c` unless the placement is meant to change), then 03_export.py (or copy
+  `tools/matanui/out/props.json` into island.json's `props`, which is all it changes), then `routecheck.mjs`, the two
+  audits and `npm test`.
 
 ## Developer route map (spec section 20)
 

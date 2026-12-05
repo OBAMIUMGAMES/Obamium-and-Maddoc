@@ -355,6 +355,49 @@ test('a solid fitted at one height of several stops only the feet it was fitted 
   assert.deepEqual([k.f0, k.f1], [8, 20]);
 });
 
+test('an obstacle taken back stops nobody, and those left still do, wherever the list moved them', () => {
+  // Arrange: a trunk, a boulder's outline and a wall 40 m long across several buckets of the index
+  const g = new Ground(makeWorld(() => 5));
+  const r = 0.9;
+  const trunk = g.addObstacle({ shape: 'circle', x: 0, z: 0, r: 2 });
+  const rock = g.addObstacle({ shape: 'poly', points: [[28, -2], [32, -2], [32, 2], [28, 2]] });
+  const wall = g.addObstacle({ shape: 'poly', points: [[-20, 29], [20, 29], [20, 31], [-20, 31]] });
+  assert.equal(rock.points, null, 'an outline is kept as px, pz only');
+  const indexed = (k) => g.obstacleCells.some((cell) => cell && cell.includes(k));
+  // Act: the trunk goes (the wall takes its place in the list), then the wall
+  g.removeObstacle(trunk);
+  const afterTrunk = { list: [...g.obstacles], trunkIndexed: indexed(trunk), wallAt: wall.index };
+  const through = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 3, r);
+  const atRock = g.standable(30, 0, r), atWallBefore = g.standable(0, 30, r);
+  g.removeObstacle(wall);
+  g.removeObstacle(wall);
+  // Assert
+  assert.deepEqual(afterTrunk.list, [wall, rock]);
+  assert.equal(afterTrunk.wallAt, 0, 'the last one moved into the gap knows where it is');
+  assert.equal(afterTrunk.trunkIndexed, false, 'gone from every bucket');
+  near(through.x, -10 + RUN * 3, 0.05, 'walked straight through where the trunk stood');
+  assert.equal(g.standable(0, 0, r), true);
+  assert.equal(atRock, false, 'the boulder still stops a body');
+  assert.equal(atWallBefore, false, 'and so did the wall, until it went');
+  assert.equal(g.standable(0, 30, r), true);
+  assert.equal(indexed(wall), false);
+  assert.deepEqual(g.obstacles, [rock]);
+  assert.equal(rock.index, 0);
+  assert.equal(g.standable(30, 0, r), false, 'taking one back twice takes nothing else');
+});
+
+test('deckBetween tells whether a floor stands at (x, z) between two heights, open at both', () => {
+  // Arrange: a platform 25 m up, 5 m round, over open ground at 5 m
+  const g = new Ground(makeWorld(() => 5));
+  g.addDeck({ shape: 'disc', x: 0, z: 0, r: 5, top: 25, thick: 1 });
+  // Act / Assert
+  assert.equal(g.deckBetween(1, 1, 24, 26), true);
+  assert.equal(g.deckBetween(1, 1, 25, 26), false, 'its top on the bound is not between');
+  assert.equal(g.deckBetween(1, 1, 26, 30), false, 'over it');
+  assert.equal(g.deckBetween(8, 0, 24, 26), false, 'beside it');
+  assert.equal(g.deckBetween(1, 1, 0, 10), false, 'the open ground is not a deck');
+});
+
 test('nearestStand finds the shore from the sea and a level spot from a cliff', () => {
   const g = new Ground(makeWorld((x) => -x * 0.1));
   const s = nearestStand(g, 40, 0, 0.9);

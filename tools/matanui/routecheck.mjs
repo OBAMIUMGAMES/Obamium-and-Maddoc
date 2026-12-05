@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { parseProps, forEachNear, hullAt, seatOf } from '../../src/js/world/propsData.js';
+import { parseProps, forEachNear, propSeat, propObstacles, pieceNear } from '../../src/js/world/propsData.js';
 import { CONFIG } from '../../src/js/config.js';
 import { buildRoutes, pointOn, local } from '../../src/js/traversal/routes.js';
 import { networkData } from '../../src/js/traversal/network.js';
@@ -78,31 +78,32 @@ export function groundAround(isl, net, x, z, radius = AROUND) {
     for (const o of s.obstacles || []) ground.addObstacle(groundObstacle(o, ground.terrain(o.x, o.z)));
     for (const d of s.decks || []) ground.addDeck(groundDeck(d));
   }
-  if (isl.props) addProps(ground, isl, x, z, radius);
   const near = (p) => Math.hypot(p[0] - x, p[1] - z) <= radius;
   const sub = {
     routes: (net.routes || []).filter((r) => near([r.at[0], r.at[2]])),
     vaults: (net.vaults || []).filter((v) => near([v.x, v.z])),
   };
+  // (the routes before the props, as in the game: a rock beside a module's top keeps the tier at its height)
   const routes = buildRoutes(ground, networkData(sub, { routes: [] }), { sites: isl.meta.structures.sites });
+  if (isl.props) addProps(ground, isl, x, z, radius);
   return { ground, routes };
 }
 
 /**
- * The props within `radius` of (x, z) as obstacles, as props.js "solid" makes them: a model with an outline (`hull`:
- * the scanned cliffs and boulders) as that outline turned and sized, any other as a circle of its collider; from 3 m
- * under it to its own height (`top`, the kit's) where props.json gives it.
+ * The props within `radius` of (x, z) as obstacles, as props.js "solid" makes them (propsData propObstacles): a
+ * model with fitted pieces (`parts`, `tiers`: the scanned rocks, the giants' trunks and roots) as those pieces turned
+ * and sized, each stopping the feet its tier is for (where the ground or a deck round it brings a body to them: pieceNear), any
+ * other as a circle of its collider; standing on its foot's lowest ground (`foot`) or at its axis, from 3 m under
+ * that to its own height (`top`, the kit's) where props.json gives it.
  */
 export function addProps(ground, isl, x, z, radius) {
   const P = isl.props, models = isl.meta.props.models;
+  const height = (x_, z_) => ground.terrain(x_, z_), near = pieceNear(height, { decks: (x_, z_, lo, hi) => ground.deckBetween(x_, z_, lo, hi) });
   forEachNear(P, x, z, radius, (i) => {
     const m = models[P.model(i)];
     if (!m || !m.collider) return;
-    const px = P.x(i), pz = P.z(i), s = P.size(i);
-    const y = m.hull ? seatOf(m.hull, px, pz, s, P.yaw(i), (x_, z_) => ground.terrain(x_, z_)) : ground.terrain(px, pz);
-    const y1 = y + (m.top || PROP_TOP[m.class] || 6) * s;
-    if (m.hull) ground.addObstacle({ shape: 'poly', points: hullAt(m.hull, px, pz, s, P.yaw(i)), y0: y - 3, y1, prop: true });
-    else ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.collider * s, y0: y - 3, y1, prop: true });
+    const px = P.x(i), pz = P.z(i), s = P.size(i), y = propSeat(m, px, pz, s, P.yaw(i), height);
+    for (const o of propObstacles(m, px, pz, s, P.yaw(i), y, m.top || PROP_TOP[m.class] || 6, CONFIG.matanui.props.stepOver, near)) ground.addObstacle({ ...o, prop: true });
   });
 }
 

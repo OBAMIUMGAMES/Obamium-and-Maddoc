@@ -100,6 +100,9 @@ export function polyNearest(o, x, z, out = { inside: false, d: 0, x: 0, z: 0, nx
   return out;
 }
 
+/** m an obstacle is indexed past its reach (a body's own radius never has to widen the search). */
+const OBSTACLE_MARGIN = 3;
+
 export class Ground {
   /**
    * @param {{field:import('./heightfield.js').Heightfield, fluid:Uint8Array, fluidLevel:Float32Array}} world decodeWorld()'s result
@@ -209,6 +212,7 @@ export class Ground {
    * beginning (a head under it) up to its end. `f0`, `f1`: the feet it stops, if given otherwise (a solid fitted at
    * one height of several: a trunk as it is beside the ground, and as it is 24 m up beside the platform round it).
    * `top`: its top (the camera stays out of anything taller than its line of sight; default y1).
+   * Returns the obstacle as kept (removeObstacle takes it back); a poly's corners are kept as `px`, `pz` only (`points` null).
    */
   addObstacle(o) {
     const k = { y0: -Infinity, y1: Infinity, ...o };
@@ -221,22 +225,62 @@ export class Ground {
     else if (k.shape === 'poly') {
       // its middle (the index's centre), its reach from it, and its corners turned one way round (counter-clockwise
       // seen from above, +x east and +z south: then every side's outward normal is (dz, -dx) of its run)
+      // (in plain loops: props.js streams a great many of these in as a body moves - propsData solidStream)
       const p = k.points;
       if (!p || p.length < 3) throw new Error('a poly obstacle needs three corners');
+      const n = p.length;
       let area = 0;
-      for (let i = 0, j = p.length - 1; i < p.length; j = i++) area += p[j][0] * p[i][1] - p[i][0] * p[j][1];
-      const pts = area > 0 ? p.slice() : p.slice().reverse();
-      k.px = Float64Array.from(pts, (q) => q[0]); k.pz = Float64Array.from(pts, (q) => q[1]);
-      k.x = k.px.reduce((t, v) => t + v, 0) / pts.length; k.z = k.pz.reduce((t, v) => t + v, 0) / pts.length;
-      r = 0;
-      for (let i = 0; i < pts.length; i++) r = Math.max(r, Math.hypot(k.px[i] - k.x, k.pz[i] - k.z));
+      for (let i = 0, j = n - 1; i < n; j = i++) area += p[j][0] * p[i][1] - p[i][0] * p[j][1];
+      const px = new Float64Array(n), pz = new Float64Array(n);
+      let sx = 0, sz = 0;
+      for (let i = 0; i < n; i++) { const q = p[area > 0 ? i : n - 1 - i]; px[i] = q[0]; pz[i] = q[1]; sx += q[0]; sz += q[1]; }
+      k.px = px; k.pz = pz;
+      k.points = null;                                                // (kept once: a prop's solid is a great many of them; not deleted, which would make it a slow object)
+      k.x = sx / n; k.z = sz / n;
+      let r2 = 0;
+      for (let i = 0; i < n; i++) { const dx = px[i] - k.x, dz = pz[i] - k.z; r2 = Math.max(r2, dx * dx + dz * dz); }
+      r = Math.sqrt(r2);
       k.reach = r;
     } else throw new Error(`obstacle shape ${k.shape}`);
+    k.index = this.obstacles.length;
+    k.r0 = r;
     this.obstacles.push(k);
     // (indexed with a margin, so a body's own radius never has to widen the search)
-    const m = 3;
+    const m = OBSTACLE_MARGIN;
     this._cells(this.obstacleCells, k.x - r - m, k.z - r - m, k.x + r + m, k.z + r + m, k);
     return k;
+  }
+
+  /**
+   * Whether a deck's top at (x, z) lies between lo and hi (open at both): a floor a body can stand on at that
+   * height (props.js keeps the tiers of a rock beside a village's floor or a route module's top: propsData pieceNear).
+   */
+  deckBetween(x, z, lo, hi) {
+    const cell = this._cell(this.deckCells, x, z);
+    if (cell) for (const d of cell) { const t = deckTop(d, x, z); if (t > lo && t < hi) return true; }
+    return false;
+  }
+
+  /**
+   * Take back an obstacle addObstacle returned (props.js lets the solid of what is far behind a body go): from the
+   * list and from every bucket it was indexed in. The order the rest are tested in may change.
+   */
+  removeObstacle(k) {
+    const list = this.obstacles, at = k.index;
+    if (list[at] !== k) return;
+    const last = list.pop();
+    if (last !== k) { list[at] = last; last.index = at; }
+    k.index = -1;
+    const F = this.field, b = this.c.bucket, r = k.r0 + OBSTACLE_MARGIN;
+    const i0 = Math.max(0, Math.floor((k.x - r - F.x0) / b)), i1 = Math.min(this.cols - 1, Math.floor((k.x + r - F.x0) / b));
+    const k0 = Math.max(0, Math.floor((k.z - r - F.z0) / b)), k1 = Math.min(this.rows - 1, Math.floor((k.z + r - F.z0) / b));
+    for (let kk = k0; kk <= k1; kk++) for (let i = i0; i <= i1; i++) {
+      const cell = this.obstacleCells[kk * this.cols + i];
+      const j = cell ? cell.indexOf(k) : -1;
+      if (j < 0) continue;
+      cell[j] = cell[cell.length - 1];
+      cell.pop();
+    }
   }
 
   // ---- questions ------------------------------------------------------------------------------------------

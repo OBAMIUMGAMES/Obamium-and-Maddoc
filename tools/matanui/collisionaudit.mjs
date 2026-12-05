@@ -14,17 +14,19 @@
 //   decks     each deck against the drawn floor under it: walked on air, floating over it or sunk in it, the
 //             terrain rising through it
 //   solids    each solid thing's outline against what is drawn
-// With --props, each tree's and rock's solid circle against its drawn model (at its smallest, usual and largest
-// size). Observations, one block per site; --json writes them all. With --strict it exits 1 if anything INVISIBLE
-// was found.
+// With --props, each tree's and rock's solid (its fitted pieces, or its circle) against its drawn model on level
+// ground (at its smallest, usual and largest size). With --placed[=model,...], every placed rock and giant (every
+// prop with fitted pieces, and every rock) against its own drawn model and its neighbours' where it stands: on the
+// island's ground, beside the other solids, out of deep water. Observations, one block per site; --json writes them
+// all. With --strict it exits 1 if anything INVISIBLE was found.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck, mergeSite } from '../../src/js/world/structuresData.js';
-import { parseKit } from '../../src/js/world/propsData.js';
-import { Drawn, trianglesOf, probeSite, reachable, cluster, checkDecks, checkObstacles, checkCollider, AUDIT } from '../../src/js/world/collisionAudit.js';
+import { parseKit, parseProps, forEachNear, propSolids, propTiers, propSeat, propObstacles, propReach, pieceNear } from '../../src/js/world/propsData.js';
+import { Drawn, trianglesOf, probeSite, reachable, cluster, checkDecks, checkObstacles, checkPlaced, holders, AUDIT } from '../../src/js/world/collisionAudit.js';
 import { CONFIG } from '../../src/js/config.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -141,21 +143,106 @@ function main() {
       solids: badSolids.map((o) => ({ solid: label(o.obstacle), n: o.n, open: o.open, worst: o.worst, at: o.at })),
     });
   }
-  if (flags.props) {
-    console.log('\nprops: each tree\'s and rock\'s solid circle against its model (size: smallest, 1, largest)');
-    const models = island.meta.props.models, propKits = new Map();
-    for (const m of models) {
-      if (!m.collider) continue;
+  // the kits' models at their finest level, drawn in their own frame at size 1 (once each)
+  const propKits = new Map(), drawnModels = new Map();
+  const drawnModel = (m) => {
+    const key = `${m.kit}/${m.name}`;
+    if (!drawnModels.has(key)) {
       if (!propKits.has(m.kit)) propKits.set(m.kit, parseKit(new Uint8Array(readFileSync(resolve(root, `assets/world/kits/${m.kit}.glb`)))));
       const model = propKits.get(m.kit).get(m.name);
-      if (!model) { console.log(`  ${m.kit}/${m.name}: no model`); continue; }
-      const tri = trianglesOf(model.lods[0]);
-      const at = [m.scale[0], 1, m.scale[1]].map((s) => ({ s, ...checkCollider(tri, m.collider, s) }));
+      let d = null;
+      if (model) {
+        const tri = trianglesOf(model.lods[0]);
+        d = new Drawn(tri, 1);
+        d.top = 0;                                                   // (its height: props.js takes the kit's, modelExtent)
+        for (let k = 1; k < tri.length; k += 3) d.top = Math.max(d.top, tri[k]);
+      }
+      drawnModels.set(key, d);
+    }
+    return drawnModels.get(key);
+  };
+  /** Prop obstacles as checkPlaced's pieces: each outline (a circle as a 32-gon; the ground keeps a poly's as px, pz) with the feet it stops. */
+  const asPieces = (obstacles) => obstacles.map((o) => ({
+    points: o.shape !== 'poly' ? Array.from({ length: 32 }, (_, i) => { const a = -(i / 32) * Math.PI * 2; return [o.x + Math.sin(a) * o.r, o.z + Math.cos(a) * o.r]; })
+      : o.points || Array.from(o.px, (x, i) => [x, o.pz[i]]),
+    f0: o.f0 === undefined ? -Infinity : o.f0, f1: o.f1 === undefined ? Infinity : o.f1,
+  }));
+  if (flags.props) {
+    console.log("\nprops: each tree's and rock's solid (its pieces, or its circle) against its model on level ground (size: smallest, middle, largest)");
+    const flat = () => 0, nowhere = () => false;
+    for (const m of island.meta.props.models) {
+      if (!m.collider) continue;
+      const drawn = drawnModel(m);
+      if (!drawn) { console.log(`  ${m.kit}/${m.name}: no model`); continue; }
+      const mid = m.scale[0] <= 1 && m.scale[1] >= 1 ? 1 : (m.scale[0] + m.scale[1]) / 2;
+      const at = [m.scale[0], mid, m.scale[1]].map((s) => {
+        const pieces = asPieces(propObstacles(m, 0, 0, s, 0, 0, drawn.top, CONFIG.matanui.props.stepOver));
+        const r = checkPlaced(drawn, pieces, { x: 0, z: 0, s, yaw: 0, y: 0, top: drawn.top, stepOver: CONFIG.matanui.props.stepOver }, flat, nowhere);
+        return { s, max: r.max, open: r.open, n: r.n };
+      });
       const open = at.some((a) => a.open);
-      console.log(`  ${`${m.kit}/${m.name}`.padEnd(22)} collider ${f2(m.collider)}: ${at.map((a) => `x${f2(a.s)} gap max ${f2(a.max)} mean ${f2(a.mean)}${a.open ? ` (${a.open}/32 open)` : ''}`).join(' | ')}${open ? '  <- stands off its model' : ''}`);
-      report.props.push({ model: `${m.kit}/${m.name}`, collider: m.collider, at });
+      const tiers = propTiers(m), n = tiers ? tiers.reduce((t, q) => t + q.parts.length, 0) : 0;
+      const kind = tiers ? `${n} piece${n > 1 ? 's' : ''}${tiers.length > 1 ? `/${tiers.length}` : ''}` : `circle ${f2(m.collider)}`;
+      console.log(`  ${`${m.kit}/${m.name}`.padEnd(26)} ${kind.padEnd(12)}: ${at.map((a) => `x${f2(a.s)} gap max ${f2(a.max)}${a.open ? ` (${a.open}/${a.n} open)` : ''}`).join(' | ')}${open ? '  <- stands off its model' : ''}`);
+      report.props.push({ model: `${m.kit}/${m.name}`, solid: kind, at });
       if (open) invisibleTotal++;
     }
+  }
+  if (flags.placed) {
+    const want = typeof flags.placed === 'string' ? flags.placed.split(',') : null;
+    const models = island.meta.props.models;
+    const P = parseProps(new Uint8Array(readFileSync(`${dir}/props.bin`)), island.meta.props, island.meta.grid);
+    const height = (x, z) => ground.terrain(x, z), near = pieceNear(height, { decks: (x, z, lo, hi) => ground.deckBetween(x, z, lo, hi) });
+    // every collidable prop solid in the ground, as the game makes them (props.js "solid": propsData propObstacles)
+    const own = new Map();
+    for (let i = 0; i < P.count; i++) {
+      const m = models[P.model(i)];
+      if (!m || !m.collider) continue;
+      const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i), y = propSeat(m, x, z, s, yaw, height);
+      const d = drawnModel(m);
+      own.set(i, { y, obstacles: new Set(propObstacles(m, x, z, s, yaw, y, d ? d.top : m.top || 6, CONFIG.matanui.props.stepOver, near).map((o) => ground.addObstacle(o))) });
+    }
+    const checked = (m) => (want ? want.some((w) => `${m.kit}/${m.name}`.includes(w)) : propSolids(m) || m.class === 'rock');
+    const most = Math.max(...models.filter((m) => m.collider).map((m) => propReach(m) * m.scale[1]));
+    const per = new Map();
+    let walls = 0;
+    console.log(`\nplaced props: each rock's and giant's solid where it stands, against what is drawn there (open: no drawn thing within ${AUDIT.tol} m of a body's band)`);
+    for (const [i, me] of own) {
+      const m = models[P.model(i)];
+      if (!checked(m)) continue;
+      const drawn = drawnModel(m);
+      if (!drawn) continue;
+      const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i);
+      const skip = (px, pz, feet) => ground._wet(px, pz, feet + 0.01) || holders(ground, px, pz, 0.01, feet).some((o) => !me.obstacles.has(o));
+      // the drawn neighbours: their own models where they stand (a cliff of a formation, the boulder at its foot)
+      const others = (px, pz, y0, y1, reach) => {
+        let best = Infinity;
+        forEachNear(P, px, pz, reach + most, (j) => {
+          if (j === i || best === 0) return;
+          const n = models[P.model(j)], d = n && n.collider ? drawnModel(n) : null, them = own.get(j);
+          if (!d || !them) return;
+          const sj = P.size(j), c = Math.cos(P.yaw(j)), sn = Math.sin(P.yaw(j));
+          const wx = (px - P.x(j)) / sj, wz = (pz - P.z(j)) / sj, lx = wx * c - wz * sn, lz = wx * sn + wz * c;
+          const m0 = (y0 - them.y) / sj, m1 = (y1 - them.y) / sj;
+          const g = d.covered(lx, lz, m0, m1 + 1 / sj) ? 0 : d.gap(lx, lz, m0, m1, reach / sj) * sj;
+          if (g < best) best = g;
+        });
+        return best;
+      };
+      const r = checkPlaced(drawn, asPieces([...me.obstacles]), { x, z, s, yaw, y: me.y, top: drawn.top, stepOver: CONFIG.matanui.props.stepOver }, height, skip, others);
+      const key = `${m.kit}/${m.name}`;
+      if (!per.has(key)) per.set(key, { n: 0, samples: 0, open: 0, walls: 0, worst: [] });
+      const q = per.get(key);
+      q.n++; q.samples += r.n; q.open += r.open;
+      if (r.open >= 2) { q.walls++; walls++; q.worst.push({ x, z, s, open: r.open, n: r.n, max: r.max, at: r.at }); }
+    }
+    for (const [key, q] of per) {
+      q.worst.sort((a, b) => b.open - a.open || b.max - a.max);
+      console.log(`  ${key.padEnd(26)} ${String(q.n).padStart(5)} placed: ${String(q.open).padStart(5)} of ${String(q.samples).padStart(6)} samples open (${f1((100 * q.open) / Math.max(1, q.samples))}%), ${q.walls} with 2 or more${q.worst.length ? `; worst at (${f1(q.worst[0].x)}, ${f1(q.worst[0].z)}) x${f2(q.worst[0].s)}: ${q.worst[0].open}/${q.worst[0].n} open, widest ${f2(q.worst[0].max)} m` : ''}`);
+      report.placed = report.placed || [];
+      report.placed.push({ model: key, placed: q.n, samples: q.samples, open: q.open, walls: q.walls, worst: q.worst.slice(0, 5) });
+    }
+    console.log(`  ${walls} placed prop(s) with 2 or more open samples`);
   }
   if (flags.json) writeFileSync(flags.json, JSON.stringify(report, null, 1));
   console.log(`\n${invisibleTotal} invisible place(s) in all; ${((Date.now() - t0) / 1000).toFixed(1)} s`);

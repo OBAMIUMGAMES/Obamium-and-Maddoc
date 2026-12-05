@@ -58,6 +58,100 @@ export function cellAt(store, x, z) {
   return i < 0 || k < 0 || i >= store.cols || k >= store.rows ? -1 : k * store.cols + i;
 }
 
+/** How far (x, z) is from a cell of the store (from the cell's nearest point; 0 inside it). */
+export function cellGap(store, cell, x, z) {
+  const i = cell % store.cols, k = (cell - i) / store.cols, c = store.cell;
+  const ax = store.x0 + i * c, az = store.z0 + k * c;
+  return Math.hypot(Math.max(ax - x, 0, x - ax - c), Math.max(az - z, 0, z - az - c));
+}
+
+/** The cells of the store within `radius` m of (x, z) (cellGap), nearest first (level ones by their index). */
+export function cellsWithin(store, x, z, radius) {
+  const c = store.cell, out = [];
+  const i0 = Math.max(0, Math.floor((x - radius - store.x0) / c)), i1 = Math.min(store.cols - 1, Math.floor((x + radius - store.x0) / c));
+  const k0 = Math.max(0, Math.floor((z - radius - store.z0) / c)), k1 = Math.min(store.rows - 1, Math.floor((z + radius - store.z0) / c));
+  for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+    const cell = k * store.cols + i, d = cellGap(store, cell, x, z);
+    if (d <= radius) out.push([d, cell]);
+  }
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return out.map((q) => q[1]);
+}
+
+/**
+ * The props' solids streamed round a body (props.js "solid"). Each cell of the store is made solid once he is within
+ * `reach` m of it (cellGap), nearest cell first, instance by instance, for at most `ms` ms a step - but all of a cell
+ * within `now` m at once, whatever that costs the step. A cell farther than `release` m lets its obstacles go, in a
+ * budget of its own of `ms` ms a step; one let go part of the way and wanted again first lets the rest go. Without
+ * this the ground would keep every solid a journey had come near: tens of thousands of obstacles, megabytes of them.
+ * @param {object} store the props store (parseProps: its grid and `offsets`)
+ * @param {{reach:number, release:number, ms:number, now:number}} cfg m, m, ms, m
+ * @param {(p:number) => object[]|null} make the obstacles instance p makes (null for one that stops nothing)
+ * @param {(o:object) => object} add puts one into the ground rules and returns it as kept (Ground.addObstacle)
+ * @param {(k:object) => void} remove takes one it returned back (Ground.removeObstacle)
+ * @param {() => number} [clock] ms
+ */
+export function solidStream(store, cfg, make, add, remove, clock = () => performance.now()) {
+  const n = store.cols * store.rows;
+  const next = Int32Array.from({ length: n }, (_, c) => store.offsets[c]);   // each cell's next instance to make solid
+  const made = new Int32Array(n);                                            // its instances that made obstacles
+  const going = new Uint8Array(n);                                           // let go part of the way
+  const held = new Map();                                                    // cell -> its obstacles in the ground
+  const stats = { cells: 0, solids: 0, obstacles: 0, pending: 0, ms: 0 };
+  const letGo = (list) => { remove(list.pop()); stats.obstacles--; };
+  const forget = (cell) => { held.delete(cell); going[cell] = 0; stats.cells--; };
+  return {
+    stats,
+    /**
+     * @param {number} x
+     * @param {number} z where the body is
+     * @param {boolean} [all] everything within reach now, and everything beyond release let go (a new place)
+     */
+    step(x, z, all = false) {
+      let t0 = clock();
+      const over = () => !all && clock() - t0 >= cfg.ms;
+      const near = cellsWithin(store, x, z, cfg.reach);
+      for (const cell of near) {
+        const end = store.offsets[cell + 1];
+        if (going[cell]) {
+          const list = held.get(cell);
+          while (list.length) letGo(list);
+          forget(cell);
+        }
+        if (next[cell] >= end) continue;
+        // (the cells come nearest first: once one need not be finished now, none after it need be)
+        const must = all || cellGap(store, cell, x, z) <= cfg.now;
+        if (!must && over()) break;
+        let list = held.get(cell);
+        if (!list) { held.set(cell, (list = [])); stats.cells++; }
+        let p = next[cell];
+        for (; p < end; p++) {
+          if (!must && over()) break;
+          const obs = make(p);
+          if (!obs) continue;
+          for (const o of obs) list.push(add(o));
+          stats.obstacles += obs.length;
+          made[cell]++; stats.solids++;
+        }
+        next[cell] = p;
+        if (p < end) break;
+      }
+      stats.pending = near.reduce((t, cell) => t + (next[cell] < store.offsets[cell + 1] ? 1 : 0), 0);
+      stats.ms = clock() - t0;
+      // let go of what is far behind: a budget of its own, so that a body always on the move still lets go
+      t0 = clock();
+      for (const [cell, list] of held) {
+        if (cellGap(store, cell, x, z) <= cfg.release) continue;
+        if (!going[cell]) { going[cell] = 1; next[cell] = store.offsets[cell]; stats.solids -= made[cell]; made[cell] = 0; }
+        while (list.length && !over()) letGo(list);
+        if (list.length) break;
+        forget(cell);
+      }
+      stats.ms += clock() - t0;
+    },
+  };
+}
+
 /**
  * Call `fn(index, dx, dz)` for every instance within `radius` m of (x, z) (dx, dz: its offset from there).
  * @param {number} [smallRadius] the small plants (models of class 'plant') only within this many metres: a cell
@@ -499,3 +593,103 @@ export function seatOf(hull, x, z, s, yaw, height) {
 
 /** The farthest corner of a convex outline from its axis (m at size 1). */
 export const hullReach = (hull) => hull.reduce((r, [x, z]) => Math.max(r, Math.hypot(x, z)), 0);
+
+/**
+ * A prop model's solid at size 1 about its axis: its convex pieces (props.json `parts`: what is drawn at a body's
+ * height, cut by tools/matanui/solids.py fit_prop - a giant's trunk and buttress roots, a rock's foot), or its one
+ * outline (`hull`, as islands exported before the pieces had it), or null: a circle of its `collider`. Pure.
+ * @param {{parts?:number[][][], hull?:number[][]}} def a props.json model
+ * @returns {number[][][]|null}
+ */
+export function propSolids(def) {
+  if (def.parts && def.parts.length) return def.parts;
+  return def.hull ? [def.hull] : null;
+}
+
+/**
+ * The outline a prop model rests on (props.json `foot`, or the older `hull`): an instance stands at the lowest
+ * ground under it (seatOf); null: at the ground at its axis. Pure.
+ * @returns {number[][]|null}
+ */
+export const propFoot = (def) => def.foot || def.hull || null;
+
+/**
+ * The height an instance of `def` stands at (m): the lowest ground under its foot, or the ground at its axis. Pure:
+ * `height(x, z)` is the ground's.
+ */
+export function propSeat(def, x, z, s, yaw, height) {
+  const foot = propFoot(def);
+  return foot ? seatOf(foot, x, z, s, yaw, height) : height(x, z);
+}
+
+/**
+ * A prop model's solid in tiers up its sides (props.json `parts`, then `tiers`: tools/matanui/solids.py fit_prop):
+ * a prop on a slope is buried uphill, and a body there meets what shows of it - a boulder's crown, a giant's trunk
+ * over its buttress roots - not its foot. Each tier {at, parts}: `at` the feet over the seat (m at size 1) from which
+ * it stops a body's feet instead of the tier under it (-Infinity for the first, which stops every foot under the next
+ * one's), `parts` its convex pieces at size 1 about its axis. Null: a circle of its `collider`. Pure.
+ * @param {{parts?:number[][][], hull?:number[][], tiers?:Array<[number, number[][][]]>}} def a props.json model
+ * @returns {{at:number, parts:number[][][]}[]|null}
+ */
+export function propTiers(def) {
+  const base = propSolids(def);
+  if (!base) return null;
+  return [{ at: -Infinity, parts: base }, ...(def.tiers || []).map(([at, parts]) => ({ at, parts }))];
+}
+
+/**
+ * The ground obstacles one instance makes (as props.js "solid" hands them to the ground rules, and the route tools
+ * and the collision audit with it): each piece of each of its tiers turned and sized, stopping the feet its tier is
+ * for (`f0`, `f1`), or a circle of its collider; all from 3 m under its seat `y` to its own height (`top` m at size 1),
+ * stopping no feet within `stepOver` m of that top (a rock a slope has buried to its shoulder is stepped over, not
+ * walked into from metres off; the camera still keeps out of all of it). `near(points, f0, f1)`, if given, keeps only
+ * the pieces it holds a body may meet (pieceNear). Pure.
+ * @returns {object[]} ground.js obstacles
+ */
+export function propObstacles(def, x, z, s, yaw, y, top, stepOver = 0, near = null) {
+  const y0 = y - 3, y1 = y + top * s, stop = y1 - stepOver, tiers = propTiers(def);
+  if (!tiers) return [{ shape: 'circle', x, z, r: def.collider * s, y0, y1, f1: stop }];
+  const out = [];
+  for (let k = 0; k < tiers.length; k++) {
+    // (the first from where any obstacle stops feet: ground.js addObstacle's own default)
+    const f0 = k ? y + tiers[k].at * s : y0 - 2, f1 = Math.min(stop, k + 1 < tiers.length ? y + tiers[k + 1].at * s : Infinity);
+    if (f1 <= f0) continue;
+    for (const p of tiers[k].parts) {
+      const points = hullAt(p, x, z, s, yaw);
+      if (!near || near(points, f0, f1)) out.push({ shape: 'poly', points, y0, y1, f0, f1 });
+    }
+  }
+  return out;
+}
+
+/**
+ * The test propObstacles keeps a piece of a prop's solid by: whether the ground just outside it (`out` m off each
+ * corner and each side's middle, where a body's middle stands) comes near the feet it stops - under them by no more
+ * than `jump` m (a body jumps into them) or over them by no more than `dip` m (the ground between those points dips
+ * to them). A tier for feet a slope never brings beside a piece is no obstacle anyone meets there: a cliff buried 9 m
+ * uphill keeps, round each of its sides, the tiers its ground climbs through. Pure: `height(x, z)` is the open
+ * ground's; `decks(x, z, lo, hi)`, if given, says whether a deck's top there lies between lo and hi (a village's floor,
+ * a route module's top: Ground.deckBetween) - a body standing on one beside a piece meets the tier at his feet too.
+ * @returns {(points:number[][], f0:number, f1:number) => boolean}
+ */
+export function pieceNear(height, { out = 1, jump = 2, dip = 0.5, decks = null } = {}) {
+  return (points, f0, f1) => {
+    const n = points.length, lo = f0 - jump, hi = f1 + dip;
+    let cx = 0, cz = 0;
+    for (let i = 0; i < n; i++) { cx += points[i][0]; cz += points[i][1]; }
+    cx /= n; cz /= n;
+    for (let i = 0; i < n * 2; i++) {
+      const a = points[i >> 1], b = points[((i >> 1) + (i & 1)) % n];
+      const px = (a[0] + b[0]) / 2, pz = (a[1] + b[1]) / 2, ex = px - cx, ez = pz - cz, d = Math.sqrt(ex * ex + ez * ez) || 1;
+      const sx = px + ex / d * out, sz = pz + ez / d * out, h = height(sx, sz);
+      if ((h > lo && h < hi) || (decks && decks(sx, sz, lo, hi))) return true;
+    }
+    return false;
+  };
+}
+
+/** How far a prop model's solid reaches from its axis (m at size 1): its farthest piece corner (of any tier), or its collider. Pure. */
+export function propReach(def) {
+  const tiers = propTiers(def);
+  return tiers ? Math.max(...tiers.flatMap((t) => t.parts.map(hullReach))) : def.collider || 0;
+}

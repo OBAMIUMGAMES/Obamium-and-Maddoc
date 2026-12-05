@@ -505,6 +505,96 @@ export function checkObstacles(ground, drawn, obstacles, opts = {}) {
 }
 
 /**
+ * One placed prop's solid against its drawn model where it stands (the audit's --placed: what --props measures on
+ * level ground, here on the island's own ground, beside its neighbours). Samples run round the outline of its
+ * pieces (a side another piece stopping the same feet covers is a seam, not an edge); each is a body's feet on the
+ * ground there, and counts as open when nothing drawn (its own model, or a neighbour's by `others`) lies within
+ * `tol` of it in that body's band. Not counted: where the feet there are not the ones the piece stops (another tier
+ * of the solid stops them; or the ground is so high no tier does: walked over it), or where `skip` says no body
+ * stands (inside another solid, deep water).
+ * @param {Drawn} drawn the model at size 1 in its own frame
+ * @param {Array<number[][]|{points:number[][], f0:number, f1:number}>} pieces its pieces in the world (convex, either
+ *   way round), each with the feet it stops ([f0, f1): propsData propObstacles; a bare outline stops every foot)
+ * @param {{x:number, z:number, s:number, yaw:number, y:number, top:number, stepOver?:number}} at where it stands (y: its seat;
+ *   top m at size 1; stepOver: m under its top from which it stops no feet, propsData propObstacles)
+ * @param {(x:number, z:number) => number} ground the ground's height
+ * @param {(x:number, z:number, feet:number) => boolean} skip
+ * @param {(x:number, z:number, y0:number, y1:number, reach:number) => number} [others] the gap (m) to other drawn things near
+ * @returns {{n:number, open:number, max:number, at:number[]|null}}
+ */
+export function checkPlaced(drawn, pieces, at, ground, skip, others = () => Infinity, opts = {}) {
+  const o = { ...AUDIT, ...opts }, c = Math.cos(at.yaw), sn = Math.sin(at.yaw), top = at.y + at.top * at.s, stops = top - (at.stepOver || 0);
+  const inPiece = (P, x, z) => {
+    let sign = 0;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], t = (bx - ax) * (z - az) - (bz - az) * (x - ax);
+      if (Math.abs(t) < 1e-12) continue;
+      if (!sign) sign = Math.sign(t); else if (Math.sign(t) !== sign) return false;
+    }
+    return true;
+  };
+  let n = 0, open = 0, max = 0, worstAt = null;
+  const all = pieces.map((q) => (Array.isArray(q) ? { points: q, f0: -Infinity, f1: Infinity } : q));
+  all.forEach(({ points: P, f0, f1 }, a) => {
+    let area = 0;
+    for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; area += p[0] * q[1] - q[0] * p[1]; }
+    const out = area > 0 ? 1 : -1;                                   // (the outward side of each edge)
+    for (let i = 0; i < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-6) continue;
+      const nx = (bz - az) / len * out, nz = -(bx - ax) / len * out, k = Math.max(1, Math.round(len / o.grid));
+      for (let j = 0; j < k; j++) {
+        const t = (j + 0.5) / k, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+        // a body's middle stands just outside, its feet on the ground there: feet another tier stops (or none), a
+        // seam (inside another piece stopping them) or a place no body stands is no edge
+        const ox = x + nx * 0.05, oz = z + nz * 0.05, feet = ground(ox, oz);
+        if (feet >= stops || feet < f0 || feet >= f1) continue;
+        if (all.some((Q, b) => b !== a && feet >= Q.f0 && feet < Q.f1 && inPiece(Q.points, ox, oz))) continue;
+        if (skip(ox, oz, feet)) continue;
+        // its band: a body's legs and trunk, or, where the solid is lower than that, from half its height there
+        const b0 = feet + Math.min(o.band[0], Math.max(0.02, (top - feet) * 0.5)), b1 = feet + o.band[1];
+        const wx = (x - at.x) / at.s, wz = (z - at.z) / at.s, lx = wx * c - wz * sn, lz = wx * sn + wz * c;
+        const m0 = (b0 - at.y) / at.s, m1 = (b1 - at.y) / at.s;
+        let gap = drawn.covered(lx, lz, m0, m1 + 1 / at.s) ? 0 : Math.min(o.reach, drawn.gap(lx, lz, m0, m1, o.reach / at.s) * at.s);
+        if (gap > o.tol) gap = Math.min(gap, others(x, z, b0, b1, o.reach));
+        n++;
+        if (gap > o.tol) open++;
+        if (gap > max) { max = gap; worstAt = [x, z, feet]; }
+      }
+    }
+  });
+  return { n, open, max, at: worstAt };
+}
+
+/**
+ * A model's convex outline (a piece of its solid: propsData propSolids, props.js `solidify`) against the model drawn
+ * at size `s`: at `n` points spread evenly along the outline, how far the nearest drawn face within a body's band of
+ * heights is (0 where the point is under or in it) - the same measure as checkCollider's, for a model the ground stops
+ * a body at by its outline rather than by a circle. Pure.
+ * @param {Float32Array} tri the model's triangles (trianglesOf), its own frame
+ * @param {number[][]} hull [[x, z], ...] at size 1, about its axis
+ * @param {number} s the size
+ * @returns {{max: number, mean: number, open: number}} m; how many of the points stand off by more than `tol`
+ */
+export function checkOutline(tri, hull, s, opts = {}) {
+  const o = { ...AUDIT, ...opts }, scaled = new Float32Array(tri.length), n = opts.n || 32;
+  for (let i = 0; i < tri.length; i++) scaled[i] = tri[i] * s;
+  const drawn = new Drawn(scaled, 1), pts = hull.map(([x, z]) => [x * s, z * s]);
+  const lens = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
+  const total = lens.reduce((a, b) => a + b, 0);
+  let max = 0, sum = 0, open = 0;
+  for (let k = 0; k < n; k++) {
+    let d = ((k + 0.5) / n) * total, e = 0;
+    while (e < lens.length - 1 && d > lens[e]) { d -= lens[e]; e++; }
+    const [ax, az] = pts[e], [bx, bz] = pts[(e + 1) % pts.length], t = lens[e] > 0 ? Math.min(1, d / lens[e]) : 0;
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    const gap = drawn.covered(x, z, o.band[0], o.band[1] + 1) ? 0 : Math.min(o.reach, drawn.gap(x, z, o.band[0], o.band[1], o.reach));
+    max = Math.max(max, gap); sum += gap; if (gap > o.tol) open++;
+  }
+  return { max, mean: sum / n, open };
+}
+
+/**
  * A tree's or a rock's solid circle against its drawn model (props.js: a circle of its def's `collider` times its
  * size, about its foot): round the circle at a body's height over its foot, the gap to the model.
  * @param {Float32Array} tri the model's finest level, trianglesOf(), at size 1, about its foot

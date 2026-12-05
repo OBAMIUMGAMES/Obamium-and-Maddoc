@@ -87,21 +87,23 @@ def _accessor(doc, bin_, i):
     return out.reshape(a['count'], w) if w > 1 else out
 
 
-def model_triangles(name):
-    """A kit model's triangles as the game draws it up close ('kit/model': its finest level), light left out: (n, 3, 3) in its own frame."""
-    if name not in _models:
+def model_triangles(name, skip=()):
+    """A kit model's triangles as the game draws it up close ('kit/model': its finest level), light left out (and
+    the materials named in `skip`): (n, 3, 3) in its own frame."""
+    key = (name, tuple(sorted(skip)))
+    if key not in _models:
         kit, model = name.split('/')
         doc, bin_ = _kit(kit)
         node = next(n for n in doc['nodes'] if n.get('name') == f'{model}__lod0')
         parts = []
         for prim in doc['meshes'][node['mesh']]['primitives']:
-            if doc['materials'][prim['material']]['name'] in NOT_MATTER:
+            if doc['materials'][prim['material']]['name'] in NOT_MATTER | set(skip):
                 continue
             P = _accessor(doc, bin_, prim['attributes']['POSITION']).astype(np.float64)
             I = _accessor(doc, bin_, prim['indices']).astype(np.int64).reshape(-1, 3)
             parts.append(P[I])
-        _models[name] = np.concatenate(parts) if parts else np.zeros((0, 3, 3))
-    return _models[name]
+        _models[key] = np.concatenate(parts) if parts else np.zeros((0, 3, 3))
+    return _models[key]
 
 
 def piece_triangles(p):
@@ -385,8 +387,10 @@ def solid_ground(drawn_cells):
     return occ | ~covered
 
 
-def pieces(grid, solid):
-    """The solid cells cut into convex outlines (counter-clockwise), each standing off them by no more than TOL."""
+def pieces(grid, solid, tol=None):
+    """The solid cells cut into convex outlines (counter-clockwise), each standing off them by no more than `tol`
+    (default TOL)."""
+    tol = TOL if tol is None else tol
     gap = ndi.distance_transform_edt(~solid) * CELL                  # how far an open cell is from the solid
     half = CELL / 2
     corners = np.array([[-half, -half], [half, -half], [half, half], [-half, half]])
@@ -415,7 +419,7 @@ def pieces(grid, solid):
         H = outline(cells)
         if H is None:
             return
-        if len(cells[0]) <= 4 or depth > 14 or err(H) <= TOL:
+        if len(cells[0]) <= 4 or depth > 14 or err(H) <= tol:
             out.append([H, cells])
             return
         P = np.stack([grid.cx[cells], grid.cz[cells]], 1)
@@ -446,7 +450,7 @@ def pieces(grid, solid):
                     continue                                          # (not touching)
                 cells = (np.concatenate([out[a][1][0], out[b][1][0]]), np.concatenate([out[a][1][1], out[b][1][1]]))
                 H = outline(cells)
-                if H is not None and err(H) <= TOL:
+                if H is not None and err(H) <= tol:
                     out[a] = [H, cells]
                     out.pop(b)
                     joined = True
@@ -534,6 +538,73 @@ def fit_obstacle(o, drawn, decks, terrain, standable, ground_y, own=None):
 
 def old_area(o):
     return np.pi * o['r'] ** 2 if o['shape'] == 'circle' else 4 * o['hx'] * o['hz']
+
+
+# ---- a prop's solid fitted to what is drawn ----------------------------------------------------------------
+
+SOFT = ('card', 'leaf')  # foliage: drawn, but walked through (a tree's leaf cards, a bamboo clump's leaves)
+STEP_OVER = 0.3          # m under a prop's top from which it stops no feet (src/js/config.js matanui.props.stepOver)
+
+
+def fit_prop(name, size=1.0, step=0.25, agree=0.12, tol=None, cap=None):
+    """
+    A prop model's solid fitted to what is drawn at a body's height (06_scatter.py: the scanned rocks, the rocks
+    kit's spires and ice, the giant trees): 'kit/model' planted at `size` times its size, its surfaces (foliage
+    left out) laid on the grid at a body's band over its feet, what the smallest body cannot reach from round it
+    made solid with them (the hollow between two buttress roots), and that cut into convex outlines standing off
+    what is drawn by no more than `tol` (default TOL).
+
+    A prop stands on sloping ground (seated at the lowest ground under it: src/js/world/propsData.js propSeat), so
+    a body comes to it with its feet anywhere from its seat to near its top: on the uphill side a boulder is buried
+    to its shoulder and what shows of it is its crown, a giant's buttress roots are under the slope and what shows
+    is its trunk. Its solid is fitted at feet every `step` m (every third of its height, for a rock less than a
+    step tall) over the seat, from the seat up to STEP_OVER under its
+    top (or `cap` m at size 1: higher than bodies ever stand beside it), each over the band a body there reaches
+    (BAND[0] + KNEE to BAND[1] m over its feet; from half the height left to its top where that is less), and
+    neighbouring heights are one tier wherever the solid round them all stands off each of them by no more than
+    `agree` m (a cliff's sheer face is one tier all the way up; a boulder's rounded flank is a tier every step).
+
+    Returns the tiers from the seat up, [(at, outlines)]: `at` the feet over the seat (m at size 1) from which the
+    tier stops a body's feet instead of the one under it (halfway between the heights the two were fitted at; 0
+    for the first, which stops every lower foot too), its outlines in the model's own frame at size 1
+    (counter-clockwise in (x, z), at most CORNERS corners each). [] when nothing is drawn at a body's height
+    over its seat (a rock lower than a knee at that size).
+    """
+    T = model_triangles(name, SOFT) * size
+    if not len(T):
+        return []
+    top = float(T[:, :, 1].max())
+    P = np.concatenate([q for q in (_sample(np.array(t)) for t in T) if len(q)])
+    grid = Grid({'shape': 'circle', 'x': 0.0, 'z': 0.0, 'r': float(np.hypot(P[:, 0], P[:, 2]).max())})
+    end = top - STEP_OVER if cap is None else min(top - STEP_OVER, cap * size)
+    # (a rock less than a step tall is fitted at a third of that each, down to 5 cm: a boulder at a knee's height
+    # still has a crown over its foot)
+    if end < step:
+        step = max(0.05, end / 3)
+    tiers, cur = [], None
+    for u in np.arange(0.0, max(end, step * 0.5), step):
+        lo = u + min(BAND[0] + KNEE, max(0.02, (top - u) * 0.5))
+        sel = (P[:, 1] >= lo) & (P[:, 1] <= u + BAND[1])
+        if not sel.any():
+            break
+        solid = solid_ground(grid.mark(P[sel][:, [0, 2]]))
+        gap = ndi.distance_transform_edt(~solid) * CELL               # (how far each cell is from this height's solid)
+        if cur is not None:
+            both = cur['solid'] | solid
+            if max(float(g[both].max()) for g in cur['gaps'] + [gap]) <= agree:
+                cur['solid'] = both
+                cur['gaps'].append(gap)
+                continue
+            tiers.append(cur)
+        cur = {'u': float(u), 'solid': solid, 'gaps': [gap]}
+    if cur is not None:
+        tiers.append(cur)
+    out = []
+    for k, t in enumerate(tiers):
+        H = [np.asarray(h) / size for h in pieces(grid, t['solid'], tol)]
+        if H:
+            out.append((0.0 if not out else (t['u'] - step / 2) / size, H))
+    return out
 
 
 # ---- floors fitted to what is drawn ------------------------------------------------------------------------

@@ -915,7 +915,7 @@ export const CONFIG = {
     // steps of `unit` m. Every instance that can throw a shadow into the sun's shadow map casts one, whichever way
     // the camera faces. The rings are built toward where the viewer will be `lead` [s ahead, at most m, the fastest
     // m/s that counts as moving] and for at most `buildMs` ms a frame (always one block when one is wanted).
-    // Trunks and rocks within `solid` m stop bodies. `stoneTile`: metres per repeat of
+    // Trunks and rocks stop bodies within `solid.reach` m (see below). `stoneTile`: metres per repeat of
     // a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
     // a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the ground
     // texture that gives a trunk its grain, by model or kit; `shade`: the instances' range of brightness;
@@ -941,7 +941,15 @@ export const CONFIG = {
       // bigger one keeps its own coarsest level, whose faces are as large where the far ring takes it up) (props.js)
       horizonFaces: [60, 80],
       fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
-      solid: 150,
+      // a cell's trunks and rocks stop bodies once he is within `reach` m of it (its nearest point): made nearest cell
+      // first for at most `ms` ms a frame (all of a cell within `now` m at once, whatever that costs the frame: where
+      // a body can be within seconds), and let go when he is `release` m from it, in a budget of `ms` of their own -
+      // the ground keeps no more than the solids round him (propsData.js solidStream)
+      solid: { reach: 150, release: 225, ms: 1.5, now: 48 },
+      // m under a prop's top from which it no longer stops a body's feet: the last of a rock that a slope has buried to
+      // its shoulder is stepped over, as the collision audit takes what lies under 0.3 m over the feet (propsData
+      // propObstacles)
+      stepOver: 0.3,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),

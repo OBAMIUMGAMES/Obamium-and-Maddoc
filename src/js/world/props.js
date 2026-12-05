@@ -36,7 +36,8 @@
  *           outside the view by the shader (FADE_GONE): the GPU clips it instead of shading it only to throw every
  *           pixel away.
  *   solid   Trunks and rocks stop bodies: obstacles are added to the ground rules for the cells around the
- *           viewer, once.
+ *           viewer, nearest cell first for up to `solid.ms` ms a frame (at once within `solid.now` m), and taken back
+ *           from the cells he has left `solid.release` m behind (propsData.js solidStream).
  *
  * Leaves and painted parts that are open (a palm's fronds, a harakeke's blades, a bamboo's culms) are merged with
  * their back faces too: the merged rings draw one side only, and a frond seen from behind must not be missing.
@@ -53,7 +54,7 @@
  * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, hullAt, seatOf, farReach,
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
   byReach, spanLimits, drawSpan, blockSpan, coarserLevel } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
@@ -547,7 +548,7 @@ export function createProps(o) {
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
 
-  const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, ringDrawn: 0, built: 0, buildMs: 0, lead: 0 };
+  const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, obstacles: 0, solidCells: 0, solidPending: 0, solidMs: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, ringDrawn: 0, built: 0, buildMs: 0, lead: 0 };
 
   /** The look of instance i: [texture layer, the layer whose mean colour caps a stone (a plant: its hue), shade] for a part of `kind`. */
   const lookOf = (i, kind, barkLayer, out) => {
@@ -559,15 +560,15 @@ export function createProps(o) {
     return out;
   };
 
-  // ---- where each instance rests: on the ground at its axis, a rock with an outline at the lowest ground under it
-  // (worked out once per instance, when first needed) ----
+  // ---- where each instance rests: on the ground at its axis, a rock with a foot (propsData propFoot) at the lowest
+  // ground under it (worked out once per instance, when first needed) ----
   const seats = new Float32Array(store.count).fill(NaN);
   const terrainAt = (x, z) => ground.terrain(x, z);
   /** The height instance `i` (of model `m`, at x, z, size s) stands at. */
   function seat(i, m, x, z, s) {
-    if (!m || !m.def.hull) return ground.terrain(x, z);
+    if (!m || !propFoot(m.def)) return ground.terrain(x, z);
     let y = seats[i];
-    if (y !== y) y = seats[i] = seatOf(m.def.hull, x, z, s, store.yaw(i), terrainAt);
+    if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt);
     return y;
   }
 
@@ -921,26 +922,17 @@ export function createProps(o) {
     stats.ringDrawn = drawn;
   }
 
-  // ---- solid: trunks and rocks as obstacles, cell by cell as the viewer comes near ----
-  const solid = new Uint8Array(store.cols * store.rows);
-  function solidify(x, z) {
-    const r = cfg.solid, c = store.cell;
-    const i0 = Math.max(0, Math.floor((x - r - store.x0) / c)), i1 = Math.min(store.cols - 1, Math.floor((x + r - store.x0) / c));
-    const k0 = Math.max(0, Math.floor((z - r - store.z0) / c)), k1 = Math.min(store.rows - 1, Math.floor((z + r - store.z0) / c));
-    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
-      const cell = k * store.cols + i;
-      if (solid[cell]) continue;
-      solid[cell] = 1;
-      for (let p = store.offsets[cell], e = store.offsets[cell + 1]; p < e; p++) {
-        const m = models[store.model(p)];
-        if (!m || !m.def.collider) continue;
-        const px = store.x(p), pz = store.z(p), s = store.size(p), y = seat(p, m, px, pz, s);
-        if (m.def.hull) ground.addObstacle({ shape: 'poly', points: hullAt(m.def.hull, px, pz, s, store.yaw(p)), y0: y - 3, y1: y + m.top * s });
-        else ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.def.collider * s, y0: y - 3, y1: y + m.top * s });
-        stats.solids++;
-      }
-    }
-  }
+  // ---- solid: trunks and rocks as obstacles round the viewer: nearest cell first within a budget, let go far behind ----
+  // (of a solid's tiers up a prop's sides, the pieces the ground round them - or a deck beside them, a village's or a
+  // route module's, all laid before the first frame - brings a body to: propsData pieceNear)
+  const near = pieceNear(terrainAt, { decks: (x, z, lo, hi) => ground.deckBetween(x, z, lo, hi) });
+  const solids = solidStream(store, cfg.solid, (p) => {
+    const m = models[store.model(p)];
+    if (!m || !m.def.collider) return null;
+    const px = store.x(p), pz = store.z(p), s = store.size(p);
+    // (its fitted pieces - a giant's trunk and roots, a rock's foot and what shows of it up a slope - or a circle of its collider)
+    return propObstacles(m.def, px, pz, s, store.yaw(p), seat(p, m, px, pz, s), m.top, cfg.stepOver, near);
+  }, (o) => ground.addObstacle(o), (k) => ground.removeObstacle(k));
 
   // where the rings are centred: the camera once one has been seen, the viewer until then; where he is heading
   const eye = { x: 0, z: 0, seen: false };
@@ -954,9 +946,9 @@ export function createProps(o) {
     group, stats, uniforms: U, store, rule, band,
     /**
      * @param {number} dt
-     * @param {{x:number, z:number}} at the viewer (what bodies collide with is made solid around him)
+     * @param {{x:number, z:number}} at the viewer (what bodies collide with is made solid around him, and let go far behind him)
      * @param {number} sunComp what undoes the scene light's dimming in the island's shadow (atmosphere.sunCompensation)
-     * @param {boolean} [all] build everything in reach now (a new place, behind the loading screen)
+     * @param {boolean} [all] build everything in reach now, solids too (a new place, behind the loading screen)
      * @param {{dir:THREE.Vector3, sun:THREE.Color, sky:THREE.Color, ground:THREE.Color}} [light] the scene's lights now
      *   (atmosphere.lighting): the rings are lit by them, and what throws a shadow is chosen along the light's direction
      */
@@ -967,7 +959,9 @@ export function createProps(o) {
         L.uLDir.value.copy(light.dir); L.uLSun.value.copy(light.sun); L.uLSky.value.copy(light.sky); L.uLGround.value.copy(light.ground);
         aimShadow(light.dir);
       }
-      solidify(at.x, at.z);
+      solids.step(at.x, at.z, all);
+      const ss = solids.stats;
+      stats.solids = ss.solids; stats.obstacles = ss.obstacles; stats.solidCells = ss.cells; stats.solidPending = ss.pending; stats.solidMs = ss.ms;
       viewer.x = at.x; viewer.y = at.y || 0; viewer.z = at.z;
       if (all || !eye.seen) { eye.x = at.x; eye.z = at.z; }
       // his velocity, smoothed (a jump across the island is not a velocity)

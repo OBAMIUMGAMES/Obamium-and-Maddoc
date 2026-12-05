@@ -36,7 +36,7 @@ import { writeRegistry } from './routesdoc.mjs';
 import { regionAt, FLUID } from '../../src/js/world/worldData.js';
 import { Ground, deckTop } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { forEachNear, hullAt, hullReach, hullMeetsBox } from '../../src/js/world/propsData.js';
+import { forEachNear, hullAt, hullMeetsBox, propSolids, propReach } from '../../src/js/world/propsData.js';
 import { tileLayout } from '../../src/js/world/terrainTiles.js';
 import { CONFIG } from '../../src/js/config.js';
 import { TRAVERSAL_TEST_ROUTES } from '../../src/js/traversal/routesData.js';
@@ -105,7 +105,7 @@ const round3 = (v) => Math.round(v * 1000) / 1000;
 const t0 = Date.now();
 const isl = loadIsland();
 const { meta, world } = isl;
-MOST_HULL = Math.max(0, ...meta.props.models.filter((m) => m.hull).map((m) => hullReach(m.hull) * m.scale[1]));
+MOST_HULL = Math.max(0, ...meta.props.models.filter((m) => m.collider && propSolids(m)).map((m) => propReach(m) * m.scale[1]));
 const F = world.field, G = meta.grid;
 const ORDER = meta.regions.order;
 const kini = world.landmark('kini_nui');
@@ -217,7 +217,7 @@ function rectClear(cx, cz, yaw, hu, hn, margin, pathClear, props = true) {
       if (solids.caves && dc && dc.some((d) => d.under)) return 'cave';
     }
   }
-  // the props standing within it (trunks, rocks): any with a collider; a scanned cliff or boulder by its outline
+  // the props standing within it (trunks, rocks): any with a collider; one with fitted pieces (a rock, a giant) by them
   if (props && isl.props) {
     const R = Math.hypot(hu + margin, hn + margin) + 3 + MOST_HULL;
     let hit = null;
@@ -225,11 +225,13 @@ function rectClear(cx, cz, yaw, hu, hn, margin, pathClear, props = true) {
       if (hit) return;
       const m = meta.props.models[isl.props.model(i)];
       if (!m || !m.collider) return;
-      const s = isl.props.size(i);
-      if (m.hull) {
-        const pts = hullAt(m.hull, cx + dx, cz + dz, s, isl.props.yaw(i))
-          .map(([x, z]) => [(x - cx) * ux + (z - cz) * uz, (x - cx) * nx + (z - cz) * nz]);
-        if (hullMeetsBox(pts, hu + margin, hn + margin)) hit = `prop ${m.name}`;
+      const s = isl.props.size(i), solid = propSolids(m);
+      if (solid) {
+        for (const piece of solid) {
+          const pts = hullAt(piece, cx + dx, cz + dz, s, isl.props.yaw(i))
+            .map(([x, z]) => [(x - cx) * ux + (z - cz) * uz, (x - cx) * nx + (z - cz) * nz]);
+          if (hullMeetsBox(pts, hu + margin, hn + margin)) { hit = `prop ${m.name}`; return; }
+        }
         return;
       }
       const rr = m.collider * s;
