@@ -127,6 +127,24 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   assemble the report (`assemble.py ... $SP/i5 $SP/i9 $SP/i10 ...`); replace `@@BAMBOO@@` in part3. `flax_commit` is
   in `extra.json`. `dist-263` was built from `be50985`'s tree (ga.glb and le.glb rebuild byte for byte).
 
+## Le-Wahi's canopy drawn near-black from below (0.26.4)
+
+- **Found:** 0.26.3's after picture `le-ground.jpg`, brightened 3x: the dark mass over the fighter is a crown full of
+  leaves, lit only where it faces the sun (the canopy band's non-sky pixels: sRGB (13, 16, 6) on 0.26.3, (8, 18, 3)
+  but with sky between the crowns on 0.25.0).
+- **Cause:** a crown is lit by its normal (`MN_CROWNLIT`), which leans out from its middle; the sun lit a leaf by
+  max(n . sun, 0), so the underside and the side away from the sun took only the hemisphere's ground light (Le-Wahi:
+  ground 0.16, sky 0.95, sun 1.75 in luminance; a leaf facing the ground got 0.06 of a sunlit top's light).
+- **Fix (`41024cc`):** `sunOn(nl, kind, through)` and `ringNormalLength(kind)` in `propsData.js`;
+  `CONFIG.matanui.props.through` 0.5; `props.js` FRAG_LIGHT adds `uThrough` x the sun on the far side for
+  `MN_CROWNLIT` (not through the shadow map), the rings store a crown's normals at half length and light them through
+  (`dot(normal, normal) < 0.5`); cache keys prop-8 / ring-7. Tests: 3 in `props.test.mjs`, watched failing (0.116 <
+  0.2 in the sea region, sunOn 0 for a leaf from behind, no crown flag). Version 0.26.4 / versionCode 34 (`264bab8`);
+  `dist-264` from `b0b4393` (game.js +948 B; world/matanui.js identical in size).
+- **Next:** the strength probe (`$SP/canopy/through.cjs`, t264 / t263); `npm test` (`$SP/i11/unit.log`);
+  `$SP/integ11.sh pics dist-264`, then `dense` (after choose.py and the dense-new SHOTS), then `perf` ALONE; the fix
+  sheet (`fixes/canopy.jpg`); APK 0.26.4; the report sources to 0.26.4 (a section from `$SP/canopy/section-draft.md`).
+
 ## Day and night (stage 12)
 
 - `src/js/world/daynight.js`: the clock (48 real minutes a day, CONFIG.matanui.daynight), the sun on the equinox

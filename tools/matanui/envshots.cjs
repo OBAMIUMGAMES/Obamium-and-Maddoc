@@ -54,6 +54,15 @@ const SHOTS = [
   { name: 'kini-ground', region: 'kini', kind: 'ground', stand: [-300, 380], facing: -40 * deg, cam: [6.5, 2.6], look: [12, 1.6] },
   { name: 'kini-distant', region: 'kini', kind: 'distant', stand: [-200, 300], facing: -50 * deg, cam: [10, 22], look: [200, -30] },
   { name: 'kini-dense', region: 'kini', kind: 'dense', stand: [-380, 470], facing: 140 * deg, cam: [6.5, 2.4], look: [14, 1.2] },
+  // THE SECOND DENSE CAMERAS (set 'dense-new', taken only when --only names them): chosen on the overhaul's island by one
+  // fixed rule, tools/matanui/densecams.py (the thickest view of each region's trees and plants from walkable ground)
+  { name: 'ta-dense-new', region: 'ta', kind: 'dense', set: 'dense-new', stand: [576, 160], facing: 2.3562, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'ga-dense-new', region: 'ga', kind: 'dense', set: 'dense-new', stand: [392, -200], facing: 5.8905, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'po-dense-new', region: 'po', kind: 'dense', set: 'dense-new', stand: [424, -1048], facing: 0.3927, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'le-dense-new', region: 'le', kind: 'dense', set: 'dense-new', stand: [-368, 1088], facing: 2.7489, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'ko-dense-new', region: 'ko', kind: 'dense', set: 'dense-new', stand: [-912, 144], facing: 3.1416, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'onu-dense-new', region: 'onu', kind: 'dense', set: 'dense-new', stand: [-776, -728], facing: 5.1051, cam: [6.5, 2.4], look: [14, 1.2] },
+  { name: 'kini-dense-new', region: 'kini', kind: 'dense', set: 'dense-new', stand: [-392, 608], facing: 3.1416, cam: [6.5, 2.4], look: [14, 1.2] },
 ];
 
 (async () => {
