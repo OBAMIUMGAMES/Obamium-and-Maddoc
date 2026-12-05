@@ -224,9 +224,9 @@
     "oga_palm39"
    ],
    "crownRGB": [
-    0.137,
-    0.172,
-    0.046
+    0.186,
+    0.233,
+    0.063
    ]
   },
   "palm_b": {
@@ -260,9 +260,9 @@
     "oga_palm39"
    ],
    "crownRGB": [
-    0.138,
-    0.174,
-    0.045
+    0.188,
+    0.236,
+    0.062
    ]
   },
   "fir_a": {
@@ -1135,9 +1135,9 @@
  },
  "files": {
   "assets/world/kits/flora.glb": 5033948,
-  "assets/world/kits/foliage.webp": 1233734,
+  "assets/world/kits/foliage.webp": 1234038,
   "assets/world/kits/foliage.json": 18695,
-  "assets/world/kits/barkdetail-n.jpg": 1649264,
+  "assets/world/kits/barkdetail-n.jpg": 436600,
   "assets/world/kits/barkdetail-c.jpg": 283243,
   "assets/world/kits/barkdetail.json": 1850
  },

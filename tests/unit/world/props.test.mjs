@@ -6,6 +6,7 @@ import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, bloc
   KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
   byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL } from '../../../src/js/world/propsData.js';
+import { CONFIG } from '../../../src/js/config.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -686,4 +687,60 @@ test("every scanned rock's mean is a stone's colour, darker than pale: none come
 test('a mean outside its units is held to them; an empty sheet has no means', () => {
   assert.deepEqual(sheetMeans([{ meanRGB: [300, -4, 255] }], 255), [[1, 0, 1]]);
   assert.deepEqual(sheetMeans([], 255), []);
+});
+
+// A foliage card is lit by its normal from either side, as its crown's: the sun by max(n . sun, 0), the sky and the
+// ground by mix(ground, sky, 0.5 + 0.5 n.y) (props.js: the instances' MN_CARD and the merged rings' vLit); its vertex
+// colour is its crown's occlusion tint. 0.26.0's palms had fronds facing the ground (their flat crown's outward
+// directions) under the darkest tint of the kit: by day they drew near-black at every distance, and so did the horizon
+// sheet's domes over them (a crown's colour from above is its cards' own).
+const FLORA_KIT = () => parseKit(new Uint8Array(readFileSync(new URL('../../../assets/world/kits/flora.glb', import.meta.url))));
+const lumOf = (rgb) => 0.2126 * LIN(rgb[0]) + 0.7152 * LIN(rgb[1]) + 0.0722 * LIN(rgb[2]);
+const hexRGB = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255);
+
+/** A model's cards (its three drawn levels) lit at noon, the sun overhead, by a region's daylight: tint times light,
+ *  over a white card facing the sun under the same light. */
+function noonLight(model, region) {
+  const sun = lumOf(hexRGB(region.sun[0])) * region.sun[1];
+  const sky = lumOf(hexRGB(region.ambient[0])) * region.ambient[2], ground = lumOf(hexRGB(region.ambient[1])) * region.ambient[2];
+  let n = 0, sum = 0;
+  for (const level of model.lods.slice(0, 3)) for (const p of level || []) {
+    if (p.material !== 'card') continue;
+    const V = p.position.length / 3, CS = p.color.length / V;
+    for (let v = 0; v < V; v++) {
+      const tint = (p.color[v * CS] + p.color[v * CS + 1] + p.color[v * CS + 2]) / 765, ny = p.normal[v * 3 + 1];
+      sum += LIN(tint) * (sun * Math.max(ny, 0) + ground + (sky - ground) * (0.5 + 0.5 * ny));
+      n++;
+    }
+  }
+  return n ? sum / n / (sun + sky) : null;
+}
+
+test("every flora model's leaves are lit by day in every region: none is drawn near-black (0.26.0's palms)", () => {
+  const regions = Object.entries(CONFIG.matanui.atmosphere.regions).filter(([, r]) => r.ambient && r.sun);
+  assert.ok(regions.length >= 6);
+  let carded = 0;
+  for (const [name, model] of FLORA_KIT()) {
+    for (const [region, r] of regions) {
+      const lit = noonLight(model, r);
+      if (lit === null) continue;
+      carded++;
+      // (the kit's other foliage comes to 0.25 and more; 0.26.0's palms came to 0.08 to 0.12)
+      assert.ok(lit >= 0.2, `${name} in ${region}: ${lit.toFixed(3)}`);
+    }
+  }
+  assert.ok(carded >= 20 * regions.length, String(carded));
+});
+
+test("the island's crowned trees carry their kit's crown colour, and none is near-black from above", () => {
+  const island = JSON.parse(readFileSync(new URL('../../../assets/world/matanui/island.json', import.meta.url), 'utf8'));
+  const facts = JSON.parse(readFileSync(new URL('../../../tools/envassets/out-flora.json', import.meta.url), 'utf8')).models;
+  const crowned = island.props.models.filter((m) => m.kit === 'flora' && m.crown > 0);
+  assert.ok(crowned.length >= 10, String(crowned.length));
+  for (const m of crowned) {
+    // (the scatter copies it from the kit's facts: a kit rebuilt without the scatter run again keeps the old colours)
+    assert.deepEqual(m.crownRGB, facts[m.name].crownRGB, m.name);
+    // (the other crowns come to 0.037 and more; 0.26.0's palms to 0.022)
+    assert.ok(lumOf(m.crownRGB) >= 0.03, `${m.name}: ${lumOf(m.crownRGB).toFixed(4)}`);
+  }
 });

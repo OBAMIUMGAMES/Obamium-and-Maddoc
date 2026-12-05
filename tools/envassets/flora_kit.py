@@ -1293,6 +1293,12 @@ def palm_frond(L, rng, base, az, elev, length, width, sprite, segs, C, light, co
         strip(L, pts, side, w, sprite, UP, light, colour, wind)
 
 
+# A palm's fronds: how far under its crown (in crown radii) the point they are lit outward from lies, and their
+# occlusion (crown_colour's dark, low): as light as the other trees' (their cards' tint averages 0.68 to 0.95).
+PALM_LIGHT_DROP = 0.6
+PALM_AO = (0.78, 0.12)
+
+
 def build_palm(model, rng):
     H = {'palm_a': 11.5, 'palm_b': 9.0}[model]
     lean = {'palm_a': 2.2, 'palm_b': 1.2}[model]
@@ -1306,7 +1312,11 @@ def build_palm(model, rng):
     top = spine[-1]
     C = top + UP * 0.3
     radii = np.array([3.6, 1.8, 3.6]) * H / 11.5
-    light, colour = crown_lighting(C, radii), crown_colour(C, radii, dark=0.55, low=0.3, tint=(1.0, 1.0, 0.95))
+    # The fronds are lit as an umbrella: outward from a point under the crown, on a round volume. (The flat crown's own
+    # outward directions turned every drooping frond to the ground, and the game lights a card by its normal from
+    # either side: lit from below only, with the crown's darkest occlusion on top, the fronds drew black in daylight.)
+    light = crown_lighting(C - UP * radii[0] * PALM_LIGHT_DROP, np.full(3, radii[0]))
+    colour = crown_colour(C, radii, dark=PALM_AO[0], low=PALM_AO[1], tint=(1.0, 1.0, 0.95))
     levels = []
     for li, (nfr, segs, sides, rings, folded) in enumerate([(13, 6, 9, 14, True), (9, 4, 6, 7, False), (6, 2, 4, 3, False)]):
         L = Level()
@@ -2071,10 +2081,14 @@ def stage_impostors(args):
     global LAYOUT
     LAYOUT = json.load(open(os.path.join(WORK, 'atlas_layout.json')))
     frames = json.load(open(os.path.join(WORK, 'impostor_frames.json')))
+    # (--only=a,b: draw those models' views again and keep every other view in the atlas as it is)
+    only = next((a.split('=', 1)[1].split(',') for a in args if a.startswith('--only=')), None)
     cells = cell_images()
     apng = atlas_png()
     jobs = []
     for model, frs in frames.items():
+        if only and model not in only:
+            continue
         for fr in frs:
             w, h = LAYOUT[fr['sprite']]['px'][2:]
             jobs.append({'out': os.path.join(WORK, 'impostors', fr['sprite'] + '.png'), 'size': [w * 2, h * 2], 'meshes': model_meshes(model, 0, apng, cells),
