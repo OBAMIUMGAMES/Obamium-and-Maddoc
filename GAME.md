@@ -128,7 +128,9 @@
   from below the undersides are a deep green that does not glow. A crown's sunlit side, every other
   material and the geometry are as they were. Three regression tests in `tests/unit/world/props.test.mjs`, each
   watched failing first. The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`
-  were taken on this build.
+  were taken on this build. The older smoke and combat checks (`tools/matanui/smokecheck.cjs`, `combatcheck.cjs`)
+  were run on it and on 0.25.0, and amended where the traversal and the island's day had made their assumptions
+  wrong (the report's "What the older checks found").
 - **MATA NUI: GA-WAHI'S FLAX AND BAMBOO LIT (0.26.3):** every build up to 0.26.2, the baseline 0.25.0 included,
   drew Ga-Wahi's flax (`harakeke_a`, 2,478 on the island) and bamboo (`bamboo_a`, 1,001) dark by day. Their blades
   are lit by normals leaning out from the plant's middle, as a crown is, but the game lit a blade's back with its

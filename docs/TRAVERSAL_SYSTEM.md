@@ -801,6 +801,24 @@ second, each place reached with the teleport):
 The tables below are the 0.25.0 run. The 0.26.0 results, and how each item of the overhaul's own list was checked,
 are in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`, under "Regression test results".
 
+### The older world checks against the traversal (run in 0.26.4)
+
+`tools/matanui/smokecheck.cjs` and `tools/matanui/combatcheck.cjs` were written before the traversal and last passed
+on 0.23.0. Run on 0.25.0 and on 0.26.4, they reported problems that came from their own assumptions:
+
+- **The map's mark 0.89 m from the fighter.** He eases to a stop after a run, and the check read his position two
+  steps after the map had closed. The mark is where he stood while the map was open.
+- **Every first punch dropped.** The check's enemies appear 3.2 m from him in the frame the punch is pressed. The
+  fight's keys are his only once an enemy is within 24 m (see [The two HUDs](#the-two-huds)), so that one press is
+  ignored.
+- **Toaku's ultimate did not start in the tunnel.** A dodge had turned him to the tunnel's wall, and the check put the
+  enemies for the moves after it down the way he faced: beyond the wall, out of the fight. The fight's HUD went, and
+  the ultimate was pressed while he explored.
+
+Both checks were amended in 0.26.4: the map is held against where he stood while it was open, and the combat check
+lets a frame pass for the fight to begin and puts its enemies down the way he faced at the start. The overhaul's
+report gives the runs, under "What the older checks found".
+
 ### Unit tests
 
 `npm test`: **687 tests, 687 pass, 0 fail.** 75 of them are the traversal's (`tests/unit/traversal/`):

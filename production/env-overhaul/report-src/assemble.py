@@ -228,10 +228,93 @@ def problems_result(name, ok_text):
 
 sub['COLLSPEC'] = counted_result('collision-spec')
 sub['POPIN'] = counted_result('popin264')
-sub['SMOKE'] = problems_result('smoke264', 'Horde, VS, the run across the island and every site, the map on '
-                               'both layers, the PERF overlay on and off')
-sub['COMBAT'] = problems_result('combat264', 'the moves landed, and in no run was the camera under the ground, '
-                                'in rock, over a cave\'s roof or in something built')
+
+
+# --- what the smoke check and the combat check found on 0.26.4, against the same scripts on 0.25.0 (the baseline:
+# smoke250, combat250) and the checks as amended for 0.26.4 (map264-amended, map250-amended, combat264-amended)
+def older_cell(first, base, amended, ok_text):
+    a, b, c = problems(checklog(first)), problems(checklog(base)), problems(checklog(amended))
+    if a is None:
+        return 'no result (the run did not finish)'
+    head = (f'no problems: {ok_text}' if not a else
+            f'{len(a)} problem(s) as the check stood; {sum(x in (b or []) for x in a)} of them the same on 0.25.0')
+    if c is None:
+        tail = 'as amended: no result (the run did not finish)'
+    elif not c:
+        tail = 'as amended: no problems'
+    else:
+        tail = f'as amended: {len(c)} problem(s): ' + '; '.join(c[:3]) + ('; …' if len(c) > 3 else '')
+    return f'{head}; {tail} (see [What the older checks found](#what-the-older-checks-found))'
+
+
+sub['SMOKE'] = older_cell('smoke264', 'smoke250', 'map264-amended', 'Horde, VS, the run across the island and every '
+                          'site, the map on both layers, the PERF overlay on and off')
+sub['COMBAT'] = older_cell('combat264', 'combat250', 'combat264-amended', 'the moves landed, and in no run was the '
+                           'camera under the ground, in rock, over a cave\'s roof or in something built')
+
+WHO = dict(FIGHTERS)
+WHERE = {'beach': 'the beach', 'temple': 'Kini-Nui', 'plaza': "Onu-Koro's plaza", 'tunnel': 'the tunnel'}
+# (what the check said, the PROBLEM lines that say it, what each line adds, why). The causes were found by reading the
+# code and by the diagnostic runs filed beside the logs (kini-nui-camera.txt, tunnel-enemies.txt).
+OLDER_KINDS = [
+    ("The map's mark is not where the fighter stands", r'^map: ', None,
+     'The check. Since the traversal (0.25.0) a fighter eases to a stop after a run: he ran on 0.89 m in the two '
+     'steps the check took after closing the map, and it held the mark against where he had got to. The mark is '
+     'where he stood while the map was open, to the centimetre.'),
+    ('A punch took nothing from an enemy 3.2 m before him', r': a punch took nothing', None,
+     'The check. Its enemies appear 3.2 m from him in the frame the punch is pressed. Since 0.25.0 the fight\'s HUD '
+     'and keys are his once an enemy is within 24 m, and while he explores they are ignored '
+     '(`docs/TRAVERSAL_SYSTEM.md`, "The two HUDs"), so that one press was dropped; the presses after it landed '
+     '(`punch x3`). In play, enemies come within 24 m before they are in reach.'),
+    ('An ultimate did not start', r': ultimate[^:]* did not start', None, '{{TUNNEL_CAUSE}}'),
+    ("An ultimate's camera was in something", r': ultimate[^:]*: the camera was ',
+     lambda t: re.sub(r'^.*the camera was (\{.*\}) of (\d+) samples$', lambda m: ', '.join(f'{k}, {v} of {m.group(2)} samples' for k, v in json.loads(m.group(1)).items()), t),
+     '{{CAM_CAUSE}}'),
+    ('A light is not as it was by the end of the run', r': afterwards (sun|ambient|fogFar|dark) is ',
+     lambda t: re.sub(r'^.*afterwards (\w+) is ([\d.]+), was ([\d.]+)$', r'\1 \3 → \2', t),
+     'The island\'s day (0.26.0) ran on while the check did: 26 minutes, 13 island hours, through the sunset. 0.25.0 '
+     'has no day. With the clock held, the lights end as they began.'),
+]
+
+
+def older_runs(lines, rx, detail):
+    """Where the check said it: 'none', or how many runs and which (every fighter at every place, said so)."""
+    hit = [ln for ln in lines if re.search(rx, ln)]
+    if not hit:
+        return 'none'
+    if rx == r'^map: ':
+        return f'{len(hit)}: ' + ' and '.join('on the surface' if 'on the surface' in ln else 'under the ground' for ln in hit)
+    runs = []
+    for ln in hit:
+        m = re.match(r'(\w+) at (\w+): (.*)$', ln)
+        if not m:
+            runs.append(ln)
+            continue
+        d = detail(m.group(3)) if detail else ''
+        runs.append(f'{WHO.get(m.group(1), m.group(1))} at {WHERE.get(m.group(2), m.group(2))}' + (f' ({d})' if d else ''))
+    if not detail and len(runs) == len(WHO) * len(WHERE):
+        return f'{len(runs)}: every fighter at every place'
+    return f'{len(runs)}: ' + '; '.join(runs)
+
+
+def older_table():
+    first = (problems(checklog('smoke264')) or []) + (problems(checklog('combat264')) or [])
+    base = (problems(checklog('smoke250')) or []) + (problems(checklog('combat250')) or [])
+    amended = (problems(checklog('map264-amended')) or []) + (problems(checklog('combat264-amended')) or [])
+    rows = ['| What the check said | First run on 0.26.4 | The same check on 0.25.0 | On 0.23.0 (evidence 314, 315) | Why | '
+            'Amended, on 0.26.4 |', '|---|---|---|---|---|---|']
+    for what, rx, detail, why in OLDER_KINDS:
+        rows.append(f'| {what} | {older_runs(first, rx, detail)} | {older_runs(base, rx, detail)} | none | {why} | '
+                    f'{older_runs(amended, rx, detail)} |')
+    # (whatever no row above names, said as the check said it)
+    other = lambda ls: [ln for ln in ls if not any(re.search(k[1], ln) for k in OLDER_KINDS)]
+    if any(other(ls) for ls in (first, base, amended)):
+        say = lambda ls: '; '.join(other(ls)) or 'none'
+        rows.append(f'| Anything else | {say(first)} | {say(base)} | none | (see the logs) | {say(amended)} |')
+    return '\n'.join(rows)
+
+
+sub['OLDER_TABLE'] = older_table()
 
 dm = jsonl(os.path.join(RES11, 'devmap.log'))
 probs = next((x['problems'] for x in dm if 'problems' in x), None)

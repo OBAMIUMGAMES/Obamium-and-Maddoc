@@ -195,6 +195,35 @@ The logs and pictures:
 - **Developer map:** `production/qa/evidence/env-overhaul/devmap/`.
 - **Water:** `production/qa/evidence/env-overhaul/water/`.
 
+### What the older checks found
+
+The smoke check and the check of the moves and ultimates found problems on 0.26.4 that the in-game checks did not. To
+tell what the overhaul brought from what was there before it, both were run again, as they stood, on 0.25.0: the
+baseline's own build, from the same scripts (neither had changed since 0.25.0). Both had passed on 0.23.0, before the
+traversal.
+
+{{OLDER_TABLE}}
+
+{{OLDER_SUMMARY}}
+
+**The checks as amended for 0.26.4.** Nothing they judge was loosened: the moves, the samples and the limits are the
+same.
+
+- **The smoke check, the map:** the mark is held against where he stood while the map was open, not against where
+  he was two steps after it closed. The log gives both (`markOff`, `ranOnAfterClosing`).
+- **The combat check:** the island's clock is held for the check (`map.day.pause`, at 14.8 h). The enemies are put
+  down before him as he stood at the start of the run, and he is turned back to that way first. A frame passes after
+  they appear, for the fight to begin. The log gives the hour, and notes any enemy put down more than 2 m above or
+  below his feet.
+
+The logs are in `production/qa/evidence/env-overhaul/checks-264/`:
+
+- **The first runs:** `smoke264.txt` and `combat264.txt`.
+- **0.25.0:** `smoke250.txt` and `combat250.txt`.
+- **As amended:** `map264-amended.txt` and `map250-amended.txt` (the map section, on each build), and
+  `combat264-amended.txt`.
+- **The diagnostic runs:** `kini-nui-camera.txt` and its pictures, and `tunnel-enemies.txt`.
+
 ### Section 20's list, and what checks each item
 
 | Specification item | Checked by |

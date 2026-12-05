@@ -138,12 +138,16 @@ const fs = require('fs');
       const g = window.__game, G = g.G, map = G.map, p = G.player;
       if (to) g.travel(to);
       for (let i = 0; i < 3; i++) g.step(10);
-      const open = async () => { await g.openMap(); await new Promise((r) => setTimeout(r, 400)); const s = g.worldMap.state(); g.closeMap(); for (let i = 0; i < 2; i++) g.step(5); return s; };
+      // (`at`: where he stood while the map was open - frames are the harness's own, so nothing moves meanwhile. The
+      // mark is held against that. Since the traversal (0.25.0) he eases to a stop after a run, so he is no longer
+      // where the mark showed him two steps after the map has closed (`ranOnAfterClosing`), as he was while he
+      // stopped dead - which the check compared against until 0.26.4.)
+      const open = async () => { await g.openMap(); await new Promise((r) => setTimeout(r, 400)); const s = g.worldMap.state(); s.at = { x: p.pos.x, z: p.pos.z }; g.closeMap(); for (let i = 0; i < 2; i++) g.step(5); return s; };
       const a = await open();
       p.facing = move; for (let i = 0; i < 30; i++) g.step(10, { moveY: 1 });
       const b = await open();
       const inside = (s) => !!s.me && s.me.here && s.me.sx >= 0 && s.me.sy >= 0 && s.me.sx <= s.viewport.w && s.me.sy <= s.viewport.h;
-      return { layer: a.layer, markOnScreen: inside(a), placesDrawn: a.drawn.length, named: a.named.length, markIsAtTheFighter: !!b.me && Math.hypot(b.me.x - p.pos.x, b.me.z - p.pos.z) < 0.5, fighterWalked: a.me && b.me ? +Math.hypot(b.me.x - a.me.x, b.me.z - a.me.z).toFixed(1) : null, mode: G.mode };
+      return { layer: a.layer, markOnScreen: inside(a), placesDrawn: a.drawn.length, named: a.named.length, markIsAtTheFighter: !!b.me && Math.hypot(b.me.x - b.at.x, b.me.z - b.at.z) < 0.5, markOff: b.me ? +Math.hypot(b.me.x - b.at.x, b.me.z - b.at.z).toFixed(2) : null, ranOnAfterClosing: +Math.hypot(p.pos.x - b.at.x, p.pos.z - b.at.z).toFixed(2), fighterWalked: a.me && b.me ? +Math.hypot(b.me.x - a.me.x, b.me.z - a.me.z).toFixed(1) : null, mode: G.mode };
     }, { to, move });
     const sites = await page.evaluate(() => { const m = window.__game.G.map.world.meta.structures.sites; const o = m.find((q) => q.id === 'onu_koro'); return { onu: [o.at[0], o.at[1], o.floor] }; });
     const surface = await look('surface', 'ta_beach', Math.PI * 1.5);

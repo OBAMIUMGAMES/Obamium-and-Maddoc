@@ -11,6 +11,10 @@
 //   node tools/matanui/combatcheck.cjs [--fighters=toaku,tahu,dreadnought] [--places=beach,temple,plaza,tunnel] [--size=480x270] [--shots=dir]
 //
 // Observations, one block per run; a line beginning PROBLEM where something is wrong. Exit 1 if any.
+//
+// Since 0.26.4 the check holds the island's clock (its day runs by itself since 0.26.0), puts the enemies down before
+// him as he stood at the start of the run, and lets a frame pass before the first press (the fight's HUD and keys
+// come up once an enemy is within 24 m, since 0.25.0): see the notes at `face0`, `fresh` and `map.day.pause`.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -48,9 +52,13 @@ const fs = require('fs');
           plaza: () => ({ x: onu.at[0] + 2, z: onu.at[1] + 14, y: onu.floor + 0.1, facing: 1.2 }),
           tunnel: () => ({ x: gate.at[0] - 60, z: gate.at[1], y: onu.floor + 0.1, facing: -Math.PI / 2 }),
         }[place]();
+        // (the island's day runs by itself since 0.26.0, an hour every two minutes: the clock is held for the check, so
+        // "afterwards" sets the light against the light at the same hour - what a move or an ultimate left behind)
+        if (map.day) map.day.pause(true);
         if (at) g.travel(at);
         for (let i = 0; i < 12; i++) g.step(10);
-        const out = { place, start: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], cave: (ground.caveAt(p.pos.x, p.pos.z, p.pos.y) || {}).id || null, moves: {}, notes: [] };
+        const face0 = p.facing;
+        const out = { place, start: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], cave: (ground.caveAt(p.pos.x, p.pos.z, p.pos.y) || {}).id || null, hour: map.day ? +map.day.hour.toFixed(2) : null, moves: {}, notes: [] };
 
         // ---- what the island is ----
         const snap = () => ({
@@ -71,17 +79,32 @@ const fs = require('fs');
         };
 
         // ---- enemies that stand still, before him ----
+        // (before him as he stood at the start of the run, `face0`, and he is turned back to it: a dodge turns him, and
+        // in the tunnel it turned him to its wall - the enemies after it were put down beyond the wall, out of the fight)
         const put = (kind, a, d) => {
           g.spawnBohrok(kind);
           const e = G.enemies[G.enemies.length - 1];
           if (!e) return null;
-          const ang = p.facing + a, x = p.pos.x + Math.sin(ang) * d, z = p.pos.z + Math.cos(ang) * d, y = map.groundHeight(x, z, p.pos.y);
+          const ang = face0 + a, x = p.pos.x + Math.sin(ang) * d, z = p.pos.z + Math.cos(ang) * d, y = map.groundHeight(x, z, p.pos.y);
           e.pos.set(x, y, z); e.groundY = y; e.spawnY = y; e.facing = Math.atan2(p.pos.x - x, p.pos.z - z);
           e.passive = true; e.targetable = true; if (e.setState) e.setState('idle'); e.sync();
           return e;
         };
         const hpOf = (e) => (e.health ?? e.hp ?? 0);
-        const fresh = () => { for (const e of G.enemies) { e.alive = false; e.removed = true; if (e.root && e.root.parent) e.root.parent.remove(e.root); } G.enemies.length = 0; return [put('lehvak', 0, 3.2), put('tahnok', 0.5, 4.4), put('gahlok', -0.5, 4.4)].filter(Boolean); };
+        // (then one frame, for the fight to begin: since the traversal (0.25.0) the fight's HUD and keys are his once an
+        // enemy is within 24 m, and while he explores they are ignored (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"). In
+        // play enemies come that near before he can reach them; here they appear 3.2 m from him at once, and a press
+        // in that same frame was dropped - the first punch, and an ultimate after the fight's HUD had gone)
+        const fresh = () => {
+          for (const e of G.enemies) { e.alive = false; e.removed = true; if (e.root && e.root.parent) e.root.parent.remove(e.root); }
+          G.enemies.length = 0;
+          p.facing = face0;
+          const es = [put('lehvak', 0, 3.2), put('tahnok', 0.5, 4.4), put('gahlok', -0.5, 4.4)].filter(Boolean);
+          const off = es.filter((e) => Math.abs(e.pos.y - p.pos.y) > 2).length;
+          if (off) out.notes.push(`${off} of the enemies put down more than 2 m above or below his feet`);
+          g.step(1);
+          return es;
+        };
         const clip = {};
         const run = (frames, inp) => { g.step(1, inp); for (let i = 1; i < frames; i += 6) { g.step(6); const c = camIn(); if (c) clip[c] = (clip[c] || 0) + 1; } };
         const move = (name, inp, frames, prep) => {
@@ -146,8 +169,9 @@ const fs = require('fs');
         return out;
       }, { place });
       // ---- the verdict ----
-      console.log(`== ${fighter} at ${place}: starts ${JSON.stringify(r.start)}${r.cave ? ' in ' + r.cave : ''}`);
+      console.log(`== ${fighter} at ${place}: starts ${JSON.stringify(r.start)}${r.cave ? ' in ' + r.cave : ''}${r.hour !== null ? `, the island's clock held at ${r.hour} h` : ''}`);
       for (const [name, m] of Object.entries(r.moves)) console.log(`   ${name.padEnd(18)} ${JSON.stringify(m)}`);
+      for (const n of [...new Set(r.notes)]) console.log(`   note: ${n}`);
       console.log(`   camera during the moves: ${Object.keys(r.camera).length ? JSON.stringify(r.camera) : 'never in anything'}`);
       const diff = Object.keys(r.before).filter((k) => JSON.stringify(r.before[k]) !== JSON.stringify(r.after[k]) && k !== 'where');
       console.log(`   the island afterwards: ${diff.length ? diff.map((k) => `${k} ${JSON.stringify(r.before[k])} -> ${JSON.stringify(r.after[k])}`).join('; ') : 'as it was'}; he ends at ${JSON.stringify(r.end)}, ${r.standing ? 'standing on the ground' : 'NOT on the ground'}`);

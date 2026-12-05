@@ -169,7 +169,21 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 - **Result (18:12):** network 24/24 and the 0.25.0 list 20/20 for each of the three fighters; collision spec 6/6.
   Filed in `production/qa/evidence/env-overhaul/checks-264/` as `.txt` (the repository ignores `*.log`) with one
   contact sheet per fighter (cd93393 and the next commit).
-- **Then:** when integ13 ends, `bash $SP/file-checks264.sh` (copies every log as .txt, the sheets, the smoke
+- **integ13 result (18:43):** pop-in 13/13; smoke 2 PROBLEMs (map mark), combat 17 (12 x "a punch took nothing",
+  toaku tunnel "ultimate did not start", toaku temple camera "in something built" 3/322, 3 light changes).
+- **Classified (integ14, `$SP/integ14.sh`, logs `$SP/i14/`):** the same two scripts (unchanged since f18c533) on
+  0.25.0 (`$SP/base`): smoke250 the same 2 map problems; combat250 the same punch, tunnel-ultimate and temple-camera
+  problems; no light problems (no day there). Causes: map = he coasts 0.89 m after the map closes (traversal) and the
+  check read his position after; punch = enemies appear 3.2 m away the frame the punch is pressed, fight keys ignored
+  until an enemy is within 24 m (TRAVERSAL_SYSTEM.md "The two HUDs"); tunnel ultimate = a dodge turned him to the wall,
+  enemies put down beyond the wall (heights to be read from `$SP/diag/tunneldiag.log`), fight HUD gone; lights = the island's clock ran during the 26 min run.
+- **Checks amended (committed as work in progress; `assemble.py` stops on `TUNNEL_CAUSE`, `CAM_CAUSE` and `OLDER_SUMMARY` until the diagnostics are read):** smokecheck map compares the mark with where he stood while the map was
+  open (`markOff`, `ranOnAfterClosing`); combatcheck holds the clock (`map.day.pause`), puts enemies down along
+  `face0`, steps one frame in `fresh()`, prints the hour and notes. map264-amended and map250-amended: no problems.
+  `combat264-amended` (full run) in `$SP/i14/`. Next: the Kini-Nui camera diagnostic (`$SP/diag/make_camdiag.py`
+  builds `camdiag.cjs` from combatcheck; run `DIST=<repo>/dist SHOTS=$SP/diag/shots node $SP/diag/camdiag.cjs
+  --fighters=toaku --places=temple > $SP/diag/camdiag-temple.log`) once a browser is free.
+- **Then:** `bash $SP/file-checks264.sh` (copies every log as .txt, the sheets, the smoke
   pictures, the README from `$SP/checks264-README.md`); assemble the report (`python3
   production/env-overhaul/report-src/assemble.py . production/qa/evidence/env-overhaul/checks-264 $SP/i9 $SP/i10
   $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`: it names any failed check or PROBLEM); check no `{{` is
