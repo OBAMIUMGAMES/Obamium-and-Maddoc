@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
-  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach } from '../../../src/js/world/propsData.js';
+  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
+  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -418,4 +419,119 @@ test('a rock whose far level is heavy stops where its faces would shrink under a
   const t0 = new Float32Array(5), t1 = new Float32Array(5);
   fadeEdges(30, KIND.TREE, RULE, t0); fadeEdges(30, KIND.TREE, RULE, t1, 10);
   assert.deepEqual([...t1], [...t0], 'a tree ends with the far ring whatever the reach');
+});
+
+test('a merged block draws, from wherever the viewer stands, a run of its things holding every one that can show there', () => {
+  // (as built first, a block drew all of its things wherever the viewer stood: at the Ta-Wahi ground camera three in
+  //  five of the ring triangles sent were of things already gone, or not yet begun, at their distance)
+  // Arrange: things of many edges, in the order a block keeps them
+  const things = [];
+  for (let i = 0; i < 80; i++) { const ein = 60 + (i * 37) % 170; things.push({ ein, eout: ein + 12 + (i * 53) % 190 }); }
+  things.sort(byReach);
+  const { lim, minIn } = spanLimits(things.map((t) => t.ein), things.map((t) => t.eout), BAND, 1);
+  const half = (e) => fadeBand(e, BAND) / 2;
+  let cut = 0, all = 0;
+  for (let near = 0; near < 520; near += 7) for (const depth of [20, 90, 180]) {
+    // Act
+    const far = near + depth, [from, to] = drawSpan(lim, minIn, near, far);
+    // Assert: every thing that can show somewhere between the block's nearest point and its farthest is drawn ...
+    assert.ok(from >= 0 && from <= to && to <= things.length);
+    things.forEach((t, i) => {
+      const can = t.ein - half(t.ein) < far && t.eout + half(t.eout) > near;
+      if (can) assert.ok(i >= from && i < to, `a thing of ${t.ein}-${t.eout} m can show from ${near}-${far} m but is cut`);
+    });
+    // ... and what is cut from the end has gone before the nearest point
+    for (let i = to; i < things.length; i++) assert.ok(things[i].eout + half(things[i].eout) < near);
+    cut += things.length - (to - from); all += things.length;
+  }
+  assert.ok(cut > all * 0.3, `the runs cut ${cut} of ${all}: they should spare most of what cannot show`);
+  const empty = ([from, to]) => from === to;
+  assert.ok(empty(drawSpan(lim, minIn, 1000, 1100)), 'beyond everything: nothing');
+  assert.ok(empty(drawSpan(lim, minIn, 0, 10)), 'nearer than anything begins: nothing');
+});
+
+test('a block\'s nearest point and farthest corner from a viewer', () => {
+  // Arrange: blocks of two 64 m cells from (-128, -192)
+  const store = { x0: -128, z0: -192, cell: 64 };
+  // Act / Assert: inside, beside, and off a corner of block (1, 1) = x 0..128, z -64..64
+  assert.deepEqual(blockSpan(store, 2, 1, 1, 64, 0), [0, Math.hypot(64, 64)]);
+  assert.deepEqual(blockSpan(store, 2, 1, 1, -36, 0), [36, Math.hypot(164, 64)]);
+  const [n, f] = blockSpan(store, 2, 1, 1, 131, 68);
+  assert.ok(Math.abs(n - 5) < 1e-9 && Math.abs(f - Math.hypot(131, 132)) < 1e-9);
+});
+
+test('a rock whose coarsest level still looks whole at its size takes it up sooner; nothing else changes', () => {
+  // (a scanned boulder of 4 m was drawn at 245 faces to 220 m, where its 58-face level covers some 25 px: at the
+  //  Ta-Wahi ground camera the boulders' middle level was the largest single share of the props' triangles)
+  // Arrange: the third level hands over where the fourth's faces cover 12 px² each (960 px a radian): k m per m of span
+  const k = 960 / Math.sqrt(12 * 58);
+  const e = new Float32Array(5), e0 = new Float32Array(5);
+  // Act / Assert: a 4 m boulder hands over at 4k m, quantised; its earlier and later edges as before
+  fadeEdges(4, KIND.ROCK, RULE, e0);
+  fadeEdges(4, KIND.ROCK, RULE, e, RULE.reach, k);
+  assert.equal(e[2], Math.round(4 * k / RULE.unit) * RULE.unit);
+  assert.ok(e[2] < e0[2] && e[2] > e[1], `hands over at ${e[2]} m instead of ${e0[2]} m, after its middle level (${e[1]} m)`);
+  for (const r of [0, 1, 3, 4]) assert.equal(e[r], e0[r], `edge ${r} unchanged`);
+  // a small one never before its middle level ends; a cliff whose fourth level is heavy keeps the ring's edge
+  fadeEdges(1, KIND.ROCK, RULE, e, RULE.reach, k);
+  assert.equal(e[2], e[1], 'a 1 m stone goes from its middle level straight to its coarsest');
+  fadeEdges(20, KIND.ROCK, RULE, e, RULE.reach, 960 / Math.sqrt(12 * 196));
+  assert.equal(e[2], RULE.mid, 'a 20 m cliff');
+  // trees, bare trees and plants are not touched
+  for (const kind of [KIND.TREE, KIND.BARE, KIND.PLANT]) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, RULE, e0); fadeEdges(span, kind, RULE, e, RULE.reach, 1);
+    assert.deepEqual([...e], [...e0], `kind ${kind}, span ${span}`);
+  }
+  // and the edges still follow one another outward
+  for (const span of SPANS[KIND.ROCK]) {
+    fadeEdges(span, KIND.ROCK, RULE, e, RULE.reach, k);
+    for (let r = 1; r < 5; r++) assert.ok(e[r] >= e[r - 1], `span ${span}: edge ${r}`);
+  }
+});
+
+/** A rock-like part: a squashed UV sphere of `seg` x `seg / 2` quads, as parseKit gives a level's part. */
+function spherePart(seg) {
+  const pos = [], nrm = [], col = [], uv = [], cell = [], idx = [];
+  const rows = seg / 2;
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= seg; c++) {
+    const th = (r / rows) * Math.PI, ph = (c / seg) * 2 * Math.PI;
+    const nx = Math.sin(th) * Math.cos(ph), ny = Math.cos(th), nz = Math.sin(th) * Math.sin(ph);
+    pos.push(nx * 2, ny + 1, nz * 1.5); nrm.push(nx, ny, nz); col.push(120 + r, 110, 100, ny > 0.5 ? 200 : 0); uv.push(c / seg, r / rows); cell.push(3, 0.5);
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < seg; c++) {
+    const a = r * (seg + 1) + c, b = a + 1, d = a + seg + 1, e = d + 1;
+    if (r > 0) idx.push(a, d, b);
+    if (r < rows - 1) idx.push(b, d, e);
+  }
+  return { material: 'scan', position: new Float32Array(pos), normal: new Float32Array(nrm), color: new Uint8Array(col), uv: new Float32Array(uv), cell: new Float32Array(cell), index: new Uint16Array(idx) };
+}
+
+test('a rock\'s horizon level is its coarsest one clustered down to the faces asked for, whole and the same size', () => {
+  // (the scanned cliffs drew 195 faces each from 400 m to the horizon, a few dozen pixels across: at the Ko-Wahi
+  //  ground camera the horizon ring was the largest share of the frame)
+  // Arrange
+  const part = spherePart(24), before = part.index.length / 3;
+  // Act
+  const [low] = coarserLevel([part], 60);
+  // Assert: fewer faces, none degenerate or doubled, every index in range, the same attributes
+  const n = low.index.length / 3, verts = low.position.length / 3;
+  assert.ok(n > 12 && n <= 60, `${before} faces clustered to ${n}`);
+  const seen = new Set();
+  for (let t = 0; t < low.index.length; t += 3) {
+    const [a, b, c] = [low.index[t], low.index[t + 1], low.index[t + 2]];
+    assert.ok(a < verts && b < verts && c < verts && a !== b && b !== c && a !== c);
+    const key = [a, b, c].sort((x, y) => x - y).join(',');
+    assert.ok(!seen.has(key), 'a face twice'); seen.add(key);
+  }
+  assert.equal(low.material, 'scan');
+  assert.equal(low.color.length, verts * 4); assert.equal(low.normal.length, verts * 3); assert.equal(low.cell.length, verts * 2); assert.equal(low.uv.length, verts * 2);
+  for (let v = 0; v < verts; v++) assert.ok(Math.abs(Math.hypot(low.normal[v * 3], low.normal[v * 3 + 1], low.normal[v * 3 + 2]) - 1) < 1e-4);
+  assert.equal(low.cell[0], 3, 'its detail cell kept');
+  // the same size within a cell's shrink: each extent at least 70 % of the original's
+  const ext = (P) => [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return hi - lo; });
+  ext(low.position).forEach((e, k) => assert.ok(e >= 0.7 * ext(part.position)[k] && e <= ext(part.position)[k] + 1e-6, `extent ${k}: ${e.toFixed(2)}`));
+  // clustering by a given cell is deterministic
+  assert.deepEqual([...clusterLevel(part, 0.8).index], [...clusterLevel(part, 0.8).index]);
+  // a level already light enough is returned as it is
+  assert.equal(coarserLevel([part], 2000)[0], part);
 });

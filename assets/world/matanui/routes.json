@@ -93,7 +93,7 @@
    "ga": 10,
    "po": 14,
    "le": 16,
-   "ko": 2,
+   "ko": 12,
    "onu": 7,
    "kini": 4
   }
@@ -6892,6 +6892,7 @@
     "width": 6
    },
    "sequence": [
+    "vault ko_v03",
     "climb",
     "rest on the shelf",
     "climb",
@@ -9078,6 +9079,7 @@
     "width": 11
    },
    "sequence": [
+    "vault ko_v04",
     "climb",
     "shimmy along the ledge",
     "mantle"
@@ -11546,7 +11548,7 @@
    "id": "ko_v01",
    "region": "ko",
    "kind": "ridge",
-   "name": "Ko-Wahi low rock ridge",
+   "name": "Ko-Wahi low rocky ridge",
    "approach": "route ko_r05",
    "x": -608.321,
    "z": -355.644,
@@ -14541,6 +14543,506 @@
     },
     "by": "tools/matanui/routecheck.mjs"
    }
+  },
+  {
+   "id": "ko_v03",
+   "region": "ko",
+   "kind": "boulder",
+   "name": "Ko-Wahi snow-covered boulder",
+   "approach": "route ko_r03",
+   "x": -0.636,
+   "z": -411.148,
+   "yaw": 0.686,
+   "w": 2.67,
+   "d": 1.68,
+   "h": 1.6,
+   "base": 205.779,
+   "seed": 968554,
+   "chunk": {
+    "tile": [
+     15,
+     23
+    ],
+    "size": 96,
+    "cell": [
+     -1,
+     -2
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "leap",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v04",
+   "region": "ko",
+   "kind": "debris",
+   "name": "Ko-Wahi fallen alpine debris",
+   "approach": "route ko_r15",
+   "x": -539.345,
+   "z": 147.32,
+   "yaw": 3.823,
+   "w": 2.72,
+   "d": 1.37,
+   "h": 1.49,
+   "base": 244.119,
+   "seed": 982319,
+   "chunk": {
+    "tile": [
+     10,
+     29
+    ],
+    "size": 96,
+    "cell": [
+     -3,
+     0
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v05",
+   "region": "ko",
+   "kind": "boulder",
+   "name": "Ko-Wahi snow-covered boulder",
+   "approach": "near path ko_beach",
+   "x": -774,
+   "z": -534,
+   "yaw": -1.48,
+   "w": 2.45,
+   "d": 1.66,
+   "h": 1.53,
+   "base": 53.34,
+   "seed": 868441,
+   "chunk": {
+    "tile": [
+     7,
+     22
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -3
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v06",
+   "region": "ko",
+   "kind": "debris",
+   "name": "Ko-Wahi fallen alpine debris",
+   "approach": "near path ko_beach",
+   "x": -888,
+   "z": -528,
+   "yaw": 4.442,
+   "w": 2.85,
+   "d": 1.35,
+   "h": 1.57,
+   "base": 4.883,
+   "seed": 939166,
+   "chunk": {
+    "tile": [
+     6,
+     22
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -3
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v07",
+   "region": "ko",
+   "kind": "boulder",
+   "name": "Ko-Wahi snow-covered boulder",
+   "approach": "near path onu_ko",
+   "x": -894,
+   "z": -114,
+   "yaw": -1.419,
+   "w": 2.41,
+   "d": 1.55,
+   "h": 1.45,
+   "base": 142.926,
+   "seed": 260552,
+   "chunk": {
+    "tile": [
+     6,
+     26
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -1
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v08",
+   "region": "ko",
+   "kind": "boulder",
+   "name": "Ko-Wahi snow-covered boulder",
+   "approach": "near path onu_ko",
+   "x": -804,
+   "z": -114,
+   "yaw": 4.428,
+   "w": 2.99,
+   "d": 1.36,
+   "h": 1.58,
+   "base": 146.339,
+   "seed": 156156,
+   "chunk": {
+    "tile": [
+     7,
+     26
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -1
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v09",
+   "region": "ko",
+   "kind": "debris",
+   "name": "Ko-Wahi fallen alpine debris",
+   "approach": "near path onu_ko",
+   "x": -774,
+   "z": -84,
+   "yaw": 3.966,
+   "w": 3.14,
+   "d": 1.38,
+   "h": 1.6,
+   "base": 143.285,
+   "seed": 454487,
+   "chunk": {
+    "tile": [
+     7,
+     27
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -1
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v10",
+   "region": "ko",
+   "kind": "debris",
+   "name": "Ko-Wahi fallen alpine debris",
+   "approach": "near path onu_ko",
+   "x": -924,
+   "z": -66,
+   "yaw": 2.162,
+   "w": 2.9,
+   "d": 1.59,
+   "h": 1.54,
+   "base": 136.229,
+   "seed": 583135,
+   "chunk": {
+    "tile": [
+     6,
+     27
+    ],
+    "size": 96,
+    "cell": [
+     -4,
+     -1
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v11",
+   "region": "ko",
+   "kind": "boulder",
+   "name": "Ko-Wahi snow-covered boulder",
+   "approach": "near path ihu_pass",
+   "x": 246,
+   "z": -30,
+   "yaw": 0.212,
+   "w": 2.83,
+   "d": 1.36,
+   "h": 1.57,
+   "base": 104.47,
+   "seed": 356659,
+   "chunk": {
+    "tile": [
+     18,
+     27
+    ],
+    "size": 96,
+    "cell": [
+     0,
+     -1
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v12",
+   "region": "ko",
+   "kind": "ice",
+   "name": "Ko-Wahi ice block",
+   "approach": "near path ihu_pass",
+   "x": 204,
+   "z": 0,
+   "yaw": -0.747,
+   "w": 2.56,
+   "d": 1.34,
+   "h": 1.46,
+   "base": 116.634,
+   "seed": 143648,
+   "chunk": {
+    "tile": [
+     18,
+     28
+    ],
+    "size": 96,
+    "cell": [
+     0,
+     0
+    ]
+   },
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "front": "leap",
+      "back": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "front": "vault",
+      "back": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "front": "leap",
+      "back": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/routecheck.mjs"
+   }
   }
  ],
  "keepClear": [
@@ -15535,6 +16037,86 @@
    "yaw": -3.082,
    "w": 6.29,
    "d": 10.09
+  },
+  {
+   "id": "ko_v03",
+   "x": -0.636,
+   "z": -411.148,
+   "yaw": 0.686,
+   "w": 3.67,
+   "d": 10.68
+  },
+  {
+   "id": "ko_v04",
+   "x": -539.345,
+   "z": 147.32,
+   "yaw": 3.823,
+   "w": 3.72,
+   "d": 10.37
+  },
+  {
+   "id": "ko_v05",
+   "x": -774,
+   "z": -534,
+   "yaw": -1.48,
+   "w": 3.45,
+   "d": 10.66
+  },
+  {
+   "id": "ko_v06",
+   "x": -888,
+   "z": -528,
+   "yaw": 4.442,
+   "w": 3.85,
+   "d": 10.35
+  },
+  {
+   "id": "ko_v07",
+   "x": -894,
+   "z": -114,
+   "yaw": -1.419,
+   "w": 3.41,
+   "d": 10.55
+  },
+  {
+   "id": "ko_v08",
+   "x": -804,
+   "z": -114,
+   "yaw": 4.428,
+   "w": 3.99,
+   "d": 10.36
+  },
+  {
+   "id": "ko_v09",
+   "x": -774,
+   "z": -84,
+   "yaw": 3.966,
+   "w": 4.14,
+   "d": 10.38
+  },
+  {
+   "id": "ko_v10",
+   "x": -924,
+   "z": -66,
+   "yaw": 2.162,
+   "w": 3.9,
+   "d": 10.59
+  },
+  {
+   "id": "ko_v11",
+   "x": 246,
+   "z": -30,
+   "yaw": 0.212,
+   "w": 3.83,
+   "d": 10.36
+  },
+  {
+   "id": "ko_v12",
+   "x": 204,
+   "z": 0,
+   "yaw": -0.747,
+   "w": 3.56,
+   "d": 10.34
   }
  ]
 }

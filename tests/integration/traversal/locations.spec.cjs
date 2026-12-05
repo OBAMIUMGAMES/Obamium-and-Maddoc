@@ -47,6 +47,8 @@
 //                       the top at its mantle destination's height
 //   network-vault-<id>  every region's first vaultable obstacle (and one trunk): VAULT lit walking at it, carried over
 //                       it onto the ground beyond - from the side its validation found for this fighter
+//   network-lateral     lateral climbing on the widest tall route face: the stick held to the side moves him across
+//                       the face (the braced shimmy), at the same height, still climbing; then up onto its top
 //   network-debug       the debug view at a route: its climbing volume, anchors and the vault boxes near
 //
 // Each check prints one line: its name, what should happen, PASS or FAIL, its numbers. With --shots=DIR a picture of
@@ -109,8 +111,8 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
       },
       /**
        * Step up to `frames` frames with the stick pushed `stick` along heading `aim` (the camera behind it; omitted:
-       * as it is), the buttons of `press` down on the first frame; stop once `until` (an expression of s, the
-       * traversal's state, and p, the player) holds. Returns what was seen on the way.
+       * as it is) and `side` to the camera's right, the buttons of `press` down on the first frame; stop once `until`
+       * (an expression of s, the traversal's state, and p, the player) holds. Returns what was seen on the way.
        */
       run(o) {
         const until = o.until ? new Function('s', 'p', `return (${o.until});`) : null;
@@ -119,7 +121,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
         const seen = { lowest: s.pos.y, highest: s.pos.y, fastest: 0, hp0: s.hp, minHp: s.hp, inLava: 0, sink: 0, lavaSpeed: 0, weaponOut: false, engaged: false, stopped: false, heat: 0, x0: s.pos.x, z0: s.pos.z };
         while (i < frames) {
           if (o.aim !== undefined) G.camYaw = G.camYawTarget = o.aim + Math.PI;
-          const n = Math.min(chunk, frames - i), stick = { moveY: o.stick || 0 };
+          const n = Math.min(chunk, frames - i), stick = { moveY: o.stick || 0, moveX: o.side || 0 };
           g.step(n, i === 0 ? { ...stick, ...(o.press || {}) } : stick);
           i += n;
           s = g.trav.state;
@@ -645,6 +647,35 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     report(name, `${v.id} (${box.look}, ${f2(box.h)} m high, ${f2(box.d)} m deep): VAULT lit walking at it; carried over it onto the ground beyond`,
       ok && lit.stopped && go.stopped && land.stopped && past > box.d / 2 && Math.abs(land.state.pos.y - box.base) < 1.0,
       `VAULT ${lit.stopped ? 'lit' : 'never lit'}; ${land.state.plan}: ${trailOf(land)}; ${f2(past)} m past its middle at y ${f2(land.state.pos.y)} (its foot ${f2(box.base)})`);
+  }
+  if (want('network-lateral')) {
+    // the widest first-tier face at least 9 m tall (climbed from its foot by every fighter, never jumped to its ledge)
+    const wide = await page.evaluate(() => window.__game.trav.routes.faces.filter((f) => /_t1:face$/.test(f.id) && f.y1 - f.y0 >= 9)
+      .sort((a, b) => b.len - a.len || (b.y1 - b.y0) - (a.y1 - a.y0)).map((f) => f.route)[0] || null);
+    await fresh();
+    const ok = wide ? await tv.put(wide) : false;
+    const face = wide ? await tv.route('faces', `${wide}_t1:face`) : null;
+    const s0 = await tv.state();
+    const walk = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.climb' });
+    const up = await tv.run({ frames: 75, stick: 1, aim: s0.facing, press: { climb: true } });
+    const along = (st) => (face ? (st.pos.x - face.ax) * face.ux + (st.pos.z - face.az) * face.uz : 0);
+    const a0 = along(up.state), y0 = up.state.pos.y;
+    // across, toward its farther side: the stick to the camera's right moves him along heading (aim - 90 degrees)
+    const toB = face ? a0 < face.len / 2 : true;
+    const rightAlongU = face ? Math.sin(s0.facing - Math.PI / 2) * face.ux + Math.cos(s0.facing - Math.PI / 2) * face.uz : 1;
+    const side = (toB ? 1 : -1) * Math.sign(rightAlongU || 1);
+    await shot('network-lateral', 'start');
+    const cross = await tv.run({ frames: 75, side, aim: s0.facing });
+    await shot('network-lateral', 'across');
+    const cross2 = await tv.run({ frames: 75, side, aim: s0.facing });
+    const moved = (along(cross2.state) - a0) * (toB ? 1 : -1), rise = cross2.state.pos.y - y0;
+    const held = cross.state.mode === 'climb' && cross2.state.mode === 'climb' && Math.min(cross.lowest, cross2.lowest) > y0 - 0.6;
+    await shot('network-lateral', 'moved');
+    const top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
+    const last = wide ? await tv.route('ledges', `${wide}_t1:ledge`) : null;
+    report('network-lateral', `lateral climbing on ${wide} (its ${f2(face && face.len)} m wide face): the stick to the side moves him across it at the same height, still climbing; then up onto its top`,
+      ok && !!face && !!last && walk.stopped && up.state.mode === 'climb' && held && moved >= 1.0 && Math.abs(rise) < 0.6 && top.stopped && top.state.trail.includes('mantle') && Math.abs(top.state.pos.y - last.y) < ON_TOP && !cross2.weaponOut,
+      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${up.state.mode} at ${f2(y0 - s0.pos.y)} m up, ${f2(a0)} m along; ${f2(moved)} m across toward ${toB ? 'b' : 'a'} in ${f2((cross.frames + cross2.frames) / 60)} s, height ${rise >= 0 ? '+' : ''}${f2(rise)} m, ${cross2.state.mode}; ${trailOf(top)} to y ${f2(top.state.pos.y)} (its ledge ${f2(last && last.y)})`);
   }
   if (want('network-debug') && shots && sampleRoutes.length) {
     const r = sampleRoutes.find((q) => q.tiers > 1) || sampleRoutes[0];

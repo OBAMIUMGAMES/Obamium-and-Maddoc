@@ -22,7 +22,9 @@
 //              climbs is kept, its validation recorded from that check;
 //   5 VAULTS   places natural obstacles of each region's kind (VAULT_KINDS) on the approach to routes (a vault, then a
 //              climb) and beside the travel paths - never on them - where the ground is level on both sides; each tried
-//              by every fighter from both sides, kept only when every fighter gets over it.
+//              by every fighter from both sides, kept only when every fighter gets over it. A region whose ground leaves
+//              it short (SPARSE: Ko-Wahi) gets a last pass of its own - further from the paths, rock part-buried in
+//              uneven ground - after every other, on its own random sequence, so no other region's placement changes.
 //
 // Writes assets/world/matanui/routes.json and rewrites the registry tables of ROUTES.md from it (routesdoc.mjs);
 // --dry: prints only. It runs after the island's other steps (06_scatter, 08, 04, 03 and walkcheck): whenever the props
@@ -71,6 +73,17 @@ const VAULT_SIZE = {
   boulder: { h: [1.1, 1.5], d: [1.3, 1.7], w: [2.4, 3.2] }, ridge: { h: [1.0, 1.35], d: [0.9, 1.4], w: [3.4, 5.2] }, ice: { h: [1.0, 1.4], d: [1.2, 1.6], w: [2.5, 3.4] },
   debris: { h: [1.0, 1.35], d: [1.2, 1.6], w: [2.6, 3.6] },
 };
+/**
+ * The last pass for regions whose steep, broken ground leaves the first passes few vaults (spec 13 names Ko-Wahi's: low
+ * rocky ridges, fallen alpine debris, snow-covered obstacles). Its kinds, in turn; `uneven` m of ground allowed under
+ * one (the rock part-buried where the ground rises); its top `vis` m over the highest ground under it, and from every
+ * place it is approached or landed on between `lowest` and `tallest` m over the ground there (within every fighter's
+ * vault: over his step, under Super Tahu's 1.65 m); `sideSteep` the steepest those places may be; looked for `reach` m
+ * from the travel paths, every `step` cells of the height field, where the ground is no steeper than `flat`; `turn`:
+ * where it does not fit along the slope's contour, tried lying down the slope too (met by a walker crossing it).
+ * Each one still tried by every fighter from both sides.
+ */
+const SPARSE = { ko: { kinds: ['ridge', 'debris', 'boulder', 'ice'], uneven: 0.8, vis: [0.8, 1.0], lowest: 0.75, tallest: 1.6, sideSteep: 0.55, reach: [6, 90], step: 2, flat: 0.32, turn: true } };
 const REGION_NAME = { ta: 'Ta-Wahi', ga: 'Ga-Wahi', po: 'Po-Wahi', le: 'Le-Wahi', ko: 'Ko-Wahi', onu: 'Onu-Wahi', kini: 'Kini-Nui' };
 const PURPOSE_NAME = { overlook: 'overlook', waterview: 'overlook above the water', shortcut: 'shortcut', plateau: 'way up to a plateau', ascent: 'mountain ascent', canyon: 'canyon wall', kini: 'temple approach' };
 const deg = Math.PI / 180;
@@ -599,7 +612,7 @@ const vstats = {};
 const vreject = (why) => { vstats[why] = (vstats[why] || 0) + 1; return null; };
 
 /** A vaultable obstacle of `kind` at (x, z) turned to `yaw` (its long side along u), or null when the place is wrong. */
-function fitVault(kind, x, z, yaw, r) {
+function fitVault(kind, x, z, yaw, r, relax = null) {
   const S = VAULT_SIZE[kind];
   const h = between(r, S.h[0], S.h[1]), w = between(r, S.w[0], S.w[1]);
   const d = S.d ? between(r, S.d[0], S.d[1]) : h;              // (a trunk is as deep as it is high: round)
@@ -609,13 +622,16 @@ function fitVault(kind, x, z, yaw, r) {
     const hh = F.height(x + ux * a + nx * t, z + uz * a + nz * t);
     lo = Math.min(lo, hh); hi = Math.max(hi, hh);
   }
-  if (hi - lo > 0.55) return vreject('uneven under it');
+  if (hi - lo > (relax ? relax.uneven : 0.55)) return vreject('uneven under it');
+  // (SPARSE: part-buried - its top a little over the highest ground under it, never too tall over the lowest)
+  const top = relax ? Math.max(lo + h, hi + between(r, relax.vis[0], relax.vis[1])) : lo + h;
+  if (relax && top - lo > relax.tallest) return vreject('too tall over its foot');
   // level ground on both sides, where it is approached and where it is landed on (never higher than its foot by more
   // than a little: its height over the feet stays in every fighter's range)
   for (const s of [-1, 1]) for (let t = d / 2 + 0.5; t <= d / 2 + 2.6; t += 0.7) for (const a of [-w / 4, 0, w / 4]) {
     const px = x + ux * a + nx * t * s, pz = z + uz * a + nz * t * s, hh = F.height(px, pz);
-    if (hh < lo - 0.9 || hh > lo + 0.45) return vreject('sides not level');
-    if (F.steepness(px, pz, 1.5) > 0.42) return vreject('sides steep');
+    if (relax ? top - hh < relax.lowest || top - hh > relax.tallest : hh < lo - 0.9 || hh > lo + 0.45) return vreject('sides not level');
+    if (F.steepness(px, pz, 1.5) > (relax ? relax.sideSteep : 0.42)) return vreject('sides steep');
   }
   if (keptOut(x, z, Math.hypot(w, d) / 2 + 2)) return vreject('kept out');
   if (wetNear(x, z, 12)) return vreject('water or lava');
@@ -625,25 +641,31 @@ function fitVault(kind, x, z, yaw, r) {
     for (const b of rt.blocks) if (Math.hypot(b.x - x, b.z - z) < Math.hypot(b.w, b.d) / 2 + Math.hypot(w, d) / 2 + 6) return vreject('a route');
   }
   if (vaults.some((v) => Math.hypot(v.x - x, v.z - z) < VAULT_SPACING)) return vreject('spacing');
-  return { x, z, yaw, w, d, h, base: lo };
+  return { x, z, yaw, w, d, h: relax ? top - lo : h, base: lo };
 }
 
 const VAULT_NAME = { log: 'fallen trunk', driftwood: 'driftwood trunk', root: 'exposed roots', boulder: 'low boulder', ridge: 'low rock ridge', ice: 'ice block', debris: 'mining debris' };
-function tryVault(region, x, z, yaw, approach) {
+/** A kind's name where a region's differs (Ko-Wahi's rock lies under snow; its debris fell from the peaks). */
+const VAULT_NAME_IN = { ko: { boulder: 'snow-covered boulder', ridge: 'low rocky ridge', debris: 'fallen alpine debris' } };
+/** Place a vault of the region's kinds near (x, z) if one fits and every fighter gets over it (`relax`: a SPARSE pass). */
+function tryVault(region, x, z, yaw, approach, relax = null) {
   if (!VAULT_BUDGET[region] || vcount[region] >= VAULT_BUDGET[region]) return null;
   if (vaults.some((v) => Math.hypot(v.x - x, v.z - z) < VAULT_SPACING)) return null;
-  const kinds = VAULT_KINDS[region];
+  const kinds = relax ? relax.kinds : VAULT_KINDS[region];
   const r = rng(Math.floor(x * 131 + z * 71 + SEED));
   // (lying along the slope's contour, as a fallen trunk or a ledge of rock does: its long side level)
   F.gradient(x, z, g, 1.5);
   if (Math.hypot(g.x, g.z) > 0.03) yaw = Math.atan2(g.x, g.z) + (r() - 0.5) * 0.3;
   // the region's kind due next, else the others (a shorter one fits where a long trunk does not)
   let V = null, kind = null;
-  for (let k = 0; k < kinds.length && !V; k++) { kind = kinds[(kindTurn[region] + k) % kinds.length]; V = fitVault(kind, x, z, yaw, r); }
+  for (const yw of relax && relax.turn ? [yaw, yaw + Math.PI / 2] : [yaw]) {
+    for (let k = 0; k < kinds.length && !V; k++) { kind = kinds[(kindTurn[region] + k) % kinds.length]; V = fitVault(kind, x, z, yw, r, relax); }
+    if (V) break;
+  }
   if (!V) return null;
   const id = `${region}_v${String(vcount[region] + 1).padStart(2, '0')}`;
   const e = {
-    id, region, kind, name: `${REGION_NAME[region]} ${VAULT_NAME[kind]}`, approach,
+    id, region, kind, name: `${REGION_NAME[region]} ${(VAULT_NAME_IN[region] || {})[kind] || VAULT_NAME[kind]}`, approach,
     x: round3(V.x), z: round3(V.z), yaw: round3(V.yaw), w: round2(V.w), d: round2(V.d), h: round2(V.h), base: round3(V.base), seed: Math.floor(r() * 1e6),
     chunk: { tile: [Math.floor((V.x - tiles.x0) / TILE), Math.floor((V.z - tiles.z0) / TILE)], size: TILE, cell: [Math.floor(V.x / CONFIG.traversal.network.chunk), Math.floor(V.z / CONFIG.traversal.network.chunk)] },
   };
@@ -701,6 +723,27 @@ for (let k = 6; k < G.nz - 6; k += 4) for (let i = 6; i < G.nx - 6; i += 4) {
   if (p.d < 6 || p.d > 40) continue;
   tryVault(region, x, z, rand() * Math.PI, `near path ${p.id}`);
 }
+// and where a region's ground still leaves it short (SPARSE): its routes' approaches, then further from the paths, with
+// part-buried rock - last, on a random sequence of its own, so that nothing placed before it changes
+Object.keys(SPARSE).forEach((region, n) => {
+  const relax = SPARSE[region], rr = rng(SEED + 7919 * (n + 1));
+  for (const rt of routes) {
+    if (rt.region !== region || vcount[region] >= VAULT_BUDGET[region] || String(rt.sequence[0]).startsWith('vault')) continue;
+    const nv = [Math.sin(rt.yaw), Math.cos(rt.yaw)];
+    for (const [dist, turn] of [[11, 0], [14, 0], [17, 0], [13, 0.5], [13, -0.5], [18, 0.4], [18, -0.4]]) {
+      const x = rt.at[0] + (nv[0] * Math.cos(turn) + nv[1] * Math.sin(turn)) * dist, z = rt.at[2] + (nv[1] * Math.cos(turn) - nv[0] * Math.sin(turn)) * dist;
+      const v = tryVault(region, x, z, rt.yaw + (rr() - 0.5) * 0.5, `route ${rt.id}`, relax);
+      if (v) { rt.sequence = [`vault ${v.id}`, ...rt.sequence]; break; }
+    }
+  }
+  for (let k = 6; k < G.nz - 6 && vcount[region] < VAULT_BUDGET[region]; k += relax.step) for (let i = 6; i < G.nx - 6; i += relax.step) {
+    const x = G.x0 + i * G.cell, z = G.z0 + k * G.cell;
+    if (regionOf(x, z) !== region || F.height(x, z) < 1 || F.steepness(x, z, 3) > relax.flat) continue;
+    const p = nearestPath(x, z, relax.reach[1] + 2);
+    if (p.d < relax.reach[0] || p.d > relax.reach[1]) continue;
+    if (tryVault(region, x, z, rr() * Math.PI, `near path ${p.id}`, relax) && vcount[region] >= VAULT_BUDGET[region]) break;
+  }
+});
 console.log(`vaults: ${vaults.length} (${Object.entries(vcount).map(([r, n]) => `${r} ${n}`).join(', ')}); rejected: ${Object.entries(vstats).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 
 // ================================================================= the registry

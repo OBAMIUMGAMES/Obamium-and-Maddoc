@@ -30,6 +30,11 @@
  *           Every merged vertex carries its thing's foot and its two edges, so a thing fades as one.
  *   building  The rings build the blocks they lack nearest first, toward where the viewer is heading (his velocity
  *           `fade.lead` s on), for up to `fade.buildMs` ms a frame; a block is kept until `keep` x its ring's reach.
+ *   cutting A block keeps its things farthest-ending first. Every frame its draw range is cut to the run of them
+ *           that can show from where the camera stands (cutBlocks, propsData.js drawSpan), and a block with none is
+ *           not drawn. A thing still sent while wholly out of its window (an instance too) has its vertices put
+ *           outside the view by the shader (FADE_GONE): the GPU clips it instead of shading it only to throw every
+ *           pixel away.
  *   solid   Trunks and rocks stop bodies: obstacles are added to the ground rules for the cells around the
  *           viewer, once.
  *
@@ -48,7 +53,8 @@
  * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, hullAt, seatOf, farReach } from './propsData.js';
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, hullAt, seatOf, farReach,
+  byReach, spanLimits, drawSpan, blockSpan, coarserLevel } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
@@ -63,6 +69,16 @@ float mnFadeT(float d, float e) {
   float w = clamp(e * uBand.x, uBand.y, uBand.z);
   return clamp((d - e + 0.5 * w) / w, 0.0, 1.0);
 }`;
+/**
+ * Whether a thing is wholly out of its window at distance d (its edges ein, eout; ein < 0: none), with a metre to
+ * spare: its vertices are put outside the view, so that the GPU clips its triangles instead of shading every pixel
+ * of it only to throw each away (FADE_DISCARD). The metre covers the merged rings' feet, kept in quarter metres off
+ * each vertex: every vertex of a thing agrees.
+ */
+const FADE_GONE = /* glsl */`
+bool mnGone(float d, float ein, float eout) {
+  return (ein >= 0.0 && mnFadeT(d + 1.0, ein) <= 0.0) || mnFadeT(d - 1.0, eout) >= 1.0;
+}`;
 const FADE_DISCARD = /* glsl */`
 {
   float mnN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -76,6 +92,7 @@ attribute vec2 aFade;        // per instance: its level's inner and outer edge, 
 uniform float uTime;
 varying vec2 vFade;
 ${FADE_T}
+${FADE_GONE}
 varying vec4 vCol;
 varying vec4 vLook;
 varying vec3 vObj;
@@ -105,6 +122,10 @@ vWXZ = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;
   float mnD = length(instanceMatrix[3].xz - uEye.xz);   // (by its foot: the whole instance fades as one)
   vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
 }
+`;
+// (an instance wholly out of its level's window: clipped, not drawn and thrown away pixel by pixel)
+const GONE_INSTANCE = /* glsl */`
+if (mnGone(length(instanceMatrix[3].xz - uEye.xz), aFade.x, aFade.y)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 `;
 const FRAG_PARS = /* glsl */`
 uniform mediump sampler2DArray tLayers;
@@ -225,7 +246,8 @@ function propMaterial(kind, U, layerCount) {
     const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n`;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${def}uniform float uSway;\n${VERT_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`)
@@ -233,7 +255,7 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-6-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-7-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -248,7 +270,7 @@ function propDepthMaterial(kind, U) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTime: U.uTime, uSway: U.uSway, uBand: U.uBand, uEye: U.uEye });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec4 aCol;\nattribute vec2 aFade;\nuniform float uTime, uSway;\nvarying vec2 vFade;\n${FADE_T}`)
+      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec4 aCol;\nattribute vec2 aFade;\nuniform float uTime, uSway;\nvarying vec2 vFade;\n${FADE_T}\n${FADE_GONE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #if defined(MN_LEAF) || defined(MN_CARD)
         {
@@ -259,12 +281,13 @@ function propDepthMaterial(kind, U) {
         {
           float mnD = length(instanceMatrix[3].xz - uEye.xz);
           vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
-        }`);
+        }`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vFade;')
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-depth-4-${kind}`;
+  mat.customProgramCacheKey = () => `matanui-prop-depth-5-${kind}`;
   return mat;
 }
 
@@ -277,7 +300,7 @@ function propDepthMaterial(kind, U) {
  * ring's two edges for it (`aThing.zw`, in `unit` m): the whole thing fades in and out together, by the same rule as
  * the instances.
  */
-function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false) {
+function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: card ? THREE.DoubleSide : side });
   if (card) { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; }
   const u = { uUnit: { value: unit } };
@@ -293,11 +316,13 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false) {
         ${HORIZON_GLSL}
         varying vec2 vFade;
         varying vec3 vLit;
-        ${FADE_T}`)
+        ${FADE_T}
+        ${FADE_GONE}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         {
           float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - uEye.xz);
           vFade = vec2(mnFadeT(mnD, aThing.z * uUnit), mnFadeT(mnD, aThing.w * uUnit));
+          ${gone ? 'if (mnGone(mnD, aThing.z * uUnit, aThing.w * uUnit)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);' : ''}
           vec3 mnW = (modelMatrix * vec4(transformed, 1.0)).xyz, mnN = normalize(mat3(modelMatrix) * normal);
           float mnS = color.a * mnSky(mnW.xz);
           float mnL = max(dot(mnN, uLDir), 0.0) * uSunComp * (mnS + (1.0 - mnS) * uFill);
@@ -315,7 +340,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false) {
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-5-${side}-${card}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-6-${side}-${card}-${gone}`;
   return mat;
 }
 
@@ -413,7 +438,7 @@ export function createProps(o) {
   const stoneLayer = stoneNames ? stoneNames.map(layerOf) : cfg.stoneOf.map(layerOf);
   const cellsFor = (m) => Math.ceil(m / store.cell);
   const E = new Float32Array(5);                                    // (scratch: one thing's edges)
-  const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out, m.goneK);
+  const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out, m.goneK, m.midK);
   // how far out an instance of a level can be wanted: its outer edge, the half band past it, the refresh to spare
   const spare = (e) => e + fadeBand(e, band) / 2 + cfg.refresh;
 
@@ -444,9 +469,12 @@ export function createProps(o) {
     const kind = kindOf(m), span = ext.span;
     // how far it is worth drawing (m per m of span): as far as its coarsest level's faces still cover a few pixels each
     const coarsest = src.lods[3] || src.lods[2] || src.lods[0];
-    const goneK = farReach(cfg.reach, coarsest.reduce((t, part) => t + part.index.length / 3, 0), cfg.farFaces);
+    const coarseTris = coarsest.reduce((t, part) => t + part.index.length / 3, 0);
+    const goneK = farReach(cfg.reach, coarseTris, cfg.farFaces);
+    // ... and (a rock) from how far that level already looks whole: its faces `midFaces` px² each (propsData fadeEdges)
+    const midK = cfg.midFaces ? farReach(Infinity, coarseTris, [cfg.farFaces[0], cfg.midFaces]) : Infinity;
     // how many each level can ever hold of it: the most found anywhere within its widest instance's reach
-    const widest = fadeEdges(span * m.scale[1], kind, rule, new Float32Array(5), goneK);
+    const widest = fadeEdges(span * m.scale[1], kind, rule, new Float32Array(5), goneK, midK);
     const caps = [widest[0] > 0 ? mostWithin(store, index, cellsFor(spare(widest[0]))) : 0, widest[1] > widest[0] ? mostWithin(store, index, cellsFor(spare(widest[1]))) : 0];
     const levels = [0, 1].map((lod) => (caps[lod] ? (src.lods[lod] || src.lods[0]) : []).map((part) => {
       const kindOfPart = KINDS.includes(part.material) ? part.material : 'paint';
@@ -486,29 +514,40 @@ export function createProps(o) {
         cn++;
       }
     }
+    // the horizon's own level of a rock: its fourth clustered down to about `horizonFaces[0]` faces (propsData
+    // coarserLevel), drawn on the instances small enough for those faces to cover no more than `horizonFaces[1]` px²
+    // each where the horizon begins (`far[0]`), on the screen of farFaces; a bigger one keeps its fourth there
+    let low = null, horizonMost = 0;
+    if (kind === KIND.ROCK && cfg.horizonFaces && src.lods[3]) {
+      const parts = coarserLevel(src.lods[3], cfg.horizonFaces[0]);
+      if (parts !== src.lods[3]) {
+        low = parts;
+        horizonMost = Math.sqrt(cfg.horizonFaces[1] * parts.reduce((t, part) => t + part.index.length / 3, 0)) * cfg.far[0] / (cfg.farFaces[0] * span);
+      }
+    }
     // the coarse levels, merged into the rings: an open leaf or painted part is merged with its back faces too
-    const coarse = [src.lods[2] || null, src.lods[3] || null].map((parts) => parts && parts.map((part) => ({
+    const coarse = [src.lods[2] || null, src.lods[3] || null, low].map((parts) => parts && parts.map((part) => ({
       part, kind: KINDS.includes(part.material) ? part.material : 'paint',
       twoSided: (part.material === 'leaf' || part.material === 'paint') && openEdges(part) > 0,
     })));
     // (the flora kit's crowns: their cards take their colour from the atlas. A plant or a log closes no sky: no crown)
     const own = m.crownRGB && m.crown > 0 ? m.crownRGB.map(srgbToLinear) : null;
-    return { def: m, kind, levels, coarse, top: ext.top, reach: ext.reach, span, goneK, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
+    return { def: m, kind, levels, coarse, horizonMost, top: ext.top, reach: ext.reach, span, goneK, midK, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
   });
   // the near ring's radius: the furthest any instance can be wanted
   const nearMost = Math.max(0, ...models.map((m) => {
     if (!m) return 0;
-    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK);
+    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK, m.midK);
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
   // ... and a small plant's: the cells beyond it are read without their plants (propsData.js forEachNear)
   const plantMost = Math.max(0, ...models.map((m) => {
     if (!m || m.kind !== KIND.PLANT) return 0;
-    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK);
+    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK, m.midK);
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
 
-  const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, built: 0, buildMs: 0, lead: 0 };
+  const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, ringDrawn: 0, built: 0, buildMs: 0, lead: 0 };
 
   /** The look of instance i: [texture layer, the layer whose mean colour caps a stone (a plant: its hue), shade] for a part of `kind`. */
   const lookOf = (i, kind, barkLayer, out) => {
@@ -628,7 +667,8 @@ export function createProps(o) {
    * edges in `unit` m.
    */
   function mergeThing(B0, p, m, s, level, rep, unit, BC = B0) {
-    const parts = m.coarse[level] || m.coarse[0];
+    // (the horizon's level on an instance small enough for it; else, or a model without it, the next finer level)
+    const parts = (level === 2 && s <= m.horizonMost ? m.coarse[2] : null) || m.coarse[Math.min(level, 1)] || m.coarse[0];
     if (!parts) return 0;
     const e = edgesOf(m, s);
     const ein = Math.round(e[rep - 1] / unit), eout = Math.round(e[rep] / unit);
@@ -705,7 +745,8 @@ export function createProps(o) {
   /**
    * A ring of merged blocks.
    * @param {number} rep the representation it draws (2: mid, 3: far, 4: the horizon's rocks)
-   * @param {number} level which of a model's coarse levels it is made of (0: the kits' third, 1: their fourth)
+   * @param {number} level which of a model's coarse levels it is made of (0: the kits' third, 1: their fourth, 2: a
+   *   rock's horizon level where its instance is small enough, mergeThing)
    * @param {number} B cells along a block's side
    * @param {number} reach how far from the camera blocks are built, m
    * @param {number} [inner] where the ring begins, m (no block is built nearer)
@@ -715,21 +756,43 @@ export function createProps(o) {
     const build = (bx, bz) => {
       const buf = makeBuffers(), cards = cardMaterial ? makeBuffers() : buf;
       let tris = 0;
-      if (sheet) buildSheet(bx, bz, B, buf, unit);
+      // its things, farthest-ending first (byReach), with their edges in the ring as the shader has them: what the
+      // block cannot show from where the viewer stands is then a head and a tail of its index buffer (cutBlocks)
+      const things = [];
       eachIn(bx, bz, B, (p, m, inside) => {
         if (!inside) return;
-        if (hasRep(edgesOf(m, store.size(p)), rep)) tris += mergeThing(buf, p, m, store.size(p), level, rep, unit, cards);
+        const s = store.size(p), e = edgesOf(m, s);
+        if (hasRep(e, rep)) things.push({ p, m, s, ein: Math.round(e[rep - 1] / unit) * unit, eout: Math.round(e[rep] / unit) * unit });
       }, 0, rep <= 2);                                               // (a plant is drawn no further than the mid ring)
+      things.sort(byReach);
+      const n = things.length + (sheet ? 1 : 0);
+      const ein = new Float32Array(n), eout = new Float32Array(n), at = new Uint32Array(n + 1), atCards = cards !== buf ? new Uint32Array(n + 1) : at;
+      let j = 0;
+      if (sheet) {                                                   // (the sheet first: it reaches the horizon)
+        buildSheet(bx, bz, B, buf, unit);
+        ein[0] = Math.round(cfg.far[0] / unit) * unit; eout[0] = Math.round(cfg.far[1] / unit) * unit;
+        j = 1; at[1] = buf.idx.length;
+      }
+      for (const t of things) {
+        tris += mergeThing(buf, t.p, t.m, t.s, level, rep, unit, cards);
+        ein[j] = t.ein; eout[j] = t.eout; j++;
+        at[j] = buf.idx.length; if (atCards !== at) atCards[j] = cards.idx.length;
+      }
       const plain = blockMesh(buf, material, `${name}:${bx}:${bz}`);
       const leaves = cards !== buf ? blockMesh(cards, cardMaterial, `${name}:${bx}:${bz}:cards`) : null;
-      if (!leaves) return plain;
-      if (!plain) return leaves;
+      if (!plain && !leaves) return null;
+      if (plain) plain.mesh.userData.at = at;
+      if (leaves) leaves.mesh.userData.at = atCards;
+      const { lim, minIn } = spanLimits(ein, eout, band, 1);
+      const cut = { lim, minIn, meshes: [plain, leaves].filter(Boolean).map((b) => b.mesh) };
+      if (!leaves) return { mesh: plain.mesh, tris: plain.tris, ...cut };
+      if (!plain) return { mesh: leaves.mesh, tris: leaves.tris, ...cut };
       // (both: one object for the ring to add and drop)
       const both = new THREE.Group();
       both.name = `${name}:${bx}:${bz}`;
       both.add(plain.mesh, leaves.mesh);
       both.matrixAutoUpdate = false;
-      return { mesh: both, tris: plain.tris + leaves.tris };
+      return { mesh: both, tris: plain.tris + leaves.tris, ...cut };
     };
     const drop = (obj) => obj.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
     return {
@@ -828,10 +891,35 @@ export function createProps(o) {
 
   const [farTo, horizonTo] = cfg.far;
   const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, L, F.unit), F.unit, 0, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
-  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, cfg.mid, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
+  // (it begins where the first fourth level can begin: a rock's, as soon as its middle level ends, with midFaces)
+  const farInner = cfg.midFaces ? Math.min(cfg.mid, cfg.detail.near[1]) : cfg.mid;
+  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
   // (the sheet is seen from under its edge too; the horizon's rocks share its blocks)
-  const horizon = makeRing('horizon', 4, 1, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide), F.unit * 4, farTo, true);
+  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false), F.unit * 4, farTo, true);
   const rings = [mid, far, horizon];
+
+  // ---- each block draws only the run of its things that can show from where the viewer stands ----
+  const spanAt = [0, 0], run = [0, 0];
+  /**
+   * Cut every built block's draw range to its things that can show from (x, z) (drawSpan: those gone before the
+   * block's nearest point, and those not begun by its farthest corner, are left out); a block with none is not drawn
+   * at all. What is left out is what the shaders would have thrown away pixel by pixel.
+   */
+  function cutBlocks(x, z) {
+    let drawn = 0;
+    for (const ring of rings) for (const [key, b] of ring.blocks) {
+      if (!b) continue;
+      blockSpan(store, ring.B, key % 4096, Math.floor(key / 4096), x, z, spanAt);
+      drawSpan(b.lim, b.minIn, spanAt[0], spanAt[1], run);
+      for (const mesh of b.meshes) {
+        const at = mesh.userData.at, from = at[run[0]], to = at[run[1]];
+        mesh.geometry.setDrawRange(from, to - from);
+        mesh.visible = to > from;
+        drawn += (to - from) / 3;
+      }
+    }
+    stats.ringDrawn = drawn;
+  }
 
   // ---- solid: trunks and rocks as obstacles, cell by cell as the viewer comes near ----
   const solid = new Uint8Array(store.cols * store.rows);
@@ -912,6 +1000,7 @@ export function createProps(o) {
       camera.getWorldDirection(dir);
       eye.x = camera.position.x; eye.z = camera.position.z; eye.seen = true;
       U.uEye.value.copy(camera.position);
+      cutBlocks(eye.x, eye.z);
       const moved = Math.hypot(eye.x - last.x, eye.z - last.z) > cfg.refresh || sz.dot(lastLight) < LIGHT_TURN;
       // how far to either side of its direction the view reaches on the ground plane: its half width, more for
       // a camera looking down or up (its corner rays lean outward); looking steeply enough, the whole circle

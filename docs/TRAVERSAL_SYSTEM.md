@@ -24,7 +24,7 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | Where | What |
 |---|---|
 | `src/js/traversal/traverser.js` | The controller: one instance per fighter on the island. Holds the modes `ground`, `squat`, `air`, `land` and `ease`, landings, fall damage, lava, the HUD availability and the body's authority. |
-| `src/js/traversal/climbing.js` | `climb`, `hang` (shimmy), `hangJump` (Jump To Hang, from the ground or the air), `mantle`, `drop`, `ladder`. |
+| `src/js/traversal/climbing.js` | `climb` (up, down and across a face), `hang` (shimmy), `hangJump` (Jump To Hang, from the ground or the air), `mantle`, `drop`, `ladder`. |
 | `src/js/traversal/moves.js` | `vault` (a vault, or a jump over a low obstacle) and `slide` (slopes too steep to stand on). |
 | `src/js/traversal/swimming.js` | `swim` (and treading water), `dive` (the automatic dive) and the water exit. |
 | `src/js/traversal/probes.js` | Small local geometry queries: the vault probe, the dive plan, the roll's clear ground, edges ahead, the slope and the fluid underfoot. |
@@ -76,7 +76,7 @@ Clip modes:
 | `TR_LandHard` | Hard Landing | once | A hard landing. Its recovery is stretched by the severity of the impact. |
 | `TR_LandRoll` | Falling To Roll | once | A landing into a forward roll. It plays only with clear ground ahead. |
 | `TR_HangJump` | Idle To Braced Hang | once | Jump To Hang: from the ground, or catching a ledge in the air. |
-| `TR_ShimmyR` | Braced Hang Shimmy | loop | Shimmying right along a ledge. |
+| `TR_ShimmyR` | Braced Hang Shimmy | loop | Shimmying right along a ledge; also climbing right across a face (lateral climbing). |
 | `TR_Mantle` | Braced Hang To Crouch | once | Pulling up over a ledge. It is also the top of a climb, of a ladder and of a water exit. |
 | `TR_Drop` | Braced Hang Drop | once | Letting go of a ledge (JUMP while hanging). |
 | `TR_ClimbUp` | Climbing Up Wall | loop | Climbing up a wall or a ladder. |
@@ -652,7 +652,11 @@ A hand-made route (a sculpted formation the placer does not know) still goes in 
 - **Underwater swimming** is not in the pack. Swimming stays at the surface. The `dive` mode goes under and comes up,
   and the system leaves room for underwater exploration later.
 - **Only registered surfaces are climbable**: the network's routes and the ladders. The island's own cliffs are not.
-- **No lateral climbing on faces.** A face is climbed straight up. The sideways move is the shimmy along a ledge.
+- **Lateral climbing on a face is shown with the braced shimmy.** On a face the stick held more to the side than up
+  or down climbs across it, between its sides (its lateral bounds: half the body's radius in from each end), at
+  `CONFIG.traversal.climb.side` x the fighter's shimmy speed; up and down and across are one at a time. The pack has
+  no climbing-sideways clip, so the move is shown with the Braced Hang Shimmy (its mirror to the left), the
+  feet braced on the face as they are under a ledge.
 - **The network depends on the props.** The placer avoids trees and rocks by their colliders. After the props are
   regenerated, the placer must run again (the unit test says so).
 - **The trial courses** exist only as the developer test area (off in normal play).

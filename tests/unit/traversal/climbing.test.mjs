@@ -110,3 +110,42 @@ test('walked in under a leaning ladder, up to the wall it rests on, CLIMB is sti
     assert.ok(Math.abs(f.pos.y - 9) < 1e-6 && f.pos.z < 0, `${kind}: on the terrace (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
   }
 });
+
+test('on a face, the stick held to the side climbs across it between its sides (lateral climbing), shown with the braced shimmy', () => {
+  const EAST = Math.PI / 2, WEST = -Math.PI / 2;
+  for (const kind of FIGHTERS) {
+    const { g, routes } = course();
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes });
+    run(tr, world, 0.2);
+    run(tr, world, 3, 1, NORTH, { climb: true }, () => tr.mode === 'climb' && f.pos.y > 12);
+    run(tr, world, 0.5);                                   // (the stick let go: he holds on where he is)
+    assert.equal(tr.mode, 'climb', `${kind}: on the face`);
+    // (the stick to one side: its raw x, toward `yaw` as the camera sees it)
+    const across = (mx, yaw, secs, each) => {
+      for (let i = 0; i < Math.round(secs / DT); i++) { tr.update(DT, { input: { moveX: mx, moveY: 0 }, mag: Math.abs(mx), wishYaw: yaw }, world); if (each) each(); }
+    };
+    const T = {}, pose = () => { for (const n of f.channels) T[n] = 0; tr.animTargets(T, f.inst.actions); return T; };
+    const y0 = f.pos.y, x0 = f.pos.x;
+    let right = 0;
+    across(1, EAST, 1, () => { right = Math.max(right, pose().TR_ShimmyR || 0); });
+    assert.equal(tr.mode, 'climb', `${kind}: still on the face`);
+    assert.ok(f.pos.x > x0 + 0.4, `${kind}: across to his right (${x0.toFixed(2)} -> ${f.pos.x.toFixed(2)})`);
+    assert.ok(Math.abs(f.pos.y - y0) < 1e-6, `${kind}: at the same height`);
+    assert.ok(right > 0.9, `${kind}: the braced shimmy shown (${right.toFixed(2)})`);
+    // to the face's side and no farther (its lateral bound), then back the other way
+    across(1, EAST, 20);
+    assert.ok(Math.abs(f.pos.x - (6 - tr.R * 0.5)) < 1e-6, `${kind}: stopped at its east side (${f.pos.x.toFixed(3)})`);
+    across(1, WEST, 1);
+    assert.ok(f.pos.x < 6 - tr.R * 0.5 - 0.4, `${kind}: back west (${f.pos.x.toFixed(2)})`);
+    run(tr, world, 0.5);
+    // the stick held more up than to the side: up the face, not across it
+    const x1 = f.pos.x, y1 = f.pos.y;
+    for (let i = 0; i < 30; i++) tr.update(DT, { input: { moveX: 0.4, moveY: 0.9 }, mag: 0.98, wishYaw: NORTH }, world);
+    assert.ok(Math.abs(f.pos.x - x1) < 1e-6 && f.pos.y > y1 + 0.2, `${kind}: up, not across`);
+    // on a ladder nothing goes across (poseClimb shows no shimmy without a face)
+    tr.side = 0.5; const face = tr.face; tr.face = null;
+    const p = pose();
+    assert.ok(!(p.TR_ShimmyR > 0) && !(p.TR_ShimmyL > 0), `${kind}: no shimmy off a face`);
+    tr.face = face; tr.side = 0;
+  }
+});

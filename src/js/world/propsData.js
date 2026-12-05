@@ -231,11 +231,16 @@ export function fadeShare(d, ein, eout, band) {
  *   ends and where the far ring and the horizon end
  * @param {Float32Array|number[]} [out]
  * @param {number} [reach] a rock's (or bare thing's) own reach, m per m of span (farReach); the rule's by default
+ * @param {number} [midReach] a rock's: m per m of span beyond which its coarsest level already looks whole
+ *   (farReach of that level at the mid face size), where its third level hands over to it - never before its middle
+ *   level ends nor after `mid`; none by default
  */
-export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = rule.reach) {
+export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = rule.reach, midReach = Infinity) {
   const s = quantSpan(span), u = rule.unit, q = (v) => Math.round(v / u) * u;
   const F = reachOf(s, rule.fine), N = Math.max(F, reachOf(s, rule.near));
-  const mid = Math.max(N, rule.mid), far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
+  // (a rock takes up its coarsest level as soon as that still looks whole: `midReach` m per m of span, farFaces)
+  const mid = Math.max(N, kind === KIND.ROCK ? Math.min(rule.mid, s * midReach) : rule.mid);
+  const far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
   // where it is gone, and the last representation it has
   const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * reach;
   const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK ? 4 : 3;
@@ -258,6 +263,56 @@ export const farReach = (reach, tris, faces) => (faces && tris > 0 ? Math.min(re
 
 /** Whether a thing whose edges are `e` has representation r (0..4). */
 export const hasRep = (e, r) => e[r] > (r ? e[r - 1] : 0);
+
+/**
+ * The order a merged ring keeps a block's things in: the farthest-ending first (then the farthest-beginning), so
+ * that the things a block can no longer show, as the viewer goes away from it, are a tail of its index buffer and
+ * the draw range is cut short instead (drawSpan). `ein`, `eout`: a thing's edges in the ring, m. Pure.
+ */
+export const byReach = (a, b) => b.eout - a.eout || b.ein - a.ein;
+
+/**
+ * A block's limits for drawSpan, its things in byReach order (`ein`, `eout`: each one's edges in its ring, m, as
+ * the shader has them): lim[i] where thing i is gone (its outer edge, half its fade band and `slack` m past it), and
+ * minIn[i] the nearest any of things 0..i begins (its inner edge, half its band and `slack` m short of it). `slack`
+ * covers the shader's own measure of a foot (quarter metres off each vertex). Pure; tested.
+ */
+export function spanLimits(ein, eout, band, slack = 0) {
+  const n = ein.length, lim = new Float32Array(n), minIn = new Float32Array(n);
+  let near = Infinity;
+  for (let i = 0; i < n; i++) {
+    lim[i] = eout[i] + fadeBand(eout[i], band) / 2 + slack;
+    near = Math.min(near, ein[i] - fadeBand(ein[i], band) / 2 - slack);
+    minIn[i] = near;
+  }
+  return { lim, minIn };
+}
+
+/**
+ * Which of a block's things can show to a viewer `near` m from the block's nearest point and `far` m from its
+ * farthest corner (every foot in it is between): [from, to) of its things in byReach order. The tail of those gone
+ * before `near` is cut, and the head of those that begin beyond `far` (as long as every one before them does too);
+ * from === to: none. Pure; tested.
+ */
+export function drawSpan(lim, minIn, near, far, out = [0, 0]) {
+  const n = lim.length;
+  let lo = 0, hi = n;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (lim[m] < near) hi = m; else lo = m + 1; }     // (lim never rises)
+  const to = lo;
+  lo = 0; hi = n;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (minIn[m] <= far) hi = m; else lo = m + 1; }   // (nor minIn)
+  out[0] = Math.min(lo, to); out[1] = to;
+  return out;
+}
+
+/** How far (x, z) is from block (i, k) of `block` cells a side: [its nearest point, its farthest corner], m. Pure; tested. */
+export function blockSpan(store, block, i, k, x, z, out = [0, 0]) {
+  const bw = block * store.cell, ax = store.x0 + i * bw, az = store.z0 + k * bw;
+  const nx = Math.max(ax, Math.min(x, ax + bw)) - x, nz = Math.max(az, Math.min(z, az + bw)) - z;
+  out[0] = Math.hypot(nx, nz);
+  out[1] = Math.hypot(Math.max(Math.abs(ax - x), Math.abs(ax + bw - x)), Math.max(Math.abs(az - z), Math.abs(az + bw - z)));
+  return out;
+}
 
 /**
  * The most instances of model `model` found in any square of (2 x `cells` + 1) cells a side: how many the near
@@ -321,6 +376,73 @@ export function parseKit(bytes) {
     out.set(m[1], model);
   }
   return out;
+}
+
+/**
+ * A kit part clustered on a grid of `cell` m (model metres): the vertices in each grid cell become one, at their
+ * mean place, with their mean colour and normal (and the first one's uv and detail cell); a face whose corners fall
+ * into fewer than three cells, or one already made, is dropped. A coarse stand-in for a far level, seen from where
+ * it is a few dozen pixels across. The colour may be bytes (RGBA, a kit's) or floats (RGB, the routes' merged
+ * chunks: traversal/sites.js); the result keeps its kind. Deterministic; pure; tested.
+ * @param {{position:Float32Array, normal:Float32Array, color:Uint8Array|Float32Array, index:Uint16Array|Uint32Array, uv?:Float32Array|null, cell?:Float32Array|null, material?:string}} part
+ */
+export function clusterLevel(part, cell) {
+  const P = part.position, n = P.length / 3, CS = part.color.length / n;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, P[i * 3]); y0 = Math.min(y0, P[i * 3 + 1]); z0 = Math.min(z0, P[i * 3 + 2]); }
+  const slot = new Map(), of = new Int32Array(n), first = [];
+  const sum = [], nsum = [], csum = [], count = [];
+  for (let i = 0; i < n; i++) {
+    const key = `${Math.floor((P[i * 3] - x0) / cell)},${Math.floor((P[i * 3 + 1] - y0) / cell)},${Math.floor((P[i * 3 + 2] - z0) / cell)}`;
+    let c = slot.get(key);
+    if (c === undefined) { c = first.length; slot.set(key, c); first.push(i); sum.push(0, 0, 0); nsum.push(0, 0, 0); for (let k = 0; k < CS; k++) csum.push(0); count.push(0); }
+    of[i] = c; count[c]++;
+    for (let k = 0; k < 3; k++) { sum[c * 3 + k] += P[i * 3 + k]; nsum[c * 3 + k] += part.normal[i * 3 + k]; }
+    for (let k = 0; k < CS; k++) csum[c * CS + k] += part.color[i * CS + k];
+  }
+  const faces = [], made = new Set(), I = part.index;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = of[I[t]], b = of[I[t + 1]], c = of[I[t + 2]];
+    if (a === b || b === c || a === c) continue;
+    const key = a < b ? (b < c ? `${a},${b},${c}` : a < c ? `${a},${c},${b}` : `${c},${a},${b}`) : (a < c ? `${b},${a},${c}` : b < c ? `${b},${c},${a}` : `${c},${b},${a}`);
+    if (made.has(key)) continue;
+    made.add(key); faces.push(a, b, c);
+  }
+  // keep only the clusters a face uses, renumbered in order of first use
+  const keep = new Int32Array(first.length).fill(-1), order = [];
+  for (const c of faces) if (keep[c] < 0) { keep[c] = order.length; order.push(c); }
+  const m = order.length, position = new Float32Array(m * 3), normal = new Float32Array(m * 3), color = new part.color.constructor(m * CS);
+  const whole = color instanceof Uint8Array;
+  const uv = part.uv ? new Float32Array(m * 2) : null, cellOut = part.cell ? new Float32Array(m * 2) : null;
+  order.forEach((c, j) => {
+    const nl = Math.hypot(nsum[c * 3], nsum[c * 3 + 1], nsum[c * 3 + 2]) || 1;
+    for (let k = 0; k < 3; k++) { position[j * 3 + k] = sum[c * 3 + k] / count[c]; normal[j * 3 + k] = nsum[c * 3 + k] / nl; }
+    if (!(nl > 1e-6) || Math.hypot(nsum[c * 3], nsum[c * 3 + 1], nsum[c * 3 + 2]) < 1e-6) { normal[j * 3] = 0; normal[j * 3 + 1] = 1; normal[j * 3 + 2] = 0; }
+    for (let k = 0; k < CS; k++) color[j * CS + k] = whole ? Math.round(csum[c * CS + k] / count[c]) : csum[c * CS + k] / count[c];
+    if (uv) { uv[j * 2] = part.uv[first[c] * 2]; uv[j * 2 + 1] = part.uv[first[c] * 2 + 1]; }
+    if (cellOut) { cellOut[j * 2] = part.cell[first[c] * 2]; cellOut[j * 2 + 1] = part.cell[first[c] * 2 + 1]; }
+  });
+  const index = m > 65535 ? new Uint32Array(faces.length) : new Uint16Array(faces.length);
+  faces.forEach((c, k) => { index[k] = keep[c]; });
+  return { material: part.material, position, normal, color, uv, cell: cellOut, index };
+}
+
+/**
+ * A model's level brought down to about `target` faces in all (clusterLevel, one grid for all its parts, the
+ * coarsest that keeps at least a fifth of the target); the level itself when it has no more than that. Pure; tested.
+ */
+export function coarserLevel(parts, target) {
+  const total = (ps) => ps.reduce((t, p) => t + p.index.length / 3, 0);
+  if (total(parts) <= target) return parts;
+  let lo = Infinity, hi = -Infinity;
+  for (const p of parts) for (let i = 0; i < p.position.length; i++) { lo = Math.min(lo, p.position[i]); hi = Math.max(hi, p.position[i]); }
+  let cell = (hi - lo) / 24, best = parts;
+  for (let step = 0; step < 40; step++, cell *= 1.15) {
+    const out = parts.map((p) => clusterLevel(p, cell)), t = total(out);
+    if (t <= target) return t >= target / 5 ? out : best;
+    best = out;
+  }
+  return best;
 }
 
 /** The height and the widest reach from its axis of a model's finest level, and its span: the larger of its height and its width (metres at size 1). */

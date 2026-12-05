@@ -925,11 +925,21 @@ export const CONFIG = {
     props: {
       detail: { fine: [1.5, 10, 36], near: [6, 60, 240] },
       wedge: 25, always: 36, refresh: 6,
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, farLight: [1, 1],
+      // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
+      // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
+      // sent that is not seen, for a draw call more each
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
       // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
       // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
       // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
       farFaces: [960, 3],
+      // a rock takes up that coarsest level (the far ring's) as soon as its faces cover `midFaces` px² each there: a
+      // scanned boulder of 4 m at about 150 m instead of `mid` (propsData.js fadeEdges `midReach`)
+      midFaces: 12,
+      // the horizon draws a rock by its coarsest level clustered down to about `horizonFaces[0]` faces, where those
+      // faces cover no more than `horizonFaces[1]` px² each at `far[0]` (a scanned cliff up to about 29 m across; a
+      // bigger one keeps its own coarsest level, whose faces are as large where the far ring takes it up) (props.js)
+      horizonFaces: [60, 80],
       fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
@@ -973,7 +983,9 @@ export const CONFIG = {
       // [m/s, s a copy of its pattern runs before it is laid down again], its ripples `ripple` [m per repeat, how far
       // they brighten and darken it] and the lamps' light on their crests `fleck` [how bright, the ripple height (0..1)
       // above which a crest catches it: 0.72 is about one part in fifty]
-      stream: { flow: [0.6, 2.5], ripple: [1.1, 0.6], fleck: [0.16, 0.72] },
+      // and its own look, darker than the island's water and mineral-milky: `mineral` [colour (sRGB) the kit's colour
+      // gives way to, how far, how bright the water is shown (x), how strong the milky film that drifts on it]
+      stream: { flow: [0.6, 2.5], ripple: [1.1, 0.45], fleck: [0.16, 0.72], mineral: [0x3d5a5c, 0.55, 0.6, 0.22] },
     },
     // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
     // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:
@@ -1016,12 +1028,33 @@ export const CONFIG = {
     // of it at 4 m: the shoreline stays where the land meets the sea); metres of depth from one crest to the next as it
     // comes in; crests a second; m from the viewer where it has died away] and its `grid` [cell m, how far about
     // the viewer the cells are that fine m].
+    // `falls` (water.js surveyFluid, run once when the meshes are built): a gentle step of the surface keeps `keep` of
+    // the drop above it (water still white below a ledge); a fall dropping under `minDrop` m has no foot; a landing
+    // runs on down gentler slopes for up to `settle` samples until the surface is flatter than `flat` (rise over
+    // run); feet closer than `spacing` m merge; `boil` [m of drop for a full boil at the foot, m of reach per m of
+    // drop, least and most reach m] on surface within `boilRise` m of the landing; distances to the bank followed to
+    // `bankCap` m; `look` [m of fall the lip stays glassy for, m by which it is all white water, how dark the glassy
+    // water is (x its colour), how white the boil]. `lava.open` [m from the bank the crust is whole to, m from which
+    // it lies open], `lava.fall` [m/s a lava fall runs at, m across its threads], `lava.boil` (how much hotter a fall's
+    // foot), `lava.creepOpen` (how far its creep opens the crust, x its flow). `mist` (at the foot of a waterfall)
+    // and `steam` (where lava falls; spray.js): colour (linear), opacity; a puff's `life` s, `rise` m, `drift` m
+    // down the fall's way, `size` m at birth, `grow` (times bigger at its end), `scatter` [m across the foot, along
+    // it], `full` (m of drop at which a fall's puffs are full size), `perFoot` [m of drop per puff, most puffs a
+    // foot], `max` puffs in all; drawn within `reach` m of the viewer (picked again each `refresh` m he moves);
+    // `fade` [m above its surface it fades in over, m from the camera it fades in from, to]; steam's `glow`: the
+    // lava's light on its underside (x the lava's glow); its `vent` [m from the bank, m apart, the drop its puffs are sized
+    // as]: steam standing over wide open lava (the Lake of Fire), where nothing falls. `shore`: the sand and rock the sea has wet (terrainMaterial.js)
+    // [m above the sea it reaches, m above it below which it is all wet, how much darker it is].
     water: {
       seaSize: 30000, block: 64,
-      sea: { shallow: 0x3fc1b8, deep: 0x0c3f6e, foam: 0xf4fbff, clarity: 0.22, ripple: [1, 14, 4.5] },
-      fresh: { shallow: 0x5fb0a0, deep: 0x1d4f5c, foam: 0xeaf6f2, clarity: 0.35, ripple: [0.62, 9, 3.2] },
+      sea: { shallow: 0x3cbfb6, deep: 0x0b3a6a, foam: 0xf4fbff, clarity: 0.24, ripple: [1, 14, 4.5] },
+      fresh: { shallow: 0x4f9e7c, deep: 0x163f3a, foam: 0xe6f2ea, clarity: 0.5, ripple: [0.5, 7, 2.6] },
       anim: { wind: [0.55, 0.22, -0.3, 0.62], flow: [1.4, 3], fall: [0.08, 0.2, 7.5, 0.9], glint: [1, 2.2], swell: [0.14, 1.4, 0.1, 76], grid: [4, 80] },
-      lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0 },
+      falls: { keep: 0.6, minDrop: 3, settle: 3, flat: 0.12, spacing: 4.5, boil: [8, 0.4, 3, 8], boilRise: 1.5, bankCap: 40, look: [4, 14, 0.55, 0.85] },
+      lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0, open: [4, 30], fall: [5, 0.9], boil: 0.45, creepOpen: 0.5 },
+      mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [5, 4], max: 64, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
+      steam: { color: 0x5a524e, opacity: 0.3, life: 8, rise: 9, drift: 3, size: 2.6, grow: 2.0, scatter: [5, 2.5], full: 12, perFoot: [5, 4], max: 48, reach: 320, refresh: 20, fade: [1.2, 6, 18], glow: 0.12, vent: [18, 45, 8] },
+      shore: [0.9, 0.04, 0.42],
     },
   },
 
@@ -1072,8 +1105,10 @@ export const CONFIG = {
     // climb; the air grab is refused while still rising faster than `grabRise` m/s. Standing at a ledge's top looking out
     // over it (within `lowerReach` m of its edge) CLIMB lowers him onto it. `onTime` s onto a wall, `turnTime` s to
     // turn round at a top, `mantleRate` x the pull-up's speed; `dropPush` m/s off the wall when letting go, the drop's
-    // pose held up to `dropHold` s of its clip in a long fall. A press counts for `buffer` s
-    climb: { reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
+    // pose held up to `dropHold` s of its clip in a long fall. A press counts for `buffer` s. On a face the stick held
+    // more to the side than up or down climbs across it (lateral climbing, between the face's sides) at `side` x the
+    // fighter's shimmy speed
+    climb: { side: 0.85, reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
       topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2 },
     // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within
     // `face` rad. The body leans with the ladder.
@@ -1117,11 +1152,13 @@ export const CONFIG = {
     // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
     hud: { check: 0.1, vitality: 2.6 },
     // THE PERMANENT CLIMBING NETWORK (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md): its
-    // cliff modules and vaultable obstacles are drawn merged in chunks of `chunk` m, each hidden beyond `drawDistance`
-    // m (their collision stays registered everywhere: nothing is streamed); a module's rock reaches `sink` m below its
-    // measured foot (no gap where the ground dips). `testCourses`: the old trial courses (routesData.js
-    // TRAVERSAL_TEST_ROUTES), a developer-only regression area - off in normal play
-    network: { chunk: 256, drawDistance: 700, sink: 1.2, testCourses: false },
+    // cliff modules and vaultable obstacles are drawn merged in chunks of `chunk` m; each chunk, by the nearest point of
+    // what it draws, in full within `farFrom[0]` m, then by its far levels (clustered on grids of `farCell` m: about a
+    // quarter, then a twelfth, of its faces - a 1.2 m cell is 8 px at 150 m), and not at all beyond `drawDistance` m
+    // (traversal/sites.js; their collision stays registered everywhere: nothing is streamed); a module's rock reaches
+    // `sink` m below its measured foot (no gap where the ground dips). `testCourses`: the old trial courses
+    // (routesData.js TRAVERSAL_TEST_ROUTES), a developer-only regression area - off in normal play
+    network: { chunk: 256, drawDistance: 1100, farFrom: [150, 360], farCell: [1.2, 2.4], farHysteresis: 0.05, sink: 1.2, testCourses: false },
     // EACH CHARACTER (anything left out comes from `default`). Speeds: `walk` [slowest, fastest], `run`, `sprint`;
     // `accel` / `decel` m/s^2; `turn` / `turnSprint` rad/s. Clips: `walkClip` (TR_Walk, or his own 'Walk' at
     // `walkClipSpeed`), the run is his own 'Run' at `runClipSpeed` (x `runOverspeed`, never slower than `runMinRate`),

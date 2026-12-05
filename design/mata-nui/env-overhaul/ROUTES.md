@@ -58,7 +58,7 @@ hillside.** No markers or glow are used. The cues are worn rock:
   that face is the climbable one.
 - **Region accents.** Ta-Wahi: dark basalt in columns. Ga-Wahi: pale shore rock, weed at its foot. Po-Wahi:
   banded sandstone. Le-Wahi: mossy rock with vines hanging beside the line, never on it. Ko-Wahi: grey-blue rock
-  with ice in its lips and a snowy top. Onu-Wahi: shale. Kini-Nui: grey temple stone with moss.
+  with ice in its lips and a snowy top, and snow lying on its boulders, ridges and debris. Onu-Wahi: shale. Kini-Nui: grey temple stone with moss.
 
 The rest of the island (its terrain cliffs, the village walls) never has the worn line or the pale lip. CLIMB
 lights only before a registered face, so the button confirms what the rock suggests.
@@ -71,7 +71,7 @@ lights only before a registered face, so the button confirms what the rock sugge
 | Ga-Wahi | driftwood, boulder, root |
 | Po-Wahi | ridge, boulder |
 | Le-Wahi | log, root, boulder |
-| Ko-Wahi | ridge, ice, boulder |
+| Ko-Wahi | ridge, ice, boulder; in its last pass ridge, debris (fallen alpine debris), boulder, ice |
 | Onu-Wahi | boulder, debris, ridge |
 | Kini-Nui | ridge, boulder |
 
@@ -110,6 +110,15 @@ Seeded (`--seed`, default 20261205) and deterministic: the same island gives the
 
    The ground must be level enough on both sides, and vaults stay at least 38 m apart (`VAULT_SPACING`). Each one
    is tried by every fighter from both sides, and kept only if every fighter gets over it.
+
+   **A last pass for sparse regions** (`SPARSE`): Ko-Wahi, whose steep, broken slopes leave the first passes few
+   places. It runs after every other pass, on its own random sequence, so no other region's placement changes.
+   - Its routes' approaches are tried first, then a lattice 6 to 90 m from the paths.
+   - The rock may be part-buried in uneven ground, with up to 0.8 m of ground variation under it. Its top sits 0.8
+     to 1.0 m over the highest ground under it. Wherever it is approached or landed on, the top is 0.75 to 1.6 m
+     over the ground: within every fighter's vault.
+   - It lies along the slope's contour. Where that does not fit, it lies down the slope, so a walker crossing the
+     slope meets it.
 
 ## Validation (`tools/matanui/routecheck.mjs`)
 
@@ -178,20 +187,20 @@ given in order per region, so a re-placed network can reuse an id at a different
   only bulge outward. The top stays between 0.03 m below and 0.04 m above its deck, apart from its rounded edges
   (radius up to 0.4 m).
 - **Measured** in Node on the development machine, for the whole network as placed when this was written (61
-  routes, 63 vaults):
-  - 45 chunks. That is the most draw calls the network can ever add; only the chunks within 700 m are drawn.
-  - 238,748 triangles and 139,265 vertices, 6.2 MB of geometry.
-  - Built in about 0.5 s at load. **Phone performance has not been measured.** Headless Chromium uses SwiftShader,
+  routes, 73 vaults):
+  - 49 chunks. That is the most draw calls the network can ever add; only the chunks within 700 m are drawn.
+  - 242,322 triangles and 141,699 vertices, 6.3 MB of geometry.
+  - Built in 0.5 to 0.9 s at load (the machine's load varied between runs). **Phone performance has not been measured.** Headless Chromium uses SwiftShader,
   so its frame times say nothing about a device.
 
 ## Limitations
 
-- **No lateral climbing on faces.** A fighter moves sideways only by shimmying along a ledge. A face is climbed
-  straight up its line.
-- **Some vault targets are not met** (the registry's *Vaults (target)* column). Ko-Wahi is the shortest: its steep,
-  rock-strewn slopes leave few places level on both sides of an obstacle (1 of 12 when this was written). Every
-  region has at least one vault. Relaxing the rule would put vaults where some fighter cannot get over them, and
-  the check would reject them anyway.
+- **Lateral climbing on a face uses the shimmy animation.** On a face, holding the stick more to the side than up
+  or down climbs across the face between its sides (`climb.side` × the fighter's shimmy speed). The retargeted pack
+  has no climbing-sideways clip, so the move is shown with the Braced Hang Shimmy. Ladders are climbed straight.
+- **Some vault targets are not met** (the registry's *Vaults (target)* column). When this was written, Ta-Wahi had
+  10 of 12 and Onu-Wahi 7 of 8. Ko-Wahi reaches its 12 only through the last pass's part-buried rock (step 6). The
+  per-fighter check still decides every vault.
 - **The props will change again** (the scanned rock kit). Each change needs the placer re-run (see
   [Regeneration](#regeneration)).
 - **Any prop collider with a top is vaultable** if it is low enough. This is the VAULT probe's existing behaviour.
@@ -204,9 +213,9 @@ given in order per region, so a re-placed network can reuse an id at a different
 
 <!-- registry:begin - written by tools/matanui/routesdoc.mjs from routes.json; do not edit by hand -->
 
-Generated from `assets/world/matanui/routes.json` (placer seed 20261205): **61 routes, 63 vaults**.
+Generated from `assets/world/matanui/routes.json` (placer seed 20261205): **61 routes, 73 vaults**.
 
-Validated per fighter by `tools/matanui/routecheck.mjs`: Toaku 61/61 routes and 63/63 vaults; Super Tahu 61/61 routes and 63/63 vaults; Dreadnought 61/61 routes and 63/63 vaults.
+Validated per fighter by `tools/matanui/routecheck.mjs`: Toaku 61/61 routes and 73/73 vaults; Super Tahu 61/61 routes and 73/73 vaults; Dreadnought 61/61 routes and 73/73 vaults.
 
 ### Per region
 
@@ -216,7 +225,7 @@ Validated per fighter by `tools/matanui/routecheck.mjs`: Toaku 61/61 routes and 
 | Ga-Wahi | 6 | 5-8 | 0 | 3 | 9.9 m | 10 (10) | 16/16 |
 | Po-Wahi | 13 | 10-15 | 12 | 0 | 21.0 m | 14 (14) | 27/27 |
 | Le-Wahi | 9 | 6-10 | 7 | 0 | 21.0 m | 16 (16) | 25/25 |
-| Ko-Wahi | 18 | 15-20 | 12 | 0 | 20.9 m | 2 (12) | 20/20 |
+| Ko-Wahi | 18 | 15-20 | 12 | 0 | 20.9 m | 12 (12) | 30/30 |
 | Onu-Wahi | 4 | 4-6 | 4 | 0 | 19.0 m | 7 (8) | 11/11 |
 | Kini-Nui | 3 | 3-5 | 0 | 0 | 8.6 m | 4 (4) | 7/7 |
 
@@ -349,6 +358,16 @@ jump over a low obstacle - which one a fighter gets depends on his height, see `
 | `le_v16` | Le-Wahi | log | 1.09 x 1.09 x 5.29 m | near path le south | -210, 1530 | pass: leap / vault | pass: leap / vault | pass: leap / leap |
 | `ko_v01` | Ko-Wahi | ridge | 1.28 x 1.19 x 4.46 m | route ko r05 | -608, -356 | pass: vault / vault | pass: vault / vault | pass: leap / vault |
 | `ko_v02` | Ko-Wahi | ice | 1.19 x 1.30 x 2.66 m | path ko beach | -856, -419 | pass: leap / vault | pass: leap / vault | pass: leap / leap |
+| `ko_v03` | Ko-Wahi | boulder | 1.60 x 1.68 x 2.67 m | route ko r03 | -1, -411 | pass: leap / leap | pass: leap / vault | pass: leap / leap |
+| `ko_v04` | Ko-Wahi | debris | 1.49 x 1.37 x 2.72 m | route ko r15 | -539, 147 | pass: leap / leap | pass: vault / vault | pass: leap / leap |
+| `ko_v05` | Ko-Wahi | boulder | 1.53 x 1.66 x 2.45 m | near path ko beach | -774, -534 | pass: leap / leap | pass: vault / vault | pass: leap / leap |
+| `ko_v06` | Ko-Wahi | debris | 1.57 x 1.35 x 2.85 m | near path ko beach | -888, -528 | pass: vault / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v07` | Ko-Wahi | boulder | 1.45 x 1.55 x 2.41 m | near path onu ko | -894, -114 | pass: vault / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v08` | Ko-Wahi | boulder | 1.58 x 1.36 x 2.99 m | near path onu ko | -804, -114 | pass: vault / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v09` | Ko-Wahi | debris | 1.60 x 1.38 x 3.14 m | near path onu ko | -774, -84 | pass: leap / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v10` | Ko-Wahi | debris | 1.54 x 1.59 x 2.90 m | near path onu ko | -924, -66 | pass: leap / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v11` | Ko-Wahi | boulder | 1.57 x 1.36 x 2.83 m | near path ihu pass | 246, -30 | pass: vault / vault | pass: vault / vault | pass: leap / leap |
+| `ko_v12` | Ko-Wahi | ice | 1.46 x 1.34 x 2.56 m | near path ihu pass | 204, 0 | pass: leap / vault | pass: vault / vault | pass: leap / leap |
 | `onu_v01` | Onu-Wahi | boulder | 1.12 x 1.57 x 3.02 m | near path tiro onu | -582, -978 | pass: vault / vault | pass: vault / vault | pass: leap / leap |
 | `onu_v02` | Onu-Wahi | debris | 1.17 x 1.33 x 2.74 m | near path tiro onu | -642, -930 | pass: leap / vault | pass: leap / vault | pass: leap / leap |
 | `onu_v03` | Onu-Wahi | ridge | 1.02 x 1.20 x 3.41 m | near path tiro onu | -438, -918 | pass: leap / leap | pass: vault / vault | pass: leap / leap |

@@ -156,7 +156,9 @@ function glowMaterial(U) {
  * on their crests. The way it runs is its normals' lean (the kit leans them toward it: nothing lights this water,
  * so they serve no other end). `U.uStream`: [m/s it runs, s a copy runs before it is laid down again, m per repeat
  * of its ripples, how far they brighten and darken it]; `U.uFleck`: [how bright a fleck is, the ripple height
- * (0..1) above which a crest catches the light]. Everything moves by the shader's time alone.
+ * (0..1) above which a crest catches the light]; `U.uMineral` (rgb linear, how far the kit's colour gives way to it)
+ * and `U.uStream2` [how bright it is shown, how strong a milky mineral film drifting on it]: its own look, darker and
+ * stonier than the island's water. Everything moves by the shader's time alone.
  */
 function streamMaterial(U) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -169,7 +171,7 @@ function streamMaterial(U) {
         vFlow = normal.xz / max(length(normal.xz), 1e-4);
         vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tRipple, tNoise;\nuniform float uTime;\nuniform vec4 uStream;\nuniform vec2 uFleck;\nvarying vec3 vGlow;\nvarying vec2 vFlow, vWXZ;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tRipple, tNoise;\nuniform float uTime;\nuniform vec4 uStream, uMineral;\nuniform vec2 uFleck, uStream2;\nvarying vec3 vGlow;\nvarying vec2 vFlow, vWXZ;')
       .replace('#include <map_fragment>', `
         float mnPh = fract(uTime / uStream.y), mnPh2 = fract(uTime / uStream.y + 0.5), mnW = abs(mnPh * 2.0 - 1.0);
         vec2 mnRun = vFlow * uStream.x * uStream.y;                  // (how far a copy is carried over its cycle)
@@ -178,9 +180,14 @@ function streamMaterial(U) {
         float mnN = mix(texture2D(tNoise, mnA * 0.31).r, texture2D(tNoise, mnB * 0.31).r, mnW);
         float mnSlope = mix(mnRa.x + mnRa.y, mnRb.x + mnRb.y, mnW) - 1.0;    // (the ripples' faces: toward the light or away)
         float mnFleck = mix(smoothstep(uFleck.y, uFleck.y + 0.08, mnRa.a), smoothstep(uFleck.y, uFleck.y + 0.08, mnRb.a), mnW);
-        diffuseColor.rgb = vGlow * max(0.0, 1.0 + uStream.w * (mnSlope * 1.6 + (mnN - 0.5) * 0.8)) + vec3(0.7, 0.95, 0.9) * (uFleck.x * mnFleck);`);
+        // its own look: the kit's colour giving way to the rock's mineral colour (at the kit colour's brightness), shown
+        // darker, a milky film of it drifting slowly on the water
+        vec3 mnStone = uMineral.rgb * (dot(vGlow, vec3(0.2126, 0.7152, 0.0722)) / max(dot(uMineral.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3));
+        float mnFilm = smoothstep(0.55, 0.85, texture2D(tNoise, vWXZ / 23.0 + fract(uTime * vec2(0.004, 0.0023))).a) * uStream2.y;
+        vec3 mnOwn = mix(mix(vGlow, mnStone, uMineral.a) * uStream2.x, mnStone * 1.7, mnFilm);
+        diffuseColor.rgb = mnOwn * max(0.0, 1.0 + uStream.w * (mnSlope * 1.6 + (mnN - 0.5) * 0.8)) + vec3(0.7, 0.95, 0.9) * (uFleck.x * mnFleck);`);
   };
-  mat.customProgramCacheKey = () => 'matanui-structure-stream-1';
+  mat.customProgramCacheKey = () => 'matanui-structure-stream-2';
   return mat;
 }
 
@@ -238,6 +245,9 @@ export function createStructures(o) {
     tRipple: { value: still ? null : o.water.ripple }, tNoise: { value: still ? null : o.water.noise },
     uStream: { value: new THREE.Vector4(still ? 0 : st.flow[0], st.flow[1], st.ripple[0], still ? 0 : st.ripple[1]) },
     uFleck: { value: new THREE.Vector2(still ? 0 : st.fleck[0], st.fleck[1]) },
+    // its own look (cfg.stream.mineral: the colour the kit's gives way to, how far, how bright it is shown, the film)
+    uMineral: { value: new THREE.Vector4(...(st.mineral ? new THREE.Color(st.mineral[0]).toArray() : [0, 0, 0]), st.mineral ? st.mineral[1] : 0) },
+    uStream2: { value: new THREE.Vector2(st.mineral ? st.mineral[2] : 1, st.mineral && !still ? st.mineral[3] : 0) },
   };
   // materials: stone, fibre and earth per kit (each its own ground texture), the rest shared
   const paint = litMaterial('paint', U, { uGrain: { value: new THREE.Vector2(1, 1) } });

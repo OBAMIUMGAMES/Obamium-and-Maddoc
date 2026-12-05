@@ -17,10 +17,14 @@
  *
  * Draw calls: everything within `chunk` m (CONFIG.traversal.network) is one merged mesh with one shared material (a
  * MeshLambertMaterial with vertex colours, lit by the scene's sun, sky and lamps like the rest of the island, the day
- * and night included); each chunk is a THREE.LOD that shows nothing beyond `drawDistance` m. The collision is not
+ * and night included). Each chunk is a level of detail judged from the nearest point of what it draws (BoxLOD): in
+ * full within `farFrom[0]` m, beyond each `farFrom[i]` by a far level - the same chunk clustered on a grid of
+ * `farCell[i]` m (propsData.js clusterLevel: a few hundred faces for a module of thousands, its strata and holds
+ * blended into the stone, which is all a face shows from there) - and not at all beyond `drawDistance` m. The collision is not
  * streamed: it is all registered at load (routes.js), whether a chunk is drawn or not.
  */
 import * as THREE from 'three';
+import { clusterLevel } from '../world/propsData.js';
 
 /** sRGB hex as the renderer's linear working colour. */
 const lin = (h) => { const c = new THREE.Color().setHex(h); return [c.r, c.g, c.b]; };
@@ -48,7 +52,7 @@ const WOOD = {
   timber: L({ bark: 0x5d4128, ridge: 0x7a5636, end: 0x9c7a50, ring: 0x6f5233, moss: 0x5d4128 }),
 };
 /** The obstacle kinds drawn as rock, and the geology each takes. */
-const ROCKY = { boulder: null, ridge: null, ice: 'icy', debris: 'shale', test: 'test' };
+const ROCKY = { boulder: null, ridge: null, ice: 'icy', debris: null, test: 'test' };
 /** The geology of a region for its boulders and ridges (the obstacle's own region). */
 const REGION_ROCK = { ta: 'basalt', ga: 'shore', po: 'sandstone', le: 'mossy', ko: 'icy', onu: 'shale', kini: 'temple' };
 
@@ -276,7 +280,8 @@ function rockObstacle(S, v, sink, region) {
       const v2 = 0.86 + 0.24 * (0.5 + 0.5 * fbm(P[0] * 1.2, P[1] * 1.2, P[2] * 1.2));
       let col = N[1] > 0.6 ? mix(G.body, G.top, facet ? 0.9 : 0.55) : G.body;
       if (facet) col = mix(col, G.accent, 0.5 + 0.3 * vnoise(P[0] * 2, P[1] * 2, P[2] * 2));
-      if (v.look === 'debris' && hash3(Math.floor(P[0] * 2), Math.floor(P[1] * 2), Math.floor(P[2] * 2)) > 0.8) col = WOOD.timber.ridge;
+      else if (G.ice) col = mix(col, G.top, 0.85 * smooth(0.3, 0.8, N[1]));        // Ko-Wahi: snow lying on it
+      if (v.look === 'debris' && region === 'onu' && hash3(Math.floor(P[0] * 2), Math.floor(P[1] * 2), Math.floor(P[2] * 2)) > 0.8) col = WOOD.timber.ridge;
       if (P[1] < v.base + 0.2) col = mix(col, G.groove, 0.5);
       return mul(col, v2);
     },
@@ -343,15 +348,63 @@ function vineLadder(S, l) {
   }
 }
 
+const _eye = new THREE.Vector3();
+/**
+ * A level of detail picked by how far the camera is from the nearest point of `box` (local to the LOD: what its
+ * levels draw), not from the LOD's origin: a chunk's routes may lie anywhere in its square, and a near one must not
+ * be shown coarse, or hidden, because the square's middle is far.
+ */
+export class BoxLOD extends THREE.LOD {
+  /** @param {THREE.Box3} box what the levels draw, in the LOD's own frame */
+  constructor(box) { super(); this.box = box; }
+  /** (THREE.LOD's update, the distance measured to the box) */
+  update(camera) {
+    const levels = this.levels;
+    if (levels.length < 2) return;
+    _eye.setFromMatrixPosition(camera.matrixWorld);
+    const distance = this.box.distanceToPoint(this.worldToLocal(_eye)) / camera.zoom;
+    levels[0].object.visible = true;
+    let i = 1;
+    for (; i < levels.length; i++) {
+      let at = levels[i].distance;
+      if (levels[i].object.visible) at -= at * levels[i].hysteresis;
+      if (distance < at) break;
+      levels[i - 1].object.visible = false;
+      levels[i].object.visible = true;
+    }
+    this._currentLevel = i - 1;
+    for (; i < levels.length; i++) levels[i].object.visible = false;
+  }
+}
+
+/** A chunk's merged geometry clustered on a grid of `cell` m (its far level), or null when nothing is left of it. */
+function farGeometry(geo, cell) {
+  const part = {
+    position: geo.attributes.position.array, normal: geo.attributes.normal.array, color: geo.attributes.color.array,
+    index: geo.index.array, uv: null, cell: null,
+  };
+  const low = clusterLevel(part, cell);
+  if (!low.index.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(low.position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(low.normal, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(low.color, 3));
+  g.setIndex(new THREE.BufferAttribute(low.index, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
 /**
  * Draw the registered routes: the network's modules and obstacles, merged by chunk, and the vine ladder.
  * @param {import('./routes.js').Routes} routes
- * @param {{chunk?:number, drawDistance?:number, sink?:number, ground?:object}} [opts] CONFIG.traversal.network, and the
- *   island's ground (a module's back is drawn only where the ground behind it does not hide it)
- * @returns {THREE.Group} `dispose()` frees its geometry and material; `userData.stats`: chunks, triangles
+ * @param {{chunk?:number, drawDistance?:number, farFrom?:number[], farCell?:number[], farHysteresis?:number, sink?:number, ground?:object}} [opts]
+ *   CONFIG.traversal.network, and the island's ground (a module's back is drawn only where the ground behind it does
+ *   not hide it); without `farFrom` a chunk has no far level
+ * @returns {THREE.Group} `dispose()` frees its geometry and material; `userData.stats`: chunks, triangles, farTriangles
  */
 export function buildRouteSites(routes, opts = {}) {
   const chunk = opts.chunk || 256, far = opts.drawDistance || 700, sink = opts.sink ?? 1.2, ground = opts.ground || null;
+  const farFrom = opts.farFrom || [], farCell = opts.farCell || [], farHysteresis = opts.farHysteresis ?? 0.05;
   const sinks = new Map();
   const sinkAt = (x, z) => {
     const i = Math.floor(x / chunk), k = Math.floor(z / chunk), key = `${i},${k}`;
@@ -368,7 +421,7 @@ export function buildRouteSites(routes, opts = {}) {
 
   const group = new THREE.Group();
   group.name = 'traversal-routes';
-  const stats = { chunks: 0, triangles: 0, vertices: 0 };
+  const stats = { chunks: 0, triangles: 0, vertices: 0, farTriangles: 0 };
   group.userData.stats = stats;
   if (!sinks.size) return Object.assign(group, { dispose() {} });
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -377,12 +430,22 @@ export function buildRouteSites(routes, opts = {}) {
     if (!S.i.length) continue;
     const geo = S.geometry();
     geos.push(geo);
+    geo.computeBoundingBox();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `traversal-routes-${key}`;
-    const lod = new THREE.LOD();
+    const lod = new BoxLOD(geo.boundingBox.clone());
     lod.name = `traversal-routes-lod-${key}`;
     lod.position.set(S.ox, 0, S.oz);
     lod.addLevel(mesh, 0);
+    farFrom.forEach((from, j) => {
+      const low = from > 0 && from < far && farCell[j] > 0 ? farGeometry(geo, farCell[j]) : null;
+      if (!low) return;
+      geos.push(low);
+      const coarse = new THREE.Mesh(low, mat);
+      coarse.name = `traversal-routes-${key}:far${j}`;
+      lod.addLevel(coarse, from, farHysteresis);
+      stats.farTriangles += low.index.count / 3;
+    });
     lod.addLevel(new THREE.Object3D(), far);
     group.add(lod);
     stats.chunks++;

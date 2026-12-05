@@ -119,7 +119,7 @@ export class Traverser {
     this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.fallW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
     this.tImp = 0; this.vImp = 0; this.pre = null; this.preCt = 0;
     this.land = null; this.runOut = 9; this.dipT = 9; this.dipK = 0;
-    this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0;
+    this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0; this.side = 0;
     this.ease = null; this.vault = null; this.slide = null; this.dive = null; this.mantle = null; this.hj = null;
     this.lavaT = 0; this.deepT = 0; this.burnAcc = 0; this.trapT = 0; this.trapX = 0; this.trapZ = 0; this.burnFx = 0;
     this.trapMade = 0; this.trapWant = 0; this.trapPX = 0; this.trapPZ = 0;

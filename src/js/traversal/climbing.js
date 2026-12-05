@@ -1,6 +1,6 @@
 /**
- * CLIMBING - the traversal's wall modes (traverser.js): a registered face (Climbing Up / Down Wall), a ledge (Braced
- * Hang and its shimmy), Jump To Hang (from the ground, or a ledge caught in the air), pulling up over a ledge (Braced
+ * CLIMBING - the traversal's wall modes (traverser.js): a registered face (Climbing Up / Down Wall, and across it
+ * between its sides - lateral climbing, shown with the braced shimmy), a ledge (Braced Hang and its shimmy), Jump To Hang (from the ground, or a ledge caught in the air), pulling up over a ledge (Braced
  * Hang To Crouch - also the top of a climb, of a ladder and the way out of the water - and played backwards to lower
  * himself onto a ledge from above), letting go (Braced Hang Drop), ladders.
  *
@@ -126,17 +126,40 @@ function faceFromGround(tr, face, s, world) {
   const f = tr.f, C = tr.cfg.climb;
   tr.face = face;
   tr.fs = clamp(s, tr.R * 0.5, face.len - tr.R * 0.5);
-  tr.vy = 0;
+  tr.vy = 0; tr.side = 0;
   pointOn(face, tr.fs, tr.M.climbIdle, _q);
   tr.easeTo({ x: _q.x, y: Math.max(f.pos.y, tr.g.height(_q.x, _q.z, f.pos.y + 0.3)), z: _q.z, facing: face.facing, T: C.onTime, pose: poseClimbIdle, then: (t) => t.go('climb') });
   world.audio.grip();
 }
 
+/**
+ * Lateral climbing: how fast the stick (as the camera sees it) asks to move across a face, m/s along it (+ his
+ * right). Only when it is held more to the side than up or down (as on a ledge), and only for a fighter with the
+ * shimmy clips it is shown with; 0 otherwise.
+ */
+function sideStick(tr, ctl, face) {
+  const mx = ctl.input.moveX || 0, my = ctl.input.moveY || 0;
+  if (Math.abs(my) > 1.2 * Math.abs(mx) || ctl.mag < tr.cfg.stick.dead || !tr.has.has('TR_ShimmyR') || !tr.has.has('TR_ShimmyL')) return 0;
+  const lat = (Math.sin(ctl.wishYaw) * face.ux + Math.cos(ctl.wishYaw) * face.uz) * ctl.mag;
+  if (Math.abs(lat) < 0.3) return 0;
+  const v = tr.prof.shimmy * tr.cfg.climb.side;
+  return Math.sign(lat) * v * Math.min(1, Math.abs(lat) * 1.3);
+}
+
 function stepClimb(tr, dt, ctl, world) {
   const f = tr.f, face = tr.face, P = tr.prof, M = tr.M;
   if (tr.jumpBuf > 0) { tr.jumpBuf = 0; letGo(tr, face.nx, face.nz, world); return; }
-  const want = climbStick(ctl) * P.climb;
+  // across the face (between its sides) or up and down it: one at a time, as the stick is held
+  const side = sideStick(tr, ctl, face);
+  const want = side === 0 ? climbStick(ctl) * P.climb : 0;
   tr.vy = approach(tr.vy, want, P.climb * 6 * dt);
+  const sv = P.shimmy * tr.cfg.climb.side;
+  tr.side = approach(tr.side, side, sv * 5 * dt);
+  if (tr.side !== 0) {
+    const lo = tr.R * 0.5, hi = face.len - tr.R * 0.5, fs = tr.fs + tr.side * dt;
+    tr.fs = clamp(fs, lo, hi);
+    if (tr.fs !== fs) tr.side = 0;
+  }
   f.pos.y += tr.vy * dt;
   pointOn(face, tr.fs, tr.wallOut(), _q);
   f.pos.x = _q.x; f.pos.z = _q.z;
@@ -206,7 +229,7 @@ function stepHang(tr, dt, ctl, world) {
   if ((tr.climbBuf > 0 || (vertical && my > 0.5)) && topOk(tr, L, tr.hs)) { tr.climbBuf = 0; startMantle(tr, L, tr.hs, world); return; }
   // down: back onto the face under the ledge
   if (vertical && my < -0.5 && L.face && tr.has.has('TR_ClimbDown')) {
-    tr.face = L.face; tr.fs = clamp(tr.hs, tr.R * 0.5, L.face.len - tr.R * 0.5); tr.vy = 0;
+    tr.face = L.face; tr.fs = clamp(tr.hs, tr.R * 0.5, L.face.len - tr.R * 0.5); tr.vy = 0; tr.side = 0;
     tr.go('climb');
     return;
   }
@@ -419,10 +442,15 @@ function poseClimbIdle(tr, T) { T.TR_ClimbIdle = 1; return 10; }
 function poseClimb(tr, T, A) {
   const P = tr.prof, M = tr.M, v = tr.vy;
   const up = smooth(0.05, 0.35, v / P.climb), down = smooth(0.05, 0.35, -v / P.climb);
-  T.TR_ClimbUp = up; T.TR_ClimbDown = down; T.TR_ClimbIdle = Math.max(0, 1 - up - down);
+  // across a face: the braced shimmy, at the rate of the move (never on a ladder)
+  const sd = tr.face && A.TR_ShimmyR && A.TR_ShimmyL ? tr.side : 0, sv = P.shimmy * tr.cfg.climb.side;
+  const r = sd > 0 ? smooth(0.05, 0.3, sd / sv) : 0, l = sd < 0 ? smooth(0.05, 0.3, -sd / sv) : 0;
+  T.TR_ClimbUp = up; T.TR_ClimbDown = down; T.TR_ClimbIdle = Math.max(0, 1 - up - down - r - l);
+  if (sd !== 0) { T.TR_ShimmyR = r; T.TR_ShimmyL = l; }
   // each cycle at the rate of the climb (frozen, not reset, when he stops: it carries on where it was)
   A.TR_ClimbUp.timeScale = v > 0.01 ? v / M.climb : 0;
   A.TR_ClimbDown.timeScale = v < -0.01 ? -v / M.climbDownSpeed : 0;
+  if (sd !== 0) { A.TR_ShimmyR.timeScale = sd > 0.01 ? sd / M.shimmy : 0; A.TR_ShimmyL.timeScale = sd < -0.01 ? -sd / M.shimmy : 0; }
   return 8;
 }
 function poseLadder(tr, T, A) { const r = poseClimb(tr, T, A); tr.f.pitch = tr.ladder ? tr.ladder.lean : 0; return r; }

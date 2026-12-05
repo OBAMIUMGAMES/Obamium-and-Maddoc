@@ -55,6 +55,7 @@ uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
 uniform vec2 uFar;       // metres from the viewer: where the far-view colour begins to take over, and where it has
 uniform float uFill;     // how much of the light still reaches ground in shadow, bounced (0..1)
+uniform vec3 uWet;       // the shore the sea has wet: m above the sea it reaches, m below which it is all wet, how much darker
 ${HORIZON_GLSL}
 varying vec3 vMat;
 varying vec3 vBary;
@@ -164,6 +165,8 @@ if (mnFar > 0.001) {
 }
 // the island's horizon: the sun (or the moon) behind a mountain or a wall from here
 mnShade *= mnSky(vWPos.xz);
+// the shore: sand and rock the sea has wet, under it and up to its reach above it, darker; its edge follows the grain
+mnCol.rgb *= 1.0 - uWet.z * (1.0 - smoothstep(uWet.y, uWet.x, vWPos.y + (mnCol.a - 0.5) * 0.3));
 diffuseColor.rgb = mnCol.rgb;
 float mnHeight = mnCol.a;
 `;
@@ -193,6 +196,8 @@ const FRAG_LIGHT = /* glsl */`
  * @param {number} [o.tileMeters] metres per repeat of the material textures
  * @param {number[]} [o.far] metres: where the far-view colour begins to replace the textures, and where it has
  * @param {number} [o.fill] how much of the sun's light reaches ground in baked shadow, bounced (0..1)
+ * @param {number[]} [o.wet] the shore the sea has wet (CONFIG.matanui.water.shore): [m above the sea it reaches, m
+ *   above it below which it is all wet, how much darker it is (0..1)]; absent: no wet shore
  * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
  *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
  *   of the sun the ground under it was baked without
@@ -220,6 +225,7 @@ export function createTerrainMaterial(o) {
     uMean: { value: o.means },
     uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
     uFill: { value: o.fill ?? 0.12 },
+    uWet: { value: new THREE.Vector3(...(o.wet || [1, 0, 0])) },
   };
   const anti = o.antiTile;
   if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, Math.cos(anti.turn), Math.sin(anti.turn), anti.scale) };
@@ -240,7 +246,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-7-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-8-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }
