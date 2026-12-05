@@ -648,6 +648,9 @@ The checks in the game:
   their night pictures, `--shotTimeout=` a longer screenshot limit in seconds). The second dense cameras (set
   `dense-new`) are taken only when `--only=` names them; `python3 tools/matanui/densecams.py` chooses them again.
 - `node tools/matanui/perfscenes.cjs --dist=<dist> --run`
+- The older world checks, which read `dist`: `node tools/matanui/smokecheck.cjs` (`--only=` some of
+  `horde,vs,island,map,perf`) and `node tools/matanui/combatcheck.cjs` (`--fighters=`, `--places=`). Both were
+  amended for 0.26.4: see [What the older checks found](#what-the-older-checks-found).
 
 Build a separate output folder for checks with `OUT=dist-<name> node tools/build-web.mjs`.
 

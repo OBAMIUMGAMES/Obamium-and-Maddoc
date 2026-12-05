@@ -190,12 +190,19 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   `page.evaluate` (fixed: the frame is read from the canvas with `toDataURL` in the same task as `renderOnly`).
 - **Report:** `assemble.py` writes the tunnel cause, the camera cause (`cam_diag` from `kini-nui-camera.txt`), the
   light drift with the clock held (`held_light_drift`) and the summary (`older_summary`) from the filed logs.
-- **Then:** `bash $SP/file-checks264.sh` (copies every log as .txt, the sheets, the smoke
-  pictures, the README from `$SP/checks264-README.md`); assemble the report (`python3
-  production/env-overhaul/report-src/assemble.py . production/qa/evidence/env-overhaul/checks-264 $SP/i9 $SP/i10
-  $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`: it names any failed check or PROBLEM); check no `{{` is
-  left; commit, push; final report to the owner with what is not verified (phone frame rate, a phone's GPU, the APK
-  on a device, the memory on the phone, anything that failed here).
+- **Done (19:30):** `bash $SP/file-checks264.sh` filed every log as .txt, the diagnostics (`kini-nui-camera.txt`,
+  its three frames and its script as `kini-nui-camera.cjs.txt`; `tunnel-enemies.txt` and `tunnel-enemies.cjs.txt`),
+  the sheets, the smoke pictures and the README. The report was assembled with no `{{` left and committed: it had
+  been assembled locally only until now, and is in the repository from this commit on. `npm test` 776/776;
+  `tools/matanui/checksheet_test.py` passes; every local link in the report resolves to a tracked file.
+- **Not verified here (to tell the owner):** the frame rate on a phone; a phone's GPU and Android's WebView (every
+  picture and time is SwiftShader's); the APK installed and started on a device (its signature and certificate are
+  verified, its web build is the one measured); memory on the phone (no heap snapshot). The combat check's camera test
+  reads the solids, not what is drawn.
+- **To regenerate the report:** `python3 production/env-overhaul/report-src/assemble.py .
+  production/qa/evidence/env-overhaul/checks-264 $SP/i9 $SP/i10 $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`
+  (`$SP/i9` to `$SP/i11` are scratch folders of this session: the report's "How to regenerate, and how to resume"
+  says what each holds).
 
 ## Decisions so far
 
