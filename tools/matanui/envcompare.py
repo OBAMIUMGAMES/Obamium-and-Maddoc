@@ -24,6 +24,17 @@ def label(im, text):
     return im
 
 
+def night_picture(n, night_dir, after_path, exists=os.path.exists, same=os.path.samefile):
+    """The night picture of camera `n`: <n>-night.jpg in the night folder, or else <n>.jpg there; None if neither.
+    Never the after picture itself: when the night folder is the after folder, a camera with no night shot (the
+    dense ones) has no night row, instead of its day picture labelled as the night."""
+    for cand in (f'{n}-night.jpg', f'{n}.jpg'):
+        p = os.path.join(night_dir, cand)
+        if exists(p) and not same(p, after_path):
+            return p
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--before', required=True)
@@ -38,11 +49,9 @@ def main():
         before = Image.open(os.path.join(a.before, n + '.jpg')).convert('RGB').resize(after.size)
         rows = [label(before, f'BEFORE  {n}'), label(after, f'AFTER  {n}')]
         if a.night:
-            for cand in (f'{n}-night.jpg', f'{n}.jpg'):
-                p = os.path.join(a.night, cand)
-                if os.path.exists(p):
-                    rows.append(label(Image.open(p).convert('RGB').resize(after.size), f'AFTER, NIGHT 22:30  {n}'))
-                    break
+            p = night_picture(n, a.night, os.path.join(a.after, n + '.jpg'))
+            if p:
+                rows.append(label(Image.open(p).convert('RGB').resize(after.size), f'AFTER, NIGHT 22:30  {n}'))
         sheet = Image.new('RGB', (after.width, after.height * len(rows)))
         for i, r in enumerate(rows):
             sheet.paste(r, (0, i * after.height))
