@@ -1,10 +1,11 @@
 // What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
   KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
-  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel } from '../../../src/js/world/propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -655,4 +656,34 @@ test('a deck beside a piece brings a body to the tier at its height, as the grou
 test("a tiered solid's reach is its farthest piece corner in any tier", () => {
   assert.equal(propReach(BOULDER), Math.hypot(2, 2));
   assert.equal(propReach({ collider: 1, parts: [[[0, 0], [1, 0], [0, 1]]], tiers: [[0.5, [[[0, 0], [3, 0], [0, 1]]]]] }), 3);
+});
+
+// The detail sheets keep each cell's mean colour in sRGB, each in its own units: the scanned rocks' sheet as bytes
+// (tools/envassets/scan_rocks.py), the bark sheet as fractions (tools/envassets/flora_kit.py). The merged rings draw a
+// far rock or trunk in that mean: read in the wrong units, a rock's mean came out thousands of times too bright and
+// every scanned rock beyond the near levels was drawn white (0.26.0).
+const SHEET = (name) => JSON.parse(readFileSync(new URL(`../../../assets/world/kits/${name}.json`, import.meta.url), 'utf8'));
+const LIN = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+
+test("a sheet's cell means come out linear, 0..1, in the sheet's own units: the rocks' bytes, the bark's fractions", () => {
+  for (const [name, full] of [['rockdetail', SHEET_FULL.rock], ['barkdetail', SHEET_FULL.bark]]) {
+    const sheet = SHEET(name), means = sheetMeans(sheet.cells, full);
+    assert.equal(means.length, sheet.cells.length);
+    means.forEach((m, i) => m.forEach((v, ch) => {
+      assert.ok(v >= 0 && v <= 1, `${name} cell ${i}: ${v}`);
+      assert.ok(Math.abs(v - LIN(sheet.cells[i].meanRGB[ch] / full)) < 1e-9, `${name} cell ${i} channel ${ch}`);
+    }));
+  }
+});
+
+test("every scanned rock's mean is a stone's colour, darker than pale: none comes out white", () => {
+  const means = sheetMeans(SHEET('rockdetail').cells, SHEET_FULL.rock);
+  for (const m of means) assert.ok(Math.max(...m) < 0.5, String(m));
+  // (the units are what matters: the same bytes read as fractions would be far past white)
+  assert.ok(Math.max(...sheetMeans(SHEET('rockdetail').cells.slice(0, 1), 1)[0]) === 1);
+});
+
+test('a mean outside its units is held to them; an empty sheet has no means', () => {
+  assert.deepEqual(sheetMeans([{ meanRGB: [300, -4, 255] }], 255), [[1, 0, 1]]);
+  assert.deepEqual(sheetMeans([], 255), []);
 });

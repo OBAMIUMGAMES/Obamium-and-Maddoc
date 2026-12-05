@@ -472,6 +472,23 @@ export function parseKit(bytes) {
   return out;
 }
 
+/** The full value of a detail sheet's colours, in each sheet's own units: the rock sheet's bytes, the bark sheet's fractions. */
+export const SHEET_FULL = { rock: 255, bark: 1 };
+
+/**
+ * A detail sheet's cell means as linear colours, 0..1, for the merged rings, which draw a far scanned rock or trunk in
+ * its cell's mean instead of its picture. The sheets keep the means in sRGB in their own units: the rock sheet
+ * (rockdetail.json, tools/envassets/scan_rocks.py) as bytes, the bark sheet (barkdetail.json,
+ * tools/envassets/flora_kit.py) as fractions (SHEET_FULL). A value outside its units is held to them. Pure; tested.
+ * @param {{meanRGB:number[]}[]} cells the sheet's cells
+ * @param {number} full the sheet's full value (SHEET_FULL.rock or SHEET_FULL.bark)
+ * @returns {number[][]} each cell's mean, linear
+ */
+export function sheetMeans(cells, full) {
+  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return cells.map((c) => c.meanRGB.map((v) => lin(Math.max(0, Math.min(1, v / full)))));
+}
+
 /**
  * A kit part clustered on a grid of `cell` m (model metres): the vertices in each grid cell become one, at their
  * mean place, with their mean colour and normal (and the first one's uv and detail cell); a face whose corners fall

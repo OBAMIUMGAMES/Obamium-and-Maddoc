@@ -55,7 +55,7 @@
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
-  byReach, spanLimits, drawSpan, blockSpan, coarserLevel } from './propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
@@ -413,7 +413,7 @@ export function createProps(o) {
   const rock = o.rock || rockFallback();
   const rockCols = rock.sheet ? rock.sheet.cols : 1, rockRows = rock.sheet ? Math.ceil(rock.sheet.count / rock.sheet.cols) : 1;
   const rockWide = rock.colour.image && rock.colour.image.width ? rock.colour.image.width : rockCols;
-  const rockMean = rock.sheet ? rock.sheet.cells.map((c) => c.meanRGB.map(srgbToLinear)) : [];
+  const rockMean = rock.sheet ? sheetMeans(rock.sheet.cells, SHEET_FULL.rock) : [];   // (its means are bytes)
   const U = {
     ...sky.uniforms,
     tFoliage: { value: flora.atlas }, tBarkC: { value: flora.barkC }, tBarkN: { value: flora.barkN },
@@ -661,7 +661,7 @@ export function createProps(o) {
   /** A growing set of vertex arrays for one block's mesh. */
   const makeBuffers = () => ({ pos: [], col: [], nrm: [], thing: [], idx: [], uv: [] });
   // a scanned bark cell's mean colour (linear), for the merged rings: they draw it without its picture
-  const barkMean = barkCells.map((c) => c.meanRGB.map(srgbToLinear));
+  const barkMean = sheetMeans(barkCells, SHEET_FULL.bark);
   /**
    * Merge instance p (model m, size s), at representation `rep` from its kit level `level`, into the buffers: placed,
    * coloured, with its normals and the canopy's shade where it stands; each vertex carrying its foot and its two
