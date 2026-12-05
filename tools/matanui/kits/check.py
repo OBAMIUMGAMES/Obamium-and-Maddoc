@@ -4,7 +4,10 @@ level of detail:
 
   tris     its triangles
   thin     triangles with no area (each costs a triangle and lights wrongly)
-  turned   triangles whose stored normals look the other way than their winding (lit from behind)
+  turned   triangles whose stored normals look the other way than their winding (lit from behind). A normal lying in
+           the triangle's own plane (within SIDE_ON of it) looks along the face, not against it, and is not counted:
+           the far cards' normals point straight out from the crown, in the card's plane, so that a card is lit the
+           same from both sides (612767a); rounding leaves their cosine a hair either side of 0
   inward   shells of a metre or more whose faces look into them. The game draws masonry one-sided: a face wound the
            wrong way round is a hole. A niche looks inward rightly (a window's reveal, a doorway's recess), which is
            why this is a count to look at and not a fault: --shells lists each with its size and place.
@@ -31,6 +34,7 @@ WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 THIN = 1e-7            # m2: a triangle of less area is no triangle
 SHELL = 1.0            # m: shells smaller than this are trim (a slit, a rim), not looked at
 INWARD = -0.3          # a shell is called inward below this (1 = a ball seen from outside, -1 = the same from within)
+SIDE_ON = 0.05         # cosine: a stored normal closer than this to the face's own plane looks along it, not against it
 
 
 def read_glb(path):
@@ -122,7 +126,8 @@ def look(prims):
     thin = area < THIN
     unit = face / np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
     stored = nrm[tri].sum(1)
-    turned = (~thin) & ((unit * stored).sum(1) < 0)
+    facing = (unit * stored).sum(1) / np.maximum(np.linalg.norm(stored, axis=1), 1e-12)   # cosine, face to stored normal
+    turned = (~thin) & (facing < -SIDE_ON)
     inward = []
     for idx in shells(pos, tri):
         idx = idx[~thin[idx]]

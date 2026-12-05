@@ -509,6 +509,22 @@ export function mendNormals(normal) {
   return normal;
 }
 
+/**
+ * The kinds of kit part lit by their crown's normal from either side. A crown's normals lean out from its middle
+ * (kitlib.py leaves(), the flora kit's cards), so that it is shaded as one soft mass: a blade or a card seen from
+ * behind is lit as its crown is there, as the instances' MN_CROWNLIT and the merged rings' back faces (backNormal)
+ * draw it. Any other part's back is lit with its normal turned round, as three.js lights a two-sided face.
+ */
+export const CROWN_LIT = new Set(['card', 'leaf']);
+
+/**
+ * The sign of a merged part's normals on the back faces a ring adds for it (props.js mergeThing): 1, kept, for a kind
+ * lit by its crown's normal from either side (CROWN_LIT); -1, turned round, for any other.
+ * @param {string} kind a kit part's material
+ * @returns {number} 1 or -1
+ */
+export const backNormal = (kind) => (CROWN_LIT.has(kind) ? 1 : -1);
+
 /** The full value of a detail sheet's colours, in each sheet's own units: the rock sheet's bytes, the bark sheet's fractions. */
 export const SHEET_FULL = { rock: 255, bark: 1 };
 

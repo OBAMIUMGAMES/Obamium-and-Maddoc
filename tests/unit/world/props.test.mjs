@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
   KIND, kindOf, instanceKind, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
-  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL } from '../../../src/js/world/propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal } from '../../../src/js/world/propsData.js';
 import { CONFIG } from '../../../src/js/config.js';
 import { sampleChannel } from '../../../src/js/world/heightfield.js';
 
@@ -722,7 +722,7 @@ test('a mean outside its units is held to them; an empty sheet has no means', ()
 });
 
 // A foliage card is lit by its normal from either side, as its crown's: the sun by max(n . sun, 0), the sky and the
-// ground by mix(ground, sky, 0.5 + 0.5 n.y) (props.js: the instances' MN_CARD and the merged rings' vLit); its vertex
+// ground by mix(ground, sky, 0.5 + 0.5 n.y) (props.js: the instances' MN_CROWNLIT and the merged rings' vLit); its vertex
 // colour is its crown's occlusion tint. 0.26.0's palms had fronds facing the ground (their flat crown's outward
 // directions) under the darkest tint of the kit: by day they drew near-black at every distance, and so did the horizon
 // sheet's domes over them (a crown's colour from above is its cards' own).
@@ -762,6 +762,41 @@ test("every flora model's leaves are lit by day in every region: none is drawn n
     }
   }
   assert.ok(carded >= 20 * regions.length, String(carded));
+});
+
+// Ga-Wahi's flax (harakeke_a, 2,478 placed) and bamboo (bamboo_a, 1,001) are blades of material 'leaf', their normals
+// leaning out from the plant's middle (kitlib.py leaves()). Up to 0.26.2 a leaf's back was lit with its normal turned
+// round, as three.js lights a two-sided face: a bush seen from one side was lit as if its far blades faced the viewer,
+// and the flax, lit from a middle 0.8 m up, had half its normals facing the ground. Both drew it dark by day.
+const GA_KIT = () => parseKit(new Uint8Array(readFileSync(new URL('../../../assets/world/kits/ga.glb', import.meta.url))));
+
+test("a leaf blade is lit by its crown's normal from either side, as a foliage card is; any other part's back is turned round", () => {
+  // Arrange: the kinds of kit part (props.js KINDS): a crown's two, and the rest
+  const crowns = ['card', 'leaf'], others = ['stone', 'bark', 'paint', 'scanbark', 'scan'];
+  // Act / Assert: the instances light a crown's back by its normal (MN_CROWNLIT), and the rings' back faces keep it
+  for (const kind of crowns) {
+    assert.ok(CROWN_LIT.has(kind), kind);
+    assert.equal(backNormal(kind), 1, kind);
+  }
+  for (const kind of others) {
+    assert.ok(!CROWN_LIT.has(kind), kind);
+    assert.equal(backNormal(kind), -1, kind);
+  }
+});
+
+test("no blade of Ga-Wahi's flax faces the ground: its leaves are lit as a fan rising from its foot", () => {
+  // Arrange: the flax as the game draws it, its three levels
+  const flax = GA_KIT().get('harakeke_a');
+  // Act: how far every leaf vertex's normal leans up
+  const ups = [];
+  for (const level of flax.lods) for (const part of level || []) {
+    if (part.material !== 'leaf') continue;
+    for (let i = 1; i < part.normal.length; i += 3) ups.push(part.normal[i]);
+  }
+  // Assert: none leans down or near level (0.26.2's nearest level: 79 of its 192 below level, the lowest -0.88)
+  assert.ok(ups.length >= 250, String(ups.length));
+  const low = ups.filter((y) => !(y > 0.3)).length;
+  assert.equal(low, 0, `${low} of ${ups.length} at or below 0.3, the lowest ${Math.min(...ups).toFixed(2)}`);
 });
 
 test("the island's crowned trees carry their kit's crown colour, and none is near-black from above", () => {

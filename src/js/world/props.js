@@ -55,7 +55,7 @@
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
-  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL } from './propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
@@ -225,8 +225,8 @@ const FRAG_NORMAL = /* glsl */`
   normal = normalize(mat3(mnT * mnSc, mnB * mnSc, normal) * vec3(mnXY, sqrt(max(0.0, 1.0 - dot(mnXY, mnXY)))));
 }
 #endif
-#ifdef MN_CARD
-normal = normalize(vNormal);     // (a card is lit by its crown's normal from either side: no flip for its back)
+#ifdef MN_CROWNLIT
+normal = normalize(vNormal);     // (a card or a leaf is lit by its crown's normal from either side: no flip for its back)
 #endif
 `;
 const FRAG_LIGHT = /* glsl */`
@@ -244,7 +244,7 @@ function propMaterial(kind, U, layerCount) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: kind === 'leaf' || kind === 'card' ? THREE.DoubleSide : THREE.FrontSide });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
-    const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n`;
+    const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n${CROWN_LIT.has(kind) ? '#define MN_CROWNLIT\n' : ''}`;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${def}uniform float uSway;\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`)
@@ -697,7 +697,7 @@ export function createProps(o) {
       if (card && BC === B0) continue;                       // (a ring without a material for cards does not draw them)
       const cellOf = kind === 'scanbark' && part.cell ? (j) => barkMean[Math.round(part.cell[(j / 3) * 2])] || null : () => null;
       for (let side = 0; side < (twoSided && !card ? 2 : 1); side++) {
-        const base = B.pos.length / 3, flip = side ? -1 : 1;
+        const base = B.pos.length / 3, flip = side ? backNormal(kind) : 1;   // (a back face: CROWN_LIT keeps its normal)
         for (let j = 0; j < P.length; j += 3) {
           const lx = P[j] * s, ly = P[j + 1] * s, lz = P[j + 2] * s;
           const vx = x + lx * c + lz * sn, vz = z - lx * sn + lz * c;

@@ -72,14 +72,21 @@ def leaves(blades, centre=None):
     """
     Blades as one part of material 'leaf' (two-sided in the game, moved by the wind). `blades`: a list of
     (vertices n x 3, triangles, colours n x 3, sway n: 0 at the stem .. 1 at the tip). Normals lean outward from
-    `centre` (the crown's middle), so a crown is shaded as one soft mass, not blade by blade.
+    `centre` (the crown's middle; for a plant whose blades rise from the ground, its foot), so a crown is shaded as one
+    soft mass, not blade by blade: the game lights a leaf by that normal from either side, as a foliage card
+    (propsData.js CROWN_LIT). A centre above the blades' feet leans the lower blades' normals down, and a blade lit
+    from below draws dark from either side. Each triangle is wound to face the way its normals lean, so that a
+    one-sided draw shows the side its normal lights (check.py counts a face wound against its normals as turned).
     """
     v = np.vstack([b[0] for b in blades])
     off = np.cumsum([0] + [len(b[0]) for b in blades[:-1]])
     f = np.vstack([np.asarray(b[1]) + o for b, o in zip(blades, off)])
     col = np.vstack([np.hstack([np.asarray(b[2], float), np.asarray(b[3], float)[:, None]]) for b in blades])
-    out = S.unit(v - (v.mean(0) if centre is None else np.asarray(centre, float))) * 0.8 + S.UP * 0.6
-    return Part('leaf', v, S.unit(out), col, None, f)
+    n = S.unit(S.unit(v - (v.mean(0) if centre is None else np.asarray(centre, float))) * 0.8 + S.UP * 0.6)
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    against = (np.cross(b - a, c - a) * n[f].sum(1)).sum(1) < 0
+    f[against] = f[against][:, ::-1]
+    return Part('leaf', v, n, col, None, f)
 
 
 def blade(rng, base, direction, length, width, colours, droop=0.35, fold=0.12, detail=2):

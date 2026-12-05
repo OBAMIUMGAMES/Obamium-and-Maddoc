@@ -73,7 +73,7 @@ def harakeke(seed):
             sv, sf, _ = S.strip(path[pk], width, facing=(np.cos(az), 0.2, np.sin(az)), cup=0.25)
             tt = np.repeat(np.linspace(0, 1, len(pk)), 3)
             blades.append((sv, sf, (FLAX[0][None] * (1 - tt[:, None]) + FLAX[1][None] * tt[:, None]) * rng.uniform(0.88, 1.12), tt))
-        parts.append(leaves(blades, (0, 0.8, 0)))
+        parts.append(leaves(blades, (0, -0.1, 0)))                       # (lit as a fan rising from its foot)
         if lod == 0:                                                    # two flower stalks standing over the leaves
             for i in range(2):
                 a = rng.uniform(0, 6.28)
