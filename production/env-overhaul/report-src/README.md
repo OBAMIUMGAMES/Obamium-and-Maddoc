@@ -8,7 +8,8 @@ runs (logs kept outside the repository, in the session's scratch folder):
     python3 gen_tables.py <repo root> tables.md
     python3 perf_summary.py <repo root> <perf log, 0.26.4> <perf log, 0.25.0> "<APK line>" \
         <memsplit 0.26.4> <memsplit 0.25.0> > perf_summary.md
-    python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.3 results> <0.26.4 results> <out .md>
+    python3 assemble.py <repo root> production/qa/evidence/env-overhaul/checks-264 <0.26.1 results> \
+        <0.26.3 results> <0.26.4 results> <out .md>
 
 `merge_after10.py` did the same for 0.26.3's pictures, which 0.26.4's replace. `extra.json` holds what is set by
 hand: the APK's size and commit, the placed-props audit's build, the commit and strength of the light through the

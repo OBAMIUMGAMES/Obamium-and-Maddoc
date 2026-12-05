@@ -166,12 +166,15 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   overlay) then `combatcheck.cjs` (every fighter's moves and ultimate, the camera never in rock), beside
   `popin.spec.cjs --dist=dist-264`. `dist` equals `dist-264` (checked). `collision.spec.mjs` (no browser) ran at once:
   `$SP/i13/collision-spec.log`. Their results go into the report's regression table and the evidence.
-- **Then:** copy the six logs to `production/qa/evidence/env-overhaul/checks-264/`, with one contact sheet per fighter
-  (`python3 tools/matanui/checksheet.py --shots=$SP/i12/routes --out=production/qa/evidence/env-overhaul/checks-264`)
-  and a README; assemble the report (`python3 production/env-overhaul/report-src/assemble.py . $SP/i12 $SP/i9 $SP/i10
-  $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`: the assembler now reads `net264-*` / `old264-*` from its
-  second argument and names any failed check); check no `{{` is left; commit, push; final report to the owner with
-  what is not verified (phone frame rate, no heap snapshot, anything that failed here).
+- **Result (18:12):** network 24/24 and the 0.25.0 list 20/20 for each of the three fighters; collision spec 6/6.
+  Filed in `production/qa/evidence/env-overhaul/checks-264/` as `.txt` (the repository ignores `*.log`) with one
+  contact sheet per fighter (cd93393 and the next commit).
+- **Then:** when integ13 ends, `bash $SP/file-checks264.sh` (copies every log as .txt, the sheets, the smoke
+  pictures, the README from `$SP/checks264-README.md`); assemble the report (`python3
+  production/env-overhaul/report-src/assemble.py . production/qa/evidence/env-overhaul/checks-264 $SP/i9 $SP/i10
+  $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`: it names any failed check or PROBLEM); check no `{{` is
+  left; commit, push; final report to the owner with what is not verified (phone frame rate, a phone's GPU, the APK
+  on a device, the memory on the phone, anything that failed here).
 
 ## Decisions so far
 

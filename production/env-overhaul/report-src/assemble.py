@@ -1,11 +1,12 @@
 """Assemble design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md from the three parts, the generated tables, the route
 registry (ROUTES.md) and the final run's results.
 
-    python3 assemble.py <repo root> <0.26.4 in-game checks (i12)> <0.26.1 results (i9)> <0.26.3 results (i10)> \
-        <0.26.4 results (i11)> <out .md>
+    python3 assemble.py <repo root> production/qa/evidence/env-overhaul/checks-264 <0.26.1 results (i9)> \
+        <0.26.3 results (i10)> <0.26.4 results (i11)> <out .md>
 
-The in-game route and location checks are 0.26.4's (i12: net264-<fighter>.log, old264-<fighter>.log; they last ran
-before on 0.26.0, in i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
+The checks that drive the game on 0.26.4 are read from the second argument, the evidence folder they are filed in
+(net264-<fighter>, old264-<fighter>, collision-spec, smoke264, popin264, combat264: .txt there, or .log in the scratch
+folder a run writes to). The route and location checks last ran before on 0.26.0, in i5. The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
 i10 (0.26.3) gives the baseline's performance scenes (perf-base.log, 0.25.0) and the counts of 0.26.3 against 0.26.1
 (vs-fix.json, written by merge_after10.py). Everything else is 0.26.4's (i11): its performance scenes, the unit
 tests, Horde and VS, the developer map, and the counts of 0.26.4 against 0.26.3 (vs-263.json, merge_after11.py).
@@ -138,6 +139,13 @@ rows = ['| | 0.25.0 | 0.26.4 |', '|---|---|---|',
 sub['LOAD_TABLE'] = '\n'.join(rows)
 
 # --- the checks' logs
+def checklog(name):
+    """The path of a check's log in the second argument's folder: <name>.txt (as filed in the evidence folder, the
+    repository ignoring *.log) or <name>.log (as a run writes it)."""
+    t = os.path.join(RES, name + '.txt')
+    return t if os.path.exists(t) else os.path.join(RES, name + '.log')
+
+
 def passed(p):
     if not os.path.exists(p):
         return None
@@ -155,7 +163,7 @@ def failed(p):
 rows = ['| Fighter | Network checks | Location checks (0.25.0 list) |', '|---|---|---|']
 net, old = [], []
 for f, fn in FIGHTERS:
-    pn, po = os.path.join(RES, f'net264-{f}.log'), os.path.join(RES, f'old264-{f}.log')
+    pn, po = checklog(f'net264-{f}'), checklog(f'old264-{f}')
     a, b = passed(pn), passed(po)
     net.append(a); old.append(b)
     s = lambda x, p: (f'{x[0]}/{x[1]} passed' + (f" (failed: {', '.join(failed(p))})" if x[0] < x[1] else '')
@@ -202,7 +210,7 @@ def problems(p):
 
 
 def counted_result(name):
-    p = os.path.join(RES, name)
+    p = checklog(name)
     c = counted(p)
     if not c:
         return 'no result (the run did not finish)'
@@ -210,7 +218,7 @@ def counted_result(name):
 
 
 def problems_result(name, ok_text):
-    pr = problems(os.path.join(RES, name))
+    pr = problems(checklog(name))
     if pr is None:
         return 'no result (the run did not finish)'
     if not pr:
@@ -218,11 +226,11 @@ def problems_result(name, ok_text):
     return f"{len(pr)} problem(s): " + '; '.join(pr[:4]) + ('; …' if len(pr) > 4 else '')
 
 
-sub['COLLSPEC'] = counted_result('collision-spec.log')
-sub['POPIN'] = counted_result('popin264.log')
-sub['SMOKE'] = problems_result('smoke264.log', 'Horde, VS, the run across the island and every site, the map on '
+sub['COLLSPEC'] = counted_result('collision-spec')
+sub['POPIN'] = counted_result('popin264')
+sub['SMOKE'] = problems_result('smoke264', 'Horde, VS, the run across the island and every site, the map on '
                                'both layers, the PERF overlay on and off')
-sub['COMBAT'] = problems_result('combat264.log', 'the moves landed, and in no run was the camera under the ground, '
+sub['COMBAT'] = problems_result('combat264', 'the moves landed, and in no run was the camera under the ground, '
                                 'in rock, over a cave\'s roof or in something built')
 
 dm = jsonl(os.path.join(RES11, 'devmap.log'))
