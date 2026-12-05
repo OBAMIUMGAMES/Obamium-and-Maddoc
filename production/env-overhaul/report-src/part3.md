@@ -368,9 +368,11 @@ overhaul's own plants are foliage cards.
 Every build of the overhaul up to 0.26.3 lit a crown's underside, and its side away from the sun, with the ground's
 light alone (the baseline lit a leaf by its own normal). Seen from the forest floor, Le-Wahi's rainforest had a
 near-black ceiling. In the top 35 % of 0.26.3's picture from the ground camera at 14:48 (`459b383`), the pixels that
-are not sky came to sRGB (16, 20, 11) on average, and half of them were darker than 0.0016 in luminance. The
-baseline's trees there are thinner, with more sky between the crowns (9 % of that band against 3 %), and its pixels
-came to (19, 33, 19), half of them darker than 0.0045.
+are not sky came to sRGB (12, 15, 5) on average, and half of them were darker than 0.0015 in linear luminance (0 to
+1). The baseline's trees there are thinner, with more sky between the crowns (17 % of that band against 6 %), and its
+pixels came to (11, 22, 4), half of them darker than 0.0041. (A pixel is sky here if its blue is above its green,
+above its red by more than 20 and above 64, in sRGB from 0 to 255, or if its luminance is above 0.35 and its blue at
+least its red.)
 
 - **How it was found.** In 0.26.3's after picture of Le-Wahi's ground camera, brightened three times, the dark mass
   over the fighter was a crown full of leaves, lit only where it faced the sun.
