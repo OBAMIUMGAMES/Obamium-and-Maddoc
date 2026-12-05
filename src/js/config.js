@@ -955,6 +955,12 @@ export const CONFIG = {
       // its shoulder is stepped over, as the collision audit takes what lies under 0.3 m over the feet (propsData
       // propObstacles)
       stepOver: 0.3,
+      // MOUNDS (the corrective pass): what is solid down to the ground - every model of these classes, and these models -
+      // is ground, not an obstacle: the height grid of its drawn top (propsData moundGrid, made once a model at load:
+      // `cell` its spacing's [least, most] m at size 1, about `cells` points along its longer side), so bodies stand,
+      // land and are stopped where it is drawn (ground.js addMound). `noClimb`: models whose sides nobody climbs
+      // (smooth ice)
+      mound: { classes: ['rock'], models: ['log_a', 'log_b', 'charred_log', 'charred_stump', 'stump_a', 'stump_b'], noClimb: ['ice_a', 'ice_b'], cell: [0.12, 0.4], cells: 64 },
       // `through`: how much of the sun on a leaf's far side shows through it (a crown's underside and its side away
       // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black). 0.7 gives
       // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that

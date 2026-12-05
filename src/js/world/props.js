@@ -54,7 +54,7 @@
  * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, moundGrid, farReach,
   byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
@@ -473,6 +473,10 @@ export function createProps(o) {
   };
 
   // ---- the models: two instanced levels (an instanced mesh per material), the two coarse ones kept as plain arrays ----
+  // which models are ground (config props.mound): every model of its classes, and the models it names
+  const moundClasses = new Set(cfg.mound ? cfg.mound.classes : []), moundModels = new Set(cfg.mound ? cfg.mound.models : []);
+  const moundNoClimb = new Set(cfg.mound ? cfg.mound.noClimb : []);
+  const moundOf = (m) => !!cfg.mound && (moundClasses.has(m.class) || moundModels.has(m.name));
   const models = store.models.map((m, index) => {
     const kit = o.kits.get(m.kit), src = kit && kit.get(m.name);
     if (!src) return null;                                           // (a kit not made yet: its instances are not drawn)
@@ -543,7 +547,10 @@ export function createProps(o) {
     })));
     // (the flora kit's crowns: their cards take their colour from the atlas. A plant or a log closes no sky: no crown)
     const own = m.crownRGB && m.crown > 0 ? m.crownRGB.map(srgbToLinear) : null;
-    return { def: m, kind, levels, coarse, horizonMost, top: ext.top, reach: ext.reach, span, goneK, midK, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
+    // (a rock, a log, a stump: the ground's - the height grid of its drawn top, ground.js addMound)
+    const mound = moundOf(m) ? moundGrid(src.lods[0], { cell: cfg.mound.cell, cells: cfg.mound.cells, scale: (m.scale[0] + m.scale[1]) / 2 }) : null;
+    return { def: m, kind, levels, coarse, horizonMost, top: ext.top, reach: ext.reach, span, goneK, midK, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0,
+      mound, climb: !moundNoClimb.has(m.name) };
   });
   // the near ring's radius: the furthest any instance can be wanted
   const nearMost = Math.max(0, ...models.map((m) => {
@@ -953,11 +960,15 @@ export function createProps(o) {
   const near = pieceNear(terrainAt, { decks: (x, z, lo, hi) => ground.deckBetween(x, z, lo, hi) });
   const solids = solidStream(store, cfg.solid, (p) => {
     const m = models[store.model(p)];
-    if (!m || !m.def.collider) return null;
+    if (!m) return null;
     const px = store.x(p), pz = store.z(p), s = store.size(p);
-    // (its fitted pieces - a giant's trunk and roots, a rock's foot and what shows of it up a slope - or a circle of its collider)
+    // a rock, a log, a stump: ground, the height grid of its drawn top where it is drawn (stood and landed on, a wall
+    // only where it rises more than a step over a body's feet)
+    if (m.mound) return [{ shape: 'mound', x: px, z: pz, s, yaw: store.yaw(p), y: seat(p, m, px, pz, s), g: m.mound, climb: m.climb, id: p }];
+    if (!m.def.collider) return null;
+    // (its fitted pieces - a giant's trunk and roots - or a circle of its collider)
     return propObstacles(m.def, px, pz, s, store.yaw(p), seat(p, m, px, pz, s), m.top, cfg.stepOver, near);
-  }, (o) => ground.addObstacle(o), (k) => ground.removeObstacle(k));
+  }, (o) => (o.shape === 'mound' ? ground.addMound(o) : ground.addObstacle(o)), (k) => (k.mound ? ground.removeMound(k) : ground.removeObstacle(k)));
 
   // where the rings are centred: the camera once one has been seen, the viewer until then; where he is heading
   const eye = { x: 0, z: 0, seen: false };

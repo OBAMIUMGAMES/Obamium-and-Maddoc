@@ -220,8 +220,8 @@ export function slideWanted(tr) {
   if (!tr.has.has('TR_Slide') || !tr.has.has('TR_SlideIn')) return false;
   const f = tr.f, g = tr.g, x = f.pos.x, z = f.pos.z, fl = tr.fl;
   if ((isWater(fl.kind) && fl.depth > 0.3) || fl.kind === FLUID.LAVA) return false;
-  if (f.pos.y - g.terrain(x, z) > 0.2 || g.deckUnder(x, z, f.pos.y)) return false;
-  const S = slopeAt(g, x, z, _s);
+  if (f.pos.y - (g.openGround ? g.openGround(x, z) : g.terrain(x, z)) > 0.2 || g.deckUnder(x, z, f.pos.y)) return false;
+  const S = slopeAt(g, x, z, _s, f.pos.y);
   tr.dbg.slope = S.s;
   return S.s > tr.cfg.slide.enter;
 }
@@ -239,7 +239,7 @@ function stepSlide(tr, dt, ctl, world) {
   const f = tr.f, Sc = tr.cfg.slide, Sl = tr.slide, P = tr.prof, dead = tr.cfg.stick.dead;
   if (!Sl) { tr.toGround(0); return; }
   if (tr.jumpBuf > 0 && f.onGround) { tr.slide = null; tr.speed = Math.hypot(f.vel.x, f.vel.z); tr.jumpNow(world); return; }
-  const S = slopeAt(tr.g, f.pos.x, f.pos.z, _s);
+  const S = slopeAt(tr.g, f.pos.x, f.pos.z, _s, f.pos.y);
   tr.dbg.slope = S.s;
   let vx = Sl.vx, vz = Sl.vz;
   if (Sl.phase !== 'out') {

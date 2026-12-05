@@ -786,3 +786,100 @@ export function propReach(def) {
   const tiers = propTiers(def);
   return tiers ? Math.max(...tiers.flatMap((t) => t.parts.map(hullReach))) : def.collider || 0;
 }
+
+/**
+ * The top of a model as a height grid in its own frame at size 1: a MOUND, the ground a rock, a log or a stump makes
+ * (ground.js addMound; the corrective pass, production/env-overhaul/CORRECTIVE-CHECKPOINT.md). Each grid point holds
+ * the highest surface drawn straight over it (its finest level, foliage left out), NaN where nothing is; a body then
+ * stands, lands and is stopped where what is drawn is, not by an outline extruded round it. Pure.
+ * @param {{material:string, position:Float32Array, index:Uint16Array|Uint32Array}[]} parts parseKit's lods[0]
+ * A hole in what is drawn that the grid's outline closes round (a scan's missing patch on a cliff's top) is filled from
+ * round it: no body falls into the rock through it.
+ * @param {{cell?:number[], cells?:number, scale?:number, skip?:Set<string>}} [o] `cell`: the spacing's [least, most] m
+ *   at the model's usual `scale` (a scanned pebble is planted thirty times its size); `cells`: about how many points span
+ *   the model's longer side; `skip`: materials that are no ground
+ * @returns {{x0:number, z0:number, cell:number, nx:number, nz:number, h:Float32Array, top:number, base:number, reach:number}|null}
+ *   null when nothing solid is drawn
+ */
+export function moundGrid(parts, { cell = [0.12, 0.4], cells = 64, scale = 1, skip = CROWN_LIT } = {}) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, base = Infinity;
+  const solid = parts.filter((p) => !skip.has(p.material) && p.index.length >= 3);
+  for (const p of solid) {
+    const P = p.position;
+    for (let i = 0; i < P.length; i += 3) {
+      if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i];
+      if (P[i + 2] < z0) z0 = P[i + 2]; if (P[i + 2] > z1) z1 = P[i + 2];
+      if (P[i + 1] < base) base = P[i + 1];
+    }
+  }
+  if (!(x1 > x0) || !(z1 > z0)) return null;
+  const c = Math.min(cell[1] / scale, Math.max(cell[0] / scale, Math.max(x1 - x0, z1 - z0) / cells));
+  const nx = Math.max(2, Math.ceil((x1 - x0) / c) + 1), nz = Math.max(2, Math.ceil((z1 - z0) / c) + 1);
+  const h = new Float32Array(nx * nz).fill(NaN);
+  for (const p of solid) {
+    const P = p.position, I = p.index;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
+      const ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], dx = P[d], dz = P[d + 2];
+      const det = (bx - ax) * (dz - az) - (dx - ax) * (bz - az);
+      if (Math.abs(det) < 1e-10) continue;                        // (seen edge on from above: its neighbours hold its top)
+      const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, dx) - x0) / c - 1e-6)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx, dx) - x0) / c + 1e-6));
+      const k0 = Math.max(0, Math.ceil((Math.min(az, bz, dz) - z0) / c - 1e-6)), k1 = Math.min(nz - 1, Math.floor((Math.max(az, bz, dz) - z0) / c + 1e-6));
+      for (let k = k0; k <= k1; k++) {
+        const z = z0 + k * c;
+        for (let i = i0; i <= i1; i++) {
+          const x = x0 + i * c;
+          const u = ((x - ax) * (dz - az) - (dx - ax) * (z - az)) / det, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / det;
+          if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+          const y = P[a + 1] + (P[b + 1] - P[a + 1]) * u + (P[d + 1] - P[a + 1]) * v, q = k * nx + i;
+          if (!(h[q] >= y)) h[q] = y;
+        }
+      }
+    }
+  }
+  fillHoles(h, nx, nz);
+  let top = -Infinity, reach = 0;
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    const y = h[k * nx + i];
+    if (y !== y) continue;
+    if (y > top) top = y;
+    reach = Math.max(reach, Math.hypot(x0 + i * c, z0 + k * c));
+  }
+  if (top === -Infinity) return null;
+  return { x0, z0, cell: c, nx, nz, h, top, base, reach: reach + c };
+}
+
+/**
+ * Fill the holes of a height grid (NaN points no way of NaN points joins to its edge) from the points round them,
+ * ring by ring inward. Changes `h` in place; returns how many points were filled. Pure.
+ */
+export function fillHoles(h, nx, nz) {
+  const n = nx * nz, outside = new Uint8Array(n), stack = [];
+  for (let i = 0; i < nx; i++) { stack.push(i, (nz - 1) * nx + i); }
+  for (let k = 0; k < nz; k++) { stack.push(k * nx, k * nx + nx - 1); }
+  while (stack.length) {
+    const p = stack.pop();
+    if (outside[p] || h[p] === h[p]) continue;
+    outside[p] = 1;
+    const i = p % nx, k = (p - i) / nx;
+    if (i > 0) stack.push(p - 1); if (i < nx - 1) stack.push(p + 1);
+    if (k > 0) stack.push(p - nx); if (k < nz - 1) stack.push(p + nx);
+  }
+  let todo = [];
+  for (let p = 0; p < n; p++) if (h[p] !== h[p] && !outside[p]) todo.push(p);
+  const filled = todo.length;
+  while (todo.length) {
+    const ring = [], vals = [];
+    for (const p of todo) {
+      const i = p % nx;
+      let t = 0, w = 0;
+      for (const q of [i > 0 ? p - 1 : -1, i < nx - 1 ? p + 1 : -1, p - nx, p + nx]) if (q >= 0 && q < n && h[q] === h[q]) { t += h[q]; w++; }
+      if (w) { ring.push(p); vals.push(t / w); }
+    }
+    if (!ring.length) break;
+    for (let j = 0; j < ring.length; j++) h[ring[j]] = vals[j];
+    const done = new Set(ring);
+    todo = todo.filter((p) => !done.has(p));
+  }
+  return filled;
+}

@@ -3,10 +3,12 @@
  * and where it may go. Pure (no three.js): the map (matanui.js) hands the game's fighters these answers, and the
  * tests ask the same questions of the same data.
  *
- * The ground is layered. Under everything lies the height field; on it stand DECKS (flat or sloping walkable
- * surfaces: a bridge, a village platform, a lily pad, a ramp) and OBSTACLES (things bodies walk around: trunks,
- * boulders, walls). A body stands on the highest surface it can reach from its own height (no more than
- * `stepUp` above its feet), so the same (x, z) can hold a bridge and the ground under it.
+ * The ground is layered. Under everything lies the height field; on it lie MOUNDS (the tops of what is solid down
+ * to the ground - a boulder, a cliff, a log, a stump - as height grids of what is drawn: the open ground is the higher
+ * of the terrain and the mounds), and stand DECKS (flat or sloping walkable surfaces: a bridge, a village platform, a
+ * lily pad, a ramp) and OBSTACLES (things bodies walk around: trunks, huts, walls). A body stands on the highest
+ * surface it can reach from its own height (no more than `stepUp` above its feet), so the same (x, z) can hold a
+ * bridge and the ground under it.
  *
  * What stops a body:
  *   - ground it would have to step up more than `stepUp` onto (a deck's side, a wall);
@@ -15,7 +17,8 @@
  *   - fluid: water deeper than `wade` m, lava at all, and the edge of the world. A body already in too deep
  *     may always move to where it is shallower;
  *   - a railed deck's edge, where the step would be a drop;
- *   - obstacles, which push it out along their surface.
+ *   - obstacles, which push it out along their surface; and a mound's walls (what rises more than a step over its
+ *     feet within its radius), which push it out the same way.
  * Blocked moves slide: first along x, then along z, else the body stays.
  */
 import { FLUID } from './worldData.js';
@@ -31,8 +34,33 @@ export const GROUND_DEFAULTS = {
   headroom: 1.6,     // m of clearance under a deck for a body to pass below it
   lavaDepth: 0.05,   // m of lava (none)
   span: 1.5,         // m: the slope is measured over this distance to each side
+  moundSpan: 0.3,    // m: ... and where a mound (a rock, a log) is part of the ground, over this
   bucket: 16,        // m: cell size of the decks' and obstacles' index
 };
+
+/**
+ * A mound's top at a point of its own frame (m at size 1): its height grid (propsData moundGrid) read between the four
+ * points round it, or NaN where nothing is drawn. Where the drawn outline passes between them, the nearest point's:
+ * what is drawn ends halfway between a point on it and a point off it. Pure.
+ * @param {{x0:number, z0:number, cell:number, nx:number, nz:number, h:Float32Array}} g
+ */
+export function moundHeight(g, lx, lz) {
+  const u = (lx - g.x0) / g.cell, v = (lz - g.z0) / g.cell;
+  if (!(u >= 0 && v >= 0 && u <= g.nx - 1 && v <= g.nz - 1)) return NaN;
+  let i = Math.floor(u), k = Math.floor(v);
+  if (i > g.nx - 2) i = g.nx - 2;
+  if (k > g.nz - 2) k = g.nz - 2;
+  const fu = u - i, fv = v - k, h = g.h, p = k * g.nx + i;
+  const a = h[p], b = h[p + 1], c = h[p + g.nx], d = h[p + g.nx + 1];
+  if (a === a && b === b && c === c && d === d) return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv;
+  return fv < 0.5 ? (fu < 0.5 ? a : b) : (fu < 0.5 ? c : d);
+}
+
+/** The eight ways round a body its radius is tested in against a mound's walls (pushOut). */
+const RING_X = [1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2, 0, Math.SQRT1_2];
+const RING_Z = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2];
+/** m a mound is indexed past its reach (a slope or a body's ring is measured a little way off a point). */
+const MOUND_MARGIN = 1;
 
 /** A deck's top at (x, z), or NaN outside it. */
 export function deckTop(d, x, z) {
@@ -120,12 +148,17 @@ export class Ground {
     this.decks = [];
     this.caves = false;       // whether any deck is a cave's floor (`under`)
     this.obstacles = [];
+    this.mounds = [];
     const F = this.field, b = this.c.bucket;
     this.cols = Math.ceil((F.x1 - F.x0) / b) + 1;
     this.rows = Math.ceil((F.z1 - F.z0) / b) + 1;
     this.deckCells = new Array(this.cols * this.rows);
     this.obstacleCells = new Array(this.cols * this.rows);
+    this.moundCells = new Array(this.cols * this.rows);
+    /** The mound the last moundTop() found highest (or null). */
+    this.lastMound = null;
     this._g = { x: 0, z: 0 };
+    this._g2 = { x: 0, z: 0 };
     this._near = { inside: false, d: 0, x: 0, z: 0, nx: 0, nz: 0 };
     this._f = { kind: 0, level: 0, depth: 0 };
     this._f2 = { kind: 0, level: 0, depth: 0 };
@@ -265,22 +298,97 @@ export class Ground {
    * Take back an obstacle addObstacle returned (props.js lets the solid of what is far behind a body go): from the
    * list and from every bucket it was indexed in. The order the rest are tested in may change.
    */
-  removeObstacle(k) {
-    const list = this.obstacles, at = k.index;
+  removeObstacle(k) { this._drop(this.obstacles, this.obstacleCells, k, k.r0 + OBSTACLE_MARGIN); }
+
+  /** Take `k` out of `list` and out of every bucket of `store` within `r` m of its middle. */
+  _drop(list, store, k, r) {
+    const at = k.index;
     if (list[at] !== k) return;
     const last = list.pop();
     if (last !== k) { list[at] = last; last.index = at; }
     k.index = -1;
-    const F = this.field, b = this.c.bucket, r = k.r0 + OBSTACLE_MARGIN;
+    const F = this.field, b = this.c.bucket;
     const i0 = Math.max(0, Math.floor((k.x - r - F.x0) / b)), i1 = Math.min(this.cols - 1, Math.floor((k.x + r - F.x0) / b));
     const k0 = Math.max(0, Math.floor((k.z - r - F.z0) / b)), k1 = Math.min(this.rows - 1, Math.floor((k.z + r - F.z0) / b));
     for (let kk = k0; kk <= k1; kk++) for (let i = i0; i <= i1; i++) {
-      const cell = this.obstacleCells[kk * this.cols + i];
+      const cell = store[kk * this.cols + i];
       const j = cell ? cell.indexOf(k) : -1;
       if (j < 0) continue;
       cell[j] = cell[cell.length - 1];
       cell.pop();
     }
+  }
+
+  /**
+   * Something solid down to the ground whose top bodies stand on (a rock, a log, a stump): its height grid `g`
+   * (propsData moundGrid: its own frame, size 1) placed at (x, z), turned `yaw` (the instance's: its own +z faces
+   * (sin yaw, cos yaw)), `s` times its size, its frame's 0 at height `y`. `climb: false`: no one climbs its sides
+   * (smooth ice). Returns the mound as kept (removeMound takes it back).
+   */
+  addMound(o) {
+    const g = o.g, s = o.s || 1, yaw = o.yaw || 0;
+    const k = { mound: true, x: o.x, z: o.z, y: o.y, s, c: Math.cos(yaw), sn: Math.sin(yaw), g, r: g.reach * s, top: o.y + g.top * s,
+      climb: o.climb !== false, id: o.id ?? null, index: this.mounds.length };
+    this.mounds.push(k);
+    const r = k.r + MOUND_MARGIN;
+    this._cells(this.moundCells, k.x - r, k.z - r, k.x + r, k.z + r, k);
+    return k;
+  }
+
+  /** Take back a mound addMound returned. */
+  removeMound(k) { this._drop(this.mounds, this.moundCells, k, k.r + MOUND_MARGIN); }
+
+  /**
+   * The highest mound's top at (x, z), or -Infinity where none is (`lastMound`: that mound, or null).
+   */
+  moundTop(x, z) {
+    this.lastMound = null;
+    if (!this.mounds.length) return -Infinity;
+    const cell = this._cell(this.moundCells, x, z);
+    let top = -Infinity;
+    if (cell) {
+      for (let i = 0; i < cell.length; i++) {
+        const m = cell[i];
+        if (m.top <= top) continue;
+        const dx = x - m.x, dz = z - m.z;
+        if (dx * dx + dz * dz > m.r * m.r) continue;
+        const h = moundHeight(m.g, (dx * m.c - dz * m.sn) / m.s, (dx * m.sn + dz * m.c) / m.s);
+        if (h === h) { const t = m.y + h * m.s; if (t > top) { top = t; this.lastMound = m; } }
+      }
+    }
+    return top;
+  }
+
+  /** Whether any mound comes within `d` m of (x, z). */
+  moundNear(x, z, d = 0) {
+    if (!this.mounds.length) return false;
+    const cell = this._cell(this.moundCells, x, z);
+    if (cell) for (const m of cell) { const r = m.r + d, dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz <= r * r) return true; }
+    return false;
+  }
+
+  /** The open ground at (x, z): the higher of the height field and the mounds (no decks, no caves). */
+  openGround(x, z) {
+    const t = this.field.height(x, z);
+    if (!this.mounds.length) return t;
+    const m = this.moundTop(x, z);
+    return m > t ? m : t;
+  }
+
+  /**
+   * The open ground's gradient under a body at (x, z) with its feet at `y` (rise per metre east and south): the
+   * height field's over `span` where no mound is near, else the open ground's over `moundSpan` - where a sample
+   * falls on a wall more than a step over the feet (the side of a rock beside the body), from the other side alone
+   * (the wall is pushOut's: the slope is the ground the body is on). `out` is filled and returned.
+   */
+  slopeUnder(x, z, y, out = this._g) {
+    const c = this.c, e = c.moundSpan;
+    if (!this.moundNear(x, z, e)) return this.field.gradient(x, z, out, c.span);
+    const lim = y + c.stepUp, h0 = this.openGround(x, z);
+    const d = (a, b) => (a <= lim ? (b <= lim ? (a - b) / (2 * e) : (a - h0) / e) : (b <= lim ? (h0 - b) / e : 0));
+    out.x = d(this.openGround(x + e, z), this.openGround(x - e, z));
+    out.z = d(this.openGround(x, z + e), this.openGround(x, z - e));
+    return out;
   }
 
   // ---- questions ------------------------------------------------------------------------------------------
@@ -295,7 +403,7 @@ export class Ground {
   height(x, z, y = this.focusY) {
     const cell = this._cell(this.deckCells, x, z);
     if (cell && this.caves) { const c = this._cave(cell, x, z, y); if (c) return deckTop(c, x, z); }
-    let h = this.field.height(x, z);
+    let h = this.openGround(x, z);
     if (cell) {
       const lim = y + this.c.stepUp;
       for (let i = 0; i < cell.length; i++) { const d = cell[i]; if (d.under) continue; const t = deckTop(d, x, z); if (t === t && t <= lim && t > h) h = t; }
@@ -308,7 +416,7 @@ export class Ground {
     const cell = this._cell(this.deckCells, x, z);
     if (!cell) return null;
     if (this.caves) { const c = this._cave(cell, x, z, y); if (c) return c; }
-    let h = this.field.height(x, z), best = null;
+    let h = this.openGround(x, z), best = null;
     const lim = y + this.c.stepUp;
     for (let i = 0; i < cell.length; i++) { const d = cell[i]; if (d.under) continue; const t = deckTop(d, x, z); if (t === t && t <= lim && t > h) { h = t; best = d; } }
     return best;
@@ -472,8 +580,35 @@ export class Ground {
         if (!moved) break;
       }
     }
+    // a mound's walls: what rises more than a step over the feet within the body's radius (the side of a boulder,
+    // a cliff's face) pushes it out the way that wall reaches into it furthest - where the wall begins along each of
+    // eight ways round it, bisected
+    if (radius > 0 && this.moundNear(x, z, radius)) {
+      const lim = y + this.c.stepUp;
+      for (let pass = 0; pass < 3; pass++) {
+        let best = 1e-4, bx = 0, bz = 0;
+        for (let i = 0; i < 8; i++) {
+          const dx = RING_X[i], dz = RING_Z[i];
+          if (this.moundTop(x + dx * radius, z + dz * radius) <= lim) continue;
+          let lo = 0, hi = radius;
+          for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (this.moundTop(x + dx * m, z + dz * m) > lim) hi = m; else lo = m; }
+          if (radius - hi > best) { best = radius - hi; bx = -dx; bz = -dz; }
+        }
+        if (best <= 1e-4) break;
+        x += bx * best; z += bz * best;
+      }
+    }
     out[0] = x; out[1] = z;
     return out;
+  }
+
+  /** Whether a mound's wall (more than a step over feet at `y`) reaches within `radius` of (x, z). */
+  moundWallWithin(x, z, radius, y) {
+    if (!this.moundNear(x, z, radius)) return false;
+    const lim = y + this.c.stepUp;
+    if (this.moundTop(x, z) > lim) return true;
+    for (let i = 0; i < 8; i++) if (this.moundTop(x + RING_X[i] * radius, z + RING_Z[i] * radius) > lim) return true;
+    return false;
   }
 
   /**
@@ -490,8 +625,8 @@ export class Ground {
     const c = this.c;
     let mx = nx - px, mz = nz - pz;
     if (y <= ground0 + 0.25 && !this.deckUnder(px, pz, y)) {
-      // on the open ground: the slope
-      const g = this.field.gradient(px, pz, this._g, c.span);
+      // on the open ground: the slope (a rock's own, where the body stands on one)
+      const g = this.slopeUnder(px, pz, y, this._g);
       const s = Math.hypot(g.x, g.z);
       if (s > c.slowSlope) {
         const ux = g.x / s, uz = g.z / s;                             // uphill
@@ -503,6 +638,24 @@ export class Ground {
         if (s > c.slideSlope && !(rules && rules.noSlide)) {
           const v = c.slideSpeed * Math.min(1, (s - c.slideSlope) / 0.5) * this.dt;
           mx -= ux * v; mz -= uz * v;
+        }
+      }
+    }
+    // stepping onto a mound: how much it rises ahead, uphill, over two of its spans (a slab's edge is a step; a
+    // boulder's flank that keeps rising is a slope) - as steep as the open ground's limits, the uphill part fades
+    if (this.mounds.length && (mx || mz) && y <= ground0 + 0.25) {
+      const tx = px + mx, tz = pz + mz;
+      if (this.moundTop(tx, tz) > this.field.height(tx, tz) + 0.02 && !this.deckUnder(tx, tz, y)) {
+        const g = this.slopeUnder(tx, tz, y, this._g2), l = Math.hypot(g.x, g.z);
+        if (l > 1e-6) {
+          const ux = g.x / l, uz = g.z / l, up = mx * ux + mz * uz, e = 2 * c.moundSpan;
+          if (up > 0) {
+            const s = (this.openGround(tx + ux * e, tz + uz * e) - this.openGround(tx, tz)) / e;
+            if (s > c.slowSlope) {
+              const keep = Math.max(0, Math.min(1, (c.maxClimb - s) / (c.maxClimb - c.slowSlope)));
+              mx -= ux * up * (1 - keep); mz -= uz * up * (1 - keep);
+            }
+          }
         }
       }
     }
@@ -524,7 +677,11 @@ export class Ground {
     if (!this.field.inside(x, z)) return false;
     const h = this.height(x, z, y);
     if (this._excess(x, z, h) > 0) return false;
-    if (!this.deckUnder(x, z, y) && this.slope(x, z) > this.c.slowSlope) return false;
+    if (!this.deckUnder(x, z, y)) {
+      const g = this.slopeUnder(x, z, h, this._g2);
+      if (Math.hypot(g.x, g.z) > this.c.slowSlope) return false;
+      if (radius > 0 && this.moundWallWithin(x, z, radius, h)) return false;
+    }
     const cell = this._cell(this.obstacleCells, x, z);
     if (cell) {
       for (const o of cell) {
@@ -544,12 +701,12 @@ export class Ground {
   }
 
   /**
-   * The top of the tallest obstacle standing at (x, z) (the camera's line of sight), or -Infinity. With `y`, the
-   * height of that line there: what begins above it does not count (a hut on a deck high over a body on the ground).
+   * The top of the tallest obstacle or mound standing at (x, z) (the camera's line of sight), or -Infinity. With `y`,
+   * the height of that line there: what begins above it does not count (a hut on a deck high over a body on the ground).
    */
   obstacleTop(x, z, y) {
     const cell = this._cell(this.obstacleCells, x, z);
-    let top = -Infinity;
+    let top = this.moundTop(x, z);                                   // (a rock: solid from the ground to its top)
     if (cell) {
       for (const o of cell) {
         if (o.top <= top || (y !== undefined && o.y0 > y)) continue;

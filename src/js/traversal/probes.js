@@ -18,9 +18,12 @@ import { FLUID } from '../world/worldData.js';
 const _g = { x: 0, z: 0 };
 const _f = { kind: 0, level: 0, depth: 0 };
 
-/** The open ground's slope at (x, z): { s (rise over run), dx, dz (downhill, unit) }. */
-export function slopeAt(ground, x, z, out = { s: 0, dx: 0, dz: 0 }) {
-  const g = ground.field.gradient(x, z, _g, ground.c.span);
+/**
+ * The open ground's slope at (x, z) - a rock's own where one is part of it (ground.js slopeUnder), for feet at `y` -
+ * { s (rise over run), dx, dz (downhill, unit) }.
+ */
+export function slopeAt(ground, x, z, out = { s: 0, dx: 0, dz: 0 }, y = Infinity) {
+  const g = ground.slopeUnder ? ground.slopeUnder(x, z, y, _g) : ground.field.gradient(x, z, _g, ground.c.span);
   const s = Math.hypot(g.x, g.z);
   out.s = s;
   if (s > 1e-6) { out.dx = -g.x / s; out.dz = -g.z / s; } else { out.dx = 0; out.dz = 0; }
