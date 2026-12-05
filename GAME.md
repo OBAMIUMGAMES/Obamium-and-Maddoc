@@ -117,6 +117,26 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: THE ENVIRONMENT OVERHAUL (0.26.0):** the whole island dressed again from CC0 photographed and scanned
+  sources, on the same geography. The coastline, heights, rivers, villages, landmarks, fighters, combat, both HUDs and
+  every traversal move are unchanged.
+  - **Ground:** 31 of the 32 ground materials are photographed scans, laid by slope, moisture, shade, the foot of
+    faces, lava, the shore and the snowline, with anti-tiling and side mapping on steep faces.
+  - **Rocks and plants:** 38 scanned rock models and 28 plant models (six giant Le-Wahi trees among them), each with
+    its levels of detail; 78,917 instances from a seeded, clustered scatter, with each region's own geology and plant
+    community. Rocks and giant trees stop a body by convex pieces fitted to what is drawn.
+  - **A permanent climbing network:** 61 routes (rock modules that show where to climb: a worn line of holds, a pale
+    lip) and 73 vaultable obstacles over the six Wahi and Kini-Nui, every one checked with all three fighters
+    (`node tools/matanui/routecheck.mjs`). The stick held to the side climbs across a face. The trial courses are now
+    a developer-only test area.
+  - **Water and lava:** ocean, fresh and underground water each their own; foam and mist at the falls, steam over the
+    lava fall, a crust on the lava toward its banks.
+  - **Day and night:** a 48-minute day with the sun, the moon and six phases; the hour is saved with the journey.
+    Developer keys: F7 / Shift+F7 (an hour on or back), F8 (stop or run the clock), F9 (its speed); pause, TIME.
+  - **Developer route map:** with TRAVERSAL on (F6), the world map shows every route, vault and ladder by its check;
+    GO THERE teleports to it.
+  - The full record, with every source and licence, the measurements against 0.25.0 and the before-and-after
+    pictures: `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. No frame rate has been measured on a phone.
 - **MATA NUI: TRAVERSAL (0.25.0):** one traversal system for every playable fighter on the island (Toaku, Super
   Tahu, Dreadnought), on the supplied motion capture retargeted to each rig: idle, walk, run and SPRINT; jumps, falls
   and landings (normal, hard, a roll); climbing, hanging, shimmying, pulling up and dropping; ladders; VAULT; sliding

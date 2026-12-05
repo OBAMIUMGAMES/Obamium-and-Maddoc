@@ -5,10 +5,12 @@
 //
 // Each scene puts the fighter at a fixed place facing a fixed way, lets the island settle around him with the game's
 // own chase camera (everything that streams is built), then draws `frames` frames and reports: triangles, draw
-// calls, programs, what the island holds in geometry buffers (MB), the JS heap, the props rings and near ring, the
-// villages, the water and the terrain tiles. `--run`: the island streamed past a viewer moving in a straight line
-// at each speed (m/s) for `seconds` s at 30 frames a second, the camera behind him: per frame the CPU time of the
-// island's update and of its camera pass, and what was built - the cost of streaming at that speed.
+// calls, programs, what the island holds in geometry buffers (MB), the textures the scene refers to (MB, an estimate
+// of what the GPU holds for them), the JS heap, the props rings and near ring, the villages, the water and the
+// terrain tiles. First, the load times and the JS heap after a full collection, at the menu and in the world.
+// `--run`: the island streamed past a viewer moving in a straight line at each speed (m/s) for `seconds` s at 30
+// frames a second, the camera behind him: per frame the CPU time of the island's update and of its camera pass, and
+// what was built - the cost of streaming at that speed.
 // Observations only: it prints numbers and judges nothing.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -40,15 +42,26 @@ const RUNS = [
   const [w, h] = (flags.size || '1170x540').split('x').map(Number);
   const only = flags.only ? flags.only.split(',') : null;
   const dist = path.resolve(flags.dist || path.resolve(__dirname, '../../dist'));
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
   const problems = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.type()}: ${m.text().slice(0, 500)}`); });
   page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 900)}`));
   await page.goto('file://' + dist + '/index.html');
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
+  // the JS heap after a full collection, at the menu and once the island has settled round him at the beach: V8's
+  // own heap (code, strings, objects) and the array buffers' backing stores (geometry kept on the CPU side, decoded
+  // kits and island data) apart
+  const cdp = await page.context().newCDPSession(page);
+  const memory = async () => {
+    await page.evaluate(async () => { if (window.gc) for (let i = 0; i < 3; i++) { window.gc(); await new Promise((r) => setTimeout(r, 200)); } });
+    const u = await cdp.send('Runtime.getHeapUsage');
+    return { heapMB: +(u.usedSize / 1048576).toFixed(1), buffersMB: +((u.backingStorageSize || 0) / 1048576).toFixed(1) };
+  };
+  const atMenu = await memory();
   const entered = await page.evaluate(async () => { const g = window.__game; g.manual = true; return { ok: await g.enterWorld('toaku', 'ta_beach'), loadMs: g.G.worldLoadMs, enterMs: g.G.worldEnterMs }; });
-  console.log(JSON.stringify({ build: dist, size: `${w}x${h}`, entered }));
+  if (entered.ok) await page.evaluate(() => { for (let i = 0; i < 150; i++) window.__game.step(1); });
+  console.log(JSON.stringify({ build: dist, size: `${w}x${h}`, entered, memory: { menu: atMenu, world: entered.ok ? await memory() : null } }));
   if (!entered.ok) { console.log(problems.join('\n')); await browser.close(); process.exit(1); }
 
   await page.evaluate(() => {
@@ -71,7 +84,49 @@ const RUNS = [
       });
       return bytes;
     };
-    window.__perf = { siteAt, held };
+    // bytes of the textures the scene's materials (own maps, uniforms, userData uniforms), lights' shadow maps and
+    // background refer to, once each, as the GPU holds them (no GPU
+    // compression in this game: an image is width x height x 4, a data texture its own bytes, a cube six faces, a
+    // third more for mipmaps); an estimate: textures loaded but held by nothing in the scene are not counted
+    const tex = () => {
+      const seen = new Set(), scene = g.scene;
+      let bytes = 0;
+      const add = (t) => {
+        if (!t || !t.isTexture || seen.has(t)) return;
+        seen.add(t);
+        if (t.isCompressedTexture) { for (const m of t.mipmaps || []) bytes += m.data ? m.data.byteLength : 0; return; }
+        const faces = Array.isArray(t.image) ? t.image : [t.image];
+        let b = 0;
+        for (const im of faces) {
+          if (!im) continue;
+          const w = im.width || 0, h = im.height || 0, d = im.depth || 1;
+          b += im.data && im.data.byteLength ? im.data.byteLength : w * h * d * 4;
+        }
+        if (t.generateMipmaps && [1004, 1005, 1007, 1008].includes(t.minFilter)) b *= 4 / 3;
+        bytes += b;
+      };
+      const fromUniforms = (us) => {
+        if (us) for (const u of Object.values(us)) {
+          const v = u && u.value;
+          if (v && v.isTexture) add(v); else if (Array.isArray(v)) v.forEach((q) => add(q));
+        }
+      };
+      const fromMaterial = (m) => {
+        for (const k in m) { const v = m[k]; if (v && v.isTexture) add(v); }
+        fromUniforms(m.uniforms);
+        fromUniforms(m.userData && m.userData.uniforms);       // (the island's own shaders keep theirs here)
+      };
+      scene.traverse((o) => {
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        ms.forEach(fromMaterial);
+        if (o.customDepthMaterial) fromMaterial(o.customDepthMaterial);
+        if (o.isLight && o.shadow && o.shadow.map) add(o.shadow.map.texture);
+      });
+      if (scene.background && scene.background.isTexture) add(scene.background);
+      if (scene.environment) add(scene.environment);
+      return bytes;
+    };
+    window.__perf = { siteAt, held, tex };
   });
 
   const results = [];
@@ -104,6 +159,7 @@ const RUNS = [
         triangles: info.triangles, calls: info.calls, programs: info.programs, geometries: info.geometries, textures: info.textures,
         renderMsMedian: +times[4].toFixed(1),
         islandGeometryMB: +(P.held() / 1048576).toFixed(2),
+        textureMB: +(P.tex() / 1048576).toFixed(1),
         heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
         props: { near: ps.near, fine: ps.fine, midBlocks: ps.midBlocks, midTris: ps.midTriangles, farBlocks: ps.farBlocks, farTris: ps.farTriangles, horizonBlocks: ps.horizonBlocks, horizonTris: ps.horizonTriangles, built: ps.built, refills: ps.refills },
         villages: { drawn: ss.drawn, triangles: ss.triangles },

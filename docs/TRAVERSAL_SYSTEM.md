@@ -676,6 +676,10 @@ A hand-made route (a sculpted formation the placer does not know) still goes in 
 
 ## Performance measurements
 
+**0.26.0 (the environment overhaul).** The island's new ground, rocks, plants, water and climbing network were
+measured against 0.25.0 in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`, under "Performance". The numbers below
+are the traversal's own, measured for 0.25.0, and were not measured again for 0.26.0.
+
 **No phone was measured.** Every number below comes from this container: headless desktop Chromium with SwiftShader
 (software rendering on the CPU) at 640×360. They are CPU times and counts that compare two builds on the same
 frames. They are not a phone's frame rate, and no frame rate on Android is claimed. The 60 FPS and 30 FPS targets
@@ -777,6 +781,25 @@ Everything below ran on the build in this commit. The in-game checks ran in head
 (software rendering) at 640×360. The game's own code was stepped frame by frame at 60 frames a second, and each place
 was reached with the traversal's teleport (`__game.trav.teleport`). At Ta-Koro's moat he first stands on its bank, as a
 player who walked there would have (see "Test hooks" under "Debug visualization").
+
+### Re-run on 0.26.0 (the environment overhaul)
+
+The same checks ran again on the 0.26.0 build, in the same way (640×360, SwiftShader, the game stepped at 60 frames a
+second, each place reached with the teleport):
+
+- **`npm test`:** 759 pass, 0 fail.
+- **Location checks** (the 20 below): Toaku 20/20, Super Tahu 20/20, Dreadnought 20/20 passed.
+  Some measured values differ a little from the tables below (the cause was not looked into, since every check
+  passes with margin); for example the `ko-wahi-slope` slide is 69.99 m for Toaku (70.39 m below), 70.66 m for Super Tahu (70.22 m) and
+  68.63 m for Dreadnought (67.45 m).
+- **The climbing network's checks** (`--only=network`: 13 routes climbed to their tops, 8 vaults, climbing across a
+  face, the developer view, no page error): Toaku 24/24, Super Tahu 24/24, Dreadnought 24/24 passed.
+- **Every route and vault, all three fighters** (`node tools/matanui/routecheck.mjs`): 61 routes and 73 vaults, all
+  passing as recorded in the registry.
+- **Horde and VS Mode** (`other-modes.spec.cjs`): 6/6 passed.
+
+The tables below are the 0.25.0 run. The 0.26.0 results, and how each item of the overhaul's own list was checked,
+are in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`, under "Regression test results".
 
 ### Unit tests
 

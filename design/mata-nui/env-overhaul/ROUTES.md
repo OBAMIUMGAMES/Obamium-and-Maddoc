@@ -181,17 +181,25 @@ given in order per region, so a re-placed network can reuse an id at a different
 
 - `src/js/traversal/sites.js buildRouteSites` draws every module and vault as displaced rounded boxes. The
   geometry is merged **into one mesh per 256 m chunk** (`CONFIG.traversal.network.chunk`) and drawn with one
-  `MeshLambertMaterial` with vertex colours. Each chunk is a `THREE.LOD` that is not drawn beyond 700 m
-  (`drawDistance`). Modules sink 1.2 m into the ground (`sink`) so their foot never shows a gap.
+  `MeshLambertMaterial` with vertex colours. Modules sink 1.2 m into the ground (`sink`) so their foot never shows a
+  gap.
+- **Levels of detail.** Each chunk is a `BoxLOD`, judged from the nearest point of what it draws (not from the
+  chunk's middle):
+  - in full within 150 m;
+  - from 150 m and from 360 m, by two far levels clustered from the full one on grids of 1.2 m and 2.4 m (`farFrom`,
+    `farCell`; a 1.2 m cell is about 8 px at 150 m);
+  - not drawn beyond 1,100 m (`drawDistance`).
+
+  Only the drawing changes with distance. The collision is the registered boxes, near or far.
 - **No invisible walls.** The front face moves at most 0.14 m either side of its collision. The sides and back
   only bulge outward. The top stays between 0.03 m below and 0.04 m above its deck, apart from its rounded edges
   (radius up to 0.4 m).
-- **Measured** in Node on the development machine, for the whole network as placed when this was written (61
-  routes, 73 vaults):
-  - 49 chunks. That is the most draw calls the network can ever add; only the chunks within 700 m are drawn.
-  - 242,322 triangles and 141,699 vertices, 6.3 MB of geometry.
-  - Built in 0.5 to 0.9 s at load (the machine's load varied between runs). **Phone performance has not been measured.** Headless Chromium uses SwiftShader,
-  so its frame times say nothing about a device.
+- **Measured** in the game (the final build of 0.26.0), for the whole network as placed (61 routes, 73 vaults):
+  - 50 chunks. That is the most draw calls the network can ever add.
+  - In full: 242,962 triangles and 142,979 vertices, 6.3 MB of geometry.
+  - The far levels: 61,640 triangles (1.45 MB) from 150 m, and 16,690 triangles (0.4 MB) from 360 m.
+  - **Phone performance has not been measured.** Headless Chromium uses SwiftShader, so its frame times say nothing
+    about a device.
 
 ## Limitations
 
@@ -205,7 +213,7 @@ given in order per region, so a re-placed network can reuse an id at a different
   [Regeneration](#regeneration)).
 - **Any prop collider with a top is vaultable** if it is low enough. This is the VAULT probe's existing behaviour.
   The network's vaults are the designed ones.
-- **Outcrops** (4 of the routes) are climbed for their view. Their top leads nowhere else.
+- **Outcrops** (3 of the routes, all in Ga-Wahi) are climbed for their view. Their top leads nowhere else.
 - **One look per region.** The modules are procedural rock, not sculpted or scanned meshes. The registry would
   accept sculpted rock with explicit faces (`routes.addFace` / `addLedge`, see `docs/TRAVERSAL_SYSTEM.md`).
 
