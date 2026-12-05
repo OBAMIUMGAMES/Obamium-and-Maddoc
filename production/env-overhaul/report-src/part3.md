@@ -4,8 +4,10 @@
 ## Performance
 
 **Method.** The final build (0.26.4) and the baseline (`f18c533`, 0.25.0) were measured on the same machine on the
-same day, with the same scripts and the same fixed cameras, each with nothing else running. Headless Chromium draws with
-SwiftShader, its software WebGL2, at 1170 × 540 CSS pixels and a pixel ratio of 1.
+same day, with the same scripts and the same fixed cameras. The timed runs (`perfscenes.cjs`) ran alone, one build
+after the other. The pictures were taken two runs at a time, which changes none of their counts; their times are not
+compared. Headless Chromium draws with SwiftShader, its software WebGL2, at 1170 × 540 CSS pixels and a pixel ratio
+of 1.
 
 - **Exact counts:** the frame's triangles and draw calls, and what the scene holds: its textures and their memory,
   and the island's geometry buffers. A camera taken first in a session gave the same counts twice. A camera taken
@@ -522,10 +524,10 @@ The water and lava pass has its own 24 pictures, in `production/qa/evidence/env-
 
 1. **Start from the 10 places the audit lists.** Run `collisionaudit.mjs --props --strict`. It gives each place's
    solid and coordinates:
-   - Ga-Koro: solid #2;
-   - Le-Koro: solids #439, #375 and #321;
-   - Kini-Nui: 3 places;
-   - the Onu-Koro gate: 2 places.
+   - Ga-Koro: 1 place, at solid #2;
+   - Le-Koro: 4 places, at solids #439, #375 (two places) and #321;
+   - Kini-Nui: 3 places, at solids #129 and #173 and at a rail where the drawn floor goes on 1.2 m past it;
+   - the Onu-Koro gate: 2 places, at Onu-Koro's solids #0 and #3.
 
    Fix them in the kits (`tools/matanui/kits/kit_koro_*.py`) and the layout (`09_structures.py`), not with extra
    walls.
