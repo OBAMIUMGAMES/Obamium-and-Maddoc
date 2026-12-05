@@ -3,14 +3,16 @@
 // pictures and the counts are true; the times are a desktop CPU's, never a phone's frame rate).
 //
 //   node tools/matanui/envshots.cjs --dist=<dist folder> --out=<folder> [--size=1170x540] [--only=name,...]
-//        [--hour=<h>] [--night] [--quality=82]
+//        [--hour=<h>] [--night] [--nightonly] [--quality=82] [--shotTimeout=240]
 //
 // Each SHOT stands the fighter at a fixed place facing a fixed way, lets the island stream and settle round him, then
 // puts the camera at a fixed offset from the terrain under him (not from the chase camera: its rules may differ between
 // builds) and draws. `kind`: 'ground' (third person at walking height), 'distant' (a landscape from high ground),
 // 'dense' (the thickest vegetation of the region). `--night` also takes every shot at 22:30 in a build with a day
-// (a build without one says so and takes nothing). `--hour`: the time of day for the plain shots in a build with a
-// day (default 14.8, 14:48: where the old fixed sun stood, azimuth 246, elevation 43 - the 'before' pictures' light).
+// (a build without one says so and takes nothing); `--nightonly` takes only those night shots (to finish a run that
+// stopped). `--hour`: the time of day for the plain shots in a build with a day (default 14.8, 14:48: where the old
+// fixed sun stood, azimuth 246, elevation 43 - the 'before' pictures' light). `--shotTimeout`: how long a screenshot may
+// take, in seconds (default 240; in SwiftShader, Le-Wahi's forest floor on 0.26.0 has taken longer).
 // Writes <out>/<name>.jpg and <out>/envshots.json (per shot: triangles, draw calls, programs, geometries, textures,
 // an estimate of the texture memory the scene's materials hold, the island's geometry MB, the JS heap, the render ms).
 // Observations only: it prints numbers and judges nothing.
@@ -60,6 +62,7 @@ const SHOTS = [
   const dist = path.resolve(flags.dist || path.resolve(__dirname, '../../dist'));
   const out = path.resolve(flags.out || 'envshots-out');
   const quality = Number(flags.quality || 82);
+  const shotTimeout = Number(flags.shotTimeout || 240) * 1000;
   const hour = flags.hour !== undefined ? Number(flags.hour) : 14.8;
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
@@ -144,17 +147,17 @@ const SHOTS = [
         heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
       };
     }, { s, night, hour });
-    if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: 240000 });
+    if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: shotTimeout });
     console.log(JSON.stringify(r));
     return r;
   };
 
   const results = [];
-  for (const s of SHOTS) {
+  if (!flags.nightonly) for (const s of SHOTS) {
     if (only && !only.includes(s.name)) continue;
     results.push(await take(s, false));
   }
-  if (flags.night) {
+  if (flags.night || flags.nightonly) {
     if (!hasDay) console.log(JSON.stringify({ night: 'this build has no day: no night shots' }));
     else for (const s of SHOTS) {
       if (only && !only.includes(s.name)) continue;
