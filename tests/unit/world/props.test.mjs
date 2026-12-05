@@ -1,7 +1,7 @@
 // What stands on an open world, as data (src/js/world/propsData.js): the placed instances and the kits' models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
   KIND, kindOf, instanceKind, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
@@ -42,7 +42,7 @@ function kitFile(nodes) {
   for (const n of nodes) {
     let mi = materials.findIndex((m) => m.name === n.material);
     if (mi < 0) { materials.push({ name: n.material }); mi = materials.length - 1; }
-    meshes.push({ primitives: [{ attributes: { POSITION: add(new Float32Array(n.position), 5126, 'VEC3'), NORMAL: add(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 5126, 'VEC3'),
+    meshes.push({ primitives: [{ attributes: { POSITION: add(new Float32Array(n.position), 5126, 'VEC3'), NORMAL: add(new Float32Array(n.normal || [0, 1, 0, 0, 1, 0, 0, 1, 0]), 5126, 'VEC3'),
       COLOR_0: add(new Uint8Array(n.color), 5121, 'VEC4', true), TEXCOORD_0: add(new Float32Array(6), 5126, 'VEC2') }, indices: add(new Uint16Array([0, 1, 2]), 5123, 'SCALAR'), material: mi }] });
     gl.push({ name: n.name, mesh: meshes.length - 1, ...(n.extras ? { extras: n.extras } : {}) });
   }
@@ -134,6 +134,36 @@ test('a kit gives each model its levels of detail and their parts by material', 
   assert.deepEqual([...b.lods[0][0].color], [255, 128, 0, 64, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual([...b.lods[0][0].index], [0, 1, 2]);
   assert.deepEqual([...b.lods[1][0].position], tri.map((v) => v * 0.5));
+});
+
+test("a kit's vertex without a normal is given the up direction: the far rings never light it NaN, drawn black", () => {
+  // Arrange: a triangle whose first corner has no normal (zero length) and whose last has none that is a number
+  const kitBytes = kitFile([{ name: 'tree_a__lod0', material: 'bark', position: [0, 0, 0, 2, 0, 0, 0, 3, 1], normal: [0, 0, 0, 0, 0, 1, NaN, 0, 0], color: new Array(12).fill(90) }]);
+  // Act
+  const n = parseKit(kitBytes).get('tree_a').lods[0][0].normal;
+  // Assert: those two point up; the one it had is kept as it was
+  assert.deepEqual([...n], [0, 1, 0, 0, 0, 1, 0, 1, 0]);
+});
+
+test('no kit the island draws has a vertex without a normal (isle_tree_b\'s bark, the snow conifers)', () => {
+  // Arrange: every kit the game ships
+  const dir = new URL('../../../assets/world/kits/', import.meta.url);
+  const kits = readdirSync(dir).filter((f) => f.endsWith('.glb'));
+  const bad = [];
+  for (const file of kits) {
+    // Act
+    for (const [name, model] of parseKit(new Uint8Array(readFileSync(new URL(file, dir))))) {
+      model.lods.forEach((parts, level) => (parts || []).forEach((part) => {
+        for (let i = 0; i < part.normal.length; i += 3) {
+          const len = Math.hypot(part.normal[i], part.normal[i + 1], part.normal[i + 2]);
+          if (!(len > 0.5)) { bad.push(`${file} ${name} lod${level} vertex ${i / 3}`); break; }
+        }
+      }));
+    }
+  }
+  // Assert
+  assert.ok(kits.length >= 10, String(kits));
+  assert.deepEqual(bad, []);
 });
 
 test('a model\'s extent is its height and its widest reach from its axis', () => {

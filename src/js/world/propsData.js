@@ -459,6 +459,7 @@ const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
  * A node named `<model>__lod<n>` is level of detail n of that model.
  * @param {Uint8Array} bytes a .glb
  * A part of the flora kit's `scanbark` material also carries TEXCOORD_1 (`cell`: its bark cell's index, 1).
+ * A vertex without a normal is given one (mendNormals).
  * @returns {Map<string, {lods: {material:string, position:Float32Array, normal:Float32Array, color:Uint8Array, uv:Float32Array, cell:Float32Array|null, index:Uint16Array|Uint32Array}[][], extras:object}>}
  */
 export function parseKit(bytes) {
@@ -479,7 +480,7 @@ export function parseKit(bytes) {
     if (!m || node.mesh === undefined) continue;
     const parts = doc.meshes[node.mesh].primitives.map((p) => ({
       material: doc.materials[p.material].name,
-      position: read(p.attributes.POSITION), normal: read(p.attributes.NORMAL), color: read(p.attributes.COLOR_0), uv: read(p.attributes.TEXCOORD_0),
+      position: read(p.attributes.POSITION), normal: mendNormals(read(p.attributes.NORMAL)), color: read(p.attributes.COLOR_0), uv: read(p.attributes.TEXCOORD_0),
       cell: p.attributes.TEXCOORD_1 !== undefined ? read(p.attributes.TEXCOORD_1) : null,
       index: read(p.indices),
     }));
@@ -489,6 +490,23 @@ export function parseKit(bytes) {
     out.set(m[1], model);
   }
   return out;
+}
+
+/**
+ * A kit part's normals with every vertex given a direction: a zero one (or one that is not a number) points up,
+ * (0, 1, 0), as clusterLevel's do. The merged rings light a vertex by its normal in their vertex shader, where
+ * normalize() of a zero vector is undefined: such a vertex lit every face it is a corner of NaN, drawn black
+ * (isle_tree_b's bark had one at its three nearest levels; the island's snow conifers carry some on no face). The
+ * others are kept as they are. Changes `normal` in place.
+ * @param {Float32Array} normal xyz per vertex
+ * @returns {Float32Array} the same array
+ */
+export function mendNormals(normal) {
+  for (let i = 0; i < normal.length; i += 3) {
+    if (Math.hypot(normal[i], normal[i + 1], normal[i + 2]) > 1e-6) continue;   // (false for NaN too)
+    normal[i] = 0; normal[i + 1] = 1; normal[i + 2] = 0;
+  }
+  return normal;
 }
 
 /** The full value of a detail sheet's colours, in each sheet's own units: the rock sheet's bytes, the bark sheet's fractions. */

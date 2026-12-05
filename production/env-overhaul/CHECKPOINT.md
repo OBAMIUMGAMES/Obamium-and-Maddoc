@@ -72,7 +72,7 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   over cards whose colour already holds their occlusion: the occlusion twice, 2-5 times too dark (isle trees 0.019
   against their cards' 0.046 from the side). (c) Past 400 m every crowned tree became the sheet, which raises a
   dark pyramid over a tree whose crown touches no other.
-- **Fixed (this commit, 0.26.2):** (a) the impostor cards' normals are the crown's outward directions only
+- **Fixed in 612767a (0.26.2):** (a) the impostor cards' normals are the crown's outward directions only
   (`impostor()`, `quad(normals=)`): min/max over the sun's azimuth 0.88-1.00; (b) the impostor views rendered unlit
   (`flora_sprites.py` `"unlit": true`: an emission of the colour, no light), 1.3-2.6 times brighter, equal to the
   cards' own colour seen from the side (firs 0.051 against 0.050); (c) a crowned tree where the canopy at its foot
@@ -83,8 +83,19 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   `foliage.webp`: only the impostor views differ beyond re-encode noise (outside them mean 1.9, max 18 of 255, a
   plain re-encode 2.0 and 22; alpha identical); the island's data unchanged. Five regression tests, each watched
   failing on the old kit or code.
-- **Taken again on 0.26.2 (`dist-262`):** the after pictures, the comparison sheets, Horde and VS, the developer
-  map, the memory split and the performance scenes of both builds, then the APK.
+- **Checked in the game (`black2.cjs` on the 612767a build, `$SP/palm/b4` against `b3`):** Ga-Wahi's ground and
+  distant cameras: the dune ridge's black blob is lit palms, the shore palms green, no pyramid on the horizon;
+  no dark vertex in view in any ring (7 out of view in the distant camera's mid ring, as on 0.26.1); Ta-Wahi's ground camera 604,461 triangles / 217 draw calls (608,099 / 204 on 0.26.1),
+  Ga-Wahi's ground 244,148 / 148 (231,390 / 141), distant 370,610 / 191 (356,583 / 186): the lone trees' far
+  pictures in the horizon ring, in blocks of their own.
+- **Zero normals (this commit):** the probe also counted vertices with a zero normal in the horizon ring (1,344 at
+  Ga-Wahi's ground camera, 0 on 0.26.1): the island's snow conifers (`ko.glb` conifer_a/b) carry 2 at their far
+  level, on no face, so they draw nothing, and they now stand in the horizon ring when alone. One real case:
+  `isle_tree_b`'s bark has one at its three nearest levels, a corner of one face, lit NaN (black) by the rings'
+  vertex shader (`normalize(0)`). `parseKit` now gives such a vertex the up direction (`mendNormals`); two
+  regression tests (`props.test.mjs`), watched failing (11 levels in 2 kits) before the fix. 771 unit tests pass.
+- **Taken again on 0.26.2 (`dist-262`, with the zero-normal guard):** the after pictures, the comparison sheets,
+  Horde and VS, the developer map, the memory split and the performance scenes of both builds, then the APK.
 
 ## Day and night (stage 12)
 

@@ -131,6 +131,9 @@
   - a tree whose crown stands in the open (the canopy at its foot closes less than 0.6 of the sky) and every palm
     is no longer part of the horizon sheet: it keeps its own far picture out to its reach, as a rock does
     (`instanceKind` in `src/js/world/propsData.js`, `CONFIG.matanui.props.sheet.canopy/apart`).
+  - a kit vertex without a normal (a zero one: one in `isle_tree_b`'s bark at its three nearest levels, unused ones
+    in the island's snow conifers) is now given the up direction when the kit is read (`mendNormals`). The merged
+    rings light each vertex by its normal, and a zero one lit its faces NaN, drawn black.
   The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken again on
   this build.
 - **MATA NUI: FAR ROCKS IN THEIR OWN COLOUR (0.26.1):** 0.26.0 drew every scanned rock past its near levels of
