@@ -179,4 +179,4 @@
 | `moss_a` | plant | 0.1 | 56 / 6 / 2 / 0 | 300 / 100 / 30 / 0 | 7 / 3 / 1 | moss_01 |
 | `vines_a` | vine | 0.1 | 240 / 60 / 12 / 0 | 300 / 100 / 30 / 0 | 12 / 6 / 3 | 60-cc0-vegetation-textures |
 
-Kit files as shipped: `flora.glb` 5.03 MB, `foliage.webp` 1.23 MB, `foliage.json` 19 KB, `barkdetail-n.jpg` 0.44 MB, `barkdetail-c.jpg` 0.28 MB, `barkdetail.json` 2 KB
+Kit files as shipped: `flora.glb` 5.03 MB, `foliage.webp` 1.22 MB, `foliage.json` 19 KB, `barkdetail-n.jpg` 0.44 MB, `barkdetail-c.jpg` 0.28 MB, `barkdetail.json` 2 KB
