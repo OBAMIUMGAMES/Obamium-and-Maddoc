@@ -1,5 +1,6 @@
 /**
- * The open world's ground material (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, "Ground materials").
+ * The open world's ground material (design/mata-nui/MATA_NUI_WORLD_BIBLE.md, "Ground materials"; the corrective
+ * pass's terrain section: production/env-overhaul/corrective/terrain.md).
  *
  * One material for the whole island. Each triangle of a terrain tile carries the ground materials of its
  * three corners (terrainTiles.js); the shader samples them from one array texture (a layer per material:
@@ -8,24 +9,30 @@
  * above (no stretched rock).
  *
  * The island also carries its far-view colour (surface.png, one pixel per height sample: the materials' mean
- * colours with the pipeline's slow tint, softened over a few metres; its alpha is the baked sun shadow). Far
- * from the viewer the ground is drawn in that colour alone. Near him the textures are bent toward it: the
- * blend is multiplied by (far-view colour / the mean colour of what was blended), so on average the near
- * ground has exactly the far ground's colour. The 2 m steps of the material grid never show as steps of
- * colour, only as a change of grain, and nothing shifts where the textures give way to the far view.
+ * colours with the pipeline's slow tint, softened over a few metres; its alpha is the baked sun shadow). The
+ * textures are bent toward it: the blend is multiplied by (far-view colour / the mean colour of what was blended),
+ * so on average the near ground has exactly the far ground's colour; the 2 m steps of the material grid never show
+ * as steps of colour, only as a change of grain, and nothing shifts where the textures give way to the far view.
  *
- * The materials are photographs (MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Terrain mappings"), and a photograph's
- * grain repeats where a drawing's would not show: seen from above, every material is read twice, the second
- * reading turned, scaled and shifted, and a slow noise over the ground (two octaves, `antiTile.noise` m) decides
- * which reading a place shows, the higher-standing grain winning where they meet. Both readings share the
- * material's mean colour, so the blend changes the grain and never the colour (only pixels in the noise's
- * crossover read both).
+ * What keeps the photographs from reading as tiles (`antiTile`, `look`):
+ *  - from above, a slow noise (`antiTile.noise` m) splits the ground into patches of a few metres, each reading every
+ *    material shifted, turned and scaled by its own numbers; where two patches meet the higher grain wins (only
+ *    there are two readings taken);
+ *  - with distance the textures are read more blurred (`look.blur`), and between `look.detail` metres their grain
+ *    fades into the far-view colour: past that no texture is read at all, and nothing shimmers;
+ *  - over everything, near and far alike, the land's slow variation of brightness and colour (`look.vary`: two
+ *    octaves of noise), so that no two hillsides are the same flat colour.
+ * Steep ground shows its region's rock (`look.rockOf`): none on walkable slopes, more the steeper, all of it past the
+ * climbable limit (`look.steep` against CONFIG.matanui.ground), the rock pushing through where it stands higher than
+ * the soft ground (snow, sand and grass lie in its cracks); steep ground is banded by strata along the height
+ * (`look.strata`). The brightest ground (snow, pale sand) is brought down toward its neighbours (`look.knee`).
  *
  * Over that: a bump from the materials' heights near the viewer, and three.js's own lights, shadow map and
  * fog (the material is a MeshLambertMaterial with its colour and normal stages replaced).
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { CONFIG } from '../config.js';
 
 const VERT_PARS = /* glsl */`
 attribute vec3 aMat;
@@ -50,12 +57,18 @@ uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
 uniform float uSunComp;  // undoes the dimming of the scene's sun where the viewer stands in baked shadow (atmosphere.js)
 uniform vec3 uMean[MN_LAYERS];   // each material's mean colour (linear)
+uniform float uRock[MN_LAYERS];  // each material's rock: what steep ground of that material shows (its own id: itself)
 uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
 uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
-uniform vec2 uFar;       // metres from the viewer: where the far-view colour begins to take over, and where it has
+uniform vec2 uFar;       // metres from the viewer: where the canopy's colour begins to take over the ground under it, and where it has
 uniform float uFill;     // how much of the light still reaches ground in shadow, bounced (0..1)
 uniform vec3 uWet;       // the shore the sea has wet: m above the sea it reaches, m below which it is all wet, how much darker
+uniform vec4 uDetail;    // m from the viewer: the grain begins to fade, it is gone; blur growth per m; m the side readings wander
+uniform vec3 uSteep;     // rise over run: rock begins to show, rock covers; how far the slow noise moves that line
+uniform vec4 uStrata;    // 1 / m of the strata's bands, their +- brightness, m they wander, m where the finest variation is gone
+uniform vec4 uVary;      // the land's slow variation: 1 / m of its noise, +- brightness, +- fullness of colour, +- warmth
+uniform vec2 uKnee;      // albedo balance: linear luminance above which ground is brought down, the slope it keeps above it
 ${HORIZON_GLSL}
 varying vec3 vMat;
 varying vec3 vBary;
@@ -66,27 +79,77 @@ uniform vec4 uHole[MN_HOLES];      // a cave mouth's opening in the ground: its 
 uniform vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and the height under which the ground is cut away
 #endif
 
-#if MN_ANTI
-uniform vec4 uAnti;      // 1 / metres of the noise that picks a reading; cos, sin of the second reading's turn; its scale
+// the place's readings, set once per fragment (the colour stage) and shared by every material it samples
+vec2 mnUA, mnGA1, mnGA2, mnUB, mnGB1, mnGB2;   // from above: patch a's reading and patch b's (uv, gradients)
+vec2 mnUX, mnGX1, mnGX2, mnUZ, mnGZ1, mnGZ2;   // from the side: across x and across z
+float mnPick, mnSteep, mnSide;                  // between patch a (0) and b (1); from above (0) .. the side (1); z (0) .. x (1)
+
 float mnHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
+}
+vec2 mnHash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
 }
 float mnValue(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mnHash(i), mnHash(i + vec2(1.0, 0.0)), f.x), mix(mnHash(i + vec2(0.0, 1.0)), mnHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-// one material seen from above: its two readings, mixed where the noise crosses over, the higher grain winning
-vec4 mnTop(float id, vec2 uv, vec2 gx, vec2 gy, vec2 uv2, vec2 g2x, vec2 g2y, float k) {
-  if (k < 0.01) return textureGrad(tLayers, vec3(uv, id), gx, gy);
-  if (k > 0.99) return textureGrad(tLayers, vec3(uv2, id), g2x, g2y);
-  vec4 a = textureGrad(tLayers, vec3(uv, id), gx, gy);
-  vec4 b = textureGrad(tLayers, vec3(uv2, id), g2x, g2y);
-  return mix(a, b, clamp((b.a - a.a) * 1.5 + (k - 0.5) * 3.0 + 0.5, 0.0, 1.0));
+vec2 mnValue2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mnHash2(i), mnHash2(i + vec2(1.0, 0.0)), f.x), mix(mnHash2(i + vec2(0.0, 1.0)), mnHash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float mnValue1(float x) {
+  float i = floor(x), f = fract(x);
+  return mix(mnHash(vec2(i, 3.7)), mnHash(vec2(i + 1.0, 3.7)), f * f * (3.0 - 2.0 * f));
+}
+// the corners' shares across the triangle, the higher-standing grain pushing through (heights 0..1)
+vec3 mnShares(vec3 h) {
+  vec3 w = vBary * (0.3 + h);
+  float top = max(w.x, max(w.y, w.z));
+  w = max(w - top * 0.6, 0.0);
+  return w / (w.x + w.y + w.z);
+}
+
+#if MN_ANTI
+uniform vec4 uAnti;      // 1 / metres of the noise that picks a patch; patches (readings); their largest turn (rad); scale +-
+// patch i's reading from above: turned, scaled and shifted by its own (golden-ratio) numbers
+void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out vec2 g2) {
+  float a = (fract(i * 0.618034) - 0.5) * 2.0 * uAnti.z;
+  mat2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * (1.0 + (fract(i * 0.414214 + 0.3) - 0.5) * 2.0 * uAnti.w);
+  u = r * uv + fract(i * vec2(0.7548777, 0.5698403));
+  g1 = r * gx; g2 = r * gy;
 }
 #endif
+// one material seen from above: patch a's reading, or b's, and both where they meet (the higher grain winning)
+vec4 mnTopOf(float id) {
+#if MN_ANTI
+  if (mnPick < 0.35) return textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
+  if (mnPick > 0.65) return textureGrad(tLayers, vec3(mnUB, id), mnGB1, mnGB2);
+  vec4 a = textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
+  vec4 b = textureGrad(tLayers, vec3(mnUB, id), mnGB1, mnGB2);
+  return mix(a, b, smoothstep(0.44, 0.56, mnPick + (b.a - a.a) * 0.09));
+#else
+  return textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
+#endif
+}
+// one material seen from the side (u along the face, v up: strata lie level)
+vec4 mnSideOf(float id) {
+  if (mnSide < 0.001) return textureGrad(tLayers, vec3(mnUZ, id), mnGZ1, mnGZ2);
+  if (mnSide > 0.999) return textureGrad(tLayers, vec3(mnUX, id), mnGX1, mnGX2);
+  return mix(textureGrad(tLayers, vec3(mnUZ, id), mnGZ1, mnGZ2), textureGrad(tLayers, vec3(mnUX, id), mnGX1, mnGX2), mnSide);
+}
+// one material as the slope shows it
+vec4 mnLayer(float id) {
+  if (mnSteep < 0.001) return mnTopOf(id);
+  if (mnSteep > 0.999) return mnSideOf(id);
+  return mix(mnTopOf(id), mnSideOf(id), mnSteep);
+}
 
 vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
   vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
@@ -106,56 +169,104 @@ for (int mnH = 0; mnH < MN_HOLES; mnH++) {
 }
 #endif
 vec3 mnN = normalize(vWNrm);
+float mnDist = length(vViewPosition);
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
 vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
-float mnFar = smoothstep(uFar.x, uFar.y, length(vViewPosition));
-vec4 mnCol = vec4(mnMacro, 0.5);
-if (mnFar < 0.999) {
-  vec3 mnIds = floor(vMat + 0.5);
-  // steep faces are textured from the side: 0 on the flat .. 1 from about 60 degrees
-  float mnSteep = smoothstep(0.30, 0.52, 1.0 - mnN.y);
-  vec2 uvT = vWPos.xz * uTile, uvX = vWPos.zy * uTile, uvZ = vWPos.xy * uTile;
-  vec2 gTx = dFdx(uvT), gTy = dFdy(uvT), gXx = dFdx(uvX), gXy = dFdy(uvX), gZx = dFdx(uvZ), gZy = dFdy(uvZ);
-  float mnSide = smoothstep(0.3, 0.7, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
-  bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;       // most triangles: one material
-  vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0);
-  if (mnSteep < 0.999) {
+float mnFar = smoothstep(uFar.x, uFar.y, mnDist);
+// the land's slow variation, two octaves (x: brightness, y: colour); the finer one is gone where it would be a few pixels
+vec2 mnVar = (mnValue2(vWPos.xz * uVary.x) - 0.5) * 1.4
+  + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
+// rise over run, and the rock it bares: none on walkable ground, all of it past the climbable limit
+float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
+float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
+vec3 mnIds = floor(vMat + 0.5);
+bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;         // most triangles: one material
+// each corner's rock: where two meet (the lava's crust and Ta-Wahi's basalt) they blend smoothly over the triangles
+// (rock A: corner x's; rock B: the other one; t: B's share, linear across each triangle, so continuous over its edges)
+vec3 mnRocks = vec3(uRock[int(mnIds.x)], uRock[int(mnIds.y)], uRock[int(mnIds.z)]);
+float mnRockId = mnRocks.x, mnRockB = mnRocks.y != mnRocks.x ? mnRocks.y : mnRocks.z;
+float mnWa = vBary.x + (mnRocks.y == mnRockId ? vBary.y : 0.0) + (mnRocks.z == mnRockId ? vBary.z : 0.0);
+float mnWb = mnRockB == mnRockId ? 0.0 : (mnRocks.y == mnRockB ? vBary.y : 0.0) + (mnRocks.z == mnRockB ? vBary.z : 0.0);
+float mnRockT = mnWb < 0.001 ? 0.0 : mnWb / (mnWa + mnWb);
+float mnShow = (mnOne && mnRockId == mnIds.x) ? 0.0 : mnRockK;   // (ground that is its own rock shows nothing through)
+// far off: the far-view colour, and where rock shows, the rock's own mean colour under the place's tint
+vec3 mnW = mnOne ? vec3(1.0, 0.0, 0.0) : mnShares(vec3(0.5));
+vec3 mnMean = uMean[int(mnIds.x)] * mnW.x + uMean[int(mnIds.y)] * mnW.y + uMean[int(mnIds.z)] * mnW.z;
+vec3 mnBend = clamp(mnMacro / max(mnMean, vec3(0.003)), 0.4, 2.5);
+// where rock meets other ground a 5 m noise places its edge (near: with the grain; far: on the rock's weight itself):
+// the slope and the materials change on the 3 m grid, and an edge drawn by them alone is a row of teeth
+float mnEdge = (mnValue(vec2(vWPos.x - vWPos.z, vWPos.y + (vWPos.x + vWPos.z) * 0.5) * 0.2) - 0.5) * 2.2;
+// far off: the noise only inside the edge (none where no rock shows or where it covers all), gone where it would be pixels
+float mnFarRock = clamp(mnShow + mnEdge * mnShow * (1.0 - mnShow) * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)), 0.0, 1.0);
+vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
+float mnDetail = 1.0 - smoothstep(uDetail.x, uDetail.y, mnDist);
+if (mnDetail > 0.001) {
+  // past the first metres the textures are read more blurred with distance: their grain fades and never shimmers
+  float mnBlur = 1.0 + max(mnDist - uDetail.x, 0.0) * uDetail.z;
+  vec2 uvT = vWPos.xz * uTile;
+  vec2 gTx = dFdx(uvT) * mnBlur, gTy = dFdy(uvT) * mnBlur;
+  // from the side: the slow noise moves the readings a little (no two repeats alike; the strata undulate)
+  vec2 mnWarp = mnVar * (uDetail.w * uTile);
+  mnUX = vec2(vWPos.z * uTile + mnWarp.x, vWPos.y * uTile + mnWarp.y * 0.5);
+  mnUZ = vec2(vWPos.x * uTile + mnWarp.x, vWPos.y * uTile + mnWarp.y * 0.5);
+  mnGX1 = dFdx(vWPos.zy) * (uTile * mnBlur); mnGX2 = dFdy(vWPos.zy) * (uTile * mnBlur);
+  mnGZ1 = dFdx(vWPos.xy) * (uTile * mnBlur); mnGZ2 = dFdy(vWPos.xy) * (uTile * mnBlur);
 #if MN_ANTI
-    vec2 mnQ = vWPos.xz * uAnti.x;
-    float mnK = smoothstep(0.36, 0.64, 0.65 * mnValue(mnQ) + 0.35 * mnValue(mnQ * 2.7 + 17.3));
-    mat2 mnR = mat2(uAnti.y, uAnti.z, -uAnti.z, uAnti.y) * uAnti.w;
-    vec2 uv2 = mnR * uvT + vec2(0.37, 0.61), g2x = mnR * gTx, g2y = mnR * gTy;
-    c0 = mnTop(mnIds.x, uvT, gTx, gTy, uv2, g2x, g2y, mnK);
-    if (!mnOne) { c1 = mnTop(mnIds.y, uvT, gTx, gTy, uv2, g2x, g2y, mnK); c2 = mnTop(mnIds.z, uvT, gTx, gTy, uv2, g2x, g2y, mnK); }
+  // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
+  vec2 mnQ = vWPos.xz * uAnti.x;
+  float mnK = (0.7 * mnValue(mnQ) + 0.3 * mnValue(mnQ * 2.3 + 17.3)) * uAnti.y;
+  float mnIa = floor(mnK);
+  mnPick = mnK - mnIa;
+  mnReading(mnIa, uvT, gTx, gTy, mnUA, mnGA1, mnGA2);
+  mnReading(mnIa + 1.0, uvT, gTx, gTy, mnUB, mnGB1, mnGB2);
 #else
-    c0 = textureGrad(tLayers, vec3(uvT, mnIds.x), gTx, gTy);
-    if (!mnOne) { c1 = textureGrad(tLayers, vec3(uvT, mnIds.y), gTx, gTy); c2 = textureGrad(tLayers, vec3(uvT, mnIds.z), gTx, gTy); }
+  mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
-  }
-  if (mnSteep > 0.001) {
-    vec4 s0 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.x), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.x), gXx, gXy), mnSide);
-    c0 = mix(c0, s0, mnSteep);
+  // from above on gentle ground, from the side on steep (the turn between them about 45 degrees)
+  mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
+  mnSide = smoothstep(0.38, 0.62, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
+  vec4 mnTex = vec4(0.0);
+  vec3 mnMeanN = mnMean;
+  if (mnShow < 0.999) {
+    vec4 c0 = mnLayer(mnIds.x);
+    mnTex = c0;
     if (!mnOne) {
-      vec4 s1 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.y), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.y), gXx, gXy), mnSide);
-      vec4 s2 = mix(textureGrad(tLayers, vec3(uvZ, mnIds.z), gZx, gZy), textureGrad(tLayers, vec3(uvX, mnIds.z), gXx, gXy), mnSide);
-      c1 = mix(c1, s1, mnSteep); c2 = mix(c2, s2, mnSteep);
+      // across the triangle: each corner's material by its share, the higher-standing one pushing through
+      vec4 c1 = mnLayer(mnIds.y), c2 = mnLayer(mnIds.z);
+      vec3 wgt = mnShares(vec3(c0.a, c1.a, c2.a));
+      mnTex = c0 * wgt.x + c1 * wgt.y + c2 * wgt.z;
+      mnMeanN = uMean[int(mnIds.x)] * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
     }
   }
-  vec4 mnTex = c0;
-  vec3 mnMean = uMean[int(mnIds.x)];
-  if (!mnOne) {
-    // across the triangle: each corner's material by its share, the higher-standing one pushing through
-    vec3 wgt = vBary * (0.3 + vec3(c0.a, c1.a, c2.a));
-    float top = max(wgt.x, max(wgt.y, wgt.z));
-    wgt = max(wgt - top * 0.6, 0.0);
-    wgt /= (wgt.x + wgt.y + wgt.z);
-    mnTex = c0 * wgt.x + c1 * wgt.y + c2 * wgt.z;
-    mnMean = mnMean * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
-  }
   // the textures, bent to the far-view colour (within reason: a pale neighbour does not bleach rock to chalk)
-  vec3 mnNear = mnTex.rgb * clamp(mnMacro / max(mnMean, vec3(0.003)), 0.4, 2.5);
-  mnCol = vec4(mix(mnNear, mnMacro, mnFar), mnTex.a);
+  vec3 mnBendN = clamp(mnMacro / max(mnMeanN, vec3(0.003)), 0.4, 2.5);
+  vec4 mnNear = vec4(mnTex.rgb * mnBendN, mnTex.a);
+  if (mnShow > 0.001) {
+    // the rock pushes through where it stands higher than the ground, the more the steeper: soft ground fills its cracks;
+    // the edge noise (mnEdge) decides where its edges run, the grain only how they fray. (Weights: at a share of 0 or 1
+    // the noise and the grain together cannot pass the edge, so nothing pops where a rock begins to be read or stops.)
+    vec4 mnR = mnLayer(mnRockT < 0.999 ? mnRockId : mnRockB);
+    if (mnRockT > 0.001 && mnRockT < 0.999) {
+      vec4 mnR2 = mnLayer(mnRockB);
+      mnR = mix(mnR, mnR2, smoothstep(-0.15, 0.15, (mnR2.a - mnR.a) * 0.5 - mnEdge * 0.5 + (mnRockT - 0.5) * 3.4));
+    }
+    float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
+    mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
+  }
+  mnCol = mix(mnCol, mnNear, mnDetail);
 }
+// strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
+float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
+float mnBand = smoothstep(0.15, 0.85, mnValue1(mnBy)) - 0.5
+  + (smoothstep(0.15, 0.85, mnValue1(mnBy * 2.7 + 3.1)) - 0.5) * (0.6 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
+mnCol.rgb *= 1.0 + mnBand * uStrata.y * smoothstep(0.3, 0.8, mnRockK);   // (on rock: none on the grass of a gentle slope)
+// the slow variation: brighter or darker; warmer and fuller, or cooler and paler
+float mnLum = dot(mnCol.rgb, vec3(0.2126, 0.7152, 0.0722));
+mnCol.rgb = max(mix(vec3(mnLum), mnCol.rgb, 1.0 + mnVar.y * uVary.z), 0.0) * (1.0 + mnVar.x * uVary.y)
+  * vec3(1.0 + mnVar.y * uVary.w, 1.0, 1.0 - mnVar.y * uVary.w);
+// albedo balance: the brightest ground (snow, ice, pale sand) brought down toward its neighbours
+mnLum = dot(mnCol.rgb, vec3(0.2126, 0.7152, 0.0722));
+if (mnLum > uKnee.x) mnCol.rgb *= (uKnee.x + (mnLum - uKnee.x) * uKnee.y) / mnLum;
 float mnShade = mnSrf.a;
 if (mnFar > 0.001) {
   // far away the ground under trees is their canopy, in the open sky's light
@@ -185,6 +296,55 @@ const FRAG_LIGHT = /* glsl */`
 }
 `;
 
+/** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
+export const TERRAIN_SHADER_VERSION = 9;
+
+/**
+ * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
+ * valid entry (missing, not a whole number, out of range) is its own rock: nothing shows through it. Pure.
+ * @param {number[]} [rockOf]
+ * @param {number} count how many materials
+ * @returns {Float32Array}
+ */
+export function rockIds(rockOf, count) {
+  const out = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const r = rockOf ? rockOf[i] : undefined;
+    out[i] = Number.isInteger(r) && r >= 0 && r < count ? r : i;
+  }
+  return out;
+}
+
+/**
+ * How much of its rock ground of `slope` (rise over run) bares, 0..1: the shader's rule (mnRockK). The slow noise
+ * (`v`, -1..1) moves the line toward steeper ground by up to `look.jitter`, never below `look.steep[0]`. Pure.
+ * @param {number} slope
+ * @param {{steep:number[], jitter?:number}} look
+ * @param {number} [v]
+ */
+export function rockCover(slope, look, v = 0) {
+  const [a, b] = look.steep, j = look.jitter || 0;
+  const s = slope - j * (0.5 + 0.5 * Math.max(-1, Math.min(1, v)));
+  const t = Math.max(0, Math.min(1, (s - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Linear luminance after the albedo balance (the shader's knee): unchanged up to `knee[0]`, above it rising only
+ * `knee[1]` as fast. Pure.
+ * @param {number} lum
+ * @param {number[]} knee
+ */
+export function albedoKnee(lum, knee) {
+  return lum > knee[0] ? knee[0] + (lum - knee[0]) * knee[1] : lum;
+}
+
+/** The ground's look when the caller gives none: CONFIG.matanui.terrain.look (absent: none of it). */
+function configLook() {
+  const t = CONFIG.matanui && CONFIG.matanui.terrain;
+  return (t && t.look) || {};
+}
+
 /**
  * @param {object} o
  * @param {THREE.DataArrayTexture} o.layers one layer per ground material: rgb colour, a height
@@ -194,23 +354,30 @@ const FRAG_LIGHT = /* glsl */`
  * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} o.grid the height grid surface.png matches
  * @param {THREE.Vector3[]} o.means each material's mean colour, linear (layerMeans)
  * @param {number} [o.tileMeters] metres per repeat of the material textures
- * @param {number[]} [o.far] metres: where the far-view colour begins to replace the textures, and where it has
+ * @param {number[]} [o.far] metres: where the canopy's colour begins to replace the ground under it, and where it has
  * @param {number} [o.fill] how much of the sun's light reaches ground in baked shadow, bounced (0..1)
  * @param {number[]} [o.wet] the shore the sea has wet (CONFIG.matanui.water.shore): [m above the sea it reaches, m
  *   above it below which it is all wet, how much darker it is (0..1)]; absent: no wet shore
  * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
  *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
  *   of the sun the ground under it was baked without
- * @param {{noise:number, turn:number, scale:number}} [o.antiTile] the second reading of every material from above:
- *   metres of the noise that chooses between the readings, the second's turn (radians) and scale; absent: one reading
+ * @param {{noise:number, levels?:number, turn:number, scale:number}} [o.antiTile] the patches every material is read
+ *   in from above: metres of the noise that picks a place's patch, how many readings, the largest turn (radians) and
+ *   the scale's +- of a reading; absent: one reading
+ * @param {object} [o.look] the ground's look (CONFIG.matanui.terrain.look, its default): `detail` [m, m] where the
+ *   grain fades, `blur`, `warp`, `steep` [rise over run, rise over run], `jitter`, `rockOf`, `strata`, `vary`, `knee`
  * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
  *   away for a cave's mouth: boxes turned as the layout turns its pieces (structuresData.js placePoint), the
  *   ground inside them gone below `top`
  */
 export function createTerrainMaterial(o) {
   const g = o.grid, c = o.canopy, sky = o.horizon || horizonFallback();
+  const look = o.look || configLook();
   let none = null;
   if (!c) { none = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); none.needsUpdate = true; }
+  const detail = look.detail || o.far || [150, 320];
+  const steep = look.steep || [9, 10];                       // (no look: no rock bared)
+  const st = look.strata || {}, va = look.vary || {}, knee = look.knee || [10, 1];
   const uniforms = {
     tCanopy: { value: c ? c.texture : none },
     uCanopy: { value: c ? new THREE.Vector4(c.grid.x0 - c.grid.cell / 2, c.grid.z0 - c.grid.cell / 2, 1 / (c.grid.nx * c.grid.cell), 1 / (c.grid.nz * c.grid.cell)) : new THREE.Vector4(0, 0, 1, 1) },
@@ -223,12 +390,18 @@ export function createTerrainMaterial(o) {
     uBump: { value: o.bump ?? 0.55 },
     uSunComp: { value: 1 },
     uMean: { value: o.means },
+    uRock: { value: rockIds(look.rockOf, o.means.length) },
     uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
     uFill: { value: o.fill ?? 0.12 },
     uWet: { value: new THREE.Vector3(...(o.wet || [1, 0, 0])) },
+    uDetail: { value: new THREE.Vector4(detail[0], detail[1], look.blur || 0, look.warp || 0) },
+    uSteep: { value: new THREE.Vector3(steep[0], steep[1], look.jitter || 0) },
+    uStrata: { value: new THREE.Vector4(1 / (st.band || 5), st.amount || 0, st.wander || 0, st.far || 600) },
+    uVary: { value: new THREE.Vector4(1 / (va.noise || 50), va.bright || 0, va.colour || 0, va.warm || 0) },
+    uKnee: { value: new THREE.Vector2(knee[0], knee[1]) },
   };
   const anti = o.antiTile;
-  if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, Math.cos(anti.turn), Math.sin(anti.turn), anti.scale) };
+  if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.turn || 0, anti.scale || 0) };
   const holes = o.holes || [];
   if (holes.length) {
     uniforms.uHole = { value: holes.map((q) => new THREE.Vector4(q.x, q.z, Math.cos(q.yaw || 0), Math.sin(q.yaw || 0))) };
@@ -246,7 +419,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-8-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

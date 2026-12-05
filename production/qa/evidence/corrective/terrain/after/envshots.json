@@ -1,0 +1,183 @@
+{
+ "build": "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/dist-iso",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 2389,
+  "enterMs": 933
+ },
+ "pageToWorldMs": 12796,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "ta-distant",
+   "region": "ta",
+   "kind": "distant",
+   "at": [
+    352.6,
+    123.8,
+    454.4
+   ],
+   "camera": [
+    343.4,
+    137.8,
+    458.3
+   ],
+   "triangles": 469743,
+   "calls": 158,
+   "programs": 76,
+   "geometries": 491,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 72.15,
+   "heapMB": 387.3
+  },
+  {
+   "shot": "ga-distant",
+   "region": "ga",
+   "kind": "distant",
+   "at": [
+    303,
+    53.2,
+    -354
+   ],
+   "camera": [
+    301.3,
+    69.2,
+    -344.2
+   ],
+   "triangles": 372007,
+   "calls": 191,
+   "programs": 87,
+   "geometries": 620,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 79.54,
+   "heapMB": 367.6
+  },
+  {
+   "shot": "po-ground",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -138,
+    3.4,
+    -1011
+   ],
+   "camera": [
+    -138,
+    6,
+    -1004.5
+   ],
+   "triangles": 463523,
+   "calls": 146,
+   "programs": 88,
+   "geometries": 667,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 72.06,
+   "heapMB": 329.9
+  },
+  {
+   "shot": "po-distant",
+   "region": "po",
+   "kind": "distant",
+   "at": [
+    48,
+    32.1,
+    -1332
+   ],
+   "camera": [
+    38.2,
+    48.1,
+    -1333.7
+   ],
+   "triangles": 220759,
+   "calls": 125,
+   "programs": 88,
+   "geometries": 674,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.2,
+   "islandGeometryMB": 61.89,
+   "heapMB": 303.4
+  },
+  {
+   "shot": "le-distant",
+   "region": "le",
+   "kind": "distant",
+   "at": [
+    -267,
+    41.2,
+    726
+   ],
+   "camera": [
+    -268.7,
+    59.2,
+    716.2
+   ],
+   "triangles": 558080,
+   "calls": 214,
+   "programs": 88,
+   "geometries": 773,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 91.87,
+   "heapMB": 321.3
+  },
+  {
+   "shot": "ko-ground",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -606,
+    270.2,
+    -147
+   ],
+   "camera": [
+    -612.1,
+    272.8,
+    -149.2
+   ],
+   "triangles": 508794,
+   "calls": 204,
+   "programs": 88,
+   "geometries": 760,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 75.93,
+   "heapMB": 343.8
+  },
+  {
+   "shot": "ko-distant",
+   "region": "ko",
+   "kind": "distant",
+   "at": [
+    -24,
+    164.7,
+    219
+   ],
+   "camera": [
+    -17.6,
+    180.7,
+    226.7
+   ],
+   "triangles": 647503,
+   "calls": 186,
+   "programs": 88,
+   "geometries": 827,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 75.18,
+   "heapMB": 327.9
+  }
+ ],
+ "problems": [],
+ "note": "All 7 from the final shader (far-band edge fix included), built from an isolated copy of the working tree with HEAD's four modified traversal files (the tree's in-flight traversal code stopped the world loading). Render ms: SwiftShader."
+}

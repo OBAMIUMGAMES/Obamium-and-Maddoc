@@ -800,12 +800,28 @@ export const CONFIG = {
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
-    // `cols` per row; `far`: metres from the viewer between which the textures give way to the ground's baked
-    // far-view colour; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
-    // `antiTile`: every material is read twice from above, the second reading turned `turn` radians and scaled by
-    // `scale`, and a noise of `noise` m picks which one a place shows (terrainMaterial.js; null: one reading)
+    // `cols` per row; `far`: metres from the viewer between which the ground under the trees gives way to the
+    // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
+    // `antiTile`: seen from above, a noise of `noise` m splits the ground into patches, each reading every material
+    // shifted, turned up to `turn` radians and scaled up to +-`scale` (one of `levels` readings), the higher grain
+    // winning where two patches meet (terrainMaterial.js; null: one reading)
+    // `look` (terrainMaterial.js; production/env-overhaul/corrective/terrain.md): `detail`: m from the viewer between
+    // which the textures' grain fades into the far-view colour (no texture is read past it), read `blur` x more
+    // blurred per m past the first; `warp`: m the slow noise moves the textures on steep faces; `steep`: rise over run
+    // where the region's rock begins to show (walkable ground, CONFIG.matanui.ground.slowSlope, keeps its own) and
+    // where it covers all (past maxClimb), the line moved up to `jitter` steeper by the slow noise; `rockOf`: each
+    // material's rock, by id (02_surface.py MATERIALS; its own id: none); `strata`: bands of `band` m on steep ground,
+    // +-`amount` of brightness, wandering `wander` m, the finest variation gone `far` m off; `vary`: the land's slow
+    // variation over `noise` m, +-`bright`, +-`colour` (fullness), +-`warm`; `knee`: linear luminance above which
+    // ground is brought down, and the slope it keeps above it (snow and pale sand against their neighbours)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 8, count: 32, gutter: 8 }, antiTile: { noise: 19, turn: 0.83, scale: 1.13 } },
+      sheet: { size: 512, cols: 8, count: 32, gutter: 8 }, antiTile: { noise: 13, levels: 8, turn: 0.6, scale: 0.1 },
+      look: { detail: [30, 140], blur: 0.03, warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
+        // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop -> cliff_tan 14, canyon_strata 27, rock_brown 13,
+        // basalt 7, rock_alpine 12, mossy_outcrop 31, or its own (rock, lava crust, paving, wet sand); ice too is rock_alpine
+        // (Ko-Wahi bakes ice on its scoured 38-50 degree shoulders: kept, it would stand bright beside the rock in 3 m steps)
+        rockOf: [14, 27, 27, 13, 14, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 13, 16, 17, 14, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 13, 31],
+        strata: { band: 4.5, amount: 0.15, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.14, colour: 0.22, warm: 0.05 }, knee: [0.42, 0.55] } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he

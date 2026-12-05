@@ -76,7 +76,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   let reflect = 1;
   const horizon = (dn && createHorizon(world, dn.horizon)) || horizonFallback();
   if (day) horizon.setLight(day.state.lightAz, day.state.lightEl);
-  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, canopy, holes, horizon, wet: cfg.water.shore });
+  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
