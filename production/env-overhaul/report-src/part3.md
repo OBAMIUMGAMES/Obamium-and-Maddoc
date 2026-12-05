@@ -346,7 +346,17 @@ overhaul's own plants are foliage cards.
   byte for byte. Turning the blades round alone, with the old lighting, was tried first and not kept: it drew the
   flax darker still at 14:48 (0.69 times 0.26.2's) and about the same at 10:30 (1.12 times). Every blade was then lit
   as if it faced the viewer, so with the sun ahead of the camera all of them were in shade, and the lower halves were
-  lit as if they faced the ground. @@BAMBOO@@
+  lit as if they faced the ground.
+- **The bamboo.** It is lit the same way, as one mass about its plume. A stand of it (44 clumps within 20 m of
+  (685, -425)) was taken from its east and its west side on both builds, at 14:48 and at 10:30, with the same counts
+  on both builds. In three of the four views its leaves are brighter than on 0.26.2: 1.8 times from the west at
+  14:48, with the sun behind the camera (luminance 0.159 against 0.090; the darkest tenth 0.027 against 0.006), 2.1
+  times from the east at 10:30, the sun again behind the camera (0.118 against 0.055), and 1.6 times from the west at
+  10:30, with the sun high, ahead and to the right (0.140 against 0.089). In the fourth, from the east at 14:48, the
+  camera looks at the stand's shaded side with the sun low behind it, and its leaves are darker: 0.64 times (0.057
+  against 0.089; the darkest tenth the same, 0.010). 0.26.3 draws that side in shade, as it draws every other plant;
+  0.26.2 lit most of the bamboo's blades as if they faced away from the viewer, toward the sun there. The flax in the
+  same pictures is 2.4 to 3.6 times as bright.
 
 {{FLAX_SHEET}}
 
