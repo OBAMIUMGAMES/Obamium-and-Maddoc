@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   worldToChart, chartToWorld, toScreen, toChart, fitScale, clampView, zoomAbout, pinch, centreOn, viewAround,
-  placeLabels, pickMarker, scaleBar, arrowPoints, bearing, markersFor, caveShapes } from '../../../src/js/world/mapView.js';
+  placeLabels, pickMarker, scaleBar, arrowPoints, bearing, markersFor, caveShapes, devMarks, devCounts } from '../../../src/js/world/mapView.js';
 
 // the island's own chart: a pixel per 3 m sample, the grid's north-west corner at pixel (0, 0)
 const FRAME = { x0: -1536, z0: -2352, mpp: 3, w: 1024, h: 1568 };
@@ -159,4 +159,34 @@ test('the underground layer draws the caves that are dug: floors under the groun
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 4) < 1e-9 && Math.abs(Math.max(...zs) - Math.min(...zs) - 9) < 1e-9);
   assert.equal(c[3].r, 4.4);
   assert.deepEqual(caveShapes(undefined), []);
+});
+
+// the developer's layer: two routes (one of them failed its check), a vault, and two ladders (one in a cavern)
+const devList = () => [
+  { id: 'ta_r01', kind: 'route', region: 'ta', purpose: 'plateau', name: 'Ta-Wahi way up', x: 197, y: 125, z: 86, h: 14.8, tiers: 2, status: 'pass', top: { x: 201, y: 140, z: 90 } },
+  { id: 'ko_r02', kind: 'route', region: 'ko', purpose: 'overlook', name: 'Ko-Wahi way up', x: -400, y: 300, z: -1500, h: 9.1, tiers: 1, status: 'fail', top: { x: -398, y: 309, z: -1496 } },
+  { id: 'po_v01', kind: 'vault', region: 'po', purpose: 'boulder', name: 'Po-Wahi low boulder', x: 307, y: 23, z: -1317, h: 1.3, tiers: 0, status: 'pass', top: null },
+];
+const devLadders = () => [
+  { id: 'le_vines', x: -600, z: -300, h: 12, region: 'le', top: { x: -601, z: -301 } },
+  { id: 'onu_koro:ladder0', x: -900, z: -1200, h: 6, region: 'onu', under: true },
+];
+
+test('the developer layer marks each route at its foot with the way to its top, each vault, and the ladders on their layer', () => {
+  const m = devMarks(devList(), devLadders());
+  assert.deepEqual(m.map((d) => `${d.id}:${d.kind}:${d.layer}`), ['ta_r01:route:surface', 'ko_r02:route:surface', 'po_v01:vault:surface',
+    'le_vines:ladder:surface', 'onu_koro:ladder0:ladder:under']);
+  assert.deepEqual(m[0].at, [197, 86], 'a route stands at its foot (world x, z)');
+  assert.deepEqual(m[0].to, [201, 90], 'and leads to the top its last mantle stands a climber on');
+  assert.equal(m[2].to, null, 'a vault leads nowhere');
+  assert.equal(m[1].status, 'fail', 'the check kept');
+  assert.equal(m[4].to, null, 'a ladder without its top: no way drawn');
+  assert.deepEqual(devMarks(undefined), [], 'no network: nothing');
+});
+
+test('the developer legend counts each kind and how many routes and vaults passed or failed', () => {
+  const c = devCounts(devMarks(devList(), devLadders()));
+  assert.deepEqual(c, { route: 2, vault: 1, ladder: 2, routePass: 1, vaultPass: 1, fail: 1, unchecked: 0 });
+  const unchecked = devCounts(devMarks([{ ...devList()[2], status: undefined }]));
+  assert.equal(unchecked.unchecked, 1, 'a vault never checked is counted as such, not as passed');
 });

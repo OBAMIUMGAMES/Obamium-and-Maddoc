@@ -18,20 +18,20 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | # | Stage | Status | Notes |
 |---|---|---|---|
 | 1 | Baseline measurements and checkpoint | done | before pictures + numbers: `production/qa/evidence/env-overhaul/before/` (21 cameras) |
-| 2 | External asset acquisition | in progress | tools/envassets (catalog.json, fetch.py, manifest.json: licence, size, hash per file). Flora (Poly Haven CC0) and the scanned rocks are in `assets/world/kits/`; manifest entries for the flora alpha JPEGs and the scan rock sources still to be added |
+| 2 | External asset acquisition | done | tools/envassets (catalog.json, fetch.py, manifest.json: source, page, licence, authors, every file's URL / size / hash). Every source behind a shipped derivative is in the manifest (rock sources checked against rockdetail.json: none missing); the derivative -> source table goes in the final report |
 | 3 | Optimisation and LODs | done (flora, rocks) | `flora_kit.py` -> `flora.glb` (6 giants, isle trees, palms, quiver trees, firs, logs, shrubs, ferns, broadleaf, grass, moss; LOD budgets of spec 7) + `foliage.webp/json` + `barkdetail-*`; `scan_rocks.py` -> `scan_rocks.glb` (11 cliffs, 7 boulders, 3 shelves, 2 basalt, 2 stumps, 1 stone, 11 moss rocks; 149,647 / 54,967 / 14,919 / 3,643 triangles a set by level) + `rockdetail-n/c.jpg` + `rockdetail.json`. `kits/check.py --strict` passes. Known: lod3 holes on moss_rock_c, boulder_coast_a, stump_a; open backs on cliffs and shelves (to be sunk or turned to the slope) |
-| 4 | Terrain materials and blending | done (first pass) | 05_textures.py: 31 of 32 grounds are photographed CC0 scans (PHOTO table; paving still drawn), graded to each material's mean in OKLab, wrap seams healed; ids 17-31 added and placed by 02_surface.py with moisture / shade / foot-of-face masks. Known: Ko-Wahi snow shows contour bands, the ice is mottled - revisit |
-| 5 | Rock and cliff overhaul | in progress | scan kit in the repo; props.js `scan` material and 06_scatter placement (replace boulder_a-c and slab_a; cliffs on scarps; shelves on coasts; moss rocks in Le / Kini / Ga) next |
+| 4 | Terrain materials and blending | done | 05_textures.py: 31 of 32 grounds are photographed CC0 scans (PHOTO table; paving still drawn). Ko-Wahi fixed: snow now its own scan's height (the drawn wind-cut layers drew contour lines), glacier ice half drawn / half scan with its plates evened, snow-over-rock at its scan's scale |
+| 5 | Rock and cliff overhaul | done (first pass) | props.js `scan` material (rockdetail atlas, triplanar region stone, own-colour mix, caps); outline (convex hull) colliders for big scanned rocks, the same outline in routecheck.mjs / 10_routes.mjs; rocks with an outline seated at the lowest ground under them (propsData `seatOf`). 06_scatter: cliffs on and about steep faces (downhill-facing, rise test), thinned to 1,043 and gathered into formations for the triangle budget (stage 15), 47 shore shelves, region boulders, 509 coast boulders, 1,249 moss rocks, 705 basalt, 126 stumps; big rocks claim ground before trees |
 | 6 | Vegetation and distribution | done (first pass) | 06_scatter.py rewritten: seeded clusters, hierarchy (giants, trees, young, bushes, ferns, grass, moss, logs), glades, moisture / slope / geology masks, route and entrance protection; 80,942 instances, canopy over 21% of the land. props.js: `card` + `scanbark` kinds, plant tail per cell (`smallFrom`) so rings and shadows skip plants beyond their reach |
-| 7 | Regional refinement | in progress | per-region layers in 06_scatter (Ta sparse charred, Ga palms + harakeke + bamboo, Po quiver + scrub, Le giants + ferns + broadleaf + logs, Ko firs + conifers, Kini moss + broadleaf); Ko snow bands still to fix |
-| 8 | Climbing routes | done | 63 routes (ta 8, ga 6, po 13, le 9, ko 18, onu 5, kini 4), all pass x3 fighters (routecheck.mjs). `design/mata-nui/env-overhaul/ROUTES.md`; re-run `node tools/matanui/10_routes.mjs` whenever props.bin changes |
-| 9 | Vault obstacles | done | 62 vaults (logs, boulders, ridges, roots, ice) in the same registry |
+| 7 | Regional refinement | in progress | per-region layers in 06_scatter (Ta sparse charred, Ga palms + harakeke + bamboo, Po quiver + scrub, Le giants + ferns + broadleaf + logs, Ko firs + conifers, Kini moss + broadleaf); Ko snow / ice fixed (stage 4) |
+| 8 | Climbing routes | done | re-placed after the cliff thinning: 61 routes (ta 8, ga 6, po 13, le 9, ko 18, onu 4, kini 3), every one inside the spec's per-region range, all pass x3 fighters (routecheck.mjs). `design/mata-nui/env-overhaul/ROUTES.md`; re-run `node tools/matanui/10_routes.mjs` whenever props.bin changes |
+| 9 | Vault obstacles | done | 63 vaults (ta 10, ga 10, po 14, le 16, ko 2, onu 7, kini 4: logs, boulders, ridges, roots, ice) in the same registry |
 | 10 | Traversal composition | done | 10_routes.mjs purposes (plateau, overlook, waterview, shortcut ...), sites.js natural rock modules |
-| 11 | Water, falls and lava | pending | the water already takes the hour's light (uWaterK) and the horizon's shade |
+| 11 | Water, falls and lava | in progress | delegated to a technical-artist agent: falls streaks / lip / boil, mist and lava steam, distinct ocean / fresh / underground, wet shore band, lava crust toward the banks; evidence -> `production/qa/evidence/env-overhaul/water/` |
 | 12 | Day/night cycle | done (code), night retune in progress | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
-| 14 | Collision and traversal validation | in progress | routes integration (`locations.spec.cjs --only=network` x3, full x3, other-modes) running; evidence `production/qa/evidence/env-overhaul/routes/` |
-| 15 | Performance | pending | |
+| 14 | Collision and traversal validation | in progress | on the build before the cliff thinning: network checks 23/23 for toaku, tahu and dreadnought. Re-run on the re-placed routes (network x3 with evidence, old location checks x3, other-modes): `$SP/integ3.sh`, summary `integ3-summary.log`; evidence `production/qa/evidence/env-overhaul/routes/`. Developer route map done (see below) |
+| 15 | Performance | in progress | first after-measure found a regression (ta-ground 1.25 M triangles a frame vs 457 K at f18c533; island geometry 84 MB vs 36 MB): the scanned cliffs drawn to about 2 km at sub-pixel lod3 faces. Fixed with a far cap by on-screen face size (`farReach`, CONFIG.matanui.props.farFaces [960, 3]) and the cliff thinning; re-measuring (`envshots.cjs` + `envcompare.py`) |
 | 16 | Final APK | pending | 0.26.0, versionCode 30 |
 
 ## Day and night (stage 12)
@@ -56,6 +56,17 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   bright lights keep their colour, blacks lift by `lift`. The fighters' reflection maps (daytime skies) scale by the
   hour's `reflect` (main.js `syncReflections`). Night keys: ambient 0.8, moon 0.22, water 0.16, grade 0.62.
 - Builds for checks while another check runs from dist/: `OUT=dist-probe node tools/build-web.mjs`.
+
+## Developer route map (spec section 20)
+
+- Pause menu chip TRAVERSAL (or F6) turns on the traversal debug view; the world map then shows the developer layer:
+  every route (triangle, line to its mantle top), vault (diamond) and ladder (bar with rungs) on its layer (surface or
+  underground), coloured by validation status, with a legend of counts. Tap a mark for its card (region, kind, id,
+  purpose, tiers, height, status, distance and bearing); GO THERE teleports to it (routes and vaults by
+  `trav.teleport(id)`, ladders to their foot).
+- Code: `mapView.js` devMarks / devCounts (tested), `worldMap.js` setDev and the layer, `main.js` mapDevLayer /
+  toggleTravDebug, CONFIG.matanui.map.dev. Check: `node tools/matanui/devmapshots.cjs --dist=<dist>` (pictures to
+  `production/qa/evidence/env-overhaul/devmap/`).
 
 ## Decisions so far
 

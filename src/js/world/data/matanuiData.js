@@ -40,6 +40,11 @@ import floraAtlas from 'optional:../../../../assets/world/kits/foliage.webp';
 import barkColour from 'optional:../../../../assets/world/kits/barkdetail-c.jpg';
 import barkRelief from 'optional:../../../../assets/world/kits/barkdetail-n.jpg';
 import barkCells from '../../../../assets/world/kits/barkdetail.json';
+// the overhaul's scanned rocks (tools/envassets/scan_rocks.py): cliffs, boulders, shelves, moss rocks, stumps; their sheets
+import kitScanRocks from 'optional:../../../../assets/world/kits/scan_rocks.glb';
+import rockColour from 'optional:../../../../assets/world/kits/rockdetail-c.jpg';
+import rockRelief from 'optional:../../../../assets/world/kits/rockdetail-n.jpg';
+import rockCells from '../../../../assets/world/kits/rockdetail.json';
 // the fighters' traversal clips (tools/traversal/bake.mjs): played only on the island
 import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
 import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
@@ -52,7 +57,8 @@ const registry = window.__worldData || (window.__worldData = {});
  *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent);
  *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id; `routes`: the
  *   permanent climbing network (routes.json); `flora`: the flora
- *   kit's pictures (the foliage atlas, the bark sheet's colour and relief, its layout), null when one is missing
+ *   kit's pictures (the foliage atlas, the bark sheet's colour and relief, its layout), null when one is missing; `rock`: the
+ *   scanned rocks' sheets (colour, relief, layout), null when one is missing
  */
 registry.matanui = () => ({
   meta,
@@ -62,7 +68,8 @@ registry.matanui = () => ({
   groundSheet: ground.length ? ground : null,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
   flora: floraAtlas.length && barkColour.length && barkRelief.length ? { atlas: floraAtlas, barkC: barkColour, barkN: barkRelief, bark: barkCells } : null,
+  rock: kitScanRocks.length && rockColour.length && rockRelief.length ? { colour: rockColour, relief: rockRelief, sheet: rockCells } : null,
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });

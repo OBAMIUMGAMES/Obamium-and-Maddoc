@@ -69,8 +69,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
-import { loadWorldScript, surfaceTexture, groundLayers, floraTextures } from './world/loader.js';
+import { loadWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures } from './world/loader.js';
 import { createWorldMap } from './world/worldMap.js';
+import { devMarks } from './world/mapView.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
 import { parseTraversal } from './traversal/clips.js';
 import { Traverser } from './traversal/traverser.js';
@@ -1510,10 +1511,32 @@ async function openMap() {
   const o = {
     meta: G.map.world.meta, chart: null, onClose: closeMap,
     player: () => ({ x: p.pos.x, z: p.pos.z, facing: p.facing, name: c ? c.name : '', under: !!G.map.ground.caveAt(p.pos.x, p.pos.z, p.pos.y) }),
+    dev: travDebug.on ? mapDevLayer() : null,
   };
   worldMap.open(o);
   const img = await chartImage();
   if (worldMap.isOpen) worldMap.setChart(img);
+}
+/**
+ * The map's developer layer (worldMap.js; while the traversal debug view is on): the permanent network's routes and
+ * vaults (routes.json, its route list) and the island's ladders, and GO THERE - the map closes and the player is put
+ * before the route's first face, before the vault, at the ladder's foot (__game.trav.teleport; a ladder as its spot does).
+ */
+function mapDevLayer() {
+  const map = G.map, R = map && map.traversal ? map.traversal.routes : null;
+  const ladders = (R ? R.ladders : []).map((l) => ({
+    id: l.id, x: l.foot.x, z: l.foot.z, h: l.top.y - l.foot.y, top: l.exit || l.top,
+    region: map.whereIs(l.foot.x, l.foot.z).id || '', under: !!map.ground.caveAt(l.foot.x, l.foot.z, l.foot.y + 0.5),
+  }));
+  return {
+    marks: devMarks(window.__game.trav.routeList(), ladders),
+    go(m) {
+      closeMap();
+      if (m.kind !== 'ladder') return window.__game.trav.teleport(m.id);
+      const l = R && R.ladders.find((q) => q.id === m.id);
+      return !!l && window.__game.travel({ x: l.foot.x - l.fx * 1.5, z: l.foot.z - l.fz * 1.5, y: l.foot.y + 1, facing: l.facing });
+    },
+  };
 }
 function closeMap() {
   if (!worldMap.isOpen) return;
@@ -1533,6 +1556,14 @@ const placeWatch = new PlaceWatch(cfg.matanui.journey);
 /** MATA NUI: which HUD is up (exploring, or a fight), and the traversal's debug view (F6). */
 const modeSwitch = new ModeSwitch(cfg.traversal.mode);
 const travDebug = createTraversalDebug({ scene, teleport: (id) => window.__game.trav.teleport(id), list: () => window.__game.trav.routeList() });
+/** The traversal debug view on / off (F6, the pause menu's TRAVERSAL switch); the open map's developer layer with it. */
+function toggleTravDebug(on) {
+  const v = travDebug.toggle(on);
+  $('#btn-trav').textContent = v ? 'TRAVERSAL: ON' : 'TRAVERSAL: OFF';
+  if (worldMap.isOpen) worldMap.setDev(v && G.map && G.map.openWorld ? mapDevLayer() : null);
+  return v;
+}
+tap('#btn-trav', () => toggleTravDebug());
 let worldLoad = null; // the island being loaded (a promise of its map)
 let worldChart = null; // the map screen's chart: its bytes until the map is first opened, then the decoded image
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -1554,11 +1585,13 @@ function loadMataNui(step = () => {}) {
     step('RAISING THE MOUNTAINS', 0.4);
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
-    const [surface, layers, flora] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
-      d.flora ? floraTextures(d.flora, aniso) : null]);
+    // (a phone with little memory or a small largest texture gets the rock sheets at half size)
+    const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
+    const [surface, layers, flora, rock] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
+      d.flora ? floraTextures(d.flora, aniso) : null, d.rock ? rockTextures(d.rock, aniso, smallGpu) : null]);
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, storage: journeyStore() });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
@@ -1793,7 +1826,7 @@ window.addEventListener('keydown', (e) => {
   if (G.mode === 'vs') { vsMode.key(e.code); return; }
   if (e.code === 'F3') { e.preventDefault(); perf.toggle(); perfLabel(); return; }
   if (e.code === 'F4') { e.preventDefault(); colView.toggle(); colLabel(); return; }
-  if (e.code === 'F6') { e.preventDefault(); travDebug.toggle(); return; }
+  if (e.code === 'F6') { e.preventDefault(); toggleTravDebug(); return; }
   if (e.code === 'F7' || e.code === 'F8' || e.code === 'F9') { e.preventDefault(); timeKey(e.code, e.shiftKey); return; }
   if (worldMap.isOpen) { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') closeMap(); return; }
   if (e.code === 'KeyM' && G.mode === 'playing' && G.openWorld) { openMap(); return; }
@@ -2136,7 +2169,7 @@ window.__game = {
    * the HUD switch, the debug view on / off.
    */
   trav: {
-    debug(on) { return travDebug.toggle(on); },
+    debug(on) { return toggleTravDebug(on); },
     get state() {
       const p = G.player, T = p && p.trav;
       if (!T) return null;
@@ -2285,8 +2318,6 @@ window.__game = {
   perf,
   /** The developer collision view (world/collisionView.js). */
   collisionView: colView,
-  /** The island's map screen (tests). */
-  worldMap, openMap, closeMap,
   get ready() { return assetsReady; },
   /** Test harness: block until the GPU has finished all queued work (real render cost per frame). */
   finishGL() { renderer.getContext().finish(); },

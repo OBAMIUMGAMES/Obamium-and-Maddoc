@@ -1465,8 +1465,10 @@ PHOTO = {
     'basalt':        dict(src='polyhaven:dark_rock_02', n=2, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
     'ash':           dict(src='polyhaven:burned_ground_01', n=4, h=(0.09, 0.41, 0.68)),
     'lava_crust':    dict(src='polyhaven:rock_face_04', n=2, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
-    'snow':          dict(src='ambientcg:Snow006', n=2, h='drawn', drawn=0.45),
-    'ice':           dict(src='ambientcg:Ice004', n=1, h=(0.19, 0.51, 0.80), even=0.6, light=0.7, chroma=0.8),
+    # (the snow's own scan, not the drawn wind-cut layers: from a few metres their lips drew contour lines over the
+    # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened)
+    'snow':          dict(src='ambientcg:Snow006', n=2, h=(0.34, 0.50, 0.64), light=1.5),
+    'ice':           dict(src='ambientcg:Ice004', n=1, h=(0.30, 0.50, 0.70), even=0.92, light=0.42, chroma=0.55, drawn=0.5),
     'rock_alpine':   dict(src='polyhaven:seaside_rock', n=2, h=(0.04, 0.62, 0.91), even=0.6),
     'rock_brown':    dict(src='polyhaven:rock_face_03', n=2, h=(0.11, 0.53, 0.82), even=0.6),
     'cliff_tan':     dict(src='polyhaven:rock_boulder_dry', n=2, h=(0.23, 0.61, 0.84), even=0.6),
@@ -1477,7 +1479,7 @@ PHOTO = {
     'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', n=4, h=(0.10, 0.30, 0.72)),
     'roots':         dict(src='polyhaven:roots', n=3, h=(0.10, 0.50, 0.98)),
     'moss':          dict(src='polyhaven:leafy_grass', n=4, h=(0.20, 0.55, 0.85), chroma=0.7, light=0.75),
-    'snow_rock':     dict(src='polyhaven:snow_03', n=2, h=(0.05, 0.50, 0.95)),
+    'snow_rock':     dict(src='polyhaven:snow_03', n=1, h=(0.05, 0.50, 0.95), light=0.6, even=0.9),
     'basalt_scree':  dict(src='polyhaven:rock_ground_02', n=2, h=(0.10, 0.40, 0.85), chroma=0.5),
     'crust_cracked': dict(src='polyhaven:mud_cracked_dry_03', n=4, h=(0.04, 0.50, 0.72)),
     'scoria':        dict(src='polyhaven:terrain_red_01', n=3, h=(0.12, 0.40, 0.80)),
@@ -1623,6 +1625,8 @@ def photographed(c):
             col = mix(col, drawn_col, o['drawn'])
     else:
         h = remap_height(lay(disp), o['h'])
+        if o.get('drawn'):                                            # (the drawn colour mixed in over the scan's own height)
+            col = mix(col, BUILDERS[c.name](c)[1], o['drawn'])
     if o.get('post'):
         h, col = POSTS[o['post']](c, h, col)
     return h, col

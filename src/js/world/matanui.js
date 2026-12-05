@@ -30,7 +30,7 @@ const TAU = Math.PI * 2;
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
  * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number,
- *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
+ *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
  *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
  *   textures (ground.webp); props and kits: what stands on the island and the models it is made of; flora: the
  *   flora kit's pictures (loader.js floraTextures); storage: where the hour is kept between visits (the journey's:
@@ -97,7 +97,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : () => 0;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
     props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun, cfg: cfg.props,
-      canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null });
+      canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
   }
 

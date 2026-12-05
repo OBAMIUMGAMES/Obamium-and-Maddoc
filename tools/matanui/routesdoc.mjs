@@ -53,13 +53,13 @@ export function registryMarkdown(net) {
   L.push('');
   L.push('### Per region');
   L.push('');
-  L.push('| Region | Routes | Budget (min-max) | Two tiers | Outcrops | Tallest | Vaults | Status pass |');
+  L.push('| Region | Routes | Budget (min-max) | Two tiers | Outcrops | Tallest | Vaults (target) | Status pass |');
   L.push('|---|---|---|---|---|---|---|---|');
   for (const g of ORDER) {
     const rs = routes.filter((r) => r.region === g), vs = vaults.filter((v) => v.region === g);
-    const b = (net.budgets || {})[g] || [];
+    const b = (net.budgets || {})[g] || [], vt = (net.vaultBudgets || {})[g];
     const pass = [...rs, ...vs].filter((e) => e.validation && e.validation.status === 'pass').length;
-    L.push(`| ${REGION[g]} | ${rs.length} | ${b[0]}-${b[1]} | ${rs.filter((r) => r.tiers > 1).length} | ${rs.filter((r) => r.form === 'outcrop').length} | ${rs.length ? Math.max(...rs.map((r) => r.h)).toFixed(1) + ' m' : '-'} | ${vs.length} | ${pass}/${rs.length + vs.length} |`);
+    L.push(`| ${REGION[g]} | ${rs.length} | ${b[0]}-${b[1]} | ${rs.filter((r) => r.tiers > 1).length} | ${rs.filter((r) => r.form === 'outcrop').length} | ${rs.length ? Math.max(...rs.map((r) => r.h)).toFixed(1) + ' m' : '-'} | ${vs.length}${vt ? ` (${vt})` : ''} | ${pass}/${rs.length + vs.length} |`);
   }
   L.push('');
   L.push('### Routes');

@@ -98,6 +98,16 @@ test('normal play registers the network and the ladders, never the old trial cou
   assert.equal(routeList(net).length, net.routes.length + net.vaults.length, 'the developer route list');
 });
 
+test('the developer route list leads each route to its top (the developer map draws the way) and no vault anywhere', () => {
+  const list = routeList(net);
+  for (const e of list.filter((q) => q.kind === 'route')) {
+    const r = net.routes.find((q) => q.id === e.id);
+    assert.deepEqual(e.top, { x: r.mantle.x, y: r.mantle.y, z: r.mantle.z }, `${e.id}: its top is its mantle destination`);
+    assert.ok(e.top.y > e.y, `${e.id}: the top is above the foot`);
+  }
+  for (const e of list.filter((q) => q.kind === 'vault')) assert.equal(e.top, null, `${e.id}: a vault has no top`);
+});
+
 test('ROUTES.md\'s registry tables say what routes.json says', () => {
   const page = readFileSync(ROUTES_MD, 'utf8');
   assert.ok(withRegistry(page, registryMarkdown(net)) === page, 'design/mata-nui/env-overhaul/ROUTES.md is stale: run node tools/matanui/routesdoc.mjs');

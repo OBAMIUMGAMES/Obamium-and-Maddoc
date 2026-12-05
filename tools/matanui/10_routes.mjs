@@ -34,7 +34,7 @@ import { writeRegistry } from './routesdoc.mjs';
 import { regionAt, FLUID } from '../../src/js/world/worldData.js';
 import { Ground, deckTop } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { forEachNear } from '../../src/js/world/propsData.js';
+import { forEachNear, hullAt, hullReach, hullMeetsBox } from '../../src/js/world/propsData.js';
 import { tileLayout } from '../../src/js/world/terrainTiles.js';
 import { CONFIG } from '../../src/js/config.js';
 import { TRAVERSAL_TEST_ROUTES } from '../../src/js/traversal/routesData.js';
@@ -75,6 +75,9 @@ const REGION_NAME = { ta: 'Ta-Wahi', ga: 'Ga-Wahi', po: 'Po-Wahi', le: 'Le-Wahi'
 const PURPOSE_NAME = { overlook: 'overlook', waterview: 'overlook above the water', shortcut: 'shortcut', plateau: 'way up to a plateau', ascent: 'mountain ascent', canyon: 'canyon wall', kini: 'temple approach' };
 const deg = Math.PI / 180;
 
+/** The widest a model's outline reaches from its axis at its largest size (m): how far around a site to look. */
+let MOST_HULL = 0;
+
 /** A seeded generator (mulberry32): `next()` in [0, 1). */
 function rng(seed) {
   let a = seed >>> 0;
@@ -89,6 +92,7 @@ const round3 = (v) => Math.round(v * 1000) / 1000;
 const t0 = Date.now();
 const isl = loadIsland();
 const { meta, world } = isl;
+MOST_HULL = Math.max(0, ...meta.props.models.filter((m) => m.hull).map((m) => hullReach(m.hull) * m.scale[1]));
 const F = world.field, G = meta.grid;
 const ORDER = meta.regions.order;
 const kini = world.landmark('kini_nui');
@@ -200,15 +204,22 @@ function rectClear(cx, cz, yaw, hu, hn, margin, pathClear, props = true) {
       if (solids.caves && dc && dc.some((d) => d.under)) return 'cave';
     }
   }
-  // the props standing within it (trunks, rocks): any with a collider
+  // the props standing within it (trunks, rocks): any with a collider; a scanned cliff or boulder by its outline
   if (props && isl.props) {
-    const R = Math.hypot(hu + margin, hn + margin) + 3;
+    const R = Math.hypot(hu + margin, hn + margin) + 3 + MOST_HULL;
     let hit = null;
     forEachNear(isl.props, cx, cz, R, (i, dx, dz) => {
       if (hit) return;
       const m = meta.props.models[isl.props.model(i)];
       if (!m || !m.collider) return;
-      const rr = m.collider * isl.props.size(i);
+      const s = isl.props.size(i);
+      if (m.hull) {
+        const pts = hullAt(m.hull, cx + dx, cz + dz, s, isl.props.yaw(i))
+          .map(([x, z]) => [(x - cx) * ux + (z - cz) * uz, (x - cx) * nx + (z - cz) * nz]);
+        if (hullMeetsBox(pts, hu + margin, hn + margin)) hit = `prop ${m.name}`;
+        return;
+      }
+      const rr = m.collider * s;
       const la = dx * ux + dz * uz, lt = dx * nx + dz * nz;
       if (Math.abs(la) < hu + margin + rr && Math.abs(lt) < hn + margin + rr) hit = `prop ${m.name}`;
     });
@@ -701,6 +712,7 @@ const out = {
   island: { grid: meta.grid, height: meta.height, props: isl.props ? isl.props.count : 0 },
   fighters: fighterDims,
   budgets: BUDGET,
+  vaultBudgets: VAULT_BUDGET,
   counts: { routes: counts, vaults: vcount },
   routes,
   vaults,

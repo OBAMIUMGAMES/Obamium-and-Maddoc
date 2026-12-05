@@ -9,11 +9,16 @@
  * Layers: `surface`, and `under` for Onu-Wahi's caverns. The underground layer shows the surface as a ghost and
  * what lies below it; it is chosen by itself when the player is underground.
  *
+ * The developer's layer (the owner's specification, section 20; on while the traversal debug view is, F6 or the pause
+ * menu's TRAVERSAL switch): the permanent climbing network's routes (at their foot, a line to the top each leads to),
+ * the vaultable obstacles and the ladders, coloured by their validation, with a legend; a tap on one tells what it is
+ * and GO THERE teleports the player to it.
+ *
  * All positions come through mapView.js (world metres <-> chart pixels <-> screen pixels).
  */
 import {
   worldToChart, toScreen, fitScale, clampView, zoomAbout, pinch, centreOn, viewAround, placeLabels, pickMarker,
-  scaleBar, arrowPoints, bearing, markersFor, caveShapes } from './mapView.js';
+  scaleBar, arrowPoints, bearing, markersFor, caveShapes, devCounts } from './mapView.js';
 
 const TAU = Math.PI * 2;
 
@@ -25,8 +30,9 @@ const TAU = Math.PI * 2;
 export function createWorldMap({ root, cfg }) {
   const $ = (sel) => root.querySelector(sel);
   const canvas = $('#wm-canvas'), ctx = canvas.getContext('2d');
-  const info = $('#wm-info'), note = $('#wm-note');
-  const S = { open: false, layer: 'surface', view: { u: 0, v: 0, s: 1 }, vp: { w: 1, h: 1 }, dpr: 1, frame: null, marks: [], drawn: [], labels: [], unnamed: [], layout: null, picked: null, t: 0, raf: 0, onClose: null, player: null, meta: null, chart: null, me: null, caves: [] };
+  const info = $('#wm-info'), note = $('#wm-note'), go = $('#wm-go');
+  const S = { open: false, layer: 'surface', view: { u: 0, v: 0, s: 1 }, vp: { w: 1, h: 1 }, dpr: 1, frame: null, marks: [], drawn: [], labels: [], unnamed: [], layout: null, picked: null, t: 0, raf: 0, onClose: null, player: null, meta: null, chart: null, me: null, caves: [],
+    dev: null, devDrawn: [], devPick: null };
   const fonts = () => getComputedStyle(root).getPropertyValue('--display').trim() || 'sans-serif';
 
   const limits = () => ({ min: fitScale(S.vp, S.frame, cfg.margin), max: cfg.maxScale });
@@ -74,6 +80,60 @@ export function createWorldMap({ root, cfg }) {
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.5, px * 0.28); ctx.strokeStyle = 'rgba(6, 8, 12, .88)';
     ctx.strokeText(str, x, y);
     ctx.fillStyle = fill; ctx.fillText(str, x, y);
+  }
+
+  // ---- the developer's layer ----
+  const D = cfg.dev;
+  const devColour = (m) => (m.kind === 'vault' ? D.colours.vault : m.kind === 'ladder' ? D.colours.ladder : D.colours[m.status] || D.colours.unchecked);
+  /** A mark's symbol at (x, y): a route a triangle pointing up, a vault a diamond, a ladder an upright bar with rungs. */
+  function devSymbol(kind, x, y, c) {
+    const r = kind === 'route' ? D.size : D.size * 0.8;
+    ctx.beginPath();
+    if (kind === 'route') { ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.95, y + r * 0.65); ctx.lineTo(x - r * 0.95, y + r * 0.65); ctx.closePath(); }
+    else if (kind === 'vault') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+    else ctx.rect(x - r * 0.62, y - r, r * 1.24, r * 2);
+    ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(6, 8, 12, .92)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = c; ctx.fill();
+    if (kind === 'ladder') {
+      ctx.strokeStyle = 'rgba(6, 8, 12, .8)'; ctx.lineWidth = 1;
+      ctx.beginPath(); for (const k of [-0.45, 0, 0.45]) { ctx.moveTo(x - r * 0.62, y + k * r); ctx.lineTo(x + r * 0.62, y + k * r); } ctx.stroke();
+    }
+  }
+  /** A mark of the network on the chart: the way from its foot to the top it leads to, then its symbol. */
+  function devSign(d) {
+    const c = devColour(d);
+    if (d.tx !== null) {
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(d.sx, d.sy); ctx.lineTo(d.tx, d.ty);
+      ctx.strokeStyle = 'rgba(6, 8, 12, .85)'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.tx, d.ty, 2.6, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(6, 8, 12, .9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    devSymbol(d.kind, d.sx, d.sy, c);
+  }
+  /** The legend: what the layer shows, how many of each passed its check, what a tap does. */
+  function devLegend() {
+    const c = S.dev.counts, x = 14, rows = [
+      ['route', `${c.route} CLIMBING ROUTES`, `${c.routePass} PASS`, D.colours.pass],
+      ['vault', `${c.vault} VAULTS`, `${c.vaultPass} PASS`, D.colours.vault],
+      ['ladder', `${c.ladder} LADDERS`, '', D.colours.ladder],
+    ];
+    const title = 'DEVELOPER · TRAVERSAL NETWORK';
+    ctx.font = `800 9px ${fonts()}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+    const w = Math.max(214, ctx.measureText(title).width + 22), y0 = 62, h = 30 + rows.length * 17 + (c.fail ? 15 : 0) + 18;
+    ctx.fillStyle = 'rgba(5, 10, 14, .8)'; ctx.fillRect(x - 6, y0 - 12, w, h);
+    ctx.fillStyle = D.colours.pass; ctx.fillRect(x - 6, y0 - 12, 3, h);
+    text(title, x + 2, y0, 9, D.colours.title, 800, 2);
+    rows.forEach(([kind, label, pass, col], i) => {
+      const y = y0 + 20 + i * 17;
+      devSymbol(kind, x + 8, y, col);
+      text(label, x + 20, y, 10.5, '#fff', 700, 1);
+      if (pass) text(pass, x + w - 18, y, 10, col, 700, 1, 'right');
+    });
+    let y = y0 + 20 + rows.length * 17;
+    if (c.fail) { text(`${c.fail} FAILED - SEE ROUTES.MD`, x + 2, y, 10, D.colours.fail, 800, 1); y += 15; }
+    text(S.dev.go ? 'TAP A MARK, THEN GO THERE' : 'TAP A MARK FOR WHAT IT IS', x + 2, y + 1, 9, 'rgba(230, 236, 242, .75)', 600, 1);
   }
 
   function draw() {
@@ -161,6 +221,21 @@ export function createWorldMap({ root, cfg }) {
         fill: S.picked === m.id ? cfg.colours.none : '#fff', rank: m.rank + (S.picked === m.id ? 1000 : 0) }, around(sx, sy, 13, 21));      // (every place clear of its own sign)
     }
 
+    // the developer's layer: the network's marks on this layer (their ids once the view is close enough to read them)
+    S.devDrawn = [];
+    if (S.dev) {
+      const ids = z >= D.labelsFrom;
+      for (const m of S.dev.marks) {
+        if (m.layer !== S.layer) continue;
+        const [sx, sy] = at(m.at[0], m.at[1]);
+        if (sx < -30 || sy < -30 || sx > vp.w + 30 || sy > vp.h + 30) continue;
+        const d = { ...m, sx, sy, tx: null, ty: null };
+        if (m.to) [d.tx, d.ty] = at(m.to[0], m.to[1]);
+        S.devDrawn.push(d);
+        if (ids) name({ id: `#${m.id}`, text: m.id, px: 9.5, weight: 700, spacing: 0.5, fill: devColour(m), rank: D.rank + (S.devPick === m.id ? 1000 : 0) }, around(sx, sy, 10, 14));
+      }
+    }
+
     // the six Wahi, across their land while the whole island is in view
     if (!under && z < cfg.regionNames.until) {
       const fade = Math.min(1, (cfg.regionNames.until - z) / 0.5), px = Math.max(10.5, Math.min(22, 8.5 + 3 * z));
@@ -174,6 +249,8 @@ export function createWorldMap({ root, cfg }) {
     const where = placeLabels(names, 2, taken);
     S.layout = { names, where, taken };
     for (const m of S.drawn) sign(m, m.sx, m.sy);
+    for (const d of S.devDrawn) devSign(d);
+    if (S.devPick) { const d = S.devDrawn.find((q) => q.id === S.devPick); if (d) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(d.sx, d.sy, 11, 0, TAU); ctx.stroke(); } }
     if (S.picked) { const m = S.drawn.find((d) => d.id === S.picked); if (m) { ctx.strokeStyle = cfg.colours.none; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(m.sx, m.sy, 12, 0, TAU); ctx.stroke(); } }
     if (S.me) {
       const { sx, sy, here } = S.me, pulse = 0.5 + 0.5 * Math.sin(S.t * 3.2);
@@ -210,6 +287,7 @@ export function createWorldMap({ root, cfg }) {
     ctx.fillStyle = '#ff5a3c'; ctx.beginPath(); ctx.moveTo(nx, ny - 14); ctx.lineTo(nx + 5, ny); ctx.lineTo(nx - 5, ny); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#e8edf2'; ctx.beginPath(); ctx.moveTo(nx, ny + 14); ctx.lineTo(nx + 5, ny); ctx.lineTo(nx - 5, ny); ctx.closePath(); ctx.fill();
     text('N', nx, ny - 24, 10, '#fff', 800, 0, 'center');
+    if (S.dev) devLegend();
   }
 
   function loop(now) {
@@ -222,6 +300,7 @@ export function createWorldMap({ root, cfg }) {
   // ---- what a tap on a place says ----
   function pick(m) {
     S.picked = m ? m.id : null;
+    S.devPick = null; go.hidden = true;
     if (!m) { info.hidden = true; return; }
     const p = S.player ? S.player() : null, b = p ? bearing(p.x, p.z, m.at[0], m.at[1]) : null;
     const far = b ? (b.metres >= 1000 ? `${(b.metres / 1000).toFixed(1)} km` : `${Math.round(b.metres / 10) * 10} m`) : '';
@@ -232,6 +311,27 @@ export function createWorldMap({ root, cfg }) {
     const way = document.createElement('span'); way.textContent = b ? `${far} ${b.compass}` : '';
     info.append(region, name, way);
     info.hidden = false;
+  }
+
+  /** A tap on a mark of the developer's layer: what it is, how high, its check, how far; GO THERE when it can be gone to. */
+  function pickDev(d) {
+    pick(null);
+    if (!d) return;
+    S.devPick = d.id;
+    const p = S.player ? S.player() : null, b = p ? bearing(p.x, p.z, d.at[0], d.at[1]) : null;
+    const far = b ? (b.metres >= 1000 ? `${(b.metres / 1000).toFixed(1)} km` : `${Math.round(b.metres / 10) * 10} m`) : '';
+    info.innerHTML = '';
+    const head = document.createElement('small');
+    head.textContent = `${S.meta.regions.names[d.region] || d.region.toUpperCase()} · ${d.kind === 'route' ? 'CLIMBING ROUTE' : d.kind.toUpperCase()}`;
+    head.style.color = devColour(d);
+    const name = document.createElement('b'); name.textContent = d.id;
+    const what = document.createElement('span');
+    const h = Number.isFinite(d.h) ? `${d.h.toFixed(1)} m` : '';
+    what.textContent = [d.kind === 'route' ? `${d.purpose}${d.tiers > 1 ? `, ${d.tiers} tiers` : ''}` : d.kind === 'vault' ? d.purpose : '', h,
+      d.kind === 'ladder' ? '' : d.status.toUpperCase(), b ? `${far} ${b.compass}` : ''].filter(Boolean).join(' · ');
+    info.append(head, name, what);
+    info.hidden = false;
+    go.hidden = !S.dev.go;
   }
 
   function setLayer(layer) {
@@ -286,7 +386,9 @@ export function createWorldMap({ root, cfg }) {
       return;
     }
     lastTap = { t: now, x, y };
-    pick(pickMarker(S.drawn, x, y, cfg.pick));
+    const d = S.dev ? pickMarker(S.devDrawn, x, y, D.pick) : null;      // (the developer's marks first: they are small and many)
+    if (d) pickDev(d);
+    else pick(pickMarker(S.drawn, x, y, cfg.pick));
   }
 
   // A button acts when it is pressed, not on the click that may follow: after a flick of the chart the browser
@@ -304,6 +406,7 @@ export function createWorldMap({ root, cfg }) {
   press($('#wm-out'), () => setView(zoomAbout(S.view, S.vp, 1 / cfg.step, S.vp.w / 2, S.vp.h / 2, limits())));
   press($('#wm-me'), centre);
   press($('#wm-close'), () => { if (S.onClose) S.onClose(); });
+  press(go, () => { const d = S.dev && S.dev.marks.find((m) => m.id === S.devPick); if (d && S.dev.go) S.dev.go(d); });
   for (const b of root.querySelectorAll('#wm-layers button')) press(b, () => setLayer(b.dataset.layer));
   window.addEventListener('resize', () => { if (S.open) resize(); });
 
@@ -316,9 +419,12 @@ export function createWorldMap({ root, cfg }) {
      * @param {CanvasImageSource|null} o.chart the chart image, decoded (null: the names on an empty sea)
      * @param {() => {x:number, z:number, facing:number, name:string, under:boolean}} o.player where the player is, asked at every frame
      * @param {() => void} o.onClose what the close button does
+     * @param {{marks:object[], go?:(mark:object)=>boolean}|null} [o.dev] the developer's layer (setDev)
      */
     open(o) {
       S.meta = o.meta; S.chart = o.chart; S.player = o.player; S.onClose = o.onClose;
+      S.dev = null;
+      if (o.dev) this.setDev(o.dev);
       S.caves = caveShapes(o.meta.structures);
       const c = o.meta.chart;
       S.frame = { x0: c.x0, z0: c.z0, mpp: c.metresPerPixel, w: c.size[0], h: c.size[1] };
@@ -331,6 +437,11 @@ export function createWorldMap({ root, cfg }) {
       cancelAnimationFrame(S.raf);
       S.raf = requestAnimationFrame(loop);
     },
+    /**
+     * The developer's layer on (its marks: mapView.js devMarks; `go`, what GO THERE does with the mark picked) or off (null).
+     * @param {{marks:object[], go?:(mark:object)=>boolean}|null} dev
+     */
+    setDev(dev) { S.dev = dev ? { marks: dev.marks, go: dev.go || null, counts: devCounts(dev.marks) } : null; S.devDrawn = []; pick(null); },
     /** The chart image, once it is decoded (the map may open before it is). */
     setChart(image) { S.chart = image; },
     close() { S.open = false; cancelAnimationFrame(S.raf); fingers.clear(); grab = null; pick(null); },
@@ -344,6 +455,9 @@ export function createWorldMap({ root, cfg }) {
     /** The names asked for, the boxes each could take, which one it got, and what they had to keep clear of (for checks). */
     layout() { return S.layout; },
     /** What is on the screen (for checks): the layer, the view, the places drawn and named, the player's mark. */
-    state() { return { open: S.open, layer: S.layer, view: { ...S.view }, zoom: S.frame ? zoom() : 0, viewport: { ...S.vp }, drawn: S.drawn.map((m) => m.id), named: S.labels.slice(), unnamed: S.unnamed.slice(), picked: S.picked, me: S.me ? { ...S.me } : null }; },
+    state() {
+      return { open: S.open, layer: S.layer, view: { ...S.view }, zoom: S.frame ? zoom() : 0, viewport: { ...S.vp }, drawn: S.drawn.map((m) => m.id), named: S.labels.slice(), unnamed: S.unnamed.slice(), picked: S.picked, me: S.me ? { ...S.me } : null,
+        dev: S.dev ? { counts: { ...S.dev.counts }, drawn: S.devDrawn.map((d) => ({ id: d.id, kind: d.kind, sx: d.sx, sy: d.sy })), picked: S.devPick, go: !go.hidden } : null };
+    },
   };
 }

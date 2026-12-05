@@ -16,17 +16,20 @@ Working note for resuming; ROUTES.md is the deliverable.
 - tests/unit/traversal/network.test.mjs (8 tests incl. ROUTES.md registry current); locations.spec.cjs network checks;
   evidence in production/qa/evidence/env-overhaul/routes/.
 
-## Status (2026-12-05)
-- [x] routecheck.mjs  - [x] 10_routes.mjs  - [x] runtime (main.js, matanuiData.js, config, sites.js, debugView.js)
-- [x] re-placed after the coordinator's flora-kit props.bin (06_scatter): 63 routes (ta 8, ga 6, po 13, le 9, ko 18,
-      onu 5, kini 4), 62 vaults (ta 9, ga 10, po 14, le 16, ko 4, onu 5, kini 4), all pass x3 (toaku, tahu, dreadnought)
-- [x] sites.js restyle: lighter palettes, broad patches/streaks, rounder edges (0.4), sides flare outward only
-- [x] unit tests: 709 pass (traversal 83); build OK (only the other session's duplicate-key warnings in main.js)
-- [x] ROUTES.md written (registry generated), TRAVERSAL_SYSTEM.md updated (Files, Routes, Debug, Permanent routes, Limitations)
-- [ ] integration: scratchpad integ.sh running in background (net-<fighter>.log, full-<fighter>.log, other.log,
-      integ-summary.log in the session scratchpad); evidence -> production/qa/evidence/env-overhaul/routes/
-- [ ] after it: add the evidence results to ROUTES.md (Validation section), final npm test + build:web, report
+## Status (2026-12-05, 03:15)
+- [x] routecheck.mjs, 10_routes.mjs, routesdoc.mjs; runtime (main.js, matanuiData.js, config, network.js, sites.js, debugView.js)
+- [x] The coordinator's session changed routecheck/10_routes for the scanned rock kit's hull colliders and network.js
+      routeList (name, tiers, top) - keep those edits.
+- [x] Re-placed on the props.bin of 03:03: 61 routes (ta 8, ga 6, po 13, le 9, ko 18, onu 4, kini 3), 63 vaults
+      (ta 10, ga 10, po 14, le 16, ko 2, onu 7, kini 4), all pass x3. routes.json now records vaultBudgets.
+- [x] Unit tests: 716/717 - the one failure is tests/unit/world/water.test.mjs (other session: water.js imports a
+      missing ./spray.js). network.test.mjs (8 tests) passes.
+- [x] ROUTES.md (registry generated, counts in hand-written text avoided), TRAVERSAL_SYSTEM.md updated.
+- [ ] Integration: scratchpad integ3.sh in background - waits for a buildable tree (build fails on ./spray.js), then
+      net-<fighter>, old-<fighter>, other steps; summary integ3-summary.log, ok-<step> markers; re-launch to resume.
+      Evidence -> production/qa/evidence/env-overhaul/routes/ (old 02:04 shots moved to scratchpad evidence-0204/).
+- [ ] Then: final report (SubagentHandback).
 
 ## If props.bin changes again
 node tools/matanui/10_routes.mjs (rewrites routes.json and ROUTES.md registry) -> npm test. Evidence shots name ids,
-so a re-placed network may need the network integration checks re-run.
+so a re-placed network needs the network integration checks re-run.

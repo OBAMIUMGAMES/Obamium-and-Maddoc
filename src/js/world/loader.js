@@ -56,6 +56,31 @@ export async function floraTextures(f, maxAnisotropy = 1) {
   return { atlas, barkC, barkN, bark: f.bark };
 }
 
+/**
+ * The scanned rocks' sheets (tools/envassets/scan_rocks.py; props.js `scan`): their colour (sRGB) and relief (normal xy,
+ * occlusion: data), mipmapped. Halved on a device that cannot hold the full relief sheet comfortably (`small`: a
+ * largest texture under 4096 px, or 4 GB of memory or less): about 33 MB of GPU memory full, 8 MB halved.
+ * @param {{colour:Uint8Array, relief:Uint8Array, sheet:object}} r the bytes and the sheets' layout
+ */
+export async function rockTextures(r, maxAnisotropy = 1, small = false) {
+  const tex = async (bytes, srgb) => {
+    let img = await bitmapOf(bytes, 'image/jpeg');
+    if (small && img.width > 1024 && typeof createImageBitmap === 'function') {
+      try { img = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high' }); } catch (e) { /* (kept full size) */ }
+    }
+    const t = new THREE.Texture(img);
+    t.flipY = false;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = Math.min(4, maxAnisotropy);
+    t.needsUpdate = true;
+    return t;
+  };
+  const [colour, relief] = await Promise.all([tex(r.colour, true), tex(r.relief, false)]);
+  return { colour, relief, sheet: r.sheet };
+}
+
 /** The island's tint (rgb, neutral at half) and baked sun visibility (a), one pixel per height sample; row 0 is the north. */
 export async function surfaceTexture(bytes) {
   const t = new THREE.Texture(await bitmapOf(bytes, 'image/png'));

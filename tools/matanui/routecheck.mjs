@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { parseProps, forEachNear } from '../../src/js/world/propsData.js';
+import { parseProps, forEachNear, hullAt, seatOf } from '../../src/js/world/propsData.js';
 import { CONFIG } from '../../src/js/config.js';
 import { buildRoutes, pointOn, local } from '../../src/js/traversal/routes.js';
 import { networkData } from '../../src/js/traversal/network.js';
@@ -88,14 +88,21 @@ export function groundAround(isl, net, x, z, radius = AROUND) {
   return { ground, routes };
 }
 
-/** The props within `radius` of (x, z) as obstacles (props.js "solid": a circle of its collider, from 3 m under it). */
+/**
+ * The props within `radius` of (x, z) as obstacles, as props.js "solid" makes them: a model with an outline (`hull`:
+ * the scanned cliffs and boulders) as that outline turned and sized, any other as a circle of its collider; from 3 m
+ * under it to its own height (`top`, the kit's) where props.json gives it.
+ */
 export function addProps(ground, isl, x, z, radius) {
   const P = isl.props, models = isl.meta.props.models;
   forEachNear(P, x, z, radius, (i) => {
     const m = models[P.model(i)];
     if (!m || !m.collider) return;
-    const px = P.x(i), pz = P.z(i), s = P.size(i), y = ground.terrain(px, pz);
-    ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.collider * s, y0: y - 3, y1: y + (PROP_TOP[m.class] || 6) * s, prop: true });
+    const px = P.x(i), pz = P.z(i), s = P.size(i);
+    const y = m.hull ? seatOf(m.hull, px, pz, s, P.yaw(i), (x_, z_) => ground.terrain(x_, z_)) : ground.terrain(px, pz);
+    const y1 = y + (m.top || PROP_TOP[m.class] || 6) * s;
+    if (m.hull) ground.addObstacle({ shape: 'poly', points: hullAt(m.hull, px, pz, s, P.yaw(i)), y0: y - 3, y1, prop: true });
+    else ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.collider * s, y0: y - 3, y1, prop: true });
   });
 }
 

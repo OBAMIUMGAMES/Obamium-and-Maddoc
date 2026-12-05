@@ -230,18 +230,31 @@ export function fadeShare(d, ein, eout, band) {
  *   fine, near: the instance levels' reaches ([m per m of span, at least, at most]); mid, far: where the mid ring
  *   ends and where the far ring and the horizon end
  * @param {Float32Array|number[]} [out]
+ * @param {number} [reach] a rock's (or bare thing's) own reach, m per m of span (farReach); the rule's by default
  */
-export function fadeEdges(span, kind, rule, out = new Float32Array(5)) {
+export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = rule.reach) {
   const s = quantSpan(span), u = rule.unit, q = (v) => Math.round(v / u) * u;
   const F = reachOf(s, rule.fine), N = Math.max(F, reachOf(s, rule.near));
   const mid = Math.max(N, rule.mid), far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
   // where it is gone, and the last representation it has
-  const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * rule.reach;
+  const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * reach;
   const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK ? 4 : 3;
   const nominal = [F, N, mid, far, horizon];
   for (let r = 0; r < 5; r++) out[r] = q(Math.min(nominal[Math.min(r, last)], gone));
   return out;
 }
+
+/**
+ * How far a model is worth drawing by its coarsest level (the owner's specification, section 18): `reach` m per m of
+ * span at most, and no further than where that level's `tris` faces would each cover under `faces[1]` px² on a screen
+ * of `faces[0]` px per radian (the thing seen as a square of its span: `faces[0] / d` px per m). A far level of a few
+ * dozen faces keeps `reach`; a scanned cliff's of two hundred stops where it is still some twenty pixels across,
+ * instead of being drawn on to the horizon at a fraction of a pixel a face. Pure; tested.
+ * @param {number} reach m per m of span (CONFIG.matanui.props.reach)
+ * @param {number} tris the faces of the model's coarsest level
+ * @param {number[]|null} faces [px per radian, px² a face at least] (CONFIG.matanui.props.farFaces); null: `reach`
+ */
+export const farReach = (reach, tris, faces) => (faces && tris > 0 ? Math.min(reach, faces[0] / Math.sqrt(faces[1] * tris)) : reach);
 
 /** Whether a thing whose edges are `e` has representation r (0..4). */
 export const hasRep = (e, r) => e[r] > (r ? e[r - 1] : 0);
@@ -319,3 +332,48 @@ export function modelExtent(model) {
   }
   return { top, reach, span: Math.max(top, 2 * reach) };
 }
+
+/**
+ * A model's convex outline (props.json `hull`: [[x, z], ...] at size 1, about its axis, written by 06_scatter.py from
+ * its foot) at the size, place and turn of one instance: the same turn as the instance's mesh (local +z faces world
+ * (sin yaw, cos yaw)). Pure; the runtime's colliders and the route tools' both use it.
+ * @returns {number[][]} world [x, z] corners
+ */
+export function hullAt(hull, x, z, s, yaw) {
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  return hull.map(([lx, lz]) => [x + (lx * c + lz * sn) * s, z + (-lx * sn + lz * c) * s]);
+}
+
+/**
+ * Whether a convex outline meets a box: the outline's corners in the box's own frame (along, across), the box
+ * |along| <= ha, |across| <= ht (the separating axes: the box's two, each edge's normal). Pure.
+ */
+export function hullMeetsBox(pts, ha, ht) {
+  let a0 = Infinity, a1 = -Infinity, t0 = Infinity, t1 = -Infinity;
+  for (const [a, t] of pts) { a0 = Math.min(a0, a); a1 = Math.max(a1, a); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+  if (a0 > ha || a1 < -ha || t0 > ht || t1 < -ht) return false;
+  for (let i = 0; i < pts.length; i++) {
+    const [pa, pt] = pts[i], [qa, qt] = pts[(i + 1) % pts.length];
+    const ea = -(qt - pt), et = qa - pa;                       // (an edge's normal)
+    let lo = Infinity, hi = -Infinity;
+    for (const [a, t] of pts) { const d = a * ea + t * et; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    const box = ha * Math.abs(ea) + ht * Math.abs(et);
+    if (lo > box || hi < -box) return false;
+  }
+  return true;
+}
+
+/**
+ * Where a model with an outline rests (m): the lowest ground under its outline's corners and its axis, so a rock on
+ * a slope sinks its uphill side into the ground instead of hanging its downhill edge over it (the kits' rocks reach a
+ * little under their origin: scan_rocks.py SINK). Pure: `height(x, z)` is the ground's.
+ */
+export function seatOf(hull, x, z, s, yaw, height) {
+  let y = height(x, z);
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  for (const [lx, lz] of hull) y = Math.min(y, height(x + (lx * c + lz * sn) * s, z + (-lx * sn + lz * c) * s));
+  return y;
+}
+
+/** The farthest corner of a convex outline from its axis (m at size 1). */
+export const hullReach = (hull) => hull.reduce((r, [x, z]) => Math.max(r, Math.hypot(x, z)), 0);

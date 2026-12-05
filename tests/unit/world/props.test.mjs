@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
-  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint } from '../../../src/js/world/propsData.js';
+  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach } from '../../../src/js/world/propsData.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -354,4 +354,68 @@ test('the rings build first toward where the viewer is heading, and keep what li
   assert.ok(cz > 0, `the first block built with a lead lies ahead (z ${cz.toFixed(0)})`);
   // a block about the lead is not dropped while the viewer is short of it
   assert.ok(!blockStale(store, block, ahead[0], ahead[1], 0, 0, reach * 1.25 - 100, 0, 0, { x: 0, z: 150 }));
+});
+
+// ---- the scanned rocks' outlines (props.js colliders, routecheck.mjs, 10_routes.mjs) ----
+test('a rock outline turns and sizes with its instance as its mesh does', () => {
+  // Arrange: a corner 1 m along local +x and one along local +z, an instance at (10, 20), size 2, turned a quarter
+  const hull = [[1, 0], [0, 1]];
+  // Act
+  const out = hullAt(hull, 10, 20, 2, Math.PI / 2);
+  // Assert: the mesh's transform (vx = x + lx cos a + lz sin a, vz = z - lx sin a + lz cos a)
+  assert.deepEqual(out.map(([x, z]) => [Math.round(x * 1e6) / 1e6, Math.round(z * 1e6) / 1e6]), [[10, 18], [12, 20]]);
+});
+
+test('a rock outline reaches as far as its farthest corner', () => {
+  assert.equal(hullReach([[3, 4], [-1, 0], [0, -2]]), 5);
+});
+
+test('an outline meets a box only where they overlap (the box axes and the edge normals)', () => {
+  // Arrange: a box 2 x 2 about its centre
+  const ha = 1, ht = 1;
+  // Act / Assert
+  assert.equal(hullMeetsBox([[2, 2], [3, 2], [3, 3]], ha, ht), false, 'wholly beyond a corner along the axes');
+  assert.equal(hullMeetsBox([[0.5, 0.5], [3, 2], [3, 3]], ha, ht), true, 'a corner inside the box');
+  assert.equal(hullMeetsBox([[1.5, 0.2], [0.2, 1.5], [1.5, 1.5]], ha, ht), true, "the box's corner inside the outline");
+  assert.equal(hullMeetsBox([[1.5, 0.6], [0.6, 1.5], [1.5, 1.5]], ha, ht), false, "apart only along the outline's own edge");
+  assert.equal(hullMeetsBox([[-3, -0.5], [3, -0.5], [3, 0.5], [-3, 0.5]], ha, ht), true, 'a bar right across, no corner inside');
+});
+
+test('a rock with an outline rests on the lowest ground under its corners, so its downhill edge never hangs in the air', () => {
+  // Arrange: ground falling 0.5 m per metre toward +x; an outline 2 m either side of the axis along x
+  const height = (x) => 10 - 0.5 * x;
+  const hull = [[-2, -1], [2, -1], [2, 1], [-2, 1]];
+  // Act
+  const flat = seatOf(hull, 0, 0, 1, 0, () => 3);
+  const level = seatOf(hull, 0, 0, 1, 0, height);
+  const big = seatOf(hull, 0, 0, 2, 0, height);
+  const turned = seatOf(hull, 0, 0, 1, Math.PI / 2, height);
+  // Assert: on level ground, the ground; on the slope, the downhill corners' (x = 2: 9 m; at size 2, x = 4: 8 m;
+  // turned a quarter, the outline's 1 m side faces downhill: x = 1, 9.5 m)
+  assert.equal(flat, 3);
+  assert.equal(level, 9);
+  assert.equal(big, 8);
+  assert.ok(Math.abs(turned - 9.5) < 1e-9);
+});
+
+
+test('a rock whose far level is heavy stops where its faces would shrink under a few pixels each; a light one keeps the reach', () => {
+  // (the scanned cliffs, 200 faces at their coarsest, were drawn to two kilometres - every cliff in view, each a
+  //  few pixels across at a fraction of a pixel a face: 1.25 M triangles at the Ta-Wahi ground camera against 0.46 M)
+  const FACES = [960, 3];
+  assert.ok(Math.abs(farReach(120, 196, FACES) - 960 / Math.sqrt(3 * 196)) < 1e-9, 'a cliff: about 40 m per m of span');
+  assert.equal(farReach(120, 58, FACES), Math.min(120, 960 / Math.sqrt(3 * 58)), 'a boulder of 58 faces: about 73 m per m');
+  assert.equal(farReach(120, 12, FACES), 120, 'a far level of a dozen faces keeps the configured reach');
+  assert.equal(farReach(120, 196, null), 120, 'no rule: the reach as configured');
+  assert.equal(farReach(120, 0, FACES), 120, 'no faces counted: the reach as configured');
+  // the edges follow it: the cliff (span 17 m) is gone at 17 x 39.6 m, quantised; the rings before it unchanged
+  const e = new Float32Array(5), e0 = new Float32Array(5);
+  fadeEdges(17, KIND.ROCK, RULE, e0);
+  fadeEdges(17, KIND.ROCK, RULE, e, farReach(RULE.reach, 196, FACES));
+  assert.ok(e0[4] > 1500 && e[4] < 700 && e[4] > 600, `gone at ${e[4]} m instead of ${e0[4]} m`);
+  for (let r = 0; r < 3; r++) assert.equal(e[r], e0[r], `representation ${r} keeps its edge`);
+  // and a plant or a crowned tree is not touched by a rock's reach
+  const t0 = new Float32Array(5), t1 = new Float32Array(5);
+  fadeEdges(30, KIND.TREE, RULE, t0); fadeEdges(30, KIND.TREE, RULE, t1, 10);
+  assert.deepEqual([...t1], [...t0], 'a tree ends with the far ring whatever the reach');
 });

@@ -163,3 +163,44 @@ export function caveShapes(structures) {
   }
   return out;
 }
+
+/**
+ * The developer's layer of the map (the owner's specification, section 20: "a developer-only island map displaying
+ * permanent climbing routes and major traversal locations"): the permanent network's routes (at their foot, with the
+ * way to the top they lead to), its vaultable obstacles and the ladders, as marks on the chart (pure; tested).
+ * @param {{id:string, kind:'route'|'vault', region:string, purpose:string, name?:string, x:number, z:number, h:number,
+ *   status:string, top?:{x:number, z:number}|null, tiers?:number}[]} list the network's route list (network.js routeList)
+ * @param {{id:string, x:number, z:number, h:number, region?:string, under?:boolean, top?:{x:number, z:number}}[]} [ladders]
+ *   the ladders (their foot; under: in a cavern)
+ * @returns {{id:string, kind:'route'|'vault'|'ladder', region:string, purpose:string, name:string, at:number[],
+ *   to:number[]|null, h:number, status:string, tiers:number, layer:'surface'|'under'}[]}
+ */
+export function devMarks(list, ladders = []) {
+  const out = [];
+  for (const r of list || []) {
+    out.push({ id: r.id, kind: r.kind, region: r.region, purpose: r.purpose, name: r.name || r.id, at: [r.x, r.z],
+      to: r.top ? [r.top.x, r.top.z] : null, h: r.h, status: r.status || 'unchecked', tiers: r.tiers || 0, layer: 'surface' });
+  }
+  for (const l of ladders) {
+    out.push({ id: l.id, kind: 'ladder', region: l.region || '', purpose: 'ladder', name: l.id, at: [l.x, l.z],
+      to: l.top ? [l.top.x, l.top.z] : null, h: l.h, status: 'pass', tiers: 0, layer: l.under ? 'under' : 'surface' });
+  }
+  return out;
+}
+
+/**
+ * How many of each kind the developer's layer shows, how many routes and vaults passed their check, how many failed
+ * or were never checked (the legend).
+ * @returns {{route:number, vault:number, ladder:number, routePass:number, vaultPass:number, fail:number, unchecked:number}}
+ */
+export function devCounts(marks) {
+  const c = { route: 0, vault: 0, ladder: 0, routePass: 0, vaultPass: 0, fail: 0, unchecked: 0 };
+  for (const m of marks) {
+    c[m.kind] = (c[m.kind] || 0) + 1;
+    if (m.kind === 'ladder') continue;
+    if (m.status === 'pass') c[`${m.kind}Pass`]++;
+    else if (m.status === 'fail') c.fail++;
+    else c.unchecked++;
+  }
+  return c;
+}

@@ -48,10 +48,10 @@
  * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt } from './propsData.js';
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, hullAt, seatOf, farReach } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
-const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark'];
+const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
 
 // the crossfade (propsData.js fadeT, fadeShare): how far across the edge e a thing d m away is, and the dither that
 // shows a representation where its pixel's value n lies in [t(out edge), t(in edge)). The value is interleaved
@@ -82,15 +82,15 @@ varying vec3 vObj;
 varying vec3 vObjN;
 varying vec2 vPUv;
 varying vec2 vWXZ;
-#ifdef MN_SCANBARK
-attribute vec2 aCell;        // the bark sheet's cell (x)
-varying float vCell;
+#if defined(MN_SCANBARK) || defined(MN_SCAN)
+attribute vec2 aCell;        // the detail sheet's cell (x); a scanned rock: how much of its own colour it keeps (y)
+varying vec2 vCell;
 #endif
 `;
 const VERT_MAIN = /* glsl */`
 vCol = aCol; vLook = aLook; vPUv = uv;
-#ifdef MN_SCANBARK
-vCell = aCell.x;
+#if defined(MN_SCANBARK) || defined(MN_SCAN)
+vCell = aCell;
 #endif
 vObj = position * length(instanceMatrix[0].xyz);     // metres on the model, whatever its size
 vObjN = normal;
@@ -118,8 +118,11 @@ uniform vec2 uLeafHue, uCrown;
 uniform sampler2D tFoliage, tBarkC, tBarkN;
 uniform vec2 uFlora;         // the foliage atlas's width (px); how much a card's alpha is raised per mip level
 uniform vec4 uBark;          // the bark sheet: cells across, cells down, a cell's margin (0..1 of it), the relief's strength
-#ifdef MN_SCANBARK
-varying float vCell;
+uniform sampler2D tRockC, tRockN;
+uniform vec4 uRock;          // the rock sheets: cells across, cells down, a cell's margin, the colour sheet's mip level of one texel a cell
+uniform float uRockRelief;
+#if defined(MN_SCANBARK) || defined(MN_SCAN)
+varying vec2 vCell;
 #endif
 varying vec4 vCol;
 varying vec4 vLook;
@@ -154,18 +157,36 @@ vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
   vec3 mnC = mnA.rgb * mnOwn * vec3(1.0 + uLeafHue.x * mnHue, 1.0, 1.0 - uLeafHue.y * mnHue);
 #elif defined(MN_SCANBARK)
   // its cell of the sheet; a tiling cell repeats (its edges kept a margin in from the next cell's)
-  float mnCi = floor(vCell + 0.5);
+  float mnCi = floor(vCell.x + 0.5);
   vec2 mnBuv = (vec2(mod(mnCi, uBark.x), floor(mnCi / uBark.x)) + clamp(fract(vPUv), uBark.z, 1.0 - uBark.z)) / uBark.xy;
   vec2 mnBdx = dFdx(vPUv) / uBark.xy, mnBdy = dFdy(vPUv) / uBark.xy;
   vec3 mnBarkN = textureGrad(tBarkN, mnBuv, mnBdx, mnBdy).rgb;   // the relief's normal (xy) and the crevices' occlusion (z)
   vec3 mnC = textureGrad(tBarkC, mnBuv, mnBdx, mnBdy).rgb * mnOwn * (0.35 + 0.65 * mnBarkN.z);
+#elif defined(MN_SCAN)
+  // a scanned rock (tools/envassets/scan_rocks.py): its own picture in its cell of the sheets (its own coordinates, 0..1
+  // in the cell); the island's stone under it (as every rock takes it, triplanar) given the scan's light and shade by the
+  // scan's brightness against its cell's mean, mixed with the scan's own colour as far as the model keeps it (vCell.y)
+  float mnCi = floor(vCell.x + 0.5);
+  vec2 mnCell = vec2(mod(mnCi, uRock.x), floor(mnCi / uRock.x));
+  vec2 mnRuv = (mnCell + clamp(vPUv, uRock.z, 1.0 - uRock.z)) / uRock.xy;
+  vec2 mnRdx = dFdx(vPUv) / uRock.xy, mnRdy = dFdy(vPUv) / uRock.xy;
+  vec3 mnRockN = textureGrad(tRockN, mnRuv, mnRdx, mnRdy).rgb;   // the relief's normal (xy) and its hollows' occlusion (z)
+  vec3 mnScan = textureGrad(tRockC, mnRuv, mnRdx, mnRdy).rgb;
+  vec3 mnCellMean = textureLod(tRockC, (mnCell + 0.5) / uRock.xy, uRock.w).rgb;
+  vec3 mnW = abs(normalize(vObjN)); mnW = mnW * mnW * mnW; mnW /= (mnW.x + mnW.y + mnW.z);
+  vec3 mnQ = vObj * uTile;
+  vec3 mnTex = texture(tLayers, vec3(mnQ.zy, vLook.x)).rgb * mnW.x + texture(tLayers, vec3(mnQ.xz, vLook.x)).rgb * mnW.y + texture(tLayers, vec3(mnQ.xy, vLook.x)).rgb * mnW.z;
+  const vec3 mnLum = vec3(0.2126, 0.7152, 0.0722);
+  float mnL = clamp(dot(mnScan, mnLum) / max(dot(mnCellMean, mnLum), 0.02), 0.25, 2.2);
+  vec3 mnC = mix(mnTex * mnL, mnScan, vCell.y) * mnOwn * (0.35 + 0.65 * mnRockN.z);
+  mnC = mix(mnC, uMean[int(vLook.y + 0.5)] * (0.7 + 0.3 * mnL), vCol.a * uCap);
 #else
   vec3 mnC = mnOwn;
 #endif
 diffuseColor.rgb = mnC * vLook.z;
 `;
 const FRAG_NORMAL = /* glsl */`
-#ifdef MN_SCANBARK
+#if defined(MN_SCANBARK) || defined(MN_SCAN)
 {
   // the tangent frame from the screen-space change of the position and the bark's coordinates (no tangents stored)
   vec3 mnQ0 = dFdx(-vViewPosition), mnQ1 = dFdy(-vViewPosition);
@@ -174,7 +195,11 @@ const FRAG_NORMAL = /* glsl */`
   vec3 mnT = mnQ1p * mnS0.x + mnQ0p * mnS1.x, mnB = mnQ1p * mnS0.y + mnQ0p * mnS1.y;
   float mnDet = max(dot(mnT, mnT), dot(mnB, mnB));
   float mnSc = mnDet == 0.0 ? 0.0 : inversesqrt(mnDet);
+#ifdef MN_SCAN
+  vec2 mnXY = (mnRockN.xy * 2.0 - 1.0) * uRockRelief;
+#else
   vec2 mnXY = (mnBarkN.xy * 2.0 - 1.0) * uBark.w;
+#endif
   normal = normalize(mat3(mnT * mnSc, mnB * mnSc, normal) * vec3(mnXY, sqrt(max(0.0, 1.0 - dot(mnXY, mnXY)))));
 }
 #endif
@@ -208,7 +233,7 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-5-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-6-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -307,6 +332,12 @@ function openEdges(part) {
   return n;
 }
 
+/** One grey texel for each of the scanned rocks' sheets (a build without them still draws, plainly). */
+function rockFallback() {
+  const texel = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
+  return { colour: texel(128, 128, 128, 255), relief: texel(128, 128, 255, 255), sheet: null };
+}
+
 /** One grey texel for each of the flora kit's pictures (a build without them still draws, plainly). */
 function floraFallback() {
   const texel = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
@@ -352,11 +383,19 @@ export function createProps(o) {
   const flora = o.flora || floraFallback();
   const barkCells = flora.bark ? flora.bark.cells : [];
   const barkCols = flora.bark ? flora.bark.cols : 1, barkRows = flora.bark ? Math.ceil(flora.bark.count / flora.bark.cols) : 1;
+  // the scanned rocks' sheets (tools/envassets/scan_rocks.py; loader.js rockTextures): colour, relief, their layout
+  const rock = o.rock || rockFallback();
+  const rockCols = rock.sheet ? rock.sheet.cols : 1, rockRows = rock.sheet ? Math.ceil(rock.sheet.count / rock.sheet.cols) : 1;
+  const rockWide = rock.colour.image && rock.colour.image.width ? rock.colour.image.width : rockCols;
+  const rockMean = rock.sheet ? rock.sheet.cells.map((c) => c.meanRGB.map(srgbToLinear)) : [];
   const U = {
     ...sky.uniforms,
     tFoliage: { value: flora.atlas }, tBarkC: { value: flora.barkC }, tBarkN: { value: flora.barkN },
     uFlora: { value: new THREE.Vector2(flora.atlas.image && flora.atlas.image.width ? flora.atlas.image.width : 1, cfg.cardMip) },
     uBark: { value: new THREE.Vector4(barkCols, barkRows, cfg.barkMargin, cfg.barkRelief) },
+    tRockC: { value: rock.colour }, tRockN: { value: rock.relief },
+    uRock: { value: new THREE.Vector4(rockCols, rockRows, cfg.rockMargin ?? 0.004, Math.max(0, Math.log2(rockWide / rockCols))) },
+    uRockRelief: { value: cfg.rockRelief ?? 1 },
     tLayers: { value: o.layers }, tSurface: { value: o.surface },
     uSurf: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uSurfHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
@@ -374,7 +413,7 @@ export function createProps(o) {
   const stoneLayer = stoneNames ? stoneNames.map(layerOf) : cfg.stoneOf.map(layerOf);
   const cellsFor = (m) => Math.ceil(m / store.cell);
   const E = new Float32Array(5);                                    // (scratch: one thing's edges)
-  const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out);
+  const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out, m.goneK);
   // how far out an instance of a level can be wanted: its outer edge, the half band past it, the refresh to spare
   const spare = (e) => e + fadeBand(e, band) / 2 + cfg.refresh;
 
@@ -403,8 +442,11 @@ export function createProps(o) {
     if (!src) return null;                                           // (a kit not made yet: its instances are not drawn)
     const ext = modelExtent(src), barkLayer = layerOf(cfg.bark[m.name] || cfg.bark[m.kit] || cfg.bark.default);
     const kind = kindOf(m), span = ext.span;
+    // how far it is worth drawing (m per m of span): as far as its coarsest level's faces still cover a few pixels each
+    const coarsest = src.lods[3] || src.lods[2] || src.lods[0];
+    const goneK = farReach(cfg.reach, coarsest.reduce((t, part) => t + part.index.length / 3, 0), cfg.farFaces);
     // how many each level can ever hold of it: the most found anywhere within its widest instance's reach
-    const widest = fadeEdges(span * m.scale[1], kind, rule, new Float32Array(5));
+    const widest = fadeEdges(span * m.scale[1], kind, rule, new Float32Array(5), goneK);
     const caps = [widest[0] > 0 ? mostWithin(store, index, cellsFor(spare(widest[0]))) : 0, widest[1] > widest[0] ? mostWithin(store, index, cellsFor(spare(widest[1]))) : 0];
     const levels = [0, 1].map((lod) => (caps[lod] ? (src.lods[lod] || src.lods[0]) : []).map((part) => {
       const kindOfPart = KINDS.includes(part.material) ? part.material : 'paint';
@@ -413,7 +455,7 @@ export function createProps(o) {
       geo.setAttribute('normal', new THREE.BufferAttribute(part.normal, 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(part.uv, 2));
       geo.setAttribute('aCol', new THREE.BufferAttribute(part.color, 4, true));
-      if (kindOfPart === 'scanbark') geo.setAttribute('aCell', new THREE.BufferAttribute(part.cell || new Float32Array(part.position.length / 3 * 2), 2));
+      if (kindOfPart === 'scanbark' || kindOfPart === 'scan') geo.setAttribute('aCell', new THREE.BufferAttribute(part.cell || new Float32Array(part.position.length / 3 * 2), 2));
       geo.setIndex(new THREE.BufferAttribute(part.index, 1));
       const look = new THREE.InstancedBufferAttribute(new Float32Array(caps[lod] * 4), 4);
       look.setUsage(THREE.DynamicDrawUsage);
@@ -451,18 +493,18 @@ export function createProps(o) {
     })));
     // (the flora kit's crowns: their cards take their colour from the atlas. A plant or a log closes no sky: no crown)
     const own = m.crownRGB && m.crown > 0 ? m.crownRGB.map(srgbToLinear) : null;
-    return { def: m, kind, levels, coarse, top: ext.top, reach: ext.reach, span, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
+    return { def: m, kind, levels, coarse, top: ext.top, reach: ext.reach, span, goneK, barkLayer, crown: own || (cn ? crown.map((c) => c / cn) : null), crownR: m.crown || 0 };
   });
   // the near ring's radius: the furthest any instance can be wanted
   const nearMost = Math.max(0, ...models.map((m) => {
     if (!m) return 0;
-    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5));
+    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK);
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
   // ... and a small plant's: the cells beyond it are read without their plants (propsData.js forEachNear)
   const plantMost = Math.max(0, ...models.map((m) => {
     if (!m || m.kind !== KIND.PLANT) return 0;
-    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5));
+    const e = fadeEdges(m.span * m.def.scale[1], m.kind, rule, new Float32Array(5), m.goneK);
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
 
@@ -471,11 +513,24 @@ export function createProps(o) {
   /** The look of instance i: [texture layer, the layer whose mean colour caps a stone (a plant: its hue), shade] for a part of `kind`. */
   const lookOf = (i, kind, barkLayer, out) => {
     const hue = store.hue(i);
-    out[0] = kind === 'stone' ? stoneLayer[hue] ?? 0 : barkLayer;
-    out[1] = kind === 'stone' ? out[0] : hue;               // (a stone's cap takes its own stone's colour)
+    const stony = kind === 'stone' || kind === 'scan';
+    out[0] = stony ? stoneLayer[hue] ?? 0 : barkLayer;
+    out[1] = stony ? out[0] : hue;                          // (a stone's cap takes its own stone's colour)
     out[2] = cfg.shade[0] + (cfg.shade[1] - cfg.shade[0]) * store.shade(i) / 15;
     return out;
   };
+
+  // ---- where each instance rests: on the ground at its axis, a rock with an outline at the lowest ground under it
+  // (worked out once per instance, when first needed) ----
+  const seats = new Float32Array(store.count).fill(NaN);
+  const terrainAt = (x, z) => ground.terrain(x, z);
+  /** The height instance `i` (of model `m`, at x, z, size s) stands at. */
+  function seat(i, m, x, z, s) {
+    if (!m || !m.def.hull) return ground.terrain(x, z);
+    let y = seats[i];
+    if (y !== y) y = seats[i] = seatOf(m.def.hull, x, z, s, store.yaw(i), terrainAt);
+    return y;
+  }
 
   // ---- near: refill the instanced meshes from what stands in the camera's wedge ----
   const look3 = [0, 0, 0];
@@ -490,7 +545,7 @@ export function createProps(o) {
   const shadowReach = () => (shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest;
   /** Put instance i into the meshes of one level, with that level's two edges. */
   function put(lv, lod, i, x, z, s, ein, eout) {
-    const a = store.yaw(i), c = Math.cos(a) * s, sn = Math.sin(a) * s, py = ground.terrain(x, z);
+    const a = store.yaw(i), c = Math.cos(a) * s, sn = Math.sin(a) * s, py = seat(i, models[store.model(i)], x, z, s);
     for (const p of lv) {
       const k = p.mesh.count;
       if (k >= p.mesh.instanceMatrix.count) continue;
@@ -577,7 +632,7 @@ export function createProps(o) {
     if (!parts) return 0;
     const e = edgesOf(m, s);
     const ein = Math.round(e[rep - 1] / unit), eout = Math.round(e[rep] / unit);
-    const x = store.x(p), z = store.z(p), y = ground.terrain(x, z), a = store.yaw(p), c = Math.cos(a), sn = Math.sin(a);
+    const x = store.x(p), z = store.z(p), y = seat(p, m, x, z, s), a = store.yaw(p), c = Math.cos(a), sn = Math.sin(a);
     const under = 1 - o.canopyShade * o.canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
     let tris = 0;
     for (const { part, kind, twoSided } of parts) {
@@ -594,11 +649,14 @@ export function createProps(o) {
           B.pos.push(vx, y + ly, vz);
           const nx = (N[j] * c + N[j + 2] * sn) * flip, ny = N[j + 1] * flip, nz = (-N[j] * sn + N[j + 2] * c) * flip;
           B.nrm.push(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127));
-          const q = (j / 3) * 4, capK = kind === 'stone' ? (C[q + 3] / 255) * cfg.cap : 0;
+          const q = (j / 3) * 4, capK = kind === 'stone' || kind === 'scan' ? (C[q + 3] / 255) * cfg.cap : 0;
           const cellMean = cellOf(j);
+          // (a scanned rock far away: the island's stone and its scan's mean colour, mixed as near)
+          const scanMean = kind === 'scan' && part.cell ? rockMean[Math.round(part.cell[(j / 3) * 2])] : null, keepOwn = scanMean ? part.cell[(j / 3) * 2 + 1] : 0;
           for (let ch = 0; ch < 3; ch++) {
             let own = srgbToLinear(C[q + ch] / 255);
             if (kind === 'stone') own = (o.means[look3[0]][ch] * own) * (1 - capK) + o.means[look3[1]][ch] * capK;
+            else if (kind === 'scan') own = ((scanMean ? o.means[look3[0]][ch] * (1 - keepOwn) + scanMean[ch] * keepOwn : o.means[look3[0]][ch]) * own) * (1 - capK) + o.means[look3[1]][ch] * capK;
             else if (tint) own *= tint[ch];
             if (cellMean) own *= cellMean[ch];
             B.col.push(toByte(linearToSrgb(Math.min(1, own * look3[2]))));
@@ -788,8 +846,9 @@ export function createProps(o) {
       for (let p = store.offsets[cell], e = store.offsets[cell + 1]; p < e; p++) {
         const m = models[store.model(p)];
         if (!m || !m.def.collider) continue;
-        const px = store.x(p), pz = store.z(p), s = store.size(p), y = ground.terrain(px, pz);
-        ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.def.collider * s, y0: y - 3, y1: y + m.top * s });
+        const px = store.x(p), pz = store.z(p), s = store.size(p), y = seat(p, m, px, pz, s);
+        if (m.def.hull) ground.addObstacle({ shape: 'poly', points: hullAt(m.def.hull, px, pz, s, store.yaw(p)), y0: y - 3, y1: y + m.top * s });
+        else ground.addObstacle({ shape: 'circle', x: px, z: pz, r: m.def.collider * s, y0: y - 3, y1: y + m.top * s });
         stats.solids++;
       }
     }

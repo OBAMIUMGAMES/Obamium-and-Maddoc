@@ -886,7 +886,10 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
 #wm-me .ic { color: var(--acc); }
 #wm-info { position: absolute; left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); min-width: 190px; max-width: 70vw; padding: 6px 22px 8px; text-align: center; line-height: 1.15; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(5, 10, 14, .86) 16%, rgba(5, 10, 14, .86) 84%, transparent); }
-#wm-info[hidden], #wm-note[hidden] { display: none; }
+#wm-info[hidden], #wm-note[hidden], #wm-go[hidden] { display: none; }
+/* the developer's layer: GO THERE, over the card of the mark picked */
+#wm-go { position: absolute; left: 50%; bottom: calc(76px + var(--safe-b)); transform: translateX(-50%); width: auto; padding: 0 22px; clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%);
+  font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: 3px; color: #9dffb4; }
 #wm-info small { display: block; font-family: var(--display); font-weight: 600; font-size: 9px; letter-spacing: 4px; }
 #wm-info b { display: block; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 17px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000; }
 #wm-info span { font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 2px; color: var(--acc); }

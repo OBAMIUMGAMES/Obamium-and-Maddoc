@@ -926,6 +926,10 @@ export const CONFIG = {
       detail: { fine: [1.5, 10, 36], near: [6, 60, 240] },
       wedge: 25, always: 36, refresh: 6,
       mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [2, 4, 8], reach: 120, farLight: [1, 1],
+      // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
+      // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
+      // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
+      farFaces: [960, 3],
       fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
       solid: 150,
       stoneTile: 5, cap: 0.7, fill: 0.3, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
@@ -933,6 +937,9 @@ export const CONFIG = {
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads
       cardMip: 0.25, barkMargin: 0.012, barkRelief: 1.0,
+      // the scanned rocks (props.js `scan`): a cell's margin in the rock sheets (0..1 of it: no bleeding from the next
+      // cell in the smaller mip levels) and how deep their relief reads
+      rockMargin: 0.004, rockRelief: 1.0,
       stoneOf: ['cliff_tan', 'sandstone', 'sandstone', 'rock_brown', 'cliff_tan', 'rock_brown', 'rock_brown', 'basalt', 'basalt', 'basalt', 'rock_alpine', 'ice', 'rock_alpine', 'rock_brown', 'cliff_tan', 'rock_brown', 'basalt',
         'cliff_tan', 'cliff_tan', 'rock_brown', 'rock_brown', 'rock_brown', 'mossy_outcrop', 'rock_alpine', 'basalt', 'basalt', 'basalt', 'canyon_strata', 'sandstone', 'cave_rock', 'rock_brown', 'mossy_outcrop'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
@@ -988,6 +995,13 @@ export const CONFIG = {
       regionNames: { until: 2.6, rank: 85 },
       colours: { ta: '#ff6a3a', ga: '#56b6ff', po: '#f0b060', le: '#6ee06a', ko: '#f2f8ff', onu: '#c0a0ff', none: '#ffd98a' },
       underNote: 'Onu-Koro: its cavern, the Great Mine, and the tunnel in from the west end of Tiro Canyon. What else lies below is only marked.',
+      // the developer's layer (worldMap.js; on with the traversal debug view, F6 or the pause menu's TRAVERSAL switch): its
+      // marks' colours (a route by its check), their size (px), the zoom from which their ids are written, the ids' rank
+      // among the names (below every place's), how near a tap must fall (px)
+      dev: {
+        colours: { pass: '#56f07a', fail: '#ff4a3a', unchecked: '#ffc640', vault: '#ff9a2e', ladder: '#4fe0ff', title: '#9dffb4' },
+        size: 6, labelsFrom: 2.2, rank: 2, pick: 18,
+      },
     },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the
     // foam, how fast the water's colour closes over the bottom (per m of depth); the fluid meshes are built in

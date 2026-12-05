@@ -68,13 +68,21 @@ export function networkSpots(net, base, test = null) {
 
 /**
  * The developer's list of the network (the debug view's route tour, __game.trav.routeList): every route, then every
- * vault, by region and id.
- * @returns {{id:string, kind:'route'|'vault', region:string, purpose:string, x:number, y:number, z:number, h:number, status:string}[]}
+ * vault, by region and id; a route's `top` is where its last mantle stands a climber (the developer's map draws the way).
+ * @returns {{id:string, kind:'route'|'vault', region:string, purpose:string, name:string, x:number, y:number, z:number, h:number,
+ *   tiers:number, status:string, top:{x:number, y:number, z:number}|null}[]}
  */
 export function routeList(net) {
   const out = [];
-  for (const r of (net && net.routes) || []) { const i = routeInfo(r); out.push({ id: i.id, kind: 'route', region: i.region, purpose: i.purpose, x: i.x, y: i.y, z: i.z, h: i.h, status: i.status }); }
-  for (const v of (net && net.vaults) || []) out.push({ id: v.id, kind: 'vault', region: v.region, purpose: v.kind, x: v.x, y: v.base + v.h, z: v.z, h: v.h, status: v.validation ? v.validation.status : 'unchecked' });
+  for (const r of (net && net.routes) || []) {
+    const i = routeInfo(r);
+    out.push({ id: i.id, kind: 'route', region: i.region, purpose: i.purpose, name: i.name, x: i.x, y: i.y, z: i.z, h: i.h, tiers: i.tiers, status: i.status,
+      top: r.mantle ? { x: r.mantle.x, y: r.mantle.y, z: r.mantle.z } : null });
+  }
+  for (const v of (net && net.vaults) || []) {
+    out.push({ id: v.id, kind: 'vault', region: v.region, purpose: v.kind, name: v.name, x: v.x, y: v.base + v.h, z: v.z, h: v.h, tiers: 0,
+      status: v.validation ? v.validation.status : 'unchecked', top: null });
+  }
   const order = ['ta', 'ga', 'po', 'le', 'ko', 'onu', 'kini'];
   return out.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'route' ? -1 : 1) || order.indexOf(a.region) - order.indexOf(b.region) || (a.id < b.id ? -1 : 1));
 }

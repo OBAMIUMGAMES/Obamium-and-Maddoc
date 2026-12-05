@@ -449,8 +449,8 @@ export const TRAVERSAL_TEST_ROUTES = {   // (the same format for TRAVERSAL_ROUTE
 
 | What | Where | Source |
 |---|---|---|
-| The climbing network: 63 routes (Ta-Wahi 8, Ga-Wahi 6, Po-Wahi 13, Le-Wahi 9, Ko-Wahi 18, Onu-Wahi 5, Kini-Nui 4) | Cliff modules set into natural steps, 4.5-21 m, one or two tiers | routes.json |
-| 62 vaultable obstacles (trunks, driftwood, roots, boulders, ridges, ice, rubble) | Beside the travel paths and on route approaches | routes.json |
+| The climbing network: 48-72 routes within spec 12's budgets per region (the current list and counts: ROUTES.md's registry) | Cliff modules set into natural steps, 4.5-21 m, one or two tiers | routes.json |
+| Its vaultable obstacles (trunks, driftwood, roots, boulders, ridges, ice, rubble) | Beside the travel paths and on route approaches | routes.json |
 | Le-Koro's vine ladder | Up to a Le-Koro platform (`le_deck_1`, 28.7 m) | routesData.js |
 | Onu-Koro's mine ladders | Between its terraces, registered from the village's own ladder pieces | routesData.js |
 
@@ -651,7 +651,7 @@ A hand-made route (a sculpted formation the placer does not know) still goes in 
   jump played backwards reads as a jump but is not motion-captured as one.
 - **Underwater swimming** is not in the pack. Swimming stays at the surface. The `dive` mode goes under and comes up,
   and the system leaves room for underwater exploration later.
-- **Only registered surfaces are climbable**: the network's 63 routes and the ladders. The island's own cliffs are not.
+- **Only registered surfaces are climbable**: the network's routes and the ladders. The island's own cliffs are not.
 - **No lateral climbing on faces.** A face is climbed straight up. The sideways move is the shimmy along a ledge.
 - **The network depends on the props.** The placer avoids trees and rocks by their colliders. After the props are
   regenerated, the placer must run again (the unit test says so).
