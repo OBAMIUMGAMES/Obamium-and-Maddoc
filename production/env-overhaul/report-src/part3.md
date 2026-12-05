@@ -96,7 +96,7 @@ fighter at the beach start. It is split into V8's own heap (code, strings and ob
 The APK carries the web build zip-compressed: {{APK_FILES}} of files in {{APK}} for 0.26.4, against 24,252,743 B in
 15,768,261 B for 0.25.0. Its web build is byte for byte the `dist-264` build that the after pictures, the
 performance scenes and the memory split were taken on. The 0.26.0 and 0.26.1 APKs were 34,364,101 B each and the
-0.26.2 APK 34,347,717 B. The 0.26.3 APK was 34,351,813 B too: 0.26.4's `game.js` compresses to 345 bytes more, and
+0.26.2 APK 34,347,717 B. The 0.26.3 APK was 34,351,813 B too: 0.26.4's `game.js` compresses to 346 bytes more, and
 the signer pads the files to a 4 KiB boundary before its signing block.
 
 ### How the triangle count was brought down

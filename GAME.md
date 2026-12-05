@@ -117,6 +117,18 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: LIGHT THROUGH THE LEAVES (0.26.4):** every build of the overhaul up to 0.26.3 lit a crown's
+  underside, and its side away from the sun, by the ground's light alone: seen from the forest floor, Le-Wahi's
+  rainforest had a near-black ceiling. A crown is lit by normals leaning out from its middle, so its
+  underside faces the ground, and the sun lit a leaf by max(n · sun, 0) alone. A leaf is thin: 70 % of the sun on
+  its far side now shows through it (`sunOn` in `src/js/world/propsData.js`, `CONFIG.matanui.props.through`), for a
+  crown's parts only, near and in the merged rings (which store a crown's normals at half length, `ringNormalLength`),
+  in the horizon's shade as the sun's own light is, and not through the shadow map. 70 % was chosen from 0.35, 0.5
+  and 0.7, each taken at the same cameras: it gives the forest floor the baseline's light under the canopy, and seen
+  from below the undersides are a deep green that does not glow. A crown's sunlit side, every other
+  material and the geometry are as they were. Three regression tests in `tests/unit/world/props.test.mjs`, each
+  watched failing first. The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`
+  were taken on this build.
 - **MATA NUI: GA-WAHI'S FLAX AND BAMBOO LIT (0.26.3):** every build up to 0.26.2, the baseline 0.25.0 included,
   drew Ga-Wahi's flax (`harakeke_a`, 2,478 on the island) and bamboo (`bamboo_a`, 1,001) dark by day. Their blades
   are lit by normals leaning out from the plant's middle, as a crown is, but the game lit a blade's back with its
@@ -127,8 +139,8 @@
     (`CROWN_LIT` and `backNormal` in `src/js/world/propsData.js`, `MN_CROWNLIT` in `props.js`);
   - the flax is lit as a fan rising from its foot (`tools/matanui/kits/kit_ga.py`), and `leaves()` in
     `tools/matanui/kits/kitlib.py` winds each blade the way its normals lean (the kit check now passes `ga.glb`).
-  Nothing else is drawn differently: no other placed model has leaf blades. The overhaul's pictures and
-  measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken on this build.
+  Nothing else is drawn differently: no other placed model has leaf blades. The overhaul's pictures were taken on
+  this build, and again on 0.26.4.
 - **MATA NUI: PALMS AND FAR TREES LIT, NOT BLACK (0.26.2):** 0.26.0 and 0.26.1 drew both palms' fronds
   near-black in daylight at every distance, far trees (220-400 m) near-black from some sides, and past 400 m the
   horizon sheet drew the dunes' palms and every tree standing alone as black pyramids. Three causes, all fixed with
@@ -146,12 +158,13 @@
   - a kit vertex without a normal (a zero one: one in `isle_tree_b`'s bark at its three nearest levels, unused ones
     in the island's snow conifers) is now given the up direction when the kit is read (`mendNormals`). The merged
     rings light each vertex by its normal, and a zero one lit its faces NaN, drawn black.
-  The overhaul's pictures and measurements were taken on 0.26.3, which also lights Ga-Wahi's flax and bamboo.
+  The overhaul's pictures and measurements were taken on 0.26.4, which also lights Ga-Wahi's flax and bamboo
+  (0.26.3) and lets the sun through the leaves.
 - **MATA NUI: FAR ROCKS IN THEIR OWN COLOUR (0.26.1):** 0.26.0 drew every scanned rock past its near levels of
   detail (the mid, far and horizon rings) white: the rings take a rock's colour from its detail cell's mean, which
   the rock sheet keeps as bytes and which was read as a fraction. Each sheet's means are now read in their own units
   (`sheetMeans` in `src/js/world/propsData.js`, with regression tests); nothing else changed. (The overhaul's
-  pictures and measurements were taken on this build first, and again on 0.26.3.)
+  pictures and measurements were taken on this build first, and again on 0.26.3 and 0.26.4.)
 - **MATA NUI: THE ENVIRONMENT OVERHAUL (0.26.0):** the whole island dressed again from CC0 photographed and scanned
   sources, on the same geography. The coastline, heights, rivers, villages, landmarks, fighters, combat, both HUDs and
   every traversal move are unchanged.

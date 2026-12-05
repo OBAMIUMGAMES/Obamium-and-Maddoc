@@ -31,8 +31,8 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | 12 | Day/night cycle | done (night retune included) | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
 | 14 | Collision and traversal validation | done | On the final build (`dist-final`, from b98cd87): unit tests 759 pass / 0 fail; `routecheck.mjs` 61 routes and 73 vaults pass for each of the three fighters; network checks 24/24 x3; the 0.25.0 location checks 20/20 x3; other modes 6/6; developer map ok; collision audit: the same 10 village places as the baseline, none new; placed props standing off what is drawn (2+ samples over 0.35 m) 5,746 -> 1,608 (see "Prop solids" below). Lateral climbing (climbing.js `sideStick`, CONFIG.traversal.climb.side) and its check `network-lateral`. Evidence `production/qa/evidence/env-overhaul/routes/`; results in the report's "Regression test results". Again on 0.26.2 (58cfac5): unit tests 771 pass / 0 fail; `routecheck.mjs` all pass; the sites audit's json and the placed audit identical to 0.26.1's (apart from times). Again on 0.26.3 (d45ee52, `$SP/codecheck263.sh`): unit tests 773 pass / 0 fail; routes, the sites audit's json and the placed audit identical to 0.26.2's; the strict kit check passes scan_rocks, flora and ga. Again on 0.26.4 (9646820, `$SP/codecheck264.sh`): unit tests 776 pass / 0 fail (`$SP/i11/unit.log`); routes, the sites audit's json and the placed audit identical to 0.26.3's; no kit changed since 0.26.3 |
-| 15 | Performance | in progress (0.26.4, `dist-264`: the canopy strength probe first (`$SP/canopy`), then `$SP/integ11.sh pics dist-264` (35 cameras), `dense` (the 7 second dense cameras on both builds), `perf` ALONE (other modes, developer map, memory split on both builds, the new build's scenes); the baseline's scenes are integ10's (`$SP/i10/perf-base.log`, 0.25.0, done 14:26). Then `$SP/file264.sh` and `$SP/filedense.sh`) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
-| 16 | Final APK | in progress (0.26.4: version set in 264bab8; the APK to build once the strength is settled, its web build to equal `dist-264`; the APK built at 0.5 is kept in `$SP/apk264-t05/` (its web build is `dist-264` at 0.5) while `builds/` holds 0.26.3's) | 0.26.3, versionCode 33 (83a757a; version set in b8eaa17): 34,351,813 B, 49,307,058 B in 34 files; its web build is `dist-263` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files, its web build `dist-262`; it lit Ga-Wahi's flax and bamboo dark (fixed in 0.26.3). 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
+| 15 | Performance | in progress (0.26.4 at through 0.7, `dist-264` rebuilt by `$SP/chain264.sh rebuild` (15:05), then `$SP/integ11.sh pics dist-264` (35 cameras, with the 7 second dense cameras on both builds in the same two streams), `perf` ALONE (other modes, developer map, memory split on both builds, the new build's scenes); the baseline's scenes are integ10's (`$SP/i10/perf-base.log`, 0.25.0, done 14:26). Then `$SP/file264.sh` and `$SP/filedense.sh`) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
+| 16 | Final APK | in progress (0.26.4: version set in 264bab8, strength 0.7 in 1231f0c; the APK rebuilt by `$SP/rebuild264.sh`, its web build to equal `dist-264`; the APK built at 0.5, superseded, is in `$SP/apk264-t05/`) | 0.26.3, versionCode 33 (83a757a; version set in b8eaa17): 34,351,813 B, 49,307,058 B in 34 files; its web build is `dist-263` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files, its web build `dist-262`; it lit Ga-Wahi's flax and bamboo dark (fixed in 0.26.3). 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
 
 ## The far rocks drawn white in 0.26.0 (stages 5, 14 and 15)
 
@@ -145,13 +145,25 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   by `$SP/canopy/measure2.py`: the top 35 %'s non-sky pixels, linear luminance; sky = blue above green, above red
   by more than 20 and above 64, or luminance above 0.35 with blue >= red. The first mask, `measure.py`, missed half
   the baseline's sky): le-ground median 0.0015 on 0.26.3, 0.0028 / 0.0035 / 0.0044 at 0.35 / 0.5 / 0.7, the
-  baseline 0.0041 (p25: 0.0006, 0.0015, 0.0018, 0.0022; baseline 0.0025); le-ground-up 0.0024 on 0.26.3, 0.0033 at
-  0.35. Rule set before the look-up pictures: 0.7 if it does not make the undersides glow looking up (`le-ground-up`), since it
-  gives the forest floor's ceiling the baseline's light; else 0.5. A change: `$SP/rebuild264.sh` (tests, dist-264
-  after the probe ends, APK, dist == dist-264).
-- **Next:** the strength probe (`$SP/canopy/through.cjs`, t264 / t263); `npm test` (`$SP/i11/unit.log`);
-  `$SP/integ11.sh pics dist-264`, then `dense` (after choose.py and the dense-new SHOTS), then `perf` ALONE; the fix
-  sheet (`fixes/canopy.jpg`); APK 0.26.4; the report sources to 0.26.4 (a section from `$SP/canopy/section-draft.md`).
+  baseline 0.0041 (p25: 0.0006, 0.0015, 0.0018, 0.0022; baseline 0.0025; 459b383's committed after picture: median
+  0.0015, p25 0.0007); le-ground-up 0.0024 on 0.26.3, 0.0033 / 0.0037 / 0.0041 at 0.35 / 0.5 / 0.7 (mean sRGB
+  (12, 16, 5) -> (16, 20, 6)). Rule set before the look-up pictures: 0.7 if it does not make the undersides glow
+  looking up (`le-ground-up`), since it gives the forest floor's ceiling the baseline's light; else 0.5.
+- **Decided: 0.7** (`1231f0c`): looking up at 0.7 the undersides are a deep green with the leaves' structure, no
+  glow (`$SP/canopy/grid-up.jpg`); Ga-Wahi's bamboo against the sun at 0 / 0.5 / 0.7 (`$SP/canopy/t264g`,
+  `bamboo-0-07.jpg`) unchanged, no glow. Unit tests 776 pass (`$SP/i11/unit-07.log`). The probe's le-dense camera is
+  a palm beach (no canopy): stopped before its 0.35-0.7 pictures; the fix sheet uses le-ground and le-ground-up.
+- **Running** (15:05, detached: `setsid nohup bash $SP/chain264.sh rebuild`, log `$SP/i11/chain.log`, steps in
+  `$SP/i5/summary.log`): `rebuild264.sh` (tests, dist-264 at 0.7, APK, dist == dist-264: `$SP/i11/rebuild.log`), the
+  code checks (`codecheck264.sh`), `integ11.sh pics` (f1 then the dense cameras on 0.25.0, beside f2 then the dense
+  cameras on 0.26.4), `dense` (skipped: both steps pass in pics), `perf` ALONE. To resume after a stop: run
+  `bash $SP/chain264.sh` again (no `rebuild` if `$SP/i11/rebuild.log` says dist == dist-264); each integ11 step with
+  an `ok-<step>` file in `$SP/i11` is skipped.
+- **Next:** commit the APK (`git add -f builds/...`) once rebuild.log says dist == dist-264; the fix sheet
+  (`python3 -I $SP/canopy/sheet.py $SP/canopy/t263 $SP/canopy/t264 0.7 production/qa/evidence/env-overhaul/fixes/canopy.jpg le-ground:0.62,le-ground-up:0.75`);
+  extra.json (`$SP/doc/canopy_extra.py`, "70 %", the lum text from `$SP/doc/canopy_lum.txt` with the after
+  picture's numbers); after the chain: `$SP/file264.sh`, `$SP/filedense.sh`, the evidence commit, perf_summary.md,
+  tables.md, the memory figures, assemble the report.
 
 ## Day and night (stage 12)
 
