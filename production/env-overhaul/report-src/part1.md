@@ -81,7 +81,7 @@ Two things to know before reading on:
 | 18 Mobile rendering | Instancing, shared materials, atlases, LODs with dithered crossfades, impostors, culling, streaming, levels judged by face size and clustered horizon levels. | done, phone not measured: [Performance](#performance) |
 | 19 Implementation order | The 16 stages were followed in order, with checkpoints committed. | done |
 | 20 Validation and testing | **Checks:** the location checks, the network checks and the other-modes checks with each fighter, plus the collision audits and {{UNIT_TOTAL}} unit tests. **Tools:** a developer route map with teleport. **Performance:** compared with the baseline on identical cameras. | done: [Regression test results](#regression-test-results) |
-| 21 Final deliverables | This report, before-and-after pictures from 21 cameras plus night views, the commit and the APK. | done: [Before and after](#before-and-after) |
+| 21 Final deliverables | This report, before-and-after pictures from 21 cameras plus night views and a second dense camera in each region, the commit and the APK. | done: [Before and after](#before-and-after) |
 
 ---
 
