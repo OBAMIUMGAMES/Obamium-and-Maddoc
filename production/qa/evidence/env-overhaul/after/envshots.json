@@ -1,20 +1,20 @@
 {
- "build": "dist-263: 0.26.3 (versionCode 33): 0.26.1 with the palms and far trees lit (0.26.0 and 0.26.1 drew the palms near-black at every distance, the far trees dark from some sides, and the lone trees as black pyramids on the horizon) and Ga-Wahi's flax and bamboo lit from the front (every earlier build, the baseline included, lit most of their blades from behind)",
+ "build": "dist-264: 0.26.4 (versionCode 34): 0.26.3 with light through the leaves (a crown's underside and its side away from the sun lit from behind; up to 0.26.3 they took only the ground's light, and Le-Wahi's canopy drew near-black from below). 0.26.3 was 0.26.1 with the palms and far trees lit and Ga-Wahi's flax and bamboo lit from the front",
  "renderer": "headless Chromium, SwiftShader (software WebGL2): triangle and draw-call counts are exact; milliseconds are NOT phone timings",
  "size": "1170x540",
  "hour": "14.8 for the plain pictures, 22.5 for the -night pictures",
- "note": "Taken by two runs of tools/matanui/envshots.cjs on the same build (see runs), side by side on separate cores, so their render ms are not comparable with the before folder's. A camera taken after other places can count slightly differently from one taken first (what the island still holds). Every screenshot was allowed 900 s (--shotTimeout=900): Le-Wahi's ground camera had passed the default 240 s with another run beside it. The 0.26.0 and 0.26.1 pictures are not kept: 0.26.0 drew every scanned rock beyond the near levels white (fixed in 1bdf39c), and both drew the palms near-black and the far trees dark (fixed in 0.26.2). 0.26.2 differs from 0.26.3 only in the flax and bamboo; its pictures were stopped part way.",
+ "note": "Taken by two runs of tools/matanui/envshots.cjs on the same build (see runs), side by side on separate cores, so their render ms are not comparable with the before folder's. A camera taken after other places can count slightly differently from one taken first (what the island still holds). Every screenshot was allowed 900 s (--shotTimeout=900): Le-Wahi's ground camera had passed the default 240 s with another run beside it. The 0.26.0 and 0.26.1 pictures are not kept: 0.26.0 drew every scanned rock beyond the near levels white (fixed in 1bdf39c), and both drew the palms near-black and the far trees dark (fixed in 0.26.2). 0.26.2 differs from 0.26.3 only in the flax and bamboo; its pictures were stopped part way. 0.26.3's pictures (the same cameras) are replaced by these: 0.26.4 differs from it only in how a crown is lit.",
  "runs": [
   {
    "run": "stream f1 (Ta-, Ga-, Po-, Le-Wahi by day and at night)",
-   "build": "/home/user/Obamium-and-Maddoc/dist-263",
+   "build": "/home/user/Obamium-and-Maddoc/dist-264",
    "size": "1170x540",
    "entered": {
     "ok": true,
-    "loadMs": 2915,
-    "enterMs": 1592
+    "loadMs": 3096,
+    "enterMs": 1130
    },
-   "pageToWorldMs": 18935,
+   "pageToWorldMs": 16779,
    "used": [
     "ta-ground",
     "ta-distant",
@@ -40,14 +40,14 @@
   },
   {
    "run": "stream f2 (Ko-, Onu-Wahi, Kini-Nui by day and at night)",
-   "build": "/home/user/Obamium-and-Maddoc/dist-263",
+   "build": "/home/user/Obamium-and-Maddoc/dist-264",
    "size": "1170x540",
    "entered": {
     "ok": true,
-    "loadMs": 3018,
-    "enterMs": 1606
+    "loadMs": 3351,
+    "enterMs": 1288
    },
-   "pageToWorldMs": 18236,
+   "pageToWorldMs": 17878,
    "used": [
     "ko-ground",
     "ko-distant",
@@ -88,9 +88,9 @@
    "geometries": 537,
    "textures": 55,
    "textureMB": 151.9,
-   "renderMsMedian": 1.8,
+   "renderMsMedian": 1.7,
    "islandGeometryMB": 69.53,
-   "heapMB": 358.4
+   "heapMB": 437.6
   },
   {
    "shot": "ta-distant",
@@ -112,9 +112,9 @@
    "geometries": 592,
    "textures": 55,
    "textureMB": 151.9,
-   "renderMsMedian": 2.7,
+   "renderMsMedian": 1.2,
    "islandGeometryMB": 76.39,
-   "heapMB": 321.1
+   "heapMB": 356.2
   },
   {
    "shot": "ta-dense",
@@ -136,9 +136,9 @@
    "geometries": 677,
    "textures": 55,
    "textureMB": 151.9,
-   "renderMsMedian": 3.3,
+   "renderMsMedian": 1.6,
    "islandGeometryMB": 76.06,
-   "heapMB": 321.1
+   "heapMB": 318
   },
   {
    "shot": "ga-ground",
@@ -160,9 +160,9 @@
    "geometries": 699,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.1,
+   "renderMsMedian": 2.2,
    "islandGeometryMB": 65.26,
-   "heapMB": 320.3
+   "heapMB": 315.7
   },
   {
    "shot": "ga-distant",
@@ -184,9 +184,9 @@
    "geometries": 779,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.7,
+   "renderMsMedian": 1.4,
    "islandGeometryMB": 72.46,
-   "heapMB": 304.9
+   "heapMB": 309.9
   },
   {
    "shot": "ga-dense",
@@ -208,9 +208,9 @@
    "geometries": 781,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.2,
+   "renderMsMedian": 1.4,
    "islandGeometryMB": 64.83,
-   "heapMB": 303.3
+   "heapMB": 303.2
   },
   {
    "shot": "po-ground",
@@ -229,12 +229,12 @@
    "triangles": 463439,
    "calls": 146,
    "programs": 88,
-   "geometries": 796,
+   "geometries": 797,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 1.4,
    "islandGeometryMB": 69.78,
-   "heapMB": 314.6
+   "heapMB": 328.6
   },
   {
    "shot": "po-distant",
@@ -256,9 +256,9 @@
    "geometries": 799,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 1.1,
    "islandGeometryMB": 61.1,
-   "heapMB": 300.3
+   "heapMB": 300.9
   },
   {
    "shot": "po-dense",
@@ -280,9 +280,9 @@
    "geometries": 792,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.2,
+   "renderMsMedian": 1.3,
    "islandGeometryMB": 58.46,
-   "heapMB": 301.5
+   "heapMB": 304.7
   },
   {
    "shot": "le-ground",
@@ -301,12 +301,12 @@
    "triangles": 887374,
    "calls": 243,
    "programs": 88,
-   "geometries": 878,
+   "geometries": 880,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.3,
+   "renderMsMedian": 2.4,
    "islandGeometryMB": 94.98,
-   "heapMB": 356.5
+   "heapMB": 355.7
   },
   {
    "shot": "le-distant",
@@ -325,12 +325,12 @@
    "triangles": 573274,
    "calls": 221,
    "programs": 88,
-   "geometries": 887,
+   "geometries": 889,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.6,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 85.24,
-   "heapMB": 336.8
+   "heapMB": 339
   },
   {
    "shot": "le-dense",
@@ -349,12 +349,12 @@
    "triangles": 82668,
    "calls": 73,
    "programs": 88,
-   "geometries": 776,
+   "geometries": 778,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1,
+   "renderMsMedian": 1.6,
    "islandGeometryMB": 69.35,
-   "heapMB": 336.5
+   "heapMB": 326.1
   },
   {
    "shot": "ko-ground",
@@ -376,9 +376,9 @@
    "geometries": 509,
    "textures": 55,
    "textureMB": 151.9,
-   "renderMsMedian": 3.1,
+   "renderMsMedian": 2.3,
    "islandGeometryMB": 66.44,
-   "heapMB": 436.4
+   "heapMB": 434.9
   },
   {
    "shot": "ko-distant",
@@ -400,9 +400,9 @@
    "geometries": 625,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.6,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 74.26,
-   "heapMB": 340.6
+   "heapMB": 328.3
   },
   {
    "shot": "ko-dense",
@@ -424,9 +424,9 @@
    "geometries": 666,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.4,
+   "renderMsMedian": 3.6,
    "islandGeometryMB": 69.94,
-   "heapMB": 315.2
+   "heapMB": 313.2
   },
   {
    "shot": "onu-ground",
@@ -448,9 +448,9 @@
    "geometries": 739,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.6,
+   "renderMsMedian": 2,
    "islandGeometryMB": 71.39,
-   "heapMB": 318.5
+   "heapMB": 320.9
   },
   {
    "shot": "onu-distant",
@@ -472,9 +472,9 @@
    "geometries": 734,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 1.2,
    "islandGeometryMB": 72.4,
-   "heapMB": 321.1
+   "heapMB": 317.9
   },
   {
    "shot": "onu-dense",
@@ -496,9 +496,9 @@
    "geometries": 746,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.9,
+   "renderMsMedian": 1.4,
    "islandGeometryMB": 73.44,
-   "heapMB": 318.7
+   "heapMB": 312.3
   },
   {
    "shot": "kini-ground",
@@ -520,9 +520,9 @@
    "geometries": 802,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 2.1,
    "islandGeometryMB": 83.81,
-   "heapMB": 338
+   "heapMB": 338.9
   },
   {
    "shot": "kini-distant",
@@ -544,9 +544,9 @@
    "geometries": 794,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.5,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 70.12,
-   "heapMB": 317.7
+   "heapMB": 315.1
   },
   {
    "shot": "kini-dense",
@@ -568,9 +568,9 @@
    "geometries": 828,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.5,
+   "renderMsMedian": 2.1,
    "islandGeometryMB": 81.29,
-   "heapMB": 327.2
+   "heapMB": 326.4
   },
   {
    "shot": "ta-ground-night",
@@ -589,12 +589,12 @@
    "triangles": 603993,
    "calls": 220,
    "programs": 88,
-   "geometries": 801,
+   "geometries": 800,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.1,
+   "renderMsMedian": 1.4,
    "islandGeometryMB": 75.29,
-   "heapMB": 348.5
+   "heapMB": 330.7
   },
   {
    "shot": "ta-distant-night",
@@ -613,12 +613,12 @@
    "triangles": 448575,
    "calls": 157,
    "programs": 88,
-   "geometries": 829,
+   "geometries": 827,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.4,
+   "renderMsMedian": 1.3,
    "islandGeometryMB": 75.32,
-   "heapMB": 324.7
+   "heapMB": 326.5
   },
   {
    "shot": "ga-ground-night",
@@ -637,12 +637,12 @@
    "triangles": 242771,
    "calls": 147,
    "programs": 88,
-   "geometries": 822,
+   "geometries": 820,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2,
+   "renderMsMedian": 1.2,
    "islandGeometryMB": 67.84,
-   "heapMB": 321.3
+   "heapMB": 321.2
   },
   {
    "shot": "ga-distant-night",
@@ -661,10 +661,10 @@
    "triangles": 367304,
    "calls": 191,
    "programs": 88,
-   "geometries": 864,
+   "geometries": 863,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 3.3,
+   "renderMsMedian": 1.3,
    "islandGeometryMB": 72.46,
    "heapMB": 313.6
   },
@@ -685,12 +685,12 @@
    "triangles": 470225,
    "calls": 146,
    "programs": 88,
-   "geometries": 864,
+   "geometries": 863,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.1,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 71.27,
-   "heapMB": 322.4
+   "heapMB": 322.1
   },
   {
    "shot": "po-distant-night",
@@ -709,12 +709,12 @@
    "triangles": 220757,
    "calls": 125,
    "programs": 88,
-   "geometries": 850,
+   "geometries": 849,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.1,
+   "renderMsMedian": 1.9,
    "islandGeometryMB": 61.1,
-   "heapMB": 302.1
+   "heapMB": 301.9
   },
   {
    "shot": "le-ground-night",
@@ -736,9 +736,9 @@
    "geometries": 894,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.4,
+   "renderMsMedian": 2.7,
    "islandGeometryMB": 96.16,
-   "heapMB": 355.5
+   "heapMB": 354.8
   },
   {
    "shot": "le-distant-night",
@@ -760,9 +760,9 @@
    "geometries": 888,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.5,
+   "renderMsMedian": 2.8,
    "islandGeometryMB": 85.24,
-   "heapMB": 341.8
+   "heapMB": 366.1
   },
   {
    "shot": "ko-ground-night",
@@ -784,9 +784,9 @@
    "geometries": 779,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 1.2,
    "islandGeometryMB": 72.1,
-   "heapMB": 346.9
+   "heapMB": 341.8
   },
   {
    "shot": "ko-distant-night",
@@ -808,9 +808,9 @@
    "geometries": 813,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.4,
+   "renderMsMedian": 1.3,
    "islandGeometryMB": 74.34,
-   "heapMB": 328.3
+   "heapMB": 324.4
   },
   {
    "shot": "onu-ground-night",
@@ -832,9 +832,9 @@
    "geometries": 863,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 1.2,
    "islandGeometryMB": 73.84,
-   "heapMB": 332.1
+   "heapMB": 331.9
   },
   {
    "shot": "onu-distant-night",
@@ -856,9 +856,9 @@
    "geometries": 825,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.4,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 72.87,
-   "heapMB": 320.5
+   "heapMB": 329
   },
   {
    "shot": "kini-ground-night",
@@ -880,9 +880,9 @@
    "geometries": 861,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 1.3,
+   "renderMsMedian": 2,
    "islandGeometryMB": 83.22,
-   "heapMB": 338.3
+   "heapMB": 358
   },
   {
    "shot": "kini-distant-night",
@@ -904,9 +904,9 @@
    "geometries": 828,
    "textures": 57,
    "textureMB": 151.9,
-   "renderMsMedian": 2.5,
+   "renderMsMedian": 1.5,
    "islandGeometryMB": 70.01,
-   "heapMB": 320.1
+   "heapMB": 316
   }
  ],
  "problems": []

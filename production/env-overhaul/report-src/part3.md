@@ -440,7 +440,9 @@ for each Wahi and for Kini-Nui was therefore chosen by one fixed rule on the isl
 - **The pick:** the best of 16 facings at the 40 stands with the most within 30 m.
 
 They were taken on both builds at 14:48, as the other cameras are. Po-Wahi and Onu-Wahi have the fewest plants in
-any view (23 and 19, and no tree): the rule finds their densest places, and they are still open ground.
+any view (23 and 19, and no tree): the rule finds their densest places, and they are still open ground. On 0.26.4,
+Le-Wahi's camera looks through leaves that hide the fighter down to his knees: the rule keeps where each plant stands
+2.5 m from the camera, not its leaves.
 
 {{DENSE_TABLE}}
 
