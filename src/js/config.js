@@ -956,8 +956,10 @@ export const CONFIG = {
       // propObstacles)
       stepOver: 0.3,
       // `through`: how much of the sun on a leaf's far side shows through it (a crown's underside and its side away
-      // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black)
-      stoneTile: 5, cap: 0.7, fill: 0.3, through: 0.5, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
+      // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black). 0.7 gives
+      // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that
+      // does not glow (the strength probe, MATA_NUI_ENVIRONMENT_OVERHAUL.md "Le-Wahi's canopy drawn near-black")
+      stoneTile: 5, cap: 0.7, fill: 0.3, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads
