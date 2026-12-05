@@ -6,7 +6,8 @@ runs (logs kept outside the repository, in the session's scratch folder):
 
     python3 -I merge_after11.py <repo root> <scratch folder> <dist>     # the after pictures into the evidence folder
     python3 gen_tables.py <repo root> tables.md
-    python3 perf_summary.py <repo root> <perf log, 0.26.4> <perf log, 0.25.0> "<APK line>" > perf_summary.md
+    python3 perf_summary.py <repo root> <perf log, 0.26.4> <perf log, 0.25.0> "<APK line>" \
+        <memsplit 0.26.4> <memsplit 0.25.0> > perf_summary.md
     python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.3 results> <0.26.4 results> <out .md>
 
 `merge_after10.py` did the same for 0.26.3's pictures, which 0.26.4's replace. `extra.json` holds what is set by

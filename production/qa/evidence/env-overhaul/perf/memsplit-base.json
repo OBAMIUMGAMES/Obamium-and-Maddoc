@@ -1,0 +1,169 @@
+{
+ "build": "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/base/dist-base",
+ "entered": true,
+ "heap": {
+  "heapMB": 47.3,
+  "buffersMB": 127
+ },
+ "buffers": {
+  "islandMB": 64.9,
+  "restOfGameMB": 1.49,
+  "fields": [
+   {
+    "field": "group",
+    "MB": 47.33
+   },
+   {
+    "field": "world.field",
+    "MB": 6.13
+   },
+   {
+    "field": "world.fluidLevel",
+    "MB": 6.13
+   },
+   {
+    "field": "world.mat",
+    "MB": 1.53
+   },
+   {
+    "field": "world.fluid",
+    "MB": 1.53
+   },
+   {
+    "field": "traversal",
+    "MB": 1.22
+   },
+   {
+    "field": "ground.obstacles",
+    "MB": 0.6
+   },
+   {
+    "field": "world.regions",
+    "MB": 0.27
+   },
+   {
+    "field": "tiles.pool",
+    "MB": 0.12
+   },
+   {
+    "field": "props.uniforms",
+    "MB": 0.02
+   },
+   {
+    "field": "props.store",
+    "MB": 0.02
+   },
+   {
+    "field": "structures",
+    "MB": 0.02
+   }
+  ]
+ },
+ "textures": {
+  "ownMB": 117.8,
+  "compiledOnlyMB": 0,
+  "allMB": 117.9,
+  "count": 35,
+  "compiledOnly": [
+   {
+    "MB": 0.02,
+    "dims": "129x197",
+    "how": "compiled",
+    "where": "ta_koro:koro_ta:stone:0:MeshLambertMaterial (compiled).tOpen | ta_koro:koro_ta:paint:0:MeshLambertMaterial (compiled).tOpen | ta_koro:koro_ta:glow:0:MeshBasicMa"
+   },
+   {
+    "MB": 0.02,
+    "dims": "129x197",
+    "how": "compiled",
+    "where": "boulder_a:0:stone:MeshLambertMaterial (compiled).tOpen | charred_a:0:bark:MeshLambertMaterial (compiled).tOpen | giant_a:0:leaf:MeshLambertMaterial (compiled).t"
+   }
+  ],
+  "own": [
+   {
+    "MB": 22.67,
+    "dims": "512x512x17",
+    "how": "own",
+    "where": "Mesh:MeshLambertMaterial.tLayers | Mesh:MeshLambertMaterial (compiled).tLayers | ta_koro:koro_ta:stone:0:MeshLambertMaterial (compiled).tLayers"
+   },
+   {
+    "MB": 21.33,
+    "dims": "2048x2048",
+    "how": "own",
+    "where": "geometry_0_1:MeshStandardMaterial.map | geometry_0_2:MeshStandardMaterial.map"
+   },
+   {
+    "MB": 8.18,
+    "dims": "1025x1569",
+    "how": "own",
+    "where": "Mesh:MeshLambertMaterial.tSurface | Mesh:ShaderMaterial.tSurface | Mesh:MeshLambertMaterial (compiled).tSurface"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "output_unwrapped:BakedMaterial.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.normalMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.roughnessMap | Mesh_0:Material_0.metalnessMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.normalMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.roughnessMap | Mesh_0:Material_0.metalnessMap"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   }
+  ]
+ },
+ "problems": []
+}

@@ -1,1 +1,7 @@
-(summary to come)
+- **What is drawn.** At the 21 fixed cameras, 0.26.4 draws ×1.51 the triangles of 0.25.0 at the median (×0.43 to ×2.94) with ×1.47 the draw calls (×1.09 to ×1.91). Its heaviest frame is `le-ground`, 887,374 triangles in 243 draw calls; 0.25.0's is `le-ground`, 471,299 in 132. At the 12 scenes, the triangles are ×1.09 at the median (×0.42 to ×2.16) and the draw calls ×1.35 (×0.94 to ×1.83).
+- **Time to draw a frame** (SwiftShader on this machine's CPU, which only compares the builds): the median over the 12 scenes is 1.3 ms on 0.26.4 against 0.9 ms on 0.25.0; the slowest scene on 0.26.4 is `kini-nui-platform`, 2.1 ms (1.3 ms on 0.25.0).
+- **Streaming at speed:** over the 6 straight runs, the island's own work in a frame has a p95 of at most 1.60 ms on 0.26.4 (1.40 ms on 0.25.0), and its slowest single frame takes 16.0 ms (14.4 ms); the camera pass's p95 is at most 1.00 ms (0.60 ms).
+- **Loading:** reading and decoding the island takes 2,626 ms against 1,058 ms, and building it round the start 1,006 ms against 765 ms.
+- **Memory** at the beach start: the JS heap (V8 and array buffers) 174.2 MB → 318.2 MB; the textures 117.9 MB → 213.9 MB, of which the tables count 117.9 MB → 163.3 MB (the other 50.7 MB, under 0.1 MB on 0.25.0, are textures that only compiled shaders refer to); the island's geometry 28.5 MB → 53.9 MB.
+- **Package:** the APK is 34,351,813 B against 0.25.0's 15,768,261 B (×2.18). Nearly all of the growth is `world/matanui.js`, which embeds the kits, their textures and the island's data: 35,395,534 B against 10,412,061 B.
+- **Not measured:** the frame rate on an Android phone. No phone was available, and none of the times above is a phone's: the counts carry over to a phone, the times do not.

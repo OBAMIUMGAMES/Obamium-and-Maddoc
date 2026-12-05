@@ -2,11 +2,14 @@
 THE PERFORMANCE SECTION'S SUMMARY ("In short"), written from the final runs (observations only: SwiftShader on a
 desktop CPU; nothing here is a phone's frame rate).
 
-    python3 perf_summary.py <repo root> <perf log, 0.26.4> <perf log, 0.25.0> <APK size line> > perf_summary.md
+    python3 perf_summary.py <repo root> <perf log, 0.26.4> <perf log, 0.25.0> <APK size line> \
+        [<memsplit 0.26.4> <memsplit 0.25.0>] > perf_summary.md
 
 Reads the 21 day cameras of the before and after pictures (envshots.json in production/qa/evidence/env-overhaul/before
 and after) and the two builds' performance scenes (perfscenes.cjs's JSON lines: the scenes, the straight runs, the
-load and the heap). The fourth argument is the APK line as the report gives it (sizes are not measured here).
+load and the heap). The fourth argument is the APK line as the report gives it (sizes are not measured here). The
+optional tools/matanui/memsplit.cjs outputs (JSON) add the textures that only the compiled shaders refer to, which the scenes'
+textureMB leaves out.
 """
 import json
 import os
@@ -44,7 +47,11 @@ def x(v):
     return f'×{v:.2f}'
 
 
-def summary(root, perf_new, perf_base, apk_line):
+def small(mb):
+    return 'under 0.1 MB' if mb < 0.1 else f'{mb:.1f} MB'
+
+
+def summary(root, perf_new, perf_base, apk_line, ms_new=None, ms_base=None):
     ev = os.path.join(root, 'production/qa/evidence/env-overhaul')
     sb, sa = shots(os.path.join(ev, 'before/envshots.json')), shots(os.path.join(ev, 'after/envshots.json'))
     cams = [f'{r}-{k}' for r in REGIONS for k in KINDS if f'{r}-{k}' in sb and f'{r}-{k}' in sa]
@@ -98,8 +105,14 @@ def summary(root, perf_new, perf_base, apk_line):
          f"{n(hb['entered']['enterMs'])} ms." if hf.get('entered') and hb.get('entered') else
          "- **Loading:** not measured on both builds."),
         f"- **Memory** at the beach start: "
-        + (f"the JS heap (V8 and array buffers) {tot(hb):.1f} MB → {tot(hf):.1f} MB, " if mem(hf) and mem(hb) else '')
-        + (f"the textures {bs[beach]['textureMB']:.1f} MB → {fs[beach]['textureMB']:.1f} MB, the island's geometry "
+        + (f"the JS heap (V8 and array buffers) {tot(hb):.1f} MB → {tot(hf):.1f} MB; " if mem(hf) and mem(hb) else '')
+        + (f"the textures {ms_base['textures']['allMB']:.1f} MB → {ms_new['textures']['allMB']:.1f} MB, of which the tables "
+           f"count {bs[beach]['textureMB']:.1f} MB → {fs[beach]['textureMB']:.1f} MB (the other "
+           f"{ms_new['textures']['compiledOnlyMB']:.1f} MB, {small(ms_base['textures']['compiledOnlyMB'])} on 0.25.0, are "
+           f"textures that only compiled shaders refer to); the island's geometry "
+           f"{bs[beach]['islandGeometryMB']:.1f} MB → {fs[beach]['islandGeometryMB']:.1f} MB."
+           if ms_new and ms_base and beach in fs and beach in bs else
+           f"the textures {bs[beach]['textureMB']:.1f} MB → {fs[beach]['textureMB']:.1f} MB, the island's geometry "
            f"{bs[beach]['islandGeometryMB']:.1f} MB → {fs[beach]['islandGeometryMB']:.1f} MB." if beach in fs and beach in bs
            else 'the beach start was not measured on both builds.'),
         f"- **Package:** {apk_line}",
@@ -111,4 +124,5 @@ def summary(root, perf_new, perf_base, apk_line):
 
 if __name__ == '__main__':
     root, perf_new, perf_base, apk_line = sys.argv[1:5]
-    sys.stdout.write(summary(root, perf_new, perf_base, apk_line))
+    ms = [json.load(open(q, encoding='utf-8')) for q in sys.argv[5:7]] if len(sys.argv) >= 7 else [None, None]
+    sys.stdout.write(summary(root, perf_new, perf_base, apk_line, *ms))

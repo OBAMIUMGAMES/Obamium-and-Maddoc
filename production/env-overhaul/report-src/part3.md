@@ -34,8 +34,9 @@ the two `envshots.json` files, in `before/` and `after/`.
 
 ### At the 21 cameras
 
-Triangles and draw calls of the frame, the textures the scene holds (MB) and the island's geometry (MB). Before is
-0.25.0, after is 0.26.4.
+Triangles and draw calls of the frame, the textures that the scene's materials refer to (MB) and the island's
+geometry (MB). The texture figure leaves out the four detail textures that only the compiled rock and bark shaders
+refer to, 50.7 MB on 0.26.4 (see [Loading and memory](#loading-and-memory)). Before is 0.25.0, after is 0.26.4.
 
 {{SHOTS_TABLE}}
 
@@ -73,18 +74,26 @@ fighter at the beach start. It is split into V8's own heap (code, strings and ob
 
 {{LOAD_TABLE}}
 
-**Where the extra memory goes:**
+**Where the extra memory goes** (`tools/matanui/memsplit.cjs` at the beach start, on both builds the same day; its output is in
+`production/qa/evidence/env-overhaul/perf/memsplit-final.json` and `memsplit-base.json`):
 
-- **Textures**, at the beach start: 117.8 MB to 163.3 MB, all uncompressed (RGBA8 with mipmaps):
+- **Textures:** 117.9 MB to 213.9 MB, all uncompressed (RGBA8 with mipmaps). The tables' texture figure (117.9 to
+  163.3 MB) counts the textures that the scene's materials refer to. The rock and bark shaders also take four detail
+  textures that only their compiled programs refer to, and these add 50.7 MB:
   - the ground layers, an array of 512 px layers, went from 17 to 32 layers: 22.7 MB to 42.7 MB;
   - the foliage atlas, 2048 px, is new: 21.3 MB;
-  - the horizon data for the moving sun is new: 4.1 MB.
+  - the horizon data for the moving sun is new: 4.1 MB;
+  - the scanned rocks' detail normals (4096 × 1536, 32 MB) and detail colour (2048 × 768, 8 MB), and the bark's
+    colour and normals (2048 × 512, 5.3 MB each), are new: 50.7 MB.
 
   The rest is unchanged: the fighters, the villages' atlas, the surface masks and the shadow maps.
-- **Array buffers:** most of the growth. The rock and flora kits' geometry and the merged blocks of the rings are kept
-  on the CPU side after upload, and the decoded island data is larger (`props.bin`, the solids, `sky.bin`).
-- **V8 heap:** mostly the larger world module. `world/matanui.js` carries the kits and textures as embedded data,
-  35.4 MB against 10.4 MB.
+- **Array buffers:** 127.0 MB to 228.3 MB. The geometry that the scene keeps on the CPU side after upload (the rock and
+  flora kits and the merged blocks of the rings) went from 47.3 MB to 87.8 MB. The decoded horizon data (`sky.bin`,
+  3.1 MB) and the props' store (1.1 MB) are new. About 56 MB more is held where the island object's own fields do not
+  reach, so this split does not say what it is.
+- **V8 heap:** 47.2 MB to 89.9 MB in the world. At the menu both builds hold 24 MB. The world module, loaded on the
+  way in, is larger: `world/matanui.js` carries the kits and textures as embedded data, 35.4 MB against 10.4 MB. No
+  heap snapshot was taken, so how much of the growth that module accounts for is not measured.
 
 ### Package sizes
 
