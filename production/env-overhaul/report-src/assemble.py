@@ -174,6 +174,57 @@ def phrase(L):
 sub['NET'], sub['OLD'] = phrase(net), phrase(old)
 o = passed(os.path.join(RES11, 'other.log'))
 sub['OTHER'] = f'{o[0]}/{o[1]} passed: Horde with each fighter, from the island into Horde, a VS match, no page error' if o else 'no result'
+
+
+# --- the older world checks, last run on 0.23.0 / 0.24.0 and run again on 0.26.4 (beside the in-game checks' logs)
+def counted(p):
+    """(passed, total) from a "N passed, M failed" line, or None (no log, or the run did not finish)."""
+    if not os.path.exists(p):
+        return None
+    m = re.search(r'^(\d+) passed, (\d+) failed', read(p), re.M)
+    return (int(m.group(1)), int(m.group(1)) + int(m.group(2))) if m else None
+
+
+def fail_names(p):
+    """What each FAIL line checked (its text up to the numbers)."""
+    return [re.sub(r'\s+[{\[].*$', '', ln[6:]).strip() for ln in read(p).splitlines() if ln.startswith('FAIL  ')]
+
+
+def problems(p):
+    """[] when the log ends "no problems", the PROBLEM lines when it found some, None when there is no ending."""
+    if not os.path.exists(p):
+        return None
+    t = read(p)
+    if re.search(r'^no problems$', t, re.M):
+        return []
+    found = [ln[8:].strip() for ln in t.splitlines() if ln.startswith('PROBLEM ')]
+    return found if re.search(r'^\d+ problem', t, re.M) else None
+
+
+def counted_result(name):
+    p = os.path.join(RES, name)
+    c = counted(p)
+    if not c:
+        return 'no result (the run did not finish)'
+    return f'{c[0]}/{c[1]} passed' + (f"; failed: {'; '.join(fail_names(p))}" if c[0] < c[1] else '')
+
+
+def problems_result(name, ok_text):
+    pr = problems(os.path.join(RES, name))
+    if pr is None:
+        return 'no result (the run did not finish)'
+    if not pr:
+        return f'no problems: {ok_text}'
+    return f"{len(pr)} problem(s): " + '; '.join(pr[:4]) + ('; …' if len(pr) > 4 else '')
+
+
+sub['COLLSPEC'] = counted_result('collision-spec.log')
+sub['POPIN'] = counted_result('popin264.log')
+sub['SMOKE'] = problems_result('smoke264.log', 'Horde, VS, the run across the island and every site, the map on '
+                               'both layers, the PERF overlay on and off')
+sub['COMBAT'] = problems_result('combat264.log', 'the moves landed, and in no run was the camera under the ground, '
+                                'in rock, over a cave\'s roof or in something built')
+
 dm = jsonl(os.path.join(RES11, 'devmap.log'))
 probs = next((x['problems'] for x in dm if 'problems' in x), None)
 counts = next((x['counts'] for x in dm if 'counts' in x), {})

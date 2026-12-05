@@ -162,7 +162,9 @@ Every suite below ran on 0.26.4, the build in the APK (`dist-264`, built at `123
 otherwise. The route and location checks drive the game in the browser through its own debug interface
 (`window.__game`), with teleport. They had run before on 0.26.0 (`dist-final`, built from `b98cd87`), before the fixes
 for the white far rocks, the black palms, the dark flax and bamboo and the dark canopy, and were run again on 0.26.4
-after its performance runs, two browsers at a time.
+after its performance runs, two browsers at a time. The collision and walking spec, the smoke check, the pop-in spec
+and the check of the moves and ultimates on the island had last run on 0.23.0 and 0.24.0, before the overhaul
+(evidence 314, 315, 317 and 322 in `production/qa/evidence/`), and ran on 0.26.4 too.
 
 | Suite | What it covers | Build | Result |
 |---|---|---|---|
@@ -172,6 +174,10 @@ after its performance runs, two browsers at a time.
 | Location checks in the game (`locations.spec.cjs`, the 0.25.0 list) | per fighter: both HUDs and their switching, touches on hidden buttons, swimming, the automatic dive and the climb out at Ga-Koro, lava and the moat and bridge at Ta-Koro, the walls and ledge in Po-, Ko- and Le-Wahi, the hard landing, the slope slide, the vine ladder, the mine ladder, and no page error | 0.26.4 | {{OLD}} |
 | Other modes (`other-modes.spec.cjs`) | Horde and VS Mode on the overhaul's build | 0.26.4 | {{OTHER}} |
 | Developer map (`tools/matanui/devmapshots.cjs`) | the developer layer on the world map, its cards and GO THERE | 0.26.4 | {{DEVMAP}} |
+| Collision and walking (`tests/integration/world/collision.spec.mjs`) | the island as exported, without a browser: the collision audit round every village and landmark, with a limit on each, and every body walking into every village by its ways, up every stair and ramp, and out only by its ways out | 0.26.4 | {{COLLSPEC}} |
+| Smoke check (`tools/matanui/smokecheck.cjs`) | a Horde game, a CPU-against-CPU VS duel, a run across the island with jumps and a visit to every site, the map on the surface and under the ground, the PERF overlay on and off | 0.26.4 | {{SMOKE}} |
+| Pop-in (`tests/integration/world/popin.spec.cjs`) | running at 7, 14 and 28 m/s through Le-Wahi's forest, Ga-Wahi's harakeke and up from Ta-Wahi's beach, nothing appears, vanishes or changes its level of detail at once; swinging the camera round, nothing is missing at the edges | 0.26.4 | {{POPIN}} |
+| Moves and ultimates on the island (`tools/matanui/combatcheck.cjs`) | every fighter's moves and cinematic ultimate at the beach, Kini-Nui's platform, Onu-Koro's plaza and the tunnel: what the moves did, and whether the camera was ever under the ground, in rock, over a cave's roof or in something built | 0.26.4 | {{COMBAT}} |
 | Collision audit, sites (`collisionaudit.mjs --props --strict`) | every village's and landmark's solids, against what is drawn, with every fighter's body | 0.26.4 (its report is the same as that of every build since 0.26.0, byte for byte) | 10 places where a body is stopped by nothing drawn: Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2. All 10 are the same as at the baseline, and none is new. |
 | Collision audit, props models (the same run's `--props`) | each tree's and rock's solid against its model, on level ground, at its smallest, middle and largest size | 0.26.4 (the same as on 0.26.3, line for line) | 33 of the models stand off what is drawn by more than 0.35 m in some sample at some size. Mostly these are hollow or overhanging models, such as `boulder_coast_a`, `isle_tree_c`, the giants' buttresses and `bamboo_a`. |
 | Collision audit, placed props (`collisionaudit.mjs --placed`) | every placed rock and giant, on its own ground | {{PLACED_BUILD}} | 1,608 placed props have 2 or more samples standing off by more than 0.35 m, against 5,746 with the outline solids. Open samples: 2.85 %, against 26.8 %. |
