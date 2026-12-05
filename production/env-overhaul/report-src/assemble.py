@@ -1,19 +1,22 @@
 """Assemble design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md from the three parts, the generated tables, the route
 registry (ROUTES.md) and the final run's results.
 
-    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.3 results (i10)> <out .md>
+    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.3 results (i10)> \
+        <0.26.4 results (i11)> <out .md>
 
 The in-game route and location checks are 0.26.0's (i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
-Everything else is 0.26.3's (i10): the performance scenes of both builds, the unit tests, Horde and VS, the developer
-map, and the counts of 0.26.3 against 0.26.1 (vs-fix.json, written by merge_after10.py).
+i10 (0.26.3) gives the baseline's performance scenes (perf-base.log, 0.25.0) and the counts of 0.26.3 against 0.26.1
+(vs-fix.json, written by merge_after10.py). Everything else is 0.26.4's (i11): its performance scenes, the unit
+tests, Horde and VS, the developer map, and the counts of 0.26.4 against 0.26.3 (vs-263.json, merge_after11.py).
 """
 import json
+import math
 import os
 import re
 import statistics
 import sys
 
-ROOT, RES, RES9, RES10, OUT = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+ROOT, RES, RES9, RES10, RES11, OUT = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
 HERE = os.path.dirname(os.path.abspath(__file__))
 EV = os.path.join(ROOT, 'production/qa/evidence/env-overhaul')
 REGIONS = [('ta', 'Ta-Wahi'), ('ga', 'Ga-Wahi'), ('po', 'Po-Wahi'), ('le', 'Le-Wahi'), ('ko', 'Ko-Wahi'), ('onu', 'Onu-Wahi'), ('kini', 'Kini-Nui')]
@@ -95,8 +98,8 @@ sub['SHOTS_TABLE'] = '\n'.join(rows) + (
     f"(×{min(rc):.2f} to ×{max(rc):.2f}).")
 SHOT_RATIOS = (rt, rc)
 
-# --- the performance scenes: 0.26.3 (perf-new) / 0.25.0 (perf-base)
-pf, pb = jsonl(os.path.join(RES10, 'perf-new.log')), jsonl(os.path.join(RES10, 'perf-base.log'))
+# --- the performance scenes: 0.26.4 (i11 perf-new) / 0.25.0 (i10 perf-base)
+pf, pb = jsonl(os.path.join(RES11, 'perf-new.log')), jsonl(os.path.join(RES10, 'perf-base.log'))
 scene = lambda L: {x['scene']: x for x in L if 'scene' in x}
 run = lambda L: {(x['run'], x['speed']): x for x in L if 'run' in x}
 head = lambda L: next((x for x in L if 'entered' in x), {})
@@ -110,7 +113,7 @@ sub['PERF_TABLE'] = '\n'.join(rows)
 
 fr, br = run(pf), run(pb)
 q = lambda x: f"{x['p50']:.2f} / {x['p95']:.2f} / {x['max']:.2f}" if x else '-'
-rows = ['| Run | m/s | Update, 0.25.0 | Update, 0.26.3 | View, 0.25.0 | View, 0.26.3 | Blocks built |', '|---|---|---|---|---|---|---|']
+rows = ['| Run | m/s | Update, 0.25.0 | Update, 0.26.4 | View, 0.25.0 | View, 0.26.4 | Blocks built |', '|---|---|---|---|---|---|---|']
 for key in fr:
     a, b = fr[key], br.get(key, {})
     rows.append(f"| {key[0]} | {key[1]} | {q(b.get('updateMs'))} | {q(a.get('updateMs'))} | {q(b.get('viewMs'))} | {q(a.get('viewMs'))} | {ba(b.get('blocksBuilt'), a.get('blocksBuilt'))} |")
@@ -124,7 +127,7 @@ def heap(h, w):
         return '-'
     return f"{x['heapMB'] + x['buffersMB']:.1f} ({x['heapMB']:.1f} + {x['buffersMB']:.1f})"
 beach = 'ta-wahi-beach-start'
-rows = ['| | 0.25.0 | 0.26.3 |', '|---|---|---|',
+rows = ['| | 0.25.0 | 0.26.4 |', '|---|---|---|',
         f"| Load, ms | {n(hb.get('entered', {}).get('loadMs'))} | {n(hf.get('entered', {}).get('loadMs'))} |",
         f"| Enter, ms | {n(hb.get('entered', {}).get('enterMs'))} | {n(hf.get('entered', {}).get('enterMs'))} |",
         f"| JS heap at the menu, MB (V8 + buffers) | {heap(hb, 'menu')} | {heap(hf, 'menu')} |",
@@ -151,9 +154,9 @@ sub['CHECKS_TABLE'] = '\n'.join(rows)
 allpass = lambda L: all(x and x[0] == x[1] for x in L)
 sub['NET'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in net)} passed (Toaku, Super Tahu, Dreadnought)" if all(net) else 'see below')
 sub['OLD'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in old)} passed (Toaku, Super Tahu, Dreadnought)" if all(old) else 'see below')
-o = passed(os.path.join(RES10, 'other.log'))
+o = passed(os.path.join(RES11, 'other.log'))
 sub['OTHER'] = f'{o[0]}/{o[1]} passed: Horde with each fighter, from the island into Horde, a VS match, no page error' if o else 'no result'
-dm = jsonl(os.path.join(RES10, 'devmap.log'))
+dm = jsonl(os.path.join(RES11, 'devmap.log'))
 probs = next((x['problems'] for x in dm if 'problems' in x), None)
 counts = next((x['counts'] for x in dm if 'counts' in x), {})
 went = next((x for x in dm if x.get('step') == 'go-there'), {})
@@ -161,7 +164,7 @@ sub['DEVMAP'] = (f"passed: {counts.get('route')} routes, {counts.get('vault')} v
                  f"{counts.get('routePass')} and {counts.get('vaultPass')} shown as passing, none failing; GO THERE "
                  f"{'arrived on the ground' if went.get('onGround') else 'did not arrive'}; "
                  f"{'no page error' if probs == [] else 'page errors: ' + str(probs)}")
-u = read(os.path.join(RES10, 'unit.log')) if os.path.exists(os.path.join(RES10, 'unit.log')) else ''
+u = read(os.path.join(RES11, 'unit.log')) if os.path.exists(os.path.join(RES11, 'unit.log')) else ''
 up, uf = re.search(r'^# pass (\d+)', u, re.M), re.search(r'^# fail (\d+)', u, re.M)
 ut = re.search(r'^# tests (\d+)', u, re.M)
 sub['UNIT'] = f'{int(up.group(1)):,} pass, {uf.group(1)} fail' if up and uf else 'no result'
@@ -173,10 +176,31 @@ rows = ['| Region | ' + ' | '.join(kn for _, kn in KINDS) + ' |', '|---|---|---|
 for r, rn in REGIONS:
     rows.append(f'| {rn} | ' + ' | '.join(f'[{r}-{k}]({rel}/{r}-{k}.jpg)' for k, _ in KINDS) + ' |')
 imgs = ['', '### The ground cameras', '',
-        'Top: 0.25.0. Middle: 0.26.3 at the same hour. Bottom: 0.26.3 at 22:30.', '']
+        'Top: 0.25.0. Middle: 0.26.4 at the same hour. Bottom: 0.26.4 at 22:30.', '']
 for r, rn in REGIONS:
     imgs += [f'**{rn}**', '', f'![{rn}, ground camera: before, after, night]({rel}/{r}-ground.jpg)', '']
 sub['COMPARE_TABLE'] = '\n'.join(rows) + '\n' + '\n'.join(imgs).rstrip('\n')
+
+# --- the second dense cameras (envshots set 'dense-new', densecams.py): where they stand, what they see, both builds'
+# counts and the sheets
+DN = os.path.join(EV, 'dense-new')
+ch = json.loads(read(os.path.join(DN, 'chosen.json')))
+db, da = shots(os.path.join(DN, 'before/envshots.json')), shots(os.path.join(DN, 'after/envshots.json'))
+drel = '../../production/qa/evidence/env-overhaul/dense-new/compare'
+rows = ["| Region | Stand (x, z) and facing | In the camera's view | Triangles | Draw calls |", '|---|---|---|---|---|']
+imgs = []
+for r, rn in REGIONS:
+    c, name = ch[r], f'{r}-dense-new'
+    seen = (f"{c['snagsAndLogsInView']} charred snags and logs" if c['snagsAndLogsInView'] else
+            ', '.join(x for x in (f"{c['treesInView']} trees" if c['treesInView'] else '',
+                                  f"{c['plantsInView']} plants" if c['plantsInView'] else '') if x))
+    b, a = db.get(name, {}), da.get(name, {})
+    rows.append(f"| [{rn}]({drel}/{name}.jpg) | ({c['stand'][0]:.0f}, {c['stand'][1]:.0f}), "
+                f"{round(math.degrees(c['facing'])) % 360}° | {seen} | {ba(b.get('triangles'), a.get('triangles'))} | "
+                f"{ba(b.get('calls'), a.get('calls'))} |")
+    imgs += [f'**{rn}**', '', f'![{rn}, second dense camera: before, after]({drel}/{name}.jpg)', '']
+sub['DENSE_TABLE'] = ('\n'.join(rows) + '\n\nFacing: 0° looks to +z, 90° to +x. Top of each sheet: 0.25.0. Bottom: 0.26.4, '
+                      'at the same hour (14.8 h).\n\n' + '\n'.join(imgs).rstrip('\n'))
 
 # --- by hand: the APK size and the performance summary
 extra = json.loads(read(os.path.join(HERE, 'extra.json')))
@@ -191,6 +215,8 @@ sub['FIX2_SHEET'] = extra['fix2_sheet']
 sub['FLAX_COMMIT'] = extra['flax_commit']
 sub['FLAX_SHEET'] = extra['flax_sheet']
 sub['APK_FILES'] = extra['apk_files']
+for k in ('canopy_commit', 'canopy_sheet', 'canopy_lum', 'through'):
+    sub[k.upper()] = extra[k]
 
 # --- the fix for the white far rocks: each camera's counts on 0.26.1 against the same camera on 0.26.0 (vs_final.py)
 HELD = {'geometries': 'the geometries', 'textures': 'the textures', 'textureMB': 'the texture memory',
@@ -242,6 +268,23 @@ ta_old_t = old(ta, 'triangles') if dt.get(ta) else ta_new.get('triangles')
 ta_old_c = old(ta, 'calls') if dc.get(ta) else ta_new.get('calls')
 sub['TA_GROUND'] = (f"{n(ta_new.get('triangles'))} triangles and {n(ta_new.get('calls'))} draw calls, against "
                     f"{n(ta_old_t)} and {n(ta_old_c)} on 0.26.1")
+
+# --- the fix for the dark canopy: each camera's counts on 0.26.4 against the same camera on 0.26.3 (vs-263.json:
+# differ[camera][key] = [0.26.4, 0.26.3]). The fix changes how a leaf is lit and nothing that is drawn
+v4 = json.loads(read(os.path.join(RES11, 'vs-263.json')))
+both4 = len(v4['same']) + len(v4['differ'])
+drawn4 = [k for k, d in v4['differ'].items() if 'triangles' in d or 'calls' in d]
+held4 = [h for h in HELD if any(h in d for d in v4['differ'].values())]
+sub['CANOPY_COUNTS'] = (
+    f"Of the {both4} cameras taken on both builds, {both4 - len(drawn4)} draw the same triangles with the same draw "
+    f"calls on 0.26.4 as on 0.26.3, and {len(v4['same'])} count the same in everything."
+    + ('' if not v4['differ'] else
+       (f" The other {len(v4['differ'])} differ only in what the scene holds ({', '.join(HELD[h] for h in held4)}), "
+        "which depends on the places a run saw before." if not drawn4 else
+        f" {len(drawn4)} draw differently: " + '; '.join(
+            f"`{k}` " + ', '.join(f"{key} {v[1]:,} → {v[0]:,}" for key, v in v4['differ'][k].items()
+                                  if key in ('triangles', 'calls'))
+            for k in drawn4) + '.')))
 
 for k, v in sub.items():
     doc = doc.replace('{{' + k + '}}', v)

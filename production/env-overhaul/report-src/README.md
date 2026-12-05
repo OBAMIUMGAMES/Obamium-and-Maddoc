@@ -4,10 +4,13 @@
 (`part1-3.md`), the generated tables (`tables.md`, from `gen_tables.py`) and the results of the last integration
 runs (logs kept outside the repository, in the session's scratch folder):
 
-    python3 -I merge_after10.py <repo root> <scratch folder> <dist>     # the after pictures into the evidence folder
-    python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.3 results> <out .md>
+    python3 -I merge_after11.py <repo root> <scratch folder> <dist>     # the after pictures into the evidence folder
+    python3 gen_tables.py <repo root> tables.md
+    python3 assemble.py <repo root> <0.26.0 results> <0.26.1 results> <0.26.3 results> <0.26.4 results> <out .md>
 
-`extra.json` holds what is set by hand: the APK's size and commit, the placed-props audit's build, and the
-evidence sheets of the two fixes (`production/qa/evidence/env-overhaul/fixes/`).
+`merge_after10.py` did the same for 0.26.3's pictures, which 0.26.4's replace. `extra.json` holds what is set by
+hand: the APK's size and commit, the placed-props audit's build, the commit and strength of the light through the
+leaves, and the evidence sheets of the fixes (`production/qa/evidence/env-overhaul/fixes/`). `perf_summary.md` is
+the performance section's summary, written from the final runs.
 
 They are kept here so that the report can be finished after a context or usage limit. They are not shipped.

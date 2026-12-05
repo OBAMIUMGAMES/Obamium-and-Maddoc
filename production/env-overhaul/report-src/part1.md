@@ -2,7 +2,7 @@
 
 This is the report of the owner's specification "COMPLETE MATA NUI ENVIRONMENTAL OVERHAUL". The specification has 21
 sections and is kept in `design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt`. The work was done on the island of build
-0.25.0 and ships in build **0.26.3 (versionCode 33)**. The builds before it drew some things wrong:
+0.25.0 and ships in build **0.26.4 (versionCode 34)**. The builds before it drew some things wrong:
 
 - 0.26.0 (versionCode 30) drew every scanned rock past its near levels of detail white. 0.26.1 (versionCode 31)
   fixed that and changed nothing else: see
@@ -10,11 +10,15 @@ sections and is kept in `design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt`. The w
 - 0.26.0 and 0.26.1 drew the palms near-black at every distance, the far trees dark or black from some sides, and
   black pyramids over lone trees on the horizon. 0.26.2 (versionCode 32) fixes that: see
   [The palms and far trees drawn black in 0.26.0 and 0.26.1](#the-palms-and-far-trees-drawn-black-in-0260-and-0261).
-- Every build up to 0.26.2, the baseline 0.25.0 included, drew Ga-Wahi's flax and bamboo dark by day. 0.26.3 fixes
-  that and draws nothing else differently: see
+- Every build up to 0.26.2, the baseline 0.25.0 included, drew Ga-Wahi's flax and bamboo dark by day. 0.26.3
+  (versionCode 33) fixes that and draws nothing else differently: see
   [Ga-Wahi's flax and bamboo drawn dark](#ga-wahis-flax-and-bamboo-drawn-dark).
+- Every build of the overhaul up to 0.26.3 lit a crown's underside, and its side away from the sun, with the ground's
+  light alone: from the forest floor, Le-Wahi's canopy was a near-black ceiling. 0.26.4 lets some of the sun through
+  every leaf. It changes how the leaves of every plant are lit on their shaded side and nothing else: see [Le-Wahi's
+  canopy drawn near-black from below](#le-wahis-canopy-drawn-near-black-from-below).
 
-Every after picture and every performance and memory figure in this report was taken on 0.26.3. Which build each
+Every after picture and every performance and memory figure in this report was taken on 0.26.4. Which build each
 regression check ran on is in [Regression test results](#regression-test-results).
 
 - **Baseline:** commit `f18c533` (build 0.25.0, versionCode 29) is the island before the overhaul. Every "before"
@@ -22,8 +26,9 @@ regression check ran on is in [Regression test results](#regression-test-results
 - **Commits:** the overhaul's code and data are in `02bb0f1`, `368f7ab`, `e0d63ae` and `b98cd87`. The validation
   (`928fd41`) and the 0.26.0 APK (`a251ac2`) followed, then the fix for the white far rocks (`1bdf39c`), the 0.26.1
   APK (`391d93e`), the fixes for the black palms and far trees (`cafbb6a`, `612767a`, `58cfac5`), the 0.26.2 APK
-  (`f4f5ca6`), the fix for the flax and bamboo ({{FLAX_COMMIT}}), the 0.26.3 APK ({{APK_COMMIT}}), the evidence and
-  this report. To list them all, run `git log --oneline f18c533..`.
+  (`f4f5ca6`), the fix for the flax and bamboo ({{FLAX_COMMIT}}), the 0.26.3 APK (`83a757a`), the fix for the dark
+  canopy ({{CANOPY_COMMIT}}), the 0.26.4 APK ({{APK_COMMIT}}), the evidence and this report. To list them all, run
+  `git log --oneline f18c533..`.
 - **Progress record:** `production/env-overhaul/CHECKPOINT.md` records each stage and how to resume it.
 - **Companion documents:**
   - `design/mata-nui/env-overhaul/ROUTES.md`: the registry of the climbing network and the vaults, with the
@@ -38,7 +43,7 @@ Two things to know before reading on:
    measured after a full collection. The times are CPU times, and they only compare two builds on the same frames. **They are
    not a phone's frame rate, and this report does not claim any frame rate on Android.** The specification's targets
    (60 FPS where achievable, 30 FPS at least, against the 0.25.0 build that ran at about 60 FPS on the owner's
-   Samsung Galaxy S24) still have to be checked on the device with the 0.26.3 APK. Turn on the PERF overlay with
+   Samsung Galaxy S24) still have to be checked on the device with the 0.26.4 APK. Turn on the PERF overlay with
    pause → PERF, or F3.
 2. **The rock kit was written into the repository's assets.** The scanned-rock kit derives from downloaded Poly
    Haven CC0 scans. It is these files in `assets/world/kits/`:
