@@ -377,6 +377,10 @@ same camera at night (22:30). They were made by `tools/matanui/envcompare.py` fr
 `compare/numbers.md` has the counts of each camera. Its render times are not a comparison: the after pictures were
 taken two at a time.
 
+The cameras are the baseline's, kept where they were so that the pictures compare. Two of them have something close
+to the lens on both builds: Ta-Wahi's dense camera stands behind a charred trunk, which fills the right half of its
+picture, and a long slab crosses the foreground of Po-Wahi's ground camera. Both are in 0.25.0's pictures too.
+
 {{COMPARE_TABLE}}
 
 The water and lava pass has its own 24 pictures, in `production/qa/evidence/env-overhaul/water/`.
