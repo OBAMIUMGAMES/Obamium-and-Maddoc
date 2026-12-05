@@ -35,6 +35,13 @@ def night_picture(n, night_dir, after_path, exists=os.path.exists, same=os.path.
     return None
 
 
+def shot_rows(d):
+    """An envshots.json's shots by camera name ({} for none): under "shots" in a merged folder (before/, after/), under
+    "results" as envshots.cjs writes them, or a bare list."""
+    rows = (d.get('shots') or d.get('results')) if isinstance(d, dict) else d
+    return {s.get('shot', s.get('name')): s for s in rows or []}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--before', required=True)
@@ -58,8 +65,7 @@ def main():
         sheet.save(os.path.join(a.out, n + '.jpg'), quality=84)
     nb = json.load(open(os.path.join(a.before, 'envshots.json'))) if os.path.exists(os.path.join(a.before, 'envshots.json')) else {}
     na = json.load(open(os.path.join(a.after, 'envshots.json'))) if os.path.exists(os.path.join(a.after, 'envshots.json')) else {}
-    shots = lambda d: {s.get('shot', s.get('name')): s for s in (d.get('shots') if isinstance(d, dict) else d) or []} if d else {}
-    sb, sa = shots(nb), shots(na)
+    sb, sa = shot_rows(nb), shot_rows(na)
     keys = ['triangles', 'calls', 'programs', 'textures', 'textureMB', 'renderMsMedian']
     lines = ['| camera | ' + ' | '.join(f'{k} before | {k} after' for k in keys) + ' |', '|---|' + '---|' * (2 * len(keys))]
     for n in names:

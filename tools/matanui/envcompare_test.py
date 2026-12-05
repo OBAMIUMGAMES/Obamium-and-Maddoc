@@ -46,6 +46,14 @@ def test_no_night_picture_anywhere_is_no_night_row():
     assert got is None, got
 
 
+def test_the_counts_are_read_from_a_run_of_envshots_as_written_and_from_a_merged_folder():
+    # envshots.cjs writes its shots under "results"; the merged before/after folders keep them under "shots"
+    row = {'shot': 'le-dense-new', 'triangles': 1000, 'calls': 50}
+    for d in ({'build': 'x', 'results': [row]}, {'build': 'x', 'shots': [row]}, [row]):
+        got = envcompare.shot_rows(d)
+        assert got.get('le-dense-new', {}).get('triangles') == 1000, f'no counts read from {list(d) if isinstance(d, dict) else "a list"}: {got}'
+
+
 if __name__ == '__main__':
     failed = 0
     for name, fn in sorted((k, v) for k, v in globals().items() if k.startswith('test_') and callable(v)):
