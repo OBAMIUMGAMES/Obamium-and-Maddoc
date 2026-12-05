@@ -232,23 +232,24 @@ sub['POPIN'] = counted_result('popin264')
 
 # --- what the smoke check and the combat check found on 0.26.4, against the same scripts on 0.25.0 (the baseline:
 # smoke250, combat250) and the checks as amended for 0.26.4 (map264-amended, map250-amended, combat264-amended)
-def older_cell(first, base, amended, ok_text):
+def older_cell(first, base, amended, ok_text, label='as amended'):
     a, b, c = problems(checklog(first)), problems(checklog(base)), problems(checklog(amended))
     if a is None:
         return 'no result (the run did not finish)'
     head = (f'no problems: {ok_text}' if not a else
             f'{len(a)} problem(s) as the check stood; {sum(x in (b or []) for x in a)} of them the same on 0.25.0')
     if c is None:
-        tail = 'as amended: no result (the run did not finish)'
+        tail = f'{label}: no result (the run did not finish)'
     elif not c:
-        tail = 'as amended: no problems'
+        tail = f'{label}: no problems'
     else:
-        tail = f'as amended: {len(c)} problem(s): ' + '; '.join(c[:3]) + ('; …' if len(c) > 3 else '')
+        tail = f'{label}: {len(c)} problem(s): ' + '; '.join(c[:3]) + ('; …' if len(c) > 3 else '')
     return f'{head}; {tail} (see [What the older checks found](#what-the-older-checks-found))'
 
 
 sub['SMOKE'] = older_cell('smoke264', 'smoke250', 'map264-amended', 'Horde, VS, the run across the island and every '
-                          'site, the map on both layers, the PERF overlay on and off')
+                          'site, the map on both layers, the PERF overlay on and off',
+                          label='the map section as amended, run again alone')
 sub['COMBAT'] = older_cell('combat264', 'combat250', 'combat264-amended', 'the moves landed, and in no run was the '
                            'camera under the ground, in rock, over a cave\'s roof or in something built')
 
@@ -276,6 +277,42 @@ def held_light_drift(name):
 
 
 DRIFT = held_light_drift('combat264-amended')
+
+
+def cam_diag(name):
+    """What the diagnostic run of the combat check (Toaku at Kini-Nui) found at each sample the camera was in a solid:
+    how many, which solids, how far above the stone drawn under it the camera was, and how steep that stone is."""
+    p = checklog(name)
+    if not os.path.exists(p):
+        return None
+    ds = [json.loads(ln.split('DIAG ', 1)[1]) for ln in read(p).splitlines() if ln.strip().startswith('DIAG ')]
+    below = [d['drawnBelow'] for d in ds if d.get('drawnBelow')]
+    if not ds or len(below) < len(ds):
+        return None
+    m = re.search(r'the camera was (\{.*\}) of (\d+) samples', read(p))
+    return {'n': len(ds), 'of': int(m.group(2)) if m else None,
+            'froms': sorted({h['from'] for d in ds for h in d['hits']}), 'tops': sorted({h['top'] for d in ds for h in d['hits']}),
+            'lo': min(b['cameraAbove'] for b in below), 'hi': max(b['cameraAbove'] for b in below),
+            'stone': sorted({b['y'] for b in below}), 'what': sorted({b['what'] for b in below}),
+            'steep': round(math.degrees(math.acos(max(-1.0, min(1.0, min(b['facingUp'] for b in below)))))) if all(b.get('facingUp') is not None for b in below) else None}
+
+
+CAM = cam_diag('kini-nui-camera')
+if CAM and CAM['lo'] > 0:
+    _solid = ' and '.join(f.replace('site kini_nui, its solid', "Kini-Nui's solid") for f in CAM['froms'])
+    CAM_WHY = (f"The check. At those {CAM['n']} samples the camera was in the open air, {CAM['lo']:.1f} to {CAM['hi']:.1f} m "
+               f"above the stone drawn under it: the sloped side of the temple's platform"
+               + (f" (about {CAM['steep']}°)" if CAM['steep'] else '') + f'. It was inside {_solid}, the solid that stands '
+               f"over that slope with a flat top at {' and '.join(f'{t:g}' for t in CAM['tops'])} m, the platform's edge. The check takes "
+               'any solid for something built, and the frames the game drew there show the slope below the camera '
+               '(`kini-nui-camera.txt` and its pictures). As amended, the enemies stand where he faced at the start, the '
+               "ultimate's camera takes another path, and it is in no solid. In play the camera can pass over that slope "
+               'the same way, and nothing drawn is in its way.')
+elif CAM:
+    CAM_WHY = (f"The game. At {CAM['n']} samples the camera was inside what is drawn, up to {-CAM['lo']:.2f} m "
+               '(`kini-nui-camera.txt` and its pictures).')
+else:
+    CAM_WHY = 'Not established: the diagnostic run is not filed.'
 # (what the check said, the PROBLEM lines that say it, what each line adds, why). The causes were found by reading the
 # code and by the diagnostic runs filed beside the logs (kini-nui-camera.txt, tunnel-enemies.txt).
 OLDER_KINDS = [
@@ -296,7 +333,7 @@ OLDER_KINDS = [
      'enemies are before him and it starts.'),
     ("An ultimate's camera was in something", r': ultimate[^:]*: the camera was ',
      lambda t: re.sub(r'^.*the camera was (\{.*\}) of (\d+) samples$', lambda m: ', '.join(f'{k}, {v} of {m.group(2)} samples' for k, v in json.loads(m.group(1)).items()), t),
-     '{{CAM_CAUSE}}'),
+     CAM_WHY),
     ('A light is not as it was by the end of the run', r': afterwards (sun|ambient|fogFar|dark) is ',
      lambda t: re.sub(r'^.*afterwards (\w+) is ([\d.]+), was ([\d.]+)$', r'\1 \3 → \2', t),
      'The island\'s day (0.26.0) ran on while the check did: 26 minutes, 13 island hours, through the sunset. 0.25.0 '
@@ -343,6 +380,36 @@ def older_table():
 
 
 sub['OLDER_TABLE'] = older_table()
+
+
+def older_summary():
+    """The table in a paragraph: what came with the overhaul, what was there before it, and what the amended checks say."""
+    first = (problems(checklog('smoke264')) or []) + (problems(checklog('combat264')) or [])
+    base = (problems(checklog('smoke250')) or []) + (problems(checklog('combat250')) or [])
+    if not first:
+        return ''
+    light = [x for x in first if re.search(OLDER_KINDS[-1][1], x)]
+    rest = [x for x in first if x not in light]
+    same = [x for x in rest if x in base]
+    new = [x for x in rest if x not in base]
+    said = lambda pr, ok: 'no result (the run did not finish)' if pr is None else ok if not pr else f'{len(pr)} problem(s): ' + '; '.join(pr)
+    m264, m250, c264 = problems(checklog('map264-amended')), problems(checklog('map250-amended')), problems(checklog('combat264-amended'))
+    t = (f"**In short.** Of the {len(first)} problems the two checks found on 0.26.4, {len(light)} are lights that moved "
+         "with the island's day (0.26.0), as it was made to. ")
+    t += (f'The other {len(rest)} came out the same on 0.25.0, from the same scripts, so they were there before the '
+          'overhaul. ' if not new else
+          f"{len(same)} of the other {len(rest)} came out the same on 0.25.0; these did not: {'; '.join(new)}. ")
+    if not new:
+        t += ('None of them is a fault in the game: each is the check meeting what the traversal (0.25.0) changed (a '
+              'fighter who eases to a stop, a fight whose keys are his once an enemy is within 24 m, a dodge that turns '
+              'him), or taking a solid for something drawn. ')
+    t += (f"As amended, the map section finds {said(m264, 'no problems')} on 0.26.4 and {said(m250, 'none')} on 0.25.0, "
+          f"and the combat check finds {said(c264, 'no problems')} on 0.26.4. Its camera test reads the solids, not what "
+          'is drawn, so a camera inside a plant or a prop that has no solid would not be seen.')
+    return t
+
+
+sub['OLDER_SUMMARY'] = older_summary()
 
 dm = jsonl(os.path.join(RES11, 'devmap.log'))
 probs = next((x['problems'] for x in dm if 'problems' in x), None)

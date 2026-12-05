@@ -177,12 +177,19 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   check read his position after; punch = enemies appear 3.2 m away the frame the punch is pressed, fight keys ignored
   until an enemy is within 24 m (TRAVERSAL_SYSTEM.md "The two HUDs"); tunnel ultimate = a dodge turned him to the wall,
   enemies put down beyond the wall, on the surface 37-41 m up (`$SP/diag/tunneldiag.log`: the dodge turned him -1.57 -> 2.35 rad), fight HUD gone; amended run: the ultimate starts; lights = the island's clock ran during the 26 min run.
-- **Checks amended (committed as work in progress; `assemble.py` stops on `TUNNEL_CAUSE`, `CAM_CAUSE` and `OLDER_SUMMARY` until the diagnostics are read):** smokecheck map compares the mark with where he stood while the map was
-  open (`markOff`, `ranOnAfterClosing`); combatcheck holds the clock (`map.day.pause`), puts enemies down along
-  `face0`, steps one frame in `fresh()`, prints the hour and notes. map264-amended and map250-amended: no problems.
-  `combat264-amended` (full run) in `$SP/i14/`. Next: the Kini-Nui camera diagnostic (`$SP/diag/make_camdiag.py`
-  builds `camdiag.cjs` from combatcheck; run `DIST=<repo>/dist SHOTS=$SP/diag/shots node $SP/diag/camdiag.cjs
-  --fighters=toaku --places=temple > $SP/diag/camdiag-temple.log`) once a browser is free.
+- **Checks amended (505fa93, 9242144 and the next commit):** smokecheck map compares the mark with where he stood
+  while the map was open (`markOff`, `ranOnAfterClosing`); combatcheck holds the clock (`map.day.pause`), puts enemies
+  down along `face0`, steps one frame in `fresh()`, prints the hour and notes. map264-amended and map250-amended: no
+  problems. **combat264-amended (19:20, 1610 s): no problems**, 12 runs; 3 notes of one enemy put down >2 m off his
+  feet (toaku tunnel, dreadnought temple and tunnel).
+- **Kini-Nui camera (camdiag3, `$SP/diag/make_camdiag3.py` -> `camdiag3.cjs`, log `camdiag3-temple.log`, frames
+  `$SP/diag/shots3/`):** the 3 samples are inside Kini-Nui's solid 9 (8 corners, top 67.7, the strip along the
+  platform's south side) while the stone drawn under the camera is the platform's sloped side at 63.8-64.2 m: the
+  camera is 3.3-3.9 m above anything drawn (also `$SP/diag/kinidrawn.log`, ray cast after the fact). A check
+  artifact (it reads solids, not what is drawn). The earlier camdiag hung on `page.screenshot` inside
+  `page.evaluate` (fixed: the frame is read from the canvas with `toDataURL` in the same task as `renderOnly`).
+- **Report:** `assemble.py` writes the tunnel cause, the camera cause (`cam_diag` from `kini-nui-camera.txt`), the
+  light drift with the clock held (`held_light_drift`) and the summary (`older_summary`) from the filed logs.
 - **Then:** `bash $SP/file-checks264.sh` (copies every log as .txt, the sheets, the smoke
   pictures, the README from `$SP/checks264-README.md`); assemble the report (`python3
   production/env-overhaul/report-src/assemble.py . production/qa/evidence/env-overhaul/checks-264 $SP/i9 $SP/i10

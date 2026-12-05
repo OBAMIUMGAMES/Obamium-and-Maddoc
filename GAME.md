@@ -130,7 +130,9 @@
   watched failing first. The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`
   were taken on this build. The older smoke and combat checks (`tools/matanui/smokecheck.cjs`, `combatcheck.cjs`)
   were run on it and on 0.25.0, and amended where the traversal and the island's day had made their assumptions
-  wrong (the report's "What the older checks found").
+  wrong (the report's "What the older checks found"). Every problem they found but the day's light was the same on
+  0.25.0, and none was a fault in the game. As amended, the combat check finds no problems on 0.26.4, nor does the
+  smoke check's map section (the rest of the smoke check had passed as it stood).
 - **MATA NUI: GA-WAHI'S FLAX AND BAMBOO LIT (0.26.3):** every build up to 0.26.2, the baseline 0.25.0 included,
   drew Ga-Wahi's flax (`harakeke_a`, 2,478 on the island) and bamboo (`bamboo_a`, 1,001) dark by day. Their blades
   are lit by normals leaning out from the plant's middle, as a crown is, but the game lit a blade's back with its
