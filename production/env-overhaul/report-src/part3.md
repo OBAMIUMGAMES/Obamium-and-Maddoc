@@ -1,0 +1,458 @@
+
+---
+
+## Performance
+
+**Method.** The final build (0.26.2) and the baseline (`f18c533`, 0.25.0) were measured on the same machine, with the
+same scripts and the same fixed cameras, one after the other, with nothing else running. Headless Chromium draws with
+SwiftShader, its software WebGL2, at 1170 × 540 CSS pixels and a pixel ratio of 1.
+
+- **Exact counts:** the frame's triangles and draw calls, and what the scene holds: its textures and their memory,
+  and the island's geometry buffers. A camera taken first in a session gave the same counts twice. A camera taken
+  after other places can differ a little, because the island may still hold some of what it streamed for the place
+  before: Ko-Wahi's ground camera on 0.25.0 gave 293,496 and 295,087 triangles in two runs (0.5 %).
+- **The JS heap**, measured after a full collection. The number of live shader programs is not compared: it depends
+  on what the session drew before (the same camera gave 77 and 85 in two runs).
+- **CPU times**, which only compare the two builds on the same frames. They are not a phone's frame times, and no
+  frame rate on Android is claimed from them.
+
+The scripts:
+
+- `tools/matanui/envshots.cjs`: the 21 cameras of the before-and-after pictures (ground third-person, distant and
+  dense vegetation, in each Wahi and at Kini-Nui), at 14.8 h, where the old fixed sun stood.
+- `tools/matanui/perfscenes.cjs`: 12 scenes in the villages and the densest places, two straight runs at 7, 14 and
+  28 m/s, the load times and the heap.
+
+The raw results are in `production/qa/evidence/env-overhaul/perf/` (`perf-final.jsonl`, `perf-base.jsonl`) and in
+the two `envshots.json` files, in `before/` and `after/`.
+
+### In short
+
+{{PERF_SUMMARY}}
+
+### At the 21 cameras
+
+Triangles and draw calls of the frame, the textures the scene holds (MB) and the island's geometry (MB). Before is
+0.25.0, after is 0.26.2.
+
+{{SHOTS_TABLE}}
+
+### At the 12 scenes
+
+Each scene stands Toaku at a fixed place with the game's own chase camera, lets the island settle round
+him, then draws. *Render ms* is the median of eight timings of one frame's draw followed by `gl.finish()`, on the
+page's thread, with SwiftShader. It compares the two builds on this machine and says nothing about a phone.
+
+{{PERF_TABLE}}
+
+### Streaming at speed
+
+A viewer moves in a straight line at 30 frames a second, with the chase camera behind him. *Update* is the island's
+own work in a frame: streaming, building rings and blocks, terrain tiles and solids. *View* is the camera pass before
+drawing: culling and the choice of levels. Times are p50 / p95 / max in ms, CPU.
+
+{{RUNS_TABLE}}
+
+**Prop solids.** These were measured in Node on the same machine (the scratch script `streamsim.mjs`, with the game's
+`propsData.js`). On a tour of the densest rock fields at 12 m/s:
+
+- p99 0.35 ms a step;
+- at most 13,957 obstacles held at once;
+- +5.6 MB of heap.
+
+The heaviest single instance, a coast cliff, is made in 2.7 ms warm, in one go.
+
+### Loading and memory
+
+Load is reading and decoding the island's data; enter is building the island round the start, up to the first
+frame. The JS heap is measured after a full collection, at the menu and once the island has settled round the
+fighter at the beach start. It is split into V8's own heap (code, strings and objects) and the array buffers
+(geometry kept on the CPU side, decoded kits and island data).
+
+{{LOAD_TABLE}}
+
+**Where the extra memory goes:**
+
+- **Textures**, at the beach start: 117.8 MB to 163.3 MB, all uncompressed (RGBA8 with mipmaps):
+  - the ground layers, an array of 512 px layers, went from 17 to 32 layers: 22.7 MB to 42.7 MB;
+  - the foliage atlas, 2048 px, is new: 21.3 MB;
+  - the horizon data for the moving sun is new: 4.1 MB.
+
+  The rest is unchanged: the fighters, the villages' atlas, the surface masks and the shadow maps.
+- **Array buffers:** most of the growth. The rock and flora kits' geometry and the merged blocks of the rings are kept
+  on the CPU side after upload, and the decoded island data is larger (`props.bin`, the solids, `sky.bin`).
+- **V8 heap:** mostly the larger world module. `world/matanui.js` carries the kits and textures as embedded data,
+  35.4 MB against 10.4 MB.
+
+### Package sizes
+
+| File | 0.25.0 | 0.26.2 |
+|---|---|---|
+| `game.js` | 12,870,388 B | 12,940,250 B |
+| `world/matanui.js` | 10,412,061 B | 35,394,142 B |
+| Web build, all files | 23,913,337 B | 48,966,155 B |
+| APK | 15,768,261 B | {{APK}} |
+
+The APK carries the web build zip-compressed: {{APK_FILES}} of files in {{APK}} for 0.26.2, against 24,252,743 B in
+15,768,261 B for 0.25.0. Its web build is byte for byte the `dist-262` build that the after pictures, the
+performance scenes and the memory split were taken on. The 0.26.0 and 0.26.1 APKs were 34,364,101 B each.
+
+### How the triangle count was brought down
+
+The Ta-Wahi ground camera is the clearest record. The baseline drew 457,218 triangles there.
+
+1. **First integration.** The scatter laid 1,537 cliffs evenly over every steep face, and the scanned cliffs'
+   coarsest level was drawn out to about 2 km, at faces smaller than a pixel. The result was about 1.25 M triangles,
+   2.7 times the baseline.
+2. **`368f7ab`:** 1,017,392 triangles. Two changes:
+   - a far cap by on-screen face size (`CONFIG.matanui.props.farFaces`): a rock is drawn only as far as its
+     coarsest faces still cover 3 px² each;
+   - the cliffs thinned to 1,043 and gathered into formations.
+3. **`e0d63ae`:** 608,099 triangles. Ko-Wahi's ground camera went from 792,286 to 504,799, against 293,496 at the
+   baseline. The changes:
+   - merged blocks cut to their draw range, with collapsing edges (`cutBlocks`, `fadeEdges`);
+   - the mid ring judged by face size (`midFaces`);
+   - a clustered horizon level for scanned rocks (`horizonFaces`);
+   - route chunks with clustered far levels (`BoxLOD`).
+4. **`b98cd87`:** the fitted solids. Nothing drawn changed.
+5. **`612767a`:** {{TA_GROUND}}. Lone trees and palms leave the horizon sheet and are drawn past 400 m by
+   their far pictures.
+
+The tables above are the final build.
+
+### For the phone
+
+The 0.25.0 APK ran at about 60 FPS on the owner's Samsung Galaxy S24. The 0.26.2 build draws more, holds more and
+loads more, so **whether it keeps 60 FPS, or at least 30, has to be checked on the phone**:
+
+1. Install the 0.26.2 APK.
+2. Turn on the PERF overlay (pause → PERF, or F3).
+3. Stand where the 21 cameras stand. The developer map's **GO THERE** reaches any route or vault nearby.
+
+If a place falls short, the levers are in `src/js/config.js`, under `CONFIG.matanui.props`. Each one cuts triangles
+without touching what is near the fighter:
+
+- `farFaces` (raise its second number);
+- `midFaces`;
+- `horizonFaces`;
+- `far` (the horizon's reach, 1,700 m);
+- `mid` (220 m);
+- `fade.plantReach` (50 m).
+
+For the route chunks, the lever is `CONFIG.traversal.network.drawDistance` (1,100 m).
+
+---
+
+## Regression test results
+
+The route and location checks that drive the game in the browser ran on 0.26.0 (`dist-final`, built from
+`b98cd87`), before the two fixes. 0.26.1 changes only the colour values of the far rings' vertices. 0.26.2 changes
+the far trees' cards and pictures, and which trees the horizon sheet draws. None of those checks reads any of that:
+they check traversal, collision, the HUDs, water and lava. Every check that runs on the code alone, and Horde and VS
+Mode and the developer map, ran again on 0.26.2. The checks that drive the game do so through its own debug
+interface (`window.__game`), with teleport.
+
+| Suite | What it covers | Build | Result |
+|---|---|---|---|
+| Unit tests (`npm test`) | every system's rules, including traversal, the network, solids, day and night, water, terrain material, the developer map and the collision view | 0.26.2 | {{UNIT}} |
+| Route validation (`tools/matanui/routecheck.mjs`) | every route and vault, per fighter, on the real ground with the game's own traversal controller: each route up to standing on its mantle destination, then the way back down over the edge (tried and recorded), each vault from both sides | 0.26.2 | 61/61 routes and 73/73 vaults for each of Toaku, Super Tahu and Dreadnought |
+| Network checks in the game (`locations.spec.cjs --only=network`) | per fighter: 13 routes (two in each Wahi, one at Kini-Nui) climbed to their tops, 8 vaults, lateral climbing, the debug view and the route-list teleport, and no page error | 0.26.0 | {{NET}} |
+| Location checks in the game (`locations.spec.cjs`, the 0.25.0 list) | per fighter: both HUDs and their switching, touches on hidden buttons, swimming, the automatic dive and the climb out at Ga-Koro, lava and the moat and bridge at Ta-Koro, the walls and ledge in Po-, Ko- and Le-Wahi, the hard landing, the slope slide, the vine ladder, the mine ladder, and no page error | 0.26.0 | {{OLD}} |
+| Other modes (`other-modes.spec.cjs`) | Horde and VS Mode on the overhaul's build | 0.26.2 | {{OTHER}} |
+| Developer map (`tools/matanui/devmapshots.cjs`) | the developer layer on the world map, its cards and GO THERE | 0.26.2 | {{DEVMAP}} |
+| Collision audit, sites (`collisionaudit.mjs --props --strict`) | every village's and landmark's solids, against what is drawn, with every fighter's body | 0.26.2 (its report is the same as 0.26.0's and 0.26.1's, byte for byte) | 10 places where a body is stopped by nothing drawn: Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2. All 10 are the same as at the baseline, and none is new. |
+| Collision audit, props models | each tree's and rock's solid against its model, on level ground, at its smallest, middle and largest size | 0.26.2 | 33 of the models stand off what is drawn by more than 0.35 m in some sample at some size. Mostly these are hollow or overhanging models, such as `boulder_coast_a`, `isle_tree_c`, the giants' buttresses and `bamboo_a`. |
+| Collision audit, placed props (`collisionaudit.mjs --placed`) | every placed rock and giant, on its own ground | {{PLACED_BUILD}} | 1,608 placed props have 2 or more samples standing off by more than 0.35 m, against 5,746 with the outline solids. Open samples: 2.85 %, against 26.8 %. |
+
+The per-fighter results:
+
+{{CHECKS_TABLE}}
+
+The logs and pictures:
+
+- **Route checks:** `production/qa/evidence/env-overhaul/routes/`, with a picture of each route climbed, its shelf
+  and its top, for each fighter. They were taken on 0.26.0, so a scanned rock far behind a route is white in them,
+  and a palm near-black.
+- **Developer map:** `production/qa/evidence/env-overhaul/devmap/`.
+- **Water:** `production/qa/evidence/env-overhaul/water/`.
+
+### Section 20's list, and what checks each item
+
+| Specification item | Checked by |
+|---|---|
+| Walk, run, sprint, jump, fall | `locomotion.test.mjs` (each fighter's speeds, sprint toggle, jump, fall damage); every check in the game walks and runs to its place |
+| Hard and rolling landings | `locomotion.test.mjs` (the landing chosen by the impact: squash, normal, hard, and a roll only with momentum and room); `ko-wahi-wall:off` (a hard landing off an 8 m top) |
+| Climb, descend, mantle | the 61 routes × 3 fighters in `routecheck.mjs` (up to standing on the top, then lowered over the edge and down the face: found for every route and fighter but one, below); 13 routes × 3 in the game; the old walls |
+| Lateral climb, shimmy | `climbing.test.mjs`; `network-lateral` (11 m across `ko_r09`); `po-wahi-ledge` (a ledge caught in the air) |
+| Vault | the 73 vaults × 3 × both sides in `routecheck.mjs`; 8 vaults × 3 in the game; `po-wahi-vault` (vault, jump, refusal) |
+| Slope slide | `moves.test.mjs`; `ko-wahi-slope` (69.99 m slid, never over 15 m/s) |
+| Swim, automatic dive, water exits | `water.test.mjs`; `ga-koro-swim`, `ga-koro-dive` (off a pad, unhurt, CLIMB back out onto it) |
+| Lava | `lava.test.mjs`; `ta-wahi-lava`, `ta-koro-moat`, `ta-koro-bridge` |
+| Camera, exploration HUD and combat HUD | `mode-switch.test.mjs`; `hud-exploring`, `hud-fight`, `hud-back`, `hud-hidden`, `hud-touch` |
+| Every route and its mantle destination | `routecheck.mjs`, which every `npm test` run cross-checks against the registry (`network.test.mjs`) |
+| Invisible walls, incorrect collision | the collision audits above; the solids' fit tests (`props-solids.test.mjs`) |
+| Floating rocks and vegetation, terrain intersections | seating at the lowest ground under a fitted rock (`propsData seatOf`); the kit check (`kits/check.py --strict`); the 21 cameras and the route pictures, looked at |
+| Blocked village entrances | the scatter's and the placer's exclusions (village pads, `clear` radii, `keep` zones, travel paths); the old location checks, which reach Ga-Koro's pads, Ta-Koro's bridge, a Le-Koro platform and Onu-Koro's terrace |
+| Unsafe mantles, invalid vault landings, unreachable exits | `routecheck.mjs`: a mantle must stand him on the top, within 0.35 m of the ledge's height and past its edge; a vault must land him on the ground past the far side; the way back down is tried for every route (one route has none for one fighter, below) |
+| Animation misalignment | the route pictures (hands at the ledge, feet on the face); the clips' tests (`clips.test.mjs`) |
+| Navigation obstructions | the placer rejects any module or vault within 7 m of a travel path; the scatter's path margins |
+| Severe pop-in | dithered crossfades at every change of level; the runs above (blocks built ahead of the viewer); the 21 cameras |
+| Developer map with visualisation and teleport | `devmapshots.cjs`; `network-debug` |
+| Performance against the baseline with identical cameras | [Performance](#performance) |
+
+---
+
+## The far rocks drawn white in 0.26.0
+
+The 0.26.0 after pictures showed pale, almost white rocks past the ground: blobs among the burnt trees at Ta-Wahi's
+ground camera, white blocks along Ga-Wahi's shore. Close up, the same rocks were right.
+
+- **Cause.** Past its near levels of detail, a scanned rock is drawn by the merged rings (mid, far and horizon). The
+  rings colour each vertex with the mean colour of the rock's detail cell instead of sampling its picture. The rock
+  sheet (`rockdetail.json`, written by `tools/envassets/scan_rocks.py`) keeps those means as bytes, 0 to 255.
+  `props.js` read them as fractions, which are the bark sheet's units, and converted them from sRGB: a byte of 99
+  became about 54,000, and every channel was clamped to white. The near levels sample the picture in their shader,
+  so they were never wrong. The defect came in with `368f7ab`, the commit that drew the scanned rocks.
+- **How it was found.** Crops of the after pictures came first. Then the same camera was drawn again with each group
+  hidden in turn: the route sites, the merged rings, the near levels, and all props. The white went with the rings,
+  and the two sheets' different units explained why.
+- **Fix (`1bdf39c`).** `sheetMeans(cells, full)` in `src/js/world/propsData.js` reads each sheet's means in its own
+  units (`SHEET_FULL`: 255 for the rocks, 1 for the bark) and holds them to their range. There are three regression
+  tests in `tests/unit/world/props.test.mjs`. The units test was run against the old reading first, and failed on it
+  ("rockdetail cell 0: 54237.2"); it passes with the fix.
+- **What it changes.** Only the colour values of the rings' vertices. `game.js` grows by 125 bytes. The world module,
+  the geometry, the draw calls and the collision are unchanged. {{FIX_COUNTS}}
+- **What was checked on 0.26.1:** 16 of the 21 cameras by day, against the same cameras on 0.26.0 (above), the
+  unit tests, the route validation and the collision audits, and the APK was built. Those 16 pictures showed the
+  black palms (next section), so the rest of the pictures and the performance were taken on 0.26.2 instead.
+
+{{FIX_SHEET}}
+
+---
+
+## The palms and far trees drawn black in 0.26.0 and 0.26.1
+
+With the rocks in their own colour, the 0.26.1 after pictures showed three more faults far from the fighter, all in
+full daylight. Both palms' fronds were near-black at every distance, most of all along Ga-Wahi's shore and dunes. The
+far trees, 220 to 400 m away, were dark or black from some sides. Past 400 m, palms and lone trees stood on the
+horizon as black pyramids.
+
+- **How it was found.** The probe of the white rocks again (`black2.cjs`). Ga-Wahi's ground and distant cameras were
+  drawn again with each ring hidden in turn (near, mid, far, horizon) and with the horizon sheet alone. Each ring's
+  vertices were also counted by the light they take. That put the black in three places: the palms' own cards, the
+  far ring's pictures, and the horizon sheet. Then the kit's models were measured outside the game:
+  - the light each card takes from a sun 20, 45 and 70 degrees up, from eight bearings;
+  - each far picture's brightness, against the same model's cards seen from the side.
+- **Cause 1, the palms' cards.** The game lights a foliage card by its normal, from either side, and
+  `tools/envassets/flora_kit.py` sets those normals. For the palms it pointed them outward from the flat crown's own
+  centre, which turns every drooping frond's normal to the ground: the fronds took light from below only, and the
+  crown's darkest occlusion on top. Their crown colour, which the horizon sheet draws, came out near-black too
+  (luminance 0.022).
+- **Fix 1 (`cafbb6a`).** The fronds are lit outward from a point 0.6 crown radii under the crown, with the other
+  trees' occlusion. At noon the palms' cards take 0.454 to 0.472 of the light, against 0.084 to 0.120 before; the
+  other models' lowest is 0.251. Only `palm_a` and `palm_b` changed in `flora.glb`, their far views in
+  `foliage.webp`, and their crown colour in the island's data. Two regression tests, both watched failing on the old
+  kit.
+- **Cause 2, every tree's far picture.** From 220 to 400 m a tree is its impostor: two or three crossed upright
+  cards carrying pictures of the tree. Three things were wrong with it:
+  - **Normals.** The cards' normals leaned to the side each card faces. A card is seen and lit from both sides, so
+    with the sun on the other side the tree took none of it: 0.00 of the sun's light against 0.53 from the best
+    side, with the sun 20 degrees up.
+  - **Pictures.** They were rendered lit, under a white sky, from cards whose colour already holds their occlusion.
+    The occlusion counted twice, and the pictures came out 2 to 5 times too dark.
+  - **The sheet.** Past 400 m every crowned tree joined the horizon sheet, which raises a dark pyramid over a tree
+    whose crown touches no other.
+- **Fix 2 (`612767a`).**
+  - The cards' normals point straight out from the crown. The light a far tree takes now varies by no more than
+    12 % with the sun's bearing.
+  - The pictures are rendered unlit, in the cards' own colour. They are 1.3 to 2.6 times brighter, as bright as the
+    same tree's cards seen from the side.
+  - A tree standing where the canopy at its foot closes less than 0.6 of the sky, and every palm, is drawn on its own
+    (`KIND.LONE`). It is no part of the sheet, and keeps its far picture out to its own reach in the horizon ring
+    (`CONFIG.matanui.props.sheet`: `canopy`, `apart`). That is 97 % of the trees whose crowns touch no other, and
+    18 % of those touching five or more.
+  - Five regression tests in `tests/unit/world/props.test.mjs`, each watched failing on the old kit or code.
+- **A smaller fault, found by the same probe (`58cfac5`).** The probe also counted the rings' vertices that have no
+  normal at all. The snow conifers (`conifer_a` and `conifer_b` in `ko.glb`) carry two at their far level. Those
+  two are on no face, so they draw nothing. They reached the horizon ring only once lone trees were drawn there.
+  One case is real: `isle_tree_b`'s bark has one at its three nearest levels, the corner of one face. The rings'
+  vertex shader normalises a zero vector there, gets NaN, and draws that face black. `parseKit` in
+  `src/js/world/propsData.js` now gives such a vertex the up direction (`mendNormals`). There are two regression
+  tests in `props.test.mjs`, both watched failing on the old code (11 levels in 2 kits).
+- **What it changes.** In the flora kit, only the far cards' normals in `flora.glb` and only the far views in
+  `foliage.webp`. In the game, the lone trees leave the sheet and are drawn past 400 m by their far pictures, in
+  blocks of their own. {{FIX2_COUNTS}}
+- **What was taken again on 0.26.2:** all 35 after pictures and the comparison sheets, the performance scenes of
+  both builds, the memory split, Horde and VS Mode, the developer map, the unit tests, the route validation, the
+  collision audits, and the APK.
+
+{{FIX2_SHEET}}
+
+---
+
+## Before and after
+
+`production/qa/evidence/env-overhaul/compare/` holds one sheet per camera. Each sheet shows the 0.25.0 picture and
+the 0.26.2 picture from the same camera at the same hour (14.8 h). The ground and distant cameras' sheets add the
+same camera at night (22:30). They were made by `tools/matanui/envcompare.py` from:
+
+- `before/` (21 pictures and `envshots.json`, from the baseline build);
+- `after/` (21 day pictures, 14 night pictures and `envshots.json`), taken on 0.26.2 by two runs of the script side
+  by side, as `envshots.json` records under `runs`: one took Ta-, Ga-, Po- and Le-Wahi, the other Ko-, Onu-Wahi and
+  Kini-Nui. Every screenshot was allowed 900 s (`--shotTimeout=900`), because Le-Wahi's ground camera had taken
+  longer than the script's default 240 s while another run ran beside it.
+
+`compare/numbers.md` has the counts of each camera. Its render times are not a comparison: the after pictures were
+taken two at a time.
+
+{{COMPARE_TABLE}}
+
+The water and lava pass has its own 24 pictures, in `production/qa/evidence/env-overhaul/water/`.
+
+---
+
+## Remaining limitations
+
+**Not measured**
+
+- **The phone's frame rate.** See [Performance](#performance).
+
+**Look**
+
+- **Lava fall:** blocky up close.
+- **Naho:** the foam at the falls' foot shows as a band.
+- **Wet band:** only at the sea, not at the lakes or rivers.
+- **Route modules:** procedural rock built from rounded boxes, so they read as blocky up close. The registry would
+  take sculpted or scanned rock with explicit faces instead.
+- **Rock models:** three scanned rocks, `moss_rock_c`, `boulder_coast_a` and `stump_a`, have holes in their coarsest
+  level, which is seen only far away.
+- **Leaf colour:** the near and mid trees keep the leaf colour of their source textures, which is a dark olive for
+  some of them. The 0.26.2 fixes changed how the trees are lit, not their colour. A lighter leaf grade would be
+  an art pass.
+
+**Specification section 10, not made**
+
+- Icicles.
+- New stalactites, stalagmites and pillars.
+- Aquatic vegetation.
+- Crystal formations beyond Onu-Koro's existing lightstones.
+- Glaciers and ice walls in Ko-Wahi: these are the island's own ice blocks and the photographed ice and snow grounds,
+  not new models.
+
+**Underground**
+
+- **Onu-Wahi's geometry is unchanged:** the cavern, the tunnels and the mine. Only the cavern rock's texture is new
+  (photographed `rock_brown`).
+
+**Cost**
+
+- **More is drawn and held than at 0.25.0:** triangles, draw calls, textures, geometry, heap, load time, and the APK
+  size. See [Performance](#performance).
+- **No GPU texture compression.** The textures ship as WebP and JPEG and are held uncompressed on the GPU.
+- **Lone trees past 400 m:** since 0.26.2, the trees standing apart and every palm keep their own far pictures out
+  to the horizon instead of joining the sheet. That adds draw calls where many of them are in view: see
+  [The palms and far trees drawn black in 0.26.0 and 0.26.1](#the-palms-and-far-trees-drawn-black-in-0260-and-0261).
+- **Streaming:** the runs show occasional frames of several milliseconds. These come from a collection or from
+  building the heaviest instance.
+
+**Collision**
+
+- **Fitted solids:** 2.85 % of the placed props' samples still stand off what is drawn by more than 0.35 m, and 33
+  models are flagged at some size.
+- **Villages:** the 10 places at Ga-Koro, Le-Koro, Kini-Nui and the Onu-Koro gate where a body is stopped by nothing
+  drawn are those of 0.25.0. Villages were not to be redesigned, so they are left for the village overhaul.
+
+**Network**
+
+- **`keepClear` is not read by the scatter.** The placer avoids every prop that has a solid. Plants without solids
+  (ferns, grass, small bushes) may still stand inside a module's or a vault's footprint.
+- **`ta_r06`:** Super Tahu climbs it and stands on its top, but the check finds no way back down its face for him.
+  The way down is recorded, not required, so the route passes. It is the only route without one for a fighter.
+- **Vault targets:** two regions fall short: Ta-Wahi has 10 of 12 and Onu-Wahi 7 of 8.
+- **Lateral climbing** uses the braced shimmy clip, because the pack has no climbing-sideways clip.
+
+**Sources**
+
+- **18 of the 84 sources are not in the game:**
+  - 13 downloaded but not used, kept in the cache for later work;
+  - 3 rejected after inspection;
+  - 2 skipped as too heavy (`pine_tree_01`, 914 MB, and `pine_sapling_medium`, 255 MB).
+
+---
+
+## Recommendations for the village architecture overhaul
+
+1. **Start from the 10 places the audit lists.** Run `collisionaudit.mjs --props --strict`. It gives each place's
+   solid and coordinates:
+   - Ga-Koro: solid #2;
+   - Le-Koro: solids #439, #375 and #321;
+   - Kini-Nui: 3 places;
+   - the Onu-Koro gate: 2 places.
+
+   Fix them in the kits (`tools/matanui/kits/kit_koro_*.py`) and the layout (`09_structures.py`), not with extra
+   walls.
+2. **Fit the villages' solids the way the props' are fitted:** convex pieces in tiers, from what is drawn
+   (`solids.py fit_prop`). Po-Koro has 41 solids and Ko-Koro 18 that stand off what is drawn by more than 0.35 m.
+3. **Mend the decks the audit flags:**
+   - Le-Koro's ramp, where the terrain comes through;
+   - Ga-Koro's pad rims, up to 0.25 m off;
+   - Ko-Koro's lower stair, where the terrain comes through.
+4. **Use the photographed library.** The villages' stone still takes the kits' drawn colours over the ground
+   textures. Give it the same photographed layers and the scanned rock atlas, with the anti-tiling and side mapping
+   the terrain uses, so that villages and wilderness match.
+5. **Keep the traversal contract.** A village wall is climbable only if it is registered as a route, with the cue
+   language. Keep entrances, decks and paths inside the villages' pad masks, `clear` radii and `keep` zones. Then
+   re-run, in this order:
+   - `06_scatter.py`;
+   - `10_routes.mjs`;
+   - `routecheck.mjs`;
+   - the location checks.
+
+   The scatter and the placer read those zones, so a changed footprint moves the forest and the network with it.
+6. **Light the villages for the night.** Their lights already brighten after dark (`structures.night`). New kits
+   should carry their own lanterns and lightstones with halos. The clock's `phase` and `hour` events are there for
+   villager schedules.
+7. **Mind the budget.** Villages are drawn whole at three levels: 220, 560 and 2,500 m. At the beach start, seven of
+   them draw 51,182 triangles. The village overhaul should:
+   - atlas its textures;
+   - merge each village's pieces into few draw calls;
+   - give distant villages a silhouette level.
+
+   Measure with `perfscenes.cjs` (its village scenes) and `envshots.cjs` against this build.
+
+---
+
+## How to regenerate, and how to resume
+
+The pipeline, in order. Each step reads what the step before it wrote.
+
+```
+python3 -I tools/envassets/fetch.py                       # the source cache (git-ignored), from catalog.json; checks every file
+python3 tools/envassets/flora_kit.py all                  # flora.glb, foliage.webp/json, barkdetail-* (Blender for the sprites)
+blender -b --factory-startup --python tools/envassets/scan_rocks.py -- --stage all   # scan_rocks.glb, rockdetail-*
+python3 tools/matanui/kits/check.py assets/world/kits/scan_rocks.glb assets/world/kits/flora.glb --strict
+python3 tools/matanui/02_surface.py                       # ground materials per cell
+python3 tools/matanui/06_scatter.py                       # props.bin, the fitted solids, the canopy
+python3 tools/matanui/05_textures.py                      # ground.webp
+python3 tools/matanui/03_export.py                        # assets/world/matanui/ (island.json, sky.bin, ...)
+node tools/matanui/10_routes.mjs                          # routes.json and ROUTES.md's registry
+node tools/matanui/routecheck.mjs                         # every route and vault, per fighter
+node tools/matanui/collisionaudit.mjs --props --strict    # and --placed
+npm test
+```
+
+With the kits and `06_scatter.py` unchanged, `props.bin` must come out with MD5
+`24591d91ca8338370fdd5719ebaa509c`.
+
+The checks in the game:
+
+- `node tests/integration/traversal/locations.spec.cjs --dist=<dist> --fighter=<id> [--only=network]`
+- `node tests/integration/traversal/other-modes.spec.cjs --dist=<dist>`
+- `node tools/matanui/envshots.cjs --dist=<dist> --out=<dir> --night` (`--only=` some cameras, `--nightonly` only
+  their night pictures, `--shotTimeout=` a longer screenshot limit in seconds)
+- `node tools/matanui/perfscenes.cjs --dist=<dist> --run`
+
+Build a separate output folder for checks with `OUT=dist-<name> node tools/build-web.mjs`.
+
+**To resume work:** read `production/env-overhaul/CHECKPOINT.md`. It records each stage of section 19, its status
+and its notes.

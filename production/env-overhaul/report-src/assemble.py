@@ -1,0 +1,248 @@
+"""Assemble design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md from the three parts, the generated tables, the route
+registry (ROUTES.md) and the final run's results.
+
+    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.2 results (i10)> <out .md>
+
+The in-game route and location checks are 0.26.0's (i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
+Everything else is 0.26.2's (i10): the performance scenes of both builds, the unit tests, Horde and VS, the developer
+map, and the counts of 0.26.2 against 0.26.1 (vs-fix.json, written by merge_after10.py).
+"""
+import json
+import os
+import re
+import statistics
+import sys
+
+ROOT, RES, RES9, RES10, OUT = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+HERE = os.path.dirname(os.path.abspath(__file__))
+EV = os.path.join(ROOT, 'production/qa/evidence/env-overhaul')
+REGIONS = [('ta', 'Ta-Wahi'), ('ga', 'Ga-Wahi'), ('po', 'Po-Wahi'), ('le', 'Le-Wahi'), ('ko', 'Ko-Wahi'), ('onu', 'Onu-Wahi'), ('kini', 'Kini-Nui')]
+KINDS = [('ground', 'Ground, third person'), ('distant', 'Distant'), ('dense', 'Dense vegetation')]
+FIGHTERS = [('toaku', 'Toaku'), ('tahu', 'Super Tahu'), ('dreadnought', 'Dreadnought')]
+
+
+def read(p):
+    with open(p, encoding='utf-8') as f:
+        return f.read()
+
+
+def jsonl(p):
+    out = []
+    for line in read(p).splitlines():
+        line = line.strip()
+        if line.startswith('{'):
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    return out
+
+
+def n(v, d=0):
+    if v is None:
+        return '-'
+    return f'{v:,.{d}f}'
+
+
+def ba(b, a, d=0):
+    """before -> after"""
+    return f'{n(b, d)} → {n(a, d)}'
+
+
+def ratio(b, a):
+    return a / b if b else float('nan')
+
+
+parts = [read(os.path.join(HERE, f'part{i}.md')) for i in (1, 2, 3)]
+doc = '\n'.join(p.rstrip('\n') + '\n' for p in parts)
+sub = {}
+
+# --- the generated tables (gen_tables.py): sources, ground, rocks, flora
+t = read(os.path.join(HERE, 'tables.md')).split('<!-- split -->')
+assert len(t) == 4, len(t)
+sub['T_SOURCES'], sub['T_GROUND'], sub['T_ROCKS'], sub['T_FLORA'] = (x.strip('\n') for x in t)
+
+# --- the route registry, as routesdoc.mjs wrote it into ROUTES.md
+routes = read(os.path.join(ROOT, 'design/mata-nui/env-overhaul/ROUTES.md'))
+m = re.search(r'<!-- registry:begin[^>]*-->\n(.*?)\n<!-- registry:end -->', routes, re.S)
+reg = m.group(1).strip('\n')
+reg = reg.replace('\n### Per region', '\n### The registry, per region').replace('\n### Routes', '\n### The registry: routes').replace('\n### Vaults', '\n### The registry: vaults')
+sub['REGISTRY'] = reg
+
+# --- the 21 cameras: before / after envshots.json
+def shots(p):
+    d = json.loads(read(p))
+    return {s['shot']: s for s in (d.get('shots') or d.get('results') or []) if 'shot' in s}
+
+sb = shots(os.path.join(EV, 'before/envshots.json'))
+sa = shots(os.environ.get('AFTER_JSON') or os.path.join(EV, 'after/envshots.json'))
+rows = ['| Camera | Triangles | Draw calls | Textures MB | Island geometry MB |', '|---|---|---|---|---|']
+rt, rc = [], []
+for r, rn in REGIONS:
+    for k, kn in KINDS:
+        name = f'{r}-{k}'
+        b, a = sb.get(name), sa.get(name)
+        if not b or not a:
+            rows.append(f'| {rn}, {kn.lower()} | (missing) | | | |')
+            continue
+        rt.append(ratio(b['triangles'], a['triangles']))
+        rc.append(ratio(b['calls'], a['calls']))
+        rows.append(f"| {rn}, {kn.lower()} | {ba(b['triangles'], a['triangles'])} | {ba(b['calls'], a['calls'])} | "
+                    f"{ba(b.get('textureMB'), a.get('textureMB'), 1)} | {ba(b.get('islandGeometryMB'), a.get('islandGeometryMB'), 1)} |")
+sub['SHOTS_TABLE'] = '\n'.join(rows) + (
+    f"\n\nAcross the 21 cameras, after ÷ before: triangles ×{statistics.median(rt):.2f} at the median "
+    f"(×{min(rt):.2f} to ×{max(rt):.2f}), draw calls ×{statistics.median(rc):.2f} at the median "
+    f"(×{min(rc):.2f} to ×{max(rc):.2f}).")
+SHOT_RATIOS = (rt, rc)
+
+# --- the performance scenes: 0.26.2 (perf-new) / 0.25.0 (perf-base)
+pf, pb = jsonl(os.path.join(RES10, 'perf-new.log')), jsonl(os.path.join(RES10, 'perf-base.log'))
+scene = lambda L: {x['scene']: x for x in L if 'scene' in x}
+run = lambda L: {(x['run'], x['speed']): x for x in L if 'run' in x}
+head = lambda L: next((x for x in L if 'entered' in x), {})
+fs, bs = scene(pf), scene(pb)
+rows = ['| Scene | Triangles | Draw calls | Textures MB | Island geometry MB | Render ms (CPU, median) |', '|---|---|---|---|---|---|']
+for name in fs:
+    a, b = fs[name], bs.get(name, {})
+    rows.append(f"| {name} | {ba(b.get('triangles'), a['triangles'])} | {ba(b.get('calls'), a['calls'])} | "
+                f"{ba(b.get('textureMB'), a.get('textureMB'), 1)} | {ba(b.get('islandGeometryMB'), a.get('islandGeometryMB'), 1)} | {ba(b.get('renderMsMedian'), a.get('renderMsMedian'), 1)} |")
+sub['PERF_TABLE'] = '\n'.join(rows)
+
+fr, br = run(pf), run(pb)
+q = lambda x: f"{x['p50']:.2f} / {x['p95']:.2f} / {x['max']:.2f}" if x else '-'
+rows = ['| Run | m/s | Update, 0.25.0 | Update, 0.26.2 | View, 0.25.0 | View, 0.26.2 | Blocks built |', '|---|---|---|---|---|---|---|']
+for key in fr:
+    a, b = fr[key], br.get(key, {})
+    rows.append(f"| {key[0]} | {key[1]} | {q(b.get('updateMs'))} | {q(a.get('updateMs'))} | {q(b.get('viewMs'))} | {q(a.get('viewMs'))} | {ba(b.get('blocksBuilt'), a.get('blocksBuilt'))} |")
+sub['RUNS_TABLE'] = '\n'.join(rows)
+
+hf, hb = head(pf), head(pb)
+mem = lambda h, w: (h.get('memory') or {}).get(w) or {}
+def heap(h, w):
+    x = mem(h, w)
+    if not x:
+        return '-'
+    return f"{x['heapMB'] + x['buffersMB']:.1f} ({x['heapMB']:.1f} + {x['buffersMB']:.1f})"
+beach = 'ta-wahi-beach-start'
+rows = ['| | 0.25.0 | 0.26.2 |', '|---|---|---|',
+        f"| Load, ms | {n(hb.get('entered', {}).get('loadMs'))} | {n(hf.get('entered', {}).get('loadMs'))} |",
+        f"| Enter, ms | {n(hb.get('entered', {}).get('enterMs'))} | {n(hf.get('entered', {}).get('enterMs'))} |",
+        f"| JS heap at the menu, MB (V8 + buffers) | {heap(hb, 'menu')} | {heap(hf, 'menu')} |",
+        f"| JS heap in the world, MB (V8 + buffers) | {heap(hb, 'world')} | {heap(hf, 'world')} |",
+        f"| Textures at the beach start, MB | {n(bs.get(beach, {}).get('textureMB'), 1)} | {n(fs.get(beach, {}).get('textureMB'), 1)} |",
+        f"| Island geometry at the beach start, MB | {n(bs.get(beach, {}).get('islandGeometryMB'), 1)} | {n(fs.get(beach, {}).get('islandGeometryMB'), 1)} |"]
+sub['LOAD_TABLE'] = '\n'.join(rows)
+
+# --- the checks' logs
+def passed(p):
+    if not os.path.exists(p):
+        return None
+    m = re.search(r'^(\d+)/(\d+) passed', read(p), re.M)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+rows = ['| Fighter | Network checks | Location checks (0.25.0 list) |', '|---|---|---|']
+net, old = [], []
+for f, fn in FIGHTERS:
+    a, b = passed(os.path.join(RES, f'net-{f}.log')), passed(os.path.join(RES, f'old-{f}.log'))
+    net.append(a); old.append(b)
+    s = lambda x: f'{x[0]}/{x[1]} passed' if x else 'no result'
+    rows.append(f'| {fn} | {s(a)} | {s(b)} |')
+sub['CHECKS_TABLE'] = '\n'.join(rows)
+allpass = lambda L: all(x and x[0] == x[1] for x in L)
+sub['NET'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in net)} passed (Toaku, Super Tahu, Dreadnought)" if all(net) else 'see below')
+sub['OLD'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in old)} passed (Toaku, Super Tahu, Dreadnought)" if all(old) else 'see below')
+o = passed(os.path.join(RES10, 'other.log'))
+sub['OTHER'] = f'{o[0]}/{o[1]} passed: Horde with each fighter, from the island into Horde, a VS match, no page error' if o else 'no result'
+dm = jsonl(os.path.join(RES10, 'devmap.log'))
+probs = next((x['problems'] for x in dm if 'problems' in x), None)
+counts = next((x['counts'] for x in dm if 'counts' in x), {})
+went = next((x for x in dm if x.get('step') == 'go-there'), {})
+sub['DEVMAP'] = (f"passed: {counts.get('route')} routes, {counts.get('vault')} vaults and {counts.get('ladder')} ladders drawn; "
+                 f"{counts.get('routePass')} and {counts.get('vaultPass')} shown as passing, none failing; GO THERE "
+                 f"{'arrived on the ground' if went.get('onGround') else 'did not arrive'}; "
+                 f"{'no page error' if probs == [] else 'page errors: ' + str(probs)}")
+u = read(os.path.join(RES10, 'unit.log')) if os.path.exists(os.path.join(RES10, 'unit.log')) else ''
+up, uf = re.search(r'^# pass (\d+)', u, re.M), re.search(r'^# fail (\d+)', u, re.M)
+ut = re.search(r'^# tests (\d+)', u, re.M)
+sub['UNIT'] = f'{int(up.group(1)):,} pass, {uf.group(1)} fail' if up and uf else 'no result'
+sub['UNIT_TOTAL'] = f'{int(ut.group(1)):,}' if ut else 'the'
+
+# --- the before / after sheets
+rel = '../../production/qa/evidence/env-overhaul/compare'
+rows = ['| Region | ' + ' | '.join(kn for _, kn in KINDS) + ' |', '|---|---|---|---|']
+for r, rn in REGIONS:
+    rows.append(f'| {rn} | ' + ' | '.join(f'[{r}-{k}]({rel}/{r}-{k}.jpg)' for k, _ in KINDS) + ' |')
+imgs = ['', '### The ground cameras', '',
+        'Top: 0.25.0. Middle: 0.26.2 at the same hour. Bottom: 0.26.2 at 22:30.', '']
+for r, rn in REGIONS:
+    imgs += [f'**{rn}**', '', f'![{rn}, ground camera: before, after, night]({rel}/{r}-ground.jpg)', '']
+sub['COMPARE_TABLE'] = '\n'.join(rows) + '\n' + '\n'.join(imgs).rstrip('\n')
+
+# --- by hand: the APK size and the performance summary
+extra = json.loads(read(os.path.join(HERE, 'extra.json')))
+sub['APK'] = extra['apk']
+if 'after_repeat' in extra:
+    sub['AFTER_REPEAT'] = extra['after_repeat']
+sub['PERF_SUMMARY'] = read(os.path.join(HERE, 'perf_summary.md')).strip('\n')
+sub['APK_COMMIT'] = extra['apk_commit']
+sub['PLACED_BUILD'] = extra['placed_build']
+sub['FIX_SHEET'] = extra['fix_sheet']
+sub['FIX2_SHEET'] = extra['fix2_sheet']
+sub['APK_FILES'] = extra['apk_files']
+
+# --- the fix for the white far rocks: each camera's counts on 0.26.1 against the same camera on 0.26.0 (vs_final.py)
+HELD = {'geometries': 'the geometries', 'textures': 'the textures', 'textureMB': 'the texture memory',
+        'islandGeometryMB': "the island's geometry memory"}
+vf = json.loads(read(os.path.join(RES9, 'vs-final.json')))
+both = len(vf['same']) + len(vf['differ'])
+drawn = [k for k, d in vf['differ'].items() if 'triangles' in d or 'calls' in d]
+held = [h for h in HELD if any(h in d for d in vf['differ'].values())]
+sub['FIX_COUNTS'] = (
+    f"Of the {both} cameras taken on both builds, {both - len(drawn)} draw the same triangles with the same draw "
+    f"calls on 0.26.1 as on 0.26.0, and {len(vf['same'])} count the same in everything. "
+    + (f"The other {len(vf['differ'])} differ only in what the scene holds ({', '.join(HELD[h] for h in held)}). "
+       "That depends on what the island still holds from the places a run saw before, and the runs visited them in "
+       "different orders." if not drawn else
+       f"{len(drawn)} draw differently: {', '.join(f'`{k}`' for k in drawn)}."))
+
+# --- the fixes for the black palms and far trees: each camera's counts on 0.26.2 against the same camera on 0.26.1
+# (vs-fix.json: differ[camera][key] = [0.26.2, 0.26.1])
+vx = json.loads(read(os.path.join(RES10, 'vs-fix.json')))
+on_both = [k for k in vx['same']] + list(vx['differ'])
+def delta(k, key):
+    d = vx['differ'].get(k, {}).get(key)
+    return 0 if d is None else d[0] - d[1]
+dc = {k: delta(k, 'calls') for k in on_both}
+dt = {k: delta(k, 'triangles') for k in on_both}
+def old(k, key):
+    d = vx['differ'].get(k, {}).get(key)
+    return d[1] if d else None
+up_c = sorted(v for v in dc.values() if v > 0)
+down_c = sorted(v for v in dc.values() if v < 0)
+pct = sorted(100.0 * dt[k] / old(k, 'triangles') for k in on_both if dt[k] and old(k, 'triangles'))
+night = [k for k in on_both if k.endswith('-night')]
+sub['FIX2_COUNTS'] = (
+    f"Against 0.26.1, at the {len(on_both)} cameras taken on both builds ({len(on_both) - len(night)} by day, "
+    f"{len(night)} at night): "
+    + (f"the draw calls rose at {len(up_c)}, by {up_c[0]} to {up_c[-1]} (median {statistics.median(up_c):g})"
+       if up_c else "no camera drew more calls")
+    + (f", and fell at {len(down_c)}, by {-down_c[-1]} to {-down_c[0]}" if down_c else ", and fell at none")
+    + "; " + (f"the triangles changed at {len(pct)}, by {pct[0]:+.1f} % to {pct[-1]:+.1f} %"
+              if pct else "the triangles did not change")
+    + '. ' + ('No camera counts the same in everything.' if not vx['same'] else
+             '1 camera counts the same in everything.' if len(vx['same']) == 1 else
+             f"{len(vx['same'])} count the same in everything."))
+ta = 'ta-ground'
+ta_new = sa.get(ta, {})
+ta_old_t = old(ta, 'triangles') if dt.get(ta) else ta_new.get('triangles')
+ta_old_c = old(ta, 'calls') if dc.get(ta) else ta_new.get('calls')
+sub['TA_GROUND'] = (f"{n(ta_new.get('triangles'))} triangles and {n(ta_new.get('calls'))} draw calls, against "
+                    f"{n(ta_old_t)} and {n(ta_old_c)} on 0.26.1")
+
+for k, v in sub.items():
+    doc = doc.replace('{{' + k + '}}', v)
+left = sorted(set(re.findall(r'\{\{([A-Z_0-9]+)\}\}', doc)))
+assert not left, f'placeholders left: {left}'
+with open(OUT, 'w', encoding='utf-8') as f:
+    f.write(doc)
+print(f'{OUT}: {len(doc):,} chars, {doc.count(chr(10)):,} lines; shots median tri x{statistics.median(SHOT_RATIOS[0]):.2f}')

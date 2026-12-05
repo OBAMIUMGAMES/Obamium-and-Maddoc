@@ -1,0 +1,7 @@
+{
+ "apk": "34,347,717 B",
+ "apk_commit": "`f4f5ca6`",
+ "placed_build": "0.26.2 (its report is the same as 0.26.0's and 0.26.1's, apart from the time it took)",
+ "fix_sheet": "![The far rocks on 0.26.0 (left), drawn white, and on 0.26.1 (right), in their own colour: crops of the same cameras](../../production/qa/evidence/env-overhaul/fixes/white-rocks.jpg)\n\n*Crops of the same cameras on 0.26.0 (left) and 0.26.1 (right), from `production/qa/evidence/env-overhaul/fixes/white-rocks.jpg`.*",
+ "apk_files": "49,305,561 B"
+}
