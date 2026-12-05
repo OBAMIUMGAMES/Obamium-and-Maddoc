@@ -161,6 +161,11 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 - **Running** (`$SP/integ12.sh`, from 17:23:12; steps in `$SP/i5/summary.log`, each skipped on a re-run if
   `$SP/i12/ok-<step>` exists): `net264-<fighter>` (`--only=network --shots=$SP/i12/routes`) beside `old264-<fighter>`
   (the 0.25.0 list, 19 checks + no page error), for toaku, tahu, dreadnought. Last run on 0.26.0: 24/24 and 20/20 x3.
+- **Queued after it** (`$SP/integ13.sh`, detached, starts when integ12 ends; logs `$SP/i13/`): the older world checks,
+  last run on 0.23.0 / 0.24.0 and never on the overhaul: `smokecheck.cjs` (horde, VS, island run, map, PERF
+  overlay) then `combatcheck.cjs` (every fighter's moves and ultimate, the camera never in rock), beside
+  `popin.spec.cjs --dist=dist-264`. `dist` equals `dist-264` (checked). `collision.spec.mjs` (no browser) ran at once:
+  `$SP/i13/collision-spec.log`. Their results go into the report's regression table and the evidence.
 - **Then:** copy the six logs to `production/qa/evidence/env-overhaul/checks-264/`, with one contact sheet per fighter
   (`python3 tools/matanui/checksheet.py --shots=$SP/i12/routes --out=production/qa/evidence/env-overhaul/checks-264`)
   and a README; assemble the report (`python3 production/env-overhaul/report-src/assemble.py . $SP/i12 $SP/i9 $SP/i10
