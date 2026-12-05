@@ -907,9 +907,10 @@ def blend_normal(face, radial, k=0.6):
     return unit(n + face * np.maximum(0.08 - d, 0))
 
 
-def quad(level, centre, right, up, w, h, sprite, facing, radial_of, colour_of, wind_of, mirror=False, k=0.6):
+def quad(level, centre, right, up, w, h, sprite, facing, radial_of, colour_of, wind_of, mirror=False, k=0.6, normals=None):
     """One card: corners centre +- right w/2 +- up h/2, the sprite upright on it. `facing`: the side its winding
-    looks to; `radial_of(points)`: the volume's outward directions there; `colour_of`, `wind_of`: per point."""
+    looks to; `radial_of(points)`: the volume's outward directions there; `colour_of`, `wind_of`: per point.
+    `normals(points)`: its lighting normals as they are, instead of blended toward the card's own (blend_normal)."""
     right, up = unit(right), unit(up)
     P = np.array([centre - right * w / 2 + up * h / 2, centre + right * w / 2 + up * h / 2,
                   centre + right * w / 2 - up * h / 2, centre - right * w / 2 - up * h / 2])
@@ -921,7 +922,7 @@ def quad(level, centre, right, up, w, h, sprite, facing, radial_of, colour_of, w
     tri = np.array([[0, 1, 2], [0, 2, 3]])
     if fn @ facing < 0:
         fn, tri = -fn, tri[:, [0, 2, 1]]
-    nrm = blend_normal(np.repeat(fn[None], 4, 0), radial_of(P), k)
+    nrm = normals(P) if normals is not None else blend_normal(np.repeat(fn[None], 4, 0), radial_of(P), k)
     col = np.concatenate([colour_of(P), wind_of(P)[:, None]], 1)
     level.card.add(P, nrm, col, UV, tri)
     level.card.cards += 1
@@ -1157,7 +1158,10 @@ def trunk_part(level, dec, i, scale, cell, foot=1.6, crown_y=None, offset=None):
 
 def impostor(level, model, H, half_w, y0=0.0, views=2):
     """lod3: crossed upright quads, each with its own view of lod0 (drawn later into its reserved rect). Returns
-    the frames the pictures must be taken on."""
+    the frames the pictures must be taken on. A quad is seen from both sides and a view from either is the same
+    picture, so its normals are the crown's outward directions only (from a point a quarter up the frame), none
+    leaning to the side the quad faces: whichever side the sun is on, the tree takes it alike (0.26.1's leaned to
+    +z or +x and took none of a sun behind them)."""
     frames = []
     n, (vw, vh) = IMPOSTORS[model]
     aspect = vw / vh
@@ -1171,7 +1175,7 @@ def impostor(level, model, H, half_w, y0=0.0, views=2):
         centre = np.array([0.0, y0 + fh / 2, 0.0])
         light = lambda P: unit(np.asarray(P) - np.array([0, y0 + fh * 0.45, 0]) + UP * fh * 0.2)
         colour = lambda P: np.ones((len(P), 3))
-        quad(level, centre, r, UP, fw, fh, sp, d, light, colour, lambda P: np.zeros(len(P)), k=0.5)
+        quad(level, centre, r, UP, fw, fh, sp, d, light, colour, lambda P: np.zeros(len(P)), normals=light)
         frames.append({'sprite': sp, 'dir': list(-d), 'right': list(r), 'centre': list(centre), 'width': fw, 'height': fh})
     return frames
 
@@ -2077,7 +2081,9 @@ def atlas_png():
 
 
 def stage_impostors(args):
-    """Pictures of each tree's and bush's own lod0 into the rects its lod3 quads were given."""
+    """Pictures of each tree's and bush's own lod0 into the rects its lod3 quads were given, unlit: the cards' and
+    the bark's colours as they are (their own occlusion is in COLOR_0), for the game lights the quads again. (Taken
+    lit, under the white sky, they carried the crown's occlusion twice and drew 2-5 times too dark, 0.26.1.)"""
     global LAYOUT
     LAYOUT = json.load(open(os.path.join(WORK, 'atlas_layout.json')))
     frames = json.load(open(os.path.join(WORK, 'impostor_frames.json')))
@@ -2091,7 +2097,8 @@ def stage_impostors(args):
             continue
         for fr in frs:
             w, h = LAYOUT[fr['sprite']]['px'][2:]
-            jobs.append({'out': os.path.join(WORK, 'impostors', fr['sprite'] + '.png'), 'size': [w * 2, h * 2], 'meshes': model_meshes(model, 0, apng, cells),
+            meshes = [{**m, 'mat': {**m['mat'], 'unlit': True}} for m in model_meshes(model, 0, apng, cells)]
+            jobs.append({'out': os.path.join(WORK, 'impostors', fr['sprite'] + '.png'), 'size': [w * 2, h * 2], 'meshes': meshes,
                          'view': {'dir': fr['dir'], 'up': [0, 1, 0]}, 'frame': {'centre': fr['centre'], 'width': fr['width'], 'height': fr['height']},
                          'samples': 16, 'always': True})
     path = os.path.join(WORK, 'impostor_jobs.json')

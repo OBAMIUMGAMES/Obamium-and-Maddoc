@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, blockStale, blockKey, reachOf, nearLevel, viewWedge, spanCode, SPAN_STEP, mostWithin,
-  KIND, kindOf, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
+  KIND, kindOf, instanceKind, fadeBand, fadeT, fadeShare, fadeEdges, hasRep, quantSpan, leadPoint, hullAt, hullReach, hullMeetsBox, seatOf, farReach,
   propSolids, propTiers, propFoot, propSeat, propObstacles, propReach, pieceNear,
   byReach, spanLimits, drawSpan, blockSpan, clusterLevel, coarserLevel, sheetMeans, SHEET_FULL } from '../../../src/js/world/propsData.js';
 import { CONFIG } from '../../../src/js/config.js';
+import { sampleChannel } from '../../../src/js/world/heightfield.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -266,6 +267,7 @@ test('a ring that begins far out builds no block near the viewer, and drops the 
 const RULE = { fine: [1.5, 10, 36], near: [6, 60, 240], mid: 220, far: [400, 1700], reach: 120, plantReach: 50, unit: 2 };
 const BAND = [0.2, 3, 60];
 const SPANS = { [KIND.ROCK]: [0.6, 1.1, 2.4, 4.2, 6.6, 9.8, 14], [KIND.TREE]: [4.1, 6.7, 8.1, 11.8, 17.6, 25.6, 41.8, 56.4], [KIND.BARE]: [1.0, 3.9, 6.1, 9.5], [KIND.PLANT]: [2.2, 3.1, 3.9, 5.6] };
+SPANS[KIND.LONE] = SPANS[KIND.TREE];
 
 test('a model is drawn by its kind: rocks, crowned trees, bare trees and plants', () => {
   assert.equal(kindOf({ class: 'rock', crown: 0 }), KIND.ROCK);
@@ -743,4 +745,151 @@ test("the island's crowned trees carry their kit's crown colour, and none is nea
     // (the other crowns come to 0.037 and more; 0.26.0's palms to 0.022)
     assert.ok(lumOf(m.crownRGB) >= 0.03, `${m.name}: ${lumOf(m.crownRGB).toFixed(4)}`);
   }
+});
+
+// ---- the far trees (0.26.2): a far tree is its own picture, lit alike from every side; only closed forest is the sheet ----
+// A crowned tree's far level (lod3) is crossed upright cards, each showing a picture of its near levels from one side.
+// 0.26.1's pictures were taken lit (Blender, a white sky: the crown's occlusion over the cards' own occlusion tint,
+// 2-5 times too dark for the isle trees and the firs), and the cards' normals leaned to the one side each faces (+z,
+// +x): with the sun on the other side they took none of it, and a far tree drew near-black. Beyond the far ring every
+// crowned tree became the horizon's sheet, which draws a tree standing alone (and a palm grove) as a dark pyramid.
+
+/** The mean of max(n . L, 0) over the vertices of `parts`, the sun at elevation `el` and azimuth `az` (radians). */
+function sunShare(parts, el, az) {
+  const L = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+  let sum = 0, n = 0;
+  for (const p of parts) for (let v = 0; v < p.normal.length; v += 3) {
+    sum += Math.max(0, p.normal[v] * L[0] + p.normal[v + 1] * L[1] + p.normal[v + 2] * L[2]);
+    n++;
+  }
+  return sum / n;
+}
+
+test("every flora model's far picture takes the sun alike from every side", () => {
+  let checked = 0;
+  for (const [name, model] of FLORA_KIT()) {
+    // Arrange: its far level's cards
+    const cards = (model.lods[3] || []).filter((p) => p.material === 'card');
+    if (!cards.length) continue;
+    checked++;
+    for (const el of [20, 45, 70]) {
+      // Act: the sun all the way round it
+      const shares = Array.from({ length: 8 }, (_, i) => sunShare(cards, el * Math.PI / 180, i * Math.PI / 4));
+      // Assert: (0.26.1's took none of it from behind: 0.00 at 20 degrees, 0.13 at 45)
+      const lo = Math.min(...shares), hi = Math.max(...shares);
+      assert.ok(lo >= 0.85 * hi, `${name}, the sun ${el} degrees up: ${lo.toFixed(3)} .. ${hi.toFixed(3)}`);
+    }
+  }
+  assert.ok(checked >= 15, String(checked));
+});
+
+test("every flora model's far pictures are as bright as its own cards seen from the side: not darkened a second time", async () => {
+  // Arrange: the foliage atlas as the game loads it
+  const { default: sharp } = await import('sharp');
+  const KIT = (f) => new URL(`../../../assets/world/kits/${f}`, import.meta.url);
+  const atlas = JSON.parse(readFileSync(KIT('foliage.json'), 'utf8'));
+  const { data, info } = await sharp(readFileSync(KIT('foliage.webp'))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  /** The mean colour (linear) of the opaque texels in a sprite's rect (uv). */
+  const pictureMean = ([u0, v0, u1, v1]) => {
+    const x0 = Math.floor(Math.min(u0, u1) * info.width), x1 = Math.ceil(Math.max(u0, u1) * info.width);
+    const y0 = Math.floor(Math.min(v0, v1) * info.height), y1 = Math.ceil(Math.max(v0, v1) * info.height);
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const at = (y * info.width + x) * 4;
+      if (data[at + 3] < 128) continue;
+      for (let ch = 0; ch < 3; ch++) sum[ch] += LIN(data[at + ch] / 255);
+      n++;
+    }
+    return n ? sum.map((v) => v / n) : null;
+  };
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const clusters = Object.entries(atlas.sprites).filter(([k]) => !k.startsWith('imp_')).map(([, sp]) => [sp.rect, pictureMean(sp.rect)]);
+  const clusterAt = (u, v) => (clusters.find(([r]) => u >= r[0] && u <= r[2] && v >= r[1] && v <= r[3]) || [])[1];
+  /** A finest level's cards, picture x tint (linear luminance), each weighted by its area seen edge-on from the side
+   *  (every card counted, none hidden behind another). */
+  const cardsFromSide = (parts) => {
+    let sum = 0, area = 0;
+    for (const p of parts) {
+      if (p.material !== 'card') continue;
+      const P = p.position, I = p.index, C = p.color, UV = p.uv, CS = C.length / (P.length / 3);
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+        const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+        const side = Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[0] * e2[1] - e1[1] * e2[0]) / 2;
+        const picture = clusterAt((UV[a * 2] + UV[b * 2] + UV[c * 2]) / 3, (UV[a * 2 + 1] + UV[b * 2 + 1] + UV[c * 2 + 1]) / 3);
+        if (!picture || !side) continue;
+        sum += side * lum(picture.map((v, ch) => v * LIN((C[a * CS + ch] + C[b * CS + ch] + C[c * CS + ch]) / 765)));
+        area += side;
+      }
+    }
+    return area ? sum / area : null;
+  };
+  let views = 0;
+  for (const [name, model] of FLORA_KIT()) {
+    const own = Object.entries(atlas.sprites).filter(([k]) => k.startsWith(`imp_${name}_`));
+    if (!own.length) continue;
+    const cards = cardsFromSide(model.lods[0]);
+    for (const [sprite, sp] of own) {
+      // Act
+      const picture = lum(pictureMean(sp.rect));
+      views++;
+      // Assert: (a picture shows the bark as well, brighter than the leaves; 0.26.1's came to 0.45 of the cards and less)
+      assert.ok(picture >= 0.8 * cards, `${sprite}: ${picture.toFixed(4)}, its cards from the side ${cards.toFixed(4)}`);
+    }
+  }
+  assert.ok(views >= 30, String(views));
+});
+
+test('a crowned tree is drawn on its own where the canopy is open, or always if its kind stands apart', () => {
+  const sheet = { canopy: 0.6, apart: ['palm_a'] };
+  const tree = { name: 'isle_tree_a', class: 'tree', crown: 4.6 };
+  assert.equal(instanceKind(tree, 0.59, sheet), KIND.LONE, 'open canopy');
+  assert.equal(instanceKind(tree, 0.6, sheet), KIND.TREE, 'closed canopy: the sheet');
+  assert.equal(instanceKind({ ...tree, name: 'palm_a' }, 0.95, sheet), KIND.LONE, 'a palm, even in a grove');
+  assert.equal(instanceKind({ name: 'charred_a', class: 'tree', crown: 0 }, 0, sheet), KIND.BARE, 'no crown: as before');
+  assert.equal(instanceKind({ name: 'boulder_a', class: 'rock', crown: 0 }, 0, sheet), KIND.ROCK);
+  assert.equal(instanceKind({ name: 'fern_a', class: 'plant', crown: 0 }, 0, sheet), KIND.PLANT);
+  assert.equal(instanceKind(tree, 0, null), KIND.TREE, 'without a rule for it, every crowned tree is the sheet');
+});
+
+test('a lone crowned tree keeps its far picture past the far ring, out to its own reach', () => {
+  for (const span of SPANS[KIND.LONE]) {
+    // Act
+    const lone = fadeEdges(span, KIND.LONE, RULE), tree = fadeEdges(span, KIND.TREE, RULE);
+    // Assert: as a tree to the far ring's end; then on in the horizon ring, to where a rock its size would go
+    assert.deepEqual([...lone.subarray(0, 4)], [...tree.subarray(0, 4)], `span ${span}`);
+    const reach = Math.round(Math.min(RULE.far[1], quantSpan(span) * RULE.reach) / RULE.unit) * RULE.unit;
+    assert.equal(lone[4], reach, `span ${span}`);
+    assert.ok(hasRep(lone, 4), `span ${span}: drawn in the horizon ring`);
+    assert.ok(!hasRep(tree, 4), `span ${span}: a tree of the sheet is not`);
+  }
+});
+
+test("the island's lone trees and palms keep their own far picture; its closed forests raise the horizon sheet", () => {
+  // Arrange: every crowned tree on the island, the canopy at its foot, how many crowns touch its own (as the sheet
+  // reaches them: propsData's buildSheet radius)
+  const ISLE = (f) => new URL(`../../../assets/world/matanui/${f}`, import.meta.url);
+  const island = JSON.parse(readFileSync(ISLE('island.json'), 'utf8'));
+  const store = parseProps(new Uint8Array(readFileSync(ISLE('props.bin'))), island.props, island.grid);
+  const reg = island.regions, bytes = new Uint8Array(readFileSync(ISLE('regions.bin')));
+  const grid = { nx: reg.nx, nz: reg.nz, cell: reg.cell, x0: island.grid.x0, z0: island.grid.z0 };
+  const canopy = reg.order.length + reg.extra.indexOf('canopy');
+  const sheet = CONFIG.matanui.props.sheet;
+  const crowned = (q) => kindOf(store.models[store.model(q)]) === KIND.TREE;
+  const radius = (q) => Math.max(store.models[store.model(q)].crown * store.size(q), sheet.cell * 0.72);
+  const tally = { palms: [0, 0], alone: [0, 0], closed: [0, 0] };    // [drawn on their own, of]
+  for (let q = 0; q < store.count; q++) {
+    if (!crowned(q)) continue;
+    const def = store.models[store.model(q)], x = store.x(q), z = store.z(q);
+    let touching = 0;
+    forEachNear(store, x, z, 60, (p) => { if (p !== q && crowned(p) && Math.hypot(store.x(p) - x, store.z(p) - z) < radius(q) + radius(p)) touching++; });
+    // Act
+    const lone = instanceKind(def, sampleChannel(bytes, grid, canopy, x, z), sheet) === KIND.LONE ? 1 : 0;
+    for (const [key, is] of [['palms', def.name.startsWith('palm')], ['alone', touching === 0], ['closed', touching >= 5]]) if (is) { tally[key][0] += lone; tally[key][1]++; }
+  }
+  // Assert: every palm; nearly every tree that touches no other; most of those in closed forest are left to the sheet
+  assert.ok(tally.palms[1] >= 1000 && tally.palms[0] === tally.palms[1], String(tally.palms));
+  assert.ok(tally.alone[1] >= 200 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
+  assert.ok(tally.closed[1] >= 5000 && tally.closed[0] <= 0.25 * tally.closed[1], String(tally.closed));
 });

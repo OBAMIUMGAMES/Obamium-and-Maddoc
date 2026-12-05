@@ -49,6 +49,43 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   scenes of both builds (`perfscenes.cjs --run`; the baseline's in full), then the APK. The in-game route and location
   checks stay as run on 0.26.0: nothing they check reads the rings' colours.
 
+## The palms and far trees drawn black in 0.26.0 and 0.26.1 (stages 7, 14 and 15)
+
+- **Seen:** in the 0.26.1 after pictures both palms' fronds were near-black at every distance in daylight (Ga-Wahi's
+  shore and dunes most of all); far trees (220-400 m, every model) drew near-black from some sides; past 400 m the
+  horizon sheet drew the dunes' palms and every tree standing alone as black pyramids.
+- **Cause 1, the palms' cards (the flora kit, not the game):** `tools/envassets/flora_kit.py` lit a palm's fronds
+  outward from the flat crown's own centre, which turned every drooping frond's normal to the ground; the game lights
+  a card by its normal from either side, so they were lit from below only, and they took the crown's darkest occlusion
+  (dark 0.55, low 0.3) on top. The kit's crown colour, which the horizon sheet draws a crown with, came out as dark
+  (luminance 0.022).
+- **Fixed in cafbb6a:** the fronds lit outward from a point 0.6 crown radii under the crown (`PALM_LIGHT_DROP`), with
+  the other trees' occlusion (`PALM_AO`); the kit rebuilt (only palm_a and palm_b differ in `flora.glb`), their views
+  redrawn in `foliage.webp` (`flora_kit.py impostors --only=palm_a,palm_b`), their crown colour exported again
+  (`island.json`, `regions.bin`). Noon light on the palms' cards 0.084-0.120 -> 0.454-0.472 (the other models' lowest
+  0.251); crown luminance 0.022 -> 0.038. Two regression tests in `tests/unit/world/props.test.mjs`, both watched
+  failing on the old kit.
+- **Cause 2, every tree's far level (lod3, the impostor: two or three crossed upright cards):** (a) the cards'
+  normals leaned to the one side each card faces (+z, +x; blended half way to it): a card is seen and lit from both
+  sides, and with the sun on the other side the tree took none of it (mean max(n.L, 0) 0.00 against 0.53 with the
+  sun 20 degrees up; 0.13 of the best side at 45); (b) its pictures were rendered lit, under Blender's white sky,
+  over cards whose colour already holds their occlusion: the occlusion twice, 2-5 times too dark (isle trees 0.019
+  against their cards' 0.046 from the side). (c) Past 400 m every crowned tree became the sheet, which raises a
+  dark pyramid over a tree whose crown touches no other.
+- **Fixed (this commit, 0.26.2):** (a) the impostor cards' normals are the crown's outward directions only
+  (`impostor()`, `quad(normals=)`): min/max over the sun's azimuth 0.88-1.00; (b) the impostor views rendered unlit
+  (`flora_sprites.py` `"unlit": true`: an emission of the colour, no light), 1.3-2.6 times brighter, equal to the
+  cards' own colour seen from the side (firs 0.051 against 0.050); (c) a crowned tree where the canopy at its foot
+  closes less than 0.6 of the sky, and every palm, is `KIND.LONE` (`propsData.js instanceKind`,
+  `CONFIG.matanui.props.sheet.canopy/apart`): no part of the sheet, it keeps its far picture out to its reach in the
+  horizon ring (a card material there); 97% of the trees touching no other crown, 18% of those touching five or more.
+  `flora.glb`: only the lod3 cards' normals (and windings, which follow them; the cards are two-sided) differ;
+  `foliage.webp`: only the impostor views differ beyond re-encode noise (outside them mean 1.9, max 18 of 255, a
+  plain re-encode 2.0 and 22; alpha identical); the island's data unchanged. Five regression tests, each watched
+  failing on the old kit or code.
+- **Taken again on 0.26.2 (`dist-262`):** the after pictures, the comparison sheets, Horde and VS, the developer
+  map, the memory split and the performance scenes of both builds, then the APK.
+
 ## Day and night (stage 12)
 
 - `src/js/world/daynight.js`: the clock (48 real minutes a day, CONFIG.matanui.daynight), the sun on the equinox

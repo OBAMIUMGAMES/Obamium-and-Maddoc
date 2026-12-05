@@ -94,7 +94,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
-    const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : () => 0;
+    const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : null;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
     props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun, cfg: cfg.props,
       canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });

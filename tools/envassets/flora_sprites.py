@@ -19,9 +19,12 @@ Materials ("mat"):
     {"kind": "atlas", "image": path}                              foliage atlas x COLOR_0, alpha-tested at 0.5
     {"kind": "bark",  "image": path}                              a tiling bark cell (UV repeats) x COLOR_0
     {"kind": "flat",  "rgb": [r,g,b]}                             plain colour (scale bars)
+    any of them with "unlit": true                                its colour as it is, no light on it (an impostor's
+                                                                  view: the game lights the card it is drawn on)
 
 Lighting is flat and even (a white sky of strength 1 and one diffuse bounce), so a sprite carries the albedo and the
-cluster's own occlusion, never a sun: the game lights the cards. A meta file beside each picture (<out>.json) gives the
+cluster's own occlusion, never a sun: the game lights the cards. An unlit material carries no occlusion either: an
+impostor's view is drawn from cards whose colour already holds theirs (COLOR_0), and lit again in the game. A meta file beside each picture (<out>.json) gives the
 camera's axes and metres per pixel, so flora_kit can size and place a card from it.
 """
 import json
@@ -72,8 +75,13 @@ def material(spec):
     for n in list(nt.nodes):
         nt.nodes.remove(n)
     out = nt.nodes.new('ShaderNodeOutputMaterial')
-    diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
-    diff.inputs['Roughness'].default_value = 1.0
+    if spec.get('unlit'):
+        # (an emission of strength 1 under the Standard view: the picture is the colour itself)
+        diff = nt.nodes.new('ShaderNodeEmission')
+        diff.inputs['Strength'].default_value = 1.0
+    else:
+        diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+        diff.inputs['Roughness'].default_value = 1.0
     transp = nt.nodes.new('ShaderNodeBsdfTransparent')
     mix = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(transp.outputs[0], mix.inputs[1])

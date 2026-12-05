@@ -54,7 +54,7 @@
  * the moon (horizon.js), as the ground is; the merged rings are lit on the GPU, per vertex, by the lights of the hour.
  */
 import * as THREE from 'three';
-import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
+import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, farReach,
   byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL } from './propsData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 
@@ -387,7 +387,8 @@ const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4)
  * @param {THREE.Texture} o.surface the island's far-view colour and the canopy's shade (surface.png)
  * @param {number[]} o.sun unit vector toward the light at first (update() is given it as it moves)
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js): the mountains' shadows, wherever the light is
- * @param {(x:number, z:number) => number} o.canopyAt how much of the sky the trees close there (0..1)
+ * @param {?(x:number, z:number) => number} o.canopyAt how much of the sky the trees close there (0..1); null when the
+ *   island's data has no canopy (then none shades, and only the models named in `sheet.apart` stand on their own)
  * @param {number} o.canopyShade how much of the sun the ground under closed canopy loses
  * @param {object} o.cfg CONFIG.matanui.props
  * @param {{atlas:THREE.Texture, barkC:THREE.Texture, barkN:THREE.Texture, bark:object}} [o.flora] the flora kit's
@@ -396,6 +397,7 @@ const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4)
  */
 export function createProps(o) {
   const { world, store, ground, cfg } = o;
+  const canopyAt = o.canopyAt || (() => 0);
   const g = world.grid, materials = world.meta.materials;
   const layerOf = (name) => Math.max(0, materials.findIndex((m) => m.name === name));
   const group = new THREE.Group();
@@ -439,7 +441,8 @@ export function createProps(o) {
   const stoneLayer = stoneNames ? stoneNames.map(layerOf) : cfg.stoneOf.map(layerOf);
   const cellsFor = (m) => Math.ceil(m / store.cell);
   const E = new Float32Array(5);                                    // (scratch: one thing's edges)
-  const edgesOf = (m, s, out = E) => fadeEdges(m.span * s, m.kind, rule, out, m.goneK, m.midK);
+  /** A thing's edges (propsData.js fadeEdges): model m at size s, drawn as `kind` (an instance's: kindAt). */
+  const edgesOf = (m, s, out = E, kind = m.kind) => fadeEdges(m.span * s, kind, rule, out, m.goneK, m.midK);
   // how far out an instance of a level can be wanted: its outer edge, the half band past it, the refresh to spare
   const spare = (e) => e + fadeBand(e, band) / 2 + cfg.refresh;
 
@@ -548,7 +551,18 @@ export function createProps(o) {
     return e[1] > 0 ? spare(e[1]) : 0;
   }));
 
-  const stats = { near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, obstacles: 0, solidCells: 0, solidPending: 0, solidMs: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, ringDrawn: 0, built: 0, buildMs: 0, lead: 0 };
+  // ---- which crowned trees stand on their own (propsData.js instanceKind): each keeps its far level out to its reach
+  // in the horizon ring, and the sheet is raised only over the rest, the closed forest ----
+  const lone = new Uint8Array(store.count);
+  let lonely = 0;
+  for (let p = 0; p < store.count; p++) {
+    const m = models[store.model(p)];
+    if (m && m.kind === KIND.TREE && instanceKind(m.def, o.canopyAt ? o.canopyAt(store.x(p), store.z(p)) : 1, cfg.sheet) === KIND.LONE) { lone[p] = 1; lonely++; }
+  }
+  /** The kind instance p (of model m) is drawn as. */
+  const kindAt = (p, m) => (lone[p] ? KIND.LONE : m.kind);
+
+  const stats = { lone: lonely, near: 0, fine: 0, shadows: 0, refills: 0, solids: 0, obstacles: 0, solidCells: 0, solidPending: 0, solidMs: 0, midBlocks: 0, midTriangles: 0, farBlocks: 0, farTriangles: 0, horizonBlocks: 0, horizonTriangles: 0, ringDrawn: 0, built: 0, buildMs: 0, lead: 0 };
 
   /** The look of instance i: [texture layer, the layer whose mean colour caps a stone (a plant: its hue), shade] for a part of `kind`. */
   const lookOf = (i, kind, barkLayer, out) => {
@@ -617,7 +631,7 @@ export function createProps(o) {
       seen[i] = refillNo;
       const m = models[store.model(i)];
       if (!m) return;
-      const s = store.size(i), d = Math.sqrt(dx * dx + dz * dz), e = edgesOf(m, s);
+      const s = store.size(i), d = Math.sqrt(dx * dx + dz * dz), e = edgesOf(m, s, E, kindAt(i, m));
       if (e[1] <= 0 || d >= spare(e[1]) || (!shadow && see && !see(dx, dz, m.reach * s + cfg.refresh))) return;
       let any = false;
       if (e[0] > 0 && d < spare(e[0])) { put(m.levels[0], 0, i, x + dx, z + dz, s, -1, e[0]); fine++; any = true; }
@@ -671,10 +685,10 @@ export function createProps(o) {
     // (the horizon's level on an instance small enough for it; else, or a model without it, the next finer level)
     const parts = (level === 2 && s <= m.horizonMost ? m.coarse[2] : null) || m.coarse[Math.min(level, 1)] || m.coarse[0];
     if (!parts) return 0;
-    const e = edgesOf(m, s);
+    const e = edgesOf(m, s, E, kindAt(p, m));
     const ein = Math.round(e[rep - 1] / unit), eout = Math.round(e[rep] / unit);
     const x = store.x(p), z = store.z(p), y = seat(p, m, x, z, s), a = store.yaw(p), c = Math.cos(a), sn = Math.sin(a);
-    const under = 1 - o.canopyShade * o.canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
+    const under = 1 - o.canopyShade * canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
     let tris = 0;
     for (const { part, kind, twoSided } of parts) {
       lookOf(p, kind, m.barkLayer, look3);
@@ -744,8 +758,8 @@ export function createProps(o) {
     }
   }
   /**
-   * A ring of merged blocks.
-   * @param {number} rep the representation it draws (2: mid, 3: far, 4: the horizon's rocks)
+   * A ring of merged blocks (with `cardMaterial`, a block's foliage cards are a mesh of their own).
+   * @param {number} rep the representation it draws (2: mid, 3: far, 4: the horizon's rocks and lone trees)
    * @param {number} level which of a model's coarse levels it is made of (0: the kits' third, 1: their fourth, 2: a
    *   rock's horizon level where its instance is small enough, mergeThing)
    * @param {number} B cells along a block's side
@@ -762,7 +776,7 @@ export function createProps(o) {
       const things = [];
       eachIn(bx, bz, B, (p, m, inside) => {
         if (!inside) return;
-        const s = store.size(p), e = edgesOf(m, s);
+        const s = store.size(p), e = edgesOf(m, s, E, kindAt(p, m));
         if (hasRep(e, rep)) things.push({ p, m, s, ein: Math.round(e[rep - 1] / unit) * unit, eout: Math.round(e[rep] / unit) * unit });
       }, 0, rep <= 2);                                               // (a plant is drawn no further than the mid ring)
       things.sort(byReach);
@@ -829,7 +843,8 @@ export function createProps(o) {
    * The horizon's sheet over block (bx, bz): a grid of `sheet.cell` m; a point under a crown is raised to it (the
    * highest that covers it, domed: full height at its middle, `sheet.edge` of it at its rim), a point under none
    * stays on the ground, and only the squares that touch a crown are drawn. Trees of the cells around the block
-   * count too, so that neighbouring sheets meet. It is drawn from far[0] to far[1], by each point's own distance.
+   * count too, so that neighbouring sheets meet; a lone tree does not (it is drawn by itself, kindAt). It is drawn
+   * from far[0] to far[1], by each point's own distance.
    */
   function buildSheet(bx, bz, B, buf, unit) {
     const SC = cfg.sheet.cell, n = Math.round(B * store.cell / SC), w = n + 3;             // (one point more all round: for the slopes at the edge)
@@ -837,7 +852,7 @@ export function createProps(o) {
     const top = new Float32Array(w * w).fill(-Infinity), tone = new Float32Array(w * w * 3);
     let any = false;
     eachIn(bx, bz, B, (p, m) => {
-      if (!m.crown) return;
+      if (!m.crown || lone[p]) return;
       const s = store.size(p), x = store.x(p), z = store.z(p), R = Math.max(m.crownR * s, SC * 0.72), T = m.top * s;
       const a0 = Math.max(-1, Math.ceil((x - R - x0) / SC)), a1 = Math.min(n + 1, Math.floor((x + R - x0) / SC));
       const b0 = Math.max(-1, Math.ceil((z - R - z0) / SC)), b1 = Math.min(n + 1, Math.floor((z + R - z0) / SC));
@@ -895,8 +910,10 @@ export function createProps(o) {
   // (it begins where the first fourth level can begin: a rock's, as soon as its middle level ends, with midFaces)
   const farInner = cfg.midFaces ? Math.min(cfg.mid, cfg.detail.near[1]) : cfg.mid;
   const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
-  // (the sheet is seen from under its edge too; the horizon's rocks share its blocks)
-  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false), F.unit * 4, farTo, true);
+  // (the sheet is seen from under its edge too; the horizon's rocks and lone trees share its blocks, the trees' far
+  // pictures as cards)
+  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false), F.unit * 4, farTo, true,
+    ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, true));
   const rings = [mid, far, horizon];
 
   // ---- each block draws only the run of its things that can show from where the viewer stands ----
@@ -1012,7 +1029,7 @@ export function createProps(o) {
       refill(eye.x, eye.z, viewWedge(dx, dz, last.half, cfg.always + cfg.refresh));
     },
     /** A thing's edges (propsData.js fadeEdges), for checks. */
-    edgesOf(p, out = new Float32Array(5)) { const m = models[store.model(p)]; return m ? edgesOf(m, store.size(p), out) : out.fill(0); },
+    edgesOf(p, out = new Float32Array(5)) { const m = models[store.model(p)]; return m ? edgesOf(m, store.size(p), out, kindAt(p, m)) : out.fill(0); },
     /**
      * For checks: which of its representations thing p has ready to draw now - bit r set when representation r
      * is: in its level's instanced mesh since the last refill (0, 1), or its ring's block is built (2, 3, 4).

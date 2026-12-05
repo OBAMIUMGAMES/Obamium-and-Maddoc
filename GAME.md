@@ -117,11 +117,27 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: PALMS AND FAR TREES LIT, NOT BLACK (0.26.2):** 0.26.0 and 0.26.1 drew both palms' fronds
+  near-black in daylight at every distance, far trees (220-400 m) near-black from some sides, and past 400 m the
+  horizon sheet drew the dunes' palms and every tree standing alone as black pyramids. Three causes, all fixed with
+  regression tests watched failing first:
+  - the palms' fronds were lit outward from the flat crown's centre, which turned the drooping fronds' normals to the
+    ground, with the crown's darkest occlusion; they are now lit as an umbrella, from a point under the crown, with
+    the other trees' occlusion, and their crown colour exported again (`tools/envassets/flora_kit.py`);
+  - every tree's far picture (its impostor: crossed upright cards) had normals leaning to the side each card faces,
+    so with the sun behind it the tree took no sun at all, and its pictures were rendered lit over leaves whose
+    colour already held their occlusion (two to five times too dark). The cards' normals are now the crown's outward
+    directions, alike from every side, and the pictures are rendered unlit (`flora_kit.py`, `flora_sprites.py`);
+  - a tree whose crown stands in the open (the canopy at its foot closes less than 0.6 of the sky) and every palm
+    is no longer part of the horizon sheet: it keeps its own far picture out to its reach, as a rock does
+    (`instanceKind` in `src/js/world/propsData.js`, `CONFIG.matanui.props.sheet.canopy/apart`).
+  The overhaul's pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken again on
+  this build.
 - **MATA NUI: FAR ROCKS IN THEIR OWN COLOUR (0.26.1):** 0.26.0 drew every scanned rock past its near levels of
   detail (the mid, far and horizon rings) white: the rings take a rock's colour from its detail cell's mean, which
   the rock sheet keeps as bytes and which was read as a fraction. Each sheet's means are now read in their own units
-  (`sheetMeans` in `src/js/world/propsData.js`, with regression tests); nothing else changed. The overhaul's
-  pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken again on this build.
+  (`sheetMeans` in `src/js/world/propsData.js`, with regression tests); nothing else changed. (The overhaul's
+  pictures and measurements were taken on this build first, and again on 0.26.2.)
 - **MATA NUI: THE ENVIRONMENT OVERHAUL (0.26.0):** the whole island dressed again from CC0 photographed and scanned
   sources, on the same geography. The coastline, heights, rivers, villages, landmarks, fighters, combat, both HUDs and
   every traversal move are unchanged.

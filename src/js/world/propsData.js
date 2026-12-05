@@ -287,14 +287,33 @@ export const quantSpan = (span) => spanCode(span) * SPAN_STEP;
 // the camera, handed over by a dithered crossfade at each edge (no gap, no double drawing):
 //   0 its finest level, as a GPU instance;          1 its middle level, as an instance;
 //   2 its masses, merged into the mid ring;          3 its far level, merged into the far ring;
-//   4 a rock's far level, merged into the horizon ring (a crowned tree's place out there is the horizon's sheet).
-// A thing of span s is drawn as far as `reach` m per metre of s (a plant `plantReach`); a crowned tree to far[0],
-// where the sheet takes over. Every edge is kept to `unit` m, the same number on both sides of it.
+//   4 a rock's far level, or a lone crowned tree's, merged into the horizon ring (a crowned tree of closed forest
+//     has its place out there in the horizon's sheet).
+// A thing of span s is drawn as far as `reach` m per metre of s (a plant `plantReach`); a crowned tree of closed
+// forest to far[0], where the sheet takes over. Every edge is kept to `unit` m, the same number on both sides of it.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** What kind of drawing a model gets: by its class and whether it has a crown (props.models in island.json). */
-export const KIND = { ROCK: 0, TREE: 1, BARE: 2, PLANT: 3 };
+/**
+ * What kind of drawing a thing gets. A model's (kindOf: props.models in island.json) is by its class and whether it
+ * has a crown; an instance of a crowned tree may be LONE instead (instanceKind): one the horizon's sheet would draw as
+ * a lone dark pyramid, kept as its own far picture out to its reach as a rock is.
+ */
+export const KIND = { ROCK: 0, TREE: 1, BARE: 2, PLANT: 3, LONE: 4 };
 export const kindOf = (def) => (def.class === 'plant' ? KIND.PLANT : def.class === 'rock' ? KIND.ROCK : def.crown > 0 ? KIND.TREE : KIND.BARE);
+/**
+ * An instance's kind: a crowned tree is LONE where the canopy at its foot closes less of the sky than `sheet.canopy`
+ * (its crown stands in the open: the sheet would raise a lone pyramid there), or always when its model is named in
+ * `sheet.apart` (a palm: a slim trunk under a small high crown, which a mound from the ground up misdraws even in a
+ * grove); anything else its model's kind.
+ * @param {{name:string, class:string, crown:number}} def the model (props.models in island.json)
+ * @param {number} canopy how much of the sky the trees close at its foot, 0..1 (regions.bin 'canopy')
+ * @param {{canopy?:number, apart?:string[]}} [sheet] CONFIG.matanui.props.sheet; without it every crowned tree is the sheet's
+ */
+export function instanceKind(def, canopy, sheet) {
+  const kind = kindOf(def);
+  if (kind !== KIND.TREE || !sheet) return kind;
+  return canopy < (sheet.canopy ?? 0) || (sheet.apart || []).includes(def.name) ? KIND.LONE : kind;
+}
 
 /** The width of the crossfade at an edge `e` m out: `band` = [fraction of e, at least, at most] m. */
 export const fadeBand = (e, band) => Math.min(band[2], Math.max(band[1], e * band[0]));
@@ -337,7 +356,7 @@ export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = r
   const far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
   // where it is gone, and the last representation it has
   const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * reach;
-  const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK ? 4 : 3;
+  const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK || kind === KIND.LONE ? 4 : 3;
   const nominal = [F, N, mid, far, horizon];
   for (let r = 0; r < 5; r++) out[r] = q(Math.min(nominal[Math.min(r, last)], gone));
   return out;

@@ -905,9 +905,14 @@ export const CONFIG = {
     // finest level (`fine`) and at its middle one (`near`); only what the camera can face is filled in (its view and
     // `wedge` degrees to either side, and everything within `always` m), again when it has moved `refresh` m or
     // turned out of that. Beyond, merged blocks of `block` cells a side: the kits' third level to `mid` m, their
-    // fourth to `far[0]` m; from there to `far[1]` m no tree by itself but one `sheet` a block over its trees (a
-    // grid of `cell` m raised to the crowns: `edge` of a tree's height at its crown's rim; the points `jitter` of
-    // a cell off the grid; `skirt`: how dark the sheet is where it comes down to the ground). Blocks are kept
+    // fourth to `far[0]` m; from there to `far[1]` m no tree of closed forest by itself but one `sheet` a block over
+    // those trees (a grid of `cell` m raised to the crowns: `edge` of a tree's height at its crown's rim; the points
+    // `jitter` of a cell off the grid; `skirt`: how dark the sheet is where it comes down to the ground). A crowned
+    // tree where the canopy at its foot closes less than `canopy` of the sky (regions.bin), or of a model named in
+    // `apart` (palms: a slim trunk, a small high crown), is no part of the sheet: it keeps its fourth level out to
+    // its `reach`, as a rock does (propsData.js instanceKind; the sheet drew such a tree as a dark pyramid, 0.26.1:
+    // 97% of the trees whose crowns touch no other stand under less than 0.6, 18% of those touching five or more).
+    // Blocks are kept
     // until `keep` x their ring's reach away; a thing is drawn as far as `reach` m per metre of span (a plant
     // `fade.plantReach`); lit once, as the scene's lights would light them where they stand, times `farLight`
     // [sky and ground, sun]. `fade`: every change of level is a dithered crossfade by the thing's own distance
@@ -928,7 +933,7 @@ export const CONFIG = {
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
       // sent that is not seen, for a draw call more each
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: ['palm_a', 'palm_b'] }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
       // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
       // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
       // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
