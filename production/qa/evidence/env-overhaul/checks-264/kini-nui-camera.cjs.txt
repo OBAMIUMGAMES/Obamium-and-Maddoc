@@ -1,0 +1,202 @@
+// MATA NUI - every fighter's moves and cinematic ultimate, on the island and under it, in the built game
+// (headless Chromium, the game's own harness; no gameplay session). For each fighter at each place:
+//
+//   moves      punch, kick, grab, jump, dodge, special (and Toaku's ENERGY OVERFLOW) against Bohrok that stand
+//              still: what the fighter did, what the enemies lost, how far they were knocked
+//   ultimate   the cinematic ultimate from its start to its end, sampled every few frames: whether the camera
+//              was under the ground, in rock, in something built or over a cave's roof
+//   after      what the island is afterwards against what it was before: the mode, what is drawn, the lights,
+//              the fog, the solid things and floors of the ground rules, the scene's own objects
+//
+//   node tools/matanui/combatcheck.cjs [--fighters=toaku,tahu,dreadnought] [--places=beach,temple,plaza,tunnel] [--size=480x270] [--shots=dir]
+//
+// Observations, one block per run; a line beginning PROBLEM where something is wrong. Exit 1 if any.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+
+(async () => {
+  const flags = {};
+  for (const a of process.argv.slice(2)) { const m = /^--(\w+)(?:=(.*))?$/.exec(a); if (m) flags[m[1]] = m[2] === undefined ? true : m[2]; }
+  const fighters = (flags.fighters || 'toaku,tahu,dreadnought').split(',');
+  const places = (flags.places || 'beach,temple,plaza,tunnel').split(',');
+  const [w, h] = (flags.size || '480x270').split('x').map(Number);
+  if (flags.shots) fs.mkdirSync(flags.shots, { recursive: true });
+  const dist = process.env.DIST; const shotDir = process.env.SHOTS;
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  page.on('pageerror', (e) => errors.push('pageerror: ' + String(e.stack || e).slice(0, 600)));
+  await page.goto('file://' + dist + '/index.html');
+  await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
+  let problems = 0;
+  const problem = (text) => { problems++; console.log('PROBLEM ' + text); };
+
+  for (const fighter of fighters) {
+    for (const place of places) {
+      const entered = await page.evaluate(async (f) => { const g = window.__game; g.manual = true; return g.enterWorld(f, 'ta_beach'); }, fighter);
+      if (!entered) { problem(`${fighter}: the island could not be entered`); continue; }
+      const seen = errors.length;
+      const r = await page.evaluate(async ({ place }) => {
+        const g = window.__game, G = g.G, map = G.map, meta = map.world.meta, ground = map.ground, p = G.player;
+        const site = (id) => meta.structures.sites.find((q) => q.id === id);
+        const onu = site('onu_koro'), gate = site('onu_gate'), kini = site('kini_nui');
+        const at = {
+          beach: () => null,                                                             // where the island is entered: open sand
+          temple: () => ({ x: kini.at[0], z: kini.at[1], y: 80, facing: 0 }),            // on Kini-Nui's platform, between its pillars
+          plaza: () => ({ x: onu.at[0] + 2, z: onu.at[1] + 14, y: onu.floor + 0.1, facing: 1.2 }),
+          tunnel: () => ({ x: gate.at[0] - 60, z: gate.at[1], y: onu.floor + 0.1, facing: -Math.PI / 2 }),
+        }[place]();
+        if (at) g.travel(at);
+        for (let i = 0; i < 12; i++) g.step(10);
+        const out = { place, start: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], cave: (ground.caveAt(p.pos.x, p.pos.z, p.pos.y) || {}).id || null, moves: {}, notes: [], diag: [] };
+        window.__which = (c) => {
+          const cam = g.camera.position, hits = [];
+          for (const o of ground.obstacles) {
+            if (!o || o.y0 > cam.y || o.top <= cam.y) continue;
+            let inside = false;
+            if (o.shape === 'circle') inside = Math.hypot(cam.x - o.x, cam.z - o.z) < o.r;
+            else if (o.shape === 'poly') { const n = o.px.length; for (let i = 0, j = n - 1; i < n; j = i++) { if (((o.pz[i] > cam.z) !== (o.pz[j] > cam.z)) && (cam.x < (o.px[j] - o.px[i]) * (cam.z - o.pz[i]) / (o.pz[j] - o.pz[i]) + o.px[i])) inside = !inside; } }
+            else { const dx = cam.x - o.x, dz = cam.z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos; inside = Math.abs(lx) < o.hx && Math.abs(lz) < o.hz; }
+            if (!inside) continue;
+            const deck = ground.decks.find((d) => d.id && /:top$/.test(d.id) && Math.abs(d.x - o.x) < 0.01 && Math.abs(d.z - o.z) < 0.01);
+            // (a site's solid as laid out: a poly's corners, whose mean is where the ground puts it; a disc or a box at its x, z)
+            const at = (q) => q.shape === 'poly' ? [q.points.reduce((a, v) => a + v[0], 0) / q.points.length, q.points.reduce((a, v) => a + v[1], 0) / q.points.length] : [q.x, q.z];
+            let site = null, which = -1;
+            for (const st of meta.structures.sites) { const i = (st.obstacles || []).findIndex((q) => q.shape === o.shape && Math.abs(at(q)[0] - o.x) < 0.01 && Math.abs(at(q)[1] - o.z) < 0.01 && Math.abs(q.top - o.top) < 0.01); if (i >= 0) { site = st; which = i; break; } }
+            hits.push({ index: o.index, shape: o.shape, at: [+o.x.toFixed(2), +o.z.toFixed(2)], y0: +o.y0.toFixed(2), top: +o.top.toFixed(2), size: o.shape === 'circle' ? { r: o.r } : o.shape === 'box' ? { hx: o.hx, hz: o.hz } : { reach: +o.reach.toFixed(2), corners: o.px.length }, from: deck ? 'route block ' + deck.id : site ? `site ${site.id}, its solid ${which}` : 'not a site or route block (a prop?)' });
+          }
+          const THREE = g.THREE, rc = new THREE.Raycaster(), meshes = [];
+          rc.camera = g.camera; g.scene.traverseVisible((m) => { if (m.isMesh) meshes.push(m); });
+          rc.set(new THREE.Vector3(cam.x, cam.y, cam.z), new THREE.Vector3(0, -1, 0)); rc.far = 40;
+          const b = rc.intersectObjects(meshes, false)[0];
+          const drawnBelow = b ? { y: +b.point.y.toFixed(2), what: (b.object.parent && b.object.parent.name ? b.object.parent.name + ' / ' : '') + (b.object.name || b.object.type), facingUp: b.face ? +b.face.normal.clone().transformDirection(b.object.matrixWorld).y.toFixed(2) : null, cameraAbove: +(cam.y - b.point.y).toFixed(2) } : null;
+          return { what: c, camera: [+cam.x.toFixed(2), +cam.y.toFixed(2), +cam.z.toFixed(2)], player: [+p.pos.x.toFixed(2), +p.pos.y.toFixed(2), +p.pos.z.toFixed(2)], terrain: +ground.terrain(cam.x, cam.z).toFixed(2), hits, drawnBelow };
+        };
+
+        // ---- what the island is ----
+        const snap = () => ({
+          mode: G.mode, mapDrawn: map.group.visible, ground: map.tiles.group.visible, water: map.water.group.visible, sky: map.atmosphere.sky.visible,
+          sceneObjects: g.scene.children.length, fogFar: Math.round(map.atmosphere.fog.far), sun: +map.atmosphere.sun.intensity.toFixed(3), ambient: +map.atmosphere.hemi.intensity.toFixed(3),
+          dark: +map.atmosphere.dark.toFixed(2), solids: ground.obstacles.length, floors: ground.decks.length, sitesDrawn: map.structures.stats.drawn, siteTriangles: map.structures.stats.triangles,
+          alive: p.alive, where: [Math.round(p.pos.x), Math.round(p.pos.z)],
+        });
+        // ---- where the camera is: null when it is in the open, else what it is in ----
+        const camIn = () => {
+          if (g.ultimates.view && g.ultimates.view()) return null;                       // (a scene of its own: the planet)
+          const c = g.camera.position, k = ground.caveAt(c.x, c.z, p.pos.y + 0.3) || ground.caveAt(c.x, c.z, c.y - 0.5);
+          const inCave = !!ground.caveAt(p.pos.x, p.pos.z, p.pos.y);
+          if (k) { const top = ground.height(c.x, c.z, p.pos.y + 0.3); return c.y > top + k.roof ? 'over the cave roof' : c.y < top + 0.05 ? 'under the cave floor' : null; }
+          if (inCave) return ground.terrain(c.x, c.z) > c.y ? 'in rock' : null;
+          if (c.y < ground.terrain(c.x, c.z) + 0.05) return 'under the ground';
+          return ground.obstacleTop(c.x, c.z, c.y) > c.y ? 'in something built' : null;
+        };
+
+        // ---- enemies that stand still, before him ----
+        const put = (kind, a, d) => {
+          g.spawnBohrok(kind);
+          const e = G.enemies[G.enemies.length - 1];
+          if (!e) return null;
+          const ang = p.facing + a, x = p.pos.x + Math.sin(ang) * d, z = p.pos.z + Math.cos(ang) * d, y = map.groundHeight(x, z, p.pos.y);
+          e.pos.set(x, y, z); e.groundY = y; e.spawnY = y; e.facing = Math.atan2(p.pos.x - x, p.pos.z - z);
+          e.passive = true; e.targetable = true; if (e.setState) e.setState('idle'); e.sync();
+          return e;
+        };
+        const hpOf = (e) => (e.health ?? e.hp ?? 0);
+        const fresh = () => { for (const e of G.enemies) { e.alive = false; e.removed = true; if (e.root && e.root.parent) e.root.parent.remove(e.root); } G.enemies.length = 0; return [put('lehvak', 0, 3.2), put('tahnok', 0.5, 4.4), put('gahlok', -0.5, 4.4)].filter(Boolean); };
+        const clip = {};
+        const run = (frames, inp) => { g.step(1, inp); for (let i = 1; i < frames; i += 6) { g.step(6); const c = camIn(); if (c) clip[c] = (clip[c] || 0) + 1; } };
+        const move = (name, inp, frames, prep) => {
+          const es = fresh();
+          if (prep) prep();
+          const hp0 = es.map(hpOf), at0 = es.map((e) => [e.pos.x, e.pos.z]), y0 = p.pos.y, states = new Set();
+          let top = 0, far = 0;
+          g.step(1, inp);
+          for (let i = 1; i < frames; i += 3) {
+            g.step(3, inp.punchHeld ? { punchHeld: i < 12 } : {});
+            states.add(p.state); top = Math.max(top, p.pos.y - y0);
+            es.forEach((e, k) => { far = Math.max(far, Math.hypot(e.pos.x - at0[k][0], e.pos.z - at0[k][1])); });
+            const c = camIn(); if (c) clip[c] = (clip[c] || 0) + 1;
+          }
+          const lost = es.reduce((s, e, k) => s + Math.max(0, hp0[k] - Math.max(0, hpOf(e))), 0);
+          out.moves[name] = { states: [...states].slice(0, 6).join('>'), enemiesLost: Math.round(lost), knocked: +far.toFixed(1), rose: +top.toFixed(2), ok: Number.isFinite(p.pos.x + p.pos.y + p.pos.z) };
+          for (let i = 0; i < 4; i++) g.step(10);
+        };
+        const before = snap();
+        const cfg = p.cfg;
+        move('punch', { punch: true }, 45);
+        move('punch x3', { punch: true }, 30, () => { g.step(1, { punch: true }); g.step(14); g.step(1, { punch: true }); g.step(14); });
+        move('kick', { kick: true }, 70);
+        move('grab', { grab: true }, 190);
+        move('jump', { jump: true }, 80);
+        move('dodge', { dodge: true, moveX: 1 }, 60);
+        if (p.overflow !== undefined) move('energy overflow', { overflow: true }, 200, () => { p.overflow = cfg.overflow.max; });
+        const meterMax = cfg.special ? cfg.special.meterMax : cfg.rage ? cfg.rage.max : 0;
+        // ---- the special: for Super Tahu it is his cinematic ultimate; Toaku has one of his own ----
+        const cinematic = async (name, start) => {
+          const es = fresh();
+          const hp0 = es.map(hpOf);
+          start();
+          let frames = 0, ran = false, shots = 0, views = 0;
+          const bad = {};
+          while (frames < 60 * 70) {
+            g.step(4); frames += 4;
+            const on = g.ultimates.running;
+            if (on) { ran = true; shots++; if (g.ultimates.view && g.ultimates.view()) views++; const c = camIn(); if (c) { bad[c] = (bad[c] || 0) + 1; out.diag.push({ frame: frames, ...window.__which(c) }); if (out.diag.length <= 6) { g.renderOnly(); out.diag[out.diag.length - 1].jpg = document.getElementById('game').toDataURL('image/jpeg', 0.85); } } }
+            if (ran && !on) break;
+            if (!ran && frames > 240) break;
+          }
+          const lost = es.reduce((s, e, k) => s + Math.max(0, hp0[k] - Math.max(0, hpOf(e))), 0);
+          out.moves[name] = { cinematic: ran, seconds: +(frames / 60).toFixed(1), samples: shots, inItsOwnScene: views, cameraIn: bad, enemiesLost: Math.round(lost), modeAfter: G.mode, state: p.state };
+          return ran;
+        };
+        if (cfg.galaxy) {
+          move('special', { special: true }, 240, () => { p.meter = meterMax; });
+          await cinematic('ultimate', () => { p.ultCharge = cfg.galaxy.max; g.step(1, { ultimate: true }); });
+        } else if (cfg.special && cfg.special.ultimate) {
+          await cinematic('ultimate (special)', () => { p.meter = meterMax; g.step(1, { special: true }); });
+        } else {
+          move('special', { special: true }, 300, () => { p.meter = meterMax; });
+        }
+        out.camera = clip;
+        // ---- afterwards ----
+        const modeAfter = G.mode;
+        if (G.mode === 'playing') { for (const e of G.enemies) { e.alive = false; e.removed = true; if (e.root && e.root.parent) e.root.parent.remove(e.root); } G.enemies.length = 0; for (let i = 0; i < 40; i++) g.step(10); }
+        out.before = before; out.after = snap(); out.modeAfter = modeAfter;
+        out.end = [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)];
+        out.standing = Math.abs(p.pos.y - ground.height(p.pos.x, p.pos.z, p.pos.y)) < 0.4;
+        return out;
+      }, { place });
+      // ---- the verdict ----
+      console.log(`== ${fighter} at ${place}: starts ${JSON.stringify(r.start)}${r.cave ? ' in ' + r.cave : ''}`);
+      for (const [name, m] of Object.entries(r.moves)) console.log(`   ${name.padEnd(18)} ${JSON.stringify(m)}`);
+      let shotN = 0;
+      for (const d of r.diag) { if (d.jpg) { shotN++; const f = path.join(shotDir, `${fighter}-${place}-${String(shotN).padStart(2, '0')}-f${d.frame}.jpg`); fs.writeFileSync(f, Buffer.from(d.jpg.split(',')[1], 'base64')); d.picture = path.basename(f); delete d.jpg; } console.log('   DIAG ' + JSON.stringify(d)); }
+      console.log(`   camera during the moves: ${Object.keys(r.camera).length ? JSON.stringify(r.camera) : 'never in anything'}`);
+      const diff = Object.keys(r.before).filter((k) => JSON.stringify(r.before[k]) !== JSON.stringify(r.after[k]) && k !== 'where');
+      console.log(`   the island afterwards: ${diff.length ? diff.map((k) => `${k} ${JSON.stringify(r.before[k])} -> ${JSON.stringify(r.after[k])}`).join('; ') : 'as it was'}; he ends at ${JSON.stringify(r.end)}, ${r.standing ? 'standing on the ground' : 'NOT on the ground'}`);
+      const tag = `${fighter} at ${place}`;
+      for (const [name, m] of Object.entries(r.moves)) {
+        if (m.ok === false) problem(`${tag}: ${name} left him at a place that is no number`);
+        if (m.cameraIn && Object.keys(m.cameraIn).length) problem(`${tag}: ${name}: the camera was ${JSON.stringify(m.cameraIn)} of ${m.samples} samples`);
+        if (name.startsWith('ultimate') && !m.cinematic) problem(`${tag}: ${name} did not start`);
+      }
+      if (Object.keys(r.camera).length) problem(`${tag}: in the moves the camera was ${JSON.stringify(r.camera)}`);
+      if (r.moves.punch && r.moves.punch.enemiesLost <= 0) problem(`${tag}: a punch took nothing from an enemy 3.2 m before him`);
+      // (`solids` grows as trees come into reach, and under the ground the ambient light is the lamps' at the place he ends: reported, not judged)
+      // (an ultimate that ends the session by design - Super Tahu's destroys the planet and shows his victory - is said, not judged:
+      // the next entry into the island is the proof that nothing of it was lost, and every run here begins with one)
+      const ended = r.modeAfter === 'over';
+      if (ended) console.log('   his ultimate ended the session (the victory screen): the island is entered afresh by the next run');
+      for (const k of ended ? ['mapDrawn', 'floors', 'alive'] : ['mode', 'mapDrawn', 'ground', 'water', 'sky', 'floors', 'alive', 'sceneObjects']) if (JSON.stringify(r.before[k]) !== JSON.stringify(r.after[k])) problem(`${tag}: afterwards ${k} is ${JSON.stringify(r.after[k])}, was ${JSON.stringify(r.before[k])}`);
+      for (const k of r.cave ? ['fogFar', 'sun', 'dark'] : ['fogFar', 'sun', 'ambient', 'dark']) if (Math.abs(r.before[k] - r.after[k]) > Math.max(0.06, Math.abs(r.before[k]) * 0.06)) problem(`${tag}: afterwards ${k} is ${r.after[k]}, was ${r.before[k]}`);
+      if (!r.standing) problem(`${tag}: he does not end on the ground`);
+      for (const e of errors.slice(seen)) problem(`${tag}: ${e}`);
+      if (flags.shots) await page.screenshot({ path: path.join(flags.shots, `${fighter}-${place}-after.jpg`), type: 'jpeg', quality: 85, timeout: 240000 }).catch((e) => console.log('   (no picture: ' + String(e).slice(0, 80) + ')'));
+    }
+  }
+  console.log(problems ? `${problems} problem(s)` : 'no problems');
+  await browser.close();
+  process.exit(problems ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

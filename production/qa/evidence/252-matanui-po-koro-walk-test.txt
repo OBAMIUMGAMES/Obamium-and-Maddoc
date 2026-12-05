@@ -1,0 +1,126 @@
+MATA NUI - Po-Koro walk test (tools/matanui/koroshots.cjs --site=po_koro --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle toward the gap in the ring, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; a long stand is shown every 5 s.
+
+
+== from the road through the gap in the ring of rock to the middle ==
+t   0.0 s   out  160.0   side    0.0   y  36.05   terrain  36.05   fluid None   health 400
+t   0.5 s   out  157.4   side    0.0   y  36.39   terrain  36.39   fluid None   health 400
+t   1.0 s   out  154.3   side    0.0   y  36.81   terrain  36.81   fluid None   health 400
+t   1.5 s   out  151.2   side    0.0   y  37.27   terrain  37.27   fluid None   health 400
+t   2.0 s   out  148.1   side    0.0   y  37.73   terrain  37.73   fluid None   health 400
+t   2.5 s   out  145.0   side    0.0   y  38.19   terrain  38.19   fluid None   health 400
+t   3.0 s   out  141.9   side    0.0   y  38.64   terrain  38.64   fluid None   health 400
+t   3.5 s   out  138.8   side    0.0   y  39.09   terrain  39.09   fluid None   health 400
+t   4.0 s   out  135.7   side    0.0   y  39.52   terrain  39.52   fluid None   health 400
+t   4.5 s   out  132.6   side    0.0   y  39.90   terrain  39.90   fluid None   health 400
+t   5.0 s   out  129.5   side    0.0   y  40.21   terrain  40.21   fluid None   health 400
+t   5.5 s   out  126.4   side    0.0   y  40.41   terrain  40.41   fluid None   health 400
+t   6.0 s   out  123.3   side    0.0   y  40.51   terrain  40.51   fluid None   health 400
+t   6.5 s   out  120.2   side    0.0   y  40.52   terrain  40.52   fluid None   health 400
+t   7.0 s   out  117.1   side    0.0   y  40.52   terrain  40.52   fluid None   health 400
+t   7.5 s   out  114.0   side    0.0   y  40.51   terrain  40.51   fluid None   health 400
+t   8.0 s   out  110.9   side    0.0   y  40.52   terrain  40.52   fluid None   health 400
+t   8.5 s   out  107.8   side    0.0   y  40.53   terrain  40.53   fluid None   health 400
+t   9.0 s   out  104.7   side    0.0   y  40.56   terrain  40.56   fluid None   health 400
+t   9.5 s   out  101.6   side    0.0   y  40.61   terrain  40.61   fluid None   health 400
+t  10.0 s   out   98.5   side    0.0   y  40.66   terrain  40.66   fluid None   health 400
+t  10.5 s   out   95.4   side    0.0   y  40.71   terrain  40.71   fluid None   health 400
+t  11.0 s   out   92.3   side    0.0   y  40.76   terrain  40.76   fluid None   health 400
+t  11.5 s   out   89.2   side    0.0   y  40.79   terrain  40.79   fluid None   health 400
+t  12.0 s   out   86.1   side    0.0   y  40.81   terrain  40.81   fluid None   health 400
+t  12.5 s   out   83.0   side    0.0   y  40.83   terrain  40.83   fluid None   health 400
+t  13.0 s   out   79.9   side    0.0   y  40.81   terrain  40.81   fluid None   health 400
+t  13.5 s   out   76.8   side    0.0   y  40.80   terrain  40.80   fluid None   health 400
+t  14.0 s   out   73.7   side    0.0   y  40.76   terrain  40.76   fluid None   health 400
+t  14.5 s   out   70.6   side    0.0   y  40.76   terrain  40.76   fluid None   health 400
+t  15.0 s   out   67.5   side    0.0   y  40.74   terrain  40.74   fluid None   health 400
+t  15.5 s   out   64.4   side    0.0   y  40.77   terrain  40.77   fluid None   health 400
+t  16.0 s   out   61.3   side    0.0   y  40.79   terrain  40.79   fluid None   health 400
+t  16.5 s   out   58.2   side    0.0   y  40.82   terrain  40.82   fluid None   health 400
+t  17.0 s   out   55.1   side    0.0   y  40.84   terrain  40.84   fluid None   health 400
+t  17.5 s   out   52.0   side    0.0   y  40.88   terrain  40.88   fluid None   health 400
+t  18.0 s   out   48.9   side    0.0   y  40.91   terrain  40.91   fluid None   health 400
+t  18.5 s   out   45.8   side    0.0   y  40.93   terrain  40.93   fluid None   health 400
+t  19.0 s   out   42.7   side    0.0   y  40.92   terrain  40.92   fluid None   health 400
+t  19.5 s   out   39.6   side    0.0   y  40.92   terrain  40.92   fluid None   health 400
+t  20.0 s   out   36.5   side    0.0   y  40.90   terrain  40.90   fluid None   health 400
+t  20.5 s   out   33.4   side    0.0   y  40.90   terrain  40.90   fluid None   health 400
+t  21.0 s   out   30.3   side    0.0   y  40.91   terrain  40.91   fluid None   health 400
+t  21.5 s   out   27.2   side    0.0   y  40.96   terrain  40.96   fluid None   health 400
+t  22.0 s   out   24.1   side    0.0   y  41.03   terrain  41.03   fluid None   health 400
+t  22.5 s   out   21.0   side    0.0   y  41.11   terrain  41.11   fluid None   health 400
+t  23.0 s   out   17.9   side    0.0   y  41.17   terrain  41.17   fluid None   health 400
+t  23.5 s   out   14.8   side    0.0   y  41.22   terrain  41.22   fluid None   health 400
+t  24.0 s   out   11.7   side    0.0   y  41.26   terrain  41.26   fluid None   health 400
+t  24.5 s   out    8.6   side    0.0   y  41.29   terrain  41.29   fluid None   health 400
+t  25.0 s   out    5.5   side    0.0   y  41.30   terrain  41.30   fluid None   health 400
+
+== from the middle straight at the ring of rock ==
+t   0.0 s   out    0.0   side    0.0   y  41.30   terrain  41.30   fluid None   health 400
+t   0.5 s   out    0.0   side    2.6   y  41.36   terrain  41.36   fluid None   health 400
+t   1.0 s   out    0.0   side    5.7   y  41.43   terrain  41.43   fluid None   health 400
+t   1.5 s   out    0.0   side    8.8   y  41.50   terrain  41.50   fluid None   health 400
+t   2.0 s   out    0.0   side   11.9   y  41.58   terrain  41.58   fluid None   health 400
+t   2.5 s   out    0.0   side   15.0   y  41.66   terrain  41.66   fluid None   health 400
+t   3.0 s   out    0.0   side   18.1   y  41.70   terrain  41.70   fluid None   health 400
+t   3.5 s   out    0.0   side   21.2   y  41.74   terrain  41.74   fluid None   health 400
+t   4.0 s   out    0.0   side   24.3   y  41.76   terrain  41.76   fluid None   health 400
+t   4.5 s   out    0.7   side   27.1   y  41.73   terrain  41.73   fluid None   health 400
+t   5.0 s   out    0.8   side   30.2   y  41.72   terrain  41.72   fluid None   health 400
+t   5.5 s   out    0.8   side   33.3   y  41.70   terrain  41.70   fluid None   health 400
+t   6.0 s   out    0.8   side   36.4   y  41.68   terrain  41.68   fluid None   health 400
+t   6.5 s   out    0.8   side   39.5   y  41.67   terrain  41.67   fluid None   health 400
+t   7.0 s   out    0.8   side   42.6   y  41.68   terrain  41.68   fluid None   health 400
+t   7.5 s   out    0.8   side   45.7   y  41.71   terrain  41.71   fluid None   health 400
+t   8.0 s   out    0.8   side   48.8   y  41.75   terrain  41.75   fluid None   health 400
+t   8.5 s   out    0.8   side   51.9   y  41.80   terrain  41.80   fluid None   health 400
+t   9.0 s   out    1.1   side   54.1   y  41.82   terrain  41.82   fluid None   health 400
+t   9.5 s   out    2.4   side   54.8   y  41.80   terrain  41.80   fluid None   health 400
+t  10.0 s   out    3.9   side   56.3   y  41.78   terrain  41.78   fluid None   health 400
+t  10.5 s   out    5.1   side   58.8   y  41.78   terrain  41.78   fluid None   health 400
+t  11.0 s   out    5.2   side   61.9   y  41.81   terrain  41.81   fluid None   health 400
+t  11.5 s   out    5.2   side   65.0   y  41.83   terrain  41.83   fluid None   health 400
+t  12.0 s   out    5.2   side   68.1   y  41.85   terrain  41.85   fluid None   health 400
+t  12.5 s   out    5.2   side   71.2   y  41.87   terrain  41.87   fluid None   health 400
+t  13.0 s   out    5.2   side   74.3   y  41.90   terrain  41.90   fluid None   health 400
+t  13.5 s   out    5.2   side   77.4   y  41.92   terrain  41.92   fluid None   health 400
+t  14.0 s   out    5.2   side   80.5   y  41.95   terrain  41.95   fluid None   health 400
+t  14.5 s   out    5.2   side   83.6   y  41.96   terrain  41.96   fluid None   health 400
+t  15.0 s   out    5.2   side   86.7   y  41.98   terrain  41.98   fluid None   health 400
+t  15.5 s   out    4.8   side   88.5   y  41.98   terrain  41.98   fluid None   health 400
+t  16.0 s   out    3.6   side   89.2   y  41.97   terrain  41.97   fluid None   health 400
+t  16.5 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  17.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  17.5 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  20.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  25.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  30.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  35.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+t  40.0 s   out    2.3   side   90.7   y  41.96   terrain  41.96   fluid None   health 400
+
+== from the Koli field's middle along the field ==
+t   0.0 s   out  -56.0   side    0.0   y  41.70   terrain  41.70   fluid None   health 400
+t   0.5 s   out  -56.0   side    2.6   y  41.71   terrain  41.71   fluid None   health 400
+t   1.0 s   out  -56.0   side    5.7   y  41.73   terrain  41.73   fluid None   health 400
+t   1.5 s   out  -56.0   side    8.8   y  41.75   terrain  41.75   fluid None   health 400
+t   2.0 s   out  -56.0   side   11.9   y  41.79   terrain  41.79   fluid None   health 400
+t   2.5 s   out  -56.0   side   15.0   y  41.84   terrain  41.84   fluid None   health 400
+t   3.0 s   out  -56.0   side   18.1   y  41.89   terrain  41.89   fluid None   health 400
+t   3.5 s   out  -56.0   side   21.2   y  41.94   terrain  41.94   fluid None   health 400
+t   4.0 s   out  -56.0   side   24.3   y  41.98   terrain  41.98   fluid None   health 400
+t   4.5 s   out  -56.0   side   27.4   y  42.00   terrain  42.00   fluid None   health 400
+t   5.0 s   out  -56.0   side   30.5   y  41.99   terrain  41.99   fluid None   health 400
+t   5.5 s   out  -56.0   side   33.6   y  41.98   terrain  41.98   fluid None   health 400
+t   6.0 s   out  -56.0   side   36.7   y  41.98   terrain  41.98   fluid None   health 400
+t   6.5 s   out  -56.0   side   39.8   y  42.00   terrain  42.00   fluid None   health 400
+t   7.0 s   out  -56.0   side   42.9   y  42.04   terrain  42.04   fluid None   health 400
+t   7.5 s   out  -56.0   side   46.0   y  42.10   terrain  42.10   fluid None   health 400
+t   8.0 s   out  -56.0   side   49.1   y  42.16   terrain  42.16   fluid None   health 400
+
+Observations:
+- From the road through the gap in the ring of rock to the middle: 154.5 m in 25.0 s; nothing stopped him; fluid null throughout; health 400 to 400.
+- From the middle straight at the ring of rock: 90.7 m in 16.5 s; he stops at out 2.3, side 90.7 and stays there to the end (40 s); fluid null throughout; health 400 to 400.
+- From the Koli field's middle along the field: 49.1 m in 8.0 s; nothing stopped him; fluid null throughout; health 400 to 400.
+- The third leg runs the length of the Koli field between its two terraces: it shows the field is clear to cross, not that a terrace stops a body (tools/matanui/walkcheck.mjs walks every direction from the middle at every body's size: evidence 254).
+- Taken after the ring's gaps were closed with low rocks (134 ring pieces; before, two neighbours stood 1.75 m apart).

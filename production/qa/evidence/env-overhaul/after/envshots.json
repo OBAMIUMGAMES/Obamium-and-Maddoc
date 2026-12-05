@@ -1,0 +1,913 @@
+{
+ "build": "dist-264: 0.26.4 (versionCode 34): 0.26.3 with light through the leaves (a crown's underside and its side away from the sun lit from behind; up to 0.26.3 they took only the ground's light, and Le-Wahi's canopy drew near-black from below). 0.26.3 was 0.26.1 with the palms and far trees lit and Ga-Wahi's flax and bamboo lit from the front",
+ "renderer": "headless Chromium, SwiftShader (software WebGL2): triangle and draw-call counts are exact; milliseconds are NOT phone timings",
+ "size": "1170x540",
+ "hour": "14.8 for the plain pictures, 22.5 for the -night pictures",
+ "note": "Taken by two runs of tools/matanui/envshots.cjs on the same build (see runs), side by side on separate cores, so their render ms are not comparable with the before folder's. A camera taken after other places can count slightly differently from one taken first (what the island still holds). Every screenshot was allowed 900 s (--shotTimeout=900): Le-Wahi's ground camera had passed the default 240 s with another run beside it. The 0.26.0 and 0.26.1 pictures are not kept: 0.26.0 drew every scanned rock beyond the near levels white (fixed in 1bdf39c), and both drew the palms near-black and the far trees dark (fixed in 0.26.2). 0.26.2 differs from 0.26.3 only in the flax and bamboo; its pictures were stopped part way. 0.26.3's pictures (the same cameras) are replaced by these: 0.26.4 differs from it only in how a crown is lit.",
+ "runs": [
+  {
+   "run": "stream f1 (Ta-, Ga-, Po-, Le-Wahi by day and at night)",
+   "build": "/home/user/Obamium-and-Maddoc/dist-264",
+   "size": "1170x540",
+   "entered": {
+    "ok": true,
+    "loadMs": 3096,
+    "enterMs": 1130
+   },
+   "pageToWorldMs": 16779,
+   "used": [
+    "ta-ground",
+    "ta-distant",
+    "ta-dense",
+    "ga-ground",
+    "ga-distant",
+    "ga-dense",
+    "po-ground",
+    "po-distant",
+    "po-dense",
+    "le-ground",
+    "le-distant",
+    "le-dense",
+    "ta-ground-night",
+    "ta-distant-night",
+    "ga-ground-night",
+    "ga-distant-night",
+    "po-ground-night",
+    "po-distant-night",
+    "le-ground-night",
+    "le-distant-night"
+   ]
+  },
+  {
+   "run": "stream f2 (Ko-, Onu-Wahi, Kini-Nui by day and at night)",
+   "build": "/home/user/Obamium-and-Maddoc/dist-264",
+   "size": "1170x540",
+   "entered": {
+    "ok": true,
+    "loadMs": 3351,
+    "enterMs": 1288
+   },
+   "pageToWorldMs": 17878,
+   "used": [
+    "ko-ground",
+    "ko-distant",
+    "ko-dense",
+    "onu-ground",
+    "onu-distant",
+    "onu-dense",
+    "kini-ground",
+    "kini-distant",
+    "kini-dense",
+    "ko-ground-night",
+    "ko-distant-night",
+    "onu-ground-night",
+    "onu-distant-night",
+    "kini-ground-night",
+    "kini-distant-night"
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "shot": "ta-ground",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    591,
+    62.6,
+    57
+   ],
+   "camera": [
+    596.6,
+    65.2,
+    53.8
+   ],
+   "triangles": 604461,
+   "calls": 217,
+   "programs": 85,
+   "geometries": 537,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.7,
+   "islandGeometryMB": 69.53,
+   "heapMB": 437.6
+  },
+  {
+   "shot": "ta-distant",
+   "region": "ta",
+   "kind": "distant",
+   "at": [
+    352.6,
+    123.8,
+    454.4
+   ],
+   "camera": [
+    343.4,
+    137.8,
+    458.3
+   ],
+   "triangles": 468723,
+   "calls": 158,
+   "programs": 85,
+   "geometries": 592,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 76.39,
+   "heapMB": 356.2
+  },
+  {
+   "shot": "ta-dense",
+   "region": "ta",
+   "kind": "dense",
+   "at": [
+    620,
+    63.2,
+    120
+   ],
+   "camera": [
+    622.2,
+    65.6,
+    126.1
+   ],
+   "triangles": 493049,
+   "calls": 187,
+   "programs": 85,
+   "geometries": 677,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 76.06,
+   "heapMB": 318
+  },
+  {
+   "shot": "ga-ground",
+   "region": "ga",
+   "kind": "ground",
+   "at": [
+    591,
+    0.2,
+    -588
+   ],
+   "camera": [
+    594.3,
+    2.8,
+    -582.4
+   ],
+   "triangles": 244148,
+   "calls": 148,
+   "programs": 88,
+   "geometries": 699,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.2,
+   "islandGeometryMB": 65.26,
+   "heapMB": 315.7
+  },
+  {
+   "shot": "ga-distant",
+   "region": "ga",
+   "kind": "distant",
+   "at": [
+    303,
+    53.2,
+    -354
+   ],
+   "camera": [
+    301.3,
+    69.2,
+    -344.2
+   ],
+   "triangles": 370610,
+   "calls": 191,
+   "programs": 88,
+   "geometries": 779,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 72.46,
+   "heapMB": 309.9
+  },
+  {
+   "shot": "ga-dense",
+   "region": "ga",
+   "kind": "dense",
+   "at": [
+    608,
+    9.1,
+    -528
+   ],
+   "camera": [
+    612.5,
+    11.5,
+    -523.3
+   ],
+   "triangles": 284302,
+   "calls": 169,
+   "programs": 88,
+   "geometries": 781,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 64.83,
+   "heapMB": 303.2
+  },
+  {
+   "shot": "po-ground",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -138,
+    3.4,
+    -1011
+   ],
+   "camera": [
+    -138,
+    6,
+    -1004.5
+   ],
+   "triangles": 463439,
+   "calls": 146,
+   "programs": 88,
+   "geometries": 797,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 69.78,
+   "heapMB": 328.6
+  },
+  {
+   "shot": "po-distant",
+   "region": "po",
+   "kind": "distant",
+   "at": [
+    48,
+    32.1,
+    -1332
+   ],
+   "camera": [
+    38.2,
+    48.1,
+    -1333.7
+   ],
+   "triangles": 220757,
+   "calls": 125,
+   "programs": 88,
+   "geometries": 799,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.1,
+   "islandGeometryMB": 61.1,
+   "heapMB": 300.9
+  },
+  {
+   "shot": "po-dense",
+   "region": "po",
+   "kind": "dense",
+   "at": [
+    204,
+    10,
+    -1407
+   ],
+   "camera": [
+    198.4,
+    12.4,
+    -1410.3
+   ],
+   "triangles": 274556,
+   "calls": 152,
+   "programs": 88,
+   "geometries": 792,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 58.46,
+   "heapMB": 304.7
+  },
+  {
+   "shot": "le-ground",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    -498,
+    5.4,
+    711
+   ],
+   "camera": [
+    -501.3,
+    8,
+    705.4
+   ],
+   "triangles": 887374,
+   "calls": 243,
+   "programs": 88,
+   "geometries": 880,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.4,
+   "islandGeometryMB": 94.98,
+   "heapMB": 355.7
+  },
+  {
+   "shot": "le-distant",
+   "region": "le",
+   "kind": "distant",
+   "at": [
+    -267,
+    41.2,
+    726
+   ],
+   "camera": [
+    -268.7,
+    59.2,
+    716.2
+   ],
+   "triangles": 573274,
+   "calls": 221,
+   "programs": 88,
+   "geometries": 889,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 85.24,
+   "heapMB": 339
+  },
+  {
+   "shot": "le-dense",
+   "region": "le",
+   "kind": "dense",
+   "at": [
+    736,
+    4.1,
+    1072
+   ],
+   "camera": [
+    733.8,
+    6.5,
+    1065.9
+   ],
+   "triangles": 82668,
+   "calls": 73,
+   "programs": 88,
+   "geometries": 778,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 69.35,
+   "heapMB": 326.1
+  },
+  {
+   "shot": "ko-ground",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -606,
+    270.2,
+    -147
+   ],
+   "camera": [
+    -612.1,
+    272.8,
+    -149.2
+   ],
+   "triangles": 516443,
+   "calls": 203,
+   "programs": 84,
+   "geometries": 509,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.3,
+   "islandGeometryMB": 66.44,
+   "heapMB": 434.9
+  },
+  {
+   "shot": "ko-distant",
+   "region": "ko",
+   "kind": "distant",
+   "at": [
+    -24,
+    164.7,
+    219
+   ],
+   "camera": [
+    -17.6,
+    180.7,
+    226.7
+   ],
+   "triangles": 652361,
+   "calls": 184,
+   "programs": 86,
+   "geometries": 625,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 74.26,
+   "heapMB": 328.3
+  },
+  {
+   "shot": "ko-dense",
+   "region": "ko",
+   "kind": "dense",
+   "at": [
+    -225,
+    557.9,
+    -186
+   ],
+   "camera": [
+    -219.4,
+    560.3,
+    -189.3
+   ],
+   "triangles": 408152,
+   "calls": 135,
+   "programs": 86,
+   "geometries": 666,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 3.6,
+   "islandGeometryMB": 69.94,
+   "heapMB": 313.2
+  },
+  {
+   "shot": "onu-ground",
+   "region": "onu",
+   "kind": "ground",
+   "at": [
+    -86.8,
+    69.4,
+    -630.3
+   ],
+   "camera": [
+    -80.7,
+    72,
+    -628.1
+   ],
+   "triangles": 434899,
+   "calls": 142,
+   "programs": 87,
+   "geometries": 739,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2,
+   "islandGeometryMB": 71.39,
+   "heapMB": 320.9
+  },
+  {
+   "shot": "onu-distant",
+   "region": "onu",
+   "kind": "distant",
+   "at": [
+    -732,
+    0.2,
+    -1062
+   ],
+   "camera": [
+    -738.4,
+    16.2,
+    -1069.7
+   ],
+   "triangles": 471330,
+   "calls": 231,
+   "programs": 87,
+   "geometries": 734,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 72.4,
+   "heapMB": 317.9
+  },
+  {
+   "shot": "onu-dense",
+   "region": "onu",
+   "kind": "dense",
+   "at": [
+    -300,
+    68.6,
+    -720
+   ],
+   "camera": [
+    -293.5,
+    71,
+    -720
+   ],
+   "triangles": 343766,
+   "calls": 150,
+   "programs": 87,
+   "geometries": 746,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 73.44,
+   "heapMB": 312.3
+  },
+  {
+   "shot": "kini-ground",
+   "region": "kini",
+   "kind": "ground",
+   "at": [
+    -300,
+    62.6,
+    380
+   ],
+   "camera": [
+    -295.8,
+    65.2,
+    375
+   ],
+   "triangles": 427253,
+   "calls": 197,
+   "programs": 87,
+   "geometries": 802,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.1,
+   "islandGeometryMB": 83.81,
+   "heapMB": 338.9
+  },
+  {
+   "shot": "kini-distant",
+   "region": "kini",
+   "kind": "distant",
+   "at": [
+    -200,
+    91,
+    300
+   ],
+   "camera": [
+    -192.3,
+    113,
+    293.6
+   ],
+   "triangles": 486713,
+   "calls": 234,
+   "programs": 87,
+   "geometries": 794,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 70.12,
+   "heapMB": 315.1
+  },
+  {
+   "shot": "kini-dense",
+   "region": "kini",
+   "kind": "dense",
+   "at": [
+    -380,
+    61.8,
+    470
+   ],
+   "camera": [
+    -384.2,
+    64.2,
+    475
+   ],
+   "triangles": 588867,
+   "calls": 245,
+   "programs": 87,
+   "geometries": 828,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.1,
+   "islandGeometryMB": 81.29,
+   "heapMB": 326.4
+  },
+  {
+   "shot": "ta-ground-night",
+   "region": "ta",
+   "kind": "night",
+   "at": [
+    591,
+    62.6,
+    57
+   ],
+   "camera": [
+    596.6,
+    65.2,
+    53.8
+   ],
+   "triangles": 603993,
+   "calls": 220,
+   "programs": 88,
+   "geometries": 800,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 75.29,
+   "heapMB": 330.7
+  },
+  {
+   "shot": "ta-distant-night",
+   "region": "ta",
+   "kind": "night",
+   "at": [
+    352.6,
+    123.8,
+    454.4
+   ],
+   "camera": [
+    343.4,
+    137.8,
+    458.3
+   ],
+   "triangles": 448575,
+   "calls": 157,
+   "programs": 88,
+   "geometries": 827,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 75.32,
+   "heapMB": 326.5
+  },
+  {
+   "shot": "ga-ground-night",
+   "region": "ga",
+   "kind": "night",
+   "at": [
+    591,
+    0.2,
+    -588
+   ],
+   "camera": [
+    594.3,
+    2.8,
+    -582.4
+   ],
+   "triangles": 242771,
+   "calls": 147,
+   "programs": 88,
+   "geometries": 820,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 67.84,
+   "heapMB": 321.2
+  },
+  {
+   "shot": "ga-distant-night",
+   "region": "ga",
+   "kind": "night",
+   "at": [
+    303,
+    53.2,
+    -354
+   ],
+   "camera": [
+    301.3,
+    69.2,
+    -344.2
+   ],
+   "triangles": 367304,
+   "calls": 191,
+   "programs": 88,
+   "geometries": 863,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 72.46,
+   "heapMB": 313.6
+  },
+  {
+   "shot": "po-ground-night",
+   "region": "po",
+   "kind": "night",
+   "at": [
+    -138,
+    3.4,
+    -1011
+   ],
+   "camera": [
+    -138,
+    6,
+    -1004.5
+   ],
+   "triangles": 470225,
+   "calls": 146,
+   "programs": 88,
+   "geometries": 863,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 71.27,
+   "heapMB": 322.1
+  },
+  {
+   "shot": "po-distant-night",
+   "region": "po",
+   "kind": "night",
+   "at": [
+    48,
+    32.1,
+    -1332
+   ],
+   "camera": [
+    38.2,
+    48.1,
+    -1333.7
+   ],
+   "triangles": 220757,
+   "calls": 125,
+   "programs": 88,
+   "geometries": 849,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.9,
+   "islandGeometryMB": 61.1,
+   "heapMB": 301.9
+  },
+  {
+   "shot": "le-ground-night",
+   "region": "le",
+   "kind": "night",
+   "at": [
+    -498,
+    5.4,
+    711
+   ],
+   "camera": [
+    -501.3,
+    8,
+    705.4
+   ],
+   "triangles": 871675,
+   "calls": 243,
+   "programs": 88,
+   "geometries": 894,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.7,
+   "islandGeometryMB": 96.16,
+   "heapMB": 354.8
+  },
+  {
+   "shot": "le-distant-night",
+   "region": "le",
+   "kind": "night",
+   "at": [
+    -267,
+    41.2,
+    726
+   ],
+   "camera": [
+    -268.7,
+    59.2,
+    716.2
+   ],
+   "triangles": 578751,
+   "calls": 221,
+   "programs": 88,
+   "geometries": 888,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.8,
+   "islandGeometryMB": 85.24,
+   "heapMB": 366.1
+  },
+  {
+   "shot": "ko-ground-night",
+   "region": "ko",
+   "kind": "night",
+   "at": [
+    -606,
+    270.2,
+    -147
+   ],
+   "camera": [
+    -612.1,
+    272.8,
+    -149.2
+   ],
+   "triangles": 516443,
+   "calls": 203,
+   "programs": 87,
+   "geometries": 779,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 72.1,
+   "heapMB": 341.8
+  },
+  {
+   "shot": "ko-distant-night",
+   "region": "ko",
+   "kind": "night",
+   "at": [
+    -24,
+    164.7,
+    219
+   ],
+   "camera": [
+    -17.6,
+    180.7,
+    226.7
+   ],
+   "triangles": 653212,
+   "calls": 184,
+   "programs": 87,
+   "geometries": 813,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 74.34,
+   "heapMB": 324.4
+  },
+  {
+   "shot": "onu-ground-night",
+   "region": "onu",
+   "kind": "night",
+   "at": [
+    -86.8,
+    69.4,
+    -630.3
+   ],
+   "camera": [
+    -80.7,
+    72,
+    -628.1
+   ],
+   "triangles": 421403,
+   "calls": 142,
+   "programs": 87,
+   "geometries": 863,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 73.84,
+   "heapMB": 331.9
+  },
+  {
+   "shot": "onu-distant-night",
+   "region": "onu",
+   "kind": "night",
+   "at": [
+    -732,
+    0.2,
+    -1062
+   ],
+   "camera": [
+    -738.4,
+    16.2,
+    -1069.7
+   ],
+   "triangles": 469576,
+   "calls": 230,
+   "programs": 87,
+   "geometries": 825,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 72.87,
+   "heapMB": 329
+  },
+  {
+   "shot": "kini-ground-night",
+   "region": "kini",
+   "kind": "night",
+   "at": [
+    -300,
+    62.6,
+    380
+   ],
+   "camera": [
+    -295.8,
+    65.2,
+    375
+   ],
+   "triangles": 427253,
+   "calls": 197,
+   "programs": 87,
+   "geometries": 861,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2,
+   "islandGeometryMB": 83.22,
+   "heapMB": 358
+  },
+  {
+   "shot": "kini-distant-night",
+   "region": "kini",
+   "kind": "night",
+   "at": [
+    -200,
+    91,
+    300
+   ],
+   "camera": [
+    -192.3,
+    113,
+    293.6
+   ],
+   "triangles": 486713,
+   "calls": 234,
+   "programs": 87,
+   "geometries": 828,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 70.01,
+   "heapMB": 316
+  }
+ ],
+ "problems": []
+}

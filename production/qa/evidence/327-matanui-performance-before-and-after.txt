@@ -1,0 +1,132 @@
+MATA NUI - performance, 0.23.0 and 0.24.0 on the same scenes (evidence 327)
+
+Where: this container, headless Chromium with SwiftShader (software rendering on a desktop CPU), 1170 x 540,
+the two builds one after the other with nothing else running. These are counts and CPU times. No phone was
+available: no frame rate on a phone is measured or claimed here.
+
+Scenes: node tools/matanui/perfscenes.cjs --run [--dist=<build>]. The fighter at a fixed place facing a fixed way,
+150 frames for the island to stream in round the game's chase camera, then 8 frames drawn (renderMsMedian: the
+median time to draw one and wait for it, i.e. SwiftShader's CPU rasterisation, not a GPU's).
+Runs: the island streamed past a viewer moving 420 m in a straight line at 7, 14 and 28 m/s, 30 updates a
+second, the chase camera behind him: per frame the CPU time of the island's update (updateMs) and of its camera
+pass (viewMs), and how many blocks and terrain tiles were built.
+0.23.0: the build of c1734fe. 0.24.0: dist/ built from ed7e40d (the release source).
+
+=== Tables (python3 perftable.py) ===
+entered: {"ok": true, "loadMs": 849, "enterMs": 409} -> {"ok": true, "loadMs": 991, "enterMs": 590}
+
+| Scene | Triangles | Draw calls | Programs | Island geometry (MB) | JS heap (MB) | Props drawn as instances (near) | Water + lava triangles |
+|---|---|---|---|---|---|---|---|
+| ta-wahi-beach-start | 355 822 -> 412 757 (+16 %) | 162 -> 166 | 66 -> 68 | 24.2 -> 27.8 | 205 -> 196 | 13 -> 16 | 67 422 -> 67 422 |
+| ga-koro-great-pad | 315 037 -> 388 628 (+23 %) | 162 -> 165 | 74 -> 76 | 31.9 -> 36.9 | 171 -> 190 | 0 -> 0 | 67 422 -> 67 422 |
+| ga-koro-shore-walkway | 168 140 -> 206 858 (+23 %) | 90 -> 98 | 74 -> 78 | 27.1 -> 32.2 | 171 -> 189 | 36 -> 39 | 67 422 -> 67 422 |
+| ta-koro-bridge | 301 809 -> 328 068 (+9 %) | 126 -> 129 | 74 -> 78 | 34.3 -> 38.2 | 178 -> 174 | 2 -> 3 | 67 422 -> 67 422 |
+| ta-koro-court | 142 743 -> 166 199 (+16 %) | 74 -> 81 | 74 -> 78 | 29.3 -> 33.0 | 181 -> 162 | 0 -> 0 | 67 422 -> 67 422 |
+| po-koro-middle | 113 949 -> 128 769 (+13 %) | 62 -> 69 | 74 -> 78 | 34.2 -> 36.9 | 154 -> 170 | 0 -> 0 | 67 422 -> 67 422 |
+| ko-koro-plaza | 152 376 -> 177 438 (+16 %) | 75 -> 82 | 74 -> 78 | 33.9 -> 37.6 | 167 -> 172 | 0 -> 0 | 67 422 -> 67 422 |
+| le-koro-plaza | 318 754 -> 341 818 (+7 %) | 92 -> 92 | 74 -> 78 | 39.6 -> 43.4 | 165 -> 190 | 88 -> 141 | 67 422 -> 67 422 |
+| le-wahi-forest-deep | 140 960 -> 191 020 (+36 %) | 64 -> 66 | 74 -> 78 | 31.2 -> 34.6 | 168 -> 192 | 190 -> 216 | 67 422 -> 67 422 |
+| ga-wahi-harakeke | 169 811 -> 223 753 (+32 %) | 97 -> 111 | 75 -> 78 | 34.2 -> 39.0 | 178 -> 185 | 200 -> 218 | 67 422 -> 67 422 |
+| kini-nui-platform | 173 673 -> 206 057 (+19 %) | 110 -> 121 | 75 -> 78 | 37.0 -> 40.5 | 164 -> 167 | 26 -> 32 | 67 422 -> 67 422 |
+| onu-koro-plaza | 60 775 -> 60 775 (+0 %) | 15 -> 16 | 76 -> 80 | 41.3 -> 44.2 | 177 -> 180 | 0 -> 0 | 67 422 -> 67 422 |
+
+sum of triangles: 2 413 849 -> 2 832 140 (+17.3 %); draw calls 1129 -> 1196
+
+| Run | Speed (m/s) | Island update, ms a frame: median / 95th / worst | Camera pass, ms: 95th / worst | Blocks built (frames building) | Tiles built |
+|---|---|---|---|---|---|
+| through-le-wahi | 7 | 0 / 0.1 / 3.7 -> 0 / 0.1 / 3.3 | 0 / 0.8 -> 0 / 2.2 | 7 (7) -> 7 (7) | 28 -> 28 |
+| through-le-wahi | 14 | 0 / 0.1 / 4 -> 0 / 0.1 / 3.9 | 0.1 / 0.3 -> 0.3 / 0.7 | 6 (6) -> 6 (6) | 17 -> 17 |
+| through-le-wahi | 28 | 0 / 0.1 / 3.5 -> 0 / 0.1 / 4.5 | 0.1 / 0.4 -> 0.5 / 0.7 | 6 (6) -> 6 (6) | 13 -> 13 |
+| ga-wahi-to-ga-koro | 7 | 0 / 0.1 / 4.1 -> 0 / 0.1 / 6.6 | 0 / 0.6 -> 0 / 0.7 | 23 (23) -> 23 (23) | 45 -> 45 |
+| ga-wahi-to-ga-koro | 14 | 0 / 0.2 / 4.5 -> 0 / 0.1 / 7.2 | 0.1 / 0.3 -> 0.1 / 0.3 | 21 (21) -> 21 (21) | 37 -> 37 |
+| ga-wahi-to-ga-koro | 28 | 0 / 0.6 / 4.5 -> 0 / 1.1 / 10.7 | 0.1 / 0.3 -> 0.3 / 0.8 | 21 (21) -> 23 (23) | 37 -> 37 |
+
+
+=== The ground rules' cost per body move round every site (node colbench2.mjs <source> <island>) ===
+    root: the source whose Ground.resolve ran (src023 = src/ of c1734fe, i.e. 0.23.0; . = this commit's src/);
+    dir: the island data it read (before-fit/matanui = assets/world/matanui of c1734fe; island.json 200 714 bytes).
+    3000 places round each site from a fixed seed, a 0.12 m move from each, 5 passes after a warm pass; the three
+    numbers per site are microseconds per move for body radii 0.45, 0.9 and 1.35 m. Node on this container's CPU.
+{"root":"src023","dir":"before-fit/matanui","solids":738,"decks":67,"usPerMoveMean":0.9,"perSite":{"ta_koro":[0.99,0.54,0.54],"ga_koro":[1.54,1.23,1.25],"po_koro":[0.41,0.45,0.44],"ko_koro":[1.46,0.63,0.62],"le_koro":[0.94,0.73,0.71],"kini_nui":[0.71,0.49,0.47],"onu_gate":[0.88,0.49,0.47],"onu_koro":[1.93,1.87,1.86]}}
+{"root":".","dir":"assets/world/matanui","solids":4349,"decks":67,"usPerMoveMean":1.48,"perSite":{"ta_koro":[1.71,1.89,1.64],"ga_koro":[2.04,1.9,1.92],"po_koro":[0.8,0.96,1.06],"ko_koro":[1.73,1.67,1.85],"le_koro":[1.49,1.41,1.47],"kini_nui":[0.92,0.68,0.73],"onu_gate":[1.03,0.52,0.51],"onu_koro":[2.43,2.29,2.75]}}
+
+=== Entering the island, five fresh pages per build (node entrytime.cjs <build> <times>; G.worldLoadMs: its data
+    loaded, decoded and built; G.worldEnterMs: the fighter placed, every shader compiled, the first frame drawn) ===
+    Two sittings (3 pages, then 2, per build); each sitting's own median line covers only its pages.
+{"build":"dist-before","i":0,"ok":true,"loadMs":876,"enterMs":476,"programs":66,"heapMB":172.8}
+{"build":"dist-before","i":1,"ok":true,"loadMs":924,"enterMs":578,"programs":66,"heapMB":202}
+{"build":"dist-before","i":2,"ok":true,"loadMs":911,"enterMs":528,"programs":66,"heapMB":164.3}
+{"build":"dist-before","median":{"loadMs":911,"enterMs":528,"heapMB":172.8}}
+{"build":"dist","i":0,"ok":true,"loadMs":1021,"enterMs":603,"programs":68,"heapMB":197}
+{"build":"dist","i":1,"ok":true,"loadMs":978,"enterMs":676,"programs":68,"heapMB":202.1}
+{"build":"dist","i":2,"ok":true,"loadMs":960,"enterMs":760,"programs":68,"heapMB":208.1}
+{"build":"dist","median":{"loadMs":978,"enterMs":676,"heapMB":202.1}}
+{"build":"dist-before","i":0,"ok":true,"loadMs":860,"enterMs":447,"programs":66,"heapMB":200.6}
+{"build":"dist-before","i":1,"ok":true,"loadMs":819,"enterMs":523,"programs":66,"heapMB":178.4}
+{"build":"dist-before","median":{"loadMs":860,"enterMs":523,"heapMB":200.6}}
+{"build":"dist","i":0,"ok":true,"loadMs":999,"enterMs":590,"programs":68,"heapMB":206.2}
+{"build":"dist","i":1,"ok":true,"loadMs":966,"enterMs":689,"programs":68,"heapMB":204.3}
+{"build":"dist","median":{"loadMs":999,"enterMs":689,"heapMB":206.2}}
+median of all 5 pages, 0.23.0 (dist-before): loadMs 876, enterMs 523, heapMB 178.4
+median of all 5 pages, 0.24.0 (dist): loadMs 978, enterMs 676, heapMB 204.3
+
+=== Sizes ===
+dist/game.js (the game's script)            12772590 -> 12793945 bytes
+dist/world/matanui.js (the island's data)   8846201 -> 9737010 bytes
+  of it island.json                         200714 -> 1132607 bytes
+    structures.sites[].obstacles            51 242 -> 964 534 characters (738 shapes -> 4 349 convex outlines)
+    structures.sites[].decks                11 629 -> 26 248 characters (Ga-Koro's 22 walkways traced from their leaves)
+  every other file of the island's data     unchanged (height, mat, fluid, fluidh, regions, props, surface, ground, chart)
+assets/world/kits/koro_onu.glb              1241472 -> 1241600 bytes (Onu-Koro's stream in a material of its own; positions, colours, indices identical)
+builds/toaku-desert-brawl.apk                15055557 -> 15227589 bytes (versionCode 27 -> 28, 0.23.0 -> 0.24.0)
+
+=== 0.23.0, raw ===
+{"build":"dist-before","size":"1170x540","entered":{"ok":true,"loadMs":849,"enterMs":409}}
+{"scene":"ta-wahi-beach-start","at":[936,0.2,-135],"triangles":355822,"calls":162,"programs":66,"geometries":462,"textures":53,"renderMsMedian":1,"islandGeometryMB":24.23,"heapMB":204.9,"props":{"near":13,"fine":0,"midBlocks":22,"midTris":17826,"farBlocks":21,"farTris":62869,"horizonBlocks":38,"horizonTris":42898,"built":48,"refills":4},"villages":{"drawn":7,"triangles":51182},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":91,"live":140}}
+{"scene":"ga-koro-great-pad","at":[476.4,0.6,-663.9],"triangles":315037,"calls":162,"programs":74,"geometries":488,"textures":53,"renderMsMedian":0.9,"islandGeometryMB":31.9,"heapMB":170.8,"props":{"near":0,"fine":0,"midBlocks":24,"midTris":22555,"farBlocks":23,"farTris":35053,"horizonBlocks":44,"horizonTris":43288,"built":81,"refills":6},"villages":{"drawn":7,"triangles":45287},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":116,"live":216}}
+{"scene":"ga-koro-shore-walkway","at":[470.9,0.6,-583],"triangles":168140,"calls":90,"programs":74,"geometries":543,"textures":53,"renderMsMedian":0.9,"islandGeometryMB":27.14,"heapMB":170.8,"props":{"near":36,"fine":0,"midBlocks":25,"midTris":25052,"farBlocks":23,"farTris":35053,"horizonBlocks":44,"horizonTris":43288,"built":83,"refills":8},"villages":{"drawn":7,"triangles":45287},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":113,"live":164}}
+{"scene":"ta-koro-bridge","at":[890.3,14.1,-20.4],"triangles":301809,"calls":126,"programs":74,"geometries":553,"textures":53,"renderMsMedian":0.8,"islandGeometryMB":34.26,"heapMB":178.1,"props":{"near":2,"fine":0,"midBlocks":26,"midTris":46644,"farBlocks":24,"farTris":70774,"horizonBlocks":45,"horizonTris":43756,"built":111,"refills":10},"villages":{"drawn":7,"triangles":43211},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":103,"live":228}}
+{"scene":"ta-koro-court","at":[861.8,14,98.3],"triangles":142743,"calls":74,"programs":74,"geometries":554,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":29.27,"heapMB":180.6,"props":{"near":0,"fine":0,"midBlocks":27,"midTris":75492,"farBlocks":22,"farTris":74672,"horizonBlocks":47,"horizonTris":45644,"built":119,"refills":12},"villages":{"drawn":7,"triangles":43211},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":110,"live":180}}
+{"scene":"po-koro-middle","at":[-129.5,41.4,-1343.5],"triangles":113949,"calls":62,"programs":74,"geometries":547,"textures":53,"renderMsMedian":0.6,"islandGeometryMB":34.2,"heapMB":153.5,"props":{"near":0,"fine":0,"midBlocks":24,"midTris":7976,"farBlocks":22,"farTris":14221,"horizonBlocks":40,"horizonTris":34832,"built":156,"refills":14},"villages":{"drawn":7,"triangles":47885},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":91,"live":268}}
+{"scene":"ko-koro-plaza","at":[-844.9,138.8,4.8],"triangles":152376,"calls":75,"programs":74,"geometries":549,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":33.91,"heapMB":167.3,"props":{"near":0,"fine":0,"midBlocks":22,"midTris":46395,"farBlocks":22,"farTris":49714,"horizonBlocks":46,"horizonTris":45176,"built":197,"refills":16},"villages":{"drawn":7,"triangles":37179},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":103,"live":252}}
+{"scene":"le-koro-plaza","at":[-210.2,28.7,1037.8],"triangles":318754,"calls":92,"programs":74,"geometries":577,"textures":53,"renderMsMedian":1,"islandGeometryMB":39.58,"heapMB":164.7,"props":{"near":88,"fine":0,"midBlocks":22,"midTris":128357,"farBlocks":21,"farTris":160651,"horizonBlocks":49,"horizonTris":45644,"built":239,"refills":18},"villages":{"drawn":7,"triangles":46206},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":104,"live":256}}
+{"scene":"le-wahi-forest-deep","at":[736,4.1,1072],"triangles":140960,"calls":64,"programs":74,"geometries":572,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":31.21,"heapMB":168.2,"props":{"near":190,"fine":33,"midBlocks":22,"midTris":83471,"farBlocks":22,"farTris":78135,"horizonBlocks":47,"horizonTris":45644,"built":264,"refills":20},"villages":{"drawn":7,"triangles":25310},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":92,"live":236}}
+{"scene":"ga-wahi-harakeke","at":[608,9.1,-528],"triangles":169811,"calls":97,"programs":75,"geometries":581,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":34.22,"heapMB":178,"props":{"near":200,"fine":4,"midBlocks":23,"midTris":14443,"farBlocks":21,"farTris":63394,"horizonBlocks":49,"horizonTris":44310,"built":297,"refills":22},"villages":{"drawn":7,"triangles":54352},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":98,"live":252}}
+{"scene":"kini-nui-platform","at":[-327.6,68.4,367.9],"triangles":173673,"calls":110,"programs":75,"geometries":595,"textures":53,"renderMsMedian":0.8,"islandGeometryMB":37.03,"heapMB":163.9,"props":{"near":26,"fine":0,"midBlocks":23,"midTris":59802,"farBlocks":23,"farTris":95709,"horizonBlocks":53,"horizonTris":45644,"built":341,"refills":24},"villages":{"drawn":7,"triangles":29329},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":122,"live":248}}
+{"scene":"onu-koro-plaza","at":[-628,4.5,-787.6],"triangles":60775,"calls":15,"programs":76,"geometries":569,"textures":53,"renderMsMedian":0.4,"islandGeometryMB":41.28,"heapMB":176.6,"props":{"near":0,"fine":0,"midBlocks":23,"midTris":18430,"farBlocks":21,"farTris":21941,"horizonBlocks":45,"horizonTris":43802,"built":380,"refills":25},"villages":{"drawn":2,"triangles":53138},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":111,"live":256}}
+{"run":"through-le-wahi","speed":7,"frames":1800,"updateMs":{"p50":0,"p95":0.1,"max":3.7},"viewMs":{"p50":0,"p95":0,"max":0.8},"blocksBuilt":7,"framesBuilding":7,"tilesBuilt":28,"refills":96}
+{"run":"through-le-wahi","speed":14,"frames":900,"updateMs":{"p50":0,"p95":0.1,"max":4},"viewMs":{"p50":0,"p95":0.1,"max":0.3},"blocksBuilt":6,"framesBuilding":6,"tilesBuilt":17,"refills":167}
+{"run":"through-le-wahi","speed":28,"frames":450,"updateMs":{"p50":0,"p95":0.1,"max":3.5},"viewMs":{"p50":0,"p95":0.1,"max":0.4},"blocksBuilt":6,"framesBuilding":6,"tilesBuilt":13,"refills":233}
+{"run":"ga-wahi-to-ga-koro","speed":7,"frames":1800,"updateMs":{"p50":0,"p95":0.1,"max":4.1},"viewMs":{"p50":0,"p95":0,"max":0.6},"blocksBuilt":23,"framesBuilding":23,"tilesBuilt":45,"refills":304}
+{"run":"ga-wahi-to-ga-koro","speed":14,"frames":900,"updateMs":{"p50":0,"p95":0.2,"max":4.5},"viewMs":{"p50":0,"p95":0.1,"max":0.3},"blocksBuilt":21,"framesBuilding":21,"tilesBuilt":37,"refills":375}
+{"run":"ga-wahi-to-ga-koro","speed":28,"frames":450,"updateMs":{"p50":0,"p95":0.6,"max":4.5},"viewMs":{"p50":0,"p95":0.1,"max":0.3},"blocksBuilt":21,"framesBuilding":21,"tilesBuilt":37,"refills":441}
+
+real	22m45.878s
+user	0m0.540s
+sys	0m0.297s
+
+=== 0.24.0, raw ===
+{"build":"dist","size":"1170x540","entered":{"ok":true,"loadMs":991,"enterMs":590}}
+{"scene":"ta-wahi-beach-start","at":[936,0.2,-135],"triangles":412757,"calls":166,"programs":68,"geometries":469,"textures":53,"renderMsMedian":1.2,"islandGeometryMB":27.83,"heapMB":195.8,"props":{"near":16,"fine":0,"midBlocks":22,"midTris":33442,"farBlocks":21,"farTris":66825,"horizonBlocks":38,"horizonTris":74023,"built":56,"refills":4},"villages":{"drawn":7,"triangles":51182},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":91,"live":140}}
+{"scene":"ga-koro-great-pad","at":[476.4,0.6,-663.9],"triangles":388628,"calls":165,"programs":76,"geometries":495,"textures":53,"renderMsMedian":1.1,"islandGeometryMB":36.88,"heapMB":189.9,"props":{"near":0,"fine":0,"midBlocks":24,"midTris":77723,"farBlocks":23,"farTris":41315,"horizonBlocks":44,"horizonTris":75149,"built":93,"refills":6},"villages":{"drawn":7,"triangles":45287},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":116,"live":216}}
+{"scene":"ga-koro-shore-walkway","at":[470.9,0.6,-583],"triangles":206858,"calls":98,"programs":78,"geometries":554,"textures":53,"renderMsMedian":0.9,"islandGeometryMB":32.23,"heapMB":189.3,"props":{"near":39,"fine":0,"midBlocks":25,"midTris":82972,"farBlocks":23,"farTris":41315,"horizonBlocks":44,"horizonTris":75149,"built":95,"refills":8},"villages":{"drawn":7,"triangles":45287},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":113,"live":164}}
+{"scene":"ta-koro-bridge","at":[890.3,14.1,-20.4],"triangles":328068,"calls":129,"programs":78,"geometries":564,"textures":53,"renderMsMedian":1.3,"islandGeometryMB":38.17,"heapMB":173.5,"props":{"near":3,"fine":0,"midBlocks":26,"midTris":63124,"farBlocks":24,"farTris":75572,"horizonBlocks":45,"horizonTris":75657,"built":123,"refills":10},"villages":{"drawn":7,"triangles":43211},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":103,"live":228}}
+{"scene":"ta-koro-court","at":[861.8,14,98.3],"triangles":166199,"calls":81,"programs":78,"geometries":565,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":32.98,"heapMB":161.5,"props":{"near":0,"fine":0,"midBlocks":27,"midTris":81032,"farBlocks":22,"farTris":79482,"horizonBlocks":47,"horizonTris":77665,"built":131,"refills":12},"villages":{"drawn":7,"triangles":43211},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":110,"live":180}}
+{"scene":"po-koro-middle","at":[-129.5,41.4,-1343.5],"triangles":128769,"calls":69,"programs":78,"geometries":560,"textures":53,"renderMsMedian":0.6,"islandGeometryMB":36.94,"heapMB":170.1,"props":{"near":0,"fine":0,"midBlocks":24,"midTris":7976,"farBlocks":22,"farTris":15145,"horizonBlocks":40,"horizonTris":66261,"built":168,"refills":14},"villages":{"drawn":7,"triangles":47885},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":91,"live":268}}
+{"scene":"ko-koro-plaza","at":[-844.9,138.8,4.8],"triangles":177438,"calls":82,"programs":78,"geometries":561,"textures":53,"renderMsMedian":0.6,"islandGeometryMB":37.58,"heapMB":171.9,"props":{"near":0,"fine":0,"midBlocks":22,"midTris":64019,"farBlocks":22,"farTris":51288,"horizonBlocks":46,"horizonTris":77133,"built":209,"refills":16},"villages":{"drawn":7,"triangles":37179},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":103,"live":252}}
+{"scene":"le-koro-plaza","at":[-210.2,28.7,1037.8],"triangles":341818,"calls":92,"programs":78,"geometries":585,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":43.38,"heapMB":190.3,"props":{"near":141,"fine":0,"midBlocks":22,"midTris":123869,"farBlocks":21,"farTris":166997,"horizonBlocks":49,"horizonTris":76293,"built":251,"refills":18},"villages":{"drawn":7,"triangles":46206},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":104,"live":256}}
+{"scene":"le-wahi-forest-deep","at":[736,4.1,1072],"triangles":191020,"calls":66,"programs":78,"geometries":578,"textures":53,"renderMsMedian":0.7,"islandGeometryMB":34.62,"heapMB":192.5,"props":{"near":216,"fine":57,"midBlocks":22,"midTris":86607,"farBlocks":22,"farTris":83543,"horizonBlocks":47,"horizonTris":75797,"built":276,"refills":20},"villages":{"drawn":7,"triangles":25310},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":92,"live":236}}
+{"scene":"ga-wahi-harakeke","at":[608,9.1,-528],"triangles":223753,"calls":111,"programs":78,"geometries":594,"textures":53,"renderMsMedian":0.8,"islandGeometryMB":38.95,"heapMB":184.8,"props":{"near":218,"fine":24,"midBlocks":23,"midTris":59723,"farBlocks":21,"farTris":69736,"horizonBlocks":49,"horizonTris":76235,"built":316,"refills":22},"villages":{"drawn":7,"triangles":54352},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":98,"live":252}}
+{"scene":"kini-nui-platform","at":[-327.6,68.4,367.9],"triangles":206057,"calls":121,"programs":78,"geometries":605,"textures":53,"renderMsMedian":0.8,"islandGeometryMB":40.47,"heapMB":167.4,"props":{"near":32,"fine":0,"midBlocks":23,"midTris":57862,"farBlocks":23,"farTris":97703,"horizonBlocks":53,"horizonTris":77641,"built":360,"refills":24},"villages":{"drawn":7,"triangles":29329},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":122,"live":248}}
+{"scene":"onu-koro-plaza","at":[-628,4.5,-787.6],"triangles":60775,"calls":16,"programs":80,"geometries":582,"textures":53,"renderMsMedian":0.4,"islandGeometryMB":44.23,"heapMB":179.9,"props":{"near":0,"fine":0,"midBlocks":23,"midTris":18490,"farBlocks":21,"farTris":21523,"horizonBlocks":45,"horizonTris":75687,"built":400,"refills":25},"villages":{"drawn":2,"triangles":53138},"water":{"waterTris":43224,"lavaTris":24198},"tiles":{"shown":111,"live":256}}
+{"run":"through-le-wahi","speed":7,"frames":1800,"updateMs":{"p50":0,"p95":0.1,"max":3.3},"viewMs":{"p50":0,"p95":0,"max":2.2},"blocksBuilt":7,"framesBuilding":7,"tilesBuilt":28,"refills":96}
+{"run":"through-le-wahi","speed":14,"frames":900,"updateMs":{"p50":0,"p95":0.1,"max":3.9},"viewMs":{"p50":0,"p95":0.3,"max":0.7},"blocksBuilt":6,"framesBuilding":6,"tilesBuilt":17,"refills":167}
+{"run":"through-le-wahi","speed":28,"frames":450,"updateMs":{"p50":0,"p95":0.1,"max":4.5},"viewMs":{"p50":0,"p95":0.5,"max":0.7},"blocksBuilt":6,"framesBuilding":6,"tilesBuilt":13,"refills":233}
+{"run":"ga-wahi-to-ga-koro","speed":7,"frames":1800,"updateMs":{"p50":0,"p95":0.1,"max":6.6},"viewMs":{"p50":0,"p95":0,"max":0.7},"blocksBuilt":23,"framesBuilding":23,"tilesBuilt":45,"refills":304}
+{"run":"ga-wahi-to-ga-koro","speed":14,"frames":900,"updateMs":{"p50":0,"p95":0.1,"max":7.2},"viewMs":{"p50":0,"p95":0.1,"max":0.3},"blocksBuilt":21,"framesBuilding":21,"tilesBuilt":37,"refills":375}
+{"run":"ga-wahi-to-ga-koro","speed":28,"frames":450,"updateMs":{"p50":0,"p95":1.1,"max":10.7},"viewMs":{"p50":0,"p95":0.3,"max":0.8},"blocksBuilt":23,"framesBuilding":23,"tilesBuilt":37,"refills":441}
+
+real	23m52.368s
+user	0m0.603s
+sys	0m0.210s
+done

@@ -1,0 +1,98 @@
+MATA NUI - Ga-Koro walk test (tools/matanui/koroshots.cjs --site=ga_koro --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle toward the gate on the beach, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; a long stand is shown every 5 s.
+
+
+== from the sand outside the gate along the shore walkway to the great pad ==
+t   0.0 s   out  126.0   side    0.0   y   3.77   terrain   3.77   fluid None   health 400
+t   0.5 s   out  123.4   side    0.0   y   3.07   terrain   3.07   fluid None   health 400
+t   1.0 s   out  120.3   side    0.0   y   2.23   terrain   2.23   fluid None   health 400
+t   1.5 s   out  117.2   side    0.0   y   1.60   terrain   1.60   fluid None   health 400
+t   2.0 s   out  114.1   side    0.0   y   1.24   terrain   1.24   fluid None   health 400
+t   2.5 s   out  111.0   side    0.0   y   0.93   terrain   0.93   fluid None   health 400
+t   3.0 s   out  107.9   side    0.0   y   0.60   terrain   0.54   fluid None   health 400
+t   3.5 s   out  104.8   side    0.0   y   0.60   terrain   0.25   fluid None   health 400
+t   4.0 s   out  101.7   side    0.0   y   0.60   terrain   0.20   fluid None   health 400
+t   4.5 s   out   98.6   side    0.0   y   0.60   terrain   0.20   fluid None   health 400
+t   5.0 s   out   95.5   side    0.0   y   0.60   terrain   0.20   fluid None   health 400
+t   5.5 s   out   92.4   side    0.0   y   0.60   terrain   0.20   fluid None   health 400
+t   6.0 s   out   89.3   side    0.0   y   0.60   terrain   0.20   fluid None   health 400
+t   6.5 s   out   86.2   side    0.0   y   0.60   terrain   0.02   fluid None   health 400
+t   7.0 s   out   83.1   side    0.0   y   0.60   terrain  -0.69   fluid None   health 400
+t   7.5 s   out   80.0   side    0.0   y   0.60   terrain  -1.62   fluid None   health 400
+t   8.0 s   out   76.9   side    0.0   y   0.60   terrain  -2.36   fluid None   health 400
+t   8.5 s   out   73.8   side    0.0   y   0.60   terrain  -2.60   fluid None   health 400
+t   9.0 s   out   70.7   side    0.0   y   0.60   terrain  -2.60   fluid None   health 400
+t   9.5 s   out   67.6   side    0.0   y   0.60   terrain  -2.60   fluid None   health 400
+t  10.0 s   out   64.5   side    0.0   y   0.60   terrain  -2.60   fluid None   health 400
+t  10.5 s   out   61.4   side    0.0   y   0.60   terrain  -2.60   fluid None   health 400
+t  11.0 s   out   58.3   side    0.0   y   0.60   terrain  -2.63   fluid None   health 400
+t  11.5 s   out   55.2   side    0.0   y   0.60   terrain  -2.75   fluid None   health 400
+t  12.0 s   out   52.1   side    0.0   y   0.60   terrain  -2.92   fluid None   health 400
+t  12.5 s   out   49.0   side    0.0   y   0.60   terrain  -3.09   fluid None   health 400
+t  13.0 s   out   45.9   side    0.0   y   0.60   terrain  -3.25   fluid None   health 400
+t  13.5 s   out   42.8   side    0.0   y   0.60   terrain  -3.41   fluid None   health 400
+t  14.0 s   out   39.7   side    0.0   y   0.60   terrain  -3.57   fluid None   health 400
+t  14.5 s   out   36.6   side    0.0   y   0.60   terrain  -3.72   fluid None   health 400
+t  15.0 s   out   33.5   side    0.0   y   0.60   terrain  -3.85   fluid None   health 400
+t  15.5 s   out   30.4   side    0.0   y   0.60   terrain  -3.99   fluid None   health 400
+t  16.0 s   out   27.3   side    0.0   y   0.60   terrain  -4.12   fluid None   health 400
+t  16.5 s   out   24.2   side    0.0   y   0.60   terrain  -4.26   fluid None   health 400
+t  17.0 s   out   21.1   side    0.0   y   0.60   terrain  -4.40   fluid None   health 400
+t  17.5 s   out   18.0   side    0.0   y   0.60   terrain  -4.51   fluid None   health 400
+t  18.0 s   out   14.9   side    0.0   y   0.60   terrain  -4.86   fluid None   health 400
+t  18.5 s   out   11.8   side    0.0   y   0.60   terrain  -5.32   fluid None   health 400
+t  19.0 s   out    8.7   side    0.0   y   0.60   terrain  -5.78   fluid None   health 400
+t  19.5 s   out    5.6   side    0.0   y   0.60   terrain  -6.26   fluid None   health 400
+t  20.0 s   out    2.5   side    0.0   y   0.60   terrain  -6.58   fluid None   health 400
+
+== from the great pad's middle straight at its edge ==
+t   0.0 s   out    0.0   side    0.0   y   0.60   terrain  -6.21   fluid None   health 400
+t   0.5 s   out    0.0   side    2.6   y   0.60   terrain  -6.41   fluid None   health 400
+t   1.0 s   out    0.0   side    5.7   y   0.60   terrain  -6.70   fluid None   health 400
+t   1.5 s   out    0.0   side    8.8   y   0.60   terrain  -7.07   fluid None   health 400
+t   2.0 s   out    0.0   side   11.9   y   0.60   terrain  -7.49   fluid None   health 400
+t   2.5 s   out    0.0   side   15.0   y   0.60   terrain  -7.97   fluid None   health 400
+t   3.0 s   out    0.0   side   18.1   y   0.60   terrain  -8.50   fluid None   health 400
+t   3.5 s   out    0.0   side   21.2   y   0.60   terrain  -8.97   fluid None   health 400
+t   4.0 s   out   -0.1   side   21.7   y   0.60   terrain  -9.01   fluid None   health 400
+t   4.5 s   out   -0.2   side   21.7   y   0.60   terrain  -9.00   fluid None   health 400
+t   5.0 s   out   -0.3   side   21.7   y   0.60   terrain  -8.98   fluid None   health 400
+t   5.5 s   out   -0.4   side   21.7   y   0.60   terrain  -8.96   fluid None   health 400
+t   6.0 s   out   -0.5   side   21.7   y   0.60   terrain  -8.94   fluid None   health 400
+t   6.5 s   out   -0.6   side   21.7   y   0.60   terrain  -8.93   fluid None   health 400
+t   7.0 s   out   -0.7   side   21.7   y   0.60   terrain  -8.91   fluid None   health 400
+t   7.5 s   out   -0.8   side   21.7   y   0.60   terrain  -8.89   fluid None   health 400
+t   8.0 s   out   -0.9   side   21.7   y   0.60   terrain  -8.87   fluid None   health 400
+t   8.5 s   out   -0.9   side   21.7   y   0.60   terrain  -8.85   fluid None   health 400
+t   9.0 s   out   -1.0   side   21.7   y   0.60   terrain  -8.84   fluid None   health 400
+t  10.0 s   out   -1.2   side   21.7   y   0.60   terrain  -8.80   fluid None   health 400
+t  15.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+t  20.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+t  25.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+t  30.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+t  35.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+t  40.0 s   out   -1.5   side   21.7   y   0.60   terrain  -8.76   fluid None   health 400
+
+== on the shore walkway, straight at its side ==
+t   0.0 s   out   84.0   side    0.0   y   0.60   terrain  -0.41   fluid None   health 400
+t   0.5 s   out   84.0   side    2.6   y   0.60   terrain  -0.44   fluid None   health 400
+t   1.0 s   out   83.9   side    3.0   y   0.60   terrain  -0.47   fluid None   health 400
+t   1.5 s   out   83.8   side    3.0   y   0.60   terrain  -0.49   fluid None   health 400
+t   2.0 s   out   83.7   side    3.0   y   0.60   terrain  -0.52   fluid None   health 400
+t   2.5 s   out   83.6   side    3.0   y   0.60   terrain  -0.55   fluid None   health 400
+t   3.0 s   out   83.5   side    3.0   y   0.60   terrain  -0.58   fluid None   health 400
+t   3.5 s   out   83.4   side    3.0   y   0.60   terrain  -0.61   fluid None   health 400
+t   4.0 s   out   83.3   side    3.0   y   0.60   terrain  -0.64   fluid None   health 400
+t   4.5 s   out   83.2   side    3.0   y   0.60   terrain  -0.67   fluid None   health 400
+t   5.0 s   out   83.1   side    3.0   y   0.60   terrain  -0.70   fluid None   health 400
+t   5.5 s   out   83.0   side    3.0   y   0.60   terrain  -0.73   fluid None   health 400
+t   6.0 s   out   82.9   side    3.0   y   0.60   terrain  -0.75   fluid None   health 400
+t   6.5 s   out   82.9   side    3.0   y   0.60   terrain  -0.78   fluid None   health 400
+t   7.0 s   out   82.8   side    3.0   y   0.60   terrain  -0.81   fluid None   health 400
+t   8.0 s   out   82.6   side    3.0   y   0.60   terrain  -0.87   fluid None   health 400
+
+Observations:
+- From the sand outside the gate along the shore walkway to the great pad: 123.5 m in 20.0 s; nothing stopped him; for 34 of 41 samples his feet are on a deck, 0.3 to 7.2 m above the bed (y 0.60 to 0.60); fluid null throughout; health 400 to 400.
+- From the great pad's middle straight at its edge: 21.8 m in 8.0 s; he stops at out -0.9, side 21.7 and stays there to the end (40 s); for 81 of 81 samples his feet are on a deck, 6.8 to 9.6 m above the bed (y 0.60 to 0.60); fluid null throughout; health 400 to 400.
+- On the shore walkway, straight at its side: he is held 3.0 m from its middle (the railed edge of the 6 m walkway) from the first second and only slides slowly along it (out 84.0 to 82.6 in 8 s); his feet stay on the deck at y 0.60, 1.0 to 1.5 m above the bed; fluid null throughout; health 400 to 400.

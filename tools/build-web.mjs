@@ -1,0 +1,57 @@
+// Bundles src/ into dist/ as a classic (non-module) script so it runs from file:// in an Android WebView.
+//  - fonts (assets/fonts, SIL OFL) are inlined into style.css as data URIs: a WebView page loaded
+//    from file:// may not fetch font files cross-origin, inline fonts always load
+//  - the main-menu key art (assets/branding/key-art.jpg) is written to dist/ui/ as WebP plus a small
+//    pre-blurred backdrop, so the menu never runs a live blur filter
+import { build } from 'esbuild';
+import sharp from 'sharp';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { dirname, resolve } from 'node:path';
+
+// OUT=<dir> builds elsewhere (a second build while checks run from dist/); dist/ by default
+const OUT = process.env.OUT || 'dist';
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(`${OUT}/ui`, { recursive: true });
+await build({
+  entryPoints: ['src/js/main.js'],
+  bundle: true, minify: true, format: 'iife', target: ['chrome80'],
+  outfile: `${OUT}/game.js`, legalComments: 'none',
+  loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
+});
+cpSync('src/index.html', `${OUT}/index.html`);
+
+// The open worlds' data: one script per world (dist/world/<id>.js), added to the page when the world is first
+// entered (src/js/world/loader.js). The pipeline's raw .bin files and the kits' models are deflated here
+// (src/js/world/data/ inflates them); an `optional:` import of a file that is not there yet is an empty array.
+const worldData = {
+  name: 'world-data',
+  setup(b) {
+    b.onResolve({ filter: /^optional:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice('optional:'.length)), namespace: 'optional' }));
+    // deflated: the kits (flat-shaded geometry: a fifth of their size) and the fighters' traversal clips (two fifths)
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$/;
+    b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => {
+      const bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
+      return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
+    });
+    b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));
+  },
+};
+for (const id of ['matanui']) {
+  await build({
+    entryPoints: [`src/js/world/data/${id}Data.js`],
+    bundle: true, minify: true, format: 'iife', target: ['chrome80'],
+    outfile: `${OUT}/world/${id}.js`, legalComments: 'none',
+    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary' }, plugins: [worldData],
+  });
+  console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
+}
+
+const css = readFileSync('src/style.css', 'utf8').replace(/url\('fonts\/([\w.-]+\.woff2)'\)/g, (_, f) =>
+  `url(data:font/woff2;base64,${readFileSync(`assets/fonts/${f}`).toString('base64')})`);
+writeFileSync(`${OUT}/style.css`, css);
+
+const art = 'assets/branding/key-art.jpg';
+await sharp(art).webp({ quality: 86, effort: 5 }).toFile(`${OUT}/ui/key-art.webp`);
+await sharp(art).resize(240, 360).blur(10).modulate({ brightness: 0.8 }).jpeg({ quality: 70 }).toFile(`${OUT}/ui/key-art-blur.jpg`);
+console.log(`web build -> ${OUT}/`);
