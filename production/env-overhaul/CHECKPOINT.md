@@ -30,9 +30,9 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | 11 | Water, falls and lava | done | water.js + spray.js: falls streaks, lip and boil foam, mist over water falls and steam over lava, distinct ocean / fresh / underground water, a wet shore band (sea), lava crust toward the banks; evidence (24 pictures) in `production/qa/evidence/env-overhaul/water/`. Known: the lava fall blocky up close, a foam band at Naho, the wet band at the sea only |
 | 12 | Day/night cycle | done (night retune included) | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
-| 14 | Collision and traversal validation | done | On the final build (`dist-final`, from b98cd87): unit tests 759 pass / 0 fail; `routecheck.mjs` 61 routes and 73 vaults pass for each of the three fighters; network checks 24/24 x3; the 0.25.0 location checks 20/20 x3; other modes 6/6; developer map ok; collision audit: the same 10 village places as the baseline, none new; placed props standing off what is drawn (2+ samples over 0.35 m) 5,746 -> 1,608 (see "Prop solids" below). Lateral climbing (climbing.js `sideStick`, CONFIG.traversal.climb.side) and its check `network-lateral`. Evidence `production/qa/evidence/env-overhaul/routes/`; results in the report's "Regression test results". Again on 0.26.2 (58cfac5): unit tests 771 pass / 0 fail; `routecheck.mjs` all pass; the sites audit's json and the placed audit identical to 0.26.1's (apart from times). Again on 0.26.3 (d45ee52, `$SP/codecheck263.sh`): unit tests 773 pass / 0 fail; routes, the sites audit's json and the placed audit identical to 0.26.2's; the strict kit check passes scan_rocks, flora and ga. Again on 0.26.4 (9646820, `$SP/codecheck264.sh`), and on its final commit at strength 0.7 (1231f0c, 15:09): unit tests 776 pass / 0 fail (`$SP/i11/unit.log`, from the rebuild's run); routes 134 PASS / 0 FAIL, the sites audit's json and the placed audit identical to 0.26.3's; no kit changed since 0.26.3 |
-| 15 | Performance | in progress (0.26.4 at through 0.7, `dist-264` rebuilt by `$SP/chain264.sh rebuild` (15:05), then `$SP/integ11.sh pics dist-264` (35 cameras, with the 7 second dense cameras on both builds in the same two streams), `perf` ALONE (other modes, developer map, memory split on both builds, the new build's scenes); the baseline's scenes are integ10's (`$SP/i10/perf-base.log`, 0.25.0, done 14:26). Then `$SP/file264.sh` and `$SP/filedense.sh`) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
-| 16 | Final APK | in progress (0.26.4: version set in 264bab8, strength 0.7 in 1231f0c; the APK rebuilt by `$SP/rebuild264.sh`, its web build to equal `dist-264`; the APK built at 0.5, superseded, is in `$SP/apk264-t05/`) | 0.26.3, versionCode 33 (83a757a; version set in b8eaa17): 34,351,813 B, 49,307,058 B in 34 files; its web build is `dist-263` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files, its web build `dist-262`; it lit Ga-Wahi's flax and bamboo dark (fixed in 0.26.3). 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
+| 14 | Collision and traversal validation | done | On the final build (`dist-final`, from b98cd87): unit tests 759 pass / 0 fail; `routecheck.mjs` 61 routes and 73 vaults pass for each of the three fighters; network checks 24/24 x3; the 0.25.0 location checks 20/20 x3; other modes 6/6; developer map ok; collision audit: the same 10 village places as the baseline, none new; placed props standing off what is drawn (2+ samples over 0.35 m) 5,746 -> 1,608 (see "Prop solids" below). Lateral climbing (climbing.js `sideStick`, CONFIG.traversal.climb.side) and its check `network-lateral`. Evidence `production/qa/evidence/env-overhaul/routes/`; results in the report's "Regression test results". Again on 0.26.2 (58cfac5): unit tests 771 pass / 0 fail; `routecheck.mjs` all pass; the sites audit's json and the placed audit identical to 0.26.1's (apart from times). Again on 0.26.3 (d45ee52, `$SP/codecheck263.sh`): unit tests 773 pass / 0 fail; routes, the sites audit's json and the placed audit identical to 0.26.2's; the strict kit check passes scan_rocks, flora and ga. Again on 0.26.4 (9646820, `$SP/codecheck264.sh`), and on its final commit at strength 0.7 (1231f0c, 15:09): unit tests 776 pass / 0 fail (`$SP/i11/unit.log`, from the rebuild's run); routes 134 PASS / 0 FAIL, the sites audit's json and the placed audit identical to 0.26.3's; no kit changed since 0.26.3. The in-game checks on 0.26.4 (`$SP/integ12.sh`, from 17:23:12 after the perf runs, two browsers: network and the 0.25.0 list per fighter, logs `$SP/i12/net264-<f>.log`, `old264-<f>.log`, pictures `$SP/i12/routes`): see "In-game checks on 0.26.4" below |
+| 15 | Performance | done (0.26.4 against 0.25.0, each run alone on the same day: perf-new 2,677 s, ended 17:23:12, perf-base 1,695 s; memory split on both builds; evidence `production/qa/evidence/env-overhaul/perf/` (a593b38): perf-final.jsonl, perf-base.jsonl, memsplit-final.json, memsplit-base.json; `tools/matanui/memsplit.cjs`; summary `report-src/perf_summary.md`, regenerated from those files byte for byte) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
+| 16 | Final APK | done: 0.26.4, versionCode 34 (`d929e51`), 34,351,813 B; signature v2+v3 verifies, same signing certificate as 0.25.0 (installs as an update); its web build equals `dist-264` byte for byte (the measured build). Sent to the owner for the Galaxy S24. Phone FPS not measured. | 0.26.3, versionCode 33 (83a757a; version set in b8eaa17): 34,351,813 B, 49,307,058 B in 34 files; its web build is `dist-263` byte for byte (`diff -rq`), the build the after pictures and the performance are taken on. 0.26.2, versionCode 32 (f4f5ca6): 34,347,717 B, 49,305,561 B in 34 files, its web build `dist-262`; it lit Ga-Wahi's flax and bamboo dark (fixed in 0.26.3). 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c); 0.26.0 and 0.26.1 (versionCode 31, 391d93e) drew the palms near-black and the far trees dark (fixed in cafbb6a, 612767a, 58cfac5) |
 
 ## The far rocks drawn white in 0.26.0 (stages 5, 14 and 15)
 
@@ -153,74 +153,20 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   glow (`$SP/canopy/grid-up.jpg`); Ga-Wahi's bamboo against the sun at 0 / 0.5 / 0.7 (`$SP/canopy/t264g`,
   `bamboo-0-07.jpg`) unchanged, no glow. Unit tests 776 pass (`$SP/i11/unit-07.log`). The probe's le-dense camera is
   a palm beach (no canopy): stopped before its 0.35-0.7 pictures; the fix sheet uses le-ground and le-ground-up.
-- **Running** (15:05, detached: `setsid nohup bash $SP/chain264.sh rebuild`, log `$SP/i11/chain.log`, steps in
-  `$SP/i5/summary.log`): `rebuild264.sh` (tests, dist-264 at 0.7, APK, dist == dist-264: `$SP/i11/rebuild.log`), the
-  code checks (`codecheck264.sh`), `integ11.sh pics` (f1 then the dense cameras on 0.25.0, beside f2 then the dense
-  cameras on 0.26.4), `dense` (skipped: both steps pass in pics), `perf` ALONE. To resume after a stop: run
-  `bash $SP/chain264.sh` again (no `rebuild` if `$SP/i11/rebuild.log` says dist == dist-264); each integ11 step with
-  an `ok-<step>` file in `$SP/i11` is skipped.
-- **Next:** commit the APK (`git add -f builds/...`) once rebuild.log says dist == dist-264; the fix sheet
-  (`python3 -I $SP/canopy/sheet.py $SP/canopy/t263 $SP/canopy/t264 0.7 production/qa/evidence/env-overhaul/fixes/canopy.jpg le-ground:0.62,le-ground-up:0.75`);
-  extra.json (`$SP/doc/canopy_extra.py`, "70 %", the lum text from `$SP/doc/canopy_lum.txt` with the after
-  picture's numbers); after the chain: `$SP/file264.sh`, `$SP/filedense.sh`, the evidence commit, perf_summary.md,
-  tables.md, the memory figures, assemble the report.
+- **Done:** the chain (rebuild, code checks, pictures, perf) ended 17:23:12; the APK (d929e51), the fix sheet,
+  extra.json, the evidence and the performance summary are committed (8193607, a593b38).
 
-## Day and night (stage 12)
+## In-game checks on 0.26.4 (stage 14, the last step)
 
-- `src/js/world/daynight.js`: the clock (48 real minutes a day, CONFIG.matanui.daynight), the sun on the equinox
-  path at latitude 23 N (east at 6:00, 67 degrees south at noon, west at 18:00), the full moon 12 h behind, the six
-  phases with 'phase' / 'hour' events, the look of each hour blended from keys (15:00 bends nothing: the designed
-  look), pause / set / hurry, the hour kept in localStorage with the journey (`matanui.daynight`).
-- `src/js/world/horizon.js` + `assets/world/matanui/sky.bin` (03_export.py "THE HORIZON"): the island's horizon at 8
-  bearings for a 6 m grid; every lit shader (ground, props, structures, water) shades by the light's real bearing and
-  height (`mnSky`), the CPU reads the same numbers. surface.png alpha is now the canopy's shade only.
-- `atmosphere.js`: `bendAir` (the region's air bent by the hour; nothing underground, so Onu-Koro keeps its light),
-  sun/moon discs, twilight glow, stars, the light's colour and power, `lighting` for the props rings (now lit per
-  vertex on the GPU), shadow casters picked along the current light (refill when it turns more than 2 degrees).
-- Villages' own lights (structures `glow` / halo) shine `night` [0.35, 1.6] more after dark.
-- HUD clock under the place name; developer keys F7 / Shift+F7 (an hour on / back), F8 (stop / run the clock), F9
-  (speed 1 / 10 / 60); pause menu chip TIME (+3 h). Tests: `tests/unit/world/daynight.test.mjs` (14).
-- `tools/matanui/envshots.cjs` takes its plain shots at 14.8 (where the old fixed sun stood) and `--night` at 22:30.
-- Night retune (after the first night shots: sand warm and bright, water turquoise, fighters daylit, Le-Wahi floor
-  black in the filmic curve's toe): `src/js/world/nightGrade.js` - a grade on three.js's tone-mapping step (every
-  built-in material shares one uniform; water.js asks for it): colours toward moonlit blue by the hour's `grade`,
-  bright lights keep their colour, blacks lift by `lift`. The fighters' reflection maps (daytime skies) scale by the
-  hour's `reflect` (main.js `syncReflections`). Night keys: ambient 0.8, moon 0.22, water 0.16, grade 0.62.
-- Builds for checks while another check runs from dist/: `OUT=dist-probe node tools/build-web.mjs`.
-
-## Prop solids (stages 5 and 14)
-
-- What stops a body at a rock or a giant tree is fitted to what is drawn at a body's height (`tools/matanui/solids.py
-  fit_prop`, run by 06_scatter `fitted_parts`; props.json `parts` + `tiers`): convex pieces in tiers up its sides, so
-  where a slope has buried a rock to its shoulder a body meets its shoulder, not its foot. FIT per kind in 06_scatter
-  (step, agree, tol, cap): rock 0.2 / 0.12, cliff 0.75 / 0.25 / 0.3, shelf 0.3 / 0.15 / 0.3, giant 0.5 / 0.2 / 0.25 up
-  to 4.5 m; a rock less than a step tall is fitted at thirds of its height. 2,537 pieces in all.
-- In the game (propsData `propObstacles`, `pieceNear`): only the tiers the ground (or a deck: a village's floor, a route
-  module) just outside a piece brings a body to; the last `stepOver` 0.3 m under a top is stepped over.
-- Streamed (propsData `solidStream`, CONFIG.matanui.props.solid { reach 150, release 225, ms 1.5, now 48 }): a cell's
-  solids are made nearest cell first within 1.5 ms a frame (at once within 48 m), and taken back from the ground
-  (ground.js `removeObstacle`, O(1)) once he is 225 m from it. Tour of the densest rock fields at 12 m/s (node, this
-  machine; scratch `streamsim.mjs`): p99 0.35 ms a step, at most 13,957 obstacles held, +5.6 MB heap; the heaviest
-  instance (a coast cliff) 2.7 ms warm, made in one go.
-- `node tools/matanui/collisionaudit.mjs --placed`: placed props with 2 or more samples standing off what is drawn by
-  more than 0.35 m: 5,746 with the outline (convex hull) solids, 4,713 with the first one-tier fit, 1,608 now (open
-  samples 26.8 % -> 2.85 %). Worst left: boulder_coast_a (13.8 %, its hollow sides), cliff_namaqua_a/b, moss_rock_d/e/j
-  (7-10 %).
-- After any change to the kits or 06_scatter: re-run 06_scatter (props.bin md5 must stay
-  `24591d91ca8338370fdd5719ebaa509c` unless the placement is meant to change), then 03_export.py (or copy
-  `tools/matanui/out/props.json` into island.json's `props`, which is all it changes), then `routecheck.mjs`, the two
-  audits and `npm test`.
-
-## Developer route map (spec section 20)
-
-- Pause menu chip TRAVERSAL (or F6) turns on the traversal debug view; the world map then shows the developer layer:
-  every route (triangle, line to its mantle top), vault (diamond) and ladder (bar with rungs) on its layer (surface or
-  underground), coloured by validation status, with a legend of counts. Tap a mark for its card (region, kind, id,
-  purpose, tiers, height, status, distance and bearing); GO THERE teleports to it (routes and vaults by
-  `trav.teleport(id)`, ladders to their foot).
-- Code: `mapView.js` devMarks / devCounts (tested), `worldMap.js` setDev and the layer, `main.js` mapDevLayer /
-  toggleTravDebug, CONFIG.matanui.map.dev. Check: `node tools/matanui/devmapshots.cjs --dist=<dist>` (pictures to
-  `production/qa/evidence/env-overhaul/devmap/`).
+- **Running** (`$SP/integ12.sh`, from 17:23:12; steps in `$SP/i5/summary.log`, each skipped on a re-run if
+  `$SP/i12/ok-<step>` exists): `net264-<fighter>` (`--only=network --shots=$SP/i12/routes`) beside `old264-<fighter>`
+  (the 0.25.0 list, 19 checks + no page error), for toaku, tahu, dreadnought. Last run on 0.26.0: 24/24 and 20/20 x3.
+- **Then:** copy the six logs to `production/qa/evidence/env-overhaul/checks-264/`, with one contact sheet per fighter
+  (`python3 tools/matanui/checksheet.py --shots=$SP/i12/routes --out=production/qa/evidence/env-overhaul/checks-264`)
+  and a README; assemble the report (`python3 production/env-overhaul/report-src/assemble.py . $SP/i12 $SP/i9 $SP/i10
+  $SP/i11 design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`: the assembler now reads `net264-*` / `old264-*` from its
+  second argument and names any failed check); check no `{{` is left; commit, push; final report to the owner with
+  what is not verified (phone frame rate, no heap snapshot, anything that failed here).
 
 ## Decisions so far
 

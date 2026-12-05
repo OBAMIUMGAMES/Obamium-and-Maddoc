@@ -158,20 +158,18 @@ For the route chunks, the lever is `CONFIG.traversal.network.drawDistance` (1,10
 
 ## Regression test results
 
-The route and location checks that drive the game in the browser ran on 0.26.0 (`dist-final`, built from `b98cd87`),
-before the fixes. 0.26.1 changes only the colour values of the far rings' vertices. 0.26.2 changes the far trees'
-cards and pictures, which trees the horizon sheet draws, and the normal of the few kit vertices that had none. 0.26.3
-changes how the flax and bamboo are lit, and 0.26.4 how a leaf's shaded side is lit. None of those checks reads any of
-that: they check traversal, collision, the HUDs, water and lava. Every check that runs on the code alone, and Horde
-and VS Mode and the developer map, ran again on 0.26.4. The checks that drive the game do so through its own debug
-interface (`window.__game`), with teleport.
+Every suite below ran on 0.26.4, the build in the APK (`dist-264`, built at `1231f0c`), except where its row says
+otherwise. The route and location checks drive the game in the browser through its own debug interface
+(`window.__game`), with teleport. They had run before on 0.26.0 (`dist-final`, built from `b98cd87`), before the fixes
+for the white far rocks, the black palms, the dark flax and bamboo and the dark canopy, and were run again on 0.26.4
+after its performance runs, two browsers at a time.
 
 | Suite | What it covers | Build | Result |
 |---|---|---|---|
 | Unit tests (`npm test`) | every system's rules, including traversal, the network, solids, day and night, water, terrain material, the developer map and the collision view | 0.26.4 | {{UNIT}} |
 | Route validation (`tools/matanui/routecheck.mjs`) | every route and vault, per fighter, on the real ground with the game's own traversal controller: each route up to standing on its mantle destination, then the way back down over the edge (tried and recorded), each vault from both sides | 0.26.4 | 61/61 routes and 73/73 vaults for each of Toaku, Super Tahu and Dreadnought |
-| Network checks in the game (`locations.spec.cjs --only=network`) | per fighter: 13 routes (two in each Wahi, one at Kini-Nui) climbed to their tops, 8 vaults, lateral climbing, the debug view and the route-list teleport, and no page error | 0.26.0 | {{NET}} |
-| Location checks in the game (`locations.spec.cjs`, the 0.25.0 list) | per fighter: both HUDs and their switching, touches on hidden buttons, swimming, the automatic dive and the climb out at Ga-Koro, lava and the moat and bridge at Ta-Koro, the walls and ledge in Po-, Ko- and Le-Wahi, the hard landing, the slope slide, the vine ladder, the mine ladder, and no page error | 0.26.0 | {{OLD}} |
+| Network checks in the game (`locations.spec.cjs --only=network`) | per fighter: 13 routes (two in each Wahi, one at Kini-Nui) climbed to their tops, 8 vaults, lateral climbing, the debug view and the route-list teleport, and no page error | 0.26.4 | {{NET}} |
+| Location checks in the game (`locations.spec.cjs`, the 0.25.0 list) | per fighter: both HUDs and their switching, touches on hidden buttons, swimming, the automatic dive and the climb out at Ga-Koro, lava and the moat and bridge at Ta-Koro, the walls and ledge in Po-, Ko- and Le-Wahi, the hard landing, the slope slide, the vine ladder, the mine ladder, and no page error | 0.26.4 | {{OLD}} |
 | Other modes (`other-modes.spec.cjs`) | Horde and VS Mode on the overhaul's build | 0.26.4 | {{OTHER}} |
 | Developer map (`tools/matanui/devmapshots.cjs`) | the developer layer on the world map, its cards and GO THERE | 0.26.4 | {{DEVMAP}} |
 | Collision audit, sites (`collisionaudit.mjs --props --strict`) | every village's and landmark's solids, against what is drawn, with every fighter's body | 0.26.4 (its report is the same as that of every build since 0.26.0, byte for byte) | 10 places where a body is stopped by nothing drawn: Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2. All 10 are the same as at the baseline, and none is new. |
@@ -184,9 +182,10 @@ The per-fighter results:
 
 The logs and pictures:
 
-- **Route checks:** `production/qa/evidence/env-overhaul/routes/`, with a picture of each route climbed, its shelf
-  and its top, for each fighter. They were taken on 0.26.0, so a scanned rock far behind a route is white in them,
-  and a palm near-black.
+- **Route checks:** the logs of the runs on 0.26.4 are in `production/qa/evidence/env-overhaul/checks-264/`.
+  `production/qa/evidence/env-overhaul/routes/` keeps the pictures of the run on 0.26.0: each route climbed, its shelf
+  and its top, for each fighter. In those a scanned rock far behind a route is white and a palm near-black; the same
+  pictures taken on 0.26.4 are in `checks-264/` as one contact sheet per fighter.
 - **Developer map:** `production/qa/evidence/env-overhaul/devmap/`.
 - **Water:** `production/qa/evidence/env-overhaul/water/`.
 
@@ -461,9 +460,19 @@ The water and lava pass has its own 24 pictures, in `production/qa/evidence/env-
 
 ## Remaining limitations
 
-**Not measured**
+**Not measured or not verified here**
 
-- **The phone's frame rate.** See [Performance](#performance).
+- **The phone's frame rate.** No phone was available. [For the phone](#for-the-phone) says how to check it on the
+  Galaxy S24.
+- **A phone's GPU.** Every picture and every time in this report was drawn by SwiftShader, a software renderer, in
+  headless Chromium. Nothing was drawn by a phone's GPU or in Android's WebView, so differences there (shader
+  precision, texture limits, the driver) were not looked for.
+- **The APK on a device.** Its signature verifies (schemes v2 and v3), it is signed with the same certificate as
+  0.25.0 so it installs over it, and its web build is byte for byte the build measured here. It was not installed or
+  started on a phone or an emulator.
+- **Memory on the phone.** The memory figures are desktop Chromium's. No heap snapshot was taken, so how much of the
+  V8 heap's growth the larger world module accounts for is not measured, and about 56 MB of array buffers is held
+  where the island object's own fields do not reach.
 
 **Look**
 

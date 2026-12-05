@@ -1,10 +1,11 @@
 """Assemble design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md from the three parts, the generated tables, the route
 registry (ROUTES.md) and the final run's results.
 
-    python3 assemble.py <repo root> <0.26.0 results (i5)> <0.26.1 results (i9)> <0.26.3 results (i10)> \
+    python3 assemble.py <repo root> <0.26.4 in-game checks (i12)> <0.26.1 results (i9)> <0.26.3 results (i10)> \
         <0.26.4 results (i11)> <out .md>
 
-The in-game route and location checks are 0.26.0's (i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
+The in-game route and location checks are 0.26.4's (i12: net264-<fighter>.log, old264-<fighter>.log; they last ran
+before on 0.26.0, in i5). The counts of 0.26.1 against 0.26.0 are i9's (vs-final.json).
 i10 (0.26.3) gives the baseline's performance scenes (perf-base.log, 0.25.0) and the counts of 0.26.3 against 0.26.1
 (vs-fix.json, written by merge_after10.py). Everything else is 0.26.4's (i11): its performance scenes, the unit
 tests, Horde and VS, the developer map, and the counts of 0.26.4 against 0.26.3 (vs-263.json, merge_after11.py).
@@ -143,17 +144,34 @@ def passed(p):
     m = re.search(r'^(\d+)/(\d+) passed', read(p), re.M)
     return (int(m.group(1)), int(m.group(2))) if m else None
 
+def failed(p):
+    """The names the log's last line gives after "FAILED:" (none when every check passed)."""
+    if not os.path.exists(p):
+        return []
+    m = re.search(r'^\d+/\d+ passed - FAILED: (.+)$', read(p), re.M)
+    return [x.strip() for x in m.group(1).split(',')] if m else []
+
+
 rows = ['| Fighter | Network checks | Location checks (0.25.0 list) |', '|---|---|---|']
 net, old = [], []
 for f, fn in FIGHTERS:
-    a, b = passed(os.path.join(RES, f'net-{f}.log')), passed(os.path.join(RES, f'old-{f}.log'))
+    pn, po = os.path.join(RES, f'net264-{f}.log'), os.path.join(RES, f'old264-{f}.log')
+    a, b = passed(pn), passed(po)
     net.append(a); old.append(b)
-    s = lambda x: f'{x[0]}/{x[1]} passed' if x else 'no result'
-    rows.append(f'| {fn} | {s(a)} | {s(b)} |')
+    s = lambda x, p: (f'{x[0]}/{x[1]} passed' + (f" (failed: {', '.join(failed(p))})" if x[0] < x[1] else '')
+                      if x else 'no result (the run did not finish)')
+    rows.append(f'| {fn} | {s(a, pn)} | {s(b, po)} |')
 sub['CHECKS_TABLE'] = '\n'.join(rows)
 allpass = lambda L: all(x and x[0] == x[1] for x in L)
-sub['NET'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in net)} passed (Toaku, Super Tahu, Dreadnought)" if all(net) else 'see below')
-sub['OLD'] = (f"{', '.join(f'{x[0]}/{x[1]}' for x in old)} passed (Toaku, Super Tahu, Dreadnought)" if all(old) else 'see below')
+
+
+def phrase(L):
+    if allpass(L):
+        return f"{', '.join(f'{x[0]}/{x[1]}' for x in L)} passed (Toaku, Super Tahu, Dreadnought)"
+    return 'not all passed: see the per-fighter table below'
+
+
+sub['NET'], sub['OLD'] = phrase(net), phrase(old)
 o = passed(os.path.join(RES11, 'other.log'))
 sub['OTHER'] = f'{o[0]}/{o[1]} passed: Horde with each fighter, from the island into Horde, a VS match, no page error' if o else 'no result'
 dm = jsonl(os.path.join(RES11, 'devmap.log'))
