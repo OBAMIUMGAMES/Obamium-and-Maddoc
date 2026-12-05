@@ -31,8 +31,23 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
 | 12 | Day/night cycle | done (night retune included) | see "Day and night" below |
 | 13 | Remove test geometry | done | trial courses moved to TRAVERSAL_TEST_ROUTES (CONFIG.traversal.network.testCourses, off) |
 | 14 | Collision and traversal validation | done | On the final build (`dist-final`, from b98cd87): unit tests 759 pass / 0 fail; `routecheck.mjs` 61 routes and 73 vaults pass for each of the three fighters; network checks 24/24 x3; the 0.25.0 location checks 20/20 x3; other modes 6/6; developer map ok; collision audit: the same 10 village places as the baseline, none new; placed props standing off what is drawn (2+ samples over 0.35 m) 5,746 -> 1,608 (see "Prop solids" below). Lateral climbing (climbing.js `sideStick`, CONFIG.traversal.climb.side) and its check `network-lateral`. Evidence `production/qa/evidence/env-overhaul/routes/`; results in the report's "Regression test results" |
-| 15 | Performance | in progress (re-measure on the final build) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
-| 16 | Final APK | done | 0.26.0, versionCode 30 (a251ac2): 34,364,101 B. Its web build is `dist-final` byte for byte (`diff -rq`), the build every check ran on |
+| 15 | Performance | in progress (measured again on 0.26.1, `dist-fix`, with the baseline in full) | frame triangles (SwiftShader counts: exact; its times are not a phone's): ta-ground 1,017,392 at 368f7ab -> 608,099, ko-ground 792,286 -> 504,799 (f18c533: 457,218 / 293,496). Methods: far cap by on-screen face size (`farFaces`); merged blocks cut to their draw range (`byReach`, `cutBlocks`) with collapsing edges (`fadeEdges`); the mid ring by `midFaces`; a clustered horizon level for scanned rocks (`coarserLevel`, `horizonFaces`); route chunks with clustered far levels judged from their nearest point (sites.js `BoxLOD`, `farFrom` / `farCell`) |
+| 16 | Final APK | done | 0.26.1, versionCode 31 (the commit `build(apk): 0.26.1`): 34,364,101 B. Its web build is `dist-fix` byte for byte (`diff -rq`), the build the after pictures and the performance were taken on. 0.26.0, versionCode 30 (a251ac2) drew every scanned rock past its near levels white (fixed in 1bdf39c) |
+
+## The far rocks drawn white in 0.26.0 (stages 5, 14 and 15)
+
+- **Seen:** the 0.26.0 after pictures showed pale and white rocks and blocks past the ground (Ta-Wahi, Ga-Wahi; in
+  every distant view). **Cause:** the merged rings (mid, far, horizon) colour a scanned rock with its detail cell's mean;
+  `rockdetail.json` keeps the means as bytes and `props.js` read them as 0..1 sRGB, so every one clamped to white. The
+  near instanced levels were right (their shader reads the picture). Came in with 368f7ab.
+- **Fixed in 1bdf39c:** `sheetMeans(cells, SHEET_FULL.rock | .bark)` in `src/js/world/propsData.js`; three regression
+  tests in `tests/unit/world/props.test.mjs`, the units one watched failing on the old reading. 762 unit tests pass.
+  The web build differs from 0.26.0's only in `game.js` (125 B); the world module is byte for byte the same.
+- **Taken again on 0.26.1 (`OUT=dist-fix npm run build:web`):** the 35 after pictures (21 by day, 14 at night) with
+  `envshots.cjs --night --shotTimeout=900`, the comparison sheets (`envcompare.py`), Horde and VS
+  (`other-modes.spec.cjs`), the developer map (`devmapshots.cjs`), the memory split at the beach start, the performance
+  scenes of both builds (`perfscenes.cjs --run`; the baseline's in full), then the APK. The in-game route and location
+  checks stay as run on 0.26.0: nothing they check reads the rings' colours.
 
 ## Day and night (stage 12)
 

@@ -117,6 +117,11 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: FAR ROCKS IN THEIR OWN COLOUR (0.26.1):** 0.26.0 drew every scanned rock past its near levels of
+  detail (the mid, far and horizon rings) white: the rings take a rock's colour from its detail cell's mean, which
+  the rock sheet keeps as bytes and which was read as a fraction. Each sheet's means are now read in their own units
+  (`sheetMeans` in `src/js/world/propsData.js`, with regression tests); nothing else changed. The overhaul's
+  pictures and measurements in `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` were taken again on this build.
 - **MATA NUI: THE ENVIRONMENT OVERHAUL (0.26.0):** the whole island dressed again from CC0 photographed and scanned
   sources, on the same geography. The coastline, heights, rivers, villages, landmarks, fighters, combat, both HUDs and
   every traversal move are unchanged.
