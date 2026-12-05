@@ -812,8 +812,8 @@ on 0.23.0. Run on 0.25.0 and on 0.26.4, they reported problems that came from th
   fight's keys are his only once an enemy is within 24 m (see [The two HUDs](#the-two-huds)), so that one press is
   ignored.
 - **Toaku's ultimate did not start in the tunnel.** A dodge had turned him to the tunnel's wall, and the check put the
-  enemies for the moves after it down the way he faced: beyond the wall, out of the fight. The fight's HUD went, and
-  the ultimate was pressed while he explored.
+  enemies for the moves after it down the way he faced: beyond the wall, on the island's surface 37 to 41 m above
+  him. Out of the fight, he went back to exploring, and the ultimate was pressed while he explored.
 
 Both checks were amended in 0.26.4: the map is held against where he stood while it was open, and the combat check
 lets a frame pass for the fight to begin and puts its enemies down the way he faced at the start. The overhaul's

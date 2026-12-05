@@ -254,6 +254,28 @@ sub['COMBAT'] = older_cell('combat264', 'combat250', 'combat264-amended', 'the m
 
 WHO = dict(FIGHTERS)
 WHERE = {'beach': 'the beach', 'temple': 'Kini-Nui', 'plaza': "Onu-Koro's plaza", 'tunnel': 'the tunnel'}
+
+
+def held_light_drift(name):
+    """The largest change of a light the combat check judges (fogFar, sun, dark, and ambient above the ground), as a
+    fraction of what it was, over every run of a log: '1.9 %', or None when the log has no run."""
+    p = checklog(name)
+    if not os.path.exists(p):
+        return None
+    worst, runs, cave = 0.0, 0, False
+    for ln in read(p).splitlines():
+        if ln.startswith('== '):
+            cave = bool(re.search(r'\] in \w+', ln))
+        elif ln.strip().startswith('the island afterwards:'):
+            runs += 1
+            keys = ('fogFar', 'sun', 'dark') if cave else ('fogFar', 'sun', 'ambient', 'dark')
+            for k, a, b in re.findall(r'(\w+) (-?[\d.]+) -> (-?[\d.]+)', ln):
+                if k in keys and float(a):
+                    worst = max(worst, abs(float(b) - float(a)) / abs(float(a)))
+    return f'{worst * 100:.1f} %' if runs else None
+
+
+DRIFT = held_light_drift('combat264-amended')
 # (what the check said, the PROBLEM lines that say it, what each line adds, why). The causes were found by reading the
 # code and by the diagnostic runs filed beside the logs (kini-nui-camera.txt, tunnel-enemies.txt).
 OLDER_KINDS = [
@@ -266,14 +288,20 @@ OLDER_KINDS = [
      'and keys are his once an enemy is within 24 m, and while he explores they are ignored '
      '(`docs/TRAVERSAL_SYSTEM.md`, "The two HUDs"), so that one press was dropped; the presses after it landed '
      '(`punch x3`). In play, enemies come within 24 m before they are in reach.'),
-    ('An ultimate did not start', r': ultimate[^:]* did not start', None, '{{TUNNEL_CAUSE}}'),
+    ('An ultimate did not start', r': ultimate[^:]* did not start', None,
+     'The check. A dodge turned him to the tunnel\'s wall (from −1.57 to 2.35 rad), and the check put the enemies for '
+     'the next three moves down the way he then faced: beyond the wall, on the island\'s surface 37 to 41 m above him '
+     '(`tunnel-enemies.txt`). Out of the fight, he went back to exploring during the special, and the ultimate was '
+     'pressed while he explored, when the fight\'s keys are ignored. Put down the way he faced at the start, the '
+     'enemies are before him and it starts.'),
     ("An ultimate's camera was in something", r': ultimate[^:]*: the camera was ',
      lambda t: re.sub(r'^.*the camera was (\{.*\}) of (\d+) samples$', lambda m: ', '.join(f'{k}, {v} of {m.group(2)} samples' for k, v in json.loads(m.group(1)).items()), t),
      '{{CAM_CAUSE}}'),
     ('A light is not as it was by the end of the run', r': afterwards (sun|ambient|fogFar|dark) is ',
      lambda t: re.sub(r'^.*afterwards (\w+) is ([\d.]+), was ([\d.]+)$', r'\1 \3 → \2', t),
      'The island\'s day (0.26.0) ran on while the check did: 26 minutes, 13 island hours, through the sunset. 0.25.0 '
-     'has no day. With the clock held, the lights end as they began.'),
+     'has no day. With the clock held, ' + (f'no light the check judges moved more than {DRIFT} by the end of a run '
+     '(it allows 6 %).' if DRIFT else 'the amended run has not finished.')),
 ]
 
 

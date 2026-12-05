@@ -80,7 +80,8 @@ const fs = require('fs');
 
         // ---- enemies that stand still, before him ----
         // (before him as he stood at the start of the run, `face0`, and he is turned back to it: a dodge turns him, and
-        // in the tunnel it turned him to its wall - the enemies after it were put down beyond the wall, out of the fight)
+        // in the tunnel it turned him to its wall - the enemies after it were put down beyond the wall, on the island's
+        // surface 37 to 41 m over him, out of the fight)
         const put = (kind, a, d) => {
           g.spawnBohrok(kind);
           const e = G.enemies[G.enemies.length - 1];

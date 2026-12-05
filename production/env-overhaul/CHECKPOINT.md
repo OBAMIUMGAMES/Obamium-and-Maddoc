@@ -176,7 +176,7 @@ report is `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. The session's own 
   problems; no light problems (no day there). Causes: map = he coasts 0.89 m after the map closes (traversal) and the
   check read his position after; punch = enemies appear 3.2 m away the frame the punch is pressed, fight keys ignored
   until an enemy is within 24 m (TRAVERSAL_SYSTEM.md "The two HUDs"); tunnel ultimate = a dodge turned him to the wall,
-  enemies put down beyond the wall (heights to be read from `$SP/diag/tunneldiag.log`), fight HUD gone; lights = the island's clock ran during the 26 min run.
+  enemies put down beyond the wall, on the surface 37-41 m up (`$SP/diag/tunneldiag.log`: the dodge turned him -1.57 -> 2.35 rad), fight HUD gone; amended run: the ultimate starts; lights = the island's clock ran during the 26 min run.
 - **Checks amended (committed as work in progress; `assemble.py` stops on `TUNNEL_CAUSE`, `CAM_CAUSE` and `OLDER_SUMMARY` until the diagnostics are read):** smokecheck map compares the mark with where he stood while the map was
   open (`markOff`, `ranOnAfterClosing`); combatcheck holds the clock (`map.day.pause`), puts enemies down along
   `face0`, steps one frame in `fresh()`, prints the hour and notes. map264-amended and map250-amended: no problems.
