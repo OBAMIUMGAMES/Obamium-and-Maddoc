@@ -22,6 +22,7 @@
 //     --write  writes assets/world/matanui/traverse.json, and the registry tables of design/mata-nui/env-overhaul/ROUTES.md
 // Exit code 1 when a climb or vault fails, or (without --write) its recorded validation differs from what is found.
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
@@ -81,6 +82,23 @@ export function loadIsland(dir = ISLAND_DIR) {
     return src ? { g: moundGrid(src.lods[0], { cell: M.cell, cells: M.cells, scale: (m.scale[0] + m.scale[1]) / 2 }), climb: !M.noClimb.includes(m.name) } : null;
   });
   return { dir, meta, world, props, mounds };
+}
+
+/**
+ * What a survey is made on (traverse.json `island`): a digest of the island's data the ground rules read - its meta,
+ * its layers, its props and the kits of its rocks, logs and stumps (their tops). A survey made on other data is stale:
+ * a scatter, an export or a kit since moves the ground under every place in it.
+ */
+export function islandStamp(dir = ISLAND_DIR) {
+  const meta = JSON.parse(readFileSync(`${dir}/island.json`, 'utf8'));
+  const h = createHash('sha1');
+  const add = (p, name) => { if (existsSync(p)) h.update(name).update(readFileSync(p)); };
+  add(`${dir}/island.json`, 'island.json');
+  for (const n of ['height', 'mat', 'fluid', 'fluidh', 'regions', 'sky', 'props']) add(`${dir}/${n}.bin`, `${n}.bin`);
+  const M = CONFIG.matanui.props.mound;
+  const kits = new Set((meta.props ? meta.props.models : []).filter((m) => M.classes.includes(m.class) || M.models.includes(m.name)).map((m) => m.kit));
+  for (const k of [...kits].sort()) add(`${KIT_DIR}/${k}.glb`, `${k}.glb`);
+  return h.digest('hex').slice(0, 16);
 }
 
 /** The region a place belongs to most (the island's region weights). */
@@ -553,6 +571,7 @@ if (isMain) {
     version: 1,
     about: 'The island\'s own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game\'s traversal controller on the island\'s ground; the places with no natural climb, and why. Used by the developer\'s tools only (teleports, route tour, the map\'s developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md',
     generator: 'tools/matanui/traversecheck.mjs',
+    island: islandStamp(isl.dir),
     fighters: fighterMeasures(), counts, steep, climbs, unclimbed, vaults,
   };
   if (flags.write) {

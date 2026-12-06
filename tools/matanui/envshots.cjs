@@ -63,6 +63,16 @@ const SHOTS = [
   { name: 'ko-dense-new', region: 'ko', kind: 'dense', set: 'dense-new', stand: [-912, 144], facing: 3.1416, cam: [6.5, 2.4], look: [14, 1.2] },
   { name: 'onu-dense-new', region: 'onu', kind: 'dense', set: 'dense-new', stand: [-776, -728], facing: 5.1051, cam: [6.5, 2.4], look: [14, 1.2] },
   { name: 'kini-dense-new', region: 'kini', kind: 'dense', set: 'dense-new', stand: [-392, 608], facing: 3.1416, cam: [6.5, 2.4], look: [14, 1.2] },
+  // THE FLORA CORRECTIVE CAMERAS (set 'flora', taken only when --only names them; the corrective pass, spec sections 6
+  // and 7, production/env-overhaul/corrective/flora.md): Ko-Wahi's spruces among them, a stand of them from 90 m, the
+  // foothills' firs; a Le-Wahi route through the canopy trees facing along it, their wood off the route, and the
+  // see-through (a body behind the bushes between him and the camera)
+  { name: 'ko-conifer', region: 'ko', kind: 'ground', set: 'flora', stand: [-918, 120], facing: 1.5708, cam: [6.5, 2.6], look: [14, 3.0] },
+  { name: 'ko-forest', region: 'ko', kind: 'distant', set: 'flora', stand: [-845, 39], facing: -0.5236, cam: [8, 6], look: [90, 7] },
+  { name: 'ko-firs', region: 'ko', kind: 'ground', set: 'flora', stand: [-315, 293], facing: 4.3197, cam: [6.5, 2.6], look: [14, 3.0] },
+  { name: 'le-path', region: 'le', kind: 'ground', set: 'flora', stand: [556, 915], facing: 2.3774, cam: [6.5, 2.6], look: [14, 2.0] },
+  { name: 'le-forest', region: 'le', kind: 'ground', set: 'flora', stand: [503, 907], facing: 5.4978, cam: [6.5, 2.4], look: [14, 3.5] },
+  { name: 'le-see', region: 'le', kind: 'dense', set: 'flora', stand: [333, 1297], facing: 5.4978, cam: [6.5, 2.4], look: [14, 1.2] },
 ];
 
 (async () => {

@@ -110,6 +110,16 @@ def material(spec):
             nt.links.new(colour, mul.inputs[6])
             nt.links.new(vc.outputs['Color'], mul.inputs[7])
             colour = mul.outputs[2]
+        if spec.get('tint'):
+            # the source's albedo times a colour (sRGB) before any snow: a mature conifer's needles darker and bluer
+            # than the sapling's, under snow that stays white
+            tm = nt.nodes.new('ShaderNodeMix')
+            tm.data_type = 'RGBA'
+            tm.blend_type = 'MULTIPLY'
+            tm.inputs['Factor'].default_value = 1.0
+            tm.inputs[7].default_value = (*srgb_to_linear(spec['tint']), 1)
+            nt.links.new(colour, tm.inputs[6])
+            colour = tm.outputs[2]
         if spec.get('snow'):
             # snow on what faces the sky: the mesh carries it per vertex ('Snow', from the source normals: a thin
             # needle is two-sided, so the shading normal cannot tell), broken by noise into patches

@@ -189,7 +189,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `po_c12` | Po-Wahi | overlook (tiro canyon) | 18.9 m | canyon_strata | -207, -951 | pass: face, 17.4 s | pass: face, 21.4 s | pass: face, 17 s |
 | `po_c13` | Po-Wahi | waterview (tiro canyon) | 16.6 m | desert_gravel | 38, -933 | pass: face, 15.5 s | pass: face, 19 s | pass: face, 15 s |
 | `le_c01` | Le-Wahi | overlook (tren krom break) | 14.9 m | basalt | 158, 642 | pass: face, 19.3 s | pass: face, 19.5 s | pass: face, 18.4 s |
-| `le_c02` | Le-Wahi | overlook (le kini) | 12.3 m | rock_brown | 15, 724 | pass: face, 15.3 s | pass: face, 18.8 s | pass: face, 14.7 s |
+| `le_c02` | Le-Wahi | overlook (le kini) | 12.8 m | rock_brown | 11, 729 | pass: face, 14.9 s | pass: face, 18.4 s | pass: face, 14.4 s |
 | `le_c04` | Le-Wahi | waterview (le koro) | 13.2 m | rock_brown | -279, 885 | pass: face, 13.7 s | pass: face, 16.8 s | pass: face, 13 s |
 | `le_c05` | Le-Wahi | overlook (le kini) | 14.4 m | rock_brown | -85, 710 | pass: face, 29.6 s | pass: face, 36.4 s | pass: face, 29.2 s |
 | `le_c07` | Le-Wahi | plateau (le kini) | 9.3 m | rock_brown | -54, 641 | pass: face, 7.4 s | pass: face, 9.1 s | pass: face, 6.8 s |
@@ -239,41 +239,41 @@ Each cell: what VAULT did walking at it (`vault`, or `leap`: jumped over by a bo
 
 | id | Region | Kind | Model | Height | Depth | At (x, z) | Toaku | Super Tahu | Dreadnought |
 |---|---|---|---|---|---|---|---|---|---|
-| `ta_v01` | Ta-Wahi | rock | basalt_moon_b | 0.79 m | 0.46 m | 877, -170 | pass: leap | pass: leap | pass: leap |
-| `ta_v02` | Ta-Wahi | rock | boulder_namaqua_c | 1.00 m | 1.14 m | 600, 438 | pass: leap | pass: vault | pass: leap |
-| `ta_v03` | Ta-Wahi | rock | boulder_namaqua_c | 0.84 m | 1.36 m | 679, 611 | pass: leap | pass: leap | pass: leap |
-| `ta_v04` | Ta-Wahi | rock | basalt_moon_b | 1.22 m | 1.58 m | 933, -117 | pass: vault | pass: vault | pass: leap |
-| `ta_v05` | Ta-Wahi | stump | charred_stump | 1.56 m | 0.98 m | 559, 233 | pass: vault | pass: vault | pass: leap |
-| `ta_v06` | Ta-Wahi | rock | basalt_moon_b | 1.50 m | 1.78 m | 791, 459 | pass: vault | pass: vault | pass: leap |
-| `ga_v01` | Ga-Wahi | rock | boulder_namaqua_c | 1.28 m | 1.72 m | 605, -278 | pass: vault | pass: vault | pass: leap |
-| `ga_v02` | Ga-Wahi | rock | boulder_namaqua_d | 0.97 m | 1.32 m | 104, -584 | pass: leap | pass: vault | pass: leap |
-| `ga_v03` | Ga-Wahi | rock | boulder_namaqua_b | 0.88 m | 1.91 m | -118, -698 | pass: leap | pass: leap | pass: leap |
-| `ga_v04` | Ga-Wahi | rock | ice_a | 1.64 m | 0.82 m | 43, -760 | pass: vault | pass: vault | pass: vault |
-| `ga_v05` | Ga-Wahi | rock | boulder_namaqua_c | 0.97 m | 1.60 m | 636, -478 | pass: leap | pass: vault | pass: leap |
-| `ga_v06` | Ga-Wahi | rock | boulder_namaqua_b | 1.02 m | 1.78 m | 519, -306 | pass: leap | pass: vault | pass: leap |
+| `ta_v01` | Ta-Wahi | rock | boulder_namaqua_c | 1.24 m | 1.62 m | 685, 396 | pass: vault | pass: vault | pass: leap |
+| `ta_v02` | Ta-Wahi | rock | boulder_namaqua_c | 0.88 m | 1.69 m | 606, 32 | pass: leap | pass: leap | pass: leap |
+| `ta_v03` | Ta-Wahi | rock | boulder_namaqua_b | 1.12 m | 1.69 m | 1027, 1 | pass: vault | pass: vault | pass: leap |
+| `ta_v04` | Ta-Wahi | rock | boulder_namaqua_b | 0.82 m | 1.55 m | 613, 346 | pass: leap | pass: leap | pass: leap |
+| `ta_v05` | Ta-Wahi | stump | charred_stump | 1.60 m | 1.07 m | 535, 118 | pass: vault | pass: vault | pass: vault |
+| `ta_v06` | Ta-Wahi | rock | boulder_namaqua_c | 1.07 m | 1.67 m | 339, 53 | pass: leap | pass: vault | pass: leap |
+| `ga_v01` | Ga-Wahi | rock | boulder_namaqua_d | 0.97 m | 1.32 m | 104, -584 | pass: leap | pass: vault | pass: leap |
+| `ga_v02` | Ga-Wahi | rock | boulder_namaqua_b | 1.02 m | 1.78 m | 519, -306 | pass: leap | pass: vault | pass: leap |
+| `ga_v03` | Ga-Wahi | rock | boulder_namaqua_b | 0.74 m | 1.32 m | 377, -239 | pass: leap | pass: leap | pass: leap |
+| `ga_v04` | Ga-Wahi | rock | ice_a | 1.41 m | 1.13 m | 279, -89 | pass: vault | pass: vault | pass: leap |
+| `ga_v05` | Ga-Wahi | stump | charred_stump | 1.53 m | 0.93 m | 476, -91 | pass: vault | pass: vault | pass: leap |
+| `ga_v06` | Ga-Wahi | rock | boulder_namaqua_d | 1.15 m | 1.77 m | 372, -506 | pass: vault | pass: vault | pass: leap |
 | `po_v01` | Po-Wahi | rock | boulder_namaqua_c | 1.11 m | 1.24 m | 90, -1046 | pass: vault | pass: vault | pass: leap |
 | `po_v02` | Po-Wahi | rock | boulder_namaqua_b | 1.02 m | 1.63 m | -362, -1389 | pass: leap | pass: vault | pass: leap |
 | `po_v03` | Po-Wahi | rock | boulder_namaqua_c | 1.17 m | 1.63 m | -207, -1030 | pass: vault | pass: vault | pass: leap |
 | `po_v04` | Po-Wahi | rock | boulder_namaqua_c | 1.56 m | 1.76 m | -356, -909 | pass: vault | pass: vault | pass: vault |
 | `po_v05` | Po-Wahi | rock | boulder_namaqua_d | 0.91 m | 1.80 m | -437, -1246 | pass: leap | pass: vault | pass: leap |
 | `po_v06` | Po-Wahi | rock | boulder_namaqua_c | 1.41 m | 1.66 m | -292, -1039 | pass: vault | pass: vault | pass: leap |
-| `le_v01` | Le-Wahi | rock | moss_rock_l | 0.83 m | 2.08 m | -40, 1290 | pass: leap | pass: leap | pass: leap |
-| `le_v02` | Le-Wahi | rock | moss_rock_g | 1.55 m | 1.69 m | -420, 1239 | pass: vault | pass: vault | pass: leap |
-| `le_v03` | Le-Wahi | rock | moss_rock_c | 1.09 m | 1.37 m | 346, 1248 | pass: vault | pass: vault | pass: leap |
-| `le_v04` | Le-Wahi | rock | moss_rock_l | 1.04 m | 0.98 m | -284, 1561 | pass: leap | pass: vault | pass: leap |
-| `le_v05` | Le-Wahi | rock | ice_a | 1.46 m | 0.86 m | -385, 299 | pass: vault | pass: vault | pass: leap |
-| `le_v06` | Le-Wahi | rock | moss_rock_j | 1.16 m | 1.51 m | 302, 1058 | pass: vault | pass: vault | pass: leap |
-| `ko_v01` | Ko-Wahi | rock | ice_a | 1.30 m | 1.47 m | 178, -112 | pass: vault | pass: vault | pass: leap |
-| `ko_v02` | Ko-Wahi | rock | ice_a | 1.47 m | 0.86 m | -874, 172 | pass: vault | pass: vault | pass: leap |
-| `ko_v03` | Ko-Wahi | rock | ice_a | 1.12 m | 1.00 m | 16, -16 | pass: vault | pass: vault | pass: leap |
-| `ko_v04` | Ko-Wahi | rock | ice_a | 1.39 m | 1.59 m | -683, -295 | pass: vault | pass: vault | pass: leap |
-| `ko_v05` | Ko-Wahi | rock | ice_a | 1.27 m | 0.83 m | -937, -550 | pass: vault | pass: vault | pass: leap |
-| `ko_v06` | Ko-Wahi | rock | ice_a | 1.08 m | 0.78 m | -1007, 133 | pass: vault | pass: vault | pass: leap |
+| `le_v01` | Le-Wahi | rock | moss_rock_l | 0.98 m | 1.66 m | -393, 1099 | pass: leap | pass: vault | pass: leap |
+| `le_v02` | Le-Wahi | rock | moss_rock_h | 1.23 m | 1.70 m | -359, 1855 | pass: vault | pass: vault | pass: leap |
+| `le_v03` | Le-Wahi | rock | moss_rock_c | 0.96 m | 1.10 m | -586, 680 | pass: leap | pass: vault | pass: leap |
+| `le_v04` | Le-Wahi | rock | moss_rock_l | 0.83 m | 2.08 m | -40, 1290 | pass: leap | pass: leap | pass: leap |
+| `le_v05` | Le-Wahi | rock | moss_rock_l | 1.04 m | 0.98 m | -284, 1561 | pass: leap | pass: vault | pass: leap |
+| `le_v06` | Le-Wahi | rock | moss_rock_j | 0.99 m | 1.66 m | 404, 787 | pass: leap | pass: vault | pass: leap |
+| `ko_v01` | Ko-Wahi | rock | ice_a | 1.36 m | 0.79 m | -873, 202 | pass: vault | pass: vault | pass: leap |
+| `ko_v02` | Ko-Wahi | rock | ice_a | 1.08 m | 0.78 m | -1007, 133 | pass: vault | pass: vault | pass: leap |
+| `ko_v03` | Ko-Wahi | rock | ice_a | 1.39 m | 1.59 m | -683, -295 | pass: vault | pass: vault | pass: leap |
+| `ko_v04` | Ko-Wahi | rock | ice_a | 1.25 m | 1.37 m | 17, -26 | pass: vault | pass: vault | pass: leap |
+| `ko_v05` | Ko-Wahi | rock | boulder_namaqua_b | 1.33 m | 1.74 m | -885, 154 | pass: vault | pass: vault | pass: leap |
+| `ko_v06` | Ko-Wahi | rock | ice_a | 1.27 m | 0.83 m | -937, -550 | pass: vault | pass: vault | pass: leap |
 | `onu_v01` | Onu-Wahi | rock | boulder_namaqua_b | 0.95 m | 1.62 m | -531, -711 | pass: leap | pass: vault | pass: leap |
 | `onu_v02` | Onu-Wahi | rock | boulder_namaqua_c | 0.93 m | 1.09 m | -726, -730 | pass: leap | pass: vault | pass: leap |
-| `onu_v03` | Onu-Wahi | rock | ice_a | 1.57 m | 0.79 m | -344, -663 | pass: vault | pass: vault | pass: vault |
-| `onu_v04` | Onu-Wahi | rock | boulder_namaqua_c | 1.20 m | 1.37 m | -578, -1244 | pass: vault | pass: vault | pass: leap |
-| `onu_v05` | Onu-Wahi | rock | boulder_namaqua_c | 1.08 m | 1.54 m | -737, -683 | pass: vault | pass: vault | pass: leap |
-| `onu_v06` | Onu-Wahi | rock | boulder_namaqua_c | 0.84 m | 1.04 m | -591, -690 | pass: leap | pass: leap | pass: leap |
+| `onu_v03` | Onu-Wahi | rock | boulder_namaqua_c | 1.20 m | 1.37 m | -578, -1244 | pass: vault | pass: vault | pass: leap |
+| `onu_v04` | Onu-Wahi | rock | boulder_namaqua_c | 1.08 m | 1.54 m | -737, -683 | pass: vault | pass: vault | pass: leap |
+| `onu_v05` | Onu-Wahi | rock | boulder_namaqua_c | 0.84 m | 1.04 m | -591, -690 | pass: leap | pass: leap | pass: leap |
+| `onu_v06` | Onu-Wahi | rock | boulder_namaqua_c | 0.92 m | 1.61 m | -568, -1329 | pass: leap | pass: vault | pass: leap |
 
 <!-- registry:end -->

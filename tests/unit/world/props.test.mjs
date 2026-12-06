@@ -1013,18 +1013,30 @@ test("the island's lone trees and palms keep their own far picture; its closed f
   const sheet = CONFIG.matanui.props.sheet;
   const crowned = (q) => kindOf(store.models[store.model(q)]) === KIND.TREE;
   const radius = (q) => Math.max(store.models[store.model(q)].crown * store.size(q), sheet.cell * 0.72);
-  const tally = { palms: [0, 0], alone: [0, 0], closed: [0, 0] };    // [drawn on their own, of]
+  const tally = { palms: [0, 0], alone: [0, 0], closed: [0, 0] };    // [drawn on their own, of]; closed: by crown area, m²
   for (let q = 0; q < store.count; q++) {
     if (!crowned(q)) continue;
     const def = store.models[store.model(q)], x = store.x(q), z = store.z(q);
-    let touching = 0;
-    forEachNear(store, x, z, 60, (p) => { if (p !== q && crowned(p) && Math.hypot(store.x(p) - x, store.z(p) - z) < radius(q) + radius(p)) touching++; });
+    let touching = 0, gap = Infinity;
+    forEachNear(store, x, z, 60, (p) => {
+      if (p === q || !crowned(p)) return;
+      const d = Math.hypot(store.x(p) - x, store.z(p) - z);
+      if (d < radius(q) + radius(p)) touching++;
+      gap = Math.min(gap, d - def.crown * store.size(q) - store.models[store.model(p)].crown * store.size(p));
+    });
     // Act
     const lone = instanceKind(def, sampleChannel(bytes, grid, canopy, x, z), sheet) === KIND.LONE ? 1 : 0;
-    for (const [key, is] of [['palms', def.name.startsWith('palm')], ['alone', touching === 0], ['closed', touching >= 5]]) if (is) { tally[key][0] += lone; tally[key][1]++; }
+    // (alone: touching no other, and its crown at least half a sheet cell clear of every other's - nearer, the sheet is
+    //  the forest's round it, not a pyramid of one tree. The corrective pass's canopy trees stand 12-16 m apart in the
+    //  sparse wood, their crowns 10-16 m across all but touching: production/env-overhaul/corrective/flora.md, "Tests")
+    for (const [key, is] of [['palms', def.name.startsWith('palm')], ['alone', touching === 0 && gap >= sheet.cell / 2]]) if (is) { tally[key][0] += lone; tally[key][1]++; }
+    if (touching >= 5) { const area = Math.PI * (def.crown * store.size(q)) ** 2; tally.closed[0] += lone * area; tally.closed[1] += area; }
   }
-  // Assert: every palm; nearly every tree that touches no other; most of those in closed forest are left to the sheet
+  // Assert: every palm; nearly every tree that touches no other; most of the closed forest's crowns are left to the sheet
+  // (closed forest by crown area, not by count of trees: the corrective pass's Le-Wahi canopy is a third as many trees
+  // as the isle trees it replaced, each crown 4-9 times theirs, and counted by trees, the bamboo stands and palm groves
+  // drawn on their own as before outweighed it - production/env-overhaul/corrective/flora.md, "Tests")
   assert.ok(tally.palms[1] >= 1000 && tally.palms[0] === tally.palms[1], String(tally.palms));
   assert.ok(tally.alone[1] >= 200 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
-  assert.ok(tally.closed[1] >= 5000 && tally.closed[0] <= 0.25 * tally.closed[1], String(tally.closed));
+  assert.ok(tally.closed[1] >= 40e4 && tally.closed[0] <= 0.15 * tally.closed[1], String(tally.closed.map(Math.round)));
 });

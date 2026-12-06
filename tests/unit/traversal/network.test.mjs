@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadIsland, groundAround, benchAt, validateClimb, validateVault, verdict, FIGHTERS, REGIONS, TRAVERSE_JSON } from '../../../tools/matanui/traversecheck.mjs';
+import { loadIsland, groundAround, benchAt, validateClimb, validateVault, verdict, FIGHTERS, REGIONS, TRAVERSE_JSON, islandStamp } from '../../../tools/matanui/traversecheck.mjs';
 import { networkData, networkSpots, routeList } from '../../../src/js/traversal/network.js';
 import { TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES } from '../../../src/js/traversal/routesData.js';
 import { groundAlong } from '../../../src/js/traversal/surface.js';
@@ -65,6 +65,13 @@ test('nothing is built for climbing or vaulting in normal play: the routes regis
   assert.ok(play.routes.some((r) => (r.ladders || []).length), 'the ladders stay');
   // the old trial courses only in the developer's test area
   assert.ok(dev.routes.length > play.routes.length && dev.routes.some((r) => (r.blocks || []).length));
+});
+
+test('the survey was made on the island as it is: its ground, its props and the kits of its rocks, logs and stumps', () => {
+  // Arrange / Act: the digest of the data the ground rules read, now and when the survey was written
+  const now = islandStamp();
+  // Assert: a scatter, an export or a kit changed since makes every place in it stale
+  assert.equal(trav.island, now, 'traverse.json was surveyed on other island data: node tools/matanui/traversecheck.mjs --write');
 });
 
 test('the teleport spots and the developer\'s route list are the survey\'s climbs and obstacles', () => {

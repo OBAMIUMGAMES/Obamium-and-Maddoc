@@ -85,6 +85,29 @@ const FADE_DISCARD = /* glsl */`
   float mnN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (mnN >= vFade.x || mnN < vFade.y) discard;
 }`;
+/**
+ * The see-through (the corrective pass, spec section 7): a leaf or a card between the camera and the player, nearer
+ * the line from the one to his chest (uSeeAt) than the outer radius, is dithered away - all of it within the inner
+ * radius - by the same noise as the crossfade (a discard: nothing is sorted or blended). uSee: (on, outer radius²,
+ * 1 / (outer² - inner²)). What lies beyond him is left; near the camera, the radius is about the camera. About a
+ * dozen operations a fragment of the leaf kinds while it is on, none while off (a uniform's branch); the shadows
+ * stay (the depth material has none of it).
+ */
+/** The see-through's uniform from its config ({ at, r: [inner, outer] m, most }): (off, outer², 1 / (outer² - inner²)). */
+function seeUniform(see) {
+  const r0 = see ? see.r[0] : 1, r1 = see ? Math.max(see.r[1], see.r[0] + 0.01) : 1.01;
+  return new THREE.Vector3(0, r1 * r1, 1 / (r1 * r1 - r0 * r0));
+}
+const SEE_DISCARD = /* glsl */`
+#if defined(MN_LEAF) || defined(MN_CARD)
+if (uSee.x > 0.5) {
+  vec3 mnSv = uSeeAt - uEye, mnSp = vec3(vWXZ.x, vSeeY, vWXZ.y) - uEye;
+  float mnSt = dot(mnSp, mnSv) / max(dot(mnSv, mnSv), 1e-4);
+  vec3 mnSq = mnSp - mnSv * clamp(mnSt, 0.0, 1.0);
+  float mnSk = clamp((uSee.y - dot(mnSq, mnSq)) * uSee.z, 0.0, 1.0) * (1.0 - smoothstep(0.94, 1.02, mnSt));
+  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < mnSk) discard;
+}
+#endif`;
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol;
@@ -100,6 +123,9 @@ varying vec3 vObj;
 varying vec3 vObjN;
 varying vec2 vPUv;
 varying vec2 vWXZ;
+#if defined(MN_LEAF) || defined(MN_CARD)
+varying float vSeeY;         // its height (world m): the see-through's (SEE_DISCARD)
+#endif
 #if defined(MN_SCANBARK) || defined(MN_SCAN)
 attribute vec2 aCell;        // the detail sheet's cell (x); a scanned rock: how much of its own colour it keeps (y)
 varying vec2 vCell;
@@ -118,7 +144,13 @@ vObjN = normal;
   transformed.xz += vec2(sin(uTime * 1.3 + ph + position.y * 0.3), cos(uTime * 1.1 + ph * 1.3 + position.y * 0.27)) * (uSway * aCol.a);
 }
 #endif
-vWXZ = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;
+{
+  vec4 mnWp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+  vWXZ = mnWp.xz;
+#if defined(MN_LEAF) || defined(MN_CARD)
+  vSeeY = mnWp.y;
+#endif
+}
 {
   float mnD = length(instanceMatrix[3].xz - uEye.xz);   // (by its foot: the whole instance fades as one)
   vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
@@ -153,6 +185,10 @@ varying vec3 vObjN;
 varying vec2 vPUv;
 varying vec2 vWXZ;
 varying vec2 vFade;
+#if defined(MN_LEAF) || defined(MN_CARD)
+uniform vec3 uEye, uSeeAt, uSee;
+varying float vSeeY;
+#endif
 `;
 const FRAG_COLOR = /* glsl */`
 vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
@@ -257,12 +293,12 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
-      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`)
+      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n${SEE_DISCARD}\n#include <clipping_planes_fragment>`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-8-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-9-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -439,6 +475,8 @@ export function createProps(o) {
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
     uTime: { value: 0 }, uSway: { value: cfg.sway },
     uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) }, uEye: { value: new THREE.Vector3() },
+    // the see-through (SEE_DISCARD): the point on him the camera keeps in view; (on, outer², 1 / (outer² - inner²))
+    uSeeAt: { value: new THREE.Vector3() }, uSee: { value: seeUniform(cfg.see) },
   };
   const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length)]));
   const depthMats = Object.fromEntries(KINDS.map((k) => [k, propDepthMaterial(k, U)]));
@@ -999,6 +1037,12 @@ export function createProps(o) {
       const ss = solids.stats;
       stats.solids = ss.solids; stats.obstacles = ss.obstacles; stats.solidCells = ss.cells; stats.solidPending = ss.pending; stats.solidMs = ss.ms;
       viewer.x = at.x; viewer.y = at.y || 0; viewer.z = at.z;
+      // the see-through (SEE_DISCARD): the leaves between the camera and his chest are dithered away while the camera
+      // follows him (within `most` m of him: not a far camera's view of the island)
+      if (cfg.see) {
+        U.uSeeAt.value.set(at.x, (at.y || 0) + cfg.see.at, at.z);
+        U.uSee.value.x = U.uEye.value.distanceToSquared(U.uSeeAt.value) < cfg.see.most * cfg.see.most ? 1 : 0;
+      }
       if (all || !eye.seen) { eye.x = at.x; eye.z = at.z; }
       // his velocity, smoothed (a jump across the island is not a velocity)
       if (vel.set && dt > 0 && !all) {

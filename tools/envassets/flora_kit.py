@@ -356,19 +356,60 @@ def pca_frame(p):
     return m, vt, sv
 
 
-def plan_fir(plan):
-    """Fir branch sprays seen from above (with a snow-dusted twin) and the tree's leader, from fir_sapling_medium."""
-    s = source('fir_sapling_medium')
+# ----------------------------------------------------------------------------------------------- mature conifers
+#
+# The kit's conifers are mature trees (the corrective integration pass, section 6: Ko-Wahi's snow-laden spruces and the
+# foothills' firs at 8-22 m - never a stretched sapling, never a cone). A tree is whorls of branches up a tall trunk,
+# each branch two crossed cards: a picture of a mature branch from the side, and the same from above. The branches
+# pictured are assembled from fir_sapling_medium's own (its real needles): the densest long one scaled up as the limb,
+# two or three more fanned out along it as its side shoots, the whole bowed under its weight. The snow-laden twin of
+# each picture carries a sheet of snow over the spray's top - its upper surface smoothed, a few centimetres thick where
+# the needles are thick, broken into patches - and a frost on the needles that face the sky.
+
+# an assembled branch: (name, length m, the limb (sapling variant, length band m), its side shoots, how far its tip bows (a
+# share of its length)). Its side shoots (`shoots`): n of them from `at` [first, last] along the limb (0..1), alternately
+# left and right, turned [first, last] degrees off it, each as long as [first, last] shares of the assembly; a sapling's
+# densest branches, laid level. Its needles are thickened by a second layer of them, rolled about the limb and mirrored.
+CON_ASSEMBLIES = [
+    ('conb0', 3.0, ('a', (1.7, 2.1)), dict(n=8, at=(0.1, 0.8), turn=(52, 30), share=(0.5, 0.24)), 0.12),
+    ('conb1', 2.0, ('c', (1.3, 1.7)), dict(n=6, at=(0.12, 0.78), turn=(50, 30), share=(0.52, 0.26)), 0.10),
+    ('conb2', 1.25, ('b', (1.3, 1.7)), dict(n=4, at=(0.15, 0.7), turn=(48, 32), share=(0.55, 0.3)), 0.07),
+]
+# sRGB, on the sapling's needles: under snow a little darker and bluer (a mature spruce's: the snow stays white); bare, a
+# shade darker (a fir's). (0.56, 0.7, 0.66) on both drew a bare fir's crown near-black from above - linear luminance
+# 0.014 against the other crowns' 0.037 and more (props.test.mjs "... none is near-black from above")
+CON_TINT = (0.74, 0.84, 0.82)
+CON_TINT_BARE = (0.94, 1.0, 0.96)
+CON_SNOW_RGB = [0.93, 0.95, 0.985]      # sRGB: the snow sheet
+CON_SIDE_PX, CON_TOP_PX, CON_TIP_PX = (256, 112), (176, 256), (96, 256)
+
+
+def rot_y(a):
+    """The turn by `a` radians about the vertical: +x goes to (cos a, 0, -sin a)."""
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def rot_z(a):
+    """The turn by `a` radians about +z: +x rises toward +y."""
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def rot_x(a):
+    """The turn by `a` radians about +x."""
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def sapling_info(s):
+    """Per sapling variant: its wood pieces (the trunk, the branches with their base, tip and length) and which branch
+    each twig piece belongs to (the wood piece nearest it); saves the analysis the old fir builder kept."""
     info = {}
     for v in 'abc':
         W, Tw = s.parts[f'wood_{v}'], s.parts[f'twigs_{v}']
         lab = components(W['pos'], W['tri'])
-        n = lab.max() + 1
-        pieces = []
-        for k in range(n):
-            vi = np.unique(W['tri'][lab == k].ravel())
-            p = W['pos'][vi]
-            pieces.append((k, p))
+        pieces = [(k, W['pos'][np.unique(W['tri'][lab == k].ravel())]) for k in range(lab.max() + 1)]
         trunk_k = max(pieces, key=lambda kp: np.ptp(kp[1][:, 1]))[0]
         trunk_p = [p for k, p in pieces if k == trunk_k][0]
         axis_xz = trunk_p[:, [0, 2]].mean(0)
@@ -379,66 +420,179 @@ def plan_fir(plan):
             dxz = np.hypot(p[:, 0] - axis_xz[0], p[:, 2] - axis_xz[1])
             base, tip = p[np.argmin(dxz)], p[np.argmax(dxz)]
             br.append((k, base, tip, float(np.linalg.norm(tip - base))))
-        # every twig piece belongs to the wood piece nearest it
         tlab = components(Tw['pos'], Tw['tri'])
         tcen, tarea = piece_centres(Tw['pos'], Tw['tri'], tlab)
-        wv = W['pos']
-        wl = np.zeros(len(wv), int)
-        for k, p in pieces:
-            pass
-        vlab = np.full(len(wv), -1)
+        vlab = np.full(len(W['pos']), -1)
         vlab[W['tri'].ravel()] = np.repeat(lab, 3)
-        owner = vlab[cKDTree(wv).query(tcen)[1]]
+        owner = vlab[cKDTree(W['pos']).query(tcen)[1]]
         info[v] = dict(trunk_k=trunk_k, axis_xz=axis_xz, branches=br, lab=lab, tlab=tlab, owner=owner, tcen=tcen, tarea=tarea)
-        save_npz(analysis_path(f'fir_{v}'), trunk_pos=W['pos'][np.unique(W['tri'][lab == trunk_k].ravel())], axis_xz=axis_xz,
+        save_npz(analysis_path(f'fir_{v}'), trunk_pos=trunk_p, axis_xz=axis_xz,
                  br_base=np.array([b[1] for b in br]), br_tip=np.array([b[2] for b in br]), br_len=np.array([b[3] for b in br]),
                  br_twig=np.array([tarea[owner == b[0]].sum() for b in br]), twig_cen=tcen, twig_area=tarea, twig_owner=owner,
                  br_k=np.array([b[0] for b in br]), top=np.array(max(Tw['pos'][:, 1].max(), W['pos'][:, 1].max())))
-    v = 'a'
+    return info
+
+
+def densest_branch(info, v, band, used):
+    """The sapling branch of variant v, its length within `band`, with the most needles per metre (none used twice)."""
+    I = info[v]
+    best, bd = None, -1.0
+    for k, base, tip, ln in I['branches']:
+        if (v, k) in used or not band[0] <= ln <= band[1]:
+            continue
+        d = I['tarea'][I['owner'] == k].sum() / max(ln, 1e-3)
+        if d > bd:
+            best, bd = k, d
+    if best is None:                                     # (no branch in the band: the nearest length)
+        best = min((b for b in I['branches'] if (v, b[0]) not in used), key=lambda b: abs(b[3] - sum(band) / 2))[0]
+    used.add((v, best))
+    return best
+
+
+def branch_piece(s, info, v, k):
+    """Sapling `v`'s branch k (its wood and its twigs) in the branch's own frame: its base at the origin, its tip's
+    horizontal direction +x. -> wood, twig ({pos, uv, nrm, tri}), its horizontal reach (m)."""
     W, Tw, I = s.parts[f'wood_{v}'], s.parts[f'twigs_{v}'], info[v]
-    lens = np.array([b[3] for b in I['branches']])
-    ys = np.array([b[1][1] for b in I['branches']])
-    order = np.argsort(lens)
-    picks = []
-    for q in (0.62, 0.88):
-        target = np.percentile(lens, q * 100)
-        cands = [i for i in np.argsort(np.abs(lens - target)) if 1.5 < ys[i] < 6.5]
-        picks.append(cands[0] if cands[0] not in picks else cands[1])
-    tcen_tri = tri_centres(Tw['pos'], Tw['tri'])
-    for j, bi in enumerate(picks):
-        k, base, tip, ln = I['branches'][bi]
-        out = horizontal(tip - base)
-        side = np.cross(out, UP)
-        mid = (base + tip) / 2
-        wm = I['lab'] == k
-        rel = tcen_tri - mid
-        # the branch's own twigs and those of its neighbours that fall within the spray's outline
-        near = (np.abs(rel @ out) < ln * 0.55) & (np.abs(rel @ side) < ln * 0.3) & (np.abs(rel[:, 1]) < 0.28)
-        tm = (I['owner'] == k)[I['tlab']] | near
-        wood = subset(W['pos'], W['tri'], wm, W['uv'], W['nrm'])
-        twig = subset(Tw['pos'], Tw['tri'], tm, Tw['uv'], Tw['nrm'])
-        wood['snow'] = (0.7 * smoothstep(0.25, 0.75, wood.pop('nrm')[:, 1])).astype(np.float32)
-        twig['snow'] = smoothstep(0.15, 0.7, np.abs(twig.pop('nrm')[:, 1])).astype(np.float32)
-        fr = {'centre': list(mid), 'width': ln * 0.62, 'height': ln * 1.24}
+    _, base, tip, _ = next(b for b in I['branches'] if b[0] == k)
+    d = horizontal(tip - base)
+    R = rot_y(math.atan2(d[2], d[0]))
+    wood = subset(W['pos'], W['tri'], I['lab'] == k, W['uv'], W['nrm'])
+    twig = subset(Tw['pos'], Tw['tri'], (I['owner'] == k)[I['tlab']], Tw['uv'], Tw['nrm'])
+    rel = (tip - base) @ R.T
+    R = rot_z(-math.atan2(rel[1], rel[0])) @ R                # (laid level: a sapling's branch rises, a mature one's does not)
+    for m in (wood, twig):
+        m['pos'] = ((m['pos'] - base) @ R.T).astype(np.float64)
+        m['nrm'] = (m['nrm'] @ R.T).astype(np.float64)
+    return wood, twig, float(np.linalg.norm(tip - base))
+
+
+def moved(m, scale, R, at):
+    return {'pos': m['pos'] * scale @ R.T + at, 'nrm': m['nrm'] @ R.T, 'uv': m['uv'], 'tri': m['tri']}
+
+
+def merged(ms):
+    off = np.cumsum([0] + [len(m['pos']) for m in ms[:-1]])
+    return {'pos': np.vstack([m['pos'] for m in ms]), 'nrm': np.vstack([m['nrm'] for m in ms]), 'uv': np.vstack([m['uv'] for m in ms]),
+            'tri': np.vstack([m['tri'] + o for m, o in zip(ms, off)])}
+
+
+def snow_sheet(twig, length, rng, cover=0.55):
+    """Snow lying on a spray: its top surface (the highest needle over each centimetre or two, smoothed, held within a
+    few centimetres of its broad lie: no spike where a twig rises) raised by up to `depth` where the needles are thick,
+    lumpy, and broken into patches by a value noise of about 12 cm. A mesh {pos, tri, nrm}, its faces up."""
+    from scipy.ndimage import maximum_filter, gaussian_filter, zoom
+    c = length / 150.0
+    depth = 0.008 + 0.01 * length
+    P = twig['pos'][twig['tri']].reshape(-1, 3)
+    x0, z0 = P[:, 0].min() - 4 * c, P[:, 2].min() - 4 * c
+    nx, nz = int((P[:, 0].max() - x0) / c) + 6, int((P[:, 2].max() - z0) / c) + 6
+    ix, iz = np.clip(((P[:, 0] - x0) / c).astype(int), 0, nx - 1), np.clip(((P[:, 2] - z0) / c).astype(int), 0, nz - 1)
+    top = np.full((nz, nx), -1e9)
+    np.maximum.at(top, (iz, ix), P[:, 1])
+    has = top > -1e8
+    cov = gaussian_filter(has.astype(np.float64), 2.5)
+    hmax = maximum_filter(top, size=3)
+    ok = hmax > -1e8
+    norm = lambda a, sg: gaussian_filter(np.where(ok, a, 0.0), sg) / np.maximum(gaussian_filter(ok.astype(np.float64), sg), 1e-6)
+    hs = norm(hmax, 2.0)
+    trend = norm(hs, 9.0)
+    hs = np.clip(hs, trend - 0.02 - 0.01 * length, trend + 0.01 + 0.006 * length)
+    noise = lambda feat: zoom(rng.random((int(nz * c / feat) + 4, int(nx * c / feat) + 4)), feat / c, order=3)[:nz, :nx]
+    patch = noise(0.09)
+    lumps = noise(0.045) - 0.5
+    xg = x0 + (np.arange(nx) + 0.5) * c                         # (its outer quarter, light and springy, holds less)
+    tipf = 1.0 - 0.7 * smoothstep(0.72, 1.0, xg / length)
+    th = depth * smoothstep(0.35, 0.65, cov) * smoothstep(1 - cover - 0.08, 1 - cover + 0.08, patch * tipf[None, :])
+    keep = th > depth * 0.15
+    y = hs + th + lumps * depth * 0.35 * (th > 0)
+    vid = np.full((nz, nx), -1)
+    kk, ii = np.nonzero(keep)
+    vid[kk, ii] = np.arange(len(kk))
+    pos = np.stack([x0 + (ii + 0.5) * c, y[kk, ii], z0 + (kk + 0.5) * c], 1)
+    q = keep[:-1, :-1] & keep[1:, :-1] & keep[:-1, 1:] & keep[1:, 1:]
+    qk, qi = np.nonzero(q)
+    a, b, cc, d = vid[qk, qi], vid[qk, qi + 1], vid[qk + 1, qi + 1], vid[qk + 1, qi]
+    tri = np.vstack([np.stack([a, cc, b], 1), np.stack([a, d, cc], 1)])
+    if not len(tri):
+        return None
+    fn = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    tri[fn[:, 1] < 0] = tri[fn[:, 1] < 0][:, [0, 2, 1]]
+    return {'pos': pos.astype(np.float32), 'tri': tri.astype(np.int32), 'nrm': vertex_normals(pos, tri).astype(np.float32)}
+
+
+def plan_conifer(plan):
+    """The mature conifers' pictures: each assembled branch from the side and from above, plain and snow-laden, and the
+    leader (a sapling's top) from the side, plain and frosted."""
+    s = source('fir_sapling_medium')
+    info = sapling_info(s)
+    rng = np.random.default_rng(61)
+    used = set()
+    for name, length, (mv, band), sh, droop in CON_ASSEMBLIES:
+        k = densest_branch(info, mv, band, used)
+        wood, twig, ln = branch_piece(s, info, mv, k)
+        sc = length / ln
+        woods, twigs = [moved(wood, sc, np.eye(3), np.zeros(3))], [moved(twig, sc, np.eye(3), np.zeros(3))]
+        limb = woods[0]['pos']
+        for i in range(sh['n']):
+            f = i / max(sh['n'] - 1, 1)
+            v2 = 'abc'[(i + 1) % 3]
+            k2 = densest_branch(info, v2, (0.9, 2.1), used)
+            w2, t2, ln2 = branch_piece(s, info, v2, k2)
+            x = (sh['at'][0] + (sh['at'][1] - sh['at'][0]) * f) * length
+            near = limb[np.abs(limb[:, 0] - x) < 0.05 * length]
+            o = np.array([x, near[:, 1].mean(), near[:, 2].mean()]) if len(near) else np.array([x, 0.0, 0.0])
+            turn = (sh['turn'][0] + (sh['turn'][1] - sh['turn'][0]) * f) * (1 if i % 2 else -1) + rng.uniform(-6, 6)
+            share = sh['share'][0] + (sh['share'][1] - sh['share'][0]) * f
+            R = rot_y(math.radians(turn)) @ rot_z(-0.05)
+            woods.append(moved(w2, share * length / ln2, R, o))
+            twigs.append(moved(t2, share * length / ln2, R, o))
+        twig = merged(twigs)
+        # (a second layer of needles: the spray rolled about the limb and mirrored across it, a little lower)
+        M = np.diag([1.0, 1.0, -1.0]) @ rot_x(0.22)
+        layer = {'pos': twig['pos'] @ M.T + np.array([0.0, -0.025 * length, 0.0]), 'nrm': twig['nrm'] @ M.T, 'uv': twig['uv'], 'tri': twig['tri'][:, [0, 2, 1]]}
+        wood, twig = merged(woods), merged([twig, layer])
+        for m in (wood, twig):                                       # (bowed under its weight)
+            m['pos'][:, 1] -= droop * length * (np.maximum(m['pos'][:, 0], 0) / length) ** 2
+        frost_w = (0.7 * smoothstep(0.25, 0.75, wood['nrm'][:, 1])).astype(np.float32)
+        frost_t = smoothstep(0.15, 0.7, np.abs(twig['nrm'][:, 1])).astype(np.float32)
+        sheet = snow_sheet(twig, length, rng)
+        allp = np.vstack([wood['pos'], twig['pos']] + ([sheet['pos']] if sheet is not None else []))
+        lo, hi = allp.min(0), allp.max(0)
+        mid = (lo + hi) / 2
+        base, tip = np.zeros(3), np.array([length, -droop * length, 0.0])
         for snow in (0, 1):
-            name = f'fir_spray{j}' + ('_snow' if snow else '')
-            plan.add(name, 'cluster', 'polyhaven:fir_sapling_medium', (128, 256),
-                     [plan.mesh(f'fir_spray{j}_wood', wood, dict(W['mat'], snow=snow)), plan.mesh(f'fir_spray{j}_twig', twig, dict(Tw['mat'], snow=snow))],
-                     {'dir': list(unit(-UP * math.cos(0.12) + side * math.sin(0.12))), 'up': list(out)}, fr,
-                     {'base': base, 'tip': tip}, extra={'world_h': ln * 1.24, 'view': 'top'}, samples=24)
+            tag = name + ('_snow' if snow else '')
+            wm = plan.mesh(f'{name}_wood', {'pos': wood['pos'].astype(np.float32), 'uv': wood['uv'].astype(np.float32), 'tri': wood['tri'].astype(np.int32), 'snow': frost_w},
+                           dict(s.parts['wood_a']['mat'], snow=0.7 * snow))
+            tm = plan.mesh(f'{name}_twig', {'pos': twig['pos'].astype(np.float32), 'uv': twig['uv'].astype(np.float32), 'tri': twig['tri'].astype(np.int32), 'snow': frost_t},
+                           dict(s.parts['twigs_a']['mat'], snow=0.35 * snow, tint=list(CON_TINT if snow else CON_TINT_BARE)))
+            meshes = [wm, tm] + ([plan.mesh(f'{name}_sheet', sheet, {'kind': 'flat', 'rgb': CON_SNOW_RGB})] if snow and sheet is not None else [])
+            # from the side, a little from above: its length across the picture, base on the left
+            el = math.radians(5)
+            plan.add(f'{tag}_side', 'cluster', 'polyhaven:fir_sapling_medium', CON_SIDE_PX, meshes,
+                     {'dir': [0.0, -math.sin(el), -math.cos(el)], 'up': [0, 1, 0]},
+                     {'centre': list(mid), 'width': (hi[0] - lo[0]) * 1.05, 'height': (hi[1] - lo[1]) * 1.15 + 0.1},
+                     {'base': base, 'tip': tip}, extra={'view': 'side', 'length': length}, samples=24)
+            # from above: its length up the picture, base at the bottom
+            plan.add(f'{tag}_top', 'cluster', 'polyhaven:fir_sapling_medium', CON_TOP_PX, meshes,
+                     {'dir': list(unit([0.0, -math.cos(0.1), math.sin(0.1)])), 'up': [1, 0, 0]},
+                     {'centre': list(mid), 'width': (hi[2] - lo[2]) * 1.05, 'height': (hi[0] - lo[0]) * 1.05},
+                     {'base': base, 'tip': tip}, extra={'view': 'top', 'length': length}, samples=24)
+    # the leader: the top of sapling a, from the side
+    W, Tw = s.parts['wood_a'], s.parts['twigs_a']
     top = max(Tw['pos'][:, 1].max(), W['pos'][:, 1].max())
     wc, tc = tri_centres(W['pos'], W['tri']), tri_centres(Tw['pos'], Tw['tri'])
-    hgt = 1.5
+    hgt = 1.6
     wood = subset(W['pos'], W['tri'], wc[:, 1] > top - hgt, W['uv'], W['nrm'])
     twig = subset(Tw['pos'], Tw['tri'], tc[:, 1] > top - hgt, Tw['uv'], Tw['nrm'])
     wood['snow'] = (0.7 * smoothstep(0.25, 0.75, wood.pop('nrm')[:, 1])).astype(np.float32)
     twig['snow'] = (0.8 * smoothstep(0.3, 0.8, twig.pop('nrm')[:, 1])).astype(np.float32)
-    c = np.array([I['axis_xz'][0], top - hgt / 2, I['axis_xz'][1]])
+    tp = np.vstack([wood['pos'], twig['pos']])
+    c = np.array([np.median(tp[:, 0]), top - hgt / 2, np.median(tp[:, 2])])
     for snow in (0, 1):
-        name = 'fir_top' + ('_snow' if snow else '')
-        plan.add(name, 'cluster', 'polyhaven:fir_sapling_medium', (128, 256),
-                 [plan.mesh('fir_top_wood', wood, dict(W['mat'], snow=snow)), plan.mesh('fir_top_twig', twig, dict(Tw['mat'], snow=snow))],
-                 {'dir': [0, -0.08, -1], 'up': [0, 1, 0]}, {'centre': list(c), 'width': hgt * 0.5, 'height': hgt * 1.0},
+        plan.add('con_tip' + ('_snow' if snow else ''), 'cluster', 'polyhaven:fir_sapling_medium', CON_TIP_PX,
+                 [plan.mesh('con_tip_wood', wood, dict(W['mat'], snow=snow)), plan.mesh('con_tip_twig', twig, dict(Tw['mat'], snow=snow, tint=list(CON_TINT if snow else CON_TINT_BARE)))],
+                 {'dir': [0, -0.08, -1], 'up': [0, 1, 0]}, {'centre': list(c), 'width': hgt * 0.5, 'height': hgt * 1.04},
                  {'base': c - UP * hgt / 2, 'tip': c + UP * hgt / 2}, extra={'world_h': hgt, 'view': 'side'})
 
 
@@ -587,8 +741,8 @@ def stage_sprites(args):
         print(f'planned {asset} {time.time() - t0:.0f}s', flush=True)
     plan_quiver(plan, 'quiver_tree_01', 'quiver1', 2)
     plan_quiver(plan, 'quiver_tree_02', 'quiver2', 1)
-    plan_fir(plan)
-    print(f'planned fir {time.time() - t0:.0f}s', flush=True)
+    plan_conifer(plan)
+    print(f'planned conifers {time.time() - t0:.0f}s', flush=True)
     plan_plant(plan, 'fern_02', 'fern', node='fern_02_b', leaf_sprites=2, sides=1, kind='leaf', size_side=(256, 128), leaf_view='above')
     plan_plant(plan, 'calathea_orbifolia_01', 'calathea', node='calathea_orbifolia_01_a', leaf_sprites=2, sides=1, kind='leaf', size_side=(256, 128))
     plan_plant(plan, 'shrub_01', 'shrub1', split=9, leaf_sprites=0, sides=2, kind='cluster', size_side=(192, 192))
@@ -622,7 +776,8 @@ def blender(jobs, args=()):
 # impostors: (model, views) -> atlas size of each view. Reserved before the models exist; drawn by `impostors`.
 IMPOSTORS = {'isle_tree_a': (2, (128, 128)), 'isle_tree_b': (2, (128, 128)), 'isle_tree_c': (2, (128, 128)),
              'quiver_a': (2, (96, 128)), 'quiver_b': (2, (96, 128)), 'palm_a': (2, (96, 128)), 'palm_b': (2, (96, 128)),
-             'fir_a': (2, (64, 128)), 'fir_b': (2, (64, 128)), 'giant_a': (3, (128, 128)), 'giant_b': (3, (128, 128)),
+             'fir_a': (2, (64, 160)), 'fir_b': (2, (64, 160)), 'spruce_a': (2, (64, 160)), 'spruce_b': (2, (64, 160)), 'spruce_c': (2, (64, 160)),
+             'rain_a': (2, (96, 128)), 'rain_b': (2, (96, 128)), 'rain_c': (2, (96, 128)), 'giant_a': (3, (128, 128)), 'giant_b': (3, (128, 128)),
              'giant_c': (3, (128, 128)), 'giant_d': (3, (128, 128)), 'giant_e': (3, (128, 128)), 'giant_f': (3, (128, 128)), 'shrub_a': (2, (96, 64)), 'shrub_b': (2, (96, 64)), 'shrub_c': (2, (96, 64))}
 DROP = {'calathea_leaf1'}                       # rendered, but shows a bare stalk (its blade is edge-on)
 
@@ -1342,70 +1497,102 @@ def build_palm(model, rng):
     return levels, dict(C=C, radii=radii, trunk=spine, trunk_r=0.2 * H / 11.5)
 
 
-def build_fir(model, rng):
-    v = {'fir_a': 'a', 'fir_b': 'c'}[model]
-    A = dict(np.load(analysis_path(f'fir_{v}')))
-    tp = A['trunk_pos']
-    top = float(A['top'])
-    axis = A['axis_xz']
-    ys = np.linspace(0, top, 11)
-    cxz = []
-    for y0, y1 in zip(ys[:-1], ys[1:]):
-        m = (tp[:, 1] >= y0) & (tp[:, 1] <= y1 + 0.3)
-        cxz.append(tp[m][:, [0, 2]].mean(0) if m.any() else axis)
-    cxz = np.array(cxz)
-    spine = np.stack([np.r_[cxz[0, 0], cxz[:, 0]], np.r_[-0.2, (ys[:-1] + ys[1:]) / 2], np.r_[cxz[0, 1], cxz[:, 1]]], 1)
-    spine = np.vstack([spine, [[cxz[-1, 0], top, cxz[-1, 1]]]])
-    off = np.array([spine[1, 0], 0, spine[1, 2]])
-    spine = spine - off
-    bb, bt, bl, bw = A['br_base'] - off, A['br_tip'] - off, A['br_len'], A['br_twig']
-    ok = bw > np.percentile(bw, 15)
-    bb, bt, bl, bw = bb[ok], bt[ok], bl[ok], bw[ok]
-    C = np.array([0, top * 0.45, 0])
-    radii = np.array([max(np.hypot(bt[:, 0], bt[:, 2]).max(), 1.0), top * 0.55, max(np.hypot(bt[:, 0], bt[:, 2]).max(), 1.0)])
+# A mature conifer (plan_conifer's pictures): H m tall at size 1, its lowest whorl `base` m up, its widest branch R m
+# long, the crown's outline R x (1 - t)^p from its base (t 0) to its top (t 1); `n` branches a whorl, a whorl every `dw` m;
+# the snow-laden pictures or the plain ones. Ko-Wahi's spruces carry snow; the foothills' firs (bare ground) none.
+CONIFERS = {
+    'spruce_a': dict(H=21.0, base=1.3, R=3.6, p=0.95, n=7, dw=0.42, snow=True, seed=51),
+    'spruce_b': dict(H=15.5, base=0.9, R=3.1, p=0.85, n=7, dw=0.40, snow=True, seed=52),
+    'spruce_c': dict(H=11.0, base=0.6, R=1.9, p=1.05, n=6, dw=0.36, snow=True, seed=53),
+    'fir_a': dict(H=17.0, base=1.6, R=3.2, p=0.9, n=7, dw=0.42, snow=False, seed=54),
+    'fir_b': dict(H=12.0, base=1.1, R=2.4, p=0.95, n=6, dw=0.38, snow=False, seed=55),
+}
+
+
+def sprite_frame(name):
+    """A rendered sprite's rectangle in its source's frame: (centre, right, up, width, height), from its anchor 'base'
+    (the source's origin), its metres per atlas pixel and the camera's axes (stage_atlas keeps them)."""
+    L_ = LAYOUT[name]
+    w, h = L_['px'][2:]
+    m = L_['mpp']
+    ax, ay = L_['anchors']['base']
+    right, up = np.asarray(L_['right'], np.float64), np.asarray(L_['up'], np.float64)
+    centre = right * (w / 2 - ax) * m - up * (h / 2 - ay) * m
+    return centre, right, up, w * m, h * m
+
+
+def sprite_length(name):
+    """The length of the branch a sprite shows: its tip's distance from its base along the source's +x."""
+    L_ = LAYOUT[name]
+    m = L_['mpp']
+    (ax, ay), (tx, ty) = L_['anchors']['base'], L_['anchors']['tip']
+    right, up = np.asarray(L_['right']), np.asarray(L_['up'])
+    return float((right * (tx - ax) * m - up * (ty - ay) * m)[0])
+
+
+def build_conifer(model, rng):
+    p = CONIFERS[model]
+    H, base, R, pw = p['H'], p['base'], p['R'], p['p']
+    rng = np.random.default_rng(p['seed'])
+    snow = '_snow' if p['snow'] else ''
+    kinds = [(f'{a[0]}{snow}_side', f'{a[0]}{snow}_top', sprite_length(f'{a[0]}{snow}_side')) for a in CON_ASSEMBLIES]
+    top_y = H - 1.1                                        # (the leader stands above the last whorl)
+    C = np.array([0.0, base + (top_y - base) * 0.38, 0.0])
+    radii = np.array([R, (top_y - base) * 0.62, R])
     light = crown_lighting(C, radii)
-    colour = crown_colour(C, radii, dark=0.55, low=0.25, tint=(0.95, 1.0, 1.0))
-    r_base = 0.11 * top / 8.7
-    sprays = [('fir_spray0', 'fir_spray0_snow'), ('fir_spray1', 'fir_spray1_snow')]
+    colour = crown_colour(C, radii, dark=0.62, low=0.14, tint=(1.0, 1.0, 1.0) if p['snow'] else (0.96, 1.0, 1.0))
+    r0 = 0.0135 * H + 0.03
+    trunk_r = lambda y: r0 * (1 - 0.93 * smoothstep(0, H, y)) * (1 + 0.35 * smoothstep(0.7, 0.0, y))
+
+    # every branch of the finest level: (height, azimuth, length, rise, roll); the coarser levels take some of them, larger
+    whorls = np.arange(base, top_y, p['dw'])
+    branches = []
+    for i, y in enumerate(whorls):
+        off = i * 2.39996 + rng.uniform(-0.2, 0.2)          # (each whorl turned by the golden angle)
+        t = (y - base) / (top_y - base)
+        for j in range(p['n']):
+            ln = max(0.3, R * (1 - t) ** pw * rng.uniform(0.82, 1.08) + 0.25 * (1 - t))
+            if t < 0.06:
+                ln *= 0.88                                   # (the lowest whorl a little shorter: shaded, broken by snow)
+            rise = -0.32 + 0.52 * t + rng.uniform(-0.07, 0.07)   # (low branches bow down, the top ones rise)
+            branches.append((y + rng.uniform(-0.08, 0.08), off + 2 * np.pi * j / p['n'] + rng.uniform(-0.22, 0.22), ln, rise, rng.uniform(-0.12, 0.12), i, j))
     levels = []
-    order = np.argsort(-bw)
-    for li, (nbr, extra, sides, rings) in enumerate([(len(bb), True, 7, 10), (min(40, len(bb)), False, 5, 5), (min(22, len(bb)), False, 3, 2)]):
+    # (level: which whorls, how many of a whorl's branches, the cards' size, whether every branch has its top card)
+    for li, (every, keep, grow, tops, sides, rings) in enumerate([(1, p['n'], 1.0, 1.0, 8, 12), (2, p['n'] - 1, 1.1, 1.0, 6, 6), (4, 4, 1.3, 0.5, 4, 2)]):
         L = Level()
-        idx = np.linspace(0, len(spine) - 1, rings + 1).round().astype(int)
-        tube(L, spine[idx], r_base * (1 - 0.92 * smoothstep(0, top, spine[idx][:, 1])) + 0.01, sides, CELL['fir_sapling_medium'], bark_colour(foot=1.2, base=0.6),
-             u_repeat=1.0, v_len=1.2)
-        sel = np.sort(order[:nbr])
-        for i in sel:
-            b, tip, ln = bb[i], bt[i], bl[i]
-            for rep in ([0, 1] if extra else [0]):
-                d = tip - b
-                if rep:
-                    d = rot_about(d, UP, rng.choice([-1, 1]) * rng.uniform(0.25, 0.45)) * rng.uniform(0.7, 0.85)
-                ln2 = np.linalg.norm(d) * (1.15 if li else 1.08)
-                dd = unit(d)
-                plain, snow = sprays[(i + rep) % 2]
-                sw, sh = sprite_px(plain)
-                width = ln2 * sw / sh * (1.25 if li == 2 else 1.1)
-                side = unit(np.cross(dd, UP))
-                ctr = b + dd * ln2 / 2
-                wind = lambda P, b=b, ln2=ln2: np.clip(0.08 + 0.9 * np.linalg.norm(np.asarray(P) - b, axis=1) / ln2, 0, 1)
-                nup = unit(np.cross(side, dd))
-                if nup[1] < 0:
-                    nup = -nup
-                tilt = rng.uniform(-0.15, 0.15)
-                quad(L, ctr, rot_about(side, dd, tilt), dd, width, ln2, snow, nup, light, colour, wind)
-                if li < 2:
-                    quad(L, ctr - nup * 0.05, nup, dd, width * 0.55, ln2, plain, side, light, colour, wind)
-        # the leader: sprays standing up from the top of the trunk, crossed
-        lh = 1.2 * top / 8.7 + 0.3
-        for j in range(2 if li < 2 else 1):
-            n = rot_about(np.array([1.0, 0, 0]), UP, j * np.pi / 2 + 0.3)
-            sp = sprays[j % 2][1 if j == 0 else 0]
-            sw, sh = sprite_px(sp)
-            quad(L, spine[-1] - UP * lh * 0.42, np.cross(UP, n), UP, lh * sw / sh * 1.2, lh, sp, n, light, colour,
-                 lambda P: np.clip((np.asarray(P)[:, 1] - (top - lh)) / lh, 0, 1) * 0.8)
+        ys = np.linspace(-0.2, H - 0.6, rings + 1)
+        spine = np.stack([np.zeros_like(ys), ys, np.zeros_like(ys)], 1)
+        tube(L, spine, np.array([trunk_r(max(y, 0)) for y in ys]) + 0.01, sides, CELL['bark_brown_02'], bark_colour(foot=1.4, base=0.6),
+             u_repeat=2.0, v_len=1.6)
+        for (y, az, ln, rise, roll, i, j) in branches:
+            if i % every or (j * keep) % p['n'] >= keep:          # (the branches it keeps spread round the whorl)
+                continue
+            k = 0 if ln >= 2.2 else 1 if ln >= 1.3 else 2
+            side_sp, top_sp, src_len = kinds[k]
+            sc = ln / src_len * grow
+            Rm = rot_y(az) @ rot_z(rise)
+            d = Rm @ np.array([1.0, 0, 0])
+            at = np.array([0.0, y, 0.0]) + horizontal(d) * trunk_r(y) * 0.5
+            wind = lambda P, at=at, ln=ln: np.clip(0.06 + 0.85 * np.linalg.norm(np.asarray(P) - at, axis=1) / max(ln * grow, 0.3), 0, 1)
+            # from the side: a card through the branch, up; rolled a little about it
+            cen, right, up, w, h = sprite_frame(side_sp)
+            Rs = Rm @ rot_x(roll)
+            fr = Rs @ np.array([0.0, 0.0, 1.0])
+            quad(L, Rs @ (cen * sc) + at, Rs @ right, Rs @ up, w * sc, h * sc, side_sp, fr if j % 2 else -fr, light, colour, wind)
+            # from above: a card lying along it
+            if rng.random() < tops:
+                cen, right, up, w, h = sprite_frame(top_sp)
+                quad(L, Rm @ (cen * sc) + at, Rm @ right, Rm @ up, w * sc, h * sc, top_sp, Rm @ UP, light, colour, wind, mirror=bool(rng.integers(2)))
+        # the leader: two crossed cards of a sapling's top over the last whorl
+        tip = f'con_tip{snow}'
+        tw, th = sprite_px(tip)
+        lh = 1.15 + 0.045 * H
+        for jj in range(2 if li < 2 else 1):
+            n_ = rot_about(np.array([1.0, 0, 0]), UP, jj * np.pi / 2 + 0.4)
+            quad(L, np.array([0.0, H - lh / 2, 0.0]), np.cross(UP, n_), UP, lh * tw / th, lh, tip, n_, light, colour,
+                 lambda P: np.clip((np.asarray(P)[:, 1] - (H - lh)) / lh, 0, 1) * 0.8)
         levels.append(L)
-    return levels, dict(C=C, radii=radii, trunk=spine, trunk_r=r_base)
+    return levels, dict(C=C, radii=radii, trunk=np.array([[0.0, 0.0, 0.0], [0.0, H, 0.0]]), trunk_r=r0)
 
 
 GIANT = {'giant_a': dict(H=31.0, D=3.4, fins=6, limbs=5, storeys=2, seed=21), 'giant_b': dict(H=36.0, D=4.2, fins=7, limbs=6, storeys=3, seed=22),
@@ -1605,6 +1792,155 @@ def build_giant(model, rng):
                 quad(L, o + UP * h_ * 0.5, np.array([1.0, 0, 0]), np.array([0, 0, -1.0]), s0 * 1.1, s0 * 1.1, 'fern_top', UP, light, colour, windf)
         levels.append(L)
     return levels, dict(C=Cc, radii=radii_all, trunk=spine, trunk_r=R0, foot=max(7.0 * (D / 4.2) ** 0.3 + 0.8, R0))
+
+
+# Le-Wahi's canopy trees (the corrective integration pass, section 7: a tall rainforest, its trunks clear at a body's
+# eye level and its crowns well above): a straight bole on low buttresses, limbs from `crown` x H up, the crown in
+# layers between 0.7 and 0.97 of the height - the giants' build at the size of the forest's main storey (17-31 m as
+# the scatter sizes them). H m at size 1, D the bole's diameter, its bark, and the crown's pictures (the island trees'
+# own leaf clusters, side and top, and the photographed clusters under the crown).
+RAIN = {
+    'rain_a': dict(H=24.0, D=1.0, fins=4, limbs=5, crown=0.56, seed=41, bark='tree_bark_03',
+                   side=['isle1_s0', 'isle1_s1', 'isle1_s3', 'isle3_s0'], low=['oga_cluster21', 'isle1_s2', 'oga_cluster48'], top=['isle1_t0', 'isle1_t1', 'isle3_t1']),
+    'rain_b': dict(H=20.0, D=0.82, fins=3, limbs=4, crown=0.6, seed=42, bark='bark_brown_02',
+                   side=['isle2_s0', 'isle2_s1', 'isle2_s3', 'isle1_s1'], low=['isle2_s2', 'oga_cluster44', 'oga_cluster21'], top=['isle2_t0', 'isle2_t1', 'isle1_t0']),
+    'rain_c': dict(H=27.0, D=1.2, fins=5, limbs=6, crown=0.54, seed=43, bark='tree_bark_03',
+                   side=['isle3_s0', 'isle3_s1', 'isle3_s2', 'isle1_s0'], low=['oga_cluster48', 'isle3_s3', 'oga_cluster44'], top=['isle3_t0', 'isle3_t1', 'isle2_t0']),
+}
+
+
+def build_rain(model, rng):
+    p = RAIN[model]
+    H, D = p['H'], p['D']
+    R0 = D / 2
+    rng = np.random.default_rng(p['seed'])
+    sway = horizontal(rng.normal(size=3))
+    tt = np.linspace(0, 1, 13)
+    Ht = 0.84 * H
+    spine = UP[None] * (tt * Ht)[:, None] + sway[None] * (0.45 * np.sin(np.pi * tt * 0.7))[:, None]
+    spine[0, 1] = -0.4
+    rad = R0 * (1 - 0.55 * tt) + R0 * 0.45 * smoothstep(0.1, 0.0, tt)
+    cb = p['crown'] * H
+    limbs = []
+    for i in range(p['limbs']):
+        az = 2 * np.pi * i / p['limbs'] + rng.uniform(-0.35, 0.35)
+        y0 = cb + (Ht - cb) * rng.uniform(0.0, 0.7)
+        k = np.searchsorted(spine[:, 1], y0)
+        o = spine[min(k, len(spine) - 1)].copy()
+        o[1] = y0
+        el = rng.uniform(0.55, 0.95)
+        ln = H * rng.uniform(0.2, 0.27)
+        d = np.array([math.cos(az) * math.cos(el), math.sin(el), math.sin(az) * math.cos(el)])
+        t = np.linspace(0, 1, 7)
+        pts = o + d * ln * t[:, None] - UP * (ln * 0.16 * t ** 2)[:, None]
+        rr = D * (0.17 - 0.11 * t)
+        forks = []
+        fo = pts[4]
+        for sg in (-1, 1):
+            fd = rot_about(unit(d + UP * 0.2), UP, sg * rng.uniform(0.4, 0.7))
+            fl = ln * rng.uniform(0.35, 0.5)
+            t2 = np.linspace(0, 1, 4)
+            forks.append((fo + fd * fl * t2[:, None] - UP * (fl * 0.12 * t2 ** 2)[:, None], D * (0.07 - 0.045 * t2)))
+        limbs.append((pts, rr, forks))
+    leader = spine[-1] + UP * (H * 0.1) * np.linspace(0, 1, 4)[:, None]
+    ends = np.array([l[0][-1] for l in limbs] + [f[0][-1] for l in limbs for f in l[2]] + [leader[-1]])
+    # the crown in layers: wide and thin, the last a small cap
+    storeys = [dict(y=H * yf, R=H * r, T=H * 0.06, dark=0.46 + 0.15 * si, tint=(0.93 + 0.04 * si, 0.98 + 0.02 * si, 0.9 - 0.02 * si), n=n)
+               for si, (yf, r, n) in enumerate([(0.72, 0.29, 130), (0.85, 0.25, 140), (0.95, 0.15, 60)])]
+    pts_all, sto = [], []
+    for si, s_ in enumerate(storeys):
+        near = ends[np.abs(ends[:, 1] - s_['y']) < H * 0.12]
+        if not len(near):
+            near = ends
+        k = 0
+        while k < s_['n']:
+            if rng.random() < 0.65:
+                q = near[rng.integers(len(near))] + rng.normal(0, 1, 3) * np.array([H * 0.07, H * 0.025, H * 0.07])
+            else:
+                r = s_['R'] * math.sqrt(rng.random())
+                a = rng.uniform(0, 2 * np.pi)
+                q = np.array([r * math.cos(a), s_['y'] + rng.normal(0, s_['T'] * 0.4), r * math.sin(a)])
+            q[1] = np.clip(q[1], s_['y'] - s_['T'], s_['y'] + s_['T'])
+            if np.hypot(q[0], q[2]) > s_['R'] * 1.08:
+                continue
+            pts_all.append(q)
+            sto.append(si)
+            k += 1
+    pts_all, sto = np.array(pts_all), np.array(sto)
+    Cc = np.array([0, H * 0.82, 0])
+    radii_all = np.array([H * 0.29, H * 0.13, H * 0.29])
+    bark_cell, roots_cell = CELL[p['bark']], CELL['roots']
+    vine_pts = np.array([l[0][int(t_ * (len(l[0]) - 1))] for l in limbs for t_ in (0.4, 0.75)])
+    rng.shuffle(vine_pts)
+    epi = [l[0][2] for l in limbs]
+    levels = []
+    for li, (ncl, tsides, trings, fseg, lsides, lsegs, fork, nvine, vseg, nepi) in enumerate(
+            [(None, 10, 10, 4, 6, 5, True, 3, 6, 3), (110, 7, 5, 2, 5, 3, True, 2, 3, 2), (36, 5, 3, 1, 4, 2, False, 0, 1, 0)]):
+        L = Level()
+        idx = np.linspace(0, len(spine) - 1, trings + 1).round().astype(int)
+        tube(L, spine[idx], rad[idx], tsides, bark_cell, bark_colour(foot=4, base=0.55), u_repeat=max(1, round(2 * np.pi * R0 / 1.6)), v_len=1.8)
+        tube(L, leader, D * np.array([0.2, 0.13, 0.08, 0.04]), max(lsides - 2, 3), bark_cell, bark_colour(foot=4, base=0.55), u_repeat=1, v_len=1.8)
+        rr_ = np.random.default_rng(p['seed'] + 100)
+        for k in range(p['fins']):
+            a = 2 * np.pi * k / p['fins'] + rr_.uniform(-0.3, 0.3)
+            fin(L, a, R0, R0 + rr_.uniform(0.9, 1.6) * (D / 1.0) ** 0.5, rr_.uniform(1.0, 1.8) * (D / 1.0), rr_.uniform(0.18, 0.3) * D, fseg, rr_, roots_cell)
+        for (pts, rr, forks) in limbs:
+            ii = np.linspace(0, len(pts) - 1, lsegs + 1).round().astype(int)
+            tube(L, pts[ii], rr[ii], lsides, bark_cell, bark_colour(foot=4, base=0.62), u_repeat=1, v_len=1.6)
+            if fork:
+                for fp, fr in forks:
+                    jj = np.linspace(0, len(fp) - 1, max(2, lsegs // 2) + 1).round().astype(int)
+                    tube(L, fp[jj], fr[jj], max(lsides - 3, 3), bark_cell, bark_colour(foot=4, base=0.66), u_repeat=1, v_len=1.6)
+        if ncl is None:
+            cent, cst, mult = pts_all, sto, 1.0
+        else:
+            cent, cst = [], []
+            for si in range(len(storeys)):
+                m = sto == si
+                kk = max(4, int(ncl * m.sum() / len(sto)))
+                c_, lab = kmeans2(pts_all[m], kk, seed=40 + li, minit='++')
+                c_ = c_[np.bincount(lab, minlength=kk) > 0]
+                cent.append(c_)
+                cst += [si] * len(c_)
+            cent, cst = np.vstack(cent), np.array(cst)
+            mult = math.sqrt(len(pts_all) / len(cent)) * 0.92
+        base_size = H * 0.105
+        for si, s_ in enumerate(storeys):
+            m = cst == si
+            C = np.array([0, s_['y'], 0])
+            radii = np.array([s_['R'], s_['T'] * 1.6, s_['R']])
+            crown_cards(L, rng, cent[m], C, radii, p['low'] if si == 0 else p['side'], p['top'], base_size * mult,
+                        crown_colour(C, radii, dark=s_['dark'], low=0.3, tint=s_['tint']), crown_wind(C, radii, lo=0.2), crown_lighting(C, radii),
+                        top_share=0.65 if si == 0 else 1.0, flat=1.0, pull=0.1 * li)
+        # a few short vines from the limbs, ending high above a body's head
+        for v in range(nvine):
+            o = vine_pts[v % len(vine_pts)]
+            ln = min(o[1] - 8.0, rng.uniform(3.5, 7.0))
+            if ln < 1.5:
+                continue
+            t = np.linspace(0, 1, vseg + 1)
+            ph = rng.uniform(0, 6.28)
+            out = horizontal(o)
+            pts = o + UP * 0.3 - UP * (ln * t)[:, None] + out * (0.3 * np.sin(t * 3 + ph))[:, None]
+            sp = ['oga_cluster13', 'oga_cluster33'][v % 2]
+            w = 0.9 * (sprite_px(sp)[0] / sprite_px(sp)[1]) * ln * 0.55
+            strip(L, pts, rot_about(unit(np.cross(UP, out)), UP, rng.uniform(-0.5, 0.5)), np.full(len(t), max(w, 0.6)), sp, out,
+                  lambda P: unit(np.c_[np.asarray(P)[:, 0], np.zeros(len(P)), np.asarray(P)[:, 2]] + UP * 2), lambda P: np.full((len(P), 3), 0.72), t, k=0.5)
+        # epiphytes on the limbs
+        for e in range(nepi):
+            o = epi[e % len(epi)] + UP * 0.3
+            s0 = rng.uniform(1.3, 2.1)
+            lt = lambda P, o=o: unit(np.asarray(P) - o + UP * 0.5)
+            col = lambda P: np.full((len(P), 3), 0.8)
+            windf = lambda P, o=o: np.clip(np.linalg.norm(np.asarray(P) - o, axis=1) / 2.0, 0, 0.6)
+            sp = ['fern_side0', 'oga_banana31', 'oga_leaf23'][e % 3]
+            w_, h_ = s0, s0 * sprite_px(sp)[1] / sprite_px(sp)[0]
+            for j in range(2):
+                n = rot_about(np.array([1.0, 0, 0]), UP, j * np.pi / 2 + e)
+                quad(L, o + UP * h_ * 0.4, np.cross(UP, n), UP, w_, h_, sp, n, lt, col, windf)
+        levels.append(L)
+    foot = R0 + 1.6 * (D / 1.0) ** 0.5
+    return levels, dict(C=Cc, radii=radii_all, trunk=spine, trunk_r=R0, foot=foot)
 
 
 LOGS = {'log_a': dict(L=5.0, r=0.36, cell='tree_bark_03', seed=31), 'log_b': dict(L=6.6, r=0.48, cell='bark_brown_02', seed=32)}
@@ -1867,7 +2203,9 @@ MODELS = {
     'isle_tree_a': (build_isle, 'tree', True), 'isle_tree_b': (build_isle, 'tree', True), 'isle_tree_c': (build_isle, 'tree', True),
     'quiver_a': (build_quiver, 'tree', True), 'quiver_b': (build_quiver, 'tree', True),
     'palm_a': (build_palm, 'tree', True), 'palm_b': (build_palm, 'tree', True),
-    'fir_a': (build_fir, 'tree', True), 'fir_b': (build_fir, 'tree', True),
+    'fir_a': (build_conifer, 'tree', True), 'fir_b': (build_conifer, 'tree', True),
+    'spruce_a': (build_conifer, 'tree', True), 'spruce_b': (build_conifer, 'tree', True), 'spruce_c': (build_conifer, 'tree', True),
+    'rain_a': (build_rain, 'tree', True), 'rain_b': (build_rain, 'tree', True), 'rain_c': (build_rain, 'tree', True),
     'giant_a': (build_giant, 'giant', True), 'giant_b': (build_giant, 'giant', True), 'giant_c': (build_giant, 'giant', True),
     'giant_d': (build_giant, 'giant', True), 'giant_e': (build_giant, 'giant', True), 'giant_f': (build_giant, 'giant', True),
     'log_a': (build_log, 'log', False), 'log_b': (build_log, 'log', False),

@@ -986,6 +986,10 @@ export const CONFIG = {
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads
       cardMip: 0.25, barkMargin: 0.012, barkRelief: 1.0,
+      // the see-through (props.js SEE_DISCARD; the corrective pass): leaves and cards between the camera and the
+      // fighter's chest (`at` m over his feet) are dithered away - all of them within r[0] m of the line between, none
+      // beyond r[1] - while the camera is within `most` m of him
+      see: { at: 1.1, r: [1.5, 2.0], most: 25 },
       // the scanned rocks (props.js `scan`): a cell's margin in the rock sheets (0..1 of it: no bleeding from the next
       // cell in the smaller mip levels) and how deep their relief reads
       rockMargin: 0.004, rockRelief: 1.0,

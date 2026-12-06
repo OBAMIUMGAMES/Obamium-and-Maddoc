@@ -1,0 +1,38 @@
+{
+ "build": "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/fb/dist-flora",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 2409,
+  "enterMs": 874
+ },
+ "pageToWorldMs": 12167,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "le-see",
+   "region": "le",
+   "kind": "dense",
+   "at": [
+    333,
+    0.2,
+    1297
+   ],
+   "camera": [
+    337.6,
+    2.6,
+    1292.4
+   ],
+   "triangles": 360226,
+   "calls": 144,
+   "programs": 78,
+   "geometries": 492,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 63.85,
+   "heapMB": 453.4
+  }
+ ],
+ "problems": []
+}
