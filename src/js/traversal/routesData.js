@@ -1,10 +1,10 @@
 /**
- * THE TRAVERSAL ROUTES THAT ARE NOT THE NETWORK (docs/TRAVERSAL_SYSTEM.md, "Routes"). The island's permanent climbing
- * routes and vaultable obstacles are data of their own - assets/world/matanui/routes.json, placed on the terrain by
- * tools/matanui/10_routes.mjs and checked for every fighter by tools/matanui/routecheck.mjs (network.js reads it). What
- * stays here: the vine ladder up to a Le-Koro platform, the ladders Onu-Koro's mine already has, the teleport spots of
- * the places the location checks visit, and - off in normal play - the old trial courses, kept as a developer's
- * regression area (TRAVERSAL_TEST_ROUTES, CONFIG.traversal.network.testCourses).
+ * THE TRAVERSAL ROUTES REGISTERED (docs/TRAVERSAL_SYSTEM.md, "Routes"). Nothing on the island is built for climbing or
+ * vaulting: its steep rock is climbed and its rocks, logs and stumps vaulted as they are (surface.js, probes.js), and a
+ * survey of them - assets/world/matanui/traverse.json, written by tools/matanui/traversecheck.mjs - serves the
+ * developer's tools only (network.js). What is registered here: the vine ladder up to a Le-Koro platform, the ladders
+ * Onu-Koro's mine already has, the teleport spots of the places the location checks visit, and - off in normal play -
+ * the old trial courses, kept as a developer's regression area (TRAVERSAL_TEST_ROUTES, CONFIG.traversal.network.testCourses).
  *
  * A BLOCK (a course's wall, step, or a box to vault) is a solid of `w` x `d` x `h` m whose front face looks along
  * `yaw` (the game's yaw: (sin yaw, cos yaw)), centred at (x, z):
@@ -17,7 +17,7 @@
  * piece's frame), registered where the ground rules have a floor at both ends.
  *
  * `spots`: the places the location tests teleport to (tests/integration/traversal/), and the debug panel's list; the
- * network adds one before each of its routes and vaults (network.js networkSpots).
+ * survey adds one at each natural climb's foot and before each natural obstacle (network.js networkSpots).
  */
 const deg = Math.PI / 180;
 

@@ -40,6 +40,18 @@ export const GROUND_DEFAULTS = {
 };
 
 /**
+ * The slope along one axis from the ground `a` at +e and `b` at -e about the ground h0 under the body (ground.js
+ * slopeUnder): a sample is ground to take the slope from unless it is a wall (over `hi`) or the drop past an edge
+ * (under `lo`); one side only where the other is either; a wall one side and a drop the other (a steep flank): both;
+ * walls (or drops) both sides: none.
+ */
+function edgeSlope(a, b, h0, hi, lo, e) {
+  const ua = a <= hi && a >= lo, ub = b <= hi && b >= lo;
+  if (ua === ub) return ua || (a > hi) !== (b > hi) ? (a - b) / (2 * e) : 0;
+  return ua ? (a - h0) / e : (h0 - b) / e;
+}
+
+/**
  * A mound's top at a point of its own frame (m at size 1): its height grid (propsData moundGrid) read between the four
  * points round it, or NaN where nothing is drawn. Where the drawn outline passes between them, the nearest point's:
  * what is drawn ends halfway between a point on it and a point off it. Pure.
@@ -381,22 +393,24 @@ export class Ground {
   /**
    * The open ground's gradient under a body at (x, z) with its feet at `y` (rise per metre east and south): the
    * height field's over `span` where no mound is near, else the open ground's over `moundSpan` - where a sample
-   * falls on a wall more than a step over the feet (the side of a rock beside the body), from the other side alone
-   * (the wall is pushOut's: the slope is the ground the body is on). `out` is filled and returned.
+   * falls on a wall more than a step over the feet (the side of a rock beside the body) or on the drop past an edge
+   * he stands at, from the other side alone (the wall is pushOut's: the slope is the ground the body is on). On the
+   * height field only the drop: a sample more than `slideSlope` x `span` under the ground at (x, z) - at a cliff's
+   * brink the slope under him is the top's (he is not slid back down the cliff he climbed), while at its foot the
+   * cliff still reads in the slope (the height field has no pushOut: its steepness is what holds a body off it). On
+   * the cliff's face (a drop below and the face above) it is the face's. `out` is filled and returned.
    */
   slopeUnder(x, z, y, out = this._g) {
-    const c = this.c, e = c.moundSpan;
-    if (!this.moundNear(x, z, e)) return this.field.gradient(x, z, out, c.span);
-    const lim = y + c.stepUp, h0 = this.openGround(x, z), low = h0 - c.moundEdge;
-    // a sample is ground to take the slope from unless it is a wall over the feet or the drop past an edge he stands
-    // at; one side only where the other is either; a wall one side and a drop the other (a steep flank): both
-    const d = (a, b) => {
-      const ua = a <= lim && a >= low, ub = b <= lim && b >= low;
-      if (ua === ub) return ua || (a > lim) !== (b > lim) ? (a - b) / (2 * e) : 0;
-      return ua ? (a - h0) / e : (h0 - b) / e;
-    };
-    out.x = d(this.openGround(x + e, z), this.openGround(x - e, z));
-    out.z = d(this.openGround(x, z + e), this.openGround(x, z - e));
+    const c = this.c;
+    if (!this.moundNear(x, z, c.moundSpan)) {
+      const F = this.field, e = c.span, h0 = F.height(x, z), lo = h0 - c.slideSlope * e;
+      out.x = edgeSlope(F.height(x + e, z), F.height(x - e, z), h0, Infinity, lo, e);
+      out.z = edgeSlope(F.height(x, z + e), F.height(x, z - e), h0, Infinity, lo, e);
+      return out;
+    }
+    const e = c.moundSpan, lim = y + c.stepUp, h0 = this.openGround(x, z), low = h0 - c.moundEdge;
+    out.x = edgeSlope(this.openGround(x + e, z), this.openGround(x - e, z), h0, lim, low, e);
+    out.z = edgeSlope(this.openGround(x, z + e), this.openGround(x, z - e), h0, lim, low, e);
     return out;
   }
 
@@ -686,15 +700,16 @@ export class Ground {
 
   /**
    * Whether a body of `radius` can be put down at (x, z): on the world, not in deep fluid, not on a slope it
-   * could not hold, clear of obstacles.
+   * could not hold, clear of obstacles. `slope`: the steepest ground it may be put down on (by default ground a body
+   * stands on at ease, `slowSlope`; a climber pulled up onto a natural top may be left on ground he walks up, `maxClimb`).
    */
-  standable(x, z, radius = 0.5, y = Infinity) {
+  standable(x, z, radius = 0.5, y = Infinity, slope = this.c.slowSlope) {
     if (!this.field.inside(x, z)) return false;
     const h = this.height(x, z, y);
     if (this._excess(x, z, h) > 0) return false;
     if (!this.deckUnder(x, z, y)) {
       const g = this.slopeUnder(x, z, h, this._g2);
-      if (Math.hypot(g.x, g.z) > this.c.slowSlope) return false;
+      if (Math.hypot(g.x, g.z) > slope) return false;
       if (radius > 0 && this.moundWallWithin(x, z, radius, h)) return false;
     }
     const cell = this._cell(this.obstacleCells, x, z);
@@ -751,4 +766,15 @@ export function nearestStand(ground, x, z, radius = 0.5, reach = 80, y = Infinit
     }
   }
   return null;
+}
+
+/**
+ * (x, z) itself as a body's foot, wherever its ground is (`y`: his feet, where two levels share a spot; default the
+ * top one): on the island and out of every solid, however steep it is there - the scree at a climb's foot, steeper
+ * than walking ground, is where the climb starts (the survey's teleport spots, traversal/network.js networkSpots).
+ * nearestStand seeks ground a body walks on instead, which can be metres off.
+ * @returns {{x:number, z:number, y:number}|null} null off the island or inside a solid
+ */
+export function footAt(ground, x, z, y = Infinity) {
+  return ground.standable(x, z, 0, y, Infinity) ? { x, z, y: ground.height(x, z, y) } : null;
 }

@@ -1,27 +1,15 @@
 /**
- * THE ROUTES DRAWN (design/mata-nui/env-overhaul/ROUTES.md, "Cue language"): the permanent network's cliff modules and
- * vaultable obstacles, the vine ladder, and - only when the developer's test area is on - the old trial courses.
+ * THE ROUTES DRAWN: Le-Koro's vine ladder (the other ladders are their sites' own) and - only when the developer's
+ * test area is on (CONFIG.traversal.network.testCourses) - the old trial courses: plain walls, steps and boxes that
+ * test the mechanics on exact geometry. Nothing else: the island's climbs and vaults are its own ground (its steep
+ * rock, its rocks, logs and stumps: surface.js, probes.js), drawn as the terrain and the props they are - no module,
+ * no block is added for them in normal play.
  *
- * What can be climbed is drawn as a climb, in the rock of its region, without a marker: a module is a block of the
- * region's stone set into the slope, its climbable face crossed by horizontal strata whose upper edges stand out as
- * lighter, worn lips (the holds and ledges a hand takes), darker grooves and cracks between them, a lighter line of
- * worn holds up its middle and a pale, worn lip along the ledge at its top; moss on the lips and vines hanging down
- * in Le-Wahi, ice on the lips and snow on the top in Ko-Wahi, salt-pale stone and weed at the foot by the shore. The
- * rest of the island's rock carries none of this. A vaultable obstacle is a fallen trunk (bark, its cut ends), a
- * bleached driftwood log, exposed roots, a low boulder, a low ridge of rock, an ice block or a heap of mining rubble.
- *
- * What is drawn matches what stops a body: every shape is built on its registered box (routes.js solidify), its faces
- * within a few centimetres of the box's - the climbable face and the top barely move from it (no invisible wall, no
- * hand in the air), the sides and the talus at the foot only bulge outward. The rock's edges are rounded, its surface
- * displaced by a fixed noise of its position (the same every run).
- *
- * Draw calls: everything within `chunk` m (CONFIG.traversal.network) is one merged mesh with one shared material (a
- * MeshLambertMaterial with vertex colours, lit by the scene's sun, sky and lamps like the rest of the island, the day
- * and night included). Each chunk is a level of detail judged from the nearest point of what it draws (BoxLOD): in
- * full within `farFrom[0]` m, beyond each `farFrom[i]` by a far level - the same chunk clustered on a grid of
- * `farCell[i]` m (propsData.js clusterLevel: a few hundred faces for a module of thousands, its strata and holds
- * blended into the stone, which is all a face shows from there) - and not at all beyond `drawDistance` m. The collision is not
- * streamed: it is all registered at load (routes.js), whether a chunk is drawn or not.
+ * What is drawn matches what stops a body: every block is built on its registered box (routes.js solidify), its faces
+ * within a few centimetres of the box's. Draw calls: everything within `chunk` m (CONFIG.traversal.network) is one
+ * merged mesh with one shared material (a MeshLambertMaterial with vertex colours, lit like the rest of the island),
+ * judged from the nearest point of what it draws (BoxLOD): in full within `farFrom[0]` m, beyond each `farFrom[i]` by
+ * a far level clustered on a grid of `farCell[i]` m (propsData.js clusterLevel), not at all beyond `drawDistance` m.
  */
 import * as THREE from 'three';
 import { clusterLevel } from '../world/propsData.js';
@@ -30,31 +18,8 @@ import { clusterLevel } from '../world/propsData.js';
 const lin = (h) => { const c = new THREE.Color().setHex(h); return [c.r, c.g, c.b]; };
 const L = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' && k !== 'strata' && k !== 'hold' ? lin(v) : v]));
 
-/**
- * Each geology (a route's `look`): the body of the stone, its worn lips, the grooves and cracks, its top, an accent
- * (moss, ice, weed, soot), the strata's height (m) and its region's extras.
- */
-const GEOLOGY = {
-  basalt: L({ body: 0x7a6a60, lip: 0xb09c88, groove: 0x4a3f3a, top: 0x86735f, accent: 0x9a6444, strata: 0.95, hold: 0.22, columns: true }),
-  shore: L({ body: 0xaaa290, lip: 0xd8cfb8, groove: 0x767061, top: 0x9ea880, accent: 0x5f7a52, strata: 0.7, hold: 0.2, weed: true }),
-  sandstone: L({ body: 0xc8915c, lip: 0xeec28a, groove: 0x996640, top: 0xd8a670, accent: 0xb06e3c, strata: 0.6, hold: 0.24, bands: true }),
-  mossy: L({ body: 0x7c836c, lip: 0xaeb290, groove: 0x535944, top: 0x5f913c, accent: 0x4e8f33, strata: 0.85, hold: 0.2, moss: true, vines: true }),
-  icy: L({ body: 0x9eabbb, lip: 0xe9f2f9, groove: 0x6d7a8a, top: 0xf3f8fb, accent: 0xd3eaf7, strata: 0.75, hold: 0.22, ice: true }),
-  shale: L({ body: 0x766a6c, lip: 0xa29597, groove: 0x4b4345, top: 0x7a7168, accent: 0x857060, strata: 0.5, hold: 0.22 }),
-  temple: L({ body: 0x9a968a, lip: 0xc4beb0, groove: 0x6a675f, top: 0x82935f, accent: 0x6a8a4c, strata: 0.95, hold: 0.2, moss: true }),
-  test: L({ body: 0x8c7253, lip: 0xc9ae80, groove: 0x6b553b, top: 0xa48a61, accent: 0x9a7b5a, strata: 0.62, hold: 0.24 }),
-};
-/** The vaultable obstacles' colours. */
-const WOOD = {
-  log: L({ bark: 0x4e3826, ridge: 0x6c523b, end: 0xa9875c, ring: 0x7d6040, moss: 0x48722c }),
-  driftwood: L({ bark: 0x948b7d, ridge: 0xbcb3a3, end: 0xcdbd9c, ring: 0xa69675, moss: 0x8c8a6c }),
-  root: L({ bark: 0x5a4330, ridge: 0x775c41, end: 0x9a7a52, ring: 0x6a5038, moss: 0x48722c }),
-  timber: L({ bark: 0x5d4128, ridge: 0x7a5636, end: 0x9c7a50, ring: 0x6f5233, moss: 0x5d4128 }),
-};
-/** The obstacle kinds drawn as rock, and the geology each takes. */
-const ROCKY = { boulder: null, ridge: null, ice: 'icy', debris: null, test: 'test' };
-/** The geology of a region for its boulders and ridges (the obstacle's own region). */
-const REGION_ROCK = { ta: 'basalt', ga: 'shore', po: 'sandstone', le: 'mossy', ko: 'icy', onu: 'shale', kini: 'temple' };
+/** The test area's stone: its body, its worn lips, the grooves and cracks, its top; the strata's height (m), the holds' share. */
+const TEST = L({ body: 0x8c7253, lip: 0xc9ae80, groove: 0x6b553b, top: 0xa48a61, strata: 0.62, hold: 0.24 });
 
 // ---------------------------------------------------------------- noise (fixed, from the position)
 function hash3(x, y, z) {
@@ -180,15 +145,15 @@ function rockBox(S, b, y0, top, opts) {
   S.grid(seg(b.w, opts.stepS * 1.4), nut, (i, j, n = seg(b.w, opts.stepS * 1.4)) => at(-hw + b.w * i / n, hd - b.d * j / nut, top), inside);
 }
 
-/** The cliff module of a route (or a block of the test area): the climbable face's strata, holds, cracks, its lip. */
-function moduleBlock(S, b, sink, ground) {
-  const G = GEOLOGY[b.look] || GEOLOGY.test;
+/** A block of the test area: its climbable face's strata, holds and cracks, its lip. */
+function testBlock(S, b, sink, ground) {
+  const G = TEST;
   const seed = (b.seed || 0) % 1000 + 17;
   const band = G.strata * (0.85 + 0.3 * hash3(seed, 3, 7));
   const base = b.base, top = b.top, floor = b.floor !== undefined ? Math.min(b.floor, base) : base;
   const cracks = [];
-  for (let k = 0, n = (G.columns ? Math.ceil(b.w / 0.9) : 2 + Math.floor(hash3(seed, 9, 1) * 3)); k < n; k++) {
-    cracks.push(G.columns ? -b.w / 2 + (k + 0.5) * (b.w / n) + (hash3(seed, k, 2) - 0.5) * 0.2 : (hash3(seed, k, 5) - 0.5) * b.w * 0.8);
+  for (let k = 0, n = 2 + Math.floor(hash3(seed, 9, 1) * 3); k < n; k++) {
+    cracks.push((hash3(seed, k, 5) - 0.5) * b.w * 0.8);
   }
   const lineW = b.w * G.hold;       // the climbing line: worn holds up the middle
   // is the back seen? (where the ground behind stands under its top)
@@ -230,104 +195,34 @@ function moduleBlock(S, b, sink, ground) {
       }
       let col = mix(G.body, G.lip, 0.18 * (0.5 + 0.5 * fbm(P[0] * 0.21 + 7, P[1] * 0.21, P[2] * 0.21)));   // broad patches
       col = mix(col, G.groove, 0.22 * Math.max(0, vnoise(s * 1.6 + seed, P[1] * 0.12, t * 1.6)));            // weathering streaks down it
-      if (G.bands) col = mix(col, G.accent, (Math.floor((y - base) / band) % 2) * 0.3);
       if (f > 0.84) col = mix(col, G.lip, 0.7);                                 // lighter worn lips
       else if (f < 0.1) col = mix(col, G.groove, 0.55);                         // darker grooves
       if (k < -0.05) col = mix(col, G.groove, 0.7);                              // cracks
       if (front > 0.3 && climb && Math.abs(s) < lineW) col = mix(col, G.lip, 0.28 * front);   // the climbing line, worn lighter
       if (front > 0.3 && climb && y > top - 0.3) col = mix(col, G.lip, 0.8);     // the ledge's worn lip
-      if (G.moss && f > 0.8 && hash3(Math.floor(P[0] * 2), Math.floor(y * 3), Math.floor(P[2] * 2)) > 0.35) col = mix(col, G.accent, 0.7);
-      if (G.ice && f > 0.8) col = mix(col, G.accent, 0.5);
-      if (G.weed && y < base + 0.9) col = mix(col, G.accent, 0.6 * smooth(base + 0.9, base, y));
       if (y < base + 0.25) col = mix(col, G.groove, 0.5);                       // earth at its foot
       return mul(col, v);
     },
   });
-  // Le-Wahi: vines hanging down the climbable face from its top
-  if (G.vines && climb) {
-    const nx = Math.sin(b.yaw), nz = Math.cos(b.yaw), rx = Math.cos(b.yaw), rz = -Math.sin(b.yaw);
-    const n = 2 + Math.floor(hash3(seed, 4, 4) * 3), V = WOOD.log.moss;
-    for (let k = 0; k < n; k++) {
-      const s = (hash3(seed, k, 11) - 0.5) * (b.w - 1.2);
-      if (Math.abs(s) < lineW + 0.3) continue;                                   // (not over the climbing line)
-      const len = (top - base) * (0.35 + 0.5 * hash3(seed, k, 13)), segs = Math.max(2, Math.ceil(len / 0.5));
-      const fx = b.x + nx * (b.d / 2 + 0.07), fz = b.z + nz * (b.d / 2 + 0.07);
-      S.grid(1, segs, (i, j) => {
-        const y = top + 0.05 - len * j / segs, sway = 0.12 * Math.sin(j * 0.9 + k);
-        const ss = s + (i - 0.5) * 0.28 + sway;
-        return [fx + rx * ss, y, fz + rz * ss, ...mul(V, 0.8 + 0.3 * hash3(k, j, i))];
-      }, [b.x, top, b.z]);
-    }
-  }
 }
 
-/** A vaultable obstacle of rock (a boulder, a ridge, an ice block, rubble, the test area's box). */
-function rockObstacle(S, v, sink, region) {
-  const look = ROCKY[v.look] || REGION_ROCK[region] || 'basalt';
-  const G = GEOLOGY[look] || GEOLOGY.basalt;
-  const seed = (v.seed || 0) % 1000 + 5;
-  const boulder = v.look === 'boulder' || v.look === 'debris';
-  const facet = v.look === 'ice';
+/** A box of the test area to vault (or to be refused): rounded, its top paler. */
+function testBox(S, v, sink) {
+  const G = TEST, seed = (v.seed || 0) % 1000 + 5;
   rockBox(S, v, v.base - sink, v.top, {
-    round: boulder ? Math.min(v.w, v.d, v.h) * 0.45 : facet ? 0.12 : Math.min(v.d, v.h) * 0.38, stepY: facet ? 0.5 : 0.26, stepS: facet ? 0.7 : 0.36, stepT: facet ? 0.6 : 0.3,
+    round: Math.min(v.d, v.h) * 0.38, stepY: 0.26, stepS: 0.36, stepT: 0.3,
     disp(P, N) {
       const vert = 1 - Math.abs(N[1]);
-      const k = (boulder ? 0.09 : 0.06) * fbm(P[0] * 1.1 + seed, P[1] * 1.1, P[2] * 1.1) + 0.06 * fbm(P[0] * 0.4, P[1] * 0.4 + seed, P[2] * 0.4)
-        + (v.look === 'ridge' ? 0.035 * Math.sin((P[1] - v.base) * 9) * vert : 0);
+      const k = 0.06 * fbm(P[0] * 1.1 + seed, P[1] * 1.1, P[2] * 1.1) + 0.06 * fbm(P[0] * 0.4, P[1] * 0.4 + seed, P[2] * 0.4);
       return N[1] > 0.95 ? clamp(k, -0.03, 0.03) : clamp(k, -0.04, 0.14) + 0.05 * vert * smooth(v.top, v.base, P[1]);
     },
     paint(P, N) {
       const v2 = 0.86 + 0.24 * (0.5 + 0.5 * fbm(P[0] * 1.2, P[1] * 1.2, P[2] * 1.2));
-      let col = N[1] > 0.6 ? mix(G.body, G.top, facet ? 0.9 : 0.55) : G.body;
-      if (facet) col = mix(col, G.accent, 0.5 + 0.3 * vnoise(P[0] * 2, P[1] * 2, P[2] * 2));
-      else if (G.ice) col = mix(col, G.top, 0.85 * smooth(0.3, 0.8, N[1]));        // Ko-Wahi: snow lying on it
-      if (v.look === 'debris' && region === 'onu' && hash3(Math.floor(P[0] * 2), Math.floor(P[1] * 2), Math.floor(P[2] * 2)) > 0.8) col = WOOD.timber.ridge;
+      let col = N[1] > 0.6 ? mix(G.body, G.top, 0.55) : G.body;
       if (P[1] < v.base + 0.2) col = mix(col, G.groove, 0.5);
       return mul(col, v2);
     },
   });
-}
-
-/** A trunk lying on the ground along the box's long side: round, its bark ridged, its ends cut; or roots, two of them. */
-function woodObstacle(S, v) {
-  const W = WOOD[v.look] || WOOD.log;
-  const nx = Math.sin(v.yaw), nz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
-  const seed = (v.seed || 0) % 1000 + 3;
-  const roots = v.look === 'root';
-  const strands = roots ? [[-0.22, 0.34, 0], [0.24, 0.3, 1.7]] : [[0, 0.5, 0]];
-  for (const [off, share, ph] of strands) {
-    const rad = roots ? v.h * share : v.h / 2;
-    const segs = Math.max(4, Math.ceil(v.w / 0.45)), rs = 12;
-    const centre = (s) => {
-      const k = s / v.w;                                                       // -0.5..0.5 along it
-      const lift = roots ? v.h - rad - (v.h - 2 * rad) * (0.5 - 0.5 * Math.cos(k * Math.PI * 2 + ph)) * 0.8 : rad;
-      const weave = roots ? off * v.d + 0.08 * Math.sin(k * 7 + ph) : 0;
-      return [v.x + rx * s + nx * weave, v.base + lift, v.z + rz * s + nz * weave];
-    };
-    const radius = (s, a) => {
-      const k = s / v.w + 0.5;
-      const taper = roots ? 0.75 + 0.25 * Math.sin(k * Math.PI) : 1 - 0.07 * k;
-      return rad * taper * (1 + 0.045 * Math.sin(a * 9 + seed + vnoise(s * 1.5, a, seed) * 2) + 0.025 * vnoise(s * 3, a * 2, seed));
-    };
-    S.grid(segs, rs, (i, j) => {
-      const s = -v.w / 2 + v.w * i / segs, a = (j / rs) * Math.PI * 2, C = centre(s), r = radius(s, a);
-      const ca = Math.cos(a), sa = Math.sin(a);
-      const ridge = Math.sin(a * 9 + seed + vnoise(s * 1.5, a, seed) * 2) > 0.4;
-      let col = ridge ? W.ridge : W.bark;
-      if (sa > 0.55 && v.look !== 'driftwood' && hash3(Math.floor(s * 2), j, seed) > 0.45) col = mix(col, W.moss, 0.65);
-      col = mul(col, 0.88 + 0.2 * hash3(i, j, seed));
-      return [C[0] + nx * ca * r, C[1] + sa * r, C[2] + nz * ca * r, ...col];
-    }, null || [v.x, v.base + v.h / 2, v.z]);
-    // the cut ends (a fan from the centre: rings of lighter wood)
-    for (const end of [-1, 1]) {
-      const s = end * v.w / 2, C = centre(s);
-      S.grid(rs, 2, (i, j) => {
-        const a = (i / rs) * Math.PI * 2 * end, r = radius(s, a) * (j / 2);
-        const col = j === 1 ? W.ring : j === 0 ? mul(W.end, 0.9) : W.end;
-        return [C[0] + nx * Math.cos(a) * r + rx * end * 0.01, C[1] + Math.sin(a) * r, C[2] + nz * Math.cos(a) * r + rz * end * 0.01, ...col];
-      }, [C[0] - rx * end, C[1], C[2] - rz * end]);
-    }
-  }
 }
 
 /** The ladders not drawn by their site: two vines from the rim down to the foot, rungs between them, a few leaves. */
@@ -395,10 +290,10 @@ function farGeometry(geo, cell) {
 }
 
 /**
- * Draw the registered routes: the network's modules and obstacles, merged by chunk, and the vine ladder.
+ * Draw the registered routes: the vine ladder, and the test area's blocks and boxes when it is on, merged by chunk.
  * @param {import('./routes.js').Routes} routes
  * @param {{chunk?:number, drawDistance?:number, farFrom?:number[], farCell?:number[], farHysteresis?:number, sink?:number, ground?:object}} [opts]
- *   CONFIG.traversal.network, and the island's ground (a module's back is drawn only where the ground behind it does
+ *   CONFIG.traversal.network, and the island's ground (a block's back is drawn only where the ground behind it does
  *   not hide it); without `farFrom` a chunk has no far level
  * @returns {THREE.Group} `dispose()` frees its geometry and material; `userData.stats`: chunks, triangles, farTriangles
  */
@@ -411,12 +306,8 @@ export function buildRouteSites(routes, opts = {}) {
     if (!sinks.has(key)) sinks.set(key, new Sink((i + 0.5) * chunk, (k + 0.5) * chunk));
     return sinks.get(key);
   };
-  const regionOf = (id) => (id || '').split('_')[0];
-  for (const b of routes.blocks) moduleBlock(sinkAt(b.x, b.z), b, sink, ground);
-  for (const v of routes.vaults) {
-    const S = sinkAt(v.x, v.z);
-    if (WOOD[v.look]) woodObstacle(S, v); else rockObstacle(S, v, Math.min(sink, 0.5), v.region || regionOf(v.route));
-  }
+  for (const b of routes.blocks) testBlock(sinkAt(b.x, b.z), b, sink, ground);
+  for (const v of routes.vaults) testBox(sinkAt(v.x, v.z), v, Math.min(sink, 0.5));
   for (const l of routes.ladders) if (!l.drawn) vineLadder(sinkAt(l.foot.x, l.foot.z), l);
 
   const group = new THREE.Group();

@@ -221,7 +221,8 @@ export class Routes {
 }
 
 /**
- * The routes on an island's ground (the permanent network, network.js networkData, and the ladders of routesData.js).
+ * The routes on an island's ground (network.js networkData: the ladders of routesData.js, and the old trial courses
+ * when the developer's test area is on).
  * Each block is measured on the ground (its base: the lowest ground under it, so it never floats, unless the entry
  * gives its own `base`), handed to the ground rules as a solid with a walkable top, and its front face and top edge
  * registered as its entry says. A route's vaults are solids too, and with its anchors go into the hash for the debug

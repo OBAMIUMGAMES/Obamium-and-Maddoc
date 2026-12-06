@@ -1,5 +1,10 @@
 # Climbing network (spec 12-15, 20): progress note
 
+> **Superseded (corrective integration pass, 0.27.0).** The network this page records - cliff modules and vault
+> boxes placed by `tools/matanui/10_routes.mjs` into `routes.json` - was removed from normal play. The island's own
+> steep ground and rocks are climbed, and its rocks, logs and stumps vaulted, as they are; see `ROUTES.md`. This page
+> is kept as the history of that network.
+
 Working note for resuming; ROUTES.md is the deliverable.
 
 ## Plan (files)

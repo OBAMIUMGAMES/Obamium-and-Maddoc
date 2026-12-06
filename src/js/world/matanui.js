@@ -10,7 +10,7 @@
  * Nothing here knows about a fight: main.js decides what happens on the island.
  */
 import * as THREE from 'three';
-import { Ground, nearestStand, deckTop } from './ground.js';
+import { Ground, footAt, nearestStand, deckTop } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
 import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers } from './terrainMaterial.js';
 import { createAtmosphere } from './atmosphere.js';
@@ -297,6 +297,8 @@ export function buildMataNui(world, cfg, assets = {}) {
     prepare(x, z, y) { update(0, { x, y: ground.height(x, z, y === undefined ? Infinity : y + cfg.ground.stepUp), z }, true); },
     /** The nearest ground to (x, z) a fighter can stand on: { x, y, z }, or null within `reach` m. */
     standNear(x, z, y, reach = 200) { return nearestStand(ground, x, z, 1.4, reach, y); },
+    /** (x, z) itself as a fighter's foot, however steep its ground (ground.js footAt): { x, y, z }, or null in a solid. */
+    standAt(x, z, y) { return footAt(ground, x, z, y); },
     /** The fluid a body at `pos` is in: 'lava', 'water', 'sea', or null. */
     fluidKind(pos) { const k = ground.fluidAt(pos.x, pos.z, pos.y).kind; return k === FLUID.LAVA ? 'lava' : k === FLUID.WATER ? 'water' : k === FLUID.SEA ? 'sea' : null; },
     /** Where the viewer is: { region (index), id, name, landmark }. */

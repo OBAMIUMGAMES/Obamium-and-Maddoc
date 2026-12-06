@@ -1,7 +1,7 @@
 // The open world's ground rules (src/js/world/ground.js): slopes, fluid, the world's edge, decks, obstacles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ground, GROUND_DEFAULTS, deckTop, nearestStand, polyNearest } from '../../../src/js/world/ground.js';
+import { Ground, GROUND_DEFAULTS, deckTop, footAt, nearestStand, polyNearest } from '../../../src/js/world/ground.js';
 import { FLUID } from '../../../src/js/world/worldData.js';
 import { makeWorld, walk } from './fixture.mjs';
 
@@ -404,4 +404,18 @@ test('nearestStand finds the shore from the sea and a level spot from a cliff', 
   assert.ok(s && g.standable(s.x, s.z, 0.9), 'a standable point');
   assert.ok(s.x < 12, `back at wading depth (x = ${s.x})`);
   assert.deepEqual(nearestStand(g, -20, 3, 0.9), { x: -20, z: 3, y: 2 });
+});
+
+test('footAt keeps a body where it is put on scree too steep to walk (a climb\'s foot), never in a solid or off the island', () => {
+  // Arrange: ground rising 0.94 m a metre - steeper than walking ground, short of what a body slides off - and a solid
+  const g = new Ground(ramp(0.94));
+  g.addObstacle({ shape: 'box', x: 10, z: 0, hx: 1.5, hz: 1.5, yaw: 0 });
+  assert.equal(g.standable(0, 0, 1.4), false, 'the fixture: no ground a body walks on');
+  // Act
+  const kept = footAt(g, 0, 0), moved = nearestStand(g, 0, 0, 1.4, 20);
+  // Assert: kept exactly where he was put, on the ground there (nearestStand looks for walking ground instead)
+  assert.deepEqual(kept, { x: 0, z: 0, y: g.height(0, 0, Infinity) });
+  assert.ok(!moved || Math.hypot(moved.x, moved.z) > 1, 'nearestStand does not keep him there');
+  assert.equal(footAt(g, 10, 0), null, 'not inside a solid');
+  assert.equal(footAt(g, 1e5, 0), null, 'not off the island');
 });

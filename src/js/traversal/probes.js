@@ -95,21 +95,10 @@ export function rayThrough(o, x, z, dx, dz, side = 0.75) {
 }
 
 /**
- * VAULT: the obstacle straight ahead of a body at `pos` (feet at pos.y) facing `facing`, and what can be done with it.
- * @param {import('../world/ground.js').Ground} ground
- * @param {{x:number, y:number, z:number}} pos
- * @param {number} facing
- * @param {number} radius the body's
- * @param {number} H the body's height (m)
- * @param {{vaultMax:number, leapMax:number, vaultDepth:number, leapDepth:number}} prof the character's (shares of H; m)
- * @param {{probe:number, clear:number, land:number, face?:number}} V CONFIG.traversal.vault (`face`: the most the
- *   body may turn away from square to the obstacle's side, rad)
- * @returns {{ok:boolean, kind?:'vault'|'leap', reason?:string, o?:object, near?:number, far?:number, h?:number,
- *   depth?:number, top?:number, land?:{x:number, y:number, z:number}}|null} null: nothing ahead
+ * The nearest obstacle (ground.js shapes: a structure's wall, a trunk) straight ahead of a body at `pos` within
+ * `reach` m, in the way of its feet: { o, near, far, top, cos } (rayThrough's), or null.
  */
-export function vaultProbe(ground, pos, facing, radius, H, prof, V) {
-  const dx = Math.sin(facing), dz = Math.cos(facing);
-  const reach = radius + V.probe;
+function obstacleAhead(ground, pos, dx, dz, radius, reach) {
   let best = null;
   // the cells along the probe (an obstacle is indexed with a 3 m margin: the cell at the probe's middle and its end)
   const seen = new Set();
@@ -122,19 +111,101 @@ export function vaultProbe(ground, pos, facing, radius, H, prof, V) {
       if (pos.y >= o.f1 || pos.y < o.f0 || !Number.isFinite(o.top)) continue;  // (not in the way of his feet)
       const r = rayThrough(o, pos.x, pos.z, dx, dz);
       if (!r || r.tIn < radius * 0.2 || r.tIn > reach) continue;
-      if (!best || r.tIn < best.r.tIn) best = { o, r };
+      if (!best || r.tIn < best.near) best = { o, near: r.tIn, far: r.tOut, top: o.top, cos: r.cos };
     }
   }
+  return best;
+}
+
+/**
+ * Where along the line from (x, z) toward (dx, dz) the ground under feet at `y` (ground.height: the terrain, the
+ * mounds - rocks, logs, stumps - and the decks within a step) first rises more than `rise` over y, from u0 to u1 m
+ * (marched in `step`s, then bisected), or -1.
+ */
+function riseAt(ground, x, z, dx, dz, y, rise, u0, u1, step = 0.1) {
+  const lim = y + rise;
+  let a = u0;
+  for (let u = u0; u <= u1 + 1e-9; u += step) {
+    if (ground.height(x + dx * u, z + dz * u, y) > lim) {
+      let b = u;
+      for (let i = 0; i < 5 && b > a; i++) { const m = (a + b) / 2; if (ground.height(x + dx * m, z + dz * m, y) > lim) b = m; else a = m; }
+      return b;
+    }
+    a = u;
+  }
+  return -1;
+}
+
+/**
+ * The nearest NATURAL obstacle straight ahead: the ground itself rising steeply out of the way (a log, a boulder, a
+ * stump, a ridge of the terrain) - more than a step over his feet within `reach` m, its near side steeper than ground
+ * a body walks up (`maxClimb` rise over run, over the 0.6 m about where it passes the step) - its top the highest the
+ * ground reaches before it falls back within a step of his feet beyond it (`far`), at most `deep` m on (else it goes
+ * on: `far` past that, too deep - a shelf, a bank: a climb's). Its side square to him or not (`cos`) is read from
+ * where the same rise is met `side` m to his left and right. The way he faces is not turned.
+ * @returns {{o:object, near:number, far:number, top:number, cos:number}|null}
+ */
+function groundAhead(ground, pos, dx, dz, radius, reach, deep, side) {
+  const c = ground.c, y = pos.y, x = pos.x, z = pos.z;
+  const at = (u) => ground.height(x + dx * u, z + dz * u, y);
+  const near = riseAt(ground, x, z, dx, dz, y, c.stepUp, radius * 0.2, reach);
+  if (near < 0) return null;
+  const steep = (at(near + 0.3) - at(Math.max(0, near - 0.3))) / 0.6;
+  if (steep < c.maxClimb) return null;                                  // a slope he walks up: no obstacle
+  let top = -Infinity, uTop = near, far = Number.NaN;
+  for (let u = near; u <= near + deep + 0.3; u += 0.1) {
+    const h = at(u);
+    if (h > top) { top = h; uTop = u; } else if (u > uTop && h <= y + c.stepUp) { far = u; break; }
+  }
+  if (far === far) {
+    // (its far side between the last high sample and this one)
+    let a = far - 0.1, b = far;
+    for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (at(m) <= y + c.stepUp) b = m; else a = m; }
+    far = b;
+  } else far = near + deep + 0.3;
+  // square to him? where the rise is met to each side (a side that does not meet it: he would pass its end)
+  const sx = dz, sz = -dx;
+  const l = riseAt(ground, x - sx * side, z - sz * side, dx, dz, y, c.stepUp, 0, near + 1.2);
+  const r = riseAt(ground, x + sx * side, z + sz * side, dx, dz, y, c.stepUp, 0, near + 1.2);
+  const cos = l < 0 || r < 0 ? -1 : Math.cos(Math.atan2(Math.abs(l - r), 2 * side));     // (-1: narrower than his body)
+  ground.moundTop(x + dx * (near + 0.15), z + dz * (near + 0.15));
+  return { o: { shape: 'ground', top, mound: ground.lastMound || null }, near, far, top, cos };
+}
+
+/**
+ * VAULT: what stands straight ahead of a body at `pos` (feet at pos.y) facing `facing`, and what can be done with it.
+ * Whatever is in the way: an obstacle (a structure's wall, a trunk) or the ground itself rising steeply and falling
+ * back - a fallen log, a boulder, a stump, a low ridge (groundAhead): nothing is registered for it. What he may do is
+ * his own: over the step and at most `vaultMax` x his height, vaulted (or jumped over, `leapMax` x his height or
+ * lower); a smaller fighter vaults what a larger one jumps or steps over.
+ * @param {import('../world/ground.js').Ground} ground
+ * @param {{x:number, y:number, z:number}} pos
+ * @param {number} facing
+ * @param {number} radius the body's
+ * @param {number} H the body's height (m)
+ * @param {{vaultMax:number, leapMax:number, vaultDepth:number, leapDepth:number}} prof the character's (shares of H; m)
+ * @param {{probe:number, clear:number, land:number, face?:number, side?:number}} V CONFIG.traversal.vault (`face`: the
+ *   most the body may turn away from square to the obstacle's side, rad; `side`: how far to each side of his line a
+ *   natural obstacle's side is read, x his radius, at most `sideMax` m: one narrower than that is walked round)
+ * @returns {{ok:boolean, kind?:'vault'|'leap', reason?:string, o?:object, near?:number, far?:number, h?:number,
+ *   depth?:number, top?:number, land?:{x:number, y:number, z:number}}|null} null: nothing ahead
+ */
+export function vaultProbe(ground, pos, facing, radius, H, prof, V) {
+  const dx = Math.sin(facing), dz = Math.cos(facing);
+  const reach = radius + V.probe;
+  const a = obstacleAhead(ground, pos, dx, dz, radius, reach);
+  const b = groundAhead(ground, pos, dx, dz, radius, reach, Math.max(prof.vaultDepth, prof.leapDepth), Math.min(V.sideMax || 0.45, radius * (V.side || 0.5)));
+  const best = a && b ? (b.near < a.near ? b : a) : a || b;
   if (!best) return null;
-  const { o, r } = best;
-  const near = r.tIn, far = r.tOut, depth = far - near;
-  const h = o.top - pos.y;
-  const res = { ok: false, o, near, far, h, depth, top: o.top };
+  const { o, near, far } = best, depth = far - near;
+  const h = best.top - pos.y;
+  const res = { ok: false, o, near, far, h, depth, top: best.top };
   if (h < Math.max(ground.c.stepUp + 0.05, 0.12 * H)) { res.reason = 'low'; return res; }   // (stepped onto or walked round)
   if (h > prof.vaultMax * H) { res.reason = 'tall'; return res; }
   const kind = h <= prof.leapMax * H ? 'leap' : 'vault';
   if (depth > (kind === 'leap' ? prof.leapDepth : prof.vaultDepth)) { res.reason = 'deep'; return res; }
-  if (V.face && Math.acos(Math.min(1, r.cos)) > V.face) { res.reason = 'angle'; return res; }
+  if (best.cos < 0) { res.reason = 'narrow'; return res; }                            // (walked round)
+  if (V.face && Math.acos(Math.min(1, best.cos)) > V.face) { res.reason = 'angle'; return res; }
   // room over it: nothing within `clear` of his height above its top (a deck, a branch drawn as one)
   const mx = pos.x + dx * (near + far) / 2, mz = pos.z + dz * (near + far) / 2;
   if (ground.height(mx, mz, o.top + H * V.clear) > o.top + 0.25) { res.reason = 'no room'; return res; }

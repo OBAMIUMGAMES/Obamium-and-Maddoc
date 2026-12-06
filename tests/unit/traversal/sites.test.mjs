@@ -1,6 +1,7 @@
-// The routes drawn (src/js/traversal/sites.js, CONFIG.traversal.network): every chunk of modules and obstacles is
-// drawn in full near the viewer, by clustered levels of itself farther out, and not at all beyond the draw distance,
-// each judged from the nearest point of what the chunk draws (not from the chunk's corner or middle).
+// The routes drawn (src/js/traversal/sites.js, CONFIG.traversal.network): the developer's test area (the old trial
+// courses' walls, steps and boxes; nothing of the kind is built on the island in normal play) - every chunk of its
+// blocks and boxes is drawn in full near the viewer, by clustered levels of itself farther out, and not at all beyond
+// the draw distance, each judged from the nearest point of what the chunk draws (not from the chunk's corner or middle).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { buildRouteSites } from '../../../src/js/traversal/sites.js';
 const OPTS = { chunk: 256, drawDistance: 1100, farFrom: [150, 360], farCell: [1.2, 2.4], sink: 1.2 };
 const tris = (o) => (o && o.geometry ? o.geometry.index.count / 3 : 0);
 
-/** A two-tier module and a boulder as routes.js hands them over (measured on level ground at height 0). */
+/** A two-tier wall and a box to vault, as routes.js hands a test course's over (measured on level ground at height 0). */
 function fixtureRoutes(x = 40, z = 40) {
   const block = (id, dz, base, h) => ({ id, route: 'ko_r99', x, z: z + dz, yaw: 0.3, w: 8, d: 5, h, base, top: base + h, groundHi: base, climb: true, ledge: true, look: 'icy', seed: 7 });
   return {

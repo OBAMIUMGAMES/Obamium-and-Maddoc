@@ -166,8 +166,8 @@ export function caveShapes(structures) {
 
 /**
  * The developer's layer of the map (the owner's specification, section 20: "a developer-only island map displaying
- * permanent climbing routes and major traversal locations"): the permanent network's routes (at their foot, with the
- * way to the top they lead to), its vaultable obstacles and the ladders, as marks on the chart (pure; tested).
+ * permanent climbing routes and major traversal locations"): the island's surveyed natural climbs (at their foot, with
+ * the way to the top they lead to), its natural obstacles to vault and the ladders, as marks on the chart (pure; tested).
  * @param {{id:string, kind:'route'|'vault', region:string, purpose:string, name?:string, x:number, z:number, h:number,
  *   status:string, top?:{x:number, z:number}|null, tiers?:number}[]} list the network's route list (network.js routeList)
  * @param {{id:string, x:number, z:number, h:number, region?:string, under?:boolean, top?:{x:number, z:number}}[]} [ladders]

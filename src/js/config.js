@@ -1155,10 +1155,12 @@ export const CONFIG = {
       // most `lean` rad (eased at `leanRate` rad/s), turns to stay square to a curving one at `turn` /s (probing it
       // `probe` m to each side; across it only while it stays within `edge` m of square). A lip is caught or pulled up
       // over where the face under it is within `plumb` x the hang's distance of upright; its ledge is at most `width` m.
-      // `noClimb`: ground materials no hand holds (tools/matanui/02_surface.py ids: the sands 0 1 17, mud 6 20, lava
-      // crust 9, snow 10, ice 11, paving 16) - besides the mounds flagged in props.mound.noClimb (ice).
+      // `noClimb`: ground materials no hand holds (tools/matanui/02_surface.py ids): lava crust 9, paving 16, wet sand 17
+      // - besides the mounds flagged in props.mound.noClimb (the ice blocks). The cue is the look: these are the only
+      // grounds the terrain draws as themselves where they are too steep to walk up (matanui.terrain.look.rockOf); every
+      // other steep ground - snow, ice, sand, dunes, mud included - is drawn as its region's rock, and held.
       surface: { min: 1.0, rise: 1.0, band: 0.5, scan: 6, lean: 0.9, leanRate: 2.5, turn: 5, probe: 0.45, edge: 0.9, plumb: 0.5, width: 2.4,
-        noClimb: [0, 1, 6, 9, 10, 11, 16, 17, 20] } },
+        noClimb: [9, 16, 17] } },
     // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within
     // `face` rad. The body leans with the ladder.
     ladder: { reach: 1.4, face: 1.1 },
@@ -1168,7 +1170,11 @@ export const CONFIG = {
     // ground beyond it within `land` m of drop (no water deeper than a wade, no lava), and the body facing it within
     // `face` rad. Never toward an enemy within `enemy` m. Plays at `rate` x (`sprintRate` while sprinting). `box`: the
     // clip's own box (rig units: its near and far side, its height), laid over the real one. A press counts `buffer` s
-    vault: { probe: 2.6, clear: 0.9, land: 2.5, face: 0.7, enemy: 6, rate: 1.0, sprintRate: 1.25, buffer: 0.2, box: [1.622, 2.086, 0.742] },
+    // What is vaulted is whatever stands in the way - nothing is registered for it (probes.js vaultProbe): an obstacle
+    // (a structure's wall, a trunk) or the ground itself rising more than a step steeper than walkable and falling back
+    // within the depth (a log, a boulder, a stump, a low ridge); a natural one's sides are read `side` x his radius (at
+    // most `sideMax` m) to each side of his line: narrower than that, it is walked round
+    vault: { probe: 2.6, clear: 0.9, land: 2.5, face: 0.7, side: 0.5, sideMax: 0.45, enemy: 6, rate: 1.0, sprintRate: 1.25, buffer: 0.2, box: [1.622, 2.086, 0.742] },
     // SLIDING: open ground steeper than `enter` (rise over run) cannot be stood on - Running Slide's held pose rides it
     // down, gravity's pull along it (`accel` x g x the slope's sine) against `drag`, up to `maxSpeed`; the stick steers
     // `steer` of the speed across; the slide ends once the ground is gentler than `exit` (getting up into a run), or
@@ -1200,13 +1206,13 @@ export const CONFIG = {
     // THE EXPLORATION HUD: CLIMB and VAULT are subdued, lit when available (checked every `check` s); the damage
     // feedback's thin health line shows for `vitality` s after a hurt (no bar, no portrait outside a fight)
     hud: { check: 0.1, vitality: 2.6 },
-    // THE PERMANENT CLIMBING NETWORK (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md): its
-    // cliff modules and vaultable obstacles are drawn merged in chunks of `chunk` m; each chunk, by the nearest point of
-    // what it draws, in full within `farFrom[0]` m, then by its far levels (clustered on grids of `farCell` m: about a
-    // quarter, then a twelfth, of its faces - a 1.2 m cell is 8 px at 150 m), and not at all beyond `drawDistance` m
-    // (traversal/sites.js; their collision stays registered everywhere: nothing is streamed); a module's rock reaches
-    // `sink` m below its measured foot (no gap where the ground dips). `testCourses`: the old trial courses
-    // (routesData.js TRAVERSAL_TEST_ROUTES), a developer-only regression area - off in normal play
+    // THE ROUTES DRAWN (traversal/sites.js): nothing is built for climbing or vaulting on the island - its steep rock is
+    // climbed, its rocks, logs and stumps vaulted, as they are (design/mata-nui/env-overhaul/ROUTES.md; the survey of
+    // them, assets/world/matanui/traverse.json, serves the developer's tools only). What sites.js draws - Le-Koro's vine
+    // ladder, and the old trial courses when `testCourses` is on (routesData.js TRAVERSAL_TEST_ROUTES, a developer-only
+    // regression area - off in normal play) - is merged in chunks of `chunk` m; each chunk, by the nearest point of what
+    // it draws, in full within `farFrom[0]` m, then by its far levels (clustered on grids of `farCell` m), and not at all
+    // beyond `drawDistance` m (their collision stays registered everywhere); a block reaches `sink` m below its foot
     network: { chunk: 256, drawDistance: 1100, farFrom: [150, 360], farCell: [1.2, 2.4], farHysteresis: 0.05, sink: 1.2, testCourses: false },
     // EACH CHARACTER (anything left out comes from `default`). Speeds: `walk` [slowest, fastest], `run`, `sprint`;
     // `accel` / `decel` m/s^2; `turn` / `turnSprint` rad/s. Clips: `walkClip` (TR_Walk, or his own 'Walk' at

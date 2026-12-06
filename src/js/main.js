@@ -1518,9 +1518,9 @@ async function openMap() {
   if (worldMap.isOpen) worldMap.setChart(img);
 }
 /**
- * The map's developer layer (worldMap.js; while the traversal debug view is on): the permanent network's routes and
- * vaults (routes.json, its route list) and the island's ladders, and GO THERE - the map closes and the player is put
- * before the route's first face, before the vault, at the ladder's foot (__game.trav.teleport; a ladder as its spot does).
+ * The map's developer layer (worldMap.js; while the traversal debug view is on): the island's surveyed natural climbs
+ * and obstacles (traverse.json, its route list) and the island's ladders, and GO THERE - the map closes and the player
+ * is put at the climb's foot, before the obstacle, at the ladder's foot (__game.trav.teleport; a ladder as its spot does).
  */
 function mapDevLayer() {
   const map = G.map, R = map && map.traversal ? map.traversal.routes : null;
@@ -1606,20 +1606,22 @@ function loadMataNui(step = () => {}) {
 }
 /**
  * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of
- * his kind), the registered routes measured on its ground (their blocks handed to the ground rules), and drawn.
+ * his kind), the ladders registered on its ground, and the developer's spots and route list from the survey of its own
+ * climbs and obstacles (traverse.json: nothing is built for climbing or vaulting - the island's steep rock is climbed,
+ * its rocks, logs and stumps vaulted, as they are).
  */
 async function loadTraversal(d, m) {
   const libs = {};
   for (const [id, bytes] of Object.entries(d.traversal || {})) {
     try { libs[id] = await parseTraversal(bytes); } catch (e) { console.warn(`MATA NUI: ${id}'s traversal clips could not be read:`, e); }
   }
-  // the permanent network (routes.json, design/mata-nui/env-overhaul/ROUTES.md) with the ladders; the old trial courses
-  // only as the developer's test area (CONFIG.traversal.network.testCourses)
+  // the ladders; the old trial courses only as the developer's test area (CONFIG.traversal.network.testCourses); the
+  // survey (traverse.json, design/mata-nui/env-overhaul/ROUTES.md) for the developer's teleports and route tour only
   const N = cfg.traversal.network, test = N.testCourses ? TRAVERSAL_TEST_ROUTES : null;
-  const routes = buildRoutes(m.ground, networkData(d.routes, TRAVERSAL_ROUTES, test), { sites: (m.world.meta.structures && m.world.meta.structures.sites) || [] });
+  const routes = buildRoutes(m.ground, networkData(TRAVERSAL_ROUTES, test), { sites: (m.world.meta.structures && m.world.meta.structures.sites) || [] });
   const sites = buildRouteSites(routes, { ...N, ground: m.ground });
   m.group.add(sites);
-  return { libs, routes, sites, spots: networkSpots(d.routes, TRAVERSAL_ROUTES, test), list: routeList(d.routes) };
+  return { libs, routes, sites, spots: networkSpots(d.traverse, TRAVERSAL_ROUTES, test), list: routeList(d.traverse) };
 }
 /** On the island: the traversal controller for fighter `p` (his own clips, the island's routes); null without his clips. */
 function attachTraversal(p) {
@@ -2179,13 +2181,13 @@ window.__game = {
         weaponShown: p.weapon && p.weapon.prop ? p.weapon.prop.visible : null, engaged: modeSwitch.engaged, why: modeSwitch.why, hudExplore: !!shown.explore,
         trail: [...T.dbg.trail], recovered: T.dbg.recovered };
     },
-    /** The teleport spots: the places the checks visit, one before each route and vault of the network (network.js). */
+    /** The teleport spots: the places the checks visit - the base spots, and one at the foot of each surveyed natural climb and before each obstacle (network.js). */
     get spots() { return (maps.matanui && maps.matanui.traversal && maps.matanui.traversal.spots) || TRAVERSAL_ROUTES.spots; },
-    /** The network's routes and vaults, for the developer's route tour (F6, then PAGE DOWN / PAGE UP). */
+    /** The surveyed natural climbs and obstacles (traverse.json), for the developer's route tour (F6, then PAGE DOWN / PAGE UP). */
     routeList() { return (maps.matanui && maps.matanui.traversal && maps.matanui.traversal.list) || []; },
     get routes() { return G.map && G.map.traversal ? G.map.traversal.routes : null; },
     modeSwitch,
-    /** Put the fighter at a route spot (its id in routesData.js spots); in deep water, at its surface. */
+    /** Put the fighter at a spot (a base spot of routesData.js, or a surveyed climb's or obstacle's id); in deep water, at its surface. */
     teleport(id) {
       const S = this.spots[id], map = G.map, p = G.player, R = this.routes;
       if (!S || !map || !map.openWorld || !p || !R) return false;
@@ -2209,15 +2211,20 @@ window.__game = {
       };
       if (S.air && y !== undefined) put(y, map.ground.height(x, z, y));
       else if ((w.kind === 1 || w.kind === 3) && w.depth > cfg.traversal.water.swim * p.height) put(w.level - 0.4, w.level - 0.4);
-      else if (!window.__game.travel({ x, z, y, facing })) return false;
+      else if (!window.__game.travel({ x, z, y, facing, exact: !!S.exact })) return false;
       if (p.trav) p.trav.afterRecover();
       return true;
     },
   },
+  /**
+   * To a place on the open island: a landmark's name, or { x, z, y?, facing?, exact? } - the nearest ground a fighter
+   * walks on there (map.standNear), or with `exact` that very spot however steep its ground (map.standAt; the nearest
+   * if it is in a solid).
+   */
   travel(to) {
     const map = G.map, p = G.player;
     if (!map || !map.openWorld || !p) return false;
-    const s = typeof to === 'string' ? landmarkPlace(map, to) : map.standNear(to.x, to.z, to.y);
+    const s = typeof to === 'string' ? landmarkPlace(map, to) : (to.exact && map.standAt(to.x, to.z, to.y)) || map.standNear(to.x, to.z, to.y);
     if (!s) return false;
     p.pos.set(s.x, s.y, s.z); p.vel.set(0, 0, 0); p.groundY = s.y; p.onGround = true;
     if (to && to.facing !== undefined) p.facing = to.facing;

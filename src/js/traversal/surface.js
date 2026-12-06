@@ -2,8 +2,9 @@
  * NATURAL SURFACES - what of the island itself a fighter can climb, read from the ground rules (ground.js) and never
  * registered: the open ground (the height field, and the mounds over it: rocks, logs, stumps) along the way he faces.
  * A surface is climbable where it rises steeply (at least `min` rise over run - the steepest ground walked up is 1)
- * for at least `rise` m, its foot within his reach, and a hand can hold it: no mound flagged unclimbable (ice), no
- * ground material of `noClimb` (ice, snow, the sands, mud, lava crust, paving). Decks (platforms, floors, caves) and
+ * for at least `rise` m, its foot within his reach, and a hand can hold it: no mound flagged unclimbable (the ice
+ * blocks), no ground material of `noClimb` (lava crust, paving, wet sand: the grounds the terrain draws as themselves
+ * where they are steep - every other steep ground is drawn as rock, and held). Decks (platforms, floors, caves) and
  * the obstacles (trunks, the walls of structures) are never surfaces.
  *
  * The geometry is a profile: the open ground's height along the line he faces, and its inverse - where along that
@@ -74,19 +75,25 @@ export const held = (u) => u === u && u !== Infinity && u !== -Infinity;
 
 /**
  * Whether a hand can hold the open ground at (x, z): a mound's unless it is flagged unclimbable (`climb: false`),
- * the height field's unless its material is one of `noClimb`.
+ * the height field's unless its material is one of `noClimb` at all four of the height field's samples about (x, z)
+ * (half a cell to each side: the materials are laid per sample, so a rock face's top edge keeps its rock).
  */
 export function holdable(g, x, z, noClimb) {
   const t = g.field.height(x, z), m = g.moundTop(x, z);
   if (g.lastMound && m > t - 0.05) return g.lastMound.climb !== false;
-  return !(noClimb && noClimb.includes(g.matAt ? g.matAt(x, z) : -1));
+  if (!noClimb || !g.matAt) return true;
+  // the materials are laid per sample of the height field: a hand holds where any of the four about (x, z) is
+  // holdable - a rock face's top edge is not lost to the snow of the sample past its brink; a face all of snow is
+  const h = g.field.cell * 0.5;
+  return !(noClimb.includes(g.matAt(x - h, z - h)) && noClimb.includes(g.matAt(x + h, z - h))
+    && noClimb.includes(g.matAt(x - h, z + h)) && noClimb.includes(g.matAt(x + h, z + h)));
 }
 
 /**
  * The surface before a body at (x, z) with its feet at y, facing `facing`, read up from its foot (where the ground
  * first rises `stepUp` over the feet, `near` to `far` m ahead) in bands of `band` m of rise, each steep (risen
- * within band / min m of the last) - until one is not (the top flattens: its lip) or `scan` m over the feet are
- * reached (a tall surface: its lip, if any, beyond).
+ * within band / min m of the last; the first anywhere within `far`: a walkable apron before the face) - until one is
+ * not (the top flattens: its lip) or `scan` m over the feet are reached (a tall surface: its lip, if any, beyond).
  * @param {{near:number, far:number, stepUp:number, min:number, rise:number, band:number, scan:number}} o
  * @returns {null|{fx:number, fz:number, y0:number, band:number, bands:number[], top:number, uTop:number, tall:boolean}}
  *   `bands[k]`: how far along the line it reaches y0 + k * band; `top`: the lip's height (the highest ground within
@@ -100,7 +107,10 @@ export function readSurface(g, x, z, y, facing, o) {
   const bands = [u0], run = band / o.min + 0.02;
   let u = u0, h = y0;
   while (h - y < o.scan) {
-    let un = surfaceAt(g, x, z, fx, fz, h + band, u, u + run, 0.05);
+    // the first band anywhere within his reach: the ground at his feet may rise a step on a walkable apron before the
+    // face begins (a big body stands back from a rock by its radius); every band after it within `run` of the last
+    const r = bands.length === 1 ? Math.max(run, o.far - u) : run;
+    let un = surfaceAt(g, x, z, fx, fz, h + band, u, u + r, 0.05);
     if (un === -Infinity) un = u;      // the ground where the last band was reached is higher still: a vertical face
     if (!(un >= u)) break;             // it does not rise another band within `run`: the top flattens here
     u = un; h += band; bands.push(u);

@@ -41,15 +41,16 @@
 //                   leaning ladder up to the wall it rests on (CLIMB still lit there)
 // (po-wahi-*, ko-wahi-wall and le-wahi-wall use the old trial courses: the developer's test area, turned on here with
 // CONFIG.traversal.network.testCourses before the island loads - never in normal play.)
-// THE PERMANENT NETWORK (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md) - `--only=network`
-//   network-route-<id>  a sample of every region's routes (its first, and a two-tier one or an outcrop where it has
-//                       one): CLIMB lit before the face; up it (and up the second tier from the resting shelf), onto
-//                       the top at its mantle destination's height
-//   network-vault-<id>  every region's first vaultable obstacle (and one trunk): VAULT lit walking at it, carried over
-//                       it onto the ground beyond - from the side its validation found for this fighter
-//   network-lateral     lateral climbing on the widest tall route face: the stick held to the side moves him across
-//                       the face (the braced shimmy), at the same height, still climbing; then up onto its top
-//   network-debug       the debug view at a route: its climbing volume, anchors and the vault boxes near
+// THE ISLAND'S OWN CLIMBS AND OBSTACLES (the survey, assets/world/matanui/traverse.json; nothing built for them;
+// design/mata-nui/env-overhaul/ROUTES.md) - `--only=network`
+//   network-climb-<id>  a sample of every region's natural climbs (its first, and its tallest): put at its foot facing
+//                       the face, walked at it until CLIMB lights; up the rock or the steep ground itself and over its
+//                       lip onto the top (as high as the survey found)
+//   network-vault-<id>  every region's first natural obstacle (a rock, a log, a stump; and one log): walked at, VAULT
+//                       lit; carried over it onto the ground beyond (vaulted, or jumped over by a body big enough)
+//   network-lateral     lateral climbing on a natural face: the stick held to the side moves him across the rock at
+//                       about the same height, still climbing; then up onto its top
+//   network-debug       the debug view at a climb (its panel names the survey's nearest entries); the route tour teleports
 //
 // Each check prints one line: its name, what should happen, PASS or FAIL, its numbers. With --shots=DIR a picture of
 // each place (and of each HUD) is saved there as <fighter>-<check>-<moment>.png. Exit code 1 on any FAIL.
@@ -586,106 +587,93 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
   if (want('le-wahi-vines')) await ladder('le-wahi-vines', 'le_vines', 'le_vines', 'the vine ladder takes him up onto a Le-Koro platform');
   if (want('onu-koro-ladder')) await ladder('onu-koro-ladder', 'onu_ladder', 'onu_koro:ladder0', 'a ladder of the mine takes him up to the terrace above, CLIMB lit also from right under it at the wall', true);
 
-  // ================================================================ THE PERMANENT NETWORK
-  const NET = await page.evaluate(() => {
-    const R = window.__game.trav.routes;
-    return { routes: R && R.info ? [...R.info.values()] : [], vaults: R ? R.vaults.filter((v) => v.validation).map((v) => ({ id: v.id, region: v.region, look: v.look })) : [] };
-  });
+  // ================================================================ THE ISLAND'S OWN CLIMBS AND OBSTACLES
+  const LIST = await page.evaluate(() => window.__game.trav.routeList());
   const REGIONS = ['ta', 'ga', 'po', 'le', 'ko', 'onu', 'kini'];
-  const sampleRoutes = [], sampleVaults = [];
+  const sampleClimbs = [], sampleVaults = [];
   for (const r of REGIONS) {
-    const rs = NET.routes.filter((q) => q.region === r).sort((a, b) => (a.id < b.id ? -1 : 1));
-    if (rs[0]) sampleRoutes.push(rs[0]);
-    const other = rs.find((q) => q !== rs[0] && (q.tiers > 1 || q.form === 'outcrop'));
-    if (other) sampleRoutes.push(other);
-    const vs = NET.vaults.filter((q) => q.region === r).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const cs = LIST.filter((q) => q.kind === 'route' && q.region === r);
+    if (cs[0]) sampleClimbs.push(cs[0]);
+    const tall = cs.filter((q) => q !== cs[0]).sort((a, b) => b.h - a.h)[0];
+    if (tall) sampleClimbs.push(tall);
+    const vs = LIST.filter((q) => q.kind === 'vault' && q.region === r);
     if (vs[0]) sampleVaults.push(vs[0]);
   }
-  const trunk = NET.vaults.find((q) => (q.look === 'log' || q.look === 'driftwood') && !sampleVaults.includes(q));
-  if (trunk) sampleVaults.push(trunk);
-  const toTop = 's.mode === "ground" && s.onGround && p.trav.t > 0.2';
-  for (const info of sampleRoutes) {
-    const name = `network-route-${info.id}`;
+  const log = LIST.find((q) => q.kind === 'vault' && q.purpose === 'log' && !sampleVaults.includes(q));
+  if (log) sampleVaults.push(log);
+  // on open ground again having pulled up over a lip
+  const toTop = 's.mode === "ground" && s.onGround && p.trav.t > 0.3 && s.trail.includes("mantle")';
+  for (const c of sampleClimbs) {
+    const name = `network-climb-${c.id}`;
     if (!want(name)) continue;
     await fresh();
-    const ok = await tv.put(info.id);
+    const ok = await tv.put(c.id);
     const s0 = await tv.state();
+    // walked at the face as a player would (a big body stands back by his radius) until CLIMB lights
     const walk = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.climb' });
     const up = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { climb: true } });
     await shot(name, 'climbing');
-    let top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
-    const modes = [...top.state.trail];
-    let lit2 = { stopped: true };
-    if (info.tiers > 1 && top.stopped) {
-      await shot(name, 'shelf');
-      lit2 = await tv.run({ frames: 300, stick: 0.5, aim: s0.facing, until: 's.avail.climb' });
-      await tv.run({ frames: 60, stick: 1, aim: s0.facing, press: { climb: true } });
-      top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
-      modes.push('|', ...top.state.trail);
-    }
+    const top = await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: toTop });
     await shot(name, 'top');
-    const last = await tv.route('ledges', `${info.id}_t${info.tiers}:ledge`);
-    report(name, `${info.name} (${info.purpose}, ${info.form}, ${info.tiers} tier${info.tiers > 1 ? 's' : ''}): CLIMB lit before its face; up ${info.tiers > 1 ? 'both tiers' : 'it'} onto its top`,
-      ok && !!last && walk.stopped && lit2.stopped && top.stopped && Math.abs(top.state.pos.y - last.y) < ON_TOP && !up.weaponOut && !top.weaponOut,
-      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${modes.join('>')}; on top at y ${f2(top.state.pos.y)} (its ledge ${f2(last && last.y)}, ${f2(info.h)} m up)`);
+    const gained = top.state.pos.y - s0.pos.y, held = top.state.trail.includes('climb') || top.state.trail.includes('hangJump');
+    report(name, `${c.name} (${c.purpose}, ${f2(c.h)} m of the island's own ground): CLIMB lit walking at it; up it and over its lip onto the top`,
+      ok && walk.stopped && held && top.stopped && gained >= Math.min(3, c.h * 0.6) && !up.weaponOut && !top.weaponOut,
+      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${trailOf(top)}; ${f2(gained)} m up at y ${f2(top.state.pos.y)} (the survey's top ${f2(c.top && c.top.y)}) after ${f2((up.frames + top.frames) / 60)} s`);
   }
   for (const v of sampleVaults) {
     const name = `network-vault-${v.id}`;
     if (!want(name)) continue;
     await fresh();
-    const box = await tv.route('vaults', v.id);
-    const mine = box && box.validation && box.validation.fighters[fighter];
-    const side = mine && !mine.front && mine.back ? -1 : 1;
-    const nx = Math.sin(box.yaw) * side, nz = Math.cos(box.yaw) * side, back = box.d / 2 + 4;
-    const ok = await tv.stand(box.x + nx * back, box.z + nz * back, Math.atan2(-nx, -nz));
+    const ok = await tv.put(v.id);
     const s0 = await tv.state();
+    const fx = Math.sin(s0.facing), fz = Math.cos(s0.facing);
     const lit = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.vault' });
     const go = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { vault: true }, chunk: 2, until: 's.mode === "vault"' });
     await shot(name, 'vaulting');
-    const land = await tv.run({ frames: 240, stick: 1, aim: s0.facing, chunk: 2, until: `p.trav.dbg.trail.includes('vault') && s.mode === 'ground' && s.onGround` });
-    const past = (land.state.pos.x - box.x) * -nx + (land.state.pos.z - box.z) * -nz;
-    report(name, `${v.id} (${box.look}, ${f2(box.h)} m high, ${f2(box.d)} m deep): VAULT lit walking at it; carried over it onto the ground beyond`,
-      ok && lit.stopped && go.stopped && land.stopped && past > box.d / 2 && Math.abs(land.state.pos.y - box.base) < 1.0,
-      `VAULT ${lit.stopped ? 'lit' : 'never lit'}; ${land.state.plan}: ${trailOf(land)}; ${f2(past)} m past its middle at y ${f2(land.state.pos.y)} (its foot ${f2(box.base)})`);
+    const land = await tv.run({ frames: 300, stick: 1, aim: s0.facing, chunk: 2, until: `p.trav.dbg.trail.includes('vault') && s.mode === 'ground' && s.onGround` });
+    // (past the obstacle's middle along the way he went)
+    const past = (land.state.pos.x - v.x) * fx + (land.state.pos.z - v.z) * fz;
+    report(name, `${v.name} (${v.purpose}, ${f2(v.h)} m over the ground about it): VAULT lit walking at it; carried over it onto the ground beyond`,
+      ok && lit.stopped && go.stopped && land.stopped && past > 0,
+      `VAULT ${lit.stopped ? 'lit' : 'never lit'}; ${land.state.plan}: ${trailOf(land)}; ${f2(past)} m past its middle at y ${f2(land.state.pos.y)}`);
   }
   if (want('network-lateral')) {
-    // the widest first-tier face at least 9 m tall (climbed from its foot by every fighter, never jumped to its ledge)
-    const wide = await page.evaluate(() => window.__game.trav.routes.faces.filter((f) => /_t1:face$/.test(f.id) && f.y1 - f.y0 >= 9)
-      .sort((a, b) => b.len - a.len || (b.y1 - b.y0) - (a.y1 - a.y0)).map((f) => f.route)[0] || null);
+    // the tallest climb climbed up its face (not a Jump To Hang): the stick to the side moves him across the rock
+    const wide = sampleClimbs.slice().sort((a, b) => b.h - a.h).find((q) => q.h >= 8) || sampleClimbs[0];
     await fresh();
-    const ok = wide ? await tv.put(wide) : false;
-    const face = wide ? await tv.route('faces', `${wide}_t1:face`) : null;
+    const ok = wide ? await tv.put(wide.id) : false;
     const s0 = await tv.state();
     const walk = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.climb' });
     const up = await tv.run({ frames: 75, stick: 1, aim: s0.facing, press: { climb: true } });
-    const along = (st) => (face ? (st.pos.x - face.ax) * face.ux + (st.pos.z - face.az) * face.uz : 0);
+    // across: the stick to the camera's right moves him along heading (aim - 90 degrees)
+    const ux = Math.sin(s0.facing - Math.PI / 2), uz = Math.cos(s0.facing - Math.PI / 2);
+    const along = (st) => st.pos.x * ux + st.pos.z * uz;
     const a0 = along(up.state), y0 = up.state.pos.y;
-    // across, toward its farther side: the stick to the camera's right moves him along heading (aim - 90 degrees)
-    const toB = face ? a0 < face.len / 2 : true;
-    const rightAlongU = face ? Math.sin(s0.facing - Math.PI / 2) * face.ux + Math.cos(s0.facing - Math.PI / 2) * face.uz : 1;
-    const side = (toB ? 1 : -1) * Math.sign(rightAlongU || 1);
     await shot('network-lateral', 'start');
-    const cross = await tv.run({ frames: 75, side, aim: s0.facing });
+    let cross = await tv.run({ frames: 90, side: 1, aim: s0.facing });
+    // (a face that ends on that side: the other way)
+    let dir = 1;
+    if (Math.abs(along(cross.state) - a0) < 0.5) { dir = -1; cross = await tv.run({ frames: 180, side: -1, aim: s0.facing }); }
     await shot('network-lateral', 'across');
-    const cross2 = await tv.run({ frames: 75, side, aim: s0.facing });
-    const moved = (along(cross2.state) - a0) * (toB ? 1 : -1), rise = cross2.state.pos.y - y0;
-    const held = cross.state.mode === 'climb' && cross2.state.mode === 'climb' && Math.min(cross.lowest, cross2.lowest) > y0 - 0.6;
-    await shot('network-lateral', 'moved');
-    const top = await tv.run({ frames: 2400, stick: 1, aim: s0.facing, until: toTop });
-    const last = wide ? await tv.route('ledges', `${wide}_t1:ledge`) : null;
-    report('network-lateral', `lateral climbing on ${wide} (its ${f2(face && face.len)} m wide face): the stick to the side moves him across it at the same height, still climbing; then up onto its top`,
-      ok && !!face && !!last && walk.stopped && up.state.mode === 'climb' && held && moved >= 1.0 && Math.abs(rise) < 0.6 && top.stopped && top.state.trail.includes('mantle') && Math.abs(top.state.pos.y - last.y) < ON_TOP && !cross2.weaponOut,
-      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${up.state.mode} at ${f2(y0 - s0.pos.y)} m up, ${f2(a0)} m along; ${f2(moved)} m across toward ${toB ? 'b' : 'a'} in ${f2((cross.frames + cross2.frames) / 60)} s, height ${rise >= 0 ? '+' : ''}${f2(rise)} m, ${cross2.state.mode}; ${trailOf(top)} to y ${f2(top.state.pos.y)} (its ledge ${f2(last && last.y)})`);
+    const moved = Math.abs(along(cross.state) - a0), rise = cross.state.pos.y - y0;
+    const held = up.state.mode === 'climb' && cross.state.mode === 'climb' && cross.lowest > y0 - 1.2;
+    const top = await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: toTop });
+    await shot('network-lateral', 'top');
+    report('network-lateral', `lateral climbing on ${wide && wide.id} (${f2(wide && wide.h)} m of natural rock): the stick to the side moves him across it, still climbing; then up onto its top`,
+      ok && walk.stopped && held && moved >= 1.0 && Math.abs(rise) < 1.5 && top.stopped && !cross.weaponOut,
+      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${up.state.mode} at ${f2(y0 - s0.pos.y)} m up; ${f2(moved)} m across (${dir > 0 ? 'right' : 'left'}), height ${rise >= 0 ? '+' : ''}${f2(rise)} m, ${cross.state.mode}; ${trailOf(top)} to y ${f2(top.state.pos.y)}`);
   }
-  if (want('network-debug') && shots && sampleRoutes.length) {
-    const r = sampleRoutes.find((q) => q.tiers > 1) || sampleRoutes[0];
+  if (want('network-debug') && shots && sampleClimbs.length) {
+    const r = sampleClimbs[0];
     await tv.put(r.id);
     await page.evaluate(() => { window.__game.trav.debug(true); window.__game.step(2); });
     await shot('network-debug', r.id);
+    const panel = await page.evaluate(() => { const e = document.querySelector('#trav-debug, .trav-debug'); return e ? e.textContent : ''; });
     const tour = await page.evaluate(() => { const g = window.__game; const L = g.trav.routeList(); const ok = g.trav.teleport(L[L.length - 1].id); g.step(2); return { n: L.length, ok, id: L[L.length - 1].id }; });
     await shot('network-debug', `tour-${tour.id}`);
     await page.evaluate(() => { window.__game.trav.debug(false); window.__game.step(1); });
-    report('network-debug', 'the debug view draws the network near him; the route list teleports', tour.ok && tour.n > 0, `${tour.n} entries in the route list; teleported to ${tour.id}`);
+    report('network-debug', 'the debug view names the survey\'s nearest climbs; the route list teleports', tour.ok && tour.n > 0 && (!panel || panel.includes(r.id)),
+      `${tour.n} entries in the route list; teleported to ${tour.id}; panel ${panel ? (panel.includes(r.id) ? `names ${r.id}` : 'does not name it') : 'not found'}`);
   }
 
   // ---- the page itself ----

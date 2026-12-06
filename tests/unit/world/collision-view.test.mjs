@@ -6,6 +6,7 @@ import { Ground } from '../../../src/js/world/ground.js';
 import { FLUID } from '../../../src/js/world/worldData.js';
 import { collisionLines, obstacleOutline, VIEW_DEFAULTS } from '../../../src/js/world/collisionView.js';
 import { makeWorld } from './fixture.mjs';
+import { moundGrid } from '../../../src/js/world/propsData.js';
 
 const flat = (h = 10, fluid) => new Ground(makeWorld(() => h, fluid ? { fluid } : {}));
 /** The segments of a flat array: [[x0, y0, z0, x1, y1, z1], ...]. */
@@ -127,4 +128,33 @@ test('nothing beyond its reach is drawn', () => {
   g.addObstacle({ shape: 'circle', x: 60, z: 0, r: 2, y0: -3, y1: 5 });
   assert.equal(collisionLines(g, 0, 0, 0, { reach: 30 }).solid.length, 0);
   assert.ok(collisionLines(g, 45, 0, 0, { reach: 30 }).solid.length > 0);
+});
+
+test('a rock (a mound: ground a body stands on) is drawn as its top - lines over the surface the ground rules give it, none off it', () => {
+  // Arrange: a box rock 4 x 2 m and 1.5 m tall (moundGrid's frame, size 1) turned a quarter and twice its size, at
+  // (6, 2) on flat ground at 10 - its footprint 4 m along x, 8 m along z, its top 3 m over the ground
+  const box = (hx, hz, h) => [{ material: 'stone', index: Uint32Array.from([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]),
+    position: Float32Array.from([-hx, 0, -hz, hx, 0, -hz, hx, 0, hz, -hx, 0, hz, -hx, h, -hz, hx, h, -hz, hx, h, hz, -hx, h, hz]) }];
+  const g = flat(10);
+  g.addMound({ x: 6, z: 2, yaw: Math.PI / 2, s: 2, y: 10, g: moundGrid(box(2, 1, 1.5)) });
+  // Act
+  const L = collisionLines(g, 0, 0, 10);
+  // Assert: drawn; every end on the rock's top as the ground rules have it, over the ground and within its footprint
+  assert.ok(L.mound && L.mound.length >= 6 * 20, `a grid of lines over it (${L.mound && L.mound.length / 6} segments)`);
+  const xs = [], zs = [];
+  for (const [x, y, z] of ends(L.mound)) {
+    const top = g.moundTop(x, z);
+    assert.ok(Math.abs(y - (top + 0.03)) < 1e-6, `at its top (${x.toFixed(2)}, ${z.toFixed(2)}: ${y} vs ${top})`);
+    assert.ok(top > 10.05, `over the ground (${x}, ${z})`);
+    xs.push(x); zs.push(z);
+  }
+  // and across the whole of it: its turned footprint (x 4 to 8, z -2 to 6), to within a line's spacing
+  const span = (a) => [Math.min(...a), Math.max(...a)];
+  const [x0, x1] = span(xs), [z0, z1] = span(zs);
+  assert.ok(x0 < 4 + VIEW_DEFAULTS.moundStep && x1 > 8 - VIEW_DEFAULTS.moundStep, `across x (${x0}, ${x1})`);
+  assert.ok(z0 < -2 + VIEW_DEFAULTS.moundStep && z1 > 6 - VIEW_DEFAULTS.moundStep, `across z (${z0}, ${z1})`);
+  // a rock beyond the view's reach is not drawn
+  const far = flat(10);
+  far.addMound({ x: 80, z: 0, yaw: 0, s: 1, y: 10, g: moundGrid(box(2, 1, 1.5)) });
+  assert.equal(collisionLines(far, 0, 0, 10).mound.length, 0, 'beyond its reach');
 });

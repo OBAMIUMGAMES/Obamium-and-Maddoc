@@ -109,17 +109,27 @@ export function startAirGrab(tr, world) {
 export function topOk(tr, L, s) {
   if (!L || !tr.has.has('TR_Mantle')) return false;
   const g = tr.g, C = tr.cfg.climb, m = tr.C.TR_Mantle;
+  // a natural lip's top (surface.js lipLedge) may go on rising behind it as steeply as ground a body stands on - a
+  // rock's sloping top, a hillside over a cliff: the pull-up leaves him on it (toGround), not level with the lip - or
+  // fall away behind it as steeply as ground walked down (a hump's crest, a ridge's)
+  // it is stood on where its top settles (its far point): right behind the brink it is still rounding over - and as
+  // steep there as ground he walks up (`maxClimb`: a long hillside over a cliff, across a slope, is a top too)
+  const rise = L.surface ? g.c.slowSlope : 0, fall = L.surface ? g.c.maxClimb : 0;
+  let near = L.y;
   for (const back of [tr.R + 0.3, tr.R + C.topDepth]) {
     pointOn(L, s, -back, _q);
-    const h = g.height(_q.x, _q.z, L.y + 0.3);
-    if (Math.abs(h - L.y) > 0.35) return false;
-    if (!g.standable(_q.x, _q.z, tr.R * C.topRoom, L.y + 0.3)) return false;
+    const h = g.height(_q.x, _q.z, L.y + 0.3 + rise * back);
+    if (h < L.y - 0.35 - fall * back || h > L.y + 0.35 + rise * back) return false;
+    if (!rise) { if (!g.standable(_q.x, _q.z, tr.R * C.topRoom, L.y + 0.3)) return false; }
+    else if (back === tr.R + 0.3) near = h;
+    else if (!g.standable(_q.x, _q.z, tr.R * C.topRoom, h + 0.3, g.c.maxClimb)) return false;
   }
-  pointOn(L, s, (m.wall - rootAt(m, m.duration, _e).z) * tr.s, _q);
-  g.pushOut(_q.x, _q.z, tr.R, L.y, _o);
+  const end = (m.wall - rootAt(m, m.duration, _e).z) * tr.s;
+  pointOn(L, s, end, _q);
+  g.pushOut(_q.x, _q.z, tr.R, rise ? Math.max(L.y, g.height(_q.x, _q.z, L.y + 0.3 + rise * Math.abs(end))) : L.y, _o);
   if (Math.hypot(_o[0] - _q.x, _o[1] - _q.z) > C.endPush) return false;
   pointOn(L, s, -(tr.R + 0.3), _q);
-  return !(g.height(_q.x, _q.z, L.y + C.topClear * tr.H) > L.y + 0.4);
+  return !(g.height(_q.x, _q.z, L.y + C.topClear * tr.H) > near + 0.4);
 }
 
 /** Whether he can lower himself to hang from L at s: the drop under the hanging body is deeper than his hang. */
@@ -355,6 +365,9 @@ function stepMantle(tr, dt, ctl, world) {
   }
   if (tr.ct >= m.duration - 1e-4 || (tr.ct >= E.top + 0.1 && ctl.mag >= tr.cfg.stick.dead)) {
     f.pos.y = Math.max(f.pos.y, L.y);
+    // a natural top: his feet set on its ground where he ends (a sloping top, or the last of a sheer face's brink, lies
+    // a little under the lip's height there - as the ground holds him a frame later: no hop down onto it)
+    if (L.surface) { const gy = tr.g.height(f.pos.x, f.pos.z, L.y + 0.3); if (gy < f.pos.y && gy > L.y - 0.35) f.pos.y = gy; }
     tr.mantle = null; tr.ledge = null;
     tr.toGround(0);
   }
@@ -493,7 +506,9 @@ function surfacePlan(tr) {
   const rd = readSurface(g, p.x, p.z, p.y, f.facing, surfOpts(tr));
   if (!rd) return lowerSurfacePlan(tr);
   const hTop = rd.top - p.y;
-  if (!rd.tall && hTop < tr.prof.vaultMax * tr.H) return null;            // low: a vault's (moves.js), not a climb
+  // low (a vault's height for him): where the ground falls back beyond it, a vault's (moves.js); a shelf is pulled up onto
+  const low = !rd.tall && hTop < tr.prof.vaultMax * tr.H;
+  if (low && held(dropAt(g, p.x, p.z, rd.fx, rd.fz, p.y + g.c.stepUp, rd.uTop, rd.uTop + Math.max(tr.prof.vaultDepth, tr.prof.leapDepth)))) return null;
   const uh = surfaceUAt(rd, p.y + M.hang.up * 0.5) + 0.05;                  // a hand must hold it half way up his reach
   if (!holdable(g, p.x + rd.fx * uh, p.z + rd.fz * uh, S.noClimb)) return null;
   if (!rd.tall && tr.has.has('TR_Mantle')) {
@@ -507,6 +522,7 @@ function surfacePlan(tr) {
       }
     }
   }
+  if (low) return null;                                                      // a low shelf: pulled up onto, or not climbed
   return { kind: 'surface', item: null, top: rd.tall ? null : rd.top };
 }
 
@@ -581,8 +597,14 @@ function placeOnSurface(tr, x, z, facing, y, dt, out, init = false) {
   P.x = x + fx * root; P.z = z + fz * root;
   P.cx = x + fx * uM; P.cz = z + fz * uM;
   P.uM = uM - root;
-  P.over = uH !== -Infinity && (!held(uH) || groundAlong(g, x, z, fx, fz, uH + 0.3) < vH + 0.15);
-  P.hold = held(uH) ? holdable(g, x + fx * (uH + 0.05), z + fz * (uH + 0.05), S.noClimb) : true;
+  P.uH = held(uH) ? uH - root : -Infinity;
+  // at the lip: past his hands it rises no more steeply than ground a body stands on
+  P.over = uH !== -Infinity && (!held(uH) || groundAlong(g, x, z, fx, fz, uH + 0.3) < vH + 0.3 * g.c.slowSlope);
+  // a hand must hold it where it is steeper than ground walked up (`maxClimb`) - at a brow he scrambles over (snow, sand
+  // past a rock face's top: no steeper than that within a hand's reach past his hands) he needs no hold; a face of snow
+  // or ice is never climbed from its foot (holdable, readSurface)
+  const brow = (u) => groundAlong(g, x, z, fx, fz, u + 0.3) - groundAlong(g, x, z, fx, fz, u) < 0.3 * g.c.maxClimb;
+  P.hold = !held(uH) || brow(uH) || brow(uH + 0.3) || holdable(g, x + fx * (uH + 0.05), z + fz * (uH + 0.05), S.noClimb);
   return P;
 }
 
@@ -593,7 +615,11 @@ function placeOnSurface(tr, x, z, facing, y, dt, out, init = false) {
 function surfaceOn(tr, world, T) {
   const f = tr.f, half = tr.cfg.climb.surface.width / 2;
   tr.surf = { beta: 0, face: null };
-  const pl = placeOnSurface(tr, f.pos.x, f.pos.z, f.facing, f.pos.y, 0, tr.M.climbIdle, true);
+  // his lean read from the surface about an upright body, then the surface read again about the body leaning so -
+  // where the climb will hold him (placed by the upright body's middle, the first frame on a sloping face moved him
+  // up to 0.75 m across the ground at once)
+  let pl = placeOnSurface(tr, f.pos.x, f.pos.z, f.facing, f.pos.y, 0, tr.M.climbIdle, true);
+  for (let i = 0; pl && i < 2; i++) pl = placeOnSurface(tr, f.pos.x, f.pos.z, f.facing, f.pos.y, 0, tr.M.climbIdle, true);
   if (!pl) { tr.surf = null; return false; }
   tr.face = tr.surf.face = surfaceFace(pl.cx, pl.cz, f.facing, half, f.pos.y, f.pos.y + tr.M.hang.up);
   tr.fs = half; tr.vy = 0; tr.side = 0;
@@ -602,14 +628,50 @@ function surfaceOn(tr, world, T) {
   return true;
 }
 
-/** His hands at a natural lip: the highest ground just past the surface at his middle, its edge, a ledge there. */
+/**
+ * His hands at a natural lip: its brink - past the surface at his middle, the first place from which the ground rises
+ * no more steeply than ground a body stands on (`slowSlope`, over the next 0.3 m) and goes on so up to where his hands
+ * hold it: a sheer face's top edge, a rounded top where it can be stood on, a cliff's where the hillside over it
+ * begins - its height, its edge, a ledge there. A flat with the face rising steeply again over it before his hands (a
+ * ledge in the face at his middle, as his hands come over the top) is no lip.
+ */
 function lipAt(tr, pl, facing) {
-  const g = tr.g, fx = Math.sin(facing), fz = Math.cos(facing), half = tr.cfg.climb.surface.width / 2;
-  let top = -Infinity;
-  for (let k = 0; k <= 14; k++) { const h = groundAlong(g, pl.x, pl.z, fx, fz, pl.uM + k * 0.1); if (h > top) top = h; }
-  let ue = surfaceAt(g, pl.x, pl.z, fx, fz, top - 0.1, pl.uM - 0.05, pl.uM + 1.45, 0.05);
-  if (!(ue > -Infinity)) ue = pl.uM;
-  return { top, s: half, L: lipLedge(pl.x + fx * ue, pl.z + fz * ue, facing, top, half, half) };
+  const g = tr.g, fx = Math.sin(facing), fz = Math.cos(facing), half = tr.cfg.climb.surface.width / 2, flat = 0.3 * g.c.slowSlope;
+  const at = (u) => groundAlong(g, pl.x, pl.z, fx, fz, u);
+  const steep = (u) => at(u + 0.3) - at(u) > flat;
+  let u = pl.uM;
+  for (let k = 1; k <= 40; k++) {
+    if (steep(u)) { u = pl.uM + k * 0.1; continue; }
+    let v = u + 0.3;
+    while (v < pl.uH - 0.3 && !steep(v)) v += 0.1;
+    if (!(v < pl.uH - 0.3)) break;                                            // gentle on to his hands: the brink
+    k = Math.max(k, Math.ceil((v - pl.uM) / 0.1));                            // a ledge: on past it
+    u = pl.uM + k * 0.1;
+  }
+  // its height: the highest of the 0.3 m past it (a sheer edge's top, not a sample short of it)
+  const top = Math.max(at(u), at(u + 0.1), at(u + 0.2), at(u + 0.3));
+  let ue = surfaceAt(g, pl.x, pl.z, fx, fz, top - 0.1, Math.max(pl.uM, u - 0.1) - 0.05, u + 0.35, 0.02);
+  if (!(ue > -Infinity)) ue = u;
+  return { top, u, s: half, L: lipLedge(pl.x + fx * ue, pl.z + fz * ue, facing, top, half, half) };
+}
+
+/**
+ * Whether the face goes on over a lip whose top cannot be stood on: past its brink, within the room a body needs on a
+ * top (his radius and `topDepth`), the surface rises again from the ledge (a step over it, as steeply as a climbed
+ * surface, `min`) and a hand can hold it there - a ledge in the face too shallow to stand on, climbed on past.
+ */
+function faceOver(tr, pl, lip, facing) {
+  const g = tr.g, C = tr.cfg.climb, S = C.surface, fx = Math.sin(facing), fz = Math.cos(facing);
+  const at = (u) => groundAlong(g, pl.x, pl.z, fx, fz, u), room = lip.u + tr.R + C.topDepth + 0.3;
+  for (let v = lip.u + 0.3; v < room; v += 0.1) {
+    if (at(v + 0.3) - at(v) <= 0.3 * S.min) continue;
+    // rising from the ledge as a face: more than a step over its top (a ledge sloping up to it may be already), a
+    // hand holding it there
+    let ue = surfaceAt(g, pl.x, pl.z, fx, fz, lip.top + g.c.stepUp, v - 0.1, v + 1.2, 0.05);
+    if (ue === -Infinity) ue = v;
+    return held(ue) && holdable(g, pl.x + fx * (ue + 0.05), pl.z + fz * (ue + 0.05), S.noClimb);
+  }
+  return false;
 }
 
 /**
@@ -643,24 +705,25 @@ function stepSurface(tr, dt, ctl, world) {
   let y = f.pos.y + tr.vy * cb * dt;
   let pl = placeOnSurface(tr, x, z, facing, y, dt, out);
   // up only while a hand can hold it above him
-  if (pl && tr.vy > 0 && !pl.hold) { y = f.pos.y; tr.vy = 0; pl = placeOnSurface(tr, x, z, facing, y, dt, out); }
+  tr.dbg.held = null;
+  if (pl && tr.vy > 0 && !pl.hold) { y = f.pos.y; tr.vy = 0; tr.dbg.held = 'hold'; pl = placeOnSurface(tr, x, z, facing, y, dt, out); }
   if (!pl) { letGo(tr, face.nx, face.nz, world); return; }
   // the lip: his hands at it - pulled up over it where its top can be stood on, else held there
   if (pl.over) {
     const lip = lipAt(tr, pl, facing);
     const yMax = lip.top - (up * Math.cos(sf.beta) - out * Math.sin(sf.beta));
     if (y >= yMax - 0.02) {
-      y = Math.min(y, yMax);
-      if (want > 0) {
-        if (topOk(tr, lip.L, lip.s)) {
-          f.pos.set(pl.x, y, pl.z); f.facing = facing;
-          const lean = sf.beta;
-          tr.surf = null;
-          startMantle(tr, lip.L, lip.s, world, lean);
-          return;
-        }
-        tr.vy = Math.min(0, tr.vy);
+      // its top stood on: pulled up onto it; a ledge too shallow to stand on under more of the face: on up past it
+      const on = want > 0 && topOk(tr, lip.L, lip.s), past = !on && want > 0 && faceOver(tr, pl, lip, facing);
+      if (!past) y = Math.min(y, yMax);
+      if (on) {
+        f.pos.set(pl.x, y, pl.z); f.facing = facing;
+        const lean = sf.beta;
+        tr.surf = null;
+        startMantle(tr, lip.L, lip.s, world, lean);
+        return;
       }
+      if (want > 0 && !past) { tr.vy = Math.min(0, tr.vy); tr.dbg.held = 'lip'; }
     }
   }
   // the foot: the ground again

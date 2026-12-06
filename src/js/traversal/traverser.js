@@ -102,7 +102,8 @@ export class Traverser {
      * Debug: the last probes and plans (debugView.js); for tests, `trail` (the modes he went into, the last TRAIL of
      * them) and `recovered` (how many times he has been put back on safe ground).
      */
-    this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0, trail: [], recovered: 0 };
+    // held: why a climber on a natural surface is held where he is ('lip': its top is not stood on; 'hold': no hold above)
+    this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0, trail: [], recovered: 0, held: null };
     this.reset();
   }
 

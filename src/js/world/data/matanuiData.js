@@ -9,8 +9,9 @@
  */
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import meta from '../../../../assets/world/matanui/island.json';
-// the permanent climbing network and its vaultable obstacles (tools/matanui/10_routes.mjs; src/js/traversal/network.js)
-import routes from '../../../../assets/world/matanui/routes.json';
+// the survey of the island's own climbs and obstacles, for the developer's tools (tools/matanui/traversecheck.mjs;
+// src/js/traversal/network.js)
+import traverse from '../../../../assets/world/matanui/traverse.json';
 import height from '../../../../assets/world/matanui/height.bin';
 import mat from '../../../../assets/world/matanui/mat.bin';
 import fluid from '../../../../assets/world/matanui/fluid.bin';
@@ -55,14 +56,14 @@ const registry = window.__worldData || (window.__worldData = {});
  * @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null, props:Uint8Array|null,
  *   chart:Uint8Array|null, kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `chart`:
  *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent);
- *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id; `routes`: the
- *   permanent climbing network (routes.json); `flora`: the flora
+ *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id; `traverse`: the
+ *   survey of the island's natural climbs and obstacles (traverse.json); `flora`: the flora
  *   kit's pictures (the foliage atlas, the bark sheet's colour and relief, its layout), null when one is missing; `rock`: the
  *   scanned rocks' sheets (colour, relief, layout), null when one is missing
  */
 registry.matanui = () => ({
   meta,
-  routes,
+  traverse,
   files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), sky: unzlibSync(sky) },
   surfacePng: surface,
   groundSheet: ground.length ? ground : null,

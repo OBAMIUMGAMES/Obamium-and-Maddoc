@@ -29,13 +29,12 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | `src/js/traversal/swimming.js` | `swim` (and treading water), `dive` (the automatic dive) and the water exit. |
 | `src/js/traversal/probes.js` | Small local geometry queries: the vault probe, the dive plan, the roll's clear ground, edges ahead, the slope and the fluid underfoot. |
 | `src/js/traversal/routes.js` | The registry of climbable faces, ledges and ladders. A spatial hash of 16 m cells is filled once at load and queried only around the fighter. |
-| `assets/world/matanui/routes.json` | **The permanent climbing network**: its routes (cliff modules of one or two tiers, their anchors, volumes, ledges and validation) and vaultable obstacles. Generated; see `design/mata-nui/env-overhaul/ROUTES.md`. |
-| `src/js/traversal/network.js` | Turns routes.json into what `buildRoutes` registers, and makes the network's teleport spots and the developer route list. Pure (no three.js). |
+| `src/js/traversal/surface.js` | **Natural surfaces**: the island's own steep ground and rocks read along the line a fighter faces (its foot, its bands, its lip, whether a hand holds it). Nothing registered: climbing.js climbs what it reads. Pure (no three.js). |
+| `assets/world/matanui/traverse.json` | **The survey** of the island's natural climbs and obstacles, each tried by every playable fighter, and the places without a climb with the reason. Developer tools only; it makes nothing climbable. See `design/mata-nui/env-overhaul/ROUTES.md`. |
+| `src/js/traversal/network.js` | What `buildRoutes` registers (the ladders; the trial courses only in the developer test area), the teleport spots and the developer route list from the survey. Pure (no three.js). |
 | `src/js/traversal/routesData.js` | **The hand-written data**: the ladders (Le-Koro's vines, Onu-Koro's mine), the base teleport spots, and `TRAVERSAL_TEST_ROUTES`, the old trial courses, kept as a developer test area. |
-| `src/js/traversal/sites.js` | Draws the network's rock modules and natural obstacles (and the vine ladder) as displaced, vertex-coloured rock and wood, merged into one mesh per 256 m chunk. |
-| `tools/matanui/10_routes.mjs` | The seeded placer that writes routes.json. It runs after the island's other pipeline steps. |
-| `tools/matanui/routecheck.mjs` | Validates every route and vault by driving each playable fighter's real controller on the island's ground. Used by the placer, the unit test and as a CLI. |
-| `tools/matanui/routesdoc.mjs` | Writes the registry tables of ROUTES.md from routes.json. |
+| `src/js/traversal/sites.js` | Draws what is registered and has a look of its own: the vine ladder, and the trial courses in the developer test area. |
+| `tools/matanui/traversecheck.mjs` | The survey: finds the natural climb nearest each place the island needs a way up and natural obstacles in every region, drives each playable fighter's real controller over them on the island's ground, writes traverse.json and ROUTES.md's registry. Its checks are also the unit test's. |
 | `src/js/traversal/clips.js` | Reads a fighter's baked traversal GLB: its clips, measures and metadata. |
 | `src/js/traversal/modeSwitch.js` | Decides when the fight's HUD comes up and when it goes away. |
 | `src/js/traversal/debugView.js` | The developer view (F6). |
@@ -392,12 +391,11 @@ counts.
 
 Everything climbable is data. It comes from two places:
 
-- **The permanent network**, `assets/world/matanui/routes.json`. It is written by `tools/matanui/10_routes.mjs`, and
-  every entry is validated per fighter by `tools/matanui/routecheck.mjs` (see
-  `design/mata-nui/env-overhaul/ROUTES.md` for its fields, placement rules and registry).
-  - `matanuiData.js` imports it as `registry.matanui.routes`.
-  - `network.js networkData` turns each route into its blocks (one per tier, `<route>_t1`, `_t2`) plus its entry
-    and mantle anchors, and the vaults into one route per region (`<region>_vaults`).
+- **Nothing for the island's own climbing.** Its steep ground and rocks are climbed where `surface.js` reads a
+  surface a hand holds, and its rocks, logs and stumps are vaulted where the VAULT probe reads one of his height
+  (see [Natural surfaces](#natural-surfaces-the-island-itself) and `design/mata-nui/env-overhaul/ROUTES.md`). The
+  survey, `assets/world/matanui/traverse.json` (`registry.matanui.traverse`), registers nothing: `network.js`
+  makes only the teleport spots and the developer route list from it.
 - **`src/js/traversal/routesData.js`**, in the format below. `TRAVERSAL_ROUTES` holds the ladders and the base spots,
   and is always registered. `TRAVERSAL_TEST_ROUTES` holds the old trial courses, registered only when
   `CONFIG.traversal.network.testCourses` is `true` (off by default: a developer's regression area).
@@ -449,10 +447,11 @@ export const TRAVERSAL_TEST_ROUTES = {   // (the same format for TRAVERSAL_ROUTE
 
 | What | Where | Source |
 |---|---|---|
-| The climbing network: 48-72 routes within spec 12's budgets per region (the current list and counts: ROUTES.md's registry) | Cliff modules set into natural steps, 4.5-21 m, one or two tiers | routes.json |
-| Its vaultable obstacles (trunks, driftwood, roots, boulders, ridges, ice, rubble) | Beside the travel paths and on route approaches | routes.json |
 | Le-Koro's vine ladder | Up to a Le-Koro platform (`le_deck_1`, 28.7 m) | routesData.js |
 | Onu-Koro's mine ladders | Between its terraces, registered from the village's own ladder pieces | routesData.js |
+
+Everything else climbed or vaulted in normal play is the island itself, read as the fighter comes to it (the
+corrective pass removed the environment overhaul's cliff modules and vault boxes).
 
 **The developer test area** (`CONFIG.traversal.network.testCourses: true`; the location regression checks turn it
 on) adds the old trial courses:
@@ -544,8 +543,8 @@ fog and shade. It draws:
 
 - **Registered surfaces near him:** climbing faces (green: their outline, a line every metre across the climbable area
   and their outward normal), ledge anchors (yellow double line) and ladders (cyan, with foot and exit marks).
-- **The network near him:** each face's climbing volume (the box in front of it that a climber reaches from), the
-  entry and mantle anchors (crosses with a facing line) and the vault boxes.
+- **The developer test area near him** (when on): each trial course's climbing volume, its entry and mantle anchors
+  (crosses with a facing line) and its vault boxes.
 - **The VAULT probe's last answer:** its ray, the obstacle's near and far sides at its top, and the landing point.
   Green means it may vault; red means refused.
 - **Diving:** the automatic dive's edge and entry point, joined.
@@ -613,33 +612,32 @@ controller reads everything per character, so no universal behaviour blocks a sp
 
 ---
 
-## Adding permanent climbing routes (graphical overhaul)
+## Natural surfaces: the island itself
 
-The permanent network is placed by `tools/matanui/10_routes.mjs` and lives in `assets/world/matanui/routes.json`
-(see `design/mata-nui/env-overhaul/ROUTES.md`). To change it, change the placer's budgets, rules or looks and
-re-run it. It validates every route and vault per fighter and rewrites the registry page. When the island's props or
-ground change, re-run it: `network.test.mjs` fails on anything the new island no longer lets every fighter use.
+`surface.js` reads the open ground (the height field and the rocks, logs and stumps over it) along the line a fighter
+faces; `climbing.js` climbs what it reads. A surface is climbable where it rises at least `climb.surface.min` (1.0)
+over run for at least `rise` m, its foot within his reach, and a hand holds it: not an ice block (a mound flagged
+unclimbable) and not lava crust, paving or wet sand (`climb.surface.noClimb`). The terrain shader draws every other
+ground too steep to walk up as its region's rock (`matanui.terrain.look.rockOf`), so the look says what is held.
 
-A hand-made route (a sculpted formation the placer does not know) still goes in `routesData.js`.
-**Do not mark whole cliffs climbable.**
+- **On it:** placed by the surface at his middle, leaning into a sloping face (at most `lean`), square to it as it
+  turns, across it while it goes on that way and a hand holds it there; off at its foot; JUMP lets go. Put on it, he
+  is set where the climb then holds him (the lean found first, the surface read again for a body leaning so).
+- **At its lip:** pulled up where its top can be stood on (`topOk`: standable ground for his radius plus `topDepth`,
+  a natural top may still rise as steeply as `slowSlope` or fall as `maxClimb`); a ledge too shallow to stand on,
+  under more of the face, is climbed on past; else held at the lip.
+- **From the ground or the air:** Jump To Hang to a lip at his catch height over a plumb face; a pull-up onto a top
+  between a vault's height and the hang's; CLIMB in the air holds a face he falls past, or catches a lip his hands
+  pass. At a lip, facing out over a plumb drop deeper than his hang, CLIMB lowers him over it.
 
-1. **Model the rock** with a clean, nearly vertical climbing face (or a ladder) and a flat top edge where hands can
-   hold. Note the face's foot and top line (x, z) and its outward direction.
-2. **Register it in `routesData.js`.** Pick the form that fits:
-   - a new `block` with `climb` and `ledge` when the formation can be described as a box;
-   - **better for sculpted rock**, an explicit face or ledge with `routes.addFace` / `addLedge` (`a`, `b`, `y0`,
-     `y1`, `yaw`), so the rock's own collision stays as modelled. Pass `collide: false` to `buildRoutes` when the
-     ground already has the solid.
-3. **Check the rules the probes need.**
-   - At the top: room to pull up (0.85 H of headroom, 1 m of standable ground).
-   - Faces within 1.1 m of where the climber stands, facing within 1.0 rad.
-   - Ledges at least 0.45 m longer than a shimmy needs at each end.
-   - For a water exit, the ledge within 0.5 H over the surface.
-4. **Add a teleport spot** and a check in `locations.spec.cjs`. Run it for every fighter, Dreadnought especially: he
-   is 5.2 m tall and needs more headroom and reach. `routecheck.mjs`'s `checkRoute` / `checkVault` can try a
-   hand-made entry with the same bench the network uses.
-5. **Leave everything else unregistered.** The registry is queried only within a few metres of the fighter (16 m
-   cells), so adding routes costs nothing far from them.
+The rules, the vault heights per fighter and the survey of where they give a way up are in
+`design/mata-nui/env-overhaul/ROUTES.md`. **To make a place climbable, shape it:** steep, held rock (or ground drawn
+as rock) with a top a body stands on - then re-run `node tools/matanui/traversecheck.mjs --write`. A ladder or a
+structure's climbable wall (something the ground rules cannot read) still goes in `routesData.js`, in the format
+above, with a teleport spot and a check in `locations.spec.cjs` run for every fighter (Dreadnought especially: 5.2 m
+tall, he needs more headroom and reach); `traversecheck.mjs`'s `checkClimb` / `checkVault` try an entry with the
+same bench the survey uses. The registry is queried only within a few metres of the fighter (16 m cells), so a
+registered climb costs nothing far from it.
 
 ---
 
@@ -783,6 +781,10 @@ was reached with the traversal's teleport (`__game.trav.teleport`). At Ta-Koro's
 player who walked there would have (see "Test hooks" under "Debug visualization").
 
 ### Re-run on 0.26.0 (the environment overhaul)
+
+(History. The corrective pass, 0.27.0, removed the network of cliff modules and vault boxes these runs climbed and
+vaulted; the island's own climbs and obstacles are surveyed and checked as `design/mata-nui/env-overhaul/ROUTES.md`
+describes.)
 
 The same checks ran again on the 0.26.0 build, in the same way (640×360, SwiftShader, the game stepped at 60 frames a
 second, each place reached with the teleport):

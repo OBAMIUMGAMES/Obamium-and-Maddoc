@@ -1,114 +1,113 @@
-// The permanent climbing network (assets/world/matanui/routes.json; design/mata-nui/env-overhaul/ROUTES.md): the
-// routes and vaultable obstacles tools/matanui/10_routes.mjs placed on the island, each tried again here by every
-// playable fighter with the game's own traversal controller on the island's own ground (tools/matanui/routecheck.mjs)
-// - a route's or a vault's recorded validation must be what that check finds now. A failure here after the island,
-// its props or the traversal changed means the registry is stale: re-run `node tools/matanui/10_routes.mjs`.
+// The island's own traversal, surveyed (assets/world/matanui/traverse.json; design/mata-nui/env-overhaul/ROUTES.md).
+// Nothing on the island is built for climbing or vaulting: its steep rock is climbed and its rocks, logs and stumps are
+// vaulted as they are. tools/matanui/traversecheck.mjs found, for each place the island needs a way up, the natural
+// climb nearest it, and natural obstacles in every region, and tried each with every playable fighter - the game's own
+// traversal controller on the island's own ground. They are tried again here: a survey that no longer matches what the
+// island's ground, its props or the traversal do is stale - re-run `node tools/matanui/traversecheck.mjs --write`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadIsland, loadNetwork, validateRoute, validateVault, verdict, FIGHTERS } from '../../../tools/matanui/routecheck.mjs';
+import { readFileSync } from 'node:fs';
+import { loadIsland, groundAround, benchAt, validateClimb, validateVault, verdict, FIGHTERS, REGIONS, TRAVERSE_JSON } from '../../../tools/matanui/traversecheck.mjs';
 import { networkData, networkSpots, routeList } from '../../../src/js/traversal/network.js';
 import { TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES } from '../../../src/js/traversal/routesData.js';
-import { CONFIG } from '../../../src/js/config.js';
-import { readFileSync } from 'node:fs';
-import { ROUTES_MD, registryMarkdown, withRegistry } from '../../../tools/matanui/routesdoc.mjs';
+import { groundAlong } from '../../../src/js/traversal/surface.js';
+import { DT } from './fixture.mjs';
 
-const isl = loadIsland();
-const net = loadNetwork();
-/** Spec 12's budgets per region: [fewest, most]. */
-const BUDGET = { ta: [5, 8], ga: [5, 8], po: [10, 15], le: [6, 10], ko: [15, 20], onu: [4, 6], kini: [3, 5] };
+const trav = JSON.parse(readFileSync(TRAVERSE_JSON, 'utf8'));
+let isl = null;
+/** The island as the pipeline wrote it (loaded once, by the first test that needs it). */
+const island = () => isl || (isl = loadIsland());
 
-test('the network has 48-72 routes, every region within its budget', () => {
-  assert.ok(net, 'routes.json exists');
-  assert.ok(net.routes.length >= 48 && net.routes.length <= 72, `${net.routes.length} routes`);
-  for (const [region, [lo, hi]] of Object.entries(BUDGET)) {
-    const n = net.routes.filter((r) => r.region === region).length;
-    assert.ok(n >= lo && n <= hi, `${region}: ${n} routes (budget ${lo}-${hi})`);
+test('the survey has natural climbs in every region and natural obstacles in every region but Kini-Nui, every one gone over by every fighter', () => {
+  // Arrange / Act: the survey as written
+  const bad = [...trav.climbs, ...trav.vaults].filter((e) => e.validation.status !== 'pass').map((e) => `${e.id} ${verdict(e.validation)}`);
+  // Assert
+  for (const r of REGIONS) {
+    assert.ok(trav.climbs.some((c) => c.region === r), `a natural climb in ${r}`);
+    if (r !== 'kini') assert.ok(trav.vaults.some((v) => v.region === r), `a natural obstacle in ${r}`);
   }
+  assert.deepEqual(bad, [], 'every recorded climb and obstacle passes for every fighter');
+  for (const u of trav.unclimbed || []) assert.ok(u.why, `${u.id}: the survey says why it has no natural climb`);
 });
 
-test('every route carries the registry fields spec 12 lists, consistent with its blocks', () => {
-  const ids = new Set();
-  for (const r of net.routes) {
-    assert.ok(!ids.has(r.id), `${r.id} unique`); ids.add(r.id);
-    assert.ok(BUDGET[r.region], `${r.id}: region ${r.region}`);
-    assert.equal(r.at.length, 3, `${r.id}: world coordinates`);
-    assert.ok(Number.isFinite(r.yaw), `${r.id}: surface orientation`);
-    const tiers = r.blocks.filter((b) => b.climb && b.ledge);
-    assert.ok(tiers.length >= 1 && tiers.length === r.tiers, `${r.id}: its tiers`);
-    for (const k of ['entry', 'volume', 'lateral', 'ledges']) assert.equal(r[k].length, tiers.length, `${r.id}: one ${k} per tier`);
-    for (const e of r.entry) assert.ok(Number.isFinite(e.facing) && Number.isFinite(e.y), `${r.id}: entry anchor`);
-    for (const l of r.lateral) assert.ok(l.s1 > l.s0 && l.len > 2 * CONFIG.traversal.climb.shimmyEnd, `${r.id}: lateral bounds`);
-    assert.ok(r.mantle && Math.abs(r.mantle.y - (tiers[tiers.length - 1].base + tiers[tiers.length - 1].h)) < 0.02, `${r.id}: the mantle destination on its last top`);
-    assert.ok(r.chunk && r.chunk.tile.length === 2, `${r.id}: its terrain chunk`);
-    assert.deepEqual(Object.keys(r.supports.fighters).sort(), [...FIGHTERS].sort(), `${r.id}: supported character dimensions`);
-    for (const k of FIGHTERS) assert.equal(r.supports.fighters[k].height, CONFIG[k].height, `${r.id}: ${k}'s height as configured`);
-    assert.ok(r.validation && r.validation.status && r.validation.fighters, `${r.id}: validation status`);
-    assert.ok(r.h >= 4.5 && r.h <= 21, `${r.id}: ${r.h} m`);
+test('every recorded climb is still climbed by every fighter, over its lip onto the top, on the island as it is', () => {
+  // Arrange
+  const I = island(), bad = [];
+  for (const c of trav.climbs) {
+    // Act: the ground round the place it was found for, as the survey built it
+    const val = validateClimb(groundAround(I, c.seed.x, c.seed.z), c);
+    if (verdict(val) !== verdict(c.validation)) bad.push(`${c.id}: recorded ${verdict(c.validation)}, now ${verdict(val)} (${FIGHTERS.map((k) => `${k} ${val.fighters[k].stage}`).join('; ')})`);
   }
+  // Assert
+  assert.deepEqual(bad, [], 'stale or failing climbs (re-run node tools/matanui/traversecheck.mjs --write)');
 });
 
-test('the fighters checked are the three playable ones (no Tonua)', () => {
-  assert.deepEqual(Object.keys(net.fighters).sort(), ['dreadnought', 'tahu', 'toaku']);
-  for (const e of [...net.routes, ...net.vaults]) assert.deepEqual(Object.keys(e.validation.fighters).sort(), ['dreadnought', 'tahu', 'toaku'], e.id);
-});
-
-test('every route still climbs as recorded, and every fighter climbs every route to its mantle destination', () => {
-  const bad = [];
-  for (const r of net.routes) {
-    const val = validateRoute(isl, net, r);
-    if (verdict(val) !== verdict(r.validation) || val.status !== 'pass') {
-      bad.push(`${r.id}: now ${verdict(val)}, recorded ${verdict(r.validation)} (${FIGHTERS.map((k) => `${k} ${val.fighters[k].stage}`).join('; ')})`);
-    }
+test('every recorded natural obstacle is still vaulted or jumped over by every fighter', () => {
+  // Arrange
+  const I = island(), bad = [];
+  for (const v of trav.vaults) {
+    // Act
+    const val = validateVault(groundAround(I, v.cx, v.cz, 25), v);
+    if (verdict(val) !== verdict(v.validation)) bad.push(`${v.id}: recorded ${verdict(v.validation)}, now ${verdict(val)} (${FIGHTERS.map((k) => `${k} ${val.fighters[k].stage}`).join('; ')})`);
   }
-  assert.deepEqual(bad, [], 'stale or failing routes (re-run node tools/matanui/10_routes.mjs)');
+  // Assert
+  assert.deepEqual(bad, [], 'stale or failing obstacles (re-run node tools/matanui/traversecheck.mjs --write)');
 });
 
-test('every vaultable obstacle is still vaulted as recorded, by every fighter', () => {
-  assert.ok(net.vaults.length >= 30, `${net.vaults.length} vaults`);
-  const bad = [];
-  for (const v of net.vaults) {
-    const val = validateVault(isl, net, v);
-    if (verdict(val) !== verdict(v.validation) || val.status !== 'pass') bad.push(`${v.id}: now ${verdict(val)}, recorded ${verdict(v.validation)}`);
+test('nothing is built for climbing or vaulting in normal play: the routes registered are the ladders', () => {
+  // Arrange / Act
+  const play = networkData(TRAVERSAL_ROUTES), dev = networkData(TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES);
+  // Assert: no block (a climbable face, a ledge) and no vault box - only ladders
+  for (const r of play.routes) {
+    assert.equal((r.blocks || []).length, 0, `${r.id}: no block`);
+    assert.equal((r.vaults || []).length, 0, `${r.id}: no vault box`);
   }
-  assert.deepEqual(bad, [], 'stale or failing vaults (re-run node tools/matanui/10_routes.mjs)');
+  assert.ok(play.routes.some((r) => (r.ladders || []).length), 'the ladders stay');
+  // the old trial courses only in the developer's test area
+  assert.ok(dev.routes.length > play.routes.length && dev.routes.some((r) => (r.blocks || []).length));
 });
 
-test('every vault is a natural obstacle within every fighter\'s vault limits', () => {
-  const kinds = new Set(['log', 'driftwood', 'root', 'boulder', 'ridge', 'ice', 'debris']);
-  for (const v of net.vaults) {
-    assert.ok(kinds.has(v.kind), `${v.id}: ${v.kind}`);
-    for (const k of FIGHTERS) {
-      const P = { ...CONFIG.traversal.characters.default, ...CONFIG.traversal.characters[k] }, H = CONFIG[k].height;
-      assert.ok(v.h <= P.vaultMax * H, `${v.id}: ${v.h} m within ${k}'s vault (${(P.vaultMax * H).toFixed(2)})`);
-      assert.ok(v.d <= Math.max(P.vaultDepth, P.leapDepth), `${v.id}: ${v.d} m deep, within ${k}'s reach over it`);
-    }
+test('the teleport spots and the developer\'s route list are the survey\'s climbs and obstacles', () => {
+  // Arrange / Act
+  const spots = networkSpots(trav, TRAVERSAL_ROUTES), L = routeList(trav);
+  // Assert: a spot at each climb's foot, facing it, and before each obstacle
+  for (const e of [...trav.climbs, ...trav.vaults]) {
+    assert.ok(spots[e.id], `${e.id}: a spot`);
+    assert.deepEqual([spots[e.id].x, spots[e.id].z, spots[e.id].facing], [e.x, e.z, e.facing], `${e.id}: where the survey stood him`);
+    // there exactly: a climb's foot is commonly scree too steep to walk, and the nearest walking ground can be off
+    // the face (ko_c01: 2 m off it, CLIMB never lit there)
+    assert.equal(spots[e.id].exact, true, `${e.id}: put there exactly, as the survey stood him`);
   }
+  for (const id of Object.keys(TRAVERSAL_ROUTES.spots)) assert.ok(spots[id], `${id}: the base spots stay`);
+  // every climb, then every obstacle
+  assert.equal(L.length, trav.climbs.length + trav.vaults.length);
+  assert.ok(L.slice(0, trav.climbs.length).every((e) => e.kind === 'route') && L.slice(trav.climbs.length).every((e) => e.kind === 'vault'));
+  assert.ok(L.every((e) => e.status === 'pass'));
 });
 
-test('normal play registers the network and the ladders, never the old trial courses', () => {
-  assert.equal(CONFIG.traversal.network.testCourses, false, 'the test area is off');
-  const data = networkData(net, TRAVERSAL_ROUTES, null);
-  const ids = data.routes.map((r) => r.id);
-  for (const t of TRAVERSAL_TEST_ROUTES.routes) assert.ok(!ids.includes(t.id), `${t.id} not in normal play`);
-  assert.ok(ids.includes('le_koro'), 'the vine ladder stays');
-  assert.equal(data.ladderPieces.length, 1, "Onu-Koro's mine ladders stay");
-  const spots = networkSpots(net, TRAVERSAL_ROUTES, null);
-  for (const e of [...net.routes, ...net.vaults]) assert.ok(spots[e.id], `a teleport spot for ${e.id}`);
-  assert.ok(!spots.po_wall, 'no spot of the test area');
-  assert.equal(routeList(net).length, net.routes.length + net.vaults.length, 'the developer route list');
-});
-
-test('the developer route list leads each route to its top (the developer map draws the way) and no vault anywhere', () => {
-  const list = routeList(net);
-  for (const e of list.filter((q) => q.kind === 'route')) {
-    const r = net.routes.find((q) => q.id === e.id);
-    assert.deepEqual(e.top, { x: r.mantle.x, y: r.mantle.y, z: r.mantle.z }, `${e.id}: its top is its mantle destination`);
-    assert.ok(e.top.y > e.y, `${e.id}: the top is above the foot`);
+// ---- a regression on the island's own ground: no synthetic face reproduced it ----
+test('climbing the basalt hump of Ta-Wahi, a ledge in its face at his middle is no lip: his hands never snap him down to it', () => {
+  // Arrange: Toaku at the foot of the hump south of Ta-Koro (where the old route ta_r08 stood), facing it. Its face
+  // has a ledge part way up: the ground along his way is flat over 0.3 m with steep rock under and over it
+  const I = island(), at = { x: 236.0138, z: 102.4438, facing: 3.92699 };
+  const env = groundAround(I, at.x, at.z), g = env.ground, fx = Math.sin(at.facing), fz = Math.cos(at.facing);
+  const along = (u) => groundAlong(g, at.x, at.z, fx, fz, u), steep = (u) => along(u + 0.3) - along(u) > 0.3 * g.c.slowSlope;
+  let ledge = null;
+  for (let u = 0.5; u < 8 && ledge === null; u += 0.1) if (steep(u - 0.4) && !steep(u) && steep(u + 0.6)) ledge = u;
+  assert.ok(ledge !== null, 'the fixture: a ledge in the face ahead (if the island changed here, find another such place)');
+  const { f, tr, world } = benchAt('toaku', env, at);
+  for (let i = 0; i < 15; i++) tr.update(DT, { input: { moveX: 0, moveY: 0 }, mag: 0, wishYaw: 0 }, world);
+  // Act: CLIMB, the stick held up, for 8 s
+  let worst = 0, frames = 0, gained = 0;
+  const y0 = f.pos.y;
+  for (let i = 0; i < 8 * 60; i++) {
+    const before = f.pos.y, was = tr.mode;
+    tr.update(DT, { input: { moveX: 0, moveY: 1, ...(i === 0 ? { climb: true } : {}) }, mag: 1, wishYaw: at.facing }, world);
+    if (was === 'climb' && tr.mode === 'climb') { frames++; worst = Math.max(worst, before - f.pos.y); }
+    gained = Math.max(gained, f.pos.y - y0);
   }
-  for (const e of list.filter((q) => q.kind === 'vault')) assert.equal(e.top, null, `${e.id}: a vault has no top`);
-});
-
-test('ROUTES.md\'s registry tables say what routes.json says', () => {
-  const page = readFileSync(ROUTES_MD, 'utf8');
-  assert.ok(withRegistry(page, registryMarkdown(net)) === page, 'design/mata-nui/env-overhaul/ROUTES.md is stale: run node tools/matanui/routesdoc.mjs');
+  // Assert: he climbed, and no frame on the face put him more than 0.1 m lower than the frame before
+  assert.ok(frames > 60, `he climbs (${frames} frames on the face)`);
+  assert.ok(gained > 2, `he goes up it (${gained.toFixed(2)} m)`);
+  assert.ok(worst < 0.1, `never snapped down: the largest drop in a frame on the face is ${worst.toFixed(2)} m`);
 });

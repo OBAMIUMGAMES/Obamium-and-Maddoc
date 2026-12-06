@@ -1,7 +1,7 @@
 /**
  * THE TRAVERSAL DEBUG VIEW (developer; F6, or `__game.trav.debug()`): what the controller sees around the player -
- * the registered faces (green: their outline, a line every metre of the climbable area, their outward normal) and ledges (yellow: the anchors the hands take) and
- * ladders (cyan) near him; the VAULT probe's last answer (its ray, the obstacle's near and far sides, the landing;
+ * the registered faces and ledges (the developer's trial courses: green, their outline, a line every metre of the
+ * climbable area, their outward normal; yellow, the anchors the hands take) and ladders (cyan) near him; the VAULT probe's last answer (its ray, the obstacle's near and far sides, the landing;
  * green when it may vault, red when refused); the automatic dive's edge and entry point; the predicted landing; his
  * collider (the circle at his feet and his head); the ground's normal under him (green while it can be stood on, red
  * where it is slid down); the water (blue) and lava (orange) within a few metres, marked at their surface; the path
@@ -10,11 +10,10 @@
  * and VAULT would do, the fluid underfoot, the slope (rise over run and degrees), the landing predicted in the air and
  * the last one with its impact. Off, it costs nothing.
  *
- * The permanent network (design/mata-nui/env-overhaul/ROUTES.md) adds, near him: each face's climbing volume (the box
- * in front of it where CLIMB takes it, for his size), the entry anchors (cyan, with the way a climber faces) and the
- * mantle destinations (magenta), the vaultable obstacles' boxes (orange) - and to the panel the nearest routes with
- * their validation. PAGE DOWN / PAGE UP (with the view on) teleport to the next / previous route or vault of the
- * network: the developer's route tour (__game.trav.routeList() lists them, __game.trav.teleport(id) goes to one).
+ * The survey of the island's natural climbs and obstacles (traverse.json; design/mata-nui/env-overhaul/ROUTES.md) adds
+ * to the panel the nearest of them with their validation. PAGE DOWN / PAGE UP (with the view on) teleport to the next /
+ * previous climb or obstacle: the developer's route tour (__game.trav.routeList() lists them, __game.trav.teleport(id)
+ * goes to one).
  */
 import * as THREE from 'three';
 import { fluidHere } from './probes.js';
@@ -35,7 +34,7 @@ const _fl = { kind: 0, level: 0, depth: 0 };
 
 /**
  * @param {{scene:THREE.Scene, teleport?:(id:string)=>boolean, list?:()=>{id:string}[]}} opts `teleport` and `list`: the
- *   route tour's (main.js: __game.trav.teleport, the network's route list)
+ *   route tour's and the panel's nearest routes (main.js: __game.trav.teleport, the survey's route list)
  * @returns {{on:boolean, toggle:(on?:boolean)=>boolean, update:(p:object, sw:object|null)=>void, tour:(step:number)=>string|null, dispose:()=>void}}
  */
 export function createTraversalDebug({ scene, teleport = null, list = null }) {
@@ -222,19 +221,19 @@ export function createTraversalDebug({ scene, teleport = null, list = null }) {
       tr.mode === 'air' && tr.tImp > 0 ? `fall   lands in ${tr.tImp.toFixed(2)} s at ${tr.vImp.toFixed(1)} m/s${tr.pre ? ' - ' + tr.pre : ''}` : `fall   -`,
       `land   ${D.land || '-'}  impact ${D.impact.toFixed(1)} m/s  (normal from ${tr.cfg.landing.soft}, hard from ${tr.cfg.landing.hard})`,
       `hp     ${f.hp.toFixed(1)} / ${f.maxHp}`,
-      `routes ${nearestRoutes(tr.routes, f.pos)}`,
+      `routes ${nearestRoutes(list ? list() : [], f.pos)}`,
       `tour   PgDn / PgUp${tourAt >= 0 && list ? `: ${tourAt + 1} of ${list().length} (${tourId})` : ''}`,
     ].join('\n');
   }
 
-  /** The three network routes nearest him: their ids, how far, their height and validation. */
-  function nearestRoutes(R, pos) {
-    if (!R || !R.info || !R.info.size) return '-';
-    const all = [...R.info.values()].map((i) => ({ i, d: Math.hypot(i.x - pos.x, i.z - pos.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
-    return all.map(({ i, d }) => `${i.id} ${d.toFixed(0)}m ${i.h.toFixed(0)}m ${i.status}`).join('  ');
+  /** The three surveyed climbs or obstacles nearest him (network.js routeList): their ids, how far, their height and validation. */
+  function nearestRoutes(L, pos) {
+    if (!L.length) return '-';
+    const all = L.map((i) => ({ i, d: Math.hypot(i.x - pos.x, i.z - pos.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    return all.map(({ i, d }) => `${i.id} ${d.toFixed(0)}m ${i.h.toFixed(1)}m ${i.status}`).join('  ');
   }
 
-  // the route tour: the next or previous entry of the network's list, teleported to
+  // the route tour: the next or previous entry of the survey's list, teleported to
   let tourAt = -1, tourId = '';
   function tour(step) {
     const L = list ? list() : [];

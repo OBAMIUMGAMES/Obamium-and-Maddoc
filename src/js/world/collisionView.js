@@ -5,6 +5,9 @@
  *
  *   red     solid things that stop a body's feet at the player's height: their outlines from the ground under them
  *           to a body's height (AUDIT.band, 1.8 m), corners joined
+ *   cyan    rocks, logs and stumps - ground a body stands on, walks up and is stopped by at its walls (ground.js
+ *           addMound): their tops as the ground rules have them, a grid of lines `moundStep` m apart over each, where
+ *           it is the ground (set against the rock drawn: the corrective pass, its collision matching the visible form)
  *   green   walkable surfaces over the ground (decks: platforms, bridges, walkways, ramps, stairs, cave floors), at
  *           their tops
  *   yellow  a railed deck's edge: no stepping off it where that would be a drop (drawn a rail's height over it)
@@ -25,6 +28,7 @@ import { FLUID } from './worldData.js';
 /** What is drawn, and how (the legend's order). */
 export const COLLISION_KINDS = [
   { id: 'solid', label: 'solid things (at your height)', color: 0xff3b30 },
+  { id: 'mound', label: 'rocks, logs, stumps (ground: their tops)', color: 0x3fe0ff },
   { id: 'deck', label: 'walkable surfaces (decks)', color: 0x34e07a },
   { id: 'rail', label: 'railed edges (no stepping off)', color: 0xffd60a },
   { id: 'water', label: 'deep water (no swimming yet)', color: 0x3aa0ff },
@@ -41,6 +45,7 @@ export const VIEW_DEFAULTS = {
   levels: 8,          // m: decks further above or below the player's feet than this are left out
   lift: 0.5,          // m: a floor this far over a fluid has the fluid's edge drawn at its top, not at the surface
   piece: 2,           // m: the longest line drawn; longer ones are cut (one end behind the camera, a whole line was lost)
+  moundStep: 0.5,     // m between the lines over a rock's top (along its own two axes)
 };
 
 /** The obstacles or decks of `store` (Ground.obstacleCells or deckCells) whose buckets touch the square about (x, z). */
@@ -84,14 +89,14 @@ export function deckOutline(d, segments = 32) {
 }
 
 /**
- * The lines of the ground rules round (x, z) for a body whose feet are at `y`, by kind: { solid, deck, rail, water,
- * lava }, each a flat array of segments (x0, y0, z0, x1, y1, z1, ...). Pure: no three.js (tested).
+ * The lines of the ground rules round (x, z) for a body whose feet are at `y`, by kind: { solid, mound, deck, rail,
+ * water, lava }, each a flat array of segments (x0, y0, z0, x1, y1, z1, ...). Pure: no three.js (tested).
  * @param {import('./ground.js').Ground} ground
  * @param {Partial<typeof VIEW_DEFAULTS>} [opts]
  */
 export function collisionLines(ground, x, z, y, opts = {}) {
   const o = { ...VIEW_DEFAULTS, ...opts }, R = o.reach;
-  const out = { solid: [], deck: [], rail: [], water: [], lava: [] };
+  const out = { solid: [], mound: [], deck: [], rail: [], water: [], lava: [] };
   // a line, in pieces of at most `piece` m: drawn whole, a long one with an end behind the camera was not drawn at
   // all (the edges of the bridge into Ta-Koro, 75 m long, in the software renderer the checks use); its pieces in
   // front of the camera are
@@ -117,6 +122,31 @@ export function collisionLines(ground, x, z, y, opts = {}) {
       seg(out.solid, ax, lo[i], az, bx, lo[j], bz);
       seg(out.solid, ax, hi[i], az, bx, hi[j], bz);
       if (i % every === 0) seg(out.solid, ax, lo[i], az, ax, hi[i], az);
+    }
+  }
+  // rocks, logs and stumps (mounds): each one's top, along its own two axes every `moundStep` m - the ground a body
+  // meets there (Ground.moundTop: where it is the highest mound, over the height field), a hair over it; a line only
+  // between two points both on it (its outline: where the drawn rock ends)
+  if (ground.mounds && ground.mounds.length) {
+    const F = ground.field;
+    for (const k of near(ground, ground.moundCells, x, z, R)) {
+      const G = k.g, w = (G.nx - 1) * G.cell, d = (G.nz - 1) * G.cell;
+      const ni = Math.max(1, Math.round((w * k.s) / o.moundStep)), nk = Math.max(1, Math.round((d * k.s) / o.moundStep));
+      const top = new Float64Array((ni + 1) * (nk + 1)), px = new Float64Array(top.length), pz = new Float64Array(top.length);
+      for (let b = 0; b <= nk; b++) for (let a = 0; a <= ni; a++) {
+        // (its own frame to the world's: ground.js moundTop, turned back)
+        const lx = G.x0 + (w * a) / ni, lz = G.z0 + (d * b) / nk, p = b * (ni + 1) + a;
+        const wx = k.x + k.s * (k.c * lx + k.sn * lz), wz = k.z + k.s * (-k.sn * lx + k.c * lz);
+        const t = ground.moundTop(wx, wz);
+        top[p] = ground.lastMound === k && t > F.height(wx, wz) + 0.02 ? t + 0.03 : NaN;
+        px[p] = wx; pz[p] = wz;
+      }
+      const line = (p, q) => { if (top[p] === top[p] && top[q] === top[q]) out.mound.push(px[p], top[p], pz[p], px[q], top[q], pz[q]); };
+      for (let b = 0; b <= nk; b++) for (let a = 0; a <= ni; a++) {
+        const p = b * (ni + 1) + a;
+        if (a < ni) line(p, p + 1);
+        if (b < nk) line(p, p + ni + 1);
+      }
     }
   }
   // decks within reach of the feet's height: at their tops; a railed one's edges again at a rail's height

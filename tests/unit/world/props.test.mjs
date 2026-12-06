@@ -394,7 +394,7 @@ test('the rings build first toward where the viewer is heading, and keep what li
   assert.ok(!blockStale(store, block, ahead[0], ahead[1], 0, 0, reach * 1.25 - 100, 0, 0, { x: 0, z: 150 }));
 });
 
-// ---- the scanned rocks' outlines (props.js colliders, routecheck.mjs, 10_routes.mjs) ----
+// ---- the scanned rocks' outlines (props.js colliders, propsData.js propObstacles) ----
 test('a rock outline turns and sizes with its instance as its mesh does', () => {
   // Arrange: a corner 1 m along local +x and one along local +z, an instance at (10, 20), size 2, turned a quarter
   const hull = [[1, 0], [0, 1]];
