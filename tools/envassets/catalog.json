@@ -282,6 +282,28 @@
         ],
         "optional": true,
         "maxMB": 140
+      },
+      {
+        "id": "grass_medium_01",
+        "role": "grass",
+        "regions": [
+          "ga",
+          "le",
+          "kini",
+          "ko",
+          "po"
+        ]
+      },
+      {
+        "id": "grass_medium_02",
+        "role": "grass",
+        "regions": [
+          "ga",
+          "le",
+          "kini",
+          "ko",
+          "po"
+        ]
       }
     ],
     "textures": [
@@ -601,6 +623,16 @@
         "id": "rocky_terrain_03",
         "region": "ko",
         "use": "terrain overhaul: medium/far detail over boulder fields (a 90 m aerial scan)"
+      },
+      {
+        "id": "rocky_trail_02",
+        "region": "ga",
+        "use": "geology overhaul: bare soil and trodden earth among grass (a 2 m scan)"
+      },
+      {
+        "id": "coast_sand_02",
+        "region": "ga",
+        "use": "geology overhaul: beach and coast variation (a 15 m aerial scan)"
       }
     ]
   },

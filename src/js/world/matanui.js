@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import { Ground, footAt, nearestStand, deckTop } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
 import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers, materialTiles } from './terrainMaterial.js';
+import { createGroundCover } from './groundCover.js';
+import { adaptQuality } from './groundCoverData.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createWater } from './water.js';
 import { FLUID, regionAt } from './worldData.js';
@@ -30,10 +32,11 @@ const TAU = Math.PI * 2;
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
  * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number,
- *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
+ *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
  *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
  *   textures (ground.webp); props and kits: what stands on the island and the models it is made of; flora: the
- *   flora kit's pictures (loader.js floraTextures); storage: where the hour is kept between visits (the journey's:
+ *   flora kit's pictures (loader.js floraTextures); cover: the ground cover (its kit's bytes, listing, masks and atlas:
+ *   groundCover.js); storage: where the hour is kept between visits (the journey's:
  *   localStorage), none to start at the configured hour
  */
 export function buildMataNui(world, cfg, assets = {}) {
@@ -105,6 +108,21 @@ export function buildMataNui(world, cfg, assets = {}) {
     group.add(props.group);
   }
 
+  // grass and ferns (the geology overhaul): absent until the cover kit and the cover masks have been made
+  let cover = null;
+  if (assets.cover && meta.cover && cfg.cover) {
+    const cg = { nx: meta.cover.nx, nz: meta.cover.nz, x0: g.x0, z0: g.z0, cell: meta.cover.cell };
+    if (assets.cover.masks.length === cg.nx * cg.nz * meta.cover.channels.length) {
+      cover = createGroundCover({ world, ground, masks: { bytes: assets.cover.masks, grid: cg }, kit: parseKit(assets.cover.kit), listing: assets.cover.listing, atlas: assets.cover.atlas,
+        surface, horizon, cfg: cfg.cover, fill: cfg.terrain.fill, materials: meta.materials.map((m) => m.name) });
+      group.add(cover.group);
+    }
+  }
+
+  // the adaptive quality (cfg.quality): the real frame time, smoothed; what follows it are distances inside shaders
+  const quality = { q: 1, ms: 16.7 };
+  const detail0 = material.userData.uniforms.uDetail.value.clone();
+
   // --- state that follows the viewer ---
   const focus = new THREE.Vector3();
   const weights = world.regions.order.map(() => 0);
@@ -166,6 +184,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       under.deep = deep;
       tiles.group.visible = water.group.visible = atmosphere.sky.visible = !deep;
       if (props) props.group.visible = !deep;
+      if (cover) cover.setVisible(!deep);
     }
     under.cave = cave;
     // the night grade: as far as the hour says, and nothing under the ground (Onu-Koro keeps its own light)
@@ -177,6 +196,13 @@ export function buildMataNui(world, cfg, assets = {}) {
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap, atmosphere.lighting);
+    if (cover) cover.update(dt, focus, atmosphere.sunCompensation, snap, quality.q);
+    if (cfg.quality) {
+      // (the ground's textures keep their grain to a shorter distance at a lower quality: a fade's two ends, scaled)
+      const k = 1 - (1 - cfg.quality.detail) * (1 - quality.q) / Math.max(1e-6, 1 - cfg.quality.min);
+      material.userData.uniforms.uDetail.value.x = detail0.x * k;
+      material.userData.uniforms.uDetail.value.y = detail0.y * k;
+    }
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
@@ -193,7 +219,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures, horizon,
+    world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -208,8 +234,15 @@ export function buildMataNui(world, cfg, assets = {}) {
     /** How strongly the fighters reflect their reflection maps now (made from daytime skies): 1 by day, less at night. */
     get reflect() { return reflect; },
     activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
+    /**
+     * The real time the last frame took (s), from the game's own loop: the adaptive quality follows it (cfg.quality).
+     * Not called while a test steps the game: the quality then stays full, and a picture does not depend on the machine.
+     */
+    frameTime(seconds) { if (cfg.quality) adaptQuality(quality, seconds, cfg.quality); },
+    /** The adaptive quality now: { q: 0..1, ms: the smoothed frame time } (the developer's overlay). */
+    quality,
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
-    beforeRender(camera) { if (props && !under.deep) props.view(camera); },
+    beforeRender(camera) { if (props && !under.deep) props.view(camera); if (cover && !under.deep) cover.view(camera); },
     deactivate() { group.visible = false; clearGrade(); reflect = 1; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */

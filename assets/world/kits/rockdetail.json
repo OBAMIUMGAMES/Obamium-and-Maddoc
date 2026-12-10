@@ -283,8 +283,8 @@
    "height": 4.965,
    "width": 8.279,
    "depth": 5.068,
-   "footRadius": 4.685,
-   "collider": 2.317,
+   "footRadius": 6.499,
+   "collider": 3.415,
    "tris": [
     7452,
     2804,
@@ -301,7 +301,14 @@
     0.268,
     -0.22,
     -1.755
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 0.818,
+    "depth": 3.972,
+    "skirt": 1.738,
+    "below": 4.262
+   }
   },
   "cliff_namaqua_b": {
    "source": "namaqualand_cliff_02",
@@ -311,8 +318,8 @@
    "height": 7.197,
    "width": 20.213,
    "depth": 7.341,
-   "footRadius": 10.221,
-   "collider": 4.047,
+   "footRadius": 11.898,
+   "collider": 3.685,
    "tris": [
     7490,
     2862,
@@ -329,7 +336,14 @@
     0.424,
     0.125,
     -1.475
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.341,
+    "depth": 5.757,
+    "skirt": 2.519,
+    "below": 6.497
+   }
   },
   "cliff_coast_a": {
    "source": "coastal_cliff_01",
@@ -339,8 +353,8 @@
    "height": 9.783,
    "width": 32.079,
    "depth": 11.351,
-   "footRadius": 16.586,
-   "collider": 5.341,
+   "footRadius": 19.497,
+   "collider": 5.317,
    "tris": [
     7874,
     2752,
@@ -357,7 +371,14 @@
     -28.997,
     0.177,
     -2.325
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.612,
+    "depth": 7.826,
+    "skirt": 3.424,
+    "below": 5.629
+   }
   },
   "cliff_coast_b": {
    "source": "coastal_cliff_01",
@@ -367,8 +388,8 @@
    "height": 9.994,
    "width": 32.067,
    "depth": 10.588,
-   "footRadius": 16.866,
-   "collider": 5.535,
+   "footRadius": 19.433,
+   "collider": 6.856,
    "tris": [
     7484,
     2622,
@@ -385,7 +406,14 @@
     -0.026,
     0.058,
     -0.559
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.801,
+    "depth": 7.996,
+    "skirt": 3.498,
+    "below": 6.603
+   }
   },
   "cliff_coast_c": {
    "source": "coastal_cliff_01",
@@ -395,8 +423,8 @@
    "height": 10.1,
    "width": 33.919,
    "depth": 10.661,
-   "footRadius": 17.494,
-   "collider": 4.986,
+   "footRadius": 20.156,
+   "collider": 5.0,
    "tris": [
     7504,
     2936,
@@ -413,7 +441,14 @@
     29.955,
     -0.234,
     -0.585
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.862,
+    "depth": 8.08,
+    "skirt": 3.535,
+    "below": 7.527
+   }
   },
   "cliff_coast_d": {
    "source": "coastal_cliff_02",
@@ -423,8 +458,8 @@
    "height": 10.068,
    "width": 22.062,
    "depth": 9.146,
-   "footRadius": 11.339,
-   "collider": 4.141,
+   "footRadius": 14.482,
+   "collider": 4.485,
    "tris": [
     7518,
     2736,
@@ -441,7 +476,14 @@
     -9.521,
     0.172,
     -0.496
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.571,
+    "depth": 8.054,
+    "skirt": 3.524,
+    "below": 6.392
+   }
   },
   "cliff_coast_e": {
    "source": "coastal_cliff_02",
@@ -451,8 +493,8 @@
    "height": 8.646,
    "width": 21.917,
    "depth": 8.823,
-   "footRadius": 11.124,
-   "collider": 4.131,
+   "footRadius": 14.059,
+   "collider": 4.094,
    "tris": [
     7568,
     2788,
@@ -469,7 +511,14 @@
     9.452,
     0.146,
     -0.276
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.519,
+    "depth": 6.917,
+    "skirt": 3.026,
+    "below": 5.653
+   }
   },
   "cliff_coast_f": {
    "source": "coastal_cliff_04",
@@ -479,8 +528,8 @@
    "height": 10.709,
    "width": 30.937,
    "depth": 14.414,
-   "footRadius": 16.562,
-   "collider": 8.498,
+   "footRadius": 18.982,
+   "collider": 6.346,
    "tris": [
     7436,
     2762,
@@ -497,7 +546,14 @@
     -31.965,
     0.072,
     -2.885
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 2.404,
+    "depth": 8.567,
+    "skirt": 3.748,
+    "below": 11.24
+   }
   },
   "cliff_coast_g": {
    "source": "coastal_cliff_04",
@@ -507,8 +563,8 @@
    "height": 10.175,
    "width": 30.917,
    "depth": 20.561,
-   "footRadius": 17.868,
-   "collider": 4.652,
+   "footRadius": 21.317,
+   "collider": 2.529,
    "tris": [
     7692,
     2866,
@@ -525,7 +581,14 @@
     -4.045,
     -0.238,
     0.675
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 2.587,
+    "depth": 8.14,
+    "skirt": 3.561,
+    "below": 11.455
+   }
   },
   "cliff_coast_h": {
    "source": "coastal_cliff_04",
@@ -535,8 +598,8 @@
    "height": 9.337,
    "width": 31.879,
    "depth": 21.87,
-   "footRadius": 19.066,
-   "collider": 12.603,
+   "footRadius": 21.146,
+   "collider": 11.762,
    "tris": [
     7286,
     2710,
@@ -553,7 +616,14 @@
     23.404,
     -0.024,
     2.006
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 3.491,
+    "depth": 7.47,
+    "skirt": 3.268,
+    "below": 10.834
+   }
   },
   "cliff_mount_a": {
    "source": "mountainside",
@@ -563,8 +633,8 @@
    "height": 10.514,
    "width": 10.203,
    "depth": 7.46,
-   "footRadius": 5.608,
-   "collider": 4.329,
+   "footRadius": 10.143,
+   "collider": 4.704,
    "tris": [
     7442,
     2968,
@@ -581,7 +651,14 @@
     0.079,
     0.228,
     -2.185
-   ]
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.577,
+    "depth": 8.412,
+    "skirt": 3.68,
+    "below": 6.108
+   }
   },
   "boulder_namaqua_a": {
    "source": "namaqualand_boulder_02",
@@ -591,8 +668,8 @@
    "height": 0.866,
    "width": 2.519,
    "depth": 1.224,
-   "footRadius": 1.3,
-   "collider": 0.595,
+   "footRadius": 1.239,
+   "collider": 0.544,
    "tris": [
     2348,
     658,
@@ -609,7 +686,14 @@
     0.086,
     -0.023,
     0.011
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.213,
+    "depth": 0.52,
+    "skirt": 0.0,
+    "below": 0.561
+   }
   },
   "boulder_namaqua_b": {
    "source": "namaqualand_boulder_03",
@@ -703,8 +787,8 @@
    "height": 1.476,
    "width": 8.97,
    "depth": 5.623,
-   "footRadius": 4.828,
-   "collider": 3.34,
+   "footRadius": 4.478,
+   "collider": 2.933,
    "tris": [
     2220,
     872,
@@ -721,7 +805,14 @@
     0.362,
     -0.07,
     0.258
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 1.182,
+    "depth": 0.886,
+    "skirt": 0.0,
+    "below": 0.965
+   }
   },
   "boulder_coast_b": {
    "source": "coast_land_rocks_04",
@@ -731,8 +822,8 @@
    "height": 0.808,
    "width": 9.941,
    "depth": 11.466,
-   "footRadius": 6.488,
-   "collider": 4.688,
+   "footRadius": 5.97,
+   "collider": 4.093,
    "tris": [
     2432,
     900,
@@ -749,7 +840,14 @@
     0.017,
     -0.011,
     -0.252
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 1.729,
+    "depth": 0.485,
+    "skirt": 0.0,
+    "below": 0.525
+   }
   },
   "shelf_coast_a": {
    "source": "coast_rocks_02",
@@ -759,8 +857,8 @@
    "height": 2.304,
    "width": 23.51,
    "depth": 21.699,
-   "footRadius": 15.99,
-   "collider": 12.442,
+   "footRadius": 14.658,
+   "collider": 10.954,
    "tris": [
     2356,
     818,
@@ -777,7 +875,14 @@
     -17.252,
     -0.749,
     -4.838
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.562,
+    "depth": 1.382,
+    "skirt": 0.0,
+    "below": 1.39
+   }
   },
   "shelf_coast_b": {
    "source": "coast_rocks_02",
@@ -787,8 +892,8 @@
    "height": 2.608,
    "width": 24.982,
    "depth": 21.709,
-   "footRadius": 16.543,
-   "collider": 13.484,
+   "footRadius": 15.118,
+   "collider": 11.95,
    "tris": [
     2370,
     876,
@@ -805,7 +910,14 @@
     4.485,
     -0.449,
     -4.827
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.875,
+    "depth": 1.565,
+    "skirt": 0.0,
+    "below": 1.715
+   }
   },
   "shelf_coast_c": {
    "source": "coast_rocks_02",
@@ -815,8 +927,8 @@
    "height": 3.119,
    "width": 31.165,
    "depth": 29.796,
-   "footRadius": 21.554,
-   "collider": 9.066,
+   "footRadius": 20.326,
+   "collider": 6.921,
    "tris": [
     2280,
     852,
@@ -833,7 +945,14 @@
     -1.425,
     -0.696,
     18.88
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.333,
+    "depth": 1.871,
+    "skirt": 0.0,
+    "below": 1.909
+   }
   },
   "boulder_coast_c": {
    "source": "coast_rocks_05",
@@ -843,8 +962,8 @@
    "height": 1.342,
    "width": 4.037,
    "depth": 3.747,
-   "footRadius": 2.248,
-   "collider": 2.11,
+   "footRadius": 2.004,
+   "collider": 1.855,
    "tris": [
     2350,
     788,
@@ -861,7 +980,14 @@
     0.176,
     -0.22,
     -0.216
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.816,
+    "depth": 0.805,
+    "skirt": 0.0,
+    "below": 0.811
+   }
   },
   "basalt_moon_a": {
    "source": "moon_rock_03",
@@ -927,8 +1053,8 @@
    "height": 0.572,
    "width": 1.423,
    "depth": 1.59,
-   "footRadius": 0.918,
-   "collider": 0.873,
+   "footRadius": 0.822,
+   "collider": 0.772,
    "tris": [
     2378,
     796,
@@ -945,7 +1071,14 @@
     -0.072,
     -0.171,
     0.034
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.32,
+    "depth": 0.343,
+    "skirt": 0.0,
+    "below": 0.395
+   }
   },
   "stump_b": {
    "source": "tree_stump_02",
@@ -955,8 +1088,8 @@
    "height": 0.519,
    "width": 1.523,
    "depth": 1.395,
-   "footRadius": 0.807,
-   "collider": 0.807,
+   "footRadius": 0.713,
+   "collider": 0.713,
    "tris": [
     2414,
     820,
@@ -973,7 +1106,14 @@
     0.043,
     -0.211,
     0.023
-   ]
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.311,
+    "depth": 0.311,
+    "skirt": 0.0,
+    "below": 0.334
+   }
   },
   "stone_a": {
    "source": "rock_09",

@@ -38,7 +38,7 @@ MATERIALS = [
     (1, 'sand_dune', (224, 188, 122)),
     (2, 'sandstone', (190, 138, 88)),
     (3, 'earth_dry', (148, 122, 94)),
-    (4, 'grass', (116, 156, 80)),
+    (4, 'grass', (100, 122, 64)),          # (a meadow's green, not a lawn's: the geology overhaul)
     (5, 'jungle_floor', (84, 116, 62)),
     (6, 'mud', (100, 90, 64)),
     (7, 'basalt', (90, 86, 90)),
@@ -72,6 +72,15 @@ MATERIALS = [
     (32, 'scree', (116, 117, 120)),        # grey broken rock under Mount Ihu's faces and Ko-Wahi's crags
     (33, 'alpine_soil', (108, 104, 86)),   # thin stony soil and sparse grass between the green lowlands and the snow
     (34, 'sand_dark', (112, 104, 96)),     # Ta-Wahi's dark volcanic beach sand
+    # the geology overhaul's grounds (design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md, "Ground materials"), appended. The
+    # green lowlands are several grounds, not one: lush grass (4) where it is damp, these where it is not
+    (35, 'grass_ground', (112, 114, 70)),  # short grass with earth showing through: Ga-Wahi's ordinary ground
+    (36, 'grass_sparse', (116, 108, 68)),  # sparse, drier grass on thin soil: crests, the steeper slopes
+    (37, 'soil_trail', (132, 108, 82)),    # bare trodden earth with small stones: the natural ways, worn patches
+    (38, 'grass_rock', (112, 114, 78)),    # grass and moss over grey rock (an aerial scan): where slopes steepen to an outcrop
+    (39, 'gray_rocks', (120, 116, 108)),   # grey cobbles and broken stone: riverbanks, the foot of the mountain's faces
+    (40, 'sand_coast', (200, 180, 140)),   # the upper beach: dry coastal sand, wind-marked (an aerial scan)
+    (41, 'forest_leaves', (124, 102, 64)), # leaf litter and twigs on the jungle's floor
 ]
 ID = {name: i for i, name, _ in MATERIALS}
 
@@ -127,6 +136,7 @@ def main():
     r_m = T['mangai_d'].astype(np.float64)
     d_water = ndi.distance_transform_edt(~water_mask) * W.CELL
     d_lava = ndi.distance_transform_edt(~lava_mask) * W.CELL
+    route_d = T['route_d'].astype(np.float64)           # m to the nearest natural way (step 1)
     gxw, gzw = W.grid_xz()
     # nothing of Ko-Wahi's snow lies on the Mangai's hot cone: there its share of the ground is Ta-Wahi's
     hot = 1 - F.smoothstep(150 * K, 330 * K, r_m)
@@ -179,7 +189,24 @@ def main():
     claim('mossy_outcrop', w['ga'] * c * (1 - gface))
     claim('rock_alpine', w['ga'] * gface)
     claim('moss', w['ga'] * (1 - c) * F.smoothstep(0.55, 0.85, humid) * 0.8)
-    claim('grass', w['ga'] * (1 - c) * (1 - F.smoothstep(0.55, 0.85, humid) * 0.8))
+    # its gentle ground is not one green carpet (the geology overhaul): lush grass where it is damp - by fresh water, in
+    # hollows, out of the sun; shorter grass with earth showing on ordinary ground; sparse grass on the drier crests and
+    # steeper slopes; bare trodden earth along the natural ways and in worn patches; grass over grey rock where a slope
+    # steepens toward an outcrop or lies under a face
+    damp_ga = np.clip(F.smoothstep(110, 14, d_water) * 0.75 + hollow_m * 0.6 + (1 - sun_vis) * 0.25, 0, 1)
+    crest = np.clip((h - F.blur(h, 30)) / 6.0, 0, 1)
+    dryness = np.clip(0.42 + 0.5 * crest + 0.35 * steep(14, 30) - 0.7 * damp_ga + (patch(221, 150) - 0.5) * 1.1 + (patch(222, 36) - 0.5) * 0.6, 0, 1)
+    rocky_g = np.clip(steep(15, 27) * 0.95 + foot * 0.7, 0, 1) * F.smoothstep(0.3, 0.5, patch(223, 26))
+    trod = F.smoothstep(4.8, 2.4, route_d + (patch(224, 9) - 0.5) * 3.0) * F.smoothstep(0.22, 0.42, patch(225, 34))
+    bare = np.clip(np.maximum(trod, F.smoothstep(0.64, 0.76, patch(226, 44)) * F.smoothstep(0.3, 0.6, dryness)), 0, 1)
+    gg = w['ga'] * (1 - c) * (1 - F.smoothstep(0.55, 0.85, humid) * 0.8)
+    lush, sparse = 1 - F.smoothstep(0.34, 0.5, dryness), F.smoothstep(0.52, 0.68, dryness)
+    claim('soil_trail', gg * bare)
+    claim('grass_rock', gg * (1 - bare) * rocky_g)
+    rest_g = gg * (1 - bare) * (1 - rocky_g)
+    claim('grass', rest_g * lush)
+    claim('grass_sparse', rest_g * sparse)
+    claim('grass_ground', rest_g * (1 - lush) * (1 - sparse))
     # Le-Wahi: leaf litter and dark soil, mud where it is low and wet (leafy at the swamp's edge), roots, moss in the
     # humid shade, mossy brown rock on the faces
     c = steep(34, 46)
@@ -194,7 +221,13 @@ def main():
     claim('mud_leaves', w['le'] * (1 - c) * edge)
     claim('roots', w['le'] * (1 - c) * (1 - wet) * rooty * 0.7)
     claim('forest_soil', w['le'] * (1 - c) * (1 - wet) * soil * 0.8)
-    claim('jungle_floor', w['le'] * (1 - c) * (1 - wet) * (1 - soil * 0.8) * (1 - rooty * 0.7) * (1 - mossy * 0.35))
+    # (the floor between them: leaf litter in drifts, the low green cover elsewhere; its ways trodden to bare earth)
+    floor_le = w['le'] * (1 - c) * (1 - wet) * (1 - soil * 0.8) * (1 - rooty * 0.7) * (1 - mossy * 0.35)
+    litter = F.smoothstep(0.42, 0.62, patch(227, 32))
+    trod_le = F.smoothstep(4.6, 2.2, route_d + (patch(228, 8) - 0.5) * 2.6) * F.smoothstep(0.2, 0.4, patch(229, 30))
+    claim('soil_trail', floor_le * trod_le)
+    claim('forest_leaves', floor_le * (1 - trod_le) * litter)
+    claim('jungle_floor', floor_le * (1 - trod_le) * (1 - litter))
     # Ta-Wahi: from the lava out: crust, ground cracked by the heat, then ash; basalt on the faces and in sheets,
     # its scree under them; red cinders on the Mangai's flanks
     c = steep(26, 38)
@@ -245,7 +278,9 @@ def main():
     own = mount * (1 - cold_ko * F.smoothstep(0.3, 0.6, w['ko'])) * (1 - kini * 0.85)
     S *= (1 - own * np.clip(mface + mscree + alp, 0, 1))[None]
     claim('rock_alpine', own * mface)
-    claim('scree', own * mscree)
+    talus = F.smoothstep(0.5, 0.7, patch(233, 34)) * 0.6                 # (larger broken stone in drifts among the scree)
+    claim('scree', own * mscree * (1 - talus))
+    claim('gray_rocks', own * mscree * talus)
     claim('alpine_soil', own * alp)
     # desert rock is Po-Wahi's own: on the mountain's mass its sandstone and canyon walls (and any tan cliff) give way to
     # the mountain's grey scree, wherever Po-Wahi's weight reaches up it (its loose sand and gravel may drift up the
@@ -275,7 +310,10 @@ def main():
     wetband = F.smoothstep(1.25, 0.55, h + F.fbm(216, 14, 2) * 0.25) * F.smoothstep(reach * 0.15, 0, d) * (1 - F.smoothstep(14, 24, slope))
     rocky = F.smoothstep(0.6, 0.74, patch(217, 110)) * w['ga']
     S *= (1 - beach * 0.97)[None]
-    claim('sand_beach', beach * 0.97 * sandy * (1 - wetband) * (1 - rocky))
+    # (the upper beach, past the reach of the waves: dry coastal sand, in drifts - the geology overhaul)
+    upper = F.smoothstep(1.2, 2.0, h + F.fbm(230, 22, 2) * 0.5) * F.smoothstep(0.2, 0.45, patch(231, 60) + F.smoothstep(1.6, 3.0, h) * 0.4)
+    claim('sand_beach', beach * 0.97 * sandy * (1 - wetband) * (1 - rocky) * (1 - upper))
+    claim('sand_coast', beach * 0.97 * sandy * (1 - wetband) * (1 - rocky) * upper)
     claim('sand_wet', beach * 0.97 * (sandy + w['ta']) * wetband * (1 - rocky))
     claim('shore_rocks', beach * 0.97 * rocky)
     claim('mud', beach * 0.97 * w['le'] * jungle_shore)
@@ -285,9 +323,13 @@ def main():
     # river and lake margins: gravel (mud in the jungle and in Ga-Wahi's fresh water)
     margin = F.smoothstep(7.0, 2.0, d_water) * (1 - cold)
     S *= (1 - margin * 0.9)[None]
-    claim('gravel', margin * 0.9 * (1 - w['le'] - w['ga']))
-    claim('mud', margin * 0.9 * (w['le'] + w['ga'] * 0.5))
-    claim('mud_leaves', margin * 0.9 * w['ga'] * 0.5)
+    # (grey cobbles on the banks outside the jungle, in stretches: Ga-Wahi's rivers, the mountain's streams)
+    cobble = F.smoothstep(0.4, 0.6, patch(232, 46))
+    open_w = np.clip(1 - w['le'] - w['ga'], 0, 1)
+    claim('gravel', margin * 0.9 * open_w * (1 - cobble * 0.7))
+    claim('gray_rocks', margin * 0.9 * (open_w * cobble * 0.7 + w['ga'] * cobble * 0.6))
+    claim('mud', margin * 0.9 * (w['le'] + w['ga'] * 0.5 * (1 - cobble * 0.6)))
+    claim('mud_leaves', margin * 0.9 * w['ga'] * 0.5 * (1 - cobble * 0.6))
     # under the sea: sand
     S[:, ~land] = 0
     S[ID['sand_beach'], ~land] = 1
@@ -353,6 +395,9 @@ def main():
     counts = np.bincount(mat[land], minlength=len(MATERIALS))
     print('materials on land:', {name: f'{100 * counts[i] / land.sum():.1f}%' for i, name, _ in MATERIALS if counts[i]})
     print(f'in shadow: {100 * (shade[land] < 0.5).mean():.1f}% of the land')
+    ga = land & (w['ga'] > 0.6)
+    gc = np.bincount(mat[ga], minlength=len(MATERIALS))
+    print("Ga-Wahi's ground:", {name: f'{100 * gc[i] / ga.sum():.1f}%' for i, name, _ in MATERIALS if gc[i] / ga.sum() > 0.004})
     preview(h, land, macro8, shade, water_mask, lava_mask)
 
 

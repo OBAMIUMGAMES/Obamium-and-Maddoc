@@ -108,6 +108,26 @@ const SHOTS = [
   { name: 't-edge-le-ko', region: 'le', kind: 'ground', set: 'terrain', stand: [-789, 285], facing: -0.4, cam: [8, 5], look: [80, 5] },
   { name: 't-edge-ta-ga', region: 'ta', kind: 'ground', set: 'terrain', stand: [621, -108], facing: -1.0, cam: [8, 5], look: [80, -5] },
   { name: 't-ihu-mid', region: 'ko', kind: 'distant', set: 'terrain', stand: [27, -414], facing: 1.9, cam: [10, 8], look: [300, -120] },
+  // THE GEOLOGY OVERHAUL CAMERAS (set 'geo', taken only when --only names them; the geological reconstruction, terrain
+  // texturing and vegetation overhaul, section 11: design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md). Mount Ihu's rock
+  // formations from below, from above and from the side (the 0.28.1 island's thickest groups of cliffs on its east and
+  // south flanks); rock against ground from 3.5 m; a slope seen uphill and downhill; the Charred Forest's floor; Ga-Wahi's
+  // grass wide and close; Le-Wahi's undergrowth; the Hura-Mafa's bank; Naho Bay's shore under the falls
+  { name: 'g-ihu-rocks-up', region: 'ko', kind: 'ground', set: 'geo', stand: [150, -432], facing: -0.63, cam: [9, 4], look: [18, 5] },
+  { name: 'g-ihu-rocks-down', region: 'ko', kind: 'ground', set: 'geo', stand: [165, -372], facing: 1.5708, cam: [9, 6], look: [20, -3] },
+  { name: 'g-ihu-rocks-side', region: 'ko', kind: 'ground', set: 'geo', stand: [-93, 205], facing: 3.1416, cam: [8, 4], look: [18, 6] },
+  { name: 'g-rock-contact-a', region: 'ko', kind: 'ground', set: 'geo', stand: [192, -384], facing: -0.844, cam: [3.5, 1.8], look: [8, 1.0] },
+  { name: 'g-rock-contact-b', region: 'ko', kind: 'ground', set: 'geo', stand: [112, -430], facing: -0.83, cam: [3.5, 1.8], look: [8, 0.8] },
+  { name: 'g-slope-up', region: 'ko', kind: 'ground', set: 'geo', stand: [60, -400], facing: -1.5708, cam: [8, 3], look: [40, 20] },
+  { name: 'g-slope-down', region: 'ko', kind: 'ground', set: 'geo', stand: [-20, -420], facing: 1.5708, cam: [8, 6], look: [60, -25] },
+  { name: 'g-charred-floor', region: 'ta', kind: 'ground', set: 'geo', stand: [600, 70], facing: 2.2, cam: [6.5, 2.4], look: [10, 0.6] },
+  { name: 'g-ga-meadow', region: 'ga', kind: 'ground', set: 'geo', stand: [400, -470], facing: 0.6, cam: [7, 3.2], look: [30, 0] },
+  { name: 'g-ga-grass-near', region: 'ga', kind: 'ground', set: 'geo', stand: [300, -450], facing: 1.0, cam: [4.5, 1.6], look: [8, 0.5] },
+  { name: 'g-le-undergrowth', region: 'le', kind: 'ground', set: 'geo', stand: [520, 900], facing: 4.2, cam: [5.5, 2.0], look: [10, 0.8] },
+  { name: 'g-le-floor', region: 'le', kind: 'ground', set: 'geo', stand: [-380, 1060], facing: 1.2, cam: [5.5, 2.0], look: [10, 0.8] },
+  { name: 'g-hura-bank', region: 'ga', kind: 'ground', set: 'geo', stand: [262, -436], facing: 1.9, cam: [5, 2.0], look: [10, 0.6] },
+  { name: 'g-naho-shore', region: 'ga', kind: 'ground', set: 'geo', stand: [336, -612], facing: -1.0, cam: [6.5, 2.6], look: [16, 1.2] },
+  { name: 'g-ihu-panorama-po', region: 'ko', kind: 'distant', set: 'geo', stand: [-258, -96], facing: 3.6, cam: [12, 10], look: [420, -300] },
 ];
 
 (async () => {

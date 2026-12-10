@@ -1192,6 +1192,138 @@ def closure_arrays(closure, square, ref):
     return {'pos': cpos[vi], 'nrm': vn[vi], 'uv': corner_uv.reshape(-1, 2)[first], 'tri': inv.reshape(-1, 3).astype(np.int32)}
 
 
+# ------------------------------------------------------------------------------------------------ the roots
+# (The geology overhaul: MATA_NUI_GEOLOGY_OVERHAUL.md, "Rock formations".) A scan closed as above is a whole solid, but
+# its closure begins at the scan's own edge: a boulder's underside is a floor at its lowest point, a cliff's back a wall
+# standing on the scan's outline, a cut section's end a plane - and wherever the ground falls away from one of those, a
+# flat cap or a sliced end shows. A rock that grows out of a mountain has no such edge: its flanks go on under the
+# ground. So every open model is given ROOTS: the band of the scan round its rim is bent away from the side it was
+# scanned from - a boulder's lower flanks down and under it, a cliff's top, sides and foot back into the hill and its
+# foot down as well - by a smooth field of the place across that side alone, the same for every level and for the
+# closure behind the scan (which it carries along: what was closed stays closed, what did not cross does not cross).
+# The rock's own scanned surface is what turns under: where a boulder leans out of a slope its flank shows, never a cap;
+# where a cliff's end stands free it curves back into the hill, never a cut. Irregular: the bend's depth wanders by a
+# noise of the place. The model's origin, size and seat are the unbent scan's: the roots lie below and behind them.
+ROOT = {'ground': {'band': 0.46, 'depth': 0.6, 'inward': 0.3, 'skirt': 0.0},      # band: of the outline's inner radius;
+        'wall': {'band': 0.34, 'depth': 0.8, 'inward': 0.1, 'skirt': 0.35}}       # depth, skirt: of the height; inward: of the band
+ROOT_NOISE = 0.22            # how much the roots' depth wanders (of itself)
+ROOT_SPAN = 0.3              # a rim under this share of the model's size is a hole, not the scan's edge: no roots
+NO_ROOTS = bool(__import__('os').environ.get('ROCKS_NO_ROOTS'))    # (a developer's comparison: the kit as closed, unbent)
+
+
+def root_plan(pos, tri, seed):
+    """How a model's rim is bent into roots, from its finest level's scan (glTF axes, +Y up, its own triangles only):
+    the side it faces, its outline across that side, the band, the depths. None for a scan closed all round."""
+    # (read welded by place, as the kit is: a seam of the scan's uv is no rim)
+    canon, w = np.unique(pos.astype(np.float32), axis=0, return_inverse=True)
+    pos, tri = canon.astype(np.float64), w.reshape(-1)[tri]
+    tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+    loops = rim_loops(tri)
+    if not loops:
+        return None
+    lo, hi = pos.min(0), pos.max(0)
+    size = float(np.linalg.norm(hi - lo))
+    big = max(loops, key=lambda l: float(np.linalg.norm(pos[l].max(0) - pos[l].min(0))))
+    if float(np.linalg.norm(pos[big].max(0) - pos[big].min(0))) < ROOT_SPAN * size:
+        return None
+    fa = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    fn = fa.sum(0)
+    if float(np.linalg.norm(fn)) < 0.05 * float(np.linalg.norm(fa, axis=1).sum()):
+        return None                                          # (it faces every way: a scan closed but for a tear)
+    d = fn / float(np.linalg.norm(fn))
+    ground = bool(d[1] > 0.93)
+    if ground:
+        d = np.array([0.0, 1.0, 0.0])
+    e1, e2 = frame_of(d)
+    q = np.column_stack([pos[big] @ e1, pos[big] @ e2])
+    if crossings(q):
+        q, _ = untangle(q)
+    qlo, qhi = q.min(0), q.max(0)
+    g = np.stack(np.meshgrid(np.linspace(qlo[0], qhi[0], 48), np.linspace(qlo[1], qhi[1], 48)), -1).reshape(-1, 2)
+    dist, inside = boundary_distance(g, q)
+    r_in = float(dist[inside].max()) if inside.any() else 0.25 * float(np.min(qhi - qlo))
+    k = ROOT['ground' if ground else 'wall']
+    height = float(hi[1] - lo[1])
+    band = k['band'] * r_in
+    depth = min(k['depth'] * height, 2.2 * r_in) if not ground else min(max(k['depth'] * height, 0.12 * r_in), 1.3 * r_in)
+    t_all = pos @ d
+    relief = max(float(np.percentile(t_all, 98) - np.percentile(t_all[big], 50)), 0.05 * size)   # how far the scan stands out of its rim
+    return {'d': d, 'e1': e1, 'e2': e2, 'rim': q, 'rim_t': pos[big] @ d, 'centre': q.mean(0), 'ground': ground, 'band': band, 'depth': depth,
+            'inward': k['inward'] * band, 'skirt': k['skirt'] * height, 'lo': float(lo[1]), 'height': height, 'seed': int(seed), 'r_in': r_in,
+            'relief': relief}
+
+
+def root_bend(pos, plan):
+    """The points of a level (its scan's and its closure's alike) with the model's roots: (new points, how far along the
+    bend each is, 0 untouched .. 1 the rim). A point's share follows its place across the side the scan faces (how near
+    the outline), and falls off with how far it stands out in front of the rim there: a bulge that overhangs the rim
+    keeps its place (an overhang stays an overhang), and what lies lower moves further, so nothing is folded."""
+    d, e1, e2, rim, rim_t = plan['d'], plan['e1'], plan['e2'], plan['rim'], plan['rim_t']
+    # (the kit welds a level's corners by their place as 32-bit numbers: copies of one corner must go in identical, so
+    #  that they come out identical)
+    pos = pos.astype(np.float32).astype(np.float64)
+    q = np.column_stack([pos @ e1, pos @ e2])
+    a, b = rim, np.roll(rim, -1, axis=0)
+    ta = rim_t
+    ab = b - a
+    dist, t_rim = np.empty(len(q)), np.empty(len(q))
+    inside = np.empty(len(q), bool)
+    soft = (0.15 * plan['band']) ** 2
+    for i0 in range(0, len(q), 2048):                       # (in pieces: points x rim edges)
+        P = q[i0:i0 + 2048]
+        ap = P[:, None, :] - a[None]
+        t = np.clip((ap * ab[None]).sum(2) / np.maximum((ab * ab).sum(1), 1e-18)[None], 0, 1)
+        dd = np.linalg.norm(ap - t[..., None] * ab[None], axis=2)
+        dist[i0:i0 + 2048] = dd.min(1)
+        # where the rim stands along d near this place: every rim point's own, weighted by nearness (a smooth field:
+        # the nearest point alone would jump wherever two stretches of the rim are as near, and tear the bend there)
+        wgt = 1.0 / ((ap * ap).sum(2) + soft) ** 2
+        t_rim[i0:i0 + 2048] = (wgt * ta[None]).sum(1) / wgt.sum(1)
+        y, x = P[:, 1:2], P[:, 0:1]
+        cond = (a[None, :, 1] > y) != (b[None, :, 1] > y)
+        xc = a[None, :, 0] + (y - a[None, :, 1]) * (b[None, :, 0] - a[None, :, 0]) / np.where(np.abs(ab[None, :, 1]) < 1e-18, 1e-18, ab[None, :, 1])
+        inside[i0:i0 + 2048] = (cond & (x < xc)).sum(1) % 2 == 1
+    dist = np.where(inside, dist, 0.0)                       # (what overhangs the outline: as near it as the rim itself)
+    u = np.clip(1.0 - dist / max(plan['band'], 1e-9), 0.0, 1.0)
+    # how far the point stands out in front of the rim (along d), against the model's own relief
+    out_t = ((pos @ d) - t_rim) / max(plan['relief'], 1e-9)
+    g = 1.0 - np.clip((out_t - 0.12) / 0.5, 0.0, 1.0) ** 2 * (3 - 2 * np.clip((out_t - 0.12) / 0.5, 0.0, 1.0))
+    f = u * u * g                                            # (no crease where the band begins)
+    toward = plan['centre'][None] - q
+    toward = toward / np.maximum(np.linalg.norm(toward, axis=1, keepdims=True), 1e-9)
+    # the depth wanders with the place across the side (the same for the scan and the closure behind it)
+    n2 = np.column_stack([q / max(0.9 * plan['r_in'], 1e-6), np.zeros(len(q))])
+    wander = 1.0 + ROOT_NOISE * (0.65 * value_noise(n2 * 2.3, plan['seed'] + 71) + 0.35 * value_noise(n2 * 5.9, plan['seed'] + 72))
+    back = plan['depth'] * f * wander
+    out = pos - d[None] * back[:, None] + (toward[:, 0:1] * e1[None] + toward[:, 1:2] * e2[None]) * (plan['inward'] * f)[:, None]
+    if plan['skirt'] > 0:
+        # a wall's foot goes down as well as back: the lower third of its rim
+        t = np.clip((pos[:, 1] - plan['lo']) / max(0.36 * plan['height'], 1e-9), 0.0, 1.0)
+        out[:, 1] -= plan['skirt'] * f * wander * (1.0 - t * t * (3 - 2 * t))
+    return out, np.sqrt(f)
+
+
+def bent_normals(pos, tri, nrm, u):
+    """The level's normals where its points were bent (u > 0): its faces' own, area-weighted, over points welded by place
+    (a seam of the scan's uv is no crease); the rest as they were."""
+    if not len(tri):
+        return nrm
+    key = np.round(pos * 2e4).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    fn = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    acc = np.zeros((int(inv.max()) + 1, 3))
+    for k in range(3):
+        np.add.at(acc, inv[tri[:, k]], fn)
+    n = acc[inv]
+    n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-30)
+    used = np.zeros(len(pos), bool)
+    used[np.unique(tri)] = True
+    w = np.clip(u * 4.0, 0.0, 1.0)[:, None] * used[:, None]
+    out = nrm * (1 - w) + n * w
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-30)
+
+
 # ------------------------------------------------------------------------------------------------ bakes
 def new_image(name, size, fill):
     img = bpy.data.images.new(name, size, size, alpha=True, float_buffer=True)
@@ -1819,7 +1951,7 @@ def assemble(P):
             cells.append({'index': k, 'source': src['id'], 'models': c['models'], 'g': g})
             for name in c['models']:
                 model_cell[name] = k
-    fixes, unclosed = {}, []
+    fixes, unclosed, roots = {}, [], {}
     for src in SOURCES:
         z = data[src['id']]
         for name in [n for n in src['names'] if n]:
@@ -1841,6 +1973,18 @@ def assemble(P):
             lo, hi = p0.min(0), p0.max(0)
             h = float(hi[1] - lo[1])
             origin = np.array([(lo[0] + hi[0]) / 2, lo[1] + SINK * h, (lo[2] + hi[2]) / 2])
+            # the roots (see "the roots"): the finest level's plan bends every level, its closure with it
+            rplan = root_plan(p0, raw[0][3][~raw[0][4]], len(nodes) + 1) if src['cls'] != 'stone' and not NO_ROOTS else None
+            if rplan is not None:
+                bent = []
+                for pos, nrm, uv0, tri, cap in raw:
+                    pos2, u = root_bend(pos, rplan)
+                    nrm2 = bent_normals(pos2, tri[~cap], nrm, u)
+                    nrm2 = bent_normals(pos2, tri[cap], nrm2, u)
+                    bent.append((pos2, nrm2, uv0, tri, cap))
+                raw = bent
+                roots[name] = {'kind': 'ground' if rplan['ground'] else 'wall', 'band': round(rplan['band'], 3), 'depth': round(rplan['depth'], 3),
+                               'skirt': round(rplan['skirt'], 3), 'below': round(float(lo[1] - raw[0][0][:, 1].min()), 3)}
             tris, dropped, split, sealed = [], [], [], []
             for level, (pos, nrm, uv0, tri, cap) in enumerate(raw):
                 pos = pos - origin
@@ -1870,7 +2014,8 @@ def assemble(P):
             table[name] = {'source': src['id'], 'class': src['cls'], 'cell': model_cell[name], 'ownColour': src['own'],
                            'height': round(h, 3), 'width': round(float(hi[0] - lo[0]), 3), 'depth': round(float(hi[2] - lo[2]), 3),
                            'footRadius': round(reach, 3), 'collider': round(min(reach, footprint(pos0, tri0, reach)), 3), 'tris': tris,
-                           'capTris': caps, 'origin': [round(float(v), 3) for v in origin]}
+                           'capTris': caps, 'origin': [round(float(v), 3) for v in origin],
+                           **({'roots': roots[name]} if name in roots else {})}
             fixes[name] = {'thinDropped': dropped, 'foldCornersSplit': split, 'sealed': sealed}
             for level, n in enumerate(tris):
                 assert n <= BUDGET[src['cls']][level], f'{name} lod{level}: {n} > {BUDGET[src["cls"]][level]}'

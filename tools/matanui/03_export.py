@@ -39,6 +39,8 @@ SPREAD = 2                           # samples a fluid's surface is carried past
 # under closed canopy: how much darker the ground is and how much of the sun it loses; and, seen from far away,
 # how much of the ground's colour is the crowns' own (step 6's canopy colour, which the game lays over the far view)
 CANOPY_DARK, CANOPY_SHADE, CANOPY_COVER = 0.3, 0.5, 0.85
+# the far view under the ground cover (step 6's masks): how much deeper thick green grass is, how much greener, how much darker ferns
+COVER_DEEP, COVER_HUE, FERN_DEEP = 0.10, 0.05, 0.12
 
 
 def built_tops(structures, every):
@@ -172,11 +174,14 @@ def main():
     fq.astype('<u2').tofile(f'{out}/fluidh.bin')
 
     # what stands on the island (step 6), if it has been placed: its canopy
-    props, canopy, canopy_rgb = None, np.zeros(S['shade'].shape), np.zeros(S['shade'].shape + (3,))
+    props, canopy, canopy_rgb, cover = None, np.zeros(S['shade'].shape), np.zeros(S['shade'].shape + (3,)), None
     if os.path.exists(f'{W.OUT}/props.json'):
         props = json.load(open(f'{W.OUT}/props.json'))
         npz = np.load(f'{W.OUT}/props.npz')
         canopy, canopy_rgb = npz['canopy'].astype(np.float64), npz['canopy_rgb'].astype(np.float64)
+        if 'cover' in npz.files:
+            cover = npz['cover']
+            cover.tofile(f'{out}/cover.bin')
 
     # region weights on a coarse grid, and what rides with them: the island's baked shade as the open sky gives it
     # (without the trees' own), and the canopy from above: its colour times its cover, and its cover
@@ -192,6 +197,18 @@ def main():
     # under the trees the ground is darker and less of the sun reaches it, whatever the hour; where the sun stands
     # decides the rest (the horizon, below)
     macro = S['macro'].astype(np.float64) * (1 - CANOPY_DARK * canopy)[..., None]
+    if cover is not None:
+        # the far view knows where the grass and the ferns grow (the geology overhaul: the cover masks): a little deeper and
+        # greener in thick green grass, paler and warmer in dry grass, darker under ferns - so from Mount Ihu a meadow's
+        # drifts and clearings show where a walker finds them, and the tufts, which take this colour at their feet, stand
+        # on ground of their own colour
+        k = W.NX // cover.shape[2]
+        up = lambda a: np.pad(np.repeat(np.repeat(a.astype(np.float64) / 255.0, k, 0), k, 1), ((0, W.NZ - a.shape[0] * k), (0, W.NX - a.shape[1] * k)), mode='edge')
+        grass, dry, fern = (ndi.gaussian_filter(up(c), 1.0) for c in cover)
+        green, straw = grass * (1 - dry), grass * dry
+        macro *= (1 - COVER_DEEP * green - FERN_DEEP * fern)[..., None]
+        macro *= np.dstack([1 - COVER_HUE * green + 0.05 * straw, 1 + 0.03 * straw, 1 - 1.3 * COVER_HUE * green - 0.04 * straw])
+        macro = np.clip(macro, 0, 255)
     shade = 255.0 * (1 - CANOPY_SHADE * canopy)
     rgba = np.dstack([np.round(macro), np.round(shade)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(f'{out}/surface.png', optimize=True)
@@ -247,13 +264,15 @@ def main():
                 'bearings': [round(b, 4) for b in sky_bearings()], 'maxDeg': SKY_MAX_DEG},
         'chart': chart,
         # `tile`: metres one repeat of its texture covers; `med`: [channel, amount] of the sheet's medium detail
-        'materials': [{'id': i, 'name': n, 'color': list(c), 'tile': round(TEX.tile_m(n), 3), 'med': TEX.medium_of(n)} for i, n, c in mats],
+        'materials': [{'id': i, 'name': n, 'color': list(c), 'tile': round(TEX.tile_m(n), 3), 'med': TEX.medium_of(n), **({'grain': TEX.grain_of(n)} if TEX.grain_of(n) else {})} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},
         'landmarks': [landmark(m) for m in L.LANDMARKS],
         'sites': {k: site(k, v) for k, v in L.SITES.items()},
         'routes': placed['routes'],
         'crossings': placed['crossings'],
         **({'props': props} if props else {}),
+        # the ground cover's masks (cover.bin; step 6): `cell` metres a sample, the channels one after the other
+        **({'cover': {'nx': int(cover.shape[2]), 'nz': int(cover.shape[1]), 'cell': W.CELL * (W.NX // cover.shape[2]), 'channels': ['grass', 'dry', 'fern']}} if cover is not None else {}),
         **({'structures': structures} if structures else {}),
         'beaches': [{'id': b['id'], 'at': wpt(b['at']), 'r': r1(W.mu(b['r_mu']))} for b in L.BEACHES],
         'lakes': {k: {'name': v['name'], 'level': v['level']} for k, v in L.LAKES.items()},

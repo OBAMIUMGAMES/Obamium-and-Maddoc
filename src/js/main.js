@@ -69,7 +69,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
-import { loadWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures } from './world/loader.js';
+import { loadWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture } from './world/loader.js';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
@@ -1587,11 +1587,12 @@ function loadMataNui(step = () => {}) {
     const data = decodeWorld(d.meta, d.files);
     // (a phone with little memory or a small largest texture gets the rock sheets at half size)
     const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
-    const [surface, layers, flora, rock] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
-      d.flora ? floraTextures(d.flora, aniso) : null, d.rock ? rockTextures(d.rock, aniso, smallGpu) : null]);
+    const [surface, layers, flora, rock, coverAtlas] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
+      d.flora ? floraTextures(d.flora, aniso) : null, d.rock ? rockTextures(d.rock, aniso, smallGpu) : null, d.cover ? coverTexture(d.cover.atlas, aniso) : null]);
+    const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, storage: journeyStore() });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, cover, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
@@ -2135,9 +2136,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (window.__game && window.__game.manual) return; // a test harness is stepping the game
   perf.tick(now);
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
   const inp = input.poll();
   if (G.mode === 'title' || G.mode === 'loading') { input.consume(); return; } // the opaque main menu (or loading screen) hides the 3D scene: skip it
+  if (G.map && G.map.frameTime) G.map.frameTime(raw);                           // (the island's adaptive quality: the real frame time)
   stepMode(dt, inp);
   renderFrame();
   input.consume();

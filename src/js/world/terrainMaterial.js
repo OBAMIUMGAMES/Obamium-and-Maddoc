@@ -25,9 +25,20 @@
  * `anisotropy` samples at a slant (terrain config; lower it on a phone that struggles).
  *
  * What keeps the photographs from reading as tiles (`antiTile`, `look`):
- *  - from above, a slow noise (`antiTile.noise` m) splits the ground into patches of a few metres, each reading every
- *    material shifted, turned and scaled by its own numbers; where two patches meet the higher grain wins (only
- *    there are two readings taken);
+ *  - every reading of a material is made on a lattice of triangles a little smaller than its own repeat (`antiTile.mode`
+ *    'hex': the geology overhaul; Mikkelsen's hex tiling): each lattice point reads the photograph shifted by its own
+ *    random offset and turned by its own small angle, and inside a triangle the three readings meet along the grain
+ *    (the higher-standing one wins within a narrow band: no cross-fade blur, no loss of contrast). No stretch of
+ *    ground repeats its neighbour, so a scan keeps its own broad light and shade and is never evened flat to hide a
+ *    grid. The lattice is laid in world space in each material's own repeats: it is the same on both sides of a
+ *    terrain tile's edge, at every level of the quadtree. Gradients are given explicitly (textureGrad), so the mip
+ *    level is the ground's, not the jump of an offset. Materials whose pattern must stay whole are read plain
+ *    (`antiTile.plain`: the paving), those with a direction are shifted but not turned (`antiTile.straight`: strata,
+ *    wind ripples); steep faces, read from the side, are shifted along the face and never turned (strata lie level);
+ *  - ('patch', the 0.27 scheme, kept for comparison: a slow noise of `antiTile.noise` m splits the ground into patches
+ *    of a few metres, each reading every material shifted, turned and scaled by its own numbers);
+ *  - a material photographed from far above (an aerial scan of 15 m and more: island.json `grain`) is too coarse under
+ *    the viewer's feet: within `look.grain` m it takes the fine grain of a close-range material of its own kind;
  *  - with distance the textures are read more blurred (`look.blur`), and between `look.detail` metres their grain
  *    fades into the far-view colour: past that no texture is read at all, and nothing shimmers;
  *  - over everything, near and far alike, the land's slow variation of brightness and colour (`look.vary`: two
@@ -145,7 +156,7 @@ vec3 mnShares(vec3 h) {
   return w / (w.x + w.y + w.z);
 }
 
-#if MN_ANTI
+#if MN_ANTI == 1
 uniform vec4 uAnti;      // 1 / metres of the noise that picks a patch; patches (readings); their largest turn (rad); scale +-
 // patch i's reading from above: turned, scaled and shifted by its own (golden-ratio) numbers
 void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out vec2 g2) {
@@ -155,11 +166,71 @@ void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out 
   g1 = r * gx; g2 = r * gy;
 }
 #endif
-// one material seen from above: patch a's reading, or b's, and both where they meet (the higher grain winning)
-// (each at its own true size: the readings are in repeats of uTile, the material's texture repeats uMatK.y times in one)
+#if MN_ANTI == 2
+uniform vec4 uHex;       // the blend band between two readings (of a lattice triangle's shares); how far the higher grain pushes; m from the viewer where an aerial scan takes a close one's grain fully, and where none
+// each material: lattice triangles along one of its repeats (0: read plain), the tangent of its readings' largest turn,
+// the layer whose grain it takes near the viewer (-1: none), how much of it
+uniform vec4 uMatA[MN_LAYERS];
+float mnGrainK;          // how much of the close grain this fragment takes (0 past uHex.w)
+// one reading of a material on its lattice (hex tiling): three shifted, turned readings, the higher grain winning.
+// (One texture call in a loop, not three written out: the whole ground is then a handful of sampling sites, which is
+// what a phone's driver - and the software renderer the checks run in - has to compile.)
+vec4 mnHex(vec2 uv, vec2 g1, vec2 g2, float id, float cells, float turn) {
+  if (cells <= 0.0) return textureGrad(tLayers, vec3(uv, id), g1, g2);
+  vec2 q = uv * cells;
+  vec2 sk = vec2(q.x - 0.57735027 * q.y, 1.15470054 * q.y);     // the lattice, skewed square
+  vec2 b = floor(sk);
+  vec3 f = vec3(sk - b, 0.0);
+  f.z = 1.0 - f.x - f.y;
+  float s = step(0.0, -f.z), s2 = 2.0 * s - 1.0;
+  vec3 e = vec3(-f.z * s2, s - f.y * s2, s - f.x * s2);         // the three points' shares (they sum to 1)
+  vec4 c[3];
+  for (int i = 0; i < 3; i++) {
+    vec2 v = b + (i == 0 ? vec2(s) : (i == 1 ? vec2(s, 1.0 - s) : vec2(1.0 - s, s)));
+    vec2 o = mnHash2(v + id * 7.31);
+    // (a turn by its tangent: no sine, no cosine)
+    float t = (fract((o.x + o.y) * 5.37) - 0.5) * (2.0 * turn), n = inversesqrt(1.0 + t * t);
+    mat2 r = mat2(n, t * n, -t * n, n);
+    c[i] = textureGrad(tLayers, vec3(r * uv + o, id), r * g1, r * g2);
+  }
+  e += vec3(c[0].a, c[1].a, c[2].a) * uHex.y;
+  e = max(e - (max(e.x, max(e.y, e.z)) - uHex.x), 0.0);
+  return (c[0] * e.x + c[1] * e.y + c[2] * e.z) / (e.x + e.y + e.z);
+}
+#endif
+#if MN_ANTI == 2
+// one material as the slope shows it: from above on gentle ground, from the side on steep (across z, across x), each
+// reading on the material's lattice (at its own true size: the readings are in repeats of uTile, the material's texture
+// repeats uMatK.y times in one). From the side u runs along the face and v up: strata lie level, so those readings are
+// shifted, never turned.
+vec4 mnLayer(float id) {
+  float s = uMatK[int(id)].y;
+  vec4 a = uMatA[int(id)];
+  vec3 share = vec3(1.0 - mnSteep, mnSteep * (1.0 - mnSide), mnSteep * mnSide);
+  vec4 c = vec4(0.0);
+  for (int p = 0; p < 3; p++) {
+    if (share[p] < 0.001) continue;
+    vec2 uv = p == 0 ? mnUA : (p == 1 ? mnUZ : mnUX);
+    vec2 g1 = p == 0 ? mnGA1 : (p == 1 ? mnGZ1 : mnGX1), g2 = p == 0 ? mnGA2 : (p == 1 ? mnGZ2 : mnGX2);
+    c += mnHex(uv * s, g1 * s, g2 * s, id, a.x, p == 0 ? a.y : 0.0) * share[p];
+  }
+  if (a.z >= 0.0 && mnGrainK * share.x > 0.001) {
+    // an aerial scan under the viewer's feet: the fine grain of a close-range material, about its own mean
+    float sg = uMatK[int(a.z)].y;
+    vec4 g = textureGrad(tLayers, vec3(mnUA * sg, a.z), mnGA1 * sg, mnGA2 * sg);
+    float k = a.w * mnGrainK * share.x;
+    c.rgb *= mix(vec3(1.0), g.rgb / max(uMean[int(a.z)], vec3(0.004)), k);
+    c.a = mix(c.a, g.a, k * 0.7);
+  }
+  return c;
+}
+#else
+// one material seen from above (each at its own true size: the readings are in repeats of uTile, the material's
+// texture repeats uMatK.y times in one)
 vec4 mnTopOf(float id) {
   float s = uMatK[int(id)].y;
-#if MN_ANTI
+#if MN_ANTI == 1
+  // patch a's reading, or b's, and both where they meet (the higher grain winning)
   if (mnPick < 0.35) return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
   if (mnPick > 0.65) return textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
   vec4 a = textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
@@ -182,6 +253,7 @@ vec4 mnLayer(float id) {
   if (mnSteep > 0.999) return mnSideOf(id);
   return mix(mnTopOf(id), mnSideOf(id), mnSteep);
 }
+#endif
 
 vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
   vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
@@ -243,7 +315,7 @@ if (mnDetail > 0.001) {
   mnUZ = vec2(vWPos.x * uTile + mnWarp.x, vWPos.y * uTile + mnWarp.y * 0.5);
   mnGX1 = dFdx(vWPos.zy) * (uTile * mnBlur); mnGX2 = dFdy(vWPos.zy) * (uTile * mnBlur);
   mnGZ1 = dFdx(vWPos.xy) * (uTile * mnBlur); mnGZ2 = dFdy(vWPos.xy) * (uTile * mnBlur);
-#if MN_ANTI
+#if MN_ANTI == 1
   // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
   vec2 mnQ = vWPos.xz * uAnti.x;
   float mnK = (0.7 * mnValue(mnQ) + 0.3 * mnValue(mnQ * 2.3 + 17.3)) * uAnti.y;
@@ -254,21 +326,29 @@ if (mnDetail > 0.001) {
 #else
   mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
+#if MN_ANTI == 2
+  mnGrainK = 1.0 - smoothstep(uHex.z, uHex.w, mnDist);
+#endif
   // from above on gentle ground, from the side on steep (the turn between them about 45 degrees)
   mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
   mnSide = smoothstep(0.38, 0.62, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
-  vec4 mnTex = vec4(0.0);
+  // what this fragment reads: its three corners' materials (one, where they are the same) and the rock or two rocks
+  // its slope bares - one call of mnLayer in a loop (see mnHex: a handful of sampling sites in the whole program)
+  vec4 mnL[5];
+  vec3 mnIdsA = mnIds;
+  bool mnRock2 = mnShow > 0.001 && mnRockT > 0.001 && mnRockT < 0.999;
+  for (int i = 0; i < 5; i++) {
+    bool want = i == 0 ? mnShow < 0.999 : (i < 3 ? (mnShow < 0.999 && !mnOne) : (i == 3 ? mnShow > 0.001 : mnRock2));
+    if (!want) { mnL[i] = vec4(0.0); continue; }
+    mnL[i] = mnLayer(i < 3 ? mnIdsA[i] : (i == 3 ? (mnRockT < 0.999 ? mnRockId : mnRockB) : mnRockB));
+  }
+  vec4 mnTex = mnL[0];
   vec3 mnMeanN = mnMean;
-  if (mnShow < 0.999) {
-    vec4 c0 = mnLayer(mnIds.x);
-    mnTex = c0;
-    if (!mnOne) {
-      // across the triangle: each corner's material by its share, the higher-standing one pushing through
-      vec4 c1 = mnLayer(mnIds.y), c2 = mnLayer(mnIds.z);
-      vec3 wgt = mnShares(vec3(c0.a, c1.a, c2.a));
-      mnTex = c0 * wgt.x + c1 * wgt.y + c2 * wgt.z;
-      mnMeanN = uMean[int(mnIds.x)] * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
-    }
+  if (mnShow < 0.999 && !mnOne) {
+    // across the triangle: each corner's material by its share, the higher-standing one pushing through
+    vec3 wgt = mnShares(vec3(mnL[0].a, mnL[1].a, mnL[2].a));
+    mnTex = mnL[0] * wgt.x + mnL[1] * wgt.y + mnL[2] * wgt.z;
+    mnMeanN = uMean[int(mnIds.x)] * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
   }
   // the textures, bent to the far-view colour: its brightness, and its hue only a little (no outline along a border;
   // a pale neighbour does not bleach rock to chalk)
@@ -278,11 +358,8 @@ if (mnDetail > 0.001) {
     // the rock pushes through where it stands higher than the ground, the more the steeper: soft ground fills its cracks;
     // the edge noise (mnEdge) decides where its edges run, the grain only how they fray. (Weights: at a share of 0 or 1
     // the noise and the grain together cannot pass the edge, so nothing pops where a rock begins to be read or stops.)
-    vec4 mnR = mnLayer(mnRockT < 0.999 ? mnRockId : mnRockB);
-    if (mnRockT > 0.001 && mnRockT < 0.999) {
-      vec4 mnR2 = mnLayer(mnRockB);
-      mnR = mix(mnR, mnR2, smoothstep(-0.15, 0.15, (mnR2.a - mnR.a) * 0.5 - mnEdge * 0.5 + (mnRockT - 0.5) * 3.4));
-    }
+    vec4 mnR = mnL[3];
+    if (mnRock2) mnR = mix(mnR, mnL[4], smoothstep(-0.15, 0.15, (mnL[4].a - mnR.a) * 0.5 - mnEdge * 0.5 + (mnRockT - 0.5) * 3.4));
     float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
     mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
   }
@@ -343,7 +420,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 10;
+export const TERRAIN_SHADER_VERSION = 11;
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -434,6 +511,53 @@ export function materialKeys(materials, look, tileMeters) {
   });
 }
 
+/**
+ * How the ground's textures are kept from repeating (CONFIG.matanui.terrain.antiTile): 2 the lattice of shifted,
+ * turned readings (`mode` 'hex'), 1 the patches of 0.27 (`mode` 'patch', or a config without a mode), 0 one plain
+ * reading (absent). Pure.
+ * @param {{mode?:string}|null} [anti]
+ */
+export function antiTileMode(anti) {
+  if (!anti) return 0;
+  return anti.mode === 'hex' ? 2 : anti.mode === 'none' ? 0 : 1;
+}
+
+/**
+ * Each material's lattice as the shader reads it (uMatA, `mode` 'hex'): [lattice triangles along one repeat of its
+ * texture (1 / `size`; 0: read plain, `plain`), the tangent of its readings' largest turn (`turn` radians; 0 for a
+ * material with a direction, `straight`), the layer whose fine grain it takes near the viewer (island.json `grain`: a
+ * material's name; -1: none), how much of it (`grain`)]. Pure.
+ * @param {{name?:string, grain?:string}[]} materials island.json `materials`
+ * @param {{size?:number, turn?:number, plain?:number[], straight?:number[], grain?:number}} anti
+ * @returns {number[][]}
+ */
+export function materialLattice(materials, anti) {
+  const size = anti.size > 0 ? anti.size : 0.8, tan = Math.tan(Math.max(0, Math.min(1.2, anti.turn || 0)));
+  const plain = anti.plain || [], straight = anti.straight || [];
+  return materials.map((m, i) => {
+    const g = m && m.grain ? materials.findIndex((q) => q && q.name === m.grain) : -1;
+    return [plain.includes(i) ? 0 : 1 / size, straight.includes(i) ? 0 : tan, g >= 0 && g !== i ? g : -1, g >= 0 && g !== i ? anti.grain ?? 1 : 0];
+  });
+}
+
+/**
+ * One place on a material's lattice (the shader's mnHex, for tests and tools): the three lattice points round `u, v`
+ * (in the material's repeats) and their shares. The shares are continuous everywhere and sum to 1; on a triangle's
+ * edge the far point's share is 0, so both triangles that share the edge blend the same two readings. Pure.
+ * @param {number} u
+ * @param {number} v
+ * @param {number} cells lattice triangles along one repeat
+ * @returns {{points:number[][], shares:number[]}}
+ */
+export function latticeAt(u, v, cells) {
+  const qx = u * cells, qy = v * cells;
+  const sx = qx - 0.57735027 * qy, sy = 1.15470054 * qy;
+  const bx = Math.floor(sx), by = Math.floor(sy);
+  const fx = sx - bx, fy = sy - by, fz = 1 - fx - fy;
+  const s = -fz >= 0 ? 1 : 0, s2 = 2 * s - 1;
+  return { points: [[bx + s, by + s], [bx + s, by + 1 - s], [bx + 1 - s, by + s]], shares: [-fz * s2, s - fy * s2, s - fx * s2] };
+}
+
 /** The ground's look when the caller gives none: CONFIG.matanui.terrain.look (absent: none of it). */
 function configLook() {
   const t = CONFIG.matanui && CONFIG.matanui.terrain;
@@ -459,9 +583,9 @@ function configLook() {
  * @param {{texture:THREE.Texture, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}, cover:number, shade:number}} [o.canopy]
  *   the canopy from above on a coarse grid (colour x cover, cover), how much of the far view it takes and how much
  *   of the sun the ground under it was baked without
- * @param {{noise:number, levels?:number, turn:number, scale:number}} [o.antiTile] the patches every material is read
- *   in from above: metres of the noise that picks a place's patch, how many readings, the largest turn (radians) and
- *   the scale's +- of a reading; absent: one reading
+ * @param {{mode?:string, size?:number, turn?:number, band?:number, lift?:number, plain?:number[], straight?:number[], grain?:number, grainNear?:number[], noise?:number, levels?:number, scale?:number}} [o.antiTile]
+ *   how the textures are kept from repeating (CONFIG.matanui.terrain.antiTile; antiTileMode, materialLattice); absent:
+ *   one plain reading
  * @param {object} [o.look] the ground's look (CONFIG.matanui.terrain.look, its default): `detail` [m, m] where the
  *   grain fades, `blur`, `warp`, `steep` [rise over run, rise over run], `jitter`, `rockOf`, `strata`, `vary`, `knee`
  * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
@@ -504,8 +628,13 @@ export function createTerrainMaterial(o) {
     const md = look.medium;
     uniforms.uMed = { value: new THREE.Vector4(1 / md.metres, 1 / md.far, Math.cos(md.turn), Math.sin(md.turn)) };
   }
-  const anti = o.antiTile;
-  if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.turn || 0, anti.scale || 0) };
+  const anti = o.antiTile, antiMode = antiTileMode(anti);
+  if (antiMode === 1) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.turn || 0, anti.scale || 0) };
+  if (antiMode === 2) {
+    const near = anti.grainNear || [14, 45];
+    uniforms.uHex = { value: new THREE.Vector4(anti.band ?? 0.2, anti.lift ?? 0.3, near[0], near[1]) };
+    uniforms.uMatA = { value: materialLattice(o.materials || o.means.map(() => ({})), anti).map((k) => new THREE.Vector4(...k)) };
+  }
   const holes = o.holes || [];
   if (holes.length) {
     uniforms.uHole = { value: holes.map((q) => new THREE.Vector4(q.x, q.z, Math.cos(q.yaw || 0), Math.sin(q.yaw || 0))) };
@@ -518,12 +647,12 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti ? 1 : 0}\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${antiMode}\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${anti ? 1 : 0}-${medium}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${medium}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

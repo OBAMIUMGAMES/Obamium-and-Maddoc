@@ -70,7 +70,7 @@ test('the shader is assembled into three.js\'s Lambert shader: every hook found,
   const shader = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
   mat.onBeforeCompile(shader);
   for (const hook of ['#include <map_fragment>', '#include <normal_fragment_maps>']) assert.ok(!shader.fragmentShader.includes(hook), `${hook} replaced`);
-  for (const mark of ['mnLayer(mnIds.x)', 'reflectedLight.directDiffuse = mnSun * mnShade', 'normal = mnPerturb', 'uniform vec4 uMatK[MN_LAYERS]', 'mnBendOf(mnMacro, mnMeanN)']) assert.ok(shader.fragmentShader.includes(mark), `${mark} injected`);
+  for (const mark of ['mnL[i] = mnLayer(', 'reflectedLight.directDiffuse = mnSun * mnShade', 'normal = mnPerturb', 'uniform vec4 uMatK[MN_LAYERS]', 'mnBendOf(mnMacro, mnMeanN)']) assert.ok(shader.fragmentShader.includes(mark), `${mark} injected`);
   assert.ok(shader.vertexShader.includes('vBary = vec3('), 'the corners\' weights injected');
   // (no stray brace or bracket in what was injected: the whole program stays balanced)
   for (const [a, b] of [['{', '}'], ['(', ')'], ['[', ']']]) assert.equal(shader.fragmentShader.split(a).length, shader.fragmentShader.split(b).length, `${a} ${b} balanced`);

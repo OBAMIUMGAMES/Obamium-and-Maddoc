@@ -54,14 +54,14 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 # ------------------------------------------------------------------------------------------------------------
 # THE SHEET  (the game's loader is written against these numbers: change both or neither)
 #
-#   ground.webp   SHEET_W x SHEET_H = 4752 x 4224 px, opaque, lossy WebP: COLS x ROWS = 9 x 8 slots of PITCH px.
+#   ground.webp   SHEET_W x SHEET_H = 5280 x 4752 px, opaque, lossy WebP: COLS x ROWS = 10 x 9 slots of PITCH px.
 #     A slot holds one cell of SIZE px with GUTTER px of the cell's own wrapped picture around it: the codec's
 #     filters reach across slot borders, and without the gutter the next material bleeds into a cell's edge
 #     rows (a line at every repeat on the ground). The game reads only the inner SIZE x SIZE.
-#     slots 0..34    COLOUR of materials 0..34 (sRGB)         slot k: column k % COLS, row k // COLS
-#     slots 35..69   HEIGHT of materials 0..34 (R = G = B)    material m: slot HEIGHT_SLOT + m
-#     slot 70        MEDIUM detail, channels 0-2 (R, G, B: sRGB-encoded, so the GPU's sRGB decode gives them back)
-#     slot 71        MEDIUM detail, channel 3 (R = G = B: read as the layer's alpha, which is not decoded)
+#     slots 0..41    COLOUR of materials 0..41 (sRGB)         slot k: column k % COLS, row k // COLS
+#     slots 42..83   HEIGHT of materials 0..41 (R = G = B)    material m: slot HEIGHT_SLOT + m
+#     slot 84        MEDIUM detail, channels 0-2 (R, G, B: sRGB-encoded, so the GPU's sRGB decode gives them back)
+#     slot 85        MEDIUM detail, channel 3 (R = G = B: read as the layer's alpha, which is not decoded)
 #   The MEDIUM layer (the terrain overhaul; CONFIG.matanui.terrain.sheet.medium = 2): four greys of aerial scans,
 #   one repeat = MEDIUM_M metres, mean 0.5. The game multiplies the ground's brightness by them, by the channel and
 #   amount each material names (MEDIUM_OF: island.json `med`), near and far, so the 2-60 m forms of rock, grass,
@@ -74,8 +74,8 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 SIZE = 512                               # px per cell
 GUTTER = 8                               # px of wrapped picture around each cell
 PITCH = SIZE + 2 * GUTTER
-COLS = 9
-ROWS = 8
+COLS = 10
+ROWS = 9
 COLOUR_SLOT = 0                          # the colour cells are the first len(MATERIALS) slots
 HEIGHT_SLOT = len(MATERIALS)             # the height cells are the next len(MATERIALS) (CONFIG.matanui.terrain.sheet.count)
 SHEET_W, SHEET_H = COLS * PITCH, ROWS * PITCH
@@ -1467,36 +1467,39 @@ BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry,
 # 50th / 99th percentiles moved to `h`, so that every material stands against its neighbours as its drawn
 # predecessor did (stones above sand, tufts above earth); `h='drawn'` keeps the drawn material's own height (the
 # dunes' ripples, the snow's wind-cut layers) under the photograph's colour, and `drawn` mixes its colour in too.
-PHOTO_EVEN = 0.85                        # a scan's broad light and shade evened out harder than a drawing's: it repeats
+PHOTO_EVEN = 0.5                         # how much of a scan's broad light and shade is evened out. (0.85 until the geology
+                                         # overhaul: a scan read plain repeats, and its broad patches drew a grid. The game now reads
+                                         # every scan on a lattice of shifted, turned readings - terrainMaterial.js mnHex - so no two
+                                         # repeats lie alike and a scan keeps half of its own broad variation)
 PHOTO_CACHE = os.path.normpath(os.environ.get('ENVASSETS_CACHE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'envassets', 'cache')))
 PHOTO = {
     # (sand is even: its scan's broad light and shade is all but taken out (`even`, over `even_m` m), or every 2 m
     # repeat shows as a square; the game's own tint and the medium detail give the beach its variation)
-    'sand_beach':    dict(src='polyhaven:sand_03', m=2.0, h=(0.17, 0.36, 0.56), soft=0.8, even=0.97, even_m=0.3),
-    'sand_dune':     dict(src='polyhaven:sand_03', m=6.0, n=3, h='drawn', chroma=0.8, soft=0.6, even=0.97, even_m=0.3),
+    'sand_beach':    dict(src='polyhaven:sand_03', m=2.0, h=(0.17, 0.36, 0.56), soft=0.8, even=0.7, even_m=0.5),
+    'sand_dune':     dict(src='polyhaven:sand_03', m=6.0, n=3, h='drawn', chroma=0.8, soft=0.6, even=0.8, even_m=0.5),
     'sandstone':     dict(src='polyhaven:sandstone_cracks', m=2.0, h=(0.27, 0.55, 0.89)),
     'earth_dry':     dict(src='polyhaven:dirt_floor', m=2.07, h=(0.20, 0.50, 0.73)),
-    'grass':         dict(src='polyhaven:leafy_grass', m=2.0, h=(0.06, 0.63, 0.93)),
+    'grass':         dict(src='polyhaven:leafy_grass', m=2.0, h=(0.06, 0.63, 0.93), chroma=0.85),
     # (the jungle's floor: a green floor of grass, twigs and leaves; forest_leaves_02's orange autumn leaves read as autumn)
     'jungle_floor':  dict(src='polyhaven:forrest_ground_01', m=2.0, h=(0.05, 0.45, 0.98), chroma=0.8),
     'mud':           dict(src='polyhaven:mud_forest', m=2.35, h=(0.11, 0.23, 0.69)),
-    'basalt':        dict(src='polyhaven:dark_rock_02', m=3.0, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
-    # (ash is evened harder than the sands, over 0.1 m: burned_ground_01 keeps a light band across its repeat, and
-    # repeated every 1.5 m up Ta-Wahi's slopes it drew stripes, a herringbone where the game turns its readings.
-    # Its scan is 1 m across; it is laid at 1.5 m)
-    'ash':           dict(src='polyhaven:burned_ground_01', m=1.5, h=(0.09, 0.41, 0.68), even=0.97, even_m=0.1),
+    'basalt':        dict(src='polyhaven:dark_rock', m=2.42, h=(0.02, 0.56, 0.81), even=0.5, chroma=0.6),
+    # (ash at its scan's own 1 m. Read plain, burned_ground_01's light band drew stripes up Ta-Wahi's slopes and 0.28.1
+    # evened it nearly flat at 1.5 m; on the lattice no two repeats lie alike, and it keeps its burnt litter's light and dark)
+    'ash':           dict(src='polyhaven:burned_ground_01', m=1.0, h=(0.09, 0.41, 0.68), even=0.6, even_m=0.25),
     'lava_crust':    dict(src='polyhaven:rock_face_04', m=3.0, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
     # (the snow's own scan, not the drawn wind-cut layers: from a few metres their lips drew contour lines over the
     # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened.
-    # snow_02, the owner's candidate, has footprints: a repeat every 2 m shows them as a pattern)
-    'snow':          dict(src='ambientcg:Snow006', m=3.0, h=(0.34, 0.50, 0.64), light=1.5, soft=0.8),
+    # snow_02, the owner's choice for the near snow: its tracks and hollows repeated every 2 m read plain; on the lattice
+    # they fall where each lattice point's own shift and turn puts them)
+    'snow':          dict(src='polyhaven:snow_02', m=2.0, h=(0.34, 0.50, 0.64), light=0.9, soft=0.8),
     'ice':           dict(src='ambientcg:Ice004', m=6.0, h=(0.30, 0.50, 0.70), even=0.92, light=0.42, chroma=0.55, drawn=0.5),
     'rock_alpine':   dict(src='polyhaven:seaside_rock', m=3.0, h=(0.04, 0.62, 0.91), even=0.6),
     'rock_brown':    dict(src='polyhaven:rock_face_03', m=3.2, h=(0.11, 0.53, 0.82), even=0.6),
     'cliff_tan':     dict(src='polyhaven:rock_boulder_dry', m=2.7, h=(0.23, 0.61, 0.84), even=0.6),
     # (gravel: a natural stony trail; gravel_floor_02 was a raked garden path)
     'gravel':        dict(src='polyhaven:rocky_trail', m=2.0, h=(0.11, 0.36, 0.80)),
-    'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', m=1.87, h=(0.12, 0.30, 0.50), soft=0.6, even=0.92, even_m=0.4),
+    'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', m=1.87, h=(0.12, 0.30, 0.50), soft=0.6, even=0.7, even_m=0.5),
     'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, m=4.0, h=(0.10, 0.40, 0.85), chroma=0.8),
     'forest_soil':   dict(src='polyhaven:forest_ground_06', m=2.11, h=(0.08, 0.40, 0.80)),
     'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', m=1.3, h=(0.10, 0.30, 0.72)),
@@ -1515,9 +1518,19 @@ PHOTO = {
     'sediment':      dict(src='polyhaven:gravel_ground_01', m=3.0, h=(0.12, 0.40, 0.78)),
     'mossy_outcrop': dict(src='polyhaven:mossy_rock', m=3.0, h=(0.11, 0.55, 0.84), even=0.6),
     # the terrain overhaul's grounds (02_surface.py MATERIALS 32-34)
-    'scree':         dict(src='polyhaven:rock_ground_02', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.35),
+    'scree':         dict(src='polyhaven:rocks_ground_06', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.3),
     'alpine_soil':   dict(src='polyhaven:sparse_grass', m=2.0, h=(0.08, 0.45, 0.85), chroma=0.8),
-    'sand_dark':     dict(src='polyhaven:sand_02', m=2.14, h=(0.17, 0.36, 0.56), soft=0.8, even=0.97, even_m=0.3),
+    'sand_dark':     dict(src='polyhaven:sand_02', m=2.14, h=(0.17, 0.36, 0.56), soft=0.8, even=0.7, even_m=0.5),
+    # the geology overhaul's grounds (35-41; design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md, "Ground materials"): each at its
+    # scan's own size. The two aerial scans (15 m across a cell: 3 cm a texel) keep their own broad forms - that is what
+    # they are for - and take a close-range scan's grain under the viewer's feet (GRAIN below)
+    'grass_ground':  dict(src='polyhaven:grass_ground', m=2.51, h=(0.08, 0.50, 0.90), chroma=0.9),
+    'grass_sparse':  dict(src='polyhaven:sparse_grass', m=2.0, h=(0.08, 0.45, 0.85), chroma=0.85),
+    'soil_trail':    dict(src='polyhaven:rocky_trail_02', m=2.0, h=(0.12, 0.40, 0.80)),
+    'grass_rock':    dict(src='polyhaven:aerial_grass_rock', m=15.0, h=(0.10, 0.45, 0.90), chroma=0.7, even=0.2, even_m=6.0),
+    'gray_rocks':    dict(src='polyhaven:gray_rocks', m=1.8, h=(0.10, 0.45, 0.92), chroma=0.6),
+    'sand_coast':    dict(src='polyhaven:coast_sand_02', m=15.0, h=(0.17, 0.40, 0.62), even=0.2, even_m=6.0),
+    'forest_leaves': dict(src='polyhaven:forest_leaves_02', m=3.0, h=(0.06, 0.45, 0.95), chroma=0.85),
 }
 
 
@@ -1539,6 +1552,16 @@ MEDIUM = [
     ('sand', 'drawn:sand', 0.0),                       # drawn: the sand scans are 15-30 m, and 2-4 copies in 60 m show
     ('snow', 'polyhaven:snow_field_aerial', 80.0),     # a snowfield, drifts and rock showing through
 ]
+# an aerial scan's close-range grain (island.json `grain`; terrainMaterial.js materialLattice): the material whose fine
+# detail it takes near the viewer
+GRAIN = {'grass_rock': 'grass_ground', 'sand_coast': 'sand_beach'}
+
+
+def grain_of(name):
+    """The material whose grain `name` takes under the viewer's feet (None: its own)."""
+    return GRAIN.get(name)
+
+
 MEDIUM_OF = {
     'sand_beach': ('sand', 0.45), 'sand_dune': ('sand', 0.5), 'sand_wet': ('sand', 0.35), 'sand_dark': ('sand', 0.45),
     'sandstone': ('rock', 0.45), 'desert_gravel': ('sand', 0.4), 'canyon_strata': ('rock', 0.3),
@@ -1551,6 +1574,8 @@ MEDIUM_OF = {
     'rock_alpine': ('rock', 0.6), 'rock_brown': ('rock', 0.55), 'cliff_tan': ('rock', 0.55), 'gravel': ('rock', 0.4),
     'shore_rocks': ('rock', 0.4), 'cave_rock': ('rock', 0.5), 'sediment': ('rock', 0.45),
     'mossy_outcrop': ('rock', 0.5), 'scree': ('rock', 0.55),
+    'grass_ground': ('green', 0.55), 'grass_sparse': ('green', 0.5), 'soil_trail': ('green', 0.35), 'grass_rock': ('rock', 0.3),
+    'gray_rocks': ('rock', 0.45), 'sand_coast': ('sand', 0.3), 'forest_leaves': ('green', 0.4),
 }
 
 

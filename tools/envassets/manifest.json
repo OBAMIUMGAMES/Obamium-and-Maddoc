@@ -4972,6 +4972,211 @@
    ],
    "sourceBytes": 3719594,
    "status": "downloaded"
+  },
+  "grass_medium_01": {
+   "source": "polyhaven",
+   "kind": "model",
+   "id": "grass_medium_01",
+   "requested": "grass_medium_01",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/grass_medium_01",
+   "api": "https://api.polyhaven.com/files/grass_medium_01",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rico Cilliers",
+    "Rob Tuytel"
+   ],
+   "role": "grass",
+   "regions": [
+    "ga",
+    "le",
+    "kini",
+    "ko",
+    "po"
+   ],
+   "files": [
+    {
+     "path": "grass_medium_01_1k.gltf",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
+     "bytes": 27110
+    },
+    {
+     "path": "textures/grass_medium_01_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_nor_gl_1k.jpg",
+     "bytes": 956166
+    },
+    {
+     "path": "textures/grass_medium_01_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_diff_1k.jpg",
+     "bytes": 395673
+    },
+    {
+     "path": "textures/grass_medium_01_arm_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_arm_1k.jpg",
+     "bytes": 679518
+    },
+    {
+     "path": "grass_medium_01.bin",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
+     "bytes": 1006632
+    }
+   ],
+   "sourceBytes": 3065099,
+   "polycount": 1606633,
+   "dimensionsM": [
+    7.266,
+    1.259,
+    1.177
+   ],
+   "status": "downloaded"
+  },
+  "grass_medium_02": {
+   "source": "polyhaven",
+   "kind": "model",
+   "id": "grass_medium_02",
+   "requested": "grass_medium_02",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/grass_medium_02",
+   "api": "https://api.polyhaven.com/files/grass_medium_02",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "role": "grass",
+   "regions": [
+    "ga",
+    "le",
+    "kini",
+    "ko",
+    "po"
+   ],
+   "files": [
+    {
+     "path": "grass_medium_02_1k.gltf",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+     "bytes": 8864
+    },
+    {
+     "path": "textures/grass_medium_02_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_nor_gl_1k.jpg",
+     "bytes": 118146
+    },
+    {
+     "path": "textures/grass_medium_02_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+     "bytes": 161235
+    },
+    {
+     "path": "textures/grass_medium_02_arm_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_arm_1k.jpg",
+     "bytes": 241181
+    },
+    {
+     "path": "grass_medium_02.bin",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
+     "bytes": 272048
+    }
+   ],
+   "sourceBytes": 801474,
+   "polycount": 1043926,
+   "dimensionsM": [
+    3.58,
+    1.407,
+    1.448
+   ],
+   "status": "downloaded"
+  },
+  "rocky_trail_02": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rocky_trail_02",
+   "requested": "rocky_trail_02",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rocky_trail_02",
+   "api": "https://api.polyhaven.com/files/rocky_trail_02",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "role": "geology overhaul: bare soil and trodden earth among grass (a 2 m scan)",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "rocky_trail_02_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail_02/rocky_trail_02_diff_1k.jpg",
+     "bytes": 869368
+    },
+    {
+     "path": "rocky_trail_02_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail_02/rocky_trail_02_disp_1k.jpg",
+     "bytes": 557612
+    },
+    {
+     "path": "rocky_trail_02_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail_02/rocky_trail_02_nor_gl_1k.jpg",
+     "bytes": 1400149
+    },
+    {
+     "path": "rocky_trail_02_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail_02/rocky_trail_02_rough_1k.jpg",
+     "bytes": 564545
+    },
+    {
+     "path": "rocky_trail_02_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail_02/rocky_trail_02_ao_1k.jpg",
+     "bytes": 1054552
+    }
+   ],
+   "sourceBytes": 4446226,
+   "status": "downloaded"
+  },
+  "coast_sand_02": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "coast_sand_02",
+   "requested": "coast_sand_02",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/coast_sand_02",
+   "api": "https://api.polyhaven.com/files/coast_sand_02",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "geology overhaul: beach and coast variation (a 15 m aerial scan)",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "coast_sand_02_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_02/coast_sand_02_diff_1k.jpg",
+     "bytes": 923953
+    },
+    {
+     "path": "coast_sand_02_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_02/coast_sand_02_disp_1k.jpg",
+     "bytes": 369570
+    },
+    {
+     "path": "coast_sand_02_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_02/coast_sand_02_nor_gl_1k.jpg",
+     "bytes": 1113299
+    },
+    {
+     "path": "coast_sand_02_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_02/coast_sand_02_rough_1k.jpg",
+     "bytes": 479959
+    },
+    {
+     "path": "coast_sand_02_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_02/coast_sand_02_ao_1k.jpg",
+     "bytes": 676375
+    }
+   ],
+   "sourceBytes": 3563156,
+   "status": "downloaded"
   }
  },
  "generated": "2026-12-10",

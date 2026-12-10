@@ -804,9 +804,16 @@ export const CONFIG = {
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row, `count` materials, then `medium` slots of the medium detail (0: none); `far`: metres from the viewer between which the ground under the trees gives way to the
     // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
-    // `antiTile`: seen from above, a noise of `noise` m splits the ground into patches, each reading every material
-    // shifted, turned up to `turn` radians and scaled up to +-`scale` (one of `levels` readings), the higher grain
-    // winning where two patches meet (terrainMaterial.js; null: one reading)
+    // `antiTile` (terrainMaterial.js; the geology overhaul): how the photographs are kept from repeating. `mode` 'hex':
+    // each material is read on a lattice of triangles `size` of its own repeat across; every lattice point shifts the
+    // photograph by its own random offset and turns it up to `turn` radians, and within a triangle the three readings
+    // meet along the grain: the higher-standing one wins inside a band of `band` (of a triangle's shares), pushed by
+    // `lift` x the grain's height. `plain`: materials read whole (16 the paving); `straight`: shifted but not turned
+    // (1 the dunes' wind ripples, 27 the canyon's strata). `grain`: how much of a close-range material's grain an
+    // aerial scan takes under the viewer's feet (island.json `grain`), in full to `grainNear[0]` m, none past
+    // `grainNear[1]`. Three readings a material where 0.27's patches took one or two (`mode` 'patch': a noise of
+    // `noise` m splits the ground into patches, each shifted, turned and scaled up to +-`scale`, one of `levels`
+    // readings; `mode` 'none' or null: one plain reading - the cheapest, for a phone that struggles)
     // `look` (terrainMaterial.js; production/env-overhaul/corrective/terrain.md): `detail`: m from the viewer between
     // which the textures' grain fades into the far-view colour (no texture is read past it), read `blur` x more
     // blurred per m past the first; `warp`: m the slow noise moves the textures on steep faces; `steep`: rise over run
@@ -821,7 +828,7 @@ export const CONFIG = {
     // aerial forms of 2-60 m laid over the ground near and far: one repeat `metres`, a second reading `far` x larger
     // turned `turn` radians, `amount` x each material's own (island.json `med`; 0: none)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 9, count: 35, gutter: 8, medium: 2 }, antiTile: { noise: 13, levels: 8, turn: 0.6, scale: 0.1 },
+      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'hex', size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45], noise: 13, levels: 8, scale: 0.1 },
       look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
         medium: { metres: 60, far: 3.7, turn: 0.9, amount: 1 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
@@ -829,8 +836,50 @@ export const CONFIG = {
         // (Po-Wahi), rock_brown 13 (Le-Wahi's soils), cave_rock 29 (Onu-Wahi), basalt 7 (Ta-Wahi), or its own (rock,
         // lava crust, paving, wet sand). No pale desert rock outside Po-Wahi (the terrain overhaul: Mount Ihu's flanks
         // showed cliff_tan where its grass and beach bared rock)
-        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 12, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7],
+        // 35-41 (the geology overhaul): Ga-Wahi's grasses, bare earth and grass over rock -> mossy_outcrop 31; grey cobbles
+        // and the upper beach -> rock_alpine 12; the jungle's leaf litter -> rock_brown 13
+        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 12, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7,
+          31, 31, 31, 31, 12, 12, 13],
         strata: { band: 4.5, amount: 0.15, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.14, colour: 0.22, warm: 0.05 }, knee: [0.42, 0.55] } },
+    // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
+    // round the camera, from the cover kit (tools/envassets/cover_kit.py) and the pipeline's cover masks (cover.bin:
+    // how thickly grass, dry grass and ferns grow, by biome, moisture, height, slope and water). `patch`: m a side of
+    // the squares it is made and culled in; `buildMs`: ms a frame spent making them; `keep`: a patch is let go this
+    // many times its reach away. `maxSlope` (rise over run) and `minHeight` (m above the sea): nothing grows past them.
+    // `fade`: m over which a tuft sinks into the ground before it goes; `grow`: how much wider the far tufts are drawn
+    // (fewer cover as much); `groundMix` [at its foot, far off]: how much of the ground's own colour a plant takes;
+    // `groundGain`: that colour's gain; `tone` [least, most] and `hue`: the plants' range of brightness and warmth;
+    // `cardMip`: how much a card's cut is raised per mip level of the atlas.
+    // `grass`: a lattice of `spacing` m (each point moved up to `jitter` of it), `planes` crossed cards a tuft; `keep`:
+    // [m from the camera, share of the tufts still drawn] - all of them near, thinning to none at the last distance
+    // (detailed grass to 26-40 m, the brief's first target; lower the distances on a phone that struggles); `width`:
+    // a tuft's size against its card's [least, most]; under `thin` of the mask the sparse cards; tall seeding grass
+    // in drifts of `drift` m over `seedShare` of the ground; `kinds`: the cards by use (cover.json); `on`: how much
+    // of the mask's grass each ground material lets grow (a material not named: none - sand, rock, snow, ash, paving).
+    // `fern`: a lattice of `spacing` m; `scale` [least, most] x fern_02's own size (0.5-1.0 m across; most are near
+    // the least: the size is drawn squared); `reach` [m]: its near mesh, its middle mesh, its card (detailed ferns to 22-52 m),
+    // crossing over in a dither `band` m wide; `most` meshes of a model at a level; only those the camera can face
+    // are meshes (its heading +-`wedge` degrees, and all within `always` m), picked again every `refresh` m.
+    // `wind`: m a top sways, its rate (rad/s), m of a gust's wave, m/s it travels.
+    // `scale`: the reach's own scale (1; a setting - the adaptive quality below scales it further).
+    cover: {
+      patch: 16, buildMs: 1.2, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
+      tone: [0.82, 1.12], hue: 0.1, cardMip: 0.3, scale: 1,
+      grass: { spacing: 0.62, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
+        kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
+        on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.4, forest_soil: 0.2, forest_leaves: 0.2, mud_leaves: 0.25, roots: 0.15, alpine_soil: 0.5, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
+      fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [22, 52, 84], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
+        on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25, alpine_soil: 0.2 } },
+      wind: { sway: 0.07, rate: 1.4, gust: 14, speed: 5 },
+    },
+    // THE ADAPTIVE QUALITY (groundCoverData.js adaptQuality; matanui.js; the geology overhaul's rendering budget): the
+    // island watches its real frame time, smoothed over `window` s. While that stays above `slow` ms (33.3: the 30 FPS
+    // floor) the quality falls by `down` a second, to no less than `min`; while it stays under `fast` ms (18.5: 60 FPS
+    // with a little room over its 16.67 ms) it returns by `up` a second; between the two it holds. What it scales are
+    // distances inside shaders, so nothing pops and nothing is rebuilt: the ground cover's reach (x quality) and the
+    // distance to which the ground's textures keep their grain (x `detail` at the lowest quality, 1 at full). A single
+    // long frame changes nothing. null: fixed at full.
+    quality: { window: 2.5, slow: 33.3, fast: 18.5, down: 0.06, up: 0.03, min: 0.55, detail: 0.7 },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
@@ -849,7 +898,8 @@ export const CONFIG = {
     // ground material id (tools/matanui/02_surface.py MATERIALS) -> how an impact on it looks (CONFIG.surfaces)
     surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone', 'stone',
       'sand', 'stone', 'earth', 'mud', 'earth', 'grass', 'snow', 'stone', 'stone', 'ash', 'stone', 'earth', 'stone', 'earth', 'stone',
-      'stone', 'earth', 'sand'],
+      'stone', 'earth', 'sand',
+      'grass', 'grass', 'earth', 'grass', 'stone', 'sand', 'earth'],      // (35-41: the geology overhaul's grounds)
     env: { top: [0.34, 0.54, 0.86], horizon: [0.84, 0.9, 0.95], ground: [0.46, 0.43, 0.36], deep: [0.2, 0.2, 0.18], sun: [-0.67, 0.67, 0.31] },
     // the air (src/js/world/atmosphere.js). Per region: the sky's zenith and horizon (the haze has the horizon's
     // colour), the haze's density per m (exponential squared), the sun [colour, intensity], the ambient light

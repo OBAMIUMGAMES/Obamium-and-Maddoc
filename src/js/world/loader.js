@@ -81,6 +81,22 @@ export async function rockTextures(r, maxAnisotropy = 1, small = false) {
   return { colour, relief, sheet: r.sheet };
 }
 
+/**
+ * The ground cover's atlas (tools/envassets/cover_kit.py; groundCover.js): the grass cards, the ferns' cards and
+ * fronds (colour in sRGB, alpha the cut; its colour was bled into the clear texels when it was made). Mipmapped.
+ * @param {Uint8Array} bytes cover.webp
+ */
+export async function coverTexture(bytes, maxAnisotropy = 1) {
+  const t = new THREE.Texture(await bitmapOf(bytes, 'image/webp'));
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = Math.min(2, maxAnisotropy);
+  t.needsUpdate = true;
+  return t;
+}
+
 /** The island's tint (rgb, neutral at half) and baked sun visibility (a), one pixel per height sample; row 0 is the north. */
 export async function surfaceTexture(bytes) {
   const t = new THREE.Texture(await bitmapOf(bytes, 'image/png'));

@@ -62,6 +62,7 @@ ID = {name: i for i, name, _ in MATERIALS}
 #   The height is not stored: an instance stands on the ground under it.
 # ------------------------------------------------------------------------------------------------------------
 CELL_M = 64
+COVER_STEP = 2                       # height samples to a cell of the ground cover's masks, each way (cover.bin: 6 m)
 POS_STEP = 0.08                      # (uint16 x this: 5.2 km)
 SEED = 2001
 K, V = W.GROW, W.RISE                # the island's growth since its first build (world.py): lengths of geography, heights
@@ -330,7 +331,15 @@ STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_d
             'crust_cracked': 'basalt', 'scoria': 'basalt', 'canyon_strata': 'canyon_strata', 'desert_gravel': 'sandstone',
             'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop',
             # the terrain overhaul's grounds (32-34): Mount Ihu's scree and alpine soil, Ta-Wahi's dark beach
-            'scree': 'rock_alpine', 'alpine_soil': 'rock_alpine', 'sand_dark': 'basalt'}
+            'scree': 'rock_alpine', 'alpine_soil': 'rock_alpine', 'sand_dark': 'basalt',
+            # the geology overhaul's grounds (35-41): Ga-Wahi's grasses and bare earth (its region's stone, as grass),
+            # grey cobbles, the upper beach, the jungle's leaf litter
+            'grass_ground': None, 'grass_sparse': None, 'soil_trail': None, 'grass_rock': 'mossy_outcrop', 'gray_rocks': 'rock_alpine',
+            'sand_coast': None, 'forest_leaves': 'rock_brown'}
+# grounds of one kind (the geology overhaul split Ga-Wahi's grass, the jungle's floor, the beach and the banks into
+# several): what a rule says of the first holds for the others (`on` below)
+FAMILY = {'grass': ('grass_ground', 'grass_sparse', 'soil_trail', 'grass_rock'), 'jungle_floor': ('forest_leaves',), 'sand_beach': ('sand_coast',),
+          'gravel': ('gray_rocks',)}
 # a rock on ground without a stone of its own (grass, beach sand: None above) takes its region's: Ga-Wahi's is the
 # moss-grown outcrop inland and the grey rock on its shores (the tan cliff stone was Po-Wahi's colour on Ga-Wahi's
 # grass: the terrain overhaul, "no beige rock on Mount Ihu"); and on Mount Ihu's own mass every rock is its grey
@@ -373,7 +382,7 @@ def main():
     route_d, pad = T['route_d'].astype(np.float64), T['pad'].astype(np.float64)
     gx, gz = W.grid_xz()
 
-    on = lambda *names: np.isin(mat, [ID[n] for n in names])
+    on = lambda *names: np.isin(mat, [ID[n] for n in names] + [ID[f] for n in names for f in FAMILY.get(n, ())])
     # (stands and glades are a body's scale: as large on a larger island, only more of them)
     clump = lambda seed, wl, lo=0.38, hi=0.62: F.smoothstep(lo, hi, F.fbm(seed, wl, 3, grow=False) * 0.5 + 0.5)
     off_route = lambda m: F.smoothstep(m * 0.6, m * 1.4, route_d)
@@ -509,10 +518,7 @@ def main():
     #      moss - thickest in Le-Wahi's wood and round Kini-Nui, by Ga-Wahi's fresh water, never on every walkable
     #      metre: the clumps come and go with the ground, and the natural ways stay clear ----
     dens['bush'] = (7.0, (wood * 0.5 * clump(617, 38, 0.3, 0.65) + (kini * 0.4 + w['ga'] * wet * 0.25 + le * glade * 0.15) * floor) * (slope < 0.7) * corridor(2.8, (6.5, 10.5)) * free * (sd > 5))
-    dens['fern'] = (5.0, (wood * (0.45 + 0.4 * wet) * clump(618, 24, 0.25, 0.6) + (kini * 0.7 + w['ga'] * wet * 0.35) * floor) * (slope < 0.75) * corridor(2.2, (4.0, 7.0)) * free * (sd > 4))
     dens['broadleaf'] = (9.0, (wood * (0.12 + 0.3 * wet) + kini * floor * 0.3) * clump(624, 30, 0.35, 0.7) * (slope < 0.6) * corridor(2.2, (6.0, 9.5)) * free * (sd > 4))
-    meadow = on('grass') * (w['ga'] * 0.55 + w['le'] * 0.3 + w['ko'] * 0.15 + w['ta'] * 0.1) + le * floor * glade * 0.45
-    dens['grass'] = (6.0, meadow * clump(625, 20, 0.3, 0.65) * (slope < 0.6) * off_route(1.8) * free * (sd > 3))
     dens['moss'] = (9.0, (on('moss', 'roots', 'mossy_outcrop') * 0.6 * (w['le'] + w['ko'] * 0.3) + wood * 0.25 + kini * 0.4) * clump(626, 26, 0.3, 0.6) * (slope < 0.8) * off_route(2.0) * free)
 
     # ---- placing: the largest first; each keeps its own ground, from what was placed before it and within its layer ----
@@ -684,8 +690,8 @@ def main():
               ('bush', ['shrub_a', 'shrub_b', 'shrub_c'], (0, 1, 1.4), (3.0, 5), True),
               ('scrub', ['shrub_b', 'shrub_c', 'grass_c'], (0, 1, 1.5), (2.5, 4), False),
               ('broadleaf', ['broadleaf_a'], (0, 1, 1.2), (1.8, 4), True),
-              ('fern', ['fern_a', 'fern_b'], (0, 1, 1.3), (2.4, 7), True),
-              ('grass', ['grass_a', 'grass_b'], (0, 1, 1.3), (2.0, 7), False),
+              # (ferns and grass are no longer props: the ground cover lays them, a hundred times as many, from the
+              #  cover masks below - src/js/world/groundCover.js; the kit's fern_a/b and grass_a/b/c stay unused)
               ('moss', ['moss_a'], (0, 1, 1.0), (2.0, 3), True)]
     rows, counts = [], {}
     for name, models, (s_from, s_to, skew), cluster, one_model in LAYERS:
@@ -816,7 +822,63 @@ def main():
     canopy = np.clip(cover * 1.15, 0, 1)
     # the canopy's colour: the crowns' own, spread to where the cover thins out
     canopy_rgb = np.dstack([ndi.gaussian_filter(np.asarray(tint)[..., c].astype(np.float32), 1.6) for c in range(3)]) / np.maximum(cover, 1e-3)[..., None]
-    np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8))
+    # ---- THE GROUND COVER'S MASKS (the geology overhaul; src/js/world/groundCover.js draws from them): how thickly grass
+    #      grows, how much of it is dry, how thickly ferns grow - 0..1 per height sample, halved to COVER_STEP samples a
+    #      cell for the game (cover.bin). A plant stands where its own random number falls under the mask (times what
+    #      its ground material lets grow: CONFIG.matanui.cover `on`), so these are densities, never positions.
+    #      Grass by biome, moisture, height, slope and water: thick on Ga-Wahi's damp ground, thinner on its dry crests;
+    #      in Le-Wahi's glades and thinly under its canopy; dry tufts in Po-Wahi, on Onu-Wahi's surface and the alpine
+    #      ground under the snow; none on lava ground, in water, on the wet beach or what is built. Irregular clearings
+    #      at two scales break every meadow. Ferns: thick through Le-Wahi's wood (its ways kept clear) and round
+    #      Kini-Nui; in belts along shaded fresh water in the green regions (the Hura-Mafa, Lake Naho, the falls);
+    #      at Ga-Wahi's forest edges; here and there on the mountain's shaded foothills and by cave mouths; about tree
+    #      trunks and rocks more than between them. None in Ko-Wahi's snow, Po-Wahi, Ta-Wahi or the sea.
+    shade_s = 1 - S['shade'].astype(np.float64) / 255.0
+    hollow_c = np.clip((F.blur(h, 30) - h) / 8.0, 0, 1)
+    crest_c = np.clip((h - F.blur(h, 30)) / 6.0, 0, 1)
+    moist = np.clip(F.smoothstep(150, 10, d_water) * 0.7 + hollow_c * 0.5 + shade_s * 0.25 + canopy * 0.25, 0, 1)
+    gentle = 1 - F.smoothstep(0.45, 0.82, slope)
+    low = 1 - F.smoothstep(170 * V, 250 * V, h)
+    clearing = F.smoothstep(0.3, 0.46, F.fbm(661, 60, 3, grow=False) * 0.5 + 0.5) * (0.5 + 0.5 * clump(662, 11, 0.3, 0.62))
+    hot = w['ta'] * F.smoothstep(60, 20, d_lava)
+    g_region = (w['ga'] * (0.6 + 0.4 * moist) + le * glade * 0.9 + w['le'] * (1 - glade) * 0.32 * (1 - canopy * 0.6) + kini * 0.3
+                + w['ko'] * 0.5 + w['po'] * 0.22 * clump(663, 30, 0.45, 0.7) + w['onu'] * 0.3 + w['ta'] * 0.14 * (1 - hot))
+    cover_grass = np.clip(g_region * gentle * low * clearing * free * (sd > 2.5) * (d_water > 1.5) * ~T['water_mask'], 0, 1)
+    cover_dry = np.clip(w['po'] + w['onu'] * 0.85 + w['ta'] * 0.9 + w['ko'] * 0.6 + w['ga'] * (0.08 + 0.55 * crest_c + 0.35 * (clump(664, 70, 0.5, 0.75))) - moist * 0.5 * (w['ga'] + w['le']), 0, 1)
+    # tree trunks and rocks gather ferns round them
+    trunks = np.zeros((W.NZ, W.NX), np.float32)
+    big = np.array([MODELS[int(m)][2] in ('tree', 'rock') for m in P[:, 2]])
+    np.add.at(trunks, (np.clip(((P[big, 1] - W.Z0) / W.CELL).round().astype(int), 0, W.NZ - 1), np.clip(((P[big, 0] - W.X0) / W.CELL).round().astype(int), 0, W.NX - 1)), 1.0)
+    by_trunk = np.clip(ndi.gaussian_filter(trunks, 1.3) * 6.0, 0, 1)
+    green = np.clip(w['ga'] + w['le'] + kini, 0, 1)
+    bank = F.smoothstep(38, 5, d_water) * (0.45 + 0.55 * np.maximum(shade_s, canopy)) * green * clump(665, 10, 0.2, 0.55)
+    forest_edge = F.smoothstep(0.08, 0.28, canopy) * (1 - F.smoothstep(0.5, 0.85, canopy)) * w['ga'] * 0.5 * clump(666, 14, 0.3, 0.6)
+    foothill_f = (T['ihu'].astype(np.float64) > 8) * F.smoothstep(0.35, 0.7, shade_s) * (h > 15) * (h < 150 * V) * (1 - F.smoothstep(0.3, 0.6, w['ko'])) * 0.22 * clump(667, 18, 0.5, 0.75)
+    mouths = np.zeros(h.shape)
+    if os.path.exists(f'{W.OUT}/structures.json'):
+        for site in json.load(open(f'{W.OUT}/structures.json'))['sites']:
+            for q in site.get('holes', []):
+                mouths = np.maximum(mouths, F.smoothstep(26, 9, np.hypot(gx - q['x'], gz - q['z'])))
+    # (Naho Bay's shore under the falls and round to Ga-Koro: clusters, as by the river)
+    nf, nb = (next(m for m in L.LANDMARKS if m['id'] == k) for k in ('naho_falls', 'naho_bay'))
+    by_naho = np.maximum(F.smoothstep(170, 60, F.dist_point(*nf['at'])), F.smoothstep(330, 160, F.dist_point(*nb['at'])) * F.smoothstep(70, 12, np.maximum(sd, 0))) * w['ga'] * 0.55 * clump(671, 12, 0.3, 0.6)
+    f_wood = wood * (0.5 + 0.35 * wet) * clump(668, 17, 0.22, 0.58) * corridor(2.2, (4.0, 7.0)) + kini * 0.6 * floor * clump(669, 15, 0.25, 0.6) + by_naho
+    f_all = (f_wood + bank + forest_edge + foothill_f + mouths * 0.45 * (green + w['onu'] * 0.6) * clump(670, 8, 0.3, 0.6)) * (0.6 + 0.7 * by_trunk)
+    no_fern = np.clip(F.smoothstep(0.35, 0.6, w['ko']) + w['po'] * 1.4 + w['ta'] * 1.4, 0, 1)
+    cover_fern = np.clip(f_all * (1 - no_fern) * (slope < 0.8) * free * (sd > 4) * (d_water > 1.2) * ~T['water_mask'] * (d_lava > 40), 0, 1)
+
+    def halved(a):
+        a = a[:(a.shape[0] // COVER_STEP) * COVER_STEP, :(a.shape[1] // COVER_STEP) * COVER_STEP]
+        return a.reshape(a.shape[0] // COVER_STEP, COVER_STEP, a.shape[1] // COVER_STEP, COVER_STEP).mean((1, 3))
+    cover = np.clip(np.round(np.stack([halved(cover_grass), halved(cover_dry), halved(cover_fern)]) * 255), 0, 255).astype(np.uint8)
+    land_h = halved(land.astype(np.float64)) > 0.5
+    print(f"ground cover: grass over {100 * (cover[0][land_h] > 25).mean():.1f}% of the land (mean {cover[0][land_h].mean() / 255:.2f}), "
+          f"ferns over {100 * (cover[2][land_h] > 25).mean():.1f}% (mean {cover[2][land_h].mean() / 255:.3f})")
+    for r in L.REGION_ORDER:
+        rr = land_h & (halved(w[r]) > 0.6)
+        print(f"  {r}: grass {cover[0][rr].mean() / 255:.2f}, dry share {cover[1][rr].mean() / 255:.2f}, ferns {cover[2][rr].mean() / 255:.3f}")
+    Image.fromarray(np.dstack([cover[2], cover[0], cover[1]])).save(f'{W.OUT}/cover-preview.png')
+    np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8), cover=cover)
 
     # ---- the file ----
     cols, rws = int(np.ceil((W.X1 - W.X0) / CELL_M)), int(np.ceil((W.Z1 - W.Z0) / CELL_M))
