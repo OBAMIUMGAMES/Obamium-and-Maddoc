@@ -234,6 +234,7 @@ def main():
 
     from importlib import import_module
     mats = import_module('02_surface').MATERIALS
+    TEX = import_module('05_textures')               # (each material's texture size and medium detail: the sheet's own numbers)
     LF = L.LAKE_OF_FIRE
     meta = {
         'id': 'matanui', 'name': 'MATA NUI',
@@ -245,7 +246,8 @@ def main():
         'sky': {'nx': int(sky.shape[2]), 'nz': int(sky.shape[1]), 'x0': W.X0, 'z0': W.Z0, 'cell': W.CELL * SKY_EVERY,
                 'bearings': [round(b, 4) for b in sky_bearings()], 'maxDeg': SKY_MAX_DEG},
         'chart': chart,
-        'materials': [{'id': i, 'name': n, 'color': list(c)} for i, n, c in mats],
+        # `tile`: metres one repeat of its texture covers; `med`: [channel, amount] of the sheet's medium detail
+        'materials': [{'id': i, 'name': n, 'color': list(c), 'tile': round(TEX.tile_m(n), 3), 'med': TEX.medium_of(n)} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},
         'landmarks': [landmark(m) for m in L.LANDMARKS],
         'sites': {k: site(k, v) for k, v in L.SITES.items()},

@@ -55,8 +55,10 @@
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, moundGrid, farReach,
-  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength } from './propsData.js';
+  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength, levelSinks, detailKinds, detailLeast } from './propsData.js';
+import { drawnHeight, levelLattice } from './terrainTiles.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { CONFIG } from '../config.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
 
@@ -85,6 +87,22 @@ const FADE_DISCARD = /* glsl */`
   float mnN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (mnN >= vFade.x || mnN < vFade.y) discard;
 }`;
+/** The coarse levels a thing keeps a sink for (the terrain's four levels less the finest), and the merged rings' bytes for them: this many metres each, to within SINK_MOST either way. */
+const SINKS = 3, SINK_Q = 0.125, SINK_MOST = 127 * SINK_Q;
+/**
+ * The ground drawn under a thing (the terrain overhaul): the level the terrain draws over its foot (terrainTiles.js
+ * drawnLevels, one byte a finest tile's square) picks how far it is moved to stand on that level's ground - its sinks
+ * on the three coarse levels (propsData.js levelSinks; none on the finest, nor where no tiles say).
+ */
+const SINK_GLSL = /* glsl */`
+uniform sampler2D tLevel;
+uniform vec4 uLevelGrid;     // the squares' west and north edge, 1 / a square's size (m)
+float mnSink(vec2 foot, vec3 sink) {
+  ivec2 n = textureSize(tLevel, 0);
+  ivec2 q = clamp(ivec2(floor((foot - uLevelGrid.xy) * uLevelGrid.z)), ivec2(0), n - 1);
+  float lv = texelFetch(tLevel, q, 0).r * 255.0;
+  return lv < 0.5 ? sink.x : lv < 1.5 ? sink.y : lv < 2.5 ? sink.z : 0.0;
+}`;
 /**
  * The see-through (the corrective pass, spec section 7): a leaf or a card between the camera and the player, nearer
  * the line from the one to his chest (uSeeAt) than the outer radius, is dithered away - all of it within the inner
@@ -111,12 +129,14 @@ if (uSee.x > 0.5) {
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol;
-attribute vec4 aLook;        // per instance: the texture layer (stone, bark), the ground material under it, its shade
+attribute vec4 aLook;        // per instance: the texture layer (stone, bark), the ground material under it, its shade,
+                             // its sink on the 6 m level (an instance is never drawn as far as the coarser ones)
 attribute vec2 aFade;        // per instance: its level's inner and outer edge, m (inner < 0: none)
 uniform float uTime;
 varying vec2 vFade;
 ${FADE_T}
 ${FADE_GONE}
+${SINK_GLSL}
 varying vec4 vCol;
 varying vec4 vLook;
 varying vec3 vObj;
@@ -133,6 +153,7 @@ varying vec2 vCell;
 `;
 const VERT_MAIN = /* glsl */`
 vCol = aCol; vLook = aLook; vPUv = uv;
+transformed.y += mnSink(instanceMatrix[3].xz, vec3(aLook.w)) / length(instanceMatrix[1].xyz);   // (on the ground drawn under it)
 #if defined(MN_SCANBARK) || defined(MN_SCAN)
 vCell = aCell;
 #endif
@@ -165,7 +186,7 @@ uniform mediump sampler2DArray tLayers;
 uniform sampler2D tSurface;
 uniform vec4 uSurf;
 uniform vec2 uSurfHalf;
-uniform vec3 uMean[MN_LAYERS];
+uniform vec4 uMean[MN_LAYERS];   // each ground material's mean colour (linear); w: 1 / m of its texture's repeat (its true size)
 uniform float uTile, uCap, uSunComp, uFill, uThrough;
 ${HORIZON_GLSL}
 uniform vec2 uLeafHue, uCrown;
@@ -194,11 +215,11 @@ const FRAG_COLOR = /* glsl */`
 vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
 #if defined(MN_STONE)
   vec3 mnW = abs(normalize(vObjN)); mnW = mnW * mnW * mnW; mnW /= (mnW.x + mnW.y + mnW.z);
-  vec3 mnQ = vObj * uTile;
+  vec3 mnQ = vObj * (uTile * uMean[int(vLook.x + 0.5)].w);
   vec3 mnTex = texture(tLayers, vec3(mnQ.zy, vLook.x)).rgb * mnW.x + texture(tLayers, vec3(mnQ.xz, vLook.x)).rgb * mnW.y + texture(tLayers, vec3(mnQ.xy, vLook.x)).rgb * mnW.z;
-  vec3 mnC = mix(mnTex * mnOwn, uMean[int(vLook.y + 0.5)] * (0.7 + 0.3 * mnOwn.r), vCol.a * uCap);
+  vec3 mnC = mix(mnTex * mnOwn, uMean[int(vLook.y + 0.5)].rgb * (0.7 + 0.3 * mnOwn.r), vCol.a * uCap);
 #elif defined(MN_BARK)
-  vec3 mnGrain = texture(tLayers, vec3(vPUv.x * 2.0, vPUv.y, vLook.x)).rgb / max(uMean[int(vLook.x + 0.5)], vec3(0.01));
+  vec3 mnGrain = texture(tLayers, vec3(vPUv.x * 2.0, vPUv.y, vLook.x)).rgb / max(uMean[int(vLook.x + 0.5)].rgb, vec3(0.01));
   vec3 mnC = mnOwn * clamp(mnGrain, 0.45, 1.8);
 #elif defined(MN_LEAF)
   float mnHue = vLook.y / 15.0 - 0.5;                    // (each plant a little warmer or cooler than its kind)
@@ -232,12 +253,12 @@ vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
   vec3 mnScan = textureGrad(tRockC, mnRuv, mnRdx, mnRdy).rgb;
   vec3 mnCellMean = textureLod(tRockC, (mnCell + 0.5) / uRock.xy, uRock.w).rgb;
   vec3 mnW = abs(normalize(vObjN)); mnW = mnW * mnW * mnW; mnW /= (mnW.x + mnW.y + mnW.z);
-  vec3 mnQ = vObj * uTile;
+  vec3 mnQ = vObj * (uTile * uMean[int(vLook.x + 0.5)].w);
   vec3 mnTex = texture(tLayers, vec3(mnQ.zy, vLook.x)).rgb * mnW.x + texture(tLayers, vec3(mnQ.xz, vLook.x)).rgb * mnW.y + texture(tLayers, vec3(mnQ.xy, vLook.x)).rgb * mnW.z;
   const vec3 mnLum = vec3(0.2126, 0.7152, 0.0722);
   float mnL = clamp(dot(mnScan, mnLum) / max(dot(mnCellMean, mnLum), 0.02), 0.25, 2.2);
   vec3 mnC = mix(mnTex * mnL, mnScan, vCell.y) * mnOwn * (0.35 + 0.65 * mnRockN.z);
-  mnC = mix(mnC, uMean[int(vLook.y + 0.5)] * (0.7 + 0.3 * mnL), vCol.a * uCap);
+  mnC = mix(mnC, uMean[int(vLook.y + 0.5)].rgb * (0.7 + 0.3 * mnL), vCol.a * uCap);
 #else
   vec3 mnC = mnOwn;
 #endif
@@ -281,7 +302,11 @@ const FRAG_LIGHT = /* glsl */`
 }
 `;
 
-/** The material of one kind of kit part (shared uniforms: the ground's textures, the baked shadow, the wind). */
+/**
+ * The material of one kind of kit part (shared uniforms: the ground's textures, the baked shadow, the wind). An
+ * instance stands on the ground the terrain draws under its foot (mnSink; its sink on the 6 m level in aLook.w). Its
+ * shadow is not moved: the sun's map covers only the ground about the viewer, which is drawn at the finest.
+ */
 function propMaterial(kind, U, layerCount) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: kind === 'leaf' || kind === 'card' ? THREE.DoubleSide : THREE.FrontSide });
   mat.onBeforeCompile = (shader) => {
@@ -298,7 +323,7 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-9-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-11-${kind}-${layerCount}`;
   return mat;
 }
 
@@ -341,7 +366,8 @@ function propDepthMaterial(kind, U) {
  * horizon - the same sums as the instances' shader, so the rings follow the day as everything else does. Every
  * vertex also carries its thing's foot (`aThing.xy`: its offset from the vertex, quarter metres about 128) and the
  * ring's two edges for it (`aThing.zw`, in `unit` m): the whole thing fades in and out together, by the same rule as
- * the instances.
+ * the instances. And its sinks on the three coarse levels of the drawn ground (`aSink`, SINK_Q m a unit; propsData.js
+ * levelSinks): it stands on the level the terrain draws under its foot (mnSink).
  */
 function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: card ? THREE.DoubleSide : side });
@@ -353,6 +379,8 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aThing;
+        attribute vec4 aSink;
+        ${SINK_GLSL}
         uniform float uUnit, uSunComp, uFill, uThrough;
         uniform vec3 uLDir, uLSun, uLSky, uLGround;
         uniform vec2 uFarK;
@@ -361,6 +389,8 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         varying vec3 vLit;
         ${FADE_T}
         ${FADE_GONE}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.y += mnSink(transformed.xz + (aThing.xy - 128.0) * 0.25, aSink.xyz * ${SINK_Q.toFixed(4)});`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         {
           float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - uEye.xz);
@@ -384,7 +414,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-7-${side}-${card}-${gone}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-8-${side}-${card}-${gone}`;
   return mat;
 }
 
@@ -399,6 +429,13 @@ function openEdges(part) {
   let n = 0;
   for (const c of E.values()) if (c === 1) n++;
   return n;
+}
+
+/** One square of a level no sink is kept for: without the terrain's tiles, every thing stands on the finest ground. */
+function levelFallback() {
+  const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
+  t.needsUpdate = true;
+  return t;
 }
 
 /** One grey texel for each of the scanned rocks' sheets (a build without them still draws, plainly). */
@@ -427,6 +464,8 @@ const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4)
  * @param {import('./ground.js').Ground} o.ground heights; it is given the solid things as obstacles
  * @param {THREE.DataArrayTexture} o.layers the ground materials' textures
  * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
+ * @param {number[]} [o.tiles] metres one repeat of each one's texture covers (terrainMaterial.js materialTiles); a rock
+ *   reads its stone at that size times cfg.stoneScale (absent: every one CONFIG's terrain tileMeters)
  * @param {THREE.Texture} o.surface the island's far-view colour and the canopy's shade (surface.png)
  * @param {number[]} o.sun unit vector toward the light at first (update() is given it as it moves)
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js): the mountains' shadows, wherever the light is
@@ -447,7 +486,7 @@ export function createProps(o) {
   group.name = 'props';
   const F = cfg.fade;
   // the one schedule the instances and the rings share (propsData.js fadeEdges)
-  const rule = { fine: cfg.detail.fine, near: cfg.detail.near, mid: cfg.mid, far: cfg.far, reach: cfg.reach, plantReach: F.plantReach, unit: F.unit };
+  const rule = { fine: cfg.detail.fine, near: cfg.detail.near, kinds: detailKinds(cfg.detail), mid: cfg.mid, far: cfg.far, reach: cfg.reach, plantReach: F.plantReach, unit: F.unit };
   const band = F.band;
 
   const sky = o.horizon || horizonFallback();
@@ -470,13 +509,17 @@ export function createProps(o) {
     tLayers: { value: o.layers }, tSurface: { value: o.surface },
     uSurf: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uSurfHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
-    uMean: { value: o.means.map((c) => new THREE.Vector3(c[0], c[1], c[2])) },
-    uTile: { value: 1 / cfg.stoneTile }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uThrough: { value: cfg.through || 0 },
+    uMean: { value: o.means.map((c, i) => new THREE.Vector4(c[0], c[1], c[2], 1 / ((o.tiles && o.tiles[i]) || CONFIG.matanui.terrain.tileMeters))) },
+    uTile: { value: 1 / cfg.stoneScale }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uThrough: { value: cfg.through || 0 },
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
     uTime: { value: 0 }, uSway: { value: cfg.sway },
     uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) }, uEye: { value: new THREE.Vector3() },
     // the see-through (SEE_DISCARD): the point on him the camera keeps in view; (on, outer², 1 / (outer² - inner²))
     uSeeAt: { value: new THREE.Vector3() }, uSee: { value: seeUniform(cfg.see) },
+    // the level the terrain draws over each finest tile's square (terrainTiles.js): without the tiles, one square of a
+    // level no sink is kept for (every thing on the finest ground)
+    tLevel: { value: o.terrain ? o.terrain.levelTexture : levelFallback() },
+    uLevelGrid: { value: o.terrain ? o.terrain.levelGrid : new THREE.Vector4(0, 0, 0, 1) },
   };
   const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length)]));
   const depthMats = Object.fromEntries(KINDS.map((k) => [k, propDepthMaterial(k, U)]));
@@ -631,11 +674,27 @@ export function createProps(o) {
   // first needed) ----
   const seats = new Float32Array(store.count).fill(NaN);
   const terrainAt = (x, z) => ground.terrain(x, z);
+  // ... and on each coarse level of the drawn ground (propsData levelSinks; the shader picks the one drawn under it:
+  // mnSink), worked out once per instance, when first needed
+  const coarse = o.terrain ? Math.min(SINKS, o.terrain.layout.levels - 1) : 0;
+  const drawnAt = coarse ? (L, x, z) => drawnHeight(world.field, o.terrain.layout, L, x, z) : null;
+  const lattices = coarse ? Array.from({ length: coarse }, (_, L) => levelLattice(o.terrain.layout, L)) : [], latticeAt = (L) => lattices[L];
+  const sinks = coarse ? new Float32Array(store.count * SINKS).fill(NaN) : null, sinkOut = new Float32Array(coarse), NO_SINK = new Float32Array(SINKS);
+  /** Instance i's sinks on the coarse levels (m, within what the rings keep): SINKS values from sinks[i * SINKS]. */
+  function sinkOf(i, m, x, z, s) {
+    if (!coarse || !m) return NO_SINK;
+    const q = i * SINKS;
+    if (sinks[q] !== sinks[q]) {
+      levelSinks(m.def, x, z, s, store.yaw(i), terrainAt, drawnAt, sinkOut, world.field, latticeAt);
+      for (let L = 0; L < SINKS; L++) sinks[q + L] = L < coarse ? Math.max(-SINK_MOST, Math.min(SINK_MOST, sinkOut[L])) : 0;
+    }
+    return sinks.subarray(q, q + SINKS);
+  }
   /** The height instance `i` (of model `m`, at x, z, size s) stands at. */
   function seat(i, m, x, z, s) {
     if (!m || !(propFoot(m.def) || m.def.back)) return ground.terrain(x, z);
     let y = seats[i];
-    if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt);
+    if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt, world.field);
     return y;
   }
 
@@ -653,6 +712,7 @@ export function createProps(o) {
   /** Put instance i into the meshes of one level, with that level's two edges. */
   function put(lv, lod, i, x, z, s, ein, eout) {
     const a = store.yaw(i), c = Math.cos(a) * s, sn = Math.sin(a) * s, py = seat(i, models[store.model(i)], x, z, s);
+    const sink6 = sinkOf(i, models[store.model(i)], x, z, s)[SINKS - 1];   // (an instance is drawn on the 6 m level at the coarsest)
     for (const p of lv) {
       const k = p.mesh.count;
       if (k >= p.mesh.instanceMatrix.count) continue;
@@ -663,7 +723,7 @@ export function createProps(o) {
       e[q + 12] = x; e[q + 13] = py; e[q + 14] = z; e[q + 15] = 1;
       lookOf(i, p.kind, p.barkLayer, look3);
       const L = p.look.array, A = p.fade.array;
-      L[k * 4] = look3[0]; L[k * 4 + 1] = look3[1]; L[k * 4 + 2] = look3[2]; L[k * 4 + 3] = 0;
+      L[k * 4] = look3[0]; L[k * 4 + 1] = look3[1]; L[k * 4 + 2] = look3[2]; L[k * 4 + 3] = sink6;
       A[k * 2] = ein; A[k * 2 + 1] = eout;
       p.mesh.count = k + 1;
     }
@@ -726,7 +786,8 @@ export function createProps(o) {
   const through = (under, up) => under + (1 - under) * smooth(cfg.crown[0], cfg.crown[1], up);
   const toByte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
   /** A growing set of vertex arrays for one block's mesh. */
-  const makeBuffers = () => ({ pos: [], col: [], nrm: [], thing: [], idx: [], uv: [] });
+  const makeBuffers = () => ({ pos: [], col: [], nrm: [], thing: [], sink: [], idx: [], uv: [] });
+  const sinkByte = (v) => Math.max(-127, Math.min(127, Math.round(v / SINK_Q)));
   // a scanned bark cell's mean colour (linear), for the merged rings: they draw it without its picture
   const barkMean = sheetMeans(barkCells, SHEET_FULL.bark);
   /**
@@ -742,6 +803,7 @@ export function createProps(o) {
     const ein = Math.round(e[rep - 1] / unit), eout = Math.round(e[rep] / unit);
     const x = store.x(p), z = store.z(p), y = seat(p, m, x, z, s), a = store.yaw(p), c = Math.cos(a), sn = Math.sin(a);
     const under = 1 - o.canopyShade * canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
+    const sk = sinkOf(p, m, x, z, s), s0 = sinkByte(sk[0]), s1 = sinkByte(sk[1]), s2 = sinkByte(sk[2]);
     let tris = 0;
     for (const { part, kind, twoSided } of parts) {
       lookOf(p, kind, m.barkLayer, look3);
@@ -774,6 +836,7 @@ export function createProps(o) {
           B.col.push(toByte(through(under, ly)));
           // its foot from this vertex in quarter metres (a forest giant's crown reaches 28 m: within the byte's 32)
           B.thing.push(Math.max(0, Math.min(255, Math.round((x - vx) * 4) + 128)), Math.max(0, Math.min(255, Math.round((z - vz) * 4) + 128)), ein, eout);
+          B.sink.push(s0, s1, s2, 0);
         }
         const I = part.index;
         if (side) for (let j = 0; j < I.length; j += 3) B.idx.push(base + I[j], base + I[j + 2], base + I[j + 1]);
@@ -792,6 +855,7 @@ export function createProps(o) {
     geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(B.col), 4, true));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B.nrm), 3, true));
     geo.setAttribute('aThing', new THREE.BufferAttribute(new Uint8Array(B.thing), 4));
+    geo.setAttribute('aSink', new THREE.BufferAttribute(new Int8Array(B.sink), 4));
     if (B.uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B.uv), 2, true));
     geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
     geo.computeBoundingSphere();
@@ -949,6 +1013,8 @@ export function createProps(o) {
       buf.col.push(toByte(linearToSrgb(Math.min(1, r))), toByte(linearToSrgb(Math.min(1, g2))), toByte(linearToSrgb(Math.min(1, b2))), 255);
       buf.nrm.push(Math.round(nx / nl), Math.round(ny / nl), Math.round(nz / nl));
       buf.thing.push(128, 128, ein, eout);                             // (a point of the sheet fades by its own distance)
+      // (... and stands on the ground drawn under it: moved as the ground there is on each coarse level)
+      if (coarse) { const f = ground.terrain(px[v], pz[v]); buf.sink.push(...[0, 1, 2].map((L) => (L < coarse ? sinkByte(drawnAt(L, px[v], pz[v]) - f) : 0)), 0); } else buf.sink.push(0, 0, 0, 0);
       return used[v];
     };
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
@@ -962,7 +1028,7 @@ export function createProps(o) {
   const [farTo, horizonTo] = cfg.far;
   const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, L, F.unit), F.unit, 0, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
   // (it begins where the first fourth level can begin: a rock's, as soon as its middle level ends, with midFaces)
-  const farInner = cfg.midFaces ? Math.min(cfg.mid, cfg.detail.near[1]) : cfg.mid;
+  const farInner = cfg.midFaces ? Math.min(cfg.mid, detailLeast(cfg.detail)) : cfg.mid;
   const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
   // (the sheet is seen from under its edge too; the horizon's rocks and lone trees share its blocks, the trees' far
   // pictures as cards)

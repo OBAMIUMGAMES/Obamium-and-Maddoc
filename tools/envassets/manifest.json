@@ -3594,9 +3594,9 @@
    "authors": [
     "Amal Kumar"
    ],
-   "role": "cave sediments",
+   "role": "terrain overhaul: medium/far detail over mountain rock and scree (a 90 m aerial scan)",
    "regions": [
-    "onu"
+    "ko"
    ],
    "files": [
     {
@@ -3626,7 +3626,7 @@
     }
    ],
    "sourceBytes": 2955767,
-   "status": "rejected after review (downloaded, unused): a mossy lawn, not cave sediment"
+   "status": "downloaded"
   },
   "forest_floor": {
    "source": "polyhaven",
@@ -4215,9 +4215,766 @@
    ],
    "sourceBytes": 3934493,
    "status": "downloaded"
+  },
+  "snow_field_aerial": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "snow_field_aerial",
+   "requested": "snow_field_aerial",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/snow_field_aerial",
+   "api": "https://api.polyhaven.com/files/snow_field_aerial",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul: medium/far detail over snow (an 80 m aerial scan)",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "snow_field_aerial_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_field_aerial/snow_field_aerial_col_1k.jpg",
+     "bytes": 754873
+    },
+    {
+     "path": "snow_field_aerial_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_field_aerial/snow_field_aerial_height_1k.jpg",
+     "bytes": 175501
+    },
+    {
+     "path": "snow_field_aerial_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_field_aerial/snow_field_aerial_nor_gl_1k.jpg",
+     "bytes": 640692
+    },
+    {
+     "path": "snow_field_aerial_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_field_aerial/snow_field_aerial_rough_1k.jpg",
+     "bytes": 497955
+    },
+    {
+     "path": "snow_field_aerial_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_field_aerial/snow_field_aerial_ao_1k.jpg",
+     "bytes": 255532
+    }
+   ],
+   "sourceBytes": 2324553,
+   "status": "downloaded"
+  },
+  "grass_ground": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "grass_ground",
+   "requested": "grass_ground",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/grass_ground",
+   "api": "https://api.polyhaven.com/files/grass_ground",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "role": "terrain overhaul candidate: grass",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "grass_ground_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+     "bytes": 876584
+    },
+    {
+     "path": "grass_ground_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_disp_1k.jpg",
+     "bytes": 732755
+    },
+    {
+     "path": "grass_ground_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+     "bytes": 1310516
+    },
+    {
+     "path": "grass_ground_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg",
+     "bytes": 328190
+    },
+    {
+     "path": "grass_ground_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_ao_1k.jpg",
+     "bytes": 968681
+    }
+   ],
+   "sourceBytes": 4216726,
+   "status": "downloaded"
+  },
+  "sparse_grass": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "sparse_grass",
+   "requested": "sparse_grass",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/sparse_grass",
+   "api": "https://api.polyhaven.com/files/sparse_grass",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "role": "terrain overhaul candidate: sparse grass, alpine meadow",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "sparse_grass_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_diff_1k.jpg",
+     "bytes": 955945
+    },
+    {
+     "path": "sparse_grass_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_disp_1k.jpg",
+     "bytes": 694376
+    },
+    {
+     "path": "sparse_grass_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_nor_gl_1k.jpg",
+     "bytes": 1440314
+    },
+    {
+     "path": "sparse_grass_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_rough_1k.jpg",
+     "bytes": 463340
+    },
+    {
+     "path": "sparse_grass_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_ao_1k.jpg",
+     "bytes": 1029726
+    }
+   ],
+   "sourceBytes": 4583701,
+   "status": "downloaded"
+  },
+  "aerial_grass_rock": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "aerial_grass_rock",
+   "requested": "aerial_grass_rock",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/aerial_grass_rock",
+   "api": "https://api.polyhaven.com/files/aerial_grass_rock",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul: medium/far detail over grass and rock (a 15 m aerial scan)",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "aerial_grass_rock_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg",
+     "bytes": 666655
+    },
+    {
+     "path": "aerial_grass_rock_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_disp_1k.jpg",
+     "bytes": 174116
+    },
+    {
+     "path": "aerial_grass_rock_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg",
+     "bytes": 904956
+    },
+    {
+     "path": "aerial_grass_rock_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_rough_1k.jpg",
+     "bytes": 362214
+    },
+    {
+     "path": "aerial_grass_rock_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_ao_1k.jpg",
+     "bytes": 506528
+    }
+   ],
+   "sourceBytes": 2614469,
+   "status": "downloaded"
+  },
+  "coast_sand_01": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "coast_sand_01",
+   "requested": "coast_sand_01",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/coast_sand_01",
+   "api": "https://api.polyhaven.com/files/coast_sand_01",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul candidate: coastal sand (a 15 m aerial scan)",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "coast_sand_01_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_diff_1k.jpg",
+     "bytes": 960614
+    },
+    {
+     "path": "coast_sand_01_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_disp_1k.jpg",
+     "bytes": 325269
+    },
+    {
+     "path": "coast_sand_01_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_nor_gl_1k.jpg",
+     "bytes": 1146826
+    },
+    {
+     "path": "coast_sand_01_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_rough_1k.jpg",
+     "bytes": 383892
+    },
+    {
+     "path": "coast_sand_01_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_ao_1k.jpg",
+     "bytes": 701579
+    }
+   ],
+   "sourceBytes": 3518180,
+   "status": "downloaded"
+  },
+  "sand_02": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "sand_02",
+   "requested": "sand_02",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/sand_02",
+   "api": "https://api.polyhaven.com/files/sand_02",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "role": "terrain overhaul candidate: beach sand",
+   "regions": [
+    "ta"
+   ],
+   "files": [
+    {
+     "path": "sand_02_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_diff_1k.jpg",
+     "bytes": 981243
+    },
+    {
+     "path": "sand_02_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_disp_1k.jpg",
+     "bytes": 405467
+    },
+    {
+     "path": "sand_02_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_nor_gl_1k.jpg",
+     "bytes": 1110354
+    },
+    {
+     "path": "sand_02_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_rough_1k.jpg",
+     "bytes": 396186
+    },
+    {
+     "path": "sand_02_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_ao_1k.jpg",
+     "bytes": 583500
+    }
+   ],
+   "sourceBytes": 3476750,
+   "status": "downloaded"
+  },
+  "aerial_beach_02": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "aerial_beach_02",
+   "requested": "aerial_beach_02",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/aerial_beach_02",
+   "api": "https://api.polyhaven.com/files/aerial_beach_02",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul: medium/far detail over beach (a 20 m aerial scan)",
+   "regions": [
+    "ta"
+   ],
+   "files": [
+    {
+     "path": "aerial_beach_02_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_beach_02/aerial_beach_02_diff_1k.jpg",
+     "bytes": 309954
+    },
+    {
+     "path": "aerial_beach_02_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_beach_02/aerial_beach_02_disp_1k.jpg",
+     "bytes": 133530
+    },
+    {
+     "path": "aerial_beach_02_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_beach_02/aerial_beach_02_nor_gl_1k.jpg",
+     "bytes": 158791
+    },
+    {
+     "path": "aerial_beach_02_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_beach_02/aerial_beach_02_rough_1k.jpg",
+     "bytes": 199246
+    },
+    {
+     "path": "aerial_beach_02_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_beach_02/aerial_beach_02_ao_1k.jpg",
+     "bytes": 209329
+    }
+   ],
+   "sourceBytes": 1010850,
+   "status": "downloaded"
+  },
+  "forrest_ground_01": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "forrest_ground_01",
+   "requested": "forrest_ground_01",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/forrest_ground_01",
+   "api": "https://api.polyhaven.com/files/forrest_ground_01",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul candidate: forest ground",
+   "regions": [
+    "le"
+   ],
+   "files": [
+    {
+     "path": "forrest_ground_01_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg",
+     "bytes": 833711
+    },
+    {
+     "path": "forrest_ground_01_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_disp_1k.jpg",
+     "bytes": 321227
+    },
+    {
+     "path": "forrest_ground_01_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg",
+     "bytes": 1428763
+    },
+    {
+     "path": "forrest_ground_01_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_rough_1k.jpg",
+     "bytes": 257165
+    },
+    {
+     "path": "forrest_ground_01_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_ao_1k.jpg",
+     "bytes": 660492
+    }
+   ],
+   "sourceBytes": 3501358,
+   "status": "downloaded"
+  },
+  "Rock003": {
+   "source": "ambientcg",
+   "kind": "texture",
+   "id": "Rock003",
+   "page": "https://ambientcg.com/view?id=Rock003",
+   "licence": "CC0 1.0 (ambientcg.com/license)",
+   "role": "terrain overhaul candidate: cavern rock",
+   "regions": [
+    "onu"
+   ],
+   "files": [
+    {
+     "path": "Rock003_1K-JPG.zip",
+     "url": "https://ambientcg.com/get?file=Rock003_1K-JPG.zip",
+     "bytes": 8784998
+    }
+   ],
+   "sourceBytes": 8784998,
+   "status": "downloaded"
+  },
+  "rock_face": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rock_face",
+   "requested": "rock_face",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rock_face",
+   "api": "https://api.polyhaven.com/files/rock_face",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Dario Barresi",
+    "Greg Zaal"
+   ],
+   "role": "terrain overhaul candidate: grey mountain rock",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "rock_face_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_diff_1k.jpg",
+     "bytes": 732721
+    },
+    {
+     "path": "rock_face_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_disp_1k.jpg",
+     "bytes": 304037
+    },
+    {
+     "path": "rock_face_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_gl_1k.jpg",
+     "bytes": 1139857
+    },
+    {
+     "path": "rock_face_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_rough_1k.jpg",
+     "bytes": 224371
+    },
+    {
+     "path": "rock_face_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_ao_1k.jpg",
+     "bytes": 501528
+    }
+   ],
+   "sourceBytes": 2902514,
+   "status": "downloaded"
+  },
+  "gray_rocks": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "gray_rocks",
+   "requested": "gray_rocks",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/gray_rocks",
+   "api": "https://api.polyhaven.com/files/gray_rocks",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "role": "terrain overhaul candidate: grey mountain rock",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "gray_rocks_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gray_rocks/gray_rocks_diff_1k.jpg",
+     "bytes": 1014209
+    },
+    {
+     "path": "gray_rocks_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gray_rocks/gray_rocks_disp_1k.jpg",
+     "bytes": 399894
+    },
+    {
+     "path": "gray_rocks_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gray_rocks/gray_rocks_nor_gl_1k.jpg",
+     "bytes": 1266242
+    },
+    {
+     "path": "gray_rocks_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gray_rocks/gray_rocks_rough_1k.jpg",
+     "bytes": 552373
+    },
+    {
+     "path": "gray_rocks_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gray_rocks/gray_rocks_ao_1k.jpg",
+     "bytes": 761858
+    }
+   ],
+   "sourceBytes": 3994576,
+   "status": "downloaded"
+  },
+  "rock_3": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rock_3",
+   "requested": "rock_3",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rock_3",
+   "api": "https://api.polyhaven.com/files/rock_3",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul candidate: grey coastal rock",
+   "regions": [
+    "ga"
+   ],
+   "files": [
+    {
+     "path": "rock_3_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_diff_1k.jpg",
+     "bytes": 850585
+    },
+    {
+     "path": "rock_3_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_disp_1k.jpg",
+     "bytes": 218574
+    },
+    {
+     "path": "rock_3_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_nor_gl_1k.jpg",
+     "bytes": 1188433
+    },
+    {
+     "path": "rock_3_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_rough_1k.jpg",
+     "bytes": 315170
+    },
+    {
+     "path": "rock_3_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_ao_1k.jpg",
+     "bytes": 474315
+    }
+   ],
+   "sourceBytes": 3047077,
+   "status": "downloaded"
+  },
+  "tiger_rock": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "tiger_rock",
+   "requested": "tiger_rock",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/tiger_rock",
+   "api": "https://api.polyhaven.com/files/tiger_rock",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Dario Barresi"
+   ],
+   "role": "terrain overhaul candidate: mountain rock face",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "tiger_rock_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tiger_rock/tiger_rock_diff_1k.jpg",
+     "bytes": 1126458
+    },
+    {
+     "path": "tiger_rock_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tiger_rock/tiger_rock_disp_1k.jpg",
+     "bytes": 316833
+    },
+    {
+     "path": "tiger_rock_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tiger_rock/tiger_rock_nor_gl_1k.jpg",
+     "bytes": 1135941
+    },
+    {
+     "path": "tiger_rock_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tiger_rock/tiger_rock_rough_1k.jpg",
+     "bytes": 413072
+    },
+    {
+     "path": "tiger_rock_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tiger_rock/tiger_rock_ao_1k.jpg",
+     "bytes": 802701
+    }
+   ],
+   "sourceBytes": 3795005,
+   "status": "downloaded"
+  },
+  "rocky_trail": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rocky_trail",
+   "requested": "rocky_trail",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rocky_trail",
+   "api": "https://api.polyhaven.com/files/rocky_trail",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "role": "terrain overhaul candidate: grey scree",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "rocky_trail_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_diff_1k.jpg",
+     "bytes": 1076180
+    },
+    {
+     "path": "rocky_trail_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_disp_1k.jpg",
+     "bytes": 418491
+    },
+    {
+     "path": "rocky_trail_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_nor_gl_1k.jpg",
+     "bytes": 1398291
+    },
+    {
+     "path": "rocky_trail_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_rough_1k.jpg",
+     "bytes": 747035
+    },
+    {
+     "path": "rocky_trail_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_ao_1k.jpg",
+     "bytes": 976886
+    }
+   ],
+   "sourceBytes": 4616883,
+   "status": "downloaded"
+  },
+  "rocks_ground_06": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rocks_ground_06",
+   "requested": "rocks_ground_06",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rocks_ground_06",
+   "api": "https://api.polyhaven.com/files/rocks_ground_06",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul candidate: grey scree",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "rocks_ground_06_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_diff_1k.jpg",
+     "bytes": 782316
+    },
+    {
+     "path": "rocks_ground_06_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_disp_1k.jpg",
+     "bytes": 132567
+    },
+    {
+     "path": "rocks_ground_06_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_nor_gl_1k.jpg",
+     "bytes": 1343952
+    },
+    {
+     "path": "rocks_ground_06_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_rough_1k.jpg",
+     "bytes": 353521
+    },
+    {
+     "path": "rocks_ground_06_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_06/rocks_ground_06_ao_1k.jpg",
+     "bytes": 418805
+    }
+   ],
+   "sourceBytes": 3031161,
+   "status": "downloaded"
+  },
+  "snow_04": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "snow_04",
+   "requested": "snow_04",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/snow_04",
+   "api": "https://api.polyhaven.com/files/snow_04",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "role": "terrain overhaul candidate: thin snow over alpine soil",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "snow_04_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_diff_1k.jpg",
+     "bytes": 571955
+    },
+    {
+     "path": "snow_04_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_disp_1k.jpg",
+     "bytes": 143210
+    },
+    {
+     "path": "snow_04_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_nor_gl_1k.jpg",
+     "bytes": 1461555
+    },
+    {
+     "path": "snow_04_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_rough_1k.jpg",
+     "bytes": 224921
+    },
+    {
+     "path": "snow_04_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_ao_1k.jpg",
+     "bytes": 613937
+    }
+   ],
+   "sourceBytes": 3015578,
+   "status": "downloaded"
+  },
+  "rocky_terrain_03": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rocky_terrain_03",
+   "requested": "rocky_terrain_03",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rocky_terrain_03",
+   "api": "https://api.polyhaven.com/files/rocky_terrain_03",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "role": "terrain overhaul: medium/far detail over boulder fields (a 90 m aerial scan)",
+   "regions": [
+    "ko"
+   ],
+   "files": [
+    {
+     "path": "rocky_terrain_03_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_diff_1k.jpg",
+     "bytes": 957745
+    },
+    {
+     "path": "rocky_terrain_03_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_disp_1k.jpg",
+     "bytes": 326960
+    },
+    {
+     "path": "rocky_terrain_03_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_nor_gl_1k.jpg",
+     "bytes": 1229865
+    },
+    {
+     "path": "rocky_terrain_03_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_rough_1k.jpg",
+     "bytes": 426038
+    },
+    {
+     "path": "rocky_terrain_03_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_ao_1k.jpg",
+     "bytes": 778986
+    }
+   ],
+   "sourceBytes": 3719594,
+   "status": "downloaded"
   }
  },
- "generated": "2026-12-05",
+ "generated": "2026-12-10",
  "userAgent": "generic (ENVASSETS_UA)",
  "cache": "tools/envassets/cache (git-ignored)"
 }

@@ -323,12 +323,23 @@ assert all(m[1] in CROWN_RGB for m in MODELS if m[6]), 'a crowned model without 
 STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_dune': 'sandstone', 'sandstone': 'sandstone',
             'earth_dry': 'rock_brown', 'rock_brown': 'rock_brown', 'gravel': 'rock_brown', 'mud': 'rock_brown',
             'jungle_floor': 'rock_brown', 'snow': 'rock_alpine', 'ice': 'rock_alpine', 'rock_alpine': 'rock_alpine',
-            'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt',
+            'grass': None, 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt',
             # the environment overhaul's grounds (02_surface.py MATERIALS 17-31)
             'sand_wet': None, 'shore_rocks': None, 'forest_soil': 'rock_brown', 'mud_leaves': 'rock_brown',      # (a shore's rocks: its region's stone - Ta-Wahi's basalt, not Ga-Wahi's tan)
             'roots': 'rock_brown', 'moss': 'mossy_outcrop', 'snow_rock': 'rock_alpine', 'basalt_scree': 'basalt',
             'crust_cracked': 'basalt', 'scoria': 'basalt', 'canyon_strata': 'canyon_strata', 'desert_gravel': 'sandstone',
-            'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop'}
+            'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop',
+            # the terrain overhaul's grounds (32-34): Mount Ihu's scree and alpine soil, Ta-Wahi's dark beach
+            'scree': 'rock_alpine', 'alpine_soil': 'rock_alpine', 'sand_dark': 'basalt'}
+# a rock on ground without a stone of its own (grass, beach sand: None above) takes its region's: Ga-Wahi's is the
+# moss-grown outcrop inland and the grey rock on its shores (the tan cliff stone was Po-Wahi's colour on Ga-Wahi's
+# grass: the terrain overhaul, "no beige rock on Mount Ihu"); and on Mount Ihu's own mass every rock is its grey
+# stone, whichever region's weight reaches up it
+DESERT_STONE = ('sandstone', 'canyon_strata', 'cliff_tan')
+REGION_STONE = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'mossy_outcrop', 'le': 'rock_brown'}
+SHORE_STONE = {'ga': 'rock_alpine', 'le': 'rock_alpine'}
+SHORE_GROUND = ('sand_beach', 'sand_wet', 'shore_rocks')
+IHU_STONE_M = 10.0                       # m of Mount Ihu's own rise (01_terrain `ihu`) from which its rocks are its grey stone
 
 
 # the stones a rock can be made of: the look byte's high four bits are an index into this list (island.json
@@ -432,7 +443,8 @@ def main():
     crags = (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.4 + w['ta'] * 0.2 * (d_lava > 14)) * clump(604, 130, 0.42, 0.62)
     dens['spire'] = (17.0, crags * (slope < 0.45) * off_route(13.0) * free * (sd > 30))
     dens['columns'] = (11.0, w['ta'] * 0.4 * F.smoothstep(70, 14, d_lava) * (d_lava > 8) * clump(605, 40, 0.3, 0.6) * (slope < 0.6) * off_route(8.0) * free)
-    dens['ice'] = (6.0, (on('ice') * 0.5 * clump(606, 40, 0.25, 0.55) + w['ko'] * 0.05) * (slope < 0.8) * off_route(5.0) * free * (h > 4))
+    # (ice on cold ground only: the old share of Ko-Wahi's weight put crystals on Ga-Wahi's grass wherever it reached)
+    dens['ice'] = (6.0, (on('ice') * 0.5 * clump(606, 40, 0.25, 0.55) + on('snow', 'snow_rock') * w['ko'] * 0.05) * (slope < 0.8) * off_route(5.0) * free * (h > 4))
 
     # ---- Ta-Wahi: the Charred Forest, and burnt snags scattered over the old flows ----
     cf = next(m for m in L.LANDMARKS if m['id'] == 'charred_forest')
@@ -570,7 +582,10 @@ def main():
                 return None
             if mn not in BACKS:
                 return 0.0
-            y0 = min(at1(h, px, pz), float(F.sample(h, hx, hz).min()))
+            # (the game seats it on the lowest ground along its outline's whole edges, not only at its corners - some
+            #  5 m apart round a cliff, whose edge hung over a gully between them: propsData.js seatOf)
+            ox, oz = along_outline(hx, hz)
+            y0 = min(at1(h, px, pz), float(F.sample(h, ox, oz).min()))
             B = np.array(BACKS[mn])
             bx, bz = px + (B[:, 0] * c + B[:, 1] * sn) * sw, pz + (-B[:, 0] * sn + B[:, 1] * c) * sw
             y = min(y0, float(np.mean(F.sample(h, bx, bz) - B[:, 2] * sw)))
@@ -583,6 +598,14 @@ def main():
             k = np.bincount(part, minlength=part.max() + 1)
             stand = np.bincount(part, y + Q[:, 1] * sw - F.sample(h, qx, qz), minlength=len(k))
             return float((stand[k > 0] / k[k > 0]).max()) / (H * sw)
+
+        def along_outline(hx, hz, step=W.CELL / 2):
+            """The outline's corners and points along each of its edges no more than `step` m apart."""
+            bx, bz = np.roll(hx, -1), np.roll(hz, -1)
+            n = np.maximum(1, np.ceil(np.hypot(bx - hx, bz - hz) / step)).astype(int)
+            t = np.concatenate([np.arange(k) / k for k in n])
+            e = np.repeat(np.arange(len(hx)), n)
+            return hx[e] + (bx[e] - hx[e]) * t, hz[e] + (bz[e] - hz[e]) * t
 
         def fits(mi, px, pz, sf, yb):
             sc = fit(mi, px, pz, sf, yb)
@@ -713,18 +736,36 @@ def main():
             here = mat[k, i]
             stone = np.zeros(n, int)
             for j in range(n):
-                s = STONE_OF[MATERIALS[here[j]][1]]
-                if s is None or MATERIALS[here[j]][1] == 'grass':                      # beach sand, grass: the stone of the region around it
-                    best = max(L.REGION_ORDER, key=lambda r: w[r][k[j], i[j]])
-                    s = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'cliff_tan', 'le': 'rock_brown'}[best]
+                ground = MATERIALS[here[j]][1]
+                s = STONE_OF[ground]
+                best = max(L.REGION_ORDER, key=lambda r: w[r][k[j], i[j]])
+                if s is None:                                                   # beach sand, grass: the stone of the region around it
+                    s = SHORE_STONE.get(best, REGION_STONE[best]) if ground in SHORE_GROUND else REGION_STONE[best]
+                elif s in DESERT_STONE and best != 'po':                        # (desert stone is Po-Wahi's own: a dune's edge in Ga-
+                    s = REGION_STONE[best]                                      # or Onu-Wahi takes the region's stone)
+                if T['ihu'][k[j], i[j]] >= IHU_STONE_M and s not in ('basalt', 'cave_rock'):
+                    s = 'rock_alpine'                                           # (Mount Ihu's own mass: its grey stone)
                 stone[j] = STONES.index('ice' if name == 'ice' else s)
             hue = stone
         if fid is not None and n:
-            # (a formation is one stone: its first piece's, wherever its sections reach)
-            first = {}
+            # (a formation is one stone. Its first piece's, unless that is desert stone and another section stands where
+            # desert stone may not (out of Po-Wahi, on Mount Ihu): then the stone most of those sections take - a cliff
+            # run from Po-Wahi's dunes up into Ga-Wahi's grass is Ga-Wahi's stone, not beige)
+            first, pieces = {}, {}
             for j in range(n):
                 first.setdefault(int(fid[j]), j)
-            lead = np.array([first[int(f)] for f in fid])
+                pieces.setdefault(int(fid[j]), []).append(j)
+            desert = {STONES.index(s) for s in DESERT_STONE}
+            lead_of = {}
+            for f, j0 in first.items():
+                lead_of[f] = j0
+                others = [j for j in pieces[f] if int(hue[j]) not in desert]
+                if int(hue[j0]) in desert and others:
+                    votes = {}
+                    for j in others:
+                        votes.setdefault(int(hue[j]), []).append(j)
+                    lead_of[f] = max(votes.values(), key=len)[0]
+            lead = np.array([lead_of[int(f)] for f in fid])
             hue, shade = hue[lead], shade[lead]
             counts[f'{name}_formations'] = int(sum(1 for f in first if (fid == f).sum() > 1))
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))

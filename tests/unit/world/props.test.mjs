@@ -9,7 +9,7 @@ import { parseProps, cellAt, forEachNear, parseKit, modelExtent, nextBlock, bloc
   ringNormalLength } from '../../../src/js/world/propsData.js';
 import { sunPlace } from '../../../src/js/world/daynight.js';
 import { CONFIG } from '../../../src/js/config.js';
-import { sampleChannel } from '../../../src/js/world/heightfield.js';
+import { sampleChannel, Heightfield } from '../../../src/js/world/heightfield.js';
 
 const GRID = { x0: -128, z0: -192 };
 const META = { step: 0.04, models: [{ kit: 'rocks', name: 'boulder_a', class: 'rock', scale: [0.5, 2.5], collider: 0.8 }, { kit: 'le', name: 'tree_a', class: 'tree', scale: [0.8, 1.2], collider: 0.4 }] };
@@ -377,6 +377,34 @@ test('the representations follow one another outward, each edge kept to the unit
   assert.ok(!hasRep(e, 2) && e[4] === e[1], 'a pebble is only ever an instance');
 });
 
+test('each kind of thing keeps its detail as far as its own reaches say, and the rings still meet it', () => {
+  // (the terrain overhaul: detail distances per category - large rocks to 100-150 m, trees to 80-120 m, small props to
+  //  60-80 m, plants unchanged - instead of one rule for everything)
+  const rule = { ...RULE, kinds: { [KIND.ROCK]: { fine: [2, 15, 48], near: [20, 80, 240] }, [KIND.TREE]: { fine: [1.5, 15, 36], near: [8, 90, 120] } } };
+  rule.kinds[KIND.LONE] = rule.kinds[KIND.BARE] = rule.kinds[KIND.TREE];
+  const e = new Float32Array(5);
+  fadeEdges(6, KIND.ROCK, rule, e);
+  assert.deepEqual([e[0], e[1]], [16, 120], 'a 6 m rock: its finest level to 16 m, its middle one to 120 m');
+  fadeEdges(2.4, KIND.ROCK, rule, e);
+  assert.equal(e[1], 80, 'a small stone keeps its middle level to 80 m');
+  fadeEdges(13.5, KIND.TREE, rule, e);
+  assert.deepEqual([e[0], e[1]], [20, 108]);
+  fadeEdges(40, KIND.TREE, rule, e);
+  assert.equal(e[1], 120, 'a forest giant no further than 120 m as an instance');
+  fadeEdges(2.2, KIND.PLANT, rule, e);
+  assert.deepEqual([e[0], e[1]], [10, 60], 'a plant: the rule\'s own reaches');
+  // whatever the kind, the shares still add up to one at every distance until it is gone
+  for (const kind of Object.values(KIND)) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, rule, e);
+    for (let r = 1; r < 5; r++) assert.ok(e[r] >= e[r - 1], `kind ${kind}, span ${span}: edge ${r} before edge ${r - 1}`);
+    for (let d = 0; d <= e[4] + 80; d += 0.5) {
+      let sum = 0;
+      for (let r = 0; r < 5; r++) sum += fadeShare(d, r ? e[r - 1] : -1, e[r], BAND);
+      assert.ok(Math.abs(sum - (1 - fadeT(d, e[4], BAND))) < 1e-6, `kind ${kind}, span ${span} m at ${d} m`);
+    }
+  }
+});
+
 test('the rings build first toward where the viewer is heading, and keep what lies about it', () => {
   const { store, block } = RING, bw = block * store.cell;
   const lead = leadPoint(0, 0, 0, 20, 4, 150);
@@ -436,6 +464,35 @@ test('a rock with an outline rests on the lowest ground under its corners, so it
   assert.ok(Math.abs(turned - 9.5) < 1e-9);
 });
 
+
+test('a rock rests on the lowest drawn ground along its whole outline, not only at its corners', () => {
+  // (the terrain overhaul: a cliff's outline is 45-80 m round with 14 corners some 5 m apart; where the ground dips
+  //  between two corners - a gully, a ravine - its edge hung over the dip, by up to 45 m at one cliff in Ga-Wahi)
+  // Arrange: level ground at 10 m on a 3 m grid, but a gully 6 m deep along the grid line x = 3, between two corners
+  const nx = 9, nz = 9, cell = 3, h = new Float32Array(nx * nz).fill(10);
+  for (let k = 0; k < nz; k++) h[k * nx + 4] = 4;                    // (x = -9 + 4 * 3 = 3)
+  const field = new Heightfield({ nx, nz, x0: -9, z0: -9, cell }, h);
+  const height = (x, z) => field.height(x, z);
+  const hull = [[-1, -1], [7, -1], [7, 1], [-1, 1]];                 // corners at x = -1 and x = 7: both on the level
+  // Act
+  const corners = seatOf(hull, 0, 0, 1, 0, height);
+  const whole = seatOf(hull, 0, 0, 1, 0, height, field);
+  const turned = seatOf(hull, 0, 0, 1, 0.3, height, field);
+  // Assert: by its corners it would hang 6 m over the gully; along its outline it rests in it, as the ground is drawn
+  assert.equal(corners, 10);
+  assert.equal(whole, 4);
+  // ... and wherever its edges cross the gully's line, turned too (the lowest of the ground under its edges)
+  const c = Math.cos(0.3), sn = Math.sin(0.3);
+  let lo = Infinity;
+  for (let e = 0; e < 4; e++) {
+    const [ax, az] = hull[e], [bx, bz] = hull[(e + 1) % 4];
+    for (let t = 0; t <= 1; t += 1 / 4000) {
+      const lx = ax + (bx - ax) * t, lz = az + (bz - az) * t;
+      lo = Math.min(lo, height(lx * c + lz * sn, -lx * sn + lz * c));
+    }
+  }
+  assert.ok(Math.abs(turned - lo) < 2e-3, `turned: ${turned} against ${lo}`);
+});
 
 test('a rock whose far level is heavy stops where its faces would shrink under a few pixels each; a light one keeps the reach', () => {
   // (the scanned cliffs, 200 faces at their coarsest, were drawn to two kilometres - every cliff in view, each a

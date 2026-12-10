@@ -49,7 +49,7 @@ function* scannedRocks(filter = () => true) {
     const def = MODELS[P.model(i)];
     if (def.kit !== 'scan_rocks' || !filter(def)) continue;
     const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i);
-    yield { i, def, x, z, s, yaw, y: propSeat(def, x, z, s, yaw, height), c: Math.cos(yaw), sn: Math.sin(yaw) };
+    yield { i, def, x, z, s, yaw, y: propSeat(def, x, z, s, yaw, height, isl.world.field), c: Math.cos(yaw), sn: Math.sin(yaw) };
   }
 }
 

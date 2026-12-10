@@ -2,7 +2,7 @@
  * The open world's ground as data (design/mata-nui/MATA_NUI_WORLD_BIBLE.md): a regular grid of heights
  * (metres, y up) over the world's x (east) / z (south) plane, with the per-sample layers that share its grid
  * (ground material, fluid). Pure: no three.js, so the collision and the tests use the very same sampling as
- * the tiles that are drawn.
+ * the tiles that are drawn (the same two triangles a cell: cellTriangle).
  */
 
 /**
@@ -32,6 +32,16 @@ export function decodeLevels(bytes, n, min, step) {
   return out;
 }
 
+/**
+ * The height over a cell split into two flat triangles, as the terrain tiles draw it (terrainTiles.js buildTile): its
+ * corners a (west, north), b (east), c (south), d (south-east); (tx, tz) 0..1 across it. `odd`: the diagonal runs a-d,
+ * else b-c - the diagonals alternate with the parity of the cell's (i + k) on the grid, so they have no grain.
+ */
+export function cellTriangle(a, b, c, d, tx, tz, odd) {
+  if (odd) return tx >= tz ? a + (b - a) * tx + (d - b) * tz : a + (c - a) * tz + (d - c) * tx;
+  return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
+}
+
 export class Heightfield {
   /**
    * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} grid
@@ -54,14 +64,16 @@ export class Heightfield {
     return this.h[k * this.nx + i];
   }
 
-  /** Height (m) at world (x, z): bilinear between the four samples around it. */
+  /**
+   * Height (m) at world (x, z): on the two triangles the terrain tiles draw across the cell (terrainTiles.js
+   * buildTile; cellTriangle), so that what stands on the ground and what walks on it meet the ground that is seen.
+   */
   height(x, z) {
     const fx = (x - this.x0) * this.inv, fz = (z - this.z0) * this.inv;
     if (fx < 0 || fz < 0 || fx > this.nx - 1 || fz > this.nz - 1) return this.outside;
     const i = Math.min(this.nx - 2, Math.floor(fx)), k = Math.min(this.nz - 2, Math.floor(fz));
-    const tx = fx - i, tz = fz - k, p = k * this.nx + i, h = this.h;
-    const a = h[p], b = h[p + 1], c = h[p + this.nx], d = h[p + this.nx + 1];
-    return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
+    const p = k * this.nx + i, h = this.h;
+    return cellTriangle(h[p], h[p + 1], h[p + this.nx], h[p + this.nx + 1], fx - i, fz - k, (i + k) & 1);
   }
 
   /**

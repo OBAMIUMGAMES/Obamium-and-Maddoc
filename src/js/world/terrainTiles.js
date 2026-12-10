@@ -11,6 +11,7 @@
  * selectTiles() and buildTile() are pure (unit-tested); TerrainTiles adds the three.js meshes.
  */
 import * as THREE from 'three';
+import { cellTriangle } from './heightfield.js';
 
 export const TILE_CELLS = 32;
 /** Vertices of one tile: its cells' two triangles, plus two per cell along each of the four edges. */
@@ -43,6 +44,29 @@ export function tileDistance(layout, level, ix, iz, x, z) {
 }
 
 /**
+ * The lattice a level's tiles are drawn on: its origin and its cells' spacing (m) - the rows, columns and diagonals
+ * along which its triangles meet (propsData.js seatOf).
+ */
+export const levelLattice = (layout, level) => ({ x0: layout.x0, z0: layout.z0, cell: layout.rootSize / (1 << level) / TILE_CELLS });
+
+/**
+ * The height (m) of the ground as a tile of `level` draws it at (x, z): its two triangles over its cell there, from the
+ * field's samples at the tile's spacing (buildTile; at the finest level, Heightfield.height itself). A coarse level
+ * cuts across the ground's ridges and hollows, metres off it on a steep slope: what stands on the ground and is drawn
+ * that far follows it (props.js, the seat on each level).
+ * @param {import('./heightfield.js').Heightfield} field
+ */
+export function drawnHeight(field, layout, level, x, z) {
+  const N = TILE_CELLS, size = layout.rootSize / (1 << level), step = size / N, s = Math.round(step / field.cell);
+  const rx = layout.x0 + Math.floor((x - layout.x0) / size) * size, rz = layout.z0 + Math.floor((z - layout.z0) / size) * size;
+  const i0 = Math.round((rx - field.x0) / field.cell), k0 = Math.round((rz - field.z0) / field.cell);
+  const fa = (x - rx) / step, fb = (z - rz) / step;
+  const a = Math.max(0, Math.min(N - 1, Math.floor(fa))), b = Math.max(0, Math.min(N - 1, Math.floor(fb)));
+  const i = i0 + a * s, k = k0 + b * s;
+  return cellTriangle(field.at(i, k), field.at(i + s, k), field.at(i, k + s), field.at(i + s, k + s), fa - a, fb - b, (a + b + i0 + k0) & 1);
+}
+
+/**
  * The tiles to draw for a viewer at (x, z): a tile of level L is replaced by its four children while the
  * viewer is within split[L] metres of it.
  * @param {number[]} split one distance per level except the finest
@@ -57,6 +81,26 @@ export function selectTiles(layout, x, z, split) {
   };
   for (let iz = 0; iz < layout.nz; iz++) for (let ix = 0; ix < layout.nx; ix++) visit(0, ix, iz);
   return out;
+}
+
+/**
+ * Which level is drawn over each finest tile's square, from the tiles drawn (`leaves`: every tile not split, drawn or
+ * open sea): `out` holds one byte a square, row by row from the north-west, (layout.nx x layout.nz) x 2^(levels-1)
+ * a side. Pure.
+ * @param {{level:number, ix:number, iz:number}[]} leaves
+ * @returns {boolean} whether any square's level changed
+ */
+export function drawnLevels(layout, leaves, out) {
+  const top = layout.levels - 1, nx = layout.nx << top;
+  let changed = false;
+  for (const t of leaves) {
+    const k = 1 << (top - t.level), x0 = t.ix * k, z0 = t.iz * k;
+    for (let z = z0; z < z0 + k; z++) for (let x = x0; x < x0 + k; x++) {
+      const p = z * nx + x;
+      if (out[p] !== t.level) { out[p] = t.level; changed = true; }
+    }
+  }
+  return changed;
 }
 
 /**
@@ -105,7 +149,9 @@ export function buildTile(field, mat, rect, out, seaMat = 0) {
   for (let b = 0; b < N; b++) {
     for (let a = 0; a < N; a++) {
       const p00 = b * n1 + a, p10 = p00 + 1, p01 = p00 + n1, p11 = p01 + 1;
-      if ((a + b) & 1) {                                      // the diagonal alternates: no grain across the tile
+      // the diagonal alternates (no grain across the tile) by the grid's own parity, whatever the tile's origin, so that
+      // a finest tile's triangles are Heightfield.height's (cellTriangle)
+      if ((a + b + i0 + k0) & 1) {
         tri(p00, a, b, p01, a, b + 1, p11, a + 1, b + 1);
         tri(p00, a, b, p11, a + 1, b + 1, p10, a + 1, b);
       } else {
@@ -160,6 +206,16 @@ export class TerrainTiles {
     this.queue = [];
     this.stats = { built: 0, shown: 0, live: 0, buildMs: 0 };
     this.frame = 0;
+    // the level drawn over each finest tile's square (drawnLevels), for the GPU: a thing drawn far off stands on the
+    // coarse ground drawn there (props.js); `levelGrid` (x0, z0, 1 / a square's size, squares across)
+    const top = this.layout.levels - 1, lx = this.layout.nx << top, lz = this.layout.nz << top;
+    this.levelData = new Uint8Array(lx * lz);
+    this.levelTexture = new THREE.DataTexture(this.levelData, lx, lz, THREE.RedFormat, THREE.UnsignedByteType);
+    this.levelTexture.magFilter = this.levelTexture.minFilter = THREE.NearestFilter;
+    this.levelTexture.generateMipmaps = false;
+    this.levelTexture.needsUpdate = true;
+    this.levelGrid = new THREE.Vector4(this.layout.x0, this.layout.z0, (1 << top) / this.layout.rootSize, lx);
+    this.leaves = [];
     for (let iz = 0; iz < this.layout.nz; iz++) for (let ix = 0; ix < this.layout.nx; ix++) this.build(this.record(0, ix, iz));
   }
 
@@ -221,7 +277,8 @@ export class TerrainTiles {
    */
   update(x, z, budgetMs = 3) {
     this.frame++;
-    const L = this.layout, shown = [];
+    const L = this.layout, shown = [], leaves = this.leaves;
+    leaves.length = 0;
     const visit = (t) => {
       t.used = this.frame;
       const d = tileDistance(L, t.level, t.ix, t.iz, x, z);
@@ -239,6 +296,7 @@ export class TerrainTiles {
         }
         if (all) { for (const c of kids) visit(c); return; }
       }
+      leaves.push(t);
       if (!t.empty) shown.push(t);
     };
     for (let iz = 0; iz < L.nz; iz++) for (let ix = 0; ix < L.nx; ix++) visit(this.record(0, ix, iz));
@@ -256,6 +314,7 @@ export class TerrainTiles {
 
     for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
     for (const t of shown) if (t.mesh) t.mesh.visible = true;
+    if (drawnLevels(L, leaves, this.levelData)) this.levelTexture.needsUpdate = true;
     // free what has not been wanted for a while (never the roots)
     if (this.frame % 30 === 0) {
       for (const t of [...this.tiles.values()]) if (t.level > 0 && t.used < this.frame - 180 && !t.queued) this.free(t);
@@ -272,5 +331,6 @@ export class TerrainTiles {
     for (const t of this.tiles.values()) if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); }
     for (const g of this.pool) g.dispose();
     this.tiles.clear(); this.pool.length = 0; this.queue.length = 0;
+    this.levelTexture.dispose();
   }
 }

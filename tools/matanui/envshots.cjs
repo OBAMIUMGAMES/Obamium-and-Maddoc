@@ -87,6 +87,24 @@ const SHOTS = [
   // THE TUBE CAMERA (set 'tubes', taken only when --only names it; rocks.md, Inside-out tubes): Ta-Wahi's basalt
   // columns, from the stand that sees the most of them (rockcams.py --prefix columns_a --region ta, the first listed)
   { name: 'ta-columns', region: 'ta', kind: 'ground', set: 'tubes', stand: [624.6, 288.0], facing: -3.1416, cam: [6.5, 2.6], look: [14, 4.0] },
+  // THE TERRAIN OVERHAUL CAMERAS (set 'terrain', taken only when --only names them; the terrain, placement and texture
+  // overhaul: design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md): the places of the owner's phone screenshots (Mount Ihu's
+  // Ga-Wahi side above the Hura-Mafa, Ga-Wahi's grass, Ta-Wahi's beach at the journey's start), the summit, the regions'
+  // borders, and high ground overlooking the island
+  { name: 't-ihu-summit-ga', region: 'ko', kind: 'distant', set: 'terrain', stand: [-258, -96], facing: 2.03, cam: [12, 10], look: [420, -300] },
+  { name: 't-ihu-summit-le', region: 'ko', kind: 'distant', set: 'terrain', stand: [-258, -96], facing: 0.2, cam: [12, 10], look: [420, -320] },
+  { name: 't-ihu-summit-down', region: 'ko', kind: 'distant', set: 'terrain', stand: [-258, -96], facing: 1.2, cam: [10, 12], look: [160, -150] },
+  { name: 't-ko-slope-ga', region: 'ko', kind: 'ground', set: 'terrain', stand: [108, -400], facing: 1.75, cam: [8, 4], look: [60, -10] },
+  { name: 't-hura-slope', region: 'ko', kind: 'ground', set: 'terrain', stand: [195, -392], facing: -1.5708, cam: [7, 3], look: [20, 6] },
+  { name: 't-hura-river', region: 'ga', kind: 'ground', set: 'terrain', stand: [230, -430], facing: 1.9, cam: [6.5, 2.6], look: [14, 1.6] },
+  { name: 't-ga-grass', region: 'ga', kind: 'ground', set: 'terrain', stand: [285, -440], facing: 1.107, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 't-ta-beach', region: 'ta', kind: 'ground', set: 'terrain', stand: [936, -135], facing: -1.5708, cam: [6.5, 2.6], look: [12, 1.6] },
+  { name: 't-edge-ga-po', region: 'ga', kind: 'ground', set: 'terrain', stand: [141, -867], facing: 1.5708, cam: [8, 5], look: [80, -5] },
+  { name: 't-edge-ga-ko', region: 'ga', kind: 'ground', set: 'terrain', stand: [174, -441], facing: -1.2, cam: [8, 5], look: [80, 10] },
+  { name: 't-edge-ko-onu', region: 'ko', kind: 'ground', set: 'terrain', stand: [-516, -567], facing: 2.6, cam: [8, 5], look: [80, -5] },
+  { name: 't-edge-le-ko', region: 'le', kind: 'ground', set: 'terrain', stand: [-789, 285], facing: -0.4, cam: [8, 5], look: [80, 5] },
+  { name: 't-edge-ta-ga', region: 'ta', kind: 'ground', set: 'terrain', stand: [621, -108], facing: -1.0, cam: [8, 5], look: [80, -5] },
+  { name: 't-ihu-mid', region: 'ko', kind: 'distant', set: 'terrain', stand: [27, -414], facing: 1.9, cam: [10, 8], look: [300, -120] },
 ];
 
 (async () => {

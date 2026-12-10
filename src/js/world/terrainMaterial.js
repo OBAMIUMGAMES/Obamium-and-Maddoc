@@ -13,6 +13,16 @@
  * textures are bent toward it: the blend is multiplied by (far-view colour / the mean colour of what was blended),
  * so on average the near ground has exactly the far ground's colour; the 2 m steps of the material grid never show
  * as steps of colour, only as a change of grain, and nothing shifts where the textures give way to the far view.
+ * The bend is held to a range of brightness and a much narrower range of hue (`look.bend`, groundBend): the far-view
+ * colour is softened and the textures' blend is sharp, so beside every border between two unlike materials an
+ * unbounded ratio tinted one side blue and the other yellow (the terrain overhaul's "outlines").
+ *
+ * Each material is read at its own true size (island.json `tile`: metres one repeat of its photograph covers; the
+ * world is 1 m to the unit), and three scales of detail are laid over one another: the photograph's own grain (the
+ * micro scale, faded out between `look.detail` m), a medium layer of 2-60 m forms read near and far (`look.medium`:
+ * the sheet's medium slots, two readings turned against each other so they never line up), and the far-view colour
+ * with the land's slow variation (the macro scale). The texture sheet is mipmapped and read trilinearly, with up to
+ * `anisotropy` samples at a slant (terrain config; lower it on a phone that struggles).
  *
  * What keeps the photographs from reading as tiles (`antiTile`, `look`):
  *  - from above, a slow noise (`antiTile.noise` m) splits the ground into patches of a few metres, each reading every
@@ -57,7 +67,13 @@ uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
 uniform float uSunComp;  // undoes the dimming of the scene's sun where the viewer stands in baked shadow (atmosphere.js)
 uniform vec3 uMean[MN_LAYERS];   // each material's mean colour (linear)
-uniform float uRock[MN_LAYERS];  // each material's rock: what steep ground of that material shows (its own id: itself)
+// each material: its rock (what steep ground of it shows; its own id: itself), how many times its texture repeats in a
+// reading's repeat (its true size), its medium detail's channel and amount (materialKeys)
+uniform vec4 uMatK[MN_LAYERS];
+uniform vec4 uBend;      // the far view's hold on the textures: their brightness's ratio, least and most; their hue's (groundBend)
+#if MN_MED >= 0
+uniform vec4 uMed;       // the medium detail: 1 / m of its repeat, its second reading's scale, the cos and sin of that one's turn
+#endif
 uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
 uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
@@ -108,6 +124,19 @@ float mnValue1(float x) {
   float i = floor(x), f = fract(x);
   return mix(mnHash(vec2(i, 3.7)), mnHash(vec2(i + 1.0, 3.7)), f * f * (3.0 - 2.0 * f));
 }
+// a texture bent toward the far-view colour: its brightness, and within narrow limits its hue (groundBend)
+vec3 mnBendOf(vec3 macro, vec3 mean) {
+  const vec3 L = vec3(0.2126, 0.7152, 0.0722);
+  float lm = max(dot(macro, L), 0.003), lt = max(dot(mean, L), 0.003);
+  vec3 ct = mean / lt;
+  vec3 h = clamp((macro / lm) / max(ct, vec3(0.003)), uBend.z, uBend.w);
+  return clamp(lm / lt, uBend.x, uBend.y) * h / max(dot(ct * h, L), 0.003);   // (the brightness kept: hue only from h)
+}
+// a material's medium detail: its channel's weight (MN_MED)
+vec4 mnMedOf(float id) {
+  vec4 k = uMatK[int(id)];
+  return vec4(equal(vec4(k.z), vec4(0.0, 1.0, 2.0, 3.0))) * k.w;
+}
 // the corners' shares across the triangle, the higher-standing grain pushing through (heights 0..1)
 vec3 mnShares(vec3 h) {
   vec3 w = vBary * (0.3 + h);
@@ -127,22 +156,25 @@ void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out 
 }
 #endif
 // one material seen from above: patch a's reading, or b's, and both where they meet (the higher grain winning)
+// (each at its own true size: the readings are in repeats of uTile, the material's texture repeats uMatK.y times in one)
 vec4 mnTopOf(float id) {
+  float s = uMatK[int(id)].y;
 #if MN_ANTI
-  if (mnPick < 0.35) return textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
-  if (mnPick > 0.65) return textureGrad(tLayers, vec3(mnUB, id), mnGB1, mnGB2);
-  vec4 a = textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
-  vec4 b = textureGrad(tLayers, vec3(mnUB, id), mnGB1, mnGB2);
+  if (mnPick < 0.35) return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
+  if (mnPick > 0.65) return textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
+  vec4 a = textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
+  vec4 b = textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
   return mix(a, b, smoothstep(0.44, 0.56, mnPick + (b.a - a.a) * 0.09));
 #else
-  return textureGrad(tLayers, vec3(mnUA, id), mnGA1, mnGA2);
+  return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
 #endif
 }
 // one material seen from the side (u along the face, v up: strata lie level)
 vec4 mnSideOf(float id) {
-  if (mnSide < 0.001) return textureGrad(tLayers, vec3(mnUZ, id), mnGZ1, mnGZ2);
-  if (mnSide > 0.999) return textureGrad(tLayers, vec3(mnUX, id), mnGX1, mnGX2);
-  return mix(textureGrad(tLayers, vec3(mnUZ, id), mnGZ1, mnGZ2), textureGrad(tLayers, vec3(mnUX, id), mnGX1, mnGX2), mnSide);
+  float s = uMatK[int(id)].y;
+  if (mnSide < 0.001) return textureGrad(tLayers, vec3(mnUZ * s, id), mnGZ1 * s, mnGZ2 * s);
+  if (mnSide > 0.999) return textureGrad(tLayers, vec3(mnUX * s, id), mnGX1 * s, mnGX2 * s);
+  return mix(textureGrad(tLayers, vec3(mnUZ * s, id), mnGZ1 * s, mnGZ2 * s), textureGrad(tLayers, vec3(mnUX * s, id), mnGX1 * s, mnGX2 * s), mnSide);
 }
 // one material as the slope shows it
 vec4 mnLayer(float id) {
@@ -183,7 +215,7 @@ vec3 mnIds = floor(vMat + 0.5);
 bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;         // most triangles: one material
 // each corner's rock: where two meet (the lava's crust and Ta-Wahi's basalt) they blend smoothly over the triangles
 // (rock A: corner x's; rock B: the other one; t: B's share, linear across each triangle, so continuous over its edges)
-vec3 mnRocks = vec3(uRock[int(mnIds.x)], uRock[int(mnIds.y)], uRock[int(mnIds.z)]);
+vec3 mnRocks = vec3(uMatK[int(mnIds.x)].x, uMatK[int(mnIds.y)].x, uMatK[int(mnIds.z)].x);
 float mnRockId = mnRocks.x, mnRockB = mnRocks.y != mnRocks.x ? mnRocks.y : mnRocks.z;
 float mnWa = vBary.x + (mnRocks.y == mnRockId ? vBary.y : 0.0) + (mnRocks.z == mnRockId ? vBary.z : 0.0);
 float mnWb = mnRockB == mnRockId ? 0.0 : (mnRocks.y == mnRockB ? vBary.y : 0.0) + (mnRocks.z == mnRockB ? vBary.z : 0.0);
@@ -192,7 +224,7 @@ float mnShow = (mnOne && mnRockId == mnIds.x) ? 0.0 : mnRockK;   // (ground that
 // far off: the far-view colour, and where rock shows, the rock's own mean colour under the place's tint
 vec3 mnW = mnOne ? vec3(1.0, 0.0, 0.0) : mnShares(vec3(0.5));
 vec3 mnMean = uMean[int(mnIds.x)] * mnW.x + uMean[int(mnIds.y)] * mnW.y + uMean[int(mnIds.z)] * mnW.z;
-vec3 mnBend = clamp(mnMacro / max(mnMean, vec3(0.003)), 0.4, 2.5);
+vec3 mnBend = mnBendOf(mnMacro, mnMean);
 // where rock meets other ground a 5 m noise places its edge (near: with the grain; far: on the rock's weight itself):
 // the slope and the materials change on the 3 m grid, and an edge drawn by them alone is a row of teeth
 float mnEdge = (mnValue(vec2(vWPos.x - vWPos.z, vWPos.y + (vWPos.x + vWPos.z) * 0.5) * 0.2) - 0.5) * 2.2;
@@ -238,8 +270,9 @@ if (mnDetail > 0.001) {
       mnMeanN = uMean[int(mnIds.x)] * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
     }
   }
-  // the textures, bent to the far-view colour (within reason: a pale neighbour does not bleach rock to chalk)
-  vec3 mnBendN = clamp(mnMacro / max(mnMeanN, vec3(0.003)), 0.4, 2.5);
+  // the textures, bent to the far-view colour: its brightness, and its hue only a little (no outline along a border;
+  // a pale neighbour does not bleach rock to chalk)
+  vec3 mnBendN = mnBendOf(mnMacro, mnMeanN);
   vec4 mnNear = vec4(mnTex.rgb * mnBendN, mnTex.a);
   if (mnShow > 0.001) {
     // the rock pushes through where it stands higher than the ground, the more the steeper: soft ground fills its cracks;
@@ -255,6 +288,19 @@ if (mnDetail > 0.001) {
   }
   mnCol = mix(mnCol, mnNear, mnDetail);
 }
+#if MN_MED >= 0
+{
+  // the medium detail: aerial forms of 2-60 m in two readings (the second larger and turned), near and far alike, so the
+  // ground past the textures' reach keeps the forms of its rock, grass, sand and snow (weaker on steep faces, which it
+  // reads from above)
+  vec2 mnMq = vWPos.xz * uMed.x;
+  vec4 mnM = texture(tLayers, vec3(mnMq, float(MN_MED))) - 0.5;
+  mnM += (texture(tLayers, vec3(mat2(uMed.z, uMed.w, -uMed.w, uMed.z) * mnMq * uMed.y + 0.37, float(MN_MED))) - 0.5) * 0.7;
+  vec4 mnMk = mnMedOf(mnIds.x) * mnW.x + mnMedOf(mnIds.y) * mnW.y + mnMedOf(mnIds.z) * mnW.z;
+  mnMk = mix(mnMk, mix(mnMedOf(mnRockId), mnMedOf(mnRockB), mnRockT), mnFarRock);
+  mnCol.rgb *= max(1.0 + dot(mnM, mnMk) * (1.0 - 0.6 * smoothstep(0.25, 0.6, 1.0 - mnN.y)), 0.2);
+}
+#endif
 // strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
 float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
 float mnBand = smoothstep(0.15, 0.85, mnValue1(mnBy)) - 0.5
@@ -297,7 +343,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 9;
+export const TERRAIN_SHADER_VERSION = 10;
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -339,6 +385,55 @@ export function albedoKnee(lum, knee) {
   return lum > knee[0] ? knee[0] + (lum - knee[0]) * knee[1] : lum;
 }
 
+/**
+ * How the shader bends a texture toward the far-view colour (its mnBendOf): its brightness by the far view's over the
+ * blend's mean's, within [bend[0], bend[1]]; its hue (each channel's share of the luminance) by the far view's over
+ * the mean's, within [bend[2], bend[3]] (then scaled to keep the brightness). The far view is the means softened over a few metres, so along a border it is
+ * a mix of both sides: copied channel by channel (the old rule) it painted each side in the other's colour, a yellow
+ * line on the snow and a blue one on the sand. Pure.
+ * @param {number[]} macro the far-view colour there (linear)
+ * @param {number[]} mean the mean colour of what was blended there (linear)
+ * @param {number[]} bend look.bend
+ * @returns {number[]} the factor per channel
+ */
+export function groundBend(macro, mean, bend) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lm = Math.max(macro[0] * 0.2126 + macro[1] * 0.7152 + macro[2] * 0.0722, 0.003);
+  const lt = Math.max(mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722, 0.003);
+  const k = clamp(lm / lt, bend[0], bend[1]), L = [0.2126, 0.7152, 0.0722];
+  const h = [0, 1, 2].map((i) => clamp((macro[i] / lm) / Math.max(mean[i] / lt, 0.003), bend[2], bend[3]));
+  const norm = Math.max(h.reduce((sum, v, i) => sum + (mean[i] / lt) * v * L[i], 0), 0.003);
+  return h.map((v) => (k * v) / norm);
+}
+
+/**
+ * Metres one repeat of each material's texture covers (island.json `tile`: 05_textures.py tile_m, a scan's own size);
+ * a material without one: `fallback`. Pure.
+ * @param {{tile?:number}[]} materials
+ * @param {number} fallback
+ */
+export function materialTiles(materials, fallback) {
+  return materials.map((m) => (m && Number.isFinite(m.tile) && m.tile > 0 ? m.tile : fallback));
+}
+
+/**
+ * Each material's numbers as the shader reads them (uMatK): its rock (rockIds), how many times its texture repeats in
+ * `tileMeters` (its true size against the readings', which are made in repeats of `tileMeters`), its medium detail's
+ * channel and amount (island.json `med`, times look.medium.amount; none without). Pure.
+ * @param {{tile?:number, med?:number[]}[]} materials
+ * @param {object} look
+ * @param {number} tileMeters
+ * @returns {number[][]} [rock, scale, channel, amount] per material
+ */
+export function materialKeys(materials, look, tileMeters) {
+  const n = materials.length, rocks = rockIds(look.rockOf, n), tiles = materialTiles(materials, tileMeters);
+  const amount = look.medium ? look.medium.amount ?? 1 : 0;
+  return materials.map((m, i) => {
+    const med = m && Array.isArray(m.med) && m.med.length === 2 && m.med[0] >= 0 && m.med[0] <= 3 ? m.med : [0, 0];
+    return [rocks[i], tileMeters / tiles[i], med[0], med[1] * amount];
+  });
+}
+
 /** The ground's look when the caller gives none: CONFIG.matanui.terrain.look (absent: none of it). */
 function configLook() {
   const t = CONFIG.matanui && CONFIG.matanui.terrain;
@@ -353,7 +448,10 @@ function configLook() {
  *   shaders' uniforms; the light is shaded by it wherever it stands in the sky
  * @param {{nx:number, nz:number, x0:number, z0:number, cell:number}} o.grid the height grid surface.png matches
  * @param {THREE.Vector3[]} o.means each material's mean colour, linear (layerMeans)
- * @param {number} [o.tileMeters] metres per repeat of the material textures
+ * @param {{tile?:number, med?:number[]}[]} [o.materials] island.json `materials`: each one's texture size and medium
+ *   detail (materialKeys); absent: every texture `tileMeters`, no medium detail
+ * @param {number} [o.medium] the array's layer that holds the medium detail (loader.js groundLayers); absent or -1: none
+ * @param {number} [o.tileMeters] metres per repeat of the readings (a material's own texture: its `tile`)
  * @param {number[]} [o.far] metres: where the canopy's colour begins to replace the ground under it, and where it has
  * @param {number} [o.fill] how much of the sun's light reaches ground in baked shadow, bounced (0..1)
  * @param {number[]} [o.wet] the shore the sea has wet (CONFIG.matanui.water.shore): [m above the sea it reaches, m
@@ -390,7 +488,8 @@ export function createTerrainMaterial(o) {
     uBump: { value: o.bump ?? 0.55 },
     uSunComp: { value: 1 },
     uMean: { value: o.means },
-    uRock: { value: rockIds(look.rockOf, o.means.length) },
+    uMatK: { value: materialKeys(o.materials || o.means.map(() => ({})), look, o.tileMeters || 6).map((k) => new THREE.Vector4(...k)) },
+    uBend: { value: new THREE.Vector4(...(look.bend || [0.4, 2.5, 0.4, 2.5])) },
     uFar: { value: new THREE.Vector2(o.far ? o.far[0] : 150, o.far ? o.far[1] : 320) },
     uFill: { value: o.fill ?? 0.12 },
     uWet: { value: new THREE.Vector3(...(o.wet || [1, 0, 0])) },
@@ -400,6 +499,11 @@ export function createTerrainMaterial(o) {
     uVary: { value: new THREE.Vector4(1 / (va.noise || 50), va.bright || 0, va.colour || 0, va.warm || 0) },
     uKnee: { value: new THREE.Vector2(knee[0], knee[1]) },
   };
+  const medium = Number.isInteger(o.medium) && o.medium >= 0 && look.medium ? o.medium : -1;
+  if (medium >= 0) {
+    const md = look.medium;
+    uniforms.uMed = { value: new THREE.Vector4(1 / md.metres, 1 / md.far, Math.cos(md.turn), Math.sin(md.turn)) };
+  }
   const anti = o.antiTile;
   if (anti) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.turn || 0, anti.scale || 0) };
   const holes = o.holes || [];
@@ -414,12 +518,12 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti ? 1 : 0}\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti ? 1 : 0}\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${anti ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${anti ? 1 : 0}-${medium}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

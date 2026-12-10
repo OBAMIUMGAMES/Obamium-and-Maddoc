@@ -198,7 +198,7 @@ function main() {
     for (let i = 0; i < P.count; i++) {
       const m = models[P.model(i)];
       if (!m || !m.collider) continue;
-      const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i), y = propSeat(m, x, z, s, yaw, height);
+      const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i), y = propSeat(m, x, z, s, yaw, height, ground.field);
       const d = drawnModel(m);
       own.set(i, { y, obstacles: new Set(propObstacles(m, x, z, s, yaw, y, d ? d.top : m.top || 6, CONFIG.matanui.props.stepOver, near).map((o) => ground.addObstacle(o))) });
     }

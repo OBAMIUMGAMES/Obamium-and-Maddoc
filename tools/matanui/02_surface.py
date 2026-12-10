@@ -68,11 +68,19 @@ MATERIALS = [
     (29, 'cave_rock', (90, 88, 88)),       # Onu-Wahi's dark rock
     (30, 'sediment', (128, 114, 94)),      # Onu-Wahi's stony sediments
     (31, 'mossy_outcrop', (114, 122, 90)), # Kini-Nui's mossy outcrops
+    # the terrain overhaul's grounds (design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md, "Material assignment"), appended
+    (32, 'scree', (116, 117, 120)),        # grey broken rock under Mount Ihu's faces and Ko-Wahi's crags
+    (33, 'alpine_soil', (108, 104, 86)),   # thin stony soil and sparse grass between the green lowlands and the snow
+    (34, 'sand_dark', (112, 104, 96)),     # Ta-Wahi's dark volcanic beach sand
 ]
 ID = {name: i for i, name, _ in MATERIALS}
 
 # The world's fixed sun: in the west-south-west, 42 degrees up (Ta-Koro sees the Mangai against the light).
 SUN_AZIMUTH, SUN_ELEVATION = 245.0, 42.0
+# Mount Ihu's grounds take over where the massif's own rise (terrain.npz `ihu`) passes MOUNT[0] m, wholly from MOUNT[1] m;
+# its faces are grey rock past MOUNT_FACE degrees, grey scree on the slopes below them (MOUNT_SCREE degrees), and its
+# gentle ground turns to alpine soil between ALPINE m of height (Ko-Wahi's own snow stays snow)
+MOUNT, MOUNT_FACE, MOUNT_SCREE, ALPINE = (10.0, 40.0), (38.0, 50.0), (27.0, 38.0), (95.0, 175.0)
 
 
 def sun_vector():
@@ -102,6 +110,11 @@ def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     h, land, sd = T['h'].astype(np.float64), T['land'], T['sd'].astype(np.float64)
     w = {r: T[f'w_{r}'].astype(np.float64) for r in L.REGION_ORDER}
+    ko_core = F.smoothstep(0.5, 0.8, w['ko'])           # Ko-Wahi itself, not the band its influence reaches over (raw weight)
+    # Mount Ihu (step 1's own rise of the massif): the mountain has its own grounds - grey rock on its faces, grey scree
+    # under them, thin alpine soil high on its gentle ground - whichever region's influence reaches over it (the terrain
+    # overhaul: desert-coloured or tan rock must not stand on Ihu because Ga-Wahi's or Po-Wahi's weight is there)
+    mount = F.smoothstep(MOUNT[0], MOUNT[1], T['ihu'].astype(np.float64))
     # the ground changes over a wider band than the landforms do: flatter weights for the materials
     soft = {r: w[r] ** 0.5 for r in w}
     total = sum(soft.values())
@@ -136,6 +149,10 @@ def main():
     # the foot of a face: flat ground within a few metres below a steep one (gravel and debris fall there)
     faces = (slope > 36).astype(np.float64)
     foot = F.smoothstep(0.08, 0.35, F.blur(faces, 9)) * (1 - F.smoothstep(18, 30, slope))
+    # where snow gathers and where the wind takes it (the terrain overhaul): a hollow and Mount Ihu's runnels (01_terrain)
+    # hold it on steeper ground and lower down; a crest is blown bare (+1 in a hollow, -1 on a crest)
+    runnel = F.smoothstep(0.3, 1.5, T['runnels'].astype(np.float64)) if 'runnels' in T else np.zeros(h.shape)
+    hold = np.clip((F.blur(h, 12) - h) / 2.5 + runnel * 0.6, -1, 1)
 
     # Po-Wahi: dune sand on the flats, layered canyon rock on the walls, sandstone between, grit under the faces
     c = steep(24, 36)
@@ -149,17 +166,18 @@ def main():
     claim('sand_dune', w['po'] * (1 - c) * (1 - stony * 0.3) * (1 - grit * 0.8))
     # Onu-Wahi: dark rock on the faces, brown rock below them, sediment and scree on the flats, dry earth
     c = steep(28, 40)
-    dark = steep(40, 52)
     scree = np.maximum(F.smoothstep(0.5, 0.75, patch(202, 60)), foot)
     sed = F.smoothstep(0.45, 0.65, patch(210, 90))
-    claim('cave_rock', w['onu'] * dark)
-    claim('rock_brown', w['onu'] * c * (1 - dark))
+    claim('cave_rock', w['onu'] * c)                         # (dark rock on all its slopes: brown rock read as Le-Wahi's)
     claim('gravel', w['onu'] * (1 - c) * scree * 0.9)
     claim('sediment', w['onu'] * (1 - c) * (1 - scree * 0.9) * sed)
     claim('earth_dry', w['onu'] * (1 - c) * (1 - scree * 0.9) * (1 - sed))
-    # Ga-Wahi: grass, pale cliffs, moss in the wet shade
+    # Ga-Wahi: grass, moss in the wet shade; mossy grey rock on its slopes, bare grey rock on its faces (not tan: the
+    # tan cliffs read as desert rock beside the grass, and outlined every slope in yellow)
     c = steep(30, 42)
-    claim('cliff_tan', w['ga'] * c)
+    gface = steep(42, 52)
+    claim('mossy_outcrop', w['ga'] * c * (1 - gface))
+    claim('rock_alpine', w['ga'] * gface)
     claim('moss', w['ga'] * (1 - c) * F.smoothstep(0.55, 0.85, humid) * 0.8)
     claim('grass', w['ga'] * (1 - c) * (1 - F.smoothstep(0.55, 0.85, humid) * 0.8))
     # Le-Wahi: leaf litter and dark soil, mud where it is low and wet (leafy at the swamp's edge), roots, moss in the
@@ -191,14 +209,24 @@ def main():
     claim('basalt_scree', w['ta'] * (1 - crust) * (1 - rock) * foot * 0.9)
     claim('scoria', w['ta'] * (1 - crust) * (1 - rock) * (1 - foot * 0.9) * cinder * 0.8)
     claim('ash', w['ta'] * (1 - crust) * (1 - baked) * (1 - rock) * (1 - foot * 0.9) * (1 - cinder * 0.8))
-    # Ko-Wahi: snow; rock where it cannot lie, snow among rocks between; ice on the wind-scoured shoulders and at the sea
-    c = steep(50, 62)
-    among = steep(40, 50) * (1 - c)
-    scoured = np.clip(F.smoothstep(38, 48, slope) * (1 - c) + F.smoothstep(0.62, 0.8, patch(205, 70)) * 0.7 + F.smoothstep(26, 8, d) * F.smoothstep(2, 10, h), 0, 1)
+    # Ko-Wahi: snow; rock where it cannot lie, snow among rocks between, grey scree under the crags; glacier ice in
+    # patches on the gentle ground and at the sea. Where Ko-Wahi's influence only reaches over another region's low ground
+    # (not its own country, not high up) the snow gives way to alpine soil: snow does not lie in patches in Ga-Wahi's grass.
+    # (The ice was laid on every 38-48 degree shoulder: a blue band round every crag, between the snow and the rock.)
+    c = steep(50 + 6 * hold, 62 + 6 * hold)
+    among = steep(40 + 6 * hold, 50 + 6 * hold) * (1 - c)
+    snowline = (150 + F.fbm(206, 200, 3) * 26) * L.IHU['height'] / 345.0      # (it rises with the mountain: about 0.43 of its height)
+    cold_ko = np.maximum(ko_core, F.smoothstep(snowline * 0.45, snowline * 0.8, h))
+    gentle = 1 - steep(14, 24)
+    scoured = np.clip(F.smoothstep(0.66, 0.82, patch(205, 70)) * 0.8 * gentle + F.smoothstep(26, 8, d) * F.smoothstep(2, 10, h), 0, 1)
+    crag_foot = foot * (1 - among) * F.smoothstep(0.4, 0.6, patch(218, 40))
     claim('rock_alpine', w['ko'] * c)
     claim('snow_rock', w['ko'] * among * 0.8)
-    claim('ice', w['ko'] * (1 - c) * (1 - among * 0.8) * scoured)
-    claim('snow', w['ko'] * (1 - c) * (1 - among * 0.8) * (1 - scoured))
+    claim('scree', w['ko'] * (1 - c) * (1 - among * 0.8) * crag_foot * 0.8)
+    rest = w['ko'] * (1 - c) * (1 - among * 0.8) * (1 - crag_foot * 0.8)
+    claim('ice', rest * scoured * cold_ko)
+    claim('snow', rest * (1 - scoured) * cold_ko)
+    claim('alpine_soil', rest * (1 - cold_ko))
     # Kini-Nui: the temple valley's mossy outcrops and roots in the jungle floor
     kini = F.smoothstep(240 * K, 120 * K, F.dist_point(*L.SITES['kini_nui']['at']))
     kc = steep(30, 42)
@@ -208,11 +236,31 @@ def main():
     claim('moss', kini * 0.85 * (1 - kc) * F.smoothstep(0.5, 0.7, patch(215, 45)) * 0.5)
     claim('jungle_floor', kini * 0.85 * (1 - kc))
 
+    # Mount Ihu, whoever's region it stands in: grey rock on its faces, grey scree on the slopes under them and in its
+    # gullies, alpine soil on its high gentle ground (Ko-Wahi's own snow stays: it is laid above, by cold_ko)
+    mface = steep(*MOUNT_FACE)
+    mscree = np.clip(steep(*MOUNT_SCREE) * (1 - mface) + (foot * 0.5 + runnel * 0.6) * (1 - mface), 0, 1)   # (and down its runnels)
+    alp = F.smoothstep(ALPINE[0], ALPINE[1], h + F.fbm(219, 60, 2) * 25) * (1 - mface) * (1 - mscree) * (1 - cold_ko * w['ko'])
+    # (where Ko-Wahi's own cold country is - its snow, laid above - the mountain keeps Ko-Wahi's grounds)
+    own = mount * (1 - cold_ko * F.smoothstep(0.3, 0.6, w['ko'])) * (1 - kini * 0.85)
+    S *= (1 - own * np.clip(mface + mscree + alp, 0, 1))[None]
+    claim('rock_alpine', own * mface)
+    claim('scree', own * mscree)
+    claim('alpine_soil', own * alp)
+    # desert rock is Po-Wahi's own: on the mountain's mass its sandstone and canyon walls (and any tan cliff) give way to
+    # the mountain's grey scree, wherever Po-Wahi's weight reaches up it (its loose sand and gravel may drift up the
+    # foot). (Gentle ground below the alpine band kept the region's grounds, Po-Wahi's sandstone with them: 186 cells of
+    # beige rock on Ihu's northern flank, up to 112 m of its rise)
+    desert = [ID[n] for n in ('sandstone', 'canyon_strata', 'cliff_tan')]
+    bared = S[desert].sum(0) * mount
+    S[desert] *= (1 - mount)[None]
+    claim('scree', bared)
+
     # the snowline: above it snow lies on anything gentle enough, whoever's region it is; never on the Mangai's hot cone
-    snowline = (150 + F.fbm(206, 200, 3) * 26) * L.IHU['height'] / 345.0      # (it rises with the mountain: about 0.43 of its height)
-    cold = F.smoothstep(snowline - 22, snowline + 22, h) * F.smoothstep(300 * K, 430 * K, r_m)
-    lie = 1 - F.smoothstep(50, 62, slope)
-    among = F.smoothstep(40, 50, slope) * lie
+    low = 30 * np.clip(hold, 0, 1)                                         # (it lies lower down in a hollow or a runnel)
+    cold = F.smoothstep(snowline - 22 - low, snowline + 22 - low, h) * F.smoothstep(300 * K, 430 * K, r_m)
+    lie = 1 - F.smoothstep(50 + 8 * hold, 62 + 8 * hold, slope)
+    among = F.smoothstep(40 + 8 * hold, 50 + 8 * hold, slope) * lie
     S *= (1 - cold * 0.96)[None]
     claim('snow', cold * lie * (1 - among * 0.8) * 0.96)
     claim('snow_rock', cold * among * 0.8 * 0.96)
@@ -231,7 +279,7 @@ def main():
     claim('sand_wet', beach * 0.97 * (sandy + w['ta']) * wetband * (1 - rocky))
     claim('shore_rocks', beach * 0.97 * rocky)
     claim('mud', beach * 0.97 * w['le'] * jungle_shore)
-    claim('ash', beach * 0.97 * w['ta'] * (1 - wetband))
+    claim('sand_dark', beach * 0.97 * w['ta'] * (1 - wetband))
     claim('gravel', beach * 0.97 * w['onu'])
     claim('ice', beach * 0.97 * w['ko'])
     # river and lake margins: gravel (mud in the jungle and in Ga-Wahi's fresh water)

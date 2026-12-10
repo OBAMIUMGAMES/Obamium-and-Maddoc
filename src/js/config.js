@@ -798,9 +798,11 @@ export const CONFIG = {
     landmarkReach: 160,               // m: within this of a named place the viewer is "at" it
     // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 24, 12, 6 and 3 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
-    // wholly below seaFloor m are never built; the materials' textures repeat every tileMeters m
+    // wholly below seaFloor m are never built; the textures are read in repeats of tileMeters m, each material's at
+    // its own true size (island.json `tile`); `anisotropy`: the most the GPU may sample a texture seen at a slant
+    // (capped by what the device offers; lower it on a phone that struggles)
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
-    // `cols` per row; `far`: metres from the viewer between which the ground under the trees gives way to the
+    // `cols` per row, `count` materials, then `medium` slots of the medium detail (0: none); `far`: metres from the viewer between which the ground under the trees gives way to the
     // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
     // `antiTile`: seen from above, a noise of `noise` m splits the ground into patches, each reading every material
     // shifted, turned up to `turn` radians and scaled up to +-`scale` (one of `levels` readings), the higher grain
@@ -813,14 +815,21 @@ export const CONFIG = {
     // material's rock, by id (02_surface.py MATERIALS; its own id: none); `strata`: bands of `band` m on steep ground,
     // +-`amount` of brightness, wandering `wander` m, the finest variation gone `far` m off; `vary`: the land's slow
     // variation over `noise` m, +-`bright`, +-`colour` (fullness), +-`warm`; `knee`: linear luminance above which
-    // ground is brought down, and the slope it keeps above it (snow and pale sand against their neighbours)
-    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 4, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 8, count: 32, gutter: 8 }, antiTile: { noise: 13, levels: 8, turn: 0.6, scale: 0.1 },
-      look: { detail: [30, 140], blur: 0.03, warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
-        // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop -> cliff_tan 14, canyon_strata 27, rock_brown 13,
-        // basalt 7, rock_alpine 12, mossy_outcrop 31, or its own (rock, lava crust, paving, wet sand); ice too is rock_alpine
-        // (Ko-Wahi bakes ice on its scoured 38-50 degree shoulders: kept, it would stand bright beside the rock in 3 m steps)
-        rockOf: [14, 27, 27, 13, 14, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 13, 16, 17, 14, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 13, 31],
+    // ground is brought down, and the slope it keeps above it (snow and pale sand against their neighbours); `bend`: how
+    // far the textures follow the far-view colour [least, most brightness ratio, least, most hue ratio per channel]
+    // (terrainMaterial.js groundBend: a wider hue range draws the far view's border mix as outlines); `medium`: the
+    // aerial forms of 2-60 m laid over the ground near and far: one repeat `metres`, a second reading `far` x larger
+    // turned `turn` radians, `amount` x each material's own (island.json `med`; 0: none)
+    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
+      sheet: { size: 512, cols: 9, count: 35, gutter: 8, medium: 2 }, antiTile: { noise: 13, levels: 8, turn: 0.6, scale: 0.1 },
+      look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
+        medium: { metres: 60, far: 3.7, turn: 0.9, amount: 1 },
+        // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
+        // (grey: beaches, snow, ice, Mount Ihu's scree and soil), mossy_outcrop 31 (Ga-Wahi's grass), canyon_strata 27
+        // (Po-Wahi), rock_brown 13 (Le-Wahi's soils), cave_rock 29 (Onu-Wahi), basalt 7 (Ta-Wahi), or its own (rock,
+        // lava crust, paving, wet sand). No pale desert rock outside Po-Wahi (the terrain overhaul: Mount Ihu's flanks
+        // showed cliff_tan where its grass and beach bared rock)
+        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 12, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7],
         strata: { band: 4.5, amount: 0.15, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.14, colour: 0.22, warm: 0.05 }, knee: [0.42, 0.55] } },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
@@ -839,7 +848,8 @@ export const CONFIG = {
     arena: { radius: 42, top: 14, spawn: [14, 26], spawnRise: 5, fireRings: [[10, 8], [21, 12], [33, 16]] },
     // ground material id (tools/matanui/02_surface.py MATERIALS) -> how an impact on it looks (CONFIG.surfaces)
     surfaces: ['sand', 'sand', 'stone', 'earth', 'grass', 'grass', 'mud', 'stone', 'ash', 'stone', 'snow', 'snow', 'stone', 'stone', 'stone', 'stone', 'stone',
-      'sand', 'stone', 'earth', 'mud', 'earth', 'grass', 'snow', 'stone', 'stone', 'ash', 'stone', 'earth', 'stone', 'earth', 'stone'],
+      'sand', 'stone', 'earth', 'mud', 'earth', 'grass', 'snow', 'stone', 'stone', 'ash', 'stone', 'earth', 'stone', 'earth', 'stone',
+      'stone', 'earth', 'sand'],
     env: { top: [0.34, 0.54, 0.86], horizon: [0.84, 0.9, 0.95], ground: [0.46, 0.43, 0.36], deep: [0.2, 0.2, 0.18], sun: [-0.67, 0.67, 0.31] },
     // the air (src/js/world/atmosphere.js). Per region: the sky's zenith and horizon (the haze has the horizon's
     // colour), the haze's density per m (exponential squared), the sun [colour, intensity], the ambient light
@@ -936,15 +946,17 @@ export const CONFIG = {
     // steps of `unit` m. Every instance that can throw a shadow into the sun's shadow map casts one, whichever way
     // the camera faces. The rings are built toward where the viewer will be `lead` [s ahead, at most m, the fastest
     // m/s that counts as moving] and for at most `buildMs` ms a frame (always one block when one is wanted).
-    // Trunks and rocks stop bodies within `solid.reach` m (see below). `stoneTile`: metres per repeat of
-    // a rock's texture; `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
+    // Trunks and rocks stop bodies within `solid.reach` m (see below). `stoneScale`: how many times its true size
+    // a rock's stone texture is drawn (each ground texture's own size: island.json `tile`; 1: as photographed); `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
     // a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the ground
     // texture that gives a trunk its grain, by model or kit; `shade`: the instances' range of brightness;
     // `leafHue`: how much warmer or cooler one plant's leaves are than the next's (red, blue); `crown`: metres up a
     // model between which the ground's shade (the trees' own included) gives way to the open sky's; `sway`: metres
     // the wind moves a leaf.
     props: {
-      detail: { fine: [1.5, 10, 36], near: [6, 60, 240] },
+      // per category (the terrain overhaul; propsData.js detailKinds): `rock`, `tree` (crowned, lone and bare trees, logs)
+      // and `plant` may each have their own {fine, near}; a kind without keeps these. Lower them on a phone that struggles
+      detail: { fine: [1.5, 10, 36], near: [6, 60, 240], rock: { fine: [2, 15, 48], near: [20, 80, 240] }, tree: { fine: [1.5, 15, 36], near: [8, 90, 120] } },
       wedge: 25, always: 36, refresh: 6,
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
@@ -981,7 +993,7 @@ export const CONFIG = {
       // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black). 0.7 gives
       // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that
       // does not glow (the strength probe, MATA_NUI_ENVIRONMENT_OVERHAUL.md "Le-Wahi's canopy drawn near-black")
-      stoneTile: 5, cap: 0.7, fill: 0.3, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
+      stoneScale: 1, cap: 0.7, fill: 0.3, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads
@@ -1001,7 +1013,7 @@ export const CONFIG = {
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to
     // `far`; it keeps a level until `slack` x past the line it would cross. `stone`: the ground texture that breaks
-    // a kit's masonry, by kit; `stoneTile`: metres per repeat of it; `grain`: how far it may darken or lighten a
+    // a kit's masonry, by kit; `stoneScale`: how many times its true size that texture is drawn; `grain`: how far it may darken or lighten a
     // stone [least, most]; `fibre`, `fibreGrain`: the same for what grew (leaf, seaweed, mat, cane); `earth`,
     // `earthGrain`: the same for what was moulded or packed (sand domes, snow, ice); `course`: blocks [length, height] on upright faces and slabs [length, width] on level
     // ones, m; `joint`: [half width m, how dark]; `block`: how much one block's tone may be off the next's; `glow`:
@@ -1012,7 +1024,7 @@ export const CONFIG = {
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
       near: 220, mid: 560, far: 2500, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneTile: 4, grain: [0.55, 1.7],
+      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneScale: 1, grain: [0.55, 1.7],
       fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the

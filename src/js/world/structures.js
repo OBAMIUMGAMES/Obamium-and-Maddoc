@@ -35,6 +35,7 @@
 import * as THREE from 'three';
 import { mergeSite, siteLevel, groundObstacle, groundDeck, lampLight } from './structuresData.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { CONFIG } from '../config.js';
 
 const LIT = ['stone', 'fibre', 'earth', 'paint'];        // (these take and throw the sun's shadows)
 
@@ -218,6 +219,8 @@ function haloMaterial(U) {
  * @param {import('./ground.js').Ground} o.ground it is given the sites' solid things and decks
  * @param {THREE.DataArrayTexture} o.layers the ground materials' textures
  * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
+ * @param {number[]} [o.tiles] metres one repeat of each one's texture covers (terrainMaterial.js materialTiles): a
+ *   kit's stone, fibre or earth is read at that size times cfg.stoneScale (absent: CONFIG's terrain tileMeters)
  * @param {object} o.cfg CONFIG.matanui.structures
  * @param {{ripple:THREE.Texture, noise:THREE.Texture}} [o.water] the island water's own patterns (water.js
  *   `textures`), which water under the ground moves too; without them it is shown still, in its own light
@@ -233,7 +236,7 @@ export function createStructures(o) {
   const U = {
     ...sky.uniforms,
     tLayers: { value: o.layers },
-    uTile: { value: 1 / cfg.stoneTile },
+    uTile: { value: 1 / (CONFIG.matanui.terrain.tileMeters * cfg.stoneScale) },
     uCourse: { value: new THREE.Vector4(...cfg.course) }, uJoint: { value: new THREE.Vector2(cfg.joint[0], cfg.joint[1]) }, uBlock: { value: cfg.block },
     uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uCave: { value: cfg.caveLight },
     uTime: { value: 0 }, uGlow: { value: cfg.glow }, uHalo: { value: cfg.halo }, uSway: { value: cfg.sway }, uFlicker: { value: new THREE.Vector2(cfg.flicker[0], cfg.flicker[1]) },
@@ -258,7 +261,8 @@ export function createStructures(o) {
     const key = `${what}:${kit}`;
     if (!textured.has(key)) {
       const layer = layerOf(cfg[what][kit] || cfg[what].default), mean = o.means[layer];
-      textured.set(key, litMaterial(what === 'cave' ? 'cave' : 'stone', U, { uLayer: { value: layer }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
+      const metres = ((o.tiles && o.tiles[layer]) || CONFIG.matanui.terrain.tileMeters) * cfg.stoneScale;   // (its texture at its true size)
+      textured.set(key, litMaterial(what === 'cave' ? 'cave' : 'stone', U, { uLayer: { value: layer }, uTile: { value: 1 / metres }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
     }
     return textured.get(key);
   };

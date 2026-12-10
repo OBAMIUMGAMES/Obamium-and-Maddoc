@@ -118,6 +118,52 @@ def ihu():
     return np.maximum(body + horn, 0) * F.smoothstep(-80 * K, 220 * K, inland)
 
 
+# Mount Ihu's rock (the terrain overhaul): how strongly each of its forms is cut into the massif. `band`: the strata's
+# thickness (m; its ledges are that far apart up a flank); `ledge`: how much of the way to level benches and sheer
+# bands between them a steep flank is pulled; `cells`: [least, full] grid cells a band must span across the ground for
+# its ledge to be cut (10 m bands 2-3 cells apart on the steepest flanks drew as fine corrugations, aliased on the
+# 3 m grid); `gully`: m of runnel per unit of drained area's log past `gully_from`, cut where the ground lies `hollow`
+# [from, full] m under its 12 m surroundings; `outcrop`: m a crest's rock stands out of it
+IHU_GEO = {'band': 24.0, 'ledge': 0.25, 'cells': (3.0, 6.0), 'gully': 0.55, 'gully_from': 2.3, 'gully_most': 4.5, 'hollow': (0.1, 1.2),
+           'outcrop': 2.8}
+
+
+def ihu_geology(h, massif, land, away):
+    """
+    Mount Ihu's geology over the eroded ground: strata ledges across its steep flanks (benches with sheer bands
+    between them, the bedding dipping gently and wandering), runnels cut down its fall lines by the water off it at the
+    grid's own scale (the erosion's valleys are coarser), and outcrops standing out of its crests. Only on the mountain's
+    own mass, fading out over its foothills; the summit's horn is left as it stands, and so is ground `away` keeps
+    (0 there: the routes, the villages' and temples' grounds, the water and the lava). Returns the new heights and the
+    runnels' depth (02_surface: scree and snow lie in them).
+    """
+    G = IHU_GEO
+    m = F.smoothstep(20.0, 90.0, massif) * F.smoothstep(40 * K, 110 * K, F.dist_point(*L.IHU['summit'])) * away
+    gz, gx = np.gradient(h, W.CELL)
+    steep = np.hypot(gx, gz)
+    # runnels down the fall lines: the drained area at full resolution, cut where the flank is steep
+    acc = flow_accumulation(ndi.gaussian_filter(h, 1.0), land)
+    gully = np.clip(np.log1p(acc) - G['gully_from'], 0, G['gully_most']) ** 1.2 * G['gully']
+    # (only in hollows, where the flank gathers its water: on a plane slope the drained area grows along every grid
+    #  line alike, and cut there it drew a hatching of straight, parallel runnels)
+    hollow = F.smoothstep(*G['hollow'], F.blur(h, 12.0) - h)
+    gully = ndi.gaussian_filter(gully * m * F.smoothstep(0.35, 0.9, steep) * hollow, 0.8)
+    # strata: level benches and sheer bands between them, across the steep flanks, in patches
+    gxw, gzw = W.grid_xz()
+    band = G['band'] * (1 + 0.25 * F.fbm(301, 300, 2, grow=False))
+    hb = h + gxw * 0.05 + gzw * 0.03 + F.fbm(302, 120, 3, grow=False) * 3.0
+    q = hb / band
+    terrace = (np.floor(q) + F.smoothstep(0.25, 0.75, q - np.floor(q))) * band
+    patchy = F.smoothstep(-0.15, 0.35, F.fbm(303, 260, 3, grow=False))
+    wide = F.smoothstep(*G['cells'], band / (steep * W.CELL + 1e-6))     # (a band's width across the ground, in cells)
+    ledges = ndi.gaussian_filter((terrace - hb) * G['ledge'] * m * F.smoothstep(0.45, 1.1, steep) * patchy * wide, 0.8)
+    # outcrops: knobs of rock out of the convex crests
+    crest = F.smoothstep(0.3, 3.0, h - F.blur(h, 18.0))
+    knobs = F.smoothstep(0.35, 0.8, F.ridged(304, 40, 3, sharp=0.8, grow=False))
+    outcrops = G['outcrop'] * m * crest * knobs
+    return np.where(land, h + ledges + outcrops - gully, h), np.where(land, gully, 0.0)
+
+
 def mangai():
     """The Mangai: a steep cone with a long apron, a crater, gullies down its flanks."""
     M = L.MANGAI
@@ -564,6 +610,14 @@ def main():
         if moved > 0.5:
             notes.setdefault('routes_moved_inland', {})[key] = round(moved)
 
+    # ---------------- Mount Ihu's own rock: ledges, runnels, outcrops ----------------
+    # (last: the erosion would wash them out; and the ways, the grounds, the water and the lava keep their shapes)
+    away = (F.smoothstep(14.0, 45.0, route_d) * (1 - pad)                     # (a way keeps its own line and its shoulders)
+            * F.smoothstep(6.0, 24.0, ndi.distance_transform_edt(~(water_mask | lava_mask)) * W.CELL))
+    h, runnels = ihu_geology(h, massif, land, away)
+    notes['ihu_geology'] = {'summit': round(float(h[np.unravel_index(np.argmax(np.where(massif > 0, h, -1e9)), h.shape)]), 1),
+                            'runnels_m': round(float(runnels.max()), 2), 'cells': int((runnels > 0.3).sum())}
+
     h = np.where(land, np.maximum(h, 0.2), np.minimum(h, sea))
     h = np.where(lava_mask, np.minimum(h, lava - 0.6), h)
     h = np.where(water_mask, np.minimum(h, water - 0.5), h)
@@ -572,6 +626,7 @@ def main():
                         water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask,
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
+                        ihu=massif.astype(np.float32), runnels=runnels.astype(np.float32),   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
                         **{f'w_{r}': w[r].astype(np.float32) for r in w})
     json.dump(placed, open(f'{W.OUT}/placed.json', 'w'), separators=(',', ':'))
     print('height range', round(float(h.min()), 1), round(float(h.max()), 1), notes)

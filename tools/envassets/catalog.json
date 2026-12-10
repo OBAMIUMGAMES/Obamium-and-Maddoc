@@ -516,6 +516,91 @@
         "id": "lichen_rock",
         "region": "le",
         "use": "humid shaded rock"
+      },
+      {
+        "id": "snow_field_aerial",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over snow (an 80 m aerial scan)"
+      },
+      {
+        "id": "grass_ground",
+        "region": "ga",
+        "use": "terrain overhaul candidate: grass"
+      },
+      {
+        "id": "sparse_grass",
+        "region": "ga",
+        "use": "terrain overhaul candidate: sparse grass, alpine meadow"
+      },
+      {
+        "id": "aerial_grass_rock",
+        "region": "ga",
+        "use": "terrain overhaul: medium/far detail over grass and rock (a 15 m aerial scan)"
+      },
+      {
+        "id": "rocky_terrain_02",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over mountain rock and scree (a 90 m aerial scan)"
+      },
+      {
+        "id": "coast_sand_01",
+        "region": "ga",
+        "use": "terrain overhaul candidate: coastal sand (a 15 m aerial scan)"
+      },
+      {
+        "id": "sand_02",
+        "region": "ta",
+        "use": "terrain overhaul candidate: beach sand"
+      },
+      {
+        "id": "aerial_beach_02",
+        "region": "ta",
+        "use": "terrain overhaul: medium/far detail over beach (a 20 m aerial scan)"
+      },
+      {
+        "id": "forrest_ground_01",
+        "region": "le",
+        "use": "terrain overhaul candidate: forest ground"
+      },
+      {
+        "id": "rock_face",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey mountain rock"
+      },
+      {
+        "id": "gray_rocks",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey mountain rock"
+      },
+      {
+        "id": "rock_3",
+        "region": "ga",
+        "use": "terrain overhaul candidate: grey coastal rock"
+      },
+      {
+        "id": "tiger_rock",
+        "region": "ko",
+        "use": "terrain overhaul candidate: mountain rock face"
+      },
+      {
+        "id": "rocky_trail",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey scree"
+      },
+      {
+        "id": "rocks_ground_06",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey scree"
+      },
+      {
+        "id": "snow_04",
+        "region": "ko",
+        "use": "terrain overhaul candidate: thin snow over alpine soil"
+      },
+      {
+        "id": "rocky_terrain_03",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over boulder fields (a 90 m aerial scan)"
       }
     ]
   },
@@ -537,6 +622,12 @@
       "region": "ko",
       "use": "wind-packed snow",
       "attribute": "1K-JPG"
+    },
+    {
+      "id": "Rock003",
+      "region": "onu",
+      "use": "terrain overhaul candidate: cavern rock",
+      "attribute": "1K-JPG"
     }
   ],
   "opengameart": [
@@ -556,10 +647,6 @@
     {
       "id": "rock_wall_10",
       "why": "a masonry wall of laid stones"
-    },
-    {
-      "id": "rocky_terrain_02",
-      "why": "a mossy lawn, not cave sediment"
     },
     {
       "id": "pine_tree_01",

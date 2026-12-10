@@ -96,12 +96,16 @@ export async function surfaceTexture(bytes) {
  * The ground materials' layers from their sheet (tools/matanui/05_textures.py, "THE SHEET"): slots of
  * `size + 2 * gutter` px, `cols` to a row; slots 0..count-1 hold the colours of the materials, the next `count`
  * their heights (grey). Only the inner `size` px of a slot are read: the gutter around a cell is its own wrapped
- * picture, there so the image codec's filters do not carry the next material into the cell's edge.
- * @returns {Promise<{data:Uint8Array, size:number, count:number}>} RGBA per layer: colour, height in alpha
+ * picture, there so the image codec's filters do not carry the next material into the cell's edge. With `medium` 2
+ * the next two slots hold the medium detail's four channels (05_textures.py, THE SHEET: three in the first one's
+ * colour, the fourth in the second one's grey): they become one more layer after the materials', its fourth channel
+ * in alpha.
+ * @returns {Promise<{data:Uint8Array, size:number, count:number, medium:number}>} RGBA per layer: colour, height in
+ *   alpha; `count` materials' layers, then the medium detail's at layer `medium` (-1: none)
  */
-export async function groundLayers(bytes, { size = 512, cols = 7, count = 16, gutter = 8 } = {}) {
+export async function groundLayers(bytes, { size = 512, cols = 7, count = 16, gutter = 8, medium = 0 } = {}) {
   const bmp = await bitmapOf(bytes, 'image/webp');
-  const pitch = size + 2 * gutter, rows = Math.ceil(count * 2 / cols);
+  const pitch = size + 2 * gutter, rows = Math.ceil((count * 2 + medium) / cols);
   if (bmp.width < cols * pitch || bmp.height < rows * pitch) throw new Error(`ground sheet is ${bmp.width} x ${bmp.height}, expected ${cols * pitch} x ${rows * pitch}`);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -111,14 +115,16 @@ export async function groundLayers(bytes, { size = 512, cols = 7, count = 16, gu
     ctx.drawImage(bmp, (k % cols) * pitch + gutter, Math.floor(k / cols) * pitch + gutter, size, size, 0, 0, size, size);
     return ctx.getImageData(0, 0, size, size).data;
   };
-  const data = new Uint8Array(size * size * 4 * count);
-  for (let l = 0; l < count; l++) {
+  const extra = medium >= 2 ? 1 : 0;
+  const data = new Uint8Array(size * size * 4 * (count + extra));
+  for (let l = 0; l < count + extra; l++) {
     const o = l * size * size * 4;
-    data.set(cell(l), o);
-    const heightPx = cell(count + l);
-    for (let p = 0; p < size * size * 4; p += 4) data[o + p + 3] = heightPx[p];
+    const first = l < count ? l : 2 * count, second = l < count ? count + l : 2 * count + 1;
+    data.set(cell(first), o);
+    const alphaPx = cell(second);
+    for (let p = 0; p < size * size * 4; p += 4) data[o + p + 3] = alphaPx[p];
   }
   bmp.close();
   canvas.width = canvas.height = 0;
-  return { data, size, count };
+  return { data, size, count, medium: extra ? count : -1 };
 }

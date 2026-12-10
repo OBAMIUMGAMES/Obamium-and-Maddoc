@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Ground, footAt, nearestStand, deckTop } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
-import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers } from './terrainMaterial.js';
+import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers, materialTiles } from './terrainMaterial.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createWater } from './water.js';
 import { FLUID, regionAt } from './worldData.js';
@@ -49,8 +49,12 @@ export function buildMataNui(world, cfg, assets = {}) {
     surface.needsUpdate = true;
   }
   const L = assets.layers || placeholderLayers(meta.materials, 128);
-  const layers = layerTexture(L.data, L.size, L.count, Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
+  const medium = Number.isInteger(L.medium) ? L.medium : -1;
+  const layers = layerTexture(L.data, L.size, L.count + (medium >= 0 ? 1 : 0), Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
   const means = layerMeans(L.data, L.size, L.count).map((c) => new THREE.Vector3(c[0], c[1], c[2]));
+  // metres one repeat of each material's texture covers (its scan's own size): the ground, the rocks and the villages'
+  // stone read each at its true size
+  const texMetres = materialTiles(meta.materials, cfg.terrain.tileMeters);
   // what rides with the region weights on their coarse grid: the open sky's shade, the canopy from above
   const rg = world.regions.grid, rn = rg.nx * rg.nz, extras = meta.regions.extra || [];
   const riding = (name) => { const i = extras.indexOf(name); return i < 0 ? -1 : world.regions.order.length + i; };
@@ -76,7 +80,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   let reflect = 1;
   const horizon = (dn && createHorizon(world, dn.horizon)) || horizonFallback();
   if (day) horizon.setLight(day.state.lightAz, day.state.lightEl);
-  const material = createTerrainMaterial({ layers, surface, means, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
+  const material = createTerrainMaterial({ layers, surface, means, materials: meta.materials, medium, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -89,14 +93,14 @@ export function buildMataNui(world, cfg, assets = {}) {
   const kitCache = new Map();
   const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
-  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), cfg: cfg.structures, water: water.textures, horizon }) : null;
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : null;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
-    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), surface, sun, cfg: cfg.props,
+    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
       canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
   }

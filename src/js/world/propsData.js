@@ -315,6 +315,21 @@ export function instanceKind(def, canopy, sheet) {
   return canopy < (sheet.canopy ?? 0) || (sheet.apart || []).includes(def.name) ? KIND.LONE : kind;
 }
 
+/**
+ * Each kind's own instance reaches (fadeEdges `rule.kinds`), from CONFIG.matanui.props.detail: `rock` for rocks,
+ * `tree` for crowned, lone and bare trees, `plant` for plants; a kind it names none for keeps detail.fine and .near.
+ * @param {{rock?:object, tree?:object, plant?:object}} detail
+ */
+export function detailKinds(detail) {
+  const by = { [KIND.ROCK]: detail.rock, [KIND.TREE]: detail.tree, [KIND.LONE]: detail.tree, [KIND.BARE]: detail.tree, [KIND.PLANT]: detail.plant };
+  return Object.fromEntries(Object.entries(by).filter(([, v]) => v));
+}
+
+/** The farthest any kind is kept as an instance (detail's `near` [2], its own or a kind's): m. */
+export const detailMost = (detail) => Math.max(detail.near[2], ...['rock', 'tree', 'plant'].map((k) => (detail[k] ? detail[k].near[2] : 0)));
+/** The nearest any kind's middle level can end (`near` [1], its own or a kind's): m. */
+export const detailLeast = (detail) => Math.min(detail.near[1], ...['rock', 'tree', 'plant'].map((k) => (detail[k] ? detail[k].near[1] : Infinity)));
+
 /** The width of the crossfade at an edge `e` m out: `band` = [fraction of e, at least, at most] m. */
 export const fadeBand = (e, band) => Math.min(band[2], Math.max(band[1], e * band[0]));
 
@@ -339,9 +354,10 @@ export function fadeShare(d, ein, eout, band) {
  * (e[-1] = 0); an empty range is one it does not have; its last edge is where it is gone.
  * @param {number} span m across (the larger of its height and width)
  * @param {number} kind KIND
- * @param {{fine:number[], near:number[], mid:number, far:number[], reach:number, plantReach:number, unit:number}} rule
- *   fine, near: the instance levels' reaches ([m per m of span, at least, at most]); mid, far: where the mid ring
- *   ends and where the far ring and the horizon end
+ * @param {{fine:number[], near:number[], mid:number, far:number[], reach:number, plantReach:number, unit:number, kinds?:object}} rule
+ *   fine, near: the instance levels' reaches ([m per m of span, at least, at most]); `kinds[kind]`, where given, a
+ *   kind's own {fine, near} instead (detailRule); mid, far: where the mid ring ends and where the far ring and the
+ *   horizon end
  * @param {Float32Array|number[]} [out]
  * @param {number} [reach] a rock's (or bare thing's) own reach, m per m of span (farReach); the rule's by default
  * @param {number} [midReach] a rock's: m per m of span beyond which its coarsest level already looks whole
@@ -350,7 +366,8 @@ export function fadeShare(d, ein, eout, band) {
  */
 export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = rule.reach, midReach = Infinity) {
   const s = quantSpan(span), u = rule.unit, q = (v) => Math.round(v / u) * u;
-  const F = reachOf(s, rule.fine), N = Math.max(F, reachOf(s, rule.near));
+  const D = (rule.kinds && rule.kinds[kind]) || rule;
+  const F = reachOf(s, D.fine), N = Math.max(F, reachOf(s, D.near));
   // (a rock takes up its coarsest level as soon as that still looks whole: `midReach` m per m of span, farFaces)
   const mid = Math.max(N, kind === KIND.ROCK ? Math.min(rule.mid, s * midReach) : rule.mid);
   const far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);
@@ -673,14 +690,36 @@ export function hullMeetsBox(pts, ha, ht) {
 }
 
 /**
- * Where a model with an outline rests (m): the lowest ground under its outline's corners and its axis, so a rock on
- * a slope sinks its uphill side into the ground instead of hanging its downhill edge over it (the kits' rocks reach a
- * little under their origin: scan_rocks.py SINK). Pure: `height(x, z)` is the ground's.
+ * Where a model with an outline rests (m): the lowest ground under its outline and its axis, so a rock on a slope
+ * sinks its uphill side into the ground instead of hanging its downhill edge over it (the kits' rocks reach a little
+ * under their origin: scan_rocks.py SINK). With the lattice the ground is drawn on (`grid`: {x0, z0, cell}, a
+ * Heightfield or a terrain level's, terrainTiles.js levelLattice), the lowest along the outline's whole edges, as
+ * drawn; without, at its corners only (a cliff's edge 5 m between corners then hangs over a gully under it). Pure:
+ * `height(x, z)` is the ground's.
  */
-export function seatOf(hull, x, z, s, yaw, height) {
+export function seatOf(hull, x, z, s, yaw, height, grid) {
   let y = height(x, z);
-  const c = Math.cos(yaw), sn = Math.sin(yaw);
-  for (const [lx, lz] of hull) y = Math.min(y, height(x + (lx * c + lz * sn) * s, z + (-lx * sn + lz * c) * s));
+  const c = Math.cos(yaw), sn = Math.sin(yaw), n = hull.length;
+  for (let e = 0; e < n; e++) {
+    const [lx, lz] = hull[e];
+    const ax = x + (lx * c + lz * sn) * s, az = z + (-lx * sn + lz * c) * s;
+    y = Math.min(y, height(ax, az));
+    if (!grid) continue;
+    const [mx, mz] = hull[(e + 1) % n];
+    const bx = x + (mx * c + mz * sn) * s, bz = z + (-mx * sn + mz * c) * s;
+    // (along an edge the drawn ground is flat between the lattice's lines - its rows, columns and both diagonals - so
+    //  its lowest point there is at a corner or where the edge crosses one of them)
+    const g = grid.cell, ox = grid.x0, oz = grid.z0;
+    for (const [va, vb, o] of [[ax, bx, ox], [az, bz, oz], [ax - az, bx - bz, ox - oz], [ax + az, bx + bz, ox + oz]]) {
+      const dv = vb - va;
+      if (Math.abs(dv) < 1e-9) continue;
+      const lo = Math.ceil((Math.min(va, vb) - o) / g), hi = Math.floor((Math.max(va, vb) - o) / g);
+      for (let q = lo; q <= hi; q++) {
+        const t = (o + q * g - va) / dv;
+        if (t > 0 && t < 1) y = Math.min(y, height(ax + (bx - ax) * t, az + (bz - az) * t));
+      }
+    }
+  }
   return y;
 }
 
@@ -721,12 +760,33 @@ export function backSeat(back, x, z, s, yaw, height) {
 /**
  * The height an instance of `def` stands at (m): the lowest ground under its foot, or the ground at its axis; a model
  * with a back (a cliff) sinks further where that leaves its back standing out of the hill behind it (backSeat). Pure:
- * `height(x, z)` is the ground's.
+ * `height(x, z)` is the ground's, `grid` the lattice it is drawn on (seatOf).
  */
-export function propSeat(def, x, z, s, yaw, height) {
+export function propSeat(def, x, z, s, yaw, height, grid) {
   const foot = propFoot(def);
-  const y = foot ? seatOf(foot, x, z, s, yaw, height) : height(x, z);
+  const y = foot ? seatOf(foot, x, z, s, yaw, height, grid) : height(x, z);
   return def.back && def.back.length ? Math.min(y, backSeat(def.back, x, z, s, yaw, height)) : y;
+}
+
+/**
+ * Where a thing stands on each coarse level of the drawn ground, from where it stands on the finest (m; below it is
+ * negative): `out[L]` for level L = 0 .. out.length - 1 (terrainTiles.js drawnHeight). A thing is drawn far beyond the
+ * finest ground, and a coarse level cuts across a slope's ridges and hollows, metres off it: moved by this on the level
+ * drawn under it (props.js mnSink), a rock seen from a summit rests on the ground that is drawn, neither over a hollow
+ * the coarse ground has filled in nor buried in a ridge it has cut off. Seated as on the finest (propSeat): the lowest
+ * ground under its foot, or the ground at its axis. Pure.
+ * @param {(x:number, z:number) => number} height the finest ground
+ * @param {(level:number, x:number, z:number) => number} drawnAt the ground as a level draws it
+ * @param {Float32Array|number[]} out one value per coarse level
+ * @param {{x0:number, z0:number, cell:number}} [grid] the lattice the finest ground is drawn on (seatOf)
+ * @param {(level:number) => {x0:number, z0:number, cell:number}} [gridAt] each level's (terrainTiles.js levelLattice)
+ */
+export function levelSinks(def, x, z, s, yaw, height, drawnAt, out, grid, gridAt) {
+  const seated = !!def && !!(propFoot(def) || def.back);
+  const at = (h, g) => (seated ? propSeat(def, x, z, s, yaw, h, g) : h(x, z));
+  const fine = at(height, grid);
+  for (let L = 0; L < out.length; L++) out[L] = at((px, pz) => drawnAt(L, px, pz), gridAt ? gridAt(L) : undefined) - fine;
+  return out;
 }
 
 /**

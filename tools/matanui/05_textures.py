@@ -10,8 +10,9 @@ Step 5: the ground materials' textures (needs only the material list of step 2; 
     --only grass,snow     render just these (previews only: the sheet needs every material)
     --out DIR, --sheet FILE   write the previews / the sheet somewhere else
 
-Thirty-two tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
-COLOUR and a HEIGHT picture of SIZE x SIZE px covering TILE_M x TILE_M metres of ground. Two kinds:
+Thirty-five tileable textures, one per ground material of step 2 (MATERIALS: id, name, mean sRGB colour), each a
+COLOUR and a HEIGHT picture of SIZE x SIZE px covering tile_m(name) metres of ground each way (a scan's own size;
+TILE_M for a drawn one). Two kinds:
   * PHOTOGRAPHED (the environment overhaul; PHOTO below names each one's source): a CC0 1K scan from Poly Haven or
     ambientCG (fetched into the git-ignored cache by tools/envassets/fetch.py, never shipped as it is), laid at
     its true size n times across the tile or as a window of an aerial picture, its wrap seam healed, its colour
@@ -22,7 +23,7 @@ COLOUR and a HEIGHT picture of SIZE x SIZE px covering TILE_M x TILE_M metres of
 Everything is seeded: the same script and the same cache write the same bytes.
 
 How the game uses them (src/js/world/terrainMaterial.js) decides how they are built:
-  * 512 px = 6 m (1.2 cm a texel), seen from 2 m to hundreds of metres: every material has fine detail for the
+  * 512 px = 1.3-6 m (0.3-1.2 cm a texel; the drawn paving 6 m), seen from 2 m to 150 m: every material has fine detail for the
     near ground, clear forms of 0.2-1 m for the middle distance, and only gentle variation beyond 1.5 m (the
     game lays its own 2 m tint and the sun's baked shadow over the textures; a strong large feature would show
     the 6 m repeat). No lighting is painted into the colour.
@@ -53,29 +54,37 @@ MATERIALS = SURFACE.MATERIALS            # (id, name, mean sRGB colour)
 # ------------------------------------------------------------------------------------------------------------
 # THE SHEET  (the game's loader is written against these numbers: change both or neither)
 #
-#   ground.webp   SHEET_W x SHEET_H = 4224 x 4224 px, opaque, lossy WebP: COLS x ROWS = 8 x 8 slots of PITCH px.
+#   ground.webp   SHEET_W x SHEET_H = 4752 x 4224 px, opaque, lossy WebP: COLS x ROWS = 9 x 8 slots of PITCH px.
 #     A slot holds one cell of SIZE px with GUTTER px of the cell's own wrapped picture around it: the codec's
 #     filters reach across slot borders, and without the gutter the next material bleeds into a cell's edge
-#     rows (a line every TILE_M metres on the ground). The game reads only the inner SIZE x SIZE.
-#     slots 0..31    COLOUR of materials 0..31 (sRGB)         slot k: column k % COLS, row k // COLS
-#     slots 32..63   HEIGHT of materials 0..31 (R = G = B)    material m: slot HEIGHT_SLOT + m
-#   A cell is TILE_M x TILE_M metres of ground and repeats seamlessly in x and y.
+#     rows (a line at every repeat on the ground). The game reads only the inner SIZE x SIZE.
+#     slots 0..34    COLOUR of materials 0..34 (sRGB)         slot k: column k % COLS, row k // COLS
+#     slots 35..69   HEIGHT of materials 0..34 (R = G = B)    material m: slot HEIGHT_SLOT + m
+#     slot 70        MEDIUM detail, channels 0-2 (R, G, B: sRGB-encoded, so the GPU's sRGB decode gives them back)
+#     slot 71        MEDIUM detail, channel 3 (R = G = B: read as the layer's alpha, which is not decoded)
+#   The MEDIUM layer (the terrain overhaul; CONFIG.matanui.terrain.sheet.medium = 2): four greys of aerial scans,
+#   one repeat = MEDIUM_M metres, mean 0.5. The game multiplies the ground's brightness by them, by the channel and
+#   amount each material names (MEDIUM_OF: island.json `med`), near and far, so the 2-60 m forms of rock, grass,
+#   sand and snow stand where the 1.3-6 m textures have faded into the far-view colour.
+#   A cell is tile_m(name) x tile_m(name) metres of ground (its scan's own size: the terrain overhaul) and repeats
+#   seamlessly in x and y; the game reads each material's size from island.json (03_export.py: `tile`).
 #   HEIGHT: 0 = the material's lowest (cracks, gaps, hollows) .. 255 = its highest (stones, plates, tufts);
 #   0..255 stands for about RELIEF_M metres in every material.
 # ------------------------------------------------------------------------------------------------------------
 SIZE = 512                               # px per cell
 GUTTER = 8                               # px of wrapped picture around each cell
 PITCH = SIZE + 2 * GUTTER
-COLS = 8
+COLS = 9
 ROWS = 8
 COLOUR_SLOT = 0                          # the colour cells are the first len(MATERIALS) slots
 HEIGHT_SLOT = len(MATERIALS)             # the height cells are the next len(MATERIALS) (CONFIG.matanui.terrain.sheet.count)
 SHEET_W, SHEET_H = COLS * PITCH, ROWS * PITCH
-TILE_M = 6.0                             # metres of ground per repeat (terrainMaterial.js: tileMeters)
+TILE_M = 6.0                             # metres of ground per repeat of the drawn materials (the paving); a scan's: tile_m
 RELIEF_M = 0.12                          # the real relief the height range was drawn for (as a bump scale: true to life; more = stylised)
 WEBP_QUALITY = 90                        # lowered in steps of 2 only if the sheet would pass SHEET_MAX_BYTES
 WEBP_METHOD = 6
-SHEET_MAX_BYTES = 7_000_000                # (32 photographed materials; 3.5 MB held the 17 drawn ones)
+MEDIUM_SLOT = 2 * len(MATERIALS)          # the medium detail's two slots (THE SHEET)
+SHEET_MAX_BYTES = 9_000_000                # (35 photographed materials at their scans' own size; 3.5 MB held the 17 drawn ones)
 
 MEAN_TOLERANCE = 0.04                    # each channel of a colour texture's mean, against MATERIALS
 SEAM_FLOOR = 3.0                         # levels (of 255): a wrap step smaller than this does not show
@@ -83,7 +92,8 @@ SEAM_MARGIN = 1.15                       # the wrap step may pass the largest in
                                          # 16 px blocks step about as much inside a smooth picture (sand, snow)
 SEED = 2001
 PREVIEW_BUMP = 0.15                      # metres of relief the lit previews give the height range (a little bolder than life)
-EVEN_SIGMA = 56.0                        # px: colour variation broader than this is evened out (see finish)
+EVEN_SIGMA = 56.0                        # px: colour variation broader than this is evened out (see finish; a drawn material)
+EVEN_M = 0.8                             # m: a scan's colour variation broader than this is evened out (its px: by its size)
 
 S = SIZE
 M = SIZE / TILE_M                        # px per metre (85.3)
@@ -1442,10 +1452,15 @@ BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry,
 # Photographed materials (the environment overhaul: MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Terrain mappings")
 # ============================================================================================================
 # Every ground but the villages' paving is a scanned photograph (Poly Haven / ambientCG, CC0, fetched into the
-# asset cache by tools/envassets/fetch.py at 1K): its colour picture and its displacement picture, laid `n` times
-# across the 6 m cell so that the ground keeps about its real scale (a 2 m scan three times), or, for an aerial
-# scan much larger than the cell, a 6 m window of it cross-faded into a seamless tile (`crop`: the scan's width in
-# metres). The colour is moved to the material's own mean colour in OKLab (its lightness range kept in
+# asset cache by tools/envassets/fetch.py at 1K): its colour picture and its displacement picture. Since the terrain
+# overhaul (design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md, "Ground textures") a cell holds ONE copy of the scan at its
+# own size, `m` metres (Poly Haven's measured dimensions): the 1K scan is only halved to 512 px, 170-390 px a metre
+# where 85 px a metre (3 copies squeezed into a 6 m cell) had been, and the game repeats each material at its own
+# `m` (tile_m; island.json `tile`). Ground covers - sand, soil, grass, gravel, snow - are at their true size; rock faces
+# at 1.2-2 times it (`m` over the scan's size: a face has no scale of its own, and its larger features would repeat
+# every 2 m). `n` copies across the cell where a drawn height needs a 6 m cell (the dunes); for an aerial scan much
+# larger than the cell, an `m` metre window of it cross-faded into a seamless tile (`crop`: the scan's width in
+# metres). `soft`: px of blur at 512 px (the sands' and the snow's single-pixel grain read as noise on a phone). The colour is moved to the material's own mean colour in OKLab (its lightness range kept in
 # proportion, its own hue variation kept times `chroma`), then finished as the drawn materials are (broad
 # variation evened by `even`, PHOTO_EVEN unless given: a scan's uneven light would show its repeat; the mean
 # matched exactly). The height is the scan's displacement with its 1st /
@@ -1455,40 +1470,134 @@ BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry,
 PHOTO_EVEN = 0.85                        # a scan's broad light and shade evened out harder than a drawing's: it repeats
 PHOTO_CACHE = os.path.normpath(os.environ.get('ENVASSETS_CACHE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'envassets', 'cache')))
 PHOTO = {
-    'sand_beach':    dict(src='polyhaven:sand_03', n=3, h=(0.17, 0.36, 0.56)),
-    'sand_dune':     dict(src='polyhaven:sand_03', n=2, h='drawn', chroma=0.8),
-    'sandstone':     dict(src='polyhaven:sandstone_cracks', n=3, h=(0.27, 0.55, 0.89)),
-    'earth_dry':     dict(src='polyhaven:dirt_floor', n=3, h=(0.20, 0.50, 0.73)),
-    'grass':         dict(src='polyhaven:leafy_grass', n=3, h=(0.06, 0.63, 0.93)),
-    'jungle_floor':  dict(src='polyhaven:forest_leaves_02', n=2, h=(0.05, 0.45, 0.98), chroma=0.8),
-    'mud':           dict(src='polyhaven:mud_forest', n=3, h=(0.11, 0.23, 0.69)),
-    'basalt':        dict(src='polyhaven:dark_rock_02', n=2, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
-    'ash':           dict(src='polyhaven:burned_ground_01', n=4, h=(0.09, 0.41, 0.68)),
-    'lava_crust':    dict(src='polyhaven:rock_face_04', n=2, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
+    # (sand is even: its scan's broad light and shade is all but taken out (`even`, over `even_m` m), or every 2 m
+    # repeat shows as a square; the game's own tint and the medium detail give the beach its variation)
+    'sand_beach':    dict(src='polyhaven:sand_03', m=2.0, h=(0.17, 0.36, 0.56), soft=0.8, even=0.97, even_m=0.3),
+    'sand_dune':     dict(src='polyhaven:sand_03', m=6.0, n=3, h='drawn', chroma=0.8, soft=0.6, even=0.97, even_m=0.3),
+    'sandstone':     dict(src='polyhaven:sandstone_cracks', m=2.0, h=(0.27, 0.55, 0.89)),
+    'earth_dry':     dict(src='polyhaven:dirt_floor', m=2.07, h=(0.20, 0.50, 0.73)),
+    'grass':         dict(src='polyhaven:leafy_grass', m=2.0, h=(0.06, 0.63, 0.93)),
+    # (the jungle's floor: a green floor of grass, twigs and leaves; forest_leaves_02's orange autumn leaves read as autumn)
+    'jungle_floor':  dict(src='polyhaven:forrest_ground_01', m=2.0, h=(0.05, 0.45, 0.98), chroma=0.8),
+    'mud':           dict(src='polyhaven:mud_forest', m=2.35, h=(0.11, 0.23, 0.69)),
+    'basalt':        dict(src='polyhaven:dark_rock_02', m=3.0, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
+    'ash':           dict(src='polyhaven:burned_ground_01', m=1.5, h=(0.09, 0.41, 0.68)),
+    'lava_crust':    dict(src='polyhaven:rock_face_04', m=3.0, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
     # (the snow's own scan, not the drawn wind-cut layers: from a few metres their lips drew contour lines over the
-    # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened)
-    'snow':          dict(src='ambientcg:Snow006', n=2, h=(0.34, 0.50, 0.64), light=1.5),
-    'ice':           dict(src='ambientcg:Ice004', n=1, h=(0.30, 0.50, 0.70), even=0.92, light=0.42, chroma=0.55, drawn=0.5),
-    'rock_alpine':   dict(src='polyhaven:seaside_rock', n=2, h=(0.04, 0.62, 0.91), even=0.6),
-    'rock_brown':    dict(src='polyhaven:rock_face_03', n=2, h=(0.11, 0.53, 0.82), even=0.6),
-    'cliff_tan':     dict(src='polyhaven:rock_boulder_dry', n=2, h=(0.23, 0.61, 0.84), even=0.6),
-    'gravel':        dict(src='polyhaven:gravel_floor_02', n=3, h=(0.11, 0.36, 0.80)),
-    'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', n=3, h=(0.12, 0.30, 0.50)),
-    'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, h=(0.10, 0.40, 0.85), chroma=0.8),
-    'forest_soil':   dict(src='polyhaven:forest_ground_06', n=3, h=(0.08, 0.40, 0.80)),
-    'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', n=4, h=(0.10, 0.30, 0.72)),
-    'roots':         dict(src='polyhaven:roots', n=3, h=(0.10, 0.50, 0.98)),
-    'moss':          dict(src='polyhaven:leafy_grass', n=4, h=(0.20, 0.55, 0.85), chroma=0.7, light=0.75),
-    'snow_rock':     dict(src='polyhaven:snow_03', n=1, h=(0.05, 0.50, 0.95), light=0.6, even=0.9),
-    'basalt_scree':  dict(src='polyhaven:rock_ground_02', n=2, h=(0.10, 0.40, 0.85), chroma=0.5),
-    'crust_cracked': dict(src='polyhaven:mud_cracked_dry_03', n=4, h=(0.04, 0.50, 0.72)),
-    'scoria':        dict(src='polyhaven:terrain_red_01', n=3, h=(0.12, 0.40, 0.80)),
-    'canyon_strata': dict(src='polyhaven:cliff_side', n=1, h=(0.20, 0.55, 0.88), even=0.7),
-    'desert_gravel': dict(src='polyhaven:sandy_gravel_02', n=2, h=(0.12, 0.38, 0.78)),
-    'cave_rock':     dict(src='polyhaven:dark_rock', n=2, h=(0.11, 0.53, 0.82), even=0.6, light=0.7, chroma=0.6),
-    'sediment':      dict(src='polyhaven:rocks_ground_02', n=3, h=(0.12, 0.42, 0.85)),
-    'mossy_outcrop': dict(src='polyhaven:mossy_rock', n=2, h=(0.11, 0.55, 0.84), even=0.6),
+    # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened.
+    # snow_02, the owner's candidate, has footprints: a repeat every 2 m shows them as a pattern)
+    'snow':          dict(src='ambientcg:Snow006', m=3.0, h=(0.34, 0.50, 0.64), light=1.5, soft=0.8),
+    'ice':           dict(src='ambientcg:Ice004', m=6.0, h=(0.30, 0.50, 0.70), even=0.92, light=0.42, chroma=0.55, drawn=0.5),
+    'rock_alpine':   dict(src='polyhaven:seaside_rock', m=3.0, h=(0.04, 0.62, 0.91), even=0.6),
+    'rock_brown':    dict(src='polyhaven:rock_face_03', m=3.2, h=(0.11, 0.53, 0.82), even=0.6),
+    'cliff_tan':     dict(src='polyhaven:rock_boulder_dry', m=2.7, h=(0.23, 0.61, 0.84), even=0.6),
+    # (gravel: a natural stony trail; gravel_floor_02 was a raked garden path)
+    'gravel':        dict(src='polyhaven:rocky_trail', m=2.0, h=(0.11, 0.36, 0.80)),
+    'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', m=1.87, h=(0.12, 0.30, 0.50), soft=0.6, even=0.92, even_m=0.4),
+    'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, m=4.0, h=(0.10, 0.40, 0.85), chroma=0.8),
+    'forest_soil':   dict(src='polyhaven:forest_ground_06', m=2.11, h=(0.08, 0.40, 0.80)),
+    'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', m=1.3, h=(0.10, 0.30, 0.72)),
+    'roots':         dict(src='polyhaven:roots', m=1.67, h=(0.10, 0.50, 0.98)),
+    'moss':          dict(src='polyhaven:leafy_grass', m=2.0, h=(0.20, 0.55, 0.85), chroma=0.7, light=0.75),
+    'snow_rock':     dict(src='polyhaven:snow_03', m=2.0, h=(0.05, 0.50, 0.95), light=0.6, even=0.9),
+    'basalt_scree':  dict(src='polyhaven:rock_ground_02', m=3.0, h=(0.10, 0.40, 0.85), chroma=0.5),
+    'crust_cracked': dict(src='polyhaven:mud_cracked_dry_03', m=1.5, h=(0.04, 0.50, 0.72)),
+    'scoria':        dict(src='polyhaven:terrain_red_01', m=2.0, h=(0.12, 0.40, 0.80)),
+    'canyon_strata': dict(src='polyhaven:cliff_side', m=5.0, h=(0.20, 0.55, 0.88), even=0.7),
+    'desert_gravel': dict(src='polyhaven:sandy_gravel_02', m=2.53, h=(0.12, 0.38, 0.78)),
+    # (Onu-Wahi's dark rock: lichen_rock graded dark; dark_rock's regular fissures drew a grid of lines over its slopes)
+    'cave_rock':     dict(src='polyhaven:lichen_rock', m=2.4, h=(0.11, 0.53, 0.82), even=0.6, light=0.8, chroma=0.5),
+    'sediment':      dict(src='polyhaven:rocks_ground_02', m=2.0, h=(0.12, 0.42, 0.85)),
+    'mossy_outcrop': dict(src='polyhaven:mossy_rock', m=3.0, h=(0.11, 0.55, 0.84), even=0.6),
+    # the terrain overhaul's grounds (02_surface.py MATERIALS 32-34)
+    'scree':         dict(src='polyhaven:rock_ground_02', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.35),
+    'alpine_soil':   dict(src='polyhaven:sparse_grass', m=2.0, h=(0.08, 0.45, 0.85), chroma=0.8),
+    'sand_dark':     dict(src='polyhaven:sand_02', m=2.14, h=(0.17, 0.36, 0.56), soft=0.8, even=0.97, even_m=0.3),
 }
+
+
+def tile_m(name):
+    """Metres of ground one repeat of a material's texture covers (a scan: its `m`; a drawn one: TILE_M)."""
+    return float(PHOTO[name]['m']) if name in PHOTO else TILE_M
+
+
+# the medium detail (THE SHEET, slots MEDIUM_SLOT..+1): its four channels' aerial scans (source, metres the scan
+# covers; a scan smaller than MEDIUM_M is laid n times), and which channel each material takes, how strongly
+# (amount: the brightness's +- at one standard deviation of the pattern, about; 0: none)
+MEDIUM_M = 60.0                          # metres per repeat of the medium layer (the game: look.medium.metres)
+MEDIUM_SD = 0.17                         # the channels' standard deviation about 0.5
+MEDIUM_SOFT = 3.0                        # px: finer than this is the textures' (1.3-6 m) business, not the medium layer's
+MEDIUM_BROAD = (100.0, 0.6)              # px, share: variation broader than this taken down (a 60 m repeat would show it)
+MEDIUM = [
+    ('rock', 'polyhaven:rocky_terrain_03', 90.0),      # slabs and joints of bare rock among moss
+    ('green', 'polyhaven:rocky_terrain_02', 90.0),     # grassland with stony patches and darker hollows
+    ('sand', 'drawn:sand', 0.0),                       # drawn: the sand scans are 15-30 m, and 2-4 copies in 60 m show
+    ('snow', 'polyhaven:snow_field_aerial', 80.0),     # a snowfield, drifts and rock showing through
+]
+MEDIUM_OF = {
+    'sand_beach': ('sand', 0.45), 'sand_dune': ('sand', 0.5), 'sand_wet': ('sand', 0.35), 'sand_dark': ('sand', 0.45),
+    'sandstone': ('rock', 0.45), 'desert_gravel': ('sand', 0.4), 'canyon_strata': ('rock', 0.3),
+    'earth_dry': ('green', 0.4), 'grass': ('green', 0.55), 'jungle_floor': ('green', 0.45), 'mud': ('green', 0.4),
+    'forest_soil': ('green', 0.4), 'mud_leaves': ('green', 0.4), 'roots': ('green', 0.35), 'moss': ('green', 0.5),
+    'alpine_soil': ('green', 0.55),
+    'basalt': ('rock', 0.5), 'ash': ('rock', 0.4), 'lava_crust': ('rock', 0.3), 'basalt_scree': ('rock', 0.5),
+    'crust_cracked': ('rock', 0.3), 'scoria': ('rock', 0.45),
+    'snow': ('snow', 0.35), 'ice': ('snow', 0.3), 'snow_rock': ('snow', 0.45),
+    'rock_alpine': ('rock', 0.6), 'rock_brown': ('rock', 0.55), 'cliff_tan': ('rock', 0.55), 'gravel': ('rock', 0.4),
+    'shore_rocks': ('rock', 0.4), 'cave_rock': ('rock', 0.5), 'sediment': ('rock', 0.45),
+    'mossy_outcrop': ('rock', 0.5), 'scree': ('rock', 0.55),
+}
+
+
+def medium_of(name):
+    """[channel 0-3, amount] of a material's medium detail (island.json `med`); [0, 0]: none (the paving)."""
+    if name not in MEDIUM_OF:
+        return [0, 0.0]
+    ch, amount = MEDIUM_OF[name]
+    return [[m[0] for m in MEDIUM].index(ch), float(amount)]
+
+
+def srgb_encode(v):
+    """Linear 0..1 -> sRGB 0..1 (the GPU's sRGB decode undoes it exactly)."""
+    v = np.clip(v, 0.0, 1.0)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055)
+
+
+def medium_sand():
+    """The sand's medium detail, drawn (periodic): wind-drawn swells of 6-25 m and drifts of 1.5-4 m across them."""
+    rng = np.random.default_rng(SEED + 70)
+    px = S / MEDIUM_M
+    return (noise(rng, 25.0 * px, octaves=2, gain=0.6, stretch=2.2, angle=0.35)
+            + 0.45 * noise(rng, 4.0 * px, octaves=2, gain=0.5, stretch=3.0, angle=0.35))
+
+
+def medium_channel(src, width_m):
+    """One channel of the medium layer: the scan's brightness (log), seamless over MEDIUM_M, mean 0.5, sd MEDIUM_SD."""
+    if src == 'drawn:sand':
+        a = medium_sand()
+        a = (a - a.mean()) / max(a.std(), 1e-6)
+        return np.clip(0.5 + MEDIUM_SD * a, 0.0, 1.0)
+    fc, _ = photo_files(src)
+    if not os.path.exists(fc):
+        sys.exit(f'medium detail: {src} is not in the asset cache ({PHOTO_CACHE}); run tools/envassets/fetch.py first')
+    c = np.asarray(Image.open(fc).convert('RGB'), np.float64) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    lum = np.log(np.maximum(lin @ np.array([0.2126, 0.7152, 0.0722]), 1e-3))
+    if width_m < MEDIUM_M:
+        n = int(round(MEDIUM_M / width_m))
+        assert abs(n * width_m - MEDIUM_M) < 0.01, f'{src}: {width_m} m does not divide {MEDIUM_M} m'
+        a = lay_periodic(lum, n)
+    else:
+        a = lay_window(lum, width_m, MEDIUM_M, fade=0.25)
+    a = ndi.gaussian_filter(a, MEDIUM_SOFT, mode='wrap')
+    a = a - MEDIUM_BROAD[1] * (ndi.gaussian_filter(a, MEDIUM_BROAD[0], mode='wrap') - a.mean())
+    a = (a - a.mean()) / max(a.std(), 1e-6)
+    return np.clip(0.5 + MEDIUM_SD * a, 0.0, 1.0)
+
+
+def medium_layer():
+    """The four channels (S, S, 4), linear 0..1."""
+    return np.stack([medium_channel(src, w) for _, src, w in MEDIUM], -1)
 
 
 def photo_files(src):
@@ -1545,14 +1654,14 @@ def lay_periodic(src, n):
     return _sample(a, yy, xx)
 
 
-def lay_window(src, width_m, fade=0.2):
+def lay_window(src, width_m, window_m=TILE_M, fade=0.2):
     """
-    A TILE_M window of a large (aerial) scan made seamless: the window and a margin of `fade` of its width are
+    A `window_m` metre window of a large (aerial) scan made seamless: the window and a margin of `fade` of its width are
     resampled to (1 + fade) S px, then each axis's margin is cross-faded over the window's first columns / rows,
     so the last column runs on into the first as the scan itself ran on.
     """
     N = src.shape[0]
-    f = TILE_M / width_m * N / S                                      # scan pixels per cell pixel
+    f = window_m / width_m * N / S                                    # scan pixels per cell pixel
     a = src.astype(np.float64)
     if f > 1.0:
         a = ndi.gaussian_filter(a, (0.45 * f, 0.45 * f) + (0,) * (a.ndim - 2), mode='wrap')
@@ -1617,8 +1726,11 @@ def photographed(c):
         sys.exit(f'{c.name}: {o["src"]} is not in the asset cache ({PHOTO_CACHE}); run tools/envassets/fetch.py first')
     colour = np.asarray(Image.open(fc).convert('RGB'), np.float64) / 255.0
     disp = np.asarray(Image.open(fd).convert('L'), np.float64) / 255.0
-    lay = (lambda a: lay_window(a, o['crop'])) if 'crop' in o else (lambda a: lay_periodic(a, o['n']))
-    col = grade(lay(colour), c.mean, o.get('chroma', 1.0), o.get('light', 1.0))
+    lay = (lambda a: lay_window(a, o['crop'], o['m'])) if 'crop' in o else (lambda a: lay_periodic(a, o.get('n', 1)))
+    laid = lay(colour)
+    if o.get('soft'):
+        laid = ndi.gaussian_filter(laid, (o['soft'], o['soft'], 0), mode='wrap')
+    col = grade(laid, c.mean, o.get('chroma', 1.0), o.get('light', 1.0))
     if o['h'] == 'drawn':
         h, drawn_col = BUILDERS[c.name](c)
         if o.get('drawn'):
@@ -1655,14 +1767,14 @@ def match_mean(col, target):
     return out, gammas
 
 
-def finish(c, height, colour, even=0.6):
+def finish(c, height, colour, even=0.6, sigma=EVEN_SIGMA):
     """
     A builder's float pictures -> the 8-bit pair: colour variation broader than EVEN_SIGMA is taken down by
     `even` (the game's own tint map supplies it; left in, it would show the repeat), then the mean is brought
     to the material's. Returns dict(id, name, colour uint8 (S, S, 3), height uint8 (S, S), gamma).
     """
     col = np.clip(colour, 0.0, 1.0)
-    low = blur(col, EVEN_SIGMA)
+    low = blur(col, sigma)
     col, gammas = match_mean(col - even * (low - low.mean((0, 1))), c.mean)
     return dict(id=c.id, name=c.name, gamma=gammas,
                 colour=np.rint(col * 255.0).astype(np.uint8),
@@ -1759,9 +1871,15 @@ def with_gutter(a):
     return np.pad(a, ((GUTTER, GUTTER), (GUTTER, GUTTER)) + ((0, 0),) * (a.ndim - 2), mode='wrap')
 
 
-def write_sheet(tex, path):
+def write_sheet(tex, path, medium=None):
     """Assemble and save ground.webp; returns (bytes, quality used, the sheet as decoded again)."""
     sheet = np.zeros((SHEET_H, SHEET_W, 3), np.uint8)
+    if medium is not None:
+        g = GUTTER
+        x0, y0, x1, y1 = cell_box(0, MEDIUM_SLOT)
+        sheet[y0 - g:y1 + g, x0 - g:x1 + g] = with_gutter(np.rint(srgb_encode(medium[..., :3]) * 255.0).astype(np.uint8))
+        x0, y0, x1, y1 = cell_box(1, MEDIUM_SLOT)
+        sheet[y0 - g:y1 + g, x0 - g:x1 + g] = with_gutter(np.rint(medium[..., 3] * 255.0).astype(np.uint8))[..., None]
     for m, t in tex.items():
         g = GUTTER
         x0, y0, x1, y1 = cell_box(m, COLOUR_SLOT)
@@ -1810,6 +1928,34 @@ def report(tex, decoded=None):
     return ok
 
 
+def medium_preview(medium, path):
+    """The medium layer's four channels side by side, each tiled 2 x 2, named."""
+    tiles = []
+    for k, (name, src, _) in enumerate(MEDIUM):
+        t = np.tile(np.rint(medium[..., k] * 255.0).astype(np.uint8), (2, 2))
+        img = Image.fromarray(t).resize((512, 512), Image.LANCZOS).convert('RGB')
+        ImageDraw.Draw(img).text((6, 4), f'{k} {name}: {src.split(":")[1]}, {MEDIUM_M:.0f} m a repeat', fill=(255, 220, 80), font=_font(14))
+        tiles.append(np.asarray(img))
+    Image.fromarray(np.concatenate(tiles, 1)).save(path)
+
+
+def medium_report(medium, decoded):
+    """The medium layer as shipped against as rendered: each channel's mean, spread and worst error (after the sRGB decode)."""
+    x0, y0, x1, y1 = cell_box(0, MEDIUM_SLOT)
+    rgb = decoded[y0:y1, x0:x1].astype(np.float64) / 255.0
+    rgb = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    x0, y0, x1, y1 = cell_box(1, MEDIUM_SLOT)
+    got = np.concatenate([rgb, decoded[y0:y1, x0:x1, :1].astype(np.float64) / 255.0], -1)
+    ok = True
+    print(f'\nmedium detail ({MEDIUM_M:.0f} m a repeat): channel  mean  sd   rms error as shipped')
+    for k, (name, _, _) in enumerate(MEDIUM):
+        err = np.sqrt(((got[..., k] - medium[..., k]) ** 2).mean())
+        bad = err > 0.03 or abs(got[..., k].mean() - 0.5) > 0.03
+        ok = ok and not bad
+        print(f'  {k} {name:<6} {got[..., k].mean():.3f} {got[..., k].std():.3f}  {err:.4f}  {"BAD" if bad else ""}')
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--only', default='', help='comma-separated material names: render just these (previews only)')
@@ -1831,7 +1977,7 @@ def main():
         c = Ctx(i, name, mean)
         if name in PHOTO:
             height, colour = photographed(c)
-            tex[i] = finish(c, height, colour, PHOTO[name].get('even', PHOTO_EVEN))
+            tex[i] = finish(c, height, colour, PHOTO[name].get('even', PHOTO_EVEN), PHOTO[name].get('even_m', EVEN_M) * S / tile_m(name))
         else:
             height, colour = BUILDERS[name](c)
             tex[i] = finish(c, height, colour)
@@ -1845,13 +1991,16 @@ def main():
         return
     contact_sheet(tex, 'colour', os.path.join(args.out, 'ground-preview.png'))
     contact_sheet(tex, 'height', os.path.join(args.out, 'ground-height-preview.png'))
-    size, quality, decoded = write_sheet(tex, args.sheet)
+    medium = medium_layer()
+    medium_preview(medium, os.path.join(args.out, 'ground-medium-preview.png'))
+    size, quality, decoded = write_sheet(tex, args.sheet, medium)
     print(f'\n{args.sheet}: {SHEET_W} x {SHEET_H}, {size / 1e6:.2f} MB, WebP quality {quality}'
           + ('' if quality == WEBP_QUALITY else f'  (lowered from {WEBP_QUALITY} to stay under {SHEET_MAX_BYTES / 1e6:.1f} MB)'))
     print('as rendered:')
     ok = report(tex)
     print('as shipped (the sheet decoded again):')
     ok = report(tex, decoded) and ok
+    ok = medium_report(medium, decoded) and ok
     print(f'total {time.time() - t_start:.1f} s')
     assert size <= SHEET_MAX_BYTES, 'the sheet is over its size budget'
     assert ok, 'a mean colour is off its target or a seam shows (see the table)'
