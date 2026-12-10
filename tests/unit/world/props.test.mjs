@@ -615,6 +615,25 @@ test('a prop with a foot rests at the lowest ground under it; one without, at th
   assert.equal(propFoot(TRUNK), null);
 });
 
+test('a cliff with a back sinks until the ground at its back points reaches their heights on average; never higher than its foot sets it', () => {
+  // Arrange: ground rising 0.5 m per metre toward -z (into the hill behind a cliff facing +z); back points 3 m behind
+  // its axis whose ground should reach 4 m and 2 m over its seat
+  const height = (x, z) => 10 - 0.5 * z;
+  const CLIFF = { ...ROCK, back: [[-1, -3, 4], [1, -3, 2]] };
+  const SLAB = { ...ROCK, back: [[0, -3, -5]] };
+  // Act
+  const sunk = propSeat(CLIFF, 0, 0, 1, 0, height), big = propSeat(CLIFF, 0, 0, 2, 0, height);
+  const turned = propSeat(CLIFF, 0, 0, 1, Math.PI, height), slab = propSeat(SLAB, 0, 0, 1, 0, height);
+  // Assert: the ground at the back points is 11.5 m: the seat 11.5 - (4 + 2) / 2 = 8.5, under the foot's 9.5 (its
+  // front corners, z = 1); at size 2 the points are 6 m back (13 m) and reach 8 m and 4 m: 7; turned to face the hill,
+  // its back points lie 3 m downhill (8.5 m) and sink it to 5.5 (the scatter turns a cliff's front down its slope);
+  // a back the ground already buries never raises it
+  assert.equal(sunk, 8.5);
+  assert.equal(big, 7);
+  assert.ok(Math.abs(turned - 5.5) < 1e-9, `turned ${turned}`);
+  assert.equal(slab, propSeat(ROCK, 0, 0, 1, 0, height));
+});
+
 test("a prop's solid reaches as far as its farthest piece corner, or its collider", () => {
   assert.equal(propReach(GIANT), Math.hypot(2, 1));
   assert.equal(propReach(TRUNK), 0.4);

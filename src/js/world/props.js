@@ -627,12 +627,13 @@ export function createProps(o) {
   };
 
   // ---- where each instance rests: on the ground at its axis, a rock with a foot (propsData propFoot) at the lowest
-  // ground under it (worked out once per instance, when first needed) ----
+  // ground under it, a cliff with a back sunk into its hill (propsData propSeat; worked out once per instance, when
+  // first needed) ----
   const seats = new Float32Array(store.count).fill(NaN);
   const terrainAt = (x, z) => ground.terrain(x, z);
   /** The height instance `i` (of model `m`, at x, z, size s) stands at. */
   function seat(i, m, x, z, s) {
-    if (!m || !propFoot(m.def)) return ground.terrain(x, z);
+    if (!m || !(propFoot(m.def) || m.def.back)) return ground.terrain(x, z);
     let y = seats[i];
     if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt);
     return y;

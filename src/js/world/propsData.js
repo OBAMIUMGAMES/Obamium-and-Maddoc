@@ -707,12 +707,26 @@ export function propSolids(def) {
 export const propFoot = (def) => def.foot || def.hull || null;
 
 /**
- * The height an instance of `def` stands at (m): the lowest ground under its foot, or the ground at its axis. Pure:
+ * Where a model set into a hill rests (m): low enough that the ground at its back points reaches, on average, the
+ * heights over its seat they ask (props.json `back`: [x, z, y] at size 1 about its axis - a cliff's rearmost edge and
+ * the top of its back there, less what it may stand out of the hill: tools/matanui/06_scatter.py kit_backs). Pure.
+ */
+export function backSeat(back, x, z, s, yaw, height) {
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  let sum = 0;
+  for (const [lx, lz, ly] of back) sum += height(x + (lx * c + lz * sn) * s, z + (-lx * sn + lz * c) * s) - ly * s;
+  return sum / back.length;
+}
+
+/**
+ * The height an instance of `def` stands at (m): the lowest ground under its foot, or the ground at its axis; a model
+ * with a back (a cliff) sinks further where that leaves its back standing out of the hill behind it (backSeat). Pure:
  * `height(x, z)` is the ground's.
  */
 export function propSeat(def, x, z, s, yaw, height) {
   const foot = propFoot(def);
-  return foot ? seatOf(foot, x, z, s, yaw, height) : height(x, z);
+  const y = foot ? seatOf(foot, x, z, s, yaw, height) : height(x, z);
+  return def.back && def.back.length ? Math.min(y, backSeat(def.back, x, z, s, yaw, height)) : y;
 }
 
 /**

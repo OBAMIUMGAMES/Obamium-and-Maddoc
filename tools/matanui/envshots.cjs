@@ -73,6 +73,13 @@ const SHOTS = [
   { name: 'le-path', region: 'le', kind: 'ground', set: 'flora', stand: [556, 915], facing: 2.3774, cam: [6.5, 2.6], look: [14, 2.0] },
   { name: 'le-forest', region: 'le', kind: 'ground', set: 'flora', stand: [503, 907], facing: 5.4978, cam: [6.5, 2.4], look: [14, 3.5] },
   { name: 'le-see', region: 'le', kind: 'dense', set: 'flora', stand: [333, 1297], facing: 5.4978, cam: [6.5, 2.4], look: [14, 1.2] },
+  // THE ROCK CORRECTIVE CAMERAS (set 'rocks', taken only when --only names them; the corrective pass, spec sections 1 and
+  // 12, production/env-overhaul/corrective/rocks.md): from walkable ground 24-40 m below the most cliffs of the 0.26.4
+  // island in view (tools/matanui/rockcams.py), facing them - Po-Wahi's and Ta-Wahi's rock faces, two each
+  { name: 'po-cliffs', region: 'po', kind: 'ground', set: 'rocks', stand: [-175.4, -1011.9], facing: 0.8836, cam: [6.5, 2.6], look: [14, 4.0] },
+  { name: 'po-cliffs-2', region: 'po', kind: 'ground', set: 'rocks', stand: [-118.4, -1085.3], facing: -2.1353, cam: [6.5, 2.6], look: [14, 4.0] },
+  { name: 'ta-rocks', region: 'ta', kind: 'ground', set: 'rocks', stand: [441.4, 638.8], facing: 0.3436, cam: [6.5, 2.6], look: [14, 4.0] },
+  { name: 'ta-rocks-2', region: 'ta', kind: 'ground', set: 'rocks', stand: [475.7, 619.3], facing: 0.7854, cam: [6.5, 2.6], look: [14, 4.0] },
 ];
 
 (async () => {

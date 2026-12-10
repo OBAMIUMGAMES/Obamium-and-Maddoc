@@ -87,9 +87,9 @@ def scan(name, scale, keep=None, collider=None):
     return ('scan_rocks', name, 'rock', scale, k, col, 0)
 
 
-def kit_hulls(path, names, low=2.5):
-    """The convex outline (x, z at size 1, counter-clockwise) of each named model's finest level where a body meets it:
-    its vertices up to `low` m (or half its height, if lower). Read from the kit itself (a .glb: one mesh per node)."""
+def kit_lod0(path, names):
+    """Each named model's finest level as one array of its points (x, y, z at size 1), read from the kit itself (a .glb:
+    one mesh per node, `<name>__lod0`)."""
     if not names or not os.path.exists(path):
         return {}
     import struct
@@ -108,7 +108,49 @@ def kit_hulls(path, names, low=2.5):
             view = doc['bufferViews'][acc['bufferView']]
             start = binary + view.get('byteOffset', 0) + acc.get('byteOffset', 0)
             pts.append(np.frombuffer(b, '<f4', acc['count'] * 3, start).reshape(-1, 3))
-        P = np.concatenate(pts)
+        out[nm[:-6]] = np.concatenate(pts)
+    return out
+
+
+def kit_backs(path, names, band=0.2, out=0.05, across=4.0):
+    """Where each named cliff meets the hill it is set into (props.json `back`; src/js/world/propsData.js backSeat):
+    every `across` m along it (3 to 8 points), its rearmost point (x, z at size 1) and the top of its back there - its
+    highest within `band` of its depth of that point - less the share `out` of its height it may stand out of the hill
+    (y). The game sinks an instance until the ground at the points reaches those heights over its seat, on average."""
+    res = {}
+    for nm, P in kit_lod0(path, names).items():
+        x0, x1 = P[:, 0].min(), P[:, 0].max()
+        depth, top = P[:, 2].max() - P[:, 2].min(), P[:, 1].max()
+        k = int(np.clip(round((x1 - x0) / across), 3, 8))
+        edges, pts = np.linspace(x0, x1, k + 1), []
+        for a, c in zip(edges[:-1], edges[1:]):
+            sl = P[(P[:, 0] >= a) & (P[:, 0] <= c)]
+            if not len(sl):
+                continue
+            zb = sl[:, 2].min()
+            pts.append([round(float((a + c) / 2), 2), round(float(zb), 2), round(float(sl[sl[:, 2] < zb + band * depth][:, 1].max() - out * top), 2)])
+        res[nm] = pts
+    return res
+
+
+def kit_back_parts(path, names, depth=0.2, high=0.5, parts=6):
+    """Each named cliff's back as tests/unit/world/rock-integration.test.mjs measures it: the points (x, y, z at size 1)
+    of its rearmost `depth` of its depth and top `high` of its height, the sixth (of `parts`) of its width each is in,
+    and its height."""
+    res = {}
+    for nm, P in kit_lod0(path, names).items():
+        P = P.astype(np.float64)
+        lo, hi, (xlo, xhi), (zlo, zhi) = P[:, 1].min(), P[:, 1].max(), (P[:, 0].min(), P[:, 0].max()), (P[:, 2].min(), P[:, 2].max())
+        Q = P[(P[:, 2] <= zlo + (zhi - zlo) * depth) & (P[:, 1] >= lo + (hi - lo) * high)]
+        res[nm] = (Q, np.minimum(parts - 1, np.floor((Q[:, 0] - xlo) / (xhi - xlo) * parts)).astype(int), float(hi - lo))
+    return res
+
+
+def kit_hulls(path, names, low=2.5):
+    """The convex outline (x, z at size 1, counter-clockwise) of each named model's finest level where a body meets it:
+    its vertices up to `low` m (or half its height, if lower)."""
+    out = {}
+    for nm, P in kit_lod0(path, names).items():
         top = P[:, 1].max()
         Q = P[P[:, 1] <= min(low, top * 0.5)][:, [0, 2]]
         Q = np.unique(np.round(Q, 2), axis=0)
@@ -131,7 +173,7 @@ def kit_hulls(path, names, low=2.5):
         while len(hull) > 14:
             areas = [abs(cross(hull[i - 1], hull[i], hull[(i + 1) % len(hull)])) for i in range(len(hull))]
             hull.pop(int(np.argmin(areas)))
-        out[nm[:-6]] = [[round(float(x), 2), round(float(z), 2)] for x, z in hull]
+        out[nm] = [[round(float(x), 2), round(float(z), 2)] for x, z in hull]
     return out
 
 
@@ -157,7 +199,7 @@ MODELS = [
     scan('cliff_namaqua_a', (0.9, 1.6)), scan('cliff_namaqua_b', (0.8, 1.4)),
     scan('cliff_coast_a', (0.6, 1.1)), scan('cliff_coast_b', (0.6, 1.1)), scan('cliff_coast_c', (0.6, 1.1)),
     scan('cliff_coast_d', (0.7, 1.2)), scan('cliff_coast_e', (0.7, 1.2)),
-    scan('cliff_coast_f', (0.6, 1.1)), scan('cliff_coast_g', (0.6, 1.0)), scan('cliff_coast_h', (0.6, 1.0)),
+    scan('cliff_coast_f', (0.6, 1.0)), scan('cliff_coast_g', (0.6, 1.0)), scan('cliff_coast_h', (0.6, 1.0)),       # (one source's sections: one size range, for its formations)
     scan('cliff_mount_a', (0.7, 1.5)),
     scan('boulder_namaqua_a', (0.6, 2.4)), scan('boulder_namaqua_b', (0.6, 2.0)), scan('boulder_namaqua_c', (0.6, 1.8)),
     scan('boulder_namaqua_d', (0.9, 3.2)),
@@ -222,9 +264,19 @@ MODELS = [
     flora('moss_a', 'plant', (0.8, 1.8), 0.9, 0.0, 0.0),
 ]
 MODEL = {m[1]: i for i, m in enumerate(MODELS)}
-# the scanned rocks that rest on their foot's outline (a long cliff or a broad shelf is no point): their foot reaches past
-# 1.6 m. An instance stands at the lowest ground under it (src/js/world/propsData.js propSeat)
-HULLS = kit_hulls(_ROCK_KIT, {m[1] for m in MODELS if m[0] == 'scan_rocks' and ROCKS.get(m[1], {}).get('footRadius', 0) > 1.6})
+# every scanned rock rests on its foot's outline: an instance stands at the lowest ground under it (src/js/world/
+# propsData.js propSeat), so on a slope its uphill side sinks in and its downhill edge meets the ground. (Until the
+# corrective pass only those whose foot reached past 1.6 m did: the others stood at the ground at their axis, and on a
+# slope 4,517 of the island's 9,025 hung their downhill bottoms over it - tests/unit/world/rock-integration.test.mjs.)
+HULLS = kit_hulls(_ROCK_KIT, {m[1] for m in MODELS if m[0] == 'scan_rocks'})
+# a cliff is set into its hill: it sinks until the top of its back meets the ground behind it (kit_backs, `back`), and
+# is placed only where that leaves EMBED_SHOW of its height standing in front and no part of its back (BACK_PARTS)
+# stands more than BACK_SHOW of its height out of the hill - turned up to TURN (of 256) either way from facing down
+# its slope to find that, a slope running across a cliff burying one end and baring the other (06 main, the cliff
+# layer; before, 98 of the island's 1,054 cliffs bared a part of their backs: rock-integration.test.mjs)
+BACK_OUT, EMBED_SHOW, BACK_SHOW, TURN = 0.05, 0.5, 0.2, (0, 8, -8, 16, -16)
+_CLIFFS = {m[1] for m in MODELS if m[0] == 'scan_rocks' and m[1].startswith('cliff_')}
+BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT), kit_back_parts(_ROCK_KIT, _CLIFFS)
 
 
 # how finely each kind of prop's solid follows it up its sides (tools/matanui/solids.py fit_prop): the feet heights it is
@@ -273,7 +325,7 @@ STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_d
             'jungle_floor': 'rock_brown', 'snow': 'rock_alpine', 'ice': 'rock_alpine', 'rock_alpine': 'rock_alpine',
             'grass': 'cliff_tan', 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt',
             # the environment overhaul's grounds (02_surface.py MATERIALS 17-31)
-            'sand_wet': None, 'shore_rocks': 'cliff_tan', 'forest_soil': 'rock_brown', 'mud_leaves': 'rock_brown',
+            'sand_wet': None, 'shore_rocks': None, 'forest_soil': 'rock_brown', 'mud_leaves': 'rock_brown',      # (a shore's rocks: its region's stone - Ta-Wahi's basalt, not Ga-Wahi's tan)
             'roots': 'rock_brown', 'moss': 'mossy_outcrop', 'snow_rock': 'rock_alpine', 'basalt_scree': 'basalt',
             'crust_cracked': 'basalt', 'scoria': 'basalt', 'canyon_strata': 'canyon_strata', 'desert_gravel': 'sandstone',
             'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop'}
@@ -356,13 +408,15 @@ def main():
     shore_d = np.minimum(d_water, np.maximum(sd, 0))
     coasty = F.smoothstep(60, 15, shore_d) * (h < 30 * V) * (w['le'] < 0.5)
     mossy = np.clip(w['le'] + F.smoothstep(300, 120, F.dist_point(*L.SITES['kini_nui']['at'])) + w['ga'] * F.smoothstep(40, 8, d_water) * 0.5, 0, 1)
-    dens['boulder'] = (4.6, rocks * (1 - coasty) * (1 - mossy))
-    dens['boulder_coast'] = (7.5, rocks * coasty * (1 - mossy) * 1.3)
+    # (in groups - LAYERS `cluster`: a few fallen together, one leaning on the next - the centres drawn the further
+    #  apart for it: the corrective pass's 'boulder groups', at about the count the single boulders had)
+    dens['boulder'] = (5.2, rocks * (1 - coasty) * (1 - mossy))
+    dens['boulder_coast'] = (8.0, rocks * coasty * (1 - mossy) * 1.3)
     dens['mossrock'] = (5.5, rocks * mossy * 1.3)
     dens['basalt'] = (7.0, rocks * w['ta'] * 0.9 * (d_lava > 6))
-    # cliffs: on and about the island's steep faces, their backs in the face (turned to look down the slope, below; the
-    # game seats a rock with an outline at the lowest ground under it, so on a slope its uphill side sinks in); a face
-    # is left bare where the climbing network will find it (10_routes.mjs runs after this: it keeps off rocks)
+    # cliffs: on and about the island's steep faces, their backs in the face (turned to look down the slope and sunk
+    # until the top of the back meets the hill, below; the game seats them so: propsData.js propSeat); clear of the
+    # routes, whose faces a body climbs as they are (the corrective pass's slope climbing; traversecheck.mjs surveys it)
     # (the faces are bands a few metres wide: candidates are drawn 8 m apart so that they are sampled, the kit's own
     # spacing - keep_ground - thins them to a rock face every few tens of metres)
     # (gathered into formations - the clumps - with few between them: at 0.55 and a floor of 0.25 the scatter laid
@@ -370,7 +424,7 @@ def main():
     #  triangles at the Ta-Wahi ground camera: design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Performance")
     steep = slope > 0.75
     faces_near = (F.blur(steep.astype(float), 4) > 0.12) & (slope < 0.9)
-    dens['cliff'] = (8.0, faces_near * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.36 * off_route(12.0) * free * (sd > 4) * (w['le'] < 0.6))
+    dens['cliff'] = (8.0, faces_near * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.30 * off_route(12.0) * free * (sd > 4) * (w['le'] < 0.6))
     # shore shelves: broad flat rock on the beaches, turned to the water
     shore = on('shore_rocks', 'sand_beach', 'sand_wet') * F.smoothstep(34, 6, sd) * (sd > 2)
     dens['shelf'] = (24.0, shore * clump(608, 120, 0.4, 0.65) * 0.45 * (slope < 0.3) * off_route(14.0) * free)
@@ -472,6 +526,112 @@ def main():
             kept.append(j)
         return np.array(kept, int)
 
+    gz_, gx_ = np.gradient(F.blur(h, 2), W.CELL)
+    freef = free.astype(np.float32)
+
+    def set_into_hill(name, models, dc, x, z, model, size, yaw_any, shade, hue, keep_r):
+        """The cliffs' and shore shelves' placing, in place of keep_ground: each candidate (in its order) turned to face
+        down its slope - its back into the face - and, a cliff, only where the face really rises behind it (not on a
+        rim, where it would hang over the drop); on free ground clear of the routes under its whole foot; and, a cliff,
+        set into its hill - sunk until the top of its back meets the ground behind it (BACKS; the game's propsData.js
+        propSeat) - where that leaves EMBED_SHOW of its height standing in front and no part of its back stands more
+        than BACK_SHOW of its height out of the hill (BACK_PARTS), turned by the least of TURN that finds that and,
+        of those, the one its back is deepest in at its worst part. Then its formation: the other
+        sections cut from its scan (rockdetail.json `source`; scan_rocks.py `cut`) at their origins' differences,
+        turned and sized alike - the whole cliff the scan was, the sections' cut ends against each other instead of
+        open to the slope - each where it too stands on the layer's ground, rising behind it and set into its hill,
+        claiming its ground before the next candidate does. -> the kept (x, z, model, size, yaw, shade, hue) and
+        each one's formation (the index of its first)."""
+        n0 = len(x)
+        dx, dz = -F.sample(gx_, x, z), -F.sample(gz_, x, z)
+        ln = np.maximum(np.hypot(dx, dz), 1e-6)
+        dx, dz = dx / ln, dz / ln
+        rise = F.sample(h, x - dx * 9, z - dz * 9) - F.sample(h, x, z)
+        jit = (hash01(SEED + seed_of(name), np.arange(n0).astype(np.uint64), 9) - 0.5) * 14
+        yaw = (np.round(np.arctan2(dx, dz) / (2 * np.pi) * 256 + jit) % 256).astype(int)
+        size = np.round(size * 255) / 255                                   # (as props.bin keeps it: a formation's sizes agree)
+        sib = {mn: [o for o in models if o != mn and mn in ROCKS and o in ROCKS and ROCKS[o]['source'] == ROCKS[mn]['source']] for mn in models}
+        at1 = lambda g, px, pz: float(F.sample(g, np.array([px]), np.array([pz]))[0])
+
+        def turned(mi, sf, yb):
+            lo, hi = MODELS[mi][3]
+            a = yb / 256 * 2 * np.pi
+            return lo + (hi - lo) * sf, np.cos(a), np.sin(a)
+
+        def fit(mi, px, pz, sf, yb):
+            """None where the model cannot stand so (off free ground or near a route under its foot; a cliff sunk so
+            deep that less than EMBED_SHOW of it stands in front); else how far its back stands out of the hill at
+            its worst part, a share of its height (0: one without a back)."""
+            mn = MODELS[mi][1]
+            sw, c, sn = turned(mi, sf, yb)
+            hull = np.array(HULLS.get(mn, [[0.0, 0.0]]))
+            hx, hz = px + (hull[:, 0] * c + hull[:, 1] * sn) * sw, pz + (-hull[:, 0] * sn + hull[:, 1] * c) * sw
+            if F.sample(freef, hx, hz).min() < 0.5 or F.sample(route_d, hx, hz).min() < 3.0:
+                return None
+            if mn not in BACKS:
+                return 0.0
+            y0 = min(at1(h, px, pz), float(F.sample(h, hx, hz).min()))
+            B = np.array(BACKS[mn])
+            bx, bz = px + (B[:, 0] * c + B[:, 1] * sn) * sw, pz + (-B[:, 0] * sn + B[:, 1] * c) * sw
+            y = min(y0, float(np.mean(F.sample(h, bx, bz) - B[:, 2] * sw)))
+            if (y0 - y) > (1 - EMBED_SHOW) * ROCKS[mn]['height'] * sw:
+                return None
+            Q, part, H = BACK_PARTS[mn]
+            if not len(Q):
+                return 0.0
+            qx, qz = px + (Q[:, 0] * c + Q[:, 2] * sn) * sw, pz + (-Q[:, 0] * sn + Q[:, 2] * c) * sw
+            k = np.bincount(part, minlength=part.max() + 1)
+            stand = np.bincount(part, y + Q[:, 1] * sw - F.sample(h, qx, qz), minlength=len(k))
+            return float((stand[k > 0] / k[k > 0]).max()) / (H * sw)
+
+        def fits(mi, px, pz, sf, yb):
+            sc = fit(mi, px, pz, sf, yb)
+            return sc is not None and sc <= BACK_SHOW
+
+        out, firsts, joined, turned_ = [], 0, 0, 0
+        for j in range(n0):
+            if name == 'cliff' and rise[j] <= 4.0:
+                continue
+            best = None
+            for t in (TURN if MODELS[model[j]][1] in BACKS else (0,)):
+                sc = fit(model[j], x[j], z[j], size[j], (yaw[j] + t) % 256)
+                if sc is not None and sc <= BACK_SHOW and (best is None or (abs(t), sc) < best[0]):
+                    best = ((abs(t), sc), (yaw[j] + t) % 256)
+            if best is None or not len(keep_ground([x[j]], [z[j]], [keep_r[j]])):
+                continue
+            turned_ += best[1] != yaw[j]
+            yaw[j] = best[1]
+            f = len(out)
+            out.append((x[j], z[j], model[j], size[j], yaw[j], shade[j], hue[j], f))
+            firsts += 1
+            mn = MODELS[model[j]][1]
+            sw, c, sn = turned(model[j], size[j], yaw[j])
+            for other in sib[mn]:
+                mi = MODEL[other]
+                lo, hi = MODELS[mi][3]
+                sf = (sw - lo) / (hi - lo)
+                if not -1e-6 <= sf <= 1 + 1e-6:
+                    continue
+                sf = min(max(sf, 0.0), 1.0)
+                ddx, ddz = ROCKS[other]['origin'][0] - ROCKS[mn]['origin'][0], ROCKS[other]['origin'][2] - ROCKS[mn]['origin'][2]
+                px, pz = x[j] + (ddx * c + ddz * sn) * sw, z[j] + (-ddx * sn + ddz * c) * sw
+                if not (W.X0 < px < W.X1 and W.Z0 < pz < W.Z1) or at1(dc, px, pz) <= 0:
+                    continue
+                if name == 'cliff' and at1(h, px - sn * 9, pz - c * 9) - at1(h, px, pz) <= 2.0:
+                    continue
+                if not fits(mi, px, pz, sf, yaw[j]) or not len(keep_ground([px], [pz], [MODELS[mi][4] * sw])):
+                    continue
+                out.append((px, pz, mi, sf, yaw[j], shade[j], hue[j], f))
+                joined += 1
+        if os.environ.get('SCATTER_DEBUG') and name in os.environ['SCATTER_DEBUG'].split(','):
+            print(f'  [debug] {name}: candidates {n0}, placed {firsts} ({turned_} turned to fit their hills) and {joined} sections joined to them')
+        if not out:
+            e = np.zeros(0)
+            return e, e, e.astype(int), e, e.astype(int), e.astype(int), e.astype(int), e.astype(int)
+        cols_ = list(zip(*out))
+        return (np.array(cols_[0]), np.array(cols_[1]), np.array(cols_[2], int), np.array(cols_[3]), np.array(cols_[4], int),
+                np.array(cols_[5], int), np.array(cols_[6], int), np.array(cols_[7], int))
+
     # layer: (name, models, `size`: the part of each model's size range it draws [from, to, skew: >1 more small ones],
     #         `cluster`: (radius m, members) - each candidate is a clump's centre, its members fall about it -, and
     #         whether a clump is all one model)
@@ -490,8 +650,8 @@ def main():
               ('bamboo', ['bamboo_a'], (0, 1, 1.5), None, False),
               ('young', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0, 0.24, 1.0), None, False),
               ('slab', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_coast_c'], (0.45, 1, 1.3), None, False), ('ice', ['ice_a', 'ice_b'], (0, 1, 1.5), None, False),
-              ('boulder', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_namaqua_c', 'boulder_namaqua_d'], (0, 1, 1.5), None, False),
-              ('boulder_coast', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c', 'boulder_namaqua_d'], (0, 1, 1.5), None, False),
+              ('boulder', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_namaqua_c', 'boulder_namaqua_d'], (0, 1, 1.5), (4.0, 4), False),
+              ('boulder_coast', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c', 'boulder_namaqua_d'], (0, 1, 1.5), (4.5, 4), False),
               ('mossrock', [f'moss_rock_{c}' for c in 'acdefghijkl'], (0, 1, 1.4), (4.0, 3), False),
               ('basalt', ['basalt_moon_a', 'basalt_moon_b'], (0, 1, 1.5), None, False),
               ('stump', ['stump_a', 'stump_b'], (0, 1, 1.2), None, False),
@@ -538,25 +698,15 @@ def main():
         size = s_from + (s_to - s_from) * sz_
         lo_hi = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)
         keep_r = np.array([MODELS[m][4] for m in model]) * (lo_hi[:, 0] + (lo_hi[:, 1] - lo_hi[:, 0]) * size)
-        kept = keep_ground(x, z, keep_r)
-        if os.environ.get('SCATTER_DEBUG') and name in os.environ['SCATTER_DEBUG'].split(','):
-            print(f'  [debug] {name}: cells with ground {int((dc > 0).sum())}, candidates kept by the dice {len(x)}, on free ground {len(kept)}')
-        x, z, model, size, yaw, shade, hue = x[kept], z[kept], model[kept], size[kept], yw[kept], sh[kept], hu[kept]
-        n = len(x)
-        if name in ('cliff', 'shelf') and n:
-            # its front (+z of the model: scan_rocks.py) down the slope, its open back into the face; a cliff only where
-            # the face really rises behind it (not on a rim, where it would hang over the drop)
-            gz_, gx_ = np.gradient(F.blur(h, 2), W.CELL)
-            dx, dz = -F.sample(gx_, x, z), -F.sample(gz_, x, z)
-            ln = np.maximum(np.hypot(dx, dz), 1e-6)
-            dx, dz = dx / ln, dz / ln
-            rise = F.sample(h, x - dx * 9, z - dz * 9) - F.sample(h, x, z)
-            ok_ = rise > (4.0 if name == 'cliff' else -1e9)
+        fid = None
+        if name in ('cliff', 'shelf'):
+            x, z, model, size, yaw, shade, hue, fid = set_into_hill(name, models, dc, x, z, model, size, yw, sh, hu, keep_r)
+            n = len(x)
+        else:
+            kept = keep_ground(x, z, keep_r)
             if os.environ.get('SCATTER_DEBUG') and name in os.environ['SCATTER_DEBUG'].split(','):
-                print(f'  [debug] {name}: rising behind {int(ok_.sum())} of {n}; rise percentiles {np.percentile(rise, [10, 50, 90]).round(1)}')
-            jit = (hash01(SEED + seed_of(name), np.arange(n).astype(np.uint64), 9) - 0.5) * 14
-            yaw = (np.round(np.arctan2(dx, dz) / (2 * np.pi) * 256 + jit) % 256).astype(int)
-            x, z, model, size, yaw, shade, hue = x[ok_], z[ok_], model[ok_], size[ok_], yaw[ok_], shade[ok_], hue[ok_]
+                print(f'  [debug] {name}: cells with ground {int((dc > 0).sum())}, candidates kept by the dice {len(x)}, on free ground {len(kept)}')
+            x, z, model, size, yaw, shade, hue = x[kept], z[kept], model[kept], size[kept], yw[kept], sh[kept], hu[kept]
             n = len(x)
         if MODELS[MODEL[models[0]]][2] == 'rock' and name not in ('charred_litter',):
             i, k = np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1), np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1)
@@ -569,6 +719,14 @@ def main():
                     s = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'cliff_tan', 'le': 'rock_brown'}[best]
                 stone[j] = STONES.index('ice' if name == 'ice' else s)
             hue = stone
+        if fid is not None and n:
+            # (a formation is one stone: its first piece's, wherever its sections reach)
+            first = {}
+            for j in range(n):
+                first.setdefault(int(fid[j]), j)
+            lead = np.array([first[int(f)] for f in fid])
+            hue, shade = hue[lead], shade[lead]
+            counts[f'{name}_formations'] = int(sum(1 for f in first if (fid == f).sum() > 1))
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))
         counts[name] = n
     # ---- the trees a village plants (09_structures.py: a site's `trees`; Ko-Koro's spruces): placed like the island's
@@ -636,7 +794,7 @@ def main():
     meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
             'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr,
                        **({'crownRGB': FLORA[n]['crownRGB']} if k == 'flora' and 'crownRGB' in FLORA.get(n, {}) else {}),
-                       **({'foot': HULLS[n]} if n in HULLS else {}),
+                       **({'foot': HULLS[n]} if n in HULLS else {}), **({'back': BACKS[n]} if n in BACKS else {}),
                        **({'parts': parts[n][0][1]} if n in parts else {}),
                        **({'tiers': [[at, H] for at, H in parts[n][1:]]} if n in parts and len(parts[n]) > 1 else {}),
                        **({'top': round(float(ROCKS[n]['height']), 2)} if k == 'scan_rocks' and n in ROCKS else

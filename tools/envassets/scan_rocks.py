@@ -14,7 +14,10 @@ Writes (paths below --out-root, which is the repository unless given):
   assets/world/kits/rockdetail-n.jpg   512 px cells, 8 a row, cell k at ((k % 8) * 512, (k // 8) * 512):
                                        R, G = tangent-space normal x, y (OpenGL, +Y; value = 128 + 127 * n), B = occlusion (255 open).
   assets/world/kits/rockdetail-c.jpg   256 px cells in the same order: the scan's own diffuse (sRGB).
-  assets/world/kits/rockdetail.json    the cells and the models (source, class, cell, own colour, sizes, foot, collider, triangles).
+  assets/world/kits/rockdetail.json    the cells and the models (source, class, cell, own colour, sizes, foot, collider, triangles,
+                                       `origin`: where the model's origin lies in its source's own frame, glTF metres - the cut
+                                       sections of one source, set at their origins' differences and turned alike, make its
+                                       whole cliff: a formation, tools/matanui/06_scatter.py).
   tools/envassets/out-rocks.json       per source: models, triangles, approximate bytes, bake seconds.
   tools/envassets/work/previews/rocks/ each model's levels side by side (+ lod0 from behind), and rocks-sheet.jpg of every lod0.
 Per-source results are kept in tools/envassets/work/rocks/<id>/: `--only` re-makes those sources and re-assembles all.
@@ -27,6 +30,14 @@ a Collapse decimation of the full-resolution model (never of the level before), 
 budget. Bakes per source (models cut from one source share its cell; set pieces that overlap in UV space would get a cell
 each): Cycles CPU, normals selected-to-active from the full-resolution scan with its own normal map onto lod0, occlusion
 on the full-resolution scan in its own UVs (the levels keep those UVs), the diffuse resized.
+
+Every model ships as a closed solid at every level (the corrective pass: a scan is a shell captured from one side, and
+drawn one-sided its back or its bottom was a hollow - the owner's "exposed hollow backs"). From the finest level a plan
+(`close_plan`): the side the scan faces, the thickness behind it, its floor. Each level's open rims - the scan's own edge
+and a section's cut faces - are closed with its own share of the budget (CLOSE_RESERVE): small holes flat, the large rims by a
+disc of the rock's own texture pushed back along the plan behind the scan and kept off its faces (`close_level`). The
+assembly then seals where closure and scan meet (`seal`) and refuses a level that is not closed, read welded by position
+as the game's check reads the kit (tests/unit/world/scan-rocks-closed.test.mjs).
 """
 import argparse
 import json
@@ -458,6 +469,729 @@ def mesh_arrays(me):
     return {'pos': pos.reshape(-1, 3), 'nrm': nrm.reshape(-1, 3), 'lv': lv, 'uv': uv.reshape(-1, 2), 'tl': tl.reshape(-1, 3)}
 
 
+# ------------------------------------------------------------------------------------------------ closing the open shells
+# A scan is a shell captured from one side: the cliffs have no back, the shelves and the ground patches no underside
+# (the corrective pass: "exposed hollow backs"). Each level's open rim is closed with generated rock, and any hole the
+# decimator tore (a fin of three faces on an edge is cut away first) is filled flat. The rim's disc: constrained
+# Delaunay across the shell's mean normal d (the side the scan was captured from), each inner point pushed back along
+# -d from the harmonic film spanning the rim by a rounded thickness that grows from the rim inward, kept behind a
+# smoothed lower envelope of the scan seen from behind and above its lowest point, weathered by noise - a closed rock
+# from anywhere. Its uvs project (box-wise) into a square of the model's own cell where the scan shows bare rock and
+# its relief was baked; its normals are its own (a crease at the rim). Its triangles come out of the level's budget.
+CLOSE_RESERVE = {'cliff': (0.075, 0.09, 0.14, 0.22), 'boulder': (0.09, 0.12, 0.18, 0.30), 'moss': (0.09, 0.12, 0.18, 0.30),
+                 'stone': (0.10, 0.15, 0.30)}           # share of a level's budget kept for its closure (open shells only)
+CLOSE_POINTS = {'cliff': (150, 48, 12, 2), 'boulder': (60, 20, 5, 1), 'moss': (60, 20, 5, 1), 'stone': (6, 2, 0)}  # inner points
+OPEN_SHELL = 64         # open edges at full resolution from which a model is an open shell (fewer: a few holes in a closed scan)
+HOLE_EDGES, HOLE_SPAN = 24, 0.12   # a loop of at most this many edges, under this share of the model's size: a hole, filled flat
+WALL_DEPTH, GROUND_DEPTH = 0.42, 1.3   # thickness behind a wall (of its height); under a ground patch (of its rim's rise)
+NOISE_WALL, NOISE_GROUND = 0.12, 0.08  # weathering, of the thickness
+
+
+def rim_loops(tri):
+    """The open loops of a level as its faces walk them (vertex indices); a loop through a vertex twice is split there."""
+    e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+    _, inv, cnt = np.unique(np.sort(e, axis=1), axis=0, return_inverse=True, return_counts=True)
+    half = e[cnt[inv.reshape(-1)] == 1]
+    out = {}
+    for a, b in half.tolist():
+        out.setdefault(a, []).append(b)
+    loops, used = [], set()
+
+    def split(loop):
+        seen = {}
+        for i, v in enumerate(loop):
+            if v in seen:
+                j = seen[v]
+                return split(loop[j:i]) + split(loop[:j] + loop[i:])
+            seen[v] = i
+        return [loop] if len(loop) >= 3 else []
+
+    for a0 in sorted(out):
+        for b0 in out[a0]:
+            if (a0, b0) in used:
+                continue
+            loop, b, ok = [a0], b0, True
+            used.add((a0, b0))
+            while b != a0:
+                loop.append(b)
+                nxt = [c for c in out.get(b, []) if (b, c) not in used]
+                if not nxt:
+                    ok = False
+                    break
+                used.add((b, nxt[0]))
+                b = nxt[0]
+            if ok:
+                loops.extend(split(loop))
+    return loops
+
+
+def edge_defects(tri):
+    """-> (open edges, edges of three faces or more) of triangles given by vertex indices."""
+    e = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
+    _, cnt = np.unique(e, axis=0, return_counts=True)
+    return int((cnt == 1).sum()), int((cnt > 2).sum())
+
+
+def remove_fins(me):
+    """Faces the decimator folded onto an edge already shared by two (an edge of three faces or more) and faces doubled on
+    the same three corners: of each such edge's faces a pair walking it opposite ways is kept (the faces with fewest bad
+    edges, then the largest), the rest deleted. -> faces deleted"""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    gone = 0
+    for _ in range(8):
+        bm.faces.ensure_lookup_table()
+        kill, seen = set(), {}
+        for f in bm.faces:
+            key = tuple(sorted(v.index for v in f.verts))
+            if key in seen:
+                kill.add(f)
+                if f.normal.dot(seen[key].normal) < 0:
+                    kill.add(seen[key])            # (a face and its reverse: a pocket of no volume)
+            else:
+                seen[key] = f
+        bad = [e for e in bm.edges if len(e.link_faces) > 2]
+
+        def badness(f):
+            return sum(1 for e in f.edges if len(e.link_faces) != 2)
+        for e in bad:
+            faces = [f for f in e.link_faces if f not in kill]
+            if len(faces) <= 2:
+                continue
+            way = {f: (1 if next(l for l in f.loops if l.edge == e).vert == e.verts[0] else -1) for f in faces}
+            ranked = sorted(faces, key=lambda f: (badness(f), -f.calc_area()))
+            keep = []
+            for f in ranked:
+                if not keep or (len(keep) == 1 and way[f] != way[keep[0]]):
+                    keep.append(f)
+            kill.update(f for f in faces if f not in keep)
+        if not kill:
+            break
+        gone += len(kill)
+        bmesh.ops.delete(bm, geom=list(kill), context='FACES_ONLY')
+        _settle(bm)
+        loose = [e for e in bm.edges if not e.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='EDGES')
+        _settle(bm)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return gone
+
+
+def peel(me, d, rounds=10, limit=0.05):
+    """Faces at the open rim that face away from d (the scan curling behind its own edge, or a fold the decimator left
+    there) cut away ring by ring, so that the closure meets a rim the scan faces d at; then any scrap of the scan left
+    apart from the rest (under 2 % of its faces). -> faces cut"""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    dv, cut = Vector(d), 0
+    for _ in range(rounds):
+        bm.normal_update()
+        rimv = {v for e in bm.edges if len(e.link_faces) == 1 for v in e.verts}
+        kill = [f for f in bm.faces if f.normal.dot(dv) < limit and any(v in rimv for v in f.verts)]
+        if not kill:
+            break
+        cut += len(kill)
+        bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY')
+        loose = [e for e in bm.edges if not e.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='EDGES')
+        _settle(bm)
+    seen, parts = set(), []
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        part, stack = [], [f0]
+        seen.add(f0)
+        while stack:
+            f = stack.pop()
+            part.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        stack.append(g)
+        parts.append(part)
+    total = len(bm.faces)
+    scraps = [f for part in parts if len(part) < 0.02 * total for f in part]
+    if scraps:
+        cut += len(scraps)
+        bmesh.ops.delete(bm, geom=scraps, context='FACES_ONLY')
+        loose = [e for e in bm.edges if not e.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='EDGES')
+        _settle(bm)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return cut
+
+
+def fill_small_holes(obj):
+    """A scan that is closed but for a few small holes (under OPEN_SHELL open edges) filled at full resolution before it
+    is decimated (the decimator tears an open scan's coarse levels into fins and slivers); the new faces take their
+    corners' uvs. -> faces made"""
+    me = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    before = set(bm.faces)
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=edges, sides=64)
+    new = [f for f in bm.faces if f not in before]
+    if new:
+        bmesh.ops.triangulate(bm, faces=new)
+        new = [f for f in bm.faces if f not in before]
+        made = set(new)
+        uv = bm.loops.layers.uv.active
+        if uv is not None:
+            for f in new:
+                for l in f.loops:
+                    other = next((m for m in l.vert.link_loops if m.face not in made), None)
+                    if other is not None:
+                        l[uv].uv = other[uv].uv
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    if new:
+        orient(obj)
+    return len(new)
+
+
+def closure_folds(bvh, cpos, ctri, d, eps, only):
+    """Faces of the closure (of those in `only`) with the scan behind them: a ray from inside the face along -d meets the
+    scan - a fold at the rim or a cut through the scan."""
+    out = set()
+    A, B, C = cpos[ctri[:, 0]], cpos[ctri[:, 1]], cpos[ctri[:, 2]]
+    cen = (A + B + C) / 3
+    back = Vector(-d)
+    for k in only:
+        for smp in (cen[k], 0.5 * (cen[k] + A[k]), 0.5 * (cen[k] + B[k]), 0.5 * (cen[k] + C[k])):
+            hit = bvh.ray_cast(Vector(smp - d * eps), back, 1e7)
+            if hit[0] is not None:
+                out.add(k)
+                break
+    return out
+
+
+def frame_of(d):
+    """Two unit vectors across d, e1 x e2 = d."""
+    helper = np.array([0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.array([0.0, 1.0, 0.0])
+    e1 = np.cross(helper, d)
+    e1 /= np.linalg.norm(e1)
+    return e1, np.cross(d, e1)
+
+
+def signed_area(q):
+    return 0.5 * float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))
+
+
+def crossings(q):
+    """Pairs of edges of the closed polygon q that cross (vectorised)."""
+    a, b = q, np.roll(q, -1, axis=0)
+    n = len(q)
+
+    def orient(p, r, s):
+        return np.sign((r[..., 0] - p[..., 0]) * (s[..., 1] - p[..., 1]) - (r[..., 1] - p[..., 1]) * (s[..., 0] - p[..., 0]))
+    A, B = a[:, None], b[:, None]
+    C, D = a[None, :], b[None, :]
+    x = (orient(A, B, C) * orient(A, B, D) < 0) & (orient(C, D, A) * orient(C, D, B) < 0)
+    i, j = np.nonzero(np.triu(x, 2))
+    keep = ~((i == 0) & (j == n - 1))
+    return list(zip(i[keep].tolist(), j[keep].tolist()))
+
+
+def untangle(q, rounds=200):
+    """The polygon's own points moved (in its plane only: the 3D rim stays) until no two of its edges cross: each crossing's
+    neighbourhood smoothed toward its neighbours. -> (q, crossings left)"""
+    q = q.copy()
+    n = len(q)
+    for _ in range(rounds):
+        cr = crossings(q)
+        if not cr:
+            return q, 0
+        idx = set()
+        for i, j in cr:
+            for k in range(-3, 5):
+                idx.add((i + k) % n)
+                idx.add((j + k) % n)
+        idx = np.array(sorted(idx))
+        q[idx] = 0.5 * q[idx] + 0.25 * (q[(idx - 1) % n] + q[(idx + 1) % n])
+    return q, len(crossings(q))
+
+
+def boundary_distance(pts, poly):
+    """Each point's distance to the closed polygon's edges, and whether it lies inside (even-odd)."""
+    a, b = poly, np.roll(poly, -1, axis=0)
+    ab = b - a
+    ap = pts[:, None, :] - a[None]
+    t = np.clip((ap * ab[None]).sum(2) / np.maximum((ab * ab).sum(1), 1e-18)[None], 0, 1)
+    d = np.linalg.norm(ap - t[..., None] * ab[None], axis=2).min(1)
+    y, x = pts[:, 1:2], pts[:, 0:1]
+    cond = (a[None, :, 1] > y) != (b[None, :, 1] > y)
+    xc = a[None, :, 0] + (y - a[None, :, 1]) * (b[None, :, 0] - a[None, :, 0]) / np.where(np.abs(ab[None, :, 1]) < 1e-18, 1e-18, ab[None, :, 1])
+    inside = (cond & (x < xc)).sum(1) % 2 == 1
+    return d, inside
+
+
+def value_noise(p, seed):
+    """Smooth value noise, -1..1, at points p (n, 3)."""
+    i = np.floor(p).astype(np.int64)
+    f = p - i
+    u = f * f * (3 - 2 * f)
+    out = np.zeros(len(p))
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                x = ((i[:, 0] + dx) * 0x8da6b343 + (i[:, 1] + dy) * 0xd8163841 + (i[:, 2] + dz) * 0xcb1ab31f + seed * 0x165667b1) & 0xffffffff
+                x ^= x >> 15
+                x = (x * 0x2c1b3c6d) & 0xffffffff
+                x ^= x >> 12
+                x = (x * 0x297a2d39) & 0xffffffff
+                x ^= x >> 15
+                w = (u[:, 0] if dx else 1 - u[:, 0]) * (u[:, 1] if dy else 1 - u[:, 1]) * (u[:, 2] if dz else 1 - u[:, 2])
+                out += w * (x / 4294967295.0 * 2 - 1)
+    return out
+
+
+def weathering(p, freq, seed, strata):
+    """Rock-like relief, about -1..1: rolling noise and sharp ridges, stretched along the strata (z) on a wall."""
+    q = p * freq * np.array([1.0, 1.0, strata])
+    fbm = sum(0.5 ** o * value_noise(q * 2 ** o, seed + o) for o in range(4)) / 1.875
+    ridge = 1 - 2 * np.abs(sum(0.5 ** o * value_noise(q * 1.7 * 2 ** o, seed + 11 + o) for o in range(3)) / 1.75)
+    return 0.65 * fbm + 0.35 * (ridge - 0.3)
+
+
+def harmonic(q, tris, fixed, values):
+    """The values at the fixed points carried smoothly over the rest of the 2D triangulation (cotangent weights, held positive)."""
+    n = len(q)
+    W = np.zeros((n, n))
+    for i, j, k in tris:
+        for a, b, c in ((i, j, k), (j, k, i), (k, i, j)):
+            u, v = q[a] - q[c], q[b] - q[c]
+            cr = abs(u[0] * v[1] - u[1] * v[0])
+            cot = float(u @ v) / max(cr, 1e-18)
+            W[a, b] += 0.5 * cot
+            W[b, a] += 0.5 * cot
+    edge = np.zeros((n, n), bool)
+    for i, j, k in tris:
+        edge[i, j] = edge[j, i] = edge[j, k] = edge[k, j] = edge[k, i] = edge[i, k] = True
+    W = np.where(edge, np.maximum(W, 0.02), 0.0)
+    L = np.diag(W.sum(1)) - W
+    free = ~fixed
+    out = np.zeros((n,) + values.shape[1:])
+    out[fixed] = values
+    if free.any():
+        out[free] = np.linalg.solve(L[np.ix_(free, free)], W[np.ix_(free, fixed)] @ values)
+    return out
+
+
+def close_plan(pos, tri, loops, cls, seed, d=None):
+    """How a model's open levels are closed, from its finest: the side its scan faces (d), the thickness behind it, the
+    smoothed lower envelope of the scan seen from behind, its floor (its lowest point), the weathering."""
+    a, b, c = pos[tri[:, 0]], pos[tri[:, 1]], pos[tri[:, 2]]
+    fn = np.cross(b - a, c - a)
+    area2 = np.linalg.norm(fn, axis=1)
+    n = fn / np.maximum(area2[:, None], 1e-30)
+    d0 = fn.sum(0) / np.linalg.norm(fn.sum(0))
+    lo, hi = pos.min(0), pos.max(0)
+    size = float(np.linalg.norm(hi - lo))
+    big = max(loops, key=len)
+    ground = d0[2] > 0.93 if d is None else bool(d[2] > 0.999)
+    if d is not None:
+        d = np.asarray(d, np.float64)
+    elif ground:
+        d = np.array([0.0, 0.0, 1.0])
+    else:
+        best = None
+        for tilt in (0.0, 0.12, 0.25, 0.4):
+            for k in range(1 if tilt == 0 else 8):
+                ang = 2 * math.pi * k / 8
+                e1, e2 = frame_of(d0)
+                dd = d0 + tilt * (math.cos(ang) * e1 + math.sin(ang) * e2)
+                dd = dd / np.linalg.norm(dd)
+                if dd[2] < 0.2:                                   # (the closure must come down toward the floor)
+                    dd[2] = 0.2
+                    dd /= np.linalg.norm(dd)
+                f1, f2 = frame_of(dd)
+                q = np.column_stack([pos[big] @ f1, pos[big] @ f2])
+                away = float(area2[(n @ dd) < -0.05].sum() / area2.sum())
+                score = (len(crossings(q)), round(away + 0.3 * tilt, 4))
+                if best is None or score < best[0]:
+                    best = (score, dd)
+        d = best[1]
+    e1, e2 = frame_of(d)
+    z_floor = float(lo[2])
+    q_all = np.column_stack([pos @ e1, pos @ e2])
+    t_all = pos @ d
+    rim_q = np.column_stack([pos[big] @ e1, pos[big] @ e2])
+    # the domain's inner radius
+    qlo, qhi = rim_q.min(0), rim_q.max(0)
+    g = np.stack(np.meshgrid(np.linspace(qlo[0], qhi[0], 48), np.linspace(qlo[1], qhi[1], 48)), -1).reshape(-1, 2)
+    dist, inside = boundary_distance(g, rim_q)
+    r_in = float(dist[inside].max()) if inside.any() else 0.25 * float(np.min(qhi - qlo))
+    if ground:
+        rise = float(pos[big][:, 2].max() - z_floor)
+        T = GROUND_DEPTH * rise + 0.03 * size
+        W = min(max(0.35 * T, 0.03 * size), 0.95 * r_in)
+        amp, freq, strata = NOISE_GROUND * T, 1.0 / max(0.8 * T, 1e-6), 1.0
+    else:
+        height = float(hi[2] - lo[2])
+        T = float(np.clip(WALL_DEPTH * height, 0.25 * r_in, 1.3 * r_in))
+        W = min(0.9 * T, 0.95 * r_in)
+        amp, freq, strata = NOISE_WALL * T, 1.0 / max(0.55 * T, 1e-6), 1.8
+    # the scan from behind: on a grid across d, the first surface a ray from behind meets (its lowest t)
+    me_lo, me_hi = q_all.min(0), q_all.max(0)
+    cell = float(np.max(me_hi - me_lo)) / 96
+    nx, ny = int(np.ceil((me_hi[0] - me_lo[0]) / cell)) + 3, int(np.ceil((me_hi[1] - me_lo[1]) / cell)) + 3
+    org = me_lo - cell
+    bvh = BVHTree.FromPolygons(pos.tolist(), tri.tolist())
+    t0 = float(t_all.min()) - 0.05 * size - 1.0
+    span = float(t_all.max() - t0) + 1.0
+    R = np.full((ny, nx), np.nan)
+    for j in range(ny):
+        for i in range(nx):
+            qq = org + cell * np.array([i, j])
+            o = qq[0] * e1 + qq[1] * e2 + t0 * d
+            hit = bvh.ray_cast(Vector(o), Vector(d), span)
+            if hit[0] is not None:
+                R[j, i] = t0 + hit[3]
+    for _ in range(nx + ny):                                     # (no surface there: from round it)
+        miss = np.isnan(R)
+        if not miss.any():
+            break
+        pad = np.pad(R, 1, constant_values=np.nan)
+        nb = np.stack([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]])
+        cnt = (~np.isnan(nb)).sum(0)
+        mean = np.where(cnt > 0, np.nansum(nb, 0) / np.maximum(cnt, 1), np.nan)
+        R = np.where(miss, mean, R)
+    R = np.where(np.isnan(R), float(t_all.min()), R)
+    rb = max(1, int(round(0.35 * W / cell)))
+    re = int(math.ceil(rb * 1.5))
+    pad = np.pad(R, re, mode='edge')
+    E = np.full_like(R, np.inf)
+    for dj in range(-re, re + 1):
+        for di in range(-re, re + 1):
+            if di * di + dj * dj <= re * re:
+                E = np.minimum(E, pad[re + dj:re + dj + ny, re + di:re + di + nx])
+    for _ in range(2):
+        pad = np.pad(E, rb, mode='edge')
+        E = sum(pad[rb + dj:rb + dj + ny, rb:rb + nx] for dj in range(-rb, rb + 1)) / (2 * rb + 1)
+        pad = np.pad(E, rb, mode='edge')
+        E = sum(pad[rb:rb + ny, rb + di:rb + di + nx] for di in range(-rb, rb + 1)) / (2 * rb + 1)
+    return {'d': d, 'e1': e1, 'e2': e2, 'ground': bool(ground), 'z_floor': z_floor, 'T': T, 'W': W, 'amp': amp, 'freq': freq,
+            'strata': strata, 'seed': seed, 'size': size, 'R': E, 'org': org, 'cell': cell, 'margin': 0.004 * size, 'r_in': r_in}
+
+
+def envelope(plan, q):
+    """The smoothed lower envelope of the scan from behind at points q across d (bilinear)."""
+    R, org, cell = plan['R'], plan['org'], plan['cell']
+    u = np.clip((q - org) / cell, 0, np.array([R.shape[1] - 1.001, R.shape[0] - 1.001]))
+    i, j = np.floor(u[:, 0]).astype(int), np.floor(u[:, 1]).astype(int)
+    fu, fv = u[:, 0] - i, u[:, 1] - j
+    return (R[j, i] * (1 - fu) + R[j, i + 1] * fu) * (1 - fv) + (R[j + 1, i] * (1 - fu) + R[j + 1, i + 1] * fu) * fv
+
+
+def cdt(q, points):
+    """Constrained Delaunay of the closed polygon q (n, 2) with points inside it: triangles (indices into q then points), or
+    None when the triangulation had to add or merge a corner of the polygon."""
+    from mathutils.geometry import delaunay_2d_cdt
+    verts = [Vector((float(x), float(y))) for x, y in np.concatenate([q, points])]
+    n = len(q)
+    res = delaunay_2d_cdt(verts, [], [list(range(n))], 1, 1e-9, True)
+    out_v, faces, orig = res[0], res[2], res[3]
+    m = np.full(len(out_v), -1)
+    for k, o in enumerate(orig):
+        if len(o) != 1:
+            if any(x < n for x in o) or not o:
+                return None
+        m[k] = o[0] if o else -1
+    if (m < 0).any() or not set(range(n)) <= set(m.tolist()):
+        return None
+    tris = np.array([[m[i] for i in f] for f in faces if len(f) == 3], np.int64)
+    return tris if len(tris) else None
+
+
+def disc_points(plan, q, P, pts, t):
+    """The 3D places of a disc's inner points (pts, across d): the harmonic film over the rim's own t, pushed back by the
+    rounded thickness, behind the scan's smoothed lower envelope, above the floor, weathered."""
+    if not len(pts):
+        return np.zeros((0, 3))
+    d, e1, e2 = plan['d'], plan['e1'], plan['e2']
+    nq = len(q)
+    Q = np.concatenate([q, pts])
+    fixed = np.zeros(len(Q), bool)
+    fixed[:nq] = True
+    H = harmonic(Q, t, fixed, P @ d)[nq:]
+    dist, _ = boundary_distance(pts, q)
+    w = np.sqrt(np.clip(1 - (1 - np.clip(dist / max(plan['W'], 1e-9), 0, 1)) ** 2, 0, 1))
+    tau = plan['T'] * w
+    Ev = envelope(plan, pts)
+    tb = np.minimum(H - tau, Ev - plan['margin'] - 0.25 * tau)
+    base3 = pts[:, 0:1] * e1 + pts[:, 1:2] * e2
+    t_floor = (plan['z_floor'] - base3[:, 2]) / d[2]
+    tb = np.maximum(tb, t_floor)
+    p0 = base3 + tb[:, None] * d
+    tb = tb + plan['amp'] * w * weathering(p0, plan['freq'], plan['seed'], plan['strata'])
+    tb = np.minimum(tb, Ev - plan['margin'] - 0.1 * tau)
+    tb = np.maximum(tb, t_floor)
+    return base3 + tb[:, None] * d
+
+
+def close_level(pos, tri, plan, avail, points, level_min):
+    """Close one level: its open loops -> (closure {'pos', 'tri', 'rim'} or None if it needs more than `avail` triangles,
+    a report). Closure vertices: the rim's own positions first (exact copies), then the new inner ones."""
+    loops = rim_loops(tri)
+    report = {'loops': [len(l) for l in loops], 'holes': 0, 'discs': 0, 'inner': 0, 'untangled': 0, 'hits': 0, 'refined': 0, 'left': 0}
+    if not loops:
+        return None, report
+    lo, hi = pos.min(0), pos.max(0)
+    size = float(np.linalg.norm(hi - lo))
+    small, big = [], []
+    for l in loops:
+        P = pos[l]
+        (small if len(l) <= HOLE_EDGES and float(np.linalg.norm(P.max(0) - P.min(0))) < HOLE_SPAN * size else big).append(l)
+    need = sum(len(l) - 2 for l in small) + sum(len(l) - 2 for l in big)
+    if need > avail:
+        return None, report
+    cpos, ctri, rim_of = [], [], []
+
+    def add_rim(l):
+        base = len(cpos)
+        cpos.extend(pos[l])
+        rim_of.extend(l)
+        return base
+
+    for l in small:                                          # a hole: flat, across its own normal (Newell's)
+        P = pos[l]
+        nrm = np.cross(P, np.roll(P, -1, axis=0)).sum(0)
+        nrm = nrm / max(np.linalg.norm(nrm), 1e-30)
+        f1, f2 = frame_of(nrm)
+        q = np.column_stack([P @ f1, P @ f2])
+        q, _ = untangle(q)
+        t = cdt(q, np.zeros((0, 2)))
+        if t is None:
+            t = np.array([[0, i, i + 1] for i in range(1, len(l) - 1)])
+        base = add_rim(l)
+        ctri.extend((t[:, ::-1] if signed_area(q) > 0 else t) + base)
+        report['holes'] += 1
+    spare = avail - need
+    bvh_front = BVHTree.FromPolygons(pos.tolist(), tri.tolist())
+    n_hole_tris = len(ctri)
+    for l in big:
+        if plan is None:
+            raise RuntimeError('an open rim and no plan to close it')
+        d, e1, e2 = plan['d'], plan['e1'], plan['e2']
+        P = pos[l]
+        q = np.column_stack([P @ e1, P @ e2])
+        if crossings(q):
+            q, left = untangle(q)
+            report['untangled'] += 1
+            if left:
+                return None, dict(report, why=f'rim crosses itself ({left})')
+        share = max(0, spare) * len(l) / max(1, sum(len(x) for x in big))
+        n_in = int(min(points, share // 2))
+        if n_in < level_min:
+            return None, dict(report, why=f'{n_in} inner points < {level_min}')
+        A = abs(signed_area(q))
+        pts = np.zeros((0, 2))
+        if n_in > 0:
+            s = math.sqrt(A / n_in) * 0.95
+            for _ in range(40):
+                qlo, qhi = q.min(0), q.max(0)
+                ys = np.arange(qlo[1] + 0.5 * s, qhi[1], s * 0.866)
+                cand = np.concatenate([np.column_stack([np.arange(qlo[0] + (0.25 + 0.5 * (k % 2)) * s, qhi[0], s), np.full_like(np.arange(qlo[0] + (0.25 + 0.5 * (k % 2)) * s, qhi[0], s), y)]) for k, y in enumerate(ys)] or [np.zeros((0, 2))])
+                if len(cand):
+                    dist, inside = boundary_distance(cand, q)
+                    cand = cand[inside & (dist >= 0.45 * s)]
+                if len(cand) > n_in:
+                    s *= 1.06
+                    continue
+                if len(cand) < 0.7 * n_in and s > 1e-6 and _ < 30:
+                    s *= 0.95
+                    continue
+                pts = cand
+                break
+            if not len(pts):                                     # (a thin domain: its middle)
+                c = q.mean(0)
+                dist, inside = boundary_distance(c[None], q)
+                pts = c[None] if inside[0] else np.zeros((0, 2))
+        nq = len(q)
+        room = max(0, spare) * len(l) / max(1, sum(len(x) for x in big))      # (triangles this disc may take)
+        def triangulate(pts):
+            t = cdt(q, pts)
+            if t is None:
+                return None, pts
+            used = set(np.unique(t).tolist())
+            keep_pts = [i for i in range(len(pts)) if nq + i in used]
+            remap = {nq + i: nq + k for k, i in enumerate(keep_pts)}
+            return np.array([[remap.get(int(x), int(x)) for x in row] for row in t], np.int64), pts[keep_pts]
+
+        for rnd in range(8):
+            t, pts = triangulate(pts)
+            if t is None:
+                return None, dict(report, why='triangulation failed')
+            new = disc_points(plan, q, P, pts, t)
+            if not len(new) and rnd:
+                break
+            # faces of this disc that cut the scan: their middles become inner points too, while the budget lasts
+            cpos_d = np.concatenate([P, new])
+            rim_d = np.concatenate([np.array(l), np.full(len(new), -1)])
+            hits = sorted(closure_hits(pos, tri, cpos_d, t, rim_d) | closure_folds(bvh_front, cpos_d, t, plan['d'], 0.5 * plan['margin'], range(len(t))))
+            if rnd == 0:
+                report['hits'] += len(hits)
+            free = min(int(room // 2), int(1.5 * points)) - len(pts)     # (refinement stays a share of the planned points)
+            if not hits or free <= 0:
+                break
+            mids = np.array([Q.mean(0) for Q in (np.concatenate([q, pts])[t[h]] for h in hits[:free])])
+            dist, inside = boundary_distance(mids, q)
+            mids = mids[inside & (dist > 1e-6 * plan['size'])]
+            if not len(mids):
+                break
+            pts = np.concatenate([pts, mids])
+            report['refined'] += len(mids)
+        else:
+            t, pts = triangulate(pts)                            # (the last round added points)
+            if t is None:
+                return None, dict(report, why='triangulation failed')
+        new = disc_points(plan, q, P, pts, t)
+        base = add_rim(l)
+        cpos.extend(new)
+        t = t + base
+        ctri.extend(t[:, ::-1] if signed_area(q) > 0 else t)
+        report['inner'] += len(pts)
+        report['discs'] += 1
+    cpos = np.array(cpos, np.float64).reshape(-1, 3)
+    ctri = np.array(ctri, np.int64).reshape(-1, 3)
+    # which closure vertex copies which level vertex (the rims' are exact copies; the inner ones copy none)
+    out_rim = np.full(len(cpos), -1)
+    lookup = {tuple(p): i for i, p in enumerate(pos.tolist())}
+    for i, p in enumerate(cpos.tolist()):
+        out_rim[i] = lookup.get(tuple(p), -1)
+    # closure against the level: no face of the closure may cut one of the scan (those sharing a corner touch at the rim)
+    if plan is not None and big:
+        disc = range(n_hole_tris, len(ctri))
+        def bad():
+            return (closure_hits(pos, tri, cpos, ctri, out_rim) | closure_folds(bvh_front, cpos, ctri, plan['d'], 0.5 * plan['margin'], disc)) & set(disc)
+        for rnd in range(6):
+            hits = bad()
+            if not hits:
+                break
+            move = np.unique(ctri[list(hits)].ravel())
+            move = move[out_rim[move] < 0]
+            if not len(move):
+                break
+            cpos[move] -= plan['d'] * (0.04 * plan['T'] + plan['margin'])
+            q_m = np.column_stack([cpos[move] @ plan['e1'], cpos[move] @ plan['e2']])
+            base3 = q_m[:, 0:1] * plan['e1'] + q_m[:, 1:2] * plan['e2']
+            t_floor = (plan['z_floor'] - base3[:, 2]) / plan['d'][2]
+            tm = np.maximum(cpos[move] @ plan['d'], t_floor)
+            cpos[move] = base3 + tm[:, None] * plan['d']
+        report['left'] = len(bad())
+    return {'pos': cpos, 'tri': ctri, 'rim': out_rim}, report
+
+
+def closure_hits(pos, tri, cpos, ctri, rim):
+    """Faces of the closure that cut a face of the level (not counting faces that share a corner)."""
+    if not len(ctri):
+        return set()
+    bf = BVHTree.FromPolygons(pos.tolist(), tri.tolist())
+    bc = BVHTree.FromPolygons(cpos.tolist(), ctri.tolist())
+    out = set()
+    corners = rim[ctri]
+    for fi, ci in bf.overlap(bc):
+        if set(tri[fi].tolist()) & set(corners[ci].tolist()):
+            continue
+        out.add(ci)
+    return out
+
+
+def rock_square(colour, n_cov, lod0s, size=256):
+    """The largest square of a cell where its models' lod0 uvs lie, the relief was baked and the scan shows bare rock (not
+    grass or moss): -> (u0, v0, side) in Blender's uv (v up)."""
+    from PIL import Image, ImageDraw
+    im = Image.new('L', (size, size), 0)
+    dr = ImageDraw.Draw(im)
+    for a in lod0s:
+        for t in a['uv'][a['tl']] * size:
+            dr.polygon([(float(u), float(size - v)) for u, v in t], fill=255)
+    island = np.asarray(im) > 0
+    cov = n_cov.reshape(size, n_cov.shape[0] // size, size, n_cov.shape[1] // size).all(axis=(1, 3))
+    col = colour.astype(np.float32)
+    lum = col @ np.array([0.2126, 0.7152, 0.0722])
+    rocky = (col[..., 1] <= col[..., 0] + 2)
+    base = island & cov
+    if base.any():
+        lo_l, hi_l = np.percentile(lum[base], [10, 95])
+        rocky &= (lum >= lo_l) & (lum <= hi_l)
+
+    def erode(m, k):
+        for _ in range(k):
+            p = np.pad(m, 1)
+            m = m & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+        return m
+
+    def best_square(m):
+        s = np.zeros((size + 1, size + 1), np.int32)
+        for r in range(size):
+            for c in range(size):
+                if m[r, c]:
+                    s[r + 1, c + 1] = 1 + min(s[r, c + 1], s[r + 1, c], s[r, c])
+        r, c = np.unravel_index(np.argmax(s), s.shape)
+        return int(s[r, c]), int(r), int(c)
+
+    side, r, c = best_square(erode(base & rocky, 2))
+    if side < 20:
+        side, r, c = best_square(erode(base, 2))
+    if side < 4:
+        side, r, c = size // 2, size * 3 // 4, size * 3 // 4
+    # (r, c): the square's last row and column + 1, image rows from the top (glTF v)
+    return (c - side) / size, 1.0 - r / size, side / size
+
+
+def closure_uv_ref(cpos, ctri):
+    """How a model's closure is box-projected: per axis, the least projected coordinates, and one scale for all."""
+    fn = np.cross(cpos[ctri[:, 1]] - cpos[ctri[:, 0]], cpos[ctri[:, 2]] - cpos[ctri[:, 0]])
+    axis = np.argmax(np.abs(fn), 1)
+    lo, ext = [], []
+    for ax in range(3):
+        keep = [k for k in range(3) if k != ax]
+        pts = cpos[np.unique(ctri[axis == ax])][:, keep] if (axis == ax).any() else np.zeros((1, 2))
+        lo.append(pts.min(0))
+        ext.append(float(np.max(pts.max(0) - pts.min(0))))
+    return {'lo': np.array(lo), 'ext': max(max(ext), 1e-9)}
+
+
+def closure_arrays(closure, square, ref):
+    """A closure as the kit file keeps a level's parts: one vertex per (corner position, uv), its uv box-projected into the
+    cell's rock square (Blender uv, v up), its normal the area-weighted mean of the closure's own faces at that position."""
+    cpos, ctri = closure['pos'], closure['tri']
+    if not len(ctri):
+        return None
+    u0, v0, side = square
+    fn = np.cross(cpos[ctri[:, 1]] - cpos[ctri[:, 0]], cpos[ctri[:, 2]] - cpos[ctri[:, 0]])
+    axis = np.argmax(np.abs(fn), 1)
+    vn = np.zeros_like(cpos)
+    for k in range(3):
+        np.add.at(vn, ctri[:, k], fn)
+    vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-30)
+    inset = 0.04 * side
+    k_uv = (side - 2 * inset) / ref['ext']
+    corner_uv = np.empty((len(ctri), 3, 2))
+    for ax in range(3):
+        keep = [k for k in range(3) if k != ax]
+        sel = axis == ax
+        st = cpos[ctri[sel]][..., keep] - ref['lo'][ax]
+        corner_uv[sel] = np.clip(st * k_uv, 0, side - 2 * inset) + np.array([u0 + inset, v0 + inset])
+    key = np.column_stack([ctri.reshape(-1), np.round(corner_uv.reshape(-1, 2) * (1 << 22)).astype(np.int64)])
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inv = inv.reshape(-1)
+    vi = ctri.reshape(-1)[first]
+    return {'pos': cpos[vi], 'nrm': vn[vi], 'uv': corner_uv.reshape(-1, 2)[first], 'tri': inv.reshape(-1, 3).astype(np.int32)}
+
+
 # ------------------------------------------------------------------------------------------------ bakes
 def new_image(name, size, fill):
     img = bpy.data.images.new(name, size, size, alpha=True, float_buffer=True)
@@ -668,19 +1402,79 @@ def process(src, P, args):
             p.name = name + '_full'
     say(f'{sid}: {source_tris} tris, {len(pieces)} models, dropped {len(dropped)} fragments, turned {turned} faces')
 
-    # levels of detail
-    lods, lod_info = {}, {}
+    # levels of detail, each closed (an open shell's levels decimated within its budget less the closure's reserve)
+    lods, lod_info, closures = {}, {}, {}
     for p, name in zip(pieces, names):
-        lods[name], lod_info[name] = [], {'fullTris': count_tris(p.data), 'tris': [], 'fixes': []}
+        p.data.calc_loop_triangles()
+        ft = np.empty(len(p.data.loop_triangles) * 3, np.int64)
+        p.data.loop_triangles.foreach_get('vertices', ft)
+        full_open, full_fins = edge_defects(ft.reshape(-1, 3))
+        filled = 0
+        if 0 < full_open < OPEN_SHELL:
+            filled = fill_small_holes(p)
+            p.data.calc_loop_triangles()
+            ft = np.empty(len(p.data.loop_triangles) * 3, np.int64)
+            p.data.loop_triangles.foreach_get('vertices', ft)
+            say(f'{sid}: {name}: {full_open} open edges at full resolution, {filled} faces filled -> {edge_defects(ft.reshape(-1, 3))[0]} open')
+        lods[name], closures[name] = [], []
+        lod_info[name] = {'fullTris': count_tris(p.data), 'fullOpenEdges': full_open, 'fullFinEdges': full_fins, 'fullFilled': filled, 'tris': [], 'frontTris': [],
+                          'capTris': [], 'fixes': [], 'close': []}
+        plan, seed = None, (sum(map(ord, name)) * 7919) % 65521
         for level, budget in enumerate(BUDGET[cls]):
-            me, n, how = decimate(p, budget, f'{name}__lod{level}')
+            front = int(budget * (1 - (CLOSE_RESERVE[cls][level] if full_open >= OPEN_SHELL else 0.0)))
+            points = CLOSE_POINTS[cls][level]
+            peel_ok = True
+            for attempt in range(6):
+                me, n, how = decimate(p, front, f'{name}__lod{level}')
+                fins = remove_fins(me)
+                a = mesh_arrays(me)
+                vt = a['lv'][a['tl']]
+                loops = rim_loops(vt)
+                size = float(np.linalg.norm(a['pos'].max(0) - a['pos'].min(0)))
+                bigs = [l for l in loops if not (len(l) <= HOLE_EDGES and float(np.linalg.norm(np.ptp(a['pos'][l], 0))) < HOLE_SPAN * size)]
+                peeled = 0
+                if bigs:
+                    first = plan is None
+                    d_use = close_plan(a['pos'], vt, bigs, cls, seed)['d'] if first else plan['d']
+                    peeled = peel(me, d_use) if peel_ok else 0
+                    a = mesh_arrays(me)
+                    vt = a['lv'][a['tl']]
+                    loops = rim_loops(vt)
+                    bigs = [l for l in loops if not (len(l) <= HOLE_EDGES and float(np.linalg.norm(np.ptp(a['pos'][l], 0))) < HOLE_SPAN * size)] or loops
+                if bigs and plan is None:
+                    plan = close_plan(a['pos'], vt, bigs, cls, seed, d=d_use)
+                    say(f'{sid}: {name} closed across d {np.round(plan["d"], 3).tolist()} ({"ground" if plan["ground"] else "wall"}), '
+                        f'thickness {plan["T"]:.2f} m, rounding {plan["W"]:.2f} m, floor {plan["z_floor"]:.2f}')
+                closure, rep = close_level(a['pos'], vt, plan, budget - len(vt), points, max(1, points // 3) if points else 0) if loops \
+                    else (None, {'loops': []})
+                rep.update({'attempt': attempt, 'frontBudget': front, 'fins': fins, 'peeled': peeled})
+                if not loops or closure is not None:
+                    break
+                if attempt == 5:
+                    say(f'{sid}: {name} lod{level}: NOT CLOSED ({rep.get("why")})')
+                    rep['notClosed'] = True
+                    break
+                say(f'{sid}: {name} lod{level}: front {len(vt)} not closed ({rep.get("why")}): again')
+                bpy.data.meshes.remove(me)
+                if 'crosses' in str(rep.get('why')) and peel_ok:
+                    peel_ok = False                    # (cutting the curled rim away tangled it: close the rim as decimated)
+                else:
+                    over = max(0, sum(len(l) for l in loops) + 2 * max(1, points // 3) - (budget - len(vt)))
+                    front = int(min(front * 0.95, front - over - 2))
+            cap = 0 if closure is None else len(closure['tri'])
+            assert len(vt) + cap <= budget, f'{name} lod{level}: {len(vt)} + {cap} > {budget}'
             lods[name].append(me)
-            lod_info[name]['tris'].append(n)
+            closures[name].append(closure)
+            lod_info[name]['tris'].append(len(vt) + cap)
+            lod_info[name]['frontTris'].append(len(vt))
+            lod_info[name]['capTris'].append(cap)
             lod_info[name]['fixes'].append(how)
-        say(f'{sid}: {name} {lod_info[name]["fullTris"]} -> {lod_info[name]["tris"]} (collapsed '
+            lod_info[name]['close'].append(rep)
+        say(f'{sid}: {name} {lod_info[name]["fullTris"]} (open edges {full_open}) -> {lod_info[name]["tris"]} = front '
+            f'{lod_info[name]["frontTris"]} + closure {lod_info[name]["capTris"]} (collapsed '
             f'{[h["collapsed"] for h in lod_info[name]["fixes"]]}, forced {[h["forced"] for h in lod_info[name]["fixes"]]}, '
             f'folded edges {[h.get("folds") for h in lod_info[name]["fixes"]]}, '
-            f'tries {[len(h["tries"]) for h in lod_info[name]["fixes"]]})')
+            f'closure (loops, holes, discs, inner, hits, refined, left, fins, peeled) {[(r.get("loops", [])[:4], r.get("holes"), r.get("discs"), r.get("inner"), r.get("hits"), r.get("refined"), r.get("left"), r.get("fins"), r.get("peeled")) for r in lod_info[name]["close"]]})')
 
     # cells: one per source unless set pieces overlap in UV space
     groups = [list(range(len(names)))]
@@ -723,14 +1517,29 @@ def process(src, P, args):
     diff = Image.open(P.src_dir(sid) / 'textures' / f'{sid}_diff_1k.jpg').convert('RGB')
     colour = np.asarray(diff.resize((CCELL, CCELL), Image.LANCZOS), np.uint8)
 
+    # the closures' uvs: box-projected into the square of their cell where the scan shows bare rock
+    squares = {}
+    for c in cells:
+        sq = rock_square(colour, c['n_cov'], [mesh_arrays(lods[m][0]) for m in c['models']], CCELL)
+        for m in c['models']:
+            squares[m] = sq
+        say(f'{sid}: rock square of cell {c["models"]}: u {sq[0]:.3f} v {sq[1]:.3f} side {sq[2]:.3f}')
+
     # keep
     out = P.work / sid
     out.mkdir(parents=True, exist_ok=True)
     arrays = {}
     for name in names:
+        ref = next((closure_uv_ref(c['pos'], c['tri']) for c in closures[name] if c is not None and len(c['tri'])), None)
         for level, me in enumerate(lods[name]):
             for k, v in mesh_arrays(me).items():
                 arrays[f'{name}__lod{level}__{k}'] = v
+            c = closures[name][level]
+            ca = closure_arrays(c, squares[name], ref) if c is not None else None
+            if ca is not None:
+                for k, v in ca.items():
+                    arrays[f'{name}__lod{level}__c{k}'] = v
+        lod_info[name]['rockSquare'] = [round(float(v), 4) for v in squares[name]]
     for g, c in enumerate(cells):
         arrays[f'cell{g}__normal'] = c['normal'].astype(np.float16)
         arrays[f'cell{g}__ao'] = c['ao'].astype(np.float16)
@@ -777,15 +1586,15 @@ def to_gltf(a):
     return pos, nrm, uv0, tri
 
 
-def finish_level(pos, nrm, uv0, tri):
+def finish_level(pos, nrm, uv0, tri, flags):
     """Drop triangles of no area; a triangle whose corners' normals sum away from its face gets corners of its own, leant toward
-    its face. -> (pos, nrm, uv0, tri, dropped, split)"""
+    its face. flags: a value per triangle, kept with it. -> (pos, nrm, uv0, tri, dropped, split, flags)"""
     p32 = pos.astype(np.float32).astype(np.float64)
     a, b, c = p32[tri[:, 0]], p32[tri[:, 1]], p32[tri[:, 2]]
     face = np.cross(b - a, c - a)
     area = np.linalg.norm(face, axis=1) / 2
     thin = area < THIN * 1.5
-    tri = tri[~thin]
+    tri, flags = tri[~thin], np.asarray(flags)[~thin]
     face, area = face[~thin], area[~thin]
     unit = face / np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-30)
     nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
@@ -804,7 +1613,121 @@ def finish_level(pos, nrm, uv0, tri):
                 uv0.append(uv0[v])
                 tri[t, k] = len(pos) - 1
         pos, nrm, uv0 = np.array(pos), np.array(nrm), np.array(uv0)
-    return pos, nrm, uv0, tri, int(thin.sum()), len(turned)
+    return pos, nrm, uv0, tri, int(thin.sum()), len(turned), flags
+
+
+def welded_edges(w, tri):
+    """Edges of triangles whose corners are welded ids w[tri]: {(a, b) a < b: [(face, +1 if it walks a -> b else -1)]}."""
+    out = {}
+    for f, t in enumerate(w[tri].tolist()):
+        if t[0] == t[1] or t[1] == t[2] or t[0] == t[2]:
+            continue
+        for k in range(3):
+            a, b = t[k], t[(k + 1) % 3]
+            out.setdefault((a, b) if a < b else (b, a), []).append((f, 1 if a < b else -1))
+    return out
+
+
+def seal(pos, nrm, uv0, tri, cap):
+    """Where a level's closure meets its scan, two flaws a closed solid may not have, read welded by position as the game's
+    check reads the kit (an edge of more than two faces is a fin):
+      - a scan face left hanging at the rim (two of its edges open) under the closure's ear on the same three corners, wound
+        the other way: a pocket of no volume. Both go; the edge the face hung from is then the scan's and the closure's.
+      - a chord of the closure along an edge the scan already has, or along another of its own: the rim touches itself
+        there (a corner the rim passes twice), and the closure's triangulation joined the touching corners. Beyond the
+        one pair of faces the edge keeps, the closure's faces on it are split in pairs at a point of the edge: the closure
+        keeps its shape and no longer shares the edge.
+    cap: per triangle, True for the closure's. -> (pos, nrm, uv0, tri, cap, {'pockets': faces dropped, 'chords': edges split})"""
+    p32 = pos.astype(np.float32)
+    _, first, w = np.unique(p32, axis=0, return_index=True, return_inverse=True)
+    w = w.reshape(-1)
+    canon = p32[first].astype(np.float64)                   # (one position per welded corner: copies split the same way)
+    tri, cap = np.asarray(tri), np.asarray(cap, bool)
+    # pockets: faces on the same three welded corners, a face and its reverse
+    groups = {}
+    for f, t in enumerate(w[tri].tolist()):
+        if len(set(t)) == 3:
+            groups.setdefault(tuple(sorted(t)), []).append(f)
+    drop = set()
+    for fs in (g for g in groups.values() if len(g) > 1):
+        ref = w[tri[fs[0]]].tolist()
+        rots = {tuple(ref[k:] + ref[:k]) for k in range(3)}
+        same = [f for f in fs if tuple(w[tri[f]].tolist()) in rots]
+        other = [f for f in fs if f not in same]
+        for a, b in zip(same, other):
+            drop.update((a, b))
+        rest = same[len(other):] + other[len(same):]        # (copies wound the same way: one stays)
+        drop.update(rest[1:])
+    keep = np.array([f not in drop for f in range(len(tri))], bool)
+    tri, cap = tri[keep], cap[keep]
+    pockets = len(drop)
+    # chords: an edge of more than two faces where the closure's faces beyond one manifold pair (the scan's two, the scan's
+    # one and a closure face walking it the other way, or two of the closure's) come in pairs walking it both ways
+    pos, nrm, uv0 = list(pos), list(nrm), list(uv0)
+    tri, cap, canon = tri.tolist(), cap.tolist(), list(canon)
+    chords = 0
+
+    def chord_pairs(fw):
+        s = [x for x in fw if not cap[x[0]]]
+        c = [x for x in fw if cap[x[0]]]
+        if len(s) == 2 and s[0][1] != s[1][1]:
+            kept = []
+        elif len(s) == 1:
+            kept = [x for x in c if x[1] != s[0][1]][:1]
+            if not kept:
+                return None
+        elif not s:
+            q = [x for x in c[1:] if x[1] != c[0][1]][:1]
+            if not q:
+                return None
+            kept = [c[0], q[0]]
+        else:
+            return None
+        rest = [x for x in c if x not in kept]
+        plus, minus = [x[0] for x in rest if x[1] > 0], [x[0] for x in rest if x[1] < 0]
+        return list(zip(plus, minus)) if plus and len(plus) == len(minus) else None
+
+    for _ in range(256):
+        found = None
+        for (a, b), fw in welded_edges(w, np.array(tri, np.int64).reshape(-1, 3)).items():
+            if len(fw) > 2:
+                pairs = chord_pairs(fw)
+                if pairs:
+                    found = (a, b, pairs)
+                    break
+        if found is None:
+            break
+        a, b, pairs = found
+        for k, pair in enumerate(pairs):
+            t_ = (k + 1) / (len(pairs) + 1)                    # (a point of its own along the edge for each pair split)
+            mid = canon[a] * (1 - t_) + canon[b] * t_
+            canon.append(mid)
+            for f in pair:
+                t = tri[f]
+                e = next(e for e in range(3) if {int(w[t[e]]), int(w[t[(e + 1) % 3]])} == {a, b})
+                i, j, o = t[e], t[(e + 1) % 3], t[(e + 2) % 3]
+                n = np.asarray(nrm[i]) + np.asarray(nrm[j])
+                f_i = 1 - t_ if int(w[i]) == a else t_             # (the share of corner i in the new corner)
+                pos.append(mid.copy())
+                nrm.append(n / max(float(np.linalg.norm(n)), 1e-12))
+                uv0.append(np.asarray(uv0[i]) * f_i + np.asarray(uv0[j]) * (1 - f_i))
+                w = np.append(w, len(canon) - 1)
+                m = len(pos) - 1
+                tri[f] = [i, m, o]
+                tri.append([m, j, o])
+                cap.append(True)
+            chords += 1
+    pos, nrm, uv0 = np.array(pos, np.float64), np.array(nrm, np.float64), np.array(uv0, np.float64)
+    return pos, nrm, uv0, np.array(tri, np.int64).reshape(-1, 3), np.array(cap, bool), {'pockets': pockets, 'chords': chords}
+
+
+def solid_defects(pos, tri):
+    """A level read as the game's check reads it (welded by position): edges of one face (open), of three or more (fins),
+    and of two faces walking it the same way (inverted)."""
+    w = np.unique(pos.astype(np.float32), axis=0, return_inverse=True)[1].reshape(-1)
+    edges = welded_edges(w, tri)
+    return {'open': sum(1 for fw in edges.values() if len(fw) == 1), 'fins': sum(1 for fw in edges.values() if len(fw) > 2),
+            'inverted': sum(1 for fw in edges.values() if len(fw) == 2 and fw[0][1] == fw[1][1])}
 
 
 def footprint(pos, tri, reach):
@@ -896,24 +1819,40 @@ def assemble(P):
             cells.append({'index': k, 'source': src['id'], 'models': c['models'], 'g': g})
             for name in c['models']:
                 model_cell[name] = k
-    fixes = {}
+    fixes, unclosed = {}, []
     for src in SOURCES:
         z = data[src['id']]
         for name in [n for n in src['names'] if n]:
             nl = len(BUDGET[src['cls']])
-            raw = []
+            raw, caps = [], []
             for level in range(nl):
                 a = {k: z[f'{name}__lod{level}__{k}'] for k in ('pos', 'nrm', 'lv', 'uv', 'tl')}
-                raw.append(to_gltf(a))
+                pos, nrm, uv0, tri = to_gltf(a)
+                cap = np.zeros(len(tri), bool)
+                if f'{name}__lod{level}__ctri' in z.files:              # the closure (its own vertices; Blender axes, v up)
+                    cp, cn, cu, ct = (z[f'{name}__lod{level}__c{k}'] for k in ('pos', 'nrm', 'uv', 'tri'))
+                    tri = np.concatenate([tri, ct.astype(tri.dtype) + len(pos)])
+                    pos = np.concatenate([pos, np.column_stack([cp[:, 0], cp[:, 2], -cp[:, 1]])])
+                    nrm = np.concatenate([nrm, np.column_stack([cn[:, 0], cn[:, 2], -cn[:, 1]])])
+                    uv0 = np.concatenate([uv0, np.column_stack([cu[:, 0], 1.0 - cu[:, 1]])])
+                    cap = np.concatenate([cap, np.ones(len(ct), bool)])
+                raw.append((pos, nrm, uv0, tri, cap))
             p0 = raw[0][0]
             lo, hi = p0.min(0), p0.max(0)
             h = float(hi[1] - lo[1])
             origin = np.array([(lo[0] + hi[0]) / 2, lo[1] + SINK * h, (lo[2] + hi[2]) / 2])
-            tris, dropped, split = [], [], []
-            for level, (pos, nrm, uv0, tri) in enumerate(raw):
+            tris, dropped, split, sealed = [], [], [], []
+            for level, (pos, nrm, uv0, tri, cap) in enumerate(raw):
                 pos = pos - origin
                 uv0 = np.clip(uv0, 0.0, 1.0)
-                pos, nrm, uv0, tri, nd, ns = finish_level(pos, nrm, uv0, tri)
+                pos, nrm, uv0, tri, cap, sr = seal(pos, nrm, uv0, tri, cap)
+                pos, nrm, uv0, tri, nd, ns, cap = finish_level(pos, nrm, uv0, tri, cap)
+                sealed.append(sr)
+                caps.append(int(cap.sum()))
+                bad = solid_defects(pos, tri)
+                if any(bad.values()):
+                    say(f'NOT CLOSED {name} lod{level}: {bad} (sealed {sr})')
+                    unclosed.append(f'{name} lod{level}')
                 f = (pos[:, 1] - (lo[1] - origin[1])) / max(h, 1e-9)
                 shade = FOOT_SHADE + (1 - FOOT_SHADE) * smoothstep(0.0, FOOT, f)
                 col = np.column_stack([shade, shade, shade, np.full(len(pos), src['cap'])])
@@ -930,10 +1869,13 @@ def assemble(P):
             reach = float(np.hypot(pos0[:, 0], pos0[:, 2]).max())
             table[name] = {'source': src['id'], 'class': src['cls'], 'cell': model_cell[name], 'ownColour': src['own'],
                            'height': round(h, 3), 'width': round(float(hi[0] - lo[0]), 3), 'depth': round(float(hi[2] - lo[2]), 3),
-                           'footRadius': round(reach, 3), 'collider': round(min(reach, footprint(pos0, tri0, reach)), 3), 'tris': tris}
-            fixes[name] = {'thinDropped': dropped, 'foldCornersSplit': split}
+                           'footRadius': round(reach, 3), 'collider': round(min(reach, footprint(pos0, tri0, reach)), 3), 'tris': tris,
+                           'capTris': caps, 'origin': [round(float(v), 3) for v in origin]}
+            fixes[name] = {'thinDropped': dropped, 'foldCornersSplit': split, 'sealed': sealed}
             for level, n in enumerate(tris):
                 assert n <= BUDGET[src['cls']][level], f'{name} lod{level}: {n} > {BUDGET[src["cls"]][level]}'
+    if unclosed:
+        raise RuntimeError(f'levels not closed solids: {", ".join(unclosed)}')
     glb_bytes, share = write_glb(P.glb, nodes)
 
     # the detail array
@@ -1077,7 +2019,7 @@ def preview_material(name, cell, rows, img_n, img_c, colour_attr):
     return mat
 
 
-def previews(P, args, table):
+def previews(P, args, table, models=None):
     from PIL import Image, ImageDraw
     reset(args.threads)
     sc = bpy.context.scene
@@ -1108,6 +2050,8 @@ def previews(P, args, table):
     tmp = P.previews / '_tile.png'
     lod0_tiles = []
     for name, info in table['models'].items():
+        if models is not None and name not in models:
+            continue
         levels = [objs[f'{name}__lod{i}'] for i in range(4) if f'{name}__lod{i}' in objs]
         attr = levels[0].data.color_attributes[0].name if levels[0].data.color_attributes else 'Color'
         mat = preview_material(f'pv_{name}', info['cell'], rows, img_n, img_c, attr)
@@ -1118,7 +2062,7 @@ def previews(P, args, table):
         lo, hi = co.min(0), co.max(0)
         centre = (lo + hi) / 2
         tiles = []
-        views = [(lv, (0.55, -1.0, 0.62)) for lv in range(len(levels))] + [(0, (-0.55, 1.0, 0.62))]
+        views = [(lv, (0.55, -1.0, 0.62)) for lv in range(len(levels))] + [(0, (-0.55, 1.0, 0.62)), (0, (-0.4, 0.85, -0.42))]
         for lv, d in views:
             for o in sc.objects:
                 if o.type == 'MESH':
@@ -1143,7 +2087,7 @@ def previews(P, args, table):
         dr = ImageDraw.Draw(strip)
         for i, t in enumerate(tiles):
             strip.paste(t, (i * tile_w, 22))
-            label = f'lod{views[i][0]} {info["tris"][views[i][0]]} tris' + (' (behind)' if i == len(tiles) - 1 else '')
+            label = f'lod{views[i][0]} {info["tris"][views[i][0]]} tris' + {len(tiles) - 2: ' (behind)', len(tiles) - 1: ' (behind, below)'}.get(i, '')
             dr.text((i * tile_w + 6, 5), label, fill=(230, 230, 230))
         dr.text((tile_w * len(tiles) - 330, 5), f'{name}  h {info["height"]:.2f} m  w {info["width"]:.2f}  d {info["depth"]:.2f}', fill=(255, 220, 120))
         strip.save(P.previews / f'{name}.jpg', quality=88)
@@ -1151,6 +2095,8 @@ def previews(P, args, table):
         say(f'preview {name}')
     if tmp.exists():
         tmp.unlink()
+    if models is not None:
+        return
     cols = 6
     sheet = Image.new('RGB', (cols * tile_w, math.ceil(len(lod0_tiles) / cols) * (tile_h + 20)), (24, 24, 24))
     dr = ImageDraw.Draw(sheet)
@@ -1194,7 +2140,7 @@ def main():
         table = assemble(P)
     if args.stage in ('all', 'preview'):
         table = table or json.loads(P.table.read_text())
-        previews(P, args, table)
+        previews(P, args, table, [n for s in SOURCES if s['id'] in only for n in s['names'] if n] if only else None)
     say(f'finished in {time.time() - t0:.0f} s')
 
 

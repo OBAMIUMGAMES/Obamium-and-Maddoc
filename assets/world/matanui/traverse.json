@@ -2,7 +2,7 @@
  "version": 1,
  "about": "The island's own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game's traversal controller on the island's ground; the places with no natural climb, and why. Used by the developer's tools only (teleports, route tour, the map's developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md",
  "generator": "tools/matanui/traversecheck.mjs",
- "island": "175dabb8a7bec4c3",
+ "island": "6939b016d4c75a97",
  "fighters": {
   "toaku": {
    "height": 3.6,
@@ -31,7 +31,7 @@
  },
  "counts": {
   "ta": {
-   "climbs": 8,
+   "climbs": 7,
    "vaults": 6
   },
   "ga": {
@@ -106,16 +106,16 @@
    "name": "Ta-Wahi: 15 m of basalt toward north march",
    "purpose": "plateau",
    "toward": "north_march",
-   "x": 179.97,
-   "y": 131.4,
-   "z": 112.92,
+   "x": 180.33,
+   "y": 130.57,
+   "z": 111.28,
    "facing": 0.785,
-   "h": 14.9,
+   "h": 14.8,
    "material": "basalt",
    "top": {
-    "x": 188.05,
-    "y": 146.94,
-    "z": 121.35
+    "x": 190.33,
+    "y": 146.87,
+    "z": 122.2
    },
    "seed": {
     "region": "ta",
@@ -132,22 +132,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.7,
-      "gained": 15.55,
+      "time": 17.1,
+      "gained": 16.29,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.3,
-      "gained": 15.53,
+      "time": 21.1,
+      "gained": 16.25,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 16.4,
-      "gained": 16.64,
+      "time": 16.5,
+      "gained": 16.27,
       "stage": "top"
      }
     },
@@ -157,19 +157,19 @@
   {
    "id": "ta_c02",
    "region": "ta",
-   "name": "Ta-Wahi: 10 m of rock toward lake pala",
+   "name": "Ta-Wahi: 12 m of basalt toward lake pala",
    "purpose": "plateau",
    "toward": "lake_pala",
-   "x": 504.79,
-   "y": 43.4,
-   "z": 650.51,
-   "facing": 0.785,
-   "h": 9.9,
-   "material": "rock",
+   "x": 486.05,
+   "y": 31.61,
+   "z": 647.35,
+   "facing": 0.823,
+   "h": 12.4,
+   "material": "basalt",
    "top": {
-    "x": 506.15,
-    "y": 53.25,
-    "z": 655.82
+    "x": 495.41,
+    "y": 49.86,
+    "z": 659.12
    },
    "seed": {
     "region": "ta",
@@ -186,22 +186,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.5,
-      "gained": 10.31,
+      "time": 17.9,
+      "gained": 18.25,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 8.8,
-      "gained": 8.63,
+      "time": 22.3,
+      "gained": 18.2,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 8,
-      "gained": 10.55,
+      "time": 16.6,
+      "gained": 17.99,
       "stage": "top"
      }
     },
@@ -211,19 +211,19 @@
   {
    "id": "ta_c03",
    "region": "ta",
-   "name": "Ta-Wahi: 11 m of basalt toward north march",
+   "name": "Ta-Wahi: 16 m of basalt toward north march",
    "purpose": "overlook",
    "toward": "north_march",
-   "x": 193.58,
-   "y": 161.69,
-   "z": 161.9,
-   "facing": 0.14,
-   "h": 10.6,
+   "x": 182.92,
+   "y": 168.48,
+   "z": 174.45,
+   "facing": 0,
+   "h": 16.3,
    "material": "basalt",
    "top": {
-    "x": 196.67,
-    "y": 171.81,
-    "z": 169.26
+    "x": 186.24,
+    "y": 184.77,
+    "z": 189.22
    },
    "seed": {
     "region": "ta",
@@ -240,22 +240,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.5,
-      "gained": 10.12,
+      "time": 17.2,
+      "gained": 16.1,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 11.6,
-      "gained": 10.08,
+      "time": 21.1,
+      "gained": 16.23,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 8.8,
-      "gained": 10.17,
+      "time": 16.4,
+      "gained": 16.31,
       "stage": "top"
      }
     },
@@ -265,19 +265,19 @@
   {
    "id": "ta_c04",
    "region": "ta",
-   "name": "Ta-Wahi: 7 m of rock toward tren krom break",
+   "name": "Ta-Wahi: 4 m of basalt toward tren krom break",
    "purpose": "waterview",
    "toward": "tren_krom_break",
-   "x": 348.9,
-   "y": 137.57,
-   "z": 496.45,
-   "facing": -2.946,
-   "h": 6.9,
-   "material": "rock",
+   "x": 306.26,
+   "y": 150.86,
+   "z": 489.07,
+   "facing": 3.142,
+   "h": 3.8,
+   "material": "basalt",
    "top": {
-    "x": 347.53,
-    "y": 144.16,
-    "z": 493.76
+    "x": 303.42,
+    "y": 159.49,
+    "z": 479.89
    },
    "seed": {
     "region": "ta",
@@ -294,76 +294,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 5.8,
-      "gained": 6.92,
+      "time": 10.2,
+      "gained": 8.62,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 7,
-      "gained": 6.71,
+      "time": 12.4,
+      "gained": 8.58,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 5.3,
-      "gained": 7.13,
-      "stage": "top"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ta_c05",
-   "region": "ta",
-   "name": "Ta-Wahi: 4 m of rock toward ta beach",
-   "purpose": "plateau",
-   "toward": "ta_beach",
-   "x": 956.84,
-   "y": 7.61,
-   "z": -57.6,
-   "facing": -1.03,
-   "h": 3.5,
-   "material": "rock",
-   "top": {
-    "x": 955.39,
-    "y": 10.94,
-    "z": -57.58
-   },
-   "seed": {
-    "region": "ta",
-    "purpose": "plateau",
-    "toward": "ta_beach",
-    "x": 942.41,
-    "z": -86.94,
-    "h": 6.19,
-    "was": "ta_r05"
-   },
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "how": "face",
-      "time": 2.9,
-      "gained": 3.83,
-      "stage": "top"
-     },
-     "tahu": {
-      "ok": true,
-      "how": "face",
-      "time": 3.9,
-      "gained": 3.88,
-      "stage": "top"
-     },
-     "dreadnought": {
-      "ok": true,
-      "how": "face",
-      "time": 2.5,
-      "gained": 4.24,
+      "time": 9.6,
+      "gained": 8.69,
       "stage": "top"
      }
     },
@@ -427,19 +373,19 @@
   {
    "id": "ta_c07",
    "region": "ta",
-   "name": "Ta-Wahi: 10 m of basalt toward lake pala",
+   "name": "Ta-Wahi: 9 m of basalt toward lake pala",
    "purpose": "waterview",
    "toward": "lake_pala",
-   "x": 317.98,
-   "y": 110.28,
-   "z": 643.6,
+   "x": 315.23,
+   "y": 114.28,
+   "z": 641.6,
    "facing": 4.712,
-   "h": 9.8,
+   "h": 8.8,
    "material": "basalt",
    "top": {
-    "x": 306.9,
-    "y": 124.93,
-    "z": 638.64
+    "x": 308.03,
+    "y": 122.86,
+    "z": 638.9
    },
    "seed": {
     "region": "ta",
@@ -456,22 +402,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.5,
-      "gained": 14.65,
+      "time": 9,
+      "gained": 8.58,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.1,
-      "gained": 14.68,
+      "time": 11,
+      "gained": 8.56,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14,
-      "gained": 14.67,
+      "time": 8.5,
+      "gained": 8.58,
       "stage": "top"
      }
     },
@@ -481,19 +427,19 @@
   {
    "id": "ta_c08",
    "region": "ta",
-   "name": "Ta-Wahi: 4 m of rock toward ta kini",
+   "name": "Ta-Wahi: 6 m of rock toward ta kini",
    "purpose": "plateau",
    "toward": "ta_kini",
-   "x": 230.95,
-   "y": 137.29,
-   "z": 118.7,
-   "facing": 5.498,
-   "h": 4,
+   "x": 219.78,
+   "y": 158.71,
+   "z": 154,
+   "facing": -0.776,
+   "h": 6,
    "material": "rock",
    "top": {
-    "x": 230.3,
-    "y": 141.19,
-    "z": 119.41
+    "x": 218.68,
+    "y": 164.62,
+    "z": 154.95
    },
    "seed": {
     "region": "ta",
@@ -510,22 +456,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 2.7,
-      "gained": 4.04,
+      "time": 4.7,
+      "gained": 6.31,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 3.4,
-      "gained": 4,
+      "time": 5.7,
+      "gained": 6.19,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
-      "how": "mantle>ground",
-      "time": 1.5,
-      "gained": 4.24,
+      "how": "face",
+      "time": 3.9,
+      "gained": 6.57,
       "stage": "top"
      }
     },
@@ -589,19 +535,19 @@
   {
    "id": "ga_c02",
    "region": "ga",
-   "name": "Ga-Wahi: 11 m of cliff_tan toward naho falls",
+   "name": "Ga-Wahi: 10 m of cliff_tan toward naho falls",
    "purpose": "waterview",
    "toward": "naho_falls",
-   "x": 188.04,
-   "y": 3.63,
-   "z": -618.48,
-   "facing": -0.458,
-   "h": 10.7,
+   "x": 186.52,
+   "y": 2.34,
+   "z": -620.77,
+   "facing": -0.592,
+   "h": 9.7,
    "material": "cliff_tan",
    "top": {
-    "x": 185.45,
-    "y": 14.94,
-    "z": -610.62
+    "x": 183.04,
+    "y": 14.33,
+    "z": -611.95
    },
    "seed": {
     "region": "ga",
@@ -618,22 +564,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 10.8,
-      "gained": 11.31,
+      "time": 11.7,
+      "gained": 12,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 13.2,
-      "gained": 11.12,
+      "time": 14.4,
+      "gained": 11.99,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 10.3,
-      "gained": 11.43,
+      "time": 10.1,
+      "gained": 11.12,
       "stage": "top"
      }
     },
@@ -646,16 +592,16 @@
    "name": "Ga-Wahi: 4 m of rock toward naho falls",
    "purpose": "plateau",
    "toward": "naho_falls",
-   "x": -10.83,
-   "y": 26.5,
-   "z": -652.69,
-   "facing": -1.745,
-   "h": 3.9,
+   "x": -1.45,
+   "y": 18.98,
+   "z": -637.38,
+   "facing": 5.498,
+   "h": 4.4,
    "material": "rock",
    "top": {
-    "x": -11.52,
-    "y": 30.26,
-    "z": -652.07
+    "x": -2.75,
+    "y": 23.24,
+    "z": -637.41
    },
    "seed": {
     "region": "ga",
@@ -672,22 +618,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 3,
-      "gained": 4.26,
+      "time": 3.3,
+      "gained": 4.59,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 3.6,
-      "gained": 4.16,
+      "time": 4.2,
+      "gained": 4.52,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 2.6,
-      "gained": 4.62,
+      "time": 2.9,
+      "gained": 4.92,
       "stage": "top"
      }
     },
@@ -700,16 +646,16 @@
    "name": "Po-Wahi: 16 m of canyon_strata toward naho bay",
    "purpose": "waterview",
    "toward": "naho_bay",
-   "x": 173.6,
-   "y": 31.62,
-   "z": -960.04,
+   "x": 177.6,
+   "y": 29.84,
+   "z": -957.04,
    "facing": 3.142,
    "h": 16,
    "material": "canyon_strata",
    "top": {
-    "x": 177.21,
-    "y": 45.5,
-    "z": -966.18
+    "x": 179.77,
+    "y": 45.07,
+    "z": -966.09
    },
    "seed": {
     "region": "po",
@@ -726,22 +672,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 12.3,
-      "gained": 14.17,
+      "time": 14.2,
+      "gained": 15.24,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 15.2,
-      "gained": 14.13,
+      "time": 17.5,
+      "gained": 15.23,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.2,
-      "gained": 14.49,
+      "time": 13.5,
+      "gained": 15.02,
       "stage": "top"
      }
     },
@@ -808,16 +754,16 @@
    "name": "Po-Wahi: 8 m of rock toward tiro canyon",
    "purpose": "waterview",
    "toward": "tiro_canyon",
-   "x": -25.7,
-   "y": 32.36,
-   "z": -791.5,
-   "facing": -1.959,
-   "h": 8.4,
+   "x": -25.72,
+   "y": 32.11,
+   "z": -790.12,
+   "facing": 3.927,
+   "h": 8.5,
    "material": "rock",
    "top": {
-    "x": -29.16,
-    "y": 40.63,
-    "z": -792.8
+    "x": -29.22,
+    "y": 40.5,
+    "z": -792.28
    },
    "seed": {
     "region": "po",
@@ -834,22 +780,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 7.3,
-      "gained": 8.89,
+      "time": 7.4,
+      "gained": 8.88,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 8.7,
-      "gained": 8.75,
+      "time": 8.8,
+      "gained": 8.59,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 6.8,
-      "gained": 9.25,
+      "time": 7,
+      "gained": 9.22,
       "stage": "top"
      }
     },
@@ -913,19 +859,19 @@
   {
    "id": "po_c05",
    "region": "po",
-   "name": "Po-Wahi: 20 m of canyon_strata toward tiro canyon",
+   "name": "Po-Wahi: 19 m of canyon_strata toward tiro canyon",
    "purpose": "waterview",
    "toward": "tiro_canyon",
-   "x": 120,
-   "y": 22.72,
-   "z": -972,
-   "facing": -3.089,
-   "h": 19.8,
+   "x": 124.03,
+   "y": 22.24,
+   "z": -969,
+   "facing": 3.142,
+   "h": 19.4,
    "material": "canyon_strata",
    "top": {
-    "x": 123.41,
-    "y": 41.71,
-    "z": -978.11
+    "x": 129.12,
+    "y": 39.74,
+    "z": -973.2
    },
    "seed": {
     "region": "po",
@@ -942,22 +888,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.3,
-      "gained": 18.99,
+      "time": 14.1,
+      "gained": 17.5,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.9,
-      "gained": 19,
+      "time": 17.8,
+      "gained": 17.72,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.7,
-      "gained": 18.98,
+      "time": 13.2,
+      "gained": 17.34,
       "stage": "top"
      }
     },
@@ -970,16 +916,16 @@
    "name": "Po-Wahi: 8 m of sandstone toward po junction",
    "purpose": "overlook",
    "toward": "po_junction",
-   "x": 291.09,
-   "y": 27.23,
-   "z": -1339.02,
-   "facing": 4.712,
-   "h": 7.8,
+   "x": 291.16,
+   "y": 27.09,
+   "z": -1338.12,
+   "facing": -1.705,
+   "h": 8.2,
    "material": "sandstone",
    "top": {
-    "x": 278.81,
-    "y": 39.5,
-    "z": -1337.1
+    "x": 278.78,
+    "y": 39.75,
+    "z": -1336.3
    },
    "seed": {
     "region": "po",
@@ -996,22 +942,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.8,
-      "gained": 12.27,
+      "time": 14,
+      "gained": 12.65,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 16.9,
-      "gained": 12.24,
+      "time": 17.2,
+      "gained": 12.6,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.2,
-      "gained": 12.35,
+      "time": 13.5,
+      "gained": 12.75,
       "stage": "top"
      }
     },
@@ -1085,9 +1031,9 @@
    "h": 18.8,
    "material": "canyon_strata",
    "top": {
-    "x": -429.95,
-    "y": 41.55,
-    "z": -966
+    "x": -430.22,
+    "y": 43.94,
+    "z": -968.66
    },
    "seed": {
     "region": "po",
@@ -1104,22 +1050,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.9,
-      "gained": 18.61,
+      "time": 17.9,
+      "gained": 21,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19.6,
-      "gained": 18.61,
+      "time": 21.4,
+      "gained": 21.04,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.5,
-      "gained": 18.12,
+      "time": 18.1,
+      "gained": 21,
       "stage": "top"
      }
     },
@@ -1183,19 +1129,19 @@
   {
    "id": "po_c10",
    "region": "po",
-   "name": "Po-Wahi: 19 m of canyon_strata toward tiro canyon",
+   "name": "Po-Wahi: 20 m of canyon_strata toward tiro canyon",
    "purpose": "overlook",
    "toward": "tiro_canyon",
-   "x": -370.85,
-   "y": 26.22,
-   "z": -871.15,
-   "facing": 0.894,
-   "h": 19.4,
+   "x": -369.01,
+   "y": 25.64,
+   "z": -872.99,
+   "facing": 0.665,
+   "h": 19.7,
    "material": "canyon_strata",
    "top": {
-    "x": -362.83,
-    "y": 45.14,
-    "z": -865.3
+    "x": -362.73,
+    "y": 44.62,
+    "z": -866.43
    },
    "seed": {
     "region": "po",
@@ -1212,22 +1158,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 16.6,
-      "gained": 18.92,
+      "time": 15.9,
+      "gained": 18.97,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 22.4,
-      "gained": 19.3,
+      "time": 19.8,
+      "gained": 18.96,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 15.7,
-      "gained": 18.94,
+      "time": 15.3,
+      "gained": 19.03,
       "stage": "top"
      }
     },
@@ -1237,19 +1183,19 @@
   {
    "id": "po_c11",
    "region": "po",
-   "name": "Po-Wahi: 19 m of canyon_strata toward tiro canyon",
+   "name": "Po-Wahi: 20 m of canyon_strata toward tiro canyon",
    "purpose": "waterview",
    "toward": "tiro_canyon",
-   "x": 38.23,
-   "y": 45.29,
-   "z": -1047.88,
-   "facing": 2.356,
-   "h": 18.8,
+   "x": 39,
+   "y": 44.36,
+   "z": -1047,
+   "facing": 2.881,
+   "h": 19.6,
    "material": "canyon_strata",
    "top": {
-    "x": 41.36,
-    "y": 63.44,
-    "z": -1056.29
+    "x": 42.99,
+    "y": 63.92,
+    "z": -1056.17
    },
    "seed": {
     "region": "po",
@@ -1266,22 +1212,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.4,
-      "gained": 18.15,
+      "time": 16.9,
+      "gained": 19.56,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19.1,
-      "gained": 18.16,
+      "time": 20.9,
+      "gained": 19.57,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.8,
-      "gained": 18.21,
+      "time": 16.3,
+      "gained": 19.6,
       "stage": "top"
      }
     },
@@ -1345,19 +1291,19 @@
   {
    "id": "po_c13",
    "region": "po",
-   "name": "Po-Wahi: 17 m of desert_gravel toward tiro canyon",
+   "name": "Po-Wahi: 16 m of canyon_strata toward tiro canyon",
    "purpose": "waterview",
    "toward": "tiro_canyon",
-   "x": 38.01,
-   "y": 42.58,
-   "z": -933.08,
-   "facing": -0.336,
-   "h": 16.6,
-   "material": "desert_gravel",
+   "x": 35.57,
+   "y": 43.31,
+   "z": -933.09,
+   "facing": 5.498,
+   "h": 16.3,
+   "material": "canyon_strata",
    "top": {
-    "x": 33.47,
-    "y": 59.46,
-    "z": -924
+    "x": 32.54,
+    "y": 58.22,
+    "z": -926.56
    },
    "seed": {
     "region": "po",
@@ -1374,22 +1320,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.5,
-      "gained": 16.88,
+      "time": 12.6,
+      "gained": 14.9,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19,
-      "gained": 16.82,
+      "time": 15.6,
+      "gained": 14.85,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 15,
-      "gained": 16.9,
+      "time": 12,
+      "gained": 14.95,
       "stage": "top"
      }
     },
@@ -1399,19 +1345,19 @@
   {
    "id": "le_c01",
    "region": "le",
-   "name": "Le-Wahi: 15 m of basalt toward tren krom break",
+   "name": "Le-Wahi: 13 m of basalt toward tren krom break",
    "purpose": "overlook",
    "toward": "tren_krom_break",
-   "x": 158.01,
-   "y": 154.24,
-   "z": 642.05,
-   "facing": 3.142,
-   "h": 14.9,
+   "x": 164.66,
+   "y": 149.44,
+   "z": 650.88,
+   "facing": 2.88,
+   "h": 13.4,
    "material": "basalt",
    "top": {
-    "x": 161.7,
-    "y": 174.09,
-    "z": 627.36
+    "x": 169.23,
+    "y": 163.04,
+    "z": 638.77
    },
    "seed": {
     "region": "le",
@@ -1428,22 +1374,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 19.3,
-      "gained": 19.85,
+      "time": 14.8,
+      "gained": 13.59,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19.5,
-      "gained": 15.08,
+      "time": 18.1,
+      "gained": 13.57,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 18.4,
-      "gained": 19.89,
+      "time": 14.2,
+      "gained": 13.62,
       "stage": "top"
      }
     },
@@ -1669,19 +1615,19 @@
   {
    "id": "le_c08",
    "region": "le",
-   "name": "Le-Wahi: 18 m of basalt toward tren krom break",
+   "name": "Le-Wahi: 21 m of basalt toward tren krom break",
    "purpose": "overlook",
    "toward": "tren_krom_break",
-   "x": 157.21,
-   "y": 153.89,
-   "z": 641.95,
-   "facing": -3.084,
-   "h": 17.8,
+   "x": 149.92,
+   "y": 155.5,
+   "z": 635.95,
+   "facing": 3.097,
+   "h": 20.9,
    "material": "basalt",
    "top": {
-    "x": 161.51,
-    "y": 174.21,
-    "z": 627.4
+    "x": 155.81,
+    "y": 171.98,
+    "z": 625.96
    },
    "seed": {
     "region": "le",
@@ -1698,22 +1644,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 19.5,
-      "gained": 20.32,
+      "time": 15.4,
+      "gained": 16.48,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19.8,
-      "gained": 15.43,
+      "time": 19,
+      "gained": 16.46,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 18.6,
-      "gained": 20.31,
+      "time": 14.7,
+      "gained": 16.44,
       "stage": "top"
      }
     },
@@ -1831,19 +1777,19 @@
   {
    "id": "ko_c03",
    "region": "ko",
-   "name": "Ko-Wahi: 17 m of snow toward hura mafa",
+   "name": "Ko-Wahi: 12 m of snow_rock toward hura mafa",
    "purpose": "ascent",
    "toward": "hura_mafa",
-   "x": -7.64,
-   "y": 219.33,
-   "z": -387.08,
-   "facing": -0.326,
-   "h": 17.3,
-   "material": "snow",
+   "x": 8.26,
+   "y": 214.52,
+   "z": -392.81,
+   "facing": 0.507,
+   "h": 12.3,
+   "material": "snow_rock",
    "top": {
-    "x": -9.3,
-    "y": 233.76,
-    "z": -374.93
+    "x": 12.6,
+    "y": 228.41,
+    "z": -382.01
    },
    "seed": {
     "region": "ko",
@@ -1860,22 +1806,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.5,
-      "gained": 14.43,
+      "time": 13.7,
+      "gained": 13.89,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
-      "gained": 14.43,
+      "time": 16.9,
+      "gained": 13.88,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.9,
-      "gained": 14.44,
+      "time": 13.1,
+      "gained": 13.89,
       "stage": "top"
      }
     },
@@ -1942,16 +1888,16 @@
    "name": "Ko-Wahi: 16 m of snow_rock toward drifts",
    "purpose": "overlook",
    "toward": "drifts",
-   "x": -598.65,
-   "y": 261.83,
-   "z": -332.86,
-   "facing": 0,
-   "h": 15.9,
+   "x": -584.63,
+   "y": 262.54,
+   "z": -338.98,
+   "facing": 0.89,
+   "h": 16.1,
    "material": "snow_rock",
    "top": {
-    "x": -598.77,
-    "y": 277.58,
-    "z": -322.08
+    "x": -575.83,
+    "y": 278.21,
+    "z": -327.81
    },
    "seed": {
     "region": "ko",
@@ -1968,22 +1914,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.4,
-      "gained": 15.75,
+      "time": 16.4,
+      "gained": 15.67,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.8,
-      "gained": 15.69,
+      "time": 20.2,
+      "gained": 15.62,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.5,
-      "gained": 15.85,
+      "time": 15.9,
+      "gained": 15.73,
       "stage": "top"
      }
     },
@@ -1993,19 +1939,19 @@
   {
    "id": "ko_c06",
    "region": "ko",
-   "name": "Ko-Wahi: 15 m of snow_rock toward ko kini",
+   "name": "Ko-Wahi: 16 m of snow_rock toward ko kini",
    "purpose": "overlook",
    "toward": "ko_kini",
-   "x": -283.43,
-   "y": 515.5,
-   "z": -258.66,
-   "facing": -1.52,
-   "h": 15,
+   "x": -283.12,
+   "y": 515.05,
+   "z": -260.88,
+   "facing": 3.927,
+   "h": 15.9,
    "material": "snow_rock",
    "top": {
-    "x": -294.02,
-    "y": 530.01,
-    "z": -260.27
+    "x": -291.03,
+    "y": 532.96,
+    "z": -273.07
    },
    "seed": {
     "region": "ko",
@@ -2022,22 +1968,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.3,
-      "gained": 14.51,
+      "time": 21.9,
+      "gained": 23.57,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.6,
-      "gained": 14.52,
+      "time": 27.3,
+      "gained": 23.7,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.4,
-      "gained": 13.76,
+      "time": 23.8,
+      "gained": 24.92,
       "stage": "top"
      }
     },
@@ -2050,16 +1996,16 @@
    "name": "Ko-Wahi: 19 m of basalt toward north march",
    "purpose": "overlook",
    "toward": "north_march",
-   "x": -91.45,
-   "y": 308.12,
-   "z": 77.95,
+   "x": -91.51,
+   "y": 308.21,
+   "z": 77.89,
    "facing": 3.927,
-   "h": 18.8,
+   "h": 18.9,
    "material": "basalt",
    "top": {
-    "x": -102.36,
-    "y": 325.43,
-    "z": 68.04
+    "x": -105.64,
+    "y": 373.13,
+    "z": 32.88
    },
    "seed": {
     "region": "ko",
@@ -2076,22 +2022,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.3,
-      "gained": 17.31,
+      "time": 63.2,
+      "gained": 64.92,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 26.3,
-      "gained": 20.24,
+      "time": 78.1,
+      "gained": 64.91,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 21.5,
-      "gained": 20.06,
+      "time": 63.2,
+      "gained": 64.94,
       "stage": "top"
      }
     },
@@ -2104,16 +2050,16 @@
    "name": "Ko-Wahi: 14 m of snow_rock toward drifts",
    "purpose": "overlook",
    "toward": "drifts",
-   "x": -616.05,
-   "y": 308.9,
-   "z": -246.05,
-   "facing": 0,
-   "h": 14.3,
+   "x": -614.67,
+   "y": 309.07,
+   "z": -246.08,
+   "facing": -0.096,
+   "h": 14.2,
    "material": "snow_rock",
    "top": {
-    "x": -609.9,
-    "y": 326.93,
-    "z": -233.89
+    "x": -608.17,
+    "y": 326.71,
+    "z": -235.45
    },
    "seed": {
     "region": "ko",
@@ -2130,22 +2076,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.5,
-      "gained": 18.03,
+      "time": 16.9,
+      "gained": 17.65,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 21.5,
-      "gained": 17.92,
+      "time": 21,
+      "gained": 17.69,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 17.1,
-      "gained": 18.19,
+      "time": 16.1,
+      "gained": 17.7,
       "stage": "top"
      }
     },
@@ -2198,7 +2144,7 @@
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 7,
+      "time": 7.2,
       "gained": 7.74,
       "stage": "top"
      }
@@ -2209,19 +2155,19 @@
   {
    "id": "ko_c10",
    "region": "ko",
-   "name": "Ko-Wahi: 13 m of snow_rock toward ko kini",
+   "name": "Ko-Wahi: 11 m of snow_rock toward ko kini",
    "purpose": "overlook",
    "toward": "ko_kini",
-   "x": -149.93,
-   "y": 515.35,
-   "z": -136.61,
-   "facing": 5.498,
-   "h": 12.9,
+   "x": -147.2,
+   "y": 513.37,
+   "z": -138.01,
+   "facing": -0.105,
+   "h": 10.8,
    "material": "snow_rock",
    "top": {
-    "x": -151,
-    "y": 528.19,
-    "z": -134.44
+    "x": -148.23,
+    "y": 524,
+    "z": -133.32
    },
    "seed": {
     "region": "ko",
@@ -2238,22 +2184,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.6,
-      "gained": 12.84,
+      "time": 8.7,
+      "gained": 10.64,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 12.1,
-      "gained": 12.84,
+      "time": 10.9,
+      "gained": 10.64,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 8.8,
-      "gained": 12.83,
+      "time": 7.9,
+      "gained": 10.68,
       "stage": "top"
      }
     },
@@ -2263,19 +2209,19 @@
   {
    "id": "ko_c11",
    "region": "ko",
-   "name": "Ko-Wahi: 9 m of basalt toward north march",
+   "name": "Ko-Wahi: 10 m of rock toward north march",
    "purpose": "ascent",
    "toward": "north_march",
-   "x": 79.21,
-   "y": 160.52,
-   "z": 122.18,
-   "facing": 0.785,
-   "h": 9.1,
-   "material": "basalt",
+   "x": 78.55,
+   "y": 158.1,
+   "z": 92.3,
+   "facing": -1.895,
+   "h": 9.8,
+   "material": "rock",
    "top": {
-    "x": 85.34,
-    "y": 168.92,
-    "z": 124.92
+    "x": 74.43,
+    "y": 167.81,
+    "z": 89.88
    },
    "seed": {
     "region": "ko",
@@ -2292,22 +2238,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 8.5,
-      "gained": 8.4,
+      "time": 8.3,
+      "gained": 9.9,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 10.6,
-      "gained": 8.36,
+      "time": 10.1,
+      "gained": 9.86,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 7.9,
-      "gained": 8.49,
+      "time": 7.8,
+      "gained": 10.13,
       "stage": "top"
      }
     },
@@ -2317,19 +2263,19 @@
   {
    "id": "ko_c12",
    "region": "ko",
-   "name": "Ko-Wahi: 9 m of snow_rock toward ko kini",
+   "name": "Ko-Wahi: 11 m of snow_rock toward ko kini",
    "purpose": "overlook",
    "toward": "ko_kini",
    "x": -413.97,
-   "y": 441.26,
-   "z": -302.65,
+   "y": 440.91,
+   "z": -300.65,
    "facing": 2.356,
-   "h": 8.9,
+   "h": 10.8,
    "material": "snow_rock",
    "top": {
-    "x": -398.91,
-    "y": 463.23,
-    "z": -306.87
+    "x": -401.92,
+    "y": 461.52,
+    "z": -299.99
    },
    "seed": {
     "region": "ko",
@@ -2346,22 +2292,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 22.4,
-      "gained": 23.33,
+      "time": 18.2,
+      "gained": 20.6,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 27.9,
-      "gained": 23.51,
+      "time": 22.6,
+      "gained": 20.58,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 22.5,
-      "gained": 24.02,
+      "time": 17.6,
+      "gained": 20.59,
       "stage": "top"
      }
     },
@@ -2374,15 +2320,15 @@
    "name": "Ko-Wahi: 8 m of snow_rock toward drifts",
    "purpose": "ascent",
    "toward": "drifts",
-   "x": -462.88,
-   "y": 326.17,
-   "z": 85.89,
-   "facing": 0.824,
-   "h": 7.9,
+   "x": -463.27,
+   "y": 325.61,
+   "z": 85.57,
+   "facing": 0.785,
+   "h": 8.4,
    "material": "snow_rock",
    "top": {
-    "x": -456.58,
-    "y": 336.84,
+    "x": -456.59,
+    "y": 336.83,
     "z": 93.12
    },
    "seed": {
@@ -2400,22 +2346,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 11.2,
-      "gained": 10.67,
+      "time": 11.7,
+      "gained": 11.22,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 13.8,
-      "gained": 10.64,
+      "time": 14.4,
+      "gained": 11.18,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 10.6,
-      "gained": 10.71,
+      "time": 11.1,
+      "gained": 11.26,
       "stage": "top"
      }
     },
@@ -2425,19 +2371,19 @@
   {
    "id": "ko_c14",
    "region": "ko",
-   "name": "Ko-Wahi: 10 m of snow_rock toward drifts",
+   "name": "Ko-Wahi: 10 m of snow toward drifts",
    "purpose": "ascent",
    "toward": "drifts",
-   "x": -485.28,
-   "y": 309.44,
-   "z": -369.05,
-   "facing": 0.785,
-   "h": 9.7,
-   "material": "snow_rock",
+   "x": -485.96,
+   "y": 309.15,
+   "z": -368.78,
+   "facing": 0.677,
+   "h": 10.3,
+   "material": "snow",
    "top": {
-    "x": -479.41,
-    "y": 319.3,
-    "z": -362.98
+    "x": -479.93,
+    "y": 319.38,
+    "z": -362.66
    },
    "seed": {
     "region": "ko",
@@ -2454,22 +2400,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.9,
-      "gained": 9.85,
+      "time": 10.1,
+      "gained": 10.22,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 12.2,
-      "gained": 9.83,
+      "time": 12.6,
+      "gained": 10.23,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 9.2,
-      "gained": 9.83,
+      "time": 9.5,
+      "gained": 10.25,
       "stage": "top"
      }
     },
@@ -2479,19 +2425,19 @@
   {
    "id": "ko_c15",
    "region": "ko",
-   "name": "Ko-Wahi: 8 m of rock toward drifts",
+   "name": "Ko-Wahi: 7 m of snow toward drifts",
    "purpose": "overlook",
    "toward": "drifts",
-   "x": -522.03,
-   "y": 254.43,
-   "z": 131.1,
-   "facing": 2.356,
-   "h": 7.7,
-   "material": "rock",
+   "x": -562.33,
+   "y": 243.76,
+   "z": 125.88,
+   "facing": 0.785,
+   "h": 6.9,
+   "material": "snow",
    "top": {
-    "x": -520.85,
-    "y": 261.79,
-    "z": 130.78
+    "x": -554.92,
+    "y": 252.26,
+    "z": 129.97
    },
    "seed": {
     "region": "ko",
@@ -2508,22 +2454,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 5.7,
-      "gained": 7.93,
+      "time": 9.3,
+      "gained": 8.51,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 6.9,
-      "gained": 7.61,
+      "time": 11.5,
+      "gained": 8.54,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 5.1,
-      "gained": 8.25,
+      "time": 8.7,
+      "gained": 8.49,
       "stage": "top"
      }
     },
@@ -2536,16 +2482,16 @@
    "name": "Ko-Wahi: 14 m of basalt toward mount ihu",
    "purpose": "ascent",
    "toward": "mount_ihu",
-   "x": -232.89,
-   "y": 417.66,
-   "z": 14.99,
-   "facing": 2.282,
-   "h": 13.8,
+   "x": -233.85,
+   "y": 417.61,
+   "z": 14.14,
+   "facing": 2.144,
+   "h": 14.1,
    "material": "basalt",
    "top": {
-    "x": -224.93,
-    "y": 431.7,
-    "z": 8.51
+    "x": -224.86,
+    "y": 431.72,
+    "z": 8.48
    },
    "seed": {
     "region": "ko",
@@ -2562,22 +2508,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.4,
-      "gained": 14.04,
+      "time": 13.9,
+      "gained": 14.11,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 16.6,
-      "gained": 14.06,
+      "time": 17.1,
+      "gained": 14.09,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.7,
-      "gained": 14,
+      "time": 13.2,
+      "gained": 14.08,
       "stage": "top"
      }
     },
@@ -2684,8 +2630,8 @@
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.1,
-      "gained": 13.75,
+      "time": 12.8,
+      "gained": 13.77,
       "stage": "top"
      }
     },
@@ -2759,9 +2705,9 @@
    "h": 15.9,
    "material": "gravel",
    "top": {
-    "x": -403.43,
-    "y": 67.09,
-    "z": -805.51
+    "x": -403.79,
+    "y": 65.53,
+    "z": -803.97
    },
    "seed": {
     "region": "onu",
@@ -2778,22 +2724,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.3,
-      "gained": 17.36,
+      "time": 14.7,
+      "gained": 15.8,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
-      "gained": 17.36,
+      "time": 18.1,
+      "gained": 15.77,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.6,
-      "gained": 17.35,
+      "time": 13.7,
+      "gained": 15.38,
       "stage": "top"
      }
     },
@@ -2867,9 +2813,9 @@
    "h": 16.2,
    "material": "cave_rock",
    "top": {
-    "x": -481.02,
-    "y": 61.22,
-    "z": -964
+    "x": -480.38,
+    "y": 59.62,
+    "z": -963.22
    },
    "seed": {
     "region": "onu",
@@ -2886,22 +2832,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
-      "gained": 17.83,
+      "time": 16.6,
+      "gained": 16.23,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 22,
-      "gained": 17.87,
+      "time": 20.4,
+      "gained": 16.17,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 17.4,
-      "gained": 17.8,
+      "time": 16,
+      "gained": 16.28,
       "stage": "top"
      }
     },
@@ -2923,7 +2869,7 @@
    "top": {
     "x": -234.43,
     "y": 101.33,
-    "z": 287.85
+    "z": 287.86
    },
    "seed": {
     "region": "kini",
@@ -2941,21 +2887,21 @@
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 13.1,
+      "gained": 13.09,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 17.9,
-      "gained": 13.11,
+      "gained": 13.12,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 13.9,
-      "gained": 13.11,
+      "gained": 13.12,
       "stage": "top"
      }
     },
@@ -2975,9 +2921,9 @@
    "h": 4.9,
    "material": "mossy_outcrop",
    "top": {
-    "x": -211.52,
-    "y": 84.82,
-    "z": 395.36
+    "x": -207.33,
+    "y": 87.36,
+    "z": 395.81
    },
    "seed": {
     "region": "kini",
@@ -2994,22 +2940,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.1,
-      "gained": 7.8,
+      "time": 13.6,
+      "gained": 10.34,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 10.8,
-      "gained": 7.65,
+      "time": 16.4,
+      "gained": 10.42,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 15.7,
-      "gained": 14.33,
+      "time": 14.6,
+      "gained": 12.35,
       "stage": "top"
      }
     },
@@ -3019,19 +2965,19 @@
   {
    "id": "kini_c03",
    "region": "kini",
-   "name": "Kini-Nui: 6 m of rock toward mount ihu",
+   "name": "Kini-Nui: 5 m of rock toward mount ihu",
    "purpose": "kini",
    "toward": "mount_ihu",
-   "x": -352.59,
-   "y": 281.25,
-   "z": 122.3,
-   "facing": 2.748,
-   "h": 5.9,
+   "x": -358.41,
+   "y": 284.88,
+   "z": 114.28,
+   "facing": 2.356,
+   "h": 5.4,
    "material": "rock",
    "top": {
-    "x": -351.51,
-    "y": 289.77,
-    "z": 118.01
+    "x": -357.32,
+    "y": 290.24,
+    "z": 113.03
    },
    "seed": {
     "region": "kini",
@@ -3048,22 +2994,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 7.7,
-      "gained": 9.04,
+      "time": 4,
+      "gained": 5.38,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 9.4,
-      "gained": 8.92,
+      "time": 5.1,
+      "gained": 5.38,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 8.1,
-      "gained": 9.34,
+      "time": 3,
+      "gained": 5.48,
       "stage": "top"
      }
     },
@@ -3072,6 +3018,28 @@
   }
  ],
  "unclimbed": [
+  {
+   "id": "ta_c05",
+   "region": "ta",
+   "purpose": "plateau",
+   "toward": "ta_beach",
+   "x": 942.41,
+   "z": -86.94,
+   "steepest": 0.84,
+   "steep": 0,
+   "holdable": 0,
+   "unclimbable": {},
+   "why": "walked: no ground within 40 m is too steep to walk up (the steepest rises 0.84 m a metre), and no rock there is a face of 3.5 m or more that every fighter climbs",
+   "seed": {
+    "region": "ta",
+    "purpose": "plateau",
+    "toward": "ta_beach",
+    "x": 942.41,
+    "z": -86.94,
+    "h": 6.19,
+    "was": "ta_r05"
+   }
+  },
   {
    "id": "le_c03",
    "region": "le",
@@ -3218,7 +3186,7 @@
    "region": "ta",
    "kind": "stump",
    "model": "charred_stump",
-   "prop": 21608,
+   "prop": 20589,
    "y": 67.62,
    "h": 1.56,
    "depth": 0.98,
@@ -3247,25 +3215,25 @@
   {
    "id": "ta_v02",
    "name": "Ta-Wahi: a rock to vault",
-   "x": 573.52,
-   "z": -52.16,
-   "facing": 0,
-   "cx": 573.52,
-   "cz": -48.559999999999945,
-   "r": 1.051742508505231,
+   "x": 606.34,
+   "z": -15.36,
+   "facing": 1.571,
+   "cx": 610.2400000000002,
+   "cz": -15.360000000000127,
+   "r": 1.3489096279199353,
    "region": "ta",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 15705,
-   "y": 55.64,
-   "h": 1.3,
-   "depth": 1.63,
+   "prop": 16213,
+   "y": 53.8,
+   "h": 0.96,
+   "depth": 1.57,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      },
      "tahu": {
@@ -3284,20 +3252,20 @@
   },
   {
    "id": "ta_v03",
-   "name": "Ta-Wahi: a rock to vault",
-   "x": 605.3,
-   "z": 248.4,
-   "facing": 1.571,
-   "cx": 609.3600000000001,
-   "cz": 248.4000000000001,
-   "r": 1.5071361719817227,
+   "name": "Ta-Wahi: a stump to vault",
+   "x": 495.04,
+   "z": 241.37,
+   "facing": 3.142,
+   "cx": 495.03999999999996,
+   "cz": 238,
+   "r": 0.8194863661531318,
    "region": "ta",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 21630,
-   "y": 67.63,
-   "h": 1.16,
-   "depth": 1.7,
+   "kind": "stump",
+   "model": "charred_stump",
+   "prop": 20517,
+   "y": 80.01,
+   "h": 1.58,
+   "depth": 0.99,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3313,7 +3281,7 @@
      },
      "dreadnought": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      }
     },
@@ -3323,19 +3291,19 @@
   {
    "id": "ta_v04",
    "name": "Ta-Wahi: a rock to vault",
-   "x": 733.04,
-   "z": -64.29,
+   "x": 932.56,
+   "z": -121.5,
    "facing": 0,
-   "cx": 733.04,
-   "cz": -60.40000000000009,
-   "r": 1.3400975410809213,
+   "cx": 932.56,
+   "cz": -117.36000000000013,
+   "r": 1.5928912763795828,
    "region": "ta",
    "kind": "rock",
-   "model": "basalt_moon_a",
-   "prop": 16085,
-   "y": 36.25,
-   "h": 1.2,
-   "depth": 1.68,
+   "model": "basalt_moon_b",
+   "prop": 14198,
+   "y": 0.2,
+   "h": 1.19,
+   "depth": 1.58,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3361,19 +3329,19 @@
   {
    "id": "ta_v05",
    "name": "Ta-Wahi: a rock to vault",
-   "x": 653.76,
-   "z": 137.52,
-   "facing": 4.712,
-   "cx": 650,
-   "cz": 137.51999999999998,
-   "r": 1.2130995274531744,
+   "x": 871.73,
+   "z": -181.71,
+   "facing": 0.785,
+   "cx": 874.48,
+   "cz": -178.96000000000004,
+   "r": 1.3350690324839947,
    "region": "ta",
    "kind": "rock",
-   "model": "basalt_moon_b",
-   "prop": 19432,
-   "y": 61.71,
-   "h": 1.13,
-   "depth": 1.18,
+   "model": "basalt_moon_a",
+   "prop": 13093,
+   "y": -0.02,
+   "h": 1.32,
+   "depth": 1.67,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3399,30 +3367,30 @@
   {
    "id": "ta_v06",
    "name": "Ta-Wahi: a rock to vault",
-   "x": 673.15,
-   "z": -51.41,
-   "facing": 0.785,
-   "cx": 675.9200000000001,
-   "cz": -48.63999999999987,
-   "r": 1.362606040626788,
+   "x": 607.6,
+   "z": 58.56,
+   "facing": 1.571,
+   "cx": 611.44,
+   "cz": 58.559999999999945,
+   "r": 1.2910475527276593,
    "region": "ta",
    "kind": "rock",
-   "model": "boulder_namaqua_b",
-   "prop": 15952,
-   "y": 43.98,
-   "h": 0.85,
-   "depth": 1.52,
+   "model": "boulder_namaqua_c",
+   "prop": 17361,
+   "y": 61.72,
+   "h": 1.41,
+   "depth": 1.7,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "dreadnought": {
@@ -3437,30 +3405,30 @@
   {
    "id": "ga_v01",
    "name": "Ga-Wahi: a rock to vault",
-   "x": 819.02,
-   "z": -358.46,
-   "facing": 2.356,
-   "cx": 821.8400000000001,
-   "cz": -361.28,
-   "r": 1.4332596871778063,
+   "x": 533.68,
+   "z": -328.7,
+   "facing": 0,
+   "cx": 533.6799999999998,
+   "cz": -324.6399999999999,
+   "r": 1.5114644657491723,
    "region": "ga",
    "kind": "rock",
-   "model": "boulder_namaqua_b",
-   "prop": 10950,
-   "y": 2.34,
-   "h": 0.9,
-   "depth": 1.6,
+   "model": "boulder_namaqua_d",
+   "prop": 9645,
+   "y": 45.01,
+   "h": 1.09,
+   "depth": 1.61,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "dreadnought": {
@@ -3475,44 +3443,6 @@
   {
    "id": "ga_v02",
    "name": "Ga-Wahi: a rock to vault",
-   "x": 553.44,
-   "z": -163.59,
-   "facing": 0,
-   "cx": 553.44,
-   "cz": -160,
-   "r": 1.0445140376563977,
-   "region": "ga",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 14572,
-   "y": 51.52,
-   "h": 1.46,
-   "depth": 1.3,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ga_v03",
-   "name": "Ga-Wahi: a rock to vault",
    "x": 276.25,
    "z": -86.49,
    "facing": 2.356,
@@ -3522,7 +3452,7 @@
    "region": "ga",
    "kind": "rock",
    "model": "ice_a",
-   "prop": 15289,
+   "prop": 14519,
    "y": 92.79,
    "h": 1.41,
    "depth": 1.13,
@@ -3549,21 +3479,59 @@
    }
   },
   {
-   "id": "ga_v04",
+   "id": "ga_v03",
    "name": "Ga-Wahi: a rock to vault",
-   "x": 383.59,
-   "z": -402.4,
-   "facing": 1.571,
-   "cx": 387.52,
-   "cz": -402.39999999999986,
-   "r": 1.3770236967027252,
+   "x": 672.96,
+   "z": -860.81,
+   "facing": 0,
+   "cx": 672.96,
+   "cz": -856.96,
+   "r": 1.3009748069428542,
    "region": "ga",
    "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 8389,
-   "y": 40.92,
-   "h": 1.19,
-   "depth": 1.68,
+   "model": "boulder_namaqua_d",
+   "prop": 2472,
+   "y": 0.2,
+   "h": 0.77,
+   "depth": 1.46,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "ga_v04",
+   "name": "Ga-Wahi: a rock to vault",
+   "x": -25.28,
+   "z": -785.86,
+   "facing": 0,
+   "cx": -25.279999999999973,
+   "cz": -782.0799999999999,
+   "r": 1.2332178997504921,
+   "region": "ga",
+   "kind": "rock",
+   "model": "ice_a",
+   "prop": 2598,
+   "y": 31.03,
+   "h": 1.45,
+   "depth": 1.61,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3589,19 +3557,19 @@
   {
    "id": "ga_v05",
    "name": "Ga-Wahi: a rock to vault",
-   "x": 525.36,
-   "z": -359.73,
-   "facing": 0,
-   "cx": 525.3600000000001,
-   "cz": -356.15999999999985,
-   "r": 1.0156001542610649,
+   "x": 40.73,
+   "z": -758.01,
+   "facing": 2.356,
+   "cx": 43.039999999999964,
+   "cz": -760.3199999999999,
+   "r": 0.7189945014926546,
    "region": "ga",
    "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 10376,
-   "y": 45.33,
-   "h": 1.38,
-   "depth": 1.47,
+   "model": "ice_a",
+   "prop": 2606,
+   "y": 7.46,
+   "h": 1.64,
+   "depth": 0.82,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3617,7 +3585,7 @@
      },
      "dreadnought": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      }
     },
@@ -3626,26 +3594,26 @@
   },
   {
    "id": "ga_v06",
-   "name": "Ga-Wahi: a rock to vault",
-   "x": 607.2,
-   "z": -810.04,
+   "name": "Ga-Wahi: a stump to vault",
+   "x": 476.48,
+   "z": -94.34,
    "facing": 0,
-   "cx": 607.1999999999998,
-   "cz": -806.0799999999999,
-   "r": 1.406219636346013,
+   "cx": 476.48,
+   "cz": -91.03999999999996,
+   "r": 0.7530415256542292,
    "region": "ga",
-   "kind": "rock",
-   "model": "boulder_namaqua_d",
-   "prop": 3625,
-   "y": 0.2,
-   "h": 0.99,
-   "depth": 1.48,
+   "kind": "stump",
+   "model": "charred_stump",
+   "prop": 14902,
+   "y": 65.41,
+   "h": 1.53,
+   "depth": 0.93,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
@@ -3665,19 +3633,19 @@
   {
    "id": "po_v01",
    "name": "Po-Wahi: a rock to vault",
-   "x": -258.62,
-   "z": -902.58,
-   "facing": 2.356,
-   "cx": -255.83999999999992,
-   "cz": -905.3599999999999,
-   "r": 1.3770236967027252,
+   "x": 93.44,
+   "z": -1033.34,
+   "facing": 0,
+   "cx": 93.44000000000005,
+   "cz": -1029.76,
+   "r": 1.0306682143624168,
    "region": "po",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 2179,
-   "y": 61.14,
-   "h": 1.08,
-   "depth": 1.57,
+   "prop": 1239,
+   "y": 64.64,
+   "h": 1.14,
+   "depth": 1.47,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3703,19 +3671,19 @@
   {
    "id": "po_v02",
    "name": "Po-Wahi: a rock to vault",
-   "x": 153.28,
-   "z": -1496.37,
+   "x": 360.72,
+   "z": -1520.45,
    "facing": 0,
-   "cx": 153.27999999999997,
-   "cz": -1492.6399999999999,
-   "r": 1.1771402184303639,
+   "cx": 360.72,
+   "cz": -1516.96,
+   "r": 0.9438751015740029,
    "region": "po",
    "kind": "rock",
-   "model": "boulder_namaqua_b",
-   "prop": 160,
-   "y": 0.22,
-   "h": 1.11,
-   "depth": 1.47,
+   "model": "boulder_namaqua_c",
+   "prop": 107,
+   "y": 1.67,
+   "h": 1.15,
+   "depth": 1.42,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3741,25 +3709,25 @@
   {
    "id": "po_v03",
    "name": "Po-Wahi: a rock to vault",
-   "x": -281.04,
-   "z": -1005.43,
+   "x": -441.68,
+   "z": -1263.04,
    "facing": 0,
-   "cx": -281.03999999999996,
-   "cz": -1001.8399999999999,
-   "r": 1.0372855668075645,
+   "cx": -441.68000000000006,
+   "cz": -1259.36,
+   "r": 1.1319268459489,
    "region": "po",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 1850,
-   "y": 3.72,
-   "h": 1.13,
-   "depth": 1.28,
+   "prop": 548,
+   "y": 60.65,
+   "h": 1.07,
+   "depth": 1.34,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      },
      "tahu": {
@@ -3779,19 +3747,19 @@
   {
    "id": "po_v04",
    "name": "Po-Wahi: a rock to vault",
-   "x": -314.28,
-   "z": -1062.44,
-   "facing": 2.356,
-   "cx": -311.3599999999999,
-   "cz": -1065.36,
-   "r": 1.5772424841261468,
+   "x": -202.93,
+   "z": -934.64,
+   "facing": 4.712,
+   "cx": -207.03999999999996,
+   "cz": -934.6399999999999,
+   "r": 1.5640868804507517,
    "region": "po",
    "kind": "rock",
    "model": "boulder_namaqua_d",
-   "prop": 1522,
-   "y": 63.19,
-   "h": 1.31,
-   "depth": 1.49,
+   "prop": 1716,
+   "y": 64.38,
+   "h": 1.16,
+   "depth": 1.67,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3817,19 +3785,19 @@
   {
    "id": "po_v05",
    "name": "Po-Wahi: a rock to vault",
-   "x": -419.36,
-   "z": -931.02,
+   "x": -447.76,
+   "z": -981.41,
    "facing": 0,
-   "cx": -419.3599999999999,
-   "cz": -927.28,
-   "r": 1.1859719242492412,
+   "cx": -447.76,
+   "cz": -977.52,
+   "r": 1.3449426289890332,
    "region": "po",
    "kind": "rock",
    "model": "boulder_namaqua_b",
-   "prop": 2136,
-   "y": 4.23,
-   "h": 0.98,
-   "depth": 1.59,
+   "prop": 1416,
+   "y": 58.72,
+   "h": 1.01,
+   "depth": 1.51,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3855,19 +3823,19 @@
   {
    "id": "po_v06",
    "name": "Po-Wahi: a rock to vault",
-   "x": 466.4,
-   "z": -1027.53,
-   "facing": 0,
-   "cx": 466.4000000000001,
-   "cz": -1023.52,
-   "r": 1.4637653468887235,
+   "x": -480.88,
+   "z": -1382.54,
+   "facing": 3.142,
+   "cx": -480.8799999999999,
+   "cz": -1386.56,
+   "r": 1.4718665377035218,
    "region": "po",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 1673,
-   "y": 21.66,
-   "h": 0.97,
-   "depth": 1.67,
+   "prop": 324,
+   "y": 59.67,
+   "h": 0.91,
+   "depth": 1.68,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3893,44 +3861,6 @@
   {
    "id": "le_v01",
    "name": "Le-Wahi: a rock to vault",
-   "x": -415.42,
-   "z": 1238.88,
-   "facing": 4.712,
-   "cx": -419.52,
-   "cz": 1238.88,
-   "r": 1.5523936935530451,
-   "region": "le",
-   "kind": "rock",
-   "model": "moss_rock_g",
-   "prop": 67867,
-   "y": 22.4,
-   "h": 1.55,
-   "depth": 1.69,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "le_v02",
-   "name": "Le-Wahi: a rock to vault",
    "x": -284,
    "z": 1557.51,
    "facing": 0,
@@ -3940,9 +3870,9 @@
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_l",
-   "prop": 73888,
+   "prop": 72482,
    "y": 18.18,
-   "h": 1.04,
+   "h": 1.03,
    "depth": 0.98,
    "validation": {
     "status": "pass",
@@ -3967,32 +3897,32 @@
    }
   },
   {
-   "id": "le_v03",
+   "id": "le_v02",
    "name": "Le-Wahi: a rock to vault",
-   "x": -287.05,
-   "z": 1693.29,
-   "facing": 5.498,
+   "x": -290.08,
+   "z": 1692.04,
+   "facing": 0,
    "cx": -290.0799999999999,
    "cz": 1696.3200000000002,
    "r": 1.728003488092154,
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_e",
-   "prop": 75172,
-   "y": 10.02,
-   "h": 1.31,
-   "depth": 1.8,
+   "prop": 73766,
+   "y": 10.43,
+   "h": 0.88,
+   "depth": 1.99,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      },
      "tahu": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      },
      "dreadnought": {
@@ -4005,7 +3935,7 @@
    }
   },
   {
-   "id": "le_v04",
+   "id": "le_v03",
    "name": "Le-Wahi: a rock to vault",
    "x": 20.24,
    "z": 2206.91,
@@ -4016,7 +3946,7 @@
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_g",
-   "prop": 76420,
+   "prop": 75015,
    "y": 0.2,
    "h": 0.91,
    "depth": 1.3,
@@ -4043,21 +3973,21 @@
    }
   },
   {
-   "id": "le_v05",
+   "id": "le_v04",
    "name": "Le-Wahi: a rock to vault",
-   "x": 304.24,
-   "z": 1055.44,
-   "facing": 5.498,
+   "x": 298.8,
+   "z": 1060.88,
+   "facing": 2.356,
    "cx": 301.52,
    "cz": 1058.1599999999999,
    "r": 1.3024031155394817,
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_j",
-   "prop": 61723,
-   "y": 0.89,
-   "h": 1.16,
-   "depth": 1.51,
+   "prop": 60319,
+   "y": 0.36,
+   "h": 1.56,
+   "depth": 1.61,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -4081,7 +4011,7 @@
    }
   },
   {
-   "id": "le_v06",
+   "id": "le_v05",
    "name": "Le-Wahi: a rock to vault",
    "x": -1144.63,
    "z": 275.68,
@@ -4092,7 +4022,7 @@
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_h",
-   "prop": 21868,
+   "prop": 20817,
    "y": -0.01,
    "h": 1.06,
    "depth": 1.52,
@@ -4102,6 +4032,44 @@
      "toaku": {
       "ok": true,
       "kind": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "le_v06",
+   "name": "Le-Wahi: a rock to vault",
+   "x": 151.35,
+   "z": 1299.36,
+   "facing": 1.571,
+   "cx": 154.8800000000001,
+   "cz": 1299.3600000000001,
+   "r": 0.9796815482192882,
+   "region": "le",
+   "kind": "rock",
+   "model": "moss_rock_c",
+   "prop": 69107,
+   "y": 1.23,
+   "h": 1.38,
+   "depth": 1.3,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
@@ -4130,7 +4098,7 @@
    "region": "ko",
    "kind": "rock",
    "model": "ice_a",
-   "prop": 19713,
+   "prop": 18828,
    "y": 135.96,
    "h": 1.36,
    "depth": 0.79,
@@ -4168,7 +4136,7 @@
    "region": "ko",
    "kind": "rock",
    "model": "ice_a",
-   "prop": 16404,
+   "prop": 15611,
    "y": 303.24,
    "h": 1.25,
    "depth": 1.37,
@@ -4197,19 +4165,19 @@
   {
    "id": "ko_v03",
    "name": "Ko-Wahi: a rock to vault",
-   "x": -885.44,
-   "z": 150.57,
-   "facing": 0,
-   "cx": -885.4399999999999,
-   "cz": 154.32000000000016,
-   "r": 1.2036353358869958,
+   "x": -222.82,
+   "z": -638.46,
+   "facing": 2.356,
+   "cx": -220.31999999999994,
+   "cz": -640.96,
+   "r": 0.9797792248948437,
    "region": "ko",
    "kind": "rock",
-   "model": "boulder_namaqua_b",
-   "prop": 19702,
-   "y": 141.73,
-   "h": 1.33,
-   "depth": 1.74,
+   "model": "ice_a",
+   "prop": 3527,
+   "y": 74.35,
+   "h": 1.23,
+   "depth": 0.97,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -4235,44 +4203,6 @@
   {
    "id": "ko_v04",
    "name": "Ko-Wahi: a rock to vault",
-   "x": -225.96,
-   "z": -674.08,
-   "facing": 1.571,
-   "cx": -222.16000000000008,
-   "cz": -674.0799999999999,
-   "r": 1.2541396922725607,
-   "region": "ko",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 4271,
-   "y": 64.79,
-   "h": 1.24,
-   "depth": 1.78,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ko_v05",
-   "name": "Ko-Wahi: a rock to vault",
    "x": -682.96,
    "z": -291.08,
    "facing": 3.142,
@@ -4282,7 +4212,7 @@
    "region": "ko",
    "kind": "rock",
    "model": "ice_a",
-   "prop": 11223,
+   "prop": 10476,
    "y": 242.64,
    "h": 1.39,
    "depth": 1.59,
@@ -4309,21 +4239,21 @@
    }
   },
   {
-   "id": "ko_v06",
+   "id": "ko_v05",
    "name": "Ko-Wahi: a rock to vault",
-   "x": -694.96,
-   "z": 74.21,
-   "facing": 3.142,
-   "cx": -694.96,
-   "cz": 70.63999999999987,
-   "r": 1.0238555161740868,
+   "x": -505.15,
+   "z": -381.31,
+   "facing": 0.785,
+   "cx": -502.72,
+   "cz": -378.8799999999999,
+   "r": 0.8806075695165464,
    "region": "ko",
    "kind": "rock",
    "model": "ice_a",
-   "prop": 17437,
-   "y": 163,
-   "h": 1.6,
-   "depth": 1.51,
+   "prop": 7228,
+   "y": 307.32,
+   "h": 1.59,
+   "depth": 0.97,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -4347,27 +4277,65 @@
    }
   },
   {
-   "id": "onu_v01",
-   "name": "Onu-Wahi: a rock to vault",
-   "x": -857.54,
-   "z": -821.04,
-   "facing": 4.712,
-   "cx": -861.76,
-   "cz": -821.04,
-   "r": 1.6733910015048863,
-   "region": "onu",
+   "id": "ko_v06",
+   "name": "Ko-Wahi: a rock to vault",
+   "x": -186.48,
+   "z": -235.92,
+   "facing": 0.785,
+   "cx": -183.76,
+   "cz": -233.19999999999982,
+   "r": 1.2982803121266937,
+   "region": "ko",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 2693,
-   "y": 41.69,
-   "h": 0.92,
-   "depth": 1.73,
+   "prop": 12079,
+   "y": 469.09,
+   "h": 1.14,
+   "depth": 1.7,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
       "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "onu_v01",
+   "name": "Onu-Wahi: a rock to vault",
+   "x": -743.12,
+   "z": -797.95,
+   "facing": 0,
+   "cx": -743.12,
+   "cz": -794.3199999999999,
+   "r": 1.0812975301556584,
+   "region": "onu",
+   "kind": "rock",
+   "model": "boulder_namaqua_c",
+   "prop": 2521,
+   "y": 48.78,
+   "h": 1.28,
+   "depth": 1.66,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
@@ -4387,30 +4355,30 @@
   {
    "id": "onu_v02",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -548.4,
-   "z": -1227.18,
-   "facing": 0,
-   "cx": -548.4,
-   "cz": -1223.2,
-   "r": 1.4332596871778063,
+   "x": -754.52,
+   "z": -753.2,
+   "facing": 1.571,
+   "cx": -750.8,
+   "cz": -753.2,
+   "r": 1.1680906429440725,
    "region": "onu",
    "kind": "rock",
-   "model": "boulder_namaqua_b",
-   "prop": 776,
-   "y": 55.94,
-   "h": 0.87,
-   "depth": 1.63,
+   "model": "boulder_namaqua_c",
+   "prop": 2526,
+   "y": 46.85,
+   "h": 1.35,
+   "depth": 1.65,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "dreadnought": {
@@ -4425,25 +4393,25 @@
   {
    "id": "onu_v03",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -334.32,
-   "z": -667.94,
-   "facing": 3.142,
-   "cx": -334.31999999999994,
-   "cz": -671.6800000000001,
-   "r": 1.189083454633062,
+   "x": -656.5,
+   "z": -629.5,
+   "facing": 2.356,
+   "cx": -653.68,
+   "cz": -632.3199999999999,
+   "r": 1.4357027407083491,
    "region": "onu",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 4232,
-   "y": 68.78,
-   "h": 1.31,
-   "depth": 1.76,
+   "prop": 3414,
+   "y": 52.51,
+   "h": 1.04,
+   "depth": 1.75,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      },
      "tahu": {
@@ -4463,19 +4431,19 @@
   {
    "id": "onu_v04",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -789.2,
-   "z": -860.83,
-   "facing": 3.142,
-   "cx": -789.1999999999999,
-   "cz": -864.6399999999999,
-   "r": 1.2613681631213938,
+   "x": -385.18,
+   "z": -802.78,
+   "facing": 0.785,
+   "cx": -382.31999999999994,
+   "cz": -799.9200000000001,
+   "r": 1.5007975752996598,
    "region": "onu",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 2703,
-   "y": 43.79,
-   "h": 0.9,
-   "depth": 1.34,
+   "prop": 2562,
+   "y": 67.04,
+   "h": 0.94,
+   "depth": 1.74,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -4501,19 +4469,19 @@
   {
    "id": "onu_v05",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -700.64,
-   "z": -683.88,
-   "facing": 3.142,
-   "cx": -700.64,
-   "cz": -687.5999999999999,
-   "r": 1.1746265129353952,
+   "x": -577.87,
+   "z": -1244.96,
+   "facing": 1.571,
+   "cx": -573.92,
+   "cz": -1244.96,
+   "r": 1.3995389437131769,
    "region": "onu",
    "kind": "rock",
    "model": "boulder_namaqua_c",
-   "prop": 4117,
-   "y": 46.56,
-   "h": 1.26,
-   "depth": 1.71,
+   "prop": 540,
+   "y": 57.62,
+   "h": 1.43,
+   "depth": 1.78,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -4539,35 +4507,35 @@
   {
    "id": "onu_v06",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -594.33,
-   "z": -689.92,
+   "x": -425.12,
+   "z": -619.28,
    "facing": 1.571,
-   "cx": -590.8,
-   "cz": -689.9200000000001,
-   "r": 0.9794578000168989,
+   "cx": -421.76,
+   "cz": -619.28,
+   "r": 0.8071470840511411,
    "region": "onu",
    "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 3741,
-   "y": 47.47,
-   "h": 0.84,
-   "depth": 1.04,
+   "model": "ice_a",
+   "prop": 3812,
+   "y": 60.78,
+   "h": 1.65,
+   "depth": 0.88,
    "validation": {
     "status": "pass",
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "dreadnought": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      }
     },

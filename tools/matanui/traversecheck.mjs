@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { parseProps, forEachNear, propSeat, propFoot, propObstacles, pieceNear, parseKit, moundGrid } from '../../src/js/world/propsData.js';
+import { parseProps, forEachNear, propSeat, propObstacles, pieceNear, parseKit, moundGrid } from '../../src/js/world/propsData.js';
 import { CONFIG } from '../../src/js/config.js';
 import { buildRoutes } from '../../src/js/traversal/routes.js';
 import { networkData } from '../../src/js/traversal/network.js';
@@ -130,7 +130,7 @@ export function groundAround(isl, x, z, radius = AROUND) {
     forEachNear(P, x, z, radius, (i) => {
       const m = models[P.model(i)], md = isl.mounds[P.model(i)];
       if (!m) return;
-      const px = P.x(i), pz = P.z(i), s = P.size(i), yaw = P.yaw(i), y = propFoot(m) ? propSeat(m, px, pz, s, yaw, height) : height(px, pz);
+      const px = P.x(i), pz = P.z(i), s = P.size(i), yaw = P.yaw(i), y = propSeat(m, px, pz, s, yaw, height);
       if (md) { ground.addMound({ x: px, z: pz, s, yaw, y, g: md.g, climb: md.climb, id: i }); return; }
       if (!m.collider) return;
       for (const o of propObstacles(m, px, pz, s, yaw, y, m.top || 6, CONFIG.matanui.props.stepOver, near)) ground.addObstacle(o);
@@ -326,7 +326,7 @@ function vaultCandidates(isl) {
     const md = isl.mounds[P.model(i)];
     if (!md) continue;
     const m = models[P.model(i)], s = P.size(i), x = P.x(i), z = P.z(i), yaw = P.yaw(i);
-    const y = propFoot(m) ? propSeat(m, x, z, s, yaw, height) : height(x, z);
+    const y = propSeat(m, x, z, s, yaw, height);
     const top = y + md.g.top * s, r = md.g.reach * s;
     if (r > 4) continue;                                                  // (a cliff's section, not an obstacle)
     let ground = -Infinity;
