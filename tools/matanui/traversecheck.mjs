@@ -373,11 +373,21 @@ export function validateVault(env, v) {
  * Up to VAULTS_PER natural obstacles per region every fighter goes over, VAULT_APART m apart: for each candidate,
  * the first of eight ways at it where every fighter's VAULT probe allows it, then tried by each.
  */
+/**
+ * The order the obstacles are tried in: a fixed one that spreads the picks over the island (no clustering by the
+ * store's order), by a hash of each one's own place on props.bin's 0.08 m grid - not of its place in the file, which
+ * shifts for every instance listed after one added anywhere before it (ten trees planted in Ko-Koro reshuffled the
+ * picks of every region). Pure; a new array.
+ * @param {{i:number, x:number, z:number}[]} cands vaultCandidates' (i: the instance's place in props.bin)
+ */
+export function vaultOrder(cands) {
+  const key = (c) => (Math.imul(Math.round(c.x * 12.5), 73856093) ^ Math.imul(Math.round(c.z * 12.5), 19349663)) >>> 0;
+  return [...cands].sort((a, b) => key(a) - key(b) || a.i - b.i);
+}
+
 export function findVaults(isl, quiet = false) {
   const byRegion = Object.fromEntries(REGIONS.map((r) => [r, []]));
-  const cands = vaultCandidates(isl);
-  // a fixed order that spreads the picks (no clustering by the store's order)
-  cands.sort((a, b) => ((a.i * 2654435761) >>> 0) - ((b.i * 2654435761) >>> 0));
+  const cands = vaultOrder(vaultCandidates(isl));
   const T = CONFIG.traversal, V = T.vault, meas = fighterMeasures();
   for (const c of cands) {
     const region = regionAt(isl, c.x, c.z), list = byRegion[region];

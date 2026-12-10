@@ -40,6 +40,23 @@ test('every new conifer and canopy tree has two instanced levels, its masses and
   }
 });
 
+// each conifer's own height (tools/envassets/flora_kit.py CONIFERS: H, m at size 1), where its leader's needles end
+const CONIFER_TOP = { spruce_a: 21.0, spruce_b: 15.5, spruce_c: 11.0, fir_a: 17.0, fir_b: 12.0 };
+
+test("a conifer's top is its leader's needles at its own height, at every level: no spire stands over the crown", () => {
+  // (the leader was scaled by its limb alone, and its side shoots ran on 0.77 of its length past it: 1.3-1.7 m of bare
+  // spray over each spruce's top, the kit's spruce_a 22.7 m tall for 21)
+  const kit = parseKit(file('assets/world/kits/flora.glb'));
+  for (const name of CONIFERS) {
+    kit.get(name).lods.slice(0, 3).forEach((parts, level) => {
+      let top = -Infinity;
+      for (const p of parts) for (let v = 1; v < p.position.length; v += 3) top = Math.max(top, p.position[v]);
+      const H = CONIFER_TOP[name];
+      assert.ok(top <= H * 1.02 && top >= H * 0.9, `${name} level ${level}: its cards end ${top.toFixed(2)} m up for ${H}`);
+    });
+  }
+});
+
 test("a canopy tree's leaves begin high over a body's head even at its smallest: its trunk stands clear at eye level", () => {
   const kit = parseKit(file('assets/world/kits/flora.glb'));
   for (const name of CANOPY) {

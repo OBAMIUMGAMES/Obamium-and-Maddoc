@@ -1530,6 +1530,29 @@ def sprite_length(name):
     return float((right * (tx - ax) * m - up * (ty - ay) * m)[0])
 
 
+_RAW_ATLAS = None
+
+
+def sprite_reach(name):
+    """How far a sprite's needles reach along its branch, as a multiple of its base-to-tip anchors: its farthest texel
+    the cards keep (alpha >= 0.5, their cutoff) along the base-to-tip direction. (An assembled spray's 'tip' anchor is
+    its limb's end; its side shoots run on past it: conb1_side's to 1.77 x.)"""
+    global _RAW_ATLAS
+    if _RAW_ATLAS is None:
+        _RAW_ATLAS = np.load(os.path.join(WORK, 'atlas_raw.npy'))
+    L_ = LAYOUT[name]
+    x, y, w, h = L_['px']
+    ys, xs = np.nonzero(_RAW_ATLAS[y:y + h, x:x + w, 3] >= 0.5)
+    (ax, ay), (tx, ty) = L_['anchors']['base'], L_['anchors']['tip']
+    d = np.array([tx - ax, ty - ay], np.float64)
+    n = float(np.linalg.norm(d))
+    return float(((xs - ax) * d[0] + (ys - ay) * d[1]).max() / n / n) if len(xs) else 1.0
+
+
+# a conifer's leader: the bare spray of CON_ASSEMBLIES' middle branch, stood upright (build_conifer)
+LEADER = 'conb1_side'
+
+
 def build_conifer(model, rng):
     p = CONIFERS[model]
     H, base, R, pw = p['H'], p['base'], p['R'], p['p']
@@ -1565,7 +1588,9 @@ def build_conifer(model, rng):
         tube(L, spine, np.array([trunk_r(max(y, 0)) for y in ys]) + 0.01, sides, CELL['bark_brown_02'], bark_colour(foot=1.4, base=0.6),
              u_repeat=2.0, v_len=1.6)
         for (y, az, ln, rise, roll, i, j) in branches:
-            if i % every or (j * keep) % p['n'] >= keep:          # (the branches it keeps spread round the whorl)
+            # (the branches it keeps spread round the whorl; level 1 keeps every whorl of the crown's top three tenths,
+            #  where the branches are 0.3-0.8 m: with every second one gone the top read as a bare stem from 30-80 m)
+            if (i % every and not (li == 1 and whorls[i] >= base + 0.7 * (top_y - base))) or (j * keep) % p['n'] >= keep:
                 continue
             k = 0 if ln >= 2.2 else 1 if ln >= 1.3 else 2
             side_sp, top_sp, src_len = kinds[k]
@@ -1583,14 +1608,26 @@ def build_conifer(model, rng):
             if rng.random() < tops:
                 cen, right, up, w, h = sprite_frame(top_sp)
                 quad(L, Rm @ (cen * sc) + at, Rm @ right, Rm @ up, w * sc, h * sc, top_sp, Rm @ UP, light, colour, wind, mirror=bool(rng.integers(2)))
-        # the leader: two crossed cards of a sapling's top over the last whorl
-        tip = f'con_tip{snow}'
-        tw, th = sprite_px(tip)
+        # the leader: two crossed cards of a bare branch stood upright over the last whorl, a narrow spray of needles
+        # tapering to the tree's top (its twig in the crown, its needles' end at H). (The sapling's own top, rendered
+        # for it as `con_tip`, was cut off on one side with its stem off centre: from 30-80 m a green block on a
+        # spruce's top. Scaled by its limb alone, the leader's needles ran on 0.77 of its length over H: a spire.)
+        lead = LEADER
+        cen, right, up, w, h = sprite_frame(lead)
+        L_ = LAYOUT[lead]
+        (ax, ay), (tx, ty) = L_['anchors']['base'], L_['anchors']['tip']
+        tipv = np.asarray(right) * (tx - ax) * L_['mpp'] - np.asarray(up) * (ty - ay) * L_['mpp']   # its base to its tip
         lh = 1.15 + 0.045 * H
+        sc = lh / (float(np.linalg.norm(tipv)) * sprite_reach(lead))
+        upright = rot_z(np.pi / 2 - math.atan2(tipv[1], tipv[0]))      # (its base to its tip turned straight up)
+        # (the card's clear corner past the needles, tilted up with the branch, may stand a little over them: the
+        # card's top kept at H, as the tree's own height; a turn about y leaves its corners' heights as they are)
+        c0, r_, u_ = upright @ (cen * sc), upright @ np.asarray(right), upright @ np.asarray(up)
+        over = max(0.0, max(c0[1] + a * r_[1] * w * sc / 2 + b * u_[1] * h * sc / 2 for a in (-1, 1) for b in (-1, 1)) + H - lh - H)
         for jj in range(2 if li < 2 else 1):
-            n_ = rot_about(np.array([1.0, 0, 0]), UP, jj * np.pi / 2 + 0.4)
-            quad(L, np.array([0.0, H - lh / 2, 0.0]), np.cross(UP, n_), UP, lh * tw / th, lh, tip, n_, light, colour,
-                 lambda P: np.clip((np.asarray(P)[:, 1] - (H - lh)) / lh, 0, 1) * 0.8)
+            Rl = rot_y(jj * np.pi / 2 + 0.4) @ upright
+            quad(L, Rl @ (cen * sc) + np.array([0.0, H - lh - over, 0.0]), Rl @ right, Rl @ up, w * sc, h * sc, lead, Rl @ np.array([0.0, 0.0, 1.0]),
+                 light, colour, lambda P: np.clip((np.asarray(P)[:, 1] - (H - lh)) / lh, 0, 1) * 0.8)
         levels.append(L)
     return levels, dict(C=C, radii=radii, trunk=np.array([[0.0, 0.0, 0.0], [0.0, H, 0.0]]), trunk_r=r0)
 

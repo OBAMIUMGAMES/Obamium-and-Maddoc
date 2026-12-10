@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadIsland, groundAround, benchAt, validateClimb, validateVault, verdict, FIGHTERS, REGIONS, TRAVERSE_JSON, islandStamp } from '../../../tools/matanui/traversecheck.mjs';
+import { loadIsland, groundAround, benchAt, validateClimb, validateVault, verdict, FIGHTERS, REGIONS, TRAVERSE_JSON, islandStamp, vaultOrder } from '../../../tools/matanui/traversecheck.mjs';
 import { networkData, networkSpots, routeList } from '../../../src/js/traversal/network.js';
 import { TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES } from '../../../src/js/traversal/routesData.js';
 import { groundAlong } from '../../../src/js/traversal/surface.js';
@@ -65,6 +65,17 @@ test('nothing is built for climbing or vaulting in normal play: the routes regis
   assert.ok(play.routes.some((r) => (r.ladders || []).length), 'the ladders stay');
   // the old trial courses only in the developer's test area
   assert.ok(dev.routes.length > play.routes.length && dev.routes.some((r) => (r.blocks || []).length));
+});
+
+test("the survey tries the island's obstacles in an order of their own places, not of their places in the props' store", () => {
+  // Arrange: four rocks, then the same rocks with ten more instances before them in props.bin (a village's trees
+  // planted in a cell the file lists first): nothing about the rocks themselves changed
+  const rocks = [{ i: 0, x: 10.24, z: -3.2 }, { i: 1, x: -869.76, z: 201.92 }, { i: 2, x: 603.6, z: 34.56 }, { i: 3, x: 14.08, z: -23.28 }];
+  const later = rocks.map((c) => ({ ...c, i: c.i + 10 }));
+  const order = (l) => vaultOrder(l).map((c) => `${c.x},${c.z}`);
+  // Act / Assert: tried in the same order, so the survey picks the same ones
+  assert.deepEqual(order(later), order(rocks));
+  assert.notDeepEqual(order(rocks), rocks.map((c) => `${c.x},${c.z}`), 'and spread, not in the store\'s order');
 });
 
 test('the survey was made on the island as it is: its ground, its props and the kits of its rocks, logs and stumps', () => {

@@ -274,14 +274,14 @@
    "footRadius": 0.36,
    "tris": [
     1176,
-    508,
-    122,
+    628,
+    130,
     4
    ],
    "cards": [
     492,
-    218,
-    53
+    278,
+    57
    ],
    "budget": [
     4000,
@@ -290,7 +290,6 @@
     6
    ],
    "sprites": [
-    "con_tip",
     "conb0_side",
     "conb0_top",
     "conb1_side",
@@ -315,14 +314,14 @@
    "footRadius": 0.27,
    "tris": [
     820,
-    336,
-    92,
+    416,
+    98,
     4
    ],
    "cards": [
     314,
-    132,
-    38
+    172,
+    41
    ],
    "budget": [
     4000,
@@ -331,7 +330,6 @@
     6
    ],
    "sprites": [
-    "con_tip",
     "conb0_side",
     "conb0_top",
     "conb1_side",
@@ -342,9 +340,9 @@
     "imp_fir_b_1"
    ],
    "crownRGB": [
-    0.178,
-    0.223,
-    0.119
+    0.181,
+    0.226,
+    0.121
    ]
   },
   "spruce_a": {
@@ -356,14 +354,14 @@
    "footRadius": 0.44,
    "tris": [
     1456,
-    628,
-    160,
+    796,
+    166,
     4
    ],
    "cards": [
     632,
-    278,
-    72
+    362,
+    75
    ],
    "budget": [
     4000,
@@ -372,9 +370,9 @@
     6
    ],
    "sprites": [
-    "con_tip_snow",
     "conb0_snow_side",
     "conb0_snow_top",
+    "conb1_side",
     "conb1_snow_side",
     "conb1_snow_top",
     "conb2_snow_side",
@@ -383,9 +381,9 @@
     "imp_spruce_a_1"
    ],
    "crownRGB": [
-    0.418,
-    0.44,
-    0.429
+    0.419,
+    0.441,
+    0.43
    ]
   },
   "spruce_b": {
@@ -397,14 +395,14 @@
    "footRadius": 0.33,
    "tris": [
     1148,
-    484,
-    108,
+    604,
+    128,
     4
    ],
    "cards": [
     478,
-    206,
-    46
+    266,
+    56
    ],
    "budget": [
     4000,
@@ -413,9 +411,9 @@
     6
    ],
    "sprites": [
-    "con_tip_snow",
     "conb0_snow_side",
     "conb0_snow_top",
+    "conb1_side",
     "conb1_snow_side",
     "conb1_snow_top",
     "conb2_snow_side",
@@ -424,9 +422,9 @@
     "imp_spruce_b_1"
    ],
    "crownRGB": [
-    0.395,
-    0.418,
-    0.403
+    0.424,
+    0.446,
+    0.435
    ]
   },
   "spruce_c": {
@@ -438,14 +436,14 @@
    "footRadius": 0.25,
    "tris": [
     820,
-    336,
-    102,
+    416,
+    106,
     4
    ],
    "cards": [
     314,
-    132,
-    43
+    172,
+    45
    ],
    "budget": [
     4000,
@@ -454,7 +452,7 @@
     6
    ],
    "sprites": [
-    "con_tip_snow",
+    "conb1_side",
     "conb1_snow_side",
     "conb1_snow_top",
     "conb2_snow_side",
@@ -463,9 +461,9 @@
     "imp_spruce_c_1"
    ],
    "crownRGB": [
-    0.431,
-    0.453,
-    0.442
+    0.441,
+    0.463,
+    0.452
    ]
   },
   "rain_a": {
@@ -1408,8 +1406,8 @@
   }
  },
  "files": {
-  "assets/world/kits/flora.glb": 6320392,
-  "assets/world/kits/foliage.webp": 1372678,
+  "assets/world/kits/flora.glb": 6368144,
+  "assets/world/kits/foliage.webp": 1372472,
   "assets/world/kits/foliage.json": 21933,
   "assets/world/kits/barkdetail-n.jpg": 436600,
   "assets/world/kits/barkdetail-c.jpg": 283243,

@@ -650,10 +650,12 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     const along = (st) => st.pos.x * ux + st.pos.z * uz;
     const a0 = along(up.state), y0 = up.state.pos.y;
     await shot('network-lateral', 'start');
-    let cross = await tv.run({ frames: 90, side: 1, aim: s0.facing });
+    // (2.5 s, as before the corrective pass: the slowest climber across, Tahu, moves 0.8 x 0.85 = 0.68 m/s, so 1.5 s
+    // could never take him the metre asked)
+    let cross = await tv.run({ frames: 150, side: 1, aim: s0.facing });
     // (a face that ends on that side: the other way)
     let dir = 1;
-    if (Math.abs(along(cross.state) - a0) < 0.5) { dir = -1; cross = await tv.run({ frames: 180, side: -1, aim: s0.facing }); }
+    if (Math.abs(along(cross.state) - a0) < 0.5) { dir = -1; cross = await tv.run({ frames: 240, side: -1, aim: s0.facing }); }
     await shot('network-lateral', 'across');
     const moved = Math.abs(along(cross.state) - a0), rise = cross.state.pos.y - y0;
     const held = up.state.mode === 'climb' && cross.state.mode === 'climb' && cross.lowest > y0 - 1.2;

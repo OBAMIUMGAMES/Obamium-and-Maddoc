@@ -1,7 +1,9 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku] [--dist=<build>]
+//
+// --dist: the build to take them in (dist/ unless given; another build to set beside it, as the corrective pass's before)
 //
 // Places are given in the site's own frame, so that a village moved or resized by the pipeline is still found:
 // metres `out` from its middle along its way out (toward its gate and bridge), `side` across that, `up` above its
@@ -142,7 +144,7 @@ const SITES = {
   const [w, h] = (flags.size || '1280x720').split('x').map(Number);
   const only = flags.only ? flags.only.split(',') : null;
   fs.mkdirSync(outDir, { recursive: true });
-  const dist = path.resolve(__dirname, '../../dist');
+  const dist = path.resolve(flags.dist || path.resolve(__dirname, '../../dist'));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
   const problems = [];

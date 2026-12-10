@@ -27,11 +27,11 @@ The far crown colours (`CROWN_RGB`) drop the cones' entry; the new models carry 
 
 | Model | Kit height | Placed sizes | Placed heights (kit height x sizes; measured: Densities) | Triangles lod0/1/2/3 | Crown radius | Collider |
 |---|---|---|---|---|---|---|
-| spruce_a | 21.0 m | 0.72-1.05 | 15.1-22.0 m | 1456 / 628 / 160 / 4 | 4.65 m | trunk |
-| spruce_b | 15.5 m | 0.70-1.15 | 10.9-17.8 m | 1148 / 484 / 108 / 4 | 4.18 m | trunk |
-| spruce_c | 11.0 m | 0.75-1.20 | 8.3-13.2 m | 820 / 336 / 102 / 4 | 3.31 m | trunk |
-| fir_a | 17.0 m | 0.65-1.10 | 11.1-18.7 m | 1176 / 508 / 122 / 4 | 4.20 m | trunk |
-| fir_b | 12.0 m | 0.70-1.15 | 8.4-13.8 m | 820 / 336 / 92 / 4 | 3.67 m | trunk |
+| spruce_a | 21.0 m | 0.72-1.05 | 15.1-22.0 m | 1456 / 796 / 166 / 4 | 4.65 m | trunk |
+| spruce_b | 15.5 m | 0.70-1.15 | 10.9-17.8 m | 1148 / 604 / 128 / 4 | 4.18 m | trunk |
+| spruce_c | 11.0 m | 0.75-1.20 | 8.3-13.2 m | 820 / 416 / 106 / 4 | 3.31 m | trunk |
+| fir_a | 17.0 m | 0.65-1.10 | 11.1-18.7 m | 1176 / 628 / 130 / 4 | 4.20 m | trunk |
+| fir_b | 12.0 m | 0.70-1.15 | 8.4-13.8 m | 820 / 416 / 98 / 4 | 3.67 m | trunk |
 | rain_a | 25.6 m | 0.80-1.08 | 20.5-27.6 m | 2520 / 996 / 334 / 4 | 7.13 m | 0.88 m |
 | rain_b | 21.6 m | 0.85-1.20 | 18.3-25.9 m | 2474 / 934 / 318 / 4 | 5.74 m | 0.77 m |
 | rain_c | 28.6 m | 0.75-1.00 | 21.4-28.6 m | 2616 / 1054 / 352 / 4 | 7.75 m | 0.99 m |
@@ -46,7 +46,9 @@ to 4 cm deep where the needles are thick, broken into patches of about 9 cm, thi
 of three sizes (3.0, 2.0, 1.25 m) is rendered in Cycles from the side (5 degrees from above) and from above, plain and
 snowy, plus a leader. A tree is whorls every 0.36-0.42 m up the trunk at golden-angle offsets, branch length tapering
 (R (1 - t)^p), rising slightly toward the top, one side card and one top card per branch, a bark tube (`bark_brown_02`)
-with a flare, and two crossed leader cards. Level 1 keeps every second whorl, level 2 every fourth. The needles are a
+with a flare, and the leader: two crossed cards of a bare spray (the middle branch of `CON_ASSEMBLIES`) stood
+upright over the last whorl, its needles ending at the tree's height. Level 1 keeps every second whorl and every whorl
+in the top 0.3 of the crown (whose branches are short), level 2 every fourth. The needles are a
 shade darker and bluer than the sapling's under snow (`CON_TINT`), barely changed bare (`CON_TINT_BARE`).
 
 **Canopy trees.** Built like the giants at a smaller scale: a straight trunk (`tree_bark_03` / `bark_brown_02`), 3-5
@@ -145,8 +147,11 @@ limit before its last shot - and `after/envshots-see.json`).
   more: a spruce is 820-1,456 / 336-628 / 102-160 triangles against a cone's 172-208 / 79-100 / 32, at about the same
   count (879 against 875). The densest Ko-Wahi view (ko-conifer, 710k, 283 calls) stays under the island's densest
   scene before this pass (le-dense-new, 1.05M, 304 calls), which the owner's phone runs at 50-60 FPS. If the phone
-  shows a drop among the spruces, the cheapest cut is `build_conifer`'s level 1 (every third whorl instead of every
-  second: about 628 -> 420 triangles) and level 2 (the mid ring's masses), both in `tools/envassets/flora_kit.py`.
+  shows a drop among the spruces, the cheapest cut is `build_conifer`'s level 1 (fewer whorls kept) and level 2 (the
+  mid ring's masses), both in `tools/envassets/flora_kit.py`.
+- Re-taken after the spruce-top fix below (level 1 keeps every whorl in the crown's top 0.3; build `dist-ko2`):
+  ko-dense-new 569,262 triangles, 170 calls (+5% on the table's after); ko-conifer 728,513, 269 calls (+3%). The
+  pictures: `production/qa/evidence/corrective/flora/ko-koro/tops/`.
 - The see-through's own cost is not in these numbers (it adds no triangles or calls); le-see shows it at work: in the
   new scatter seven bushes stand within 1.3 m of the line from the camera to the fighter (0.3-1.3 m), and none is drawn.
 
@@ -155,7 +160,7 @@ limit before its last shot - and `after/envshots-see.json`).
 - New: `tests/unit/world/flora-corrective.test.mjs` (4): no cone is placed and the conifers stand 8-22 m; every new
   model has four levels, each lighter than the last; a canopy tree's lowest leaf is at least 7 m up at its smallest;
   deep in Le-Wahi's wood nothing bushy, young or fallen stands on a route's floor. All four fail on HEAD's data and pass
-  on this pass's.
+  on this pass's. A fifth came with the spruce-top fix: a conifer's cards end at its own height at levels 0-2.
 - Fixed at the cause, not amended: `props.test.mjs` "the island's crowned trees carry their kit's crown colour, and
   none is near-black from above" failed on the bare firs (linear luminance 0.014 against the floor of 0.03): the
   needles' tint (`CON_TINT`, 0.56/0.7/0.66 on both) made a bare fir near-black from above. The bare conifers now take
@@ -178,6 +183,16 @@ limit before its last shot - and `after/envshots-see.json`).
   the lead's edits in progress (f125f1d retired the route network); with this pass's data and the re-survey of the
   natural climbs and vaults they pass (the whole suite, at the commit).
 
+## Ko-Koro's village spruces
+
+The village's ten trees round its plaza were the village kit's low cones (`koro_ko/conifer_a/b`, each with a solid
+circle for its collider). They are now the island's own spruces: `09_structures.py` `Site.tree()` lists them in
+`structures.json` (`trees`: model, place, size 0..1 of its range, turn), and `06_scatter.py` places them with the rest
+(`planted`: 10), so they have the island's levels, far picture, snow and trunk collider, drawn and streamed like every
+spruce. A third are spruce_b, the rest spruce_c (8.3-15.7 m); the village's dice are thrown as before, so its spires
+and splinters stand where they did (only Ko-Koro's `structures.json` entry changed). Pictures: `flora/ko-koro/before/`
+(dist-264) and `after/` (`dist-ko2`), `tools/matanui/koroshots.cjs --site=ko_koro` in the gate, on the plaza, from above.
+
 ## Limitations and what the lead must know
 
 - **Order after the scatter**: `06_scatter.py` then `08_chart.py` (the map's forest is the canopy), `04_check.py`
@@ -188,21 +203,23 @@ limit before its last shot - and `after/envshots-see.json`).
   vaults are re-surveyed with `tools/matanui/traversecheck.mjs --write` after every scatter (`traverse.json` records the
   island data it was surveyed on, and `network.test.mjs` fails when that is stale). Note that the rain layer, placed
   before the rocks' smaller layers, keeps ground they would have had: the moss rocks are 1,184 (were 1,229), the logs 214.
-- Ko-Koro's own conifers (`09_structures.py`, the village kit `koro_ko`, the `ko` kit's `conifer_a/b`) are still the
-  low-poly cones: structures are not this pass's files.
 - Sprites are cached by file: after changing `plan_conifer`, move `tools/envassets/work/flora/sprites/con*` aside
   before running the kit, or they are not rendered again.
 - The snow sheet seen from straight above, close to, is blotchy; from the chase camera it reads as snow lying on the
   sprays. Spruces and firs share one sapling's needles (tinted).
 - The canopy trees' crowns are rounded; in closed forest they merge into one roof.
 - The see-through is a screen-door dither: at the edge of its band the pattern shows on a still frame.
-- The spruces' tops from 30-80 m (seen at hand-back in `after/ko-dense-new.jpg`, centre background): the leader card
-  (`con_tip`, the sapling's top 1.6 m rendered into a frame 0.8 m wide) is cut off on one side with its stem off
-  centre, so the tip reads as a green block; and level 1 keeps every second whorl, whose top quarter is 0.3-0.8 m
-  branches, so the crown's top reads as a bare stem with tufts of snow. The fix is in `build_conifer`: a leader of
-  crossed bare cards, every whorl kept above 0.7 of the height at level 1.
-- The `ko-forest` camera mostly shows Ko-Koro's buildings (its own conifers are the village's, above): a weak view of
-  the forest; `ko-dense-new` and `ko-conifer` show the spruces.
+- The spruces' tops (fixed): from 30-80 m the leader card (`con_tip`, the sapling's top 1.6 m rendered into a frame
+  0.8 m wide) was cut off on one side with its stem off centre, so the tip read as a green block; and level 1 kept
+  every second whorl, whose top quarter is 0.3-0.8 m branches, so the crown's top read as a bare stem with tufts of
+  snow. Now the leader is two crossed cards of a bare spray stood upright (`LEADER`), scaled by how far its needles
+  reach (`sprite_reach`: they run on 0.77 of its limb's length past the limb's end; scaled by the limb alone, a 1.3-1.7
+  m spire stood over every spruce), its card's top at the tree's height; level 1 keeps every whorl in the top 0.3.
+  Level 1 costs 80-168 triangles more a tree (spruce_a 628 -> 796). Watched: `flora-corrective.test.mjs` "a
+  conifer's top is its leader's needles at its own height" failed on the spire (spruce_a 22.72 m for 21).
+- The `ko-forest` camera mostly shows Ko-Koro's buildings: a weak view of the forest; `ko-dense-new` and `ko-conifer`
+  show the spruces. In the densest stands (ko-conifer) the chase camera stands among the spruces' low branches, as it
+  stood among the cones; the see-through clears the line to the fighter, not the rest of the frame.
 - The corridors follow the natural routes (`route_d`) only, not the climbing network or the villages' walkways.
 - The after build is HEAD (262ca94) plus this pass's files, built in a scratch copy: the shared working tree's build
   did not load (the lead's network.js mid-edit: `networkSpots` read a vault's `depth`, now undefined), so the traversal

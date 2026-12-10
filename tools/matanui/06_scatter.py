@@ -571,6 +571,16 @@ def main():
             hue = stone
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))
         counts[name] = n
+    # ---- the trees a village plants (09_structures.py: a site's `trees`; Ko-Koro's spruces): placed like the island's
+    # own - their levels, far pictures, snow, trunks - on ground the scatter keeps clear for the village ----
+    if os.path.exists(f'{W.OUT}/structures.json'):
+        planted = [t for site in json.load(open(f'{W.OUT}/structures.json'))['sites'] for t in site.get('trees', [])]
+        if planted:
+            j = np.arange(len(planted))
+            col = lambda key: np.array([float(t[key]) for t in planted])
+            rows.append(np.stack([col('x'), col('z'), np.array([MODEL[t['m']] for t in planted]), np.round(np.clip(col('size'), 0, 1) * 255),
+                                  np.round(col('yaw') / (2 * np.pi) * 256) % 256, (j * 7 + 3) % 16 + ((j * 5 + 1) % 16) * 16], 1))
+            counts['planted'] = len(planted)
     P = np.concatenate(rows)
     print('placed', len(P), counts)
 

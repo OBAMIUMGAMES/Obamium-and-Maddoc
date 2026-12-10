@@ -49,6 +49,7 @@ class Site:
         self.holes = []                            # where the ground is cut away for a mouth: boxes like `box`, with the height under which it is gone
         self.lights = []                           # lamps under the ground: [x, y, z, reach] (what lights a body there)
         self.floor = None                          # a deep site's floor height (where its walks begin)
+        self.trees = []                            # trees it plants that are the island's own (06_scatter.py places them with the rest)
 
     def piece(self, model, x, z, y, yaw, scale=1.0):
         """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike)."""
@@ -56,6 +57,13 @@ class Site:
         if abs(scale - 1.0) > 1e-3:
             p['s'] = round(float(scale), 3)
         self.pieces.append(p)
+
+    def tree(self, model, x, z, size, yaw):
+        """
+        A tree of the island's flora kit, planted here: 06_scatter.py places it as one of the island's own (its levels,
+        far picture, snow and trunk's collider), `size` 0..1 of that model's range, turned `yaw` (radians).
+        """
+        self.trees.append({'m': model, 'x': round(float(x), 2), 'z': round(float(z), 2), 'size': round(float(size), 3), 'yaw': round(float(yaw), 4)})
 
     def box(self, x, z, hx, hz, yaw, top, foot=None):
         """
@@ -81,6 +89,7 @@ class Site:
                 **({'climbs': self.climbs} if self.climbs else {}),
                 **({'cave': self.cave} if self.cave else {}), **({'mouths': self.mouths} if self.mouths else {}), **({'holes': self.holes} if self.holes else {}),
                 **({'lights': [[round(float(v), 1) for v in l] for l in self.lights]} if self.lights else {}), **({'floor': self.floor} if self.floor is not None else {}),
+                **({'trees': self.trees} if self.trees else {}),
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -988,10 +997,12 @@ def ko_koro(h, placed):
         w = c0 + np.array([ra * k * np.cos(a_), rb * k * np.sin(a_)])
         if free(w, 2.6) and not any(np.hypot(*(w - q2)) < 9.0 for q2 in trees):
             trees.append(w)
+    # (the corrective pass, spec section 6: Ko-Wahi's mature spruces with snow on their branches, the island's own -
+    #  no longer the village kit's low cones; a third the taller spruce_b, the rest spruce_c, 8.3-15.7 m. The dice are
+    #  thrown as they were, so the spires and splinters after them stand where they did)
     for i, w in enumerate(trees):
         k = float(rng.uniform(0.85, 1.25))
-        site.piece('koro_ko/conifer_a' if i % 3 else 'koro_ko/conifer_b', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28), scale=k)
-        site.circle(w[0], w[1], 0.5, ground(w[0], w[1]) + 8.0 * k)
+        site.tree('spruce_c' if i % 3 else 'spruce_b', w[0], w[1], (k - 0.85) / 0.4 * 0.7, rng.uniform(0, 6.28))
         huts.append((w, 1.2))                                         # (what comes next keeps off them too)
     n_spire = n_shard = 0
     tries = 0
