@@ -80,6 +80,13 @@ const SHOTS = [
   { name: 'po-cliffs-2', region: 'po', kind: 'ground', set: 'rocks', stand: [-118.4, -1085.3], facing: -2.1353, cam: [6.5, 2.6], look: [14, 4.0] },
   { name: 'ta-rocks', region: 'ta', kind: 'ground', set: 'rocks', stand: [441.4, 638.8], facing: 0.3436, cam: [6.5, 2.6], look: [14, 4.0] },
   { name: 'ta-rocks-2', region: 'ta', kind: 'ground', set: 'rocks', stand: [475.7, 619.3], facing: 0.7854, cam: [6.5, 2.6], look: [14, 4.0] },
+  // (and a formation each in Po-, Ta- and Ko-Wahi: rockcams.py --formations, the first listed, on the pass's island)
+  { name: 'po-formation', region: 'po', kind: 'ground', set: 'rocks', stand: [-268.8, -1229.2], facing: -0.1718, cam: [6.5, 2.6], look: [14, 4.0] },
+  { name: 'ta-formation', region: 'ta', kind: 'ground', set: 'rocks', stand: [372.5, 392.4], facing: -2.3071, cam: [6.5, 2.6], look: [14, 4.0] },
+  { name: 'ko-formation', region: 'ko', kind: 'ground', set: 'rocks', stand: [-617.8, 58.6], facing: 1.7181, cam: [6.5, 2.6], look: [14, 4.0] },
+  // THE TUBE CAMERA (set 'tubes', taken only when --only names it; rocks.md, Inside-out tubes): Ta-Wahi's basalt
+  // columns, from the stand that sees the most of them (rockcams.py --prefix columns_a --region ta, the first listed)
+  { name: 'ta-columns', region: 'ta', kind: 'ground', set: 'tubes', stand: [624.6, 288.0], facing: -3.1416, cam: [6.5, 2.6], look: [14, 4.0] },
 ];
 
 (async () => {

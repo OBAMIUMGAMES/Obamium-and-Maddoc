@@ -225,5 +225,7 @@ and splinters stand where they did (only Ko-Koro's `structures.json` entry chang
   did not load (the lead's network.js mid-edit: `networkSpots` read a vault's `depth`, now undefined), so the traversal
   files, ground.js, terrainMaterial.js and config.js were taken from HEAD there, config.js with this pass's `see` entry.
   The before build is dist-264 (as the brief asks), so the numbers also carry what HEAD changed since 0.26.4.
-- props.bin changed with every scatter run of this pass; the last (md5 a9924a20df2fcc7555f9c73abaf07995) is final: the
-  traversal survey (`traversecheck.mjs`) has to run after it.
+- props.bin changed with every scatter run of this pass. The flora's last (md5 a9924a20df2fcc7555f9c73abaf07995) was
+  superseded by the rock placing's (fd6113e, `corrective/rocks.md`). The island's final props.bin is md5
+  28a834cf5227c97e48172ab20e7d6458, which the spires' rebuilt models left byte for byte the same. The traversal survey
+  (`traversecheck.mjs`) has to run after every scatter.

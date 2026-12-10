@@ -97,10 +97,14 @@ def rock(rng, radii, points=26, cuts=7, levels=2, soften=0.45, rough=0.06):
     return v, f
 
 
-def tube(path, radii, sides=8, profile=None, twist=0.0, closed_top=True, v_per_m=0.5, phase=0.0):
+def tube(path, radii, sides=8, profile=None, twist=0.0, closed_top=True, v_per_m=0.5, phase=0.0, closed_start=False):
     """
     A surface swept along a polyline: `radii` per point; `profile(angle, t)` scales the radius round the
     section (flutes, buttresses), t = 0..1 along the path. Returns vertices, triangles, uv (u round, v along).
+    Its faces are wound to look out of it (counter-clockwise seen from outside: the side the game draws). Up to the
+    corrective pass they looked into it: drawn one-sided, a trunk or a basalt column showed only the inside of its far
+    wall, in its own shadow (the columns drew black). `closed_start`: its first ring closed by a flat disc (what lies
+    on the ground, a log, shows its end; what stands in the ground needs none).
     """
     path, radii = np.asarray(path, float), np.asarray(radii, float)
     n = len(path)
@@ -125,12 +129,17 @@ def tube(path, radii, sides=8, profile=None, twist=0.0, closed_top=True, v_per_m
     for i in range(n - 1):
         for j in range(sides):
             a, b, c, d = i * w + j, i * w + j + 1, (i + 1) * w + j, (i + 1) * w + j + 1
-            f += [(a, c, b), (b, c, d)]
+            f += [(a, b, c), (b, d, c)]
     if closed_top:
         tip = len(v)
         v = np.vstack([v, path[-1] + tan[-1] * radii[-1] * 0.6])
         uv = np.vstack([uv, [0.5, length[-1] * v_per_m]])
-        f += [((n - 1) * w + j, tip, (n - 1) * w + j + 1) for j in range(sides)]
+        f += [((n - 1) * w + j, (n - 1) * w + j + 1, tip) for j in range(sides)]
+    if closed_start:
+        mid = len(v)
+        v = np.vstack([v, path[0]])
+        uv = np.vstack([uv, [0.5, 0.0]])
+        f += [(j + 1, j, mid) for j in range(sides)]
     return v, np.array(f), uv
 
 

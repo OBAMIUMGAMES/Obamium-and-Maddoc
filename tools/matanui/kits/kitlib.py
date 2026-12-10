@@ -171,14 +171,17 @@ def crown_far(rng, centre, radius, height, colours, sides=6, shoulder=True):
 
 
 def spike(foot, tip, radius, colour, sides=3, rng=None, dark=0.6):
-    """A trunk or a bare limb seen from far away: `sides` triangles from a ring at `foot` to a point at `tip` (material 'bark')."""
+    """
+    A trunk or a bare limb seen from far away: `sides` triangles from a ring at `foot` to a point at `tip` (material
+    'bark'), wound to look out of it (up to the corrective pass they looked in, as shapes.tube's did).
+    """
     foot, tip = np.asarray(foot, float), np.asarray(tip, float)
     axis = S.unit(tip - foot)
     a = S.unit(np.cross(axis, [0.31, 0.2, 0.93])); b = np.cross(axis, a)
     ang = np.linspace(0, 2 * np.pi, sides, endpoint=False) + (rng.uniform(0, 6.28) if rng is not None else 0.0)
     ring = foot + (np.cos(ang)[:, None] * a + np.sin(ang)[:, None] * b) * radius
     v = np.vstack([ring, tip[None]])
-    f = np.array([(j, sides, (j + 1) % sides) for j in range(sides)])
+    f = np.array([(j, (j + 1) % sides, sides) for j in range(sides)])
     uv = np.vstack([np.stack([ang / (2 * np.pi), np.zeros(sides)], 1), [[0.5, np.linalg.norm(tip - foot) * 0.25]]])
     col = np.asarray(colour, float)[None, :] * np.concatenate([np.full(sides, dark), [1.0]])[:, None]
     return Part('bark', v, S.vertex_normals(v, f), col, uv, f)

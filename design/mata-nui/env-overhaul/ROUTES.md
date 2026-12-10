@@ -132,8 +132,10 @@ field and the mound grids the ground already holds; they run only while a fighte
   walks off its far side - and on a steep one, slides. The survey lets go of the stick after the pull-up, as a
   player stops on a summit.
 - **Some places have no natural climb** (the registry's *Places without a natural climb*, with each reason). The
-  *walked* ones (two in Le-Wahi, one in Ga-Wahi) are reached on foot; the *no face* ones have only short or broken
-  steep ground.
+  *walked* ones (one in Ta-Wahi, two in Le-Wahi, one in Ga-Wahi) are reached on foot; the *no face* ones have only
+  short or broken steep ground. Ta-Wahi's plateau (`ta_c05`) lost its face to the corrective pass's rock placing:
+  the cliff it was climbed by (`cliff_coast_f` at (958, -54)) does not meet the new cliff rules there and is no
+  longer placed (`production/env-overhaul/corrective/rocks.md`).
 - **Exact placement matters at the edges.** A few millimetres decide whether CLIMB lights at the foot of a rock for a
   big body standing back from it by his radius, so the survey checks each climb exactly where it records it.
 

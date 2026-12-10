@@ -67,7 +67,7 @@ def log(seed):
     levels = []
     for lod in range(3):
         keep = [np.arange(len(path)), np.array([0, 2, 4, 6]), np.array([0, 6])][lod]
-        v, f, uv = S.tube(path[keep], radius[keep], (8, 5, 3)[lod], v_per_m=0.5)
+        v, f, uv = S.tube(path[keep], radius[keep], (8, 5, 3)[lod], v_per_m=0.5, closed_start=True)   # (both its ends shown)
         levels.append([bark(v, f, uv, CHAR + (ASH - CHAR) * 0.35, np.random.default_rng(seed + 1), foot=0.25, dark=0.6)])
     levels.append(levels[2])                                                  # (already six faces; it is left out long before the far ring's edge)
     return levels

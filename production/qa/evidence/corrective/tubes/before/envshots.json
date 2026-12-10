@@ -1,0 +1,134 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-264",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 3088,
+  "enterMs": 1246
+ },
+ "pageToWorldMs": 16503,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "ta-dense",
+   "region": "ta",
+   "kind": "dense",
+   "at": [
+    620,
+    63.2,
+    120
+   ],
+   "camera": [
+    622.2,
+    65.6,
+    126.1
+   ],
+   "triangles": 510236,
+   "calls": 191,
+   "programs": 85,
+   "geometries": 553,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 3.1,
+   "islandGeometryMB": 69.39,
+   "heapMB": 440.8
+  },
+  {
+   "shot": "ga-dense",
+   "region": "ga",
+   "kind": "dense",
+   "at": [
+    608,
+    9.1,
+    -528
+   ],
+   "camera": [
+    612.5,
+    11.5,
+    -523.3
+   ],
+   "triangles": 284302,
+   "calls": 169,
+   "programs": 88,
+   "geometries": 617,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 3.2,
+   "islandGeometryMB": 65.66,
+   "heapMB": 354.9
+  },
+  {
+   "shot": "ta-dense-new",
+   "region": "ta",
+   "kind": "dense",
+   "at": [
+    576,
+    73.7,
+    160
+   ],
+   "camera": [
+    571.4,
+    76.1,
+    164.6
+   ],
+   "triangles": 458637,
+   "calls": 142,
+   "programs": 88,
+   "geometries": 624,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.1,
+   "islandGeometryMB": 76.15,
+   "heapMB": 308.5
+  },
+  {
+   "shot": "ga-dense-new",
+   "region": "ga",
+   "kind": "dense",
+   "at": [
+    392,
+    58.8,
+    -200
+   ],
+   "camera": [
+    394.5,
+    61.2,
+    -206
+   ],
+   "triangles": 611914,
+   "calls": 251,
+   "programs": 88,
+   "geometries": 724,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.7,
+   "islandGeometryMB": 75.87,
+   "heapMB": 322.2
+  },
+  {
+   "shot": "ta-columns",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    621.1,
+    65.7,
+    283.1
+   ],
+   "camera": [
+    621.1,
+    68.3,
+    289.6
+   ],
+   "triangles": 542876,
+   "calls": 179,
+   "programs": 88,
+   "geometries": 710,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.6,
+   "islandGeometryMB": 78.09,
+   "heapMB": 317.2
+  }
+ ],
+ "problems": []
+}
