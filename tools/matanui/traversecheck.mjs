@@ -49,9 +49,11 @@ export const ROUTES_MD = resolve(here, '../../design/mata-nui/env-overhaul/ROUTE
 export const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 /** The regions, in the order the developer's list shows them. */
 export const REGIONS = ['ta', 'ga', 'po', 'le', 'ko', 'onu', 'kini'];
-const MATERIALS = ['sand_beach', 'sand_dune', 'sandstone', 'earth_dry', 'grass', 'jungle_floor', 'mud', 'basalt', 'ash', 'lava_crust', 'snow', 'ice',
-  'rock_alpine', 'rock_brown', 'cliff_tan', 'gravel', 'paving', 'sand_wet', 'shore_rocks', 'forest_soil', 'mud_leaves', 'roots', 'moss', 'snow_rock',
-  'basalt_scree', 'crust_cracked', 'scoria', 'canyon_strata', 'desert_gravel', 'cave_rock', 'cave_floor', 'mossy_outcrop'];
+/**
+ * A ground material's name, as the island itself names it (island.json `materials`): the survey keeps no list of its
+ * own, which a new material would leave behind (the terrain overhaul's scree was "32" in the developer's route list).
+ */
+const materialName = (isl, m) => (isl.meta.materials[m] && isl.meta.materials[m].name) || String(m);
 /** How far round a site the island's solids are gathered (m). */
 const AROUND = 70;
 /** How far from a seed a climb is looked for (m), on a grid of `STEP` m. */
@@ -244,7 +246,7 @@ export function climbCandidates(isl, env, seed) {
       const key = `${Math.round(fx / 2)},${Math.round(fz / 2)}`;
       // where he is stood and faces, as traverse.json records it (tried there: a few mm can light CLIMB or not)
       const cand = { x: +at.x.toFixed(2), z: +at.z.toFixed(2), y: at.y, facing: +way.toFixed(3), h, tall: rd.tall, d: Math.hypot(at.x - seed.x, at.z - seed.z),
-        mat: g.moundTop(mx, mz) > g.terrain(mx, mz) + 0.05 ? 'rock' : MATERIALS[g.matAt(mx, mz)] || String(g.matAt(mx, mz)) };
+        mat: g.moundTop(mx, mz) > g.terrain(mx, mz) + 0.05 ? 'rock' : materialName(isl, g.matAt(mx, mz)) };
       const want = seed.h || 12;
       cand.score = Math.abs(Math.log(h / want)) + cand.d / 60;
       const prev = best.get(key);
@@ -435,7 +437,7 @@ export function steepSurvey(isl) {
     const r = regionAt(isl, x, z), m = isl.world.mat[k * G.nx + i];
     const o = out[r] || (out[r] = { steep: 0, climbable: 0, unclimbable: {} });
     o.steep++;
-    if (noClimb.includes(m)) { const n = MATERIALS[m] || String(m); o.unclimbable[n] = (o.unclimbable[n] || 0) + 1; } else o.climbable++;
+    if (noClimb.includes(m)) { const n = materialName(isl, m); o.unclimbable[n] = (o.unclimbable[n] || 0) + 1; } else o.climbable++;
   }
   for (const o of Object.values(out)) o.share = +(o.climbable / Math.max(1, o.steep)).toFixed(3);
   return out;
@@ -460,7 +462,7 @@ export function whyUnclimbed(isl, seed) {
     if (st < 1) continue;
     steep++;
     const m = g.matAt(x, z);
-    if (noClimb.includes(m)) { const n = MATERIALS[m] || String(m); other[n] = (other[n] || 0) + 1; } else held++;
+    if (noClimb.includes(m)) { const n = materialName(isl, m); other[n] = (other[n] || 0) + 1; } else held++;
   }
   const why = !steep ? `walked: no ground within ${SEARCH} m is too steep to walk up (the steepest rises ${steepest.toFixed(2)} m a metre), and no rock there is a face of 3.5 m or more that every fighter climbs`
     : !held ? `unclimbable by design: all of its steep ground is ${Object.keys(other).join(', ')}`

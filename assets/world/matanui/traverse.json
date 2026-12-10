@@ -103,7 +103,7 @@
   {
    "id": "ta_c01",
    "region": "ta",
-   "name": "Ta-Wahi: 15 m of 32 toward north march",
+   "name": "Ta-Wahi: 15 m of scree toward north march",
    "purpose": "plateau",
    "toward": "north_march",
    "x": 182.98,
@@ -111,7 +111,7 @@
    "z": 107.93,
    "facing": 0.785,
    "h": 14.8,
-   "material": "32",
+   "material": "scree",
    "top": {
     "x": 192.11,
     "y": 144.79,
@@ -1777,7 +1777,7 @@
   {
    "id": "ko_c02",
    "region": "ko",
-   "name": "Ko-Wahi: 16 m of 32 toward north march",
+   "name": "Ko-Wahi: 16 m of scree toward north march",
    "purpose": "overlook",
    "toward": "north_march",
    "x": -39.01,
@@ -1785,7 +1785,7 @@
    "z": 161.98,
    "facing": -0.986,
    "h": 15.7,
-   "material": "32",
+   "material": "scree",
    "top": {
     "x": -45.47,
     "y": 204.26,
@@ -2641,7 +2641,7 @@
   {
    "id": "ko_c18",
    "region": "ko",
-   "name": "Ko-Wahi: 13 m of 32 toward north march",
+   "name": "Ko-Wahi: 13 m of scree toward north march",
    "purpose": "overlook",
    "toward": "north_march",
    "x": -87.56,
@@ -2649,7 +2649,7 @@
    "z": 167.87,
    "facing": -2.491,
    "h": 13.4,
-   "material": "32",
+   "material": "scree",
    "top": {
     "x": -100.58,
     "y": 246.03,

@@ -103,6 +103,18 @@ test('the teleport spots and the developer\'s route list are the survey\'s climb
   assert.ok(L.every((e) => e.status === 'pass'));
 });
 
+test("the survey names each climb's rock by the island's own materials: no climb is of a bare number", () => {
+  // Arrange: the names island.json gives its materials (the terrain overhaul added three; the survey's own list, kept
+  // apart, lacked them, and three climbs up Mount Ihu's new scree were "15 m of 32" in the developer's route list)
+  const names = new Set([...island().meta.materials.map((m) => m.name), 'rock']);
+  // Act
+  const unnamed = trav.climbs.filter((c) => !names.has(c.material) || /\bof \d+\b/.test(c.name)).map((c) => `${c.id}: ${c.name}`);
+  const others = [...trav.unclimbed.flatMap((u) => Object.keys(u.unclimbable || {})), ...Object.values(trav.steep).flatMap((o) => Object.keys(o.unclimbable || {}))];
+  // Assert
+  assert.deepEqual(unnamed, []);
+  assert.deepEqual(others.filter((n) => !names.has(n)), [], 'the unclimbable grounds it counts are named too');
+});
+
 // ---- a regression on the island's own ground: no synthetic face reproduced it ----
 test('climbing a boulder of Ta-Wahi, a ledge in its face at his middle is no lip: his hands never snap him down to it', () => {
   // Arrange: Toaku at the foot of a boulder in Ta-Wahi, at (-13, 255), facing it. Its face has a ledge 1.1 m up,

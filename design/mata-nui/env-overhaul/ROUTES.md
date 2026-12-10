@@ -210,7 +210,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 
 | id | Region | Purpose | Height | Material | At (x, z) | Toaku | Super Tahu | Dreadnought |
 |---|---|---|---|---|---|---|---|---|
-| `ta_c01` | Ta-Wahi | plateau (north march) | 14.8 m | 32 | 183, 108 | pass: face, 15.2 s | pass: face, 18.6 s | pass: face, 14.6 s |
+| `ta_c01` | Ta-Wahi | plateau (north march) | 14.8 m | scree | 183, 108 | pass: face, 15.2 s | pass: face, 18.6 s | pass: face, 14.6 s |
 | `ta_c02` | Ta-Wahi | plateau (lake pala) | 13.3 m | basalt | 484, 649 | pass: face, 16.9 s | pass: face, 21.1 s | pass: face, 15.8 s |
 | `ta_c03` | Ta-Wahi | overlook (north march) | 15.8 m | rock_alpine | 180, 177 | pass: face, 16.8 s | pass: face, 20.7 s | pass: face, 16.1 s |
 | `ta_c04` | Ta-Wahi | waterview (tren krom break) | 3.9 m | basalt | 305, 489 | pass: face, 9.9 s | pass: face, 12.1 s | pass: face, 9.4 s |
@@ -241,7 +241,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `le_c07` | Le-Wahi | plateau (le kini) | 10.7 m | rock_brown | -62, 635 | pass: face, 7 s | pass: face, 8.7 s | pass: face, 6.2 s |
 | `le_c08` | Le-Wahi | overlook (tren krom break) | 21.2 m | basalt | 150, 636 | pass: face, 17.1 s | pass: face, 23.8 s | pass: face, 16.9 s |
 | `ko_c01` | Ko-Wahi | overlook (north march) | 18.3 m | rock_alpine | 30, 138 | pass: face, 14.8 s | pass: face, 18.2 s | pass: face, 14.3 s |
-| `ko_c02` | Ko-Wahi | overlook (north march) | 15.7 m | 32 | -39, 162 | pass: face, 11.8 s | pass: face, 14.7 s | pass: face, 11.3 s |
+| `ko_c02` | Ko-Wahi | overlook (north march) | 15.7 m | scree | -39, 162 | pass: face, 11.8 s | pass: face, 14.7 s | pass: face, 11.3 s |
 | `ko_c03` | Ko-Wahi | ascent (hura mafa) | 20.6 m | snow | -3, -389 | pass: face, 10.2 s | pass: face, 12.6 s | pass: face, 9.6 s |
 | `ko_c04` | Ko-Wahi | overlook (mount ihu) | 20.7 m | snow | -384, -75 | pass: face, 15.3 s | pass: face, 18.8 s | pass: face, 14.6 s |
 | `ko_c05` | Ko-Wahi | overlook (drifts) | 12.6 m | rock_alpine | -621, -357 | pass: face, 11.6 s | pass: face, 14.3 s | pass: face, 10.9 s |
@@ -257,7 +257,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `ko_c15` | Ko-Wahi | overlook (drifts) | 5.1 m | snow | -544, 132 | pass: face, 4.7 s | pass: face, 5.7 s | pass: face, 4.1 s |
 | `ko_c16` | Ko-Wahi | ascent (mount ihu) | 14.6 m | basalt | -234, 15 | pass: face, 14.1 s | pass: face, 17.4 s | pass: face, 13.3 s |
 | `ko_c17` | Ko-Wahi | overlook (drifts) | 5.0 m | rock | -514, -10 | pass: face, 4.3 s | pass: face, 5.2 s | pass: face, 3.9 s |
-| `ko_c18` | Ko-Wahi | overlook (north march) | 13.4 m | 32 | -88, 168 | pass: face, 45.4 s | pass: face, 56.3 s | pass: face, 44.8 s |
+| `ko_c18` | Ko-Wahi | overlook (north march) | 13.4 m | scree | -88, 168 | pass: face, 45.4 s | pass: face, 56.3 s | pass: face, 44.8 s |
 | `onu_c01` | Onu-Wahi | shortcut (onu beach) | 18.1 m | cave_rock | -486, -864 | pass: face, 15 s | pass: face, 18.6 s | pass: face, 14.1 s |
 | `onu_c02` | Onu-Wahi | overlook (tiro canyon) | 15.6 m | cave_rock | -409, -812 | pass: face, 14.4 s | pass: face, 17.7 s | pass: face, 13.7 s |
 | `onu_c03` | Onu-Wahi | waterview (onu beach) | 10.4 m | cave_rock | -755, -1197 | pass: face, 9.8 s | pass: face, 12.2 s | pass: face, 9.2 s |
