@@ -26,7 +26,8 @@ day and night, water, lava, combat, Horde and VS Mode are as they were.
   | `744fb97` | the spires rebuilt stone on stone; the inside-out tubes turned; the rock, tube and collision evidence (sections 1, 5, 10, 12) |
   | `53ca8ee` | a face starts under the feet on steep scree; the survey walks at each face before CLIMB (sections 3, 9, 12) |
   | `d12ca32` | a pull-up never leaves him where the top pushes or slides him back over the brink; the in-game climb check lets go at the pull-up; climbs tried from beside their spots (sections 3, 9, 12) |
-  | the commit of this report | the in-game checks on the final build, pushing on past a summit measured, the before/after sheets, this report, 0.27.0 and its APK (section 12) |
+  | `b0fcaa4` | the in-game checks on the final build, pushing on past a summit measured, the before/after sheets, this report, 0.27.0 and its APK (section 12) |
+  | `cb5482b` | the collision pictures taken again on the final build, the seated stump explained, the Ko-Wahi trees sheet without its treeless camera (sections 5, 12) |
 
 - **Progress record:** `production/env-overhaul/CORRECTIVE-CHECKPOINT.md`.
 - **The detailed write-ups**, with every number, test and limitation:
