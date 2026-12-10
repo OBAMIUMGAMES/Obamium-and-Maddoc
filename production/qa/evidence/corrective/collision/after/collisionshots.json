@@ -1,5 +1,5 @@
 {
- "build": "/home/user/Obamium-and-Maddoc/dist-271",
+ "build": "/home/user/Obamium-and-Maddoc/dist-274",
  "size": "960x540",
  "entered": true,
  "results": [
@@ -89,6 +89,5 @@
    "drawn": true
   }
  ],
- "problems": [],
- "note": "The cliff shot was taken again on the same build with tools/matanui/collisionshots.cjs --only=cliff, framed on cliff_coast_e x1.16 (Po-Wahi) in place of cliff_namaqua_b, whose picture showed only the hill it is set into; the other four shots are the first run's."
+ "problems": []
 }

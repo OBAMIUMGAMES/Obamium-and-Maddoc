@@ -290,10 +290,13 @@ made from the kit's finest level (`world/propsData.js` `moundGrid`), 0.12-0.4 m 
 - It is stopped by a steep or tall rock at its drawn face, not metres off it, and slides along it.
 - It is never trapped against it: a body at a rock's edge no longer slides off it (`moundEdge`).
 
-The developer collision view (F4) draws a mound's top in cyan. The before/after pictures
-(`production/qa/evidence/corrective/collision/`, `tools/matanui/collisionshots.cjs`) show a boulder, a mossy rock, a
-log, a stump and a cliff, each the same instance in 0.26.4 and in 0.27.0. In 0.26.4 the rock is a red outline round
-its hull; in 0.27.0 it is a cyan grid on its own surface.
+The developer collision view (F4) draws a mound's top in cyan where it stands over the hill. The before/after pictures
+(`production/qa/evidence/corrective/collision/`, `tools/matanui/collisionshots.cjs`; the after set is of the final
+build) show a boulder, a mossy rock, a log, a stump and a cliff, each the same instance in 0.26.4 and in 0.27.0. In
+0.26.4 each is a red outline round its hull. In 0.27.0 the boulder, the mossy rock, the log and the cliff are a cyan
+grid on their own surfaces. The stump shows no cyan: it is set into a slope of 30°, and its top stands at most 0.21 m
+over the hill (9 cm on average where it does), so the view's own lines (`collisionLines`) number none on it, and the
+ground there is the hill. Its red wall is gone.
 
 - Tests: `tests/unit/world/mounds.test.mjs`; `tests/unit/world/collision-view.test.mjs` (a rock is drawn as its top,
   the lines on the surface the ground rules give it, none off it).
@@ -538,8 +541,8 @@ at `ta_c01` and after its route list's teleport (`network-debug-tour-onu_v06`). 
 
 Each sheet in `production/qa/evidence/corrective/sheets/` sets the 0.26.4 picture beside this pass's from the same
 camera (`tools/matanui/correctivesheets.py`, its manifest `sheets/manifest.json`). The single pictures are in the
-folders named with each sheet. The traversal pictures are of the final build (`dist-274`, the APK's web build). The
-rocks, tubes and collision pictures are of `dist-272`, and four flora pictures (`flora/final/`: ko-conifer,
+folders named with each sheet. The traversal and collision pictures are of the final build (`dist-274`, the APK's web
+build). The rocks and tubes pictures are of `dist-272`, and four flora pictures (`flora/final/`: ko-conifer,
 ko-dense-new, le-forest, le-dense-new) are of `dist-273`. Both draw as the final build does: the builds since changed
 only the climbing code and the survey's data. The other terrain and flora pictures are of the builds those stages were
 committed with, before the later rock work.
@@ -547,7 +550,7 @@ committed with, before the later rock work.
 | Sheet | The specification's item | Pictures, before / after |
 |---|---|---|
 | `ko-steep.jpg` | Ko-Wahi steep surfaces | the snowfields' risers near and far (`terrain/`); a climb up the island's own Ko-Wahi rock beside the old network's box route |
-| `ko-trees.jpg` | Ko-Wahi trees | four Ko-Wahi cameras and Ko-Koro's plaza (`flora/`): cones / spruces with snow |
+| `ko-trees.jpg` | Ko-Wahi trees | three Ko-Wahi cameras and Ko-Koro's plaza (`flora/`): cones / spruces with snow |
 | `le-routes.jpg` | Le-Wahi forest routes | the path and the ground cameras (`flora/`); a Le-Wahi climb beside the old box route |
 | `le-canopy.jpg` | Le-Wahi canopy | the forest, the dense camera, and the see-through of leaves before the camera (`flora/`) |
 | `po-cliffs.jpg` | Po-Wahi cliffs | two cliff cameras, a cliff formation (`rocks/`) and the ground camera (`terrain/`) |
@@ -558,7 +561,9 @@ committed with, before the later rock work.
 | `spires.jpg` | (found in this pass) | the two spires at their four levels beside a 3.6 m post (`rocks/kit/`) |
 | `tubes.jpg` | (found in this pass) | basalt columns, a close crop of them, charred trees, logs and stumps, bamboo (`tubes/`) |
 
-The vault and climb sheets cannot share a camera: the old network's boxes stood where the island has no obstacle or
+The flora set's `ko-forest` camera is left off `ko-trees.jpg`: it looks across Ko-Koro at the village's ice walls and
+shows no tree in either build (its triangle counts stay in [11](#11-performance)). The vault and climb sheets cannot
+share a camera: the old network's boxes stood where the island has no obstacle or
 face. They set each region's first old route (`production/qa/evidence/env-overhaul/routes/`, 0.26.4's network
 check) beside its first new one, both taken by the same check with Toaku. The HUD's region name on a picture is not always the
 row's: see [9](#9-traversal-per-region) for the climbs. On two vault pictures (`ta_v01`, `po_v01`) the HUD still names

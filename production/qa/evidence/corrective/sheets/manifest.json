@@ -30,11 +30,6 @@
     "after": "production/qa/evidence/corrective/flora/final/ko-conifer.jpg"
    },
    {
-    "caption": "ko-forest: the conifer forest from the slope above",
-    "before": "production/qa/evidence/corrective/flora/before/ko-forest.jpg",
-    "after": "production/qa/evidence/corrective/flora/after/ko-forest.jpg"
-   },
-   {
     "caption": "ko-firs: the foothill firs, rebuilt, snow only where the ground has it",
     "before": "production/qa/evidence/corrective/flora/before/ko-firs.jpg",
     "after": "production/qa/evidence/corrective/flora/after/ko-firs.jpg"
@@ -165,7 +160,7 @@
     "after": "production/qa/evidence/corrective/collision/after/log.jpg"
    },
    {
-    "caption": "a stump (Le-Wahi)",
+    "caption": "a stump (Le-Wahi), set into a 30 deg slope: its top is at most 0.21 m over the hill, so no cyan line lies on it; the red wall is gone",
     "before": "production/qa/evidence/corrective/collision/before/stump.jpg",
     "after": "production/qa/evidence/corrective/collision/after/stump.jpg"
    },
