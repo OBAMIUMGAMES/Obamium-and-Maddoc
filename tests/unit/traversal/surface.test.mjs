@@ -488,3 +488,68 @@ test('on the scree at a face\'s foot, walking at the face keeps CLIMB lit for ev
     assert.ok(Math.abs(f.pos.y - 12) < 0.2, `${kind}: on its top (y ${f.pos.y.toFixed(2)})`);
   }
 });
+
+/** A rock of strips across x in [-hx, hx] (a kit part): each [z0, z1, h] its top h m high from z0 to z1. */
+function strips(hx, list) {
+  const p = [], t = [];
+  const quad = (z0, z1, h) => { const b = p.length / 3; p.push(-hx, h, z0, hx, h, z0, hx, h, z1, -hx, h, z1); t.push(b, b + 2, b + 1, b, b + 3, b + 2); };
+  quad(Math.min(...list.map((q) => q[0])), Math.max(...list.map((q) => q[1])), 0);
+  for (const [z0, z1, h] of list) quad(z0, z1, h);
+  return [{ material: 'stone', position: Float32Array.from(p), index: Uint32Array.from(t) }];
+}
+
+test('pulled up over a brink with a hollow behind it, he stays on the top: never set down where the step up past the hollow pushes him back over', () => {
+  // kini_c03 (Kini-Nui; 0.27.0's network check, Tahu): the pull-up set his feet down onto the top a little under the lip,
+  // and there a rock's shoulder a step over the lip's height was two steps over his feet - its wall pushed him back over
+  // the brink and he fell to the foot. Here a rock 5 m high: a brink 0.15 m deep, behind it a hollow 0.25 m under it,
+  // past the hollow a top 0.5 m over the brink. A hollow 0.45 m deep has no room for any of them; 2.85 m deep, it has
+  for (const [hollow, room] of [[0.6, false], [3.0, true]]) {
+    for (const kind of FIGHTERS) {
+      // Arrange: on the flat before the rock's face, facing it
+      const g = groundOf(() => 0, { mat: rock });
+      g.addMound({ x: 0, z: 0, yaw: 0, s: 1, y: 0, g: moundGrid(strips(3, [[-4, -hollow, 5.5], [-hollow, -0.15, 4.75], [-0.15, 0, 5]])) });
+      const { f, tr, world } = bench(kind, g, { x: 0, z: CONFIG[kind].radius + 0.4, facing: NORTH });
+      run(tr, world, 0.2);
+      // Act: CLIMB, the stick held up until he pulls up, then let go (a player stopping on a top) for the rest of 30 s
+      const t = trail();
+      const up = run(tr, world, 30, 1, NORTH, { climb: true }, () => { t.see(tr.mode); return tr.mode === 'mantle'; });
+      const pulled = tr.mode === 'mantle';
+      run(tr, world, 30 - up / 60, 0, NORTH, {}, () => { t.see(tr.mode); return false; });
+      // Assert: pulled up, he stands on the top from then on; not pulled up, he still holds the face, up near its lip
+      const what = `${room ? 'room' : 'no room'} in the hollow, ${kind}: ${t.m.join('>')} at y ${f.pos.y.toFixed(2)}, z ${f.pos.z.toFixed(2)}`;
+      if (pulled) assert.ok(t.m.slice(t.m.indexOf('mantle') + 1).join('>') === 'ground' && f.pos.z < 0 && f.pos.y > 4.7, what);
+      else assert.ok(['climb', 'hang'].includes(tr.mode) && f.pos.y > 0.5, what);
+      if (room) assert.ok(pulled, what);
+    }
+  }
+});
+
+test('pulled up over a slab\'s brink, he is never left on a rock\'s sloping top there to slide off it and back down the slab over the brink', () => {
+  // kini_c02 (Kini-Nui; 0.27.0, Toaku): pulled up onto the top of a small rock at the brink of a slab, its top falling
+  // away 1.5 in 1 behind him, he slid off it onto the slab - and on down the slab (0.85 in 1: ground he stands on, but
+  // steeper than a slide stops on) back over the brink he had climbed. Here a face of 1.6 in 1 to 8 m, a slab of 0.85
+  // in 1 over it, and at its brink a rock 1.6 m wide whose top stands 0.9 m over the brink and falls 1.6 in 1 behind
+  for (const kind of FIGHTERS) {
+    // Arrange: on the flat at the face's foot, facing it
+    const g = groundOf((x, z) => (z <= 4 ? 0 : z <= 9 ? (z - 4) * 1.6 : 8 + (Math.min(z, 13) - 9) * 0.85), { mat: rock });
+    g.addMound({ x: 0, z: 0, yaw: 0, s: 1, y: 0, g: moundGrid(wedge2(0.8, 8.8, 10, 8.9, 8.9 - 1.6 * 1.2)) });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 4.1, facing: 0 });
+    run(tr, world, 0.2);
+    // Act: CLIMB, the stick held up until he pulls up, then let go for the rest of 40 s
+    const t = trail();
+    const up = run(tr, world, 40, 1, 0, { climb: true }, () => { t.see(tr.mode); return tr.mode === 'mantle'; });
+    const pulled = tr.mode === 'mantle';
+    run(tr, world, 40 - up / 60, 0, 0, {}, () => { t.see(tr.mode); return false; });
+    // Assert: pulled up, he stands where he is set down, over the brink; not pulled up, he still holds the face
+    const what = `${kind}: ${t.m.join('>')} at y ${f.pos.y.toFixed(2)}, z ${f.pos.z.toFixed(2)}`;
+    if (pulled) assert.ok(t.m.slice(t.m.indexOf('mantle') + 1).join('>') === 'ground' && f.pos.y > 8, what);
+    else assert.ok(['climb', 'hang'].includes(tr.mode) && f.pos.y > 3, what);
+  }
+});
+
+/** A wedge rock (a kit part): x in [-hx, hx], z in [z0, z1], its top h0 m high at z0 and h1 m at z1. */
+function wedge2(hx, z0, z1, h0, h1) {
+  const p = [[-hx, 0, z0], [hx, 0, z0], [hx, 0, z1], [-hx, 0, z1], [-hx, h0, z0], [hx, h0, z0], [hx, h1, z1], [-hx, h1, z1]];
+  const t = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+  return [{ material: 'stone', position: Float32Array.from(p.flat()), index: Uint32Array.from(t.flat()) }];
+}

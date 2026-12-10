@@ -51,10 +51,13 @@ together: a material drawn as rock that no hand holds fails it, and so does an u
 (up to `lean`, 0.9 rad), turns to stay square to it, moves across it while it goes on that way and a hand holds it
 there, steps off at its foot, and lets go with JUMP. At its **lip** he is pulled up (the mantle) where its top can be
 stood on: standable ground past the brink for his radius plus `topDepth` (1 m), rising no more steeply than
-`slowSlope` or falling no more steeply than `maxClimb`, with headroom (`topClear` 0.85 x his height). A **ledge too
-shallow to stand on** under more of the face is climbed on past. A top at his catch height over a plumb face is
-reached with **Jump To Hang**; a top between a vault's height and the hang's is **pulled up onto** from the ground.
-At a lip, facing out over a plumb drop deeper than his hang, CLIMB **lowers him over it** to climb down.
+`slowSlope` or falling no more steeply than `maxClimb`, with headroom (`topClear` 0.85 x his height). Where he would
+stand, nothing may push him back out over the brink, counted from the lip's height and, on a natural top, from the
+ground under the lip that the pull-up sets his feet on; and that ground may not be steep enough to slide him
+(`slide.enter`). A **ledge too shallow to stand on** under more of the face is climbed on past. A top at his catch
+height over a plumb face is reached with **Jump To Hang**; a top between a vault's height and the hang's is **pulled
+up onto** from the ground. At a lip, facing out over a plumb drop deeper than his hang, CLIMB **lowers him over it**
+to climb down.
 
 ## What is vaulted
 
@@ -132,7 +135,14 @@ field and the mound grids the ground already holds; they run only while a fighte
 - **Lateral climbing on a face uses the shimmy animation.** The retargeted pack has no climbing-sideways clip.
 - **Small rocks' tops are small.** On a rock a few metres across, a fighter who keeps pushing forward after the pull-up
   walks off its far side - and on a steep one, slides. The survey lets go of the stick after the pull-up, as a
-  player stops on a summit.
+  player stops on a summit; since 0.27.0 the in-game check (`tests/integration/traversal/locations.spec.cjs`) does
+  the same.
+- **Held partway up an irregular face.** Under a lip whose top he cannot stand on (too narrow, too steep, or a rock's
+  shoulder pushing him back over), a fighter pushing straight up is held; he stays there until he climbs across the
+  face or lets go with JUMP. Started beside each surveyed spot as well as on it (0.25, 0.5 and 1 m to either side,
+  every fighter: `tools/matanui/climbstarts.mjs`), 1,078 of 1,155 tries top out, 48 are held partway up (14 of them
+  at `kini_c03`) and 29 never light CLIMB; every surveyed spot tops out
+  (`production/qa/evidence/corrective/traversal/climbstarts.txt`).
 - **Some places have no natural climb** (the registry's *Places without a natural climb*, with each reason). The
   *walked* ones (two in Le-Wahi, one in Ga-Wahi) are reached on foot; the *no face* ones have only short or broken
   steep ground. Ta-Wahi's plateau (`ta_c05`) lost its cliff to the corrective pass's rock placing
@@ -147,6 +157,18 @@ field and the mound grids the ground already holds; they run only while a fighte
   before it presses CLIMB. The re-run moved seven climbs to other faces (`ga_c03`, `kini_c03`, `ko_c11`, `po_c03`,
   `po_c05`, `ta_c07`, `ta_c08`) and found `ta_c05`'s. `ta_c07`'s old foot, on basalt steeper than the slide
   threshold, slid every fighter away from the face at his first step.
+- **A pull-up that put him back over the brink** (fixed in 0.27.0). On a natural top the pull-up sets his feet on
+  the ground under the lip, which can lie a little lower than it. The top's test counted the walls round him from the
+  lip's height only. From the ground under it, a rock's shoulder a step over the lip pushed Tahu back out over
+  Kini-Nui's `kini_c03` in game, and he dropped to its foot; offline it showed only 0.1 m beside the surveyed spot,
+  where the game happened to put him. Refusing such tops moved Toaku's pull-up at `kini_c02` onto a small rock whose
+  top slopes too steeply to stand on: he slid off it, down the slab he had climbed and back over its brink. A top is
+  now refused where the walls round his set-down feet push him outward, or where that ground would slide him
+  (`climbing.js topOk`; `tests/unit/traversal/surface.test.mjs`, *pulled up over a brink with a hollow behind it* and
+  *pulled up over a slab's brink*). The survey had recorded `kini_c02` as passing on the old code: it measured only
+  how high he ended, and he ended on the slab under the lip, 1.1 m lower than the top (Toaku) and 2.8 m (Tahu). Both
+  now end on the top, 11.3 m over their start. Started beside the surveyed spots, no start of any climb does worse
+  than before and six do better (`production/qa/evidence/corrective/traversal/climbstarts.txt`).
 - **Ground steeper than the slide threshold before a face.** Walked onto it, a fighter slides (it is too steep to
   stand on) and CLIMB goes out. At `ta_c07`'s old foot, walked at from 3 m back, CLIMB lit and a press climbed the
   face, for each fighter; from 2 m back each slid before it lit. The survey records only faces where walking at them
@@ -180,7 +202,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | id | Region | Purpose | Height | Material | At (x, z) | Toaku | Super Tahu | Dreadnought |
 |---|---|---|---|---|---|---|---|---|
 | `ta_c01` | Ta-Wahi | plateau (north march) | 14.8 m | basalt | 180, 111 | pass: face, 17.1 s | pass: face, 21 s | pass: face, 16.5 s |
-| `ta_c02` | Ta-Wahi | plateau (lake pala) | 12.4 m | basalt | 486, 647 | pass: face, 17.8 s | pass: face, 22.3 s | pass: face, 16.5 s |
+| `ta_c02` | Ta-Wahi | plateau (lake pala) | 13.8 m | basalt | 484, 650 | pass: face, 16.7 s | pass: face, 20.9 s | pass: face, 15.7 s |
 | `ta_c03` | Ta-Wahi | overlook (north march) | 16.3 m | basalt | 183, 174 | pass: face, 17.3 s | pass: face, 21.4 s | pass: face, 16.4 s |
 | `ta_c04` | Ta-Wahi | waterview (tren krom break) | 3.8 m | basalt | 306, 489 | pass: face, 10.1 s | pass: face, 12.4 s | pass: face, 9.6 s |
 | `ta_c05` | Ta-Wahi | plateau (ta beach) | 5.4 m | rock | 966, -54 | pass: hangJump, 2.5 s | pass: face, 4.3 s | pass: hangJump, 2.5 s |
@@ -232,7 +254,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `onu_c03` | Onu-Wahi | waterview (onu beach) | 14.0 m | cave_rock | -761, -1200 | pass: face, 12.7 s | pass: face, 15.7 s | pass: face, 12.1 s |
 | `onu_c04` | Onu-Wahi | overlook (onu beach) | 16.2 m | cave_rock | -474, -951 | pass: face, 16.6 s | pass: face, 20.3 s | pass: face, 16 s |
 | `kini_c01` | Kini-Nui | kini (kini nui) | 8.6 m | mossy_outcrop | -240, 300 | pass: face, 14.5 s | pass: face, 17.9 s | pass: face, 13.9 s |
-| `kini_c02` | Kini-Nui | kini (kini nui) | 4.9 m | mossy_outcrop | -218, 393 | pass: face, 13.6 s | pass: face, 16.6 s | pass: face, 14.6 s |
+| `kini_c02` | Kini-Nui | kini (kini nui) | 4.9 m | mossy_outcrop | -218, 393 | pass: face, 14.2 s | pass: face, 16.1 s | pass: face, 14.6 s |
 | `kini_c03` | Kini-Nui | kini (mount ihu) | 5.9 m | rock | -356, 117 | pass: face, 4.8 s | pass: face, 5.6 s | pass: face, 4.8 s |
 
 ### Places without a natural climb

@@ -21,7 +21,7 @@ import { pointOn, segment, angleDelta, local } from './routes.js';
 import { readSurface, surfaceUAt, surfaceNear, surfaceAt, dropAt, groundAlong, holdable, held, lipLedge, lipExtent, surfaceFace, squareSegment } from './surface.js';
 import { clamp, lerp, smooth, approach } from './kit.js';
 
-const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0];
+const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0], _sl = { x: 0, z: 0 };
 
 // ---------------------------------------------------------------- what CLIMB would do here
 /**
@@ -104,7 +104,9 @@ export function startAirGrab(tr, world) {
 /**
  * Whether he can pull up over ledge L at s: standable ground on its top behind the edge (his radius, and `topDepth`
  * m in), level with it, headroom (`topClear` H) over it, and room for his whole body where the pull-up leaves him - a
- * hand past the edge, where whatever stands within his radius would push him (`endPush`) back over it.
+ * hand past the edge, where whatever stands within his radius would push him (`endPush`) back over it, from his feet
+ * at the lip's height or (a natural top) set down on its ground there; and on a natural top, ground there he stands on
+ * without sliding (`slide.enter`).
  */
 export function topOk(tr, L, s) {
   if (!L || !tr.has.has('TR_Mantle')) return false;
@@ -126,8 +128,24 @@ export function topOk(tr, L, s) {
   }
   const end = (m.wall - rootAt(m, m.duration, _e).z) * tr.s;
   pointOn(L, s, end, _q);
-  g.pushOut(_q.x, _q.z, tr.R, rise ? Math.max(L.y, g.height(_q.x, _q.z, L.y + 0.3 + rise * Math.abs(end))) : L.y, _o);
+  const feet = rise ? g.height(_q.x, _q.z, L.y + 0.3 + rise * Math.abs(end)) : L.y;
+  g.pushOut(_q.x, _q.z, tr.R, rise ? Math.max(L.y, feet) : L.y, _o);
   if (Math.hypot(_o[0] - _q.x, _o[1] - _q.z) > C.endPush) return false;
+  // ... and where a natural top's ground lies under the lip there, the pull-up sets his feet down onto it (stepMantle):
+  // the walls round him counted from there, a rock's shoulder a step over the lip is two steps over his feet - what
+  // pushes him back out over the brink from there leaves him no room either (kini_c03, Tahu, 0.27.0)
+  if (rise && feet < L.y) {
+    g.pushOut(_q.x, _q.z, tr.R, feet, _o);
+    if ((_o[0] - _q.x) * L.nx + (_o[1] - _q.z) * L.nz > C.endPush) return false;
+  }
+  // ... nor on ground there steep enough to slide him at once (moves.js slideWanted): once sliding he slides on down
+  // ground he would have stood on (to `slide.exit`) - off a rock's sloping top onto the slab he came up, and down it
+  // back over the brink (kini_c02, Toaku, 0.27.0)
+  if (rise) {
+    if (!(feet > -Infinity)) return false;
+    const sl = g.slopeUnder(_q.x, _q.z, feet, _sl);
+    if (Math.hypot(sl.x, sl.z) > tr.cfg.slide.enter) return false;
+  }
   pointOn(L, s, -(tr.R + 0.3), _q);
   return !(g.height(_q.x, _q.z, L.y + C.topClear * tr.H) > near + 0.4);
 }

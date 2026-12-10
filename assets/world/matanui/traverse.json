@@ -157,19 +157,19 @@
   {
    "id": "ta_c02",
    "region": "ta",
-   "name": "Ta-Wahi: 12 m of basalt toward lake pala",
+   "name": "Ta-Wahi: 14 m of basalt toward lake pala",
    "purpose": "plateau",
    "toward": "lake_pala",
-   "x": 486.05,
-   "y": 31.61,
-   "z": 647.35,
-   "facing": 0.823,
-   "h": 12.4,
+   "x": 483.75,
+   "y": 31.57,
+   "z": 649.53,
+   "facing": 0.768,
+   "h": 13.8,
    "material": "basalt",
    "top": {
-    "x": 495.41,
-    "y": 49.86,
-    "z": 659.12
+    "x": 492.41,
+    "y": 49.87,
+    "z": 660.09
    },
    "seed": {
     "region": "ta",
@@ -186,22 +186,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.8,
-      "gained": 18.21,
+      "time": 16.7,
+      "gained": 18.04,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 22.3,
-      "gained": 18.17,
+      "time": 20.9,
+      "gained": 18.04,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 16.5,
-      "gained": 17.96,
+      "time": 15.7,
+      "gained": 18.13,
       "stage": "top"
      }
     },
@@ -2975,9 +2975,9 @@
    "h": 4.9,
    "material": "mossy_outcrop",
    "top": {
-    "x": -207.53,
-    "y": 87.22,
-    "z": 395.93
+    "x": -207.15,
+    "y": 88.36,
+    "z": 396.7
    },
    "seed": {
     "region": "kini",
@@ -2994,15 +2994,15 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.6,
-      "gained": 10.17,
+      "time": 14.2,
+      "gained": 11.31,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 16.6,
-      "gained": 8.52,
+      "time": 16.1,
+      "gained": 11.28,
       "stage": "top"
      },
      "dreadnought": {

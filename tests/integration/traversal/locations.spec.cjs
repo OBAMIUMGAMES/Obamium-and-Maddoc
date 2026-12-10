@@ -603,6 +603,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
   if (log) sampleVaults.push(log);
   // on open ground again having pulled up over a lip
   const toTop = 's.mode === "ground" && s.onGround && p.trav.t > 0.3 && s.trail.includes("mantle")';
+  const pulled = 's.trail.includes("mantle")';
   for (const c of sampleClimbs) {
     const name = `network-climb-${c.id}`;
     if (!want(name)) continue;
@@ -611,14 +612,18 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     const s0 = await tv.state();
     // walked at the face as a player would (a big body stands back by his radius) until CLIMB lights
     const walk = await tv.run({ frames: 240, stick: 1, aim: s0.facing, until: 's.avail.climb' });
-    const up = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { climb: true } });
+    const up = await tv.run({ frames: 120, stick: 1, aim: s0.facing, press: { climb: true }, until: pulled });
     await shot(name, 'climbing');
-    const top = await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: toTop });
+    // the stick held up the face; let go once he is pulled up over its lip, as a player stops on a summit and as the
+    // survey does (traversecheck.mjs checkClimb: held on, a small rock's top is walked off its far side)
+    const pull = up.stopped ? up : await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: pulled });
+    const top = await tv.run({ frames: 600, aim: s0.facing, until: toTop });
     await shot(name, 'top');
     const gained = top.state.pos.y - s0.pos.y, held = top.state.trail.includes('climb') || top.state.trail.includes('hangJump');
+    const frames = up.frames + (pull === up ? 0 : pull.frames) + top.frames;
     report(name, `${c.name} (${c.purpose}, ${f2(c.h)} m of the island's own ground): CLIMB lit walking at it; up it and over its lip onto the top`,
-      ok && walk.stopped && held && top.stopped && gained >= Math.min(3, c.h * 0.6) && !up.weaponOut && !top.weaponOut,
-      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${trailOf(top)}; ${f2(gained)} m up at y ${f2(top.state.pos.y)} (the survey's top ${f2(c.top && c.top.y)}) after ${f2((up.frames + top.frames) / 60)} s`);
+      ok && walk.stopped && held && pull.stopped && top.stopped && gained >= Math.min(3, c.h * 0.6) && !up.weaponOut && !pull.weaponOut && !top.weaponOut,
+      `CLIMB ${walk.stopped ? 'lit' : 'never lit'}; ${trailOf(top)}; ${f2(gained)} m up at y ${f2(top.state.pos.y)} (the survey's top ${f2(c.top && c.top.y)}) after ${f2(frames / 60)} s`);
   }
   for (const v of sampleVaults) {
     const name = `network-vault-${v.id}`;

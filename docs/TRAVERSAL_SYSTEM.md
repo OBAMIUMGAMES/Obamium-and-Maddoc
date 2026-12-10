@@ -624,8 +624,11 @@ ground too steep to walk up as its region's rock (`matanui.terrain.look.rockOf`)
   turns, across it while it goes on that way and a hand holds it there; off at its foot; JUMP lets go. Put on it, he
   is set where the climb then holds him (the lean found first, the surface read again for a body leaning so).
 - **At its lip:** pulled up where its top can be stood on (`topOk`: standable ground for his radius plus `topDepth`,
-  a natural top may still rise as steeply as `slowSlope` or fall as `maxClimb`); a ledge too shallow to stand on,
-  under more of the face, is climbed on past; else held at the lip.
+  a natural top may still rise as steeply as `slowSlope` or fall as `maxClimb`), and only where he stays on it: the
+  pull-up sets his feet on the ground under the lip, and nothing round him there may push him back out over the
+  brink (`endPush`), nor that ground be steep enough to slide him (`slide.enter`); a ledge too shallow to stand on,
+  under more of the face, is climbed on past; else held at the lip. To try every surveyed climb from beside its spot
+  as well, `node tools/matanui/climbstarts.mjs`.
 - **From the ground or the air:** Jump To Hang to a lip at his catch height over a plumb face; a pull-up onto a top
   between a vault's height and the hang's; CLIMB in the air holds a face he falls past, or catches a lip his hands
   pass. At a lip, facing out over a plumb drop deeper than his hang, CLIMB lowers him over it.
