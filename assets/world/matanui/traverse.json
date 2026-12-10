@@ -2,7 +2,7 @@
  "version": 1,
  "about": "The island's own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game's traversal controller on the island's ground; the places with no natural climb, and why. Used by the developer's tools only (teleports, route tour, the map's developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md",
  "generator": "tools/matanui/traversecheck.mjs",
- "island": "b37c716a624c571e",
+ "island": "169444f38354ecda",
  "fighters": {
   "toaku": {
    "height": 3.6,
@@ -36,7 +36,7 @@
   },
   "ga": {
    "climbs": 4,
-   "vaults": 4
+   "vaults": 3
   },
   "po": {
    "climbs": 13,
@@ -48,7 +48,7 @@
   },
   "ko": {
    "climbs": 18,
-   "vaults": 6
+   "vaults": 5
   },
   "onu": {
    "climbs": 4,
@@ -3345,7 +3345,7 @@
      },
      "dreadnought": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      }
     },
@@ -3507,9 +3507,9 @@
   {
    "id": "ga_v02",
    "name": "Ga-Wahi: a rock to vault",
-   "x": 672.96,
-   "z": -860.81,
-   "facing": 0,
+   "x": 669.11,
+   "z": -856.96,
+   "facing": 1.571,
    "cx": 672.96,
    "cz": -856.96,
    "r": 1.3009748069428542,
@@ -3518,8 +3518,8 @@
    "model": "boulder_namaqua_d",
    "prop": 2474,
    "y": 0.2,
-   "h": 0.87,
-   "depth": 1.78,
+   "h": 0.86,
+   "depth": 1.25,
    "validation": {
     "status": "pass",
     "fighters": {
@@ -3544,44 +3544,6 @@
   },
   {
    "id": "ga_v03",
-   "name": "Ga-Wahi: a stump to vault",
-   "x": 476.48,
-   "z": -94.34,
-   "facing": 0,
-   "cx": 476.48,
-   "cz": -91.03999999999996,
-   "r": 0.7530415256542292,
-   "region": "ga",
-   "kind": "stump",
-   "model": "charred_stump",
-   "prop": 15125,
-   "y": 65.41,
-   "h": 1.53,
-   "depth": 0.93,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ga_v04",
    "name": "Ga-Wahi: a rock to vault",
    "x": 68,
    "z": -707.78,
@@ -3715,7 +3677,7 @@
     "fighters": {
      "toaku": {
       "ok": true,
-      "kind": "leap",
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {
@@ -3887,44 +3849,6 @@
   {
    "id": "le_v02",
    "name": "Le-Wahi: a rock to vault",
-   "x": -290.08,
-   "z": 1692.04,
-   "facing": 0,
-   "cx": -290.0799999999999,
-   "cz": 1696.3200000000002,
-   "r": 1.728003488092154,
-   "region": "le",
-   "kind": "rock",
-   "model": "moss_rock_e",
-   "prop": 73793,
-   "y": 10.42,
-   "h": 0.88,
-   "depth": 1.99,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "le_v03",
-   "name": "Le-Wahi: a rock to vault",
    "x": 20.24,
    "z": 2206.91,
    "facing": 3.142,
@@ -3961,7 +3885,7 @@
    }
   },
   {
-   "id": "le_v04",
+   "id": "le_v03",
    "name": "Le-Wahi: a rock to vault",
    "x": 298.8,
    "z": 1060.88,
@@ -3991,7 +3915,7 @@
      },
      "dreadnought": {
       "ok": true,
-      "kind": "vault",
+      "kind": "leap",
       "stage": "over"
      }
     },
@@ -3999,7 +3923,7 @@
    }
   },
   {
-   "id": "le_v05",
+   "id": "le_v04",
    "name": "Le-Wahi: a rock to vault",
    "x": -1144.63,
    "z": 275.68,
@@ -4037,7 +3961,7 @@
    }
   },
   {
-   "id": "le_v06",
+   "id": "le_v05",
    "name": "Le-Wahi: a rock to vault",
    "x": 151.35,
    "z": 1299.36,
@@ -4075,83 +3999,45 @@
    }
   },
   {
+   "id": "le_v06",
+   "name": "Le-Wahi: a rock to vault",
+   "x": -528.54,
+   "z": 432.4,
+   "facing": 1.571,
+   "cx": -524.8,
+   "cz": 432.4000000000001,
+   "r": 1.1895106130886313,
+   "region": "le",
+   "kind": "rock",
+   "model": "moss_rock_l",
+   "prop": 26481,
+   "y": 70.24,
+   "h": 0.71,
+   "depth": 1.04,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
    "id": "ko_v01",
-   "name": "Ko-Wahi: a rock to vault",
-   "x": -613.42,
-   "z": -365.42,
-   "facing": 0.785,
-   "cx": -610.48,
-   "cz": -362.48,
-   "r": 1.602056206886143,
-   "region": "ko",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 9054,
-   "y": 257.52,
-   "h": 1.13,
-   "depth": 1.79,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ko_v02",
-   "name": "Ko-Wahi: a rock to vault",
-   "x": -682.96,
-   "z": -291.08,
-   "facing": 3.142,
-   "cx": -682.96,
-   "cz": -294.8000000000002,
-   "r": 1.1744495113781677,
-   "region": "ko",
-   "kind": "rock",
-   "model": "ice_a",
-   "prop": 10764,
-   "y": 242.61,
-   "h": 1.34,
-   "depth": 1.46,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "ko_v03",
    "name": "Ko-Wahi: a rock to vault",
    "x": -462.15,
    "z": 73.2,
@@ -4189,7 +4075,7 @@
    }
   },
   {
-   "id": "ko_v04",
+   "id": "ko_v02",
    "name": "Ko-Wahi: a rock to vault",
    "x": -384.87,
    "z": -302.97,
@@ -4227,7 +4113,7 @@
    }
   },
   {
-   "id": "ko_v05",
+   "id": "ko_v03",
    "name": "Ko-Wahi: a rock to vault",
    "x": -879.28,
    "z": 106.52,
@@ -4265,7 +4151,7 @@
    }
   },
   {
-   "id": "ko_v06",
+   "id": "ko_v04",
    "name": "Ko-Wahi: a rock to vault",
    "x": -714.2,
    "z": -47.4,
@@ -4286,6 +4172,44 @@
      "toaku": {
       "ok": true,
       "kind": "vault",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "ko_v05",
+   "name": "Ko-Wahi: a rock to vault",
+   "x": 34.37,
+   "z": 117.92,
+   "facing": 4.712,
+   "cx": 30.160000000000082,
+   "cz": 117.92000000000007,
+   "r": 1.6619220912842194,
+   "region": "ko",
+   "kind": "rock",
+   "model": "basalt_moon_a",
+   "prop": 18151,
+   "y": 180.92,
+   "h": 0.92,
+   "depth": 1.07,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "leap",
       "stage": "over"
      },
      "tahu": {
@@ -4381,82 +4305,6 @@
   {
    "id": "onu_v03",
    "name": "Onu-Wahi: a rock to vault",
-   "x": -656.5,
-   "z": -629.5,
-   "facing": 2.356,
-   "cx": -653.68,
-   "cz": -632.3199999999999,
-   "r": 1.4357027407083491,
-   "region": "onu",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 3422,
-   "y": 52.48,
-   "h": 1.06,
-   "depth": 1.77,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "onu_v04",
-   "name": "Onu-Wahi: a rock to vault",
-   "x": -385.18,
-   "z": -802.78,
-   "facing": 0.785,
-   "cx": -382.31999999999994,
-   "cz": -799.9200000000001,
-   "r": 1.5007975752996598,
-   "region": "onu",
-   "kind": "rock",
-   "model": "boulder_namaqua_c",
-   "prop": 2563,
-   "y": 67.06,
-   "h": 0.92,
-   "depth": 1.72,
-   "validation": {
-    "status": "pass",
-    "fighters": {
-     "toaku": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     },
-     "tahu": {
-      "ok": true,
-      "kind": "vault",
-      "stage": "over"
-     },
-     "dreadnought": {
-      "ok": true,
-      "kind": "leap",
-      "stage": "over"
-     }
-    },
-    "by": "tools/matanui/traversecheck.mjs"
-   }
-  },
-  {
-   "id": "onu_v05",
-   "name": "Onu-Wahi: a rock to vault",
    "x": -577.87,
    "z": -1244.96,
    "facing": 1.571,
@@ -4493,7 +4341,7 @@
    }
   },
   {
-   "id": "onu_v06",
+   "id": "onu_v04",
    "name": "Onu-Wahi: a rock to vault",
    "x": -660.16,
    "z": -1219.27,
@@ -4514,6 +4362,82 @@
      "toaku": {
       "ok": true,
       "kind": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "onu_v05",
+   "name": "Onu-Wahi: a rock to vault",
+   "x": -759.27,
+   "z": -686.8,
+   "facing": 4.712,
+   "cx": -763.28,
+   "cz": -686.8,
+   "r": 1.4574010189054527,
+   "region": "onu",
+   "kind": "rock",
+   "model": "boulder_namaqua_c",
+   "prop": 3401,
+   "y": 38.07,
+   "h": 0.89,
+   "depth": 1.64,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     },
+     "tahu": {
+      "ok": true,
+      "kind": "vault",
+      "stage": "over"
+     },
+     "dreadnought": {
+      "ok": true,
+      "kind": "leap",
+      "stage": "over"
+     }
+    },
+    "by": "tools/matanui/traversecheck.mjs"
+   }
+  },
+  {
+   "id": "onu_v06",
+   "name": "Onu-Wahi: a rock to vault",
+   "x": -786.35,
+   "z": -648.61,
+   "facing": 2.356,
+   "cx": -783.6,
+   "cz": -651.3599999999999,
+   "r": 1.3416768685209006,
+   "region": "onu",
+   "kind": "rock",
+   "model": "boulder_namaqua_c",
+   "prop": 3383,
+   "y": 34.98,
+   "h": 1.07,
+   "depth": 1.61,
+   "validation": {
+    "status": "pass",
+    "fighters": {
+     "toaku": {
+      "ok": true,
+      "kind": "vault",
       "stage": "over"
      },
      "tahu": {

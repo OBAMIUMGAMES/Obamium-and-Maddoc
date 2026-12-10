@@ -1481,7 +1481,10 @@ PHOTO = {
     'jungle_floor':  dict(src='polyhaven:forrest_ground_01', m=2.0, h=(0.05, 0.45, 0.98), chroma=0.8),
     'mud':           dict(src='polyhaven:mud_forest', m=2.35, h=(0.11, 0.23, 0.69)),
     'basalt':        dict(src='polyhaven:dark_rock_02', m=3.0, h=(0.02, 0.56, 0.81), even=0.6, chroma=0.6),
-    'ash':           dict(src='polyhaven:burned_ground_01', m=1.5, h=(0.09, 0.41, 0.68)),
+    # (ash is evened harder than the sands, over 0.1 m: burned_ground_01 keeps a light band across its repeat, and
+    # repeated every 1.5 m up Ta-Wahi's slopes it drew stripes, a herringbone where the game turns its readings.
+    # Its scan is 1 m across; it is laid at 1.5 m)
+    'ash':           dict(src='polyhaven:burned_ground_01', m=1.5, h=(0.09, 0.41, 0.68), even=0.97, even_m=0.1),
     'lava_crust':    dict(src='polyhaven:rock_face_04', m=3.0, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
     # (the snow's own scan, not the drawn wind-cut layers: from a few metres their lips drew contour lines over the
     # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened.
@@ -1507,7 +1510,9 @@ PHOTO = {
     'desert_gravel': dict(src='polyhaven:sandy_gravel_02', m=2.53, h=(0.12, 0.38, 0.78)),
     # (Onu-Wahi's dark rock: lichen_rock graded dark; dark_rock's regular fissures drew a grid of lines over its slopes)
     'cave_rock':     dict(src='polyhaven:lichen_rock', m=2.4, h=(0.11, 0.53, 0.82), even=0.6, light=0.8, chroma=0.5),
-    'sediment':      dict(src='polyhaven:rocks_ground_02', m=2.0, h=(0.12, 0.42, 0.85)),
+    # (Onu-Wahi's sediment: a fine gravel at its true 3 m; rocks_ground_02's pale stones, one set every 2 m, drew a
+    # lattice of dots over its slopes)
+    'sediment':      dict(src='polyhaven:gravel_ground_01', m=3.0, h=(0.12, 0.40, 0.78)),
     'mossy_outcrop': dict(src='polyhaven:mossy_rock', m=3.0, h=(0.11, 0.55, 0.84), even=0.6),
     # the terrain overhaul's grounds (02_surface.py MATERIALS 32-34)
     'scree':         dict(src='polyhaven:rock_ground_02', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.35),

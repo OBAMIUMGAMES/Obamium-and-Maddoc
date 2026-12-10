@@ -60,6 +60,8 @@ const AROUND = 70;
 const SEARCH = 40, STEP = 2;
 /** Obstacles worth a vault: their top this high over the ground round them (m) - every fighter goes over them. */
 const VAULT_H = [0.75, 1.6];
+/** How long (s) a fighter walks on at an obstacle after VAULT lights before the survey presses it: a player's moment to see the button. */
+const VAULT_REACT = 0.3;
 /** Vaults kept per region, at least this far apart (m). */
 const VAULTS_PER = 6, VAULT_APART = 40;
 
@@ -354,6 +356,11 @@ export function checkVault(env, v, kind) {
   const fx = Math.sin(v.facing), fz = Math.cos(v.facing);
   const lit = step(tr, world, 3, { mag: 1, yaw: v.facing }, () => tr.avail.vault);
   if (!lit.stopped) { res.stage = `VAULT never lit (${tr.dbg.vault ? tr.dbg.vault.reason || 'ok' : 'nothing ahead'})`; return res; }
+  // a player presses a moment after the button lights, still walking at it: an obstacle that lights it from one spot
+  // only, and puts it out a step further on, is none of the survey's (ko_v01 on Mount Ihu's new ground: 1.79 m deep
+  // for Super Tahu's 1.8 m from where it stood him, deeper from the dip before it, which he walked into in 5 frames)
+  step(tr, world, VAULT_REACT, { mag: 1, yaw: v.facing });
+  if (!tr.avail.vault) { res.stage = `VAULT lit only in passing (${tr.dbg.vault ? tr.dbg.vault.reason || 'ok' : 'nothing ahead'})`; return res; }
   const past = () => (f.pos.x - v.cx) * fx + (f.pos.z - v.cz) * fz;
   const over = step(tr, world, 5, { mag: 1, yaw: v.facing, press: { vault: true } }, () => tr.dbg.trail.includes('vault') && tr.mode === 'ground' && f.onGround && past() > v.r * 0.5);
   res.kind = tr.dbg.plan;

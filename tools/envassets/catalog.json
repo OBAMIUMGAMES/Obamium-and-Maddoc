@@ -312,8 +312,8 @@
       },
       {
         "id": "gravel_ground_01",
-        "region": "ta",
-        "use": "volcanic gravel"
+        "region": "onu",
+        "use": "cave sediments (the terrain overhaul: a fine, even gravel, 3 m across)"
       },
       {
         "id": "sand_03",
@@ -494,7 +494,7 @@
       {
         "id": "rocks_ground_02",
         "region": "onu",
-        "use": "cave sediments",
+        "use": "cave sediments, until the terrain overhaul (0.28.1): its pale stones, repeated every 2 m, drew a lattice of dots; gravel_ground_01 took its place",
         "note": "replaces rocky_terrain_02 (a mossy lawn, not a sediment)"
       },
       {
