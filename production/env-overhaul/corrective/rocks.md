@@ -263,6 +263,10 @@ The climbing and vault survey was re-run on this island (`tools/matanui/traverse
 - **ta_c05** (Ta-Wahi's plateau) was climbed by a 3.5 m face of a cliff, `cliff_coast_f` at (958, -54). The old seat
   had sunk that cliff 5 m below the ground at its axis. It does not meet the new cliff rules there, so it is no longer
   placed. Its plateau is walked: no ground within 40 m is too steep to walk up.
+- **Later in the pass**, the steep-scree fix (`design/mata-nui/env-overhaul/ROUTES.md`, *Limitations*): a face starts
+  under a fighter's feet where scree rises a step within the near end of his reach, and the survey walks at each face
+  before it presses CLIMB. `ta_c05` is climbed again, by a 5 m rock face at (966, -54); 55 climbs pass, 6 places have
+  none, and the 36 vaults are unchanged.
 - **The ledge regression** (`tests/unit/traversal/network.test.mjs`, a ledge at the climber's middle is no lip) had its
   fixture on the basalt hump where ta_r08 stood. That rock sank, so the fixture moved to a boulder of Ta-Wahi at
   (-13, 255) whose face has a ledge 1.1 m up.

@@ -91,7 +91,7 @@ export function holdable(g, x, z, noClimb) {
 
 /**
  * The surface before a body at (x, z) with its feet at y, facing `facing`, read up from its foot (where the ground
- * first rises `stepUp` over the feet, `near` to `far` m ahead) in bands of `band` m of rise, each steep (risen
+ * first rises `stepUp` over the feet, `near` to `far` m ahead; at `near` if it already has there) in bands of `band` m of rise, each steep (risen
  * within band / min m of the last; the first anywhere within `far`: a walkable apron before the face) - until one is
  * not (the top flattens: its lip) or `scan` m over the feet are reached (a tall surface: its lip, if any, beyond).
  * @param {{near:number, far:number, stepUp:number, min:number, rise:number, band:number, scan:number}} o
@@ -102,7 +102,10 @@ export function holdable(g, x, z, noClimb) {
 export function readSurface(g, x, z, y, facing, o) {
   const fx = Math.sin(facing), fz = Math.cos(facing), band = o.band;
   const y0 = y + o.stepUp;
-  const u0 = surfaceAt(g, x, z, fx, fz, y0, o.near, o.far);
+  let u0 = surfaceAt(g, x, z, fx, fz, y0, o.near, o.far);
+  // the ground already a step over his feet at the near end of his reach: he stands on the face's foot (steep scree
+  // rises a step within 0.3 of a big body's radius) - the face starts there, as upright as the band loop finds it
+  if (u0 === -Infinity) u0 = o.near;
   if (!(u0 >= o.near)) return null;
   const bands = [u0], run = band / o.min + 0.02;
   let u = u0, h = y0;

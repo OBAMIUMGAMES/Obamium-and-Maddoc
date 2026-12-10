@@ -263,10 +263,13 @@ export function checkClimb(env, c, kind) {
   const res = { ok: false, stage: 'foot', how: '', time: 0, top: null, gained: 0 };
   const { f, tr, world } = benchAt(kind, env, { x: c.x, z: c.z, facing: c.facing });
   step(tr, world, 0.25);
-  // a bigger body is stood further back where a smaller one's foot is (its radius): walked up to the face first, as
-  // a player would - until CLIMB lights, or he goes no further
-  if (!tr.avail.climb) step(tr, world, 3, { my: 1, mag: 1, yaw: c.facing }, () => tr.avail.climb);
-  if (!tr.avail.climb) { res.stage = 'CLIMB not lit at its foot'; return res; }
+  // walked at the face as a player does - the stick up for a quarter second, and on until CLIMB lights (a bigger body
+  // is stood further back where a smaller one's foot is, by his radius). Not pressed where he was put: CLIMB lit
+  // there and out at his first step up the scree is a face no player climbs (po_c10, Dreadnought, 0.27.0)
+  const walk = { my: 1, mag: 1, yaw: c.facing };
+  step(tr, world, 0.25, walk);
+  if (!tr.avail.climb) step(tr, world, 3, walk, () => tr.avail.climb);
+  if (!tr.avail.climb) { res.stage = 'CLIMB not lit walking at its foot'; return res; }
   const y0 = f.pos.y, seen = [], T = 120, stick = { my: 1, mag: 1, yaw: c.facing, press: { climb: true } };
   let mark = f.pos.y, since = 0, stalled = false;
   const up = step(tr, world, T, stick, () => {

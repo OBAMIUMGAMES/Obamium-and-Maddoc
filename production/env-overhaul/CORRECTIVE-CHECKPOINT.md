@@ -53,7 +53,7 @@ versionCode 35**.
 | 1 | Remove placeholder climb modules and vault cubes | done | f125f1d (with stage 4): the box modules and vault boxes stay only behind `testCourses` |
 | 2 | Shaped, standable collision (mounds) | done | 144a8c8; a body at a rock's edge no longer slides off it (`moundEdge`, with stage 3); collision view before/after in `production/qa/evidence/corrective/collision/` |
 | 3 | Surface climbing | done | 262ca94; `src/js/traversal/surface.js`, `climbing.js`; `tests/unit/traversal/surface.test.mjs` |
-| 4 | Systemic vaulting | done | f125f1d; the seeded survey: 54 climbs, 36 vaults, 7 places without a climb (`design/mata-nui/env-overhaul/ROUTES.md`); 00bc90f made the vault survey stable |
+| 4 | Systemic vaulting | done | f125f1d; the seeded survey: 54 climbs, 36 vaults, 7 places without a climb (`design/mata-nui/env-overhaul/ROUTES.md`); 00bc90f made the vault survey stable; after stage 9's steep-scree fix: 55 climbs, 36 vaults, 6 places |
 | 5 | Rock integration (caps, formations) | done | fd6113e; with stage 9's first commit: the spires' rebuilt models, and the inside-out tubes (basalt columns, charred trees, logs and stumps, bamboo) wound to be seen from outside; `production/env-overhaul/corrective/rocks.md` |
 | 6 | Ko-Wahi conifers | done | 3d3000e, 00bc90f (Ko-Koro's spruces, conifer tops); `production/env-overhaul/corrective/flora.md` |
 | 7 | Le-Wahi rainforest, camera-aware foliage | done | 3d3000e; `production/env-overhaul/corrective/flora.md` |

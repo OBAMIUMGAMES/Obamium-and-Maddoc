@@ -464,3 +464,27 @@ test('put on a sloping face, he is set where climbing it holds him: no jump acro
     }
   }
 });
+
+test('on the scree at a face\'s foot, walking at the face keeps CLIMB lit for every fighter, however near it rises, and CLIMB takes him up it', () => {
+  // po_c10 (Po-Wahi; 0.27.0's network check, Dreadnought): put on the steep scree at the face's foot, CLIMB was lit; a
+  // step at the face took him 0.11 m up it, and from there the ground rose a step within the near end of his reach (0.3
+  // of his radius of 1.35 m) - no surface was read, and CLIMB went out for good, however long he walked at it
+  for (const kind of FIGHTERS) {
+    // Arrange: a face of 1.6 in 1 from z = 4 to a flat top 12 m up; he stands on it 0.1 m past its foot, facing it
+    const g = groundOf((x, z) => (z <= 4 ? 0 : Math.min(12, (z - 4) * 1.6)), { mat: rock });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 4.1, facing: 0 });
+    run(tr, world, 0.2);
+    const litThere = tr.avail.climb;
+    // Act: walked at the face for a second, CLIMB read as the HUD shows it every frame; then CLIMB, the stick held up
+    let out = 0;
+    run(tr, world, 1, 1, 0, {}, () => { if (!tr.avail.climb) out++; return false; });
+    const at = f.pos.z;
+    const t = trail();
+    run(tr, world, 40, 1, 0, { climb: true }, () => { t.see(tr.mode); return t.m.length > 1 && tr.mode === 'ground'; });
+    // Assert
+    assert.equal(litThere, true, `${kind}: CLIMB lit standing on the scree at its foot`);
+    assert.equal(out, 0, `${kind}: CLIMB out for ${out} frames of a second walking at the face (at z ${at.toFixed(3)})`);
+    assert.ok(t.m.includes('climb') && t.m.includes('mantle') && t.m[t.m.length - 1] === 'ground', `${kind}: ${t.m.join('>')}`);
+    assert.ok(Math.abs(f.pos.y - 12) < 0.2, `${kind}: on its top (y ${f.pos.y.toFixed(2)})`);
+  }
+});
