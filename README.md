@@ -7,7 +7,7 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.27.0**, Android versionCode **35** |
+| Version | **0.28.0**, Android versionCode **36** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
 | Reference APK | `builds/toaku-desert-brawl.apk`, 35,248,837 bytes, sha256 `7fde686fedcff49986279a678f6324140a4ec821c3753c1d88f70122366e509b` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
@@ -285,6 +285,7 @@ builds/toaku-desert-brawl.apk.idsig`.
   `design/weapons.md`, `design/greatsword-moveset.md`, `design/selection-cinematics.md`, `design/bohrok-import.md`.
 - `design/mata-nui/`: `MATA_NUI_WORLD_BIBLE.md`, `MATA_NUI_DEVELOPMENT_REPORT.md`, `MATA_NUI_POST_ALPHA_FIXES.md`,
   `MATA_NUI_ENVIRONMENT_OVERHAUL.md`, `MATA_NUI_CORRECTIVE_PASS.md` (the 0.27.0 report, with its known limitations),
+  `MATA_NUI_TERRAIN_OVERHAUL.md` (the 0.28.0 report: terrain, rock placement, ground textures, detail distances),
   `MATA_NUI_REMAINING_WORK.md`, `MATA_NUI_EXTERNAL_ASSETS.md`, `env-overhaul/ROUTES.md`.
 - `docs/TRAVERSAL_SYSTEM.md`.
 

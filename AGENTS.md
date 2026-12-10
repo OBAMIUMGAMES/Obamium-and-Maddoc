@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.27.0** (versionCode 35); the APK that matches this tree is
+fullscreen WebView. Current version **0.28.0** (versionCode 36); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their

@@ -116,7 +116,9 @@ written contract is `tools/matanui/kits/README.md` ("Architecture kits").
 
 - Baked occlusion goes into the rgb: darker at the foot and in hollows. The existing kits do this.
 - The ground textures tile every **6 m** at **512 px** a tile, which is **85.3 px/m** (`05_textures.py`) [M]. That
-  is the finest texture detail any building surface shows.
+  is the finest texture detail any building surface shows. Since 0.28.0 each photographed ground texture repeats at
+  its scan's own size (1.3-6 m, island.json `tile`), and a kit's stone, fibre or earth is read at that size
+  (`structures.stoneScale` 1): **85-390 px/m**, most 170-260 px/m (`MATA_NUI_TERRAIN_OVERHAUL.md`).
 - Concept art therefore becomes geometry plus vertex colour:
   - Colour changes need vertices.
   - Patterns finer than about 0.5 m come only from the shared ground texture.

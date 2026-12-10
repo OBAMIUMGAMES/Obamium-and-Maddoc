@@ -91,11 +91,11 @@ Piece scales that differ from 1 in the villages today [M]. Every other piece is 
 | Grid span | x -1,536 … 1,536, z -2,352 … 2,352, i.e. **3,072 × 4,704 m** [M] |
 | Sample position | `x = -1,536 + 3·i`, `z = -2,352 + 3·k` [M] |
 | Height encoding | int16 rows, delta-coded; height = -40 + q × 0.02 m, so the resolution is **2 cm**; max 642.41 [M] (`island.json height`; `heightfield.js decodeHeights`) |
-| Between samples | bilinear (`heightfield.js Heightfield.height`) [M] |
+| Between samples | bilinear (`heightfield.js Heightfield.height`) [M]. Since 0.28.0: the two flat triangles the terrain tiles draw across each cell, the diagonal alternating with the cell's parity (`heightfield.js cellTriangle`; `design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md`) |
 | Render tiles | 32 × 32 cells = **96 × 96 m** [M] (`world.py`: "tiles of 32 × 32 cells") |
 | Fluid grids | `fluid.bin` (kind per sample: 0 none, 1 water, 2 lava) and `fluidh.bin` (surface level, same encoding) on the same 3 m grid [M] |
-| Ground material grid | `mat.bin`: one of 32 materials per sample [M]. Climbing is barred on 9 `lava_crust`, 16 `paving` and 17 `sand_wet` |
-| Ground texture density | 512 px per 6 m tile, which is **85.3 px/m** (`05_textures.py` SIZE 512, TILE_M 6.0) [M] |
+| Ground material grid | `mat.bin`: one of 32 materials per sample [M] (35 since 0.28.0: `scree`, `alpine_soil`, `sand_dark`). Climbing is barred on 9 `lava_crust`, 16 `paving` and 17 `sand_wet` |
+| Ground texture density | 512 px per 6 m tile, which is **85.3 px/m** (`05_textures.py` SIZE 512, TILE_M 6.0) [M]. Since 0.28.0 each photographed material repeats at its scan's own size, 1.3-6 m (island.json `tile`): **85-390 px/m**, most 170-260 px/m (`MATA_NUI_TERRAIN_OVERHAUL.md`, "Ground textures") |
 | Region grid | 24 m cells, 129 × 197 [M] (`island.json regions`) |
 | Map chart | 2 m per pixel, 1536 × 2352 px [M] (`island.json chart`) |
 | Terrain height range | **-40 … 642.4 m** [M] |
