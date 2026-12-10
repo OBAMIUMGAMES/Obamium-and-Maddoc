@@ -274,11 +274,13 @@ In addition:
 
 ### Scale: 1 unit = 1 m
 
-Each material repeats at its scan's own measured size (Poly Haven lists each scan's real dimensions). That figure is
-exported as `tile` in `island.json`, and the shader reads each material in repeats of it (`uMatK.y`):
+Each material repeats at a size set from its scan's own measured size (Poly Haven lists each scan's real dimensions;
+the table below gives both, checked against Poly Haven's API). That figure is exported as `tile` in `island.json`, and
+the shader reads each material in repeats of it (`uMatK.y`):
 - ground covers (sand, soil, grass, gravel, snow) repeat at their true size, 1.3-3 m;
-- rock faces repeat at 1.2-2 times their scan's size. A face has no scale of its own, and its larger features would
-  otherwise repeat every 2 m;
+- rock faces repeat at 1.2-1.5 times their scan's size, and the canyon's strata at 2.7 times. A face has no scale of
+  its own, and its larger features would otherwise repeat every 2 m;
+- ash is the one ground cover not at its true size: its scan is 1 m across and is laid at 1.5 m, to repeat less often;
 - the dunes and the ice keep 6 m cells.
 
 Toaku's height (3.6 m) spans 1.8 repeats of grass (2 m), Dreadnought's (5.2 m) 2.6.
@@ -297,47 +299,65 @@ The GPU memory of the ground's array grows from 42.7 MB to 48.0 MB with its mips
 
 ### Every ground's texture
 
-| Ground | Texture | Source (CC0) | Metres a repeat |
-|---|---|---|---|
-| `sand_beach` | `sand_03` | Poly Haven (https://polyhaven.com/a/sand_03) | 2 |
-| `sand_dune` | `sand_03` | Poly Haven (https://polyhaven.com/a/sand_03) | 6 |
-| `sandstone` | `sandstone_cracks` | Poly Haven (https://polyhaven.com/a/sandstone_cracks) | 2 |
-| `earth_dry` | `dirt_floor` | Poly Haven (https://polyhaven.com/a/dirt_floor) | 2.07 |
-| `grass` | `leafy_grass` | Poly Haven (https://polyhaven.com/a/leafy_grass) | 2 |
-| `jungle_floor` | `forrest_ground_01` | Poly Haven (https://polyhaven.com/a/forrest_ground_01) | 2 |
-| `mud` | `mud_forest` | Poly Haven (https://polyhaven.com/a/mud_forest) | 2.35 |
-| `basalt` | `dark_rock_02` | Poly Haven (https://polyhaven.com/a/dark_rock_02) | 3 |
-| `ash` | `burned_ground_01` | Poly Haven (https://polyhaven.com/a/burned_ground_01) | 1.5 |
-| `lava_crust` | `rock_face_04` | Poly Haven (https://polyhaven.com/a/rock_face_04) | 3 |
-| `snow` | `Snow006` | ambientCG (https://ambientcg.com/view?id=Snow006) | 3 |
-| `ice` | `Ice004` | ambientCG (https://ambientcg.com/view?id=Ice004) | 6 |
-| `rock_alpine` | `seaside_rock` | Poly Haven (https://polyhaven.com/a/seaside_rock) | 3 |
-| `rock_brown` | `rock_face_03` | Poly Haven (https://polyhaven.com/a/rock_face_03) | 3.2 |
-| `cliff_tan` | `rock_boulder_dry` | Poly Haven (https://polyhaven.com/a/rock_boulder_dry) | 2.7 |
-| `gravel` | `rocky_trail` | Poly Haven (https://polyhaven.com/a/rocky_trail) | 2 |
-| `sand_wet` | `damp_beach_sand_02` | Poly Haven (https://polyhaven.com/a/damp_beach_sand_02) | 1.87 |
-| `shore_rocks` | `coast_sand_rocks_02` | Poly Haven (https://polyhaven.com/a/coast_sand_rocks_02) | 4 |
-| `forest_soil` | `forest_ground_06` | Poly Haven (https://polyhaven.com/a/forest_ground_06) | 2.11 |
-| `mud_leaves` | `brown_mud_leaves_01` | Poly Haven (https://polyhaven.com/a/brown_mud_leaves_01) | 1.3 |
-| `roots` | `roots` | Poly Haven (https://polyhaven.com/a/roots) | 1.67 |
-| `moss` | `leafy_grass` | Poly Haven (https://polyhaven.com/a/leafy_grass) | 2 |
-| `snow_rock` | `snow_03` | Poly Haven (https://polyhaven.com/a/snow_03) | 2 |
-| `basalt_scree` | `rock_ground_02` | Poly Haven (https://polyhaven.com/a/rock_ground_02) | 3 |
-| `crust_cracked` | `mud_cracked_dry_03` | Poly Haven (https://polyhaven.com/a/mud_cracked_dry_03) | 1.5 |
-| `scoria` | `terrain_red_01` | Poly Haven (https://polyhaven.com/a/terrain_red_01) | 2 |
-| `canyon_strata` | `cliff_side` | Poly Haven (https://polyhaven.com/a/cliff_side) | 5 |
-| `desert_gravel` | `sandy_gravel_02` | Poly Haven (https://polyhaven.com/a/sandy_gravel_02) | 2.53 |
-| `cave_rock` | `lichen_rock` | Poly Haven (https://polyhaven.com/a/lichen_rock) | 2.4 |
-| `sediment` | `rocks_ground_02` | Poly Haven (https://polyhaven.com/a/rocks_ground_02) | 2 |
-| `mossy_outcrop` | `mossy_rock` | Poly Haven (https://polyhaven.com/a/mossy_rock) | 3 |
-| `scree` | `rock_ground_02` | Poly Haven (https://polyhaven.com/a/rock_ground_02) | 3 |
-| `alpine_soil` | `sparse_grass` | Poly Haven (https://polyhaven.com/a/sparse_grass) | 2 |
-| `sand_dark` | `sand_02` | Poly Haven (https://polyhaven.com/a/sand_02) | 2.14 |
-| `paving` | drawn (05_textures.py) | none | 6 |
+| Ground | Texture | Source (CC0) | Scan's own size (m) | Metres a repeat |
+|---|---|---|---|---|
+| `sand_beach` | `sand_03` | Poly Haven (https://polyhaven.com/a/sand_03) | 2 | 2 |
+| `sand_dune` | `sand_03` | Poly Haven (https://polyhaven.com/a/sand_03) | 2 (three across a 6 m drawn dune) | 6 |
+| `sandstone` | `sandstone_cracks` | Poly Haven (https://polyhaven.com/a/sandstone_cracks) | 2 | 2 |
+| `earth_dry` | `dirt_floor` | Poly Haven (https://polyhaven.com/a/dirt_floor) | 2.07 | 2.07 |
+| `grass` | `leafy_grass` | Poly Haven (https://polyhaven.com/a/leafy_grass) | 2 | 2 |
+| `jungle_floor` | `forrest_ground_01` | Poly Haven (https://polyhaven.com/a/forrest_ground_01) | 2 | 2 |
+| `mud` | `mud_forest` | Poly Haven (https://polyhaven.com/a/mud_forest) | 2.35 | 2.35 |
+| `basalt` | `dark_rock_02` | Poly Haven (https://polyhaven.com/a/dark_rock_02) | 2 | 3 |
+| `ash` | `burned_ground_01` | Poly Haven (https://polyhaven.com/a/burned_ground_01) | 1 | 1.5 |
+| `lava_crust` | `rock_face_04` | Poly Haven (https://polyhaven.com/a/rock_face_04) | 2 | 3 |
+| `snow` | `Snow006` | ambientCG (https://ambientcg.com/view?id=Snow006) | not checked | 3 |
+| `ice` | `Ice004` | ambientCG (https://ambientcg.com/view?id=Ice004) | not checked | 6 |
+| `rock_alpine` | `seaside_rock` | Poly Haven (https://polyhaven.com/a/seaside_rock) | 2 | 3 |
+| `rock_brown` | `rock_face_03` | Poly Haven (https://polyhaven.com/a/rock_face_03) | 2.7 | 3.2 |
+| `cliff_tan` | `rock_boulder_dry` | Poly Haven (https://polyhaven.com/a/rock_boulder_dry) | 1.8 | 2.7 |
+| `gravel` | `rocky_trail` | Poly Haven (https://polyhaven.com/a/rocky_trail) | 2 | 2 |
+| `sand_wet` | `damp_beach_sand_02` | Poly Haven (https://polyhaven.com/a/damp_beach_sand_02) | 1.87 | 1.87 |
+| `shore_rocks` | `coast_sand_rocks_02` | Poly Haven (https://polyhaven.com/a/coast_sand_rocks_02) | 15 (a 4 m window of it) | 4 |
+| `forest_soil` | `forest_ground_06` | Poly Haven (https://polyhaven.com/a/forest_ground_06) | 2.11 | 2.11 |
+| `mud_leaves` | `brown_mud_leaves_01` | Poly Haven (https://polyhaven.com/a/brown_mud_leaves_01) | 1.3 | 1.3 |
+| `roots` | `roots` | Poly Haven (https://polyhaven.com/a/roots) | 1.67 | 1.67 |
+| `moss` | `leafy_grass` | Poly Haven (https://polyhaven.com/a/leafy_grass) | 2 | 2 |
+| `snow_rock` | `snow_03` | Poly Haven (https://polyhaven.com/a/snow_03) | 2 | 2 |
+| `basalt_scree` | `rock_ground_02` | Poly Haven (https://polyhaven.com/a/rock_ground_02) | 3 | 3 |
+| `crust_cracked` | `mud_cracked_dry_03` | Poly Haven (https://polyhaven.com/a/mud_cracked_dry_03) | 1.5 | 1.5 |
+| `scoria` | `terrain_red_01` | Poly Haven (https://polyhaven.com/a/terrain_red_01) | 2 | 2 |
+| `canyon_strata` | `cliff_side` | Poly Haven (https://polyhaven.com/a/cliff_side) | 1.83 | 5 |
+| `desert_gravel` | `sandy_gravel_02` | Poly Haven (https://polyhaven.com/a/sandy_gravel_02) | 2.53 | 2.53 |
+| `cave_rock` | `lichen_rock` | Poly Haven (https://polyhaven.com/a/lichen_rock) | 2 | 2.4 |
+| `sediment` | `gravel_ground_01` | Poly Haven (https://polyhaven.com/a/gravel_ground_01) | 3 | 3 |
+| `mossy_outcrop` | `mossy_rock` | Poly Haven (https://polyhaven.com/a/mossy_rock) | 3 | 3 |
+| `scree` | `rock_ground_02` | Poly Haven (https://polyhaven.com/a/rock_ground_02) | 3 | 3 |
+| `alpine_soil` | `sparse_grass` | Poly Haven (https://polyhaven.com/a/sparse_grass) | 2 | 2 |
+| `sand_dark` | `sand_02` | Poly Haven (https://polyhaven.com/a/sand_02) | 2.14 | 2.14 |
+| `paving` | drawn (05_textures.py) | none | - | 6 |
+
+The two ambientCG scans' own sizes were not checked against their source in this pass.
 
 The textures are baked by `tools/matanui/05_textures.py`. Each colour is first moved to its material's mean in OKLab,
-which keeps the scan's own range of lightness. Where `even` is set (the sands, the rock faces), broad light and shade is evened out, so a 2 m repeat does not show
-as a square. Each ground also has a height picture, used for blending.
+which keeps the scan's own range of lightness. Broad light and shade is then evened out (`even`, hardest for the sands
+and the ash), so that a 2 m repeat does not show as a square. Each ground also has a height picture, used for
+blending.
+
+### Two grounds that still repeated (0.28.1)
+
+The after pictures of 0.28.0 showed two grounds drawing a regular pattern from a few tens of metres, as they had in
+0.27.0:
+
+| Ground | What showed | Cause | What was done |
+|---|---|---|---|
+| `ash` (the slope above Ta-Wahi's beach) | Stripes, and a herringbone where two patches of the anti-tiling meet | `burned_ground_01` keeps a light band across its repeat. Its broad contrast was 11.5%, the highest of the 35 grounds | Evened over 0.1 m (`even` 0.97, `even_m` 0.1): 1.9%. Its twigs and char are kept |
+| `sediment` (Onu-Wahi's slopes) | A lattice of pale dots | `rocks_ground_02` has a few large pale stones, one set every 2 m. Evening cannot remove a stone | Replaced by `gravel_ground_01`, a fine even gravel already in the asset cache, at its true 3 m |
+
+Both were checked on captures from fixed cameras before and after (section 9: `t-ta-beach`, `ta-distant`,
+`t-edge-ko-onu`). `05_textures.py` prints each ground's broad contrast (`broad`). After the change the highest are rock:
+the canyon's strata at 6.3% (banded by nature), tan cliff and cave rock at 5.0%. Among the ground covers the highest
+is the shore rocks' 5.4% (a 4 m window of boulders on sand), then mud with leaves at 3.0%.
 
 ## 4. Distant terrain: three scales of detail
 
