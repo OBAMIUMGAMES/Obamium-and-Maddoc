@@ -117,6 +117,42 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: THE CORRECTIVE INTEGRATION PASS (0.27.0):** the environment overhaul corrected to the owner's
+  specification: the scans, plants and textures already in the game set into the island, not placed on it. The
+  geography, villages, day and night, water, lava and combat are as they were; nothing new was downloaded.
+  - **Rocks** (`production/env-overhaul/corrective/rocks.md`): every scanned rock is a closed solid at every level (no
+    hollow back or open cut), stands on the outline of its foot, and every cliff is set into its hill. The sections
+    cut from one scan stand together as the cliff they were cut from (197 cliff and 24 shelf formations). Boulders lie
+    in groups and shore rocks take the region's stone. The spires are stones resting in one another. Ta-Wahi's basalt
+    columns, which drew as black blocks, and the charred trees, logs and stumps and Ga-Wahi's bamboo were built inside
+    out (the kits' tube builder wound their faces inward); they are seen from outside now.
+  - **No placeholder blocks:** the climbing network's 100 textured box modules and 73 vault boxes, and their tools,
+    are gone; nothing is registered for climbing or vaulting in normal play.
+  - **Climbing the island itself:** natural ground and rock steeper than 45 degrees for at least 1 m of rise is
+    climbable, lip and all; the terrain draws such ground as its region's rock, the cue. Lava crust, paving, wet sand
+    and the ice blocks are not climbed.
+  - **Vaulting real obstacles** by each fighter's own height: a log, a boulder, a stump or a low ridge is vaulted,
+    leapt or climbed. A 1.4 m log is a vault for Tahu and Toaku and a leap for Dreadnought; a 2.4 m boulder is a
+    climb for Toaku and Tahu and a vault for Dreadnought.
+  - **The survey:** 55 natural climbs and 36 obstacles over all seven regions, every one passed by all three fighters
+    in the game's own traversal code, each walked at as a player does before CLIMB is pressed
+    (`design/mata-nui/env-overhaul/ROUTES.md`).
+  - **Steep scree at a face's foot:** where the ground already rose a step within the near end of a fighter's reach,
+    no face was read, and CLIMB went out at Dreadnought's first step at Po-Wahi's 20 m canyon face. The face now
+    starts there, for every fighter.
+  - **The pull-up onto a natural top:** the pull-up sets the feet on the ground under the lip, and the top's test
+    counted the walls round him from the lip's height only: at Kini-Nui's `kini_c03` a rock's shoulder pushed Tahu
+    back out over the brink, and at `kini_c02` the survey's own records hid a push back down the slab. A top is now
+    refused where the walls round his set-down feet push him outward or its ground slides him. 840 unit tests.
+  - **Collision:** rocks, logs and stumps are ground, height grids of their drawn tops: a body stands on what is
+    drawn and is stopped at its drawn face.
+  - **Ko-Wahi:** snow-laden spruces in three sizes replace the low-poly cones; the foothill firs are rebuilt.
+  - **Le-Wahi:** a rainforest of 18-29 m canopy trees with clear corridors along its routes, and the leaves between
+    the camera and the fighter dithered away.
+  - **Terrain:** anti-tiling patches, steep ground as its region's rock, strata, landscape-scale variation, a far
+    fade.
+  - The report, with every number, test, before/after sheet and limitation:
+    `design/mata-nui/MATA_NUI_CORRECTIVE_PASS.md`. No frame rate has been measured on a phone.
 - **MATA NUI: LIGHT THROUGH THE LEAVES (0.26.4):** every build of the overhaul up to 0.26.3 lit a crown's
   underside, and its side away from the sun, by the ground's light alone: seen from the forest floor, Le-Wahi's
   rainforest had a near-black ceiling. A crown is lit by normals leaning out from its middle, so its

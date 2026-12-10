@@ -1,5 +1,17 @@
 # Mata Nui: the environment overhaul
 
+> **Corrected in 0.27.0.** The corrective integration pass (`design/mata-nui/MATA_NUI_CORRECTIVE_PASS.md`) changed
+> much of what this report describes:
+>
+> - the permanent climbing network of textured box modules and vault boxes is removed;
+> - climbing and vaulting use the island's own rock, ground and obstacles;
+> - rock collision is the rocks' drawn tops;
+> - the scanned rocks are closed and set into the terrain;
+> - Ko-Wahi's cones and Le-Wahi's isle trees are replaced;
+> - the terrain shader has changed.
+>
+> This report stays the record of 0.26.4.
+
 This is the report of the owner's specification "COMPLETE MATA NUI ENVIRONMENTAL OVERHAUL". The specification has 21
 sections and is kept in `design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt`. The work was done on the island of build
 0.25.0 and ships in build **0.26.4 (versionCode 34)**. The builds before it drew some things wrong:

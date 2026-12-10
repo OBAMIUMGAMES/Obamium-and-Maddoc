@@ -133,10 +133,19 @@ field and the mound grids the ground already holds; they run only while a fighte
 ## Limitations
 
 - **Lateral climbing on a face uses the shimmy animation.** The retargeted pack has no climbing-sideways clip.
-- **Small rocks' tops are small.** On a rock a few metres across, a fighter who keeps pushing forward after the pull-up
-  walks off its far side - and on a steep one, slides. The survey lets go of the stick after the pull-up, as a
-  player stops on a summit; since 0.27.0 the in-game check (`tests/integration/traversal/locations.spec.cjs`) does
-  the same.
+- **Pushing on past a summit.** The survey lets go of the stick once he is pulled up, as a player stops on a summit;
+  since 0.27.0 the in-game check (`tests/integration/traversal/locations.spec.cjs`) does the same. A player who keeps
+  pushing walks on from the top: down the hill beyond it, off a small rock's far side, or sliding down a steep far
+  side. Climbed with the stick held up through the pull-up and for 3 s past it, from each surveyed spot and beside it
+  (`tools/matanui/climbholdon.mjs`, 1,155 tries), 791 stay on the top, 276 go on down its far side and 72 are not
+  pulled up (held partway, or CLIMB not lit). **16 slide back over the brink they came up**, at six climbs
+  (`kini_c02` 5, `ko_c03` 4, `kini_c03` 3, `ko_c10` 2, `le_c08` 1, `onu_c04` 1). There the pull-up leaves him on or
+  beside a small rock right behind the brink. Within a step or two the ground reads steeper than the slide threshold:
+  the rock's rim, the seam where its top meets the ground, or steep ground he steps down onto from it. The slide then
+  runs down the fall line, back over the brink. Two changes were tried, measured and not kept: testing the slope
+  round where the pull-up leaves him (11 still slid back, and 53 more starts were held partway) and barring steps up
+  onto ground steeper than he walks up (12 still slid back, two of them new). The record is in
+  `production/qa/evidence/corrective/traversal/climbholdon.txt`.
 - **Held partway up an irregular face.** Under a lip whose top he cannot stand on (too narrow, too steep, or a rock's
   shoulder pushing him back over), a fighter pushing straight up is held; he stays there until he climbs across the
   face or lets go with JUMP. Started beside each surveyed spot as well as on it (0.25, 0.5 and 1 m to either side,
