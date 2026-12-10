@@ -2,8 +2,8 @@
 
 This is the report of the owner's specification "MATA NUI - TERRAIN, ASSET PLACEMENT AND TEXTURE QUALITY OVERHAUL". It
 has 10 sections and came with nine phone screenshots of 0.27.0, taken at 1170 x 540 on the owner's Samsung Galaxy S24.
-Their F3 overlay showed 60 FPS at 162k-624k triangles and 98-189 draw calls. The work ships in build **0.28.0
-(versionCode 36)**.
+Their F3 overlay showed 60 FPS at 162k-624k triangles and 98-189 draw calls. The work shipped in build **0.28.0
+(versionCode 36)** and was corrected in **0.28.1 (versionCode 37)**.
 
 The specification concerns the terrain and its rendering only. The island's size and coastline, the villages and their
 architecture, the characters, combat, animation, movement, the camera, the map, and the water and lava animations are
@@ -11,9 +11,8 @@ as they were. Mount Ihu keeps its summit (642.4 m), its footprint and its landma
 
 - **Baseline:** 0.27.0 (versionCode 35), the code of `d12ca32` (HEAD `7920a19` changed only documents). Its web build
   `dist-274` is the APK's. Every "before" picture and number comes from it.
-- **Commits:** @@COMMITS@@
-- **Status: in progress.** The sections still marked `@@...@@` (performance, pictures, validation, limitations, the
-  summary) are written once the after captures and the performance runs on the final build are done.
+- **Commits:** `265ebd3` (the overhaul), `795f579` (this report, in progress), `1951223` (APK 0.28.0), `9935411` and `38f824c` (0.28.1: the ash and sediment grounds, the vault survey), `f262757` (report), `eaabb2b` (APK 0.28.1), `6c66490` (the comparison sheets).
+- **Status: complete.** 0.28.1 (versionCode 37) is the final build of this pass; its APK is in `builds/`.
 - **Progress record:** `production/env-overhaul/TERRAIN-CHECKPOINT.md`.
 - **Evidence:** `production/qa/evidence/env-overhaul/terrain/` (before/after sheets at fixed cameras, the material
   maps, the hillshades of Mount Ihu).
@@ -35,7 +34,22 @@ Two things to know before reading on:
 
 ## At a glance
 
-@@GLANCE@@
+| | 0.27.0 | 0.28.1 |
+|---|---|---|
+| Footed props with a gap under them over 0.25 m | 92 (the worst a cliff 33 m over a ravine) | none |
+| Desert-stone rocks on Mount Ihu | 175 | none |
+| Ice crystals on warm ground | 81 | none |
+| Ground materials | 32 | 35, each drawn at its scan's true size (1.3-6 m) |
+| Photographs fade to the far colour at | 30-140 m | 100-170 m |
+| Detail between the photographs and the horizon | none | a medium layer of 2-60 m forms, read at two scales |
+| Rocks instanced to (p10 / p50 / p90) | 60 / 60 / 160 m | 86 / 116 / 240 m |
+| Trees instanced to (p10 / p50 / p90) | 60 / 82 / 164 m | 90 / 108 / 120 m |
+| Heaviest measured scene | 495,874 triangles, 211 draw calls | 542,457 triangles, 216 draw calls |
+| Unit tests | 840 | 859 |
+| In-game checks (Toaku / Super Tahu / Dreadnought) | - | 42 / 42 (after 0.28.1's vault survey) / 42 |
+
+No phone was measured. The APK is `builds/toaku-desert-brawl.apk`, 0.28.1 (versionCode 37), signed with the project's
+debug key: it installs over the owner's app.
 
 ---
 
@@ -515,7 +529,53 @@ traversal survey re-runs on the new ground (section 10).
 
 ## 7. Performance
 
-@@PERF@@
+Measured with `tools/matanui/perfscenes.cjs --run` on both builds' web bundles (`dist-274`: 0.27.0; `dist-281`: 0.28.1,
+byte-identical to the APK's), headless Chromium with SwiftShader at 1170 x 540. **Counts are exact for the frame; no
+time here is a phone's, and no frame rate is claimed.** Each scene stands the fighter at a fixed place, lets the island
+settle round him with the game's own camera, and reads the renderer's counters.
+
+| Scene | Triangles 0.27.0 | 0.28.1 | Draw calls 0.27.0 | 0.28.1 | Instanced near (finest level) 0.27.0 | 0.28.1 |
+|---|---|---|---|---|---|---|
+| Ta-Wahi beach, the start | 450,949 | 466,249 | 208 | 216 | 23 (2) | 48 (3) |
+| Ga-Koro, the great pad | 413,412 | 413,360 | 211 | 210 | 2 (0) | 2 (0) |
+| Ga-Koro, the shore walkway | 210,387 | 221,166 | 116 | 118 | 49 (0) | 61 (1) |
+| Ta-Koro, the bridge | 316,013 | 316,162 | 146 | 147 | 4 (0) | 5 (0) |
+| Ta-Koro, the court | 174,823 | 181,563 | 97 | 100 | 0 (0) | 4 (0) |
+| Po-Koro, the middle | 202,502 | 246,938 | 90 | 92 | 12 (0) | 33 (0) |
+| Ko-Koro, the plaza | 279,545 | 382,018 | 130 | 137 | 36 (0) | 108 (0) |
+| Le-Koro, the plaza | 495,874 | 407,969 | 164 | 170 | 230 (0) | 156 (0) |
+| Le-Wahi, deep forest | 84,026 | 84,958 | 78 | 77 | 285 (31) | 293 (31) |
+| Ga-Wahi, the harakeke | 266,771 | 274,735 | 148 | 150 | 402 (69) | 420 (72) |
+| Kini-Nui, the platform | 457,126 | 542,457 | 167 | 180 | 103 (0) | 147 (0) |
+| Onu-Koro, the plaza (underground) | 60,775 | 60,775 | 16 | 16 | 4 (0) | 67 (0) |
+
+- **The longer detail distances cost triangles where rocks and conifers stand:** Ko-Koro's plaza +102k (+37%),
+  Kini-Nui +85k (+19%), Po-Koro +44k (+22%). Le-Koro's plaza draws 88k fewer: its largest trees now hand over to the
+  merged ring at 120 m (they were instanced to 164 m).
+- **Draw calls move by 13 at most** (Kini-Nui 167 to 180); programs are 90 on both builds.
+- **The fixed-camera pictures** (`production/qa/evidence/env-overhaul/terrain/compare/numbers.md`, 21 cameras) show the
+  same: the heaviest view is Ko-Wahi's distant camera at 758,539 triangles (657,020 on 0.27.0) and the most draw calls
+  are 232 (234). Both stay under the ceiling the environment overhaul set, 1.05 M triangles and 304 draw calls.
+- **Memory.** Textures the scene refers to: 168.7 MB (163.3): the ground array grew by three materials. The island's
+  geometry buffers: 47-80 MB by scene (46-75). The JS heap in the world after a full collection: 74.3 MB (74.2); the
+  array buffers' backing stores 229.6 MB (223.5).
+- **Loading.** The island's data decoded in 1.86 s (1.80 s) and the world entered in 1.10 s (0.96 s) on the desktop.
+
+Streaming, the island moved past a viewer in a straight line for 420 m at three speeds (CPU milliseconds a frame of the
+island's update, median / 95th percentile / worst; what was built on the way):
+
+| Run | m/s | update 0.27.0 | update 0.28.1 | blocks built | terrain tiles built |
+|---|---|---|---|---|---|
+| through Le-Wahi | 7 | 0 / 0.2 / 11.7 | 0 / 0.2 / 16.2 | 22 = 22 | 28 = 28 |
+| | 14 | 0 / 0.2 / 9.4 | 0 / 0.2 / 11.6 | 14 = 14 | 17 = 17 |
+| | 28 | 0 / 0.6 / 9.1 | 0 / 0.5 / 13.7 | 14 = 14 | 13 = 13 |
+| Ga-Wahi to Ga-Koro | 7 | 0 / 0.2 / 8.7 | 0 / 0.2 / 6.8 | 57 = 57 | 45 = 45 |
+| | 14 | 0 / 0.5 / 4.8 | 0 / 0.6 / 6.6 | 53 = 53 | 37 = 37 |
+| | 28 | 0 / 1.6 / 5.7 | 0.1 / 1.4 / 8.3 | 57 = 57 | 37 = 37 |
+
+The same blocks and tiles are built on both builds; the median and 95th-percentile costs are the same. The worst single
+frame is longer on 0.28.1 in four of the six runs (by 2-5 ms on the desktop): a block's things are now seated on each
+terrain level when it is built.
 
 ## 8. What was not changed
 
@@ -546,15 +606,106 @@ The specification's section 8 lists what must not change. The code that drives e
 
 ## 9. Before and after
 
-@@PICTURES@@
+`production/qa/evidence/env-overhaul/terrain/compare/` holds 21 sheets, 0.27.0 above 0.28.1 at the same camera, hour
+and resolution (`tools/matanui/envshots.cjs`, `tools/matanui/envcompare.py`), and `numbers.md`, the renderer's counters
+of every picture. All 0.28.1 pictures were taken on the final build. Three cameras of the first set stood under the
+new ground; they were moved and both builds retaken.
+
+Looked at closely, and what they show:
+
+| Sheet | 0.27.0 | 0.28.1 |
+|---|---|---|
+| `t-ta-beach` | the ash ground repeats as a herringbone every 2 m | one even ground: the ash scan is evened over 0.25 m before it is laid |
+| `t-edge-ko-onu` | the sediment ground shows its scan's lattice | gone |
+| `t-hura-slope` | tan desert cliffs and beige ground on Ihu's east slope above the Hura-Mafa | grey rock, scree and alpine soil; the cliffs are grey |
+| `t-hura-river` | blue and yellow rims along the river's material borders | the borders keep their own hue |
+| `t-ihu-summit-ga` | from the summit, the slopes are flat colour past 140 m | the medium layer's forms carry to the horizon |
+| `t-ko-slope-ga` | rocks hang over the coarse ground far off | seated on the level that is drawn |
+
+The other fifteen sheets (`ga-*`, `ko-*`, `le-distant`, `po-distant`, `ta-distant`, `t-edge-ga-ko`, `t-edge-ga-po`,
+`t-edge-le-ko`, `t-edge-ta-ga`, `t-ga-grass`, `t-ihu-mid`, `t-ihu-summit-down`, `t-ihu-summit-le`) are there for the
+owner to judge; this report makes no claim about them beyond their numbers.
 
 ## 10. Validation
 
-@@VALIDATION@@
+### Unit tests
+
+859 tests pass on 0.28.1 (`npm test`), 19 more than 0.27.0's 840. The pass's own:
+
+| File | What it holds | On 0.27.0 |
+|---|---|---|
+| `tests/unit/world/terrain-placement.test.mjs` | ice crystals only on cold ground; desert stone only in Po-Wahi, none on Mount Ihu; no desert rock in Ihu's ground above 100 m within 900 m of its summit | all 3 fail: 81 crystals on warm ground; 175 desert-stone rocks on Ihu; 1,674 cells of desert rock in its ground |
+| `tests/unit/world/props.test.mjs` (2 new) | a rock rests on the lowest drawn ground along its whole outline, not only at its corners; each kind of thing keeps its detail as far as its own reach says, and the rings still meet it | both fail |
+| `tests/unit/world/terrain-drawn.test.mjs` | the ground's height is the drawn triangles'; `drawnHeight` at each terrain level; the map of drawn levels; a thing far off follows the coarse ground drawn under it; every instance within the ground drawn at 6 m or finer | cannot run: the functions are new |
+| `tests/unit/world/terrain-bend.test.mjs` | at a border the near textures keep their own hue (the blue and yellow rims), and still follow the far view's brightness | cannot run: the function is new |
+| `tests/unit/world/terrain-look.test.mjs` (4 new) | each material read at its own true size; the medium layer read and compiled out without one; one rock, impact and texture slot per material | cannot run: the functions are new |
+
+"On 0.27.0" is each test file of this pass run on 0.27.0's code and data (a worktree of `d12ca32`, the files copied in).
+The data tests fail there on the defects they guard against. The two placement rules found late in the pass (the cliff
+runs reaching from Po-Wahi and the sandstone ground on Ihu's mass, section 2) were each seen failing on the pass's own
+earlier data before their fix.
+
+### The island's checks, re-run on the new ground
+
+| Check | Result |
+|---|---|
+| `04_check.py`: the routes (length, heights, steepest 10 m) | identical to 0.27.0's, route for route |
+| `04_check.py`: the landmarks | four moved by the geology: the Onu-Kini by 0.55 m (its stand moved 3 m along the ground), three by 0.03 m or less |
+| `walkcheck.mjs --strict`: every village and landmark, walked into and out of by five body sizes (a villager to Dreadnought), every climb and stair | passes (exit 0), as on 0.27.0 |
+| `traversecheck.mjs --write`: the island's climbs and vault obstacles surveyed for the three fighters | 56 climbs (55 on 0.27.0), all pass; 34 vault obstacles (36); 5 places without a climb (6) |
+| `collisionaudit.mjs --props --placed --strict`: what stops a body against what is drawn, at every village and landmark, for every model, and for every placed rock and giant where it stands | the same as 0.27.0's (run on both builds' code and data): the same 10 places at the villages and landmarks where a body is stopped with nothing drawn (Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2), none new; every model's pieces as before; placed props with samples standing off more than 0.35 m from what is drawn 2.95% (2.83%), with 114 more placed |
+
+The survey's changes, region by region (climbs / vault obstacles):
+
+| | Ta | Ga | Po | Le | Ko | Onu | Kini-Nui |
+|---|---|---|---|---|---|---|---|
+| 0.27.0 | 8 / 6 | 3 / 6 | 13 / 6 | 6 / 6 | 18 / 6 | 4 / 6 | 3 / 0 |
+| 0.28.0 | 8 / 6 | 4 / 4 | 13 / 6 | 6 / 6 | 18 / 6 | 4 / 6 | 3 / 0 |
+
+Ga-Wahi's three ice-crystal vault obstacles went with the ice crystals on its grass (section 2); the survey found a
+boulder in their place for one of them, so it has four. It gained a climb, `ga_c04` (324, -487), at one of the places
+that had none.
+
+### In the game, the three fighters
+
+`tools/matanui/locationcheck.cjs` drives each fighter through 42 checks in the built game: every region's climbs
+(approach, climb, sideways, the top), a vault obstacle in each region, the swims and dives, the lava, the villages'
+entries. On 0.28.0: Toaku 42 of 42, Dreadnought 42 of 42, Super Tahu 41 of 42. His failure was Ko-Wahi's vault
+obstacle, `ko_v01`: the survey had chosen a rock 1.13 m high, over his limit, because it tried each obstacle with the
+fighters' vault only. 0.28.1's survey chooses an obstacle every fighter gets over (by vault or by leap), and names
+which each uses; the six vault checks and the page check were re-run on 0.28.1 for each fighter: 7 of 7, three times.
+The other 35 checks were not re-run on 0.28.1: its changes are two ground textures and the survey.
 
 ## Limitations, and what to check on the phone
 
-@@LIMITS@@
+1. **No phone was measured.** Every frame time in this report is a desktop CPU's, with software WebGL. The counts
+   (triangles, draw calls, programs, memory) are exact for the frame, and the owner's own screenshots of 0.27.0 show
+   what the S24 did with 162k-624k triangles and 98-189 draw calls. 0.28.1 draws 61k-542k triangles and 16-216 draw calls at the measured scenes, and up to 759k triangles at the fixed cameras (section 7). On the phone, turn on PERF (pause →
+   PERF, or F3) at the places of the owner's screenshots: the beach where the journey starts, the Hura-Mafa's slopes,
+   Ihu's foothills and its summit.
+2. **If a frame is too heavy on the phone,** lower these, in this order (`src/js/config.js`, section 5):
+   `matanui.props.detail.tree.near[2]` (120 m: the largest trees' instanced reach), `matanui.props.detail.rock.near`,
+   `matanui.terrain.look.detail` (where the photographs fade, [100, 170] m) and `matanui.terrain.anisotropy` (8). Each
+   is read at load; none needs a pipeline run.
+3. **The textures are 512 px a material on the GPU.** The scans are 1K; the sheet the game ships holds each at
+   512 x 512 (4.4 MB, as before), and the GPU array grows from 42.7 to 48.0 MB. Close up, a ground cover now shows
+   170-260 texels a metre (85 before). A 1K sheet would quadruple both the download and the GPU memory; it was not
+   done.
+4. **Far off, a seat is as exact as the level drawn there, within two limits.** Each thing is seated afresh on each
+   coarse level's own ground (its whole outline, on that level's lattice) and moved onto the level the terrain draws
+   at its middle. The move is stored in steps of 0.125 m and within 15.9 m either way. A thing whose outline straddles
+   the border between two levels follows the one at its middle, so the edge of its foot over the other level can sit
+   up to the two levels' difference off it there, for as long as that border lies under it.
+5. **The collision of placed rocks is their fitted pieces, as in 0.27.0.** What stops a body is the fitted pieces of 0.27.0, set at the new seats. The collision
+   audit finds what it found on 0.27.0 (section 10): the same 10 places at the villages where a body is stopped with
+   nothing drawn, and about 3% of the samples round the placed rocks and giants standing more than 0.35 m off the
+   drawn rock. This pass did not refit them.
+6. **Mount Ihu's new ground forms are ground, not routes.** No climbing routes were added (the specification asks not
+   to). The ledges and outcrops are climbed wherever the slope-based climbing of 0.27.0 finds a face, like any other
+   steep rock.
+7. **Older limits stand.** From the corrective pass: pushing on past a summit slides a fighter back over the brink in
+   16 of 1,155 tries. The water's and lava's far meshes (62-67k triangles a frame at Ga-Koro and Po-Koro) are as they
+   were. `design/mata-nui/MATA_NUI_REMAINING_WORK.md` lists both.
 
 ## How to regenerate
 
