@@ -1,0 +1,6 @@
+b enter {"enterMs":10670,"tex":{"kind":"astc","mb":15.1},"loadMs":2802}
+b tabeach {"calls":144,"triangles":285777,"shadowCalls":16,"shadowTriangles":48708,"programs":91,"geometries":695,"textures":59,"sceneChildren":209,"shC":16,"shT":48708,"ms":1210,"size":"1170x540"}
+b lake {"calls":142,"triangles":293722,"shadowCalls":5,"shadowTriangles":27548,"programs":91,"geometries":738,"textures":59,"sceneChildren":209,"shC":5,"shT":27548,"ms":432,"size":"1170x540"}
+b gabeach {"calls":222,"triangles":386495,"shadowCalls":13,"shadowTriangles":33742,"programs":91,"geometries":790,"textures":59,"sceneChildren":209,"shC":13,"shT":33742,"ms":1313,"size":"1170x540"}
+b pool {"calls":234,"triangles":501873,"shadowCalls":19,"shadowTriangles":56669,"programs":91,"geometries":806,"textures":59,"sceneChildren":209,"shC":19,"shT":56669,"ms":1193,"size":"1170x540"}
+exit 0

@@ -1,0 +1,18 @@
+a enter {"enterMs":6552,"tex":null,"loadMs":2477}
+a tabeach {"calls":144,"triangles":288145,"programs":86,"geometries":415,"textures":56,"sceneChildren":209,"shC":16,"shT":48708,"ms":1522,"size":"1170x540"}
+a lake {"calls":142,"triangles":295566,"programs":86,"geometries":484,"textures":56,"sceneChildren":209,"shC":5,"shT":27548,"ms":773,"size":"1170x540"}
+a gabeach {"calls":226,"triangles":403101,"programs":90,"geometries":569,"textures":59,"sceneChildren":209,"shC":13,"shT":33742,"ms":1722,"size":"1170x540"}
+a pool {"calls":238,"triangles":532507,"programs":90,"geometries":599,"textures":59,"sceneChildren":209,"shC":19,"shT":56669,"ms":1131,"size":"1170x540"}
+a meadow {"calls":211,"triangles":434296,"programs":90,"geometries":698,"textures":59,"sceneChildren":209,"shC":23,"shT":43334,"ms":1718,"size":"1170x540"}
+a takoro {"calls":146,"triangles":319079,"programs":90,"geometries":648,"textures":59,"sceneChildren":209,"shC":5,"shT":27548,"ms":1374,"size":"1170x540"}
+a charred {"calls":187,"triangles":535249,"programs":90,"geometries":695,"textures":59,"sceneChildren":209,"shC":25,"shT":125202,"ms":1505,"size":"1170x540"}
+a gakoro {"calls":133,"triangles":202986,"programs":90,"geometries":691,"textures":59,"sceneChildren":209,"shC":5,"shT":26387,"ms":1636,"size":"1170x540"}
+a lekoro {"calls":246,"triangles":516309,"programs":90,"geometries":786,"textures":59,"sceneChildren":209,"shC":23,"shT":48003,"ms":2031,"size":"1170x540"}
+a fau {"calls":274,"triangles":1000634,"programs":90,"geometries":846,"textures":59,"sceneChildren":209,"shC":56,"shT":240722,"ms":3523,"size":"1170x540"}
+a kini {"calls":174,"triangles":432193,"programs":90,"geometries":813,"textures":59,"sceneChildren":209,"shC":7,"shT":8091,"ms":2498,"size":"1170x540"}
+a pokoro {"calls":61,"triangles":143809,"programs":90,"geometries":722,"textures":59,"sceneChildren":209,"shC":7,"shT":36411,"ms":1298,"size":"1170x540"}
+a kokoro {"calls":133,"triangles":369784,"programs":90,"geometries":762,"textures":59,"sceneChildren":209,"shC":9,"shT":24653,"ms":1467,"size":"1170x540"}
+a onukoro {"calls":107,"triangles":214742,"programs":91,"geometries":761,"textures":59,"sceneChildren":209,"shC":3,"shT":5241,"ms":1270,"size":"1170x540"}
+a ihu {"calls":139,"triangles":452556,"programs":91,"geometries":765,"textures":59,"sceneChildren":209,"shC":20,"shT":85429,"ms":922,"size":"1170x540"}
+a leforest {"calls":79,"triangles":86540,"programs":91,"geometries":762,"textures":59,"sceneChildren":209,"shC":25,"shT":25283,"ms":1424,"size":"1170x540"}
+exit 0

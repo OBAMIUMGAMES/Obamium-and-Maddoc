@@ -96,7 +96,7 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 | 7 | Texture compression, shader warm-up | done: ASTC 6x6 in KTX 2.0 for the seven largest pictures (`tools/matanui/10_compress.mjs`, `assets/world/matanui/gpu/`): 15.1 MB on the GPU against 134.7 MB of RGBA8, the island loaded 2.1 s sooner headless (4.1 s against 6.2 s); the game loads only the texture script it uses (`matanui-gpu.js` where the GPU has ASTC, `matanui-tex.js` elsewhere). Same counts at six places, pictures PSNR 34.7-44.5 dB against RGBA8 with nothing visible (`production/qa/evidence/perf-overhaul/phase7/`). Shader warm-up: four prop shadow-depth shaders compiled mid-play (125-191 ms frames headless) now compile behind the loading screen (`warmShadowPass`; `tools/matanui/shadercheck.cjs --strict` failed before, passes after). The ground is re-packed after phase 3's re-bake |
 | 8 | Village import pipeline (preparation only) | done, merged (2a6f0ea): `villagecheck`, `villagecost`, the budget in `MATA_NUI_VILLAGE_NPC_BUDGET.md` |
 | 9 | NPC and mission performance infrastructure (no features) | done, merged (2a6f0ea): `simScheduler`, `animLod`, `pool` |
-| 10 | Validation, documentation, APK | in progress: before/after at 16 places (0.29.1 against the final build), checks, report |
+| 10 | Validation, documentation, APK | in progress: before/after and checks done, three faults fixed; paired timing, fpscheck, APK left |
 
 ## Modified files
 
@@ -241,10 +241,14 @@ problems.
 
 ## Exact next step
 
-1. Done: phases 3, 5, 4-6 merged and pushed (d67d959, 3269c22, 5b82266, 1f4e83e); `nearFeet` scratch (e8f45df).
-2. Phase 10, running: `finalab.cjs` (scratchpad `final/`) renders 16 places at 1170x540 on `dist-before` (0.29.1,
-   from 6eab296) and `dist-final`; then the checks on HEAD (`dist`, `dist-final2`): the swim/dive/lava locations,
-   `shadercheck.cjs --strict`, `combatcheck.cjs`, `smokecheck.cjs`, 30/40/60 timing.
-3. Then: sections 5, 6, 8, 10 of `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md` (4.4, 4.6 written), evidence in
-   `production/qa/evidence/perf-overhaul/phase10/`, GAME.md and AGENTS.md, version 0.30.0 (versionCode 40), the APK,
-   commit, push, send.
+1. Done: phases 3, 5, 4-6 merged and pushed; `nearFeet` scratch (e8f45df). Phase 10's validation found three faults,
+   fixed and pushed: palm-crown shadows (ee27cf3, regression test seen failing), the PERF overlay timing the gap
+   before a resume (a32fa9a, smoke check seen failing), the splash's grey disc (785bba6).
+2. Phase 10 results on the final build: 16-place before/after (report 5.1, `phase10/checks/render-table.md`); checks
+   (report 5.3): 1045 unit tests, 4/4 locations, 0 mid-frame shader compiles, combat and smoke clean; 19 sheets in
+   `production/qa/evidence/perf-overhaul/phase10/`.
+3. Report: sections 5.1, 5.3, 5.4, 6, 10.2, 10.3 written. Still to fill: 5.2 (`<!-- PAIRAB -->`, from scratchpad
+   `final/pairab.txt`: 0.29.1 and the final build drawn in turn at 8 places) and the fpscheck row (`<!-- FPSCHECK -->`).
+4. Release: version 0.30.0 / versionCode 40 set (package.json, lockfile, manifest, README, AGENTS line 7); GAME.md
+   entry added. Still: `npm run build:apk`, AGENTS.md's APK size line, `git add -f` the APK and idsig, commit, push,
+   send.

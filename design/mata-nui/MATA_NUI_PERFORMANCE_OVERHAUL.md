@@ -93,7 +93,9 @@ No engine change: three.js 0.170 on WebGL 2, one classic script built by esbuild
 - **Foliage and shadows** (`src/js/world/props.js`): leaves and leaf cards read the sun's shadow map once per vertex
   instead of a 16-tap soft filter per pixel; the leaf cards' shadow depth material cuts cards by their own alpha
   (three.js had dropped the map, so crowns cast solid quads) and has no wind; a mesh with no instance that can cast
-  leaves the shadow pass. Pictures before and after: 507, 206 and 8 of 280,800 pixels differ at three places.
+  leaves the shadow pass. Pictures before and after: 507, 206 and 8 of 280,800 pixels differ at three places. The
+  card cut first lacked the drawn card's mip compensation and thinned Ga-Wahi's palm shadows; fixed in phase 10
+  (5.4).
 - **Draw order** (`matanui.js setDrawOrder`, `CONFIG.matanui.drawOrder`): grass and props before the terrain, so the
   terrain's pixels under them are rejected by depth before they are shaded.
 - **Grass trim** (`groundCoverData.js`): each patch's tufts sorted farthest-going first; a patch draws only the tufts
@@ -294,7 +296,83 @@ animation level of detail and fixed pools a future NPC or mission system plugs i
 
 ## 5. Before and after
 
-(Filled from the final build's route in phase 10.)
+All counts below are exact and hold on any device for the same frame; the timings are SwiftShader's and are relative
+only (section 0). Raw logs and the table: `production/qa/evidence/perf-overhaul/phase10/checks/`.
+
+### 5.1 The same 16 frames on 0.29.1 and 0.30.0
+
+1170x540 (the S24's buffer), 3 pm, the camera behind Toaku where `travel()` puts it, full quality on both (the test
+harness steps the game, so the final build's quality ladder never steps down: these are its heaviest frames). Main
+pass and shadow pass apart. 0.29.1's own overlay summed the two, so the owner's figures in section 1 are of that sum,
+and of the phone's own camera; they are not these frames.
+
+| Place | Main calls | Main triangles | Change | Shadow pass (both builds) |
+|---|---|---|---|---|
+| Ta-Wahi Beach | 144 -> 144 | 288,145 -> 285,777 | -0.8% | 16 calls, 48,708 |
+| Lake of Fire | 142 -> 142 | 295,566 -> 293,722 | -0.6% | 5, 27,548 |
+| Ga-Wahi Beach | 226 -> 222 | 403,101 -> 386,495 | -4.1% | 13, 33,742 |
+| Naho Falls pool | 238 -> 234 | 532,507 -> 501,873 | -5.8% | 19, 56,669 |
+| Naho meadow | 211 -> 209 | 434,296 -> 413,894 | -4.7% | 23, 43,334 |
+| Ta-Koro | 146 -> 146 | 319,079 -> 318,249 | -0.3% | 5, 27,548 |
+| Charred Forest | 187 -> 187 | 535,249 -> 534,895 | -0.1% | 25, 125,202 |
+| Ga-Koro | 133 -> 133 | 202,986 -> 202,758 | -0.1% | 5, 26,387 |
+| Le-Koro | 246 -> 241 | 516,309 -> 512,063 | -0.8% | 23, 48,003 |
+| Fau Swamp | 274 -> 270 | 1,000,634 -> 995,598 | -0.5% | 56, 240,722 |
+| Kini-Nui | 174 -> 175 | 432,193 -> 431,817 | -0.1% | 7, 8,091 |
+| Po-Koro | 61 -> 61 | 143,809 -> 143,809 | 0 | 7, 36,411 |
+| Ko-Koro | 133 -> 133 | 369,784 -> 369,784 | 0 | 9, 24,653 |
+| Onu-Koro | 107 -> 107 | 214,742 -> 214,742 | 0 | 3, 5,241 |
+| Mount Ihu | 139 -> 139 | 452,556 -> 452,348 | 0 | 20, 85,429 |
+| Le-Wahi forest | 79 -> 79 | 86,540 -> 86,324 | -0.2% | 25, 25,283 |
+| **All 16** | **2,640 -> 2,622** | **6,227,496 -> 6,144,148** | **-1.3%** | identical |
+
+What this says, plainly:
+
+- **The heavy frames are not lighter in count.** Calls and triangles barely move (-1.3% triangles, 18 calls in all),
+  and the shadow pass is identical: the overhaul did not cut geometry. At the five places the owner measured, the
+  main pass drops 0 to 5.8% of its triangles.
+- **Where the work went instead**: what each pixel costs (one shadow read per leaf vertex instead of 16 per pixel; the
+  terrain's and the sea's fewer texture reads; grass and props drawn before the terrain so its hidden pixels are not
+  shaded; lava drawn before its bed; clear spray quads that fill nothing), what the GPU holds (15.1 MB of ASTC instead
+  of 134.7 MB of RGBA8 for the seven largest textures), when work happens (streaming spread over frames, shaders
+  compiled behind the loading screen), and how often a frame is drawn at all (40 FPS paced by default instead of
+  60 unpaced, with a quality ladder and a thermal cap). None of these shows in a count; all of them are what a
+  phone's heat and frame time depend on, and only the phone can measure them (section 9).
+- **Shader programs** (the renderer's running count): 0.29.1 starts the route with 86 and compiles up to 91 along it;
+  the final build has 91 before its first frame (compiled behind the loading screen) and 92 by the end. On the route,
+  0 are compiled by a frame of play (`shadercheck --strict`; 4 on the build before the warm-up).
+- **Loading** (headless): the island's textures in 2.2 s instead of 2.5 s on these runs (ASTC; 4.1 s against 6.2 s on
+  the quieter phase 7 runs).
+
+### 5.2 Render time of the same frames, both builds in turn
+
+<!-- PAIRAB -->
+
+### 5.3 Checks on the final build
+
+| Check | Result |
+|---|---|
+| Unit tests (`node --test tests/unit/**/*.test.mjs`) | 1045 pass, 0 fail |
+| Location checks: Ga-Koro swim and dive, Ta-Wahi lava (`tests/integration/traversal/locations.spec.cjs`) | 4/4 pass: swam 6.2 m in 2.5 s; dived to 12.3 m, out at 1.9 s; lava cost 7.5% health in 1.5 s, out at 2.3 s |
+| Shader compiles mid-frame on the route (`tools/matanui/shadercheck.cjs --strict`) | 0 at all 16 stops |
+| Combat at the beach, every fighter's moves and ultimates (`tools/matanui/combatcheck.cjs`) | no problems |
+| Whole game: horde, VS, the island's villages, the map, the PERF overlay (`tools/matanui/smokecheck.cjs`) | no problems after the overlay fix (5.4) |
+| The same jumps and runs stepped at 60, 40 and 30 FPS (fpscheck) | <!-- FPSCHECK --> |
+
+### 5.4 Faults the validation found, fixed
+
+- **Palm crowns' shadows thinned to streaks** (phase 2). The shadow pass cut a leaf card at a fixed alpha of 0.5,
+  without the mip compensation the drawn card has, and the sun sees a crown at the atlas's small mips. The depth
+  material now uses the drawn card's rule. Regression test in `tests/unit/world/props.test.mjs`, seen failing first.
+  Picture: `phase10/17-gabeach-palm-shadows-3-builds.jpg` (0.29.1's darker stars were each crown's cards cast as
+  solid quads).
+- **The PERF overlay timed the gap before the loop resumed as one frame** ("0 FPS ... worst 320387" after the test
+  harness held the loop; the same after the app came back from the background). The loop now forgets its last frame
+  on both paths. The smoke check read the pre-phase-1 overlay format; it now reads the current one and fails on a
+  worst frame longer than the time the overlay was on (seen failing: 9716 ms in a 6 s window).
+- **The splash read as a flat grey disc** against dark rock at Naho Falls. It is now dense at its heart and thins to
+  separate drops. Picture: `phase10/18-naho-splash-burst-before-after.jpg`; `19-` shows the frame with the splash and
+  the mist hidden in turn (the disc was the splash; the mist changed no pixel there).
 
 ## 6. Visual improvements
 
@@ -313,12 +391,13 @@ terrain or the sea.
    slope instead of in sideways stripes. (Phase 4.)
 5. **The lava's crust creeps** a plate's width in 10 s instead of streaking. (Phase 4.)
 6. **The waterfall** has the same faces, white water at the lip and a foam band at the foot. (Phase 6.)
-7. **A splash at its foot**: droplets and clots of foam thrown up and out of the pool, each on its own arc. (Phase 6.)
+7. **A splash at its foot**: droplets and clots of foam thrown up and out of the pool, each on its own arc, each burst
+   dense at its heart and broken into drops at its edge. (Phases 6 and 10.)
 8. **The pool's boil no longer stands in a grid** (repeats of 10 m and 5.3 m, were 3.4 m and 1.3 m). (Phase 6.)
 9. **No overlap seams on fresh water and lava**: the fluid blocks no longer overlap, which drew a darker strip every
    192 m on the water and made the two lava copies z-fight. (Phases 4 and 6.)
-10. **Leaf cards cast leaf-shaped shadows**, not solid quads (three.js had dropped their map in the shadow pass).
-    Small on screen: at most 507 of 280,800 pixels differ at three places. (Phase 2.)
+10. **Leaf cards cast leaf-shaped shadows**, not solid quads (three.js had dropped their map in the shadow pass):
+    a palm crown's shadow is its fronds, not a dark star of quads. Seen at Ga-Wahi's palms. (Phases 2 and 10.)
 
 Unchanged on purpose: the compressed textures (phase 7) look the same as RGBA8 (PSNR 34.7-44.5 dB, nothing visible
 in side-by-side crops); the grass trim and draw order change no pixel that matters (phase 2).
@@ -378,7 +457,7 @@ New files are marked (new).
   `villagecheck-lib.mjs`, `villagecost.mjs` (new); `tools/matanui/budget.cjs` (shadow pass counted);
   `tools/matanui/shadercheck.cjs` (new).
 
-**Tests** (`tests/unit/`, 1044 pass): new `perf/` (9 files), `world/falls`, `shore`, `terrain-patches`,
+**Tests** (`tests/unit/`, 1045 pass): new `perf/` (9 files), `world/falls`, `shore`, `terrain-patches`,
 `gpu-textures`, the frame-rate tests in `combat/`, `fighters/`, `ui/`, `vs/`; updated `world/ground-cover`, `props`,
 `terrain-lattice`.
 
@@ -386,7 +465,7 @@ New files are marked (new).
 `production/perf-overhaul/` (checkpoint, five audits, phase notes); `AGENTS.md`, `README.md`, `GAME.md`.
 
 **Evidence**: `production/qa/evidence/perf-overhaul/` (`phone-before/` the owner's five screenshots; `phase3/` 23,
-`phase4/` 5, `phase5/` 9, `phase6/` 4, `phase7/` 5, `phase10/`).
+`phase4/` 5, `phase5/` 9, `phase6/` 4, `phase7/` 5, `phase10/` 19 pictures and the checks' outputs).
 
 ## 9. How to test on the S24
 
@@ -432,7 +511,23 @@ Nothing in sections 4-6 is a phone measurement. These runs turn them into one.
 
 ### 10.2 Budgets not met
 
-<!-- BUDGETS -->
+The brief's targets were 100-150 draw calls in a typical view and under 200 in a complex one, and 150k-300k
+triangles. Against the main pass of the 16 frames in 5.1 (the shadow pass comes on top):
+
+- **Calls over 200 at 5 of 16 places**: Fau Swamp 270, Le-Koro 241, Naho Falls pool 234, Ga-Wahi Beach 222, Naho
+  meadow 209. Under 150 at 9.
+- **Triangles over 300k at 10 of 16 places**: Fau Swamp 996k, Charred Forest 535k, Le-Koro 512k, Naho Falls pool 502k,
+  Mount Ihu 452k, Kini-Nui 432k, Naho meadow 414k, Ga-Wahi Beach 386k, Ko-Koro 370k, Ta-Koro 318k. Within 150k-300k
+  or under at 6.
+- **The shadow pass** passes its own budget (40 calls, 80k) except at Fau Swamp (56, 241k), Charred Forest (125k) and
+  Mount Ihu (85k).
+- **Why they stand**: the overhaul cut cost per pixel, per byte and per frame drawn, not geometry. The geometry is the
+  island's vegetation and structures at their present density; the counts fall only when the quality ladder steps
+  down under load (the finest prop level hands over sooner, the grass thins, the shadows redraw less often, the
+  buffer shrinks), which these full-quality frames do not show. Cutting them for good means fewer or coarser
+  instances at Fau Swamp, Le-Koro, the Charred Forest and Naho, which changes how those places look; that is a
+  decision for the owner after the S24 benchmark says which places miss their frame rate.
+- **These are not the owner's figures**: 0.29.1's overlay summed both passes on the phone's own camera (section 1).
 
 ### 10.3 Visual issues left
 
@@ -447,7 +542,9 @@ Nothing in sections 4-6 is a phone measurement. These runs turn them into one.
   shelf at the Ta-Koro fall is in `fluid.bin`, which gameplay reads, and needs a fix in the export tool and a check
   of the lava hazard; fluid meshes are 3 m out to the horizon (task #160); the foam at the Naho foot repeats in a
   row; Naho throws 96 droplets (16 a foot, 6 feet), not 16-32 for the whole fall; the droplets rise 2-3 m out in
-  front of the face.
+  front of the face, and seen against the dark bank from close by a burst still shows as a patch of white drops.
+- **Shadows**: a palm crown's shadow is now its fronds and lighter than 0.29.1's dark stars (which were the cards'
+  quads); whether it reads well on the phone's screen is for the owner to judge.
 
 ### 10.4 Hardware tests still needed (S24)
 
