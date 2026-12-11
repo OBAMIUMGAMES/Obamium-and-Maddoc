@@ -179,7 +179,12 @@ const fs = require('fs');
     await shot('perf-overlay');
     const gone = await page.evaluate(() => { const g = window.__game; g.manual = true; g.perf.set(false); return !document.getElementById('perf-overlay'); });
     if (!r.offAtFirst) problem('perf: the overlay is on before anyone asked');
-    if (!r.text || !/\d+ FPS\s+[\d.]+ ms\s+worst \d+ ms\n\d+k tris\s+\d+ calls/.test(r.text)) problem('perf: the overlay shows no reading: ' + JSON.stringify(r.text));
+    // (the overlay since the performance manager: FPS, mean, p95, p99, worst, stalls, late; the CPU; the main and the
+    // shadow pass. Its worst frame cannot be longer than the 6 s the game's loop ran: one that is was a gap - the time
+    // the harness held the loop, or the app spent hidden - counted as a frame)
+    const m = r.text && /(\d+) FPS\s+[\d.]+ ms\s+p95 \d+\s+p99 \d+\s+worst (\d+)\s+stalls \d+\s+late \d+%\nCPU [\d.]+ ms \(p95 [\d.]+\)\n\d+k tris \d+ calls\s+shadow \d+k \/ \d+/.exec(r.text);
+    if (!m) problem('perf: the overlay shows no reading: ' + JSON.stringify(r.text));
+    else if (+m[2] > 6000) problem(`perf: the overlay's worst frame (${m[2]} ms) is longer than the 6 s it was on: a gap counted as a frame`);
     if (!gone) problem('perf: turned off, the overlay is still there');
   });
 

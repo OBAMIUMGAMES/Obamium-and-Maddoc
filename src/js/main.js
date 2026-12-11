@@ -2262,7 +2262,7 @@ applyLevels();
 // the page hidden or the app sent to the background (Android onPause calls __pauseGame; onResume __resumeGame)
 function sleepPage(on) {
   audio.sleep(on);
-  if (!on) { clock.getDelta(); pm.grace(); stillDirty = true; }
+  if (!on) { clock.getDelta(); pm.grace(); stillDirty = true; lastDrawn = 0; }   // (the time away is no frame: not timed)
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.mode === 'playing' || G.mode === 'vs') pause(true); sleepPage(true); } else sleepPage(false);
@@ -2357,7 +2357,8 @@ modeLabel();
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (window.__game && window.__game.manual) return; // a test harness is stepping the game
+  // a test harness is stepping the game (the time it holds the loop is no frame: the first one after it is not timed)
+  if (window.__game && window.__game.manual) { lastDrawn = 0; return; }
   if (!pm.tick(now)) return;                          // paced: not this refresh
   const t0 = performance.now();
   const ms = lastDrawn ? now - lastDrawn : 0;
