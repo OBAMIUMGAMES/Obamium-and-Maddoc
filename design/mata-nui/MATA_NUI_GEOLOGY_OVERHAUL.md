@@ -280,7 +280,13 @@ same photograph.
 The benchmark, on identical frames at 1170 x 540 (the whole frame drawn to its last pixel on the software renderer;
 relative only):
 
-@@ANTIBENCH@@
+| Mode | Ta-Wahi beach | Po-Wahi | Ga-Wahi meadow | Mount Ihu slope |
+|---|---|---|---|---|
+| No anti-tiling | 1,048 ms (76%) | 590 ms (89%) | 781 ms (74%) | 670 ms (87%) |
+| Fine patches (shipped) | 1,383 ms (100%) | 666 ms (100%) | 1,049 ms (100%) | 772 ms (100%) |
+| Hex lattice | 2,224 ms (161%) | 1,302 ms (195%) | 1,451 ms (138%) | 1,188 ms (154%) |
+
+(Measured on the 0.29.0 build of each mode; 0.29.1 does not touch the terrain shader.)
 
 The lattice reads every ground texture three times where patches read it once or twice, and it shows: 40-95% more
 frame time. In the comparison pictures (`geology/anti/`: the same four cameras in each mode) the ground looks the same
@@ -450,7 +456,8 @@ props' and the terrain's are 0.28's.
 `tools/matanui/budget.cjs` (new) draws a frame whole, then without the sun's shadow pass, then with each kind of
 thing hidden in turn: what a kind costs is what the frame loses without it.
 
-@@BUDGET@@
+Not re-measured for 0.29.1: the run was stopped before it finished. `node tools/matanui/budget.cjs` gives the
+split by kind of thing; the per-camera counts below are 0.29.1's.
 
 ### What changed, at fixed cameras
 
@@ -494,7 +501,8 @@ thing hidden in turn: what a kind costs is what the frame loses without it.
 
 ### The same twelve scenes as 0.28.1's report
 
-@@PERF@@
+Not re-measured for 0.29.1: the run was stopped before it finished. The 21 fixed cameras above are the comparison
+with 0.28.1; `node tools/matanui/perfscenes.cjs --run` repeats the twelve scenes.
 
 ### Where the budget went
 

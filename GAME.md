@@ -148,7 +148,9 @@
   - **Adaptive quality:** the island follows its real frame time (target 16.67 ms, limit 33.33 ms sustained) and only
     shortens the cover's reach and the ground's photograph distance, over seconds (`CONFIG.matanui.quality`; `Q` on
     the PERF overlay).
-  - **Performance:** @@PERFLINE@@
+  - **Performance:** over the 21 fixed cameras, 2.7% fewer triangles than 0.28.1. The busiest, Le-Wahi's forest floor,
+    draws 1.09 M triangles and 314 draw calls (+3.6% / +3.3% over the phone ceiling). Rocks and slopes draw 3-10% less,
+    grass country 6-10% more. No phone was measured.
   - **0.29.1:** a rock's size, which sets how far it is drawn and at what level, counted its buried roots: the rooted
     cliffs measured up to 2.3 times their 0.28 size (`cliff_mount_a` 11.2 m across became 25.6 m), so distant cliffs
     were kept on screen further, on finer levels, and Le-Wahi's forest floor drew 1.13 M triangles (the phone ceiling
