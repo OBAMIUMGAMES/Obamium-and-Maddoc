@@ -88,7 +88,7 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 |---|---|---|
 | 0 | Checkpoint, audit, instrumentation, benchmark route, A/B isolation | done in code; device runs pending (owner) |
 | 1 | Performance manager: 30/40/60 modes, vsync-aligned pacing, thermal bridge, adaptive ladder with hysteresis, pause and background throttling, gameplay timing independent of frame rate | done in code (gameplay timing merged: identical at 60 FPS, same jumps, runs and timers at 30/40); device runs pending |
-| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows; meadow 431k -> 414k triangles, picture unchanged), the ladder's `lod` rung (finest prop level nearer), streaming spikes B6 (ring blocks and grass patches built over several frames, refills upload only what is filled; committed 9f25d4e/ad68ba9). Open: Fau Swamp at the triangle ceiling (1.0M), the spike maxima re-measured on a quiet machine |
+| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows; meadow 431k -> 414k triangles, picture unchanged), the ladder's `lod` rung (finest prop level nearer), streaming spikes B6 (ring blocks and grass patches built over several frames, refills upload only what is filled; committed 9f25d4e/ad68ba9). Fau Swamp: the trees' middle-level reach cut to 80 m was measured and not adopted (calls up at Charred Forest, far canopy changed; see Benchmark results). Open: the spike maxima re-measured on a quiet machine |
 | 3 | Terrain anti-tiling | |
 | 4 | Lava | |
 | 5 | Coast and shore waves | |
@@ -219,6 +219,21 @@ Fau Swamp is the heaviest place on the island (the owner did not photograph it),
 Per object (`attrib.cjs`, one frame): leaf cards 254k + 143k in the shadow pass, the far prop rings 263k, bark 126k
 + 63k shadow, ferns 108k. At the meadow: terrain 120k, scanned rocks 102k, rings 93k.
 
+Fau Swamp, tried and not adopted: the trees' middle level (about 1,000 triangles a rain tree, 2,300 a giant) is drawn
+out to 120 m (`props.detail.tree.near` [8, 90, 120]); most of Fau's level-1 trees stand beyond 80 m (rain_b 40 of 60,
+rain_c 23 of 42, rain_a 25 of 41). With the reach cut to 80 m ([8, 60, 80], same build, same frames, 780x360):
+
+| Place | Calls | Triangles | Shadow |
+|---|---|---|---|
+| Fau Swamp | 245 -> 243 | 906k -> 783k | 223k -> 204k |
+| Charred Forest | 164 -> 182 | 485k -> 487k | 144k -> 136k |
+| Le-Wahi forest | 79 -> 75 | 86k -> 80k | 25k -> 20k |
+
+Fau loses 14% of its triangles, but Charred Forest gains 18 draw calls for nothing (its trees go to the merged ring's
+blocks sooner), and Fau's far canopy changes shape (3.5% of pixels by more than 8, PSNR 37.0 dB, visible in the crowns
+over 80 m). Kept at 120 m. Fau stays the island's heaviest place at 0.9M, under the 1.05M ceiling; under load the
+ladder's `lod` rung brings the finest level in. Pictures: scratchpad only (not evidence: nothing shipped).
+
 Gameplay at 30/40/60 FPS in the built game (`fpscheck.cjs`, the harness stepping at 1/fps): Toaku's jump apex
 2.043 m at all three rates; air time the same to a frame; a second's run 5.74 / 5.76 / 5.79 m (Tahu 6.85 / 6.88 /
 6.91, Dreadnought 3.41 / 3.43 / 3.45). The combat check (every fighter's moves and ultimate at the beach): no
@@ -226,13 +241,11 @@ problems.
 
 ## Exact next step
 
-1. Commit phase 7 (texture pack, `warmShadowPass`, `shadercheck.cjs`), then merge the phase 8-9 branch
-   `worktree-wf_a01dd12b-9c1-1` (commit `1f72d1e`: village budget and validator, NPC scheduler, animation LOD, pool).
+1. Done: phase 7 committed (11341d2); phases 8-9 merged (2a6f0ea), pushed.
 2. Merge phase 3 (terrain anti-tiling, worktree `wf_b871eb0c-7de-1`) when its agent reports; then re-pack the ground
    (`node tools/matanui/10_compress.mjs --only=ground`: the re-baked `ground.webp` makes the stale-pack test fail until then).
 3. Merge phases 5-4-6 (coast, lava, falls; worktree `wf_b871eb0c-7de-2`) when reported.
-4. Phase 2 remainder: Fau Swamp's triangles (1.0M at the ceiling) - attribute (`attrib.cjs`) and cut where the picture
-   does not change.
+4. Phase 2 remainder: done as far as it goes. Fau Swamp's tree reach was measured (above) and kept; open item in the report.
 5. Phase 10: the whole route on the final build (counts, `shadercheck.cjs --strict`, pictures, combat, swim/lava, 30/40/60
    timing), `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, GAME.md/AGENTS.md/README, version 0.30.0 (versionCode 40),
    the APK, commit, push, send.
