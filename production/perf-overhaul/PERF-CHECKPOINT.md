@@ -89,14 +89,14 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 | 0 | Checkpoint, audit, instrumentation, benchmark route, A/B isolation | done in code; device runs pending (owner) |
 | 1 | Performance manager: 30/40/60 modes, vsync-aligned pacing, thermal bridge, adaptive ladder with hysteresis, pause and background throttling, gameplay timing independent of frame rate | done in code (gameplay timing merged: identical at 60 FPS, same jumps, runs and timers at 30/40); device runs pending |
 | 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows; meadow 431k -> 414k triangles, picture unchanged), the ladder's `lod` rung (finest prop level nearer), streaming spikes B6 (ring blocks and grass patches built over several frames, refills upload only what is filled; committed 9f25d4e/ad68ba9). Fau Swamp: the trees' middle-level reach cut to 80 m was measured and not adopted (calls up at Charred Forest, far canopy changed; see Benchmark results). Open: the spike maxima re-measured on a quiet machine |
-| 3 | Terrain anti-tiling | |
-| 4 | Lava | |
-| 5 | Coast and shore waves | |
-| 6 | Waterfalls and splash | |
+| 3 | Terrain anti-tiling | done, merged (d67d959): hashed patch lattice, wide seam, one medium read; ground re-baked and its ASTC layers re-packed (3269c22). Notes: `phase3-terrain.md` |
+| 4 | Lava | done, merged (1f4e83e): lava drawn before its bed without a discard (12-13% less frame time on SwiftShader at two lava cameras), fall faces, crust creep, blocks edge to edge. Notes: `phase4-6-lava-falls.md` |
+| 5 | Coast and shore waves | done, merged (5b82266): smooth shoreline field, swash, foam, wet sand in the sea's own call; sea 8 -> 6 reads near, 4 far. Notes: `phase5-coast.md` |
+| 6 | Waterfalls and splash | done, merged (1f4e83e): fall faces, splash (16-32 a foot, one call), mist capped at 32; the splash's re-pick no longer allocates (e8f45df) |
 | 7 | Texture compression, shader warm-up | done: ASTC 6x6 in KTX 2.0 for the seven largest pictures (`tools/matanui/10_compress.mjs`, `assets/world/matanui/gpu/`): 15.1 MB on the GPU against 134.7 MB of RGBA8, the island loaded 2.1 s sooner headless (4.1 s against 6.2 s); the game loads only the texture script it uses (`matanui-gpu.js` where the GPU has ASTC, `matanui-tex.js` elsewhere). Same counts at six places, pictures PSNR 34.7-44.5 dB against RGBA8 with nothing visible (`production/qa/evidence/perf-overhaul/phase7/`). Shader warm-up: four prop shadow-depth shaders compiled mid-play (125-191 ms frames headless) now compile behind the loading screen (`warmShadowPass`; `tools/matanui/shadercheck.cjs --strict` failed before, passes after). The ground is re-packed after phase 3's re-bake |
-| 8 | Village import pipeline (preparation only) | |
-| 9 | NPC and mission performance infrastructure (no features) | |
-| 10 | Validation, documentation, APK | |
+| 8 | Village import pipeline (preparation only) | done, merged (2a6f0ea): `villagecheck`, `villagecost`, the budget in `MATA_NUI_VILLAGE_NPC_BUDGET.md` |
+| 9 | NPC and mission performance infrastructure (no features) | done, merged (2a6f0ea): `simScheduler`, `animLod`, `pool` |
+| 10 | Validation, documentation, APK | in progress: before/after at 16 places (0.29.1 against the final build), checks, report |
 
 ## Modified files
 
@@ -241,11 +241,10 @@ problems.
 
 ## Exact next step
 
-1. Done: phase 7 committed (11341d2); phases 8-9 merged (2a6f0ea), pushed.
-2. Merge phase 3 (terrain anti-tiling, worktree `wf_b871eb0c-7de-1`) when its agent reports; then re-pack the ground
-   (`node tools/matanui/10_compress.mjs --only=ground`: the re-baked `ground.webp` makes the stale-pack test fail until then).
-3. Merge phases 5-4-6 (coast, lava, falls; worktree `wf_b871eb0c-7de-2`) when reported.
-4. Phase 2 remainder: done as far as it goes. Fau Swamp's tree reach was measured (above) and kept; open item in the report.
-5. Phase 10: the whole route on the final build (counts, `shadercheck.cjs --strict`, pictures, combat, swim/lava, 30/40/60
-   timing), `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, GAME.md/AGENTS.md/README, version 0.30.0 (versionCode 40),
-   the APK, commit, push, send.
+1. Done: phases 3, 5, 4-6 merged and pushed (d67d959, 3269c22, 5b82266, 1f4e83e); `nearFeet` scratch (e8f45df).
+2. Phase 10, running: `finalab.cjs` (scratchpad `final/`) renders 16 places at 1170x540 on `dist-before` (0.29.1,
+   from 6eab296) and `dist-final`; then the checks on HEAD (`dist`, `dist-final2`): the swim/dive/lava locations,
+   `shadercheck.cjs --strict`, `combatcheck.cjs`, `smokecheck.cjs`, 30/40/60 timing.
+3. Then: sections 5, 6, 8, 10 of `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md` (4.4, 4.6 written), evidence in
+   `production/qa/evidence/perf-overhaul/phase10/`, GAME.md and AGENTS.md, version 0.30.0 (versionCode 40), the APK,
+   commit, push, send.
