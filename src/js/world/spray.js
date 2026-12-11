@@ -129,10 +129,12 @@ void main() {
   float n = texture2D(tNoise, vUv * 0.45 + vec2(vSeed * 0.73, vSeed * 0.31 + fract(uTime * 0.013))).a;
 #ifdef SPLASH
   // a burst of droplets: its outline torn by the noise, its inside broken into drops by the fine grain (one more read,
-  // on the splash's few small quads alone)
+  // on the splash's few small quads alone) - dense at its heart, thinning out to its edge, with clear gaps between
+  // the drops: seen against dark rock a burst filled evenly with grain read as a flat grey disc
   float r = length(vUv * 2.0) + (n - 0.5) * 1.1;
   float drops = texture2D(tNoise, vUv * 1.3 + vec2(vSeed * 0.71, vSeed * 0.37)).b;
-  float edge = (1.0 - smoothstep(0.25, 0.95, r)) * mix(0.3, 1.0, smoothstep(0.42, 0.68, drops));
+  float body = 1.0 - smoothstep(0.0, 0.95, r);
+  float edge = body * smoothstep(0.62 - 0.3 * body, 0.8 - 0.3 * body, drops);
 #else
   float r = length(vUv * 2.0) + (n - 0.5) * 0.7;
   float edge = 1.0 - smoothstep(0.2, 1.0, r);
