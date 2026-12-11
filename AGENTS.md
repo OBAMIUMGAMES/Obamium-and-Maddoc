@@ -134,7 +134,7 @@ Rules:
 - **Asset budgets:** triangle budgets per level of detail are in `design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md` and
   `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. If a frame on the S24 is too heavy among Ko-Wahi's spruces,
   the cheapest cut is their level 1 and level 2 (`tools/envassets/flora_kit.py` `build_conifer`).
-- **Size:** the APK is 36.8 MB (0.29.0). The world-data script `world/matanui.js` takes 28.2 MB of it (38.5 MB unpacked)
+- **Size:** the APK is 36.8 MB (0.29.1). The world-data script `world/matanui.js` takes 28.2 MB of it (38.5 MB unpacked)
   and `game.js` 7.7 MB (13.0 MB unpacked). Do not add large assets without a reason.
 
 ## Known open issues
