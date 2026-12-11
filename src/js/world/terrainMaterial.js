@@ -20,16 +20,21 @@
  * Each material is read at its own true size (island.json `tile`: metres one repeat of its photograph covers; the
  * world is 1 m to the unit), and three scales of detail are laid over one another: the photograph's own grain (the
  * micro scale, faded out between `look.detail` m), a medium layer of 2-60 m forms read near and far (`look.medium`:
- * the sheet's medium slots, two readings turned against each other so they never line up), and the far-view colour
+ * the sheet's medium slot, one reading turned off the world's axes and moved about by the slow variation's broad
+ * octave, so its 60 m repeat never lines up: 0.29 read it twice, turned against each other), and the far-view colour
  * with the land's slow variation (the macro scale). The texture sheet is mipmapped and read trilinearly, with up to
  * `anisotropy` samples at a slant (terrain config; lower it on a phone that struggles).
  *
  * What keeps the photographs from reading as tiles (`antiTile`, `look`):
- *  - the photographs are kept from repeating in one of two ways (`antiTile.mode`). 'patch', the game's: a noise of
- *    `antiTile.noise` m splits the ground into `levels` bands of patches a few metres across - about one repeat of a
- *    photograph - each reading every material shifted, turned and scaled by its own numbers, two readings mixed where
- *    patches meet (the higher grain first). One or two readings a pixel. (0.27-0.28 used patches of 13 m in 8 bands:
- *    long bands in which a 2 m photograph repeated six times, the owner's "does not sufficiently solve it".)
+ *  - the photographs are kept from repeating in one of two ways (`antiTile.mode`). 'patch', the game's: the ground is
+ *    split into patches about `antiTile.cell` m across, the cells of a triangular lattice turned `lean` off the world's
+ *    axes, moved about by the slow variation (`wander`) and weighted unequally (`unequal`), so they are polygons of
+ *    unequal size whose rows never line up; each patch reads every material shifted, scaled and turned anywhere on
+ *    the circle by its own hashed numbers, and where two patches meet their readings are mixed over a seam about a
+ *    metre wide (`seam`), the higher grain winning. One reading a pixel inside a patch, two near a border (about
+ *    28% of the ground). (0.29 split the ground into 4 bands of one noise with 4-5 readings for the whole island,
+ *    turned -34, +8, -18, +24 degrees in turn and meeting along a narrow seam: on the 1 m ash the owner's S24 showed
+ *    diamonds and chevrons - production/perf-overhaul/phase3-terrain.md. 0.27-0.28 used 13 m patches in 8 bands.)
  *    'hex', the alternative, measured and kept for a device with room for it (three readings a pixel: on the
  *    software renderer the whole frame takes 40-95% longer than with patches, design/mata-nui/
  *    MATA_NUI_GEOLOGY_OVERHAUL.md): every reading of a material is made on a lattice of triangles a little smaller
@@ -90,8 +95,11 @@ uniform vec3 uMean[MN_LAYERS];   // each material's mean colour (linear)
 uniform vec4 uMatK[MN_LAYERS];
 uniform vec4 uBend;      // the far view's hold on the textures: their brightness's ratio, least and most; their hue's (groundBend)
 #if MN_MED >= 0
-uniform vec4 uMed;       // the medium detail: 1 / m of its repeat, its second reading's scale, the cos and sin of that one's turn
+uniform vec4 uMed;       // the medium detail: 1 / m of its repeat, the cos and sin of its turn off the world's axes, m the slow noise moves it
+uniform float uMedK;     // how much its one reading's forms are raised (two readings were read until the performance overhaul)
 #endif
+uniform vec4 uEdge;      // where rock meets other ground, the edge noise's two octaves: the cos and sin of the first's turn off the world's axes, of the second's
+uniform vec3 uEdgeK;     // 1 / m of the first octave, how much finer the second is, the second's share
 uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
 uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
@@ -142,6 +150,16 @@ float mnValue1(float x) {
   float i = floor(x), f = fract(x);
   return mix(mnHash(vec2(i, 3.7)), mnHash(vec2(i + 1.0, 3.7)), f * f * (3.0 - 2.0 * f));
 }
+// where rock meets other ground: two octaves of value noise over the place (its height too: it runs up a face), each
+// turned off the world's axes and off the mesh's diagonals (edgeLines). One octave on a lattice turned 45 degrees laid
+// the rock's edges along the terrain's own triangles, a 6 m diamond pattern on Ta-Wahi's slopes
+float mnEdgeAt(vec3 p) {
+  vec2 a = vec2(uEdge.x * p.x - uEdge.y * p.z, p.y + 0.7 * (uEdge.y * p.x + uEdge.x * p.z)) * uEdgeK.x;
+  vec2 b = vec2(uEdge.z * p.x - uEdge.w * p.z, p.y + 0.7 * (uEdge.w * p.x + uEdge.z * p.z)) * (uEdgeK.x * uEdgeK.y) + 31.7;
+  float n = mnValue(a) * (1.0 - uEdgeK.z) + mnValue(b) * uEdgeK.z;
+  // (two octaves summed spread less than one: brought back to one's spread)
+  return (n - 0.5) * 2.2 * inversesqrt((1.0 - uEdgeK.z) * (1.0 - uEdgeK.z) + uEdgeK.z * uEdgeK.z);
+}
 // a texture bent toward the far-view colour: its brightness, and within narrow limits its hue (groundBend)
 vec3 mnBendOf(vec3 macro, vec3 mean) {
   const vec3 L = vec3(0.2126, 0.7152, 0.0722);
@@ -171,13 +189,49 @@ uniform vec4 uMatA[MN_LAYERS];
 float mnGrainK;          // how much of the close grain this fragment takes (0 past uHex.w)
 #endif
 #if MN_ANTI == 1
-uniform vec4 uAnti;      // 1 / metres of the noise that picks a patch; patches (readings); their largest turn (rad); scale +-
-// patch i's reading from above: turned, scaled and shifted by its own (golden-ratio) numbers
-void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out vec2 g2) {
-  float a = (fract(i * 0.618034) - 0.5) * 2.0 * uAnti.z;
-  mat2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * (1.0 + (fract(i * 0.414214 + 0.3) - 0.5) * 2.0 * uAnti.w);
-  u = r * uv + fract(i * vec2(0.7548777, 0.5698403));
-  g1 = r * gx; g2 = r * gy;
+uniform vec4 uAnti;      // 1 / m between the patches' middles; that in the readings' repeats (m / tileMeters); half the blend band; how far the higher grain moves the border
+uniform vec4 uAntiQ;     // the patches' lattice: the cos and sin of its turn off the world's axes; how far the slow noise moves it (in patches); how unequal the patches are
+uniform float uAntiS;    // each patch's scale +-
+vec2 mnU0, mnG01, mnG02;   // the plain reading (the paving: antiTile.plain)
+vec2 mnSA, mnSB;           // patch a's and b's readings shifted and scaled, not turned (a ground with a direction: antiTile.straight)
+float mnKA, mnKB;          // their scales
+// one patch's reading from above: its own shift, a whole turn and a scale, all from its lattice point's hash (no two
+// patches alike, none shared island-wide; the turn is a unit vector: no sine, no cosine). The reading is turned about the
+// point itself, so its numbers stay small and keep their precision far from the world's origin (patchReading)
+void mnPatchOf(vec2 v, vec2 h, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out vec2 g2, out vec2 su, out float k) {
+  vec2 d = fract(h.yx * vec2(5.731, 3.917) + h * 1.618) * 2.0 - 1.0;
+  d *= inversesqrt(max(dot(d, d), 1e-4));
+  mat2 r = mat2(d.x, d.y, -d.y, d.x);
+  k = 1.0 + (fract(h.x * 9.137 + h.y * 4.271) - 0.5) * 2.0 * uAntiS;
+  vec2 q = vec2(v.x + 0.5 * v.y, 0.8660254 * v.y);                        // the point, unskewed (lattice units)
+  vec2 l = uv - vec2(uAntiQ.x * q.x - uAntiQ.y * q.y, uAntiQ.y * q.x + uAntiQ.x * q.y) * uAnti.y;
+  u = r * l * k + h; g1 = r * gx * k; g2 = r * gy * k;
+  su = l * k + h;
+}
+// the two patches a place lies between (patchAt): a triangular lattice of points 1 / uAnti.x m apart, turned off the
+// world's axes and moved about by the slow noise; each point owns the ground nearest it, weighted by its own number (so
+// the patches are of unequal size); a place takes the nearest point's reading (a) and, near a border, the next one's (b).
+// mnPick: where between them it lies (0 deep in a, 0.5 on the border), from the three shares, so that it is continuous
+// everywhere but at the one place where three patches meet
+void mnPatches(vec2 p, vec2 warp, vec2 uv, vec2 gx, vec2 gy) {
+  vec2 q = vec2(uAntiQ.x * p.x + uAntiQ.y * p.y, -uAntiQ.y * p.x + uAntiQ.x * p.y) * uAnti.x + warp * uAntiQ.z;
+  vec2 sk = vec2(q.x - 0.57735027 * q.y, 1.15470054 * q.y);
+  vec2 b = floor(sk);
+  vec3 f = vec3(sk - b, 0.0);
+  f.z = 1.0 - f.x - f.y;
+  float s = step(0.0, -f.z), s2 = 2.0 * s - 1.0;
+  vec3 e = vec3(-f.z * s2, s - f.y * s2, s - f.x * s2);
+  vec2 v0 = b + vec2(s), v1 = b + vec2(s, 1.0 - s), v2 = b + vec2(1.0 - s, s);
+  vec2 h0 = mnHash2(v0 + 0.37), h1 = mnHash2(v1 + 0.37), h2 = mnHash2(v2 + 0.37);
+  e *= 1.0 + (fract(vec3(h0.x, h1.x, h2.x) * 3.71 + vec3(h0.y, h1.y, h2.y) * 6.13) - 0.5) * (2.0 * uAntiQ.w);
+  float e1 = max(e.x, max(e.y, e.z)), e3 = min(e.x, min(e.y, e.z)), e2 = e.x + e.y + e.z - e1 - e3;
+  bool ax = e.x >= e1, ay = !ax && e.y >= e1;
+  vec2 va = ax ? v0 : (ay ? v1 : v2), ha = ax ? h0 : (ay ? h1 : h2);
+  bool bx = !ax && e.x >= e2, by = !bx && !ay && e.y >= e2;
+  vec2 vb = bx ? v0 : (by ? v1 : v2), hb = bx ? h0 : (by ? h1 : h2);
+  mnPick = (e2 - e3) / max(e1 + e2 - 2.0 * e3, 1e-5);
+  mnPatchOf(va, ha, uv, gx, gy, mnUA, mnGA1, mnGA2, mnSA, mnKA);
+  if (mnPick >= 0.5 - uAnti.z - uAnti.w) mnPatchOf(vb, hb, uv, gx, gy, mnUB, mnGB1, mnGB2, mnSB, mnKB);
 }
 #endif
 #if MN_ANTI == 2
@@ -251,12 +305,17 @@ vec4 mnLayer(float id) {
 vec4 mnTopOf(float id) {
   float s = uMatK[int(id)].y;
 #if MN_ANTI == 1
-  // patch a's reading, or b's, and both where they meet (the higher grain winning)
-  if (mnPick < 0.35) return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
-  if (mnPick > 0.65) return textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
-  vec4 a = textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
-  vec4 b = textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
-  return mix(a, b, smoothstep(0.44, 0.56, mnPick + (b.a - a.a) * 0.09));
+  // patch a's reading, and near a border b's too: the higher grain wins within a band, so the two meet along the grain
+  // (patchBlend). The paving is read whole; a ground with a direction is shifted and scaled, never turned
+  vec2 m = uMatA[int(id)].xy;
+  if (m.x <= 0.0) return textureGrad(tLayers, vec3(mnU0 * s, id), mnG01 * s, mnG02 * s);
+  bool st = m.y <= 0.0;
+  vec4 a = st ? textureGrad(tLayers, vec3(mnSA * s, id), mnG01 * (mnKA * s), mnG02 * (mnKA * s))
+              : textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
+  if (mnPick < 0.5 - uAnti.z - uAnti.w) return a;
+  vec4 b = st ? textureGrad(tLayers, vec3(mnSB * s, id), mnG01 * (mnKB * s), mnG02 * (mnKB * s))
+              : textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
+  return mix(a, b, smoothstep(0.5 - uAnti.z, 0.5 + uAnti.z, mnPick + (b.a - a.a) * uAnti.w));
 #else
   return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
 #endif
@@ -312,8 +371,8 @@ vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
 vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
 float mnFar = smoothstep(uFar.x, uFar.y, mnDist);
 // the land's slow variation, two octaves (x: brightness, y: colour); the finer one is gone where it would be a few pixels
-vec2 mnVar = (mnValue2(vWPos.xz * uVary.x) - 0.5) * 1.4
-  + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
+vec2 mnVar1 = (mnValue2(vWPos.xz * uVary.x) - 0.5) * 1.4;
+vec2 mnVar = mnVar1 + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
 // rise over run, and the rock it bares: none on walkable ground, all of it past the climbable limit
 float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
 float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
@@ -332,8 +391,9 @@ vec3 mnW = mnOne ? vec3(1.0, 0.0, 0.0) : mnShares(vec3(0.5));
 vec3 mnMean = uMean[int(mnIds.x)] * mnW.x + uMean[int(mnIds.y)] * mnW.y + uMean[int(mnIds.z)] * mnW.z;
 vec3 mnBend = mnBendOf(mnMacro, mnMean);
 // where rock meets other ground a 5 m noise places its edge (near: with the grain; far: on the rock's weight itself):
-// the slope and the materials change on the 3 m grid, and an edge drawn by them alone is a row of teeth
-float mnEdge = (mnValue(vec2(vWPos.x - vWPos.z, vWPos.y + (vWPos.x + vWPos.z) * 0.5) * 0.2) - 0.5) * 2.2;
+// the slope and the materials change on the 3 m grid, and an edge drawn by them alone is a row of teeth. (Only where
+// rock shows: elsewhere it is never used)
+float mnEdge = mnShow > 0.001 ? mnEdgeAt(vWPos) : 0.0;
 // far off: the noise only inside the edge (none where no rock shows or where it covers all), gone where it would be pixels
 float mnFarRock = clamp(mnShow + mnEdge * mnShow * (1.0 - mnShow) * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)), 0.0, 1.0);
 vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
@@ -351,12 +411,8 @@ if (mnDetail > 0.001) {
   mnGZ1 = dFdx(vWPos.xy) * (uTile * mnBlur); mnGZ2 = dFdy(vWPos.xy) * (uTile * mnBlur);
 #if MN_ANTI == 1
   // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
-  vec2 mnQ = vWPos.xz * uAnti.x;
-  float mnK = (0.7 * mnValue(mnQ) + 0.3 * mnValue(mnQ * 2.3 + 17.3)) * uAnti.y;
-  float mnIa = floor(mnK);
-  mnPick = mnK - mnIa;
-  mnReading(mnIa, uvT, gTx, gTy, mnUA, mnGA1, mnGA2);
-  mnReading(mnIa + 1.0, uvT, gTx, gTy, mnUB, mnGB1, mnGB2);
+  mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
+  mnPatches(vWPos.xz, mnVar, uvT, gTx, gTy);
 #else
   mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
@@ -401,12 +457,13 @@ if (mnDetail > 0.001) {
 }
 #if MN_MED >= 0
 {
-  // the medium detail: aerial forms of 2-60 m in two readings (the second larger and turned), near and far alike, so the
-  // ground past the textures' reach keeps the forms of its rock, grass, sand and snow (weaker on steep faces, which it
-  // reads from above)
-  vec2 mnMq = vWPos.xz * uMed.x;
-  vec4 mnM = texture(tLayers, vec3(mnMq, float(MN_MED))) - 0.5;
-  mnM += (texture(tLayers, vec3(mat2(uMed.z, uMed.w, -uMed.w, uMed.z) * mnMq * uMed.y + 0.37, float(MN_MED))) - 0.5) * 0.7;
+  // the medium detail: aerial forms of 2-60 m, near and far alike, so the ground past the textures' reach keeps the forms
+  // of its rock, grass, sand and snow (weaker on steep faces, which it reads from above)
+  // (one reading, turned off the world's axes and moved about by the slow noise's broad octave: no two of its 60 m repeats
+  // line up. Two readings, the second larger and turned, were read until the performance overhaul: a texture fetch more on
+  // every pixel of ground, near and far - mediumAt)
+  vec2 mnMp = vWPos.xz + mnVar1 * uMed.w;
+  vec4 mnM = (texture(tLayers, vec3(vec2(uMed.y * mnMp.x - uMed.z * mnMp.y, uMed.z * mnMp.x + uMed.y * mnMp.y) * uMed.x, float(MN_MED))) - 0.5) * uMedK;
   vec4 mnMk = mnMedOf(mnIds.x) * mnW.x + mnMedOf(mnIds.y) * mnW.y + mnMedOf(mnIds.z) * mnW.z;
   mnMk = mix(mnMk, mix(mnMedOf(mnRockId), mnMedOf(mnRockB), mnRockT), mnFarRock);
   mnCol.rgb *= max(1.0 + dot(mnM, mnMk) * (1.0 - 0.6 * smoothstep(0.25, 0.6, 1.0 - mnN.y)), 0.2);
@@ -454,7 +511,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 13;
+export const TERRAIN_SHADER_VERSION = 14;
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -617,6 +674,141 @@ export function latticeAt(u, v, cells) {
   return { points: [[bx + s, by + s], [bx + s, by + 1 - s], [bx + 1 - s, by + s]], shares: [-fz * s2, s - fy * s2, s - fx * s2] };
 }
 
+/**
+ * The shader's hash of a lattice point (mnHash2, Dave Hoskins' hash22): two numbers in 0..1. Pure (doubles here, floats
+ * on the GPU: the same numbers to about 1e-5 for the lattice's small whole coordinates).
+ * @param {number} x
+ * @param {number} y
+ * @returns {number[]}
+ */
+export function cellHash(x, y) {
+  const fr = (v) => v - Math.floor(v);
+  let a = fr(x * 0.1031), b = fr(y * 0.1030), c = fr(x * 0.0973);
+  const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+  a += d; b += d; c += d;
+  return [fr((a + b) * c), fr((a + c) * b)];
+}
+
+/**
+ * The patches' numbers (CONFIG.matanui.terrain.antiTile, `mode` 'patch') with their defaults: `cell` m between the
+ * patches' middles, `lean` radians their lattice is turned off the world's axes, `wander` m the slow noise moves it,
+ * `unequal` how much one patch's share of the ground may outweigh its neighbour's (0: a regular honeycomb), `scale` +-
+ * of each patch's reading, `seam` [half the blend band, how far the higher grain moves the border] in pick units (patchAt:
+ * 0.5 on a border, falling 1 / `cell` per metre away from it). Pure.
+ * @param {object} anti
+ */
+export function patchConfig(anti) {
+  const a = anti || {};
+  return { cell: a.cell > 0 ? a.cell : 5, lean: a.lean ?? 0.13, wander: a.wander ?? 0, unequal: a.unequal ?? 0, scale: a.scale ?? 0, seam: a.seam || [0.04, 0.04] };
+}
+
+/**
+ * The two patches a place lies between (the shader's mnPatches, for tests and tools). The patches' middles are a
+ * triangular lattice `cell` m apart, turned `lean` off the world's axes and moved by `warp` (the slow noise x `wander`,
+ * metres); each lattice point owns the ground nearest it, its share weighted by its own number (`unequal`), so the
+ * patches are polygons of unequal size and no two rows line up. `a` is the point whose patch the place is in, `b` the
+ * next; `pick` how far toward b (0 deep in a, 0.5 on their border); it is continuous everywhere but at the single
+ * place where three patches meet. Pure.
+ * @param {number} x world metres
+ * @param {number} z world metres
+ * @param {object} anti antiTile (patchConfig)
+ * @param {number[]} [warp] the slow noise there (mnVar), -1..1 about
+ * @returns {{a:number[], b:number[], pick:number, shares:number[], points:number[][]}}
+ */
+export function patchAt(x, z, anti, warp = [0, 0]) {
+  const P = patchConfig(anti), c = Math.cos(P.lean), s = Math.sin(P.lean), w = P.wander / P.cell;
+  const qx = (c * x + s * z) / P.cell + warp[0] * w, qy = (-s * x + c * z) / P.cell + warp[1] * w;
+  const { points, shares } = latticeAt(qx, qy, 1);
+  const e = shares.map((v, i) => { const h = cellHash(points[i][0] + 0.37, points[i][1] + 0.37); const fr = h[0] * 3.71 + h[1] * 6.13; return v * (1 + (fr - Math.floor(fr) - 0.5) * 2 * P.unequal); });
+  const order = [0, 1, 2].sort((i, j) => e[j] - e[i] || i - j);
+  const [e1, e2, e3] = order.map((i) => e[i]);
+  return { a: points[order[0]], b: points[order[1]], pick: (e2 - e3) / Math.max(e1 + e2 - 2 * e3, 1e-5), shares: e, points };
+}
+
+/**
+ * One patch's reading (the shader's mnPatchOf): from its lattice point's hash, a shift (0..1 of a reading's repeat), a
+ * turn anywhere on the circle (the grounds have no direction; a material with one is never turned: antiTile.straight)
+ * and a scale within +-`scale`. Pure.
+ * @param {number[]} point the lattice point (patchAt's a or b)
+ * @param {object} anti
+ * @returns {{shift:number[], turn:number, scale:number}}
+ */
+export function patchReading(point, anti) {
+  const P = patchConfig(anti), h = cellHash(point[0] + 0.37, point[1] + 0.37), fr = (v) => v - Math.floor(v);
+  const dx = fr(h[1] * 5.731 + h[0] * 1.618) * 2 - 1, dy = fr(h[0] * 3.917 + h[1] * 1.618) * 2 - 1;
+  return { shift: h, turn: Math.atan2(dy, dx), scale: 1 + (fr(h[0] * 9.137 + h[1] * 4.271) - 0.5) * 2 * P.scale };
+}
+
+/**
+ * How much of patch b's reading a place takes (the shader's mnTopOf): none while `pick` is under 0.5 - seam[0] -
+ * seam[1] (one texture read there), else the higher-standing grain (`ha`, `hb`: the readings' heights, 0..1) wins within
+ * a band of +-seam[0] about a border it moves by up to seam[1]. Symmetric: a and b swapped give the other's share. Pure.
+ * @param {number} pick patchAt's pick
+ * @param {number} ha
+ * @param {number} hb
+ * @param {object} anti
+ */
+export function patchBlend(pick, ha, hb, anti) {
+  const [band, lift] = patchConfig(anti).seam;
+  if (pick < 0.5 - band - lift) return 0;
+  const t = Math.min(1, Math.max(0, (pick + (hb - ha) * lift - (0.5 - band)) / (2 * band)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * The rock's edge noise (CONFIG.matanui.terrain.look.edge) with its defaults: `metres` of the first octave, the two
+ * octaves' `turns` off the world's axes (radians), how much `fine`r the second is, its `share`. Pure.
+ * @param {object} [edge]
+ */
+export function edgeNoise(edge) {
+  const e = edge || {};
+  return { metres: e.metres > 0 ? e.metres : 5, turns: e.turns || [0.4, -0.39], fine: e.fine ?? 2.3, share: e.share ?? 0.35 };
+}
+
+/**
+ * The directions, on the ground, of the lines of the edge noise's two lattices (mnEdgeAt): degrees 0..90 from the world's
+ * x axis (a lattice's lines run two ways, a right angle apart). The terrain's mesh runs at 0 and 45 degrees (its cells
+ * and their alternating diagonals: terrainTiles.js); a noise lattice along them lays the rock's edges along the mesh. Pure.
+ * @param {object} [edge]
+ * @returns {number[]}
+ */
+export function edgeLines(edge) {
+  const { turns } = edgeNoise(edge), deg = (r) => ((((-r * 180) / Math.PI) % 90) + 90) % 90;
+  return turns.map(deg);
+}
+
+/**
+ * The slow variation's broad octave at a place (the shader's mnVar1: value noise over `vary.noise` m, about -0.7..0.7
+ * each way): what moves the medium detail's reading about and the patches' lattice. Pure.
+ * @param {number} x
+ * @param {number} z
+ * @param {{noise?:number}} vary look.vary
+ * @returns {number[]}
+ */
+export function slowNoise(x, z, vary) {
+  const px = x / ((vary && vary.noise) || 50), pz = z / ((vary && vary.noise) || 50);
+  const ix = Math.floor(px), iz = Math.floor(pz);
+  let fx = px - ix, fz = pz - iz;
+  fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+  const h00 = cellHash(ix, iz), h10 = cellHash(ix + 1, iz), h01 = cellHash(ix, iz + 1), h11 = cellHash(ix + 1, iz + 1);
+  return [0, 1].map((k) => ((h00[k] + (h10[k] - h00[k]) * fx) * (1 - fz) + (h01[k] + (h11[k] - h01[k]) * fx) * fz - 0.5) * 1.4);
+}
+
+/**
+ * Where the medium detail is read at a place (the shader's one reading, in its repeats): the place moved by the slow
+ * noise (`warp`, slowNoise) x `wander` m, turned `turn` off the world's axes, over `metres` a repeat. Pure.
+ * @param {number} x
+ * @param {number} z
+ * @param {number[]} warp
+ * @param {{metres:number, turn?:number, wander?:number}} medium look.medium
+ * @returns {number[]}
+ */
+export function mediumAt(x, z, warp, medium) {
+  const px = x + warp[0] * (medium.wander || 0), pz = z + warp[1] * (medium.wander || 0);
+  const c = Math.cos(medium.turn || 0), s = Math.sin(medium.turn || 0);
+  return [(c * px - s * pz) / medium.metres, (s * px + c * pz) / medium.metres];
+}
+
 /** The ground's look when the caller gives none: CONFIG.matanui.terrain.look (absent: none of it). */
 function configLook() {
   const t = CONFIG.matanui && CONFIG.matanui.terrain;
@@ -685,10 +877,19 @@ export function createTerrainMaterial(o) {
   const medium = Number.isInteger(o.medium) && o.medium >= 0 && look.medium ? o.medium : -1;
   if (medium >= 0) {
     const md = look.medium;
-    uniforms.uMed = { value: new THREE.Vector4(1 / md.metres, 1 / md.far, Math.cos(md.turn), Math.sin(md.turn)) };
+    uniforms.uMed = { value: new THREE.Vector4(1 / md.metres, Math.cos(md.turn || 0), Math.sin(md.turn || 0), md.wander || 0) };
+    uniforms.uMedK = { value: md.gain ?? 1 };
   }
+  const edge = edgeNoise(look.edge);
+  uniforms.uEdge = { value: new THREE.Vector4(Math.cos(edge.turns[0]), Math.sin(edge.turns[0]), Math.cos(edge.turns[1]), Math.sin(edge.turns[1])) };
+  uniforms.uEdgeK = { value: new THREE.Vector3(1 / edge.metres, edge.fine, edge.share) };
   const anti = o.antiTile, antiMode = antiTileMode(anti);
-  if (antiMode === 1) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.patchTurn ?? anti.turn ?? 0, anti.scale || 0) };
+  if (antiMode === 1) {
+    const P = patchConfig(anti), tm = o.tileMeters || 6;
+    uniforms.uAnti = { value: new THREE.Vector4(1 / P.cell, P.cell / tm, P.seam[0], P.seam[1]) };
+    uniforms.uAntiQ = { value: new THREE.Vector4(Math.cos(P.lean), Math.sin(P.lean), P.wander / P.cell, P.unequal) };
+    uniforms.uAntiS = { value: P.scale };
+  }
   if (antiMode >= 1) {
     const near = anti.grainNear || [14, 45];
     uniforms.uHex = { value: new THREE.Vector4(anti.band ?? 0.2, anti.lift ?? 0.3, near[0], near[1]) };

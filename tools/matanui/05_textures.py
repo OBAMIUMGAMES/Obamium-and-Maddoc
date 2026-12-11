@@ -1468,9 +1468,12 @@ BUILDERS = {f.__name__: f for f in (sand_beach, sand_dune, sandstone, earth_dry,
 # predecessor did (stones above sand, tufts above earth); `h='drawn'` keeps the drawn material's own height (the
 # dunes' ripples, the snow's wind-cut layers) under the photograph's colour, and `drawn` mixes its colour in too.
 PHOTO_EVEN = 0.5                         # how much of a scan's broad light and shade is evened out. (0.85 until the geology
-                                         # overhaul: a scan read plain repeats, and its broad patches drew a grid. The game now reads
-                                         # every scan on a lattice of shifted, turned readings - terrainMaterial.js mnHex - so no two
-                                         # repeats lie alike and a scan keeps half of its own broad variation)
+                                         # overhaul. The game reads every scan in patches a few metres across, each turned, shifted
+                                         # and scaled by its own hashed numbers - terrainMaterial.js, antiTile 'patch' - so no two
+                                         # patches lie alike, and a scan keeps half of its own broad variation. Inside one patch a
+                                         # scan still repeats: one whose broad light and shade is strong for its size - the forms
+                                         # of one to three to a repeat - draws a lattice there, and is evened harder by its own
+                                         # `even` / `even_m` below; production/perf-overhaul/phase3-terrain.md)
 PHOTO_CACHE = os.path.normpath(os.environ.get('ENVASSETS_CACHE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'envassets', 'cache')))
 PHOTO = {
     # (sand is even: its scan's broad light and shade is all but taken out (`even`, over `even_m` m), or every 2 m
@@ -1482,11 +1485,14 @@ PHOTO = {
     'grass':         dict(src='polyhaven:leafy_grass', m=2.0, h=(0.06, 0.63, 0.93), chroma=0.85),
     # (the jungle's floor: a green floor of grass, twigs and leaves; forest_leaves_02's orange autumn leaves read as autumn)
     'jungle_floor':  dict(src='polyhaven:forrest_ground_01', m=2.0, h=(0.05, 0.45, 0.98), chroma=0.8),
-    'mud':           dict(src='polyhaven:mud_forest', m=2.35, h=(0.11, 0.23, 0.69)),
+    # (mud: Le-Wahi's brown soil; its dark hollows, one to a repeat, drew a diagonal lattice by the shore: evened)
+    'mud':           dict(src='polyhaven:mud_forest', m=2.35, h=(0.11, 0.23, 0.69), even=0.75, even_m=0.4),
     'basalt':        dict(src='polyhaven:dark_rock', m=2.42, h=(0.02, 0.56, 0.81), even=0.5, chroma=0.6),
-    # (ash at its scan's own 1 m. Read plain, burned_ground_01's light band drew stripes up Ta-Wahi's slopes and 0.28.1
-    # evened it nearly flat at 1.5 m; on the lattice no two repeats lie alike, and it keeps its burnt litter's light and dark)
-    'ash':           dict(src='polyhaven:burned_ground_01', m=1.0, h=(0.09, 0.41, 0.68), even=0.6, even_m=0.25),
+    # (ash: burned_ground_01 is 1 m across and laid at 1.5 m, evened over 0.1 m, as 0.28.1 had it. At its own 1 m with
+    # its dark blotches kept (the geology overhaul, for the hex lattice) it had the strongest broad light and shade of
+    # all the grounds, and read in patches it drew diamonds and a herringbone over Ta-Wahi's beach: the owner's S24
+    # picture, production/perf-overhaul/audit/01-terrain.md section 7)
+    'ash':           dict(src='polyhaven:burned_ground_01', m=1.5, h=(0.09, 0.41, 0.68), even=0.97, even_m=0.1),
     'lava_crust':    dict(src='polyhaven:rock_face_04', m=3.0, h=(0.01, 0.53, 0.77), even=0.6, post='embers'),
     # (the snow's own scan, not the drawn wind-cut layers: from a few metres their lips drew contour lines over the
     # slopes; the glacier ice half the drawn ice's smooth bands, its scanned plates' strong light and dark evened.
@@ -1500,9 +1506,11 @@ PHOTO = {
     # (gravel: a natural stony trail; gravel_floor_02 was a raked garden path)
     'gravel':        dict(src='polyhaven:rocky_trail', m=2.0, h=(0.11, 0.36, 0.80)),
     'sand_wet':      dict(src='polyhaven:damp_beach_sand_02', m=1.87, h=(0.12, 0.30, 0.50), soft=0.6, even=0.7, even_m=0.5),
-    'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, m=4.0, h=(0.10, 0.40, 0.85), chroma=0.8),
+    'shore_rocks':   dict(src='polyhaven:coast_sand_rocks_02', crop=15.0, m=4.0, h=(0.10, 0.40, 0.85), chroma=0.8, even=0.7, even_m=0.5),
     'forest_soil':   dict(src='polyhaven:forest_ground_06', m=2.11, h=(0.08, 0.40, 0.80)),
-    'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', m=1.3, h=(0.10, 0.30, 0.72)),
+    # (mud_leaves: 1.3 m, the smallest repeat after the ash; its broad patches evened over 0.25 m, not the default 0.8 m,
+    # which is most of its repeat)
+    'mud_leaves':    dict(src='polyhaven:brown_mud_leaves_01', m=1.3, h=(0.10, 0.30, 0.72), even=0.8, even_m=0.25),
     'roots':         dict(src='polyhaven:roots', m=1.67, h=(0.10, 0.50, 0.98)),
     'moss':          dict(src='polyhaven:leafy_grass', m=2.0, h=(0.20, 0.55, 0.85), chroma=0.7, light=0.75),
     'snow_rock':     dict(src='polyhaven:snow_03', m=2.0, h=(0.05, 0.50, 0.95), light=0.6, even=0.9),
@@ -1518,7 +1526,7 @@ PHOTO = {
     'sediment':      dict(src='polyhaven:gravel_ground_01', m=3.0, h=(0.12, 0.40, 0.78)),
     'mossy_outcrop': dict(src='polyhaven:mossy_rock', m=3.0, h=(0.11, 0.55, 0.84), even=0.6),
     # the terrain overhaul's grounds (02_surface.py MATERIALS 32-34)
-    'scree':         dict(src='polyhaven:rocks_ground_06', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.3),
+    'scree':         dict(src='polyhaven:rocks_ground_06', m=3.0, h=(0.10, 0.42, 0.88), chroma=0.3, even=0.8, even_m=0.4),
     'alpine_soil':   dict(src='polyhaven:sparse_grass', m=2.0, h=(0.08, 0.45, 0.85), chroma=0.8),
     'sand_dark':     dict(src='polyhaven:sand_02', m=2.14, h=(0.17, 0.36, 0.56), soft=0.8, even=0.7, even_m=0.5),
     # the geology overhaul's grounds (35-41; design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md, "Ground materials"): each at its
@@ -1530,7 +1538,7 @@ PHOTO = {
     'grass_rock':    dict(src='polyhaven:aerial_grass_rock', m=15.0, h=(0.10, 0.45, 0.90), chroma=0.7, even=0.2, even_m=6.0),
     'gray_rocks':    dict(src='polyhaven:gray_rocks', m=1.8, h=(0.10, 0.45, 0.92), chroma=0.6),
     'sand_coast':    dict(src='polyhaven:coast_sand_02', m=15.0, h=(0.17, 0.40, 0.62), even=0.2, even_m=6.0),
-    'forest_leaves': dict(src='polyhaven:forest_leaves_02', m=3.0, h=(0.06, 0.45, 0.95), chroma=0.85),
+    'forest_leaves': dict(src='polyhaven:forest_leaves_02', m=3.0, h=(0.06, 0.45, 0.95), chroma=0.85, even=0.75, even_m=0.4),
 }
 
 
