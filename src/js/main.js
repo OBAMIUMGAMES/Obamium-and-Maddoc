@@ -1468,7 +1468,11 @@ tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
 // the developer performance overlay (perfOverlay.js): the pause menu's PERF, or F3; remembered
-const perf = createPerfOverlay({ store: journeyStore(), renderer });
+const perf = createPerfOverlay({
+  store: journeyStore(), renderer,
+  // (the island's adaptive quality, when it is the map: 100% at full detail distances - world/matanui.js `quality`)
+  note: () => (G.mode !== 'title' && G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
+});
 const perfLabel = () => { $('#btn-perf').textContent = perf.on ? 'PERF: ON' : 'PERF: OFF'; };
 tap('#btn-perf', () => { perf.toggle(); perfLabel(); });
 perfLabel();
@@ -2336,6 +2340,8 @@ window.__game = {
   programs() { return (renderer.info.programs || []).map((q) => `${q.name}#${q.id} x${q.usedTimes} ${q.cacheKey.replace(/\s+/g, "")}`); },
   /** The scene (leak hunting: which objects / geometries a mode leaves behind). */
   get scene() { return scene; },
+  /** The renderer (the rendering-budget measurement switches its shadow pass: tools/matanui/budget.cjs). */
+  get renderer() { return renderer; },
   /** The camera (close-up captures in tests). */
   get camera() { return camera; },
   /** The horde's target lock-on and its reticle (tests). */

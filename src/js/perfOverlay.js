@@ -45,9 +45,10 @@ export class PerfMeter {
 const KEY = 'bib.perf';
 
 /**
- * @param {{doc?:Document, store?:Storage|null, renderer?:{info:object, getPixelRatio?:Function, domElement?:HTMLCanvasElement}}} o
+ * @param {{doc?:Document, store?:Storage|null, renderer?:{info:object, getPixelRatio?:Function, domElement?:HTMLCanvasElement},
+ *   note?:() => string}} o `note`: a few more words for the overlay's second line (the island's adaptive quality)
  */
-export function createPerfOverlay({ doc = document, store = null, renderer = null } = {}) {
+export function createPerfOverlay({ doc = document, store = null, renderer = null, note = null } = {}) {
   let on = false, el = null, last = 0;
   const meter = new PerfMeter();
   const show = () => {
@@ -78,7 +79,7 @@ export function createPerfOverlay({ doc = document, store = null, renderer = nul
       const r = meter.frame(ms);
       if (!r || !el) return;
       const c = renderer && renderer.domElement;
-      el.textContent = `${r.fps.toFixed(0)} FPS  ${r.ms.toFixed(1)} ms  worst ${r.worst.toFixed(0)} ms\n${(r.triangles / 1000).toFixed(0)}k tris  ${r.calls} calls` + (c ? `  ${c.width}x${c.height}` : '');
+      el.textContent = `${r.fps.toFixed(0)} FPS  ${r.ms.toFixed(1)} ms  worst ${r.worst.toFixed(0)} ms\n${(r.triangles / 1000).toFixed(0)}k tris  ${r.calls} calls` + (c ? `  ${c.width}x${c.height}` : '') + (note ? note() || '' : '');
     },
   };
   try { if (store && store.getItem(KEY) === '1') api.set(true); } catch (_) { /* storage unavailable */ }

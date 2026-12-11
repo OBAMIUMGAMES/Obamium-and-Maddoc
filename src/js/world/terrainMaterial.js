@@ -25,18 +25,25 @@
  * `anisotropy` samples at a slant (terrain config; lower it on a phone that struggles).
  *
  * What keeps the photographs from reading as tiles (`antiTile`, `look`):
- *  - every reading of a material is made on a lattice of triangles a little smaller than its own repeat (`antiTile.mode`
- *    'hex': the geology overhaul; Mikkelsen's hex tiling): each lattice point reads the photograph shifted by its own
+ *  - the photographs are kept from repeating in one of two ways (`antiTile.mode`). 'patch', the game's: a noise of
+ *    `antiTile.noise` m splits the ground into `levels` bands of patches a few metres across - about one repeat of a
+ *    photograph - each reading every material shifted, turned and scaled by its own numbers, two readings mixed where
+ *    patches meet (the higher grain first). One or two readings a pixel. (0.27-0.28 used patches of 13 m in 8 bands:
+ *    long bands in which a 2 m photograph repeated six times, the owner's "does not sufficiently solve it".)
+ *    'hex', the alternative, measured and kept for a device with room for it (three readings a pixel: on the
+ *    software renderer the whole frame takes 40-95% longer than with patches, design/mata-nui/
+ *    MATA_NUI_GEOLOGY_OVERHAUL.md): every reading of a material is made on a lattice of triangles a little smaller
+ *    than its own repeat (Mikkelsen's hex tiling): each lattice point reads the photograph shifted by its own
  *    random offset and turned by its own small angle, and inside a triangle the three readings meet along the grain
- *    (the higher-standing one wins within a narrow band: no cross-fade blur, no loss of contrast). No stretch of
+ *    (the higher-standing one wins within a narrow band: no cross-fade blur, no loss of contrast) - near the viewer;
+ *    where a texel is smaller than a pixel (`antiTile.even`, in mip levels) they are mixed by the lattice's smooth
+ *    shares instead and the contrast given back about the material's mean (`antiTile.keep`). No stretch of
  *    ground repeats its neighbour, so a scan keeps its own broad light and shade and is never evened flat to hide a
  *    grid. The lattice is laid in world space in each material's own repeats: it is the same on both sides of a
  *    terrain tile's edge, at every level of the quadtree. Gradients are given explicitly (textureGrad), so the mip
  *    level is the ground's, not the jump of an offset. Materials whose pattern must stay whole are read plain
  *    (`antiTile.plain`: the paving), those with a direction are shifted but not turned (`antiTile.straight`: strata,
  *    wind ripples); steep faces, read from the side, are shifted along the face and never turned (strata lie level);
- *  - ('patch', the 0.27 scheme, kept for comparison: a slow noise of `antiTile.noise` m splits the ground into patches
- *    of a few metres, each reading every material shifted, turned and scaled by its own numbers);
  *  - a material photographed from far above (an aerial scan of 15 m and more: island.json `grain`) is too coarse under
  *    the viewer's feet: within `look.grain` m it takes the fine grain of a close-range material of its own kind;
  *  - with distance the textures are read more blurred (`look.blur`), and between `look.detail` metres their grain
@@ -156,6 +163,13 @@ vec3 mnShares(vec3 h) {
   return w / (w.x + w.y + w.z);
 }
 
+#if MN_ANTI >= 1
+uniform vec4 uHex;       // (the lattice: the blend band between two readings, of a lattice triangle's shares; how far the higher grain pushes;) m from the viewer where an aerial scan takes a close one's grain fully, and where none of it
+// each material: (the lattice: lattice triangles along one of its repeats - 0: read plain -, the tangent of its
+// readings' largest turn,) the layer whose grain it takes near the viewer (-1: none), how much of it
+uniform vec4 uMatA[MN_LAYERS];
+float mnGrainK;          // how much of the close grain this fragment takes (0 past uHex.w)
+#endif
 #if MN_ANTI == 1
 uniform vec4 uAnti;      // 1 / metres of the noise that picks a patch; patches (readings); their largest turn (rad); scale +-
 // patch i's reading from above: turned, scaled and shifted by its own (golden-ratio) numbers
@@ -167,11 +181,7 @@ void mnReading(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out 
 }
 #endif
 #if MN_ANTI == 2
-uniform vec4 uHex;       // the blend band between two readings (of a lattice triangle's shares); how far the higher grain pushes; m from the viewer where an aerial scan takes a close one's grain fully, and where none
-// each material: lattice triangles along one of its repeats (0: read plain), the tangent of its readings' largest turn,
-// the layer whose grain it takes near the viewer (-1: none), how much of it
-uniform vec4 uMatA[MN_LAYERS];
-float mnGrainK;          // how much of the close grain this fragment takes (0 past uHex.w)
+uniform vec4 uHexK;      // a layer's side (px); the mip levels between which the grain stops choosing between readings (from, to); how much of the lost contrast is given back
 // one reading of a material on its lattice (hex tiling): three shifted, turned readings, the higher grain winning.
 // (One texture call in a loop, not three written out: the whole ground is then a handful of sampling sites, which is
 // what a phone's driver - and the software renderer the checks run in - has to compile.)
@@ -193,9 +203,20 @@ vec4 mnHex(vec2 uv, vec2 g1, vec2 g2, float id, float cells, float turn) {
     mat2 r = mat2(n, t * n, -t * n, n);
     c[i] = textureGrad(tLayers, vec3(r * uv + o, id), r * g1, r * g2);
   }
-  e += vec3(c[0].a, c[1].a, c[2].a) * uHex.y;
-  e = max(e - (max(e.x, max(e.y, e.z)) - uHex.x), 0.0);
-  return (c[0] * e.x + c[1] * e.y + c[2] * e.z) / (e.x + e.y + e.z);
+  // near, the three readings meet along the grain: the higher-standing one wins within the band
+  vec3 h = e + vec3(c[0].a, c[1].a, c[2].a) * uHex.y;
+  h = max(h - (max(h.x, max(h.y, h.z)) - uHex.x), 0.0);
+  h /= h.x + h.y + h.z;
+  // further off a texel is smaller than a pixel, and a choice made texel by texel between three unrelated readings is
+  // made pixel by pixel between three unrelated colours: salt and pepper. There the readings are mixed by the lattice's
+  // own smooth shares, and the contrast three averaged readings lose is given back about the material's mean
+  // (Heitz and Neyret's variance-preserving blend): nothing is chosen, so nothing flickers
+  float lod = 0.5 * log2(max(max(dot(g1, g1), dot(g2, g2)) * uHexK.x * uHexK.x, 1e-8));
+  float far = smoothstep(uHexK.y, uHexK.z, lod);
+  vec3 w = mix(h, e, far);
+  vec4 m = c[0] * w.x + c[1] * w.y + c[2] * w.z;
+  vec4 mean = vec4(uMean[int(id)], 0.5);
+  return max(mix(m, mean + (m - mean) * inversesqrt(dot(w, w)), far * uHexK.w), 0.0);
 }
 #endif
 #if MN_ANTI == 2
@@ -249,9 +270,22 @@ vec4 mnSideOf(float id) {
 }
 // one material as the slope shows it
 vec4 mnLayer(float id) {
-  if (mnSteep < 0.001) return mnTopOf(id);
-  if (mnSteep > 0.999) return mnSideOf(id);
-  return mix(mnTopOf(id), mnSideOf(id), mnSteep);
+  vec4 c;
+  if (mnSteep < 0.001) c = mnTopOf(id);
+  else if (mnSteep > 0.999) c = mnSideOf(id);
+  else c = mix(mnTopOf(id), mnSideOf(id), mnSteep);
+#if MN_ANTI == 1
+  // an aerial scan under the viewer's feet: the fine grain of a close-range material, about its own mean
+  vec4 a = uMatA[int(id)];
+  float k = a.w * mnGrainK * (1.0 - mnSteep);
+  if (a.z >= 0.0 && k > 0.001) {
+    float sg = uMatK[int(a.z)].y;
+    vec4 g = textureGrad(tLayers, vec3(mnUA * sg, a.z), mnGA1 * sg, mnGA2 * sg);
+    c.rgb *= mix(vec3(1.0), g.rgb / max(uMean[int(a.z)], vec3(0.004)), k);
+    c.a = mix(c.a, g.a, k * 0.7);
+  }
+#endif
+  return c;
 }
 #endif
 
@@ -326,7 +360,7 @@ if (mnDetail > 0.001) {
 #else
   mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
-#if MN_ANTI == 2
+#if MN_ANTI >= 1
   mnGrainK = 1.0 - smoothstep(uHex.z, uHex.w, mnDist);
 #endif
   // from above on gentle ground, from the side on steep (the turn between them about 45 degrees)
@@ -420,7 +454,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 11;
+export const TERRAIN_SHADER_VERSION = 13;
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -541,6 +575,31 @@ export function materialLattice(materials, anti) {
 }
 
 /**
+ * How the three readings of a lattice triangle are mixed (the shader's mnHex, for tests and tools). Near the viewer the
+ * higher-standing reading wins within `band`, pushed by `lift` x its height; as the photograph is minified - `lod` its
+ * mip level, 0 where a texel is a pixel - that choice gives way, between `even[0]` and `even[1]`, to the lattice's own
+ * shares, which no height enters: from `even[1]` on the mix is as smooth as the lattice, and nothing is chosen pixel
+ * by pixel. `gain`: by how much the mix's contrast about the material's mean is raised there (three averaged readings
+ * lose contrast: 1 for one reading, up to the square root of 3 for three equal ones, times `keep`). Pure.
+ * @param {number[]} shares the lattice's three shares (latticeAt), summing to 1
+ * @param {number[]} heights the three readings' heights, 0..1
+ * @param {number} lod the readings' mip level
+ * @param {{band?:number, lift?:number, even?:number[], keep?:number}} anti
+ * @returns {{weights:number[], gain:number, far:number}}
+ */
+export function latticeBlend(shares, heights, lod, anti) {
+  const band = anti.band ?? 0.2, lift = anti.lift ?? 0.3, even = anti.even || [-1, 0.5], keep = anti.keep ?? 0.8;
+  let h = shares.map((e, i) => e + heights[i] * lift);
+  const top = Math.max(...h);
+  h = h.map((v) => Math.max(v - (top - band), 0));
+  const sum = h[0] + h[1] + h[2];
+  const t = Math.min(1, Math.max(0, (lod - even[0]) / (even[1] - even[0]))), far = t * t * (3 - 2 * t);
+  const weights = h.map((v, i) => (v / sum) * (1 - far) + shares[i] * far);
+  const norm = 1 / Math.sqrt(weights[0] ** 2 + weights[1] ** 2 + weights[2] ** 2);
+  return { weights, gain: 1 + (norm - 1) * far * keep, far };
+}
+
+/**
  * One place on a material's lattice (the shader's mnHex, for tests and tools): the three lattice points round `u, v`
  * (in the material's repeats) and their shares. The shares are continuous everywhere and sum to 1; on a triangle's
  * edge the far point's share is 0, so both triangles that share the edge blend the same two readings. Pure.
@@ -629,11 +688,15 @@ export function createTerrainMaterial(o) {
     uniforms.uMed = { value: new THREE.Vector4(1 / md.metres, 1 / md.far, Math.cos(md.turn), Math.sin(md.turn)) };
   }
   const anti = o.antiTile, antiMode = antiTileMode(anti);
-  if (antiMode === 1) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.turn || 0, anti.scale || 0) };
-  if (antiMode === 2) {
+  if (antiMode === 1) uniforms.uAnti = { value: new THREE.Vector4(1 / anti.noise, anti.levels || 8, anti.patchTurn ?? anti.turn ?? 0, anti.scale || 0) };
+  if (antiMode >= 1) {
     const near = anti.grainNear || [14, 45];
     uniforms.uHex = { value: new THREE.Vector4(anti.band ?? 0.2, anti.lift ?? 0.3, near[0], near[1]) };
     uniforms.uMatA = { value: materialLattice(o.materials || o.means.map(() => ({})), anti).map((k) => new THREE.Vector4(...k)) };
+  }
+  if (antiMode === 2) {
+    const even = anti.even || [-1, 0.5];
+    uniforms.uHexK = { value: new THREE.Vector4((o.layers && o.layers.image && o.layers.image.width) || 512, even[0], even[1], anti.keep ?? 0.8) };
   }
   const holes = o.holes || [];
   if (holes.length) {

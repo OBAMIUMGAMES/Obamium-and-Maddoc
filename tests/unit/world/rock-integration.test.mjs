@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseKit, propSeat } from '../../../src/js/world/propsData.js';
 import { loadIsland } from '../../../tools/matanui/traversecheck.mjs';
+import { rootExposure, summary } from '../../../tools/matanui/rootcheck.mjs';
 
 const isl = loadIsland();
 const MODELS = isl.meta.props.models, P = isl.props;
@@ -18,27 +19,26 @@ const height = (x, z) => isl.world.field.height(x, z);
 // a rock's bottom: the lowest 6 % of its height; it hangs where more than a tenth of that stands more than 10 cm (and
 // 5 % of its height, for the scan's own roughness) over the ground under it
 const BOTTOM = 0.06, HANG = 0.1, HANG_SHARE = 0.1;
-// a cliff's back: the top half of its rearmost fifth (of its depth); in its hill where, in each sixth of its width,
-// that stands on average no more than a quarter of its height over the ground behind it (a slope running across a
-// cliff buries one end and bares the other: the whole back's mean hides that)
-const BACK_DEPTH = 0.2, BACK_HIGH = 0.5, BACK_OUT = 0.25, BACK_PARTS = 6;
 
 const kitPoints = new Map();
-/** A kit model's finest level as one array of points (x, y, z at size 1) and its extent. */
+// what of a rooted rock is meant to be seen: its scan and the start of the bend into its roots (the kit's _ROOT under
+// SEEN; tools/matanui/06_scatter.py). Its roots reach on under the ground, and are held by the last test.
+const SEEN = 0.6;
+/** A kit model's finest level - what is seen of it - as one array of points (x, y, z at size 1) and its extent. */
 function points(name) {
   if (!kitPoints.has(name)) {
-    const parts = KIT.get(name).lods[0];
-    const n = parts.reduce((t, p) => t + p.position.length, 0), all = new Float32Array(n);
-    let o = 0, lo = Infinity, hi = -Infinity, zlo = Infinity, zhi = -Infinity, xlo = Infinity, xhi = -Infinity;
+    const parts = KIT.get(name).lods[0], seen = [];
+    let lo = Infinity, hi = -Infinity, zlo = Infinity, zhi = -Infinity, xlo = Infinity, xhi = -Infinity;
     for (const p of parts) {
-      all.set(p.position, o); o += p.position.length;
-      for (let j = 0; j < p.position.length; j += 3) {
+      for (let j = 0, v = 0; j < p.position.length; j += 3, v++) {
+        if (p.root && p.root[v] >= SEEN) continue;
+        seen.push(p.position[j], p.position[j + 1], p.position[j + 2]);
         xlo = Math.min(xlo, p.position[j]); xhi = Math.max(xhi, p.position[j]);
         lo = Math.min(lo, p.position[j + 1]); hi = Math.max(hi, p.position[j + 1]);
         zlo = Math.min(zlo, p.position[j + 2]); zhi = Math.max(zhi, p.position[j + 2]);
       }
     }
-    kitPoints.set(name, { all, lo, hi, zlo, zhi, xlo, xhi });
+    kitPoints.set(name, { all: new Float32Array(seen), lo, hi, zlo, zhi, xlo, xhi });
   }
   return kitPoints.get(name);
 }
@@ -74,27 +74,34 @@ test("no scanned rock hangs its bottom over the ground under it (each rests on i
   assert.equal(hanging.length, 0, `${hanging.length} of ${n} hang over the ground, e.g.\n${hanging.slice(0, 8).join('\n')}`);
 });
 
-test("the island's cliffs are set into their hills: no part of a cliff's back stands more than a quarter of its height over the ground behind it", () => {
+test("every scanned rock's roots lie in the ground: no closure and no deep root stands over it, on cliffs, shelves and boulders alike", () => {
+  // (The geology overhaul, section 1: "substantial irregular geological roots concealed beneath the terrain", "no
+  //  exposed extrusion caps". Measured as tools/matanui/rootcheck.mjs measures it. On the island as first scattered
+  //  with rooted rocks - the placement still reading each cliff's back off the bent mesh, the shelves' roots 0.6 of
+  //  their height deep - 435 of 7,302 rocks showed their roots, 1.75% of all root points, 51 of the 63 shelves.)
   // Arrange / Act
-  const proud = [];
-  let n = 0;
-  for (const r of scannedRocks((def) => def.name.startsWith('cliff_'))) {
-    const { all, lo, hi, zlo, zhi, xlo, xhi } = points(r.def.name), H = hi - lo;
-    const zBack = zlo + (zhi - zlo) * BACK_DEPTH, yHigh = lo + H * BACK_HIGH;
-    const sum = new Array(BACK_PARTS).fill(0), k = new Array(BACK_PARTS).fill(0);
-    for (let j = 0; j < all.length; j += 3) {
-      if (all[j + 2] > zBack || all[j + 1] < yHigh) continue;
-      const wx = r.x + (all[j] * r.c + all[j + 2] * r.sn) * r.s, wz = r.z + (-all[j] * r.sn + all[j + 2] * r.c) * r.s;
-      const part = Math.min(BACK_PARTS - 1, Math.floor((all[j] - xlo) / (xhi - xlo) * BACK_PARTS));
-      sum[part] += r.y + all[j + 1] * r.s - height(wx, wz); k[part]++;
-    }
-    n++;
-    const out = Math.max(...sum.map((t, p) => (k[p] ? t / k[p] : -Infinity)));
-    if (out > BACK_OUT * H * r.s) proud.push(`${r.def.name} at (${r.x.toFixed(1)}, ${r.z.toFixed(1)}): its back stands ${out.toFixed(1)} m out (${(out / (H * r.s)).toFixed(2)} of its height)`);
-  }
+  const rows = rootExposure(isl, KIT), all = summary(rows, () => 'all').all, by = summary(rows);
+  const share = (r) => (r.deepShown + r.capShown) / Math.max(1, r.deep + r.cap);
+  const worst = [...rows].sort((a, b) => share(b) - share(a))[0];
   // Assert
+  assert.ok(rows.length > 6000, `${rows.length} scanned rocks measured`);
+  assert.ok(all.showing <= 0.025 * all.rocks, `${all.showing} of ${all.rocks} rocks show more than 2% of their roots or closure`);
+  assert.ok(all.share <= 0.008, `${(all.share * 100).toFixed(2)}% of all root and closure points stand over the ground`);
+  assert.ok(share(worst) <= 0.12, `the worst: ${worst.name} at (${worst.x.toFixed(1)}, ${worst.z.toFixed(1)}) shows ${(share(worst) * 100).toFixed(0)}% of its roots`);
+  for (const kind of ['shelf_coast', 'boulder_coast', 'boulder_namaqua', 'cliff_namaqua', 'cliff_mount']) {
+    assert.ok(by[kind] && by[kind].showing <= Math.max(1, 0.01 * by[kind].rocks), `${kind}: ${by[kind] ? by[kind].showing : 'none'} of ${by[kind] ? by[kind].rocks : 0} show their roots`);
+  }
+  // and the cliffs are still cliffs: set into its hill, none is sunk by more than half its height below where its
+  // foot alone would rest (06_scatter.py EMBED_SHOW: half of it stands in front)
+  let deep = 0, n = 0;
+  for (const r of scannedRocks((def) => def.name.startsWith('cliff_'))) {
+    const onFoot = propSeat({ ...r.def, back: null }, r.x, r.z, r.s, r.yaw, height, isl.world.field);
+    n++;
+    if (onFoot - r.y > 0.5 * FACTS[r.def.name].height * r.s + 0.3) deep++;
+  }
   assert.ok(n > 300, `${n} cliffs placed`);
-  assert.equal(proud.length, 0, `${proud.length} of ${n} cliffs stand their backs out of their hills, e.g.\n${proud.slice(0, 8).join('\n')}`);
+  // (the pipeline measures the ground between its samples, the game on the drawn triangles: a cliff in a hundred may differ by the 0.3 m allowed and a little)
+  assert.ok(deep <= 0.01 * n, `${deep} of ${n} cliffs are sunk by more than half their height`);
 });
 
 test('the sections cut from one scanned cliff stand together as it: most stand beside a sibling at their origins\' offset, turned and sized alike', () => {

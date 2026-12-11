@@ -89,8 +89,9 @@ def scan(name, scale, keep=None, collider=None):
 
 
 def kit_lod0(path, names):
-    """Each named model's finest level as one array of its points (x, y, z at size 1), read from the kit itself (a .glb:
-    one mesh per node, `<name>__lod0`)."""
+    """Each named model's finest level, read from the kit itself (a .glb: one mesh per node, `<name>__lod0`): (its points
+    - x, y, z at size 1 - and what each is, the kit's `_ROOT`: 0 the rock as scanned, up to 1 along the bend into its
+    roots, 2 the closure behind the scan; all 0 in a kit without it. tools/envassets/scan_rocks.py, "the roots")."""
     if not names or not os.path.exists(path):
         return {}
     import struct
@@ -99,27 +100,47 @@ def kit_lod0(path, names):
     doc = json.loads(b[20:20 + jl])
     binary = 20 + jl + 8
     out = {}
+
+    def read(a, width):
+        acc = doc['accessors'][a]
+        view = doc['bufferViews'][acc['bufferView']]
+        start = binary + view.get('byteOffset', 0) + acc.get('byteOffset', 0)
+        return np.frombuffer(b, '<f4', acc['count'] * width, start)
+
     for node in doc['nodes']:
         nm = node.get('name', '')
         if not nm.endswith('__lod0') or nm[:-6] not in names or 'mesh' not in node:
             continue
-        pts = []
+        pts, roots = [], []
         for prim in doc['meshes'][node['mesh']]['primitives']:
-            acc = doc['accessors'][prim['attributes']['POSITION']]
-            view = doc['bufferViews'][acc['bufferView']]
-            start = binary + view.get('byteOffset', 0) + acc.get('byteOffset', 0)
-            pts.append(np.frombuffer(b, '<f4', acc['count'] * 3, start).reshape(-1, 3))
-        out[nm[:-6]] = np.concatenate(pts)
+            pts.append(read(prim['attributes']['POSITION'], 3).reshape(-1, 3))
+            roots.append(read(prim['attributes']['_ROOT'], 1) if '_ROOT' in prim['attributes'] else np.zeros(len(pts[-1]), np.float32))
+        out[nm[:-6]] = (np.concatenate(pts), np.concatenate(roots))
     return out
 
 
-def kit_backs(path, names, band=0.2, out=0.05, across=4.0):
+# What of a rooted rock is meant to be seen, and what is not (the kit's `_ROOT`): its scan and the start of the bend
+# (under SEEN) stand over the ground; from DEEP on (and the closure) it is root, and lies in the ground.
+SEEN, DEEP = 0.6, 0.8
+
+
+def kit_backs(path, names, band=0.2, out=0.05, across=4.0, facts=None):
     """Where each named cliff meets the hill it is set into (props.json `back`; src/js/world/propsData.js backSeat):
     every `across` m along it (3 to 8 points), its rearmost point (x, z at size 1) and the top of its back there - its
     highest within `band` of its depth of that point - less the share `out` of its height it may stand out of the hill
-    (y). The game sinks an instance until the ground at the points reaches those heights over its seat, on average."""
+    (y). The game sinks an instance until the ground at the points reaches those heights over its seat, on average.
+
+    A cliff with roots (the geology overhaul) is read as it was closed, before its roots were bent: scan_rocks.py
+    records those points (`facts`: rockdetail.json `back`). Its roots reach back and down from there, so the cliff
+    stands exactly as high as it did, its visible face and what a fighter climbs unchanged, and what was a flat back
+    wall under that line is now rock diving into the hill. (Read off the bent mesh instead - its rearmost point is now
+    the root's end, metres lower - a cliff sank 3 m, or stood out of its hill.)"""
     res = {}
-    for nm, P in kit_lod0(path, names).items():
+    for nm, (P, R) in kit_lod0(path, names).items():
+        f = (facts or {}).get(nm, {}).get('back')
+        if f:
+            res[nm] = [[q[0], q[1], round(q[2] - out * f['top'], 2)] for q in f['points']]
+            continue
         x0, x1 = P[:, 0].min(), P[:, 0].max()
         depth, top = P[:, 2].max() - P[:, 2].min(), P[:, 1].max()
         k = int(np.clip(round((x1 - x0) / across), 3, 8))
@@ -134,24 +155,31 @@ def kit_backs(path, names, band=0.2, out=0.05, across=4.0):
     return res
 
 
-def kit_back_parts(path, names, depth=0.2, high=0.5, parts=6):
-    """Each named cliff's back as tests/unit/world/rock-integration.test.mjs measures it: the points (x, y, z at size 1)
-    of its rearmost `depth` of its depth and top `high` of its height, the sixth (of `parts`) of its width each is in,
-    and its height."""
+def kit_back_parts(path, names, depth=0.2, high=0.5, parts=6, most=420):
+    """What of each named cliff must lie in its hill (06 main `fit`; tests/unit/world/rock-integration.test.mjs): points
+    (x, y, z at size 1), the sixth (of `parts`) of its width each is in, and its height. With roots: its deep roots and
+    its closure (`_ROOT` from DEEP), every one of them, thinned evenly to `most` points. Without: its back as before
+    the overhaul, the rearmost `depth` of its depth in the top `high` of its height."""
     res = {}
-    for nm, P in kit_lod0(path, names).items():
+    for nm, (P, R) in kit_lod0(path, names).items():
         P = P.astype(np.float64)
-        lo, hi, (xlo, xhi), (zlo, zhi) = P[:, 1].min(), P[:, 1].max(), (P[:, 0].min(), P[:, 0].max()), (P[:, 2].min(), P[:, 2].max())
-        Q = P[(P[:, 2] <= zlo + (zhi - zlo) * depth) & (P[:, 1] >= lo + (hi - lo) * high)]
+        seen = P[R < SEEN] if (R < SEEN).any() else P
+        lo, hi, (xlo, xhi), (zlo, zhi) = seen[:, 1].min(), seen[:, 1].max(), (P[:, 0].min(), P[:, 0].max()), (P[:, 2].min(), P[:, 2].max())
+        if ((R > 0) & (R <= 1)).any():
+            Q = P[R >= DEEP]
+            Q = Q[np.argsort(Q[:, 0], kind='stable')][::max(1, len(Q) // most)]
+        else:
+            Q = P[(P[:, 2] <= zlo + (zhi - zlo) * depth) & (P[:, 1] >= lo + (hi - lo) * high)]
         res[nm] = (Q, np.minimum(parts - 1, np.floor((Q[:, 0] - xlo) / (xhi - xlo) * parts)).astype(int), float(hi - lo))
     return res
 
 
 def kit_hulls(path, names, low=2.5):
     """The convex outline (x, z at size 1, counter-clockwise) of each named model's finest level where a body meets it:
-    its vertices up to `low` m (or half its height, if lower)."""
+    the vertices of what is seen of it (not its roots) up to `low` m (or half its height, if lower)."""
     out = {}
-    for nm, P in kit_lod0(path, names).items():
+    for nm, (P, R) in kit_lod0(path, names).items():
+        P = P[R < SEEN] if (R < SEEN).any() else P       # (what is seen of it: its roots reach on under the ground, behind and below)
         top = P[:, 1].max()
         Q = P[P[:, 1] <= min(low, top * 0.5)][:, [0, 2]]
         Q = np.unique(np.round(Q, 2), axis=0)
@@ -270,14 +298,17 @@ MODEL = {m[1]: i for i, m in enumerate(MODELS)}
 # corrective pass only those whose foot reached past 1.6 m did: the others stood at the ground at their axis, and on a
 # slope 4,517 of the island's 9,025 hung their downhill bottoms over it - tests/unit/world/rock-integration.test.mjs.)
 HULLS = kit_hulls(_ROCK_KIT, {m[1] for m in MODELS if m[0] == 'scan_rocks'})
-# a cliff is set into its hill: it sinks until the top of its back meets the ground behind it (kit_backs, `back`), and
-# is placed only where that leaves EMBED_SHOW of its height standing in front and no part of its back (BACK_PARTS)
-# stands more than BACK_SHOW of its height out of the hill - turned up to TURN (of 256) either way from facing down
-# its slope to find that, a slope running across a cliff burying one end and baring the other (06 main, the cliff
-# layer; before, 98 of the island's 1,054 cliffs bared a part of their backs: rock-integration.test.mjs)
-BACK_OUT, EMBED_SHOW, BACK_SHOW, TURN = 0.05, 0.5, 0.2, (0, 8, -8, 16, -16)
+# a cliff is set into its hill: it sinks until the ground behind it reaches the top of its back as it was before it
+# had roots (kit_backs, `back`), and is placed only where that leaves EMBED_SHOW of its height standing in front and
+# its roots lie in the hill: in no sixth of its width do more than BACK_SHOW of its deep-root and closure points
+# (BACK_PARTS) stand more than ROOT_OVER m over the ground - turned up to TURN (of 256) either way from facing down its
+# slope to find that, a slope running across a cliff burying one end and baring the other (06 main, the cliff layer;
+# tools/matanui/rootcheck.mjs measures the island as placed, tests/unit/world/rock-integration.test.mjs holds it).
+# (Before the geology overhaul a cliff had no roots: its back was a wall on the scan's outline, sunk until its top met
+# the ground, and BACK_SHOW was the share of its height a part of that wall could stand out of the hill, 0.2.)
+BACK_OUT, EMBED_SHOW, BACK_SHOW, ROOT_OVER, TURN = 0.05, 0.5, 0.1, 0.15, (0, 8, -8, 16, -16, 24, -24)
 _CLIFFS = {m[1] for m in MODELS if m[0] == 'scan_rocks' and m[1].startswith('cliff_')}
-BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT), kit_back_parts(_ROCK_KIT, _CLIFFS)
+BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT, facts=json.load(open(_ROCK_FACTS))['models']), kit_back_parts(_ROCK_KIT, _CLIFFS)
 
 
 # how finely each kind of prop's solid follows it up its sides (tools/matanui/solids.py fit_prop): the feet heights it is
@@ -551,10 +582,10 @@ def main():
         """The cliffs' and shore shelves' placing, in place of keep_ground: each candidate (in its order) turned to face
         down its slope - its back into the face - and, a cliff, only where the face really rises behind it (not on a
         rim, where it would hang over the drop); on free ground clear of the routes under its whole foot; and, a cliff,
-        set into its hill - sunk until the top of its back meets the ground behind it (BACKS; the game's propsData.js
-        propSeat) - where that leaves EMBED_SHOW of its height standing in front and no part of its back stands more
-        than BACK_SHOW of its height out of the hill (BACK_PARTS), turned by the least of TURN that finds that and,
-        of those, the one its back is deepest in at its worst part. Then its formation: the other
+        set into its hill - sunk until the ground behind it reaches the top of its back (BACKS; the game's propsData.js
+        propSeat) - where that leaves EMBED_SHOW of its height standing in front and its roots lie in the hill (no
+        sixth of it showing more than BACK_SHOW of its deep roots: BACK_PARTS), turned by the least of TURN that finds
+        that and, of those, the one that shows least at its worst part. Then its formation: the other
         sections cut from its scan (rockdetail.json `source`; scan_rocks.py `cut`) at their origins' differences,
         turned and sized alike - the whole cliff the scan was, the sections' cut ends against each other instead of
         open to the slope - each where it too stands on the layer's ground, rising behind it and set into its hill,
@@ -578,8 +609,8 @@ def main():
 
         def fit(mi, px, pz, sf, yb):
             """None where the model cannot stand so (off free ground or near a route under its foot; a cliff sunk so
-            deep that less than EMBED_SHOW of it stands in front); else how far its back stands out of the hill at
-            its worst part, a share of its height (0: one without a back)."""
+            deep that less than EMBED_SHOW of it stands in front); else how much of its roots shows at its worst
+            part: the share of that sixth's deep-root and closure points over the ground (0: one without a back)."""
             mn = MODELS[mi][1]
             sw, c, sn = turned(mi, sf, yb)
             hull = np.array(HULLS.get(mn, [[0.0, 0.0]]))
@@ -602,8 +633,8 @@ def main():
                 return 0.0
             qx, qz = px + (Q[:, 0] * c + Q[:, 2] * sn) * sw, pz + (-Q[:, 0] * sn + Q[:, 2] * c) * sw
             k = np.bincount(part, minlength=part.max() + 1)
-            stand = np.bincount(part, y + Q[:, 1] * sw - F.sample(h, qx, qz), minlength=len(k))
-            return float((stand[k > 0] / k[k > 0]).max()) / (H * sw)
+            shown = np.bincount(part, (y + Q[:, 1] * sw - F.sample(h, qx, qz) > ROOT_OVER).astype(np.float64), minlength=len(k))
+            return float((shown[k > 0] / k[k > 0]).max())
 
         def along_outline(hx, hz, step=W.CELL / 2):
             """The outline's corners and points along each of its edges no more than `step` m apart."""
@@ -693,6 +724,9 @@ def main():
               # (ferns and grass are no longer props: the ground cover lays them, a hundred times as many, from the
               #  cover masks below - src/js/world/groundCover.js; the kit's fern_a/b and grass_a/b/c stay unused)
               ('moss', ['moss_a'], (0, 1, 1.0), (2.0, 3), True)]
+    # layers whose every instance must stand on one of these grounds itself (the ground at its own place, as
+    # tests/unit/world/terrain-placement.test.mjs reads it), not only be drawn from their density
+    ONLY_ON = {'ice': ('snow', 'ice', 'snow_rock', 'rock_alpine', 'scree')}
     rows, counts = [], {}
     for name, models, (s_from, s_to, skew), cluster, one_model in LAYERS:
         spacing, d = dens[name]
@@ -723,6 +757,11 @@ def main():
             x, z, sz_, yw, sh, hu, md = cx[stand], cz[stand], (u(5) ** skew)[stand], (u(6) * 256).astype(int)[stand], (u(7) * 16).astype(int)[stand], np.repeat(hue_all[ok], members)[stand], mod[stand]
         else:
             x, z, sz_, yw, sh, hu, md = x[ok], z[ok], size_all[ok], yaw_all[ok], shade_all[ok], hue_all[ok], pick[ok]
+        if name in ONLY_ON:
+            # (a density is read between its samples: at a border a candidate is kept from the cold side's share and
+            #  stands on the warm side's ground - 2 of 210 crystals on grass and moss, once the rocks about them moved)
+            here = np.isin(mat, [ID[n] for n in ONLY_ON[name]])[np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1), np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1)]
+            x, z, sz_, yw, sh, hu, md = x[here], z[here], sz_[here], yw[here], sh[here], hu[here], md[here]
         model = np.array([MODEL[m] for m in models])[md]
         size = s_from + (s_to - s_from) * sz_
         lo_hi = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)

@@ -12,7 +12,7 @@
     172
    ]
   },
-  "glbShareBytes": 466154,
+  "glbShareBytes": 497691,
   "detailBytes": 227604,
   "bakeSeconds": 12.2,
   "cells": [
@@ -30,10 +30,10 @@
      0
     ],
     "foldCornersSplit": [
-     99,
-     38,
-     22,
-     2
+     139,
+     52,
+     31,
+     6
     ],
     "sealed": [
      {
@@ -69,7 +69,7 @@
     182
    ]
   },
-  "glbShareBytes": 534074,
+  "glbShareBytes": 564795,
   "detailBytes": 227604,
   "bakeSeconds": 9.0,
   "cells": [
@@ -87,9 +87,9 @@
      0
     ],
     "foldCornersSplit": [
-     103,
-     39,
-     7,
+     129,
+     45,
+     13,
      1
     ],
     "sealed": [
@@ -140,7 +140,7 @@
     164
    ]
   },
-  "glbShareBytes": 1273209,
+  "glbShareBytes": 1346157,
   "detailBytes": 227604,
   "bakeSeconds": 8.2,
   "cells": [
@@ -177,10 +177,10 @@
      0
     ],
     "foldCornersSplit": [
-     59,
-     8,
-     3,
-     0
+     75,
+     20,
+     5,
+     2
     ],
     "sealed": [
      {
@@ -209,10 +209,10 @@
      0
     ],
     "foldCornersSplit": [
-     66,
-     40,
-     5,
-     1
+     77,
+     59,
+     10,
+     4
     ],
     "sealed": [
      {
@@ -241,10 +241,10 @@
      0
     ],
     "foldCornersSplit": [
-     92,
-     35,
-     13,
-     4
+     105,
+     39,
+     14,
+     6
     ],
     "sealed": [
      {
@@ -287,7 +287,7 @@
     170
    ]
   },
-  "glbShareBytes": 885275,
+  "glbShareBytes": 938498,
   "detailBytes": 227604,
   "bakeSeconds": 11.0,
   "cells": [
@@ -318,10 +318,10 @@
      0
     ],
     "foldCornersSplit": [
-     109,
-     10,
-     21,
-     1
+     115,
+     17,
+     27,
+     2
     ],
     "sealed": [
      {
@@ -350,10 +350,10 @@
      0
     ],
     "foldCornersSplit": [
-     45,
-     34,
-     12,
-     1
+     74,
+     59,
+     18,
+     2
     ],
     "sealed": [
      {
@@ -403,7 +403,7 @@
     178
    ]
   },
-  "glbShareBytes": 1354485,
+  "glbShareBytes": 1422429,
   "detailBytes": 227604,
   "bakeSeconds": 10.5,
   "cells": [
@@ -459,9 +459,9 @@
      0
     ],
     "foldCornersSplit": [
-     64,
-     22,
-     2,
+     66,
+     13,
+     4,
      0
     ],
     "sealed": [
@@ -491,10 +491,10 @@
      0
     ],
     "foldCornersSplit": [
-     75,
-     18,
-     8,
-     0
+     76,
+     31,
+     7,
+     1
     ],
     "sealed": [
      {
@@ -523,10 +523,10 @@
      0
     ],
     "foldCornersSplit": [
-     135,
-     22,
-     9,
-     1
+     139,
+     27,
+     11,
+     3
     ],
     "sealed": [
      {
@@ -562,7 +562,7 @@
     184
    ]
   },
-  "glbShareBytes": 448634,
+  "glbShareBytes": 476975,
   "detailBytes": 227604,
   "bakeSeconds": 7.5,
   "cells": [
@@ -580,10 +580,10 @@
      0
     ],
     "foldCornersSplit": [
-     90,
-     35,
-     6,
-     0
+     123,
+     45,
+     11,
+     5
     ],
     "sealed": [
      {
@@ -619,7 +619,7 @@
     38
    ]
   },
-  "glbShareBytes": 181962,
+  "glbShareBytes": 194947,
   "detailBytes": 227604,
   "bakeSeconds": 6.8,
   "cells": [
@@ -637,10 +637,10 @@
      0
     ],
     "foldCornersSplit": [
-     79,
-     38,
-     6,
-     4
+     92,
+     48,
+     14,
+     1
     ],
     "sealed": [
      {
@@ -676,7 +676,7 @@
     54
    ]
   },
-  "glbShareBytes": 123790,
+  "glbShareBytes": 129567,
   "detailBytes": 227604,
   "bakeSeconds": 5.0,
   "cells": [
@@ -733,7 +733,7 @@
     58
    ]
   },
-  "glbShareBytes": 118238,
+  "glbShareBytes": 123679,
   "detailBytes": 227604,
   "bakeSeconds": 4.6,
   "cells": [
@@ -790,7 +790,7 @@
     58
    ]
   },
-  "glbShareBytes": 131950,
+  "glbShareBytes": 137979,
   "detailBytes": 227604,
   "bakeSeconds": 5.1,
   "cells": [
@@ -847,7 +847,7 @@
     50
    ]
   },
-  "glbShareBytes": 180718,
+  "glbShareBytes": 190923,
   "detailBytes": 227604,
   "bakeSeconds": 7.4,
   "cells": [
@@ -865,8 +865,8 @@
      0
     ],
     "foldCornersSplit": [
-     21,
-     5,
+     29,
+     10,
      15,
      0
     ],
@@ -904,7 +904,7 @@
     52
    ]
   },
-  "glbShareBytes": 159058,
+  "glbShareBytes": 166635,
   "detailBytes": 227604,
   "bakeSeconds": 7.5,
   "cells": [
@@ -922,7 +922,7 @@
      0
     ],
     "foldCornersSplit": [
-     1,
+     2,
      0,
      0,
      0
@@ -975,7 +975,7 @@
     50
    ]
   },
-  "glbShareBytes": 471861,
+  "glbShareBytes": 495089,
   "detailBytes": 227604,
   "bakeSeconds": 8.0,
   "cells": [
@@ -1012,7 +1012,7 @@
      0
     ],
     "foldCornersSplit": [
-     2,
+     1,
      0,
      0,
      0
@@ -1044,8 +1044,8 @@
      0
     ],
     "foldCornersSplit": [
-     6,
-     0,
+     10,
+     1,
      0,
      0
     ],
@@ -1076,10 +1076,10 @@
      0
     ],
     "foldCornersSplit": [
-     6,
+     7,
      2,
      0,
-     0
+     1
     ],
     "sealed": [
      {
@@ -1115,7 +1115,7 @@
     42
    ]
   },
-  "glbShareBytes": 171242,
+  "glbShareBytes": 179991,
   "detailBytes": 227604,
   "bakeSeconds": 7.3,
   "cells": [
@@ -1133,7 +1133,7 @@
      0
     ],
     "foldCornersSplit": [
-     6,
+     7,
      1,
      5,
      1
@@ -1172,7 +1172,7 @@
     58
    ]
   },
-  "glbShareBytes": 123946,
+  "glbShareBytes": 129735,
   "detailBytes": 227604,
   "bakeSeconds": 3.0,
   "cells": [
@@ -1229,7 +1229,7 @@
     56
    ]
   },
-  "glbShareBytes": 133370,
+  "glbShareBytes": 139631,
   "detailBytes": 227604,
   "bakeSeconds": 2.8,
   "cells": [
@@ -1286,7 +1286,7 @@
     50
    ]
   },
-  "glbShareBytes": 154506,
+  "glbShareBytes": 162039,
   "detailBytes": 227604,
   "bakeSeconds": 3.8,
   "cells": [
@@ -1304,7 +1304,7 @@
      0
     ],
     "foldCornersSplit": [
-     6,
+     7,
      1,
      0,
      4
@@ -1343,7 +1343,7 @@
     50
    ]
   },
-  "glbShareBytes": 148646,
+  "glbShareBytes": 156359,
   "detailBytes": 227604,
   "bakeSeconds": 4.0,
   "cells": [
@@ -1361,10 +1361,10 @@
      0
     ],
     "foldCornersSplit": [
-     2,
+     4,
      0,
      1,
-     3
+     5
     ],
     "sealed": [
      {
@@ -1399,7 +1399,7 @@
     28
    ]
   },
-  "glbShareBytes": 21150,
+  "glbShareBytes": 22110,
   "detailBytes": 227604,
   "bakeSeconds": 2.5,
   "cells": [
@@ -1478,7 +1478,7 @@
     58
    ]
   },
-  "glbShareBytes": 621660,
+  "glbShareBytes": 650891,
   "detailBytes": 227604,
   "bakeSeconds": 2.2,
   "cells": [
@@ -1711,7 +1711,7 @@
     58
    ]
   },
-  "glbShareBytes": 822291,
+  "glbShareBytes": 860622,
   "detailBytes": 227604,
   "bakeSeconds": 2.9,
   "cells": [

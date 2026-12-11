@@ -117,6 +117,35 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: TERRAIN, ASSET PLACEMENT AND TEXTURE QUALITY (0.28.0, corrected in 0.28.1):** the owner's terrain overhaul, from nine phone
+  screenshots of 0.27.0 (`design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md`). Terrain and its rendering only: the island,
+  villages, characters, combat, movement, camera, map, water and lava are as they were.
+  - **Rocks seated on the ground that is drawn:** the ground's height is the drawn triangles (it was bilinear between
+    them); every thing far off follows the coarse terrain tile actually drawn under it (per-level sinks); the seat
+    tests the whole outline exactly against the terrain's lattice, not its corners; cliffs are fitted into their
+    hills along their whole outline. Measured over all 7,785 footed props: no gap anywhere (0.27.0: 92 over 0.25 m,
+    the worst a cliff 33 m over a ravine).
+  - **Materials by geology, not by region weight:** Mount Ihu has its own grounds wherever its rise passes 10 m (grey
+    rock, new grey scree and alpine soil, Ko-Wahi's snow) and every rock on it is grey; desert stone is Po-Wahi's
+    alone; each region bares its own rock on steep ground. Desert stone on Ihu: 175 rocks to none; tan cliff ground on
+    Ihu: 2.0% to none. The blue and yellow rims along material borders are gone (the near textures follow the far
+    view's brightness, and its hue only within 8%). Ice crystals stand only on cold ground (81 stood on grass, sand
+    and ash).
+  - **New ground textures:** CC0 scans from Poly Haven and ambientCG at 1K, each drawn at its true photographed size
+    (1.3-6 m); 35 materials (scree, alpine soil and dark volcanic sand new); mipmaps, trilinear filtering, anisotropy
+    8 (configurable).
+  - **Three scales of detail:** the photographs (now to 100-170 m, were 30-140 m), a medium layer of 2-60 m aerial
+    forms read at two scales to the horizon, and the far colour map.
+  - **Longer detail distances, per category:** rocks instanced to 86/116/240 m (p10/p50/p90; were 60/60/160), trees
+    to 90/108/120 m (were 60/82/164: the largest tenth now hand over at 120 m), small props to 80 m (were 60), all in
+    `CONFIG.matanui.props.detail` and lowerable on a phone.
+  - **Mount Ihu's geology:** strata ledges, erosion runnels in its hollows, outcrops on its crests, scree under its
+    crags, snow held in hollows and blown off crests; summit, footprint, landmarks and routes unchanged. No climbing
+    routes were added.
+  - **Performance:** at twelve fixed scenes 0.28.1 draws 61k-542k triangles and 16-216 draw calls (0.27.0: 61k-496k, 16-211); the heaviest fixed camera 759k triangles (657k). Desktop counts, exact for the frame. No phone was measured: the owner's test on the S24 is the check.
+  - **0.28.1:** the ash ground of Ta-Wahi's beach and the sediment ground no longer repeat (each scan is evened over
+    its own grain before it is laid); the traversal survey chooses vault obstacles every fighter gets over (Super
+    Tahu could not vault Ko-Wahi's 1.13 m rock); three test cameras that stood under the new ground were moved.
 - **MATA NUI: THE CORRECTIVE INTEGRATION PASS (0.27.0):** the environment overhaul corrected to the owner's
   specification: the scans, plants and textures already in the game set into the island, not placed on it. The
   geography, villages, day and night, water, lava and combat are as they were; nothing new was downloaded.

@@ -7,7 +7,7 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.28.0**, Android versionCode **36** |
+| Version | **0.29.0**, Android versionCode **38** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
 | Reference APK | `builds/toaku-desert-brawl.apk`, 35,248,837 bytes, sha256 `7fde686fedcff49986279a678f6324140a4ec821c3753c1d88f70122366e509b` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
@@ -99,6 +99,14 @@ and Sidorak alone every fifth (`CONFIG.waves`). Super Tahu is a CPU-only counter
   `weapons.js`, `ultimate/*Fx.js`, `ultimate/planetScene.js`).
 - **Props.** Instanced kit models in distance rings with levels of detail and impostors (`world/props.js`,
   `world/propsData.js`); villages are drawn whole at three distances (`world/structures.js`).
+- **Ground cover.** Grass tufts and ferns are not props: `world/groundCover.js` lays them round the camera at run
+  time, 24 m patch by patch, from masks the pipeline bakes (`assets/world/matanui/cover.bin`: grass, how dry, ferns)
+  and the cover kit (`assets/world/kits/cover.*`, made by `tools/envassets/cover_kit.py`). Placement is a pure
+  function of the place (`world/groundCoverData.js`); wind and distance fades are in the vertex shader. The same
+  module holds the island's adaptive quality (`adaptQuality`, `CONFIG.matanui.quality`).
+- **Scanned rocks have roots.** `tools/envassets/scan_rocks.py` bends each open scan's rim into the ground and marks
+  every vertex of a model's finest level (`_ROOT`: scan, bend, closure). `tools/matanui/rootcheck.mjs` measures how
+  much of the roots shows on the island as placed.
 - **Collision.** `world/ground.js`: the height field, rocks, logs and stumps as standable height grids of their
   drawn tops ("mounds"), village decks and solids, railed edges, water and lava. The developer collision view is
   `world/collisionView.js` (F4).
@@ -285,7 +293,9 @@ builds/toaku-desert-brawl.apk.idsig`.
   `design/weapons.md`, `design/greatsword-moveset.md`, `design/selection-cinematics.md`, `design/bohrok-import.md`.
 - `design/mata-nui/`: `MATA_NUI_WORLD_BIBLE.md`, `MATA_NUI_DEVELOPMENT_REPORT.md`, `MATA_NUI_POST_ALPHA_FIXES.md`,
   `MATA_NUI_ENVIRONMENT_OVERHAUL.md`, `MATA_NUI_CORRECTIVE_PASS.md` (the 0.27.0 report, with its known limitations),
-  `MATA_NUI_TERRAIN_OVERHAUL.md` (the 0.28.0 report: terrain, rock placement, ground textures, detail distances),
+  `MATA_NUI_TERRAIN_OVERHAUL.md` (the 0.28 report: terrain, rock placement, ground textures, detail distances),
+  `MATA_NUI_GEOLOGY_OVERHAUL.md` (the 0.29.0 report: rocks with roots, the listed ground textures, anti-tiling
+  measured, grass and ferns, the rendering budget and the adaptive quality),
   `MATA_NUI_REMAINING_WORK.md`, `MATA_NUI_EXTERNAL_ASSETS.md`, `env-overhaul/ROUTES.md`.
 - `docs/TRAVERSAL_SYSTEM.md`.
 

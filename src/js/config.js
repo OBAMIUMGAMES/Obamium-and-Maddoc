@@ -804,16 +804,21 @@ export const CONFIG = {
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row, `count` materials, then `medium` slots of the medium detail (0: none); `far`: metres from the viewer between which the ground under the trees gives way to the
     // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
-    // `antiTile` (terrainMaterial.js; the geology overhaul): how the photographs are kept from repeating. `mode` 'hex':
+    // `antiTile` (terrainMaterial.js; the geology overhaul): how the photographs are kept from repeating. `mode` 'patch'
+    // (the game's: one or two readings a pixel): a noise of `noise` m splits the ground into `levels` bands of patches
+    // about one repeat of a photograph across, each read shifted, turned up to `patchTurn` radians and scaled +-`scale`
+    // (0.27-0.28: 13 m in 8 bands, long bands in which a 2 m photograph still repeated). `mode` 'hex' (the
+    // alternative: three readings a pixel, 40-95% more frame time on the software renderer - try it on a phone with
+    // room to spare):
     // each material is read on a lattice of triangles `size` of its own repeat across; every lattice point shifts the
     // photograph by its own random offset and turns it up to `turn` radians, and within a triangle the three readings
     // meet along the grain: the higher-standing one wins inside a band of `band` (of a triangle's shares), pushed by
-    // `lift` x the grain's height. `plain`: materials read whole (16 the paving); `straight`: shifted but not turned
+    // `lift` x the grain's height - near the viewer; between `even` mip levels (a texel half a pixel .. a pixel and a
+    // half) that choice gives way to the lattice's smooth shares, with `keep` of the lost contrast given back. `plain`: materials read whole (16 the paving); `straight`: shifted but not turned
     // (1 the dunes' wind ripples, 27 the canyon's strata). `grain`: how much of a close-range material's grain an
     // aerial scan takes under the viewer's feet (island.json `grain`), in full to `grainNear[0]` m, none past
-    // `grainNear[1]`. Three readings a material where 0.27's patches took one or two (`mode` 'patch': a noise of
-    // `noise` m splits the ground into patches, each shifted, turned and scaled up to +-`scale`, one of `levels`
-    // readings; `mode` 'none' or null: one plain reading - the cheapest, for a phone that struggles)
+    // `grainNear[1]` (in both modes). `mode` 'none' or null: one plain reading - the cheapest, for a phone that
+    // struggles.
     // `look` (terrainMaterial.js; production/env-overhaul/corrective/terrain.md): `detail`: m from the viewer between
     // which the textures' grain fades into the far-view colour (no texture is read past it), read `blur` x more
     // blurred per m past the first; `warp`: m the slow noise moves the textures on steep faces; `steep`: rise over run
@@ -828,7 +833,7 @@ export const CONFIG = {
     // aerial forms of 2-60 m laid over the ground near and far: one repeat `metres`, a second reading `far` x larger
     // turned `turn` radians, `amount` x each material's own (island.json `med`; 0: none)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'hex', size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45], noise: 13, levels: 8, scale: 0.1 },
+      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', noise: 5, levels: 4, patchTurn: 0.6, scale: 0.1, size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45] },
       look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
         medium: { metres: 60, far: 3.7, turn: 0.9, amount: 1 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
@@ -857,18 +862,18 @@ export const CONFIG = {
     // in drifts of `drift` m over `seedShare` of the ground; `kinds`: the cards by use (cover.json); `on`: how much
     // of the mask's grass each ground material lets grow (a material not named: none - sand, rock, snow, ash, paving).
     // `fern`: a lattice of `spacing` m; `scale` [least, most] x fern_02's own size (0.5-1.0 m across; most are near
-    // the least: the size is drawn squared); `reach` [m]: its near mesh, its middle mesh, its card (detailed ferns to 22-52 m),
+    // the least: the size is drawn squared); `reach` [m]: its near mesh, its middle mesh, its card (ferns as meshes to 40 m, as cards to 64 m),
     // crossing over in a dither `band` m wide; `most` meshes of a model at a level; only those the camera can face
     // are meshes (its heading +-`wedge` degrees, and all within `always` m), picked again every `refresh` m.
     // `wind`: m a top sways, its rate (rad/s), m of a gust's wave, m/s it travels.
     // `scale`: the reach's own scale (1; a setting - the adaptive quality below scales it further).
     cover: {
-      patch: 16, buildMs: 1.2, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
+      patch: 24, buildMs: 1.2, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
       tone: [0.82, 1.12], hue: 0.1, cardMip: 0.3, scale: 1,
-      grass: { spacing: 0.62, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
+      grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
         kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
-        on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.4, forest_soil: 0.2, forest_leaves: 0.2, mud_leaves: 0.25, roots: 0.15, alpine_soil: 0.5, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
-      fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [22, 52, 84], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
+        on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.25, forest_soil: 0.12, forest_leaves: 0.12, mud_leaves: 0.2, roots: 0.15, alpine_soil: 0.5, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
+      fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [12, 40, 64], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
         on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25, alpine_soil: 0.2 } },
       wind: { sway: 0.07, rate: 1.4, gust: 14, speed: 5 },
     },

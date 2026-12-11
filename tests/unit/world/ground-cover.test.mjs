@@ -19,7 +19,9 @@ const layout = (grass = 0.6, fern = 0.3, dry = 0, ground = null) => ({
   mask: (c) => [grass, dry, fern][c],
   ground: ground || ((x, z, out) => { out.y = 5; out.gx = 0; out.gz = 0; out.grass = 1; out.fern = 1; return true; }),
 });
-const buffers = () => ({ cards: new Float32Array(4000 * CARD_STRIDE), ferns: new Float32Array(400 * FERN_STRIDE) });
+// (room for a patch twice the game's across at full masks, whatever its size and spacings are)
+const ROOM = { cards: Math.ceil((2 * COVER.patch / COVER.grass.spacing + 2) ** 2 + (2 * COVER.patch / COVER.fern.spacing + 2) ** 2), ferns: Math.ceil((2 * COVER.patch / COVER.fern.spacing + 2) ** 2) };
+const buffers = () => ({ cards: new Float32Array(ROOM.cards * CARD_STRIDE), ferns: new Float32Array(ROOM.ferns * FERN_STRIDE) });
 const lay = (ix, iz, o) => { const b = buffers(); const n = coverPatch(ix * COVER.patch, iz * COVER.patch, o, b); return { ...n, b }; };
 
 test('a place has the same random number every time, and different places and uses have different ones', () => {

@@ -141,7 +141,7 @@ if (vK.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671105
   vec3 mnC = mnA.rgb * mix(uTint.x, uTint.y, vK.y) * vec3(1.0 + uTint.z * mnT, 1.0, 1.0 - uTint.z * mnT);
   // at its foot, and more of it far off, a plant is the colour of the ground it grows from
   mnC = mix(mnC, vGround.rgb * uTint.w, clamp(uCard.z * (1.0 - vK.x) + uCard.w * vK.w, 0.0, 0.9));
-  diffuseColor.rgb = mnC * (0.72 + 0.28 * vK.x);       // (darker toward the foot: the blades' own shade)
+  diffuseColor.rgb = mnC * (0.76 + 0.3 * vK.x);        // (darker at the foot, lighter at the tips: a tuft reads as one on ground of its own colour)
 }
 `;
 const FRAG_LIGHT = /* glsl */`
@@ -154,7 +154,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever its text changes (three.js caches programs by key). */
-export const COVER_SHADER_VERSION = 2;
+export const COVER_SHADER_VERSION = 4;
 
 /**
  * The material of the cards (`card` true) or of the ferns' meshes: three.js's Lambert material with the plants' own

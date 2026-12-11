@@ -33,7 +33,7 @@ import time
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -272,6 +272,72 @@ def dilate(rgba):
     return out
 
 
+# A grass card is drawn as a TUFT, not as its blades. At the game's camera (the fighter is 9.5 m ahead of it, the screen
+# 1170 px wide) a scanned blade - a centimetre across at CLUMP_SCALE - is narrower than a pixel from 7 m on, and a cut-out
+# of sub-pixel blades is speckle, not grass. So the body of each clump is closed: where the blades stand thick (their
+# coverage, blurred over `sigma` px [down, across], above `fill` [from, to] - more readily toward the root, by `root`,
+# and `high` more of it asked at the card's top) the card is solid, in the blades' own colour averaged over the same reach and darkened by `shade` [at the
+# root, at the top] (the inside of a tuft is in its own shade). Only the tips stay single blades, thickened by `tip` px.
+MASS = dict(sigma=(2.2, 3.6), fill=(0.16, 0.34), high=0.26, root=1.1, shade=(0.62, 0.9), tip=0.75)
+
+
+def mass(rgba, root_px):
+    """One grass card's cell (straight alpha, float) with its clumps closed into tufts: see MASS."""
+    a = rgba[..., 3]
+    h, w = a.shape
+    up = np.clip((h - root_px - np.arange(h)) / max(h - root_px, 1), 0, 1)[:, None]      # 0 at the root line, 1 at the top
+    cover = gaussian_filter(a, MASS['sigma'], mode='constant')
+    lo, hi = MASS['fill']
+    lo, hi = lo + MASS['high'] * up, hi + MASS['high'] * 1.3 * up       # (a lone tall stem is not a body: more is asked higher up)
+    t = np.clip((cover * (1 + MASS['root'] * (1 - up)) - lo) / (hi - lo), 0, 1)
+    body = t * t * (3 - 2 * t)
+    # the blades' colour over the same reach (premultiplied, so only blades count)
+    pm = np.stack([gaussian_filter(rgba[..., c] * a, MASS['sigma'], mode='constant') for c in range(3)], -1)
+    mean = pm / np.maximum(cover, 1e-4)[..., None]
+    shade = MASS['shade'][0] + (MASS['shade'][1] - MASS['shade'][0]) * up
+    tips = np.clip(gaussian_filter(a, MASS['tip'], mode='constant') * 2.2, 0, 1)
+    thick = np.maximum(a, tips)
+    out = np.empty_like(rgba)
+    # a blade keeps its own colour over the body; the body shows between the blades
+    k = np.clip(a, 0, 1)[..., None]
+    blade = np.where(k > 0.02, rgba[..., :3], mean)
+    out[..., :3] = np.clip(blade * k + mean * shade[..., None] * (1 - k), 0, 1)
+    out[..., 3] = np.clip(np.maximum(thick, body), 0, 1)
+    return out
+
+
+# The cards' colour is the island's, not the scan's. The scans were lit in a studio and are half as bright as the
+# ground they stand on in the game (their mean 52, 58, 22 against the grass ground's 100, 122, 64), so a meadow of them
+# was a dark, saturated patch on a paler ground. Each card's solid texels are brought to the mean colour its kind asks
+# for (sRGB; a little deeper than the ground under it: a tuft shades itself), every channel by one gain in linear
+# light, so the blades' own variation is kept.
+TONE = {'green': (90, 111, 52), 'lush': (80, 104, 46), 'sparse': (104, 116, 60), 'seed': (100, 114, 58), 'dry': (150, 128, 84),
+        'fern': (70, 100, 40)}      # (the ferns, their cards and their fronds alike: a deeper green than the grass, not a black star on it)
+
+
+def lin(c):
+    c = np.asarray(c, np.float64)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def srgb(c):
+    c = np.clip(np.asarray(c, np.float64), 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def toned(rgba, name, kind):
+    """A card's colour brought to its kind's mean (TONE; a card's own name before its kind: lush_a is 'lush')."""
+    want = TONE.get(name.split('_')[0], TONE.get(kind))
+    solid = rgba[..., 3] >= 0.5
+    if want is None or not solid.any():
+        return rgba
+    L = lin(rgba[..., :3])
+    gain = lin(np.array(want) / 255.0) / np.maximum(L[solid].mean(0), 1e-5)
+    out = rgba.copy()
+    out[..., :3] = srgb(L * gain)
+    return out
+
+
 def vertex_normals(pos, tri):
     n = np.zeros_like(pos)
     f = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
@@ -339,7 +405,7 @@ def stage_pack():
                       'cover': round(float(sol.mean()), 4), 'mean': [round(float(v), 4) for v in mean]})
 
     for i, card in enumerate(GRASS_CARDS):
-        rgba = premul_resize(load_rgba(os.path.join(WORK, 'sprites', f'{card[0]}.png')), CELL)
+        rgba = toned(mass(premul_resize(load_rgba(os.path.join(WORK, 'sprites', f'{card[0]}.png')), CELL), ROOT_PX), card[0], card[1])
         put(card[0], card[1], rgba, (i % 4) * CELL[0], (i // 4) * CELL[1], CARD_M, ROOT_PX / CELL[1])
     fern_meta = {}
     for i, (name, node, _) in enumerate(FERNS):
@@ -348,13 +414,14 @@ def stage_pack():
         full = load_rgba(p)
         # the fitted window keeps the fern's own proportions: laid into the 2:1 cell, its metres per pixel kept
         mpp = meta['mpp']
-        rgba = premul_resize(full, CELL)
+        rgba = toned(premul_resize(full, CELL), 'fern', 'fern')
         wm, hm = full.shape[1] * mpp, full.shape[0] * mpp
         put(f'{name}_side', 'fern', rgba, i * CELL[0], 2 * CELL[1], (wm, hm), 1.0 - meta['anchors']['root'][1] / full.shape[0])
         fern_meta[name] = {'card': len(cards) - 1}
     colour, alpha = fern_maps()
     fr = np.concatenate([np.asarray(Image.open(colour).convert('RGB').resize(FROND, Image.LANCZOS), np.float64) / 255,
                          np.asarray(Image.open(alpha).convert('L').resize(FROND, Image.LANCZOS), np.float64)[..., None] / 255], -1)
+    fr = toned(fr, 'fern', 'fern')
     fx, fy = FROND_AT
     raw[fy:fy + FROND[1], fx:fx + FROND[0]] = fr
     img = np.zeros_like(raw)

@@ -25,7 +25,7 @@ const cover = createGroundCover({
   atlas: new THREE.Texture(), surface: new THREE.Texture(), cfg: COVER, materials: NAMES,
 });
 const ORDER = world.regions.order, weights = (x, z) => Object.fromEntries(world.regionWeights(x, z, []).map((w, i) => [ORDER[i], w]));
-const buffers = { cards: new Float32Array(6000 * CARD_STRIDE), ferns: new Float32Array(600 * FERN_STRIDE) };
+const buffers = { cards: new Float32Array(Math.ceil((P / COVER.grass.spacing + 2) ** 2 + (P / COVER.fern.spacing + 2) ** 2) * CARD_STRIDE), ferns: new Float32Array(Math.ceil((P / COVER.fern.spacing + 2) ** 2) * FERN_STRIDE) };
 /** The plants of the patches within `r` m of a place: { grass, ferns: [[x, y, z]], cards: [[x, y, z, near]] , area (m2) }. */
 function plantsAround(x, z, r) {
   const out = { ferns: [], grass: [], area: 0 };

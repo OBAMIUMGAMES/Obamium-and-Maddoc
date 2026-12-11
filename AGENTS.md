@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.28.0** (versionCode 36); the APK that matches this tree is
+fullscreen WebView. Current version **0.29.0** (versionCode 38); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -98,16 +98,27 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 
 ## Mobile performance requirements
 
-The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it;
-0.27.0 is the current build and has not been measured on a phone. Rules:
+The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
+0.27.0 at 60 FPS (their screenshots' overlay); 0.28 and 0.29.0, the current build, have not been measured on a phone.
+Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
   be measured before and after, and the numbers reported. `node tools/matanui/perfscenes.cjs` counts triangles, draw
   calls and programs at fixed cameras on the island; the F3 overlay shows FPS, frame time, triangles and draw calls
   on the device itself.
 - **The ceiling.** The densest island view in 0.26.4, which the S24 ran at 50-60 FPS, is `le-dense-new`: 1.05 M
-  triangles and 304 draw calls. No view should exceed it. The busiest view in 0.27.0 is `ko-conifer`, with 712,171
-  triangles and 265 draw calls (`design/mata-nui/MATA_NUI_CORRECTIVE_PASS.md`, section 11).
+  triangles and 304 draw calls. No view should exceed it by more than a few percent. The busiest fixed camera in
+  0.28.1 and in 0.29.0 is `g-le-undergrowth` (Le-Wahi's forest floor): @@AGENTSBUSY@@
+  (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`, section 9). `node tools/matanui/budget.cjs` says what each kind of
+  thing (terrain, props near and far, ground cover, villages, water) costs of a frame, shadow pass included: measure
+  with it before giving anything a new budget.
+- **The ground's anti-tiling is the cheap one on purpose.** `CONFIG.matanui.terrain.antiTile.mode` is `'patch'` (one
+  or two texture reads a pixel); `'hex'` (three) is built and tested but takes 40-95% more frame time on the software
+  renderer. Change it only with a phone to measure on.
+- **The ground cover** (`src/js/world/groundCover.js`: grass tufts and ferns laid at run time from baked masks) and the
+  **adaptive quality** (`CONFIG.matanui.quality`: the cover's reach and the ground's detail distance follow the real
+  frame time between 16.67 and 33.33 ms) are the island's newest costs and its only automatic relief. The PERF overlay
+  shows the quality (`Q 100%`).
 - **Desktop numbers are not phone numbers.** Times measured in headless desktop Chromium (SwiftShader) only compare
   two builds on the same frames. Never claim a phone frame rate that was not measured on a phone.
 - **Keep the existing budget mechanisms:**

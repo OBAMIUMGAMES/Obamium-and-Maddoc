@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { latticeAt, materialLattice, antiTileMode, createTerrainMaterial, layerTexture, placeholderLayers } from '../../../src/js/world/terrainMaterial.js';
+import { latticeAt, latticeBlend, materialLattice, antiTileMode, createTerrainMaterial, layerTexture, placeholderLayers } from '../../../src/js/world/terrainMaterial.js';
 import { CONFIG } from '../../../src/js/config.js';
 
 const ANTI = CONFIG.matanui.terrain.antiTile;
@@ -15,8 +15,12 @@ const CELLS = 1 / ANTI.size;
 const places = (n, span) => Array.from({ length: n }, (_, i) => [((i * 0.7548776662) % 1 - 0.5) * 2 * span, ((i * 0.5698402910) % 1 - 0.5) * 2 * span]);
 const key = (p) => `${p[0]},${p[1]}`;
 
-test('the game reads its ground on the lattice (mode hex), with the paving whole and the strata unturned', () => {
-  assert.equal(antiTileMode(ANTI), 2);
+test('the game reads its ground in patches about one photograph across; the lattice is kept, with the paving whole and the strata unturned', () => {
+  // (the lattice reads every material three times: 40-95% more frame time on the software renderer than patches, for
+  //  ground that looked the same at the cameras compared - MATA_NUI_GEOLOGY_OVERHAUL.md, "The repetition")
+  assert.equal(antiTileMode(ANTI), 1, 'the game\'s mode');
+  assert.ok(ANTI.noise * 0.9 / ANTI.levels < 3 && ANTI.noise <= 6, `a patch is no wider than a 2-3 m photograph (${ANTI.noise} m of noise in ${ANTI.levels} bands; 0.28: 13 m in 8)`);
+  assert.equal(antiTileMode({ ...ANTI, mode: 'hex' }), 2, 'the lattice, by its name');
   assert.equal(antiTileMode({ noise: 13 }), 1, 'a config without a mode is 0.27\'s patches');
   assert.equal(antiTileMode(null), 0);
   assert.equal(antiTileMode({ mode: 'none' }), 0);
@@ -94,17 +98,46 @@ test('the shader carries the lattice: three readings with their own gradients, t
     mat.onBeforeCompile(shader);
     return { mat, shader };
   };
-  const hex = make({ ...ANTI, plain: [2] });
+  const hex = make({ ...ANTI, mode: 'hex', plain: [2] });
   assert.ok(hex.shader.fragmentShader.includes('#define MN_ANTI 2'));
   assert.equal(hex.shader.uniforms.uMatA.value.length, 3);
   assert.equal(hex.shader.uniforms.uMatA.value[2].x, 0, 'the plain material');
   assert.equal(hex.shader.uniforms.uMatA.value[1].z, 0, 'b takes a\'s grain');
   assert.equal(hex.shader.uniforms.uHex.value.x, ANTI.band);
-  const patch = make({ noise: 13, levels: 8, turn: 0.6, scale: 0.1 });
+  assert.deepEqual([hex.shader.uniforms.uHexK.value.x, hex.shader.uniforms.uHexK.value.y, hex.shader.uniforms.uHexK.value.z, hex.shader.uniforms.uHexK.value.w],
+    [L.size, ANTI.even[0], ANTI.even[1], ANTI.keep], 'the layer\'s side in pixels, the mip levels the choice fades over, the contrast kept');
+  assert.ok(hex.shader.fragmentShader.includes('inversesqrt(dot(w, w))'), 'the far blend keeps its contrast');
+  // the game's patches: their own noise and turn, and the aerial scans' close grain as on the lattice
+  const patch = make({ ...ANTI });
   assert.ok(patch.shader.fragmentShader.includes('#define MN_ANTI 1'));
-  assert.ok(patch.shader.uniforms.uAnti && !patch.shader.uniforms.uMatA);
+  assert.deepEqual([patch.shader.uniforms.uAnti.value.x, patch.shader.uniforms.uAnti.value.y, patch.shader.uniforms.uAnti.value.z], [1 / ANTI.noise, ANTI.levels, ANTI.patchTurn]);
+  assert.equal(patch.shader.uniforms.uMatA.value[1].z, 0, 'b takes a\'s grain in patches too');
+  assert.ok(!patch.shader.uniforms.uHexK, 'nothing of the lattice\'s own');
   const none = make(null);
   assert.ok(none.shader.fragmentShader.includes('#define MN_ANTI 0'));
   // (each mode is its own program)
   assert.equal(new Set([hex, patch, none].map((m) => m.mat.customProgramCacheKey())).size, 3);
+});
+
+test('minified, the three readings are mixed by the lattice alone: no height chooses between them pixel by pixel', () => {
+  // (0.29's first lattice chose the higher-standing reading at every distance: where a texel was smaller than a pixel
+  //  the trodden earth of Ga-Wahi was salt and pepper from 8 m on - each pixel one of three unrelated colours)
+  // Arrange: one place in a triangle, and two neighbouring pixels whose readings' heights differ as texels do
+  const shares = [0.4, 0.35, 0.25], a = [0.9, 0.1, 0.5], b = [0.1, 0.9, 0.5];
+  // Act
+  const nearA = latticeBlend(shares, a, -2, ANTI), nearB = latticeBlend(shares, b, -2, ANTI);
+  const farA = latticeBlend(shares, a, ANTI.even[1], ANTI), farB = latticeBlend(shares, b, ANTI.even[1] + 3, ANTI);
+  const mid = latticeBlend(shares, a, (ANTI.even[0] + ANTI.even[1]) / 2, ANTI);
+  // Assert: near, the grain chooses (the pebble that stands higher shows whole)
+  assert.ok(nearA.weights[0] > 0.9 && nearB.weights[1] > 0.9, `near: ${nearA.weights.map((v) => v.toFixed(2))} and ${nearB.weights.map((v) => v.toFixed(2))}`);
+  assert.equal(nearA.gain, 1);
+  // far, the two pixels are mixed alike, by the lattice's shares exactly
+  assert.deepEqual(farA.weights, shares);
+  assert.deepEqual(farB.weights, shares);
+  // and the mix's contrast is raised by what averaging lost: 1 / |w|, times `keep`
+  const lost = 1 / Math.hypot(...shares);
+  assert.ok(Math.abs(farA.gain - (1 + (lost - 1) * ANTI.keep)) < 1e-12 && farA.gain > 1.3 && farA.gain < Math.sqrt(3));
+  // between the two it passes smoothly from one to the other
+  assert.ok(mid.far > 0.4 && mid.far < 0.6 && mid.weights[0] > shares[0] && mid.weights[0] < nearA.weights[0]);
+  for (const r of [nearA, farA, mid]) assert.ok(Math.abs(r.weights[0] + r.weights[1] + r.weights[2] - 1) < 1e-12);
 });

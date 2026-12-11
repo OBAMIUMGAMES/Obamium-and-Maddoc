@@ -3,7 +3,7 @@
 // pictures and the counts are true; the times are a desktop CPU's, never a phone's frame rate).
 //
 //   node tools/matanui/envshots.cjs --dist=<dist folder> --out=<folder> [--size=1170x540] [--only=name,...]
-//        [--hour=<h>] [--night] [--nightonly] [--quality=82] [--shotTimeout=240]
+//        [--hour=<h>] [--night] [--nightonly] [--quality=82] [--compositor] [--settle=150] [--shotTimeout=240]
 //
 // Each SHOT stands the fighter at a fixed place facing a fixed way, lets the island stream and settle round him, then
 // puts the camera at a fixed offset from the terrain under him (not from the chase camera: its rules may differ between
@@ -13,6 +13,10 @@
 // stopped). `--hour`: the time of day for the plain shots in a build with a day (default 14.8, 14:48: where the old
 // fixed sun stood, azimuth 246, elevation 43 - the 'before' pictures' light). `--shotTimeout`: how long a screenshot may
 // take, in seconds (default 240; in SwiftShader, Le-Wahi's forest floor on 0.26.0 has taken longer).
+// A picture is read from the game's canvas in the task that drew it (the same pixels as the browser's screenshot, in
+// a second instead of minutes); `--compositor` takes the browser's screenshot instead, as the runs before 0.29 did.
+// `--settle`: frames the fighter stands at a camera's place before the picture (the island streams in round him).
+// `frameMs`: one frame drawn to its last pixel on this machine's software renderer (relative only, not a phone's).
 // Writes <out>/<name>.jpg and <out>/envshots.json (per shot: triangles, draw calls, programs, geometries, textures,
 // an estimate of the texture memory the scene's materials hold, the island's geometry MB, the JS heap, the render ms).
 // A shot with a `set` (the second dense cameras, 'dense-new') is taken only when --only names it, so that a plain run
@@ -194,12 +198,12 @@ const SHOTS = [
   });
 
   const take = async (s, night) => {
-    const r = await page.evaluate(async ({ s, night, hour }) => {
+    const r = await page.evaluate(async ({ s, night, hour, compositor, quality, settle }) => {
       const g = window.__game, G = g.G, map = G.map, cam = g.camera;
       if (map.sky && map.sky.setHour) map.sky.setHour(night ? 22.5 : hour, true);
       g.stage.clear();
       if (!g.travel({ x: s.stand[0], z: s.stand[1], facing: s.facing })) return { shot: s.name, error: 'no ground to stand on' };
-      for (let i = 0; i < 150; i++) g.step(1);
+      for (let i = 0; i < settle; i++) g.step(1);
       const p = G.player, fx = Math.sin(s.facing), fz = Math.cos(s.facing);
       const ty = map.ground.terrain(p.pos.x, p.pos.z), by = Math.max(ty, p.pos.y);
       cam.position.set(p.pos.x - fx * s.cam[0], by + s.cam[1], p.pos.z - fz * s.cam[0]);
@@ -215,15 +219,29 @@ const SHOTS = [
       }
       times.sort((a, b) => a - b);
       const tx = window.__env.textures();
+      // the picture, read from the game's own canvas in the task that drew it (the browser's screenshot goes through
+      // its compositor: minutes a picture on the software renderer); and one frame timed to its last pixel
+      let url = null, frameMs = null;
+      if (!compositor) {
+        const cv = document.querySelector('canvas'), gl = cv.getContext('webgl2'), px = new Uint8Array(4);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const t = performance.now(); g.renderOnly(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        frameMs = Math.round(performance.now() - t);
+        g.renderOnly();
+        url = cv.toDataURL('image/jpeg', quality / 100);
+      }
       return {
+        url, frameMs,
         shot: s.name + (night ? '-night' : ''), region: s.region, kind: night ? 'night' : s.kind,
         at: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(1), +p.pos.z.toFixed(1)], camera: cam.position.toArray().map((v) => +v.toFixed(1)),
         triangles: info.triangles, calls: info.calls, programs: info.programs, geometries: info.geometries, textures: info.textures,
         textureMB: tx.mb, renderMsMedian: +times[3].toFixed(1), islandGeometryMB: +(window.__env.held() / 1048576).toFixed(2),
         heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
       };
-    }, { s, night, hour });
-    if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: shotTimeout });
+    }, { s, night, hour, compositor: !!flags.compositor, quality, settle: Number(flags.settle || 150) });
+    if (!r.error && r.url) fs.writeFileSync(path.join(out, `${r.shot}.jpg`), Buffer.from(r.url.split(',')[1], 'base64'));
+    else if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: shotTimeout });
+    delete r.url;
     console.log(JSON.stringify(r));
     return r;
   };
