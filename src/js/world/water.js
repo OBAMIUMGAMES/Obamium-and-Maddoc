@@ -15,17 +15,26 @@
  *               their own surface height, widened by a ring of samples so the surface runs into its banks (and,
  *               where the land falls away from it, down into the ground: a pool spilling onto a beach never ends in
  *               the air); rivers flow down their own slope. Its own colours (`fresh`): greener and clearer than the sea
- *   lava        the same mesh for the samples marked lava: crust plates creeping downhill, whole and dark at its banks
- *               with hairline cracks glowing in it, parting wider toward the middle of its channel (how far a vertex is
- *               from the bank: surveyFluid), open and molten where it runs fast, where it falls and where a fall lands
+ *   lava        the same mesh for the samples marked lava: crust plates creeping slowly downhill along its way
+ *               (smoothed over the grid's staircases), whole and dark at its banks with hairline cracks glowing in it,
+ *               parting wider toward the middle of its channel (how far a vertex is from the bank: surveyFluid), open
+ *               and molten where it runs fast, where it falls and where a fall lands; its fine grain only near the
+ *               camera. Opaque, drawn before the ground it lies on (`lava.order`): its bed is never shaded
  *   falls       where either surface stands steep (a waterfall - Naho Falls - and the lava falls) its pattern is laid
- *               on the face - across it the horizontal at right angles to its way, down it the height, so that it never
- *               stretches however the face leans - and runs down it. Water: a glassy, darker lip bending over (its own
- *               smooth normal from the slope at its corners, the sky in it in long streaks), breaking lower down into
- *               long thin white threads (how far it has fallen: surveyFluid), white where it thins over the rock at
- *               its sides, and a boil of foam where it lands; lava: molten, threads of cooling rock drawn down it
- *   spray       mist at the foot of every waterfall, steam where lava falls (spray.js): soft sprites on the falls' feet
- *               (surveyFluid) nearest the viewer, one draw call a kind while one is near
+ *               on the fall's own face (fallData.js, once at load): across it metres along the lip, constant down a
+ *               thread; down it the seconds a parcel takes from the lip, at a speed that grows with how far it has
+ *               fallen (about the root of 2 g x the drop: `run`) - so a pattern run down it by time draws out as the
+ *               fall gathers speed, never flips where the lip runs slantwise over the grid and never stretches however
+ *               the face leans. Water: a glassy, darker lip bending over (its own smooth normal from the slope at its
+ *               corners, the sky in it in long streaks), a band of white where it tears over the brink, breaking lower
+ *               down into long thin white threads (how far it has fallen: surveyFluid), white where it thins over the
+ *               rock at its sides, a band of white where it strikes the pool along its true foot line, and a boil of
+ *               foam where it lands; lava: molten, threads of cooling rock drawn down it, hotter where its crust tears
+ *               open over the brink and where it strikes the lava below
+ *   spray       a splash of droplets thrown out of the pool and mist at the foot of every waterfall, steam where lava
+ *               falls (spray.js): sprites on the falls' feet (surveyFluid) nearest the viewer, one draw call a kind
+ *               while one is near, fading with distance and gone past each kind's `reach`; how many follows the
+ *               performance ladder (setPerf)
  *
  * Everything moves on the GPU, by the shaders' time alone (no mesh is touched after it is built): two layers of
  * ripples driven by the wind in different directions and at different speeds (`anim.wind`), weaker on a lake
@@ -35,8 +44,8 @@
  * float precision never runs out. (The water under the ground - Onu-Koro's stream - is a village kit's, drawn by
  * structures.js streamMaterial with these same patterns: `textures`.)
  *
- * surveyFluid(), buildFluidGeometry() and seaLines() are pure (unit-tested; the shore field: shoreData.js); the rest
- * is three.js.
+ * surveyFluid(), buildFluidGeometry(), fluidBlocks() and seaLines() are pure (unit-tested; the shore field: shoreData.js;
+ * the falls' faces: fallData.js); the rest is three.js.
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
@@ -45,6 +54,7 @@ import { noiseBytes, rippleNormalBytes } from './noise.js';
 import { gradeUniforms } from './nightGrade.js';
 import { createSpray } from './spray.js';
 import { shoreField, packShore } from './shoreData.js';
+import { fluidSurface, fallFaces } from './fallData.js';
 
 // the eight neighbours of a sample: their offsets across, along, and how far away they are (in cells)
 const DI = [1, -1, 0, 0, 1, 1, -1, -1], DK = [0, 0, 1, -1, 1, -1, 1, -1], DR = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2];
@@ -225,69 +235,81 @@ export function surveyFluid(world, kind, o) {
 
 /**
  * The surface mesh of one kind of fluid over a block of the grid. Each grid square is split along the diagonal whose
- * corners stand closer in height (a fall's edge running across the grid is chamfered, not cut into teeth).
+ * corners stand closer in height (a fall's edge running across the grid is chamfered, not cut into teeth). The block
+ * draws the cells between its samples; it reads the samples one beyond it as well, so a vertex on its edge has the
+ * same slope (and flow, and fall) as the neighbouring block's copy of it, and blocks laid edge to edge (fluidBlocks)
+ * meet without a seam and without drawing any cell twice.
  * @param {{field:object, fluid:Uint8Array, fluidLevel:Float32Array}} world
  * @param {number} kind FLUID.WATER or FLUID.LAVA
  * @param {{i0:number, k0:number, i1:number, k1:number}} block grid samples (inclusive) the block spans
  * @param {object} [survey] surveyFluid()'s result for `kind`: its numbers go on the vertices (`fall`)
  * @param {number} [sink] m under its own ground the ring's surface is put where the ground is lower than the fluid
- * @returns {null|{position:Float32Array, depth:Float32Array, flow:Float32Array, fall:Float32Array, index:Uint16Array, min:number, max:number}}
+ * @param {object} [faces] fallFaces()'s result for `kind` (fallData.js): the falls' faces on the vertices (`face`),
+ *   and the way smoothed over the grid's staircases (`flow`)
+ * @returns {null|{position:Float32Array, depth:Float32Array, flow:Float32Array, fall:Float32Array, face:Float32Array, index:Uint16Array, min:number, max:number}}
  *   depth: the fluid's depth at each vertex (negative on the bank); flow: its downhill direction and speed (x, z);
- *   fall: its steepness (1 - the surface normal's y), m it has fallen, how it boils, m from its bank (4 a vertex)
+ *   fall: its steepness (1 - the surface normal's y), m it has fallen, how it boils, m from its bank (4 a vertex);
+ *   face: on a fall and about it, m across it, s from its lip, s its drop takes to fall, m over its foot (4 a
+ *   vertex; nought elsewhere)
  */
-export function buildFluidGeometry(world, kind, block, survey = null, sink = 0.05) {
-  const F = world.field, nx = F.nx, nz = F.nz, fluid = world.fluid, level = world.fluidLevel;
-  const w = block.i1 - block.i0 + 1, d = block.k1 - block.k0 + 1;
+export function buildFluidGeometry(world, kind, block, survey = null, sink = 0.05, faces = null) {
+  const F = world.field, nx = F.nx, nz = F.nz, fluid = world.fluid;
+  // (the samples read: the block's and one more about it)
+  const e0 = block.i0 - 1, f0 = block.k0 - 1, w = block.i1 - block.i0 + 3, d = block.k1 - block.k0 + 3;
   // each sample's surface: its own if it is wet, else the mean of its wet neighbours (the widening ring) - but never
-  // over its own ground: where the land falls away from the water the ring runs down into it
+  // over its own ground: where the land falls away from the water the ring runs down into it (fluidSurface)
   const surf = new Float32Array(w * d).fill(NaN), wet = new Uint8Array(w * d), fd = new Float32Array(w * d * 3);
   let any = false;
   for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) {
-    const i = block.i0 + a, k = block.k0 + b, q = b * w + a;
+    const i = e0 + a, k = f0 + b, q = b * w + a;
     if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
     const p = k * nx + i;
+    surf[q] = fluidSurface(world, kind, i, k, sink);
     if (fluid[p] === kind) {
-      surf[q] = level[p]; wet[q] = 1; any = true;
+      wet[q] = 1; any = true;
       const t = survey ? survey.slot.get(p) : undefined;
       if (t !== undefined) { fd[q * 3] = survey.drop[t]; fd[q * 3 + 1] = survey.boil[t]; fd[q * 3 + 2] = survey.bank[t]; }
       continue;
     }
-    let sum = 0, n = 0, dr = 0, bo = 0;
+    if (!(surf[q] === surf[q]) || !survey) continue;
+    let n = 0, dr = 0, bo = 0;
     for (let dk = -1; dk <= 1; dk++) for (let di = -1; di <= 1; di++) {
       const ii = i + di, kk = k + dk;
       if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) continue;
       const r = kk * nx + ii;
       if (fluid[r] !== kind) continue;
-      sum += level[r]; n++;
-      const t = survey ? survey.slot.get(r) : undefined;
+      n++;
+      const t = survey.slot.get(r);
       if (t !== undefined) { dr += survey.drop[t]; bo += survey.boil[t]; }
     }
-    if (!n) continue;
-    const ground = F.at(i, k);
-    surf[q] = Math.min(sum / n, ground >= 0 ? ground - sink : -sink);
     fd[q * 3] = dr / n; fd[q * 3 + 1] = bo / n;
   }
   if (!any) return null;
   const id = new Int32Array(w * d).fill(-1);
-  const pos = [], dep = [], flow = [], fall = [], idx = [];
+  const pos = [], dep = [], flow = [], fall = [], face = [], idx = [];
   let min = Infinity, max = -Infinity;
   const vertex = (a, b) => {
     const q = b * w + a;
     if (id[q] >= 0) return id[q];
-    const i = block.i0 + a, k = block.k0 + b, y = surf[q];
+    const i = e0 + a, k = f0 + b, y = surf[q], p = k * nx + i;
     pos.push(F.x0 + i * F.cell, y, F.z0 + k * F.cell);
     dep.push(y - F.at(i, k));
     // downhill along the surface (rivers; a lake's surface is level: no flow)
-    const sx = (a + 1 < w && surf[q + 1] === surf[q + 1] ? surf[q + 1] : y) - (a > 0 && surf[q - 1] === surf[q - 1] ? surf[q - 1] : y);
-    const sz = (b + 1 < d && surf[q + w] === surf[q + w] ? surf[q + w] : y) - (b > 0 && surf[q - w] === surf[q - w] ? surf[q - w] : y);
+    const sx = (surf[q + 1] === surf[q + 1] ? surf[q + 1] : y) - (surf[q - 1] === surf[q - 1] ? surf[q - 1] : y);
+    const sz = (surf[q + w] === surf[q + w] ? surf[q + w] : y) - (surf[q - w] === surf[q - w] ? surf[q - w] : y);
     const g = Math.hypot(sx, sz) / (2 * F.cell), l = Math.hypot(sx, sz) || 1;
     const speed = Math.min(2, g * 12);                  // 0 on a lake, 1 on a slope of about 8 %, 2 from twice that (white water)
-    flow.push((-sx / l) * speed, (-sz / l) * speed);
+    const j = faces ? faces.index.get(p) : undefined;   // (the way smoothed over the grid's staircases: fallData.js)
+    if (j !== undefined) flow.push(faces.flow[j * 2], faces.flow[j * 2 + 1]); else flow.push((-sx / l) * speed, (-sz / l) * speed);
     fall.push(1 - 1 / Math.sqrt(1 + g * g), fd[q * 3], fd[q * 3 + 1], fd[q * 3 + 2]);
+    const t = faces ? faces.slot.get(p) : undefined;
+    if (t !== undefined) face.push(faces.face[t * 4], faces.face[t * 4 + 1], faces.face[t * 4 + 2], faces.face[t * 4 + 3]);
+    else face.push(0, 0, 0, 0);
     if (y < min) min = y; if (y > max) max = y;
     return (id[q] = pos.length / 3 - 1);
   };
-  for (let b = 0; b + 1 < d; b++) for (let a = 0; a + 1 < w; a++) {
+  // (the cells between the block's own samples: from the second sample read to the last but one)
+  for (let b = 1; b + 2 < d; b++) for (let a = 1; a + 2 < w; a++) {
     const q = b * w + a;
     if (!(surf[q] === surf[q] && surf[q + 1] === surf[q + 1] && surf[q + w] === surf[q + w] && surf[q + w + 1] === surf[q + w + 1])) continue;
     if (!(wet[q] || wet[q + 1] || wet[q + w] || wet[q + w + 1])) continue;
@@ -296,7 +318,21 @@ export function buildFluidGeometry(world, kind, block, survey = null, sink = 0.0
     else idx.push(v00, v01, v10, v10, v01, v11);
   }
   if (!idx.length) return null;
-  return { position: new Float32Array(pos), depth: new Float32Array(dep), flow: new Float32Array(flow), fall: new Float32Array(fall), index: new Uint16Array(idx), min, max };
+  return { position: new Float32Array(pos), depth: new Float32Array(dep), flow: new Float32Array(flow), fall: new Float32Array(fall), face: new Float32Array(face), index: new Uint16Array(idx), min, max };
+}
+
+/**
+ * The blocks the fresh water's and the lava's meshes are cut into: `size` cells a side over a grid of nx x nz
+ * samples, edge to edge - each block's last row of samples is the next one's first, so every cell is in one block
+ * (they used to overlap by two cells: drawn twice, the water blended twice and the lava's two copies z-fighting).
+ * @returns {{i0:number, k0:number, i1:number, k1:number}[]} each block's samples (inclusive), as buildFluidGeometry takes them
+ */
+export function fluidBlocks(nx, nz, size) {
+  const out = [];
+  for (let k0 = 0; k0 < nz - 1; k0 += size) for (let i0 = 0; i0 < nx - 1; i0 += size) {
+    out.push({ i0, k0, i1: Math.min(nx - 1, i0 + size), k1: Math.min(nz - 1, k0 + size) });
+  }
+  return out;
 }
 
 /**
@@ -320,16 +356,18 @@ const COMMON_VERT = /* glsl */`
 attribute float aDepth;
 attribute vec2 aFlow;
 attribute vec4 aFall;
+attribute vec4 aFace;      // a fall's face (fallData.js): m across it, s from its lip, s its drop takes to fall, m over its foot
 varying vec3 vWorld;
 varying float vDepth, vLift;
 varying vec2 vFlow, vTilt;
-varying vec4 vFall;
+varying vec4 vFall, vFace;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vWorld = wp.xyz;
   vDepth = aDepth;
   vFlow = aFlow;
   vFall = aFall;
+  vFace = aFace;
   vLift = 0.0; vTilt = vec2(0.0);
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -390,6 +428,30 @@ void main() {
   #include <fog_vertex>
 }`;
 // the fresh water's (lakes, rivers, falls; the sea's is SEA_FRAG)
+// a fall's pattern (FRESH_FRAG, LAVA_FRAG): laid on its own face (fallData.js) - across it m along its lip, constant
+// down a thread; down it the seconds a parcel takes from the lip, at a speed that grows with how far it has fallen -
+// and run down it by time (each offset modulo its repeat): two layers, the threads (the noise's red) and broader,
+// faster sheets (its green) skewed across them, so the two never line up. The time is the face's at the triangle's
+// corners plus how much longer the pixel's own drop takes than theirs (fallT): a fall of 40 m in one cell of the grid
+// still speeds up down it. Two reads of the noise (the old pattern on world x and z took four).
+const FALL_GLSL = /* glsl */`
+uniform vec4 uRun;         // a fall's run: m/s at its lip, m/s^2 it gathers speed at, its fastest m/s, the drop (m) it is that fast from
+uniform vec4 uThreads;     // m across a repeat of the threads, s of fall a repeat runs over; the sheets' (m, s)
+uniform vec4 uFallBand;    // m of drop its lip's band reaches down; m over its foot the foot's band reaches up; the sheets' skew (repeats across a second of fall); -
+varying vec4 vFace;        // (COMMON_VERT)
+// seconds a parcel takes to fall d m from the lip (fallData.js fallTime)
+float fallT(float d) {
+  d = max(d, 0.0);
+  float a = (sqrt(uRun.x * uRun.x + 2.0 * uRun.y * min(d, uRun.w)) - uRun.x) / uRun.y;
+  return a + max(d - uRun.w, 0.0) / uRun.z;
+}
+vec2 fallPattern(float drop) {
+  float tau = vFace.y + fallT(drop) - vFace.z;
+  float th = texture2D(tNoise, vec2(vFace.x / uThreads.x, tau / uThreads.y - fract(uTime / uThreads.y))).r;
+  float sh = texture2D(tNoise, vec2(vFace.x / uThreads.z + uFallBand.z * tau + 0.31, tau / uThreads.w - fract(uTime / uThreads.w) + 0.17)).g;
+  return vec2(th, sh);
+}`;
+
 const FRESH_FRAG = /* glsl */`
 #include <common>
 #include <fog_pars_fragment>
@@ -401,11 +463,12 @@ uniform float uTime, uClarity, uSunScale;
 uniform vec4 uWind;        // the large ripples' velocity (x, z) m/s, the small ones'
 uniform vec3 uRipple;      // how strong; metres per repeat of the large layer, of the small
 uniform vec2 uFlowK;       // m/s a river runs at flow 1; seconds a copy of its pattern runs before it is laid down again
-uniform vec4 uFall;        // steepness (1 - normal.y) where a surface begins to fall, where it is all fall; m/s it falls; m across a thread
+uniform vec2 uFall;        // steepness (1 - normal.y) where a surface begins to fall, where it is all fall
 uniform vec4 uFallLook;    // m of fall its lip stays glassy for, m by which it is all white water; the glassy water's darkness (x its colour); the boil's whiteness
 uniform vec2 uGlint;       // how bright the glitter; metres per repeat of the ripples it comes from
 uniform float uWaterK;     // how bright the water's own colour is at this hour (daynight.js: dark at night)
 ${HORIZON_GLSL}
+${FALL_GLSL}
 varying vec3 vWorld;
 varying float vDepth, vLift;
 varying vec2 vFlow, vTilt;
@@ -462,22 +525,17 @@ void main() {
   // threshold breathing)
   float boil = vFall.z * uFallLook.w;
   if (boil > 0.004) {
-    float b1 = texture2D(tNoise, vWorld.xz / 3.4 + fract(uTime * vec2(0.05, -0.037))).a;
-    float b2 = texture2D(tNoise, vWorld.xz / 1.3 + fract(uTime * vec2(-0.11, 0.083))).b;
+    // (repeats of 10 and 5.3 m, moving at the same metres a second as before: at 3.4 m the billows stood in a grid)
+    float b1 = texture2D(tNoise, vWorld.xz / 10.0 + fract(uTime * vec2(0.017, -0.0126))).a;
+    float b2 = texture2D(tNoise, vWorld.xz / 5.3 + fract(uTime * vec2(-0.027, 0.0204))).b;
     float churn = b1 * 0.6 + b2 * 0.4 + 0.06 * sin(fract(uTime * 0.37) * 6.2831853 + b1 * 9.0);
     foam = max(foam, smoothstep(0.62 - 0.35 * boil, 0.9 - 0.3 * boil, churn) * smoothstep(0.0, 0.35, boil));
   }
   if (fall > 0.0) {
-    // a fall: its pattern laid on the face - across it the horizontal at right angles to its way (by x where it falls
-    // along z, by z where it falls along x, blended as it turns), down it the height, so it never stretches however
-    // the face leans - and run down it: long thin threads, broken by faster sheets (each offset modulo its repeat)
-    float wz = smoothstep(0.3, 0.7, fdir.y * fdir.y);
-    // (the long layer from the noise's broad octaves: drawn out 12 to 1, its finest would show the texels)
-    float t1 = fract(uTime * uFall.z / (uFall.w * 30.0)), t2 = fract(uTime * uFall.z * 1.4 / (uFall.w * 8.0));
-    float ux = vWorld.x / (uFall.w * 2.5), uz = vWorld.z / (uFall.w * 2.5);
-    float v1 = vWorld.y / (uFall.w * 30.0) + t1, v2 = vWorld.y / (uFall.w * 8.0) + t2;
-    float th = mix(texture2D(tNoise, vec2(uz, v1)).r, texture2D(tNoise, vec2(ux, v1)).r, wz);
-    float sh = mix(texture2D(tNoise, vec2(uz * 1.4 + 0.31, v2)).g, texture2D(tNoise, vec2(ux * 1.4 + 0.31, v2)).g, wz);
+    // a fall: its pattern laid on its own face and run down it (FALL_GLSL): long thin threads, drawn out as it
+    // gathers speed, broken by faster sheets
+    vec2 pat = fallPattern(vFall.y);
+    float th = pat.x, sh = pat.y;
     float th2 = th * 0.7 + sh * 0.3;
     float white = smoothstep(uFallLook.x, uFallLook.y, vFall.y);
     // the glassy lip: dark clear water bending over, the sky in it drawn out in long streaks
@@ -494,6 +552,12 @@ void main() {
     foam = max(foam, fall * smoothstep(thr - aa, thr + 0.1 + aa, th2) * mix(0.6, 1.0, white));
     // where it thins over the rock at its sides it breaks white
     foam = max(foam, fall * (1.0 - smoothstep(0.04, 0.25, wet)) * smoothstep(0.45, 0.7, sh));
+    // a band of white where it tears over the brink (its first metres of drop), broken by the threads; and one where
+    // it strikes the pool, along its true foot line (vFace.w: m over where it lands), churned by both layers
+    float lip = 1.0 - smoothstep(0.0, uFallBand.x, vFall.y);
+    float foot = 1.0 - smoothstep(uFallBand.y * 0.3, uFallBand.y, vFace.w);
+    foam = max(foam, fall * lip * smoothstep(0.3, 0.52, th + 0.22 * lip));
+    foam = max(foam, fall * foot * smoothstep(0.32, 0.6, sh * 0.6 + th * 0.4 + 0.2 * foot));
   }
   col = mix(col, uFoam * (0.5 + 0.5 * shade) * (0.3 + 0.7 * uWaterK), foam * 0.85);
   // (the edge fades in over the first hand of depth: the shoreline is soft, whatever the ground's triangles do under
@@ -636,28 +700,41 @@ const LAVA_FRAG = /* glsl */`
 uniform sampler2D tNoise;
 uniform float uTime;
 uniform vec3 uCrust, uGlow, uCore;
-uniform vec4 uFall;        // (the water's: steepness where a surface begins to fall, where it is all fall)
-uniform vec4 uLava;        // m from its bank the crust is whole to, m from its bank it lies open from; m/s it falls; m across a fall's thread
+uniform vec2 uFall;        // (the water's: steepness where a surface begins to fall, where it is all fall)
+uniform vec2 uLava;        // m from its bank the crust is whole to, m from its bank it lies open from
 uniform vec2 uLavaK;       // how much hotter a fall's foot boils; how far its creep opens it (x its flow)
+uniform vec4 uCreep;       // the crust's repeat (1 / m); 1 / s a copy of it creeps before it is laid down again; how far a copy creeps over its cycle (repeats, x its flow)
+uniform vec3 uLavaLod;     // m from the camera its fine grain thins out from, to (x the performance ladder's shader level); log2 of the grain's texels a metre
+${FALL_GLSL}
 varying vec3 vWorld;
 varying float vDepth;
 varying vec2 vFlow;
 varying vec4 vFall;        // its steepness; m it has fallen; how it boils at a fall's foot; m from its bank
 void main() {
-  if (vDepth < -0.05) discard;
+  // (no discard: the lava is drawn before the ground - it lies on it - and where its ring runs under the bank the
+  // ground drawn after it covers it; without one, the depth test rejects the hidden ground early)
   float fall = smoothstep(uFall.x, uFall.y, vFall.x);
   vec2 flow = vFlow / max(1.0, length(vFlow));          // (lava creeps: past a slope of 8 % it runs no faster)
   // how open it lies: crusted over at its banks, open toward the middle of its channel, where it runs, where it
   // falls and where a fall lands
   float open = clamp(max(smoothstep(uLava.x, uLava.y, vFall.w), length(flow) * uLavaK.y), 0.0, 1.0);
   open = max(open, max(fall, min(1.0, vFall.z * 2.0)));
-  // the crust creeps downhill: two copies of the pattern half a cycle apart, cross-faded, so it never smears
-  vec2 uv = vWorld.xz * 0.045;
-  vec2 f = flow * 0.9 + vec2(0.012, 0.007);
-  float ph = fract(uTime * 0.05), ph2 = fract(uTime * 0.05 + 0.5), w = abs(ph * 2.0 - 1.0);
-  float plates = mix(texture2D(tNoise, uv - f * ph * 3.0).r, texture2D(tNoise, uv - f * ph2 * 3.0 + 0.37).r, w);
-  float fine = mix(texture2D(tNoise, uv * 3.7 - f * ph * 9.0).b, texture2D(tNoise, uv * 3.7 - f * ph2 * 9.0 + 0.61).b, w);
+  // the crust creeps downhill (the way smoothed over the grid's staircases: fallData.js), slowly, as a crust does:
+  // two copies of the pattern half a cycle apart, cross-faded, so it never smears - and over a cycle a copy creeps
+  // about a plate's width, no more, so it is not drawn out where the flow is faster beside slower
+  vec2 uv = vWorld.xz * uCreep.x;
+  vec2 f = (flow * 0.9 + vec2(0.012, 0.007)) * uCreep.z;
+  float ph = fract(uTime * uCreep.y), ph2 = fract(uTime * uCreep.y + 0.5), w = abs(ph * 2.0 - 1.0);
+  float plates = mix(texture2D(tNoise, uv - f * ph).r, texture2D(tNoise, uv - f * ph2 + 0.37).r, w);
   float slow = texture2D(tNoise, uv * 0.23 + fract(uTime * 0.002)).a;
+  // its fine grain, near the camera only (far off it is the grey its mips go to): read at a mip level worked out
+  // before the branch (textureLod: no derivatives inside it)
+  float dist = distance(cameraPosition, vWorld), near = 1.0 - smoothstep(uLavaLod.x, uLavaLod.y, dist), fine = 0.5;
+  vec2 ex = dFdx(vWorld.xz), ez = dFdy(vWorld.xz);
+  float lod = 0.5 * log2(max(max(dot(ex, ex), dot(ez, ez)), 1e-8)) + uLavaLod.z;
+  if (near > 0.0) {
+    fine = mix(0.5, mix(textureLod(tNoise, uv * 3.7 - f * ph * 3.7, lod).b, textureLod(tNoise, uv * 3.7 - f * ph2 * 3.7 + 0.61, lod).b, w), near);
+  }
   // hot where the plates part (the pattern's middle line), hottest at its middle: wide where it lies open, hairline
   // cracks in the crust at its banks - each at least a pixel's worth of the pattern wide, and dimmer by as much (no
   // glitter far off)
@@ -666,16 +743,14 @@ void main() {
   float heat = crack * mix(0.72, 1.0, open) + open * ((fine - 0.5) * 0.3 + (slow - 0.5) * 0.4);
   heat = clamp(heat, 0.0, 1.0) * (0.85 + 0.15 * sin(fract(uTime * 0.2069) * 6.2831853 + slow * 12.0));
   if (fall > 0.0) {
-    // falling lava has no time to crust over: it glows, threads of cooling rock drawn down it and running with it
-    // (laid on the face as the water's falls are: across by x or by z as it turns, down by its height)
-    vec2 fdir = vFlow / max(length(vFlow), 1e-4);
-    float wz = smoothstep(0.3, 0.7, fdir.y * fdir.y);
-    float t1 = fract(uTime * uLava.z / (uLava.w * 26.0)), t2 = fract(uTime * uLava.z * 1.3 / (uLava.w * 9.0));
-    float ux = vWorld.x / (uLava.w * 3.0), uz = vWorld.z / (uLava.w * 3.0);
-    float v1 = vWorld.y / (uLava.w * 26.0) + t1, v2 = vWorld.y / (uLava.w * 9.0) + t2;
-    float s1 = mix(texture2D(tNoise, vec2(uz, v1)).r, texture2D(tNoise, vec2(ux, v1)).r, wz);
-    float s2 = mix(texture2D(tNoise, vec2(uz * 2.0 + 0.3, v2)).g, texture2D(tNoise, vec2(ux * 2.0 + 0.3, v2)).g, wz);
-    heat = mix(heat, clamp(0.45 + 1.4 * (s1 * 0.65 + s2 * 0.35 - 0.5), 0.12, 0.92), fall);
+    // falling lava has no time to crust over: it glows, threads of cooling rock drawn down it and running with it,
+    // drawn out as it gathers speed (FALL_GLSL); hotter where the crust tears open over the brink and where it
+    // strikes the pool below (vFace.w: m over where it lands)
+    vec2 pat = fallPattern(vFall.y);
+    float lip = 1.0 - smoothstep(0.0, uFallBand.x, vFall.y);
+    float foot = 1.0 - smoothstep(uFallBand.y * 0.3, uFallBand.y, vFace.w);
+    float s = pat.x * 0.62 + pat.y * 0.38;
+    heat = mix(heat, clamp(0.45 + 1.4 * (s - 0.5) + 0.3 * max(lip, foot) * pat.y, 0.12, 0.97), fall);
   }
   // a fall's foot: churned up, hotter
   heat = clamp(heat + vFall.z * uLavaK.x * (0.6 + 0.4 * fine), 0.0, 1.0);
@@ -728,13 +803,24 @@ export function createWater({ world, surface, cfg, horizon = null }) {
   // how the fresh water and the lava lie: how far each sample has fallen, its bank, where its falls land
   const FA = cfg.falls, steep = Math.tan(Math.acos(1 - A.fall[0]));
   const surveyOf = { [FLUID.WATER]: surveyFluid(world, FLUID.WATER, { ...FA, steep }), [FLUID.LAVA]: surveyFluid(world, FLUID.LAVA, { ...FA, steep, vent: cfg.steam.vent }) };
+  // the falls' faces (fallData.js): across each, the seconds down it, and the way smoothed over the grid's staircases
+  const facesT0 = performance.now(), runOf = { [FLUID.WATER]: FA.run, [FLUID.LAVA]: cfg.lava.run };
+  const facesOf = {};
+  for (const kind of [FLUID.WATER, FLUID.LAVA]) facesOf[kind] = fallFaces(world, kind, surveyOf[kind], { ...FA.face, fall: A.fall[0], run: runOf[kind] });
+  const facesStats = { ms: performance.now() - facesT0, water: facesOf[FLUID.WATER].cells.length, lava: facesOf[FLUID.LAVA].cells.length };
+  // a fall's look (FALL_GLSL) for one kind: its run (fallTime's, and the drop from which it is at its fastest), its
+  // pattern's repeats, its bands
+  const fallLook = (run, threads, skew, band) => ({
+    uRun: { value: new THREE.Vector4(run[0], run[1], run[2], (run[2] * run[2] - run[0] * run[0]) / (2 * run[1])) },
+    uThreads: { value: new THREE.Vector4(...threads) }, uFallBand: { value: new THREE.Vector4(band[0], band[1], skew, 0) },
+  });
   const shared = {
     tRipple: { value: ripple }, tNoise: { value: noise }, tSurface: { value: surface },
     uGrid: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
     uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
     uTime: { value: 0 }, uSunScale: { value: 1 }, uWaterK: { value: 1 }, ...sky.uniforms,
-    uWind: { value: new THREE.Vector4(...A.wind) }, uFlowK: { value: new THREE.Vector2(...A.flow) }, uFall: { value: new THREE.Vector4(...A.fall) },
+    uWind: { value: new THREE.Vector4(...A.wind) }, uFlowK: { value: new THREE.Vector2(...A.flow) }, uFall: { value: new THREE.Vector2(A.fall[0], A.fall[1]) },
     uGlint: { value: new THREE.Vector2(...A.glint) }, uSwell: { value: new THREE.Vector4(...A.swell) }, uViewer: { value: new THREE.Vector2() },
     uFallLook: { value: new THREE.Vector4(...FA.look) },
   };
@@ -749,7 +835,7 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     uSeaFine: { value: Math.floor(A.grid[1] / A.grid[0]) * A.grid[0] },   // (m each way the sea's fine grid runs from its middle, as seaLines lays it: SEA_VERT's canopy shade)
   };
   const waterMaterial = (look, sea) => new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), ...shared, ...(sea ? seaOnly : {}),
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), ...shared, ...(sea ? seaOnly : fallLook(FA.run, FA.threads, FA.skew, FA.band)),
       uShallow: { value: lin(look.shallow) }, uDeep: { value: lin(look.deep) }, uFoam: { value: lin(look.foam) }, uClarity: { value: look.clarity },
       uRipple: { value: new THREE.Vector3(...look.ripple) } },
     vertexShader: sea ? SEA_VERT : COMMON_VERT, fragmentShader: sea ? SEA_FRAG : FRESH_FRAG, transparent: true, depthWrite: false, fog: true,
@@ -773,43 +859,53 @@ export function createWater({ world, surface, cfg, horizon = null }) {
 
   // --- fresh water and lava, in blocks ---
   const freshMat = waterMaterial(cfg.fresh, false);
+  const LV = cfg.lava, creep = LV.creep;
   const lavaMat = new THREE.ShaderMaterial({
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), tNoise: shared.tNoise, uTime: shared.uTime, uFall: shared.uFall,
-      uLava: { value: new THREE.Vector4(cfg.lava.open[0], cfg.lava.open[1], cfg.lava.fall[0], cfg.lava.fall[1]) }, uLavaK: { value: new THREE.Vector2(cfg.lava.boil, cfg.lava.creepOpen) },
-      uCrust: { value: lin(cfg.lava.crust) }, uGlow: { value: lin(cfg.lava.glow).multiplyScalar(cfg.lava.glowPower) }, uCore: { value: lin(cfg.lava.core).multiplyScalar(cfg.lava.corePower) } },
+      uLava: { value: new THREE.Vector2(LV.open[0], LV.open[1]) }, uLavaK: { value: new THREE.Vector2(LV.boil, LV.creepOpen) },
+      uCreep: { value: new THREE.Vector4(creep[0], 1 / creep[1], creep[2] * creep[1] * creep[0], 0) },
+      // (the fine grain is the noise read 3.7 times finer than the crust's plates: its texels a metre)
+      uLavaLod: { value: new THREE.Vector3(LV.fine[0], LV.fine[1], Math.log2(TEX * creep[0] * 3.7)) },
+      ...fallLook(LV.run, LV.threads, LV.skew, LV.band),
+      uCrust: { value: lin(LV.crust) }, uGlow: { value: lin(LV.glow).multiplyScalar(LV.glowPower) }, uCore: { value: lin(LV.core).multiplyScalar(LV.corePower) } },
     vertexShader: COMMON_VERT, fragmentShader: LAVA_FRAG, fog: true,
   });
   const B = cfg.block;
-  const stats = { waterTriangles: 0, lavaTriangles: 0, seaTriangles: seaIdx.length / 3, meshes: 0, shore: shoreStats };
-  for (let k0 = 0; k0 < g.nz - 1; k0 += B) for (let i0 = 0; i0 < g.nx - 1; i0 += B) {
-    const block = { i0: i0 - 1, k0: k0 - 1, i1: Math.min(g.nx - 1, i0 + B) + 1, k1: Math.min(g.nz - 1, k0 + B) + 1 };
+  const stats = { waterTriangles: 0, lavaTriangles: 0, seaTriangles: seaIdx.length / 3, meshes: 0, shore: shoreStats, faces: facesStats };
+  for (const block of fluidBlocks(g.nx, g.nz, B)) {
     for (const kind of [FLUID.WATER, FLUID.LAVA]) {
-      const m = buildFluidGeometry(world, kind, block, surveyOf[kind]);
+      const m = buildFluidGeometry(world, kind, block, surveyOf[kind], 0.05, facesOf[kind]);
       if (!m) continue;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
       geo.setAttribute('aDepth', new THREE.BufferAttribute(m.depth, 1));
       geo.setAttribute('aFlow', new THREE.BufferAttribute(m.flow, 2));
       geo.setAttribute('aFall', new THREE.BufferAttribute(m.fall, 4));
+      geo.setAttribute('aFace', new THREE.BufferAttribute(m.face, 4));
       geo.setIndex(new THREE.BufferAttribute(m.index, 1));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, kind === FLUID.LAVA ? lavaMat : freshMat);
       mesh.matrixAutoUpdate = false;
-      if (kind === FLUID.WATER) mesh.renderOrder = -19;
+      // (the lava, opaque, is drawn before the ground it lies on: the depth test then rejects the ground's costly
+      // pixels under it - its bed - before they are shaded; the fresh water, see-through, after everything opaque)
+      if (kind === FLUID.WATER) mesh.renderOrder = -19; else mesh.renderOrder = LV.order;
       group.add(mesh);
       stats.meshes++;
       if (kind === FLUID.LAVA) stats.lavaTriangles += m.index.length / 3; else stats.waterTriangles += m.index.length / 3;
     }
   }
 
-  // mist at the foot of the waterfalls, steam where the lava falls (spray.js): one draw call a kind while one is near
+  // the splash and the mist at the foot of the waterfalls, steam where the lava falls (spray.js): one draw call a
+  // kind while one is near
   const sprayShared = { tNoise: shared.tNoise, uTime: shared.uTime, uViewer: shared.uViewer, uWaterK: shared.uWaterK };
+  const splash = createSpray({ feet: surveyOf[FLUID.WATER].feet, look: cfg.splash, shared: sprayShared, splash: true, name: 'splash' });
   const mist = createSpray({ feet: surveyOf[FLUID.WATER].feet, look: cfg.mist, shared: sprayShared, name: 'mist' });
   const steamAt = [...surveyOf[FLUID.LAVA].feet, ...surveyOf[FLUID.LAVA].vents.map((v) => ({ ...v, drop: cfg.steam.vent[2], dx: 0, dz: 0 }))];
-  const steam = createSpray({ feet: steamAt, look: cfg.steam, shared: sprayShared, glow: lin(cfg.lava.glow).multiplyScalar(cfg.lava.glowPower * cfg.steam.glow), name: 'steam' });
-  group.add(mist.mesh, steam.mesh);
+  const steam = createSpray({ feet: steamAt, look: cfg.steam, shared: sprayShared, glow: lin(LV.glow).multiplyScalar(LV.glowPower * cfg.steam.glow), name: 'steam' });
+  const sprays = [splash, mist, steam];
+  group.add(splash.mesh, mist.mesh, steam.mesh);
   stats.waterFeet = surveyOf[FLUID.WATER].feet.length; stats.lavaFeet = surveyOf[FLUID.LAVA].feet.length; stats.lavaVents = surveyOf[FLUID.LAVA].vents.length;
-  stats.spray = { mist: mist.stats, steam: steam.stats };
+  stats.spray = { splash: splash.stats, mist: mist.stats, steam: steam.stats };
 
   const tmp = new THREE.Color();
   const perf = { shader: 1, effects: 1, falls: 1 };
@@ -838,13 +934,14 @@ export function createWater({ world, surface, cfg, horizon = null }) {
       // the sea follows the viewer in whole cells of its fine grid (its lines stay on the same places of the world)
       sea.position.set(Math.round(focus.x / A.grid[0]) * A.grid[0], 0, Math.round(focus.z / A.grid[0]) * A.grid[0]);
       sea.updateMatrix();
-      mist.update(focus); steam.update(focus);
+      splash.update(focus); mist.update(focus); steam.update(focus);
     },
     /**
      * The performance ladder's levels (perf/perfManager.js levels(), through matanui.js setPerf; 1 each: full).
      * `shader` (0..1) scales how far from the camera the sea's detail is drawn (cfg.seaLod; at 0 only its large
-     * ripples and the sun's broad highlight). `effects` and `falls` are kept in `perf` for what the water draws of
-     * them (its spray, its falls' detail): not applied here yet.
+     * ripples and the sun's broad highlight), and the lava's fine grain (cfg.lava.fine). `falls` (0..1) scales how
+     * many droplets the waterfalls' splash throws and how many puffs of mist rise there; `effects` (0..1) the
+     * optional effects - the mist (times `falls` as well) and the steam over the lava (spray.js setScale).
      * @param {{shader?:number, effects?:number, falls?:number}} levels
      */
     setPerf(levels) {
@@ -852,13 +949,16 @@ export function createWater({ world, surface, cfg, horizon = null }) {
       perf.shader = lv(levels.shader); perf.effects = lv(levels.effects); perf.falls = lv(levels.falls);
       const from = cfg.seaLod[0] * perf.shader;
       seaOnly.uSeaLod.value.set(from, Math.max(from + 1, cfg.seaLod[1] * perf.shader));
+      const fine = LV.fine[0] * perf.shader;
+      lavaMat.uniforms.uLavaLod.value.x = fine; lavaMat.uniforms.uLavaLod.value.y = Math.max(fine + 1, LV.fine[1] * perf.shader);
+      splash.setScale(perf.falls); mist.setScale(perf.falls * perf.effects); steam.setScale(perf.effects);
     },
     /** The levels setPerf last applied ({ shader, effects, falls }, 0..1). */
     get perf() { return perf; },
     dispose() {
-      group.traverse((o) => { if (o.isMesh && o !== mist.mesh && o !== steam.mesh) o.geometry.dispose(); });
+      group.traverse((o) => { if (o.isMesh && !sprays.some((sp) => sp.mesh === o)) o.geometry.dispose(); });
       sea.material.dispose(); freshMat.dispose(); lavaMat.dispose(); ripple.dispose(); noise.dispose(); shoreTex.dispose();
-      mist.dispose(); steam.dispose();
+      for (const sp of sprays) sp.dispose();
     },
   };
 }
