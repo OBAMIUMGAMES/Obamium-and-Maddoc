@@ -615,7 +615,54 @@ him and thin out with distance, and Le-Wahi's undergrowth at the `g-le-undergrow
 
 ## 12. Validation
 
-@@VALIDATION@@
+### Unit tests
+
+889 tests pass on 0.29.1 (`npm test`), 30 more than 0.28.1's 859. The pass's own:
+
+| File | What it holds | On 0.28.1 |
+|---|---|---|
+| `tests/unit/world/scan-rocks-closed.test.mjs` (from 0.27, unchanged) | every level of every rock model is a closed solid | passes on both: the roots kept every closure closed |
+| `tests/unit/world/rock-integration.test.mjs` (rewritten) | every scanned rock's roots lie in the ground: no closure and no deep root stands over it (cliffs, shelves, boulders); no cliff sunk by more than half its height | cannot run: 0.28.1's kit has no roots to measure. On the first rooted island it failed: 435 of 7,302 rocks showed their roots |
+| `tests/unit/world/props.test.mjs` (1 new, 0.29.1) | a rock's span is what shows of it: points bent more than `rootSpan` into their roots, and closures, do not count | failed first on 0.29.0's code (span 24 where 4 shows) |
+| `tests/unit/traversal/network.test.mjs` (unchanged) | every surveyed climb passes for all three fighters | failed on the regenerated island at `ta_c08` until the survey tried a face a step along |
+| `tests/unit/world/cover-island.test.mjs` (8) | the shipped masks: no ferns in Ko-Wahi's country, Po-Wahi, Ta-Wahi or the sea; ferns in Le-Wahi's wood and by fresh water; every plant on ground that grows it; Ga-Wahi's grass not a carpet; dry tufts where the land is dry; the same plants on every visit; the kit as the config names it | cannot run: the cover is new |
+| `tests/unit/world/ground-cover.test.mjs` (13) | the runtime: density with distance, each tuft's own distance, patches that never share a tuft, nothing on water, rock or a steep face, fern levels and facing, the adaptive quality's drift, what grows on each ground | cannot run: the functions are new |
+| `tests/unit/world/terrain-lattice.test.mjs` (8) | the patch default; the lattice's shares (each 0..1, summing to 1, continuous across triangle edges, a function of the place alone); the shader's three readings with their own gradients and the paving's plain path | cannot run: the functions are new |
+| `tests/unit/world/terrain-placement.test.mjs` | (0.28's) ice crystals only on cold ground | caught two crystals drawn onto grass by the moved rocks, during this pass |
+
+### The island's checks
+
+| Check | Result |
+|---|---|
+| `04_check.py`: the routes (length, heights, steepest 10 m) | every route as before |
+| `04_check.py`: reached on foot from the start | 95.2% of the land, 97.4% of the ground a body can stand on |
+| `walkcheck.mjs --strict`: every village and landmark, walked into and out of by five body sizes (a villager to Dreadnought), every climb and stair | passes (exit 0): every body arrives, and of 72 directions out none leaves but by the way out |
+| `traversecheck.mjs --write`: the climbs and vault obstacles for the three fighters | 56 climbs, all pass for all three; 31 vault obstacles (32), all three get over each; 5 places without a climb |
+| `rootcheck.mjs`: deep roots and closures over the ground | 10 of 7,238 rocks, 0.05% of the points (section 1) |
+| `collisionaudit.mjs --props --placed --strict`: what stops a body against what is drawn | run on both builds' code and data. The villages and landmarks: the same 10 places where a body is stopped with nothing drawn as 0.28.1 (Ga-Koro 1, Le-Koro 4, Kini-Nui 3, the Onu-Koro gate 2), none new. Models on level ground: 33 stand off their model somewhere at some size (36), none newly; the coast shelf and two coast rocks no longer do. Placed rocks and giants with samples standing off more than 0.35 m from what is drawn: 3.04% (2.95%). The cliffs' share rose (Mount Ihu's cliff 4.1% to 9.1%, five coast cliffs by 2-5 points) and the shelves' and coast boulders' fell (a shelf 14.5% to 3.7%, a boulder 15.7% to 5.2%); the widest gap is the same place as 0.28.1's, 0.86 m (0.83) (Limitations, 11) |
+
+### In the game, the three fighters
+
+`tests/integration/traversal/locations.spec.cjs` drives each fighter through 42 checks in the built game: every
+region's climbs (approach, climb, sideways, the top), a vault obstacle in each region, the swims and dives, the lava,
+the villages' entries, the debug route list, and no error on the page. All 42 pass for each of the three: Toaku 42/42, Super Tahu 42/42, Dreadnought 42/42 (exit 0 each; `geology/locations.md`).
+
+These ran on 0.29.0's web build. 0.29.1 changes how far rocks are drawn and at what level, and nothing a fighter
+touches: a rock's collision, seat and mesh are made from its kit, not from its span (`modelExtent`'s span is read only
+by the props' rendering distances, `edgesOf` and `nearMost`).
+
+### Looked at in the game
+
+- **Cliff brows** (`geology/rocks/brow-mount.jpg`, `brow-coast.jpg`): the kit's preview shows a little back face at the
+  corners of cliff brows (Limitations, 6). Close up in the game, Mount Ihu's cliff and a coast cliff are whole rounded
+  rock at the brow, with no gap.
+- **Sea-cliff streaks** (`geology/rocks/cb-sea-281-vs-290.jpg`): the vertical streaks on a sheer sea cliff seen from
+  the sea are the same in 0.28.1 and 0.29.0 (Limitations, 10).
+- **The 21 fixed cameras** (section 11), each looked at side by side with 0.28.1.
+- **The cover, with and without** (`geology/cover/meadow.jpg`, `le-undergrowth.jpg`): the same frame drawn with the
+  grass and ferns and without them, in Ga-Wahi's meadow and Le-Wahi's undergrowth. The tufts stand round the fighter
+  and thin out with distance; the ferns sit in the forest's shade. A fighter's shadow reads weaker in thick grass
+  (Limitations, 12).
 
 ---
 
