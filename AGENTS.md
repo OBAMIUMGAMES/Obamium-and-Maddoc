@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.29.0** (versionCode 38); the APK that matches this tree is
+fullscreen WebView. Current version **0.29.1** (versionCode 39); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -99,7 +99,7 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 ## Mobile performance requirements
 
 The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
-0.27.0 at 60 FPS (their screenshots' overlay); 0.28 and 0.29.0, the current build, have not been measured on a phone.
+0.27.0 at 60 FPS (their screenshots' overlay); 0.28 and 0.29, the current build 0.29.1 included, have not been measured on a phone.
 Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
@@ -108,7 +108,7 @@ Rules:
   on the device itself.
 - **The ceiling.** The densest island view in 0.26.4, which the S24 ran at 50-60 FPS, is `le-dense-new`: 1.05 M
   triangles and 304 draw calls. No view should exceed it by more than a few percent. The busiest fixed camera in
-  0.28.1 and in 0.29.0 is `g-le-undergrowth` (Le-Wahi's forest floor): @@AGENTSBUSY@@
+  0.28.1 and in 0.29 is `g-le-undergrowth` (Le-Wahi's forest floor): @@AGENTSBUSY@@
   (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`, section 9). `node tools/matanui/budget.cjs` says what each kind of
   thing (terrain, props near and far, ground cover, villages, water) costs of a frame, shadow pass included: measure
   with it before giving anything a new budget.

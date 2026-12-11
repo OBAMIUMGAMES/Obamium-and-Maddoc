@@ -1,12 +1,13 @@
 # Mata Nui: geological reconstruction, terrain texturing and vegetation overhaul
 
 This is the report of the owner's specification "MATA NUI - GEOLOGICAL RECONSTRUCTION, TERRAIN TEXTURING AND VEGETATION
-OVERHAUL" (12 sections, with a 13th on the rendering budget), continuing from 0.28.1. The work ships in build **0.29.0
-(versionCode 38)**.
+OVERHAUL" (12 sections, with a 13th on the rendering budget), continuing from 0.28.1. The work ships in build **0.29.1
+(versionCode 39)**. 0.29.0 (versionCode 38) went to the owner first; 0.29.1 corrects how far the rooted rocks are drawn
+(section 9, "A size that counted the roots"). Every after-picture and number below is 0.29.1's.
 
 - **Baseline:** 0.28.1 (versionCode 37), commit `eaabb2b`; its web build `dist-281` is the APK's. Every "before"
   picture and number comes from it.
-- **Commits:** @@COMMITS@@
+- **Commits:** `5498de7` (first checkpoint: the lattice, seven new grounds, the cover, the roots), `aec9b70` (roots finished, fine patches the default, the island regenerated), `5db053b` (the climb survey's retry along a face), `915855d`, `64ca18d`, `29d5f58` (this report's first parts and its checks), `4c8f1ac` (APK 0.29.0), `eb733b9` (0.29.1: a rock's size without its roots); then this report's last sections, the evidence and APK 0.29.1.
 - **Progress record:** `production/env-overhaul/GEOLOGY-CHECKPOINT.md`.
 - **Evidence:** `production/qa/evidence/env-overhaul/geology/` (before/after sheets at fixed cameras, rock examples,
   the anti-tiling comparison, the meadow with and without its grass, the numbers).
@@ -29,7 +30,20 @@ Three things to know before reading on:
 
 ## At a glance
 
-@@GLANCE@@
+| Spec | Asked | Done | Report |
+|---|---|---|---|
+| 1 | Whole rocks with roots under the ground, no flat caps; collision and traversal from the final geometry | Every open scan's rim bent into its ground (boulders under, cliffs back into the hill); every level a closed solid; seats, colliders, climbs and vaults read the new kit. 10 roots of 7,238 rocks show | 1 |
+| 2 | The listed Poly Haven grounds at true size; GPU compression where supported; Ga-Wahi not one green | All 16 in the game, each at its photographed size; 42 ground materials (35); compression evaluated, not done | 2 |
+| 3 | Anti-tiling without blur or lost contrast, continuous across tiles, benchmarked | Fine patches by default (5 m, 4 bands); hex tiling with explicit gradients built, tested and measured, not the default (it cost 40-95% more frame time) | 3 |
+| 4 | Grass cards from grass_medium_01/02: instanced, wind, distance fade, by biome | 8 cards in one atlas; instanced in 24 m patches; wind; each tuft fades by its own distance; masks by biome, moisture, slope and water | 4 |
+| 5 | Ferns from fern_02 with mobile levels, by geography; none in snow, Po-, Ta-Wahi, deep Onu-Wahi or water | 4 plants x near mesh, middle mesh and card; instanced; masks by shade and fresh water, none where forbidden (tested island-wide) | 5 |
+| 6 | Biome materials; the blue and yellow outlines | Ga-Wahi a mosaic of five grounds, Le-Wahi leaf litter, coast sand, scree; the outlines were fixed in 0.28.1 and stay fixed with the new grounds (`terrain-bend.test.mjs`) | 6 |
+| 7 | Micro, medium and macro layers | Kept from 0.28; the macro colour map now carries the grass and ferns, and the cover hands over to it | 7 |
+| 8 | Detail distances with hysteresis | Grass to 40 m (none past 56), ferns 40 m meshes and 64 m cards; ground, rocks, trees, props and buildings already met the targets | 8 |
+| 9, 13 | About 60 FPS on the S24, at least 30; the budget measured before it is spent; adaptive quality | Measured first (`budget.cjs`); the cover paid for by retiring 40,000 props; adaptive quality at 16.67 / 33.33 ms. No phone was measured | 9 |
+| 10 | Nothing else changes; no permanent climbing routes | Island, villages, fighters, combat, traversal values, camera, water, lava and map unchanged; no route added | 10 |
+| 11 | Before and after pictures, looked at | 21 fixed cameras, 0.28.1 above 0.29.1 | 11 |
+| 12 | Tests, fighters, deliverables | 889 tests; survey, walk and location checks for the three fighters; APK 0.29.1 with the owner's signing identity | 12 |
 
 ---
 
@@ -234,7 +248,7 @@ The specification asks for GPU-compatible compression "where supported". It was 
 2. **It needs shipped compressed data or a transcoder.** ASTC 4x4 with mipmaps for 44 layers is about 19 MB on disk
    and does not zip (the sheet is 5.5 MB of WebP); Basis would add a WebAssembly transcoder to a game that has none.
 3. **What it would buy is memory, and the measured memory is not the limit.** The ground array is 61.5 MB of the
-   @@TEXMB@@ MB of textures the scene holds.
+   166.6 MB of textures the scene holds (157.3 MB in 0.28.1).
 
 It is the right next step with the phone in hand: ASTC 6x6 would take the ground array to about 9 MB.
 
@@ -412,10 +426,10 @@ the impostors of the villages, the terrain's quadtree with its hysteresis. A thi
 screen (metres of distance per metre of its span, between a least and a most), not fixed. All of it is in
 `CONFIG.matanui` and read at load.
 
-| | The specification's target | 0.28.1 | 0.29.0 | Where |
+| | The specification's target | 0.28.1 | 0.29.1 | Where |
 |---|---|---|---|---|
 | Ground materials | 100-150 m | fade 100-170 m | the same | `terrain.look.detail` |
-| Large rocks | 100-150 m | instanced to 80-240 m (20 m per m of span), then the merged ring to 220 m and beyond | the same | `props.detail.rock` |
+| Large rocks | 100-150 m | instanced to 80-240 m (20 m per m of span), then the merged ring to 220 m and beyond | the same rule; a rooted rock's span is what shows of it (section 9) | `props.detail.rock`, `props.rootSpan` |
 | Trees | 80-120 m | instanced to 90-120 m, then the merged rings | the same | `props.detail.tree` |
 | Small props | 60-80 m | instanced to 60-240 m (6 m per m of span) | the same | `props.detail.near` |
 | Buildings and landmarks | 150-200 m | full to 220 m, middle level to 560 m | the same | `structures` |
@@ -455,7 +469,44 @@ thing hidden in turn: what a kind costs is what the frame loses without it.
   are 0.28's.
 - **Waste removed:** a fern beyond 12 m is 89-140 triangles instead of its near mesh; forest floors grow a third of the
   tufts first planned there; patches are 24 m instead of 16 m (fewer draw calls); the cover casts no shadows and
-  blends nothing.
+  blends nothing. And, in 0.29.1, distant cliffs drawn for roots nobody can see (below).
+
+### A size that counted the roots (0.29.1)
+
+0.29.0's busiest fixed camera, `g-le-undergrowth` (Le-Wahi's forest floor), drew 1.13 M triangles: 7.6% over the
+1.05 M ceiling AGENTS.md sets for the phone (`le-dense-new` of 0.26.4, which the S24 ran at 50-60 FPS), where 0.28.1
+was 1.6% over. The same place and camera, split by kind on both builds and on the fix (triangles a frame, the sun's
+shadow pass included; draw calls after the slash; `kindsplit.cjs`, a scratch probe that hides one kind at a time):
+
+| | 0.28.1 | 0.29.0 | 0.29.1 |
+|---|---|---|---|
+| Whole frame | 1,060,531 / 299 | 1,123,007 / 313 | **1,080,800 / 311** |
+| Terrain, water, villages | 188,564 / 100 | 188,564 / 100 | 188,564 / 100 |
+| Grass and ferns (new) | - | 50,459 / 26 | 50,459 / 26 |
+| Props near, instanced (0.28.1: with its 40,000 grass and fern props) | 531,073 / 73 | 519,895 / 61 | 514,123 / 60 |
+| Merged mid ring | 212,733 / 48 | 204,751 / 47 | 206,137 / 47 |
+| Merged far ring | 18,718 / 28 | 17,150 / 28 | 17,100 / 28 |
+| Merged horizon ring (distant rocks, lone trees) | 86,212 / 32 | **114,101 / 32** | **81,666 / 31** |
+
+The cover was the visible suspect and is not the cause: of its 50 K triangles, the ferns' meshes are 41 K (40 near
+meshes of 299-519 triangles, 228 middle meshes of 89-140) and the grass 9 K; drawing the ferns' meshes to 8 and 24 m
+instead of 12 and 40 m saved 15 K and ferns would have been cards from 8 m. The excess was in the **horizon ring**:
++28 K triangles of rocks kilometres away. A rock's span (`propsData.js modelExtent`) decides how far it is drawn
+(about 40 m per m of span for a scanned cliff) and whether the horizon takes its 60-face level or keeps its 200-face
+one, and it was measured over every point of the rock's finest level - the roots included. Rooted, `cliff_mount_a`
+measured 25.6 m across instead of 11.2 m, the coast cliffs up to 35% more: they were kept on screen further, at finer
+levels, for roots that lie in the ground.
+
+**The fix:** the span counts what shows. Points the kit bent more than three quarters of the way into their roots, and
+the closures, are left out of it (`_ROOT`; `CONFIG.matanui.props.rootSpan: 0.75`); the rock's height and reach, which
+cull it and decide what it shades, still hold every point. Against 0.28.1's kit, the median scanned rock measures its
+size to the percent, the cliffs -6% to +3% (`cliff_mount_a` +17%), boulders, shelves and stumps 5-18% less (the small
+ones sit at the minimum distances anyway). Collision, traversal and the meshes are untouched: nothing but the draw
+distances and levels reads the span. Regression test: `props.test.mjs` ("a rock's span is what shows of it"), seen
+failing first.
+
+The camera now draws 1.08 M triangles: **+2.9% over the ceiling** ("a few percent"), +1.9% over 0.28.1, with the
+grass and ferns whole.
 
 ### The adaptive quality
 
@@ -491,7 +542,7 @@ steepest step as before. No permanent climbing route was added. Toaku, Super Tah
 
 ## 11. Before and after
 
-`production/qa/evidence/env-overhaul/geology/compare/`: 0.28.1 above 0.29.0 at the same camera, hour and resolution
+`production/qa/evidence/env-overhaul/geology/compare/`: 0.28.1 above 0.29.1 at the same camera, hour and resolution
 (`tools/matanui/envshots.cjs --only=...`, `envcompare.py`), and `numbers.md`.
 
 @@PICTURES@@

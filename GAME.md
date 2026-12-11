@@ -117,7 +117,7 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
-- **MATA NUI: GEOLOGY, GROUND TEXTURES, GRASS AND FERNS (0.29.0):** the owner's geological reconstruction, terrain
+- **MATA NUI: GEOLOGY, GROUND TEXTURES, GRASS AND FERNS (0.29.0, corrected in 0.29.1):** the owner's geological reconstruction, terrain
   texturing and vegetation overhaul (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`). The island's size, Mount Ihu, the
   villages, characters, combat, animations, traversal mechanics, camera, water, lava and map are as they were.
   - **Rocks with roots:** every open scan's rim is bent away from the side it was scanned from (`scan_rocks.py`): a
@@ -149,6 +149,13 @@
     shortens the cover's reach and the ground's photograph distance, over seconds (`CONFIG.matanui.quality`; `Q` on
     the PERF overlay).
   - **Performance:** @@PERFLINE@@
+  - **0.29.1:** a rock's size, which sets how far it is drawn and at what level, counted its buried roots: the rooted
+    cliffs measured up to 2.3 times their 0.28 size (`cliff_mount_a` 11.2 m across became 25.6 m), so distant cliffs
+    were kept on screen further, on finer levels, and Le-Wahi's forest floor drew 1.12 M triangles (the phone ceiling
+    is 1.05 M). The size now counts what shows: points bent more than three quarters into their roots, and the
+    closures, do not (`CONFIG.matanui.props.rootSpan`, `modelExtent`; regression test in `props.test.mjs`). The median
+    rock measures its 0.28 size again, and that camera draws 1.08 M. Nothing else changed: collision, traversal and
+    the rocks' meshes are 0.29.0's.
 - **MATA NUI: TERRAIN, ASSET PLACEMENT AND TEXTURE QUALITY (0.28.0, corrected in 0.28.1):** the owner's terrain overhaul, from nine phone
   screenshots of 0.27.0 (`design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md`). Terrain and its rendering only: the island,
   villages, characters, combat, movement, camera, map, water and lava are as they were.

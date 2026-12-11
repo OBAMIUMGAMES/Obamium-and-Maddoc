@@ -3,7 +3,8 @@
 The owner's brief: "MATA NUI - GEOLOGICAL RECONSTRUCTION, TERRAIN TEXTURING AND VEGETATION OVERHAUL" (12 sections, from
 0.28.1) with a 13th, "Redistribute the rendering budget intelligently". The brief speaks of attached gameplay
 screenshots; none reached this session, so the 'before' pictures are this session's own captures of 0.28.1. Report when
-done: `design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`. Target version 0.29.0 (versionCode 38).
+done: `design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`. Shipped as 0.29.0 (versionCode 38), corrected in 0.29.1
+(versionCode 39).
 
 Before build: `dist-281` (0.28.1, commit f262757; its APK is eaabb2b). Fixed cameras: the `geo` set in
 `tools/matanui/envshots.cjs` (g-*), with the `terrain` set (t-*) and the regions' own.
@@ -17,7 +18,7 @@ Before build: `dist-281` (0.28.1, commit f262757; its APK is eaabb2b). Fixed cam
 | 4 | Ferns: fern_02's four plants as meshes (two levels) and cards | done |
 | 5 | Rock formations: roots, no caps | done: final kit, island regenerated (pipe10, commit aec9b70); 10 of 7,238 rocks show any root; traversal survey re-run, ta_c08 fixed in the survey (5db053b): 56/56 climbs and 31/31 vaults for all three fighters |
 | 6 | Far and middle distance, detail distances, rendering budget, adaptive quality | done; budget and perf measured on the final build (report section 9) |
-| 7 | Validation, captures, perf, report, docs, APK | after captures, location checks, budget and benches on the final build; then report, GAME.md, AGENTS.md, APK 0.29.0 |
+| 7 | Validation, captures, perf, report, docs, APK | APK 0.29.0 sent (4c8f1ac). Its busiest camera, g-le-undergrowth, drew 1.13 M triangles (7.6% over the ceiling): the horizon ring had grown by 28k because a rock's span counted its buried roots. 0.29.1 (eb733b9): `props.rootSpan` 0.75, the span is what shows. After pictures, budget, the twelve scenes and the benches re-taken on 0.29.1; report, GAME.md, AGENTS.md, APK 0.29.1 |
 
 ## Things a later session must know
 
@@ -39,3 +40,6 @@ Before build: `dist-281` (0.28.1, commit f262757; its APK is eaabb2b). Fixed cam
   vote as one; it needs the whole island re-made (pipeline from 02).
 - Cliff brows: the kit preview shows 1-3.5% back faces from the front at cliff brows' corners (the top folding back
   over itself). The game draws rocks front faces only (`props.js`).
+- A rock's draw distance is by its span (`modelExtent`), and a rooted rock's span counts only the points its kit bent
+  no more than `props.rootSpan` (0.75) into its roots: counting the roots, `cliff_mount_a` measured 2.3 x its 0.28.1
+  size and was drawn as far. Culling and shadows still use the whole reach.
