@@ -804,10 +804,19 @@ export const CONFIG = {
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row, `count` materials, then `medium` slots of the medium detail (0: none); `far`: metres from the viewer between which the ground under the trees gives way to the
     // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
-    // `antiTile` (terrainMaterial.js; the geology overhaul): how the photographs are kept from repeating. `mode` 'patch'
-    // (the game's: one or two readings a pixel): a noise of `noise` m splits the ground into `levels` bands of patches
-    // about one repeat of a photograph across, each read shifted, turned up to `patchTurn` radians and scaled +-`scale`
-    // (0.27-0.28: 13 m in 8 bands, long bands in which a 2 m photograph still repeated). `mode` 'hex' (the
+    // `antiTile` (terrainMaterial.js; the geology overhaul; the performance overhaul's phase 3,
+    // production/perf-overhaul/phase3-terrain.md): how the photographs are kept from repeating. `mode` 'patch' (the
+    // game's: one reading a pixel, two near a patch's border): the ground is split into patches round the points of a
+    // triangular lattice `cell` m apart, turned `lean` radians off the world's axes (and off the mesh's diagonals), moved
+    // up to about `wander` m by the slow noise, each point's share of the ground weighted by its own number (+-`unequal`:
+    // the patches are polygons of unequal size); every patch reads every photograph shifted, turned anywhere on the circle
+    // and scaled +-`scale` by its own hashed numbers (none shared island-wide). Near a border the two patches meet along
+    // the grain: `seam` [half the blend band, how far the higher grain moves the border], in patches (x `cell` m: in the
+    // middle of a border the blend takes about 0.9 m, moved up to 0.25 m either way by the grain, and two readings are
+    // made within 0.7 m of it - on about 28% of the ground, 0.29's two-reading band covered 30%; a blend narrower than a
+    // repeat of the photograph draws the bend between two readings' grain as a crisp line). (0.29: a noise split
+    // the ground into 4 bands, 4-5 readings for the whole island turned -34, +8, -18, +24 degrees in turn: diamonds and
+    // chevrons on Ta-Wahi's 1 m ash, production/perf-overhaul/audit/01-terrain.md section 7.) `mode` 'hex' (the
     // alternative: three readings a pixel, 40-95% more frame time on the software renderer - try it on a phone with
     // room to spare):
     // each material is read on a lattice of triangles `size` of its own repeat across; every lattice point shifts the
@@ -830,12 +839,17 @@ export const CONFIG = {
     // ground is brought down, and the slope it keeps above it (snow and pale sand against their neighbours); `bend`: how
     // far the textures follow the far-view colour [least, most brightness ratio, least, most hue ratio per channel]
     // (terrainMaterial.js groundBend: a wider hue range draws the far view's border mix as outlines); `medium`: the
-    // aerial forms of 2-60 m laid over the ground near and far: one repeat `metres`, a second reading `far` x larger
-    // turned `turn` radians, `amount` x each material's own (island.json `med`; 0: none)
+    // aerial forms of 2-60 m laid over the ground near and far, `amount` x each material's own (island.json `med`; 0:
+    // none): one reading a repeat of `metres`, turned `turn` radians off the world's axes and moved up to about `wander` m
+    // by the slow noise's broad octave, so no two repeats line up; its forms raised `gain` x (until phase 3 a second
+    // reading 3.7 x larger was laid over it: a texture fetch more on every pixel of ground); `edge`: the noise
+    // that places rock's edges, two octaves of `metres` and `fine` x finer (`share` of the second), turned `turns` radians
+    // off the world's axes (terrainMaterial.js edgeLines: one octave on a lattice at 45 degrees ran along the mesh's own
+    // diagonals, a 6 m diamond pattern)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', noise: 5, levels: 4, patchTurn: 0.6, scale: 0.1, size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45] },
+      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45] },
       look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
-        medium: { metres: 60, far: 3.7, turn: 0.9, amount: 1 },
+        medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
         // (grey: beaches, snow, ice, Mount Ihu's scree and soil), mossy_outcrop 31 (Ga-Wahi's grass), canyon_strata 27
         // (Po-Wahi), rock_brown 13 (Le-Wahi's soils), cave_rock 29 (Onu-Wahi), basalt 7 (Ta-Wahi), or its own (rock,

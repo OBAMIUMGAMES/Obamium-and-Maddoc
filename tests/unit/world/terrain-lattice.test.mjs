@@ -15,13 +15,16 @@ const CELLS = 1 / ANTI.size;
 const places = (n, span) => Array.from({ length: n }, (_, i) => [((i * 0.7548776662) % 1 - 0.5) * 2 * span, ((i * 0.5698402910) % 1 - 0.5) * 2 * span]);
 const key = (p) => `${p[0]},${p[1]}`;
 
-test('the game reads its ground in patches about one photograph across; the lattice is kept, with the paving whole and the strata unturned', () => {
+test('the game reads its ground in patches a few photographs across, each its own; the lattice is kept, with the paving whole and the strata unturned', () => {
   // (the lattice reads every material three times: 40-95% more frame time on the software renderer than patches, for
-  //  ground that looked the same at the cameras compared - MATA_NUI_GEOLOGY_OVERHAUL.md, "The repetition")
+  //  ground that looked the same at the cameras compared - MATA_NUI_GEOLOGY_OVERHAUL.md, "The repetition". 0.29's
+  //  patches were 4-5 readings for the whole island, a band each, about one photograph across; phase 3's are cells
+  //  about 5 m across, each with its own reading: production/perf-overhaul/phase3-terrain.md, terrain-patches.test.mjs)
   assert.equal(antiTileMode(ANTI), 1, 'the game\'s mode');
-  assert.ok(ANTI.noise * 0.9 / ANTI.levels < 3 && ANTI.noise <= 6, `a patch is no wider than a 2-3 m photograph (${ANTI.noise} m of noise in ${ANTI.levels} bands; 0.28: 13 m in 8)`);
+  assert.ok(ANTI.cell >= 3 && ANTI.cell <= 8, `a patch is a few photographs across (${ANTI.cell} m between patches' middles; 0.29: bands about 1 m wide)`);
+  assert.ok(ANTI.seam[0] + ANTI.seam[1] <= 0.15, 'and reads two of them only near its border');
   assert.equal(antiTileMode({ ...ANTI, mode: 'hex' }), 2, 'the lattice, by its name');
-  assert.equal(antiTileMode({ noise: 13 }), 1, 'a config without a mode is 0.27\'s patches');
+  assert.equal(antiTileMode({ cell: 5 }), 1, 'a config without a mode is patches');
   assert.equal(antiTileMode(null), 0);
   assert.equal(antiTileMode({ mode: 'none' }), 0);
   const names = ['sand_beach', 'sand_dune', 'x', 'x', 'grass', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'paving'];
@@ -107,10 +110,11 @@ test('the shader carries the lattice: three readings with their own gradients, t
   assert.deepEqual([hex.shader.uniforms.uHexK.value.x, hex.shader.uniforms.uHexK.value.y, hex.shader.uniforms.uHexK.value.z, hex.shader.uniforms.uHexK.value.w],
     [L.size, ANTI.even[0], ANTI.even[1], ANTI.keep], 'the layer\'s side in pixels, the mip levels the choice fades over, the contrast kept');
   assert.ok(hex.shader.fragmentShader.includes('inversesqrt(dot(w, w))'), 'the far blend keeps its contrast');
-  // the game's patches: their own noise and turn, and the aerial scans' close grain as on the lattice
+  // the game's patches: their own cells, seam and readings, and the aerial scans' close grain as on the lattice
   const patch = make({ ...ANTI });
   assert.ok(patch.shader.fragmentShader.includes('#define MN_ANTI 1'));
-  assert.deepEqual([patch.shader.uniforms.uAnti.value.x, patch.shader.uniforms.uAnti.value.y, patch.shader.uniforms.uAnti.value.z], [1 / ANTI.noise, ANTI.levels, ANTI.patchTurn]);
+  assert.deepEqual(patch.shader.uniforms.uAnti.value.toArray(), [1 / ANTI.cell, ANTI.cell / 6, ANTI.seam[0], ANTI.seam[1]]);
+  assert.deepEqual(patch.shader.uniforms.uAntiQ.value.toArray(), [Math.cos(ANTI.lean), Math.sin(ANTI.lean), ANTI.wander / ANTI.cell, ANTI.unequal]);
   assert.equal(patch.shader.uniforms.uMatA.value[1].z, 0, 'b takes a\'s grain in patches too');
   assert.ok(!patch.shader.uniforms.uHexK, 'nothing of the lattice\'s own');
   const none = make(null);
