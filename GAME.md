@@ -151,11 +151,11 @@
   - **Performance:** @@PERFLINE@@
   - **0.29.1:** a rock's size, which sets how far it is drawn and at what level, counted its buried roots: the rooted
     cliffs measured up to 2.3 times their 0.28 size (`cliff_mount_a` 11.2 m across became 25.6 m), so distant cliffs
-    were kept on screen further, on finer levels, and Le-Wahi's forest floor drew 1.12 M triangles (the phone ceiling
+    were kept on screen further, on finer levels, and Le-Wahi's forest floor drew 1.13 M triangles (the phone ceiling
     is 1.05 M). The size now counts what shows: points bent more than three quarters into their roots, and the
     closures, do not (`CONFIG.matanui.props.rootSpan`, `modelExtent`; regression test in `props.test.mjs`). The median
-    rock measures its 0.28 size again, and that camera draws 1.08 M. Nothing else changed: collision, traversal and
-    the rocks' meshes are 0.29.0's.
+    rock measures its 0.28 size again, and that camera draws 1.09 M (+3.6% over the ceiling, +1.9% over 0.28.1).
+    Nothing else changed: collision, traversal and the rocks' meshes are 0.29.0's.
 - **MATA NUI: TERRAIN, ASSET PLACEMENT AND TEXTURE QUALITY (0.28.0, corrected in 0.28.1):** the owner's terrain overhaul, from nine phone
   screenshots of 0.27.0 (`design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md`). Terrain and its rendering only: the island,
   villages, characters, combat, movement, camera, map, water and lava are as they were.

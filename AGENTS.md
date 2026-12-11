@@ -108,7 +108,8 @@ Rules:
   on the device itself.
 - **The ceiling.** The densest island view in 0.26.4, which the S24 ran at 50-60 FPS, is `le-dense-new`: 1.05 M
   triangles and 304 draw calls. No view should exceed it by more than a few percent. The busiest fixed camera in
-  0.28.1 and in 0.29 is `g-le-undergrowth` (Le-Wahi's forest floor): @@AGENTSBUSY@@
+  0.28.1 and in 0.29 is `g-le-undergrowth` (Le-Wahi's forest floor): 1,087,712 triangles and 314 draw calls in 0.29.1,
+  +3.6% and +3.3% over the ceiling (0.28.1: 1,067,443 and 302)
   (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`, section 9). `node tools/matanui/budget.cjs` says what each kind of
   thing (terrain, props near and far, ground cover, villages, water) costs of a frame, shadow pass included: measure
   with it before giving anything a new budget.
