@@ -1,527 +1,309 @@
-<p align="center">
-  <h1 align="center">Claude Code Game Studios</h1>
-  <p align="center">
-    Describe a game. Claude Code asks a few questions, writes a one-page brief,
-    and builds a playable browser game from it.
-    <br />
-    Then you change it, grow it and finish it, one step at a time.
-  </p>
-</p>
+# BIONICLE ITALIA: BRAWLERS
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <a href="https://code.claude.com/docs"><img src="https://img.shields.io/badge/built%20for-Claude%20Code-f5f5f5?logo=anthropic" alt="Built for Claude Code"></a>
-  <a href="https://www.buymeacoffee.com/donchitos3"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20this%20project-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
-  <a href="https://github.com/sponsors/Donchitos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-Support%20this%20project-ea4aaa?logo=githubsponsors&logoColor=white" alt="GitHub Sponsors"></a>
-</p>
+A 3D action brawler for Android phones, written in JavaScript on three.js (WebGL 2) and shipped as an APK that hosts
+the game in a fullscreen WebView. Three playable fighters (Toaku, Super Tahu, Dreadnought) fight Bohrok hordes and
+the boss Sidorak in arenas, duel each other in VS MODE, and explore MATA NUI: an open island of about 4 x 2.4 km
+with six regions, six villages and the Kini-Nui temple, where the fighters climb, vault, swim and cross lava.
 
----
+| | |
+|---|---|
+| Version | **0.29.1**, Android versionCode **39** |
+| Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
+| Reference APK | `builds/toaku-desert-brawl.apk`, 35,248,837 bytes, sha256 `7fde686fedcff49986279a678f6324140a4ec821c3753c1d88f70122366e509b` |
+| Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
+| Android wrapper | one Java activity (`android/src/com/obamium/toaku/MainActivity.java`), built without Gradle |
+| Tests | `npm test`: 840 unit tests (node:test), about 15 s |
 
-## Make me a game
-
-Open Claude Code in a copy of this repository and say what you want:
-
-```
-/prototype a fishing game where the rare fish only bite at dusk
-```
-
-1. **A few questions.** One round, picked from the genre: the choices that
-   shape the game, how it should feel, how it looks, how hard it is, the goal.
-   Each has a usual answer, so "you pick" works. A vague idea ("a racing game")
-   gets two or three one-line pitches to choose from first.
-2. **A one-page brief.** `design/game-brief.md`: your words kept as you typed
-   them, the look, the first minute, the challenge, the features and what is
-   left for later. You read it and say Build it, or change something first.
-3. **A first build.** A browser game in `prototypes/<name>/` that opens with a
-   double-click: every figure drawn, no emoji art, no copy of another game, and
-   not trivially easy. Your session builds it at its own effort ("build it at
-   medium" is cheaper and thinner).
-4. **Checked before you get it.** A few scripted key presses in a headless
-   browser show it opens with no errors and responds; text that is too small,
-   overlapping or off screen and screens that freeze are fixed in one round; and
-   every line of the brief is marked built, missing or broken from the
-   screenshots and the code, or not assessed when it could not be checked. Your
-   play is the real test: the handover card says what passed, what is still broken
-   and what was guessed, and ends "Not yet played by a person".
-
-Then it is yours to play. After that:
-
-- **Change it by asking.** Each change is checked against what you said to
-  keep and to avoid, and each one you accept is a checkpoint you can go back
-  to. Ask to tune it and it gains a tweak panel with a slider for every value.
-- **Share it.** A clean copy without the panel and the working files, ready
-  for itch.io or a link.
-- **Grow it.** When you like it, it becomes a real web project (Vite and
-  TypeScript, its values in data files, tests and a build), and you add to it
-  one feature a sitting: say the next feature, and it is built, checked and
-  committed. After every feature the same seeded run is played again and any
-  change is shown to you. Stories (`/create-stories`, `/dev-story`,
-  `/story-done`) only when you ask for them.
-- **Finish it.** `/cut` proposes what to cut and a polish list, and a date
-  when the game is to sell.
-
-Already have a browser game? `/prototype --from <path>` brings a copy in as it
-is, so it can be changed and grown the same way.
-
-## What it has been shown to do
-
-- **The first build.** In a blind comparison on three game ideas, the brief
-  made from its questions was picked over a hand-written brief all three
-  times. All six games built from the two kinds of brief were ones the tester
-  said they would build on, so on the games themselves the two kinds of brief
-  tied.
-- **Growing.** One game was grown from its first build through six stories
-  into a game the tester would keep building. That is one game, not yet a
-  pattern.
-- **Not yet shown:** the engine route (Godot, Unity, Unreal) and deepening one
-  system with a design document. Both are built and pass the framework's own
-  checks, but neither has had a test like the two above.
-
-The games themselves are deliberately **not** shipped here: this is a template
-you clone to start your own project, and somebody else's game in your repo is
-clutter, not evidence.
+`GAME.md` is the full feature list and version history (newest entries first). This file covers the architecture
+and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agents.
 
 ---
 
-## Table of Contents
+## Repository map
 
-- [Getting Started](#getting-started)
-- [Engines](#engines)
-- [Configuration](#configuration)
-- [Upgrading](#upgrading)
-- [Project Structure](#project-structure)
-- [Hooks, Permissions and Rules](#hooks-permissions-and-rules)
-- [Studio Mode](#studio-mode)
-- [Design Philosophy](#design-philosophy)
-- [Customization](#customization)
-- [Platform Support](#platform-support)
-- [Community](#community)
-- [Supporting This Project](#supporting-this-project)
-- [License](#license)
+| Path | What it holds |
+|---|---|
+| `src/index.html`, `src/style.css` | The page, menus, HUD and touch controls; per-fighter HUD themes (`body[data-fighter]`) |
+| `src/js/main.js` | Entry point: renderer, menus, character and location select, the Horde mode loop, input wiring, developer keys |
+| `src/js/config.js` | `CONFIG`: every gameplay and look value (fighters, moves, enemies, waves, VS, camera, world, traversal) |
+| `src/js/*.js` | Fighters (`toaku.js`, `tahu.js`, `dreadnought.js`, shared `clipFighter.js`), enemies (`bohrok*.js`, `sidorak*.js`), combat, weapons, lock-on, VS MODE (`vs*.js`), arenas (`arena.js`, `terraces.js`, `glatorian.js`), effects |
+| `src/js/ultimate/` | The cinematic ultimates (timeline, camera director, effects, the planet scene) |
+| `src/js/traversal/` | Traversal for every fighter: state machine, climbing, slope-based surfaces, vaulting, swimming, debug view |
+| `src/js/world/` | MATA NUI at runtime: height field and ground rules, terrain tiles and material, props, villages, water, atmosphere, day and night, world map, collision view, data loader |
+| `src/js/world/data/` | Entry point of the world-data bundle (`dist/world/matanui.js`) |
+| `assets/models/` | Runtime GLB models: fighters with their clips, Bohrok, Sidorak, arena, greatsword, planet, traversal clips (`traversal/`) |
+| `assets/world/kits/` | MATA NUI's model kits (rocks, scanned rocks, flora, regions, villages) and their detail textures |
+| `assets/world/matanui/` | The island as exported by the world pipeline: props, ground and chart images, `island.json`, `traverse.json` |
+| `assets/fonts/`, `assets/branding/`, `assets/cinematics/` | Fonts (SIL OFL), key art and icon source, cinematic textures |
+| `assets/source/` | Source models the build tools read (Meshy and Mixamo exports) |
+| `android/` | `AndroidManifest.xml`, launcher icons and `strings.xml` in `res/`, the Java activity |
+| `tools/build-web.mjs`, `tools/build-apk.sh` | The web build and the APK build |
+| `tools/` (other) | Asset builders: characters, Bohrok, Sidorak, weapons, arena, planet, icons, clip retargeting; `bohrok/`, `greatsword/`, `traversal/`, `energyarms/`, `envassets/`, `matanui/` pipelines |
+| `tests/unit/` | Unit tests by system (combat, fighters, traversal, world, VS, ultimates, weapons, UI, ...) |
+| `tests/integration/` | In-game checks driven by Playwright and the island's collision check |
+| `design/` | Design documents: `game-brief.md`, VS MODE, ultimates, weapons, moveset, cinematics, and `mata-nui/` (world bible, development reports) |
+| `docs/` | `TRAVERSAL_SYSTEM.md` and the framework's own docs |
+| `production/` | QA evidence (screenshots, logs, contact sheets) and the environment work's checkpoints |
+| `builds/` | The reference APK and its v4 signature file (`.idsig`) |
+| `.claude/`, `CLAUDE.md`, `studio-tests/`, `CHANGELOG.md`, `UPGRADING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE` | *Claude Code Game Studios*, the agent framework the game was developed with. Not game code. Its README is `docs/studio-framework/README.md`. |
 
 ---
 
-## Getting Started
-
-### Prerequisites
-
-- [Git](https://git-scm.com/)
-- [Claude Code](https://code.claude.com/docs/en/setup) — the native installer is recommended (`npm install -g @anthropic-ai/claude-code` also works, on Node.js 22+)
-- [Python 3](https://www.python.org/) — reads `project.yaml` for every skill and hook; without it every setting silently falls back to its default
-- Bash — runs every hook; built into macOS and Linux, and on Windows it comes with [Git for Windows](https://git-scm.com/downloads/win). Without it on Windows the hooks skip themselves, and session start says their checks are off
-- **Chrome, Edge or Chromium** — `/prototype` plays and screenshots each game in it; without one, those checks say they were not assessed
-- **Recommended**: [Node.js](https://nodejs.org/) (to grow a game into a web project, for a 3D game's three.js, and for the web engine's build and tests) and [jq](https://jqlang.github.io/jq/) (for hook validation)
-
-Hooks fail gracefully if optional tools are missing — you just lose validation — with one deliberate exception: a commit that stages data JSON is blocked when there is no Python to validate it.
-
-### Setup
-
-1. **Clone or use as template**:
-   ```bash
-   git clone https://github.com/Donchitos/Claude-Code-Game-Studios.git my-game
-   cd my-game
-   ```
-
-2. **Open Claude Code in the project's root folder** (the one holding
-   `CLAUDE.md` and `project.yaml`) and start a session:
-   ```bash
-   claude
-   ```
-   Starting it in a subfolder such as `src/` skips the project's hooks, deny
-   rules and ask-first permission mode.
-
-3. **Type `/prototype` and your idea**, or **run `/start`**, which asks where
-   you are (make me a game, an idea or none yet, clear design, existing work)
-   and guides you to the right workflow. No assumptions.
-
-   Other ways in:
-   - `/next-step` — names the one next step wherever you are
-   - `/brainstorm` — explore game ideas from scratch
-   - `/setup-engine godot 4.7` — configure an engine if you already know you want one
-   - `/project-stage-detect` — analyze an existing project
-
-## Engines
-
-| Engine | `engine.name` | Code root | Notes |
-|--------|---------------|-----------|-------|
-| **Web** | `Web` | `src/` | The default for a new project. A one-shot needs no engine at all; a grown game is a web project. `/setup-engine web` offers a starter: nothing extra, three.js, Phaser or PixiJS |
-| **Godot 4** | `Godot` | `src/` | GDScript, C# or GDExtension |
-| **Unity** | `Unity` | `Assets/` | Unity compiles only `Assets/` and `Packages/` |
-| **Unreal Engine 5** | `Unreal` | `Source/<Module>/` | C++ and Blueprints |
-
-`/setup-engine` pins the engine version and writes its reference docs
-(`docs/engine-reference/<engine>/`). With no engine set, `/prototype` builds
-in the browser first; you pick an engine after you have played the game. Each
-engine's folders and default commands come from one table,
-`.claude/engines/engines.tsv`. If your code or tests live somewhere else, set
-`engine.code_root` or `engine.test_root` in `project.yaml`.
-
-## Configuration
-
-`project.yaml` at the repo root is the single source of truth for how the
-studio behaves on your project — engine, naming conventions, and a `modes`
-block that controls how much process every skill enforces. `/start` writes it
-for you; you rarely need to hand-edit it.
-
-The one question that matters most is **`modes.rigor`** — `minimal`, `standard`,
-or `full`. It's a single front door over six separate knobs (`workflow` —
-which GDD sections are required, `docs.density`, `qa.level`,
-`story_granularity`, `review_mode` — how many director agents review your work,
-and `team.size`), so `/start` asks it once instead of six times:
-
-- **`minimal`** (default) — the light path. No GDDs required, terse docs, minimal QA evidence, solo review. `/prototype` (questions, a brief, a first build) → play and change it → grow it on PROCEED → one feature a sitting: name it, and it is built, checked and committed. Stories (`/create-stories` → `/dev-story` ↔ `/story-done`) only when you ask.
-- **`standard`** — 5 required GDD sections, balanced doc depth, standard QA evidence, lean review.
-- **`full`** — all 8 GDD sections, thorough docs, full QA evidence on every story type, full director review.
-
-`minimal` is the default because the heavier tier costs more to reach working
-code without producing a better result, and gives nothing back when someone new
-picks the project up. Raise it in one `/project-settings` call when your project grows
-— `/next-step` and `/gate-check` will suggest it when they see the signs.
-
-Two escape hatches keep one setting from being a blunt instrument.
-**`system_overrides`** holds a single system to a higher standard than the rest
-of the project — your combat system gets the full treatment while everything
-else stays light. **`testing.strict`** sets, per test type (logic, integration,
-visual, UI, config), whether missing evidence blocks a story or merely warns.
-
-Any of the six underlying knobs can still be set individually if you want a mix
-(e.g. `workflow: full` with `docs.density: terse` — comprehensive but compact).
-Two of them — `review_mode` (`full` / `lean` / `solo`) and `team.size` — are
-also **personal**: rigor sets the team-wide default, but you can override them
-per-developer in a gitignored `project.local.yaml` without touching the shared
-config. `modes.automation` (how often the AI pauses to ask before it acts) sits
-outside rigor and is likewise personally overridable. `project.goal` (a jam
-game, a hobby, a game to sell, and so on) is what you want from the game;
-`/start` guesses it, and `/cut` reads it.
-
-View or change any setting with the `/project-settings` skill:
-
-```
-/project-settings                              # view effective config
-/project-settings modes.review_mode            # view one setting
-/project-settings modes.rigor=full             # write to project.yaml (team-wide)
-/project-settings --local modes.review_mode=solo   # write to project.local.yaml (just you)
-```
-
-Full schema and per-setting behavior: `.claude/docs/effects-map.md`.
-
-## Upgrading
-
-Already using an older version of this template? See [UPGRADING.md](UPGRADING.md)
-for step-by-step migration instructions, a breakdown of what changed between
-versions, and which files are safe to overwrite vs. which need a manual merge.
-
-## Project Structure
-
-```
-CLAUDE.md                           # Master configuration
-project.yaml                        # Project settings: engine, modes, goal
-.claude/
-  settings.json                     # Hooks, permissions, safety rules
-  agents/                           # 49 agent definitions (markdown + YAML frontmatter)
-  skills/                           # 75 skills, plus three old names (a subdirectory each)
-  hooks/                            # 18 scripts (bash) — 15 event hooks, two helpers they
-                                    #   source (yaml-helper.sh, update-check.sh), and one
-                                    #   opt-in diagnostic you wire yourself
-  scripts/                          # Helper scripts the skills and hooks run; each .sh has --help
-  rules/                            # 14 path-scoped coding standards
-  genres/                           # Genre sheets and look guidance /prototype asks and
-                                    #   builds from
-  engines/                          # The engine table (engines.tsv) and the web starter
-  statusline.sh                     # Status line script (context%, model, stage, epic breadcrumb)
-  docs/
-    workflow-catalog.yaml           # 7-phase pipeline definition (read by /next-step)
-    templates/                      # 62 document templates (+ per-section guidance)
-prototypes/                         # One-shots, one folder each (isolated from src/)
-references/                         # Optional: images and sounds you like, for /prototype
-src/                                # Game source code (Godot, Web). The code root is
-                                    #   ENGINE-SPECIFIC: Unity compiles only
-                                    #   Assets/, Unreal builds from Source/<Module>/
-assets/                             # Art, audio, VFX, shaders, data files
-design/                             # The game brief, GDDs, narrative docs, level designs
-docs/                               # Technical documentation, ADRs, engine references
-tests/                              # Test suites (unit, integration, performance, playtest)
-tools/                              # Build and pipeline tools
-production/                         # Sprint plans, milestones, release tracking
-studio-tests/                       # QA for the skills and agents themselves — see below
-```
-
-### Testing your customizations
-
-Claude Code Game Studios is a template you are meant to edit. `studio-tests/` is how
-you check that an edited or newly written skill still holds up — a catalog of all
-75 skills and 49 agents, per-category quality rubrics, behavioral specs, and
-templates for writing specs of your own.
-
-```
-/skill-test static [name]     # structural linter — 7 compliance checks
-/skill-test category [name]   # category-specific quality rubric
-/skill-test spec [name]       # behavioral spec assertions
-/skill-test audit             # coverage report across skills and agents
-/skill-improve [name]         # test-fix-retest loop; keeps or reverts on score change
-```
-
-It tests the *framework*, never your game — game tests live in `tests/`.
-
-## Hooks, Permissions and Rules
-
-**Hooks** run automatically on every session:
-
-| Hook | Trigger | What It Does |
-|------|---------|--------------|
-| `validate-commit.sh` | PreToolUse (Bash, PowerShell) | Checks for hardcoded values, TODO format, JSON validity, design doc sections — exits early if the command is not `git commit` |
-| `validate-push.sh` | PreToolUse (Bash, PowerShell) | Warns on pushes to protected branches, and on `git tag`, `git merge`, `gh release`, `butler push` and `steamcmd +run_app_build` — exits early for any other command |
-| `validate-read.sh` | PreToolUse (Read) | Refuses a whole-file read of a design doc over 40 KB and answers with its headings, so the retry reads one section (`features.read_guard`) |
-| `validate-write.sh` | PreToolUse (Write/Edit) | Warns, never blocks, when a write would break a rule the skills state: a file they never overwrite, the config guard, the prototype boundary, a localization freeze |
-| `validate-registry.sh` | PreToolUse (Write/Edit) | Warns when a write to the entity or TR-ID registry would delete or renumber an entry, or set a status its header does not list |
-| `validate-assets.sh` | PostToolUse (Write/Edit) | Checks data-file JSON under `assets/`, `Assets/` or `Content/`, and asset naming in Godot's `assets/` only — exits early if the file is under none of them |
-| `session-start.sh` | Session open | Shows current branch and recent commits for orientation |
-| `detect-gaps.sh` | Session open | Detects fresh projects (suggests `/start`) and missing design docs when code or prototypes exist |
-| `pre-compact.sh` | Before compaction | Logs the compaction (its output does not reach Claude — `session-start.sh` restores context afterwards) |
-| `notify.sh` | Permission prompt, or idle about a minute | Shows Windows toast notification via PowerShell |
-| `session-stop.sh` | Every response end, in the background | Archives `active.md` to session log and records git activity |
-| `log-agent.sh` | Agent spawned | Audit trail start — logs subagent invocation |
-| `log-agent-stop.sh` | Agent stops | Audit trail stop — completes subagent record |
-| `validate-agent-artifact.sh` | Agent stops | Warns when a subagent stops without writing the file its brief named |
-| `validate-skill-change.sh` | PostToolUse (Write/Edit) | Advises running `/skill-test` after any `.claude/skills/` change |
-
-> **Note**: `validate-commit.sh`, `validate-push.sh`, `validate-read.sh`, `validate-write.sh`, `validate-registry.sh`, `validate-assets.sh` and `validate-skill-change.sh` fire on every Bash, PowerShell, Read, Write or Edit tool call and exit immediately (exit 0) when the command or file path is not relevant. This is normal hook behavior — not a performance concern.
-
-**Permission rules** in `settings.json` auto-allow test runs and the framework's read-only helper scripts, and block dangerous operations (force push, `rm -rf`, reading `.env` files) in both the Bash and PowerShell tools. Read-only commands such as `git status`, `git log` and `ls` need no rule: Claude Code runs them without asking. The `git` rules match anywhere after `git`, so a git command whose text only mentions `push` followed later by ` +` or ` -f`, `clean` followed by ` -f`, or `reset` followed by `--hard` — a commit message such as `git commit -m "push + pull"` included — is denied too: reword the message.
-
-### Path-Scoped Rules
-
-Coding standards are automatically enforced based on file location. The paths
-below are Godot's. Each rule also matches the Unity and Unreal layouts: the code
-rules match C# under `Assets/**/Gameplay/` and C++ under `Source/**/Gameplay/` (and `Core`,
-`AI`, `Networking`, `UI`), data matches JSON under `Assets/**/Data/` and
-`Content/**/Data/`, shaders match by file type, and tests match
-C# under `Assets/Tests/` and C++ under `Source/**/Tests/`.
-
-| Path | Enforces |
-|------|----------|
-| `src/gameplay/**` | Data-driven values, delta time usage, no UI references |
-| `src/core/**` | Zero allocations in hot paths, thread safety, API stability |
-| `src/ai/**` | Performance budgets, debuggability, data-driven parameters |
-| `src/networking/**` | Server-authoritative, versioned messages, security |
-| `src/ui/**` | No game state ownership, localization-ready, accessibility |
-| `design/gdd/**` | Required sections per `modes.workflow`, formula format, edge cases |
-| `design/narrative/**` | Lore consistency, character voice, canon levels |
-| `assets/data/**/*.json` | JSON validity, naming conventions, schema rules |
-| `assets/shaders/**` | Naming conventions, performance targets, cross-platform rules |
-| `**/*.tscn`, `**/*.tres` | Scene and resource files changed in the editor where possible; safe hand-edit rules |
-| `tests/**` | Test naming, coverage requirements, fixture patterns |
-| `prototypes/**` | A one-shot's tuning values in `config.js` and seeded randomness; relaxed standards for engine and paper prototypes |
-
-## Studio Mode
-
-Everything above is the light path: one brief, a game you play, one feature a
-sitting as it grows. For a team, a long project, or a person who wants the paperwork, the
-same project also has **studio mode**: 49 specialized agents in a studio
-hierarchy, a design document per system, architecture decisions, epics and
-sprints, phase gates, and `team-*` pipelines that coordinate several agents on
-one feature. `/next-step` suggests it once when a grown game gets big (about
-nine stories or features).
-
-### What's Included
-
-| Category | Count | Description |
-|----------|-------|-------------|
-| **Agents** | 49 | Specialized subagents across design, programming, art, audio, narrative, QA, and production |
-| **Skills** | 75 | Slash commands for every workflow phase (`/prototype`, `/start`, `/design-system`, `/create-epics`, `/create-stories`, `/dev-story`, `/story-done`, etc.) |
-| **Hooks** | 15 | Automated validation on commits, pushes, asset changes, design-doc reads, writes and registries, session lifecycle, agent audit trail, and gap detection |
-| **Rules** | 14 | Path-scoped coding standards enforced when editing gameplay, engine, AI, UI, network code, scene and asset files, and more |
-| **Templates** | 62 | Document templates for GDDs, UX specs, ADRs, sprint plans, HUD design, accessibility, and more |
-
-### Studio Hierarchy
-
-Agents are organized into three tiers, matching how real studios operate:
-
-```
-Tier 1 — Directors
-  creative-director    technical-director    producer
-
-Tier 2 — Department Leads
-  game-designer        lead-programmer       art-director
-  audio-director       narrative-director    qa-lead
-  release-manager      localization-lead
-
-Tier 3 — Specialists
-  gameplay-programmer  engine-programmer     ai-programmer
-  network-programmer   tools-programmer      ui-programmer
-  systems-designer     level-designer        economy-designer
-  technical-artist     sound-designer        writer
-  world-builder        ux-designer           prototyper
-  performance-analyst  devops-engineer       analytics-engineer
-  security-engineer    qa-tester             accessibility-specialist
-  live-ops-designer    community-manager
-```
-
-Each agent declares a model in its frontmatter: the three directors ask for
-Opus, `lead-programmer` and fifteen specialists name Sonnet, and the remaining thirty
-**inherit your session's model**. Treat the tiers as seniority of role, not as
-a billing plan — most of the studio runs on whatever model you are already using.
-
-### Engine Specialists
-
-The template includes agent sets for the three major engines. Use the set that
-matches your project (a web project uses the general programmers):
-
-| Engine | Lead Agent | Sub-Specialists |
-|--------|-----------|-----------------|
-| **Godot 4** | `godot-specialist` | GDScript, Shaders, GDExtension |
-| **Unity** | `unity-specialist` | DOTS/ECS, Shaders/VFX, Addressables, UI Toolkit |
-| **Unreal Engine 5** | `unreal-specialist` | GAS, Blueprints, Replication, UMG/CommonUI |
-
-### Slash Commands
-
-Type `/` in Claude Code to access all 75 skills (plus three old names that point to their new ones):
-
-**Make a Game**
-`/prototype` `/cut`
-
-**Onboarding & Navigation**
-`/start` `/next-step` `/project-stage-detect` `/setup-engine` `/adopt` `/project-settings`
-
-**Game Design**
-`/brainstorm` `/map-systems` `/design-system` `/quick-design` `/review-all-gdds` `/propagate-design-change`
-
-**Art & Assets**
-`/art-bible` `/asset-spec` `/asset-audit`
-
-**UX & Interface Design**
-`/ux-design` `/ux-review`
-
-**Architecture**
-`/create-architecture` `/architecture-decision` `/architecture-review` `/create-control-manifest`
-
-**Stories & Sprints**
-`/create-epics` `/create-stories` `/dev-story` `/sprint-plan` `/sprint-status` `/story-readiness` `/story-done` `/estimate`
-
-**Reviews & Analysis**
-`/design-review` `/code-review` `/balance-check` `/content-audit` `/scope-check` `/perf-profile` `/tech-debt` `/gate-check` `/consistency-check` `/security-audit`
-
-**QA & Testing**
-`/qa-plan` `/smoke-check` `/soak-test` `/regression-suite` `/test-setup` `/test-helpers` `/test-evidence-review` `/test-flakiness` `/skill-test` `/skill-improve`
-
-**Production**
-`/milestone-review` `/retrospective` `/bug-report` `/bug-triage` `/reverse-document` `/playtest-report`
-
-**Release**
-`/release-checklist` `/launch-checklist` `/write-changelog` `/patch-notes` `/hotfix` `/day-one-patch`
-
-**Creative & Content**
-`/vertical-slice` `/onboard` `/localize`
-
-**Team Orchestration** (coordinate multiple agents on a single feature)
-`/team-combat` `/team-narrative` `/team-ui` `/team-release` `/team-polish` `/team-audio` `/team-level` `/team-live-ops` `/team-qa`
-
-### Does studio mode produce games, or documents?
-
-A fair question, and the answer is a measurement. Games were built from one
-brief at different `modes.rigor` levels, and the documents each wrote
-**before its first line of game code** were counted. The lightest and the
-heaviest:
-
-| `modes.rigor` | Docs before first line of game code | Time |
-|---|---:|---:|
-| `minimal` | **1** (the one-page brief) | 0 min |
-| `standard` | 30 | 58 min |
-
-All of them produced a running, tested game. Two blind reviewers and a human
-playtest then ranked the `standard` build **last** — the extra 29 documents
-bought traceability, not a better game. That is why the light path is the
-default.
-
-### It runs the game and looks at it
-
-A passing test says nothing about a menu drawn off-screen, so a story that
-changes anything the player sees is not closed until the game has been
-launched, observed, and a screenshot retained in `production/qa/evidence/`. A
-parse check is not a run. This holds at every rigor level, including
-`minimal`, where automated tests are waived but the look is not.
-
-### Agent Coordination
-
-Agents follow a structured delegation model:
-
-1. **Vertical delegation** — directors delegate to leads, leads delegate to specialists
-2. **Horizontal consultation** — same-tier agents can consult each other but can't make binding cross-domain decisions
-3. **Conflict resolution** — disagreements escalate up to the shared parent (`creative-director` for design, `technical-director` for technical)
-4. **Change propagation** — cross-department changes are coordinated by `producer`
-5. **Domain boundaries** — agents don't modify files outside their domain without explicit delegation
-
-### Collaborative, Not Autonomous
-
-This is **not** an auto-pilot system. Every agent follows a strict collaboration protocol:
-
-1. **Ask** — agents ask questions before proposing solutions
-2. **Present options** — agents show 2-4 options with pros/cons
-3. **You decide** — the user always makes the call
-4. **Draft** — agents show work before finalizing
-5. **Approve** — nothing gets written without your sign-off
-
-You stay in control. The agents provide structure and expertise, not autonomy.
-
-That is how a terminal session started at the project root behaves out of the
-box. The `guided` and `autonomous` automation settings, and Claude Code's own
-auto mode, trade some of these prompts for speed; see
-[setup-requirements.md](.claude/docs/setup-requirements.md) for the routes into
-auto mode.
-
-## Design Philosophy
-
-This template is grounded in professional game development practices:
-
-- **Playable first** — a game you can play before documents about it
-- **MDA Framework** — Mechanics, Dynamics, Aesthetics analysis for game design
-- **Self-Determination Theory** — Autonomy, Competence, Relatedness for player motivation
-- **Flow State Design** — Challenge-skill balance for player engagement
-- **Bartle Player Types** — Audience targeting and validation
-- **Verification-Driven Development** — Tests first, then implementation
-
-## Customization
-
-This is a **template**, not a locked framework. Everything is meant to be customized:
-
-- **Add/remove agents** — delete agent files you don't need, add new ones for your domains
-- **Edit agent prompts** — tune agent behavior, add project-specific knowledge
-- **Modify skills** — adjust workflows to match your team's process
-- **Add rules** — create new path-scoped rules for your project's directory structure
-- **Tune hooks** — adjust validation strictness, add new checks
-- **Pick your engine** — web, Godot, Unity or Unreal (see [Engines](#engines)); use the matching agent set, or none
-- **Tune process weight** — `modes.rigor` and its underlying knobs in `project.yaml` (see [Configuration](#configuration)). Override per-run with `--review solo` on any skill that runs a review gate.
-
-## Platform Support
-
-Primary development on **Windows 10** with Git Bash. The hooks and scripts are also tested on **macOS** — its stock bash 3.2 and BSD tools, with and without `jq` — and on **Linux**. All hooks use POSIX-compatible patterns (`grep -E`, not `grep -P`) and include fallbacks for missing tools. The `notify.sh` hook uses PowerShell for Windows toast notifications and is a no-op elsewhere — desktop notifications on macOS/Linux are not yet wired. Please file issues for any platform-specific breakage.
-
-## Community
-
-- **Discussions** — [GitHub Discussions](https://github.com/Donchitos/Claude-Code-Game-Studios/discussions) for questions, ideas, and showcasing what you've built
-- **Issues** — [Bug reports and feature requests](https://github.com/Donchitos/Claude-Code-Game-Studios/issues)
+## Architecture
+
+### Runtime
+
+- **One page, one bundle.** `tools/build-web.mjs` bundles `src/js/main.js` with esbuild as a classic IIFE script
+  (`dist/game.js`, target `chrome80`). The APK opens `file:///android_asset/www/index.html`, where module scripts and
+  `fetch` of local files are not available. So the GLB models and cinematic textures are embedded in the bundle
+  (esbuild `binary` loader), and the fonts are inlined into `dist/style.css` as data URIs.
+- **The open world's data is a second script.** `dist/world/matanui.js` (36.5 MB) is built from
+  `src/js/world/data/matanuiData.js`. It is added to the page the first time MATA NUI is entered
+  (`src/js/world/loader.js`). The build deflates the island's `.bin` files and the kits' GLBs; the game inflates them.
+- **Android.** `MainActivity.java` opens a hardware-accelerated, immersive, fullscreen WebView with JavaScript on and
+  loads the page. The manifest requires OpenGL ES 2.0 (the WebView itself must provide WebGL 2, which three.js 0.170
+  requires). The renderer caps the pixel ratio at 1.5 (`src/js/main.js`).
+
+### Game modes
+
+| Mode | Where | Code |
+|---|---|---|
+| Horde (main menu: INIZIO) | GLATORIAN ARENA (default), DESERT RUINS, SUNSET TERRACES | `main.js` (waves, score, HUD), `combat.js` (wave composition), `locations.js`, the arena modules |
+| VS MODE: PLAYER VS CPU, CPU VS CPU | GLATORIAN ARENA | `vsMode.js`, `vsRules.js`, `vsCombat.js`, `vsAI.js`, `vsTactician.js`, `vsIntro.js`, `vsCamera.js` |
+| MATA NUI, the open world | the island | `world/matanui.js` and `world/*`, `traversal/*` |
+
+Horde waves are Bohrok of six kinds (Lehvak, Tahnok, Gahlok, Pahrak, Nuhvok, Kohrak), with Tonua every third wave
+and Sidorak alone every fifth (`CONFIG.waves`). Super Tahu is a CPU-only counter-fighter in VS MODE.
+
+### Characters and animation
+
+- Fighters are skinned GLBs with their clips (`assets/models/*.glb`), played by three.js mixers through the shared
+  `clipFighter.js` (states, cooldowns, hit reactions, knockdown, ragdoll in `ragdoll.js`). Poses and idles are partly
+  baked or edited in code (`clipPose.js`, `pose.js`, `toakuAnimator.js`), arms use IK (`armIk.js`, `ik.js`).
+- Bohrok and Sidorak have their own rigs and animation code (`bohrokRig.js`, `bohrokAnims.js`, `sidorakRig.js`,
+  `sidorakAnims.js`, `sidorakMocap.js`).
+- The traversal clips (climb, hang, shimmy, vault, swim, fall, land) are Mixamo captures retargeted per fighter
+  (`tools/traversal/`) into `assets/models/traversal/<fighter>.glb`, which hold bone tracks only.
+- The ultimates (`src/js/ultimate/`) run as timelines with a camera director and their own effects.
+
+### MATA NUI
+
+- **Terrain.** A height field generated offline by the Python pipeline in `tools/matanui/` (coast, terrain,
+  surface, textures, scatter, travel, chart, structures, export). At runtime: `world/heightfield.js`,
+  `world/terrainTiles.js` (tiles by distance) and `world/terrainMaterial.js`, the terrain shader (anti-tiling,
+  region rock on steep ground, strata, landscape-scale variation, far fade).
+- **Shaders and materials.** three.js materials extended with `onBeforeCompile`, plus a few custom shader materials:
+  terrain (`world/terrainMaterial.js`), props and foliage (`world/props.js`), villages (`world/structures.js`), water
+  and falls (`world/water.js`, `world/spray.js`), sky and fog (`world/atmosphere.js`), night grade
+  (`world/nightGrade.js`), and the combat effects (`fx.js`, `fireFx.js`, `rageAura.js`, `energyArms.js`,
+  `weapons.js`, `ultimate/*Fx.js`, `ultimate/planetScene.js`).
+- **Props.** Instanced kit models in distance rings with levels of detail and impostors (`world/props.js`,
+  `world/propsData.js`); villages are drawn whole at three distances (`world/structures.js`).
+- **Ground cover.** Grass tufts and ferns are not props: `world/groundCover.js` lays them round the camera at run
+  time, 24 m patch by patch, from masks the pipeline bakes (`assets/world/matanui/cover.bin`: grass, how dry, ferns)
+  and the cover kit (`assets/world/kits/cover.*`, made by `tools/envassets/cover_kit.py`). Placement is a pure
+  function of the place (`world/groundCoverData.js`); wind and distance fades are in the vertex shader. The same
+  module holds the island's adaptive quality (`adaptQuality`, `CONFIG.matanui.quality`).
+- **Scanned rocks have roots.** `tools/envassets/scan_rocks.py` bends each open scan's rim into the ground and marks
+  every vertex of a model's finest level (`_ROOT`: scan, bend, closure). `tools/matanui/rootcheck.mjs` measures how
+  much of the roots shows on the island as placed.
+- **Collision.** `world/ground.js`: the height field, rocks, logs and stumps as standable height grids of their
+  drawn tops ("mounds"), village decks and solids, railed edges, water and lava. The developer collision view is
+  `world/collisionView.js` (F4).
+- **Traversal.** `src/js/traversal/`: sprint, jump, fall, slope sliding, climbing any natural ground or rock steeper
+  than 45 degrees with at least 1 m of rise, vaulting by the fighter's own height, ladders, swimming and diving, lava
+  damage. Full description: `docs/TRAVERSAL_SYSTEM.md`; the island's surveyed climbs and vaults:
+  `design/mata-nui/env-overhaul/ROUTES.md`.
+- **Day and night**: `world/daynight.js`. **World map** with live tracking: `world/worldMap.js`, `world/mapView.js`.
+
+### Audio
+
+There are no audio files. Every sound is synthesized at runtime with WebAudio (`src/js/audio.js`): an `sfx` bus for
+combat and a `cine` bus for the cinematic ultimates.
+
+### Configuration
+
+Gameplay and look values live in `src/js/config.js` (`CONFIG`). The roster is `src/js/characters.js`, the location
+list `src/js/locations.js`. The island's data is generated, not hand-edited: change the pipeline in `tools/matanui/`
+and re-export.
 
 ---
 
-## Supporting This Project
+## Building the APK
 
-Claude Code Game Studios is free and open source. If it saves you time or helps you ship your game, consider supporting continued development:
+The APK is built without Gradle and without the Android SDK manager, using Ubuntu's packaged Android tools.
+`tools/build-apk.sh` is the whole procedure.
 
-<p>
-  <a href="https://www.buymeacoffee.com/donchitos3"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee"></a>
-  &nbsp;
-  <a href="https://github.com/sponsors/Donchitos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors"></a>
-</p>
+### 1. Toolchain
 
-- **[Buy Me a Coffee](https://www.buymeacoffee.com/donchitos3)** — one-time support
-- **[GitHub Sponsors](https://github.com/sponsors/Donchitos)** — recurring support through GitHub
+The reference APK was built and then rebuilt from a clean clone with exactly this:
 
-Sponsorships help fund time spent maintaining skills, adding new agents, keeping up with Claude Code and engine API changes, and responding to community issues.
+| Tool | Version used |
+|---|---|
+| OS | Ubuntu 24.04.5 LTS, x86_64 |
+| Node.js / npm | 22.23.5 / 10.9.9 |
+| JDK | OpenJDK 21.0.13 (`javac --release 8` is used) |
+| `aapt` | 1:14~beta1-2build3 (Ubuntu package) |
+| `dalvik-exchange` (dx) | 10.0.0+r36-4 |
+| `zipalign` | 1:10.0.0+r36-1ubuntu2 |
+| `apksigner` | 31.0.2-1ubuntu1 |
+| Android platform jar | android-33 `android.jar`, 27,192,203 bytes, sha256 `4fade8d5e04130bd8ccd74d5fec6c86b01ad75c3ee877ccc5d660255c4c78646`, downloaded by the script from `https://raw.githubusercontent.com/Sable/android-platforms/master/android-33/android.jar` into `tools/.cache/` |
+
+```bash
+sudo apt-get update
+sudo apt-get install -y openjdk-21-jdk-headless aapt dalvik-exchange zipalign apksigner curl git python3
+# Node.js 22 (any installer; for example NodeSource or nvm)
+node -v   # v22.x
+```
+
+### 2. Get the code and the JavaScript dependencies
+
+```bash
+git clone https://github.com/OBAMIUMGAMES/Obamium-and-Maddoc.git
+cd Obamium-and-Maddoc
+git checkout claude/toaku-tonua-fighting-game-s7pf2z   # or the commit you were given
+npm ci                                                  # exact versions from package-lock.json (36 packages)
+npm test                                                # 840 tests, all must pass
+```
+
+### 3. Build
+
+```bash
+npm run build:apk          # = bash tools/build-apk.sh
+```
+
+What it does:
+
+1. Downloads `tools/.cache/android-33.jar` once (see the table above).
+2. Builds the web game into `dist/` (`npm run build:web`): `dist/index.html`, `dist/game.js`, `dist/style.css`,
+   `dist/ui/`, `dist/world/matanui.js`.
+3. Copies `dist/` to `build/android/assets/www/` and packages the manifest, resources and assets with `aapt`.
+4. Compiles `MainActivity.java` with `javac --release 8` and dexes it with `dalvik-exchange` (min SDK 24).
+5. Aligns with `zipalign -p 4` and signs with `apksigner` using the debug keystore `tools/.cache/debug.keystore`. It
+   creates that keystore on the first build if it is missing (alias `androiddebugkey`, password `android`).
+
+The output is `builds/toaku-desert-brawl.apk` plus `builds/toaku-desert-brawl.apk.idsig`. On the machine that built
+the reference, the build takes about 11 s after `npm ci`.
+
+> `builds/toaku-desert-brawl.apk` is tracked: the build overwrites the committed reference. If you only wanted to
+> check the build, restore it with `git restore builds/`.
+
+### 4. Check the result against the reference
+
+A clean clone of this repository rebuilds the reference APK exactly, except for the signature: the same 34 entries
+in the same order, identical in name, size and CRC, apart from `META-INF/ANDROIDD.RSA` (the signature block, which
+depends on the keystore). To check your build:
+
+```bash
+git cat-file blob HEAD:builds/toaku-desert-brawl.apk > /tmp/reference.apk
+python3 - /tmp/reference.apk builds/toaku-desert-brawl.apk <<'EOF'
+import sys, zipfile
+a, b = (zipfile.ZipFile(p) for p in sys.argv[1:3])
+ea = {i.filename: (i.file_size, i.CRC) for i in a.infolist()}
+eb = {i.filename: (i.file_size, i.CRC) for i in b.infolist()}
+print('entries that differ:', sorted(n for n in ea.keys() | eb.keys() if ea.get(n) != eb.get(n)))
+EOF
+# expected: entries that differ: ['META-INF/ANDROIDD.RSA']
+apksigner verify --print-certs builds/toaku-desert-brawl.apk
+```
+
+### Signing: read this before installing on a phone
+
+- The signing key is **not** in this repository and must never be committed (`tools/.cache/` is git-ignored).
+- The reference APK is signed with the original debug key: certificate `CN=Toaku Debug, O=Obamium Games, C=US`,
+  SHA-256 `cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996`.
+- A build on a new machine creates a **new** debug key. Android will not install an APK signed with a different key
+  over the installed app. Either uninstall the app first (this deletes its local data), or put the original keystore
+  at `tools/.cache/debug.keystore` before building: the script uses an existing keystore as it is.
+- A Play Store release would need a proper release key and a signing configuration of its own; none exists yet.
 
 ---
 
-*Built for Claude Code. Maintained and extended — contributions welcome via [GitHub Discussions](https://github.com/Donchitos/Claude-Code-Game-Studios/discussions).*
+## Developing in a browser
 
-## License
+```bash
+npm run build:web          # dist/
+```
 
-MIT License. See [LICENSE](LICENSE) for details.
+Open `dist/index.html` in a desktop Chromium-based browser; it runs from `file://` as it does in the APK. To build
+somewhere else, set `OUT`: `OUT=dist-check node tools/build-web.mjs`.
+
+Keyboard (the phone uses on-screen controls): WASD move, J punch, K kick, G grab, Space jump, Shift dodge, L special,
+O ENERGY OVERFLOW, U SUPER GALAXY MACHINEGUN IMPACT, T lock-on, Z / X switch target, F pick up the sword, Q / R
+camera, Enter confirm, Esc back or pause. On the main menu, V opens VS MODE and M opens MATA NUI. `GAME.md` lists
+every control.
+
+Developer keys: F3 performance overlay (also pause → PERF), F4 collision view, F6 traversal debug view. On the
+island, F7 steps the clock (Shift+F7 back), F8 stops it, F9 changes its speed.
+
+---
+
+## Tests and in-game checks
+
+- `npm test`: the unit tests in `tests/unit/**`. No browser needed.
+- In-game checks run the built game in headless Chromium through Playwright, which is not in `package.json`.
+  Install it once with `npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium`.
+  - `node tests/integration/traversal/locations.spec.cjs --dist=dist --fighter=toaku --only=network`: the island's
+    surveyed climbs and vaults, played in the game (23 checks per fighter; all pass for all three on 0.27.0).
+  - `node tests/integration/traversal/other-modes.spec.cjs --dist=dist`: Horde and VS MODE are untouched by the
+    island's traversal. `node tests/integration/world/popin.spec.cjs --dist=dist`: no props popping in.
+  - `node tests/integration/world/collision.spec.mjs`: no invisible walls round anything built on the island
+    (no browser needed).
+  - `tools/matanui/*.cjs`: screenshot tours, performance scenes (`perfscenes.cjs`: triangles, draw calls and
+    programs at fixed cameras), smoke and combat checks.
+- QA evidence (screenshots, logs) goes in `production/qa/evidence/`.
+
+---
+
+## Asset and world pipelines (optional)
+
+Everything these produce is committed, so the APK builds without them. Use them to change models, clips or the island.
+
+| Pipeline | Tools | Needs |
+|---|---|---|
+| Fighters, enemies, boss, weapon, arena, planet, icons | `tools/build-character.mjs`, `build-bohrok.mjs`, `build-sidorak.mjs`, `build-weapon.mjs`, `retarget-clip.mjs`, `build-arena.mjs`, `build-planet.mjs`, `build-icons.mjs` | Node (devDependencies: gltf-transform, draco3dgltf, meshoptimizer, sharp); the source models in `assets/source/` |
+| Greatsword moveset | `tools/greatsword/` | Blender 4.0.2, Node; the Great Sword Pack (not included, see below) |
+| Traversal clips | `tools/traversal/` (`convert.py` in Blender, `map-bones.mjs`, `bake.mjs`) | Blender 4.0, Node; `assets/source/traversal/animations.zip` (not included; see `assets/source/traversal/README.md`) |
+| Energy arms | `tools/energyarms/bake.mjs` | Node |
+| MATA NUI GPU texture pack | `node tools/matanui/10_compress.mjs` (`--only=ground` for one texture) re-makes `assets/world/matanui/gpu/` (ASTC 6x6 in KTX 2.0, with `gpu.json`) from the island's pictures. Re-run it whenever `ground.webp`, `foliage.webp`, `cover.webp` or the bark/rock detail JPEGs change: `tests/unit/world/gpu-textures.test.mjs` fails on a stale pack | Node; `astcenc` 4.7 (`sudo apt-get install -y astcenc`); about 4 minutes on 4 cores |
+| MATA NUI island | `tools/matanui/`: the numbered Python steps (`01_terrain.py`, `02_surface.py`, `09_structures.py`, `06_scatter.py`, `08_chart.py`, `04_check.py`, `03_export.py`, ...) write `assets/world/matanui/`; the kits are built by `tools/matanui/kits/`; the climbs and vaults are surveyed by `node tools/matanui/traversecheck.mjs --write` | Python 3.13 with numpy 2.5, scipy 1.18, Pillow 12. The order: `design/mata-nui/MATA_NUI_DEVELOPMENT_REPORT.md` ("How to rebuild the island") and `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md` ("How to regenerate"); `10_routes.mjs` and `routecheck.mjs`, named there, were removed in 0.27.0 (`design/mata-nui/env-overhaul/ROUTES.md`) |
+| Scanned rocks, flora, environment textures | `tools/envassets/` (`fetch.py` downloads the CC0 sources listed in `catalog.json`; `flora_kit.py`; `scan_rocks.py` and `flora_sprites.py` run in Blender) | Blender 4.0.2, Python; network access to polyhaven.com, ambientcg.com, opengameart.org |
+
+## Not in the repository, on purpose
+
+| What | Why | How to get it |
+|---|---|---|
+| `node_modules/` | dependencies | `npm ci` |
+| `dist/`, `dist-*/`, `build/` | build output | `npm run build:web`, `npm run build:apk` |
+| `tools/.cache/` | the downloaded platform jar and the **debug keystore** | the build downloads the jar and creates a keystore |
+| `tools/envassets/cache/`, `tools/envassets/work/` | downloaded CC0 sources (about 0.8 GB) and intermediates | `tools/envassets/fetch.py`; the sources are listed in `tools/envassets/manifest.json` |
+| `tools/matanui/out/` | the island pipeline's intermediates | re-run the pipeline |
+| `assets/source/traversal/animations.zip`, the Great Sword Pack | third-party Mixamo animation packs | supplied by the owner; described in `assets/source/traversal/README.md` (with its checksum) and `design/greatsword-moveset.md` |
+
+## Versioning and releases
+
+A release changes the version in three places: `package.json` (`version`), `android/AndroidManifest.xml`
+(`android:versionName`, and `android:versionCode`, which must increase), and a new entry at the top of `GAME.md`.
+`builds/` is git-ignored; the reference APK is added with `git add -f builds/toaku-desert-brawl.apk
+builds/toaku-desert-brawl.apk.idsig`.
+
+## Documentation
+
+- `GAME.md`: features, controls, version history.
+- `design/game-brief.md`, `design/vs-mode.md`, `design/ultimates.md`, `design/super-galaxy-mgi.md`,
+  `design/weapons.md`, `design/greatsword-moveset.md`, `design/selection-cinematics.md`, `design/bohrok-import.md`.
+- `design/mata-nui/`: `MATA_NUI_WORLD_BIBLE.md`, `MATA_NUI_DEVELOPMENT_REPORT.md`, `MATA_NUI_POST_ALPHA_FIXES.md`,
+  `MATA_NUI_ENVIRONMENT_OVERHAUL.md`, `MATA_NUI_CORRECTIVE_PASS.md` (the 0.27.0 report, with its known limitations),
+  `MATA_NUI_TERRAIN_OVERHAUL.md` (the 0.28 report: terrain, rock placement, ground textures, detail distances),
+  `MATA_NUI_GEOLOGY_OVERHAUL.md` (the 0.29.0 report: rocks with roots, the listed ground textures, anti-tiling
+  measured, grass and ferns, the rendering budget and the adaptive quality),
+  `MATA_NUI_REMAINING_WORK.md`, `MATA_NUI_EXTERNAL_ASSETS.md`, `env-overhaul/ROUTES.md`.
+- `docs/TRAVERSAL_SYSTEM.md`.
+
+## Credits and licences
+
+- BIONICLE and its names are trademarks of the LEGO Group.
+- `LICENSE` (MIT) is the licence of the *Claude Code Game Studios* framework files; no licence file covers the game.
+- three.js (MIT). Fonts Oxanium and Rajdhani (SIL OFL; the licences are in `assets/fonts/`).
+- Environment sources: CC0 1.0 from Poly Haven, ambientCG and OpenGameArt, listed in `tools/envassets/manifest.json`.
+- Animations: Mixamo. Character, enemy and arena models: generated with Meshy (sources in `assets/source/`).

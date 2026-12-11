@@ -1,0 +1,35 @@
+== toaku at beach: starts [936,0.2,-135], the island's clock held at 14.8 h
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":10,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":15.3,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":180,"knocked":1.1,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4563 -> 4478; sun 2.318 -> 2.312; he ends at [926.8,0.65,-109.8], standing on the ground
+== tahu at beach: starts [936,0.2,-135], the island's clock held at 14.8 h
+   punch              {"states":"punch>idle","enemiesLost":11,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":0,"knocked":0.4,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":28,"knocked":7.8,"rose":0,"ok":true}
+   grab               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   jump               {"states":"dodge>idle","enemiesLost":0,"knocked":3.8,"rose":0,"ok":true}
+   dodge              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate (special) {"cinematic":true,"seconds":70,"samples":1050,"inItsOwnScene":937,"cameraIn":{},"enemiesLost":180,"modeAfter":"over","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: mode "playing" -> "over"; sceneObjects 208 -> 215; fogFar 4563 -> 4534; sun 2.318 -> 2.316; he ends at [936,0.19,-128.9], standing on the ground
+   his ultimate ended the session (the victory screen): the island is entered afresh by the next run
+== dreadnought at beach: starts [936,0.2,-135], the island's clock held at 14.8 h
+   punch              {"states":"punch>idle","enemiesLost":60,"knocked":0.7,"rose":0,"ok":true}
+   punch x3           {"states":"punch","enemiesLost":108,"knocked":0.7,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":135,"knocked":11.3,"rose":0,"ok":true}
+   grab               {"states":"grab","enemiesLost":60,"knocked":2.1,"rose":0,"ok":true}
+   jump               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0.07,"ok":true}
+   special            {"states":"scream>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4563 -> 4581; sun 2.318 -> 2.32; he ends at [923.8,0.2,-133.6], standing on the ground
+no problems
+exit 0

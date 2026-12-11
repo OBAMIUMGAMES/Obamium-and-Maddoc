@@ -1,0 +1,1335 @@
+{
+ "size": 2048,
+ "sprites": {
+  "calathea_leaf0": {
+   "rect": [
+    0.598145,
+    0.791016,
+    0.644531,
+    0.841797
+   ],
+   "source": "polyhaven:calathea_orbifolia_01",
+   "kind": "leaf"
+  },
+  "calathea_side0": {
+   "rect": [
+    0.003906,
+    0.791016,
+    0.087891,
+    0.852539
+   ],
+   "source": "polyhaven:calathea_orbifolia_01",
+   "kind": "leaf"
+  },
+  "calathea_top": {
+   "rect": [
+    0.125977,
+    0.373535,
+    0.246094,
+    0.476562
+   ],
+   "source": "polyhaven:calathea_orbifolia_01",
+   "kind": "leaf"
+  },
+  "con_tip": {
+   "rect": [
+    0.427734,
+    0.373535,
+    0.474609,
+    0.476074
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "con_tip_snow": {
+   "rect": [
+    0.478516,
+    0.373535,
+    0.525391,
+    0.476074
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb0_side": {
+   "rect": [
+    0.358398,
+    0.856445,
+    0.456055,
+    0.900391
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb0_snow_side": {
+   "rect": [
+    0.459961,
+    0.856445,
+    0.557617,
+    0.900391
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb0_snow_top": {
+   "rect": [
+    0.430664,
+    0.481445,
+    0.515137,
+    0.561523
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb0_top": {
+   "rect": [
+    0.519043,
+    0.481445,
+    0.603516,
+    0.561523
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb1_side": {
+   "rect": [
+    0.81543,
+    0.791016,
+    0.919922,
+    0.836426
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb1_snow_side": {
+   "rect": [
+    0.003906,
+    0.856445,
+    0.108398,
+    0.901855
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb1_snow_top": {
+   "rect": [
+    0.25,
+    0.373535,
+    0.334961,
+    0.476074
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb1_top": {
+   "rect": [
+    0.338867,
+    0.373535,
+    0.423828,
+    0.476074
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb2_side": {
+   "rect": [
+    0.112305,
+    0.856445,
+    0.231445,
+    0.900879
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb2_snow_side": {
+   "rect": [
+    0.235352,
+    0.856445,
+    0.354492,
+    0.900879
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb2_snow_top": {
+   "rect": [
+    0.70459,
+    0.255859,
+    0.789062,
+    0.363281
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "conb2_top": {
+   "rect": [
+    0.792969,
+    0.255859,
+    0.877441,
+    0.363281
+   ],
+   "source": "polyhaven:fir_sapling_medium",
+   "kind": "cluster"
+  },
+  "fern_leaf0": {
+   "rect": [
+    0.241211,
+    0.132812,
+    0.271484,
+    0.251465
+   ],
+   "source": "polyhaven:fern_02",
+   "kind": "leaf"
+  },
+  "fern_leaf1": {
+   "rect": [
+    0.930664,
+    0.724609,
+    0.972168,
+    0.786621
+   ],
+   "source": "polyhaven:fern_02",
+   "kind": "leaf"
+  },
+  "fern_side0": {
+   "rect": [
+    0.345703,
+    0.791016,
+    0.463379,
+    0.846191
+   ],
+   "source": "polyhaven:fern_02",
+   "kind": "leaf"
+  },
+  "fern_top": {
+   "rect": [
+    0.003906,
+    0.373535,
+    0.12207,
+    0.477539
+   ],
+   "source": "polyhaven:fern_02",
+   "kind": "leaf"
+  },
+  "imp_fir_a_0": {
+   "rect": [
+    0.701172,
+    0.481445,
+    0.732422,
+    0.55957
+   ],
+   "source": "rendered:fir_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_fir_a_1": {
+   "rect": [
+    0.736328,
+    0.481445,
+    0.767578,
+    0.55957
+   ],
+   "source": "rendered:fir_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_fir_b_0": {
+   "rect": [
+    0.771484,
+    0.481445,
+    0.802734,
+    0.55957
+   ],
+   "source": "rendered:fir_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_fir_b_1": {
+   "rect": [
+    0.806641,
+    0.481445,
+    0.837891,
+    0.55957
+   ],
+   "source": "rendered:fir_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_a_0": {
+   "rect": [
+    0.074219,
+    0.576172,
+    0.136719,
+    0.638672
+   ],
+   "source": "rendered:giant_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_a_1": {
+   "rect": [
+    0.140625,
+    0.576172,
+    0.203125,
+    0.638672
+   ],
+   "source": "rendered:giant_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_a_2": {
+   "rect": [
+    0.207031,
+    0.576172,
+    0.269531,
+    0.638672
+   ],
+   "source": "rendered:giant_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_b_0": {
+   "rect": [
+    0.273438,
+    0.576172,
+    0.335938,
+    0.638672
+   ],
+   "source": "rendered:giant_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_b_1": {
+   "rect": [
+    0.339844,
+    0.576172,
+    0.402344,
+    0.638672
+   ],
+   "source": "rendered:giant_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_b_2": {
+   "rect": [
+    0.40625,
+    0.576172,
+    0.46875,
+    0.638672
+   ],
+   "source": "rendered:giant_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_c_0": {
+   "rect": [
+    0.472656,
+    0.576172,
+    0.535156,
+    0.638672
+   ],
+   "source": "rendered:giant_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_c_1": {
+   "rect": [
+    0.539062,
+    0.576172,
+    0.601562,
+    0.638672
+   ],
+   "source": "rendered:giant_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_c_2": {
+   "rect": [
+    0.605469,
+    0.576172,
+    0.667969,
+    0.638672
+   ],
+   "source": "rendered:giant_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_d_0": {
+   "rect": [
+    0.671875,
+    0.576172,
+    0.734375,
+    0.638672
+   ],
+   "source": "rendered:giant_d__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_d_1": {
+   "rect": [
+    0.738281,
+    0.576172,
+    0.800781,
+    0.638672
+   ],
+   "source": "rendered:giant_d__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_d_2": {
+   "rect": [
+    0.804688,
+    0.576172,
+    0.867188,
+    0.638672
+   ],
+   "source": "rendered:giant_d__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_e_0": {
+   "rect": [
+    0.871094,
+    0.576172,
+    0.933594,
+    0.638672
+   ],
+   "source": "rendered:giant_e__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_e_1": {
+   "rect": [
+    0.003906,
+    0.658203,
+    0.066406,
+    0.720703
+   ],
+   "source": "rendered:giant_e__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_e_2": {
+   "rect": [
+    0.070312,
+    0.658203,
+    0.132812,
+    0.720703
+   ],
+   "source": "rendered:giant_e__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_f_0": {
+   "rect": [
+    0.136719,
+    0.658203,
+    0.199219,
+    0.720703
+   ],
+   "source": "rendered:giant_f__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_f_1": {
+   "rect": [
+    0.203125,
+    0.658203,
+    0.265625,
+    0.720703
+   ],
+   "source": "rendered:giant_f__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_f_2": {
+   "rect": [
+    0.269531,
+    0.658203,
+    0.332031,
+    0.720703
+   ],
+   "source": "rendered:giant_f__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_a_0": {
+   "rect": [
+    0.335938,
+    0.658203,
+    0.398438,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_a_1": {
+   "rect": [
+    0.402344,
+    0.658203,
+    0.464844,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_b_0": {
+   "rect": [
+    0.46875,
+    0.658203,
+    0.53125,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_b_1": {
+   "rect": [
+    0.535156,
+    0.658203,
+    0.597656,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_c_0": {
+   "rect": [
+    0.601562,
+    0.658203,
+    0.664062,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_isle_tree_c_1": {
+   "rect": [
+    0.667969,
+    0.658203,
+    0.730469,
+    0.720703
+   ],
+   "source": "rendered:isle_tree_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_palm_a_0": {
+   "rect": [
+    0.855957,
+    0.658203,
+    0.902832,
+    0.720703
+   ],
+   "source": "rendered:palm_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_palm_a_1": {
+   "rect": [
+    0.906738,
+    0.658203,
+    0.953613,
+    0.720703
+   ],
+   "source": "rendered:palm_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_palm_b_0": {
+   "rect": [
+    0.003906,
+    0.724609,
+    0.050781,
+    0.787109
+   ],
+   "source": "rendered:palm_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_palm_b_1": {
+   "rect": [
+    0.054688,
+    0.724609,
+    0.101562,
+    0.787109
+   ],
+   "source": "rendered:palm_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_quiver_a_0": {
+   "rect": [
+    0.105469,
+    0.724609,
+    0.152344,
+    0.787109
+   ],
+   "source": "rendered:quiver_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_quiver_a_1": {
+   "rect": [
+    0.15625,
+    0.724609,
+    0.203125,
+    0.787109
+   ],
+   "source": "rendered:quiver_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_quiver_b_0": {
+   "rect": [
+    0.207031,
+    0.724609,
+    0.253906,
+    0.787109
+   ],
+   "source": "rendered:quiver_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_quiver_b_1": {
+   "rect": [
+    0.257812,
+    0.724609,
+    0.304688,
+    0.787109
+   ],
+   "source": "rendered:quiver_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_a_0": {
+   "rect": [
+    0.308594,
+    0.724609,
+    0.355469,
+    0.787109
+   ],
+   "source": "rendered:rain_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_a_1": {
+   "rect": [
+    0.359375,
+    0.724609,
+    0.40625,
+    0.787109
+   ],
+   "source": "rendered:rain_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_b_0": {
+   "rect": [
+    0.410156,
+    0.724609,
+    0.457031,
+    0.787109
+   ],
+   "source": "rendered:rain_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_b_1": {
+   "rect": [
+    0.460938,
+    0.724609,
+    0.507812,
+    0.787109
+   ],
+   "source": "rendered:rain_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_c_0": {
+   "rect": [
+    0.511719,
+    0.724609,
+    0.558594,
+    0.787109
+   ],
+   "source": "rendered:rain_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_rain_c_1": {
+   "rect": [
+    0.5625,
+    0.724609,
+    0.609375,
+    0.787109
+   ],
+   "source": "rendered:rain_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_a_0": {
+   "rect": [
+    0.561523,
+    0.856445,
+    0.608398,
+    0.887695
+   ],
+   "source": "rendered:shrub_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_a_1": {
+   "rect": [
+    0.612305,
+    0.856445,
+    0.65918,
+    0.887695
+   ],
+   "source": "rendered:shrub_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_b_0": {
+   "rect": [
+    0.663086,
+    0.856445,
+    0.709961,
+    0.887695
+   ],
+   "source": "rendered:shrub_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_b_1": {
+   "rect": [
+    0.713867,
+    0.856445,
+    0.760742,
+    0.887695
+   ],
+   "source": "rendered:shrub_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_c_0": {
+   "rect": [
+    0.764648,
+    0.856445,
+    0.811523,
+    0.887695
+   ],
+   "source": "rendered:shrub_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_shrub_c_1": {
+   "rect": [
+    0.81543,
+    0.856445,
+    0.862305,
+    0.887695
+   ],
+   "source": "rendered:shrub_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_a_0": {
+   "rect": [
+    0.841797,
+    0.481445,
+    0.873047,
+    0.55957
+   ],
+   "source": "rendered:spruce_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_a_1": {
+   "rect": [
+    0.876953,
+    0.481445,
+    0.908203,
+    0.55957
+   ],
+   "source": "rendered:spruce_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_b_0": {
+   "rect": [
+    0.912109,
+    0.481445,
+    0.943359,
+    0.55957
+   ],
+   "source": "rendered:spruce_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_b_1": {
+   "rect": [
+    0.947266,
+    0.481445,
+    0.978516,
+    0.55957
+   ],
+   "source": "rendered:spruce_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_c_0": {
+   "rect": [
+    0.003906,
+    0.576172,
+    0.035156,
+    0.654297
+   ],
+   "source": "rendered:spruce_c__lod0",
+   "kind": "impostor"
+  },
+  "imp_spruce_c_1": {
+   "rect": [
+    0.039062,
+    0.576172,
+    0.070312,
+    0.654297
+   ],
+   "source": "rendered:spruce_c__lod0",
+   "kind": "impostor"
+  },
+  "isle1_s0": {
+   "rect": [
+    0.73584,
+    0.132812,
+    0.858887,
+    0.248535
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle1_s1": {
+   "rect": [
+    0.120117,
+    0.255859,
+    0.236328,
+    0.368652
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle1_s2": {
+   "rect": [
+    0.395508,
+    0.132812,
+    0.50293,
+    0.25
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle1_s3": {
+   "rect": [
+    0.275391,
+    0.132812,
+    0.391602,
+    0.25
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle1_t0": {
+   "rect": [
+    0.660645,
+    0.003906,
+    0.780273,
+    0.124512
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle1_t1": {
+   "rect": [
+    0.240234,
+    0.255859,
+    0.352539,
+    0.365723
+   ],
+   "source": "polyhaven:island_tree_01",
+   "kind": "cluster"
+  },
+  "isle2_s0": {
+   "rect": [
+    0.356445,
+    0.255859,
+    0.452637,
+    0.365723
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle2_s1": {
+   "rect": [
+    0.506836,
+    0.132812,
+    0.615234,
+    0.249512
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle2_s2": {
+   "rect": [
+    0.862793,
+    0.132812,
+    0.983398,
+    0.248535
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle2_s3": {
+   "rect": [
+    0.619141,
+    0.132812,
+    0.731934,
+    0.249023
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle2_t0": {
+   "rect": [
+    0.881348,
+    0.255859,
+    0.992188,
+    0.36084
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle2_t1": {
+   "rect": [
+    0.003906,
+    0.255859,
+    0.116211,
+    0.369629
+   ],
+   "source": "polyhaven:island_tree_02",
+   "kind": "cluster"
+  },
+  "isle3_s0": {
+   "rect": [
+    0.456543,
+    0.255859,
+    0.578125,
+    0.365234
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "isle3_s1": {
+   "rect": [
+    0.78418,
+    0.003906,
+    0.902832,
+    0.123047
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "isle3_s2": {
+   "rect": [
+    0.449707,
+    0.003906,
+    0.559082,
+    0.125
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "isle3_s3": {
+   "rect": [
+    0.582031,
+    0.255859,
+    0.700684,
+    0.363281
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "isle3_t0": {
+   "rect": [
+    0.003906,
+    0.132812,
+    0.122559,
+    0.251953
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "isle3_t1": {
+   "rect": [
+    0.126465,
+    0.132812,
+    0.237305,
+    0.251465
+   ],
+   "source": "polyhaven:island_tree_03",
+   "kind": "cluster"
+  },
+  "moss_patch": {
+   "rect": [
+    0.32959,
+    0.003906,
+    0.445801,
+    0.125
+   ],
+   "source": "polyhaven:moss_01",
+   "kind": "cluster"
+  },
+  "oga_banana31": {
+   "rect": [
+    0.607422,
+    0.481445,
+    0.650391,
+    0.55957
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_31.png",
+   "kind": "leaf"
+  },
+  "oga_cluster13": {
+   "rect": [
+    0.329102,
+    0.481445,
+    0.360352,
+    0.571777
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_13.png",
+   "kind": "vine"
+  },
+  "oga_cluster20": {
+   "rect": [
+    0.70752,
+    0.724609,
+    0.749512,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_20.png",
+   "kind": "cluster"
+  },
+  "oga_cluster21": {
+   "rect": [
+    0.208984,
+    0.791016,
+    0.271484,
+    0.851074
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_21.png",
+   "kind": "cluster"
+  },
+  "oga_cluster33": {
+   "rect": [
+    0.818848,
+    0.373535,
+    0.839844,
+    0.467285
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_33.png",
+   "kind": "vine"
+  },
+  "oga_cluster44": {
+   "rect": [
+    0.887695,
+    0.724609,
+    0.926758,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_44.png",
+   "kind": "cluster"
+  },
+  "oga_cluster46": {
+   "rect": [
+    0.275391,
+    0.791016,
+    0.306641,
+    0.847656
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_46.png",
+   "kind": "cluster"
+  },
+  "oga_cluster47": {
+   "rect": [
+    0.310547,
+    0.791016,
+    0.341797,
+    0.847168
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_47.png",
+   "kind": "cluster"
+  },
+  "oga_cluster48": {
+   "rect": [
+    0.79541,
+    0.658203,
+    0.852051,
+    0.720703
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_48.png",
+   "kind": "cluster"
+  },
+  "oga_conifer30": {
+   "rect": [
+    0.713867,
+    0.791016,
+    0.766113,
+    0.837891
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_30.png",
+   "kind": "cluster"
+  },
+  "oga_fanpalm05": {
+   "rect": [
+    0.734375,
+    0.658203,
+    0.791504,
+    0.720703
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_05.png",
+   "kind": "frond"
+  },
+  "oga_fern04": {
+   "rect": [
+    0.775391,
+    0.373535,
+    0.814941,
+    0.467285
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_04.png",
+   "kind": "frond"
+  },
+  "oga_fern25": {
+   "rect": [
+    0.844238,
+    0.724609,
+    0.883789,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_25.png",
+   "kind": "frond"
+  },
+  "oga_fern34": {
+   "rect": [
+    0.364258,
+    0.481445,
+    0.426758,
+    0.567383
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_34.png",
+   "kind": "frond"
+  },
+  "oga_grass29": {
+   "rect": [
+    0.091797,
+    0.791016,
+    0.154297,
+    0.852539
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_29.png",
+   "kind": "grass"
+  },
+  "oga_grass36": {
+   "rect": [
+    0.613281,
+    0.724609,
+    0.656738,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_36.png",
+   "kind": "grass"
+  },
+  "oga_grass37": {
+   "rect": [
+    0.654297,
+    0.481445,
+    0.697266,
+    0.55957
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_37.png",
+   "kind": "grass"
+  },
+  "oga_grass51": {
+   "rect": [
+    0.648438,
+    0.791016,
+    0.709961,
+    0.837891
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_51.png",
+   "kind": "grass"
+  },
+  "oga_leaf22": {
+   "rect": [
+    0.799316,
+    0.724609,
+    0.840332,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_22.png",
+   "kind": "leaf"
+  },
+  "oga_leaf23": {
+   "rect": [
+    0.77002,
+    0.791016,
+    0.811523,
+    0.837891
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_23.png",
+   "kind": "leaf"
+  },
+  "oga_leaf42": {
+   "rect": [
+    0.908691,
+    0.856445,
+    0.939941,
+    0.886719
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_42.png",
+   "kind": "leaf"
+  },
+  "oga_leaf56": {
+   "rect": [
+    0.866211,
+    0.856445,
+    0.904785,
+    0.887695
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_56.png",
+   "kind": "leaf"
+  },
+  "oga_palm02": {
+   "rect": [
+    0.562988,
+    0.003906,
+    0.656738,
+    0.125
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_02.png",
+   "kind": "frond"
+  },
+  "oga_palm39": {
+   "rect": [
+    0.25,
+    0.003906,
+    0.325684,
+    0.128906
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_39.png",
+   "kind": "frond"
+  },
+  "oga_twig06": {
+   "rect": [
+    0.660645,
+    0.724609,
+    0.703613,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_06.png",
+   "kind": "twig"
+  },
+  "oga_twig38": {
+   "rect": [
+    0.753418,
+    0.724609,
+    0.79541,
+    0.787109
+   ],
+   "source": "opengameart:60-cc0-vegetation-textures/plant_38.png",
+   "kind": "twig"
+  },
+  "quiver1_side": {
+   "rect": [
+    0.529297,
+    0.373535,
+    0.644531,
+    0.472656
+   ],
+   "source": "polyhaven:quiver_tree_01",
+   "kind": "cluster"
+  },
+  "quiver1_top": {
+   "rect": [
+    0.130859,
+    0.003906,
+    0.246094,
+    0.128906
+   ],
+   "source": "polyhaven:quiver_tree_01",
+   "kind": "cluster"
+  },
+  "quiver2_side": {
+   "rect": [
+    0.648438,
+    0.373535,
+    0.771484,
+    0.469727
+   ],
+   "source": "polyhaven:quiver_tree_02",
+   "kind": "cluster"
+  },
+  "quiver2_top": {
+   "rect": [
+    0.003906,
+    0.003906,
+    0.126953,
+    0.128906
+   ],
+   "source": "polyhaven:quiver_tree_02",
+   "kind": "cluster"
+  },
+  "shrub1_side0": {
+   "rect": [
+    0.220703,
+    0.481445,
+    0.274414,
+    0.572266
+   ],
+   "source": "polyhaven:shrub_01",
+   "kind": "cluster"
+  },
+  "shrub1_side1": {
+   "rect": [
+    0.27832,
+    0.481445,
+    0.325195,
+    0.572266
+   ],
+   "source": "polyhaven:shrub_01",
+   "kind": "cluster"
+  },
+  "shrub1_top": {
+   "rect": [
+    0.467285,
+    0.791016,
+    0.528809,
+    0.845703
+   ],
+   "source": "polyhaven:shrub_01",
+   "kind": "cluster"
+  },
+  "shrub2_side0": {
+   "rect": [
+    0.080078,
+    0.481445,
+    0.150391,
+    0.572266
+   ],
+   "source": "polyhaven:shrub_02",
+   "kind": "cluster"
+  },
+  "shrub2_top": {
+   "rect": [
+    0.158203,
+    0.791016,
+    0.205078,
+    0.852539
+   ],
+   "source": "polyhaven:shrub_02",
+   "kind": "cluster"
+  },
+  "shrub2b_side0": {
+   "rect": [
+    0.84375,
+    0.373535,
+    0.925293,
+    0.464355
+   ],
+   "source": "polyhaven:shrub_02",
+   "kind": "cluster"
+  },
+  "shrub4_side0": {
+   "rect": [
+    0.003906,
+    0.481445,
+    0.076172,
+    0.572266
+   ],
+   "source": "polyhaven:shrub_04",
+   "kind": "cluster"
+  },
+  "shrub4_side1": {
+   "rect": [
+    0.154297,
+    0.481445,
+    0.216797,
+    0.572266
+   ],
+   "source": "polyhaven:shrub_04",
+   "kind": "cluster"
+  },
+  "shrub4_top": {
+   "rect": [
+    0.532715,
+    0.791016,
+    0.594238,
+    0.84375
+   ],
+   "source": "polyhaven:shrub_04",
+   "kind": "cluster"
+  }
+ }
+}

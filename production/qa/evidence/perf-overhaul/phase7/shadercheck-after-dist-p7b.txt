@@ -1,0 +1,14 @@
+programs after entering the island: 82
+lake_of_fire: 0 compiled by a frame
+charred_forest: 0 compiled by a frame, 8 outside a frame
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) SpriteMaterial
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) ShaderMaterial
+  apart f0 (37 ms) ShaderMaterial
+ga_beach: 0 compiled by a frame
+
+compiled by a frame after entry: 0; outside a frame (compile/compileAsync): 8

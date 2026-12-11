@@ -1,0 +1,37 @@
+MATA NUI - Onu-Koro's kit measured from its file (python3 tools/matanui/kits/check.py assets/world/kits/koro_onu.glb --strict; exit 0). Its rooms are seen from inside: their shells look inward by design.
+
+assets/world/kits/koro_onu.glb: 32 models, 34 nodes
+  model           tris by level          thin turned inward      within  drift m  below m   size at lod0 (m)
+  barricade_a     248                       0      0      0          45     0.00     1.20   12.0 x 20.2 x 11.7
+  bench_a         32                        0      0      0           8     0.00     0.30   2.5 x 0.8 x 0.6
+  cart_a          230                       0      0      0          85     0.00    -0.00   5.2 x 1.8 x 5.2
+  cavern_a        2826                      0      0      1        2188     0.00    -0.00   265.3 x 25.5 x 200.0
+  column_a        128                       0      0      0           0     0.00     0.60   8.3 x 24.1 x 8.3
+  column_b        112                       0      0      0           0     0.00     0.60   6.4 x 24.1 x 5.2
+  hut_a           300                       0      0      0          36     0.00     0.80   7.6 x 4.8 x 12.1
+  hut_b           350                       0      0      0          41     0.00     0.80   7.9 x 5.4 x 13.6
+  hut_c           300                       0      0      0          41     0.00     0.80   7.6 x 4.3 x 11.1
+  hut_great       400                       0      0      0          49     0.00     0.80   10.4 x 6.7 x 16.0
+  junction_a      20                        0      0      1          12     0.00    -0.00   9.0 x 8.6 x 9.0
+  ladder_a        110                       0      0      0          38     0.00     0.20   0.8 x 4.1 x 1.3
+  lamp_a          100                       0      0      0          15     0.00     0.80   17.0 x 5.3 x 16.6
+  lightvine_a     360                       0      0      4         156     0.00    -0.00   7.9 x 1.4 x 7.9
+  lightvine_b     216                       0      0      0          97     0.00    -0.00   6.4 x 1.4 x 6.4
+  mine_a          2236                      0      0      1        1297     0.00    30.00   55.9 x 45.0 x 56.5
+  ore_a           124                       0      0      0          38     0.00     0.20   6.4 x 1.6 x 6.4
+  pike_a          100                       0      0      0          22     0.00     0.80   8.4 x 3.8 x 8.2
+  porch_a         202 86 66                 0      0      0    77/20/12     0.90     1.60   12.6 x 11.0 x 15.9
+  portal_a        148                       0      0      0          17     0.00     1.20   12.0 x 20.2 x 11.7
+  props_a         58                        0      0      0          13     0.00    -0.00   3.9 x 3.7 x 0.4
+  rack_a          184                       0      0      0          30     0.00    -0.00   6.0 x 2.4 x 6.0
+  slab_a          10                        0      0      0           0     0.00     0.30   6.6 x 0.4 x 3.8
+  stable_a        330                       0      0      0          71     0.00    -0.00   13.8 x 3.6 x 11.9
+  stalactite_a    36                        0      0      0           0     0.00     5.40   2.1 x 6.4 x 1.8
+  stalactite_b    60                        0      0      0           0     0.00     3.80   3.4 x 4.8 x 2.7
+  stall_a         204                       0      0      0          58     0.00    -0.00   6.8 x 2.9 x 6.6
+  tunnel_a        46                        0      0      1          24     0.00    -0.00   7.5 x 7.8 x 8.0
+  tunnel_b        152                       0      0      1          69     0.00    -0.00   10.4 x 7.8 x 11.1
+  tunnel_r        146                       0      0      1          96     0.00    -0.00   7.5 x 7.8 x 8.0
+  tunnel_rl       252                       0      0      1         141     0.00    -0.00   10.4 x 7.8 x 11.1
+  winch_a         102                       0      0      0           6     0.00    -0.00   3.0 x 4.4 x 4.5
+  every model once: 10122 / 86 / 66 triangles by level

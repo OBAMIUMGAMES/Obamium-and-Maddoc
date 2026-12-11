@@ -1,0 +1,303 @@
+[
+ {
+  "name": "ko-steep",
+  "title": "Ko-Wahi steep surfaces: drawn as alpine rock (the climbing cue), climbed as they stand",
+  "pairs": [
+   {
+    "caption": "ko-ground: the snowfields' risers drawn as rock where steep, snow lying in its cracks",
+    "before": "production/qa/evidence/corrective/terrain/before/ko-ground.jpg",
+    "after": "production/qa/evidence/corrective/terrain/after/ko-ground.jpg"
+   },
+   {
+    "caption": "ko-distant: Mount Ihu's flanks - strata on steep rock, no snow smeared down the faces",
+    "before": "production/qa/evidence/corrective/terrain/before/ko-distant.jpg",
+    "after": "production/qa/evidence/corrective/terrain/after/ko-distant.jpg"
+   },
+   {
+    "caption": "Ko-Wahi's first climb: a box module of the old network (left) / ko_c01, the snowfield's own rock face (right)",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-ko_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-ko_c01-climbing.jpg"
+   }
+  ]
+ },
+ {
+  "name": "ko-trees",
+  "title": "Ko-Wahi trees: snow-laden spruces in place of the low-poly cones",
+  "pairs": [
+   {
+    "caption": "ko-conifer: the sheltered snowy ground where the cones stood thickest",
+    "before": "production/qa/evidence/corrective/flora/before/ko-conifer.jpg",
+    "after": "production/qa/evidence/corrective/flora/final/ko-conifer.jpg"
+   },
+   {
+    "caption": "ko-firs: the foothill firs, rebuilt, snow only where the ground has it",
+    "before": "production/qa/evidence/corrective/flora/before/ko-firs.jpg",
+    "after": "production/qa/evidence/corrective/flora/after/ko-firs.jpg"
+   },
+   {
+    "caption": "ko-dense-new: the thickest view of Ko-Wahi's trees",
+    "before": "production/qa/evidence/corrective/flora/before/ko-dense-new.jpg",
+    "after": "production/qa/evidence/corrective/flora/final/ko-dense-new.jpg"
+   },
+   {
+    "caption": "Ko-Koro's plaza: the village's ten trees are the island's spruces",
+    "before": "production/qa/evidence/corrective/flora/ko-koro/before/ko_koro-the-plaza.jpg",
+    "after": "production/qa/evidence/corrective/flora/ko-koro/after/ko_koro-the-plaza.jpg"
+   }
+  ]
+ },
+ {
+  "name": "le-routes",
+  "title": "Le-Wahi forest routes: clear corridors under a high canopy",
+  "pairs": [
+   {
+    "caption": "le-path: along a route - no bush, young tree or log on the line",
+    "before": "production/qa/evidence/corrective/flora/before/le-path.jpg",
+    "after": "production/qa/evidence/corrective/flora/after/le-path.jpg"
+   },
+   {
+    "caption": "le-ground: the chase camera on the forest floor",
+    "before": "production/qa/evidence/corrective/flora/before/le-ground.jpg",
+    "after": "production/qa/evidence/corrective/flora/after/le-ground.jpg"
+   },
+   {
+    "caption": "Le-Wahi's first climb: a box module (left) / le_c01, a 13 m face of the island's own basalt (right)",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-le_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-le_c01-climbing.jpg"
+   }
+  ]
+ },
+ {
+  "name": "le-canopy",
+  "title": "Le-Wahi canopy: 18-29 m trees, the lowest leaves 7 m up or more, leaves before the camera see-through",
+  "pairs": [
+   {
+    "caption": "le-forest: under the canopy",
+    "before": "production/qa/evidence/corrective/flora/before/le-forest.jpg",
+    "after": "production/qa/evidence/corrective/flora/final/le-forest.jpg"
+   },
+   {
+    "caption": "le-dense-new: the island's densest view",
+    "before": "production/qa/evidence/corrective/flora/before/le-dense-new.jpg",
+    "after": "production/qa/evidence/corrective/flora/final/le-dense-new.jpg"
+   },
+   {
+    "caption": "le-see: leaves between the camera and the fighter dithered away",
+    "before": "production/qa/evidence/corrective/flora/before/le-see.jpg",
+    "after": "production/qa/evidence/corrective/flora/after/le-see.jpg"
+   }
+  ]
+ },
+ {
+  "name": "po-cliffs",
+  "title": "Po-Wahi cliffs: closed, seated, set into their hills, cut sections standing together",
+  "pairs": [
+   {
+    "caption": "po-cliffs: the view of the most cliffs of the 0.26.4 island",
+    "before": "production/qa/evidence/corrective/rocks/before/po-cliffs.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/po-cliffs.jpg"
+   },
+   {
+    "caption": "po-cliffs-2: slabs lying with open ends (left); cliffs in the dune's ridge (right)",
+    "before": "production/qa/evidence/corrective/rocks/before/po-cliffs-2.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/po-cliffs-2.jpg"
+   },
+   {
+    "caption": "po-formation: a formation of this pass, with a rebuilt spire",
+    "before": "production/qa/evidence/corrective/rocks/before/po-formation.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/po-formation.jpg"
+   },
+   {
+    "caption": "po-ground: the canyon floor's ground",
+    "before": "production/qa/evidence/corrective/terrain/before/po-ground.jpg",
+    "after": "production/qa/evidence/corrective/terrain/after/po-ground.jpg"
+   }
+  ]
+ },
+ {
+  "name": "ta-rocks",
+  "title": "Ta-Wahi rock formations: black basalt seated in its ground, the columns lit as stone",
+  "pairs": [
+   {
+    "caption": "ta-rocks: the view of the most cliffs of Ta-Wahi",
+    "before": "production/qa/evidence/corrective/rocks/before/ta-rocks.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/ta-rocks.jpg"
+   },
+   {
+    "caption": "ta-rocks-2: the stacked vault box is gone",
+    "before": "production/qa/evidence/corrective/rocks/before/ta-rocks-2.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/ta-rocks-2.jpg"
+   },
+   {
+    "caption": "ta-formation: basalt columns and charred trees, black (inside out) before, lit after",
+    "before": "production/qa/evidence/corrective/rocks/before/ta-formation.jpg",
+    "after": "production/qa/evidence/corrective/rocks/after/ta-formation.jpg"
+   },
+   {
+    "caption": "ta-columns: the field of basalt column clusters",
+    "before": "production/qa/evidence/corrective/tubes/before/ta-columns.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ta-columns.jpg"
+   }
+  ]
+ },
+ {
+  "name": "collision",
+  "title": "Corrected rock collision (developer collision view, F4): red = solid outline at body height (0.26.4); cyan = the rock's top as ground (pass)",
+  "pairs": [
+   {
+    "caption": "a boulder (Po-Wahi)",
+    "before": "production/qa/evidence/corrective/collision/before/boulder.jpg",
+    "after": "production/qa/evidence/corrective/collision/after/boulder.jpg"
+   },
+   {
+    "caption": "a mossy rock (Ko-Wahi foothills)",
+    "before": "production/qa/evidence/corrective/collision/before/mossrock.jpg",
+    "after": "production/qa/evidence/corrective/collision/after/mossrock.jpg"
+   },
+   {
+    "caption": "a log (Le-Wahi)",
+    "before": "production/qa/evidence/corrective/collision/before/log.jpg",
+    "after": "production/qa/evidence/corrective/collision/after/log.jpg"
+   },
+   {
+    "caption": "a stump (Le-Wahi), set into a 30 deg slope: its top is at most 0.21 m over the hill, so no cyan line lies on it; the red wall is gone",
+    "before": "production/qa/evidence/corrective/collision/before/stump.jpg",
+    "after": "production/qa/evidence/corrective/collision/after/stump.jpg"
+   },
+   {
+    "caption": "a cliff (Po-Wahi)",
+    "before": "production/qa/evidence/corrective/collision/before/cliff.jpg",
+    "after": "production/qa/evidence/corrective/collision/after/cliff.jpg"
+   }
+  ]
+ },
+ {
+  "name": "vaults",
+  "title": "Organic vault obstacles: the old network's vault boxes (left) / the island's own rocks and a stump (right), Toaku going over",
+  "pairs": [
+   {
+    "caption": "ko: ko_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-ko_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-ko_v01-vaulting.jpg"
+   },
+   {
+    "caption": "po: po_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-po_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-po_v01-vaulting.jpg"
+   },
+   {
+    "caption": "ta: ta_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-ta_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-ta_v01-vaulting.jpg"
+   },
+   {
+    "caption": "le: le_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-le_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-le_v01-vaulting.jpg"
+   },
+   {
+    "caption": "ga: ga_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-ga_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-ga_v01-vaulting.jpg"
+   },
+   {
+    "caption": "onu: onu_v01 then and now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-vault-onu_v01-vaulting.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-vault-onu_v01-vaulting.jpg"
+   }
+  ]
+ },
+ {
+  "name": "climbs",
+  "title": "Organic climbable walls: the old network's box modules (left) / the island's own faces (right), Toaku climbing",
+  "pairs": [
+   {
+    "caption": "ko: route ko_r01 then, climb ko_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-ko_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-ko_c01-climbing.jpg"
+   },
+   {
+    "caption": "po: route po_r01 then, climb po_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-po_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-po_c01-climbing.jpg"
+   },
+   {
+    "caption": "ta: route ta_r01 then, climb ta_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-ta_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-ta_c01-climbing.jpg"
+   },
+   {
+    "caption": "le: route le_r01 then, climb le_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-le_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-le_c01-climbing.jpg"
+   },
+   {
+    "caption": "ga: route ga_r01 then, climb ga_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-ga_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-ga_c01-climbing.jpg"
+   },
+   {
+    "caption": "onu: route onu_r01 then, climb onu_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-onu_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-onu_c01-climbing.jpg"
+   },
+   {
+    "caption": "kini: route kini_r01 then, climb kini_c01 now",
+    "before": "production/qa/evidence/env-overhaul/routes/toaku-network-route-kini_r01-climbing.png",
+    "after": "production/qa/evidence/corrective/traversal/toaku-network-climb-kini_c01-climbing.jpg"
+   }
+  ]
+ },
+ {
+  "name": "spires",
+  "title": "Spires: floating, re-rolled, dark blocks (0.26.4) / the same stones at every level, resting, lit (pass); lod0-lod3 beside a 3.6 m post",
+  "pairs": [
+   {
+    "caption": "spire_a",
+    "before": "production/qa/evidence/corrective/rocks/kit/before/spire_a.jpg",
+    "after": "production/qa/evidence/corrective/rocks/kit/after/spire_a.jpg"
+   },
+   {
+    "caption": "spire_b",
+    "before": "production/qa/evidence/corrective/rocks/kit/before/spire_b.jpg",
+    "after": "production/qa/evidence/corrective/rocks/kit/after/spire_b.jpg"
+   }
+  ]
+ },
+ {
+  "name": "tubes",
+  "title": "Inside-out tubes: basalt columns, charred trees, logs and stumps, bamboo - drawn by the inside of their far walls (0.26.4) / from outside (pass)",
+  "pairs": [
+   {
+    "caption": "ta-columns: Ta-Wahi's basalt column clusters",
+    "before": "production/qa/evidence/corrective/tubes/before/ta-columns.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ta-columns.jpg"
+   },
+   {
+    "caption": "ta-columns detail: the same frames, upper left, cropped and doubled - open tops and far walls (0.26.4) / closed, lit prisms (pass)",
+    "before": "production/qa/evidence/corrective/tubes/before/ta-columns-detail.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ta-columns-detail.jpg"
+   },
+   {
+    "caption": "ta-dense: charred trees",
+    "before": "production/qa/evidence/corrective/tubes/before/ta-dense.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ta-dense.jpg"
+   },
+   {
+    "caption": "ta-dense-new: charred trees, logs and stumps",
+    "before": "production/qa/evidence/corrective/tubes/before/ta-dense-new.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ta-dense-new.jpg"
+   },
+   {
+    "caption": "ga-dense: bamboo",
+    "before": "production/qa/evidence/corrective/tubes/before/ga-dense.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ga-dense.jpg"
+   },
+   {
+    "caption": "ga-dense-new: bamboo and flax",
+    "before": "production/qa/evidence/corrective/tubes/before/ga-dense-new.jpg",
+    "after": "production/qa/evidence/corrective/tubes/after/ga-dense-new.jpg"
+   }
+  ]
+ }
+]

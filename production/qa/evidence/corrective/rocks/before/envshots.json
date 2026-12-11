@@ -1,0 +1,183 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-264",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 3169,
+  "enterMs": 972
+ },
+ "pageToWorldMs": 15086,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "po-cliffs",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -175.4,
+    3.4,
+    -1011.9
+   ],
+   "camera": [
+    -180.4,
+    6,
+    -1016
+   ],
+   "triangles": 566985,
+   "calls": 233,
+   "programs": 86,
+   "geometries": 541,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.8,
+   "islandGeometryMB": 65.43,
+   "heapMB": 462.1
+  },
+  {
+   "shot": "po-cliffs-2",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -118.4,
+    17.4,
+    -1085.3
+   ],
+   "camera": [
+    -112.9,
+    20,
+    -1081.8
+   ],
+   "triangles": 406246,
+   "calls": 142,
+   "programs": 86,
+   "geometries": 638,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 63.31,
+   "heapMB": 340.2
+  },
+  {
+   "shot": "ta-rocks",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    441.4,
+    19.5,
+    638.8
+   ],
+   "camera": [
+    439.2,
+    22.1,
+    632.7
+   ],
+   "triangles": 627345,
+   "calls": 188,
+   "programs": 87,
+   "geometries": 672,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.9,
+   "islandGeometryMB": 85.69,
+   "heapMB": 375.7
+  },
+  {
+   "shot": "ta-rocks-2",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    475.7,
+    20.3,
+    619.3
+   ],
+   "camera": [
+    471.1,
+    22.9,
+    614.7
+   ],
+   "triangles": 556370,
+   "calls": 182,
+   "programs": 87,
+   "geometries": 668,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 75.48,
+   "heapMB": 319.5
+  },
+  {
+   "shot": "po-formation",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -268.8,
+    64.5,
+    -1229.2
+   ],
+   "camera": [
+    -267.7,
+    67.1,
+    -1235.6
+   ],
+   "triangles": 556168,
+   "calls": 254,
+   "programs": 77,
+   "geometries": 573,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.4,
+   "islandGeometryMB": 63.7,
+   "heapMB": 430.7
+  },
+  {
+   "shot": "ta-formation",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    372.5,
+    129.6,
+    392.4
+   ],
+   "camera": [
+    377.3,
+    132.2,
+    396.8
+   ],
+   "triangles": 630385,
+   "calls": 217,
+   "programs": 85,
+   "geometries": 629,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.2,
+   "islandGeometryMB": 81.05,
+   "heapMB": 372.9
+  },
+  {
+   "shot": "ko-formation",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -617.8,
+    207,
+    58.6
+   ],
+   "camera": [
+    -624.2,
+    209.6,
+    59.6
+   ],
+   "triangles": 630540,
+   "calls": 223,
+   "programs": 86,
+   "geometries": 661,
+   "textures": 55,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.1,
+   "islandGeometryMB": 73.86,
+   "heapMB": 335.7
+  }
+ ],
+ "problems": [],
+ "note": "two runs on the same build merged: po-cliffs, po-cliffs-2, ta-rocks, ta-rocks-2 (this entry and timings), then po-formation, ta-formation, ko-formation (pageToWorldMs 15102)"
+}

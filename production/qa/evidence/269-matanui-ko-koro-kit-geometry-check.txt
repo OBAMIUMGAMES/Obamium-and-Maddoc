@@ -1,0 +1,23 @@
+MATA NUI - Ko-Koro's kit measured from its file. tools/matanui/kits/check.py --shells --strict, 2026-12-03.
+The check's 'inward' count is what found the vaulted passage wound inside out on its first build (every face of it looked the wrong way; 3 inward shells): fixed in the kit, 0 now.
+
+assets/world/kits/koro_ko.glb: 16 models, 47 nodes
+  model           tris by level          thin turned inward  drift m  below m   size at lod0 (m)
+  conifer_a       90 58 40                  0      0      0     0.48     0.50   5.8 x 10.5 x 5.6
+  conifer_b       90 58 40                  0      0      0     0.25     0.50   3.9 x 7.5 x 3.9
+  hall_a          218 128 75                0      0      0     0.00     0.50   20.0 x 11.0 x 10.1
+  hut_a           156 94 59                 0      0      0     0.00     1.20   7.0 x 6.0 x 5.6
+  hut_b           156 94 59                 0      0      0     0.00     1.20   5.6 x 5.6 x 5.0
+  hut_c           156 94 59                 0      0      0     0.00     1.20   4.6 x 5.2 x 4.2
+  shard_a         12 8                      0      0      0     0.00     0.60   2.7 x 4.7 x 1.6
+  slab_a          196 82 38                 0      0      0     0.14     2.00   20.4 x 26.0 x 7.3
+  slab_b          196 82 38                 0      0      0     0.05     2.00   13.9 x 20.0 x 5.4
+  slab_c          196 82 38                 0      0      0     0.03     2.00   10.0 x 15.0 x 4.0
+  spire_a         20 16 8                   0      0      0     1.36     1.50   7.6 x 15.5 x 6.0
+  stair_a         60 30 10                  0      0      0     0.00     2.80   10.0 x 4.3 x 5.0
+  terrace_a       46 34 22                  0      0      0     0.00     1.50   30.0 x 4.5 x 20.0
+  tower_a         124 66 30                 0      0      0     0.25     1.00   4.8 x 18.0 x 4.8
+  tower_b         124 66 30                 0      0      0     0.19     1.00   3.8 x 13.0 x 3.8
+  vault_a         80 64 48                  0      0      0     0.00     1.60   10.9 x 11.3 x 9.0
+  every model once: 1920 / 1056 / 594 triangles by level
+exit code 0

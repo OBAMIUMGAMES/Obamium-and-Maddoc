@@ -1,0 +1,183 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-272",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 2540,
+  "enterMs": 1572
+ },
+ "pageToWorldMs": 16567,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "po-cliffs",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -175.4,
+    3.4,
+    -1011.9
+   ],
+   "camera": [
+    -180.4,
+    6,
+    -1016
+   ],
+   "triangles": 506228,
+   "calls": 217,
+   "programs": 86,
+   "geometries": 519,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 3,
+   "islandGeometryMB": 56.81,
+   "heapMB": 411.7
+  },
+  {
+   "shot": "po-cliffs-2",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -118.4,
+    17.4,
+    -1085.3
+   ],
+   "camera": [
+    -112.9,
+    20,
+    -1081.8
+   ],
+   "triangles": 392178,
+   "calls": 134,
+   "programs": 86,
+   "geometries": 610,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.3,
+   "islandGeometryMB": 54.51,
+   "heapMB": 314.5
+  },
+  {
+   "shot": "ta-rocks",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    441.4,
+    19.5,
+    638.8
+   ],
+   "camera": [
+    439.2,
+    22.1,
+    632.7
+   ],
+   "triangles": 662473,
+   "calls": 187,
+   "programs": 87,
+   "geometries": 648,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 4.3,
+   "islandGeometryMB": 77.34,
+   "heapMB": 323.1
+  },
+  {
+   "shot": "ta-rocks-2",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    475.7,
+    20.3,
+    619.3
+   ],
+   "camera": [
+    471.1,
+    22.9,
+    614.7
+   ],
+   "triangles": 563712,
+   "calls": 178,
+   "programs": 87,
+   "geometries": 641,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 66.88,
+   "heapMB": 317.1
+  },
+  {
+   "shot": "po-formation",
+   "region": "po",
+   "kind": "ground",
+   "at": [
+    -268.8,
+    64.5,
+    -1229.2
+   ],
+   "camera": [
+    -267.7,
+    67.1,
+    -1235.6
+   ],
+   "triangles": 559562,
+   "calls": 239,
+   "programs": 87,
+   "geometries": 661,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.8,
+   "islandGeometryMB": 62.88,
+   "heapMB": 332.7
+  },
+  {
+   "shot": "ta-formation",
+   "region": "ta",
+   "kind": "ground",
+   "at": [
+    372.5,
+    129.6,
+    392.4
+   ],
+   "camera": [
+    377.3,
+    132.2,
+    396.8
+   ],
+   "triangles": 551038,
+   "calls": 192,
+   "programs": 87,
+   "geometries": 687,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 72.24,
+   "heapMB": 299
+  },
+  {
+   "shot": "ko-formation",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -617.8,
+    207,
+    58.6
+   ],
+   "camera": [
+    -624.2,
+    209.6,
+    59.6
+   ],
+   "triangles": 664126,
+   "calls": 208,
+   "programs": 78,
+   "geometries": 528,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.8,
+   "islandGeometryMB": 62.76,
+   "heapMB": 342.7
+  }
+ ],
+ "problems": [],
+ "note": "two runs on the same build: six shots, then ko-formation again (its first screenshot timed out after 240 s)"
+}

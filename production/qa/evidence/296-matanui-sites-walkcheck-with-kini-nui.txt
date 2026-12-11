@@ -1,0 +1,38 @@
+MATA NUI - every site walked by every body's size (node tools/matanui/walkcheck.mjs --strict, on the exported island; exit 0)
+
+ta_koro: 119 pieces, 147 solid things, 1 decks; its edge 166 m from its middle; the way out bears  14 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  bohrok       r 0.62  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  super tahu   r 0.75  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  toaku        r 0.90  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  dreadnought  r 1.35  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+ga_koro: 362 pieces, 41 solid things, 34 decks; its edge 119 m from its middle; the way out bears 182 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry; falls: none
+  bohrok       r 0.62  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry; falls: none
+  super tahu   r 0.75  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry; falls: none
+  toaku        r 0.90  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry; falls: none
+  dreadnought  r 1.35  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry; falls: none
+po_koro: 250 pieces, 229 solid things, 0 decks; its edge 133 m from its middle; the way out bears  95 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (141 m, strays 0.0 m)      out:  4 of 72 directions leave, all by the way out; dry
+  bohrok       r 0.62  in: arrives (141 m, strays 0.0 m)      out:  4 of 72 directions leave, all by the way out; dry
+  super tahu   r 0.75  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+  toaku        r 0.90  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+  dreadnought  r 1.35  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+ko_koro: 112 pieces, 110 solid things, 3 decks; its edge 106 m from its middle; its ways out bear 159 and 354 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  bohrok       r 0.62  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  super tahu   r 0.75  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  toaku        r 0.90  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  dreadnought  r 1.35  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+le_koro: 225 pieces, 20 solid things, 16 decks; its edge 57 m from its middle; the way out bears 358 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (67 m, strays 3.4 m)       out:  0 of 72 directions leave, all by the way out; wades 0.50 m; climb le_ramp: walks its 121 m to 28.69 m; falls: none
+  bohrok       r 0.62  in: arrives (67 m, strays 3.5 m)       out:  0 of 72 directions leave, all by the way out; wades 0.50 m; climb le_ramp: walks its 121 m to 28.69 m; falls: none
+  super tahu   r 0.75  in: arrives (68 m, strays 3.7 m)       out:  0 of 72 directions leave, all by the way out; wades 0.50 m; climb le_ramp: walks its 121 m to 28.69 m; falls: none
+  toaku        r 0.90  in: arrives (68 m, strays 3.8 m)       out:  0 of 72 directions leave, all by the way out; wades 0.50 m; climb le_ramp: walks its 121 m to 28.69 m; falls: none
+  dreadnought  r 1.35  in: arrives (68 m, strays 4.3 m)       out:  0 of 72 directions leave, all by the way out; wades 0.50 m; climb le_ramp: walks its 121 m to 28.69 m; falls: none
+kini_nui: 9 pieces, 11 solid things, 3 decks; its edge 54 m from its middle; the way out bears 180 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (62 m, strays 0.0 m)       out:  7 of 72 directions leave, all by the way out; wades 0.81 m; stair: climbs 5.60 of 5.60 m; climb kini_bridge_and_stair: walks its 58 m to 68.42 m; falls: none
+  bohrok       r 0.62  in: arrives (62 m, strays 0.0 m)       out:  7 of 72 directions leave, all by the way out; wades 0.81 m; stair: climbs 5.60 of 5.60 m; climb kini_bridge_and_stair: walks its 58 m to 68.42 m; falls: none
+  super tahu   r 0.75  in: arrives (62 m, strays 0.0 m)       out:  7 of 72 directions leave, all by the way out; wades 0.81 m; stair: climbs 5.60 of 5.60 m; climb kini_bridge_and_stair: walks its 58 m to 68.42 m; falls: none
+  toaku        r 0.90  in: arrives (62 m, strays 0.0 m)       out:  7 of 72 directions leave, all by the way out; wades 0.81 m; stair: climbs 5.60 of 5.60 m; climb kini_bridge_and_stair: walks its 58 m to 68.42 m; falls: none
+  dreadnought  r 1.35  in: arrives (62 m, strays 0.0 m)       out:  7 of 72 directions leave, all by the way out; wades 0.81 m; stair: climbs 5.60 of 5.60 m; climb kini_bridge_and_stair: walks its 58 m to 68.42 m; falls: none

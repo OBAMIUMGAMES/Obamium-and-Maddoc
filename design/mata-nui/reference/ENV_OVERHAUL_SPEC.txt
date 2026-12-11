@@ -1,0 +1,1104 @@
+document:
+BIONICLE ITALIA: BRAWLERS — COMPLETE MATA NUI ENVIRONMENTAL OVERHAUL
+
+1. PRIMARY OBJECTIVE
+
+I authorize the environmental overhaul of the ENTIRE Mata Nui island in this implementation session.
+
+Do not stop after creating demonstration areas or wait for individual biome approval. Proceed through all regions, using internal checkpoints and regression tests.
+
+Transform the existing visibly low-poly environment into a detailed, immersive and naturally formed island.
+
+The visual direction is stylized photorealism inspired by Uncharted, Tomb Raider and Horizon Zero Dawn, adapted to mobile hardware while preserving the canonical visual identity of Bionicle.
+
+Use the full capabilities of the existing development repository, including Blender, asset processing, procedural generation, environmental design, rendering optimization and automated testing.
+
+The island must feel like a real place shaped by geological processes, erosion, vegetation and environmental conditions, rather than a collection of randomly distributed low-poly objects.
+
+The environment must also be designed around the newly implemented traversal system.
+
+2. NON-NEGOTIABLE REQUIREMENTS
+
+- Preserve the established island dimensions and geographical layout.
+- Preserve all six Wahi and their respective villages.
+- Preserve existing landmarks, waterways, mountains and underground environments.
+- Preserve the existing playable characters and combat mechanics.
+- Preserve the exploration HUD and traversal controls.
+- Preserve climbing, lateral climbing, shimmying, mantling, vaulting, jumping, sprinting, sliding, swimming and automatic diving.
+- Preserve functional water and lava hazards.
+- Do not reintroduce invisible walls or severe object pop-in.
+- Do not regenerate the entire island from scratch.
+- Do not redesign village architecture during this overhaul, except for necessary environmental integration and collision adjustments.
+- Do not add Tonua as a playable character.
+- Preserve Horde and VS Mode.
+
+The previous Android build achieved approximately 60 FPS on my Samsung Galaxy S24.
+
+Maintain 60 FPS wherever reasonably achievable, with sustained 30 FPS as the minimum performance target.
+
+Create a stable repository checkpoint before beginning.
+
+3. AUTOMATED EXTERNAL ASSET ACQUISITION
+
+I am developing entirely from my smartphone, and manual attachments are limited to 30 MB.
+
+Download external models and textures directly into the development environment.
+
+Use Poly Haven's documented API where appropriate:
+
+https://api.polyhaven.com/files/{asset_id}
+
+Respect API terms and request identification requirements.
+
+Retrieve all necessary model dependencies.
+
+Use 1K textures initially, with higher resolutions reserved for important assets when justified.
+
+Validate every asset ID against the actual catalogue. If an asset is unavailable, find a visually appropriate CC0 replacement rather than wasting time repeatedly attempting failed downloads.
+
+Record source URLs, licenses, original sizes and optimized sizes.
+
+If network access is blocked, report the exact blocked domain and URL.
+
+Establish a reusable asset import pipeline for future environmental assets.
+
+4. ROCKS, CLIFFS AND MOUNTAIN ASSETS
+
+Acquire and inspect the following Poly Haven assets.
+
+Major cliff formations
+
+https://polyhaven.com/a/namaqualand_cliff_01
+
+https://polyhaven.com/a/namaqualand_cliff_02
+
+https://polyhaven.com/a/coastal_cliff_01
+
+https://polyhaven.com/a/coastal_cliff_02
+
+https://polyhaven.com/a/coastal_cliff_04
+
+https://polyhaven.com/a/mountainside
+
+Boulders and geological formations
+
+https://polyhaven.com/a/namaqualand_boulder_02
+
+https://polyhaven.com/a/namaqualand_boulder_03
+
+https://polyhaven.com/a/namaqualand_boulder_04
+
+https://polyhaven.com/a/namaqualand_boulder_05
+
+https://polyhaven.com/a/coast_land_rocks_03
+
+https://polyhaven.com/a/coast_land_rocks_04
+
+https://polyhaven.com/a/coast_rocks_02
+
+https://polyhaven.com/a/coast_rocks_05
+
+https://polyhaven.com/a/rock_09
+
+Humid and moss-covered formations
+
+https://polyhaven.com/a/rock_moss_set_01
+
+https://polyhaven.com/a/rock_moss_set_02
+
+Adaptable volcanic rock geometry
+
+https://polyhaven.com/a/moon_rock_03
+
+https://polyhaven.com/a/moon_rock_06
+
+Use the lunar rock assets only as irregular source geometry, with appropriate volcanic materials and modifications.
+
+Browse additional suitable assets if necessary:
+
+https://polyhaven.com/collections/namaqualand
+
+https://polyhaven.com/models/nature/rocks-stone
+
+Do not blindly import every asset. Select compatible models and create a visually coherent regional geological library.
+
+5. TREES AND VEGETATION ASSETS
+
+Acquire and inspect:
+
+https://polyhaven.com/a/island_tree_01
+
+https://polyhaven.com/a/island_tree_02
+
+https://polyhaven.com/a/island_tree_03
+
+https://polyhaven.com/a/fern_02
+
+https://polyhaven.com/a/calathea_orbifolia_01
+
+https://polyhaven.com/a/moss_01
+
+https://polyhaven.com/a/shrub_01
+
+https://polyhaven.com/a/shrub_02
+
+https://polyhaven.com/a/shrub_04
+
+https://polyhaven.com/a/quiver_tree_01
+
+https://polyhaven.com/a/quiver_tree_02
+
+https://polyhaven.com/a/tree_stump_01
+
+https://polyhaven.com/a/tree_stump_02
+
+Optional foothill vegetation, only where consistent with Mata Nui's established visual identity:
+
+https://polyhaven.com/a/pine_tree_01
+
+https://polyhaven.com/a/fir_sapling_medium
+
+https://polyhaven.com/a/pine_sapling_medium
+
+Additional plant catalogue:
+
+https://polyhaven.com/models/nature/plants
+
+Foliage textures
+
+https://opengameart.org/content/60-cc0-vegetation-textures
+
+Select appropriate transparent foliage textures and create optimized shared texture atlases.
+
+Use these for:
+
+- Tree canopies.
+- Broad tropical leaves.
+- Bushes.
+- Grass.
+- Ferns.
+- Undergrowth.
+- Distant vegetation representations.
+
+Replace the existing visibly polygonal cardboard-like canopies with irregular, convincing foliage.
+
+6. TERRAIN MATERIAL LIBRARY
+
+Inspect the existing terrain material indices and preserve compatibility with the current biome and material systems.
+
+Ta-Wahi
+
+https://polyhaven.com/a/dark_rock
+
+https://polyhaven.com/a/dark_rock_02
+
+https://polyhaven.com/a/burned_ground_01
+
+https://polyhaven.com/a/mud_cracked_dry_03
+
+https://polyhaven.com/a/rock_ground_02
+
+https://polyhaven.com/a/gravel_ground_01
+
+Ga-Wahi
+
+https://polyhaven.com/a/sand_03
+
+https://polyhaven.com/a/coast_sand_05
+
+https://polyhaven.com/a/damp_beach_sand_02
+
+https://polyhaven.com/a/coast_sand_rocks_02
+
+https://polyhaven.com/a/leafy_grass
+
+https://polyhaven.com/a/palm_tree_bark
+
+Po-Wahi
+
+https://polyhaven.com/a/sandstone_cracks
+
+https://polyhaven.com/a/cliff_side
+
+https://polyhaven.com/a/aerial_beach_01
+
+https://polyhaven.com/a/terrain_red_01
+
+https://polyhaven.com/a/sandy_gravel_02
+
+https://polyhaven.com/a/dirt_floor
+
+Le-Wahi
+
+https://polyhaven.com/a/forest_leaves_02
+
+https://polyhaven.com/a/forest_ground_06
+
+https://polyhaven.com/a/mud_forest
+
+https://polyhaven.com/a/brown_mud_leaves_01
+
+https://polyhaven.com/a/tree_bark_03
+
+https://polyhaven.com/a/roots
+
+Ko-Wahi
+
+https://polyhaven.com/a/snow_01
+
+https://polyhaven.com/a/snow_02
+
+https://polyhaven.com/a/snow_03
+
+https://polyhaven.com/a/rock_face_04
+
+https://polyhaven.com/a/rock_face_03
+
+Select suitable cracked ice and glacier materials from:
+
+https://ambientcg.com/
+
+Onu-Wahi
+
+Reuse suitable rock materials and acquire supplementary materials for:
+
+- Dark cavern rock.
+- Damp stone.
+- Mineral deposits.
+- Underground gravel.
+- Cave sediments.
+- Crystalline formations.
+
+Kini-Nui surroundings
+
+Reuse jungle floor, moss, bark, roots, weathered stone and appropriate rock materials.
+
+Preserve the unique appearance of the sacred architectural structures.
+
+7. ASSET PREPROCESSING AND OPTIMIZATION
+
+Use Blender and available repository tools to preprocess all external assets.
+
+For every asset:
+
+- Inspect its geometry, materials and textures.
+- Correct its origin, scale and orientation.
+- Remove redundant geometry and unused materials.
+- Preserve important natural silhouettes.
+- Generate four appropriate LOD levels.
+- Preserve or bake high-resolution details into normal maps.
+- Maintain appropriate UV coordinates and smooth shading normals.
+- Create simplified collision geometry.
+- Export into the existing runtime-compatible format.
+
+Do not directly import heavyweight photogrammetry meshes into the final runtime.
+
+Do not blindly subdivide existing low-poly geometry.
+
+Use geometry for silhouette-defining features and textures for smaller surface details.
+
+Use the following provisional triangle budgets as starting points, not rigid requirements:
+
+Asset| LOD 0| LOD 1| LOD 2| LOD 3
+Large cliff module| 8000| 3000| 800| 200
+Large boulder| 2500| 900| 250| 60
+Ordinary tree| 4000| 1500| 400| Impostor
+Giant jungle tree| 12000| 4000| 800| Impostor
+Fern| 300| 100| 30| Culled
+Bush| 500| 200| 50| Impostor
+Small stone| 300| 100| 30| Culled
+
+Adjust these budgets according to actual visual quality and profiling.
+
+Use GPU instancing, shared materials, atlases, mipmaps, supported texture compression and packed material channels wherever appropriate.
+
+Keep original heavyweight source models outside the APK and ordinary Git history.
+
+8. NATURAL TERRAIN MATERIAL BLENDING
+
+Do not simply repeat identical textures across the island.
+
+Implement natural multi-scale material variation using:
+
+- Macro colour and material variation.
+- Fine close-range surface detail.
+- Existing biome masks.
+- Elevation.
+- Slope.
+- Surface orientation.
+- Moisture.
+- Proximity to water.
+- Proximity to lava.
+- Terrain curvature.
+- Geological characteristics.
+- Natural erosion patterns.
+
+Snow should accumulate on appropriate alpine surfaces.
+
+Steep cliffs should expose underlying rock.
+
+Wet sand should occur near shorelines.
+
+Mud should accumulate around rivers, swamps and freshwater sources.
+
+Moss should appear in humid and shaded areas.
+
+Loose gravel and rock debris should accumulate near the bases of cliffs.
+
+Volcanic ash should transition naturally into fractured basalt and solidified lava.
+
+Implement affordable anti-tiling techniques, texture variation and selective triplanar mapping on steep surfaces.
+
+Use baked blend masks wherever practical.
+
+Avoid expensive shaders that sample excessive numbers of material layers.
+
+9. ORGANIC PROCEDURAL WORLD DESIGN
+
+The environment must not look procedurally generated, even when procedural techniques are used.
+
+Do not distribute identical assets uniformly or use visible placement grids.
+
+Use deterministic, biome-aware procedural scattering combined with deliberately designed major landmarks and geological formations.
+
+Use:
+
+- Seeded placement.
+- Cluster-based distribution.
+- Multi-scale density variation.
+- Natural spacing.
+- Elevation and slope restrictions.
+- Moisture restrictions.
+- Geological masks.
+- Species-specific placement rules.
+- Exclusion volumes.
+- Existing settlement boundaries.
+- Traversal route protection.
+
+Vary:
+
+- Mesh selection.
+- Horizontal rotation.
+- Plausible scale.
+- Material colour.
+- Weathering.
+- Minor proportions.
+
+Do not excessively stretch assets or rotate layered rock formations in geologically implausible directions.
+
+Object placement must remain stable when terrain chunks unload and reload.
+
+Geological hierarchy
+
+Build natural formations from several scales:
+
+1. Major integrated cliffs and outcrops.
+2. Medium rock formations.
+3. Large boulders.
+4. Smaller rocks.
+5. Gravel and erosion debris.
+
+Cliffs should look like extensions of the terrain rather than separate objects placed on top of it.
+
+Integrate formations into the terrain without obvious seams, floating geometry or severe intersections.
+
+Vegetation hierarchy
+
+Create believable ecosystems using:
+
+1. Giant trees.
+2. Mature trees.
+3. Younger trees.
+4. Bushes.
+5. Ferns.
+6. Ground vegetation.
+7. Fallen branches and leaf litter.
+
+Create irregular clearings, dense vegetation clusters, gradual forest edges and natural changes in vegetation density.
+
+Do not cover every walkable surface with vegetation.
+
+Preserve sightlines, village entrances, bridges, natural paths and important landmarks.
+
+10. CUSTOM NATURAL ENVIRONMENTAL ASSETS
+
+Construct additional custom assets using Blender, procedural geometry and the downloaded materials.
+
+Giant Le-Wahi trees
+
+Create approximately five to eight distinct giant tropical tree configurations featuring:
+
+- Massive irregular trunks.
+- Buttress roots.
+- Thick branches.
+- Detailed bark.
+- Multiple canopy layers.
+- Hanging vines.
+- Natural silhouettes.
+
+Do not simply enlarge ordinary coastal tree models.
+
+Preserve the established scale and supporting structures of Le-Koro until its dedicated architectural overhaul.
+
+Additional natural assets
+
+Create reusable variations of:
+
+- Exposed roots.
+- Fallen logs.
+- Hanging vines.
+- Broken branches.
+- Basalt columns.
+- Fractured volcanic formations.
+- Layered sandstone outcrops.
+- Ice formations and glaciers.
+- Icicles.
+- Stalactites.
+- Stalagmites.
+- Irregular underground pillars.
+- Aquatic vegetation.
+- Natural climbable cliff modules.
+- Natural vaultable obstacles.
+
+Use appropriate source geometry wherever available rather than constructing everything from basic primitives.
+
+11. REGIONAL ENVIRONMENTAL DESIGN
+
+TA-WAHI
+
+Create a convincing volcanic environment featuring:
+
+- Rugged basalt formations.
+- Fractured volcanic rock.
+- Solidified lava crust.
+- Irregular lava channels.
+- Ash fields.
+- Volcanic debris.
+- Sparse vegetation.
+
+Preserve Ta-Koro, the Lake of Fire and existing volcanic landmarks.
+
+Integrate selective climbing routes into safe fractured volcanic cliffs.
+
+Use naturally fallen rocks and low geological barriers as occasional vaultable obstacles.
+
+GA-WAHI
+
+Create a lush tropical coastline featuring:
+
+- Eroded coastal cliffs.
+- Pale sandy beaches.
+- Wet shoreline rocks.
+- Tropical vegetation.
+- Turquoise shallow water.
+- Freshwater vegetation.
+- Detailed waterfalls.
+
+Preserve Ga-Koro, Naho Bay and Naho Falls.
+
+Create natural climbing routes overlooking the coastline and waterfalls.
+
+Integrate rocky ledges and suitable water-entry points for automatic diving.
+
+Preserve swimming access and ensure characters can climb back onto appropriate platforms.
+
+PO-WAHI
+
+Create a convincing desert environment featuring:
+
+- Layered sandstone.
+- Eroded canyon walls.
+- Dunes.
+- Exposed rock formations.
+- Wind-shaped geological features.
+- Natural erosion debris.
+- Sparse regional vegetation.
+
+Preserve Tiro Canyon and existing desert landmarks.
+
+Po-Wahi should contain numerous natural climbing opportunities, lateral ledge routes, rocky shortcuts and vaultable obstacles.
+
+Avoid making entire canyon walls climbable.
+
+LE-WAHI
+
+Create a dense tropical rainforest featuring:
+
+- Giant trees.
+- Buttress roots.
+- Irregular multilayered canopies.
+- Hanging vines.
+- Ferns.
+- Mossy rocks.
+- Humid undergrowth.
+- Swamps.
+- Natural clearings.
+- Fallen logs.
+
+Use efficient alpha-cutout foliage cards and shared atlases.
+
+Implement lightweight distance-dependent wind animation if performance permits.
+
+Create natural climbing routes on selected rocky formations, but do not make ordinary trees climbable.
+
+Use exposed roots, fallen logs and low rocks as organic vaultable obstacles.
+
+Preserve access to Le-Koro and its existing platforms.
+
+KO-WAHI
+
+Create a convincing alpine environment featuring:
+
+- Detailed mountain ridges.
+- Exposed rock faces.
+- Natural snow accumulation.
+- Glacial formations.
+- Ice walls.
+- Mountain passes.
+- Rocky debris.
+- Wind-shaped snowdrifts.
+
+Preserve Mount Ihu's established scale and geography.
+
+Design interconnected selective climbing routes and mountain shortcuts.
+
+Include natural ledges, safe resting platforms and slopes suitable for sliding.
+
+Smooth ice walls and unsupported surfaces must remain non-climbable unless explicitly designed otherwise.
+
+ONU-WAHI
+
+Improve the underground environments using:
+
+- Irregular cavern walls.
+- Detailed rock ceilings.
+- Natural stone pillars.
+- Stalactites and stalagmites.
+- Damp rock.
+- Mineral deposits.
+- Crystalline formations.
+- Underground sediment.
+
+Preserve the existing underground engine, cavern dimensions, entrances, navigation and lightstone illumination.
+
+Integrate selective climbing routes and existing ladder infrastructure where appropriate.
+
+Do not obstruct narrow tunnels with excessive decorative assets.
+
+KINI-NUI
+
+Create a lush ancient jungle environment featuring:
+
+- Moss-covered rock formations.
+- Large roots.
+- Dense vegetation.
+- Weathered stone.
+- Natural ravines.
+- Atmospheric surroundings.
+
+Preserve its sacred architectural identity.
+
+Integrate climbing routes into the surrounding natural formations without making the sacred architecture indiscriminately climbable.
+
+Detailed reconstruction of unique temple structures belongs to the dedicated architectural overhaul.
+
+12. PERMANENT SELECTIVE CLIMBING NETWORK
+
+IMPORTANT: The temporary climbing framework has already been implemented.
+
+During this overhaul, transform climbing into a permanent, organic exploration mechanic distributed throughout the entire island.
+
+All surfaces must remain non-climbable by default.
+
+Do not automatically classify every vertical or steep surface as climbable.
+
+Do not simply place invisible climbing volumes over arbitrary cliffs.
+
+Instead, design selected geological formations around the established climbing, lateral climbing, shimmying and mantling mechanics.
+
+Candidate selection
+
+Analyze the existing terrain, elevation data, biome geography, navigation routes and landmarks.
+
+Identify locations where climbing provides meaningful exploration value:
+
+- Elevated viewpoints.
+- Natural shortcuts.
+- Access to higher plateaus.
+- Alternative mountain routes.
+- Canyon traversal.
+- Hidden clearings.
+- Waterfall overlooks.
+- Accessible rocky islands.
+- Potential future collectible locations.
+- Potential future quest destinations.
+
+Reject routes that lead nowhere, enter invalid geometry, bypass protected progression areas or allow players to escape the playable world.
+
+Initial climbing route distribution
+
+Use these approximate initial route budgets:
+
+- Ta-Wahi: 5–8 routes.
+- Ga-Wahi: 5–8 routes.
+- Po-Wahi: 10–15 routes.
+- Le-Wahi: 6–10 routes.
+- Ko-Wahi: 15–20 routes.
+- Onu-Wahi: 4–6 routes.
+- Kini-Nui surroundings: 3–5 routes.
+
+This represents approximately 48–72 meaningful climbing routes across the island.
+
+These are design guidelines, not mandatory quotas.
+
+Quality, environmental integration and gameplay value are more important than quantity.
+
+Visual language
+
+Players must be able to recognize climbable surfaces without intrusive UI markers.
+
+Use a consistent natural visual language featuring:
+
+- Horizontal cracks.
+- Protruding rocks.
+- Visible handholds.
+- Layered geological formations.
+- Slightly lighter worn stone.
+- Accessible ledges.
+- Irregular rocky steps.
+
+Adapt the visual language to each biome's geology.
+
+Avoid artificial yellow paint, glowing climbing surfaces, floating arrows or repeated rectangular climbing walls.
+
+Climbable formations should look like naturally occurring parts of the environment.
+
+Climbing route geometry
+
+Every climbing route must include:
+
+- An accessible starting position.
+- A recognizable climbable face.
+- Appropriate handhold geometry.
+- Valid climbing bounds.
+- Safe collision geometry.
+- Sufficient character clearance.
+- A reachable upper ledge.
+- A valid mantle destination.
+- Sufficient standing space at the top.
+
+Routes should vary in height, shape, complexity and orientation.
+
+Include:
+
+- Short vertical climbs.
+- Taller cliff ascents.
+- Routes with intermediate resting ledges.
+- Lateral climbing sections where supported.
+- Horizontal ledge shimmying.
+- Connected routes requiring multiple climbs.
+- Routes connecting different terrain elevations.
+
+Do not create unsupported free-hanging routes unless the existing animation system can handle them convincingly.
+
+Climbing integration
+
+Use the existing CLIMB button and selective climbing framework.
+
+Register every route using persistent data containing:
+
+- Unique route ID.
+- Region.
+- World coordinates.
+- Entry anchors.
+- Surface orientation.
+- Climbing volume.
+- Lateral movement boundaries.
+- Ledge anchors.
+- Mantle destination.
+- Associated terrain chunk.
+- Supported character dimensions.
+- Validation status.
+
+Preserve analog climbing speed.
+
+Ensure lateral movement and shimmying work wherever the corresponding route supports them.
+
+Climbing geometry and collision data must remain synchronized across LOD transitions and chunk streaming.
+
+Ordinary rocks, trees, buildings and mountains must remain non-climbable.
+
+13. ORGANIC VAULTABLE OBSTACLE NETWORK
+
+Distribute natural vaultable obstacles throughout the island.
+
+Vaulting should feel like an integral part of exploration, rather than a mechanic available only on artificial test objects.
+
+Use existing traversal-compatible assets such as:
+
+- Fallen tree trunks.
+- Exposed roots.
+- Low boulders.
+- Small rock formations.
+- Natural stone barriers.
+- Low geological ridges.
+- Suitable debris.
+- Existing low walls.
+- Appropriate settlement structures.
+
+Do not scatter obstacles simply to force the player to vault constantly.
+
+Place them along plausible natural exploration routes and in locations where vaulting provides a useful alternative to walking around an obstruction.
+
+Regional obstacle design
+
+Ta-Wahi:
+Low volcanic rocks, fractured basalt formations and natural stone ridges.
+
+Ga-Wahi:
+Driftwood, shoreline rocks, low ledges and exposed roots.
+
+Po-Wahi:
+Low sandstone formations, eroded rock barriers and canyon debris.
+
+Le-Wahi:
+Fallen trunks, massive exposed roots, low mossy rocks and natural jungle obstacles.
+
+Ko-Wahi:
+Low rocky ridges, fallen alpine debris and suitable snow-covered obstacles.
+
+Onu-Wahi:
+Low rock formations, appropriate mining debris and accessible cavern obstacles.
+
+Vault detection and validation
+
+Integrate suitable obstacles with the existing VAULT button and obstacle detection system.
+
+Do not make every small decorative object automatically vaultable.
+
+Verify:
+
+- Obstacle height relative to the character.
+- Obstacle depth.
+- Forward clearance.
+- Overhead clearance.
+- Collision geometry.
+- Safe landing space.
+- Character movement direction.
+- Character-specific traversal capabilities.
+
+Reject obstacles where vaulting would lead into:
+
+- Lava.
+- Deep pits.
+- Solid walls.
+- Invalid terrain.
+- Inaccessible platforms.
+- Other dangerous or obstructed locations.
+
+Ensure the vault animation aligns naturally with the obstacle.
+
+Hands should contact or approximately align with the visible surface where the animation requires support.
+
+Preserve camera stability during vaulting.
+
+Do not allow vault animations to cause sudden camera movement or snapping.
+
+Use existing Vault Over Box and Jump Over animations according to obstacle geometry.
+
+Ensure all three current playable fighters can interact appropriately with compatible obstacles, accounting for their different body sizes.
+
+14. DESIGN THE WORLD AROUND TRAVERSAL
+
+Do not treat traversal as a separate system layered over the environment.
+
+Use the existing movement mechanics to influence environmental composition.
+
+Where appropriate, create:
+
+- Jumpable gaps between nearby rocks.
+- Climbable cliffs leading to natural viewpoints.
+- Lateral ledges connecting different climbing faces.
+- Rocky shortcuts between elevations.
+- Vaultable fallen trunks along jungle routes.
+- Steep slopes suitable for sliding.
+- Elevated platforms overlooking deep water.
+- Natural diving opportunities.
+- Swimmable passages.
+- Accessible shoreline exits.
+- Safe mantle destinations.
+
+Build occasional interconnected traversal sequences.
+
+For example, a player might vault a fallen tree, climb a rocky formation, shimmy across a ledge, mantle onto a plateau and dive into a deep body of water.
+
+Such sequences must arise naturally from the environment rather than resemble artificial obstacle courses.
+
+Always preserve ordinary walking and running routes where appropriate.
+
+Do not force advanced traversal on every journey.
+
+Avoid making the island unnecessarily difficult to navigate.
+
+Keep exploration rewarding, responsive and visually believable.
+
+15. REMOVE TEMPORARY TEST GEOMETRY
+
+Once permanent traversal routes are implemented and validated, remove temporary artificial climbing walls, vaulting blocks and other development-only traversal obstacles from normal gameplay.
+
+Retain a separate developer-only traversal testing area if useful for regression testing.
+
+The final island must not contain conspicuous rectangular climbing walls or artificial testing structures.
+
+16. WATER, WATERFALLS AND LAVA
+
+Preserve the functional swimming, diving and environmental hazard systems.
+
+Improve water appearance using inexpensive GPU-driven materials.
+
+Implement:
+
+- Animated surface textures.
+- Appropriate shallow-water coloration.
+- Natural transitions between dry and wet shorelines.
+- Subtle surface highlights.
+- Distinct ocean, freshwater and underground water appearances.
+
+For waterfalls:
+
+- Use naturally curved meshes.
+- Eliminate stretched textures.
+- Animate flowing water textures.
+- Add lightweight foam and mist.
+- Integrate waterfalls naturally into surrounding rock formations.
+
+For lava:
+
+- Preserve animated molten surfaces.
+- Improve volcanic material transitions.
+- Add convincing solidified crust around molten channels.
+- Preserve existing lava damage and recovery behavior.
+
+Do not use expensive real-time fluid simulation.
+
+Do not restore artificial solid-water or lava barriers.
+
+17. GLOBAL DAY/NIGHT CYCLE
+
+Implement a lightweight day/night system for the entire surface island.
+
+A complete 24-hour in-game cycle should initially last 48 real-world minutes, with a configurable duration.
+
+Implement smooth transitions between:
+
+- Dawn.
+- Morning.
+- Midday.
+- Afternoon.
+- Sunset.
+- Night.
+
+Dynamically control:
+
+- Sun and moon positions.
+- Directional light intensity and colour.
+- Ambient light.
+- Sky gradients.
+- Stars.
+- Atmospheric fog.
+- Water coloration.
+- Appropriate village illumination.
+- Emissive lightstones.
+
+Preserve Onu-Koro's independent underground lighting system.
+
+Nighttime must remain atmospheric but sufficiently visible for comfortable mobile exploration.
+
+Use inexpensive lighting approximations rather than excessive dynamic lights, volumetric effects or costly real-time shadows.
+
+Expose time-of-day events for future NPC schedules, Rahi behavior and ambient music.
+
+Add a developer-only time control for testing environmental appearance.
+
+Pause world time when the game is paused and integrate time persistence with the existing save system where available.
+
+18. MOBILE RENDERING AND PERFORMANCE
+
+Preserve the existing rendering optimizations.
+
+Use:
+
+- GPU instancing.
+- Shared materials.
+- Texture atlases.
+- Mesh LODs.
+- Billboards and impostors.
+- Frustum culling.
+- Spatial partitioning.
+- Predictive chunk streaming.
+- Simplified collision meshes.
+- Distance-based shader complexity.
+- Efficient foliage rendering.
+- Baked or inexpensive lighting.
+- Appropriate texture compression.
+
+Avoid:
+
+- Unoptimized photogrammetry meshes.
+- Excessive material draw calls.
+- Excessive foliage overdraw.
+- Unnecessary 4K or 8K textures.
+- Heavy real-time reflections.
+- Excessive dynamic lighting.
+- Expensive full-screen effects.
+- Sudden object pop-in.
+- Continuous island-wide traversal detection.
+
+Large formations and important environmental silhouettes must remain visible at appropriate distances.
+
+Do not achieve performance improvements by making the island look empty.
+
+Maintain deterministic environmental placement across chunk reloads.
+
+Keep nearby traversal anchors and collision geometry available during active traversal actions.
+
+Use the previous 60 FPS Android build as the comparison baseline.
+
+Target sustained 30 FPS or better during active gameplay, with 60 FPS preferred.
+
+19. IMPLEMENTATION ORDER
+
+Proceed through the entire overhaul without stopping for individual biome approval.
+
+Implement in the following internal stages:
+
+1. Baseline measurements and repository checkpoint.
+2. External asset acquisition.
+3. Asset optimization and LOD generation.
+4. Terrain material replacement and blending.
+5. Rock and cliff geometry overhaul.
+6. Vegetation and organic distribution overhaul.
+7. Region-specific natural environment refinement.
+8. Permanent climbing route integration.
+9. Organic vaultable obstacle integration.
+10. Traversal-oriented environmental composition.
+11. Water, waterfalls and lava improvements.
+12. Global day/night cycle.
+13. Removal of temporary testing geometry.
+14. Full collision and traversal validation.
+15. Performance optimization.
+16. Final APK generation.
+
+You may perform internal visual checkpoints and adjust your approach, but do not stop the implementation merely to request approval after each region.
+
+Complete the entire island overhaul within the available session and persist progress through repository checkpoints.
+
+If an actual technical blocker prevents completion, document it precisely rather than falsely reporting completion.
+
+20. VALIDATION AND TESTING
+
+Test every region using all three current playable fighters.
+
+Verify:
+
+- Walking.
+- Running.
+- Sprinting.
+- Jumping.
+- Falling.
+- Hard landing.
+- Rolling landing.
+- Climbing.
+- Descending.
+- Lateral climbing.
+- Shimmying.
+- Mantling.
+- Vaulting.
+- Slope sliding.
+- Swimming.
+- Automatic diving.
+- Water exits.
+- Lava hazards.
+- Camera stability.
+- Exploration HUD.
+- Combat HUD transitions.
+
+Validate every registered climbing route and its mantle destination.
+
+Validate vaultable obstacle classes and representative instances.
+
+Check for:
+
+- Invisible walls.
+- Floating rocks.
+- Floating vegetation.
+- Terrain intersections.
+- Blocked village entrances.
+- Incorrect collision meshes.
+- Unsafe mantle destinations.
+- Invalid vault landing positions.
+- Unreachable climbing exits.
+- Animation misalignment.
+- Navigation obstructions.
+- Severe object pop-in.
+
+Create a developer-only island map displaying permanent climbing routes and major traversal locations.
+
+Add developer visualization for climbing volumes, ledge anchors, vaultable obstacles and safe landing destinations.
+
+Use developer teleportation and direct coordinate testing.
+
+Use targeted quick regression tests during development, reserving comprehensive gameplay tests for major checkpoints and the final build.
+
+Do not repeatedly execute lengthy full regression suites after minor asset changes.
+
+Compare performance against the existing baseline using identical camera positions and gameplay scenarios.
+
+Measure:
+
+- Frame times.
+- Triangle counts.
+- Draw calls.
+- Texture memory.
+- Total memory usage where measurable.
+- Streaming behavior.
+- Loading times.
+- APK size.
+
+Do not claim real-device Android performance unless actually measured on physical hardware.
+
+21. FINAL DELIVERABLES
+
+Create or update MATA_NUI_ENVIRONMENT_OVERHAUL.md containing:
+
+- Complete asset manifest.
+- Source URLs and licenses.
+- Asset optimization results.
+- Original and optimized file sizes.
+- Runtime LOD specifications.
+- Terrain material mappings.
+- Procedural distribution rules.
+- Regional design decisions.
+- Permanent climbing route registry.
+- Vaultable obstacle definitions.
+- Traversal integration details.
+- Developer map and testing tools.
+- Day/night cycle implementation.
+- Performance measurements.
+- Regression test results.
+- Remaining limitations.
+- Recommendations for the future village architecture overhaul.
+
+Capture before-and-after screenshots from equivalent camera positions throughout all six Wahi and the Kini-Nui surroundings.
+
+Include ground-level third-person views, distant landscapes, dense vegetation and nighttime views.
+
+Commit the completed work and generate a new Android APK.
+
+The completed island should look naturally formed, visually detailed and immersive.
+
+It must feel like a genuine open-world Bionicle adventure environment, not a low-poly procedural map decorated with repeated assets.
+
+Prioritize natural visual composition, rewarding exploration, fluid traversal, canonical identity and mobile performance.
+
+Proceed with implementation, not merely planning.

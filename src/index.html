@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1016">
+  <title>BIONICLE ITALIA: BRAWLERS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-fighter="menu">
+  <!-- Icon set (inline so it works from file:// and inside the APK) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-punch" viewBox="0 0 48 48"><path d="M10 20c0-3 2-5 5-5h3v-2c0-2 2-4 4-4s4 2 4 4v1c1-1 2-2 4-2 2 0 4 2 4 4v1c1-1 2-1 3-1 2 0 4 2 4 4v9c0 7-5 12-12 12h-6c-7 0-13-5-13-12z" fill="currentColor"/><path d="M18 15v8M26 14v9M34 17v6M14 27h14" stroke="rgba(0,0,0,.45)" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
+      <symbol id="i-kick" viewBox="0 0 48 48"><path d="M14 4h9l-1 18 16 6c4 2 6 5 5 9l-1 3H11c-2 0-3-2-3-3l2-11z" fill="currentColor"/><path d="M9 36h34" stroke="rgba(0,0,0,.45)" stroke-width="3"/><path d="M2 14h8M1 21h7M3 28h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".6"/></symbol>
+      <symbol id="i-jump" viewBox="0 0 48 48"><path d="M24 4l14 14h-8v4H18v-4h-8z" fill="currentColor"/><path d="M24 20l12 12h-7v4H19v-4h-7z" fill="currentColor" opacity=".7"/><path d="M18 40l-3 6M24 40v7M30 40l3 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".55"/></symbol>
+      <symbol id="i-block" viewBox="0 0 48 48"><path d="M24 4l16 6v12c0 10-7 18-16 22C15 40 8 32 8 22V10z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M16 30l16-16M18 14l12 16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+      <symbol id="i-dodge" viewBox="0 0 48 48"><path d="M24 6a18 18 0 1 1-17 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M2 14l7 9 8-8z" fill="currentColor"/><circle cx="24" cy="24" r="6" fill="currentColor" opacity=".7"/></symbol>
+      <symbol id="i-grab" viewBox="0 0 48 48"><path d="M8 26V12c0-2 1.5-3 3-3s3 1 3 3v10h2V7c0-2 1.5-3 3-3s3 1 3 3v15h2V8c0-2 1.5-3 3-3s3 1 3 3v15h2V12c0-2 1.5-3 3-3s3 1 3 3v16c0 10-6 17-15 17-6 0-10-3-13-8L4 29c-1-2 0-4 2-4 1 0 2 .5 2 1z" fill="currentColor"/><path d="M24 38a14 6 0 0 0 14-8" stroke="rgba(0,0,0,.4)" stroke-width="2.4" fill="none"/></symbol>
+      <symbol id="i-mgi" viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="currentColor"/><g stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8.5 8.5l5.5 5.5M34 34l5.5 5.5M39.5 8.5L34 14M14 34l-5.5 5.5"/></g></symbol>
+      <symbol id="i-fire" viewBox="0 0 48 48"><path d="M25 2c2 8 11 12 11 24 0 9-6 18-13 18S10 37 10 29c0-6 3-10 6-13 0 5 2 7 4 8-1-9 2-17 5-22z" fill="currentColor"/><path d="M24 26c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-6 1-8z" fill="rgba(255,255,255,.75)"/></symbol>
+      <!-- ENERGY OVERFLOW: a bolt of energy in a ring, bursting -->
+      <symbol id="i-overflow" viewBox="0 0 48 48">
+        <g fill="currentColor" opacity=".5"><path d="M24 0l2.5 6h-5zM24 48l-2.5-6h5zM0 24l6-2.5v5zM48 24l-6 2.5v-5zM7 7l6 2.5-3.5 3.5zM41 7l-2.5 6-3.5-3.5zM7 41l2.5-6 3.5 3.5zM41 41l-6-2.5 3.5-3.5z"/></g>
+        <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".7"/>
+        <path d="M27 9L15 26h8l-3 13 13-18h-8z" fill="currentColor"/>
+      </symbol>
+      <!-- SUPER GALAXY MACHINEGUN IMPACT: a fist with four arms of energy fanning out behind it, in a ring of stars -->
+      <symbol id="i-galaxy" viewBox="0 0 48 48">
+        <g fill="currentColor" opacity=".55"><circle cx="6" cy="10" r="1.6"/><circle cx="42" cy="9" r="1.4"/><circle cx="44" cy="36" r="1.6"/><circle cx="5" cy="38" r="1.3"/><circle cx="24" cy="3" r="1.2"/></g>
+        <g stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"><path d="M17 20L7 13M31 20l10-7M16 28L6 33M32 28l10 5"/></g>
+        <rect x="16" y="15" width="16" height="17" rx="5" fill="currentColor"/>
+        <path d="M16 24h16M21 15v9M27 15v9" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/>
+        <circle cx="24" cy="24" r="20.5" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>
+      </symbol>
+      <!-- TARGET LOCK-ON: a crosshair; and the switch arrows -->
+      <symbol id="i-lock" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="4"/>
+        <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+        <path d="M24 2v10M24 36v10M2 24h10M36 24h10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      </symbol>
+      <!-- THE GREATSWORD: the SWORD button while it is held, the pickup prompt -->
+      <symbol id="i-sword" viewBox="0 0 48 48">
+        <path d="M30 4l14 14-19 19-4-4-5 5 3 3-6 6-3-3-4 4-4-4 4-4-3-3 6-6 3 3 5-5-4-4z" fill="currentColor"/>
+        <path d="M31 10l7 7-15 15-7-7z" fill="rgba(0,0,0,.35)"/>
+        <path d="M8 40l4-4" stroke="rgba(0,0,0,.5)" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-arrow-l" viewBox="0 0 48 48"><path d="M30 8L14 24l16 16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-arrow-r" viewBox="0 0 48 48"><path d="M18 8l16 16-16 16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <!-- WARLORD RAGE: a roaring horned head in a burst of spikes -->
+      <symbol id="i-rage" viewBox="0 0 48 48">
+        <g fill="currentColor" opacity=".55"><path d="M24 0l3 7h-6zM24 48l-3-7h6zM0 24l7-3v6zM48 24l-7 3v-6zM6 6l7 3-4 4zM42 6l-3 7-4-4zM6 42l3-7 4 4zM42 42l-7-3 4-4z"/></g>
+        <path d="M15 17C9 14 7 8 8 3c3 5 7 8 11 9zM33 17c6-3 8-9 7-14-3 5-7 8-11 9z" fill="currentColor"/>
+        <path d="M24 11l9 6 2 10-4 10-7 5-7-5-4-10 2-10z" fill="currentColor"/>
+        <path d="M17 24l5 2-1 2-4-1zM31 24l-5 2 1 2 4-1z" fill="rgba(0,0,0,.6)"/>
+        <path d="M20 31h8l-1.5 7h-5z" fill="rgba(0,0,0,.6)"/>
+      </symbol>
+      <!-- MATA NUI's map: an island on a chart, a marker on it -->
+      <symbol id="i-climb" viewBox="0 0 48 48"><path d="M6 3v42" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".5"/><path d="M6 12h9M6 26h9M6 40h9" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/><path d="M20 23l11-11 11 11M20 38l11-11 11 11" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-vault" viewBox="0 0 48 48"><path d="M17 30h14v13H17z" fill="currentColor" opacity=".55"/><path d="M4 41C8 14 38 9 42 34" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M34 31l8 5 3-9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-sprint" viewBox="0 0 48 48"><path d="M18 9l15 15-15 15M30 9l15 15-15 15" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 16h10M1 24h12M3 32h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".6"/></symbol>
+      <symbol id="i-map" viewBox="0 0 48 48">
+        <path d="M6 10l12-4 12 4 12-4v32l-12 4-12-4-12 4z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M18 6v32M30 10v32" stroke="currentColor" stroke-width="2" opacity=".45"/>
+        <path d="M24 14c-4 0-6.5 2.8-6.5 6.2 0 4.6 6.5 11.800 6.5 11.800s6.500-7.200 6.500-11.800c0-3.400-2.500-6.200-6.500-6.200z" fill="currentColor"/>
+        <circle cx="24" cy="20.300" r="2.300" fill="#0b1016"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 48 48"><path d="M12 12l24 24M36 12L12 36" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 48 48"><path d="M24 9v30M9 24h30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 48 48"><path d="M9 24h30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+      <symbol id="i-target" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><path d="M24 3v8M24 37v8M3 24h8M37 24h8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><path d="M6 7h12v9H6zM9 16h6v4H9zM11 3h2v4h-2z" fill="currentColor"/><path d="M8 10h8v2H8z" fill="#ff3b2a"/></symbol>
+      <!-- Toaku's mask: grilled crown, heavy brow, green eyes, armoured jaw -->
+      <symbol id="mask-toaku" viewBox="0 0 64 64">
+        <path d="M20 30c-2-12 2-24 12-27 10 3 14 15 12 27z" fill="#3b3f45" stroke="#0b0d10" stroke-width="1.6"/>
+        <g fill="#15181c"><rect x="24" y="8" width="16" height="2.6" rx="1.3"/><rect x="22.5" y="12.5" width="19" height="2.6" rx="1.3"/><rect x="21.5" y="17" width="21" height="2.6" rx="1.3"/><rect x="21" y="21.5" width="22" height="2.6" rx="1.3"/></g>
+        <path d="M12 30l8-3h24l8 3-3 6-9 2H24l-9-2z" fill="#585d64" stroke="#0b0d10" stroke-width="1.6"/>
+        <path d="M17 33l10 2-1 3-8-1zM47 33l-10 2 1 3 8-1z" fill="var(--eye, #45ff78)"/>
+        <path d="M16 38l8 2h16l8-2-3 13-9 10h-8l-9-10z" fill="#3b3f45" stroke="#0b0d10" stroke-width="1.6"/>
+        <path d="M26 44h12l-2 10h-8z" fill="#cfc4a3" stroke="#0b0d10" stroke-width="1.2"/>
+        <g stroke="#0b0d10" stroke-width="1.4"><path d="M30 45v8M34 45v8"/></g>
+      </symbol>
+      <!-- Dreadnought's mask: horned gunmetal helm, gold crest and grille, violet eyes -->
+      <symbol id="mask-dreadnought" viewBox="0 0 64 64">
+        <path d="M19 25C10 21 5 12 6 2c4 8 10 12 16 13z" fill="#2c2833" stroke="#e2b64c" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M45 25c9-4 14-13 13-23-4 8-10 12-16 13z" fill="#2c2833" stroke="#e2b64c" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M32 5l10 8 7 13-2 14-6 12-9 7-9-7-6-12-2-14 7-13z" fill="#36313f" stroke="#0b0910" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M32 5l5 9-5 10-5-10z" fill="#eabf50" stroke="#0b0910" stroke-width="1"/>
+        <path d="M16 27l16 4 16-4-2 6-14 3-14-3z" fill="#4c4657" stroke="#0b0910" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M19.5 31.5l9.5 3-1 3.2-7.5-2.2zM44.5 31.5l-9.5 3 1 3.2 7.5-2.2z" fill="var(--eye, #c47dff)"/>
+        <path d="M20 41l4.5 1.2-1 4-3.4-1.2zM44 41l-4.5 1.2 1 4 3.4-1.2z" fill="#7d2fd6"/>
+        <path d="M26 42h12l-2 11h-8z" fill="#eabf50" stroke="#0b0910" stroke-width="1"/>
+        <g stroke="#0b0910" stroke-width="1.3"><path d="M30 43.5v8M34 43.5v8"/></g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <canvas id="game"></canvas>
+  <div id="touchzone"></div>
+  <div id="numbers"></div>
+  <div id="flash"></div>
+  <div id="hurt"></div>
+  <div id="frost"></div>
+  <!-- MATA NUI: lava's heat on him (src/js/traversal/traverser.js heat), a vignette -->
+  <div id="heat"></div>
+  <div id="cut" aria-hidden="true"></div>
+
+  <!-- ======================= CINEMATIC ULTIMATES (src/js/ultimate/): the screen layer ======================= -->
+  <div id="ult-fx" aria-hidden="true">
+    <div class="uf-tint"></div>
+    <div class="uf-spot"></div>
+    <div class="uf-vig"></div>
+    <div class="uf-bars"><i></i><i></i></div>
+    <div class="uf-cap"><b></b><small></small></div>
+    <div class="uf-fade"></div>
+    <div class="uf-flash"></div>
+  </div>
+
+  <!-- ======================= BOSS ENCOUNTER (src/js/bossEncounter.js) ======================= -->
+  <div id="cine-bars" aria-hidden="true"><i></i><i></i></div>
+  <div id="boss-warning" aria-hidden="true">
+    <div class="bw-band"><i></i></div>
+    <div class="bw-msg"><span class="bw-w">WARNING</span><span class="bw-t">BOSS APPROACHING</span></div>
+    <div class="bw-band"><i></i></div>
+  </div>
+  <div id="boss-title" aria-hidden="true"><div class="bt-name">SIDORAK</div><div class="bt-sub"><i></i>KING OF THE VISORAK<i></i></div></div>
+  <div id="sidorak-bar" aria-hidden="true">
+    <div class="sb-head"><span class="sb-name">SIDORAK</span><span class="sb-title">KING OF THE VISORAK</span></div>
+    <div class="sb-frame">
+      <i class="sb-cap"></i>
+      <div class="sb-track"><div class="sb-trail"></div><div class="sb-fill"></div><div class="sb-flash"></div></div>
+      <i class="sb-cap r"></i>
+    </div>
+  </div>
+
+  <!-- ======================= COMBAT HUD ======================= -->
+  <div id="hud">
+    <div id="player-panel">
+      <div class="emblem" id="emblem"><svg class="mask"><use href="#mask-toaku"></use></svg><img id="emblem-img" alt=""></div>
+      <div class="bars">
+        <div class="name" id="pname">TOAKU</div>
+        <div class="bar hp"><div id="hp-lag"></div><div id="hp-fill"></div><i class="ticks"></i></div>
+        <span id="heal-pop" aria-hidden="true"></span>
+        <div class="bar meter-wrap"><div id="meter"></div><span id="meter-label">ENERGY OVERFLOW</span></div>
+        <!-- TOAKU: SUPER GALAXY MACHINEGUN IMPACT's own charge, named -->
+        <div class="bar galaxy-wrap" id="galaxy-wrap"><div id="galaxy-fill"></div><span id="galaxy-label">SUPER GALAXY MGI</span></div>
+      </div>
+    </div>
+    <div id="wave-panel"><small>WAVE</small><div id="wave">01</div></div>
+    <div id="enemy-panel"><svg class="bot"><use href="#i-bot"></use></svg><div id="left">0</div><small>ENEMIES</small></div>
+    <!-- MATA NUI (the open world): where he is - the region, and the named place he stands at -->
+    <div id="world-panel"><small id="world-region"></small><div id="world-place"></div><small id="world-clock"></small></div>
+    <div id="score-panel"><div class="score-box"><small>SCORE</small><div id="score">0</div></div><button id="btn-map" aria-label="Map"><svg class="ic"><use href="#i-map"></use></svg></button><button id="btn-pause" aria-label="Pause"><i></i><i></i></button></div>
+    <div id="bossbar"><div class="name">TONUA</div><div class="bar"><div id="boss-fill"></div></div></div>
+    <!-- VS MODE (src/js/vsMode.js): both fighters' health and resource bars -->
+    <div id="vs-bars" aria-hidden="true">
+      <div class="vs-side l vs-theme" id="vs-side-0"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><div class="vs-ult"><i></i><span>SUPER GALAXY MGI</span></div><span class="vs-heal"></span></div></div>
+      <div class="vs-mid-tag">VS</div>
+      <div class="vs-side r vs-theme" id="vs-side-1"><div class="vs-emb"><svg class="mask"><use href="#mask-toaku"></use></svg><img alt=""></div><div class="vs-info"><div class="vs-nm"><span class="vs-name"></span><em class="vs-tag"></em></div><div class="vs-hp"><i class="lag"></i><i class="fill"></i></div><div class="vs-res"><i></i><span></span></div><div class="vs-ult"><i></i><span>SUPER GALAXY MGI</span></div><span class="vs-heal"></span></div></div>
+    </div>
+    <button id="vs-cam" class="chip-btn">CAM: DYNAMIC</button>
+    <div id="combo"></div>
+    <div id="banner"></div>
+    <!-- THE GREATSWORD standing in the arena: the contextual pickup (shown while its owner stands near it) -->
+    <button id="btn-pickup" aria-label="pick up the sword"><svg class="ic"><use href="#i-sword"></use></svg><span>PICK UP THE SWORD</span></button>
+    <div id="stick"><div id="knob"></div></div>
+    <!-- TARGET LOCK-ON: the toggle, and the arrows that switch targets (shown while locked) -->
+    <div id="lock-ui">
+      <button id="btn-lock-prev" class="act lock-arrow" aria-label="previous target"><svg class="ic"><use href="#i-arrow-l"></use></svg></button>
+      <button id="btn-lock" class="act" aria-label="lock-on"><svg class="ic"><use href="#i-lock"></use></svg><span>LOCK</span></button>
+      <button id="btn-lock-next" class="act lock-arrow" aria-label="next target"><svg class="ic"><use href="#i-arrow-r"></use></svg></button>
+    </div>
+    <div id="buttons">
+      <button id="btn-special" class="act"><svg class="ic"><use href="#i-mgi"></use></svg><span>MACHINEGUN<br>IMPACT</span></button>
+      <button id="btn-dodge" class="act"><svg class="ic"><use href="#i-dodge"></use></svg><span>DODGE</span></button>
+      <button id="btn-overflow" class="act"><svg class="ic"><use href="#i-overflow"></use></svg><span>OVERFLOW</span></button>
+      <button id="btn-galaxy" class="act" aria-label="super galaxy machinegun impact"><svg class="ic"><use href="#i-galaxy"></use></svg><span>GALAXY</span></button>
+      <button id="btn-jump" class="act"><svg class="ic"><use href="#i-jump"></use></svg><span>JUMP</span></button>
+      <button id="btn-kick" class="act"><svg class="ic"><use href="#i-kick"></use></svg><span>KICK</span></button>
+      <button id="btn-grab" class="act"><svg class="ic"><use href="#i-grab"></use></svg><span>GRAB</span></button>
+      <button id="btn-punch" class="act"><svg class="ic"><use href="#i-punch"></use></svg><span>PUNCH</span></button>
+    </div>
+    <!-- MATA NUI's EXPLORATION HUD (src/js/traversal/, docs/TRAVERSAL_SYSTEM.md): JUMP, SPRINT (a toggle, lit while on),
+         CLIMB and VAULT (subdued, lit when they would do something); shown instead of the fight's buttons while exploring -->
+    <div id="explore-buttons">
+      <button id="btn-climb" class="act" aria-label="climb"><svg class="ic"><use href="#i-climb"></use></svg><span>CLIMB</span></button>
+      <button id="btn-vault" class="act" aria-label="vault"><svg class="ic"><use href="#i-vault"></use></svg><span>VAULT</span></button>
+      <button id="btn-sprint" class="act" aria-label="sprint"><svg class="ic"><use href="#i-sprint"></use></svg><span>SPRINT</span></button>
+      <button id="btn-xjump" class="act" aria-label="jump"><svg class="ic"><use href="#i-jump"></use></svg><span>JUMP</span></button>
+    </div>
+    <!-- exploring: the thin health line shown for a moment after the island hurts him (a fall, lava) -->
+    <div id="vitality" aria-hidden="true"><i></i></div>
+  </div>
+
+  <!-- ======================= MAIN MENU ======================= -->
+  <div id="title" class="screen show">
+    <div class="menu-backdrop"></div>
+    <img class="key-art" src="ui/key-art.webp" alt="BIONICLE ITALIA: BRAWLERS">
+    <div class="menu-side">
+      <button id="btn-start" class="cta"><span class="cta-text">INIZIO</span></button>
+      <button id="btn-world" class="cta vs-cta world-cta"><span class="cta-text">MATA NUI</span></button>
+      <button id="btn-vs" class="cta vs-cta"><span class="cta-text">VS MODE</span></button>
+      <div id="vs-error" class="vs-error"></div>
+      <div class="howto">
+        <div><b>LEFT THUMB</b> move · <b>RIGHT DRAG</b> camera</div>
+        <div><b>PUNCH</b> combo · <b>KICK</b> · <b>GRAB</b> &amp; throw · <b>JUMP</b> / <b>DODGE</b></div>
+        <div><b>SPECIAL</b> when the energy bar is full</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= CHARACTER SELECT ======================= -->
+  <div id="select" class="screen">
+    <div class="sel-shade"></div>
+    <button id="btn-back" class="chip-btn">&#9664; MENU</button>
+    <h2 class="sel-head">CHOOSE YOUR FIGHTER</h2>
+    <div id="sel-info">
+      <div class="sel-plate">
+        <div id="sel-name">TOAKU</div>
+        <div id="sel-title">THE BUILDER</div>
+      </div>
+      <div id="sel-stats"></div>
+      <div id="sel-special"></div>
+      <ul id="sel-moves"></ul>
+      <div id="sel-arena"></div>
+    </div>
+    <div id="sel-row">
+      <button id="sel-prev" class="arrow" aria-label="Previous fighter">&#9664;</button>
+      <div id="sel-cards"></div>
+      <button id="sel-next" class="arrow" aria-label="Next fighter">&#9654;</button>
+    </div>
+    <button id="btn-go" class="cta small"><span class="cta-text">SELECT</span></button>
+  </div>
+
+  <!-- ======================= SELECTION CINEMATIC (src/js/selectCinematic.js): letterbox, name card, skip ======================= -->
+  <div id="intro" class="screen">
+    <div id="intro-title" aria-hidden="true"><div id="it-name" class="it-name">DREADNOUGHT</div><div class="it-sub"><i></i><span id="it-title">THE WARLORD</span><i></i></div></div>
+    <div class="intro-skip">TAP TO SKIP <b>&#9654;&#9654;</b></div>
+  </div>
+
+  <!-- ======================= SELECT LOCATION (src/js/locations.js) ======================= -->
+  <div id="location" class="screen">
+    <div class="loc-shade"></div>
+    <button id="loc-back" class="chip-btn">&#9664; FIGHTER</button>
+    <h2 class="sel-head">SELECT LOCATION</h2>
+    <div id="loc-card">
+      <div class="loc-pic"><img id="loc-img" alt=""><i class="loc-sheen"></i><span class="loc-badge">ARENA</span></div>
+      <div class="loc-plate">
+        <div id="loc-tag"></div>
+        <div id="loc-name"></div>
+        <div id="loc-blurb"></div>
+      </div>
+    </div>
+    <div id="loc-row">
+      <button id="loc-prev" class="arrow" aria-label="Previous location">&#9664;</button>
+      <div id="loc-chips"></div>
+      <button id="loc-next" class="arrow" aria-label="Next location">&#9654;</button>
+    </div>
+    <button id="btn-fight" class="cta small"><span class="cta-text">FIGHT</span></button>
+  </div>
+
+  <!-- ======================= VS MODE (src/js/vsMode.js) ======================= -->
+  <div id="vs-type" class="screen">
+    <div class="vs-shade"></div>
+    <button id="vs-type-back" class="chip-btn">&#9664; MENU</button>
+    <h2 class="sel-head">VS MODE</h2>
+    <div class="vs-types">
+      <button class="vs-type" data-type="pvc"><span class="vt-ic">P1</span><b>PLAYER VS CPU</b><small>Pick your Self-MOC and fight a CPU opponent</small></button>
+      <button class="vs-type" data-type="cvc"><span class="vt-ic">CPU</span><b>CPU VS CPU</b><small>Pick two Self-MOCs and watch them fight it out</small></button>
+    </div>
+    <div class="vs-arena"><i></i>GLATORIAN ARENA</div>
+  </div>
+  <div id="vs-select" class="screen">
+    <div class="vs-shade"></div>
+    <button id="vs-sel-back" class="chip-btn">&#9664; MATCH TYPE</button>
+    <h2 class="sel-head" id="vs-sel-head">PLAYER VS CPU</h2>
+    <div class="vs-pick">
+      <div class="vs-slot vs-theme" id="vs-slot-0"><div class="vs-role"></div><div class="vs-big"><img alt=""></div><div class="vs-pname"></div><div class="vs-cpu-tag"></div><div class="vs-cards"></div></div>
+      <div class="vs-mid">VS</div>
+      <div class="vs-slot vs-theme" id="vs-slot-1"><div class="vs-role"></div><div class="vs-big"><img alt=""></div><div class="vs-pname"></div><div class="vs-cpu-tag"></div><div class="vs-cards"></div></div>
+    </div>
+    <div class="vs-arena"><i></i>GLATORIAN ARENA</div>
+    <button id="vs-go" class="cta small"><span class="cta-text">FIGHT</span></button>
+    <!-- SELECT WEAPON CONFIGURATION (a fighter with weapon variants: Dreadnought's greatsword) -->
+    <div id="vs-weapon" class="vs-theme" data-fighter="dreadnought">
+      <div class="vw-panel">
+        <div class="vw-head">SELECT WEAPON CONFIGURATION</div>
+        <div class="vw-name">DREADNOUGHT</div>
+        <div class="vw-slot">PLAYER 1</div>
+        <div class="vw-opts"></div>
+        <button id="vw-cancel" class="chip-btn">&#9664; BACK</button>
+      </div>
+    </div>
+  </div>
+  <div id="vs-intro" class="screen">
+    <div class="vsi-plate p0 vs-theme"><div class="vsi-role"></div><div class="vsi-name"></div><div class="vsi-title"></div></div>
+    <div class="vsi-plate p1 vs-theme"><div class="vsi-role"></div><div class="vsi-name"></div><div class="vsi-title"></div></div>
+    <div class="vsi-vs"><span class="vsi-n0"></span><b>VS</b><span class="vsi-n1"></span></div>
+    <button id="vs-skip" class="chip-btn">SKIP &#9654;&#9654;</button>
+  </div>
+  <div id="vs-fight-txt" aria-hidden="true">FIGHT!</div>
+  <div id="vs-over" class="screen">
+    <div class="panel">
+      <h2 id="vs-result">VICTORY</h2>
+      <div id="vs-winner" class="vs-theme"><img alt=""><span></span></div>
+      <p id="vs-detail"></p>
+      <button id="vs-rematch" class="cta small"><span class="cta-text">REMATCH</span></button>
+      <button id="vs-reselect" class="chip-btn">CHARACTER SELECTION</button>
+      <button id="vs-menu" class="chip-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- a special ultimate's result (INFERNO SLAM): over the empty space where the planet was -->
+  <div id="ult-victory" class="screen">
+    <div class="uv-wrap">
+      <div class="uv-title" data-text=""></div>
+      <div class="uv-rule"><i></i><span class="uv-sub"></span><i></i></div>
+      <p class="uv-detail"></p>
+      <div class="uv-nav"></div>
+    </div>
+  </div>
+
+  <!-- ======================= PAUSE / DEFEAT ======================= -->
+  <div id="pause" class="screen">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <button id="btn-resume" class="cta small"><span class="cta-text">RESUME</span></button>
+      <button id="btn-mute" class="chip-btn">SOUND: ON</button>
+      <button id="btn-mode" class="chip-btn">MODE: BALANCED</button>
+      <button id="btn-perf" class="chip-btn">PERF: OFF</button>
+      <button id="btn-bench" class="chip-btn" hidden>BENCHMARK</button>
+      <button id="btn-col" class="chip-btn">COLLISION: OFF</button>
+      <button id="btn-trav" class="chip-btn">TRAVERSAL: OFF</button>
+      <button id="btn-time" class="chip-btn">TIME: -</button>
+      <button id="btn-quit" class="chip-btn">QUIT TO MENU</button>
+    </div>
+  </div>
+  <div id="bench-result" class="screen">
+    <div class="panel">
+      <h2>BENCHMARK</h2>
+      <pre id="bench-text"></pre>
+      <div class="bench-row">
+        <button id="bench-share" class="chip-btn">SHARE</button>
+        <button id="bench-copy" class="chip-btn">COPY</button>
+        <button id="bench-close" class="chip-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+  <div id="bench-banner" hidden></div>
+  <div id="world-map" class="screen">
+    <canvas id="wm-canvas"></canvas>
+    <div id="wm-top">
+      <div id="wm-title"><small>THE ISLAND OF</small><b>MATA NUI</b></div>
+      <div id="wm-layers"><button data-layer="surface" class="on">SURFACE</button><button data-layer="under">UNDERGROUND</button></div>
+    </div>
+    <button id="wm-close" class="wm-btn" aria-label="Close the map"><svg class="ic"><use href="#i-close"></use></svg></button>
+    <div id="wm-side">
+      <button id="wm-me" class="wm-btn" aria-label="Centre on me"><svg class="ic"><use href="#i-target"></use></svg></button>
+      <button id="wm-in" class="wm-btn" aria-label="Closer"><svg class="ic"><use href="#i-plus"></use></svg></button>
+      <button id="wm-out" class="wm-btn" aria-label="Further"><svg class="ic"><use href="#i-minus"></use></svg></button>
+    </div>
+    <div id="wm-info" hidden></div>
+    <button id="wm-go" class="wm-btn" hidden>GO THERE</button>
+    <div id="wm-note" hidden></div>
+  </div>
+  <div id="over" class="screen">
+    <div class="panel">
+      <h2>DEFEATED</h2>
+      <div id="over-stats"></div>
+      <p id="over-best"></p>
+      <button id="btn-retry" class="cta small"><span class="cta-text">FIGHT AGAIN</span></button>
+      <button id="btn-change" class="chip-btn">CHANGE FIGHTER</button>
+    </div>
+  </div>
+  <!-- MATA NUI: the island is being brought in (the first time) and the ground around the fighter built -->
+  <div id="world-loading" aria-live="polite">
+    <div class="wl-box">
+      <div class="wl-title">MATA NUI</div>
+      <div class="wl-sub" id="wl-sub">CHARTING THE ISLAND</div>
+      <div class="wl-bar"><i id="wl-fill"></i></div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

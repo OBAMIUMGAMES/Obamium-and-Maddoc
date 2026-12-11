@@ -1,0 +1,22 @@
+MATA NUI - Le-Koro's kit measured from its file. tools/matanui/kits/check.py --shells --strict, 2026-12-03.
+
+assets/world/kits/koro_le.glb: 16 models, 43 nodes
+  model           tris by level          thin turned inward  drift m  below m   size at lod0 (m)
+  chimes_a        118 64                    0      0      0     0.05     0.02   3.5 x 2.8 x 0.2
+  deck_a          264 120 32                0      0      0     1.45     1.35   22.6 x 1.6 x 22.6
+  deck_b          264 120 32                0      0      0     1.48     1.35   18.1 x 1.6 x 18.1
+  deck_main       408 164 40                0      0      0     1.45     1.35   40.3 x 1.6 x 40.3
+  hut_a           269 108 34                0      0      0     0.94     0.60   6.1 x 9.5 x 6.8
+  hut_b           247 100 32                0      0      0     0.73     0.60   4.6 x 7.7 x 5.4
+  hut_hang_a      275 116 46                0      0      0     0.69    13.00   4.4 x 13.0 x 5.0
+  leaf_a          60 36                     0      0      0     1.02    -0.17   3.2 x 1.0 x 2.2
+  rail_a          26 18                     0      0      0     0.00     0.05   3.1 x 1.4 x 0.2
+  ramp_a          58 34 2                   0      0      0     3.66     3.71   7.9 x 6.5 x 6.2
+  tree_a          770 222 80                0      0      0     2.95     2.50   47.1 x 64.1 x 47.9
+  tree_b          770 222 80                0      0      0     2.80     2.50   43.6 x 58.2 x 45.4
+  tree_great      798 230 80                0      0      0     2.26     2.50   47.7 x 72.7 x 52.9
+  vine_a          84 32                     0      0      0     0.08     5.29   8.8 x 5.3 x 0.5
+  vine_b          104 32                    0      0      0     0.84    10.29   4.7 x 10.3 x 1.7
+  walk_a          72 48 2                   0      0      0     1.35     0.30   6.0 x 1.7 x 7.5
+  every model once: 4587 / 1666 / 460 triangles by level
+exit code 0

@@ -1,0 +1,52 @@
+MATA NUI - the pop-in spec on 0.23.0 and on 0.24.0 (evidence 317)
+
+Command: node tests/integration/world/popin.spec.cjs --dist=<build>
+Headless Chromium, SwiftShader, 585 x 270; the game's own code driven frame by frame. Runs: a viewer moving in
+a straight line at 7, 14 and 28 m/s through Le-Wahi's forest, Ga-Wahi's harakeke and up the rocky slope from
+Ta-Wahi beach; each frame the props alone drawn twice from the same camera, before and after the island's update
+for the next frame. Turns: the camera swung round a standing viewer at 180 and 720 degrees a second, each frame
+set against the same frame with the near ring filled in every direction. A check fails when one frame differs in
+more than 12 pixels. Observed numbers are printed after each verdict.
+
+0.23.0: the build of c1734fe (the 0.23.0 release), run 2026-12-04 01:47 UTC.
+0.24.0: dist/ built from the source of ed7e40d (no source has changed since; the APK carries the same files), run 2026-12-04 05:15 UTC.
+
+=== 0.23.0 ===
+{"build":"dist-before","size":"585x270","entered":true}
+FAIL  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":24,"changedPx":25242,"worst":{"px":3570,"appeared":2500,"vanished":1070,"frame":51,"at":[605,771]},"framesOverLimit":24}
+FAIL  running through Le-Wahi's forest at 14 m/s nothing pops  {"frames":321,"framesChanged":24,"changedPx":24927,"worst":{"px":3692,"appeared":3174,"vanished":518,"frame":38,"at":[607,776]},"framesOverLimit":24}
+FAIL  running through Le-Wahi's forest at 28 m/s nothing pops  {"frames":161,"framesChanged":23,"changedPx":27177,"worst":{"px":3873,"appeared":2737,"vanished":1136,"frame":13,"at":[605,771]},"framesOverLimit":23}
+FAIL  running through Ga-Wahi's harakeke toward Ga-Koro at 7 m/s nothing pops  {"frames":643,"framesChanged":24,"changedPx":85570,"worst":{"px":9277,"appeared":8146,"vanished":1131,"frame":233,"at":[666,-423]},"framesOverLimit":24}
+FAIL  running through Ga-Wahi's harakeke toward Ga-Koro at 14 m/s nothing pops  {"frames":321,"framesChanged":24,"changedPx":82442,"worst":{"px":8348,"appeared":7266,"vanished":1082,"frame":103,"at":[670,-418]},"framesOverLimit":24}
+FAIL  running through Ga-Wahi's harakeke toward Ga-Koro at 28 m/s nothing pops  {"frames":161,"framesChanged":23,"changedPx":93879,"worst":{"px":12210,"appeared":10026,"vanished":2184,"frame":160,"at":[608,-497]},"framesOverLimit":23}
+FAIL  running up the rocky slope from Ta-Wahi beach at 7 m/s nothing pops  {"frames":643,"framesChanged":16,"changedPx":984,"worst":{"px":194,"appeared":194,"vanished":0,"frame":461,"at":[923,-123]},"framesOverLimit":13}
+FAIL  running up the rocky slope from Ta-Wahi beach at 14 m/s nothing pops  {"frames":321,"framesChanged":16,"changedPx":954,"worst":{"px":202,"appeared":202,"vanished":0,"frame":230,"at":[923,-123]},"framesOverLimit":13}
+FAIL  running up the rocky slope from Ta-Wahi beach at 28 m/s nothing pops  {"frames":161,"framesChanged":16,"changedPx":1193,"worst":{"px":214,"appeared":175,"vanished":39,"frame":116,"at":[922,-124]},"framesOverLimit":14}
+FAIL  swinging the camera round in Le-Wahi's forest at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":34,"differingPx":96430,"worst":{"px":15486,"frame":39,"yawDeg":234},"framesOverLimit":31}
+FAIL  swinging the camera round in Le-Wahi's forest at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":7,"differingPx":15915,"worst":{"px":8102,"frame":9,"yawDeg":216},"framesOverLimit":6}
+FAIL  swinging the camera round on Ta-Wahi beach at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":6,"differingPx":436,"worst":{"px":129,"frame":44,"yawDeg":264},"framesOverLimit":6}
+FAIL  swinging the camera round on Ta-Wahi beach at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":1,"differingPx":129,"worst":{"px":129,"frame":11,"yawDeg":264},"framesOverLimit":1}
+0 passed, 13 failed
+exit 1
+
+=== 0.24.0 ===
+{"build":"dist","size":"585x270","entered":true}
+PASS  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Le-Wahi's forest at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Le-Wahi's forest at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round in Le-Wahi's forest at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round in Le-Wahi's forest at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round on Ta-Wahi beach at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round on Ta-Wahi beach at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+13 passed, 0 failed
+
+real	11m58.879s
+user	0m0.557s
+sys	0m0.247s
+exit 0

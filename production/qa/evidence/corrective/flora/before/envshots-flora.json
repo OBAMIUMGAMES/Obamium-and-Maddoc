@@ -1,0 +1,158 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-264",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 3010,
+  "enterMs": 1291
+ },
+ "pageToWorldMs": 16885,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "ko-conifer",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -918,
+    141.8,
+    120
+   ],
+   "camera": [
+    -924.5,
+    144.4,
+    120
+   ],
+   "triangles": 562955,
+   "calls": 270,
+   "programs": 87,
+   "geometries": 588,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.8,
+   "islandGeometryMB": 64.41,
+   "heapMB": 457.5
+  },
+  {
+   "shot": "ko-forest",
+   "region": "ko",
+   "kind": "distant",
+   "at": [
+    -845,
+    138.2,
+    39
+   ],
+   "camera": [
+    -841,
+    144.2,
+    32.1
+   ],
+   "triangles": 294821,
+   "calls": 133,
+   "programs": 87,
+   "geometries": 640,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 61.22,
+   "heapMB": 351.3
+  },
+  {
+   "shot": "ko-firs",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -315,
+    74.9,
+    293
+   ],
+   "camera": [
+    -309,
+    77.5,
+    295.5
+   ],
+   "triangles": 541911,
+   "calls": 219,
+   "programs": 88,
+   "geometries": 712,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 76.25,
+   "heapMB": 363.5
+  },
+  {
+   "shot": "le-path",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    556,
+    46.1,
+    915
+   ],
+   "camera": [
+    551.5,
+    48.7,
+    919.7
+   ],
+   "triangles": 859242,
+   "calls": 212,
+   "programs": 88,
+   "geometries": 757,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 85.14,
+   "heapMB": 348.7
+  },
+  {
+   "shot": "le-forest",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    503,
+    53.4,
+    907
+   ],
+   "camera": [
+    507.6,
+    55.8,
+    902.4
+   ],
+   "triangles": 969174,
+   "calls": 233,
+   "programs": 88,
+   "geometries": 835,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.4,
+   "islandGeometryMB": 76.05,
+   "heapMB": 327.2
+  },
+  {
+   "shot": "le-see",
+   "region": "le",
+   "kind": "dense",
+   "at": [
+    333,
+    0.2,
+    1297
+   ],
+   "camera": [
+    337.6,
+    2.6,
+    1292.4
+   ],
+   "triangles": 372475,
+   "calls": 148,
+   "programs": 88,
+   "geometries": 786,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.2,
+   "islandGeometryMB": 65.69,
+   "heapMB": 329.2
+  }
+ ],
+ "problems": []
+}

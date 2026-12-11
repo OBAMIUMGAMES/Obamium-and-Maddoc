@@ -1,0 +1,133 @@
+{
+ "build": "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/fb/dist-flora",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 2475,
+  "enterMs": 938
+ },
+ "pageToWorldMs": 12534,
+ "results": [
+  {
+   "shot": "ko-conifer",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -918,
+    141.8,
+    120
+   ],
+   "camera": [
+    -924.5,
+    144.4,
+    120
+   ],
+   "triangles": 710160,
+   "calls": 283,
+   "programs": 78,
+   "geometries": 600,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.9,
+   "islandGeometryMB": 68.96,
+   "heapMB": 440.8
+  },
+  {
+   "shot": "ko-forest",
+   "region": "ko",
+   "kind": "distant",
+   "at": [
+    -845,
+    138.2,
+    39
+   ],
+   "camera": [
+    -841,
+    144.2,
+    32.1
+   ],
+   "triangles": 355396,
+   "calls": 151,
+   "programs": 86,
+   "geometries": 658,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.1,
+   "islandGeometryMB": 66.18,
+   "heapMB": 319.4
+  },
+  {
+   "shot": "ko-firs",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -315,
+    74.9,
+    293
+   ],
+   "camera": [
+    -309,
+    77.5,
+    295.5
+   ],
+   "triangles": 551413,
+   "calls": 234,
+   "programs": 88,
+   "geometries": 732,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 76.9,
+   "heapMB": 319.5
+  },
+  {
+   "shot": "le-path",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    556,
+    46.1,
+    915
+   ],
+   "camera": [
+    551.5,
+    48.7,
+    919.7
+   ],
+   "triangles": 890617,
+   "calls": 223,
+   "programs": 88,
+   "geometries": 773,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 86.41,
+   "heapMB": 379.6
+  },
+  {
+   "shot": "le-forest",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    503,
+    53.4,
+    907
+   ],
+   "camera": [
+    507.6,
+    55.8,
+    902.4
+   ],
+   "triangles": 1016669,
+   "calls": 245,
+   "programs": 88,
+   "geometries": 850,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.5,
+   "islandGeometryMB": 77.2,
+   "heapMB": 354
+  }
+ ],
+ "note": "rebuilt from the run log: the run was stopped by its time limit before le-see"
+}

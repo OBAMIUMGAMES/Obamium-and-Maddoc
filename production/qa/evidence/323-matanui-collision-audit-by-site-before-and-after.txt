@@ -1,0 +1,235 @@
+MATA NUI - the collision audit by site (node tools/matanui/collisionaudit.mjs --list=3 [--dir=...]; the game's own ground rules and the island's
+own kits, no browser). At every village and landmark, bodies of five sizes (villager 0.45, Bohrok 0.62, Super Tahu 0.75, Toaku 0.9, Dreadnought
+1.35 m radius) stood at every place one can stand, 0.25 m apart, and stepped 0.3 m in 16 directions. INVISIBLE: a body held with nothing drawn
+within 0.35 m of it at its height (or a floor drawn going on past a refused step). Deep-water barriers are real (no swimming yet) and listed
+apart. 0.23.0's island measured with today's audit, so that both are measured alike. Kini-Nui's railed summit edge is accepted (see
+design/mata-nui/MATA_NUI_POST_ALPHA_FIXES.md 3.4): 1 189 - 1 = 1 188 places before, 10 - 1 = 9 after.
+
+| Site | 0.23.0: places (widest) | 0.24.0: places (widest) |
+| ta_koro | 43 (0.48 m) | 0 (0.00 m) |
+| ga_koro | 43 (2.83 m) | 1 (0.42 m) |
+| po_koro | 352 (2.34 m) | 0 (0.00 m) |
+| ko_koro | 291 (1.83 m) | 0 (0.00 m) |
+| le_koro | 24 (1.36 m) | 4 (0.74 m) |
+| kini_nui | 22 with the accepted summit edge (1.89 m) | 3 with the accepted summit edge (1.20 m; the other two 0.53 m) |
+| onu_gate | 0 (0.00 m) | 2 (0.46 m) |
+| onu_koro | 414 (2.04 m) | 0 (0.00 m) |
+
+=== 0.23.0's island ===
+
+ta_koro: 119 pieces (24896 triangles drawn), 147 solid things, 1 deck stretches; 226640 steps tried, 5983 stopped
+  INVISIBLE: 43 place(s) where a body is stopped by nothing drawn
+    held by solid #77                              14 stops about (768.3, 89.3) feet 13.99 m, over 0.9 m; gap up to 0.38 m; dreadnought, toaku, villager
+    held by solid #59                              12 stops about (806.7, 163.1) feet 14.00 m, over 1.1 m; gap up to 0.38 m; super tahu, bohrok, villager, dreadnought, toaku
+    held by solid #45                              12 stops about (875.3, 180.6) feet 13.99 m, over 1.0 m; gap up to 0.38 m; villager, toaku, dreadnought
+    ... and 40 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 11 over a drop (9 with something drawn at them), 651 stops at lava
+  decks: 1 checked, 1 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ta_koro_bridge             span  2964 samples: on air  136, off    0, terrain through  122; worst -0.01 m at (878.8, 7.0)
+  solid things: 147 walked round, 37 stand off what is drawn by more than 0.35 m somewhere
+    solid #5                           circle r 2.90       at (909.6, 48.1): 3 of 12 samples open, widest 0.40 m at (908.9, 45.3) feet 14.00
+    solid #15                          circle r 2.90       at (937.4, 79.0): 3 of 12 samples open, widest 0.41 m at (940.2, 79.6) feet 14.00
+    solid #51                          circle r 2.90       at (847.0, 175.6): 3 of 11 samples open, widest 0.38 m at (848.9, 177.9) feet 14.00
+
+ga_koro: 362 pieces (21240 triangles drawn), 41 solid things, 34 deck stretches; 608816 steps tried, 13887 stopped
+  INVISIBLE: 43 place(s) where a body is stopped by nothing drawn
+    held by solid #2                               49 stops about (468.2, -622.1) feet 0.60 m, over 4.6 m; gap up to 2.80 m; toaku, villager, super tahu, dreadnought, bohrok
+    held by solid #10                              47 stops about (431.3, -700.5) feet 0.60 m, over 4.7 m; gap up to 2.64 m; villager, toaku, dreadnought, bohrok, super tahu
+    held by solid #22                              47 stops about (512.5, -642.0) feet 0.60 m, over 4.3 m; gap up to 2.83 m; dreadnought, toaku, super tahu, bohrok, villager
+    ... and 40 more
+  deep-water barriers (real: no swimming yet): 135 stretch(es), about 931.0 m of edge; fluid at (501.0, -722.1); fluid at (517.1, -707.6); fluid at (491.6, -727.7); fluid at (507.5, -745.1)
+  other edges kept: 2 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 34 checked, 19 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ga_pad_0                   disc  5957 samples: on air   12, off   16, terrain through    0; worst +0.25 m at (452.1, -667.5)
+    deck #1 ga_pad_1                   disc  2733 samples: on air    0, off    3, terrain through    0; worst +0.25 m at (467.7, -610.9)
+    deck #2 ga_pad_2                   disc  2733 samples: on air    0, off    1, terrain through    0; worst +0.25 m at (422.9, -662.4)
+  solid things: 41 walked round, 24 stand off what is drawn by more than 0.35 m somewhere
+    solid #2                           circle r 3.53       at (464.5, -620.5): 9 of 45 samples open, widest Infinity m at (467.6, -622.2) feet 0.60
+    solid #6                           circle r 3.53       at (427.7, -642.3): 9 of 45 samples open, widest 2.92 m at (429.3, -645.4) feet 0.60
+    solid #10                          circle r 3.53       at (427.5, -701.9): 9 of 45 samples open, widest Infinity m at (430.7, -700.4) feet 0.60
+
+po_koro: 250 pieces (31170 triangles drawn), 229 solid things, 0 deck stretches; 1011360 steps tried, 28515 stopped
+  INVISIBLE: 352 place(s) where a body is stopped by nothing drawn
+    held by solid #162                            300 stops about (-103.5, -1402.8) feet 40.57 m, over 13.5 m; gap up to 2.33 m; dreadnought, toaku, super tahu, bohrok, villager
+    held by solid #159                            276 stops about (-140.1, -1287.8) feet 41.88 m, over 13.8 m; gap up to 2.32 m; dreadnought, toaku, super tahu, bohrok, villager
+    held by solid #151                            257 stops about (-61.0, -1305.2) feet 41.14 m, over 13.4 m; gap up to 2.32 m; dreadnought, toaku, super tahu, bohrok, villager
+    ... and 349 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 0 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 0 checked, 0 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+  solid things: 229 walked round, 184 stand off what is drawn by more than 0.35 m somewhere
+    solid #162                         circle r 5.60       at (-104.0, -1402.1): 65 of 65 samples open, widest 2.33 m at (-104.5, -1396.6) feet 40.68
+    solid #174                         circle r 5.60       at (-125.1, -1369.7): 65 of 65 samples open, widest 2.32 m at (-126.6, -1364.2) feet 41.00
+    solid #145                         circle r 5.60       at (-111.5, -1326.7): 64 of 64 samples open, widest 2.33 m at (-115.9, -1323.2) feet 41.35
+
+ko_koro: 112 pieces (15816 triangles drawn), 110 solid things, 3 deck stretches; 752288 steps tried, 22917 stopped
+  INVISIBLE: 291 place(s) where a body is stopped by nothing drawn
+    held by solid #26                             184 stops about (-888.0, -66.1) feet 137.77 m, over 17.5 m; gap up to 1.74 m; villager, super tahu, toaku, dreadnought, bohrok
+    held by solid #32                             165 stops about (-828.0, -74.9) feet 139.25 m, over 19.7 m; gap up to 1.83 m; bohrok, villager, toaku, super tahu, dreadnought
+    held by solid #46                             146 stops about (-763.8, 13.5) feet 139.31 m, over 14.0 m; gap up to 1.51 m; toaku, villager, dreadnought, super tahu, bohrok
+    ... and 288 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 21 over a drop (8 with something drawn at them), 0 stops at lava
+  decks: 3 checked, 2 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ko_terrace                 box   2402 samples: on air   81, off    0, terrain through    0; worst -0.00 m at (-876.5, -59.4)
+    deck #1 ko_stair_0                 box    200 samples: on air    0, off    0, terrain through    8; worst -0.25 m at (-871.2, -27.6)
+  solid things: 110 walked round, 86 stand off what is drawn by more than 0.35 m somewhere
+    solid #32                          box    32.00 x 5.78 at (-827.7, -78.6): 128 of 152 samples open, widest 1.83 m at (-828.1, -75.7) feet 139.23
+    solid #26                          box    30.66 x 5.62 at (-889.8, -69.2): 120 of 148 samples open, widest 1.78 m at (-888.8, -66.6) feet 137.73
+    solid #11                          box    32.48 x 5.84 at (-923.6, 41.0): 106 of 131 samples open, widest 1.84 m at (-921.4, 39.2) feet 137.39
+
+le_koro: 225 pieces (22632 triangles drawn), 20 solid things, 33 deck stretches; 1138224 steps tried, 9153 stopped
+  INVISIBLE: 24 place(s) where a body is stopped by nothing drawn
+    held by solid #0                               41 stops about (-254.7, 1046.6) feet 28.69 m, over 3.2 m; gap up to 1.27 m; bohrok, toaku, dreadnought, villager, super tahu
+    held by solid #7                               26 stops about (-237.5, 1002.4) feet 28.69 m, over 2.6 m; gap up to 1.13 m; villager, bohrok, super tahu, toaku, dreadnought
+    held by solid #12                              24 stops about (-163.7, 1040.5) feet 28.69 m, over 3.0 m; gap up to 1.36 m; dreadnought, toaku, super tahu, bohrok
+    ... and 21 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 82 over a drop (79 with something drawn at them), 0 stops at lava
+  decks: 33 checked, 26 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 le_ramp                    span   217 samples: on air    1, off    0, terrain through   72; worst -0.37 m at (-261.3, 1037.7)
+    deck #0 le_ramp                    span   214 samples: on air    3, off    0, terrain through    0; worst +0.38 m at (-264.3, 1038.4)
+    deck #0 le_ramp                    span   218 samples: on air    3, off    1, terrain through    0; worst +0.44 m at (-261.1, 1036.9)
+  solid things: 20 walked round, 12 stand off what is drawn by more than 0.35 m somewhere
+    solid #0                           circle r 4.90       at (-259.1, 1043.2): 28 of 74 samples open, widest 1.27 m at (-255.5, 1046.6) feet 28.69
+    solid #7                           circle r 3.36       at (-239.5, 999.0): 24 of 51 samples open, widest 1.33 m at (-238.5, 1002.2) feet 28.69
+    solid #17                          circle r 3.36       at (-237.6, 1087.1): 24 of 51 samples open, widest 1.38 m at (-236.3, 1084.0) feet 28.69
+
+kini_nui: 9 pieces (530 triangles drawn), 11 solid things, 3 deck stretches; 142320 steps tried, 2570 stopped
+  INVISIBLE: 22 place(s) where a body is stopped by nothing drawn
+    rail                                          559 stops about (-332.6, 357.9) feet 67.93 m, over 27.5 m; drawn floor goes on 1.20 m
+    held by solid #2                              212 stops about (-325.6, 343.7) feet 63.51 m, over 26.5 m; gap up to 1.78 m; dreadnought, super tahu
+    held by solid #0                              163 stops about (-305.0, 364.9) feet 63.00 m, over 27.0 m; gap up to 1.49 m; bohrok
+    ... and 19 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 2 over a drop (2 with something drawn at them), 0 stops at lava
+  decks: 3 checked, 0 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+  solid things: 11 walked round, 8 stand off what is drawn by more than 0.35 m somewhere
+    solid #0                           box    6.00 x 40.00 at (-308.6, 364.9): 104 of 104 samples open, widest 2.02 m at (-306.3, 344.9) feet 63.74
+    solid #2                           box    40.00 x 6.00 at (-325.6, 347.9): 104 of 104 samples open, widest 2.02 m at (-306.3, 344.9) feet 63.74
+    solid #1                           box    6.00 x 40.00 at (-342.6, 364.9): 74 of 104 samples open, widest 1.90 m at (-344.8, 344.9) feet 63.57
+
+onu_gate: 31 pieces (5266 triangles drawn), 4 solid things, 4 deck stretches; 166080 steps tried, 471 stopped
+  INVISIBLE: 0 place(s) where a body is stopped by nothing drawn
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 0 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 4 checked, 2 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 onu_porch                  span   614 samples: on air   88, off    0, terrain through    0; worst -0.08 m at (-457.1, -926.8)
+    deck #3 onu_leg2                   span   842 samples: on air  190, off    0, terrain through    0; worst +0.00 m at (-598.8, -916.3)
+  solid things: 4 walked round, 0 stand off what is drawn by more than 0.35 m somewhere
+
+onu_koro: 282 pieces (45692 triangles drawn), 176 solid things, 6 deck stretches; 5223056 steps tried, 21751 stopped
+  INVISIBLE: 414 place(s) where a body is stopped by nothing drawn
+    held by solid #91                              86 stops about (-577.1, -717.6) feet 4.47 m, over 8.5 m; gap up to 1.20 m; dreadnought, toaku, super tahu, villager, bohrok
+    held by solid #92                              73 stops about (-738.0, -766.3) feet 4.47 m, over 8.7 m; gap up to 1.20 m; villager, toaku, bohrok, dreadnought, super tahu
+    held by solid #4                               64 stops about (-639.3, -718.3) feet 4.47 m, over 9.5 m; gap up to 0.48 m; dreadnought, super tahu, bohrok, toaku, villager
+    ... and 411 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 18 over a drop (13 with something drawn at them), 0 stops at lava
+  decks: 6 checked, 3 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 onu_cavern                 poly  140222 samples: on air    0, off  227, terrain through    0; worst -0.39 m at (-608.1, -833.0)
+    deck #2 onu_mine_ring              poly  3777 samples: on air   32, off   26, terrain through    0; worst -0.39 m at (-461.6, -773.9)
+    deck #5 onu_mine_pit               disc  4060 samples: on air 1972, off    4, terrain through    0; worst +0.83 m at (-445.7, -805.0)
+  solid things: 176 walked round, 84 stand off what is drawn by more than 0.35 m somewhere
+    solid #4                           circle r 5.30       at (-634.0, -717.6): 48 of 67 samples open, widest 0.48 m at (-639.1, -716.2) feet 4.47
+    solid #18                          circle r 4.00       at (-665.0, -801.7): 23 of 51 samples open, widest 0.38 m at (-663.1, -798.2) feet 4.47
+    solid #54                          circle r 4.00       at (-591.5, -862.5): 23 of 51 samples open, widest 0.38 m at (-595.3, -861.2) feet 4.47
+
+1189 invisible place(s) in all; 27.8 s
+
+=== 0.24.0's island (assets/world/matanui at this commit) ===
+
+ta_koro: 119 pieces (24896 triangles drawn), 825 solid things, 1 deck stretches; 228224 steps tried, 6137 stopped
+  INVISIBLE: 0 place(s) where a body is stopped by nothing drawn
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 11 over a drop (9 with something drawn at them), 651 stops at lava
+  decks: 1 checked, 1 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ta_koro_bridge             span  2964 samples: on air  136, off    0, terrain through  122; worst -0.01 m at (878.8, 7.0)
+  solid things: 825 walked round, 2 stand off what is drawn by more than 0.35 m somewhere
+    solid #8                           poly   0.80 x 1.10  at (884.8, 35.6): 1 of 2 samples open, widest 0.44 m at (885.1, 35.4) feet 14.00
+    solid #736                         poly   1.20 x 1.00  at (867.7, 31.8): 1 of 1 samples open, widest 0.37 m at (867.8, 31.4) feet 14.00
+
+ga_koro: 362 pieces (21240 triangles drawn), 164 solid things, 34 deck stretches; 635248 steps tried, 14647 stopped
+  INVISIBLE: 1 place(s) where a body is stopped by nothing drawn
+    held by solid #2                                2 stops about (467.1, -550.5) feet 2.47 m, over 0.2 m; gap up to 0.42 m; bohrok
+  deep-water barriers (real: no swimming yet): 181 stretch(es), about 914.5 m of edge; fluid at (418.6, -678.3); fluid at (459.9, -689.4); fluid at (450.7, -643.7); fluid at (507.5, -745.1)
+  other edges kept: 3 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 34 checked, 22 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ga_pad_0                   disc  5957 samples: on air   12, off   16, terrain through    0; worst +0.25 m at (452.1, -667.5)
+    deck #1 ga_pad_1                   disc  2733 samples: on air    0, off    3, terrain through    0; worst +0.25 m at (467.7, -610.9)
+    deck #2 ga_pad_2                   disc  2733 samples: on air    0, off    1, terrain through    0; worst +0.25 m at (422.9, -662.4)
+  solid things: 164 walked round, 1 stand off what is drawn by more than 0.35 m somewhere
+    solid #161                         poly   0.60 x 0.50  at (512.3, -598.8): 1 of 6 samples open, widest 0.36 m at (512.0, -598.8) feet 0.60
+
+po_koro: 250 pieces (31170 triangles drawn), 1382 solid things, 0 deck stretches; 1095504 steps tried, 28536 stopped
+  INVISIBLE: 0 place(s) where a body is stopped by nothing drawn
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 0 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 0 checked, 0 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+  solid things: 1382 walked round, 41 stand off what is drawn by more than 0.35 m somewhere
+    solid #147                         poly   2.40 x 2.10  at (-73.4, -1253.7): 2 of 5 samples open, widest 0.42 m at (-72.3, -1254.3) feet 41.67
+    solid #347                         poly   2.10 x 1.90  at (-208.3, -1269.2): 2 of 7 samples open, widest 0.47 m at (-208.1, -1268.8) feet 42.27
+    solid #41                          poly   1.30 x 1.40  at (-33.4, -1291.4): 1 of 2 samples open, widest 0.37 m at (-32.8, -1291.3) feet 41.23
+
+ko_koro: 112 pieces (15816 triangles drawn), 901 solid things, 3 deck stretches; 928288 steps tried, 30175 stopped
+  INVISIBLE: 0 place(s) where a body is stopped by nothing drawn
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 22 over a drop (9 with something drawn at them), 0 stops at lava
+  decks: 3 checked, 2 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 ko_terrace                 box   2402 samples: on air   81, off    0, terrain through    0; worst -0.00 m at (-876.5, -59.4)
+    deck #1 ko_stair_0                 box    200 samples: on air    0, off    0, terrain through    8; worst -0.25 m at (-871.2, -27.6)
+  solid things: 901 walked round, 18 stand off what is drawn by more than 0.35 m somewhere
+    solid #880                         poly   1.70 x 1.60  at (-793.4, 42.0): 2 of 6 samples open, widest 0.40 m at (-794.1, 42.0) feet 138.94
+    solid #4                           poly   1.70 x 4.10  at (-846.9, 71.1): 1 of 4 samples open, widest 0.36 m at (-846.2, 72.5) feet 137.58
+    solid #153                         poly   2.60 x 4.00  at (-917.7, 37.8): 1 of 13 samples open, widest 0.39 m at (-917.7, 39.6) feet 137.46
+
+le_koro: 225 pieces (22632 triangles drawn), 477 solid things, 33 deck stretches; 1106384 steps tried, 11936 stopped
+  INVISIBLE: 4 place(s) where a body is stopped by nothing drawn
+    held by solid #439                              6 stops about (-167.4, 1042.9) feet 2.50 m, over 0.7 m; gap up to 0.69 m; dreadnought, toaku
+    held by solid #375                              3 stops about (-201.7, 1053.3) feet 2.48 m, over 0.2 m; gap up to 0.74 m; dreadnought
+    held by solid #321                              2 stops about (-258.5, 1037.7) feet 24.90 m, over 0.4 m; gap up to 0.41 m; villager
+    ... and 1 more
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 84 over a drop (80 with something drawn at them), 0 stops at lava
+  decks: 33 checked, 26 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 le_ramp                    span   217 samples: on air    1, off    0, terrain through   72; worst -0.37 m at (-261.3, 1037.7)
+    deck #0 le_ramp                    span   214 samples: on air    3, off    0, terrain through    0; worst +0.38 m at (-264.3, 1038.4)
+    deck #0 le_ramp                    span   218 samples: on air    3, off    1, terrain through    0; worst +0.44 m at (-261.1, 1036.9)
+  solid things: 477 walked round, 1 stand off what is drawn by more than 0.35 m somewhere
+    solid #321                         poly   0.70 x 1.30  at (-257.9, 1038.5): 1 of 1 samples open, widest 0.66 m at (-258.0, 1037.9) feet 25.07
+
+kini_nui: 9 pieces (530 triangles drawn), 179 solid things, 3 deck stretches; 150448 steps tried, 2624 stopped
+  INVISIBLE: 3 place(s) where a body is stopped by nothing drawn
+    rail                                          559 stops about (-332.6, 357.9) feet 67.93 m, over 27.5 m; drawn floor goes on 1.20 m
+    held by solid #129                              7 stops about (-316.3, 378.2) feet 67.95 m, over 0.7 m; gap up to 0.53 m; toaku, dreadnought, bohrok
+    held by solid #173                              7 stops about (-334.9, 378.5) feet 67.93 m, over 1.1 m; gap up to 0.48 m; dreadnought, toaku, villager
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 2 over a drop (2 with something drawn at them), 0 stops at lava
+  decks: 3 checked, 0 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+  solid things: 179 walked round, 1 stand off what is drawn by more than 0.35 m somewhere
+    solid #87                          poly   1.50 x 1.10  at (-318.4, 390.9): 1 of 1 samples open, widest 0.47 m at (-319.1, 390.9) feet 62.46
+
+onu_gate: 31 pieces (5266 triangles drawn), 16 solid things, 4 deck stretches; 165888 steps tried, 427 stopped
+  INVISIBLE: 2 place(s) where a body is stopped by nothing drawn
+    held by onu_koro solid #0                       4 stops about (-604.6, -897.2) feet 4.47 m, over 0.4 m; gap up to 0.46 m; toaku, villager, bohrok
+    held by onu_koro solid #3                       2 stops about (-591.5, -895.9) feet 4.47 m, over 0.1 m; gap up to 0.45 m; super tahu
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 0 over a drop (0 with something drawn at them), 0 stops at lava
+  decks: 4 checked, 2 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 onu_porch                  span   614 samples: on air   88, off    0, terrain through    0; worst -0.08 m at (-457.1, -926.8)
+    deck #3 onu_leg2                   span   842 samples: on air  190, off    0, terrain through    0; worst +0.00 m at (-598.8, -916.3)
+  solid things: 16 walked round, 0 stand off what is drawn by more than 0.35 m somewhere
+
+onu_koro: 282 pieces (45692 triangles drawn), 405 solid things, 6 deck stretches; 5238176 steps tried, 21562 stopped
+  INVISIBLE: 0 place(s) where a body is stopped by nothing drawn
+  deep-water barriers (real: no swimming yet): 0 stretch(es), about 0.0 m of edge
+  other edges kept: 20 over a drop (15 with something drawn at them), 0 stops at lava
+  decks: 6 checked, 3 with samples on air, off the drawn floor by more than 0.2 m (0.4 sloping) or under the terrain
+    deck #0 onu_cavern                 poly  140222 samples: on air    0, off  227, terrain through    0; worst -0.39 m at (-608.1, -833.0)
+    deck #2 onu_mine_ring              poly  3777 samples: on air   32, off   26, terrain through    0; worst -0.39 m at (-461.6, -773.9)
+    deck #5 onu_mine_pit               disc  4060 samples: on air 1972, off    4, terrain through    0; worst +0.83 m at (-445.7, -805.0)
+  solid things: 405 walked round, 1 stand off what is drawn by more than 0.35 m somewhere
+    solid #10                          poly   10.00 x 10.10 at (-634.5, -717.6): 1 of 47 samples open, widest 0.35 m at (-633.4, -712.4) feet 4.47
+
+10 invisible place(s) in all; 52.4 s

@@ -1,0 +1,692 @@
+{
+  "about": "The external assets of the Mata Nui environment overhaul (MATA_NUI_ENVIRONMENT_OVERHAUL.md, 'Asset manifest'). fetch.py validates every id against its source's catalogue, downloads the 1K files into the cache (never into git or the APK) and writes manifest.json. A `fallback` list names CC0 replacements tried in order when an id is unavailable; nothing is retried more than twice.",
+  "polyhaven": {
+    "models": [
+      {
+        "id": "namaqualand_cliff_01",
+        "role": "cliff",
+        "regions": [
+          "po",
+          "ta"
+        ]
+      },
+      {
+        "id": "namaqualand_cliff_02",
+        "role": "cliff",
+        "regions": [
+          "po",
+          "ta"
+        ]
+      },
+      {
+        "id": "coastal_cliff_01",
+        "role": "cliff",
+        "regions": [
+          "ga"
+        ]
+      },
+      {
+        "id": "coastal_cliff_02",
+        "role": "cliff",
+        "regions": [
+          "ga",
+          "le"
+        ]
+      },
+      {
+        "id": "coastal_cliff_04",
+        "role": "cliff",
+        "regions": [
+          "ga",
+          "onu"
+        ]
+      },
+      {
+        "id": "mountainside",
+        "role": "cliff",
+        "regions": [
+          "ko",
+          "onu"
+        ]
+      },
+      {
+        "id": "namaqualand_boulder_02",
+        "role": "boulder",
+        "regions": [
+          "po",
+          "ta"
+        ]
+      },
+      {
+        "id": "namaqualand_boulder_03",
+        "role": "boulder",
+        "regions": [
+          "po"
+        ]
+      },
+      {
+        "id": "namaqualand_boulder_04",
+        "role": "boulder",
+        "regions": [
+          "po",
+          "onu"
+        ]
+      },
+      {
+        "id": "namaqualand_boulder_05",
+        "role": "boulder",
+        "regions": [
+          "po",
+          "ta"
+        ]
+      },
+      {
+        "id": "coast_land_rocks_03",
+        "role": "boulder",
+        "regions": [
+          "ga"
+        ]
+      },
+      {
+        "id": "coast_land_rocks_04",
+        "role": "boulder",
+        "regions": [
+          "ga"
+        ]
+      },
+      {
+        "id": "coast_rocks_02",
+        "role": "boulder",
+        "regions": [
+          "ga"
+        ]
+      },
+      {
+        "id": "coast_rocks_05",
+        "role": "boulder",
+        "regions": [
+          "ga",
+          "ko"
+        ]
+      },
+      {
+        "id": "rock_09",
+        "role": "stone",
+        "regions": [
+          "all"
+        ]
+      },
+      {
+        "id": "rock_moss_set_01",
+        "role": "moss_rock",
+        "regions": [
+          "le",
+          "kini"
+        ]
+      },
+      {
+        "id": "rock_moss_set_02",
+        "role": "moss_rock",
+        "regions": [
+          "le",
+          "kini"
+        ]
+      },
+      {
+        "id": "moon_rock_03",
+        "role": "volcanic",
+        "regions": [
+          "ta"
+        ]
+      },
+      {
+        "id": "moon_rock_06",
+        "role": "volcanic",
+        "regions": [
+          "ta"
+        ]
+      },
+      {
+        "id": "island_tree_01",
+        "role": "tree",
+        "regions": [
+          "ga",
+          "le"
+        ]
+      },
+      {
+        "id": "island_tree_02",
+        "role": "tree",
+        "regions": [
+          "ga",
+          "le",
+          "kini"
+        ]
+      },
+      {
+        "id": "island_tree_03",
+        "role": "tree",
+        "regions": [
+          "ga",
+          "le"
+        ]
+      },
+      {
+        "id": "fern_02",
+        "role": "fern",
+        "regions": [
+          "le",
+          "kini",
+          "ga"
+        ]
+      },
+      {
+        "id": "calathea_orbifolia_01",
+        "role": "broadleaf",
+        "regions": [
+          "le",
+          "kini",
+          "ga"
+        ]
+      },
+      {
+        "id": "moss_01",
+        "role": "groundcover",
+        "regions": [
+          "le",
+          "kini",
+          "onu"
+        ]
+      },
+      {
+        "id": "shrub_01",
+        "role": "shrub",
+        "regions": [
+          "ga",
+          "le"
+        ]
+      },
+      {
+        "id": "shrub_02",
+        "role": "shrub",
+        "regions": [
+          "le",
+          "kini",
+          "ga"
+        ]
+      },
+      {
+        "id": "shrub_04",
+        "role": "shrub",
+        "regions": [
+          "po",
+          "ta",
+          "ko"
+        ]
+      },
+      {
+        "id": "quiver_tree_01",
+        "role": "dry_tree",
+        "regions": [
+          "po",
+          "ta"
+        ]
+      },
+      {
+        "id": "quiver_tree_02",
+        "role": "dry_tree",
+        "regions": [
+          "po"
+        ]
+      },
+      {
+        "id": "tree_stump_01",
+        "role": "stump",
+        "regions": [
+          "le",
+          "ta",
+          "kini"
+        ]
+      },
+      {
+        "id": "tree_stump_02",
+        "role": "stump",
+        "regions": [
+          "le",
+          "ga"
+        ]
+      },
+      {
+        "id": "fir_sapling_medium",
+        "role": "conifer",
+        "regions": [
+          "ko"
+        ],
+        "optional": true,
+        "maxMB": 140
+      },
+      {
+        "id": "pine_sapling_medium",
+        "role": "conifer",
+        "regions": [
+          "ko"
+        ],
+        "optional": true,
+        "maxMB": 140
+      },
+      {
+        "id": "pine_tree_01",
+        "role": "conifer",
+        "regions": [
+          "ko"
+        ],
+        "optional": true,
+        "maxMB": 140
+      },
+      {
+        "id": "grass_medium_01",
+        "role": "grass",
+        "regions": [
+          "ga",
+          "le",
+          "kini",
+          "ko",
+          "po"
+        ]
+      },
+      {
+        "id": "grass_medium_02",
+        "role": "grass",
+        "regions": [
+          "ga",
+          "le",
+          "kini",
+          "ko",
+          "po"
+        ]
+      }
+    ],
+    "textures": [
+      {
+        "id": "dark_rock",
+        "region": "ta",
+        "use": "basalt"
+      },
+      {
+        "id": "dark_rock_02",
+        "region": "ta",
+        "use": "basalt cliffs"
+      },
+      {
+        "id": "burned_ground_01",
+        "region": "ta",
+        "use": "ash fields"
+      },
+      {
+        "id": "mud_cracked_dry_03",
+        "region": "ta",
+        "use": "baked crust by the lava"
+      },
+      {
+        "id": "rock_ground_02",
+        "region": "ta",
+        "use": "fractured rock floor"
+      },
+      {
+        "id": "gravel_ground_01",
+        "region": "onu",
+        "use": "cave sediments (the terrain overhaul: a fine, even gravel, 3 m across)"
+      },
+      {
+        "id": "sand_03",
+        "region": "ga",
+        "use": "pale beach"
+      },
+      {
+        "id": "coast_sand_05",
+        "region": "ga",
+        "use": "coastal sand"
+      },
+      {
+        "id": "damp_beach_sand_02",
+        "region": "ga",
+        "use": "wet shore"
+      },
+      {
+        "id": "coast_sand_rocks_02",
+        "region": "ga",
+        "use": "rocky shore"
+      },
+      {
+        "id": "leafy_grass",
+        "region": "ga",
+        "use": "tropical grass"
+      },
+      {
+        "id": "palm_tree_bark",
+        "region": "ga",
+        "use": "palm and coastal bark"
+      },
+      {
+        "id": "sandstone_cracks",
+        "region": "po",
+        "use": "layered sandstone"
+      },
+      {
+        "id": "cliff_side",
+        "region": "po",
+        "use": "canyon walls"
+      },
+      {
+        "id": "aerial_beach_01",
+        "region": "po",
+        "use": "dunes"
+      },
+      {
+        "id": "terrain_red_01",
+        "region": "po",
+        "use": "red desert ground"
+      },
+      {
+        "id": "sandy_gravel_02",
+        "region": "po",
+        "use": "desert gravel"
+      },
+      {
+        "id": "dirt_floor",
+        "region": "po",
+        "use": "packed paths"
+      },
+      {
+        "id": "forest_leaves_02",
+        "region": "le",
+        "use": "leaf litter"
+      },
+      {
+        "id": "forest_ground_06",
+        "region": "le",
+        "use": "forest floor"
+      },
+      {
+        "id": "mud_forest",
+        "region": "le",
+        "use": "swamp mud"
+      },
+      {
+        "id": "brown_mud_leaves_01",
+        "region": "le",
+        "use": "mud with leaves"
+      },
+      {
+        "id": "tree_bark_03",
+        "region": "le",
+        "use": "giant tree bark"
+      },
+      {
+        "id": "roots",
+        "region": "le",
+        "use": "root mats"
+      },
+      {
+        "id": "snow_01",
+        "region": "ko",
+        "use": "fresh snow"
+      },
+      {
+        "id": "snow_02",
+        "region": "ko",
+        "use": "packed snow"
+      },
+      {
+        "id": "snow_03",
+        "region": "ko",
+        "use": "snow over rock"
+      },
+      {
+        "id": "rock_face_04",
+        "region": "ko",
+        "use": "alpine rock faces"
+      },
+      {
+        "id": "rock_face_03",
+        "region": "ko",
+        "use": "alpine rock"
+      },
+      {
+        "id": "marble_cliff_03",
+        "region": "onu",
+        "use": "mineral deposits",
+        "fallback": [
+          "marble_cliff_01"
+        ]
+      },
+      {
+        "id": "gravel_floor_02",
+        "region": "onu",
+        "use": "underground gravel",
+        "fallback": [
+          "gravel_floor",
+          "gravel"
+        ]
+      },
+      {
+        "id": "forest_floor",
+        "region": "kini",
+        "use": "jungle floor",
+        "fallback": [
+          "forest_ground_04"
+        ]
+      },
+      {
+        "id": "mossy_rock",
+        "region": "kini",
+        "use": "moss",
+        "fallback": [
+          "rock_pitted_mossy"
+        ]
+      },
+      {
+        "id": "bark_brown_02",
+        "region": "kini",
+        "use": "bark",
+        "fallback": [
+          "bark_brown_01"
+        ]
+      },
+      {
+        "id": "rock_pitted_mossy",
+        "region": "kini",
+        "use": "weathered stone",
+        "fallback": [
+          "mossy_stone_wall"
+        ]
+      },
+      {
+        "id": "seaside_rock",
+        "region": "onu",
+        "use": "dark cavern rock",
+        "note": "replaces rock_wall_08 (a masonry wall in the catalogue, not natural rock)"
+      },
+      {
+        "id": "rock_surface",
+        "region": "onu",
+        "use": "damp stone",
+        "note": "replaces rock_wall_10 (a masonry wall)"
+      },
+      {
+        "id": "rocks_ground_02",
+        "region": "onu",
+        "use": "cave sediments, until the terrain overhaul (0.28.1): its pale stones, repeated every 2 m, drew a lattice of dots; gravel_ground_01 took its place",
+        "note": "replaces rocky_terrain_02 (a mossy lawn, not a sediment)"
+      },
+      {
+        "id": "rocks_ground_05",
+        "region": "ko",
+        "use": "snow lying among rocks (transitions)"
+      },
+      {
+        "id": "aerial_rocks_02",
+        "region": "kini",
+        "use": "mossy rock outcrops"
+      },
+      {
+        "id": "rock_boulder_dry",
+        "region": "ga",
+        "use": "pale coastal rock"
+      },
+      {
+        "id": "lichen_rock",
+        "region": "le",
+        "use": "humid shaded rock"
+      },
+      {
+        "id": "snow_field_aerial",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over snow (an 80 m aerial scan)"
+      },
+      {
+        "id": "grass_ground",
+        "region": "ga",
+        "use": "terrain overhaul candidate: grass"
+      },
+      {
+        "id": "sparse_grass",
+        "region": "ga",
+        "use": "terrain overhaul candidate: sparse grass, alpine meadow"
+      },
+      {
+        "id": "aerial_grass_rock",
+        "region": "ga",
+        "use": "terrain overhaul: medium/far detail over grass and rock (a 15 m aerial scan)"
+      },
+      {
+        "id": "rocky_terrain_02",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over mountain rock and scree (a 90 m aerial scan)"
+      },
+      {
+        "id": "coast_sand_01",
+        "region": "ga",
+        "use": "terrain overhaul candidate: coastal sand (a 15 m aerial scan)"
+      },
+      {
+        "id": "sand_02",
+        "region": "ta",
+        "use": "terrain overhaul candidate: beach sand"
+      },
+      {
+        "id": "aerial_beach_02",
+        "region": "ta",
+        "use": "terrain overhaul: medium/far detail over beach (a 20 m aerial scan)"
+      },
+      {
+        "id": "forrest_ground_01",
+        "region": "le",
+        "use": "terrain overhaul candidate: forest ground"
+      },
+      {
+        "id": "rock_face",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey mountain rock"
+      },
+      {
+        "id": "gray_rocks",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey mountain rock"
+      },
+      {
+        "id": "rock_3",
+        "region": "ga",
+        "use": "terrain overhaul candidate: grey coastal rock"
+      },
+      {
+        "id": "tiger_rock",
+        "region": "ko",
+        "use": "terrain overhaul candidate: mountain rock face"
+      },
+      {
+        "id": "rocky_trail",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey scree"
+      },
+      {
+        "id": "rocks_ground_06",
+        "region": "ko",
+        "use": "terrain overhaul candidate: grey scree"
+      },
+      {
+        "id": "snow_04",
+        "region": "ko",
+        "use": "terrain overhaul candidate: thin snow over alpine soil"
+      },
+      {
+        "id": "rocky_terrain_03",
+        "region": "ko",
+        "use": "terrain overhaul: medium/far detail over boulder fields (a 90 m aerial scan)"
+      },
+      {
+        "id": "rocky_trail_02",
+        "region": "ga",
+        "use": "geology overhaul: bare soil and trodden earth among grass (a 2 m scan)"
+      },
+      {
+        "id": "coast_sand_02",
+        "region": "ga",
+        "use": "geology overhaul: beach and coast variation (a 15 m aerial scan)"
+      }
+    ]
+  },
+  "ambientcg": [
+    {
+      "id": "Ice002",
+      "region": "ko",
+      "use": "ice walls (smooth: not climbable)",
+      "attribute": "1K-JPG"
+    },
+    {
+      "id": "Ice004",
+      "region": "ko",
+      "use": "glacier ice",
+      "attribute": "1K-JPG"
+    },
+    {
+      "id": "Snow006",
+      "region": "ko",
+      "use": "wind-packed snow",
+      "attribute": "1K-JPG"
+    },
+    {
+      "id": "Rock003",
+      "region": "onu",
+      "use": "terrain overhaul candidate: cavern rock",
+      "attribute": "1K-JPG"
+    }
+  ],
+  "opengameart": [
+    {
+      "id": "60-cc0-vegetation-textures",
+      "page": "https://opengameart.org/content/60-cc0-vegetation-textures",
+      "url": "https://opengameart.org/sites/default/files/60%20free%20plants.zip",
+      "license": "CC0",
+      "use": "foliage cards: canopies, broad leaves, bushes, grass, ferns, undergrowth"
+    }
+  ],
+  "rejected": [
+    {
+      "id": "rock_wall_08",
+      "why": "a masonry wall of laid stones: wrong for a natural cavern"
+    },
+    {
+      "id": "rock_wall_10",
+      "why": "a masonry wall of laid stones"
+    },
+    {
+      "id": "pine_tree_01",
+      "why": "914 MB of source (17 M polygons): optional, over the 140 MB limit"
+    },
+    {
+      "id": "pine_sapling_medium",
+      "why": "255 MB of source: optional, over the 140 MB limit"
+    }
+  ]
+}

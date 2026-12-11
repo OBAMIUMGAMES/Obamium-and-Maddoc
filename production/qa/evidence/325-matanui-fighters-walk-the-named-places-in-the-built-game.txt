@@ -1,0 +1,79 @@
+MATA NUI - the fighters walk the places the device testers named, in the built game (node tools/matanui/walkshots.cjs; headless Chromium,
+SwiftShader, 1170 x 540; the game's own input and chase camera, the stick held forward). Walks: from one floor to the next along a walkway or
+bridge (how far it got of the way; the feet's greatest distance from the floor). Edges: from the middle of a floor straight at its edge (where it
+stopped; why the next step was refused, by ground.whyBarred: fluid = deep water or lava, rail = a railed edge; how much floor the ground rules
+hold ahead of the body's middle - about nothing when it stands at the floor's own end, more if something solid held it short).
+Toaku and Super Tahu: first run; Dreadnought: a second run of the same build (the first stopped at the background job's time limit).
+
+Walks, from one floor to the next (how far it got, of the way; the feet's greatest distance from the floor):
+
+| Walk | Toaku (radius 0.9 m) | Super Tahu (radius 0.75 m) | Dreadnought (radius 1.35 m) |
+|---|---|---|---|
+| ga-koro great pad to pad 1 (walkway 0-1) (44.1 m) | all the way, 44.2 m; feet 0.00 m | all the way, 44.3 m; feet 0.00 m | all the way, 44.5 m; feet 0.00 m |
+| ga-koro great pad to pad 6 (walkway 0-6) (42.6 m) | all the way, 42.5 m; feet 0.00 m | all the way, 42.9 m; feet 0.00 m | all the way, 43.0 m; feet 0.00 m |
+| ga-koro pad 1 to pad 11 (walkway 1-11) (43.5 m) | all the way, 43.8 m; feet 0.00 m | all the way, 43.8 m; feet 0.00 m | all the way, 44.1 m; feet 0.00 m |
+| ta-koro bridge, outer end to the gate (75.2 m) | all the way, 75.2 m; feet 0.05 m | all the way, 75.4 m; feet 0.05 m | all the way, 75.5 m; feet 0.05 m |
+| le-koro landing to the plaza (walk from the ramp) (38.2 m) | all the way, 38.4 m; feet 0.00 m | all the way, 38.4 m; feet 0.00 m | all the way, 38.5 m; feet 0.00 m |
+| le-koro plaza to deck 3 (bridge 3) (43.0 m) | all the way, 42.9 m; feet 0.00 m | all the way, 42.8 m; feet 0.00 m | all the way, 43.2 m; feet 0.00 m |
+| le-koro plaza to deck 1 (bridge 1) (40.0 m) | all the way, 39.8 m; feet 0.00 m | all the way, 40.0 m; feet 0.00 m | all the way, 40.0 m; feet 0.00 m |
+
+Edges, from near a floor's edge straight at it (how far it went; why the next step is refused; the floor ahead of its middle):
+
+| Edge | Toaku (radius 0.9 m) | Super Tahu (radius 0.75 m) | Dreadnought (radius 1.35 m) |
+|---|---|---|---|
+| ga-koro walkway 0-6 where it leaves the great pad (a corner the audit found) | 4.09 m, refused: fluid; ahead 0.00 m | 4.06 m, refused: fluid; ahead 0.00 m | 4.07 m, refused: fluid; ahead 0.00 m |
+| ga-koro walkway 0-1, its west side mid-way | 3.21 m, refused: fluid; ahead 0.00 m | 3.22 m, refused: fluid; ahead 0.00 m | 3.22 m, refused: fluid; ahead 0.00 m |
+| ga-koro walkway 0-1, its east side mid-way | 3.45 m, refused: fluid; ahead 0.00 m | 3.44 m, refused: fluid; ahead 0.00 m | 3.41 m, refused: fluid; ahead 0.04 m |
+| ta-koro bridge, its west railing mid-way | 4.49 m, refused: fluid; ahead 0.00 m | 4.49 m, refused: fluid; ahead 0.00 m | 4.49 m, refused: fluid; ahead 0.00 m |
+| ta-koro bridge, its east railing mid-way | 4.50 m, refused: fluid; ahead 0.00 m | 4.50 m, refused: fluid; ahead 0.00 m | 4.50 m, refused: fluid; ahead 0.00 m |
+| le-koro bridge 3, its north side | 3.00 m, refused: rail; ahead 0.00 m | 2.99 m, refused: rail; ahead 0.00 m | 2.94 m, refused: rail; ahead 0.06 m |
+
+--- the tool's own lines ---
+{"fighter":"toaku","radius":0.9,"walk":"ga-koro great pad to pad 1 (walkway 0-1)","placed":true,"frames":424,"walked":44.17,"of":44.12,"at":[472.23,0.6,-624.86],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"walk":"ga-koro great pad to pad 6 (walkway 0-6)","placed":true,"frames":408,"walked":42.51,"of":42.6,"at":[508.77,0.6,-645.11],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"walk":"ga-koro pad 1 to pad 11 (walkway 1-11)","placed":true,"frames":420,"walked":43.75,"of":43.49,"at":[505.74,0.6,-596.77],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"walk":"ta-koro bridge, outer end to the gate","placed":true,"frames":724,"walked":75.17,"of":75.2,"at":[876.08,14,35.01],"feetOffFloorMax":0.05}
+{"fighter":"toaku","radius":0.9,"walk":"le-koro landing to the plaza (walk from the ramp)","placed":true,"frames":368,"walked":38.38,"of":38.25,"at":[-212.97,28.69,1041.87],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"walk":"le-koro plaza to deck 3 (bridge 3)","placed":true,"frames":424,"walked":42.87,"of":43,"at":[-170.28,28.69,1039.51],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"walk":"le-koro plaza to deck 1 (bridge 1)","placed":true,"frames":396,"walked":39.81,"of":40,"at":[-234.94,28.69,1008.59],"feetOffFloorMax":0}
+{"fighter":"toaku","radius":0.9,"edge":"ga-koro walkway 0-6 where it leaves the great pad (a corner the audit found)","placed":true,"frames":72,"walked":4.09,"of":null,"at":[489.08,0.6,-653.72],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"toaku","radius":0.9,"edge":"ga-koro walkway 0-1, its west side mid-way","placed":true,"frames":64,"walked":3.21,"of":null,"at":[469.69,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"toaku","radius":0.9,"edge":"ga-koro walkway 0-1, its east side mid-way","placed":true,"frames":68,"walked":3.45,"of":null,"at":[476.35,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"toaku","radius":0.9,"edge":"ta-koro bridge, its west railing mid-way","placed":true,"frames":76,"walked":4.49,"of":null,"at":[881.09,14.05,-2.48],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"toaku","radius":0.9,"edge":"ta-koro bridge, its east railing mid-way","placed":true,"frames":76,"walked":4.5,"of":null,"at":[889.81,14.05,-0.23],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"toaku","radius":0.9,"edge":"le-koro bridge 3, its north side","placed":true,"frames":64,"walked":3,"of":null,"at":[-186.1,28.69,1038.15],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"rail"}
+{"fighter":"tahu","radius":0.75,"walk":"ga-koro great pad to pad 1 (walkway 0-1)","placed":true,"frames":356,"walked":44.33,"of":44.12,"at":[472.22,0.6,-624.69],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"walk":"ga-koro great pad to pad 6 (walkway 0-6)","placed":true,"frames":344,"walked":42.85,"of":42.6,"at":[509.04,0.6,-644.92],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"walk":"ga-koro pad 1 to pad 11 (walkway 1-11)","placed":true,"frames":352,"walked":43.83,"of":43.49,"at":[505.8,0.6,-596.72],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"walk":"ta-koro bridge, outer end to the gate","placed":true,"frames":608,"walked":75.41,"of":75.2,"at":[876.02,14,35.24],"feetOffFloorMax":0.05}
+{"fighter":"tahu","radius":0.75,"walk":"le-koro landing to the plaza (walk from the ramp)","placed":true,"frames":308,"walked":38.41,"of":38.25,"at":[-212.94,28.69,1041.86],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"walk":"le-koro plaza to deck 3 (bridge 3)","placed":true,"frames":352,"walked":42.82,"of":43,"at":[-170.32,28.69,1039.76],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"walk":"le-koro plaza to deck 1 (bridge 1)","placed":true,"frames":332,"walked":40.01,"of":40,"at":[-235.02,28.69,1008.41],"feetOffFloorMax":0}
+{"fighter":"tahu","radius":0.75,"edge":"ga-koro walkway 0-6 where it leaves the great pad (a corner the audit found)","placed":true,"frames":68,"walked":4.06,"of":null,"at":[489.14,0.6,-653.79],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"tahu","radius":0.75,"edge":"ga-koro walkway 0-1, its west side mid-way","placed":true,"frames":60,"walked":3.22,"of":null,"at":[469.68,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"tahu","radius":0.75,"edge":"ga-koro walkway 0-1, its east side mid-way","placed":true,"frames":60,"walked":3.44,"of":null,"at":[476.34,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"tahu","radius":0.75,"edge":"ta-koro bridge, its west railing mid-way","placed":true,"frames":84,"walked":4.49,"of":null,"at":[881.21,14.05,-2.91],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"tahu","radius":0.75,"edge":"ta-koro bridge, its east railing mid-way","placed":true,"frames":72,"walked":4.5,"of":null,"at":[889.81,14.05,-0.26],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"tahu","radius":0.75,"edge":"le-koro bridge 3, its north side","placed":true,"frames":56,"walked":2.99,"of":null,"at":[-186.1,28.69,1038.16],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"rail"}
+{"fighter":"dreadnought","radius":1.35,"walk":"ga-koro great pad to pad 1 (walkway 0-1)","placed":true,"frames":488,"walked":44.51,"of":44.12,"at":[472.22,0.6,-624.51],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"walk":"ga-koro great pad to pad 6 (walkway 0-6)","placed":true,"frames":472,"walked":43.01,"of":42.6,"at":[509.18,0.6,-644.83],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"walk":"ga-koro pad 1 to pad 11 (walkway 1-11)","placed":true,"frames":484,"walked":44.13,"of":43.49,"at":[506.03,0.6,-596.53],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"walk":"ta-koro bridge, outer end to the gate","placed":true,"frames":820,"walked":75.49,"of":75.2,"at":[876,14,35.32],"feetOffFloorMax":0.05}
+{"fighter":"dreadnought","radius":1.35,"walk":"le-koro landing to the plaza (walk from the ramp)","placed":true,"frames":424,"walked":38.53,"of":38.25,"at":[-212.82,28.69,1041.84],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"walk":"le-koro plaza to deck 3 (bridge 3)","placed":true,"frames":496,"walked":43.19,"of":43,"at":[-169.98,28.69,1038.82],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"walk":"le-koro plaza to deck 1 (bridge 1)","placed":true,"frames":464,"walked":40.05,"of":40,"at":[-235.66,28.69,1008.76],"feetOffFloorMax":0}
+{"fighter":"dreadnought","radius":1.35,"edge":"ga-koro walkway 0-6 where it leaves the great pad (a corner the audit found)","placed":true,"frames":96,"walked":4.07,"of":null,"at":[489.09,0.6,-653.75],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"dreadnought","radius":1.35,"edge":"ga-koro walkway 0-1, its west side mid-way","placed":true,"frames":88,"walked":3.22,"of":null,"at":[469.68,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"dreadnought","radius":1.35,"edge":"ga-koro walkway 0-1, its east side mid-way","placed":true,"frames":88,"walked":3.41,"of":null,"at":[476.31,0.6,-646],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0.04,"nextStepRefusedBecause":"fluid"}
+{"fighter":"dreadnought","radius":1.35,"edge":"ta-koro bridge, its west railing mid-way","placed":true,"frames":112,"walked":4.49,"of":null,"at":[881.16,14.05,-2.71],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"dreadnought","radius":1.35,"edge":"ta-koro bridge, its east railing mid-way","placed":true,"frames":112,"walked":4.5,"of":null,"at":[889.74,14.05,0.02],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0,"nextStepRefusedBecause":"fluid"}
+{"fighter":"dreadnought","radius":1.35,"edge":"le-koro bridge 3, its north side","placed":true,"frames":84,"walked":2.94,"of":null,"at":[-186.1,28.69,1038.21],"feetOffFloorMax":0,"floorAheadOfItsMiddle":0.06,"nextStepRefusedBecause":"rail"}
+{"fighter":"dreadnought","shot":"ga-koro-walkway-junction","segments":1915}
+{"fighter":"dreadnought","shot":"ta-koro-bridge","segments":520}
+{"fighter":"dreadnought","shot":"le-koro-bridge","segments":2250}
+{"fighter":"toaku","shot":"ga-koro-walkway-junction","segments":1915}
+{"fighter":"toaku","shot":"ta-koro-bridge","segments":520}
+{"fighter":"toaku","shot":"le-koro-bridge","segments":2250}
+{"fighter":"tahu","shot":"ga-koro-walkway-junction","segments":1915}
+{"fighter":"tahu","shot":"ta-koro-bridge","segments":520}
+{"fighter":"tahu","shot":"le-koro-bridge","segments":2250}
