@@ -248,7 +248,7 @@ The specification asks for GPU-compatible compression "where supported". It was 
 2. **It needs shipped compressed data or a transcoder.** ASTC 4x4 with mipmaps for 44 layers is about 19 MB on disk
    and does not zip (the sheet is 5.5 MB of WebP); Basis would add a WebAssembly transcoder to a game that has none.
 3. **What it would buy is memory, and the measured memory is not the limit.** The ground array is 61.5 MB of the
-   166.6 MB of textures the scene holds (157.3 MB in 0.28.1).
+   166.6 MB of textures the scene holds (157.3 MB in 0.28.1, at the same fixed cameras).
 
 It is the right next step with the phone in hand: ASTC 6x6 would take the ground array to about 9 MB.
 
@@ -454,7 +454,43 @@ thing hidden in turn: what a kind costs is what the frame loses without it.
 
 ### What changed, at fixed cameras
 
-@@AFTERNUM@@
+`production/qa/evidence/env-overhaul/geology/compare/numbers.md`: the 21 fixed cameras, 0.28.1 (`dist-281`) and
+0.29.1, each after 60 s of settling at 1170 x 540. Counts are exact for the frame; times are not compared.
+
+| Camera | Triangles 0.28.1 | 0.29.1 | Change | Draw calls 0.28.1 | 0.29.1 |
+|---|---|---|---|---|---|
+| `g-charred-floor` | 384,269 | 378,974 | -1.4% | 134 | 132 |
+| `g-ga-grass-near` | 395,417 | 427,751 | +8.2% | 208 | 225 |
+| `g-ga-meadow` | 415,129 | 452,455 | +9.0% | 217 | 233 |
+| `g-hura-bank` | 353,287 | 373,888 | +5.8% | 174 | 182 |
+| `g-ihu-panorama-po` | 551,526 | 519,312 | -5.8% | 173 | 173 |
+| `g-ihu-rocks-down` | 633,408 | 574,926 | -9.2% | 186 | 189 |
+| `g-ihu-rocks-side` | 682,956 | 651,998 | -4.5% | 167 | 163 |
+| `g-ihu-rocks-up` | 847,902 | 767,803 | -9.4% | 212 | 205 |
+| `g-le-floor` | 802,297 | 860,736 | +7.3% | 250 | 271 |
+| `g-le-undergrowth` | 1,067,443 | 1,087,712 | +1.9% | 302 | 314 |
+| `g-naho-shore` | 449,029 | 448,560 | -0.1% | 228 | 235 |
+| `g-rock-contact-a` | 801,817 | 731,513 | -8.8% | 199 | 187 |
+| `g-rock-contact-b` | 830,347 | 753,603 | -9.2% | 189 | 186 |
+| `g-slope-down` | 728,072 | 658,292 | -9.6% | 192 | 186 |
+| `g-slope-up` | 667,499 | 607,342 | -9.0% | 137 | 136 |
+| `t-ga-grass` | 400,091 | 431,608 | +7.9% | 202 | 216 |
+| `t-hura-river` | 394,376 | 432,442 | +9.7% | 176 | 187 |
+| `t-ihu-summit-down` | 642,412 | 610,023 | -5.0% | 232 | 225 |
+| `t-ihu-summit-ga` | 599,344 | 579,320 | -3.3% | 202 | 201 |
+| `t-ihu-summit-le` | 631,719 | 594,601 | -5.9% | 224 | 214 |
+| `t-ta-beach` | 490,935 | 480,467 | -2.1% | 230 | 230 |
+
+- **Rocks and slopes draw 3-10% less** (`g-ihu-*`, `g-rock-contact-*`, `g-slope-*`, the summit cameras): about 6% fewer
+  rocks stand on the regenerated island (the collision audit checks 8,872 placed rocks and giants, 9,451 in 0.28.1; a
+  cliff stands only where its roots are in the hill), and the old grass and fern props are gone.
+- **The grass country draws 6-10% more** (`g-ga-*`, `t-ga-grass`, `t-hura-river`, `g-hura-bank`, `g-le-floor`): the
+  cover, a little more than the 40,000 grass and fern props it replaced. Draw calls there rise by 8-21.
+- **Over all 21 cameras, 2.7% fewer triangles.**
+- **The busiest camera** is `g-le-undergrowth`: 1,087,712 triangles and 314 draw calls (0.28.1: 1,067,443 / 302;
+  0.29.0: 1,129,919 / 316). That is 3.6% over the 1.05 M triangle ceiling and 3.3% over its 304 draw calls, within
+  "a few percent", and 1.9% over 0.28.1 (below, "A size that counted the roots").
+- **Programs** up to 90 (88); **textures** the scene holds 166.6 MB (157.3 MB): the seven new grounds and the cover's atlas.
 
 ### The same twelve scenes as 0.28.1's report
 
@@ -505,8 +541,8 @@ ones sit at the minimum distances anyway). Collision, traversal and the meshes a
 distances and levels reads the span. Regression test: `props.test.mjs` ("a rock's span is what shows of it"), seen
 failing first.
 
-The camera now draws 1.08 M triangles: **+2.9% over the ceiling** ("a few percent"), +1.9% over 0.28.1, with the
-grass and ferns whole.
+The probe now reads 1.08 M triangles; the fixed camera, after its longer settle, 1,087,712 and 314 draw calls:
+**+3.6% over the ceiling** ("a few percent"), +1.9% over 0.28.1, with the grass and ferns whole.
 
 ### The adaptive quality
 
@@ -545,7 +581,34 @@ steepest step as before. No permanent climbing route was added. Toaku, Super Tah
 `production/qa/evidence/env-overhaul/geology/compare/`: 0.28.1 above 0.29.1 at the same camera, hour and resolution
 (`tools/matanui/envshots.cjs --only=...`, `envcompare.py`), and `numbers.md`.
 
-@@PICTURES@@
+Each sheet was looked at whole and side by side with 0.29.0's picture at the same camera: 0.29.1 changes no picture
+that can be told apart from 0.29.0's (the distant cliffs it draws at a coarser level are the same shapes at that
+distance).
+
+| Camera | What changed, 0.28.1 to 0.29.1 |
+|---|---|
+| `g-charred-floor` | the burnt ground at its true 1 m: finer grain, no larger blotches repeating; the trees as they were |
+| `g-ga-grass-near` | the river bank's 3D tufts and shrubs are fewer: the cards stand there, low and pale at 10-30 m, and read less than the old props did from this camera |
+| `g-ga-meadow` | a trodden way of bare earth crosses the meadow in front of the fighter; the flax and the tree as they were |
+| `g-hura-bank` | tall grass cards round the fighter's feet where 0.28.1 had a lawn and scattered shrubs |
+| `g-ihu-panorama-po` | the same mountain; its rocks sit in the scree, none on a plinth |
+| `g-ihu-rocks-down` | the rock lip in front of the fighter is rounded where it had a sheer cut; Ga-Wahi below is several greens, not one |
+| `g-ihu-rocks-side` | the new scree (rocks_ground_06) at its 3 m; the outcrops at the top left turn down into it |
+| `g-ihu-rocks-up` | the slabs on the snow are whole rocks turning into it; one more slab stands to the right, and the ice crystal by it is gone (the rocks moved) |
+| `g-le-floor` | leaf litter under the canopy where the floor was one dark green; small ferns between the trunks |
+| `g-le-undergrowth` | brown leaf litter instead of 0.28.1's bright moss green, with the fern meshes scattered over it: darker and browner than before, as a forest floor under a closed canopy is |
+| `g-naho-shore` | as before: sand, water and the falls are untouched |
+| `g-rock-contact-a`, `-b` | the rock under the fighter's feet curves down into the ground; a boulder beside him in 0.28.1 now stands elsewhere |
+| `g-slope-down` | a slab on the snow slope ahead turns into it; the coast cliff on the left is the same rock, set back |
+| `g-slope-up` | the same slope and rocks |
+| `t-ga-grass` | fewer dark shrubs on the meadow; the grass cards are faint at this distance; the meadow's ground varies in tone |
+| `t-hura-river` | fewer dark shrubs; bare patches and trodden ground among the grass |
+| `t-ihu-summit-ga`, `-le`, `-down` | the summit's boulders sit in the snow and scree; the far view is 0.28.1's at this size |
+| `t-ta-beach` | coast sand with its ripples on the upper beach; the scattered black rocks are fewer and lower |
+
+What the pictures show less well than the game: grass cards are made to be seen near the fighter and moving in the
+wind, and a still picture from 9.5 m behind him shows them faint. `geology/cover/` holds the meadow with and without
+them.
 
 ---
 
