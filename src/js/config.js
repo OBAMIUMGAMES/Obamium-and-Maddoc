@@ -1151,8 +1151,8 @@ export const CONFIG = {
     // the shaders' time, nothing on the CPU): `wind` [the large ripples' velocity x, z m/s, the small ones'] -
     // two directions, two speeds; `flow` [m/s a river runs at flow 1 (a slope of about 8 %), seconds a copy of
     // its pattern runs before it is laid down again]; `fall` [steepness (1 - the surface normal's y) where water
-    // begins to fall, where it is all fall (0.08: a slope of about 23 degrees; 0.2: 37 - Naho Falls runs down a
-    // face of 40); the threads' speed m/s; their width m]; `glint` [how bright the sun's glitter, metres per
+    // and lava begin to fall, where they are all fall (0.08: a slope of about 23 degrees; 0.2: 37 - Naho Falls runs
+    // down a face of 40)]; `glint` [how bright the sun's glitter, metres per
     // repeat of the ripples it comes off]; the sea's `swell` [height m (none where the sea is under a metre deep, all
     // of it at 4 m: the shoreline stays where the land meets the sea); metres of depth from one crest to the next as it
     // comes in; crests a second; m from the viewer where it has died away] and its `grid` [cell m, how far about
@@ -1163,14 +1163,32 @@ export const CONFIG = {
     // run); feet closer than `spacing` m merge; `boil` [m of drop for a full boil at the foot, m of reach per m of
     // drop, least and most reach m] on surface within `boilRise` m of the landing; distances to the bank followed to
     // `bankCap` m; `look` [m of fall the lip stays glassy for, m by which it is all white water, how dark the glassy
-    // water is (x its colour), how white the boil]. `lava.open` [m from the bank the crust is whole to, m from which
-    // it lies open], `lava.fall` [m/s a lava fall runs at, m across its threads], `lava.boil` (how much hotter a fall's
-    // foot), `lava.creepOpen` (how far its creep opens the crust, x its flow). `mist` (at the foot of a waterfall)
-    // and `steam` (where lava falls; spray.js): colour (linear), opacity; a puff's `life` s, `rise` m, `drift` m
-    // down the fall's way, `size` m at birth, `grow` (times bigger at its end), `scatter` [m across the foot, along
-    // it], `full` (m of drop at which a fall's puffs are full size), `perFoot` [m of drop per puff, most puffs a
-    // foot], `max` puffs in all; drawn within `reach` m of the viewer (picked again each `refresh` m he moves);
-    // `fade` [m above its surface it fades in over, m from the camera it fades in from, to]; steam's `glow`: the
+    // water is (x its colour), how white the boil].
+    // The falls' faces (fallData.js, worked out once when the island loads - production/perf-overhaul/
+    // phase4-6-lava-falls.md): `falls.face` - `margin` samples about a fall given a face too (the triangles that blend
+    // into it), `smooth` samples its way down is smoothed over, `flat` rise over run under which a fall has landed
+    // (its foot band), `iterations` of the fit at most. Their look (the shaders' FALL_GLSL), for the water (`falls`)
+    // and the lava (`lava`): `run` [m/s a parcel runs at over the lip, m/s^2 it gathers speed at (a share of g: it is
+    // drawn out down the fall as sqrt(v0^2 + 2 g drop)), its fastest m/s]; `threads` [m across a repeat of the threads,
+    // s of fall a repeat runs over (how long a thread is: x the speed there); the broader sheets' m, s]; `skew` how
+    // far the sheets lean across the threads (repeats across a second of fall: the two layers never line up); `band`
+    // [m of drop the lip's band reaches down (white water; the lava's crust tearing open), m over its foot the foot's
+    // band reaches up]. Each costs two reads of the noise a pixel of a fall (it was four).
+    // `lava.open` [m from the bank the crust is whole to, m from which it lies open], `lava.boil` (how much hotter a
+    // fall's foot), `lava.creepOpen` (how far its creep opens the crust, x its flow); `lava.creep` [the crust's repeat
+    // (1 / m), s a copy of it creeps before it is laid down again, m/s it creeps at flow 1 (a crust creeps slowly: a
+    // copy creeps about a plate's width a cycle, so where the flow runs faster beside slower it is not drawn out)];
+    // `lava.fine` [m from the camera its fine grain thins out from, m from which it is not read (two reads of the noise
+    // fewer a pixel); x the performance ladder's `shader` level]; `lava.order`: its draw order among the opaque world
+    // (-1: before the ground it lies on, so the depth test rejects its bed before it is shaded; 0: three's own).
+    // `splash` (droplets thrown out of the pool where a waterfall strikes it), `mist` (at the foot of a waterfall)
+    // and `steam` (where lava falls; spray.js): colour (linear), opacity; a puff's `life` s, `rise` m (a droplet's: the
+    // top of its arc), `drift` m down the fall's way (a droplet's: how far it is thrown), `size` m at birth, `grow`
+    // (times bigger at its end), `scatter` [m across the foot, along it], `full` (m of drop at which a fall's puffs are
+    // full size), `perFoot` [m of drop per puff, most puffs a foot, least (one if not given)], `max` puffs in all (its
+    // buffer); drawn within `reach` m of the viewer (picked again each `refresh` m he moves); `fade` [m above its
+    // surface it fades in over, m from the camera it fades in from, to]. The splash and the mist are scaled by the
+    // performance ladder's `falls` level, the mist and the steam by its `effects` (water.setPerf). Steam's `glow`: the
     // lava's light on its underside (x the lava's glow); its `vent` [m from the bank, m apart, the drop its puffs are sized
     // as]: steam standing over wide open lava (the Lake of Fire), where nothing falls. `shore`: the sand and rock the sea has wet (terrainMaterial.js)
     // [m above the sea it reaches, m above it below which it is all wet, how much darker it is].
@@ -1195,10 +1213,19 @@ export const CONFIG = {
       seaSize: 30000, block: 64,
       sea: { shallow: 0x3cbfb6, deep: 0x0b3a6a, foam: 0xf4fbff, clarity: 0.24, ripple: [1, 14, 4.5] },
       fresh: { shallow: 0x4f9e7c, deep: 0x163f3a, foam: 0xe6f2ea, clarity: 0.5, ripple: [0.5, 7, 2.6] },
-      anim: { wind: [0.55, 0.22, -0.3, 0.62], flow: [1.4, 3], fall: [0.08, 0.2, 7.5, 0.9], glint: [1, 2.2], swell: [0.14, 1.4, 0.1, 76], grid: [4, 80] },
-      falls: { keep: 0.6, minDrop: 3, settle: 3, flat: 0.12, spacing: 4.5, boil: [8, 0.4, 3, 8], boilRise: 1.5, bankCap: 40, look: [4, 14, 0.55, 0.85] },
-      lava: { crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0, open: [4, 30], fall: [5, 0.9], boil: 0.45, creepOpen: 0.5 },
-      mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [5, 4], max: 64, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
+      anim: { wind: [0.55, 0.22, -0.3, 0.62], flow: [1.4, 3], fall: [0.08, 0.2], glint: [1, 2.2], swell: [0.14, 1.4, 0.1, 76], grid: [4, 80] },
+      falls: {
+        keep: 0.6, minDrop: 3, settle: 3, flat: 0.12, spacing: 4.5, boil: [8, 0.4, 3, 8], boilRise: 1.5, bankCap: 40, look: [4, 14, 0.55, 0.85],
+        face: { margin: 2, smooth: 2, flat: 0.12, iterations: 4000 },
+        run: [1.5, 6, 18], threads: [5, 2.4, 13, 0.75], skew: 0.05, band: [2, 2.4],
+      },
+      lava: {
+        crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0, open: [4, 30], boil: 0.45, creepOpen: 0.5,
+        creep: [0.045, 10, 0.55], fine: [120, 170], order: -1,
+        run: [1.5, 3, 10], threads: [8, 4, 11, 2.5], skew: 0.04, band: [3, 3],
+      },
+      mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [6, 3], max: 32, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
+      splash: { color: 0xf2f8f8, opacity: 0.5, life: 1.5, rise: 2.4, drift: 2.2, size: 0.7, grow: 2.2, scatter: [5, 1.5], full: 22, perFoot: [1.35, 32, 16], max: 96, reach: 110, refresh: 12, fade: [0.2, 2.5, 6] },
       steam: { color: 0x5a524e, opacity: 0.3, life: 8, rise: 9, drift: 3, size: 2.6, grow: 2.0, scatter: [5, 2.5], full: 12, perFoot: [5, 4], max: 48, reach: 320, refresh: 20, fade: [1.2, 6, 18], glow: 0.12, vent: [18, 45, 8] },
       shore: [0.9, 0.04, 0.42],
       coast: {
