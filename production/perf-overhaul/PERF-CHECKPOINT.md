@@ -96,7 +96,7 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 | 7 | Texture compression, shader warm-up | done: ASTC 6x6 in KTX 2.0 for the seven largest pictures (`tools/matanui/10_compress.mjs`, `assets/world/matanui/gpu/`): 15.1 MB on the GPU against 134.7 MB of RGBA8, the island loaded 2.1 s sooner headless (4.1 s against 6.2 s); the game loads only the texture script it uses (`matanui-gpu.js` where the GPU has ASTC, `matanui-tex.js` elsewhere). Same counts at six places, pictures PSNR 34.7-44.5 dB against RGBA8 with nothing visible (`production/qa/evidence/perf-overhaul/phase7/`). Shader warm-up: four prop shadow-depth shaders compiled mid-play (125-191 ms frames headless) now compile behind the loading screen (`warmShadowPass`; `tools/matanui/shadercheck.cjs --strict` failed before, passes after). The ground is re-packed after phase 3's re-bake |
 | 8 | Village import pipeline (preparation only) | done, merged (2a6f0ea): `villagecheck`, `villagecost`, the budget in `MATA_NUI_VILLAGE_NPC_BUDGET.md` |
 | 9 | NPC and mission performance infrastructure (no features) | done, merged (2a6f0ea): `simScheduler`, `animLod`, `pool` |
-| 10 | Validation, documentation, APK | in progress: before/after and checks done, three faults fixed; paired timing, fpscheck, APK left |
+| 10 | Validation, documentation, APK | done: before/after, checks, paired timing and fpscheck; three faults fixed; APK 0.30.0 (versionCode 40) |
 
 ## Modified files
 
@@ -234,21 +234,22 @@ blocks sooner), and Fau's far canopy changes shape (3.5% of pixels by more than 
 over 80 m). Kept at 120 m. Fau stays the island's heaviest place at 0.9M, under the 1.05M ceiling; under load the
 ladder's `lod` rung brings the finest level in. Pictures: scratchpad only (not evidence: nothing shipped).
 
-Gameplay at 30/40/60 FPS in the built game (`fpscheck.cjs`, the harness stepping at 1/fps): Toaku's jump apex
-2.043 m at all three rates; air time the same to a frame; a second's run 5.74 / 5.76 / 5.79 m (Tahu 6.85 / 6.88 /
-6.91, Dreadnought 3.41 / 3.43 / 3.45). The combat check (every fighter's moves and ultimate at the beach): no
-problems.
+Gameplay at 30/40/60 FPS in the built game (`tools/matanui/fpscheck.cjs`, the harness stepping at 1/fps): Toaku's
+jump apex 2.043 m at all three rates; air time the same to a frame; a second's run 5.74 / 5.76 / 5.79 m (Tahu 6.85 /
+6.88 / 6.91, Dreadnought 3.41 / 3.43 / 3.45). 0.29.1 on the same check: apex 2.043 / 2.000 / 1.957 m, runs 5.74 /
+5.79 / 5.84 (Tahu 6.85 / 6.91 / 6.97, Dreadnought the same). The arena's wave spawns Bohrok at random spots: the
+check clears them every tick, or one in the way cuts a run short on either build. The combat check (every fighter's
+moves and ultimate at the beach): no problems.
 
 ## Exact next step
 
-1. Done: phases 3, 5, 4-6 merged and pushed; `nearFeet` scratch (e8f45df). Phase 10's validation found three faults,
-   fixed and pushed: palm-crown shadows (ee27cf3, regression test seen failing), the PERF overlay timing the gap
-   before a resume (a32fa9a, smoke check seen failing), the splash's grey disc (785bba6).
-2. Phase 10 results on the final build: 16-place before/after (report 5.1, `phase10/checks/render-table.md`); checks
-   (report 5.3): 1045 unit tests, 4/4 locations, 0 mid-frame shader compiles, combat and smoke clean; 19 sheets in
-   `production/qa/evidence/perf-overhaul/phase10/`.
-3. Report: sections 5.1, 5.3, 5.4, 6, 10.2, 10.3 written. Still to fill: 5.2 (`<!-- PAIRAB -->`, from scratchpad
-   `final/pairab.txt`: 0.29.1 and the final build drawn in turn at 8 places) and the fpscheck row (`<!-- FPSCHECK -->`).
-4. Release: version 0.30.0 / versionCode 40 set (package.json, lockfile, manifest, README, AGENTS line 7); GAME.md
-   entry added. Still: `npm run build:apk`, AGENTS.md's APK size line, `git add -f` the APK and idsig, commit, push,
-   send.
+The overhaul is complete and released as APK 0.30.0 (versionCode 40, signed with the owner's key: installs as an
+update over 0.29.1). Phase 10's validation found three faults and fixed them: palm-crown shadows (ee27cf3, a unit
+test seen failing first), the PERF overlay timing the gap before a resume (a32fa9a, the smoke check seen failing
+first), the splash's grey disc (785bba6, before/after pictures `phase10/18`, `19`). Report: `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, every section written; evidence in
+`production/qa/evidence/perf-overhaul/phase10/` (19 sheets, 2 shots of the APK's build, `checks/`).
+
+Next is the owner's: the S24 runs in report section 9 (BENCHMARK three times in BALANCED, then once at 60 and once
+at 30; the five places of the owner's 0.29.1 screenshots are stops on the route). Their results decide what section 10 leaves open: the dense places over
+200 calls / 300k triangles (10.2), the download size (10.2), and the visual items in 10.3. Nothing else is pending
+here; tasks #160, #161 and #218 are older and were not part of this brief.

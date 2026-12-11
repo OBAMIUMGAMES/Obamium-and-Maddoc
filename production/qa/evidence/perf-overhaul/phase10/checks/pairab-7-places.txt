@@ -1,0 +1,8 @@
+{"place":"tabeach","a":{"calls":144,"triangles":288145},"b":{"calls":144,"triangles":285777},"msA":1504,"msB":1292,"change":"-14.1%","runsA":[1411,1445,1421,1553,1647,1504],"runsB":[1249,1292,1258,1259,1418,1430]}
+{"place":"lake","a":{"calls":142,"triangles":295566},"b":{"calls":142,"triangles":293722},"msA":722,"msB":394,"change":"-45.4%","runsA":[753,687,722,839,695,701],"runsB":[377,388,428,382,401,394]}
+{"place":"gabeach","a":{"calls":226,"triangles":403101},"b":{"calls":222,"triangles":386495},"msA":1576,"msB":1284,"change":"-18.5%","runsA":[1720,1567,1605,1560,1576,1558],"runsB":[1276,1358,1332,1272,1284,1266]}
+{"place":"pool","a":{"calls":238,"triangles":532507},"b":{"calls":234,"triangles":501873},"msA":1127,"msB":1072,"change":"-4.9%","runsA":[1127,1116,1132,1131,1126,1076],"runsB":[1065,1072,1107,1116,1070,1048]}
+{"place":"meadow","a":{"calls":211,"triangles":434296},"b":{"calls":209,"triangles":413894},"msA":1695,"msB":1228,"change":"-27.5%","runsA":[1689,1687,1697,1695,1733,1673],"runsB":[1271,1226,1226,1315,1228,1226]}
+{"place":"lekoro","a":{"calls":246,"triangles":516309},"b":{"calls":241,"triangles":512063},"msA":1894,"msB":1573,"change":"-16.9%","runsA":[1904,1867,1907,1825,1894,1882],"runsB":[1564,1573,1581,1579,1562,1572]}
+{"place":"fau","a":{"calls":274,"triangles":1000634},"b":{"calls":270,"triangles":995598},"msA":3187,"msB":2617,"change":"-17.9%","runsA":[3137,3187,3136,3309,3171,3191],"runsB":[2617,2586,2666,2608,2567,2623]}
+(the run was stopped by the session's 30-minute limit during its 8th place, the Charred Forest; that place was run again alone: pairab-charred.txt)

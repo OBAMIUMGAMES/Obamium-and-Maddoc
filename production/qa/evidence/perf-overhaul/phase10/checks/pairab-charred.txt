@@ -1,0 +1,2 @@
+{"place":"charred","a":{"calls":179,"triangles":498243},"b":{"calls":179,"triangles":496275},"msA":1215,"msB":822,"change":"-32.3%","runsA":[1221,1206,1221,1181,1190,1215],"runsB":[813,835,815,813,822,857]}
+exit 0

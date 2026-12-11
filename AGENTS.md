@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.29.1** (versionCode 39); the APK that matches this tree is
+fullscreen WebView. Current version **0.30.0** (versionCode 40); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -102,12 +102,15 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 ## Mobile performance requirements
 
 The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
-0.27.0 at 60 FPS (their screenshots' overlay); 0.28 and 0.29, the current build 0.29.1 included, have not been measured on a phone.
+0.27.0 at 60 FPS (their screenshots' overlay), and 0.29.1 at 60 FPS at four places and 34 FPS (29.4 ms, worst
+100 ms) in Naho Falls' meadow (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, section 1). The current build
+0.30.0 has not been measured on a phone: its pause menu's BENCHMARK and the PERF overlay are how to measure it.
 Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
   be measured before and after, and the numbers reported. `node tools/matanui/perfscenes.cjs` counts triangles, draw
-  calls and programs at fixed cameras on the island; the F3 overlay shows FPS, frame time, triangles and draw calls
+  calls and programs at fixed cameras on the island; the F3 / PERF overlay shows the frame rate, p95/p99 and worst
+  frames, stalls, late frames, CPU time, both passes' triangles and draw calls, the mode and the quality ladder's rung
   on the device itself.
 - **The ceiling.** The densest island view in 0.26.4, which the S24 ran at 50-60 FPS, is `le-dense-new`: 1.05 M
   triangles and 304 draw calls. No view should exceed it by more than a few percent. The busiest fixed camera in
@@ -137,8 +140,10 @@ Rules:
 - **Asset budgets:** triangle budgets per level of detail are in `design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md` and
   `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. If a frame on the S24 is too heavy among Ko-Wahi's spruces,
   the cheapest cut is their level 1 and level 2 (`tools/envassets/flora_kit.py` `build_conifer`).
-- **Size:** the APK is 36.8 MB (0.29.1). The world-data script `world/matanui.js` takes 28.2 MB of it (38.5 MB unpacked)
-  and `game.js` 7.7 MB (13.0 MB unpacked). Do not add large assets without a reason.
+- **Size:** the APK is 50.3 MB (0.30.0; 36.8 MB in 0.29.1). Packed (unpacked) sizes: `world/matanui.js` 15.5 MB
+  (21.6 MB), `world/matanui-gpu.js` 13.5 MB (17.8 MB, the ASTC textures), `world/matanui-tex.js` 12.6 MB (16.8 MB,
+  the WebP/JPEG originals) and `game.js` 7.8 MB (13.1 MB). A device loads one of the two texture scripts, but the APK
+  carries both. Do not add large assets without a reason.
 
 ## Known open issues
 

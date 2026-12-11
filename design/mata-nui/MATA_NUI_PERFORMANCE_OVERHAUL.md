@@ -82,7 +82,8 @@ No engine change: three.js 0.170 on WebGL 2, one classic script built by esbuild
   ratio 1.25, then 1.0; last, the frame rate one mode lower.
 - **Gameplay timing independent of the frame rate** (`src/js/timestep.js` and the fighters, ragdoll, VS, input,
   weapons and ultimates): every per-frame rule restated per 1/60 s. At 60 FPS the trace is byte-identical to before;
-  at 30 and 40 FPS Toaku's jump apex is 2.043 m at all three rates and a second's run 5.74 / 5.76 / 5.79 m.
+  at 30 and 40 FPS Toaku's jump apex is 2.043 m at all three rates and a second's run 5.74 / 5.76 / 5.79 m (0.29.1:
+  2.043 / 2.000 / 1.957 m and 5.74 / 5.79 / 5.84 m; all three fighters in 5.3).
 - **Pause and background**: frozen menus are drawn once, not every vsync; in the background the audio is suspended,
   the WebView's timers paused and the page told when it resumes; the screen is kept on only while the game plays.
 - **Measurement**: the PERF overlay rewritten (p50/p95/p99, worst, stalls of 50 ms or more, share of late frames, CPU
@@ -283,6 +284,9 @@ Same notes as 4.4. Pictures: `production/qa/evidence/perf-overhaul/phase6/`.
     visible. The island loaded in 4.1 s instead of 6.2 s headless.
   - ETC2 is not shipped: every GPU that runs the game's WebGL 2 on a current Android phone and is ES 3.2 has ASTC LDR,
     and the rest get the originals as before.
+  - **Cost: a larger download.** The APK carries both texture scripts, since which one a device needs is known only
+    when it runs: 50.3 MB instead of 36.8 MB (+13.5 MB). `world/matanui-gpu.js` is 13.5 MB of it (17.8 MB
+    unpacked). The memory a running game uses is not raised by it: a device loads one of the two (section 10.2).
 - **Shader warm-up**: `renderer.compile` builds no shadow-depth shader, so four prop kinds' depth shaders compiled
   mid-play the first time one cast into the sun's map (125-191 ms frames headless). `main.js warmShadowPass` compiles
   them behind the loading screen. `tools/matanui/shadercheck.cjs --strict` walks the route and fails on any shader a
@@ -346,7 +350,33 @@ What this says, plainly:
 
 ### 5.2 Render time of the same frames, both builds in turn
 
-<!-- PAIRAB -->
+Both builds open in one browser, at the same place, hour and camera; one frame of each drawn in turn, six rounds; the
+median of each build's six frames (SwiftShader's wall time to a one-pixel read-back, full quality, 1170x540). Drawing
+them in turn puts the machine's load on both alike. SwiftShader is a CPU rasterizer: it does not weigh a texture read
+or a hidden pixel as a phone's GPU does, so this says which build does less work for the same frame, and roughly
+where, not what a phone gains. **None of these is a phone's frame time.**
+
+| Place | 0.29.1, ms (range of 6) | 0.30.0, ms (range of 6) | Change |
+|---|---|---|---|
+| Ta-Wahi Beach | 1504 (1411-1647) | 1292 (1249-1430) | -14.1% |
+| Lake of Fire | 722 (687-839) | 394 (377-428) | -45.4% |
+| Ga-Wahi Beach | 1576 (1558-1720) | 1284 (1266-1358) | -18.5% |
+| Naho Falls pool | 1127 (1076-1132) | 1072 (1048-1116) | -4.9% |
+| Naho meadow | 1695 (1673-1733) | 1228 (1226-1315) | -27.5% |
+| Le-Koro | 1894 (1825-1907) | 1573 (1562-1581) | -16.9% |
+| Fau Swamp | 3187 (3136-3309) | 2617 (2567-2666) | -17.9% |
+| Charred Forest | 1215 (1181-1221) | 822 (813-857) | -32.3% |
+
+- **The final build did less work at all 8 places**, by 4.9 to 45.4%; at 6 of them every one of its frames was faster
+  than every 0.29.1 frame. At Ta-Wahi Beach and the Naho pool the ranges overlap.
+- **Naho meadow**, the owner's slowest place (34 FPS on the S24): 27.5% less, with 2% fewer triangles. This is where
+  the leaf-shadow, grass and draw-order changes of phase 2 were aimed.
+- **The Lake of Fire**: 45% less. Lava drawn before its bed was 12% at another camera there on its own (4.4); the
+  steam's clear quads, the sea's and the terrain's fewer reads are the rest.
+- **The Naho pool gains least** (4.9%): its frame is mostly the fall face and the pool, which now carry the threads,
+  the white water and the splash.
+- The Charred Forest was timed alone, after the 7-place run hit the session's time limit, so its camera faced another
+  way than in 5.1 (179 calls, 498k triangles in both builds' frame). Logs: `phase10/checks/pairab-*.txt`.
 
 ### 5.3 Checks on the final build
 
@@ -356,8 +386,24 @@ What this says, plainly:
 | Location checks: Ga-Koro swim and dive, Ta-Wahi lava (`tests/integration/traversal/locations.spec.cjs`) | 4/4 pass: swam 6.2 m in 2.5 s; dived to 12.3 m, out at 1.9 s; lava cost 7.5% health in 1.5 s, out at 2.3 s |
 | Shader compiles mid-frame on the route (`tools/matanui/shadercheck.cjs --strict`) | 0 at all 16 stops |
 | Combat at the beach, every fighter's moves and ultimates (`tools/matanui/combatcheck.cjs`) | no problems |
-| Whole game: horde, VS, the island's villages, the map, the PERF overlay (`tools/matanui/smokecheck.cjs`) | no problems after the overlay fix (5.4) |
-| The same jumps and runs stepped at 60, 40 and 30 FPS (fpscheck) | <!-- FPSCHECK --> |
+| Whole game: horde, VS, the island's villages, the map, the PERF overlay (`tools/matanui/smokecheck.cjs`) | no problems after the overlay fix (5.4); again on the APK's own build (horde, island, overlay) |
+| The same jumps and runs stepped at 60, 40 and 30 FPS, both builds (`tools/matanui/fpscheck.cjs`) | identical at 60 FPS; at 30 Toaku's jump apex 2.043 m (0.29.1: 1.957 m, -4.2%), the first second's run +0.9% for Toaku and Super Tahu (0.29.1: +1.7%, +1.8%), Dreadnought +1.2% in both (table below) |
+
+The fpscheck in full (each set ran twice and repeated exactly; enemies cleared every tick, since the arena's wave
+spawns Bohrok at random spots, and one in the way shortened a run by 0.26-0.74 m in the runs seen, on both builds):
+
+| | 0.29.1 at 60 / 40 / 30 FPS | 0.30.0 at 60 / 40 / 30 FPS |
+|---|---|---|
+| Toaku, jump apex | 2.043 / 2.000 / 1.957 m | 2.043 / 2.043 / 2.043 m |
+| Toaku, air time | 0.883 / 0.900 / 0.900 s | 0.883 / 0.900 / 0.900 s (the frame it lands in) |
+| Toaku, first second's run | 5.74 / 5.79 / 5.84 m | 5.74 / 5.76 / 5.79 m |
+| Super Tahu, first second's run | 6.85 / 6.91 / 6.97 m | 6.85 / 6.88 / 6.91 m |
+| Dreadnought, first second's run | 3.41 / 3.43 / 3.45 m | 3.41 / 3.43 / 3.45 m |
+
+What is left at 30 and 40 FPS is the start of a run: a step moves the body at the speed it has after that step's
+acceleration, so a longer step gains a little ground while speeding up (top speed is the same, 7.4 m/s for Super
+Tahu at 60 and 30). Dreadnought's steering was already written per second (a linear acceleration), so `timestep.js`
+left it as it was; his 1.2% has the same cause. Combat timing at 30 and 40 FPS was not measured by this check.
 
 ### 5.4 Faults the validation found, fixed
 
@@ -419,7 +465,7 @@ From `design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md` (counts, valid on any devi
 
 ## 8. Modified files
 
-Against 0.29.1 (`git diff --stat 6eab296`). Code, tests, tools, Android and assets: 88 files, +8,403 / -448 lines.
+Against 0.29.1 (`git diff --stat 6eab296`). Code, tests, tools, Android and assets: 91 files, +8,512 / -453 lines.
 New files are marked (new).
 
 **Performance manager and measurement (phase 1)**
@@ -457,15 +503,23 @@ New files are marked (new).
   `villagecheck-lib.mjs`, `villagecost.mjs` (new); `tools/matanui/budget.cjs` (shadow pass counted);
   `tools/matanui/shadercheck.cjs` (new).
 
+**Validation and release (phase 10)**
+- Fixes: `src/js/world/props.js` (leaf cards' shadow cut with the drawn card's mip rule), `src/js/main.js` (the
+  overlay does not time the gap before a resume), `src/js/world/spray.js` (the splash bursts into drops).
+- Checks: `tools/matanui/smokecheck.cjs` (the overlay's current format; fails on a frame over 6 s),
+  `tools/matanui/fpscheck.cjs` (new).
+- Version 0.30.0 / versionCode 40: `package.json`, `package-lock.json`, `android/AndroidManifest.xml`.
+
 **Tests** (`tests/unit/`, 1045 pass): new `perf/` (9 files), `world/falls`, `shore`, `terrain-patches`,
-`gpu-textures`, the frame-rate tests in `combat/`, `fighters/`, `ui/`, `vs/`; updated `world/ground-cover`, `props`,
-`terrain-lattice`.
+`gpu-textures`, the frame-rate tests in `combat/`, `fighters/`, `ui/`, `vs/`; updated `world/ground-cover`,
+`props` (the leaf cards' shadow, phase 10), `terrain-lattice`.
 
 **Documents**: this report; `design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md` (new);
 `production/perf-overhaul/` (checkpoint, five audits, phase notes); `AGENTS.md`, `README.md`, `GAME.md`.
 
 **Evidence**: `production/qa/evidence/perf-overhaul/` (`phone-before/` the owner's five screenshots; `phase3/` 23,
-`phase4/` 5, `phase5/` 9, `phase6/` 4, `phase7/` 5, `phase10/` 19 pictures and the checks' outputs).
+`phase4/` 5, `phase5/` 9, `phase6/` 4, `phase7/` 5, `phase10/` 21 pictures, the last two the APK's own build running,
+and the checks' outputs).
 
 ## 9. How to test on the S24
 
@@ -528,6 +582,10 @@ triangles. Against the main pass of the 16 frames in 5.1 (the shadow pass comes 
   instances at Fau Swamp, Le-Koro, the Charred Forest and Naho, which changes how those places look; that is a
   decision for the owner after the S24 benchmark says which places miss their frame rate.
 - **These are not the owner's figures**: 0.29.1's overlay summed both passes on the phone's own camera (section 1).
+- **Download size** (the brief set no budget for it): the APK grew from 36.8 MB to 50.3 MB, because it ships the ASTC
+  textures beside the WebP/JPEG originals (4.7). Shipping one set means either dropping the originals and decoding
+  ASTC in software where the GPU cannot sample it (a slower load on those devices), or one APK per texture format.
+  Neither is done; it is the owner's choice.
 
 ### 10.3 Visual issues left
 

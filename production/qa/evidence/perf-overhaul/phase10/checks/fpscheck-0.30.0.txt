@@ -1,0 +1,19 @@
+toaku        60 FPS  jump apex 2.043 m  air 0.883 s  run 1 s 5.74 m
+toaku        40 FPS  jump apex 2.043 m  air 0.9 s  run 1 s 5.76 m
+toaku        30 FPS  jump apex 2.043 m  air 0.9 s  run 1 s 5.79 m
+tahu         60 FPS  jump apex 0 m  air 0 s  run 1 s 6.85 m
+tahu         40 FPS  jump apex 0 m  air 0 s  run 1 s 6.88 m
+tahu         30 FPS  jump apex 0 m  air 0 s  run 1 s 6.91 m
+dreadnought  60 FPS  jump apex 0 m  air 0 s  run 1 s 3.41 m
+dreadnought  40 FPS  jump apex 0 m  air 0 s  run 1 s 3.43 m
+dreadnought  30 FPS  jump apex 0 m  air 0 s  run 1 s 3.45 m
+toaku        60 FPS  jump apex 2.043 m  air 0.883 s  run 1 s 5.74 m
+toaku        40 FPS  jump apex 2.043 m  air 0.9 s  run 1 s 5.76 m
+toaku        30 FPS  jump apex 2.043 m  air 0.9 s  run 1 s 5.79 m
+tahu         60 FPS  jump apex 0 m  air 0 s  run 1 s 6.85 m
+tahu         40 FPS  jump apex 0 m  air 0 s  run 1 s 6.88 m
+tahu         30 FPS  jump apex 0 m  air 0 s  run 1 s 6.91 m
+dreadnought  60 FPS  jump apex 0 m  air 0 s  run 1 s 3.41 m
+dreadnought  40 FPS  jump apex 0 m  air 0 s  run 1 s 3.43 m
+dreadnought  30 FPS  jump apex 0 m  air 0 s  run 1 s 3.45 m
+exit 0

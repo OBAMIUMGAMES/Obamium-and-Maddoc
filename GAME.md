@@ -117,6 +117,39 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
+  environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
+  (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).
+  No phone was measured here: every new number is a count (the same on any device), a picture, or a relative
+  SwiftShader timing. The island's size, villages, characters, combat and traversal are unchanged.
+  - **Frame-rate modes** (pause > MODE, remembered): BATTERY SAVER 30, BALANCED 40 (the default), PERFORMANCE 60, paced
+    on the display's refresh. Android's thermal status caps the rate at 40 from "moderate" and 30 from "severe". A
+    quality ladder with hysteresis gives up shadow updates, far vegetation, effects, fine LOD, waterfall particles,
+    shader detail, pixel ratio and last the frame rate, one rung at a time. Gameplay timing follows real time, not
+    the frame rate: identical at 60; at 30 Toaku jumps as high as at 60 (0.29.1: 4% lower), and Toaku's and Super
+    Tahu's first second of running is 0.9% longer (was 1.7-1.8%; Dreadnought's 1.2%, unchanged). Pause and menus draw
+    once; the background suspends audio and timers.
+  - **Measuring on the phone**: the PERF overlay (p50/p95/p99, worst, 50 ms stalls, late frames, CPU, the shadow pass
+    apart, mode, rung, temperature) and pause > BENCHMARK on the island: 15 stops, 205 s, A/B views, a report to share.
+  - **Cheaper pixels**: leaves read the sun's shadow once per vertex, not 16 taps per pixel; grass, props and lava are
+    drawn before the ground they cover; grass patches draw only their visible tufts; the terrain reads one texture
+    fewer; the sea 6 (near) or 4 (far) instead of 8; the seven largest pictures are ASTC (15.1 MB on the GPU instead of
+    134.7 MB); four shadow shaders that compiled mid-play now compile behind the loading screen.
+  - **Better ground and water**: Ta-Wahi's diamonds and every ash lattice gone (hashed patches, 1.5 m ash); a smooth
+    coast with a moving swash, foam and wet sand; lavafalls and waterfalls that speed up as they fall, without
+    chevrons; the lava's crust creeps instead of streaking; a splash at the waterfall's foot (one draw call), the mist
+    capped at 32 puffs; no overlap seams on fresh water and lava.
+  - **Prepared, no features**: the village and NPC budget (`design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md`),
+    `tools/matanui/villagecheck.mjs`, and the update scheduler, animation LOD and pools in `src/js/perf/`.
+  - **Counts**: the heaviest frames barely change (main pass -1.3% triangles over 16 places, the shadow pass the same);
+    200 calls and 300k triangles are still exceeded at Fau Swamp, Le-Koro, Naho, the Charred Forest and other dense
+    places (report 10.2). The savings are per pixel, per byte and in pacing, which only the phone can measure.
+  - **Larger download**: the APK is 50.3 MB (36.8 MB in 0.29.1): it carries the ASTC textures beside the WebP/JPEG
+    originals for GPUs without ASTC. A device loads one of the two.
+  - **Found in validation and fixed**: palm crowns' shadows had thinned to streaks (the leaf cards' shadow now cut by
+    the drawn card's rule); the PERF overlay timed the gap before a resume as one frame; the splash read as a grey
+    disc against dark rock.
+  - **To check on the S24**: section 9 of the report (the benchmark three times in BALANCED, then 60 and 30).
 - **MATA NUI: GEOLOGY, GROUND TEXTURES, GRASS AND FERNS (0.29.0, corrected in 0.29.1):** the owner's geological reconstruction, terrain
   texturing and vegetation overhaul (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`). The island's size, Mount Ihu, the
   villages, characters, combat, animations, traversal mechanics, camera, water, lava and map are as they were.
