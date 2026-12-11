@@ -886,6 +886,10 @@ export const CONFIG = {
     // `slow`, `fast`: the frame-time controller this replaced, groundCoverData.js adaptQuality, kept for its tests.)
     // null: fixed at full.
     quality: { window: 2.5, slow: 33.3, fast: 18.5, down: 0.06, up: 0.03, min: 0.55, detail: 0.7 },
+    // the island's pictures (perf overhaul phase 7; src/js/world/gpuTextures.js): `gpu`: where the GPU samples ASTC, read
+    // them from the GPU texture pack (tools/matanui/10_compress.mjs: ASTC 6x6, 15.1 MB on the GPU against 134.7 MB
+    // of RGBA8 decoded from the WebP/JPEG originals); false: always decode the originals (an A/B; a GPU that draws it wrong)
+    textures: { gpu: true },
     // the opaque world's draw order (perf overhaul phase 2, audit 04 B3; matanui.js setDrawOrder): the groups' renderOrder,
     // the ground cover's and the props', drawn before the terrain's 0 so its pixels beneath them are not shaded
     drawOrder: { cover: -2, props: -1 },

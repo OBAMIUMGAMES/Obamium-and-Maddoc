@@ -88,12 +88,12 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 |---|---|---|
 | 0 | Checkpoint, audit, instrumentation, benchmark route, A/B isolation | done in code; device runs pending (owner) |
 | 1 | Performance manager: 30/40/60 modes, vsync-aligned pacing, thermal bridge, adaptive ladder with hysteresis, pause and background throttling, gameplay timing independent of frame rate | done in code (gameplay timing merged: identical at 60 FPS, same jumps, runs and timers at 30/40); device runs pending |
-| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows), the ladder's `lod` rung (finest prop level nearer); streaming spikes (B6) open |
+| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows; meadow 431k -> 414k triangles, picture unchanged), the ladder's `lod` rung (finest prop level nearer), streaming spikes B6 (ring blocks and grass patches built over several frames, refills upload only what is filled; committed 9f25d4e/ad68ba9). Open: Fau Swamp at the triangle ceiling (1.0M), the spike maxima re-measured on a quiet machine |
 | 3 | Terrain anti-tiling | |
 | 4 | Lava | |
 | 5 | Coast and shore waves | |
 | 6 | Waterfalls and splash | |
-| 7 | Texture compression | |
+| 7 | Texture compression, shader warm-up | done: ASTC 6x6 in KTX 2.0 for the seven largest pictures (`tools/matanui/10_compress.mjs`, `assets/world/matanui/gpu/`): 15.1 MB on the GPU against 134.7 MB of RGBA8, the island loaded 2.1 s sooner headless (4.1 s against 6.2 s); the game loads only the texture script it uses (`matanui-gpu.js` where the GPU has ASTC, `matanui-tex.js` elsewhere). Same counts at six places, pictures PSNR 34.7-44.5 dB against RGBA8 with nothing visible (`production/qa/evidence/perf-overhaul/phase7/`). Shader warm-up: four prop shadow-depth shaders compiled mid-play (125-191 ms frames headless) now compile behind the loading screen (`warmShadowPass`; `tools/matanui/shadercheck.cjs --strict` failed before, passes after). The ground is re-packed after phase 3's re-bake |
 | 8 | Village import pipeline (preparation only) | |
 | 9 | NPC and mission performance infrastructure (no features) | |
 | 10 | Validation, documentation, APK | |
@@ -141,6 +141,60 @@ Pictures, same camera and hour, before and after the leaf sun per vertex (`absho
 meadow differs in 507 of 280,800 pixels, the Le-Wahi forest in 206 (mean brightness 95.51 / 95.49), the Charred
 Forest in 8 - the leaves look as they did.
 
+Phase 2, streaming spikes (B6; commit 9f25d4e):
+
+| File | What |
+|---|---|
+| `src/js/world/props.js` | a ring block is built by a generator, a thing at a time, resumed next frame once `fade.buildMs` is spent (a half-built block left behind is given up); refills upload only the filled instances (`addUpdateRange`) |
+| `src/js/world/groundCoverData.js`, `groundCover.js` | `coverPatchSteps`: a grass patch laid `cover.buildRows` lattice rows a frame, resumed; the wanted-patch list pooled |
+| `src/js/world/propsData.js` | `fadeEdges` allocates nothing |
+| `tests/unit/world/ground-cover.test.mjs` | a patch laid a few rows a frame is the same patch as one laid at once |
+
+Phase 7 (texture compression and shader warm-up):
+
+| File | What |
+|---|---|
+| `tools/matanui/10_compress.mjs` (new) | the pack: slices the ground sheet as the game does, makes every mip level (colour averaged in linear light), compresses each with astcenc (apt `astcenc` 4.7), writes KTX 2.0 and `gpu.json` (sources' SHA-256, sizes, PSNR, the ground layers' mean colours) |
+| `src/js/world/gpuTextures.js` (new) | KTX 2.0 ASTC reader/writer (`ktx-parse`, now a declared dev dependency), mip arithmetic, `gpuTexture` (CompressedTexture / CompressedArrayTexture), `supportsAstc` |
+| `src/js/world/data/matanuiTexData.js`, `matanuiGpuData.js` (new); `matanuiData.js`; `tools/build-web.mjs` | the pictures left the island's main data script (38.5 -> 20.6 MB) for two scripts, of which the game loads one: `world/matanui-gpu.js` (ASTC, deflated) or `world/matanui-tex.js` (WebP/JPEG) |
+| `src/js/world/loader.js` | `packedTextures` (the same textures and sampling from the pack; bytes let go after upload), `forgetWorldScript` |
+| `src/js/world/matanui.js` | takes a ready layer texture and its means; the means are measured once, not three times |
+| `src/js/main.js` | `worldTextures`: the pack where `supportsAstc` and `CONFIG.matanui.textures.gpu`, else the originals; the benchmark report names which |
+| `tests/unit/world/gpu-textures.test.mjs` (new) | reader/writer round trip, refusals, the committed pack readable with full chains, made from the current pictures (stale-pack check), the ground sheet the game reads |
+| `src/js/main.js` `warmShadowPass` | one frame behind the loading screen with every mesh shown and every one with its own depth material casting: the sun's shadow pass compiles each caster kind's depth shader at load, not mid-play |
+| `tools/matanui/shadercheck.cjs` (new) | the island's route, 1.5 s walked at each stop: every shader a frame compiled after entry (and those compiled apart, by `compile`/`compileAsync`); `--strict` exits 1 on any |
+| `README.md` | the pack's pipeline row (`astcenc` 4.7 from apt) |
+
+| Texture | Size | ASTC 6x6 | RGBA8 | PSNR (level 0) |
+|---|---|---|---|---|
+| ground (array) | 512 x 512 x 43 | 6.50 MB | 57.33 MB | 38.3 dB mean, 31.7 worst layer |
+| foliage | 2048 x 2048 | 2.38 MB | 21.33 MB | 33.5 dB (alpha edges included) |
+| rock relief | 4096 x 1536 | 3.56 MB | 32.00 MB | 29.5 dB (data: normal x y, occlusion) |
+| rock colour | 2048 x 768 | 0.89 MB | 8.00 MB | 38.7 dB |
+| bark colour / relief | 2048 x 512 | 0.60 / 0.60 MB | 5.33 / 5.33 MB | 39.2 / 33.1 dB |
+| cover | 1024 x 1024 | 0.60 MB | 5.33 MB | 38.5 dB |
+| **all** | | **15.1 MB** | **134.7 MB** | |
+
+ETC2 is not shipped: every GPU that can run the game's WebGL2 on Android and also has ASTC LDR (all OpenGL ES 3.2
+GPUs; the S24's Adreno 750 and Xclipse 940) takes the pack, and a GPU without ASTC gets the RGBA8 originals as before -
+a third copy of the pictures in ETC2 (twice ASTC 6x6's size) would only serve old ES 3.0 phones. KTX2's Basis Universal
+route is not used: three r170's KTX2Loader needs its transcoder fetched and cannot make an array texture from raw ASTC.
+
+Same build, same frames, RGBA8 (`CONFIG.matanui.textures.gpu = false`) against the pack (headless, 780x360):
+
+| Place | Calls / triangles (both) | Pixels differing by more than 8 | PSNR |
+|---|---|---|---|
+| Ta-Wahi beach | 144 / 288k | 2.06% | 40.6 dB |
+| Naho meadow | 209 / 414k | 5.76% | 34.7 dB |
+| Le-Wahi forest | 79 / 86k | 4.91% | 36.2 dB |
+| Mount Ihu | 163 / 511k | 0.64% | 44.5 dB |
+| Lake of Fire | 107 / 216k | 1.34% | 43.4 dB |
+| Ga-Wahi beach | 196 / 334k | 1.53% | 37.6 dB |
+
+The differences are per-texel noise in the ground and the alpha edges of grass blades (the sheets' difference panels, x4); no blocks, banding or colour shift. Island load: 4.1 s with the pack, 6.2 s decoding the originals (WebP/JPEG decode and the CPU-side slicing skipped); the JS heap read the same at the beach (347 MB on both).
+
+Shader programs compiled by a frame after entry, the 16-stop route (`shadercheck.cjs`): before, 4 (prop shadow-depth shaders: giant trees' cards and bark at the Charred Forest, bamboo and harakeke paint and leaves at Ga-Wahi; 125-191 ms frames headless); after `warmShadowPass`, 0 (82 programs at entry instead of 78). The space scene's 8 shaders compile apart with `compileAsync` once its picture is decoded: where the GPU compiles in parallel (KHR_parallel_shader_compile) that blocks no frame.
+
 ## Benchmark results
 
 No phone here: no device numbers are claimed. The owner's S24 table above is the "before". The "after" needs the new
@@ -172,8 +226,13 @@ problems.
 
 ## Exact next step
 
-1. Check `phase2/` pictures and counts (meadow, Fau Swamp, Le-Wahi forest: build `dist` against `dist-check5`, all
-   of phase 2): the grass trim must not change the picture; the triangle count must drop.
-2. Phase 3 (terrain anti-tiling) and phases 5-4-6 (coast, lava, falls; all in `water.js`/`spray.js`) by agents in
-   worktrees, merged back here; `water.setPerf(levels)` takes the `falls`, `effects` and `shader` rungs.
-3. Phase 2 remainder: streaming spikes (B6).
+1. Commit phase 7 (texture pack, `warmShadowPass`, `shadercheck.cjs`), then merge the phase 8-9 branch
+   `worktree-wf_a01dd12b-9c1-1` (commit `1f72d1e`: village budget and validator, NPC scheduler, animation LOD, pool).
+2. Merge phase 3 (terrain anti-tiling, worktree `wf_b871eb0c-7de-1`) when its agent reports; then re-pack the ground
+   (`node tools/matanui/10_compress.mjs --only=ground`: the re-baked `ground.webp` makes the stale-pack test fail until then).
+3. Merge phases 5-4-6 (coast, lava, falls; worktree `wf_b871eb0c-7de-2`) when reported.
+4. Phase 2 remainder: Fau Swamp's triangles (1.0M at the ceiling) - attribute (`attrib.cjs`) and cut where the picture
+   does not change.
+5. Phase 10: the whole route on the final build (counts, `shadercheck.cjs --strict`, pictures, combat, swim/lava, 30/40/60
+   timing), `design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, GAME.md/AGENTS.md/README, version 0.30.0 (versionCode 40),
+   the APK, commit, push, send.

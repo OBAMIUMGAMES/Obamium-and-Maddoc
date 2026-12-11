@@ -55,7 +55,10 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
    - the game is one classic (IIFE) script: no runtime ES modules, no dynamic `import()` of local files, no `fetch` or
      XHR of local files;
    - a new model or texture must be imported from JS so esbuild embeds it (`.glb` and `.jpg` load as binary), or go
-     into the world-data bundle (`src/js/world/data/matanuiData.js`);
+     into the world-data bundle (`src/js/world/data/matanuiData.js`). The island's large pictures are in two scripts of
+     which the game loads one: `matanuiGpuData.js` (the ASTC pack, `assets/world/matanui/gpu/`, re-made by
+     `tools/matanui/10_compress.mjs` whenever a source picture changes) where the GPU has ASTC, `matanuiTexData.js`
+     (the WebP/JPEG originals) elsewhere;
    - three.js 0.170 needs WebGL 2; the bundle targets `chrome80` syntax.
 6. **Generated data is regenerated, not hand-edited.** `assets/world/matanui/*` and `assets/world/kits/*` come from
    `tools/matanui/` and `tools/envassets/`; the models in `assets/models/` come from the builders in `tools/`. Change

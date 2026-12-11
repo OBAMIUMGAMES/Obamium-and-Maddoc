@@ -70,7 +70,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
-import { loadWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture } from './world/loader.js';
+import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures } from './world/loader.js';
+import { supportsAstc } from './world/gpuTextures.js';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
@@ -1630,8 +1631,7 @@ function loadMataNui(step = () => {}) {
     const data = decodeWorld(d.meta, d.files);
     // (a phone with little memory or a small largest texture gets the rock sheets at half size)
     const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
-    const [surface, layers, flora, rock, coverAtlas] = await Promise.all([surfaceTexture(d.surfacePng), d.groundSheet ? groundLayers(d.groundSheet, cfg.matanui.terrain.sheet) : null,
-      d.flora ? floraTextures(d.flora, aniso) : null, d.rock ? rockTextures(d.rock, aniso, smallGpu) : null, d.cover ? coverTexture(d.cover.atlas, aniso) : null]);
+    const { surface, layers, flora, rock, coverAtlas } = await worldTextures(d, smallGpu);
     const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
@@ -1647,6 +1647,36 @@ function loadMataNui(step = () => {}) {
   })();
   worldLoad.catch(() => { worldLoad = null; });
   return worldLoad;
+}
+/**
+ * The island's pictures as textures (performance overhaul phase 7): from the GPU texture pack, ASTC as it is sampled,
+ * where the GPU has ASTC and CONFIG.matanui.textures.gpu allows it (a ninth of the memory and memory traffic); else the
+ * WebP/JPEG originals decoded to RGBA8, as before. Only the script of the one used is loaded, and let go once its
+ * textures are made. G.worldTextures says which it was (the benchmark reports it).
+ * @param {object} d the island's data script's result
+ */
+async function worldTextures(d, smallGpu) {
+  const surface = await surfaceTexture(d.surfacePng);
+  if (cfg.matanui.textures.gpu && supportsAstc(renderer)) {
+    try {
+      const t = packedTextures(await loadWorldScript('matanui-gpu'), { sheet: cfg.matanui.terrain.sheet, maxAnisotropy: aniso, terrainAnisotropy: Math.min(cfg.matanui.terrain.anisotropy, aniso), small: smallGpu });
+      forgetWorldScript('matanui-gpu');
+      G.worldTextures = { kind: 'astc', mb: Math.round(t.bytes / 104857.6) / 10 };
+      return { surface, layers: t.layers, flora: d.flora ? { ...t.flora, bark: d.flora.bark } : null, rock: d.rock ? { ...t.rock, sheet: d.rock.sheet } : null, coverAtlas: t.cover };
+    } catch (e) {
+      console.warn('MATA NUI: the GPU texture pack could not be used; the pictures are decoded instead:', e);
+      forgetWorldScript('matanui-gpu');
+    }
+  }
+  let p = {};
+  try { p = await loadWorldScript('matanui-tex'); } catch (e) { console.warn('MATA NUI: the island\'s pictures did not load:', e); }
+  const [layers, flora, rock, coverAtlas] = await Promise.all([p.ground ? groundLayers(p.ground, cfg.matanui.terrain.sheet) : null,
+    d.flora && p.foliage && p.barkC && p.barkN ? floraTextures({ atlas: p.foliage, barkC: p.barkC, barkN: p.barkN, bark: d.flora.bark }, aniso) : null,
+    d.rock && p.rockC && p.rockN ? rockTextures({ colour: p.rockC, relief: p.rockN, sheet: d.rock.sheet }, aniso, smallGpu) : null,
+    d.cover && p.cover ? coverTexture(p.cover, aniso) : null]);
+  forgetWorldScript('matanui-tex');
+  G.worldTextures = { kind: 'rgba8' };
+  return { surface, layers, flora, rock, coverAtlas };
 }
 /**
  * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of
@@ -1715,6 +1745,7 @@ async function enterWorld(id = G.charId, at = null) {
     newGame(id, 'matanui', place);
     // every shader the island and what stands on it need, and one real frame, before the screen clears
     renderer.compile(scene, camera);
+    warmShadowPass();
     stepGame(0, idleInput);
     renderFrame();
     G.worldEnterMs = Math.round(performance.now() - t0);
@@ -1732,6 +1763,31 @@ async function enterWorld(id = G.charId, at = null) {
     $('#vs-error').textContent = 'MATA NUI could not be loaded';
     return false;
   }
+}
+/**
+ * The sun's shadow pass compiles a depth shader for each kind of caster the first time one is in it, and
+ * `renderer.compile` builds none of them. On the island most kinds come into the pass only later - a prop kind's
+ * crowns, cards and bark as he walks into its forest - and each one then froze a frame mid-play (20-200 ms on a phone;
+ * `tools/matanui/shadercheck.cjs` lists them). One frame behind the loading screen with every mesh shown, and every one
+ * with a depth material of its own casting, compiles them all. Lights keep their state (a shader's key includes the
+ * light count). Returns how many meshes were changed for it.
+ */
+function warmShadowPass() {
+  const undo = [];
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const cast = o.castShadow || !!o.customDepthMaterial;
+    if (o.visible && o.castShadow === cast) return;
+    undo.push(o, o.visible, o.castShadow);
+    o.visible = true; o.castShadow = cast;
+  });
+  const sm = renderer.shadowMap, was = sm.needsUpdate;
+  sm.needsUpdate = true;
+  try { renderer.render(scene, camera); } finally {
+    sm.needsUpdate = was;
+    for (let i = 0; i < undo.length; i += 3) { undo[i].visible = undo[i + 1]; undo[i].castShadow = undo[i + 2]; }
+  }
+  return undo.length / 3;
 }
 /** A landmark of the island as a place to start at (the nearest ground a fighter can stand on). */
 function landmarkPlace(map, id) {
@@ -2278,6 +2334,7 @@ function endBench(finished) {
     `BIONICLE ITALIA: BRAWLERS - benchmark - build ${BUILD}`,
     info ? `phone: ${info.manufacturer} ${info.model} (${info.socManufacturer || ''} ${info.socModel || info.hardware || ''}) Android ${info.release} (SDK ${info.sdk})` : `browser: ${navigator.userAgent}`,
     `GPU: ${gpuName}${gpuTimer.available ? '' : ' (no GPU timer)'}`,
+    `island textures: ${G.worldTextures ? (G.worldTextures.kind === 'astc' ? `ASTC pack (${G.worldTextures.mb} MB on the GPU)` : 'RGBA8 (the decoded originals)') : 'n/a'}`,
     `display ${pm.pacer.refreshRate.toFixed(0)} Hz, every refresh drawn; buffer ${c.width}x${c.height} @${renderer.getPixelRatio().toFixed(2)}; mode ${cfg.perf.modes[pm.mode].label}; fighter ${G.charId}${G.map.sky ? `; hour ${G.map.sky.hour.toFixed(1)}` : ''}`,
     `heat at start: ${benchHeat0}`,
     `heat at end:   ${heatLine()}`,

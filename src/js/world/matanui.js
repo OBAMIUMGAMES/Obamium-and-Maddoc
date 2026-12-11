@@ -31,10 +31,11 @@ const TAU = Math.PI * 2;
 /**
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
- * @param {{surface?:THREE.Texture, layers?:{data:Uint8Array, size:number, count:number}, maxAnisotropy?:number,
+ * @param {{surface?:THREE.Texture, layers?:{data?:Uint8Array, texture?:THREE.Texture, means?:number[][], size:number, count:number, medium?:number}, maxAnisotropy?:number,
  *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
  *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
- *   textures (ground.webp); props and kits: what stands on the island and the models it is made of; flora: the
+ *   textures (ground.webp): their RGBA layers (loader.js groundLayers), or the GPU texture pack's array texture with
+ *   the layers' mean colours (loader.js packedTextures); props and kits: what stands on the island and the models it is made of; flora: the
  *   flora kit's pictures (loader.js floraTextures); cover: the ground cover (its kit's bytes, listing, masks and atlas:
  *   groundCover.js); storage: where the hour is kept between visits (the journey's:
  *   localStorage), none to start at the configured hour
@@ -53,8 +54,11 @@ export function buildMataNui(world, cfg, assets = {}) {
   }
   const L = assets.layers || placeholderLayers(meta.materials, 128);
   const medium = Number.isInteger(L.medium) ? L.medium : -1;
-  const layers = layerTexture(L.data, L.size, L.count + (medium >= 0 ? 1 : 0), Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
-  const means = layerMeans(L.data, L.size, L.count).map((c) => new THREE.Vector3(c[0], c[1], c[2]));
+  // (the GPU texture pack brings its array texture and the layers' mean colours made; the originals' layers are
+  // uploaded here, and their means measured once)
+  const layers = L.texture || layerTexture(L.data, L.size, L.count + (medium >= 0 ? 1 : 0), Math.min(cfg.terrain.anisotropy, assets.maxAnisotropy || 1));
+  const meanList = L.means || layerMeans(L.data, L.size, L.count);
+  const means = meanList.map((c) => new THREE.Vector3(c[0], c[1], c[2]));
   // metres one repeat of each material's texture covers (its scan's own size): the ground, the rocks and the villages'
   // stone read each at its true size
   const texMetres = materialTiles(meta.materials, cfg.terrain.tileMeters);
@@ -96,14 +100,14 @@ export function buildMataNui(world, cfg, assets = {}) {
   const kitCache = new Map();
   const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
-  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: layerMeans(L.data, L.size, L.count), tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : null;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
-    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: layerMeans(L.data, L.size, L.count), tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
+    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: meanList, tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
       canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
   }

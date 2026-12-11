@@ -32,7 +32,8 @@ const worldData = {
     b.onResolve({ filter: /^optional:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice('optional:'.length)), namespace: 'optional' }));
     // deflated: the kits (flat-shaded geometry: a fifth of their size) and the fighters' traversal clips (two fifths)
     // (and the ground cover's masks, an optional .bin: island data made before the geology overhaul has none)
-    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$/;
+    // (and the GPU texture pack's KTX 2.0 containers: ASTC blocks of pictures with clear areas, about half their size)
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$|\.ktx2$/;
     b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => {
       const bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
       return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
@@ -40,12 +41,14 @@ const worldData = {
     b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));
   },
 };
-for (const id of ['matanui']) {
+// (the island's pictures are two more scripts, of which the game adds one: the GPU texture pack where the GPU samples
+// ASTC, the WebP/JPEG originals elsewhere; src/js/world/data/matanuiGpuData.js, matanuiTexData.js)
+for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData']]) {
   await build({
-    entryPoints: [`src/js/world/data/${id}Data.js`],
+    entryPoints: [`src/js/world/data/${entry}.js`],
     bundle: true, minify: true, format: 'iife', target: ['chrome80'],
     outfile: `${OUT}/world/${id}.js`, legalComments: 'none',
-    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary' }, plugins: [worldData],
+    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary', '.jpg': 'binary', '.ktx2': 'binary' }, plugins: [worldData],
   });
   console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }

@@ -1,0 +1,370 @@
+{
+ "note": "made by tools/matanui/10_compress.mjs from the pictures named here: do not edit; run it again when one of them changes",
+ "encoder": "astcenc 4.7.0 -thorough",
+ "textures": {
+  "cover": {
+   "file": "cover.ktx2",
+   "source": "assets/world/kits/cover.webp",
+   "sha256": "0d2ce96ba21c91440b5a22164f4866df8a8617e92b37a12283f8479b7ecfebd2",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 1024,
+   "height": 1024,
+   "layers": 0,
+   "levels": 11,
+   "gpuBytes": 626288,
+   "rgba8Bytes": 5592404,
+   "psnr": {
+    "mean": 38.49,
+    "worst": 38.49
+   }
+  },
+  "ground": {
+   "file": "ground.ktx2",
+   "source": "assets/world/matanui/ground.webp",
+   "sha256": "2bea02f0e7c66d5f2ef5bd84650e1ec576b92502dd36d4ba88ae284d3b5cdfc6",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 512,
+   "height": 512,
+   "layers": 43,
+   "levels": 10,
+   "gpuBytes": 6812576,
+   "rgba8Bytes": 60118300,
+   "psnr": {
+    "mean": 38.28,
+    "worst": 31.65
+   }
+  },
+  "foliage": {
+   "file": "foliage.ktx2",
+   "source": "assets/world/kits/foliage.webp",
+   "sha256": "cdb0ea888a1410ccedf76ef5b5f1eeffa423282fc52b809888640d670a57a20c",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 2048,
+   "height": 2048,
+   "layers": 0,
+   "levels": 12,
+   "gpuBytes": 2497712,
+   "rgba8Bytes": 22369620,
+   "psnr": {
+    "mean": 33.53,
+    "worst": 33.53
+   }
+  },
+  "barkC": {
+   "file": "barkC.ktx2",
+   "source": "assets/world/kits/barkdetail-c.jpg",
+   "sha256": "d36986c9f90d44738c1575baa3f7f620d3b72d454cd53ff524e9f873457722ff",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 2048,
+   "height": 512,
+   "layers": 0,
+   "levels": 12,
+   "gpuBytes": 629040,
+   "rgba8Bytes": 5592412,
+   "psnr": {
+    "mean": 39.16,
+    "worst": 39.16
+   }
+  },
+  "barkN": {
+   "file": "barkN.ktx2",
+   "source": "assets/world/kits/barkdetail-n.jpg",
+   "sha256": "53165f357e48fcc6fa7fba48de5189c1cd62ed74f573929eb2b8d5baddbebe77",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": false,
+   "width": 2048,
+   "height": 512,
+   "layers": 0,
+   "levels": 12,
+   "gpuBytes": 629040,
+   "rgba8Bytes": 5592412,
+   "psnr": {
+    "mean": 33.08,
+    "worst": 33.08
+   }
+  },
+  "rockC": {
+   "file": "rockC.ktx2",
+   "source": "assets/world/kits/rockdetail-c.jpg",
+   "sha256": "9eae9eddcc22722081d552dcf821a1eefd69aa4f6b6b562c7e4628a518dd9d30",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 2048,
+   "height": 768,
+   "layers": 0,
+   "levels": 12,
+   "gpuBytes": 934400,
+   "rgba8Bytes": 8388604,
+   "psnr": {
+    "mean": 38.65,
+    "worst": 38.65
+   }
+  },
+  "rockN": {
+   "file": "rockN.ktx2",
+   "source": "assets/world/kits/rockdetail-n.jpg",
+   "sha256": "c340b72d0e1ed35776c860a775fc9952e1a067b7d79de8accc6981bd73f973ac",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": false,
+   "width": 4096,
+   "height": 1536,
+   "layers": 0,
+   "levels": 13,
+   "gpuBytes": 3731968,
+   "rgba8Bytes": 33554428,
+   "psnr": {
+    "mean": 29.53,
+    "worst": 29.53
+   }
+  }
+ },
+ "ground": {
+  "sheet": {
+   "size": 512,
+   "cols": 10,
+   "count": 42,
+   "gutter": 8,
+   "medium": 2
+  },
+  "size": 512,
+  "count": 42,
+  "medium": 42,
+  "means": [
+   [
+    0.673221,
+    0.566341,
+    0.332474
+   ],
+   [
+    0.749998,
+    0.502844,
+    0.194757
+   ],
+   [
+    0.515381,
+    0.256373,
+    0.099053
+   ],
+   [
+    0.297534,
+    0.195508,
+    0.112447
+   ],
+   [
+    0.13162,
+    0.197802,
+    0.05366
+   ],
+   [
+    0.092126,
+    0.176934,
+    0.051537
+   ],
+   [
+    0.142656,
+    0.115026,
+    0.05954
+   ],
+   [
+    0.102697,
+    0.094641,
+    0.102904
+   ],
+   [
+    0.228679,
+    0.197189,
+    0.181259
+   ],
+   [
+    0.06902,
+    0.044995,
+    0.038629
+   ],
+   [
+    0.859973,
+    0.908156,
+    0.9572
+   ],
+   [
+    0.421718,
+    0.637293,
+    0.794355
+   ],
+   [
+    0.192349,
+    0.19921,
+    0.235542
+   ],
+   [
+    0.235617,
+    0.16599,
+    0.109764
+   ],
+   [
+    0.538498,
+    0.382003,
+    0.176118
+   ],
+   [
+    0.228399,
+    0.205625,
+    0.165608
+   ],
+   [
+    0.167884,
+    0.155211,
+    0.149731
+   ],
+   [
+    0.345167,
+    0.282878,
+    0.163427
+   ],
+   [
+    0.243738,
+    0.226338,
+    0.143593
+   ],
+   [
+    0.127768,
+    0.081266,
+    0.0426
+   ],
+   [
+    0.144287,
+    0.113842,
+    0.051053
+   ],
+   [
+    0.177327,
+    0.124306,
+    0.069385
+   ],
+   [
+    0.140817,
+    0.20359,
+    0.073747
+   ],
+   [
+    0.596649,
+    0.624989,
+    0.669917
+   ],
+   [
+    0.158237,
+    0.146678,
+    0.140517
+   ],
+   [
+    0.107819,
+    0.069566,
+    0.054976
+   ],
+   [
+    0.17575,
+    0.089488,
+    0.065491
+   ],
+   [
+    0.508139,
+    0.206044,
+    0.074727
+   ],
+   [
+    0.591922,
+    0.384906,
+    0.195946
+   ],
+   [
+    0.115587,
+    0.111823,
+    0.111245
+   ],
+   [
+    0.219318,
+    0.171764,
+    0.115839
+   ],
+   [
+    0.181591,
+    0.207407,
+    0.11082
+   ],
+   [
+    0.185998,
+    0.189831,
+    0.199409
+   ],
+   [
+    0.152798,
+    0.141266,
+    0.095271
+   ],
+   [
+    0.162097,
+    0.138703,
+    0.116872
+   ],
+   [
+    0.162924,
+    0.169058,
+    0.06152
+   ],
+   [
+    0.177874,
+    0.153045,
+    0.059783
+   ],
+   [
+    0.231597,
+    0.151004,
+    0.085319
+   ],
+   [
+    0.164226,
+    0.170876,
+    0.08026
+   ],
+   [
+    0.194763,
+    0.182045,
+    0.157236
+   ],
+   [
+    0.583649,
+    0.462417,
+    0.267808
+   ],
+   [
+    0.214142,
+    0.140639,
+    0.058248
+   ]
+  ]
+ }
+}

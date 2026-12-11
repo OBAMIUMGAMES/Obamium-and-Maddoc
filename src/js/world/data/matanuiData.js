@@ -20,7 +20,6 @@ import regions from '../../../../assets/world/matanui/regions.bin';
 // the island's horizon toward the sun's and the moon's bearings (03_export.py, "THE HORIZON"): the day and night
 import sky from '../../../../assets/world/matanui/sky.bin';
 import surface from '../../../../assets/world/matanui/surface.png';
-import ground from 'optional:../../../../assets/world/matanui/ground.webp';
 import props from 'optional:../../../../assets/world/matanui/props.bin';
 import chart from 'optional:../../../../assets/world/matanui/chart.webp';
 import kitRocks from 'optional:../../../../assets/world/kits/rocks.glb';
@@ -35,21 +34,17 @@ import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
 import kitKoroLe from 'optional:../../../../assets/world/kits/koro_le.glb';
 import kitKiniNui from 'optional:../../../../assets/world/kits/kini_nui.glb';
 import kitKoroOnu from 'optional:../../../../assets/world/kits/koro_onu.glb';
-// the environment overhaul's flora (tools/envassets/flora_kit.py): its models, the foliage atlas, the bark sheet
+// the environment overhaul's flora (tools/envassets/flora_kit.py): its models, the bark sheet's layout (its pictures and
+// the foliage atlas are in the island's texture scripts: matanuiTexData.js, matanuiGpuData.js)
 import kitFlora from 'optional:../../../../assets/world/kits/flora.glb';
-import floraAtlas from 'optional:../../../../assets/world/kits/foliage.webp';
-import barkColour from 'optional:../../../../assets/world/kits/barkdetail-c.jpg';
-import barkRelief from 'optional:../../../../assets/world/kits/barkdetail-n.jpg';
 import barkCells from '../../../../assets/world/kits/barkdetail.json';
-// the overhaul's scanned rocks (tools/envassets/scan_rocks.py): cliffs, boulders, shelves, moss rocks, stumps; their sheets
+// the overhaul's scanned rocks (tools/envassets/scan_rocks.py): cliffs, boulders, shelves, moss rocks, stumps; their sheets'
+// layout (the sheets themselves: the texture scripts)
 import kitScanRocks from 'optional:../../../../assets/world/kits/scan_rocks.glb';
-import rockColour from 'optional:../../../../assets/world/kits/rockdetail-c.jpg';
-import rockRelief from 'optional:../../../../assets/world/kits/rockdetail-n.jpg';
 import rockCells from '../../../../assets/world/kits/rockdetail.json';
-// the geology overhaul's ground cover (tools/envassets/cover_kit.py; tools/matanui/06_scatter.py): the grass cards' and
-// ferns' atlas, the ferns' meshes, their listing, and where they grow (the cover masks)
+// the geology overhaul's ground cover (tools/envassets/cover_kit.py; tools/matanui/06_scatter.py): the ferns' meshes, the
+// listing, and where they grow (the cover masks); the grass cards' and ferns' atlas is in the texture scripts
 import kitCover from 'optional:../../../../assets/world/kits/cover.glb';
-import coverAtlas from 'optional:../../../../assets/world/kits/cover.webp';
 import coverListing from '../../../../assets/world/kits/cover.json';
 import coverMasks from 'optional:../../../../assets/world/matanui/cover.bin';
 // the fighters' traversal clips (tools/traversal/bake.mjs): played only on the island
@@ -59,26 +54,27 @@ import travDreadnought from 'optional:../../../../assets/models/traversal/dreadn
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
- * @returns {{meta:object, files:object, surfacePng:Uint8Array, groundSheet:Uint8Array|null, props:Uint8Array|null,
+ * The pictures the island is textured with are not here: they are in one of two scripts the game adds next
+ * (loader.js): the GPU texture pack (world/matanui-gpu.js, matanuiGpuData.js) where the GPU samples ASTC, the WebP/JPEG
+ * originals (world/matanui-tex.js, matanuiTexData.js) everywhere else. A device loads only the one it uses.
+ * @returns {{meta:object, files:object, surfacePng:Uint8Array, props:Uint8Array|null,
  *   chart:Uint8Array|null, kits:Object<string, Uint8Array>}} `props`: what stands on the island (props.bin); `chart`:
  *   the map screen's chart (chart.webp); `kits`: the models it is made of, by kit name (a kit not built yet is absent);
  *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id; `traverse`: the
- *   survey of the island's natural climbs and obstacles (traverse.json); `flora`: the flora
- *   kit's pictures (the foliage atlas, the bark sheet's colour and relief, its layout), null when one is missing; `rock`: the
- *   scanned rocks' sheets (colour, relief, layout), null when one is missing; `cover`: the ground cover (its kit's bytes,
- *   its atlas, its listing, the cover masks' bytes), null when a part is missing
+ *   survey of the island's natural climbs and obstacles (traverse.json); `flora`: the bark sheet's layout, null without the
+ *   flora kit; `rock`: the scanned rocks' sheets' layout, null without their kit; `cover`: the ground cover (its kit's bytes,
+ *   its listing, the cover masks' bytes), null when a part is missing
  */
 registry.matanui = () => ({
   meta,
   traverse,
   files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), sky: unzlibSync(sky) },
   surfacePng: surface,
-  groundSheet: ground.length ? ground : null,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
   kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
-  flora: floraAtlas.length && barkColour.length && barkRelief.length ? { atlas: floraAtlas, barkC: barkColour, barkN: barkRelief, bark: barkCells } : null,
-  rock: kitScanRocks.length && rockColour.length && rockRelief.length ? { colour: rockColour, relief: rockRelief, sheet: rockCells } : null,
-  cover: kitCover.length && coverAtlas.length && coverMasks.length && meta.cover ? { kit: unzlibSync(kitCover), atlas: coverAtlas, listing: coverListing, masks: unzlibSync(coverMasks) } : null,
+  flora: kitFlora.length ? { bark: barkCells } : null,
+  rock: kitScanRocks.length ? { sheet: rockCells } : null,
+  cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unzlibSync(kitCover), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });

@@ -4,6 +4,7 @@
  * thread, and the result is kept: entering the world again costs nothing.
  */
 import * as THREE from 'three';
+import { readGpuTexture, gpuTexture } from './gpuTextures.js';
 
 const scripts = new Map();
 
@@ -27,6 +28,16 @@ export function loadWorldScript(id, doc = document) {
   scripts.set(id, p);
   p.catch(() => scripts.delete(id));   // a failed load may be tried again
   return p;
+}
+
+/**
+ * Let go of world script `id`'s data once what was made of it is all the game keeps (the island's pictures, once they
+ * are textures): its registered maker and the loaded result, so their bytes can be collected. Loading it again later
+ * runs the script again.
+ */
+export function forgetWorldScript(id) {
+  scripts.delete(id);
+  if (window.__worldData) delete window.__worldData[id];
 }
 
 /** Decode image bytes without colour management or alpha premultiplication (they hold data, not pictures). */
@@ -95,6 +106,44 @@ export async function coverTexture(bytes, maxAnisotropy = 1) {
   t.anisotropy = Math.min(2, maxAnisotropy);
   t.needsUpdate = true;
   return t;
+}
+
+/**
+ * The island's pictures from its GPU texture pack (src/js/world/data/matanuiGpuData.js; gpuTextures.js): the same
+ * textures, sampled the same way, as groundLayers with layerTexture, floraTextures, rockTextures and coverTexture make
+ * of the originals - ASTC instead of RGBA8. Each texture lets go of its bytes once it is on the GPU (the game never
+ * uploads them twice). Throws when the pack lacks a texture or was made for another ground sheet than `sheet`: the
+ * caller then decodes the originals instead.
+ * @param {{list:object, files:Object<string, Uint8Array>}} pack
+ * @param {{sheet:object, maxAnisotropy?:number, terrainAnisotropy?:number, small?:boolean}} o `sheet`: the ground sheet's
+ *   layout the game reads (CONFIG.matanui.terrain.sheet); `small`: the rock sheets one level down (half size), as
+ *   rockTextures halves them
+ * @returns {{layers:{texture:THREE.CompressedArrayTexture, means:number[][], size:number, count:number, medium:number},
+ *   flora:{atlas:THREE.Texture, barkC:THREE.Texture, barkN:THREE.Texture}, rock:{colour:THREE.Texture, relief:THREE.Texture},
+ *   cover:THREE.Texture, bytes:number}} `bytes`: the GPU memory the textures take, all levels
+ */
+export function packedTextures(pack, { sheet, maxAnisotropy = 1, terrainAnisotropy = 1, small = false }) {
+  for (const k of ['ground', 'foliage', 'cover', 'barkC', 'barkN', 'rockC', 'rockN']) if (!pack.files[k]) throw new Error(`the GPU texture pack has no ${k}`);
+  const g = pack.list.ground;
+  if (!g || ['size', 'cols', 'count', 'gutter', 'medium'].some((k) => g.sheet[k] !== sheet[k])) throw new Error('the GPU texture pack was made for another ground sheet');
+  let bytes = 0;
+  const make = (name, o) => {
+    const t = readGpuTexture(pack.files[name]);
+    const tex = gpuTexture(t, o);
+    for (const m of tex.mipmaps) bytes += m.data.byteLength;
+    tex.onUpdate = () => { for (const m of tex.mipmaps) m.data = null; tex.onUpdate = null; };
+    return tex;
+  };
+  const ground = make('ground', { anisotropy: terrainAnisotropy, repeat: true });
+  if (ground.image.depth !== g.count + (g.medium >= 0 ? 1 : 0)) throw new Error(`the GPU texture pack's ground has ${ground.image.depth} layers`);
+  const res = {
+    layers: { texture: ground, means: g.means, size: g.size, count: g.count, medium: g.medium },
+    flora: { atlas: make('foliage', { anisotropy: Math.min(4, maxAnisotropy) }), barkC: make('barkC', { anisotropy: Math.min(4, maxAnisotropy) }), barkN: make('barkN', { anisotropy: Math.min(4, maxAnisotropy) }) },
+    rock: { colour: make('rockC', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }), relief: make('rockN', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }) },
+    cover: make('cover', { anisotropy: Math.min(2, maxAnisotropy) }),
+  };
+  res.bytes = bytes;
+  return res;
 }
 
 /** The island's tint (rgb, neutral at half) and baked sun visibility (a), one pixel per height sample; row 0 is the north. */
