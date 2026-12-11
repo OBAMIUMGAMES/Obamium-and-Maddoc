@@ -117,6 +117,38 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: GEOLOGY, GROUND TEXTURES, GRASS AND FERNS (0.29.0):** the owner's geological reconstruction, terrain
+  texturing and vegetation overhaul (`design/mata-nui/MATA_NUI_GEOLOGY_OVERHAUL.md`). The island's size, Mount Ihu, the
+  villages, characters, combat, animations, traversal mechanics, camera, water, lava and map are as they were.
+  - **Rocks with roots:** every open scan's rim is bent away from the side it was scanned from (`scan_rocks.py`): a
+    boulder's flanks turn down and under it, a cliff's top and sides go back and down into its hill, a section's end
+    curves back instead of ending in a cut. No flat caps and no sliced ends; nothing extruded, no rock lowered. Roots
+    reach 0.8-2.4 m under boulders, 2.9-3.1 m under shore shelves, 5.8-14 m back and 3.4-6.2 m down behind cliffs.
+    Cliffs are placed only where their roots are in the hill; their seats are 0.28.1's to the centimetre. Of 7,238
+    scanned rocks, 10 show a little root (0.05% of the points; 129 before the final kit, 435 on the first rooted
+    island).
+  - **Collision and traversal follow the rocks:** standable tops and solids are made from the drawn mesh. The survey
+    was re-run on the final island: 56 natural climbs climbed by Toaku, Super Tahu and Dreadnought, 31 vault obstacles
+    all three get over. No climbing route added. The survey now tries a partly climbable face again a step along it
+    (Super Tahu slid off `ta_c08`'s new rounded crest from where it first chose).
+  - **Sixteen Poly Haven grounds at their true sizes** (1-15 m; 42 materials, 35 before): trodden ways, Ga-Wahi's
+    thinner meadow, stony crests, river cobbles, coast sand, Le-Wahi's leaf litter, the new scree and snow. Ga-Wahi is
+    a mosaic, not one green: its main grass went from 70.6% of the region to 34.4%.
+  - **Less repetition:** the ground's patches are one photograph across (5 m noise in 4 bands; were 13 m in 8). Hex
+    tiling is built and tested (`antiTile.mode: 'hex'`), not the default: it cost 40-95% more frame time on the
+    software renderer for ground that looked the same.
+  - **Grass:** eight cards photographed in Blender from `grass_medium_01/02` (the scanned clumps are not in the game),
+    three crossed cards a tuft, one instanced draw per 24 m patch, wind in the vertex shader, all tufts to 11 m, half
+    at 26 m, none at 56 m, each sinking away at its own distance. By biome, moisture, slope and water; dry tufts in
+    Po-Wahi and on the mountain.
+  - **Ferns:** `fern_02`'s four plants as near meshes (to 12 m), middle meshes (to 40 m) and cards (to 64 m), dithered
+    between. In Le-Wahi, round Kini-Nui, along shaded fresh water and at forest edges; none in Ko-Wahi's snow,
+    Po-Wahi, Ta-Wahi, deep Onu-Wahi, water or near lava. No colliders.
+  - **The far ground knows the cover:** the colour map is greener where the grass is and darker where the ferns are.
+  - **Adaptive quality:** the island follows its real frame time (target 16.67 ms, limit 33.33 ms sustained) and only
+    shortens the cover's reach and the ground's photograph distance, over seconds (`CONFIG.matanui.quality`; `Q` on
+    the PERF overlay).
+  - **Performance:** @@PERFLINE@@
 - **MATA NUI: TERRAIN, ASSET PLACEMENT AND TEXTURE QUALITY (0.28.0, corrected in 0.28.1):** the owner's terrain overhaul, from nine phone
   screenshots of 0.27.0 (`design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md`). Terrain and its rendering only: the island,
   villages, characters, combat, movement, camera, map, water and lava are as they were.

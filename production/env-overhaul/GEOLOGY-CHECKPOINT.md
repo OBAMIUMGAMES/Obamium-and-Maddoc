@@ -10,14 +10,14 @@ Before build: `dist-281` (0.28.1, commit f262757; its APK is eaabb2b). Fixed cam
 
 | Stage | What | State |
 |---|---|---|
-| 0 | Baseline: before captures on 0.28.1 (geo cameras), perf on 0.28.1 | cameras written; captures queued behind the 0.28.1 performance run |
-| 1 | Ground materials: the brief's Poly Haven scans at their own size; Ga-Wahi a mosaic, not a carpet | in the pipeline: 7 new grounds (ids 35-41), snow_02, rocks_ground_06, dark_rock, ash at 1 m; palette of the grass natural |
-| 2 | Texture sampling: no visible repeat | done in the shader: every material read on a lattice of shifted, turned readings (hex tiling, explicit gradients), one sampling site in a loop; aerial scans take a close scan's grain |
-| 3 | Grass: cards from grass_medium_01/02, instanced, masked, wind, fading | built: `tools/envassets/cover_kit.py`, `src/js/world/groundCover.js`, `groundCoverData.js`, cover masks in `06_scatter.py` -> `cover.bin` |
-| 4 | Ferns: fern_02's four plants as meshes (two levels) and cards | built with the grass (same kit, same system) |
-| 5 | Rock formations: roots, no caps | built: `scan_rocks.py` "the roots" (assemble stage; the processed scans are in `tools/envassets/work/rocks`) |
-| 6 | Far and middle distance, detail distances, rendering budget, adaptive quality | adaptive quality wired (`CONFIG.matanui.quality`); far view tinted by the cover masks; detail distances to review |
-| 7 | Validation, captures, perf, report, docs, APK | not started |
+| 0 | Baseline: before captures on 0.28.1 (geo cameras), perf on 0.28.1 | done (`dist-281`; 21 cameras in `beforeAll`) |
+| 1 | Ground materials: the brief's Poly Haven scans at their own size; Ga-Wahi a mosaic, not a carpet | done: 42 materials; Ga-Wahi's main grass 70.6% -> 34.4% of the region |
+| 2 | Texture sampling: no visible repeat | done: fine patches the default (5 m noise, 4 bands); hex tiling built and tested, not the default (40-95% more frame time on SwiftShader) |
+| 3 | Grass: cards from grass_medium_01/02, instanced, masked, wind, fading | done (`cover_kit.py`, `groundCover.js`, `groundCoverData.js`, `cover.bin`) |
+| 4 | Ferns: fern_02's four plants as meshes (two levels) and cards | done |
+| 5 | Rock formations: roots, no caps | done: final kit, island regenerated (pipe10, commit aec9b70); 10 of 7,238 rocks show any root; traversal survey re-run, ta_c08 fixed in the survey (5db053b): 56/56 climbs and 31/31 vaults for all three fighters |
+| 6 | Far and middle distance, detail distances, rendering budget, adaptive quality | done; budget and perf measured on the final build (report section 9) |
+| 7 | Validation, captures, perf, report, docs, APK | after captures, location checks, budget and benches on the final build; then report, GAME.md, AGENTS.md, APK 0.29.0 |
 
 ## Things a later session must know
 
@@ -31,3 +31,11 @@ Before build: `dist-281` (0.28.1, commit f262757; its APK is eaabb2b). Fixed cam
   not broken. The game itself enters in seconds.
 - The adaptive quality follows the real frame time only (`map.frameTime`, called from the game's own loop): a stepped
   test or a capture always runs at full quality.
+- The survey (`traversecheck.mjs`) tries a partly climbable candidate again 0.5-1.5 m along its face before the next
+  one (`ALONG`). It moved ta_c08, ta_c03, ko_c06 and kini_c02. Do not "fix" a climb that one fighter fails by changing
+  the climbing rules: first try the face a step along (scratch tools `shift.mjs`, `topprobe.mjs` did this by hand).
+- Known and left: grass split into several claims loses some border cells to a neighbour's single claim in
+  `02_surface.py` (about 3,700 cells, 0.7% of the land, e.g. ash in Ga-Wahi by Ta-Wahi). The fix is for split claims to
+  vote as one; it needs the whole island re-made (pipeline from 02).
+- Cliff brows: the kit preview shows 1-3.5% back faces from the front at cliff brows' corners (the top folding back
+  over itself). The game draws rocks front faces only (`props.js`).

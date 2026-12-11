@@ -64,9 +64,11 @@ scans in seconds, nothing was re-baked):
 | Rocks on the ground (boulders, shore shelves, stumps) | 0.46 | 1.25 down, and 0.3 of the band inward | under the rock |
 | Cliffs | 0.34 | 0.8 back; the foot 0.35 down; the top dives 0.5 of the way back | into the hill |
 
-In metres: the cliffs' roots reach 4.0-8.6 m back and @@BELOW@@ m below their feet; the shelves' 2.9-3.9 m down; the
-boulders' 1.0-1.8 m. Scans that are closed all round (the mossy rocks, the basalt boulders, three of the desert
-boulders) need none and have none. 20 of the kit's 38 models have roots.
+In metres, for each model at the size 1 the island scales from: the cliffs' roots reach 5.8-14.0 m back into their
+hill and 3.4-6.2 m below their feet (Mount Ihu's cliff the most: 14.0 m back, 6.2 m down; the coast cliffs 5.8-11.6 m
+back and 3.6-5.0 m down; the desert cliffs 6.8-7.4 m back and 3.4-4.4 m down); the shore shelves' 2.9-3.1 m down; the
+boulders' 0.8-2.4 m; the stumps' 1.1-1.2 m. Scans that are closed all round (the mossy rocks, the basalt boulders,
+three of the desert boulders) need none and have none. 20 of the kit's 38 models have roots.
 
 This is neither an extrusion nor a lowering: nothing was extruded and capped, and no rock was moved down. The models'
 origins, sizes and seats are the scans' own; the roots lie behind and below them.
@@ -83,34 +85,53 @@ origins, sizes and seats are the scans' own; the roots lie behind and below them
   as 0.28.1, to the centimetre.
 - **A cliff is placed only where its roots are in the hill.** For each candidate the pipeline measures the cliff's deep
   roots and closure against the ground, in sixths of its width; where more than a tenth of a sixth stands over 0.15 m
-  out, it turns the cliff (up to ±24 of 256) or leaves the place. 959 cliffs and 200 formation sections stand
-  (0.28.1: 995 and 223).
+  out, it turns the cliff (up to ±24 of 256) or leaves the place. 977 cliffs and 216 formation sections stand
+  (0.28.1: 995 and 223), and 64 shore shelves and 25 shelf formations.
 - **Collision is the drawn geometry.** A rock's standable top and its solid are made from the kit's mesh, as before, so
   they follow the roots without a line of code. A fighter stands on a rounded flank where a cap's edge was.
 - **The traversal survey was re-run** on the final island (`tools/matanui/traversecheck.mjs --write`): 56 natural
   climbs, each climbed by Toaku, Super Tahu and Dreadnought; 31 vault obstacles; 5 places without a climb. All as
   0.28.1 but one vault obstacle (32 before). No climbing route was added.
 
-Two things were found by that survey and fixed in the kit, not in the survey:
+Three things were found by that survey. The first two were fixed in the kit, not in the survey:
 
 1. A cliff's foot bent back as far as its top made the face lean in over its own foot. Dreadnought no longer climbed a
    cliff he climbed in 0.28.1. The foot now goes straight down.
 2. A tenth of the band drawn inward narrowed a cliff's face at its ends; the same climb failed again. Cliffs' bands are
    not drawn inward.
+3. On the final island one climb, `ta_c08` (5.2 m of rock toward Ta-Kini), was climbed by Toaku and Dreadnought and
+   not by Super Tahu: he held on 2.6 m up. The kit's coast cliff there now has a rounded crest that dives back into its
+   hill, and where his hands found the lip his pull-up ended on its front shoulder at a slope of 1.21, just past the
+   1.2 at which a fighter starts to slide. One metre along the same face all three top out. The climbing rules and the
+   rock are right; the survey was choosing its spot on a 2 m grid. `findClimb` now tries a candidate that only some
+   fighters climb again 0.5-1.5 m along its face before it gives up on it. Four climbs moved by up to 23 m (`ta_c08`,
+   and `ta_c03`, `ko_c06`, `kini_c02`, whose first-ranked candidates were partial and now pass a step along); every
+   climb passes for all three (`tests/unit/traversal/network.test.mjs`, which failed first on `ta_c08`).
 
 ### How well the roots are hidden
 
 `tools/matanui/rootcheck.mjs` seats every scanned rock as the game does and counts the deep-root and closure points
 standing more than 0.15 m over the ground (or over the water that covers it):
 
-@@ROOTS@@
+| Kind | Rocks | Showing (over 2% of their points) | Share of points shown | Worst point (m) |
+|---|---|---|---|---|
+| Shore shelves | 64 | 0 | 0.17% | 0.25 |
+| Coast cliffs | 768 | 9 | 0.10% | 15.44 |
+| Coast boulders | 378 | 1 | 0.01% | 0.26 |
+| Desert boulders | 3,950 | 0 | 0.00% | 1.23 |
+| Desert cliffs | 148 | 0 | 0.00% | 1.74 |
+| Mount Ihu's cliffs | 61 | 0 | 0.00% | 0 |
+| Mossy rocks, basalt boulders, stumps | 1,869 | 0 | 0.00% | 0 |
+| **All** | **7,238** | **10** | **0.05%** | 15.44 |
 
 The first rooted island, before the placement read the kit correctly: 435 of 7,302 rocks showing, 1.75% of the points,
-51 of the 63 shore shelves.
+51 of the 63 shore shelves. The island before the final kit: 129 showing.
 
-What still shows is nearly all one model: `cliff_coast_h` has a deep notch in its scan, and the closure across the
-notch stands 3-4 m at its middle. It is the rock's own texture across a cleft, not a cut end, and it is listed under
-Limitations.
+What still shows is a few points of nine coast cliffs (up to 1.1-2.8 m, where a cliff's foot stands at the top of a
+bank and the ground falls away in front of its root) and the one worst point: a `cliff_coast_b` at (-1044.6, 18.6) on
+the brink of Ko-Wahi's 95 m sea precipice, 10 of its 831 deep-root points hanging over the drop. Looked at in the game
+from the sea below and along the ledge (`geology/rocks/cb-sea-base.jpg`, `cb-coast-base.jpg`), it reads as one solid
+outcrop: what hangs is the rock's own lower face, textured as rock, with no cap or cut. Listed under Limitations.
 
 `tests/unit/world/rock-integration.test.mjs` holds the island to this: no more than 2.5% of rocks showing, 0.8% of the
 points, no rock over 12%, none of the shelves, boulders or the other cliffs, and no cliff sunk by more than half its
@@ -118,7 +139,25 @@ height.
 
 ### Examples
 
-@@ROCKEXAMPLES@@
+`geology/rocks/rocks-before-after.jpg`: four models of the kit, whole, out of the ground: as 0.28.1 had them (left
+two) and as 0.29.0 has them (right two), each from the front and from behind.
+
+- **Mount Ihu's cliff** (`cliff_mount_a`): 0.28.1's back was a wall standing on the scan's outline; 0.29.0's top and
+  sides go back and down into the hill, the deepest roots of the kit (14 m back and 6 m down at size 1).
+- **A coast cliff** (`cliff_coast_d`): the same, and its ends curve back instead of ending in a cut; the foot goes
+  straight down.
+- **A shore shelf** (`shelf_coast_a`): 0.28.1's was a slab with a sheer edge; 0.29.0's edge curls down 2.9-3.1 m, so
+  where the beach falls away in front of it rock shows, not a slab's edge.
+- **A coast boulder** (`boulder_coast_a`): its flanks turn down and under it; no floor at its lowest point.
+
+The preview draws a back face in magenta. In 0.29.0 the cliffs show a little of it at their brows' corners from the
+front (1-3.5% of the picture; 0.28.1 about none), where the top turns back over itself into the hill, and more from
+behind, inside the hill. In the game the rock is drawn front faces only, so a fold shows the rock surface behind it,
+not magenta: see the close-up `geology/rocks/brow-mount.jpg` and Limitations.
+
+`geology/rocks/cb-sea-base.jpg` and `cb-coast-base.jpg`: the island's worst exposed root (above), in the game. At the
+fixed cameras of section 11, `g-rock-contact-a/b` and the Mount Ihu, Hura-Mafa and coast cameras show rocks seated in
+the ground.
 
 ### Not done
 
@@ -164,7 +203,25 @@ grass sets were fetched (`tools/envassets/catalog.json`, `manifest.json`). All a
   Lambert one with a height-derived bump. No tessellation, no runtime displacement.
 - **One sheet:** `assets/world/matanui/ground.webp`, 10 x 9 slots of 512 px with an 8 px gutter, 5.5 MB (4.4 MB in
   0.28.1). On the GPU: one array texture of 44 layers of 512 px with mipmaps, 61.5 MB (48.0 MB).
-- **Ga-Wahi's ground:** @@GASHARES@@
+- **Ga-Wahi's ground** (share of the region's land cells, 0.28.1 → 0.29.0): the one green that covered 70.6% is now
+  a mosaic of five greens and the ways between them.
+
+  | Ground | 0.28.1 | 0.29.0 |
+  |---|---|---|
+  | `grass` (damp meadow) | 70.6% | 34.4% |
+  | `grass_ground` (thinner meadow) | - | 17.7% |
+  | `grass_sparse` | - | 6.8% |
+  | `grass_rock` (stony crests) | - | 3.7% |
+  | `soil_trail` (trodden ways) | - | 3.2% |
+  | `gray_rocks` (river cobbles) | - | 2.7% |
+  | `sand_beach`, `sand_dune`, `sand_coast` | 12.6% | 14.2% |
+  | `ash` | 1.1% | 3.5% |
+  | rock, scree, gravel, alpine soil, basalt, mossy outcrop | 13.3% | 12.3% |
+  | mud, leaf mud | 1.8% | 1.0% |
+
+  Over the whole island, 5.3% of the land changed from `jungle_floor` to `forest_leaves` (Le-Wahi's leaf litter) and
+  1.2% from `grass` to `grass_ground`. The `ash` in Ga-Wahi is partly a side-effect at its border with Ta-Wahi (below
+  and Limitations).
 
 ### GPU texture compression: evaluated, not done
 
@@ -254,7 +311,8 @@ How it is drawn (`src/js/world/groundCover.js`, `groundCoverData.js`):
 | Collision | none |
 | Making a patch | at most 1.2 ms a frame, nearest first; kept until 1.3 x its reach away |
 
-The old grass and fern props are retired: 75,092 props in 0.28.1, @@PROPS@@ now.
+The old grass and fern props are retired: 75,092 props in 0.28.1, 34,168 now (the rocks, trees, bushes, flax, moss,
+logs and litter as before; their counts by kind are in `06_scatter.py`'s log).
 
 ---
 
@@ -291,7 +349,22 @@ in the green regions (the Hura-Mafa, Lake Naho, Naho Falls and Bay); at Ga-Wahi'
 mountain's shaded foothills and by cave mouths; more about tree trunks and rocks than between them. **None** in
 Ko-Wahi's snow, Po-Wahi, Ta-Wahi, within 40 m of lava, or in water.
 
-@@COVERSTATS@@
+What the masks hold (`06_scatter.py`'s log): grass over 35.0% of the land (mean 0.12), ferns over 16.7% (mean 0.074).
+
+| Region | Mean grass | Share of it dry | Mean ferns |
+|---|---|---|---|
+| Ga-Wahi | 0.35 | 0.19 | 0.056 |
+| Le-Wahi | 0.19 | 0.01 | 0.225 |
+| Onu-Wahi (surface) | 0.10 | 0.85 | 0 |
+| Ko-Wahi (below the snow) | 0.05 | 0.59 | 0 |
+| Ta-Wahi | 0.04 | 0.84 | 0 |
+| Po-Wahi | 0.04 | 0.98 | 0 |
+
+`tests/unit/world/cover-island.test.mjs` holds the shipped island to these rules: no fern mask in Ko-Wahi's own
+country, Po-Wahi, Ta-Wahi or the sea; ferns thick in Le-Wahi's wood and present by Ga-Wahi's river and Naho's falls;
+every fern and tuft on ground that grows it (never in water, on rock, snow, ash or paving); Ga-Wahi's grass thick but
+not a carpet; dry tufts where the land is dry; the same plants on every visit. `ground-cover.test.mjs` holds the
+runtime to them (density with distance, each tuft's own distance, fern levels, the adaptive quality).
 
 The game then asks the ground itself at each plant's own place: its material must let it grow, its slope be under
 0.85, and no water or lava may stand over its foot. That last check is there because of a bug found by the island-wide
@@ -431,7 +504,31 @@ steepest step as before. No permanent climbing route was added. Toaku, Super Tah
 
 ## Limitations, and what to check on the phone
 
-@@LIMITS@@
+1. **No phone was measured.** The adaptive quality, the cover's distances and the ground's photograph distance are the
+   levers if the S24 runs under 60 FPS. In this order, all in `CONFIG.matanui`: `quality.min` (lets the adaptive quality
+   go lower than 55%), `cover.grass.keep` and `cover.fern.reach` (the cover's distances), `terrain.look.detail` (the
+   photographs' fade), `props.detail` (rocks, trees, small props), the shadow map's size.
+2. **Hex tiling is not the default** (section 3). It is one word away and worth a try on the phone where there is frame
+   time to spare.
+3. **GPU texture compression was not done** (section 2): it cannot be verified here, and memory was not the limit.
+4. **Material borders where a split claim meets a single one.** Ga-Wahi's grass and Le-Wahi's floor are now several
+   grounds each, and where they meet another region's single ground, that ground can win a cell it shared before:
+   grass became `ash` on 923 cells in Ga-Wahi and 305 in Ta-Wahi (around x 400-600, z -100, where the two regions
+   overlap), and `sand_dune`, `alpine_soil` or `basalt` on about 2,800 more. About 3,700 cells in all, 0.7% of the
+   land, all in transition zones, all of them grounds that belong to one of the two neighbours. The fix is for the split
+   claims to vote as one in `02_surface.py`, which re-makes the whole island; it was not re-made for this.
+5. **A few roots show** (section 1): ten rocks of 7,238, the worst a coast cliff's foot hanging over Ko-Wahi's 95 m sea
+   precipice. Seen in the game it is rock, not a cap or a cut.
+6. **Cliff brows fold.** Where a cliff's top turns back into its hill, the bent band can lie over itself at the brow's
+   corners (1-3.5% of a cliff seen from in front and above, in the kit's preview). The game draws front faces only, so
+   what shows there is the rock behind the fold. A smoother bend at the corners belongs to the next pass over the kit.
+7. **The rocks' textures are as they were.** A root's band is the scan's texture stretched along the bend: the last
+   metre of a cliff's free end is blurrier than its face.
+8. **The survey's climbs moved.** Four natural climbs moved (up to 23 m) because the survey now tries a face again a
+   step along it; their ids are the same, and `ROUTES.md` lists their new places.
+9. **Pushing on past a summit** (from 0.27): 16 of 1,155 tries slide back over a rock's brink. Unchanged.
+10. **The vertical streaks on sheer sea cliffs** seen from the sea below are the far colour map, laid from above, on a
+    face it barely covers. Unchanged from 0.28.1.
 
 ---
 
