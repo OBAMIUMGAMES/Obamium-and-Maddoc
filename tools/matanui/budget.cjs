@@ -28,6 +28,7 @@ const SCENES = [
   { name: 'po-koro-middle', site: 'po_koro', player: [4, 3], look: [-40, 0] },
   { name: 'ga-koro-great-pad', site: 'ga_koro', player: [5, -3], look: [44, 0] },
   { name: 'kini-nui-platform', site: 'kini_nui', player: [3, 2], look: [-30, 0] },
+  { name: 'ta-koro-yard', site: 'ta_koro', player: [4, 3], look: [-40, 0] },
 ];
 // the kinds a frame is split into (each a way to find its objects under the island's group)
 const KINDS = ['terrain', 'props near', 'props far', 'cover', 'villages', 'water', 'sky'];
@@ -77,25 +78,27 @@ const KINDS = ['terrain', 'props near', 'props far', 'cover', 'villages', 'water
         let info = null;
         for (let i = 0; i < frames; i++) { sync(); const t0 = performance.now(); g.renderOnly(); sync(); t.push(performance.now() - t0); info = g.renderStats(); }
         t.sort((a, b) => a - b);
-        return { tris: info.triangles, calls: info.calls, ms: t[Math.floor(frames / 2)] };
+        // (since the performance manager, renderer.info.render is the main pass alone and the shadow pass is counted
+        //  apart: put it back, so that a frame is still the whole frame and what it loses without its shadow pass is that)
+        return { tris: info.triangles + (info.shadowTriangles || 0), calls: info.calls + (info.shadowCalls || 0), sTris: info.shadowTriangles || 0, sCalls: info.shadowCalls || 0, ms: t[Math.floor(frames / 2)] };
       };
       g.renderOnly(); g.renderOnly();
       const whole = draw();
-      R.shadowMap.autoUpdate = false;
+      // (the frame without its shadow pass, for the time alone: the game's renderFrame sets shadowMap.autoUpdate itself
+      //  every frame, so the pass is skipped by standing in for shadowMap.render; its triangles and calls are counted apart)
+      const shadowRender = R.shadowMap.render;
+      R.shadowMap.render = () => {};
       const unshadowed = draw();
-      R.shadowMap.autoUpdate = true;
-      const out = { scene: s.name, at: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => +v.toFixed(1)), whole, shadowPass: { tris: whole.tris - unshadowed.tris, calls: whole.calls - unshadowed.calls, ms: +(whole.ms - unshadowed.ms).toFixed(1) }, kinds: {}, programs: g.renderStats().programs };
+      R.shadowMap.render = shadowRender;
+      const out = { scene: s.name, at: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => +v.toFixed(1)), whole, shadowPass: { tris: whole.sTris, calls: whole.sCalls, ms: +(whole.ms - unshadowed.ms).toFixed(1) }, kinds: {}, programs: g.renderStats().programs };
       for (const k of KINDS) {
         const list = groups[k].filter((o) => o.visible);
         for (const o of list) o.visible = false;
         const a = draw();
-        R.shadowMap.autoUpdate = false;
-        const b = draw();
-        R.shadowMap.autoUpdate = true;
         for (const o of list) o.visible = true;
         out.kinds[k] = {
           tris: whole.tris - a.tris, calls: whole.calls - a.calls, ms: +(whole.ms - a.ms).toFixed(1),
-          shadowTris: (whole.tris - a.tris) - (unshadowed.tris - b.tris), shadowCalls: (whole.calls - a.calls) - (unshadowed.calls - b.calls),
+          shadowTris: whole.sTris - a.sTris, shadowCalls: whole.sCalls - a.sCalls,
         };
       }
       const sum = Object.values(out.kinds).reduce((n, v) => n + v.tris, 0), calls = Object.values(out.kinds).reduce((n, v) => n + v.calls, 0);

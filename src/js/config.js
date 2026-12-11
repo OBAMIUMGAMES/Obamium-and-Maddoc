@@ -1577,6 +1577,65 @@ export const CONFIG = {
       ab: ['base', 'cover', 'props', 'structures', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
       storeKey: 'bib.bench.last',
     },
+    // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,
+    // perf/pool.js; the numbers are derived in design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md, sections 4.4 and 7).
+    sim: {
+      // distance tiers, m from the viewer: nearer than `near` an entity is updated every frame, to `mid` every
+      // every.mid-th, to `far` every every.far-th, beyond it is dormant. 25 m: a 1.75 m villager is >= 34 px tall on the
+      // 540 px buffer there (58 degree field) and the tier lies mostly in the sun's 60 m shadow square: near = what
+      // casts a real shadow; 60 m: >= 14 px; 120 m: >= 7 px - past it a villager is a speck. `close`: within this an entity
+      // stays near even off screen (it can still reach the fighter: the longest melee reach plus a step).
+      tiers: { close: 8, near: 25, mid: 60, far: 120 },
+      // an entity moving out keeps its tier until it is this times past the line (no flicker walking along it)
+      slack: 1.1,
+      // frames between updates per tier (near is always 1): the brief's every 2nd and every 4th; dormant every 30th
+      // (0.5-1 s, a mission timer's or a sleeping villager's pace; 0 = never, woken only by moving nearer)
+      every: { mid: 2, far: 4, dormant: 30 },
+      // tiers an entity drops while out of view (beyond `close`)
+      offscreen: 1,
+      // the scheduler's ms a frame: `share` of the paced interval (the brief keeps 25-35% of a frame as headroom; the
+      // NPCs and missions get 6% of the interval: 1.0 ms at 60 FPS, 1.5 at 40, 2.0 at 30), never under `min` or over
+      // `max`. Measured on the device itself by performance.now: it holds on any phone. Past it, far tiers wait.
+      budget: { share: 0.06, min: 0.5, max: 2.5 },
+      // an entity that has waited this many times its interval runs even over budget (one per tier a frame)
+      starve: 4,
+      // entities the scheduler holds (fixed arrays, made once)
+      capacity: 256,
+      // animation level of detail (perf/animLod.js): by projected height `px` [every frame above, every 2nd above, every
+      // 4th above, else every 8th] with the intervals `every`; frozen past `freezeBeyond` m (= tiers.far) or after
+      // `offscreen` s out of view; a frozen clock keeps at most `catchUp` s to play when it is seen again. 80 px: a
+      // 1.75 m villager nearer than about 11 m (where a skipped frame would show); 30 px: about 28 m; 12 px: about 71 m.
+      anim: { px: [80, 30, 12], every: [1, 2, 4, 8], freezeBeyond: 120, offscreen: 0.5, catchUp: 1.0 },
+      // what a village's NPCs may number at once, per tier (the budget document's section 4.4: near <= 6 full skinned
+      // casters, mid <= 10 without shadow, far <= 24 as instanced stand-ins; `height`: the villager's height in m)
+      npc: { height: 1.75, near: 6, mid: 10, far: 24 },
+      // pool sizes (perf/pool.js): mission markers on screen, projectiles in flight, short effects at once
+      pools: { markers: 16, projectiles: 64, effects: 48 },
+    },
+    // IMPORTED VILLAGES AND CHARACTERS (phase 8: tools/matanui/villagecheck.mjs checks a .glb against these; derived in
+    // design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md, section 4). `cell`: m of the square cells a village is culled in
+    // (audit 04, B9: today a whole site is one mesh per material with an 80-174 m bounding sphere).
+    imports: {
+      cell: 64,
+      budgets: {
+        // a whole village: triangles per level summed over the file (lod0 drawn within 220 m, lod1 to 560, lod2 to
+        // 2,500). lod0 45,000: 15% of a complex frame's 300k main-pass triangles, the whole village in view; lod1 half
+        // of it (the six kits' lod1/lod0 run 0.43-0.69, median 0.50); lod2 9,000: a high view (Mount Ihu) can hold the
+        // five surface villages at lod2 at once, and 5 x 9,000 is one village's lod0 share. `callsMerged`: draw calls merged by
+        // material (today 2-4); `callsCells`: merged per material per 64 m cell, all cells (the view draws about half);
+        // `cellTris`: lod0 triangles in one cell (the 60 m shadow square meets at most four); `extent`: m across in
+        // plan; `meshExtent`: m across one mesh (no larger than a cell, or it cannot be culled); textures: count,
+        // largest side, GPU MB with mips (compressed: 1 B a texel; uncompressed 4)
+        village: { per: 'file', tris: [45000, 22500, 9000], lods: 3, callsMerged: 8, callsCells: 40, cellTris: 6000, materials: 8,
+          textures: 4, textureSize: 2048, textureMB: 6, extent: 400, meshExtent: 64, collision: true, blend: 1, mask: 1 },
+        // one building or piece of a village (the largest model in the file): the asset guidelines' landmark limit
+        building: { per: 'model', tris: [1100, 660, 330], lods: 3, callsMerged: 8, materials: 8, textures: 2, textureSize: 1024, textureMB: 2,
+          extent: 64, collision: true, blend: 1, mask: 1 },
+        // a villager (NPC): one skinned draw a level; Toaku is 5,145 triangles and 66 joints for comparison
+        npc: { per: 'model', tris: [5000, 1500, 300], lods: 3, callsMerged: 2, materials: 2, textures: 2, textureSize: 1024, textureMB: 1.5,
+          extent: 6, joints: 48, collision: false, blend: 0, mask: 1 },
+      },
+    },
   },
 
   feel: {
