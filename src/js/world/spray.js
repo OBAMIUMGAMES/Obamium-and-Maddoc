@@ -40,20 +40,34 @@ export function puffsOf(foot, perFoot, scale = 1) {
 
 /**
  * The feet within `reach` m of (x, z), nearest first, while their puffs (puffsOf, times `scale`) fit in `max` times
- * `scale`. Pure.
+ * `scale`. Pure apart from `scratch`: given one, its `out` array is filled again and its `pool` entries reused, so a
+ * caller that keeps it (createSpray) allocates nothing once the pool has grown; the previous result is overwritten.
  * @param {{x:number, z:number, drop:number}[]} feet
  * @param {number} [scale] the performance ladder's (0..1): fewer puffs a foot, and fewer in all
+ * @param {{pool:object[], out:object[]}} [scratch] reused between calls (a fresh one when not given)
  * @returns {{foot:object, puffs:number, d:number}[]}
  */
-export function nearFeet(feet, x, z, reach, max, perFoot, scale = 1) {
-  const near = [];
-  if (!(scale > 0)) return near;
+export function nearFeet(feet, x, z, reach, max, perFoot, scale = 1, scratch = { pool: [], out: [] }) {
+  const { pool, out } = scratch;
+  if (!(scale > 0)) { out.length = 0; return out; }
   max = scale >= 1 ? max : Math.floor(max * scale);
-  for (const f of feet) { const d = Math.hypot(f.x - x, f.z - z); if (d < reach) near.push({ foot: f, puffs: puffsOf(f, perFoot, scale), d }); }
-  near.sort((a, b) => a.d - b.d);
-  const out = [];
-  let used = 0;
-  for (const e of near) { if (used + e.puffs > max) break; out.push(e); used += e.puffs; }
+  let n = 0;
+  for (let k = 0; k < feet.length; k++) {
+    const f = feet[k], d = Math.hypot(f.x - x, f.z - z);
+    if (!(d < reach)) continue;
+    const e = pool[n] || (pool[n] = { foot: null, puffs: 0, d: 0 });
+    e.foot = f; e.puffs = puffsOf(f, perFoot, scale); e.d = d;
+    let j = n++;                                   // (insertion, stable: a foot at the same distance stays behind)
+    while (j > 0 && pool[j - 1].d > d) { pool[j] = pool[j - 1]; j--; }
+    pool[j] = e;
+  }
+  let m = 0, used = 0;
+  for (; m < n; m++) {
+    const e = pool[m];
+    if (used + e.puffs > max) break;
+    out[m] = e; used += e.puffs;
+  }
+  out.length = m;
   return out;
 }
 
@@ -169,15 +183,17 @@ export function createSpray({ feet, look, shared, glow = null, splash = false, n
   const stats = { feet: 0, puffs: 0, scale: 1 };
   let lastX = Infinity, lastZ = Infinity, scale = 1;
   const S = seat.array, W = way.array;
+  const scratch = { pool: [], out: [] };     // (nearFeet fills it again at each refresh: no garbage while he walks)
   return {
     mesh, stats,
     /** Follow the viewer: the feet nearest him get the puffs (only once he has moved `refresh` m, or the scale changed). */
     update(focus) {
       if (Math.hypot(focus.x - lastX, focus.z - lastZ) < L.refresh) return;
       lastX = focus.x; lastZ = focus.z;
-      const near = nearFeet(feet, focus.x, focus.z, L.reach, max, L.perFoot, scale);
+      const near = nearFeet(feet, focus.x, focus.z, L.reach, max, L.perFoot, scale, scratch);
       let i = 0;
-      for (const { foot: f, puffs } of near) {
+      for (let k = 0; k < near.length; k++) {
+        const f = near[k].foot, puffs = near[k].puffs;
         const h = Math.abs(Math.sin(f.x * 12.9898 + f.z * 78.233) * 43758.5453) % 1;     // (each foot its own phases)
         for (let j = 0; j < puffs; j++, i++) {
           const o = i * 4;

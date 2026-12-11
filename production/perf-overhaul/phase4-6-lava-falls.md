@@ -306,8 +306,9 @@ and the timing code are not touched.
   draw call. Fewer a foot (`splash.perFoot`) would leave gaps along its 30 m foot. The owner may want this changed.
 - **The splash's feet are the survey's feet**, 2 to 3 m into the pool from the face: the droplets rise a little
   out in front of the face, not from its very foot.
-- **`nearFeet` allocates** a small array when the viewer has moved `refresh` m (12 m for the splash, 20 m for the
-  mist and steam), never per frame.
+- **`nearFeet` allocated** a small array when the viewer had moved `refresh` m (12 m for the splash, 20 m for the
+  mist and steam), never per frame. Fixed in phase 10: `createSpray` keeps a scratch that `nearFeet` fills again
+  (regression test in `falls.test.mjs`, seen failing first).
 - **The faces cost time at load** (3d); the first call is slower while the JIT warms up.
 - **No phone measurement.** The A/B above is SwiftShader's; the gain from drawing the lava first depends on the
   phone's early depth test (on tile-based GPUs, LRZ or HSR), which only a device can show.

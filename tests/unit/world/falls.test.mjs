@@ -228,3 +228,22 @@ test('the performance ladder scales the droplets a foot and in all, and nought d
   assert.equal(none.length, 0, 'none at nought');
   assert.equal(puffsOf({ drop: 3 }, SPLASH_PER_FOOT, 0.01), 1, 'at least one a foot while the scale is above nought');
 });
+
+test('picking the feet again with a scratch reuses its array and entries, nearest first each time', () => {
+  // Arrange: four feet 10 m apart (30 m falls, 22 droplets each), one scratch kept between picks as createSpray keeps it
+  const feet = [0, 10, 20, 30].map((z) => ({ x: 0, z, drop: 30 }));
+  const scratch = { pool: [], out: [] };
+  // Act: the viewer at the first foot, then at the last (the refresh after walking 30 m)
+  const first = nearFeet(feet, 0, 0, 100, 96, SPLASH_PER_FOOT, 1, scratch);
+  const atFirst = first.map((e) => e.foot.z);
+  const entries = first.slice();
+  const second = nearFeet(feet, 0, 30, 100, 66, SPLASH_PER_FOOT, 1, scratch);
+  // Assert
+  assert.deepEqual(atFirst, [0, 10, 20, 30], 'nearest first from the first foot');
+  assert.equal(second, first, 'the same array is filled again (no new array a refresh)');
+  assert.deepEqual(second.map((e) => e.foot.z), [30, 20, 10], 'nearest first from the last foot, while 66 puffs fit');
+  assert.ok(second.every((e) => entries.includes(e)), 'its entries are the same objects (no new entry a refresh)');
+  assert.deepEqual(second.map((e) => e.d), [0, 10, 20]);
+  assert.deepEqual(nearFeet(feet, 0, 30, 100, 66, SPLASH_PER_FOOT).map((e) => [e.foot.z, e.puffs, e.d]),
+    second.map((e) => [e.foot.z, e.puffs, e.d]), 'the same pick as without a scratch');
+});
