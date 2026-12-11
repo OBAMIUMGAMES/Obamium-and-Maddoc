@@ -3,10 +3,14 @@
  * specification, design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt section 16, "Water, waterfalls and lava").
  *
  *   the sea     a grid at y = 0 that follows the viewer, fine about him (`anim.grid`) and ever coarser out to the
- *               horizon; how deep it is at a point comes from a texture made of the height field (shallows clear
- *               over the sand, the deep opaque and dark, foam on the shore). Near the viewer it rises and falls
- *               with a swell that rolls in to the shore along the depth's contours (a cross sea further out), its
- *               crests breaking into surf in the shallows and running up the sand
+ *               horizon; how deep it is at a point, and how far out to sea from a shoreline smooth below the height
+ *               grid's cell, come from one texture made of the height field when the island loads (shoreData.js):
+ *               shallows clear over the sand, the deep opaque and dark, and its edge a smooth line a little out to
+ *               sea from the stair the land's 3 m samples draw (`coast`). Near the viewer it rises and falls with a
+ *               swell that rolls in to the shore along the depth's contours (a cross sea further out), its crests
+ *               breaking into surf in the shallows; on the shore the swash runs up the sand and draws back, a line of
+ *               foam at its front, leaving the sand it bares glossy and wet until it dries. Beyond `seaLod` m only
+ *               its large ripples and the sun's broad highlight are drawn (the performance ladder: setPerf)
  *   fresh water the lakes and rivers the pipeline marked (fluid.bin, fluidh.bin): a mesh over the wet samples at
  *               their own surface height, widened by a ring of samples so the surface runs into its banks (and,
  *               where the land falls away from it, down into the ground: a pool spilling onto a beach never ends in
@@ -31,7 +35,8 @@
  * float precision never runs out. (The water under the ground - Onu-Koro's stream - is a village kit's, drawn by
  * structures.js streamMaterial with these same patterns: `textures`.)
  *
- * surveyFluid(), buildFluidGeometry() and seaLines() are pure (unit-tested); the rest is three.js.
+ * surveyFluid(), buildFluidGeometry() and seaLines() are pure (unit-tested; the shore field: shoreData.js); the rest
+ * is three.js.
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
@@ -39,6 +44,7 @@ import { FLUID } from './worldData.js';
 import { noiseBytes, rippleNormalBytes } from './noise.js';
 import { gradeUniforms } from './nightGrade.js';
 import { createSpray } from './spray.js';
+import { shoreField, packShore } from './shoreData.js';
 
 // the eight neighbours of a sample: their offsets across, along, and how far away they are (in cells)
 const DI = [1, -1, 0, 0, 1, 1, -1, -1], DK = [0, 0, 1, -1, 1, -1, 1, -1], DR = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2];
@@ -347,23 +353,27 @@ float swell(vec2 xz, float depth) {
 const SEA_VERT = /* glsl */`
 #include <common>
 #include <fog_pars_vertex>
-uniform sampler2D tDepth;
-uniform vec4 uGrid;
+uniform sampler2D tShore, tSurface;
+uniform vec4 uGrid, uShore;
 uniform vec2 uHalf, uViewer;
-uniform float uTime;
+uniform float uTime, uSeaFine;
 uniform vec4 uSwell;       // height m; metres of depth from one crest to the next; crests a second; m from the viewer where it has faded out
 varying vec3 vWorld;
-varying float vDepth, vLift;
-varying vec2 vFlow, vTilt;
-varying vec4 vFall;
+varying float vLift, vShade;
+varying vec2 vTilt;
 float seaDepth(vec2 xz) {
   vec2 guv = (xz - uGrid.xy) * uGrid.zw + uHalf;
-  return texture2D(tDepth, guv).r * 24.0 + step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0) * 24.0;
+  float r = textureLod(tShore, guv, 0.0).r;                     // (packShore: the root of the depth's share of uShore.w)
+  return (r * r + step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0)) * uShore.w;
 }
 ${SWELL}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vLift = 0.0; vTilt = vec2(0.0);
+  // the canopy's shade on it, read at its corners: on the fine grid about the viewer (uSeaFine m each way, its cells
+  // about the size of the texture's) - none on the coarse rings beyond, where a corner would smear one tree's shade
+  // over tens of metres
+  vShade = max(textureLod(tSurface, (wp.xz - uGrid.xy) * uGrid.zw + uHalf, 0.0).a, step(uSeaFine + 0.5, max(abs(position.x), abs(position.z))));
   float fade = 1.0 - smoothstep(uSwell.w * 0.55, uSwell.w, length(wp.xz - uViewer));
   if (fade > 0.0) {
     const float e = 1.5;
@@ -375,43 +385,34 @@ void main() {
     wp.y += vLift;
   }
   vWorld = wp.xyz;
-  vDepth = 0.0;
-  vFlow = vec2(0.0);
-  vFall = vec4(0.0);
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
-
-
-const WATER_FRAG = /* glsl */`
+// the fresh water's (lakes, rivers, falls; the sea's is SEA_FRAG)
+const FRESH_FRAG = /* glsl */`
 #include <common>
 #include <fog_pars_fragment>
-uniform sampler2D tRipple, tNoise, tDepth, tSurface;
+uniform sampler2D tRipple, tNoise, tSurface;
 uniform vec4 uGrid;        // world x0, z0 of the height grid; 1 / width, 1 / depth
 uniform vec2 uHalf;        // half a pixel of the grid textures
 uniform vec3 uShallow, uDeep, uHorizon, uZenith, uSunDir, uSunColor, uFoam;
-uniform float uTime, uClarity, uSea, uSunScale;
+uniform float uTime, uClarity, uSunScale;
 uniform vec4 uWind;        // the large ripples' velocity (x, z) m/s, the small ones'
 uniform vec3 uRipple;      // how strong; metres per repeat of the large layer, of the small
 uniform vec2 uFlowK;       // m/s a river runs at flow 1; seconds a copy of its pattern runs before it is laid down again
 uniform vec4 uFall;        // steepness (1 - normal.y) where a surface begins to fall, where it is all fall; m/s it falls; m across a thread
 uniform vec4 uFallLook;    // m of fall its lip stays glassy for, m by which it is all white water; the glassy water's darkness (x its colour); the boil's whiteness
 uniform vec2 uGlint;       // how bright the glitter; metres per repeat of the ripples it comes from
-uniform vec4 uSwell;       // (the sea: see SEA_VERT)
 uniform float uWaterK;     // how bright the water's own colour is at this hour (daynight.js: dark at night)
 ${HORIZON_GLSL}
 varying vec3 vWorld;
 varying float vDepth, vLift;
 varying vec2 vFlow, vTilt;
-varying vec4 vFall;        // (fresh water) its steepness; m it has fallen since its lip; how it boils at a fall's foot; m from its bank
-${SWELL}
+varying vec4 vFall;        // its steepness; m it has fallen since its lip; how it boils at a fall's foot; m from its bank
 void main() {
   vec2 guv = (vWorld.xz - uGrid.xy) * uGrid.zw + uHalf;
   float depth = vDepth;
-  if (uSea > 0.5) depth = texture2D(tDepth, guv).r * 24.0 + step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0) * 24.0;
-  // (as deep as the swell makes it here and now - where the water is deep enough for it: the lift comes from the
-  // grid's corners, and at the water's edge it would wet the sand between a corner out in the sea and one ashore)
   float wet = depth + vLift * smoothstep(0.3, 1.5, depth);
   if (wet < -0.02) discard;                                     // (the bank: under the ground anyway)
   float shade = texture2D(tSurface, guv).a * mnSky(vWorld.xz);   // (the canopy's shade, the horizon's)
@@ -423,21 +424,13 @@ void main() {
   // cross-faded, so that the pattern never smears however long it runs
   vec2 s = 1.0 / uRipple.yz;
   vec2 w1 = fract(uWind.xy * s.x * uTime), w2 = fract(uWind.zw * s.y * uTime);
-  vec3 r1, r2;
-  float n;
-  if (uSea > 0.5) {
-    r1 = texture2D(tRipple, vWorld.xz * s.x - w1).xyz;
-    r2 = texture2D(tRipple, vWorld.xz * s.y - w2).xyz;
-    n = texture2D(tNoise, vWorld.xz * 0.21 + fract(uTime * vec2(0.031, -0.023))).r;
-  } else {
-    float moving = step(1e-4, dot(vFlow, vFlow));
-    float ph = fract(uTime / uFlowK.y), ph2 = fract(uTime / uFlowK.y + 0.5), fw = abs(ph * 2.0 - 1.0) * moving;
-    vec2 run = vFlow * uFlowK.x * uFlowK.y;                      // (how far a copy is carried over its cycle)
-    vec2 xa = vWorld.xz - run * ph, xb = vWorld.xz - run * ph2;
-    r1 = mix(texture2D(tRipple, xa * s.x - w1).xyz, texture2D(tRipple, xb * s.x - w1 + 0.37).xyz, fw);
-    r2 = mix(texture2D(tRipple, xa * s.y - w2).xyz, texture2D(tRipple, xb * s.y - w2 + 0.61).xyz, fw);
-    n = mix(texture2D(tNoise, xa * 0.21 + fract(uTime * vec2(0.031, -0.023))).r, texture2D(tNoise, xb * 0.21 + 0.43).r, fw);
-  }
+  float moving = step(1e-4, dot(vFlow, vFlow));
+  float ph = fract(uTime / uFlowK.y), ph2 = fract(uTime / uFlowK.y + 0.5), fw = abs(ph * 2.0 - 1.0) * moving;
+  vec2 run = vFlow * uFlowK.x * uFlowK.y;                        // (how far a copy is carried over its cycle)
+  vec2 xa = vWorld.xz - run * ph, xb = vWorld.xz - run * ph2;
+  vec3 r1 = mix(texture2D(tRipple, xa * s.x - w1).xyz, texture2D(tRipple, xb * s.x - w1 + 0.37).xyz, fw);
+  vec3 r2 = mix(texture2D(tRipple, xa * s.y - w2).xyz, texture2D(tRipple, xb * s.y - w2 + 0.61).xyz, fw);
+  float n = mix(texture2D(tNoise, xa * 0.21 + fract(uTime * vec2(0.031, -0.023))).r, texture2D(tNoise, xb * 0.21 + 0.43).r, fw);
   r1 = r1 * 2.0 - 1.0; r2 = r2 * 2.0 - 1.0;
   float calm = uRipple.x / (1.0 + dist * 0.012);
   // the surface's own lean (a river on its slope, a fall's face bending over its lip: from the slope at the corners,
@@ -458,16 +451,13 @@ void main() {
   vec3 g = texture2D(tRipple, vWorld.xz / uGlint.y + w2 * 3.0).xyz * 2.0 - 1.0;
   vec3 Rg = reflect(-V, normalize(N + vec3(g.x, 0.0, g.y) * 0.3 / (1.0 + dist * 0.05)));
   col += uSunColor * (pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 + pow(max(dot(Rg, uSunDir), 0.0), 1200.0) * 5.0 * uGlint.x) * shade * uSunScale;
-  // foam where it touches the shore, running up and back with the swell and breaking up with the ripples
+  // foam where it touches the shore, running up and back and breaking up with the ripples
   float lap = sin(fract(uTime * 0.143) * 6.2831853 + n * 6.0) * 0.5 + 0.5;
   float foam = smoothstep(0.09 + lap * 0.09, 0.0, wet + (n - 0.5) * 0.06) * step(0.0, wet);   // (a line at the shore, not the whole shallows)
-  float fall = smoothstep(uFall.x, uFall.y, vFall.x) * (1.0 - uSea);
+  float fall = smoothstep(uFall.x, uFall.y, vFall.x);
   // rapids: white water where a river runs steep but does not fall (only where it really tumbles: a brook on a
   // hillside is not all froth)
-  foam = max(foam, smoothstep(0.012, 0.04, vFall.x) * smoothstep(0.42, 0.8, n + 0.2) * (1.0 - fall) * (1.0 - uSea));
-  // the sea's surf: each crest of the swell breaks white as it comes into the shallows, broken up by the ripples
-  // (from a hand's depth out: nearer the edge the phase hardly changes across the band, and all of it would whiten at once)
-  if (uSea > 0.5) foam = max(foam, smoothstep(0.8, 0.97, sin(swellPhase(depth))) * smoothstep(0.15, 0.5, depth) * smoothstep(1.9, 0.6, depth) * smoothstep(0.32, 0.72, n + 0.12) * 0.75);
+  foam = max(foam, smoothstep(0.012, 0.04, vFall.x) * smoothstep(0.42, 0.8, n + 0.2) * (1.0 - fall));
   // a fall's foot: the water it brings down boils up white and spreads out, churning (two layers crossing, the
   // threshold breathing)
   float boil = vFall.z * uFallLook.w;
@@ -511,8 +501,130 @@ void main() {
   float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0);
   alpha = mix(alpha, max(alpha, 0.9), fall) * smoothstep(0.0, 0.11 + 0.3 * fall, wet);
   // fresh water that comes down to the sea fades into it (the sea, drawn under it, takes over)
-  alpha *= 1.0 - (1.0 - uSea) * step(vWorld.y - vDepth, 0.0) * (1.0 - smoothstep(0.02, 0.2, vWorld.y));
+  alpha *= 1.0 - step(vWorld.y - vDepth, 0.0) * (1.0 - smoothstep(0.02, 0.2, vWorld.y));
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+// the sea's. Its depth, and how far out to sea a point is from a shoreline smooth below the grid's cell, are one
+// read of the shore texture (shoreData.js): its edge fades in from uShore.x m out (never sharper than a pixel and a
+// half: no stair of pixels far off). Within uSeaLod m of the camera, its detail: the small ripples, the glitter, the
+// surf, and on the shore the swash - the water running up the sand and drawing back, a line of foam at its front,
+// the sand it bares glossy and wet until it dries; all of it in a branch, its textures read at a mip level worked
+// out before it (textureLod: no derivatives in the branch, and no gradient reads - slow on phones' GPUs). Near, it
+// reads 6 textures a pixel (the shore, the horizon's 2, the ripples' 2 layers, the glitter), far off 4; the canopy's
+// shade is read at the grid's corners (SEA_VERT).
+const SEA_FRAG = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform sampler2D tRipple, tShore;
+uniform vec4 uGrid;        // world x0, z0 of the height grid; 1 / width, 1 / depth
+uniform vec2 uHalf;        // half a pixel of the grid textures
+uniform vec3 uShallow, uDeep, uHorizon, uZenith, uSunDir, uSunColor, uFoam;
+uniform float uTime, uClarity, uSunScale;
+uniform vec4 uWind;        // the large ripples' velocity (x, z) m/s, the small ones'
+uniform vec3 uRipple;      // how strong; metres per repeat of the large layer, of the small
+uniform vec2 uGlint;       // how bright the glitter; metres per repeat of the ripples it comes from
+uniform vec4 uSwell;       // (see SEA_VERT)
+uniform float uWaterK;     // how bright the water's own colour is at this hour (daynight.js: dark at night)
+uniform vec4 uShore;       // m out to sea from the smooth shoreline the edge stands, m it fades in over; m either side the texture holds; m of depth its 1 is
+uniform vec4 uSwash;       // s a wave of the swash; the share of it running up; m of sand it bares at most; how far its phase drifts along the shore
+uniform vec4 uSwashK;      // m the drift repeats over; m its front is ragged and soft over; m of foam at its front; m of depth from which it no longer draws back
+uniform vec2 uFilm;        // s the sand it leaves takes to dry; how dark and glossy that sheet is
+uniform vec2 uSeaLod;      // m from the camera the detail thins out from, to (x the performance ladder's shader level)
+uniform vec2 uLodK;        // log2 of the texels a metre of the small ripples, of the glitter's ripples
+${HORIZON_GLSL}
+varying vec3 vWorld;
+varying float vLift, vShade;
+varying vec2 vTilt;
+${SWELL}
+void main() {
+  vec2 guv = (vWorld.xz - uGrid.xy) * uGrid.zw + uHalf;
+  vec2 ex = dFdx(vWorld.xz), ez = dFdy(vWorld.xz);
+  float lw = 0.5 * log2(max(max(dot(ex, ex), dot(ez, ez)), 1e-8));   // (log2 of the metres a pixel spans: the detail's mip levels)
+  vec2 sh = texture2D(tShore, guv).rg;
+  float off = step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0);   // (off the grid: the open sea)
+  float depth = (sh.r * sh.r + off) * uShore.w;
+  float sd = (sh.g * 2.0 - 1.0 + off) * uShore.z;
+  float soft = max(uShore.y, fwidth(sd) * 1.5);
+  if (sd < uShore.x) discard;                                   // (the wet sand and the land: no sea drawn there)
+  float edge = smoothstep(uShore.x, uShore.x + soft, sd);
+  // (as deep as the swell makes it here and now - where the water is deep enough for it: the lift comes from the
+  // grid's corners, and at the water's edge it would wet the sand between a corner out in the sea and one ashore)
+  float wet = depth + vLift * smoothstep(0.3, 1.5, depth);
+  vec3 V = cameraPosition - vWorld;
+  float dist = length(V);
+  V /= dist;
+  float near = 1.0 - smoothstep(uSeaLod.x, uSeaLod.y, dist);
+  float shade = mnSky(vWorld.xz);                               // (the horizon's shade; near by, the canopy's too)
+  // ripples: two layers moving with the wind in different directions and at different speeds (each offset taken
+  // modulo the pattern's repeat); far off, the large alone
+  vec2 s = 1.0 / uRipple.yz;
+  vec2 w1 = fract(uWind.xy * s.x * uTime), w2 = fract(uWind.zw * s.y * uTime);
+  vec3 r1 = texture2D(tRipple, vWorld.xz * s.x - w1).xyz * 2.0 - 1.0, r2 = vec3(0.0), g = vec3(0.0);
+  float n = 0.5;
+  if (near > 0.0) {
+    vec4 q = textureLod(tRipple, vWorld.xz * s.y - w2, lw + uLodK.x);
+    r2 = (q.xyz * 2.0 - 1.0) * near;
+    // (what breaks up the foam and the swash's front: the small ripples' own height, in the same read, spread as
+    // the noise texture's values are - no read of its own)
+    n = clamp(q.w * 1.9 - 0.45, 0.0, 1.0);
+    g = textureLod(tRipple, vWorld.xz / uGlint.y + w2 * 3.0, lw + uLodK.y).xyz * 2.0 - 1.0;
+  }
+  shade *= mix(1.0, vShade, near);                              // (the canopy's: SEA_VERT)
+  float calm = uRipple.x / (1.0 + dist * 0.012);
+  vec3 N = normalize(vec3((r1.x + r2.x * 0.6) * calm + vTilt.x * 1.25, 1.25, (r1.y + r2.y * 0.6) * calm + vTilt.y * 1.25));
+  float facing = max(dot(V, N), 0.0);
+  float fres = 0.03 + 0.97 * pow(1.0 - facing, 5.0);
+  // the water's own colour by how much of it the light crosses
+  float through = 1.0 - exp(-max(wet, 0.0) * uClarity);
+  vec3 body = mix(uShallow, uDeep, through) * (0.42 + 0.58 * shade) * uWaterK;
+  vec3 R = reflect(-V, N);
+  vec3 sky = mix(uHorizon, uZenith, clamp(R.y * 1.3, 0.0, 1.0));
+  vec3 col = mix(body, sky, fres * 0.85);
+  // the sun on it: its broad highlight (and near by a glitter off the smallest ripples)
+  float sun = pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6;
+  float foam = 0.0, cover = 1.0, film = 0.0;
+  if (near > 0.0) {
+    vec3 Rg = reflect(-V, normalize(N + vec3(g.x, 0.0, g.y) * 0.3 / (1.0 + dist * 0.05)));
+    sun += pow(max(dot(Rg, uSunDir), 0.0), 1200.0) * 5.0 * uGlint.x * near;
+    // the surf: each crest of the swell breaks white as it comes into the shallows, broken up by the ripples (from a
+    // hand's depth out: nearer the edge the phase hardly changes across the band, and all of it would whiten at once)
+    foam = smoothstep(0.8, 0.97, sin(swellPhase(depth))) * smoothstep(0.15, 0.5, depth) * smoothstep(1.9, 0.6, depth) * smoothstep(0.32, 0.72, n + 0.12) * 0.75;
+    // the swash, on the band of the shore it runs over: up the sand fast and slowing, lingering, then drawing back
+    // faster; its phase drifting slowly along the shore. Where the water is deeper it never bares the bottom
+    if (sd < uShore.x + uSwash.z + uSwashK.y + uSwashK.z && depth < uSwashK.w) {
+      vec2 a = vWorld.xz * (6.2831853 / uSwashK.x);
+      float drift = 0.5 + 0.25 * (sin(a.x * 0.8 + a.y * 0.6) + sin(a.y * 1.31 - a.x * 0.79));
+      float k = uSwash.y, ph = fract(uTime / uSwash.x + drift * uSwash.w);
+      float back = ph < k ? 1.0 - ph / k : (ph - k) / (1.0 - k);
+      back *= back;                                             // (0 at the top of its run, 1 drawn right back)
+      float up = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(k * 0.6, k, ph));
+      float on = 1.0 - smoothstep(uSwashK.w * 0.6, uSwashK.w, depth);
+      float run = uSwash.z * (1.0 - smoothstep(uSwashK.w * 0.3, uSwashK.w * 0.8, depth));
+      float front = uShore.x + run * back + (n - 0.5) * uSwashK.y;
+      cover = mix(1.0, smoothstep(front, front + uSwashK.y, sd), on);
+      // a line of foam at its front, whiter as it runs up, broken up by the ripples
+      float lip = smoothstep(front - 0.1, front + 0.2, sd) * (1.0 - smoothstep(front + 0.2, front + uSwashK.z, sd));
+      foam = max(foam, lip * smoothstep(0.25, 0.65, n + 0.3 * up) * mix(0.6, 1.0, up) * on);
+      // the sand it has drawn back from: wet, drying (from when its front passed back over it)
+      float at = clamp((sd - uShore.x) / max(run, 1e-3), 0.0, 1.0);
+      float since = fract(ph - k - (1.0 - k) * sqrt(at)) * uSwash.x;
+      film = (1.0 - smoothstep(0.0, uFilm.x, since)) * (1.0 - cover) * step(1e-3, run);
+    }
+    foam *= near; cover = mix(1.0, cover, near); film *= near;
+  }
+  col += uSunColor * sun * shade * uSunScale;
+  col = mix(col, uFoam * (0.5 + 0.5 * shade) * (0.3 + 0.7 * uWaterK), foam * 0.85);
+  // (the edge fades in from the smooth line out at sea: the shoreline is a curve, whatever the ground's samples do)
+  float alpha = clamp(0.2 + through * 0.9 + fres * 0.5 + foam, 0.0, 1.0) * edge * cover;
+  // the sheet of water draining from the bared sand: a gloss of the sky and the sun on it (darker looking down)
+  float af = film * uFilm.y * edge * (1.0 - alpha);
+  vec3 sheen = sky * (0.3 + 0.7 * fres) + uSunColor * sun * shade * uSunScale * 0.5;
+  float a = alpha + af;
+  gl_FragColor = vec4((col * alpha + sheen * af) / max(a, 1e-4), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -598,21 +710,26 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     t.needsUpdate = true;
     return t;
   };
-  const ripple = tex(rippleNormalBytes(128, 11, 3), 128), noise = tex(noiseBytes(128, 23), 128);
+  const TEX = 128;                // (the ripples' and the noise's texels a side)
+  const ripple = tex(rippleNormalBytes(TEX, 11, 3), TEX), noise = tex(noiseBytes(TEX, 23), TEX);
 
-  // how deep the sea is, per height sample: 0 on land .. 1 at 24 m (and beyond)
-  const depthBytes = new Uint8Array(g.nx * g.nz);
-  for (let p = 0; p < depthBytes.length; p++) { const h = F.h[p]; depthBytes[p] = h >= 0 ? 0 : Math.min(255, Math.round((-h / 24) * 255)); }
-  const depthTex = new THREE.DataTexture(depthBytes, g.nx, g.nz, THREE.RedFormat);
-  depthTex.magFilter = THREE.LinearFilter; depthTex.minFilter = THREE.LinearFilter;
-  depthTex.needsUpdate = true;
+  // the sea's shore, per height sample (shoreData.js; worked out here, once, about the coast alone): how deep it is,
+  // and how far out to sea from a shoreline smooth below the grid's cell - two bytes a sample, one texture with mips
+  // (far off its edge stays a smooth, steady line). Read bilinear in the nearest mip, not between two: the field is
+  // smooth, so its mips hardly differ, and the read costs half as much
+  const C = cfg.coast, shoreT0 = performance.now();
+  const shore = shoreField(F.h, g.nx, g.nz, g.cell, C.field);
+  const shoreTex = new THREE.DataTexture(packShore(shore.sd, shore.depth, { range: C.range, depthMax: C.field.depthMax }), g.nx, g.nz, THREE.RGFormat);
+  shoreTex.magFilter = THREE.LinearFilter; shoreTex.minFilter = THREE.LinearMipmapNearestFilter; shoreTex.generateMipmaps = true;
+  shoreTex.needsUpdate = true;
+  const shoreStats = { ms: performance.now() - shoreT0, pulled: shore.pulled, worked: shore.worked };
 
   const A = cfg.anim;
   // how the fresh water and the lava lie: how far each sample has fallen, its bank, where its falls land
   const FA = cfg.falls, steep = Math.tan(Math.acos(1 - A.fall[0]));
   const surveyOf = { [FLUID.WATER]: surveyFluid(world, FLUID.WATER, { ...FA, steep }), [FLUID.LAVA]: surveyFluid(world, FLUID.LAVA, { ...FA, steep, vent: cfg.steam.vent }) };
   const shared = {
-    tRipple: { value: ripple }, tNoise: { value: noise }, tDepth: { value: depthTex }, tSurface: { value: surface },
+    tRipple: { value: ripple }, tNoise: { value: noise }, tSurface: { value: surface },
     uGrid: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
     uHalf: { value: new THREE.Vector2(0.5 / g.nx, 0.5 / g.nz) },
     uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
@@ -621,11 +738,21 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     uGlint: { value: new THREE.Vector2(...A.glint) }, uSwell: { value: new THREE.Vector4(...A.swell) }, uViewer: { value: new THREE.Vector2() },
     uFallLook: { value: new THREE.Vector4(...FA.look) },
   };
+  // the sea's own: its shore, its swash, how far from the camera its detail is drawn (setPerf)
+  const seaOnly = {
+    tShore: { value: shoreTex },
+    uShore: { value: new THREE.Vector4(C.edge[0], C.edge[1], C.range, C.field.depthMax) },
+    uSwash: { value: new THREE.Vector4(...C.swash) }, uSwashK: { value: new THREE.Vector4(...C.swashLook) },
+    uFilm: { value: new THREE.Vector2(...C.film) }, uSeaLod: { value: new THREE.Vector2(...cfg.seaLod) },
+    // (the texels a metre of what SEA_FRAG reads in its branch: the small ripples, the glitter's ripples)
+    uLodK: { value: new THREE.Vector2(Math.log2(TEX / cfg.sea.ripple[2]), Math.log2(TEX / A.glint[1])) },
+    uSeaFine: { value: Math.floor(A.grid[1] / A.grid[0]) * A.grid[0] },   // (m each way the sea's fine grid runs from its middle, as seaLines lays it: SEA_VERT's canopy shade)
+  };
   const waterMaterial = (look, sea) => new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), ...shared,
-      uShallow: { value: lin(look.shallow) }, uDeep: { value: lin(look.deep) }, uFoam: { value: lin(look.foam) }, uClarity: { value: look.clarity }, uSea: { value: sea ? 1 : 0 },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...gradeUniforms(), ...shared, ...(sea ? seaOnly : {}),
+      uShallow: { value: lin(look.shallow) }, uDeep: { value: lin(look.deep) }, uFoam: { value: lin(look.foam) }, uClarity: { value: look.clarity },
       uRipple: { value: new THREE.Vector3(...look.ripple) } },
-    vertexShader: sea ? SEA_VERT : COMMON_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false, fog: true,
+    vertexShader: sea ? SEA_VERT : COMMON_VERT, fragmentShader: sea ? SEA_FRAG : FRESH_FRAG, transparent: true, depthWrite: false, fog: true,
   });
 
   // --- the sea: a grid fine about the viewer, coarse to the horizon ---
@@ -653,7 +780,7 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     vertexShader: COMMON_VERT, fragmentShader: LAVA_FRAG, fog: true,
   });
   const B = cfg.block;
-  const stats = { waterTriangles: 0, lavaTriangles: 0, seaTriangles: seaIdx.length / 3, meshes: 0 };
+  const stats = { waterTriangles: 0, lavaTriangles: 0, seaTriangles: seaIdx.length / 3, meshes: 0, shore: shoreStats };
   for (let k0 = 0; k0 < g.nz - 1; k0 += B) for (let i0 = 0; i0 < g.nx - 1; i0 += B) {
     const block = { i0: i0 - 1, k0: k0 - 1, i1: Math.min(g.nx - 1, i0 + B) + 1, k1: Math.min(g.nz - 1, k0 + B) + 1 };
     for (const kind of [FLUID.WATER, FLUID.LAVA]) {
@@ -685,6 +812,7 @@ export function createWater({ world, surface, cfg, horizon = null }) {
   stats.spray = { mist: mist.stats, steam: steam.stats };
 
   const tmp = new THREE.Color();
+  const perf = { shader: 1, effects: 1, falls: 1 };
   return {
     group, sea, stats,
     /** The falls' feet (surveyFluid): where the fresh water's and the lava's falls land. */
@@ -712,9 +840,24 @@ export function createWater({ world, surface, cfg, horizon = null }) {
       sea.updateMatrix();
       mist.update(focus); steam.update(focus);
     },
+    /**
+     * The performance ladder's levels (perf/perfManager.js levels(), through matanui.js setPerf; 1 each: full).
+     * `shader` (0..1) scales how far from the camera the sea's detail is drawn (cfg.seaLod; at 0 only its large
+     * ripples and the sun's broad highlight). `effects` and `falls` are kept in `perf` for what the water draws of
+     * them (its spray, its falls' detail): not applied here yet.
+     * @param {{shader?:number, effects?:number, falls?:number}} levels
+     */
+    setPerf(levels) {
+      const lv = (v) => (v === undefined ? 1 : Math.max(0, Math.min(1, v)));
+      perf.shader = lv(levels.shader); perf.effects = lv(levels.effects); perf.falls = lv(levels.falls);
+      const from = cfg.seaLod[0] * perf.shader;
+      seaOnly.uSeaLod.value.set(from, Math.max(from + 1, cfg.seaLod[1] * perf.shader));
+    },
+    /** The levels setPerf last applied ({ shader, effects, falls }, 0..1). */
+    get perf() { return perf; },
     dispose() {
       group.traverse((o) => { if (o.isMesh && o !== mist.mesh && o !== steam.mesh) o.geometry.dispose(); });
-      sea.material.dispose(); freshMat.dispose(); lavaMat.dispose(); ripple.dispose(); noise.dispose(); depthTex.dispose();
+      sea.material.dispose(); freshMat.dispose(); lavaMat.dispose(); ripple.dispose(); noise.dispose(); shoreTex.dispose();
       mist.dispose(); steam.dispose();
     },
   };

@@ -1168,6 +1168,23 @@ export const CONFIG = {
     // lava's light on its underside (x the lava's glow); its `vent` [m from the bank, m apart, the drop its puffs are sized
     // as]: steam standing over wide open lava (the Lake of Fire), where nothing falls. `shore`: the sand and rock the sea has wet (terrainMaterial.js)
     // [m above the sea it reaches, m above it below which it is all wet, how much darker it is].
+    // `coast`, the sea's own shoreline (water.js; shoreData.js, worked out once when the island loads, nothing per
+    // frame - production/perf-overhaul/phase5-coast.md). The land mask on the 3 m grid draws a stair where the sand
+    // meets the sea; the sea's edge is drawn instead on a distance out to sea from a smooth shoreline: `field` -
+    // `blur` [box radius in samples, passes] of the land mask (wider: smoother, and further off the stair);
+    // `tolerance` m the stair may stand out to sea past the smooth line before it is pulled out around it, `pull`
+    // [samples the pull reaches past the stair, its box radius, passes]; the depth's `depthBlur` [radius, passes]
+    // about the coast; `depthMax` m (the texture's deepest). `range` m either side of the shoreline the texture holds.
+    // `edge` [m out to sea from the smooth shoreline the sea's edge stands (the stair's wet sand is left between),
+    // m it fades in over (at least a pixel and a half)]. `swash`, the water running up the sand and drawing back
+    // (by the shader's time; on the sea's own shore band, no extra draw): [s a wave, the share of it running up,
+    // m of sand it bares at most (only where the sea is under `swashLook[3]` m deep), how far its phase drifts along
+    // the shore (0..1 of a wave)]; `swashLook` [m the drift along the shore repeats over, m its front is ragged and
+    // soft over, m of foam at its front, m of depth from which it no longer draws back]; `film` [s the wet sand it
+    // leaves takes to dry, how dark and glossy that sheet is (its alpha)].
+    // `seaLod` [m from the camera the sea's detail - its small ripples, the glitter, the surf, the swash and its foam -
+    // begins to thin out, m from which only the large ripples and the sun's broad highlight are drawn]; x the
+    // performance ladder's `shader` level (water.setPerf).
     water: {
       seaSize: 30000, block: 64,
       sea: { shallow: 0x3cbfb6, deep: 0x0b3a6a, foam: 0xf4fbff, clarity: 0.24, ripple: [1, 14, 4.5] },
@@ -1178,6 +1195,12 @@ export const CONFIG = {
       mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [5, 4], max: 64, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
       steam: { color: 0x5a524e, opacity: 0.3, life: 8, rise: 9, drift: 3, size: 2.6, grow: 2.0, scatter: [5, 2.5], full: 12, perFoot: [5, 4], max: 48, reach: 320, refresh: 20, fade: [1.2, 6, 18], glow: 0.12, vent: [18, 45, 8] },
       shore: [0.9, 0.04, 0.42],
+      coast: {
+        field: { blur: [1, 3], tolerance: 0.5, pull: [2, 1, 2], depthBlur: [1, 2], depthMax: 24 },
+        range: 8, edge: [1.5, 0.8],
+        swash: [7, 0.3, 3, 0.4], swashLook: [140, 0.6, 0.9, 1.2], film: [2.6, 0.3],
+      },
+      seaLod: [110, 150],
     },
   },
 
