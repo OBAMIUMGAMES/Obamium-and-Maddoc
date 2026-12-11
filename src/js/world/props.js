@@ -362,15 +362,18 @@ function propMaterial(kind, U, layerCount) {
  * What an instance of one kind of part throws into the sun's shadow map: the same wind and the same crossfade as
  * it is drawn with (by the distance from the frame's camera, not the sun's), so that a thing's shadow is cast by
  * the level that is drawn and never by one that has faded out.
+ * @param {string} kind one of KINDS ('card' is cut by the foliage atlas's alpha)
+ * @param {object} U the props' shared uniforms (uBand, uEye, tFoliage, uFlora are read here)
+ * @returns {THREE.MeshDepthMaterial}
  */
-function propDepthMaterial(kind, U) {
+export function propDepthMaterial(kind, U) {
   // (three's shadow pass copies the drawn material's map, alphaTest and side onto this one - WebGLShadowMap
   // getDepthMaterial - and a card's drawn material has neither map nor alphaTest: so a card's cut is made here, in its
   // own chunk with its own uniform, or the crowns cast solid quads; audit 04 B2. No wind in the shadow pass: a leaf's
   // sway is 0.1 m, a fraction of a texel of the sun's map, and a still shadow map can be kept between frames)
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uBand: U.uBand, uEye: U.uEye, tFoliage: U.tFoliage });
+    Object.assign(shader.uniforms, { uBand: U.uBand, uEye: U.uEye, tFoliage: U.tFoliage, uFlora: U.uFlora });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec2 aFade;\nvarying vec2 vFade;\nvarying vec2 vPUv;\n${FADE_T}\n${FADE_GONE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -381,14 +384,21 @@ function propDepthMaterial(kind, U) {
         }`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nvarying vec2 vFade;\nvarying vec2 vPUv;\nuniform sampler2D tFoliage;`)
+      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nvarying vec2 vFade;\nvarying vec2 vPUv;\nuniform sampler2D tFoliage;\nuniform vec2 uFlora;`)
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}
         #ifdef MN_CARD
-        if (texture2D(tFoliage, vPUv).a < 0.5) discard;     // (the card's cut: its leaves' shadow, not its quad's)
+        {
+          // (the card's cut: its leaves' shadow, not its quad's - by the drawn card's rule, its alpha raised by
+          // cardMip a mip level: the sun sees a crown at the atlas's small mips, where a leaflet's alpha averages
+          // under 0.5, and a fixed cut there thinned a palm's shadow to streaks)
+          vec2 mnTs = vPUv * uFlora.x;
+          float mnLod = max(0.0, 0.5 * log2(max(dot(dFdx(mnTs), dFdx(mnTs)), dot(dFdy(mnTs), dFdy(mnTs)))));
+          if (texture2D(tFoliage, vPUv).a * (1.0 + mnLod * uFlora.y) < 0.5) discard;
+        }
         #endif
         #include <clipping_planes_fragment>`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-depth-6-${kind}`;
+  mat.customProgramCacheKey = () => `matanui-prop-depth-7-${kind}`;
   return mat;
 }
 

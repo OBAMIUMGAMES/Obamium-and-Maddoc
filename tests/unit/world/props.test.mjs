@@ -1150,3 +1150,36 @@ test("the island's lone trees and palms keep their own far picture; its closed f
   assert.ok(tally.alone[1] >= 200 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
   assert.ok(tally.closed[1] >= 40e4 && tally.closed[0] <= 0.15 * tally.closed[1], String(tally.closed.map(Math.round)));
 });
+
+// ---- a leaf card's shadow (src/js/world/props.js propDepthMaterial): cut by the same rule as the card is drawn ----
+import * as THREE from 'three';
+import { propDepthMaterial } from '../../../src/js/world/props.js';
+
+/** The props' uniforms the depth material reads, as createProps makes them (the atlas 1024 px, cardMip 0.25). */
+function depthUniforms() {
+  return {
+    uBand: { value: new THREE.Vector3(1, 2, 3) }, uEye: { value: new THREE.Vector3() },
+    tFoliage: { value: new THREE.Texture() }, uFlora: { value: new THREE.Vector2(1024, CONFIG.matanui.props.cardMip) },
+  };
+}
+/** The depth shader three would compile for this kind, after the material's own changes. */
+function depthShader(kind, U) {
+  const mat = propDepthMaterial(kind, U);
+  const lib = THREE.ShaderLib.depth;
+  const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
+  mat.onBeforeCompile(shader);
+  return shader;
+}
+
+test('a leaf card casts the shadow of the leaves it draws: its alpha raised with the mip level, as in the main pass', () => {
+  // Arrange: the props' uniforms; a card and a leaf (not cut)
+  const U = depthUniforms();
+  // Act
+  const card = depthShader('card', U), leaf = depthShader('leaf', U);
+  // Assert: the card's cut reads the atlas's mip level and raises its alpha by uFlora.y a level, like the drawn card
+  // (a fixed 0.5 cut thinned a palm's shadow to streaks: the sun sees a crown at the atlas's small mips)
+  assert.ok(/#ifdef MN_CARD[\s\S]*uFlora\.y[\s\S]*discard[\s\S]*#endif/.test(card.fragmentShader), 'the card cut raises its alpha with the mip level');
+  assert.match(card.fragmentShader, /uniform vec2 uFlora;/);
+  assert.equal(card.uniforms.uFlora, U.uFlora, 'the same uniform as the drawn cards: one cardMip for both');
+  assert.ok(card.fragmentShader.includes('#define MN_CARD') && !leaf.fragmentShader.includes('#define MN_CARD'), 'only cards are cut');
+});
