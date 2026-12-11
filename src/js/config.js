@@ -1028,6 +1028,12 @@ export const CONFIG = {
       // faces cover no more than `horizonFaces[1]` px² each at `far[0]` (a scanned cliff up to about 29 m across; a
       // bigger one keeps its own coarsest level, whose faces are as large where the far ring takes it up) (props.js)
       horizonFaces: [60, 80],
+      // a scanned rock's size, which sets all of the above, is what shows of it: its points bent more than `rootSpan` of
+      // the way into the roots its kit gives it (scan_rocks.py, `_ROOT`), and its closure, lie in the ground and do not
+      // count (propsData.js modelExtent). 0.75: the median scanned rock measures its 0.28 size again (cliffs -6..+17%,
+      // boulders, shelves and stumps -5..-18%); counting every point, cliff_mount_a measured 2.3x and the coast cliffs
+      // up to 1.35x their 0.28 size, and were drawn that much further
+      rootSpan: 0.75,
       fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
       // a cell's trunks and rocks stop bodies once he is within `reach` m of it (its nearest point): made nearest cell
       // first for at most `ms` ms a frame (all of a cell within `now` m at once, whatever that costs the frame: where

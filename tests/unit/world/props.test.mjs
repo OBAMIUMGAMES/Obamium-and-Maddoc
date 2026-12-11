@@ -45,7 +45,8 @@ function kitFile(nodes) {
     let mi = materials.findIndex((m) => m.name === n.material);
     if (mi < 0) { materials.push({ name: n.material }); mi = materials.length - 1; }
     meshes.push({ primitives: [{ attributes: { POSITION: add(new Float32Array(n.position), 5126, 'VEC3'), NORMAL: add(new Float32Array(n.normal || [0, 1, 0, 0, 1, 0, 0, 1, 0]), 5126, 'VEC3'),
-      COLOR_0: add(new Uint8Array(n.color), 5121, 'VEC4', true), TEXCOORD_0: add(new Float32Array(6), 5126, 'VEC2') }, indices: add(new Uint16Array([0, 1, 2]), 5123, 'SCALAR'), material: mi }] });
+      COLOR_0: add(new Uint8Array(n.color), 5121, 'VEC4', true), TEXCOORD_0: add(new Float32Array(6), 5126, 'VEC2'),
+      ...(n.root ? { _ROOT: add(new Float32Array(n.root), 5126, 'SCALAR') } : {}) }, indices: add(new Uint16Array([0, 1, 2]), 5123, 'SCALAR'), material: mi }] });
     gl.push({ name: n.name, mesh: meshes.length - 1, ...(n.extras ? { extras: n.extras } : {}) });
   }
   while (size % 4) { chunks.push(new Uint8Array(1)); size++; }
@@ -173,6 +174,25 @@ test('a model\'s extent is its height and its widest reach from its axis', () =>
   const e = modelExtent(kit.get('tree_a'));
   assert.equal(e.top, 7.5);
   assert.equal(e.reach, 5);
+});
+
+// 0.29.0's rock kit bends a scanned rock's rim back into the ground as roots (tools/envassets/scan_rocks.py, `_ROOT`
+// per point: 0 as scanned .. 1 bent into the roots, 2 the closure behind). Its span - what decides how far it is drawn
+// and at what level - measured those buried roots too: cliff_mount_a went from 11.2 m across to 25.6 m, and the
+// horizon ring at Le-Wahi's forest floor drew 28 K triangles more for rocks nobody could see more of.
+test('a rock\'s span is what shows of it: points bent more than `rootCut` into their roots, and closures, do not count', () => {
+  // Arrange: a rock 4 m across and 2 m tall as scanned, one rim point bent 9 m back into a root, a closure 12 m away
+  const kit = parseKit(kitFile([{
+    name: 'cliff_x__lod0', material: 'rock',
+    position: [-2, 0, 0, 2, 2, 0, 0, -3, -9, 0, -4, -12, 0, 1, 1], root: [0, 0.3, 1, 2, 0], color: new Array(20).fill(90),
+  }]));
+  // Act
+  const e = modelExtent(kit.get('cliff_x'), 0.5);
+  const whole = modelExtent(kit.get('cliff_x'));
+  // Assert: the span is the scanned rock's (2 x 2 m); its top and reach (culling, shadows) still hold every point
+  assert.equal(e.span, 4);
+  assert.equal(e.reach, 12);
+  assert.equal(whole.span, 24);   // (no cut given: every point, as a model without roots is measured)
 });
 
 // The far ring: blocks of cells built one a frame around the viewer, dropped again when left behind.

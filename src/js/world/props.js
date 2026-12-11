@@ -561,7 +561,7 @@ export function createProps(o) {
   const models = store.models.map((m, index) => {
     const kit = o.kits.get(m.kit), src = kit && kit.get(m.name);
     if (!src) return null;                                           // (a kit not made yet: its instances are not drawn)
-    const ext = modelExtent(src), barkLayer = layerOf(cfg.bark[m.name] || cfg.bark[m.kit] || cfg.bark.default);
+    const ext = modelExtent(src, cfg.rootSpan ?? Infinity), barkLayer = layerOf(cfg.bark[m.name] || cfg.bark[m.kit] || cfg.bark.default);
     const kind = kindOf(m), span = ext.span;
     // how far it is worth drawing (m per m of span): as far as its coarsest level's faces still cover a few pixels each
     const coarsest = src.lods[3] || src.lods[2] || src.lods[0];

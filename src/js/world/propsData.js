@@ -652,14 +652,27 @@ export function coarserLevel(parts, target) {
   return best;
 }
 
-/** The height and the widest reach from its axis of a model's finest level, and its span: the larger of its height and its width (metres at size 1). */
-export function modelExtent(model) {
-  let top = 0, reach = 0;
+/**
+ * The height and the widest reach from its axis of a model's finest level (every point: what culls it and what it
+ * shades), and its span: the larger of its height and its width (metres at size 1), which decides how far it is drawn
+ * and at what level. A scanned rock's span counts only what shows of it: a point its kit bent more than `rootCut` of
+ * the way into its roots, or its closure (`_ROOT`, tools/envassets/scan_rocks.py), lies in the ground and does not
+ * make it look bigger from afar. Without `rootCut`, or for a model without roots, every point counts.
+ * @param {{lods:object[][]}} model parseKit()'s model
+ * @param {number} [rootCut] CONFIG.matanui.props.rootSpan
+ */
+export function modelExtent(model, rootCut = Infinity) {
+  let top = 0, reach = 0, seenTop = 0, seenReach = 0;
   for (const part of model.lods[0]) {
-    const p = part.position;
-    for (let i = 0; i < p.length; i += 3) { top = Math.max(top, p[i + 1]); reach = Math.max(reach, Math.hypot(p[i], p[i + 2])); }
+    const p = part.position, root = part.root;
+    for (let i = 0, j = 0; i < p.length; i += 3, j++) {
+      const r = Math.hypot(p[i], p[i + 2]);
+      top = Math.max(top, p[i + 1]); reach = Math.max(reach, r);
+      if (root && root[j] > rootCut) continue;
+      seenTop = Math.max(seenTop, p[i + 1]); seenReach = Math.max(seenReach, r);
+    }
   }
-  return { top, reach, span: Math.max(top, 2 * reach) };
+  return { top, reach, span: Math.max(seenTop, 2 * seenReach) };
 }
 
 /**
