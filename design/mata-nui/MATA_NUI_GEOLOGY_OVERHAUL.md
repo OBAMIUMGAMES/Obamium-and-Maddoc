@@ -153,7 +153,9 @@ two) and as 0.29.0 has them (right two), each from the front and from behind.
 The preview draws a back face in magenta. In 0.29.0 the cliffs show a little of it at their brows' corners from the
 front (1-3.5% of the picture; 0.28.1 about none), where the top turns back over itself into the hill, and more from
 behind, inside the hill. In the game the rock is drawn front faces only, so a fold shows the rock surface behind it,
-not magenta: see the close-up `geology/rocks/brow-mount.jpg` and Limitations.
+not magenta. In the game, close up from in front and above (`geology/rocks/brow-mount.jpg`, Mount Ihu's cliff at
+(206.9, -305); `brow-coast.jpg`, a coast cliff at (-838.6, -555)), the brows are whole rounded rock with no gap: see
+Limitations.
 
 `geology/rocks/cb-sea-base.jpg` and `cb-coast-base.jpg`: the island's worst exposed root (above), in the game. At the
 fixed cameras of section 11, `g-rock-contact-a/b` and the Mount Ihu, Hura-Mafa and coast cameras show rocks seated in
