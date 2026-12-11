@@ -607,8 +607,9 @@ distance).
 | `t-ta-beach` | coast sand with its ripples on the upper beach; the scattered black rocks are fewer and lower |
 
 What the pictures show less well than the game: grass cards are made to be seen near the fighter and moving in the
-wind, and a still picture from 9.5 m behind him shows them faint. `geology/cover/` holds the meadow with and without
-them.
+wind, and in several of the fixed pictures they show faint. `geology/cover/` holds the same frames with and without
+the cover: Ga-Wahi's meadow from the game's own camera behind Toaku (`meadow.jpg`), where the tufts read clearly round
+him and thin out with distance, and Le-Wahi's undergrowth at the `g-le-undergrowth` camera (`le-undergrowth.jpg`).
 
 ---
 
@@ -651,6 +652,11 @@ them.
     cliff 9.1% of samples, 4.1% in 0.28.1; all placed rocks 3.04%, 2.95%), while the shelves and coast boulders
     improved. The widest gap is 0.86 m, at the same cliff as 0.28.1's 0.83 m. The fit can be made at more than one
     height (`solids.py` already does it for the villages' trunks); that re-makes the island, and was not done here.
+12. **A fighter's shadow reads weaker in thick grass.** In the meadow with a low sun (`geology/cover/meadow.jpg`) the
+    ground under Toaku's shadow is 7% darker than the grass around it, against 25% with the grass hidden. Each tuft
+    is shaded by one reading of the shadow map at its foot. The tufts rooted in the shadow do darken (the patch at
+    his feet), but a low sun's shadow is a thin strip, and tufts rooted just in front of it stand in the sun and cover
+    it. Reading the shadow per pixel on the cards would fix it, at one more texture read per grass pixel.
 
 ---
 
