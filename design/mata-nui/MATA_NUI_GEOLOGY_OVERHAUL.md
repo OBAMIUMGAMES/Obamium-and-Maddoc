@@ -528,7 +528,7 @@ steepest step as before. No permanent climbing route was added. Toaku, Super Tah
    step along it; their ids are the same, and `ROUTES.md` lists their new places.
 9. **Pushing on past a summit** (from 0.27): 16 of 1,155 tries slide back over a rock's brink. Unchanged.
 10. **The vertical streaks on sheer sea cliffs** seen from the sea below are the far colour map, laid from above, on a
-    face it barely covers. Unchanged from 0.28.1.
+    face it barely covers. Unchanged from 0.28.1 (`geology/rocks/cb-sea-281-vs-290.jpg`: 0.28.1 above, 0.29.0 below).
 
 ---
 
