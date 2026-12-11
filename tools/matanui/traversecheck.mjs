@@ -307,18 +307,49 @@ export function validateClimb(env, c) {
   return { status: statusOf(FIGHTERS.map((k) => fighters[k].ok)), fighters, by: 'tools/matanui/traversecheck.mjs' };
 }
 
-/** The best natural climb for a seed: its candidates tried in turn (Toaku first, then every fighter) until one passes. */
+/**
+ * Where a candidate is tried again when only some fighters top out from where it was found (m along its face, to his
+ * right): the candidates stand on a STEP m grid, and a face's top is not the same a metre along it - the rounded crest
+ * of a rooted cliff can set one fighter's pull-up down on a band just steep enough to slide him, an arm's length from
+ * where all three stand on it (ta_c08, Super Tahu, 0.29.0). The same face, its foot found again there.
+ */
+const ALONG = [-0.5, 0.5, -1, 1, -1.5, 1.5];
+
+/**
+ * A candidate moved `s` m along its face (to his right), stood on the ground there: still at the face's foot (within a
+ * step of the foot it was found at - not on the rock, not down a bank), on no deck and in no water; else null. (Not
+ * `standable` for his whole radius: a foot is against its face.)
+ */
+function alongFace(env, c, s) {
+  const g = env.ground, x = c.x - Math.cos(c.facing) * s, z = c.z + Math.sin(c.facing) * s;
+  const y = g.height(x, z, c.y + 0.3);
+  if (Math.abs(y - c.y) > g.c.stepUp || g.deckUnder(x, z, y + 0.1) || g.fluidAt(x, z, y).kind) return null;
+  return { ...c, x: +x.toFixed(2), z: +z.toFixed(2), y };
+}
+
+/**
+ * The best natural climb for a seed: its candidates tried in turn (Toaku first, then every fighter) until one passes;
+ * one some fighters climb is tried again along its face (ALONG) before the next.
+ */
 export function findClimb(isl, seed, tries = 16) {
   const env = groundAround(isl, seed.x, seed.z);
   const cands = climbCandidates(isl, env, seed);
   let fallback = null;
-  for (const c of cands.slice(0, tries)) {
+  const attempt = (c) => {
     const t = checkClimb(env, c, 'toaku');
-    if (!t.ok) continue;
+    if (!t.ok) return null;
     const val = validateClimb(env, c);
-    const entry = { ...c, top: { x: val.fighters.toaku.ok ? t.top[0] : null, y: t.top[1], z: t.top[2] }, validation: val };
-    if (val.status === 'pass') return entry;
+    return { ...c, top: { x: val.fighters.toaku.ok ? t.top[0] : null, y: t.top[1], z: t.top[2] }, validation: val };
+  };
+  for (const c of cands.slice(0, tries)) {
+    const entry = attempt(c);
+    if (!entry) continue;
+    if (entry.validation.status === 'pass') return entry;
     if (!fallback) fallback = entry;
+    for (const s of ALONG) {
+      const m = alongFace(env, c, s), moved = m && attempt(m);
+      if (moved && moved.validation.status === 'pass') return moved;
+    }
   }
   return fallback;
 }

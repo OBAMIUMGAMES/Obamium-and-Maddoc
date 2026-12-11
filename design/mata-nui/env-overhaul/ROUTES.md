@@ -189,13 +189,13 @@ field and the mound grids the ground already holds; they run only while a fighte
 
 Generated from `assets/world/matanui/traverse.json`: **56 natural climbs, 31 natural obstacles, 5 places without a climb**.
 
-Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 56/56 climbs and 31/31 obstacles; Super Tahu 55/56 climbs and 31/31 obstacles; Dreadnought 56/56 climbs and 31/31 obstacles.
+Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 56/56 climbs and 31/31 obstacles; Super Tahu 56/56 climbs and 31/31 obstacles; Dreadnought 56/56 climbs and 31/31 obstacles.
 
 ### Per region
 
 | Region | Climbs | Tallest | Obstacles | Places without a climb | Steep ground a hand holds | Steep ground not climbable (samples) |
 |---|---|---|---|---|---|---|
-| Ta-Wahi | 8 | 15.8 m | 6 | 0 | 76.5% of 4399 | lava_crust 1033 |
+| Ta-Wahi | 8 | 16.3 m | 6 | 0 | 76.5% of 4399 | lava_crust 1033 |
 | Ga-Wahi | 4 | 9.9 m | 3 | 2 | 100.0% of 250 | none |
 | Po-Wahi | 13 | 20.2 m | 6 | 0 | 100.0% of 1868 | none |
 | Le-Wahi | 6 | 21.2 m | 6 | 3 | 100.0% of 2234 | none |
@@ -212,7 +212,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 |---|---|---|---|---|---|---|---|---|
 | `ta_c01` | Ta-Wahi | plateau (north march) | 14.8 m | rock_alpine | 183, 108 | pass: face, 15.2 s | pass: face, 18.6 s | pass: face, 14.6 s |
 | `ta_c02` | Ta-Wahi | plateau (lake pala) | 13.4 m | basalt | 483, 649 | pass: face, 11.8 s | pass: face, 15 s | pass: face, 10.8 s |
-| `ta_c03` | Ta-Wahi | overlook (north march) | 15.8 m | rock_alpine | 180, 177 | pass: face, 16.8 s | pass: face, 20.7 s | pass: face, 16.1 s |
+| `ta_c03` | Ta-Wahi | overlook (north march) | 16.3 m | rock_alpine | 183, 175 | pass: face, 16 s | pass: face, 19.7 s | pass: face, 16.6 s |
 | `ta_c04` | Ta-Wahi | waterview (tren krom break) | 3.9 m | basalt | 305, 489 | pass: face, 9.9 s | pass: face, 12.1 s | pass: face, 9.4 s |
 | `ta_c05` | Ta-Wahi | plateau (ta beach) | 5.5 m | rock | 970, -51 | pass: face, 4.4 s | pass: face, 5.2 s | pass: face, 3.6 s |
 | `ta_c06` | Ta-Wahi | plateau (ta beach) | 4.8 m | basalt | 841, -42 | pass: face, 7 s | pass: face, 8.5 s | pass: face, 6.4 s |
@@ -244,7 +244,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `ko_c03` | Ko-Wahi | ascent (hura mafa) | 20.4 m | snow | -3, -389 | pass: face, 10 s | pass: face, 12.3 s | pass: face, 12.5 s |
 | `ko_c04` | Ko-Wahi | overlook (mount ihu) | 20.7 m | snow | -384, -75 | pass: face, 15.3 s | pass: face, 18.9 s | pass: face, 14.6 s |
 | `ko_c05` | Ko-Wahi | overlook (drifts) | 12.6 m | rock_alpine | -621, -357 | pass: face, 11.6 s | pass: face, 14.3 s | pass: face, 10.9 s |
-| `ko_c06` | Ko-Wahi | overlook (ko kini) | 16.7 m | snow | -282, -255 | pass: face, 15.2 s | pass: face, 18.8 s | pass: face, 14.5 s |
+| `ko_c06` | Ko-Wahi | overlook (ko kini) | 16.6 m | snow_rock | -283, -260 | pass: face, 21.8 s | pass: face, 27.4 s | pass: face, 21.4 s |
 | `ko_c07` | Ko-Wahi | overlook (north march) | 18.9 m | rock_alpine | -92, 77 | pass: face, 18.4 s | pass: face, 22.5 s | pass: face, 17.5 s |
 | `ko_c08` | Ko-Wahi | overlook (drifts) | 14.3 m | snow | -620, -241 | pass: face, 14.5 s | pass: face, 17.9 s | pass: face, 14 s |
 | `ko_c09` | Ko-Wahi | overlook (drifts) | 11.7 m | snow | -420, -111 | pass: face, 7.6 s | pass: face, 9.4 s | pass: face, 7 s |
@@ -262,10 +262,10 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `onu_c03` | Onu-Wahi | waterview (onu beach) | 10.4 m | cave_rock | -755, -1197 | pass: face, 9.8 s | pass: face, 12.2 s | pass: face, 9.2 s |
 | `onu_c04` | Onu-Wahi | overlook (onu beach) | 16.2 m | cave_rock | -474, -951 | pass: face, 16.4 s | pass: face, 20.2 s | pass: face, 15.9 s |
 | `kini_c01` | Kini-Nui | kini (kini nui) | 8.8 m | mossy_outcrop | -242, 298 | pass: face, 13.7 s | pass: face, 17.1 s | pass: face, 12.7 s |
-| `kini_c02` | Kini-Nui | kini (kini nui) | 3.8 m | mud | -234, 379 | pass: face, 8 s | pass: face, 10.1 s | pass: face, 8.3 s |
+| `kini_c02` | Kini-Nui | kini (kini nui) | 4.8 m | mossy_outcrop | -216, 393 | pass: face, 5.1 s | pass: face, 6.2 s | pass: face, 4.5 s |
 | `kini_c03` | Kini-Nui | kini (mount ihu) | 5.7 m | mossy_outcrop | -346, 131 | pass: face, 9.7 s | pass: face, 11.9 s | pass: face, 9.1 s |
 | `ga_c04` | Ga-Wahi | waterview (naho falls) | 3.5 m | gray_rocks | 324, -487 | pass: face, 3.5 s | pass: face, 4.2 s | pass: face, 2.7 s |
-| `ta_c08` | Ta-Wahi | plateau (ta kini) | 5.2 m | rock | 219, 154 | pass: face, 3.7 s | FAIL: held (climb) 2.6 m up after 4.8 s (ease>climb) | pass: face, 3.5 s |
+| `ta_c08` | Ta-Wahi | plateau (ta kini) | 5.2 m | rock | 220, 155 | pass: face, 4.1 s | pass: face, 5.1 s | pass: face, 3.5 s |
 
 ### Places without a natural climb
 
