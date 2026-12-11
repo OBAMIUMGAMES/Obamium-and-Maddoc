@@ -582,6 +582,12 @@ steepest step as before. No permanent climbing route was added. Toaku, Super Tah
 9. **Pushing on past a summit** (from 0.27): 16 of 1,155 tries slide back over a rock's brink. Unchanged.
 10. **The vertical streaks on sheer sea cliffs** seen from the sea below are the far colour map, laid from above, on a
     face it barely covers. Unchanged from 0.28.1 (`geology/rocks/cb-sea-281-vs-290.jpg`: 0.28.1 above, 0.29.0 below).
+11. **A cliff's collider on a slope.** A rock's solid is fitted to its drawn mesh at a body's height over level ground.
+    Placed on a slope, a body meets the rock at another height, where a rooted cliff's sides, now turning back into
+    the hill, are narrower: around the cliffs more of the solid stands over 0.35 m off what is drawn (Mount Ihu's
+    cliff 9.1% of samples, 4.1% in 0.28.1; all placed rocks 3.04%, 2.95%), while the shelves and coast boulders
+    improved. The widest gap is 0.86 m, at the same cliff as 0.28.1's 0.83 m. The fit can be made at more than one
+    height (`solids.py` already does it for the villages' trunks); that re-makes the island, and was not done here.
 
 ---
 
