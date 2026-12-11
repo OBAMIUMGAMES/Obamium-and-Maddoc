@@ -745,6 +745,8 @@ export function createProps(o) {
   const tallest = Math.max(0, ...models.map((m) => (m ? m.top * m.def.scale[1] : 0)));
   // (the light moves with the hour: worked out at each refill, for where it stands then)
   const shadowReach = () => (shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest;
+  /** Upload the first n items of an instanced attribute. */
+  const upTo = (attr, n) => { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * attr.itemSize); attr.needsUpdate = true; };
   /** Put instance i into the meshes of one level, with that level's two edges. */
   function put(lv, lod, i, x, z, s, ein, eout) {
     const a = store.yaw(i), c = Math.cos(a) * s, sn = Math.sin(a) * s, py = seat(i, models[store.model(i)], x, z, s);
@@ -805,7 +807,8 @@ export function createProps(o) {
     for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) {
       p.mesh.visible = p.mesh.count > 0;
       p.mesh.castShadow = p.mesh.userData.shadow > 0;               // (none of its instances casts: out of the shadow pass)
-      if (p.mesh.count) { p.mesh.instanceMatrix.needsUpdate = true; p.look.needsUpdate = true; p.fade.needsUpdate = true; }
+      // (only the instances filled go up to the GPU, not the whole capacity)
+      if (p.mesh.count) { upTo(p.mesh.instanceMatrix, p.mesh.count); upTo(p.look, p.mesh.count); upTo(p.fade, p.mesh.count); }
     }
     stats.near = n; stats.fine = fine; stats.shadows = shadows; stats.refills++;
     last.x = x; last.z = z; last.all = !see;
@@ -923,7 +926,11 @@ export function createProps(o) {
    */
   function makeRing(name, rep, level, B, reach, material, unit, inner = 0, sheet = false, cardMaterial = null) {
     const blocks = new Map();
-    const build = (bx, bz) => {
+    // A block is built a thing at a time (a generator that gives the frame back once the frame's budget, `until`, is
+    // spent), so a large block is spread over several frames instead of one long stall (audit 04 B6).
+    let until = Infinity;
+    const over = () => performance.now() >= until;
+    function* build(bx, bz) {
       const buf = makeBuffers(), cards = cardMaterial ? makeBuffers() : buf;
       let tris = 0;
       // its things, farthest-ending first (byReach), with their edges in the ring as the shader has them: what the
@@ -935,6 +942,7 @@ export function createProps(o) {
         if (hasRep(e, rep)) things.push({ p, m, s, ein: Math.round(e[rep - 1] / unit) * unit, eout: Math.round(e[rep] / unit) * unit });
       }, 0, rep <= 2);                                               // (a plant is drawn no further than the mid ring)
       things.sort(byReach);
+      if (over()) yield;
       const n = things.length + (sheet ? 1 : 0);
       const ein = new Float32Array(n), eout = new Float32Array(n), at = new Uint32Array(n + 1), atCards = cards !== buf ? new Uint32Array(n + 1) : at;
       let j = 0;
@@ -947,8 +955,10 @@ export function createProps(o) {
         tris += mergeThing(buf, t.p, t.m, t.s, level, rep, unit, cards);
         ein[j] = t.ein; eout[j] = t.eout; j++;
         at[j] = buf.idx.length; if (atCards !== at) atCards[j] = cards.idx.length;
+        if (over()) yield;
       }
       const plain = blockMesh(buf, material, `${name}:${bx}:${bz}`);
+      if (over()) yield;
       const leaves = cards !== buf ? blockMesh(cards, cardMaterial, `${name}:${bx}:${bz}:cards`) : null;
       if (!plain && !leaves) return null;
       if (plain) plain.mesh.userData.at = at;
@@ -963,7 +973,8 @@ export function createProps(o) {
       both.add(plain.mesh, leaves.mesh);
       both.matrixAutoUpdate = false;
       return { mesh: both, tris: plain.tris + leaves.tris, ...cut };
-    };
+    }
+    let pending = null;                     // the block being built: { bx, bz, key, it }
     const drop = (obj) => obj.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
     return {
       blocks, B,
@@ -971,12 +982,24 @@ export function createProps(o) {
        * Build the nearest block the ring lacks about (x, z) - or about where the viewer is heading, `lead` - and
        * drop the ones left behind; false when there was nothing to build.
        */
-      step(x, z, lead) {
-        const want = nextBlock(store, B, x, z, reach, (i, k) => blocks.has(blockKey(i, k)), inner, lead);
-        if (want) {
-          const b = build(want[0], want[1]);
-          blocks.set(blockKey(want[0], want[1]), b);
-          if (b) { group.add(b.mesh); stats[`${name}Triangles`] += b.tris; stats.built++; }
+      step(x, z, lead, deadline = Infinity) {
+        until = deadline;
+        // (a block half built that the viewer has left behind is given up)
+        if (pending && blockStale(store, B, pending.bx, pending.bz, x, z, reach * cfg.keep, inner, reach * (cfg.keep - 1), lead)) pending = null;
+        if (!pending) {
+          const want = nextBlock(store, B, x, z, reach, (i, k) => blocks.has(blockKey(i, k)), inner, lead);
+          if (want) pending = { bx: want[0], bz: want[1], key: blockKey(want[0], want[1]), it: build(want[0], want[1]) };
+        }
+        const worked = !!pending;
+        if (pending) {
+          let r;
+          do r = pending.it.next(); while (!r.done && performance.now() < until);
+          if (r.done) {
+            const b = r.value;
+            blocks.set(pending.key, b);
+            if (b) { group.add(b.mesh); stats[`${name}Triangles`] += b.tris; stats.built++; }
+            pending = null;
+          }
         }
         for (const [key, b] of blocks) {
           if (!blockStale(store, B, key % 4096, Math.floor(key / 4096), x, z, reach * cfg.keep, inner, reach * (cfg.keep - 1), lead)) continue;
@@ -984,7 +1007,7 @@ export function createProps(o) {
           blocks.delete(key);
         }
         stats[`${name}Blocks`] = blocks.size;
-        return !!want;
+        return worked;
       },
       /** Whether the block that holds instance p is built (it is drawn there, if this ring draws it). */
       holds(p) {
@@ -1163,9 +1186,10 @@ export function createProps(o) {
       }
       // the nearer ring first; as many blocks as the frame's budget allows (always one, when one is wanted)
       const t0 = performance.now();
+      const until = t0 + F.buildMs;
       for (;;) {
-        if (!mid.step(eye.x, eye.z, lead) && !far.step(eye.x, eye.z, lead) && !horizon.step(eye.x, eye.z, lead)) break;
-        if (performance.now() - t0 >= F.buildMs) break;
+        if (!mid.step(eye.x, eye.z, lead, until) && !far.step(eye.x, eye.z, lead, until) && !horizon.step(eye.x, eye.z, lead, until)) break;
+        if (performance.now() >= until) break;
       }
       stats.buildMs = performance.now() - t0;
     },

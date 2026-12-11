@@ -849,7 +849,8 @@ export const CONFIG = {
     // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
     // round the camera, from the cover kit (tools/envassets/cover_kit.py) and the pipeline's cover masks (cover.bin:
     // how thickly grass, dry grass and ferns grow, by biome, moisture, height, slope and water). `patch`: m a side of
-    // the squares it is made and culled in; `buildMs`: ms a frame spent making them; `keep`: a patch is let go this
+    // the squares it is made and culled in; `buildMs`: ms a frame spent making them (a patch is laid `buildRows`
+    // lattice rows at a time and resumed the next frame, so one patch is never a long stall); `keep`: a patch is let go this
     // many times its reach away. `maxSlope` (rise over run) and `minHeight` (m above the sea): nothing grows past them.
     // `fade`: m over which a tuft sinks into the ground before it goes; `grow`: how much wider the far tufts are drawn
     // (fewer cover as much); `groundMix` [at its foot, far off]: how much of the ground's own colour a plant takes;
@@ -868,7 +869,7 @@ export const CONFIG = {
     // `wind`: m a top sways, its rate (rad/s), m of a gust's wave, m/s it travels.
     // `scale`: the reach's own scale (1; a setting - the adaptive quality below scales it further).
     cover: {
-      patch: 24, buildMs: 1.2, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
+      patch: 24, buildMs: 1.2, buildRows: 4, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
       tone: [0.82, 1.12], hue: 0.1, cardMip: 0.3, scale: 1,
       grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
         kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
@@ -1003,7 +1004,8 @@ export const CONFIG = {
     // (propsData.js fadeEdges): `band` [width as a share of the distance, at least, at most] m; the edges in
     // steps of `unit` m. Every instance that can throw a shadow into the sun's shadow map casts one, whichever way
     // the camera faces. The rings are built toward where the viewer will be `lead` [s ahead, at most m, the fastest
-    // m/s that counts as moving] and for at most `buildMs` ms a frame (always one block when one is wanted).
+    // m/s that counts as moving] and for at most `buildMs` ms a frame (a block is built a thing at a time and resumed
+    // the next frame once the budget is spent: some of it each frame while one is wanted, never one long stall).
     // Trunks and rocks stop bodies within `solid.reach` m (see below). `stoneScale`: how many times its true size
     // a rock's stone texture is drawn (each ground texture's own size: island.json `tile`; 1: as photographed); `cap`: how much a rock's top takes the colour of the ground it lies on; `stoneOf`: the stone
     // a rock is made of, by the ground material under it (ids of tools/matanui/02_surface.py); `bark`: the ground

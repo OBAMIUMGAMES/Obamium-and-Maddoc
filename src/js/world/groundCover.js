@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { sampleChannel } from './heightfield.js';
-import { coverPatch, gatherFerns, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from './groundCoverData.js';
+import { coverPatch, coverPatchSteps, gatherFerns, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from './groundCoverData.js';
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aA;           // per instance: its foot (x, y, z); a card's width or a fern's scale
@@ -279,9 +279,13 @@ export function createGroundCover(o) {
   const layout = { size: P, grass: cfg.grass, fern: cfg.fern, kinds, cards, ferns: listing.ferns, mask, ground: groundAt };
   const key = (ix, iz) => ix * 65536 + iz;
 
-  function makePatch(ix, iz) {
+  /** A patch to lay over the next frames: its buffers and the generator laying it (groundCoverData coverPatchSteps). */
+  function startPatch(ix, iz) {
     const buf = pool.pop() || { cards: new Float32Array(maxCards * CARD_STRIDE), ferns: new Float32Array(maxFerns * FERN_STRIDE) };
-    const n = coverPatch(ix * P, iz * P, layout, buf);
+    return { ix, iz, k: key(ix, iz), buf, it: coverPatchSteps(ix * P, iz * P, layout, buf, cfg.buildRows ?? 4) };
+  }
+  /** The patch once laid: its tufts farthest-going first, its mesh. */
+  function makePatch(ix, iz, buf, n) {
     if (n.cards > 1) sortCardsByGone(buf.cards, n.cards, sortKeys, sortTmp);
     const p = { ix, iz, buf, ferns: buf.ferns, fernCount: n.ferns, cards: n.cards, mesh: null };
     if (n.cards) {
@@ -340,22 +344,34 @@ export function createGroundCover(o) {
   const eye = { x: 0, y: 0, z: 0, dx: 0, dz: 0, seen: false };
   const filled = { x: 1e9, z: 1e9, dx: 0, dz: 0, dirty: true };
   let quality = 1;                              // the adaptive quality's share of the reach (matanui.js)
-  const wanted = [];
+  const wanted = [], wantPool = [];             // (the patches wanted, nearest first; their entries reused frame to frame)
+  let nWanted = 0, pending = null;                // pending: the patch being laid (startPatch)
   let shown = true;
+  const byDistance = (a, b) => a.d - b.d;
 
   /** The patches the camera's place wants (nearest first) and those it no longer does. */
   function patchPlan(x, z, q) {
-    wanted.length = 0;
+    nWanted = 0;
     const r = reach * q + P * 0.71, i0 = Math.floor((x - r) / P), i1 = Math.floor((x + r) / P), k0 = Math.floor((z - r) / P), k1 = Math.floor((z + r) / P);
     for (let iz = k0; iz <= k1; iz++) for (let ix = i0; ix <= i1; ix++) {
       const d = Math.hypot((ix + 0.5) * P - x, (iz + 0.5) * P - z);
       if (d > r) continue;
-      if (!patches.has(key(ix, iz))) wanted.push({ ix, iz, d });
+      if (patches.has(key(ix, iz))) continue;
+      const w = wantPool[nWanted] || (wantPool[nWanted] = { ix: 0, iz: 0, d: 0 });
+      w.ix = ix; w.iz = iz; w.d = d; nWanted++;
     }
-    wanted.sort((a, b) => a.d - b.d);
+    wanted.length = nWanted;
+    for (let i = 0; i < nWanted; i++) wanted[i] = wantPool[i];
+    wanted.sort(byDistance);
     const keep = (reach * q + P) * cfg.keep;
-    for (const [k, p] of patches) {
-      if (Math.hypot((p.ix + 0.5) * P - x, (p.iz + 0.5) * P - z) > keep) { dropPatch(p); patches.delete(k); filled.dirty = true; }
+    for (const p of patches.values()) {
+      if (Math.hypot((p.ix + 0.5) * P - x, (p.iz + 0.5) * P - z) > keep) { dropPatch(p); patches.delete(key(p.ix, p.iz)); filled.dirty = true; }
+    }
+    // (a patch half laid that is no longer wanted is given up, its buffers back in the pool)
+    if (pending) {
+      let still = false;
+      for (let i = 0; i < nWanted; i++) if (wanted[i].ix === pending.ix && wanted[i].iz === pending.iz) { still = true; break; }
+      if (!still) { pool.push(pending.buf); pending = null; }
     }
   }
 
@@ -424,11 +440,22 @@ export function createGroundCover(o) {
       if (!eye.seen || all) { eye.x = at.x; eye.y = at.y || 0; eye.z = at.z; }
       if (!shown) return;
       patchPlan(eye.x, eye.z, q);
-      const t0 = performance.now();
-      for (const w of wanted) {
-        patches.set(key(w.ix, w.iz), makePatch(w.ix, w.iz));
+      const t0 = performance.now(), until = all ? Infinity : t0 + cfg.buildMs;
+      // the nearest patches first, each laid a few rows at a time: always some of one each frame while one is wanted,
+      // never more than the budget (a patch can take several frames)
+      for (let i = 0; ; ) {
+        if (!pending) {
+          while (i < nWanted && patches.has(key(wanted[i].ix, wanted[i].iz))) i++;
+          if (i >= nWanted) break;
+          pending = startPatch(wanted[i].ix, wanted[i].iz);
+        }
+        let r;
+        do r = pending.it.next(); while (!r.done && performance.now() < until);
+        if (!r.done) break;
+        patches.set(pending.k, makePatch(pending.ix, pending.iz, pending.buf, r.value));
         filled.dirty = true;
-        if (!all && performance.now() - t0 >= cfg.buildMs) break;
+        pending = null;
+        if (performance.now() >= until) break;
       }
       stats.buildMs = performance.now() - t0;
       if (all) fillFerns();

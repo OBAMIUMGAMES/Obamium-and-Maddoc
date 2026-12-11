@@ -99,6 +99,20 @@ export function pickWeighted(r, weights) {
  * @returns {{cards:number, ferns:number, minY:number, maxY:number}} how many of each were laid, and the heights they span
  */
 export function coverPatch(px, pz, o, out) {
+  const it = coverPatchSteps(px, pz, o, out, Infinity);
+  let r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+
+/**
+ * `coverPatch` a few lattice rows at a time: a generator that yields after every `rows` rows of the grass (and once
+ * before the ferns), and returns what coverPatch returns. The game resumes it over several frames so that laying a
+ * patch never takes more than the frame's budget (audit 04 B6); the result is the same as coverPatch's.
+ * @param {number} px @param {number} pz @param {object} o @param {{cards:Float32Array, ferns:Float32Array}} out
+ * @param {number} rows rows between yields (Infinity: none)
+ */
+export function* coverPatchSteps(px, pz, o, out, rows) {
   const G = o.grass, F = o.fern, g = { y: 0, gx: 0, gz: 0, grass: 0, fern: 0 };
   let nc = 0, nf = 0, minY = Infinity, maxY = -Infinity;
   const maxCards = Math.floor(out.cards.length / CARD_STRIDE), maxFerns = Math.floor(out.ferns.length / FERN_STRIDE);
@@ -116,7 +130,9 @@ export function coverPatch(px, pz, o, out) {
   if (G && G.spacing > 0) {
     const s = G.spacing, i0 = Math.ceil(px / s), i1 = Math.ceil((px + o.size) / s), k0 = Math.ceil(pz / s), k1 = Math.ceil((pz + o.size) / s);
     const far = G.keep[G.keep.length - 1][0];
-    for (let k = k0; k < k1; k++) for (let i = i0; i < i1; i++) {
+    for (let k = k0; k < k1; k++) {
+      if (k > k0 && (k - k0) % rows === 0) yield;
+      for (let i = i0; i < i1; i++) {
       if (nc >= maxCards) break;
       const x = (i + (coverHash(i, k, 1) - 0.5) * G.jitter) * s, z = (k + (coverHash(i, k, 2) - 0.5) * G.jitter) * s;
       const m = o.mask(0, x, z);
@@ -133,8 +149,10 @@ export function coverPatch(px, pz, o, out) {
       const kind = kinds[Math.min(kinds.length - 1, Math.floor(coverHash(i, k, 7) * kinds.length))];
       const c = o.cards[kind], size = (G.width[0] + (G.width[1] - G.width[0]) * coverHash(i, k, 8)) * (0.72 + 0.28 * Math.min(1, d * 1.4));
       card(x, z, kind, c.size[0] * size, c.size[1] * size * (0.85 + 0.3 * coverHash(i, k, 9)), coverHash(i, k, 10) * Math.PI, 0, Math.min(far, goneAt(coverHash(i, k, 11), G.keep)));
+      }
     }
   }
+  if (rows < Infinity) yield;
   // ---- ferns ----
   if (F && F.spacing > 0 && o.ferns.length) {
     const s = F.spacing, i0 = Math.ceil(px / s), i1 = Math.ceil((px + o.size) / s), k0 = Math.ceil(pz / s), k1 = Math.ceil((pz + o.size) / s);

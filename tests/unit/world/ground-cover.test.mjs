@@ -3,7 +3,7 @@
 // tuft by tuft, nothing grows where the ground does not let it, and the adaptive quality drifts instead of switching.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverHash, keptAt, goneAt, pickWeighted, coverPatch, gatherFerns, adaptQuality, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from '../../../src/js/world/groundCoverData.js';
+import { coverHash, keptAt, goneAt, pickWeighted, coverPatch, gatherFerns, adaptQuality, sortCardsByGone, cardsReaching, coverPatchSteps, CARD_STRIDE, FERN_STRIDE } from '../../../src/js/world/groundCoverData.js';
 import { CONFIG } from '../../../src/js/config.js';
 
 const COVER = CONFIG.matanui.cover, KEEP = COVER.grass.keep;
@@ -221,4 +221,17 @@ test('a patch keeps its tufts farthest-going first, so the ones gone at a distan
   }
   assert.equal(cardsReaching(b.cards, cards, -1), cards);
   assert.equal(cardsReaching(b.cards, 0, 0), 0);
+});
+
+test('a patch laid a few rows a frame is the same patch as one laid at once', () => {
+  // (audit 04 B6: the game resumes coverPatchSteps over frames so laying a patch never takes more than the budget)
+  const o = layout(0.8, 0.4);
+  const whole = lay(-4, 7, o);
+  const b = buffers(), it = coverPatchSteps(-4 * COVER.patch, 7 * COVER.patch, o, b, 3);
+  let r, yields = 0;
+  while (!(r = it.next()).done) yields++;
+  assert.ok(yields >= 3, `it gave the frame back ${yields} times`);
+  assert.deepEqual(r.value, { cards: whole.cards, ferns: whole.ferns, minY: whole.minY, maxY: whole.maxY });
+  assert.deepEqual(b.cards.subarray(0, whole.cards * CARD_STRIDE), whole.b.cards.subarray(0, whole.cards * CARD_STRIDE));
+  assert.deepEqual(b.ferns.subarray(0, whole.ferns * FERN_STRIDE), whole.b.ferns.subarray(0, whole.ferns * FERN_STRIDE));
 });

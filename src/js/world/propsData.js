@@ -377,8 +377,11 @@ export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = r
   // where it is gone, and the last representation it has
   const gone = kind === KIND.PLANT ? s * rule.plantReach : kind === KIND.TREE ? far : s * reach;
   const last = kind === KIND.PLANT ? 2 : kind === KIND.ROCK || kind === KIND.LONE ? 4 : 3;
-  const nominal = [F, N, mid, far, horizon];
-  for (let r = 0; r < 5; r++) out[r] = q(Math.min(nominal[Math.min(r, last)], gone));
+  // (no array: called once an instance at every refill)
+  for (let r = 0; r < 5; r++) {
+    const k = Math.min(r, last);
+    out[r] = q(Math.min(k === 0 ? F : k === 1 ? N : k === 2 ? mid : k === 3 ? far : horizon, gone));
+  }
   return out;
 }
 
