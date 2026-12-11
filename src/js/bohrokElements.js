@@ -18,6 +18,7 @@
  * at release (no homing), so every special can be dodged.
  */
 import * as THREE from 'three';
+import { gravityLag } from './timestep.js';
 
 /** Particles that may be emitted per frame by all elemental effects together. */
 const PARTICLE_BUDGET = 48;
@@ -140,6 +141,8 @@ export function createBohrokElements(scene, cfg) {
     p.t += dt;
     p.vy -= el.gravity * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    const lag = gravityLag(el.gravity, dt); // (the 60 Hz step's arc at 30 or 40 FPS: src/js/timestep.js; 0 at 60)
+    if (lag !== 0) p.y += lag;
     p.m.position.set(p.x, p.y, p.z);
     if (p.name === 'ice') p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
     else { p.spin += dt * (p.name === 'stone' ? 5 : 9); p.m.rotation.set(p.spin, p.spin * 0.7, 0); }

@@ -41,6 +41,7 @@ import { pickGrabTarget, assistReach, offAngle, clearLine } from './grabAssist.j
 import { SweepStrike, swingLive, holdTwoHanded, poseArmForWeapon, WeaponPickup, DroppedWeapon, ARM_BONES } from './weapons.js';
 import { groundImpact, shockwaveStrike, surfaceAt, surfaceLook } from './groundImpact.js';
 import { solveHandIK, saveArmPose, blendArmPose, bindLocalQuaternion, armRest } from './armIk.js';
+import { perFrame } from './timestep.js';
 
 /** Enemy states that cannot be grabbed. */
 const UNGRABBABLE = new Set(['spawn', 'dying', 'grabbed', 'thrown']);
@@ -283,7 +284,7 @@ export class Dreadnought extends ClipFighter {
       this.blockHitT += dt;
       if (this.blockHitT * B.hitSpeed >= this.inst.actions[B.clips.hit].getClip().duration) this.blockHitT = -1;
     }
-    this.vel.x *= 0.6; this.vel.z *= 0.6;
+    { const d = perFrame(0.6, dt); this.vel.x *= d; this.vel.z *= d; }
     this.faceLockTarget(dt, ctl);
     const held = !!ctl.input.dodgeHeld;
     if ((!held && this.blockT >= B.minHold) || this.blockT >= B.maxHold) this.endBlock(world, this.blockT >= B.maxHold);
@@ -722,7 +723,7 @@ export class Dreadnought extends ClipFighter {
     this.clipT = Math.min(U.end, this.clipT + dt * (U.speed ?? 1) * this.atkSpeed);
     // the rise from the kneel: the stick cuts it short
     if (U.moveFrom != null && this.clipT >= U.moveFrom && ctl && ctl.mag > 0.15) { this.setState('idle'); return 10; }
-    this.vel.x *= 0.7; this.vel.z *= 0.7; // planted
+    { const d = perFrame(0.7, dt); this.vel.x *= d; this.vel.z *= d; } // planted
     this.trackArmed(dt, U, this.clipT < U.trackUntil, false); // turns toward the target, then commits to its line
     if (!this.hitDone && this.clipT >= U.contact) { this.hitDone = true; this.cataclysmImpact(world); }
     if (this.clipT >= U.end) this.setState('idle');
@@ -862,7 +863,7 @@ export class Dreadnought extends ClipFighter {
   act(dt, ctl, world) {
     switch (this.state) {
       case 'charge':
-        this.vel.x *= 0.8; this.vel.z *= 0.8;
+        { const d = perFrame(0.8, dt); this.vel.x *= d; this.vel.z *= d; }
         if (ctl.mag > 0.15) this.turnTowards(ctl.wishYaw, this.cfg.turnRate * 0.6, dt); // aim the blow
         return 10;
       case 'uppercut': this.updateUppercut(dt, world); return 10;
@@ -1090,7 +1091,7 @@ export class Dreadnought extends ClipFighter {
   updateUppercut(dt, world) {
     const U = this.heavyCfg();
     this.clipT += dt * U.speed;
-    this.vel.x *= 0.7; this.vel.z *= 0.7;
+    { const d = perFrame(0.7, dt); this.vel.x *= d; this.vel.z *= d; }
     this.track(dt, U, this.clipT < U.impact);
     if (!this.hitDone && this.clipT >= U.impact) {
       this.hitDone = true;
@@ -1162,7 +1163,7 @@ export class Dreadnought extends ClipFighter {
   updateKick(dt, world) {
     const K = this.cfg.kick;
     this.clipT += dt * K.speed;
-    this.vel.x *= 0.7; this.vel.z *= 0.7;
+    { const d = perFrame(0.7, dt); this.vel.x *= d; this.vel.z *= d; }
     this.track(dt, K, this.clipT < K.impact);
     if (!this.hitDone && this.clipT >= K.impact) {
       this.hitDone = true;
@@ -1227,7 +1228,7 @@ export class Dreadnought extends ClipFighter {
         // hand closes right on it - a capped turn and slide (grabAssist), no teleport
         const left = (G.catchAt - this.clipT) / G.speed;
         this.grabSlid += assistReach(this, tgt, dt, A, { want: 0.1, timeLeft: left, speed: G.lungeSpeed, slid: this.grabSlid, faceOffset: G.reachYaw });
-      } else { this.vel.x *= 0.6; this.vel.z *= 0.6; }
+      } else { { const d = perFrame(0.6, dt); this.vel.x *= d; this.vel.z *= d; } }
       if (this.clipT >= G.catchAt) {
         // judged on the ground plane, palm to body: his hand closes at his own height, the body is lifted into it
         const palm = this.palmWorld(tmpH);
@@ -1238,7 +1239,7 @@ export class Dreadnought extends ClipFighter {
         if (ok && !(tgt.refuseGrab && tgt.refuseGrab(this, world))) { this.seize(tgt, world); this.grabPhase = 'hold'; } else this.grabPhase = 'miss';
       }
     } else {
-      this.vel.x *= 0.5; this.vel.z *= 0.5; // planted
+      { const d = perFrame(0.5, dt); this.vel.x *= d; this.vel.z *= d; } // planted
     }
     if (this.grabPhase === 'hold') {
       while (this.crushIdx < G.crush.length && this.clipT >= G.crush[this.crushIdx]) { this.crush(world); this.crushIdx++; }
@@ -1379,7 +1380,7 @@ export class Dreadnought extends ClipFighter {
 
   updateScream(dt, world) {
     const S = this.screamCfg();
-    this.vel.x *= 0.5; this.vel.z *= 0.5;
+    { const d = perFrame(0.5, dt); this.vel.x *= d; this.vel.z *= d; }
     this.invuln = Math.max(this.invuln, 0.05);
     this.clipT += dt * S.speed;
     if (!this.roared && this.clipT >= S.roarAt) {

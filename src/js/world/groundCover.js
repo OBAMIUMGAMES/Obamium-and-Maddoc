@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { sampleChannel } from './heightfield.js';
-import { coverPatch, gatherFerns, CARD_STRIDE, FERN_STRIDE } from './groundCoverData.js';
+import { coverPatch, gatherFerns, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from './groundCoverData.js';
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aA;           // per instance: its foot (x, y, z); a card's width or a fern's scale
@@ -270,14 +270,19 @@ export function createGroundCover(o) {
   const P = cfg.patch, reach = Math.max(cfg.grass.keep[cfg.grass.keep.length - 1][0], cfg.fern.reach[2]);
   const perSide = Math.ceil(P / cfg.grass.spacing) + 1, fernSide = Math.ceil(P / cfg.fern.spacing) + 1;
   const maxFerns = fernSide * fernSide, maxCards = perSide * perSide + maxFerns;
+  // (each patch's cards farthest-going first, so a far patch draws only the head of its list: trimPatches)
+  const sortKeys = new Float64Array(maxCards), sortTmp = new Float32Array(maxCards * CARD_STRIDE);
+  // (how far a tuft may stand outside its patch's square: its lattice point moved by up to half the jitter)
+  const slack = Math.max(cfg.grass.spacing * cfg.grass.jitter, cfg.fern.spacing * (cfg.fern.jitter ?? 1)) / 2 + 0.25;
   const patches = new Map(), pool = [];
-  const stats = { patches: 0, cards: 0, ferns: 0, fernMeshes: 0, fernTriangles: 0, buildMs: 0, quality: 1 };
+  const stats = { patches: 0, cards: 0, drawn: 0, ferns: 0, fernMeshes: 0, fernTriangles: 0, buildMs: 0, quality: 1 };
   const layout = { size: P, grass: cfg.grass, fern: cfg.fern, kinds, cards, ferns: listing.ferns, mask, ground: groundAt };
   const key = (ix, iz) => ix * 65536 + iz;
 
   function makePatch(ix, iz) {
     const buf = pool.pop() || { cards: new Float32Array(maxCards * CARD_STRIDE), ferns: new Float32Array(maxFerns * FERN_STRIDE) };
     const n = coverPatch(ix * P, iz * P, layout, buf);
+    if (n.cards > 1) sortCardsByGone(buf.cards, n.cards, sortKeys, sortTmp);
     const p = { ix, iz, buf, ferns: buf.ferns, fernCount: n.ferns, cards: n.cards, mesh: null };
     if (n.cards) {
       const geo = new THREE.InstancedBufferGeometry();
@@ -354,6 +359,25 @@ export function createGroundCover(o) {
     }
   }
 
+  /**
+   * Each patch draws only the cards still there at its nearest point from the camera (audit 04 B4): the rest are
+   * gone everywhere in it, and the vertex shader would only fold them away after doing their wind and their light.
+   */
+  function trimPatches() {
+    const q = Math.max(1e-3, quality * (cfg.scale ?? 1));
+    let drawn = 0;
+    for (const p of patches.values()) {
+      if (!p.mesh) continue;
+      const x0 = p.ix * P, z0 = p.iz * P;
+      const dx = Math.max(x0 - eye.x, 0, eye.x - x0 - P), dz = Math.max(z0 - eye.z, 0, eye.z - z0 - P);
+      const n = cardsReaching(p.buf.cards, p.cards, (Math.hypot(dx, dz) - slack) / q);
+      p.mesh.geometry.instanceCount = n;
+      p.mesh.visible = n > 0;
+      drawn += n;
+    }
+    stats.drawn = drawn;
+  }
+
   function fillFerns() {
     const q = quality * (cfg.scale ?? 1), far = cfg.fern.reach[Math.min(outerLevel, cfg.fern.reach.length - 1)] * q + cfg.fern.band;
     gatherFerns(patches.values(), eye.x, eye.z, eye.dx, eye.dz, { reach: far + cfg.fern.refresh, always: cfg.fern.always, cos: Math.cos((cfg.fern.wedge * Math.PI) / 180) }, gatherOut, gatherCount);
@@ -421,6 +445,7 @@ export function createGroundCover(o) {
       const moved = Math.hypot(eye.x - filled.x, eye.z - filled.z) > cfg.fern.refresh;
       const turned = eye.dx * filled.dx + eye.dz * filled.dz < Math.cos((cfg.fern.wedge * 0.4 * Math.PI) / 180);
       if (fernLevels.length && (filled.dirty || moved || turned)) fillFerns();
+      trimPatches();
     },
     /** Draw the cover or not (a cave's dark, a developer's comparison). */
     setVisible(v) { shown = !!v; group.visible = shown; },

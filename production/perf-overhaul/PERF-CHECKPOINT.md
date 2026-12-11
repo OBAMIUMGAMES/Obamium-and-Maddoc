@@ -49,7 +49,8 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 
 - three.js **0.170.0** on **WebGL 2**, bundled by esbuild into one classic script; no engine change.
 - Android host: one `MainActivity` with a fullscreen `WebView` (minSdk 24, targetSdk 33), loading
-  `file:///android_asset/www/index.html`. No JavaScript bridge, no thermal or refresh-rate code.
+  `file:///android_asset/www/index.html`. At the audit (0.29.1) it had no JavaScript bridge and no thermal or
+  refresh-rate code; phase 1 adds `window.BibHost` (see below).
 - Renderer: `antialias: true` (4x MSAA), pixel ratio `min(dpr, 1.5)`, PCF-soft shadows (16 taps), ACES tone mapping.
 - Loop: `requestAnimationFrame`, one variable step and one render per display refresh, no cap, dt clamped to 50 ms.
 
@@ -85,9 +86,9 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Checkpoint, audit, instrumentation, benchmark route, A/B isolation | audit done; instrumentation in progress |
-| 1 | Performance manager: 30/40/60 modes, vsync-aligned pacing, thermal bridge, adaptive ladder with hysteresis, pause and background throttling, gameplay timing independent of frame rate | next |
-| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | |
+| 0 | Checkpoint, audit, instrumentation, benchmark route, A/B isolation | done in code; device runs pending (owner) |
+| 1 | Performance manager: 30/40/60 modes, vsync-aligned pacing, thermal bridge, adaptive ladder with hysteresis, pause and background throttling, gameplay timing independent of frame rate | done in code (gameplay timing merged: identical at 60 FPS, same jumps, runs and timers at 30/40); device runs pending |
+| 2 | Vegetation, shadows, draw order, grass, culling, streaming spikes | in progress: leaf sun per vertex, card cut in the shadow pass, no wind in the shadow pass, empty meshes out of it, draw order (A/B 'order'), grass trim (each patch draws only the tufts its nearest point still shows), the ladder's `lod` rung (finest prop level nearer); streaming spikes (B6) open |
 | 3 | Terrain anti-tiling | |
 | 4 | Lava | |
 | 5 | Coast and shore waves | |
@@ -99,13 +100,80 @@ Five read-only audits, one per subsystem, are in `production/perf-overhaul/audit
 
 ## Modified files
 
-(Filled in as phases land.)
+Phase 0 and 1 (uncommitted until the next commit; then see `git log`):
+
+| File | What |
+|---|---|
+| `src/js/perf/pacer.js` (new) | `FramePacer`: vsync-aligned pacing (every k-th refresh), refresh estimate (10th percentile, quickselect, no allocation; not below 47 Hz), `paceRate`, `snapRate`, `selectK` |
+| `src/js/perf/qualityLadder.js` (new) | `QualityLadder`: 9 rungs in the owner's order, 2 s windows, 12 % late to step down, 12 s clean to step up, hold doubled on a relapse within 10 s (up to 120 s) |
+| `src/js/perf/frameStats.js` (new) | `FrameStats` (ring of frames: mean, p50/95/99, worst, stalls, late share, CPU), `boundBy`, `percentile` |
+| `src/js/perf/perfManager.js` (new) | modes, display rate request, thermal cap with 60 s release, battery floor, `levels()` |
+| `src/js/perf/device.js` (new) | `createDeviceBridge(window)`: the JavaScript side of `BibHost`, safe when absent |
+| `src/js/perf/gpuTimer.js` (new) | `EXT_disjoint_timer_query_webgl2` where present; renderer name |
+| `src/js/perf/benchmark.js` (new) | the route, the A/B views, the report |
+| `android/src/com/obamium/toaku/BibHost.java`, `ThermalWatch.java`, `HostUtil.java` (new); `MainActivity.java` | thermal status/headroom, battery temperature, refresh rates and request, device info, share, keep-screen-on, hardware layer; `pauseTimers`/`resumeTimers`, `__resumeGame`, `onDestroy` |
+| `src/js/main.js` | the paced frame loop, ladder levels applied (pixel ratio, shadow redraw every n frames, island quality), frozen menus drawn once, page hidden or app paused: audio suspended, MODE and BENCHMARK buttons, the benchmark host, shadow pass counted apart in `renderer.info` |
+| `src/js/perfOverlay.js` | the overlay rewritten: percentiles, stalls, late share, CPU, shadow pass, buffer size, mode/ladder/heat/GPU lines |
+| `src/js/world/matanui.js`, `groundCoverData.js` | the island's quality follows the ladder (`setPerf`, `followQuality`) instead of its own frame-time controller |
+| `src/js/audio.js` | `sleep(on)`: suspend and resume the audio context |
+| `src/js/config.js` | `CONFIG.perf` (modes, thermal, ladder, levels, benchmark route) |
+| `src/index.html`, `src/style.css` | MODE and BENCHMARK buttons, two-column pause menu, benchmark banner and results screen |
+| `tools/build-web.mjs` | `__BUILD__` (the version in the benchmark report) |
+| `tests/unit/perf/*.test.mjs` | pacer, ladder, manager, device bridge, benchmark |
+| `src/js/timestep.js` (new) | frame-rate independence: `frames`, `perFrame`, `perFrameLerp`, `rateLerp`, `gravityLag`, `slowClock`/`slowedTime` (hit-stop and slow motion in real 1/60 s ticks), `everyPeriod` |
+| `src/js/fighters.js`, `ragdoll.js`, `vsMode.js`, `input.js`, `clipFighter.js`, `toaku.js`, `dreadnought.js`, `tahu.js`, `bohrok.js`, `bohrokElements.js`, `weaponEvent.js`, `weapons.js`, `ultimate/ultimateSystem.js` | per-frame rules restated per 1/60 s of time (exact at a 1/60 step: the 60 Hz trace is byte-identical to before) |
+| `tests/unit/fighters/framerate.test.mjs`, `tests/unit/vs/ragdoll-framerate.test.mjs`, `tests/unit/ui/input-framerate.test.mjs`, `tests/unit/combat/framerate-timing.test.mjs` | jumps, slides, run-up, ragdoll, camera turn, hit-stop, KO slow motion, lock-on scan, shake at 30/40/60 |
+
+Phase 2 (so far):
+
+| File | What |
+|---|---|
+| `src/js/world/props.js` | `LEAF_SUN`: leaves and leaf cards read the sun's map once per vertex (receiveShadow off: no 16-tap soft filter per pixel); the depth material cuts cards by their own alpha (three dropped the map/alphaTest it was given: crowns cast solid quads) and has no wind; a mesh with no instance casting leaves the shadow pass |
+| `src/js/world/matanui.js` | `setDrawOrder`: grass and props before the terrain (`CONFIG.matanui.drawOrder`) |
+| `src/js/main.js` | screen kept on only while the game plays itself; benchmark A/B `order` |
+| `src/js/perf/benchmark.js` | a cheaper A/B view printed with its minus sign (regression test) |
+| `src/js/world/groundCoverData.js`, `groundCover.js` | `sortCardsByGone`, `cardsReaching`: a patch's tufts farthest-going first; each frame a patch draws only those still there at its nearest point (`trimPatches`; `stats.drawn`) |
+| `src/js/world/propsData.js`, `props.js` | `rule.fineScale` (the `lod` rung): the finest level hands over to the middle one sooner; other edges unchanged, rings not rebuilt; `props.setDetail` |
+| `src/js/world/matanui.js` | `setPerf` passes the `lod` rung to the props and the levels to the water (`water.setPerf`, phases 4-6) |
+| `tests/unit/world/props.test.mjs`, `ground-cover.test.mjs` | the detail rung moves only the finest edge; the tuft order and the count to draw |
+
+Pictures, same camera and hour, before and after the leaf sun per vertex (`abshots.cjs`, canvas read back): the
+meadow differs in 507 of 280,800 pixels, the Le-Wahi forest in 206 (mean brightness 95.51 / 95.49), the Charred
+Forest in 8 - the leaves look as they did.
 
 ## Benchmark results
 
-(Filled in as phases land; SwiftShader numbers are relative only.)
+No phone here: no device numbers are claimed. The owner's S24 table above is the "before". The "after" needs the new
+APK run on the phone: pause menu > BENCHMARK on the island (about 4 minutes), then SHARE; the report also stays in
+the page's storage (`bib.bench.last`).
+
+SwiftShader (headless Chromium, software GL) runs the island at about 1 FPS at 780x360, so its numbers only show
+that the route, the switches and the report work, and compare builds relatively.
+
+The whole route ran headless at 480x270 (all 15 stops placed, every A/B view, the report stored and shown). Exact
+counts from it (main pass; shadow pass apart) - these are not times and hold on any device:
+
+| Stop | Calls | Triangles | Shadow calls / triangles |
+|---|---|---|---|
+| Fau Swamp | 156-260 | 814k-1069k | 56 / 231k |
+| Charred Forest | 153-184 | 470k-575k | 26 / 134k |
+| Naho Falls pool | 145-225 | 321k-502k | 17 / 54k |
+| Le-Koro | 195-242 | 430k-505k | 23 / 48k |
+| Naho meadow | 185-205 | 367k-492k | 22-24 / 42k |
+
+Fau Swamp is the heaviest place on the island (the owner did not photograph it), at the 1.05M triangle ceiling.
+Per object (`attrib.cjs`, one frame): leaf cards 254k + 143k in the shadow pass, the far prop rings 263k, bark 126k
++ 63k shadow, ferns 108k. At the meadow: terrain 120k, scanned rocks 102k, rings 93k.
+
+Gameplay at 30/40/60 FPS in the built game (`fpscheck.cjs`, the harness stepping at 1/fps): Toaku's jump apex
+2.043 m at all three rates; air time the same to a frame; a second's run 5.74 / 5.76 / 5.79 m (Tahu 6.85 / 6.88 /
+6.91, Dreadnought 3.41 / 3.43 / 3.45). The combat check (every fighter's moves and ultimate at the beach): no
+problems.
 
 ## Exact next step
 
-Phase 0 instrumentation: extend the PERF overlay (shadow pass counted, CPU time per frame, GPU time where the timer
-query exists, renderer string, stalls) and write the in-game benchmark route with isolation switches; then Phase 1.
+1. Check `phase2/` pictures and counts (meadow, Fau Swamp, Le-Wahi forest: build `dist` against `dist-check5`, all
+   of phase 2): the grass trim must not change the picture; the triangle count must drop.
+2. Phase 3 (terrain anti-tiling) and phases 5-4-6 (coast, lava, falls; all in `water.js`/`spray.js`) by agents in
+   worktrees, merged back here; `water.setPerf(levels)` takes the `falls`, `effects` and `shader` rungs.
+3. Phase 2 remainder: streaming spikes (B6).

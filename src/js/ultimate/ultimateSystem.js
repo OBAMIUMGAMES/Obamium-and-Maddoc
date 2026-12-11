@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { CinematicTimeline } from './timeline.js';
 import { CameraDirector, EASE } from './cameraDirector.js';
 import { selectTargets, validTarget, damageScale } from './targeting.js';
+import { frames, perFrame, gravityLag, setFrameClock } from '../timestep.js';
 
 /**
  * @typedef {object} UltimateHost  what a game mode provides (vsMode.js, main.js; tests use fakes)
@@ -527,18 +528,24 @@ const HANDLERS = {
     const bodies = c.bodies(ev.who || 'targets').map((f) => {
       const dx = f.pos.x - o.x, dz = f.pos.z - o.z, d = Math.hypot(dx, dz) || 1;
       c.frozen.delete(f); c.animated.add(f); c.movers.set(f, 'launch');
-      return { f, vx: (dx / d) * (ev.speed ?? 10), vz: (dz / d) * (ev.speed ?? 10), vy: ev.lift ?? 8 };
+      return { f, vx: (dx / d) * (ev.speed ?? 10), vz: (dz / d) * (ev.speed ?? 10), vy: ev.lift ?? 8, down: false };
     });
     const g = ev.g ?? 26;
     return {
       update(k, dt, sdt) {
+        // per 60 Hz frame (src/js/timestep.js): x 0.6 a frame on the ground, the 60 Hz step's arc in the air; a body
+        // sliding on the ground moves as far as the m frames of its slowing slide would have carried it
+        const m = frames(sdt), kg = perFrame(0.6, sdt), slide = m === 1 ? 1 : (1 - kg) / (0.4 * m);
         for (const b of bodies) {
           const f = b.f;
           if (c.movers.get(f) !== 'launch') continue;
           b.vy -= g * sdt;
-          f.pos.x += b.vx * sdt; f.pos.z += b.vz * sdt; f.pos.y += b.vy * sdt;
+          const s = b.down ? slide : 1;
+          f.pos.x += b.vx * sdt * s; f.pos.z += b.vz * sdt * s; f.pos.y += b.vy * sdt;
+          if (m !== 1) f.pos.y += gravityLag(g, sdt);
           const gy = H.groundHeight ? H.groundHeight(f.pos.x, f.pos.z) : 0;
-          if (f.pos.y <= gy) { f.pos.y = gy; b.vx *= 0.6; b.vz *= 0.6; b.vy = 0; }
+          b.down = f.pos.y <= gy;
+          if (b.down) { f.pos.y = gy; b.vx *= kg; b.vz *= kg; b.vy = 0; }
           if (f.sync) f.sync();
         }
       },
@@ -960,7 +967,11 @@ export class UltimateSystem {
       // 2. the world clock: the attacker plays his move (his own update, no input); animated bodies pose only
       const sdt = dt * c.scale();
       c.wt += sdt;
-      if (!c.attacker.removed) H.updateCharacter(c.attacker, sdt * c.animSpeed);
+      // (the bodies' per-frame rules count real frames through the world clock's hit-stops and slow motion: timestep.js)
+      const adt = sdt * c.animSpeed;
+      setFrameClock(adt, dt);
+      if (!c.attacker.removed) H.updateCharacter(c.attacker, adt);
+      setFrameClock(sdt, dt);
       for (const f of c.animated) if (!f.removed && !c.frozen.has(f)) H.animateOnly(f, sdt);
       for (const f of c.live) if (!f.removed) H.updateCharacter(f, sdt);
       // 3. markers his clock crossed in this very frame fire now (frame-exact synchronisation)

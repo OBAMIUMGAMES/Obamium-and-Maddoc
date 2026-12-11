@@ -14,6 +14,7 @@ import { inArc, angleDiff, applyDamage, addMeter } from './combat.js';
 import { smooth } from './pose.js';
 import { sampleRoot, poseFromClip } from './clipUtils.js';
 import { Ragdoll } from './ragdoll.js';
+import { perFrame, rateLerp } from './timestep.js';
 
 /**
  * VS MODE states in which a fighter is out of its own (or its CPU's) control: held in a grip, thrown,
@@ -144,13 +145,13 @@ export class ClipFighter extends Fighter {
       case 'idle': friction = 0; this.steer(dt, ctl); this.faceLockTarget(dt, ctl); break; // velocity is steered directly
       case 'punch': this.updatePunch(dt, world); break;
       case 'hurt':
-        this.vel.x *= 0.85; this.vel.z *= 0.85;
+        { const d = perFrame(0.85, dt); this.vel.x *= d; this.vel.z *= d; }
         if (this.stateT > this.hurtDur) {
           this.setState('idle');
           if (this.breather > 0) { this.invuln = Math.max(this.invuln, this.breather); this.breather = 0; this.hurtChain = 0; } // the chain's end: a moment to act
         }
         break;
-      case 'dead': this.vel.x *= 0.9; this.vel.z *= 0.9; break;
+      case 'dead': { const d = perFrame(0.9, dt); this.vel.x *= d; this.vel.z *= d; } break;
       case 'cine': friction = this.updateCineClip(dt); break; // a selection cinematic's clip step
       case 'ultimate': friction = this.updateUltimateClip(dt); break; // a cinematic ultimate's own clip (src/js/ultimate/)
       default: friction = this.act(dt, ctl, world);
@@ -255,8 +256,9 @@ export class ClipFighter extends Fighter {
     if (ctl.mag > 0.15) this.turnTowards(ctl.wishYaw, cfg.turnRate, dt);
     const sp = ctl.mag > 0.15 ? cfg.moveSpeed * this.speedMul * ctl.mag * (this.onGround ? 1 : 0.85) : 0;
     const acc = this.onGround ? 11 : cfg.airControl || 11;
-    this.vel.x += (Math.sin(this.facing) * sp - this.vel.x) * Math.min(1, acc * dt);
-    this.vel.z += (Math.cos(this.facing) * sp - this.vel.z) * Math.min(1, acc * dt);
+    const k = rateLerp(acc, dt); // (min(1, acc * dt) a 60 Hz frame, at any frame rate: timestep.js)
+    this.vel.x += (Math.sin(this.facing) * sp - this.vel.x) * k;
+    this.vel.z += (Math.cos(this.facing) * sp - this.vel.z) * k;
   }
 
   /**
@@ -305,7 +307,7 @@ export class ClipFighter extends Fighter {
     const P = this.punchCfg();
     const h = P.hits[this.punchIdx];
     this.clipT += dt * P.speed * this.atkSpeed;
-    this.vel.x *= 0.7; this.vel.z *= 0.7;
+    { const d = perFrame(0.7, dt); this.vel.x *= d; this.vel.z *= d; }
     if (!this.hitDone && this.clipT >= h.impact) {
       this.hitDone = true;
       const heavy = this.punchIdx === P.hits.length - 1;
@@ -701,7 +703,7 @@ export class ClipFighter extends Fighter {
   }
 
   updateUltimateClip(dt) {
-    this.vel.x *= 0.8; this.vel.z *= 0.8;
+    { const d = perFrame(0.8, dt); this.vel.x *= d; this.vel.z *= d; }
     this.clipT = Math.min(this.ultEnd, this.clipT + dt * this.ultSpeed);
     if (this.clipT >= this.ultEnd) { this.setState('idle'); this.ultClip = null; }
     return 10;

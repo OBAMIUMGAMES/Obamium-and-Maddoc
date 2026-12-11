@@ -23,6 +23,7 @@ import { smooth } from './pose.js';
 import { turnBone } from './clipPose.js';
 import { ARM_BONES, handFrame } from './weapons.js';
 import { solveHandIK, saveArmPose, blendArmPose } from './armIk.js';
+import { perFrame } from './timestep.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -264,7 +265,7 @@ export class WeaponPickupScene {
       if (f.inst.actions.Walk && L) f.inst.actions.Walk.timeScale = Math.max(0.3, sp / L.walkClipSpeed);
       if (t >= C.step - 0.01 && this.delay < 1.0) this.delay += dt; // not there yet: the timeline waits (a little)
     } else {
-      f.vel.x *= 0.5; f.vel.z *= 0.5;
+      { const d = perFrame(0.5, dt); f.vel.x *= d; f.vel.z *= d; }
       if (t >= C.pull) { const k = smooth(C.pull, C.shoulder, t); this.weights = { [this.h.restChannel || 'SwordIdle']: k, Idle: 1 - k }; }
       else this.weights = { Idle: 1 };
     }

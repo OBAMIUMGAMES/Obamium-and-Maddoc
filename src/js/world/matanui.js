@@ -14,7 +14,7 @@ import { Ground, footAt, nearestStand, deckTop } from './ground.js';
 import { TerrainTiles } from './terrainTiles.js';
 import { createTerrainMaterial, layerTexture, layerMeans, placeholderLayers, materialTiles } from './terrainMaterial.js';
 import { createGroundCover } from './groundCover.js';
-import { adaptQuality } from './groundCoverData.js';
+import { followQuality } from './groundCoverData.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createWater } from './water.js';
 import { FLUID, regionAt } from './worldData.js';
@@ -118,9 +118,19 @@ export function buildMataNui(world, cfg, assets = {}) {
       group.add(cover.group);
     }
   }
+  // the draw order of the opaque world (perf overhaul phase 2, audit 04 B3; cfg.drawOrder): grass, then rocks, trees
+  // and plants, before the terrain, so that the ground's costly pixels under them fail the depth test instead of
+  // being shaded and then covered (three sorts a group's renderOrder first). 0 and 0: three's own order
+  const setDrawOrder = (on) => {
+    const o = on && cfg.drawOrder ? cfg.drawOrder : { cover: 0, props: 0 };
+    if (cover) cover.group.renderOrder = o.cover;
+    if (props) props.group.renderOrder = o.props;
+  };
+  setDrawOrder(true);
 
-  // the adaptive quality (cfg.quality): the real frame time, smoothed; what follows it are distances inside shaders
-  const quality = { q: 1, ms: 16.7 };
+  // the adaptive quality (cfg.quality): the performance manager's ladder sets what it should be (setPerf), the quality
+  // drifts there; what follows it are distances inside shaders. `want` stays 1 while a test steps the game.
+  const quality = { q: 1, want: 1 };
   const detail0 = material.userData.uniforms.uDetail.value.clone();
 
   // --- state that follows the viewer ---
@@ -196,6 +206,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap, atmosphere.lighting);
+    if (cfg.quality) followQuality(quality, quality.want, dt, cfg.quality);
     if (cover) cover.update(dt, focus, atmosphere.sunCompensation, snap, quality.q);
     if (cfg.quality) {
       // (the ground's textures keep their grain to a shorter distance at a lower quality: a fade's two ends, scaled)
@@ -235,11 +246,18 @@ export function buildMataNui(world, cfg, assets = {}) {
     get reflect() { return reflect; },
     activate(scene) { scene.fog = atmosphere.fog; scene.background = atmosphere.fog.color; group.visible = true; },
     /**
-     * The real time the last frame took (s), from the game's own loop: the adaptive quality follows it (cfg.quality).
-     * Not called while a test steps the game: the quality then stays full, and a picture does not depend on the machine.
+     * The performance manager's quality levels (perf/perfManager.js levels()), from the game's own loop when its ladder
+     * steps: the island's quality drifts to `q` (cfg.quality). Not called while a test steps the game: the quality then
+     * stays full, and a picture does not depend on the machine.
      */
-    frameTime(seconds) { if (cfg.quality) adaptQuality(quality, seconds, cfg.quality); },
-    /** The adaptive quality now: { q: 0..1, ms: the smoothed frame time } (the developer's overlay). */
+    setPerf(lv) {
+      quality.want = lv.q;
+      if (props) props.setDetail(lv.lod ?? 1);
+      if (water && water.setPerf) water.setPerf(lv);
+    },
+    /** The draw order of the opaque world (cfg.drawOrder) on, or three's own (the benchmark's A/B 'order'). */
+    setDrawOrder,
+    /** The adaptive quality now: { q: 0..1 drawn, want: the ladder's } (the developer's overlay). */
     quality,
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
     beforeRender(camera) { if (props && !under.deep) props.view(camera); if (cover && !under.deep) cover.view(camera); },

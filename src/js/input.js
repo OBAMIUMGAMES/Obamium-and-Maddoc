@@ -1,3 +1,5 @@
+import { refStep } from './timestep.js';
+
 /**
  * Touch controls (virtual joystick + action buttons + camera drag) with keyboard/mouse fallback.
  * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, ultimate, lock,
@@ -136,15 +138,22 @@ export function createInput(root, opts = {}) {
   window.addEventListener('mouseup', () => { dragging = false; });
   window.addEventListener('mousemove', (e) => { if (dragging) { state.camDX += e.clientX - lastMX; lastMX = e.clientX; } });
 
-  function poll() {
+  /**
+   * The input for this frame. `dt` (s, the frame's real time): the Q / R keys turn the camera 6 a 60 Hz frame, so as
+   * fast a second at 30, 40 or 60 FPS (no dt: 6 a call, as before).
+   */
+  function poll(dt) {
     if (stickId === null) {
       const x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
       const y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
       const l = (Math.hypot(x, y) || 1) / (explore && (keys.has('ControlLeft') || keys.has('ControlRight')) ? walkKey : 1);
       state.moveX = x / l; state.moveY = y / l;
     }
-    if (keys.has('KeyQ')) state.camDX -= 6;
-    if (keys.has('KeyR')) state.camDX += 6;
+    if (keys.has('KeyQ') || keys.has('KeyR')) {
+      const turn = 6 * (dt > 0 ? dt / refStep() : 1);
+      if (keys.has('KeyQ')) state.camDX -= turn;
+      if (keys.has('KeyR')) state.camDX += turn;
+    }
     return state;
   }
   function consume() { for (const k of EDGES) state[k] = false; state.camDX = 0; }

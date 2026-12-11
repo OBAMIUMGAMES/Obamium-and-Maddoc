@@ -27,6 +27,7 @@ import { BOHROK_CLIPS, ATTACK_KEYS, CAST_KEYS, WALK } from './bohrokAnims.js';
 import { Enemy, pose as blankPose } from './fighters.js';
 import { disposeInstance } from './characterModel.js';
 import { angleDiff } from './combat.js';
+import { perFrame } from './timestep.js';
 
 const tmpV = new THREE.Vector3(), tmpM = new THREE.Matrix4();
 const TAU = Math.PI * 2;
@@ -338,7 +339,7 @@ export class Bohrok extends Enemy {
       }
       case 'roll': {
         T.ball = 1; this.closed = 1; friction = 0;
-        if (!pl.alive) { this.vel.x *= 0.95; this.vel.z *= 0.95; break; }
+        if (!pl.alive) { { const d = perFrame(0.95, dt); this.vel.x *= d; this.vel.z *= d; } break; }
         // a ball steers by turning its rolling direction
         this.turnTowards(toYaw, cfg.rollTurnRate, dt);
         const fx = Math.sin(this.facing), fz = Math.cos(this.facing);

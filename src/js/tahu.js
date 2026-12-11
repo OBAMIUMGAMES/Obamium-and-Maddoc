@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { ClipFighter } from './clipFighter.js';
 import { sampleRoot } from './clipUtils.js';
 import { smooth } from './pose.js';
+import { perFrame } from './timestep.js';
 
 const tmpV = new THREE.Vector3();
 
@@ -71,7 +72,7 @@ export class SuperTahu extends ClipFighter {
   updateKick(dt, world) {
     const K = this.cfg.kick;
     this.clipT += dt * K.speed;
-    this.vel.x *= 0.7; this.vel.z *= 0.7;
+    { const d = perFrame(0.7, dt); this.vel.x *= d; this.vel.z *= d; }
     if (!this.hitDone && this.clipT >= K.impact) {
       this.hitDone = true;
       const hits = this.strike(world, K, true);
@@ -142,7 +143,7 @@ export class SuperTahu extends ClipFighter {
   updateSpecial(dt, world) {
     const S = this.cfg.special;
     this.clipT += dt * S.speed;
-    this.vel.x *= 0.8; this.vel.z *= 0.8;
+    { const d = perFrame(0.8, dt); this.vel.x *= d; this.vel.z *= d; }
     const glow = this.inst.handGlow;
     if (this.clipT >= S.chargeFrom && this.clipT < S.impact) {
       // fire gathers in the raised fist

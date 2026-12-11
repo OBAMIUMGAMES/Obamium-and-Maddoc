@@ -18,6 +18,8 @@ await build({
   bundle: true, minify: true, format: 'iife', target: ['chrome80'],
   outfile: `${OUT}/game.js`, legalComments: 'none',
   loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
+  // the build's version (package.json), for what the game reports of itself (the benchmark's header)
+  define: { __BUILD__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
 });
 cpSync('src/index.html', `${OUT}/index.html`);
 

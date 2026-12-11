@@ -377,6 +377,20 @@ test('a thing fades away only once it looks small, and a crowned tree is handed 
   }
 });
 
+test('the detail rung brings the finest level nearer and leaves every other edge where it was', () => {
+  // (the performance ladder's `lod` rung: CONFIG.perf.levels.lod -> props.setDetail -> rule.fineScale)
+  const a = new Float32Array(5), b = new Float32Array(5);
+  for (const kind of Object.values(KIND)) for (const span of SPANS[kind]) {
+    fadeEdges(span, kind, RULE, a);
+    fadeEdges(span, kind, { ...RULE, fineScale: 0.5 }, b);
+    for (let r = 1; r < 5; r++) assert.equal(b[r], a[r], `kind ${kind}, span ${span}: edge ${r} moved`);
+    if (a[1] > a[0]) {
+      assert.ok(b[0] < a[0] || a[0] <= RULE.unit, `kind ${kind}, span ${span}: the finest level still reaches ${b[0]} m (was ${a[0]})`);
+      assert.ok(b[0] >= a[0] * 0.5 - RULE.unit && b[0] > 0, `kind ${kind}, span ${span}: the finest level is ${b[0]} m`);
+    } else assert.equal(b[0], a[0], `kind ${kind}, span ${span}: with no middle level the finest one keeps its reach`);
+  }
+});
+
 test('the representations follow one another outward, each edge kept to the unit on both sides of it', () => {
   const e = new Float32Array(5);
   for (const kind of Object.values(KIND)) for (const span of SPANS[kind]) {

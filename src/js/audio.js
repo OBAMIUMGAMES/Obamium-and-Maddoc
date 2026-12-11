@@ -280,6 +280,11 @@ export function createAudio() {
   return {
     unlock,
     toggleMute() { muted = !muted; return muted; },
+    /**
+     * Let the audio output sleep (the page hidden, the app in the background) or wake it: a running AudioContext keeps
+     * the output stream and its thread alive (perf overhaul, audit 02 defect 11). Waking needs no gesture once unlocked.
+     */
+    sleep(on) { if (!ctx) return; try { if (on) ctx.suspend(); else if (ctx.state === 'suspended') ctx.resume(); } catch (_) { /* closed */ } },
     /** The ordinary sounds' level (a cinematic lowers them; 1 = normal), ramped over `time` s. */
     duck(level = 1, time = 0.25) {
       duckLevel = level;

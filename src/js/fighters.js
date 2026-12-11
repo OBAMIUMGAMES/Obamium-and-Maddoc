@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { buildToaku, buildTonua } from './models.js';
 import { inArc, angleDiff, applyDamage, addMeter } from './combat.js';
 import { ToakuAnimator } from './toakuAnimator.js';
+import { frames, perFrame, gravityLag, rateLerp } from './timestep.js';
 
 const JOINTS = ['hips', 'spine', 'head', 'shL', 'shR', 'elL', 'elR', 'hipL', 'hipR', 'knL', 'knR'];
 /** Enemy states whose body pitch (root.rotation.x) is driven by the state itself. */
@@ -81,6 +82,8 @@ export class Fighter {
     this.dots = null; this.dotAcc = 0;
     /** Ground rules lifted for this body's moves (map.resolve's `rules`; the open world's traversal sets them). */
     this.moveRules = null;
+    /** His ground speed after the last physics step's friction (physics' free-slide check; NaN: none yet). */
+    this.slideVx = NaN; this.slideVz = NaN;
   }
   setState(s) { this.state = s; this.stateT = 0; }
 
@@ -132,11 +135,24 @@ export class Fighter {
     // map with one level per spot ignores it)
     const ground0 = map.groundHeight(px, pz, y0);
     this.vel.y -= g * dt;
-    const mm = this.slowT > 0 ? this.slowMul : 1; // slowed (ice, stagger): covers less ground
+    let mm = this.slowT > 0 ? this.slowMul : 1; // slowed (ice, stagger): covers less ground
+    // Friction is per 60 Hz frame (x (1 - friction*h) each frame, h: the game time a frame covers): over a step of m
+    // such frames, k = that^m - the old factor exactly at 60 FPS (src/js/timestep.js).
+    const m = frames(dt);
+    let k;
+    if (m === 1) k = Math.max(0, 1 - friction * dt);
+    else {
+      const k1 = Math.max(0, 1 - friction * (dt / m));
+      k = Math.pow(k1, m);
+      // A free slide (on the ground, his speed untouched since the last step's friction): at 60 Hz the m frames
+      // would have moved him v*h*(1 + k1 + ... + k1^(m-1)), not v*m*h - cover that, so he slides as far.
+      if (k < 1 && this.onGround && this.vel.y <= 0 && this.vel.x === this.slideVx && this.vel.z === this.slideVz) mm *= (1 - k) / ((1 - k1) * m);
+    }
     // (`moveRules`: the open world's traversal lifts some of the ground's rules for him - src/js/traversal/)
     const [nx, nz] = map.resolve(px, pz, px + this.vel.x * dt * mm, pz + this.vel.z * dt * mm, this.radius, this.pos.y, ground0, this.moveRules);
     this.pos.x = nx; this.pos.z = nz;
     this.pos.y += this.vel.y * dt;
+    if (m !== 1) this.pos.y += gravityLag(g, dt); // the 60 Hz step's parabola at any step (0 at 60 FPS)
     const gy = map.groundHeight(nx, nz, Math.max(y0, this.pos.y)); // (from where he was: a fast fall does not pass a deck)
     this.groundY = gy;
     const wasAir = !this.onGround;
@@ -147,10 +163,8 @@ export class Fighter {
       if (this.vel.y < 0) this.vel.y = 0;
       this.onGround = true;
     } else this.onGround = false;
-    if (this.onGround) {
-      const k = Math.max(0, 1 - friction * dt);
-      this.vel.x *= k; this.vel.z *= k;
-    }
+    if (this.onGround) { this.vel.x *= k; this.vel.z *= k; }
+    this.slideVx = this.vel.x; this.slideVz = this.vel.z; // (the free-slide check above, next step)
     return wasAir && this.onGround;
   }
   sync() {
@@ -241,13 +255,14 @@ export class ToakuClassic extends Fighter {
         const tvx = Math.sin(this.facing) * speed * on;
         const tvz = Math.cos(this.facing) * speed * on;
         const acc = this.onGround ? 12 : 4;
-        this.vel.x += (tvx - this.vel.x) * Math.min(1, acc * dt);
-        this.vel.z += (tvz - this.vel.z) * Math.min(1, acc * dt);
+        const k = rateLerp(acc, dt); // (min(1, acc * dt) a 60 Hz frame, at any frame rate)
+        this.vel.x += (tvx - this.vel.x) * k;
+        this.vel.z += (tvz - this.vel.z) * k;
         break;
       }
       case 'jumpSquat':
         // heavy take-off: plant, load the legs, then launch
-        this.vel.x *= 0.82; this.vel.z *= 0.82;
+        { const d = perFrame(0.82, dt); this.vel.x *= d; this.vel.z *= d; } // (x 0.82 per 60 Hz frame)
         if (mag > 0.15) this.turnTowards(wishYaw, cfg.turnRate, dt);
         if (this.stateT >= cfg.jumpSquat) {
           this.vel.y = cfg.jumpVelocity;
@@ -267,7 +282,7 @@ export class ToakuClassic extends Fighter {
         if (this.stateT > cfg.hurtTime) this.setState('idle');
         break;
       case 'dead':
-        this.vel.x *= 0.9; this.vel.z *= 0.9;
+        { const d = perFrame(0.9, dt); this.vel.x *= d; this.vel.z *= d; }
         break;
     }
 
@@ -381,7 +396,7 @@ export class ToakuClassic extends Fighter {
     if (t >= a0 * 0.6 && t < a1) {
       const lunge = st.name === 'hammer' ? 7 : 5;
       this.vel.x = fwdX * lunge; this.vel.z = fwdZ * lunge;
-    } else if (this.onGround) { this.vel.x *= 0.6; this.vel.z *= 0.6; }
+    } else if (this.onGround) { const d = perFrame(0.6, dt); this.vel.x *= d; this.vel.z *= d; }
 
     if (!this.hitDone && t >= a0) {
       this.hitDone = true;
@@ -438,7 +453,7 @@ export class ToakuClassic extends Fighter {
       if (this.stateT >= cfg.hang) { this.slamPhase = 'dive'; world.audio.whoosh(); }
     } else if (this.slamPhase === 'dive') {
       this.vel.y = cfg.diveSpeed;
-      this.vel.x *= 0.9; this.vel.z *= 0.9;
+      { const d = perFrame(0.9, dt); this.vel.x *= d; this.vel.z *= d; }
     } else if (this.stateT - this.slamLandT > cfg.recover) {
       this.setState('idle');
     }
@@ -535,7 +550,7 @@ export class ToakuClassic extends Fighter {
         world.shake(0.9); world.hitStop(0.16); world.audio.slam();
         if (hits) { this.combo += hits; this.comboTimer = 2.2; world.onCombo(this.combo); }
       }
-      this.vel.x *= 0.8; this.vel.z *= 0.8;
+      { const d = perFrame(0.8, dt); this.vel.x *= d; this.vel.z *= d; }
       if (t > windup + S.duration + 0.45) { this.setState('idle'); this.invuln = 0.3; }
     }
   }

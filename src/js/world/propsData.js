@@ -367,7 +367,10 @@ export function fadeShare(d, ein, eout, band) {
 export function fadeEdges(span, kind, rule, out = new Float32Array(5), reach = rule.reach, midReach = Infinity) {
   const s = quantSpan(span), u = rule.unit, q = (v) => Math.round(v / u) * u;
   const D = (rule.kinds && rule.kinds[kind]) || rule;
-  const F = reachOf(s, D.fine), N = Math.max(F, reachOf(s, D.near));
+  const F0 = reachOf(s, D.fine), N = Math.max(F0, reachOf(s, D.near));
+  // (the performance ladder's detail rung, `rule.fineScale` < 1: the finest level hands over to the middle one sooner;
+  // only where there is a middle level, and every other edge stays where it is - the rings are not rebuilt)
+  const F = N > F0 && rule.fineScale < 1 ? Math.max(u, F0 * rule.fineScale) : F0;
   // (a rock takes up its coarsest level as soon as that still looks whole: `midReach` m per m of span, farFaces)
   const mid = Math.max(N, kind === KIND.ROCK ? Math.min(rule.mid, s * midReach) : rule.mid);
   const far = Math.max(mid, rule.far[0]), horizon = Math.max(far, rule.far[1]);

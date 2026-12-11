@@ -3,7 +3,7 @@
 // tuft by tuft, nothing grows where the ground does not let it, and the adaptive quality drifts instead of switching.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverHash, keptAt, goneAt, pickWeighted, coverPatch, gatherFerns, adaptQuality, CARD_STRIDE, FERN_STRIDE } from '../../../src/js/world/groundCoverData.js';
+import { coverHash, keptAt, goneAt, pickWeighted, coverPatch, gatherFerns, adaptQuality, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from '../../../src/js/world/groundCoverData.js';
 import { CONFIG } from '../../../src/js/config.js';
 
 const COVER = CONFIG.matanui.cover, KEEP = COVER.grass.keep;
@@ -198,4 +198,27 @@ test('the config names what grows on each ground: no grass on sand below the tid
   for (const dry of ['sand_dune', 'sandstone', 'desert_gravel', 'sand_beach', 'sand_coast', 'scoria', 'basalt_scree', 'scree', 'snow_rock']) assert.ok(!COVER.fern.on[dry], `no ferns on ${dry}`);
   assert.equal(COVER.grass.on.grass, 1);
   assert.ok(COVER.fern.on.jungle_floor === 1 && COVER.fern.on.moss === 1);
+});
+
+test('a patch keeps its tufts farthest-going first, so the ones gone at a distance are a tail the draw leaves off', () => {
+  // (audit 04 B4: a patch draws only the tufts whose gone distance reaches its nearest point, not every tuft)
+  const { cards, b } = lay(3, -2, layout(0.8, 0.4));
+  assert.ok(cards > 50, 'a patch with tufts in it');
+  const before = [];
+  for (let i = 0; i < cards; i++) before.push(Array.from(b.cards.subarray(i * CARD_STRIDE, (i + 1) * CARD_STRIDE)).join(','));
+  const keys = new Float64Array(cards), tmp = new Float32Array(cards * CARD_STRIDE);
+  sortCardsByGone(b.cards, cards, keys, tmp);
+  const after = [];
+  for (let i = 0; i < cards; i++) after.push(Array.from(b.cards.subarray(i * CARD_STRIDE, (i + 1) * CARD_STRIDE)).join(','));
+  assert.deepEqual([...after].sort(), [...before].sort(), 'the same tufts, each whole');
+  for (let i = 1; i < cards; i++) assert.ok(b.cards[i * CARD_STRIDE + 13] <= b.cards[(i - 1) * CARD_STRIDE + 13], `tuft ${i} goes farther than the one before it`);
+  // the count to draw from a distance: every tuft that is still there at it, none that is not
+  for (const d of [0, 5, 12, 30, 60, 90, 200]) {
+    const n = cardsReaching(b.cards, cards, d);
+    let want = 0;
+    for (let i = 0; i < cards; i++) if (b.cards[i * CARD_STRIDE + 13] > d) want++;
+    assert.equal(n, want, `at ${d} m`);
+  }
+  assert.equal(cardsReaching(b.cards, cards, -1), cards);
+  assert.equal(cardsReaching(b.cards, 0, 0), 0);
 });

@@ -17,6 +17,16 @@ import { VersusCamera, SpectatorCamera } from './vsCamera.js';
 import { CineCamera, orbitShot } from './cineCam.js';
 import { createVsUltimateHost } from './ultimate/vsHost.js';
 import { arenaBounds } from './ultimate/hostKit.js';
+import { slowedTime, slowClock, setFrameClock } from './timestep.js';
+
+/**
+ * The camera shake after a frame of `dt` real seconds: it fades by `rate` (CONFIG.vs.shakeFade) a second, so a shake
+ * lasts the same real time at 30, 40 or 60 FPS.
+ * @param {number} shake the shake now (0..1.2)
+ * @param {number} dt the frame's real time (s)
+ * @param {number} rate shake lost a second
+ */
+export function fadeShake(shake, dt, rate) { return Math.max(0, shake - dt * rate); }
 
 /** States in which a fighter is floored or flying: no victory pose from these. */
 const VS_FLOORED = new Set(['launched', 'thrown', 'ragdoll', 'rollover', 'down', 'getup', 'grabbed', 'pinned']);
@@ -50,7 +60,8 @@ export function createVsMode(d) {
   const tmp = new THREE.Vector3();
 
   // ------------------------------------------------------------------ shared VS world services
-  const fxState = { shake: 0, hitStop: 0, slow: 0 };
+  // (clock: the 60 Hz tick the hit-stop and the knockout's slow motion run in - src/js/timestep.js slowedTime)
+  const fxState = { shake: 0, hitStop: 0, slow: 0, clock: slowClock() };
   const env = {
     cfg,
     get fx() { return d.fx; },
@@ -240,7 +251,7 @@ export function createVsMode(d) {
     };
     m.spectator.setMode(camModeOf());
     if (d.ultimates) { d.ultimates.setHost(ultHost); if (d.warmUltimates) d.warmUltimates(fighters); else for (const f of fighters) d.ultimates.prepare(f); }
-    fxState.shake = 0; fxState.hitStop = 0; fxState.slow = 0;
+    fxState.shake = 0; fxState.hitStop = 0; fxState.slow = 0; fxState.clock = slowClock();
     d.fx.clear(); d.fire.clear();
     setupHud();
     flow.intro();
@@ -683,16 +694,17 @@ export function createVsMode(d) {
   function stepIntro(dt) {
     for (let i = 0; i < 2; i++) m.fighters[i].update(dt, idle, 0, m.worlds[i]);
     const pose = m.intro.update(dt);
-    applyPose(pose.pos, pose.look);
+    applyPose(pose.pos, pose.look, dt);
     d.maps.glatorian.update(dt, m.fighters[0].pos);
     d.fx.update(dt); d.fire.update(dt);
     if (m.intro.done) beginFight();
   }
 
   function stepFight(dt, inp) {
-    let sdt = dt;
-    if (fxState.hitStop > 0) { fxState.hitStop -= dt; sdt *= 0.05; }
-    if (fxState.slow > 0) { fxState.slow -= dt; sdt *= 0.35; }
+    // the hit-stop and the knockout's slow motion slow the fight for the same real time at any frame rate (whole
+    // 60 Hz ticks: the old per-frame rule exactly at 60 FPS); the bodies' per-frame rules count real frames
+    const sdt = slowedTime(fxState.clock, fxState, dt, 'hitStop', cfg.feel.hitStopScale, 'slow', V.koSlowScale);
+    setFrameClock(sdt, dt);
     m.t += flow.fighting ? sdt : 0;
     const fighting = flow.fighting;
     if (fighting) m.fightT += dt;
@@ -747,7 +759,7 @@ export function createVsMode(d) {
       const until = m.victoryAt >= 0 ? m.victoryAt + m.victoryLen + V.victoryHold : Infinity;
       if (m.koT >= V.resultDelay && m.koT >= Math.min(until, V.resultDelay + V.victoryWait + 4)) showResults();
     }
-    applyPose(pose.pos, pose.look);
+    applyPose(pose.pos, pose.look, dt);
     if (m.camBlend && !m.camBlend.apply(d.camera, pose.look, dt)) m.camBlend = null; // back from a cinematic ultimate
     d.maps.glatorian.update(sdt, a.pos);
     d.fx.update(sdt);
@@ -755,12 +767,12 @@ export function createVsMode(d) {
     updateHud(dt);
   }
 
-  /** Camera pose + shake. */
-  function applyPose(pos, lk) {
+  /** Camera pose + shake (fading over `dt` s of real time). */
+  function applyPose(pos, lk, dt) {
     const cam = d.camera;
     cam.position.copy(pos);
     cam.lookAt(lk);
-    fxState.shake = Math.max(0, fxState.shake - 1 / 60 * 2.5);
+    fxState.shake = fadeShake(fxState.shake, dt, V.shakeFade);
     if (fxState.shake > 0) {
       const s = fxState.shake * fxState.shake * 0.6;
       cam.position.x += (Math.random() - 0.5) * s;

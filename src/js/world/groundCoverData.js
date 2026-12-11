@@ -160,6 +160,38 @@ export function coverPatch(px, pz, o, out) {
 }
 
 /**
+ * Order a patch's cards farthest-going first (by `gone`, the card's aD.y), so that those already gone at a distance
+ * are a tail of the list and a draw from there can leave them off (`cardsReaching`). Pure; no allocation: `keys` holds
+ * at least `n` numbers and `tmp` at least `n * CARD_STRIDE` floats. Equal distances keep the order they were laid in.
+ * @param {Float32Array} cards CARD_STRIDE floats a card @param {number} n how many
+ * @param {Float64Array} keys scratch @param {Float32Array} tmp scratch
+ */
+const F32 = new Float32Array(1), U32 = new Uint32Array(F32.buffer);
+export function sortCardsByGone(cards, n, keys, tmp) {
+  // one key a card: the distance, farthest first (exactly: a float32 >= 0 orders as its bits), then its place in the list
+  for (let i = 0; i < n; i++) { F32[0] = Math.max(0, cards[i * CARD_STRIDE + 13]); keys[i] = (0xffffffff - U32[0]) * 65536 + i; }
+  const k = keys.subarray(0, n);
+  k.sort();
+  tmp.set(cards.subarray(0, n * CARD_STRIDE));
+  for (let j = 0; j < n; j++) {
+    const i = k[j] % 65536;
+    cards.set(tmp.subarray(i * CARD_STRIDE, (i + 1) * CARD_STRIDE), j * CARD_STRIDE);
+  }
+}
+
+/**
+ * How many of a patch's cards, ordered by `sortCardsByGone`, are still there `d` m from the camera (their gone
+ * distance is past it): the instance count to draw. Pure.
+ * @param {Float32Array} cards @param {number} n @param {number} d metres (the patch's nearest point; already divided
+ *   by the quality's share of the distances)
+ */
+export function cardsReaching(cards, n, d) {
+  let lo = 0, hi = n;                                   // (the first card whose gone distance is not past d)
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cards[m * CARD_STRIDE + 13] > d) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+/**
  * The ferns to draw as meshes round a camera: from the patches' own lists, those within `reach` m, and - past `always`
  * m - only those the camera can face (a wedge `halfAngle` radians to either side of its heading). Written as [x, y, z,
  * scale, cos, sin, 0, 0] per fern into one array per model.
@@ -197,6 +229,23 @@ export function gatherFerns(patches, ex, ez, dx, dz, see, out, counts) {
  * @param {number} dt the frame's time, s
  * @param {{window:number, slow:number, fast:number, down:number, up:number, min:number}} cfg
  */
+/**
+ * The island's quality following the performance manager's ladder (perf/perfManager.js levels().q; the performance
+ * overhaul): the ladder steps in rungs, the quality drifts to its rung at `down` a second going down and `up` a second
+ * going up, so a distance inside a shader (the cover's reach, the ground's grain) never jumps. Pure.
+ * @param {{q:number}} state the quality now (min..1)
+ * @param {number} want the quality the ladder asks for (min..1)
+ * @param {number} dt s since the last call
+ * @param {{down:number, up:number, min:number}} cfg
+ */
+export function followQuality(state, want, dt, cfg) {
+  if (!(dt > 0)) return state;
+  const w = Math.min(1, Math.max(cfg.min, want));
+  if (state.q > w) state.q = Math.max(w, state.q - cfg.down * dt);
+  else if (state.q < w) state.q = Math.min(w, state.q + cfg.up * dt);
+  return state;
+}
+
 export function adaptQuality(state, dt, cfg) {
   if (!(dt > 0)) return state;
   const ms = Math.min(dt * 1000, 250);                       // (a hitch of seconds - a load - is not a frame rate)

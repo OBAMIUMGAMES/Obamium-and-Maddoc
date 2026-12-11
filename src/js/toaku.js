@@ -24,6 +24,7 @@ import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, bodyGap, offAngle, clearLine } from './grabAssist.js';
 import { EnergyArms } from './energyArms.js';
 import { scheduleHits, rampIntegral } from './ultimate/ultimateSystem.js';
+import { perFrame } from './timestep.js';
 
 /**
  * The dash's run-up, 0..1 of the way over 0..1 of its time: an explosive launch (most of its top speed within the
@@ -538,7 +539,7 @@ export class Toaku extends ClipFighter {
   // ---------------------------------------------------------------- jump / thrusters / slam
   updateJumpSquat(dt, ctl, world) {
     const cfg = this.cfg;
-    this.vel.x *= 0.82; this.vel.z *= 0.82;
+    { const d = perFrame(0.82, dt); this.vel.x *= d; this.vel.z *= d; }
     if (ctl.mag > 0.15) this.turnTowards(ctl.wishYaw, cfg.turnRate, dt);
     if (this.stateT < cfg.jumpSquat) return;
     this.vel.y = cfg.jumpVelocity;
@@ -598,7 +599,7 @@ export class Toaku extends ClipFighter {
       if (this.stateT >= S.hang) { this.slamPhase = 'dive'; this.slamAlt0 = Math.max(0.5, this.altitude()); world.audio.whoosh(); }
     } else if (this.slamPhase === 'dive') {
       this.vel.y = S.diveSpeed;
-      this.vel.x *= 0.9; this.vel.z *= 0.9;
+      { const d = perFrame(0.9, dt); this.vel.x *= d; this.vel.z *= d; }
       const k = Math.min(1, Math.max(0, 1 - this.altitude() / this.slamAlt0));
       this.clipT = Math.min(L.contact - 1e-3, L.hangTo + (L.contact - L.hangTo) * k);
     } else {
@@ -716,7 +717,7 @@ export class Toaku extends ClipFighter {
         const left = (G.catchAt - this.clipT) / (G.speed * this.atkSpeed);
         this.grabSlid += assistReach(this, tgt, dt, A, { want: 0.3, timeLeft: left, speed: G.lungeSpeed, slid: this.grabSlid });
       } else {
-        this.vel.x *= 0.6; this.vel.z *= 0.6;
+        { const d = perFrame(0.6, dt); this.vel.x *= d; this.vel.z *= d; }
       }
       if (this.clipT >= G.catchAt) {
         // the hands close: within catchGap (+ the magnetism's tolerance), in front, in sight
@@ -725,7 +726,7 @@ export class Toaku extends ClipFighter {
         if (ok && !(tgt.refuseGrab && tgt.refuseGrab(this, world))) { this.seize(tgt, world); this.grabPhase = 'hold'; } else this.grabPhase = 'miss';
       }
     } else {
-      this.vel.x *= 0.5; this.vel.z *= 0.5; // planted for the spin
+      { const d = perFrame(0.5, dt); this.vel.x *= d; this.vel.z *= d; } // planted for the spin
     }
     if (this.grabPhase === 'hold') {
       if (ctl.mag > 0.15) this.turnTowards(ctl.wishYaw, this.cfg.turnRate * 0.35, dt); // aim the throw
@@ -879,7 +880,7 @@ export class Toaku extends ClipFighter {
         world.shake(0.9); world.hitStop(0.16); world.audio.slam();
         if (hits) { this.combo += hits; this.comboTimer = 2.2; world.onCombo(this.combo); }
       }
-      this.vel.x *= 0.8; this.vel.z *= 0.8;
+      { const d = perFrame(0.8, dt); this.vel.x *= d; this.vel.z *= d; }
       if (t > M.windup + S.duration + 0.45) { this.setState('idle'); this.invuln = 0.3; }
     }
   }

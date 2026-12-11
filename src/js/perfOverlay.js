@@ -1,3 +1,5 @@
+import { FrameStats } from './perf/frameStats.js';
+
 /**
  * DEVELOPER PERFORMANCE OVERLAY (optional; off by default): frames a second, the frame's time, triangles and draw
  * calls, in a corner of the screen, so that performance can be read on the device itself.
@@ -6,8 +8,15 @@
  * nothing: no element exists and nothing is measured.
  *
  * The frame's time is the real time between two frames as the browser gives them (not the game's clamped step):
- * what a player sees. The mean is over the last half second; "worst" is the longest frame in the last 3 s.
- * Triangles and draw calls are the renderer's own counters for the frame's main pass (shadow pass included).
+ * what a player sees. The frames kept (`frames`, the newest) give the mean, the percentiles and the worst; the text is
+ * written again every half second of frames.
+ * Triangles and draw calls are the renderer's own counters: the main pass, and the sun's shadow pass apart (the
+ * renderer's info is reset by hand before each frame, so the shadow pass, which three draws before its own reset, is
+ * counted: perf overhaul, audit 02 defect 8).
+ *
+ * The performance overhaul's lines: percentiles, stalls, the share of late frames (a missed refresh at the paced
+ * rate), the main thread's time per frame, the GPU's where the browser can time it, where the time seems to go, the
+ * mode and its paced rate, the quality ladder, and the phone's temperature (perf/perfManager.js).
  */
 
 /** The arithmetic, apart from the screen (tested): feed it frame times; it gives a reading every `window` ms. */
@@ -46,11 +55,13 @@ const KEY = 'bib.perf';
 
 /**
  * @param {{doc?:Document, store?:Storage|null, renderer?:{info:object, getPixelRatio?:Function, domElement?:HTMLCanvasElement},
- *   note?:() => string}} o `note`: a few more words for the overlay's second line (the island's adaptive quality)
+ *   lines?:() => string[], frames?:number, stallMs?:number}} o `lines`: more lines for the overlay (the performance
+ *   manager's, the island's quality)
  */
-export function createPerfOverlay({ doc = document, store = null, renderer = null, note = null } = {}) {
-  let on = false, el = null, last = 0;
-  const meter = new PerfMeter();
+export function createPerfOverlay({ doc = document, store = null, renderer = null, lines = null, frames = 300, stallMs = 50 } = {}) {
+  let on = false, el = null, nextText = 0, t = 0;
+  const stats = new FrameStats(frames, stallMs);
+  const main = { calls: 0, triangles: 0 }, shadow = { calls: 0, triangles: 0 };
   const show = () => {
     if (el) return;
     el = doc.createElement('div');
@@ -60,26 +71,42 @@ export function createPerfOverlay({ doc = document, store = null, renderer = nul
   };
   const api = {
     get on() { return on; },
+    /** The frames kept (the benchmark reads its own). */
+    stats,
     /** Turn it on or off (remembered). Returns whether it is on. */
     set(v) {
       on = !!v;
       try { if (store) store.setItem(KEY, on ? '1' : '0'); } catch (_) { /* storage unavailable */ }
-      if (on) { show(); last = 0; } else if (el) { el.remove(); el = null; }
+      if (on) { show(); stats.clear(); nextText = 0; } else if (el) { el.remove(); el = null; }
       return on;
     },
     toggle() { return api.set(!on); },
-    /** After the frame's main pass was drawn. */
-    drew() { if (on && renderer) meter.drew(renderer.info.render.triangles, renderer.info.render.calls); },
-    /** Once a frame, with the browser's own time stamp (ms). */
-    tick(now) {
+    /**
+     * What the frame drew: its main pass and its shadow pass ({calls, triangles}). A frame that did not redraw the
+     * shadow map (the ladder's shadow rung: every n-th frame) leaves the last shadow pass shown.
+     */
+    drew(m, s) {
       if (!on) return;
-      const ms = last ? now - last : 0;
-      last = now;
-      meter.note(ms);
-      const r = meter.frame(ms);
-      if (!r || !el) return;
-      const c = renderer && renderer.domElement;
-      el.textContent = `${r.fps.toFixed(0)} FPS  ${r.ms.toFixed(1)} ms  worst ${r.worst.toFixed(0)} ms\n${(r.triangles / 1000).toFixed(0)}k tris  ${r.calls} calls` + (c ? `  ${c.width}x${c.height}` : '') + (note ? note() || '' : '');
+      main.calls = m.calls; main.triangles = m.triangles;
+      if (s.calls) { shadow.calls = s.calls; shadow.triangles = s.triangles; }
+    },
+    /**
+     * A frame was drawn: `ms` since the last one drawn, `cpu` ms of main-thread work on it, `late` whether it missed
+     * its paced refresh.
+     */
+    frame(ms, cpu, late) {
+      if (!on) return;
+      stats.add(ms, cpu, late);
+      t += ms;
+      if (t < nextText || !el) return;
+      nextText = t + 500;
+      const r = stats.summary(), c = renderer && renderer.domElement;
+      const pr = renderer && renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
+      const k = (v) => `${(v / 1000).toFixed(0)}k`;
+      el.textContent = `${r.fps.toFixed(0)} FPS  ${r.mean.toFixed(1)} ms  p95 ${r.p95.toFixed(0)}  p99 ${r.p99.toFixed(0)}  worst ${r.worst.toFixed(0)}  stalls ${r.stalls}  late ${(r.late * 100).toFixed(0)}%\n`
+        + `CPU ${r.cpu.toFixed(1)} ms (p95 ${r.cpu95.toFixed(1)})\n`
+        + `${k(main.triangles)} tris ${main.calls} calls  shadow ${k(shadow.triangles)} / ${shadow.calls}` + (c ? `  ${c.width}x${c.height} @${pr.toFixed(2)}` : '')
+        + (lines ? lines(r).filter(Boolean).map((l) => `\n${l}`).join('') : '');
     },
   };
   try { if (store && store.getItem(KEY) === '1') api.set(true); } catch (_) { /* storage unavailable */ }

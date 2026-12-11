@@ -127,6 +127,27 @@ if (uSee.x > 0.5) {
 }
 #endif`;
 
+/**
+ * The sun's shadow on a leaf or a leaf card (perf overhaul phase 2, audit 04 B1): one read of the sun's map per
+ * vertex, as the grass takes it (groundCover.js), in place of three's soft filter per pixel - a leaf mesh does not
+ * receive shadows (props.js build: receiveShadow false), and its light is multiplied by this in FRAG_LIGHT. The read is
+ * lifted toward the light by uLeafLift (depth units; config props.leafShadowLift m) so that a leaf's own quad in the
+ * map does not shadow it. Inside the map's square only; outside it the sun is unshadowed, as three's own read is.
+ */
+const LEAF_SUN = /* glsl */`
+vLeafSun = 1.0;
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+{
+  vec4 mnSc = directionalShadowMatrix[0] * mnWp;
+  mnSc.xyz /= mnSc.w;
+  if (mnSc.x > 0.0 && mnSc.x < 1.0 && mnSc.y > 0.0 && mnSc.y < 1.0 && mnSc.z < 1.0) {
+    // (three.js packs the depth into RGBA: its unpackRGBAToDepth)
+    float mnDepth = dot(texture2D(directionalShadowMap[0], mnSc.xy), vec4(255.0 / 256.0, 255.0 / 65536.0, 255.0 / 16777216.0, 1.0 / 16777216.0));
+    vLeafSun = step(mnSc.z - uLeafLift, mnDepth);
+  }
+}
+#endif`;
+
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol;
 attribute vec4 aLook;        // per instance: the texture layer (stone, bark), the ground material under it, its shade,
@@ -145,6 +166,11 @@ varying vec2 vPUv;
 varying vec2 vWXZ;
 #if defined(MN_LEAF) || defined(MN_CARD)
 varying float vSeeY;         // its height (world m): the see-through's (SEE_DISCARD)
+varying float vLeafSun;      // the sun's shadow map at the vertex (1: lit): LEAF_SUN
+uniform float uLeafLift;     // (depth units: the read lifted toward the light)
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform sampler2D directionalShadowMap[NUM_DIR_LIGHT_SHADOWS];   // (three.js declares the map's matrix in this stage, the map only in the other)
+#endif
 #endif
 #if defined(MN_SCANBARK) || defined(MN_SCAN)
 attribute vec2 aCell;        // the detail sheet's cell (x); a scanned rock: how much of its own colour it keeps (y)
@@ -170,6 +196,7 @@ vObjN = normal;
   vWXZ = mnWp.xz;
 #if defined(MN_LEAF) || defined(MN_CARD)
   vSeeY = mnWp.y;
+  ${LEAF_SUN}
 #endif
 }
 {
@@ -209,6 +236,7 @@ varying vec2 vFade;
 #if defined(MN_LEAF) || defined(MN_CARD)
 uniform vec3 uEye, uSeeAt, uSee;
 varying float vSeeY;
+varying float vLeafSun;
 #endif
 `;
 const FRAG_COLOR = /* glsl */`
@@ -293,6 +321,9 @@ const FRAG_LIGHT = /* glsl */`
   // leaves shadow all of its underside from the sun (the kit's occlusion tint darkens a crown's inside instead)
   for (int i = 0; i < NUM_DIR_LIGHTS; i++) reflectedLight.directDiffuse += directionalLights[i].color * (uThrough * max(-dot(normal, directionalLights[i].direction), 0.0)) * BRDF_Lambert(diffuseColor.rgb);
 #endif
+#if defined(MN_LEAF) || defined(MN_CARD)
+  reflectedLight.directDiffuse *= vLeafSun;   // (the sun's shadow read per vertex: LEAF_SUN; the mesh receives none per pixel)
+#endif
 {
   // low down: the canopy's shade (the trees' own included); up in the crowns: none. Everywhere: the island's horizon
   float mnShade = mix(texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf).a, 1.0, smoothstep(uCrown.x, uCrown.y, vObj.y)) * mnSky(vWXZ);
@@ -333,29 +364,31 @@ function propMaterial(kind, U, layerCount) {
  * the level that is drawn and never by one that has faded out.
  */
 function propDepthMaterial(kind, U) {
+  // (three's shadow pass copies the drawn material's map, alphaTest and side onto this one - WebGLShadowMap
+  // getDepthMaterial - and a card's drawn material has neither map nor alphaTest: so a card's cut is made here, in its
+  // own chunk with its own uniform, or the crowns cast solid quads; audit 04 B2. No wind in the shadow pass: a leaf's
+  // sway is 0.1 m, a fraction of a texel of the sun's map, and a still shadow map can be kept between frames)
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  if (kind === 'card') { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTime: U.uTime, uSway: U.uSway, uBand: U.uBand, uEye: U.uEye });
+    Object.assign(shader.uniforms, { uBand: U.uBand, uEye: U.uEye, tFoliage: U.tFoliage });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec4 aCol;\nattribute vec2 aFade;\nuniform float uTime, uSway;\nvarying vec2 vFade;\n${FADE_T}\n${FADE_GONE}`)
+      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec2 aFade;\nvarying vec2 vFade;\nvarying vec2 vPUv;\n${FADE_T}\n${FADE_GONE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        #if defined(MN_LEAF) || defined(MN_CARD)
-        {
-          float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.29;
-          transformed.xz += vec2(sin(uTime * 1.3 + ph + position.y * 0.3), cos(uTime * 1.1 + ph * 1.3 + position.y * 0.27)) * (uSway * aCol.a);
-        }
-        #endif
+        vPUv = uv;
         {
           float mnD = length(instanceMatrix[3].xz - uEye.xz);
           vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
         }`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vFade;')
-      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`);
+      .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nvarying vec2 vFade;\nvarying vec2 vPUv;\nuniform sampler2D tFoliage;`)
+      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}
+        #ifdef MN_CARD
+        if (texture2D(tFoliage, vPUv).a < 0.5) discard;     // (the card's cut: its leaves' shadow, not its quad's)
+        #endif
+        #include <clipping_planes_fragment>`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-depth-5-${kind}`;
+  mat.customProgramCacheKey = () => `matanui-prop-depth-6-${kind}`;
   return mat;
 }
 
@@ -513,6 +546,8 @@ export function createProps(o) {
     uTile: { value: 1 / cfg.stoneScale }, uCap: { value: cfg.cap }, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uThrough: { value: cfg.through || 0 },
     uLeafHue: { value: new THREE.Vector2(cfg.leafHue[0], cfg.leafHue[1]) }, uCrown: { value: new THREE.Vector2(cfg.crown[0], cfg.crown[1]) },
     uTime: { value: 0 }, uSway: { value: cfg.sway },
+    // LEAF_SUN's lift toward the light, in the sun's depth units (its shadow camera spans 1 .. 2 x the shadow distance m)
+    uLeafLift: { value: (cfg.leafShadowLift ?? 0.35) / Math.max(1, CONFIG.matanui.atmosphere.shadow.distance * 2 - 1) },
     uBand: { value: new THREE.Vector3(band[0], band[1], band[2]) }, uEye: { value: new THREE.Vector3() },
     // the see-through (SEE_DISCARD): the point on him the camera keeps in view; (on, outer², 1 / (outer² - inner²))
     uSeeAt: { value: new THREE.Vector3() }, uSee: { value: seeUniform(cfg.see) },
@@ -590,7 +625,8 @@ export function createProps(o) {
       const mesh = new THREE.InstancedMesh(geo, mats[kindOfPart], caps[lod]);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;                                    // (its instances are chosen by the camera's wedge already)
-      mesh.castShadow = true; mesh.receiveShadow = true;
+      // (leaves and leaf cards take the sun's shadow per vertex, LEAF_SUN: not three's soft filter per pixel)
+      mesh.castShadow = true; mesh.receiveShadow = !(kindOfPart === 'leaf' || kindOfPart === 'card');
       mesh.customDepthMaterial = depthMats[kindOfPart];
       mesh.userData.shadow = 0;
       mesh.onBeforeShadow = shadowCount; mesh.onAfterShadow = shadowDone;
@@ -768,6 +804,7 @@ export function createProps(o) {
     forEachNear(store, x, z, nearMost, (i, dx, dz) => take(i, dx, dz, false), plantMost);
     for (const m of models) if (m) for (const lv of m.levels) for (const p of lv) {
       p.mesh.visible = p.mesh.count > 0;
+      p.mesh.castShadow = p.mesh.userData.shadow > 0;               // (none of its instances casts: out of the shadow pass)
       if (p.mesh.count) { p.mesh.instanceMatrix.needsUpdate = true; p.look.needsUpdate = true; p.fade.needsUpdate = true; }
     }
     stats.near = n; stats.fine = fine; stats.shadows = shadows; stats.refills++;
@@ -1157,6 +1194,17 @@ export function createProps(o) {
       if (!moved && (last.all || turn + side <= last.half)) return;     // (still inside what was filled in)
       last.dx = dx; last.dz = dz; last.half = side + margin;
       refill(eye.x, eye.z, viewWedge(dx, dz, last.half, cfg.always + cfg.refresh));
+    },
+    /**
+     * The performance ladder's detail rung (CONFIG.perf.levels.lod): the finest level's reach x `k` (0..1); the
+     * middle level takes over sooner. The instances are refilled at the next view; the rings are not rebuilt.
+     * @param {number} k
+     */
+    setDetail(k) {
+      const v = Math.max(0.25, Math.min(1, k || 1));
+      if (v === (rule.fineScale ?? 1)) return;
+      rule.fineScale = v;
+      last.x = Infinity;                                  // (refill at the next view)
     },
     /** A thing's edges (propsData.js fadeEdges), for checks. */
     edgesOf(p, out = new Float32Array(5)) { const m = models[store.model(p)]; return m ? edgesOf(m, store.size(p), out, kindAt(p, m)) : out.fill(0); },

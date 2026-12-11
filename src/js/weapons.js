@@ -26,6 +26,7 @@
  */
 import * as THREE from 'three';
 import { solveHandIK, placeHandIK, naturalHandIK, saveArmPose, blendArmPose, nearestInTwoBalls } from './armIk.js';
+import { perFrame } from './timestep.js';
 
 /** The arm chain of each hand: shoulder joint, elbow joint, wrist. */
 export const ARM_BONES = { Right: ['RightArm', 'RightForeArm', 'RightHand'], Left: ['LeftArm', 'LeftForeArm', 'LeftHand'] };
@@ -912,7 +913,7 @@ export function attractEnemies(world, centre, dt, o = {}) {
     const dx = centre.x - e.pos.x, dz = centre.z - e.pos.z, d = Math.hypot(dx, dz);
     if (d > radius) continue;
     n++;
-    if (d <= hold) { e.vel.x *= 0.5; e.vel.z *= 0.5; continue; }
+    if (d <= hold) { { const d = perFrame(0.5, dt); e.vel.x *= d; e.vel.z *= d; } continue; }
     const k = (e.heavy ? heavyShare : 1) * pull * dt;
     e.vel.x += (dx / d) * k; e.vel.z += (dz / d) * k;
     const s = Math.hypot(e.vel.x, e.vel.z);

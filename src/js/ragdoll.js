@@ -9,12 +9,13 @@
  *  - contact: the ground (each joint keeps its body radius above it, with friction) and the arena wall.
  * Its pose then drives the real skeleton: the pelvis and chest from frames built on their joints (so the
  * torso can twist and roll), the spine in between, neck, head and limbs swung toward their joints.
- * ~20 particles and ~45 constraints, 2 substeps x 6 iterations a frame: negligible on a phone.
+ * ~20 particles and ~45 constraints, 2 substeps x 6 iterations a 60 Hz frame (as many a second at 30 or 40 FPS: step()): negligible on a phone.
  *
  * Hand and foot rotations stay as the last animated frame had them; extra bones (a cape, armour
  * plates) follow their parents and take no part in the simulation, so they cannot destabilise it.
  */
 import * as THREE from 'three';
+import { frames } from './timestep.js';
 
 /** The simulated joints: [key, Mixamo bone, body radius as a fraction of the fighter's height]. */
 const JOINTS = [
@@ -118,6 +119,9 @@ export class Ragdoll {
     this.pins = null;  // [index, target][]: joints held kinematically (the torso, gathering)
     this.goals = null; // [index, target][]: joints drawn toward a target (the limbs, gathering)
     this.gather_ = null;
+    // Frame-rate independence (step()): the reference substeps (substeps of a 60 Hz frame) the carried motion
+    // stands for, and the last substep's length (s)
+    this.mPrev = 1; this.hPrev = 0;
   }
 
   /** Whether `bones` has everything a ragdoll needs. */
@@ -160,6 +164,10 @@ export class Ragdoll {
     this.t = 0;
     this.calmT = 0;
     this.active = true;
+    // the starting motion: one frame of `dt`'s movement (m 60 Hz frames: m reference substeps' worth for step()),
+    // carrying no gravity of the steps
+    const m0 = frames(dt);
+    this.mPrev = m0 > 0 ? m0 : 1; this.hPrev = 0;
   }
 
   /** World positions of the simulated joints now (call each animated frame before a ragdoll may begin). */
@@ -187,19 +195,39 @@ export class Ragdoll {
    */
   step(dt, map, gravity) {
     if (!this.active) return;
-    const C = this.cfg, sub = C.substeps, h = dt / sub, g = gravity * h * h, damp = C.damping;
+    const C = this.cfg, damp = C.damping;
+    // FRAME-RATE INDEPENDENCE (src/js/timestep.js). The rules were tuned per substep of a 60 Hz frame (substeps of
+    // them a frame): the damping, the ground's friction, the gathering pull and the constraints each act once a
+    // substep. A step standing for m 60 Hz frames runs substeps x m substeps of that same length - 2 at 60 FPS, 3 at
+    // 40, 4 at 30 (the same work a second) - so it replays the 60 Hz simulation. Should a step's count not be whole,
+    // each substep stands for `ms` reference substeps: the factors to the power ms, gravity's drop over ms Verlet
+    // substeps, and the carried motion (a displacement per substep) rescaled from the last substep's share to this
+    // one (time-corrected Verlet), less the gravity it still owes. At 60 FPS (m = 1, hit-stop or not) this is the
+    // old step exactly.
+    let m = frames(dt);
+    if (!(m > 0)) m = 1; // (a step of no time and no frame clock: one frame's worth, as before)
+    const sub = m === 1 ? C.substeps : Math.max(1, Math.round(C.substeps * m));
+    const h = dt / sub, ms = m === 1 ? 1 : (C.substeps * m) / sub;
+    const one = ms === 1;
+    const keep = one ? damp : Math.pow(damp, ms);
+    const keepF = one ? 1 - C.friction : Math.pow(1 - C.friction, ms);
+    const pull = C.gatherPull ?? 0.3, k = one ? pull : 1 - Math.pow(1 - pull, ms);
+    const g = one ? gravity * h * h : gravity * h * h * (ms + 1) / (2 * ms);
     let fastest = 0;
     for (let s = 0; s < sub; s++) {
+      const mP = this.mPrev, r = ms / mP; // the carried motion: per substep of mP reference substeps, now of ms
+      const kv = r === 1 ? keep : keep * r;
+      const drop = mP === 1 ? g : g + r * gravity * this.hPrev * this.hPrev * (mP - 1) / (2 * mP);
       for (let i = 0; i < this.n; i++) {
         const p = this.p[i], q = this.prev[i];
-        const vx = (p.x - q.x) * damp, vy = (p.y - q.y) * damp, vz = (p.z - q.z) * damp;
+        const vx = (p.x - q.x) * kv, vy = (p.y - q.y) * kv, vz = (p.z - q.z) * kv;
         q.copy(p);
-        p.x += vx; p.y += vy - g; p.z += vz;
+        p.x += vx; p.y += vy - drop; p.z += vz;
       }
+      this.mPrev = ms; this.hPrev = h;
       if (this.goals) {
         // drawn along, carrying no speed of its own (gravity would otherwise sag a raised elbow or knee
         // below its place): the constraints below still have the last word
-        const k = C.gatherPull ?? 0.3;
         for (const [i, target] of this.goals) {
           const p = this.p[i];
           p.x += (target.x - p.x) * k; p.y += (target.y - p.y) * k; p.z += (target.z - p.z) * k;
@@ -209,7 +237,7 @@ export class Ragdoll {
       // contact first, the bones last: what is left over at the end is a hair of ground contact, never
       // a stretched limb
       for (let it = 0; it < C.iterations; it++) {
-        this.contact(map);
+        this.contact(map, keepF);
         this.kneeHinge('lHip', 'lKn', 'lFt');
         this.kneeHinge('rHip', 'rKn', 'rFt');
         this.solveLimits();
@@ -281,9 +309,11 @@ export class Ragdoll {
     F.addScaledVector(fwd, -c * 0.5 * W[I[foot]]);
   }
 
-  /** The ground (with friction) and the arena wall. */
-  contact(map) {
-    const fr = this.cfg.friction;
+  /**
+   * The ground (with friction) and the arena wall.
+   * @param {number} [keepF] the share of its ground speed a touching joint keeps (step(): 1 - friction a 60 Hz frame)
+   */
+  contact(map, keepF = 1 - this.cfg.friction) {
     for (let i = 0; i < this.n; i++) {
       const p = this.p[i], q = this.prev[i], r = this.r[i];
       if (map.resolve) {
@@ -294,8 +324,8 @@ export class Ragdoll {
       if (p.y < gy) {
         p.y = gy;
         if (q.y < gy) q.y = gy; // no bounce
-        q.x = p.x - (p.x - q.x) * (1 - fr);
-        q.z = p.z - (p.z - q.z) * (1 - fr);
+        q.x = p.x - (p.x - q.x) * keepF;
+        q.z = p.z - (p.z - q.z) * keepF;
       }
     }
   }

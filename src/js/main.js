@@ -25,6 +25,7 @@ import { SelectCinematic, defaultCinematic } from './selectCinematic.js';
 import { LOCATIONS, availableLocations, defaultLocation, stepLocation } from './locations.js';
 import { waveComposition, killScore, waveClearHp, angleDiff } from './combat.js';
 import { LockOn, LockReticle, lockFraming, approachAngle } from './lockOn.js';
+import { frames, slowedTime, slowClock, everyPeriod, setFrameClock } from './timestep.js';
 import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite } from './characterModel.js';
 import { Weapon, WeaponPickup, BladeTrail, pickManifestSpot } from './weapons.js';
 import { WeaponManifestation, WeaponPickupScene } from './weaponEvent.js';
@@ -82,6 +83,12 @@ import { networkData, networkSpots, routeList } from './traversal/network.js';
 import { fluidHere } from './traversal/probes.js';
 import { ModeSwitch } from './traversal/modeSwitch.js';
 import { createTraversalDebug } from './traversal/debugView.js';
+import { createPerfManager } from './perf/perfManager.js';
+import { createDeviceBridge } from './perf/device.js';
+import { createGpuTimer, rendererName } from './perf/gpuTimer.js';
+import { RUNGS } from './perf/qualityLadder.js';
+import { boundBy } from './perf/frameStats.js';
+import { createBenchmark, benchSeconds } from './perf/benchmark.js';
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -89,8 +96,27 @@ const cfg = CONFIG;
 // ---------- renderer / scene ----------
 const canvas = $('#game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.perf.pixelRatio));
 renderer.shadowMap.enabled = true;
+// the sun's shadow pass counted apart (the PERF overlay, the benchmark: perf overhaul, audit 02 defect 8). three resets
+// its counters after the shadow pass, so they never held it: here they are reset before each render instead, the
+// shadow pass is taken out of them afterwards into `shadowInfo`, and `renderer.info.render` keeps meaning the main
+// pass alone, as the budget tools have always read it.
+renderer.info.autoReset = false;
+const shadowInfo = { calls: 0, triangles: 0 };
+{
+  const sm = renderer.shadowMap, shadowRender = sm.render, info = renderer.info, render = renderer.render;
+  sm.render = function (...a) {
+    const r = info.render, c = r.calls, t = r.triangles;
+    shadowRender.apply(this, a);
+    shadowInfo.calls += r.calls - c; shadowInfo.triangles += r.triangles - t;
+  };
+  renderer.render = function (sc, cam) {
+    info.reset(); shadowInfo.calls = 0; shadowInfo.triangles = 0;
+    render.call(this, sc, cam);
+    info.render.calls -= shadowInfo.calls; info.render.triangles -= shadowInfo.triangles;
+  };
+}
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -801,7 +827,7 @@ function updateHud(dt) {
   updateCooldownButtons(p, put, hud);
   // LOCK-ON: lit while a target is held; the switch arrows shown, dimmed when nobody else is in range
   put('lockOn', !!lockOn.target, (v) => { hud.lock.classList.toggle('on', v); hud.lockUi.classList.toggle('on', v); });
-  if (lockOn.target && (G.lockScan = (G.lockScan || 0) + 1) % 15 === 0) put('lockSingle', !lockOn.pick(p, G.enemies, G.camYaw + Math.PI, lockOn.target), (v) => hud.lockUi.classList.toggle('single', v));
+  if (lockOn.target && everyPeriod(G, 'lockScan', dt, cfg.timestep.lockScan)) put('lockSingle', !lockOn.pick(p, G.enemies, G.camYaw + Math.PI, lockOn.target), (v) => hud.lockUi.classList.toggle('single', v));
   // DREADNOUGHT's hold-PUNCH charge: the ring around PUNCH fills, flashes gold at the threshold
   const ch = p.charge || 0;
   put('charge', Math.round(ch * 50) / 50, (v) => { hud.punch.style.setProperty('--charge', v * 360 + 'deg'); hud.punch.classList.toggle('charging', v > 0); });
@@ -981,6 +1007,7 @@ function pause(on) {
   if (G.mode === 'vs') { vsMode.pause(on); return; }
   if (G.mode !== 'playing' && G.mode !== 'paused') return;
   if (on) saveJourney();
+  $('#btn-bench').hidden = !G.openWorld;   // (the benchmark's route is on the island)
   G.mode = on ? 'paused' : 'playing';
   setScreen(on ? 'pause' : null);
 }
@@ -1468,10 +1495,22 @@ tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
 // the developer performance overlay (perfOverlay.js): the pause menu's PERF, or F3; remembered
+// (its lines after the frame times: the performance manager's mode, ladder and heat, the GPU's time where the browser
+// measures it, what bounds the frame, the island's quality; perf/, CONFIG.perf)
 const perf = createPerfOverlay({
-  store: journeyStore(), renderer,
-  // (the island's adaptive quality, when it is the map: 100% at full detail distances - world/matanui.js `quality`)
-  note: () => (G.mode !== 'title' && G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
+  store: journeyStore(), renderer, frames: cfg.perf.frames, stallMs: cfg.perf.stallMs,
+  lines: (r) => {
+    const th = pm.thermal, m = cfg.perf.modes, eff = pm.effectiveMode;
+    const rungs = RUNGS.slice(0, pm.ladder.level).join(' ');
+    return [
+      `${m[pm.mode].label}${eff !== pm.mode ? ` > ${m[eff].label}` : ''}${pm.benchmark ? ' BENCH' : ''}  ${pm.fps.toFixed(0)} of ${pm.pacer.refreshRate.toFixed(0)} Hz`,
+      `ladder ${pm.ladder.level}/${RUNGS.length}${rungs ? ` ${rungs}` : ''}`,
+      device.available ? `heat ${device.thermalName(th.status)}${th.headroom >= 0 ? ` headroom ${th.headroom.toFixed(2)}` : ''}${th.temp >= 0 ? ` ${th.temp.toFixed(1)}C` : ''}${th.cap ? ` cap ${cfg.perf.modes[pm.effectiveMode].fps}` : ''}` : '',
+      `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : 'GPU timer n/a'}  bound ${boundBy(r, pm.pacer.interval)}`
+        + (G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
+      gpuName,
+    ];
+  },
 });
 const perfLabel = () => { $('#btn-perf').textContent = perf.on ? 'PERF: ON' : 'PERF: OFF'; };
 tap('#btn-perf', () => { perf.toggle(); perfLabel(); });
@@ -1925,7 +1964,9 @@ function stepShowcase(dt, moves) {
 /** One gameplay tick. */
 function stepGame(dt, inp) {
   if (G.mode !== 'playing') return;
-  if (G.hitStop > 0) { G.hitStop -= dt; dt *= 0.05; }
+  // the hit-stop slows the game for the same real time at any frame rate (whole 60 Hz ticks: timestep.js); the
+  // bodies' per-frame rules count real frames through it
+  { const real = dt; dt = slowedTime(G.stopClock || (G.stopClock = slowClock()), G, real, 'hitStop', cfg.feel.hitStopScale); setFrameClock(dt, real); }
   const p = G.player;
   // boss warning / cinematic / defeat focus, the greatsword's manifestation or its pickup: controls locked,
   // the player cannot be hurt; during the pickup the enemies are held where they stand
@@ -2090,7 +2131,8 @@ function stepGame(dt, inp) {
   if (G.map.cameraCeiling) ty = Math.min(ty, G.map.cameraCeiling(tx, tz));   // (under a cave's roof)
   camPos.set(tx, ty, tz);
   // the gameplay camera is smoothed on its own; a scripted shot is blended over it (no snaps in or out)
-  G.gameCam.lerp(camPos, Math.min(1, dt * cfg.camera.followLerp + (dt === 0 ? 0 : 0.02)));
+  // (per 60 Hz frame: followLerp a second plus followFloor a frame; over a frame of m 60 Hz frames, compounded)
+  { const m = frames(dt), a = Math.min(1, (dt / m) * cfg.camera.followLerp + cfg.camera.followFloor); G.gameCam.lerp(camPos, dt === 0 ? 0 : m === 1 ? a : 1 - Math.pow(1 - a, m)); }
   camera.position.copy(G.gameCam);
   look.set(p.pos.x, p.pos.y + Math.max(0, p.altitude()) * 0.3 + cfg.camera.lookHeight * cm.look + cfg.camera.bossLook * G.bossZoom, p.pos.z);
   if (G.lockW > 0.001) look.lerp(G.lockFocus, G.lockLook * G.lockW); // locked: partway toward the target
@@ -2136,26 +2178,184 @@ function stepMode(dt, inp) {
   else stepGame(dt, inp);
 }
 
+// ---------- the frame loop and THE PERFORMANCE MANAGER (perf/; CONFIG.perf; MATA_NUI_PERFORMANCE_OVERHAUL.md) ----------
+const device = createDeviceBridge(window);
+const pm = createPerfManager({ cfg: cfg.perf, bridge: device, store: journeyStore() });
+const gpuTimer = createGpuTimer(renderer.getContext());
+const gpuName = rendererName(renderer.getContext());
+const lv = pm.levels();
+let lastDrawn = 0, stillDrawn = false, stillDirty = false, shadowTick = 0, pixelRatioNow = 0, screenAwake = true;
+/** A menu that freezes the scene: draw it once, then only when something on it changes (perf overhaul, audit 02 §7.2). */
+const sceneStill = () => G.mode === 'paused' || G.mode === 'over' || (G.mode === 'vs' && vsMode.paused);
+for (const ev of ['pointerup', 'click', 'keydown', 'resize']) window.addEventListener(ev, () => { stillDirty = true; }, true);
+/** The drawing buffer's pixel ratio: the device's, capped by the quality ladder's resolution rungs. */
+function applyPixelRatio(cap) {
+  const pr = Math.min(window.devicePixelRatio || 1, cap);
+  if (Math.abs(pr - pixelRatioNow) < 1e-3) return;
+  pixelRatioNow = pr;
+  renderer.setPixelRatio(pr);
+  resize();
+}
+/** The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate. */
+function applyLevels() {
+  pm.levels(lv);
+  applyPixelRatio(lv.pixelRatio);
+  if (G.map && G.map.setPerf) G.map.setPerf(lv);
+}
+applyLevels();
+// the page hidden or the app sent to the background (Android onPause calls __pauseGame; onResume __resumeGame)
+function sleepPage(on) {
+  audio.sleep(on);
+  if (!on) { clock.getDelta(); pm.grace(); stillDirty = true; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (G.mode === 'playing' || G.mode === 'vs') pause(true); sleepPage(true); } else sleepPage(false);
+});
+device.onResume(() => sleepPage(false));
+{ const p0 = window.__pauseGame; window.__pauseGame = () => { p0(); sleepPage(true); }; }
+device.onThermal(() => { pm.thermal.pollT = 0; });
+
+// ---------- THE BENCHMARK (perf/benchmark.js; CONFIG.perf.bench): the pause menu's BENCHMARK, on the island ----------
+const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev';   // (tools/build-web.mjs defines it)
+let benchNoShadow = false, benchHeat0 = null;
+const benchDrawn = { calls: 0, triangles: 0, shadowCalls: 0, shadowTriangles: 0 };
+const benchInp = { ...idleInput };                                    // (the fighter's input while it runs: nothing of the player's)
+const benchHost = {
+  place(stop) {
+    const ok = stop.place ? window.__game.travel(stop.place) : window.__game.travel({ x: stop.x, z: stop.z, facing: stop.facing });
+    if (ok && stop.facing !== undefined && stop.place) { G.player.facing = stop.facing; G.camYaw = G.camYawTarget = stop.facing + Math.PI; }
+    if (ok && G.player.trav) G.player.trav.afterRecover();
+    return ok;
+  },
+  yaw: () => G.camYaw,
+  view(yaw) { G.camYaw = G.camYawTarget = yaw; },
+  ab(name, on) {
+    const m = G.map;
+    switch (name) {
+      case 'base': return true;
+      case 'cover': if (!m.cover) return false; m.cover.setVisible(!on); return true;
+      case 'props': if (!m.props) return false; m.props.group.visible = !on; return true;
+      case 'structures': if (!m.structures) return false; m.structures.group.visible = !on; return true;
+      case 'water': m.water.group.visible = !on; return true;
+      case 'shadowpass': benchNoShadow = on; return true;
+      case 'pixel1': pixelRatioNow = 0; applyPixelRatio(on ? 1 : lv.pixelRatio); return true;
+      case 'lowq': if (!m.quality || !cfg.matanui.quality) return false; m.quality.q = m.quality.want = on ? cfg.matanui.quality.min : lv.q; return true;
+      case 'order': if (!m.setDrawOrder) return false; m.setDrawOrder(!on); return true;
+      case 'hwlayer': return device.available ? device.setHardwareLayer(!on) : false;
+      default: return false;
+    }
+  },
+  drew() {
+    const r = renderer.info.render;
+    benchDrawn.calls = r.calls; benchDrawn.triangles = r.triangles; benchDrawn.shadowCalls = shadowInfo.calls; benchDrawn.shadowTriangles = shadowInfo.triangles;
+    return benchDrawn;
+  },
+  gpu: () => (gpuTimer.available ? gpuTimer.last : -1),
+};
+const bench = createBenchmark({ cfg: cfg.perf.bench, host: benchHost, stallMs: cfg.perf.stallMs });
+const heatLine = () => (device.available ? `${device.thermalName(device.thermalStatus())} headroom ${device.thermalHeadroom(cfg.perf.thermal.forecast).toFixed(2)} battery ${device.batteryTemp()}C${device.charging() ? ' charging' : ''}` : 'n/a (browser)');
+/** Start the route (from the pause menu, on the island). */
+function startBench() {
+  if (!G.openWorld || !G.map || !G.map.openWorld || !G.player || bench.running) return;
+  benchHeat0 = heatLine();
+  pm.setBenchmark(true);
+  // (every refresh the display offers: on a 120 Hz phone frames shorter than 16.7 ms show too)
+  if (device.available) { const r = device.refreshRates(); if (r.length) device.setFrameRate(r[r.length - 1]); }
+  pause(false);
+  bench.start();
+  $('#bench-banner').hidden = false;
+}
+/** Stop it part-way (its banner tapped) or at its end: the mode's pacing back, the results shown. */
+function endBench(finished) {
+  if (bench.running) bench.stop();
+  benchNoShadow = false;
+  pm.setBenchmark(false);
+  applyLevels();
+  $('#bench-banner').hidden = true;
+  if (!finished) return;
+  const c = renderer.domElement, info = device.deviceInfo();
+  const text = bench.report([
+    `BIONICLE ITALIA: BRAWLERS - benchmark - build ${BUILD}`,
+    info ? `phone: ${info.manufacturer} ${info.model} (${info.socManufacturer || ''} ${info.socModel || info.hardware || ''}) Android ${info.release} (SDK ${info.sdk})` : `browser: ${navigator.userAgent}`,
+    `GPU: ${gpuName}${gpuTimer.available ? '' : ' (no GPU timer)'}`,
+    `display ${pm.pacer.refreshRate.toFixed(0)} Hz, every refresh drawn; buffer ${c.width}x${c.height} @${renderer.getPixelRatio().toFixed(2)}; mode ${cfg.perf.modes[pm.mode].label}; fighter ${G.charId}${G.map.sky ? `; hour ${G.map.sky.hour.toFixed(1)}` : ''}`,
+    `heat at start: ${benchHeat0}`,
+    `heat at end:   ${heatLine()}`,
+    `route ${Math.round(benchSeconds(cfg.perf.bench))} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
+  ]);
+  try { localStorage.setItem(cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
+  $('#bench-text').textContent = text;
+  pause(true);
+  setScreen('bench-result');
+}
+tap('#btn-bench', startBench);
+tap('#bench-banner', () => endBench(false));
+tap('#bench-close', () => setScreen('pause'));
+tap('#bench-copy', () => { const t = $('#bench-text').textContent; try { navigator.clipboard.writeText(t); $('#bench-copy').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } });
+tap('#bench-share', () => { const t = $('#bench-text').textContent; if (!device.share(t)) { try { navigator.clipboard.writeText(t); $('#bench-share').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } } });
+// the MODE button: BATTERY SAVER / BALANCED / PERFORMANCE in turn (remembered)
+const modeLabel = () => { $('#btn-mode').textContent = `MODE: ${cfg.perf.modes[pm.mode].label}`; };
+tap('#btn-mode', () => { pm.cycleMode(); applyLevels(); modeLabel(); });
+modeLabel();
+
 function frame(now) {
   requestAnimationFrame(frame);
   if (window.__game && window.__game.manual) return; // a test harness is stepping the game
-  perf.tick(now);
+  if (!pm.tick(now)) return;                          // paced: not this refresh
+  const t0 = performance.now();
+  const ms = lastDrawn ? now - lastDrawn : 0;
+  lastDrawn = now;
   const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
-  const inp = input.poll();
-  if (G.mode === 'title' || G.mode === 'loading') { input.consume(); return; } // the opaque main menu (or loading screen) hides the 3D scene: skip it
-  if (G.map && G.map.frameTime) G.map.frameTime(raw);                           // (the island's adaptive quality: the real frame time)
+  pm.pollThermal(raw);
+  let inp = input.poll(dt);                           // (dt: the Q/R camera turn per second, not per frame: timestep.js)
+  if (bench.running) {
+    inp = bench.input(benchInp);
+    if (G.mode !== 'playing') endBench(false);      // (left the island, or paused by the system: stopped)
+  }
+  // the screen kept on while the game plays itself (play, VS, the intro); in menus the phone's own timeout applies
+  const awake = (G.mode === 'playing' || G.mode === 'vs' || G.mode === 'intro') && !sceneStill();
+  if (awake !== screenAwake) { screenAwake = awake; device.setKeepScreenOn(awake); }
+  if (G.mode === 'title' || G.mode === 'loading') { input.consume(); stillDrawn = false; return; } // the opaque main menu (or loading screen) hides the 3D scene: skip it
+  // a frozen scene (pause, game over) is drawn once; the menu's own taps redraw it (the hour, the debug views)
+  if (sceneStill() && !ultimates.running) {
+    if (stillDrawn && !stillDirty) { input.consume(); return; }
+    stillDrawn = true; stillDirty = false;
+  } else if (stillDrawn) { stillDrawn = false; pm.grace(); }
   stepMode(dt, inp);
   renderFrame();
   input.consume();
+  // the ladder follows the frames of play only (not menus, not the first frames back)
+  if (G.mode === 'playing' || G.mode === 'vs') {
+    const late = pm.frameDone(ms), cpu = performance.now() - t0;
+    if (pm.ladder.level !== lv.level) applyLevels();
+    perf.frame(ms, cpu, late);
+    if (bench.running) {
+      bench.frame(ms, cpu, late);
+      const w = bench.where;
+      if (bench.done) endBench(true);
+      else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `BENCHMARK ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(bench.left)} s - TAP TO STOP`; }
+    }
+  }
 }
+let benchShown = -1;
 /** Draw the frame: the arena, or a cinematic's separate scene (the planet); then its screen-space passes. */
 function renderFrame() {
   const v = ultimates.view();
   if (!v && G.map && G.map.beforeRender) G.map.beforeRender(camera);
   syncReflections(G.map && G.map.reflect);
   if (colView.on) colView.update(!v && G.map && G.map.openWorld && G.player ? G.map.ground : null, G.player && G.player.pos);
+  // the sun's shadow map redrawn every frame, or every n-th on the ladder's shadow rung (the map in between is the
+  // last one drawn: the light moves 0.125 degrees a second, a fighter's shadow trails by at most n-1 frames)
+  const sm = renderer.shadowMap;
+  if (benchNoShadow) { sm.autoUpdate = false; sm.needsUpdate = false; }          // (the benchmark's A/B: the shadow pass skipped)
+  else if (lv.shadowEvery > 1 && !(window.__game && window.__game.manual)) {
+    sm.autoUpdate = false;
+    if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
+  } else sm.autoUpdate = true;
+  const timed = perf.on || bench.running;
+  if (timed) gpuTimer.begin();
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
-  perf.drew();
+  if (timed) { gpuTimer.end(); perf.drew(renderer.info.render, shadowInfo); }
   if (ultimates.active) ultimates.postRender(renderer);
 }
 setScreen('title');
@@ -2165,6 +2365,8 @@ frame();
 let gizmos = null, gizmoSlot = 0; // WEAPON DEBUG gizmos (development only)
 window.__game = {
   vs: vsMode,
+  /** THE PERFORMANCE MANAGER and THE BENCHMARK (perf/; tests, the checks): the manager, the levels in force, the route. */
+  perfManager: { pm, bench, levels: lv, device, startBench, endBench, get shadowInfo() { return shadowInfo; }, get pixelRatio() { return renderer.getPixelRatio(); } },
   /** The cinematic ultimate framework, its browser kit, INFERNO SLAM's space scene (tests, captures). */
   ultimates, ultKit,
   get planetView() { return planetView; },
@@ -2335,7 +2537,7 @@ window.__game = {
   /** Test harness: block until the GPU has finished all queued work (real render cost per frame). */
   finishGL() { renderer.getContext().finish(); },
   /** Renderer counters for performance checks (draw calls, programs, live GPU objects). */
-  renderStats() { const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, programs: i.programs ? i.programs.length : 0, geometries: i.memory.geometries, textures: i.memory.textures, sceneChildren: scene.children.length }; },
+  renderStats() { const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, shadowCalls: shadowInfo.calls, shadowTriangles: shadowInfo.triangles, programs: i.programs ? i.programs.length : 0, geometries: i.memory.geometries, textures: i.memory.textures, sceneChildren: scene.children.length }; },
   /** Live shader programs (name + usage) to spot mid-fight compiles. */
   programs() { return (renderer.info.programs || []).map((q) => `${q.name}#${q.id} x${q.usedTimes} ${q.cacheKey.replace(/\s+/g, "")}`); },
   /** The scene (leak hunting: which objects / geometries a mode leaves behind). */

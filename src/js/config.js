@@ -877,14 +877,17 @@ export const CONFIG = {
         on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25, alpine_soil: 0.2 } },
       wind: { sway: 0.07, rate: 1.4, gust: 14, speed: 5 },
     },
-    // THE ADAPTIVE QUALITY (groundCoverData.js adaptQuality; matanui.js; the geology overhaul's rendering budget): the
-    // island watches its real frame time, smoothed over `window` s. While that stays above `slow` ms (33.3: the 30 FPS
-    // floor) the quality falls by `down` a second, to no less than `min`; while it stays under `fast` ms (18.5: 60 FPS
-    // with a little room over its 16.67 ms) it returns by `up` a second; between the two it holds. What it scales are
+    // THE ADAPTIVE QUALITY (groundCoverData.js followQuality; matanui.js setPerf; the performance overhaul): the
+    // performance manager's quality ladder (CONFIG.perf.ladder, levels) says what the island's quality should be; the
+    // quality drifts there by `down` a second going down, `up` going up, and is never below `min`. What it scales are
     // distances inside shaders, so nothing pops and nothing is rebuilt: the ground cover's reach (x quality) and the
-    // distance to which the ground's textures keep their grain (x `detail` at the lowest quality, 1 at full). A single
-    // long frame changes nothing. null: fixed at full.
+    // distance to which the ground's textures keep their grain (x `detail` at the lowest quality, 1 at full). (`window`,
+    // `slow`, `fast`: the frame-time controller this replaced, groundCoverData.js adaptQuality, kept for its tests.)
+    // null: fixed at full.
     quality: { window: 2.5, slow: 33.3, fast: 18.5, down: 0.06, up: 0.03, min: 0.55, detail: 0.7 },
+    // the opaque world's draw order (perf overhaul phase 2, audit 04 B3; matanui.js setDrawOrder): the groups' renderOrder,
+    // the ground cover's and the props', drawn before the terrain's 0 so its pixels beneath them are not shaded
+    drawOrder: { cover: -2, props: -1 },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
@@ -1055,6 +1058,10 @@ export const CONFIG = {
       // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that
       // does not glow (the strength probe, MATA_NUI_ENVIRONMENT_OVERHAUL.md "Le-Wahi's canopy drawn near-black")
       stoneScale: 1, cap: 0.7, fill: 0.3, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
+      // the sun's shadow on leaves and leaf cards (perf overhaul phase 2, audit 04 B1): read once per vertex from the
+      // sun's map (as the grass does), not the 16-tap soft filter per pixel - the crowns are most of the island's
+      // pixels. The read is lifted this far toward the light (m) so a leaf does not shadow itself
+      leafShadowLift: 0.35,
       // the flora kit (props.js `card`, `scanbark`): how much a leaf card's alpha is raised per mip level of the atlas (its
       // crown would thin out with distance), a bark cell's margin against its neighbours in the sheet (0..1 of the cell),
       // how deep the bark's relief reads
@@ -1496,14 +1503,97 @@ export const CONFIG = {
 
   score: { bohrok: 175, tonua: 1000, sidorak: 5000, comboBonus: 10 },
 
+  // THE PERFORMANCE MANAGER (src/js/perf/; design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md): the player's mode, the
+  // frame pacing on whole display refreshes, the phone's temperature and the quality ladder.
+  perf: {
+    // the modes (the pause menu's MODE button; kept in `storeKey`): the frame rate each wants. 40 paces evenly only on
+    // a 120 Hz display (every 3rd refresh); elsewhere the nearest even rate below it is taken (30 on 60 Hz).
+    // `floor`: the quality ladder's rungs always on in that mode (BATTERY SAVER: the first, the shadow map redrawn every
+    // 2nd frame - at 30 FPS a fighter's shadow trails by one frame, 33 ms); `pixelRatio`: its drawing buffer's cap. So
+    // on a 60 Hz display, where BALANCED is 30 too, BATTERY SAVER still draws less a frame.
+    modes: {
+      battery: { fps: 30, label: 'BATTERY SAVER', floor: 1, pixelRatio: 1.25 },
+      balanced: { fps: 40, label: 'BALANCED' },
+      performance: { fps: 60, label: 'PERFORMANCE' },
+    },
+    defaultMode: 'balanced',
+    storeKey: 'bib.perfMode',
+    // the drawing buffer's pixel ratio at full quality (devicePixelRatio, capped; the S24's 3 -> 1.5: 1170x540)
+    pixelRatio: 1.5,
+    // the phone's temperature (Android: PowerManager thermal status 0..6 and the forecast headroom, 1.0 = throttling,
+    // read every `poll` s over `forecast` s ahead): from `moderate` the frame rate is held at the balanced mode's at
+    // most, from `severe` at the battery saver's; from headroom[0] / headroom[1] the same. A cap lifts after `release` s
+    // of lower readings.
+    thermal: { poll: 5, forecast: 10, moderate: 2, severe: 3, headroom: [0.85, 0.95], release: 60 },
+    // the quality ladder (perf/qualityLadder.js): a window of `window` s with more than `down` of its frames late (a
+    // missed refresh) steps one rung down; `hold` s of windows with at most `ok` late steps one back up; a step down
+    // within `relapse` s of a step up doubles the hold, up to `holdMax`; `grace` s ignored after a teleport, entering,
+    // resuming or a mode change.
+    ladder: { window: 2, down: 0.12, ok: 0.02, hold: 12, holdMax: 120, relapse: 10, grace: 2 },
+    // what each rung does (in RUNGS order): the shadow map redrawn every `shadowEvery` frames; the grass and small
+    // plants' reach x `vegetation`; optional effects x `effects`; the finest props' distance x `lod`; the falls'
+    // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`); the pixel ratio
+    // down to pixelRatio[0], then [1]; last, the frame rate one mode lower.
+    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, pixelRatio: [1.25, 1.0] },
+    // the PERF overlay: a frame this long or longer counts as a stall (ms); frames summarised
+    stallMs: 50,
+    frames: 300,
+    // THE BENCHMARK (perf/benchmark.js; the pause menu's BENCHMARK on the island): the same route on every phone. At
+    // each stop: `settle` s for the ground to stream in (kept apart as "arrive"), one turn of the camera over `orbit` s,
+    // and at the `run` stops `run` s running forward. Stops are landmarks of island.json (`place`) or spots (`x`, `z`,
+    // `facing`); the five the owner measured on the S24 first (Ta-Wahi Beach, Lake of Fire, Ga-Wahi Beach, the Naho
+    // Falls pool and the meadow above it), then one stop in each other region. `abStop`: where the A/B views are drawn,
+    // `ab`: what each turns off (main.js benchmark host: base = nothing; cover = grass and ferns; props = rocks, trees
+    // and plants; structures = villages; water = sea, lakes, rivers and falls; shadowpass = the sun's shadow map not
+    // redrawn; pixel1 = drawing buffer at pixel ratio 1; lowq = the island's lowest quality; order = three's own draw
+    // order, not grass and props before the terrain (matanui.js setDrawOrder); hwlayer = the WebView's
+    // hardware layer off, Android only), each for `abMeasure` s after `abSettle` s.
+    bench: {
+      settle: 2, orbit: 6, run: 5, abSettle: 1, abMeasure: 4,
+      stops: [
+        { place: 'ta_beach', name: 'TA-WAHI BEACH', run: true },
+        { place: 'lake_of_fire', name: 'LAKE OF FIRE' },
+        { place: 'ga_beach', name: 'GA-WAHI BEACH', run: true },
+        { place: 'naho_falls', name: 'NAHO FALLS POOL' },
+        { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW', run: true },
+        { place: 'ta_koro', name: 'TA-KORO' },
+        { place: 'charred_forest', name: 'CHARRED FOREST', run: true },
+        { place: 'ga_koro', name: 'GA-KORO' },
+        { place: 'le_koro', name: 'LE-KORO' },
+        { place: 'fau_swamp', name: 'FAU SWAMP', run: true },
+        { place: 'kini_nui', name: 'KINI-NUI', run: true },
+        { place: 'po_koro', name: 'PO-KORO', run: true },
+        { place: 'ko_koro', name: 'KO-KORO' },
+        { place: 'onu_koro', name: 'ONU-KORO' },
+        { place: 'mount_ihu', name: 'MOUNT IHU' },
+      ],
+      abStop: { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW' },
+      ab: ['base', 'cover', 'props', 'structures', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
+      storeKey: 'bib.bench.last',
+    },
+  },
+
   feel: {
     hitStop: 0.05,
     hitStopHeavy: 0.11,
+    hitStopScale: 0.05, // the game's speed during a hit-stop (horde and VS; whole 1/60 s ticks of real time: timestep.js)
     shakeLight: 0.15,
     shakeHeavy: 0.45,
   },
 
+  // FRAME-RATE INDEPENDENCE (src/js/timestep.js): the game runs at 30, 40 or 60 FPS (perf.modes) and plays the same at
+  // each. Its per-frame rules (a speed x 0.85 a frame, a counter of frames, the 60 Hz Euler step's parabola) are rules
+  // per `ref` s of real time - the 60 Hz frame it was tuned at - and at a step of exactly `ref` give what they always
+  // gave, bit for bit.
+  timestep: {
+    ref: 1 / 60,
+    // the lock-on HUD's check for another target in reach (the switch arrows dimmed when there is none): every
+    // `lockScan` s of real time (was every 15th frame)
+    lockScan: 0.25,
+  },
+
   camera: { distance: 9.5, height: 4.6, lookHeight: 2.2, dragSensitivity: 0.006, followLerp: 6,
+    followFloor: 0.02, // the follow closes at least this share of the gap each 60 Hz frame (on top of followLerp / s)
     bossPull: 0.12, bossLift: 0.06, bossLook: 0.2, // during a boss fight: a little further back and higher
     // maps with a spring arm (map.cameraReach, the Glatorian Arena): the arm shortens to stay over the
     // floor, never shorter than minArm m, and the camera rises by armRise x the length it lost (at most
@@ -1545,6 +1635,8 @@ export const CONFIG = {
     getUpTime: 0.4,       // s getting back up (invulnerable, then a short grace)
     getUpGrace: 0.35,
     koSlowMo: 0.9,        // s of slow motion on the knockout blow
+    koSlowScale: 0.35,    // the game's speed in that slow motion
+    shakeFade: 2.5,       // camera shake lost a second of real time (a full 1.2 shake is gone in 0.48 s; vsMode fadeShake)
     resultDelay: 2.8,     // s from the knockout to the results at the soonest (victory / defeat poses meanwhile)
     victoryDelay: 0.7,    // s after the knockout before the winner celebrates (the dust settles)...
     victoryWait: 2.5,     // ...and at most this much longer while his last move finishes (a throw, a landing)

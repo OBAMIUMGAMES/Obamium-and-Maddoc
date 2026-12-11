@@ -326,13 +326,27 @@
       <h2>PAUSED</h2>
       <button id="btn-resume" class="cta small"><span class="cta-text">RESUME</span></button>
       <button id="btn-mute" class="chip-btn">SOUND: ON</button>
+      <button id="btn-mode" class="chip-btn">MODE: BALANCED</button>
       <button id="btn-perf" class="chip-btn">PERF: OFF</button>
+      <button id="btn-bench" class="chip-btn" hidden>BENCHMARK</button>
       <button id="btn-col" class="chip-btn">COLLISION: OFF</button>
       <button id="btn-trav" class="chip-btn">TRAVERSAL: OFF</button>
       <button id="btn-time" class="chip-btn">TIME: -</button>
       <button id="btn-quit" class="chip-btn">QUIT TO MENU</button>
     </div>
   </div>
+  <div id="bench-result" class="screen">
+    <div class="panel">
+      <h2>BENCHMARK</h2>
+      <pre id="bench-text"></pre>
+      <div class="bench-row">
+        <button id="bench-share" class="chip-btn">SHARE</button>
+        <button id="bench-copy" class="chip-btn">COPY</button>
+        <button id="bench-close" class="chip-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+  <div id="bench-banner" hidden></div>
   <div id="world-map" class="screen">
     <canvas id="wm-canvas"></canvas>
     <div id="wm-top">

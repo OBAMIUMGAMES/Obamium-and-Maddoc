@@ -600,6 +600,9 @@ body.one-location #loc-row .arrow { display: none; }
 #over-stats { display: grid; grid-template-columns: auto auto; gap: 2px 18px; font-family: var(--display); font-weight: 600; font-size: 12px; letter-spacing: 2px; color: rgba(255,255,255,.7); text-align: left; }
 #over-stats b { font-weight: 800; font-size: 15px; color: #fff; text-align: right; }
 #over-best { margin: 0; font-family: var(--display); font-weight: 800; font-size: 12px; letter-spacing: 3px; color: var(--acc); }
+/* the pause menu's switches in two columns (eight of them: one column runs off a phone held sideways, 360 px tall) */
+#pause .panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; }
+#pause .panel h2, #pause #btn-resume { grid-column: 1 / -1; justify-self: center; }
 
 /* ======================= SMALL SCREENS ======================= */
 @media (max-height: 420px) {
@@ -946,6 +949,15 @@ body.ult-cine #heat { opacity: 0 !important; }
 .wl-sub { margin: 8px 0 14px; font-family: var(--display); font-weight: 600; font-size: 11px; letter-spacing: 5px; color: #8fd8d2; }
 .wl-bar { height: 6px; background: rgba(255, 255, 255, .12); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); overflow: hidden; }
 .wl-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2fb5a8, #ffd98a); transform: scaleX(0); transform-origin: left center; transition: transform .35s ease-out; }
+
+/* the benchmark (src/js/perf/benchmark.js): its banner while the route runs (tap: stop) and its results */
+#bench-banner { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 9001; font: 700 12px/1.3 var(--display); letter-spacing: 2px; color: #ffe6b8; background: rgba(0, 0, 0, .72); padding: 6px 14px; border-bottom: 2px solid #f2b84b; white-space: nowrap; }
+#bench-banner[hidden] { display: none; }
+#bench-result { background: rgba(4, 6, 9, .92); z-index: 20; }
+#bench-result .panel { max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 8px; }
+#bench-text { margin: 0; overflow: auto; text-align: left; font: 600 10px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .5); padding: 6px 8px; white-space: pre; user-select: text; -webkit-user-select: text; }
+.bench-row { display: flex; gap: 10px; justify-content: center; }
+#pause .chip-btn[hidden] { display: none; }
 
 /* the developer performance overlay (src/js/perfOverlay.js): off unless turned on in the pause menu */
 #perf-overlay { position: fixed; left: 4px; top: 21%; z-index: 9000; pointer-events: none; white-space: pre; font: 600 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8ffe0; background: rgba(0, 0, 0, .62); padding: 4px 7px; border-left: 2px solid #7dff6a; letter-spacing: .3px; }
