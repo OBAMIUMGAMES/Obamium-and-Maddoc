@@ -5177,9 +5177,147 @@
    ],
    "sourceBytes": 3563156,
    "status": "downloaded"
+  },
+  "volcanic_rock_tiles": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "volcanic_rock_tiles",
+   "requested": "volcanic_rock_tiles",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/volcanic_rock_tiles",
+   "api": "https://api.polyhaven.com/files/volcanic_rock_tiles",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "role": "Ta-Koro overhaul: capstones, copings and trim of worked stone",
+   "regions": [
+    "ta"
+   ],
+   "files": [
+    {
+     "path": "volcanic_rock_tiles_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_rock_tiles/volcanic_rock_tiles_diff_1k.jpg",
+     "bytes": 777492
+    },
+    {
+     "path": "volcanic_rock_tiles_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_rock_tiles/volcanic_rock_tiles_disp_1k.jpg",
+     "bytes": 641385
+    },
+    {
+     "path": "volcanic_rock_tiles_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_rock_tiles/volcanic_rock_tiles_nor_gl_1k.jpg",
+     "bytes": 1069838
+    },
+    {
+     "path": "volcanic_rock_tiles_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_rock_tiles/volcanic_rock_tiles_rough_1k.jpg",
+     "bytes": 158928
+    },
+    {
+     "path": "volcanic_rock_tiles_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_rock_tiles/volcanic_rock_tiles_ao_1k.jpg",
+     "bytes": 800984
+    }
+   ],
+   "sourceBytes": 3448627,
+   "status": "downloaded"
+  },
+  "volcanic_herringbone_01": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "volcanic_herringbone_01",
+   "requested": "volcanic_herringbone_01",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/volcanic_herringbone_01",
+   "api": "https://api.polyhaven.com/files/volcanic_herringbone_01",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "role": "Ta-Koro overhaul: the streets' and plazas' herringbone paving",
+   "regions": [
+    "ta"
+   ],
+   "files": [
+    {
+     "path": "volcanic_herringbone_01_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_herringbone_01/volcanic_herringbone_01_diff_1k.jpg",
+     "bytes": 763615
+    },
+    {
+     "path": "volcanic_herringbone_01_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_herringbone_01/volcanic_herringbone_01_disp_1k.jpg",
+     "bytes": 566741
+    },
+    {
+     "path": "volcanic_herringbone_01_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_herringbone_01/volcanic_herringbone_01_nor_gl_1k.jpg",
+     "bytes": 1176101
+    },
+    {
+     "path": "volcanic_herringbone_01_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_herringbone_01/volcanic_herringbone_01_rough_1k.jpg",
+     "bytes": 244472
+    },
+    {
+     "path": "volcanic_herringbone_01_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/volcanic_herringbone_01/volcanic_herringbone_01_ao_1k.jpg",
+     "bytes": 722340
+    }
+   ],
+   "sourceBytes": 3473269,
+   "status": "downloaded"
+  },
+  "rock_tile_floor": {
+   "source": "polyhaven",
+   "kind": "texture",
+   "id": "rock_tile_floor",
+   "requested": "rock_tile_floor",
+   "replaced": false,
+   "page": "https://polyhaven.com/a/rock_tile_floor",
+   "api": "https://api.polyhaven.com/files/rock_tile_floor",
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "role": "Ta-Koro overhaul: the fortress's dressed blocks (walls, towers, keep)",
+   "regions": [
+    "ta"
+   ],
+   "files": [
+    {
+     "path": "rock_tile_floor_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_tile_floor/rock_tile_floor_diff_1k.jpg",
+     "bytes": 1132879
+    },
+    {
+     "path": "rock_tile_floor_disp_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_tile_floor/rock_tile_floor_disp_1k.jpg",
+     "bytes": 425367
+    },
+    {
+     "path": "rock_tile_floor_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_tile_floor/rock_tile_floor_nor_gl_1k.jpg",
+     "bytes": 1056266
+    },
+    {
+     "path": "rock_tile_floor_rough_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_tile_floor/rock_tile_floor_rough_1k.jpg",
+     "bytes": 580296
+    },
+    {
+     "path": "rock_tile_floor_ao_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_tile_floor/rock_tile_floor_ao_1k.jpg",
+     "bytes": 757962
+    }
+   ],
+   "sourceBytes": 3952770,
+   "status": "downloaded"
   }
  },
- "generated": "2026-12-10",
+ "generated": "2026-12-14",
  "userAgent": "generic (ENVASSETS_UA)",
  "cache": "tools/envassets/cache (git-ignored)"
 }

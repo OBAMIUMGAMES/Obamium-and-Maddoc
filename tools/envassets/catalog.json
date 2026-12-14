@@ -633,6 +633,21 @@
         "id": "coast_sand_02",
         "region": "ga",
         "use": "geology overhaul: beach and coast variation (a 15 m aerial scan)"
+      },
+      {
+        "id": "volcanic_rock_tiles",
+        "region": "ta",
+        "use": "Ta-Koro overhaul: capstones, copings and trim of worked stone"
+      },
+      {
+        "id": "volcanic_herringbone_01",
+        "region": "ta",
+        "use": "Ta-Koro overhaul: the streets' and plazas' herringbone paving"
+      },
+      {
+        "id": "rock_tile_floor",
+        "region": "ta",
+        "use": "Ta-Koro overhaul: the fortress's dressed blocks (walls, towers, keep)"
       }
     ]
   },

@@ -1,0 +1,681 @@
+{
+  "id": "ta_koro",
+  "note": "The new Ta-Koro (the owner's TA_KORO_COMPLETE.glb) as tools/villages/import.mjs makes it into the game's village pack. Placement: production/ta-koro-overhaul/TAKORO-CHECKPOINT.md decisions D1-D3.",
+  "source": "assets/source/villages/ta_koro/TA_KORO_COMPLETE.glb",
+  "out": "assets/world/villages/ta_koro",
+  "place": {
+    "at": [858.4, 103.6],
+    "y": 23.8,
+    "yaw": 2.889638,
+    "why": "centre on the old site and landmark; the GLB's +Z (its bridge) along world (0.25, -0.97), the old bridge line toward Ta-Wahi beach; the lower district floor (GLB y 0.2) at world 24.0, 19 m over the Lake of Fire (5.0)"
+  },
+  "edits": [
+    {
+      "name": "bridgehead to the bridge",
+      "match": "^South mainland bridgehead$",
+      "move": [0, 0, -10],
+      "why": "the source's bridge deck ends at z 140.3 and its headland's top begins at z 149-150, a 10 m drop into the lava between them (the walk audit's largest patch not reached: the whole bridgehead); the headland is bare rock with nothing on it, so it is moved 10 m to the bridge: its top meets the deck's end at the deck's level (0.18) and the last pier stands in its rock"
+    },
+    {
+      "name": "upper west terrace stair, lengthened",
+      "match": "^Upper west terrace stair$",
+      "scale": [1, 1, 1.31],
+      "about": [0, 0, -36.0],
+      "why": "the source's side stairs to the sanctum podium rise 0.72 m a metre (9 m over 12.9 m): under the game's ground rules (src/js/world/ground.js: what rises more than a step, 0.6 m, within a body's radius is a wall) that stops Toaku (0.9 m: 0.65 m within his radius), so the podium round the sanctum (about 1100 m2) could not be reached; lengthened from its head (the podium's edge, z -36) by 1.31 its run is 16.9 m at 0.55 a metre (0.5 m within his radius), its foot on open terrace (z -19.1)"
+    },
+    {
+      "name": "upper east terrace stair, lengthened",
+      "match": "^Upper east terrace stair$",
+      "scale": [1, 1, 1.31],
+      "about": [0, 0, -36.1],
+      "why": "the same for the east stair (0.72 a metre over 12.1 m): 15.8 m at 0.55, its foot at z -20.2"
+    },
+    {
+      "name": "barrel inside the west stair",
+      "match": "^Banded barrel · 068$",
+      "remove": true,
+      "why": "the source stands it at the terrace's level (6.2) where the west stair's body already rises 3-4 m over it: inside solid masonry, never seen, never reached"
+    },
+    {
+      "name": "roundhouse doors, shut",
+      "match": "^Roundhouse · \\d+$",
+      "add": {"part": "door", "box": [1.94, 2.3, 0.44], "at": [0, 1.7, 5.18], "material": "Weathered timber", "uv": 0.5},
+      "why": "the houses' doorways are Matoran-sized (1.8 m wide, 2.2 m to the arch's spring, 2.8 m at its crown, the sill 0.6 m up; 0.81-1.08 times that as each house is sized): neither Toaku (0.9 m radius, 3.6 m tall) nor Dreadnought passes one, and behind them are empty rooms. An open doorway a Toa cannot enter reads as a way in (owner's brief: what looks accessible must be accessible, decorative doors must look decorative), so each is shut by a timber door leaf set in the middle of the 0.64 m wall (0.32 m behind its face; its corners above the arch and in the jambs lie inside the masonry); the rooms behind become solid (collision: rooms shut in made solid). It is 0.44 m thick (its face 0.10 m behind the wall's, its back 0.10 m short of the wall's inner face): the collision casts a point down every 0.25 m, and a leaf thinner than 0.35 m in plan is caught only here and there, a dotted line a body walks through - the first leaves, 0.12 m, let Tahu into twin-bay hall 061 (TAKORO-CHECKPOINT, TK 6); the import refuses one now (lib/edits.mjs), and at the smallest house (0.81) this is 0.36 m"
+    },
+    {
+      "name": "twin-bay hall doors, shut",
+      "match": "^Twin-bay hall · \\d+$",
+      "add": {"part": "door", "box": [1.94, 2.3, 0.44], "at": [0, 1.7, 3.93], "material": "Weathered timber", "uv": 0.5},
+      "why": "as the roundhouses' (the wall's face at z 4.25)"
+    },
+    {
+      "name": "kiln house doors, shut",
+      "match": "^Stepped kiln house · \\d+$",
+      "add": {"part": "door", "box": [1.94, 2.3, 0.44], "at": [0, 1.7, 4.24], "material": "Weathered timber", "uv": 0.5},
+      "why": "as the roundhouses' (the wall's face at z 4.56)"
+    },
+    {
+      "name": "court house doors, shut",
+      "match": "^Octagonal court house · \\d+$",
+      "add": {"part": "door", "box": [1.94, 2.3, 0.44], "at": [0, 1.7, 4.53], "material": "Weathered timber", "uv": 0.5},
+      "why": "as the roundhouses' (the wall's face at z 4.85)"
+    },
+    {
+      "name": "storehouse doors, shut",
+      "match": "^Flat roof storehouse · \\d+$",
+      "add": {"part": "door", "box": [1.94, 2.3, 0.44], "at": [0, 1.7, 3.12], "material": "Weathered timber", "uv": 0.5},
+      "why": "as the roundhouses' (the wall's face at z 3.44); storehouse 072's room (13.5 m2) was reached by no fighter"
+    }
+  ],
+  "classes": [
+    {
+      "match": "^Caldera skyline",
+      "class": "skip",
+      "why": "a backdrop standing in for a world: the game's own terrain is the caldera (D3)"
+    },
+    {
+      "match": "^Lava lake",
+      "class": "skip",
+      "why": "the game's fluid lava is the lake (D3)"
+    },
+    {
+      "match": "^Volcanic island · fractured column outcrops$",
+      "class": "skip",
+      "why": "hexagonal columns half sunk in the island's cliff: once the foundation's face is rounded and given its own cooling joints and strata (`rocks`) their tops come through it as flat pale chips wherever they are not wholly buried, carried with the face or not (in game, TK 3); the face's relief is the jointing now"
+    },
+    {
+      "match": "^(Volcanic island|South mainland bridgehead|Basalt talus)|buttress$",
+      "class": "rock"
+    },
+    {
+      "match": "^Flames|torch flame",
+      "class": "flame"
+    },
+    {
+      "match": "^Fire plaza ember",
+      "class": "ember"
+    },
+    {
+      "match": "smoke",
+      "class": "smoke"
+    },
+    {
+      "match": "crimson (standard|drop)",
+      "class": "prop",
+      "solid": false,
+      "why": "a banner's iron rod; its cloth is a banner by its material"
+    },
+    {
+      "match": "^Fire brazier",
+      "class": "brazier"
+    },
+    {
+      "match": "^(Ceramic storage jar|Banded barrel|Timber crate|Basalt bench|Stone pillar|Smith anvil|Drum winch|Furnace pipe|Tool and weapon rack|Wall torch bracket)",
+      "class": "prop"
+    },
+    {
+      "match": "^Suspended chain",
+      "class": "prop",
+      "solid": false
+    }
+  ],
+  "materialClasses": {
+    "Lava · cracked emissive crust": "skip",
+    "Lava · cooling streaks on basalt": "lavafall",
+    "Animated flame · feathered ember sprite": "flame",
+    "Fire · crimson tips": "flame",
+    "Fire · golden core": "ember",
+    "Forge smoke · transparent billboard": "smoke",
+    "Plain dark crimson cloth": "banner"
+  },
+  "layerNames": ["rock", "cliff", "blocks", "paving", "trim", "iron", "timber", "cloth"],
+  "layers": {
+    "Basalt · terrace rock and talus": "rock",
+    "Basalt · fractured escarpment": "cliff",
+    "Basalt · dressed fortress blocks": "blocks",
+    "Volcanic herringbone paving": "paving",
+    "Basalt · capstone and nosings": "trim",
+    "Black iron · oxidized sheet": "iron",
+    "Weathered timber": "timber",
+    "Plain dark crimson cloth": "cloth",
+    "Emissive amber windows": "glow",
+    "Flame bed · glowing coals": "glow",
+    "Deep charcoal": "plain",
+    "Fired ash ceramic": "plain"
+  },
+  "solid": ["rock", "arch", "brazier", "prop"],
+  "rocks": {
+    "why": "the source's natural rock is a few large flat facets (a caldera buttress 84 m high in 161 triangles reads as a spike of shards): each part below is refined to `edge` m, rounded without shrinking (Taubin: iterations, lambda, mu) and given the relief of weathered basalt flows (strata, cooling joints, roughness: [m apart or across, m]) before the collision and the cells are made of it (tools/villages/lib/rocks.mjs). (A part may carry another's points along with its own movement, `carry` within `carryReach` m: the column outcrops were carried so, and still came through the face as pale chips; they are left out, `classes`.) The buttresses' shards are drawn down into a crest (`crown` [m under the node's top, share kept]) before they are rounded. Held still: a part's top within keepTop m (what is walked on), within pin.near m of architecture, within pin.lava m of a lava fall (its source and its foot), eased over pin.fade m",
+    "pin": {
+      "near": 1.5,
+      "lava": 3,
+      "fade": 3
+    },
+    "parts": [
+      {
+        "match": "buttress$",
+        "edge": 2.0,
+        "maxTris": 7000,
+        "crown": [6, 0.5],
+        "smooth": [14, 0.5, -0.53],
+        "strata": [3.5, 0.5],
+        "joints": [5, 0.35],
+        "rough": [6, 0.45],
+        "crease": 80,
+        "fade": 4
+      },
+      {
+        "match": "^Volcanic island · fractured 34 m basalt foundation$",
+        "edge": 2.0,
+        "maxTris": 18000,
+        "keepTop": 1.5,
+        "smooth": [10, 0.5, -0.53],
+        "strata": [3, 0.4],
+        "joints": [4, 0.3],
+        "rough": [5, 0.35],
+        "crease": 80,
+        "fade": 3
+      },
+      {
+        "match": "^South mainland bridgehead$",
+        "edge": 1.6,
+        "maxTris": 6000,
+        "keepTop": 1.2,
+        "smooth": [10, 0.5, -0.53],
+        "strata": [2.5, 0.35],
+        "joints": [3.5, 0.25],
+        "rough": [4, 0.3],
+        "crease": 80,
+        "fade": 3
+      },
+      {
+        "match": "^Basalt talus",
+        "edge": 0.8,
+        "maxTris": 12000,
+        "smooth": [6, 0.5, -0.53],
+        "rough": [1.2, 0.08],
+        "crease": 70,
+        "fade": 0.6
+      }
+    ]
+  },
+  "lavafalls": {
+    "columns": 8,
+    "rows": 2,
+    "bulge": [0.045, 1.4],
+    "uvMetres": 4,
+    "why": "the source's lava falls are flat strips of 24 quads (4 across): each is welded into its grid, cut into `columns` across and each row into `rows`, and its middle bulged out the way it falls by `bulge` [share of its mean width, at most m] (its sides stay on the rock), so it is a thick tongue of lava from the side, not a card; laid out in metres (`uvMetres` m per texture unit) for the game's shader (src/js/world/villageFx.js; tools/villages/lib/falls.mjs). Its foot is where it crosses the lake's surface: steam and molten clots there (water.js)"
+  },
+  "cell": 32,
+  "lod": {
+    "levels": [
+      {
+        "error": 0.02,
+        "ratio": 0,
+        "minSize": 0,
+        "far": 60
+      },
+      {
+        "error": 0.25,
+        "ratio": 0.4,
+        "minSize": 0.8,
+        "far": 180
+      },
+      {
+        "error": 0.6,
+        "ratio": 0.2,
+        "minSize": 3,
+        "far": 500
+      },
+      {
+        "error": 1.2,
+        "ratio": 0.1,
+        "minSize": 8,
+        "far": 2600
+      }
+    ],
+    "weights": [0.05, 0.005],
+    "why": "absolute errors in metres (meshoptimizer, permissive: a split normal or a texture seam may move, weighed by `weights` for the normal and the texture coordinates; tiny pieces pruned); each level is drawn while the cell's nearest point is within `far` m (src/js/world/village.js): the error a level adds is under 3 px there on a 1080-line screen at 60 degrees; a piece smaller than `minSize` m across is not drawn at that level; pieces cut by a cell keep their cut edges (LockBorder). Cells of `cell` m (32): a piece longer than `cut` m (default the cell) is cut along the cells' lines, a shorter one goes whole to the cell its middle is in, and each cell's box is written for the distance (village.js cellDistance). At 64 m, pieces up to 64 m kept whole made cells up to 128 m across, measured by a sphere up to 107 m round: from anywhere in the village nearly all of it was within level 0's 60 m and in view (a frame at the court drew about 150 K of its triangles with their shadows, against 43 K for the old village). At 32 m the cells' boxes are tight, the view culls what is behind it and the shadow's 60 m square what is outside it; the far levels stay as lean as before (lod2 34 K, lod3 19 K for the whole village) because no more pieces are cut"
+  },
+  "collision": {
+    "cell": 0.25,
+    "tile": 128,
+    "gap": 1.6,
+    "ramps": {
+      "match": "^(Upper (west|east) terrace stair|Monument stair · plaza to sanctum|Forge service stair|West neighborhood linking stair|(East|West|Northeast|Northwest) curtain access|Gate flank wall access|Roof access · .+|Arena seating aisle [0-9]+)$",
+      "parapet": 0.6,
+      "curb": 0.2,
+      "over": 1.6,
+      "reach": 1.6,
+      "step": 0.6,
+      "why": "every flight of the model is walked as the slope through its treads (tools/villages/lib/ramps.mjs): the ground rules push a body off what rises more than a step (0.6 m) within its radius, so a flight of 0.55 m a metre stops Dreadnought (1.35 m: 0.74 m within it) and the steepest (the gate flank access, 0.95) stop Toaku too. Each becomes a path deck (src/js/world/ground.js: a ramp, its rise walked) from the floor at its foot to the landing at its head, level over the landing for up to `over` m (a body as wide as `reach` meets no edge there), its own solid lowered under it; parapets (`parapet` m or more over the treads) stay walls. The movement rules are not changed. What the walls and the seams put back in a ramp's columns is lowered with it (lib/ramps.mjs columnLowering): laid down as modelled, the landing's edge at the head (a retaining face, its capstone) stood across all 15 ramps and stopped a body short of the head (ramps test 7, columns test 30; collision.spec checks every ramp of the pack)"
+    },
+    "minUp": 0.02,
+    "floor": 5.0,
+    "climb": ["rock"],
+    "closeHoles": true,
+    "rest": 1.0,
+    "seal": 1.6,
+    "seams": {
+      "width": 0.5,
+      "depth": 1.0,
+      "why": "the model leaves hairlines between a roof slab and the parapet round it (storehouses 048 and 054, hall 036: a 0.25 m column wide, along the straight and the diagonal sides). The columns cast down through them to the floor of the room under the roof, and the ground is read at a body's centre, so a body walking a roof by its parapet fell through a slot it could never fit in, into a room with no door (the walk audit, walks7). A column lower by more than `depth` m than the columns on both sides of it, along a row or a file, no more than `width` m apart, takes the lower one's highest span (tools/villages/lib/columns.mjs closeSeams), before the rooms shut in are filled. No body is narrower than 1.5 m (Tahu, radius 0.75): no way a body could take is closed. Doorways (1.94 m), crenels (0.5 m deep) and steps (0.6 m at most) stay as they are. Read on the ground bodies walk only: the terrain is fitted under the model as it is"
+    },
+    "walls": {
+      "classes": ["arch"],
+      "steep": 0.5,
+      "why": "Ta-Koro's houses (and parts of its sanctum, towers and curtain walls) are modelled as a single battered skin a wall: the outer face only, leaning in, no inner face. Cast down, a face is found only where it passes over a column's point, so the upper 2 to 2.5 m of every such wall lay between two columns and the room under its roof was open past it: bodies walked into the houses whose doors are shut (the walk audit, walks9: storehouse 048, 054, 069, 043, 065, 066, 070, 071, hall 036), and the leak audit found 7,639 places (1,528 m) on 69 nodes where the rooms either side of a steep face meet at 1.6 m or more. Every face of these classes steeper than `steep` (the height of its normal, a share of its length) is laid down as a wall in the columns whose points lie square behind it, a row of cells deep (tools/villages/lib/columns.mjs columnWalls): a skin becomes a wall just behind it, a wall modelled whole is laid down inside itself and grows nothing, nothing grows past a jamb. The stairs walked as ramps are left out (`ramps.match`). Read on the ground bodies walk only, as the seams are: the terrain is fitted under the model as it is. Added to the columns once the overhang lips are mended, not cast with the model: cast with it, a column just inside a skin read as a lip and the mend opened it from the floor to the roof's underside (043, 050, 058, 059, 065, 069 stayed open so; columns test 29). After: 4,676 leak samples on 49 nodes, 6 of them on houses"
+    },
+    "junctions": {
+      "step": 0.6,
+      "why": "where a deck meets a wall beside it (a roof slab and its parapet, a wall walk and its tower) the wall's column has its ground and no deck, and the ground reads a deck's grid as its nearest point where one is missing (ground.js moundHeight): in the quarter of each cell nearest the wall the deck was not there, the wall's mound sloped from its top down to the room's floor under the slab, and a body on the roof whose centre crossed it went down into the room (storehouses 048 and 054, 069 under the sanctum podium: walks8). A column with no deck next to a point of a deck no more than `step` m (the ground's step, 0.6) above its ground is given that deck at its ground's top, as thin as nothing (tools/villages/lib/columns.mjs overTiles, joinWalls): the junction is then the roof, or a side as high as the wall that bars the body as the wall's mound does. A column lower than that (a street under an eave) is left as it is"
+    },
+    "why": "`closeHoles`: the faces the model leaves out under its shapes (a roof slab over a room, a lintel, a step) are given back before the columns are read (tools/villages/lib/holes.mjs), and drawn where there is room under them; a column's lowest solid is then its ground where its underside is within `rest` m of the island's ground (a slab laid on the terrain) or under `floor`, and room shut in is solid: room a body cannot get into from the open through a way `seal` m high (the head room; the cracks between the rocks the plateau is made of, the hollow under its slab) is filled. 0.25 m columns (a parapet 0.3 m thick is always hit); spans closer than the ground's head room (1.6 m) are one solid, since nobody stands between them; tiles of 128 columns (32 m). `floor` (world y, the Lake of Fire's surface): a column's lowest solid whose underside is above it stands over the lava (an arch of the bridge: bodies in the lava pass under it), one going below it stands in it (a pier, the island's rock). `climb`: the classes a hand holds (natural rock); masonry, timber and iron are walked round, not climbed"
+  },
+  "textures": {
+    "size": 1024,
+    "normalSize": 1024,
+    "why": "one layer per surface family, sampled by the GLB's own texture coordinates (they repeat, so an atlas cannot hold them); Poly Haven CC0 scans (tools/envassets/manifest.json) regraded to Ta-Wahi's charcoal basalt: `mean` the layer's mean colour (linear), `chroma` how much of the scan's own hue is kept, `even` how much of its broad light and shade is taken out (a repeat that reads as a square), `ao` how much of its occlusion is laid into the colour, `metres` its true size (one repeat, Poly Haven's dimensions; the game reads it at that size whatever the model's texture coordinates say). Iron, timber and cloth are the source GLB's own pictures, at the model's own size. Colour and relief are both kept at the scans' own 1K (the brief's 1K-2K, nothing at 4K or 8K): the relief was 512 before; the occlusion is laid into the colour and the roughness is not used, as the game's surfaces are lit without a specular term (the island's own Lambert shading).",
+    "layers": {
+      "rock": {
+        "src": "polyhaven:dark_rock",
+        "mean": [0.085, 0.079, 0.084],
+        "chroma": 0.6,
+        "even": 0.5,
+        "ao": 0.6,
+        "metres": 2.42
+      },
+      "cliff": {
+        "src": "polyhaven:dark_rock_02",
+        "mean": [0.068, 0.064, 0.066],
+        "chroma": 0.5,
+        "even": 0.5,
+        "ao": 0.7,
+        "metres": 2.0
+      },
+      "blocks": {
+        "src": "polyhaven:rock_tile_floor",
+        "mean": [0.072, 0.068, 0.066],
+        "chroma": 0.45,
+        "even": 0.3,
+        "ao": 0.9,
+        "metres": 1.96
+      },
+      "paving": {
+        "src": "polyhaven:volcanic_herringbone_01",
+        "mean": [0.082, 0.076, 0.071],
+        "chroma": 0.7,
+        "even": 0.3,
+        "ao": 0.7,
+        "metres": 1.8
+      },
+      "trim": {
+        "src": "polyhaven:volcanic_rock_tiles",
+        "mean": [0.062, 0.057, 0.054],
+        "chroma": 0.7,
+        "even": 0.3,
+        "ao": 0.7,
+        "metres": 1.8
+      },
+      "iron": {
+        "src": "glb:iron_graded",
+        "normal": "glb:iron_normal",
+        "orm": "glb:iron_orm",
+        "ao": 0.6
+      },
+      "timber": {
+        "src": "glb:timber_graded",
+        "normal": "glb:timber_normal",
+        "orm": "glb:timber_orm",
+        "ao": 0.6
+      },
+      "cloth": {
+        "src": "glb:fabric_weave"
+      }
+    }
+  },
+  "footprint": {
+    "margin": 30,
+    "why": "the world grid's samples (3 m) within this many m of the village, for the terrain step"
+  },
+  "terrain": {
+    "site": "ta_koro",
+    "sink": 0.4,
+    "bury": "^(South mainland bridgehead|Caldera · .* buttress)$",
+    "lava": {
+      "level": 5.0,
+      "over": 0.3
+    },
+    "stand": [5, 20],
+    "raise": [
+      {
+        "name": "bridgehead headland",
+        "part": "^South mainland bridgehead$",
+        "drop": -0.12,
+        "grade": 0.5,
+        "round": 10,
+        "soften": 6,
+        "noise": 4,
+        "fade": 10,
+        "pad": true,
+        "why": "the bridgehead is the mainland's end of the bridge: the shore rises over its outline to 0.12 m above its flat top (24 m; the rock's top is then under the ground, not a grey plate cut in the shape of the model's polygon lying on it) and falls away round it at 0.5, so it reads as a headland, not a slab on the beach; its outline is rounded (`soften` m: the model's polygon, notched like a cog, stayed in the ground's edge) and its shoulder broad (`round` m); 10 m from the lava the rise fades, and the lake side stays a cliff into the lava"
+      },
+      {
+        "name": "approach ramp",
+        "path": [[4, 169, 0.05, 7], [1, 198, -6.86, 7.5], [-3, 217, -13.85, 8], [-3.5, 235, -20.33, 9]],
+        "grade": 0.55,
+        "round": 3,
+        "noise": 3,
+        "fade": 6,
+        "pad": true,
+        "why": "the way up from Ta-Wahi beach (3.5 m) to the bridgehead (24 m) along the beach route's line, at or under the island's route grade (0.36); 14-18 m wide"
+      },
+      {
+        "name": "west buttress root",
+        "path": [[-87, -117, 26.2, 8], [-88, -140, 13.2, 7], [-90, -165, 8.2, 8]],
+        "grade": 2.0,
+        "round": 3,
+        "noise": 3,
+        "fade": 0,
+        "why": "the west lavafall's buttress is rock of the caldera wall: the wall behind it rises to meet its back, so it does not stand free in the lake; a steep ridge (`grade` 2): at 0.9 its nose ran on 50 m past the buttress's front, buried the fall's foot 12 m deep and, with the north root's, filled the lake's southern arm (TAKORO-CHECKPOINT.md, TK 3)"
+      },
+      {
+        "name": "north buttress root",
+        "path": [[22, -137, 32.2, 6], [22, -150, 27.2, 7], [22, -168, 23.2, 9]],
+        "grade": 2.0,
+        "round": 3,
+        "noise": 3,
+        "fade": 0,
+        "why": "the north channel's buttress: the lava gap between its back and the caldera wall is filled with rock, so its channel is fed from the wall"
+      },
+      {
+        "name": "east buttress root",
+        "path": [[118, -100, 33, 7], [132, -104, 32, 8], [146, -108, 32, 8]],
+        "grade": 2.0,
+        "round": 3,
+        "noise": 3,
+        "fade": 6,
+        "why": "the east lavafall's buttress joins the high ground on its side; the lava river behind it is left open (the fade)"
+      }
+    ],
+    "reserve": [
+      {
+        "name": "onu-wahi tunnel",
+        "at": [105, 195],
+        "r": 14,
+        "heading": [0.98, 0.19],
+        "why": "kept for the tunnel to Onu-Wahi (not built): a portal in the hillside 90 m west-north-west of the bridgehead plaza, 35 m north of the Charred Forest route, the hill rising 12-16 m over it toward Onu-Koro; nothing is strewn there and no route or village part crosses it"
+      }
+    ],
+    "why": "how the island's ground is fitted to the village (tools/villages/README.md, \"Terrain\"): the old rock is taken away, the ground stays `sink` m under everything of the village that is not `bury` (rock the ground may rise round and over), rises to the shapes of `raise`, and keeps the reserved grounds clear; `stand` (x, z in this file's frame) is where the site's landmark puts a body"
+  },
+  "walk": {
+    "from": [[21, 155]],
+    "lattice": 0.5,
+    "minPatch": 2,
+    "jumpRise": 4.7,
+    "hop": {
+      "share": 0.5,
+      "why": "every fighter jumps (CONFIG.traversal: jumpVel 9.5-10.5 m/s, gravity 26: a jump's top 1.74-2.12 m). The perimeter towers' rings, the stair feet and the parapets' ends are Matoran-sized: a Toa passes a tower's junction by jumping its stair's foot or a parapet's end (0.74-1.5 m). The audit hops at half the jump's top, one step long, and says what only a hop reaches"
+    },
+    "expect": [
+      {
+        "name": "bridge, middle span",
+        "at": [22, 106, 0.2]
+      },
+      {
+        "name": "gate passage",
+        "at": [22, 69, 0.2]
+      },
+      {
+        "name": "lower district, gate street foot",
+        "at": [15, 40, 0.2]
+      },
+      {
+        "name": "central fire plaza",
+        "at": [0, 6, 6.5]
+      },
+      {
+        "name": "middle district terrace",
+        "at": [-30, -2, 6.2],
+        "why": "the open terrace 5 m before twin-bay hall 061's door; it stood at (-30, -10), inside the hall, and was reached only through the doorway the door leaves now shut (TAKORO-CHECKPOINT, TK 6)"
+      },
+      {
+        "name": "forge yard",
+        "at": [30, 12, 6.2]
+      },
+      {
+        "name": "west residential threshold",
+        "at": [-57, -2, 6.2]
+      },
+      {
+        "name": "arena floor",
+        "at": [56, -28, 6.3]
+      },
+      {
+        "name": "amphitheatre high landing",
+        "at": [49, -16, 8.5]
+      },
+      {
+        "name": "sanctum podium (monument stair head)",
+        "at": [0, -38, 15.2]
+      },
+      {
+        "name": "sanctum open-air court",
+        "at": [0, -47, 15.2]
+      },
+      {
+        "name": "sanctum podium, west side (upper west terrace stair head)",
+        "at": [-23, -40, 15.2]
+      },
+      {
+        "name": "sanctum podium, east side (upper east terrace stair head)",
+        "at": [23, -40, 15.2]
+      },
+      {
+        "name": "sanctum podium, behind the donjon",
+        "at": [0, -67, 15.2]
+      },
+      {
+        "name": "gate crossing over the passage",
+        "at": [22, 69, 10.4]
+      },
+      {
+        "name": "curtain wall 01 (gate east)",
+        "at": [42, 66, 10.4]
+      },
+      {
+        "name": "curtain wall 04 (east)",
+        "at": [87, 9, 10.4]
+      },
+      {
+        "name": "curtain wall 07 (north-east)",
+        "at": [56, -63, 10.4]
+      },
+      {
+        "name": "curtain wall 09 (north)",
+        "at": [7, -75, 10.4]
+      },
+      {
+        "name": "curtain wall 12 (north-west)",
+        "at": [-67, -53, 10.4]
+      },
+      {
+        "name": "curtain wall 14 (west)",
+        "at": [-87, -5, 10.4]
+      },
+      {
+        "name": "curtain wall 17 (south-west)",
+        "at": [-49, 57, 10.4]
+      },
+      {
+        "name": "curtain wall 19 (gate west)",
+        "at": [1, 69, 10.4]
+      },
+      {
+        "name": "watchtower 03, top",
+        "at": [74, 46, 17.5]
+      },
+      {
+        "name": "gate bastion 00, top",
+        "at": [13, 69, 17.5]
+      },
+      {
+        "name": "storehouse roof (roof access 048)",
+        "at": [46, 37, 4.5]
+      }
+    ],
+    "shut": [
+      {"name": "inside flat roof storehouse 048", "at": [45, 43, 0.78]},
+      {"name": "inside flat roof storehouse 054", "at": [71, -9, 0.78]},
+      {"name": "inside flat roof storehouse 069", "at": [-37, -38, 6.8]},
+      {"name": "inside flat roof storehouse 072", "at": [-18.4, 30.8, 0.78]},
+      {"name": "inside octagonal court house 043", "at": [-68, 10, 0.78]},
+      {"name": "inside octagonal court house 052", "at": [60, 13, 0.78]},
+      {"name": "inside octagonal court house 058", "at": [-31, 10, 6.8]},
+      {"name": "inside octagonal court house 065", "at": [-29, -29, 6.8]},
+      {"name": "inside octagonal court house 070", "at": [-25, -48, 15.8]},
+      {"name": "inside roundhouse 033", "at": [-48, 44, 0.78]},
+      {"name": "inside roundhouse 039", "at": [-5, 42, 0.78]},
+      {"name": "inside roundhouse 044", "at": [-72, -6, 0.78]},
+      {"name": "inside roundhouse 055", "at": [-44, 1, 6.8]},
+      {"name": "inside roundhouse 063", "at": [-52, -32, 6.8]},
+      {"name": "inside roundhouse 074", "at": [0.8, 59.2, 0.78]},
+      {"name": "inside stepped kiln house 037", "at": [-17, 56, 0.78]},
+      {"name": "inside stepped kiln house 047", "at": [-70, -24, 0.78]},
+      {"name": "inside stepped kiln house 059", "at": [-43, -16, 6.8]},
+      {"name": "inside stepped kiln house 066", "at": [-15, -33, 6.8]},
+      {"name": "inside stepped kiln house 071", "at": [23, -50, 15.8]},
+      {"name": "inside twin-bay hall 036", "at": [-33, 48, 0.78]},
+      {"name": "inside twin-bay hall 041", "at": [-52, 28, 0.78]},
+      {"name": "inside twin-bay hall 050", "at": [56, 31, 0.78]},
+      {"name": "inside twin-bay hall 061", "at": [-29, -11, 6.8]}
+    ],
+    "bodies": ["toaku", "tahu", "dreadnought"],
+    "accept": [
+      {
+        "body": "dreadnought",
+        "name": "gate crossing over the passage",
+        "why": "the bastions' doorways onto the gate crossing are about 2.6 m wide, made for Matoran: a body of radius 1.1 m or 1.25 m walks through them, Dreadnought (radius 1.35 m, 2.7 m across) does not; he reaches both wall walks beside it"
+      },
+      {
+        "body": "dreadnought",
+        "name": "watchtower 03, top",
+        "why": "the towers' inside stairs are Matoran-sized: not reached by a body of radius 1.1 m either"
+      },
+      {
+        "body": "dreadnought",
+        "name": "gate bastion 00, top",
+        "why": "the same tower stair as watchtower 03"
+      }
+    ],
+    "why": "the walk audit (tools/villages/walk.mjs): a body walks out from the bridgehead (the way in) by the game's own ground rules; `expect` are the places the model makes look walkable (each part's level measured from the model), in this file's frame, y over the file's 0; `bodies` are walked by tests/integration/world/collision.spec.mjs, which fails on any expected place a body does not reach unless `accept` names it for that body, with why; `shut` are the rooms behind the 24 door leaves the edits add (each house's middle at its sill, base + 0.6 m), which no body may enter (the spec fails on one entered: the first leaves, 0.12 m, let Tahu into twin-bay hall 061)"
+  },
+  "shots": [
+    {
+      "name": "overview",
+      "player": [0, 20],
+      "look": [0, 0],
+      "eye": [150, 150, 210],
+      "target": [0, 0, -10],
+      "far": 20000
+    },
+    {
+      "name": "approach",
+      "player": [22, 150],
+      "look": [22, 60],
+      "eye": [45, 24, 235],
+      "target": [15, 8, 20],
+      "far": 20000
+    },
+    {
+      "name": "bridge",
+      "player": [22, 110],
+      "look": [22, 60]
+    },
+    {
+      "name": "gate",
+      "player": [22, 84],
+      "look": [22, 50],
+      "figures": true
+    },
+    {
+      "name": "court",
+      "player": [5, 20],
+      "look": [0, -30]
+    },
+    {
+      "name": "sanctum",
+      "player": [0, -24],
+      "look": [0, -48]
+    },
+    {
+      "name": "caldera-east",
+      "player": [60, -20],
+      "look": [112, -85],
+      "eye": [62, 22, 8],
+      "target": [112, 6, -86],
+      "far": 20000
+    },
+    {
+      "name": "caldera-west",
+      "player": [-40, -20],
+      "look": [-87, -90],
+      "eye": [-44, 22, 8],
+      "target": [-87, 6, -92],
+      "far": 20000
+    },
+    {
+      "name": "island-cliff",
+      "player": [22, 110],
+      "look": [22, 60],
+      "eye": [74, 4, 112],
+      "target": [36, -9, 66],
+      "far": 20000
+    },
+    {
+      "name": "from-the-beach",
+      "eyeWorld": [936, 14, -135],
+      "targetWorld": [858.4, 34, 103.6],
+      "player": [22, 150],
+      "look": [22, 60],
+      "far": 20000
+    },
+    {"name": "lavafall-west", "player": [-40, -20], "look": [-88, -80], "eye": [-61, 16, -32], "target": [-88, 17, -84], "far": 20000},
+    {"name": "lavafall-north", "player": [20, -20], "look": [24, -92], "eye": [40, 24, -45], "target": [23, 12, -103], "far": 20000},
+    {"name": "lavafall-feet", "player": [-40, -20], "look": [-88, -80], "eye": [-140, 4, -28], "target": [-86, -8, -76], "far": 20000},
+    {"name": "seeps", "player": [-40, 40], "look": [-59, 62], "eye": [-46, -6, 98], "target": [-59, -8, 62], "far": 20000},
+    {"name": "walls", "player": [87, 9], "look": [56, -63]},
+    {"name": "stairs", "player": [0, -10], "look": [0, -40]},
+    {
+      "name": "fire-plaza",
+      "player": [5, 20],
+      "look": [0, 0],
+      "eye": [9, 16, 15],
+      "target": [0.4, 12.5, 1.9]
+    },
+    {
+      "name": "braziers",
+      "player": [22, 84],
+      "look": [13, 69],
+      "eye": [21, 22, 79],
+      "target": [12.9, 19.6, 68.8]
+    },
+    {
+      "name": "forge",
+      "player": [40, 10],
+      "look": [29, 5],
+      "eye": [46, 15, 22],
+      "target": [29, 13, 5]
+    },
+    {
+      "name": "doors",
+      "player": [-14.5, 37.5],
+      "look": [-19, 34.5],
+      "figures": true,
+      "eye": [-21.5, 2.6, 41.5],
+      "target": [-19, 1.6, 34.4]
+    }
+  ],
+  "shotsWhy": "tools/villages/shots.cjs: places in the model's own frame (x, z across; y up from its 0); eyeWorld/targetWorld in world metres"
+}
