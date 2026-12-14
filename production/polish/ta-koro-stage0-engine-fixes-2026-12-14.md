@@ -1,0 +1,501 @@
+# Ta-Koro recovery, Stage 0: the engine plan for the diagnostic build that changes no picture
+
+| | |
+|---|---|
+| Date | 2026-12-14 |
+| Author | `engine-programmer`, `/team-polish` Phase 2 planning |
+| Scope | Stage 0 of `production/polish/perf-recovery-report-2026-12-14.md` §11.3, as the owner approved it |
+| Base | HEAD `41cc3a9`. Per the report, `src/` is 0.31.1's (`41f4edb`) plus docs/config. Check this with `git diff --stat 41f4edb HEAD -- src tools android` (it should print nothing) before building the reference. |
+| three.js | `node_modules/three` is **0.170.0 (r170)**. That is older than the engine-reference pin (r186) and inside the model's training range. `docs/engine-reference/web/threejs.md` covers only r177–r186, so it says nothing about r170. Every three.js internal below marked **"r170, not verified"** must be checked in `node_modules/three/src` before coding. |
+| Status | **Plan only.** No source, config, test or tool file was edited. Nothing was built into `dist/` and no APK was built. |
+
+How to read the anchors: `file:line` points to HEAD `41cc3a9`. **verified** means I read that code in this session. **not verified** means I did not reach it: it is a proposal to confirm while implementing.
+
+---
+
+## 0. The two gates, and what "off" guarantees
+
+1. **Compile-time gate `__DIAG__`.** `tools/build-web.mjs` defines it from `DIAG=1` (default `false`). A build without it contains none of the probe code: esbuild folds `if (__DIAG__ && …)` to `if (false)` and drops it. `npm run build:web` and `tools/build-apk.sh` stay exactly as today. My recommendation and its reasons are in §4.3.
+2. **Runtime gate: one switch object `D`** (`src/js/perf/diag.js`). Every switch starts off, and only the MSAA switch is persisted (§3.1). Each hook in the frame reads one boolean: `D.draw` in `renderFrame`, `D.measure` in `frame`, `D.marks` in the render wrappers.
+
+With every switch off, the diag build guarantees the following. §6 checks each item.
+
+| Guarantee | How it is kept |
+|---|---|
+| No extra GL call or state | Off, no hook issues a GL call. GL wraps, scissor, `RASTERIZER_DISCARD`, the override material and the probe scene exist only while their switch is on. |
+| No per-frame allocation | The off path is boolean reads only. Overlay strings, marks and observer entries are built only while their switch is on. |
+| No extra scene traversal | Kind discovery, the texture census, the shadow-light lookup and material walks run only when a switch is turned on or a button is pressed, never per frame. |
+| No program cache-key change | No `onBeforeCompile`, define, `customProgramCacheKey` or `needsUpdate` is ever added to a game material. The flat and one-triangle materials are new materials, created lazily and disposed when switched off. |
+| Same picture | The identity check (§6) compares full-frame hashes, counts, per-method GL call counts and program keys at the four lab stops. |
+
+---
+
+## 1. File list
+
+| File | New / changed | Purpose | ~Lines | Owner |
+|---|---|---|---|---|
+| `src/js/perf/diag.js` | new | Pure switch registry and state `D`: ids, groups, exclusivity, `set/get/reset/snapshot/describe/ab`, `onChange`, the MSAA flag read/write, quarter-scissor rect math, the water-child classifier. No DOM, no THREE. | 230 | engine |
+| `src/js/perf/diagCounters.js` | new | Fixed counters with a rolling window; GL instance-method counting with an `undo` (capAnisotropy pattern); `LongTaskRing`, `StallRing`, `matchStalls()`. Pure (takes a `gl`-like object). | 160 | engine |
+| `src/js/perf/traceMarks.js` | new | `performance.measure` spans with reused option objects, fixed span ids and periodic `clearMeasures`. Pure (takes a `performance`-like object). | 70 | engine |
+| `src/js/perf/texBytes.js` | new | Bytes of a texture from a plain descriptor (format, size, layers, levels, block size) and a per-format tally. Pure. | 130 | engine |
+| `src/js/perf/diagHost.js` | new | The game side. It applies `D` to the renderer, scene and map: kind hiding, frame probes, shadows, HUD, hour hold, pace and freeze through `pm`, GL counters, long-task observer, trace, texture census, overlay lines, and the lab's extra `ab` views. Its context (`renderer, scene, camera, getMap, getPlayer, pm, device, benchHost, applyLevels, resetCounts, cfg`) is injected. | 380 | engine |
+| `src/js/diagPanel.js` | new | The tablet DIAG panel and the `window.__diag` console facade, created only in `__DIAG__` builds. Built on diagHost's API. | 240 | tools/ui-programmer (engine hooks: me) |
+| `src/js/main.js` | changed | Hooks only, at the anchors in §2/§3 (renderer attributes, render wrappers, `resize`, `applyLevels`, overlay lines, `worldTextures` error, `updateHud` span, `frame`, `renderFrame`, `benchHost.ab` default, `endBench` store key and header, `__game.diag`). | +75 / −5 | engine |
+| `src/js/perf/perfManager.js` | changed | `setForcedPace(fps)`, `freezeAt(n)`, getters `forcedPace` and `heldAt`; `setBenchmark` keeps a diag freeze; `displayRateFor` split into `displayRateForFps` (same behaviour). | +50 | engine |
+| `src/js/perf/pacer.js` | changed | Getters `measuredRate` (the existing `_est`), `hostRate`, and `callbackMedianMs()` (allocation-free, uses `scratch`). | +15 | engine |
+| `src/js/perfOverlay.js` | changed | Prints `p50` on the first line (already computed: `frameStats.js:174`). | +2 | engine |
+| `src/js/world/daynight.js` | changed | `hold(h)` / `hold(null)` and a `held` getter. While held: no advance, no save, and `save()` writes the un-held hour. | +25 | engine |
+| `src/js/config.js` | changed | New `CONFIG.perf.diag` block (§3.7), inserted after `bench` (~1777) and before `sim` (1780). | +45 | engine |
+| `src/js/world/terrainTiles.js` | changed (**not verified**) | One integer `built++` at the tile build, unless an existing stat already counts builds. | +2 | engine |
+| `tools/build-web.mjs` | changed | `define.__DIAG__` from `DIAG=1`; `BUILD_TAG` env appended to `__BUILD__` (`0.31.1+diag.1`). Defaults give today's output. | +4 | **devops-engineer** |
+| `tools/build-diag-apks.sh` | new | Packages the diag build and the 0.30.0 / 0.31.0 / 0.31.1 payloads with distinct ids into `build/diag/apk/` (§5). | 150 | **devops-engineer** |
+| `tools/matanui/identity.cjs` | new | Headless identity and restore check (§6). | 300 | qa-tester / tools-programmer (design: me) |
+| `tests/unit/perf/diag-state.test.mjs` | new | §7 | 200 | engine |
+| `tests/unit/perf/perf-manager-diag.test.mjs` | new | §7 | 180 | engine |
+| `tests/unit/perf/diag-counters.test.mjs` | new | §7 | 140 | engine |
+| `tests/unit/perf/long-tasks.test.mjs` | new | §7 | 100 | engine |
+| `tests/unit/perf/trace-marks.test.mjs` | new | §7 | 90 | engine |
+| `tests/unit/perf/tex-bytes.test.mjs` | new | §7 | 130 | engine |
+| `tests/unit/perf/diag-kinds.test.mjs` | new | §7 | 90 | engine |
+| `tests/unit/perf/day-hold.test.mjs` | new | §7 (in `perf/` so that R2's perf subset covers all of Stage 0) | 110 | engine |
+| `tests/unit/perf/pacer.test.mjs` | changed | §7 | +30 | engine |
+
+Not touched: `android/` (staged copies only), `src/index.html`, `src/style.css` (the panel injects its own DOM and style in diag builds), every asset, `builds/`, `dist/`.
+
+---
+
+## 2. Every probe and switch
+
+The off-cost column describes the **diag** build. A non-diag build has none of this code.
+
+| Switch (id) | Implementation | Hook | Cost when off | Exact restore | Lab `ab()` relation |
+|---|---|---|---|---|---|
+| **Overlay additions** (`lines`) | See §3.6. diagHost builds extra lines for the existing `lines` callback. | `main.js:1517–1530` (lines callback, verified); `perfOverlay.js:106` (p50) | The `D.lines` branch inside a callback that runs every 500 ms only while PERF is on. p50 is the only always-on addition, and it is a DOM text change when PERF is on. | Turning it off stops adding lines. | none |
+| **Fixed hour** (`hour`) | `day.hold(CONFIG.perf.diag.hour)` (§3.3) | `daynight.js:154` `update` and `:118` `save` (verified); reached via `G.map.day` (`matanui.js:268`, verified) | `held === null`: one comparison per island update | `hold(null)` puts back the hour from when the hold started; `paused`, `speed` and the saved record are untouched | The labs do not fix the hour today (report §14.2). The new DIAG LABs hold it for their run. The TA-KORO LAB is unchanged. |
+| **Fixed cameras** (`GO` buttons) | `benchHost.place(stop)` then `benchHost.view(yaw)` with the stops from `CONFIG.perf.bench.lab.stops`; also sets the hour hold and auto-freezes the ladder | `main.js:2428–2435` (verified) | An action, not a switch | – | **Reuses** the lab's own placement and stops |
+| **Kinds**: terrain, village, plants, props, structures, water, lava, falls, particles, sky, fighters | diagHost resolves each kind to root objects once, when switched on. It records their `visible`, then re-hides them every frame after the island's update. This is the `labHidden` pattern with its own map `diagHidden`. Hiding removes main **and** shadow draws; CPU updates keep running. | Re-hide added after `main.js:2672` (verified) under `if (D.draw)` | One boolean | Each object gets its own recorded `visible` back | terrain → same objects as **`terrain`** (`m.tiles.group`); village → **`village`**; props → **`props`** (here restored to the prior value, not forced `true`); plants → `m.cover.group` (perflab's object; the lab's **`cover`** uses `setVisible`, which may also stop updates, **not verified**); structures → **`structures`**. water and lava split the lab's **`water`** by perflab's rule (`perflab.cjs:177–185`, verified code): sea = first child, fresh = `aFlow` with `renderOrder −19`, lava = other `aFlow`. falls = villages' `fx.falls` (as in **`villagefx`**) plus the island's waterfall meshes (**not verified**: confirm by listing `map.water.group` children; perflab lumps the rest as "water-particles"). particles = villages' `fx.flames`, `fx.smoke.mesh` (**`villagefx`**), the water-particles bucket, and the roots of `fx`/`fire`/`elements` (**not verified**). sky = `map.atmosphere.sky` (perflab, verified code). fighters = `G.player.root`, enemies' and VS fighters' roots (player verified in perflab; the others **not verified**). The first discovery writes the object count per kind into the DIAG report, so the owner can see what each kind hid. |
+| **HUD hidden** (`hud`) | `body.classList.add('diag-hud-off')`, with an injected rule `#hud > :not(#btn-pause) { display:none !important }`. The game's own inline styles are untouched. | DOM only | none | Removing the class | **New**. Lab view `k:hud`. Assumes `#btn-pause` and the touch controls sit in `#hud` (**not verified**); Android back is the second way back to the panel. |
+| **Shadow pass skipped** (`shadows='pass'`) | Same path as `benchNoShadow`: `sm.autoUpdate = sm.needsUpdate = false` (the last map is still sampled) | `main.js:2667` condition becomes `benchNoShadow \|\| (__DIAG__ && D.shadowPass)` (verified line) | One boolean | `autoUpdate` goes back through the existing `else` branches (2668–2671) on the next frame | **Reuses `shadowpass`** (this is what the brief calls "shadow pass only") |
+| **Shadows off** (`shadows='off'`) | Find the shadow-casting light(s) once (traversal when toggled: `isDirectionalLight && castShadow`) and set `castShadow = false`. There is then no shadow pass and no `USE_SHADOWMAP` sampling. **Recompiles every lit program on toggle (r170, not verified: the WebGLLights hash includes the shadow count, so the programs change without `needsUpdate`).** | diagHost on toggle | none | `castShadow = true`. The programs recompile to the **same cache keys**; §6 checks the key set. | **New.** Lab view `s:off`, with `abSettle` 2 s for the compile. |
+| **Flat colour** (`probe='flat'`) | `scene.overrideMaterial = flat` (a lazily made opaque `MeshBasicMaterial`, colour from config) for the main pass only, then back to the saved previous value | `renderFrame` before and after `main.js:2675` | One boolean | Previous `overrideMaterial` (null) restored; `flat.dispose()` on off releases its programs | **New**, `p:flat`. **Caveat:** vertex-displacing `onBeforeCompile` shaders (terrain, water, grass, if any are, **not verified**) draw undisplaced, and transparent objects draw opaque. Read it as "fragment shading removed, rasterised area about the same". r170: the shadow pass ignores `overrideMaterial` (**not verified**). |
+| **Rasterizer discard** (`probe='discard'`) | `gl.enable(gl.RASTERIZER_DISCARD)` between the shadow pass and the main pass, `disable` right after. Armed only around the main render (`D.discardArmed`), so `ultimates.postRender`, `orbit` and compiles are never discarded. GLES 3.0 also ignores `clear` under discard. three never touches this cap, so its state cache stays true. | End of the `sm.render` wrapper `main.js:118–122` (enable) and the `renderer.render` wrapper `:123–127` (disable) (verified). r170 calls `shadowMap.render` on every `render()` (**not verified**). | One boolean per wrapper | `disable`; the cap is never left on | **New**, `p:discard`. It measures "CPU submission + driver + whatever vertex/binning work the driver keeps". If it reads about the same as clear-only, the driver dropped the draws. |
+| **Quarter scissor** (`probe='quarter'`) | Save `renderer.getScissor(v)` and `getScissorTest()`, then `setScissorTest(true)` and `setScissor(centred box, sides × CONFIG.perf.diag.scissor)` around the main render. r170 applies the renderer scissor only to the default framebuffer, not to the shadow map's target (**not verified**). | `renderFrame` around `main.js:2675` | One boolean | Saved rect and test restored through three's API, so its state cache stays true | **New**, `p:quarter`. Mali may still bin primitives outside the box. |
+| **Clear-only frame** (`probe='clear'`) | Instead of `renderer.render`: `setRenderTarget(null)`, `renderer.clear(true,true,true)`, and reset `renderer.info` and `shadowInfo` through the injected `resetCounts` (the overlay then reads 0). The update still runs. | Replaces `main.js:2675` under `if (D.draw && D.probeDraw)` | One boolean | Nothing is left behind | **New**, `p:clear`. The floor: rAF, pacer, JS update, clear, swap, compositor. |
+| **One-triangle frame** (`probe='tri'`) | Render a lazily made `Scene` holding one full-screen triangle (clip-space `(-1,-1),(3,-1),(-1,3)`, `OrthographicCamera`, opaque flat `MeshBasicMaterial`). It has no lights, so there is no shadow pass. Counts read 1 call and 1 triangle. | Same | One boolean | Geometry and material disposed on off; programs released | **New**, `p:tri`. One shaded fragment per pixel: the per-pixel floor at the current buffer size. |
+| **MSAA** (`msaa`) | §3.1: persisted flag, read at context creation, reload | `main.js:102` (verified) | One `localStorage` read at boot. The flag is absent, so `antialias: true` exactly as today. | Flag removed + reload | **New.** It cannot be a lab view (needs a reload). |
+| **Forced pace** (`pace`) | `pm.setForcedPace(n)` (§3.2) | `perfManager.js:69` `apply` (verified) | `forced === 0`: one comparison inside `apply()`, which only runs on mode, thermal or rung events | `setForcedPace(0)` → `apply()` gives the same pacer target and display request as before | none (the labs pace every refresh on purpose) |
+| **Ladder frozen at n** (`freeze`) | `pm.freezeAt(n)` then `applyLevels()` (§3.2) | `perfManager.js:106` (verified) | `held === null` | `freezeAt(null)` brings back the level from before the freeze, unfrozen, with grace | The labs' `setBenchmark` freeze at 0 is kept and coexists |
+| **Auto-freeze** | Turning on any kind, probe, shadows or pace switch freezes the ladder at the current rung (if it is free) until all of them are off (`CONFIG.perf.diag.autoFreeze`) | diagHost | – | Released when the last switch goes off | Meets the brief's "adaptive quality frozen during controlled comparisons" |
+| **Counters** (`counters`) | §3.4 | `main.js:135` `resize`, `:2403` `applyLevels` (verified); GL instance wraps; `ladder.changes` (`qualityLadder.js:192`, verified, already counted) | Two integer increments on rare paths (`if (__DIAG__)`); no wraps installed | Wraps removed (own property deleted or restored, as `anisoCap.js:277–280`) | none |
+| **Long tasks** (`longTasks`) | §3.4 | `frame` after `main.js:2648` (stall feed) | One boolean | Observer disconnected, rings cleared | none |
+| **Trace marks** (`marks`) | §3.5 | §3.5 | One boolean per span site | `clearMeasures()` | none |
+
+**Exclusive groups:** at most one `probe` at a time (`flat | discard | quarter | clear | tri | null`); `shadows` is one of `on | pass | off`. Kinds can be combined with each other and with a probe.
+
+**Cinematics:** while `ultimates.view()` returns a scene (`main.js:2660`), `beforeDraw` and the probe step aside and the frame is drawn normally. The probes apply only to the island and arena scene.
+
+### 2.1 The DIAG LABs: the new views run by the existing lab machinery
+
+`startBench('lab', over)` already merges `over` into the lab config (`main.js:2559–2562`, verified). Two DIAG LABs therefore need no new sequencing code:
+
+- **COST LAB**: `ab: ['base','p:clear','p:tri','p:discard','p:quarter','p:flat','k:hud','shadowpass','s:off','res60']`. Rebase is on; 4 stops × (3 s + 11 views × 5 s) ≈ 232 s.
+- **KIND LAB**: `ab: ['base','terrain','village','cover','props','k:water','k:lava','k:falls','k:particles','k:sky','k:fighters']` ≈ 252 s.
+
+Supporting changes:
+
+- `benchHost.ab`'s `default:` (`main.js:2464`) becomes `return __DIAG__ && diagHost ? diagHost.ab(name, on) : false`. The existing labs never reach it, because all their names are handled above it.
+- `diag.ab(name, on)` remembers the switch's prior value and puts it back on `false`, so a switch the owner had already set survives the lab.
+- `endBench` stores under `benchOver.storeKey || labCfg.storeKey` (line 2600) and titles the result `DIAG LAB` (2601). The TA-KORO LAB's `bib.lab.last` is never overwritten.
+- The DIAG LABs hold the hour for their run.
+- `abSettle` is 2 s (for `s:off`).
+
+---
+
+## 3. Specific designs
+
+### 3.1 MSAA reload
+
+- **Where the flag lives:** `localStorage[CONFIG.perf.diag.msaaKey]` (`'bib.diag.msaa'`). The value is `'off'` or absent. This is the only persisted diag switch.
+- **Creation:** `main.js:102` becomes `new THREE.WebGLRenderer({ canvas, antialias: !(__DIAG__ && !msaaWanted(localStorage, cfg.perf.diag.msaaKey)), powerPreference: 'high-performance' })`. `msaaWanted(store, key)` (in `diag.js`) returns `false` only for `'off'`, and `true` on absence or if storage throws. With the flag absent the context attributes are byte-for-byte today's.
+- **Reload path:** the panel's MSAA button (or `__diag.msaa(false)`) shows a confirm ("the game reloads to the title"). It then calls `saveJourney()` (exists), writes the key, and calls `location.reload()`. A query string is avoided because Android WebView's handling of `file:///android_asset/…?x` is **not verified**. Turning MSAA back on removes the key and reloads. **RESET ALL** reloads only if the live context differs from the wanted one.
+- **What the overlay reports:** `MSAA on 4x` or `MSAA OFF (diag)`.
+  - *requested*: the flag.
+  - *granted*: `gl.getContextAttributes().antialias` (a cached object, no GL round trip).
+  - *samples*: `gl.getParameter(gl.SAMPLES)`, read **once, lazily** the first time the DIAG lines are shown, only when `renderer.getRenderTarget() === null`; otherwise it shows `?`.
+- **Reports:** in diag builds the lab and bench report header gets `context: MSAA 4x (antialias true)`, so no run can be misattributed. The DIAG panel's top line always shows the MSAA state, because the switch survives restarts.
+
+### 3.2 Forced pace and the frozen rung (`perfManager.js`)
+
+New API, unit-tested first (§7):
+
+```js
+/**
+ * Diagnostic pace (CONFIG.perf.diag.paces): 0 releases; n > 0 paces n FPS on whole refreshes (the display asked for the
+ * lowest rate that n divides, e.g. 60 Hz for 20); 'max' every refresh (the display at its highest, as startBench does).
+ * A thermal cap still wins when lower. Returns the pace now in force.
+ * @example pm.setForcedPace(20); // 20 FPS = every 3rd refresh of 60 Hz
+ */
+setForcedPace(fps) {}
+/**
+ * Diagnostic freeze: hold the ladder at rung n (0..RUNGS.length) until freezeAt(null), which brings back the level from
+ * before the freeze. The benchmark's own hold (setBenchmark) works on top of it and gives it back when it ends.
+ * @example pm.freezeAt(10); applyLevels(); // the owner's last rung, held
+ */
+freezeAt(n) {}
+get forcedPace() {}   // 0 | n | 'max'
+get heldAt() {}       // null | n
+```
+
+- **`apply()` order:** benchmark, then forced, then the mode (today's path, unchanged). The forced branch computes `want = min(forced, thermal-cap fps)`. It asks the bridge for `displayRateForFps(want)`, the existing `displayRateFor` loop taken out with the same results, and calls `pacer.setTarget(want)`.
+  - On a 90 Hz panel, 20 asks for 60 Hz and paces exactly 20.
+  - If the host refuses, `paceRate(90, 20)` gives 18 FPS (every 5th) and the overlay says so.
+- **`setBenchmark(on)`:** `ladder.frozen = benchmark || held !== null`. On off, `ladder.level = held ?? ladder.level` (today the level stays at 0, unchanged when not held).
+- **Data:** `CONFIG.perf.diag.paces: [0, 20, 30, 'max']` is the panel's cycle. Any number works from the console.
+- **The pace-cliff experiment** (Stage 1): `freezeAt(10)`, then pace 30 against pace 20, at TK COURT. Compare p50, p95 and late frames. If the true cost is 30–38 ms (report §3.4), pace 20 shows a steady 50 ms with few late frames, and pace 30 shows the 40–42 ms blend.
+
+### 3.3 The fixed hour (`daynight.js`)
+
+`hold(h)` instead of the existing `pause()` and `setHour()`, because both of those call `save()`. A diag hold would then leak into the player's saved clock: the report already warns that "the pause is saved too".
+
+```js
+/** Diagnostic: hold the clock at hour h, no advance and no save, until hold(null), which puts back the hour from
+ *  before the hold. The saved record never holds a held hour. @example day.hold(10); … day.hold(null); */
+hold(h) {}
+get held() {}
+```
+
+- **`update(dt)`:** with a hold set, it calls `place()` and returns `false`, with no advance and no save countdown. `place()` already runs every update today.
+- **`save()`:** writes `held !== null ? heldFrom : state.hour`. The journey's own save (`main.js:1939`) therefore never stores 10:00.
+- **`setHour`/`shift` while held** (F7, TIME): they move the held hour without saving.
+- **Snap and events:** hold and release both set `snap`, so the island takes the light at once (`matanui.js:206`). `phase` and `hour` events fire as they do for `setHour`.
+- **The hour:** `CONFIG.perf.diag.hour = 10`, the census hour (report §14.2).
+
+### 3.4 The counters
+
+| Counter | Source | Cost when off |
+|---|---|---|
+| Rung changes | `pm.ladder.changes` and `lastChange` (exist: `qualityLadder.js:192, 238, 244`) | zero (already counted) |
+| `resize()` calls, and **drawing-buffer reallocations** | `main.js:135`: `diagCounts.resize++`; compare `domElement.width/height` before and after `setSize`, and `diagCounts.realloc++` if either changed. three's `setSize` assigns `canvas.width` on every call; whether Chromium reallocates the buffer for an unchanged size is **not verified**, hence the two counters. | an integer increment on a rare path |
+| `applyLevels()` calls | `main.js:2403`: `diagCounts.applyLevels++` | same |
+| **Render-target allocations** | No global patch of three or of `WebGL2RenderingContext.prototype`. While `counters` is on, `countGlCalls(gl, names, counts)` puts counting wrappers as **own properties on the renderer's context instance**, the same mechanism `capAnisotropy` already ships for `texParameterf` (`anisoCap.js:267–281`, `main.js:2395–2398`). It returns an `undo` that deletes or restores exactly what it added. Names (config): `createFramebuffer`, `createRenderbuffer`, `renderbufferStorage`, `renderbufferStorageMultisample`. Each framebuffer is a render-target setup; each renderbuffer storage is a depth or MSAA buffer (re)allocation. The same wraps also count `createTexture`, `createBuffer` and **`linkProgram`** (shader compiles in play: headless ruled these out, but the device has never been checked). Wrappers use `orig.apply(this, arguments)` so that overloads chosen by argument count (`texImage2D`) are never disturbed; `texParameterf` is never wrapped. That r170 calls these methods on the context object is **not verified** (the `texParameterf` precedent is verified). | zero: nothing installed |
+| Three's own | Windowed deltas of `renderer.info.memory.textures/geometries` (not reset by `info.reset()`) | zero (read at overlay time) |
+| Tile builds | An existing stat on `map.tiles` if there is one, else `built++` at the build site in `terrainTiles.js` (**not verified**) | an integer increment on a rare path |
+| **Long tasks** | `new PerformanceObserver(cb).observe({ type: 'longtask' })` created on on and `disconnect()`ed on off; entries go into a fixed `LongTaskRing` (`Float64Array` start and duration, 256). `frame()` pushes every frame of `ms ≥ stallMs` into a `StallRing` (`[now − ms, now]`, the same timebase). At overlay time, 2 Hz, `matchStalls` splits the stalls into *with* and *without* an overlapping long task. Correlation is deferred because entries arrive after their task. A stall without a long task points off the main thread (GPU process, compositor, pacing). With one, it is main-thread work: JS, GC inside the task, or style. Where `PerformanceObserver.supportedEntryTypes` lists `long-animation-frame`, a LoAF observer adds `blockingDuration` and the script/render split (optional). Chrome-only `performance.memory.usedJSHeapSize`, sampled at 1 Hz, shows the GC sawtooth (coarse). | zero: no observer |
+
+Overlay line (10 s window and totals): `rungs 7 · resize 3 (realloc 3) · levels 9 · fb +0 rb +0 tex +0 buf +46 link 0 · tiles 4 · long 2 (max 87) · stalls 12: 2 main / 10 off-main · heap 96 MB`.
+
+### 3.5 `performance.measure` spans
+
+Measures use `performance.measure(name, opts)`, with two reused `{start, end}` objects per span id. The browser allocates the entry; the code adds nothing. `performance.clearMeasures()` runs every `CONFIG.perf.diag.marks.clearEvery` frames (120). Names carry the `bib:` prefix.
+
+| Span | Where (HEAD anchors) |
+|---|---|
+| `bib:frame` | `t0` (`main.js:2622`) to after `perf.frame` (2648): the whole paced callback |
+| `bib:update` | around `stepMode(dt, inp)` (2641) |
+| `bib:hud` | around `updateHud(dt)` (2355, inside `stepGame`): the HUD's JS. The browser's style, layout and paint after the callback are already on DevTools' own tracks. |
+| `bib:render` | around the main `renderer.render` (2675): shadow and main submission on the CPU |
+| `bib:shadow` | inside the `sm.render` wrapper (118–122). The main pass's submission is `render − shadow`. |
+
+All five are guarded by `if (__DIAG__ && D.marks)`. They show in the DevTools Performance panel's **Timings** track over USB (the APK is debuggable). In a **Perfetto system trace** they appear only if the WebView's Chromium track events with category `blink.user_timing` are captured. Whether that works for a debuggable WebView app on the tablet is **not verified**; the DevTools trace is the dependable reader. No Java `Trace.beginSection` bridge: the bridge call costs a cross-thread round trip and its sections would land on the JavaBridge thread, not the renderer's.
+
+### 3.6 The overlay additions
+
+| Field | Fed by |
+|---|---|
+| **p50** | `FrameStats.summary().p50` (computed and never printed: `frameStats.js:174`), added to the first line (`perfOverlay.js:106`) |
+| **Panel's measured refresh** | `pacer.measuredRate`: the existing estimate `_est` (10th percentile of rAF callback intervals, snapped; `pacer.js:134–142`). Next to it: `1000 / callbackMedianMs()` unsnapped, the host's `device.refreshRate()` (what the pacer uses: `pacer.hostHz`) and `device.refreshRates()` on offer. Example: `panel host 90 · rAF 90.0 (p10 90) · offers 60/90`. |
+| **Pace in force** | `pm.pacer.fps`, `.every`, `.interval`; the late threshold `interval + vsync/2`; `pm.effectiveMode` against `pm.mode`; `pm.benchmark`; `pm.forcedPace`; `pm.thermal.cap`. Example: `pace 30 = every 3rd of 90 Hz · late > 38.9 ms · BALANCED`. |
+| **Rung** | Existing ladder line plus `HELD` (`pm.heldAt`), `changes N`, `lastLate` |
+| **ASTC yes/no** | `G.worldTextures.kind` and `.mb` (`main.js:1782`, `:1807`, verified); `cfg.matanui.textures.gpu`; `supportsAstc(renderer)` (lazy; the game already called it at load when the pack is allowed); the fallback reason, newly kept as `G.worldTexturesError` in the catch at `main.js:1784–1787`. Example: `ASTC used (pack 81.2 MB)`, `ASTC supported, not used: <error>`, or `ASTC not supported: RGBA8`. |
+| **Resident texture bytes by format** | The texture census, below |
+| **MSAA** | §3.1 |
+| **Buffer in px** | Already printed: `c.width × c.height`, MP and ratio (`perfOverlay.js:108`), plus the full-quality buffer and CSS screen (`main.js:1523–1524`). Reused unchanged. |
+| **Counters, long tasks** | §3.4 |
+| **Diag state** | `D.describe()`: `DIAG: village hidden · probe flat · pace 20 · held 10` (or `DIAG: all off`) |
+
+**Texture census** (on demand only: DIAG lines turned on, world load completed, the COUNT TEXTURES button, `__diag.textures()`):
+
+- Walk the scene's materials and their `uniforms` / `userData.uniforms`, plus the villages', props' and cover's shader-only uniforms. This is the same reach as `anisoTextures()` (`main.js:2491–2506`) but **without** its anisotropy filter. The function is duplicated in diagHost so that 0.31.1's `setAniso` path stays byte-identical; Stage 2's cached texture list can merge the two.
+- Keep every texture with `renderer.properties.get(t).__webglTexture` (the field this codebase already reads under r170).
+- `describeTexture(t)` maps it to a plain descriptor:
+  - compressed or compressed-array: the format constant becomes ASTC block (4×4, 5×5, 6×6, 8×8…, 16 B per block), ETC2 or S3TC; levels from `t.mipmaps[*].width/height`, which survive even when the data was freed after upload (**not verified** for `gpuTextures.js`); layers from `t.image.depth`;
+  - data and data-array: `image.width/height/depth`;
+  - image and bitmap: `image.width/height`;
+  - `format`, `type` and `colorSpace` give bytes per pixel (RGB is stored as RGBA8);
+  - mips when `generateMipmaps` and the min filter is mipmapped.
+- `texBytes.textureBytes(desc)` sums the levels exactly (ceil to blocks; `max(1, w >> l)`). `tally()` groups by format name.
+- Plus two estimated lines:
+  - **render targets**: each shadow-casting light's `shadow.map` (size and texture format; depth assumed 4 B/px, **not verified** for r170's shadow target);
+  - **default framebuffer**: `w × h × 8 × max(1, samples)` + resolve `w × h × 4` when `samples > 0`.
+
+Coverage is printed against three's own count: `census 269 of 281 textures`. The gap is render targets, PMREM env maps and the planet scene. Example: `tex ASTC4x4 71.0 MB (180) · ASTC6x6 10.2 MB (32) · RGBA8 23.4 MB (57) · RT 8.0 MB est · FB 5.3 MB est · 12 s ago`. The ASTC total is cross-checked against `G.worldTextures.mb`. These are estimates from three's descriptions: GPU padding and driver layouts are not visible to WebGL, which has no texture-size query.
+
+### 3.7 `CONFIG.perf.diag` (new, data-driven; every value below is read only when a switch is on)
+
+```js
+diag: {
+  hour: 10,                                   // the fixed hour (the census's; report §14.2)
+  paces: [0, 20, 30, 'max'],                  // the panel's PACE cycle (0: the mode's own)
+  autoFreeze: true,                           // a probe, kind, shadows or pace switch holds the ladder where it is until all are off
+  scissor: 0.5,                               // the quarter probe: a centred box, its sides x this (a quarter of the pixels)
+  flatColor: 0x808080,                        // the flat-colour and one-triangle probes' colour
+  msaaKey: 'bib.diag.msaa',                   // the one persisted switch ('off')
+  counters: { window: 10, gl: ['createFramebuffer', 'createRenderbuffer', 'renderbufferStorage',
+    'renderbufferStorageMultisample', 'createTexture', 'createBuffer', 'linkProgram'] },
+  longTasks: { ring: 256, stalls: 256, loaf: true },
+  marks: { clearEvery: 120 },
+  heapEvery: 1,                               // s between performance.memory samples (Chrome only)
+  labs: {                                     // run by the lab machinery (startBench 'lab' with these over the lab's own)
+    cost: { ab: ['base', 'p:clear', 'p:tri', 'p:discard', 'p:quarter', 'p:flat', 'k:hud', 'shadowpass', 's:off', 'res60'], abSettle: 2, storeKey: 'bib.diaglab.cost' },
+    kinds: { ab: ['base', 'terrain', 'village', 'cover', 'props', 'k:water', 'k:lava', 'k:falls', 'k:particles', 'k:sky', 'k:fighters'], abSettle: 2, storeKey: 'bib.diaglab.kinds' },
+  },
+},
+```
+
+---
+
+## 4. Driving it: the tablet panel, the console, and the build flag
+
+### 4.1 The DIAG panel (no keyboard)
+
+In `__DIAG__` builds only, a **DIAG** button is inserted after `#btn-lab` in the pause menu, copying `#btn-perf`'s class (pause-menu markup **not verified**). It opens a full-screen panel, built by JS like the PERF overlay's element, with large buttons in rows:
+
+1. **State line**: `build 0.31.1+diag.1 · MSAA 4x · DIAG: all off` (red while anything is on).
+2. **VIEW**: GO TK ARRIVAL · GO TK COURT · GO TK LAVA FALLS · GO BEACH TO TK (each places, holds the hour and auto-freezes the ladder), and HOUR FREE / FIXED 10:00.
+3. **KINDS** (toggles): TERRAIN · VILLAGE · PLANTS · PROPS · STRUCTURES · WATER · LAVA · FALLS · PARTICLES · SKY · FIGHTERS · HUD.
+4. **SHADOWS**: ON / PASS SKIPPED / OFF ("recompiles: wait 3 s").
+5. **PROBE** (one at a time): NONE · FLAT · NO RASTER · QUARTER · CLEAR ONLY · ONE TRIANGLE.
+6. **PACE / LADDER**: PACE MODE/20/30/MAX; LADDER FREE / HOLD with − and + (0–10, the rung names shown).
+7. **MSAA**: ON/OFF (confirm, reloads to the title).
+8. **MEASURE**: DIAG LINES (also turns PERF on), COUNTERS, LONG TASKS, TRACE MARKS, COUNT TEXTURES NOW.
+9. **RUN**: COST LAB · KIND LAB (results on the existing result screen with SHARE and COPY).
+10. **REPORT**: COPY / SHARE DIAG REPORT (build, device, display, switches, overlay summary, counters, census, kind object counts) through `device.share`, else the clipboard (the existing bench-result pattern).
+11. **RESET ALL**.
+
+The workflow for a free-play reading:
+
+1. Pause, then DIAG.
+2. GO TK COURT, then e.g. VILLAGE.
+3. Resume and wait 20 s.
+4. Screenshot the overlay (DIAG lines on).
+5. Pause, then DIAG, then the next switch.
+
+The panel lives outside `#hud`. The HUD switch keeps `#btn-pause` visible; the Android back key (`MainActivity.onBackPressed` → `__backPressed`, whose game handler is **not verified**) is the fallback.
+
+### 4.2 The console API (Chrome remote debugging)
+
+The console object is `window.__diag`, also exposed as `__game.diag`, in diag builds only. Each method gets a doc comment with an example, as the coding standard requires.
+
+```js
+__diag.state()                       // every switch, the pace and rung in force, MSAA requested/granted/samples
+__diag.set('village', true)          // any switch id (kinds, 'hud', 'lines', 'counters', 'longTasks', 'marks')
+__diag.probe('flat')                 // 'flat'|'discard'|'quarter'|'clear'|'tri'|null
+__diag.shadows('off')                // 'on'|'pass'|'off'
+__diag.hour(10); __diag.hour(null)   // hold / release
+__diag.go('TK COURT')                // a lab stop by name or index
+__diag.pace(20); __diag.pace(0)      // n | 'max' | 0
+__diag.freeze(10); __diag.freeze(null)
+__diag.msaa(false)                   // writes the flag and reloads
+__diag.textures()                    // { byFormat, total, covered, of, rt, fb }
+__diag.counters()                    // the counters' totals and last window
+__diag.lab('cost'); __diag.lab('kinds')
+__diag.report()                      // the DIAG report text
+__diag.reset()
+```
+
+### 4.3 Build flag or always present: **recommend the build flag** (`DIAG=1`)
+
+Why:
+
+1. `npm run build:web` and `build-apk.sh`, the path to the eventual release, stay byte-for-byte today's. A player build can never carry MSAA-off, kind hiding or a persisted diag flag. The release step (C12) has nothing to remember to remove.
+2. "Costs nothing when off" becomes "does not exist" outside diagnostic builds.
+3. The existing harnesses (perflab, the specs, `budget.cjs`) keep running against non-diag bundles, untouched.
+
+The costs:
+
+- Two bundle variants exist.
+- The exit identity check must run on the **`DIAG=1`** bundle, the one the owner installs; §6 does that and also checks `DIAG=0`.
+- Every later stage's device build needs `DIAG=1`. `build-diag-apks.sh` always sets it.
+
+The counter-argument is precedent: PERF, BENCHMARK, LAB, TIME and COLLISION ship in every build, and 0.31.1 itself is the debuggable lab build. That precedent is why this needs the owner's yes. If the owner prefers "always present", nothing else in this plan changes: define `__DIAG__` true by default.
+
+---
+
+## 5. Packaging: `tools/build-diag-apks.sh` (devops-engineer to own; design here)
+
+**Never** calls `tools/build-apk.sh`, never writes `dist/` or `builds/`, never edits `android/`. Outputs go to `build/diag/`. At start the script checks `git check-ignore -q build/diag` and refuses if that path is not ignored (**not verified** that `build/` is ignored).
+
+| Id | Package | Label (`app_name`) | versionName / code | Payload |
+|---|---|---|---|---|
+| `diag` | `com.obamium.toaku.diag` | `BIB DIAG 0.31.1` | `0.31.1-diag.1` / 42 | `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag node tools/build-web.mjs` from the working tree (clean tree required, R0) |
+| `v0311` | `com.obamium.toaku.v0311` | `BIB 0.31.1` | `0.31.1-side` / 42 | `assets/www/` unzipped **read-only** from the tracked `builds/toaku-desert-brawl.apk`: the owner's exact bytes, packaged with a fresh data directory |
+| `v0310` | `com.obamium.toaku.v0310` | `BIB 0.31.0` | `0.31.0-side` / 41 | Payload of `0077c88` (below) |
+| `v0300` | `com.obamium.toaku.v0300` | `BIB 0.30.0` | `0.30.0-side` / 40 | Payload of `2541464` (below) |
+
+**Historical payloads:**
+
+- **Preferred:** the APK blob committed at or before the commit, `git rev-list -1 <sha> -- builds/toaku-desert-brawl.apk`, then `git show <c>:builds/… > build/diag/src/<id>.apk`. Accept it only if `aapt dump badging` reads versionName 0.30.0 / 0.31.0. Then unzip `assets/www/*`. These are the shipped bytes. That such blobs exist is **not verified**.
+- **Fallback:** `git archive <sha> | tar -x -C build/diag/src/<id>` (no worktree, so no `.git/worktrees` metadata), symlink `node_modules` only if `package-lock.json` is byte-identical (else `npm ci` there), then `OUT=… node tools/build-web.mjs` in that tree.
+- **Guard:** that build's `optional:` imports turn a missing asset into **empty data silently** (`build-web.mjs:31–41`). The script therefore lists `git grep -n "optional:" <sha> -- src` and refuses if any target is absent from the archive. It also prints each `world/*.js` size for comparison with the report's census of A and B.
+
+**Per variant:**
+
+1. `stage=build/diag/stage/<id>`.
+2. Copy `android/res` into it and rewrite `res/values/strings.xml`'s `app_name` with the label. Copy `android/AndroidManifest.xml` into it unchanged.
+3. Put the payload in `stage/assets/www/`.
+4. Run aapt:
+   ```sh
+   aapt package -f -m -J $stage/gen -M $stage/AndroidManifest.xml -S $stage/res -A $stage/assets -I tools/.cache/android-33.jar \
+     --rename-manifest-package com.obamium.toaku.<suffix> --version-code <n> --version-name <name> --replace-version \
+     -F $stage/app.unaligned.apk
+   ```
+   These flags were checked against this machine's aapt v0.2-debian `--help`: the rename turns the relative `.MainActivity` into `com.obamium.toaku.MainActivity` ("with the old package so that the code does not need to change"). The Java sources use no `R.` reference (checked by grep), so the R package does not matter.
+5. Same Java steps as `build-apk.sh:94–97`: `javac` → `dalvik-exchange` → `aapt add`.
+6. `zipalign -f -p 4`.
+7. `apksigner sign --ks tools/.cache/debug.keystore --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --out build/diag/apk/BIB-<id>.apk`.
+8. `apksigner verify --print-certs` (the cert digest is public; R15 expects `cbb7057b…`).
+9. `aapt dump badging`: assert package, label and version.
+
+**Keystore rules:** the script **refuses to run without the existing keystore** and never generates one, unlike `build-apk.sh:101–104`. It never copies the keystore, `cat`s it or runs under `set -x`.
+
+**Outputs:**
+
+- `build/diag/apk/BIB-diag.apk`, `BIB-v0311.apk`, `BIB-v0310.apk`, `BIB-v0300.apk`
+- `build/diag/apk/MANIFEST.txt`: per APK, the package, label, version, payload source (commit or APK blob), SHA-256 of the APK and of `game.js`, and the cert digest
+- Not committed
+
+**Install:** `adb install BIB-*.apk` (four new packages; the owner's `com.obamium.toaku` is untouched).
+
+**Stage 1 must note** that each package has its **own WebView storage**:
+
+- a fresh save; the island clock starts at 14:48;
+- mode Balanced, PERF off;
+- each is a separate entry in `chrome://inspect`.
+
+---
+
+## 6. The headless identity check: `tools/matanui/identity.cjs`
+
+**Inputs:**
+
+- reference = `assets/www` unzipped from `builds/toaku-desert-brawl.apk` (the owner's 0.31.1);
+- candidate = `build/diag/www/diag` (`DIAG=1`) and, as a second candidate, a `DIAG=0` build.
+
+Before frames, the tool checks:
+
+- `world/*.js` byte-identical between reference and candidate. A mismatch means a toolchain difference, so it stops.
+- The `DIAG=0` `game.js` contains none of the diag marker strings (e.g. `bib.diag.msaa`). This proves esbuild dropped the gated code.
+
+**Procedure** (the same Chromium binary, flags and machine for both; perflab's launch args):
+
+1. Fresh context per build, viewport **1316×823, deviceScaleFactor 1**, so the game's own `drawRatio` gives the tablet's 1027×642. `addInitScript` installs, identically in both builds:
+   - a seeded `Math.random` (mulberry32, seed 1);
+   - a virtual clock for `performance.now`/`Date.now`, advanced only by the harness (1000/60 per step).
+
+   Without these, camera shake, particles and any time uniform make two runs differ.
+2. `__game.manual = true`, then `enterWorld('toaku','ta_beach')`. Then `map.sky.setHour(10, true)` and `map.day.pause(true)`; both exist in 0.31.1 and the profile is fresh, so nothing persists. Hide `#hud` (the canvas hash ignores the DOM anyway).
+3. At each lab stop (`CONFIG.perf.bench.lab.stops`):
+   1. `perfManager.benchHost.place(stop)`, then `view(yaw)` (both builds expose them: `main.js:2687`).
+   2. Exactly **N = 150** `step(1)` calls.
+   3. `renderOnly()`, then `gl.readPixels(0,0,w,h,RGBA,UNSIGNED_BYTE)` **in the same task** (the default framebuffer is valid until it is presented); SHA-256 in Node; keep a PNG (sharp).
+   4. `renderOnly()` again: it must hash the same (render purity).
+4. Per stop, record:
+   - `renderStats()`: calls, triangles, shadow calls and triangles, programs, geometries, textures;
+   - the sorted `__game.programs()` cache keys;
+   - **per-method GL call counts for one frame**: the harness wraps every function on the context instance identically in both builds, then unwraps.
+5. Run the same at the ladder's floor: `pm.ladder.frozen = true; pm.ladder.level = 9; perfManager.applyLevels()` (exists in both, as perflab does) gives 616×385.
+6. **Determinism baseline:** the reference run twice must give equal hashes, or the check is declared invalid for that stop.
+7. **Pass:**
+   - every hash equal;
+   - counts, GL calls per method and program keys equal;
+   - if a hash differs: the count of pixels over 8 levels and the maximum difference, against a threshold written *before* the run (R12).
+8. **Restore test (candidate only):** at each stop, for every switch in §2, using `renderOnly()` only so the scene state does not move:
+   1. note the hash, counts and program keys;
+   2. switch on and render two frames;
+   3. switch off and render;
+   4. the hash, counts and **program key set** must equal those before.
+
+   This catches a scissor left on, a stray `overrideMaterial`, objects left hidden, a lingering `RASTERIZER_DISCARD`, and programs not returning after `s:off`/`p:flat`. `hold(10)`/`hold(null)` is checked on `state.hour` and on the stored record.
+9. **Advisory:** JS heap growth over 100 steps with `--js-flags=--expose-gc`, both builds equal within noise ("no extra allocation", not a proof of none).
+
+Evidence goes to `production/qa/evidence/perf-recovery-stage0/identity/` (PNGs and JSON), hashed with `review-receipts.sh` (R13).
+
+**What it cannot prove:**
+
+- that the Mali draws the same pixels (the driver, ASTC — SwiftShader has no ASTC, so headless takes the **RGBA8** path — and the device's MSAA resolve);
+- that frame **time** on the device is unchanged with switches off. That needs an **A B B A lab pair on the tablet**: the owner's app against `BIB-diag`, all off, inside R11's 10 % noise floor;
+- the paced loop: manual stepping bypasses `pm.tick`/`frameDone`; the pure modules' unit tests cover it, plus a 10 s unpaced headless smoke with all switches off comparing the counters;
+- the WebView, the compositor and the renamed shell;
+- that a switch's on-state measures what its name says (that is interpretation: §8);
+- that the long-task observer and the marks cost nothing *when on*.
+
+---
+
+## 7. Unit tests to write first (`node --test tests/unit/perf/`; 1,188 pass today, R1/R2)
+
+| File | Cases |
+|---|---|
+| `diag-state.test.mjs` | Every switch is off at creation; `draw`, `measure`, `marks` false. Each kind on/off flips `draw` and the last off clears it. Probes are exclusive (setting `tri` replaces `flat`). Shadows takes only on/pass/off. An unknown id is rejected. `ab(name,on)` / `ab(name,false)` restores the prior value, including one the user already set. `reset()` clears all. `snapshot()`/`describe()` say `all off` when off. Auto-freeze bookkeeping: on with the first switch, off after the last, never when already frozen by the user. `msaaWanted`: absent gives true, `'off'` gives false, a throwing store gives true. `quarterRect(w,h,0.5)`: centred integers, odd sizes, at least 1 px. |
+| `perf-manager-diag.test.mjs` | (Fake bridge, as the existing tests.) `setForcedPace(20)` at 60 Hz gives fps 20, every 3. At 90 Hz with 60 on offer: the bridge asked for 60 and fps 20. At 90 Hz alone: 18, every 5. `'max'`: every refresh, the highest rate asked. A thermal cap lower than forced wins. `setForcedPace(0)` gives back the exact prior pacer fps, target and display request. `freezeAt(7)`: level 7 and frozen, `frame()` never moves it, `levels()` matches rung 7. `freezeAt(10)` lowers `effectiveMode` and `apply()` runs. `freezeAt(null)` restores the pre-freeze level, unfrozen, grace set. Benchmark on then off during a freeze restores level `n` and the freeze. Out-of-range values clamp. The existing `displayRateFor` cases still pass after the split. |
+| `pacer.test.mjs` (+) | `measuredRate` equals the callback estimate while `hostHz` is set. `callbackMedianMs()` on a fixed series, with no allocation (the same scratch). |
+| `diag-counters.test.mjs` | With a fake `gl`: counts per name; arguments, `this` and return values pass through; `undo()` deletes own wrappers of inherited methods and restores pre-existing own ones (the `capAnisotropy` precedent's two cases); a double install is guarded; a method not on the object is skipped; window totals roll correctly. |
+| `long-tasks.test.mjs` | Ring overwrite order; `overlaps(t0,t1)` with touching and nested intervals; `matchStalls` with tasks arriving after the stall; an empty ring; 256+ entries. |
+| `trace-marks.test.mjs` | With a fake `performance`: off means zero calls; begin/end gives `measure('bib:x', {start, end})` with the right numbers; the same options object on every call (no allocation); an unmatched `end` is ignored; `clearMeasures` every N frames. |
+| `tex-bytes.test.mjs` | RGBA8 2D with and without mips (exact level sum); a 2D array × layers; ASTC 4×4 / 6×6 / 8×8 on non-multiple sizes (ceil); a compressed array; ETC2 RGB and RGBA; half and float; an unknown format counted as `unknown` with its count; `tally` grouping and totals. |
+| `diag-kinds.test.mjs` | The water classifier on fake children (first is sea; `aFlow` with `renderOrder −19` is fresh water; other `aFlow` is lava; the rest are particles), matching perflab's rule. Kind resolution with missing map parts gives an empty list, not an error. |
+| `day-hold.test.mjs` | `hold(10)`: hour 10 through `update(60)`, and `storage.setItem` never called. `save()` while held writes the pre-hold hour. `setHour` while held moves the held hour without saving. `hold(null)` brings back the pre-hold hour with paused and speed unchanged. `snap` is set on hold and release. Phase events still fire. |
+
+Integration (`main.js` hooks, the panel) is proven by §6's restore test and one tablet screenshot per panel screen in `production/qa/evidence/perf-recovery-stage0/` (UI evidence rule).
+
+---
+
+## 8. Risks, and what I could not settle
+
+**Risks**
+
+1. **r170 internals are not verified this session**: `overrideMaterial`'s scope, `shadowMap.render` being called on every `render()`, the scissor reaching only the default framebuffer, `castShadow` changing programs without `needsUpdate`, and r170 calling `createFramebuffer` etc. on the context object. Each is a 10-minute read in `node_modules/three/src` before coding. The restore test (§6.8) catches any I got wrong.
+2. **Readings, not proofs:**
+   - FLAT loses vertex displacement and transparency;
+   - NO RASTER may be optimised away by the driver (compare with CLEAR);
+   - QUARTER may still bin all primitives on Mali;
+   - SHADOWS OFF recompiles every lit program on toggle (seconds of hitch on Mali, twice per use).
+
+   Each switch's label in the panel and in the DIAG report says what it removes and what it does not.
+3. **Persisted state:** only MSAA. The state line, overlay and report headers print it, and RESET ALL clears it. The hour hold never saves; freeze and pace are memory only.
+4. **Kind discovery:** falls, particles and the non-player fighters are **not verified**. A wrong bucket misattributes cost. The first discovery's object counts in the report expose it.
+5. **The HUD switch** may hide touch controls or the pause button if the markup differs (**not verified**).
+6. **Measurement perturbation while on:** the overlay's DOM writes (2 Hz), marks, the observer and GL wraps. Stage 1 should read costs with only the switch under test on, and with PERF off in the labs (report §14.2).
+7. **Historical payload fidelity:** rebuilt payloads can silently lose `optional:` assets; the guard in §5 refuses, and the preferred source is the shipped APK blob.
+8. **Side-by-side apps start fresh** (clock, mode, PERF, save). The procedure must equalise them, and the hour hold helps.
+9. **The identity check is SwiftShader-only.** Device-time neutrality needs the A B B A pair on the tablet (§6).
+
+**What I could not settle**
+
+1. **"Shadow pass only".** I planned it as the existing `shadowpass` view: the redraw skipped and the last map still sampled. A separate SHADOWS OFF removes pass and sampling. If the owner meant "draw *only* the shadow pass", r170 filters shadow casters by the *main* camera's layers (**not verified**), so it needs another mechanism. I would not do it without the owner's answer.
+2. **Build flag against always present** (§4.3): needs the owner's yes.
+3. **Ownership** (agent rules): `build-web.mjs`'s flags and the packaging script are devops-engineer's. The panel's screens are tools-programmer's or ui-programmer's; the engine hooks and console framework are mine. The identity harness is QA's.
+4. **Not verified:**
+   - whether committed APK blobs exist for 0.30.0 and 0.31.0;
+   - whether `build/` is git-ignored;
+   - the tile-build site;
+   - the pause-menu markup;
+   - whether Perfetto captures WebView user timing;
+   - whether Chromium reallocates the drawing buffer on a same-size `setSize`;
+   - the Playwright version (the harness uses its own init script, not `page.clock`).
+
+---
+
+## 9. Order of work, exit, rollback
+
+1. Unit tests (§7) red, then the pure modules (`diag.js`, `diagCounters.js`, `traceMarks.js`, `texBytes.js`, the `perfManager`/`pacer`/`daynight` additions) green. **One commit per module** (`feat(perf): …`, body `Story: perf-recovery stage 0`).
+2. `config.js` block, then the `main.js` hooks and `diagHost.js` (with the r170 checks of §8.R1 first). Then the panel and the console (tools/ui-programmer).
+3. devops-engineer: `build-web.mjs` flags and `build-diag-apks.sh`.
+4. `identity.cjs` with the reference, both candidates and the restore test. R1, R2, and R4–R7 run against the `DIAG=1` and `DIAG=0` dists, given with `--dist`, never `dist/`.
+5. Package, then hand to the owner: install next to the current app; the A B B A lab pair (diag all off against the owner's 0.31.1); a screenshot per panel screen.
+6. **Exit:**
+   - §6 passes;
+   - the APKs install side by side;
+   - the device pair is within noise;
+   - the owner approves.
+
+   Then the tag **`checkpoint/perf-recovery-stage-0`**. Each commit can be reverted alone. The tag `checkpoint/pre-perf-recovery-0.31.1` stays the full rollback.
