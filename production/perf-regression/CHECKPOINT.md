@@ -214,4 +214,10 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 - 18:08: run11 queued behind run10 (task bqq22ypwe; it starts on the chain's "run10 exit" line): 0.31.0 at full
   quality (T4's settings) and at 9/9 (T3's) for the approach, the gate, the lava falls and Ga-Wahi, so the report's
   before/after covers all seven scenes. dist/ stays 0.31.0 until it ends; the APK is built after it.
+- Checkpoint commits while the timing ran: e1e191b (report sections 1.4, 10.3, 11, 15.1; the evidence so far; the
+  specs' output kept as .txt, since *.log is git-ignored) and 2ec713b (the version bump, AGENTS.md's rules).
+- run8 done 18:37 (passes 7.5-10 min each): the final build against 0.31.0, A B B A, 1316 x 823. Bridge -44 %, gate
+  -59 %, court -56 %, lava falls -28 %, approach -12 %, beach -10 %; Ga-Wahi +6 % (both final passes above both
+  0.31.0 passes; spreads 2 % and 4 %). Same triangles and draws in every scene. Report section 2.3; raw output in
+  perflab/run8-*.jsonl.
 

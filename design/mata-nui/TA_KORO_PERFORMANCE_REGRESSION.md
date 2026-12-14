@@ -156,7 +156,22 @@ ms. Each scene's frame is measured twice in a pass (`whole` and `scale 1`); the 
 **Run 8: the final build and 0.31.0, paired** (A B B A: final, 0.31.0, 0.31.0, final; each build's two passes
 averaged), the same buffer:
 
-⟨P:run8-table⟩
+| Scene | 0.31.0 | 0.31.1 | 0.31.1 against 0.31.0 | Spread of each build's two passes (0.31.0 / 0.31.1) | Triangles, draws (both builds) |
+|---|---|---|---|---|---|
+| beach, facing the village | 1,488 | 1,341 | -10 % | 1 % / 4 % | 368 K, 177 |
+| approach | 972 | 859 | -12 % | 7 % / 7 % | 377 K, 164 |
+| bridge | 970 | 548 | **-44 %** | 6 % / 3 % | 371 K, 163 |
+| gate | 1,427 | 583 | **-59 %** | 2 % / 8 % | 396 K, 171 |
+| court | 1,194 | 528 | **-56 %** | 16 % / 4 % | 360 K, 160 |
+| lava falls | 928 | 667 | **-28 %** | 5 % / 2 % | 350 K, 132 |
+| Ga-Wahi (control) | 915 | 965 | +6 % | 2 % / 4 % | 255 K, 147 |
+
+- **The same geometry.** Both builds submit the same triangles and draws in every scene: 0.31.1 changes the order
+  things are drawn in and the ground's shader, not what is drawn.
+- **Near Ta-Koro the frame falls 44-59 %** at the bridge, the gate and the court, and 28 % at the lava falls: the
+  ground the village covers is no longer shaded first. At the beach and the approach, where the ground fills most of
+  the view, 10-12 %.
+- **Ga-Wahi, far from the village, is 6 % slower**, a little more than the passes' spread. ⟨P:gawahi⟩
 
 ### 2.4 Each subsystem on its own
 
