@@ -655,8 +655,11 @@ def main():
     pad = np.maximum(pad, F.smoothstep(6, -2, rock_d) * (rock.max() > 0))     # the rock is Ta-Koro's ground
 
     # the imported villages: the ground fitted to each (their headlands and ramps rise before the routes are cut)
+    village_rise = np.zeros(F.SHAPE)                     # m they raised it by (02_surface: a raised beach keeps its sands)
     for fp in footprints:
+        before = h
         h, lava_mask, pad = village_ground(fp, h, lava, lava_mask, water_mask, pad, pads, notes)
+        village_rise += np.maximum(h - before, 0.0)
     lava = np.where(lava_mask, lava, 0)
 
     fluid = water_mask | lava_mask
@@ -720,6 +723,7 @@ def main():
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
                         ihu=massif.astype(np.float32), runnels=runnels.astype(np.float32),   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
+                        village_rise=village_rise.astype(np.float32),                         # (02_surface: shore_ground)
                         **{f'w_{r}': w[r].astype(np.float32) for r in w})
     json.dump(placed, open(f'{W.OUT}/placed.json', 'w'), separators=(',', ':'))
     print('height range', round(float(h.min()), 1), round(float(h.max()), 1), notes)

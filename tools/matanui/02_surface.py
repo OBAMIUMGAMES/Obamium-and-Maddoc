@@ -115,6 +115,89 @@ def scorch_share(d_lava, face, lake_d):
     return F.smoothstep(34, 5, d_lava) * (1 - face * F.smoothstep(bare + 20.0, bare, lake_d))
 
 
+def shore_ground(h, rise):
+    """
+    The ground the shore's sands are laid by, and its slope (degrees): the island's ground `h` less what an imported
+    village raised it by (`rise`, step 1's `village_rise`). A headland or ramp lifted over a beach keeps the beach's
+    bands (dark sand, wet sand, dry sand) as they lay: laid by the raised ground, the beach under the new Ta-Koro's
+    bridgehead turned to the upland's ash, cut straight against the sand beside it in a saw-toothed edge
+    (production/ta-koro-overhaul/TAKORO-CHECKPOINT.md, TK 6). Where no village raised it, the ground itself. Pure.
+    """
+    g = h - rise
+    gz, gx = np.gradient(g, W.CELL)
+    return g, np.degrees(np.arctan(np.hypot(gx, gz)))
+
+
+def beach_share(d, h, slope, G, reach):
+    """
+    How much of a sample is beach, 0..1: within `reach` m of the sea (`d` m from it), low (under 3.0-4.4 m over it,
+    the higher the gentler the shore, `G` 0..1) and not steep (`slope` degrees; sand lies under about 34). Pure.
+    """
+    return F.smoothstep(reach, reach * 0.4, d) * F.smoothstep(F.lerp(3.0, 4.4, G), 1.5, h) * (1 - F.smoothstep(22, 34, slope))
+
+
+def shore_bands(d, h, rise, G, reach, wet_jitter=0.0, upper_jitter=0.0, drifts=0.0):
+    """
+    The shore's bands, each 0..1 a sample: (beach, wet, upper).
+    - `beach`, how much of the sample is beach (beach_share), and `upper`, how much of that is the dry upper beach past
+      the waves' reach, are laid by the ground before an imported village raised it (shore_ground): the beach keeps its
+      sands as they lay;
+    - `wet`, the band the waves wet, is laid by the ground as it stands: a bank raised over the beach is dry.
+    `d` m from the sea, `h` the ground, `rise` what a village raised it by, `G` the shore's gentleness 0..1, `reach` m
+    the beach's reach; the jitters (m) and `drifts` (the upper beach's patches) are the caller's noise, 0 in a test. Pure.
+    """
+    gz, gx = np.gradient(h, W.CELL)
+    slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+    shore_h, shore_slope = shore_ground(h, rise)
+    beach = beach_share(d, shore_h, shore_slope, G, reach)
+    wet = F.smoothstep(1.25, 0.55, h + wet_jitter) * F.smoothstep(reach * 0.15, 0, d) * (1 - F.smoothstep(14, 24, slope))
+    upper = F.smoothstep(1.2, 2.0, shore_h + upper_jitter) * F.smoothstep(0.2, 0.45, drifts + F.smoothstep(1.6, 3.0, shore_h) * 0.4)
+    return beach, wet, upper
+
+
+BANK_RISE = 0.5          # m: land an imported village raised by more than this is its bank (bank_foot)
+BANK_FOOT = (1.5, 3.5)   # samples out from the bank: its own ground to the first, wet sand to the second
+
+
+def bank_foot(mat, land, rise):
+    """
+    The sea floor at the foot of a bank an imported village raised to the coast (`rise` m, step 1's `village_rise`):
+    the first sample out takes the bank's own ground, the next two wet sand, the sea floor beyond is as it was. The
+    terrain blends each triangle's three corners (terrainTiles.js), so the new Ta-Koro's bridgehead bank, dropping
+    3-6 m into the sea onto the sea floor's pale sand, drew its face in pale and dark saw-teeth
+    (production/ta-koro-overhaul/TAKORO-CHECKPOINT.md, TK 6). The land is untouched. Pure.
+    """
+    bank = land & (rise > BANK_RISE)
+    if not bank.any():
+        return mat
+    d, (nk, ni) = ndi.distance_transform_edt(~bank, return_indices=True)
+    out = mat.copy()
+    foot = ~land & (d <= BANK_FOOT[0])
+    out[foot] = mat[nk[foot], ni[foot]]
+    out[~land & (d > BANK_FOOT[0]) & (d <= BANK_FOOT[1])] = ID['sand_wet']
+    return out
+
+
+def vote(mat, passes=2):
+    """Stray samples go to what surrounds them: a patch is at least a few samples across (`passes` rounds of 3 x 3
+    votes, the sample's own material breaking ties). Pure."""
+    for _ in range(passes):
+        votes = np.stack([ndi.uniform_filter((mat == i).astype(np.float32), 3, mode='nearest') for i in range(len(MATERIALS))])
+        votes[mat, np.arange(mat.shape[0])[:, None], np.arange(mat.shape[1])[None, :]] += 0.06
+        mat = np.argmax(votes, 0).astype(np.uint8)
+    return mat
+
+
+def settle(mat, land, rise):
+    """The pick (one material per sample) settled into patches (vote), with the sea floor at a raised bank's foot laid
+    before the vote as well as after it. Laid after it only, the vote had already worn the bank's edge (bare rock one
+    sample wide, as the pick lays a steep face) down to the sea floor's pale sand wherever the coast steps (4 of a
+    sample's 9 votes are the sea's), the foot copied that, and the bridgehead's face was drawn in teeth again (TK 6).
+    Laid before, the vote sees the bank's ground on both sides of its edge; laid again after, the foot is the bank's
+    settled ground. A coast no village raised is settled as before. Pure."""
+    return bank_foot(vote(bank_foot(mat, land, rise)), land, rise)
+
+
 def sun_vector():
     """Unit vector toward the sun, world frame (x east, y up, z south)."""
     az, el = np.radians(SUN_AZIMUTH), np.radians(SUN_ELEVATION)
@@ -326,15 +409,15 @@ def main():
 
     # shores: the beach by region (sand; black sand in Ta-Wahi; shingle on the reef coast; ice in Ko-Wahi), its
     # lowest band wet, rocky stretches on Ga-Wahi's coast
+    # (a beach an imported village raised keeps its sands, the bank above the waves dry - shore_bands; the upper
+    # beach, past the reach of the waves: dry coastal sand, in drifts - the geology overhaul)
     reach = F.lerp(32, 90, G) * (1 + F.fbm(207, 60, 2) * 0.25)
-    beach = F.smoothstep(reach, reach * 0.4, d) * F.smoothstep(F.lerp(3.0, 4.4, G), 1.5, h) * (1 - F.smoothstep(22, 34, slope))
+    beach, wetband, upper = shore_bands(d, h, T['village_rise'].astype(np.float64), G, reach, wet_jitter=F.fbm(216, 14, 2) * 0.25,
+                                        upper_jitter=F.fbm(230, 22, 2) * 0.5, drifts=patch(231, 60))
     jungle_shore = F.smoothstep(0.35, 0.6, patch(208, 150)) * 0.6          # much of Le-Wahi's shore is mud under the trees, not sand
     sandy = w['ga'] + w['le'] * (1 - jungle_shore) + w['po']
-    wetband = F.smoothstep(1.25, 0.55, h + F.fbm(216, 14, 2) * 0.25) * F.smoothstep(reach * 0.15, 0, d) * (1 - F.smoothstep(14, 24, slope))
     rocky = F.smoothstep(0.6, 0.74, patch(217, 110)) * w['ga']
     S *= (1 - beach * 0.97)[None]
-    # (the upper beach, past the reach of the waves: dry coastal sand, in drifts - the geology overhaul)
-    upper = F.smoothstep(1.2, 2.0, h + F.fbm(230, 22, 2) * 0.5) * F.smoothstep(0.2, 0.45, patch(231, 60) + F.smoothstep(1.6, 3.0, h) * 0.4)
     claim('sand_beach', beach * 0.97 * sandy * (1 - wetband) * (1 - rocky) * (1 - upper))
     claim('sand_coast', beach * 0.97 * sandy * (1 - wetband) * (1 - rocky) * upper)
     claim('sand_wet', beach * 0.97 * (sandy + w['ta']) * wetband * (1 - rocky))
@@ -363,12 +446,9 @@ def main():
     for i in range(len(MATERIALS)):
         S[i] += (F.fbm(260 + i, 110, 2) * 0.30 + F.fbm(300 + i, 22, 2) * 0.20 + F.fbm(340 + i, 6, 1) * 0.10) * (S[i] > 0.02)
     mat = np.argmax(S, 0).astype(np.uint8)
-    # stray samples go to what surrounds them: a patch is at least a few samples across (twice: 3 x 3 votes, the
-    # sample's own material breaking ties)
-    for _ in range(2):
-        votes = np.stack([ndi.uniform_filter((mat == i).astype(np.float32), 3, mode='nearest') for i in range(len(MATERIALS))])
-        votes[mat, np.arange(mat.shape[0])[:, None], np.arange(mat.shape[1])[None, :]] += 0.06
-        mat = np.argmax(votes, 0).astype(np.uint8)
+    # stray samples go to what surrounds them (vote), and the sea floor at the foot of a bank an imported village
+    # raised to the coast is one ground down its face (bank_foot): settle
+    mat = settle(mat, land, T['village_rise'])
 
     # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
     placed = json.load(open(f'{W.OUT}/placed.json'))

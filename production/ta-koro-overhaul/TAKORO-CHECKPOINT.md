@@ -38,8 +38,8 @@ start here: what is done, what is next, which files changed, and what was measur
 | TK 0 | Checkpoint, GLB audit, repo audit, before captures | done |
 | TK 1 | Import pipeline: GLB -> game pack (placement, materials, LOD, cells, emitters, collision grids) | done |
 | TK 2 | Terrain adaptation, removal of the old village, architecture and collision fixes | done |
-| TK 3 | Rock overhaul, textures (Poly Haven), material audit in the game's renderer | in progress |
-| TK 4 | Lava and fire animation | in progress |
+| TK 3 | Rock overhaul, textures (Poly Haven), material audit in the game's renderer | done |
+| TK 4 | Lava and fire animation | done |
 | TK 5 | Fast travel through the world map | done |
 | TK 6 | Validation, evidence, performance, regressions, docs, APK, commit, push | in progress |
 
@@ -444,7 +444,7 @@ start here: what is done, what is next, which files changed, and what was measur
        bank corner and a sea-floor corner is drawn in pale and dark triangles: the teeth. On 0.30.0's flat beach
        the same corners met at the waterline, unseen. (Part 2 alone makes the teeth: the bank's own colour does not
        matter.)
-  - Fix (tests first, `surface_test.py` 3 new, each seen failing):
+  - Fix (tests first, `surface_test.py` 4 new, each seen failing):
     - `01_terrain.py` sums what each village raised the ground by (`village_rise`, 0 elsewhere) into `terrain.npz`;
     - `02_surface.py` `shore_bands`: the beach and upper-beach bands are laid by the ground before the raise
       (`shore_ground`), the waves' wet band by the ground as it stands (a first try laid that by the old ground
@@ -459,3 +459,27 @@ start here: what is done, what is next, which files changed, and what was measur
   - Then: re-run the island steps 01-07, rebuild, the beach camera, perf scenes, the evidence chain, the
     fast-travel spec, the APK.
   - The evidence chain `evfinal` was stopped part-way; its captures are discarded.
+- (TK 6, beach seam: run 3 and the render) The chain with `shore_bands` and `bank_foot` (run 3: 01-07, then
+  `04_check.py --strict`, all rc 0) changed only `mat.bin` (271 samples), `fluid.bin`/`fluidh.bin` (the 9 caldera
+  samples) and the two preview images; heights, props, cover, `traverse.json` and `island.json` were byte-identical.
+  Python tests passed; `collision.spec.mjs` 12 of 13 (the Le-Koro check, as before). But the beach camera still
+  drew teeth at the bottom left of the frame.
+  - Traced from the frame's pixels to the ground's samples (`scratchpad/takoro/seam2/pick.py`, a ray march on the
+    exported heights): land samples on the bank's edge, 3-4 m up, carried the sea floor's pale sand.
+  - Cause: the pick lays the bank's steep edge in basalt, one sample wide, between the bank's dark sand and the sea
+    floor's sand. The vote (two passes of 3 x 3) ran before `bank_foot` and wore that edge down to the sea's sand
+    wherever the coast steps (the sea has 4 of a sample's 9 votes, more than either of the bank's grounds). The foot
+    then copied the pale sand, so the face alternated again. (In Ta-Wahi the beach never claims `sand_beach` on land:
+    all of it came from the vote.)
+  - Fix: `vote` factored out of `main`; `settle` lays the foot, votes, and lays the foot again. New test
+    `test_the_vote_does_not_carry_the_sea_floor_s_sand_up_a_raised_bank` (a coast stepping one sample every two
+    rows), seen failing on the old order first: "12 samples of the bank took the sea floor's sand".
+  - Step 2 in a sandbox (`scratchpad/takoro/matcmp/prevote.py`): no bank sample keeps sea sand. The edge is basalt,
+    the first sample out basalt or dark sand, then two of wet sand, then the sea floor. 46 samples differ from run 3,
+    all at the bridgehead; 303 from HEAD (289 at the bridgehead, 14 in the caldera), none elsewhere.
+- (TK 6, beach seam fixed: run 4) The chain (01-07, then `04_check.py --strict`; all rc 0, the Lake of Fire's wall
+  29 cliff pieces) changed the same five files: `mat.bin` 303 samples against HEAD (289 at the bridgehead, 14 in the
+  caldera, none elsewhere; identical to the sandbox), `fluid.bin`/`fluidh.bin` 9, `chart.webp`, `surface.png`.
+  Heights, props, cover, `traverse.json` and `island.json` byte-identical, so `collision.spec.mjs` from run 3 stands
+  (12 of 13, the Le-Koro check). Python tests pass (`surface_test.py` 12). The beach camera on the rebuilt dist
+  (`scratchpad/takoro/zoom/beach-fixed2.jpg`): the bank meets the sea as one basalt face; no pale teeth remain.
