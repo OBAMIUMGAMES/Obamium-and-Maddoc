@@ -105,6 +105,30 @@ export class FramePacer {
   get every() { return this._every; }
   /** The paced frame interval (ms). */
   get interval() { return 1000 / this._fps; }
+  /**
+   * The refresh rate the callbacks themselves show (Hz): the estimate, kept even while the host's word paces.
+   * @example `panel host ${pacer.hostRate} · rAF ${(1000 / pacer.callbackMedianMs()).toFixed(1)} (p10 ${pacer.measuredRate})`
+   */
+  get measuredRate() { return this._est; }
+  /** The host's word for the refresh rate (Hz; 0: not told). */
+  get hostRate() { return this.hostHz; }
+
+  /**
+   * The median of the callback intervals held (ms; 0 before any): unsnapped, for the diag overlay beside the
+   * estimate. Allocates nothing: it works in `scratch`, the estimate's own working copy, and leaves the ring as it is.
+   * @example const rafHz = 1000 / pacer.callbackMedianMs();   // 90.0 on a 90 Hz panel
+   */
+  callbackMedianMs() {
+    const n = this.n;
+    if (n === 0) return 0;
+    const a = this.scratch;
+    for (let i = 0; i < n; i++) a[i] = this.iv[i];
+    const k = (n - 1) >> 1, lo = selectK(a, n, k);
+    if (n & 1) return lo;
+    let hi = Infinity;                          // (after the select, everything past k is at least a[k])
+    for (let i = k + 1; i < n; i++) if (a[i] < hi) hi = a[i];
+    return (lo + hi) / 2;
+  }
 
   /** Forget the last frame's time (after a pause or the page coming back): the next callback runs. */
   reset() { this.lastRun = 0; this.lastCallback = 0; }

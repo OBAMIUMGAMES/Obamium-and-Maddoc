@@ -40,6 +40,7 @@ test('a save while held writes the hour from before the hold', () => {
 test('setHour and shift while held move the held hour without saving', () => {
   const st = spyStore();
   const d = createDay(cfgWith({ startHour: 14.8 }), st);
+  const before = d.hour;
   d.hold(10);
   d.setHour(12);
   assert.equal(d.hour, 12);
@@ -48,7 +49,7 @@ test('setHour and shift while held move the held hour without saving', () => {
   assert.equal(d.held, 13);
   assert.equal(st.writes, 0);
   d.hold(null);
-  assert.equal(d.hour, 14.8, 'the release puts back the hour from before the hold, not the moved one');
+  assert.equal(d.hour, before, 'the release puts back the hour from before the hold, not the moved one');
 });
 
 test('the release brings back the hour from before the hold, with paused and speed as they were', () => {
@@ -56,18 +57,18 @@ test('the release brings back the hour from before the hold, with paused and spe
   const d = createDay(cfgWith({ startHour: 14.8 }), st);
   d.hurry(3);
   d.pause(true);
-  const writes = st.writes;
+  const writes = st.writes, before = d.hour;
   d.hold(10);
   d.update(5);
   assert.equal(d.hold(null), null);
   assert.equal(d.held, null);
-  assert.equal(d.hour, 14.8);
+  assert.equal(d.hour, before);
   assert.equal(d.paused, true);
   assert.equal(d.state.speed, 3);
   assert.equal(st.writes, writes, 'neither the hold nor the release wrote');
   d.pause(false);
   d.update(60);
-  assert.ok(Math.abs(d.hour - (14.8 + 60 * 3 * 24 / (DN.dayMinutes * 60))) < 1e-9, 'the clock runs on from there');
+  assert.ok(Math.abs(d.hour - (before + 60 * 3 * 24 / (DN.dayMinutes * 60))) < 1e-9, 'the clock runs on from there');
 });
 
 test('hold and release both ask for the light at once', () => {

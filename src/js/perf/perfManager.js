@@ -15,7 +15,12 @@
  * The ladder (qualityLadder.js) steps quality down and up from late frames; its last rung lowers the frame rate one
  * mode. Everything the rungs change is read through `levels()` by whoever applies it.
  *
- * Pure: no DOM, no clock; the host bridge is injected (tests/unit/perf/perf-manager.test.mjs).
+ * Diagnostics (the diag build's panel and console; production/polish/ta-koro-stage0-engine-fixes-2026-12-14.md §3.2):
+ * `setForcedPace` paces a chosen rate in place of the mode's, and `freezeAt` holds the ladder at a chosen rung. Neither
+ * is called in play: with them unused every path below is today's.
+ *
+ * Pure: no DOM, no clock; the host bridge is injected (tests/unit/perf/perf-manager.test.mjs,
+ * perf-manager-diag.test.mjs).
  */
 import { FramePacer, paceRate } from './pacer.js';
 import { QualityLadder, RUNGS } from './qualityLadder.js';
@@ -37,6 +42,8 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
   let benchmark = false;           // uncapped and frozen at full quality while the benchmark measures
   let hostRates = [];              // the display's refresh rates the host offers
   let target = 60;                 // the frame rate asked of the pacer
+  let forced = 0;                  // the diagnostic pace (setForcedPace): 0 none; n FPS; 'max' every refresh
+  let held = null, heldFrom = 0;   // the diagnostic freeze (freezeAt): the rung held, and the level before the hold
 
   if (bridge && bridge.available) {
     hostRates = bridge.refreshRates() || [];
@@ -47,9 +54,11 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
   /** The rate a mode wants (before the display's divisors). */
   const wantOf = (m) => cfg.modes[m].fps;
 
-  /** The display rate to ask the host for in mode m: a rate the wanted frame rate divides evenly, the lowest such. */
-  function displayRateFor(m) {
-    const want = wantOf(m);
+  /**
+   * The display rate to ask the host for to pace `want` FPS: the lowest offered rate that `want` divides evenly; else
+   * 60 Hz where it is offered; else 0 (leave the display as it is).
+   */
+  function displayRateForFps(want) {
     let best = 0;
     for (const hz of hostRates) {
       const r = paceRate(hz, want);
@@ -57,6 +66,8 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
     }
     return best || (hostRates.includes(60) ? 60 : 0);
   }
+  /** The display rate to ask the host for in mode m: a rate the wanted frame rate divides evenly, the lowest such. */
+  const displayRateFor = (m) => displayRateForFps(wantOf(m));
 
   // the mode the frame rate follows now: the player's, lowered by heat and by the ladder's last rung
   function effectiveMode() {
@@ -66,8 +77,26 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
     return MODES[i];
   }
 
+  // the diagnostic pace: `forced` FPS on whole refreshes, or every refresh at the display's highest rate ('max'). A
+  // thermal cap still wins when lower; the ladder's last rung does not (the owner chose this pace)
+  function applyForced() {
+    const cap = thermal.cap ? wantOf(MODES[thermal.cap - 1]) : 0;
+    let want = forced === 'max' ? 0 : forced;
+    if (cap && (!want || cap < want)) want = cap;
+    let hz = 0;
+    if (want) hz = displayRateForFps(want);
+    else for (const r of hostRates) if (r > hz) hz = r;
+    if (bridge && bridge.available && hz && Math.abs(hz - pacer.refreshRate) > 0.5) {
+      bridge.setFrameRate(hz);
+      pacer.setHostRate(hz);   // (the host may refuse: paceRate then gives the nearest even rate, 18 for 20 on 90 Hz)
+    }
+    pacer.setTarget(want);
+    target = want || pacer.fps;
+  }
+
   function apply() {
     if (benchmark) { pacer.setTarget(0); target = pacer.fps; return; }
+    if (forced) { applyForced(); return; }
     const m = effectiveMode();
     if (bridge && bridge.available) {
       const hz = displayRateFor(m);
@@ -97,13 +126,64 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
       mode = m;
       try { if (store) store.setItem(key, m); } catch (_) { /* storage unavailable */ }
       ladder.reset();
+      if (held !== null) { heldFrom = 0; if (!benchmark) ladder.level = held; }   // (a diagnostic freeze outlasts the change)
       apply();
       return mode;
     },
     /** The next mode in turn (the pause menu's button). */
     cycleMode() { return api.setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); },
-    /** The benchmark: every refresh, full quality, the ladder held; off again restores the mode. */
-    setBenchmark(on) { benchmark = !!on; ladder.frozen = benchmark; if (benchmark) ladder.level = 0; ladder.grace(); apply(); },
+    /**
+     * The benchmark: every refresh, full quality, the ladder held; off again restores the mode. It works on top of a
+     * diagnostic freeze and gives the frozen rung back when it ends.
+     */
+    setBenchmark(on) {
+      benchmark = !!on;
+      ladder.frozen = benchmark || held !== null;
+      if (benchmark) ladder.level = 0; else if (held !== null) ladder.level = held;
+      ladder.grace(); apply();
+    },
+    /**
+     * Diagnostic pace (CONFIG.perf.diag.paces). 0 releases it. n > 0 paces n FPS on whole refreshes, asking the display
+     * for the lowest rate that n divides (60 Hz for 20). 'max' paces every refresh, with the display at its highest, as
+     * the benchmark does. A thermal cap still wins when lower. Returns the pace now in force.
+     * @example pm.setForcedPace(20);   // 20 FPS = every 3rd refresh of 60 Hz; on a 90 Hz-only panel 18 (every 5th)
+     * @example pm.setForcedPace(0);    // the mode's own pace, display request and target, exactly as before
+     */
+    setForcedPace(fps) {
+      forced = fps === 'max' ? 'max' : typeof fps === 'number' && Number.isFinite(fps) && fps > 0 ? fps : 0;
+      apply();
+      return forced;
+    },
+    /**
+     * Diagnostic freeze: hold the ladder at rung n (0..RUNGS.length, clamped) until freezeAt(null). The release brings
+     * back the level from before the freeze, unfrozen, with a grace. A second freeze moves the hold and keeps that
+     * level. The benchmark's own hold (setBenchmark) works on top of it. Something that is not a number leaves the hold
+     * as it is. Returns the rung held, or null.
+     * @example pm.freezeAt(10); applyLevels();   // the owner's last rung, held
+     * @example pm.freezeAt(null); applyLevels(); // back to the level from before, free
+     */
+    freezeAt(n) {
+      if (n === null || n === undefined) {
+        if (held === null) return null;
+        held = null;
+        ladder.frozen = benchmark;
+        if (!benchmark) ladder.level = heldFrom;
+        ladder.grace();
+        apply();
+        return null;
+      }
+      if (typeof n !== 'number' || !Number.isFinite(n)) return held;
+      if (held === null) heldFrom = ladder.level;
+      held = Math.max(0, Math.min(RUNGS.length, Math.round(n)));
+      ladder.frozen = true;
+      if (!benchmark) ladder.level = held;
+      apply();
+      return held;
+    },
+    /** The diagnostic pace in force: 0 (none), n FPS or 'max' (setForcedPace). */
+    get forcedPace() { return forced; },
+    /** The rung the ladder is held at for diagnosis, or null (freezeAt). */
+    get heldAt() { return held; },
     /** Ignore the frames of the next while (a teleport, entering the world, the page coming back). */
     grace(s) { ladder.grace(s); pacer.reset(); },
     /**

@@ -107,6 +107,7 @@ export function createDay(cfg, storage = null) {
     look: {},
   };
   let saveIn = 0;
+  let held = null, heldFrom = 0;   // the diagnostic hold (hold): the hour held, and the hour from before it
 
   const load = () => {
     if (!storage || !cfg.save) return;
@@ -117,7 +118,8 @@ export function createDay(cfg, storage = null) {
   };
   const save = () => {
     if (!storage || !cfg.save) return;
-    try { storage.setItem(cfg.saveKey, JSON.stringify({ hour: +state.hour.toFixed(3), paused: state.paused })); } catch (e) { /* (refused) */ }
+    const hour = held !== null ? heldFrom : state.hour;   // (the saved record never holds a held hour)
+    try { storage.setItem(cfg.saveKey, JSON.stringify({ hour: +hour.toFixed(3), paused: state.paused })); } catch (e) { /* (refused) */ }
   };
   const emit = (ev, ...args) => { for (const fn of listeners[ev]) fn(...args); };
 
@@ -152,6 +154,7 @@ export function createDay(cfg, storage = null) {
      * @returns {boolean} whether the hour changed
      */
     update(dt) {
+      if (held !== null) { place(); return false; }   // (held for diagnosis: no advance, no save countdown)
       let moved = false;
       if (!state.paused && dt > 0) {
         const before = Math.floor(state.hour);
@@ -168,7 +171,34 @@ export function createDay(cfg, storage = null) {
      * Set the hour (0..24). `snap`: the island takes the new light at once (no easing of the air): a jump, a
      * screenshot.
      */
-    setHour(h, snap = false) { state.hour = wrapHour(h); state.snap = state.snap || snap; place(); save(); },
+    setHour(h, snap = false) {
+      state.hour = wrapHour(h); state.snap = state.snap || snap;
+      if (held !== null) held = state.hour;   // (held: F7 and TIME move the held hour, and nothing is saved)
+      place();
+      if (held === null) save();
+    },
+    /**
+     * Diagnostic: hold the clock at hour `h`, with no advance and no save, until hold(null). The release puts back the
+     * hour from before the hold; paused, speed and the saved record are untouched. Both take the light at once (snap).
+     * A value that is not an hour is ignored. Returns the hour held, or null.
+     * @example day.hold(CONFIG.perf.diag.hour); ... day.hold(null);
+     */
+    hold(h) {
+      if (h === null || h === undefined) {
+        if (held === null) return null;
+        held = null;
+        state.hour = heldFrom;
+      } else {
+        if (typeof h !== 'number' || !Number.isFinite(h)) return held;
+        if (held === null) heldFrom = state.hour;
+        held = state.hour = wrapHour(h);
+      }
+      state.snap = true;
+      place();
+      return held;
+    },
+    /** The hour held for diagnosis, or null (hold). */
+    get held() { return held; },
     /** Move the clock by `dh` hours (the developer's keys). */
     shift(dh) { this.setHour(state.hour + dh, true); },
     pause(on = !state.paused) { state.paused = on; save(); return state.paused; },
