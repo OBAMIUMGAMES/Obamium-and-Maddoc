@@ -97,3 +97,27 @@ test('a game slower than its display does not make the display look slow: 90 ms 
   assert.equal(p.fps, 30);
   assert.ok(MIN_HZ > 30 && MIN_HZ < 48);
 });
+
+test('the measured refresh rate is the callbacks\' own estimate even while the host\'s word paces (the diag overlay)', () => {
+  const p = new FramePacer();
+  p.setHostRate(90); p.setTarget(30);
+  drive(p, 1000 / 60, 200);
+  assert.equal(p.refreshRate, 90, 'the host\'s word paces');
+  assert.equal(p.hostRate, 90);
+  assert.equal(p.measuredRate, 60, 'the callbacks say 60 Hz');
+});
+
+test('the median callback interval of a fixed series, worked out in the pacer\'s own scratch (no allocation)', () => {
+  const p = new FramePacer();
+  assert.equal(p.callbackMedianMs(), 0, 'no intervals yet');
+  const series = [10, 12, 11, 30, 11, 10, 12, 11, 13];   // sorted: 10 10 11 11 [11] 12 12 13 30
+  let t = 1000;
+  p.tick(t);
+  for (const d of series) { t += d; p.tick(t); }
+  const scratch = p.scratch, ring = Float32Array.from(p.iv.subarray(0, series.length));
+  assert.equal(p.callbackMedianMs(), 11);
+  assert.equal(p.scratch, scratch, 'the same scratch array');
+  assert.deepEqual(Float32Array.from(p.iv.subarray(0, series.length)), ring, 'the ring itself is not reordered');
+  t += 14; p.tick(t);                                    // ten: 10 10 11 11 [11 12] 12 13 14 30
+  assert.equal(p.callbackMedianMs(), 11.5);
+});
