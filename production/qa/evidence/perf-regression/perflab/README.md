@@ -5,7 +5,9 @@ the buffer it loaded at, the GPU string), then one line a scene. Times are Swift
 Chromium, not a tablet's. The report (`design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md`) gives each run's tables
 and says how a figure is taken from these lines (section 2.2: the better of a scene's two same-frame medians).
 
-Local paths are shortened: `scratch/` is the working folder the builds were unpacked or built into.
+Local paths are shortened: `scratch/` is the working folder the builds were unpacked or built into. A head line's
+`"dist":"dist"` is the repository's own web build folder (git-ignored), which held 0.31.0's build through every run
+here; building the 0.31.1 APK has since replaced it.
 
 | File | Run | Build | What it measures |
 |---|---|---|---|

@@ -134,8 +134,9 @@
     took 39-48 % off the frame at the bridge, the gate and the court, and 15-16 % at the approach and the lava falls
     (SwiftShader, the same pixels; not measured on a Mali GPU).
   - **The rocks' draw order**: the props' rocks are drawn after the terrain. A rock is often half buried, and the
-    faces the ground hides now fail the depth test instead of being shaded and then covered: 9-31 % less time per frame
-    in all seven scenes timed on SwiftShader, 4-27 % on the final build (not measured on a Mali GPU).
+    faces the ground hides now fail the depth test instead of being shaded and then covered: 8-31 % less time per frame
+    at the beach, the bridge, the gate, the court and the lava falls on SwiftShader, timed both ways on two builds;
+    from 1 % more to 12 % less at the approach and Ga-Wahi, inside the noise (not measured on a Mali GPU).
   - **The ladder**: a window of frames far over the paced interval steps down more than one rung (two at 2 x, three at
     3 x), so a device far too slow for full quality settles in seconds. The `lod` rung now also brings the village's
     levels nearer.
@@ -156,7 +157,11 @@
     before it. COPY or SHARE the result.
   - **A diagnostic build**: the APK is debuggable, so Chrome DevTools, Perfetto, Android GPU Inspector and Arm
     Streamline can attach (report, section 14). A store release must drop `android:debuggable`.
-  - **Costs** (SwiftShader at 1316 x 823, 0.31.0 -> 0.31.1): ⟨G:costs⟩
+  - **Costs** (SwiftShader, 0.31.0 -> 0.31.1; not measured on a device): at each build's own buffers on the tablet's
+    screen, near Ta-Koro -70 to -84 % at full quality and -72 to -84 % at the last rung. On the same 1316 x 823 pixels
+    (paired passes): bridge -44 %, gate -59 %, court -56 %, lava falls -28 %, approach -12 %, beach -10 %; Ga-Wahi, far
+    from the village, +1 % over eight passes (noise). The same triangles and draws in every scene (report, section
+    1.2).
   - **Not verified**: every frame rate on the tablet and the S24; that the grain fixed here is the "noisy, pixelated"
     terrain of the owner's screenshots (they were not attached), and the fix on a Mali GPU; heat over 20-30 minutes
     (report, section 14).

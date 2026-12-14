@@ -238,3 +238,17 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
   -72 to -84 % at the last rung (Ga-Wahi -63 % and -74 %). Report sections 1.2 and 1.3 (the before/after, the gains
   per change, the tablet estimate: 32-85 ms at full quality, 16-31 ms at the last rung, by pixels alone and by
   SwiftShader's ratios at the gate and the court; not measured) and section 13.
+- run12 done 19:27 (task b349mcc6g): Ga-Wahi, four more paired passes, B A A B (0.31.0, final, final, 0.31.0), run8's
+  settings. With run8's four, eight passes: 0.31.0 904-956 ms (mean 929), the final build 907-982 ms (mean 940),
+  +1.2 %; the pairs +8.6, +2.5, -2.4 and -3.4 %. Same triangles and draws (255,318 and 147). Run8's +6 % was noise.
+  Report section 2.3 and the summary's same-pixels paragraph; GAME.md. Raw output perflab/run11-*.jsonl and
+  run12-*.jsonl (paths shortened; the README now says which build `dist` held).
+- The rocks' order weighed again. Run10's "4-27 % in all seven scenes" compared each view only with `whole`, the
+  pass's first measurement. The scale curve, measured last, differs from `whole` on the same frame by up to 16 %
+  either way (run9's bridge -16 %, run10's court +13 %), so both builds' rocks views are now taken against both: the
+  beach, the bridge, the gate, the court and the lava falls 8-31 % less in all four comparisons; the approach and
+  Ga-Wahi from 1 % more to 12 % less (noise). Report row 8, the gains table, section 2.2 (a method bullet: a view's
+  gain under about 10 % is not established) and GAME.md corrected.
+- Before/after sheets: production/qa/evidence/perf-regression/before-after-{beach,gate,court}.jpg. Each puts 0.31.0
+  at full quality and at 9/9 beside 0.31.1 at full quality and at 10/10, each at its own buffer on the tablet's
+  screen; 2304 x 1552, no EXIF. Report section 15.1.

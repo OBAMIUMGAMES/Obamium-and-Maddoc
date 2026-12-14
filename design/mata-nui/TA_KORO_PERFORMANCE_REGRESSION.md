@@ -44,7 +44,7 @@ cost time in every scene, and the ground's grain):
 |---|---|---|---|
 | 6 | **The shader rung left texture filtering alone.** At 9/9, as in the screenshots, the tablet still filtered the ground at 8 x anisotropic and the village and props at 4 x. | On SwiftShader no anisotropic filtering takes 13-48 % off the frame and the ground at 2 x up to 24 % (section 8.4). Its cost on a Mali GPU is **not measured**; Arm advises 2 x as the default on Mali. | The shader rung caps every texture at 2 x (`CONFIG.perf.levels.aniso`), on the GPU's texture objects, textures uploaded later included. Full quality is unchanged. |
 | 7 | **A fast travel's arrival built the ground's finer tiles after the black had cleared.** One update behind the black refined the ground's tiles one level only; the rest were built in the first frames of play, at 3 ms a frame, and the ground sharpened in view. In 0.31.0 too (the same code). | `streaming.spec.cjs` on 0.31.1-b: 3 to 53 tiles built after the black, "nothing queued" false, at 13 of its 14 stops; `tests/unit/world/terrain-refine.test.mjs`, watched failing first | `map.prepare` refines the ground to its last level behind the black (`terrainTiles.js` refine). |
-| 8 | **The props' rocks were drawn before the terrain.** A rock is often half buried or behind a rise; the faces the ground hid were shaded, then covered. | perflab on 0.31.1-b at the tablet's full-quality buffer, with the rocks drawn after the terrain: 9-31 % less time per frame in all seven scenes (beach -20, approach -9, bridge -27, gate -26, court -31, lava falls -22, Ga-Wahi -12 %). The reverse on the final build (run 10, its rocks drawn before the terrain again): 4-27 % less with the rocks after (beach -8, approach -4, bridge -8, gate -16, court -27, lava falls -18, Ga-Wahi -7 %). On SwiftShader; **not measured** on a Mali GPU, whose Forward Pixel Kill may already hide part of it | The rocks' instanced meshes are drawn after the terrain (`CONFIG.matanui.drawOrder.rocks`); `ta-koro-perf.spec.cjs` checks the order |
+| 8 | **The props' rocks were drawn before the terrain.** A rock is often half buried or behind a rise; the faces the ground hid were shaded, then covered. | perflab at the tablet's full-quality buffer, the rocks' order switched within a pass, on two builds: 0.31.1-b with its rocks drawn after the terrain (run 9), and the final build with its rocks drawn before it again (run 10), each compared with the pass's first and last measurement of the unchanged frame (section 2.2). With the rocks after the terrain: 8-31 % less time per frame at the beach, the bridge, the gate, the court and the lava falls in all four comparisons; at the approach and Ga-Wahi, from 1 % more to 12 % less, inside the noise. On SwiftShader; **not measured** on a Mali GPU, whose Forward Pixel Kill may already hide part of it | The rocks' instanced meshes are drawn after the terrain (`CONFIG.matanui.drawOrder.rocks`); `ta-koro-perf.spec.cjs` checks the order |
 | 9 | **The ground speckled in 2 x 2 blocks of pixels** (the brief's "noisy, pixelated" terrain, as far as it can be matched without the screenshots). The relief's bump read the textures' height slopes per pixel, and they alias. | Each part of the ground's shader switched off alone at the tablet's buffer: only the bump makes the speckle (section 8.3) | A quarter of the bump, and the darkening the rest gave laid on the ground's colour per material: the speckle falls 50-63 %, the brightness stays within 5 % of 0.31.0 |
 
 **Not a cause on SwiftShader** (each within the ±10 % noise at 1316 x 823): the six lava falls (one opaque mesh, 992
@@ -84,7 +84,7 @@ build's levels are applied as its own ladder applies them. Median of 5 frames, m
 
 **On the same pixels** (run 8, section 2.3: both builds at 1316 x 823), what 0.31.1 changes besides the pixels: -44 to
 -59 % at the bridge, the gate and the court, -28 % at the lava falls, -10 to -12 % at the beach and the approach.
-⟨P:gawahi-short⟩
+At Ga-Wahi, far from the village, no measurable change over eight paired passes (+1 %, runs 8 and 12).
 
 **What each change gained** (SwiftShader; each timed alone where it could be):
 
@@ -94,7 +94,7 @@ build's levels are applied as its own ladder applies them. Median of 5 frames, m
 | The resolution rungs (the tablet's last rung: 1.08 -> 0.24 MP) | 59-71 % | the same (section 2.5) |
 | The villages drawn before the terrain (cause 2) | 39-48 % at the bridge, the gate and the court; 15-16 % at the approach and the lava falls; none at the beach | 0.31.1-a against 0.31.0 on the same pixels (run 3, section 2.3) |
 | The leaf blocks in the props' order (cause 3) | not separable from the noise | run 9 |
-| The rocks drawn after the terrain (fault 8) | 4-27 % in all seven scenes | the final build with its rocks before the terrain again (run 10) |
+| The rocks drawn after the terrain (fault 8) | 8-31 % at the beach, the bridge, the gate, the court and the lava falls; from 1 % more to 12 % less at the approach and Ga-Wahi (noise) | the rocks' order switched within a pass, on two builds (runs 9 and 10, section 1.1) |
 | The shader rung's 2 x filtering cap (fault 6) | the rung now takes 11-26 % off (nothing at the gate) | rung 6 against rung 5 (run 10, section 8.4) |
 | The ground's weaker bump and its tone (fault 9) | no measurable cost (-5 to +4 %) | against the same build without it, paired (run 10f, section 8.3) |
 | The village's levels on the `lod` rung (cause 4) | not timed alone | |
@@ -187,6 +187,10 @@ Its triangle and call counts are three's `renderer.info` for the main pass; the 
 
 - **The figure kept for a frame.** A run measures the same frame twice: whole, and again as a point of the scale curve.
   The lower of the two medians is kept (interference only adds time). Where a table says "whole", it is the first.
+- **A view against the unchanged frame.** A view's or a hidden kind's time is compared with `whole`, the pass's first
+  measurement. The scale curve, measured last, differed from `whole` on the same frame by up to 16 % either way (run
+  9's bridge -16 %, run 10's court +13 %), so a view's gain under about 10 % is not established. The rocks' order
+  (fault 8) is given against both.
 - **Settling** (`--settleratio=0.3`, runs T1 on): the 150 settling steps are drawn at a pixel ratio of 0.3, then the
   buffer is set to the size measured. This only makes runs quicker: nothing on the island depends on the buffer's size.
 - **With `--ladder=n`** the lab applies the game's own levels for rung n (`applyLevels`, as the ladder does in play),
@@ -246,7 +250,12 @@ averaged), the same buffer:
 - **Near Ta-Koro the frame falls 44-59 %** at the bridge, the gate and the court, and 28 % at the lava falls: the
   ground the village covers is no longer shaded first. At the beach and the approach, where the ground fills most of
   the view, 10-12 %.
-- **Ga-Wahi, far from the village, is 6 % slower**, a little more than the passes' spread. ⟨P:gawahi⟩
+- **Ga-Wahi, far from the village: no measurable change.** Run 8 put the final build 6 % slower there, a little more
+  than its passes' spread. Four more paired passes with the same settings (run 12, B A A B: 0.31.0, final, final,
+  0.31.0) put it 1 % slower over all eight: 0.31.0 took 904-956 ms, the final build 907-982 ms, and in two of the four
+  pairs the final build was the faster. The changes that reach that view are small there: the rocks' order (1 % more
+  to 12 % less) and the leaf blocks' order, both inside the noise (runs 9 and 10), and the ground's grain fix (0 %,
+  run 10f).
 
 ### 2.4 Each subsystem on its own
 
