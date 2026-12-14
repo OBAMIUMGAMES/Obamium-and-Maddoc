@@ -688,7 +688,20 @@ setting changed, against the frame's own time (428-1,080 ms; noise about ±10 %)
   would gain a third to a half of the frame where the ground fills the view, at the cost of the ground's whole near
   look: the brief rules that out without on-device justification. The lab's `terraindetail` view measures it on the
   tablet.
-- What the shader rung gains on the final build, with its cap: ⟨P:shader-rung⟩
+- **What the shader rung gains on the final build, with its cap** (run 10: rung 6 against rung 5, both at
+  1027 x 642, the levels applied as the ladder applies them; median of 5 frames, ms):
+
+  | Scene | Rung 5 | Rung 6 (the shader rung) | Change | The ground's filtering, read back from the GPU (rung 5 / 6) |
+  |---|---|---|---|---|
+  | beach | 912 | 674 | -26 % | 8 x / 2 x |
+  | approach | 596 | 506 | -15 % | 8 x / 2 x |
+  | bridge | 382 | 336 | -12 % | 8 x / 2 x |
+  | gate | 406 | 408 | +1 % (noise) | 8 x / 2 x |
+  | court | 361 | 322 | -11 % | 8 x / 2 x |
+
+  The rung also shortens the ground's detail to 70 % and lowers the island's quality from 0.75 to 0.55, as in 0.31.0;
+  the 2 x cap is what 0.31.0's rung lacked. Its gain is largest where the ground fills the view (the beach), and
+  nothing at the gate, where the village covers most of the ground.
 
 ### 8.5 What was not changed
 
