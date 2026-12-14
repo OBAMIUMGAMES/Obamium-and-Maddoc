@@ -53,9 +53,10 @@ the numbers. Whether they cost more on a Mali GPU is measured by the lab's `vill
 views.
 
 **Not established:** whether 0.30.0 ran faster on the tablet near the old Ta-Koro. On SwiftShader, on the same pixels,
-⟨P:v030-verdict⟩ (section 2.3). Causes 1 and 3 were already in 0.30.0; cause 2 was in 0.30.0 too for its old,
-rule-built village (its structures were never in the draw order). What 0.31.0 added near Ta-Koro is a denser village
-over the same costly ground.
+0.31.0 took as long as 0.30.0 at the beach, the approach and the gate (within 5 %), 11 % less at the bridge, and 23 %
+and 43 % more at the court and the lava falls; the Ga-Wahi control differed by 3 % (section 2.3). Causes 1 and 3 were
+already in 0.30.0; cause 2 was in 0.30.0 too for its old, rule-built village (its structures were never in the draw
+order). What 0.31.0 added near Ta-Koro is a denser village over the same costly ground.
 
 ### 1.2 Before and after (SwiftShader; the same scenes and camera)
 
@@ -64,6 +65,24 @@ over the same costly ground.
 ### 1.3 What the tablet should gain (an estimate, not a measurement)
 
 ⟨P:tablet-estimate⟩
+
+### 1.4 What still costs the most (the remaining bottlenecks)
+
+Measured on SwiftShader; the lab measures each of them on the tablet.
+- **The ground's shader, per pixel.** It is the largest cost wherever the ground is in view: 34-70 % of 0.31.0's frame
+  (section 2.4).
+  - In 0.31.1 at full quality (0.31.1-b, T1), no anisotropic filtering would take 13-48 % off the frame, and no
+    detail layers 35-52 % at the beach and the approach.
+  - The shader rung caps the filtering at 2 x and shortens the detail's reach to 70 %; full quality keeps both, for the
+    look.
+- **Pixels.** At the tablet's full-quality buffer (0.66 MP) the pixels are still 60-72 % of the frame (section 2.5).
+  The resolution rungs take them down to 0.24 MP.
+- **The village's own pixels**: 15-36 % of the frame where it fills the view (section 2.4). Its triangles are not the
+  cost: 0.30.0's village of 29,900 triangles cost as much where it stood.
+- **Not known without the tablet:**
+  - the late frames' cycle (section 4.6);
+  - the WebView's hardware layer and the compositor (the lab's `hwlayer` view, on the device only);
+  - how much of the draw order's gain a Mali GPU's Forward Pixel Kill had already taken.
 
 ---
 
@@ -107,10 +126,37 @@ The builds timed (each a `dist/` folder of `index.html` and its bundle):
 | 0.31.1-a | the first fix build: the pixel budget, the villages' draw order, the ladder's leaps (run 3) |
 | 0.31.1-b | 0.31.1-a and the props blocks' draw order (cause 3) and the village's levels on the `lod` rung (runs T1-T3, T9) |
 | 0.31.1 | the final build: 0.31.1-b, the shader rung's filtering cap, the fast-travel fix, the props' rocks drawn after the terrain, and the ground's weaker bump with its tone (section 8.3). Full quality draws what 0.31.1-b drew, except the ground's grain |
+| 0.31.1-c | the final build without the grain fix (commit 55cb2c7): only to time the grain fix's own cost (run 10f) |
 
 ### 2.3 0.30.0, 0.31.0 and 0.31.1 on the same pixels
 
-⟨P:three-build-table⟩
+Every build drawn into the same 1316 x 823 buffer (perflab `--ratio=1`, the screenshots' buffer), median of 7 frames,
+ms. Each scene's frame is measured twice in a pass (`whole` and `scale 1`); the better of the two is given.
+
+**Run 3: one pass of each build.**
+
+| Scene | 0.30.0 | 0.31.0 | 0.31.0 against 0.30.0 | 0.31.1-a | 0.31.1-a against 0.31.0 | Triangles, draws: 0.30.0 / 0.31.0 |
+|---|---|---|---|---|---|---|
+| beach, facing the village | 1,443 | 1,439 | -0 % | 1,503 | +4 % | 319 K / 368 K, 151 / 177 |
+| approach | 975 | 938 | -4 % | 799 | -15 % | 286 K / 377 K, 137 / 164 |
+| bridge | 1,016 | 904 | -11 % | 540 | -40 % | 258 K / 371 K, 126 / 163 |
+| gate | 1,386 | 1,404 | +1 % | 730 | -48 % | 265 K / 396 K, 129 / 171 |
+| court | 874 | 1,072 | +23 % | 654 | -39 % | 251 K / 360 K, 131 / 160 |
+| lava falls | 626 | 894 | +43 % | 752 | -16 % | 231 K / 350 K, 110 / 132 |
+| Ga-Wahi (control) | 948 | 977 | +3 % | 918 | -6 % | 257 K / 255 K, 147 / 147 |
+
+- **0.31.0 against 0.30.0.** On this renderer the new village made the frame slower only at the court (+23 %) and the
+  lava falls (+43 %). It submits 89-131 K more triangles and 22-42 more draws near Ta-Koro, but a frame here is mostly
+  its pixels (section 2.5).
+- **Whether the tablet ran faster on 0.30.0 is not known.** 0.30.0 had causes 1 and 3 too, and cause 2 for its old
+  village; only a timing of both builds on the tablet settles it.
+- **0.31.1-a**, its pixel budget bypassed (the same pixels), gains where the village hides ground: 39-48 % at the
+  bridge, the gate and the court.
+
+**Run 8: the final build and 0.31.0, paired** (A B B A: final, 0.31.0, 0.31.0, final; each build's two passes
+averaged), the same buffer:
+
+⟨P:run8-table⟩
 
 ### 2.4 Each subsystem on its own
 
@@ -703,7 +749,27 @@ memory instead; whether this WebView does is not known here.
 
 ### 10.3 Stalls: compiles, uploads, garbage collection
 
-⟨P:streaming-results⟩
+The same check (`streaming.spec.cjs`, 844 x 390, two rounds of seven fast travels) on both builds:
+
+| | 0.31.0 | 0.31.1 |
+|---|---|---|
+| Shader programs compiled after a black has cleared | none | none |
+| Textures live at each stop | 61 at every stop | 61 at every stop |
+| Ground tiles built after the black, while he stands there | 2-55, at 13 of 14 stops | none |
+| Nothing queued as the black clears | false at 13 of 14 stops | true at all 14 |
+| The black, each arrival | 94-433 ms (mean 189) | 102-474 ms (mean 197) |
+| The page's heap at the stops (`performance.memory`) | 351.7-377.8 MB | 351.9-377.9 MB |
+| Round 2 against round 1, at Ta-Koro's three stops | geometries +0.8 to +4.1 %, heap +0.1 to +1.3 % | geometries +0.6 to +2.9 %, heap +0.1 to +1.3 % |
+
+- **Compiles.** None in play on either build. Every program is compiled behind the loading screen or the black: 91
+  from the start, 96 once Onu-Koro's had been compiled behind its own black.
+- **Uploads.** No texture is uploaded in play: the count stays at 61. Geometry is uploaded in play, each kind within
+  its budget: the ground's tiles (3 ms a frame at most), the props' rings and the grass patches (1.2 ms a frame).
+  - On 0.31.0 the arrival's own finer tiles were among them, built in the first seconds of play (section 11).
+  - On 0.31.1 they are built behind the black.
+- **Garbage collection.** Not timed here. Nothing grows from round to round, so there is no leak. The tablet's own
+  overlay put its CPU at 12-13 ms a frame while its frames took 98-140 ms, so whatever the collector costs is inside
+  those 12-13 ms.
 
 - **Longer loading.** The brief allows longer loading screens. Nothing more was moved behind them: 0.31.0 already
   builds the destination and compiles every program behind the black.
@@ -735,7 +801,20 @@ at most one pass a level, and a last one that finds nothing. `prepare` calls it 
 
 What `streaming.spec.cjs` checked on the 0.31.1 build (two rounds of seven fast travels, Ta-Koro three times a round):
 
-⟨P:fasttravel-results⟩
+All 8 checks passed. On 0.31.0 the same check failed 2 of them: the ground built after the black (section 10.3).
+- **Every travel arrived**, after 102-474 ms of black. Le-Koro's was the longest.
+- **Ready as the black clears.** At all 14 stops he stood on the ground at the destination with nothing queued. No
+  ground tile was built afterwards while he stood there.
+- **No shader compiled after the black**, at any stop.
+- **The place left is let go.** 4 s after each arrival fewer ground tiles were live than at the arrival: 172-272 down
+  to 148-164.
+- **Nothing grows from round to round** (section 10.3).
+- **Ta-Koro from elsewhere.**
+  - From Ga-Koro and Le-Koro it is drawn at its coarsest level only: 18,526 triangles in 19 calls, its fires off. Its
+    follow costs 0.0015-0.003 ms a frame.
+  - Under Onu-Koro's rock it is not drawn.
+- **Ta-Koro at its arrival.** 104,344-105,849 triangles in 38 calls, its fires on. Its follow costs 0.001-0.011 ms a
+  frame.
 
 - **No preload of every village.** Ta-Koro is the island's one imported village and is resident by design. The other
   villages are the island's own structures, loaded with it. Nothing is loaded for a destination before the player
@@ -744,8 +823,17 @@ What `streaming.spec.cjs` checked on the 0.31.1 build (two rounds of seven fast 
   as their rings move.
 - **Arrival.** The ground and collision are ready before the black clears. The player stands on the ground at the
   destination with nothing queued.
-- `tests/integration/world/fast-travel.spec.cjs` (0.31.0's check of the travel itself) was run on the final build:
-  ⟨P:fasttravel-spec⟩.
+- `tests/integration/world/fast-travel.spec.cjs` (0.31.0's check of the travel itself) was run on the final build.
+  12 of 12 checks passed:
+  - Every destination starts locked. Walking into Ta-Koro unlocks it, and the record outlives a reload.
+  - From Ga-Koro, Ta-Koro's card offers FAST TRAVEL and asks for CONFIRM.
+  - He arrived after 165 ms of black, on the bridge's deck, 0 m from the arrival place and facing the gate. His
+    health, fighter and meter were as they were.
+  - The first frame drew what the same view drew 3 s later: 186 calls, 458,385 triangles, no new program.
+  - He stood there 3 s without falling.
+  - With an enemy at hand, the card says NOT DURING A FIGHT and travel refuses.
+
+  The arrival and the same view 3 s later are in the evidence (`final-fast-travel-*.jpg`).
 
 ---
 
@@ -894,11 +982,34 @@ village's levels, or the hardware layer.
 | Resolution budget and rungs | `src/js/perf/resolution.js`, `CONFIG.perf.resolution`, `CONFIG.perf.levels.scale`; `tests/unit/perf/resolution.test.mjs` |
 | The ladder (leap, levels; benchmark at full quality in any mode) | `src/js/perf/qualityLadder.js`, `src/js/perf/perfManager.js`; `tests/unit/perf/quality-ladder.test.mjs`, `perf-manager.test.mjs` |
 | The overlay | `src/js/perfOverlay.js`, `src/js/main.js` |
-| Draw order | `src/js/world/matanui.js` setDrawOrder, `src/js/world/props.js`, `CONFIG.matanui.drawOrder` |
+| Draw order (the villages and props before the terrain, the rocks after it) | `src/js/world/matanui.js` setDrawOrder, `src/js/world/props.js`, `CONFIG.matanui.drawOrder` |
+| Filtering cap on the shader rung | `src/js/perf/anisoCap.js`, `src/js/main.js`, `CONFIG.perf.levels.aniso`; `tests/unit/perf/aniso-cap.test.mjs` |
+| Fast travel's arrival, the ground refined behind the black | `src/js/world/terrainTiles.js` refine, `src/js/world/matanui.js` prepare; `tests/unit/world/terrain-refine.test.mjs` |
+| The ground's grain: the bump and the tone | `src/js/world/terrainMaterial.js`, `CONFIG.matanui.terrain.bump` and `.tone`; `tests/unit/world/terrain-tone.test.mjs`; the fit: `tools/matanui/bumptone.py` (`bumptone_test.py`) |
 | Village LOD on the ladder | `src/js/world/village.js` setPerf; `tests/unit/world/village.test.mjs` |
 | The TA-KORO LAB | `src/js/perf/benchmark.js`, `src/js/main.js`, `CONFIG.perf.bench.lab`; `tests/unit/perf/benchmark.test.mjs` |
 | Diagnostic build | `android/AndroidManifest.xml` (debuggable), `MainActivity.java` (WebView debugging when debuggable) |
-| In the built game | `tests/integration/world/ta-koro-perf.spec.cjs` (buffer, rungs, HUD, overlay, draw order, lab), `streaming.spec.cjs` |
+| In the built game | `tests/integration/world/ta-koro-perf.spec.cjs` (buffer, rungs, HUD, overlay, draw order, filtering cap, lab), `streaming.spec.cjs`, `fast-travel.spec.cjs` |
 | The A/B tool | `tools/matanui/perflab.cjs` |
 | The log | `production/perf-regression/CHECKPOINT.md` |
-| Evidence | `production/qa/evidence/perf-regression/` ⟨P:evidence-list⟩ |
+| Evidence | `production/qa/evidence/perf-regression/` (section 15.1) |
+
+### 15.1 Evidence
+
+All in `production/qa/evidence/perf-regression/`, drawn by headless Chromium (SwiftShader). The before/after pictures
+show the page as the tablet's panel shows it (2303 x 1440, the HUD on). No picture has EXIF data.
+- `before-after-beach.jpg`, `before-after-gate.jpg`, `before-after-court.jpg`: 0.31.0 at full quality (1974 x 1234
+  drawn) and at its last rung (9/9, 1316 x 823: the screenshots' state), 0.31.1 at full quality (1027 x 642) and at
+  its last rung (10/10, 616 x 385), each scaled to half on one sheet.
+- `v031-beach-to-takoro-full-quality.jpg`, `v031-beach-to-takoro-9of9.jpg`, `final-beach-to-takoro-full-quality.jpg`,
+  `final-beach-to-takoro-last-rung.jpg`: the beach's four at full size.
+- `final-order-check-and-shots.json`: the draw order's pixel check on the final build. Drawn in 0.31.0's order (the
+  village after the terrain), and with the rocks before it, the frame differs from the final build's in no pixel at the
+  beach, the approach, the bridge, the gate and the court, and in one pixel (by 8 levels at most) at the walls: the
+  order changes the cost, not the picture. `v031-shots.json`: the 0.31.0 pictures' states.
+- `grain-*.jpg`, `grain-experiment.json`: the ground's grain (section 8.3).
+- `final-fast-travel-arrived.jpg`, `final-fast-travel-3s-later.jpg`: the first frame after a fast travel's black and
+  the same view 3 s later (section 11).
+- `specs/`: the output of `ta-koro-perf.spec.cjs` (with and without `--lab`, the lab's report included),
+  `streaming.spec.cjs` and `fast-travel.spec.cjs` on the final build, and of `streaming.spec.cjs` on 0.31.0.
+- `perflab/`: every timing run's raw output, named by run and build; `perflab/README.md` says which is which.

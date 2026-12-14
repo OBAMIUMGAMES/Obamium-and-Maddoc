@@ -1,0 +1,14 @@
+{"build":"scratch/distfinal","size":"844x390","entered":true}
+PASS  on a fresh journey every fast-travel destination is locked  {"destinations":["ta_koro:locked","ga_koro:locked","po_koro:locked","ko_koro:locked","le_koro:locked","onu_koro:locked","kini_nui:locked"]}
+PASS  the map draws Ta-Koro locked, its card says so and offers no travel  {"card":"TA-WAHITA-KORO250 m SLOCKED · VISIT TO UNLOCK FAST TRAVEL","button":null,"mark":{"id":"ta_koro","state":"locked","sx":422,"sy":195}}
+PASS  walking into Ta-Koro unlocks it, tells him, and keeps it in the page's storage  {"state":"open","banner":"FAST TRAVEL UNLOCKED · TA-KORO","record":"{\"v\":1,\"open\":[\"ta_koro\"]}","place":"ta_koro"}
+PASS  from Ga-Koro, Ta-Koro's card offers FAST TRAVEL  {"from":"ga_koro","card":"TA-WAHITA-KORO930 m SE","button":"FAST TRAVEL"}
+PASS  the first press asks first: TRAVEL TO TA-KORO? with CONFIRM, and nothing moves yet  {"card":"TA-WAHITA-KORO930 m SETRAVEL TO TA-KORO?","button":"CONFIRM"}
+PASS  CONFIRM closes the map and goes to black, naming the destination  {"mapOpen":false,"veil":true,"name":"TA-KORO","travelling":true}
+PASS  he stands at Ta-Koro's arrival place (within 3 m), on the bridge's deck, facing the gate, and the island says he is at Ta-Koro  {"at":[858.5,23.98,14.8],"off":0,"ground":23.98,"facing":-0.252,"place":"ta_koro","mode":"playing","travelMs":165}
+PASS  his health, fighter and meter are as they were  {"hp":[252,252],"meter":[37,37],"fighter":["toaku","toaku"]}
+PASS  what he sees was built before the black cleared (the first frame within 10 % of its triangles 3 s later)  {"first":{"calls":186,"triangles":458385,"shadowCalls":19,"shadowTriangles":56500,"programs":91,"geometries":1144,"textures":61,"sceneChildren":209},"later":{"calls":186,"triangles":458385,"shadowCalls":19,"shadowTriangles":56500,"programs":91,"geometries":1144,"textures":61,"sceneChildren":209}}
+PASS  he stands there 3 s without falling through or off  {"y":23.98,"lowest":23.98,"arrived":23.98}
+PASS  with an enemy at hand, Ga-Koro's card says why and offers no travel, and travel refuses  {"why":{"code":"combat","text":"NOT DURING A FIGHT"},"card":"GA-WAHIGA-KORO780 m NWFAST TRAVEL · NOT DURING A FIGHT","refused":{"ok":false,"moved":false}}
+PASS  after a reload, the destinations unlocked are still unlocked  {"open":["ta_koro","ga_koro"]}
+12 passed, 0 failed

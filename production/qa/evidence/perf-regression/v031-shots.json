@@ -1,0 +1,86 @@
+{
+ "head": {
+  "canvas": [
+   1974,
+   1234
+  ],
+  "ratio": 1.5,
+  "canApply": false,
+  "fixOrder": true
+ },
+ "summary": [
+  {
+   "scene": "beach-to-takoro",
+   "check": "shot",
+   "state": "full",
+   "file": "v031-beach-to-takoro-full.jpg",
+   "buffer": [
+    1974,
+    1234
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "beach-to-takoro",
+   "check": "shot",
+   "state": "ladder9",
+   "file": "v031-beach-to-takoro-ladder9.jpg",
+   "buffer": [
+    1316,
+    823
+   ],
+   "q": 0.55,
+   "level": 9
+  },
+  {
+   "scene": "gate",
+   "check": "shot",
+   "state": "full",
+   "file": "v031-gate-full.jpg",
+   "buffer": [
+    1974,
+    1234
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "gate",
+   "check": "shot",
+   "state": "ladder9",
+   "file": "v031-gate-ladder9.jpg",
+   "buffer": [
+    1316,
+    823
+   ],
+   "q": 0.55,
+   "level": 9
+  },
+  {
+   "scene": "court",
+   "check": "shot",
+   "state": "full",
+   "file": "v031-court-full.jpg",
+   "buffer": [
+    1974,
+    1234
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "court",
+   "check": "shot",
+   "state": "ladder9",
+   "file": "v031-court-ladder9.jpg",
+   "buffer": [
+    1316,
+    823
+   ],
+   "q": 0.55,
+   "level": 9
+  }
+ ],
+ "problems": []
+}

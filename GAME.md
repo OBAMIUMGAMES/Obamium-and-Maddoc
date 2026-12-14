@@ -130,7 +130,9 @@
     screen's resolution. The S24 draws what it drew before.
   - **Draw order**: the village's opaque meshes are drawn before the terrain, so the ground under its paving, walls
     and cliffs is no longer shaded and then covered (`CONFIG.matanui.drawOrder`). The trees' leaf blocks, nested
-    groups that three.js drew by their own order since 0.30.0, take the props' order too. ⟨G:order-gain⟩
+    groups that three.js drew by their own order since 0.30.0, take the props' order too. The village's order alone
+    took 39-48 % off the frame at the bridge, the gate and the court, and 15-16 % at the approach and the lava falls
+    (SwiftShader, the same pixels; not measured on a Mali GPU).
   - **The rocks' draw order**: the props' rocks are drawn after the terrain. A rock is often half buried, and the
     faces the ground hides now fail the depth test instead of being shaded and then covered: 9-31 % less time per frame
     in all seven scenes timed on SwiftShader (not measured on a Mali GPU).

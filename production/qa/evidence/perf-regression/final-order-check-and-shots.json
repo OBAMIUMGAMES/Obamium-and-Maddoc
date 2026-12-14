@@ -1,0 +1,260 @@
+{
+ "head": {
+  "canvas": [
+   1027,
+   642
+  ],
+  "ratio": 0.7806279654613943,
+  "canApply": true,
+  "fixOrder": true
+ },
+ "summary": [
+  {
+   "scene": "beach-to-takoro",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 0,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "beach-to-takoro",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-beach-to-takoro-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "beach-to-takoro",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-beach-to-takoro-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  },
+  {
+   "scene": "approach",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 0,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "approach",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-approach-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "approach",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-approach-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  },
+  {
+   "scene": "bridge",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 0,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "bridge",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-bridge-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "bridge",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-bridge-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  },
+  {
+   "scene": "gate",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 0,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "gate",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-gate-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "gate",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-gate-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  },
+  {
+   "scene": "court",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 0,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "court",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-court-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "court",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-court-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  },
+  {
+   "scene": "walls",
+   "check": "order",
+   "buffer": [
+    1027,
+    642
+   ],
+   "pixels": 659334,
+   "offAny": 1,
+   "offOver8": 0,
+   "offOver32": 0,
+   "controlAny": 0,
+   "rocksAny": 0,
+   "rocksOver8": 0,
+   "rocksOver32": 0,
+   "offShare": 0
+  },
+  {
+   "scene": "walls",
+   "check": "shot",
+   "state": "full",
+   "file": "fix-walls-full.jpg",
+   "buffer": [
+    1027,
+    642
+   ],
+   "q": 1,
+   "level": 0
+  },
+  {
+   "scene": "walls",
+   "check": "shot",
+   "state": "top",
+   "file": "fix-walls-top.jpg",
+   "buffer": [
+    616,
+    385
+   ],
+   "q": 0.55,
+   "level": 10
+  }
+ ],
+ "problems": []
+}

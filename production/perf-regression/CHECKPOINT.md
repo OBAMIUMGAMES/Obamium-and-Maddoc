@@ -17,8 +17,8 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 | PR 2 | Resolution scaling and the quality ladder | done in source; checked in the built game |
 | PR 3 | Targeted rendering fixes | done: draw order (villages, props blocks, rocks), filtering cap, the ground's grain |
 | PR 4 | Overlay fixes; diagnostic build (on-device A/B lab, results shared from the device) | lab done; checked in the built game |
-| PR 5 | Streaming, memory, fast travel | fast-travel fix and memory done; the streaming spec on the final build |
-| PR 6 | Budgets, report, docs, APK, commits, push | report drafted; final build, run8 and run10, APK to come |
+| PR 5 | Streaming, memory, fast travel | done: the fast-travel fix, memory, the specs on the final build and on 0.31.0 |
+| PR 6 | Budgets, report, docs, APK, commits, push | final build 0.31.1 (vc 42) built and checked; run8, run10 and the APK to come |
 
 ## Log
 
@@ -194,3 +194,24 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 - Evidence started: production/qa/evidence/perf-regression/grain-*.jpg (no EXIF) and grain-experiment.json. Report
   section 8.3, the summary's rows 8 (rocks) and 9 (grain), and GAME.md's 0.31.1 bullets written.
 - run10 gains t10f: the grain fix's own cost, distfix6 against the final build, A B B A, beach, approach, Ga-Wahi.
+- Final build 0.31.1 (versionCode 42; HEAD 2a94284 and the version bump) built at 17:48 into $SP/distfinal. Specs on
+  it ($SP/perfreg/specs-final.sh): ta-koro-perf 20/20, the same with --lab 25/25 (the lab's report: build 0.31.1,
+  1027 x 642 drawn), streaming 8/8, fast-travel 12/12. streaming.spec on 0.31.0 (dist): 6/8; the two that fail
+  are the fault fixed (ground tiles built after the black at 13 of 14 stops, 2-55 of them; nothing queued false
+  at the same 13). Black 94-433 ms on 0.31.0, 102-474 ms on 0.31.1. Report sections 10.3 and 11 filled from these.
+- run8 (the queued paired timing, task brtj880rm) was stopped by its 2-hour background limit while it still waited
+  for its go file: nothing had been measured. Restarted after the final evidence pictures; run10 no longer waits on
+  that task's output (it is started by hand once run8 has ended).
+- 17:59-18:02: run8 restarted, then stopped again by hand after 3 minutes: without `--settleratio` its 150 settling
+  frames a scene were drawn at 1316 x 823 (minutes a scene; 4 passes would have taken 80-100 minutes). run8.sh now
+  settles at ratio 0.3 like T1 on (the measured frames are unchanged: 1316 x 823). 18:03: run8, then run10, chained in
+  one background job (task bt7j761to). Meanwhile, no heavy job: only text and file copies.
+- Final evidence (evfinal, before the timing): the draw order's pixel check on the final build, villages' order off
+  and rocks' order off each against the final frame: 0 pixels differ at the beach, approach, bridge, gate and court; 1
+  pixel (<= 8 levels) at the walls; control 0. Copied with the 0.31.0 pictures, the fast-travel shots, the specs'
+  output and the earlier runs' raw output (paths shortened) into production/qa/evidence/perf-regression/.
+- Unit suite after the version bump: 1,188/1,188; bumptone_test.py all passed.
+- 18:08: run11 queued behind run10 (task bqq22ypwe; it starts on the chain's "run10 exit" line): 0.31.0 at full
+  quality (T4's settings) and at 9/9 (T3's) for the approach, the gate, the lava falls and Ga-Wahi, so the report's
+  before/after covers all seven scenes. dist/ stays 0.31.0 until it ends; the APK is built after it.
+
