@@ -38,8 +38,8 @@
 //
 // --restore (the candidate only, a DIAG=1 build), after its identity stops, each stop again. The lists come from
 // window.__diag.state() = { switches: { id: bool }, kinds: { id: state }, kindStates, probe, probes, shadows, shadowModes,
-// hour, ... }: every boolean switch (set(id, true), MSAA excepted: it reloads), every kind in every state but 'off'
-// (kind(id, state)), every probe (probe(id)), every shadow mode but 'on' (shadows(mode)) and the hour hold (hour(10)).
+// kindStatesFor, hour, ... }: every boolean switch (set(id, true), MSAA excepted: it reloads), every kind in every state
+// but 'off' (kind(id, state); a kind's states are kindStatesFor[id] || kindStates: the HUD's are off and both), every probe (probe(id)), every shadow mode but 'on' (shadows(mode)) and the hour hold (hour(10)).
 // Each: note the frame (hash, renderStats, program keys) and the state (hour, paused, the stored records, the ladder, the
 // pixel ratio, the context's own properties, __diag.state()); switch on and draw two frames; put back what state() said at
 // the start (set false, kind 'off', probe null, shadows 'on', hour(null)) and draw: everything must equal what was noted.
@@ -73,6 +73,7 @@ const PLAN_BUFFER = { full: [1027, 642], floor: [616, 385] };
 const FALLBACK_PROBES = ['flat', 'discard', 'quarter', 'clear', 'tri'];
 const FALLBACK_SHADOW_MODES = ['on', 'pass', 'off'];
 const FALLBACK_KIND_STATES = ['off', 'both', 'main', 'shadow'];
+const FALLBACK_KIND_STATES_FOR = { hud: ['off', 'both'] };   // (the HUD is DOM: no main or shadow pass)
 const EXIT = { PASS: 0, FAIL: 1, INVALID: 2, ERROR: 3 };
 const BOOL_FLAGS = new Set(['keys', 'help']);
 
@@ -358,6 +359,7 @@ function pageDiagPlan() {
     switches: sw ? Object.keys(sw).filter((k) => typeof sw[k] === 'boolean').map((k) => [k, sw[k]]) : null,
     kinds: kinds ? Object.entries(kinds).filter(([, v]) => typeof v === 'string') : null,
     kindStates: list(st.kindStates), probes: list(st.probes), shadowModes: list(st.shadowModes),
+    kindStatesFor: obj(st.kindStatesFor) ? Object.fromEntries(Object.entries(st.kindStatesFor).map(([k, v]) => [k, list(v)]).filter(([, v]) => v)) : null,
     probe: st.probe === undefined ? null : st.probe, shadows: typeof st.shadows === 'string' ? st.shadows : null,
   };
 }
@@ -435,10 +437,12 @@ function restoreItems(plan, o) {
   if (plan.kinds) {
     let states = plan.kindStates;
     if (!states) { states = FALLBACK_KIND_STATES; notes.push(`state() has no kindStates: the plan's ${states.join(', ')}`); }
+    let per = plan.kindStatesFor;
+    if (!per) { per = FALLBACK_KIND_STATES_FOR; notes.push(`state() has no kindStatesFor: the merged design's ${json(per)}`); }
     if (plan.kinds.length) need('kind', 'kinds');
     for (const [id, v] of plan.kinds) {
       if (v !== 'off') notOff.push(`kind ${id}=${v}`);
-      for (const s of states) if (s !== 'off') items.push({ kind: 'kind', id, on: s, back: v, label: `kind:${id}=${s}` });
+      for (const s of per[id] || states) if (s !== 'off') items.push({ kind: 'kind', id, on: s, back: v, label: `kind:${id}=${s}` });
     }
   } else notes.push('state() has no kinds { id: state }: no kind exercised');
   let probes = plan.probes;
