@@ -60,11 +60,86 @@ order). What 0.31.0 added near Ta-Koro is a denser village over the same costly 
 
 ### 1.2 Before and after (SwiftShader; the same scenes and camera)
 
-⟨P:before-after-table⟩
+**Each build at its own buffers on the tablet's screen** (1316 x 823 CSS px at 1.75 device px to one): 0.31.0 at full
+quality and at its last rung (9/9, the screenshots' state), 0.31.1 at full quality and at its last rung (10/10). Each
+build's levels are applied as its own ladder applies them. Median of 5 frames, ms:
+
+| Scene | 0.31.0 full quality<br>1974 x 1234, 2.44 MP | 0.31.0 last rung 9/9<br>1316 x 823, 1.08 MP | 0.31.1 full quality<br>1027 x 642, 0.66 MP | 0.31.1 last rung 10/10<br>616 x 385, 0.24 MP | Full quality | Last rung |
+|---|---|---|---|---|---|---|
+| beach, facing the village | 2,840 | 1,521 | 852 | 297 | -70 % | -80 % |
+| approach | 1,808 | 846 | 546 | 235 | -70 % | -72 % |
+| bridge | 1,806 | 772 | 374 | 179 | -79 % | -77 % |
+| gate | 2,441 | 1,203 | 400 | 194 | **-84 %** | **-84 %** |
+| court | 1,976 | 1,020 | 365 | 182 | **-82 %** | **-82 %** |
+| lava falls | 1,599 | 754 | 463 | 175 | -71 % | -77 % |
+| Ga-Wahi (control) | 1,720 | 824 | 630 | 218 | -63 % | -74 % |
+
+- **Near Ta-Koro the frame falls 70-84 % at full quality and 72-84 % at the last rung**, most where the village fills
+  the view (the gate and the court).
+- **0.31.1 at full quality costs less than 0.31.0 at its last rung** in every scene: 33-64 % of it near Ta-Koro.
+- **0.31.1's last rung costs 16-28 % of the screenshots' frame** near Ta-Koro.
+- **The same geometry.** Both builds submit the same triangles and draws in each scene (section 2.3).
+- The frames come from four runs over three hours (0.31.0: T3 and T4 for the beach, the bridge and the court, run 11
+  for the other four; 0.31.1: run 10). Repeat runs agree within about ±10 %.
+
+**On the same pixels** (run 8, section 2.3: both builds at 1316 x 823), what 0.31.1 changes besides the pixels: -44 to
+-59 % at the bridge, the gate and the court, -28 % at the lava falls, -10 to -12 % at the beach and the approach.
+⟨P:gawahi-short⟩
+
+**What each change gained** (SwiftShader; each timed alone where it could be):
+
+| Change | Gain | Timed by |
+|---|---|---|
+| The pixel budget at full quality (the tablet: 2.44 -> 0.66 MP) | 58-67 % of the frame | 0.31.1-b's same frames at both buffers (section 2.5) |
+| The resolution rungs (the tablet's last rung: 1.08 -> 0.24 MP) | 59-71 % | the same (section 2.5) |
+| The villages drawn before the terrain (cause 2) | 39-48 % at the bridge, the gate and the court; 15-16 % at the approach and the lava falls; none at the beach | 0.31.1-a against 0.31.0 on the same pixels (run 3, section 2.3) |
+| The leaf blocks in the props' order (cause 3) | not separable from the noise | run 9 |
+| The rocks drawn after the terrain (fault 8) | 4-27 % in all seven scenes | the final build with its rocks before the terrain again (run 10) |
+| The shader rung's 2 x filtering cap (fault 6) | the rung now takes 11-26 % off (nothing at the gate) | rung 6 against rung 5 (run 10, section 8.4) |
+| The ground's weaker bump and its tone (fault 9) | no measurable cost (-5 to +4 %) | against the same build without it, paired (run 10f, section 8.3) |
+| The village's levels on the `lod` rung (cause 4) | not timed alone | |
+| The ladder's leaps | the last rung in 4 windows (8 s) instead of 10 (21 s) at the tablet's 140 ms frames | unit tests (section 4.5) |
+| Fast travel's arrival (fault 7) | no ground tile built after the black; the black 4 % longer on average (189 -> 197 ms) | `streaming.spec.cjs` (sections 10.3, 11) |
+
+The gains do not add up: each is a share of a frame the others have already changed.
+
+**Memory.** The same buffers and textures in both builds. The drawing buffer at full quality holds 5.3 MB instead of
+19.5 MB (section 10.2).
 
 ### 1.3 What the tablet should gain (an estimate, not a measurement)
 
-⟨P:tablet-estimate⟩
+No frame was timed on the tablet. The screenshots' frames (98-140 ms, 0.31.0 at 9/9 near Ta-Koro, the CPU at
+12-13 ms) are scaled two ways. Both assume the tablet's frame waits on its GPU.
+- **By pixels alone.** The frame scales with the pixels drawn and nothing else gains, as if a Mali GPU's Forward Pixel
+  Kill already skipped the ground hidden under the village. Optimistic at full quality, which also shades more per
+  pixel than 9/9 (on SwiftShader the shader rung alone takes up to 26 % off).
+- **By SwiftShader's ratio in the same scene.** The tablet gains what SwiftShader gains, the draw order and the
+  filtering cap included. The ratios are the gate's and the court's: with the shadow pass, 0.31.0 drew 449-452 K
+  triangles in 181-189 draws there, nearest the screenshots' 440-453 K in 195-205. Which places the screenshots show
+  is not known.
+
+| 0.31.1 at | Pixels, against the screenshots' frame | By pixels alone | By SwiftShader's ratio |
+|---|---|---|---|
+| full quality, 1027 x 642 | 0.61 x | 59-85 ms (12-17 FPS) | 32-50 ms (20-31 FPS) |
+| the last rung (10/10), 616 x 385 | 0.22 x | 21-31 ms (33-47 FPS) | 16-25 ms (40-63 FPS) |
+
+If the estimate holds:
+- **Full quality is too slow near Ta-Koro**: 32-85 ms against the 25 ms the balanced mode paces at. The ladder steps
+  down until the frames fit, several rungs a window while they take two or three times the paced interval
+  (section 4.5).
+- **The last rung holds 30 FPS there**: 16-31 ms against the 33 ms it paces at (its last step lowers balanced 40 FPS
+  to 30). Where the frames take 25 ms or less, the ladder can settle one step higher, at 40 FPS.
+- **60 FPS near Ta-Koro is not expected on the tablet** at any rung.
+- **Elsewhere it depends on the tablet's frame there in 0.31.0, which is not known.** On SwiftShader the views where
+  the ground fills the screen now cost the most at the last rung (the beach facing the village 297 ms, the approach
+  235, against 175-194 at the bridge, the gate, the court and the lava falls): the fixes other than the pixels gain
+  least there.
+- **The S24** draws the same 0.63 MP at full quality as in 0.31.0, the same geometry, with less overdraw near Ta-Koro:
+  it should do no worse. Its GPU is 5-6 x the tablet's (section 13); the tablet's 32-85 ms on nearly the same pixels
+  would be 5-17 ms on it, within 60 FPS. Its frame rate near the new Ta-Koro was never reported, and it is not
+  measured here.
+- **Not modelled**: the late frames' cycle (the screenshots' 73 % and 59 % late), the WebView's compositor and
+  hardware layer, heat. The TA-KORO LAB measures them on the device (section 14).
 
 ### 1.4 What still costs the most (the remaining bottlenecks)
 
@@ -924,7 +999,9 @@ there is no device here. What is known:
 - **An estimate, not a measurement.** A fifth of the GPU and 1.7 x the pixels is about a ninth of the S24's frame
   rate. If the S24 drew a scene at 60-90 FPS, a GPU-bound tablet would draw it at 7-10, the screenshots' figure. The
   S24's frame rate near the new Ta-Koro was never reported, so this only shows the numbers are consistent.
-- **In 0.31.1.** Both now draw at most 0.66 MP at full quality, and the tablet's last rung draws 0.24 MP. ⟨P:tablet-estimate-short⟩
+- **In 0.31.1.** Both now draw at most 0.66 MP at full quality, and the tablet's last rung draws 0.24 MP: 0.61 x and
+  0.22 x the screenshots' pixels. Section 1.3 estimates the tablet near Ta-Koro at 32-85 ms a frame at full quality
+  and 16-31 ms at the last rung: 30 FPS at the last rung, not 60. An estimate, not a measurement.
 
 The brief's scenarios, and what measured each (perflab scene, or the lab's stop on the device):
 

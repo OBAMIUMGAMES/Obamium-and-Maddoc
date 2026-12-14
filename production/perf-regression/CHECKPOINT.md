@@ -232,3 +232,9 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
     Ga-Wahi 0 %, each inside its passes' spread (up to 12 %). Not the cause of run8's Ga-Wahi +6 %. Report section 8.3.
 - 19:10: run11 started (task bqq22ypwe). 19:13: run12 queued behind it (task b349mcc6g): four more Ga-Wahi passes,
   B A A B (0.31.0, final, final, 0.31.0), run8's settings, so run8's Ga-Wahi +6 % is weighed over eight passes.
+- run11 done 19:20 (task bqq22ypwe): 0.31.0 at T4's and T3's settings for the approach, the gate, the lava falls and
+  Ga-Wahi. Full quality (1974 x 1234): 1,808, 2,441, 1,599, 1,720 ms; 9/9 (1316 x 823): 846, 1,203, 754, 824 ms.
+  With T3, T4 and run10, all seven scenes at each build's own buffers: near Ta-Koro -70 to -84 % at full quality,
+  -72 to -84 % at the last rung (Ga-Wahi -63 % and -74 %). Report sections 1.2 and 1.3 (the before/after, the gains
+  per change, the tablet estimate: 32-85 ms at full quality, 16-31 ms at the last rung, by pixels alone and by
+  SwiftShader's ratios at the gate and the court; not measured) and section 13.
