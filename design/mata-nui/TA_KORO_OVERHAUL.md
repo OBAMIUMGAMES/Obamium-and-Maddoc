@@ -564,9 +564,9 @@ All pictures are in `production/qa/evidence/ta-koro-overhaul/`.
    there is unknown until it is measured. Section 3.4 lists the cuts to make first.
 8. **A Le-Koro check fails in `collision.spec.mjs`.** It failed before this work too: solid #439 holds a body 0.78 m
    short against the 0.75 m allowed. It is outside this brief, and Le-Koro was not touched.
-9. **Two stray files at the repository root**, `/fallgeo.mjs` (empty) and `/columns.keep.mjs`. They are left over
-   from this work, and removing them was refused in this session. They are not committed. The owner can delete
-   them.
+9. **Two stray files outside the repository**, `/fallgeo.mjs` (empty) and `/columns.keep.mjs`, at the filesystem
+   root of the session's build container. They are left over from this work, and removing them was refused in
+   this session. They are not in the repository, so no clone has them, and they go with the container.
 10. **An unlock's banner can come late, at the destination.** A visit unlocks the village at once, but its banner
     waits 3 s (`matanui.travel.newsAfter`). A player who fast-travels away within those 3 s sees the banner after
     arriving elsewhere: `fast-travel-7-three-seconds-later.jpg` names Ga-Koro at Ta-Koro. The unlock itself is
