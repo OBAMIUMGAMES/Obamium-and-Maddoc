@@ -2,6 +2,10 @@
  * All gameplay tuning values live here (data-driven, no magic numbers in systems).
  * Units: metres, seconds, hit points.
  */
+// the diagnostic build (tools/build-web.mjs DIAG=1 defines __DIAG__): false in every other build, and in Node (the tests).
+// (the module's first statement on purpose: esbuild inlines a top-level const only before any other statement, and only
+// inlined does `diag: DIAG ? {...} : null` fold to `diag:null`)
+const DIAG = typeof __DIAG__ !== 'undefined' && __DIAG__;
 /**
  * Every attack's cooldown, by kind (s of game time from the end of the move until another of that kind
  * may start; combo follow-ups are part of the same attack). ENERGY OVERFLOW's faster attacks do not
@@ -1775,6 +1779,50 @@ export const CONFIG = {
         storeKey: 'bib.lab.last',
       },
     },
+    // THE DIAGNOSTIC BUILD (Stage 0 of the Ta-Koro recovery: production/polish/ta-koro-stage0-engine-fixes-2026-12-14.md
+    // §3.7 and §11; perf/diagHost.js). Only a DIAG=1 build has it (null elsewhere, where none of its code is bundled);
+    // every value is read only while a switch is on.
+    diag: DIAG ? {
+      hour: 10,                                   // the fixed hour (the census's; the report's §14.2)
+      paces: [0, 20, 30, 'max'],                  // the PACE cycle (0: the mode's own)
+      autoFreeze: true,                           // a probe, kind, shadows or pace switch holds the ladder where it is until all are off
+      flatColor: 0x808080,                        // the flat, noise and one-triangle probes' colour
+      twinRebuildEvery: 30,                       // frames at least between two rebuilds of one original's twin (a transparent DoubleSide original drawn elsewhere moves its version by 2 every draw)
+      msaaKey: 'bib.diag.msaa',                   // the one persisted switch: 'off', or absent (MSAA as shipped)
+      counters: {
+        window: 10,                               // s: the overlay's deltas (and the long tasks' window)
+        gl: ['createFramebuffer', 'createRenderbuffer', 'renderbufferStorage', 'renderbufferStorageMultisample', 'createTexture', 'createBuffer', 'linkProgram'],   // the context's methods counted while on
+      },
+      longTasks: {
+        ring: 256,                                // long-task (and long-animation-frame) entries kept
+        stalls: 256,                              // long frames kept (>= CONFIG.perf.stallMs)
+        loaf: true,                               // long animation frames too, where the browser lists them
+        heap: 60,                                 // performance.memory samples kept (Chrome only)
+      },
+      marks: { clearEvery: 120 },                 // frames between clearing the game's performance measures
+      heapEvery: 1,                               // s between performance.memory samples
+      burst: {                                    // the synced burst (__diag.burst, the BURST LAB)
+        frames: 30,                               // frames timed a view (about a second at 30 ms)
+        settle: 5,                                // frames drawn first, not timed (compiles, caches)
+        max: 600,                                 // the most one burst draws (a console typo is not a minute's freeze)
+      },
+      labs: {                                     // the DIAG LABs: the lab machinery with these over CONFIG.perf.bench.lab (stops, abArrive, abMeasure, rebase)
+        cost: {
+          ab: ['base', 'p:tri', 'p:clear', 'p:flat', 'p:noise', 'p:q0', 'p:q1', 'p:q2', 'p:q3', 'p:discard', 'p:shadowonly', 'shadowpass', 's:off', 'k:hud', 'hwlayer', 'res60'],
+          abSettle: 2, storeKey: 'bib.diaglab.cost',   // (2 s: s:off compiles the no-shadow programs on first use)
+        },
+        kinds: {
+          ab: ['base', 'k:terrain', 'k:village', 'k:plants', 'k:props', 'k:structures', 'k:water', 'k:lava', 'k:falls', 'k:particles', 'k:sky', 'k:fighters'],
+          abSettle: 2, storeKey: 'bib.diaglab.kinds',
+        },
+        passes: {
+          ab: ['base', 'k:village:main', 'k:village:shadow', 'k:structures:main', 'k:structures:shadow', 'k:plants:main', 'k:plants:shadow', 'k:props:main', 'k:props:shadow', 'k:terrain:main', 'k:terrain:shadow', 'p:shadowonly', 'shadowpass'],
+          abSettle: 2, storeKey: 'bib.diaglab.passes',
+        },
+        // the cost lab's views timed by burst() at the start of each view's measure (its interval figures include the burst)
+        burst: { from: 'cost', burst: true, abSettle: 2, abMeasure: 1, storeKey: 'bib.diaglab.burst' },
+      },
+    } : null,
     // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,
     // perf/pool.js; the numbers are derived in design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md, sections 4.4 and 7).
     sim: {

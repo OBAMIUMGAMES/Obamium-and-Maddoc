@@ -18,8 +18,13 @@ await build({
   bundle: true, minify: true, format: 'iife', target: ['chrome80'],
   outfile: `${OUT}/game.js`, legalComments: 'none',
   loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
-  // the build's version (package.json), for what the game reports of itself (the benchmark's header)
-  define: { __BUILD__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
+  // the build's version (package.json), for what the game reports of itself (the benchmark's header); BUILD_TAG=<tag>
+  // reports it as <version>+<tag> (0.31.1+diag.1). DIAG=1: the Stage 0 diagnostic build (__DIAG__: src/js/perf/diagHost.js
+  // and its hooks in main.js); without it __DIAG__ is false and esbuild drops all of that code.
+  define: {
+    __BUILD__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version + (process.env.BUILD_TAG ? `+${process.env.BUILD_TAG}` : '')),
+    __DIAG__: process.env.DIAG === '1' ? 'true' : 'false',
+  },
 });
 cpSync('src/index.html', `${OUT}/index.html`);
 
