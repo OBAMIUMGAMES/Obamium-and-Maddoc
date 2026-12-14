@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.31.0** (versionCode 41); the APK that matches this tree is
+fullscreen WebView. Current version **0.31.1** (versionCode 42); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -156,9 +156,15 @@ Rules:
 - **The draw order is a performance setting.** three.js sorts opaque meshes by material before distance, so a costly
   surface made early, such as the terrain, is shaded and then covered by whatever stands on it.
   `CONFIG.matanui.drawOrder` draws the grass and ferns, the props and every imported village's opaque meshes before
-  the terrain (`matanui.js` setDrawOrder). three.js draws a nested `THREE.Group`'s children by that group's own
-  `renderOrder`, so every nested group must be given its parent's order (`props.js`). `ta-koro-perf.spec.cjs` checks
-  both. A new village or prop kind must be added there.
+  the terrain, and the props' rocks after it: a rock is often half buried, and the faces the ground hides then fail
+  the depth test instead of being shaded (`matanui.js` setDrawOrder). three.js draws a nested `THREE.Group`'s
+  children by that group's own `renderOrder`, so every nested group must be given its parent's order (`props.js`).
+  `ta-koro-perf.spec.cjs` checks all of it. A new village or prop kind must be added there.
+- **Keep the ground's bump small.** The terrain shader's relief bump reads the textures' height slopes per pixel,
+  and on textures that are always minified they alias into 2 x 2 blocks of speckle. It is 0.05 m
+  (`CONFIG.matanui.terrain.bump`); the darkening a stronger bump gave is laid on each material's colour instead
+  (`CONFIG.matanui.terrain.tone`). After changing a ground material or the bump, re-fit the tone with
+  `tools/matanui/bumptone.py` (report, section 8.3).
 - **The ladder steps down fast and up slowly** (`src/js/perf/qualityLadder.js`):
   - one rung a bad window, one more for each of 2 x and 3 x the paced interval that most of its frames lasted;
   - one rung back up after 12 s of good windows;

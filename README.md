@@ -7,7 +7,7 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.31.0**, Android versionCode **41** |
+| Version | **0.31.1**, Android versionCode **42** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
 | Reference APK | `builds/toaku-desert-brawl.apk`, 67,865,439 bytes, sha256 `66e3bde146a337c956312a4a64ee32e43ec7d2b76c9185ca36a84531d6f6dc05` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
@@ -58,12 +58,13 @@ and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agent
   (`dist/game.js`, target `chrome80`). The APK opens `file:///android_asset/www/index.html`, where module scripts and
   `fetch` of local files are not available. So the GLB models and cinematic textures are embedded in the bundle
   (esbuild `binary` loader), and the fonts are inlined into `dist/style.css` as data URIs.
-- **The open world's data is a second script.** `dist/world/matanui.js` (28.2 MB in 0.31.0) is built from
+- **The open world's data is a second script.** `dist/world/matanui.js` (28.2 MB in 0.31.1) is built from
   `src/js/world/data/matanuiData.js`. It is added to the page the first time MATA NUI is entered
   (`src/js/world/loader.js`). The build deflates the island's `.bin` files and the kits' GLBs; the game inflates them.
 - **Android.** `MainActivity.java` opens a hardware-accelerated, immersive, fullscreen WebView with JavaScript on and
   loads the page. The manifest requires OpenGL ES 2.0 (the WebView itself must provide WebGL 2, which three.js 0.170
-  requires). The renderer caps the pixel ratio at 1.5 (`src/js/main.js`).
+  requires). The drawing buffer is budgeted: at full quality at most 1.5 device pixels a CSS pixel and 0.66 MP,
+  less on the quality ladder's resolution rungs (`src/js/perf/resolution.js`).
 
 ### Game modes
 
