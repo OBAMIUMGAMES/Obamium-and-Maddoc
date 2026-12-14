@@ -556,8 +556,9 @@ Its textures are anisotropic x8, x4 for the props and x2 for the cover.
 
 The screenshots were not attached, so the owner's pictures were not seen. The grain was looked for in the built game
 instead, at the corrected build's full-quality buffer for the tablet (1027 x 642; the screenshots' buffer was 1316 x
-823), with the ground's textures in ASTC 6 x 6 as a Mali GPU reads them (SwiftShader reads ASTC too). On 0.31.0 the ground near the viewer had a dark speckle in blocks of 2 x 2 pixels,
-strongest on the beach's sand and on the cracked crust before the bridge.
+823), with the ground's textures in ASTC 6 x 6 as a Mali GPU reads them (SwiftShader reads ASTC too). On 0.31.0 the
+ground near the viewer had a dark speckle in blocks of 2 x 2 pixels, strongest on the beach's sand and on the cracked
+crust before the bridge.
 
 **The cause: the relief's bump, not how the textures are sampled.**
 - The terrain shader tilts each pixel's normal by the screen-space slope of the textures' height (`mnPerturb`, from
@@ -617,7 +618,9 @@ Against 0.31.0, with ASTC as the tablet reads it (`grain-experiment.json`):
     coastal sand and the grassy rock least (0.004-0.011).
   - Its largest miss is 0.067 (snow rock); most are within 0.03.
 - Cost: about a dozen arithmetic operations a pixel and no texture read. The materials' uniform array grows from vec3
-  to vec4 (a vec3 array element takes a vec4 slot anyway). Timed on SwiftShader: ⟨P:grain-cost⟩
+  to vec4 (a vec3 array element takes a vec4 slot anyway). Timed on SwiftShader against the same build without the
+  fix (0.31.1-c; run 10f, paired A B B A at 1027 x 642): beach -5 %, approach +4 %, Ga-Wahi 0 %, each inside the
+  spread between a build's two passes (up to 12 %). Not measured on a Mali GPU.
 - `tests/unit/world/terrain-tone.test.mjs` (7 tests, seen failing on 0.31.0's code) and `bumptone_test.py` (6).
 
 **Result**, on the corrected build at 1027 x 642 with ASTC, the same frames as 0.31.0's.
@@ -819,8 +822,8 @@ Then every program is compiled, one frame is stepped and one is drawn, and only 
 **The fault (section 1.1, fault 7).** The ground is a quadtree of tiles: an update splits a tile one level deeper where
 it should, and only once that level's tiles are built. In 0.31.0, `prepare` made one update without a time budget, so
 behind the black the ground was refined one level only. The finer levels were built in the first frames of play,
-3 ms of tile building a frame, and the ground near the player sharpened in view. `streaming.spec.cjs` (on 0.31.1-b) saw 3 to 53
-more tiles built after the black, and "nothing queued" false, at 13 of its 14 stops.
+3 ms of tile building a frame, and the ground near the player sharpened in view. `streaming.spec.cjs` (on 0.31.1-b)
+saw 3 to 53 more tiles built after the black, and "nothing queued" false, at 13 of its 14 stops.
 
 **The fix.** `TerrainTiles.refine(x, z)` repeats the unbudgeted update until a pass asks for no tile it has not built:
 at most one pass a level, and a last one that finds nothing. `prepare` calls it after its update.

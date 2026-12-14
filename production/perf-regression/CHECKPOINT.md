@@ -221,3 +221,14 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
   0.31.0 passes; spreads 2 % and 4 %). Same triangles and draws in every scene. Report section 2.3; raw output in
   perflab/run8-*.jsonl.
 
+- run10 done 19:10 (task bt7j761to): the final build at the tablet's own buffers, median of 5 frames.
+  - Full quality, 1027 x 642: beach 852, approach 546, bridge 374, gate 400, court 365, lava falls 463, Ga-Wahi 630 ms
+    (the ground read back at 8 x). Last rung 10/10, 616 x 385: 297, 235, 179, 194, 182, 175, 218 ms (2 x).
+  - The shader rung (rung 6 against rung 5, 1027 x 642): beach -26 %, approach -15 %, bridge -12 %, gate +1 % (noise),
+    court -11 %. Report section 8.4 (commit b99857c); raw output perflab/run10-*.jsonl (b2663e6).
+  - The rocks before the terrain again (the `rocksbefore` view): with the rocks after, 4-27 % less in all seven
+    scenes. Report row 8 and GAME.md (e75c570).
+  - t10f, the grain fix's own cost (0.31.1-c against the final build, A B B A, 1027 x 642): beach -5 %, approach +4 %,
+    Ga-Wahi 0 %, each inside its passes' spread (up to 12 %). Not the cause of run8's Ga-Wahi +6 %. Report section 8.3.
+- 19:10: run11 started (task bqq22ypwe). 19:13: run12 queued behind it (task b349mcc6g): four more Ga-Wahi passes,
+  B A A B (0.31.0, final, final, 0.31.0), run8's settings, so run8's Ga-Wahi +6 % is weighed over eight passes.

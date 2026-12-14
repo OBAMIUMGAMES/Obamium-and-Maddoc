@@ -23,3 +23,4 @@ Local paths are shortened: `scratch/` is the working folder the builds were unpa
 | `run10-rocks-before.jsonl` | run 10 | 0.31.1 | the props' rocks drawn before the terrain again, as 0.31.0 drew them |
 | `run10f-1-0.31.1-c.jsonl`, `run10f-2-0.31.1.jsonl`, `run10f-3-0.31.1.jsonl`, `run10f-4-0.31.1-c.jsonl` | run 10f | 0.31.1-c and 0.31.1 | paired A B B A, in that order: the grain fix's own cost (0.31.1-c is the final build without it, commit 55cb2c7) (report 8.3) |
 | `run11-0.31.0-full-quality.jsonl`, `run11-0.31.0-9of9.jsonl` | run 11 | 0.31.0 | T4's and T3's settings for the four scenes they did not time (approach, gate, lava falls, Ga-Wahi) (report 1.2) |
+| `run12-5-0.31.0.jsonl`, `run12-6-0.31.1.jsonl`, `run12-7-0.31.1.jsonl`, `run12-8-0.31.0.jsonl` | run 12 | 0.31.0 and 0.31.1 | Ga-Wahi only: four more paired passes, B A A B in that order, with run 8's settings (report 2.3) |
