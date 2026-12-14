@@ -6,6 +6,21 @@
 const round = (v, digits) => { const k = 10 ** digits; return Math.round(v * k) / k; };
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/**
+ * The landmark a viewer at (x, z) is at: the nearest whose own `reach` (else `reach` m) he is within, or null. The
+ * island's naming of where he is (matanui.js whereIs) and fast travel's arrival places (a destination's must be named
+ * as itself: tests/unit/world/fast-travel-places.test.mjs) both read it.
+ * @param {{at:number[], reach?:number}[]} landmarks
+ */
+export function nearestLandmark(landmarks, x, z, reach) {
+  let best = null, bd = Infinity;
+  for (const m of landmarks) {
+    const d = Math.hypot(m.at[0] - x, m.at[1] - z);
+    if (d < (m.reach || reach) && d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+
 /** The record of a place: a line of versioned JSON (a record of another version, or anything else, is nothing). */
 export const placeRecord = {
   // 2: the island of 2026-12-03 (1.85 times the first one's size: a place kept on the first is somewhere else now)

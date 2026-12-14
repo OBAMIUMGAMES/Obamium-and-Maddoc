@@ -27,7 +27,8 @@ import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
 import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
 import kitLe from 'optional:../../../../assets/world/kits/le.glb';
 import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
-import kitKoroTa from 'optional:../../../../assets/world/kits/koro_ta.glb';
+// (koro_ta.glb, the old Ta-Koro's kit, is no longer bundled: the village imported from its own model replaced it,
+//  assets/world/villages/ta_koro; tools/villages/README.md. The kit and its tool stay in the repository.)
 import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
 import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
@@ -47,6 +48,12 @@ import rockCells from '../../../../assets/world/kits/rockdetail.json';
 import kitCover from 'optional:../../../../assets/world/kits/cover.glb';
 import coverListing from '../../../../assets/world/kits/cover.json';
 import coverMasks from 'optional:../../../../assets/world/matanui/cover.bin';
+// the villages imported from their own models (tools/villages/import.mjs; src/js/world/village.js): each pack's listing,
+// its drawn model and its collision (the build deflates the model and the collision); their pictures are in the texture
+// scripts
+import taKoroMeta from 'optional:../../../../assets/world/villages/ta_koro/village.json';
+import taKoroGlb from 'optional:../../../../assets/world/villages/ta_koro/village.glb';
+import taKoroCollision from 'optional:../../../../assets/world/villages/ta_koro/collision.bin';
 // the fighters' traversal clips (tools/traversal/bake.mjs): played only on the island
 import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
 import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
@@ -72,9 +79,11 @@ registry.matanui = () => ({
   surfacePng: surface,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unzlibSync(kitCover), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
+  villages: Object.fromEntries(Object.entries({ ta_koro: [taKoroMeta, taKoroGlb, taKoroCollision] }).filter(([, [m, g]]) => m.length && g.length)
+    .map(([id, [m, g, c]]) => [id, { meta: JSON.parse(new TextDecoder().decode(m)), glb: unzlibSync(g), collision: c.length ? unzlibSync(c) : null }])),
 });

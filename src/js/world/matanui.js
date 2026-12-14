@@ -22,6 +22,8 @@ import { sampleChannel } from './heightfield.js';
 import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
 import { createStructures } from './structures.js';
+import { createVillage } from './village.js';
+import { nearestLandmark } from './journey.js';
 import { createHorizon, horizonFallback } from './horizon.js';
 import { createDay } from './daynight.js';
 import { setGrade, clearGrade } from './nightGrade.js';
@@ -32,12 +34,13 @@ const TAU = Math.PI * 2;
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
  * @param {{surface?:THREE.Texture, layers?:{data?:Uint8Array, texture?:THREE.Texture, means?:number[][], size:number, count:number, medium?:number}, maxAnisotropy?:number,
- *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
+ *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, villages?:object[], storage?:{getItem:Function, setItem:Function}}} [assets]
  *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
  *   textures (ground.webp): their RGBA layers (loader.js groundLayers), or the GPU texture pack's array texture with
  *   the layers' mean colours (loader.js packedTextures); props and kits: what stands on the island and the models it is made of; flora: the
  *   flora kit's pictures (loader.js floraTextures); cover: the ground cover (its kit's bytes, listing, masks and atlas:
- *   groundCover.js); storage: where the hour is kept between visits (the journey's:
+ *   groundCover.js); villages: the villages imported from their own models ({meta, glb, collision, textures} each:
+ *   village.js); storage: where the hour is kept between visits (the journey's:
  *   localStorage), none to start at the configured hour
  */
 export function buildMataNui(world, cfg, assets = {}) {
@@ -102,6 +105,15 @@ export function buildMataNui(world, cfg, assets = {}) {
   // villages and landmarks (absent until the pipeline has laid them out)
   const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
+  // the villages imported from their own models (village.js; tools/villages/README.md): drawn, and given to the ground rules
+  const villages = [];
+  for (const v of assets.villages || []) {
+    try {
+      const village = createVillage({ meta: v.meta, glb: v.glb, collision: v.collision, textures: v.textures, ground, cfg: cfg.villages, horizon, water });
+      group.add(village.group);
+      villages.push(village);
+    } catch (e) { console.warn(`MATA NUI: the village ${v.meta && v.meta.id} could not be built:`, e); }
+  }
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
@@ -160,12 +172,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     out.region = r;
     out.id = r >= 0 ? world.regions.order[r] : null;
     out.name = r >= 0 ? world.regions.names[out.id] : cfg.seaName;
-    let best = null, bd = Infinity;
-    for (const m of meta.landmarks) {
-      const d = Math.hypot(m.at[0] - x, m.at[1] - z);
-      if (d < (m.reach || cfg.landmarkReach) && d < bd) { bd = d; best = m; }
-    }
-    out.landmark = best;
+    out.landmark = nearestLandmark(meta.landmarks, x, z, cfg.landmarkReach);
     return out;
   }
 
@@ -220,9 +227,12 @@ export function buildMataNui(world, cfg, assets = {}) {
     }
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
-    // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
+    for (const v of villages) { v.group.visible = !deep; v.update(dt, focus, atmosphere.sunCompensation, atmosphere.glow); }
+    // the last place a body could stand (the way back from deep water, lava or a fall out of the world), and where he
+    // is; at once on a snap (put somewhere else: entering, a teleport, a fast travel - not 0.4 s later, named as the
+    // place he left)
     safe.t -= dt;
-    if (safe.t <= 0) {
+    if (safe.t <= 0 || snap) {
       safe.t = 0.4;
       if (Math.abs(focus.y - ground.height(focus.x, focus.z, focus.y)) < 0.3 && ground.standable(focus.x, focus.z, 1.0, focus.y) && dryAround(focus.x, focus.z, focus.y)) { safe.x = focus.x; safe.y = focus.y; safe.z = focus.z; safe.set = true; }
       whereIs(focus.x, focus.z, place);
@@ -235,6 +245,8 @@ export function buildMataNui(world, cfg, assets = {}) {
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
     world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover,
+    /** The villages imported from their own models (village.js createVillage), in the order of cfg.villages.list. */
+    villages,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -258,6 +270,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       quality.want = lv.q;
       if (props) props.setDetail(lv.lod ?? 1);
       if (water && water.setPerf) water.setPerf(lv);
+      for (const v of villages) v.setPerf(lv);
     },
     /** The draw order of the opaque world (cfg.drawOrder) on, or three's own (the benchmark's A/B 'order'). */
     setDrawOrder,
@@ -380,7 +393,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); for (const v of villages) v.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

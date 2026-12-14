@@ -93,6 +93,33 @@ export async function rockTextures(r, maxAnisotropy = 1, small = false) {
 }
 
 /**
+ * An imported village's surface layers from their stacked picture (tools/villages/textures.mjs: `count` square
+ * layers one under the other): an array texture, repeating, mipmapped. `srgb`: colour; else data (relief).
+ * @param {Uint8Array} bytes colour.webp or normal.webp
+ * @param {number} count layers
+ * @returns {Promise<THREE.DataArrayTexture>}
+ */
+export async function villageLayers(bytes, count, srgb, maxAnisotropy = 1) {
+  const bmp = await bitmapOf(bytes, 'image/webp');
+  const w = bmp.width, h = Math.floor(bmp.height / count);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = bmp.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  const data = new Uint8Array(ctx.getImageData(0, 0, w, h * count).data.buffer);
+  bmp.close();
+  canvas.width = canvas.height = 0;
+  const t = new THREE.DataArrayTexture(data, w, h, count);
+  t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = Math.min(4, maxAnisotropy);
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
  * The ground cover's atlas (tools/envassets/cover_kit.py; groundCover.js): the grass cards, the ferns' cards and
  * fronds (colour in sRGB, alpha the cut; its colour was bled into the clear texels when it was made). Mipmapped.
  * @param {Uint8Array} bytes cover.webp
@@ -120,8 +147,12 @@ export async function coverTexture(bytes, maxAnisotropy = 1) {
  *   rockTextures halves them
  * @returns {{layers:{texture:THREE.CompressedArrayTexture, means:number[][], size:number, count:number, medium:number},
  *   flora:{atlas:THREE.Texture, barkC:THREE.Texture, barkN:THREE.Texture}, rock:{colour:THREE.Texture, relief:THREE.Texture},
- *   cover:THREE.Texture, bytes:number}} `bytes`: the GPU memory the textures take, all levels
+ *   cover:THREE.Texture, villages:Object<string, {colour:THREE.CompressedArrayTexture, normal:THREE.CompressedArrayTexture}>,
+ *   bytes:number}} `bytes`: the GPU memory the textures take, all levels
  */
+/** The imported villages whose surfaces the GPU texture pack may hold (`<id>_c`, `<id>_n`: tools/matanui/10_compress.mjs). */
+export const VILLAGE_PACKS = ['ta_koro'];
+
 export function packedTextures(pack, { sheet, maxAnisotropy = 1, terrainAnisotropy = 1, small = false }) {
   for (const k of ['ground', 'foliage', 'cover', 'barkC', 'barkN', 'rockC', 'rockN']) if (!pack.files[k]) throw new Error(`the GPU texture pack has no ${k}`);
   const g = pack.list.ground;
@@ -141,6 +172,9 @@ export function packedTextures(pack, { sheet, maxAnisotropy = 1, terrainAnisotro
     flora: { atlas: make('foliage', { anisotropy: Math.min(4, maxAnisotropy) }), barkC: make('barkC', { anisotropy: Math.min(4, maxAnisotropy) }), barkN: make('barkN', { anisotropy: Math.min(4, maxAnisotropy) }) },
     rock: { colour: make('rockC', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }), relief: make('rockN', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }) },
     cover: make('cover', { anisotropy: Math.min(2, maxAnisotropy) }),
+    // the imported villages' surfaces (a pack made before a village has none: the village is drawn with flat layers)
+    villages: Object.fromEntries(VILLAGE_PACKS.filter((id) => pack.files[`${id}_c`] && pack.files[`${id}_n`])
+      .map((id) => [id, { colour: make(`${id}_c`, { anisotropy: Math.min(4, maxAnisotropy), repeat: true }), normal: make(`${id}_n`, { anisotropy: Math.min(4, maxAnisotropy), repeat: true }) }])),
   };
   res.bytes = bytes;
   return res;

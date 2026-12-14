@@ -33,7 +33,8 @@ const worldData = {
     // deflated: the kits (flat-shaded geometry: a fifth of their size) and the fighters' traversal clips (two fifths)
     // (and the ground cover's masks, an optional .bin: island data made before the geology overhaul has none)
     // (and the GPU texture pack's KTX 2.0 containers: ASTC blocks of pictures with clear areas, about half their size)
-    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$|\.ktx2$/;
+    // (and the imported villages' models and collision: tools/villages/import.mjs)
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$|\.ktx2$|[\\/]assets[\\/]world[\\/]villages[\\/][^\\/]+[\\/](village\.glb|collision\.bin)$/;
     b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => {
       const bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
       return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };

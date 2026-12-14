@@ -114,8 +114,24 @@ export function deckTop(d, x, z) {
       if (raw < 0 && d.pl) return d.ay + d.pdy * Math.min(1, -raw * Math.sqrt(l2) / d.pl);
       return d.ay + (d.by - d.ay) * t;
     }
+    case 'grid': {                                   // a height grid of its own (an imported village's: village.js)
+      const dx = x - d.x, dz = z - d.z;
+      const h = moundHeight(d.gt, dx * d.c - dz * d.sn, dx * d.sn + dz * d.c);
+      return h === h ? d.y + h : NaN;
+    }
     default: return NaN;
   }
+}
+
+/**
+ * The underside of a deck at (x, z) whose top there is `top` (deckTop's): its own grid's for a 'grid' deck, `thick`
+ * under its top for any other (Infinity: solid to the ground).
+ */
+export function deckBottom(d, x, z, top) {
+  if (d.shape !== 'grid') return top - d.thick;
+  const dx = x - d.x, dz = z - d.z;
+  const h = moundHeight(d.gb, dx * d.c - dz * d.sn, dx * d.sn + dz * d.c);
+  return h === h ? d.y + h : -Infinity;
 }
 
 /**
@@ -162,6 +178,7 @@ export class Ground {
     this.dt = 1 / 60;
     this.decks = [];
     this.caves = false;       // whether any deck is a cave's floor (`under`)
+    this.grids = false;       // whether any deck is a height grid (shape 'grid': pushOut pushes bodies off its sides)
     this.obstacles = [];
     this.mounds = [];
     const F = this.field, b = this.c.bucket;
@@ -202,6 +219,12 @@ export class Ground {
    *                                                     its +z end; `crown`: its floor swells by this toward its middle
    *   { shape: 'path', points: [{x, y, z}, ...], width }  a bridge, a ramp, a walkway: straight stretches, round joints
    *   { shape: 'poly', outline: [[x, z], ...], top }      a level floor of any outline (a cavern's)
+   *   { shape: 'grid', x, z, yaw, y, x0, z0, cell, nx, nz, top, bot }  a height grid (an imported village's spans with
+   *                                                     room under them: village.js): its own frame at (x, z) turned
+   *                                                     `yaw` as a mound's, its points (x0 + i cell, z0 + k cell), each
+   *                                                     with a top and an underside (m over `y`; NaN: none). Bodies pass
+   *                                                     under it where its underside is over their head room, and its
+   *                                                     sides push them off by their radius, as a mound's walls do
    * `rail: true`: no step off it that would be a drop (bodies leave it only where other ground adjoins).
    * `thick`: how deep its body is below its top (a bridge's slab: bodies pass under it); default solid to the
    * ground, so its sides are walls to anyone who cannot step onto it.
@@ -244,6 +267,18 @@ export class Ground {
       x0 = k.x - r; x1 = k.x + r; z0 = k.z - r; z1 = k.z + r;
     } else if (k.shape === 'span') {
       x0 = Math.min(k.ax, k.bx) - k.half; x1 = Math.max(k.ax, k.bx) + k.half; z0 = Math.min(k.az, k.bz) - k.half; z1 = Math.max(k.az, k.bz) + k.half;
+    } else if (k.shape === 'grid') {
+      k.c = Math.cos(k.yaw || 0); k.sn = Math.sin(k.yaw || 0);
+      k.gt = { x0: k.x0, z0: k.z0, cell: k.cell, nx: k.nx, nz: k.nz, h: k.top };
+      k.gb = { x0: k.x0, z0: k.z0, cell: k.cell, nx: k.nx, nz: k.nz, h: k.bot };
+      // (its corners in the world: the frame's own turned back, as ground.js moundTop's)
+      x0 = z0 = Infinity; x1 = z1 = -Infinity;
+      for (const [lx, lz] of [[k.x0, k.z0], [k.x0 + (k.nx - 1) * k.cell, k.z0], [k.x0, k.z0 + (k.nz - 1) * k.cell], [k.x0 + (k.nx - 1) * k.cell, k.z0 + (k.nz - 1) * k.cell]]) {
+        const wx = k.x + lx * k.c + lz * k.sn, wz = k.z - lx * k.sn + lz * k.c;
+        x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz);
+      }
+      k.thick = 0;
+      this.grids = true;
     } else throw new Error(`deck shape ${k.shape}`);
     this.decks.push(k);
     this._cells(this.deckCells, x0, z0, x1, z1, k);
@@ -546,7 +581,7 @@ export class Ground {
       for (let i = 0; i < cell.length; i++) {
         if (cell[i].under) continue;                                 // (a cave's floor is no side to anything)
         const t = deckTop(cell[i], x, z);
-        if (t === t && t > y + this.c.stepUp && t - cell[i].thick < y + this.c.headroom) return 'side';
+        if (t === t && t > y + this.c.stepUp && deckBottom(cell[i], x, z, t) < y + this.c.headroom) return 'side';
       }
     }
     if (!(rules && rules.fluids)) {
@@ -627,8 +662,45 @@ export class Ground {
         x += bx * best; z += bz * best;
       }
     }
+    // a height grid's sides (an imported village's wall, a parapet over an arch): pushed off the same way
+    if (radius > 0 && this.grids && this.gridWallWithin(x, z, radius, y)) {
+      for (let pass = 0; pass < 3; pass++) {
+        let best = 1e-4, bx = 0, bz = 0;
+        for (let i = 0; i < 8; i++) {
+          const dx = RING_X[i], dz = RING_Z[i];
+          if (!this._gridWall(x + dx * radius, z + dz * radius, y)) continue;
+          let lo = 0, hi = radius;
+          for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (this._gridWall(x + dx * m, z + dz * m, y)) hi = m; else lo = m; }
+          if (radius - hi > best) { best = radius - hi; bx = -dx; bz = -dz; }
+        }
+        if (best <= 1e-4) break;
+        x += bx * best; z += bz * best;
+      }
+    }
     out[0] = x; out[1] = z;
     return out;
+  }
+
+  /** Whether a height grid's side stands at (x, z) to a body with its feet at `y`: too high to step onto, too low to pass under. */
+  _gridWall(x, z, y) {
+    const cell = this._cell(this.deckCells, x, z);
+    if (!cell) return false;
+    const up = y + this.c.stepUp, head = y + this.c.headroom;
+    for (let i = 0; i < cell.length; i++) {
+      const d = cell[i];
+      if (d.shape !== 'grid') continue;
+      const t = deckTop(d, x, z);
+      if (t === t && t > up && deckBottom(d, x, z, t) < head) return true;
+    }
+    return false;
+  }
+
+  /** Whether a height grid's side (_gridWall) stands within `radius` of (x, z) to feet at `y`. */
+  gridWallWithin(x, z, radius, y) {
+    if (!this.grids) return false;
+    if (this._gridWall(x, z, y)) return true;
+    for (let i = 0; i < 8; i++) if (this._gridWall(x + RING_X[i] * radius, z + RING_Z[i] * radius, y)) return true;
+    return false;
   }
 
   /** Whether a mound's wall (more than a step over feet at `y`) reaches within `radius` of (x, z). */
@@ -712,6 +784,7 @@ export class Ground {
       if (Math.hypot(g.x, g.z) > slope) return false;
       if (radius > 0 && this.moundWallWithin(x, z, radius, h)) return false;
     }
+    if (radius > 0 && this.grids && this.gridWallWithin(x, z, radius, h)) return false;
     const cell = this._cell(this.obstacleCells, x, z);
     if (cell) {
       for (const o of cell) {

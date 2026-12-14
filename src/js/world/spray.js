@@ -156,7 +156,7 @@ void main() {
  * @param {THREE.Color} [o.glow] the light thrown up on it from below (linear; none for mist)
  * @param {boolean} [o.splash] droplets thrown on arcs out of the pool (see the file's head), not puffs rising
  * @param {string} [o.name]
- * @returns {{mesh:THREE.Mesh, stats:{feet:number, puffs:number, scale:number}, update(focus:{x:number, z:number}):void, setScale(s:number):void, dispose():void}}
+ * @returns {{mesh:THREE.Mesh, stats:{feet:number, puffs:number, scale:number}, update(focus:{x:number, z:number}):void, setScale(s:number):void, invalidate():void, dispose():void}}
  */
 export function createSpray({ feet, look, shared, glow = null, splash = false, name = 'spray' }) {
   const max = look.max;
@@ -220,6 +220,8 @@ export function createSpray({ feet, look, shared, glow = null, splash = false, n
       lastX = lastZ = Infinity;    // (pick the feet again)
       if (!(v > 0)) { geo.instanceCount = 0; mesh.visible = false; stats.feet = stats.puffs = 0; }
     },
+    /** Pick the feet again at the next update (feet were added to the array it was given). */
+    invalidate() { lastX = lastZ = Infinity; },
     dispose() { geo.dispose(); mat.dispose(); },
   };
 }

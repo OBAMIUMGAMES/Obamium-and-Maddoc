@@ -12,6 +12,8 @@
  *            slots), plus the layers' mean colours, which the game otherwise measures on the decoded pixels
  *   foliage  the flora kit's atlas (tools/envassets/flora_kit.py)             cover  the ground cover's atlas (cover_kit.py)
  *   barkC/N  the bark sheet's colour and relief                              rockC/N  the scanned rocks' colour and relief
+ *   ta_koro_c/_n  the new Ta-Koro's surfaces (tools/villages/textures.mjs): its layers stacked top to bottom in one
+ *            picture, packed as an array of layers (the village samples them by its own repeating texture coordinates)
  *
  * Mip levels: each half the one before, a 2 x 2 box filter; colour averaged in linear light (what WebGL's
  * generateMipmap does for an sRGB texture, and what terrainMaterial.js layerMeans assumes), alpha and the data
@@ -51,6 +53,9 @@ const SPECS = [
   { name: 'barkN', src: 'assets/world/kits/barkdetail-n.jpg', srgb: false, block: [6, 6] },
   { name: 'rockC', src: 'assets/world/kits/rockdetail-c.jpg', srgb: true, block: [6, 6] },
   { name: 'rockN', src: 'assets/world/kits/rockdetail-n.jpg', srgb: false, block: [6, 6] },
+  // the villages' surfaces (tools/villages/textures.mjs): `stack` layers, one under the other, each as wide as the picture
+  { name: 'ta_koro_c', src: 'assets/world/villages/ta_koro/colour.webp', srgb: true, block: [6, 6], stack: 8 },
+  { name: 'ta_koro_n', src: 'assets/world/villages/ta_koro/normal.webp', srgb: false, block: [6, 6], stack: 8 },
 ];
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
@@ -192,6 +197,11 @@ async function main() {
         const all = new Uint8Array(w * h * 4 * ground.count);
         for (let l = 0; l < ground.count; l++) all.set(ground.layers[l], l * w * h * 4);
         list.ground = { sheet: { ...sheet }, size: ground.size, count: ground.count, medium: ground.medium, means: layerMeans(all, w, ground.count).map((c) => c.map((v) => Number(v.toFixed(6)))) };
+      } else if (s.stack) {
+        // a stack of layers: `stack` pictures pic.w x pic.h / stack, the first at the top
+        w = pic.w; h = pic.h / s.stack;
+        if (h !== Math.floor(h)) throw new Error(`${s.src}: ${pic.h} px tall is not ${s.stack} layers`);
+        images = Array.from({ length: s.stack }, (_, l) => pic.px.slice(l * w * h * 4, (l + 1) * w * h * 4));
       } else { images = [pic.px]; w = pic.w; h = pic.h; }
       const chain = mipChain(w, h);
       const levels = chain.map(([lw, lh]) => new Uint8Array(astcBytes(lw, lh, s.block[0], s.block[1]) * images.length));
@@ -204,7 +214,7 @@ async function main() {
           if (i === 0) { const p = psnr(images[k], await decoded(file, s.srgb)); worst = Math.min(worst, p); sum += p; }
         }
       }
-      const file = writeGpuTexture(levels, { width: w, height: h, layers: s.sheet ? images.length : 0, block: s.block, srgb: s.srgb });
+      const file = writeGpuTexture(levels, { width: w, height: h, layers: s.sheet || s.stack ? images.length : 0, block: s.block, srgb: s.srgb });
       writeFileSync(join(OUT, `${s.name}.ktx2`), file);
       const back = readGpuTexture(file);   // (read back as the game reads it)
       list.textures[s.name] = {

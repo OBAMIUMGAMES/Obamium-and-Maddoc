@@ -434,17 +434,21 @@ void main() {
 // faster sheets (its green) skewed across them, so the two never line up. The time is the face's at the triangle's
 // corners plus how much longer the pixel's own drop takes than theirs (fallT): a fall of 40 m in one cell of the grid
 // still speeds up down it. Two reads of the noise (the old pattern on world x and z took four).
-const FALL_GLSL = /* glsl */`
+// The look's numbers and the time a parcel takes to fall (fallT): shared with the imported villages' own lava falls
+// (villageFx.js), which lay the same pattern on their sheets.
+export const FALL_TIME_GLSL = /* glsl */`
 uniform vec4 uRun;         // a fall's run: m/s at its lip, m/s^2 it gathers speed at, its fastest m/s, the drop (m) it is that fast from
 uniform vec4 uThreads;     // m across a repeat of the threads, s of fall a repeat runs over; the sheets' (m, s)
 uniform vec4 uFallBand;    // m of drop its lip's band reaches down; m over its foot the foot's band reaches up; the sheets' skew (repeats across a second of fall); -
-varying vec4 vFace;        // (COMMON_VERT)
 // seconds a parcel takes to fall d m from the lip (fallData.js fallTime)
 float fallT(float d) {
   d = max(d, 0.0);
   float a = (sqrt(uRun.x * uRun.x + 2.0 * uRun.y * min(d, uRun.w)) - uRun.x) / uRun.y;
   return a + max(d - uRun.w, 0.0) / uRun.z;
-}
+}`;
+const FALL_GLSL = /* glsl */`
+${FALL_TIME_GLSL}
+varying vec4 vFace;        // (COMMON_VERT)
 vec2 fallPattern(float drop) {
   float tau = vFace.y + fallT(drop) - vFace.z;
   float th = texture2D(tNoise, vec2(vFace.x / uThreads.x, tau / uThreads.y - fract(uTime / uThreads.y))).r;
@@ -767,6 +771,21 @@ void main() {
 const lin = (hex) => new THREE.Color(hex);   // (linear working colour: the shaders tone-map and encode)
 
 /**
+ * A fall's look (FALL_TIME_GLSL's uniforms) for one kind: its run (fallTime's, and the drop from which it is at its
+ * fastest), its pattern's repeats, its bands.
+ * @param {number[]} run [m/s at the lip, m/s^2, fastest m/s]
+ * @param {number[]} threads [m across a repeat of the threads, s of fall it runs over, the sheets' m, s]
+ * @param {number} skew the sheets' skew (repeats across a second of fall)
+ * @param {number[]} band [m of drop the lip's band reaches down, m over its foot the foot's band reaches up]
+ */
+export function fallLookUniforms(run, threads, skew, band) {
+  return {
+    uRun: { value: new THREE.Vector4(run[0], run[1], run[2], (run[2] * run[2] - run[0] * run[0]) / (2 * run[1])) },
+    uThreads: { value: new THREE.Vector4(...threads) }, uFallBand: { value: new THREE.Vector4(band[0], band[1], skew, 0) },
+  };
+}
+
+/**
  * @param {object} o
  * @param {object} o.world decodeWorld()'s result
  * @param {THREE.Texture} o.surface the island's tint and the canopy's shade (surface.png)
@@ -808,12 +827,8 @@ export function createWater({ world, surface, cfg, horizon = null }) {
   const facesOf = {};
   for (const kind of [FLUID.WATER, FLUID.LAVA]) facesOf[kind] = fallFaces(world, kind, surveyOf[kind], { ...FA.face, fall: A.fall[0], run: runOf[kind] });
   const facesStats = { ms: performance.now() - facesT0, water: facesOf[FLUID.WATER].cells.length, lava: facesOf[FLUID.LAVA].cells.length };
-  // a fall's look (FALL_GLSL) for one kind: its run (fallTime's, and the drop from which it is at its fastest), its
-  // pattern's repeats, its bands
-  const fallLook = (run, threads, skew, band) => ({
-    uRun: { value: new THREE.Vector4(run[0], run[1], run[2], (run[2] * run[2] - run[0] * run[0]) / (2 * run[1])) },
-    uThreads: { value: new THREE.Vector4(...threads) }, uFallBand: { value: new THREE.Vector4(band[0], band[1], skew, 0) },
-  });
+  // a fall's look (FALL_GLSL) for one kind
+  const fallLook = fallLookUniforms;
   const shared = {
     tRipple: { value: ripple }, tNoise: { value: noise }, tSurface: { value: surface },
     uGrid: { value: new THREE.Vector4(g.x0, g.z0, 1 / (g.nx * g.cell), 1 / (g.nz * g.cell)) },
@@ -895,17 +910,20 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     }
   }
 
-  // the splash and the mist at the foot of the waterfalls, steam where the lava falls (spray.js): one draw call a
-  // kind while one is near
+  // the splash and the mist at the foot of the waterfalls, steam and a splash of molten clots where the lava falls
+  // (spray.js): one draw call a kind while one is near. Other lava falls (an imported village's) are added to the
+  // same feet (addLavaFeet)
   const sprayShared = { tNoise: shared.tNoise, uTime: shared.uTime, uViewer: shared.uViewer, uWaterK: shared.uWaterK };
   const splash = createSpray({ feet: surveyOf[FLUID.WATER].feet, look: cfg.splash, shared: sprayShared, splash: true, name: 'splash' });
   const mist = createSpray({ feet: surveyOf[FLUID.WATER].feet, look: cfg.mist, shared: sprayShared, name: 'mist' });
   const steamAt = [...surveyOf[FLUID.LAVA].feet, ...surveyOf[FLUID.LAVA].vents.map((v) => ({ ...v, drop: cfg.steam.vent[2], dx: 0, dz: 0 }))];
   const steam = createSpray({ feet: steamAt, look: cfg.steam, shared: sprayShared, glow: lin(LV.glow).multiplyScalar(LV.glowPower * cfg.steam.glow), name: 'steam' });
-  const sprays = [splash, mist, steam];
-  group.add(splash.mesh, mist.mesh, steam.mesh);
+  const lavaFeet = [...surveyOf[FLUID.LAVA].feet];
+  const lavaSplash = createSpray({ feet: lavaFeet, look: cfg.lavaSplash, shared: sprayShared, glow: lin(LV.glow).multiplyScalar(LV.glowPower * cfg.lavaSplash.glow), splash: true, name: 'lava-splash' });
+  const sprays = [splash, mist, steam, lavaSplash];
+  group.add(splash.mesh, mist.mesh, steam.mesh, lavaSplash.mesh);
   stats.waterFeet = surveyOf[FLUID.WATER].feet.length; stats.lavaFeet = surveyOf[FLUID.LAVA].feet.length; stats.lavaVents = surveyOf[FLUID.LAVA].vents.length;
-  stats.spray = { splash: splash.stats, mist: mist.stats, steam: steam.stats };
+  stats.spray = { splash: splash.stats, mist: mist.stats, steam: steam.stats, lavaSplash: lavaSplash.stats };
 
   const tmp = new THREE.Color();
   const perf = { shader: 1, effects: 1, falls: 1 };
@@ -915,6 +933,19 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     feet: { water: surveyOf[FLUID.WATER].feet, lava: surveyOf[FLUID.LAVA].feet },
     /** The ripples' normal map (alpha: their height) and the noise the water is patterned with, for other water to share. */
     textures: { ripple, noise },
+    /** The lava's own uniforms (its time, colours, fall look: LAVA_FRAG's), for other lava to look the same (villageFx.js). */
+    lavaUniforms: lavaMat.uniforms,
+    /** The sprays' shared uniforms (the noise, the time, the viewer, the water's light: spray.js), for other sprays. */
+    sprayUniforms: sprayShared,
+    /**
+     * More lava falls' feet (an imported village's own falls: village.js), steamed over and splashed as the island's.
+     * @param {{x:number, y:number, z:number, drop:number, dx:number, dz:number}[]} feet world metres; dx, dz its way
+     */
+    addLavaFeet(feet) {
+      for (const f of feet) { steamAt.push(f); lavaFeet.push(f); }
+      stats.lavaFeet = lavaFeet.length;
+      steam.invalidate(); lavaSplash.invalidate();
+    },
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} focus the viewer
@@ -934,7 +965,7 @@ export function createWater({ world, surface, cfg, horizon = null }) {
       // the sea follows the viewer in whole cells of its fine grid (its lines stay on the same places of the world)
       sea.position.set(Math.round(focus.x / A.grid[0]) * A.grid[0], 0, Math.round(focus.z / A.grid[0]) * A.grid[0]);
       sea.updateMatrix();
-      splash.update(focus); mist.update(focus); steam.update(focus);
+      splash.update(focus); mist.update(focus); steam.update(focus); lavaSplash.update(focus);
     },
     /**
      * The performance ladder's levels (perf/perfManager.js levels(), through matanui.js setPerf; 1 each: full).
@@ -951,7 +982,7 @@ export function createWater({ world, surface, cfg, horizon = null }) {
       seaOnly.uSeaLod.value.set(from, Math.max(from + 1, cfg.seaLod[1] * perf.shader));
       const fine = LV.fine[0] * perf.shader;
       lavaMat.uniforms.uLavaLod.value.x = fine; lavaMat.uniforms.uLavaLod.value.y = Math.max(fine + 1, LV.fine[1] * perf.shader);
-      splash.setScale(perf.falls); mist.setScale(perf.falls * perf.effects); steam.setScale(perf.effects);
+      splash.setScale(perf.falls); mist.setScale(perf.falls * perf.effects); steam.setScale(perf.effects); lavaSplash.setScale(perf.falls);
     },
     /** The levels setPerf last applied ({ shader, effects, falls }, 0..1). */
     get perf() { return perf; },

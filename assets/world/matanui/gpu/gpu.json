@@ -141,6 +141,46 @@
     "mean": 29.53,
     "worst": 29.53
    }
+  },
+  "ta_koro_c": {
+   "file": "ta_koro_c.ktx2",
+   "source": "assets/world/villages/ta_koro/colour.webp",
+   "sha256": "6ebd4a29bf0c323674e9589bb32bd9b2e2c114390b2b496ba6d52745876dc4a1",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 1024,
+   "height": 1024,
+   "layers": 8,
+   "levels": 11,
+   "gpuBytes": 5010304,
+   "rgba8Bytes": 44739232,
+   "psnr": {
+    "mean": 44.67,
+    "worst": 39.83
+   }
+  },
+  "ta_koro_n": {
+   "file": "ta_koro_n.ktx2",
+   "source": "assets/world/villages/ta_koro/normal.webp",
+   "sha256": "ca81dceeffabe1090cac8f2808e3378a8c719589b441d406e70e443b44489a9a",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": false,
+   "width": 1024,
+   "height": 1024,
+   "layers": 8,
+   "levels": 11,
+   "gpuBytes": 5010304,
+   "rgba8Bytes": 44739232,
+   "psnr": {
+    "mean": 44.18,
+    "worst": 33.26
+   }
   }
  },
  "ground": {

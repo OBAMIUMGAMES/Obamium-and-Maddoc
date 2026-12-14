@@ -1130,6 +1130,44 @@ export const CONFIG = {
       // gives way to, how far, how bright the water is shown (x), how strong the milky film that drifts on it]
       stream: { flow: [0.6, 2.5], ripple: [1.1, 0.45], fleck: [0.16, 0.72], mineral: [0x3d5a5c, 0.55, 0.6, 0.22] },
     },
+    // the villages imported from their own models (src/js/world/village.js; tools/villages/README.md; the new Ta-Koro):
+    // `list` the packs the island loads (assets/world/villages/<id>/). Each cell is drawn at the level its distance is
+    // worth (the pack's `lodFar` m times `lodScale`); a cell keeps its level until `hysteresis` (a fraction) past the
+    // band's edge. `normal`: how far the layers' relief tilts the light (1: as made); `layers` per layer name: its own
+    // `normal`. `macro`: natural rock's broad variation [its scale against the detail's, how strong (0..1), its turn
+    // (rad)]. `glow`: the light of what glows of itself (windows, coals) x; `flicker` [how much, how fast]; `night`: x
+    // more at night. `fill`: the sky's share of the sun's light where the island's large shadow lies (structures').
+    // `shadowLevel`: the levels 0..shadowLevel cast the sun's shadow. `lava`: the Lake of Fire's light on the rock just
+    // over it [colour (sRGB), strength, `reach` m over its surface `level` (world y)].
+    villages: {
+      list: ['ta_koro'],
+      lodScale: 1, hysteresis: 0.08,
+      normal: 0.9, layers: { rock: { normal: 1.0 }, cliff: { normal: 1.0 }, cloth: { normal: 0.6 } },
+      macro: [0.21, 0.5, 0.6],
+      glow: 1.0, flicker: [0.06, 5.5], night: 0.5, fill: 0.3,
+      shadowLevel: 0,
+      lava: { colour: 0xff4a10, strength: 2.2, reach: 7, level: 5.0 },
+      // what moves in a village of its own (src/js/world/villageFx.js; no lights: all of it glows of itself, and only
+      // what is in view is drawn). `falls`: its lava falls (the import's sheets, tools/villages/lib/falls.mjs) take the
+      // island's lava fall look (water.lava: its run, threads and colours), each at its own pace (x `speed` [least,
+      // most]); crusted toward their sides (from `edge` of the way out to a side, darker by `crust` at it); a surge down
+      // each every `pulse[1]` s (`pulse[0]`: how much hotter); and a foot every `foot` m along where it strikes the lake
+      // (its splash and steam: water.lavaSplash, water.steam). `flames`: tongues of fire on the model's flames (its
+      // fire meshes' bottom middle, size): one a `tongue` m of a fire's width (at most `tongues`), spread over `spread`
+      // of it; the middle one as tall as the fire (at least `minHeight` m), the others x `height` [at its edge, at its
+      // middle]; `width` of the fire's width (shared among them) wide; flickering (`flicker` [how much, rad/s]) and
+      // swaying (`sway`, of its height), each at its own pace (x `rate` [least, most]); coloured `hot` at its root,
+      // `body`, `tip` (sRGB) x `bright`; drawn within `reach` m. `embers`: `count` sparks looping up from the model's
+      // embers, each living `life` s, rising `rise` m and drifting `drift` m, `size` m across. `smoke`: the forge's
+      // (spray.js's look, as water.steam; `glow`: of the flames' body colour from below), leaning down the wind `way`
+      // [x, z] (world).
+      fx: {
+        falls: { speed: [0.8, 1.25], edge: 0.45, crust: 0.55, pulse: [0.12, 9], foot: 5 },
+        flames: { tongue: 0.75, tongues: 6, spread: 0.6, height: [0.7, 0.95], minHeight: 0.45, width: 0.7, flicker: [0.14, 9.0], sway: 0.08, rate: [0.85, 1.2], hot: 0xfff1c4, body: 0xff8a1e, tip: 0xc8260a, bright: 1.6, reach: 300 },
+        embers: { count: 28, life: 3.2, rise: 7, drift: 1.4, size: 0.12 },
+        smoke: { color: 0x2a2624, opacity: 0.32, life: 10, rise: 11, drift: 5, size: 2.4, grow: 2.6, scatter: [1.2, 1.0], full: 6, perFoot: [1, 9, 9], max: 9, reach: 320, refresh: 24, fade: [0.6, 5, 16], glow: 0.25, way: [0.55, -0.83] },
+      },
+    },
     // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
     // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:
     // the closest view, screen px per chart px; `step`: one press of + or -, one double tap; `margin`: px kept
@@ -1241,6 +1279,9 @@ export const CONFIG = {
       mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [6, 3], max: 32, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
       splash: { color: 0xf2f8f8, opacity: 0.5, life: 1.5, rise: 2.4, drift: 2.2, size: 0.7, grow: 2.2, scatter: [5, 1.5], full: 22, perFoot: [1.35, 32, 16], max: 96, reach: 110, refresh: 12, fade: [0.2, 2.5, 6] },
       steam: { color: 0x5a524e, opacity: 0.3, life: 8, rise: 9, drift: 3, size: 2.6, grow: 2.0, scatter: [5, 2.5], full: 12, perFoot: [5, 4], max: 48, reach: 320, refresh: 20, fade: [1.2, 6, 18], glow: 0.12, vent: [18, 45, 8] },
+      // molten clots thrown up where a lava fall strikes the lake (spray.js, the waterfalls' splash made thick and slow:
+      // fewer, heavier, lower arcs); dark crust lit from inside by the lava's glow (x `glow`), brightest low down
+      lavaSplash: { color: 0x3a0e04, opacity: 0.95, life: 2.2, rise: 1.4, drift: 1.1, size: 0.55, grow: 1.3, scatter: [3.5, 1.0], full: 16, perFoot: [3, 18, 8], max: 64, reach: 160, refresh: 12, fade: [0.15, 2.5, 8], glow: 0.9 },
       shore: [0.9, 0.04, 0.42],
       coast: {
         field: { blur: [1, 3], tolerance: 0.5, pull: [2, 1, 2], depthBlur: [1, 2], depthMax: 24 },
