@@ -796,6 +796,28 @@ export const CONFIG = {
     journey: { downTime: 2.2, lostGrace: 0.5, lavaBurn: 0.15, saveEvery: 5, settle: 1.2, again: 60 },
     safeClear: 1.6,                   // m: a place counts as safe (to be put back on) only with no lava or deep water this near
     landmarkReach: 160,               // m: within this of a named place the viewer is "at" it
+    // FAST TRAVEL (src/js/world/fastTravel.js, main.js fastTravel; design/mata-nui/FAST_TRAVEL.md): from the map's card
+    // of a destination he has been at (unlocked the first time the island names it as where he is: `landmarkReach`).
+    // Not in a fight, with a living enemy within `enemyNear` m, within `calmAfter` s of being hurt, off his feet, in lava
+    // or water. The screen goes black over `fade` s, the destination is built behind it (map.prepare: the ground's
+    // tiles, the props, the cover, the villages' levels - the ground he stands on is the whole island's, always there)
+    // and stays black at least `hold` s, then clears over `fade` s. A destination unlocked is told `newsAfter` s after
+    // it is (after the place's own banner, which comes `journey.settle` s after he arrives and stays 1.6 s).
+    // `places`: the destinations, in the map card's order - each a landmark (its name, region and mark); `arrive`
+    // [x, z (, y: under which height, where two levels share the spot)] and `facing` (rad, 0 = +z) where he is put, the
+    // nearest ground a fighter stands on there (absent: the landmark's own standing place). A village overhauled
+    // later, or any landmark, is one more line.
+    travel: {
+      enemyNear: 45, calmAfter: 4, fade: 0.35, hold: 0.3, newsAfter: 3,
+      places: [
+        // on its bridge, 8 m short of the gate, facing it (the bridgehead, 156 m out, is nearer Ta-Wahi beach's mark
+        // than the village's: the island would say he is on the beach)
+        { id: 'ta_koro', arrive: [858.5, 14.8], facing: -0.252 },
+        { id: 'ga_koro' }, { id: 'po_koro' }, { id: 'ko_koro' }, { id: 'le_koro' },
+        { id: 'onu_koro', arrive: [-591, -843, 8] },                  // the cavern's floor, not the ground over it
+        { id: 'kini_nui' },
+      ],
+    },
     // the ground as drawn: a quadtree of 32 x 32-cell tiles, 4 levels (cells of 24, 12, 6 and 3 m); a tile gives way
     // to its four children within split[level] m of the viewer; at most budgetMs of tile building per frame; tiles
     // wholly below seaFloor m are never built; the textures are read in repeats of tileMeters m, each material's at
@@ -1194,6 +1216,13 @@ export const CONFIG = {
       dev: {
         colours: { pass: '#56f07a', fail: '#ff4a3a', unchecked: '#ffc640', vault: '#ff9a2e', ladder: '#4fe0ff', title: '#9dffb4' },
         size: 6, labelsFrom: 2.2, rank: 2, pick: 18,
+      },
+      // fast travel on the map (worldMap.js; the rules: matanui.travel): the ring round a destination he has been at
+      // (`colour`), the padlock beside one he has not (`lock`; its sign drawn at `lockedAlpha`), and the card's words
+      travel: {
+        colour: '#ffd98a', lock: '#c9cfd6', lockedAlpha: 0.5,
+        lockedText: 'LOCKED · VISIT TO UNLOCK FAST TRAVEL', hereText: 'YOU ARE HERE',
+        title: 'FAST TRAVEL', ask: 'TRAVEL TO', confirm: 'CONFIRM',
       },
     },
     // the sea, the fresh water and the lava (src/js/world/water.js): colours in the shallows and in the deep, the

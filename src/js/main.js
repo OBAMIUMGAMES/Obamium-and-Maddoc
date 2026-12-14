@@ -75,6 +75,7 @@ import { supportsAstc } from './world/gpuTextures.js';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
+import { TravelBook, travelDestinations, travelBlock } from './world/fastTravel.js';
 import { parseTraversal } from './traversal/clips.js';
 import { Traverser } from './traversal/traverser.js';
 import { buildRoutes } from './traversal/routes.js';
@@ -421,6 +422,7 @@ const world = {
     pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
   },
   onPlayerHurt() {
+    G.sinceHurt = 0;   // (fast travel waits until he has not been hurt for a moment: fastTravel.js travelBlock)
     $('#hurt').classList.remove('go'); void $('#hurt').offsetWidth; $('#hurt').classList.add('go');
     if (navigator.vibrate) navigator.vibrate(30);
   },
@@ -968,6 +970,7 @@ function newGame(id = G.charId, mapId, at = null) {
   G.openWorld = !!G.map.openWorld;
   G.noWaves = G.openWorld;
   G.respawnT = 0; G.lostT = 0; G.saveT = cfg.matanui.journey.saveEvery;
+  G.sinceHurt = Infinity; G.travelNewsT = 0; G.travelNews = '';
   document.body.classList.toggle('open-world', G.openWorld);
   // the island's traversal and its two HUDs: exploring until a fight starts (traversal/modeSwitch.js)
   if (G.openWorld) attachTraversal(p);
@@ -1547,7 +1550,7 @@ function chartImage() {
 }
 /** Open the map on the player: at once with its names, the chart under them as soon as it is decoded. */
 async function openMap() {
-  if (!G.openWorld || G.mode !== 'playing' || ultimates.running || !G.map.world.meta.chart) return;
+  if (!G.openWorld || G.mode !== 'playing' || G.travelling || ultimates.running || !G.map.world.meta.chart) return;   // (not until a fast travel's black has cleared)
   saveJourney();
   G.mode = 'paused';
   setScreen('world-map');
@@ -1556,6 +1559,12 @@ async function openMap() {
     meta: G.map.world.meta, chart: null, onClose: closeMap,
     player: () => ({ x: p.pos.x, z: p.pos.z, facing: p.facing, name: c ? c.name : '', under: !!G.map.ground.caveAt(p.pos.x, p.pos.z, p.pos.y) }),
     dev: travDebug.on ? mapDevLayer() : null,
+    // fast travel from a destination's card: its state, whether he is at it, what keeps him from going now (read as
+    // the map opens: the game holds still while it is open), and CONFIRM
+    travel: travelBook && travelBook.list.length ? {
+      state: (id) => travelBook.state(id), any: true, blocked: travelBlockNow(), go: (id) => { fastTravel(id); },
+      here: (id) => { const pl = G.map.place; return !!(pl && pl.landmark && pl.landmark.id === id); },
+    } : null,
   };
   worldMap.open(o);
   const img = await chartImage();
@@ -1587,6 +1596,96 @@ function closeMap() {
   worldMap.close();
   G.mode = 'playing';
   setScreen(null);
+}
+
+// ---------- FAST TRAVEL (src/js/world/fastTravel.js, design/mata-nui/FAST_TRAVEL.md) ----------
+let travelBook = null;   // the island's destinations and which he has unlocked (made when the island is loaded)
+/** What keeps him from travelling now (fastTravel.js travelBlock), as the game is: null when nothing does. */
+function travelBlockNow() {
+  const p = G.player, map = G.map;
+  if (!p || !map || !map.openWorld) return { code: 'down', text: 'NOT NOW' };
+  let near = Infinity;
+  for (const e of G.enemies) if (e.alive && !e.removed) near = Math.min(near, Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z));
+  const T = p.trav, fluid = map.fluidKind(p.pos), swimming = !!T && (T.mode === 'swim' || T.mode === 'dive');
+  return travelBlock({
+    alive: p.alive, cinematic: ultimates.running || world.cinematic(),
+    engaged: modeSwitch.engaged || !!(encounter && encounter.active), enemyNear: near, sinceHurt: G.sinceHurt,
+    grounded: T ? T.handBack() : p.onGround,
+    fluid: fluid === 'lava' || swimming ? fluid : null,   // (wading a stream is standing; in lava, or swimming, is not)
+  }, cfg.matanui.travel);
+}
+/**
+ * Put the fighter on the open island: at a landmark (its id), or { x, z, y?, facing?, exact? } - the nearest ground a
+ * fighter walks on there (map.standNear; under `y` where two levels share the spot), or with `exact` that very spot
+ * however steep its ground (map.standAt; the nearest if it is in a solid). What is seen from there is built
+ * (map.prepare) and the camera is put behind him. False when there is no such ground.
+ */
+function putOnIsland(to) {
+  const map = G.map, p = G.player;
+  if (!map || !map.openWorld || !p) return false;
+  const s = typeof to === 'string' ? landmarkPlace(map, to) : (to.exact && map.standAt(to.x, to.z, to.y)) || map.standNear(to.x, to.z, to.y);
+  if (!s) return false;
+  p.pos.set(s.x, s.y, s.z); p.vel.set(0, 0, 0); p.groundY = s.y; p.onGround = true;
+  if (to && to.facing !== undefined && to.facing !== null) p.facing = to.facing;
+  p.sync();
+  map.prepare(s.x, s.z, s.y);
+  G.camArm = -1; G.camLift = 0;
+  G.camYaw = G.camYawTarget = p.facing + Math.PI;
+  G.gameCam.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance, p.pos.y + cfg.camera.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance);
+  return true;
+}
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+/**
+ * FAST TRAVEL to destination `id` (the map's CONFIRM on a destination he has unlocked). The map closes and the screen
+ * goes black over `fade` s; behind it he is put on the nearest ground a fighter stands on at the destination's
+ * arrival place, facing its way (else toward the place), and what is seen from there is built before he is shown:
+ * the ground's tiles, props, cover and the villages' levels (map.prepare, all at once), every shader they need and
+ * one real frame, as entering the island does - the ground he stands on is the whole island's, always there. Black at
+ * least `hold` s, then it clears over `fade` s. Only where he is changes: health, fighter, meters, cooldowns and what
+ * he carries are his as they were; the journey is kept at the new place.
+ * @returns {Promise<boolean>} whether he travelled
+ */
+async function fastTravel(id) {
+  const T = cfg.matanui.travel, d = travelBook && travelBook.isOpen(id) ? travelBook.get(id) : null;
+  if (!d || !G.openWorld || G.travelling || !G.player) return false;
+  const why = travelBlockNow();
+  if (why) { closeMap(); banner(why.text, 'info'); return false; }
+  G.travelling = true;
+  closeMap();
+  const veil = $('#travel-veil');
+  $('#tv-name').textContent = d.name.toUpperCase();
+  veil.style.transitionDuration = `${T.fade}s`;
+  veil.classList.add('on');
+  G.mode = 'loading';                                 // (nothing moves, nothing is drawn behind the black)
+  await wait(T.fade);
+  const t0 = performance.now(), p = G.player, a = d.arrive;
+  const facing = a.facing !== null ? a.facing : Math.hypot(d.at[0] - a.x, d.at[1] - a.z) > 1 ? Math.atan2(d.at[0] - a.x, d.at[1] - a.z) : p.facing;
+  const ok = putOnIsland({ x: a.x, z: a.z, y: a.y, facing });
+  if (ok) {
+    if (p.trav) p.trav.afterRecover();
+    lockOn.release();
+    G.lostT = 0;
+    G.mode = 'playing';
+    renderer.compile(scene, camera);
+    warmShadowPass();
+    stepGame(0, idleInput);
+    renderFrame();
+    G.mode = 'loading';
+    G.travelMs = Math.round(performance.now() - t0);
+  }
+  await wait(Math.max(0, T.hold - (performance.now() - t0) / 1000));
+  G.mode = 'playing';
+  clock.getDelta();                                   // (the black is no time in the game)
+  veil.classList.remove('on');
+  if (ok) {
+    const pl = G.map.whereIs(p.pos.x, p.pos.z);
+    placeWatch.reset(pl);
+    banner(placeTitle(pl), 'place');
+    saveJourney();
+  } else banner('NO WAY THERE NOW', 'info');
+  await wait(T.fade);
+  G.travelling = false;
+  return ok;
 }
 tap('#btn-map', openMap);
 document.addEventListener('touchstart', () => audio.unlock(), { passive: true });
@@ -1643,6 +1742,9 @@ function loadMataNui(step = () => {}) {
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
     worldChart = d.chart || null;
+    // FAST TRAVEL's destinations (the configuration's lines joined to the island's landmarks) and the ones he has
+    // been to, kept between sessions (fastTravel.js; design/mata-nui/FAST_TRAVEL.md)
+    travelBook = new TravelBook({ world: 'matanui', destinations: travelDestinations(cfg.matanui.travel.places, m.world.meta.landmarks), store: journeyStore() });
     maps.matanui = m;
     scene.add(m.group);
     G.worldLoadMs = Math.round(performance.now() - t0);
@@ -1888,6 +1990,12 @@ function stepWorld(dt, p) {
   put('wRegion', pl.id || 'sea', () => { $('#world-region').textContent = (pl.name || '').toUpperCase(); });
   put('wPlace', pl.landmark ? pl.landmark.id : '', () => { $('#world-place').textContent = pl.landmark ? pl.landmark.name.toUpperCase() : ''; });
   if (map.day) { const c = map.day.clock(); put('wClock', c, () => { $('#world-clock').textContent = c; }); }
+  // fast travel: a destination is unlocked the first time he is at it, and kept (fastTravel.js TravelBook); he is
+  // told `newsAfter` s later, after the place's own banner
+  G.sinceHurt += dt;
+  const opened = travelBook && pl.landmark ? travelBook.visit(pl.landmark.id) : null;
+  if (opened) { G.travelNews = `${cfg.matanui.map.travel.title} UNLOCKED · ${opened.name.toUpperCase()}`; G.travelNewsT = cfg.matanui.travel.newsAfter; }
+  if (G.travelNewsT > 0 && (G.travelNewsT -= dt) <= 0 && !world.cinematic()) banner(G.travelNews, 'travel');
   if ((G.saveT -= dt) <= 0) { G.saveT = J.saveEvery; saveJourney(); }
 }
 
@@ -2501,20 +2609,10 @@ window.__game = {
    * walks on there (map.standNear), or with `exact` that very spot however steep its ground (map.standAt; the nearest
    * if it is in a solid).
    */
-  travel(to) {
-    const map = G.map, p = G.player;
-    if (!map || !map.openWorld || !p) return false;
-    const s = typeof to === 'string' ? landmarkPlace(map, to) : (to.exact && map.standAt(to.x, to.z, to.y)) || map.standNear(to.x, to.z, to.y);
-    if (!s) return false;
-    p.pos.set(s.x, s.y, s.z); p.vel.set(0, 0, 0); p.groundY = s.y; p.onGround = true;
-    if (to && to.facing !== undefined) p.facing = to.facing;
-    p.sync();
-    map.prepare(s.x, s.z, s.y);
-    G.camArm = -1; G.camLift = 0;
-    G.camYaw = G.camYawTarget = p.facing + Math.PI;
-    G.gameCam.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance, p.pos.y + cfg.camera.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance);
-    return true;
-  },
+  travel(to) { return putOnIsland(to); },
+  /** FAST TRAVEL (tests): the book of destinations, what keeps him from travelling now, the travel itself. */
+  get travelBook() { return travelBook; },
+  travelBlockNow, fastTravel,
   /**
    * SCALE STUDIES (captures: tools/matanui/scale.cjs). Figures and shapes that stand on the current map without
    * taking part in the game: another fighter beside the player, the small robot as a villager-sized figure,

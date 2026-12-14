@@ -369,6 +369,12 @@ body.has-charge #btn-punch.charged::after { animation: heavy-tag .55s ease-out b
 #hurt.go { animation: flash .35s ease-out; }
 /* a cut (skipping an intro): from black */
 #cut { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 7; }
+/* fast travel (main.js fastTravel): black over the whole game while the destination is built, its name in the middle */
+#travel-veil { position: fixed; inset: 0; z-index: 29; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: #000; opacity: 0; pointer-events: none; transition-property: opacity; transition-timing-function: ease-in-out; }
+#travel-veil.on { opacity: 1; pointer-events: auto; }
+#travel-veil small { font-family: var(--display); font-weight: 600; font-size: 10px; letter-spacing: 5px; color: #ffd98a; }
+#travel-veil b { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(20px, 4.4vw, 40px); letter-spacing: 7px; color: #fff6e0; }
 #cut.go { animation: flash .45s ease-out; }
 /* ======================= BOSS ENCOUNTER ======================= */
 /* cinematic: letterbox bars slide in, the combat HUD and controls step aside */
@@ -893,12 +899,25 @@ body.open-world #btn-map { display: flex; width: 40px; height: 40px; padding: 0;
 /* the developer's layer: GO THERE, over the card of the mark picked */
 #wm-go { position: absolute; left: 50%; bottom: calc(76px + var(--safe-b)); transform: translateX(-50%); width: auto; padding: 0 22px; clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%);
   font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: 3px; color: #9dffb4; }
+/* fast travel (worldMap.js travelCard): FAST TRAVEL, then CONFIRM and CANCEL, over the card of the destination picked
+   (higher than GO THERE: the card grows a line while it asks) */
+#wm-travel { position: absolute; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 10px; }
+#wm-travel[hidden], #wm-travel-no[hidden] { display: none; }
+#wm-travel .wm-btn { width: auto; padding: 0 22px; clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%);
+  font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: 3px; color: var(--acc); white-space: nowrap; }
+#wm-travel #wm-travel-no { color: #c9d3dc; }
+#wm-info em { display: block; margin-top: 3px; font-family: var(--display); font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: 2.5px; }
+#wm-info em.locked { color: #c9cfd6; }
+#wm-info em.blocked { color: #ff9a7a; }
+#wm-info em.ask { color: var(--acc); font-size: 12px; }
 #wm-info small { display: block; font-family: var(--display); font-weight: 600; font-size: 9px; letter-spacing: 4px; }
 #wm-info b { display: block; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 17px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 0 #000; }
 #wm-info span { font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 2px; color: var(--acc); }
 #wm-note { position: absolute; left: 50%; top: calc(58px + var(--safe-t)); transform: translateX(-50%); max-width: 76vw; padding: 5px 18px; font-family: var(--text); font-weight: 600; font-size: 13px; letter-spacing: 1px; color: #f1e6c4; pointer-events: none;
   background: rgba(5, 10, 14, .8); border-left: 3px solid var(--acc); }
 /* arriving somewhere: its name, quieter than a fight's banners */
+/* a fast-travel destination unlocked: smaller than the place's own name, under it */
+#banner.travel { top: 30%; color: #ffd98a; font-size: clamp(14px, 2.8vw, 26px); letter-spacing: 5px; -webkit-text-stroke-width: 0; text-shadow: 0 2px 0 rgba(0, 0, 0, .85), 0 0 18px rgba(0, 0, 0, .7); --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
 #banner.place { top: 17%; color: #fff6e0; font-size: clamp(22px, 5vw, 46px); letter-spacing: 9px; -webkit-text-stroke-width: 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .85), 0 0 22px rgba(0, 0, 0, .7); --acc: #ffd98a; --acc-rgb: 255, 217, 138; }
 
 /* MATA NUI's TWO HUDs (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"). Exploring (body.explore): the stick, JUMP, SPRINT,

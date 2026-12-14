@@ -14,6 +14,11 @@
  * the vaultable obstacles and the ladders, coloured by their validation, with a legend; a tap on one tells what it is
  * and GO THERE teleports the player to it.
  *
+ * FAST TRAVEL (fastTravel.js; main.js gives `travel` when it opens the map): a destination's mark carries a gold ring
+ * once he has been there, and is drawn faded with a padlock until then (a legend says which is which). Its card says
+ * FAST TRAVEL, or why not now (a fight, enemies near, off his feet: the block main.js read as the map opened), or that
+ * it is locked; FAST TRAVEL asks again (TRAVEL TO <NAME>? - CONFIRM / CANCEL) before it hands the destination back.
+ *
  * All positions come through mapView.js (world metres <-> chart pixels <-> screen pixels).
  */
 import {
@@ -31,8 +36,10 @@ export function createWorldMap({ root, cfg }) {
   const $ = (sel) => root.querySelector(sel);
   const canvas = $('#wm-canvas'), ctx = canvas.getContext('2d');
   const info = $('#wm-info'), note = $('#wm-note'), go = $('#wm-go');
+  const trip = $('#wm-travel'), tripGo = $('#wm-travel-go'), tripNo = $('#wm-travel-no');
   const S = { open: false, layer: 'surface', view: { u: 0, v: 0, s: 1 }, vp: { w: 1, h: 1 }, dpr: 1, frame: null, marks: [], drawn: [], labels: [], unnamed: [], layout: null, picked: null, t: 0, raf: 0, onClose: null, player: null, meta: null, chart: null, me: null, caves: [],
-    dev: null, devDrawn: [], devPick: null };
+    dev: null, devDrawn: [], devPick: null, travel: null, confirm: null };
+  const TR = cfg.travel;
   const fonts = () => getComputedStyle(root).getPropertyValue('--display').trim() || 'sans-serif';
 
   const limits = () => ({ min: fitScale(S.vp, S.frame, cfg.margin), max: cfg.maxScale });
@@ -51,7 +58,8 @@ export function createWorldMap({ root, cfg }) {
   const colourOf = (region) => cfg.colours[region] || cfg.colours.none;
   /** A place's sign, by its kind, centred on (x, y). */
   function sign(m, x, y) {
-    const c = colourOf(m.region), k = m.kind;
+    const c = colourOf(m.region), k = m.kind, trav = S.travel ? S.travel.state(m.id) : null;
+    if (trav === 'locked') ctx.globalAlpha = TR.lockedAlpha;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(8, 10, 14, .9)'; ctx.lineWidth = 3;
     const path = () => {
@@ -71,6 +79,30 @@ export function createWorldMap({ root, cfg }) {
     ctx.strokeStyle = k === 'mountain' ? '#5d6670' : hollow ? c : '#ffffff'; ctx.lineWidth = hollow ? 2 : 1.6;
     path(); ctx.stroke();
     if (k === 'koro' && !m.below) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (trav === 'open') travelRing(x, y);
+    else if (trav === 'locked') padlock(x + 8, y - 9);
+  }
+  /** A destination he can travel to: a gold ring about its sign. */
+  function travelRing(x, y) {
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU);
+    ctx.strokeStyle = 'rgba(6, 8, 12, .9)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = TR.colour; ctx.lineWidth = 2; ctx.stroke();
+  }
+  /** A destination not yet visited: a small padlock beside its sign. */
+  function padlock(x, y) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y - 1.5, 2.4, Math.PI, 0);
+    ctx.strokeStyle = 'rgba(6, 8, 12, .95)'; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.strokeStyle = TR.lock; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(6, 8, 12, .95)'; ctx.fillRect(x - 4.4, y - 1.9, 8.8, 7.2);
+    ctx.fillStyle = TR.lock; ctx.fillRect(x - 3.4, y - 0.9, 6.8, 5.2);
+  }
+  /** What the destinations' marks mean, while there are any on the map. */
+  function travelLegend() {
+    const x = 18, y = S.vp.h - 76;
+    travelRing(x, y); text('FAST TRAVEL', x + 18, y, 9.5, TR.colour, 800, 1.5);
+    padlock(x, y + 22); text('NOT YET VISITED', x + 18, y + 22, 9.5, 'rgba(230, 236, 242, .8)', 700, 1.5);
   }
 
   function text(str, x, y, px, fill, weight = 700, spacing = 0, align = 'left') {
@@ -288,6 +320,7 @@ export function createWorldMap({ root, cfg }) {
     ctx.fillStyle = '#e8edf2'; ctx.beginPath(); ctx.moveTo(nx, ny + 14); ctx.lineTo(nx + 5, ny); ctx.lineTo(nx - 5, ny); ctx.closePath(); ctx.fill();
     text('N', nx, ny - 24, 10, '#fff', 800, 0, 'center');
     if (S.dev) devLegend();
+    if (S.travel && S.travel.any) travelLegend();
   }
 
   function loop(now) {
@@ -301,6 +334,7 @@ export function createWorldMap({ root, cfg }) {
   function pick(m) {
     S.picked = m ? m.id : null;
     S.devPick = null; go.hidden = true;
+    S.confirm = null; trip.hidden = true;
     if (!m) { info.hidden = true; return; }
     const p = S.player ? S.player() : null, b = p ? bearing(p.x, p.z, m.at[0], m.at[1]) : null;
     const far = b ? (b.metres >= 1000 ? `${(b.metres / 1000).toFixed(1)} km` : `${Math.round(b.metres / 10) * 10} m`) : '';
@@ -310,7 +344,38 @@ export function createWorldMap({ root, cfg }) {
     const name = document.createElement('b'); name.textContent = m.name;
     const way = document.createElement('span'); way.textContent = b ? `${far} ${b.compass}` : '';
     info.append(region, name, way);
+    travelCard(m);
     info.hidden = false;
+  }
+  /**
+   * A destination's part of its card: FAST TRAVEL when he can go; else why not (locked until visited, he is there,
+   * or the block - a fight, enemies, his footing - as main.js read it when the map opened).
+   */
+  function travelCard(m) {
+    const st = S.travel ? S.travel.state(m.id) : null;
+    if (!st) return;
+    const why = st === 'locked' ? TR.lockedText : S.travel.here(m.id) ? TR.hereText : S.travel.blocked ? `${TR.title} · ${S.travel.blocked.text}` : null;
+    if (why) {
+      const line = document.createElement('em'); line.className = st === 'locked' ? 'locked' : 'blocked'; line.textContent = why;
+      info.append(line);
+      return;
+    }
+    tripGo.textContent = TR.title; tripNo.hidden = true; trip.hidden = false;
+  }
+  /** FAST TRAVEL pressed: asked again on the card; CONFIRM hands the destination to main.js. */
+  function travelPress() {
+    const id = S.picked;
+    if (!id || !S.travel || S.travel.state(id) !== 'open') return;
+    if (S.confirm !== id) {
+      S.confirm = id;
+      const m = S.marks.find((q) => q.id === id);
+      const ask = document.createElement('em'); ask.className = 'ask'; ask.textContent = `${TR.ask} ${(m ? m.name : id).toUpperCase()}?`;
+      info.append(ask);
+      tripGo.textContent = TR.confirm; tripNo.hidden = false;
+      return;
+    }
+    S.confirm = null;
+    S.travel.go(id);
   }
 
   /** A tap on a mark of the developer's layer: what it is, how high, its check, how far; GO THERE when it can be gone to. */
@@ -407,6 +472,8 @@ export function createWorldMap({ root, cfg }) {
   press($('#wm-me'), centre);
   press($('#wm-close'), () => { if (S.onClose) S.onClose(); });
   press(go, () => { const d = S.dev && S.dev.marks.find((m) => m.id === S.devPick); if (d && S.dev.go) S.dev.go(d); });
+  press(tripGo, travelPress);
+  press(tripNo, () => { const m = S.marks.find((q) => q.id === S.picked); pick(m || null); });
   for (const b of root.querySelectorAll('#wm-layers button')) press(b, () => setLayer(b.dataset.layer));
   window.addEventListener('resize', () => { if (S.open) resize(); });
 
@@ -420,10 +487,13 @@ export function createWorldMap({ root, cfg }) {
      * @param {() => {x:number, z:number, facing:number, name:string, under:boolean}} o.player where the player is, asked at every frame
      * @param {() => void} o.onClose what the close button does
      * @param {{marks:object[], go?:(mark:object)=>boolean}|null} [o.dev] the developer's layer (setDev)
+     * @param {{state:(id:string)=>('open'|'locked'|null), here:(id:string)=>boolean, blocked:{code:string, text:string}|null, any:boolean, go:(id:string)=>void}|null} [o.travel]
+     *   fast travel: a destination's state, whether he is at it, what keeps him from travelling now (null: nothing),
+     *   whether the island has destinations, and what CONFIRM does
      */
     open(o) {
       S.meta = o.meta; S.chart = o.chart; S.player = o.player; S.onClose = o.onClose;
-      S.dev = null;
+      S.dev = null; S.travel = o.travel || null; S.confirm = null;
       if (o.dev) this.setDev(o.dev);
       S.caves = caveShapes(o.meta.structures);
       const c = o.meta.chart;
@@ -444,7 +514,9 @@ export function createWorldMap({ root, cfg }) {
     setDev(dev) { S.dev = dev ? { marks: dev.marks, go: dev.go || null, counts: devCounts(dev.marks) } : null; S.devDrawn = []; pick(null); },
     /** The chart image, once it is decoded (the map may open before it is). */
     setChart(image) { S.chart = image; },
-    close() { S.open = false; cancelAnimationFrame(S.raf); fingers.clear(); grab = null; pick(null); },
+    close() { S.open = false; cancelAnimationFrame(S.raf); fingers.clear(); grab = null; pick(null); S.travel = null; },
+    /** Press FAST TRAVEL (then CONFIRM) on the card of the place picked (checks; a finger does the same). */
+    pressTravel: travelPress,
     setLayer, centre, tapAt,
     /** Show the whole island. */
     fit() { setView({ u: S.frame.w / 2, v: S.frame.h / 2, s: 0 }); },
@@ -457,7 +529,9 @@ export function createWorldMap({ root, cfg }) {
     /** What is on the screen (for checks): the layer, the view, the places drawn and named, the player's mark. */
     state() {
       return { open: S.open, layer: S.layer, view: { ...S.view }, zoom: S.frame ? zoom() : 0, viewport: { ...S.vp }, drawn: S.drawn.map((m) => m.id), named: S.labels.slice(), unnamed: S.unnamed.slice(), picked: S.picked, me: S.me ? { ...S.me } : null,
-        dev: S.dev ? { counts: { ...S.dev.counts }, drawn: S.devDrawn.map((d) => ({ id: d.id, kind: d.kind, sx: d.sx, sy: d.sy })), picked: S.devPick, go: !go.hidden } : null };
+        dev: S.dev ? { counts: { ...S.dev.counts }, drawn: S.devDrawn.map((d) => ({ id: d.id, kind: d.kind, sx: d.sx, sy: d.sy })), picked: S.devPick, go: !go.hidden } : null,
+        travel: S.travel ? { button: trip.hidden ? null : tripGo.textContent, confirm: S.confirm, card: info.hidden ? '' : info.textContent,
+          marks: S.drawn.filter((m) => S.travel.state(m.id)).map((m) => ({ id: m.id, state: S.travel.state(m.id), sx: m.sx, sy: m.sy })) } : null };
     },
   };
 }
