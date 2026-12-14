@@ -704,3 +704,74 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
   - `falls` is therefore only the villages' `fx.falls`.
   - The falls' spray sprites (water.js:924) are in `particles`.
 - The effect systems' roots (`fx`, `fire`, `elements`; main.js:150–152) are not resolved here. Pass their scene roots in `world.effects`.
+
+## 11. Implementation log, part B1 (host, console, hooks)
+
+2026-12-14, engine-programmer. New: `src/js/perf/diagHost.js`. Changed: `src/js/main.js` (hooks only), `src/js/config.js` (`CONFIG.perf.diag`), `tools/build-web.mjs` (`__DIAG__`, `BUILD_TAG`). Part A's files are unchanged. `src/js/diagPanel.js` (B2) can sit on `diagHost.console`, `diagHost.D.onChange`, `diagHost.lines(r)` and `diagHost.refused`.
+
+### 11.1 What is where
+- **build-web.mjs**: the main bundle's define gets `__DIAG__` (`'true'` only with `DIAG=1`) and `__BUILD__` = version + `+${BUILD_TAG}` when set. The world-data builds are untouched.
+- **config.js**: `const DIAG = typeof __DIAG__ !== 'undefined' && __DIAG__` is the module's first statement. `perf.diag: DIAG ? {...} : null` sits after `bench` and before `sim`. It holds §3.7's keys without `scissor`, plus `twinRebuildEvery`, `longTasks.heap`, `burst {frames, settle, max}` and `labs {cost, kinds, passes, burst}`. Every value carries a comment.
+- **main.js**: every hook is `if (__DIAG__ ...)`.
+  - :102: `antialias: !(__DIAG__ && !msaaWanted(journeyStore(), msaaKey))`.
+  - Counters from boot (`resize`, `realloc`, `applyLevels`).
+  - Seam B in the `sm.render` wrapper, guarded by `diagSeam && a[1] === scene`.
+  - The effect systems' scene objects, lights left out.
+  - The overlay's `lines` spread.
+  - `G.worldTexturesError`.
+  - The `bib:hud`, `bib:update` and `bib:frame` spans, and the per-frame `frameHook` (stalls, heap, BURST LAB).
+  - Seam A, `renderMain` and the `finally` in `renderFrame`.
+  - `benchHost.ab`'s default.
+  - `benchOver`: `endBench` stores under `benchOver.storeKey || labCfg.storeKey`, titles the screen `DIAG LAB`, adds the context header line, and calls `labEnded`.
+  - `__game.diag`, `window.__diag`.
+- **diagHost.js**: seams A and B; the kinds, probes, shadows, hour, GO, pace, freeze and auto-freeze freezer; MSAA; counters; long tasks; marks; texture census; `burst(n)`; the DIAG LABs; overlay lines; report; the console.
+  - `state()` has exactly the promised shape.
+  - Startup assert `listsOk`: `renderLists.get`, `properties.has/get`, `info.programs`. Without it, flat, noise, shadowonly and shadows off refuse, and the overlay shows why.
+
+### 11.2 Deviations and decisions
+1. **main.js uses `__DIAG__` bare, not `const DIAG`.** esbuild 0.24 inlines a top-level `const` only while it is in the module's leading run of declarations. An import, or any earlier non-declaration statement, ends that run. Measured: with `const DIAG` after main.js's imports, the DIAG=0 bundle kept all the diag code as `var En=!1` (+40 KB). Only build-web.mjs bundles main.js, and it always defines `__DIAG__`. config.js, which Node imports, keeps the guarded const as its first statement, which folds to `diag:null`.
+2. **shadows 'off' = `castShadow = false`** on the lights that cast (the coordinator's correction; `shadowMap.enabled` is left alone). The restore is exact:
+   - (a) Every material drawn while off is noted at seam B, with its program keys as they were before that frame's draw, plus the start set of programs. On restore, each entry not in both is deleted and released as `WebGLPrograms.releaseProgram` does. A material whose current program was released gets `__version = -1`, so its next draw takes a program again.
+   - (b) Then one render with the pass skipped and `RASTERIZER_DISCARD` on, which draws nothing. three sets up a frame's lights after its shadow pass. Without this render, the first pass after the restore drew the depth materials under the no-shadow light state and compiled 2 depth programs that 0.31.1 never makes. Measured at TK COURT: programs 91 → 98 → 93 without it, 91 → 98 → 91 with it. No game object or material hooks `onBeforeRender`/`onAfterRender` (grep), so this render moves nothing.
+3. **The freezer refuses** when `pm.ladder.frozen` is already set by anything: the benchmark, the owner, or a harness (identity.cjs's floor size freezes it directly). Otherwise the release would have unfrozen a ladder it never froze.
+4. **GO** holds the hour and sets the owner's freeze at the current rung. `freeze(null)` or `reset()` releases it. It does not use the automatic hold.
+5. **The BURST LAB runs on the lab machinery.** `burst()` runs at the first frame of each view's measure step (abMeasure 1 s). The lab's interval figures for that view include the burst; the report's burst table is the result.
+6. **Kinds:**
+   - A root that is or holds a light is left out and counted in the report. Hiding it would change three's light hash and recompile every lit program.
+   - 'both' uses the lab's pattern. Its record cooperates with `labHidden`, so the order in which the lab and diag release an object does not matter.
+   - 'main' and 'shadow' put the island's value back after every frame.
+   - Seam B acts once a frame.
+7. **Scissor:** each side is passed as `(px + 0.25) / pixelRatio`. three rounds at `setScissor` and floors at `setRenderTarget(null)`, and both land on part A's integer box. Checked once against `SCISSOR_BOX`: exact at 1027x642. Restored through `setScissor`, `setScissorTest` and `setRenderTarget(current)`.
+8. **Part A's dead data in the DIAG=0 bundle.** esbuild keeps a module's impure top-level statements (`Object.freeze`, `new Set`, `Symbol`, `WeakMap`, the format tables) even when nothing calls the module. Part A's initialisers therefore stay in the DIAG=0 `game.js`: about 2.2 KB, no behaviour, none of B1's markers. As a result, DIAG=0 `game.js` is not byte-identical to a HEAD build (13,112,476 vs 13,110,310 B). diagHost.js's own top level is literal-only for this reason; a template literal `${HUD_CLASS}` also counted as impure.
+9. **Markers:** `'bib:frame'` is a literal in neither build (traceMarks joins `'bib:'` and the span id at run time), so `'bib:'` is used.
+10. **Not in the overlay:** the tile-build counter (terrainTiles.js is out of scope).
+
+### 11.3 three r170 internals relied on (all behind `listsOk`)
+- `renderLists.get(scene, 0)`: opaque, transmissive and transparent lists.
+- `properties.get(m)`: `.programs` (key → program), `.currentProgram`, `.__version`.
+- `info.programs` is `programCache.programs`; a program's `usedTimes` and `destroy()`.
+- The order inside `render()`: projectObject, then `shadowMap.render(lights, scene, camera)`, then `setupLights`, then the passes.
+- `state.enable/disable` is a cached capability switch.
+- `setScissor` rounds; `setRenderTarget` floors.
+
+### 11.4 Proofs
+- **`npm test`**: 1,260 pass, 0 fail.
+- **Builds:**
+  - `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag-b1`: `0.31.1+diag.1`, 13,150,0xx B.
+  - `OUT=build/diag/www/diag0-b1` (DIAG=0): its world/*.js (matanui.js, matanui-tex.js, matanui-gpu.js) are byte-identical to 0.31.1's (build/diag/www/ref).
+- **Markers.** Absent from the DIAG=0 `game.js`, present in DIAG=1: `bib.diag.msaa`, `bib.diaglab`, `__diag`, `DIAG LAB`, `DIAG report`, `twinRebuildEvery`, `worldTexturesError`, `labHeader`, `labEnded`, `seamA`, `postShadow`, `renderMain`, `probeMain`, `RASTERIZER_DISCARD`, `bib:`, `context: MSAA`, `program uses released`, `left as is`, `diag-hud-off`.
+- **Probes headless at TK COURT** (1027x642; evidence `production/qa/evidence/perf-recovery-stage0/probes/tk-court-*.png`, 25 files).
+  - Each item was switched on, drawn twice, and switched off. Every item came back to the base hash, calls and program count (base: 159 calls, 24 shadow, 91 programs).
+  - On:
+    - flat and noise: 111 programs, 28 originals twinned, none left as is, no rebuilds.
+    - clear: 0/0. tri: 1 call, 1 triangle. shadowonly: 0 main, 24 shadow.
+    - q0–q3: the four quadrants; the scissor is exact.
+    - village: 135 calls, 3 shadow.
+    - props: 102 calls. terrain: 118 calls.
+    - particles: 121 roots / 132 drawables.
+    - shadows pass: 0 shadow calls.
+    - shadows off: 4 lights, 98 programs while on, back to 91.
+  - Also checked: `burst(10)`, `textures()`, `counters()` and `report()`; `reset()` gives back the base frame; `lab('nope')` returns false.
+- **Identity (tools/matanui/identity.cjs): PENDING at the time of writing.** Logs: scratch `id-diag0.log` and `id-diag1.log`.
+  - `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b1 --label diag0 --markers <markers.txt> --markers-live build/diag/www/diag-b1 --out <scratch>/id-diag0`
+  - `node tools/matanui/identity.cjs --cand build/diag/www/diag-b1 --label diag1 --restore --out <scratch>/id-diag1`

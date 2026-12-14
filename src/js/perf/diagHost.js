@@ -34,13 +34,14 @@ import { describeTexture, tally, formatTally, framebufferBytes, renderTargetByte
 import { makeTwin, syncTwin, twinInfo, probeUniforms } from './diagFlat.js';
 import { supportsAstc } from '../world/gpuTextures.js';
 
+// (Only literals and functions at the top level: esbuild keeps a module's impure top-level statements, a `new Set(...)`
+// for one, even in a build that never calls into it. The Sets are made in createDiagHost.)
 const MB = 1048576;
-const KIND_SET = new Set(KINDS);
 const HUD_STATES = ['off', 'both'];
 const HUD_CLASS = 'diag-hud-off';
 // (the HUD hidden, the pause button kept: it sits at #hud > #score-panel > #btn-pause, src/index.html)
-const HUD_CSS = `body.${HUD_CLASS} #hud > :not(#score-panel), body.${HUD_CLASS} #score-panel > :not(#btn-pause) { display: none !important; }`;
-const NEEDS_LISTS = new Set(['flat', 'noise', 'shadowonly']);
+// (a plain literal: a template with ${HUD_CLASS} in it counts as impure for esbuild, and would stay in every build)
+const HUD_CSS = 'body.diag-hud-off #hud > :not(#score-panel), body.diag-hud-off #score-panel > :not(#btn-pause) { display: none !important; }';
 const GL_SHORT = { createFramebuffer: 'fb', createRenderbuffer: 'rb', renderbufferStorage: 'rbs', renderbufferStorageMultisample: 'rbms', createTexture: 'gltex', createBuffer: 'buf', linkProgram: 'link' };
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -76,6 +77,8 @@ export function createDiagHost(ctx) {
   const now = () => win.performance.now();
   const store = ctx.store || null;
   const counts = ctx.counts;
+  const KIND_SET = new Set(KINDS);
+  const NEEDS_LISTS = new Set(['flat', 'noise', 'shadowonly']);   // (the probes that work on three's render list)
 
   // the startup assert: the r170 internals the list probes and the exact shadows-off restore stand on
   const listsOk = !!(renderer.renderLists && typeof renderer.renderLists.get === 'function'
@@ -274,8 +277,19 @@ export function createDiagHost(ctx) {
       prog.destroy();
     }
   }
+  // three sets a frame's lights up after its shadow pass (WebGLRenderer.render, r170), so the first pass after the restore
+  // would draw the depth materials under the no-shadow light state and compile variants 0.31.1 never makes. One render
+  // with the pass skipped and the rasterizer discarding (nothing drawn) sets the lights up first. No game object or
+  // material hooks onBeforeRender/onAfterRender (checked), so it moves nothing.
+  function lightsNow() {
+    const sm = renderer.shadowMap, au = sm.autoUpdate, nu = sm.needsUpdate;
+    sm.autoUpdate = false; sm.needsUpdate = false;
+    renderer.state.enable(gl.RASTERIZER_DISCARD);
+    try { renderer.render(scene, ctx.camera); } finally { renderer.state.disable(gl.RASTERIZER_DISCARD); sm.autoUpdate = au; sm.needsUpdate = nu; }
+  }
   function offRestore() {
     for (const l of offLights) l.castShadow = true;
+    const relight = offLights.length > 0;
     offLights.length = 0;
     if (offSeen) {
       for (const [m, keys] of offSeen) {
@@ -292,6 +306,7 @@ export function createDiagHost(ctx) {
       }
     }
     offSeen = null; offStart = null;
+    if (relight) lightsNow();
   }
 
   // ---------- the hour ----------

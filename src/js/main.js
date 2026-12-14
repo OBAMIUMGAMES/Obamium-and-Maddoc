@@ -2716,7 +2716,7 @@ function renderFrame() {
 }
 if (__DIAG__) {
   diagHost = createDiagHost({
-    renderer, scene, cfg, G, pm, device, benchHost, applyLevels, labHidden, counts: diagCounts, effects: diagEffects,
+    renderer, scene, camera, cfg, G, pm, device, benchHost, applyLevels, labHidden, counts: diagCounts, effects: diagEffects,
     resetCounts: () => { renderer.info.reset(); shadowInfo.calls = 0; shadowInfo.triangles = 0; },   // (the render wrapper's own reset)
     world: () => ({ map: G.map, player: G.player, enemies: G.enemies, fighters: G.mode === 'vs' && vsMode.match ? vsMode.match.fighters : [], effects: diagEffects }),
     renderFrame, bench: () => bench, startBench, saveJourney, store: journeyStore(), build: BUILD, gpuName, screenLine, stallMs: cfg.perf.stallMs, win: window,
