@@ -571,7 +571,27 @@ and the noise is about ±10 %.
 
 ### 10.2 Memory
 
-⟨P:memory⟩
+Measured at the beach start after three full garbage collections (`tools/matanui/memsplit.cjs`, SwiftShader). These
+are the game's own allocations, not what a driver holds.
+
+| | 0.31.0 | 0.31.1 (corrected build) |
+|---|---|---|
+| JavaScript heap in use | 96.1 MB | 96.1 MB |
+| Array buffers, all | 248.7 MB | 248.7 MB |
+| - reachable from the island object (`G.map`) | 92.8 MB | 92.8 MB |
+| - of that, the scene's geometry (`G.map.group`) | 61.8 MB | 61.8 MB |
+| - of that, the height field and the water level | 6.13 MB each | 6.13 MB each |
+| Textures stored uncompressed (43, with their mip levels) | 101.8 MB | 101.8 MB |
+| Textures stored as ASTC, on a GPU that has it (the files' sizes) | 24.7 MB | 24.7 MB |
+
+- **The largest uncompressed textures.** A 2048 x 2048 colour map (21.33 MB with its mips), the island's surface map
+  (1025 x 1569, 8.18 MB) and several 1024 x 1024 maps (5.33 MB each).
+- **The ASTC textures.** The ground's array is 6.50 MB; Ta-Koro's colour and normal arrays are 4.78 MB each.
+- **Not split.** About 154 MB of the array buffers cannot be reached by walking from `G.map`. They are held by
+  closures, the loaders and three.js's caches.
+
+The fix changes no buffer or texture: it changes what is drawn, not what is loaded. The only memory it frees is the
+drawing buffer's (below).
 
 The drawing buffer, colour and depth at 4 bytes each:
 - 0.31.0 at full quality: 2.44 MP, 19.5 MB.
