@@ -142,14 +142,18 @@ export function buildMataNui(world, cfg, assets = {}) {
   // distance, and the terrain's material is the older, so the ground under Ta-Koro's paving, walls and cliffs was
   // shaded first and then covered (the Ta-Koro regression, production/perf-regression/). 0s: three's own order.
   // Every Group inside the cover and props takes their order too (three draws what a Group holds by that Group's
-  // renderOrder, not its parent's: a props block of plain and leaves is one; props.js gives new ones the props' order).
+  // renderOrder, not its parent's: a props block of plain and leaves is one; props.js gives new ones the props' order),
+  // but for the props' rocks' group: it keeps the terrain's 0, and the rocks' meshes, by their own renderOrder
+  // (cfg.drawOrder.rocks), are drawn after the terrain - a rock half in the ground, or behind a rise of it, then has
+  // its hidden faces fail the depth test instead of being shaded (TA_KORO_PERFORMANCE_REGRESSION.md, 0.31.1).
   // `which` (the lab's A/B): only those keys of cfg.drawOrder are set on or off, the others keep theirs.
   const setDrawOrder = (on, which = null) => {
     const o = cfg.drawOrder || {};
     const want = (k) => (on || (which && !which.includes(k)) ? o[k] || 0 : 0);
-    const groups = (root, r) => root.traverse((c) => { if (c === root || c.isGroup) c.renderOrder = r; });
+    const groups = (root, r, keep = null) => root.traverse((c) => { if ((c === root || c.isGroup) && c !== keep) c.renderOrder = r; });
     if (cover) groups(cover.group, want('cover'));
-    if (props) groups(props.group, want('props'));
+    if (props) groups(props.group, want('props'), props.rocks);
+    if (props && props.rocks) props.rocks.traverse((m) => { if (m.isMesh) m.renderOrder = want('rocks'); });
     for (const v of villages) v.group.traverse((m) => { if (m.isMesh && m.material && !m.material.transparent) m.renderOrder = want('villages'); });
   };
   setDrawOrder(true);
@@ -289,7 +293,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     /**
      * The draw order of the opaque world (cfg.drawOrder) on, or three's own (the benchmark's A/B 'order').
      * @param {boolean} on
-     * @param {string[]|null} [which] only these of cover, props, villages; the others keep cfg.drawOrder's
+     * @param {string[]|null} [which] only these of cover, props, rocks, villages; the others keep cfg.drawOrder's
      */
     setDrawOrder,
     /** The adaptive quality now: { q: 0..1 drawn, want: the ladder's } (the developer's overlay). */

@@ -70,7 +70,8 @@ const KINDS = ['terrain', 'props near', 'props far', 'cover', 'villages', 'water
         terrain: [map.tiles.group], cover: map.cover ? [map.cover.group] : [], villages: map.structures ? [map.structures.group] : [],
         water: [map.water.group], sky: [map.atmosphere.sky], 'props near': [], 'props far': [],
       };
-      if (map.props) for (const o of map.props.group.children) (o.isInstancedMesh ? groups['props near'] : groups['props far']).push(o);
+      // (the rocks' instanced meshes hang in a group of their own inside the props' from 0.31.1: props.js)
+      if (map.props) for (const o of map.props.group.children.flatMap((c) => (c === map.props.rocks ? c.children : [c]))) (o.isInstancedMesh ? groups['props near'] : groups['props far']).push(o);
       // (one pixel read back after each frame: the rasteriser has then really drawn it - finish() alone returns at once here)
       const gl = R.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const draw = () => {

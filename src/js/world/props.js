@@ -527,6 +527,12 @@ export function createProps(o) {
   const layerOf = (name) => Math.max(0, materials.findIndex((m) => m.name === name));
   const group = new THREE.Group();
   group.name = 'props';
+  // the rocks' instanced meshes (stone and scanned rock) hang in a group of their own that keeps the terrain's draw
+  // order, 0: three sorts what a Group holds by that Group's renderOrder, and the props' (before the terrain) would
+  // hold them there. Their own renderOrder draws them after the terrain (matanui.js setDrawOrder, cfg drawOrder.rocks).
+  const rocks = new THREE.Group();
+  rocks.name = 'props:rocks';
+  group.add(rocks);
   const F = cfg.fade;
   // the one schedule the instances and the rings share (propsData.js fadeEdges)
   const rule = { fine: cfg.detail.fine, near: cfg.detail.near, kinds: detailKinds(cfg.detail), mid: cfg.mid, far: cfg.far, reach: cfg.reach, plantReach: F.plantReach, unit: F.unit };
@@ -642,7 +648,7 @@ export function createProps(o) {
       mesh.onBeforeShadow = shadowCount; mesh.onAfterShadow = shadowDone;
       mesh.count = 0; mesh.visible = false;
       mesh.name = `${m.name}:${lod}:${kindOfPart}`;
-      group.add(mesh);
+      (kindOfPart === 'stone' || kindOfPart === 'scan' ? rocks : group).add(mesh);
       return { mesh, look, fade, kind: kindOfPart, barkLayer };
     }));
     // a crown's colour from afar: what its far level shows to the sky (leaves, a conifer's snow), linear
@@ -1157,7 +1163,8 @@ export function createProps(o) {
   const margin = cfg.wedge * Math.PI / 180;
 
   return {
-    group, stats, uniforms: U, store, rule, band,
+    /** Everything the props draw; `rocks`: the group inside it that holds the rocks' instanced meshes (see above). */
+    group, rocks, stats, uniforms: U, store, rule, band,
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} at the viewer (what bodies collide with is made solid around him, and let go far behind him)

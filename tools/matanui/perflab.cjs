@@ -21,7 +21,9 @@
 // The draw order's parts (each against the whole frame, the rest of the order kept): coverorder the grass's order off
 // (drawn in three's own order: after the terrain); propsorder the props' order off; rocksafter the props' rocks (their
 // stone and scanned parts) drawn after the terrain, their plants still before it (the props' group at the terrain's own
-// order, each mesh before or after the terrain's tiles by its renderOrder - what a per-kind order would draw).
+// order, each mesh before or after the terrain's tiles by its renderOrder - what a per-kind order would draw); from 0.31.1
+// the game draws its rocks after the terrain itself (cfg drawOrder.rocks), and rocksbefore draws them as 0.31.0 did:
+// in the props' group, before the terrain (the rocks' order's gain, against the whole frame).
 //
 // The draw order: drawOrderOff = the villages' order alone off (0.31.0's), drawOrderAllOff = all of it (three's own).
 //
@@ -160,7 +162,8 @@ const SCENES = [
       const kinds = {};
       const add = (k, o) => { if (o) (kinds[k] = kinds[k] || []).push(o); };
       add('terrain', map.tiles && map.tiles.group);
-      if (map.props) for (const o of map.props.group.children) {
+      // (the rocks' instanced meshes hang in a group of their own inside the props' from 0.31.1: props.js)
+      if (map.props) for (const o of map.props.group.children.flatMap((c) => (c === map.props.rocks ? c.children : [c]))) {
         const n = o.name || '';
         add(o.isInstancedMesh ? 'props-near' : n.startsWith('horizon') ? 'props-horizon' : n.startsWith('far') ? 'props-far' : n.startsWith('mid') ? 'props-mid' : 'props-other', o);
       }
@@ -246,6 +249,13 @@ const SCENES = [
             });
             res.rockMeshes = set.filter(([c]) => c.isMesh && c.renderOrder === 1).length;
             undo = () => { for (const [c, r] of set) c.renderOrder = r; map.setDrawOrder(true); };
+          }
+          else if (v === 'rocksbefore' && map.props && map.props.rocks && map.setDrawOrder) {
+            // (the rocks' group at the props' order: three draws them with the props, before the terrain)
+            const r = map.props.rocks;
+            r.renderOrder = map.props.group.renderOrder;
+            res.rockMeshes = r.children.length;
+            undo = () => { r.renderOrder = 0; map.setDrawOrder(true); };
           }
           if (!undo) { res.views[v] = { skipped: true }; continue; }
           const m = measure();

@@ -14,9 +14,10 @@
 //   overlay  the PERF overlay's buffer line reports the buffer as the canvas holds it, at every rung
 //   order    where fast travel puts him at Ta-Koro, every opaque mesh of the village is drawn before any of the
 //            terrain's (three's render list as drawn); with the villages' order off (the lab's 'villageorder') the
-//            terrain is drawn first, as 0.31.0 drew - the check can see the fault it guards against. The benchmark's
-//            and the lab's switches: 'order' turns all of the order off (three's own: the grass's, props' and
-//            villages'), 'villageorder' the villages' alone, and each puts it back
+//            terrain is drawn first, as 0.31.0 drew - the check can see the fault it guards against. The props are
+//            drawn before the terrain, but for their rocks (stone and scanned rock), drawn after all of it. The
+//            benchmark's and the lab's switches: 'order' turns all of the order off (three's own: the grass's, props',
+//            rocks' and villages'), 'villageorder' the villages' alone, and each puts it back
 //   lab      (--lab; minutes) the Ta-Koro lab, shortened (two stops, short views), runs to its end in the game's own
 //            frame loop; its report has a block for each stop with a row for each of its switches, and afterwards
 //            everything it changed is as it was. --lab=full: the whole lab as configured (four stops; each view drawn
@@ -139,21 +140,26 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
     g.travel({ x: arrive.arrive[0], z: arrive.arrive[1], facing: arrive.facing });
     g.step(30);
     const under = (o, root) => { for (let q = o; q; q = q.parent) if (q === root) return true; return false; };
+    // (the props' rocks: their instanced meshes of stone and scanned rock, by the name props.js gives them; told apart
+    // by name, not by where they hang, so a build that draws them before the terrain is seen doing it)
+    const isRock = (o) => !!o.isInstancedMesh && /:(stone|scan)$/.test(o.name || '');
     const look = () => {
       g.renderOnly();
       const list = R.renderLists.get(scene, 0).opaque;
       const v = map.villages[0].group, t = map.tiles.group, p = map.props && map.props.group;
-      let lastVillage = -1, firstTerrain = -1, lastProps = -1, nv = 0, nt = 0, np = 0, nested = 0;
+      let lastVillage = -1, firstTerrain = -1, lastTerrain = -1, lastProps = -1, firstRock = -1, nv = 0, nt = 0, np = 0, nested = 0, nr = 0;
       list.forEach((it, i) => {
         if (!it.object) return;
-        if (under(it.object, v)) { lastVillage = i; nv++; } else if (under(it.object, t)) { if (firstTerrain < 0) firstTerrain = i; nt++; }
+        if (under(it.object, v)) { lastVillage = i; nv++; } else if (under(it.object, t)) { if (firstTerrain < 0) firstTerrain = i; lastTerrain = i; nt++; }
+        else if (p && under(it.object, p) && isRock(it.object)) { if (firstRock < 0) firstRock = i; nr++; }
         else if (p && under(it.object, p)) { lastProps = i; np++; if (it.object.parent !== p) nested++; }
       });
-      return { lastVillage, firstTerrain, lastProps, village: nv, terrain: nt, props: np, nestedProps: nested, items: list.length };
+      return { lastVillage, firstTerrain, lastTerrain, lastProps, firstRock, village: nv, terrain: nt, props: np, nestedProps: nested, rocks: nr, items: list.length };
     };
-    // (a props block of plain and leaves is a Group of its own: three draws what it holds by that Group's renderOrder)
+    // (a props block of plain and leaves is a Group of its own: three draws what it holds by that Group's renderOrder;
+    // the rocks' group is not one of these: it stays at the terrain's 0, and its meshes carry the rocks' own order)
     const groups = [];
-    if (map.props) map.props.group.traverse((c) => { if (c !== map.props.group && c.isGroup) groups.push(c.renderOrder); });
+    if (map.props) map.props.group.traverse((c) => { if (c !== map.props.group && c !== map.props.rocks && c.isGroup) groups.push(c.renderOrder); });
     const on = look();
     map.setDrawOrder(false, ['villages']);
     const off = look();
@@ -162,7 +168,8 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
   });
   check('at Ta-Koro\'s arrival every opaque mesh of the village is drawn before any of the terrain\'s', order.on.village > 0 && order.on.terrain > 0 && order.on.lastVillage < order.on.firstTerrain, order.on);
   check('every props block of plain and leaves (a Group of its own) takes the props\' draw order', order.groups.n > 0 && order.groups.wrong === 0, order.groups);
-  check('every opaque props mesh, a block\'s plain and leaves too, is drawn before any of the terrain\'s', order.on.props > 0 && order.on.nestedProps > 0 && order.on.lastProps < order.on.firstTerrain, order.on);
+  check('every opaque props mesh but the rocks, a block\'s plain and leaves too, is drawn before any of the terrain\'s', order.on.props > 0 && order.on.nestedProps > 0 && order.on.lastProps < order.on.firstTerrain, order.on);
+  check('the props\' rocks are drawn after all of the terrain (their buried and hidden faces fail the depth test instead of being shaded)', order.on.rocks > 0 && order.on.firstRock > order.on.lastTerrain, order.on);
   check('with the villages\' order off the terrain is drawn first, as 0.31.0 drew (the check sees the fault); the props\' order stays', order.off.village > 0 && order.off.lastVillage > order.off.firstTerrain && order.off.lastProps < order.off.firstTerrain, order.off);
   // the A/B switches (main.js benchHost.ab, the benchmark's and the lab's): 'order' is the BENCHMARK's at the Naho
   // meadow, where no village stands - all of the order off; 'villageorder' the lab's, the villages' alone
@@ -170,19 +177,23 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
     const g = window.__game, map = g.G.map, H = g.perfManager.benchHost, O = g.CONFIG.matanui.drawOrder;
     const villageMeshes = [];
     for (const v of map.villages) v.group.traverse((m) => { if (m.isMesh && m.material && !m.material.transparent) villageMeshes.push(m); });
+    // (the rocks' order is their meshes' own renderOrder: all alike, or 'mixed')
+    const rockMeshes = [];
+    if (map.props) map.props.group.traverse((m) => { if (m.isInstancedMesh && /:(stone|scan)$/.test(m.name || '')) rockMeshes.push(m); });
     const state = () => ({
       cover: map.cover ? map.cover.group.renderOrder : null,
       props: map.props ? map.props.group.renderOrder : null,
+      rocks: !rockMeshes.length ? null : rockMeshes.every((m) => m.renderOrder === rockMeshes[0].renderOrder) ? rockMeshes[0].renderOrder : 'mixed',
       village: villageMeshes.every((m) => m.renderOrder === O.villages) ? 'on' : villageMeshes.every((m) => m.renderOrder === 0) ? 'off' : 'mixed',
     });
-    const r = { want: { cover: O.cover, props: O.props, villages: O.villages }, base: state() };
+    const r = { want: { cover: O.cover, props: O.props, rocks: O.rocks, villages: O.villages }, base: state() };
     r.orderTaken = H.ab('order', true); r.order = state(); H.ab('order', false); r.orderBack = state();
     r.villageTaken = H.ab('villageorder', true); r.villageorder = state(); H.ab('villageorder', false); r.villageBack = state();
     return r;
   });
-  const asWanted = (s) => s.village === 'on' && (s.props === null || s.props === views.want.props) && (s.cover === null || s.cover === views.want.cover);
-  check('the benchmark\'s \'order\' switch draws in three\'s own order: the grass\'s, the props\' and the villages\' order all off', views.orderTaken && views.order.village === 'off' && views.order.props === 0 && (views.order.cover === null || views.order.cover === 0), views);
-  check('the lab\'s \'villageorder\' switch turns off the villages\' order alone; the grass\'s and props\' stay', views.villageTaken && views.villageorder.village === 'off' && views.villageorder.props === views.want.props && (views.villageorder.cover === null || views.villageorder.cover === views.want.cover), views);
+  const asWanted = (s) => s.village === 'on' && (s.props === null || s.props === views.want.props) && (s.rocks === null || s.rocks === views.want.rocks) && (s.cover === null || s.cover === views.want.cover);
+  check('the benchmark\'s \'order\' switch draws in three\'s own order: the grass\'s, the props\', the rocks\' and the villages\' order all off', views.orderTaken && views.order.village === 'off' && views.order.props === 0 && (views.order.rocks === null || views.order.rocks === 0) && (views.order.cover === null || views.order.cover === 0), views);
+  check('the lab\'s \'villageorder\' switch turns off the villages\' order alone; the grass\'s, props\' and rocks\' stay', views.villageTaken && views.villageorder.village === 'off' && views.villageorder.props === views.want.props && (views.villageorder.rocks === null || views.villageorder.rocks === views.want.rocks) && (views.villageorder.cover === null || views.villageorder.cover === views.want.cover), views);
   check('both switches put the whole order back', asWanted(views.base) && asWanted(views.orderBack) && asWanted(views.villageBack), { base: views.base, orderBack: views.orderBack, villageBack: views.villageBack });
 
   // ---- lab ----
@@ -209,6 +220,8 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
         R.state.bindTexture(target, R.properties.get(t).__webglTexture);
         aniso = { now: gl.getTexParameter(target, ext.TEXTURE_MAX_ANISOTROPY_EXT), want: Math.min(R.properties.get(t).__currentAnisotropy || 1, R.capabilities.getMaxAnisotropy()) };
       }
+      const rocks = [];
+      if (map.props) map.props.group.traverse((m) => { if (m.isInstancedMesh && /:(stone|scan)$/.test(m.name || '')) rocks.push(m); });
       return {
         done: P.bench.done, text: document.getElementById('bench-text').textContent, title: document.getElementById('bench-title').textContent,
         villageShown: map.villages.every((v) => v.group.visible), tilesShown: map.tiles.group.visible, detail: map.lab.detail,
@@ -216,6 +229,7 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
         buffer: [R.domElement.width, R.domElement.height], scale: P.levels.scale, aniso,
         order: map.villages[0].cells.flatMap((c) => c.lods.filter(Boolean)).every((m) => m.renderOrder === g.CONFIG.matanui.drawOrder.villages)
           && (!map.props || map.props.group.renderOrder === g.CONFIG.matanui.drawOrder.props)
+          && rocks.every((m) => m.renderOrder === g.CONFIG.matanui.drawOrder.rocks)
           && (!map.cover || map.cover.group.renderOrder === g.CONFIG.matanui.drawOrder.cover),
       };
     });

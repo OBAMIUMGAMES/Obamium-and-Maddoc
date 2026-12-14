@@ -928,8 +928,12 @@ export const CONFIG = {
     textures: { gpu: true },
     // the opaque world's draw order (perf overhaul phase 2, audit 04 B3; matanui.js setDrawOrder): the groups' renderOrder,
     // the ground cover's and the props', drawn before the terrain's 0 so its pixels beneath them are not shaded;
+    // `rocks`: the props' rocks' own renderOrder (their stone and scanned rock; their group stays at the terrain's 0),
+    // drawn after the terrain: a rock stands half in the ground and often behind a rise of it, and the faces the ground
+    // hides then fail the depth test instead of being shaded and covered (0.31.1: 9-31 % less time a frame in all seven
+    // scenes measured, the Ga-Wahi control too; design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md);
     // `villages`: the imported villages' opaque meshes' own renderOrder, among the terrain's (drawn before it)
-    drawOrder: { cover: -2, props: -1, villages: -1 },
+    drawOrder: { cover: -2, props: -1, rocks: 1, villages: -1 },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
