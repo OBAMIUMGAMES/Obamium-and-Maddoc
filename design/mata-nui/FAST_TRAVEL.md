@@ -59,6 +59,11 @@ No balance arithmetic. The numbers are thresholds and times, all in `CONFIG.mata
   NO WAY THERE NOW.
 - **A destination's landmark removed.** The line is dropped from the list. Its unlock stays in the record, unused.
 - **Storage full or blocked (private mode).** The unlocks last for the session only; nothing throws.
+- **Leaving inside the news delay.** A visit unlocks its village on the frame the island names it, and the map shows
+  it at once. The banner waits `newsAfter` (3 s) behind the place's own. A player who travels away within those 3 s
+  sees "FAST TRAVEL UNLOCKED · <village>" after arriving somewhere else. The spec's run shows it: it leaves Ga-Koro
+  0.5 s after arriving, and `fast-travel-7-three-seconds-later.jpg` names Ga-Koro at Ta-Koro. Left as it is in
+  0.31.0. The fix is to show or drop pending news when a trip starts.
 
 ## 6. Dependencies
 

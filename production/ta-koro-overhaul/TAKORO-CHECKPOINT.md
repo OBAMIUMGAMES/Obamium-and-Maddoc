@@ -41,7 +41,7 @@ start here: what is done, what is next, which files changed, and what was measur
 | TK 3 | Rock overhaul, textures (Poly Haven), material audit in the game's renderer | done |
 | TK 4 | Lava and fire animation | done |
 | TK 5 | Fast travel through the world map | done |
-| TK 6 | Validation, evidence, performance, regressions, docs, APK, commit, push | in progress |
+| TK 6 | Validation, evidence, performance, regressions, docs, APK, commit, push | done (the last log entry; what is left: the report's section 5) |
 
 ## Audit findings
 
@@ -491,3 +491,33 @@ start here: what is done, what is next, which files changed, and what was measur
   registry in ROUTES.md is unchanged. Unit tests 1,151 of 1,151 (17 s). Committed and pushed (432fd57).
   - Then: the evidence chain `evfinal2` on the dist built after run 4 (the stamp is read only by the developer's
     tools, so the captures stand); `collision.spec.mjs` again on the final data; the fast-travel spec; the APK.
+- (TK 6, the release) The evidence chain `evfinal2` on the dist built after run 4: shots, clips, dusk, after and
+  both walks, all rc 0. Assembled into `production/qa/evidence/ta-koro-overhaul/` with every file's metadata
+  stripped: 26 stills, six GIFs (16 frames 0.12 s apart, 560 px), the before/after sheet with `before/` (11)
+  and `after/` (10), `walk/` (6), the motion map, `fast-travel/` (8) and a README that indexes the files against
+  the brief's 13 captures.
+  - Walks on the real controller, health unchanged in every sample (Toaku 65 of 65 at 400, Dreadnought 75 of 75
+    at 600). Over the bridge to the gate: out 160 -> 39.7 (Toaku), 39.4 (Dreadnought). At the west railing:
+    stopped after 3.1 m (side -22 -> -18.9) and 2.7 m (-> -19.3), by their radii 0.9 and 1.35. Up the monument
+    stair: y 30.26 -> 39.01 for both.
+  - Motion check (`tools/villages/motionmap.py`, committed in 09b9ab4 with 3 tests): in all six clips the
+    changing pixels are the lava, the flames, the embers and the forge's glow; stone, walls and sky stay under
+    the threshold. Moving share 2.67-17.87 % of the frame; every frame differs from the one before by
+    0.49-3.78 % of the pixels.
+  - `collision.spec.mjs` on the final island data: 12 of 13 (the Le-Koro check, solid #439 at 0.78 m).
+    Dreadnought reaches 24 of 26: the configuration accepts 3 places as out of his size and he hops to one of
+    them. Python tests: terrain 3, surface 12, scatter 2, checksheet 3, envcompare 5, motionmap 3, all pass.
+  - APK 0.31.0 (versionCode 41) built once from the final tree: 67,865,439 bytes, sha256
+    66e3bde146a337c956312a4a64ee32e43ec7d2b76c9185ca36a84531d6f6dc05. Signer cbb7057b...b996, as 0.30.0; v2 and
+    v3 verify. Packed growth over 0.30.0: `world/matanui.js` +4.85 MB, `world/matanui-gpu.js` +8.70 MB,
+    `world/matanui-tex.js` +4.01 MB, `game.js` +13 KB.
+  - `fast-travel.spec.cjs` on that release dist (844 x 390): 12 of 12 in 4 min 34 s; destination built in
+    157 ms; the arrival frame 186 calls / 458,385 triangles, unchanged 3 s later (TK 5's run: 155 / 387,007,
+    before the rocks, falls and cells). Its screens and log replaced the TK 5 run's in `fast-travel/`.
+  - Found in its seventh screen: the unlock banner for Ga-Koro shows at Ta-Koro. The spec leaves Ga-Koro 0.5 s
+    after arriving, and the banner waits `newsAfter` (3 s). The unlock is right; the banner is late and shown
+    elsewhere. Documented, not changed (FAST_TRAVEL.md section 5; report section 5, item 10): a fix needs another
+    APK.
+  - Unit tests on the final tree: 1,151 of 1,151 pass (19.9 s, run beside the fast-travel spec).
+  - Docs: the report's APK and test figures, README (reference APK, the fast-travel spec among the in-game
+    checks), AGENTS.md (sizes, the spec), GAME.md (APK size), FAST_TRAVEL.md (the late banner).
