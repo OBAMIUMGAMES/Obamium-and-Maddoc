@@ -483,3 +483,11 @@ start here: what is done, what is next, which files changed, and what was measur
   Heights, props, cover, `traverse.json` and `island.json` byte-identical, so `collision.spec.mjs` from run 3 stands
   (12 of 13, the Le-Koro check). Python tests pass (`surface_test.py` 12). The beach camera on the rebuilt dist
   (`scratchpad/takoro/zoom/beach-fixed2.jpg`): the bank meets the sea as one basalt face; no pale teeth remain.
+- (TK 6, the survey's stamp) Fix and island data committed and pushed (8581415). The unit suite on that tree:
+  1,150 of 1,151. The failure was `tests/unit/traversal/network.test.mjs` "the survey was made on the island as it
+  is": `traverse.json`'s `island` stamp digests `mat.bin`, `fluid.bin` and `fluidh.bin` (with the heights, props and
+  rock kits), so the re-run made it stale. `node tools/matanui/traversecheck.mjs --write` changed only the stamp
+  (624ebf1def226d66 -> 54c9090e8ede3171): 56 climbs, all pass; the same 5 places without one; 31 vaults. The
+  registry in ROUTES.md is unchanged. Unit tests 1,151 of 1,151 (17 s). Committed and pushed (432fd57).
+  - Then: the evidence chain `evfinal2` on the dist built after run 4 (the stamp is read only by the developer's
+    tools, so the captures stand); `collision.spec.mjs` again on the final data; the fast-travel spec; the APK.
