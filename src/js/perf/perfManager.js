@@ -176,6 +176,7 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
       out.lod = has('lod') ? L.lod : 1;
       out.falls = has('falls') ? L.falls : 1;
       out.shader = has('shader') ? L.shader : 1;
+      out.aniso = has('shader') ? L.aniso || 0 : 0;   // (the most any texture is filtered anisotropically; 0: as uploaded)
       const S = L.scale;
       out.scale = Math.min(has('resolution3') ? S[2] : has('resolution2') ? S[1] : has('resolution') ? S[0] : 1, M.scale || 1);
       // (the island's own quality: the cover's reach follows the vegetation rung, the ground's detail the shader rung)

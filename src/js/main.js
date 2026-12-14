@@ -2389,10 +2389,13 @@ function applyScale(scale) {
   resize();
 }
 /** The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate. */
+let anisoCap = 0;   // the most any texture is filtered anisotropically now (the ladder's shader rung; 0: as three uploaded it)
 function applyLevels() {
   pm.levels(lv);
   applyScale(lv.scale);
   if (G.map && G.map.setPerf) G.map.setPerf(lv);
+  // (again while a cap is in force: what was uploaded since, a new place's textures, takes it too)
+  if ((lv.aniso || 0) !== anisoCap || anisoCap) { anisoCap = lv.aniso || 0; setAniso(anisoCap); }
 }
 applyLevels();
 // the page hidden or the app sent to the background (Android onPause calls __pauseGame; onResume __resumeGame)
@@ -2471,49 +2474,61 @@ function labHide(objs, on) {
   }
 }
 /**
- * The lab's 'aniso': every texture drawn that is filtered anisotropically (the ground's at up to 8x, the villages',
- * props' and plants' at 4x or 2x) set to 1x on the GPU, and back. The GL parameter is set on the texture as it is: the
- * packed textures' data is freed once uploaded (gpuTextures.js), so three cannot upload them again. Which textures,
- * and the value put back: what three applied at upload (`__currentAnisotropy`; it applies none to a texture without
- * mipmapped filtering). Besides the materials' own, the textures that only reach a shader when it is compiled
- * (onBeforeCompile): the props' rock, bark and leaves, the cover's atlas, the villages' layers.
- * @returns {boolean} whether there was any
+ * The textures drawn with anisotropic filtering: those three applied it to at upload (`__currentAnisotropy`; it applies
+ * none to a texture without mipmapped filtering) - the materials' own, and the textures that only reach a shader when
+ * it is compiled (onBeforeCompile): the props' rock, bark and leaves, the cover's atlas, the villages' layers.
+ * @returns {THREE.Texture[]}
  */
-let labAnisoTex = null;
-function labAniso(on) {
+function anisoTextures() {
+  const seen = new Set();
+  const take = (t) => {
+    if (!t || !t.isTexture || seen.has(t)) return;
+    const p = renderer.properties.get(t);
+    if (p.__webglTexture && p.__currentAnisotropy > 1) seen.add(t);
+  };
+  const takeAll = (u) => { if (u) for (const k in u) take(u[k] && u[k].value); };
+  scene.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    for (const mat of ms) { for (const k in mat) take(mat[k]); takeAll(mat.uniforms); takeAll(mat.userData && mat.userData.uniforms); }
+  });
+  const m = G.map;
+  if (m) { for (const v of m.villages || []) takeAll(v.uniforms); takeAll(m.props && m.props.uniforms); takeAll(m.cover && m.cover.uniforms); }
+  return [...seen];
+}
+/**
+ * Every texture filtered anisotropically set on the GPU to at most `cap` x (0: what three applied at upload). The GL
+ * parameter is set on the texture as it is: the packed textures' data is freed once uploaded (gpuTextures.js), so three
+ * cannot upload them again. The quality ladder's shader rung (CONFIG.perf.levels.aniso) and the lab's 'aniso' (1 x).
+ * @param {number} cap
+ * @returns {number} how many textures it set (0: none, or no anisotropic filtering on this GPU)
+ */
+function setAniso(cap) {
   const gl = renderer.getContext(), ext = renderer.extensions.get('EXT_texture_filter_anisotropic');
-  if (!ext) return false;
-  if (on && !labAnisoTex) {
-    const seen = new Set();
-    const take = (t) => {
-      if (!t || !t.isTexture || seen.has(t)) return;
-      const p = renderer.properties.get(t);
-      if (p.__webglTexture && p.__currentAnisotropy > 1) seen.add(t);
-    };
-    const takeAll = (u) => { if (u) for (const k in u) take(u[k] && u[k].value); };
-    scene.traverse((o) => {
-      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-      for (const mat of ms) { for (const k in mat) take(mat[k]); takeAll(mat.uniforms); takeAll(mat.userData && mat.userData.uniforms); }
-    });
-    const m = G.map;
-    if (m) { for (const v of m.villages || []) takeAll(v.uniforms); takeAll(m.props && m.props.uniforms); takeAll(m.cover && m.cover.uniforms); }
-    labAnisoTex = [...seen];
-  }
-  if (!labAnisoTex || !labAnisoTex.length) { labAnisoTex = null; return false; }
-  const max = renderer.capabilities.getMaxAnisotropy();
-  for (const t of labAnisoTex) {
+  if (!ext) return 0;
+  const list = anisoTextures(), max = renderer.capabilities.getMaxAnisotropy();
+  for (const t of list) {
     const p = renderer.properties.get(t);
     const target = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : t.isData3DTexture ? gl.TEXTURE_3D : t.isCubeTexture ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D;
     renderer.state.bindTexture(target, p.__webglTexture);
-    gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, on ? 1 : Math.min(p.__currentAnisotropy, max));
+    gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.max(1, Math.min(p.__currentAnisotropy, max, cap > 0 ? cap : Infinity)));
   }
-  if (!on) labAnisoTex = null;
-  return true;
+  return list.length;
+}
+/**
+ * The lab's 'aniso': every texture filtered anisotropically (the ground's at up to 8 x, the villages', props' and plants'
+ * at 4 x or 2 x) at 1 x, and back to the ladder's cap (none while the lab measures: full quality).
+ * @returns {boolean} whether there was any
+ */
+let labAnisoOn = false;
+function labAniso(on) {
+  const n = setAniso(on ? 1 : anisoCap);
+  labAnisoOn = on && n > 0;
+  return n > 0;
 }
 /** Everything the lab changed, as it was (the end of a run, or one stopped part-way). */
 function labReset() {
   labHide([...labHidden.keys()], false);
-  if (labAnisoTex) labAniso(false);
+  if (labAnisoOn) labAniso(false);
   if (G.map && G.map.lab) G.map.lab.detail = 1;
   if (G.map && G.map.villages) for (const v of G.map.villages) v.setPerf(lv);
 }

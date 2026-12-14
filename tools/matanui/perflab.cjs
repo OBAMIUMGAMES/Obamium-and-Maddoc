@@ -18,6 +18,10 @@
 // packed ones have no pixels left to upload again); groundaniso2 the ground's layers at 2 x; detail30 the ground's
 // near detail (its textures' grain, the anti-tiling's readings, the rock showing through) ending at 0.3 of its distance;
 // nodetail ending at 1 m (the far-view colour and the medium detail only: the simplest ground the shader draws).
+// The draw order's parts (each against the whole frame, the rest of the order kept): coverorder the grass's order off
+// (drawn in three's own order: after the terrain); propsorder the props' order off; rocksafter the props' rocks (their
+// stone and scanned parts) drawn after the terrain, their plants still before it (the props' group at the terrain's own
+// order, each mesh before or after the terrain's tiles by its renderOrder - what a per-kind order would draw).
 //
 // The draw order: drawOrderOff = the villages' order alone off (0.31.0's), drawOrderAllOff = all of it (three's own).
 //
@@ -217,6 +221,18 @@ const SCENES = [
           if (v === 'aniso1') { const list = [...texs].filter((t) => aniso(t, 1)); undo = () => list.forEach((t) => aniso(t, applied(t))); res.anisoTextures = list.length; }
           else if (v === 'groundaniso2' && ground) { if (applied(ground) > 1 && aniso(ground, 2)) undo = () => aniso(ground, applied(ground)); }
           else if ((v === 'detail30' || v === 'nodetail') && uD) { const x = uD.x, y = uD.y, k = v === 'nodetail' ? 1 / Math.max(1, x) : 0.3; uD.x = x * k; uD.y = y * k; undo = () => { uD.x = x; uD.y = y; }; }
+          else if ((v === 'coverorder' || v === 'propsorder') && map.setDrawOrder) { map.setDrawOrder(false, [v === 'coverorder' ? 'cover' : 'props']); undo = () => map.setDrawOrder(true); }
+          else if (v === 'rocksafter' && map.props && map.setDrawOrder) {
+            // (three sorts by the nearest Group's renderOrder, then the mesh's own: the props' groups at the terrain's 0,
+            // a rock's meshes at +1, the rest at -1)
+            const P = map.props.group, set = [];
+            P.traverse((c) => {
+              if (c.isGroup) { set.push([c, c.renderOrder]); c.renderOrder = 0; }
+              else if (c.isMesh) { set.push([c, c.renderOrder]); c.renderOrder = /:(stone|scan)$/.test(c.name || '') ? 1 : -1; }
+            });
+            res.rockMeshes = set.filter(([c]) => c.isMesh && c.renderOrder === 1).length;
+            undo = () => { for (const [c, r] of set) c.renderOrder = r; map.setDrawOrder(true); };
+          }
           if (!undo) { res.views[v] = { skipped: true }; continue; }
           const m = measure();
           undo();

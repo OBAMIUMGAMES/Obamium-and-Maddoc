@@ -61,15 +61,26 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
     out.full = { w: c.width, h: c.height, css: css(), hud: hud(), scale: P.levels.scale };
     if (!out.canApply) return out;                     // (a build before the fix: its ladder cannot be stepped from here)
     P.pm.ladder.level = 0; P.applyLevels();
+    // the ground's anisotropic filtering as the GPU holds it (read back: the ladder sets it on the texture object)
+    const gl = R.getContext(), ext = R.extensions.get('EXT_texture_filter_anisotropic');
+    const tl = g.G.map && g.G.map.material && g.G.map.material.userData.uniforms.tLayers && g.G.map.material.userData.uniforms.tLayers.value;
+    const groundAniso = () => {
+      if (!ext || !tl || !R.properties.get(tl).__webglTexture) return null;
+      const target = tl.isDataArrayTexture || tl.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+      R.state.bindTexture(target, R.properties.get(tl).__webglTexture);
+      return gl.getTexParameter(target, ext.TEXTURE_MAX_ANISOTROPY_EXT);
+    };
+    out.aniso = [{ level: 0, ground: groundAniso(), cap: P.levels.aniso, shader: P.levels.shader }];
     // the ladder's levels: the resolution rungs are the levels at which `scale` changes
     let last = 1;
     for (let level = 1; level <= P.pm.ladder.top; level++) {
       P.pm.ladder.level = level; P.applyLevels();
+      out.aniso.push({ level, ground: groundAniso(), cap: P.levels.aniso, shader: P.levels.shader });
       if (Math.abs(P.levels.scale - last) > 1e-6) { last = P.levels.scale; out.rungs.push({ level, scale: last, w: c.width, h: c.height, css: css(), hud: hud(), text: overlay() }); }
     }
     P.pm.ladder.level = 0; P.applyLevels();
     g.perf.set(false);
-    out.back = { w: c.width, h: c.height };
+    out.back = { w: c.width, h: c.height, aniso: groundAniso() };
     return out;
   });
   const fullPx = res.full.w * res.full.h, aspect = res.full.w / res.full.h;
@@ -85,6 +96,14 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
     check(`the PERF overlay reports rung ${k + 1}'s buffer as the canvas holds it`, r.text.includes(`${r.w}x${r.h}`), { wants: `${r.w}x${r.h}`, overlay: r.text.split('\n').find((l) => /\d+x\d+/.test(l)) || r.text.slice(0, 120) });
   });
   if (res.canApply) check('back at level 0 the buffer is the full-quality one again', res.back.w === res.full.w && res.back.h === res.full.h, res.back);
+  // the shader rung's filtering cap (CONFIG.perf.levels.aniso), on the ground's texture as the GPU holds it
+  if (res.canApply) {                               // (a build with the fix's ladder but no cap fails it: nothing is capped)
+    const full = res.aniso[0].ground, capped = res.aniso.filter((a) => a.cap > 0);
+    const right = (a) => a.ground === (a.cap > 0 ? Math.min(full, a.cap) : full) && (a.cap > 0) === (a.shader < 1);
+    check('the shader rung caps the ground\'s anisotropic filtering on the GPU (read back) and the rungs before it keep it; back at level 0 it is as uploaded',
+      full > 2 && capped.length > 0 && res.aniso.every(right) && res.back.aniso === full,
+      { levels: res.aniso.map((a) => `${a.level}:${a.ground}${a.cap ? '/cap' + a.cap : ''}`).join(' '), back: res.back.aniso });
+  }
 
   // ---- order ----
   const order = await page.evaluate(() => {

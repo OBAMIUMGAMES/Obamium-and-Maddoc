@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPerfManager, MODES } from '../../../src/js/perf/perfManager.js';
+import { RUNGS } from '../../../src/js/perf/qualityLadder.js';
 import { FrameStats, boundBy, percentile } from '../../../src/js/perf/frameStats.js';
 import { CONFIG } from '../../../src/js/config.js';
 import { drawRatio, bufferAt } from '../../../src/js/perf/resolution.js';
@@ -178,4 +179,26 @@ test('a device far too slow for full quality reaches the last rung in four windo
   assert.equal(pm.levels().level, top);
   // 2 s of grace (15 frames), then four windows of 2.1 s (15 frames each): 3 + 3 + 3 + 1 rungs
   assert.ok(frames <= 15 + 4 * 15, `${frames} frames to the last rung`);
+});
+
+test('the shader rung caps anisotropic filtering at the configured level; full quality and the rungs before it do not', () => {
+  // (the performance-regression report, section 8.4: on the software renderer the textures' anisotropic filtering was a
+  // third to a half of a frame on the beach; Arm's guidance for Mali GPUs keeps anything over 2x to a few assets)
+  assert.equal(cfg.levels.aniso, 2);
+  const pm = createPerfManager({ cfg, bridge: host(), store: null });
+  pm.setMode('performance');
+  pm.ladder.grace(0);
+  let lv = pm.levels();
+  assert.equal(lv.aniso, 0, 'no cap at full quality');
+  const at = RUNGS.indexOf('shader') + 1;   // (the level at which the shader rung is in force)
+  const seen = new Map();
+  for (let i = 0; i < lv.rungs * 2 * 60 + 60 && lv.level < lv.rungs; i++) {
+    pm.frameDone(30);                        // late, under twice the interval: one rung a window, every level seen
+    lv = pm.levels();
+    seen.set(lv.level, lv.aniso);
+  }
+  for (const [level, aniso] of seen) assert.equal(aniso, level >= at ? cfg.levels.aniso : 0, `level ${level}`);
+  assert.ok(seen.has(at - 1) && seen.has(at), `levels seen: ${[...seen.keys()]}`);
+  pm.setBenchmark(true);
+  assert.equal(pm.levels().aniso, 0, 'the benchmark measures at full quality');
 });

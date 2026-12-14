@@ -1684,9 +1684,12 @@ export const CONFIG = {
     ladder: { window: 2, down: 0.12, ok: 0.02, hold: 12, holdMax: 120, relapse: 10, grace: 2, leap: [2, 3] },
     // what each rung does (in RUNGS order): the shadow map redrawn every `shadowEvery` frames; the grass and small
     // plants' reach x `vegetation`; optional effects x `effects`; the finest props' distance x `lod`; the falls'
-    // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`); the drawing
-    // buffer's sides x scale[0], then [1], then [2] (72 %, 52 %, 36 % of its pixels); last, the frame rate one mode lower.
-    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, scale: [0.85, 0.72, 0.6] },
+    // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`), and no texture filtered
+    // anisotropically past `aniso` x (the ground's is 8 x at full quality, the villages', props' and fighters' 4 x: on the
+    // software renderer the filtering was a third to a half of the beach's frame, and Arm's guidance for Mali GPUs keeps
+    // more than 2 x to a few assets; the performance-regression report, section 8.4); the drawing buffer's sides x
+    // scale[0], then [1], then [2] (72 %, 52 %, 36 % of its pixels); last, the frame rate one mode lower.
+    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, aniso: 2, scale: [0.85, 0.72, 0.6] },
     // the PERF overlay: a frame this long or longer counts as a stall (ms); frames summarised
     stallMs: 50,
     frames: 300,
