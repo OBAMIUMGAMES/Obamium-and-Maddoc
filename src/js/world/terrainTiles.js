@@ -204,7 +204,7 @@ export class TerrainTiles {
     this.pool = [];                // geometries to reuse
     this.poolMax = o.poolMax ?? 48;
     this.queue = [];
-    this.stats = { built: 0, shown: 0, live: 0, buildMs: 0 };
+    this.stats = { built: 0, shown: 0, live: 0, buildMs: 0, asked: 0 };   // (asked: tiles queued to be built, ever)
     this.frame = 0;
     // the level drawn over each finest tile's square (drawnLevels), for the GPU: a thing drawn far off stands on the
     // coarse ground drawn there (props.js); `levelGrid` (x0, z0, 1 / a square's size, squares across)
@@ -292,7 +292,7 @@ export class TerrainTiles {
           const c = this.record(t.level + 1, t.ix * 2 + a, t.iz * 2 + b);
           c.used = this.frame;
           kids.push(c);
-          if (!c.ready) { all = false; if (!c.queued) { c.queued = true; c.d = d; this.queue.push(c); } }
+          if (!c.ready) { all = false; if (!c.queued) { c.queued = true; c.d = d; this.queue.push(c); this.stats.asked++; } }
         }
         if (all) { for (const c of kids) visit(c); return; }
       }
@@ -322,6 +322,24 @@ export class TerrainTiles {
     this.stats.shown = shown.length;
     this.stats.live = this.tiles.size;
     return shown.length;
+  }
+
+  /**
+   * Build at once every tile seen from (x, z), behind a loading screen or a fast travel's black. An update refines the
+   * quadtree one level deeper where it should split (a tile is split only once its four children are built), so one
+   * pass with no time budget leaves the deeper levels to the frames after; the pass is repeated until one asks for no
+   * tile that is not built (at most one a level, and one more that finds nothing).
+   * @returns {number} the passes made
+   */
+  refine(x, z) {
+    let passes = 0;
+    while (passes <= this.layout.levels) {
+      const asked = this.stats.asked;
+      this.update(x, z, Infinity);
+      passes++;
+      if (this.stats.asked === asked) break;
+    }
+    return passes;
   }
 
   /** Whether everything wanted around (x, z) is built (the loading screen waits on this). */

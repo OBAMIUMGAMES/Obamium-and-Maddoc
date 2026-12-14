@@ -384,7 +384,12 @@ export function buildMataNui(world, cfg, assets = {}) {
      * Build everything the viewer would see from (x, z) now (behind the loading screen, or a cut), and set the
      * air for it. `y`: his feet, where two levels share the spot (default: the top one).
      */
-    prepare(x, z, y) { update(0, { x, y: ground.height(x, z, y === undefined ? Infinity : y + cfg.ground.stepUp), z }, true); },
+    prepare(x, z, y) {
+      update(0, { x, y: ground.height(x, z, y === undefined ? Infinity : y + cfg.ground.stepUp), z }, true);
+      // (one update refines the ground's tiles one level only: the rest of them too, before he is shown -
+      // terrainTiles.js refine; fast travel's arrival built them in the frames after its black had cleared)
+      tiles.refine(focus.x, focus.z);
+    },
     /** The nearest ground to (x, z) a fighter can stand on: { x, y, z }, or null within `reach` m. */
     standNear(x, z, y, reach = 200) { return nearestStand(ground, x, z, 1.4, reach, y); },
     /** (x, z) itself as a fighter's foot, however steep its ground (ground.js footAt): { x, y, z }, or null in a solid. */

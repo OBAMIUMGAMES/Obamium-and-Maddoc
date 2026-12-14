@@ -13,6 +13,14 @@
 // the line through the scales' times gives the share that grows with pixels (what a phone's fill rate pays) and the
 // share that does not (vertices, triangles, draw calls).
 //
+// --views=aniso1,groundaniso2,detail30,nodetail: the same frame with one setting changed (the frame's ms against the whole
+// frame's): aniso1 every texture sampled without anisotropic filtering (set on the GPU's own texture objects: the
+// packed ones have no pixels left to upload again); groundaniso2 the ground's layers at 2 x; detail30 the ground's
+// near detail (its textures' grain, the anti-tiling's readings, the rock showing through) ending at 0.3 of its distance;
+// nodetail ending at 1 m (the far-view colour and the medium detail only: the simplest ground the shader draws).
+//
+// The draw order: drawOrderOff = the villages' order alone off (0.31.0's), drawOrderAllOff = all of it (three's own).
+//
 // --ladder=n: the performance manager's levels at ladder rung n (0: full quality; 9: every rung), applied as the game's
 // loop applies them (main.js applyLevels; the island's setPerf), except the pixel ratio (--scales is the resolution).
 //
@@ -57,9 +65,13 @@ const SCENES = [
   const scales = (flags.scales || '1,0.85,0.75,0.7,0.6,0.3').split(',').map(Number);
   const kindsWanted = flags.kinds && flags.kinds !== 'all' ? flags.kinds.split(',') : null;
   const ladder = flags.ladder !== undefined ? Number(flags.ladder) : -1;
+  const views = flags.views ? String(flags.views).split(',') : [];
   // --ratio: one drawing-buffer ratio (of the CSS size) for every scene, whatever the build's own resolution rule - builds
   // compared on the same pixels (0.31.0 drew 1 px a CSS px here at deviceScaleFactor 1, the fix 0.78)
   const ratio = flags.ratio !== undefined ? Number(flags.ratio) : 0;
+  // --settleratio: the scene's settling steps drawn at this ratio (quicker; no part of the island depends on the buffer's
+  // size), the buffer then put at --ratio (or back at the build's own) before anything is measured
+  const settleRatio = flags.settleratio !== undefined ? Number(flags.settleratio) : 0;
   const dist = path.resolve(flags.dist || path.resolve(__dirname, '../../dist'));
   const out = flags.json ? fs.createWriteStream(flags.json) : null;
   const emit = (o) => { const s = JSON.stringify(o); console.log(s); if (out) out.write(s + '\n'); };
@@ -93,7 +105,7 @@ const SCENES = [
       levels,
     };
   }, { hour: flags.hour ?? 10, ladder });
-  emit({ dist, size: `${w}x${h}`, frames, settle, ladder, ratio: ratio || null, ...head });
+  emit({ dist, size: `${w}x${h}`, frames, settle, ladder, ratio: ratio || null, settleRatio: settleRatio || null, views, ...head });
 
   for (const s of SCENES) {
     if (only && !only.includes(s.name)) continue;
@@ -102,13 +114,15 @@ const SCENES = [
     else if (s.at) { at = s.at; facing = s.facing; }
     else { at = world(...s.player); facing = facingTo(at, world(...s.look)); }
     const eye = s.eye ? { e: world(s.eye[0], s.eye[2]).concat(P.y + s.eye[1]), t: world(s.target[0], s.target[2]).concat(P.y + s.target[1]) } : null;
-    const r = await page.evaluate(async ({ s, at, facing, eye, frames, settle, scales, kindsWanted, ratio }) => {
+    const r = await page.evaluate(async ({ s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio }) => {
       const g = window.__game, G = g.G, map = G.map, R = g.renderer, gl = R.getContext();
       g.stage.clear();
-      if (ratio > 0) {
+      const setRatio = (k) => {
         const c = R.domElement, cw = c.clientWidth || c.width / R.getPixelRatio(), ch = c.clientHeight || c.height / R.getPixelRatio();
-        R.setPixelRatio(ratio); R.setSize(cw, ch, false);
-      }
+        R.setPixelRatio(k); R.setSize(cw, ch, false);
+      };
+      const ratio0 = R.getPixelRatio();
+      if (settleRatio > 0) setRatio(settleRatio); else if (ratio > 0) setRatio(ratio);
       if (s.landmark) {
         const m = map.world.landmark(s.landmark);
         at = m.stand || m.at;
@@ -116,6 +130,7 @@ const SCENES = [
       }
       g.travel({ x: at[0], z: at[1], y: Infinity, facing });
       for (let i = 0; i < settle; i++) g.step(1);
+      if (settleRatio > 0) setRatio(ratio > 0 ? ratio : ratio0);
       const c = g.camera;
       if (eye) {
         const e = [eye.e[0], eye.e[2], eye.e[1]], t = [eye.t[0], eye.t[2], eye.t[1]];
@@ -165,8 +180,49 @@ const SCENES = [
       R.shadowMap.render = () => {};
       res.noShadowPass = measure();
       R.shadowMap.render = shadowRender;
-      // three's own draw order (matanui.js setDrawOrder(false)): in the fix the village is drawn before the terrain
-      if (map.setDrawOrder) { map.setDrawOrder(false); res.drawOrderOff = measure(); map.setDrawOrder(true); }
+      // the draw order (matanui.js setDrawOrder): drawOrderOff the villages' alone off, as 0.31.0 drew (the terrain
+      // before the village; its grass and props were already ordered); drawOrderAllOff all of it, three's own order.
+      // (A build before the fix takes no second argument: both are all off there.)
+      if (map.setDrawOrder) {
+        map.setDrawOrder(false, ['villages']); res.drawOrderOff = measure();
+        map.setDrawOrder(false); res.drawOrderAllOff = measure();
+        map.setDrawOrder(true);
+      }
+      // the views: one setting changed, measured, put back
+      if (views.length) {
+        const ext = R.extensions.get('EXT_texture_filter_anisotropic'), max = R.capabilities.getMaxAnisotropy();
+        const texs = new Set();
+        const applied = (t) => R.properties.get(t).__currentAnisotropy || 1;   // (what three set at upload)
+        const take = (v) => { if (v && v.isTexture && !texs.has(v) && R.properties.get(v).__webglTexture && applied(v) > 1) texs.add(v); };
+        const fromUniforms = (u) => { if (u) for (const k in u) take(u[k] && u[k].value); };
+        g.scene.traverse((o) => {
+          const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+          for (const m of ms) { for (const k in m) take(m[k]); fromUniforms(m.uniforms); fromUniforms(m.userData && m.userData.uniforms); }
+        });
+        for (const v of map.villages || []) fromUniforms(v.uniforms);
+        fromUniforms(map.props && map.props.uniforms); fromUniforms(map.cover && map.cover.uniforms);   // (shader-only textures)
+        const aniso = (t, v) => {
+          const w = R.properties.get(t).__webglTexture;
+          if (!ext || !w) return false;
+          const target = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : t.isData3DTexture ? gl.TEXTURE_3D : t.isCubeTexture ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D;
+          R.state.bindTexture(target, w);
+          gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.max(1, Math.min(v, max)));
+          return true;
+        };
+        const ground = map.material.userData.uniforms.tLayers && map.material.userData.uniforms.tLayers.value;
+        const uD = map.material.userData.uniforms.uDetail && map.material.userData.uniforms.uDetail.value;
+        res.views = {};
+        for (const v of views) {
+          let undo = null;
+          if (v === 'aniso1') { const list = [...texs].filter((t) => aniso(t, 1)); undo = () => list.forEach((t) => aniso(t, applied(t))); res.anisoTextures = list.length; }
+          else if (v === 'groundaniso2' && ground) { if (applied(ground) > 1 && aniso(ground, 2)) undo = () => aniso(ground, applied(ground)); }
+          else if ((v === 'detail30' || v === 'nodetail') && uD) { const x = uD.x, y = uD.y, k = v === 'nodetail' ? 1 / Math.max(1, x) : 0.3; uD.x = x * k; uD.y = y * k; undo = () => { uD.x = x; uD.y = y; }; }
+          if (!undo) { res.views[v] = { skipped: true }; continue; }
+          const m = measure();
+          undo();
+          res.views[v] = { ms: m.ms, delta: +(m.ms - res.whole.ms).toFixed(1) };
+        }
+      }
       res.kinds = {};
       for (const [k, list] of Object.entries(kinds)) {
         if (kindsWanted && !kindsWanted.includes(k)) continue;
@@ -193,7 +249,7 @@ const SCENES = [
       res.props = ps ? { midTris: ps.midTriangles, farTris: ps.farTriangles, horizonTris: ps.horizonTriangles, near: ps.near } : null;
       res.programs = g.renderStats().programs;
       return res;
-    }, { s, at, facing, eye, frames, settle, scales, kindsWanted, ratio });
+    }, { s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio });
     // the split: least squares of ms on pixels over the scales
     const pts = r.scales.map((q) => [q.buffer[0] * q.buffer[1] / 1e6, q.ms]);
     const n = pts.length, sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0);
