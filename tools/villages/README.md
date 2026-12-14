@@ -212,5 +212,9 @@ the configuration elsewhere (`import.mjs <copy> --out=<dir>/<id>`) and walk it t
 
 `shots.cjs`: the built game in headless Chromium (SwiftShader), the fighter put at each shot's place, the camera at its
 `eye`. `--again=<s>` takes a second picture `s` seconds of the island's clock later from the same camera: what moves
-(lava, fire, smoke) has moved, what stands has not. SwiftShader is a CPU rasterizer: its timings compare builds on
-identical frames and are no phone's; its triangle and draw-call counts are exact.
+(lava, fire, smoke) has moved, what stands has not. With `--frames=<n>` it takes `n` more, each `s` seconds after the
+last: the frames of a clip. `motionmap.py <first.jpg> <out.png>` marks where a clip's frames differ from its first
+(magenta on the first frame, dimmed) and gives the share that changes from each frame to the next: the lava and the
+flames should move, the stone should not, and no frame should repeat the one before it. SwiftShader is a CPU
+rasterizer: its timings compare builds on identical frames and are no phone's; its triangle and draw-call counts are
+exact.
