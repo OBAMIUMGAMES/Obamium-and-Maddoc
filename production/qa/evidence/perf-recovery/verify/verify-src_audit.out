@@ -1,0 +1,92 @@
+   [0.1 s] read
+SOURCE: 674 primitives, 299 node names, 124 glTF meshes, 118979 triangles, 235515 vertices, 18 materials, 28 images
+triangles by class (the import's rules): {"rock":5188,"skip":5207,"arch":88596,"brazier":7020,"flame":522,"prop":7282,"banner":4704,"ember":192,"smoke":20,"lavafall":248}
+MATERIALS (name | alphaMode | doubleSided | triangles | emissive):
+  Basalt · terrace rock and talus | OPAQUE | false | 4775 | no
+  Basalt · fractured escarpment | OPAQUE | false | 5618 | no
+  Basalt · dressed fortress blocks | OPAQUE | false | 39114 | no
+  Volcanic herringbone paving | OPAQUE | false | 5616 | no
+  Basalt · capstone and nosings | OPAQUE | false | 44575 | no
+  Emissive amber windows | OPAQUE | false | 3000 | yes
+  Black iron · oxidized sheet | OPAQUE | false | 4628 | no
+  Flame bed · glowing coals | OPAQUE | false | 1282 | yes
+  Weathered timber | OPAQUE | false | 2468 | no
+  Fire · crimson tips | OPAQUE | true | 22 | yes
+  Deep charcoal | OPAQUE | false | 556 | no
+  Fired ash ceramic | OPAQUE | false | 1659 | no
+  Lava · cracked emissive crust | OPAQUE | false | 2 | yes
+  Animated flame · feathered ember sprite | BLEND | true | 500 | yes
+  Plain dark crimson cloth | OPAQUE | true | 4704 | no
+  Fire · golden core | OPAQUE | true | 192 | yes
+  Forge smoke · transparent billboard | BLEND | true | 20 | no
+  Lava · cooling streaks on basalt | OPAQUE | false | 248 | yes
+IMAGES (name | mime | KB | WxH):
+  rock_normal | image/jpeg | 983 | 1024x1024
+  rock_orm | image/jpeg | 680 | 1024x1024
+  rock_graded | image/jpeg | 123 | 1024x1024
+  cliff_normal | image/jpeg | 1126 | 1024x1024
+  cliff_orm | image/jpeg | 621 | 1024x1024
+  cliff_graded | image/jpeg | 262 | 1024x1024
+  wall_normal | image/jpeg | 1140 | 1024x1024
+  wall_orm | image/jpeg | 184 | 1024x1024
+  wall_graded | image/jpeg | 319 | 1024x1024
+  paving_normal | image/jpeg | 1149 | 1024x1024
+  paving_orm | image/jpeg | 690 | 1024x1024
+  paving_graded | image/jpeg | 279 | 1024x1024
+  trim_normal | image/jpeg | 1045 | 1024x1024
+  trim_orm | image/jpeg | 770 | 1024x1024
+  trim_graded | image/jpeg | 298 | 1024x1024
+  iron_normal | image/jpeg | 400 | 1024x1024
+  iron_orm | image/jpeg | 715 | 1024x1024
+  iron_graded | image/jpeg | 201 | 1024x1024
+  timber_normal | image/jpeg | 154 | 1024x1024
+  timber_orm | image/jpeg | 152 | 1024x1024
+  timber_graded | image/jpeg | 236 | 1024x1024
+  lava_emission | image/jpeg | 213 | 1024x1024
+  lava_color | image/jpeg | 246 | 1024x1024
+  fire | image/png | 42 | 256x256
+  fabric_weave | image/jpeg | 39 | 512x512
+  smoke | image/png | 6 | 192x192
+  fall_emission | image/jpeg | 101 | 768x768
+  fall_color | image/jpeg | 93 | 768x768
+TOP FAMILIES by triangles (family | node instances | triangles | class):
+  Perimeter watchtower | 7 | 14924 | arch
+  Roundhouse | 6 | 9468 | arch
+  Fire brazier | 45 | 7020 | brazier
+  Stepped kiln house | 5 | 6840 | arch
+  Octagonal court house | 5 | 6340 | arch
+  Sanctum · gatehouse, processional court and rear donjon | 1 | 5218 | arch
+  Twin-bay hall | 4 | 5096 | arch
+  Flat roof storehouse | 4 | 5088 | arch
+  Gate bastion | 2 | 4000 | arch
+  Volcanic island · fractured column outcrops | 1 | 3360 | skip
+  Basalt talus · grouped district clusters | 1 | 2884 | rock
+  East amphitheatre · stepped curved seating sectors | 1 | 2810 | arch
+  Basalt approach bridge · three arcuated spans | 1 | 2680 | arch
+  Ceramic storage jar | 21 | 2184 | prop
+glTF-level instancing: meshes used by more than one node: 17 of 124
+INSTANCING CANDIDATES (primitives of 12+ triangles, architecture+props, same topology and the same edge-length multiset within 0.2 %, uniform scale allowed): 56 clusters holding 427 primitives; triangles that instancing would remove: 56067 = 52.1 % of the 107602 architecture/prop/banner triangles
+  Perimeter watchtower / Basalt · dressed fortress blocks: x7, 1226 tris each, scale 1.00..1.00
+  Roundhouse / Basalt · capstone and nosings: x6, 960 tris each, scale 0.79..1.00
+  Perimeter watchtower / Basalt · capstone and nosings: x7, 670 tris each, scale 1.00..1.00
+  Fire brazier / Basalt · capstone and nosings: x45, 80 tris each, scale 0.54..2.56
+  Stepped kiln house / Basalt · capstone and nosings: x5, 850 tris each, scale 0.81..1.03
+  Octagonal court house / Basalt · capstone and nosings: x5, 792 tris each, scale 0.83..1.00
+  Twin-bay hall / Basalt · capstone and nosings: x4, 776 tris each, scale 0.96..1.01
+  Flat roof storehouse / Basalt · capstone and nosings: x4, 754 tris each, scale 0.79..1.00
+  Roundhouse / Basalt · dressed fortress blocks: x6, 428 tris each, scale 0.79..1.00
+  Fire brazier / Black iron · oxidized sheet: x45, 48 tris each, scale 0.54..2.56
+   [0.2 s] instancing
+EXACT (1 mm) over all 118979 triangles: degenerate 0; duplicates (extra copies, same winding) 0 (0 across two primitives); back-to-back pairs 0 (0 across two primitives, 0 touching a double-sided material) = 0 triangles
+   [0.5 s] duplicates
+LOOSE: unreferenced vertices 0; connected pieces per primitive: 7218 pieces in 674 primitives (365 primitives hold more than one); pieces by triangles: <=2 2075, 3-12 2674, 13-50 2200, >50 269
+CONTACT FACES (architecture/brazier/prop, single-sided; 102898 triangles): covered by a coincident opposite-facing face 7000 (6.8 %; 25193 m2), of them facing down 106; all facing down (normal.y < -0.5) 5724 (5.6 %); 0 big triangles handled apart
+   [0.7 s] contact
+NEVER-VISIBLE LOWER BOUND by class (source triangles | degenerate | duplicate extra | contact-covered | all 3 corners > 0.25 m under the island ground | union of the four | union area m2); contact is tested for arch/brazier/prop only, rock is reshaped by the import and is shown for the ground test only:
+  rock: 5188 | 0 | 0 | 0 | 615 | 615 (11.9 %) | 19902
+  arch: 88596 | 0 | 0 | 6994 | 0 | 6994 (7.9 %) | 25192
+  brazier: 7020 | 0 | 0 | 0 | 0 | 0 (0.0 %) | 0
+  prop: 7282 | 0 | 0 | 6 | 0 | 6 (0.1 %) | 0
+  banner: 4704 | 0 | 0 | 0 | 0 | 0 (0.0 %) | 0
+  ALL DRAWN CLASSES: 112790 triangles, union 7615 (6.8 %)
+   [0.7 s] done

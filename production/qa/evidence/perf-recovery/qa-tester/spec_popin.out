@@ -1,0 +1,7 @@
+{"build":"/home/user/Obamium-and-Maddoc/dist","size":"585x270","entered":true}
+FAIL  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":109,"changedPx":2761,"worst":{"px":174,"appeared":7,"vanished":167,"frame":33,"at":[603,767]},"framesOverLimit":71}
+FAIL  running through Le-Wahi's forest at 14 m/s nothing pops  {"frames":321,"framesChanged":56,"changedPx":2546,"worst":{"px":308,"appeared":7,"vanished":301,"frame":16,"at":[603,767]},"framesOverLimit":38}
+page.evaluate: Target page, context or browser has been closed
+    at /home/user/Obamium-and-Maddoc/tests/integration/world/popin.spec.cjs:104:28 {
+  log: []
+}

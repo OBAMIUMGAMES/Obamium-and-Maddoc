@@ -1,0 +1,74 @@
+
+=== A. Observed interval for a CONSTANT true cost T (ladder held), per display rate and mode ===
+pace = the pacer's interval; "late" = the game's own rule: interval > pace + half a vsync (what the ladder counts).
+
+60 Hz panel, mode battery: pacer 30.0 fps (interval 33.3 ms, vsync 16.7 ms, every 2)
+  T= 10:  33.3 ms  30.0 fps late   0%   |   T= 16:  33.3 ms  30.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late   0%   |   T= 30:  33.3 ms  30.0 fps late   0%
+  T= 32:  33.3 ms  30.0 fps late   0%   |   T= 34:  50.0 ms  20.0 fps late 100%   |   T= 36:  50.0 ms  20.0 fps late 100%
+  T= 38:  50.0 ms  20.0 fps late 100%   |   T= 40:  50.0 ms  20.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  66.7 ms  15.0 fps late 100%   |   T= 70:  83.3 ms  12.0 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+60 Hz panel, mode balanced: pacer 30.0 fps (interval 33.3 ms, vsync 16.7 ms, every 2)
+  T= 10:  33.3 ms  30.0 fps late   0%   |   T= 16:  33.3 ms  30.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late   0%   |   T= 30:  33.3 ms  30.0 fps late   0%
+  T= 32:  33.3 ms  30.0 fps late   0%   |   T= 34:  50.0 ms  20.0 fps late 100%   |   T= 36:  50.0 ms  20.0 fps late 100%
+  T= 38:  50.0 ms  20.0 fps late 100%   |   T= 40:  50.0 ms  20.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  66.7 ms  15.0 fps late 100%   |   T= 70:  83.3 ms  12.0 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+60 Hz panel, mode performance: pacer 60.0 fps (interval 16.7 ms, vsync 16.7 ms, every 1)
+  T= 10:  16.7 ms  60.0 fps late   0%   |   T= 16:  16.7 ms  60.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late 100%
+  T= 25:  33.3 ms  30.0 fps late 100%   |   T= 28:  33.3 ms  30.0 fps late 100%   |   T= 30:  33.3 ms  30.0 fps late 100%
+  T= 32:  33.3 ms  30.0 fps late 100%   |   T= 34:  50.0 ms  20.0 fps late 100%   |   T= 36:  50.0 ms  20.0 fps late 100%
+  T= 38:  50.0 ms  20.0 fps late 100%   |   T= 40:  50.0 ms  20.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  66.7 ms  15.0 fps late 100%   |   T= 70:  83.3 ms  12.0 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+90 Hz panel, mode battery: pacer 30.0 fps (interval 33.3 ms, vsync 11.1 ms, every 3)
+  T= 10:  33.3 ms  30.0 fps late   0%   |   T= 16:  33.3 ms  30.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late   0%   |   T= 30:  33.3 ms  30.0 fps late   0%
+  T= 32:  33.3 ms  30.0 fps late   0%   |   T= 34:  44.4 ms  22.5 fps late 100%   |   T= 36:  44.4 ms  22.5 fps late 100%
+  T= 38:  44.4 ms  22.5 fps late 100%   |   T= 40:  44.4 ms  22.5 fps late 100%   |   T= 45:  55.6 ms  18.0 fps late 100%
+  T= 55:  55.6 ms  18.0 fps late 100%   |   T= 70:  77.8 ms  12.9 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+90 Hz panel, mode balanced: pacer 30.0 fps (interval 33.3 ms, vsync 11.1 ms, every 3)
+  T= 10:  33.3 ms  30.0 fps late   0%   |   T= 16:  33.3 ms  30.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late   0%   |   T= 30:  33.3 ms  30.0 fps late   0%
+  T= 32:  33.3 ms  30.0 fps late   0%   |   T= 34:  44.4 ms  22.5 fps late 100%   |   T= 36:  44.4 ms  22.5 fps late 100%
+  T= 38:  44.4 ms  22.5 fps late 100%   |   T= 40:  44.4 ms  22.5 fps late 100%   |   T= 45:  55.6 ms  18.0 fps late 100%
+  T= 55:  55.6 ms  18.0 fps late 100%   |   T= 70:  77.8 ms  12.9 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+90 Hz panel, mode performance: pacer 45.0 fps (interval 22.2 ms, vsync 11.1 ms, every 2)
+  T= 10:  22.2 ms  45.0 fps late   0%   |   T= 16:  22.2 ms  45.0 fps late   0%   |   T= 20:  22.2 ms  45.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late 100%   |   T= 28:  33.3 ms  30.0 fps late 100%   |   T= 30:  33.3 ms  30.0 fps late 100%
+  T= 32:  33.3 ms  30.0 fps late 100%   |   T= 34:  44.4 ms  22.5 fps late 100%   |   T= 36:  44.4 ms  22.5 fps late 100%
+  T= 38:  44.4 ms  22.5 fps late 100%   |   T= 40:  44.4 ms  22.5 fps late 100%   |   T= 45:  55.6 ms  18.0 fps late 100%
+  T= 55:  55.6 ms  18.0 fps late 100%   |   T= 70:  77.8 ms  12.9 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+120 Hz panel, mode battery: pacer 30.0 fps (interval 33.3 ms, vsync 8.3 ms, every 4)
+  T= 10:  33.3 ms  30.0 fps late   0%   |   T= 16:  33.3 ms  30.0 fps late   0%   |   T= 20:  33.3 ms  30.0 fps late   0%
+  T= 25:  33.3 ms  30.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late   0%   |   T= 30:  33.3 ms  30.0 fps late   0%
+  T= 32:  33.3 ms  30.0 fps late   0%   |   T= 34:  41.7 ms  24.0 fps late 100%   |   T= 36:  41.7 ms  24.0 fps late 100%
+  T= 38:  41.7 ms  24.0 fps late 100%   |   T= 40:  41.7 ms  24.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  58.3 ms  17.1 fps late 100%   |   T= 70:  75.0 ms  13.3 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+120 Hz panel, mode balanced: pacer 40.0 fps (interval 25.0 ms, vsync 8.3 ms, every 3)
+  T= 10:  25.0 ms  40.0 fps late   0%   |   T= 16:  25.0 ms  40.0 fps late   0%   |   T= 20:  25.0 ms  40.0 fps late   0%
+  T= 25:  25.0 ms  40.0 fps late   0%   |   T= 28:  33.3 ms  30.0 fps late 100%   |   T= 30:  33.3 ms  30.0 fps late 100%
+  T= 32:  33.3 ms  30.0 fps late 100%   |   T= 34:  41.7 ms  24.0 fps late 100%   |   T= 36:  41.7 ms  24.0 fps late 100%
+  T= 38:  41.7 ms  24.0 fps late 100%   |   T= 40:  41.7 ms  24.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  58.3 ms  17.1 fps late 100%   |   T= 70:  75.0 ms  13.3 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+
+120 Hz panel, mode performance: pacer 60.0 fps (interval 16.7 ms, vsync 8.3 ms, every 2)
+  T= 10:  16.7 ms  60.0 fps late   0%   |   T= 16:  16.7 ms  60.0 fps late   0%   |   T= 20:  25.0 ms  40.0 fps late 100%
+  T= 25:  25.0 ms  40.0 fps late 100%   |   T= 28:  33.3 ms  30.0 fps late 100%   |   T= 30:  33.3 ms  30.0 fps late 100%
+  T= 32:  33.3 ms  30.0 fps late 100%   |   T= 34:  41.7 ms  24.0 fps late 100%   |   T= 36:  41.7 ms  24.0 fps late 100%
+  T= 38:  41.7 ms  24.0 fps late 100%   |   T= 40:  41.7 ms  24.0 fps late 100%   |   T= 45:  50.0 ms  20.0 fps late 100%
+  T= 55:  58.3 ms  17.1 fps late 100%   |   T= 70:  75.0 ms  13.3 fps late 100%   |   T=100: 100.0 ms  10.0 fps late 100%
+(node:10168) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/Obamium-and-Maddoc/src/js/perf/perfManager.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/user/Obamium-and-Maddoc/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+real	0m0.254s
+user	0m0.271s
+sys	0m0.029s

@@ -1,0 +1,4 @@
+streaming exit=0 seconds=51
+fast-travel exit=0 seconds=142
+popin exit=1 seconds=906
+done
