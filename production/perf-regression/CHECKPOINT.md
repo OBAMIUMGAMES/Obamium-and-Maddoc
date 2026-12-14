@@ -13,12 +13,12 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 | Step | What | State |
 |---|---|---|
 | PR 0 | Checkpoint; audit the overlay, the ladder, the renderer; A/B harness at 1316 x 823 | done |
-| PR 1 | Measure each subsystem; confirm root causes | in progress (0.30.0 vs 0.31.0 A/B running) |
+| PR 1 | Measure each subsystem; confirm root causes | done (run3, T1-T4, run9); 0.30.0 vs 0.31.0 in the report |
 | PR 2 | Resolution scaling and the quality ladder | done in source; checked in the built game |
-| PR 3 | Targeted rendering fixes | draw order done; more pending the measurements |
+| PR 3 | Targeted rendering fixes | done: draw order (villages, props blocks, rocks), filtering cap, the ground's grain |
 | PR 4 | Overlay fixes; diagnostic build (on-device A/B lab, results shared from the device) | lab done; checked in the built game |
-| PR 5 | Streaming, memory, fast travel | |
-| PR 6 | Budgets, report, docs, APK, commits, push | |
+| PR 5 | Streaming, memory, fast travel | fast-travel fix and memory done; the streaming spec on the final build |
+| PR 6 | Budgets, report, docs, APK, commits, push | report drafted; final build, run8 and run10, APK to come |
 
 ## Log
 
@@ -172,4 +172,25 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
   what is already on the GPU when the cap changes). tests/unit/perf/aniso-cap.test.mjs (5) failed first (module
   missing), pass now; unit suite 1,181 pass. ta-koro-perf.spec on distfix5 (16:41-16:42, nice 19, beside run5's
   pictures): 19 passed, the late upload {"made":4,"capped":2,"back":4}.
-
+- run9 (on distfix2, 0.31.1-b, at full quality, 1027 x 642): the rocks drawn after the terrain gained in all seven
+  scenes: beach -20, approach -9, bridge -27, gate -26, court -31, lava falls -22, Ga-Wahi -12 %. Commit 55cb2c7
+  (17:14): the rocks' own group (props:rocks) at the terrain's group order, renderOrder 1. ta-koro-perf.spec's new
+  order check failed on the unfixed build (first rock at list position 0, before the terrain); 20/20 pass after.
+- PR 5, memory (commit 3629d8c, 17:14): report section 10.2. 0.31.0 and the fix load the same; only the drawing
+  buffer's memory differs.
+- Brief section 7, the grainy ground (task 277). An experiment build of 0.31.0 with a switch on each part of the
+  ground's shader ($SP/perfreg/noise.cjs, noise-an.py), drawn at 1027 x 642 with ASTC, one switch at a time:
+  - only the bump makes the 2 x 2 speckle: no bump -68 to -76 %. Anti-tiling seams, triangle shares, rock push,
+    aerial grain: 0 to -2 %. A blurrier mip level and no anisotropic filtering lower it only by blurring the height
+    the bump reads. The bump is never magnified in these views. RGBA8 speckles 4-11 % more than ASTC.
+  - the bump also darkens: without it the ground is 3-31 % brighter.
+  - fix (commit dbcca28, 17:39): bump 0.2 -> 0.05 m, and a per-material tone on the albedo after the knee
+    (tools/matanui/bumptone.py fits the falloff and 42 amounts). terrain-tone.test.mjs failed 6 of 7 on the old
+    code; unit suite 1,188/1,188; bumptone_test.py 6/6.
+  - check on distfix7 ($SP/perfreg/noise7.cjs, target2.py): 0.31.0's look rebuilt there (bump 0.2, tone 0) equals
+    0.31.0's frame but for one pixel of 659,334. Speckle -50 to -63 %, error against the noise-free target -43 to
+    -54 %, brightness within 5 % of 0.31.0. The commit message's "57-63 %" is the beach's alone; the approach's is
+    50-52 % (the report gives both).
+- Evidence started: production/qa/evidence/perf-regression/grain-*.jpg (no EXIF) and grain-experiment.json. Report
+  section 8.3, the summary's rows 8 (rocks) and 9 (grain), and GAME.md's 0.31.1 bullets written.
+- run10 gains t10f: the grain fix's own cost, distfix6 against the final build, A B B A, beach, approach, Ga-Wahi.

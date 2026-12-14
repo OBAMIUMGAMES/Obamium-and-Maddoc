@@ -131,9 +131,22 @@
   - **Draw order**: the village's opaque meshes are drawn before the terrain, so the ground under its paving, walls
     and cliffs is no longer shaded and then covered (`CONFIG.matanui.drawOrder`). The trees' leaf blocks, nested
     groups that three.js drew by their own order since 0.30.0, take the props' order too. ⟨G:order-gain⟩
+  - **The rocks' draw order**: the props' rocks are drawn after the terrain. A rock is often half buried, and the
+    faces the ground hides now fail the depth test instead of being shaded and then covered: 9-31 % less time per frame
+    in all seven scenes timed on SwiftShader (not measured on a Mali GPU).
   - **The ladder**: a window of frames far over the paced interval steps down more than one rung (two at 2 x, three at
     3 x), so a device far too slow for full quality settles in seconds. The `lod` rung now also brings the village's
     levels nearer.
+  - **Filtering on the shader rung**: it caps every texture's anisotropic filtering at 2 x, on the GPU's own texture
+    objects and for textures uploaded while the cap holds (`src/js/perf/anisoCap.js`). Full quality keeps the ground at
+    8 x and the village and props at 4 x.
+  - **Fast travel**: the arrival builds every level of the ground behind the black. Before, the finer tiles were built
+    in the first frames of play and the ground sharpened in view (also in 0.31.0).
+  - **The ground's grain**: the ground near the viewer speckled in 2 x 2 blocks of pixels. The relief's bump read the
+    textures' height slopes per pixel at 0.2 m, and they alias. The bump is now 0.05 m, and the darkening the rest of
+    it gave is laid on the ground's colour per material (`CONFIG.matanui.terrain.tone`, measured by
+    `tools/matanui/bumptone.py`). The speckle falls 50-63 %; the brightness stays within 5 % of 0.31.0 (report,
+    section 8.3).
   - **The overlay** prints the drawing buffer in pixels and megapixels and its scale of the full-quality buffer; "bound"
     is marked as a guess when the GPU timer is missing.
   - **The TA-KORO LAB** (pause menu, on the island): four stops (the fast-travel arrival, the court, the lava falls,
@@ -142,8 +155,9 @@
   - **A diagnostic build**: the APK is debuggable, so Chrome DevTools, Perfetto, Android GPU Inspector and Arm
     Streamline can attach (report, section 14). A store release must drop `android:debuggable`.
   - **Costs** (SwiftShader at 1316 x 823, 0.31.0 -> 0.31.1): ⟨G:costs⟩
-  - **Not verified**: every frame rate on the tablet and the S24; the "noisy, pixelated" terrain (the screenshots
-    were not attached); heat over 20-30 minutes (report, section 14).
+  - **Not verified**: every frame rate on the tablet and the S24; that the grain fixed here is the "noisy, pixelated"
+    terrain of the owner's screenshots (they were not attached), and the fix on a Mali GPU; heat over 20-30 minutes
+    (report, section 14).
 - **MATA NUI: THE NEW TA-KORO, AND FAST TRAVEL (0.31.0):** the owner's Ta-Koro brief after 0.30.0. Their
   `TA_KORO_COMPLETE.glb` replaces the rule-built Ta-Koro as a village to walk through, with the ground fitted to it,
   weathered basalt for its rock, moving lava falls and fire, and fast travel from the map

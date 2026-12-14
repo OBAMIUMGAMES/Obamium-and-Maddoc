@@ -14,7 +14,8 @@ commit 0077c88).
   report was measured on the Tab S9 FE or the Galaxy S24, and none is claimed for them. Section 14 says which findings
   stay unverified and how the diagnostic build measures them on the tablet.
 - **The two screenshots were not attached** to the message (only the brief's text arrived). This report works from
-  the numbers typed in the brief. The "noisy or pixelated terrain" in them could not be seen (section 8.3).
+  the numbers typed in the brief. The "noisy or pixelated terrain" in them was not seen; section 8.3 finds a grain on
+  the built game that matches the brief's words, its cause and a fix.
 - **Timings come from headless Chromium drawing with SwiftShader**, a CPU rasteriser, on a 4-core machine. They rank
   costs on that renderer and compare builds on identical frames; they are not a Mali GPU's milliseconds. A Mali GPU is
   tile-based, kills hidden fragments early (early-Z, Forward Pixel Kill) and has its own texture units, so it weighs
@@ -36,12 +37,15 @@ commit 0077c88).
 | 4 | **The village's levels of detail ignored the ladder.** The `lod` rung shortened only the props' distances. | The code | **Confirmed** | The `lod` rung scales the village's level distances too (its last level's reach is kept). |
 | 5 | **The overlay misled.** "@1.00" was the device pixel ratio's cap, not a resolution scale; "bound gpu" was a guess from late frames (the GPU timer is absent in the tablet's WebView); "Q 55 %" is only the island's ground detail and grass reach. | The code (section 3) | **Confirmed** | The overlay prints the buffer in pixels and MP, the scale against the full-quality buffer, the screen, and marks "bound" as a guess without a GPU timer. |
 
-**Also found and fixed** (not causes of the 7-10 FPS, but faults in what the ladder and fast travel do):
+**Also found and fixed** (not causes of the 7-10 FPS: faults in what the ladder and fast travel do, a draw order that
+cost time in every scene, and the ground's grain):
 
 | # | Fault | How it was established | Fix in 0.31.1 |
 |---|---|---|---|
 | 6 | **The shader rung left texture filtering alone.** At 9/9, as in the screenshots, the tablet still filtered the ground at 8 x anisotropic and the village and props at 4 x. | On SwiftShader no anisotropic filtering takes 13-48 % off the frame and the ground at 2 x up to 24 % (section 8.4). Its cost on a Mali GPU is **not measured**; Arm advises 2 x as the default on Mali. | The shader rung caps every texture at 2 x (`CONFIG.perf.levels.aniso`), on the GPU's texture objects, textures uploaded later included. Full quality is unchanged. |
 | 7 | **A fast travel's arrival built the ground's finer tiles after the black had cleared.** One update behind the black refined the ground's tiles one level only; the rest were built in the first frames of play, at 3 ms a frame, and the ground sharpened in view. In 0.31.0 too (the same code). | `streaming.spec.cjs` on 0.31.1-b: 3 to 53 tiles built after the black, "nothing queued" false, at 13 of its 14 stops; `tests/unit/world/terrain-refine.test.mjs`, watched failing first | `map.prepare` refines the ground to its last level behind the black (`terrainTiles.js` refine). |
+| 8 | **The props' rocks were drawn before the terrain.** A rock is often half buried or behind a rise; the faces the ground hid were shaded, then covered. | perflab on 0.31.1-b at the tablet's full-quality buffer, with the rocks drawn after the terrain: 9-31 % less time per frame in all seven scenes (beach -20, approach -9, bridge -27, gate -26, court -31, lava falls -22, Ga-Wahi -12 %). On SwiftShader; **not measured** on a Mali GPU, whose Forward Pixel Kill may already hide part of it | The rocks' instanced meshes are drawn after the terrain (`CONFIG.matanui.drawOrder.rocks`); `ta-koro-perf.spec.cjs` checks the order |
+| 9 | **The ground speckled in 2 x 2 blocks of pixels** (the brief's "noisy, pixelated" terrain, as far as it can be matched without the screenshots). The relief's bump read the textures' height slopes per pixel, and they alias. | Each part of the ground's shader switched off alone at the tablet's buffer: only the bump makes the speckle (section 8.3) | A quarter of the bump, and the darkening the rest gave laid on the ground's colour per material: the speckle falls 50-63 %, the brightness stays within 5 % of 0.31.0 |
 
 **Not a cause on SwiftShader** (each within the ±10 % noise at 1316 x 823): the six lava falls (one opaque mesh, 992
 triangles), the 51 fires (one additive draw, 268 triangles in view), the lava rivers, the shadow pass. Section 9 has
@@ -102,7 +106,7 @@ The builds timed (each a `dist/` folder of `index.html` and its bundle):
 | 0.31.0 | commit 0077c88: the owner's build |
 | 0.31.1-a | the first fix build: the pixel budget, the villages' draw order, the ladder's leaps (run 3) |
 | 0.31.1-b | 0.31.1-a and the props blocks' draw order (cause 3) and the village's levels on the `lod` rung (runs T1-T3, T9) |
-| 0.31.1 | the final build: 0.31.1-b and the shader rung's filtering cap and the fast-travel fix. No change to what full quality draws |
+| 0.31.1 | the final build: 0.31.1-b, the shader rung's filtering cap, the fast-travel fix, the props' rocks drawn after the terrain, and the ground's weaker bump with its tone (section 8.3). Full quality draws what 0.31.1-b drew, except the ground's grain |
 
 ### 2.3 0.30.0, 0.31.0 and 0.31.1 on the same pixels
 
@@ -489,8 +493,105 @@ Its textures are anisotropic x8, x4 for the props and x2 for the cover.
 
 ### 8.3 The "noisy, pixelated" terrain
 
-The screenshots were not attached, so this was not seen. What the code and the captures at the tablet's screen show:
-⟨P:noisy-terrain⟩
+The screenshots were not attached, so the owner's pictures were not seen. The grain was looked for in the built game
+instead, at the corrected build's full-quality buffer for the tablet (1027 x 642; the screenshots' buffer was 1316 x
+823), with the ground's textures in ASTC 6 x 6 as a Mali GPU reads them (SwiftShader reads ASTC too). On 0.31.0 the ground near the viewer had a dark speckle in blocks of 2 x 2 pixels,
+strongest on the beach's sand and on the cracked crust before the bridge.
+
+**The cause: the relief's bump, not how the textures are sampled.**
+- The terrain shader tilts each pixel's normal by the screen-space slope of the textures' height (`mnPerturb`, from
+  `dFdx` and `dFdy` of the height). It used 0.2 m of relief (`CONFIG.matanui.terrain.bump`): 1.67 x the 0.12 m the
+  sheet's heights were drawn for (`tools/matanui/05_textures.py` RELIEF_M).
+- At the tablet's buffer the ground's textures are minified everywhere in these views: a pixel's height is already an
+  average of several texels. The slope between two neighbouring pixels is the difference of two such averages, and it
+  jumps from one pixel to the next: it aliases.
+- The GPU takes `dFdx` and `dFdy` once for each 2 x 2 block of pixels, so each wrong slope is shared by four pixels:
+  hence the 2 x 2 blocks.
+- MSAA (`antialias: true`) does not help: it shades each pixel once.
+- The bump and its 0.2 m are older than 0.30.0 (commit 2ef0250, the island's first ground shader). The speckle did not
+  come with the new Ta-Koro, though 0.30.0 was not drawn to check.
+
+**How it was found.** An experiment build of 0.31.0 had a switch on each part of the ground's shader that could make
+grain. Each scene was drawn once per switch, at one sample a pixel, and the unchanged frame also at four samples a
+pixel (2 x 2 supersampled: what the look converges to without aliasing). Speckle is the mean of |luminance - its 3 x 3
+median| over a region of plain ground: a pixel unlike its neighbours counts, an edge or a gradient barely does.
+Against 0.31.0, with ASTC as the tablet reads it (`grain-experiment.json`):
+
+| Switch | Speckle: beach, mid | beach, near | approach, left | approach, right | Mean brightness |
+|---|---|---|---|---|---|
+| No bump | -76 % | -68 % | -68 % | -72 % | +3 to +31 % |
+| Bump 0.1 m | -41 % | -34 % | -21 % | -18 % | +2 to +15 % |
+| Bump 0.05 m | -62 % | -54 % | -46 % | -42 % | +3 to +24 % |
+| Bump faded out as the textures' mip level goes from 0 to 1.5 | -76 % | -28 % | -43 % | -35 % | +3 to +21 % |
+| Bump off only where a texel covers more than a pixel | 0 | 0 | 0 | 0 | 0 |
+| Textures read one mip level blurrier | -42 % | -50 % | -31 % | -27 % | +2 to +15 % |
+| No anisotropic filtering | -39 % | -28 % | -24 % | -16 % | +1 to +10 % |
+| Anti-tiling seams, triangle shares, rock pushing through, aerial grain: each off, and all four off | 0 to -2 % | 0 | 0 | 0 | 0 |
+| Uncompressed textures (RGBA8) instead of ASTC | +9 % | +11 % | +4 % | +5 % | - |
+
+- **Only the bump makes the speckle.** Without it 68-76 % of the speckle is gone, and 85-90 % of what a pixel lacks
+  against four samples of itself. What is left is the textures' own detail.
+- **Not anti-tiling or blending.** Turning off the anti-tiling's seams, the material blending or the aerial grain
+  changes nothing.
+- **Not mip mapping or filtering.** The ground's array has full mip chains, read trilinearly with explicit gradients
+  (`textureGrad`, which keeps them right under the anti-tiling's rotations). A blurrier mip level and no anisotropic
+  filtering lower the speckle only by blurring the height the bump reads, and they blur the whole ground with it.
+  The bump is never magnified in these views (the "off where a texel covers more than a pixel" row).
+- **Not ASTC.** The uncompressed textures speckle slightly more than ASTC 6 x 6.
+- **The bump also darkens the ground on average.** A surface of random slopes turns less of itself to the sun than a
+  flat one. Without the bump the ground is 3-31 % brighter (the cracked crust most), so removing it would change the
+  look.
+
+**The fix in 0.31.1: a quarter of the bump, with its darkening kept as a tone.**
+- `bump` 0.05 m. The relief still catches the light near the viewer. On its own this halves the speckle but brightens
+  the ground by up to 24 %.
+- The darkening the other three quarters gave is laid on the ground's colour instead, per material
+  (`CONFIG.matanui.terrain.tone`; `reliefTone` in `terrainMaterial.js`). A pixel that covers less than 0.55 cm of
+  ground gets the material's whole `amount`. One that covers more than 23 cm gets none: the relief's forms are smaller
+  than the pixel there, and the bump had little to darken. The tone also fades with the bump between 24 and 80 m.
+- `tools/matanui/bumptone.py` measures the 42 amounts and the falloff.
+  - It lights each material's height from the ground sheet under the island's sun (42 degrees up), with a 0.2 m and a
+    0.05 m bump, at the texel sizes of mip levels 0-6.
+  - It fits one falloff for all and an amount for each material. Grass and alpine soil darken most (0.32-0.33), the
+    coastal sand and the grassy rock least (0.004-0.011).
+  - Its largest miss is 0.067 (snow rock); most are within 0.03.
+- Cost: about a dozen arithmetic operations a pixel and no texture read. The materials' uniform array grows from vec3
+  to vec4 (a vec3 array element takes a vec4 slot anyway). Timed on SwiftShader: ⟨P:grain-cost⟩
+- `tests/unit/world/terrain-tone.test.mjs` (7 tests, seen failing on 0.31.0's code) and `bumptone_test.py` (6).
+
+**Result**, on the corrected build at 1027 x 642 with ASTC, the same frames as 0.31.0's.
+- The target is the frame without the bump, brought to the local brightness of 0.31.0's frame (a Gaussian of 1.5
+  pixels): 0.31.0's look without its aliasing.
+- RMS is the luminance error against the target; speckle is as above; mean is the region's mean luminance (0-255).
+
+| Region | 0.31.0: RMS / speckle / mean | 0.31.1: RMS / speckle / mean | Target's mean | Bump 0.05 m, no tone: mean |
+|---|---|---|---|---|
+| Beach, mid-distance | 7.97 / 3.64 / 92.8 | **3.73 / 1.36 / 91.5** | 92.8 | 95.6 |
+| Beach, near | 13.38 / 6.73 / 103.2 | **7.58 / 2.92 / 98.0** | 103.2 | 111.7 |
+| Approach, near left | 12.37 / 5.65 / 49.8 | **5.91 / 2.69 / 52.3** | 49.8 | 61.9 |
+| Approach, near right | 13.64 / 6.05 / 50.8 | **6.27 / 3.04 / 51.8** | 50.9 | 62.2 |
+
+- **The speckle falls 50-63 %** (beach 57-63 %, approach 50-52 %). The error against the target falls 43-54 %.
+- **Against four samples of itself**, a pixel of 0.31.1 lacks 45-66 % less than one of 0.31.0 (RMS 4.0-10.6, from
+  11.8-22.5).
+- **Brightness stays within 5 % of 0.31.0**: beach -1.4 % and -5.0 %, approach +5.0 % and +2.0 %. Without the tone
+  the ground would be 3-24 % brighter.
+- **Nothing else changed.** 0.31.0's look rebuilt on the corrected build (bump 0.2, tone 0) differs from 0.31.0's
+  frame in one pixel of 659,334 on the beach and in none at the approach.
+
+**What it looks like** (`grain-beach-near.jpg`, `grain-beach-mid.jpg`, `grain-approach-near.jpg`: 0.31.0, 0.31.1 and
+0.31.0 at four samples a pixel side by side, each pixel shown 3 x; `grain-beach-frames.jpg`, `grain-gate-frames.jpg`:
+the whole frames, 0.31.0 above 0.31.1):
+- The black 2 x 2 speckle is gone. The sand's ripples and pits and the crust's network of cracks stay. The cracks have
+  a little less contrast than in the four-sample frame.
+- At mid-distance the sand is smoother than in 0.31.0: its ripples are finer than a pixel there, and they cannot be
+  drawn pixel by pixel without the speckle.
+- The tone matches the bump's darkening only on average. Anisotropic filtering averages the height along the view's
+  long axis, which smooths fine random sand more than the crust's long cracks. So the beach comes out up to 5 % darker
+  than 0.31.0, and the crust up to 5 % lighter.
+- No band shows where the tone fades. The village's paving at the gate looks the same.
+
+**Not verified:** the fix on a Mali GPU, and that this speckle is what the owner's screenshots showed (section 14).
 
 ### 8.4 Filtering and detail on the shader rung
 
@@ -736,7 +837,8 @@ The brief's scenarios, and what measured each (perflab scene, or the lab's stop 
 4. Whether the WebView's hardware layer (`MainActivity`) costs a full-screen copy each frame.
 5. Whether the late frames come in a cycle (27 % on time, the rest about 180 ms: vsync, the compositor, or the GPU's
    clock), and what else the tablet's frame waits on.
-6. The noisy, pixelated terrain, which could not be seen without the screenshots.
+6. The noisy, pixelated terrain. The owner's screenshots were not seen: that the speckle found and fixed in section 8.3
+   is what they showed is likely but not verified, and the fix was seen on SwiftShader only, not on a Mali GPU.
 7. Heat over 20-30 minutes.
 
 ### 14.2 The diagnostic build (0.31.1)
