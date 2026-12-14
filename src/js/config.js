@@ -823,6 +823,14 @@ export const CONFIG = {
     // wholly below seaFloor m are never built; the textures are read in repeats of tileMeters m, each material's at
     // its own true size (island.json `tile`); `anisotropy`: the most the GPU may sample a texture seen at a slant
     // (capped by what the device offers; lower it on a phone that struggles)
+    // `bump`: m of relief the light sees in the textures' height (terrainMaterial.js FRAG_NORMAL: each pixel's normal
+    // tilted by the height's screen-space slope, faded out between BUMP_FADE m). 0.2 until 0.31.1, against the 0.12
+    // the sheet's heights were drawn for (05_textures.py RELIEF_M): the slopes between neighbouring pixels of a texture
+    // always read smaller than a pixel speckled the ground in 2 x 2 blocks (TA_KORO_PERFORMANCE_REGRESSION.md, "The
+    // noisy terrain"). `tone`: the darkening the rest of that bump gave the ground, laid on its colour instead
+    // (reliefTone): each material's `amount` (by name) where a pixel covers less ground than 2^falloff[0] m, none where
+    // it covers more than 2^falloff[1] m (0.55 to 23 cm). tools/matanui/bumptone.py measures both from the ground sheet
+    // (--full=0.2 --weak=0.05) and prints them as they stand here.
     // `sheet`: the materials' texture sheet (tools/matanui/05_textures.py): slots of `size` + 2 x `gutter` px,
     // `cols` per row, `count` materials, then `medium` slots of the medium detail (0: none); `far`: metres from the viewer between which the ground under the trees gives way to the
     // canopy's colour from above; `fill`: how much of the sun's light reaches ground in the island's baked shadow, bounced;
@@ -868,7 +876,16 @@ export const CONFIG = {
     // that places rock's edges, two octaves of `metres` and `fine` x finer (`share` of the second), turned `turns` radians
     // off the world's axes (terrainMaterial.js edgeLines: one octave on a lattice at 45 degrees ran along the mesh's own
     // diagonals, a 6 m diamond pattern)
-    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
+    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.05, anisotropy: 8, far: [150, 320], fill: 0.3,
+      tone: { falloff: [-7.5, -2.1], amount: {
+        sand_beach: 0.154, sand_dune: 0.165, sandstone: 0.197, earth_dry: 0.229, grass: 0.318, jungle_floor: 0.259,
+        mud: 0.192, basalt: 0.091, ash: 0.121, lava_crust: 0.087, snow: 0.025, ice: 0.033, rock_alpine: 0.316,
+        rock_brown: 0.062, cliff_tan: 0.055, gravel: 0.251, paving: 0.150, sand_wet: 0.222, shore_rocks: 0.059,
+        forest_soil: 0.261, mud_leaves: 0.294, roots: 0.113, moss: 0.300, snow_rock: 0.307, basalt_scree: 0.199,
+        crust_cracked: 0.254, scoria: 0.221, canyon_strata: 0.040, desert_gravel: 0.161, cave_rock: 0.100,
+        sediment: 0.110, mossy_outcrop: 0.035, scree: 0.041, alpine_soil: 0.323, sand_dark: 0.122,
+        grass_ground: 0.328, grass_sparse: 0.323, soil_trail: 0.239, grass_rock: 0.011, gray_rocks: 0.261,
+        sand_coast: 0.004, forest_leaves: 0.167 } },
       sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45] },
       look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
         medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
