@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createPerfManager, MODES } from '../../../src/js/perf/perfManager.js';
 import { FrameStats, boundBy, percentile } from '../../../src/js/perf/frameStats.js';
 import { CONFIG } from '../../../src/js/config.js';
+import { drawRatio, bufferAt } from '../../../src/js/perf/resolution.js';
 
 const cfg = CONFIG.perf;
 
@@ -65,12 +66,13 @@ test('the ladder last rung lowers the frame rate one mode; its levels say what t
   pm.setMode('performance');
   pm.ladder.grace(0);
   let lv = pm.levels();
-  assert.deepEqual([lv.shadowEvery, lv.vegetation, lv.pixelRatio, lv.q], [1, 1, cfg.pixelRatio, 1]);
-  for (let i = 0; i < 9 * 2 * 60 + 60; i++) pm.frameDone(40);   // 40 ms frames at a 60 FPS pace: all late
+  assert.deepEqual([lv.shadowEvery, lv.vegetation, lv.scale, lv.q], [1, 1, 1, 1]);
+  const rungs = lv.rungs;
+  for (let i = 0; i < rungs * 2 * 60 + 60; i++) pm.frameDone(40);   // 40 ms frames at a 60 FPS pace: all late
   lv = pm.levels();
-  assert.equal(lv.level, 9);
+  assert.equal(lv.level, rungs);
   assert.equal(lv.shadowEvery, cfg.levels.shadowEvery);
-  assert.equal(lv.pixelRatio, cfg.levels.pixelRatio[1]);
+  assert.equal(lv.scale, cfg.levels.scale[cfg.levels.scale.length - 1]);
   assert.equal(lv.q, cfg.levels.qShader);
   assert.equal(pm.effectiveMode, 'balanced');
   assert.equal(pm.fps, 40);
@@ -116,16 +118,64 @@ test('a thermal poll that reads nothing (-1) keeps the last reading instead of c
   assert.equal(pm.effectiveMode, 'battery', 'no reading never lifts the cap');
 });
 
-test('battery saver keeps its floor rungs and pixel-ratio cap; the other modes start at full quality', () => {
+test('the benchmark measures at full quality in battery saver too: no floor rungs, no resolution cap', () => {
+  // (the review of the fix: levels() applied the battery mode's floor and its 0.85 scale while the benchmark ran, so
+  // a lab run in battery saver measured its base and views at a lowered quality, and the report said full quality)
+  const pm = createPerfManager({ cfg, bridge: null, store: null });
+  pm.setMode('battery');
+  pm.setBenchmark(true);
+  const b = pm.levels();
+  assert.equal(b.scale, 1);
+  assert.equal(b.shadowEvery, 1);
+  assert.equal(b.vegetation, 1);
+  assert.equal(b.q, 1);
+  pm.setBenchmark(false);
+  assert.equal(pm.levels().scale, cfg.modes.battery.scale, 'the mode\'s cap again after the benchmark');
+});
+
+test('battery saver keeps its floor rungs and resolution cap; the other modes start at full quality', () => {
   const pm = createPerfManager({ cfg, bridge: null, store: null });
   pm.setMode('battery');
   const b = pm.levels();
   assert.equal(b.level, 0, 'the ladder itself has not stepped');
   assert.equal(b.shadowEvery, cfg.levels.shadowEvery);
-  assert.equal(b.pixelRatio, cfg.modes.battery.pixelRatio);
+  assert.equal(b.scale, cfg.modes.battery.scale);
   assert.equal(b.vegetation, 1);
   pm.setMode('balanced');
   const n = pm.levels();
   assert.equal(n.shadowEvery, 1);
-  assert.equal(n.pixelRatio, cfg.pixelRatio);
+  assert.equal(n.scale, 1);
+});
+
+test('every resolution rung the ladder takes really shrinks the drawing buffer, on the tablet of the report too', () => {
+  // the regression (production/perf-regression/): the Tab S9 FE at ladder 9/9 still drew 1316x823, its CSS size
+  const tab = { cssW: 1316, cssH: 823, dpr: 1.75 };
+  const pm = createPerfManager({ cfg, bridge: host(), store: null });
+  pm.setMode('performance');
+  pm.ladder.grace(0);
+  const seen = [];
+  let lv = pm.levels();
+  for (let i = 0; i < lv.rungs * 2 * 60 + 60 && lv.level < lv.rungs; i++) {
+    pm.frameDone(30);   // late at a 60 FPS pace, under twice its interval: one rung a window, so every rung is seen
+    lv = pm.levels();
+    const b = bufferAt(tab, drawRatio(tab, cfg.resolution, lv.scale));
+    if (!seen.length || seen[seen.length - 1].level !== lv.level) seen.push({ level: lv.level, mp: b.mp, h: b.h });
+  }
+  const res = seen.filter((s, i) => i && s.mp < seen[i - 1].mp - 1e-9);
+  assert.equal(res.length, cfg.levels.scale.length, `the buffer shrank at ${res.length} rungs: ${JSON.stringify(seen)}`);
+  const top = seen[seen.length - 1];
+  assert.ok(top.mp < 0.3, `the top rung draws ${top.mp.toFixed(3)} MP`);
+  assert.ok(top.h >= cfg.resolution.minHeight);
+});
+
+test('a device far too slow for full quality reaches the last rung in four windows, not ten (the ladder leaps)', () => {
+  const pm = createPerfManager({ cfg, bridge: host(), store: null });
+  pm.setMode('balanced');                          // 40 FPS on a 120 Hz display: 25 ms frames wanted
+  assert.equal(pm.fps, 40);
+  const top = pm.levels().rungs;
+  let frames = 0;
+  while (pm.levels().level < top && frames < 400) { pm.frameDone(140); frames++; }   // the report's tablet: 140 ms frames
+  assert.equal(pm.levels().level, top);
+  // 2 s of grace (15 frames), then four windows of 2.1 s (15 frames each): 3 + 3 + 3 + 1 rungs
+  assert.ok(frames <= 15 + 4 * 15, `${frames} frames to the last rung`);
 });

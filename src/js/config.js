@@ -927,8 +927,9 @@ export const CONFIG = {
     // of RGBA8 decoded from the WebP/JPEG originals); false: always decode the originals (an A/B; a GPU that draws it wrong)
     textures: { gpu: true },
     // the opaque world's draw order (perf overhaul phase 2, audit 04 B3; matanui.js setDrawOrder): the groups' renderOrder,
-    // the ground cover's and the props', drawn before the terrain's 0 so its pixels beneath them are not shaded
-    drawOrder: { cover: -2, props: -1 },
+    // the ground cover's and the props', drawn before the terrain's 0 so its pixels beneath them are not shaded;
+    // `villages`: the imported villages' opaque meshes' own renderOrder, among the terrain's (drawn before it)
+    drawOrder: { cover: -2, props: -1, villages: -1 },
     // where a body may go (src/js/world/ground.js): steps, slopes (rise over run), water, lava
     ground: { stepUp: 0.6, stepDown: 0.9, snapDown: 0.6, slowSlope: 0.7, maxClimb: 1.0, slideSlope: 1.2, slideSpeed: 7, wade: 1.0, lavaDepth: 0.05, headroom: 1.6 },
     // the developer collision view (world/collisionView.js, F4): how far round the player its lines reach (m), how far he
@@ -1652,17 +1653,23 @@ export const CONFIG = {
     // the modes (the pause menu's MODE button; kept in `storeKey`): the frame rate each wants. 40 paces evenly only on
     // a 120 Hz display (every 3rd refresh); elsewhere the nearest even rate below it is taken (30 on 60 Hz).
     // `floor`: the quality ladder's rungs always on in that mode (BATTERY SAVER: the first, the shadow map redrawn every
-    // 2nd frame - at 30 FPS a fighter's shadow trails by one frame, 33 ms); `pixelRatio`: its drawing buffer's cap. So
-    // on a 60 Hz display, where BALANCED is 30 too, BATTERY SAVER still draws less a frame.
+    // 2nd frame - at 30 FPS a fighter's shadow trails by one frame, 33 ms); `scale`: its cap on the drawing buffer's
+    // sides (of `resolution`'s full-quality buffer: 0.85, 72 % of its pixels). So on a 60 Hz display, where BALANCED is
+    // 30 too, BATTERY SAVER still draws less a frame.
     modes: {
-      battery: { fps: 30, label: 'BATTERY SAVER', floor: 1, pixelRatio: 1.25 },
+      battery: { fps: 30, label: 'BATTERY SAVER', floor: 1, scale: 0.85 },
       balanced: { fps: 40, label: 'BALANCED' },
       performance: { fps: 60, label: 'PERFORMANCE' },
     },
     defaultMode: 'balanced',
     storeKey: 'bib.perfMode',
-    // the drawing buffer's pixel ratio at full quality (devicePixelRatio, capped; the S24's 3 -> 1.5: 1170x540)
-    pixelRatio: 1.5,
+    // the drawing buffer at full quality (perf/resolution.js drawRatio; the performance regression's report,
+    // production/perf-regression/): the device's pixel ratio capped at `maxRatio` and at `budget` million pixels - the
+    // S24's 1170x540 (0.63 MP, its 3 -> 1.5) is the budget the game was tuned on, so a bigger screen is drawn at most
+    // that many pixels and the display stretches it (the Tab S9 FE's 1316x823 CSS px: 1027x642, not 1974x1234); the
+    // resolution rungs scale its sides, never below `minHeight` px on its short side. The HUD and the map are the page's own and
+    // stay at the display's resolution.
+    resolution: { budget: 0.66, maxRatio: 1.5, minHeight: 360 },
     // the phone's temperature (Android: PowerManager thermal status 0..6 and the forecast headroom, 1.0 = throttling,
     // read every `poll` s over `forecast` s ahead): from `moderate` the frame rate is held at the balanced mode's at
     // most, from `severe` at the battery saver's; from headroom[0] / headroom[1] the same. A cap lifts after `release` s
@@ -1671,13 +1678,15 @@ export const CONFIG = {
     // the quality ladder (perf/qualityLadder.js): a window of `window` s with more than `down` of its frames late (a
     // missed refresh) steps one rung down; `hold` s of windows with at most `ok` late steps one back up; a step down
     // within `relapse` s of a step up doubles the hold, up to `holdMax`; `grace` s ignored after a teleport, entering,
-    // resuming or a mode change.
-    ladder: { window: 2, down: 0.12, ok: 0.02, hold: 12, holdMax: 120, relapse: 10, grace: 2 },
+    // resuming or a mode change. `leap`: a bad window steps one rung more for each of these multiples of the paced
+    // interval that most of its frames lasted (a device far too slow for full quality settles in a few windows: 140 ms
+    // frames against 25 ms step three rungs a window, not one; a few long hitches never leap).
+    ladder: { window: 2, down: 0.12, ok: 0.02, hold: 12, holdMax: 120, relapse: 10, grace: 2, leap: [2, 3] },
     // what each rung does (in RUNGS order): the shadow map redrawn every `shadowEvery` frames; the grass and small
     // plants' reach x `vegetation`; optional effects x `effects`; the finest props' distance x `lod`; the falls'
-    // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`); the pixel ratio
-    // down to pixelRatio[0], then [1]; last, the frame rate one mode lower.
-    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, pixelRatio: [1.25, 1.0] },
+    // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`); the drawing
+    // buffer's sides x scale[0], then [1], then [2] (72 %, 52 %, 36 % of its pixels); last, the frame rate one mode lower.
+    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, scale: [0.85, 0.72, 0.6] },
     // the PERF overlay: a frame this long or longer counts as a stall (ms); frames summarised
     stallMs: 50,
     frames: 300,
@@ -1688,7 +1697,8 @@ export const CONFIG = {
     // Falls pool and the meadow above it), then one stop in each other region. `abStop`: where the A/B views are drawn,
     // `ab`: what each turns off (main.js benchmark host: base = nothing; cover = grass and ferns; props = rocks, trees
     // and plants; structures = villages; water = sea, lakes, rivers and falls; shadowpass = the sun's shadow map not
-    // redrawn; pixel1 = drawing buffer at pixel ratio 1; lowq = the island's lowest quality; order = three's own draw
+    // redrawn; res85 / res72 / res60 = the drawing buffer's sides x 0.85 / 0.72 / 0.6 (the resolution rungs: 72 %, 52 %,
+    // 36 % of its pixels); lowq = the island's lowest quality; order = three's own draw
     // order, not grass and props before the terrain (matanui.js setDrawOrder); hwlayer = the WebView's
     // hardware layer off, Android only), each for `abMeasure` s after `abSettle` s.
     bench: {
@@ -1711,8 +1721,35 @@ export const CONFIG = {
         { place: 'mount_ihu', name: 'MOUNT IHU' },
       ],
       abStop: { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW' },
-      ab: ['base', 'cover', 'props', 'structures', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
+      ab: ['base', 'cover', 'props', 'structures', 'water', 'shadowpass', 'res85', 'res72', 'res60', 'lowq', 'order', 'hwlayer'],
       storeKey: 'bib.bench.last',
+      // THE TA-KORO LAB (the pause menu's TA-KORO LAB on the island; the diagnostic build of the Ta-Koro performance
+      // regression, production/perf-regression/): no route. At each of its `stops` the fighter is put there and
+      // `abArrive` s pass (those frames kept apart: what a fast travel's arrival costs), then the A/B views as the
+      // benchmark's, each for `abMeasure` s after `abSettle` s, and the base view again at the stop's end (`abRebase`:
+      // the change between the two - the tablet warming - is reported, and each view is taken against the base drawn
+      // straight between them). `ab`, besides the benchmark's: village = the whole of Ta-Koro not drawn; villagefx =
+      // its lava falls, flames and forge smoke not drawn; villagelod = its cells a level coarser, at `villageLod` of
+      // their distances; terrain = the ground's tiles not drawn; terraindetail = the ground's grain only to `detail` of
+      // its distance; villageorder = the villages' draw order off (the terrain before the village, as 0.31.0 drew; the
+      // grass's and props' order stays on, as it was in 0.31.0); order = all of the draw order off (three's own, as the
+      // benchmark's: the grass and props after the terrain too); aniso = no anisotropic filtering on any texture (what three
+      // applied at upload, the props', cover's and villages' shader-only textures with them); hwlayer = the WebView drawn
+      // without its hardware layer (Android only: one full-screen copy less a frame; skipped in a browser). Not isolated by any switch: the shadow map's
+      // sampling in each lit pixel (only its redraw: shadowpass). The stops: where fast travel puts him (travel.places
+      // ta_koro, the gate ahead), the court toward the sanctum, the lava falls behind the village, and the beach start
+      // facing the village 250 m off.
+      lab: {
+        abArrive: 3, abSettle: 1, abMeasure: 3, abRebase: true, villageLod: 0.4, detail: 0.3,
+        stops: [
+          { x: 858.5, z: 14.8, facing: -0.252, name: 'TK ARRIVAL' },
+          { place: 'ta_koro', facing: -0.152, name: 'TK COURT' },
+          { x: 834.0, z: 118.0, facing: -0.307, name: 'TK LAVA FALLS' },
+          { place: 'ta_beach', facing: -0.314, name: 'BEACH TO TK' },
+        ],
+        ab: ['base', 'village', 'villagefx', 'villagelod', 'terrain', 'terraindetail', 'aniso', 'villageorder', 'order', 'water', 'props', 'cover', 'shadowpass', 'res85', 'res72', 'res60', 'lowq', 'hwlayer'],
+        storeKey: 'bib.lab.last',
+      },
     },
     // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,
     // perf/pool.js; the numbers are derived in design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md, sections 4.4 and 7).

@@ -14,7 +14,7 @@ function run(L, seconds, ms, late = () => false) {
 }
 
 test('the rungs are in the owner order: shadows first, the frame rate last', () => {
-  assert.deepEqual(RUNGS, ['shadows', 'vegetation', 'effects', 'lod', 'falls', 'shader', 'resolution', 'resolution2', 'framerate']);
+  assert.deepEqual(RUNGS, ['shadows', 'vegetation', 'effects', 'lod', 'falls', 'shader', 'resolution', 'resolution2', 'resolution3', 'framerate']);
 });
 
 test('steady frames on time change nothing', () => {
@@ -86,4 +86,39 @@ test('the ladder stops at its top rung and holds while frozen', () => {
   L.frozen = true;
   L.grace(0);
   assert.deepEqual(run(L, 10, 50, () => true), []);
+});
+
+/** As run(), with the paced interval (s) given, as the perf manager gives it. Frames late unless `late` says not. */
+function runPaced(L, seconds, ms, interval, late = () => true) {
+  const changes = [];
+  const n = Math.round(seconds * 1000 / ms);
+  for (let i = 0; i < n; i++) { const c = L.frame(ms / 1000, late(i), interval); if (c) changes.push(c); }
+  return changes;
+}
+
+test('a window whose frames mostly last three times the paced interval steps three rungs at once (a slow device settles in seconds)', () => {
+  const L = new QualityLadder(CFG);
+  L.grace(0);
+  // the report's tablet: 140 ms frames against the balanced mode's 25 ms; one rung a window would take ten windows (21 s)
+  assert.deepEqual(runPaced(L, 8.5, 140, 0.025), [3, 3, 3, 1]);
+  assert.equal(L.level, RUNGS.length);
+});
+
+test('frames under twice the paced interval step one rung a window; from twice it, two', () => {
+  const L = new QualityLadder(CFG);
+  L.grace(0);
+  assert.deepEqual(runPaced(L, 4.3, 50, 1 / 30), [1, 1], '1.5 x the interval');
+  const M = new QualityLadder(CFG);
+  M.grace(0);
+  assert.deepEqual(runPaced(M, 2.2, 70, 1 / 30), [2], '2.1 x the interval');
+});
+
+test('long hitches in under half of a window\'s frames step one rung, not more', () => {
+  const L = new QualityLadder(CFG);
+  L.grace(0);
+  // 4 of every 10 frames 120 ms (late), the rest 25 ms on time: 40 % late, but most frames on time
+  let first = 0;
+  for (let i = 0; i < 200 && !first; i++) { const long = i % 10 < 4; first = L.frame(long ? 0.12 : 0.025, long, 0.025); }
+  assert.equal(first, 1);
+  assert.equal(L.level, 1);
 });

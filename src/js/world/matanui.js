@@ -136,11 +136,21 @@ export function buildMataNui(world, cfg, assets = {}) {
   }
   // the draw order of the opaque world (perf overhaul phase 2, audit 04 B3; cfg.drawOrder): grass, then rocks, trees
   // and plants, before the terrain, so that the ground's costly pixels under them fail the depth test instead of
-  // being shaded and then covered (three sorts a group's renderOrder first). 0 and 0: three's own order
-  const setDrawOrder = (on) => {
-    const o = on && cfg.drawOrder ? cfg.drawOrder : { cover: 0, props: 0 };
-    if (cover) cover.group.renderOrder = o.cover;
-    if (props) props.group.renderOrder = o.props;
+  // being shaded and then covered (three sorts a group's renderOrder first). The villages' opaque meshes (their
+  // cells, a level's 2x2 groups, the lava falls) before the terrain too, by their own renderOrder (their group's stays
+  // 0: its flames and smoke keep their place among the see-through things): three sorts the opaque by material before
+  // distance, and the terrain's material is the older, so the ground under Ta-Koro's paving, walls and cliffs was
+  // shaded first and then covered (the Ta-Koro regression, production/perf-regression/). 0s: three's own order.
+  // Every Group inside the cover and props takes their order too (three draws what a Group holds by that Group's
+  // renderOrder, not its parent's: a props block of plain and leaves is one; props.js gives new ones the props' order).
+  // `which` (the lab's A/B): only those keys of cfg.drawOrder are set on or off, the others keep theirs.
+  const setDrawOrder = (on, which = null) => {
+    const o = cfg.drawOrder || {};
+    const want = (k) => (on || (which && !which.includes(k)) ? o[k] || 0 : 0);
+    const groups = (root, r) => root.traverse((c) => { if (c === root || c.isGroup) c.renderOrder = r; });
+    if (cover) groups(cover.group, want('cover'));
+    if (props) groups(props.group, want('props'));
+    for (const v of villages) v.group.traverse((m) => { if (m.isMesh && m.material && !m.material.transparent) m.renderOrder = want('villages'); });
   };
   setDrawOrder(true);
 
@@ -148,6 +158,8 @@ export function buildMataNui(world, cfg, assets = {}) {
   // drifts there; what follows it are distances inside shaders. `want` stays 1 while a test steps the game.
   const quality = { q: 1, want: 1 };
   const detail0 = material.userData.uniforms.uDetail.value.clone();
+  /** The Ta-Koro lab's knob (main.js benchmark host, 'terraindetail'): the ground's grain fades out at `detail` x its distances. */
+  const lab = { detail: 1 };
 
   // --- state that follows the viewer ---
   const focus = new THREE.Vector3();
@@ -219,9 +231,9 @@ export function buildMataNui(world, cfg, assets = {}) {
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap, atmosphere.lighting);
     if (cfg.quality) followQuality(quality, quality.want, dt, cfg.quality);
     if (cover) cover.update(dt, focus, atmosphere.sunCompensation, snap, quality.q);
-    if (cfg.quality) {
+    {
       // (the ground's textures keep their grain to a shorter distance at a lower quality: a fade's two ends, scaled)
-      const k = 1 - (1 - cfg.quality.detail) * (1 - quality.q) / Math.max(1e-6, 1 - cfg.quality.min);
+      const k = (cfg.quality ? 1 - (1 - cfg.quality.detail) * (1 - quality.q) / Math.max(1e-6, 1 - cfg.quality.min) : 1) * lab.detail;
       material.userData.uniforms.uDetail.value.x = detail0.x * k;
       material.userData.uniforms.uDetail.value.y = detail0.y * k;
     }
@@ -247,6 +259,8 @@ export function buildMataNui(world, cfg, assets = {}) {
     world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover,
     /** The villages imported from their own models (village.js createVillage), in the order of cfg.villages.list. */
     villages,
+    /** The Ta-Koro lab's knobs (main.js benchmark host): `detail`, the ground grain's distances x (1: as configured). */
+    lab,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -272,7 +286,11 @@ export function buildMataNui(world, cfg, assets = {}) {
       if (water && water.setPerf) water.setPerf(lv);
       for (const v of villages) v.setPerf(lv);
     },
-    /** The draw order of the opaque world (cfg.drawOrder) on, or three's own (the benchmark's A/B 'order'). */
+    /**
+     * The draw order of the opaque world (cfg.drawOrder) on, or three's own (the benchmark's A/B 'order').
+     * @param {boolean} on
+     * @param {string[]|null} [which] only these of cover, props, villages; the others keep cfg.drawOrder's
+     */
     setDrawOrder,
     /** The adaptive quality now: { q: 0..1 drawn, want: the ladder's } (the developer's overlay). */
     quality,

@@ -2,6 +2,7 @@ package com.obamium.toaku;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -34,6 +35,13 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        // The diagnostic build is debuggable (AndroidManifest.xml): then Chrome's remote DevTools
+        // (chrome://inspect over USB) can attach to the page and record its performance, as Android GPU
+        // Inspector and Arm Streamline can attach to the app. A store build drops android:debuggable,
+        // and with it this (design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md, on-device profiling).
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
         }
         webView = new WebView(this);
         WebSettings s = webView.getSettings();

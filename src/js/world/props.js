@@ -1007,6 +1007,9 @@ export function createProps(o) {
           if (r.done) {
             const b = r.value;
             blocks.set(pending.key, b);
+            // (a block of plain and leaves is a Group of its own, and three draws what a Group holds by that Group's
+            // renderOrder, not its parent's: it takes the props' draw order, before the terrain - matanui.js setDrawOrder)
+            if (b && b.mesh.isGroup) b.mesh.renderOrder = group.renderOrder;
             if (b) { group.add(b.mesh); stats[`${name}Triangles`] += b.tris; stats.built++; }
             pending = null;
           }

@@ -274,6 +274,29 @@ test('a group of cells is one draw at the coarser levels, its cells drawn one by
   v.dispose();
 });
 
+test('the ladder\'s lod rung draws the cells a level coarser sooner, but the village stays in view as far', async () => {
+  // Arrange: one cell alone (its box x 0..32, z 0..32); the viewer 50 m off its side, then 2,000 m
+  const { meta, glb } = await villagePack(['0_0']);
+  const v = createVillage({ meta, glb, cfg: { ...VILLAGE_CFG, group: 1, groupFrom: 1 } });
+  const at = (x) => ({ x, y: 5, z: 16 });
+  // Act / Assert: full quality - 50 m is within level 0's 60 m
+  v.update(0, at(-50), 1);
+  assert.equal(v.cells[0].level, 0);
+  // the lod rung (x0.7: level 0 to 42 m) - the same place is drawn at level 1
+  v.setPerf({ lod: 0.7 });
+  v.update(0, at(-50), 1);
+  assert.equal(v.cells[0].level, 1);
+  assert.equal(v.stats.triangles, 3);
+  // the last level's reach is kept: 2,000 m off (inside 2,600 m, outside 0.7 x 2,600) it is still drawn
+  v.update(0, at(-2000), 1);
+  assert.equal(v.cells[0].level, 3, 'still drawn at its coarsest level');
+  // the rung lifted: level 0 again
+  v.setPerf({ lod: 1 });
+  v.update(0, at(-50), 1);
+  assert.equal(v.cells[0].level, 0);
+  v.dispose();
+});
+
 test('with groups of one (group: 1) every cell is drawn alone at every distance', async () => {
   const { meta, glb } = await villagePack(['0_0', '1_0', '0_1', '1_1']);
   const v = createVillage({ meta, glb, cfg: { ...VILLAGE_CFG, group: 1, groupFrom: 1 } });

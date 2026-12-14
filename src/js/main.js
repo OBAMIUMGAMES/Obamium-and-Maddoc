@@ -90,7 +90,8 @@ import { createDeviceBridge } from './perf/device.js';
 import { createGpuTimer, rendererName } from './perf/gpuTimer.js';
 import { RUNGS } from './perf/qualityLadder.js';
 import { boundBy } from './perf/frameStats.js';
-import { createBenchmark, benchSeconds } from './perf/benchmark.js';
+import { createBenchmark } from './perf/benchmark.js';
+import { drawRatio, bufferAt } from './perf/resolution.js';
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -98,7 +99,12 @@ const cfg = CONFIG;
 // ---------- renderer / scene ----------
 const canvas = $('#game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.perf.pixelRatio));
+// the drawing buffer: the device's pixel ratio within the full-quality pixel budget (CONFIG.perf.resolution;
+// perf/resolution.js), its sides x `drawScale` (the quality ladder's resolution rungs: applyLevels). Worked out again
+// whenever the window changes size (resize).
+let drawScale = 1;
+const screenNow = () => ({ cssW: window.innerWidth, cssH: window.innerHeight, dpr: window.devicePixelRatio || 1 });
+renderer.setPixelRatio(drawRatio(screenNow(), CONFIG.perf.resolution, drawScale));
 renderer.shadowMap.enabled = true;
 // the sun's shadow pass counted apart (the PERF overlay, the benchmark: perf overhaul, audit 02 defect 8). three resets
 // its counters after the shadow pass, so they never held it: here they are reset before each render instead, the
@@ -127,6 +133,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
+  const pr = drawRatio(screenNow(), CONFIG.perf.resolution, drawScale);
+  if (Math.abs(pr - renderer.getPixelRatio()) > 1e-4) renderer.setPixelRatio(pr);
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = w / h < 1.2 ? 70 : 58; // portrait fallback
@@ -1011,7 +1019,7 @@ function pause(on) {
   if (G.mode === 'vs') { vsMode.pause(on); return; }
   if (G.mode !== 'playing' && G.mode !== 'paused') return;
   if (on) saveJourney();
-  $('#btn-bench').hidden = !G.openWorld;   // (the benchmark's route is on the island)
+  $('#btn-bench').hidden = $('#btn-lab').hidden = !G.openWorld;   // (the benchmark's route and the lab's stops are on the island)
   G.mode = on ? 'paused' : 'playing';
   setScreen(on ? 'pause' : null);
 }
@@ -1499,8 +1507,10 @@ tap('#btn-resume', () => pause(false));
 tap('#btn-quit', toTitle);
 tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUND: OFF' : 'SOUND: ON'; });
 // the developer performance overlay (perfOverlay.js): the pause menu's PERF, or F3; remembered
-// (its lines after the frame times: the performance manager's mode, ladder and heat, the GPU's time where the browser
-// measures it, what bounds the frame, the island's quality; perf/, CONFIG.perf)
+// (its lines after the frame times: the performance manager's mode, ladder and heat, the drawing buffer against the
+// full-quality one and the screen, the GPU's time where the browser measures it - else how long a frame spends off the
+// main thread, and what probably bounds it, a guess from the CPU time and the late frames - and the island's quality;
+// perf/, CONFIG.perf)
 const perf = createPerfOverlay({
   store: journeyStore(), renderer, frames: cfg.perf.frames, stallMs: cfg.perf.stallMs,
   lines: (r) => {
@@ -1509,8 +1519,10 @@ const perf = createPerfOverlay({
     return [
       `${m[pm.mode].label}${eff !== pm.mode ? ` > ${m[eff].label}` : ''}${pm.benchmark ? ' BENCH' : ''}  ${pm.fps.toFixed(0)} of ${pm.pacer.refreshRate.toFixed(0)} Hz`,
       `ladder ${pm.ladder.level}/${RUNGS.length}${rungs ? ` ${rungs}` : ''}`,
+      (() => { const sc = screenNow(), full = bufferAt(sc, drawRatio(sc, cfg.perf.resolution, 1));
+        return `res x${drawScale.toFixed(2)} of ${full.w}x${full.h}  screen ${sc.cssW}x${sc.cssH} css @${sc.dpr.toFixed(2)}`; })(),
       device.available ? `heat ${device.thermalName(th.status)}${th.headroom >= 0 ? ` headroom ${th.headroom.toFixed(2)}` : ''}${th.temp >= 0 ? ` ${th.temp.toFixed(1)}C` : ''}${th.cap ? ` cap ${cfg.perf.modes[pm.effectiveMode].fps}` : ''}` : '',
-      `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : 'GPU timer n/a'}  bound ${boundBy(r, pm.pacer.interval)}`
+      `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : `GPU timer n/a  off-thread ${Math.max(0, r.mean - r.cpu).toFixed(0)} ms`}  bound ${boundBy(r, pm.pacer.interval)}${gpuTimer.available ? '' : ' (guess)'}`
         + (G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
       gpuName,
     ];
@@ -2362,22 +2374,24 @@ const pm = createPerfManager({ cfg: cfg.perf, bridge: device, store: journeyStor
 const gpuTimer = createGpuTimer(renderer.getContext());
 const gpuName = rendererName(renderer.getContext());
 const lv = pm.levels();
-let lastDrawn = 0, stillDrawn = false, stillDirty = false, shadowTick = 0, pixelRatioNow = 0, screenAwake = true;
+let lastDrawn = 0, stillDrawn = false, stillDirty = false, shadowTick = 0, screenAwake = true;
 /** A menu that freezes the scene: draw it once, then only when something on it changes (perf overhaul, audit 02 §7.2). */
 const sceneStill = () => G.mode === 'paused' || G.mode === 'over' || (G.mode === 'vs' && vsMode.paused);
 for (const ev of ['pointerup', 'click', 'keydown', 'resize']) window.addEventListener(ev, () => { stillDirty = true; }, true);
-/** The drawing buffer's pixel ratio: the device's, capped by the quality ladder's resolution rungs. */
-function applyPixelRatio(cap) {
-  const pr = Math.min(window.devicePixelRatio || 1, cap);
-  if (Math.abs(pr - pixelRatioNow) < 1e-3) return;
-  pixelRatioNow = pr;
-  renderer.setPixelRatio(pr);
+/**
+ * The drawing buffer's scale (of the full-quality buffer's sides: the quality ladder's resolution rungs, the benchmark's
+ * resolution views). The canvas is drawn that much smaller and the display stretches it; the HUD and the map, the
+ * page's own, are not touched.
+ */
+function applyScale(scale) {
+  if (Math.abs(scale - drawScale) < 1e-3) return;
+  drawScale = scale;
   resize();
 }
 /** The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate. */
 function applyLevels() {
   pm.levels(lv);
-  applyPixelRatio(lv.pixelRatio);
+  applyScale(lv.scale);
   if (G.map && G.map.setPerf) G.map.setPerf(lv);
 }
 applyLevels();
@@ -2395,7 +2409,7 @@ device.onThermal(() => { pm.thermal.pollT = 0; });
 
 // ---------- THE BENCHMARK (perf/benchmark.js; CONFIG.perf.bench): the pause menu's BENCHMARK, on the island ----------
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev';   // (tools/build-web.mjs defines it)
-let benchNoShadow = false, benchHeat0 = null;
+let benchNoShadow = false, benchHeat0 = null, benchScreen0 = null;
 const benchDrawn = { calls: 0, triangles: 0, shadowCalls: 0, shadowTriangles: 0 };
 const benchInp = { ...idleInput };                                    // (the fighter's input while it runs: nothing of the player's)
 const benchHost = {
@@ -2411,14 +2425,29 @@ const benchHost = {
     const m = G.map;
     switch (name) {
       case 'base': return true;
+      // (the Ta-Koro lab's: CONFIG.perf.bench.lab)
+      case 'village': if (!m.villages || !m.villages.length) return false; labHide(m.villages.map((v) => v.group), on); return true;
+      case 'villagefx': {
+        const fx = (m.villages || []).map((v) => v.fx).filter(Boolean);
+        if (!fx.length) return false;
+        labHide(fx.flatMap((f) => [f.falls, f.flames, f.smoke && f.smoke.mesh]), on);
+        return true;
+      }
+      case 'villagelod': if (!m.villages || !m.villages.length) return false; for (const v of m.villages) v.setPerf(on ? { ...lv, lod: cfg.perf.bench.lab.villageLod } : lv); return true;
+      case 'terrain': labHide([m.tiles.group], on); return true;
+      case 'terraindetail': if (!m.lab) return false; m.lab.detail = on ? cfg.perf.bench.lab.detail : 1; return true;
+      case 'aniso': return labAniso(on);
       case 'cover': if (!m.cover) return false; m.cover.setVisible(!on); return true;
       case 'props': if (!m.props) return false; m.props.group.visible = !on; return true;
       case 'structures': if (!m.structures) return false; m.structures.group.visible = !on; return true;
       case 'water': m.water.group.visible = !on; return true;
       case 'shadowpass': benchNoShadow = on; return true;
-      case 'pixel1': pixelRatioNow = 0; applyPixelRatio(on ? 1 : lv.pixelRatio); return true;
+      case 'res85': applyScale(on ? 0.85 : lv.scale); return true;
+      case 'res72': applyScale(on ? 0.72 : lv.scale); return true;
+      case 'res60': applyScale(on ? 0.6 : lv.scale); return true;
       case 'lowq': if (!m.quality || !cfg.matanui.quality) return false; m.quality.q = m.quality.want = on ? cfg.matanui.quality.min : lv.q; return true;
-      case 'order': if (!m.setDrawOrder) return false; m.setDrawOrder(!on); return true;
+      case 'order': if (!m.setDrawOrder) return false; m.setDrawOrder(!on); return true;   // (all of it: three's own order; the benchmark's at the Naho meadow)
+      case 'villageorder': if (!m.setDrawOrder || !m.villages || !m.villages.length) return false; m.setDrawOrder(!on, ['villages']); return true;   // (the villages' alone, as 0.31.0 drew: its cover's and props' were ordered)
       case 'hwlayer': return device.available ? device.setHardwareLayer(!on) : false;
       default: return false;
     }
@@ -2430,16 +2459,94 @@ const benchHost = {
   },
   gpu: () => (gpuTimer.available ? gpuTimer.last : -1),
 };
-const bench = createBenchmark({ cfg: cfg.perf.bench, host: benchHost, stallMs: cfg.perf.stallMs });
+/**
+ * What the lab hides, each with its visibility before: hidden again each frame just before drawing, after the island's
+ * update has said what it shows (the villages' groups and fires are set every frame); restored when shown again.
+ */
+const labHidden = new Map();
+function labHide(objs, on) {
+  for (const o of objs) {
+    if (!o) continue;
+    if (on) { if (!labHidden.has(o)) labHidden.set(o, o.visible); } else if (labHidden.has(o)) { o.visible = labHidden.get(o); labHidden.delete(o); }
+  }
+}
+/**
+ * The lab's 'aniso': every texture drawn that is filtered anisotropically (the ground's at up to 8x, the villages',
+ * props' and plants' at 4x or 2x) set to 1x on the GPU, and back. The GL parameter is set on the texture as it is: the
+ * packed textures' data is freed once uploaded (gpuTextures.js), so three cannot upload them again. Which textures,
+ * and the value put back: what three applied at upload (`__currentAnisotropy`; it applies none to a texture without
+ * mipmapped filtering). Besides the materials' own, the textures that only reach a shader when it is compiled
+ * (onBeforeCompile): the props' rock, bark and leaves, the cover's atlas, the villages' layers.
+ * @returns {boolean} whether there was any
+ */
+let labAnisoTex = null;
+function labAniso(on) {
+  const gl = renderer.getContext(), ext = renderer.extensions.get('EXT_texture_filter_anisotropic');
+  if (!ext) return false;
+  if (on && !labAnisoTex) {
+    const seen = new Set();
+    const take = (t) => {
+      if (!t || !t.isTexture || seen.has(t)) return;
+      const p = renderer.properties.get(t);
+      if (p.__webglTexture && p.__currentAnisotropy > 1) seen.add(t);
+    };
+    const takeAll = (u) => { if (u) for (const k in u) take(u[k] && u[k].value); };
+    scene.traverse((o) => {
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const mat of ms) { for (const k in mat) take(mat[k]); takeAll(mat.uniforms); takeAll(mat.userData && mat.userData.uniforms); }
+    });
+    const m = G.map;
+    if (m) { for (const v of m.villages || []) takeAll(v.uniforms); takeAll(m.props && m.props.uniforms); takeAll(m.cover && m.cover.uniforms); }
+    labAnisoTex = [...seen];
+  }
+  if (!labAnisoTex || !labAnisoTex.length) { labAnisoTex = null; return false; }
+  const max = renderer.capabilities.getMaxAnisotropy();
+  for (const t of labAnisoTex) {
+    const p = renderer.properties.get(t);
+    const target = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : t.isData3DTexture ? gl.TEXTURE_3D : t.isCubeTexture ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D;
+    renderer.state.bindTexture(target, p.__webglTexture);
+    gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, on ? 1 : Math.min(p.__currentAnisotropy, max));
+  }
+  if (!on) labAnisoTex = null;
+  return true;
+}
+/** Everything the lab changed, as it was (the end of a run, or one stopped part-way). */
+function labReset() {
+  labHide([...labHidden.keys()], false);
+  if (labAnisoTex) labAniso(false);
+  if (G.map && G.map.lab) G.map.lab.detail = 1;
+  if (G.map && G.map.villages) for (const v of G.map.villages) v.setPerf(lv);
+}
+const benchRoute = createBenchmark({ cfg: cfg.perf.bench, host: benchHost, stallMs: cfg.perf.stallMs });
+/** The Ta-Koro lab (CONFIG.perf.bench.lab): its stops are A/B stops, and there is no route. */
+const labCfg = { ...cfg.perf.bench.lab, stops: [], abStops: cfg.perf.bench.lab.stops };
+const benchLab = createBenchmark({ cfg: labCfg, host: benchHost, stallMs: cfg.perf.stallMs });
+let bench = benchRoute, benchIsLab = false;                           // (the one running, or the last run)
+/** The screen and the drawing buffer as they are now (the reports: what the numbers were drawn at). */
+const screenLine = () => {
+  const sc = screenNow(), full = bufferAt(sc, drawRatio(sc, cfg.perf.resolution, 1)), c = renderer.domElement;
+  return `screen ${sc.cssW}x${sc.cssH} css @${sc.dpr}; full-quality buffer ${full.w}x${full.h} (${full.mp.toFixed(2)} MP); drawn ${c.width}x${c.height} (${(c.width * c.height / 1e6).toFixed(2)} MP)`;
+};
 const heatLine = () => (device.available ? `${device.thermalName(device.thermalStatus())} headroom ${device.thermalHeadroom(cfg.perf.thermal.forecast).toFixed(2)} battery ${device.batteryTemp()}C${device.charging() ? ' charging' : ''}` : 'n/a (browser)');
-/** Start the route (from the pause menu, on the island). */
-function startBench() {
+/**
+ * Start the route, or the Ta-Koro lab (`which` 'lab') (from the pause menu, on the island). `over`: the lab's settings
+ * changed for this run only (the checks: shorter views, fewer stops).
+ */
+function startBench(which = 'route', over = null) {
   if (!G.openWorld || !G.map || !G.map.openWorld || !G.player || bench.running) return;
+  benchIsLab = which === 'lab';
+  bench = !benchIsLab ? benchRoute : over ? createBenchmark({ cfg: { ...labCfg, ...over }, host: benchHost, stallMs: cfg.perf.stallMs }) : benchLab;
   benchHeat0 = heatLine();
   pm.setBenchmark(true);
+  // the benchmark's own levels at once (full quality, the ladder held), and the island's quality with them, not
+  // drifted to over the first stop's views (the frame loop would apply them only after the first frame)
+  applyLevels();
+  if (G.map.quality) G.map.quality.q = G.map.quality.want;
+  benchShown = -1;
   // (every refresh the display offers: on a 120 Hz phone frames shorter than 16.7 ms show too)
   if (device.available) { const r = device.refreshRates(); if (r.length) device.setFrameRate(r[r.length - 1]); }
   pause(false);
+  benchScreen0 = screenLine();                         // (after the benchmark's own levels: full quality, the ladder held)
   bench.start();
   $('#bench-banner').hidden = false;
 }
@@ -2447,27 +2554,33 @@ function startBench() {
 function endBench(finished) {
   if (bench.running) bench.stop();
   benchNoShadow = false;
+  labReset();
   pm.setBenchmark(false);
   applyLevels();
   $('#bench-banner').hidden = true;
   if (!finished) return;
-  const c = renderer.domElement, info = device.deviceInfo();
+  const c = renderer.domElement, info = device.deviceInfo(), isLab = benchIsLab;
   const text = bench.report([
-    `BIONICLE ITALIA: BRAWLERS - benchmark - build ${BUILD}`,
+    `BIONICLE ITALIA: BRAWLERS - ${isLab ? 'Ta-Koro lab' : 'benchmark'} - build ${BUILD}`,
     info ? `phone: ${info.manufacturer} ${info.model} (${info.socManufacturer || ''} ${info.socModel || info.hardware || ''}) Android ${info.release} (SDK ${info.sdk})` : `browser: ${navigator.userAgent}`,
     `GPU: ${gpuName}${gpuTimer.available ? '' : ' (no GPU timer)'}`,
     `island textures: ${G.worldTextures ? (G.worldTextures.kind === 'astc' ? `ASTC pack (${G.worldTextures.mb} MB on the GPU)` : 'RGBA8 (the decoded originals)') : 'n/a'}`,
     `display ${pm.pacer.refreshRate.toFixed(0)} Hz, every refresh drawn; buffer ${c.width}x${c.height} @${renderer.getPixelRatio().toFixed(2)}; mode ${cfg.perf.modes[pm.mode].label}; fighter ${G.charId}${G.map.sky ? `; hour ${G.map.sky.hour.toFixed(1)}` : ''}`,
+    `${benchScreen0}`,
     `heat at start: ${benchHeat0}`,
     `heat at end:   ${heatLine()}`,
-    `route ${Math.round(benchSeconds(cfg.perf.bench))} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
+    isLab
+      ? `lab ${Math.round(bench.seconds)} s; ms = mean frame time while each switch is on, after it has settled; calls and tris: main pass; gpu: the GPU's ms where the browser measures it`
+      : `route ${Math.round(bench.seconds)} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
   ]);
-  try { localStorage.setItem(cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
+  try { localStorage.setItem(isLab ? labCfg.storeKey : cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
+  $('#bench-title').textContent = isLab ? 'TA-KORO LAB' : 'BENCHMARK';
   $('#bench-text').textContent = text;
   pause(true);
   setScreen('bench-result');
 }
-tap('#btn-bench', startBench);
+tap('#btn-bench', () => startBench('route'));
+tap('#btn-lab', () => startBench('lab'));
 tap('#bench-banner', () => endBench(false));
 tap('#bench-close', () => setScreen('pause'));
 tap('#bench-copy', () => { const t = $('#bench-text').textContent; try { navigator.clipboard.writeText(t); $('#bench-copy').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } });
@@ -2486,7 +2599,7 @@ function frame(now) {
   const ms = lastDrawn ? now - lastDrawn : 0;
   lastDrawn = now;
   const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
-  pm.pollThermal(raw);
+  if (pm.pollThermal(raw)) applyLevels();             // (a heat cap changed the effective mode: its floor and scale now)
   let inp = input.poll(dt);                           // (dt: the Q/R camera turn per second, not per frame: timestep.js)
   if (bench.running) {
     inp = bench.input(benchInp);
@@ -2513,7 +2626,7 @@ function frame(now) {
       bench.frame(ms, cpu, late);
       const w = bench.where;
       if (bench.done) endBench(true);
-      else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `BENCHMARK ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(bench.left)} s - TAP TO STOP`; }
+      else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `${benchIsLab ? 'LAB' : 'BENCHMARK'} ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(bench.left)} s - TAP TO STOP`; }
     }
   }
 }
@@ -2532,6 +2645,7 @@ function renderFrame() {
     sm.autoUpdate = false;
     if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
   } else sm.autoUpdate = true;
+  if (labHidden.size) for (const o of labHidden.keys()) o.visible = false;   // (the lab: after the island said what it shows)
   const timed = perf.on || bench.running;
   if (timed) gpuTimer.begin();
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
@@ -2545,8 +2659,8 @@ frame();
 let gizmos = null, gizmoSlot = 0; // WEAPON DEBUG gizmos (development only)
 window.__game = {
   vs: vsMode,
-  /** THE PERFORMANCE MANAGER and THE BENCHMARK (perf/; tests, the checks): the manager, the levels in force, the route. */
-  perfManager: { pm, bench, levels: lv, device, startBench, endBench, get shadowInfo() { return shadowInfo; }, get pixelRatio() { return renderer.getPixelRatio(); } },
+  /** THE PERFORMANCE MANAGER and THE BENCHMARK (perf/; tests, the checks): the manager, the levels in force, the route, the A/B switches. */
+  perfManager: { pm, get bench() { return bench; }, benchRoute, benchLab, benchHost, levels: lv, applyLevels, device, startBench, endBench, get shadowInfo() { return shadowInfo; }, get pixelRatio() { return renderer.getPixelRatio(); } },
   /** The cinematic ultimate framework, its browser kit, INFERNO SLAM's space scene (tests, captures). */
   ultimates, ultKit,
   get planetView() { return planetView; },

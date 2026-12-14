@@ -116,7 +116,7 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
     frameDone(ms) {
       const late = ms > pacer.interval + pacer.vsync * 0.5;
       const before = ladder.has('framerate');
-      if (ladder.frame(ms / 1000, late) && ladder.has('framerate') !== before) apply();
+      if (ladder.frame(ms / 1000, late, pacer.interval / 1000) && ladder.has('framerate') !== before) apply();
       return late;
     },
     /**
@@ -159,13 +159,15 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
     /**
      * What the quality rungs in force change, for whoever applies them (main.js, the island).
      * Keys: shadowEvery (redraw the shadow map every n frames), vegetation (0..1 reach of grass and small plants),
-     * effects (0..1 share of optional effects), lod (0..1 scale of the finest props' distance), falls (0..1 of the
-     * falls' particles), shader (0..1 of the terrain and water detail), pixelRatio (the cap), q (the island's cover
-     * and detail quality, 0.55..1).
+     * effects (0..1 share of optional effects), lod (0..1 scale of the finest props' and the villages' level
+     * distances), falls (0..1 of the falls' particles), shader (0..1 of the terrain and water detail), scale (the
+     * drawing buffer's sides against full quality: perf/resolution.js drawRatio), q (the island's cover and detail
+     * quality, 0.55..1).
      */
     levels(out = {}) {
-      // (the effective mode's floor: rungs always on in it; its pixel-ratio cap)
-      const M = cfg.modes[effectiveMode()], floor = M.floor || 0;
+      // (the effective mode's floor: rungs always on in it; its cap on the drawing buffer's scale. Neither while the
+      // benchmark measures: it measures full quality in any mode)
+      const M = benchmark ? {} : cfg.modes[effectiveMode()], floor = M.floor || 0;
       const L = cfg.levels, has = (n) => ladder.has(n) || RUNGS.indexOf(n) < floor;
       out.level = ladder.level; out.rungs = RUNGS.length;
       out.shadowEvery = has('shadows') ? L.shadowEvery : 1;
@@ -174,7 +176,8 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
       out.lod = has('lod') ? L.lod : 1;
       out.falls = has('falls') ? L.falls : 1;
       out.shader = has('shader') ? L.shader : 1;
-      out.pixelRatio = Math.min(has('resolution2') ? L.pixelRatio[1] : has('resolution') ? L.pixelRatio[0] : cfg.pixelRatio, M.pixelRatio || Infinity);
+      const S = L.scale;
+      out.scale = Math.min(has('resolution3') ? S[2] : has('resolution2') ? S[1] : has('resolution') ? S[0] : 1, M.scale || 1);
       // (the island's own quality: the cover's reach follows the vegetation rung, the ground's detail the shader rung)
       out.q = Math.min(out.vegetation, has('shader') ? L.qShader : 1);
       return out;

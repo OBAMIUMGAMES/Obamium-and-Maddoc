@@ -105,7 +105,7 @@ export function createPerfOverlay({ doc = document, store = null, renderer = nul
       const k = (v) => `${(v / 1000).toFixed(0)}k`;
       el.textContent = `${r.fps.toFixed(0)} FPS  ${r.mean.toFixed(1)} ms  p95 ${r.p95.toFixed(0)}  p99 ${r.p99.toFixed(0)}  worst ${r.worst.toFixed(0)}  stalls ${r.stalls}  late ${(r.late * 100).toFixed(0)}%\n`
         + `CPU ${r.cpu.toFixed(1)} ms (p95 ${r.cpu95.toFixed(1)})\n`
-        + `${k(main.triangles)} tris ${main.calls} calls  shadow ${k(shadow.triangles)} / ${shadow.calls}` + (c ? `  ${c.width}x${c.height} @${pr.toFixed(2)}` : '')
+        + `${k(main.triangles)} tris ${main.calls} calls  shadow ${k(shadow.triangles)} / ${shadow.calls}` + (c ? `  ${c.width}x${c.height} ${(c.width * c.height / 1e6).toFixed(2)} MP @${pr.toFixed(2)}` : '')
         + (lines ? lines(r).filter(Boolean).map((l) => `\n${l}`).join('') : '');
     },
   };

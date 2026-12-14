@@ -451,7 +451,9 @@ export function createVillage(o) {
   }
 
   const stats = { cells: cells.length, groups: groups.filter((g) => g.whole).length, drawn: 0, triangles: 0, calls: 0, ...solid, fx: fx ? fx.stats : null };
-  const far = meta.lodFar.map((d) => d * (cfg.lodScale || 1));
+  // each level's distance (the pack's, x lodScale); the ladder's lod rung brings the changes of level nearer (setPerf),
+  // the last level's reach - how far off the village is drawn at all - is kept
+  const far0 = meta.lodFar.map((d) => d * (cfg.lodScale || 1)), far = far0.slice();
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
 
   /**
@@ -496,10 +498,16 @@ export function createVillage(o) {
   }
 
   /**
-   * The performance ladder's levels (matanui.js setPerf): what moves keeps `effects` (0..1) of its optional parts.
-   * @param {{effects?:number}} levels
+   * The performance ladder's levels (matanui.js setPerf): the cells change to a coarser level at `lod` (0..1) of each
+   * level's distance (the last level's reach kept: the village is not lost from far off); what moves keeps `effects`
+   * (0..1) of its optional parts.
+   * @param {{lod?:number, effects?:number}} levels
    */
-  function setPerf(levels) { if (fx) fx.setPerf(levels); }
+  function setPerf(levels) {
+    const k = levels && levels.lod > 0 ? Math.min(1, levels.lod) : 1;
+    for (let l = 0; l < far.length - 1; l++) far[l] = far0[l] * k;
+    if (fx) fx.setPerf(levels);
+  }
 
   function dispose() {
     for (const c of cells) for (const m of c.lods) if (m) m.geometry.dispose();
