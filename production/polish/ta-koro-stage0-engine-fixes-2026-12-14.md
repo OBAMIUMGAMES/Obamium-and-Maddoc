@@ -499,3 +499,208 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
    - the owner approves.
 
    Then the tag **`checkpoint/perf-recovery-stage-0`**. Each commit can be reverted alone. The tag `checkpoint/pre-perf-recovery-0.31.1` stays the full rollback.
+
+## 10. Implementation log, part A (pure modules)
+
+2026-12-14, engine-programmer. Tests first: the nine new test files and the two new pacer cases were run red (26 failures: missing modules and methods), then the modules were written until they passed. `npm test`: **1,260 pass, 0 fail** (1,188 before + 72 new). No existing expectation was changed.
+
+### 10.1 Interface for part B
+
+**`src/js/perf/diag.js`** (pure: no DOM, no THREE)
+- `KINDS`: terrain, village, plants, props, structures, water, lava, falls, particles, sky, fighters, hud. `KIND_STATES`: off | both | main | shadow (hud takes off | both only). `PROBES`: flat, noise, discard, q0, q1, q2, q3, clear, tri, shadowonly. `SHADOWS`: on | pass | off. `DIAG_DEFAULTS`: `{ autoFreeze: true, paces: [0, 20, 30, 'max'], hour: 10 }`.
+- `createDiag({ autoFreeze, freezer, msaa, paces, hour }) → D`.
+  - `freezer = { hold(): boolean, release(): void }`. `hold` returns false when the ladder is not free (the benchmark runs, or `pm.heldAt !== null`); nothing is released later in that case.
+  - `msaa`: the `msaaWanted()` reading taken at boot.
+- Switch ids:
+  - the 12 kinds, which also take `true`/`false` for both/off;
+  - `probe`: null | a PROBES entry; 'off' means null;
+  - `shadows`;
+  - `pace`: 0, a number ≥ 0, or 'max';
+  - `freeze`: null or a rung, rounded (pm clamps it);
+  - `hour`: null or a number, wrapped into 0..24;
+  - `msaa`, `counters`, `longTasks`, `marks`, `lines`: booleans only.
+- `D.set(id, value) → boolean`: false, with nothing changed, for an unknown id or a value the switch does not take. Listeners hear real changes only.
+- `D.get(id)`: the value, or undefined for an unknown id.
+- `D.cycle(id)`: the next value in the switch's cycle. Covers kinds; probe (null included); shadows; pace (through `paces`); hour (null ↔ `hour`); booleans. Returns undefined for `freeze` and unknown ids.
+- `D.ab(name, on) → boolean`. Names: `p:<probe>`, `s:pass`, `s:off`, `k:<kind>` (both passes), `k:<kind>:main`, `k:<kind>:shadow`.
+  - On remembers the switch's prior value under that name; off restores it.
+  - Any other name returns false, so `benchHost.ab`'s default still answers false for unknown views.
+- `D.reset()`: every switch off except `msaa` (persisted; changing it needs a reload). Releases the automatic hold. Listeners hear each change.
+- `D.onChange(fn(id, value, previous)) → stop`.
+- `D.snapshot()`: plain data `{ allOff, kinds (non-off only), probe, shadows, pace, freeze, hour, msaa, counters, longTasks, marks, lines, autoHeld }`.
+- `D.describe()`: `DIAG: all off`, or for example `DIAG: village hidden · water hidden (main) · probe flat · pace 20 · rung held 10 · hour 10 · long tasks`.
+  - `rung auto-held` appears while the automatic hold is on; `msaa off` when MSAA is off.
+  - `lines` is not listed.
+- Frame fields. They are plain data properties, recomputed on every change; never assign them.
+  - `draw`: a kind other than hud is on, or any probe.
+  - `probeDraw`: the probe is clear, tri or shadowonly.
+  - `discard`; `quadrant` (0..3, or -1); `twin` ('flat' | 'noise' | null).
+  - `shadowPass`, `shadowsOff`, `hud`.
+  - `measure`: longTasks or counters.
+  - `marks`, `lines`.
+  - `hideMain`, `hideShadow`: kind ids in KINDS order; the arrays are mutated in place.
+  - `comparing`, `autoHeld`.
+  - `discardArmed` is a free flag for the host's render wrappers.
+- Auto-freeze:
+  - Hold on the first comparison switch (any kind, hud included; any probe; shadows not on; pace not 0), when `autoFreeze` is set and `freeze === null`.
+  - Release after the last comparison switch goes off, only if the hold is still the automatic one.
+  - Setting `freeze` to a rung makes the hold the owner's.
+- `msaaWanted(store, key) → boolean`: false only for 'off'. True when the key is absent, when storage throws, or with no store.
+- `writeMsaa(store, key, wanted) → boolean`. Wanted: `removeItem`, so the context is made as today. Not wanted: `setItem(key, 'off')`. Returns false if storage throws.
+- `quadrantRect(w, h, i, out?) → {x, y, width, height}`.
+  - Whole buffer pixels, with GL's origin at the bottom left. q0 is top-left, q1 top-right, q2 bottom-left, q3 bottom-right.
+  - The four tile the buffer exactly; for an odd side the right column or the top row is a pixel larger. Each has at least 1 px when w and h are at least 2.
+  - three's `setScissor` takes CSS px and multiplies by the pixel ratio: divide by the ratio before passing these.
+- `classifyWater(children, out?) → {sea, fresh, lava, particles}`: perflab's rule. aFlow is tested first (render order -19 is fresh, any other is lava); otherwise the first child is the sea and the rest are particles.
+- `resolveKind(kind, world) → object[]`, with `world = { map: G.map, player, enemies, fighters, effects }`.
+  - No nulls and no duplicates. Missing parts, hud and unknown kinds give [].
+  - terrain: `map.tiles.group`. village: each `v.group`. plants: `map.cover.group`. props: `map.props.group`. structures: `map.structures.group`.
+  - water: the sea and the fresh water. lava: the lava surfaces. falls: each village's `fx.falls`.
+  - particles: `fx.flames`, `fx.smoke.mesh`, the water particles, and `effects`.
+  - sky: `map.atmosphere.sky`.
+  - fighters: `root || group || mesh` of the player, the enemies and the fighters.
+
+**`src/js/perf/diagCounters.js`**
+- `GL_COUNTED`: the §3.7 list. `createCounts(names) → { name: 0 }`.
+- `countGlCalls(gl, names, counts) → undo`.
+  - Each wrapper is an own property on the context: `counts[name]++; return orig.apply(this, arguments)`.
+  - Skipped: a name the context lacks, `texParameterf`, and a method already counted (a second install adds nothing).
+  - undo deletes the wrappers of inherited methods and restores the context's own methods. It is idempotent, and leaves a method alone if something wrapped it after.
+- `class CounterWindow(names, { window = 10, slots = 64 })`: `sample(counts, tSeconds)`, `total(name)`, `delta(name)`.
+  - `delta` is the growth over the last `window` s, measured from the newest sample at or before latest − window. With a shorter history it is measured from the oldest sample held.
+  - Sampling allocates nothing.
+- `class LongTaskRing(size = 256)`. Accessors take k = 0 for the oldest entry held.
+  - `push(start, duration, blocking = 0)`, `count`, `pushed`.
+  - `startAt(k)`, `endAt(k)`, `durationAt(k)`, `blockingAt(k)`.
+  - `overlaps(a, b)`: strict; intervals that only touch do not overlap.
+  - `maxDuration(since?)`, `countSince(since)`, `clear()`.
+- `class StallRing(size = 256)`: `push(t0, t1)`, with the same accessors, `overlaps` and `clear`.
+- `matchStalls(stalls, tasks, since = -Infinity, out?) → {stalls, main, offMain}`: stateless, re-evaluated at overlay time, so a task delivered after its stall matches on the next call.
+- `observeLongTasks(PerformanceObserver, ring, loafRing = null) → stop | null`.
+  - 'longtask' entries go into `ring`; 'long-animation-frame' entries, with blockingDuration, go into `loafRing` where `supportedEntryTypes` lists the type.
+  - Returns null when nothing could be observed.
+
+**`src/js/perf/traceMarks.js`**
+- `SPANS`: frame, update, hud, render, shadow.
+- `createTraceMarks(performance, { prefix = 'bib:', clearEvery = 120, spans }) → marks`.
+- `marks.available`, `marks.on`.
+- `marks.setOn(on) → on`. Off clears the game's measures and drops open spans. It cannot be turned on without `performance.measure`.
+- `marks.begin(id, t?)`, `marks.end(id, t?)`.
+  - Each pair makes one `measure('bib:<id>', opts)`, reusing one options object per span.
+  - An unmatched end and an unknown id are ignored. A throwing `measure` is swallowed.
+- `marks.frame()`: clears the measures by name every `clearEvery` frames.
+- While off, nothing is called on `performance`.
+
+**`src/js/perf/texBytes.js`** (imports `mipChain` and `astcBytes` from `gpuTextures.js`)
+- `formatInfo(name) → {block, blockBytes} | {bpp} | null`.
+- `textureBytes(desc) → bytes`; 0 for an unknown name.
+  - desc: `{ name, width, height, levels = 1 (Infinity: the full chain) | sizes: [[w, h], ...], layers = 1, faces = 1, depth3d = false }`.
+  - Block names: `ASTC4x4` … `ASTC12x12` at 16 B a block. ETC1, ETC2_RGB, DXT1 and RGTC1 at 8 B a 4x4 block. ETC2_RGBA, DXT3, DXT5, BPTC and RGTC2 at 16 B.
+  - Texel names: RGBA8, RGB8 (counted as 4 B), RG8, R8, A8, L8 and LA8, each with 16, 16F, 32 and 32F variants. Also RGBA4, RGB5A1, RGB9E5, DEPTH16, DEPTH24, DEPTH32F, DEPTH24_8 and DEPTH32F_8.
+- `describeTexture(t) → desc`.
+  - Compressed: levels from `mipmaps[*].width/height`, with `mipChain` sizes where a level lacks them. Layers from `image.depth`. A cube has 6 faces.
+  - Uncompressed: the name from format and type. Mips when supplied, or when `generateMipmaps` is set with a mipmapped minFilter.
+  - 'unknown' for an unmapped format or a texture with no image.
+- `tally(descs) → { byFormat: { name: { bytes, count } }, bytes, count }`: unknown formats are grouped as 'unknown' with 0 bytes.
+- `formatTally(tally, unit = 1048576) → string`: largest first, unknown last. MB means MiB, the divisor `G.worldTextures.mb` uses.
+- `framebufferBytes(w, h, samples = 0)`: w·h·8·max(1, samples), plus a w·h·4 resolve under MSAA.
+- `renderTargetBytes({ width, height, colorBpp = 4, depthBpp = 4, samples = 0, layers = 1 })`: colour × samples × layers, plus depth × samples, plus a resolve under MSAA. A 1024² shadow map gives 8 MiB.
+
+**`src/js/perf/diagFlat.js`** (imports `Material`, `ShaderMaterial`, `RawShaderMaterial` and `GLSL3` from three)
+- `PROBE_MODES`: flat, noise.
+- `probeUniforms() → { uProbeFrame: { value: 0 } }`: one object for every twin. Increment `value` once a frame while noise is on.
+- `flatten(src, mode, { rgb = 0x808080, alpha = 1, glsl3 = true }) → string | null`.
+  - Renames every `void main(` outside comments to `void probeMain(`.
+  - Appends `PROBE_RGB` and `PROBE_A`, each guarded by `#ifndef`, then `void main() { probeMain(); <out> = vec4(PROBE_RGB, PROBE_A); }`. `<out>` is the shader's own `out vec4` if it declares one, else `gl_FragColor`.
+  - noise adds `uniform float uProbeFrame;` and a uint hash of `uvec2(gl_FragCoord.xy)` and the frame; with `glsl3: false` the hash is a float one.
+  - Returns null when there is no main; throws RangeError for any other mode.
+- `makeTwin(orig, mode, uniforms = null, { rgb = 0x808080, alpha }) → Material | null`.
+  - `alpha` defaults to 1, or 0.5 for a transparent original.
+  - Returns null for a mode that is not a twin probe, a ShaderMaterial without main, or a copy that throws.
+  - Ordinary material: `clone()` with the original's userData swapped for `{}` meanwhile; the twin gets `userData = { ...orig.userData }` and a copy of `defines`.
+  - Its `onBeforeCompile` is wrapped: the original's step first, then `flatten`. For noise, `uProbeFrame` is added to `s.uniforms`.
+  - `onBeforeRender` is forwarded only if the original has its own.
+  - ShaderMaterial: built as decision 2 says, and flattened at once. If the original has its own `onBeforeCompile`, it is wrapped as for an ordinary material instead.
+  - `customProgramCacheKey = orig.customProgramCacheKey() + '|probe-' + mode + '-' + rgbHex + '-' + alpha + '-1'`.
+- `syncTwin(twin, orig) → boolean`.
+  - Copies visible, opacity, alphaTest, map, alphaMap, side, transparent, blending, depthWrite, depthTest and colorWrite. Only values that differ are assigned; nothing is allocated.
+  - **Returns true when the twin must be rebuilt**: `orig.version` moved since `makeTwin`, or `twin` is not a twin made here. Otherwise false.
+- `twinInfo(twin) → { orig, mode, version, flattened } | null`.
+  - `flattened` is null before the first compile, then true or false.
+  - false means no main was left after the original's `onBeforeCompile`. The twin then draws as the original's step left it; report that material.
+
+**`src/js/perf/perfManager.js`** (additions)
+- `pm.setForcedPace(fps) → 0 | n | 'max'`. Any other value means 0, which releases the pace.
+  - `apply()` order: benchmark, then forced, then the mode.
+  - Forced: `want = min(n, the thermal cap's fps)`. 'max' means the cap's fps if there is a cap, else every refresh.
+  - The display is asked for `displayRateForFps(want)`, or for the highest offered rate under 'max'. `displayRateFor(m)` is now `displayRateForFps(wantOf(m))`.
+  - While forced, the ladder's framerate rung is ignored.
+- `pm.freezeAt(n) → rung | null`.
+  - Clamps to 0..RUNGS.length and rounds. A non-number leaves the hold as it is.
+  - A second freeze keeps the level from before the first.
+  - `freezeAt(null)` restores that level, unfrozen (unless the benchmark runs), with grace, and applies.
+- Getters `pm.forcedPace`, `pm.heldAt`.
+- `setBenchmark(on)`: `ladder.frozen = benchmark || held !== null`. When it ends, `ladder.level = held` if a freeze is on.
+- `setMode(m)` during a freeze: the ladder resets as today, then the held rung is put back. The level to return to becomes 0.
+
+**`src/js/perf/pacer.js`**
+- `pacer.measuredRate`: `_est`, the snapped p10 estimate, kept even under the host's word.
+- `pacer.hostRate`: `hostHz`.
+- `pacer.callbackMedianMs()`: the median of the callback intervals held. With an even count, the mean of the two middle values; 0 before any interval. It works in `scratch` and leaves the ring as it is.
+
+**`src/js/world/daynight.js`**
+- `day.hold(h) → hour | null`.
+  - A number holds the clock there, wrapped into 0..24. null or undefined releases it, back to the hour from before the hold. Anything else is ignored.
+  - Hold and release both set snap and call `place()`, so 'phase' events fire.
+- `day.held`: null, or the hour held.
+- While held:
+  - `update()` calls `place()` and returns false: no advance, no save countdown.
+  - `setHour` and `shift` move the held hour without saving.
+  - `save()` writes the hour from before the hold.
+
+### 10.2 Deviations from the plan
+1. Probes follow the merge. `q0`..`q3` (`quadrantRect`) replace `quarter`, and `noise` and `shadowonly` are added. §3.7's `scissor: 0.5` is now unused. The cost lab's `'p:quarter'` must become `'p:q0'`..`'p:q3'`: an unknown view returns false.
+2. hud is a kind but takes only off | both, since it has no passes. It does not set `draw` (it is DOM only), but it does start the auto-freeze.
+3. `describe()` writes `rung held N` for the freeze and `hour N` for the hour, because §3.6's `held 10` could mean either. It leaves out `lines`.
+4. `D.measure` is longTasks or counters; the plan names only the stall feed.
+5. Trace marks reuse one options object per span, not two: `measure()` reads the numbers during the call. They clear the measures by their 'bib:' names, not with a bare `clearMeasures()`, so no other code's measures are removed.
+6. The twin's program key carries the colour and alpha: `|probe-<mode>-<rgb>-<alpha>-1`, not `|probe-<mode>-1`. PROBE_RGB and PROBE_A are baked into the source. Two twins under one original key with different alpha, or a changed flatColor, would otherwise share one program.
+7. Ordinary twins also copy `orig.defines`. r170's `MeshStandardMaterial.copy` resets defines to `{ STANDARD: '' }` (checked), so a plain clone loses a game material's own defines and compiles a different program.
+8. A ShaderMaterial with its own `onBeforeCompile` is flattened inside a wrapped `onBeforeCompile`, after the original's step, not at build time; a step that edits `void main()` still finds it. A constructor that needs arguments falls back to ShaderMaterial or RawShaderMaterial.
+9. noise in a GLSL ES 1.00 raw shader uses a float hash, since that version has no uint. `uProbeFrame` is a float uniform.
+10. `setMode` during a freeze keeps the held rung. This is not in the plan; without it, a mode change set the frozen ladder's level to 0.
+
+### 10.3 three r170 facts verified (node_modules/three 0.170.0)
+- `Material.copy` deep-copies userData through JSON (Material.js:518). `customProgramCacheKey()` defaults to `this.onBeforeCompile.toString()` (:122–124).
+- `getProgram` runs `onBeforeCompile(parameters, renderer)` only for a program key not yet compiled for that material, right after `parameters.uniforms = getUniforms(material)` (WebGLRenderer.js:1687–1689).
+  - `getUniforms` gives a clone of ShaderLib's uniforms for built-in materials, and `material.uniforms` for ShaderMaterials.
+  - The key includes `material.customProgramCacheKey()` (WebGLPrograms.js:361, 411).
+- WebGLProgram, non-raw shaders (:858–874): `#version 300 es` is added. `pc_fragColor` and `#define gl_FragColor pc_fragColor` are added unless glslVersion is GLSL3.
+- WebGLProgram, raw shaders (:498): the `#version` line comes from glslVersion only.
+- `ShaderMaterial.copy` clones the uniforms, textures included.
+- `MeshStandardMaterial.clone()` drops custom defines (checked in node).
+- `CompressedArrayTexture.image` is `{width, height, depth}`. `DataArrayTexture` defaults to no generated mips. A plain `Texture` defaults to generateMipmaps with LinearMipmapLinearFilter.
+- Drawing a transparent DoubleSide material adds 2 to its `version` per draw (three's two-pass side flip); measured in headless Chrome.
+
+### 10.4 Verification beyond the unit tests (headless Chrome, SwiftShader WebGL2, three r170)
+- 22 twins were compiled, in flat and noise. Originals:
+  - MeshStandardMaterial with a sway `onBeforeCompile` and its own define;
+  - MeshLambertMaterial, transparent DoubleSide;
+  - MeshBasicMaterial, MeshPhongMaterial, MeshPhysicalMaterial;
+  - ShaderMaterial in GLSL 1 style, with fog;
+  - ShaderMaterial GLSL3 with its own `out`;
+  - RawShaderMaterial GLSL1 and GLSL3;
+  - SpriteMaterial, PointsMaterial.
+- All 22 compiled, linked and ran, and all were flattened.
+- The flat twin's pixel reads exactly 128,128,128. Tone mapping and the colour-space step run inside probeMain, so their result is overwritten.
+- Noise differs per pixel and per `uProbeFrame`.
+- Making the twins changed no original's `version`. The originals' programs stayed the same: 14 programs, the same cache keys. §0's "no program cache-key change" holds for diagFlat.
+- The five modules bundle with esbuild at the web build's target (chrome80).
+
+### 10.5 Notes for part B
+- Rebuild churn. Suppose an original is drawn anywhere while its twin is in use: another render call that frame, or a scene outside the swap. If it is transparent DoubleSide, its version moves by 2 per draw, and `syncTwin` asks for a rebuild every frame. Swap it in every pass that draws it, or rate-limit the rebuilds.
+- Per-pass hiding needs two seams: hide `hideShadow` around `sm.render`, and `hideMain` around the main pass. Kinds overlap: a village's group holds its falls and flames.
+- The island's waterfalls are faces of the fresh-water and lava flow meshes (water.js header), not objects of their own.
+  - `falls` is therefore only the villages' `fx.falls`.
+  - The falls' spray sprites (water.js:924) are in `particles`.
+- The effect systems' roots (`fx`, `fire`, `elements`; main.js:150–152) are not resolved here. Pass their scene roots in `world.effects`.
