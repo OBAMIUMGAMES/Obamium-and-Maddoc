@@ -414,6 +414,8 @@ function diffSnap(a, b) {
       if (same(ka, kb)) { notes.push('programs compiled again under the same keys (new ids)'); continue; }
       const x = keysDiff(ka, kb);
       diffs.push(`programs: ${ka.length} -> ${kb.length}, ${x.onlyA.length} keys only before, ${x.onlyB.length} only after${x.onlyA[0] || x.onlyB[0] ? `, e.g. ${cut(x.onlyA[0] || x.onlyB[0], 160)}` : ''}`);
+    } else if (a[k] && b[k] && typeof a[k] === 'object' && typeof b[k] === 'object' && !Array.isArray(a[k]) && !Array.isArray(b[k])) {
+      diffs.push(`${k}: ${cut(json(fieldDiff(a[k], b[k])), 300)}`);   // (only the fields that moved: [before, after])
     } else diffs.push(`${k}: ${cut(json(a[k]), 160)} -> ${cut(json(b[k]), 160)}`);
   }
   return { diffs, notes };
@@ -650,8 +652,8 @@ async function main() {
     },
     ref: { dir: rel(refDir), ...refInfo }, cand: { dir: rel(candDir), label, sameAsRef }, static: null, sizes: {}, verdict: null,
   };
-  const finish = (result, reasons, code) => {
-    report.verdict = { result, reasons, ms: Date.now() - T0 };
+  const finish = (result, reasons, code, notes = []) => {
+    report.verdict = { result, reasons, notes, ms: Date.now() - T0 };
     if (jsonFile) { fs.mkdirSync(path.dirname(jsonFile), { recursive: true }); fs.writeFileSync(jsonFile, `${JSON.stringify(report, null, 1)}\n`); log(`report -> ${rel(jsonFile)}`); }
     return code;
   };
@@ -665,7 +667,7 @@ async function main() {
     log('STOP: world/*.js differ between the reference and the candidate: a toolchain difference, not a diag effect. No frame compared.');
     return finish('ERROR', ['world/*.js differ: toolchain difference'], EXIT.ERROR);
   }
-  const fails = [], invalids = [];
+  const fails = [], invalids = [], noted = {};   // noted: what differed but is reported, not judged -> the stops
   if (st.markers) {
     const m = st.markers;
     log(`markers (${m.markers.length} from ${m.file}): ${m.foundInCand.length ? `FOUND in ${label}/game.js: ${m.foundInCand.join(', ')}` : `none in ${label}/game.js`}${m.live ? `; all present in ${m.live}/game.js` : ''}`);
@@ -705,6 +707,7 @@ async function main() {
       const valid = !!det && det.equal && a.pure && b.pure;
       const idn = compareStop(a, c, pxs['ref#1'].get(a.index), pxs[label].get(a.index));
       const status = !valid ? 'INVALID' : idn.equal && c.pure ? 'PASS' : 'FAIL';
+      for (const k of Object.keys(idn.notes)) (noted[k] = noted[k] || []).push(`[${size}] ${a.name}`);
       sz.stops.push({ name: a.name, status, determinism: det, identity: idn, pure: Object.fromEntries(plan.map(([l]) => [l, runs[l].stops.find((s) => s.index === a.index).pure])) });
       log(`  [${size}] ${String(a.name).padEnd(14)} ${status.padEnd(7)} reference ${!det ? 'run once (no baseline)' : det.equal ? 'equal to itself' : `DIFFERS FROM ITSELF (${itemLine(det)})`}${a.pure && (!b || b.pure) ? '' : ' (reference render NOT pure)'} | ref#1 vs ${label}: ${itemLine(idn)}${c.pure ? '' : ` (${label} render NOT pure)`}`);
       if (det && !det.equal) for (const l of detailLines(det)) log(`      baseline ${l}`);
@@ -722,8 +725,10 @@ async function main() {
 
   const result = fails.length ? 'FAIL' : invalids.length ? 'INVALID' : 'PASS';
   const reasons = [...fails, ...invalids];
+  const notes = Object.entries(noted).map(([k, at]) => `${k} differs at ${at.length} stop(s): ${at.join(', ')}`);
+  if (notes.length) log(`NOTE (reported, not judged; ${label} against ref#1): ${notes.join(' | ')}`);
   log(`VERDICT ${result}${partial.length ? ' (PARTIAL RUN: not the exit test)' : ''}: ${result === 'PASS' ? 'every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal' : reasons.join(' | ')} (${secs(Date.now() - T0)})`);
-  return finish(result, reasons, EXIT[result]);
+  return finish(result, reasons, EXIT[result], notes);
 }
 
 main().then((code) => process.exit(code)).catch((e) => {

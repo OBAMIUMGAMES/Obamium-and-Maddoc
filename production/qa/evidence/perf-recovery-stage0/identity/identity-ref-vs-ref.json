@@ -1,6 +1,7 @@
 {
  "tool": "tools/matanui/identity.cjs",
- "when": "2026-12-14T22:44:49.914Z",
+ "toolSha256": "3e626dd1be1401406d801dd6e24310dcd909e2c81d099a29f8f6522ef2ccffa7",
+ "when": "2026-12-14T23:29:46.364Z",
  "argv": [
   "--cand",
   "build/diag/www/ref",
@@ -285,8 +286,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 567,
-        "frames": 61894
+        "steps": 412,
+        "frames": 58571
        },
        "png": null
       },
@@ -378,8 +379,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 729,
-        "frames": 58221
+        "steps": 718,
+        "frames": 54980
        },
        "png": null
       },
@@ -471,8 +472,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 868,
-        "frames": 54243
+        "steps": 746,
+        "frames": 51631
        },
        "png": null
       },
@@ -564,8 +565,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 677,
-        "frames": 135620
+        "steps": 913,
+        "frames": 138194
        },
        "png": null
       }
@@ -586,18 +587,18 @@
       "randomCalls": 24871
      },
      "problems": [
-      "warning: [.WebGL-0x2a64001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2a64001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2a64001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2a64001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: [.WebGL-0x199c001bc200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x199c001bc200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x199c001bc200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x199c001bc200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
       "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
      ],
      "problemCount": 5,
      "timings": {
-      "readyMs": 7378,
-      "enterMs": 9348,
-      "stopsMs": 312844,
-      "totalMs": 330446
+      "readyMs": 6488,
+      "enterMs": 8150,
+      "stopsMs": 306197,
+      "totalMs": 321697
      }
     },
     "self": {
@@ -770,8 +771,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 488,
-        "frames": 64126
+        "steps": 533,
+        "frames": 62606
        },
        "png": null
       },
@@ -863,8 +864,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 746,
-        "frames": 60450
+        "steps": 949,
+        "frames": 60128
        },
        "png": null
       },
@@ -956,8 +957,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 752,
-        "frames": 55946
+        "steps": 638,
+        "frames": 54272
        },
        "png": null
       },
@@ -1049,8 +1050,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 715,
-        "frames": 137764
+        "steps": 806,
+        "frames": 138861
        },
        "png": null
       }
@@ -1071,18 +1072,18 @@
       "randomCalls": 24871
      },
      "problems": [
-      "warning: [.WebGL-0x2b9400197600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2b9400197600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2b9400197600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x2b9400197600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: [.WebGL-0x252c001b2400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x252c001b2400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x252c001b2400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x252c001b2400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
       "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
      ],
      "problemCount": 5,
      "timings": {
-      "readyMs": 7267,
-      "enterMs": 8300,
-      "stopsMs": 321016,
-      "totalMs": 337713
+      "readyMs": 6812,
+      "enterMs": 9207,
+      "stopsMs": 318821,
+      "totalMs": 335757
      }
     }
    },
@@ -1412,8 +1413,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 374,
-        "frames": 30221
+        "steps": 576,
+        "frames": 30011
        },
        "png": null
       },
@@ -1504,8 +1505,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 464,
-        "frames": 27704
+        "steps": 1260,
+        "frames": 28071
        },
        "png": null
       },
@@ -1596,8 +1597,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 606,
-        "frames": 25761
+        "steps": 745,
+        "frames": 28517
        },
        "png": null
       },
@@ -1688,8 +1689,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 466,
-        "frames": 48908
+        "steps": 531,
+        "frames": 47098
        },
        "png": null
       }
@@ -1710,18 +1711,18 @@
       "randomCalls": 24859
      },
      "problems": [
-      "warning: [.WebGL-0x3fc001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x3fc001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x3fc001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x3fc001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: [.WebGL-0x514001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x514001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x514001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x514001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
       "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
      ],
      "problemCount": 5,
      "timings": {
-      "readyMs": 6656,
-      "enterMs": 8225,
-      "stopsMs": 134514,
-      "totalMs": 149742
+      "readyMs": 7178,
+      "enterMs": 9537,
+      "stopsMs": 136832,
+      "totalMs": 154075
      }
     },
     "self": {
@@ -1893,8 +1894,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 368,
-        "frames": 30251
+        "steps": 656,
+        "frames": 30049
        },
        "png": null
       },
@@ -1985,8 +1986,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 490,
-        "frames": 26077
+        "steps": 733,
+        "frames": 28598
        },
        "png": null
       },
@@ -2077,8 +2078,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 295,
-        "frames": 26158
+        "steps": 468,
+        "frames": 27498
        },
        "png": null
       },
@@ -2169,8 +2170,8 @@
        "packChanged": false,
        "lost": false,
        "ms": {
-        "steps": 464,
-        "frames": 45998
+        "steps": 406,
+        "frames": 46327
        },
        "png": null
       }
@@ -2191,18 +2192,18 @@
       "randomCalls": 24859
      },
      "problems": [
-      "warning: [.WebGL-0x794001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x794001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x794001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x794001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: [.WebGL-0x281c00184800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x281c00184800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x281c00184800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x281c00184800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
       "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
      ],
      "problemCount": 5,
      "timings": {
-      "readyMs": 6413,
-      "enterMs": 8403,
-      "stopsMs": 130113,
-      "totalMs": 145287
+      "readyMs": 6915,
+      "enterMs": 9801,
+      "stopsMs": 134746,
+      "totalMs": 151826
      }
     }
    },
@@ -2365,6 +2366,6 @@
  "verdict": {
   "result": "PASS",
   "reasons": [],
-  "ms": 964008
+  "ms": 964213
  }
 }

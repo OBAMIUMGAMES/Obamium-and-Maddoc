@@ -36,3 +36,14 @@ candidate build/diag/www/ref [self] (the reference itself: its run is the second
   [floor] self     TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.7 s + 30.0 s
   [floor] self     TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.7 s + 28.6 s
   [floor] self     TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.5 s + 27.5 s
+  [floor] self     BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.4 s + 46.3 s
+  [floor] buffer: ref#1 616x385, self 616x385 (the plan expects 616x385: as expected)
+  [floor] renderer.info.programs.length after the run: ref#1 91, self 91
+  [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs self: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK COURT       PASS    reference equal to itself | ref#1 vs self: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs self: hash= hash2= buffer= stats= programs= gl=
+  [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs self: hash= hash2= buffer= stats= programs= gl=
+  [floor] ref#1: 5 console errors/warnings, e.g. warning: [.WebGL-0x514001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] self: 5 console errors/warnings, e.g. warning: [.WebGL-0x281c00184800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (964.2 s)
+report -> production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-ref.json

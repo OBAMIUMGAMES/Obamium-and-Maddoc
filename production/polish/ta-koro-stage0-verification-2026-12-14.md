@@ -1,0 +1,246 @@
+# Ta-Koro recovery, Stage 0: verification
+
+| | |
+|---|---|
+| Date | 2026-12-14 |
+| Author | `qa-tester`, `/team-polish` |
+| Plan | `production/polish/ta-koro-stage0-engine-fixes-2026-12-14.md` §6 (the headless identity check) |
+| Exit test (owner-approved) | "With every switch off, the build's frames equal 0.31.1's (pixel hash at the four lab stops, counts identical)." |
+| Status | §1 written: the harness, proved on two builds that contain no diag code. The diag build's own runs (switches off, `--restore`, `--markers`) belong to Phase 5. |
+
+## 1. The identity harness, proved before any diag code exists
+
+**Story type:** Integration (toolchain, renderer and game loop, checked headless). **Output:** `tools/matanui/identity.cjs`; evidence in `production/qa/evidence/perf-recovery-stage0/identity/`. **Gate:** BLOCKING (this harness is the Stage 0 exit test).
+
+### 1.1 Result
+
+| Run | Compared | Harness revision | Verdict | Wall time |
+|---|---|---|---|---|
+| A2 | reference against itself, 2 runs a size | r3 `3e626dd1` | **PASS**: 8 of 8 stop × size pairs bit-identical | 16.1 min |
+| B | reference twice, against a plain build of HEAD | r2 `04af161a` | **PASS**: 8 of 8 bit-identical; its own baseline (ref#1 against ref#2) also 8 of 8 | 23.5 min |
+
+The two runs give 5 reference-equivalent runs a size, and all 40 frames hash the same at their stop. A rebuild of 0.31.1's sources draws them bit for bit. Also equal in every run:
+
+- `renderStats()`;
+- the GL calls per method;
+- the program keys;
+- the second render's hash (40 of 40 renders pure);
+- `renderer.info.programs.length` (91).
+
+No hash differed, so the "pixels over 8 levels" diagnostic never fired. The R12 threshold, fixed before the runs, is **0 levels**: exact equality.
+
+### 1.2 Inputs
+
+- **Reference:** `builds/toaku-desert-brawl.apk`, SHA-256 `e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3`.
+  - The harness unzipped its 8 `assets/www` files to `build/diag/www/ref` with its own zip reader, so no `unzip` dependency.
+  - Every run re-checks them against the APK's sizes and CRC-32s.
+- **HEAD build:**
+  - At HEAD `7025f03`, `git diff --stat 41f4edb HEAD -- src tools android` printed nothing.
+  - `git archive HEAD | tar -x -C build/diag/src/head/7025f03`.
+  - `package-lock.json` is identical to the working tree's (SHA-256 `9965b8ca…`), so `node_modules` is a symlink: esbuild 0.24.0, sharp 0.34.5, three 0.170.0.
+  - Inside that tree, `OUT=$PWD/dist node tools/build-web.mjs` took 5.3 s.
+  - HEAD has since moved on: devops' `tools/build-diag-apks.sh` (`8d8070e`, `bd01212`), WIP snapshots of this work, and Part B1 (`6795bd0`). Every statement here is about the build of `7025f03`; later commits are not covered.
+- **Static check:** every file of the HEAD build is byte-identical to the APK's:
+
+  | File | SHA-256 (16) | | File | SHA-256 (16) |
+  |---|---|---|---|---|
+  | `game.js` | `fc760e407d1f83f3` | | `ui/key-art.webp` | `4b9f701f47010f96` |
+  | `index.html` | `8f66a17ab48b85ed` | | `world/matanui-gpu.js` | `dbc0a4f4fa189a45` |
+  | `style.css` | `88d1217624a7c598` | | `world/matanui-tex.js` | `6bf70eb9b7d9b420` |
+  | `ui/key-art-blur.jpg` | `be225898c7d24f65` | | `world/matanui.js` | `890d3f8b7997afa7` |
+
+  So run B compares the same bytes served from another directory. It proves two things: the toolchain reproduces 0.31.1 exactly, and nothing depends on the path. It cannot show that a code difference is caught; §1.5 covers that.
+- **Machine:**
+  - Chromium headless shell 157.0.8103.78 (Playwright 1.63.0), Node v22.23.5, 4 CPUs.
+  - GL: `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`.
+  - Launch args: perflab's.
+  - Context: `antialias: true, alpha: true, preserveDrawingBuffer: false`.
+
+### 1.3 How it works, and where it departs from §6
+
+```
+node tools/matanui/identity.cjs --cand <dist> --label <name> [--out <evidence dir>] [--png all|ref|cand|none] [--json <file>]
+     [--sizes full,floor] [--only "TK COURT",...] [--steps 150] [--ref-runs 2] [--keys]
+     [--restore[=items]] [--markers <file> [--markers-live <DIAG=1 dist>]]
+exit: 0 PASS, 1 FAIL, 2 INVALID (the reference differs from itself there), 3 setup error (incl. world/*.js differ)
+```
+
+The file's header comment states the procedure in full. Each choice below is the same in both builds.
+
+1. **`__game.manual` from birth.** The init script sets it the moment `main.js` assigns `window.__game` (an accessor), not after `ready` as perflab does. So no frame of the real rAF loop ever runs; title-screen frames call `pm.tick`, `clock.getDelta` and the thermal poll on wall time. rAF callbacks also receive the virtual clock.
+2. **A fresh browser per build and size**, not just a fresh context. The floor size is its own run from a fresh load: enter the world, set the hour, run `ladder.frozen = true; level = 9; applyLevels()`, then the four stops. It does not continue the full-size run.
+3. **`view(yaw)`** uses `yaw = benchHost.yaw() + (stop.yaw || 0)` after `place`, as `perf/benchmark.js` computes `yaw0`.
+4. **The hash** is the SHA-256 of the RGBA bytes as `readPixels` returns them (bottom row first).
+   - The read binds the default framebuffer for reading and resets the pack state if needed, then restores both.
+   - PNGs are flipped upright and written lossless: no palette, alpha dropped when every alpha is 255.
+   - Each PNG is decoded back and compared byte for byte: `lossless: true` for all 16.
+5. **GL calls per method:** every function of the context instance is wrapped, then put back exactly (checked: `unwrapped: true`).
+   - This includes the game's own `texParameterf` wrapper (`perf/anisoCap.js`).
+   - Extension objects are not wrapped: calling `getExtension` for each would enable it and change the context.
+6. **Program keys:** identity compares the sorted `programs()` strings whole: name, `#id` (compile order), uses and cache key. The JSON keeps a count and a SHA-256; `--keys` keeps the lists. `--restore` compares the key set with uses but without `#id` (§6.8: "program key set"). A program released and compiled again under the same key gets a note, not a failure.
+7. **Reported, not judged:** placement, poses, Math.random calls, frames rendered, the context's own properties and GL errors (the exit test names none of them). Any of these that differs is printed on a closing `NOTE` line.
+8. **`--restore` follows the coordinator's merged `__diag` contract:**
+   - the lists come from `state()`: `switches`, `kinds`, `kindStates`, `kindStatesFor`, `probes`, `shadowModes`;
+   - each item is put back to the state `state()` reported at the start;
+   - a list `state()` lacks falls back to the plan's, and the fallback is printed;
+   - anything not off at the start fails;
+   - MSAA is skipped (it reloads the page).
+9. **Not implemented:** §6.9's heap advisory (not in this brief).
+
+### 1.4 Test cases
+
+#### Test Case: TC-IDN-01 — Determinism: the reference against itself
+**Precondition**: `build/diag/www/ref` holds the APK's `assets/www` (the harness checks it); no other harness or browser is running.
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand build/diag/www/ref --label self --out production/qa/evidence/perf-recovery-stage0/identity --png none --json production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-ref.json > production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-ref.txt`
+  2. The harness runs the reference twice per size (full, floor), at 4 stops with 150 steps each.
+**Expected Result**: at all 8 stop × size pairs these are equal between the two runs: both renders' hashes, `renderStats()`, GL calls per method and program keys. The buffers are 1027×642 and 616×385.
+**Pass Criteria**: exit code 0 and `VERDICT PASS` with no `PARTIAL` label. **Result: PASS** (A2, 964 s). The first run, A, on revision r1, also passed (964 s); it is superseded because r1 was not kept.
+
+#### Test Case: TC-IDN-02 — Identity: the reference against a plain build of HEAD
+**Precondition**: the HEAD build was made as in §1.2, and the static check shows `world/*.js` the same.
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand build/diag/src/head/7025f03/dist --label head --out production/qa/evidence/perf-recovery-stage0/identity --png all --json production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-head.json > production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-head.txt`
+**Expected Result**: ref#1 = ref#2 (the baseline) and ref#1 = head on every judged item at all 8 pairs; programs length equal.
+**Pass Criteria**: exit code 0 and `VERDICT PASS` with no `PARTIAL` label. **Result: PASS** (B, 1408 s).
+
+#### Test Case: TC-IDN-03 — Toolchain gate
+**Precondition**: a candidate built from links to the HEAD build, except a copy of `world/matanui-tex.js` with one byte appended.
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand <that dir> --label mut`
+**Expected Result**: the file table shows `differs world/matanui-tex.js` and every other file `same`; the harness stops before any browser starts.
+**Pass Criteria**: exit code 3, `STOP: world/*.js differ` printed, and no `[full]` line. **Result: PASS.** The first attempt found a harness bug: links were listed as missing (`Dirent.isFile()` is false for a link). It was fixed in r3, and the check was re-run with the result above.
+
+#### Test Case: TC-IDN-04 — Restore: planted bugs are found (end to end)
+**Precondition**: the HEAD build with a fake `window.__diag` appended to `game.js`. It has the merged contract's shape, without `kindStatesFor`, and three planted bugs:
+- `set('marks', true)` leaves a property on the GL context;
+- `kind('terrain', 'off')` after `'shadow'` leaves the terrain hidden;
+- `probe(null)` after `'clear'` leaves the camera's field of view changed.
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand <fixture> --label fakediag --only "TK COURT" --sizes full --steps 10 --ref-runs 1 --restore`
+**Expected Result**:
+- the identity part is equal, because the facade does nothing until it is called;
+- the `kindStatesFor` fallback is printed;
+- there are 15 items;
+- the 3 planted bugs are reported NOT RESTORED with their cause.
+**Pass Criteria**: exit code 1 with NOT RESTORED on `set:marks` (glOwn), `kind:terrain=shadow` (hash) and `probe:clear` (hash). **Result: PASS (3 of 3 found), plus one report I had not planned:** `probe:flat` NOT RESTORED, `stats: {"geometries":[770,778]}`.
+- The fixture's `flat` probe widens the field of view and puts it back, so the frame returns.
+- But it drew 8 meshes never drawn before, and three keeps their geometry uploaded. That is a real, lasting change under §6.8's rule that the counts must return.
+- The harness was right; my expectation for the fixture was wrong. See §1.6, item 5.
+
+#### Test Case: TC-IDN-05 — Sensitivity to one extra `Math.random()` call
+**Precondition**: the HEAD build with `Math.random();` prepended to `game.js` (what eager diag code would do: three's `generateUUID` calls `Math.random`).
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand <fixture> --label randmut --only "TK COURT" --sizes full --ref-runs 1`
+**Expected Result**: the expectation, written before the run, was that the frame hash would differ.
+**Pass Criteria**: exit code 1 with `hash DIFFERS` at TK COURT. **Result: expectation NOT met.**
+- The frame is bit-identical (`aad28cd0c345…` in both), and so are renderStats, GL calls and program keys.
+- Only the random-call count differs (24519 against 24520). It shows as `NOTE (reported, not judged): randomCalls differs at 1 stop(s)`.
+- The verdict is INVALID only because a partial run has no baseline.
+- So at the lab stops the frames do not depend on the `Math.random` stream. The frame test cannot see eager random use; only the count can. Escalated in §1.6, item 2.
+
+#### Test Case: TC-IDN-06 — Diag markers
+**Precondition**: HEAD build; two marker files: one with `TA-KORO LAB` (a string 0.31.1's `game.js` contains), one with `bib.diag.msaa`.
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand build/diag/src/head/7025f03/dist --label head --only "TK COURT" --sizes full --ref-runs 1 --steps 0 --markers <file with TA-KORO LAB>`
+  2. `node tools/matanui/identity.cjs --cand build/diag/src/head/7025f03/dist --label head --markers <file with bib.diag.msaa> --markers-live build/diag/www/ref`
+**Expected Result**:
+1. the marker is reported found;
+2. the list is refused as vacuous, because it is absent from the "live" build.
+**Pass Criteria**:
+1. exit code 1 with `FOUND in head/game.js: TA-KORO LAB`;
+2. exit code 3 with `the check would be vacuous`.
+
+**Result: PASS (both).**
+
+#### Test Case: TC-IDN-07 — `--restore` on a build without the API
+**Precondition**: the HEAD build (no `window.__diag`).
+**Steps**:
+  1. `node tools/matanui/identity.cjs --cand build/diag/src/head/7025f03/dist --label head --restore`
+**Expected Result**: a setup error before any browser starts.
+**Pass Criteria**: exit code 3 with `game.js has no window.__diag (not a DIAG=1 build)`. **Result: PASS.**
+
+The restore planning (item lists, fallbacks, start states, `--restore=` filters, key-set comparison) also passed 7 of 7 offline checks. That scratch script was not kept, since my writes were limited to the three named paths.
+
+### 1.5 Per-stop results (runs A2 and B: the same in all 5 runs a size)
+
+Buffers: **full 1027×642** (ratio 0.78063, ladder 0) and **floor 616×385** (ratio 0.46838, ladder 9 frozen; levels scale 0.6, q 0.55, shadowEvery 2, aniso 2). Both are what the plan expects.
+
+| Size | Stop | SHA-256 of the frame | calls / triangles | shadow calls / triangles | programs / geometries / textures | GL calls / methods | Math.random calls |
+|---|---|---|---|---|---|---|---|
+| full | TK ARRIVAL | `5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196` | 169 / 396463 | 19 / 56045 | 91 / 768 / 61 | 683 / 29 | 24327 |
+| full | TK COURT | `4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049` | 160 / 360112 | 23 / 92441 | 91 / 794 / 61 | 650 / 29 | 24527 |
+| full | TK LAVA FALLS | `c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be` | 168 / 369164 | 23 / 85851 | 91 / 809 / 61 | 673 / 29 | 24635 |
+| full | BEACH TO TK | `cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1` | 187 / 393325 | 14 / 29187 | 91 / 798 / 61 | 692 / 29 | 24871 |
+| floor | TK ARRIVAL | `0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b` | 165 / 382943 | 14 / 42778 | 91 / 761 / 61 | 638 / 28 | 24327 |
+| floor | TK COURT | `8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d` | 159 / 354389 | 19 / 75517 | 91 / 792 / 61 | 623 / 28 | 24527 |
+| floor | TK LAVA FALLS | `cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d` | 167 / 367342 | 19 / 70933 | 91 / 808 / 61 | 646 / 28 | 24635 |
+| floor | BEACH TO TK | `1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c` | 186 / 389457 | 14 / 29187 | 91 / 798 / 61 | 678 / 28 | 24859 |
+
+All 4 stops were placed in every run. `renderer.info.programs.length` after each run: 91 in all 10 runs.
+
+**Timings** (wall clock, this machine's SwiftShader, not a device). Each cell is ready / island / 4 stops / total, in seconds.
+
+| Run | full | floor |
+|---|---|---|
+| A2 ref#1 | 6.5 / 8.2 / 306.2 / 321.7 | 7.2 / 9.5 / 136.8 / 154.1 |
+| A2 self | 6.8 / 9.2 / 318.8 / 335.8 | 6.9 / 9.8 / 134.7 / 151.8 |
+| B ref#1 | 6.2 / 8.4 / 310.3 / 325.4 | 6.1 / 8.0 / 135.0 / 149.3 |
+| B ref#2 | 6.1 / 8.2 / 303.7 / 319.0 | 6.0 / 8.7 / 131.2 / 146.0 |
+| B head | 6.2 / 8.4 / 305.3 / 320.4 | 6.6 / 8.8 / 132.2 / 147.8 |
+
+- A stop takes 51–64 s at full size (BEACH TO TK 132–139 s) and 26–31 s at the floor (BEACH TO TK 46–49 s).
+- The 150 steps themselves return in under 1 s. The time is SwiftShader working through the 150 queued frames when the first `readPixels` forces it to finish.
+- Console in every run: the same 5 warnings, and no page errors.
+  - 4 × "GPU stall due to ReadPixels": the harness's own reads.
+  - 1 × three's "KHR_parallel_shader_compile extension not supported".
+
+**Evidence** (9.3 MB; `.txt`, not `.log`, because `.gitignore` ignores `*.log`):
+- `identity-ref-vs-ref.txt` / `.json`: A2.
+- `identity-ref-vs-head.txt` / `.json`: B.
+- `ref/{full,floor}/N-<stop>.png` and `head/{full,floor}/N-<stop>.png`: one set per build per size. The head PNGs are byte-identical to the reference's (equal receipts).
+- Each JSON records its harness revision as `toolSha256`.
+
+```
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-ref.json f48a5ffce01560e5a589329163787a8290176970
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-ref.txt d48e68c0aa28e94414b943d475887eb6e0eca1ab
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-head.json c80a705b42ec448e30f0216fa467b08c3c8d0fd2
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-head.txt d7da3d49b752e96dcf4200c554cb4731274949a9
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/full/1-tk-arrival.png c27bd220a6e392d1a0c5bea813d54e562953b5e1
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/full/2-tk-court.png 34a7b481b77ae9586c7689c653044e66d689709b
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/full/3-tk-lava-falls.png 52875b1d3bc33eacfddb57123b966eada9699416
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/full/4-beach-to-tk.png d139eeeb66757e910639f9f4bede16aab0d7720a
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/floor/1-tk-arrival.png 4f2eb5f3d766cf3c52b86f7e84fe1de4efcbfd9c
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/floor/2-tk-court.png 2249c39c63e6e7d00412842f86885dfa08fbe25a
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/floor/3-tk-lava-falls.png eac790097cb66afbc3a512a7393d52488ac2663b
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/ref/floor/4-beach-to-tk.png fdadfea94dda5d06211cb23ab46fcd97d9cbdb34
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/full/1-tk-arrival.png c27bd220a6e392d1a0c5bea813d54e562953b5e1
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/full/2-tk-court.png 34a7b481b77ae9586c7689c653044e66d689709b
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/full/3-tk-lava-falls.png 52875b1d3bc33eacfddb57123b966eada9699416
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/full/4-beach-to-tk.png d139eeeb66757e910639f9f4bede16aab0d7720a
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/floor/1-tk-arrival.png 4f2eb5f3d766cf3c52b86f7e84fe1de4efcbfd9c
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/floor/2-tk-court.png 2249c39c63e6e7d00412842f86885dfa08fbe25a
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/floor/3-tk-lava-falls.png eac790097cb66afbc3a512a7393d52488ac2663b
+Reviewed-Content-Hash: production/qa/evidence/perf-recovery-stage0/identity/head/floor/4-beach-to-tk.png fdadfea94dda5d06211cb23ab46fcd97d9cbdb34
+Reviewed-Content-Hash: tools/matanui/identity.cjs 698abc887a794082f00a327f72a468fe9758b33f
+```
+
+**Harness revisions.** The contract changed while the runs were going. Between r2 and r4 the frame procedure did not change: init script, setup, settle, grab, GL count, compare.
+
+| Rev | SHA-256 | Change from the previous revision | Runs |
+|---|---|---|---|
+| r1 | not kept | first version | A: PASS, superseded by A2 |
+| r2 | `04af161ae49af462997e709bc02ab2d678fb6701773674ac6a9518b7034d21bd` | `--restore` to the merged `__diag` contract; key-set comparison in restore; `toolSha256` in the report | B |
+| r3 | `3e626dd1be1401406d801dd6e24310dcd909e2c81d099a29f8f6522ef2ccffa7` | `listFiles` follows links (3 lines). Neither the reference nor the HEAD build contains a link. | A2 |
+| r4 | `43fe815f08f21eb9f0f3f187b829b1acf59c3ab4fdc22350a65a9b33b5a84fa2` (the file now) | restore diffs list only the fields that moved; a closing `NOTE` line for differences that are reported but not judged | TC-IDN-04, TC-IDN-05 |
+
+### 1.6 Open points for Phase 5 (qa-lead to rule on 1, 2 and 5)
+
+1. **Program keys carry function text.** three r170's default `Material.customProgramCacheKey()` returns `this.onBeforeCompile.toString()`. `src/js` has 10 `onBeforeCompile` assignments; 5 files override the key. A DIAG=1 build whose minified function text changes, with identical shaders, will fail "program keys". The harness prints the differing keys so a human can judge. Ruling needed: keep the strict criterion, or compare keys with the function text normalised.
+2. **The frames cannot see eager randomness (TC-IDN-05).** Diag code that builds three objects at startup would pass the frame test and show only as `NOTE … randomCalls differs`. Ruling needed: judge the random-call count (stricter than the approved exit test) or keep it as a note.
+3. **The floor frames are not the device's shadow cadence.** Manual stepping redraws the shadow map every frame (`renderFrame`: `lv.shadowEvery > 1 && !manual`). So at rung 9 the headless frames do not alternate shadow frames as the tablet does. This is the same in both builds, so identity is unaffected.
+4. **`--restore` is built on the coordinator's contract and tested only on a fake facade.**
+   - The real Part B may differ in shape. A list `state()` lacks falls back and says so; a list without its call is a setup error.
+   - `hour(10)` at the harness's fixed hour 10 shows that the release leaves the hour, the stored record and the frame unchanged. It does not show that a different held hour is undone.
+5. **Uploads persist.** A switch or probe that brings new objects into view leaves their geometry uploaded, and fails restore by §6.8's counts rule (TC-IDN-04, `probe:flat`). Ruling needed: judge `geometries` and `textures` in restore, or only note them.
+6. **`--only` and `--steps` change the history a stop is reached with.** Their hashes cannot be compared with a full run's: TK COURT alone after 150 steps is `aad28cd0c345…`; in the full run it is `4bddd47a4007…`. Partial runs are labelled `PARTIAL RUN: not the exit test`.
