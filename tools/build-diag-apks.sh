@@ -23,7 +23,7 @@
 #   for f in build/diag/apk/BIB-*.apk; do adb install -r "$f"; done    # install: ONE apk per adb call
 #
 # Outputs (under git-ignored build/diag/, never committed):
-#   build/diag/apk/BIB-<id>.apk (+ apksigner's .idsig) and build/diag/apk/MANIFEST.txt
+#   build/diag/apk/BIB-<id>.apk and build/diag/apk/MANIFEST.txt (no .idsig: v4 signing is off)
 #   scratch: build/diag/src/ (historical APK blobs and their payloads), build/diag/stage/<id>/ (logs),
 #            build/diag/www/diag/ (the DIAG web build), build/diag/meta/ (per-APK manifest records)
 #
@@ -322,10 +322,12 @@ build_variant() {
   (cd "$stage" && aapt add app.unaligned.apk classes.dex) >"$stage/logs/aapt-add.log" 2>&1 \
     || fail_with_log "$stage/logs/aapt-add.log" "aapt add classes.dex failed"
 
-  # 5. align, then sign with the existing debug key
+  # 5. align, then sign with the existing debug key (v1 off at min-sdk 24; v2 + v3 on). No v4: its
+  #    .idsig only serves `adb install --incremental`, lives outside the APK, and could go stale.
   zipalign -f -p 4 "$stage/app.unaligned.apk" "$stage/app.aligned.apk" >"$stage/logs/zipalign.log" 2>&1 \
     || fail_with_log "$stage/logs/zipalign.log" "zipalign failed"
   apksigner sign --ks "$KS" --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 \
+    --v4-signing-enabled false \
     --out "$stage/$apk_name" "$stage/app.aligned.apk" </dev/null >"$stage/logs/apksigner-sign.log" 2>&1 \
     || fail_with_log "$stage/logs/apksigner-sign.log" "apksigner sign failed"
 
@@ -333,7 +335,6 @@ build_variant() {
   verify_apk "$stage/$apk_name" "$pkg" "$stage"
   apk_sha=$(sha256 "$stage/$apk_name")
   mv -f "$stage/$apk_name" "$APK_DIR/$apk_name"
-  if [ -f "$stage/$apk_name.idsig" ]; then mv -f "$stage/$apk_name.idsig" "$APK_DIR/$apk_name.idsig"; fi
   {
     printf '[%s]\n' "$id"
     printf '%-15s %s\n' apk "$apk_name" \
