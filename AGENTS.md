@@ -20,7 +20,7 @@ sudo apt-get install -y openjdk-21-jdk-headless aapt dalvik-exchange zipalign ap
 # Node.js 22 must be on PATH
 
 npm ci                     # exact dependency versions (package-lock.json)
-npm test                   # 1,151 unit tests, about 20 s; must all pass
+npm test                   # 1,188 unit tests, about 20 s; must all pass
 npm run build:web          # dist/ (open dist/index.html in Chromium)
 npm run build:apk          # builds/toaku-desert-brawl.apk (overwrites the committed one; `git restore builds/` to undo)
 ```
@@ -186,7 +186,7 @@ Rules:
 - **Asset budgets:** triangle budgets per level of detail are in `design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md` and
   `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. If a frame on the S24 is too heavy among Ko-Wahi's spruces,
   the cheapest cut is their level 1 and level 2 (`tools/envassets/flora_kit.py` `build_conifer`).
-- **Size:** the APK is 67.9 MB (0.31.0; 50.3 MB in 0.30.0, 36.8 MB in 0.29.1; the new Ta-Koro added 17.6 MB).
+- **Size:** the APK is 67.9 MB (0.31.1, as 0.31.0; 50.3 MB in 0.30.0, 36.8 MB in 0.29.1; the new Ta-Koro added 17.6 MB).
   Packed (unpacked) sizes: `world/matanui.js` 20.4 MB (28.2 MB), `world/matanui-gpu.js` 22.2 MB (29.3 MB, the ASTC
   textures), `world/matanui-tex.js` 16.7 MB (22.1 MB, the WebP/JPEG originals) and `game.js` 7.8 MB (13.1 MB). A
   device loads one of the two texture scripts, but the APK carries both. Do not add large assets without a reason.

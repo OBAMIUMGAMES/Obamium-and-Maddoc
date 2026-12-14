@@ -157,6 +157,8 @@
     before it. COPY or SHARE the result.
   - **A diagnostic build**: the APK is debuggable, so Chrome DevTools, Perfetto, Android GPU Inspector and Arm
     Streamline can attach (report, section 14). A store release must drop `android:debuggable`.
+  - **APK**: versionCode 42, 67.9 MB as before (the changes are code, not assets). It is signed with 0.31.0's key, so
+    it installs over 0.31.0 as an update and the app keeps its data.
   - **Costs** (SwiftShader, 0.31.0 -> 0.31.1; not measured on a device): at each build's own buffers on the tablet's
     screen, near Ta-Koro -70 to -84 % at full quality and -72 to -84 % at the last rung. On the same 1316 x 823 pixels
     (paired passes): bridge -44 %, gate -59 %, court -56 %, lava falls -28 %, approach -12 %, beach -10 %; Ga-Wahi, far

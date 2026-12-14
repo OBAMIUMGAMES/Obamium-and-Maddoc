@@ -1106,6 +1106,7 @@ village's levels, or the hardware layer.
 | Village LOD on the ladder | `src/js/world/village.js` setPerf; `tests/unit/world/village.test.mjs` |
 | The TA-KORO LAB | `src/js/perf/benchmark.js`, `src/js/main.js`, `CONFIG.perf.bench.lab`; `tests/unit/perf/benchmark.test.mjs` |
 | Diagnostic build | `android/AndroidManifest.xml` (debuggable), `MainActivity.java` (WebView debugging when debuggable) |
+| The APK (0.31.1, versionCode 42) | `builds/toaku-desert-brawl.apk`, 67,869,535 bytes, sha256 `e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3`. Its web files are byte for byte the final build timed in runs 8-12. Signed with 0.31.0's debug key (certificate SHA-256 `cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996`), so it installs over 0.31.0 as an update |
 | In the built game | `tests/integration/world/ta-koro-perf.spec.cjs` (buffer, rungs, HUD, overlay, draw order, filtering cap, lab), `streaming.spec.cjs`, `fast-travel.spec.cjs` |
 | The A/B tool | `tools/matanui/perflab.cjs` |
 | The log | `production/perf-regression/CHECKPOINT.md` |

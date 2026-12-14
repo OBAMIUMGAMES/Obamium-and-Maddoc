@@ -9,10 +9,10 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 |---|---|
 | Version | **0.31.1**, Android versionCode **42** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
-| Reference APK | `builds/toaku-desert-brawl.apk`, 67,865,439 bytes, sha256 `66e3bde146a337c956312a4a64ee32e43ec7d2b76c9185ca36a84531d6f6dc05` |
+| Reference APK | `builds/toaku-desert-brawl.apk`, 67,869,535 bytes, sha256 `e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
 | Android wrapper | one Java activity (`android/src/com/obamium/toaku/MainActivity.java`), built without Gradle |
-| Tests | `npm test`: 1,151 unit tests (node:test), about 20 s |
+| Tests | `npm test`: 1,188 unit tests (node:test), about 20 s |
 
 `GAME.md` is the full feature list and version history (newest entries first). This file covers the architecture
 and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agents.
@@ -176,7 +176,7 @@ git clone https://github.com/OBAMIUMGAMES/Obamium-and-Maddoc.git
 cd Obamium-and-Maddoc
 git checkout claude/toaku-tonua-fighting-game-s7pf2z   # or the commit you were given
 npm ci                                                  # exact versions from package-lock.json (36 packages)
-npm test                                                # 1,151 tests, all must pass
+npm test                                                # 1,188 tests, all must pass
 ```
 
 ### 3. Build
@@ -203,7 +203,7 @@ the reference, the build takes about 11 s after `npm ci`.
 
 ### 4. Check the result against the reference
 
-A clean clone of this repository rebuilds the reference APK exactly, except for the signature: the same 34 entries
+A clean clone of this repository rebuilds the reference APK exactly, except for the signature: the same 36 entries
 in the same order, identical in name, size and CRC, apart from `META-INF/ANDROIDD.RSA` (the signature block, which
 depends on the keystore). To check your build:
 

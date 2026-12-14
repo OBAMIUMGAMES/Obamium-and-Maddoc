@@ -16,9 +16,9 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 | PR 1 | Measure each subsystem; confirm root causes | done (run3, T1-T4, run9); 0.30.0 vs 0.31.0 in the report |
 | PR 2 | Resolution scaling and the quality ladder | done in source; checked in the built game |
 | PR 3 | Targeted rendering fixes | done: draw order (villages, props blocks, rocks), filtering cap, the ground's grain |
-| PR 4 | Overlay fixes; diagnostic build (on-device A/B lab, results shared from the device) | lab done; checked in the built game |
+| PR 4 | Overlay fixes; diagnostic build (on-device A/B lab, results shared from the device) | done: the lab and the debuggable build, in the 0.31.1 APK |
 | PR 5 | Streaming, memory, fast travel | done: the fast-travel fix, memory, the specs on the final build and on 0.31.0 |
-| PR 6 | Budgets, report, docs, APK, commits, push | final build 0.31.1 (vc 42) built and checked; run8, run10 and the APK to come |
+| PR 6 | Budgets, report, docs, APK, commits, push | done: runs 8-12, the report and docs, APK 0.31.1 (vc 42) |
 
 ## Log
 
@@ -252,3 +252,16 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
 - Before/after sheets: production/qa/evidence/perf-regression/before-after-{beach,gate,court}.jpg. Each puts 0.31.0
   at full quality and at 9/9 beside 0.31.1 at full quality and at 10/10, each at its own buffer on the tablet's
   screen; 2304 x 1552, no EXIF. Report section 15.1.
+- APK 0.31.1 (versionCode 42) built 19:34 with `npm run build:apk`, after all timing had ended: 67,869,535 bytes,
+  sha256 e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3; the .idsig 546,235 bytes, sha256
+  7331d95f222c23df12824b606407ed7c26620e22dae9a2167403dc4860d1a582.
+  - Its 8 web files are byte for byte the final build timed in runs 8-12 ($SP/distfinal), and `dist/` now holds it.
+  - versionName 0.31.1, debuggable. Signed (v2 and v3) with 0.31.0's debug key: CN=Toaku Debug, O=Obamium Games,
+    C=US, certificate SHA-256 cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996. It installs over 0.31.0.
+  - Against 0.31.0's APK: the same 36 entries. Changed: the manifest, classes.dex (WebView debugging when
+    debuggable), game.js, index.html and the signature files. The world data is unchanged.
+  - Unit suite 1,188/1,188.
+  - A fresh shallow clone at df34893 (npm ci, npm test 1,188/1,188, build:apk with its own new key) rebuilt the same
+    36 entries in the same order. Only META-INF/ANDROIDD.RSA, the signature block, differs (README section 4).
+  - README (the reference APK's size and hash, the test count, 36 entries), AGENTS.md (size, test count), GAME.md
+    (an APK line) and report section 15 updated.
