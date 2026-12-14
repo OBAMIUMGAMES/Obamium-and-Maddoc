@@ -5,8 +5,9 @@
  * (collision.bin); where its flames, embers and lava falls are, and the numbers (village.json). Its surfaces' pictures
  * are one array of texture layers (tools/villages/textures.mjs; the GPU pack's ASTC where the GPU has it).
  *
- * Drawn: one mesh a cell, the level its distance is worth (the pack's `lodFar`); all the levels are on the GPU from
- * the island's load, so walking about it uploads nothing. One material: Lambert, lit as the island's stone is (the
+ * Drawn: one mesh a cell, the level its distance is worth (the pack's `lodFar`); at the coarser levels a group of
+ * cells (2 x 2) whose cells are all that far is one mesh, merged at load (villageGroups, groupLevel, mergeMeshes). All
+ * the levels are on the GPU from the island's load, so walking about it uploads nothing. One material: Lambert, lit as the island's stone is (the
  * scene's sun and fill, the island's large shadows, the sun's shadow map), its colour the layer a vertex's colour
  * alpha names, read by the model's own repeating texture coordinates at the layer's true size, its relief from the
  * matching normal layer (derivative tangents: no tangents stored); a plain surface its vertex colour; a glowing one
@@ -102,6 +103,82 @@ export function cellDistance(x, y, z, c) {
   }
   const dx = x - c.centre[0], dy = y - c.centre[1], dz = z - c.centre[2];
   return Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - c.radius);
+}
+
+/**
+ * The village's cells in groups of `n` x `n` by their keys (`i_k`: the cell's column and row in the model's grid of
+ * cells): a group's cells are drawn as one mesh at the coarser levels (createVillage), so the village far off is a
+ * few draws, not one a cell. Pure; tested.
+ * @param {{key:string}[]} cells
+ * @param {number} n cells a side (1: each cell alone)
+ * @returns {number[][]} each group's cells (indices into `cells`); every cell in one group
+ */
+export function villageGroups(cells, n) {
+  const by = new Map();
+  cells.forEach((c, i) => {
+    const [a, b] = c.key.split('_').map(Number);
+    const k = `${Math.floor(a / n)}_${Math.floor(b / n)}`;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(i);
+  });
+  return [...by.values()];
+}
+
+/**
+ * The level a group of cells is drawn at as one mesh, -1 for cell by cell: when every one of its cells is at `from`
+ * or a coarser level (none past the last), the finest of their levels (a cell a level coarser than its distance is
+ * worth is drawn finer, never coarser). A cell alone gains nothing from it. Pure; tested.
+ * @param {{raw:number}[]} members the group's cells, each with the level its distance is worth (villageLevel)
+ * @param {number} from the finest level a group is drawn whole at
+ */
+export function groupLevel(members, from) {
+  if (members.length < 2) return -1;
+  let l = Infinity;
+  for (const c of members) { if (c.raw < from) return -1; if (c.raw < l) l = c.raw; }
+  return l;
+}
+
+/**
+ * Meshes merged into one (a group of cells at one level): their points brought into one quantized frame (int16 over
+ * the parts' joint box, one scale for the three axes, as the import writes a cell's), the rest of their attributes
+ * as they are (normals, texture coordinates and colours are quantized alike in every part), the indices offset.
+ * Pure; tested.
+ * @param {object[]} parts meshes as parseVillageGlb returns them
+ * @returns {{position:Int16Array, normal:Int8Array|null, uv:Int16Array, color:Uint8Array, index:Uint16Array|Uint32Array, translation:number[], scale:number[]}}
+ */
+export function mergeMeshes(parts) {
+  let nv = 0, ni = 0;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of parts) {
+    nv += p.position.length / 3; ni += p.index.length;
+    for (let v = 0; v < p.position.length; v++) {
+      const a = v % 3, x = p.position[v] * p.scale[a] + p.translation[a];
+      if (x < lo[a]) lo[a] = x;
+      if (x > hi[a]) hi[a] = x;
+    }
+  }
+  const t = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2);
+  const s = Math.max(1e-6, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2) / 32767;
+  const p0 = parts[0], position = new Int16Array(nv * 3), uv = new p0.uv.constructor(nv * 2), color = new p0.color.constructor(nv * 4);
+  const normal = parts.every((p) => p.normal) ? new p0.normal.constructor(nv * 3) : null;
+  const index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let ov = 0, oi = 0;
+  for (const p of parts) {
+    if (p.uv.constructor !== uv.constructor || p.color.constructor !== color.constructor || (normal && p.normal.constructor !== normal.constructor)) {
+      throw new Error('village: parts quantized differently cannot be merged');
+    }
+    const n = p.position.length / 3;
+    for (let v = 0; v < n * 3; v++) {
+      const a = v % 3;
+      position[ov * 3 + v] = Math.round((p.position[v] * p.scale[a] + p.translation[a] - t[a]) / s);
+    }
+    uv.set(p.uv, ov * 2);
+    color.set(p.color, ov * 4);
+    if (normal) normal.set(p.normal, ov * 3);
+    for (let i = 0; i < p.index.length; i++) index[oi + i] = p.index[i] + ov;
+    ov += n; oi += p.index.length;
+  }
+  return { position, normal, uv, color, index, translation: t, scale: [s, s, s] };
 }
 
 /**
@@ -334,7 +411,31 @@ export function createVillage(o) {
       group.add(mesh);
       return mesh;
     });
-    return { def: c, lods, level: -1, centre: c.centre || [0, 0, 0], radius: c.radius || 0, lo: c.lo || null, hi: c.hi || null };
+    return { def: c, lods, level: -1, raw: -1, centre: c.centre || [0, 0, 0], radius: c.radius || 0, lo: c.lo || null, hi: c.hi || null };
+  });
+
+  // ---- the cells' groups (`group` a side): at the levels from `groupFrom` on, a group whose cells are all that coarse
+  // is one mesh, its cells' own meshes merged (once, here: the levels' points twice on the GPU, its draws a quarter)
+  const from = cfg.groupFrom ?? 1, nl = meta.lodFar.length;
+  const groups = villageGroups(meta.cells, cfg.group || 1).map((ids) => {
+    const members = ids.map((i) => cells[i]);
+    const lods = new Array(nl).fill(null), tris = new Array(nl).fill(0);
+    if (members.length > 1) {
+      for (let l = from; l < nl; l++) {
+        const parts = [];
+        for (const c of members) {
+          const m = c.def.lods[l] ? meshes.get(`${c.def.name}__lod${l}`) : null;
+          if (m) { parts.push(m); tris[l] += c.def.lods[l]; }
+        }
+        if (parts.length < 2) continue;
+        const mesh = cellMesh(mergeMeshes(parts), material, `${meta.id}:group:${members[0].def.key}:${l}`);
+        mesh.castShadow = l <= (cfg.shadowLevel ?? 0);
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        lods[l] = mesh;
+      }
+    }
+    return { members, lods, tris, level: -1, whole: lods.some(Boolean) };
   });
 
   // ---- what moves: its lava falls, fires and smoke ----
@@ -349,12 +450,12 @@ export function createVillage(o) {
     solid.mounds = mounds.length; solid.decks = decks.length;
   }
 
-  const stats = { cells: cells.length, drawn: 0, triangles: 0, calls: 0, ...solid, fx: fx ? fx.stats : null };
+  const stats = { cells: cells.length, groups: groups.filter((g) => g.whole).length, drawn: 0, triangles: 0, calls: 0, ...solid, fx: fx ? fx.stats : null };
   const far = meta.lodFar.map((d) => d * (cfg.lodScale || 1));
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
 
   /**
-   * Follow the viewer: each cell at the level its distance is worth.
+   * Follow the viewer: each cell at the level its distance is worth, a group whose cells are all coarse as one mesh.
    * @param {number} dt seconds
    * @param {{x:number, y:number, z:number}} at the viewer
    * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
@@ -367,19 +468,30 @@ export function createVillage(o) {
     // the viewer in the model's frame
     const dx = at.x - P.at[0], dz = at.z - P.at[1], ly = (at.y ?? P.y) - P.y;
     const lx = dx * cy - dz * sy, lz = dx * sy + dz * cy;
-    let drawn = 0, triangles = 0;
-    for (const c of cells) {
-      const d = cellDistance(lx, ly, lz, c);
-      let l = villageLevel(d, far, c.level, cfg.hysteresis || 0);
-      while (l >= 0 && !c.lods[l]) l = l + 1 < c.lods.length ? l + 1 : -1;      // (a level the cell has nothing at: the next)
-      if (l !== c.level) {
-        if (c.level >= 0 && c.lods[c.level]) c.lods[c.level].visible = false;
-        if (l >= 0) c.lods[l].visible = true;
-        c.level = l;
+    // each cell's level by its distance (kept while its group is drawn whole: the band's hysteresis holds either way)
+    for (const c of cells) c.raw = villageLevel(cellDistance(lx, ly, lz, c), far, c.raw, cfg.hysteresis || 0);
+    let drawn = 0, triangles = 0, calls = 0;
+    for (const g of groups) {
+      let w = g.whole ? groupLevel(g.members, from) : -1;
+      if (w >= 0 && !g.lods[w]) w = -1;
+      if (w !== g.level) {
+        if (g.level >= 0) g.lods[g.level].visible = false;
+        if (w >= 0) g.lods[w].visible = true;
+        g.level = w;
       }
-      if (l >= 0) { drawn++; triangles += c.def.lods[l]; }
+      if (w >= 0) { calls++; triangles += g.tris[w]; drawn += g.members.length; }
+      for (const c of g.members) {
+        let l = w >= 0 ? -1 : c.raw;
+        while (l >= 0 && !c.lods[l]) l = l + 1 < c.lods.length ? l + 1 : -1;    // (a level the cell has nothing at: the next)
+        if (l !== c.level) {
+          if (c.level >= 0 && c.lods[c.level]) c.lods[c.level].visible = false;
+          if (l >= 0) c.lods[l].visible = true;
+          c.level = l;
+        }
+        if (l >= 0) { drawn++; calls++; triangles += c.def.lods[l]; }
+      }
     }
-    stats.drawn = drawn; stats.calls = drawn; stats.triangles = triangles;
+    stats.drawn = drawn; stats.calls = calls; stats.triangles = triangles;
     if (fx) fx.update(at);
   }
 
@@ -391,6 +503,7 @@ export function createVillage(o) {
 
   function dispose() {
     for (const c of cells) for (const m of c.lods) if (m) m.geometry.dispose();
+    for (const g of groups) for (const m of g.lods) if (m) m.geometry.dispose();
     material.dispose();
     if (fx) fx.dispose();
     if (own) { own.colour.dispose(); own.normal.dispose(); }

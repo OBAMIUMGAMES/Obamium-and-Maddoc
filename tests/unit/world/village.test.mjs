@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { KHRMeshQuantization } from '@gltf-transform/extensions';
-import { parseVillageGlb, villageLevel, villageCollision, cellDistance } from '../../../src/js/world/village.js';
+import { parseVillageGlb, villageLevel, villageCollision, cellDistance, villageGroups, groupLevel, mergeMeshes, createVillage } from '../../../src/js/world/village.js';
 import { Ground, GROUND_DEFAULTS } from '../../../src/js/world/ground.js';
 import { makeWorld } from './fixture.mjs';
 
@@ -167,4 +167,118 @@ test('a village\'s meshes are read back from its pack, interleaved and quantized
   assert.deepEqual(Array.from(m.index), Array.from(index));
   assert.deepEqual(m.translation, [1, 2, 3]);
   assert.deepEqual(m.scale, [0.5, 0.5, 0.5]);
+});
+
+// ---- the cells' groups: drawn as one mesh at the coarser levels -------------------------------------------------
+
+test('cells are grouped n by n by their keys, every cell in one group', () => {
+  // Arrange: keys either side of 0 (floor division: -2 and -1 together, 0 and 1 together)
+  const cells = ['-2_-2', '-1_-2', '-2_-1', '-1_-1', '0_-1', '1_-1', '0_0', '2_0'].map((key) => ({ key }));
+  // Act
+  const groups = villageGroups(cells, 2);
+  const alone = villageGroups(cells, 1);
+  // Assert
+  const sorted = groups.map((g) => g.slice().sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(sorted, [[0, 1, 2, 3], [4, 5], [6], [7]]);
+  assert.equal(alone.length, cells.length, 'n = 1: each cell alone');
+  assert.deepEqual(groups.flat().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7], 'every cell once');
+});
+
+test('a group is drawn whole at its finest cell\'s level only when every cell is at the first group level or coarser', () => {
+  const at = (...raw) => raw.map((r) => ({ raw: r }));
+  assert.equal(groupLevel(at(1, 2, 2, 3), 1), 1, 'the finest of its levels');
+  assert.equal(groupLevel(at(2, 2), 1), 2);
+  assert.equal(groupLevel(at(0, 1, 1, 1), 1), -1, 'a cell at the finest level: cell by cell');
+  assert.equal(groupLevel(at(2, -1), 1), -1, 'a cell past the last level: cell by cell');
+  assert.equal(groupLevel(at(3), 1), -1, 'a cell alone gains nothing from a group');
+  assert.equal(groupLevel(at(2, 3), 3), -1, 'below `from`: cell by cell');
+});
+
+test('meshes merged into one keep every point where it was, within the merged step', () => {
+  // Arrange: two quantized parts in frames of their own (as the import writes each cell's)
+  const a = { position: Int16Array.from([0, 0, 0, 1000, 0, 0, 0, 500, 1000]), normal: Int8Array.from([0, 127, 0, 0, 127, 0, 127, 0, 0]),
+    uv: Int16Array.from([0, 0, 100, 0, 0, 100]), color: Uint8Array.from([1, 2, 3, 0, 4, 5, 6, 1, 7, 8, 9, 255]),
+    index: Uint16Array.from([0, 1, 2]), translation: [10, 0, -5], scale: [0.01, 0.01, 0.01] };
+  const b = { position: Int16Array.from([-100, 0, 0, 100, 0, 0, 0, 0, 100, 100, 100, 100]), normal: Int8Array.from([0, -127, 0, 0, -127, 0, 0, -127, 0, 0, 127, 0]),
+    uv: Int16Array.from([1, 1, 2, 2, 3, 3, 4, 4]), color: Uint8Array.from([9, 9, 9, 2, 8, 8, 8, 2, 7, 7, 7, 2, 6, 6, 6, 2]),
+    index: Uint16Array.from([0, 1, 2, 1, 3, 2]), translation: [40, 2, 30], scale: [0.05, 0.05, 0.05] };
+  const world = (m, v) => [0, 1, 2].map((k) => m.position[v * 3 + k] * m.scale[k] + m.translation[k]);
+  // Act
+  const m = mergeMeshes([a, b]);
+  // Assert
+  assert.equal(m.position.length, 21, '7 points');
+  assert.ok(m.scale[0] === m.scale[1] && m.scale[1] === m.scale[2], 'one scale for the three axes');
+  const step = m.scale[0];
+  for (let v = 0; v < 3; v++) world(m, v).forEach((x, k) => near(x, world(a, v)[k], step, `a's point ${v}`));
+  for (let v = 0; v < 4; v++) world(m, 3 + v).forEach((x, k) => near(x, world(b, v)[k], step, `b's point ${v}`));
+  assert.deepEqual(Array.from(m.index), [0, 1, 2, 3, 4, 5, 4, 6, 5], 'the second part\'s indices after the first\'s points');
+  assert.deepEqual(Array.from(m.uv), [...a.uv, ...b.uv]);
+  assert.deepEqual(Array.from(m.color), [...a.color, ...b.color]);
+  assert.deepEqual(Array.from(m.normal), [...a.normal, ...b.normal]);
+  assert.ok(m.position instanceof Int16Array && m.index instanceof Uint16Array);
+});
+
+/**
+ * A village pack of 32 m cells, each with a mesh at four levels (`lods` triangles: 4, 3, 2, 1), the cells at the
+ * given keys (`i_k`: x i*32..i*32+32, z k*32..k*32+32, y 0..10 of the model's frame).
+ */
+async function villagePack(keys) {
+  const doc = new Document();
+  doc.createExtension(KHRMeshQuantization).setRequired(true);
+  const buffer = doc.createBuffer(), scene = doc.createScene(), cells = [];
+  for (const key of keys) {
+    const [i, k] = key.split('_').map(Number), name = `cell_${i}_${k}`, lods = [4, 3, 2, 1];
+    lods.forEach((tris, l) => {
+      const n = tris + 2, position = new Int16Array(n * 3), normal = new Int8Array(n * 3), uv = new Int16Array(n * 2), color = new Uint8Array(n * 4);
+      for (let v = 0; v < n; v++) { position.set([(v >> 1) * 600, 0, (v & 1) * 3000], v * 3); normal.set([0, 127, 0], v * 3); color.set([128, 128, 128, 0], v * 4); }
+      const index = new Uint16Array(tris * 3);
+      for (let t = 0; t < tris; t++) index.set([t, t + 1, t + 2], t * 3);
+      const prim = doc.createPrimitive()
+        .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(position).setBuffer(buffer))
+        .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normal).setNormalized(true).setBuffer(buffer))
+        .setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(uv).setNormalized(true).setBuffer(buffer))
+        .setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(color).setNormalized(true).setBuffer(buffer))
+        .setIndices(doc.createAccessor().setType('SCALAR').setArray(index).setBuffer(buffer));
+      scene.addChild(doc.createNode(`${name}__lod${l}`).setMesh(doc.createMesh().addPrimitive(prim)).setTranslation([i * 32 + 1, 0, k * 32 + 1]).setScale([0.01, 0.01, 0.01]));
+    });
+    cells.push({ name, key, lods, centre: [i * 32 + 16, 5, k * 32 + 16], radius: 23, lo: [i * 32, 0, k * 32], hi: [i * 32 + 32, 10, k * 32 + 32] });
+  }
+  const glb = await new NodeIO().registerExtensions([KHRMeshQuantization]).writeBinary(doc);
+  const meta = { id: 'test', place: { at: [0, 0], y: 0, yaw: 0 }, layerNames: ['rock'], uvRange: 1, lodFar: [60, 180, 500, 2600], cells };
+  return { meta, glb };
+}
+const VILLAGE_CFG = { lodScale: 1, hysteresis: 0, normal: 1, layers: {}, macro: [0.2, 0.5, 0.6], glow: 1, flicker: [0.06, 5.5], night: 0, fill: 0.3, shadowLevel: 0 };
+
+test('a group of cells is one draw at the coarser levels, its cells drawn one by one near', async () => {
+  // Arrange: a 2 x 2 group of cells and one alone beside it
+  const { meta, glb } = await villagePack(['0_0', '1_0', '0_1', '1_1', '2_0']);
+  const v = createVillage({ meta, glb, cfg: { ...VILLAGE_CFG, group: 2, groupFrom: 1 } });
+  const shown = () => v.group.children.filter((m) => m.visible).length;
+  // Act / Assert: far (every cell at level 2): the group whole, and the cell alone
+  v.update(0, { x: -300, y: 5, z: 16 }, 1);
+  assert.equal(shown(), 2, 'two meshes drawn');
+  assert.equal(v.stats.calls, 2);
+  assert.equal(v.stats.triangles, 4 * 2 + 2, 'four cells at level 2 (2 triangles each) and the one alone');
+  // cells at levels 1 and 2: the group at the finest of them
+  v.update(0, { x: -150, y: 5, z: 16 }, 1);
+  assert.equal(v.stats.calls, 2);
+  assert.equal(v.stats.triangles, 4 * 3 + 2, 'the group at level 1 (3 triangles a cell); the one alone (214 m) at level 2');
+  // near: a cell of the group at level 0, so all of its cells one by one
+  v.update(0, { x: 16, y: 5, z: 16 }, 1);
+  assert.equal(shown(), 5, 'five meshes drawn');
+  assert.equal(v.stats.calls, 5);
+  assert.equal(v.stats.triangles, 5 * 4);
+  // and far again: no cell's own mesh left shown under its group's
+  v.update(0, { x: -300, y: 5, z: 16 }, 1);
+  assert.equal(shown(), 2);
+  v.dispose();
+});
+
+test('with groups of one (group: 1) every cell is drawn alone at every distance', async () => {
+  const { meta, glb } = await villagePack(['0_0', '1_0', '0_1', '1_1']);
+  const v = createVillage({ meta, glb, cfg: { ...VILLAGE_CFG, group: 1, groupFrom: 1 } });
+  v.update(0, { x: -300, y: 5, z: 16 }, 1);
+  assert.equal(v.stats.calls, 4);
+  assert.equal(v.group.children.filter((m) => m.visible).length, 4);
+  v.dispose();
 });

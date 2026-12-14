@@ -1160,10 +1160,13 @@ export const CONFIG = {
     // (rad)]. `glow`: the light of what glows of itself (windows, coals) x; `flicker` [how much, how fast]; `night`: x
     // more at night. `fill`: the sky's share of the sun's light where the island's large shadow lies (structures').
     // `shadowLevel`: the levels 0..shadowLevel cast the sun's shadow. `lava`: the Lake of Fire's light on the rock just
-    // over it [colour (sRGB), strength, `reach` m over its surface `level` (world y)].
+    // over it [colour (sRGB), strength, `reach` m over its surface `level` (world y)]. `group`: cells a side drawn as
+    // one mesh (one draw) when all of them are at level `groupFrom` or coarser, at the finest of their levels (1: every
+    // cell alone; the Ta-Koro view from the beach start: 58 cell draws -> 19).
     villages: {
       list: ['ta_koro'],
       lodScale: 1, hysteresis: 0.08,
+      group: 2, groupFrom: 1,
       normal: 0.9, layers: { rock: { normal: 1.0 }, cliff: { normal: 1.0 }, cloth: { normal: 0.6 } },
       macro: [0.21, 0.5, 0.6],
       glow: 1.0, flicker: [0.06, 5.5], night: 0.5, fill: 0.3,
