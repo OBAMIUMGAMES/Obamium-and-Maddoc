@@ -1,0 +1,61 @@
+IDENTITY 2026-12-14T23:00:53.862Z
+reference build/diag/www/ref: 8 files = assets/www of builds/toaku-desert-brawl.apk (sha256 e2aaf0315793...)
+candidate build/diag/src/head/7025f03/dist [head]
+  same      game.js                  ref fc760e407d1f head fc760e407d1f
+  same      index.html               ref 8f66a17ab48b head 8f66a17ab48b
+  same      style.css                ref 88d1217624a7 head 88d1217624a7
+  same      ui/key-art-blur.jpg      ref be225898c7d2 head be225898c7d2
+  same      ui/key-art.webp          ref 4b9f701f4701 head 4b9f701f4701
+  same      world/matanui-gpu.js     ref dbc0a4f4fa18 head dbc0a4f4fa18
+  same      world/matanui-tex.js     ref 6bf70eb9b7d9 head 6bf70eb9b7d9
+  same      world/matanui.js         ref 890d3f8b7997 head 890d3f8b7997
+  [full] ref#1    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 6.2 s, island 8.4 s
+  [full] ref#1    TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.5 s + 62.4 s
+  [full] ref#1    TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.3 s + 56.9 s
+  [full] ref#1    TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.4 s + 53.5 s
+  [full] ref#1    BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.3 s + 134.6 s
+  [full] ref#2    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 6.1 s, island 8.2 s
+  [full] ref#2    TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.4 s + 61.2 s
+  [full] ref#2    TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.7 s + 56.8 s
+  [full] ref#2    TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.7 s + 50.9 s
+  [full] ref#2    BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.6 s + 132.4 s
+  [full] head     build/diag/src/head/7025f03/dist: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 6.2 s, island 8.4 s
+  [full] head     TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.5 s + 60.7 s
+  [full] head     TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.4 s + 56.9 s
+  [full] head     TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.4 s + 51.8 s
+  [full] head     BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.4 s + 132.7 s
+  [full] buffer: ref#1 1027x642, ref#2 1027x642, head 1027x642 (the plan expects 1027x642: as expected)
+  [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, head 91
+  [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [full] TK COURT       PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [full] ref#1: 5 console errors/warnings, e.g. warning: [.WebGL-0x33e4001c1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [full] ref#2: 5 console errors/warnings, e.g. warning: [.WebGL-0x27b4001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [full] head: 5 console errors/warnings, e.g. warning: [.WebGL-0x334c001bb000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] ref#1    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 6.1 s, island 8.0 s
+  [floor] ref#1    TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.4 s + 29.7 s
+  [floor] ref#1    TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.3 s + 27.7 s
+  [floor] ref#1    TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.3 s + 27.7 s
+  [floor] ref#1    BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.3 s + 48.1 s
+  [floor] ref#2    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 6.0 s, island 8.7 s
+  [floor] ref#2    TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.5 s + 30.8 s
+  [floor] ref#2    TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.5 s + 26.4 s
+  [floor] ref#2    TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.2 s + 25.9 s
+  [floor] ref#2    BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.3 s + 46.7 s
+  [floor] head     build/diag/src/head/7025f03/dist: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 6.6 s, island 8.8 s
+  [floor] head     TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.4 s + 28.8 s
+  [floor] head     TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.5 s + 28.2 s
+  [floor] head     TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.3 s + 26.2 s
+  [floor] head     BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.4 s + 46.6 s
+  [floor] buffer: ref#1 616x385, ref#2 616x385, head 616x385 (the plan expects 616x385: as expected)
+  [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, head 91
+  [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK COURT       PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs head: hash= hash2= buffer= stats= programs= gl=
+  [floor] ref#1: 5 console errors/warnings, e.g. warning: [.WebGL-0x28c400191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] ref#2: 5 console errors/warnings, e.g. warning: [.WebGL-0x54c001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] head: 5 console errors/warnings, e.g. warning: [.WebGL-0xb74001b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (1408.5 s)
+report -> production/qa/evidence/perf-recovery-stage0/identity/identity-ref-vs-head.json

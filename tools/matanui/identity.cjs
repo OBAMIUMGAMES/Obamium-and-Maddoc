@@ -105,8 +105,9 @@ const str = (v) => (v === undefined || v === true ? null : String(v));
 function listFiles(dir, base = dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) listFiles(p, base, out);
-    else if (e.isFile()) out.push(path.relative(base, p).split(path.sep).join('/'));
+    const t = e.isSymbolicLink() ? fs.statSync(p) : e;   // (a link counts as what it points to: the browser follows it)
+    if (t.isDirectory()) listFiles(p, base, out);
+    else if (t.isFile()) out.push(path.relative(base, p).split(path.sep).join('/'));
   }
   return out.sort();
 }
