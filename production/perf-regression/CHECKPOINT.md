@@ -128,7 +128,48 @@ Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13
   the village's levels, fires, smoke and falls, and their shadow variants, are compiled behind the loading screen.
   perflab's "programs" (83 at its first scene, 91 after) is the same 8.
 - PR 6. Version 0.31.1 / versionCode 42 (package.json, package-lock.json root x2, AndroidManifest.xml) goes in the
-  release commit with the APK (the checkpoint commit keeps 0.31.0). The final build is made from this source after run4's T1 (no source change is planned from it: the order and filtering
-  questions it answers are left to the on-device lab, whose A/B list has `villageorder`, `order` and `aniso`).
+  release commit with the APK (the checkpoint commit keeps 0.31.0). The final build is made from this source after run4's T1 and run9 (T1 led to one source change: the filtering cap
+  below; the order questions are left to the on-device lab, whose A/B list has `villageorder`, `order` and `aniso`).
   run8 ($SP/perfreg/run8.sh): the final build against 0.31.0, paired A B B A, five Ta-Koro scenes + the beach + the
   Ga-Wahi control, 1316 x 823, ratio 1, 7 frames; waits for run7 and the go file.
+- T1 (run4, 16:10-16:19, 0.31.1-b = $SP/distfix2 at the tablet's full-quality buffer 1027 x 642, 7 frames):
+  - views against the frame's best: aniso1 -48/-35/-14/-13/-30 % (beach, approach, bridge, gate, court);
+    groundaniso2 -24/-12/-4/+2/-10 %; detail30 -11/-5/-6/+3/-5 %; nodetail -52/-35/-3/+6/-5 %.
+  - the villages' order off: -1/+12/+69/+94/+60 %; all of the order off: -20/+8/+41/+75/+33 %. So the grass's and
+    props' order costs 20-28 points at these five scenes (it helped at Ga-Wahi in run3): run9 splits it.
+  - scale curve, 7 sizes 1974 x 1234 .. 616 x 385: 396-1,168 ms per MP + 150-306 ms fixed (least squares).
+- T2 (16:19-16:24): beach facing away 928 ms, the village 0 triangles submitted (its 41,501 at their levels all out of
+  view), hiding it 29 ms (noise); walls, lava falls, fires, leaving: the terrain 57-216 ms of 456-583.
+- PR 5, fast travel (commit 00d86ed): streaming.spec on distfix2 FAILED 2 checks at 13 of 14 stops (3-53 ground tiles
+  built after the black; "nothing queued" false). Cause: map.prepare made one unbudgeted tiles.update, which refines
+  the quadtree one level only (0.31.0's prepare is the same line). Fix: TerrainTiles.refine repeats it until nothing
+  new is asked; tests/unit/world/terrain-refine.test.mjs (3) failed first, pass now. Re-run of the spec: on the final.
+- PR 3, filtering on the shader rung (commit 195da9f): CONFIG.perf.levels.aniso = 2; perfManager levels() gives it
+  with the shader rung; main.js setAniso sets TEXTURE_MAX_ANISOTROPY on the GPU's texture objects (min of three's
+  own value and the cap). perf-manager.test.mjs's new test failed first (aniso undefined). ta-koro-perf.spec reads the
+  ground's value back at every level: on distfix2 (no cap) FAIL "0:8 .. 10:8"; on distfix3 PASS "0-5: 8, 6-10: 2".
+  Both spec runs at nice 19 at 16:23:00-16:24:24, beside T2's last scenes (fires, leaving): those may be perturbed.
+- Then (uncommitted at 16:36): textures uploaded while the cap is in force take it too (main.js keepAniso: after a
+  frame, when renderer.info.memory.textures changes); ta-koro-perf.spec gains a check that clones a fighter texture
+  and uploads it under the cap. perflab --ladder=n now applies the game's own applyLevels (as the ladder does) and
+  records groundAniso. Spec to run on an interim build (distfix4) beside run5 (pictures, no timing).
+- T3 (16:24-16:31): 0.31.0 at 9/9, 1316 x 823 (the screenshots' state): beach 1,521, bridge 772, court 1,020 ms (best
+  of two). 0.31.1-b at its last rung (10/10, 616 x 385, no filtering cap in that build): 580, 212, 252: 2.6-4.0 x
+  quicker on SwiftShader. T4 (0.31.0 at full quality, 1974 x 1234) follows.
+- Queued: run9 ($SP/perfreg/run9.sh: coverorder, propsorder, rocksafter on distfix2 at full quality, 7 scenes; after
+  run7). Planned: run10 ($SP/perfreg/run10.sh, written, not started: the final build at rungs 0, 5, 6 and 10; start
+  after run8).
+- T4 (16:30-16:37): 0.31.0 at its full quality on the tablet (ladder 0, 1974 x 1234): beach 2,840, bridge 1,806,
+  court 1,976 ms (best of two). Against 0.31.1-b's full quality (T1, 1027 x 642): 1,080, 428, 534 (-62 to -76 %).
+  In 0.31.0 the grass's and props' order off (its only order) at full quality: beach -12 %, court -16 %, bridge +9 %;
+  at 9/9 (T3): beach -26 %, court -15 %, bridge 0. run9 splits it.
+- 16:37: run5 (pictures) started; the interim distfix4 build and its spec runs at nice 19 beside it ($SP/perfreg/
+  run-fix4.sh), before run7's timing.
+- 16:40: the spec's new check FAILED on distfix4 (keepAniso) and on distfix3: {"made":4,"capped":4}. A clone of a
+  texture shares its GPU texture (three keys it by Source); the clone's first upload sets TEXTURE_MAX_ANISOTROPY again
+  and the count of textures does not change, so keepAniso never ran. Replaced by src/js/perf/anisoCap.js: main.js
+  holds texParameterf's anisotropy value to the cap at the call (installed once; setAniso still lowers or restores
+  what is already on the GPU when the cap changes). tests/unit/perf/aniso-cap.test.mjs (5) failed first (module
+  missing), pass now; unit suite 1,181 pass. ta-koro-perf.spec on distfix5 (16:41-16:42, nice 19, beside run5's
+  pictures): 19 passed, the late upload {"made":4,"capped":2,"back":4}.
+

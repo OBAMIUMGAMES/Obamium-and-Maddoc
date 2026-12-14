@@ -92,6 +92,7 @@ import { RUNGS } from './perf/qualityLadder.js';
 import { boundBy } from './perf/frameStats.js';
 import { createBenchmark } from './perf/benchmark.js';
 import { drawRatio, bufferAt } from './perf/resolution.js';
+import { capAnisotropy } from './perf/anisoCap.js';
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -2388,14 +2389,22 @@ function applyScale(scale) {
   drawScale = scale;
   resize();
 }
-/** The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate. */
 let anisoCap = 0;   // the most any texture is filtered anisotropically now (the ladder's shader rung; 0: as three uploaded it)
+// (every upload from here on, a clone's re-upload of a shared texture too, is held to the cap where three sets it:
+// perf/anisoCap.js; setAniso lowers or restores what is already on the GPU when the cap changes)
+{
+  const ext = renderer.extensions.get('EXT_texture_filter_anisotropic');
+  if (ext) capAnisotropy(renderer.getContext(), ext.TEXTURE_MAX_ANISOTROPY_EXT, () => anisoCap);
+}
+/**
+ * The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate, the
+ * textures' filtering.
+ */
 function applyLevels() {
   pm.levels(lv);
   applyScale(lv.scale);
   if (G.map && G.map.setPerf) G.map.setPerf(lv);
-  // (again while a cap is in force: what was uploaded since, a new place's textures, takes it too)
-  if ((lv.aniso || 0) !== anisoCap || anisoCap) { anisoCap = lv.aniso || 0; setAniso(anisoCap); }
+  if ((lv.aniso || 0) !== anisoCap) { anisoCap = lv.aniso || 0; setAniso(anisoCap); }
 }
 applyLevels();
 // the page hidden or the app sent to the background (Android onPause calls __pauseGame; onResume __resumeGame)

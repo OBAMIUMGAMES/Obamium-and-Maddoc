@@ -105,6 +105,33 @@ const OLD_FULL = 1974 * 1234;                 // what 0.31.0 drew at full qualit
       { levels: res.aniso.map((a) => `${a.level}:${a.ground}${a.cap ? '/cap' + a.cap : ''}`).join(' '), back: res.back.aniso });
   }
 
+  // ---- a texture uploaded while the cap is in force takes it too (perf/anisoCap.js, held where three sets it) ----
+  // (a fighter's texture cloned and drawn on him for one frame: three uploads it at its own anisotropy, 4 x)
+  const late = await page.evaluate(() => {
+    const g = window.__game, R = g.renderer, P = g.perfManager, gl = R.getContext(), ext = R.extensions.get('EXT_texture_filter_anisotropic');
+    if (!ext || typeof P.applyLevels !== 'function') return null;
+    let mesh = null;
+    g.G.player.root.traverse((o) => { if (!mesh && o.isMesh && o.material && !Array.isArray(o.material) && o.material.map && o.material.map.anisotropy > 2) mesh = o; });
+    if (!mesh) return { mesh: false };
+    const read = (t) => { R.state.bindTexture(gl.TEXTURE_2D, R.properties.get(t).__webglTexture); return gl.getTexParameter(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT); };
+    const mat0 = mesh.material, mat = mat0.clone();
+    mat.map = mat0.map.clone(); mat.map.needsUpdate = true;
+    let level = 0;
+    for (let k = 1; k <= P.pm.ladder.top && !level; k++) { P.pm.ladder.level = k; P.pm.levels(P.levels); if (P.levels.aniso > 0) level = k; }
+    P.pm.ladder.level = level; P.applyLevels();
+    mesh.material = mat;
+    g.step(1);
+    const out = { mesh: true, level, cap: P.levels.aniso, made: mat.map.anisotropy, uploaded: !!R.properties.get(mat.map).__webglTexture };
+    out.capped = out.uploaded ? read(mat.map) : null;
+    P.pm.ladder.level = 0; P.applyLevels();
+    out.back = out.uploaded ? read(mat.map) : null;
+    mesh.material = mat0; mat.map.dispose(); mat.dispose();
+    g.step(1);
+    return out;
+  });
+  if (late) check('a texture uploaded while the shader rung\'s cap is in force takes it too; back at full quality it has its own again',
+    late.mesh && late.level > 0 && late.uploaded && late.capped === Math.min(late.made, late.cap) && late.back === late.made, late);
+
   // ---- order ----
   const order = await page.evaluate(() => {
     const g = window.__game, G = g.G, map = G.map, R = g.renderer, scene = g.scene;

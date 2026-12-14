@@ -97,7 +97,9 @@ const SCENES = [
     if (ladder >= 0 && pmh && pmh.pm) {
       pmh.pm.ladder.level = ladder;
       levels = pmh.pm.levels({});
-      if (map.setPerf) map.setPerf(levels);
+      // (the game's own applyLevels where the build has one: the island's levels and the textures' filtering cap; the
+      // drawing buffer it sets is put back at each scene's --ratio)
+      if (pmh.applyLevels) pmh.applyLevels(); else if (map.setPerf) map.setPerf(levels);
       if (map.quality) map.quality.q = map.quality.want;   // (the island's quality at once, not drifted to)
     }
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -118,7 +120,7 @@ const SCENES = [
     else if (s.at) { at = s.at; facing = s.facing; }
     else { at = world(...s.player); facing = facingTo(at, world(...s.look)); }
     const eye = s.eye ? { e: world(s.eye[0], s.eye[2]).concat(P.y + s.eye[1]), t: world(s.target[0], s.target[2]).concat(P.y + s.target[1]) } : null;
-    const r = await page.evaluate(async ({ s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio }) => {
+    const r = await page.evaluate(async ({ s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio, ladderOn }) => {
       const g = window.__game, G = g.G, map = G.map, R = g.renderer, gl = R.getContext();
       g.stage.clear();
       const setRatio = (k) => {
@@ -134,7 +136,19 @@ const SCENES = [
       }
       g.travel({ x: at[0], z: at[1], y: Infinity, facing });
       for (let i = 0; i < settle; i++) g.step(1);
-      if (settleRatio > 0) setRatio(ratio > 0 ? ratio : ratio0);
+      // (the ladder's levels again: what the place uploaded since takes the filtering cap too)
+      if (ladderOn && g.perfManager.applyLevels) g.perfManager.applyLevels();
+      if (settleRatio > 0 || (ladderOn && g.perfManager.applyLevels)) setRatio(ratio > 0 ? ratio : ratio0);
+      // the ground's anisotropic filtering as the GPU holds it (the ladder's cap; full quality: as uploaded)
+      let groundAniso = null;
+      {
+        const ext = R.extensions.get('EXT_texture_filter_anisotropic'), tl = map.material.userData.uniforms.tLayers && map.material.userData.uniforms.tLayers.value;
+        if (ext && tl && R.properties.get(tl).__webglTexture) {
+          const target = tl.isDataArrayTexture || tl.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+          R.state.bindTexture(target, R.properties.get(tl).__webglTexture);
+          groundAniso = gl.getTexParameter(target, ext.TEXTURE_MAX_ANISOTROPY_EXT);
+        }
+      }
       const c = g.camera;
       if (eye) {
         const e = [eye.e[0], eye.e[2], eye.e[1]], t = [eye.t[0], eye.t[2], eye.t[1]];
@@ -178,7 +192,7 @@ const SCENES = [
         return { ms: +t[Math.floor(frames / 2)].toFixed(1), tris: info.triangles, calls: info.calls, sTris: info.shadowTriangles || 0, sCalls: info.shadowCalls || 0 };
       };
       g.renderOnly(); g.renderOnly(); sync();
-      const res = { scene: s.name, player: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => +v.toFixed(1)), camera: [c.position.x, c.position.y, c.position.z].map((v) => +v.toFixed(1)) };
+      const res = { groundAniso, scene: s.name, player: [G.player.pos.x, G.player.pos.y, G.player.pos.z].map((v) => +v.toFixed(1)), camera: [c.position.x, c.position.y, c.position.z].map((v) => +v.toFixed(1)) };
       res.whole = measure();
       const shadowRender = R.shadowMap.render;
       R.shadowMap.render = () => {};
@@ -265,7 +279,7 @@ const SCENES = [
       res.props = ps ? { midTris: ps.midTriangles, farTris: ps.farTriangles, horizonTris: ps.horizonTriangles, near: ps.near } : null;
       res.programs = g.renderStats().programs;
       return res;
-    }, { s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio });
+    }, { s, at, facing, eye, frames, settle, scales, kindsWanted, ratio, views, settleRatio, ladderOn: ladder >= 0 });
     // the split: least squares of ms on pixels over the scales
     const pts = r.scales.map((q) => [q.buffer[0] * q.buffer[1] / 1e6, q.ms]);
     const n = pts.length, sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0);

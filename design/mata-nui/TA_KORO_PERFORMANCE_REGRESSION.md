@@ -36,6 +36,13 @@ commit 0077c88).
 | 4 | **The village's levels of detail ignored the ladder.** The `lod` rung shortened only the props' distances. | The code | **Confirmed** | The `lod` rung scales the village's level distances too (its last level's reach is kept). |
 | 5 | **The overlay misled.** "@1.00" was the device pixel ratio's cap, not a resolution scale; "bound gpu" was a guess from late frames (the GPU timer is absent in the tablet's WebView); "Q 55 %" is only the island's ground detail and grass reach. | The code (section 3) | **Confirmed** | The overlay prints the buffer in pixels and MP, the scale against the full-quality buffer, the screen, and marks "bound" as a guess without a GPU timer. |
 
+**Also found and fixed** (not causes of the 7-10 FPS, but faults in what the ladder and fast travel do):
+
+| # | Fault | How it was established | Fix in 0.31.1 |
+|---|---|---|---|
+| 6 | **The shader rung left texture filtering alone.** At 9/9, as in the screenshots, the tablet still filtered the ground at 8 x anisotropic and the village and props at 4 x. | On SwiftShader no anisotropic filtering takes 13-48 % off the frame and the ground at 2 x up to 24 % (section 8.4). Its cost on a Mali GPU is **not measured**; Arm advises 2 x as the default on Mali. | The shader rung caps every texture at 2 x (`CONFIG.perf.levels.aniso`), on the GPU's texture objects, textures uploaded later included. Full quality is unchanged. |
+| 7 | **A fast travel's arrival built the ground's finer tiles after the black had cleared.** One update behind the black refined the ground's tiles one level only; the rest were built in the first frames of play, at 3 ms a frame, and the ground sharpened in view. In 0.31.0 too (the same code). | `streaming.spec.cjs` on 0.31.1-b: 3 to 53 tiles built after the black, "nothing queued" false, at 13 of its 14 stops; `tests/unit/world/terrain-refine.test.mjs`, watched failing first | `map.prepare` refines the ground to its last level behind the black (`terrainTiles.js` refine). |
+
 **Not a cause on SwiftShader** (each within the ±10 % noise at 1316 x 823): the six lava falls (one opaque mesh, 992
 triangles), the 51 fires (one additive draw, 268 triangles in view), the lava rivers, the shadow pass. Section 9 has
 the numbers. Whether they cost more on a Mali GPU is measured by the lab's `villagefx`, `water` and `shadowpass`
@@ -80,20 +87,85 @@ over the same costly ground.
 
 Its triangle and call counts are three's `renderer.info` for the main pass; the shadow pass is counted apart.
 
+- **The figure kept for a frame.** A run measures the same frame twice: whole, and again as a point of the scale curve.
+  The lower of the two medians is kept (interference only adds time). Where a table says "whole", it is the first.
+- **Settling** (`--settleratio=0.3`, runs T1 on): the 150 settling steps are drawn at a pixel ratio of 0.3, then the
+  buffer is set to the size measured. This only makes runs quicker: nothing on the island depends on the buffer's size.
+- **With `--ladder=n`** the lab applies the game's own levels for rung n (`applyLevels`, as the ladder does in play),
+  again after each scene has settled.
+
+The builds timed (each a `dist/` folder of `index.html` and its bundle):
+
+| Name here | What it is |
+|---|---|
+| 0.30.0 | commit 2541464's APK, unpacked: the old, rule-built Ta-Koro |
+| 0.31.0 | commit 0077c88: the owner's build |
+| 0.31.1-a | the first fix build: the pixel budget, the villages' draw order, the ladder's leaps (run 3) |
+| 0.31.1-b | 0.31.1-a and the props blocks' draw order (cause 3) and the village's levels on the `lod` rung (runs T1-T3, T9) |
+| 0.31.1 | the final build: 0.31.1-b and the shader rung's filtering cap and the fast-travel fix. No change to what full quality draws |
+
 ### 2.3 0.30.0, 0.31.0 and 0.31.1 on the same pixels
 
 ⟨P:three-build-table⟩
 
 ### 2.4 Each subsystem on its own
 
-The brief's list, and what measured each item (0.31.1 at 1316 x 823 unless said; `kinds` = what the frame loses
-without that kind of object):
+The brief's list, measured in the owner's build: 0.31.0 at 1316 x 823 (the screenshots' buffer), run 3, median of 7
+frames. Each cell is what the frame loses without that kind of object, its share of the frame, and the triangles and
+draws it submits. "~0" is inside ±10 %.
 
-⟨P:subsystem-table⟩
+| | beach | approach | bridge | gate | court | lava falls | Ga-Wahi |
+|---|---|---|---|---|---|---|---|
+| Whole frame (ms) | 1,459 | 945 | 936 | 1,404 | 1,072 | 950 | 1,147 |
+| Terrain (the ground tiles) | +888 (+61 %)<br>94,464 tris, 41 | +505 (+53 %)<br>94,464 tris, 41 | +436 (+47 %)<br>89,856 tris, 39 | +733 (+52 %)<br>99,072 tris, 43 | +369 (+34 %)<br>94,464 tris, 41 | +381 (+40 %)<br>76,032 tris, 33 | +802 (+70 %)<br>80,640 tris, 35 |
+| Ta-Koro's cells (all levels in view) | ~0 (-36)<br>41,501 tris, 19 | +146 (+15 %)<br>77,177 tris, 23 | +339 (+36 %)<br>88,546 tris, 28 | +428 (+30 %)<br>99,732 tris, 30 | +182 (+17 %)<br>81,553 tris, 21 | +195 (+21 %)<br>53,395 tris, 16 | +196 (+17 %)<br>0 tris, 0 |
+| Props, instanced (rocks, trees, palms) | +212 (+15 %)<br>62,022 tris, 24 | ~0 (+34)<br>45,576 tris, 13 | ~0 (+35)<br>44,444 tris, 9 | +223 (+16 %)<br>47,660 tris, 10 | ~0 (+78)<br>58,806 tris, 11 | +226 (+24 %)<br>107,332 tris, 13 | +179 (+16 %)<br>44,848 tris, 21 |
+| Grass and ferns | ~0 (-107)<br>0 tris, 0 | ~0 (+22)<br>0 tris, 0 | ~0 (+20)<br>0 tris, 0 | ~0 (+4)<br>0 tris, 0 | ~0 (-56)<br>0 tris, 0 | ~0 (+44)<br>0 tris, 0 | ~0 (+106)<br>7,721 tris, 15 |
+| Sea | ~0 (-6)<br>8,192 tris, 1 | ~0 (-3)<br>8,192 tris, 1 | ~0 (+28)<br>8,192 tris, 1 | ~0 (+98)<br>8,192 tris, 1 | -107 (-10 %)<br>8,192 tris, 1 | ~0 (+81)<br>8,192 tris, 1 | +250 (+22 %)<br>8,192 tris, 1 |
+| Lava rivers and pools | ~0 (-9)<br>22,386 tris, 13 | -113 (-12 %)<br>20,182 tris, 12 | -288 (-31 %)<br>20,182 tris, 12 | ~0 (-100)<br>18,072 tris, 11 | -344 (-32 %)<br>15,804 tris, 9 | -268 (-28 %)<br>13,540 tris, 7 | +235 (+20 %)<br>0 tris, 0 |
+| Ta-Koro's lava falls | ~0 (-24)<br>992 tris, 1 | ~0 (+26)<br>992 tris, 1 | ~0 (+14)<br>992 tris, 1 | ~0 (-73)<br>992 tris, 1 | ~0 (-73)<br>992 tris, 1 | ~0 (+75)<br>992 tris, 1 | +206 (+18 %)<br>0 tris, 0 |
+| Ta-Koro's fires | ~0 (-14)<br>268 tris, 1 | ~0 (+14)<br>268 tris, 1 | ~0 (-38)<br>268 tris, 1 | ~0 (-136)<br>268 tris, 1 | ~0 (-78)<br>268 tris, 1 | ~0 (+65)<br>268 tris, 1 | - |
+| The sun's shadow pass | ~0 (+41)<br>29,187 tris, 14 | ~0 (+63)<br>27,291 tris, 17 | ~0 (-56)<br>40,639 tris, 16 | ~0 (-18)<br>56,045 tris, 19 | ~0 (+31)<br>89,500 tris, 22 | ~0 (+57)<br>73,844 tris, 20 | +214 (+19 %)<br>52,417 tris, 19 |
+
+- **The terrain is the largest cost in every scene**: 34-70 % of the frame, 33-43 draws of 76-99 K triangles. Its
+  cost is per pixel (section 2.5).
+- **The new village costs 15-36 %** from the approach to the court and at the lava falls, nothing measurable from the
+  beach 250 m off. The old Ta-Koro of 0.30.0 cost about as much where it stood (18-45 % at the approach, bridge and
+  gate) with 29,900 triangles against 77-100 K: on this renderer the village's cost is its pixels (the ground shaded
+  under it, then its own), not its triangles.
+- **Not measurable here**: the six lava falls, the 51 fires, the grass (none is drawn near Ta-Koro), the sea, the
+  shadow pass.
+- **Negative values**: the frame was slower without the kind. The lava rivers are opaque and drawn before the ground,
+  so without them the ground's shader runs on their beds. Kinds are not additive.
+- **Noise**: at Ga-Wahi this run measured the whole frame about 200 ms high: kinds with nothing in view there "cost"
+  157-235 ms. Its row is not used.
+- 0.31.1's own table (the same run, 0.31.1-a) differs where the draw order changed: the terrain under the village
+  falls to 17-71 ms at the bridge and the gate (section 8.2), and hiding the village then makes the frame slower
+  (the ground it hid is shaded): -108 to -276 ms.
 
 ### 2.5 Frame time against the drawing buffer
 
-⟨P:scale-curve⟩
+The same frame drawn at seven buffer sizes (`renderer.setPixelRatio`; the buffer read back), 0.31.1-b at the tablet's
+screen, ms (median of 7 frames). The first two columns are 0.31.0's full quality and last rung on the tablet; the third
+is 0.31.1's full quality; the last is its last rung.
+
+| Scene | 1974 x 1234<br>2.44 MP | 1316 x 823<br>1.08 MP | 1027 x 642<br>0.66 MP | 873 x 546<br>0.48 MP | 770 x 481<br>0.37 MP | 719 x 449<br>0.32 MP | 616 x 385<br>0.24 MP | ms per MP | fixed ms |
+|---|---|---|---|---|---|---|---|---|---|
+| beach | 3,142 | 1,600 | 1,080 | 853 | 740 | 679 | 577 | 1,168 | 306 |
+| approach | 1,737 | 1,003 | 620 | 480 | 406 | 386 | 289 | 657 | 179 |
+| bridge | 1,106 | 586 | 453 | 368 | 275 | 264 | 220 | 396 | 151 |
+| gate | 1,578 | 816 | 517 | 477 | 352 | 353 | 253 | 591 | 150 |
+| court | 1,257 | 654 | 534 | 458 | 329 | 307 | 267 | 440 | 192 |
+
+- **The frame is mostly pixels.** The least-squares line through the seven sizes: 396-1,168 ms per MP plus 150-306 ms
+  that do not depend on the buffer (vertices, draw calls, the shadow pass, the page). At 2.44 MP the pixels are 85-91 %
+  of the frame; at 0.66 MP, 60-72 %; at 0.24 MP, 35-48 %.
+- **Halving the pixels does not halve the frame**, and less so the lower the buffer goes: that is why the last rung
+  gains less than its pixel count suggests (section 4.3).
+- **SwiftShader's fixed part is large**: it runs the vertex work on the CPU too. A Mali GPU transforms vertices in
+  hardware, so its share of the frame that scales with pixels is probably larger than here. That is an inference, not a
+  measurement: the lab's `res85`, `res72` and `res60` views time the frame at the rungs' scales on the tablet
+  (section 14.2).
 
 ---
 
@@ -195,7 +267,21 @@ On the S24 (780 x 360 CSS px, density 3) full quality stays 1170 x 540; its rung
 
 ### 4.3 Scales 1.0, 0.85, 0.75, 0.70 and 0.60 timed
 
-⟨P:scales-timed⟩
+The scale of the full-quality buffer's sides (1.0 = 1027 x 642 on the tablet; 0.60 = 616 x 385), the same frames as
+section 2.5, ms and the change against 1.0:
+
+| Scene | 1.0 | 0.85 | 0.75 | 0.70 | 0.60 |
+|---|---|---|---|---|---|
+| beach | 1,080 | 853 (-21 %) | 740 (-31 %) | 679 (-37 %) | 577 (-47 %) |
+| approach | 620 | 480 (-23 %) | 406 (-35 %) | 386 (-38 %) | 289 (-53 %) |
+| bridge | 428 | 368 (-14 %) | 275 (-36 %) | 264 (-38 %) | 220 (-48 %) |
+| gate | 476 | 477 (+0 %) | 352 (-26 %) | 353 (-26 %) | 253 (-47 %) |
+| court | 534 | 458 (-14 %) | 329 (-38 %) | 307 (-42 %) | 267 (-50 %) |
+
+- Every scale is timed with its buffer read back: each is a real change of resolution, not a label.
+- 0.60 keeps 36 % of the pixels and saves 47-53 % of the frame; 0.85 keeps 72 % and saves 14-23 % (the gate's 0.85 is
+  inside the noise). The rungs use 0.85, 0.72 and 0.6.
+- The HUD is not in these buffers: it is drawn by the page at the screen's density at every scale (section 4.4).
 
 ### 4.4 HUD and map at native resolution
 
@@ -250,7 +336,9 @@ cells share one material and one shader program.
 
 - **Loaded (resident).** Every level of every cell, and the merged groups, from the island's load: walking about uploads
   nothing.
-  - Geometry, the cells' arrays: 9.7 MB, all four levels. The merged groups add copies of levels 1-3. In the game: ⟨P:village-geometry-MB⟩.
+  - Geometry, the cells' arrays: 9.7 MB, all four levels. The merged groups add copies of levels 1-3. In the game
+    (`streaming.spec.cjs`, the GPU's buffers): 14.27 MB, the cells' 9.72 MB (levels 0-3: 5.14, 2.68, 1.24, 0.66) and the
+    groups' 4.53 MB.
   - Textures: 10.0 MB (section 8.1).
 - **Submitted.** The cells in the view, at their levels, after three.js's test of each cell's bounding sphere against
   the view. This is what the overlay's "tris" and "calls" count.
@@ -274,7 +362,9 @@ its finest level.
 ### 5.3 Looking away, behind the ground, indoors
 
 - **Looking away.** Cells outside the view are not submitted. The cells are 32 m across, so the test is tight: at the
-  court, 122,044 triangles are at their levels and 81,553 are submitted. ⟨P:beach-away⟩
+  court, 122,044 triangles are at their levels and 81,553 are submitted. On the beach facing away from the village (run
+  T2), its 41,501 triangles at their levels are all outside the view: none is submitted, no draw, and hiding the
+  village changes the frame by 29 ms of 928, inside the noise.
 - **Behind the ground.** There is no occlusion culling. A cell hidden behind the caldera's rim is submitted when it is
   in the view; the depth test then rejects its pixels.
   - Since 0.31.1 the village is drawn before the terrain. Where the village hides the ground, the ground's pixels are
@@ -358,7 +448,7 @@ triangles and 0 draws; the milliseconds it shows are noise.
 | By the view | three.js's sphere test of every mesh: the village's cells and groups, the ground's tiles, the near props | one test a mesh a frame |
 | By chunk | the village's 32 m cells; the ground's quadtree tiles (32 x 32 cells each, 2 m near to 16 m far); the props' three rings | |
 | By the camera's facing | the instanced props and the ground cover are filled with what the camera faces, so they skip the sphere test | |
-| By distance | the village at 2,600 m; its fires within 300 m, smoke within 320 m; the props by ring; the grass and ferns by reach x the island's quality | the village's follow: ⟨P:updateMs⟩ ms a frame |
+| By distance | the village at 2,600 m; its fires within 300 m, smoke within 320 m; the props by ring; the grass and ferns by reach x the island's quality | the village's follow: 0.0005-0.0075 ms a frame (`streaming.spec.cjs`) |
 | Underground | the surface villages are hidden in Onu-Koro's caves | |
 | Occlusion | none: the draw order lets the depth test reject what the village and lava hide before the ground is shaded (section 1.1) | |
 
@@ -404,7 +494,39 @@ The screenshots were not attached, so this was not seen. What the code and the c
 
 ### 8.4 Filtering and detail on the shader rung
 
-⟨P:aniso-views⟩
+What each costs on SwiftShader: 0.31.1-b at the tablet's full-quality buffer (1027 x 642), the same frame with one
+setting changed, against the frame's own time (428-1,080 ms; noise about ±10 %):
+
+| View (perflab `--views`) | beach | approach | bridge | gate | court |
+|---|---|---|---|---|---|
+| `aniso1`: no texture filtered anisotropically (17 textures, set on the GPU's own texture objects) | -48 % | -35 % | -14 % | -13 % | -30 % |
+| `groundaniso2`: the ground's layers at 2 x instead of 8 x | -24 % | -12 % | -4 % | +2 % | -10 % |
+| `detail30`: the ground's near detail (grain, anti-tiling reads, rock showing through) to 30 % of its distance | -11 % | -5 % | -6 % | +3 % | -5 % |
+| `nodetail`: no near detail (the far colour and medium detail only) | -52 % | -35 % | -3 % | +6 % | -5 % |
+
+- **Anisotropic filtering is the largest single setting in the ground's cost**, where the ground fills the view (beach,
+  approach). Inside the village, where the village now hides most of the ground, it matters less.
+- **SwiftShader filters on the CPU**, so these shares are not a Mali GPU's. On a Mali GPU each extra anisotropic sample
+  is texture-unit time. Arm's guidance for Mali:
+  - bilinear with 2 x anisotropic usually looks and performs better than trilinear at 1 x;
+  - use more than 2 x selectively: 4 x can cost up to four times the texture work of 1 x.
+  The tablet's texture load was not measured: the WebView has no GPU counters. Arm Streamline measures it.
+- **Change in 0.31.1: the shader rung caps every texture at 2 x** (`CONFIG.perf.levels.aniso`).
+  - It is set on the GPU's own texture objects (`main.js` setAniso): three cannot upload packed textures again.
+  - Textures uploaded while the cap is in force take it too. The cap is held where three sets the value, at the WebGL
+    call (`src/js/perf/anisoCap.js`). three shares one GPU texture between a texture and its clones, and sets the
+    filtering again at each upload, so a clone's first draw would otherwise restore 4 x or 8 x on a texture already
+    capped. A first fix that re-applied the cap when the count of textures changed missed exactly that case: the
+    count does not change when a clone uploads (the spec's check failed on that build).
+  - Full quality keeps the ground at 8 x and the village and props at 4 x. The cap costs sharpness at grazing angles
+    only on a device that has already given up five rungs.
+  - `ta-koro-perf.spec.cjs` reads the value back from the GPU at every ladder level, and for a texture uploaded while
+    the cap is in force.
+- **Not changed: the ground's near detail.** The shader rung already shortens it to 70 % (`shader: 0.7`). `nodetail`
+  would gain a third to a half of the frame where the ground fills the view, at the cost of the ground's whole near
+  look: the brief rules that out without on-device justification. The lab's `terraindetail` view measures it on the
+  tablet.
+- What the shader rung gains on the final build, with its cap: ⟨P:shader-rung⟩
 
 ### 8.5 What was not changed
 
@@ -444,7 +566,7 @@ and the noise is about ±10 %.
 | The ground's tiles | built near the viewer, 3 ms a frame at most; let go 3 s after they are no longer wanted | by the view | n/a |
 | Props | rings round the camera, rebuilt as it moves | by ring and facing | n/a |
 | Grass and ferns | patches built 1.2 ms a frame; let go at 1.3 x their reach | by reach and facing | wind in the shader |
-| Ta-Koro | every level, from load (geometry ⟨P:village-geometry-MB⟩, textures 10.0 MB) | by cell and level | its fires and smoke within reach; its follow ⟨P:updateMs⟩ ms a frame |
+| Ta-Koro | every level, from load (geometry 14.27 MB, textures 10.0 MB) | by cell and level | its fires and smoke within reach; its follow 0.0005-0.0075 ms a frame |
 | Shaders | every program compiled behind the loading screen | | |
 
 ### 10.2 Memory
@@ -470,14 +592,25 @@ memory instead; whether this WebView does is not known here.
 
 ## 11. Fast travel (brief, section 10)
 
-Kept as in 0.31.0 (`design/mata-nui/FAST_TRAVEL.md`). Behind the black, `map.prepare` builds everything round the
-arrival at once:
-- the ground's tiles;
+Kept as in 0.31.0 (`design/mata-nui/FAST_TRAVEL.md`), with one fault fixed. Behind the black, `map.prepare` builds
+everything round the arrival at once:
+- the ground's tiles, **to their finest level** (new);
 - the props and their colliders;
 - the grass and ferns;
 - the villages' levels for the new place.
 
 Then every program is compiled, one frame is stepped and one is drawn, and only then does the black clear.
+
+**The fault (section 1.1, fault 7).** The ground is a quadtree of tiles: an update splits a tile one level deeper where
+it should, and only once that level's tiles are built. In 0.31.0, `prepare` made one update without a time budget, so
+behind the black the ground was refined one level only. The finer levels were built in the first frames of play,
+3 ms of tile building a frame, and the ground near the player sharpened in view. `streaming.spec.cjs` (on 0.31.1-b) saw 3 to 53
+more tiles built after the black, and "nothing queued" false, at 13 of its 14 stops.
+
+**The fix.** `TerrainTiles.refine(x, z)` repeats the unbudgeted update until a pass asks for no tile it has not built:
+at most one pass a level, and a last one that finds nothing. `prepare` calls it after its update.
+- `tests/unit/world/terrain-refine.test.mjs` (3 tests) failed on the unfixed code and passes.
+- The arrival takes longer behind the black: the brief allows a longer loading screen.
 
 What `streaming.spec.cjs` checked on the 0.31.1 build (two rounds of seven fast travels, Ta-Koro three times a round):
 
