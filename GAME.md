@@ -135,7 +135,7 @@
     (SwiftShader, the same pixels; not measured on a Mali GPU).
   - **The rocks' draw order**: the props' rocks are drawn after the terrain. A rock is often half buried, and the
     faces the ground hides now fail the depth test instead of being shaded and then covered: 9-31 % less time per frame
-    in all seven scenes timed on SwiftShader (not measured on a Mali GPU).
+    in all seven scenes timed on SwiftShader, 4-27 % on the final build (not measured on a Mali GPU).
   - **The ladder**: a window of frames far over the paced interval steps down more than one rung (two at 2 x, three at
     3 x), so a device far too slow for full quality settles in seconds. The `lod` rung now also brings the village's
     levels nearer.
