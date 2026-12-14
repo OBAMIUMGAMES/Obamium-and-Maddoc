@@ -117,6 +117,50 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: THE NEW TA-KORO, AND FAST TRAVEL (0.31.0):** the owner's Ta-Koro brief after 0.30.0. Their
+  `TA_KORO_COMPLETE.glb` replaces the rule-built Ta-Koro as a village to walk through, with the ground fitted to it,
+  weathered basalt for its rock, moving lava falls and fire, and fast travel from the map
+  (`design/mata-nui/TA_KORO_OVERHAUL.md`; the working record `production/ta-koro-overhaul/TAKORO-CHECKPOINT.md`). No
+  phone was measured: every new number is a count, a picture, or a relative SwiftShader timing. No other village,
+  fighter, move or movement rule changed.
+  - **The village**: the model at its own scale (1 unit = 1 m), placed once: its centre at (858.4, 103.6), turned
+    165.5°, its lower district 19 m over the Lake of Fire. The old village, its kit and its collision are gone; its
+    ids, map mark, journey and names are kept.
+  - **The pipeline** (`tools/villages/`, one config per village, made for the other five Koro): placement, edits to
+    the model, rock reshaping, Poly Haven textures regraded to Ta-Wahi's basalt, collision as height grids with stairs
+    walked as ramps, and the footprint the island's ground is fitted to. It also walks every place for each fighter
+    by the game's own ground rules and takes pictures in the built game.
+  - **The ground**: lowered under the village, raised into a headland at the bridge and roots under the buttresses,
+    left open under each lava fall's foot. A 14 m corridor is kept clear for the future Onu-Wahi tunnel. The basin wall
+    is dark basalt with the island's cliffs on its steep faces. Where the headland meets the sea over Ta-Wahi's beach,
+    the raised beach keeps its dark sand and the bank meets the sea floor in one ground.
+  - **Walkable**: Toaku reaches all 26 expected places (6 only by a hop), Super Tahu all 26 (4 by a hop) and
+    Dreadnought 24. The 2 he cannot reach are tower tops whose inside stairs are Matoran-sized. The 24 houses'
+    doorways are closed by door leaves, and 15 stairs are walked as ramps. `world/ground.js` gains one collider
+    shape, the grid deck (arches and the passage under the gate); no movement rule or number changed.
+  - **Rock**: the spiky, faceted natural rock reshaped into weathered basalt (smoothed, with strata and joints). The
+    masonry's spikes and the lava openings are kept.
+  - **Textures**: `dark_rock`, `dark_rock_02`, `rock_tile_floor`, `volcanic_herringbone_01` and `volcanic_rock_tiles`
+    (CC0), at their true sizes and 1K, ASTC 6x6 (5.0 MB colour + 5.0 MB relief), one material for the whole village.
+  - **Lava and fire**: six falls, three 55-58 m from the caldera and three from the foundation. Each flows at its own
+    pace with surges and crust, and splashes on the lake. 51 fires with flickering, swaying tongues seated on their
+    braziers, the plaza's embers and the forge's smoke. No lights, one additive draw, drawn within 300 m.
+  - **Fast travel** (`design/mata-nui/FAST_TRAVEL.md`): on the island's map, a village visited once is a destination
+    (gold ring; locked ones show a padlock), kept between sessions. FAST TRAVEL, CONFIRM, a fade to black while the
+    destination is built, then a fixed safe arrival. Refused in a fight, near enemies, just after being hurt, in water
+    or lava, or during a cinematic. Health, fighter, meters and progress are kept.
+  - **Costs** (counted in the browser, not measured on a phone; report section 3), triangles / draw calls, 0.30.0 ->
+    0.31.0:
+    - the Ta-Koro bridge 310,615 / 145 -> 438,702 / 182;
+    - the court 280,096 / 146 -> 396,829 / 177;
+    - the Ta-Wahi beach start 453,458 / 215 -> 483,129 / 232.
+    The Ta-Koro cameras show the same place in each build's village. A 2 x 2 group of the village's 32 m cells is
+    one draw at the coarser levels, which saves 11-22 calls a frame. The village is 154,437 triangles at its finest
+    level, over its import budget of 45,000. Every measured frame stays under what the S24 ran at 50-60 FPS in
+    0.26.4 (1.05M / 304). Memory on entering the world: heap 78.7 -> 96.2 MB, buffers 191.6 -> 248.7 MB, plus
+    10.0 MB of village textures (ASTC). APK 50.3 -> 67.9 MB.
+  - **Known limits**: some wall walks and tower tops only by a hop; a hard knockback can carry a body through a thin
+    wall; the island's lava-river fall east of the caldera reads as a box (report, section 5).
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).

@@ -7,12 +7,12 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.30.0**, Android versionCode **40** |
+| Version | **0.31.0**, Android versionCode **41** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
-| Reference APK | `builds/toaku-desert-brawl.apk`, 35,248,837 bytes, sha256 `7fde686fedcff49986279a678f6324140a4ec821c3753c1d88f70122366e509b` |
+| Reference APK | `builds/toaku-desert-brawl.apk`, 67,865,439 bytes, sha256 `66e3bde146a337c956312a4a64ee32e43ec7d2b76c9185ca36a84531d6f6dc05` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
 | Android wrapper | one Java activity (`android/src/com/obamium/toaku/MainActivity.java`), built without Gradle |
-| Tests | `npm test`: 840 unit tests (node:test), about 15 s |
+| Tests | `npm test`: 1,151 unit tests (node:test), about 20 s |
 
 `GAME.md` is the full feature list and version history (newest entries first). This file covers the architecture
 and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agents.
@@ -34,11 +34,12 @@ and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agent
 | `assets/models/` | Runtime GLB models: fighters with their clips, Bohrok, Sidorak, arena, greatsword, planet, traversal clips (`traversal/`) |
 | `assets/world/kits/` | MATA NUI's model kits (rocks, scanned rocks, flora, regions, villages) and their detail textures |
 | `assets/world/matanui/` | The island as exported by the world pipeline: props, ground and chart images, `island.json`, `traverse.json` |
+| `assets/world/villages/<id>/` | An imported village's game pack (`village.glb`, `village.json`, `collision.bin`, `footprint.json`), made by `tools/villages/import.mjs` from its source model in `assets/source/villages/` |
 | `assets/fonts/`, `assets/branding/`, `assets/cinematics/` | Fonts (SIL OFL), key art and icon source, cinematic textures |
 | `assets/source/` | Source models the build tools read (Meshy and Mixamo exports) |
 | `android/` | `AndroidManifest.xml`, launcher icons and `strings.xml` in `res/`, the Java activity |
 | `tools/build-web.mjs`, `tools/build-apk.sh` | The web build and the APK build |
-| `tools/` (other) | Asset builders: characters, Bohrok, Sidorak, weapons, arena, planet, icons, clip retargeting; `bohrok/`, `greatsword/`, `traversal/`, `energyarms/`, `envassets/`, `matanui/` pipelines |
+| `tools/` (other) | Asset builders: characters, Bohrok, Sidorak, weapons, arena, planet, icons, clip retargeting; `bohrok/`, `greatsword/`, `traversal/`, `energyarms/`, `envassets/`, `matanui/` pipelines; `villages/`: the imported-village pipeline (import, textures, walk audit, captures) |
 | `tests/unit/` | Unit tests by system (combat, fighters, traversal, world, VS, ultimates, weapons, UI, ...) |
 | `tests/integration/` | In-game checks driven by Playwright and the island's collision check |
 | `design/` | Design documents: `game-brief.md`, VS MODE, ultimates, weapons, moveset, cinematics, and `mata-nui/` (world bible, development reports) |
@@ -57,7 +58,7 @@ and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agent
   (`dist/game.js`, target `chrome80`). The APK opens `file:///android_asset/www/index.html`, where module scripts and
   `fetch` of local files are not available. So the GLB models and cinematic textures are embedded in the bundle
   (esbuild `binary` loader), and the fonts are inlined into `dist/style.css` as data URIs.
-- **The open world's data is a second script.** `dist/world/matanui.js` (36.5 MB) is built from
+- **The open world's data is a second script.** `dist/world/matanui.js` (28.2 MB in 0.31.0) is built from
   `src/js/world/data/matanuiData.js`. It is added to the page the first time MATA NUI is entered
   (`src/js/world/loader.js`). The build deflates the island's `.bin` files and the kits' GLBs; the game inflates them.
 - **Android.** `MainActivity.java` opens a hardware-accelerated, immersive, fullscreen WebView with JavaScript on and
@@ -114,6 +115,17 @@ and Sidorak alone every fifth (`CONFIG.waves`). Super Tahu is a CPU-only counter
   than 45 degrees with at least 1 m of rise, vaulting by the fighter's own height, ladders, swimming and diving, lava
   damage. Full description: `docs/TRAVERSAL_SYSTEM.md`; the island's surveyed climbs and vaults:
   `design/mata-nui/env-overhaul/ROUTES.md`.
+- **Imported villages.** A village delivered as a finished model (Ta-Koro: the owner's `TA_KORO_COMPLETE.glb`) goes
+  through `tools/villages/` (README there): one config per village (`tools/villages/ta_koro.json`) places it, regrades
+  its textures (Poly Haven CC0 scans, `tools/villages/textures.mjs`), reshapes its natural rock (`lib/rocks.mjs`),
+  welds its lava falls (`lib/falls.mjs`), builds its collision as height grids (`lib/columns.mjs`, stairs walked as
+  ramps: `lib/ramps.mjs`) and writes the footprint the island pipeline fits the ground to (`01_terrain.py`
+  `village_ground`: rises, pools under the falls, reserved corridors). `tools/villages/walk.mjs` walks every place of
+  it by the game's ground rules for each body; `tools/villages/shots.cjs` takes its pictures in the built game. At run
+  time: `world/village.js` (cells, four levels of detail, one shared material on texture arrays) and
+  `world/villageFx.js` (its lava falls, fires and smoke, drawn only within reach).
+- **Fast travel**: from the world map (`world/worldMap.js`) to any village the player has visited
+  (`world/fastTravel.js`; design: `design/mata-nui/FAST_TRAVEL.md`).
 - **Day and night**: `world/daynight.js`. **World map** with live tracking: `world/worldMap.js`, `world/mapView.js`.
 
 ### Audio
@@ -163,7 +175,7 @@ git clone https://github.com/OBAMIUMGAMES/Obamium-and-Maddoc.git
 cd Obamium-and-Maddoc
 git checkout claude/toaku-tonua-fighting-game-s7pf2z   # or the commit you were given
 npm ci                                                  # exact versions from package-lock.json (36 packages)
-npm test                                                # 840 tests, all must pass
+npm test                                                # 1,151 tests, all must pass
 ```
 
 ### 3. Build
@@ -247,6 +259,8 @@ island, F7 steps the clock (Shift+F7 back), F8 stops it, F9 changes its speed.
     surveyed climbs and vaults, played in the game (23 checks per fighter; all pass for all three on 0.27.0).
   - `node tests/integration/traversal/other-modes.spec.cjs --dist=dist`: Horde and VS MODE are untouched by the
     island's traversal. `node tests/integration/world/popin.spec.cjs --dist=dist`: no props popping in.
+  - `node tests/integration/world/fast-travel.spec.cjs --dist=dist`: fast travel on the world map (locked until
+    visited, the confirmation, the fade, a safe arrival, refused in a fight, kept after a reload).
   - `node tests/integration/world/collision.spec.mjs`: no invisible walls round anything built on the island
     (no browser needed).
   - `tools/matanui/*.cjs`: screenshot tours, performance scenes (`perfscenes.cjs`: triangles, draw calls and

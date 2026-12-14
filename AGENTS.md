@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.30.0** (versionCode 40); the APK that matches this tree is
+fullscreen WebView. Current version **0.31.0** (versionCode 41); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -20,7 +20,7 @@ sudo apt-get install -y openjdk-21-jdk-headless aapt dalvik-exchange zipalign ap
 # Node.js 22 must be on PATH
 
 npm ci                     # exact dependency versions (package-lock.json)
-npm test                   # 840 unit tests, about 15 s; must all pass
+npm test                   # 1,151 unit tests, about 20 s; must all pass
 npm run build:web          # dist/ (open dist/index.html in Chromium)
 npm run build:apk          # builds/toaku-desert-brawl.apk (overwrites the committed one; `git restore builds/` to undo)
 ```
@@ -32,6 +32,7 @@ npm install --no-save playwright@1.63.0 && npx playwright install --with-deps ch
 node tests/integration/traversal/locations.spec.cjs --dist=dist --fighter=toaku --only=network   # also tahu, dreadnought
 node tests/integration/traversal/other-modes.spec.cjs --dist=dist
 node tests/integration/world/popin.spec.cjs --dist=dist
+node tests/integration/world/fast-travel.spec.cjs --dist=dist      # fast travel on the world map
 node tests/integration/world/collision.spec.mjs                    # no browser
 ```
 
@@ -61,8 +62,10 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
      (the WebP/JPEG originals) elsewhere;
    - three.js 0.170 needs WebGL 2; the bundle targets `chrome80` syntax.
 6. **Generated data is regenerated, not hand-edited.** `assets/world/matanui/*` and `assets/world/kits/*` come from
-   `tools/matanui/` and `tools/envassets/`; the models in `assets/models/` come from the builders in `tools/`. Change
-   the generator and re-run it (`README.md`, "Asset and world pipelines").
+   `tools/matanui/` and `tools/envassets/`; an imported village's pack in `assets/world/villages/<id>/` comes from
+   `tools/villages/` and its config `tools/villages/<id>.json` (order of steps: `tools/villages/README.md`); the models
+   in `assets/models/` come from the builders in `tools/`. Change the generator and re-run it (`README.md`, "Asset and
+   world pipelines").
 7. **Never commit:** credentials, API keys, keystores (`tools/.cache/` holds the debug keystore), `node_modules/`,
    `dist/`, `dist-*/`, `build/`, `tools/envassets/cache/`, `tools/envassets/work/`, `tools/matanui/out/`, or
    third-party source packs (`*.zip`). They are git-ignored; do not force-add them. The one forced file is the
@@ -92,6 +95,8 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 | Sound | `audio.js` (synthesized with WebAudio; there are no audio files) |
 | MATA NUI terrain and its shader | `world/heightfield.js`, `world/terrainTiles.js`, `world/terrainMaterial.js` |
 | Props, vegetation, villages | `world/props.js`, `world/propsData.js`, `world/structures.js` |
+| An imported village (Ta-Koro) | `world/village.js` (cells, levels of detail, collision), `world/villageFx.js` (lava falls, fire, smoke); `CONFIG.matanui.villages`; the pipeline `tools/villages/`; `design/mata-nui/TA_KORO_OVERHAUL.md` |
+| Fast travel | `world/fastTravel.js`, `world/worldMap.js`; `CONFIG.matanui.travel`; `design/mata-nui/FAST_TRAVEL.md` |
 | Collision and ground rules | `world/ground.js`; the developer view `world/collisionView.js` (F4) |
 | Traversal (climb, vault, swim, lava) | `src/js/traversal/`; `CONFIG.traversal`; `docs/TRAVERSAL_SYSTEM.md`; the surveyed climbs and vaults in `assets/world/matanui/traverse.json` and `design/mata-nui/env-overhaul/ROUTES.md` |
 | Water, sky, day and night, map | `world/water.js`, `world/atmosphere.js`, `world/daynight.js`, `world/worldMap.js` |
@@ -103,8 +108,8 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 
 The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
 0.27.0 at 60 FPS (their screenshots' overlay), and 0.29.1 at 60 FPS at four places and 34 FPS (29.4 ms, worst
-100 ms) in Naho Falls' meadow (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, section 1). The current build
-0.30.0 has not been measured on a phone: its pause menu's BENCHMARK and the PERF overlay are how to measure it.
+100 ms) in Naho Falls' meadow (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, section 1). Builds 0.30.0 and
+0.31.0 have not been measured on a phone: the pause menu's BENCHMARK and the PERF overlay are how to measure them.
 Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
@@ -132,7 +137,9 @@ Rules:
   - the pixel ratio capped at 1.5;
   - the island's sun shadow map of 1024 px covering 30 m on each side;
   - props instanced, in distance rings, with levels of detail and impostors; villages drawn whole at 220, 560 and
-    2,500 m;
+    2,500 m; an imported village (Ta-Koro) in 32 m cells with four levels each (to 60, 180, 500 and 2,600 m), a
+    2 x 2 group of cells drawn as one mesh at levels 1-3, one material on two texture arrays, its fires in one
+    additive draw within 300 m;
   - the world data loaded only when MATA NUI is entered, its kits and data deflated;
   - shader programs compiled at load (pooled effects, warm-ups), never mid-fight or mid-cinematic.
 - **CPU per frame:** no allocations in the frame loop (reuse vectors and arrays). Traversal costs under 0.05 ms a
@@ -140,10 +147,10 @@ Rules:
 - **Asset budgets:** triangle budgets per level of detail are in `design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md` and
   `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. If a frame on the S24 is too heavy among Ko-Wahi's spruces,
   the cheapest cut is their level 1 and level 2 (`tools/envassets/flora_kit.py` `build_conifer`).
-- **Size:** the APK is 50.3 MB (0.30.0; 36.8 MB in 0.29.1). Packed (unpacked) sizes: `world/matanui.js` 15.5 MB
-  (21.6 MB), `world/matanui-gpu.js` 13.5 MB (17.8 MB, the ASTC textures), `world/matanui-tex.js` 12.6 MB (16.8 MB,
-  the WebP/JPEG originals) and `game.js` 7.8 MB (13.1 MB). A device loads one of the two texture scripts, but the APK
-  carries both. Do not add large assets without a reason.
+- **Size:** the APK is 67.9 MB (0.31.0; 50.3 MB in 0.30.0, 36.8 MB in 0.29.1; the new Ta-Koro added 17.6 MB).
+  Packed (unpacked) sizes: `world/matanui.js` 20.4 MB (28.2 MB), `world/matanui-gpu.js` 22.2 MB (29.3 MB, the ASTC
+  textures), `world/matanui-tex.js` 16.7 MB (22.1 MB, the WebP/JPEG originals) and `game.js` 7.8 MB (13.1 MB). A
+  device loads one of the two texture scripts, but the APK carries both. Do not add large assets without a reason.
 
 ## Known open issues
 
@@ -151,3 +158,8 @@ Rules:
   held partway up an irregular face; six surveyed places have no natural climb
   (`design/mata-nui/MATA_NUI_CORRECTIVE_PASS.md`, "Limitations").
 - Deferred and measured work: `design/mata-nui/MATA_NUI_REMAINING_WORK.md` (sections 2-5).
+- Ta-Koro (0.31.0): a few wall walks and tower tops are reached only by a hop, Dreadnought cannot reach two tower tops,
+  a hard knockback can carry a body through a thin wall, and the island's lava-river fall east of the caldera reads as
+  a box. The village is over its import budget in triangles (154,437 at level 0 against 45,000) and texture memory
+  (10.0 MB against 6 MB); the cuts to make first are listed (`design/mata-nui/TA_KORO_OVERHAUL.md`, sections 3.4
+  and 5).
