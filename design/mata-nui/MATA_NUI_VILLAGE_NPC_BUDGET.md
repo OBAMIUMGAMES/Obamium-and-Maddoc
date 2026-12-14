@@ -342,6 +342,36 @@ That line is aimed at imports.
 - A skinned caster's shadow costs a second skinning pass in the vertex shader. It is the near tier's 30k in 4.1, and
   the reason mid does not cast.
 
+### 4.8 After Ta-Koro (0.31.1)
+
+The first imported village, Ta-Koro (0.31.0), is over this section's import budget (`TA_KORO_OVERHAUL.md`, section
+3.4). Beside it, the owner's Galaxy Tab S9 FE ran at 7-10 FPS. `TA_KORO_PERFORMANCE_REGRESSION.md` found why and set
+the rules below, on top of 4.1-4.7.
+
+The tablet's own triangle and draw limits are not measured yet; the TA-KORO LAB's `village` and `villagelod` views
+measure them. Until they are, a new village may not exceed Ta-Koro's measured worst cases (report, section 12):
+
+| Budget | Value | Source |
+|---|---|---|
+| The drawing buffer at full quality | 0.66 MP (`CONFIG.perf.resolution.budget`); the resolution rungs scale its sides by 0.85, 0.72 and 0.6, never under 360 px on the short side | the S24's own buffer (1170 x 540); the tablet drew 1.08-2.44 MP |
+| An imported village in view | at most 100,000 triangles and 30 draws at full quality | Ta-Koro's worst, at its gate: 99,732 and 30 |
+| A level-0 cell | at most 10,000 triangles | Ta-Koro's fullest cell, 9,379 |
+| Materials | one lit material and program a village, plus one per effect | Ta-Koro |
+| Draw order | the village's opaque meshes before the terrain (`CONFIG.matanui.drawOrder`); each nested `THREE.Group` given its parent's order | the terrain shaded under the village was 0.31.0's largest cost |
+| Levels | four (60, 180, 500 m and far), 8 % hysteresis, on the ladder's `lod` rung | Ta-Koro |
+| Shadow casters | level 0 only | Ta-Koro |
+
+**Rules for the next village:**
+1. Import it with `tools/villages/import.mjs` into 32 m cells: never one mesh, never a draw per stone.
+2. Check it with `node tools/matanui/villagecheck.mjs`. A budget may be exceeded only with the reason written down and
+   the owner's agreement.
+3. Give its opaque meshes the village draw order. Copy the order checks in
+   `tests/integration/world/ta-koro-perf.spec.cjs` for it.
+4. Time it with `node tools/matanui/perflab.cjs --ratio=1 --size=1316x823` (the tablet's screen) against the build
+   before it. Ship it only when it is within noise of that build, or with its cost written down.
+5. Add its stops to the TA-KORO LAB (`CONFIG.perf.bench.lab.stops`), so it can be measured on the device.
+6. Never raise `CONFIG.perf.resolution.budget` without a measurement on the slowest target device.
+
 ---
 
 ## 5. The import pipeline

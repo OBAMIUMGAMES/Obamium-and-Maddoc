@@ -1,0 +1,649 @@
+# Ta-Koro performance regression: diagnosis and fixes (0.31.1)
+
+This is the report on the owner's brief "CRITICAL PERFORMANCE REGRESSION — TA-KORO INTEGRATION": 7-10 FPS near the new
+Ta-Koro on a Galaxy Tab S9 FE (Mali-G68). It covers build 0.31.1 (versionCode 42), made from 0.31.0 (versionCode 41,
+commit 0077c88).
+
+- The resumable log of every step, with its measurements: `production/perf-regression/CHECKPOINT.md`.
+- Evidence (pictures, pixel checks, the lab tools' raw output): `production/qa/evidence/perf-regression/`.
+- The A/B tool: `tools/matanui/perflab.cjs`. The checks in the built game: `tests/integration/world/ta-koro-perf.spec.cjs`
+  and `tests/integration/world/streaming.spec.cjs`.
+
+**What could not be measured, and what that means for every number below.**
+- **No Android device is attached to this environment.** No frame rate, frame time, GPU time or temperature in this
+  report was measured on the Tab S9 FE or the Galaxy S24, and none is claimed for them. Section 14 says which findings
+  stay unverified and how the diagnostic build measures them on the tablet.
+- **The two screenshots were not attached** to the message (only the brief's text arrived). This report works from
+  the numbers typed in the brief. The "noisy or pixelated terrain" in them could not be seen (section 8.3).
+- **Timings come from headless Chromium drawing with SwiftShader**, a CPU rasteriser, on a 4-core machine. They rank
+  costs on that renderer and compare builds on identical frames; they are not a Mali GPU's milliseconds. A Mali GPU is
+  tile-based, kills hidden fragments early (early-Z, Forward Pixel Kill) and has its own texture units, so it weighs
+  overdraw and texture filtering differently. Repeat runs agree within about ±10 %.
+- **Counts are exact**: triangles, draw calls, programs, the drawing buffer's pixels, the geometry's bytes. They are
+  the same on any device.
+
+---
+
+## 1. Summary
+
+### 1.1 Root causes
+
+| # | Cause | How it was established | Status | Fix in 0.31.1 |
+|---|---|---|---|---|
+| 1 | **The tablet drew too many pixels, and the quality ladder could not lower them.** At full quality the drawing buffer was 1974 x 1234 (2.44 MP); the two resolution rungs only lowered a cap on the device's pixel ratio (1.5, then 1.25, then 1.0), and 1.0 is the screen's CSS size: 1316 x 823 (1.08 MP). That is the screenshots' "1316 x 823, ladder 9/9": the ladder had used every rung and the buffer could go no lower. The S24 (CSS 780 x 360) draws 0.63 MP at full quality and 0.28 MP at the last rung: the tablet drew 3.9 x the S24's pixels at every rung. | The code (0.31.0 `main.js` applyPixelRatio, `CONFIG.perf.levels.pixelRatio`); the built 0.31.0 at the tablet's screen (`ta-koro-perf.spec.cjs`: buffer 1974 x 1234, rungs that cannot step lower than 1316 x 823); the brief's own numbers | **Confirmed** | A pixel budget (`src/js/perf/resolution.js`): 0.66 MP at full quality on any screen (the S24's own 1170 x 540), three resolution rungs to 72 %, 52 % and 36 % of it. Tablet: 1027 x 642 at full quality, 616 x 385 at the last rung. |
+| 2 | **Near Ta-Koro the ground was shaded, then covered by the village.** three.js sorts opaque meshes by material before distance; the terrain's material is the older, so the ground under the village's paving, walls and cliffs was drawn first, at full cost (the terrain shader is the costliest per pixel), then hidden. | three's render list as drawn (the village after the terrain); timings on SwiftShader with the village's order alone switched off (section 2.3) | **Confirmed** on SwiftShader. Its size on a Mali GPU is **not measured** (Forward Pixel Kill can hide part of it); the lab's `villageorder` view measures it on the tablet. | The village's opaque meshes are drawn before the terrain (`CONFIG.matanui.drawOrder.villages`). |
+| 3 | **Trees with leaf cards were drawn after the terrain everywhere** (since 0.30.0). A props block of trunk and leaves is a `THREE.Group`, and three draws a Group's children by that Group's own draw order (0), not the props' (-1). | The code; a render-list check in the built game | **Confirmed** (found by the review of this fix) | Each block takes the props' order. |
+| 4 | **The village's levels of detail ignored the ladder.** The `lod` rung shortened only the props' distances. | The code | **Confirmed** | The `lod` rung scales the village's level distances too (its last level's reach is kept). |
+| 5 | **The overlay misled.** "@1.00" was the device pixel ratio's cap, not a resolution scale; "bound gpu" was a guess from late frames (the GPU timer is absent in the tablet's WebView); "Q 55 %" is only the island's ground detail and grass reach. | The code (section 3) | **Confirmed** | The overlay prints the buffer in pixels and MP, the scale against the full-quality buffer, the screen, and marks "bound" as a guess without a GPU timer. |
+
+**Not a cause on SwiftShader** (each within the ±10 % noise at 1316 x 823): the six lava falls (one opaque mesh, 992
+triangles), the 51 fires (one additive draw, 268 triangles in view), the lava rivers, the shadow pass. Section 9 has
+the numbers. Whether they cost more on a Mali GPU is measured by the lab's `villagefx`, `water` and `shadowpass`
+views.
+
+**Not established:** whether 0.30.0 ran faster on the tablet near the old Ta-Koro. On SwiftShader, on the same pixels,
+⟨P:v030-verdict⟩ (section 2.3). Causes 1 and 3 were already in 0.30.0; cause 2 was in 0.30.0 too for its old,
+rule-built village (its structures were never in the draw order). What 0.31.0 added near Ta-Koro is a denser village
+over the same costly ground.
+
+### 1.2 Before and after (SwiftShader; the same scenes and camera)
+
+⟨P:before-after-table⟩
+
+### 1.3 What the tablet should gain (an estimate, not a measurement)
+
+⟨P:tablet-estimate⟩
+
+---
+
+## 2. Identifying the regression (brief, section 1)
+
+### 2.1 Checkpoint
+
+- 0.31.0 is commit 0077c88, tagged locally `checkpoint/pre-perf-regression-0.31.0` (not pushed: the branch history
+  holds it). Its APK is `builds/toaku-desert-brawl.apk` at that commit.
+- 0.30.0, the last build before the new Ta-Koro, is commit 2541464. Its APK's web files were unpacked and timed as the
+  "last known good" build.
+- The work is resumable from `production/perf-regression/CHECKPOINT.md`.
+
+### 2.2 Method
+
+`tools/matanui/perflab.cjs` loads any build's `index.html` in headless Chromium and, for each scene:
+- puts the fighter at the same world spot and facing (a place in the village's own frame, so the same spot in any
+  build), at 10:00, lets it settle 150 steps, then draws only;
+- times a frame whole, synchronised (one pixel read back before and after, so the rasteriser has really drawn it),
+  7 times, and keeps the median;
+- then the same frame with one thing changed: the shadow pass skipped; each kind of object hidden in turn (what a kind
+  costs is what the frame loses without it); the draw order off; other views (section 8); the drawing buffer at other
+  sizes (`renderer.setPixelRatio`: the buffer really changes; its width and height are printed);
+- `--ratio=1` draws every build on the same pixels (1316 x 823), whatever its own resolution rule.
+
+Its triangle and call counts are three's `renderer.info` for the main pass; the shadow pass is counted apart.
+
+### 2.3 0.30.0, 0.31.0 and 0.31.1 on the same pixels
+
+⟨P:three-build-table⟩
+
+### 2.4 Each subsystem on its own
+
+The brief's list, and what measured each item (0.31.1 at 1316 x 823 unless said; `kinds` = what the frame loses
+without that kind of object):
+
+⟨P:subsystem-table⟩
+
+### 2.5 Frame time against the drawing buffer
+
+⟨P:scale-curve⟩
+
+---
+
+## 3. The performance monitor (brief, section 2)
+
+### 3.1 Each value: what it is, measured or inferred
+
+| Overlay value | How it is computed | Measured or inferred |
+|---|---|---|
+| FPS | frames kept / their total time (the last 300 drawn frames of play) | measured (the interval between two drawn frames, `requestAnimationFrame` time) |
+| ms, p95, p99, worst | the interval between drawn frames: mean, percentiles, longest | measured |
+| CPU | `performance.now()` around the main thread's frame: input, simulation, `renderer.render` calls. WebGL calls are queued to the GPU process; their execution is not in it | measured, main thread only |
+| GPU | `EXT_disjoint_timer_query_webgl2`, read back asynchronously (a pool of queries, results taken when available, disjoint frames dropped). No synchronous read-back | measured where the browser has the extension. **The tablet's WebView does not** ("GPU timer unavailable") |
+| off-thread (new) | mean frame interval - mean CPU | arithmetic: the time a frame spends anywhere but the main thread (GPU, the WebView's GPU process, compositor, vsync wait) |
+| bound | `cpu` if the main thread's p95 is ≥ 75 % of the paced interval, else `gpu` if more than 5 % of frames are late | **inferred**. It is now printed "(guess)" when there is no GPU timer |
+| late | the share of frames longer than the paced interval + half a refresh (a missed vsync) | measured |
+| stalls | frames of 50 ms or more | measured |
+| tris, calls | `renderer.info.render` of the main pass, reset each frame by hand | measured: **submitted** geometry, after three's per-object frustum culling. Not the pixels' visible geometry; not all loaded geometry |
+| shadow | the same for the sun's shadow-map pass, counted apart | measured, submitted |
+| buffer (`1316x823 @1.00` before) | the canvas's drawing buffer in pixels; `@` is the device-pixel ratio given to three | measured. **0.31.0's "@1.00" was that ratio, not a resolution scale** |
+| res (new) | the scale against the full-quality buffer, that buffer, the screen's CSS size and density | exact |
+| Q | the island's adaptive quality, 0.55-1: how far the ground's fine detail and the grass reach. It drifts to `min(vegetation rung 0.75, shader rung 0.55)` | exact, but narrow: it is not a "quality percentage" of the frame |
+| ladder n/N | the quality ladder's rung, and which rungs are in force | exact |
+| heat, headroom | Android `PowerManager` thermal status (0-6) and forecast headroom (1.0 = throttling), from the app's host | measured by Android, polled every few seconds |
+
+**The screenshots, read with this table.** 13.1 ms CPU against 139.6 ms frames means 126 ms of each frame is spent
+off the main thread: in the GPU or waiting for it. "Late 73 %" with a 139.6 ms mean means about a quarter of the
+frames came on time (within 37.5 ms at the 30 FPS the last rung paces to) and the rest averaged about 180 ms. Both
+point at the GPU, and the brief is right not to take that as proven: without a GPU timer the overlay cannot tell the
+GPU from the WebView's compositor or a driver stall. Section 14 lists the on-device tools that can.
+
+### 3.2 GPU timing without stalls
+
+The timer was already asynchronous and safe (no `getQueryParameter` of a result not yet available; no `readPixels`;
+no `finish`). The tablet's WebView simply does not offer the extension (the overlay shows "GPU timer n/a"). Nothing
+in the page can measure GPU time there. What the page can do, it does: the off-thread time, and the lab's A/B views,
+which measure what each thing costs by switching it off.
+
+### 3.3 Pacing, stalls, compiles, uploads, memory
+
+- **Pacing.** The frame loop runs on `requestAnimationFrame` and draws only on the paced ticks (30/40/60 FPS from the
+  mode; the last rung lowers the mode by one). The Android host asks the display for a matching refresh rate.
+- **Shader compiles.** Every program is compiled behind the loading screen (`renderer.compile` and a warm shadow pass
+  after entering the world and after each fast travel). Walking in compiles nothing: a probe entered at the Ta-Wahi
+  beach (83 programs) and walked into the village in 30 hops of 10 m, two frames at each (the approach, the bridge,
+  the gate, the court, the lava falls' terrace). Eight programs appeared once, early in the walk: the space scene's
+  (SUPER GALAXY MACHINEGUN IMPACT's planet, seven shaders and a sprite), which is built when Toaku enters and
+  compiled in the background (`compileAsync`) once its picture has decoded. They are as old as 0.21.0 and not
+  Ta-Koro's. After them no frame of the walk compiled a program (91 at the end, the count in every Ta-Koro scene
+  timed, in all three builds). `streaming.spec.cjs` checks that no program is compiled after a fast travel's black
+  has cleared.
+- **Uploads.** Geometry is uploaded the first time it is drawn; the village's levels are all built at load, drawn
+  first when their distance comes. The ground's tiles are built on a time budget per frame (`streaming.spec.cjs`
+  checks none is built while standing still after an arrival).
+- **Garbage collection.** `streaming.spec.cjs` takes the heap after a forced collection at each stop of two rounds of
+  fast travel: the second round holds no more than the first (section 11).
+
+### 3.4 Profiling tools on the device
+
+Android GPU Inspector, Perfetto and Arm Performance Studio need the device. None could be run here. The 0.31.1 APK is
+built **debuggable**, so the owner can attach them (section 14.2): Chrome's remote DevTools (`chrome://inspect`), a
+Perfetto system trace (no computer needed: Developer options, System Tracing), Android GPU Inspector and Arm Streamline
+(Mali counters: fragment and vertex cycles, texture unit load, bandwidth).
+
+---
+
+## 4. The adaptive quality ladder (brief, section 3)
+
+### 4.1 What each rung changes
+
+`src/js/perf/qualityLadder.js` (`RUNGS`), `CONFIG.perf.levels`, applied by `main.js` applyLevels and the island's
+`setPerf`. Checked in the built game by `ta-koro-perf.spec.cjs` (the buffer) and the unit tests (the levels).
+
+| Rung | 0.31.0 | 0.31.1 |
+|---|---|---|
+| 1 shadows | the sun's shadow map redrawn every 2nd frame | same |
+| 2 vegetation | grass and small plants to 75 % of their reach | same |
+| 3 effects | optional effects at 50 % | same |
+| 4 lod | the props' level distances x 0.7 | the props' **and the villages'** level distances x 0.7 (the village's last level keeps its reach) |
+| 5 falls | waterfall particles at 50 % | same |
+| 6 shader | terrain and water detail x 0.7; the island's quality to 0.55 (the ground's fine detail and the grass end sooner) | same |
+| 7-9 resolution | 7: pixel-ratio cap 1.25; 8: 1.0 (the CSS size: 1.08 MP on the tablet). No rung 9 | 7, 8, 9: the full-quality buffer's sides x 0.85, 0.72, 0.6 (72 %, 52 %, 36 % of its pixels), never under 360 px on the short side |
+| last framerate | the paced rate one mode lower (balanced 40 -> 30) | same |
+
+### 4.2 The drawing buffer really changes
+
+At the tablet's screen (1316 x 823 CSS px, 1.75 device px to one), read back from the canvas in the built game:
+
+| | 0.31.0 | 0.31.1 |
+|---|---|---|
+| full quality | 1974 x 1234 (2.44 MP) | 1027 x 642 (0.66 MP) |
+| first resolution rung | 1645 x 1028 (1.69 MP) | 873 x 546 (0.48 MP, 72.3 %) |
+| second | 1316 x 823 (1.08 MP) | 739 x 462 (0.34 MP, 51.8 %) |
+| third | (none) | 616 x 385 (0.24 MP, 36.0 %) |
+| the canvas on the page, the HUD | 1316 x 823 CSS | 1316 x 823 CSS at every rung |
+
+On the S24 (780 x 360 CSS px, density 3) full quality stays 1170 x 540; its rungs are 994 x 459, 842 x 388 and 780 x 360
+(the floor), against 0.31.0's 975 x 450 and 780 x 360.
+
+### 4.3 Scales 1.0, 0.85, 0.75, 0.70 and 0.60 timed
+
+⟨P:scales-timed⟩
+
+### 4.4 HUD and map at native resolution
+
+The HUD, the menus and the world map are HTML over the canvas: they are drawn by the browser at the screen's own
+density whatever the canvas's buffer. The spec checks that the canvas's CSS size and the HUD's do not change at any rung.
+
+### 4.5 Hysteresis and how fast it settles
+
+- **As in 0.30.0** (`LADDER_DEFAULTS`):
+  - a rung down when more than 12 % of a 2 s window is late;
+  - a rung up only after 12 s with under 2 % late, and that hold doubles (to 120 s) each time a step up has to be
+    taken back within 10 s;
+  - 2 s of grace after a pause, a travel or a mode change.
+- **New: the ladder leaps.** In 0.31.0 the ladder stepped one rung a window. A device far too slow for full quality
+  took ten windows (21 s at the tablet's 140 ms frames) to reach its level, at every launch. Now a bad window steps
+  one rung more for each of 2 x and 3 x the paced interval that most of its frames lasted (`leap: [2, 3]`; the median,
+  so a few long hitches never leap).
+  - The tablet's 140 ms frames against 25 ms step 3, 3, 3 and 1 rungs: the last rung in four windows (8 s).
+  - Frames under twice the interval still step one rung a window.
+  - Tests: `tests/unit/perf/quality-ladder.test.mjs` (the leap; a hitchy window steps one) and
+    `perf-manager.test.mjs` (165 frames to the last rung before, at most 75 now), each watched failing first.
+
+### 4.6 "9/9 at 7 FPS"
+
+In 0.31.0 the last rung on the tablet still drew 1.08 MP, and the overlay's "@1.00" looked like a scale of 1. In
+0.31.1 the last rung draws 0.24 MP: 4.6 x fewer pixels than the screenshots' frame, and the overlay says so in pixels.
+If a frame is still late with every rung in force, the overlay shows "ladder 10/10" with the late share: it does not
+claim more than it does.
+
+---
+
+## 5. Ta-Koro's geometry (brief, section 4)
+
+### 5.1 What the village is
+
+| | Triangles | Draws |
+|---|---|---|
+| The owner's model (TA_KORO_COMPLETE.glb) | 163,011 | |
+| Level 0, within 60 m | 154,437 (262,742 vertices) | one a cell, 58 cells |
+| Level 1, to 180 m | 77,337 | a cell, or one for a 2 x 2 group of cells all at level 1 |
+| Level 2, to 500 m | 34,326 | the same |
+| Level 3, to 2,600 m | 18,526 | the same |
+| The six lava falls | 992 | one |
+| The 51 fires | 268 in view | one (instanced, additive) |
+| Collision (collision.bin, 4.9 MB of height grids) | none drawn | given once to the ground rules; never drawn |
+
+**It is not one mesh.** The import (`tools/villages/import.mjs`) cuts it into cells of 32 m on its own plan. A cell
+is one draw at the level its distance is worth, however many stones it holds: no stone is a draw of its own. All
+cells share one material and one shader program.
+
+### 5.2 Loaded, submitted, visible
+
+- **Loaded (resident).** Every level of every cell, and the merged groups, from the island's load: walking about uploads
+  nothing.
+  - Geometry, the cells' arrays: 9.7 MB, all four levels. The merged groups add copies of levels 1-3. In the game: ⟨P:village-geometry-MB⟩.
+  - Textures: 10.0 MB (section 8.1).
+- **Submitted.** The cells in the view, at their levels, after three.js's test of each cell's bounding sphere against
+  the view. This is what the overlay's "tris" and "calls" count.
+- **Visible.** What survives the depth test. The game does not count it.
+
+The village in the comparison scenes (0.31.1 and 0.31.0 draw the same geometry; 1316 x 823):
+
+| Scene | Cells at level 0 | Village triangles, all cells at their levels | Submitted (in view) | Village draws | Whole frame: triangles / draws |
+|---|---|---|---|---|---|
+| beach, facing the village (250 m off) | 0 | 41,501 | 41,501 | 19 | 368,185 / 177 |
+| approach | 9 | 77,244 | 77,177 | 23 | 377,490 / 164 |
+| bridge | 18 | 93,264 | 88,546 | 28 | 371,323 / 163 |
+| gate | 18 | 104,344 | 99,732 | 30 | 395,829 / 171 |
+| court | 22 | 122,044 | 81,553 | 21 | 360,112 / 160 |
+| lava falls | 20 | 112,522 | 53,395 | 16 | 349,507 / 132 |
+| Ga-Wahi, far off | 0 | 18,832 | 0 | 0 | 255,318 / 147 |
+
+At most 22 of the 58 cells are at level 0, even in the middle of the court. Nowhere is the whole village drawn at
+its finest level.
+
+### 5.3 Looking away, behind the ground, indoors
+
+- **Looking away.** Cells outside the view are not submitted. The cells are 32 m across, so the test is tight: at the
+  court, 122,044 triangles are at their levels and 81,553 are submitted. ⟨P:beach-away⟩
+- **Behind the ground.** There is no occlusion culling. A cell hidden behind the caldera's rim is submitted when it is
+  in the view; the depth test then rejects its pixels.
+  - Since 0.31.1 the village is drawn before the terrain. Where the village hides the ground, the ground's pixels are
+    rejected before its costly shader runs.
+  - Where the rim hides the village, the village's pixels are shaded first, then covered. Its material is far
+    cheaper per pixel than the ground's (section 8), so this order wastes the least either way.
+- **Indoors.** Nothing is drawn indoors because the model has no interiors. Its houses are single outer skins, and the
+  24 doorways are shut by timber leaves with nothing modelled behind them (TA_KORO_OVERHAUL.md). Under Onu-Koro's rock
+  the village is not drawn at all (`streaming.spec.cjs` checks this).
+
+### 5.4 Duplicates, hidden faces, over-detailed rock
+
+An exact audit of the drawn meshes at level 0 (every triangle's corners compared, in millimetres):
+
+| | Triangles | Share |
+|---|---|---|
+| Duplicates (the same three corners, the same winding) | 224 | 0.15 % |
+| Back to back (the same corners, the opposite winding) | 3,474 | 2.2 % (thin parts seen from both sides: banners, cloth, slabs) |
+| Degenerate (no area) | 79 | 0.05 % |
+
+None of these is worth an import change.
+
+Where the triangles are, by surface, at level 0:
+
+| Surface | Triangles | Share |
+|---|---|---|
+| trim (the architecture's edging and spikes) | 47,665 | 31 % |
+| blocks | 40,790 | 26 % |
+| cliff | 30,612 | 20 % |
+| rock | 10,000 | 6 % |
+| cloth | 6,912 | 4 % |
+| paving | 5,618 | 4 % |
+| iron | 4,590 | 3 % |
+| glowing (coals, windows) | 4,026 | 3 % |
+| timber | 2,383 | 2 % |
+| plain | 1,841 | 1 % |
+
+- **Rock.** Natural rock is 26 % of level 0. The 0.31.0 import refined the owner's flat rock facets into rounded,
+  weathered rock (edges split to 1-2 m). Most of it is the caldera's cliffs, seen from afar and large on the screen,
+  and the levels reduce it with the rest.
+- **The village is over its import budget.** Level 0 is 3.4 x the 45,000-triangle budget for an imported village
+  (TA_KORO_OVERHAUL.md section 3.4). It was not reduced in 0.31.1:
+  - on SwiftShader the village's own triangles are not where the frame's time goes (section 2.4);
+  - reducing level 0 changes the owner's model at arm's length;
+  - if the tablet's lab shows the village bound by vertex work (its `villagelod` view), the first cuts are the ladder's
+    `lod` rung (now applied to the village, section 6), then `lodScale`.
+
+### 5.5 The old Ta-Koro
+
+The old, rule-built village was removed from rendering and physics in 0.31.0, and that was checked again here. Its
+site is still listed in `island.json` (`structures.sites`), which keeps its name on the map. It has no pieces,
+obstacles, decks, lights or holes, so its group is empty. In every scene the lab measured it ("takoro-old") at 0
+triangles and 0 draws; the milliseconds it shows are noise.
+
+---
+
+## 6. Levels of detail (brief, section 5)
+
+- **Four levels**, made per cell by meshoptimizer. A cell's edges are kept at every level, so neighbouring cells at
+  different levels meet without gaps. Each level keeps the outline at its own distance, within the simplifier's error
+  bound.
+- **Distances.** Level 0 within 60 m, level 1 to 180 m, level 2 to 500 m, level 3 to 2,600 m. A cell's distance is
+  measured to the nearest point of its box.
+- **Hysteresis.** A cell keeps its level until it is 8 % past the boundary (`hysteresis: 0.08`), so it does not flicker
+  between levels at the boundary.
+- **Groups.** At levels 1-3, a 2 x 2 group of cells that are all at the same level is drawn as one merged mesh:
+  4 draws become 1.
+- **On the ladder (new in 0.31.1).** The `lod` rung brings levels 0-2's distances to 70 % (42, 126 and 350 m). The
+  village's reach, 2,600 m, is kept so it does not vanish from far off. In 0.31.0 the rung changed only the props'
+  distances. Test: `tests/unit/world/village.test.mjs`, watched failing first.
+- **Relief at a distance.** The same material at every level: its relief texture's mip levels flatten it with distance.
+  A distant level costs few pixels, so a cheaper far material would save little.
+- **Interiors.** None to remove (section 5.3).
+
+---
+
+## 7. Culling (brief, section 6)
+
+| Culling | Where | How much CPU |
+|---|---|---|
+| By the view | three.js's sphere test of every mesh: the village's cells and groups, the ground's tiles, the near props | one test a mesh a frame |
+| By chunk | the village's 32 m cells; the ground's quadtree tiles (32 x 32 cells each, 2 m near to 16 m far); the props' three rings | |
+| By the camera's facing | the instanced props and the ground cover are filled with what the camera faces, so they skip the sphere test | |
+| By distance | the village at 2,600 m; its fires within 300 m, smoke within 320 m; the props by ring; the grass and ferns by reach x the island's quality | the village's follow: ⟨P:updateMs⟩ ms a frame |
+| Underground | the surface villages are hidden in Onu-Koro's caves | |
+| Occlusion | none: the draw order lets the depth test reject what the village and lava hide before the ground is shaded (section 1.1) | |
+
+Not added: occlusion queries, and visibility precomputed per cell. No scene measured here shows hidden village cells
+costing more than the noise (the beach's whole village costs 62 ms of a 1,556 ms frame).
+
+---
+
+## 8. Materials and textures (brief, section 7)
+
+### 8.1 The village
+
+- **One lit material for every cell** (`village.js`): Lambert, one sun and the scene's fill light. No PBR, nothing
+  see-through, nothing double-sided, one shader program.
+- **At most three texture reads a pixel.** Its colour layer, the rock's broad variation (rock layers only) and its
+  relief layer.
+- **Textures: two arrays, colour and relief.** 8 layers each, 1024 x 1024, full mip chains.
+  - Where the GPU reads ASTC (the Mali-G68 does): ASTC 6 x 6, 5.0 MB each, 10.0 MB in all.
+  - Otherwise: WebP, decoded at load.
+  - One of each for every cell and level: no duplicates.
+- **Filtering.** Trilinear, anisotropic x4.
+
+### 8.2 The ground
+
+The terrain's shader is the costliest per pixel in the frame. For each pixel it blends up to three ground materials:
+- each with anti-tiling, sampled more than once;
+- relief, colour variation and the macro colour map;
+- the island's large shadows and the shadow map.
+
+On SwiftShader the terrain is most of the frame wherever it fills the view:
+- beach: 967 ms of 1,556;
+- Ga-Wahi: 640 of 955.
+
+Under the village it was most of the frame in 0.31.0 (bridge: 436 ms of 936). With the village drawn first it is 17
+ms of 540 (section 2.3).
+
+Its textures are anisotropic x8, x4 for the props and x2 for the cover.
+
+### 8.3 The "noisy, pixelated" terrain
+
+The screenshots were not attached, so this was not seen. What the code and the captures at the tablet's screen show:
+⟨P:noisy-terrain⟩
+
+### 8.4 Filtering and detail on the shader rung
+
+⟨P:aniso-views⟩
+
+### 8.5 What was not changed
+
+The village's textures, layers and material: its look is the owner's model. No global quality cut was made apart from
+the resolution budget (section 4), which applies only where a screen asks for more than 0.66 MP.
+
+---
+
+## 9. Lava, fire and particles (brief, section 8)
+
+Each was hidden alone and the frame timed again (0.31.1, 1316 x 823, median of 7 frames). The frames are 540-1,556 ms
+and the noise is about ±10 %.
+
+| | Draws | Triangles | What the frame lost without it (ms): beach, approach, bridge, gate, court, lava falls |
+|---|---|---|---|
+| The six lava falls | 1 | 992 | 29, -45, -17, -78, -11, -7 |
+| The 51 fires | 1 | 268 | -61, -59, -23, 85, -11, -38 |
+| The lava rivers and lake | 7-13 | 13,540-22,386 | 52, 13, 11, 60, -44, 30 |
+| The sun's shadow pass | its own pass | 27,291-89,500 (shadow triangles) | -123, -97, -51, -60, -19, -38 |
+
+- **No measurable cost on SwiftShader.** Every value is inside the noise, with both signs. Removing the shadow pass
+  never made the frame measurably faster.
+- **Not on the GPU.** Whether these cost more on a Mali GPU is measured on the tablet by the lab's `villagefx` view (the
+  falls, fires, embers and smoke hidden), `water` and `shadowpass`.
+- **Nothing was turned off.** Every animation runs as in 0.31.0. The `effects` rung halves only the optional parts
+  (embers, smoke puffs), as before. The fires are drawn within 300 m.
+
+---
+
+## 10. Streaming and memory (brief, section 9)
+
+### 10.1 Resident, visible, simulated
+
+| | Resident | Visible | Simulated |
+|---|---|---|---|
+| The island's heightfield and collision | always (the whole island: nothing to fall through) | n/a | n/a |
+| The ground's tiles | built near the viewer, 3 ms a frame at most; let go 3 s after they are no longer wanted | by the view | n/a |
+| Props | rings round the camera, rebuilt as it moves | by ring and facing | n/a |
+| Grass and ferns | patches built 1.2 ms a frame; let go at 1.3 x their reach | by reach and facing | wind in the shader |
+| Ta-Koro | every level, from load (geometry ⟨P:village-geometry-MB⟩, textures 10.0 MB) | by cell and level | its fires and smoke within reach; its follow ⟨P:updateMs⟩ ms a frame |
+| Shaders | every program compiled behind the loading screen | | |
+
+### 10.2 Memory
+
+⟨P:memory⟩
+
+The drawing buffer, colour and depth at 4 bytes each:
+- 0.31.0 at full quality: 2.44 MP, 19.5 MB.
+- 0.31.1 at full quality: 0.66 MP, 5.3 MB.
+
+The 4 x multisampled copy is four times that where the driver keeps it in memory. Mali GPUs can resolve it in tile
+memory instead; whether this WebView does is not known here.
+
+### 10.3 Stalls: compiles, uploads, garbage collection
+
+⟨P:streaming-results⟩
+
+- **Longer loading.** The brief allows longer loading screens. Nothing more was moved behind them: 0.31.0 already
+  builds the destination and compiles every program behind the black.
+- **Not the whole island at full detail.** Only Ta-Koro's levels are all resident; the ground, props and cover stream.
+
+---
+
+## 11. Fast travel (brief, section 10)
+
+Kept as in 0.31.0 (`design/mata-nui/FAST_TRAVEL.md`). Behind the black, `map.prepare` builds everything round the
+arrival at once:
+- the ground's tiles;
+- the props and their colliders;
+- the grass and ferns;
+- the villages' levels for the new place.
+
+Then every program is compiled, one frame is stepped and one is drawn, and only then does the black clear.
+
+What `streaming.spec.cjs` checked on the 0.31.1 build (two rounds of seven fast travels, Ta-Koro three times a round):
+
+⟨P:fasttravel-results⟩
+
+- **No preload of every village.** Ta-Koro is the island's one imported village and is resident by design. The other
+  villages are the island's own structures, loaded with it. Nothing is loaded for a destination before the player
+  chooses it.
+- **Departure.** The place left lets go of its ground tiles 3 s after it is no longer wanted. Its props and cover go
+  as their rings move.
+- **Arrival.** The ground and collision are ready before the black clears. The player stands on the ground at the
+  destination with nothing queued.
+- `tests/integration/world/fast-travel.spec.cjs` (0.31.0's check of the travel itself) was run on the final build:
+  ⟨P:fasttravel-spec⟩.
+
+---
+
+## 12. Budgets and rules for future content (brief, section 11)
+
+`MATA_NUI_VILLAGE_NPC_BUDGET.md` section 4 and `AGENTS.md` carry these as rules. Each number comes from a measurement,
+named in the right-hand column.
+
+Two kinds of number:
+- **Measured on a device.** The S24 held 50-60 FPS on 0.26.4 (the owner's report), and that build's heaviest frame,
+  measured here, was 1.05M triangles and 304 draws.
+- **Ta-Koro's measured worst cases.** A new village may not exceed them until the tablet's lab says what it can
+  afford.
+
+The tablet's own triangle and draw limits are open: the lab's `villagelod` and `village` views measure them.
+
+| Budget | Value | Where it comes from | Status |
+|---|---|---|---|
+| The drawing buffer at full quality | 0.66 MP (`CONFIG.perf.resolution.budget`) | the S24's own full-quality buffer (1170 x 540); the tablet drew 1.08-2.44 MP | S24: measured (owner). Tablet: open |
+| Resolution rungs | sides x0.85, x0.72, x0.6; never under 360 px on the short side | pixels are most of the frame (section 2.5) | measured here |
+| Main pass, any frame | design target 300,000 triangles and 200 draws (`MATA_NUI_VILLAGE_NPC_BUDGET.md`); ceiling 1.05M and 304 | the target is the existing budget; the ceiling is what the S24 held at 50-60 FPS | Ta-Koro's frames: 349k-396k and 132-177, over the target, under the ceiling |
+| An imported village in view | at most 100,000 triangles and 30 draws at full quality | Ta-Koro's worst (gate: 99,732 and 30) | a ceiling, not an affordability figure |
+| A level-0 cell | at most 10,000 triangles | Ta-Koro's fullest cell, 9,379 | the same |
+| Materials | one lit material and program per imported village, plus one per effect | Ta-Koro | measured here |
+| Village textures | 2 arrays of 8 layers at 1024, ASTC, 10 MB | Ta-Koro (the import budget's 6 MB is exceeded, section 5.4) | the same |
+| Draw order | every imported village's opaque meshes before the terrain (`CONFIG.matanui.drawOrder`); each nested `THREE.Group` given its parent's order | sections 1.1 and 2.3 | measured here |
+| Lights | the sun and the fill; no light per fire | Ta-Koro | the same |
+| Particles | one instanced draw per effect, within its own reach (300-320 m) | Ta-Koro's fires and smoke | within noise (section 9) |
+| Shadow casters | level 0 only (`shadowLevel: 0`) | the shadow pass within noise everywhere measured | measured here |
+| LOD | four levels: 60, 180, 500 m and far; 8 % hysteresis; on the ladder's `lod` rung | section 6 | the same |
+| Collision | height grids, never drawn, built by the import | Ta-Koro | the same |
+| NPCs and encounters | `MATA_NUI_VILLAGE_NPC_BUDGET.md` section 4.4 stands (none on the island yet) | | not measured |
+
+**Rules for the next village (for Codex too):**
+1. Import it with `tools/villages/import.mjs` into 32 m cells; never one mesh; never a draw per stone.
+2. Check it with `node tools/matanui/villagecheck.mjs`. Over a budget is allowed only with the reason written down and
+   the owner's agreement.
+3. Give its opaque meshes the village draw order, and check it with `tests/integration/world/ta-koro-perf.spec.cjs`'s
+   order checks (copy them for the new village).
+4. Time it with `tools/matanui/perflab.cjs --ratio=1` at the tablet's screen against the build before it. Ship it only
+   when it is within noise of that build, or the cost is written down.
+5. Add its stops to the TA-KORO LAB (`CONFIG.perf.bench.lab`) so the owner can measure it on the device.
+6. Never raise `CONFIG.perf.resolution.budget` without a measurement on the slowest target device.
+
+---
+
+## 13. Targets and scenarios (brief, section 12)
+
+**Targets.** At least 30 FPS sustained on the Tab S9 FE and the S24, 60 where possible. Neither is verified, because
+there is no device here. What is known:
+- **Raw GPU power.** On 3DMark Steel Nomad Light, the Tab S9 FE scores 295 and the S24 1,500-1,800 (UL's published
+  results: [Tab S9 FE](https://benchmarks.ul.com/hardware/tablet/Samsung+Galaxy+Tab+S9+FE+review),
+  [S24 (Snapdragon)](https://benchmarks.ul.com/hardware/phone/Samsung+Galaxy+S24+(SDM8Gen3)+review),
+  [S24 (Exynos)](https://benchmarks.ul.com/hardware/phone/Samsung+Galaxy+S24+(Exynos+2400)+review)). The tablet's GPU
+  is about a fifth of the S24's.
+- **Pixels.** In 0.31.0 the tablet drew 1.7 x (at ladder 9/9) to 3.9 x (at full quality) the S24's pixels.
+- **An estimate, not a measurement.** A fifth of the GPU and 1.7 x the pixels is about a ninth of the S24's frame
+  rate. If the S24 drew a scene at 60-90 FPS, a GPU-bound tablet would draw it at 7-10, the screenshots' figure. The
+  S24's frame rate near the new Ta-Koro was never reported, so this only shows the numbers are consistent.
+- **In 0.31.1.** Both now draw at most 0.66 MP at full quality, and the tablet's last rung draws 0.24 MP. ⟨P:tablet-estimate-short⟩
+
+The brief's scenarios, and what measured each (perflab scene, or the lab's stop on the device):
+
+| Scenario | Here (SwiftShader) | On the tablet (the lab) |
+|---|---|---|
+| beach, facing the village | beach-to-takoro | stop 4 |
+| beach, facing away | beach-away | (the lab's arrival stop turned away: not a stop of its own) |
+| approach | approach | |
+| entering, the gate | gate, bridge | stop 1 (the fast-travel arrival, on the bridge's deck facing the gate) |
+| the courtyard | court | stop 2 |
+| the walls | walls | |
+| the lava falls | lavafalls | stop 3 |
+| the fires | fires | |
+| leaving | leaving | |
+| fast travel there and back | streaming.spec.cjs, fast-travel.spec.cjs | the arrival's own frames, kept apart |
+| distant regions | ga-wahi-far | |
+| 20-30 minutes of play (heat) | not possible | the overlay's heat and headroom; the lab repeated |
+
+---
+
+## 14. Not verified, and how to measure it on the tablet
+
+### 14.1 Not verified
+
+1. Every frame rate, frame time, GPU time and temperature on the Tab S9 FE and the S24.
+2. What a Mali GPU gains from the draw order. Forward Pixel Kill already hides part of the overdraw that SwiftShader
+   pays for in full.
+3. Anisotropic filtering, MSAA, the shadow pass, the lava, fires and water on a Mali GPU.
+4. Whether the WebView's hardware layer (`MainActivity`) costs a full-screen copy each frame.
+5. Whether the late frames come in a cycle (27 % on time, the rest about 180 ms: vsync, the compositor, or the GPU's
+   clock), and what else the tablet's frame waits on.
+6. The noisy, pixelated terrain, which could not be seen without the screenshots.
+7. Heat over 20-30 minutes.
+
+### 14.2 The diagnostic build (0.31.1)
+
+The APK is built debuggable, so the tools below can attach to it. A store build must drop
+`android:debuggable="true"` from `android/AndroidManifest.xml`.
+
+1. **The TA-KORO LAB.** Pause, then TA-KORO LAB. It plays four stops and measures each with things switched off one
+   at a time:
+   - the village, its effects, its levels;
+   - the terrain, its detail, anisotropic filtering;
+   - the draw order: the village's alone (`villageorder`, as 0.31.0 drew it), and all of it (`order`: the grass and
+     props after the terrain too);
+   - the water, props, grass and ferns, the shadow pass;
+   - the resolution at 85, 72 and 60 %; the island's quality;
+   - the WebView's hardware layer (`hwlayer`).
+
+   Each view is timed against the full scene drawn just before it, so drift and heat are measured too.
+   - **Results:** COPY or SHARE.
+   - **Read it:** the views that gain the most milliseconds are the tablet's bottlenecks.
+2. **The overlay.** PERF in the pause menu. It shows:
+   - the drawing buffer in pixels and MP, and the scale;
+   - the ladder's rung, the late share, the off-thread time;
+   - the heat.
+3. **A Perfetto trace.** No computer needed:
+   1. Settings → Developer options → System Tracing, with the Graphics, View System, WebView, CPU Scheduling and CPU
+      Frequency categories.
+   2. Record 10 s at the court.
+   3. Open the trace at ui.perfetto.dev.
+
+   It shows whether the wait is the GPU (the GPU's busy time and clock), the WebView's compositor, or vsync.
+4. **Chrome DevTools.** `chrome://inspect` on a computer with the tablet on USB: the Performance panel, with frames,
+   GPU tasks and garbage collection.
+5. **Android GPU Inspector and Arm Performance Studio (Streamline).** Where they support the device, they read the
+   Mali counters: fragment and vertex cycles, texture unit load, external bandwidth. These say whether a frame is bound
+   by fragments, vertices or bandwidth.
+
+### 14.3 What to send back
+
+- The lab's COPY text from the court, after 5 minutes of play.
+- The overlay's numbers at the screenshots' spots.
+- A Perfetto trace, if possible.
+
+The lab's text says which of the remaining options to take: the `shader` rung's filtering and detail, the budget, the
+village's levels, or the hardware layer.
+
+---
+
+## 15. Files, tests and evidence
+
+| What | Where |
+|---|---|
+| Resolution budget and rungs | `src/js/perf/resolution.js`, `CONFIG.perf.resolution`, `CONFIG.perf.levels.scale`; `tests/unit/perf/resolution.test.mjs` |
+| The ladder (leap, levels; benchmark at full quality in any mode) | `src/js/perf/qualityLadder.js`, `src/js/perf/perfManager.js`; `tests/unit/perf/quality-ladder.test.mjs`, `perf-manager.test.mjs` |
+| The overlay | `src/js/perfOverlay.js`, `src/js/main.js` |
+| Draw order | `src/js/world/matanui.js` setDrawOrder, `src/js/world/props.js`, `CONFIG.matanui.drawOrder` |
+| Village LOD on the ladder | `src/js/world/village.js` setPerf; `tests/unit/world/village.test.mjs` |
+| The TA-KORO LAB | `src/js/perf/benchmark.js`, `src/js/main.js`, `CONFIG.perf.bench.lab`; `tests/unit/perf/benchmark.test.mjs` |
+| Diagnostic build | `android/AndroidManifest.xml` (debuggable), `MainActivity.java` (WebView debugging when debuggable) |
+| In the built game | `tests/integration/world/ta-koro-perf.spec.cjs` (buffer, rungs, HUD, overlay, draw order, lab), `streaming.spec.cjs` |
+| The A/B tool | `tools/matanui/perflab.cjs` |
+| The log | `production/perf-regression/CHECKPOINT.md` |
+| Evidence | `production/qa/evidence/perf-regression/` ⟨P:evidence-list⟩ |

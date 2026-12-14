@@ -1,0 +1,134 @@
+# Ta-Koro performance regression: checkpoint and log
+
+Brief: the owner's "CRITICAL PERFORMANCE REGRESSION - TA-KORO INTEGRATION" (7-10 FPS near Ta-Koro on a Galaxy Tab S9 FE,
+Mali-G68, 1316 x 823 drawn, ladder 9/9, Q 55 %, GPU timer unavailable, CPU 12-13 ms a frame against 98-140 ms frames).
+
+- Start: 0.31.0 (versionCode 41), commit 0077c88. Local tag `checkpoint/pre-perf-regression-0.31.0` (never pushed).
+- Last build before the new Ta-Koro: 0.30.0 (commit 2541464); its APK's web files are unpacked in the scratchpad for A/B.
+- No Android device is attached to this environment: every timing here is headless Chromium on SwiftShader (a CPU
+  rasteriser). It ranks costs; it is not a Mali-G68's frame time.
+
+## Plan (tasks PR 0-6)
+
+| Step | What | State |
+|---|---|---|
+| PR 0 | Checkpoint; audit the overlay, the ladder, the renderer; A/B harness at 1316 x 823 | done |
+| PR 1 | Measure each subsystem; confirm root causes | in progress (0.30.0 vs 0.31.0 A/B running) |
+| PR 2 | Resolution scaling and the quality ladder | done in source; checked in the built game |
+| PR 3 | Targeted rendering fixes | draw order done; more pending the measurements |
+| PR 4 | Overlay fixes; diagnostic build (on-device A/B lab, results shared from the device) | lab done; checked in the built game |
+| PR 5 | Streaming, memory, fast travel | |
+| PR 6 | Budgets, report, docs, APK, commits, push | |
+
+## Log
+
+- PR 0. Audit so far:
+  - Resolution: the ladder's two resolution rungs only lower a cap on devicePixelRatio (1.5 -> 1.25 -> 1.0;
+    `CONFIG.perf.levels.pixelRatio`, main.js applyPixelRatio). The floor is 1.0, the CSS size: on the tablet that is
+    1316 x 823 = 1.08 MP, the overlay's figure at 9/9. On the S24 (CSS 780 x 360) the same floor is 0.28 MP. The
+    tablet draws 3.9 x the S24's pixels at every rung and cannot go lower.
+  - Ladder rungs: `lod` scales only the props' distances; the new village's levels ignore every rung but `effects`.
+    The island's quality (Q 55 %) only shortens the ground texture's detail fade and the grass's reach.
+  - Overlay: "bound gpu" is boundBy()'s inference (late frames while the main thread's time is under 75 % of the
+    interval), not a measurement; the GPU timer (EXT_disjoint_timer_query_webgl2) is absent in the tablet's WebView.
+    CPU = the whole JS frame (input, update, render calls); WebGL calls queue, so 13 ms CPU against 98-140 ms frames
+    puts the wait after the main thread: the GPU, the WebView's GPU thread or the compositor.
+
+- PR 2. Resolution (src/js/perf/resolution.js, tests/unit/perf/resolution.test.mjs): the full-quality buffer is the
+  smallest of the screen's device pixels, 1.5 px a CSS px, and a budget of 0.66 MP (the S24's 1170 x 540); the
+  ladder's three resolution rungs scale both sides by 0.85, 0.72, 0.6 (72 %, 52 %, 36 % of the pixels), floor
+  360 px tall. Tablet: 1974 x 1234 (2.44 MP) -> 1027 x 642 (0.66 MP) at full quality, 616 x 385 at the top rung.
+  S24 unchanged (1170 x 540). The rung test was watched failing on the old rule before it passed.
+- PR 2/4. Overlay: a `res` line (scale, full-quality buffer, screen, dpr); the buffer line gives MP; without a GPU
+  timer it says "GPU timer n/a, off-thread <frame - CPU> ms" and marks `bound` as a guess.
+- PR 3. Village LOD on the ladder's lod rung (village.js setPerf: levels' distances x lod; the last level's reach
+  kept). Test watched failing first.
+- PR 3. Draw order (matanui.js setDrawOrder; CONFIG.matanui.drawOrder.villages = -1): three sorts opaque meshes by
+  material before distance; the terrain's material is created first (matanui.js line 93 against the village's at
+  112), so in 0.31.0 the terrain under Ta-Koro's paving, walls and cliffs was shaded and then covered. The village's
+  opaque meshes now carry renderOrder -1 (their group stays 0, so the flames keep their place among see-through
+  things). In the built game at the fast-travel arrival: village items 31, all before the first of 41 terrain items;
+  with the order off the terrain starts at item 12 and the village ends at 84. Its cost on a Mali GPU is not
+  measured here: the lab's 'order' switch measures it on the device.
+- PR 4. The Ta-Koro lab (pause menu, TA-KORO LAB; CONFIG.perf.bench.lab; perf/benchmark.js multi-stop A/B): four
+  stops (fast-travel arrival, court, lava falls, beach facing the village), the arrival's frames kept apart, 16
+  views each (village, villagefx, villagelod, terrain, terraindetail, aniso, order, water, props, cover, shadowpass,
+  res85/72/60, lowq), the base view again at each stop's end (drift reported, deltas taken against the base drawn
+  straight between the two). Report: COPY / SHARE, kept in storage. Unit tests: 15 in benchmark.test.mjs.
+- PR 1. Draw order measured (perflab `--ratio=1`: every build on the same 1316 x 823 pixels, 7 frames, median; fix
+  build, `drawOrderOff` = ALL of the order off, three's own: the grass's and props' order too, which 0.31.0 already
+  had - so not exactly 0.31.0's frame; corrected below): bridge 540 ms against 929 (-42 %), gate 753 against
+  1,322 (-43 %), court 659 against 967 (-32 %), approach 799 against 1,004 (-20 %); the beach (Ta-Koro 250 m off) no
+  gain within the +-10 % noise. In the fix the terrain's own cost at the gate, court and bridge is within noise: the
+  village's paving, walls and cliffs now hide it before it is shaded. 0.30.0 had the same fault with the old village
+  (structures are not in `drawOrder`), and the lava was already ordered before the ground in 0.30.0 (`LV.order`).
+- PR 1. Ta-Koro's own material is light: at most three texture reads a pixel (colour, the rock layers' broad
+  variation, relief) and one light. The six lava falls are one opaque mesh (992 triangles); the 51 fires one
+  additive instanced draw (268 triangles in view), no lights.
+- Re-run: `node tools/matanui/perflab.cjs --dist=<build> --ratio=1 --frames=7 --scales=1,0.5 --only=<scenes>
+  --kinds=<kinds> --json=<out>`; the three builds were dist/ (0.31.0), the fix build, and 0.30.0's APK unpacked.
+- Check: tests/integration/world/ta-koro-perf.spec.cjs at the tablet's screen (1316 x 823 @1.75). Fix build: 12/12
+  PASS (buffer 1027 x 642; rungs 873 x 546, 739 x 462, 616 x 385 = 72.3 %, 51.8 %, 36.0 %; canvas and HUD stay
+  1316 x 823 CSS; the overlay reports each buffer; village before terrain). On 0.31.0 (dist/): FAIL buffer
+  (1974 x 1234), FAIL rungs (cannot step), FAIL order (terrain from item 39, village to 111) - the checks see the faults.
+
+- Review (an independent agent read the lab and fix; every finding checked in the code, all fixed):
+  1. The lab measured before its own levels were applied (the island's quality drifted 0.55 -> 1 over the first
+     views): startBench now applies them and snaps the quality first. `benchShown` reset per run.
+  2. The lab's 'aniso' missed the textures only a compiled shader holds (props' rock, bark, leaves; the cover's
+     atlas) and could restore a value three never applied: it now takes what three set at upload
+     (`__currentAnisotropy`) and the props' and cover's uniforms.
+  3. The lab's 'order' turned the grass's and props' order off too: now the villages' alone (as 0.31.0 drew);
+     matanui.js setDrawOrder(on, which).
+  4. A props block of plain and leaves is a THREE.Group of its own, and three draws a Group's children by that
+     Group's renderOrder (0), not its parent's: those trees were drawn after the terrain in 0.30.0, 0.31.0 and the
+     first fix. props.js gives each block the props' order; setDrawOrder sets nested Groups. Spec checks added.
+  5. The resolution floor was minHeight / cssH (a portrait window went to 162 px wide): now the short side. Test
+     watched failing first (327 x 726 at x0.6).
+  6. Older: a thermal cap change was not applied until the ladder moved (main.js now applies levels when
+     pollThermal says the cap changed); the benchmark in battery saver still had battery's floor rungs and 0.85
+     scale (levels() ignores the mode while benchmarking; test watched failing first).
+- Builds: $SP/distfix (first fix), $SP/distfix2 (with the review's fixes). run3 = the three-build comparison at
+  1316 x 823 (fix, 0.31.0, 0.30.0); run4 = specs (order spec on distfix first: should fail its props checks), then
+  perflab on distfix2: views (aniso1, groundaniso2, detail30, nodetail), the scale curve, the villages' order alone,
+  the ladder's top against 0.31.0's 9/9, 0.31.0 at full quality (1974 x 1234).
+- PR 2. The ladder leaps (qualityLadder.js `leap: [2, 3]`, perfManager passes the paced interval): a bad window steps one
+  rung, plus one for each multiple of the interval that most of its frames lasted (their median). The tablet's 140 ms
+  frames against 25 ms: 3 + 3 + 3 + 1 rungs in four windows (8 s) instead of ten (21 s); 0.31.0's ladder took 165
+  frames (23 s) in the new perf-manager test, watched failing first; the ladder tests 9-10 watched failing first; a few
+  long hitches still step one rung (test 11). The older rung test now feeds 30 ms frames (under twice a 60 FPS
+  interval: one rung a window, every rung seen). Unit suite 1172/1172. distfix2 predates it: no queued measurement
+  depends on the ladder's descent (the lab sets its rung).
+- Geometry audit of village.glb (exact; $SP/perfreg/geo/audit.mjs): level 0 154,437 triangles, 262,742 vertices;
+  224 duplicate triangles (0.15 %), 3,474 back-to-back pairs (2.2 %: thin parts with both faces seen), 79 degenerate.
+  By surface at level 0: trim 47,665, blocks 40,790, cliff 30,612, rock 10,000, cloth 6,912, paving 5,618, iron 4,590,
+  glowing 4,026, timber 2,383, plain 1,841. Cells' arrays, all levels: 9.7 MB (the merged groups add copies of levels 1-3).
+- Queue: run3 (comparison) -> run4 (specs, lab views T1-T4) -> run5 (evidence) -> run6 (memsplit: GPU texture and
+  buffer memory, fix and 0.31.0) -> run7 (the court again for fix and 0.31.0: the unit suite ran beside run3's 0.31.0
+  court at 15:28-15:30).
+- Bug of this work, found and fixed: the review's fix 3 narrowed the shared A/B switch 'order' to the villages, so the
+  main BENCHMARK's 'order' at the Naho meadow (no village there) would have measured nothing. Now 'order' = all of
+  the order off (three's own, as in 0.31.0) and 'villageorder' = the villages' alone; the lab draws both
+  (CONFIG.perf.bench.lab.ab). main.js exposes benchHost on window.__game.perfManager for the check.
+  ta-koro-perf.spec.cjs gains three checks (the two switches, and both put the order back): on a build of the source
+  before the fix ($SP/distpre) the two switch checks FAIL (15/17); on the fixed build ($SP/distorder) 17/17 PASS.
+  Both runs at nice 19 at 15:41:19-15:41:58, beside run3's 0.30.0 start (its first scene, the beach; load average 1.3
+  on 4 cores): that scene's 0.30.0 time may be perturbed.
+- Observation to follow (T1): at the beach facing the village, the frame with ALL of the order off was faster in
+  both builds (fix 1,245 against 1,556 / 1,503; 0.31.0 1,259 against 1,459 / 1,439): beyond the +-5 % that 'whole'
+  and 'scale 1' (the same frame twice) agree within. T1 separates the villages' order from the rest at the beach.
+- PR 5. Shader compiles on the way into Ta-Koro ($SP/perfreg/progwalk.cjs and progprobe.cjs on $SP/distorder, nice 19,
+  15:45-15:47): entered at the Ta-Wahi beach the game's own way (renderer.compile + warmShadowPass behind the loading
+  screen): 83 programs. Then 30 hops of 10 m (putOnIsland, 2 frames each) over the approach, the bridge, the gate,
+  the court and the lava falls' terrace. 8 programs appear once, early (before the walk's first frame in one probe,
+  during the second stop's travel in the other): 7 ShaderMaterials and a SpriteMaterial = the space scene's
+  (src/js/ultimate/planetScene.js: sky, stars, planet, jet, debris, ring, shell, and the glow sprite), which
+  main.js planetScene() preloads when Toaku enters and compiles in the background (compileAsync) once its JPEG has
+  decoded. As old as 0.21.0; not Ta-Koro's. After them no frame of the walk compiled a program (91 at the end):
+  the village's levels, fires, smoke and falls, and their shadow variants, are compiled behind the loading screen.
+  perflab's "programs" (83 at its first scene, 91 after) is the same 8.
+- PR 6. Version 0.31.1 / versionCode 42 (package.json, package-lock.json root x2, AndroidManifest.xml) goes in the
+  release commit with the APK (the checkpoint commit keeps 0.31.0). The final build is made from this source after run4's T1 (no source change is planned from it: the order and filtering
+  questions it answers are left to the on-device lab, whose A/B list has `villageorder`, `order` and `aniso`).
+  run8 ($SP/perfreg/run8.sh): the final build against 0.31.0, paired A B B A, five Ta-Koro scenes + the beach + the
+  Ga-Wahi control, 1316 x 823, ratio 1, 7 frames; waits for run7 and the go file.

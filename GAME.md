@@ -117,6 +117,33 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: TA-KORO'S PERFORMANCE REGRESSION (0.31.1):** the owner's brief after 0.31.0: on their Galaxy Tab S9 FE
+  (Mali-G68), 0.31.0 ran at 7-10 FPS near the new Ta-Koro, with the quality ladder at its last rung (9/9) and the
+  overlay still showing 1316 x 823 at scale 1.00 (`design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md`; the working
+  record `production/perf-regression/CHECKPOINT.md`). No device was measured here: every new number is a count, a
+  picture, or a relative SwiftShader timing at the tablet's screen size. The village, its look, its lava and fire,
+  fast travel and every gameplay feature are kept.
+  - **Pixels**: the drawing buffer is budgeted, not the pixel ratio. At full quality it holds at most 0.66 MP on any
+    screen, the S24's own 1170 x 540 (`src/js/perf/resolution.js`, `CONFIG.perf.resolution`). The tablet drew
+    1974 x 1234 (2.44 MP) at full quality and could go no lower than 1316 x 823 (1.08 MP). It now draws 1027 x 642, and
+    the three resolution rungs take it to 873 x 546, 739 x 462 and 616 x 385 (0.24 MP). The HUD and the map stay at the
+    screen's resolution. The S24 draws what it drew before.
+  - **Draw order**: the village's opaque meshes are drawn before the terrain, so the ground under its paving, walls
+    and cliffs is no longer shaded and then covered (`CONFIG.matanui.drawOrder`). The trees' leaf blocks, nested
+    groups that three.js drew by their own order since 0.30.0, take the props' order too. ⟨G:order-gain⟩
+  - **The ladder**: a window of frames far over the paced interval steps down more than one rung (two at 2 x, three at
+    3 x), so a device far too slow for full quality settles in seconds. The `lod` rung now also brings the village's
+    levels nearer.
+  - **The overlay** prints the drawing buffer in pixels and megapixels and its scale of the full-quality buffer; "bound"
+    is marked as a guess when the GPU timer is missing.
+  - **The TA-KORO LAB** (pause menu, on the island): four stops (the fast-travel arrival, the court, the lava falls,
+    the beach facing the village), each timed with one thing switched off at a time, against the full scene drawn just
+    before it. COPY or SHARE the result.
+  - **A diagnostic build**: the APK is debuggable, so Chrome DevTools, Perfetto, Android GPU Inspector and Arm
+    Streamline can attach (report, section 14). A store release must drop `android:debuggable`.
+  - **Costs** (SwiftShader at 1316 x 823, 0.31.0 -> 0.31.1): ⟨G:costs⟩
+  - **Not verified**: every frame rate on the tablet and the S24; the "noisy, pixelated" terrain (the screenshots
+    were not attached); heat over 20-30 minutes (report, section 14).
 - **MATA NUI: THE NEW TA-KORO, AND FAST TRAVEL (0.31.0):** the owner's Ta-Koro brief after 0.30.0. Their
   `TA_KORO_COMPLETE.glb` replaces the rule-built Ta-Koro as a village to walk through, with the ground fitted to it,
   weathered basalt for its rock, moving lava falls and fire, and fast travel from the map

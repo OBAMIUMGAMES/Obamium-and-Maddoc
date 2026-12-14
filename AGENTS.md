@@ -109,7 +109,13 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
 0.27.0 at 60 FPS (their screenshots' overlay), and 0.29.1 at 60 FPS at four places and 34 FPS (29.4 ms, worst
 100 ms) in Naho Falls' meadow (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, section 1). Builds 0.30.0 and
-0.31.0 have not been measured on a phone: the pause menu's BENCHMARK and the PERF overlay are how to measure them.
+0.31.0 have not been measured on the S24.
+
+The second target is the owner's **Galaxy Tab S9 FE** (Mali-G68, about a fifth of the S24's GPU; CSS 1316 x 823 at
+1.75). The owner measured 0.31.0 at **7-10 FPS** near Ta-Koro, ladder 9/9, still drawing 1316 x 823
+(`design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md`). 0.31.1 has not been measured on either device. To measure
+it, use the pause menu's BENCHMARK, TA-KORO LAB and PERF overlay.
+
 Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
@@ -133,8 +139,35 @@ Rules:
   shows the quality (`Q 100%`).
 - **Desktop numbers are not phone numbers.** Times measured in headless desktop Chromium (SwiftShader) only compare
   two builds on the same frames. Never claim a phone frame rate that was not measured on a phone.
+- **Measure at the tablet's screen too.** `node tools/matanui/perflab.cjs --ratio=1 --size=1316x823` times any build
+  on the same pixels, and the whole frame with one thing changed at a time: each kind of object hidden, the shadow pass
+  skipped, the draw order off, other views. Compare a change against the build before it, scene by scene, as
+  `design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md` does. Check the built game with
+  `node tests/integration/world/ta-koro-perf.spec.cjs` (buffer, rungs, HUD, overlay, draw order, lab) and
+  `streaming.spec.cjs` (fast travel: arrival, stalls, memory).
+- **Pixels are most of the frame.** The drawing buffer is budgeted, not the pixel ratio (`src/js/perf/resolution.js`,
+  `CONFIG.perf.resolution`):
+  - at most 0.66 MP at full quality on any screen (the S24's own 1170 x 540);
+  - the ladder's three resolution rungs scale its sides by 0.85, 0.72 and 0.6 (`CONFIG.perf.levels.scale`), never
+    under 360 px on the short side;
+  - the HUD and the map are HTML and stay at the screen's own resolution.
+
+  Never raise the budget without measuring on the slowest target, the tablet.
+- **The draw order is a performance setting.** three.js sorts opaque meshes by material before distance, so a costly
+  surface made early, such as the terrain, is shaded and then covered by whatever stands on it.
+  `CONFIG.matanui.drawOrder` draws the grass and ferns, the props and every imported village's opaque meshes before
+  the terrain (`matanui.js` setDrawOrder). three.js draws a nested `THREE.Group`'s children by that group's own
+  `renderOrder`, so every nested group must be given its parent's order (`props.js`). `ta-koro-perf.spec.cjs` checks
+  both. A new village or prop kind must be added there.
+- **The ladder steps down fast and up slowly** (`src/js/perf/qualityLadder.js`):
+  - one rung a bad window, one more for each of 2 x and 3 x the paced interval that most of its frames lasted;
+  - one rung back up after 12 s of good windows;
+  - every rung changes real settings, including the village's levels (`lod`).
+- **The diagnostic build.** The APK is built `android:debuggable="true"`, so the owner can attach Chrome DevTools,
+  Perfetto, Android GPU Inspector and Arm Streamline (`MainActivity` enables WebView debugging only when debuggable).
+  Remove it from `android/AndroidManifest.xml` for a store release.
 - **Keep the existing budget mechanisms:**
-  - the pixel ratio capped at 1.5;
+  - the drawing buffer's pixel budget and resolution rungs (above);
   - the island's sun shadow map of 1024 px covering 30 m on each side;
   - props instanced, in distance rings, with levels of detail and impostors; villages drawn whole at 220, 560 and
     2,500 m; an imported village (Ta-Koro) in 32 m cells with four levels each (to 60, 180, 500 and 2,600 m), a
@@ -163,3 +196,5 @@ Rules:
   a box. The village is over its import budget in triangles (154,437 at level 0 against 45,000) and texture memory
   (10.0 MB against 6 MB); the cuts to make first are listed (`design/mata-nui/TA_KORO_OVERHAUL.md`, sections 3.4
   and 5).
+- The Tab S9 FE (0.31.1): no frame rate has been measured on it. The report's section 14 lists what is unverified
+  and how to measure it with the TA-KORO LAB (`design/mata-nui/TA_KORO_PERFORMANCE_REGRESSION.md`).
