@@ -85,3 +85,19 @@ def to_grid(x, z):
 def canvas_rows(v):
     """Map v -> row of the map canvas arrays (which start at MAP_V0)."""
     return np.asarray(v) - MAP_V0
+
+
+# --- imported villages (tools/villages) ---------------------------------------------------------
+VILLAGES = os.path.join(ASSETS, 'villages')
+
+
+def village_footprints():
+    """
+    The imported villages' footprints (tools/villages/import.mjs writes assets/world/villages/<id>/footprint.json):
+    what each needs of the island's ground. A village whose `site` is one of layout.SITES replaces what the island
+    built there (the Lake of Fire's old rock for Ta-Koro in 01_terrain, its paving in 02_surface, its pieces in
+    09_structures; 03_export puts the site's landmark on the village's own ground, at its `stand`).
+    """
+    import glob
+    import json
+    return [json.load(open(p)) for p in sorted(glob.glob(os.path.join(VILLAGES, '*', 'footprint.json')))]

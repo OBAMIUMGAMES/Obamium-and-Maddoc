@@ -18,21 +18,33 @@ const path = require('path');
 // and the villager-sized robot beside him; `far`: metres to which the haze is pushed back for the picture.
 const SITES = {
   ta_koro: {
+    // the new Ta-Koro, imported from its own model (tools/villages/ta_koro.json; its own pictures: tools/villages/shots.cjs).
+    // The site's frame is the model's turned: [out, side] = [z, -x] of the model's (x, z); its bridge runs at side -22.
+    // The pictures with an `eye` keep the old village's cameras, for the before/after pairs (the before pictures:
+    // production/qa/evidence/ta-koro-overhaul/before/); the fighter now stands on the new bridge and in the new court.
+    // (The old village's 'a-dwelling-in-the-wall' and 'huts' were taken in front of its kit's pieces, which are gone.)
     shots: [
-      { name: 'approach-from-the-shore', player: [172, 0], look: [80, 0], eye: [190, -9, 8], target: [70, 2, 10] },
-      { name: 'on-the-bridge', player: [128, 0], look: [70, 0] },
-      { name: 'at-the-gate', player: [86, 0], look: [60, 0], eye: [101, 6.5, 4.2], target: [72, -1, 9.5], figures: true },
-      { name: 'in-the-gateway', player: [74, 0], look: [40, 0] },
-      { name: 'the-court', player: [6, 2], look: [40, 14], eye: [30, 10, 6.5], target: [-26, -8, 4], figures: true },
-      { name: 'a-dwelling-in-the-wall', piece: 'koro_ta/wall_b', eye: [0, -17, 4.2], target: [0, 0, 4.5], figures: true },
-      { name: 'huts', piece: 'koro_ta/hut_b', eye: [9, -15, 3.6], target: [0, 0, 2.6], figures: true },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [185, -150, 150], target: [20, 0, 0], far: 20000 },
-      { name: 'from-the-lake-rim', player: [150, 0], look: [80, 0], eye: [150, 150, 26], target: [10, 0, 6], far: 20000 },
-      { name: 'from-600-m', player: [150, 0], look: [80, 0], eyeAway: 600, up: 60, far: 30000 },
-      { name: 'from-1600-m', player: [150, 0], look: [80, 0], eyeAway: 1600, up: 160, far: 60000, lens: 28 },
+      { name: 'approach-from-the-shore', player: [165, -21], look: [80, -22], eye: [190, -9, 8], target: [70, 2, 10] },
+      { name: 'on-the-bridge', player: [105, -22], look: [60, -22] },
+      { name: 'at-the-gate', player: [84, -22], look: [60, -22], eye: [101, 6.5, 4.2], target: [72, -1, 9.5], figures: true },
+      { name: 'at-the-new-gate', player: [80, -22], look: [60, -22], eye: [96, -15, -2], target: [66, -22, 4], figures: true },
+      { name: 'in-the-gateway', player: [72, -22], look: [40, -22] },
+      { name: 'the-court', player: [20, -5], look: [-30, 0], eye: [30, 10, 6.5], target: [-26, -8, 4], figures: true },
+      { name: 'from-above', player: [20, -5], look: [-30, 0], eye: [185, -150, 150], target: [20, 0, 0], far: 20000 },
+      { name: 'from-the-lake-rim', player: [150, -21], look: [80, -22], eye: [150, 150, 26], target: [10, 0, 6], far: 20000 },
+      { name: 'from-600-m', player: [150, -21], look: [80, -22], eyeAway: 600, up: 60, far: 30000 },
+      { name: 'from-1600-m', player: [150, -21], look: [80, -22], eyeAway: 1600, up: 160, far: 60000, lens: 28 },
     ],
-    // the walk: from outside the bridge head, straight in until the court; then into the wall; then off the bridge's side
-    walk: { from: [182, 0], until: 12, wall: [0, 1], bridge: [112, 0] },
+    // the walk: from the headland over the bridge through the gate into the lower district; on the bridge straight at
+    // its west railing; from the fire plaza up the monument stair onto the sanctum's podium (tools/villages/walk.mjs
+    // walks every place of the village by the ground rules alone)
+    walk: {
+      legs: [
+        { label: 'from the headland over the bridge through the gate into the lower district', from: [160, -21], look: [40, -22], seconds: 40, until: 42, shot: 'walk-through-the-gate' },
+        { label: 'on the bridge, straight at its west railing', from: [105, -22], look: [105, 400], seconds: 8, shot: 'walk-bridge-side' },
+        { label: 'from the fire plaza up the monument stair onto the sanctum podium', from: [-8, 0], look: [-60, 0], seconds: 20, until: -40, shot: 'walk-up-the-monument-stair' },
+      ],
+    },
   },
   ga_koro: {
     shots: [

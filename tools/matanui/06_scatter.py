@@ -402,6 +402,15 @@ def hash01(seed, idx, salt):
     return (v >> np.uint64(11)).astype(np.float64) / float(1 << 53)
 
 
+def turn_jitter(seed, key):
+    """A cliff's or shore shelf's turn off straight down its slope (256ths of a turn, -7 .. 7), one per candidate,
+    drawn for its own place on its layer's grid (`key`), as everything else about a candidate is. Drawn by its rank
+    among the candidates the dice kept, it moved with every candidate kept or dropped before it on the island: an
+    imported village's change to the land there turned 480 rocks of the whole island, 409 of them more than 600 m
+    from the village (scatter_test.py; production/ta-koro-overhaul/TAKORO-CHECKPOINT.md, TK 6)."""
+    return (hash01(seed, np.asarray(key).astype(np.uint64), 9) - 0.5) * 14
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     S = np.load(f'{W.OUT}/surface.npz')
@@ -419,9 +428,9 @@ def main():
     off_route = lambda m: F.smoothstep(m * 0.6, m * 1.4, route_d)
     dry = land & ~T['water_mask'] & ~T['lava_mask'] & (d_lava > 5)
     # the grounds things are kept off: the villages' own (they are built in a later step), the Quarry's yard,
-    # Ta-Koro's rock and the lake's rim
+    # Ta-Koro's rock and the lake's rim (`rim`, below)
     Q = L.QUARRY
-    clear = (pad < 0.3) & (F.dist_point(*Q['at']) > W.mu(Q['r_mu']) * 1.35) & (T['lake_d'] > 30)
+    clear = (pad < 0.3) & (F.dist_point(*Q['at']) > W.mu(Q['r_mu']) * 1.35)
     for S_ in L.SITES.values():
         clear &= F.dist_point(*S_['at']) > S_.get('clear', max(S_['size']) * 0.56)      # (`clear`: a village in the trees lets the forest come up to its decks)
     # ... and whatever is built, where step 9 has laid it out: nothing grows in a gateway or on a walkway's end
@@ -445,7 +454,16 @@ def main():
                     continue                                          # (nor does a tunnel)
                 for q in d.get('points', []):
                     clear &= np.hypot(gxw - q['x'], gzw - q['z']) > d['width'] / 2 + 9.0
-    free = dry & clear
+    rim = T['lake_d'] <= 30
+    free = dry & clear & ~rim
+    # the Lake of Fire's wall: its faces are rock, as every steep face of the island is (the cliffs, below), and nothing
+    # else stands on the rim; but not where an imported village's lava falls strike the lake (a footprint's `pools`):
+    # bare, the wall read from Ta-Koro's walls as a smooth bowl of clay (production/ta-koro-overhaul, TK 3)
+    gxw_, gzw_ = W.grid_xz()
+    falls_ = np.zeros(F.SHAPE, bool)
+    for q in (q for fp in W.village_footprints() for q in fp.get('pools', [])):
+        falls_ |= np.hypot(gxw_ - q['at'][0], gzw_ - q['at'][1]) < q['r'] + 12.0
+    wall_free = dry & clear & rim & (T['lake_d'] > -12) & ~falls_
 
     dens = {}
     # ---- rocks: each region's own stone, thick under the faces they fell from, thin on open ground ----
@@ -475,7 +493,14 @@ def main():
     #  triangles at the Ta-Wahi ground camera: design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Performance")
     steep = slope > 0.75
     faces_near = (F.blur(steep.astype(float), 4) > 0.12) & (slope < 0.9)
-    dens['cliff'] = (8.0, faces_near * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.30 * off_route(12.0) * free * (sd > 4) * (w['le'] < 0.6))
+    dens['cliff'] = (8.0, faces_near * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.30 * off_route(12.0) * (sd > 4) * (w['le'] < 0.6)
+                     * np.where(wall_free, 2.0, free))     # (the lake's wall twice as thick with them: it is all face)
+    # ... and the wall's own face, a layer of its own: `faces_near` takes no slope over 0.9, and the wall is all such a
+    # face, so the island's cliffs found it only at its crest, where most fail the rise behind them (4 formations on
+    # the whole wall: production/ta-koro-overhaul, TK 3). Drawn after them from its own seed, it moves none of theirs
+    # (a cliff's turn is drawn by its place in its layer's list: one more candidate anywhere shifts every later one)
+    dens['cliff_wall'] = (8.0, (F.blur(steep.astype(float), 4) > 0.12) * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.60
+                          * off_route(12.0) * (sd > 4) * wall_free)
     # shore shelves: broad flat rock on the beaches, turned to the water
     shore = on('shore_rocks', 'sand_beach', 'sand_wet') * F.smoothstep(34, 6, sd) * (sd > 2)
     dens['shelf'] = (24.0, shore * clump(608, 120, 0.4, 0.65) * 0.45 * (slope < 0.3) * off_route(14.0) * free)
@@ -577,8 +602,9 @@ def main():
 
     gz_, gx_ = np.gradient(F.blur(h, 2), W.CELL)
     freef = free.astype(np.float32)
+    freef_cliff = (free | wall_free).astype(np.float32)
 
-    def set_into_hill(name, models, dc, x, z, model, size, yaw_any, shade, hue, keep_r):
+    def set_into_hill(name, models, dc, x, z, key, model, size, yaw_any, shade, hue, keep_r):
         """The cliffs' and shore shelves' placing, in place of keep_ground: each candidate (in its order) turned to face
         down its slope - its back into the face - and, a cliff, only where the face really rises behind it (not on a
         rim, where it would hang over the drop); on free ground clear of the routes under its whole foot; and, a cliff,
@@ -592,11 +618,12 @@ def main():
         claiming its ground before the next candidate does. -> the kept (x, z, model, size, yaw, shade, hue) and
         each one's formation (the index of its first)."""
         n0 = len(x)
+        cliff = name in ('cliff', 'cliff_wall')
         dx, dz = -F.sample(gx_, x, z), -F.sample(gz_, x, z)
         ln = np.maximum(np.hypot(dx, dz), 1e-6)
         dx, dz = dx / ln, dz / ln
         rise = F.sample(h, x - dx * 9, z - dz * 9) - F.sample(h, x, z)
-        jit = (hash01(SEED + seed_of(name), np.arange(n0).astype(np.uint64), 9) - 0.5) * 14
+        jit = turn_jitter(SEED + seed_of(name), key)
         yaw = (np.round(np.arctan2(dx, dz) / (2 * np.pi) * 256 + jit) % 256).astype(int)
         size = np.round(size * 255) / 255                                   # (as props.bin keeps it: a formation's sizes agree)
         sib = {mn: [o for o in models if o != mn and mn in ROCKS and o in ROCKS and ROCKS[o]['source'] == ROCKS[mn]['source']] for mn in models}
@@ -615,7 +642,7 @@ def main():
             sw, c, sn = turned(mi, sf, yb)
             hull = np.array(HULLS.get(mn, [[0.0, 0.0]]))
             hx, hz = px + (hull[:, 0] * c + hull[:, 1] * sn) * sw, pz + (-hull[:, 0] * sn + hull[:, 1] * c) * sw
-            if F.sample(freef, hx, hz).min() < 0.5 or F.sample(route_d, hx, hz).min() < 3.0:
+            if F.sample(freef_cliff if cliff else freef, hx, hz).min() < 0.5 or F.sample(route_d, hx, hz).min() < 3.0:
                 return None
             if mn not in BACKS:
                 return 0.0
@@ -650,7 +677,7 @@ def main():
 
         out, firsts, joined, turned_ = [], 0, 0, 0
         for j in range(n0):
-            if name == 'cliff' and rise[j] <= 4.0:
+            if cliff and rise[j] <= 4.0:
                 continue
             best = None
             for t in (TURN if MODELS[model[j]][1] in BACKS else (0,)):
@@ -677,7 +704,7 @@ def main():
                 px, pz = x[j] + (ddx * c + ddz * sn) * sw, z[j] + (-ddx * sn + ddz * c) * sw
                 if not (W.X0 < px < W.X1 and W.Z0 < pz < W.Z1) or at1(dc, px, pz) <= 0:
                     continue
-                if name == 'cliff' and at1(h, px - sn * 9, pz - c * 9) - at1(h, px, pz) <= 2.0:
+                if cliff and at1(h, px - sn * 9, pz - c * 9) - at1(h, px, pz) <= 2.0:
                     continue
                 if not fits(mi, px, pz, sf, yaw[j]) or not len(keep_ground([px], [pz], [MODELS[mi][4] * sw])):
                     continue
@@ -699,6 +726,8 @@ def main():
     LAYERS = [('giant', ['giant_a', 'giant_b', 'giant_c', 'giant_d', 'giant_e', 'giant_f'], (0, 1, 1.5), None, False),
               ('cliff', ['cliff_namaqua_a', 'cliff_namaqua_b', 'cliff_coast_a', 'cliff_coast_b', 'cliff_coast_c', 'cliff_coast_d', 'cliff_coast_e',
                          'cliff_coast_f', 'cliff_coast_g', 'cliff_coast_h', 'cliff_mount_a'], (0, 1, 1.3), None, False),
+              ('cliff_wall', ['cliff_namaqua_a', 'cliff_namaqua_b', 'cliff_coast_a', 'cliff_coast_b', 'cliff_coast_c', 'cliff_coast_d',
+                              'cliff_coast_e', 'cliff_coast_f', 'cliff_coast_g', 'cliff_coast_h', 'cliff_mount_a'], (0, 1, 1.3), None, False),
               ('shelf', ['shelf_coast_a', 'shelf_coast_b', 'shelf_coast_c'], (0, 1, 1.2), None, False),
               ('spire', ['spire_a', 'spire_b'], (0, 1, 1.5), None, False), ('columns', ['columns_a'], (0, 1, 1.5), None, False),
               ('rain', ['rain_a', 'rain_b', 'rain_c'], (0, 1, 1.0), None, False),
@@ -755,20 +784,22 @@ def main():
             stand = u(3) < np.minimum(1.0, pk * 1.6)                                  # (a clump thins out with its ground)
             mod = np.repeat(pick[ok], members) if one_model else (u(4) * len(models)).astype(int).clip(0, len(models) - 1)
             x, z, sz_, yw, sh, hu, md = cx[stand], cz[stand], (u(5) ** skew)[stand], (u(6) * 256).astype(int)[stand], (u(7) * 16).astype(int)[stand], np.repeat(hue_all[ok], members)[stand], mod[stand]
+            key = idx[stand]
         else:
             x, z, sz_, yw, sh, hu, md = x[ok], z[ok], size_all[ok], yaw_all[ok], shade_all[ok], hue_all[ok], pick[ok]
+            key = ok                                                                     # (each one's place on the layer's grid)
         if name in ONLY_ON:
             # (a density is read between its samples: at a border a candidate is kept from the cold side's share and
             #  stands on the warm side's ground - 2 of 210 crystals on grass and moss, once the rocks about them moved)
             here = np.isin(mat, [ID[n] for n in ONLY_ON[name]])[np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1), np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1)]
-            x, z, sz_, yw, sh, hu, md = x[here], z[here], sz_[here], yw[here], sh[here], hu[here], md[here]
+            x, z, sz_, yw, sh, hu, md, key = x[here], z[here], sz_[here], yw[here], sh[here], hu[here], md[here], key[here]
         model = np.array([MODEL[m] for m in models])[md]
         size = s_from + (s_to - s_from) * sz_
         lo_hi = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)
         keep_r = np.array([MODELS[m][4] for m in model]) * (lo_hi[:, 0] + (lo_hi[:, 1] - lo_hi[:, 0]) * size)
         fid = None
-        if name in ('cliff', 'shelf'):
-            x, z, model, size, yaw, shade, hue, fid = set_into_hill(name, models, dc, x, z, model, size, yw, sh, hu, keep_r)
+        if name in ('cliff', 'cliff_wall', 'shelf'):
+            x, z, model, size, yaw, shade, hue, fid = set_into_hill(name, models, dc, x, z, key, model, size, yw, sh, hu, keep_r)
             n = len(x)
         else:
             kept = keep_ground(x, z, keep_r)

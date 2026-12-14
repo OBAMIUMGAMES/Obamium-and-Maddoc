@@ -11,7 +11,11 @@ it reaches. A landmark counts as reached when ground a body can stand on within 
 The rules here are stricter than the game's in one way: a step counts only if it can be walked both ways, so
 "reached" means "and you can come back".
 
-It prints observations; `--strict` makes it exit 1 when a landmark that should be reachable is not.
+It also reports where each imported village's lava falls strike (a footprint's `pools`): in the lava, or on ground;
+and how many of the island's cliff rocks stand on the Lake of Fire's wall (step 6, `cliff_wall`).
+
+It prints observations; `--strict` makes it exit 1 when a landmark that should be reachable is not, a fall
+strikes the ground, or the Lake of Fire's wall carries fewer than WALL_ROCKS cliff pieces.
 """
 import json
 import sys
@@ -29,6 +33,10 @@ STAND_SLOPE = 0.7    # ground gentler than this is somewhere to stand (CONFIG.ma
 REACH = 100.0        # a landmark is reached if standable, reached ground lies this close to it (m)
 REACH_WATER = 260.0  # the same for the name of a bay or a lake (its anchor is out on the water)
 START = 'ta_beach'
+# cliff pieces (step 6's scanned `cliff_*` rocks) the Lake of Fire's wall carries at the least: with its faces drawn
+# by their own layer it has 32, with only the crest drawn it had 5 and read as a smooth bowl (production/ta-koro-overhaul,
+# TAKORO-CHECKPOINT.md, TK 3)
+WALL_ROCKS = 20
 # landmarks no body is meant to walk to on the bare terrain, and why
 EXEMPT = {
     'ta_koro': 'on its rock in the Lake of Fire: reached by the bridge (a structure, not terrain)',
@@ -40,6 +48,22 @@ EXEMPT = {
     'gali_landing': "an islet in Naho Bay's mouth",
     'onu_kini': 'underground',
 }
+
+
+def wall_rocks(T, props_bin=None, props_json=None):
+    """How many of step 6's cliff pieces stand on the Lake of Fire's wall: within 30 m outside its shore and not 12 m
+    inside it (step 1's `lake_d`; step 6's `wall_free` band). Reads props.bin (its format: 06_scatter.py, PROPS)."""
+    b = open(props_bin or f'{W.ASSETS}/matanui/props.bin', 'rb').read()
+    meta = json.load(open(props_json or f'{W.OUT}/props.json'))
+    cols, rws = (int(v) for v in np.frombuffer(b[8:12], '<u2'))
+    n = int(np.frombuffer(b[12:16], '<u4')[0])
+    rec = np.frombuffer(b, dtype=[('x', '<u2'), ('z', '<u2'), ('model', 'u1'), ('scale', 'u1'), ('yaw', 'u1'),
+                                  ('look', 'u1')], count=n, offset=16 + cols * rws * 2)
+    cliff = np.array([m['kit'] == 'scan_rocks' and m['name'].startswith('cliff_') for m in meta['models']])
+    i = np.clip(np.round(rec['x'] * meta['step'] / W.CELL).astype(int), 0, W.NX - 1)
+    k = np.clip(np.round(rec['z'] * meta['step'] / W.CELL).astype(int), 0, W.NZ - 1)
+    d = T['lake_d'][k, i]
+    return int((cliff[rec['model']] & (d > -12) & (d <= 30)).sum())
 
 
 def walkable(T):
@@ -136,6 +160,26 @@ def main():
         print(f'{key:<12}{s[-1]:6.0f}{hh.min():7.1f}{hh.max():6.1f}{steep:12.2f}{wet:16d}{hot:9d}{lost:10d}'
               + (f'   steepest at {t[at]:.0f} m ({xs[at]:.0f}, {zs[at]:.0f}): {hh[at]:.1f} -> {hh[at + 5]:.1f}' if steep > 0.7 else ''))
 
+    # the imported villages' lava falls (tools/villages: a footprint's `pools`): each strikes the lava, not the ground
+    feet = [(fp['site'], q) for fp in W.village_footprints() for q in fp.get('pools', [])]
+    if feet:
+        print(f'\n{"lava fall":<44}{"world x, z":>18}{"ground":>8}{"lava":>7}')
+    for site, q in feet:
+        x, z = q['at']
+        i, k = int(round((x - W.X0) / W.CELL)), int(round((z - W.Z0) / W.CELL))
+        g, hot, top = float(h[k, i]), bool(T['lava_mask'][k, i]), float(T['lava'][k, i])
+        note = '' if hot and g < top else '   STRIKES THE GROUND  <--'
+        if note:
+            bad.append(f'{site}: {q["name"]}')
+        print(f'{q["name"][:43]:<44}{f"({x:7.1f},{z:8.1f})":>18}{g:8.1f}{top if hot else "-":>7}{note}')
+
+    # the Lake of Fire's wall: the island's cliff rock stands on its faces, as on every steep face of the island
+    rocks = wall_rocks(T)
+    print(f"\nthe Lake of Fire's wall: {rocks} cliff pieces on its faces (at least {WALL_ROCKS})"
+          + ('' if rocks >= WALL_ROCKS else '   TOO BARE  <--'))
+    if rocks < WALL_ROCKS:
+        bad.append(f"the Lake of Fire's wall ({rocks} cliff pieces)")
+
     json.dump({'start': START, 'landmarks': out}, open(f'{W.OUT}/check.json', 'w'), indent=1)
 
     # the picture: reached ground green, unreached land red, too steep dark, the routes and the landmarks over it
@@ -160,7 +204,7 @@ def main():
         dr.ellipse([x - 3, z - 3, x + 3, z + 3], outline=c, width=2)
     im.save(f'{W.OUT}/check-walk.png')
     if bad:
-        print('\nnot reached on foot:', ', '.join(bad))
+        print('\nnot reached on foot, a lava fall that strikes the ground, or a bare wall:', ', '.join(bad))
         if '--strict' in sys.argv:
             sys.exit(1)
 

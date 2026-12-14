@@ -32,6 +32,7 @@ import fields as F
 import solids
 
 SEED = 2001
+REPLACED = {fp['site'] for fp in W.village_footprints()}      # sites an imported village stands on (tools/villages)
 
 
 class Site:
@@ -128,9 +129,13 @@ def ta_koro(h, placed):
     e1 = np.array(S['axis'], float); e1 /= np.linalg.norm(e1)
     e2 = np.array([-e1[1], e1[0]])
     g = np.array(LF['bridge'], float); g /= np.linalg.norm(g)        # toward the bridge
-    level = float(F.sample(h, np.array([cx]), np.array([cz]))[0])
     site = Site('ta_koro', (cx, cz), 220)
     site.way_out = (g[0], g[1])
+    if 'ta_koro' in REPLACED:
+        # the village imported from its model (tools/villages/ta_koro.json) stands here: nothing of the kit's is laid
+        # out, and its ground, its collision and its lights are the village's own (assets/world/villages/ta_koro)
+        return site, {'replaced_by': 'assets/world/villages/ta_koro (tools/villages/ta_koro.json)'}
+    level = float(F.sample(h, np.array([cx]), np.array([cz]))[0])
     at = lambda a, b: (cx + e1[0] * a + e2[0] * b, cz + e1[1] * a + e2[1] * b)        # metres along / across the rock
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
 
@@ -1504,6 +1509,9 @@ def main():
             print(f"{s['id']}: under the ground ({s['cave']}): {len(s['pieces'])} pieces, {len(s.get('lights', []))} lamps")
             continue
         off = [p['y'] - float(F.sample(h, np.array([p['x']]), np.array([p['z']]))[0]) for p in s['pieces'] if '/bridge' not in p['m'] and '/ramp' not in p['m']]
+        if not off:
+            print(f"{s['id']}: no pieces ({notes[s['id']]})")
+            continue
         print(f"{s['id']}: pieces stand {min(off):+.2f} .. {max(off):+.2f} m off the ground under their middles" + (' (some stand on its decks: a village on the water, a terrace)' if max(off) > 2 else ''))
         for d in s['decks']:
             if d['shape'] != 'path' or not ('bridge' in d['id'] or 'shore' in d['id']):

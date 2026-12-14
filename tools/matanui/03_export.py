@@ -226,6 +226,7 @@ def main():
     ground = lambda x, z: round(float(F.sample(h, x, z)[0]), 2)
     stand = F.standable(h, T['land'], T['water_mask'], T['lava_mask'], T['sd'])
     deep = (~T['land']) & (h <= -3.0)
+    village_stand = {fp['site']: fp['stand'] for fp in W.village_footprints() if fp.get('stand')}
 
     def landmark(m):
         """A gazetteer entry: `at` is where the name belongs, `stand` the nearest ground a body can stand on."""
@@ -235,7 +236,9 @@ def main():
         o = {'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
              'layer': m.get('layer', 'surface'), 'at': [r1(x), r1(z)], 'y': ground(x, z)}
         near = F.nearest_true(stand, float(x), float(z), STAND_REACH)
-        if near:
+        if m['id'] in village_stand:                      # an imported village's own ground (its footprint's `stand`)
+            o['y'], o['stand'] = village_stand[m['id']][2], village_stand[m['id']]
+        elif near:
             o['stand'] = [r1(near[0]), r1(near[1]), ground(near[0], near[1])]
         if m.get('under_water'):
             o['underWater'] = True

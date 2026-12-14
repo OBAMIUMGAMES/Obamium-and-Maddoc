@@ -77,8 +77,15 @@ LAKES = {
 # `size`: the lake, shore to shore, with the rock in it (owner's target: 320 x 280 m); `rock`: the rock itself;
 # `usable`: the level ground on it for building (owner's target: 180 x 150 m). `level`: the lava's surface;
 # `rock_h`: the rock's top; `rim_h`: how high the basin's rim stands over the lava. All metres.
+# `gullies`: the basin's wall is cut by spurs and gullies (metres between them, metres in and out) - one smooth sweep
+# round the lake, 40-55 m high on its north and east, read as a clay bowl from Ta-Koro's walls (at 4 m in and out the
+# spurs did not show from there); `bare`: within this many metres of the shore its faces are bare basalt down to the
+# lava, no crust and none of the lava's scorched red (fading out over the next 20 m) - the crust drawn up the face
+# ended in steps of the ground's grid, a zig-zag across the caldera, and the scorch made the wall brown (02_surface.py
+# lava_crust_share, scorch_share; production/ta-koro-overhaul/TAKORO-CHECKPOINT.md, TK 3). The wall's faces carry
+# the island's cliffs (06_scatter.py `wall_free`), nothing else stands on the rim.
 LAKE_OF_FIRE = {'at': (790, 535), 'size': (320.0, 280.0), 'rock': (198.0, 168.0), 'usable': (180.0, 150.0), 'level': 5.0, 'rock_h': 14.0,
-                'rim_h': 9.0, 'bridge': (0.25, -0.97), 'ev': 'text'}
+                'rim_h': 9.0, 'bridge': (0.25, -0.97), 'gullies': (24.0, 7.0), 'bare': 40.0, 'ev': 'text'}
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
     'hura_mafa': {'name': 'HURA-MAFA RIVER', 'pts': [(604, 446), (610, 420), (612, 388), (606, 352), (602, 324), (600, 306), (600, 300)],

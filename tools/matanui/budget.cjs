@@ -28,7 +28,7 @@ const SCENES = [
   { name: 'po-koro-middle', site: 'po_koro', player: [4, 3], look: [-40, 0] },
   { name: 'ga-koro-great-pad', site: 'ga_koro', player: [5, -3], look: [44, 0] },
   { name: 'kini-nui-platform', site: 'kini_nui', player: [3, 2], look: [-30, 0] },
-  { name: 'ta-koro-yard', site: 'ta_koro', player: [4, 3], look: [-40, 0] },
+  { name: 'ta-koro-yard', site: 'ta_koro', player: [20, -5], look: [-30, 0] },   // (the new Ta-Koro's lower court, toward the sanctum)
 ];
 // the kinds a frame is split into (each a way to find its objects under the island's group)
 const KINDS = ['terrain', 'props near', 'props far', 'cover', 'villages', 'water', 'sky'];

@@ -41,9 +41,9 @@ export const TRAVERSAL_ROUTES = {
   spots: {
     ga_pad: { x: 421.8, z: -648.7, facing: -80 * deg, note: 'Ga-Koro: a lily pad 9 m from its rim over deep water (dive, swim, climb back)' },
     ga_swim: { x: 409.0, z: -652.0, facing: -100 * deg, note: 'Ga-Koro: in the deep water between two pads' },
-    ta_bridge: { x: 885.5, z: -1.4, facing: 165 * deg, y: 14, note: 'Ta-Koro: the bridge over the lava moat' },
+    ta_bridge: { x: 863.3, z: -3.6, facing: -14.4 * deg, y: 26, note: 'Ta-Koro: the middle of the bridge over the Lake of Fire (deck at 24 m), facing the gate' },
     ta_lava: { x: 716, z: 233.5, facing: -90 * deg, note: 'Ta-Wahi: the bank of a lava river, a clear line in (walk in: burns, slows, never traps)' },
-    ta_moat: { x: 944, z: 160, facing: 0, y: 12, air: true, note: 'Ta-Koro: over its lava moat, 2.5 m deep (falls in: deep lava, put back on safe ground)' },
+    ta_moat: { x: 893.7, z: -25.7, facing: 0, y: 12, air: true, note: 'Ta-Koro: over the Lake of Fire beside the bridgehead, 2.5 m deep, its headland 4 m off (falls in: deep lava, put back on safe ground)' },
     ko_slope: { x: -722, z: 88, facing: -15 * deg, note: 'Ko-Wahi: the top of a slope too steep to stand on (slide)' },
     le_vines: { ladder: 'le_vines', back: 1.6, note: 'Le-Wahi: the vine ladder up to a Le-Koro platform' },
     onu_ladder: { ladder: 'onu_koro:ladder0', back: 1.4, note: 'Onu-Koro: a ladder of the mine' },

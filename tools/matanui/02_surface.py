@@ -92,6 +92,29 @@ SUN_AZIMUTH, SUN_ELEVATION = 245.0, 42.0
 MOUNT, MOUNT_FACE, MOUNT_SCREE, ALPINE = (10.0, 40.0), (38.0, 50.0), (27.0, 38.0), (95.0, 175.0)
 
 
+def lava_crust_share(d_lava, r_m, face, lake_d):
+    """
+    How much of Ta-Wahi's ground is lava crust, 0..1, per sample: within 5-14 m of lava, and over the Mangai's upper
+    flanks - but not on the faces of the Lake of Fire's basin (layout.LAKE_OF_FIRE `bare`), which are bare basalt
+    down to the lava. `d_lava` m to the nearest lava, `r_m` m from the Mangai's crater, `face` 0 on the flat .. 1 on a
+    face, `lake_d` m outside the Lake of Fire's shore (step 1). Pure.
+    """
+    crust = np.maximum(F.smoothstep(14, 5, d_lava), F.smoothstep(120 * K, 40 * K, r_m) * 0.8)
+    bare = L.LAKE_OF_FIRE['bare']
+    return crust * (1 - face * F.smoothstep(bare + 20.0, bare, lake_d))
+
+
+def scorch_share(d_lava, face, lake_d):
+    """
+    How far the ground's colour is drawn toward the lava's scorched red at `d_lava` m from it: the ground baked by
+    its heat - but not the faces of the Lake of Fire's basin (`face` 0 on the flat .. 1 on a face, `lake_d` as for
+    lava_crust_share), which are bare basalt and keep its charcoal: scorched, the caldera read from Ta-Koro's walls as
+    a bowl of brown clay (production/ta-koro-overhaul/TAKORO-CHECKPOINT.md, TK 3). Pure.
+    """
+    bare = L.LAKE_OF_FIRE['bare']
+    return F.smoothstep(34, 5, d_lava) * (1 - face * F.smoothstep(bare + 20.0, bare, lake_d))
+
+
 def sun_vector():
     """Unit vector toward the sun, world frame (x east, y up, z south)."""
     az, el = np.radians(SUN_AZIMUTH), np.radians(SUN_ELEVATION)
@@ -232,7 +255,7 @@ def main():
     # its scree under them; red cinders on the Mangai's flanks
     c = steep(26, 38)
     sheet = F.smoothstep(0.48, 0.66, patch(204, 80))
-    crust = np.maximum(F.smoothstep(14, 5, d_lava), F.smoothstep(120 * K, 40 * K, r_m) * 0.8)
+    crust = lava_crust_share(d_lava, r_m, c, T['lake_d'].astype(np.float64))
     baked = F.smoothstep(34, 12, d_lava) * (1 - crust)
     cinder = F.smoothstep(380 * K, 170 * K, r_m) * F.smoothstep(0.4, 0.62, patch(213, 90)) * (1 - crust)
     rock = np.maximum(c, sheet * 0.85)
@@ -350,7 +373,10 @@ def main():
     # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
     placed = json.load(open(f'{W.OUT}/placed.json'))
     paved, paved_tone = np.zeros(h.shape), np.ones(h.shape + (3,))
+    replaced = {fp['site'] for fp in W.village_footprints()}
     for key, P in L.PAVED.items():
+        if key in replaced:
+            continue                                          # (an imported village brings its own ground: tools/villages)
         site = L.SITES[key]
         size = L.LAKE_OF_FIRE['usable'] if key == 'ta_koro' else site['size']       # (Ta-Koro's ground is the rock's level oval)
         cx, cz = placed['sites'][key]
@@ -369,7 +395,7 @@ def main():
     tone *= 1 - 0.16 * np.clip(hollow, 0, 1) + 0.07 * np.clip(-hollow, 0, 1)
     damp = F.smoothstep(20, 3, d_water) * (1 - cold)
     tone *= 1 - 0.22 * damp
-    scorch = F.smoothstep(34, 5, d_lava)
+    scorch = scorch_share(d_lava, steep(26, 38), T['lake_d'].astype(np.float64))
     tint = np.stack([tone * (1 + 0.20 * scorch), tone * (1 - 0.06 * scorch - 0.02 * damp), tone * (1 - 0.14 * scorch + 0.03 * damp)], -1)
     # warm / cool drift by region: bleached warm crests in the desert, blue hollows in the snow, deep green in the jungle
     warm = F.fbm(403, 130, 2)

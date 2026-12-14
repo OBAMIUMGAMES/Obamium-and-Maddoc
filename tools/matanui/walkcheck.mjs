@@ -1,7 +1,7 @@
 // MATA NUI - can bodies walk what was built? The game's own ground rules (src/js/world/ground.js) on the island as
 // exported (assets/world/matanui), without a browser: seconds, where a walk in the running game takes minutes.
 //
-//   node tools/matanui/walkcheck.mjs [--site=id] [--strict] [--dir=path]
+//   node tools/matanui/walkcheck.mjs [--site=id] [--strict] [--dir=path] [--villages=path]
 //
 // For every site of island.json `structures`, with its solid things and its decks handed to the ground rules as
 // the game hands them (src/js/world/structuresData.js), and for each kind of body (the fighters, a villager, a
@@ -21,12 +21,13 @@
 //         down (a railed deck lets nobody step off; walking down a stair is no fall)
 // Observations, one line per site and body. With --strict it exits 1 if a body got out where no way out is, or
 // did not get in.
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWorld, FLUID } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
+import { villageCollision } from '../../src/js/world/village.js';
 import { CONFIG } from '../../src/js/config.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,20 @@ const ground = new Ground(world, cfg);
 for (const s of meta.structures.sites) {
   for (const o of s.obstacles || []) ground.addObstacle(groundObstacle(o, ground.terrain(o.x, o.z)));
   for (const d of s.decks || []) ground.addDeck(groundDeck(d));
+}
+// the villages imported from their own models (tools/villages): their collision handed to the ground rules as the game
+// hands it (village.js createVillage -> villageCollision). A site such a village replaces has no pieces of its own here:
+// it is walked by tools/villages/walk.mjs (every floor of it, from its way in), not by the walks below.
+const replaced = new Map();
+const vroot = typeof flags.villages === 'string' ? resolve(flags.villages) : resolve(here, '../../assets/world/villages');
+for (const id of existsSync(vroot) ? readdirSync(vroot).sort() : []) {
+  const vm = join(vroot, id, 'village.json'), vb = join(vroot, id, 'collision.bin'), fp = join(vroot, id, 'footprint.json');
+  if (!existsSync(vm) || !existsSync(vb)) continue;
+  const m = JSON.parse(readFileSync(vm, 'utf8'));
+  const { mounds, decks } = villageCollision(m, new Uint8Array(readFileSync(vb)));
+  for (const q of mounds) ground.addMound(q);
+  for (const q of decks) ground.addDeck(q);
+  replaced.set(existsSync(fp) ? JSON.parse(readFileSync(fp, 'utf8')).site || m.id : m.id, `${id}: ${mounds.length} mounds, ${decks.length} decks`);
 }
 
 // who walks: the game's own radii (CONFIG)
@@ -161,6 +176,10 @@ function follow(pts, radius, from) {
 let bad = 0;
 for (const s of meta.structures.sites) {
   if (flags.site && flags.site !== s.id) continue;
+  if (replaced.has(s.id) && !(s.pieces || []).length) {
+    console.log(`${s.id}: replaced by the imported village ${replaced.get(s.id)} (assets/world/villages); walked by tools/villages/walk.mjs, not here`);
+    continue;
+  }
   const [cx, cz] = s.at, out = s.out || [0, -1], ways = [out, ...(s.ways || [])];
   const bearingOf = (w) => (Math.atan2(w[0], -w[1]) * 180 / Math.PI + 360) % 360;
   // the site's edge: the furthest solid thing or deck from its middle, and a little

@@ -43,7 +43,7 @@ const SCENES = {
   po_koro: { name: 'po-koro-middle', player: [4, 3], look: [-40, 0] },
   ga_koro: { name: 'ga-koro-great-pad', player: [5, -3], look: [44, 0] },
   kini_nui: { name: 'kini-nui-platform', player: [3, 2], look: [-30, 0] },
-  ta_koro: { name: 'ta-koro-yard', player: [4, 3], look: [-40, 0] },
+  ta_koro: { name: 'ta-koro-yard', player: [20, -5], look: [-30, 0] },   // (the new Ta-Koro's lower court, toward the sanctum)
 };
 const cam = CONFIG.camera, sh = CONFIG.matanui.atmosphere.shadow;
 const HALF_FOV = Math.atan(Math.tan((58 / 2) * Math.PI / 180) * (1170 / 540));   // horizontal half-angle (main.js camera)

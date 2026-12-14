@@ -292,6 +292,88 @@ def oval(gx, gz, centre, size, axis=(1.0, 0.0)):
     return np.hypot(along / a, across / b), float(np.sqrt(a * b))
 
 
+# ---------------- imported villages (tools/villages) ----------------
+
+def _footprint_grid(fp, values):
+    """A footprint's samples spread on the whole island grid (NaN where it has none)."""
+    a = np.full(F.SHAPE, np.nan)
+    v = np.array([np.nan if x is None else x for x in values], float).reshape(fp['nz'], fp['nx'])
+    a[fp['k0']:fp['k0'] + fp['nz'], fp['i0']:fp['i0'] + fp['nx']] = v
+    return a
+
+
+def village_ground(fp, h, lava, lava_mask, water_mask, pad, pads, notes):
+    """
+    The island's ground fitted to an imported village (tools/villages/README.md, "Terrain"). First it rises to the
+    shapes the village asks for round it (`raise`: a part's headland - the ground level a little under the part's top
+    over its outline (rounded over `soften` m), falling away beyond at `grade` - or a path's ridge: a crest at the path's heights `half width`
+    either side of it, the same fall beyond), each easing into the ground at its foot and never closer to lava or water
+    than its `fade`, and none over the foot of one of the village's lava falls (`pools`: within `r` m of it the ground
+    is left as it was, the rise coming back over the next `reach` m - a fall strikes the lava, not a slope); then it
+    goes under everything of the village's it must not come through (`ceiling`, less `sink`).
+    The lava under the village's rock is taken away where the rock covers it whole and stands above it, and wherever the
+    ground rose out of it. Returns (h, lava_mask, pad).
+    """
+    key = fp['site']
+    fluid_d = ndi.distance_transform_edt(~(lava_mask | water_mask)) * W.CELL     # metres to the nearest lava or water
+    gx, gz = W.grid_xz()
+    clear = np.ones(F.SHAPE)                              # 0 where nothing may rise: the falls' feet
+    for q in fp.get('pools', []):
+        clear = np.minimum(clear, F.smoothstep(q['r'], q['r'] + q['reach'], np.hypot(gx - q['at'][0], gz - q['at'][1])))
+    raised = h.copy()
+    for n, R in enumerate(fp['raise']):
+        sk = seed_of(f"{key}/{R['name']}")
+        wobble = (F.fbm(sk, 36, 3, grow=False) + F.fbm(sk + 1, 11, 2, grow=False) * 0.35) * R.get('noise', 0.0)
+        if 'top' in R:                                    # a part: its outline, the ground level just under its top
+            top = _footprint_grid(fp, R['top'])
+            inside = np.isfinite(top)
+            crest = float(np.nanmax(top)) - R['drop']
+            out = -F.signed_distance(inside)              # metres outside its outline
+            if R.get('soften'):                           # its outline rounded: corners and notches smoothed over `soften` m
+                out = ndi.gaussian_filter(out, R['soften'] / W.CELL, mode='nearest')
+        else:                                             # a path: a ridge along it
+            xs, zs = np.array([q[0] for q in R['path']]), np.array([q[1] for q in R['path']])
+            line = list(zip(*W.world_to_map(xs, zs)))
+            d, crest = F.dist_polyline(line, [q[2] for q in R['path']])
+            _, half = F.dist_polyline(line, [q[3] for q in R['path']])
+            out = d - half
+        o = np.maximum(out + wobble, 0.0)
+        r = R.get('round', 3.0)
+        shape = crest - R['grade'] * (np.sqrt(o * o + r * r) - r)       # level on the crest, a rounded shoulder, then the grade
+        fade = F.smoothstep(R['fade'] * 0.4, R['fade'], fluid_d) if R.get('fade') else 1.0
+        raised = np.maximum(raised, F.lerp(h, F.smax(h, shape, 2.5), fade * clear))
+        if R.get('pad'):                                  # a way: the routes leave it be, nothing is strewn on it
+            pad = np.maximum(pad, F.smoothstep(3.0, 0.0, out) * (fade if np.ndim(fade) else 1.0))
+            pads.append((crest, np.maximum(out, 0)))   # (beside it a route cuts no deeper than its own grade down from the crest)
+    ceil = _footprint_grid(fp, fp['ceiling'])
+    cut = np.zeros(F.SHAPE, bool)
+    if fp.get('lava'):
+        cover, low = np.nan_to_num(_footprint_grid(fp, fp['cover'])), _footprint_grid(fp, fp['low'])
+        cut = (cover >= 0.999) & (np.nan_to_num(low, nan=-1e9) > fp['lava']['level'] + fp['lava']['over'])
+    # the lava is opaque (water.js): what of the village stands under its surface is not seen, and the ground under the
+    # lava need not go down under it (it would only deepen the lava a body wades into)
+    sunk = lava_mask & ~cut & (np.nan_to_num(ceil, nan=1e9) < lava)
+    new = np.where(np.isfinite(ceil) & ~sunk, np.minimum(raised, ceil - fp['sink']), raised)
+    rose, fell = new > h + 0.05, new < h - 0.05
+    out_of_it = rose & (new > lava - 0.6)
+    gone = lava_mask & (cut | out_of_it)
+    lava_mask = lava_mask & ~gone
+    covered = np.nan_to_num(_footprint_grid(fp, fp['cover'])) > 0
+    pad = np.maximum(pad, F.smoothstep(10.0, 2.0, ndi.distance_transform_edt(~covered) * W.CELL))   # (no rock or plant in its walls)
+    for q in fp.get('reserve', []):                       # ground kept for what is to come (nothing is strewn on it)
+        pad = np.maximum(pad, F.smoothstep(q['r'], q['r'] * 0.7, np.hypot(gx - q['at'][0], gz - q['at'][1])))
+    # (each fall's foot as it came out: the ground there and whether it is lava - 04_check.py reads these)
+    feet = {}
+    for q in fp.get('pools', []):
+        i, k = int(round((q['at'][0] - W.X0) / W.CELL)), int(round((q['at'][1] - W.Z0) / W.CELL))
+        feet[q['name']] = {'at': q['at'], 'ground': round(float(new[k, i]), 2), 'lava': bool(lava_mask[k, i])}
+    notes[f'village_{key}'] = {'rose_cells': int(rose.sum()), 'rose_max_m': round(float((new - h)[rose].max()), 1) if rose.any() else 0,
+                               'fell_cells': int(fell.sum()), 'fell_max_m': round(float((h - new)[fell].max()), 1) if fell.any() else 0,
+                               'lava_cells_cut': int(gone.sum()), 'fall_feet': feet}
+    return new, lava_mask, pad
+
+
+
 def main():
     land, sd = load_coast()
     gx, gz = W.grid_xz()
@@ -299,6 +381,8 @@ def main():
     d = np.maximum(sd, 0)
     off = np.maximum(-sd, 0)
     notes, placed = {}, {'sites': {}, 'routes': {}, 'crossings': {}}
+    footprints = W.village_footprints()
+    replaced = {fp['site'] for fp in footprints}           # the sites an imported village stands on
     print('grid', F.SHAPE, 'cell', W.CELL, 'land cells', int(land.sum()), f'= {land.sum() * W.CELL ** 2 / 1e6:.2f} km2')
 
     # ---------------- each region's own ground, as it stands inland ----------------
@@ -547,8 +631,13 @@ def main():
     rho_r, r_r = oval(gx, gz, centre, LF['rock'], long_side)
     lake_d = (rho_l - 1) * r_l + (F.fbm(91, 150, 2) * 9 + F.fbm(99, 46, 2) * 6) * 1.3      # metres outside its uneven shore (the rock stays clear of it)
     rock_d = (rho_r - 1) * r_r + F.fbm(92, 26, 2, grow=False) * 2.5
-    h = F.lerp(h, np.minimum(h, LF['level'] - 2.5), F.smoothstep(18, -8, lake_d))
-    rock = F.smoothstep(4, -5, rock_d)                     # (level over all of `rock`; the usable ground lies well inside)
+    # its wall cut by spurs and gullies (`gullies`: metres between them, metres in and out): ridged noise's narrow
+    # crests jut into the lake as spurs, the broad hollows between are the gullies
+    g_wl, g_m = LF['gullies']
+    wall_d = lake_d + (F.ridged(977, g_wl, 2, sharp=0.6, grow=False) - 0.5) * 2.0 * g_m
+    h = F.lerp(h, np.minimum(h, LF['level'] - 2.5), F.smoothstep(18, -8, wall_d))
+    # the village's own rock, unless an imported village stands there (tools/villages: it brings its own island)
+    rock = F.smoothstep(4, -5, rock_d) * (0.0 if 'ta_koro' in replaced else 1.0)   # (level over all of `rock`; the usable ground lies well inside)
     # the ground to build on is level to the stone (it is paved: layout.PAVED); round it the rock is left rough
     rho_u, r_u = oval(gx, gz, centre, LF['usable'], long_side)
     rough = F.smoothstep(2.0, 10.0, (rho_u - 1) * r_u)
@@ -563,8 +652,12 @@ def main():
     lava = np.where(hot, LF['level'], lava)
     lava_mask |= hot
     lava_mask &= ~((rock > 0.5) & (rock_d < 14))
+    pad = np.maximum(pad, F.smoothstep(6, -2, rock_d) * (rock.max() > 0))     # the rock is Ta-Koro's ground
+
+    # the imported villages: the ground fitted to each (their headlands and ramps rise before the routes are cut)
+    for fp in footprints:
+        h, lava_mask, pad = village_ground(fp, h, lava, lava_mask, water_mask, pad, pads, notes)
     lava = np.where(lava_mask, lava, 0)
-    pad = np.maximum(pad, F.smoothstep(6, -2, rock_d))     # the rock is Ta-Koro's ground
 
     fluid = water_mask | lava_mask
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
