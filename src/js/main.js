@@ -96,9 +96,10 @@ import { capAnisotropy } from './perf/anisoCap.js';
 import { createDiagHost } from './perf/diagHost.js';
 import { msaaWanted } from './perf/diag.js';
 import { createCounts } from './perf/diagCounters.js';
-// THE DIAGNOSTIC BUILD (Stage 0: perf/diagHost.js). tools/build-web.mjs DIAG=1 defines __DIAG__; in every other build
-// it is false, esbuild folds each `if (DIAG ...)` away and leaves diagHost.js out of the bundle.
-const DIAG = typeof __DIAG__ !== 'undefined' && __DIAG__;
+// THE DIAGNOSTIC BUILD (Stage 0: perf/diagHost.js). tools/build-web.mjs defines __DIAG__ (true with DIAG=1, else false),
+// and esbuild folds each `if (__DIAG__ ...)` away and leaves diagHost.js out of the bundle. (Used bare, not through a
+// `const DIAG`: esbuild 0.24 inlines a top-level const only ahead of a module's first other statement, and imports
+// come first here. Only build-web.mjs bundles this file, and it always defines __DIAG__.)
 
 const $ = (s) => document.querySelector(s);
 const cfg = CONFIG;
@@ -106,12 +107,12 @@ const cfg = CONFIG;
 // ---------- renderer / scene ----------
 const canvas = $('#game');
 // (DIAG builds: MSAA off only when the persisted diagnostic flag says 'off'; absent, the context is made as always)
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(DIAG && !msaaWanted(journeyStore(), CONFIG.perf.diag.msaaKey)), powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(__DIAG__ && !msaaWanted(journeyStore(), CONFIG.perf.diag.msaaKey)), powerPreference: 'high-performance' });
 // DIAG builds: the host (made before the first frame), whether this frame's main render is the one seam B acts on, the
 // lab run's own settings (its store key), and the rare events counted from boot
 let diagHost = null, diagSeam = false, benchOver = null;
-const diagCounts = DIAG ? createCounts(['resize', 'realloc', 'applyLevels']) : null;
-const diagBuf = DIAG ? { w: 0, h: 0 } : null;
+const diagCounts = __DIAG__ ? createCounts(['resize', 'realloc', 'applyLevels']) : null;
+const diagBuf = __DIAG__ ? { w: 0, h: 0 } : null;
 // the drawing buffer: the device's pixel ratio within the full-quality pixel budget (CONFIG.perf.resolution;
 // perf/resolution.js), its sides x `drawScale` (the quality ladder's resolution rungs: applyLevels). Worked out again
 // whenever the window changes size (resize).
@@ -129,10 +130,10 @@ const shadowInfo = { calls: 0, triangles: 0 };
   const sm = renderer.shadowMap, shadowRender = sm.render, info = renderer.info, render = renderer.render;
   sm.render = function (...a) {
     const r = info.render, c = r.calls, t = r.triangles;
-    if (DIAG && diagSeam && a[1] === scene) diagHost.preShadow();    // (seam B: the main scene's render, armed by renderFrame)
+    if (__DIAG__ && diagSeam && a[1] === scene) diagHost.preShadow();    // (seam B: the main scene's render, armed by renderFrame)
     shadowRender.apply(this, a);
     shadowInfo.calls += r.calls - c; shadowInfo.triangles += r.triangles - t;
-    if (DIAG && diagSeam && a[1] === scene) diagHost.postShadow();   // (after the accounting: one ordered hook)
+    if (__DIAG__ && diagSeam && a[1] === scene) diagHost.postShadow();   // (after the accounting: one ordered hook)
   };
   renderer.render = function (sc, cam) {
     info.reset(); shadowInfo.calls = 0; shadowInfo.triangles = 0;
@@ -147,7 +148,7 @@ installNightGrade(); // (before the first material compiles: the island's night 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
 function resize() {
-  if (DIAG) { diagCounts.resize++; diagBuf.w = canvas.width; diagBuf.h = canvas.height; }
+  if (__DIAG__) { diagCounts.resize++; diagBuf.w = canvas.width; diagBuf.h = canvas.height; }
   const w = window.innerWidth, h = window.innerHeight;
   const pr = drawRatio(screenNow(), CONFIG.perf.resolution, drawScale);
   if (Math.abs(pr - renderer.getPixelRatio()) > 1e-4) renderer.setPixelRatio(pr);
@@ -155,7 +156,7 @@ function resize() {
   camera.aspect = w / h;
   camera.fov = w / h < 1.2 ? 70 : 58; // portrait fallback
   camera.updateProjectionMatrix();
-  if (DIAG && (canvas.width !== diagBuf.w || canvas.height !== diagBuf.h)) diagCounts.realloc++;   // (the drawing buffer's size changed)
+  if (__DIAG__ && (canvas.width !== diagBuf.w || canvas.height !== diagBuf.h)) diagCounts.realloc++;   // (the drawing buffer's size changed)
 }
 window.addEventListener('resize', resize);
 resize();
@@ -163,12 +164,12 @@ resize();
 // ---------- maps ----------
 const maps = { desert: buildArena(cfg.arena), terraces: buildTerraces() };
 for (const m of Object.values(maps)) scene.add(m.group);
-const diagFx0 = DIAG ? scene.children.length : 0;
+const diagFx0 = __DIAG__ ? scene.children.length : 0;
 const fx = createFx(scene, camera, $('#numbers'));
 const fire = createFireFx(scene, fx);
 const elements = createBohrokElements(scene, cfg.bohrok.elements); // Bohrok specials (pooled)
 // (DIAG builds: the effect systems' own scene objects, their pools included, lights left out: the particles kind)
-const diagEffects = DIAG ? scene.children.slice(diagFx0).filter((o) => !o.isLight) : null;
+const diagEffects = __DIAG__ ? scene.children.slice(diagFx0).filter((o) => !o.isLight) : null;
 // TARGET LOCK-ON (lockOn.js): the horde's lock state, and the reticle every mode shares
 const lockOn = new LockOn(cfg.lockOn);
 const reticle = new LockReticle(scene, cfg.lockOn.reticle);
@@ -1545,7 +1546,7 @@ const perf = createPerfOverlay({
       `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : `GPU timer n/a  off-thread ${Math.max(0, r.mean - r.cpu).toFixed(0)} ms`}  bound ${boundBy(r, pm.pacer.interval)}${gpuTimer.available ? '' : ' (guess)'}`
         + (G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
       gpuName,
-      ...(DIAG && diagHost.D.lines ? diagHost.lines(r) : []),   // (DIAG builds: the diagnostic lines, perf/diagHost.js)
+      ...(__DIAG__ && diagHost.D.lines ? diagHost.lines(r) : []),   // (DIAG builds: the diagnostic lines, perf/diagHost.js)
     ];
   },
 });
@@ -1804,7 +1805,7 @@ async function worldTextures(d, smallGpu) {
     } catch (e) {
       console.warn('MATA NUI: the GPU texture pack could not be used; the pictures are decoded instead:', e);
       forgetWorldScript('matanui-gpu');
-      if (DIAG) G.worldTexturesError = String((e && e.message) || e);   // (the DIAG overlay's ASTC line)
+      if (__DIAG__) G.worldTexturesError = String((e && e.message) || e);   // (the DIAG overlay's ASTC line)
     }
   }
   let p = {};
@@ -2373,9 +2374,9 @@ function stepGame(dt, inp) {
   fire.update(dt);
   if (!frozen) elements.update(dt, world);
   if (G.openWorld) stepWorld(dt, p);
-  if (DIAG && diagHost.D.marks) diagHost.marks.begin('hud');
+  if (__DIAG__ && diagHost.D.marks) diagHost.marks.begin('hud');
   updateHud(dt);
-  if (DIAG && diagHost.D.marks) diagHost.marks.end('hud');
+  if (__DIAG__ && diagHost.D.marks) diagHost.marks.end('hud');
 }
 
 /** One tick of whatever the current mode runs. */
@@ -2424,7 +2425,7 @@ let anisoCap = 0;   // the most any texture is filtered anisotropically now (the
  * textures' filtering.
  */
 function applyLevels() {
-  if (DIAG) diagCounts.applyLevels++;
+  if (__DIAG__) diagCounts.applyLevels++;
   pm.levels(lv);
   applyScale(lv.scale);
   if (G.map && G.map.setPerf) G.map.setPerf(lv);
@@ -2485,7 +2486,7 @@ const benchHost = {
       case 'order': if (!m.setDrawOrder) return false; m.setDrawOrder(!on); return true;   // (all of it: three's own order; the benchmark's at the Naho meadow)
       case 'villageorder': if (!m.setDrawOrder || !m.villages || !m.villages.length) return false; m.setDrawOrder(!on, ['villages']); return true;   // (the villages' alone, as 0.31.0 drew: its cover's and props' were ordered)
       case 'hwlayer': return device.available ? device.setHardwareLayer(!on) : false;
-      default: return DIAG && diagHost ? diagHost.ab(name, on) : false;   // (DIAG builds: 'p:', 's:' and 'k:' views)
+      default: return __DIAG__ && diagHost ? diagHost.ab(name, on) : false;   // (DIAG builds: 'p:', 's:' and 'k:' views)
     }
   },
   drew() {
@@ -2583,7 +2584,7 @@ const heatLine = () => (device.available ? `${device.thermalName(device.thermalS
 function startBench(which = 'route', over = null) {
   if (!G.openWorld || !G.map || !G.map.openWorld || !G.player || bench.running) return;
   benchIsLab = which === 'lab';
-  if (DIAG) benchOver = over;
+  if (__DIAG__) benchOver = over;
   bench = !benchIsLab ? benchRoute : over ? createBenchmark({ cfg: { ...labCfg, ...over }, host: benchHost, stallMs: cfg.perf.stallMs }) : benchLab;
   benchHeat0 = heatLine();
   pm.setBenchmark(true);
@@ -2607,7 +2608,7 @@ function endBench(finished) {
   pm.setBenchmark(false);
   applyLevels();
   $('#bench-banner').hidden = true;
-  if (!finished) { if (DIAG) diagHost.labEnded(); return; }
+  if (!finished) { if (__DIAG__) diagHost.labEnded(); return; }
   const c = renderer.domElement, info = device.deviceInfo(), isLab = benchIsLab;
   const text = bench.report([
     `BIONICLE ITALIA: BRAWLERS - ${isLab ? 'Ta-Koro lab' : 'benchmark'} - build ${BUILD}`,
@@ -2618,18 +2619,18 @@ function endBench(finished) {
     `${benchScreen0}`,
     `heat at start: ${benchHeat0}`,
     `heat at end:   ${heatLine()}`,
-    ...(DIAG ? diagHost.labHeader() : []),   // (DIAG builds: the context's MSAA; a DIAG LAB's own lines)
+    ...(__DIAG__ ? diagHost.labHeader() : []),   // (DIAG builds: the context's MSAA; a DIAG LAB's own lines)
     isLab
       ? `lab ${Math.round(bench.seconds)} s; ms = mean frame time while each switch is on, after it has settled; calls and tris: main pass; gpu: the GPU's ms where the browser measures it`
       : `route ${Math.round(bench.seconds)} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
   ]);
   // (a DIAG LAB keeps its own record: the TA-KORO LAB's is never overwritten)
-  try { localStorage.setItem(isLab ? (DIAG && benchOver && benchOver.storeKey || labCfg.storeKey) : cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
-  $('#bench-title').textContent = isLab ? (DIAG && benchOver && benchOver.storeKey ? 'DIAG LAB' : 'TA-KORO LAB') : 'BENCHMARK';
+  try { localStorage.setItem(isLab ? (__DIAG__ && benchOver && benchOver.storeKey || labCfg.storeKey) : cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
+  $('#bench-title').textContent = isLab ? (__DIAG__ && benchOver && benchOver.storeKey ? 'DIAG LAB' : 'TA-KORO LAB') : 'BENCHMARK';
   $('#bench-text').textContent = text;
   pause(true);
   setScreen('bench-result');
-  if (DIAG) diagHost.labEnded();
+  if (__DIAG__) diagHost.labEnded();
 }
 tap('#btn-bench', () => startBench('route'));
 tap('#btn-lab', () => startBench('lab'));
@@ -2648,7 +2649,7 @@ function frame(now) {
   if (window.__game && window.__game.manual) { lastDrawn = 0; return; }
   if (!pm.tick(now)) return;                          // paced: not this refresh
   const t0 = performance.now();
-  if (DIAG && diagHost.D.marks) diagHost.marks.begin('frame', t0);
+  if (__DIAG__ && diagHost.D.marks) diagHost.marks.begin('frame', t0);
   const ms = lastDrawn ? now - lastDrawn : 0;
   lastDrawn = now;
   const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
@@ -2667,9 +2668,9 @@ function frame(now) {
     if (stillDrawn && !stillDirty) { input.consume(); return; }
     stillDrawn = true; stillDirty = false;
   } else if (stillDrawn) { stillDrawn = false; pm.grace(); }
-  if (DIAG && diagHost.D.marks) diagHost.marks.begin('update');
+  if (__DIAG__ && diagHost.D.marks) diagHost.marks.begin('update');
   stepMode(dt, inp);
-  if (DIAG && diagHost.D.marks) diagHost.marks.end('update');
+  if (__DIAG__ && diagHost.D.marks) diagHost.marks.end('update');
   renderFrame();
   input.consume();
   // the ladder follows the frames of play only (not menus, not the first frames back)
@@ -2677,7 +2678,7 @@ function frame(now) {
     const late = pm.frameDone(ms), cpu = performance.now() - t0;
     if (pm.ladder.level !== lv.level) applyLevels();
     perf.frame(ms, cpu, late);
-    if (DIAG && diagHost.frameHook) diagHost.frame(now, ms);   // (the stall feed, the heap, the BURST LAB)
+    if (__DIAG__ && diagHost.frameHook) diagHost.frame(now, ms);   // (the stall feed, the heap, the BURST LAB)
     if (bench.running) {
       bench.frame(ms, cpu, late);
       const w = bench.where;
@@ -2685,7 +2686,7 @@ function frame(now) {
       else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `${benchIsLab ? 'LAB' : 'BENCHMARK'} ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(bench.left)} s - TAP TO STOP`; }
     }
   }
-  if (DIAG && diagHost.D.marks) { diagHost.marks.end('frame'); diagHost.marks.frame(); }
+  if (__DIAG__ && diagHost.D.marks) { diagHost.marks.end('frame'); diagHost.marks.frame(); }
 }
 let benchShown = -1;
 /** Draw the frame: the arena, or a cinematic's separate scene (the planet); then its screen-space passes. */
@@ -2704,16 +2705,16 @@ function renderFrame() {
   } else sm.autoUpdate = true;
   if (labHidden.size) for (const o of labHidden.keys()) o.visible = false;   // (the lab: after the island said what it shows)
   // DIAG builds, seam A (perf/diagHost.js): the switches on the island's or arena's frame; a cinematic's scene is drawn as it is
-  if (DIAG) diagSeam = !v && diagHost.hook && diagHost.seamA();
+  if (__DIAG__) diagSeam = !v && diagHost.hook && diagHost.seamA();
   const timed = perf.on || bench.running;
   if (timed) gpuTimer.begin();
-  if (DIAG && diagSeam) {
+  if (__DIAG__ && diagSeam) {
     try { diagHost.renderMain(scene, camera); } finally { diagSeam = false; diagHost.afterRender(); }   // (GL state a probe set: undone)
   } else renderer.render(v ? v.scene : scene, v ? v.camera : camera);
   if (timed) { gpuTimer.end(); perf.drew(renderer.info.render, shadowInfo); }
   if (ultimates.active) ultimates.postRender(renderer);
 }
-if (DIAG) {
+if (__DIAG__) {
   diagHost = createDiagHost({
     renderer, scene, cfg, G, pm, device, benchHost, applyLevels, labHidden, counts: diagCounts, effects: diagEffects,
     resetCounts: () => { renderer.info.reset(); shadowInfo.calls = 0; shadowInfo.triangles = 0; },   // (the render wrapper's own reset)
@@ -2933,4 +2934,4 @@ window.__game = {
   },
 };
 // DIAG builds: the host and its console (perf/diagHost.js; window.__diag drives the switches: tools/matanui/identity.cjs)
-if (DIAG) { window.__game.diag = diagHost; window.__diag = diagHost.console; }
+if (__DIAG__) { window.__game.diag = diagHost; window.__diag = diagHost.console; }
