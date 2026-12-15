@@ -18,6 +18,9 @@
  *           renderer.render, then afterRender() in a finally: every GL state a probe set is undone there.
  *   seam B  the shadowMap.render wrapper, for the main scene's render only (renderFrame arms it): preShadow() before
  *           the original call, postShadow() after it and after the shadow accounting. The main list is final there.
+ *   shadows off, and only then: own-property wrappers on renderer.compile and renderer.shadowMap.render note every
+ *           main-scene material given a program outside seam B (a compile, a render outside the seam: the log's §13),
+ *           and are taken off again, exactly, at the restore.
  *
  * Depends on three r170 internals (checked at start, `listsOk`): renderer.renderLists.get(scene, 0), the frame's list
  * (opaque, transmissive, transparent; refilled every frame); renderer.properties.get(material).programs, the per-material
@@ -261,15 +264,59 @@ export function createDiagHost(ctx) {
     offSeen = new Map();
     for (const l of offLights) l.castShadow = false;
     offAt = now();
+    hookOff();
+  }
+  // a material noted while off, with its program keys as they are now (the first note of it is kept)
+  function seeMaterial(m) {
+    if (offSeen.has(m)) return;
+    const p = renderer.properties.has(m) ? renderer.properties.get(m) : null;
+    offSeen.set(m, p && p.programs ? new Set(p.programs.keys()) : NO_KEYS);
   }
   // (seam B, while off: each material drawn, with its program keys as they were before this frame's draw)
-  function collectOff(arr) {
-    for (let i = 0; i < arr.length; i++) {
-      const m = arr[i].material;
-      if (offSeen.has(m)) continue;
-      const p = renderer.properties.has(m) ? renderer.properties.get(m) : null;
-      offSeen.set(m, p && p.programs ? new Set(p.programs.keys()) : NO_KEYS);
+  function collectOff(arr) { for (let i = 0; i < arr.length; i++) seeMaterial(arr[i].material); }
+  // While off, the main scene's materials are noted wherever three gives them a program, not only at seam B (I-2, §13):
+  // - renderer.compile (and compileAsync, which calls this.compile) prepares every material under scene.traverse, shown
+  //   or not (WebGLRenderer.compile, r170), and every non-raw key carries the shadow state (WebGLPrograms). Fast travel's
+  //   arrival, the world entry and warmUltimates compile the main scene (main.js);
+  // - a render of the main scene outside the seam (warmShadowPass, the location previews, a harness) draws its own list.
+  // Both wrappers are own properties put on at offApply and taken off at offRestore, so nothing is added to a frame's
+  // path while the shadows are on. Each wraps what is there (a harness's own wrapper included) and gives back exactly it.
+  const offHooks = [];
+  let seamCollects = 0;   // seam B's collects: a render that had one is not collected again by the shadow-map wrapper
+  function wrapOff(obj, name, make) {
+    const h = { obj, name, was: obj[name], own: Object.prototype.hasOwnProperty.call(obj, name), on: true, fn: null };
+    h.fn = make(h);
+    obj[name] = h.fn;
+    offHooks.push(h);
+  }
+  function hookOff() {
+    if (offHooks.length) return;
+    // (the materials a compile under the main scene's lights prepared: the Set it returns, with their keys after it. The
+    // keep rule makes that the same as before it for every key that carries the shadow state; a RawShaderMaterial's key
+    // does not, and one acquired here is one 0.31.1 acquires too, so after is the right side. The game has none.)
+    wrapOff(renderer, 'compile', (h) => function compileWhileOff(sc, cam, target) {
+      const mats = h.was.apply(this, arguments);
+      if (h.on && offSeen && (target || sc) === scene && mats && typeof mats.forEach === 'function') mats.forEach(seeMaterial);
+      return mats;
+    });
+    // (a main-scene render outside the seam: its list as it will be drawn, taken at its shadow pass as seam B takes it)
+    wrapOff(renderer.shadowMap, 'render', (h) => function shadowMapWhileOff(lights, sc) {
+      const n = seamCollects;
+      h.was.apply(this, arguments);
+      if (h.on && offSeen && sc === scene && n === seamCollects) {
+        const list = renderer.renderLists.get(scene, 0);
+        collectOff(list.opaque); collectOff(list.transmissive); collectOff(list.transparent);
+      }
+    });
+  }
+  function unhookOff() {
+    for (let i = offHooks.length - 1; i >= 0; i--) {
+      const h = offHooks[i];
+      h.on = false;
+      // (exactly the function replaced; one wrapped over since keeps this one in its chain, passing straight through)
+      if (h.obj[h.name] === h.fn) { if (h.own) h.obj[h.name] = h.was; else delete h.obj[h.name]; }
     }
+    offHooks.length = 0;
   }
   // as WebGLPrograms.releaseProgram (r170): one use less; at none, out of the cache's array and destroyed
   function releaseProgram(prog) {
@@ -290,6 +337,7 @@ export function createDiagHost(ctx) {
     try { renderer.render(scene, ctx.camera); } finally { renderer.state.disable(gl.RASTERIZER_DISCARD); sm.autoUpdate = au; sm.needsUpdate = nu; }
   }
   function offRestore() {
+    unhookOff();
     for (const l of offLights) l.castShadow = true;
     const relight = offLights.length > 0;
     offLights.length = 0;
@@ -582,7 +630,7 @@ export function createDiagHost(ctx) {
     if (D.marks) marks.end('shadow');
     if (listWork) {
       const list = renderer.renderLists.get(scene, 0);
-      if (offSeen) { collectOff(list.opaque); collectOff(list.transmissive); collectOff(list.transparent); }
+      if (offSeen) { collectOff(list.opaque); collectOff(list.transmissive); collectOff(list.transparent); seamCollects++; }
       if (D.twin) { swapItems(list.opaque); swapItems(list.transmissive); swapItems(list.transparent); }
       if (D.probe === 'shadowonly') { list.opaque.length = 0; list.transmissive.length = 0; list.transparent.length = 0; }
     }

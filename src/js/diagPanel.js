@@ -14,8 +14,9 @@
  *
  * Closed, it costs nothing and changes no frame: no animation frame, timer or observer; nothing on the canvas; nothing
  * three.js (no Math.random). At start it makes the DIAG button and one <style> (every rule scoped to #diag or
- * #btn-diag), and listens to the switches' own change event (D.onChange) for the button's label only. The panel's DOM
- * is made on its first open, and drawn on open and after a tap.
+ * #btn-diag), and listens to the switches' own change event (D.onChange): the button's label, and the PERF overlay put
+ * back off when the DIAG lines go off, if the panel turned it on for them and it is still on (I-1, the log's §13). The
+ * panel's DOM is made on its first open, and drawn on open and after a tap.
  *
  * The screens: the panel is `div.screen#diag`, so main.js's setScreen shows and hides it with the others. DIAG opens it
  * from the pause menu; CLOSE, and the Android back key (main.js's __backPressed asks back() first), go back to the
@@ -113,7 +114,7 @@ export function createDiagPanel(o) {
   const OFF_HINT = 'recompiles: wait 3 s';
   const NOT_ISLAND = 'the island only (the open world): it is not loaded now';
   const KINDS_NOTE = 'a tap: HIDDEN (from both passes) > MAIN ONLY (hidden from the main pass) > SHADOW ONLY (hidden from the shadow pass) > shown. HUD: hidden or shown (the pause button stays).';
-  const MEASURE_NOTE = 'DIAG LINES show in the PERF overlay (they turn PERF on)';
+  const MEASURE_NOTE = 'DIAG LINES show in the PERF overlay: PERF goes on with them, and off again with them if it was off';
 
   let root = null, stateEl = null, errEl = null;
   const paints = [];       // every button of the panel and how state() paints it
@@ -121,6 +122,7 @@ export function createDiagPanel(o) {
   let notes = {};          // row id -> { text, warn }: what the last tap said (the next tap clears it)
   let census = '';         // the last COUNT TEXTURES NOW (kept until the next, or RESET ALL)
   let armed = null;        // MSAA's two-tap confirm: the value a second tap sets, else null
+  let perfByPanel = false; // the panel turned the PERF overlay on for the DIAG lines (it turns it off again with them)
 
   function el(tag, cls, text) {
     const e = doc.createElement(tag);
@@ -154,8 +156,12 @@ export function createDiagPanel(o) {
     setText(btn, t);
     btn.classList.toggle('dg-on', on);
   }
-  // (a switch changed anywhere: a lab's A/B, a map change, the console. An event, not a loop: the label only)
-  const unlisten = D.onChange(() => label());
+  // (a switch changed anywhere: a lab's A/B, a map change, the console, RESET ALL. An event, not a loop: the label, and
+  // PERF off again with the DIAG lines when the panel turned it on for them and it is still on)
+  const unlisten = D.onChange((id, v) => {
+    if (id === 'lines' && v === false && perfByPanel) { perfByPanel = false; if (o.perf.on()) o.perf.toggle(); }
+    label();
+  });
   label();
 
   // ---------- the panel (made on the first open) ----------
@@ -351,7 +357,7 @@ export function createDiagPanel(o) {
       case 'flag': {
         const v = !st.switches[arg];
         con.set(arg, v);
-        if (arg === 'lines' && v && !o.perf.on()) o.perf.toggle();   // (the PERF overlay carries the lines)
+        if (arg === 'lines' && v && !o.perf.on()) { o.perf.toggle(); perfByPanel = true; }   // (the PERF overlay carries the lines)
         return;
       }
       case 'census': { const t = con.textures(); census = t ? `census now: ${t.text}` : ''; return; }
