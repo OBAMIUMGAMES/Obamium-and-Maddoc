@@ -518,9 +518,68 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
     - **PROBE FLAT:** made twins for Ga-Koro's materials as they were drawn: 115 programs, then 173.
   - **Programs: FAIL.** After RESET ALL, 144 programs remain where both controls have 91: **53 programs are not released**. They are not drawn (the frame equals the control's), so §2.2 ruling 3's counts rule fails.
     - The switches run also made 116 more `Math.random` calls (115,535 against 115,419), which is 29 materials × 4 uuid calls for the twins. That is expected of the flat probe.
-    - Which switch leaves the programs, and which programs they are: see I-2. Single-switch runs and program dumps are below.
-  - Two census fields cannot be compared from one build or run to another, because three's uuids come from `Math.random` and the twins take some: the hidden objects' uuid hash (the count is 752 in all three) and the casting lights' hash.
-- **Evidence:** `qa/edge-travel-qa-d1-switches.txt`, `qa/edge-travel-qa-d1-control.txt`, `qa/edge-travel-qa-d0-control.txt` (and `.json`).
+    - A second run of the same steps, with every program's key dumped, has the same 144. Against a control run's dump, the switches run has 53 extra keys and none missing (`qa/edge-travel-qa-d1-only-all.json`, `qa/edge-travel-qa-d1-control2.json`).
+- **I-2, characterised.** The runs below repeat the same steps with one switch or pair, or replace the fast travel with another move. Each is a fresh page on qa-d1, in deterministic mode. They use `edge-manual.cjs --part=i2`.
+  - **What the instrumentation records:**
+    - every program made, with what made it: a `renderer.compile` call, or which render;
+    - every `renderer.compile` call, with the number of lights casting;
+    - after RESET ALL and 150 steps at TK COURT, every program made in the run that is still alive;
+    - for each such program: the materials in the scene that hold it, whether its fragment shader has `#define USE_SHADOWMAP`, and its key compared field by field with the holder's other key.
+
+  | Switches on during the move | Move | Programs after RESET ALL (base 91) | Left behind |
+  |---|---|---|---|
+  | none (control) | fast travel to Ga-Koro and back | 91 | 0 |
+  | PROBE FLAT | fast travel to Ga-Koro and back | 91 | 0 |
+  | **SHADOWS OFF** | fast travel to Ga-Koro and back | **140** | **49** |
+  | SHADOWS OFF + PROBE FLAT | fast travel to Ga-Koro and back | 140 | 49 (the same) |
+  | SHADOWS OFF + VILLAGE (HIDDEN) | fast travel to Ga-Koro and back | 144 | 53: the 49, and 4 of the village's |
+  | SHADOWS OFF + VILLAGE + PROBE FLAT | fast travel (TC-S0-08) | 144 | 53 |
+  | SHADOWS OFF | GO BEACH TO TK, then GO TK ARRIVAL (panel taps) | 91 | 0 |
+  | SHADOWS OFF | `__game.travel` to Ga-Koro's arrival point and back: Ta-Koro streams out and Ga-Koro in, as far as a fast travel, but without `fastTravel()` | 91 | 0 |
+  | SHADOWS OFF | **no move: one `renderer.compile(scene, camera)` from the console** at TK COURT | **142** | **51** |
+
+  - **Which switch: SHADOWS OFF.**
+    - It alone leaves the programs.
+    - PROBE FLAT neither causes it nor adds to it.
+    - A move without `fastTravel()` does not cause it, even across the island: GO, or a jump that streams Ta-Koro out.
+    - What causes it is one `renderer.compile(scene, camera)` while the lights do not cast. That is the call `fastTravel()` makes on arrival (`main.js` line 1705). With SHADOWS OFF, that call alone, with no travel, leaves 51 programs.
+  - **Which programs.**
+    - All 49 are no-shadow variants: none has `#define USE_SHADOWMAP` in its fragment shader. Of the base's 91, 79 have it.
+    - Each key differs from its holder's other key in two fields only:
+      - `numDirLightShadows`: 0 here, 1 in the other;
+      - the `shadowMapEnabled` bit (1024) of three's second boolean mask.
+    - For example, `[41] 0 vs 1; [52] 131075 vs 132099` for a MeshStandardMaterial, and `[40] 0 vs 1; [51] 2049 vs 3073` for a ShaderMaterial. The full keys are in `qa/i2-shadows-travel-qa-d1.json`.
+    - **What made them:**
+      - 47 were made inside the Ga-Koro arrival's `renderer.compile`. It ran with 0 lights casting and took the count from 98 to 156. The Ta-Koro arrival's compile made none (156 → 156).
+      - The other 2 were made at the first frame after SHADOWS OFF. One is a MeshStandardMaterial variant used by 39 materials, the other a MeshLambertMaterial variant used by 4. They survive because materials compiled at Ga-Koro took a use of each and were never released.
+    - **What holds them:** every one of the 49 is held by a material found by traversing the scene (none by a material outside it). For 47, it is the holder's current program.
+      - The material names are empty, except `Material_0` (Super Tahu's rig mesh, `Scene/SmartRigArmature/Mesh_0`). Three names a program after its material, so 48 of the 49 programs are named "".
+      - The holders, by object: the arena maps' roots `desert` and `terraces` (MeshStandard, MeshBasic, ShaderMaterial, Sprite, Points); `glatorian` and `glatorian/throne`; `bohrokElements`; Super Tahu's `rageAura` and `Mesh_0`; `matanui/cover` (MeshLambert); `matanui/props/giant_a:0`; Po-Koro's stone (`matanui/structures/po_koro/…`); and unnamed ShaderMaterial, MeshBasic, LineBasic, Sprite and Points objects.
+      - Almost all are hidden at the measurement (an ancestor has `visible = false`): warm-up objects, other maps, effect pools. The full list, with each object's path, is in `qa/i2-shadows-travel-qa-d1.txt`.
+  - **The mechanism.**
+    - **In `src/js/perf/diagHost.js`:**
+      - `offApply()` (lines 257–264) records the programs alive at OFF (`offStart`) and starts `offSeen`.
+      - `collectOff()` (lines 266–273) is called only from `postShadow()` (line 585). Seam B is armed only for the main scene's render inside `renderFrame` (`diagSeam`, `main.js` lines 134, 137 and 2710). So `offSeen` gets only materials that were in a main frame's render lists while OFF: drawn, and in view.
+      - `offRestore()` (lines 292–312) releases programs only for the materials in `offSeen`.
+    - **In `main.js`:**
+      - `fastTravel()` calls `renderer.compile(scene, camera)` at line 1705, while the lights do not cast.
+      - It then calls `warmShadowPass()` at line 1706. That function's `renderer.render` (line 1939) is outside `renderFrame`, so no seam records it.
+    - **In three r170:**
+      - `WebGLRenderer.compile` (`WebGLRenderer.js` lines 938–1013) takes the lights from visible objects only (`traverseVisible`, lines 949 and 967). But it prepares the material of every mesh, line, points and sprite through `scene.traverse` (line 991), so hidden objects are included.
+      - `getProgram` keeps every program a material has had in that material's own `programs` map (lines 1671 and 1692). Only disposing the material releases them (`releaseMaterialProgramReferences`, line 722).
+    - So every material in the scene, hidden or out of view, gets the no-shadow variant. Those never drawn in a main frame while OFF keep it through RESET ALL, and from then on hold a use of it. That is until the material is disposed: for warm-up objects and other maps' materials, the rest of the session.
+    - **VILLAGE adds 4.** The village is hidden, so it is never drawn while OFF, but `compile` reaches its materials all the same. With SHADOWS OFF + VILLAGE the count is 144, the full combination's, and the 4 more are held by Ta-Koro's village:
+      - its smoke, lava falls and flames (`matanui/village:ta_koro/ta_koro:smoke`, `:lavafalls`, `:flames`; ShaderMaterials);
+      - a cell's MeshLambertMaterial (`ta_koro:cell_m1_m1:0`).
+    - So the 53 of TC-S0-08 are SHADOWS OFF's 49, plus 4 because VILLAGE kept the village from being drawn while OFF.
+  - **Effect:**
+    - Nothing drawn changes: the frame equals the control's.
+    - `renderStats().programs`, the overlay's program count and a DIAG report all read 140–144 instead of 91 for the rest of the session, after one fast travel with SHADOWS OFF. A device tester has no way to undo it but a reload.
+    - Those programs are also compiled during the fast travel's black screen, 58 of them, which the travel with shadows on does not compile.
+- **The census:** two of its fields cannot be compared from one build or run to another, because three's uuids come from `Math.random` and the twins take some. They are the hidden objects' uuid hash (the count is 752 in all three) and the casting lights' hash.
+- **Evidence:**
+  - `qa/edge-travel-qa-d1-switches.txt`, `-qa-d1-control.txt`, `-qa-d0-control.txt`, `-qa-d1-only-all.txt` and `-qa-d1-control2.txt`, each with `.json`;
+  - `qa/i2-*-qa-d1.txt` and `.json`: `shadows-travel`, `flat-travel`, `pair-travel`, `shadows-go-jump-compile`, `control-travel` and `shadows-village-travel`.
 
 #### TC-S0-09: 4b, hidden kinds across a cave edge, Onu-Koro and back (FAIL: I-3, I-4)
 
@@ -573,9 +632,160 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
   - `qa/edge-deep-qa-d1-switches.txt` and `-control.txt` (A);
   - `qa/edge-deep2-qa-d1-switches.txt` and `-control.txt` (B);
   - each with `.json`.
-  - Screenshots of Q4 and Q6 for both B runs are queued: `qa/deep2-switches-q4-ta-koro-after-reset.png`, `qa/deep2-switches-q6-tk-court.png`, and the same for `deep2-control-*`.
+  - **Screenshots of B** (1316x823, DSF 1), from a repeat of both runs with screenshots on. The repeat hashed the same at every point: switches Q4 `b0700483993a`, Q6 `880234719be8`; control Q4 `86a5ebb5b4cf`, Q6 `c0e17c1a4e71`.
+    - `qa/deep2-switches-q6-tk-court.png`: TK COURT after RESET ALL. The court and the village stand against the bare clear colour: no sky, no hills, no charred forest on the right.
+    - `qa/deep2-control-q6-tk-court.png`: the same place in the control, with the clouds, the hills and the forest.
+    - `qa/deep2-switches-q4-ta-koro-after-reset.png` and `qa/deep2-control-q4-ta-koro-after-reset.png`: the Ta-Koro arrival, the same way.
+    - Logs: `qa/edge-deep2-qa-d1-switches-shots.txt` and `-control-shots.txt`.
 
-_TC-S0-07 and -10 to -14 follow as their runs finish._
+#### TC-S0-10: 4c, a short lab to its result screen (PASS)
+
+- **Precondition:** qa-d1 in the game's own loop (`edge-loop.cjs`), on the island after `enterWorld`, every destination unlocked.
+  - To keep the run short, the lab's view list in the page's `CONFIG.perf.diag.labs` is cut to `base` and `p:flat`. The lab itself is unchanged: it still visits its stops.
+- **Steps:** pause; open the panel; tap BURST LAB; wait for the result screen; screenshot; CLOSE.
+- **Expected:**
+  - The lab runs with the ladder frozen and the hour held. It ends on its own result screen.
+  - Its record is stored under its own key; the TA-KORO LAB's record is untouched.
+  - After CLOSE, every switch is off and the ladder is free.
+- **Actual: PASS.**
+  - **The result screen** has the title "DIAG LAB" and reads `DIAG LAB burst (stored under bib.diaglab.burst): base, p:flat; the hour held at 10`. There is one row a stop and a view, with ms and cpu medians and p90s. These are SwiftShader times, not device data.
+  - **Storage:** `bib.diaglab.burst` holds exactly the screen's text, and `bib.lab.last` is unchanged.
+  - **After CLOSE:**
+    - the pause menu, mode `paused`;
+    - `state()` all off;
+    - ladder `[0, false]`, `heldAt` null, `benchmark` false;
+    - 4 lights casting, 91 programs.
+- **Evidence:** `qa/lab-result-burst-1316x823.png`, `qa/edge-loop-labs-qa-d1.txt`.
+
+#### TC-S0-11: 4c, labs interrupted (PASS; one S4 observation, I-5)
+
+- **Precondition:** as TC-S0-10. Each lab's views are cut to `base` and one view, and the interruption comes while that view is being measured.
+- **Expected:** each interruption ends the lab cleanly; every switch the lab set is restored; the ladder is free unless LADDER HOLD was set before.
+- **Actual:**
+
+  | Lab (views) | Interrupted during | By | After the interruption |
+  |---|---|---|---|
+  | KIND LAB (`base`, `k:sky`) | `k:sky`: sky `both`, hour 10 | **Pause.** The pause button could not be tapped while the lab ran (Playwright: not clickable in 15 s), so `__pauseGame()`, Android's onPause path, was used. | Lab stopped; the pause menu; all off; ladder `[0, false]`, `heldAt` null; 4 casting; 91 programs |
+  | PASSES LAB (`base`, `k:village:main`) | `k:village:main` | **Back key:** `__backPressed()` → true | the same |
+  | COST LAB (`base`, `s:off`) | `s:off`: shadows off, hour 10 | **Map change:** `fastTravel('ga_koro')` → true | Lab stopped; playing at Ga-Koro; all off; ladder free; 4 casting; **91 programs**. The lab ends when the travel sets mode `loading`, before the arrival's `renderer.compile`, so I-2 does not happen on this path. |
+  | KIND LAB (`base`, `k:terrain`) | `k:terrain` | **RESET ALL:** `__diag.reset()` from the console. The panel cannot be opened while a lab runs. | `reset()` turned terrain and the hour off at once, but **the lab kept running** (`bench.running` true 1.5 s later), measuring `k:terrain` with its switch undone. Stopped with its banner, it ended cleanly: all off, ladder free. |
+  | LADDER HOLD at rung 6, then KIND LAB (`base`, `k:water`) | `k:water` | Back key | Lab stopped; paused; every switch off **except freeze 6**; ladder `[6, true]`, `heldAt` 6: **the hold stays**. LADDER FREE afterwards: `heldAt` null, frozen false. |
+
+  - No page or console error.
+  - **I-5 (S4):**
+    - `__diag.reset()` during a lab does not stop it. Its rows after the reset are labelled with a view that is no longer applied.
+    - A tablet tester cannot reach this: the panel is closed during a lab, and its banner stops it. Only the console can.
+- **Evidence:** `qa/edge-loop-labs-qa-d1.txt`.
+
+#### TC-S0-13: 4e, MSAA from the panel: confirm, reload, the stored key, the way back (PASS; observations I-6, I-7)
+
+- **Precondition:** qa-d1, real loop, a fresh profile: `bib.diag.msaa` absent, context `antialias` true, 4 samples.
+- **Steps and actual:**
+  1. **One tap on MSAA OFF.** The button reads TAP AGAIN TO RELOAD, in red. The note says: `tap MSAA OFF again: the page reloads to the title with MSAA off (the journey is saved). Any other tap cancels.` Nothing changes yet: still requested, key absent (`qa/msaa-armed-1316x823.png`).
+  2. **CLOSE and reopen** disarm it. So does **another tap** (COUNT TEXTURES NOW).
+  3. **Two taps on MSAA OFF.** The page reloads to the title (`qa/msaa-off-title-1316x823.png`):
+     - context `antialias` false, `SAMPLES` 0;
+     - `localStorage['bib.diag.msaa']` = `'off'`;
+     - `state().msaa` `{requested: false, granted: false, samples: 0}`.
+  4. **After entering the island:** the pause menu reads DIAG: ON, and the state line reads `build 0.31.1+diag.1 · MSAA OFF · DIAG: msaa off`.
+  5. **RESET ALL leaves MSAA off:** the key is still `'off'`, still not requested, and DIAG: ON. This is what the panel says under the button: "every switch off (MSAA stays as it is: it needs a reload)".
+  6. **The way back: two taps on MSAA ON.** The page reloads: `antialias` true, 4 samples, the key removed, `{requested: true, granted: true}`.
+  7. **A double tap on MSAA OFF** (Playwright `dblclick`: two clicks about 0 ms apart) reloads with MSAA off, the same as two separate taps. Two more taps on ON bring it back.
+- **Verdict: PASS.** The confirm, the reload, the key, `state()` after the reload and the way back all behave as §12.3 says. No page or console error.
+- **I-6 (S4):** the confirm is met by a double tap. An accidental double tap on MSAA OFF reloads the game to the title; the journey is saved, so nothing is lost but the session's state.
+- **I-7 (S4, documentation):** the engine log says two things about RESET ALL and MSAA.
+  - Its §3.1 says "RESET ALL reloads only if the live context differs from the wanted one", and its persisted-state note says "RESET ALL clears it".
+  - Its B1 API note (`D.reset()`: "every switch off except `msaa`"), the console's `reset()` doc and the panel's own note say RESET ALL leaves MSAA as it is.
+  - The build does the latter. A device tester who reads §3.1 would expect RESET ALL to bring MSAA back.
+- **Evidence:** `qa/edge-loop-msaa-qa-d1.txt`, `qa/msaa-armed-1316x823.png`, `qa/msaa-off-title-1316x823.png`.
+
+#### TC-S0-14: 4e, the MSAA key set by hand on DIAG=0 is ignored (PASS)
+
+- **Precondition:** qa-d0 (DIAG=0) and ref (0.31.1), deterministic mode.
+- **Steps:**
+  1. qa-d0: load the page, set `localStorage['bib.diag.msaa'] = 'off'` by hand, and reload.
+  2. Read the context attributes.
+  3. `enterWorld`, then TK COURT alone after 150 steps, hashed the harness's way.
+  4. The same without the key on ref and on qa-d1.
+- **Expected:** on qa-d0 the key is ignored: `antialias` unchanged, and the frame equal to ref's.
+- **Actual: PASS.**
+  - **qa-d0 with the key** (still in storage after the reload): `antialias` true and 4 samples, before and after. Frame `aad28cd0c34503de8fa546a282a2309aeee21625abbcf9cfd56c617efdf458a8`: 159 calls, 91 programs, 770 geometries, 61 textures.
+  - **ref without the key:** the same hash and counts.
+  - **qa-d1 without the key:** the same hash and counts.
+  - No page or console error.
+- **Evidence:** `qa/msaa-key-qa-d0.txt`, `qa/msaa-key-ref.txt`, `qa/msaa-key-qa-d1-nokey.txt` (and `.json`).
+
+#### TC-S0-07: 4a, rapid toggles: every control 20 times, no wait between (PASS for the switches; I-1 again)
+
+- **Precondition:** qa-d1, deterministic mode, TK COURT, paused with the panel open. The base is `aad28cd0c345` (159 calls, 91 programs, 770 geometries, 61 textures), with the PERF overlay off.
+- **Steps:**
+  1. **Burst:** for each control, 20 synchronous `element.click()` calls in one task, with no frame between. There are 39 groups:
+     - every kind;
+     - every probe with NONE;
+     - SHADOWS OFF/ON, PASS/ON and OFF/PASS/ON (21);
+     - PACE 20, 30 and MAX, each with MODE;
+     - LADDER HOLD/FREE, −/FREE and +/FREE;
+     - HOUR FIXED/FREE;
+     - the four measures;
+     - COUNT TEXTURES NOW, COPY DIAG REPORT and RESET ALL.
+
+     After each group: two frames, then the frame and `state()`.
+  2. **CLOSE / DIAG** 10 times each, synchronously.
+  3. **Interleaved:** 20 pointer taps a group, with a frame drawn after each tap. The groups are SHADOWS, each probe pair, FLAT/NOISE swapped, the quarters, the special probes, five kinds, HOUR, LADDER, PACE and the four measures.
+  4. **GO TK COURT** 20 times synchronously, then RESET ALL.
+  5. After the bursts and after the interleaved part, the full comparison with the base: the frame, counts and census.
+- **Expected:** no render inside the clicks; after each group, all off and the frame and counts equal to the base; no page or console error.
+- **Actual:**
+  - **Burst:** all 39 groups pass. Each has 0 renders during its 20 clicks; then all off, frame `aad28cd0c345` = base, 91 programs, 770 geometries, 61 textures.
+  - **CLOSE / DIAG ×20:** the panel ends open, and the game paused.
+  - **Interleaved:** all 19 groups pass, with 0 renders inside the taps.
+    - The program count rises while a switch is on: 98 under SHADOWS OFF, 111 under FLAT or NOISE, 92 under the special probes. It is back at 91 each time.
+    - The first quarter's scissor is exact: `wanted 0,321 513x321, GL 0,321 513x321`.
+    - LADDER − is disabled at rung 0 and was not tapped.
+  - **GO ×20:** hour 10, freeze 0, 0 renders. After RESET ALL: all off, ladder `[0, false]`, day `{hour 10, paused}`, frame = base, 91 programs.
+  - **The two full comparisons fail on one field only, the PERF overlay.** It is on (`PERF: ON`) where the base had it off. MEASURE → DIAG LINES turned it on, and toggling DIAG LINES 20 times, or RESET ALL, does not turn it off. This is I-1 again. Everything else in the census equals the base.
+  - No page or console error.
+- **Verdict:** PASS for every switch, kind, probe, pace, ladder, hour and measure: nothing is left behind by rapid toggling. I-1 reproduced.
+- **Evidence:** `qa/edge-manual-a-qa-d1.txt`, `.json`.
+
+#### TC-S0-12: 4d, pause and the back key, panel open and closed, against 0.31.1 (PASS; observation I-8)
+
+- **Precondition:** qa-d1 and ref (0.31.1), real loop, on the island, playing.
+- **Steps:**
+  - On both builds:
+    - **A:** `__backPressed()` while playing.
+    - **B:** `__backPressed()` with the pause menu up.
+    - **C:** Escape while playing.
+    - **D:** Escape with the pause menu up.
+    - **E:** `__pauseGame()` (Android onPause) while playing.
+  - On qa-d1 only:
+    - **F:** the back key with the panel open.
+    - **G:** the back key again.
+    - **H:** the back key with the panel open and MSAA armed (one tap).
+    - **I:** Escape with the panel open.
+    - **J:** `__pauseGame()` with the panel open.
+- **Expected:** A–E the same on both builds. With the panel open, the back key returns to the pause menu and the game stays paused. Nothing is switched by a key.
+- **Actual:**
+
+  | Step | qa-d1 | ref (0.31.1) |
+  |---|---|---|
+  | A back, playing | paused, the pause menu; returns true | the same |
+  | B back, pause menu up | resumes | the same |
+  | C Escape, playing | paused, the pause menu | the same |
+  | D Escape, pause menu up | resumes | the same |
+  | E onPause, playing | paused, the pause menu | the same |
+  | F back, panel open | the pause menu, still paused; returns true | (no panel) |
+  | G back again | resumes | |
+  | H back, panel open, MSAA armed | the pause menu, paused; reopened, the button reads MSAA OFF (disarmed) | |
+  | I Escape, panel open | **resumes at once**: mode `playing`, no screen | |
+  | J onPause, panel open | paused, the panel closed, the pause menu | |
+
+  - `state()` all off at the end. No page or console error on either build.
+- **Verdict: PASS.** Back key and pause behave as 0.31.1 does, and the panel is one step above the pause menu for the back key and onPause.
+- **I-8 (S4):** Escape with the panel open skips the pause menu and resumes the game, where the back key returns to the pause menu. Escape is a desktop key; the tablet has the back key, which is right.
+- **Evidence:** `qa/edge-loop-back-qa-d1.txt`, `qa/edge-loop-back-ref.txt`.
+
+_TC-S0-18 and -19 (soak), -21 (overlay) and the rest of -06 (popin) follow as their runs finish._
 
 ### 2.5 Remaining issues
 
@@ -584,6 +794,6 @@ Severity by `/bug-report`'s scale. QA rates up to S2; anything above goes to qa-
 | ID | Severity | Steps | What was seen |
 |---|---|---|---|
 | I-1 | S4-Low | qa-d1, the panel: MEASURE → DIAG LINES (on), then DIAG LINES again (off) or RESET ALL. | The PERF overlay stays on (`PERF: ON`) after `state()` reads all off and the DIAG button reads `DIAG: OFF`. The panel turned PERF on with the lines (§12.3), and nothing turns it off again. The frame is unchanged (TC-S0-15: hash equal). But with PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame, which 0.31.1 with PERF off does not. A device tester who used DIAG LINES then RESET ALL measures with PERF on unless they also tap PERF. Not in §12.2's decisions. |
-| I-2 | _being characterised_ | qa-d1, TK COURT: SHADOWS OFF, VILLAGE HIDDEN, PROBE FLAT; fast travel to Ga-Koro and back; RESET ALL; TK COURT, 150 steps (TC-S0-08). | 144 programs remain where both controls (qa-d1, qa-d0) have 91: 53 are not released. The frame and every other count equal the controls'. |
+| I-2 | S3-Medium | qa-d1, TK COURT: SHADOWS OFF, VILLAGE HIDDEN, PROBE FLAT; fast travel to Ga-Koro and back; RESET ALL; TK COURT, 150 steps (TC-S0-08). | 144 programs remain where both controls (qa-d1, qa-d0) have 91: 53 are not released. The frame and every other count equal the controls'. |
 | I-3 | S3-Medium | qa-d1, TK COURT: hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Onu-Koro; RESET ALL there (TC-S0-09 A). | The four are drawn inside the cave, behind the rock, until the viewer leaves it: 100 calls and 259,966 triangles where the game makes 19 and 63,353. The frame is unchanged, so nothing on screen shows it. Cause: the visibility recorded at hiding is put back as it was, but the game changed it on entering the cave. |
 | I-4 | S2-High | qa-d1: fast travel to Onu-Koro; hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Ta-Koro; RESET ALL (TC-S0-09 B). | **The four stay hidden above ground after RESET ALL**, with `state()` all off. TK COURT: 60 calls, 131,912 tris and `880234719be8`, against 160, 360,112 and `c0e17c1a4e71`. No panel control undoes it; a cave round trip or a reload does. Same cause as I-3, the other way round. |

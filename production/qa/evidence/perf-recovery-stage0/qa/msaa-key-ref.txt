@@ -1,0 +1,10 @@
+  (console.warning: [.WebGL-0x398c001c0e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x398c001c0e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x398c001c0e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x398c001c0e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/ref); buffer 1027x642; antialias true; __diag false; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (14 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (14 s)
+TK COURT alone, 150 steps (the harness's way): aad28cd0c34503de8fa546a282a2309aeee21625abbcf9cfd56c617efdf458a8 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}; antialias true
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (67 s)

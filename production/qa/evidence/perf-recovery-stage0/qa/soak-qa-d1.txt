@@ -1,0 +1,2 @@
+build 0.31.1+diag.1; placed {"ok":true,"stop":"TK COURT","gc":"function","mem":true}; warm-up 30 s
+base: {"t":46491,"programs":91,"geometries":769,"textures":61,"calls":158,"heapMB":352.76,"longTasks":186,"frames":298,"mode":"playing","hp":400,"ladder":10,"allOff":true,"canvas":[616,385]}

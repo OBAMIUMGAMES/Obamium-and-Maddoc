@@ -1,0 +1,17 @@
+  (console.warning: [.WebGL-0x3074001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3074001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3074001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3074001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+build ?; DIAG button false; 18 s
+  A playing, panel closed: __backPressed() -> true; mode paused, screens ["pause"]
+  ok   A: the back key while playing pauses (the pause menu)
+  B pause menu up: __backPressed() -> true; mode playing, screens []
+  ok   B: the back key with the pause menu up resumes
+  C playing: key Escape; mode paused, screens ["pause"]
+  ok   C: Escape while playing pauses
+  D pause menu up: key Escape; mode playing, screens []
+  ok   D: Escape with the pause menu up resumes
+  E __pauseGame() (Android onPause) while playing: mode paused, screens ["pause"]
+  ok   no page or console errors (0)
+ALL OK: 0 failed checks (22 s)

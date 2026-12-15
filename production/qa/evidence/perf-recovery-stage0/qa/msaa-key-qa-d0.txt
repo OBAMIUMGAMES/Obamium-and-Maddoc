@@ -1,0 +1,12 @@
+  (console.warning: [.WebGL-0x36b400170200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x36b400170200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x36b400170200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x36b400170200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+MSAA key preset: before the reload {"antialias":true,"samples":4}; after setting bib.diag.msaa="off" and reloading {"antialias":true,"samples":4,"key":"off"}
+  ok   the key is in storage after the reload
+build null (build/diag/www/qa-d0); buffer 1027x642; antialias true; __diag false; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (19 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (20 s)
+TK COURT alone, 150 steps (the harness's way): aad28cd0c34503de8fa546a282a2309aeee21625abbcf9cfd56c617efdf458a8 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}; antialias true
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (72 s)
