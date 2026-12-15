@@ -1,0 +1,3389 @@
+{
+ "tool": "tools/matanui/identity.cjs",
+ "toolSha256": "43fe815f08f21eb9f0f3f187b829b1acf59c3ab4fdc22350a65a9b33b5a84fa2",
+ "when": "2026-12-15T01:17:50.091Z",
+ "argv": [
+  "--cand",
+  "build/diag/www/diag0-b2",
+  "--label",
+  "diag0",
+  "--png",
+  "none",
+  "--markers",
+  "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/b2-markers.txt",
+  "--markers-live",
+  "build/diag/www/diag-b2",
+  "--out",
+  "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/id-b2-diag0"
+ ],
+ "partial": [],
+ "env": {
+  "node": "v22.23.5",
+  "playwright": "1.63.0",
+  "launchArgs": [
+   "--use-gl=angle",
+   "--use-angle=swiftshader",
+   "--enable-unsafe-swiftshader",
+   "--ignore-gpu-blocklist"
+  ],
+  "viewport": {
+   "width": 1316,
+   "height": 823
+  },
+  "deviceScaleFactor": 1,
+  "steps": 150,
+  "stepMs": 16.666666666666668,
+  "seed": 1,
+  "epoch": 1797242400000,
+  "hour": 10,
+  "floorRung": 9,
+  "overLevels": 8,
+  "planBuffer": {
+   "full": [
+    1027,
+    642
+   ],
+   "floor": [
+    616,
+    385
+   ]
+  }
+ },
+ "ref": {
+  "dir": "build/diag/www/ref",
+  "apk": "builds/toaku-desert-brawl.apk",
+  "apkSha256": "e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3",
+  "entries": 8,
+  "extracted": false
+ },
+ "cand": {
+  "dir": "build/diag/www/diag0-b2",
+  "label": "diag0",
+  "sameAsRef": false
+ },
+ "static": {
+  "files": [
+   {
+    "name": "game.js",
+    "ref": "fc760e407d1f83f360897218f66df6f530d2ed1622163e198fbd59b64240068a",
+    "cand": "936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a",
+    "status": "differs"
+   },
+   {
+    "name": "index.html",
+    "ref": "8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94",
+    "cand": "8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94",
+    "status": "same"
+   },
+   {
+    "name": "style.css",
+    "ref": "88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4",
+    "cand": "88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4",
+    "status": "same"
+   },
+   {
+    "name": "ui/key-art-blur.jpg",
+    "ref": "be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa",
+    "cand": "be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa",
+    "status": "same"
+   },
+   {
+    "name": "ui/key-art.webp",
+    "ref": "4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2",
+    "cand": "4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2",
+    "status": "same"
+   },
+   {
+    "name": "world/matanui-gpu.js",
+    "ref": "dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf",
+    "cand": "dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf",
+    "status": "same"
+   },
+   {
+    "name": "world/matanui-tex.js",
+    "ref": "6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6",
+    "cand": "6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6",
+    "status": "same"
+   },
+   {
+    "name": "world/matanui.js",
+    "ref": "890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c",
+    "cand": "890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c",
+    "status": "same"
+   }
+  ],
+  "worldIdentical": true,
+  "markers": {
+   "file": "../../../tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/b2-markers.txt",
+   "markers": [
+    "bib.diag.msaa",
+    "bib.diaglab",
+    "__diag",
+    "DIAG LAB",
+    "DIAG report",
+    "twinRebuildEvery",
+    "worldTexturesError",
+    "labHeader",
+    "labEnded",
+    "seamA",
+    "postShadow",
+    "renderMain",
+    "probeMain",
+    "RASTERIZER_DISCARD",
+    "bib:",
+    "context: MSAA",
+    "program uses released",
+    "left as is",
+    "diag-hud-off",
+    "btn-diag",
+    "diag-panel",
+    "TAP AGAIN TO RELOAD",
+    "COUNT TEXTURES NOW",
+    "SHARE DIAG REPORT",
+    "COPY DIAG REPORT",
+    "PASS SKIPPED",
+    "ONE TRIANGLE",
+    "NO RASTER",
+    "RESET ALL",
+    "recompiles: wait 3 s",
+    "DIAG: OFF",
+    "dg-row"
+   ],
+   "foundInCand": [],
+   "live": "build/diag/www/diag-b2",
+   "missingInLive": []
+  }
+ },
+ "sizes": {
+  "full": {
+   "runs": {
+    "ref#1": {
+     "label": "ref#1",
+     "dist": "build/diag/www/ref",
+     "size": "full",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       1027,
+       642
+      ],
+      "buffer": [
+       1027,
+       642
+      ],
+      "pixelRatio": 0.7806279654613943,
+      "ladder": {
+       "level": 0,
+       "frozen": false
+      },
+      "levels": {
+       "level": 0,
+       "rungs": 10,
+       "shadowEvery": 1,
+       "vegetation": 1,
+       "effects": 1,
+       "lod": 1,
+       "falls": 1,
+       "shader": 1,
+       "aniso": 0,
+       "scale": 1,
+       "q": 1
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "hash2": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "pure": true,
+       "stats": {
+        "calls": 169,
+        "triangles": 396463,
+        "shadowCalls": 19,
+        "shadowTriangles": 56045,
+        "programs": 91,
+        "geometries": 768,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 683,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 182,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 131,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 34,
+         "uniformMatrix4fv": 102,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 466,
+        "frames": 56216
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "hash2": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "pure": true,
+       "stats": {
+        "calls": 160,
+        "triangles": 360112,
+        "shadowCalls": 23,
+        "shadowTriangles": 92441,
+        "programs": 91,
+        "geometries": 794,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 650,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 177,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 125,
+         "drawElementsInstanced": 15,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 88,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 706,
+        "frames": 52741
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "hash2": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "pure": true,
+       "stats": {
+        "calls": 168,
+        "triangles": 369164,
+        "shadowCalls": 23,
+        "shadowTriangles": 85851,
+        "programs": 91,
+        "geometries": 809,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 673,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 185,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 136,
+         "drawElementsInstanced": 15,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 89,
+         "useProgram": 28,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 740,
+        "frames": 48584
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24871,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "hash2": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "pure": true,
+       "stats": {
+        "calls": 187,
+        "triangles": 393325,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 692,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 195,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 38,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 626,
+        "frames": 126668
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 187,
+       "triangles": 393325,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24871
+     },
+     "problems": [
+      "warning: [.WebGL-0x2d5c001ab600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x2d5c001ab600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x2d5c001ab600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x2d5c001ab600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 5927,
+      "enterMs": 7717,
+      "stopsMs": 286780,
+      "totalMs": 301265
+     }
+    },
+    "ref#2": {
+     "label": "ref#2",
+     "dist": "build/diag/www/ref",
+     "size": "full",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       1027,
+       642
+      ],
+      "buffer": [
+       1027,
+       642
+      ],
+      "pixelRatio": 0.7806279654613943,
+      "ladder": {
+       "level": 0,
+       "frozen": false
+      },
+      "levels": {
+       "level": 0,
+       "rungs": 10,
+       "shadowEvery": 1,
+       "vegetation": 1,
+       "effects": 1,
+       "lod": 1,
+       "falls": 1,
+       "shader": 1,
+       "aniso": 0,
+       "scale": 1,
+       "q": 1
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "hash2": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "pure": true,
+       "stats": {
+        "calls": 169,
+        "triangles": 396463,
+        "shadowCalls": 19,
+        "shadowTriangles": 56045,
+        "programs": 91,
+        "geometries": 768,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 683,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 182,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 131,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 34,
+         "uniformMatrix4fv": 102,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 443,
+        "frames": 56087
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "hash2": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "pure": true,
+       "stats": {
+        "calls": 160,
+        "triangles": 360112,
+        "shadowCalls": 23,
+        "shadowTriangles": 92441,
+        "programs": 91,
+        "geometries": 794,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 650,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 177,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 125,
+         "drawElementsInstanced": 15,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 88,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 775,
+        "frames": 52690
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "hash2": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "pure": true,
+       "stats": {
+        "calls": 168,
+        "triangles": 369164,
+        "shadowCalls": 23,
+        "shadowTriangles": 85851,
+        "programs": 91,
+        "geometries": 809,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 673,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 185,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 136,
+         "drawElementsInstanced": 15,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 89,
+         "useProgram": 28,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 662,
+        "frames": 48797
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24871,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "hash2": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "pure": true,
+       "stats": {
+        "calls": 187,
+        "triangles": 393325,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 692,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 195,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 38,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 674,
+        "frames": 127263
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 187,
+       "triangles": 393325,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24871
+     },
+     "problems": [
+      "warning: [.WebGL-0xba4001a7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0xba4001a7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0xba4001a7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0xba4001a7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 5863,
+      "enterMs": 7766,
+      "stopsMs": 287420,
+      "totalMs": 301889
+     }
+    },
+    "diag0": {
+     "label": "diag0",
+     "dist": "build/diag/www/diag0-b2",
+     "size": "full",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       1027,
+       642
+      ],
+      "buffer": [
+       1027,
+       642
+      ],
+      "pixelRatio": 0.7806279654613943,
+      "ladder": {
+       "level": 0,
+       "frozen": false
+      },
+      "levels": {
+       "level": 0,
+       "rungs": 10,
+       "shadowEvery": 1,
+       "vegetation": 1,
+       "effects": 1,
+       "lod": 1,
+       "falls": 1,
+       "shader": 1,
+       "aniso": 0,
+       "scale": 1,
+       "q": 1
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "hash2": "5fff62659c9c3ece4a790a1a4c66497ad86f29049835fdc4298d8549a9ce9196",
+       "pure": true,
+       "stats": {
+        "calls": 169,
+        "triangles": 396463,
+        "shadowCalls": 19,
+        "shadowTriangles": 56045,
+        "programs": 91,
+        "geometries": 768,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 683,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 182,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 131,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 34,
+         "uniformMatrix4fv": 102,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 424,
+        "frames": 55582
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "hash2": "4bddd47a4007bf3a73119de04cd398fd210e55bc715114ab0fc2e94a526ce049",
+       "pure": true,
+       "stats": {
+        "calls": 160,
+        "triangles": 360112,
+        "shadowCalls": 23,
+        "shadowTriangles": 92441,
+        "programs": 91,
+        "geometries": 794,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 650,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 177,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 125,
+         "drawElementsInstanced": 15,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 88,
+         "useProgram": 25,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 736,
+        "frames": 51291
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "hash2": "c6958d8d82bd4542753b862ff2ac2e1152fba7a8f30f03eac97a16ebd0ebb7be",
+       "pure": true,
+       "stats": {
+        "calls": 168,
+        "triangles": 369164,
+        "shadowCalls": 23,
+        "shadowTriangles": 85851,
+        "programs": 91,
+        "geometries": 809,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 673,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 185,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 136,
+         "drawElementsInstanced": 15,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 11,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 89,
+         "useProgram": 28,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 641,
+        "frames": 49787
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24871,
+       "buffer": [
+        1027,
+        642
+       ],
+       "hash": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "hash2": "cbeddebceb24e03443eff7453ea22660b4e52f0eaa16a89a933882e1e3ff27f1",
+       "pure": true,
+       "stats": {
+        "calls": 187,
+        "triangles": 393325,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 692,
+        "methods": 29,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 195,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 38,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 9,
+         "uniform3fv": 2,
+         "uniform4f": 6,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 673,
+        "frames": 126880
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 187,
+       "triangles": 393325,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24871
+     },
+     "problems": [
+      "warning: [.WebGL-0x3594001c0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x3594001c0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x3594001c0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x3594001c0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 5882,
+      "enterMs": 7843,
+      "stopsMs": 286045,
+      "totalMs": 300607
+     }
+    }
+   },
+   "run": {
+    "identity": {
+     "buffer": true,
+     "stops": true,
+     "programsLength": true
+    },
+    "determinism": {
+     "buffer": true,
+     "stops": true,
+     "programsLength": true
+    },
+    "programsLength": {
+     "ref#1": 91,
+     "ref#2": 91,
+     "diag0": 91
+    }
+   },
+   "stops": [
+    {
+     "name": "TK ARRIVAL",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "TK COURT",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "TK LAVA FALLS",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "BEACH TO TK",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    }
+   ]
+  },
+  "floor": {
+   "runs": {
+    "ref#1": {
+     "label": "ref#1",
+     "dist": "build/diag/www/ref",
+     "size": "floor",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       616,
+       385
+      ],
+      "buffer": [
+       616,
+       385
+      ],
+      "pixelRatio": 0.4683767792768366,
+      "ladder": {
+       "level": 9,
+       "frozen": true
+      },
+      "levels": {
+       "level": 9,
+       "rungs": 10,
+       "shadowEvery": 2,
+       "vegetation": 0.75,
+       "effects": 0.5,
+       "lod": 0.7,
+       "falls": 0.5,
+       "shader": 0.7,
+       "aniso": 2,
+       "scale": 0.6,
+       "q": 0.55
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "hash2": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "pure": true,
+       "stats": {
+        "calls": 165,
+        "triangles": 382943,
+        "shadowCalls": 14,
+        "shadowTriangles": 42778,
+        "programs": 91,
+        "geometries": 761,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 638,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 173,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 123,
+         "drawElementsInstanced": 13,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 31,
+         "uniformMatrix4fv": 91,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 423,
+        "frames": 25925
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "hash2": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "pure": true,
+       "stats": {
+        "calls": 159,
+        "triangles": 354389,
+        "shadowCalls": 19,
+        "shadowTriangles": 75517,
+        "programs": 91,
+        "geometries": 792,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 623,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 172,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 121,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 84,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 432,
+        "frames": 24156
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "hash2": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "pure": true,
+       "stats": {
+        "calls": 167,
+        "triangles": 367342,
+        "shadowCalls": 19,
+        "shadowTriangles": 70933,
+        "programs": 91,
+        "geometries": 808,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 646,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 180,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 132,
+         "drawElementsInstanced": 14,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 85,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 329,
+        "frames": 23649
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24859,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "hash2": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "pure": true,
+       "stats": {
+        "calls": 186,
+        "triangles": 389457,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 678,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 194,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 37,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 7,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 300,
+        "frames": 43991
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 186,
+       "triangles": 389457,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24859
+     },
+     "problems": [
+      "warning: [.WebGL-0x1a3c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a3c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a3c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a3c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 5799,
+      "enterMs": 7933,
+      "stopsMs": 119215,
+      "totalMs": 133274
+     }
+    },
+    "ref#2": {
+     "label": "ref#2",
+     "dist": "build/diag/www/ref",
+     "size": "floor",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       616,
+       385
+      ],
+      "buffer": [
+       616,
+       385
+      ],
+      "pixelRatio": 0.4683767792768366,
+      "ladder": {
+       "level": 9,
+       "frozen": true
+      },
+      "levels": {
+       "level": 9,
+       "rungs": 10,
+       "shadowEvery": 2,
+       "vegetation": 0.75,
+       "effects": 0.5,
+       "lod": 0.7,
+       "falls": 0.5,
+       "shader": 0.7,
+       "aniso": 2,
+       "scale": 0.6,
+       "q": 0.55
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "hash2": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "pure": true,
+       "stats": {
+        "calls": 165,
+        "triangles": 382943,
+        "shadowCalls": 14,
+        "shadowTriangles": 42778,
+        "programs": 91,
+        "geometries": 761,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 638,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 173,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 123,
+         "drawElementsInstanced": 13,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 31,
+         "uniformMatrix4fv": 91,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 477,
+        "frames": 26953
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "hash2": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "pure": true,
+       "stats": {
+        "calls": 159,
+        "triangles": 354389,
+        "shadowCalls": 19,
+        "shadowTriangles": 75517,
+        "programs": 91,
+        "geometries": 792,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 623,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 172,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 121,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 84,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 448,
+        "frames": 24792
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "hash2": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "pure": true,
+       "stats": {
+        "calls": 167,
+        "triangles": 367342,
+        "shadowCalls": 19,
+        "shadowTriangles": 70933,
+        "programs": 91,
+        "geometries": 808,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 646,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 180,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 132,
+         "drawElementsInstanced": 14,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 85,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 459,
+        "frames": 23681
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24859,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "hash2": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "pure": true,
+       "stats": {
+        "calls": 186,
+        "triangles": 389457,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 678,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 194,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 37,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 7,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 285,
+        "frames": 42875
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 186,
+       "triangles": 389457,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24859
+     },
+     "problems": [
+      "warning: [.WebGL-0x1d0c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1d0c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1d0c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1d0c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 5907,
+      "enterMs": 7926,
+      "stopsMs": 119979,
+      "totalMs": 133843
+     }
+    },
+    "diag0": {
+     "label": "diag0",
+     "dist": "build/diag/www/diag0-b2",
+     "size": "floor",
+     "chromium": "157.0.8103.78",
+     "head": {
+      "build": null,
+      "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "attributes": {
+       "alpha": true,
+       "antialias": true,
+       "depth": true,
+       "desynchronized": false,
+       "failIfMajorPerformanceCaveat": false,
+       "powerPreference": "high-performance",
+       "premultipliedAlpha": true,
+       "preserveDrawingBuffer": false,
+       "stencil": false,
+       "xrCompatible": false
+      },
+      "css": [
+       1316,
+       823
+      ],
+      "canvas": [
+       616,
+       385
+      ],
+      "buffer": [
+       616,
+       385
+      ],
+      "pixelRatio": 0.4683767792768366,
+      "ladder": {
+       "level": 9,
+       "frozen": true
+      },
+      "levels": {
+       "level": 9,
+       "rungs": 10,
+       "shadowEvery": 2,
+       "vegetation": 0.75,
+       "effects": 0.5,
+       "lod": 0.7,
+       "falls": 0.5,
+       "shader": 0.7,
+       "aniso": 2,
+       "scale": 0.6,
+       "q": 0.55
+      },
+      "hour": 10,
+      "paused": true,
+      "manual": true,
+      "virtual": true,
+      "clock": 0,
+      "randomCalls": 23775,
+      "stops": [
+       {
+        "x": 858.5,
+        "z": 14.8,
+        "facing": -0.252,
+        "name": "TK ARRIVAL"
+       },
+       {
+        "place": "ta_koro",
+        "facing": -0.152,
+        "name": "TK COURT"
+       },
+       {
+        "x": 834,
+        "z": 118,
+        "facing": -0.307,
+        "name": "TK LAVA FALLS"
+       },
+       {
+        "place": "ta_beach",
+        "facing": -0.314,
+        "name": "BEACH TO TK"
+       }
+      ]
+     },
+     "stops": [
+      {
+       "index": 0,
+       "name": "TK ARRIVAL",
+       "placed": true,
+       "yaw": 2.8895926535897933,
+       "player": [
+        858.5,
+        23.980000007152558,
+        14.8
+       ],
+       "camera": [
+        860.868742235984,
+        28.580000007152556,
+        5.600051075170805
+       ],
+       "clock": 2499.9999999999995,
+       "randomCalls": 24327,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "hash2": "0f872b6f3248592f7f73a87b53e1cb44cace767a04fd51c00d9f59241ea86e4b",
+       "pure": true,
+       "stats": {
+        "calls": 165,
+        "triangles": 382943,
+        "shadowCalls": 14,
+        "shadowTriangles": 42778,
+        "programs": 91,
+        "geometries": 761,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 638,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 173,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 123,
+         "drawElementsInstanced": 13,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 31,
+         "uniformMatrix4fv": 91,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 270,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 458,
+        "frames": 26688
+       },
+       "png": null
+      },
+      {
+       "index": 1,
+       "name": "TK COURT",
+       "placed": true,
+       "yaw": 2.989592653589793,
+       "player": [
+        858.54,
+        29.999690529412092,
+        82.98
+       ],
+       "camera": [
+        859.9784460615075,
+        34.599690529412094,
+        73.589532869772
+       ],
+       "clock": 5000.000000000002,
+       "randomCalls": 24527,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "hash2": "8bb5bfc0d302d1f259bf9fc49a89fb8ee226f8cc5f1acc260a4ba2878b75e49d",
+       "pure": true,
+       "stats": {
+        "calls": 159,
+        "triangles": 354389,
+        "shadowCalls": 19,
+        "shadowTriangles": 75517,
+        "programs": 91,
+        "geometries": 792,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 623,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 172,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 4,
+         "drawArrays": 43,
+         "drawElements": 121,
+         "drawElementsInstanced": 14,
+         "enable": 4,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 6,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 84,
+         "useProgram": 24,
+         "viewport": 2
+        }
+       },
+       "frame": 423,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 475,
+        "frames": 24605
+       },
+       "png": null
+      },
+      {
+       "index": 2,
+       "name": "TK LAVA FALLS",
+       "placed": true,
+       "yaw": 2.834592653589793,
+       "player": [
+        835.4142135623731,
+        29.999999809265137,
+        119.41421356237309
+       ],
+       "camera": [
+        838.2851161013094,
+        34.599999809265135,
+        110.35839120259101
+       ],
+       "clock": 7500.000000000047,
+       "randomCalls": 24635,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "hash2": "cb55f315caa8eb2c2f2253e8739d918c0ea138d8752a347210633b6a901f609d",
+       "pure": true,
+       "stats": {
+        "calls": 167,
+        "triangles": 367342,
+        "shadowCalls": 19,
+        "shadowTriangles": 70933,
+        "programs": 91,
+        "geometries": 808,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 646,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 34,
+         "bindFramebuffer": 2,
+         "bindTexture": 41,
+         "bindVertexArray": 180,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 40,
+         "drawElements": 132,
+         "drawElementsInstanced": 14,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 9,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 7,
+         "uniformMatrix3fv": 25,
+         "uniformMatrix4fv": 85,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 576,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 474,
+        "frames": 23952
+       },
+       "png": null
+      },
+      {
+       "index": 3,
+       "name": "BEACH TO TK",
+       "placed": true,
+       "yaw": 2.827592653589793,
+       "player": [
+        936,
+        0.6200000047683716,
+        -135
+       ],
+       "camera": [
+        938.934222440642,
+        5.220000004768371,
+        -144.03550433948274
+       ],
+       "clock": 9999.999999999995,
+       "randomCalls": 24859,
+       "buffer": [
+        616,
+        385
+       ],
+       "hash": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "hash2": "1465d4a8b80e75f6ee564ee15a9f57db6fe3076b1d60456e04ecba6d29259e4c",
+       "pure": true,
+       "stats": {
+        "calls": 186,
+        "triangles": 389457,
+        "shadowCalls": 14,
+        "shadowTriangles": 29187,
+        "programs": 91,
+        "geometries": 798,
+        "textures": 61,
+        "sceneChildren": 209
+       },
+       "programs": {
+        "count": 91,
+        "sha256": "47582a4b0513e9bf5344f362dd9c2d4227f97533f61f81450e8a2b0f8481716f"
+       },
+       "gl": {
+        "total": 678,
+        "methods": 28,
+        "wrapped": 227,
+        "unwrapped": true,
+        "counts": {
+         "activeTexture": 46,
+         "bindFramebuffer": 2,
+         "bindTexture": 53,
+         "bindVertexArray": 194,
+         "blendFunc": 3,
+         "blendFuncSeparate": 3,
+         "clear": 2,
+         "clearColor": 2,
+         "depthMask": 2,
+         "disable": 5,
+         "drawArrays": 53,
+         "drawElements": 110,
+         "drawElementsInstanced": 37,
+         "enable": 5,
+         "frontFace": 6,
+         "pixelStorei": 4,
+         "scissor": 2,
+         "texParameteri": 4,
+         "texSubImage2D": 1,
+         "uniform1f": 7,
+         "uniform1fv": 2,
+         "uniform3f": 5,
+         "uniform3fv": 2,
+         "uniform4fv": 8,
+         "uniformMatrix3fv": 23,
+         "uniformMatrix4fv": 68,
+         "useProgram": 27,
+         "viewport": 2
+        }
+       },
+       "frame": 729,
+       "glOwn": [
+        "texParameterf"
+       ],
+       "glError": [
+        0,
+        0
+       ],
+       "readFbBound": false,
+       "packBufBound": false,
+       "packChanged": false,
+       "lost": false,
+       "ms": {
+        "steps": 468,
+        "frames": 43775
+       },
+       "png": null
+      }
+     ],
+     "tail": {
+      "programsLength": 91,
+      "stats": {
+       "calls": 186,
+       "triangles": 389457,
+       "shadowCalls": 14,
+       "shadowTriangles": 29187,
+       "programs": 91,
+       "geometries": 798,
+       "textures": 61,
+       "sceneChildren": 209
+      },
+      "clock": 9999.999999999995,
+      "randomCalls": 24859
+     },
+     "problems": [
+      "warning: [.WebGL-0x1a14001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a14001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a14001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x1a14001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+     ],
+     "problemCount": 5,
+     "timings": {
+      "readyMs": 6092,
+      "enterMs": 8143,
+      "stopsMs": 120905,
+      "totalMs": 135164
+     }
+    }
+   },
+   "run": {
+    "identity": {
+     "buffer": true,
+     "stops": true,
+     "programsLength": true
+    },
+    "determinism": {
+     "buffer": true,
+     "stops": true,
+     "programsLength": true
+    },
+    "programsLength": {
+     "ref#1": 91,
+     "ref#2": 91,
+     "diag0": 91
+    }
+   },
+   "stops": [
+    {
+     "name": "TK ARRIVAL",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "TK COURT",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "TK LAVA FALLS",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    },
+    {
+     "name": "BEACH TO TK",
+     "status": "PASS",
+     "determinism": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "identity": {
+      "equal": true,
+      "items": {
+       "hash": true,
+       "hash2": true,
+       "buffer": true,
+       "stats": true,
+       "programs": true,
+       "gl": true
+      },
+      "detail": {},
+      "notes": {}
+     },
+     "pure": {
+      "ref#1": true,
+      "ref#2": true,
+      "diag0": true
+     }
+    }
+   ]
+  }
+ },
+ "verdict": {
+  "result": "PASS",
+  "reasons": [],
+  "notes": [],
+  "ms": 1307212
+ }
+}

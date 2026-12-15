@@ -828,10 +828,45 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
   - `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag-b2`: `0.31.1+diag.1`, game.js 13,163,561 B, SHA-256 `529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32`.
   - `OUT=build/diag/www/diag0-b2` (DIAG=0): game.js 13,112,476 B, SHA-256 `936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a`. It is byte-identical (`cmp`) to B1's `diag0-b1/game.js`, so nothing of part B2 is in it.
 - **Markers.** 32 in one file: B1's 19 and B2's 13 (`btn-diag`, `diag-panel`, `TAP AGAIN TO RELOAD`, `COUNT TEXTURES NOW`, `SHARE DIAG REPORT`, `COPY DIAG REPORT`, `PASS SKIPPED`, `ONE TRIANGLE`, `NO RASTER`, `RESET ALL`, `recompiles: wait 3 s`, `DIAG: OFF`, `dg-row`). None is in diag0-b2's game.js; all are in diag-b2's (`grep -F`).
-- **Identity: PENDING when this was written.** Both runs were started at 00:38 UTC as one background job, one after the other: DIAG=1 with `--restore`, then DIAG=0 with the markers. `<scratch>` is as in §11.4.
-  - DIAG=1 command: `node tools/matanui/identity.cjs --cand build/diag/www/diag-b2 --label diag1 --restore --png none --out <scratch>/id-b2-diag1`. Log: `<scratch>/id-b2-diag1.log`.
-  - DIAG=0 command: `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b2 --label diag0 --png none --markers <scratch>/b2-markers.txt --markers-live build/diag/www/diag-b2 --out <scratch>/id-b2-diag0`. Log: `<scratch>/id-b2-diag0.log`.
-  - Neither counts as passed without its VERDICT line.
+- **Identity (tools/matanui/identity.cjs)** against build/diag/www/ref (0.31.1, the APK's assets/www; two reference runs), at both sizes and the four stops, no `--only`, on the two builds above. `<scratch>` is as in §11.4.
+  - Both runs were one background job, run one after the other from 00:38 to 01:40 UTC.
+  - Copied into `production/qa/evidence/perf-recovery-stage0/identity/`: `identity-ref-vs-diag1.txt/.json`, `identity-ref-vs-diag0.txt/.json` and `diag-markers.txt` (the 32 markers). Each .txt is the harness's output as logged.
+  - **DIAG=1 with `--restore`: PASS** (exit 0). Command: `node tools/matanui/identity.cjs --cand build/diag/www/diag-b2 --label diag1 --restore --png none --out <scratch>/id-b2-diag1`.
+    ```
+      [full] buffer: ref#1 1027x642, ref#2 1027x642, diag1 1027x642 (the plan expects 1027x642: as expected)
+      [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+      [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] buffer: ref#1 616x385, ref#2 616x385, diag1 616x385 (the plan expects 616x385: as expected)
+      [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+      [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+    VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (2358.0 s)
+    ```
+  - **Restore: 408 of 408 items `restored`**, 0 NOT RESTORED, none with a note. That is 51 items a stop at all 8 stop-size pairs: the 4 switches, 34 kind states, 10 probes, shadows pass and off, hour 10. Shadows off -> on, now drawn through the deferred relight (F1), is `restored` at all 8 stop-size pairs.
+  - **DIAG=0 with the markers: PASS** (exit 0). Command: `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b2 --label diag0 --png none --markers <scratch>/b2-markers.txt --markers-live build/diag/www/diag-b2 --out <scratch>/id-b2-diag0`.
+    ```
+    markers (32 from <scratch>/b2-markers.txt): none in diag0/game.js; all present in build/diag/www/diag-b2/game.js
+      [full] buffer: ref#1 1027x642, ref#2 1027x642, diag0 1027x642 (the plan expects 1027x642: as expected)
+      [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] buffer: ref#1 616x385, ref#2 616x385, diag0 616x385 (the plan expects 616x385: as expected)
+      [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+    VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (1307.2 s)
+    ```
+  - **No closing `NOTE (reported, not judged)` line** in either run: both JSON verdicts have `reasons: []` and `notes: []`.
+  - Every build, the references included, logged 5 console warnings at each size, all SwiftShader's `GPU stall due to ReadPixels`.
 - **Panel evidence.** Script `<scratch>/panel.cjs` on build/diag/www/diag-b2: headless Chromium, SwiftShader, the real game loop. Log `<scratch>/panel-drive.log`. 19 PNGs are in `production/qa/evidence/perf-recovery-stage0/panel/`:
   - at both 1316x823 and 915x412:
     - `pause-diag-off-*` and `pause-diag-on-*`;
