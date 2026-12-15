@@ -796,3 +796,76 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
     - **Full size: PASS.** The harness's verdict lines are log lines 232–237. All four stops PASS (`ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=`), the buffers are 1027x642 as expected, and programs.length after the run is 91 in all three runs.
     - **Floor size: no verdict.** At all four stops, diag1's values equal ref#1's and ref#2's (log lines 242–255): hash, calls, triangles, shadow, programs 91, geo, tex, GL calls and methods, and the random count. The floor PASS lines and the VERDICT come after the restore pass, so they were never printed.
     - **Restore: 255 of 255 items `restored`, 0 NOT RESTORED, no notes.** That is 51 items a stop (4 switches; 34 kind states, 11 kinds × both/main/shadow plus hud × both; 10 probes; shadows pass and off; hour 10), at 5 of the 8 stop-size pairs: the four full-size stops and the floor size's TK ARRIVAL. The floor restore at TK COURT, TK LAVA FALLS and BEACH TO TK did not run. The full DIAG=1 identity with `--restore` is a proof for part B2's final build, which QA re-runs on the final source.
+
+## 12. Implementation log, part B2 (the DIAG panel)
+
+2026-12-15, engine-programmer. New: `src/js/diagPanel.js`. Changed: `src/js/main.js` (one import beside B1's, one DIAG-guarded wiring block after the host's, a DIAG-guarded first line in `window.__backPressed`) and `src/js/perf/diagHost.js` (the review fix F1 below, nothing else). The rest of diagHost.js, part A's modules, index.html and style.css are unchanged: the panel injects its own DOM and one `<style>`.
+
+### 12.1 What is where
+- **diagPanel.js**, `createDiagPanel(o)`: a view over `diagHost.console`. Every tap calls console methods, then `draw()` repaints every button and note from `state()` (the state line also from `D.describe()` and `D.snapshot()`).
+  - At start (DIAG builds only): `button#btn-diag.chip-btn` after `#btn-lab`. It reads `DIAG: OFF`, or `DIAG: ON` in red while `D.snapshot()` is not all off or the DIAG lines are on.
+  - Also at start: one `<style id="diag-panel-style">`, every rule under `#diag` or `#btn-diag`; one `D.onChange` listener, which sets that label and nothing else. No rAF, timer or observer; nothing three.js.
+  - On the first open: `div.screen#diag` appended to body. `setScreen('diag')` opens it; CLOSE and `back()` call `setScreen('pause')`.
+  - Layout: rows 1–11 of §4.1; z-index 9002, over the PERF overlay (9000) and the bench banner (9001); scrolls (`touch-action: pan-y`); buttons ≥ 48 px; one column under 760 px wide.
+  - Buttons carry `data-act` / `data-arg`, rows `data-row`; the evidence script clicks by them.
+- **main.js**: `const diagPanel = __DIAG__ ? createDiagPanel({...}) : null;`. It is given the console, `D`, `refused`, the lab stops, `CONFIG.perf.diag`, `RUNGS`, `rung()` (`pm.ladder.level`) and `island()` (`G.openWorld`, `map.openWorld`, `G.player`). It also gets `setScreen`, the PERF button's own path (`perf.toggle(); perfLabel()`), `device.share` and `navigator.clipboard.writeText`. `__backPressed` asks `diagPanel.back()` first.
+- **diagHost.js, review fix F1.** `offRestore()` sets `relightDue` instead of calling `lightsNow()`. `recompute()` keeps `hook` on while it is set, and `seamA()` begins with the relight. The discarded render now shares the task of the next main-scene frame's own render. A tap (SHADOWS OFF → ON, RESET ALL) therefore no longer leaves an implicitly cleared buffer to be presented when no frame follows at once: the pacer skips a refresh, or the paused scene is clean.
+
+### 12.2 Decisions
+1. **Kind labels.** off `TERRAIN`; both `TERRAIN: HIDDEN`; main `TERRAIN: MAIN ONLY`; shadow `TERRAIN: SHADOW ONLY`. 'main' and 'shadow' name the pass the kind is hidden from, as diag.js does. `: HIDDEN` was added so that off and both differ in words, not only in colour. The row's note spells out the cycle.
+2. **Colours.** Red means not as 0.31.1: a kind, a probe, shadows other than ON, a pace, a hold, the hour, a measure, MSAA off. Cyan marks the default when it is selected: NONE, ON, PACE MODE, LADDER FREE, HOUR FREE, MSAA ON.
+3. **DIAG: ON counts the DIAG lines too.** `describe()` does not list them, so the state line adds `· lines`.
+4. **LADDER.** HOLD holds the current rung, or the held one. − and + step from the held rung, or from the current one when free, within 0..10. The note names the rung (0 FULL, n `RUNGS[n−1]`) and says whether it is free, held or auto-held.
+5. **MSAA.** The first tap arms the button (`TAP AGAIN TO RELOAD`, with a red note); the second calls `msaa(on)`. Any other tap, CLOSE or reopening cancels. There is no timer.
+6. **GO and RUN** are disabled unless the island is loaded; the reason is in the row's note. HOUR stays enabled.
+7. **REPORT.** SHARE uses `device.share`, else the clipboard; COPY uses the clipboard. The promise's outcome is shown: COPIED or COPY FAILED.
+8. **Errors.** A console call that throws shows `ERROR (<act>): …` under the state line, because the tablet has no remote debugging.
+9. **diagPanel.js's top level is functions only.** The CSS comes from a function, so esbuild drops the whole module from DIAG=0 (as §11.2 item 8 found for top-level statements).
+
+### 12.3 Proofs
+- **`npm test`**: 1,260 pass, 0 fail.
+- **Builds** (the final source):
+  - `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag-b2`: `0.31.1+diag.1`, game.js 13,163,561 B, SHA-256 `529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32`.
+  - `OUT=build/diag/www/diag0-b2` (DIAG=0): game.js 13,112,476 B, SHA-256 `936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a`. It is byte-identical (`cmp`) to B1's `diag0-b1/game.js`, so nothing of part B2 is in it.
+- **Markers.** 32 in one file: B1's 19 and B2's 13 (`btn-diag`, `diag-panel`, `TAP AGAIN TO RELOAD`, `COUNT TEXTURES NOW`, `SHARE DIAG REPORT`, `COPY DIAG REPORT`, `PASS SKIPPED`, `ONE TRIANGLE`, `NO RASTER`, `RESET ALL`, `recompiles: wait 3 s`, `DIAG: OFF`, `dg-row`). None is in diag0-b2's game.js; all are in diag-b2's (`grep -F`).
+- **Identity: PENDING when this was written.** Both runs were started at 00:38 UTC as one background job, one after the other: DIAG=1 with `--restore`, then DIAG=0 with the markers. `<scratch>` is as in §11.4.
+  - DIAG=1 command: `node tools/matanui/identity.cjs --cand build/diag/www/diag-b2 --label diag1 --restore --png none --out <scratch>/id-b2-diag1`. Log: `<scratch>/id-b2-diag1.log`.
+  - DIAG=0 command: `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b2 --label diag0 --png none --markers <scratch>/b2-markers.txt --markers-live build/diag/www/diag-b2 --out <scratch>/id-b2-diag0`. Log: `<scratch>/id-b2-diag0.log`.
+  - Neither counts as passed without its VERDICT line.
+- **Panel evidence.** Script `<scratch>/panel.cjs` on build/diag/www/diag-b2: headless Chromium, SwiftShader, the real game loop. Log `<scratch>/panel-drive.log`. 19 PNGs are in `production/qa/evidence/perf-recovery-stage0/panel/`:
+  - at both 1316x823 and 915x412:
+    - `pause-diag-off-*` and `pause-diag-on-*`;
+    - `panel-all-off-*` (the top) and `panel-all-off-end-*` (scrolled to the end);
+    - `panel-kind-on-*` (TERRAIN: HIDDEN, the state line red);
+    - `panel-probe-flat-*`, `panel-msaa-confirm-*`, `panel-census-*`;
+  - at 1316x823 only:
+    - `panel-msaa-off-1316x823.png` (after the reload);
+    - `lab-result-kind-lab-1316x823.png`;
+    - `panel-arena-go-disabled-1316x823.png`.
+  - The lab result is a short KIND LAB: the script cut its views to `base, k:sky` (4 stops, 82 s). The screen is titled DIAG LAB.
+  - There are 55 buttons; the shortest is 48.0 px tall. The content is 1,011 px tall in 823 px and 1,085 px in 412 px, so the panel scrolls at both sizes.
+- **Every row by DOM clicks** (Playwright's pointer clicks, `state()` read after each): all passed, with 0 page errors.
+  - VIEW: GO TK COURT gives hour 10 and freeze 10 (the headless ladder sat at rung 10). HOUR FREE gives null and HOUR FIXED 10:00 gives 10; LADDER FREE gives freeze null.
+  - KINDS: all 12 go through their cycles. For example TERRAIN: HIDDEN (both), then MAIN ONLY (main), SHADOW ONLY (shadow), TERRAIN (off). HUD: HIDDEN, then HUD.
+  - SHADOWS: off, pass, on, off, on.
+  - PROBE: all 10 by their labels, then NONE gives null.
+  - PACE 20, 30, MAX and MODE give 20, 30, 'max' and 0.
+  - LADDER: HOLD gives 10, − gives 9 (`HOLD 9: RESOLUTION3`), + gives 10 again (+ is disabled at 10), FREE gives null.
+  - MEASURE:
+    - DIAG LINES turns lines on; the PERF button reads PERF: ON and the overlay is there.
+    - COUNTERS, LONG TASKS and TRACE MARKS each go true.
+    - COUNT TEXTURES NOW shows `census now: tex RGBA8 72.8 MB (24) · ASTC6x6 24.7 MB (9) · …`.
+  - REPORT:
+    - COPY says `COPIED: the DIAG report, 21 lines`; the clipboard starts `BIONICLE ITALIA: BRAWLERS - DIAG report - build 0.31.1+diag.1`.
+    - SHARE in a browser (no device.share) says `no share sheet here; COPIED: …`. This was checked by `<scratch>/share-check.cjs`, because the drive's own wait matched the interim note.
+  - RESET ALL:
+    - Before it: village both, probe q2, shadows off, pace 30, hour 10 and all four measures on.
+    - After it: every kind off, probe null, shadows on, hour null, pace 0, freeze null, every switch false; `snapshot().allOff` is true.
+    - The state line reads `DIAG: all off` and the button DIAG: OFF.
+  - Back key: `__backPressed()` with the panel open returns true and shows the pause menu; the mode stays `paused`.
+  - MSAA:
+    - One tap: TAP AGAIN TO RELOAD, still requested on.
+    - Two taps: reload to the title with `{requested false, granted false, samples 0}` and the store `off`. The state line reads `MSAA OFF · DIAG: msaa off`, and the pause menu DIAG: ON.
+    - Two taps on ON: reload with `{true, true, samples 4}`, and the key removed.
+  - After the lab's CLOSE everything is off again.
+  - In the arena, GO ×4 and the labs ×4 are disabled, with the note `GO: the island only (the open world): it is not loaded now`.

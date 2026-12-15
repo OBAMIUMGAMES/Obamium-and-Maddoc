@@ -94,6 +94,7 @@ import { createBenchmark } from './perf/benchmark.js';
 import { drawRatio, bufferAt } from './perf/resolution.js';
 import { capAnisotropy } from './perf/anisoCap.js';
 import { createDiagHost } from './perf/diagHost.js';
+import { createDiagPanel } from './diagPanel.js';
 import { msaaWanted } from './perf/diag.js';
 import { createCounts } from './perf/diagCounters.js';
 // THE DIAGNOSTIC BUILD (Stage 0: perf/diagHost.js). tools/build-web.mjs defines __DIAG__ (true with DIAG=1, else false),
@@ -1063,6 +1064,7 @@ function toTitle() {
 window.__pauseGame = () => pause(true);
 /** Android back: one step back through the menus; in a fight, pause. */
 window.__backPressed = () => {
+  if (__DIAG__ && diagPanel && diagPanel.back()) return true;   // (DIAG builds: the DIAG panel open: back to the pause menu)
   if (G.mode === 'vs') return vsMode.back();
   if (G.mode === 'loading') return true; // the island is being loaded: nothing to go back to yet
   if (G.mode === 'select') { toTitle(); return true; }
@@ -2722,6 +2724,15 @@ if (__DIAG__) {
     renderFrame, bench: () => bench, startBench, saveJourney, store: journeyStore(), build: BUILD, gpuName, screenLine, stallMs: cfg.perf.stallMs, win: window,
   });
 }
+// DIAG builds: the tablet's DIAG panel (diagPanel.js): the pause menu's DIAG button and a screen of large buttons over
+// window.__diag, to drive the switches by touch alone. It gets main.js's own helpers, never the renderer or the scene.
+const diagPanel = __DIAG__ ? createDiagPanel({
+  doc: document, con: diagHost.console, D: diagHost.D, refused: () => diagHost.refused,
+  stops: cfg.perf.bench.lab.stops, dcfg: cfg.perf.diag, rungs: RUNGS, rung: () => pm.ladder.level,
+  island: () => !!(G.openWorld && G.map && G.map.openWorld && G.player),
+  setScreen, perf: { on: () => perf.on, toggle: () => { perf.toggle(); perfLabel(); } },   // (the PERF button's own path)
+  share: (t) => device.share(t), copy: (t) => navigator.clipboard.writeText(t),   // (the bench result's SHARE / COPY pattern)
+}) : null;
 setScreen('title');
 frame();
 

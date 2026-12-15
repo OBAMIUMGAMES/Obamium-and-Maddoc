@@ -250,7 +250,9 @@ export function createDiagHost(ctx) {
 
   // ---------- shadows off: the casting lights out, and exactly the programs that compiled for it released ----------
   const offLights = [];
-  let offStart = null, offSeen = null, offAt = -Infinity, offReleased = 0;
+  // (relightDue: the restore's lightsNow(), owed to the next main-scene frame's seam A, so it shares that frame's task.
+  // Drawn from a tap instead, its implicit clear would be presented when no frame followed at once: a transparent flash.)
+  let offStart = null, offSeen = null, offAt = -Infinity, offReleased = 0, relightDue = false;
   const NO_KEYS = new Set();
   function offApply() {
     offLights.length = 0;
@@ -306,7 +308,7 @@ export function createDiagHost(ctx) {
       }
     }
     offSeen = null; offStart = null;
-    if (relight) lightsNow();
+    if (relight) relightDue = true;   // (lightsNow() at the next seamA)
   }
 
   // ---------- the hour ----------
@@ -493,7 +495,7 @@ export function createDiagHost(ctx) {
   function recompute() {
     forcePass = mainList.length > 0 || shadowList.length > 0 || D.probe === 'shadowonly';
     listWork = listsOk && (offSeen !== null || D.twin !== null || D.probe === 'shadowonly');
-    host.hook = D.draw || D.shadows !== 'on' || D.marks || D.hour !== null;
+    host.hook = D.draw || D.shadows !== 'on' || D.marks || D.hour !== null || relightDue;
     host.frameHook = D.measure || !!(runLab && runLab.burst);
   }
   function refuse(what) {
@@ -531,6 +533,7 @@ export function createDiagHost(ctx) {
   // ---------- the seams ----------
   /** Seam A (renderFrame, before the main render; armed while `hook`): returns true, so the frame's seam B acts. */
   function seamA() {
+    if (relightDue) { relightDue = false; lightsNow(); recompute(); }   // (the restore's lights render, before the main one)
     if ((G.map || null) !== mapNow) checkMap();
     frameNo++;
     seamUsed = false;
