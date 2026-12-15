@@ -6,7 +6,7 @@
 | Author | `qa-tester`, `/team-polish` |
 | Plan | `production/polish/ta-koro-stage0-engine-fixes-2026-12-14.md` §6 (the headless identity check) |
 | Exit test (owner-approved) | "With every switch off, the build's frames equal 0.31.1's (pixel hash at the four lab stops, counts identical)." |
-| Status | §1 written: the harness, proved on two builds that contain no diag code. The diag build's own runs (switches off, `--restore`, `--markers`) belong to Phase 5. |
+| Status | §1 written: the harness, proved on two builds that contain no diag code. §2 (Phase 5, hardening of HEAD `c8806c9`) IN PROGRESS: runs going, results filled in as they finish. |
 
 ## 1. The identity harness, proved before any diag code exists
 
@@ -244,3 +244,109 @@ Reviewed-Content-Hash: tools/matanui/identity.cjs 698abc887a794082f00a327f72a468
    - `hour(10)` at the harness's fixed hour 10 shows that the release leaves the hour, the stored record and the frame unchanged. It does not show that a different held hour is undone.
 5. **Uploads persist.** A switch or probe that brings new objects into view leaves their geometry uploaded, and fails restore by §6.8's counts rule (TC-IDN-04, `probe:flat`). Ruling needed: judge `geometries` and `textures` in restore, or only note them.
 6. **`--only` and `--steps` change the history a stop is reached with.** Their hashes cannot be compared with a full run's: TK COURT alone after 150 steps is `aad28cd0c345…`; in the full run it is `4bddd47a4007…`. Partial runs are labelled `PARTIAL RUN: not the exit test`.
+
+## 2. Phase 5 (hardening): the final build, HEAD `c8806c9`
+
+2026-12-15, `qa-tester`, `/team-polish` Phase 5. **Story type:** Integration (the DIAG build: renderer, game loop, panel, APK packaging), plus Logic (`npm test`). **Output:** this section; evidence in `production/qa/evidence/perf-recovery-stage0/qa/`. **Gate:** BLOCKING. The brief was to find how the build breaks, not to confirm that it holds. Every run below is headless Chromium 157 with SwiftShader on 4 shared cores: frame times are not device data, and nothing here is judged by time. No code was changed.
+
+`<scratch>` = `/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad`. QA's scripts are in `<scratch>/qa/`: `edge-manual.cjs`, `edge-loop.cjs`, `soak.cjs`, `apk-check.sh` and `runner.sh` (one browser job at a time).
+
+### 2.1 Result
+
+_Filled in as the runs finish; see each test case._
+
+### 2.2 Rulings on §1.6 (from the orchestrator, standing in for qa-lead)
+
+1. **Point 1, program keys carry function text: keep the strict criterion.** Part B1's DIAG builds passed with the keys equal (engine log §11.4), and B2's are judged the same way. If a later build fails on function text alone, a person compares the printed keys before any normalisation is added.
+2. **Point 2, eager randomness shows only as a NOTE.** Any NOTE in an exit-test run blocks sign-off until its cause is written down. On a DIAG=0 build, a `randomCalls` NOTE is a failure: code runs there that should not.
+3. **Point 5, uploads persist: keep judging geometries and textures in restore.** The real build restores every item with the counts equal. A future probe that must upload is reviewed and written down case by case.
+
+### 2.3 The exit test: part B2's identity runs
+
+_PENDING._
+
+### 2.4 Test cases
+
+#### TC-S0-01: provenance (PASS)
+
+- **Precondition:** HEAD `c8806c954f93`; `git status --porcelain --untracked-files=all` empty before and after the builds.
+- **Steps:**
+  1. `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/qa-d1 node tools/build-web.mjs`.
+  2. `OUT=build/diag/www/qa-d0 node tools/build-web.mjs`, with `DIAG` and `BUILD_TAG` unset.
+  3. `diff -rq` and SHA-256 of every file against the tested folders, and the world files against `build/diag/www/ref`.
+  4. `grep -F` for the 32 markers.
+- **Expected:** every file byte-identical to `diag-b2` and `diag0-b2`; world data identical to 0.31.1's; markers none in DIAG=0, all in DIAG=1.
+- **Actual:**
+
+  | File | qa-d1 = diag-b2 | qa-d0 = diag0-b2 | ref (0.31.1) |
+  |---|---|---|---|
+  | `game.js` | `529c4b63f9ef49a0` | `936c679cf5c45097` | `fc760e407d1f83f3` |
+  | `index.html` | `8f66a17ab48b85ed` | same | same |
+  | `style.css` | `88d1217624a7c598` | same | same |
+  | `ui/key-art-blur.jpg` | `be225898c7d24f65` | same | same |
+  | `ui/key-art.webp` | `4b9f701f47010f96` | same | same |
+  | `world/matanui-gpu.js` | `dbc0a4f4fa189a45` | same | same |
+  | `world/matanui-tex.js` | `6bf70eb9b7d9b420` | same | same |
+  | `world/matanui.js` | `890d3f8b7997afa7` | same | same |
+
+  - Full `game.js` SHA-256: qa-d1 `529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32` (13,163,561 B); qa-d0 `936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a` (13,112,476 B).
+  - `diff -rq` printed nothing for either pair. Markers: 0 of 32 in qa-d0, 32 of 32 in qa-d1.
+- **Evidence:** `qa/provenance.txt`.
+
+#### TC-S0-02: `npm test` (PASS)
+
+- **Steps:** `npm test` at HEAD `c8806c9`.
+- **Expected:** every test passes.
+- **Actual:** 1,260 tests: 1,260 pass, 0 fail, 0 skipped, exit 0.
+  - The script's glob `tests/unit/**/*.test.mjs` is expanded by `sh`, where `**` is `*`. All 136 test files sit one level deep, so all are run.
+  - There is no unit test of `diagHost.js` or `diagPanel.js`. They are covered by the browser runs here and in §11.4/§12.3.
+- **Evidence:** `qa/npm-test-summary.txt`.
+
+#### TC-S0-03 to -06: regressions, DIAG=0 and DIAG=1 with every switch off
+
+- **Precondition:** fresh browser profile per run, so every DIAG switch is off and MSAA is on. Each spec is run with its default size and `--dist=<dir>`.
+- **Expected:** the same pass/fail and the same counts on qa-d0, on qa-d1 and (popin) on 0.31.1.
+
+| TC | Spec | qa-d0 | qa-d1 | Counts compared |
+|---|---|---|---|---|
+| TC-S0-03 | `ta-koro-perf.spec.cjs` (1316x823 @1.75) | **PASS** 20/20, exit 0 | **PASS** 20/20, exit 0 | The whole output is identical once the ms figures are removed: buffers, rungs, overlay lines, draw orders. |
+| TC-S0-04 | `streaming.spec.cjs` (844x390, 2 rounds) | **PASS** 8/8, exit 0 | **PASS** 8/8, exit 0 | All 14 stop lines are identical once ms and heap are removed: tiles, builds, programs 91, geometries, textures 61, Ta-Koro's triangles, calls and fires. |
+| TC-S0-05 | `fast-travel.spec.cjs` (844x390) | **PASS** 12/12, exit 0 | **PASS** 12/12, exit 0 | The output is identical apart from the build path. |
+| TC-S0-06 | `popin.spec.cjs` (585x270) | _PENDING_ | _PENDING_ | ref: _PENDING_ |
+
+- **Evidence:** `qa/regress-<spec>-<build>.txt`.
+
+#### TC-S0-20: APK hygiene (PASS)
+
+- **Precondition:** `build/diag/apk/BIB-{diag,v0311,v0310,v0300}.apk` and `MANIFEST.txt`, the diag APK assembled 2026-12-15T01:01:07Z at HEAD `c8806c9`.
+- **Steps:** `<scratch>/qa/apk-check.sh`, using the tools `tools/build-diag-apks.sh` uses: `aapt dump badging` and `dump xmltree`, `apksigner verify -v --print-certs`, `zipalign -c -p 4` and `unzip`.
+  - Each shipped payload is re-derived independently: `git show <commit>:builds/toaku-desert-brawl.apk`, its SHA-256 checked against the pin, and its `assets/www` unzipped and compared with `diff -r`.
+  - `tools/.cache/debug.keystore` was not read, printed or copied.
+- **Expected:**
+  - one signer each, certificate `cbb7057b…afb996`;
+  - four distinct packages;
+  - labels and versions as `MANIFEST.txt` says, debuggable;
+  - no keystore, key or credential inside;
+  - the payloads byte-identical.
+- **Actual:**
+
+  | APK | Package | Label | versionName / code | Debuggable | Signers (cert SHA-256) | Schemes | `assets/www` |
+  |---|---|---|---|---|---|---|---|
+  | BIB-diag | `com.obamium.toaku.diag` | BIB DIAG 0.31.1 | 0.31.1-diag.1 / 42 | true | 1 (`cbb7057b…afb996`) | v2, v3 | = qa-d1, = diag-b2, = build/diag/www/diag (`game.js` `529c4b63…`) |
+  | BIB-v0311 | `com.obamium.toaku.v0311` | BIB 0.31.1 | 0.31.1-side / 42 | true | 1 (same) | v2, v3 | = git `41f4edb`'s shipped APK (pinned `e2aaf031…`), = build/diag/www/ref |
+  | BIB-v0310 | `com.obamium.toaku.v0310` | BIB 0.31.0 | 0.31.0-side / 41 | true | 1 (same) | v2, v3 | = git `cc40071`'s shipped APK (pinned `66e3bde1…`) |
+  | BIB-v0300 | `com.obamium.toaku.v0300` | BIB 0.30.0 | 0.30.0-side / 40 | true | 1 (same) | v2, v3 | = git `2541464`'s shipped APK (pinned `5c910e62…`) |
+
+  - All four packages are distinct, and none is the owner's `com.obamium.toaku`.
+  - Each APK's SHA-256 equals `MANIFEST.txt`'s. `zipalign -c -p 4` is OK for all four, and apksigner gives no warnings. The certificate DN is `CN=Toaku Debug, O=Obamium Games, C=US`.
+  - **Entries:** each APK has 36. None has a key, keystore or credential pattern in its name: `*.jks`, `*.keystore`, `*.p12`, `*.pk8`, `*.pem`, `*.key`, `credential`, `secret`, `password`, `.env`, `google-services`, `signing`.
+  - **Contents:** every entry was scanned with `unzip -p | grep -i` for `storepass|keypass|ks-pass|key-pass|PRIVATE KEY|debug.keystore|.jks|android_debug|keystore`. There were 0 hits in all four.
+    - The brief expected `storepass` to match "restorePass" in game.js. That does not happen: `restorePass` is a function of `tools/matanui/identity.cjs` (2 hits), and none of the game.js files contains it.
+  - There is no device here, so nothing was installed and no install result is claimed.
+- **Evidence:** `qa/apk-hygiene.txt`, which includes every APK's entry list.
+
+_Further test cases (TC-S0-07 to -19, -21) below as their runs finish._
+
+### 2.5 Remaining issues
+
+_PENDING._

@@ -1,0 +1,222 @@
+# APK hygiene, 2026-12-15T01:05:26Z, HEAD c8806c954f93; tools: aapt (Android Asset Packaging Tool, v0.2-debian), apksigner 0.9, zipalign, unzip (the ones tools/build-diag-apks.sh uses)
+
+== BIB-diag.apk  67890015 B  sha256 34d75b3fa5139c7efb056d54c35477faf6941ace312d0d572709ac1bddcec2fb
+   MANIFEST.txt apk_sha256: 34d75b3fa5139c7efb056d54c35477faf6941ace312d0d572709ac1bddcec2fb
+   badging: package: name='com.obamium.toaku.diag' versionCode='42' versionName='0.31.1-diag.1'
+   label:   application-label:'BIB DIAG 0.31.1'
+   launch:  name='com.obamium.toaku.MainActivity'
+   badging debuggable line: 1
+   manifest debuggable: A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+   apksigner: Verifies; v1=false v2=true v3=true v4=false 
+   signers: 1; signer #1 cert SHA-256 cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996 (expected); DN CN=Toaku Debug, O=Obamium Games, C=US
+   warnings: 0
+   zipalign -c -p 4: OK
+   entries (36):
+     AndroidManifest.xml
+     assets/www/game.js
+     assets/www/index.html
+     assets/www/style.css
+     assets/www/ui/key-art-blur.jpg
+     assets/www/ui/key-art.webp
+     assets/www/world/matanui-gpu.js
+     assets/www/world/matanui-tex.js
+     assets/www/world/matanui.js
+     res/mipmap-anydpi-v26/ic_launcher.xml
+     res/mipmap-anydpi-v26/ic_launcher_round.xml
+     res/mipmap-hdpi-v4/ic_launcher.png
+     res/mipmap-hdpi-v4/ic_launcher_background.png
+     res/mipmap-hdpi-v4/ic_launcher_foreground.png
+     res/mipmap-hdpi-v4/ic_launcher_round.png
+     res/mipmap-mdpi-v4/ic_launcher.png
+     res/mipmap-mdpi-v4/ic_launcher_background.png
+     res/mipmap-mdpi-v4/ic_launcher_foreground.png
+     res/mipmap-mdpi-v4/ic_launcher_round.png
+     res/mipmap-xhdpi-v4/ic_launcher.png
+     res/mipmap-xhdpi-v4/ic_launcher_background.png
+     res/mipmap-xhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxhdpi-v4/ic_launcher.png
+     res/mipmap-xxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxxhdpi-v4/ic_launcher.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+     resources.arsc
+     classes.dex
+     META-INF/ANDROIDD.SF
+     META-INF/ANDROIDD.RSA
+     META-INF/MANIFEST.MF
+   entry names matching key/keystore/credential patterns: none
+   content scan (unzip -p each entry; grep -a -o -i):
+   assets/www == build/diag/www/qa-d1 (diff -r)
+   assets/www == build/diag/www/diag-b2 (diff -r)
+   assets/www == build/diag/www/diag (diff -r)
+   game.js sha256 529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32
+
+== BIB-v0311.apk  67869535 B  sha256 a2bea313b3abca21d0d7682da8a4845f9a565b09ab84eb20cf5b5c54f3f88662
+   MANIFEST.txt apk_sha256: a2bea313b3abca21d0d7682da8a4845f9a565b09ab84eb20cf5b5c54f3f88662
+   badging: package: name='com.obamium.toaku.v0311' versionCode='42' versionName='0.31.1-side'
+   label:   application-label:'BIB 0.31.1'
+   launch:  name='com.obamium.toaku.MainActivity'
+   badging debuggable line: 1
+   manifest debuggable: A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+   apksigner: Verifies; v1=false v2=true v3=true v4=false 
+   signers: 1; signer #1 cert SHA-256 cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996 (expected); DN CN=Toaku Debug, O=Obamium Games, C=US
+   warnings: 0
+   zipalign -c -p 4: OK
+   entries (36):
+     AndroidManifest.xml
+     assets/www/game.js
+     assets/www/index.html
+     assets/www/style.css
+     assets/www/ui/key-art-blur.jpg
+     assets/www/ui/key-art.webp
+     assets/www/world/matanui-gpu.js
+     assets/www/world/matanui-tex.js
+     assets/www/world/matanui.js
+     res/mipmap-anydpi-v26/ic_launcher.xml
+     res/mipmap-anydpi-v26/ic_launcher_round.xml
+     res/mipmap-hdpi-v4/ic_launcher.png
+     res/mipmap-hdpi-v4/ic_launcher_background.png
+     res/mipmap-hdpi-v4/ic_launcher_foreground.png
+     res/mipmap-hdpi-v4/ic_launcher_round.png
+     res/mipmap-mdpi-v4/ic_launcher.png
+     res/mipmap-mdpi-v4/ic_launcher_background.png
+     res/mipmap-mdpi-v4/ic_launcher_foreground.png
+     res/mipmap-mdpi-v4/ic_launcher_round.png
+     res/mipmap-xhdpi-v4/ic_launcher.png
+     res/mipmap-xhdpi-v4/ic_launcher_background.png
+     res/mipmap-xhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxhdpi-v4/ic_launcher.png
+     res/mipmap-xxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxxhdpi-v4/ic_launcher.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+     resources.arsc
+     classes.dex
+     META-INF/ANDROIDD.SF
+     META-INF/ANDROIDD.RSA
+     META-INF/MANIFEST.MF
+   entry names matching key/keystore/credential patterns: none
+   content scan (unzip -p each entry; grep -a -o -i):
+   shipped APK git 41f4edb:builds/toaku-desert-brawl.apk sha256 e2aaf0315793cfe7f8c4e2bc01cb55c5a776e23feb2ebdfab44f719223165df3 (pinned)
+   assets/www == the shipped APK's assets/www (diff -r, 8 files)
+   assets/www == build/diag/www/ref (diff -r)
+   game.js sha256 fc760e407d1f83f360897218f66df6f530d2ed1622163e198fbd59b64240068a
+
+== BIB-v0310.apk  67865439 B  sha256 41a2866032296775cd6a664f41b3baadc1c18e8de147e77b4efc7ede0ee45a4c
+   MANIFEST.txt apk_sha256: 41a2866032296775cd6a664f41b3baadc1c18e8de147e77b4efc7ede0ee45a4c
+   badging: package: name='com.obamium.toaku.v0310' versionCode='41' versionName='0.31.0-side'
+   label:   application-label:'BIB 0.31.0'
+   launch:  name='com.obamium.toaku.MainActivity'
+   badging debuggable line: 1
+   manifest debuggable: A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+   apksigner: Verifies; v1=false v2=true v3=true v4=false 
+   signers: 1; signer #1 cert SHA-256 cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996 (expected); DN CN=Toaku Debug, O=Obamium Games, C=US
+   warnings: 0
+   zipalign -c -p 4: OK
+   entries (36):
+     AndroidManifest.xml
+     assets/www/game.js
+     assets/www/index.html
+     assets/www/style.css
+     assets/www/ui/key-art-blur.jpg
+     assets/www/ui/key-art.webp
+     assets/www/world/matanui-gpu.js
+     assets/www/world/matanui-tex.js
+     assets/www/world/matanui.js
+     res/mipmap-anydpi-v26/ic_launcher.xml
+     res/mipmap-anydpi-v26/ic_launcher_round.xml
+     res/mipmap-hdpi-v4/ic_launcher.png
+     res/mipmap-hdpi-v4/ic_launcher_background.png
+     res/mipmap-hdpi-v4/ic_launcher_foreground.png
+     res/mipmap-hdpi-v4/ic_launcher_round.png
+     res/mipmap-mdpi-v4/ic_launcher.png
+     res/mipmap-mdpi-v4/ic_launcher_background.png
+     res/mipmap-mdpi-v4/ic_launcher_foreground.png
+     res/mipmap-mdpi-v4/ic_launcher_round.png
+     res/mipmap-xhdpi-v4/ic_launcher.png
+     res/mipmap-xhdpi-v4/ic_launcher_background.png
+     res/mipmap-xhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxhdpi-v4/ic_launcher.png
+     res/mipmap-xxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxxhdpi-v4/ic_launcher.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+     resources.arsc
+     classes.dex
+     META-INF/ANDROIDD.SF
+     META-INF/ANDROIDD.RSA
+     META-INF/MANIFEST.MF
+   entry names matching key/keystore/credential patterns: none
+   content scan (unzip -p each entry; grep -a -o -i):
+   shipped APK git cc40071:builds/toaku-desert-brawl.apk sha256 66e3bde146a337c956312a4a64ee32e43ec7d2b76c9185ca36a84531d6f6dc05 (pinned)
+   assets/www == the shipped APK's assets/www (diff -r, 8 files)
+   game.js sha256 32f60c926ab83bf50043fba494943c5f898c3380b6b77e9f7876af7270ef296e
+
+== BIB-v0300.apk  50285407 B  sha256 7e5f47b2fd3da9d34c9575b1ddd4cd44526125c2e05b008d4ef5ebf0efa12574
+   MANIFEST.txt apk_sha256: 7e5f47b2fd3da9d34c9575b1ddd4cd44526125c2e05b008d4ef5ebf0efa12574
+   badging: package: name='com.obamium.toaku.v0300' versionCode='40' versionName='0.30.0-side'
+   label:   application-label:'BIB 0.30.0'
+   launch:  name='com.obamium.toaku.MainActivity'
+   badging debuggable line: 1
+   manifest debuggable: A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+   apksigner: Verifies; v1=false v2=true v3=true v4=false 
+   signers: 1; signer #1 cert SHA-256 cbb7057b180ee96f66ee0e6ebdb0d5c8d1d26df4d8e09954071741be76afb996 (expected); DN CN=Toaku Debug, O=Obamium Games, C=US
+   warnings: 0
+   zipalign -c -p 4: OK
+   entries (36):
+     AndroidManifest.xml
+     assets/www/game.js
+     assets/www/index.html
+     assets/www/style.css
+     assets/www/ui/key-art-blur.jpg
+     assets/www/ui/key-art.webp
+     assets/www/world/matanui-gpu.js
+     assets/www/world/matanui-tex.js
+     assets/www/world/matanui.js
+     res/mipmap-anydpi-v26/ic_launcher.xml
+     res/mipmap-anydpi-v26/ic_launcher_round.xml
+     res/mipmap-hdpi-v4/ic_launcher.png
+     res/mipmap-hdpi-v4/ic_launcher_background.png
+     res/mipmap-hdpi-v4/ic_launcher_foreground.png
+     res/mipmap-hdpi-v4/ic_launcher_round.png
+     res/mipmap-mdpi-v4/ic_launcher.png
+     res/mipmap-mdpi-v4/ic_launcher_background.png
+     res/mipmap-mdpi-v4/ic_launcher_foreground.png
+     res/mipmap-mdpi-v4/ic_launcher_round.png
+     res/mipmap-xhdpi-v4/ic_launcher.png
+     res/mipmap-xhdpi-v4/ic_launcher_background.png
+     res/mipmap-xhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxhdpi-v4/ic_launcher.png
+     res/mipmap-xxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxhdpi-v4/ic_launcher_round.png
+     res/mipmap-xxxhdpi-v4/ic_launcher.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_background.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png
+     res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+     resources.arsc
+     classes.dex
+     META-INF/ANDROIDD.SF
+     META-INF/ANDROIDD.RSA
+     META-INF/MANIFEST.MF
+   entry names matching key/keystore/credential patterns: none
+   content scan (unzip -p each entry; grep -a -o -i):
+   shipped APK git 2541464:builds/toaku-desert-brawl.apk sha256 5c910e626f7735f1b738305ebdc0b0ea4e80140dc342be0e96aefbe27892416c (pinned)
+   assets/www == the shipped APK's assets/www (diff -r, 8 files)
+   game.js sha256 073f1fe87c29e73c66bd11c9d3b2d2f757697cb4d7dce69f655b01f91c4eb8b8
+
+== packages: com.obamium.toaku.diag com.obamium.toaku.v0311 com.obamium.toaku.v0310 com.obamium.toaku.v0300
+   distinct: 4 of 4; the owner's com.obamium.toaku among them: 0

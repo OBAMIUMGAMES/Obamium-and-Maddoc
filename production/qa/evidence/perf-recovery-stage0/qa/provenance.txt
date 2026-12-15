@@ -1,0 +1,50 @@
+# TC-S0-01 provenance, 2026-12-15T01:20:10Z
+# HEAD c8806c954f9364b935c5eca1c13f1a89c07525a0; git status --porcelain --untracked-files=all: 10 lines before and after the builds
+# DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/qa-d1 node tools/build-web.mjs ; OUT=build/diag/www/qa-d0 node tools/build-web.mjs (DIAG and BUILD_TAG unset)
+## qa-d1 (sha256, path)
+529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32  ./game.js
+8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94  ./index.html
+88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4  ./style.css
+be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa  ./ui/key-art-blur.jpg
+4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2  ./ui/key-art.webp
+dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf  ./world/matanui-gpu.js
+6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6  ./world/matanui-tex.js
+890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c  ./world/matanui.js
+## diag-b2
+529c4b63f9ef49a09143ba7d526606b6142c13ebbceedbc74ce90890d26edc32  ./game.js
+8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94  ./index.html
+88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4  ./style.css
+be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa  ./ui/key-art-blur.jpg
+4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2  ./ui/key-art.webp
+dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf  ./world/matanui-gpu.js
+6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6  ./world/matanui-tex.js
+890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c  ./world/matanui.js
+## qa-d0
+936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a  ./game.js
+8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94  ./index.html
+88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4  ./style.css
+be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa  ./ui/key-art-blur.jpg
+4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2  ./ui/key-art.webp
+dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf  ./world/matanui-gpu.js
+6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6  ./world/matanui-tex.js
+890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c  ./world/matanui.js
+## diag0-b2
+936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a  ./game.js
+8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94  ./index.html
+88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4  ./style.css
+be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa  ./ui/key-art-blur.jpg
+4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2  ./ui/key-art.webp
+dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf  ./world/matanui-gpu.js
+6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6  ./world/matanui-tex.js
+890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c  ./world/matanui.js
+## ref
+fc760e407d1f83f360897218f66df6f530d2ed1622163e198fbd59b64240068a  ./game.js
+8f66a17ab48b85ed4b0b88790dadfddffcf04a9a3bba8157e4fa89ce94d26c94  ./index.html
+88d1217624a7c598154d560fb38c7a8a49eec26275ac7cffa0821c08b31745b4  ./style.css
+be225898c7d24f65dc4b67919cc987cfa6588b06e7fe095cf08aaa45861f02fa  ./ui/key-art-blur.jpg
+4b9f701f47010f96cbd3ee5ee6a6c8068281c801f6daa6109f258bf39d3c89d2  ./ui/key-art.webp
+dbc0a4f4fa189a45f11a096d2e154d3b2749873f07a23cc24b7e0ac96c03bbcf  ./world/matanui-gpu.js
+6bf70eb9b7d9b420117aadfd13e213d0a032bf3624e44f98e7eb4f086b95b2c6  ./world/matanui-tex.js
+890d3f8b7997afa712c721dc7f3307c4acfd7a51c558e33d6322f7264ca83d0c  ./world/matanui.js
+## diff -rq qa-d1 diag-b2: 0 lines; diff -rq qa-d0 diag0-b2: 0 lines
+## markers (<scratch>/b2-markers.txt, 32): in qa-d0/game.js 0, in qa-d1/game.js 32 (grep -F)

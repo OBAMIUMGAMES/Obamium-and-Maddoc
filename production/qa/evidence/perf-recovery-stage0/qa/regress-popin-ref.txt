@@ -1,0 +1,4 @@
+# node tests/integration/world/popin.spec.cjs --dist=build/diag/www/ref 
+# started 2026-12-15T01:12:26Z
+{"build":"/home/user/Obamium-and-Maddoc/build/diag/www/ref","size":"585x270","entered":true}
+FAIL  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":109,"changedPx":2761,"worst":{"px":174,"appeared":7,"vanished":167,"frame":33,"at":[603,767]},"framesOverLimit":71}
