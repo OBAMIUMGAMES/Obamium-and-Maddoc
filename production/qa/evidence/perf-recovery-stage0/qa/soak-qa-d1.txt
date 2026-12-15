@@ -1,2 +1,10 @@
 build 0.31.1+diag.1; placed {"ok":true,"stop":"TK COURT","gc":"function","mem":true}; warm-up 30 s
 base: {"t":46491,"programs":91,"geometries":769,"textures":61,"calls":158,"heapMB":352.76,"longTasks":186,"frames":298,"mode":"playing","hp":400,"ladder":10,"allOff":true,"canvas":[616,385]}
+control (everything off, 5 min): 32 samples over 5.0 min; programs 91 -> 91 (min 91, max 91, slope 0/min); geometries 769 -> 769 (min 769, max 769, slope 0/min); textures 61 -> 61 (min 61, max 61, slope 0/min); heapMB 352.78 -> 353.59 (min 352.78, max 353.59, slope 0.1333/min); long tasks 358.4/min; frames 358.4/min
+  cycle 0 (flat): programs 93 geo 769 tex 61 heap 353.63 MB long 2089 frames 2202 mode playing hp 400 ladder 10 allOff true
+  cycle 6 (q3): programs 93 geo 769 tex 61 heap 353.88 MB long 2408 frames 2948 mode playing hp 400 ladder 10 allOff true
+  cycle 12 (discard): programs 93 geo 769 tex 61 heap 353.92 MB long 2628 frames 3618 mode playing hp 400 ladder 10 allOff true
+  cycle 18 (tri): programs 93 geo 769 tex 61 heap 353.98 MB long 2921 frames 4339 mode playing hp 400 ladder 10 allOff true
+  cycle 24 (q1, reset()): programs 93 geo 769 tex 61 heap 354.09 MB long 3285 frames 5022 mode playing hp 400 ladder 10 allOff true
+  cycle 30 (flat): programs 93 geo 769 tex 61 heap 354.04 MB long 3479 frames 5766 mode playing hp 400 ladder 10 allOff true
+  cycle 36 (q3): programs 93 geo 769 tex 61 heap 354.12 MB long 3824 frames 6528 mode playing hp 400 ladder 10 allOff true

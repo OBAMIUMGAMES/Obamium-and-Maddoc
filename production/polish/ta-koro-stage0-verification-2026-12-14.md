@@ -6,7 +6,7 @@
 | Author | `qa-tester`, `/team-polish` |
 | Plan | `production/polish/ta-koro-stage0-engine-fixes-2026-12-14.md` §6 (the headless identity check) |
 | Exit test (owner-approved) | "With every switch off, the build's frames equal 0.31.1's (pixel hash at the four lab stops, counts identical)." |
-| Status | §1 written: the harness, proved on two builds that contain no diag code. §2 (Phase 5, hardening of HEAD `c8806c9`) IN PROGRESS: runs going, results filled in as they finish. |
+| Status | §1 written: the harness, proved on two builds that contain no diag code. §2 (Phase 5, hardening of HEAD `c8806c9`) written, with two checks incomplete: the soak (TC-S0-19, cut at 6.5 of 15 min) and pop-in on the three builds (TC-S0-06, not run). QA's job runner hit its 2-hour limit. Result in §2.1, issues in §2.5. |
 
 ## 1. The identity harness, proved before any diag code exists
 
@@ -253,7 +253,44 @@ Reviewed-Content-Hash: tools/matanui/identity.cjs 698abc887a794082f00a327f72a468
 
 ### 2.1 Result
 
-_Filled in as the runs finish; see each test case._
+**On qa-d1 (HEAD `c8806c9`):**
+
+- **Passes:**
+  - the exit test, on both diagnostic builds (§2.3);
+  - every regression run so far, identical on DIAG=0 and DIAG=1;
+  - APK hygiene;
+  - the edge cases 4a, 4c, 4d, 4e, 4f and 4g: every switch, kind, probe, pace, ladder, hour and measure ends where it started.
+- **Fails:** edge case 4b, a change of place with switches on.
+  - **I-4 (S2):** RESET ALL cannot bring back terrain, sky, props and plants hidden across a cave edge.
+  - **I-2 (S3):** SHADOWS OFF leaves 49–53 programs after a fast travel.
+  - **I-3 (S3):** the I-4 residue, the other way round, inside the cave.
+- **Seven S4 observations:** I-1 and I-5 to I-10.
+- **Not completed:**
+  - **The soak (TC-S0-19)** was cut at 6.5 of 15 min, when QA's job runner reached its 2-hour limit. Its control passed. It shows no trend, but runs at 93 programs against the base's 91 (I-10).
+  - **The pop-in runs on all three builds (TC-S0-06)** never started. Only 0.31.1's own first check exists, and it fails.
+- **QA's recommendation:** I-4 is fixed, or covered by the device instructions in §2.5, before the device session. qa-lead rules on sign-off.
+
+| TC | Check | Result on qa-d1 |
+|---|---|---|
+| §2.3 | Exit test: identity, DIAG=1 `--restore` and DIAG=0 `--markers` | **PASS** both. No NOTE, so ruling 2 has nothing to record. |
+| TC-S0-01 | Provenance: rebuilds byte-identical, world data as 0.31.1's | **PASS** |
+| TC-S0-02 | `npm test` | **PASS**, 1,260 of 1,260 |
+| TC-S0-03 to -05 | `ta-koro-perf`, `streaming`, `fast-travel` on qa-d0 and qa-d1 | **PASS**, 20/20, 8/8 and 12/12 on both, the counts identical |
+| TC-S0-06 | `popin`, on ref, qa-d0 and qa-d1 | **NOT RUN** on qa-d0 and qa-d1. ref's full run fails its first check on 0.31.1 (Le-Wahi at 7 m/s), then was stopped. The reduced runs never started: the runner was stopped at its time limit. |
+| TC-S0-07 | 4a rapid toggles: 39 burst groups, 19 interleaved, GO ×20 | **PASS**, plus I-1 |
+| TC-S0-08 | 4b fast travel with switches on | frame **PASS**; programs **FAIL** (I-2) |
+| TC-S0-09 | 4b hidden kinds across a cave edge | **FAIL** (I-3, I-4) |
+| TC-S0-10 | 4c a lab to its result screen | **PASS** |
+| TC-S0-11 | 4c labs interrupted by pause, back key, fast travel, `reset()`; LADDER HOLD kept | **PASS**, plus I-5 |
+| TC-S0-12 | 4d pause and back key, against 0.31.1 | **PASS**, plus I-8 |
+| TC-S0-13 | 4e MSAA from the panel: confirm, reload, key, way back | **PASS**, plus I-6 and I-7 |
+| TC-S0-14 | 4e the key set by hand on DIAG=0 | **PASS**: ignored; frame `aad28cd0c345` = ref's |
+| TC-S0-15 | 4f everything on, then RESET ALL | **PASS**, plus I-1 |
+| TC-S0-16 | 4g relight, deterministic: 8 paths | **PASS** |
+| TC-S0-17 | 4g relight in the real loop, 30 screenshots a case | **PASS** |
+| TC-S0-18, -19 | Soak (15 min) and its control (5 min) | control **PASS**; soak **PARTIAL**: 6.5 min, no trend, +2 programs from the first cycle (I-10) |
+| TC-S0-20 | APK hygiene: 4 APKs | **PASS** (nothing installed: no device) |
+| TC-S0-21 | PERF overlay at DSF 2: 2 PNGs | **PASS**, plus I-9 |
 
 ### 2.2 Rulings on §1.6 (from the orchestrator, standing in for qa-lead)
 
@@ -361,7 +398,7 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
 | TC-S0-03 | `ta-koro-perf.spec.cjs` (1316x823 @1.75) | **PASS** 20/20, exit 0 | **PASS** 20/20, exit 0 | The whole output is identical once the ms figures are removed: buffers, rungs, overlay lines, draw orders. |
 | TC-S0-04 | `streaming.spec.cjs` (844x390, 2 rounds) | **PASS** 8/8, exit 0 | **PASS** 8/8, exit 0 | All 14 stop lines are identical once ms and heap are removed: tiles, builds, programs 91, geometries, textures 61, Ta-Koro's triangles, calls and fires. |
 | TC-S0-05 | `fast-travel.spec.cjs` (844x390) | **PASS** 12/12, exit 0 | **PASS** 12/12, exit 0 | The output is identical apart from the build path. |
-| TC-S0-06 | `popin.spec.cjs` (585x270) | _PENDING_ | _PENDING_ | ref: _PENDING_. The full spec (3 runs × 3 speeds + 2 turns × 2 swings, 13 checks) took 10 min for its first check on ref. That check was `FAIL running through Le-Wahi's forest at 7 m/s nothing pops` (643 frames, 109 changed, 2,761 px, 71 over the limit). At about 45 min a build, that run was stopped (`qa/regress-popin-ref-full-stopped.txt`). The same reduced scope, `--speeds=28` (all three runs at 28 m/s, both turns), is queued last on all three builds. |
+| TC-S0-06 | `popin.spec.cjs` (585x270) | **NOT RUN** | **NOT RUN** | **Incomplete.**<br>ref: the full spec (3 runs × 3 speeds, plus 2 turns × 2 swings: 13 checks) took 10 min for its first check. That check was `FAIL running through Le-Wahi's forest at 7 m/s nothing pops` (643 frames, 109 changed, 2,761 px, 71 over the limit), so the spec already fails on 0.31.1. At about 45 min a build, the run was stopped (`qa/regress-popin-ref-full-stopped.txt`).<br>The reduced runs (`--speeds=28` on ref, qa-d0 and qa-d1: jobs `216`–`218` in `<scratch>/qa/spool/`, output `qa/regress-popin-<build>-speed28.txt`) never started. QA's runner was stopped at its 2-hour limit during the soak.<br>Pop-in on the diagnostic builds is therefore **not verified**. |
 
 - **Evidence:** `qa/regress-<spec>-<build>.txt`.
 
@@ -551,7 +588,8 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
     - For example, `[41] 0 vs 1; [52] 131075 vs 132099` for a MeshStandardMaterial, and `[40] 0 vs 1; [51] 2049 vs 3073` for a ShaderMaterial. The full keys are in `qa/i2-shadows-travel-qa-d1.json`.
     - **What made them:**
       - 47 were made inside the Ga-Koro arrival's `renderer.compile`. It ran with 0 lights casting and took the count from 98 to 156. The Ta-Koro arrival's compile made none (156 → 156).
-      - The other 2 were made at the first frame after SHADOWS OFF. One is a MeshStandardMaterial variant used by 39 materials, the other a MeshLambertMaterial variant used by 4. They survive because materials compiled at Ga-Koro took a use of each and were never released.
+      - The other 2 were first made by a drawn material at the first frame after SHADOWS OFF. One is a MeshStandardMaterial variant used by 39 materials, the other a MeshLambertMaterial variant used by 4.
+      - They are off variants that undrawn materials acquired in an arrival's compile. The restore releases one use for each recorded material, so their count never reaches zero.
     - **What holds them:** every one of the 49 is held by a material found by traversing the scene (none by a material outside it). For 47, it is the holder's current program.
       - The material names are empty, except `Material_0` (Super Tahu's rig mesh, `Scene/SmartRigArmature/Mesh_0`). Three names a program after its material, so 48 of the 49 programs are named "".
       - The holders, by object: the arena maps' roots `desert` and `terraces` (MeshStandard, MeshBasic, ShaderMaterial, Sprite, Points); `glatorian` and `glatorian/throne`; `bohrokElements`; Super Tahu's `rageAura` and `Mesh_0`; `matanui/cover` (MeshLambert); `matanui/props/giant_a:0`; Po-Koro's stone (`matanui/structures/po_koro/…`); and unnamed ShaderMaterial, MeshBasic, LineBasic, Sprite and Points objects.
@@ -568,6 +606,12 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
       - `WebGLRenderer.compile` (`WebGLRenderer.js` lines 938–1013) takes the lights from visible objects only (`traverseVisible`, lines 949 and 967). But it prepares the material of every mesh, line, points and sprite through `scene.traverse` (line 991), so hidden objects are included.
       - `getProgram` keeps every program a material has had in that material's own `programs` map (lines 1671 and 1692). Only disposing the material releases them (`releaseMaterialProgramReferences`, line 722).
     - So every material in the scene, hidden or out of view, gets the no-shadow variant. Those never drawn in a main frame while OFF keep it through RESET ALL, and from then on hold a use of it. That is until the material is disposed: for warm-up objects and other maps' materials, the rest of the session.
+    - **The paths in the game.** The same `renderer.compile(scene, camera)` call is made in three places:
+      - `main.js` line 1705, the fast-travel arrival: run here;
+      - line 1900, the world entry;
+      - line 227, `warmUltimates`.
+
+      The last two were not run with SHADOWS OFF here. GO and a jump go through `putOnIsland`, which has no warm-up, and they leave nothing.
     - **VILLAGE adds 4.** The village is hidden, so it is never drawn while OFF, but `compile` reaches its materials all the same. With SHADOWS OFF + VILLAGE the count is 144, the full combination's, and the 4 more are held by Ta-Koro's village:
       - its smoke, lava falls and flames (`matanui/village:ta_koro/ta_koro:smoke`, `:lavafalls`, `:flames`; ShaderMaterials);
       - a cell's MeshLambertMaterial (`ta_koro:cell_m1_m1:0`).
@@ -785,15 +829,65 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
 - **I-8 (S4):** Escape with the panel open skips the pause menu and resumes the game, where the back key returns to the pause menu. Escape is a desktop key; the tablet has the back key, which is right.
 - **Evidence:** `qa/edge-loop-back-qa-d1.txt`, `qa/edge-loop-back-ref.txt`.
 
-_TC-S0-18 and -19 (soak), -21 (overlay) and the rest of -06 (popin) follow as their runs finish._
+#### TC-S0-21: the PERF overlay at 1316x823, DSF 2 (PASS; observation I-9)
+
+- **Precondition:** qa-d1, real loop, on the island, viewport 1316x823 CSS px, deviceScaleFactor 2. The ladder sits at rung 10 under SwiftShader. The overlay's frame figures are SwiftShader's, not device data.
+- **Steps:**
+  1. Pause, tap PERF (on), resume; 6 s.
+  2. Screenshot with every switch off.
+  3. Pause, open the panel, tap SHADOWS OFF and VILLAGE (HIDDEN); close and resume; 6 s.
+  4. Screenshot.
+  5. RESET ALL.
+- **Expected:** two legible PNGs. The overlay shows the screen as `1316x823 css @2.00`, and its counts move with the switches. All off after RESET ALL.
+- **Actual: PASS.**
+  - **All off:** `294k tris 146 calls  shadow 26k / 15  616x385 0.24 MP @0.47`; `res x0.60 of 1027x642  screen 1316x823 css @2.00`; `ladder 10/10`; `Q 85%`. `devicePixelRatio` is 2.
+  - **SHADOWS OFF + VILLAGE hidden:** `252k tris 126 calls  shadow 26k / 15`; `Q 72%`. The main pass lost 42k triangles and 20 calls.
+  - RESET ALL: all off. No page or console error.
+  - **I-9 (S4):** under SHADOWS OFF, the overlay still reads `shadow 26k / 15`, the same as before. No shadow pass is drawn then (0 shadow calls in every deterministic run). This matches the overlay's own rule, `perfOverlay.js` lines 85–86: a frame that does not redraw the shadow map leaves the last shadow pass shown. Under SHADOWS OFF that rule shows a pass that no longer exists, for as long as the switch is on.
+- **Evidence:** `qa/overlay-all-off-1316x823@2x.png` and `qa/overlay-shadows-off-village-hidden-1316x823@2x.png` (2632x1646 px each); `qa/edge-loop-overlay-qa-d1.txt`.
+
+#### TC-S0-18 and TC-S0-19: the soak, with its control (control PASS; soak PARTIAL: cut at 6.5 of 15 min, with +2 programs, I-10)
+
+- **Precondition:** qa-d1 at TK COURT, real loop, Chromium launched with `--js-flags=--expose-gc`. After a 30 s warm-up the base is 91 programs, 769 geometries, 61 textures and 352.76 MB of JS heap. The ladder is at rung 10 (SwiftShader).
+- **Steps:**
+  - **TC-S0-18, the control:** 5 min with everything off.
+  - **TC-S0-19, the soak:** cycles of about 10 s. Each cycle has two phases:
+    - **On, about 5 s drawn so:** SHADOWS OFF, VILLAGE hidden, TERRAIN main only, the next probe in turn, and the hour held.
+    - **Off, about 4 s drawn:** every 5th cycle by `reset()`, the others switch by switch.
+
+    After each cycle: `gc()` twice, then a sample of programs, geometries, textures, JS heap used, the long-task count and frames.
+  - Command: `node <scratch>/qa/soak.cjs build/diag/www/qa-d1 <qa>/soak-qa-d1.txt <qa>/soak-qa-d1.json 15 5`, job `215-soak`, started 02:54:23 UTC.
+- **Pass:** no upward trend after the first cycle, and the base values after RESET ALL.
+- **Actual:**
+  - **TC-S0-18, the control: PASS.** 32 samples over 5.0 min:
+    - programs 91 → 91, geometries 769 → 769, textures 61 → 61, all flat;
+    - heap 352.78 → 353.59 MB, a slope of +0.13 MB/min;
+    - 358 long tasks and 358 frames a minute, under SwiftShader, not judged.
+  - **TC-S0-19, the soak: PARTIAL.**
+    - **It was cut short.** QA's job runner reached its 2-hour background limit at 03:06 UTC and was stopped. The soak's browser stopped with it, after 37 cycles (0–36), about 6.5 of the 15 minutes. The runner had the longest limit allowed, so it was not restarted. There is no final RESET ALL sample, and no `.json`: the script writes it at the end.
+    - **No trend.** Every 6th cycle is logged; a cycle off the base, not all off, or not playing would also have been logged, and none was. The logged cycles show:
+      - **programs 93** at every one, from cycle 0 to 36;
+      - geometries 769 and textures 61, as the base;
+      - heap 353.63 → 354.12 MB, +0.08 MB/min, under the control's +0.13;
+      - `allOff` true, mode `playing` and 400 HP after every cycle.
+    - **The base is not regained: I-10.** The soak runs at 93 programs from the first cycle on, against the base's 91. That includes cycle 24, whose off phase was `reset()`. The 2 programs do not grow over 36 more cycles, so this is a one-time residue, not a leak. Which switch leaves them was not characterised: §2 was closed without new investigations.
+- **Evidence:** `qa/soak-qa-d1.txt` (the control's summary and the logged cycles).
 
 ### 2.5 Remaining issues
 
-Severity by `/bug-report`'s scale. QA rates up to S2; anything above goes to qa-lead. The table is filled in as the runs finish.
+Severity by `/bug-report`'s scale. QA rates up to S2; anything above goes to qa-lead, and none is above. All of them were found on qa-d1 (`529c4b63…`), and none on DIAG=0 or in any picture of the exit test. The verdicts are about qa-d1. A fix on a later build is reported in the engine log, not here.
 
-| ID | Severity | Steps | What was seen |
-|---|---|---|---|
-| I-1 | S4-Low | qa-d1, the panel: MEASURE → DIAG LINES (on), then DIAG LINES again (off) or RESET ALL. | The PERF overlay stays on (`PERF: ON`) after `state()` reads all off and the DIAG button reads `DIAG: OFF`. The panel turned PERF on with the lines (§12.3), and nothing turns it off again. The frame is unchanged (TC-S0-15: hash equal). But with PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame, which 0.31.1 with PERF off does not. A device tester who used DIAG LINES then RESET ALL measures with PERF on unless they also tap PERF. Not in §12.2's decisions. |
-| I-2 | S3-Medium | qa-d1, TK COURT: SHADOWS OFF, VILLAGE HIDDEN, PROBE FLAT; fast travel to Ga-Koro and back; RESET ALL; TK COURT, 150 steps (TC-S0-08). | 144 programs remain where both controls (qa-d1, qa-d0) have 91: 53 are not released. The frame and every other count equal the controls'. |
-| I-3 | S3-Medium | qa-d1, TK COURT: hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Onu-Koro; RESET ALL there (TC-S0-09 A). | The four are drawn inside the cave, behind the rock, until the viewer leaves it: 100 calls and 259,966 triangles where the game makes 19 and 63,353. The frame is unchanged, so nothing on screen shows it. Cause: the visibility recorded at hiding is put back as it was, but the game changed it on entering the cave. |
-| I-4 | S2-High | qa-d1: fast travel to Onu-Koro; hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Ta-Koro; RESET ALL (TC-S0-09 B). | **The four stay hidden above ground after RESET ALL**, with `state()` all off. TK COURT: 60 calls, 131,912 tris and `880234719be8`, against 160, 360,112 and `c0e17c1a4e71`. No panel control undoes it; a cave round trip or a reload does. Same cause as I-3, the other way round. |
+| ID | Severity | Steps | What was seen | Recommendation |
+|---|---|---|---|---|
+| **I-4** | **S2-High** | qa-d1: fast travel to Onu-Koro; hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Ta-Koro; RESET ALL (TC-S0-09 B). | **The four stay hidden above ground after RESET ALL**, with `state()` all off and every switch reading off. TK COURT: 60 calls, 131,912 tris, `880234719be8`, against the control's 160, 360,112 and `c0e17c1a4e71`. No sky, no hills, no forest (`qa/deep2-switches-q6-tk-court.png`). No panel control undoes it; a cave round trip or a reload does. Cause: the kind switch puts back the visibility it recorded when it hid them (`diagHost.js` lines 135 and 150; RESET ALL at 804). The game sets these four only when the viewer goes deep into a cave or comes out (`matanui.js` lines 219–225), so the record is stale after a change across a cave edge. | **Fix in `diagHost.js` before the device session.** After RESET ALL, or a kind's release, these four must be as the game itself sets them at that place. Until then, the device instructions must say: do not change place across a cave edge (Onu-Koro) with those kinds hidden, and reload if it happens. |
+| **I-2** | S3-Medium | qa-d1, TK COURT: SHADOWS OFF; fast travel to Ga-Koro and back (or, at TK COURT, one `renderer.compile(scene, camera)` from the console); RESET ALL (TC-S0-08). | Programs left after RESET ALL: **+49** with SHADOWS OFF alone; +53 with VILLAGE too (TC-S0-08's 144 against 91); +49 with FLAT too; 0 with FLAT alone; 0 with GO; 0 with a jump; **+51** with one console compile and no travel. All are no-shadow variants (`numDirLightShadows` 0, no `USE_SHADOWMAP`), held by materials in the scene, mostly hidden ones: other maps, warm-up objects, effect pools. The frame equals the control's. Cause: three r170's `compile` prepares every scene material, hidden or not, under the light state of the moment, here shadows off. `offRestore()` releases only the materials `collectOff()` saw in a seam frame's main list (`diagHost.js` lines 266–273 and 292–312). Paths: `main.js` 1705 (fast travel, run), 1900 (world entry), 227 (`warmUltimates`). | **Fix in `diagHost.js`:** record, and release at the restore, what a main-scene compile prepares while off. Until then, later measurements in the same session carry 49–53 extra programs: reload after a fast travel made with SHADOWS OFF. |
+| **I-3** | S3-Medium | qa-d1, TK COURT: hide TERRAIN, SKY, PROPS and PLANTS; fast travel to Onu-Koro; RESET ALL there (TC-S0-09 A). | The four are drawn inside the cave, behind the rock, until the viewer leaves it. There are 100 calls and 259,966 triangles where the game makes 19 and 63,353. The frame is unchanged, so nothing on screen shows it. Same cause as I-4, the other way round. | **Fix with I-4,** by the same change. Until then: do not measure in Onu-Koro after a RESET ALL made there with those kinds hidden from outside it. |
+| I-1 | S4-Low | qa-d1, the panel: MEASURE → DIAG LINES (on), then DIAG LINES again (off), or RESET ALL (TC-S0-07, TC-S0-15). | The PERF overlay stays on (`PERF: ON`) while `state()` reads all off and the button reads DIAG: OFF. The panel turned PERF on with the lines (§12.3), and nothing turns it off again. The frame is unchanged. But with PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame, which 0.31.1 with PERF off does not. | **Fix in `diagPanel.js`:** turn PERF back off if the panel turned it on. Until then, the device instructions say to check the PERF button after RESET ALL. |
+| I-5 | S4-Low | qa-d1, console: start a lab, then `__diag.reset()` while a view is measured (TC-S0-11). | The switches go off but the lab keeps running. Its rows after the reset are labelled with a view that is no longer applied. Not reachable from the tablet: the panel is closed during a lab. | Say in `reset()`'s console help that it does not stop a lab, or have it stop one. No change needed for the device session. |
+| I-6 | S4-Low | qa-d1, the panel: a double tap on MSAA OFF (TC-S0-13). | The two-tap confirm is met by a double tap, and the game reloads to the title with MSAA off. The journey is saved. | Design's call: accept it, or require the second tap to be a separate one. |
+| I-7 | S4-Low | Read the engine log §3.1 and its persisted-state note, against the build (TC-S0-13). | The log says RESET ALL clears MSAA OFF and reloads. The build, its B1 API note, the console help and the panel's own note say RESET ALL leaves MSAA as it is. | Correct the two lines of the engine log to what the build does. |
+| I-8 | S4-Low | qa-d1, desktop: open the panel, press Escape (TC-S0-12). | The game resumes at once, where the back key returns to the pause menu. Desktop key only; the tablet's back key is right. | Accept, or make Escape act as the back key. |
+| I-9 | S4-Low | qa-d1, PERF on: SHADOWS OFF (TC-S0-21). | The overlay keeps showing the last shadow pass (`shadow 26k / 15`) while no shadow pass is drawn. | Show the shadow pass as off while SHADOWS OFF is on, or say so in the device instructions. |
+| I-10 | S4-Low (provisional) | qa-d1, real loop, TK COURT: one soak cycle, then everything off, by switch or by `reset()` (TC-S0-19). The cycle is SHADOWS OFF, VILLAGE hidden, TERRAIN main only, a probe and the hour held. | 93 programs after the first cycle and through 36 more, `reset()` included, against the base's 91. They do not grow. Not characterised. | Re-run `soak.cjs` in full (15 + 5 min, with its final RESET ALL sample) on the build that fixes I-2. If 93 remains, characterise it with `edge-manual.cjs --part=i2`. |
+
+The QA scripts had one error of their own. TC-S0-17's run 1 classed screenshots by the whole image's mean, which moves with the panel's notes; run 2 corrected it. It is not counted as an issue.
