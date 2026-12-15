@@ -263,7 +263,56 @@ _Filled in as the runs finish; see each test case._
 
 ### 2.3 The exit test: part B2's identity runs
 
-_PENDING._
+Both runs are part B2's background job, started at 00:38 UTC on the tested folders: `diag-b2` and `diag0-b2`, byte-identical to QA's rebuilds (TC-S0-01). QA read the logs and did not re-run them. Harness r4, `43fe815f…`.
+
+- **DIAG=1 with `--restore`: PASS, exit 0.** `node tools/matanui/identity.cjs --cand build/diag/www/diag-b2 --label diag1 --restore --png none --out <scratch>/id-b2-diag1`; log `<scratch>/id-b2-diag1.log` (472 lines).
+  - Grep counts: VERDICT 1, NOTE 0, NOT RESTORED 0, FAIL 0, INVALID 0. There are 408 `restored` lines: 51 items a stop × 4 stops × 2 sizes, each item 8 times.
+  - The only console messages are 5 a run of SwiftShader's `GPU stall due to ReadPixels` warning. They appear in ref#1, ref#2 and diag1 alike and are not judged.
+  - Closing lines, quoted:
+    ```
+      [full] buffer: ref#1 1027x642, ref#2 1027x642, diag1 1027x642 (the plan expects 1027x642: as expected)
+      [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+      [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] buffer: ref#1 616x385, ref#2 616x385, diag1 616x385 (the plan expects 616x385: as expected)
+      [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+      [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+      [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+    VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (2358.0 s)
+    EXIT 0 at 01:17:49
+    ```
+  - This is the proof §11.4 lacked. B1's run died in the floor size, but this run completed both sizes, the floor restore included.
+- **DIAG=0 with `--markers`: PASS, exit 0.** `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b2 --label diag0 --png none --markers <scratch>/b2-markers.txt --markers-live build/diag/www/diag-b2 --out <scratch>/id-b2-diag0`; log `<scratch>/id-b2-diag0.log` (63 lines). Started 01:17:49.
+  - Grep counts: VERDICT 1, NOTE 0, NOT RESTORED 0, FAIL 0, INVALID 0.
+  - **No `randomCalls` NOTE:** ruling 2 makes one a failure on DIAG=0. The Math.random counts equal ref#1's at all 8 stop × size pairs:
+    - full: 24,327 / 24,527 / 24,635 / 24,871;
+    - floor: 24,327 / 24,527 / 24,635 / 24,859.
+  - Closing lines, quoted:
+    ```
+    markers (32 from …/b2-markers.txt): none in diag0/game.js; all present in build/diag/www/diag-b2/game.js
+      [full] buffer: ref#1 1027x642, ref#2 1027x642, diag0 1027x642 (the plan expects 1027x642: as expected)
+      [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] buffer: ref#1 616x385, ref#2 616x385, diag0 616x385 (the plan expects 616x385: as expected)
+      [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+    VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (1307.2 s)
+    EXIT 0 at 01:39:37
+    ```
+- **The exit test is met on the final source:**
+  - With every switch off, DIAG=1 draws 0.31.1's frames at the 4 lab stops and both sizes, with the counts identical, and puts back all 51 items.
+  - DIAG=0 is the same, with no diag code in it.
+  - Neither run has a NOTE, so ruling 2 has nothing to write down.
 
 ### 2.4 Test cases
 
@@ -312,7 +361,7 @@ _PENDING._
 | TC-S0-03 | `ta-koro-perf.spec.cjs` (1316x823 @1.75) | **PASS** 20/20, exit 0 | **PASS** 20/20, exit 0 | The whole output is identical once the ms figures are removed: buffers, rungs, overlay lines, draw orders. |
 | TC-S0-04 | `streaming.spec.cjs` (844x390, 2 rounds) | **PASS** 8/8, exit 0 | **PASS** 8/8, exit 0 | All 14 stop lines are identical once ms and heap are removed: tiles, builds, programs 91, geometries, textures 61, Ta-Koro's triangles, calls and fires. |
 | TC-S0-05 | `fast-travel.spec.cjs` (844x390) | **PASS** 12/12, exit 0 | **PASS** 12/12, exit 0 | The output is identical apart from the build path. |
-| TC-S0-06 | `popin.spec.cjs` (585x270) | _PENDING_ | _PENDING_ | ref: _PENDING_ |
+| TC-S0-06 | `popin.spec.cjs` (585x270) | _PENDING_ | _PENDING_ | ref: _PENDING_. The full spec (3 runs × 3 speeds + 2 turns × 2 swings, 13 checks) took 10 min for its first check on ref. That check was `FAIL running through Le-Wahi's forest at 7 m/s nothing pops` (643 frames, 109 changed, 2,761 px, 71 over the limit). At about 45 min a build, that run was stopped (`qa/regress-popin-ref-full-stopped.txt`). The same reduced scope, `--speeds=28` (all three runs at 28 m/s, both turns), is queued last on all three builds. |
 
 - **Evidence:** `qa/regress-<spec>-<build>.txt`.
 
@@ -345,8 +394,109 @@ _PENDING._
   - There is no device here, so nothing was installed and no install result is claimed.
 - **Evidence:** `qa/apk-hygiene.txt`, which includes every APK's entry list.
 
-_Further test cases (TC-S0-07 to -19, -21) below as their runs finish._
+#### How sections 4a–4g are run
+
+- **The deterministic part** (`<scratch>/qa/edge-manual.cjs`) is the identity harness's own mode: its init script, the same functions, and TK COURT alone after 150 steps.
+  - The HUD is left visible, so the pause button can be tapped. The canvas hash is not affected.
+  - After `enterWorld` and 150 steps at TK COURT, qa-d1's frame is **`aad28cd0c345…`**. That is the hash §1.6 item 6 gives for the reference after the same steps. So the base here is 0.31.1's frame, hashed the way the harness hashes it.
+  - Every comparison is made at the same world state: `renderOnly()` only, nothing stepped. A difference can therefore only come from something the switches left behind.
+- **"As the base"** means all of the following:
+  - the frame's SHA-256;
+  - `renderStats()`: calls, triangles, shadow calls and triangles, programs, geometries, textures;
+  - a scene census: the objects, the hidden objects (a hash of their uuids), the lights that cast, the program key set with uses;
+  - the renderer: scissor test, pixel ratio, canvas size, shadow map flags, render target;
+  - the ladder: level, frozen, `heldAt`, forced pace, benchmark;
+  - the day: hour, paused; `diag-hud-off`; `hook` and `frameHook`;
+  - the PERF overlay and its button.
+- **Taps** are Playwright pointer clicks on `#diag button[data-act][data-arg]`. "Burst" taps are `element.click()` 20 times in one task. Every `renderer.render` call is counted, so a render inside a tap or a console call shows.
+- **The real-loop part** (`<scratch>/qa/edge-loop.cjs`) runs the game's own frame loop. Every render made outside a `requestAnimationFrame` callback is recorded. While capturing, each main-scene frame is read back in its own task and hashed.
+
+#### TC-S0-15: 4f, everything on at once, then RESET ALL (PASS, one S4 finding)
+
+- **Precondition:** qa-d1, deterministic mode, TK COURT. The base `aad28cd0c345` is equal playing and paused with the panel open: 159 calls, 354,382 triangles, 24 shadow calls, 91 programs, 770 geometries, 61 textures, 2,029 objects, 758 hidden, ladder `[0, false]`, day `{hour 10, paused}`, PERF overlay off.
+- **Steps:** panel taps for three combinations. After each: 3 frames, RESET ALL (tap), then the first frame and the census.
+  - **A:** the four measures; all 12 kinds HIDDEN, HUD included; SHADOWS OFF; PROBE FLAT; PACE 30; LADDER HOLD; HOUR FIXED.
+  - **B:** lines and counters; every kind MAIN ONLY, the HUD HIDDEN; SHADOWS PASS; PROBE Q2; PACE MAX; HOUR FIXED. LADDER − is disabled at rung 0 and was not tapped.
+  - **C:** long tasks and marks; every kind SHADOW ONLY; SHADOWS OFF; PROBE SHADOWONLY; PACE 20; LADDER HOLD, then + (rung 1).
+- **Expected:** `state()` as set while on. After RESET ALL: all off, no render inside the tap, and the first frame and the census as the base.
+- **Actual:**
+  - `state()` read back as set while on.
+    - A: kinds all `both`, `flat`, `off`, pace 30, freeze 0, hour 10, the four measures on.
+    - B: kinds `main` plus HUD `both`, `q2`, `pass`, pace `max`, hour 10.
+    - C: kinds `shadow`, `shadowonly`, `off`, pace 20, freeze 1.
+  - The frames while on were stable, 3 of 3 equal for each: A `5993205e` (0 calls), B `2ebacbe0` (the scissored quadrant; the rest of the buffer transparent, as a q probe draws), C `5993205e`.
+  - After RESET ALL, in all three: `state()` all off, 0 renders inside the tap, and the first frame is **`aad28cd0c345`, equal to the base**. Calls, triangles, shadow counts, programs 91, geometries 770, textures 61, hidden objects, casters, program keys, ladder `[0, false]`, day, scissor and shadow map are all equal.
+  - **One difference:** the PERF overlay. The base had it off (`PERF: OFF`). After RESET ALL it is on (`PERF: ON`), because DIAG LINES turned it on and nothing turns it off again: not DIAG LINES off, not RESET ALL.
+    - The frame is not affected (hash equal).
+    - With PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame (`timed = perf.on || …`), which 0.31.1 with PERF off does not. See issue I-1.
+  - No page or console error.
+- **Verdict: PASS** for the switches: the frame, counts and scene are back exactly. **S4 finding I-1** (the PERF overlay left on).
+- **Evidence:** `qa/edge-manual-fg-qa-d1.txt`, `.json`.
+
+#### TC-S0-16: 4g, the relight fix, deterministic (PASS)
+
+- **Precondition:** as TC-S0-15. Renders are counted around each tap or console call.
+- **Steps:** SHADOWS OFF, a frame, SHADOWS ON, then the first frame after ON, by each of these paths:
+  1. panel taps, paused with the panel open;
+  2. an OFF tap, then RESET ALL tapped;
+  3. console, paused;
+  4. console OFF, ON, OFF, ON with no frame between, paused;
+  5. console OFF → (frame) → PASS → ON;
+  6. console OFF, then `reset()`;
+  7. after RESUME (mode `playing`): console, and console OFF/ON/OFF/ON with no frame between.
+- **Expected:**
+  - No render inside any tap or call: the relight is owed to the next frame's seam A, which is review fix F1.
+  - The first frame after ON equals the base, with no program left over and no transparent pixel.
+- **Actual:** all 8 paths PASS.
+  - **Inside the taps and calls:** 0 renders for every ON, every OFF and RESET ALL.
+  - **The frame while off:** `c13ff4471e6e`, with 98 programs and 0 shadow calls.
+  - **The first frame after ON:** `aad28cd0c345` = base every time, with programs back to 91 and 0 transparent pixels.
+    - That frame makes 2 renders: the relight's discarded render, then the main one.
+    - Path 5 makes 1: the relight ran at the frame after PASS, and that frame equals the base too, because the shadow map keeps the base's.
+  - Resumed with nothing stepped, the frame equals the base.
+  - No page or console error.
+- **Evidence:** `qa/edge-manual-fg-qa-d1.txt`.
+
+#### TC-S0-17: 4g, the relight fix in the game's own loop, with screenshots (PASS)
+
+- **Precondition:** qa-d1 at Ta-Wahi beach, after `enterWorld`, in the real frame loop: no manual stepping, no virtual clock. A hook records every `renderer.render` call made outside a `requestAnimationFrame` callback.
+  - While capturing, each main-scene frame drawn to the canvas is read back in its own task: its SHA-256 and its count of pixels with alpha < 255. A render with `RASTERIZER_DISCARD` on is the relight render and is not read.
+- **Steps:**
+  1. Pause, open the panel, then a harmless tap (COUNT TEXTURES NOW) twice. A paused redraw follows each tap, which is main.js's `stillDirty`.
+  2. **Positive control.** Clear the canvas to transparent on purpose outside any frame (`gl.clear` from a page task), then take screenshots. This shows what a blank frame looks like in one.
+  3. Panel taps, paused: SHADOWS OFF, ON, OFF, RESET ALL.
+  4. Console calls, paused: `__diag.shadows('off')`, then `('on')`; then a harmless tap.
+  5. Close the panel and resume. With PACE MODE, then PACE 20 (the pacer skips refreshes): the positive control again, then console OFF, ON, and OFF + `reset()`.
+  6. After each tap or call, 30 consecutive screenshots (1316x823, DSF 1), each classed as nearer the normal or the blank reference.
+- **Expected:**
+  - no render outside a frame;
+  - no frame drawn with a transparent pixel;
+  - no screenshot nearer the blank reference;
+  - paused: the first frame drawn after ON equals the paused base.
+- **Actual:** PASS in all 13 cases. Run 2, `qa/edge-loop-relight2-qa-d1.txt`, is the judged one.
+  - **The paused base:** a redraw is repeatable, `1e98a6738e6b` after both harmless taps.
+  - **The positive control is seen.**
+    - Under the panel, the screenshot's empty left margin (x < 44 px, where the 94 % panel lets 6 % of the canvas through) reads 14.290 normal and 6.667 blank.
+    - Running, the whole screenshot reads 94.8 normal and 18.4 blank: `qa/relight-control-blank-running-first.png` shows the page background behind the HUD.
+  - **Paused, panel taps:**
+    - OFF: 1 frame drawn, `200a696cfa88`.
+    - ON: 2 renders (the relight's discarded one, then the main one), 1 frame drawn, `1e98a6738e6b` = base.
+    - RESET ALL with shadows off: the same as ON, = base.
+    - 0 renders outside a frame, 0 transparent pixels, and in all 30 screenshots the margin stays at 14.290, so none is blank.
+  - **Paused, console:**
+    - OFF and ON draw nothing at all: 0 renders, and the screen keeps the last frame.
+    - The next tap's frame is `1e98a6738e6b` = base.
+  - **Running, PACE MODE and PACE 20:** about 183 frames drawn during each set of 30 screenshots, none with a transparent pixel, and 0 renders outside a frame. The screenshot means were 88.9–99.5, never near the blank 18.4.
+  - No page or console error.
+  - **Run 1** (`qa/edge-loop-relight-qa-d1.txt`) classed the screenshots by the whole image's mean. Under the panel, that mean moves with the panel's own notes (the RESET ALL and census notes), so four paused cases were wrongly classed "blank". Their drawn frames were already clean: the base hash, no transparent pixel, nothing outside a frame. Run 2 measures the panel's empty margin, which only the canvas changes. This was an error in the QA script, not in the build.
+- **Screenshots kept:** `qa/relight-*-first.png` and `-last.png` for each of: the two positive controls; paused OFF, ON and RESET ALL taps; running console OFF and ON; PACE 20 console ON.
+
+_TC-S0-07 to -14 follow as their runs finish._
 
 ### 2.5 Remaining issues
 
-_PENDING._
+Severity by `/bug-report`'s scale. QA rates up to S2; anything above goes to qa-lead. The table is filled in as the runs finish.
+
+| ID | Severity | Steps | What was seen |
+|---|---|---|---|
+| I-1 | S4-Low | qa-d1, the panel: MEASURE → DIAG LINES (on), then DIAG LINES again (off) or RESET ALL. | The PERF overlay stays on (`PERF: ON`) after `state()` reads all off and the DIAG button reads `DIAG: OFF`. The panel turned PERF on with the lines (§12.3), and nothing turns it off again. The frame is unchanged (TC-S0-15: hash equal). But with PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame, which 0.31.1 with PERF off does not. A device tester who used DIAG LINES then RESET ALL measures with PERF on unless they also tap PERF. Not in §12.2's decisions. |

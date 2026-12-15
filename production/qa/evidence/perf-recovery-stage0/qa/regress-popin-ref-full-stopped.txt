@@ -2,3 +2,9 @@
 # started 2026-12-15T01:12:26Z
 {"build":"/home/user/Obamium-and-Maddoc/build/diag/www/ref","size":"585x270","entered":true}
 FAIL  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":109,"changedPx":2761,"worst":{"px":174,"appeared":7,"vanished":167,"frame":33,"at":[603,767]},"framesOverLimit":71}
+page.evaluate: Target page, context or browser has been closed
+    at /home/user/Obamium-and-Maddoc/tests/integration/world/popin.spec.cjs:104:28 {
+  log: []
+}
+# EXIT 1 at 2026-12-15T01:22:31Z
+# STOPPED by QA at 01:22:31Z after 10 min (one of 13 checks done): the full popin run takes about 45 min a build; replaced by --speeds=28 on all three builds (regress-popin-*-speed28.txt)

@@ -1,0 +1,30 @@
+  (console.warning: [.WebGL-0x3b2c001be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3b2c001be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3b2c001be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3b2c001be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+build 0.31.1+diag.1; 18 s
+paused redraws after a harmless tap: 1e98a6738e6b then 1e98a6738e6b
+  ok   a paused redraw is repeatable (the base for "the first frame after ON"): true
+positive control, panel open: screenshot mean 23.494/23.494/23.494 normal, 20.414/20.414/20.414 with the canvas cleared to transparent on purpose
+  ok   a transparent canvas is visible in a screenshot under the panel (mean 23.49 normal, 20.41 blank: a difference of 3.08)
+  ok   panel tap SHADOWS OFF (paused): renders 1 (outside a frame: 0); frames drawn 1, the first 200a696cfa88, with transparent px 0; 30 screenshots, mean 23.19..23.21, nearer the blank reference: 0
+  ok   panel tap SHADOWS ON (paused): renders 2 (outside a frame: 0); frames drawn 1, the first 1e98a6738e6b = base, with transparent px 0; 30 screenshots, mean 23.49..23.51, nearer the blank reference: 0
+  ok   panel tap SHADOWS OFF again (paused): renders 1 (outside a frame: 0); frames drawn 1, the first 200a696cfa88, with transparent px 0; 30 screenshots, mean 23.21..23.21, nearer the blank reference: 0
+  FAIL panel tap RESET ALL with shadows off (paused): renders 2 (outside a frame: 0); frames drawn 1, the first 1e98a6738e6b = base, with transparent px 0; 30 screenshots, mean 20.93..20.95, nearer the blank reference: 30
+  FAIL console __diag.shadows("off") (paused, panel open): renders 0 (outside a frame: 0); frames drawn 0, with transparent px 0; 30 screenshots, mean 20.93..20.93, nearer the blank reference: 30
+  FAIL console __diag.shadows("on") (paused, panel open; nothing redraws until a tap): renders 0 (outside a frame: 0); frames drawn 0, with transparent px 0; 30 screenshots, mean 20.93..20.93, nearer the blank reference: 30
+  FAIL a harmless tap after console ON (paused): the first frame drawn: renders 2 (outside a frame: 0); frames drawn 1, the first 1e98a6738e6b = base, with transparent px 0; 30 screenshots, mean 21.40..21.40, nearer the blank reference: 30
+positive control, running (pace 0): screenshot mean 94.831/94.821/94.75 normal, 18.402/18.402/18.402 with the canvas cleared and the loop held
+  ok   running (pace 0): a transparent canvas is visible in a screenshot (mean 94.80 normal, 18.40 blank)
+  ok   console shadows("off") (running, pace 0): frames drawn 183 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 93.62..99.51, nearer the blank reference: 0
+  ok   console shadows("on") (running, pace 0): frames drawn 183 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 91.78..95.97, nearer the blank reference: 0
+  ok   console shadows("off") then reset() (running, pace 0): frames drawn 184 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 91.86..97.06, nearer the blank reference: 0
+positive control, running (pace 20): screenshot mean 92.433/92.348/92.102 normal, 18.402/18.402/18.402 with the canvas cleared and the loop held
+  ok   running (pace 20): a transparent canvas is visible in a screenshot (mean 92.29 normal, 18.40 blank)
+  ok   console shadows("off") (running, pace 20): frames drawn 182 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 90.07..96.11, nearer the blank reference: 0
+  ok   console shadows("on") (running, pace 20): frames drawn 183 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 90.75..95.79, nearer the blank reference: 0
+  ok   console shadows("off") then reset() (running, pace 20): frames drawn 184 (transparent px in 0); renders outside a frame 0; 30 screenshots mean 88.92..94.56, nearer the blank reference: 0
+  ok   end: state() all off
+  ok   no page or console errors (0)
+FAILED: 4 failed checks (370 s)
