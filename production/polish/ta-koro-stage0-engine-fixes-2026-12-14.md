@@ -713,7 +713,7 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
 - **build-web.mjs**: the main bundle's define gets `__DIAG__` (`'true'` only with `DIAG=1`) and `__BUILD__` = version + `+${BUILD_TAG}` when set. The world-data builds are untouched.
 - **config.js**: `const DIAG = typeof __DIAG__ !== 'undefined' && __DIAG__` is the module's first statement. `perf.diag: DIAG ? {...} : null` sits after `bench` and before `sim`. It holds §3.7's keys without `scissor`, plus `twinRebuildEvery`, `longTasks.heap`, `burst {frames, settle, max}` and `labs {cost, kinds, passes, burst}`. Every value carries a comment.
 - **main.js**: every hook is `if (__DIAG__ ...)`.
-  - :102: `antialias: !(__DIAG__ && !msaaWanted(journeyStore(), msaaKey))`.
+  - The renderer's `antialias: !(__DIAG__ && !msaaWanted(journeyStore(), msaaKey))`.
   - Counters from boot (`resize`, `realloc`, `applyLevels`).
   - Seam B in the `sm.render` wrapper, guarded by `diagSeam && a[1] === scene`.
   - The effect systems' scene objects, lights left out.
@@ -729,7 +729,7 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
   - Startup assert `listsOk`: `renderLists.get`, `properties.has/get`, `info.programs`. Without it, flat, noise, shadowonly and shadows off refuse, and the overlay shows why.
 
 ### 11.2 Deviations and decisions
-1. **main.js uses `__DIAG__` bare, not `const DIAG`.** esbuild 0.24 inlines a top-level `const` only while it is in the module's leading run of declarations. An import, or any earlier non-declaration statement, ends that run. Measured: with `const DIAG` after main.js's imports, the DIAG=0 bundle kept all the diag code as `var En=!1` (+40 KB). Only build-web.mjs bundles main.js, and it always defines `__DIAG__`. config.js, which Node imports, keeps the guarded const as its first statement, which folds to `diag:null`.
+1. **main.js uses `__DIAG__` bare, not `const DIAG`.** esbuild 0.24 inlines a top-level `const` only while it is in the module's leading run of declarations. An import, or any earlier non-declaration statement, ends that run. Measured: with `const DIAG` after main.js's imports, the DIAG=0 bundle kept all the diag code behind `var En=!1`. Only build-web.mjs bundles main.js, and it always defines `__DIAG__`. config.js, which Node imports, keeps the guarded const as its first statement, which folds to `diag:null`.
 2. **shadows 'off' = `castShadow = false`** on the lights that cast (the coordinator's correction; `shadowMap.enabled` is left alone). The restore is exact:
    - (a) Every material drawn while off is noted at seam B, with its program keys as they were before that frame's draw, plus the start set of programs. On restore, each entry not in both is deleted and released as `WebGLPrograms.releaseProgram` does. A material whose current program was released gets `__version = -1`, so its next draw takes a program again.
    - (b) Then one render with the pass skipped and `RASTERIZER_DISCARD` on, which draws nothing. three sets up a frame's lights after its shadow pass. Without this render, the first pass after the restore drew the depth materials under the no-shadow light state and compiled 2 depth programs that 0.31.1 never makes. Measured at TK COURT: programs 91 → 98 → 93 without it, 91 → 98 → 91 with it. No game object or material hooks `onBeforeRender`/`onAfterRender` (grep), so this render moves nothing.
@@ -738,8 +738,8 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
 5. **The BURST LAB runs on the lab machinery.** `burst()` runs at the first frame of each view's measure step (abMeasure 1 s). The lab's interval figures for that view include the burst; the report's burst table is the result.
 6. **Kinds:**
    - A root that is or holds a light is left out and counted in the report. Hiding it would change three's light hash and recompile every lit program.
-   - 'both' uses the lab's pattern. Its record cooperates with `labHidden`, so the order in which the lab and diag release an object does not matter.
-   - 'main' and 'shadow' put the island's value back after every frame.
+   - 'both' uses the lab's pattern: the visibility is recorded once and the hide is re-asserted at seam A every frame. If the lab hides the same object, the record comes from the lab's record, and a release while the lab still hides it updates the lab's record. Whichever releases last puts back the original visibility.
+   - 'main' and 'shadow' hide only around their pass, then put back the value the island set that frame.
    - Seam B acts once a frame.
 7. **Scissor:** each side is passed as `(px + 0.25) / pixelRatio`. three rounds at `setScissor` and floors at `setRenderTarget(null)`, and both land on part A's integer box. Checked once against `SCISSOR_BOX`: exact at 1027x642. Restored through `setScissor`, `setScissorTest` and `setRenderTarget(current)`.
 8. **Part A's dead data in the DIAG=0 bundle.** esbuild keeps a module's impure top-level statements (`Object.freeze`, `new Set`, `Symbol`, `WeakMap`, the format tables) even when nothing calls the module. Part A's initialisers therefore stay in the DIAG=0 `game.js`: about 2.2 KB, no behaviour, none of B1's markers. As a result, DIAG=0 `game.js` is not byte-identical to a HEAD build (13,112,476 vs 13,110,310 B). diagHost.js's own top level is literal-only for this reason; a template literal `${HUD_CLASS}` also counted as impure.
@@ -757,8 +757,8 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
 ### 11.4 Proofs
 - **`npm test`**: 1,260 pass, 0 fail.
 - **Builds:**
-  - `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag-b1`: `0.31.1+diag.1`, 13,150,0xx B.
-  - `OUT=build/diag/www/diag0-b1` (DIAG=0): its world/*.js (matanui.js, matanui-tex.js, matanui-gpu.js) are byte-identical to 0.31.1's (build/diag/www/ref).
+  - `DIAG=1 BUILD_TAG=diag.1 OUT=build/diag/www/diag-b1`: `0.31.1+diag.1`, game.js 13,150,478 B.
+  - `OUT=build/diag/www/diag0-b1` (DIAG=0): game.js 13,112,476 B. Its world/*.js (matanui.js, matanui-tex.js, matanui-gpu.js), index.html, style.css and ui/* are byte-identical to 0.31.1's (build/diag/www/ref; the harness's file table).
 - **Markers.** Absent from the DIAG=0 `game.js`, present in DIAG=1: `bib.diag.msaa`, `bib.diaglab`, `__diag`, `DIAG LAB`, `DIAG report`, `twinRebuildEvery`, `worldTexturesError`, `labHeader`, `labEnded`, `seamA`, `postShadow`, `renderMain`, `probeMain`, `RASTERIZER_DISCARD`, `bib:`, `context: MSAA`, `program uses released`, `left as is`, `diag-hud-off`.
 - **Probes headless at TK COURT** (1027x642; evidence `production/qa/evidence/perf-recovery-stage0/probes/tk-court-*.png`, 25 files).
   - Each item was switched on, drawn twice, and switched off. Every item came back to the base hash, calls and program count (base: 159 calls, 24 shadow, 91 programs).
@@ -769,9 +769,26 @@ Integration (`main.js` hooks, the panel) is proven by §6's restore test and one
     - village: 135 calls, 3 shadow.
     - props: 102 calls. terrain: 118 calls.
     - particles: 121 roots / 132 drawables.
+    - Observation, not acted on: with plants, structures or water set to 'both', the full-frame hash equals the base frame. Plants are not drawn at this stop. Water drops 12 calls (159 → 147) and structures drop 2 (→ 157) without changing a pixel of the 1027x642 frame.
     - shadows pass: 0 shadow calls.
     - shadows off: 4 lights, 98 programs while on, back to 91.
   - Also checked: `burst(10)`, `textures()`, `counters()` and `report()`; `reset()` gives back the base frame; `lab('nope')` returns false.
-- **Identity (tools/matanui/identity.cjs): PENDING at the time of writing.** Logs: scratch `id-diag0.log` and `id-diag1.log`.
-  - `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b1 --label diag0 --markers <markers.txt> --markers-live build/diag/www/diag-b1 --out <scratch>/id-diag0`
-  - `node tools/matanui/identity.cjs --cand build/diag/www/diag-b1 --label diag1 --restore --out <scratch>/id-diag1`
+- **Identity (tools/matanui/identity.cjs)** against build/diag/www/ref (0.31.1, the APK's assets/www; two reference runs), at the full and floor sizes and the four stops. `<scratch>` = `/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad`. The markers file holds the 19 strings above.
+  - **DIAG=0: PASS** (exit 0). Command: `node tools/matanui/identity.cjs --cand build/diag/www/diag0-b1 --label diag0 --markers <scratch>/markers.txt --markers-live build/diag/www/diag-b1 --out <scratch>/id-diag0` (log `<scratch>/id-diag0.log`, report `<scratch>/id-diag0/identity-diag0.json`).
+    ```
+    markers (19 from <scratch>/markers.txt): none in diag0/game.js; all present in build/diag/www/diag-b1/game.js
+      [full] buffer: ref#1 1027x642, ref#2 1027x642, diag0 1027x642 (the plan expects 1027x642: as expected)
+      [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] buffer: ref#1 616x385, ref#2 616x385, diag0 616x385 (the plan expects 616x385: as expected)
+      [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag0 91
+      [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+      [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag0: hash= hash2= buffer= stats= programs= gl=
+    VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (1438.8 s)
+    ```
+  - **DIAG=1 with `--restore`: PENDING** (started 23:41 UTC on the final build). Command: `node tools/matanui/identity.cjs --cand build/diag/www/diag-b1 --label diag1 --restore --out <scratch>/id-diag1` (log `<scratch>/id-diag1.log`, which ends with `exit N`: 0 PASS, 1 FAIL, 2 INVALID, 3 setup error). Interim: at the full size, diag1's TK ARRIVAL and TK COURT frames equal the reference's (5fff62659c9c, 4bddd47a4007; calls, programs 91, GL 683/650 calls over 29 methods).
