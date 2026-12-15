@@ -45,6 +45,7 @@ bin/
 obj/
 out/
 dist/
+dist-*/
 *.exe
 *.dll
 *.so
@@ -173,3 +174,9 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+tools/.cache/
+tools/matanui/out/
+
+# === Environment overhaul: downloaded source assets (tools/envassets/fetch.py) - never committed ===
+tools/envassets/cache/
+tools/envassets/work/

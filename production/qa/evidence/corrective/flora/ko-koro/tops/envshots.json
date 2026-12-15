@@ -1,0 +1,62 @@
+{
+ "build": "/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/dist-ko2",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 1789,
+  "enterMs": 909
+ },
+ "pageToWorldMs": 11836,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "ko-dense-new",
+   "region": "ko",
+   "kind": "dense",
+   "at": [
+    -912,
+    141.8,
+    144
+   ],
+   "camera": [
+    -912,
+    144.2,
+    150.5
+   ],
+   "triangles": 569262,
+   "calls": 170,
+   "programs": 86,
+   "geometries": 524,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.5,
+   "islandGeometryMB": 60.52,
+   "heapMB": 398.8
+  },
+  {
+   "shot": "ko-conifer",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -918,
+    141.8,
+    120
+   ],
+   "camera": [
+    -924.5,
+    144.4,
+    120
+   ],
+   "triangles": 728513,
+   "calls": 269,
+   "programs": 86,
+   "geometries": 644,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 1.6,
+   "islandGeometryMB": 57.7,
+   "heapMB": 270.2
+  }
+ ],
+ "problems": []
+}

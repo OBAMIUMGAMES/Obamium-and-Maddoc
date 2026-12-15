@@ -1,0 +1,28 @@
+programs after entering the island: 83
+ta_beach: 0 compiled by a frame
+lake_of_fire: 0 compiled by a frame, 8 outside a frame
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) SpriteMaterial
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) ShaderMaterial
+  apart f0 (11 ms) ShaderMaterial
+ta_koro: 0 compiled by a frame
+charred_forest: 0 compiled by a frame
+ga_beach: 0 compiled by a frame
+ga_koro: 0 compiled by a frame
+naho_falls: 0 compiled by a frame
+360,-430: 0 compiled by a frame
+le_koro: 0 compiled by a frame
+736,1072: 0 compiled by a frame
+fau_swamp: 0 compiled by a frame
+po_koro: 0 compiled by a frame
+ko_koro: 0 compiled by a frame
+kini_nui: 0 compiled by a frame
+mount_ihu: 0 compiled by a frame
+onu_koro: 0 compiled by a frame
+
+compiled by a frame after entry: 0; outside a frame (compile/compileAsync): 8
+exit 0

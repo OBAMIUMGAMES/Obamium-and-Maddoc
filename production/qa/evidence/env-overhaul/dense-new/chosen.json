@@ -1,0 +1,86 @@
+{
+ "ta": {
+  "stand": [
+   576.0,
+   160.0
+  ],
+  "facing": 2.3562,
+  "score": 46.0,
+  "treesInView": 0,
+  "snagsAndLogsInView": 92,
+  "plantsInView": 0,
+  "candidates": 3004
+ },
+ "ga": {
+  "stand": [
+   392.0,
+   -200.0
+  ],
+  "facing": 5.8905,
+  "score": 105.6,
+  "treesInView": 92,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 68,
+  "candidates": 2663
+ },
+ "po": {
+  "stand": [
+   424.0,
+   -1048.0
+  ],
+  "facing": 0.3927,
+  "score": 4.6,
+  "treesInView": 0,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 23,
+  "candidates": 6601
+ },
+ "le": {
+  "stand": [
+   -368.0,
+   1088.0
+  ],
+  "facing": 2.7489,
+  "score": 89.8,
+  "treesInView": 35,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 274,
+  "candidates": 10666
+ },
+ "ko": {
+  "stand": [
+   -912.0,
+   144.0
+  ],
+  "facing": 3.1416,
+  "score": 59.0,
+  "treesInView": 59,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 0,
+  "candidates": 882
+ },
+ "onu": {
+  "stand": [
+   -776.0,
+   -728.0
+  ],
+  "facing": 5.1051,
+  "score": 3.8,
+  "treesInView": 0,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 19,
+  "candidates": 1999
+ },
+ "kini": {
+  "stand": [
+   -392.0,
+   608.0
+  ],
+  "facing": 3.1416,
+  "score": 98.8,
+  "treesInView": 39,
+  "snagsAndLogsInView": 0,
+  "plantsInView": 299,
+  "candidates": 739
+ }
+}

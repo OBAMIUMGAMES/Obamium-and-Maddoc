@@ -1,0 +1,18 @@
+The game as a whole, smoke-tested (node tools/matanui/smokecheck.cjs; headless Chromium, 640 x 360). horde and island: the first run; vs, map, perf: the run after the check's own calls were corrected.
+The overlay's reading (10 FPS) is software rendering on a build server: it shows that the overlay works, nothing about a phone.
+
+horde   {"mode":"playing","wave":2,"score":1005,"enemiesAtOnce":5,"health":[400,374],"map":"glatorian","openWorld":false}
+island  run {"ran":170,"jumps":16,"highest":2.04,"samplesInTheAir":126,"samplesUnderTheGround":0,"tiles":141,"stepMs":{"median":0.2,"worst":4.7},"alive":true,"finite":true,"frame":{"calls":63,"triangles":128939,"programs":66,"geometries":424,"textures":53,"sceneChildren":208}}
+island  at {"site":"ta_koro","ok":true,"arriveMs":77,"triangles":232620,"calls":94,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ga_koro","ok":true,"arriveMs":88,"triangles":303547,"calls":153,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"po_koro","ok":true,"arriveMs":65,"triangles":290715,"calls":171,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ko_koro","ok":true,"arriveMs":111,"triangles":251136,"calls":108,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"le_koro","ok":true,"arriveMs":146,"triangles":292397,"calls":87,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"kini_nui","ok":true,"arriveMs":80,"triangles":284060,"calls":111,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"onu_gate","ok":true,"arriveMs":112,"triangles":229484,"calls":102,"standing":true,"cave":true,"surfaceDrawn":true}
+island  at {"site":"onu_koro","ok":true,"arriveMs":17,"triangles":60775,"calls":15,"standing":true,"cave":true,"surfaceDrawn":false}
+vs      {"started":true,"mode":"vs","state":"FIGHTING","health":[[400,575],[293,408]],"statesSeen":[11,12],"error":null}
+map     on the surface {"layer":"surface","markOnScreen":true,"placesDrawn":9,"named":10,"markIsAtTheFighter":true,"fighterWalked":30.3,"mode":"playing"}
+map     under the ground {"layer":"under","markOnScreen":true,"placesDrawn":2,"named":3,"markIsAtTheFighter":true,"fighterWalked":30.3,"mode":"playing"}
+perf    {"offAtFirst":true,"text":"10 FPS  97.2 ms  worst 133 ms\n61k tris  15 calls  640x360","remembered":"1","button":"PERF: OFF"}
+no problems

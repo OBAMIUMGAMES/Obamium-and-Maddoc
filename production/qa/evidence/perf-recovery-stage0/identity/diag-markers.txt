@@ -1,0 +1,33 @@
+# Stage 0 markers, parts B1 and B2: strings of diagHost.js, main.js's DIAG hooks, diagFlat's probeMain (B1, 19) and diagPanel.js (B2, 13); none may be in a DIAG=0 game.js
+bib.diag.msaa
+bib.diaglab
+__diag
+DIAG LAB
+DIAG report
+twinRebuildEvery
+worldTexturesError
+labHeader
+labEnded
+seamA
+postShadow
+renderMain
+probeMain
+RASTERIZER_DISCARD
+bib:
+context: MSAA
+program uses released
+left as is
+diag-hud-off
+btn-diag
+diag-panel
+TAP AGAIN TO RELOAD
+COUNT TEXTURES NOW
+SHARE DIAG REPORT
+COPY DIAG REPORT
+PASS SKIPPED
+ONE TRIANGLE
+NO RASTER
+RESET ALL
+recompiles: wait 3 s
+DIAG: OFF
+dg-row

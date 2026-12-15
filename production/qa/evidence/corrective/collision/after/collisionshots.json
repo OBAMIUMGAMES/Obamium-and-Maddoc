@@ -1,0 +1,93 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-274",
+ "size": "960x540",
+ "entered": true,
+ "results": [
+  {
+   "shot": "boulder",
+   "what": "boulder_namaqua_a x2.39 (Po-Wahi)",
+   "at": [
+    227.44,
+    -981.6
+   ],
+   "stand": [
+    230.31,
+    37.48,
+    -974.67
+   ],
+   "facing": 3.534,
+   "mounds": 60,
+   "segments": 207,
+   "drawn": true
+  },
+  {
+   "shot": "mossrock",
+   "what": "moss_rock_a x1.97 (Ko-Wahi foothills)",
+   "at": [
+    -388.32,
+    271.2
+   ],
+   "stand": [
+    -382.88,
+    80.85,
+    280.53
+   ],
+   "facing": 3.534,
+   "mounds": 214,
+   "segments": 1850,
+   "drawn": true
+  },
+  {
+   "shot": "log",
+   "what": "log_a x0.86 (Le-Wahi)",
+   "at": [
+    -915.36,
+    381.84
+   ],
+   "stand": [
+    -915.36,
+    0.22,
+    386.34
+   ],
+   "facing": 3.142,
+   "mounds": 62,
+   "segments": 5357,
+   "drawn": true
+  },
+  {
+   "shot": "stump",
+   "what": "stump_b x1.36 (Le-Wahi)",
+   "at": [
+    -814,
+    338.56
+   ],
+   "stand": [
+    -815.72,
+    23.42,
+    342.72
+   ],
+   "facing": 9.032,
+   "mounds": 174,
+   "segments": 1075,
+   "drawn": true
+  },
+  {
+   "shot": "cliff",
+   "what": "cliff_coast_e x1.16 (Po-Wahi)",
+   "at": [
+    260.56,
+    -1403.2
+   ],
+   "stand": [
+    253.49,
+    24.88,
+    -1410.27
+   ],
+   "facing": 7.069,
+   "mounds": 69,
+   "segments": 1872,
+   "drawn": true
+  }
+ ],
+ "problems": []
+}

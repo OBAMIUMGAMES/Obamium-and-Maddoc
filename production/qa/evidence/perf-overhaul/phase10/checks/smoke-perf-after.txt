@@ -1,0 +1,3 @@
+perf    {"offAtFirst":true,"text":"2 FPS  577.3 ms  p95 650  p99 650  worst 650  stalls 11  late 100%\nCPU 9.0 ms (p95 17.0)\n257k tris 131 calls  shadow 48k / 16  640x360 @1.00\nBALANCED  30 of 60 Hz\nladder 2/9 shadows vegetation\nGPU timer n/a  bound gpu  Q 99%\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","remembered":"1","button":"PERF: OFF"}
+no problems
+exit 0

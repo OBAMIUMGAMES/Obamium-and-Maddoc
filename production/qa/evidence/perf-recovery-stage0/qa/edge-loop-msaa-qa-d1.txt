@@ -1,0 +1,19 @@
+  (console.warning: [.WebGL-0x1cec001baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1cec001baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1cec001baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1cec001baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+start: {"antialias":true,"samples":4,"key":null,"msaa":{"requested":true,"granted":true,"samples":4,"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","mrtt":false},"mode":"playing"}
+  ok   one tap on MSAA OFF: "TAP AGAIN TO RELOAD", note {"text":"tap MSAA OFF again: the page reloads to the title with MSAA off (the journey is saved). Any other tap cancels.","hot":"dg-note dg-warn"}; still requested true, key null
+  ok   CLOSE and reopen disarm it
+  ok   another tap (COUNT TEXTURES NOW) disarms it
+  ok   two taps: reloaded to the title; {"antialias":false,"samples":0,"key":"off","msaa":{"requested":false,"granted":false,"samples":0,"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","mrtt":false},"mode":"title"}
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+  ok   MSAA off after the reload: pause menu "DIAG: ON", state line "build 0.31.1+diag.1 · MSAA OFF · DIAG: msaa off"; RESET ALL leaves it (key "off", requested false); DIAG button now "DIAG: ON"
+  ok   two taps on MSAA ON: reloaded; {"antialias":true,"samples":4,"key":null,"msaa":{"requested":true,"granted":true,"samples":4,"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","mrtt":false},"mode":"title"}
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+  a double tap on MSAA OFF: reloaded true; {"antialias":false,"samples":0,"key":"off","msaa":{"requested":false,"granted":false,"samples":0,"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","mrtt":false},"mode":"title"}
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+  back to MSAA on: {"antialias":true,"samples":4,"key":null,"msaa":{"requested":true,"granted":true,"samples":4,"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","mrtt":false},"mode":"title"}
+  ok   no page or console errors (0)
+ALL OK: 0 failed checks (94 s)

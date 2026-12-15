@@ -1,0 +1,36 @@
+  (console.warning: [.WebGL-0x1494001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1494001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1494001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1494001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/qa-d1); buffer 1027x642; antialias true; __diag true; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (14 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (14 s)
+playing, TK COURT: aad28cd0c345 (identity.cjs, TK COURT alone after 150 steps, §1.6 item 6: aad28cd0c345); calls 159 programs 91 geo 770 tex 61
+  ok   paused with the panel open, the frame equals the playing frame  {"playing":"aad28cd0c345","paused":"aad28cd0c345"}
+  ok   base: __diag.state() all off
+base: aad28cd0c345 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}; objects 2029, hidden 758; ladder [0,false]; day {"hour":10,"paused":true}; perf overlay false (67 s)
+== 4f everything on at once (panel taps), 3 frames, RESET ALL
+  on: {"kinds":["both"],"probe":"flat","shadows":"off","pace":30,"freeze":0,"hour":10,"switches":{"lines":true,"counters":true,"longTasks":true,"marks":true}}; frames 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0
+  ok   A: all measures, every kind HIDDEN, shadows OFF, probe FLAT, pace 30, LADDER HOLD, HOUR FIXED: RESET ALL -> state() all off (renders inside the tap: 0)
+  FAIL A: all measures, every kind HIDDEN, shadows OFF, probe FLAT, pace 30, LADDER HOLD, HOUR FIXED: after RESET ALL, the first frame: frame, counts and scene state as the base  ["perfOverlay true != base false","perfLabel \"PERF: ON\" != base \"PERF: OFF\""]
+  (ladder down is disabled here: not tapped)
+  (console.info: DIAG scissor q2: wanted 0,0 513x321, GL 0,0 513x321 (exact))
+  on: {"kinds":["main","both"],"probe":"q2","shadows":"pass","pace":"max","freeze":null,"hour":10,"switches":{"lines":true,"counters":true,"longTasks":false,"marks":false}}; frames 2ebacbe08e66 0c 91p transp 494661 | 2ebacbe08e66 0c 91p transp 494661 | 2ebacbe08e66 0c 91p transp 494661
+  ok   B: every kind MAIN ONLY (HUD hidden), shadows PASS, probe Q2, pace MAX, LADDER −, HOUR FIXED, lines + counters: RESET ALL -> state() all off (renders inside the tap: 0)
+  FAIL B: every kind MAIN ONLY (HUD hidden), shadows PASS, probe Q2, pace MAX, LADDER −, HOUR FIXED, lines + counters: after RESET ALL, the first frame: frame, counts and scene state as the base  ["perfOverlay true != base false","perfLabel \"PERF: ON\" != base \"PERF: OFF\""]
+  on: {"kinds":["shadow","both"],"probe":"shadowonly","shadows":"off","pace":20,"freeze":1,"hour":null,"switches":{"lines":false,"counters":false,"longTasks":true,"marks":true}}; frames 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0
+  ok   C: every kind SHADOW ONLY, shadows OFF, probe SHADOWONLY, pace 20, LADDER HOLD then +, longTasks + marks: RESET ALL -> state() all off (renders inside the tap: 0)
+  FAIL C: every kind SHADOW ONLY, shadows OFF, probe SHADOWONLY, pace 20, LADDER HOLD then +, longTasks + marks: after RESET ALL, the first frame: frame, counts and scene state as the base  ["perfOverlay true != base false","perfLabel \"PERF: ON\" != base \"PERF: OFF\""]
+== 4g relight: SHADOWS OFF -> ON by panel taps (paused, panel open), then by console calls paused and running
+  ok   panel taps, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   panel: OFF tap, RESET ALL tap, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF, ON, OFF, ON with no frame between, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF -> PASS -> ON, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame aad28cd0c345 (91 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 1, programs 91, transparent px 0
+  ok   console OFF, reset(), paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   resumed (mode playing, nothing stepped): the frame is the base  {"hash":"aad28cd0c345"}
+  ok   console, running: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF, ON, OFF, ON with no frame between, running: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  FAIL 4g done (mode aside: running now): frame, counts and scene state as the base  ["perfOverlay true != base false","perfLabel \"PERF: ON\" != base \"PERF: OFF\""]
+  ok   no page error and no console error (0)
+FAILED: 4 failed checks (88 s)

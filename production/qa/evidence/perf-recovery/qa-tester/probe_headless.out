@@ -1,0 +1,30 @@
+entered true
+BEFORE {"manual":false,"benchmark":false,"ladderFrozen":false,"ladderLevel":6,"canvas":[1027,642],"pixelRatio":0.7806,"villageVisible":[true],"tiles":true,"props":true,"cover":true,"water":true,"shadowAuto":false,"detail":1,"mapQ":[0.994,0.55]}
+probe seconds 67.4
+TK COURT placed true buffer [ 1027, 642 ] calls 157 tris 350320 base0 {"p50":469.2,"p90":469.2,"min":370.1,"max":469.2} base1 {"p50":471.9,"p90":471.9,"min":436.1,"max":471.9}
+    res60          {"buffer":[616,385],"p50":230.7,"p90":230.7,"base":474.7,"delta":-244,"pct":-51.4,"drift":11,"calls":157,"tris":350320}
+    shadowpass     {"buffer":[1027,642],"p50":430.7,"p90":430.7,"base":439.25,"delta":-8.55,"pct":-1.9,"drift":-81.9,"calls":157,"tris":350320}
+    terrain        {"buffer":[1027,642],"p50":375.6,"p90":375.6,"base":416.55,"delta":-40.95,"pct":-9.8,"drift":36.5,"calls":118,"tris":260464}
+    village        {"buffer":[1027,642],"p50":510.2,"p90":510.2,"base":428.15,"delta":82.05,"pct":19.2,"drift":-13.3,"calls":133,"tris":267489}
+    hwlayer        skipped (not available)
+    nosuchview     skipped (not available)
+    aniso          {"buffer":[1027,642],"p50":433.8,"p90":433.8,"base":419.8,"delta":14,"pct":3.3,"drift":-3.4,"calls":157,"tris":350320}
+    order          {"buffer":[1027,642],"p50":861.7,"p90":861.7,"base":445,"delta":416.7,"pct":93.6,"drift":53.8,"calls":157,"tris":350320}
+TK ARRIVAL placed true buffer [ 1027, 642 ] calls 179 tris 419005 base0 {"p50":495.3,"p90":495.3,"min":408.2,"max":495.3} base1 {"p50":409.1,"p90":409.1,"min":407.4,"max":409.1}
+    res60          {"buffer":[616,385],"p50":216.2,"p90":216.2,"base":472.85,"delta":-256.65,"pct":-54.3,"drift":-44.9,"calls":179,"tris":419005}
+    shadowpass     {"buffer":[1027,642],"p50":404.1,"p90":404.1,"base":441.7,"delta":-37.6,"pct":-8.5,"drift":-17.4,"calls":179,"tris":419005}
+    terrain        {"buffer":[1027,642],"p50":457.4,"p90":457.4,"base":447.45,"delta":9.95,"pct":2.2,"drift":28.9,"calls":131,"tris":308413}
+    village        {"buffer":[1027,642],"p50":906.2,"p90":906.2,"base":511.65,"delta":394.55,"pct":77.1,"drift":99.5,"calls":143,"tris":311581}
+    hwlayer        skipped (not available)
+    nosuchview     skipped (not available)
+    aniso          {"buffer":[1027,642],"p50":376.8,"p90":376.8,"base":553.95,"delta":-177.15,"pct":-32,"drift":-14.9,"calls":179,"tris":419005}
+    order          {"buffer":[1027,642],"p50":1022.8,"p90":1022.8,"base":477.8,"delta":545,"pct":114.1,"drift":-137.4,"calls":179,"tris":419005}
+restoreError null
+AFTER  {"manual":false,"benchmark":false,"ladderFrozen":false,"ladderLevel":0,"canvas":[1027,642],"pixelRatio":0.7806,"villageVisible":[true],"tiles":true,"props":true,"cover":true,"water":true,"shadowAuto":true,"detail":1,"mapQ":[1,1]}
+STATE DIFFERENCES (before vs after): [
+  'ladderLevel: 6 -> 0',
+  'shadowAuto: false -> true',
+  'mapQ: [0.994,0.55] -> [1,1]'
+]
+page problems []
+exit=0

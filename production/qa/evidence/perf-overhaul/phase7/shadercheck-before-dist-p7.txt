@@ -1,0 +1,18 @@
+programs after entering the island: 78
+lake_of_fire: 0 compiled by a frame
+charred_forest: 1 compiled by a frame
+  FRAME f0 (125 ms) MeshDepthMaterial <- matanui/props/giant_a:0:card (shadow depth)
+ga_beach: 3 compiled by a frame, 8 outside a frame
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) SpriteMaterial
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) ShaderMaterial
+  apart f0 (191 ms) ShaderMaterial
+  FRAME f0 (191 ms) MeshDepthMaterial <- matanui/props/bamboo_a:0:paint (shadow depth)
+  FRAME f0 (191 ms) MeshDepthMaterial <- matanui/props/bamboo_a:0:leaf (shadow depth)
+  FRAME f0 (191 ms) MeshDepthMaterial <- matanui/props/giant_a:0:scanbark (shadow depth)
+
+compiled by a frame after entry: 4; outside a frame (compile/compileAsync): 8

@@ -1,0 +1,24 @@
+  (console.warning: [.WebGL-0x3004001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3004001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3004001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x3004001bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+build 0.31.1+diag.1; 18 s
+  ok   BURST LAB tapped (views base, p:flat): {"mode":"playing","screens":[],"ladder":[0,true],"heldAt":null,"benchmark":true,"forcedPace":0,"bench":true,"hourHeld":10}
+  ok   the result: title "DIAG LAB"; DIAG LAB burst (stored under bib.diaglab.burst): base, p:flat; the hour held at 10 / burst: 30 frames a view after 5 untimed, each with a 1x1 readPixels; ms = wall a frame, cpu = renderFrame's own (median / p90) /   TK ARRIVAL     base           ms 372.3 / 389.3  cpu 2.8 / 3.1 /   TK ARRIVAL     p:flat         ms 373.2 / 387.4  cpu 3.0 / 3.5 /   TK ARRIVAL     base           ms 371.3 / 385.8  cpu ; stored under bib.diaglab.burst true; the TA-KORO LAB's record untouched true
+  ok   BURST LAB, after its result and CLOSE: bench stopped; mode paused, screens ["pause"]; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":null}; ladder [0,false] heldAt null benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+  (#btn-pause not clickable: page.click: Timeout 15000ms exceeded.; __pauseGame() used)
+  KIND LAB interrupted by the pause button: during k:sky: state {"kinds":{"sky":"both"},"probe":null,"shadows":"on","hour":10}; interrupted by pause button
+  ok   KIND LAB interrupted by the pause button: bench stopped; mode paused, screens ["pause"]; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":null}; ladder [0,false] heldAt null benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+  PASSES LAB interrupted by the Android back key: during k:village:main: state {"kinds":{"village":"main"},"probe":null,"shadows":"on","hour":10}; interrupted by __backPressed() -> true
+  ok   PASSES LAB interrupted by the Android back key: bench stopped; mode paused, screens ["pause"]; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":null}; ladder [0,false] heldAt null benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+  COST LAB interrupted by a fast travel (Ga-Koro): during s:off: state {"kinds":{},"probe":null,"shadows":"off","hour":10}; interrupted by fastTravel('ga_koro') -> true
+  ok   COST LAB interrupted by a fast travel (Ga-Koro): bench stopped; mode playing, screens []; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":null}; ladder [0,false] heldAt null benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+    after the travel: mode playing; back to Ta-Koro: true
+  KIND LAB with RESET ALL mid-view (console: the panel cannot be opened during a lab): during k:terrain: state {"kinds":{"terrain":"both"},"probe":null,"shadows":"on","hour":10}; interrupted by __diag.reset() -> true; state {"terrain":"off","hour":null}; bench running true
+    after reset(), still in the lab: terrain off, hour null; bench true
+  ok   KIND LAB with RESET ALL mid-view (console: the panel cannot be opened during a lab): bench stopped; mode playing, screens []; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":null}; ladder [0,false] heldAt null benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+  ok   LADDER HOLD (rung 6) then the KIND LAB interrupted by the back key: the hold stays: bench stopped; mode paused, screens ["pause"]; state {"kinds":["off"],"probe":null,"shadows":"on","hour":null,"pace":0,"freeze":6}; ladder [6,true] heldAt 6 benchmark false pace 0; casting lights 4; programs 91 (not judged here)
+  ok   LADDER FREE afterwards: heldAt null, frozen false
+  ok   no page or console errors (0)
+ALL OK: 0 failed checks (397 s)

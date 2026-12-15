@@ -1,0 +1,26 @@
+{"build":"/home/user/Obamium-and-Maddoc/dist","size":"844x390","entered":true,"rounds":2}
+  r0 ta_koro   ok=true hidden 115 ms  tiles 172 -> 164  built +0  programs 91 -> 91  geo 1054  tex 61  heap 351.9 MB  TK 104344 tris 38 calls fires true upd 0.0065 ms
+  r0 ga_koro   ok=true hidden 109 ms  tiles 232 -> 160  built +0  programs 91 -> 91  geo 1068  tex 61  heap 355.4 MB  TK 18526 tris 19 calls fires false upd 0.0035 ms
+  r0 ta_koro   ok=true hidden 180 ms  tiles 228 -> 160  built +0  programs 91 -> 91  geo 1138  tex 61  heap 356.3 MB  TK 105849 tris 38 calls fires true upd 0.0025 ms
+  r0 le_koro   ok=true hidden 438 ms  tiles 264 -> 160  built +0  programs 91 -> 91  geo 1309  tex 61  heap 377.6 MB  TK 18526 tris 19 calls fires false upd 0.0015 ms
+  r0 onu_koro  ok=true hidden 277 ms  tiles 272 -> 160  built +0  programs 96 -> 96  geo 1041  tex 61  heap 364.7 MB  TK hidden upd 0.0015 ms
+  r0 ta_koro   ok=true hidden 194 ms  tiles 264 -> 156  built +0  programs 96 -> 96  geo 1069  tex 61  heap 356.2 MB  TK 105849 tris 38 calls fires true upd 0.0015 ms
+  r0 po_koro   ok=true hidden 140 ms  tiles 252 -> 148  built +0  programs 96 -> 96  geo 1069  tex 61  heap 352.4 MB  TK 18526 tris 19 calls fires false upd 0.001 ms
+  r1 ta_koro   ok=true hidden 214 ms  tiles 252 -> 160  built +0  programs 96 -> 96  geo 1078  tex 61  heap 356.5 MB  TK 105849 tris 38 calls fires true upd 0.001 ms
+  r1 ga_koro   ok=true hidden 132 ms  tiles 228 -> 160  built +0  programs 96 -> 96  geo 1095  tex 61  heap 356.2 MB  TK 18526 tris 19 calls fires false upd 0.0015 ms
+  r1 ta_koro   ok=true hidden 167 ms  tiles 228 -> 160  built +0  programs 96 -> 96  geo 1171  tex 61  heap 356.8 MB  TK 105849 tris 38 calls fires true upd 0.001 ms
+  r1 le_koro   ok=true hidden 442 ms  tiles 264 -> 160  built +0  programs 96 -> 96  geo 1325  tex 61  heap 377.9 MB  TK 18526 tris 19 calls fires false upd 0.0025 ms
+  r1 onu_koro  ok=true hidden 212 ms  tiles 272 -> 160  built +0  programs 96 -> 96  geo 1055  tex 61  heap 364.9 MB  TK hidden upd 0.001 ms
+  r1 ta_koro   ok=true hidden 157 ms  tiles 264 -> 156  built +0  programs 96 -> 96  geo 1075  tex 61  heap 356.4 MB  TK 105849 tris 38 calls fires true upd 0.001 ms
+  r1 po_koro   ok=true hidden 129 ms  tiles 252 -> 148  built +0  programs 96 -> 96  geo 1072  tex 61  heap 352.6 MB  TK 18526 tris 19 calls fires false upd 0.0015 ms
+PASS  every fast travel of every round arrived  {"travels":14,"arrived":14,"failed":[]}
+PASS  as the black clears he stands on the ground at the destination, and the ground there is built (nothing queued)  {"bad":[]}
+PASS  no shader is compiled after the black has cleared  {"stops":[]}
+PASS  no ground tile is built after the black has cleared while he stands there  {"stops":[]}
+PASS  4 s after arriving fewer ground tiles are live than as he arrived (the place left is let go)  {"stops":["ta_koro 172->164","ga_koro 232->160","ta_koro 228->160","le_koro 264->160","onu_koro 272->160","ta_koro 264->156","po_koro 252->148","ta_koro 252->160","ga_koro 228->160","ta_koro 228->160","le_koro 264->160","onu_koro 272->160","ta_koro 264->156","po_koro 252->148"]}
+PASS  on round 2 the GPU's geometries (+5 %), textures (+0) and the heap (+10 %) are no more than on round 1 at the same places  {"over":[],"ta_koro":[{"r":0,"geo":1054,"tex":61,"heap":351.9},{"r":0,"geo":1138,"tex":61,"heap":356.3},{"r":0,"geo":1069,"tex":61,"heap":356.2},{"r":1,"geo":1078,"tex":61,"heap":356.5},{"r":1,"geo":1171,"tex":61,"heap":356.8},{"r":1,"geo":1075,"tex":61,"heap":356.4}]}
+PASS  from Ga-Koro and Le-Koro Ta-Koro is drawn at its coarsest level only (<= 18526 triangles), its fires are off, and its follow costs < 0.25 ms  {"stops":[{"id":"ga_koro","finest":3,"triangles":18526,"calls":19,"fires":false,"updateMs":0.0035},{"id":"le_koro","finest":3,"triangles":18526,"calls":19,"fires":false,"updateMs":0.0015},{"id":"ga_koro","finest":3,"triangles":18526,"calls":19,"fires":false,"updateMs":0.0015},{"id":"le_koro","finest":3,"triangles":18526,"calls":19,"fires":false,"updateMs":0.0025}]}
+PASS  under Onu-Koro's rock Ta-Koro is not drawn  {"stops":[{"shown":false},{"shown":false}]}
+VILLAGE GEOMETRY {"geometryMB":{"cell L0":5.14,"cell L1":2.68,"cell L2":1.24,"cell L3":0.66,"group L1":2.66,"group L2":1.22,"group L3":0.65,"ta_koro:flames":0,"ta_koro:lavafalls":0.01,"ta_koro:smoke":0},"totalMB":14.27}
+OBSERVED {"hiddenMs":["ta_koro:115","ga_koro:109","ta_koro:180","le_koro:438","onu_koro:277","ta_koro:194","po_koro:140","ta_koro:214","ga_koro:132","ta_koro:167","le_koro:442","onu_koro:212","ta_koro:157","po_koro:129"],"takoro":[{"r":0,"tris":104344,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.0065},{"r":0,"tris":105849,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.0025},{"r":0,"tris":105849,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.0015},{"r":1,"tris":105849,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.001},{"r":1,"tris":105849,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.001},{"r":1,"tris":105849,"calls":38,"levels":"---00001---100------------01--200000111-00001---1001----11","updateMs":0.001}]}
+8 passed, 0 failed

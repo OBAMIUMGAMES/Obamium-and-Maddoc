@@ -1,0 +1,36 @@
+MATA NUI TRAVERSAL (0.25.0) - Horde and VS Mode as they were (evidence 342)
+
+node tests/integration/traversal/other-modes.spec.cjs [--dist=<build>] --dump=<layout.json>
+Run on this build (0.25.0) and on 0.24.0 (f647a41, built the same way). Headless Chromium with SwiftShader, 640 x 360,
+touch enabled. The two failures on 0.24.0 are expected: island-then-horde needs the exploration HUD (new in 0.25.0),
+and page catches the space scene's error fixed in 0.25.0 (there since 0.18.0).
+
+=== 0.25.0 ===
+{"build":"/home/user/Obamium-and-Maddoc/dist"}
+PASS  horde-toaku: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD shown false, inert true; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; lehvak 60 -> 48 hp
+PASS  horde-tahu: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD shown false, inert true; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-jump #btn-special #btn-lock; lehvak 60 -> 49 hp
+PASS  horde-dreadnought: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD shown false, inert true; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-dodge #btn-special #btn-lock; lehvak 60 -> 40 hp
+PASS  island-then-horde: leaving the island (its exploration HUD up) for a Horde wave brings the fight's HUD back as it was - on the island: explore class true, fight buttons inert true, exploration HUD true; then Horde: explore class false, open-world false; fight buttons shown true, inert false; exploration HUD shown false, inert true; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; layout the same as before the island
+PASS  vs-match: in a VS match the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal on either fighter; the CPU fights - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD shown false, inert true; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; traversal on a fighter false; after 3.00 s: player 400 -> 356, CPU 600 -> 600
+PASS  page: no page errors - none
+6/6 passed
+
+=== 0.24.0 ===
+{"build":"/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/trav/base/dist"}
+PASS  horde-toaku: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD absent; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; lehvak 60 -> 48 hp
+PASS  horde-tahu: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD absent; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-jump #btn-special #btn-lock; lehvak 60 -> 49 hp
+PASS  horde-dreadnought: in a Horde wave the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal; his punches hurt a robot - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD absent; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-dodge #btn-special #btn-lock; lehvak 60 -> 40 hp
+FAIL  island-then-horde: leaving the island (its exploration HUD up) for a Horde wave brings the fight's HUD back as it was - on the island: explore class false, fight buttons inert false, exploration HUD null; then Horde: explore class false, open-world false; fight buttons shown true, inert false; exploration HUD absent; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; layout the same as before the island
+PASS  vs-match: in a VS match the fight's HUD is up and live, the exploration HUD hidden and inert, no traversal on either fighter; the CPU fights - explore class false, open-world false; fight buttons shown true, inert false; exploration HUD absent; traversal false; touch at PUNCH reaches #btn-punch; shown: #btn-punch #btn-kick #btn-grab #btn-jump #btn-dodge #btn-special #btn-overflow #btn-galaxy #btn-lock; traversal on a fighter false; after 3.00 s: player 400 -> 356, CPU 600 -> 600
+FAIL  page: no page errors - pageerror: Uncaught TypeError: Cannot read properties of undefined (reading 'isReady')
+    at <anonymous> (file:///tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/trav/base/dist/game.js:3823:27232)
+    at zt (file:///tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/trav/base/dist/game.js:3823:27186)
+4/6 passed - failed: island-then-horde, page
+
+=== The fight HUD's layout (each shown button's x, y, width, height on the page), per mode and fighter ===
+29 buttons the same on both builds, 0 different.
+
+  horde-toaku: #btn-punch [530,250,92,92] #btn-kick [450,269,73,73] #btn-grab [461,194,66,66] #btn-jump [379,266,65,65] #btn-dodge [386,194,63,63] #btn-special [532,162,78,78] #btn-overflow [467,126,60,60] #btn-galaxy [398,124,63,63] #btn-lock [84,124,52,52]
+  horde-tahu: #btn-punch [530,250,92,92] #btn-kick [450,269,73,73] #btn-jump [455,194,65,65] #btn-special [532,162,78,78] #btn-lock [84,124,52,52]
+  horde-dreadnought: #btn-punch [530,250,92,92] #btn-kick [450,269,73,73] #btn-grab [461,194,66,66] #btn-dodge [379,266,65,65] #btn-special [532,162,78,78] #btn-lock [84,124,52,52]
+  vs-toaku: #btn-punch [530,250,92,92] #btn-kick [450,269,73,73] #btn-grab [461,194,66,66] #btn-jump [379,266,65,65] #btn-dodge [386,194,63,63] #btn-special [532,162,78,78] #btn-overflow [467,126,60,60] #btn-galaxy [398,124,63,63] #btn-lock [84,124,52,52]

@@ -1,0 +1,15 @@
+{"build":"/home/user/Obamium-and-Maddoc/dist-264","size":"585x270","entered":true}
+PASS  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Le-Wahi's forest at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Le-Wahi's forest at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running through Ga-Wahi's harakeke toward Ga-Koro at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 7 m/s nothing pops  {"frames":643,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 14 m/s nothing pops  {"frames":321,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  running up the rocky slope from Ta-Wahi beach at 28 m/s nothing pops  {"frames":161,"framesChanged":0,"changedPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round in Le-Wahi's forest at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round in Le-Wahi's forest at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round on Ta-Wahi beach at 180 degrees a second nothing is missing at the edges  {"frames":60,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+PASS  swinging the camera round on Ta-Wahi beach at 720 degrees a second nothing is missing at the edges  {"frames":15,"framesDiffering":0,"differingPx":0,"worst":{"px":0},"framesOverLimit":0}
+13 passed, 0 failed

@@ -1,0 +1,17 @@
+  (console.warning: [.WebGL-0x326c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x326c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x326c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x326c001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/qa-d1); buffer 1027x642; antialias true; __diag true; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (13 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (14 s)
+TK COURT start: aad28cd0c345 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}
+destinations unlocked: ta_koro, ga_koro, po_koro, ko_koro, le_koro, onu_koro, kini_nui
+5 steps at TK COURT: {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}
+fast travel -> ga_koro: {"ok":true,"mode":"playing","at":[486,0.2,-750],"place":"ga_koro","mapSame":true}; 240 steps: {"calls":200,"triangles":379975,"shadowCalls":5,"shadowTriangles":26387,"programs":91,"geometries":925,"textures":61}; frame 29f8a0c48b72 transparent px 0; diag {"shadows":"on","village":"off","probe":null,"villagesVisible":[true],"casters":4,"kindsLine":"kinds (roots/drawables/lights left out): none resolved yet"}
+fast travel -> ta_koro: {"ok":true,"mode":"playing","at":[858.5,24,14.8],"place":"ta_koro","mapSame":true}; 240 steps: {"calls":169,"triangles":397968,"shadowCalls":19,"shadowTriangles":56045,"programs":91,"geometries":1105,"textures":61}; frame 86a5ebb5b4cf transparent px 0; diag {"shadows":"on","village":"off","probe":null,"villagesVisible":[true],"casters":4,"kindsLine":"kinds (roots/drawables/lights left out): none resolved yet"}
+  ok   both fast travels arrived (ga_koro true, ta_koro true)
+FINAL TK COURT after the round trip and 150 steps: 2882d3a464d54c212b447675f5558c0364ba1513d71ada38d820b2d88e458704 {"calls":160,"triangles":360112,"shadowCalls":23,"shadowTriangles":92441,"programs":91,"geometries":1116,"textures":61}; objects 2024 hidden 752 (588056de9cd52895) casters 6410a55d61b46b21 programKeys a07b789a1231eba5; random 115419
+  ok   after the round trip: __diag.state() all off
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (205 s)

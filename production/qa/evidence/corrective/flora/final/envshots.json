@@ -1,0 +1,110 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-273",
+ "size": "1170x540",
+ "entered": {
+  "ok": true,
+  "loadMs": 2504,
+  "enterMs": 1527
+ },
+ "pageToWorldMs": 14886,
+ "hasDay": true,
+ "results": [
+  {
+   "shot": "le-dense-new",
+   "region": "le",
+   "kind": "dense",
+   "at": [
+    -368,
+    39.1,
+    1088
+   ],
+   "camera": [
+    -370.5,
+    41.5,
+    1094
+   ],
+   "triangles": 1087766,
+   "calls": 301,
+   "programs": 87,
+   "geometries": 608,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.5,
+   "islandGeometryMB": 72.98,
+   "heapMB": 439.2
+  },
+  {
+   "shot": "ko-dense-new",
+   "region": "ko",
+   "kind": "dense",
+   "at": [
+    -912,
+    141.8,
+    144
+   ],
+   "camera": [
+    -912,
+    144.2,
+    150.5
+   ],
+   "triangles": 550130,
+   "calls": 168,
+   "programs": 87,
+   "geometries": 659,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.4,
+   "islandGeometryMB": 65.84,
+   "heapMB": 319.7
+  },
+  {
+   "shot": "ko-conifer",
+   "region": "ko",
+   "kind": "ground",
+   "at": [
+    -918,
+    141.8,
+    120
+   ],
+   "camera": [
+    -924.5,
+    144.4,
+    120
+   ],
+   "triangles": 712171,
+   "calls": 265,
+   "programs": 87,
+   "geometries": 715,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.3,
+   "islandGeometryMB": 57.34,
+   "heapMB": 282
+  },
+  {
+   "shot": "le-forest",
+   "region": "le",
+   "kind": "ground",
+   "at": [
+    503,
+    53.4,
+    907
+   ],
+   "camera": [
+    507.6,
+    55.8,
+    902.4
+   ],
+   "triangles": 1019566,
+   "calls": 239,
+   "programs": 87,
+   "geometries": 739,
+   "textures": 57,
+   "textureMB": 151.9,
+   "renderMsMedian": 2.4,
+   "islandGeometryMB": 77.98,
+   "heapMB": 320.5
+  }
+ ],
+ "problems": []
+}

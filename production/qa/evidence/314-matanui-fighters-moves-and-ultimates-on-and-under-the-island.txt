@@ -1,0 +1,142 @@
+MATA NUI - every fighter's moves and cinematic ultimate, on the island and under it (node tools/matanui/combatcheck.cjs; headless Chromium, 480 x 270, the game's own harness).
+Places: beach (open sand where the island is entered), temple (Kini-Nui's platform), plaza (Onu-Koro's, under the ground), tunnel (60 m into the tunnel, 7 m wide and high).
+Per move: the fighter's states, what three Bohrok standing still lost in health, how far one was knocked (m), how high he rose (m). Per ultimate: its length, the samples taken (one every 4 frames),
+how many of them were in a scene of its own (the planet), and where the camera was when it was in something. Then what the island was afterwards against what it was before.
+
+RESULT: with the build of this commit, in no run was the camera under the ground, in rock, over a cave's roof or in something built, in the moves or in an ultimate.
+Before the fix (the same check, the build of commit 8badeef): Toaku's ultimate at the plaza: over the cave roof in 9 of 322 samples; in the tunnel: in rock in 80 and over the roof in 76 of 322;
+after the first fix, in the tunnel: in rock in 21 of 322 (shots that look at a point in the rock). Super Tahu's at the plaza: over the roof in 58 of 1050; in the tunnel: 52 of 1050.
+Super Tahu's ultimate ends the session by design (the planet is destroyed, his victory screen follows): `mode` over; the next run enters the island afresh and finds it whole.
+`solids` grows as trees come into reach while he moves; under the ground `ambient` is the lamps' light at the place he ends. Neither is damage.
+
+---- on the surface (toaku, tahu: the build of 8badeef, where nothing of this changed; dreadnought likewise) ----
+== toaku at beach: starts [936,0.2,-135]
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":10,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":15.3,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":180,"knocked":1.1,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4560 -> 4569; sun 2.317 -> 2.318; solids 850 -> 1030; he ends at [910.8,0.41,-127.5], standing on the ground
+== toaku at temple: starts [-325.6,68.42,364.9]
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":9.7,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":7.2,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":180,"knocked":1.1,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4070 -> 4064; sun 2.047 -> 2.059; ambient 1.325 -> 1.331; solids 1503 -> 1551; he ends at [-329.9,68.03,352.7], standing on the ground
+== tahu at beach: starts [936,0.2,-135]
+   punch              {"states":"punch>idle","enemiesLost":11,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":0,"knocked":0.4,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":28,"knocked":7.8,"rose":0,"ok":true}
+   grab               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   jump               {"states":"dodge>idle","enemiesLost":0,"knocked":3.8,"rose":0,"ok":true}
+   dodge              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate (special) {"cinematic":true,"seconds":70,"samples":1050,"inItsOwnScene":937,"cameraIn":{},"enemiesLost":180,"modeAfter":"over","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: mode "playing" -> "over"; sceneObjects 207 -> 214; fogFar 4560 -> 4532; sun 2.317 -> 2.315; he ends at [936,0.18,-128.9], standing on the ground
+== tahu at temple: starts [-325.6,68.42,364.9]
+   punch              {"states":"punch>idle","enemiesLost":11,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":0,"knocked":0.4,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":28,"knocked":7.5,"rose":0,"ok":true}
+   grab               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   jump               {"states":"dodge>idle","enemiesLost":0,"knocked":3.8,"rose":0,"ok":true}
+   dodge              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate (special) {"cinematic":true,"seconds":70,"samples":1050,"inItsOwnScene":937,"cameraIn":{},"enemiesLost":180,"modeAfter":"over","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: mode "playing" -> "over"; sceneObjects 211 -> 214; fogFar 4070 -> 4072; sun 2.047 -> 2.043; ambient 1.325 -> 1.323; he ends at [-325.6,68.32,371], standing on the ground
+== dreadnought at beach: starts [936,0.2,-135]
+   punch              {"states":"punch>idle","enemiesLost":60,"knocked":0.7,"rose":0,"ok":true}
+   punch x3           {"states":"punch","enemiesLost":108,"knocked":0.7,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":135,"knocked":11.3,"rose":0,"ok":true}
+   grab               {"states":"grab","enemiesLost":60,"knocked":2.1,"rose":0,"ok":true}
+   jump               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"scream>idle","enemiesLost":0,"knocked":1.4,"rose":0,"ok":true}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4560 -> 4572; sun 2.317 -> 2.318; solids 850 -> 860; he ends at [924.4,0.2,-132.8], standing on the ground
+== dreadnought at temple: starts [-325.6,68.42,364.9]
+   punch              {"states":"punch>idle","enemiesLost":60,"knocked":0.7,"rose":0,"ok":true}
+   punch x3           {"states":"punch","enemiesLost":108,"knocked":0.7,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":135,"knocked":11.1,"rose":0,"ok":true}
+   grab               {"states":"grab","enemiesLost":60,"knocked":1.6,"rose":0,"ok":true}
+   jump               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"scream>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 4070 -> 4069; sun 2.047 -> 2.044; ambient 1.325 -> 1.323; he ends at [-337.8,68.04,366.3], standing on the ground
+
+---- under the ground ----
+== dreadnought at plaza: starts [-630,4.47,-789.6] in onu_cavern
+   punch              {"states":"punch>idle","enemiesLost":60,"knocked":0.7,"rose":0,"ok":true}
+   punch x3           {"states":"punch","enemiesLost":108,"knocked":0.7,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":135,"knocked":10.5,"rose":0,"ok":true}
+   grab               {"states":"grab","enemiesLost":60,"knocked":2.1,"rose":0,"ok":true}
+   jump               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"scream>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   camera during the moves: never in anything
+   the island afterwards: ambient 0.33 -> 0.341; he ends at [-633.1,4.47,-777.7], standing on the ground
+== dreadnought at tunnel: starts [-518.4,4.47,-923.5] in onu_leg1
+   punch              {"states":"punch>idle","enemiesLost":60,"knocked":0.7,"rose":0,"ok":true}
+   punch x3           {"states":"punch","enemiesLost":108,"knocked":0.7,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":135,"knocked":10.5,"rose":0,"ok":true}
+   grab               {"states":"grab","enemiesLost":60,"knocked":2.1,"rose":0,"ok":true}
+   jump               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"scream>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 3529 -> 3530; sun 0.877 -> 0.881; ambient 1.001 -> 0.86; he ends at [-519.8,4.47,-927], standing on the ground
+== toaku at plaza: starts [-630,4.47,-789.6] in onu_cavern
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":9.3,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":15.1,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":180,"knocked":1.1,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: ambient 0.33 -> 0.532; solids 1237 -> 1372; he ends at [-647.2,4.47,-770.9], standing on the ground
+== toaku at tunnel: starts [-518.4,4.47,-923.5] in onu_leg1
+   punch              {"states":"punch>idle","enemiesLost":12,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":14,"knocked":0.8,"rose":0,"ok":true}
+   kick               {"states":"kick","enemiesLost":96,"knocked":9.3,"rose":0,"ok":true}
+   grab               {"states":"grab>idle","enemiesLost":83,"knocked":15.3,"rose":0,"ok":true}
+   jump               {"states":"jumpSquat>idle","enemiesLost":0,"knocked":0,"rose":2.04,"ok":true}
+   dodge              {"states":"dodge","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   energy overflow    {"states":"overflow>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   special            {"states":"special>idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate           {"cinematic":true,"seconds":21.5,"samples":322,"inItsOwnScene":25,"cameraIn":{},"enemiesLost":60,"modeAfter":"playing","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: fogFar 3529 -> 3541; sun 0.877 -> 0.872; ambient 1.001 -> 0.907; he ends at [-508.6,4.47,-920.6], standing on the ground
+== tahu at plaza: starts [-630,4.47,-789.6] in onu_cavern
+   punch              {"states":"punch>idle","enemiesLost":11,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":0,"knocked":0.4,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":28,"knocked":7.1,"rose":0,"ok":true}
+   grab               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   jump               {"states":"dodge>idle","enemiesLost":0,"knocked":3.8,"rose":0,"ok":true}
+   dodge              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate (special) {"cinematic":true,"seconds":70,"samples":1050,"inItsOwnScene":937,"cameraIn":{},"enemiesLost":180,"modeAfter":"over","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: mode "playing" -> "over"; sceneObjects 207 -> 214; he ends at [-624.3,4.47,-787.4], standing on the ground
+== tahu at tunnel: starts [-518.4,4.47,-923.5] in onu_leg1
+   punch              {"states":"punch>idle","enemiesLost":11,"knocked":0.4,"rose":0,"ok":true}
+   punch x3           {"states":"punch>idle","enemiesLost":0,"knocked":0.4,"rose":0,"ok":true}
+   kick               {"states":"kick>idle","enemiesLost":28,"knocked":7.1,"rose":0,"ok":true}
+   grab               {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   jump               {"states":"dodge>idle","enemiesLost":0,"knocked":3.8,"rose":0,"ok":true}
+   dodge              {"states":"idle","enemiesLost":0,"knocked":0,"rose":0,"ok":true}
+   ultimate (special) {"cinematic":true,"seconds":70,"samples":1050,"inItsOwnScene":937,"cameraIn":{},"enemiesLost":180,"modeAfter":"over","state":"idle"}
+   camera during the moves: never in anything
+   the island afterwards: mode "playing" -> "over"; sceneObjects 211 -> 214; fogFar 3529 -> 3520; sun 0.877 -> 0.878; ambient 1.001 -> 0.738; he ends at [-524.5,4.47,-923.5], standing on the ground

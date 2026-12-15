@@ -1,0 +1,79 @@
+MATA NUI - Le-Koro walk test (tools/matanui/koroshots.cjs --site=le_koro --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle toward the way from the north, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; a long stand is shown every 5 s.
+
+
+== on the ground from the north way to under the plaza ==
+t   0.0 s   out   75.9   side    2.0   y   3.97   terrain   2.09   fluid water   health 400
+t   0.5 s   out   74.1   side    2.0   y   2.04   terrain   2.04   fluid water   health 400
+t   1.0 s   out   71.1   side    2.0   y   1.96   terrain   1.96   fluid water   health 400
+t   1.5 s   out   68.0   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   2.0 s   out   64.9   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   2.5 s   out   61.8   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   3.0 s   out   58.7   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   3.5 s   out   55.6   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   4.0 s   out   52.5   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   4.5 s   out   49.4   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   5.0 s   out   46.3   side    2.0   y   1.88   terrain   1.88   fluid water   health 400
+t   5.5 s   out   44.3   side    2.2   y   3.34   terrain   3.34   fluid None   health 400
+t   6.0 s   out   42.3   side    2.4   y   4.77   terrain   4.77   fluid None   health 400
+t   6.5 s   out   39.2   side    2.4   y   4.85   terrain   4.85   fluid None   health 400
+t   7.0 s   out   36.1   side    2.4   y   4.83   terrain   4.83   fluid None   health 400
+t   7.5 s   out   33.0   side    2.4   y   4.96   terrain   4.96   fluid None   health 400
+t   8.0 s   out   29.9   side    2.4   y   4.97   terrain   4.97   fluid None   health 400
+t   8.5 s   out   26.8   side    2.4   y   4.98   terrain   4.98   fluid None   health 400
+t   9.0 s   out   24.2   side    2.8   y   4.97   terrain   4.97   fluid None   health 400
+t   9.5 s   out   21.6   side    3.8   y   4.93   terrain   4.93   fluid None   health 400
+t  10.0 s   out   18.5   side    3.8   y   4.86   terrain   4.86   fluid None   health 400
+t  10.5 s   out   15.4   side    3.8   y   4.74   terrain   4.74   fluid None   health 400
+t  11.0 s   out   12.3   side    3.8   y   4.66   terrain   4.66   fluid None   health 400
+t  11.5 s   out    9.2   side    3.8   y   4.63   terrain   4.63   fluid None   health 400
+t  12.0 s   out    6.1   side    3.8   y   4.62   terrain   4.62   fluid None   health 400
+t  12.5 s   out    3.0   side    3.8   y   4.61   terrain   4.61   fluid None   health 400
+
+== from the ramp's landing over the walkway to the plaza's middle ==
+t   0.0 s   out   -7.5   side  -37.5   y  28.69   terrain   4.92   fluid None   health 400
+t   0.5 s   out   -7.0   side  -34.9   y  28.69   terrain   5.04   fluid None   health 400
+t   1.0 s   out   -6.4   side  -31.9   y  28.69   terrain   5.17   fluid None   health 400
+t   1.5 s   out   -5.8   side  -28.8   y  28.69   terrain   5.29   fluid None   health 400
+t   2.0 s   out   -5.2   side  -25.8   y  28.69   terrain   5.35   fluid None   health 400
+t   2.5 s   out   -4.6   side  -22.8   y  28.69   terrain   5.29   fluid None   health 400
+t   3.0 s   out   -3.9   side  -19.7   y  28.69   terrain   5.10   fluid None   health 400
+t   3.5 s   out   -3.3   side  -16.7   y  28.69   terrain   4.89   fluid None   health 400
+t   4.0 s   out   -2.7   side  -13.6   y  28.69   terrain   4.74   fluid None   health 400
+t   4.5 s   out   -2.1   side  -10.6   y  28.69   terrain   4.71   fluid None   health 400
+t   5.0 s   out   -1.5   side   -7.6   y  28.69   terrain   4.74   fluid None   health 400
+t   5.5 s   out   -0.9   side   -4.5   y  28.69   terrain   4.74   fluid None   health 400
+t   6.0 s   out   -0.3   side   -1.5   y  28.69   terrain   4.71   fluid None   health 400
+
+== on the plaza straight at its rim, between a trunk and a walkway ==
+t   0.0 s   out    0.0   side    0.0   y  28.69   terrain   4.70   fluid None   health 400
+t   0.5 s   out    0.7   side    2.6   y  28.69   terrain   4.64   fluid None   health 400
+t   1.0 s   out    1.5   side    5.5   y  28.69   terrain   4.54   fluid None   health 400
+t   1.5 s   out    2.3   side    8.5   y  28.69   terrain   4.46   fluid None   health 400
+t   2.0 s   out    3.1   side   11.5   y  28.69   terrain   4.13   fluid None   health 400
+t   2.5 s   out    3.9   side   14.5   y  28.69   terrain   4.52   fluid None   health 400
+t   3.0 s   out    4.7   side   17.5   y  28.69   terrain   4.59   fluid None   health 400
+t   3.5 s   out    5.1   side   18.0   y  28.69   terrain   4.61   fluid None   health 400
+t   4.0 s   out    5.1   side   18.0   y  28.69   terrain   4.61   fluid None   health 400
+t   4.5 s   out    5.1   side   18.0   y  28.69   terrain   4.61   fluid None   health 400
+t   5.0 s   out    5.1   side   18.0   y  28.69   terrain   4.61   fluid None   health 400
+t   8.0 s   out    5.1   side   18.0   y  28.69   terrain   4.61   fluid None   health 400
+
+== on a walkway straight at its side ==
+t   0.0 s   out    0.0   side   27.0   y  28.69   terrain   1.88   fluid None   health 400
+t   0.5 s   out   -2.6   side   27.0   y  28.69   terrain   1.88   fluid None   health 400
+t   1.0 s   out   -3.0   side   27.1   y  28.69   terrain   1.88   fluid None   health 400
+t   1.5 s   out   -3.0   side   27.2   y  28.69   terrain   1.88   fluid None   health 400
+t   2.0 s   out   -3.0   side   27.3   y  28.69   terrain   1.88   fluid None   health 400
+t   2.5 s   out   -3.0   side   27.3   y  28.69   terrain   1.88   fluid None   health 400
+t   3.0 s   out   -3.0   side   27.4   y  28.69   terrain   1.88   fluid None   health 400
+t   5.0 s   out   -3.0   side   27.8   y  28.69   terrain   1.88   fluid None   health 400
+t   6.0 s   out   -3.0   side   27.9   y  28.69   terrain   1.88   fluid None   health 400
+
+Observations:
+- On the ground from the north way to under the plaza: 73 m in 12.5 s. For the first 4 s (23 m) he wades a pool of the marsh on its bed (feet at 1.88 m, fluid 'water', no deeper than a body may wade); then dry ground at 4.6 to 5.0 m, under the decks, to 3 m from the point under the plaza's middle. Nothing built stopped him: one walks under the village. Health 400 throughout.
+- From the ramp's landing over the walkway to the plaza's middle: 38 m in 6 s, his feet at 28.69 m all the way (24 m over the ground at 4.7 to 5.3 m); nothing stopped him.
+- On the plaza straight at its rim, between a trunk and a walkway: he is held 18.7 m from the plaza's middle (its railed rim; the deck's radius for bodies is 18.75 m) from 3.5 s on and stays at 28.69 m: he does not step off, 24 m over the ground.
+- On a walkway straight at its side: he is held 3.0 m from its middle (the railed edge of the 6 m walkway) and only slides slowly along it; feet at 28.69 m throughout.
+- The climb up the ramp is not in this walk: it winds, and the walk here holds the stick forward on one heading. It is walked point to point by every body size in tools/matanui/walkcheck.mjs (evidence 283: 121 m from the ground to the plaza's middle at 28.69 m).

@@ -1,0 +1,23 @@
+MATA NUI - regression check for the invisible walls (post-alpha fixes, item 3): node tests/integration/world/collision.spec.mjs [--dir=...]
+Runs the collision audit (every village and landmark, five body sizes: villager 0.45, Bohrok 0.62, Super Tahu 0.75, Toaku 0.9, Dreadnought 1.35 m radius)
+and the walk check on an island as exported; one line per check: PASS or FAIL, then its numbers. Exit 1 on any FAIL. No browser.
+
+=== 0.23.0's island (watched failing before the fix was trusted) ===
+{"island":"<0.23.0's assets/world/matanui>"}
+FAIL  crossing the bridge into Ta-Koro nothing undrawn stops a body  {"places":43,"worst":[" held by solid #107 (891.0, -57.7) feet 14.0: 0.48 m"," held by solid #106 (906.5, -52.5) feet 14.1: 0.48 m"," held by solid #106 (908.0, -54.0) feet 14.0: 0.48 m"]}
+FAIL  on Ga-Koro's lily pads and walkways no body is held more than 0.5 m short of what is drawn  {"places":43,"worst":["ga_koro held by solid #22 (512.5, -642.0) feet 0.6: 2.83 m","ga_koro held by solid #2 (468.2, -622.1) feet 0.6: 2.80 m","ga_koro held by solid #18 (516.1, -691.6) feet 0.6: 2.74 m"]}
+FAIL  on Le-Koro's platforms, bridges and the upper ramp no body is held more than 0.5 m short of what is drawn  {"places":18,"worst":["le_koro held by solid #12 (-163.7, 1040.5) feet 28.7: 1.36 m","le_koro held by solid #17 (-235.7, 1083.6) feet 28.7: 1.32 m","le_koro held by solid #0 (-254.7, 1046.6) feet 28.7: 1.27 m"]}
+FAIL  round every village and landmark no body is held more than 0.75 m short of what is drawn  {"places":1188,"worst":["ga_koro held by solid #22 (512.5, -642.0) feet 0.6: 2.83 m","ga_koro held by solid #2 (468.2, -622.1) feet 0.6: 2.80 m","ga_koro held by solid #18 (516.1, -691.6) feet 0.6: 2.74 m"]}
+FAIL  the whole island has at most 12 places where a body is stopped by nothing drawn  {"places":1188,"accepted":1}
+PASS  every body still walks into every village by its ways, climbs every stair and ramp, and leaves only by its ways out  {"lines":[]}
+1 passed, 5 failed
+
+=== 0.24.0's island (assets/world/matanui at this commit) ===
+{"island":"assets/world/matanui"}
+PASS  crossing the bridge into Ta-Koro nothing undrawn stops a body  {"places":0,"worst":[]}
+PASS  on Ga-Koro's lily pads and walkways no body is held more than 0.5 m short of what is drawn  {"places":1,"worst":["ga_koro held by solid #2 (467.1, -550.5) feet 2.5: 0.42 m"]}
+PASS  on Le-Koro's platforms, bridges and the upper ramp no body is held more than 0.5 m short of what is drawn  {"places":1,"worst":["le_koro held by solid #321 (-258.5, 1037.7) feet 24.9: 0.41 m"]}
+PASS  round every village and landmark no body is held more than 0.75 m short of what is drawn  {"places":9,"worst":["le_koro held by solid #375 (-201.7, 1053.3) feet 2.5: 0.74 m","le_koro held by solid #439 (-167.4, 1042.9) feet 2.5: 0.69 m","le_koro held by solid #375 (-201.6, 1051.4) feet 2.5: 0.68 m"]}
+PASS  the whole island has at most 12 places where a body is stopped by nothing drawn  {"places":9,"accepted":1}
+PASS  every body still walks into every village by its ways, climbs every stair and ramp, and leaves only by its ways out  {"lines":[]}
+6 passed, 0 failed

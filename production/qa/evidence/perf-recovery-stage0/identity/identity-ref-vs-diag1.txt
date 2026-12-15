@@ -1,0 +1,471 @@
+IDENTITY 2026-12-15T00:38:31.738Z
+reference build/diag/www/ref: 8 files = assets/www of builds/toaku-desert-brawl.apk (sha256 e2aaf0315793...)
+candidate build/diag/www/diag-b2 [diag1]
+  differs   game.js                  ref fc760e407d1f diag1 529c4b63f9ef
+  same      index.html               ref 8f66a17ab48b diag1 8f66a17ab48b
+  same      style.css                ref 88d1217624a7 diag1 88d1217624a7
+  same      ui/key-art-blur.jpg      ref be225898c7d2 diag1 be225898c7d2
+  same      ui/key-art.webp          ref 4b9f701f4701 diag1 4b9f701f4701
+  same      world/matanui-gpu.js     ref dbc0a4f4fa18 diag1 dbc0a4f4fa18
+  same      world/matanui-tex.js     ref 6bf70eb9b7d9 diag1 6bf70eb9b7d9
+  same      world/matanui.js         ref 890d3f8b7997 diag1 890d3f8b7997
+  [full] ref#1    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 14.6 s, island 7.8 s
+  [full] ref#1    TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.4 s + 58.5 s
+  [full] ref#1    TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.8 s + 54.8 s
+  [full] ref#1    TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.6 s + 49.8 s
+  [full] ref#1    BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.6 s + 130.8 s
+  [full] ref#2    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 6.4 s, island 8.6 s
+  [full] ref#2    TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.5 s + 58.8 s
+  [full] ref#2    TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.8 s + 53.6 s
+  [full] ref#2    TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.6 s + 50.3 s
+  [full] ref#2    BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.6 s + 129.2 s
+  [full] diag1    build/diag/www/diag-b2: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 1027x642 (css 1316x823, ratio 0.78063, ladder 0); hour 10 paused; ready 5.7 s, island 7.7 s
+  [full] diag1    TK ARRIVAL     placed 1027x642 5fff62659c9c pure; calls 169 tris 396463 shadow 19/56045 programs 91 geo 768 tex 61; gl 683 calls / 29 methods; random 24327; 0.4 s + 57.6 s
+  [full] diag1    TK COURT       placed 1027x642 4bddd47a4007 pure; calls 160 tris 360112 shadow 23/92441 programs 91 geo 794 tex 61; gl 650 calls / 29 methods; random 24527; 0.7 s + 52.8 s
+  [full] diag1    TK LAVA FALLS  placed 1027x642 c6958d8d82bd pure; calls 168 tris 369164 shadow 23/85851 programs 91 geo 809 tex 61; gl 673 calls / 29 methods; random 24635; 0.7 s + 50.4 s
+  [full] diag1    BEACH TO TK    placed 1027x642 cbeddebceb24 pure; calls 187 tris 393325 shadow 14/29187 programs 91 geo 798 tex 61; gl 692 calls / 29 methods; random 24871; 0.6 s + 129.6 s
+  [full] diag1 restore: 51 items a stop
+  [full] diag1 restore TK ARRIVAL     set:lines                restored
+  [full] diag1 restore TK ARRIVAL     set:counters             restored
+  [full] diag1 restore TK ARRIVAL     set:longTasks            restored
+  [full] diag1 restore TK ARRIVAL     set:marks                restored
+  [full] diag1 restore TK ARRIVAL     kind:terrain=both        restored
+  [full] diag1 restore TK ARRIVAL     kind:terrain=main        restored
+  [full] diag1 restore TK ARRIVAL     kind:terrain=shadow      restored
+  [full] diag1 restore TK ARRIVAL     kind:village=both        restored
+  [full] diag1 restore TK ARRIVAL     kind:village=main        restored
+  [full] diag1 restore TK ARRIVAL     kind:village=shadow      restored
+  [full] diag1 restore TK ARRIVAL     kind:plants=both         restored
+  [full] diag1 restore TK ARRIVAL     kind:plants=main         restored
+  [full] diag1 restore TK ARRIVAL     kind:plants=shadow       restored
+  [full] diag1 restore TK ARRIVAL     kind:props=both          restored
+  [full] diag1 restore TK ARRIVAL     kind:props=main          restored
+  [full] diag1 restore TK ARRIVAL     kind:props=shadow        restored
+  [full] diag1 restore TK ARRIVAL     kind:structures=both     restored
+  [full] diag1 restore TK ARRIVAL     kind:structures=main     restored
+  [full] diag1 restore TK ARRIVAL     kind:structures=shadow   restored
+  [full] diag1 restore TK ARRIVAL     kind:water=both          restored
+  [full] diag1 restore TK ARRIVAL     kind:water=main          restored
+  [full] diag1 restore TK ARRIVAL     kind:water=shadow        restored
+  [full] diag1 restore TK ARRIVAL     kind:lava=both           restored
+  [full] diag1 restore TK ARRIVAL     kind:lava=main           restored
+  [full] diag1 restore TK ARRIVAL     kind:lava=shadow         restored
+  [full] diag1 restore TK ARRIVAL     kind:falls=both          restored
+  [full] diag1 restore TK ARRIVAL     kind:falls=main          restored
+  [full] diag1 restore TK ARRIVAL     kind:falls=shadow        restored
+  [full] diag1 restore TK ARRIVAL     kind:particles=both      restored
+  [full] diag1 restore TK ARRIVAL     kind:particles=main      restored
+  [full] diag1 restore TK ARRIVAL     kind:particles=shadow    restored
+  [full] diag1 restore TK ARRIVAL     kind:sky=both            restored
+  [full] diag1 restore TK ARRIVAL     kind:sky=main            restored
+  [full] diag1 restore TK ARRIVAL     kind:sky=shadow          restored
+  [full] diag1 restore TK ARRIVAL     kind:fighters=both       restored
+  [full] diag1 restore TK ARRIVAL     kind:fighters=main       restored
+  [full] diag1 restore TK ARRIVAL     kind:fighters=shadow     restored
+  [full] diag1 restore TK ARRIVAL     kind:hud=both            restored
+  [full] diag1 restore TK ARRIVAL     probe:flat               restored
+  [full] diag1 restore TK ARRIVAL     probe:noise              restored
+  [full] diag1 restore TK ARRIVAL     probe:discard            restored
+  [full] diag1 restore TK ARRIVAL     probe:q0                 restored
+  [full] diag1 restore TK ARRIVAL     probe:q1                 restored
+  [full] diag1 restore TK ARRIVAL     probe:q2                 restored
+  [full] diag1 restore TK ARRIVAL     probe:q3                 restored
+  [full] diag1 restore TK ARRIVAL     probe:clear              restored
+  [full] diag1 restore TK ARRIVAL     probe:tri                restored
+  [full] diag1 restore TK ARRIVAL     probe:shadowonly         restored
+  [full] diag1 restore TK ARRIVAL     shadows:pass             restored
+  [full] diag1 restore TK ARRIVAL     shadows:off              restored
+  [full] diag1 restore TK ARRIVAL     hour:10                  restored
+  [full] diag1 restore TK COURT       set:lines                restored
+  [full] diag1 restore TK COURT       set:counters             restored
+  [full] diag1 restore TK COURT       set:longTasks            restored
+  [full] diag1 restore TK COURT       set:marks                restored
+  [full] diag1 restore TK COURT       kind:terrain=both        restored
+  [full] diag1 restore TK COURT       kind:terrain=main        restored
+  [full] diag1 restore TK COURT       kind:terrain=shadow      restored
+  [full] diag1 restore TK COURT       kind:village=both        restored
+  [full] diag1 restore TK COURT       kind:village=main        restored
+  [full] diag1 restore TK COURT       kind:village=shadow      restored
+  [full] diag1 restore TK COURT       kind:plants=both         restored
+  [full] diag1 restore TK COURT       kind:plants=main         restored
+  [full] diag1 restore TK COURT       kind:plants=shadow       restored
+  [full] diag1 restore TK COURT       kind:props=both          restored
+  [full] diag1 restore TK COURT       kind:props=main          restored
+  [full] diag1 restore TK COURT       kind:props=shadow        restored
+  [full] diag1 restore TK COURT       kind:structures=both     restored
+  [full] diag1 restore TK COURT       kind:structures=main     restored
+  [full] diag1 restore TK COURT       kind:structures=shadow   restored
+  [full] diag1 restore TK COURT       kind:water=both          restored
+  [full] diag1 restore TK COURT       kind:water=main          restored
+  [full] diag1 restore TK COURT       kind:water=shadow        restored
+  [full] diag1 restore TK COURT       kind:lava=both           restored
+  [full] diag1 restore TK COURT       kind:lava=main           restored
+  [full] diag1 restore TK COURT       kind:lava=shadow         restored
+  [full] diag1 restore TK COURT       kind:falls=both          restored
+  [full] diag1 restore TK COURT       kind:falls=main          restored
+  [full] diag1 restore TK COURT       kind:falls=shadow        restored
+  [full] diag1 restore TK COURT       kind:particles=both      restored
+  [full] diag1 restore TK COURT       kind:particles=main      restored
+  [full] diag1 restore TK COURT       kind:particles=shadow    restored
+  [full] diag1 restore TK COURT       kind:sky=both            restored
+  [full] diag1 restore TK COURT       kind:sky=main            restored
+  [full] diag1 restore TK COURT       kind:sky=shadow          restored
+  [full] diag1 restore TK COURT       kind:fighters=both       restored
+  [full] diag1 restore TK COURT       kind:fighters=main       restored
+  [full] diag1 restore TK COURT       kind:fighters=shadow     restored
+  [full] diag1 restore TK COURT       kind:hud=both            restored
+  [full] diag1 restore TK COURT       probe:flat               restored
+  [full] diag1 restore TK COURT       probe:noise              restored
+  [full] diag1 restore TK COURT       probe:discard            restored
+  [full] diag1 restore TK COURT       probe:q0                 restored
+  [full] diag1 restore TK COURT       probe:q1                 restored
+  [full] diag1 restore TK COURT       probe:q2                 restored
+  [full] diag1 restore TK COURT       probe:q3                 restored
+  [full] diag1 restore TK COURT       probe:clear              restored
+  [full] diag1 restore TK COURT       probe:tri                restored
+  [full] diag1 restore TK COURT       probe:shadowonly         restored
+  [full] diag1 restore TK COURT       shadows:pass             restored
+  [full] diag1 restore TK COURT       shadows:off              restored
+  [full] diag1 restore TK COURT       hour:10                  restored
+  [full] diag1 restore TK LAVA FALLS  set:lines                restored
+  [full] diag1 restore TK LAVA FALLS  set:counters             restored
+  [full] diag1 restore TK LAVA FALLS  set:longTasks            restored
+  [full] diag1 restore TK LAVA FALLS  set:marks                restored
+  [full] diag1 restore TK LAVA FALLS  kind:terrain=both        restored
+  [full] diag1 restore TK LAVA FALLS  kind:terrain=main        restored
+  [full] diag1 restore TK LAVA FALLS  kind:terrain=shadow      restored
+  [full] diag1 restore TK LAVA FALLS  kind:village=both        restored
+  [full] diag1 restore TK LAVA FALLS  kind:village=main        restored
+  [full] diag1 restore TK LAVA FALLS  kind:village=shadow      restored
+  [full] diag1 restore TK LAVA FALLS  kind:plants=both         restored
+  [full] diag1 restore TK LAVA FALLS  kind:plants=main         restored
+  [full] diag1 restore TK LAVA FALLS  kind:plants=shadow       restored
+  [full] diag1 restore TK LAVA FALLS  kind:props=both          restored
+  [full] diag1 restore TK LAVA FALLS  kind:props=main          restored
+  [full] diag1 restore TK LAVA FALLS  kind:props=shadow        restored
+  [full] diag1 restore TK LAVA FALLS  kind:structures=both     restored
+  [full] diag1 restore TK LAVA FALLS  kind:structures=main     restored
+  [full] diag1 restore TK LAVA FALLS  kind:structures=shadow   restored
+  [full] diag1 restore TK LAVA FALLS  kind:water=both          restored
+  [full] diag1 restore TK LAVA FALLS  kind:water=main          restored
+  [full] diag1 restore TK LAVA FALLS  kind:water=shadow        restored
+  [full] diag1 restore TK LAVA FALLS  kind:lava=both           restored
+  [full] diag1 restore TK LAVA FALLS  kind:lava=main           restored
+  [full] diag1 restore TK LAVA FALLS  kind:lava=shadow         restored
+  [full] diag1 restore TK LAVA FALLS  kind:falls=both          restored
+  [full] diag1 restore TK LAVA FALLS  kind:falls=main          restored
+  [full] diag1 restore TK LAVA FALLS  kind:falls=shadow        restored
+  [full] diag1 restore TK LAVA FALLS  kind:particles=both      restored
+  [full] diag1 restore TK LAVA FALLS  kind:particles=main      restored
+  [full] diag1 restore TK LAVA FALLS  kind:particles=shadow    restored
+  [full] diag1 restore TK LAVA FALLS  kind:sky=both            restored
+  [full] diag1 restore TK LAVA FALLS  kind:sky=main            restored
+  [full] diag1 restore TK LAVA FALLS  kind:sky=shadow          restored
+  [full] diag1 restore TK LAVA FALLS  kind:fighters=both       restored
+  [full] diag1 restore TK LAVA FALLS  kind:fighters=main       restored
+  [full] diag1 restore TK LAVA FALLS  kind:fighters=shadow     restored
+  [full] diag1 restore TK LAVA FALLS  kind:hud=both            restored
+  [full] diag1 restore TK LAVA FALLS  probe:flat               restored
+  [full] diag1 restore TK LAVA FALLS  probe:noise              restored
+  [full] diag1 restore TK LAVA FALLS  probe:discard            restored
+  [full] diag1 restore TK LAVA FALLS  probe:q0                 restored
+  [full] diag1 restore TK LAVA FALLS  probe:q1                 restored
+  [full] diag1 restore TK LAVA FALLS  probe:q2                 restored
+  [full] diag1 restore TK LAVA FALLS  probe:q3                 restored
+  [full] diag1 restore TK LAVA FALLS  probe:clear              restored
+  [full] diag1 restore TK LAVA FALLS  probe:tri                restored
+  [full] diag1 restore TK LAVA FALLS  probe:shadowonly         restored
+  [full] diag1 restore TK LAVA FALLS  shadows:pass             restored
+  [full] diag1 restore TK LAVA FALLS  shadows:off              restored
+  [full] diag1 restore TK LAVA FALLS  hour:10                  restored
+  [full] diag1 restore BEACH TO TK    set:lines                restored
+  [full] diag1 restore BEACH TO TK    set:counters             restored
+  [full] diag1 restore BEACH TO TK    set:longTasks            restored
+  [full] diag1 restore BEACH TO TK    set:marks                restored
+  [full] diag1 restore BEACH TO TK    kind:terrain=both        restored
+  [full] diag1 restore BEACH TO TK    kind:terrain=main        restored
+  [full] diag1 restore BEACH TO TK    kind:terrain=shadow      restored
+  [full] diag1 restore BEACH TO TK    kind:village=both        restored
+  [full] diag1 restore BEACH TO TK    kind:village=main        restored
+  [full] diag1 restore BEACH TO TK    kind:village=shadow      restored
+  [full] diag1 restore BEACH TO TK    kind:plants=both         restored
+  [full] diag1 restore BEACH TO TK    kind:plants=main         restored
+  [full] diag1 restore BEACH TO TK    kind:plants=shadow       restored
+  [full] diag1 restore BEACH TO TK    kind:props=both          restored
+  [full] diag1 restore BEACH TO TK    kind:props=main          restored
+  [full] diag1 restore BEACH TO TK    kind:props=shadow        restored
+  [full] diag1 restore BEACH TO TK    kind:structures=both     restored
+  [full] diag1 restore BEACH TO TK    kind:structures=main     restored
+  [full] diag1 restore BEACH TO TK    kind:structures=shadow   restored
+  [full] diag1 restore BEACH TO TK    kind:water=both          restored
+  [full] diag1 restore BEACH TO TK    kind:water=main          restored
+  [full] diag1 restore BEACH TO TK    kind:water=shadow        restored
+  [full] diag1 restore BEACH TO TK    kind:lava=both           restored
+  [full] diag1 restore BEACH TO TK    kind:lava=main           restored
+  [full] diag1 restore BEACH TO TK    kind:lava=shadow         restored
+  [full] diag1 restore BEACH TO TK    kind:falls=both          restored
+  [full] diag1 restore BEACH TO TK    kind:falls=main          restored
+  [full] diag1 restore BEACH TO TK    kind:falls=shadow        restored
+  [full] diag1 restore BEACH TO TK    kind:particles=both      restored
+  [full] diag1 restore BEACH TO TK    kind:particles=main      restored
+  [full] diag1 restore BEACH TO TK    kind:particles=shadow    restored
+  [full] diag1 restore BEACH TO TK    kind:sky=both            restored
+  [full] diag1 restore BEACH TO TK    kind:sky=main            restored
+  [full] diag1 restore BEACH TO TK    kind:sky=shadow          restored
+  [full] diag1 restore BEACH TO TK    kind:fighters=both       restored
+  [full] diag1 restore BEACH TO TK    kind:fighters=main       restored
+  [full] diag1 restore BEACH TO TK    kind:fighters=shadow     restored
+  [full] diag1 restore BEACH TO TK    kind:hud=both            restored
+  [full] diag1 restore BEACH TO TK    probe:flat               restored
+  [full] diag1 restore BEACH TO TK    probe:noise              restored
+  [full] diag1 restore BEACH TO TK    probe:discard            restored
+  [full] diag1 restore BEACH TO TK    probe:q0                 restored
+  [full] diag1 restore BEACH TO TK    probe:q1                 restored
+  [full] diag1 restore BEACH TO TK    probe:q2                 restored
+  [full] diag1 restore BEACH TO TK    probe:q3                 restored
+  [full] diag1 restore BEACH TO TK    probe:clear              restored
+  [full] diag1 restore BEACH TO TK    probe:tri                restored
+  [full] diag1 restore BEACH TO TK    probe:shadowonly         restored
+  [full] diag1 restore BEACH TO TK    shadows:pass             restored
+  [full] diag1 restore BEACH TO TK    shadows:off              restored
+  [full] diag1 restore BEACH TO TK    hour:10                  restored
+  [full] buffer: ref#1 1027x642, ref#2 1027x642, diag1 1027x642 (the plan expects 1027x642: as expected)
+  [full] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+  [full] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [full] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [full] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [full] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [full] ref#1: 5 console errors/warnings, e.g. warning: [.WebGL-0x98c001b3600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [full] ref#2: 5 console errors/warnings, e.g. warning: [.WebGL-0x161400191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [full] diag1: 5 console errors/warnings, e.g. warning: [.WebGL-0x147c001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] ref#1    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 5.7 s, island 7.7 s
+  [floor] ref#1    TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.4 s + 27.4 s
+  [floor] ref#1    TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.5 s + 24.9 s
+  [floor] ref#1    TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.6 s + 24.3 s
+  [floor] ref#1    BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.3 s + 44.4 s
+  [floor] ref#2    build/diag/www/ref: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 5.7 s, island 7.9 s
+  [floor] ref#2    TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.4 s + 26.9 s
+  [floor] ref#2    TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.3 s + 24.8 s
+  [floor] ref#2    TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.3 s + 24.0 s
+  [floor] ref#2    BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.4 s + 43.9 s
+  [floor] diag1    build/diag/www/diag-b2: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); buffer 616x385 (css 1316x823, ratio 0.46838, ladder 9 frozen); hour 10 paused; ready 6.4 s, island 8.8 s
+  [floor] diag1    TK ARRIVAL     placed 616x385 0f872b6f3248 pure; calls 165 tris 382943 shadow 14/42778 programs 91 geo 761 tex 61; gl 638 calls / 28 methods; random 24327; 0.4 s + 26.6 s
+  [floor] diag1    TK COURT       placed 616x385 8bb5bfc0d302 pure; calls 159 tris 354389 shadow 19/75517 programs 91 geo 792 tex 61; gl 623 calls / 28 methods; random 24527; 0.3 s + 24.7 s
+  [floor] diag1    TK LAVA FALLS  placed 616x385 cb55f315caa8 pure; calls 167 tris 367342 shadow 19/70933 programs 91 geo 808 tex 61; gl 646 calls / 28 methods; random 24635; 0.3 s + 24.3 s
+  [floor] diag1    BEACH TO TK    placed 616x385 1465d4a8b80e pure; calls 186 tris 389457 shadow 14/29187 programs 91 geo 798 tex 61; gl 678 calls / 28 methods; random 24859; 0.3 s + 44.6 s
+  [floor] diag1 restore: 51 items a stop
+  [floor] diag1 restore TK ARRIVAL     set:lines                restored
+  [floor] diag1 restore TK ARRIVAL     set:counters             restored
+  [floor] diag1 restore TK ARRIVAL     set:longTasks            restored
+  [floor] diag1 restore TK ARRIVAL     set:marks                restored
+  [floor] diag1 restore TK ARRIVAL     kind:terrain=both        restored
+  [floor] diag1 restore TK ARRIVAL     kind:terrain=main        restored
+  [floor] diag1 restore TK ARRIVAL     kind:terrain=shadow      restored
+  [floor] diag1 restore TK ARRIVAL     kind:village=both        restored
+  [floor] diag1 restore TK ARRIVAL     kind:village=main        restored
+  [floor] diag1 restore TK ARRIVAL     kind:village=shadow      restored
+  [floor] diag1 restore TK ARRIVAL     kind:plants=both         restored
+  [floor] diag1 restore TK ARRIVAL     kind:plants=main         restored
+  [floor] diag1 restore TK ARRIVAL     kind:plants=shadow       restored
+  [floor] diag1 restore TK ARRIVAL     kind:props=both          restored
+  [floor] diag1 restore TK ARRIVAL     kind:props=main          restored
+  [floor] diag1 restore TK ARRIVAL     kind:props=shadow        restored
+  [floor] diag1 restore TK ARRIVAL     kind:structures=both     restored
+  [floor] diag1 restore TK ARRIVAL     kind:structures=main     restored
+  [floor] diag1 restore TK ARRIVAL     kind:structures=shadow   restored
+  [floor] diag1 restore TK ARRIVAL     kind:water=both          restored
+  [floor] diag1 restore TK ARRIVAL     kind:water=main          restored
+  [floor] diag1 restore TK ARRIVAL     kind:water=shadow        restored
+  [floor] diag1 restore TK ARRIVAL     kind:lava=both           restored
+  [floor] diag1 restore TK ARRIVAL     kind:lava=main           restored
+  [floor] diag1 restore TK ARRIVAL     kind:lava=shadow         restored
+  [floor] diag1 restore TK ARRIVAL     kind:falls=both          restored
+  [floor] diag1 restore TK ARRIVAL     kind:falls=main          restored
+  [floor] diag1 restore TK ARRIVAL     kind:falls=shadow        restored
+  [floor] diag1 restore TK ARRIVAL     kind:particles=both      restored
+  [floor] diag1 restore TK ARRIVAL     kind:particles=main      restored
+  [floor] diag1 restore TK ARRIVAL     kind:particles=shadow    restored
+  [floor] diag1 restore TK ARRIVAL     kind:sky=both            restored
+  [floor] diag1 restore TK ARRIVAL     kind:sky=main            restored
+  [floor] diag1 restore TK ARRIVAL     kind:sky=shadow          restored
+  [floor] diag1 restore TK ARRIVAL     kind:fighters=both       restored
+  [floor] diag1 restore TK ARRIVAL     kind:fighters=main       restored
+  [floor] diag1 restore TK ARRIVAL     kind:fighters=shadow     restored
+  [floor] diag1 restore TK ARRIVAL     kind:hud=both            restored
+  [floor] diag1 restore TK ARRIVAL     probe:flat               restored
+  [floor] diag1 restore TK ARRIVAL     probe:noise              restored
+  [floor] diag1 restore TK ARRIVAL     probe:discard            restored
+  [floor] diag1 restore TK ARRIVAL     probe:q0                 restored
+  [floor] diag1 restore TK ARRIVAL     probe:q1                 restored
+  [floor] diag1 restore TK ARRIVAL     probe:q2                 restored
+  [floor] diag1 restore TK ARRIVAL     probe:q3                 restored
+  [floor] diag1 restore TK ARRIVAL     probe:clear              restored
+  [floor] diag1 restore TK ARRIVAL     probe:tri                restored
+  [floor] diag1 restore TK ARRIVAL     probe:shadowonly         restored
+  [floor] diag1 restore TK ARRIVAL     shadows:pass             restored
+  [floor] diag1 restore TK ARRIVAL     shadows:off              restored
+  [floor] diag1 restore TK ARRIVAL     hour:10                  restored
+  [floor] diag1 restore TK COURT       set:lines                restored
+  [floor] diag1 restore TK COURT       set:counters             restored
+  [floor] diag1 restore TK COURT       set:longTasks            restored
+  [floor] diag1 restore TK COURT       set:marks                restored
+  [floor] diag1 restore TK COURT       kind:terrain=both        restored
+  [floor] diag1 restore TK COURT       kind:terrain=main        restored
+  [floor] diag1 restore TK COURT       kind:terrain=shadow      restored
+  [floor] diag1 restore TK COURT       kind:village=both        restored
+  [floor] diag1 restore TK COURT       kind:village=main        restored
+  [floor] diag1 restore TK COURT       kind:village=shadow      restored
+  [floor] diag1 restore TK COURT       kind:plants=both         restored
+  [floor] diag1 restore TK COURT       kind:plants=main         restored
+  [floor] diag1 restore TK COURT       kind:plants=shadow       restored
+  [floor] diag1 restore TK COURT       kind:props=both          restored
+  [floor] diag1 restore TK COURT       kind:props=main          restored
+  [floor] diag1 restore TK COURT       kind:props=shadow        restored
+  [floor] diag1 restore TK COURT       kind:structures=both     restored
+  [floor] diag1 restore TK COURT       kind:structures=main     restored
+  [floor] diag1 restore TK COURT       kind:structures=shadow   restored
+  [floor] diag1 restore TK COURT       kind:water=both          restored
+  [floor] diag1 restore TK COURT       kind:water=main          restored
+  [floor] diag1 restore TK COURT       kind:water=shadow        restored
+  [floor] diag1 restore TK COURT       kind:lava=both           restored
+  [floor] diag1 restore TK COURT       kind:lava=main           restored
+  [floor] diag1 restore TK COURT       kind:lava=shadow         restored
+  [floor] diag1 restore TK COURT       kind:falls=both          restored
+  [floor] diag1 restore TK COURT       kind:falls=main          restored
+  [floor] diag1 restore TK COURT       kind:falls=shadow        restored
+  [floor] diag1 restore TK COURT       kind:particles=both      restored
+  [floor] diag1 restore TK COURT       kind:particles=main      restored
+  [floor] diag1 restore TK COURT       kind:particles=shadow    restored
+  [floor] diag1 restore TK COURT       kind:sky=both            restored
+  [floor] diag1 restore TK COURT       kind:sky=main            restored
+  [floor] diag1 restore TK COURT       kind:sky=shadow          restored
+  [floor] diag1 restore TK COURT       kind:fighters=both       restored
+  [floor] diag1 restore TK COURT       kind:fighters=main       restored
+  [floor] diag1 restore TK COURT       kind:fighters=shadow     restored
+  [floor] diag1 restore TK COURT       kind:hud=both            restored
+  [floor] diag1 restore TK COURT       probe:flat               restored
+  [floor] diag1 restore TK COURT       probe:noise              restored
+  [floor] diag1 restore TK COURT       probe:discard            restored
+  [floor] diag1 restore TK COURT       probe:q0                 restored
+  [floor] diag1 restore TK COURT       probe:q1                 restored
+  [floor] diag1 restore TK COURT       probe:q2                 restored
+  [floor] diag1 restore TK COURT       probe:q3                 restored
+  [floor] diag1 restore TK COURT       probe:clear              restored
+  [floor] diag1 restore TK COURT       probe:tri                restored
+  [floor] diag1 restore TK COURT       probe:shadowonly         restored
+  [floor] diag1 restore TK COURT       shadows:pass             restored
+  [floor] diag1 restore TK COURT       shadows:off              restored
+  [floor] diag1 restore TK COURT       hour:10                  restored
+  [floor] diag1 restore TK LAVA FALLS  set:lines                restored
+  [floor] diag1 restore TK LAVA FALLS  set:counters             restored
+  [floor] diag1 restore TK LAVA FALLS  set:longTasks            restored
+  [floor] diag1 restore TK LAVA FALLS  set:marks                restored
+  [floor] diag1 restore TK LAVA FALLS  kind:terrain=both        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:terrain=main        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:terrain=shadow      restored
+  [floor] diag1 restore TK LAVA FALLS  kind:village=both        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:village=main        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:village=shadow      restored
+  [floor] diag1 restore TK LAVA FALLS  kind:plants=both         restored
+  [floor] diag1 restore TK LAVA FALLS  kind:plants=main         restored
+  [floor] diag1 restore TK LAVA FALLS  kind:plants=shadow       restored
+  [floor] diag1 restore TK LAVA FALLS  kind:props=both          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:props=main          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:props=shadow        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:structures=both     restored
+  [floor] diag1 restore TK LAVA FALLS  kind:structures=main     restored
+  [floor] diag1 restore TK LAVA FALLS  kind:structures=shadow   restored
+  [floor] diag1 restore TK LAVA FALLS  kind:water=both          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:water=main          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:water=shadow        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:lava=both           restored
+  [floor] diag1 restore TK LAVA FALLS  kind:lava=main           restored
+  [floor] diag1 restore TK LAVA FALLS  kind:lava=shadow         restored
+  [floor] diag1 restore TK LAVA FALLS  kind:falls=both          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:falls=main          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:falls=shadow        restored
+  [floor] diag1 restore TK LAVA FALLS  kind:particles=both      restored
+  [floor] diag1 restore TK LAVA FALLS  kind:particles=main      restored
+  [floor] diag1 restore TK LAVA FALLS  kind:particles=shadow    restored
+  [floor] diag1 restore TK LAVA FALLS  kind:sky=both            restored
+  [floor] diag1 restore TK LAVA FALLS  kind:sky=main            restored
+  [floor] diag1 restore TK LAVA FALLS  kind:sky=shadow          restored
+  [floor] diag1 restore TK LAVA FALLS  kind:fighters=both       restored
+  [floor] diag1 restore TK LAVA FALLS  kind:fighters=main       restored
+  [floor] diag1 restore TK LAVA FALLS  kind:fighters=shadow     restored
+  [floor] diag1 restore TK LAVA FALLS  kind:hud=both            restored
+  [floor] diag1 restore TK LAVA FALLS  probe:flat               restored
+  [floor] diag1 restore TK LAVA FALLS  probe:noise              restored
+  [floor] diag1 restore TK LAVA FALLS  probe:discard            restored
+  [floor] diag1 restore TK LAVA FALLS  probe:q0                 restored
+  [floor] diag1 restore TK LAVA FALLS  probe:q1                 restored
+  [floor] diag1 restore TK LAVA FALLS  probe:q2                 restored
+  [floor] diag1 restore TK LAVA FALLS  probe:q3                 restored
+  [floor] diag1 restore TK LAVA FALLS  probe:clear              restored
+  [floor] diag1 restore TK LAVA FALLS  probe:tri                restored
+  [floor] diag1 restore TK LAVA FALLS  probe:shadowonly         restored
+  [floor] diag1 restore TK LAVA FALLS  shadows:pass             restored
+  [floor] diag1 restore TK LAVA FALLS  shadows:off              restored
+  [floor] diag1 restore TK LAVA FALLS  hour:10                  restored
+  [floor] diag1 restore BEACH TO TK    set:lines                restored
+  [floor] diag1 restore BEACH TO TK    set:counters             restored
+  [floor] diag1 restore BEACH TO TK    set:longTasks            restored
+  [floor] diag1 restore BEACH TO TK    set:marks                restored
+  [floor] diag1 restore BEACH TO TK    kind:terrain=both        restored
+  [floor] diag1 restore BEACH TO TK    kind:terrain=main        restored
+  [floor] diag1 restore BEACH TO TK    kind:terrain=shadow      restored
+  [floor] diag1 restore BEACH TO TK    kind:village=both        restored
+  [floor] diag1 restore BEACH TO TK    kind:village=main        restored
+  [floor] diag1 restore BEACH TO TK    kind:village=shadow      restored
+  [floor] diag1 restore BEACH TO TK    kind:plants=both         restored
+  [floor] diag1 restore BEACH TO TK    kind:plants=main         restored
+  [floor] diag1 restore BEACH TO TK    kind:plants=shadow       restored
+  [floor] diag1 restore BEACH TO TK    kind:props=both          restored
+  [floor] diag1 restore BEACH TO TK    kind:props=main          restored
+  [floor] diag1 restore BEACH TO TK    kind:props=shadow        restored
+  [floor] diag1 restore BEACH TO TK    kind:structures=both     restored
+  [floor] diag1 restore BEACH TO TK    kind:structures=main     restored
+  [floor] diag1 restore BEACH TO TK    kind:structures=shadow   restored
+  [floor] diag1 restore BEACH TO TK    kind:water=both          restored
+  [floor] diag1 restore BEACH TO TK    kind:water=main          restored
+  [floor] diag1 restore BEACH TO TK    kind:water=shadow        restored
+  [floor] diag1 restore BEACH TO TK    kind:lava=both           restored
+  [floor] diag1 restore BEACH TO TK    kind:lava=main           restored
+  [floor] diag1 restore BEACH TO TK    kind:lava=shadow         restored
+  [floor] diag1 restore BEACH TO TK    kind:falls=both          restored
+  [floor] diag1 restore BEACH TO TK    kind:falls=main          restored
+  [floor] diag1 restore BEACH TO TK    kind:falls=shadow        restored
+  [floor] diag1 restore BEACH TO TK    kind:particles=both      restored
+  [floor] diag1 restore BEACH TO TK    kind:particles=main      restored
+  [floor] diag1 restore BEACH TO TK    kind:particles=shadow    restored
+  [floor] diag1 restore BEACH TO TK    kind:sky=both            restored
+  [floor] diag1 restore BEACH TO TK    kind:sky=main            restored
+  [floor] diag1 restore BEACH TO TK    kind:sky=shadow          restored
+  [floor] diag1 restore BEACH TO TK    kind:fighters=both       restored
+  [floor] diag1 restore BEACH TO TK    kind:fighters=main       restored
+  [floor] diag1 restore BEACH TO TK    kind:fighters=shadow     restored
+  [floor] diag1 restore BEACH TO TK    kind:hud=both            restored
+  [floor] diag1 restore BEACH TO TK    probe:flat               restored
+  [floor] diag1 restore BEACH TO TK    probe:noise              restored
+  [floor] diag1 restore BEACH TO TK    probe:discard            restored
+  [floor] diag1 restore BEACH TO TK    probe:q0                 restored
+  [floor] diag1 restore BEACH TO TK    probe:q1                 restored
+  [floor] diag1 restore BEACH TO TK    probe:q2                 restored
+  [floor] diag1 restore BEACH TO TK    probe:q3                 restored
+  [floor] diag1 restore BEACH TO TK    probe:clear              restored
+  [floor] diag1 restore BEACH TO TK    probe:tri                restored
+  [floor] diag1 restore BEACH TO TK    probe:shadowonly         restored
+  [floor] diag1 restore BEACH TO TK    shadows:pass             restored
+  [floor] diag1 restore BEACH TO TK    shadows:off              restored
+  [floor] diag1 restore BEACH TO TK    hour:10                  restored
+  [floor] buffer: ref#1 616x385, ref#2 616x385, diag1 616x385 (the plan expects 616x385: as expected)
+  [floor] renderer.info.programs.length after the run: ref#1 91, ref#2 91, diag1 91
+  [floor] TK ARRIVAL     PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK COURT       PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [floor] TK LAVA FALLS  PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [floor] BEACH TO TK    PASS    reference equal to itself | ref#1 vs diag1: hash= hash2= buffer= stats= programs= gl=
+  [floor] ref#1: 5 console errors/warnings, e.g. warning: [.WebGL-0x2384001c0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] ref#2: 5 console errors/warnings, e.g. warning: [.WebGL-0x13f4001b7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+  [floor] diag1: 5 console errors/warnings, e.g. warning: [.WebGL-0x1fa4001bb000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+VERDICT PASS: every hash equal; renderStats, GL calls per method, program keys, buffer sizes and program counts equal (2358.0 s)
+report -> ../../../tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/id-b2-diag1/identity-diag1.json

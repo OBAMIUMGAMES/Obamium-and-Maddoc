@@ -1,0 +1,17 @@
+horde   {"mode":"playing","wave":2,"score":1195,"enemiesAtOnce":4,"health":[400,383],"map":"glatorian","openWorld":false}
+vs      {"started":true,"mode":"vs","state":"FIGHTING","health":[[400,575],[293,408]],"statesSeen":[11,12],"error":null}
+island  run {"ran":117,"jumps":16,"highest":6.08,"samplesInTheAir":227,"samplesUnderTheGround":0,"tiles":131,"stepMs":{"median":0.18,"worst":4.6},"alive":true,"finite":true,"frame":{"calls":65,"triangles":141615,"programs":70,"geometries":417,"textures":53,"sceneChildren":209}}
+island  at {"site":"ta_koro","ok":true,"arriveMs":99,"triangles":259269,"calls":96,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ga_koro","ok":true,"arriveMs":172,"triangles":371974,"calls":156,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"po_koro","ok":true,"arriveMs":110,"triangles":337424,"calls":177,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ko_koro","ok":true,"arriveMs":177,"triangles":285062,"calls":109,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"le_koro","ok":true,"arriveMs":252,"triangles":320772,"calls":90,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"kini_nui","ok":true,"arriveMs":115,"triangles":308631,"calls":112,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"onu_gate","ok":true,"arriveMs":151,"triangles":267839,"calls":113,"standing":true,"cave":true,"surfaceDrawn":true}
+island  at {"site":"onu_koro","ok":true,"arriveMs":24,"triangles":67399,"calls":17,"standing":true,"cave":true,"surfaceDrawn":false}
+map     on the surface {"layer":"surface","markOnScreen":true,"placesDrawn":9,"named":10,"markIsAtTheFighter":false,"fighterWalked":31.9,"mode":"playing"}
+PROBLEM map: on the surface the player is not marked on the surface layer where he stands
+map     under the ground {"layer":"under","markOnScreen":true,"placesDrawn":2,"named":3,"markIsAtTheFighter":false,"fighterWalked":31.9,"mode":"playing"}
+PROBLEM map: under the ground the map does not open on its underground layer with the player marked
+perf    {"offAtFirst":true,"text":"11 FPS  94.5 ms  worst 117 ms\n67k tris  17 calls  640x360","remembered":"1","button":"PERF: OFF"}
+2 problem(s)

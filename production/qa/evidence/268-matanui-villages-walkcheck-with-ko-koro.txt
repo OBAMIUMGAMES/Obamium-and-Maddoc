@@ -1,0 +1,28 @@
+MATA NUI - can bodies walk what was built? tools/matanui/walkcheck.mjs --strict (the game's own ground rules on the exported island, no browser), 2026-12-03, with Ko-Koro.
+For each village and body: 'in' walks from outside its edge along each way in to its middle; 'out' walks from the middle straight out in each of 72 directions and says where it passed the edge; 'dry' means no step stood in water or lava deeper than a body may; 'stair' walks from before the lowest flight's foot straight up the flights.
+
+ta_koro: 119 pieces, 147 solid things, 1 decks; its edge 166 m from its middle; the way out bears  14 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  bohrok       r 0.62  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  super tahu   r 0.75  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  toaku        r 0.90  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+  dreadnought  r 1.35  in: arrives (174 m, strays 0.0 m)      out:  1 of 72 directions leave, all by the way out; dry
+ga_koro: 362 pieces, 41 solid things, 34 decks; its edge 119 m from its middle; the way out bears 182 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry
+  bohrok       r 0.62  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry
+  super tahu   r 0.75  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry
+  toaku        r 0.90  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry
+  dreadnought  r 1.35  in: arrives (127 m, strays 0.0 m)      out:  0 of 72 directions leave, all by the way out; dry
+po_koro: 250 pieces, 229 solid things, 0 decks; its edge 133 m from its middle; the way out bears  95 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (141 m, strays 0.0 m)      out:  4 of 72 directions leave, all by the way out; dry
+  bohrok       r 0.62  in: arrives (141 m, strays 0.0 m)      out:  4 of 72 directions leave, all by the way out; dry
+  super tahu   r 0.75  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+  toaku        r 0.90  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+  dreadnought  r 1.35  in: arrives (141 m, strays 0.0 m)      out:  3 of 72 directions leave, all by the way out; dry
+ko_koro: 112 pieces, 110 solid things, 3 decks; its edge 106 m from its middle; its ways out bear 159 and 354 deg (0 north, 90 east)
+  villager     r 0.45  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  bohrok       r 0.62  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  super tahu   r 0.75  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  toaku        r 0.90  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+  dreadnought  r 1.35  in: arrives (115 m, strays 0.3 m) | arrives (115 m, strays 0.0 m) out:  3 of 72 directions leave, all by a way out; dry; stair: climbs 3.00 of 3.00 m
+exit code 0

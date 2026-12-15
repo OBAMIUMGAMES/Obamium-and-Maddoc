@@ -1,0 +1,187 @@
+MATA NUI - Ko-Koro walk test (tools/matanui/koroshots.cjs --site=ko_koro --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle toward the gate, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; a long stand is shown every 5 s.
+
+
+== from the gully through the gate to the plaza ==
+t   0.0 s   out  106.0   side    0.0   y 121.15   terrain 121.15   fluid None   health 400
+t   0.5 s   out  103.4   side    0.0   y 122.51   terrain 122.51   fluid None   health 400
+t   1.0 s   out  100.3   side    0.0   y 124.09   terrain 124.09   fluid None   health 400
+t   1.5 s   out   97.2   side    0.0   y 125.65   terrain 125.65   fluid None   health 400
+t   2.0 s   out   94.1   side    0.0   y 127.22   terrain 127.22   fluid None   health 400
+t   2.5 s   out   91.0   side    0.0   y 129.08   terrain 129.08   fluid None   health 400
+t   3.0 s   out   88.7   side    0.1   y 130.84   terrain 130.84   fluid None   health 400
+t   3.5 s   out   87.1   side    0.2   y 132.19   terrain 132.19   fluid None   health 400
+t   4.0 s   out   85.3   side    0.2   y 133.69   terrain 133.69   fluid None   health 400
+t   4.5 s   out   82.5   side    0.3   y 135.64   terrain 135.64   fluid None   health 400
+t   5.0 s   out   79.4   side    0.3   y 137.17   terrain 137.17   fluid None   health 400
+t   5.5 s   out   76.3   side    0.3   y 137.90   terrain 137.90   fluid None   health 400
+t   6.0 s   out   73.2   side    0.3   y 138.04   terrain 138.04   fluid None   health 400
+t   6.5 s   out   70.1   side    0.3   y 138.03   terrain 138.03   fluid None   health 400
+t   7.0 s   out   67.0   side    0.3   y 138.04   terrain 138.04   fluid None   health 400
+t   7.5 s   out   63.9   side    0.3   y 138.09   terrain 138.09   fluid None   health 400
+t   8.0 s   out   60.8   side    0.3   y 138.16   terrain 138.16   fluid None   health 400
+t   8.5 s   out   57.7   side    0.3   y 138.24   terrain 138.24   fluid None   health 400
+t   9.0 s   out   54.6   side    0.3   y 138.34   terrain 138.34   fluid None   health 400
+t   9.5 s   out   51.5   side    0.3   y 138.44   terrain 138.44   fluid None   health 400
+t  10.0 s   out   48.4   side    0.3   y 138.51   terrain 138.51   fluid None   health 400
+t  10.5 s   out   45.3   side    0.3   y 138.57   terrain 138.57   fluid None   health 400
+t  11.0 s   out   42.2   side    0.3   y 138.60   terrain 138.60   fluid None   health 400
+t  11.5 s   out   39.1   side    0.3   y 138.62   terrain 138.62   fluid None   health 400
+t  12.0 s   out   36.0   side    0.3   y 138.62   terrain 138.62   fluid None   health 400
+t  12.5 s   out   32.9   side    0.3   y 138.61   terrain 138.61   fluid None   health 400
+t  13.0 s   out   29.8   side    0.3   y 138.61   terrain 138.61   fluid None   health 400
+t  13.5 s   out   26.7   side    0.3   y 138.64   terrain 138.64   fluid None   health 400
+t  14.0 s   out   23.6   side    0.3   y 138.68   terrain 138.68   fluid None   health 400
+t  14.5 s   out   20.5   side    0.3   y 138.72   terrain 138.72   fluid None   health 400
+t  15.0 s   out   17.4   side    0.3   y 138.75   terrain 138.75   fluid None   health 400
+t  15.5 s   out   14.3   side    0.3   y 138.77   terrain 138.77   fluid None   health 400
+t  16.0 s   out   11.2   side    0.3   y 138.77   terrain 138.77   fluid None   health 400
+t  16.5 s   out    8.1   side    0.3   y 138.79   terrain 138.79   fluid None   health 400
+t  17.0 s   out    5.0   side    0.3   y 138.81   terrain 138.81   fluid None   health 400
+
+== from the plaza straight at the ring of ice ==
+t   0.0 s   out    0.0   side    0.0   y 138.83   terrain 138.83   fluid None   health 400
+t   0.5 s   out    0.0   side    2.6   y 138.79   terrain 138.79   fluid None   health 400
+t   1.0 s   out    0.0   side    5.7   y 138.76   terrain 138.76   fluid None   health 400
+t   1.5 s   out    0.0   side    8.8   y 138.76   terrain 138.76   fluid None   health 400
+t   2.0 s   out    0.0   side   11.9   y 138.74   terrain 138.74   fluid None   health 400
+t   2.5 s   out    0.0   side   15.0   y 138.74   terrain 138.74   fluid None   health 400
+t   3.0 s   out    0.0   side   18.1   y 138.75   terrain 138.75   fluid None   health 400
+t   3.5 s   out    0.0   side   21.2   y 138.76   terrain 138.76   fluid None   health 400
+t   4.0 s   out    0.0   side   24.3   y 138.78   terrain 138.78   fluid None   health 400
+t   4.5 s   out    0.0   side   27.4   y 138.77   terrain 138.77   fluid None   health 400
+t   5.0 s   out    0.0   side   30.5   y 138.73   terrain 138.73   fluid None   health 400
+t   5.5 s   out    0.0   side   33.6   y 138.66   terrain 138.66   fluid None   health 400
+t   6.0 s   out    0.0   side   36.7   y 138.54   terrain 138.54   fluid None   health 400
+t   6.5 s   out    0.0   side   39.8   y 138.44   terrain 138.44   fluid None   health 400
+t   7.0 s   out    0.0   side   42.9   y 138.35   terrain 138.35   fluid None   health 400
+t   7.5 s   out    0.0   side   46.0   y 138.28   terrain 138.28   fluid None   health 400
+t   8.0 s   out   -0.7   side   48.5   y 138.28   terrain 138.28   fluid None   health 400
+t   8.5 s   out   -1.1   side   51.6   y 138.25   terrain 138.25   fluid None   health 400
+t   9.0 s   out   -1.2   side   54.7   y 138.20   terrain 138.20   fluid None   health 400
+t   9.5 s   out   -1.2   side   57.8   y 138.11   terrain 138.11   fluid None   health 400
+t  10.0 s   out   -1.2   side   60.9   y 138.00   terrain 138.00   fluid None   health 400
+t  10.5 s   out   -1.2   side   64.0   y 137.88   terrain 137.88   fluid None   health 400
+t  11.0 s   out   -0.9   side   66.2   y 137.81   terrain 137.81   fluid None   health 400
+t  11.5 s   out    0.5   side   67.1   y 137.77   terrain 137.77   fluid None   health 400
+t  12.0 s   out    1.2   side   69.9   y 137.73   terrain 137.73   fluid None   health 400
+t  12.5 s   out    1.2   side   73.0   y 137.71   terrain 137.71   fluid None   health 400
+t  13.0 s   out    1.2   side   76.1   y 137.67   terrain 137.67   fluid None   health 400
+t  13.5 s   out    1.2   side   79.2   y 137.60   terrain 137.60   fluid None   health 400
+t  14.0 s   out    1.0   side   80.9   y 137.53   terrain 137.53   fluid None   health 400
+t  14.5 s   out    0.1   side   81.5   y 137.50   terrain 137.50   fluid None   health 400
+t  15.0 s   out   -0.1   side   81.5   y 137.50   terrain 137.50   fluid None   health 400
+t  15.5 s   out   -0.2   side   81.5   y 137.50   terrain 137.50   fluid None   health 400
+t  16.0 s   out   -0.4   side   81.5   y 137.49   terrain 137.49   fluid None   health 400
+t  16.5 s   out   -0.5   side   81.5   y 137.49   terrain 137.49   fluid None   health 400
+t  17.0 s   out   -0.7   side   81.5   y 137.49   terrain 137.49   fluid None   health 400
+t  17.5 s   out   -0.8   side   81.5   y 137.49   terrain 137.49   fluid None   health 400
+t  18.0 s   out   -0.9   side   81.5   y 137.49   terrain 137.49   fluid None   health 400
+t  18.5 s   out   -1.1   side   81.5   y 137.48   terrain 137.48   fluid None   health 400
+t  19.0 s   out   -1.2   side   81.5   y 137.48   terrain 137.48   fluid None   health 400
+t  19.5 s   out   -1.4   side   81.5   y 137.48   terrain 137.48   fluid None   health 400
+t  20.0 s   out   -1.5   side   81.6   y 137.48   terrain 137.48   fluid None   health 400
+t  20.5 s   out   -1.7   side   81.6   y 137.47   terrain 137.47   fluid None   health 400
+t  21.0 s   out   -1.8   side   81.6   y 137.47   terrain 137.47   fluid None   health 400
+t  21.5 s   out   -1.9   side   81.6   y 137.47   terrain 137.47   fluid None   health 400
+t  22.0 s   out   -2.1   side   81.6   y 137.47   terrain 137.47   fluid None   health 400
+t  22.5 s   out   -2.2   side   81.6   y 137.46   terrain 137.46   fluid None   health 400
+t  23.0 s   out   -2.4   side   81.6   y 137.46   terrain 137.46   fluid None   health 400
+t  23.5 s   out   -2.5   side   81.6   y 137.46   terrain 137.46   fluid None   health 400
+t  24.0 s   out   -2.7   side   81.6   y 137.46   terrain 137.46   fluid None   health 400
+t  24.5 s   out   -2.8   side   81.6   y 137.46   terrain 137.46   fluid None   health 400
+t  25.0 s   out   -2.9   side   81.6   y 137.45   terrain 137.45   fluid None   health 400
+t  25.5 s   out   -3.1   side   81.6   y 137.45   terrain 137.45   fluid None   health 400
+t  26.0 s   out   -3.2   side   81.6   y 137.45   terrain 137.45   fluid None   health 400
+t  26.5 s   out   -3.4   side   81.6   y 137.45   terrain 137.45   fluid None   health 400
+t  27.0 s   out   -3.5   side   81.6   y 137.44   terrain 137.44   fluid None   health 400
+t  27.5 s   out   -3.7   side   81.7   y 137.44   terrain 137.44   fluid None   health 400
+t  28.0 s   out   -3.8   side   81.7   y 137.44   terrain 137.44   fluid None   health 400
+t  28.5 s   out   -3.9   side   81.7   y 137.44   terrain 137.44   fluid None   health 400
+t  29.0 s   out   -4.1   side   81.7   y 137.43   terrain 137.43   fluid None   health 400
+t  29.5 s   out   -4.2   side   81.7   y 137.43   terrain 137.43   fluid None   health 400
+t  30.0 s   out   -4.4   side   81.7   y 137.43   terrain 137.43   fluid None   health 400
+
+== from the plaza up the stair onto the terrace ==
+t   0.0 s   out  -28.1   side    9.7   y 138.10   terrain 138.10   fluid None   health 400
+t   0.5 s   out  -30.6   side   10.5   y 138.02   terrain 138.02   fluid None   health 400
+t   1.0 s   out  -33.6   side   11.6   y 137.97   terrain 137.97   fluid None   health 400
+t   1.5 s   out  -36.5   side   12.6   y 138.17   terrain 137.92   fluid None   health 400
+t   2.0 s   out  -39.4   side   13.6   y 139.10   terrain 137.88   fluid None   health 400
+t   2.5 s   out  -42.4   side   14.6   y 140.03   terrain 137.85   fluid None   health 400
+t   3.0 s   out  -45.3   side   15.6   y 140.77   terrain 137.84   fluid None   health 400
+t   3.5 s   out  -48.2   side   16.6   y 140.77   terrain 137.81   fluid None   health 400
+t   4.0 s   out  -51.1   side   17.6   y 140.77   terrain 137.78   fluid None   health 400
+t   4.5 s   out  -51.4   side   17.7   y 140.77   terrain 137.78   fluid None   health 400
+t   5.0 s   out  -51.4   side   17.7   y 140.77   terrain 137.78   fluid None   health 400
+t   5.5 s   out  -51.4   side   17.7   y 140.77   terrain 137.78   fluid None   health 400
+t   7.0 s   out  -51.4   side   17.7   y 140.77   terrain 137.78   fluid None   health 400
+
+== on the terrace straight at its edge ==
+t   0.0 s   out  -45.5   side   25.2   y 140.77   terrain 137.78   fluid None   health 400
+t   0.5 s   out  -44.7   side   27.7   y 140.77   terrain 137.78   fluid None   health 400
+t   1.0 s   out  -43.7   side   30.6   y 140.77   terrain 137.78   fluid None   health 400
+t   1.5 s   out  -43.5   side   30.8   y 140.77   terrain 137.77   fluid None   health 400
+t   2.0 s   out  -43.5   side   30.8   y 140.77   terrain 137.77   fluid None   health 400
+t   2.5 s   out  -43.5   side   30.8   y 140.77   terrain 137.77   fluid None   health 400
+t   5.0 s   out  -43.5   side   30.8   y 140.77   terrain 137.77   fluid None   health 400
+t   6.0 s   out  -43.5   side   30.8   y 140.77   terrain 137.77   fluid None   health 400
+
+== from the plaza out by the back way ==
+t   0.0 s   out    0.0   side    0.0   y 138.83   terrain 138.83   fluid None   health 400
+t   0.5 s   out   -2.5   side   -0.7   y 138.79   terrain 138.79   fluid None   health 400
+t   1.0 s   out   -5.5   side   -1.5   y 138.76   terrain 138.76   fluid None   health 400
+t   1.5 s   out   -8.5   side   -2.4   y 138.72   terrain 138.72   fluid None   health 400
+t   2.0 s   out  -11.5   side   -3.2   y 138.69   terrain 138.69   fluid None   health 400
+t   2.5 s   out  -14.5   side   -4.0   y 138.66   terrain 138.66   fluid None   health 400
+t   3.0 s   out  -17.5   side   -4.9   y 138.63   terrain 138.63   fluid None   health 400
+t   3.5 s   out  -20.5   side   -5.7   y 138.60   terrain 138.60   fluid None   health 400
+t   4.0 s   out  -23.4   side   -6.5   y 138.58   terrain 138.58   fluid None   health 400
+t   4.5 s   out  -26.4   side   -7.4   y 138.55   terrain 138.55   fluid None   health 400
+t   5.0 s   out  -29.4   side   -8.2   y 138.53   terrain 138.53   fluid None   health 400
+t   5.5 s   out  -32.4   side   -9.0   y 138.52   terrain 138.52   fluid None   health 400
+t   6.0 s   out  -35.4   side   -9.9   y 138.52   terrain 138.52   fluid None   health 400
+t   6.5 s   out  -38.4   side  -10.7   y 138.53   terrain 138.53   fluid None   health 400
+t   7.0 s   out  -41.4   side  -11.5   y 138.54   terrain 138.54   fluid None   health 400
+t   7.5 s   out  -44.3   side  -12.4   y 138.55   terrain 138.55   fluid None   health 400
+t   8.0 s   out  -47.3   side  -13.2   y 138.54   terrain 138.54   fluid None   health 400
+t   8.5 s   out  -50.3   side  -14.1   y 138.56   terrain 138.56   fluid None   health 400
+t   9.0 s   out  -53.3   side  -14.9   y 138.58   terrain 138.58   fluid None   health 400
+t   9.5 s   out  -56.3   side  -15.7   y 138.59   terrain 138.59   fluid None   health 400
+t  10.0 s   out  -59.3   side  -16.6   y 138.62   terrain 138.62   fluid None   health 400
+t  10.5 s   out  -62.3   side  -17.4   y 138.66   terrain 138.66   fluid None   health 400
+t  11.0 s   out  -65.2   side  -18.2   y 138.72   terrain 138.72   fluid None   health 400
+t  11.5 s   out  -68.2   side  -19.1   y 138.81   terrain 138.81   fluid None   health 400
+t  12.0 s   out  -71.2   side  -19.9   y 138.91   terrain 138.91   fluid None   health 400
+t  12.5 s   out  -74.2   side  -20.7   y 138.96   terrain 138.96   fluid None   health 400
+t  13.0 s   out  -77.2   side  -21.6   y 138.92   terrain 138.92   fluid None   health 400
+t  13.5 s   out  -80.2   side  -22.4   y 138.81   terrain 138.81   fluid None   health 400
+t  14.0 s   out  -83.2   side  -23.2   y 138.70   terrain 138.70   fluid None   health 400
+t  14.5 s   out  -86.1   side  -24.1   y 138.68   terrain 138.68   fluid None   health 400
+t  15.0 s   out  -89.1   side  -24.9   y 138.76   terrain 138.76   fluid None   health 400
+t  15.5 s   out  -92.1   side  -25.7   y 138.94   terrain 138.94   fluid None   health 400
+t  16.0 s   out  -95.1   side  -26.6   y 139.22   terrain 139.22   fluid None   health 400
+t  16.5 s   out  -98.1   side  -27.4   y 139.56   terrain 139.56   fluid None   health 400
+t  17.0 s   out -101.1   side  -28.2   y 139.90   terrain 139.90   fluid None   health 400
+t  17.5 s   out -104.1   side  -29.1   y 140.23   terrain 140.23   fluid None   health 400
+t  18.0 s   out -107.0   side  -29.9   y 140.47   terrain 140.47   fluid None   health 400
+t  18.5 s   out -110.0   side  -30.7   y 140.50   terrain 140.50   fluid None   health 400
+t  19.0 s   out -113.0   side  -31.6   y 140.27   terrain 140.27   fluid None   health 400
+t  19.5 s   out -116.0   side  -32.4   y 139.87   terrain 139.87   fluid None   health 400
+t  20.0 s   out -119.0   side  -33.2   y 139.31   terrain 139.31   fluid None   health 400
+t  20.5 s   out -122.0   side  -34.1   y 138.57   terrain 138.57   fluid None   health 400
+t  21.0 s   out -125.0   side  -34.9   y 137.69   terrain 137.69   fluid None   health 400
+t  21.5 s   out -127.9   side  -35.7   y 136.69   terrain 136.69   fluid None   health 400
+t  22.0 s   out -130.9   side  -36.6   y 135.55   terrain 135.55   fluid None   health 400
+t  22.5 s   out -133.9   side  -37.4   y 134.27   terrain 134.27   fluid None   health 400
+t  23.0 s   out -136.9   side  -38.2   y 132.80   terrain 132.80   fluid None   health 400
+t  23.5 s   out -139.9   side  -39.1   y 131.24   terrain 131.24   fluid None   health 400
+t  24.0 s   out -142.9   side  -39.9   y 129.65   terrain 129.65   fluid None   health 400
+
+Observations:
+- From the gully through the gate to the plaza: 101.0 m in 17.0 s; nothing stopped him; fluid null throughout; health 400 to 400.
+- From the plaza straight at the ring of ice: 81.5 m in 14.5 s, then he is held by a sheet of the ring (side 81.5 to 81.7 m) and only slides slowly along it (out 1.0 to -4.4 in the next 15 s); fluid null throughout; health 400 to 400.
+- From the plaza up the stair onto the terrace: 24.6 m in 4.5 s; his feet climb from 138.10 m on the snow to 140.77 m, the terrace's top (3.0 m above the ground under it), and he walks on across the terrace until the Sanctum's wall stops him (out -51.4, side 17.7); fluid null throughout; health 400 to 400.
+- On the terrace straight at its edge: 5.9 m in 1.5 s, then he is held at the terrace's railed edge (out -43.5, side 30.8) and stays at 140.77 m: he does not step off the 3 m drop; fluid null throughout; health 400 to 400.
+- From the plaza out by the back way: 148.4 m in 24.0 s in a straight line through the vaulted passage (70 m from the middle) and on down the way to the north; nothing stopped him; fluid null throughout; health 400 to 400.

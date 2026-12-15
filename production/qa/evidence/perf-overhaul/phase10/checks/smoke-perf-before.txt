@@ -1,0 +1,4 @@
+perf    {"offAtFirst":true,"text":"1 FPS  1410.6 ms  p95 9716  p99 9716  worst 9716  stalls 11  late 100%\nCPU 10.1 ms (p95 48.1)\n264k tris 134 calls  shadow 48k / 16  640x360 @1.00\nBALANCED  30 of 60 Hz\nladder 3/9 shadows vegetation effects\nGPU timer n/a  bound cpu  Q 98%\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","remembered":"1","button":"PERF: OFF"}
+PROBLEM perf: the overlay's worst frame (9716 ms) is longer than the 6 s it was on: a gap counted as a frame
+1 problem(s)
+exit 1

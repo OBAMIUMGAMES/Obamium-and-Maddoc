@@ -1,0 +1,125 @@
+MATA NUI - Ta-Koro walk test (tools/matanui/koroshots.cjs --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle toward the gate and bridge, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; the long stand at the wall is shown every 5 s.
+
+
+== from the shore through the gate into the court ==
+t   0.0 s   out  182.0   side    0.0   y  12.08   terrain  12.08   fluid None   health 400
+t   0.5 s   out  179.4   side    0.0   y  12.46   terrain  12.46   fluid None   health 400
+t   1.0 s   out  176.3   side    0.0   y  12.83   terrain  12.83   fluid None   health 400
+t   1.5 s   out  173.2   side    0.0   y  13.01   terrain  13.01   fluid None   health 400
+t   2.0 s   out  170.1   side    0.0   y  12.97   terrain  12.97   fluid None   health 400
+t   2.5 s   out  167.0   side    0.0   y  13.01   terrain  13.01   fluid None   health 400
+t   3.0 s   out  163.9   side    0.0   y  13.31   terrain  13.31   fluid None   health 400
+t   3.5 s   out  160.8   side    0.0   y  13.72   terrain  13.72   fluid None   health 400
+t   4.0 s   out  157.7   side    0.0   y  14.33   terrain  14.33   fluid None   health 400
+t   4.5 s   out  154.6   side    0.0   y  14.74   terrain  14.74   fluid None   health 400
+t   5.0 s   out  151.5   side    0.0   y  14.86   terrain  14.86   fluid None   health 400
+t   5.5 s   out  148.4   side    0.0   y  14.83   terrain  14.83   fluid None   health 400
+t   6.0 s   out  145.3   side    0.0   y  14.10   terrain  13.67   fluid None   health 400
+t   6.5 s   out  142.2   side    0.0   y  14.09   terrain  10.66   fluid None   health 400
+t   7.0 s   out  139.1   side    0.0   y  14.09   terrain   6.53   fluid None   health 400
+t   7.5 s   out  136.0   side    0.0   y  14.09   terrain   3.44   fluid None   health 400
+t   8.0 s   out  132.9   side    0.0   y  14.08   terrain   2.55   fluid None   health 400
+t   8.5 s   out  129.8   side    0.0   y  14.08   terrain   2.50   fluid None   health 400
+t   9.0 s   out  126.7   side    0.0   y  14.07   terrain   2.50   fluid None   health 400
+t   9.5 s   out  123.6   side    0.0   y  14.07   terrain   2.50   fluid None   health 400
+t  10.0 s   out  120.5   side    0.0   y  14.07   terrain   2.50   fluid None   health 400
+t  10.5 s   out  117.4   side    0.0   y  14.06   terrain   2.50   fluid None   health 400
+t  11.0 s   out  114.3   side    0.0   y  14.06   terrain   2.50   fluid None   health 400
+t  11.5 s   out  111.2   side    0.0   y  14.05   terrain   2.50   fluid None   health 400
+t  12.0 s   out  108.1   side    0.0   y  14.05   terrain   2.50   fluid None   health 400
+t  12.5 s   out  105.0   side    0.0   y  14.05   terrain   2.50   fluid None   health 400
+t  13.0 s   out  101.9   side    0.0   y  14.04   terrain   2.50   fluid None   health 400
+t  13.5 s   out   98.8   side    0.0   y  14.04   terrain   2.50   fluid None   health 400
+t  14.0 s   out   95.7   side    0.0   y  14.03   terrain   2.50   fluid None   health 400
+t  14.5 s   out   92.6   side    0.0   y  14.03   terrain   2.50   fluid None   health 400
+t  15.0 s   out   89.5   side    0.0   y  14.02   terrain   2.50   fluid None   health 400
+t  15.5 s   out   86.4   side    0.0   y  14.02   terrain   3.80   fluid None   health 400
+t  16.0 s   out   83.3   side    0.0   y  14.02   terrain   8.86   fluid None   health 400
+t  16.5 s   out   80.2   side    0.0   y  14.01   terrain  13.13   fluid None   health 400
+t  17.0 s   out   77.1   side    0.0   y  14.01   terrain  14.01   fluid None   health 400
+t  17.5 s   out   74.0   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  18.0 s   out   70.9   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  18.5 s   out   67.8   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  19.0 s   out   64.7   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  19.5 s   out   61.6   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  20.0 s   out   58.5   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  20.5 s   out   55.4   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  21.0 s   out   52.3   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  21.5 s   out   49.2   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  22.0 s   out   46.1   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  22.5 s   out   43.0   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  23.0 s   out   39.9   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  23.5 s   out   36.8   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  24.0 s   out   33.7   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  24.5 s   out   30.6   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  25.0 s   out   27.5   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  25.5 s   out   24.4   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  26.0 s   out   21.3   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  26.5 s   out   18.2   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  27.0 s   out   15.1   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t  27.5 s   out   12.0   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+
+== from the court straight at the wall ==
+t   0.0 s   out    0.0   side    0.0   y  14.00   terrain  14.00   fluid None   health 400
+t   0.5 s   out    0.0   side    2.6   y  14.00   terrain  14.00   fluid None   health 400
+t   1.0 s   out    0.0   side    5.7   y  14.00   terrain  14.00   fluid None   health 400
+t   1.5 s   out    0.0   side    8.8   y  14.00   terrain  14.00   fluid None   health 400
+t   2.0 s   out    0.0   side   11.9   y  14.00   terrain  14.00   fluid None   health 400
+t   2.5 s   out    0.0   side   15.0   y  14.00   terrain  14.00   fluid None   health 400
+t   3.0 s   out    0.0   side   18.1   y  14.00   terrain  14.00   fluid None   health 400
+t   3.5 s   out    0.0   side   21.2   y  14.00   terrain  14.00   fluid None   health 400
+t   4.0 s   out    0.0   side   24.3   y  14.00   terrain  14.00   fluid None   health 400
+t   4.5 s   out    0.0   side   27.4   y  14.00   terrain  14.00   fluid None   health 400
+t   5.0 s   out    0.0   side   30.5   y  14.00   terrain  14.00   fluid None   health 400
+t   5.5 s   out    0.0   side   33.6   y  14.00   terrain  14.00   fluid None   health 400
+t   6.0 s   out    0.0   side   36.7   y  14.00   terrain  14.00   fluid None   health 400
+t   6.5 s   out    0.0   side   39.8   y  14.00   terrain  14.00   fluid None   health 400
+t   7.0 s   out    0.0   side   42.9   y  14.00   terrain  14.00   fluid None   health 400
+t   7.5 s   out    0.0   side   46.0   y  14.00   terrain  14.00   fluid None   health 400
+t   8.0 s   out    0.0   side   49.1   y  14.00   terrain  14.00   fluid None   health 400
+t   8.5 s   out    0.0   side   52.2   y  14.00   terrain  14.00   fluid None   health 400
+t   9.0 s   out    0.0   side   55.3   y  14.00   terrain  14.00   fluid None   health 400
+t   9.5 s   out    0.0   side   58.4   y  14.00   terrain  14.00   fluid None   health 400
+t  10.0 s   out    0.0   side   61.5   y  14.00   terrain  14.00   fluid None   health 400
+t  10.5 s   out    0.0   side   64.6   y  14.00   terrain  14.00   fluid None   health 400
+t  11.0 s   out    0.0   side   67.7   y  14.00   terrain  14.00   fluid None   health 400
+t  11.5 s   out    0.0   side   70.8   y  14.00   terrain  14.00   fluid None   health 400
+t  12.0 s   out    0.0   side   73.9   y  14.00   terrain  14.00   fluid None   health 400
+t  12.5 s   out    0.0   side   77.0   y  14.00   terrain  14.00   fluid None   health 400
+t  13.0 s   out    0.0   side   80.1   y  14.00   terrain  14.00   fluid None   health 400
+t  13.5 s   out    0.0   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  14.0 s   out    0.1   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  14.5 s   out    0.1   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  15.0 s   out    0.2   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  20.0 s   out    0.6   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  25.0 s   out    1.0   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  30.0 s   out    1.4   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  35.0 s   out    1.8   side   81.3   y  14.00   terrain  14.00   fluid None   health 400
+t  40.0 s   out    3.1   side   82.8   y  14.00   terrain  14.00   fluid None   health 400
+
+== on the bridge, straight at its side ==
+t   0.0 s   out  112.0   side    0.0   y  14.05   terrain   2.50   fluid None   health 400
+t   0.5 s   out  112.0   side    2.6   y  14.05   terrain   2.50   fluid None   health 400
+t   1.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   1.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   2.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   2.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   3.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   3.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   4.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   4.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   5.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   5.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   6.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   6.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   7.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   7.5 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+t   8.0 s   out  112.0   side    4.5   y  14.05   terrain   2.50   fluid None   health 400
+
+Observations:
+- From outside the bridge head (out 182) to the court (out 12): 170 m in 27.5 s, side 0.0 throughout: nothing stopped or turned him.
+- Over the lava (terrain 2.5 m) his feet stay on the deck at 14.0 to 14.1 m; fluid null; health unchanged.
+- Walking at the wall he stops at side 81.3 m (a dwelling's porch) and only slides along it.
+- On the bridge, walking at its side, he stops 4.5 m from its middle (the deck's railed edge) and stays at deck height.

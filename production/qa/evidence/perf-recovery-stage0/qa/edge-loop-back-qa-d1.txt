@@ -1,0 +1,27 @@
+  (console.warning: [.WebGL-0x2c340019c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2c340019c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2c340019c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2c340019c800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+build 0.31.1+diag.1; DIAG button true; 18 s
+  A playing, panel closed: __backPressed() -> true; mode paused, screens ["pause"]
+  ok   A: the back key while playing pauses (the pause menu)
+  B pause menu up: __backPressed() -> true; mode playing, screens []
+  ok   B: the back key with the pause menu up resumes
+  C playing: key Escape; mode paused, screens ["pause"]
+  ok   C: Escape while playing pauses
+  D pause menu up: key Escape; mode playing, screens []
+  ok   D: Escape with the pause menu up resumes
+  E __pauseGame() (Android onPause) while playing: mode paused, screens ["pause"]
+  F panel open: __backPressed() -> true; mode paused, screens ["pause"]
+  ok   F: the back key with the panel open goes back to the pause menu, still paused
+  G pause menu up (after F): __backPressed() -> true; mode playing, screens []
+  ok   G: the back key again resumes
+  H panel open, MSAA armed: __backPressed() -> true; mode paused, screens ["pause"]
+  ok   H: MSAA armed ("TAP AGAIN TO RELOAD"), back key -> pause menu; reopened, the button reads "MSAA OFF" (disarmed)
+  I panel open: key Escape; mode playing, screens []
+  I: Escape with the panel open -> mode playing, screens [] (0.31.1 has no panel: Escape in its pause menu resumes, D)
+  J: __pauseGame() (Android onPause) with the panel open -> mode paused, screens ["pause"]
+  ok   end: state() all off (nothing switched by the keys)
+  ok   no page or console errors (0)
+ALL OK: 0 failed checks (32 s)

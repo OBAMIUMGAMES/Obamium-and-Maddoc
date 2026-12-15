@@ -1,0 +1,138 @@
+/**
+ * THE TRAVERSAL CLIPS AT RUN TIME. A fighter's baked library (assets/models/traversal/<id>.glb, made by
+ * tools/traversal/bake.mjs) holds only animation tracks for his own bones and, in its root extras, each clip's
+ * metadata (tools/traversal/catalogue.mjs): duration, events, air interval, root curve, loop speed, and where the
+ * ledge, the wall or the water's surface lie in the clip's frame. It is parsed once per fighter kind, then its clips
+ * become more channels of the fighter's own clip blend (src/js/clipFighter.js).
+ *
+ * Units: the metadata is in rig units (the model's own); `scale` (the fighter instance's, cfg.height /
+ * cfg.sourceHeight) turns them into metres.
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+/** The clips that grip (they carry finger tracks); every other clip's fingers take TR_Hands' rest pose. */
+export const GRIPPING = new Set(['TR_HangJump', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_Mantle', 'TR_Drop', 'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_Vault']);
+
+/**
+ * Parse a fighter's traversal library.
+ * @param {Uint8Array} bytes the GLB
+ * @returns {Promise<{meta:object, clips:Object<string, THREE.AnimationClip>}>} `meta`: the GLB's `traversal` extras
+ */
+export async function parseTraversal(bytes) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const gltf = await loader.parseAsync(buf, '');
+  const meta = gltf.userData && gltf.userData.traversal;
+  if (!meta || !meta.clips) throw new Error('traversal library without metadata');
+  const clips = {};
+  for (const c of gltf.animations) if (meta.clips[c.name]) clips[c.name] = c;
+  return { meta, clips };
+}
+
+/**
+ * Add a library's clips to a fighter's blend: an action per clip on his own mixer, a channel (weight 0) per clip in
+ * his blend - except TR_Hands, which is weighed apart (`handsAction`): it fills in the fingers the clips that do not
+ * grip leave out, so it never takes a share of the body's weight. Loops and held poses play on their own; one-shots
+ * are driven by their time (timeScale 0), like the fighter's own moves.
+ * @param {import('../clipFighter.js').ClipFighter} fighter
+ * @param {{meta:object, clips:Object<string, THREE.AnimationClip>}} lib
+ * @returns {{names:string[], hands:THREE.AnimationAction|null}} the channels added
+ */
+export function attachTraversalClips(fighter, lib) {
+  const inst = fighter.inst, names = [];
+  let hands = null;
+  for (const [name, clip] of Object.entries(lib.clips)) {
+    if (inst.actions[name]) { if (name !== 'TR_Hands') names.push(name); continue; }     // (already there)
+    const a = inst.mixer.clipAction(clip);
+    const m = lib.meta.clips[name];
+    if (m.mode === 'once') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = 0; }
+    else a.setLoop(THREE.LoopRepeat, Infinity);
+    a.enabled = false;
+    a.setEffectiveWeight(0);
+    a.play();
+    inst.actions[name] = a;
+    if (name === 'TR_Hands') { hands = a; continue; }
+    names.push(name);
+  }
+  if (!hands && inst.actions.TR_Hands) hands = inst.actions.TR_Hands;
+  // (a fighter's channel list may be its kind's shared array - TOAKU_CHANNELS: his own copy, never the shared one)
+  fighter.channels = [...fighter.channels, ...names.filter((n) => !fighter.channels.includes(n))];
+  for (const n of names) if (fighter.weights[n] === undefined) fighter.weights[n] = 0;
+  return { names, hands };
+}
+
+/**
+ * A clip's root at time t (rig units, the clip's frame): linear between the baked samples of its `rootCurve`;
+ * a clip without one gives its `rootAt` (or the origin).
+ * @param {object} m the clip's metadata
+ * @param {number} t clip seconds
+ * @param {{x:number,y:number,z:number}} out
+ */
+export function rootAt(m, t, out) {
+  const c = m.rootCurve;
+  if (!c) { const r = m.rootAt || [0, 0, 0]; out.x = r[0]; out.y = r[1]; out.z = r[2]; return out; }
+  const T = c.t, P = c.p, n = T.length;
+  if (t <= T[0]) { out.x = P[0]; out.y = P[1]; out.z = P[2]; return out; }
+  if (t >= T[n - 1]) { const k = (n - 1) * 3; out.x = P[k]; out.y = P[k + 1]; out.z = P[k + 2]; return out; }
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T[mid] <= t) lo = mid; else hi = mid; }
+  const f = (t - T[lo]) / (T[hi] - T[lo]), a = lo * 3, b = hi * 3;
+  out.x = P[a] + (P[b] - P[a]) * f; out.y = P[a + 1] + (P[b + 1] - P[a + 1]) * f; out.z = P[a + 2] + (P[b + 2] - P[a + 2]) * f;
+  return out;
+}
+
+/**
+ * The time at which a one-shot's root has travelled `dz` (rig units) forward from its start: the inverse of the root
+ * curve's z (monotonic where it is used: run-ups). Clamped to the clip.
+ */
+export function timeAtTravel(m, dz, t0 = 0, t1 = m.duration) {
+  const p = { x: 0, y: 0, z: 0 };
+  const z0 = rootAt(m, t0, p).z;
+  let lo = t0, hi = t1;
+  if (rootAt(m, t1, p).z - z0 <= dz) return t1;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (rootAt(m, mid, p).z - z0 < dz) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+/**
+ * What the runtime needs of a library for one fighter, in metres: each clip's metadata, and the measures derived from
+ * it that place the body against real geometry (src/js/traversal/traverser.js).
+ * @param {object} meta the library's metadata
+ * @param {number} scale the fighter's (inst.scale)
+ */
+export function clipMeasures(meta, scale) {
+  const C = meta.clips, M = {};
+  const at = (name) => (C[name] && C[name].rootAt) || [0, 0, 0];
+  const hangOff = (name) => C[name] ? { up: (C[name].ledge - at(name)[1]) * scale, out: (C[name].wall - at(name)[2]) * scale } : null;
+  // hanging: the ledge this far above the character's position, the wall this far in front
+  M.hang = hangOff('TR_Hang');
+  M.shimmyR = hangOff('TR_ShimmyR');
+  M.shimmyL = hangOff('TR_ShimmyL');
+  // climbing (in place): the wall this far in front of the position
+  const wallOff = (name) => C[name] ? (C[name].wall - at(name)[2]) * scale : 0;
+  M.climbUp = wallOff('TR_ClimbUp'); M.climbDown = wallOff('TR_ClimbDown'); M.climbIdle = wallOff('TR_ClimbIdle');
+  // ground speeds at rate 1, m/s
+  const sp = (name) => (C[name] && C[name].speed ? C[name].speed * scale : 1);
+  M.walk = sp('TR_Walk'); M.sprint = sp('TR_Sprint'); M.climb = sp('TR_ClimbUp'); M.climbDownSpeed = sp('TR_ClimbDown');
+  M.shimmy = sp('TR_ShimmyR');
+  // Jump To Hang: the ledge it catches stands this high over the floor it leaves, its wall this far ahead
+  const hj = C.TR_HangJump;
+  if (hj) {
+    const p0 = hj.rootCurve ? [hj.rootCurve.p[0], hj.rootCurve.p[1], hj.rootCurve.p[2]] : [0, 0, 0];
+    M.catch = { ledge: hj.ledge * scale, wall: (hj.wall - p0[2]) * scale };
+  }
+  // the mantle: from a hang to a crouch on top - how high and how far forward its root goes
+  const mt = C.TR_Mantle;
+  if (mt && mt.rootCurve) {
+    const P = mt.rootCurve.p, n = P.length;
+    M.mantle = { rise: (P[n - 2] - P[1]) * scale, wall: (mt.wall - P[2]) * scale, ledgeUp: (mt.ledge - P[1]) * scale };
+  }
+  // water: the swimming clips' roots lie at the waterline
+  M.swimLine = C.TR_Swim ? C.TR_Swim.waterline * scale : 0;
+  M.height = (meta.height || 1.7) * scale;
+  M.clips = C;
+  M.scale = scale;
+  return M;
+}

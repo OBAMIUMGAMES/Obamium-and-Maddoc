@@ -1,0 +1,952 @@
+{
+ "rgba8|beach-to-takoro|mid|base": {
+  "speckle": 3.957,
+  "vsBase": 0.0,
+  "mean": 93.2,
+  "vsTruth": 12.194,
+  "alias": 12.194
+ },
+ "rgba8|beach-to-takoro|near|base": {
+  "speckle": 7.45,
+  "vsBase": 0.0,
+  "mean": 101.87,
+  "vsTruth": 23.581,
+  "alias": 23.581
+ },
+ "rgba8|beach-to-takoro|mid|nobump": {
+  "speckle": 1.218,
+  "vsBase": 11.421,
+  "mean": 96.36,
+  "vsTruth": 15.308,
+  "alias": 0.747
+ },
+ "rgba8|beach-to-takoro|near|nobump": {
+  "speckle": 2.456,
+  "vsBase": 21.089,
+  "mean": 112.84,
+  "vsTruth": 30.256,
+  "alias": 1.497
+ },
+ "rgba8|beach-to-takoro|mid|plainshares": {
+  "speckle": 3.897,
+  "vsBase": 2.592,
+  "mean": 93.34,
+  "vsTruth": 12.406
+ },
+ "rgba8|beach-to-takoro|near|plainshares": {
+  "speckle": 7.448,
+  "vsBase": 0.086,
+  "mean": 101.87,
+  "vsTruth": 23.581
+ },
+ "rgba8|beach-to-takoro|mid|plainseam": {
+  "speckle": 3.953,
+  "vsBase": 0.502,
+  "mean": 93.21,
+  "vsTruth": 12.194
+ },
+ "rgba8|beach-to-takoro|near|plainseam": {
+  "speckle": 7.448,
+  "vsBase": 0.483,
+  "mean": 101.87,
+  "vsTruth": 23.582
+ },
+ "rgba8|beach-to-takoro|mid|plainrock": {
+  "speckle": 3.957,
+  "vsBase": 0.0,
+  "mean": 93.2,
+  "vsTruth": 12.194
+ },
+ "rgba8|beach-to-takoro|near|plainrock": {
+  "speckle": 7.45,
+  "vsBase": 0.0,
+  "mean": 101.87,
+  "vsTruth": 23.581
+ },
+ "rgba8|beach-to-takoro|mid|nograin": {
+  "speckle": 3.957,
+  "vsBase": 0.0,
+  "mean": 93.2,
+  "vsTruth": 12.194
+ },
+ "rgba8|beach-to-takoro|near|nograin": {
+  "speckle": 7.45,
+  "vsBase": 0.0,
+  "mean": 101.87,
+  "vsTruth": 23.581
+ },
+ "rgba8|beach-to-takoro|mid|blur1": {
+  "speckle": 2.331,
+  "vsBase": 6.025,
+  "mean": 94.95,
+  "vsTruth": 12.588
+ },
+ "rgba8|beach-to-takoro|near|blur1": {
+  "speckle": 4.217,
+  "vsBase": 12.878,
+  "mean": 108.27,
+  "vsTruth": 26.299
+ },
+ "rgba8|beach-to-takoro|mid|aniso1": {
+  "speckle": 2.534,
+  "vsBase": 5.54,
+  "mean": 94.65,
+  "vsTruth": 12.665
+ },
+ "rgba8|beach-to-takoro|near|aniso1": {
+  "speckle": 5.784,
+  "vsBase": 8.254,
+  "mean": 105.28,
+  "vsTruth": 24.696
+ },
+ "rgba8|beach-to-takoro|mid|choicesoff": {
+  "speckle": 3.892,
+  "vsBase": 2.634,
+  "mean": 93.35,
+  "vsTruth": 12.404,
+  "alias": 11.979
+ },
+ "rgba8|beach-to-takoro|near|choicesoff": {
+  "speckle": 7.447,
+  "vsBase": 0.49,
+  "mean": 101.87,
+  "vsTruth": 23.583,
+  "alias": 23.557
+ },
+ "rgba8|beach-to-takoro|mid|clean": {
+  "speckle": 1.216,
+  "vsBase": 11.483,
+  "mean": 96.31,
+  "vsTruth": 15.354,
+  "alias": 0.74
+ },
+ "rgba8|beach-to-takoro|near|clean": {
+  "speckle": 2.454,
+  "vsBase": 21.09,
+  "mean": 112.84,
+  "vsTruth": 30.258,
+  "alias": 1.494
+ },
+ "rgba8|beach-to-takoro|mid|bump10": {
+  "speckle": 2.407,
+  "vsBase": 5.998,
+  "mean": 95.45,
+  "vsTruth": 12.868
+ },
+ "rgba8|beach-to-takoro|near|bump10": {
+  "speckle": 5.018,
+  "vsBase": 10.855,
+  "mean": 108.84,
+  "vsTruth": 25.899
+ },
+ "rgba8|beach-to-takoro|mid|bump05": {
+  "speckle": 1.662,
+  "vsBase": 8.838,
+  "mean": 96.12,
+  "vsTruth": 13.982
+ },
+ "rgba8|beach-to-takoro|near|bump05": {
+  "speckle": 3.519,
+  "vsBase": 16.486,
+  "mean": 111.64,
+  "vsTruth": 28.173
+ },
+ "rgba8|beach-to-takoro|mid|bumpmip": {
+  "speckle": 1.217,
+  "vsBase": 11.41,
+  "mean": 96.36,
+  "vsTruth": 15.302,
+  "alias": 7.594
+ },
+ "rgba8|beach-to-takoro|near|bumpmip": {
+  "speckle": 5.489,
+  "vsBase": 9.54,
+  "mean": 107.22,
+  "vsTruth": 25.333,
+  "alias": 25.328
+ },
+ "rgba8|beach-to-takoro|mid|bumpmip2": {
+  "speckle": 1.218,
+  "vsBase": 11.421,
+  "mean": 96.36,
+  "vsTruth": 15.308
+ },
+ "rgba8|beach-to-takoro|near|bumpmip2": {
+  "speckle": 3.171,
+  "vsBase": 18.106,
+  "mean": 111.78,
+  "vsTruth": 28.807
+ },
+ "rgba8|beach-to-takoro|mid|bumpmag": {
+  "speckle": 3.957,
+  "vsBase": 0.0,
+  "mean": 93.2,
+  "vsTruth": 12.194
+ },
+ "rgba8|beach-to-takoro|near|bumpmag": {
+  "speckle": 7.45,
+  "vsBase": 0.0,
+  "mean": 101.87,
+  "vsTruth": 23.581
+ },
+ "rgba8|approach|near-left|base": {
+  "speckle": 5.893,
+  "vsBase": 0.0,
+  "mean": 49.95,
+  "vsTruth": 17.894,
+  "alias": 17.894
+ },
+ "rgba8|approach|near-right|base": {
+  "speckle": 6.356,
+  "vsBase": 0.0,
+  "mean": 51.12,
+  "vsTruth": 19.103,
+  "alias": 19.103
+ },
+ "rgba8|approach|border|base": {
+  "speckle": 3.427,
+  "vsBase": 0.0,
+  "mean": 60.84,
+  "vsTruth": 3.723,
+  "alias": 3.723
+ },
+ "rgba8|approach|near-left|nobump": {
+  "speckle": 2.316,
+  "vsBase": 22.178,
+  "mean": 65.63,
+  "vsTruth": 26.076,
+  "alias": 1.139
+ },
+ "rgba8|approach|near-right|nobump": {
+  "speckle": 2.252,
+  "vsBase": 22.199,
+  "mean": 65.65,
+  "vsTruth": 25.816,
+  "alias": 1.333
+ },
+ "rgba8|approach|border|nobump": {
+  "speckle": 3.265,
+  "vsBase": 3.131,
+  "mean": 60.92,
+  "vsTruth": 4.306,
+  "alias": 1.725
+ },
+ "rgba8|approach|near-left|plainshares": {
+  "speckle": 5.88,
+  "vsBase": 2.226,
+  "mean": 50.0,
+  "vsTruth": 17.988
+ },
+ "rgba8|approach|near-right|plainshares": {
+  "speckle": 6.356,
+  "vsBase": 0.0,
+  "mean": 51.12,
+  "vsTruth": 19.103
+ },
+ "rgba8|approach|border|plainshares": {
+  "speckle": 3.438,
+  "vsBase": 1.444,
+  "mean": 60.88,
+  "vsTruth": 3.937
+ },
+ "rgba8|approach|near-left|plainseam": {
+  "speckle": 5.903,
+  "vsBase": 0.92,
+  "mean": 49.89,
+  "vsTruth": 17.892
+ },
+ "rgba8|approach|near-right|plainseam": {
+  "speckle": 6.368,
+  "vsBase": 1.795,
+  "mean": 50.94,
+  "vsTruth": 19.096
+ },
+ "rgba8|approach|border|plainseam": {
+  "speckle": 3.427,
+  "vsBase": 0.243,
+  "mean": 60.83,
+  "vsTruth": 3.727
+ },
+ "rgba8|approach|near-left|plainrock": {
+  "speckle": 5.893,
+  "vsBase": 0.011,
+  "mean": 49.95,
+  "vsTruth": 17.894
+ },
+ "rgba8|approach|near-right|plainrock": {
+  "speckle": 6.356,
+  "vsBase": 0.0,
+  "mean": 51.12,
+  "vsTruth": 19.103
+ },
+ "rgba8|approach|border|plainrock": {
+  "speckle": 3.427,
+  "vsBase": 0.004,
+  "mean": 60.84,
+  "vsTruth": 3.723
+ },
+ "rgba8|approach|near-left|nograin": {
+  "speckle": 5.893,
+  "vsBase": 0.0,
+  "mean": 49.95,
+  "vsTruth": 17.894
+ },
+ "rgba8|approach|near-right|nograin": {
+  "speckle": 6.356,
+  "vsBase": 0.0,
+  "mean": 51.12,
+  "vsTruth": 19.103
+ },
+ "rgba8|approach|border|nograin": {
+  "speckle": 3.427,
+  "vsBase": 0.0,
+  "mean": 60.84,
+  "vsTruth": 3.723
+ },
+ "rgba8|approach|near-left|blur1": {
+  "speckle": 4.073,
+  "vsBase": 13.504,
+  "mean": 57.17,
+  "vsTruth": 21.166
+ },
+ "rgba8|approach|near-right|blur1": {
+  "speckle": 4.551,
+  "vsBase": 13.621,
+  "mean": 57.03,
+  "vsTruth": 21.956
+ },
+ "rgba8|approach|border|blur1": {
+  "speckle": 3.358,
+  "vsBase": 1.331,
+  "mean": 60.91,
+  "vsTruth": 3.768
+ },
+ "rgba8|approach|near-left|aniso1": {
+  "speckle": 4.547,
+  "vsBase": 10.751,
+  "mean": 55.06,
+  "vsTruth": 20.094
+ },
+ "rgba8|approach|near-right|aniso1": {
+  "speckle": 5.285,
+  "vsBase": 9.549,
+  "mean": 54.38,
+  "vsTruth": 20.484
+ },
+ "rgba8|approach|border|aniso1": {
+  "speckle": 3.319,
+  "vsBase": 1.66,
+  "mean": 60.94,
+  "vsTruth": 3.832
+ },
+ "rgba8|approach|near-left|choicesoff": {
+  "speckle": 5.887,
+  "vsBase": 2.403,
+  "mean": 49.94,
+  "vsTruth": 17.984,
+  "alias": 18.009
+ },
+ "rgba8|approach|near-right|choicesoff": {
+  "speckle": 6.368,
+  "vsBase": 1.795,
+  "mean": 50.94,
+  "vsTruth": 19.096,
+  "alias": 19.175
+ },
+ "rgba8|approach|border|choicesoff": {
+  "speckle": 3.44,
+  "vsBase": 1.496,
+  "mean": 60.88,
+  "vsTruth": 3.954,
+  "alias": 4.04
+ },
+ "rgba8|approach|near-left|clean": {
+  "speckle": 2.284,
+  "vsBase": 22.185,
+  "mean": 65.61,
+  "vsTruth": 26.086,
+  "alias": 1.127
+ },
+ "rgba8|approach|near-right|clean": {
+  "speckle": 2.266,
+  "vsBase": 22.163,
+  "mean": 65.6,
+  "vsTruth": 25.771,
+  "alias": 1.338
+ },
+ "rgba8|approach|border|clean": {
+  "speckle": 3.259,
+  "vsBase": 3.177,
+  "mean": 60.97,
+  "vsTruth": 4.345,
+  "alias": 1.723
+ },
+ "rgba8|approach|near-left|bump10": {
+  "speckle": 4.746,
+  "vsBase": 9.093,
+  "mean": 57.21,
+  "vsTruth": 19.72
+ },
+ "rgba8|approach|near-right|bump10": {
+  "speckle": 5.376,
+  "vsBase": 8.841,
+  "mean": 57.88,
+  "vsTruth": 20.523
+ },
+ "rgba8|approach|border|bump10": {
+  "speckle": 3.352,
+  "vsBase": 1.211,
+  "mean": 60.88,
+  "vsTruth": 3.697
+ },
+ "rgba8|approach|near-left|bump05": {
+  "speckle": 3.417,
+  "vsBase": 15.906,
+  "mean": 62.24,
+  "vsTruth": 22.669
+ },
+ "rgba8|approach|near-right|bump05": {
+  "speckle": 3.922,
+  "vsBase": 15.556,
+  "mean": 62.64,
+  "vsTruth": 22.806
+ },
+ "rgba8|approach|border|bump05": {
+  "speckle": 3.306,
+  "vsBase": 2.047,
+  "mean": 60.9,
+  "vsTruth": 3.857
+ },
+ "rgba8|approach|near-left|bumpmip": {
+  "speckle": 3.573,
+  "vsBase": 15.685,
+  "mean": 60.44,
+  "vsTruth": 22.447,
+  "alias": 19.925
+ },
+ "rgba8|approach|near-right|bumpmip": {
+  "speckle": 4.375,
+  "vsBase": 13.507,
+  "mean": 59.39,
+  "vsTruth": 21.821,
+  "alias": 21.256
+ },
+ "rgba8|approach|border|bumpmip": {
+  "speckle": 3.265,
+  "vsBase": 3.131,
+  "mean": 60.92,
+  "vsTruth": 4.306,
+  "alias": 1.725
+ },
+ "rgba8|approach|near-left|bumpmip2": {
+  "speckle": 2.621,
+  "vsBase": 20.349,
+  "mean": 64.52,
+  "vsTruth": 24.985
+ },
+ "rgba8|approach|near-right|bumpmip2": {
+  "speckle": 2.926,
+  "vsBase": 19.403,
+  "mean": 64.13,
+  "vsTruth": 24.365
+ },
+ "rgba8|approach|border|bumpmip2": {
+  "speckle": 3.265,
+  "vsBase": 3.131,
+  "mean": 60.92,
+  "vsTruth": 4.306
+ },
+ "rgba8|approach|near-left|bumpmag": {
+  "speckle": 5.893,
+  "vsBase": 0.0,
+  "mean": 49.95,
+  "vsTruth": 17.894
+ },
+ "rgba8|approach|near-right|bumpmag": {
+  "speckle": 6.356,
+  "vsBase": 0.0,
+  "mean": 51.12,
+  "vsTruth": 19.103
+ },
+ "rgba8|approach|border|bumpmag": {
+  "speckle": 3.427,
+  "vsBase": 0.0,
+  "mean": 60.84,
+  "vsTruth": 3.723
+ },
+ "astc-gpu|beach-to-takoro|mid|base": {
+  "speckle": 3.643,
+  "vsBase": 0.0,
+  "mean": 92.84,
+  "vsTruth": 11.776,
+  "alias": 11.776
+ },
+ "astc-gpu|beach-to-takoro|near|base": {
+  "speckle": 6.731,
+  "vsBase": 0.0,
+  "mean": 103.19,
+  "vsTruth": 22.499,
+  "alias": 22.499
+ },
+ "astc-gpu|beach-to-takoro|mid|nobump": {
+  "speckle": 0.88,
+  "vsBase": 10.923,
+  "mean": 95.79,
+  "vsTruth": 14.773,
+  "alias": 1.28
+ },
+ "astc-gpu|beach-to-takoro|near|nobump": {
+  "speckle": 2.174,
+  "vsBase": 19.167,
+  "mean": 112.67,
+  "vsTruth": 28.899,
+  "alias": 2.249
+ },
+ "astc-gpu|beach-to-takoro|mid|plainshares": {
+  "speckle": 3.592,
+  "vsBase": 2.415,
+  "mean": 92.98,
+  "vsTruth": 11.976
+ },
+ "astc-gpu|beach-to-takoro|near|plainshares": {
+  "speckle": 6.729,
+  "vsBase": 0.073,
+  "mean": 103.19,
+  "vsTruth": 22.5
+ },
+ "astc-gpu|beach-to-takoro|mid|plainseam": {
+  "speckle": 3.639,
+  "vsBase": 0.486,
+  "mean": 92.85,
+  "vsTruth": 11.775
+ },
+ "astc-gpu|beach-to-takoro|near|plainseam": {
+  "speckle": 6.731,
+  "vsBase": 0.461,
+  "mean": 103.19,
+  "vsTruth": 22.501
+ },
+ "astc-gpu|beach-to-takoro|mid|plainrock": {
+  "speckle": 3.643,
+  "vsBase": 0.0,
+  "mean": 92.84,
+  "vsTruth": 11.776
+ },
+ "astc-gpu|beach-to-takoro|near|plainrock": {
+  "speckle": 6.731,
+  "vsBase": 0.0,
+  "mean": 103.19,
+  "vsTruth": 22.499
+ },
+ "astc-gpu|beach-to-takoro|mid|nograin": {
+  "speckle": 3.643,
+  "vsBase": 0.0,
+  "mean": 92.84,
+  "vsTruth": 11.776
+ },
+ "astc-gpu|beach-to-takoro|near|nograin": {
+  "speckle": 6.731,
+  "vsBase": 0.0,
+  "mean": 103.19,
+  "vsTruth": 22.499
+ },
+ "astc-gpu|beach-to-takoro|mid|blur1": {
+  "speckle": 2.117,
+  "vsBase": 6.053,
+  "mean": 94.24,
+  "vsTruth": 12.311
+ },
+ "astc-gpu|beach-to-takoro|near|blur1": {
+  "speckle": 3.357,
+  "vsBase": 13.237,
+  "mean": 109.36,
+  "vsTruth": 26.146
+ },
+ "astc-gpu|beach-to-takoro|mid|aniso1": {
+  "speckle": 2.231,
+  "vsBase": 5.954,
+  "mean": 93.89,
+  "vsTruth": 12.433
+ },
+ "astc-gpu|beach-to-takoro|near|aniso1": {
+  "speckle": 4.877,
+  "vsBase": 9.559,
+  "mean": 106.72,
+  "vsTruth": 24.58
+ },
+ "astc-gpu|beach-to-takoro|mid|choicesoff": {
+  "speckle": 3.588,
+  "vsBase": 2.457,
+  "mean": 92.99,
+  "vsTruth": 11.973,
+  "alias": 11.521
+ },
+ "astc-gpu|beach-to-takoro|near|choicesoff": {
+  "speckle": 6.729,
+  "vsBase": 0.466,
+  "mean": 103.19,
+  "vsTruth": 22.501,
+  "alias": 22.471
+ },
+ "astc-gpu|beach-to-takoro|mid|clean": {
+  "speckle": 0.898,
+  "vsBase": 10.98,
+  "mean": 95.74,
+  "vsTruth": 14.82,
+  "alias": 1.257
+ },
+ "astc-gpu|beach-to-takoro|near|clean": {
+  "speckle": 2.174,
+  "vsBase": 19.168,
+  "mean": 112.67,
+  "vsTruth": 28.9,
+  "alias": 2.245
+ },
+ "astc-gpu|beach-to-takoro|mid|bump10": {
+  "speckle": 2.143,
+  "vsBase": 5.736,
+  "mean": 94.95,
+  "vsTruth": 12.428
+ },
+ "astc-gpu|beach-to-takoro|near|bump10": {
+  "speckle": 4.433,
+  "vsBase": 9.973,
+  "mean": 109.33,
+  "vsTruth": 24.874
+ },
+ "astc-gpu|beach-to-takoro|mid|bump05": {
+  "speckle": 1.391,
+  "vsBase": 8.447,
+  "mean": 95.57,
+  "vsTruth": 13.493
+ },
+ "astc-gpu|beach-to-takoro|near|bump05": {
+  "speckle": 3.103,
+  "vsBase": 15.027,
+  "mean": 111.69,
+  "vsTruth": 26.983
+ },
+ "astc-gpu|beach-to-takoro|mid|bumpmip": {
+  "speckle": 0.881,
+  "vsBase": 10.914,
+  "mean": 95.79,
+  "vsTruth": 14.768,
+  "alias": 7.286
+ },
+ "astc-gpu|beach-to-takoro|near|bumpmip": {
+  "speckle": 4.864,
+  "vsBase": 8.799,
+  "mean": 107.92,
+  "vsTruth": 24.288,
+  "alias": 24.283
+ },
+ "astc-gpu|beach-to-takoro|mid|bumpmip2": {
+  "speckle": 0.88,
+  "vsBase": 10.923,
+  "mean": 95.79,
+  "vsTruth": 14.773
+ },
+ "astc-gpu|beach-to-takoro|near|bumpmip2": {
+  "speckle": 2.785,
+  "vsBase": 16.522,
+  "mean": 111.81,
+  "vsTruth": 27.561
+ },
+ "astc-gpu|beach-to-takoro|mid|bumpmag": {
+  "speckle": 3.643,
+  "vsBase": 0.0,
+  "mean": 92.84,
+  "vsTruth": 11.776
+ },
+ "astc-gpu|beach-to-takoro|near|bumpmag": {
+  "speckle": 6.731,
+  "vsBase": 0.0,
+  "mean": 103.19,
+  "vsTruth": 22.499
+ },
+ "astc-gpu|approach|near-left|base": {
+  "speckle": 5.65,
+  "vsBase": 0.0,
+  "mean": 49.76,
+  "vsTruth": 17.808,
+  "alias": 17.808
+ },
+ "astc-gpu|approach|near-right|base": {
+  "speckle": 6.054,
+  "vsBase": 0.0,
+  "mean": 50.83,
+  "vsTruth": 19.171,
+  "alias": 19.171
+ },
+ "astc-gpu|approach|border|base": {
+  "speckle": 3.335,
+  "vsBase": 0.0,
+  "mean": 60.36,
+  "vsTruth": 3.819,
+  "alias": 3.819
+ },
+ "astc-gpu|approach|near-left|nobump": {
+  "speckle": 1.815,
+  "vsBase": 21.846,
+  "mean": 65.15,
+  "vsTruth": 25.834,
+  "alias": 2.602
+ },
+ "astc-gpu|approach|near-right|nobump": {
+  "speckle": 1.689,
+  "vsBase": 22.052,
+  "mean": 65.15,
+  "vsTruth": 25.946,
+  "alias": 2.782
+ },
+ "astc-gpu|approach|border|nobump": {
+  "speckle": 3.169,
+  "vsBase": 3.108,
+  "mean": 60.43,
+  "vsTruth": 4.351,
+  "alias": 1.866
+ },
+ "astc-gpu|approach|near-left|plainshares": {
+  "speckle": 5.635,
+  "vsBase": 2.219,
+  "mean": 49.82,
+  "vsTruth": 17.899
+ },
+ "astc-gpu|approach|near-right|plainshares": {
+  "speckle": 6.054,
+  "vsBase": 0.0,
+  "mean": 50.83,
+  "vsTruth": 19.171
+ },
+ "astc-gpu|approach|border|plainshares": {
+  "speckle": 3.352,
+  "vsBase": 1.434,
+  "mean": 60.4,
+  "vsTruth": 4.027
+ },
+ "astc-gpu|approach|near-left|plainseam": {
+  "speckle": 5.661,
+  "vsBase": 0.902,
+  "mean": 49.7,
+  "vsTruth": 17.807
+ },
+ "astc-gpu|approach|near-right|plainseam": {
+  "speckle": 6.073,
+  "vsBase": 1.736,
+  "mean": 50.66,
+  "vsTruth": 19.166
+ },
+ "astc-gpu|approach|border|plainseam": {
+  "speckle": 3.335,
+  "vsBase": 0.218,
+  "mean": 60.36,
+  "vsTruth": 3.823
+ },
+ "astc-gpu|approach|near-left|plainrock": {
+  "speckle": 5.65,
+  "vsBase": 0.008,
+  "mean": 49.76,
+  "vsTruth": 17.808
+ },
+ "astc-gpu|approach|near-right|plainrock": {
+  "speckle": 6.054,
+  "vsBase": 0.0,
+  "mean": 50.83,
+  "vsTruth": 19.171
+ },
+ "astc-gpu|approach|border|plainrock": {
+  "speckle": 3.335,
+  "vsBase": 0.001,
+  "mean": 60.36,
+  "vsTruth": 3.819
+ },
+ "astc-gpu|approach|near-left|nograin": {
+  "speckle": 5.65,
+  "vsBase": 0.0,
+  "mean": 49.76,
+  "vsTruth": 17.808
+ },
+ "astc-gpu|approach|near-right|nograin": {
+  "speckle": 6.054,
+  "vsBase": 0.0,
+  "mean": 50.83,
+  "vsTruth": 19.171
+ },
+ "astc-gpu|approach|border|nograin": {
+  "speckle": 3.335,
+  "vsBase": 0.0,
+  "mean": 60.36,
+  "vsTruth": 3.819
+ },
+ "astc-gpu|approach|near-left|blur1": {
+  "speckle": 3.893,
+  "vsBase": 13.763,
+  "mean": 56.99,
+  "vsTruth": 21.362
+ },
+ "astc-gpu|approach|near-right|blur1": {
+  "speckle": 4.398,
+  "vsBase": 14.03,
+  "mean": 56.89,
+  "vsTruth": 22.268
+ },
+ "astc-gpu|approach|border|blur1": {
+  "speckle": 3.267,
+  "vsBase": 1.301,
+  "mean": 60.43,
+  "vsTruth": 3.832
+ },
+ "astc-gpu|approach|near-left|aniso1": {
+  "speckle": 4.309,
+  "vsBase": 11.254,
+  "mean": 54.93,
+  "vsTruth": 20.292
+ },
+ "astc-gpu|approach|near-right|aniso1": {
+  "speckle": 5.068,
+  "vsBase": 10.166,
+  "mean": 54.27,
+  "vsTruth": 20.825
+ },
+ "astc-gpu|approach|border|aniso1": {
+  "speckle": 3.221,
+  "vsBase": 1.814,
+  "mean": 60.44,
+  "vsTruth": 3.938
+ },
+ "astc-gpu|approach|near-left|choicesoff": {
+  "speckle": 5.643,
+  "vsBase": 2.385,
+  "mean": 49.76,
+  "vsTruth": 17.896,
+  "alias": 17.914
+ },
+ "astc-gpu|approach|near-right|choicesoff": {
+  "speckle": 6.073,
+  "vsBase": 1.736,
+  "mean": 50.66,
+  "vsTruth": 19.166,
+  "alias": 19.24
+ },
+ "astc-gpu|approach|border|choicesoff": {
+  "speckle": 3.355,
+  "vsBase": 1.481,
+  "mean": 60.4,
+  "vsTruth": 4.046,
+  "alias": 4.11
+ },
+ "astc-gpu|approach|near-left|clean": {
+  "speckle": 1.79,
+  "vsBase": 21.851,
+  "mean": 65.13,
+  "vsTruth": 25.842,
+  "alias": 2.582
+ },
+ "astc-gpu|approach|near-right|clean": {
+  "speckle": 1.701,
+  "vsBase": 22.013,
+  "mean": 65.1,
+  "vsTruth": 25.901,
+  "alias": 2.787
+ },
+ "astc-gpu|approach|border|clean": {
+  "speckle": 3.166,
+  "vsBase": 3.153,
+  "mean": 60.49,
+  "vsTruth": 4.389,
+  "alias": 1.863
+ },
+ "astc-gpu|approach|near-left|bump10": {
+  "speckle": 4.442,
+  "vsBase": 9.071,
+  "mean": 57.0,
+  "vsTruth": 19.611
+ },
+ "astc-gpu|approach|near-right|bump10": {
+  "speckle": 4.993,
+  "vsBase": 8.842,
+  "mean": 57.56,
+  "vsTruth": 20.607
+ },
+ "astc-gpu|approach|border|bump10": {
+  "speckle": 3.258,
+  "vsBase": 1.191,
+  "mean": 60.4,
+  "vsTruth": 3.785
+ },
+ "astc-gpu|approach|near-left|bump05": {
+  "speckle": 3.065,
+  "vsBase": 15.785,
+  "mean": 61.92,
+  "vsTruth": 22.54
+ },
+ "astc-gpu|approach|near-right|bump05": {
+  "speckle": 3.486,
+  "vsBase": 15.505,
+  "mean": 62.24,
+  "vsTruth": 22.917
+ },
+ "astc-gpu|approach|border|bump05": {
+  "speckle": 3.211,
+  "vsBase": 2.025,
+  "mean": 60.42,
+  "vsTruth": 3.926
+ },
+ "astc-gpu|approach|near-left|bumpmip": {
+  "speckle": 3.217,
+  "vsBase": 15.494,
+  "mean": 60.11,
+  "vsTruth": 22.322,
+  "alias": 19.813
+ },
+ "astc-gpu|approach|near-right|bumpmip": {
+  "speckle": 3.948,
+  "vsBase": 13.389,
+  "mean": 58.99,
+  "vsTruth": 21.912,
+  "alias": 21.346
+ },
+ "astc-gpu|approach|border|bumpmip": {
+  "speckle": 3.169,
+  "vsBase": 3.108,
+  "mean": 60.43,
+  "vsTruth": 4.351,
+  "alias": 1.866
+ },
+ "astc-gpu|approach|near-left|bumpmip2": {
+  "speckle": 2.189,
+  "vsBase": 20.078,
+  "mean": 64.1,
+  "vsTruth": 24.793
+ },
+ "astc-gpu|approach|near-right|bumpmip2": {
+  "speckle": 2.424,
+  "vsBase": 19.27,
+  "mean": 63.67,
+  "vsTruth": 24.474
+ },
+ "astc-gpu|approach|border|bumpmip2": {
+  "speckle": 3.169,
+  "vsBase": 3.108,
+  "mean": 60.43,
+  "vsTruth": 4.351
+ },
+ "astc-gpu|approach|near-left|bumpmag": {
+  "speckle": 5.65,
+  "vsBase": 0.0,
+  "mean": 49.76,
+  "vsTruth": 17.808
+ },
+ "astc-gpu|approach|near-right|bumpmag": {
+  "speckle": 6.054,
+  "vsBase": 0.0,
+  "mean": 50.83,
+  "vsTruth": 19.171
+ },
+ "astc-gpu|approach|border|bumpmag": {
+  "speckle": 3.335,
+  "vsBase": 0.0,
+  "mean": 60.36,
+  "vsTruth": 3.819
+ }
+}

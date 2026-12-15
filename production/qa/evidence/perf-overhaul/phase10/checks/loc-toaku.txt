@@ -1,0 +1,7 @@
+{"build":"/home/user/Obamium-and-Maddoc/dist","fighter":"toaku","size":"640x360","entered":true}
+PASS  ga-koro-swim: in the deep water between the pads he swims - no wall - with his hands free - modes air>swim; swam 6.19 m in 2.5 s; depth 12.28 m; weapon null
+PASS  ga-koro-dive: running off a pad he dives in by himself, unhurt; swimming back, CLIMB pulls him out onto the pad - off the pad: dive>swim (hp 400->400); back: CLIMB lit after 1.90 s; out: dive>swim>ease>mantle>ground at y 0.60 over water at 0.00
+PASS  ta-wahi-lava: walking into a lava river burns him by his share (1), slows him to 3.74 m/s, raises no fight; he walks back out on his own - in after 0.90 s; lost 7.50 % of his health in 1.5 s; 3.74 m/s in it; heat 1.00; fight false; out after 2.30 s, put back 0 times
+PASS  page: no error on the page - none
+4/4 passed
+exit 0

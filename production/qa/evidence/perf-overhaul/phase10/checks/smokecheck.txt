@@ -1,0 +1,17 @@
+horde   {"mode":"playing","wave":2,"score":1310,"enemiesAtOnce":4,"health":[400,400],"map":"glatorian","openWorld":false}
+vs      {"started":true,"mode":"vs","state":"FIGHTING","health":[[400,575],[293,408]],"statesSeen":[11,12],"error":null}
+island  run {"ran":119,"jumps":16,"highest":6.37,"samplesInTheAir":197,"samplesUnderTheGround":0,"tiles":131,"stepMs":{"median":0.3,"worst":4.7},"alive":true,"finite":true,"frame":{"calls":84,"triangles":157441,"shadowCalls":8,"shadowTriangles":31530,"programs":83,"geometries":655,"textures":59,"sceneChildren":209}}
+island  at {"site":"ta_koro","ok":true,"arriveMs":329,"triangles":239147,"calls":126,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ga_koro","ok":true,"arriveMs":187,"triangles":371866,"calls":194,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"po_koro","ok":true,"arriveMs":176,"triangles":441416,"calls":202,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"ko_koro","ok":true,"arriveMs":435,"triangles":444591,"calls":179,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"le_koro","ok":true,"arriveMs":516,"triangles":379261,"calls":163,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"kini_nui","ok":true,"arriveMs":385,"triangles":325718,"calls":177,"standing":true,"cave":false,"surfaceDrawn":true}
+island  at {"site":"onu_gate","ok":true,"arriveMs":248,"triangles":398700,"calls":143,"standing":true,"cave":true,"surfaceDrawn":true}
+island  at {"site":"onu_koro","ok":true,"arriveMs":68,"triangles":60775,"calls":16,"standing":true,"cave":true,"surfaceDrawn":false}
+map     on the surface {"layer":"surface","markOnScreen":true,"placesDrawn":9,"named":10,"markIsAtTheFighter":true,"markOff":0,"ranOnAfterClosing":0.89,"fighterWalked":30.4,"mode":"playing"}
+map     under the ground {"layer":"under","markOnScreen":true,"placesDrawn":2,"named":3,"markIsAtTheFighter":true,"markOff":0,"ranOnAfterClosing":0.89,"fighterWalked":31.9,"mode":"playing"}
+perf    {"offAtFirst":true,"text":"0 FPS  7097.9 ms  p95 150  p99 320387  worst 320387  stalls 46  late 100%\nCPU 2.8 ms (p95 5.2)\n61k tris 16 calls  shadow 5k / 3  640x360 @1.00\nBALANCED  30 of 60 Hz\nladder 4/9 shadows vegetation effects lod\nGPU timer n/a  bound gpu  Q 91%\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","remembered":"1","button":"PERF: OFF"}
+PROBLEM perf: the overlay shows no reading: "0 FPS  7097.9 ms  p95 150  p99 320387  worst 320387  stalls 46  late 100%\nCPU 2.8 ms (p95 5.2)\n61k tris 16 calls  shadow 5k / 3  640x360 @1.00\nBALANCED  30 of 60 Hz\nladder 4/9 shadows vegetation effects lod\nGPU timer n/a  bound gpu  Q 91%\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+1 problem(s)
+exit 1

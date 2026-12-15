@@ -1,0 +1,1886 @@
+{
+ "size": 512,
+ "csize": 256,
+ "cols": 8,
+ "count": 21,
+ "cells": [
+  {
+   "index": 0,
+   "source": "namaqualand_cliff_01",
+   "models": [
+    "cliff_namaqua_a"
+   ],
+   "meanRGB": [
+    100,
+    85,
+    70
+   ]
+  },
+  {
+   "index": 1,
+   "source": "namaqualand_cliff_02",
+   "models": [
+    "cliff_namaqua_b"
+   ],
+   "meanRGB": [
+    104,
+    88,
+    75
+   ]
+  },
+  {
+   "index": 2,
+   "source": "coastal_cliff_01",
+   "models": [
+    "cliff_coast_a",
+    "cliff_coast_b",
+    "cliff_coast_c"
+   ],
+   "meanRGB": [
+    60,
+    54,
+    41
+   ]
+  },
+  {
+   "index": 3,
+   "source": "coastal_cliff_02",
+   "models": [
+    "cliff_coast_d",
+    "cliff_coast_e"
+   ],
+   "meanRGB": [
+    82,
+    78,
+    63
+   ]
+  },
+  {
+   "index": 4,
+   "source": "coastal_cliff_04",
+   "models": [
+    "cliff_coast_f",
+    "cliff_coast_g",
+    "cliff_coast_h"
+   ],
+   "meanRGB": [
+    79,
+    71,
+    47
+   ]
+  },
+  {
+   "index": 5,
+   "source": "mountainside",
+   "models": [
+    "cliff_mount_a"
+   ],
+   "meanRGB": [
+    103,
+    88,
+    67
+   ]
+  },
+  {
+   "index": 6,
+   "source": "namaqualand_boulder_02",
+   "models": [
+    "boulder_namaqua_a"
+   ],
+   "meanRGB": [
+    105,
+    80,
+    58
+   ]
+  },
+  {
+   "index": 7,
+   "source": "namaqualand_boulder_03",
+   "models": [
+    "boulder_namaqua_b"
+   ],
+   "meanRGB": [
+    109,
+    83,
+    56
+   ]
+  },
+  {
+   "index": 8,
+   "source": "namaqualand_boulder_04",
+   "models": [
+    "boulder_namaqua_c"
+   ],
+   "meanRGB": [
+    119,
+    89,
+    61
+   ]
+  },
+  {
+   "index": 9,
+   "source": "namaqualand_boulder_05",
+   "models": [
+    "boulder_namaqua_d"
+   ],
+   "meanRGB": [
+    163,
+    138,
+    106
+   ]
+  },
+  {
+   "index": 10,
+   "source": "coast_land_rocks_03",
+   "models": [
+    "boulder_coast_a"
+   ],
+   "meanRGB": [
+    91,
+    77,
+    58
+   ]
+  },
+  {
+   "index": 11,
+   "source": "coast_land_rocks_04",
+   "models": [
+    "boulder_coast_b"
+   ],
+   "meanRGB": [
+    92,
+    79,
+    57
+   ]
+  },
+  {
+   "index": 12,
+   "source": "coast_rocks_02",
+   "models": [
+    "shelf_coast_a",
+    "shelf_coast_b",
+    "shelf_coast_c"
+   ],
+   "meanRGB": [
+    99,
+    87,
+    65
+   ]
+  },
+  {
+   "index": 13,
+   "source": "coast_rocks_05",
+   "models": [
+    "boulder_coast_c"
+   ],
+   "meanRGB": [
+    95,
+    81,
+    58
+   ]
+  },
+  {
+   "index": 14,
+   "source": "moon_rock_03",
+   "models": [
+    "basalt_moon_a"
+   ],
+   "meanRGB": [
+    134,
+    128,
+    117
+   ]
+  },
+  {
+   "index": 15,
+   "source": "moon_rock_06",
+   "models": [
+    "basalt_moon_b"
+   ],
+   "meanRGB": [
+    127,
+    120,
+    109
+   ]
+  },
+  {
+   "index": 16,
+   "source": "tree_stump_01",
+   "models": [
+    "stump_a"
+   ],
+   "meanRGB": [
+    95,
+    79,
+    56
+   ]
+  },
+  {
+   "index": 17,
+   "source": "tree_stump_02",
+   "models": [
+    "stump_b"
+   ],
+   "meanRGB": [
+    96,
+    78,
+    57
+   ]
+  },
+  {
+   "index": 18,
+   "source": "rock_09",
+   "models": [
+    "stone_a"
+   ],
+   "meanRGB": [
+    75,
+    57,
+    39
+   ]
+  },
+  {
+   "index": 19,
+   "source": "rock_moss_set_01",
+   "models": [
+    "moss_rock_a",
+    "moss_rock_b",
+    "moss_rock_c",
+    "moss_rock_d",
+    "moss_rock_e"
+   ],
+   "meanRGB": [
+    95,
+    76,
+    49
+   ]
+  },
+  {
+   "index": 20,
+   "source": "rock_moss_set_02",
+   "models": [
+    "moss_rock_f",
+    "moss_rock_g",
+    "moss_rock_h",
+    "moss_rock_i",
+    "moss_rock_j",
+    "moss_rock_k",
+    "moss_rock_l"
+   ],
+   "meanRGB": [
+    88,
+    82,
+    63
+   ]
+  }
+ ],
+ "models": {
+  "cliff_namaqua_a": {
+   "source": "namaqualand_cliff_01",
+   "class": "cliff",
+   "cell": 0,
+   "ownColour": 0.25,
+   "height": 4.965,
+   "width": 8.279,
+   "depth": 5.068,
+   "footRadius": 6.551,
+   "collider": 3.523,
+   "tris": [
+    7452,
+    2804,
+    652,
+    172
+   ],
+   "capTris": [
+    710,
+    322,
+    144,
+    31
+   ],
+   "origin": [
+    0.268,
+    -0.22,
+    -1.755
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 0.818,
+    "depth": 3.972,
+    "skirt": 1.738,
+    "below": 1.959
+   },
+   "back": {
+    "points": [
+     [
+      -2.76,
+      -1.4,
+      4.08
+     ],
+     [
+      0.0,
+      -1.84,
+      4.17
+     ],
+     [
+      2.76,
+      -2.53,
+      3.69
+     ]
+    ],
+    "top": 4.766
+   }
+  },
+  "cliff_namaqua_b": {
+   "source": "namaqualand_cliff_02",
+   "class": "cliff",
+   "cell": 1,
+   "ownColour": 0.25,
+   "height": 7.197,
+   "width": 20.213,
+   "depth": 7.341,
+   "footRadius": 12.085,
+   "collider": 5.083,
+   "tris": [
+    7490,
+    2862,
+    734,
+    182
+   ],
+   "capTris": [
+    730,
+    310,
+    106,
+    36
+   ],
+   "origin": [
+    0.424,
+    0.125,
+    -1.475
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.341,
+    "depth": 5.757,
+    "skirt": 2.519,
+    "below": 2.836
+   },
+   "back": {
+    "points": [
+     [
+      -8.09,
+      -3.34,
+      5.38
+     ],
+     [
+      -4.04,
+      -3.45,
+      5.34
+     ],
+     [
+      -0.0,
+      -3.4,
+      6.66
+     ],
+     [
+      4.04,
+      -3.67,
+      6.81
+     ],
+     [
+      8.09,
+      -2.63,
+      6.91
+     ]
+    ],
+    "top": 6.909
+   }
+  },
+  "cliff_coast_a": {
+   "source": "coastal_cliff_01",
+   "class": "cliff",
+   "cell": 2,
+   "ownColour": 0.25,
+   "height": 9.783,
+   "width": 32.079,
+   "depth": 11.351,
+   "footRadius": 19.624,
+   "collider": 5.351,
+   "tris": [
+    7874,
+    2752,
+    738,
+    182
+   ],
+   "capTris": [
+    669,
+    241,
+    89,
+    32
+   ],
+   "origin": [
+    -28.997,
+    0.177,
+    -2.325
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.612,
+    "depth": 7.826,
+    "skirt": 3.424,
+    "below": 3.617
+   },
+   "back": {
+    "points": [
+     [
+      -14.03,
+      -5.36,
+      9.31
+     ],
+     [
+      -10.02,
+      -5.68,
+      6.81
+     ],
+     [
+      -6.01,
+      -5.55,
+      6.8
+     ],
+     [
+      -2.0,
+      -5.28,
+      6.77
+     ],
+     [
+      2.0,
+      -5.1,
+      6.68
+     ],
+     [
+      6.01,
+      -4.66,
+      6.61
+     ],
+     [
+      10.02,
+      -4.03,
+      8.13
+     ],
+     [
+      14.03,
+      -3.3,
+      9.39
+     ]
+    ],
+    "top": 9.392
+   }
+  },
+  "cliff_coast_b": {
+   "source": "coastal_cliff_01",
+   "class": "cliff",
+   "cell": 2,
+   "ownColour": 0.25,
+   "height": 9.994,
+   "width": 32.067,
+   "depth": 10.588,
+   "footRadius": 19.581,
+   "collider": 6.909,
+   "tris": [
+    7484,
+    2622,
+    778,
+    174
+   ],
+   "capTris": [
+    631,
+    332,
+    99,
+    34
+   ],
+   "origin": [
+    -0.026,
+    0.058,
+    -0.559
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.801,
+    "depth": 7.996,
+    "skirt": 3.498,
+    "below": 3.854
+   },
+   "back": {
+    "points": [
+     [
+      -14.03,
+      -5.29,
+      9.5
+     ],
+     [
+      -10.02,
+      -5.22,
+      9.41
+     ],
+     [
+      -6.01,
+      -4.44,
+      7.7
+     ],
+     [
+      -2.0,
+      -3.83,
+      7.74
+     ],
+     [
+      2.0,
+      -4.0,
+      7.64
+     ],
+     [
+      6.01,
+      -4.81,
+      7.32
+     ],
+     [
+      10.02,
+      -4.89,
+      9.3
+     ],
+     [
+      14.03,
+      -4.5,
+      9.33
+     ]
+    ],
+    "top": 9.595
+   }
+  },
+  "cliff_coast_c": {
+   "source": "coastal_cliff_01",
+   "class": "cliff",
+   "cell": 2,
+   "ownColour": 0.25,
+   "height": 10.1,
+   "width": 33.919,
+   "depth": 10.661,
+   "footRadius": 20.314,
+   "collider": 4.914,
+   "tris": [
+    7504,
+    2936,
+    724,
+    164
+   ],
+   "capTris": [
+    663,
+    316,
+    122,
+    36
+   ],
+   "origin": [
+    29.955,
+    -0.234,
+    -0.585
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.862,
+    "depth": 8.08,
+    "skirt": 3.535,
+    "below": 3.705
+   },
+   "back": {
+    "points": [
+     [
+      -14.84,
+      -4.18,
+      9.65
+     ],
+     [
+      -10.6,
+      -4.69,
+      9.36
+     ],
+     [
+      -6.36,
+      -4.91,
+      6.73
+     ],
+     [
+      -2.12,
+      -5.14,
+      9.25
+     ],
+     [
+      2.12,
+      -5.18,
+      6.91
+     ],
+     [
+      6.36,
+      -5.33,
+      7.14
+     ],
+     [
+      10.6,
+      -4.92,
+      7.6
+     ],
+     [
+      14.84,
+      -4.23,
+      9.5
+     ]
+    ],
+    "top": 9.696
+   }
+  },
+  "cliff_coast_d": {
+   "source": "coastal_cliff_02",
+   "class": "cliff",
+   "cell": 3,
+   "ownColour": 0.25,
+   "height": 10.068,
+   "width": 22.062,
+   "depth": 9.146,
+   "footRadius": 15.275,
+   "collider": 4.542,
+   "tris": [
+    7518,
+    2736,
+    752,
+    176
+   ],
+   "capTris": [
+    761,
+    244,
+    139,
+    24
+   ],
+   "origin": [
+    -9.521,
+    0.172,
+    -0.496
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.571,
+    "depth": 8.054,
+    "skirt": 3.524,
+    "below": 3.792
+   },
+   "back": {
+    "points": [
+     [
+      -9.19,
+      -4.57,
+      9.32
+     ],
+     [
+      -5.52,
+      -3.86,
+      9.2
+     ],
+     [
+      -1.84,
+      -3.38,
+      7.26
+     ],
+     [
+      1.84,
+      -4.36,
+      6.69
+     ],
+     [
+      5.52,
+      -4.49,
+      6.52
+     ],
+     [
+      9.19,
+      -4.09,
+      7.12
+     ]
+    ],
+    "top": 9.665
+   }
+  },
+  "cliff_coast_e": {
+   "source": "coastal_cliff_02",
+   "class": "cliff",
+   "cell": 3,
+   "ownColour": 0.25,
+   "height": 8.646,
+   "width": 21.917,
+   "depth": 8.823,
+   "footRadius": 14.177,
+   "collider": 4.478,
+   "tris": [
+    7568,
+    2788,
+    724,
+    170
+   ],
+   "capTris": [
+    627,
+    357,
+    116,
+    24
+   ],
+   "origin": [
+    9.452,
+    0.146,
+    -0.276
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.519,
+    "depth": 6.917,
+    "skirt": 3.026,
+    "below": 3.439
+   },
+   "back": {
+    "points": [
+     [
+      -8.77,
+      -3.91,
+      7.66
+     ],
+     [
+      -4.38,
+      -4.41,
+      7.02
+     ],
+     [
+      0.0,
+      -4.11,
+      7.11
+     ],
+     [
+      4.38,
+      -3.22,
+      7.15
+     ],
+     [
+      8.77,
+      -2.84,
+      7.57
+     ]
+    ],
+    "top": 8.301
+   }
+  },
+  "cliff_coast_f": {
+   "source": "coastal_cliff_04",
+   "class": "cliff",
+   "cell": 4,
+   "ownColour": 0.25,
+   "height": 10.709,
+   "width": 30.937,
+   "depth": 14.414,
+   "footRadius": 19.201,
+   "collider": 9.615,
+   "tris": [
+    7436,
+    2762,
+    736,
+    184
+   ],
+   "capTris": [
+    619,
+    247,
+    84,
+    30
+   ],
+   "origin": [
+    -31.965,
+    0.072,
+    -2.885
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 2.404,
+    "depth": 8.567,
+    "skirt": 3.748,
+    "below": 4.225
+   },
+   "back": {
+    "points": [
+     [
+      -13.53,
+      -7.21,
+      9.75
+     ],
+     [
+      -9.67,
+      -7.08,
+      10.28
+     ],
+     [
+      -5.8,
+      -7.08,
+      9.28
+     ],
+     [
+      -1.93,
+      -6.43,
+      8.78
+     ],
+     [
+      1.93,
+      -6.52,
+      8.67
+     ],
+     [
+      5.8,
+      -6.4,
+      8.74
+     ],
+     [
+      9.67,
+      -6.54,
+      8.81
+     ],
+     [
+      13.53,
+      -6.37,
+      8.9
+     ]
+    ],
+    "top": 10.281
+   }
+  },
+  "cliff_coast_g": {
+   "source": "coastal_cliff_04",
+   "class": "cliff",
+   "cell": 4,
+   "ownColour": 0.25,
+   "height": 10.175,
+   "width": 30.917,
+   "depth": 20.561,
+   "footRadius": 21.532,
+   "collider": 4.279,
+   "tris": [
+    7692,
+    2866,
+    760,
+    170
+   ],
+   "capTris": [
+    686,
+    295,
+    134,
+    28
+   ],
+   "origin": [
+    -4.045,
+    -0.238,
+    0.675
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 2.587,
+    "depth": 8.14,
+    "skirt": 3.561,
+    "below": 4.112
+   },
+   "back": {
+    "points": [
+     [
+      -13.53,
+      -10.02,
+      9.17
+     ],
+     [
+      -9.66,
+      -9.86,
+      9.0
+     ],
+     [
+      -5.8,
+      -10.01,
+      8.89
+     ],
+     [
+      -1.93,
+      -10.28,
+      9.65
+     ],
+     [
+      1.93,
+      -10.0,
+      9.77
+     ],
+     [
+      5.8,
+      -10.04,
+      9.66
+     ],
+     [
+      9.66,
+      -9.34,
+      9.77
+     ],
+     [
+      13.53,
+      -9.31,
+      9.01
+     ]
+    ],
+    "top": 9.768
+   }
+  },
+  "cliff_coast_h": {
+   "source": "coastal_cliff_04",
+   "class": "cliff",
+   "cell": 4,
+   "ownColour": 0.25,
+   "height": 9.337,
+   "width": 31.879,
+   "depth": 21.87,
+   "footRadius": 21.466,
+   "collider": 13.66,
+   "tris": [
+    7286,
+    2710,
+    728,
+    178
+   ],
+   "capTris": [
+    1074,
+    281,
+    110,
+    36
+   ],
+   "origin": [
+    23.404,
+    -0.024,
+    2.006
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 3.491,
+    "depth": 7.47,
+    "skirt": 3.268,
+    "below": 4.711
+   },
+   "back": {
+    "points": [
+     [
+      -13.95,
+      -10.52,
+      8.96
+     ],
+     [
+      -9.96,
+      -10.53,
+      8.55
+     ],
+     [
+      -5.98,
+      -10.32,
+      8.59
+     ],
+     [
+      -1.99,
+      -10.83,
+      8.57
+     ],
+     [
+      1.99,
+      -10.68,
+      8.54
+     ],
+     [
+      5.98,
+      -10.35,
+      8.51
+     ],
+     [
+      9.96,
+      -10.93,
+      8.54
+     ],
+     [
+      13.95,
+      -10.48,
+      8.47
+     ]
+    ],
+    "top": 8.964
+   }
+  },
+  "cliff_mount_a": {
+   "source": "mountainside",
+   "class": "cliff",
+   "cell": 5,
+   "ownColour": 0.25,
+   "height": 10.514,
+   "width": 10.203,
+   "depth": 7.46,
+   "footRadius": 12.793,
+   "collider": 4.987,
+   "tris": [
+    7442,
+    2968,
+    734,
+    184
+   ],
+   "capTris": [
+    708,
+    298,
+    108,
+    30
+   ],
+   "origin": [
+    0.079,
+    0.228,
+    -2.185
+   ],
+   "roots": {
+    "kind": "wall",
+    "band": 1.577,
+    "depth": 8.412,
+    "skirt": 3.68,
+    "below": 4.068
+   },
+   "back": {
+    "points": [
+     [
+      -3.4,
+      -2.89,
+      9.22
+     ],
+     [
+      0.0,
+      -3.56,
+      8.28
+     ],
+     [
+      3.4,
+      -3.73,
+      9.06
+     ]
+    ],
+    "top": 10.094
+   }
+  },
+  "boulder_namaqua_a": {
+   "source": "namaqualand_boulder_02",
+   "class": "boulder",
+   "cell": 6,
+   "ownColour": 0.25,
+   "height": 0.866,
+   "width": 2.519,
+   "depth": 1.224,
+   "footRadius": 1.239,
+   "collider": 0.544,
+   "tris": [
+    2348,
+    658,
+    234,
+    38
+   ],
+   "capTris": [
+    329,
+    69,
+    118,
+    23
+   ],
+   "origin": [
+    0.086,
+    -0.023,
+    0.011
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.213,
+    "depth": 1.083,
+    "skirt": 0.0,
+    "below": 1.227
+   }
+  },
+  "boulder_namaqua_b": {
+   "source": "namaqualand_boulder_03",
+   "class": "boulder",
+   "cell": 7,
+   "ownColour": 0.25,
+   "height": 1.47,
+   "width": 2.408,
+   "depth": 3.06,
+   "footRadius": 1.532,
+   "collider": 1.258,
+   "tris": [
+    2454,
+    892,
+    244,
+    54
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.15,
+    0.043,
+    0.143
+   ]
+  },
+  "boulder_namaqua_c": {
+   "source": "namaqualand_boulder_04",
+   "class": "boulder",
+   "cell": 8,
+   "ownColour": 0.25,
+   "height": 1.895,
+   "width": 2.52,
+   "depth": 2.497,
+   "footRadius": 1.513,
+   "collider": 1.234,
+   "tris": [
+    2312,
+    858,
+    246,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -0.079,
+    0.053,
+    0.217
+   ]
+  },
+  "boulder_namaqua_d": {
+   "source": "namaqualand_boulder_05",
+   "class": "boulder",
+   "cell": 9,
+   "ownColour": 0.25,
+   "height": 0.532,
+   "width": 1.36,
+   "depth": 0.741,
+   "footRadius": 0.692,
+   "collider": 0.444,
+   "tris": [
+    2314,
+    898,
+    238,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.044,
+    0.016,
+    -0.023
+   ]
+  },
+  "boulder_coast_a": {
+   "source": "coast_land_rocks_03",
+   "class": "boulder",
+   "cell": 10,
+   "ownColour": 0.25,
+   "height": 1.476,
+   "width": 8.97,
+   "depth": 5.623,
+   "footRadius": 4.478,
+   "collider": 2.933,
+   "tris": [
+    2220,
+    872,
+    244,
+    50
+   ],
+   "capTris": [
+    265,
+    122,
+    47,
+    30
+   ],
+   "origin": [
+    0.362,
+    -0.07,
+    0.258
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 1.182,
+    "depth": 1.845,
+    "skirt": 0.0,
+    "below": 2.086
+   }
+  },
+  "boulder_coast_b": {
+   "source": "coast_land_rocks_04",
+   "class": "boulder",
+   "cell": 11,
+   "ownColour": 0.25,
+   "height": 0.808,
+   "width": 9.941,
+   "depth": 11.466,
+   "footRadius": 5.97,
+   "collider": 4.093,
+   "tris": [
+    2432,
+    900,
+    242,
+    52
+   ],
+   "capTris": [
+    264,
+    110,
+    41,
+    12
+   ],
+   "origin": [
+    0.017,
+    -0.011,
+    -0.252
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 1.729,
+    "depth": 1.011,
+    "skirt": 0.0,
+    "below": 1.142
+   }
+  },
+  "shelf_coast_a": {
+   "source": "coast_rocks_02",
+   "class": "boulder",
+   "cell": 12,
+   "ownColour": 0.25,
+   "height": 2.304,
+   "width": 23.51,
+   "depth": 21.699,
+   "footRadius": 14.658,
+   "collider": 10.954,
+   "tris": [
+    2356,
+    818,
+    232,
+    50
+   ],
+   "capTris": [
+    187,
+    87,
+    32,
+    10
+   ],
+   "origin": [
+    -17.252,
+    -0.749,
+    -4.838
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.562,
+    "depth": 2.879,
+    "skirt": 0.0,
+    "below": 3.285
+   }
+  },
+  "shelf_coast_b": {
+   "source": "coast_rocks_02",
+   "class": "boulder",
+   "cell": 12,
+   "ownColour": 0.25,
+   "height": 2.608,
+   "width": 24.982,
+   "depth": 21.709,
+   "footRadius": 15.118,
+   "collider": 11.95,
+   "tris": [
+    2370,
+    876,
+    234,
+    48
+   ],
+   "capTris": [
+    206,
+    101,
+    35,
+    11
+   ],
+   "origin": [
+    4.485,
+    -0.449,
+    -4.827
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.875,
+    "depth": 3.26,
+    "skirt": 0.0,
+    "below": 3.682
+   }
+  },
+  "shelf_coast_c": {
+   "source": "coast_rocks_02",
+   "class": "boulder",
+   "cell": 12,
+   "ownColour": 0.25,
+   "height": 3.119,
+   "width": 31.165,
+   "depth": 29.796,
+   "footRadius": 20.326,
+   "collider": 6.921,
+   "tris": [
+    2280,
+    852,
+    230,
+    50
+   ],
+   "capTris": [
+    184,
+    99,
+    33,
+    11
+   ],
+   "origin": [
+    -1.425,
+    -0.696,
+    18.88
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 4.333,
+    "depth": 3.898,
+    "skirt": 0.0,
+    "below": 4.54
+   }
+  },
+  "boulder_coast_c": {
+   "source": "coast_rocks_05",
+   "class": "boulder",
+   "cell": 13,
+   "ownColour": 0.25,
+   "height": 1.342,
+   "width": 4.037,
+   "depth": 3.747,
+   "footRadius": 2.004,
+   "collider": 1.855,
+   "tris": [
+    2350,
+    788,
+    174,
+    42
+   ],
+   "capTris": [
+    175,
+    69,
+    25,
+    15
+   ],
+   "origin": [
+    0.176,
+    -0.22,
+    -0.216
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.816,
+    "depth": 1.678,
+    "skirt": 0.0,
+    "below": 1.964
+   }
+  },
+  "basalt_moon_a": {
+   "source": "moon_rock_03",
+   "class": "boulder",
+   "cell": 14,
+   "ownColour": 0.1,
+   "height": 0.058,
+   "width": 0.112,
+   "depth": 0.086,
+   "footRadius": 0.061,
+   "collider": 0.043,
+   "tris": [
+    2462,
+    882,
+    246,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.003,
+    0.001,
+    -0.002
+   ]
+  },
+  "basalt_moon_b": {
+   "source": "moon_rock_06",
+   "class": "boulder",
+   "cell": 15,
+   "ownColour": 0.1,
+   "height": 0.055,
+   "width": 0.086,
+   "depth": 0.092,
+   "footRadius": 0.053,
+   "collider": 0.037,
+   "tris": [
+    2492,
+    894,
+    244,
+    56
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.003,
+    0.002,
+    -0.003
+   ]
+  },
+  "stump_a": {
+   "source": "tree_stump_01",
+   "class": "boulder",
+   "cell": 16,
+   "ownColour": 0.9,
+   "height": 0.572,
+   "width": 1.423,
+   "depth": 1.59,
+   "footRadius": 0.822,
+   "collider": 0.772,
+   "tris": [
+    2378,
+    796,
+    208,
+    50
+   ],
+   "capTris": [
+    164,
+    62,
+    21,
+    12
+   ],
+   "origin": [
+    -0.072,
+    -0.171,
+    0.034
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.32,
+    "depth": 0.715,
+    "skirt": 0.0,
+    "below": 0.827
+   }
+  },
+  "stump_b": {
+   "source": "tree_stump_02",
+   "class": "boulder",
+   "cell": 17,
+   "ownColour": 0.9,
+   "height": 0.519,
+   "width": 1.523,
+   "depth": 1.395,
+   "footRadius": 0.713,
+   "collider": 0.713,
+   "tris": [
+    2414,
+    820,
+    220,
+    50
+   ],
+   "capTris": [
+    173,
+    68,
+    25,
+    21
+   ],
+   "origin": [
+    0.043,
+    -0.211,
+    0.023
+   ],
+   "roots": {
+    "kind": "ground",
+    "band": 0.311,
+    "depth": 0.649,
+    "skirt": 0.0,
+    "below": 0.744
+   }
+  },
+  "stone_a": {
+   "source": "rock_09",
+   "class": "stone",
+   "cell": 18,
+   "ownColour": 0.25,
+   "height": 0.033,
+   "width": 0.073,
+   "depth": 0.145,
+   "footRadius": 0.075,
+   "collider": 0.042,
+   "tris": [
+    276,
+    98,
+    28
+   ],
+   "capTris": [
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.001,
+    0.001,
+    0.012
+   ]
+  },
+  "moss_rock_a": {
+   "source": "rock_moss_set_01",
+   "class": "moss",
+   "cell": 19,
+   "ownColour": 0.9,
+   "height": 1.472,
+   "width": 2.235,
+   "depth": 3.362,
+   "footRadius": 1.936,
+   "collider": 1.208,
+   "tris": [
+    2492,
+    856,
+    248,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -2.793,
+    -0.594,
+    -2.135
+   ]
+  },
+  "moss_rock_b": {
+   "source": "rock_moss_set_01",
+   "class": "moss",
+   "cell": 19,
+   "ownColour": 0.9,
+   "height": 1.099,
+   "width": 2.106,
+   "depth": 2.074,
+   "footRadius": 1.424,
+   "collider": 1.143,
+   "tris": [
+    2454,
+    888,
+    232,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    3.036,
+    -0.367,
+    -2.108
+   ]
+  },
+  "moss_rock_c": {
+   "source": "rock_moss_set_01",
+   "class": "moss",
+   "cell": 19,
+   "ownColour": 0.9,
+   "height": 1.77,
+   "width": 2.13,
+   "depth": 1.966,
+   "footRadius": 1.276,
+   "collider": 1.032,
+   "tris": [
+    2452,
+    818,
+    230,
+    50
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -2.587,
+    -0.591,
+    1.672
+   ]
+  },
+  "moss_rock_d": {
+   "source": "rock_moss_set_01",
+   "class": "moss",
+   "cell": 19,
+   "ownColour": 0.9,
+   "height": 1.208,
+   "width": 1.818,
+   "depth": 3.002,
+   "footRadius": 1.52,
+   "collider": 0.892,
+   "tris": [
+    2460,
+    886,
+    246,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.198,
+    -0.525,
+    1.629
+   ]
+  },
+  "moss_rock_e": {
+   "source": "rock_moss_set_01",
+   "class": "moss",
+   "cell": 19,
+   "ownColour": 0.9,
+   "height": 1.257,
+   "width": 2.127,
+   "depth": 2.757,
+   "footRadius": 1.487,
+   "collider": 0.992,
+   "tris": [
+    2388,
+    832,
+    248,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    2.661,
+    -0.475,
+    1.474
+   ]
+  },
+  "moss_rock_f": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 0.743,
+   "width": 1.692,
+   "depth": 1.215,
+   "footRadius": 0.949,
+   "collider": 0.762,
+   "tris": [
+    2478,
+    880,
+    230,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -2.962,
+    -0.062,
+    0.723
+   ]
+  },
+  "moss_rock_g": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 0.526,
+   "width": 1.204,
+   "depth": 0.984,
+   "footRadius": 0.729,
+   "collider": 0.527,
+   "tris": [
+    2382,
+    858,
+    236,
+    54
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -0.898,
+    0.01,
+    0.777
+   ]
+  },
+  "moss_rock_h": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 0.609,
+   "width": 1.626,
+   "depth": 1.015,
+   "footRadius": 0.91,
+   "collider": 0.568,
+   "tris": [
+    2496,
+    858,
+    248,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.892,
+    -0.013,
+    0.708
+   ]
+  },
+  "moss_rock_i": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 0.767,
+   "width": 2.201,
+   "depth": 1.554,
+   "footRadius": 1.109,
+   "collider": 0.788,
+   "tris": [
+    2386,
+    898,
+    248,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    3.37,
+    0.004,
+    0.72
+   ]
+  },
+  "moss_rock_j": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 1.3,
+   "width": 1.955,
+   "depth": 1.525,
+   "footRadius": 1.092,
+   "collider": 0.91,
+   "tris": [
+    2312,
+    884,
+    230,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    -2.134,
+    -0.201,
+    -1.149
+   ]
+  },
+  "moss_rock_k": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 0.734,
+   "width": 1.581,
+   "depth": 1.444,
+   "footRadius": 0.926,
+   "collider": 0.743,
+   "tris": [
+    2306,
+    878,
+    244,
+    54
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.194,
+    0.0,
+    -0.966
+   ]
+  },
+  "moss_rock_l": {
+   "source": "rock_moss_set_02",
+   "class": "moss",
+   "cell": 20,
+   "ownColour": 0.9,
+   "height": 1.252,
+   "width": 2.088,
+   "depth": 1.142,
+   "footRadius": 1.135,
+   "collider": 0.673,
+   "tris": [
+    2310,
+    832,
+    246,
+    58
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    2.625,
+    -0.259,
+    -1.123
+   ]
+  }
+ }
+}

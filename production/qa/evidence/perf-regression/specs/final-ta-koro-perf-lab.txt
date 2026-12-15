@@ -1,0 +1,78 @@
+PASS  at full quality the drawing buffer holds no more than the budget and keeps the screen's shape  {"buffer":"1027x642","mp":0.659,"budget":0.66,"was":"1974x1234 (2.44 MP)"}
+PASS  the ladder has three resolution rungs  {"rungs":["level 7 x0.85","level 8 x0.72","level 9 x0.6"],"canApply":true}
+PASS  resolution rung 1 (level 7) draws 72 % of the full-quality pixels into a smaller buffer; the page's canvas and HUD keep their size  {"buffer":"873x546","share":0.723,"css":"1316x823","hud":"1316x823"}
+PASS  the PERF overlay reports rung 1's buffer as the canvas holds it  {"wants":"873x546","overlay":"297k tris 148 calls  shadow 27k / 16  873x546 0.48 MP @0.66"}
+PASS  resolution rung 2 (level 8) draws 52 % of the full-quality pixels into a smaller buffer; the page's canvas and HUD keep their size  {"buffer":"739x462","share":0.518,"css":"1316x823","hud":"1316x823"}
+PASS  the PERF overlay reports rung 2's buffer as the canvas holds it  {"wants":"739x462","overlay":"297k tris 148 calls  shadow 27k / 16  739x462 0.34 MP @0.56"}
+PASS  resolution rung 3 (level 9) draws 36 % of the full-quality pixels into a smaller buffer; the page's canvas and HUD keep their size  {"buffer":"616x385","share":0.36,"css":"1316x823","hud":"1316x823"}
+PASS  the PERF overlay reports rung 3's buffer as the canvas holds it  {"wants":"616x385","overlay":"297k tris 148 calls  shadow 27k / 16  616x385 0.24 MP @0.47"}
+PASS  back at level 0 the buffer is the full-quality one again  {"w":1027,"h":642,"aniso":8}
+PASS  the shader rung caps the ground's anisotropic filtering on the GPU (read back) and the rungs before it keep it; back at level 0 it is as uploaded  {"levels":"0:8 1:8 2:8 3:8 4:8 5:8 6:2/cap2 7:2/cap2 8:2/cap2 9:2/cap2 10:2/cap2","back":8}
+PASS  a texture uploaded while the shader rung's cap is in force takes it too; back at full quality it has its own again  {"mesh":true,"level":6,"cap":2,"made":4,"uploaded":true,"capped":2,"back":4}
+PASS  at Ta-Koro's arrival every opaque mesh of the village is drawn before any of the terrain's  {"lastVillage":85,"firstTerrain":87,"lastTerrain":127,"lastProps":43,"firstRock":134,"village":31,"terrain":41,"props":44,"nestedProps":27,"rocks":10,"items":145}
+PASS  every props block of plain and leaves (a Group of its own) takes the props' draw order  {"n":45,"wrong":0}
+PASS  every opaque props mesh but the rocks, a block's plain and leaves too, is drawn before any of the terrain's  {"lastVillage":85,"firstTerrain":87,"lastTerrain":127,"lastProps":43,"firstRock":134,"village":31,"terrain":41,"props":44,"nestedProps":27,"rocks":10,"items":145}
+PASS  the props' rocks are drawn after all of the terrain (their buried and hidden faces fail the depth test instead of being shaded)  {"lastVillage":85,"firstTerrain":87,"lastTerrain":127,"lastProps":43,"firstRock":134,"village":31,"terrain":41,"props":44,"nestedProps":27,"rocks":10,"items":145}
+PASS  with the villages' order off the terrain is drawn first, as 0.31.0 drew (the check sees the fault); the props' order stays  {"lastVillage":128,"firstTerrain":56,"lastTerrain":96,"lastProps":43,"firstRock":134,"village":31,"terrain":41,"props":44,"nestedProps":27,"rocks":10,"items":145}
+PASS  the benchmark's 'order' switch draws in three's own order: the grass's, the props', the rocks' and the villages' order all off  {"want":{"cover":-2,"props":-1,"rocks":1,"villages":-1},"base":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"orderTaken":true,"order":{"cover":0,"props":0,"rocks":0,"village":"off"},"orderBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"villageTaken":true,"villageorder":{"cover":-2,"props":-1,"rocks":1,"village":"off"},"villageBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"}}
+PASS  the lab's 'villageorder' switch turns off the villages' order alone; the grass's, props' and rocks' stay  {"want":{"cover":-2,"props":-1,"rocks":1,"villages":-1},"base":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"orderTaken":true,"order":{"cover":0,"props":0,"rocks":0,"village":"off"},"orderBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"villageTaken":true,"villageorder":{"cover":-2,"props":-1,"rocks":1,"village":"off"},"villageBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"}}
+PASS  both switches put the whole order back  {"base":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"orderBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"},"villageBack":{"cover":-2,"props":-1,"rocks":1,"village":"on"}}
+PASS  the shortened Ta-Koro lab starts  {"stops":["TK ARRIVAL","TK COURT"],"seconds":35.400000000000034}
+PASS  the lab runs to its end and shows its report  {"title":"TA-KORO LAB","lines":51}
+PASS  the report has TK ARRIVAL's block, its arrival and a row for each switch, and the base again  {"missing":[]}
+PASS  the report has TK COURT's block, its arrival and a row for each switch, and the base again  {"missing":[]}
+PASS  afterwards everything the lab changed is as it was  {"village":true,"tiles":true,"water":true,"props":true,"detail":1,"scale":1,"buffer":"1027x642","order":true,"aniso":{"now":8,"want":8}}
+---- the lab's report (SwiftShader: these milliseconds are not a tablet's) ----
+BIONICLE ITALIA: BRAWLERS - Ta-Koro lab - build 0.31.1
+browser: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.8103.78 Safari/537.36
+GPU: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) (no GPU timer)
+island textures: ASTC pack (24.7 MB on the GPU)
+display 60 Hz, every refresh drawn; buffer 1027x642 @0.78; mode BALANCED; fighter toaku; hour 14.9
+screen 1316x823 css @1.75; full-quality buffer 1027x642 (0.66 MP); drawn 1027x642 (0.66 MP)
+heat at start: n/a (browser)
+heat at end:   n/a (browser)
+lab 35 s; ms = mean frame time while each switch is on, after it has settled; calls and tris: main pass; gpu: the GPU's ms where the browser measures it
+
+A/B at TK ARRIVAL (fixed view; ms against base: negative is cheaper; base again at the end +50.0 ms, each view taken against the base drawn straight between the two)
+arrival           424.9 ms  p95 450  worst 450 ms  2 frames over 50 ms in the first 0.8 s
+base              400.0 ms  p95 417  +0.0 ms   169 calls  396k tris  gpu -
+village           600.0 ms  p95 633  +197.1 ms   136 calls  295k tris  gpu -
+villagefx         399.9 ms  p95 400  -5.9 ms   166 calls  395k tris  gpu -
+villagelod        400.0 ms  p95 400  -8.8 ms   164 calls  371k tris  gpu -
+terrain           383.3 ms  p95 400  -28.5 ms   128 calls  302k tris  gpu -
+terraindetail     583.3 ms  p95 583  +168.5 ms   169 calls  396k tris  gpu -
+aniso             633.2 ms  p95 633  +215.6 ms   169 calls  396k tris  gpu -
+villageorder      883.2 ms  p95 883  +462.6 ms   169 calls  396k tris  gpu -
+order             816.6 ms  p95 817  +393.1 ms   169 calls  396k tris  gpu -
+water             433.3 ms  p95 483  +6.8 ms   142 calls  347k tris  gpu -
+props             391.6 ms  p95 400  -37.8 ms   115 calls  253k tris  gpu -
+cover             433.4 ms  p95 450  +1.0 ms   169 calls  396k tris  gpu -
+shadowpass        441.6 ms  p95 467  +6.3 ms   169 calls  396k tris  gpu -
+res85             374.9 ms  p95 400  -63.3 ms   169 calls  396k tris  gpu -
+res72             277.8 ms  p95 317  -163.4 ms   169 calls  396k tris  gpu -
+res60             216.6 ms  p95 233  -227.5 ms   169 calls  396k tris  gpu -
+lowq              425.0 ms  p95 433  -22.1 ms   169 calls  396k tris  gpu -
+base again        450.0 ms  p95 450  +50.0 ms   169 calls  396k tris  gpu -
+
+A/B at TK COURT (fixed view; ms against base: negative is cheaper; base again at the end +33.4 ms, each view taken against the base drawn straight between the two)
+arrival           450.0 ms  p95 450  worst 450 ms  2 frames over 50 ms in the first 0.9 s
+base              399.9 ms  p95 417  +0.0 ms   164 calls  366k tris  gpu -
+village           458.4 ms  p95 467  +56.4 ms   137 calls  278k tris  gpu -
+villagefx         383.4 ms  p95 400  -20.5 ms   157 calls  359k tris  gpu -
+villagelod        399.9 ms  p95 417  -5.9 ms   161 calls  346k tris  gpu -
+terrain           383.3 ms  p95 383  -24.5 ms   119 calls  266k tris  gpu -
+terraindetail     424.9 ms  p95 433  +15.2 ms   160 calls  360k tris  gpu -
+aniso             350.1 ms  p95 400  -61.7 ms   160 calls  360k tris  gpu -
+villageorder      666.6 ms  p95 667  +252.9 ms   160 calls  360k tris  gpu -
+order             783.3 ms  p95 783  +367.6 ms   160 calls  360k tris  gpu -
+water             375.0 ms  p95 383  -42.6 ms   137 calls  318k tris  gpu -
+props             358.3 ms  p95 383  -61.2 ms   102 calls  227k tris  gpu -
+cover             400.0 ms  p95 417  -21.6 ms   160 calls  360k tris  gpu -
+shadowpass        433.4 ms  p95 517  +9.8 ms   160 calls  360k tris  gpu -
+res85             341.7 ms  p95 367  -83.8 ms   160 calls  360k tris  gpu -
+res72             288.9 ms  p95 333  -138.6 ms   160 calls  360k tris  gpu -
+res60             261.1 ms  p95 300  -168.3 ms   160 calls  360k tris  gpu -
+lowq              408.3 ms  p95 450  -23.1 ms   160 calls  360k tris  gpu -
+base again        433.3 ms  p95 483  +33.4 ms   160 calls  360k tris  gpu -
+PASS  no page errors  {"problems":[]}
+25 passed, 0 failed

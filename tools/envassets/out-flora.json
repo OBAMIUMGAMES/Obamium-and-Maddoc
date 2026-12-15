@@ -1,0 +1,2748 @@
+{
+ "about": "The flora kit (tools/envassets/flora_kit.py): per model its class, height, crown radius, trunk radius (a collider; 0 for plants), foot radius, triangles per level, cards per level, the atlas sprites it uses and its crown colour from above (sRGB). Sizes in metres at scale 1.",
+ "models": {
+  "isle_tree_a": {
+   "class": "tree",
+   "height": 9.92,
+   "below": 0.02,
+   "crownRadius": 4.73,
+   "trunkRadius": 0.41,
+   "footRadius": 0.57,
+   "tris": [
+    2324,
+    879,
+    241,
+    4
+   ],
+   "cards": [
+    403,
+    140,
+    46
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_isle_tree_a_0",
+    "imp_isle_tree_a_1",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s2",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1"
+   ],
+   "crownRGB": [
+    0.253,
+    0.27,
+    0.109
+   ]
+  },
+  "isle_tree_b": {
+   "class": "tree",
+   "height": 8.58,
+   "below": 0.04,
+   "crownRadius": 6.66,
+   "trunkRadius": 0.52,
+   "footRadius": 0.73,
+   "tris": [
+    2569,
+    933,
+    228,
+    4
+   ],
+   "cards": [
+    391,
+    138,
+    41
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_isle_tree_b_0",
+    "imp_isle_tree_b_1",
+    "isle2_s0",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_s3",
+    "isle2_t0",
+    "isle2_t1"
+   ],
+   "crownRGB": [
+    0.245,
+    0.265,
+    0.108
+   ]
+  },
+  "isle_tree_c": {
+   "class": "tree",
+   "height": 8.29,
+   "below": 0.05,
+   "crownRadius": 6.04,
+   "trunkRadius": 1.11,
+   "footRadius": 1.55,
+   "tris": [
+    2328,
+    880,
+    236,
+    4
+   ],
+   "cards": [
+    384,
+    141,
+    43
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_isle_tree_c_0",
+    "imp_isle_tree_c_1",
+    "isle3_s0",
+    "isle3_s1",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1"
+   ],
+   "crownRGB": [
+    0.233,
+    0.241,
+    0.092
+   ]
+  },
+  "quiver_a": {
+   "class": "tree",
+   "height": 6.5,
+   "below": 0.09,
+   "crownRadius": 1.28,
+   "trunkRadius": 0.19,
+   "footRadius": 0.26,
+   "tris": [
+    1116,
+    430,
+    108,
+    4
+   ],
+   "cards": [
+    12,
+    6,
+    6
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_quiver_a_0",
+    "imp_quiver_a_1",
+    "quiver1_side",
+    "quiver1_top"
+   ],
+   "crownRGB": [
+    0.271,
+    0.278,
+    0.166
+   ]
+  },
+  "quiver_b": {
+   "class": "tree",
+   "height": 5.02,
+   "below": 0.15,
+   "crownRadius": 1.97,
+   "trunkRadius": 0.2,
+   "footRadius": 0.28,
+   "tris": [
+    1055,
+    403,
+    252,
+    4
+   ],
+   "cards": [
+    6,
+    3,
+    3
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_quiver_b_0",
+    "imp_quiver_b_1",
+    "quiver2_side",
+    "quiver2_top"
+   ],
+   "crownRGB": [
+    0.226,
+    0.216,
+    0.134
+   ]
+  },
+  "palm_a": {
+   "class": "tree",
+   "height": 12.43,
+   "below": 0.27,
+   "crownRadius": 4.5,
+   "trunkRadius": 0.2,
+   "footRadius": 0.28,
+   "tris": [
+    573,
+    162,
+    52,
+    4
+   ],
+   "cards": [
+    26,
+    9,
+    6
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_palm_a_0",
+    "imp_palm_a_1",
+    "oga_palm02",
+    "oga_palm39"
+   ],
+   "crownRGB": [
+    0.186,
+    0.233,
+    0.063
+   ]
+  },
+  "palm_b": {
+   "class": "tree",
+   "height": 9.72,
+   "below": 0.26,
+   "crownRadius": 3.09,
+   "trunkRadius": 0.16,
+   "footRadius": 0.22,
+   "tris": [
+    573,
+    162,
+    52,
+    4
+   ],
+   "cards": [
+    26,
+    9,
+    6
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_palm_b_0",
+    "imp_palm_b_1",
+    "oga_palm02",
+    "oga_palm39"
+   ],
+   "crownRGB": [
+    0.188,
+    0.236,
+    0.062
+   ]
+  },
+  "fir_a": {
+   "class": "tree",
+   "height": 17.0,
+   "below": 1.53,
+   "crownRadius": 4.2,
+   "trunkRadius": 0.26,
+   "footRadius": 0.36,
+   "tris": [
+    1176,
+    628,
+    130,
+    4
+   ],
+   "cards": [
+    492,
+    278,
+    57
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "conb0_side",
+    "conb0_top",
+    "conb1_side",
+    "conb1_top",
+    "conb2_side",
+    "conb2_top",
+    "imp_fir_a_0",
+    "imp_fir_a_1"
+   ],
+   "crownRGB": [
+    0.178,
+    0.224,
+    0.119
+   ]
+  },
+  "fir_b": {
+   "class": "tree",
+   "height": 12.0,
+   "below": 1.27,
+   "crownRadius": 3.67,
+   "trunkRadius": 0.19,
+   "footRadius": 0.27,
+   "tris": [
+    820,
+    416,
+    98,
+    4
+   ],
+   "cards": [
+    314,
+    172,
+    41
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "conb0_side",
+    "conb0_top",
+    "conb1_side",
+    "conb1_top",
+    "conb2_side",
+    "conb2_top",
+    "imp_fir_b_0",
+    "imp_fir_b_1"
+   ],
+   "crownRGB": [
+    0.181,
+    0.226,
+    0.121
+   ]
+  },
+  "spruce_a": {
+   "class": "tree",
+   "height": 21.0,
+   "below": 2.02,
+   "crownRadius": 4.65,
+   "trunkRadius": 0.31,
+   "footRadius": 0.44,
+   "tris": [
+    1456,
+    796,
+    166,
+    4
+   ],
+   "cards": [
+    632,
+    362,
+    75
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "conb0_snow_side",
+    "conb0_snow_top",
+    "conb1_side",
+    "conb1_snow_side",
+    "conb1_snow_top",
+    "conb2_snow_side",
+    "conb2_snow_top",
+    "imp_spruce_a_0",
+    "imp_spruce_a_1"
+   ],
+   "crownRGB": [
+    0.419,
+    0.441,
+    0.43
+   ]
+  },
+  "spruce_b": {
+   "class": "tree",
+   "height": 15.5,
+   "below": 1.95,
+   "crownRadius": 4.18,
+   "trunkRadius": 0.24,
+   "footRadius": 0.33,
+   "tris": [
+    1148,
+    604,
+    128,
+    4
+   ],
+   "cards": [
+    478,
+    266,
+    56
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "conb0_snow_side",
+    "conb0_snow_top",
+    "conb1_side",
+    "conb1_snow_side",
+    "conb1_snow_top",
+    "conb2_snow_side",
+    "conb2_snow_top",
+    "imp_spruce_b_0",
+    "imp_spruce_b_1"
+   ],
+   "crownRGB": [
+    0.424,
+    0.446,
+    0.435
+   ]
+  },
+  "spruce_c": {
+   "class": "tree",
+   "height": 11.0,
+   "below": 1.3,
+   "crownRadius": 3.31,
+   "trunkRadius": 0.18,
+   "footRadius": 0.25,
+   "tris": [
+    820,
+    416,
+    106,
+    4
+   ],
+   "cards": [
+    314,
+    172,
+    45
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "conb1_side",
+    "conb1_snow_side",
+    "conb1_snow_top",
+    "conb2_snow_side",
+    "conb2_snow_top",
+    "imp_spruce_c_0",
+    "imp_spruce_c_1"
+   ],
+   "crownRGB": [
+    0.441,
+    0.463,
+    0.452
+   ]
+  },
+  "rain_a": {
+   "class": "tree",
+   "height": 25.6,
+   "below": 0.43,
+   "crownRadius": 7.13,
+   "trunkRadius": 0.5,
+   "footRadius": 2.1,
+   "tris": [
+    2520,
+    996,
+    334,
+    4
+   ],
+   "cards": [
+    875,
+    291,
+    91
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "imp_rain_a_0",
+    "imp_rain_a_1",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s2",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle3_s0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.216,
+    0.24,
+    0.079
+   ]
+  },
+  "rain_b": {
+   "class": "tree",
+   "height": 21.55,
+   "below": 0.43,
+   "crownRadius": 5.74,
+   "trunkRadius": 0.41,
+   "footRadius": 1.86,
+   "tris": [
+    2474,
+    934,
+    318,
+    4
+   ],
+   "cards": [
+    906,
+    293,
+    94
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "imp_rain_b_0",
+    "imp_rain_b_1",
+    "isle1_s1",
+    "isle1_t0",
+    "isle2_s0",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_s3",
+    "isle2_t0",
+    "isle2_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.23,
+    0.251,
+    0.088
+   ]
+  },
+  "rain_c": {
+   "class": "tree",
+   "height": 28.58,
+   "below": 0.43,
+   "crownRadius": 7.75,
+   "trunkRadius": 0.6,
+   "footRadius": 2.35,
+   "tris": [
+    2616,
+    1054,
+    352,
+    4
+   ],
+   "cards": [
+    869,
+    287,
+    89
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "imp_rain_c_0",
+    "imp_rain_c_1",
+    "isle1_s0",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s1",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.22,
+    0.243,
+    0.081
+   ]
+  },
+  "giant_a": {
+   "class": "giant",
+   "height": 33.11,
+   "below": 0.58,
+   "crownRadius": 11.17,
+   "trunkRadius": 1.7,
+   "footRadius": 7.37,
+   "tris": [
+    4908,
+    2200,
+    540,
+    6
+   ],
+   "cards": [
+    1728,
+    788,
+    185
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_a_0",
+    "imp_giant_a_1",
+    "imp_giant_a_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.214,
+    0.238,
+    0.082
+   ]
+  },
+  "giant_b": {
+   "class": "giant",
+   "height": 38.75,
+   "below": 0.6,
+   "crownRadius": 12.34,
+   "trunkRadius": 2.1,
+   "footRadius": 7.8,
+   "tris": [
+    6780,
+    2320,
+    580,
+    6
+   ],
+   "cards": [
+    2571,
+    803,
+    194
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_b_0",
+    "imp_giant_b_1",
+    "imp_giant_b_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.226,
+    0.247,
+    0.085
+   ]
+  },
+  "giant_c": {
+   "class": "giant",
+   "height": 43.65,
+   "below": 0.6,
+   "crownRadius": 13.95,
+   "trunkRadius": 2.4,
+   "footRadius": 8.09,
+   "tris": [
+    6968,
+    2400,
+    598,
+    6
+   ],
+   "cards": [
+    2572,
+    798,
+    192
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_c_0",
+    "imp_giant_c_1",
+    "imp_giant_c_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.228,
+    0.249,
+    0.086
+   ]
+  },
+  "giant_d": {
+   "class": "giant",
+   "height": 28.9,
+   "below": 0.62,
+   "crownRadius": 9.88,
+   "trunkRadius": 1.8,
+   "footRadius": 7.48,
+   "tris": [
+    4744,
+    2124,
+    530,
+    6
+   ],
+   "cards": [
+    1739,
+    795,
+    191
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_d_0",
+    "imp_giant_d_1",
+    "imp_giant_d_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.214,
+    0.239,
+    0.082
+   ]
+  },
+  "giant_e": {
+   "class": "giant",
+   "height": 48.25,
+   "below": 0.61,
+   "crownRadius": 15.37,
+   "trunkRadius": 2.6,
+   "footRadius": 8.26,
+   "tris": [
+    6976,
+    2402,
+    610,
+    6
+   ],
+   "cards": [
+    2561,
+    790,
+    195
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_e_0",
+    "imp_giant_e_1",
+    "imp_giant_e_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.225,
+    0.245,
+    0.085
+   ]
+  },
+  "giant_f": {
+   "class": "giant",
+   "height": 37.01,
+   "below": 0.56,
+   "crownRadius": 11.89,
+   "trunkRadius": 1.6,
+   "footRadius": 7.25,
+   "tris": [
+    7008,
+    2434,
+    596,
+    6
+   ],
+   "cards": [
+    2544,
+    797,
+    189
+   ],
+   "budget": [
+    12000,
+    4000,
+    800,
+    6
+   ],
+   "sprites": [
+    "fern_side0",
+    "fern_top",
+    "imp_giant_f_0",
+    "imp_giant_f_1",
+    "imp_giant_f_2",
+    "isle1_s0",
+    "isle1_s1",
+    "isle1_s3",
+    "isle1_t0",
+    "isle1_t1",
+    "isle2_s1",
+    "isle2_s2",
+    "isle2_t0",
+    "isle3_s0",
+    "isle3_s2",
+    "isle3_s3",
+    "isle3_t0",
+    "isle3_t1",
+    "oga_banana31",
+    "oga_cluster13",
+    "oga_cluster21",
+    "oga_cluster33",
+    "oga_cluster44",
+    "oga_cluster48",
+    "oga_leaf23"
+   ],
+   "crownRGB": [
+    0.224,
+    0.243,
+    0.087
+   ]
+  },
+  "log_a": {
+   "class": "log",
+   "height": 0.98,
+   "below": 0.09,
+   "crownRadius": 2.07,
+   "trunkRadius": 0.36,
+   "footRadius": 2.5,
+   "tris": [
+    904,
+    278,
+    76,
+    24
+   ],
+   "cards": [
+    8,
+    3,
+    1
+   ],
+   "budget": [
+    2500,
+    900,
+    250,
+    60
+   ],
+   "sprites": [
+    "moss_patch"
+   ],
+   "crownRGB": [
+    0.145,
+    0.151,
+    0.05
+   ]
+  },
+  "log_b": {
+   "class": "log",
+   "height": 1.26,
+   "below": 0.12,
+   "crownRadius": 2.51,
+   "trunkRadius": 0.48,
+   "footRadius": 3.3,
+   "tris": [
+    904,
+    278,
+    76,
+    24
+   ],
+   "cards": [
+    8,
+    3,
+    1
+   ],
+   "budget": [
+    2500,
+    900,
+    250,
+    60
+   ],
+   "sprites": [
+    "moss_patch"
+   ],
+   "crownRGB": [
+    0.145,
+    0.151,
+    0.05
+   ]
+  },
+  "shrub_a": {
+   "class": "bush",
+   "height": 1.34,
+   "below": 0.22,
+   "crownRadius": 0.84,
+   "trunkRadius": 0.0,
+   "footRadius": 0.42,
+   "tris": [
+    140,
+    60,
+    20,
+    4
+   ],
+   "cards": [
+    70,
+    30,
+    10
+   ],
+   "budget": [
+    500,
+    200,
+    50,
+    6
+   ],
+   "sprites": [
+    "imp_shrub_a_0",
+    "imp_shrub_a_1",
+    "shrub1_side0",
+    "shrub1_side1",
+    "shrub1_top"
+   ],
+   "crownRGB": [
+    0.373,
+    0.423,
+    0.217
+   ]
+  },
+  "shrub_b": {
+   "class": "bush",
+   "height": 1.71,
+   "below": 0.35,
+   "crownRadius": 1.14,
+   "trunkRadius": 0.0,
+   "footRadius": 0.57,
+   "tris": [
+    140,
+    60,
+    20,
+    4
+   ],
+   "cards": [
+    70,
+    30,
+    10
+   ],
+   "budget": [
+    500,
+    200,
+    50,
+    6
+   ],
+   "sprites": [
+    "imp_shrub_b_0",
+    "imp_shrub_b_1",
+    "shrub2_side0",
+    "shrub2_top",
+    "shrub2b_side0"
+   ],
+   "crownRGB": [
+    0.327,
+    0.31,
+    0.218
+   ]
+  },
+  "shrub_c": {
+   "class": "bush",
+   "height": 1.12,
+   "below": 0.23,
+   "crownRadius": 0.73,
+   "trunkRadius": 0.0,
+   "footRadius": 0.36,
+   "tris": [
+    140,
+    60,
+    20,
+    4
+   ],
+   "cards": [
+    70,
+    30,
+    10
+   ],
+   "budget": [
+    500,
+    200,
+    50,
+    6
+   ],
+   "sprites": [
+    "imp_shrub_c_0",
+    "imp_shrub_c_1",
+    "shrub4_side0",
+    "shrub4_side1",
+    "shrub4_top"
+   ],
+   "crownRGB": [
+    0.374,
+    0.372,
+    0.252
+   ]
+  },
+  "fern_a": {
+   "class": "fern",
+   "height": 0.76,
+   "below": -0.01,
+   "crownRadius": 0.83,
+   "trunkRadius": 0.0,
+   "footRadius": 0.42,
+   "tris": [
+    160,
+    46,
+    6,
+    0
+   ],
+   "cards": [
+    20,
+    13,
+    3
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "fern_leaf0",
+    "fern_leaf1",
+    "fern_side0",
+    "fern_top"
+   ],
+   "crownRGB": [
+    0.218,
+    0.275,
+    0.098
+   ]
+  },
+  "fern_b": {
+   "class": "fern",
+   "height": 0.75,
+   "below": -0.05,
+   "crownRadius": 0.73,
+   "trunkRadius": 0.0,
+   "footRadius": 0.36,
+   "tris": [
+    104,
+    28,
+    8,
+    0
+   ],
+   "cards": [
+    13,
+    7,
+    4
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "oga_fern04",
+    "oga_fern34"
+   ],
+   "crownRGB": [
+    0.231,
+    0.275,
+    0.151
+   ]
+  },
+  "broadleaf_a": {
+   "class": "plant",
+   "height": 1.08,
+   "below": 0.49,
+   "crownRadius": 0.97,
+   "trunkRadius": 0.0,
+   "footRadius": 0.48,
+   "tris": [
+    40,
+    22,
+    6,
+    0
+   ],
+   "cards": [
+    20,
+    11,
+    3
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "calathea_leaf0",
+    "calathea_side0",
+    "calathea_top"
+   ],
+   "crownRGB": [
+    0.188,
+    0.218,
+    0.12
+   ]
+  },
+  "grass_a": {
+   "class": "grass",
+   "height": 0.79,
+   "below": 0.03,
+   "crownRadius": 0.58,
+   "trunkRadius": 0.0,
+   "footRadius": 0.29,
+   "tris": [
+    24,
+    6,
+    4,
+    0
+   ],
+   "cards": [
+    6,
+    3,
+    2
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "oga_grass51"
+   ],
+   "crownRGB": [
+    0.515,
+    0.679,
+    0.218
+   ]
+  },
+  "grass_b": {
+   "class": "grass",
+   "height": 0.59,
+   "below": 0.03,
+   "crownRadius": 0.35,
+   "trunkRadius": 0.0,
+   "footRadius": 0.17,
+   "tris": [
+    24,
+    6,
+    4,
+    0
+   ],
+   "cards": [
+    6,
+    3,
+    2
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "oga_grass29"
+   ],
+   "crownRGB": [
+    0.405,
+    0.561,
+    0.144
+   ]
+  },
+  "grass_c": {
+   "class": "grass",
+   "height": 0.92,
+   "below": 0.03,
+   "crownRadius": 0.35,
+   "trunkRadius": 0.0,
+   "footRadius": 0.17,
+   "tris": [
+    24,
+    6,
+    4,
+    0
+   ],
+   "cards": [
+    6,
+    3,
+    2
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "oga_grass36",
+    "oga_grass37"
+   ],
+   "crownRGB": [
+    0.328,
+    0.262,
+    0.188
+   ]
+  },
+  "moss_a": {
+   "class": "plant",
+   "height": 0.12,
+   "below": 0.01,
+   "crownRadius": 1.0,
+   "trunkRadius": 0.0,
+   "footRadius": 0.5,
+   "tris": [
+    56,
+    6,
+    2,
+    0
+   ],
+   "cards": [
+    7,
+    3,
+    1
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "moss_patch"
+   ],
+   "crownRGB": [
+    0.154,
+    0.16,
+    0.053
+   ]
+  },
+  "vines_a": {
+   "class": "vine",
+   "height": 0.12,
+   "below": 5.52,
+   "crownRadius": 2.32,
+   "trunkRadius": 0.0,
+   "footRadius": 1.16,
+   "tris": [
+    240,
+    60,
+    12,
+    0
+   ],
+   "cards": [
+    12,
+    6,
+    3
+   ],
+   "budget": [
+    300,
+    100,
+    30,
+    0
+   ],
+   "sprites": [
+    "oga_cluster13",
+    "oga_cluster33"
+   ],
+   "crownRGB": [
+    0.207,
+    0.248,
+    0.051
+   ]
+  }
+ },
+ "files": {
+  "assets/world/kits/flora.glb": 6368144,
+  "assets/world/kits/foliage.webp": 1372472,
+  "assets/world/kits/foliage.json": 21933,
+  "assets/world/kits/barkdetail-n.jpg": 436600,
+  "assets/world/kits/barkdetail-c.jpg": 283243,
+  "assets/world/kits/barkdetail.json": 1850
+ },
+ "sprites": {
+  "calathea_leaf0": {
+   "kind": "leaf",
+   "source": "polyhaven:calathea_orbifolia_01",
+   "px": [
+    1225,
+    1620,
+    95,
+    104
+   ]
+  },
+  "calathea_side0": {
+   "kind": "leaf",
+   "source": "polyhaven:calathea_orbifolia_01",
+   "px": [
+    8,
+    1620,
+    172,
+    126
+   ]
+  },
+  "calathea_top": {
+   "kind": "leaf",
+   "source": "polyhaven:calathea_orbifolia_01",
+   "px": [
+    258,
+    765,
+    246,
+    211
+   ]
+  },
+  "con_tip": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    876,
+    765,
+    96,
+    210
+   ]
+  },
+  "con_tip_snow": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    980,
+    765,
+    96,
+    210
+   ]
+  },
+  "conb0_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    734,
+    1754,
+    200,
+    90
+   ]
+  },
+  "conb0_snow_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    942,
+    1754,
+    200,
+    90
+   ]
+  },
+  "conb0_snow_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    882,
+    986,
+    173,
+    164
+   ]
+  },
+  "conb0_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    1063,
+    986,
+    173,
+    164
+   ]
+  },
+  "conb1_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    1670,
+    1620,
+    214,
+    93
+   ]
+  },
+  "conb1_snow_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    8,
+    1754,
+    214,
+    93
+   ]
+  },
+  "conb1_snow_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    512,
+    765,
+    174,
+    210
+   ]
+  },
+  "conb1_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    694,
+    765,
+    174,
+    210
+   ]
+  },
+  "conb2_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    230,
+    1754,
+    244,
+    91
+   ]
+  },
+  "conb2_snow_side": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    482,
+    1754,
+    244,
+    91
+   ]
+  },
+  "conb2_snow_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    1443,
+    524,
+    173,
+    220
+   ]
+  },
+  "conb2_top": {
+   "kind": "cluster",
+   "source": "polyhaven:fir_sapling_medium",
+   "px": [
+    1624,
+    524,
+    173,
+    220
+   ]
+  },
+  "fern_leaf0": {
+   "kind": "leaf",
+   "source": "polyhaven:fern_02",
+   "px": [
+    494,
+    272,
+    62,
+    243
+   ]
+  },
+  "fern_leaf1": {
+   "kind": "leaf",
+   "source": "polyhaven:fern_02",
+   "px": [
+    1906,
+    1484,
+    85,
+    127
+   ]
+  },
+  "fern_side0": {
+   "kind": "leaf",
+   "source": "polyhaven:fern_02",
+   "px": [
+    708,
+    1620,
+    241,
+    113
+   ]
+  },
+  "fern_top": {
+   "kind": "leaf",
+   "source": "polyhaven:fern_02",
+   "px": [
+    8,
+    765,
+    242,
+    213
+   ]
+  },
+  "imp_fir_a_0": {
+   "kind": "impostor",
+   "source": "rendered:fir_a__lod0",
+   "px": [
+    1436,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_fir_a_1": {
+   "kind": "impostor",
+   "source": "rendered:fir_a__lod0",
+   "px": [
+    1508,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_fir_b_0": {
+   "kind": "impostor",
+   "source": "rendered:fir_b__lod0",
+   "px": [
+    1580,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_fir_b_1": {
+   "kind": "impostor",
+   "source": "rendered:fir_b__lod0",
+   "px": [
+    1652,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_giant_a_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_a__lod0",
+   "px": [
+    152,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_a_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_a__lod0",
+   "px": [
+    288,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_a_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_a__lod0",
+   "px": [
+    424,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_b_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_b__lod0",
+   "px": [
+    560,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_b_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_b__lod0",
+   "px": [
+    696,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_b_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_b__lod0",
+   "px": [
+    832,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_c_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_c__lod0",
+   "px": [
+    968,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_c_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_c__lod0",
+   "px": [
+    1104,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_c_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_c__lod0",
+   "px": [
+    1240,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_d_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_d__lod0",
+   "px": [
+    1376,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_d_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_d__lod0",
+   "px": [
+    1512,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_d_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_d__lod0",
+   "px": [
+    1648,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_e_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_e__lod0",
+   "px": [
+    1784,
+    1180,
+    128,
+    128
+   ]
+  },
+  "imp_giant_e_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_e__lod0",
+   "px": [
+    8,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_giant_e_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_e__lod0",
+   "px": [
+    144,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_giant_f_0": {
+   "kind": "impostor",
+   "source": "rendered:giant_f__lod0",
+   "px": [
+    280,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_giant_f_1": {
+   "kind": "impostor",
+   "source": "rendered:giant_f__lod0",
+   "px": [
+    416,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_giant_f_2": {
+   "kind": "impostor",
+   "source": "rendered:giant_f__lod0",
+   "px": [
+    552,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_a_0": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_a__lod0",
+   "px": [
+    688,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_a_1": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_a__lod0",
+   "px": [
+    824,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_b_0": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_b__lod0",
+   "px": [
+    960,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_b_1": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_b__lod0",
+   "px": [
+    1096,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_c_0": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_c__lod0",
+   "px": [
+    1232,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_isle_tree_c_1": {
+   "kind": "impostor",
+   "source": "rendered:isle_tree_c__lod0",
+   "px": [
+    1368,
+    1348,
+    128,
+    128
+   ]
+  },
+  "imp_palm_a_0": {
+   "kind": "impostor",
+   "source": "rendered:palm_a__lod0",
+   "px": [
+    1753,
+    1348,
+    96,
+    128
+   ]
+  },
+  "imp_palm_a_1": {
+   "kind": "impostor",
+   "source": "rendered:palm_a__lod0",
+   "px": [
+    1857,
+    1348,
+    96,
+    128
+   ]
+  },
+  "imp_palm_b_0": {
+   "kind": "impostor",
+   "source": "rendered:palm_b__lod0",
+   "px": [
+    8,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_palm_b_1": {
+   "kind": "impostor",
+   "source": "rendered:palm_b__lod0",
+   "px": [
+    112,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_quiver_a_0": {
+   "kind": "impostor",
+   "source": "rendered:quiver_a__lod0",
+   "px": [
+    216,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_quiver_a_1": {
+   "kind": "impostor",
+   "source": "rendered:quiver_a__lod0",
+   "px": [
+    320,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_quiver_b_0": {
+   "kind": "impostor",
+   "source": "rendered:quiver_b__lod0",
+   "px": [
+    424,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_quiver_b_1": {
+   "kind": "impostor",
+   "source": "rendered:quiver_b__lod0",
+   "px": [
+    528,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_a_0": {
+   "kind": "impostor",
+   "source": "rendered:rain_a__lod0",
+   "px": [
+    632,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_a_1": {
+   "kind": "impostor",
+   "source": "rendered:rain_a__lod0",
+   "px": [
+    736,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_b_0": {
+   "kind": "impostor",
+   "source": "rendered:rain_b__lod0",
+   "px": [
+    840,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_b_1": {
+   "kind": "impostor",
+   "source": "rendered:rain_b__lod0",
+   "px": [
+    944,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_c_0": {
+   "kind": "impostor",
+   "source": "rendered:rain_c__lod0",
+   "px": [
+    1048,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_rain_c_1": {
+   "kind": "impostor",
+   "source": "rendered:rain_c__lod0",
+   "px": [
+    1152,
+    1484,
+    96,
+    128
+   ]
+  },
+  "imp_shrub_a_0": {
+   "kind": "impostor",
+   "source": "rendered:shrub_a__lod0",
+   "px": [
+    1150,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_shrub_a_1": {
+   "kind": "impostor",
+   "source": "rendered:shrub_a__lod0",
+   "px": [
+    1254,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_shrub_b_0": {
+   "kind": "impostor",
+   "source": "rendered:shrub_b__lod0",
+   "px": [
+    1358,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_shrub_b_1": {
+   "kind": "impostor",
+   "source": "rendered:shrub_b__lod0",
+   "px": [
+    1462,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_shrub_c_0": {
+   "kind": "impostor",
+   "source": "rendered:shrub_c__lod0",
+   "px": [
+    1566,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_shrub_c_1": {
+   "kind": "impostor",
+   "source": "rendered:shrub_c__lod0",
+   "px": [
+    1670,
+    1754,
+    96,
+    64
+   ]
+  },
+  "imp_spruce_a_0": {
+   "kind": "impostor",
+   "source": "rendered:spruce_a__lod0",
+   "px": [
+    1724,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_spruce_a_1": {
+   "kind": "impostor",
+   "source": "rendered:spruce_a__lod0",
+   "px": [
+    1796,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_spruce_b_0": {
+   "kind": "impostor",
+   "source": "rendered:spruce_b__lod0",
+   "px": [
+    1868,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_spruce_b_1": {
+   "kind": "impostor",
+   "source": "rendered:spruce_b__lod0",
+   "px": [
+    1940,
+    986,
+    64,
+    160
+   ]
+  },
+  "imp_spruce_c_0": {
+   "kind": "impostor",
+   "source": "rendered:spruce_c__lod0",
+   "px": [
+    8,
+    1180,
+    64,
+    160
+   ]
+  },
+  "imp_spruce_c_1": {
+   "kind": "impostor",
+   "source": "rendered:spruce_c__lod0",
+   "px": [
+    80,
+    1180,
+    64,
+    160
+   ]
+  },
+  "isle1_s0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    1507,
+    272,
+    252,
+    237
+   ]
+  },
+  "isle1_s1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    246,
+    524,
+    238,
+    231
+   ]
+  },
+  "isle1_s2": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    810,
+    272,
+    220,
+    240
+   ]
+  },
+  "isle1_s3": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    564,
+    272,
+    238,
+    240
+   ]
+  },
+  "isle1_t0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    1353,
+    8,
+    245,
+    247
+   ]
+  },
+  "isle1_t1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_01",
+   "px": [
+    492,
+    524,
+    230,
+    225
+   ]
+  },
+  "isle2_s0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    730,
+    524,
+    197,
+    225
+   ]
+  },
+  "isle2_s1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    1038,
+    272,
+    222,
+    239
+   ]
+  },
+  "isle2_s2": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    1767,
+    272,
+    247,
+    237
+   ]
+  },
+  "isle2_s3": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    1268,
+    272,
+    231,
+    238
+   ]
+  },
+  "isle2_t0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    1805,
+    524,
+    227,
+    215
+   ]
+  },
+  "isle2_t1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_02",
+   "px": [
+    8,
+    524,
+    230,
+    233
+   ]
+  },
+  "isle3_s0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    935,
+    524,
+    249,
+    224
+   ]
+  },
+  "isle3_s1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    1606,
+    8,
+    243,
+    244
+   ]
+  },
+  "isle3_s2": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    921,
+    8,
+    224,
+    248
+   ]
+  },
+  "isle3_s3": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    1192,
+    524,
+    243,
+    220
+   ]
+  },
+  "isle3_t0": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    8,
+    272,
+    243,
+    244
+   ]
+  },
+  "isle3_t1": {
+   "kind": "cluster",
+   "source": "polyhaven:island_tree_03",
+   "px": [
+    259,
+    272,
+    227,
+    243
+   ]
+  },
+  "moss_patch": {
+   "kind": "cluster",
+   "source": "polyhaven:moss_01",
+   "px": [
+    675,
+    8,
+    238,
+    248
+   ]
+  },
+  "oga_banana31": {
+   "kind": "leaf",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_31.png",
+   "px": [
+    1244,
+    986,
+    88,
+    160
+   ]
+  },
+  "oga_cluster13": {
+   "kind": "vine",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_13.png",
+   "px": [
+    674,
+    986,
+    64,
+    185
+   ]
+  },
+  "oga_cluster20": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_20.png",
+   "px": [
+    1449,
+    1484,
+    86,
+    128
+   ]
+  },
+  "oga_cluster21": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_21.png",
+   "px": [
+    428,
+    1620,
+    128,
+    123
+   ]
+  },
+  "oga_cluster33": {
+   "kind": "vine",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_33.png",
+   "px": [
+    1677,
+    765,
+    43,
+    192
+   ]
+  },
+  "oga_cluster44": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_44.png",
+   "px": [
+    1818,
+    1484,
+    80,
+    128
+   ]
+  },
+  "oga_cluster46": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_46.png",
+   "px": [
+    564,
+    1620,
+    64,
+    116
+   ]
+  },
+  "oga_cluster47": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_47.png",
+   "px": [
+    636,
+    1620,
+    64,
+    115
+   ]
+  },
+  "oga_cluster48": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_48.png",
+   "px": [
+    1629,
+    1348,
+    116,
+    128
+   ]
+  },
+  "oga_conifer30": {
+   "kind": "cluster",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_30.png",
+   "px": [
+    1462,
+    1620,
+    107,
+    96
+   ]
+  },
+  "oga_fanpalm05": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_05.png",
+   "px": [
+    1504,
+    1348,
+    117,
+    128
+   ]
+  },
+  "oga_fern04": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_04.png",
+   "px": [
+    1588,
+    765,
+    81,
+    192
+   ]
+  },
+  "oga_fern25": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_25.png",
+   "px": [
+    1729,
+    1484,
+    81,
+    128
+   ]
+  },
+  "oga_fern34": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_34.png",
+   "px": [
+    746,
+    986,
+    128,
+    176
+   ]
+  },
+  "oga_grass29": {
+   "kind": "grass",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_29.png",
+   "px": [
+    188,
+    1620,
+    128,
+    126
+   ]
+  },
+  "oga_grass36": {
+   "kind": "grass",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_36.png",
+   "px": [
+    1256,
+    1484,
+    89,
+    128
+   ]
+  },
+  "oga_grass37": {
+   "kind": "grass",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_37.png",
+   "px": [
+    1340,
+    986,
+    88,
+    160
+   ]
+  },
+  "oga_grass51": {
+   "kind": "grass",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_51.png",
+   "px": [
+    1328,
+    1620,
+    126,
+    96
+   ]
+  },
+  "oga_leaf22": {
+   "kind": "leaf",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_22.png",
+   "px": [
+    1637,
+    1484,
+    84,
+    128
+   ]
+  },
+  "oga_leaf23": {
+   "kind": "leaf",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_23.png",
+   "px": [
+    1577,
+    1620,
+    85,
+    96
+   ]
+  },
+  "oga_leaf42": {
+   "kind": "leaf",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_42.png",
+   "px": [
+    1861,
+    1754,
+    64,
+    62
+   ]
+  },
+  "oga_leaf56": {
+   "kind": "leaf",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_56.png",
+   "px": [
+    1774,
+    1754,
+    79,
+    64
+   ]
+  },
+  "oga_palm02": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_02.png",
+   "px": [
+    1153,
+    8,
+    192,
+    248
+   ]
+  },
+  "oga_palm39": {
+   "kind": "frond",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_39.png",
+   "px": [
+    512,
+    8,
+    155,
+    256
+   ]
+  },
+  "oga_twig06": {
+   "kind": "twig",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_06.png",
+   "px": [
+    1353,
+    1484,
+    88,
+    128
+   ]
+  },
+  "oga_twig38": {
+   "kind": "twig",
+   "source": "opengameart:60-cc0-vegetation-textures/plant_38.png",
+   "px": [
+    1543,
+    1484,
+    86,
+    128
+   ]
+  },
+  "quiver1_side": {
+   "kind": "cluster",
+   "source": "polyhaven:quiver_tree_01",
+   "px": [
+    1084,
+    765,
+    236,
+    203
+   ]
+  },
+  "quiver1_top": {
+   "kind": "cluster",
+   "source": "polyhaven:quiver_tree_01",
+   "px": [
+    268,
+    8,
+    236,
+    256
+   ]
+  },
+  "quiver2_side": {
+   "kind": "cluster",
+   "source": "polyhaven:quiver_tree_02",
+   "px": [
+    1328,
+    765,
+    252,
+    197
+   ]
+  },
+  "quiver2_top": {
+   "kind": "cluster",
+   "source": "polyhaven:quiver_tree_02",
+   "px": [
+    8,
+    8,
+    252,
+    256
+   ]
+  },
+  "shrub1_side0": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_01",
+   "px": [
+    452,
+    986,
+    110,
+    186
+   ]
+  },
+  "shrub1_side1": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_01",
+   "px": [
+    570,
+    986,
+    96,
+    186
+   ]
+  },
+  "shrub1_top": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_01",
+   "px": [
+    957,
+    1620,
+    126,
+    112
+   ]
+  },
+  "shrub2_side0": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_02",
+   "px": [
+    164,
+    986,
+    144,
+    186
+   ]
+  },
+  "shrub2_top": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_02",
+   "px": [
+    324,
+    1620,
+    96,
+    126
+   ]
+  },
+  "shrub2b_side0": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_02",
+   "px": [
+    1728,
+    765,
+    167,
+    186
+   ]
+  },
+  "shrub4_side0": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_04",
+   "px": [
+    8,
+    986,
+    148,
+    186
+   ]
+  },
+  "shrub4_side1": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_04",
+   "px": [
+    316,
+    986,
+    128,
+    186
+   ]
+  },
+  "shrub4_top": {
+   "kind": "cluster",
+   "source": "polyhaven:shrub_04",
+   "px": [
+    1091,
+    1620,
+    126,
+    108
+   ]
+  }
+ }
+}

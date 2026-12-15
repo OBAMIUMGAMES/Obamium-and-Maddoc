@@ -1,0 +1,13 @@
+{"island":"/home/user/Obamium-and-Maddoc/assets/world/matanui"}
+PASS  crossing the bridge into Ta-Koro nothing undrawn stops a body  {"places":0,"worst":[]}
+PASS  on Ga-Koro's lily pads and walkways no body is held more than 0.5 m short of what is drawn  {"places":1,"worst":["ga_koro held by solid #2 (467.1, -550.5) feet 2.5: 0.42 m"]}
+PASS  on Le-Koro's platforms, bridges and the upper ramp no body is held more than 0.5 m short of what is drawn  {"places":1,"worst":["le_koro held by solid #321 (-258.5, 1037.7) feet 24.9: 0.41 m"]}
+PASS  round every village and landmark no body is held more than 0.75 m short of what is drawn  {"places":9,"worst":["le_koro held by solid #375 (-201.7, 1053.3) feet 2.5: 0.74 m","le_koro held by solid #439 (-167.4, 1042.9) feet 2.5: 0.69 m","le_koro held by solid #375 (-201.6, 1051.4) feet 2.5: 0.68 m"]}
+PASS  the whole island has at most 12 places where a body is stopped by nothing drawn  {"places":9,"accepted":1}
+PASS  every body still walks into every village by its ways, climbs every stair and ramp, and leaves only by its ways out  {"lines":[]}
+6 passed, 0 failed
+
+real	1m4.921s
+user	1m5.320s
+sys	0m0.562s
+exit 0

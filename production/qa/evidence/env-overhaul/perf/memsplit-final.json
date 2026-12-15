@@ -1,0 +1,177 @@
+{
+ "build": "/home/user/Obamium-and-Maddoc/dist-264",
+ "entered": true,
+ "heap": {
+  "heapMB": 89.9,
+  "buffersMB": 228.3
+ },
+ "buffers": {
+  "islandMB": 109.6,
+  "restOfGameMB": 1.49,
+  "fields": [
+   {
+    "field": "group",
+    "MB": 87.78
+   },
+   {
+    "field": "world.field",
+    "MB": 6.13
+   },
+   {
+    "field": "world.fluidLevel",
+    "MB": 6.13
+   },
+   {
+    "field": "world.sky",
+    "MB": 3.07
+   },
+   {
+    "field": "world.mat",
+    "MB": 1.53
+   },
+   {
+    "field": "world.fluid",
+    "MB": 1.53
+   },
+   {
+    "field": "traversal",
+    "MB": 1.22
+   },
+   {
+    "field": "props.store",
+    "MB": 1.06
+   },
+   {
+    "field": "ground.obstacles",
+    "MB": 0.73
+   },
+   {
+    "field": "world.regions",
+    "MB": 0.27
+   },
+   {
+    "field": "tiles.pool",
+    "MB": 0.12
+   }
+  ]
+ },
+ "textures": {
+  "ownMB": 163.3,
+  "compiledOnlyMB": 50.7,
+  "allMB": 213.9,
+  "count": 39,
+  "compiledOnly": [
+   {
+    "MB": 32,
+    "dims": "4096x1536",
+    "how": "compiled",
+    "where": "cliff_namaqua_a:0:scan:MeshLambertMaterial (compiled).tRockN | spire_a:0:stone:MeshLambertMaterial (compiled).tRockN | charred_a:0:bark:MeshLambertMaterial (com"
+   },
+   {
+    "MB": 8,
+    "dims": "2048x768",
+    "how": "compiled",
+    "where": "cliff_namaqua_a:0:scan:MeshLambertMaterial (compiled).tRockC | spire_a:0:stone:MeshLambertMaterial (compiled).tRockC | charred_a:0:bark:MeshLambertMaterial (com"
+   },
+   {
+    "MB": 5.33,
+    "dims": "2048x512",
+    "how": "compiled",
+    "where": "cliff_namaqua_a:0:scan:MeshLambertMaterial (compiled).tBarkC | spire_a:0:stone:MeshLambertMaterial (compiled).tBarkC | charred_a:0:bark:MeshLambertMaterial (com"
+   },
+   {
+    "MB": 5.33,
+    "dims": "2048x512",
+    "how": "compiled",
+    "where": "cliff_namaqua_a:0:scan:MeshLambertMaterial (compiled).tBarkN | spire_a:0:stone:MeshLambertMaterial (compiled).tBarkN | charred_a:0:bark:MeshLambertMaterial (com"
+   }
+  ],
+  "own": [
+   {
+    "MB": 42.67,
+    "dims": "512x512x32",
+    "how": "own",
+    "where": "Mesh:MeshLambertMaterial.tLayers | Mesh:MeshLambertMaterial (compiled).tLayers | ta_koro:koro_ta:stone:0:MeshLambertMaterial (compiled).tLayers"
+   },
+   {
+    "MB": 21.33,
+    "dims": "2048x2048",
+    "how": "own",
+    "where": "geometry_0_1:MeshStandardMaterial.map | geometry_0_2:MeshStandardMaterial.map"
+   },
+   {
+    "MB": 21.33,
+    "dims": "2048x2048",
+    "how": "own",
+    "where": "giant_a:0:card:MeshDepthMaterial.map | giant_a:1:card:MeshDepthMaterial.map | giant_b:0:card:MeshDepthMaterial.map"
+   },
+   {
+    "MB": 8.18,
+    "dims": "1025x1569",
+    "how": "own",
+    "where": "Mesh:MeshLambertMaterial.tSurface | Mesh:ShaderMaterial.tSurface | Mesh:MeshLambertMaterial (compiled).tSurface"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "output_unwrapped:BakedMaterial.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.normalMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.roughnessMap | Mesh_0:Material_0.metalnessMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.map"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.normalMap"
+   },
+   {
+    "MB": 5.33,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "Mesh_0:Material_0.roughnessMap | Mesh_0:Material_0.metalnessMap"
+   },
+   {
+    "MB": 4.1,
+    "dims": "513x785x2",
+    "how": "own",
+    "where": "Mesh:ShaderMaterial.tSky | Mesh:MeshLambertMaterial (compiled).tSky | ta_koro:koro_ta:stone:0:MeshLambertMaterial (compiled).tSky"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   },
+   {
+    "MB": 4,
+    "dims": "1024x1024",
+    "how": "own",
+    "where": "shadow:DirectionalLight"
+   }
+  ]
+ },
+ "problems": []
+}

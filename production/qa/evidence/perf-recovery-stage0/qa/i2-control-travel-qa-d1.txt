@@ -1,0 +1,21 @@
+  (console.warning: [.WebGL-0x1e44001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1e44001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1e44001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x1e44001bd400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/qa-d1); buffer 1027x642; antialias true; __diag true; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (13 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (14 s)
+I-2 run: switches [none], moves [travel]; TK COURT start aad28cd0c345 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}
+== segment travel: 91 programs at its start
+  switches on: {"shadows":"on","village":"off","probe":null}
+  5 steps: {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}
+  fastTravel(ga_koro) true; 240 ticks: {"calls":200,"triangles":379975,"shadowCalls":5,"shadowTriangles":26387,"programs":91,"geometries":925,"textures":61}
+  fastTravel(ta_koro) true; 240 ticks: {"calls":169,"triangles":397968,"shadowCalls":19,"shadowTriangles":56045,"programs":91,"geometries":1105,"textures":61}
+  RESULT travel: programs 91 at the start -> 91 after RESET ALL and TK COURT (net +0); 0 made in the segment and alive, 0 of the start's gone; frame 2882d3a464d5 {"calls":160,"triangles":360112,"shadowCalls":23,"shadowTriangles":92441,"programs":91,"geometries":1116,"textures":61}; all off true
+    made by: {}
+    program types: {}; USE_SHADOWMAP in the fragment shader: {"with":0,"without":0,"unknown":0} (the start's programs: 79 with, 12 without)
+    holders: 0 held by a material in the scene (0 the material's current program), 0 by none found in the scene
+    renderer.compile calls so far: [{"ctx":"travel ga_koro","castingLights":4,"programsBefore":91,"programsAfter":91},{"ctx":"travel ta_koro","castingLights":4,"programsBefore":91,"programsAfter":91}]
+    holding materials (0): 
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (205 s)

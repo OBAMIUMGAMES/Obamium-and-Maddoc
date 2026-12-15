@@ -1,0 +1,3 @@
+{"build":"scratch/hist/distA","size":"585x270","entered":true}
+FAIL  running through Le-Wahi's forest at 7 m/s nothing pops  {"frames":643,"framesChanged":109,"changedPx":2761,"worst":{"px":174,"appeared":7,"vanished":167,"frame":33,"at":[603,767]},"framesOverLimit":71}
+0 passed, 1 failed

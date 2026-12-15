@@ -1,0 +1,29 @@
+Climbs started beside their surveyed spots: the pull-up fix (0.27.0, climbing.js topOk) against the code before it (53ca8ee)
+
+node tools/matanui/climbstarts.mjs --out=climbstarts-after.jsonl          (this commit's code)
+the same in a copy of the tree with 53ca8ee's src/js/traversal/climbing.js -> climbstarts-before.jsonl
+Both on this commit's survey (assets/world/matanui/traverse.json); offsets along the face, to his right +, in metres.
+
+before:
+1155 tries (55 climbs x 3 fighters x 7 starts): { top: 1072, held: 51, unlit: 29, other: 3 }
+held partway up, by climb: kini_c03 14, ta_c07 8, ko_c09 8, ta_c02 5, ko_c10 4, po_c02 2, ko_c03 2, ko_c07 2, onu_c03 2, ta_c05 1, ta_c08 1, po_c08 1, le_c01 1
+
+after:
+1155 tries (55 climbs x 3 fighters x 7 starts): { top: 1078, held: 48, unlit: 29 }
+held partway up, by climb: kini_c03 14, ta_c07 8, ko_c09 8, ta_c02 4, ko_c10 4, po_c02 2, ko_c07 2, onu_c03 2, ta_c05 1, ta_c08 1, po_c08 1, le_c01 1
+
+compared start by start (top = pulled up and standing on the top; held = held partway up; unlit = CLIMB not lit walking
+at it; low-top = pulled up, but standing in the end less than min(3 m, 0.6 of the climb's height) over his start):
+old {'top': 1072, 'held': 51, 'unlit': 29, 'low-top': 3} | at the surveyed spot: {'top': 164, 'held': 1}
+new {'top': 1078, 'held': 48, 'unlit': 29} | at the surveyed spot: {'top': 165}
+old -> new: {'held->top': 3, 'low-top->top': 3}
+by fighter, top old/new: {'toaku': (361, 365), 'tahu': (363, 365), 'dreadnought': (348, 348)}
+0 worse; 6 better
+
+tops higher after the fix (before it, pushed back over the lip and down the slab under it):
+  kini_c02 tahu start +0.25 m: 7.03 m up -> 11.27 m up
+  kini_c02 tahu start +1 m: 7.84 m up -> 11.24 m up
+  kini_c02 tahu start +0 m: 8.52 m up -> 11.28 m up
+  kini_c02 toaku start +0 m: 10.17 m up -> 11.31 m up
+  kini_c02 tahu start -0.5 m: 10.76 m up -> 11.36 m up
+  tops lower after the fix by more than 0.5 m: 0

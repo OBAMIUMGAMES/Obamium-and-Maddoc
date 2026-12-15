@@ -1,0 +1,8 @@
+# npm test (node --test tests/unit/**/*.test.mjs) at HEAD c8806c9, exit 0, 2026-12-15T01:04Z
+# tests 1260
+# pass 1260
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14125.954331

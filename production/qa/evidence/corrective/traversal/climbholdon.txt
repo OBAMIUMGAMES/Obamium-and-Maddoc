@@ -1,0 +1,18 @@
+1155 tries (55 climbs x 3 fighters x 7 starts), the stick held on 3 s past the pull-up: { top: 791, nopull: 72, far: 276, back: 16 }
+back over the brink, by climb: le_c08 1, ko_c03 4, ko_c10 2, onu_c04 1, kini_c02 5, kini_c03 3
+  le_c08 toaku +0 m: ended at y 156.73 (the top 171.88), 4.2 m back; ease>climb>mantle>ground>slide>ground
+  ko_c03 toaku -0.5 m: ended at y 214.63 (the top 228.41), 11.95 m back; ease>climb>mantle>ground>slide>ground
+  ko_c03 tahu -0.5 m: ended at y 213.93 (the top 228.41), 12.65 m back; ease>climb>mantle>ground>slide>ground
+  ko_c03 dreadnought -0.5 m: ended at y 211.28 (the top 228.41), 17.39 m back; ease>climb>mantle>ground>slide>ground
+  ko_c03 dreadnought -0.25 m: ended at y 215.28 (the top 228.41), 12.22 m back; ease>climb>mantle>ground>slide>air>land>ground
+  ko_c10 dreadnought -0.5 m: ended at y 419.68 (the top 524), 52.5 m back; ease>climb>mantle>ground>slide
+  ko_c10 dreadnought +1 m: ended at y 463.58 (the top 524), 15.11 m back; ease>climb>mantle>ground>air>ground>slide
+  onu_c04 tahu +1 m: ended at y 43.19 (the top 59.64), 11.21 m back; ease>climb>mantle>ground>slide>ground
+  kini_c02 toaku +0.25 m: ended at y 81.02 (the top 88.36), 7.4 m back; ease>climb>mantle>ground>slide>air>land>ground
+  kini_c02 toaku +0.5 m: ended at y 81.85 (the top 88.36), 6.6 m back; ease>climb>mantle>ground>slide>air>land>ground
+  kini_c02 toaku +1 m: ended at y 81.85 (the top 88.36), 6.6 m back; ease>climb>mantle>ground>slide>air>land>ground
+  kini_c02 tahu -0.5 m: ended at y 73.65 (the top 88.36), 15.52 m back; ease>climb>mantle>ground>slide>ground
+  kini_c02 tahu +0.5 m: ended at y 86.83 (the top 88.36), 1.46 m back; ease>climb>mantle>ground>slide>air>ground
+  kini_c03 dreadnought +0 m: ended at y 277.45 (the top 289.48), 16.3 m back; ease>climb>mantle>ground>air>ground>slide>ground
+  kini_c03 dreadnought +0.25 m: ended at y 278.22 (the top 289.48), 21.33 m back; ease>climb>mantle>ground>air>ground>slide>ground
+  kini_c03 dreadnought +0.5 m: ended at y 286.67 (the top 289.48), 0.08 m back; ease>climb>mantle>ground>slide>air>land>ground

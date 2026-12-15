@@ -1,0 +1,22 @@
+
+=== D. Recovery in a light scene (true cost 18 ms at full quality) after starting at 10/10, with stalls ===
+ 60 Hz, one 60 ms stall per - s: back to 0 at 130.0 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+ 60 Hz, one 60 ms stall per 20.0 s: back to 0 at 124.1 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+ 60 Hz, one 60 ms stall per 10.0 s: back to 0 at 122.2 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+ 60 Hz, one 60 ms stall per 5.0 s: back to 0 at 144.4 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+ 60 Hz, one 60 ms stall per 2.0 s: back to 0 at 440.0 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+ 60 Hz, one 60 ms stall per 1.0 s: back to 0 at never in 600 s; lowest level reached 10; level at 600 s 10; steps up 0, down 0
+120 Hz, one 60 ms stall per - s: back to 0 at 140.0 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+120 Hz, one 60 ms stall per 20.0 s: back to 0 at 128.1 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+120 Hz, one 60 ms stall per 10.0 s: back to 0 at 126.1 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+120 Hz, one 60 ms stall per 5.0 s: back to 0 at 158.3 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+120 Hz, one 60 ms stall per 2.0 s: back to 0 at 570.2 s; lowest level reached 0; level at 600 s 0; steps up 10, down 0
+120 Hz, one 60 ms stall per 1.0 s: back to 0 at never in 600 s; lowest level reached 10; level at 600 s 10; steps up 0, down 0
+(node:10195) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/Obamium-and-Maddoc/src/js/perf/perfManager.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/user/Obamium-and-Maddoc/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+real	0m0.602s
+user	0m0.645s
+sys	0m0.049s

@@ -1,0 +1,118 @@
+{
+ "size": 256,
+ "csize": 256,
+ "cols": 8,
+ "count": 10,
+ "cells": [
+  {
+   "index": 0,
+   "name": "palm_tree_bark",
+   "source": "polyhaven:palm_tree_bark",
+   "tiling": true,
+   "meanRGB": [
+    0.6123,
+    0.5644,
+    0.506
+   ]
+  },
+  {
+   "index": 1,
+   "name": "tree_bark_03",
+   "source": "polyhaven:tree_bark_03",
+   "tiling": true,
+   "meanRGB": [
+    0.5589,
+    0.5292,
+    0.398
+   ]
+  },
+  {
+   "index": 2,
+   "name": "bark_brown_02",
+   "source": "polyhaven:bark_brown_02",
+   "tiling": true,
+   "meanRGB": [
+    0.3717,
+    0.3367,
+    0.2496
+   ]
+  },
+  {
+   "index": 3,
+   "name": "roots",
+   "source": "polyhaven:roots",
+   "tiling": true,
+   "meanRGB": [
+    0.4516,
+    0.3716,
+    0.2666
+   ]
+  },
+  {
+   "index": 4,
+   "name": "island_tree_01",
+   "source": "polyhaven:island_tree_01 (trunk, own UVs)",
+   "tiling": false,
+   "meanRGB": [
+    0.3471,
+    0.3261,
+    0.282
+   ]
+  },
+  {
+   "index": 5,
+   "name": "island_tree_02",
+   "source": "polyhaven:island_tree_02 (trunk, own UVs)",
+   "tiling": false,
+   "meanRGB": [
+    0.3412,
+    0.3158,
+    0.2598
+   ]
+  },
+  {
+   "index": 6,
+   "name": "island_tree_03",
+   "source": "polyhaven:island_tree_03 (trunk, own UVs)",
+   "tiling": false,
+   "meanRGB": [
+    0.4701,
+    0.4398,
+    0.3977
+   ]
+  },
+  {
+   "index": 7,
+   "name": "quiver_tree_01",
+   "source": "polyhaven:quiver_tree_01 (trunk, own UVs)",
+   "tiling": false,
+   "meanRGB": [
+    0.4265,
+    0.3585,
+    0.2787
+   ]
+  },
+  {
+   "index": 8,
+   "name": "quiver_tree_02",
+   "source": "polyhaven:quiver_tree_02 (trunk, own UVs)",
+   "tiling": false,
+   "meanRGB": [
+    0.3492,
+    0.33,
+    0.2298
+   ]
+  },
+  {
+   "index": 9,
+   "name": "fir_sapling_medium",
+   "source": "polyhaven:fir_sapling_medium (branches, tiling)",
+   "tiling": true,
+   "meanRGB": [
+    0.2804,
+    0.2564,
+    0.2182
+   ]
+  }
+ ]
+}

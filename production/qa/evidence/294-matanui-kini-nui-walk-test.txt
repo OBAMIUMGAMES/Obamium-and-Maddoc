@@ -1,0 +1,58 @@
+MATA NUI - Kini-Nui walk test (tools/matanui/koroshots.cjs --site=kini_nui --walk; headless Chromium, the game's own controls: the stick held forward).
+Positions in the village's own frame: `out` m from its middle down its stair and south across the stream, `side` m across; y: the fighter's feet; terrain: the height field under him.
+Toaku (radius 0.9 m, 6.2 m/s). Every half second; a long stand is shown every 5 s.
+
+
+== from across the stream up the stair onto the platform ==
+t   0.0 s   out   64.0   side    0.0   y  62.25   terrain  62.25   fluid None   health 400
+t   0.5 s   out   61.4   side    0.0   y  62.20   terrain  62.20   fluid None   health 400
+t   1.0 s   out   58.3   side    0.0   y  62.18   terrain  62.18   fluid None   health 400
+t   1.5 s   out   55.2   side    0.0   y  62.42   terrain  62.17   fluid None   health 400
+t   2.0 s   out   52.1   side    0.0   y  62.42   terrain  61.79   fluid None   health 400
+t   2.5 s   out   49.0   side    0.0   y  62.42   terrain  58.01   fluid None   health 400
+t   3.0 s   out   45.9   side    0.0   y  62.42   terrain  57.99   fluid None   health 400
+t   3.5 s   out   42.8   side    0.0   y  62.42   terrain  57.74   fluid None   health 400
+t   4.0 s   out   39.7   side    0.0   y  62.42   terrain  58.01   fluid None   health 400
+t   4.5 s   out   36.6   side    0.0   y  62.42   terrain  58.78   fluid None   health 400
+t   5.0 s   out   33.5   side    0.0   y  62.42   terrain  62.30   fluid None   health 400
+t   5.5 s   out   30.4   side    0.0   y  62.42   terrain  62.31   fluid None   health 400
+t   6.0 s   out   27.3   side    0.0   y  62.32   terrain  62.32   fluid None   health 400
+t   6.5 s   out   24.2   side    0.0   y  63.18   terrain  62.32   fluid None   health 400
+t   7.0 s   out   21.1   side    0.0   y  64.63   terrain  62.34   fluid None   health 400
+t   7.5 s   out   18.0   side    0.0   y  66.07   terrain  62.38   fluid None   health 400
+t   8.0 s   out   14.9   side    0.0   y  67.52   terrain  62.43   fluid None   health 400
+t   8.5 s   out   11.8   side    0.0   y  68.07   terrain  62.50   fluid None   health 400
+t   9.0 s   out    8.7   side    0.0   y  68.23   terrain  62.59   fluid None   health 400
+t   9.5 s   out    5.6   side    0.0   y  68.34   terrain  62.69   fluid None   health 400
+t  10.0 s   out    2.5   side    0.0   y  68.40   terrain  62.77   fluid None   health 400
+
+== on the platform straight at its edge ==
+t   0.0 s   out    0.0   side    0.0   y  68.42   terrain  62.83   fluid None   health 400
+t   0.5 s   out    0.0   side    2.6   y  68.40   terrain  62.82   fluid None   health 400
+t   1.0 s   out    0.0   side    5.7   y  68.34   terrain  62.81   fluid None   health 400
+t   1.5 s   out    0.0   side    8.8   y  68.22   terrain  62.81   fluid None   health 400
+t   2.0 s   out    0.0   side   11.9   y  68.06   terrain  62.80   fluid None   health 400
+t   2.5 s   out    0.0   side   13.9   y  67.93   terrain  62.79   fluid None   health 400
+t   3.0 s   out    0.0   side   13.9   y  67.93   terrain  62.79   fluid None   health 400
+t   3.5 s   out    0.0   side   13.9   y  67.93   terrain  62.79   fluid None   health 400
+t   5.0 s   out    0.0   side   13.9   y  67.93   terrain  62.79   fluid None   health 400
+t   6.0 s   out    0.0   side   13.9   y  67.93   terrain  62.79   fluid None   health 400
+
+== on the ground straight at the platform's side ==
+t   0.0 s   out   -6.0   side   44.0   y  63.00   terrain  63.00   fluid None   health 400
+t   0.5 s   out   -6.0   side   41.4   y  62.91   terrain  62.91   fluid None   health 400
+t   1.0 s   out   -6.0   side   38.3   y  62.83   terrain  62.83   fluid None   health 400
+t   1.5 s   out   -6.0   side   35.2   y  62.77   terrain  62.77   fluid None   health 400
+t   2.0 s   out   -6.0   side   32.1   y  62.72   terrain  62.72   fluid None   health 400
+t   2.5 s   out   -6.0   side   29.0   y  62.71   terrain  62.71   fluid None   health 400
+t   3.0 s   out   -6.0   side   25.9   y  62.72   terrain  62.72   fluid None   health 400
+t   3.5 s   out   -6.0   side   22.8   y  62.74   terrain  62.74   fluid None   health 400
+t   4.0 s   out   -6.0   side   20.9   y  62.76   terrain  62.76   fluid None   health 400
+t   4.5 s   out   -6.0   side   20.9   y  62.76   terrain  62.76   fluid None   health 400
+t   5.0 s   out   -6.0   side   20.9   y  62.76   terrain  62.76   fluid None   health 400
+t   8.0 s   out   -6.0   side   20.9   y  62.76   terrain  62.76   fluid None   health 400
+
+Observations:
+- From across the stream up the stair onto the platform: 61.5 m in 10.0 s; nothing stopped him; for 14 of 21 samples his feet are on a deck, 0.6 to 5.7 m above the bed (y 62.42 to 68.40); fluid null throughout; health 400 to 400.
+- On the platform straight at its edge: 13.9 m in 2.5 s; he stops at out 0.0, side 13.9 and stays there to the end (6 s); for 13 of 13 samples his feet are on a deck, 5.1 to 5.6 m above the bed (y 67.93 to 68.42); fluid null throughout; health 400 to 400.
+- On the ground straight at the platform's side: 23.1 m in 4.0 s; he stops at out -6.0, side 20.9 and stays there to the end (8 s); fluid null throughout; health 400 to 400.

@@ -1,0 +1,5 @@
+{"build":"/home/user/Obamium-and-Maddoc/dist-273","fighter":"tahu","size":"640x360","entered":true}
+FAIL  network-climb-kini_c03: Kini-Nui: 6 m of rock toward mount ihu (kini, 5.90 m of the island's own ground): CLIMB lit walking at it; up it and over its lip onto the top - CLIMB lit; ease>climb>mantle>ground>air>land>ground; 0.10 m up at y 283.32 (the survey's top 289.48) after 6.90 s
+PASS  page: no error on the page - none
+1/2 passed - FAILED: network-climb-kini_c03
+exit 1

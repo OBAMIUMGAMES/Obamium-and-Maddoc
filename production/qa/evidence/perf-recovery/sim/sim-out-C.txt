@@ -1,0 +1,42 @@
+
+=== C. The ladder's trajectory against a two-point device model ===
+
+fit-low-k  (F 25, k 68), 60 Hz, stalls 0/s: levels (time:level) 2.0s:2 4.0s:4 6.1s:6 8.1s:8 10.2s:9 12.2s:10 72.4s:9 84.4s:8 96.4s:7 108.4s:6 120.4s:5 134.4s:4
+  reached 10/10 at 12.2 s; back to 0 at 190.4 s (130.4 s after the light scene began); steps 16
+  heavy scene (20-60 s): interval mean 48.0 ms 20.8 fps p95 50.0 late 87%   |   light scene (200-300 s): mean 33.4 ms 30.0 fps late 0% at level 0, buffer 1027x642
+
+fit-low-k  (F 25, k 68), 60 Hz, stalls 0.3/s: levels (time:level) 2.1s:2 4.1s:4 6.2s:6 8.2s:8 10.3s:9 12.3s:10 72.7s:9 84.7s:8 118.7s:7 130.7s:6 158.7s:5 172.7s:4
+  reached 10/10 at 12.3 s; back to 0 at 272.8 s (212.8 s after the light scene began); steps 16
+  heavy scene (20-60 s): interval mean 49.6 ms 20.2 fps p95 50.0 late 88%   |   light scene (200-300 s): mean 34.2 ms 29.3 fps late 1% at level 0, buffer 1027x642
+
+fit-low-k  (F 25, k 68), 90 Hz, stalls 0/s: levels (time:level) 2.0s:2 4.1s:4 6.1s:6 8.1s:8 10.1s:9 12.1s:10 74.6s:9 86.6s:8 98.6s:7 110.6s:6 122.6s:5 136.6s:4
+  reached 10/10 at 12.1 s; back to 0 at 192.6 s (132.6 s after the light scene began); steps 16
+  heavy scene (20-60 s): interval mean 43.6 ms 22.9 fps p95 44.4 late 88%   |   light scene (200-300 s): mean 33.3 ms 30.0 fps late 0% at level 0, buffer 1027x642
+
+fit-low-k  (F 25, k 68), 90 Hz, stalls 0.3/s: levels (time:level) 2.1s:2 4.1s:4 6.1s:6 8.2s:8 10.2s:9 12.3s:10 72.7s:9 84.7s:8 106.7s:7 118.7s:6 130.7s:5 152.8s:4
+  reached 10/10 at 12.3 s; back to 0 at 238.8 s (178.8 s after the light scene began); steps 16
+  heavy scene (20-60 s): interval mean 45.1 ms 22.2 fps p95 55.6 late 88%   |   light scene (200-300 s): mean 34.0 ms 29.4 fps late 1% at level 0, buffer 1027x642
+
+fit-high-k (F 13, k 117), 60 Hz, stalls 0/s: levels (time:level) 2.1s:3 4.1s:6 6.2s:9 8.2s:10 74.6s:9 86.6s:8 98.6s:7 110.6s:6 112.6s:7 136.6s:6 138.6s:7 186.6s:6
+  reached 10/10 at 8.2 s; back to 0 at never within 300 s; steps 15
+  heavy scene (20-60 s): interval mean 48.9 ms 20.4 fps p95 50.0 late 93%   |   light scene (200-300 s): mean 33.4 ms 29.9 fps late 0% at level 7, buffer 873x546
+
+fit-high-k (F 13, k 117), 60 Hz, stalls 0.3/s: levels (time:level) 2.0s:3 4.1s:6 6.1s:9 8.1s:10 74.7s:9 86.7s:8 98.7s:7 118.7s:6 120.7s:7 170.7s:6 172.7s:7
+  reached 10/10 at 8.1 s; back to 0 at never within 300 s; steps 11
+  heavy scene (20-60 s): interval mean 50.5 ms 19.8 fps p95 50.0 late 93%   |   light scene (200-300 s): mean 34.1 ms 29.3 fps late 1% at level 7, buffer 873x546
+
+fit-high-k (F 13, k 117), 90 Hz, stalls 0/s: levels (time:level) 2.1s:2 4.2s:5 6.2s:8 8.3s:9 10.3s:10 74.6s:9 86.6s:8 98.6s:7 110.6s:6 112.6s:7 136.6s:6 138.6s:7
+  reached 10/10 at 10.3 s; back to 0 at never within 300 s; steps 16
+  heavy scene (20-60 s): interval mean 44.6 ms 22.4 fps p95 55.6 late 93%   |   light scene (200-300 s): mean 33.4 ms 30.0 fps late 0% at level 7, buffer 873x546
+
+fit-high-k (F 13, k 117), 90 Hz, stalls 0.3/s: levels (time:level) 2.1s:2 4.1s:4 6.2s:7 8.2s:9 10.3s:10 72.6s:9 84.6s:8 106.6s:7 118.6s:6 120.6s:7 166.7s:6 168.8s:7
+  reached 10/10 at 10.3 s; back to 0 at never within 300 s; steps 12
+  heavy scene (20-60 s): interval mean 46.1 ms 21.7 fps p95 55.6 late 93%   |   light scene (200-300 s): mean 34.0 ms 29.4 fps late 1% at level 7, buffer 873x546
+(node:10186) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/Obamium-and-Maddoc/src/js/perf/perfManager.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/user/Obamium-and-Maddoc/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+real	0m0.270s
+user	0m0.317s
+sys	0m0.029s
