@@ -1,0 +1,18 @@
+  (console.warning: [.WebGL-0x18f4001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x18f4001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x18f4001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x18f4001bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/qa-d1); buffer 1027x642; antialias true; __diag true; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (14 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+TK COURT placed true, 150 steps (15 s)
+P0 TK COURT: frame aad28cd0c34503de calls 159 tris 354382 programs 91 geo 770 tex 61; visible {"terrain":true,"sky":true,"props":true,"plants":true,"waterGroup":true,"caveDark":null,"place":"ta_koro"}
+fast travel -> onu_koro: true
+P1 Onu-Koro, 4 s stood (kinds hidden since Ta-Koro): frame 852f7b390e9881e1 calls 19 tris 63353 programs 96 geo 675 tex 61; visible {"terrain":false,"sky":false,"props":false,"plants":false,"waterGroup":false,"caveDark":1,"place":"onu_koro"}
+P2 Onu-Koro, right after RESET ALL (no step): frame 852f7b390e9881e1 calls 19 tris 63353 programs 96 geo 675 tex 61; visible {"terrain":false,"sky":false,"props":false,"plants":false,"waterGroup":false,"caveDark":1,"place":"onu_koro"}
+P3 Onu-Koro, 4 s more: frame db751e931cd53fc0 calls 19 tris 63353 programs 96 geo 675 tex 61; visible {"terrain":false,"sky":false,"props":false,"plants":false,"waterGroup":false,"caveDark":1,"place":"onu_koro"}
+fast travel -> ta_koro: true
+P4 Ta-Koro, 4 s stood (kinds hidden since Onu-Koro): frame d2dbfa5f273e33bf calls 169 tris 397968 programs 96 geo 760 tex 61; visible {"terrain":true,"sky":true,"props":true,"plants":true,"waterGroup":true,"caveDark":null,"place":"ta_koro"}
+P5 Ta-Koro, right after RESET ALL (no step): frame d2dbfa5f273e33bf calls 169 tris 397968 programs 96 geo 760 tex 61; visible {"terrain":true,"sky":true,"props":true,"plants":true,"waterGroup":true,"caveDark":null,"place":"ta_koro"}
+P6 TK COURT, 150 steps later: frame e1517ad0d0549f0c calls 160 tris 360112 programs 96 geo 778 tex 61; visible {"terrain":true,"sky":true,"props":true,"plants":true,"waterGroup":true,"caveDark":null,"place":"ta_koro"}
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (185 s)

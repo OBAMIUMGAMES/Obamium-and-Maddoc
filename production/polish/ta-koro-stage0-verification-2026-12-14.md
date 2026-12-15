@@ -491,7 +491,91 @@ Both runs are part B2's background job, started at 00:38 UTC on the tested folde
   - **Run 1** (`qa/edge-loop-relight-qa-d1.txt`) classed the screenshots by the whole image's mean. Under the panel, that mean moves with the panel's own notes (the RESET ALL and census notes), so four paused cases were wrongly classed "blank". Their drawn frames were already clean: the base hash, no transparent pixel, nothing outside a frame. Run 2 measures the panel's empty margin, which only the canvas changes. This was an error in the QA script, not in the build.
 - **Screenshots kept:** `qa/relight-*-first.png` and `-last.png` for each of: the two positive controls; paused OFF, ON and RESET ALL taps; running console OFF and ON; PACE 20 console ON.
 
-_TC-S0-07 to -14 follow as their runs finish._
+#### TC-S0-08: 4b, a fast travel away and back with switches on (frame PASS; programs FAIL, I-2)
+
+- **Precondition:** deterministic mode, TK COURT (base `aad28cd0c345`), every destination unlocked by the travel book's own visit.
+- **Steps (switches run, qa-d1):**
+  1. Pause, open the panel, tap SHADOWS OFF, VILLAGE (HIDDEN) and PROBE FLAT; close and resume. 5 steps.
+  2. `fastTravel('ga_koro')` (the function the map's CONFIRM calls), then 240 ticks: 60 drawn one by one, then 180 in one `step()`.
+  3. `fastTravel('ta_koro')`, then 240 ticks.
+  4. Pause, open the panel, RESET ALL, close, resume.
+  5. TK COURT again, 150 steps; the frame and the census.
+- **Controls:** the same steps with no switch tapped, on qa-d1 and on qa-d0.
+- **Expected:** nothing throws. After RESET ALL, the frame and the counts equal the control's.
+- **Actual:**
+
+  | Point | Switches (qa-d1) | Control (qa-d1) | Control (qa-d0) |
+  |---|---|---|---|
+  | TK COURT, 5 steps after the taps | 135 calls, 0 shadow, **115 programs** | 159 calls, 24 shadow, 91 programs | same as qa-d1's control |
+  | Ga-Koro, 240 ticks | frame `712343ba79ba`, 180 calls, 0 shadow, **173 programs**, 918 geo | `29f8a0c48b72`, 200 calls, 5 shadow, 91 programs, 925 geo | same |
+  | Ta-Koro arrival, 240 ticks | `18374a71eb36`, 136 calls, **173 programs**, 1,105 geo | `86a5ebb5b4cf`, 169 calls, 91 programs, 1,105 geo | same |
+  | **TK COURT after RESET ALL + 150 steps** | **`2882d3a464d5`**, 160 calls, 360,112 tris, 23/92,441 shadow, **144 programs**, 1,116 geo, 61 tex | **`2882d3a464d5`**, the same, **91 programs** | `2882d3a464d5`, the same, 91 programs |
+
+  - **The frame after the round trip and RESET ALL is identical** to both controls, with the same calls, triangles, shadow counts, geometries and textures. Both fast travels arrived, with no page or console error. `state()` is all off after RESET ALL, and the RESET ALL tap made 0 renders.
+  - **What each switch did across the change.** The island's map object is the same before and after a fast travel (`G.map` is unchanged), so §11.2 item 6's map-change reset (`checkMap`) never runs.
+    - **SHADOWS OFF:** held throughout, with 0 lights casting and 0 shadow calls at Ga-Koro and back.
+    - **VILLAGE:** resolves to one root, Ta-Koro's village (`village 1/283/0`); Ga-Koro has no village object. It stayed hidden throughout (`villagesVisible [false]`).
+    - **PROBE FLAT:** made twins for Ga-Koro's materials as they were drawn: 115 programs, then 173.
+  - **Programs: FAIL.** After RESET ALL, 144 programs remain where both controls have 91: **53 programs are not released**. They are not drawn (the frame equals the control's), so §2.2 ruling 3's counts rule fails.
+    - The switches run also made 116 more `Math.random` calls (115,535 against 115,419), which is 29 materials × 4 uuid calls for the twins. That is expected of the flat probe.
+    - Which switch leaves the programs, and which programs they are: see I-2. Single-switch runs and program dumps are below.
+  - Two census fields cannot be compared from one build or run to another, because three's uuids come from `Math.random` and the twins take some: the hidden objects' uuid hash (the count is 752 in all three) and the casting lights' hash.
+- **Evidence:** `qa/edge-travel-qa-d1-switches.txt`, `qa/edge-travel-qa-d1-control.txt`, `qa/edge-travel-qa-d0-control.txt` (and `.json`).
+
+#### TC-S0-09: 4b, hidden kinds across a cave edge, Onu-Koro and back (FAIL: I-3, I-4)
+
+- **Why this case:**
+  - The game hides and shows the ground tiles, the water group, the sky, the props and the ground cover only when the viewer goes deep into a cave or comes out of one (`matanui.js` lines 219–225). Between those two events it never sets them.
+  - The kinds TERRAIN, SKY, PROPS and PLANTS are exactly those objects (`diag.js` `resolveKind`).
+  - A kind switch records an object's visibility once, when it hides it (`diagHost.js` line 150). On release or RESET ALL it puts that recorded value back (line 135; RESET ALL at lines 804–805).
+  - Onu-Koro is deep (`caveDark` 1), so a fast travel there or back crosses the edge while the switch is holding the object.
+- **Precondition:** deterministic mode as in TC-S0-15, TK COURT base `aad28cd0c345`. Each place is reached by `fastTravel(id)`, then 4 s of steps.
+- **Steps:**
+  - **A (hidden above ground, reset under it):**
+    1. At TK COURT, tap TERRAIN, SKY, PROPS, PLANTS and WATER: HIDDEN.
+    2. Fast travel to Onu-Koro (P1). RESET ALL (P2), then 4 s more (P3).
+    3. Hide the same kinds again, fast travel to Ta-Koro (P4). RESET ALL (P5). TK COURT, 150 steps (P6).
+  - **B (hidden under ground, reset above it):**
+    1. With nothing switched, fast travel to Onu-Koro (Q1).
+    2. Tap TERRAIN, SKY, PROPS and PLANTS: HIDDEN (Q2).
+    3. Fast travel to Ta-Koro (Q3). RESET ALL (Q4), then 4 s more (Q5). TK COURT, 150 steps (Q6).
+  - Each with a control run: the same steps with no switch tapped.
+- **Expected:** nothing throws. After each RESET ALL, the four groups are as the game sets them at that place: hidden deep in the cave, shown above. The frame and the counts equal the control's.
+- **Actual:**
+  - No page or console error in any of the four runs. After each RESET ALL, `state()` reads all off, and the tap made 0 renders.
+  - In the table, "shown" and "hidden" are terrain, sky, props and plants' `visible`, all four the same at every point.
+
+  | Point | Switches (qa-d1) | Control (qa-d1) |
+  |---|---|---|
+  | **A** P1: Onu-Koro, hidden since Ta-Koro | `852f7b390e98`, 19 calls, 63,353 tris; hidden | the same; hidden by the game |
+  | **A** P2: right after RESET ALL | `852f7b390e98`, **100 calls, 259,966 tris, 742 geo; shown** | `852f7b390e98`, 19 calls, 63,353 tris, 675 geo; hidden |
+  | **A** P3: 4 s more | `db751e931cd5`, **100 calls, 259,966 tris; shown** | `db751e931cd5`, 19 calls; hidden |
+  | **A** P5: Ta-Koro, after RESET ALL (hidden again at P3) | `d2dbfa5f273e`, 169 calls; shown | the same |
+  | **A** P6: TK COURT, 150 steps | `e1517ad0d054`, 160 calls, 360,112 tris, 778 geo | the same |
+  | **B** Q2: Onu-Koro, hidden here | `b9e2a2f58b78`, 19 calls; hidden | the same; hidden by the game |
+  | **B** Q3: Ta-Koro, hidden since Onu-Koro | `b0700483993a`, 73 calls, 159,002 tris; hidden (the switch, as expected) | `86a5ebb5b4cf`, 169 calls, 397,968 tris; shown |
+  | **B** Q4: right after RESET ALL | `b0700483993a`, 73 calls; **hidden** | `86a5ebb5b4cf`, 169 calls; shown |
+  | **B** Q5: 4 s later | `80d5777073a3`, 73 calls; **hidden** | `4ee86ae687ed`, 169 calls; shown |
+  | **B** Q6: TK COURT, 150 steps | **`880234719be8`, 60 calls, 131,912 tris, 708 geo; hidden** | `c0e17c1a4e71`, 160 calls, 360,112 tris, 778 geo; shown |
+
+  - **I-3 (scenario A): RESET ALL in the cave puts back what was recorded above ground.**
+    - Terrain, sky, props and plants are drawn inside Onu-Koro, behind its rock. The frame is unchanged (P2 and P3 hash as the control), but there are 100 calls where the game makes 19, and 259,966 triangles where it draws 63,353.
+    - It lasts until the viewer leaves the cave, when the game sets the groups again. In the cave nothing in the panel undoes it: hiding the kinds again records the wrong value again.
+    - A tester who measures Onu-Koro after RESET ALL measures 81 draw calls that the game does not make, and nothing on screen shows it.
+  - **I-4 (scenario B): RESET ALL above ground puts back what was recorded in the cave.**
+    - **Terrain, sky, props and plants stay hidden at Ta-Koro after RESET ALL**, while `state()` reads all off and the panel shows every switch off. At TK COURT the frame is `880234719be8`: 60 calls, against the control's 160.
+    - Nothing in the panel undoes it: hiding and releasing the kinds again records "hidden" and puts back "hidden". Only a cave round trip or a reload brings them back.
+    - This breaks the build's main promise: after RESET ALL, the scene is the game's own. Every count taken after it is of the wrong scene, and the picture is visibly wrong.
+  - **Not affected:**
+    - VILLAGE: the game sets `v.group.visible = !deep` every frame (`matanui.js` line 246), so a wrong value put back is overwritten one tick later.
+    - WATER: the kind is the children of `water.group`, and the game hides the group, not the children.
+- **Evidence:**
+  - `qa/edge-deep-qa-d1-switches.txt` and `-control.txt` (A);
+  - `qa/edge-deep2-qa-d1-switches.txt` and `-control.txt` (B);
+  - each with `.json`.
+  - Screenshots of Q4 and Q6 for both B runs are queued: `qa/deep2-switches-q4-ta-koro-after-reset.png`, `qa/deep2-switches-q6-tk-court.png`, and the same for `deep2-control-*`.
+
+_TC-S0-07 and -10 to -14 follow as their runs finish._
 
 ### 2.5 Remaining issues
 
@@ -500,3 +584,6 @@ Severity by `/bug-report`'s scale. QA rates up to S2; anything above goes to qa-
 | ID | Severity | Steps | What was seen |
 |---|---|---|---|
 | I-1 | S4-Low | qa-d1, the panel: MEASURE → DIAG LINES (on), then DIAG LINES again (off) or RESET ALL. | The PERF overlay stays on (`PERF: ON`) after `state()` reads all off and the DIAG button reads `DIAG: OFF`. The panel turned PERF on with the lines (§12.3), and nothing turns it off again. The frame is unchanged (TC-S0-15: hash equal). But with PERF on, `renderFrame` runs the GPU timer and `perf.drew` every frame, which 0.31.1 with PERF off does not. A device tester who used DIAG LINES then RESET ALL measures with PERF on unless they also tap PERF. Not in §12.2's decisions. |
+| I-2 | _being characterised_ | qa-d1, TK COURT: SHADOWS OFF, VILLAGE HIDDEN, PROBE FLAT; fast travel to Ga-Koro and back; RESET ALL; TK COURT, 150 steps (TC-S0-08). | 144 programs remain where both controls (qa-d1, qa-d0) have 91: 53 are not released. The frame and every other count equal the controls'. |
+| I-3 | S3-Medium | qa-d1, TK COURT: hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Onu-Koro; RESET ALL there (TC-S0-09 A). | The four are drawn inside the cave, behind the rock, until the viewer leaves it: 100 calls and 259,966 triangles where the game makes 19 and 63,353. The frame is unchanged, so nothing on screen shows it. Cause: the visibility recorded at hiding is put back as it was, but the game changed it on entering the cave. |
+| I-4 | S2-High | qa-d1: fast travel to Onu-Koro; hide TERRAIN, SKY, PROPS and PLANTS (HIDDEN); fast travel to Ta-Koro; RESET ALL (TC-S0-09 B). | **The four stay hidden above ground after RESET ALL**, with `state()` all off. TK COURT: 60 calls, 131,912 tris and `880234719be8`, against 160, 360,112 and `c0e17c1a4e71`. No panel control undoes it; a cave round trip or a reload does. Same cause as I-3, the other way round. |
