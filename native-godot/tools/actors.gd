@@ -44,6 +44,7 @@ func _initialize():
                 printerr("Missing actor geometry: ",path)
                 quit(1)
                 return
+            if path.begins_with("models/bohrok/"): swarm(root)
             var packed := PackedScene.new()
             var filename := ("tr_" if "traversal" in path else "") + path.get_file().get_basename()+".scn"
             if packed.pack(root) or ResourceSaver.save(packed, "res://game/generated/"+filename,ResourceSaver.FLAG_COMPRESS|ResourceSaver.FLAG_BUNDLE_RESOURCES):
@@ -52,3 +53,32 @@ func _initialize():
         root.free()
     print("GODOT_INTERCHANGE ", count, " GLBs / ", clips, " animations")
     quit(0 if count==33 and clips==123 else 1)
+
+# Convert the original per-rig procedural poses to native animation tracks offline.
+func swarm(root:Node):
+    var src=JSON.parse_string(FileAccess.get_file_as_string("res://build/"+root.name+".json"))
+    var skeleton: Skeleton3D=root.find_children("*","Skeleton3D",true,false)[0]
+    var anim=AnimationPlayer.new()
+    anim.name="AnimationPlayer"
+    root.add_child(anim)
+    anim.owner=root
+    var library=AnimationLibrary.new()
+    for key in src.clips:
+        var clip=Animation.new()
+        clip.length=src.clips[key][0][1][-1]
+        for data in src.clips[key]:
+            var bone=data[0].get_slice(".",0)
+            assert(skeleton.find_bone(bone)>=0)
+            var rot=data[0].ends_with(".quaternion")
+            var track=clip.add_track(Animation.TYPE_ROTATION_3D if rot else Animation.TYPE_POSITION_3D)
+            clip.track_set_path(track,NodePath(str(root.get_path_to(skeleton))+":"+bone))
+            var v=data[2]
+            for i in data[1].size():
+                if rot:
+                    clip.rotation_track_insert_key(track,data[1][i],Quaternion(v[i*4],v[i*4+1],v[i*4+2],v[i*4+3]).normalized())
+                else:
+                    clip.position_track_insert_key(track,data[1][i],Vector3(v[i*3],v[i*3+1],v[i*3+2]))
+        library.add_animation(key,clip)
+    anim.add_animation_library("",library)
+    src.erase("clips")
+    root.set_meta("rig",src)
