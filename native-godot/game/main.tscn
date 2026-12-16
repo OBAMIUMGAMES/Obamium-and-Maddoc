@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[node name="TaKoro" type="Node3D"]
+[ext_resource type="Script" path="res://main.gd" id="1"]
 
-[node name="Status" type="Label" parent="."]
-text = "TA-KORO    /    ARM64    /    GODOT 4.7.2"
+[node name="TaKoro" type="Node3D"]
+script = ExtResource("1")
