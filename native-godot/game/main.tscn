@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="TaKoro" type="Node3D"]
+
+[node name="Status" type="Label" parent="."]
+text = "TA-KORO    /    ARM64    /    GODOT 4.7.2"
