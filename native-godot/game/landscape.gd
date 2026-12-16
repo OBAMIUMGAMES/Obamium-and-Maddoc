@@ -45,15 +45,6 @@ func _ready():
         for i in mesh.get_surface_count():
             mesh.surface_set_material(i,materials[mesh.surface_get_name(i)])
     add_child(scene)
-    var sea=MeshInstance3D.new()
-    sea.mesh=PlaneMesh.new()
-    sea.mesh.size=Vector2(3500,3500)
-    sea.mesh.subdivide_depth=192
-    sea.mesh.subdivide_width=192
-    sea.material_override=materials.sea
-    sea.position=Vector3(700,-.025,-150)
-    sea.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    add_child(sea)
     var flare=shader("flame","flare",{"field":field})
     var quad=QuadMesh.new()
     quad.material=flare

@@ -72,10 +72,10 @@ func radius(key):
 
 func menu_box(id):
     var start=canvas*.5-Vector2(424,274)
-    if id<6:return Rect2(start+Vector2((id%3)*288,106+floori(id/3.)*70),Vector2(272,58))
-    if id<9:return Rect2(start+Vector2((id-6)*288,293),Vector2(272,58))
-    if id==9:return Rect2(start+Vector2(0,397),Vector2(272,56))
-    if id==10:return Rect2(start+Vector2(288,397),Vector2(272,56))
+    if id<8:return Rect2(start+Vector2((id%4)*214,106+floori(id/4.)*70),Vector2(206,58))
+    if id<11:return Rect2(start+Vector2((id-8)*288,293),Vector2(272,58))
+    if id==11:return Rect2(start+Vector2(0,397),Vector2(272,56))
+    if id==12:return Rect2(start+Vector2(288,397),Vector2(272,56))
     return Rect2(start+Vector2(576,397),Vector2(272,56))
 
 func toggle_menu():
@@ -85,17 +85,17 @@ func toggle_menu():
 
 func down(id,p):
     if game.menu:
-        for i in 12:
+        for i in 14:
             if not menu_box(i).has_point(p):continue
-            if i<6:game.travel(i)
-            elif i<9:
-                game.fighter=i-6
+            if i<8:game.travel(i)
+            elif i<11:
+                game.fighter=i-8
                 game.travel(game.site)
-            elif i==9:
+            elif i==11:
                 game.test_scale=not game.test_scale
                 game.rescale()
                 reset_stats()
-            elif i==10:game.travel(game.site)
+            elif i==12:game.travel(game.site)
             else:toggle_menu()
             return
         return
@@ -133,7 +133,7 @@ func _input(e):
         if e.keycode==KEY_ESCAPE:toggle_menu()
         elif e.keycode==KEY_F3:perf=not perf
         elif e.keycode==KEY_R:game.travel(game.site)
-        elif e.keycode>=KEY_1 and e.keycode<=KEY_6:game.travel(e.keycode-KEY_1)
+        elif e.keycode>=KEY_1 and e.keycode<=KEY_8:game.travel(e.keycode-KEY_1)
         elif not game.menu and KEYS.has(e.keycode):game.hero.request(KEYS[e.keycode])
     elif e is InputEventScreenTouch:
         if e.pressed:down(e.index,e.position/ui_scale)
@@ -239,15 +239,15 @@ func draw_menu():
     txt("FIELD MENU    /    PAUSED",corner+Vector2(592,34),22,GOLD)
     txt("TRAVEL TO A TEST LOCATION",corner+Vector2(0,88),21,GOLD)
     txt("CHANGE FIGHTER   /   RESTART ENCOUNTER",corner+Vector2(0,275),21,GOLD)
-    for i in 12:
-        var selected=i==game.site or i==6+game.fighter or (i==9 and game.test_scale)
+    for i in 14:
+        var selected=i==game.site or i==8+game.fighter or (i==11 and game.test_scale)
         var r=menu_box(i)
         var s=""
-        if i<6:s="0%d    %s" % [i+1,game.SITES[i][0]]
-        elif i<9:s=game.FIGHTERS[i-6].capitalize()
-        else:s=["Scale   /   0.66 MP" if game.test_scale else "Scale   /   Native","Restart","Resume"][i-9]
+        if i<8:s="0%d    %s" % [i+1,game.SITES[i][0]]
+        elif i<11:s=game.FIGHTERS[i-8].capitalize()
+        else:s=["Scale   /   0.66 MP" if game.test_scale else "Scale   /   Native","Restart","Resume"][i-11]
         panel(r,Color("81351c") if selected else Color("182837"),GOLD if selected else LINE)
-        txt(s,r.get_center()+Vector2(0,8),24,PALE,true)
+        txt(s,r.get_center()+Vector2(0,8),21 if i<8 else 24,PALE,true)
     txt("Left stick to move    /    Drag to look    /    Hold Strike for a combo    /    Kick in the air to slam",corner+Vector2(0,508),21,DIM)
     txt("Toaku can jump twice. Charge Impact by fighting. Travel resets the encounter.",corner+Vector2(0,536),20,DIM)
 

@@ -16,7 +16,7 @@ const world=decodeWorld(meta,files), f=world.field, heights=f.height.bind(f);
 const cfg=CONFIG.matanui;
 const props=parseProps(read(data+'props.bin'),meta.props,meta.grid);
 const io=new NodeIO();
-const generated={surfaces:[],prototypes:{},batches:[],ramps:tk.collision.ramps,place:tk.place};
+const generated={surfaces:[],lods:{},prototypes:{},batches:[],ramps:tk.collision.ramps,place:tk.place};
 const out=openSync('build/world.dat','w');
 let offset=0;
 function add(array,type=Float32Array){
@@ -41,10 +41,10 @@ const normal=(a,b,c)=>{let l=Math.hypot(a,b,c)||1;return [a/l,b/l,c/l]};
 for(let z=bounds[1];z<bounds[3];z+=96)for(let x=bounds[0];x<bounds[2];x+=96){
   const i0=(x-f.x0)/3,k0=(z-f.z0)/3;
   const pos=[],n=[],idx=[],uv=[];
-  let maxY=-99;
+  let maxY=-99,minY=999;
   for(let b=0;b<=32;b++)for(let a=0;a<=32;a++){
     let i=i0+a,k=k0+b,y=f.at(i,k);
-    pos.push(x+a*3,y,z+b*3);maxY=Math.max(maxY,y);
+    pos.push(x+a*3,y,z+b*3);maxY=Math.max(maxY,y);minY=Math.min(minY,y);
     n.push(...normal(f.at(i-1,k)-f.at(i+1,k),6,f.at(i,k-1)-f.at(i,k+1)));
     uv.push((i+.5)/f.nx,(k+.5)/f.nz);
     if(a<32&&b<32){
@@ -54,6 +54,11 @@ for(let z=bounds[1];z<bounds[3];z+=96)for(let x=bounds[0];x<bounds[2];x+=96){
     }
   }
   if(maxY>-9) generated.surfaces.push(surface('terrain',pos,n,null,uv,null,idx));
+  if(minY<.3){
+    const surf=pos.slice(),depth=[];
+    for(let i=1;i<surf.length;i+=3){depth.push(-surf[i],0);surf[i]=-.025;}
+    generated.surfaces.push(surface('sea',surf,null,null,null,depth,idx));
+  }
   for(const kind of [FLUID.WATER,FLUID.LAVA]){
     const water=buildFluidGeometry(world,kind,{i0,k0,i1:i0+32,k1:k0+32});
     if(!water)continue;
@@ -93,7 +98,7 @@ function place(kit,name,x,y,z,s,yaw,collider=0){
   const prototype=kit+'/'+name;
   if(!kits.has(kit)) kits.set(kit,new Set());
   kits.get(kit).add(name);
-  const key=[prototype,Math.floor(x/96),Math.floor(z/96)].join(':');
+  const key=[prototype,Math.floor(x/48),Math.floor(z/48)].join(':');
   if(!bins.has(key))bins.set(key,{prototype,list:[],collider});
   bins.get(key).list.push([x,y,z,s,yaw]);
 }
@@ -120,7 +125,15 @@ for(const [kit,names] of kits){
   for(const name of names){
     const node=lookup.get(name+'__lod0')??lookup.get(name);
     if(!node)throw Error('Missing prop '+name);
-    generated.prototypes[kit+'/'+name]=node.getMesh().listPrimitives().map(p=>fromPrimitive(p,p.getMaterial()?.getName()||'paint'));
+    const key=kit+'/'+name;
+    generated.lods[key]=[];
+    for(const level of [0,1,2]){
+      const model=level===0?node:lookup.get(name+'__lod'+level);
+      if(!model)break;
+      const store=key+'#'+level;
+      generated.lods[key].push(store);
+      generated.prototypes[store]=model.getMesh().listPrimitives().map(p=>fromPrimitive(p,p.getMaterial()?.getName()||'paint'));
+    }
   }
 }
 generated.batches=Array.from(bins.values());

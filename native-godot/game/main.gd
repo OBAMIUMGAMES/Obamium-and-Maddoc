@@ -3,10 +3,12 @@ const Landscape=preload("res://landscape.gd")
 const SITES=[
     ["Entrance bridge",Vector3(858.5,23.99,14.8),-.252],
     ["Village court",Vector3(858.5,30.01,83),-.38],
-    ["Caldera",Vector3(850,30.01,94),1.18],
+    ["Caldera",Vector3(834,30.01,118),-1.42],
     ["Ta-Beach",Vector3(936,1.58,-135),-.5],
-    ["Naho Falls",Vector3(294,.1,-603),.07],
-    ["Charred Forest",Vector3(591,62.66,57),3.12]
+    ["Naho Falls",Vector3(324,.22,-594),-.78],
+    ["Charred Forest",Vector3(591,62.66,57),3.12],
+    ["Naho meadow",Vector3(360,40.5,-430),-.6],
+    ["Ga-Beach",Vector3(591,.22,-588),-1.9]
 ]
 var world=Landscape.new()
 var camera=Camera3D.new()
@@ -63,7 +65,7 @@ func travel(index):
     wave=0
     respawn_at=0
     yaw=SITES[site][2]
-    pitch=.24 if site!=4 else .06
+    pitch=[.24,.24,.21,.21,.08,.23,.22,.21][site]
     if hero:hero.free()
     hero=Fighter.new()
     add_child(hero)

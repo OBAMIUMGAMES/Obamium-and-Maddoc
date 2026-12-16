@@ -6,7 +6,7 @@ func probe():
     var count=0
     for item in scene.get_children():
         if item is MultiMeshInstance3D:
-            count+=item.multimesh.instance_count
+            if item.visibility_range_begin==0:count+=item.multimesh.instance_count
             assert(item.get_meta("placements").size()==item.multimesh.instance_count*12)
     assert(count==13590)
     for i in range(4): await physics_frame

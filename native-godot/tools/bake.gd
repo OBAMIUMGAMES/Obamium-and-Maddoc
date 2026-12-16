@@ -76,19 +76,15 @@ func bake():
     for key in data.prototypes:
         models[key]=make_mesh(data.prototypes[key])
     for batch in data.batches:
-        var group=MultiMeshInstance3D.new()
-        var mm=MultiMesh.new()
-        mm.transform_format=MultiMesh.TRANSFORM_3D
-        mm.mesh=models[batch.prototype]
-        mm.instance_count=batch.list.size()
+        var levels=data.lods[batch.prototype]
+        var base_mesh=models[levels[0]]
         var small=batch.prototype.begins_with("cover/")
-        group.visibility_range_end=60 if small else (135 if mm.mesh.get_aabb().size.y<2 else 245)
-        group.visibility_range_end_margin=8
-        if small or mm.mesh.get_aabb().size.y<2: group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        var low=base_mesh.get_aabb().size.y<2
+        var end=60 if small else (135 if low else 230)
         var mid=Vector3.ZERO
         for t in batch.list: mid+=Vector3(t[0],t[1],t[2])
         mid/=batch.list.size()
-        group.position=mid
+
         # The headless dummy renderer drops instance buffers. Serialize explicitly.
         var transforms=PackedFloat32Array()
         for i in batch.list.size():
@@ -98,7 +94,7 @@ func bake():
             var a=at-mid
             transforms.append_array(PackedFloat32Array([r.x.x,r.y.x,r.z.x,a.x,r.x.y,r.y.y,r.z.y,a.y,r.x.z,r.y.z,r.z.z,a.z]))
             if batch.collider>0 and batch.collider*t[3]>.32:
-                var height:float=mm.mesh.get_aabb().size.y*t[3]
+                var height:float=base_mesh.get_aabb().size.y*t[3]
                 if height<0.7: continue
                 var shape=CylinderShape3D.new()
                 shape.height=height
@@ -107,9 +103,22 @@ func bake():
                 col.position=at+Vector3.UP*(height*.46)
                 col.shape=shape
                 put(col,solids)
-        group.set_meta("placements",transforms)
-        group.multimesh=mm
-        put(group)
+        for level in levels.size():
+            var group=MultiMeshInstance3D.new()
+            var mm=MultiMesh.new()
+            mm.transform_format=MultiMesh.TRANSFORM_3D
+            mm.mesh=models[levels[level]]
+            mm.instance_count=batch.list.size()
+            group.position=mid
+            var ranges=[0,32,55] if small else [0,49,102]
+            group.visibility_range_begin=ranges[level]
+            group.visibility_range_end=end if level==levels.size()-1 else ranges[level+1]
+            group.visibility_range_begin_margin=3 if level>0 else 0
+            group.visibility_range_end_margin=3
+            if small or low or level>0:group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            group.set_meta("placements",transforms)
+            group.multimesh=mm
+            put(group)
     var nav=NavigationMesh.new()
     nav.filter_baking_aabb=nav_box
     nav.cell_size=.4

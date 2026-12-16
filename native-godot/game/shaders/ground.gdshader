@@ -25,7 +25,9 @@ void fragment(){
     vec4 macro=texture(surface,UV);
     vec3 average=max(textureLod(ground,(tile+.5)/vec2(7.,6.),7.).rgb,vec3(.024));
     float d=distance(wp,CAMERA_POSITION_WORLD);
-    ALBEDO=mix(detail*clamp(macro.rgb/average,vec3(.55),vec3(1.7)),macro.rgb,smoothstep(52.,190.,d));
+    vec3 shade=mix(detail*clamp(macro.rgb/average,vec3(.63),vec3(1.33)),macro.rgb,.28+.72*smoothstep(45.,160.,d));
+    ALBEDO=shade*(OUTPUT_IS_SRGB?.68:.72);
+    ALBEDO*=.91+.09*min(1.,wn.y*1.35);
     ALBEDO*=mix(.65,1.,smoothstep(.0,.68,wp.y));
     ROUGHNESS=mix(.32,.94,smoothstep(0.,.8,wp.y));
 }

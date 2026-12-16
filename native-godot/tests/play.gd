@@ -81,17 +81,22 @@ func go():
     check(game.hero.hp==400 and game.defeated==0,"KO and respawn")
     touch(3,Vector2(hud.canvas.x-hud.inset-45,50),true)
     check(game.menu,"open menu")
-    touch(3,hud.menu_box(9).get_center(),true)
+    touch(3,hud.menu_box(11).get_center(),true)
     check(game.test_scale,"optional cap")
     touch(3,hud.menu_box(1).get_center(),true)
     check(game.site==1 and not game.menu,"select location")
-    for i in 6:
+    for i in game.SITES.size():
         game.travel(i)
         await wait_frames(55)
         h=game.hero
         var head=h.skeleton.find_bone("mixamorig_Head")
         print("P",i+1," ",h.position," grounded ",h.is_on_floor()," swim ",h.swimming," head ",h.skeleton.global_transform*h.skeleton.get_bone_global_pose(head).origin," visible ",h.visible," span ",game.camera_span)
         check(h.visible and (h.is_on_floor() or h.swimming) and h.hp==400,"landmark "+str(i+1))
+    game.hero.position=Vector3(294,-.4,-603)
+    await wait_frames(40)
+    var head=game.hero.skeleton.find_bone("mixamorig_Head")
+    var world_head=game.hero.skeleton.global_transform*game.hero.skeleton.get_bone_global_pose(head).origin
+    check(game.hero.swimming and world_head.y>game.world.liquid(game.hero.position).y,"swim at waterline")
     for f in [1,2]:
         game.fighter=f
         game.travel(0)
