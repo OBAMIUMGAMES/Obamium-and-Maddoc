@@ -158,6 +158,43 @@ func triangle_count() -> int:
 	return t
 
 
+## Loaded vs in-view terrain for the diagnostics overlay and the benchmark: sectors resident, sectors whose box intersects the
+## camera frustum, triangles of each at their current LOD, sectors per LOD level, active collision bodies and queued loads.
+## "In view" is a frustum test on the sector boxes (no occlusion), so it is an upper bound on what is rasterised. The far layer
+## (one island-wide mesh) is not included. Keys: loaded, visible, tris_loaded, tris_visible, lods (Array[int]), bodies, pending.
+func view_stats(cam: Camera3D) -> Dictionary:
+	var planes: Array[Plane] = cam.get_frustum() if cam else []
+	var lods: Array[int] = []
+	lods.resize(lod_strides.size())
+	lods.fill(0)
+	var visible := 0
+	var tris_loaded := 0
+	var tris_visible := 0
+	var bodies := 0
+	for k in _resident:
+		var s := _resident[k] as Sector
+		var t := 0
+		if s.lod >= 0:
+			t = _lod_meshes[s.lod].surface_get_array_index_len(0) / 3
+			lods[s.lod] += 1
+		tris_loaded += t
+		if s.body:
+			bodies += 1
+		if planes.is_empty() or box_in_frustum(AABB(s.node.position + s.node.custom_aabb.position, s.node.custom_aabb.size), planes):
+			visible += 1
+			tris_visible += t
+	return {"loaded": _resident.size(), "visible": visible, "tris_loaded": tris_loaded, "tris_visible": tris_visible,
+		"lods": lods, "bodies": bodies, "pending": _pending.size()}
+
+
+## True unless [param box] lies entirely outside one of the camera's (outward-facing) frustum planes.
+static func box_in_frustum(box: AABB, planes: Array[Plane]) -> bool:
+	for p in planes:
+		if p.is_point_over(box.get_support(-p.normal)):
+			return false
+	return true
+
+
 func set_collision_enabled(on: bool) -> void:
 	_enabled_collision = on
 

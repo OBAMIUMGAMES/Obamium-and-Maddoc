@@ -94,8 +94,10 @@ func down(id,p):
                 game.fighter=i-10
                 game.travel(game.site)
             elif i==13:
-                game.test_scale=not game.test_scale
-                game.rescale()
+                if game.has_method("cycle_scale"):game.cycle_scale()
+                else:
+                    game.test_scale=not game.test_scale
+                    game.rescale()
                 reset_stats()
             elif i==14:game.travel(game.site)
             else:toggle_menu()
@@ -157,6 +159,7 @@ func _notification(what):
         game.menu=true
 
 func reset_stats():
+    if game and game.has_method("perf_reset"):game.perf_reset()
     samples.clear()
     last_frame=0
     started=Time.get_ticks_msec()*.001
@@ -172,6 +175,9 @@ func _process(_dt):
         if samples.size()>180:samples.pop_front()
     last_frame=now
     if not perf or samples.is_empty() or (Engine.get_process_frames()%12!=0 and not stats.is_empty()):return
+    if game.has_method("perf_stats"):
+        stats=game.perf_stats()
+        return
     var sorted=samples.duplicate()
     sorted.sort()
     p95=sorted[ceili(.95*sorted.size())-1]
@@ -253,7 +259,7 @@ func draw_menu():
         var s=""
         if i<10:s="%02d  %s" % [i+1,game.SITES[i][0]]
         elif i<13:s=game.FIGHTERS[i-10].capitalize()
-        else:s=["Scale   /   0.66 MP" if game.test_scale else "Scale   /   Native","Restart","Resume"][i-13]
+        else:s=[game.scale_label() if game.has_method("scale_label") else ("Scale   /   0.66 MP" if game.test_scale else "Scale   /   Native"),"Restart","Resume"][i-13]
         panel(r,Color("81351c") if selected else Color("182837"),GOLD if selected else LINE)
         txt(s,r.get_center()+Vector2(0,8),18 if i<10 else 24,PALE,true)
     txt("Left stick to move    /    Drag to look    /    Hold Strike for a combo    /    Kick in the air to slam",corner+Vector2(0,508),21,DIM)
@@ -308,8 +314,12 @@ func _draw():
     draw_arc(knob,34,0,TAU,48,GOLD,2,true)
     for key in ACTIONS:action(key)
     if perf:
-        panel(Rect2(inset,125,310,31+27*stats.size()))
-        for i in stats.size():txt(stats[i],Vector2(inset+15,155+27*i),21,ICE if i==1 else PALE)
+        var px=21 if stats.size()<9 else 18
+        var pitch=27 if stats.size()<9 else 22
+        var wide=310.0
+        for line in stats:wide=maxf(wide,label.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+30)
+        panel(Rect2(inset,125,wide,19+pitch*stats.size()))
+        for i in stats.size():txt(stats[i],Vector2(inset+15,146+pitch*i),px,ICE if i==2 else PALE)
     if f.state in ["special","dead"] or game.defeated==6:
         var text="MACHINEGUN IMPACT" if f.state=="special" else ("RESPAWNING" if f.hp<=0 else "AREA CLEARED")
         panel(Rect2(w*.5-194,canvas.y-91,388,54))

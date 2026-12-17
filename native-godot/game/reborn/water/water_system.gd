@@ -39,6 +39,7 @@ var _lava_mat: Dictionary = {}
 var _lights: Array[OmniLight3D] = []
 var _mists: Array[GPUParticles3D] = []
 var _tri_count := 0
+var _meshes: Array[MeshInstance3D] = []   ## every water/lava mesh instance, for view_stats() and the diagnostic switches
 
 
 func _ready() -> void:
@@ -85,9 +86,48 @@ func info_rect() -> Vector4:
 	return Vector4(_info_origin.x, _info_origin.y, _info_size.x, _info_size.y)
 
 
-## Approximate triangle count of everything this node draws (rings, lakes, ribbons, sheets).
+## Approximate triangle count of everything this node draws (rings, lakes, ribbons, sheets). This is what is RESIDENT, not what is
+## rendered: it does not change with the view (it read ~82k in every biome).
 func triangle_count() -> int:
 	return _tri_count
+
+
+## Water meshes loaded vs inside the camera frustum, with the triangles of each. Frustum test on the mesh boxes only (no occlusion);
+## the sea rings always contain the camera, so they always count. Keys: meshes, visible, tris_loaded, tris_visible, lights_on, mists_on.
+func view_stats(cam: Camera3D) -> Dictionary:
+	var planes: Array[Plane] = cam.get_frustum() if cam else []
+	var visible := 0
+	var tris_loaded := 0
+	var tris_visible := 0
+	for mi in _meshes:
+		if not mi.has_meta("tris"):
+			mi.set_meta("tris", _mesh_triangles(mi.mesh))
+		var t: int = mi.get_meta("tris")
+		tris_loaded += t
+		var box := mi.global_transform * mi.get_aabb()
+		if mi.visible and (planes.is_empty() or TerrainStreamer.box_in_frustum(box, planes)):
+			visible += 1
+			tris_visible += t
+	var lights_on := 0
+	for l in _lights:
+		if l.visible:
+			lights_on += 1
+	var mists_on := 0
+	for m in _mists:
+		if m.emitting:
+			mists_on += 1
+	return {"meshes": _meshes.size(), "visible": visible, "tris_loaded": tris_loaded, "tris_visible": tris_visible,
+		"lights": _lights.size(), "lights_on": lights_on, "mists": _mists.size(), "mists_on": mists_on}
+
+
+## Triangles of any mesh: the index length for an ArrayMesh, the generated faces for a primitive (PlaneMesh ...).
+static func _mesh_triangles(mesh: Mesh) -> int:
+	if mesh is ArrayMesh:
+		var t := 0
+		for surf in mesh.get_surface_count():
+			t += mesh.surface_get_array_index_len(surf) / 3
+		return t
+	return mesh.get_faces().size() / 3
 
 
 func _process(_delta: float) -> void:
@@ -181,6 +221,7 @@ func _add(mesh: Mesh, mat: Material, pos := Vector3.ZERO) -> MeshInstance3D:
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_meshes.append(mi)
 	return mi
 
 

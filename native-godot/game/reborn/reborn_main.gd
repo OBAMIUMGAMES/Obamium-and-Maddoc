@@ -54,9 +54,15 @@ var sounds := {}
 var players: Array = []
 var sound_index := 0
 var _resolved := {}
+## Runtime telemetry (frame percentiles, GPU/CPU render time, memory, loaded vs in-view) and the internal 3D resolution preset.
+## See reborn/perf/. render_preset indexes RebornRenderScale.PRESET_MP; the saved choice survives restarts.
+var perf := RebornPerfProbe.new()
+var render_preset := 1
 
 
 func _ready() -> void:
+	perf.attach(get_viewport())
+	render_preset = RebornRenderScale.load_preset(1)
 	_build_environment()
 	terrain = TerrainStreamer.new()
 	add_child(terrain)
@@ -123,11 +129,34 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
+## Apply the internal 3D resolution preset to the root viewport. The scale is derived from the WINDOW size (physical pixels),
+## never from get_texture().get_size(): with canvas_items stretch that reads window x stretch factor (4148x2592 on a 2304x1440
+## tablet), which made the old "0.66 MP" test render about 0.20 MP. HUD and menus are canvas items and stay at window resolution.
 func rescale() -> void:
-	var vp := get_viewport()
-	var area := vp.get_texture().get_size()
-	if area.x > 0:
-		vp.scaling_3d_scale = minf(1.0, sqrt(660000.0 / (area.x * area.y))) if test_scale else 1.0
+	RebornRenderScale.apply_preset(get_viewport(), render_preset)
+	test_scale = render_preset < RebornRenderScale.PRESET_MP.size() - 1
+	perf.reset()
+
+
+## Menu button: next internal-resolution preset (0.66 / 1.0 / 1.6 / 2.3 / 3.3 MP), remembered across runs.
+func cycle_scale() -> void:
+	render_preset = (render_preset + 1) % RebornRenderScale.PRESET_MP.size()
+	RebornRenderScale.save_preset(render_preset)
+	rescale()
+
+
+## Menu caption for the scale button, e.g. "Scale   /   1.60 MP".
+func scale_label() -> String:
+	var i := RebornRenderScale.internal_size(get_viewport())
+	return "Scale   /   %.2f MP%s" % [RebornRenderScale.megapixels(i), "" if get_viewport().scaling_3d_scale < 0.999 else " (native)"]
+
+
+func perf_reset() -> void:
+	perf.reset()
+
+
+func _process(_dt: float) -> void:
+	perf.tick()
 
 
 ## Dry, gentle ground near [param anchor]: a spiral search over the loaded terrain. Cached per site.
@@ -264,6 +293,40 @@ func hud_sub() -> String:
 func extra_stats() -> Array:
 	return ["terrain %d sectors   %.0fk tris" % [terrain.resident_count(), terrain.triangle_count() * 0.001],
 		"water %.0fk tris" % (water.triangle_count() * 0.001)]
+
+
+## Overlay lines for the PERF panel. Real display and internal sizes, frame percentiles, CPU/GPU times (n/a where the driver has
+## no timestamp queries), rendered draws/primitives, memory that is NOT zero in a release build, and LOADED vs IN-VIEW counts.
+func perf_stats() -> Array:
+	var s := perf.snapshot()
+	var renderer := "Mobile" if RenderingServer.get_current_rendering_method() == "mobile" else "Compat"
+	var gpu := "n/a" if s["gpu_ms"] < 0.0 else "%.1f" % s["gpu_ms"]
+	var rcpu := "n/a" if s["render_cpu_ms"] < 0.0 else "%.1f" % s["render_cpu_ms"]
+	var th := "n/a" if s["thermal"] < 0 else str(s["thermal"])
+	var tv := terrain.view_stats(camera)
+	var wv := water.view_stats(camera)
+	var lod_txt := ""
+	for n in tv["lods"]:
+		lod_txt += "%d " % n
+	return [
+		"%s    display %dx%d" % [renderer, s["display_w"], s["display_h"]],
+		"3D %dx%d   %.2f MP   x%.2f" % [s["internal_w"], s["internal_h"], s["internal_mp"], s["scale3d"]],
+		"%d FPS   mean %.1f   P95 %.1f ms" % [roundi(s["fps"]), s["mean_ms"], s["p95_ms"]],
+		"P99 %.1f   max %.0f ms   >33ms %d   >100ms %d" % [s["p99_ms"], s["max_ms"], s["late"], s["stalls"]],
+		"CPU main %.1f   phys %.1f   render %s ms" % [s["main_ms"], s["phys_ms"], rcpu],
+		"GPU %s ms" % gpu,
+		"%d draws   %.0fk prims   %d objects" % [s["draws"], s["prims"] * 0.001, s["objects"]],
+		"tex %.0f   buf %.0f   vid %.0f MiB" % [s["tex_mib"], s["buf_mib"], s["vid_mib"]],
+		"RSS %.0f MiB   peak %.0f   free %.0f" % [s["rss_mib"], s["rss_peak_mib"], s["os_avail_mib"]],
+		"thermal %s" % th,
+		"terrain loaded %d  in view %d  queued %d" % [tv["loaded"], tv["visible"], tv["pending"]],
+		"  tris %.0fk loaded  %.0fk in view" % [tv["tris_loaded"] * 0.001, tv["tris_visible"] * 0.001],
+		"  LOD0..4 sectors  %s  bodies %d" % [lod_txt, tv["bodies"]],
+		"water meshes %d  in view %d" % [wv["meshes"], wv["visible"]],
+		"  tris %.0fk loaded  %.0fk in view" % [wv["tris_loaded"] * 0.001, wv["tris_visible"] * 0.001],
+		"  lights %d/%d on   mists %d/%d on" % [wv["lights_on"], wv["lights"], wv["mists_on"], wv["mists"]],
+		"P%d   %s" % [site + 1, String(SITES[site][0])],
+	]
 
 
 # ---- Effects the fighters call -----------------------------------------------------------------------------------
