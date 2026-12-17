@@ -22,6 +22,9 @@ var ring_cells := PackedFloat32Array([5.0, 15.0, 45.0, 135.0, 405.0, 1350.0])
 var ring_halves := PackedFloat32Array([120.0, 360.0, 1080.0, 3240.0, 9720.0, 32400.0])
 
 var _info_tex: ImageTexture
+var _info_img: Image
+## Terrain height lookup (x, z) -> metres; set by the game so liquid() can turn baked depths into surface levels.
+var height_fn: Callable
 var _info_origin := Vector2.ZERO
 var _info_size := Vector2.ONE
 var _hyd: Dictionary = {}
@@ -49,6 +52,27 @@ func _ready() -> void:
 	_build_falls()
 	_build_lava_pool()
 	_build_lights()
+
+
+## Gameplay query shared with the prototype fighters: Vector2(kind, surface level m).
+## kind 3 = dry, 2 = lava, 1 = water. Water levels come from the baked depth above the terrain (sea = 0).
+func liquid(at: Vector3) -> Vector2:
+	if _info_img == null:
+		return Vector2(3, 0)
+	var ix := int(floorf((at.x - _info_origin.x) / (_info_size.x / _info_img.get_width())))
+	var iz := int(floorf((at.z - _info_origin.y) / (_info_size.y / _info_img.get_height())))
+	if ix < 0 or iz < 0 or ix >= _info_img.get_width() or iz >= _info_img.get_height():
+		return Vector2(1, 0) if at.y < 2.0 else Vector2(3, 0)
+	var px := _info_img.get_pixel(ix, iz)
+	var ground: float = float(height_fn.call(at.x, at.z)) if height_fn.is_valid() else 0.0
+	if is_nan(ground):
+		ground = 0.0
+	if px.b > 0.0:
+		return Vector2(2, ground + px.b * px.b * 20.0)
+	var depth := px.r * px.r * 40.0
+	if depth <= 0.02:
+		return Vector2(3, 0)
+	return Vector2(1, 0.0 if px.a < 0.5 else ground + depth)
 
 
 ## Approximate triangle count of everything this node draws (rings, lakes, ribbons, sheets).
@@ -86,6 +110,7 @@ func _load_data() -> bool:
 	var z0 := f.get_float()
 	var bytes := f.get_buffer(nx * nz * 4)
 	var img := Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, bytes)
+	_info_img = img
 	_info_tex = ImageTexture.create_from_image(img)
 	_info_origin = Vector2(x0 - cell * 0.5, z0 - cell * 0.5)
 	_info_size = Vector2(nx * cell, nz * cell)

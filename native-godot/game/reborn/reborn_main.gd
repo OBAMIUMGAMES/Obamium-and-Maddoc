@@ -1,0 +1,322 @@
+extends Node3D
+## MATA NUI REBORN — natural-world test scene.
+##
+## Plays the same part as Codex's main.gd (the "arena" the fighters, Bohrok and HUD talk to) but on the new streamed island:
+## sector terrain, sea/lakes/rivers/falls/lava and a handful of natural spawn sites. No villages, no placeholder buildings.
+## The interface the prototype scripts rely on is kept intact: tuning, world.liquid(), enemies, hero, site, SITES, FIGHTERS,
+## menu, test_scale, defeated, wave, look(), travel(), rescale(), impact(), pulse(), sound(), shake.
+
+const Fighter := preload("res://fighter.gd")
+const Foe := preload("res://bohrok.gd")
+const Hud := preload("res://hud.gd")
+const FIGHTERS := ["toaku", "tahu", "dreadnought"]
+const WAVES := [["tahnok", "pahrak"], ["nuhvok", "kohrak"], ["gahlok", "lehvak"]]
+
+## Natural spawn anchors: [name, anchor (x, y ignored, z), yaw, camera pitch]. Each anchor is snapped to nearby dry, gentle ground.
+const SITES := [
+	["Lake of Fire rim", Vector3(760, 0, 180), -1.9, 0.2],
+	["Mangai caldera", Vector3(100, 0, 330), 0.6, 0.2],
+	["Naho Falls", Vector3(300, 0, -560), -0.8, 0.12],
+	["Naho Bay beach", Vector3(655, 0, -592), 1.6, 0.1],
+	["Motara dunes", Vector3(-100, 0, -1250), 2.4, 0.12],
+	["Po basin", Vector3(-133, 0, -1347), 0.4, 0.14],
+	["Lake Kanae shore", Vector3(-150, 0, 990), -0.5, 0.1],
+	["Fau swamp", Vector3(-497, 0, 716), 1.2, 0.12],
+	["Kini-Nui valley", Vector3(-325, 0, 414), 0.0, 0.2],
+	["Ko valley", Vector3(-843, 0, 0), 1.6, 0.18],
+]
+
+var tuning: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://generated/tuning.json"))
+var terrain: TerrainStreamer
+var water: RebornWater
+## The fighters query `world.liquid(position)`; the water system answers it.
+var world: RebornWater
+var camera := Camera3D.new()
+var hero
+var enemies: Array = []
+var hud = Hud.new()
+var site := 0
+var fighter := 0
+var defeated := 0
+var wave := 0
+var respawn_at := 0.0
+var time := 0.0
+var yaw := 0.0
+var pitch := 0.2
+var shake := 0.0
+var camera_span := 9.5
+var test_scale := false
+var menu := false
+var sounds := {}
+var players: Array = []
+var sound_index := 0
+var _resolved := {}
+
+
+func _ready() -> void:
+	_build_environment()
+	terrain = TerrainStreamer.new()
+	add_child(terrain)
+	water = RebornWater.new()
+	water.height_fn = Callable(self, "ground_height")
+	world = water
+	add_child(water)
+	add_child(camera)
+	camera.fov = 61
+	camera.near = 0.25
+	camera.far = 9000
+	_setup_audio()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hud)
+	hud.setup(self)
+	travel(0)
+	get_viewport().size_changed.connect(rescale)
+	rescale()
+
+
+## Terrain height at (x, z), 0 off the map. Used by the water system to turn baked depths into surface levels.
+func ground_height(x: float, z: float) -> float:
+	var h := terrain.height_at(x, z)
+	return 0.0 if is_nan(h) else h
+
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.28, 0.46, 0.78)
+	sm.sky_horizon_color = Color(0.68, 0.78, 0.88)
+	sm.ground_horizon_color = Color(0.62, 0.70, 0.80)
+	sky.sky_material = sm
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.66, 0.76, 0.88)
+	env.fog_density = 0.00004
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, -40, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0
+	add_child(sun)
+
+
+func rescale() -> void:
+	var vp := get_viewport()
+	var area := vp.get_texture().get_size()
+	if area.x > 0:
+		vp.scaling_3d_scale = minf(1.0, sqrt(660000.0 / (area.x * area.y))) if test_scale else 1.0
+
+
+## Dry, gentle ground near [param anchor]: a spiral search over the loaded terrain. Cached per site.
+func _find_land(index: int) -> Vector3:
+	if _resolved.has(index):
+		return _resolved[index]
+	var anchor: Vector3 = SITES[index][1]
+	terrain.load_now(anchor, 420.0)
+	var best := Vector3(anchor.x, maxf(ground_height(anchor.x, anchor.z), 1.0), anchor.z)
+	var found := false
+	for ring in range(0, 40):
+		var r := ring * 8.0
+		var steps := maxi(1, int(TAU * r / 8.0))
+		for k in steps:
+			var a := TAU * k / steps
+			var x := anchor.x + cos(a) * r
+			var z := anchor.z + sin(a) * r
+			var h := ground_height(x, z)
+			if h > 1.0 and terrain.normal_at(x, z).y > 0.88 and world.liquid(Vector3(x, h, z)).x == 3.0:
+				best = Vector3(x, h, z)
+				found = true
+				break
+		if found:
+			break
+	_resolved[index] = best
+	return best
+
+
+func travel(index: int) -> void:
+	menu = false
+	hud.clear_inputs()
+	site = index
+	defeated = 0
+	wave = 0
+	respawn_at = 0
+	yaw = SITES[site][2]
+	pitch = SITES[site][3]
+	var at := _find_land(site)
+	terrain.load_now(at, 480.0)
+	terrain.focus = at
+	water.focus = at
+	if hero:
+		hero.free()
+	hero = Fighter.new()
+	add_child(hero)
+	hero.spawn(self, FIGHTERS[fighter], at + Vector3.UP * 0.4, forward())
+	for enemy in enemies:
+		enemy.free()
+	enemies.clear()
+	spawn_wave()
+	camera_span = 9.5
+	follow(0.0)
+	hud.reset_stats()
+
+
+func spawn_wave() -> void:
+	for enemy in enemies:
+		enemy.free()
+	enemies.clear()
+	var origin: Vector3 = hero.position
+	var look := forward()
+	for i in 2:
+		var foe := Foe.new()
+		add_child(foe)
+		var at := origin + look * (14 + i * 4) + look.cross(Vector3.UP) * (1.55 if i == 0 else -1.65)
+		at.y = ground_height(at.x, at.z) + 0.3
+		foe.spawn(self, WAVES[wave][i], at)
+		enemies.append(foe)
+
+
+func forward() -> Vector3:
+	return Vector3(sin(yaw), 0, cos(yaw))
+
+
+func look(delta: Vector2) -> void:
+	yaw -= delta.x * 0.0046
+	pitch = clampf(pitch + delta.y * 0.004, -0.29, 1.08)
+
+
+func follow(dt: float) -> void:
+	var aim: Vector3 = hero.position + Vector3.UP * (hero.height * 0.59)
+	var boom := Vector3.UP * sin(pitch) - forward() * cos(pitch)
+	var length := 9.75 * maxf(1.0, hero.height / 3.6)
+	var ray := PhysicsRayQueryParameters3D.create(aim, aim + boom * length, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit:
+		length = maxf(0.6, aim.distance_to(hit.position) - 0.28)
+	camera_span = length if dt == 0.0 else minf(length, camera_span + dt * 14.0)
+	camera.position = aim + boom * camera_span
+	# Never let the lens sit under the terrain, whatever the physics ray found.
+	camera.position.y = maxf(camera.position.y, ground_height(camera.position.x, camera.position.z) + 0.5)
+	camera.look_at(aim)
+	camera.h_offset = sin(time * 81) * shake
+	camera.v_offset = cos(time * 54) * shake * 0.64
+	shake = maxf(0.0, shake - dt * 0.72)
+	hero.visible = camera_span > 1.3
+
+
+func _physics_process(dt: float) -> void:
+	if menu:
+		return
+	time += dt
+	look(hud.keyboard_look() * dt * 415.0)
+	var stick: Vector2 = hud.movement()
+	var aim := forward()
+	hero.update(dt, aim.cross(Vector3.UP) * stick.x - aim * stick.y, hud.punching())
+	var p: Vector3 = hero.position
+	terrain.focus = p
+	water.focus = p
+	if (hero.hp <= 0 and hero.elapsed > 1.3) or p.y < -40.0 or absf(p.x) > 1560.0 or absf(p.z) > 2380.0:
+		travel(site)
+		return
+	for enemy in enemies:
+		enemy.update(dt)
+	if wave < 2 and defeated == (wave + 1) * 2:
+		if respawn_at == 0.0:
+			respawn_at = time + 2.2
+		if time > respawn_at:
+			wave += 1
+			respawn_at = 0.0
+			spawn_wave()
+	follow(dt)
+
+
+# ---- HUD hooks (all optional in hud.gd) --------------------------------------------------------------------------
+func hud_title() -> String:
+	return "MATA NUI REBORN"
+
+
+func hud_sub() -> String:
+	return "%s    •    WAVE %d / 3    •    BOHROK %d / 6" % [String(SITES[site][0]).to_upper(), wave + 1, defeated]
+
+
+func extra_stats() -> Array:
+	return ["terrain %d sectors   %.0fk tris" % [terrain.resident_count(), terrain.triangle_count() * 0.001],
+		"water %.0fk tris" % (water.triangle_count() * 0.001)]
+
+
+# ---- Effects the fighters call -----------------------------------------------------------------------------------
+func impact(at: Vector3, damage: float) -> void:
+	shake = maxf(shake, minf(0.18, damage * 0.004))
+	pulse(at, 0.62 + damage * 0.009, Color("fff1a4"), true)
+	sound("hit")
+
+
+func pulse(at: Vector3, radius: float, tint: Color, vertical := false) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.rings = 24
+	torus.ring_segments = 5
+	torus.outer_radius = 1
+	torus.inner_radius = 0.93
+	ring.mesh = torus
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = tint
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	ring.material_override = m
+	ring.position = at + Vector3.UP * 0.14
+	ring.scale = Vector3.ONE * 0.2
+	if vertical:
+		ring.rotation.x = PI * 0.5
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector3.ONE * radius, 0.27).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(m, "albedo_color:a", 0.0, 0.27)
+	tween.tween_callback(ring.queue_free)
+
+
+func _setup_audio() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 930
+	for key in ["swing", "hit", "hurt", "jump"]:
+		var audio := AudioStreamWAV.new()
+		var bytes := PackedByteArray()
+		var frames := 5400
+		bytes.resize(frames * 2)
+		var low := 0.0
+		for i in frames:
+			var t := i / float(frames)
+			low = lerpf(low, rng.randf_range(-1, 1), 0.3)
+			var v := low * sin(PI * t) * 0.6
+			if key == "hit" or key == "hurt":
+				var freq := 115 if key == "hit" else 71
+				v = (low * 0.8 + 0.55 * sin(TAU * freq * t * (0.46 - 0.21 * t))) * exp(-t * 5)
+			if key == "jump":
+				v += 0.19 * sin(t * (85 + t * 132)) * sin(t * PI)
+			bytes.encode_s16(i * 2, roundi(clampf(v, -1.0, 1.0) * 21000))
+		audio.format = AudioStreamWAV.FORMAT_16_BITS
+		audio.mix_rate = 24000
+		audio.data = bytes
+		sounds[key] = audio
+	for i in 5:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		players.append(player)
+
+
+func sound(key: String) -> void:
+	var player: AudioStreamPlayer = players[sound_index]
+	sound_index = (sound_index + 1) % players.size()
+	player.stream = sounds[key]
+	player.play()

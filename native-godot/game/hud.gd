@@ -183,6 +183,7 @@ func _process(_dt):
         "%d draws      %.1fk primitives" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)*.001],
         "Godot static   %.1f MiB" % (Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.),
         "P%d    %.0f s    %s" % [game.site+1,now*.000001-started,"0.66 MP test" if game.test_scale else "Native"]]
+    if game.has_method("extra_stats"):stats.append_array(game.extra_stats())
 
 func txt(s,p,px,color=PALE,centered=false,font=label):
     var at=p
@@ -275,8 +276,10 @@ func _draw():
     if game.fighter==0:bar(Vector2(inset+17,91),292,6,f.meter*.01,ICE)
     panel(Rect2(w*.5-164,25,328,67),Color("0a141fd9"))
     var title="TA-KORO" if game.site<2 else game.SITES[game.site][0].to_upper()
+    if game.has_method("hud_title"):title=game.hud_title()
     txt(title,Vector2(w*.5,54),24,PALE,true,heading)
     var sub="EXPLORE" if game.site>1 else ("AREA CLEARED" if game.defeated>=6 else "WAVE   %d / 3      •      BOHROK   %d / 6" % [game.wave+1,game.defeated])
+    if game.has_method("hud_sub"):sub=game.hud_sub()
     txt(sub,Vector2(w*.5,80),19,GOLD,true)
     for i in 2:
         var box=Rect2(w-inset-222+i*116,25,106,58)
@@ -305,7 +308,7 @@ func _draw():
     draw_arc(knob,34,0,TAU,48,GOLD,2,true)
     for key in ACTIONS:action(key)
     if perf:
-        panel(Rect2(inset,125,310,159))
+        panel(Rect2(inset,125,310,31+27*stats.size()))
         for i in stats.size():txt(stats[i],Vector2(inset+15,155+27*i),21,ICE if i==1 else PALE)
     if f.state in ["special","dead"] or game.defeated==6:
         var text="MACHINEGUN IMPACT" if f.state=="special" else ("RESPAWNING" if f.hp<=0 else "AREA CLEARED")
