@@ -8,27 +8,28 @@ import numpy as np
 
 PLATEAU_M = 30.9
 
-# (name, bottom, top, hardness, colour sRGB)
+# (name, bottom, top, hardness, colour sRGB). Colours mirror PO_COL in native-godot/game/reborn/shaders/po_strata.gdshaderinc;
+# keep the two in step (art review 1, P1: oxide reds held near S 0.5, thick beds buff and tan).
 BEDS = [
     ("B0 coastal platform", -60.0, -22.0, 0.9, (0.60, 0.53, 0.43)),
-    ("B1 chocolate siltstone", -22.0, -12.0, 0.15, (0.36, 0.22, 0.16)),
-    ("B2 buff sandstone", -12.0, 0.0, 0.85, (0.80, 0.66, 0.46)),
-    ("B3 maroon mudstone", 0.0, 14.0, 0.18, (0.52, 0.25, 0.21)),
-    ("B4 russet sandstone", 14.0, 32.0, 0.9, (0.70, 0.36, 0.22)),
-    ("B5 lilac-grey shale", 32.0, 42.0, 0.15, (0.60, 0.50, 0.42)),
-    ("B6 ochre sandstone", 42.0, 54.0, 0.88, (0.82, 0.52, 0.26)),
-    ("B7 thin maroon", 54.0, 62.0, 0.2, (0.54, 0.27, 0.21)),
-    ("B8 caprock", 62.0, 80.0, 1.0, (0.85, 0.72, 0.52)),
-    ("B9 maroon mudstone", 80.0, 92.0, 0.18, (0.50, 0.24, 0.20)),
-    ("B10 pale sandstone", 92.0, 112.0, 0.9, (0.78, 0.62, 0.44)),
-    ("B11 lilac-grey shale", 112.0, 122.0, 0.15, (0.60, 0.50, 0.42)),
-    ("B12 upper caprock", 122.0, 146.0, 1.0, (0.84, 0.70, 0.50)),
-    ("B13 maroon mudstone", 146.0, 158.0, 0.18, (0.54, 0.27, 0.21)),
-    ("B14 pale sandstone", 158.0, 184.0, 0.92, (0.80, 0.64, 0.46)),
-    ("B15 lilac-grey shale", 184.0, 196.0, 0.15, (0.60, 0.50, 0.42)),
-    ("B16 ochre sandstone", 196.0, 230.0, 0.9, (0.82, 0.54, 0.28)),
-    ("B17 maroon mudstone", 230.0, 242.0, 0.18, (0.5, 0.24, 0.2)),
-    ("B18 summit caprock", 242.0, 420.0, 1.0, (0.84, 0.70, 0.50)),
+    ("B1 chocolate siltstone", -22.0, -12.0, 0.15, (0.40, 0.27, 0.21)),
+    ("B2 buff sandstone", -12.0, 0.0, 0.85, (0.80, 0.66, 0.48)),
+    ("B3 maroon mudstone", 0.0, 14.0, 0.18, (0.56, 0.30, 0.23)),
+    ("B4 russet sandstone", 14.0, 32.0, 0.9, (0.70, 0.44, 0.29)),
+    ("B5 lilac-grey shale", 32.0, 42.0, 0.15, (0.60, 0.51, 0.43)),
+    ("B6 ochre sandstone", 42.0, 54.0, 0.88, (0.80, 0.56, 0.34)),
+    ("B7 thin maroon", 54.0, 62.0, 0.2, (0.55, 0.34, 0.27)),
+    ("B8 caprock", 62.0, 80.0, 1.0, (0.84, 0.72, 0.54)),
+    ("B9 maroon mudstone", 80.0, 92.0, 0.18, (0.52, 0.31, 0.25)),
+    ("B10 pale sandstone", 92.0, 112.0, 0.9, (0.78, 0.63, 0.46)),
+    ("B11 lilac-grey shale", 112.0, 122.0, 0.15, (0.60, 0.51, 0.43)),
+    ("B12 upper caprock", 122.0, 146.0, 1.0, (0.83, 0.70, 0.52)),
+    ("B13 maroon mudstone", 146.0, 158.0, 0.18, (0.55, 0.34, 0.27)),
+    ("B14 pale sandstone", 158.0, 184.0, 0.92, (0.80, 0.65, 0.48)),
+    ("B15 lilac-grey shale", 184.0, 196.0, 0.15, (0.60, 0.51, 0.43)),
+    ("B16 ochre sandstone", 196.0, 230.0, 0.9, (0.80, 0.57, 0.35)),
+    ("B17 maroon mudstone", 230.0, 242.0, 0.18, (0.52, 0.31, 0.25)),
+    ("B18 summit caprock", 242.0, 420.0, 1.0, (0.83, 0.70, 0.52)),
 ]
 DIP_DEG = 2.5            # beds tilt toward the SSE so contacts are traceable from one formation to the next
 DIP_DIR = np.array([0.45, 0.89])  # x, z of the dip direction (SSE on a north-up map: +x east, +z south)

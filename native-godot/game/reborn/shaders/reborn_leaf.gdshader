@@ -18,6 +18,9 @@ uniform float backlight = 0.55;
 varying float tone;
 varying float var_t;
 varying vec3 up_n;
+varying vec3 ctone;
+
+#include "res://reborn/shaders/crown_tone.gdshaderinc"
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -34,6 +37,7 @@ void vertex() {
 	VERTEX.z += cos(TIME * 0.9 + w.z * 0.17 + ph) * sway * 0.35 * k;
 	VERTEX.y += sin(TIME * 1.7 + w.x * 0.25) * sway * 0.08 * k;
 	tone = COLOR.r;
+	ctone = crown_tone(org.xz);
 	var_t = clamp(0.5 + 0.5 * sin(org.x * 0.011 + org.z * 0.017 + hash(floor(org)) * 3.0) + 0.25 * (hash(floor(w * 0.4)) - 0.5), 0.0, 1.0);
 	vec3 radial = normalize(VERTEX - crown_c + vec3(0.0, 0.0001, 0.0));
 	vec3 flat_n = NORMAL;
@@ -48,6 +52,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	float lum = dot(t.rgb, vec3(0.3333));
 	vec3 base = t.rgb * mix(tint, tint_alt, var_t * 0.6);
+	base *= ctone;
 	float shade = 0.5 + 0.9 * tone;
 	ALBEDO = base * shade;
 	ROUGHNESS = 0.85;

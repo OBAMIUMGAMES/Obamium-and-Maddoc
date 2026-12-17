@@ -19,20 +19,20 @@ const BASE_KINDS := [
 	{"glb": "rock_moss_02", "w": [0.0, 0.7, 0.0, 0.9, 0.0, 0.5], "dens": 0.5, "size": [2.0, 5.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
 	{"glb": "rock_09", "w": [0.0, 0.5, 0.0, 0.3, 0.3, 1.0], "dens": 2.2, "size": [0.7, 2.6], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
 	{"glb": "rock_07", "w": [0.0, 0.5, 0.0, 0.0, 0.8, 1.0], "dens": 1.6, "size": [0.8, 3.0], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
-	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.45, "size": [1.5, 6.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.25, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
-	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.35, "size": [2.0, 8.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.2, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
-	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 3.2, "size": [0.8, 4.0], "slope": [6, 46], "alt": [1, 700], "fade": 300.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 2.5, "tint": Color(0.9, 0.62, 0.42), "mix": 0.85}, "eco": {"toe": [26.0, 0.03], "sep": 3.0}},
-	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 1.4, "size": [2.0, 7.0], "slope": [6, 44], "alt": [1, 700], "fade": 360.0, "sink": 0.28, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.88, 0.58, 0.4), "mix": 0.85}, "eco": {"toe": [30.0, 0.02], "sep": 6.0}},
+	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.45, "size": [1.5, 6.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.25, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85, "strata": 1.0}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
+	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.35, "size": [2.0, 8.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.2, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85, "strata": 1.0}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
+	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 3.2, "size": [0.8, 4.0], "slope": [6, 46], "alt": [1, 700], "fade": 300.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 2.5, "tint": Color(0.9, 0.62, 0.42), "mix": 0.85, "strata": 1.0}, "eco": {"toe": [26.0, 0.03], "sep": 3.0}},
+	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 1.4, "size": [2.0, 7.0], "slope": [6, 44], "alt": [1, 700], "fade": 360.0, "sink": 0.28, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.88, 0.58, 0.4), "mix": 0.85, "strata": 1.0}, "eco": {"toe": [30.0, 0.02], "sep": 6.0}},
 	{"glb": "nama_cliff_01", "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.3], "dens": 0.12, "size": [10.0, 22.0], "slope": [20, 85], "alt": [3, 900], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}},
 	{"glb": "rock_face_01", "w": [0.4, 0.5, 0.0, 0.0, 1.0, 0.7], "dens": 0.16, "size": [7.0, 16.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "rock_face_02", "w": [0.4, 0.5, 0.0, 0.2, 1.0, 0.7], "dens": 0.16, "size": [6.0, 14.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.3], "dens": 12.0, "eco": {"moist": [0.1, 0.5, 0.35], "cl": [22.0, 0.45, 0.18, 0.25], "gapx": 2.2}, "size": [0.9, 2.0], "slope": [0, 40], "alt": [1, 400], "fade": 70.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
 	{"glb": "anthurium", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 6.0, "eco": {"moist": [0.2, 0.6, 0.2], "cl": [28.0, 0.5, 0.15, 0.15], "gapx": 1.8}, "size": [1.2, 2.4], "slope": [0, 35], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.6, "tint": Color(0.7, 0.95, 0.7)},
-	{"glb": "shrub_03", "w": [0.0, 0.7, 0.1, 0.4, 0.0, 0.3], "dens": 3.5, "eco": {"moist": [0.1, 0.5, 0.4], "cl": [30.0, 0.45, 0.18, 0.2], "gapx": 2.0}, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
+	{"glb": "shrub_03", "w": [0.0, 0.7, 0.0, 0.4, 0.0, 0.3], "dens": 3.5, "eco": {"moist": [0.1, 0.5, 0.4], "cl": [30.0, 0.45, 0.18, 0.2], "gapx": 2.0}, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
 	{"glb": "root_cluster", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.35, "size": [3.5, 7.0], "slope": [0, 30], "alt": [1, 400], "fade": 240.0, "sink": 0.1, "align": 0.0, "tint": Color(0.8, 0.75, 0.7)},
 	{"glb": "pachira", "w": [0.0, 0.6, 0.0, 0.0, 0.0, 0.0], "dens": 0.5, "size": [7.0, 15.0], "slope": [0, 28], "alt": [1, 350], "fade": 520.0, "sink": 0.0, "align": 0.0, "tint": Color(0.85, 1.0, 0.85), "imp": {"shape": 0, "start": 0.45, "wf": 0.7, "end": 1500.0, "col": Color(0.12, 0.28, 0.08)}},
 	{"glb": "pine_small", "w": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0], "dens": 1.3, "size": [5.0, 11.0], "slope": [0, 40], "alt": [30, 480], "fade": 480.0, "sink": 0.0, "align": 0.0, "tint": Color(0.7, 0.85, 0.72), "imp": {"shape": 1, "wf": 0.45, "end": 1700.0, "col": Color(0.07, 0.20, 0.10)}},
-	{"glb": "quiver_tree", "w": [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], "dens": 0.18, "size": [3.0, 6.5], "slope": [0, 30], "alt": [3, 500], "fade": 300.0, "sink": 0.0, "align": 0.0, "tint": Color(1.0, 0.95, 0.85), "imp": {"shape": 0, "start": 0.5, "wf": 0.7, "end": 1300.0, "col": Color(0.25, 0.32, 0.12)}},
+	{"glb": "quiver_tree", "w": [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], "dens": 0.12, "eco": {"moist": [0.15, 0.6, 0.5], "cl": [45.0, 0.5, 0.2, 0.05]}, "size": [3.0, 5.5], "slope": [0, 14], "alt": [3, 70], "fade": 300.0, "sink": 0.0, "align": 0.0, "tint": Color(1.0, 0.95, 0.85), "imp": {"shape": 0, "start": 0.5, "wf": 0.7, "end": 1300.0, "col": Color(0.31, 0.32, 0.25)}},
 	# authored geology and giant trees (tools/reborn/props/author_geology.py), drawn with reborn_prop.gdshader
 	{"glb": "basalt_a", "w": [1.0, 0.1, 0.0, 0.0, 0.0, 0.0], "dens": 0.28, "size": [3.5, 7.0], "slope": [0, 55], "alt": [0.5, 400], "fade": 380.0, "sink": 0.12, "align": 0.2, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 3.0, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
 	{"glb": "basalt_b", "w": [1.0, 0.1, 0.0, 0.0, 0.0, 0.0], "dens": 0.14, "size": [8.0, 14.0], "slope": [0, 60], "alt": [0.5, 400], "fade": 520.0, "sink": 0.12, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 3.5, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
@@ -59,13 +59,13 @@ const BASE_KINDS := [
 	{"glb": "rf_fig_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.09, "size": [38.0, 50.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 15.0, "r": 19.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 55.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 1.00, "end": 1700.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_a", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.1], "dens": 1.5, "size": [17.0, 27.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+	{"glb": "rf_canopy_a", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.0], "dens": 1.5, "size": [17.0, 27.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "ovate", "cy": 13.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 7.0},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_b", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.1], "dens": 1.3, "size": [14.0, 22.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+	{"glb": "rf_canopy_b", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 1.3, "size": [14.0, 22.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 11.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [70.0, 0.45, 0.16, 0.3], "gap": true, "sep": 6.5},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_c", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.25], "dens": 1.2, "size": [14.0, 20.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+	{"glb": "rf_canopy_c", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 1.2, "size": [14.0, 20.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "furrow", "leaf": "pinnate", "cy": 10.0, "r": 6.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1400.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_under_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 3.2, "size": [5.0, 9.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
@@ -85,7 +85,7 @@ const PROP_SHADER := preload("res://reborn/shaders/reborn_prop.gdshader")
 const IMPOSTOR_SHADER := preload("res://reborn/shaders/reborn_impostor.gdshader")
 const BARK_SHADER := preload("res://reborn/shaders/reborn_bark.gdshader")
 const LEAF_SHADER := preload("res://reborn/shaders/reborn_leaf.gdshader")
-const BARKS := {"smooth": ["bark_smooth", Color(1.12, 0.98, 0.82)], "furrow": ["bark_furrow", Color(1.05, 0.9, 0.78)], "fibre": ["bark_fibre", Color(1.0, 0.9, 0.8)]}
+const BARKS := {"smooth": ["bark_smooth", Color(0.84, 0.78, 0.66)], "furrow": ["bark_furrow", Color(0.80, 0.70, 0.60)], "fibre": ["bark_fibre", Color(0.80, 0.72, 0.62)]}   # -25 %: wet tropical bark, not chalk (art review 1, L5/L6)
 
 var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
 var _scan_normal: TextureLayered = load("res://reborn/textures/terrain_normal.jpg")
@@ -207,7 +207,7 @@ func _hero_kinds() -> Array:
 		for p: Dictionary in parsed:
 			out.append({"glb": String(p["glb"]), "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.0, "size": [1.0, 1.0], "slope": [0, 90],
 				"alt": [-100, 900], "fade": 1300.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "unit": true, "collide": true,
-				"cuts": [0.16, 0.42], "mat": {"layer": 2, "tile": 5.0, "tint": Color(1.12, 1.02, 0.95), "mix": 0.9}})
+				"cuts": [0.16, 0.42], "mat": {"layer": 2, "tile": 5.0, "tint": Color(1, 1, 1), "mix": 0.9, "strata": 1.0}})
 	return out
 
 
@@ -377,6 +377,7 @@ func _prop_material(spec: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("sway", float(spec.get("sway", 0.0)))
 	m.set_shader_parameter("leaf_tint", spec.get("leaf", Color(0.16, 0.34, 0.09)))
 	m.set_shader_parameter("crown_y", float(spec.get("crown", -1.0)))
+	m.set_shader_parameter("po_strata", float(spec.get("strata", 0.0)))
 	return m
 
 

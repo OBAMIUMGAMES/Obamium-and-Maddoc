@@ -16,7 +16,12 @@ uniform float tint_mix = 0.55;          // 0 keeps the scan's own colour, 1 pain
 uniform float normal_strength = 0.9;
 uniform float sway = 0.0;               // metres of crown sway at 30 m, for trees
 
+#include "res://reborn/shaders/po_strata.gdshaderinc"
+
+uniform float po_strata = 0.0;        // 1: colour from the Po bed column by world height (buttes, scree), with contact darkening
+
 varying vec3 wpos;
+varying float oy;
 varying vec3 wnor;
 varying vec4 vcol;
 varying float leafy;
@@ -31,6 +36,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vcol = COLOR;
+	oy = VERTEX.y;
 	leafy = (crown_y > 0.0 && VERTEX.y > crown_y) ? 1.0 : 0.0;
 }
 
@@ -53,6 +59,12 @@ void fragment() {
 	vec3 t_use = mix(tint, leaf_tint, leafy);
 	vec3 col = mix(a, vec3(lum) , 0.0);
 	col = mix(a * t_use, t_use * (0.45 + 1.3 * lum), tint_mix) * vcol.rgb;
+	if (po_strata > 0.5) {
+		// the butte is cut from the wall: same bed at the same height, the scan only adds grain; baked vertex shade kept as relief AO
+		float vl = dot(vcol.rgb, vec3(0.3333));
+		col = po_bed(po_rel_at(wpos)) * (0.62 + 0.76 * lum) * clamp(0.55 + 0.9 * vl, 0.6, 1.15);
+		col *= mix(0.62, 1.0, smoothstep(-0.6, 2.5, oy));     // contact darkening at the base
+	}
 	ALBEDO = col;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.2;

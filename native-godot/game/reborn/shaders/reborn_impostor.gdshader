@@ -21,6 +21,8 @@ float vnoise(vec2 p) {
 	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+#include "res://reborn/shaders/crown_tone.gdshaderinc"
+
 varying vec2 quv;
 varying float ivar;
 
@@ -58,7 +60,7 @@ void fragment() {
 			vec3 hue = mix(vec3(0.82, 0.95, 0.7), vec3(1.2, 1.12, 0.62), ivar);
 			vec2 np = p * vec2(9.0, 7.0) + ivar * 31.0;
 			float speck = 0.62 + 0.5 * vnoise(np) + 0.3 * vnoise(np * 2.7 + 7.0) - 0.18 * smoothstep(0.55, 1.0, length(q));
-			col = crown_col * hue * (0.55 + 0.8 * top) * speck;
+			col = crown_col * hue * crown_tone(MODEL_MATRIX[3].xz) * (0.55 + 0.8 * top) * speck;
 		}
 	} else if (shape == 1) {
 		float cone = (1.0 - p.y) * 0.5 * 1.1;

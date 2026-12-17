@@ -133,7 +133,7 @@ func _make_normals() -> ImageTexture:
 func _make_materials() -> void:
 	_normals = _make_normals()
 	_sea_mat = _surface_material(0, Color(0.09, 0.58, 0.57), Color(0.012, 0.11, 0.27))
-	_calm_mat = _surface_material(1, Color(0.12, 0.42, 0.34), Color(0.02, 0.18, 0.20))
+	_calm_mat = _surface_material(1, Color(0.16, 0.26, 0.18), Color(0.025, 0.07, 0.06))   # inland water: tannin olive, dark pools; turquoise stays at sea (art review 1, L7)
 	_river_mat = ShaderMaterial.new()
 	_river_mat.shader = SHADER_RIVER
 	_river_mat.set_shader_parameter("wnrm", _normals)

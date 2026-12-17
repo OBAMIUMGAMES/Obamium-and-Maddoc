@@ -5,8 +5,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert, specula
 // Direction of flow is the ribbon's own: normal layers and foam streaks scroll along UV.y.
 
 uniform sampler2D wnrm : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform vec3 shallow_col : source_color = vec3(0.16, 0.50, 0.46);
-uniform vec3 deep_col : source_color = vec3(0.03, 0.22, 0.30);
+uniform vec3 shallow_col : source_color = vec3(0.25, 0.26, 0.15);   // tannin olive over a mud bed (art review 1, L7); turquoise is kept for the lagoons
+uniform vec3 deep_col : source_color = vec3(0.07, 0.075, 0.04);    // tea-black pools
 uniform vec3 sky_col : source_color = vec3(0.55, 0.70, 0.88);
 uniform float flow_scale = 1.0;
 
@@ -52,7 +52,7 @@ void fragment() {
 	float foam = clamp(max(rapids, edgefoam), 0.0, 1.0);
 
 	float fres = pow(1.0 - clamp(dot(nrm, vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 2.0);
-	col = mix(col, sky_col, 0.12 + fres * 0.3);
+	col = mix(col, sky_col * 0.8, 0.08 + fres * 0.45);   // dark water reads by its reflection
 	ALBEDO = mix(col, vec3(0.95), foam);
 	float a = mix(0.88, 0.30, bank) * (1.0 - smoothstep(0.88, 1.0, across)) * vfade;
 	ALPHA = clamp(max(a, foam * vfade * (1.0 - smoothstep(0.9, 1.0, across))), 0.0, 1.0);
