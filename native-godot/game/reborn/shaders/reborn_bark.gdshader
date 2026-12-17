@@ -19,19 +19,34 @@ varying vec3 wnor;
 varying float tone;
 varying float cn_cov;
 varying float cn_h;
+varying float fol_ao;
 
 #include "res://reborn/shaders/canopy.gdshaderinc"
+#include "res://reborn/shaders/foliage_lod.gdshaderinc"
+#include "res://reborn/shaders/foliage_wind.gdshaderinc"
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	float k = clamp(VERTEX.y / 30.0, 0.0, 1.5) * COLOR.a;
-	VERTEX.x += sin(TIME * 0.9 + w.x * 0.07 + w.z * 0.05) * sway * k;
-	VERTEX.z += cos(TIME * 0.7 + w.z * 0.06) * sway * 0.6 * k;
+	vec4 cu = fol_custom(INSTANCE_CUSTOM);
+	vec2 lv = fol_lod_level(MODEL_MATRIX[3].xyz, cam);
+	fol_lod = lv;
+	if (wind_mode == 0) {
+		VERTEX.x += sin(TIME * 0.9 + w.x * 0.07 + w.z * 0.05) * sway * k;
+		VERTEX.z += cos(TIME * 0.7 + w.z * 0.06) * sway * 0.6 * k;
+	} else if (wind_mode == 1) {
+		VERTEX += fol_wind_v2(VERTEX, COLOR.a, 0.0, sway * 2.0, sway, MODEL_MATRIX, INSTANCE_CUSTOM, cam, TIME);
+	}
 	obj_y = VERTEX.y / max(length(MODEL_MATRIX[1].xyz), 0.001);
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	tone = COLOR.r;
 	cn_h = w.y - MODEL_MATRIX[3].y;
-	cn_cov = canopy_cover(MODEL_MATRIX[3].xz);
+	cn_cov = use_custom > 0.5 ? 1.0 - cu.x : canopy_cover(MODEL_MATRIX[3].xz);
+	fol_ao = use_custom > 0.5 ? mix(0.4, 1.0, cu.y) : 1.0;
+	if (fol_lod_dead(lv)) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 mat3 cotangent_frame(vec3 n, vec3 p, vec2 uv) {
@@ -48,6 +63,9 @@ mat3 cotangent_frame(vec3 n, vec3 p, vec2 uv) {
 }
 
 void fragment() {
+	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 a = texture(tex_albedo, UV).rgb;
 	vec3 nt = texture(tex_normal, UV).rgb * 2.0 - 1.0;
 	nt.xy *= normal_strength;
@@ -62,7 +80,7 @@ void fragment() {
 	col *= mix(vec3(0.86, 0.9, 0.82), vec3(1.08, 1.05, 0.98), mott);
 	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.25 + 0.5 * side), 0.0, 0.7));
 	col *= mix(1.0 - 0.38 * foot_dark, 1.0, smoothstep(0.0, 1.6, obj_y));     // damp, darker foot where the bark meets the litter
-	col *= canopy_light(wp, cn_h, TIME, cn_cov);
+	col *= canopy_light(wp, cn_h, TIME, cn_cov) * fol_ao;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.62, low * 0.5);
 	SPECULAR = 0.18;

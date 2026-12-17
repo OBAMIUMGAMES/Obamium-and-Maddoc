@@ -22,6 +22,7 @@ float vnoise(vec2 p) {
 }
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
+#include "res://reborn/shaders/foliage_lod.gdshaderinc"
 
 varying vec2 quv;
 varying float ivar;
@@ -31,6 +32,9 @@ varying vec3 w_tocam;
 void vertex() {
 	vec3 pos = MODEL_MATRIX[3].xyz;
 	float keep = step(near_cut, distance(CAMERA_POSITION_WORLD, pos));
+	vec2 lv = fol_lod_level(pos, INV_VIEW_MATRIX[3].xyz);
+	fol_lod = lv;
+	keep *= fol_lod_dead(lv) ? 0.0 : 1.0;   // fully faded by the LOD dither: collapse the quad
 	float w = length(MODEL_MATRIX[0].xyz) * keep;
 	float h = length(MODEL_MATRIX[1].xyz) * keep;
 	vec3 to_cam = CAMERA_POSITION_WORLD - pos;
@@ -47,6 +51,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec2 p = quv;
 	float inside = 0.0;
 	vec3 col = crown_col;

@@ -21,6 +21,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
 #include "res://reborn/shaders/canopy.gdshaderinc"
+#include "res://reborn/shaders/foliage_lod.gdshaderinc"
 
 varying vec2 quv;
 varying vec4 cells;      // azimuth column a, azimuth column b, ring row a, ring row b
@@ -32,6 +33,7 @@ varying vec3 ctone;
 varying float cn_cov;
 varying vec3 w_foot;
 varying float scl;
+varying float fol_ao;
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -40,6 +42,10 @@ void vertex() {
 	vec3 az = MODEL_MATRIX[2].xyz / max(s, 1e-6);
 	vec3 c = foot + vec3(0.0, centre_y * s, 0.0);
 	float keep = step(near_cut, distance(CAMERA_POSITION_WORLD, foot));
+	vec2 lv = fol_lod_level(foot, INV_VIEW_MATRIX[3].xyz);
+	fol_lod = lv;
+	keep *= fol_lod_dead(lv) ? 0.0 : 1.0;   // fully faded by the LOD dither: collapse the quad
+	vec4 cu = fol_custom(INSTANCE_CUSTOM);
 	vec3 to_cam = normalize(CAMERA_POSITION_WORLD - c + vec3(0.0001, 0.0, 0.0));
 	vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), to_cam) + vec3(0.0, 0.0, 0.0001));
 	vec3 up = cross(to_cam, right);
@@ -62,16 +68,18 @@ void vertex() {
 	else if (e < elev_deg.z) { r = 1.0 + (e - elev_deg.y) / (elev_deg.z - elev_deg.y); }
 	else { r = rows - 1.0; }
 	r = min(r, rows - 1.0);
-	float r0 = min(floor(r), rows - 2.0);
+	// rows == 1 is the 4-view layout (cols x 1): one ring, so only the two azimuth cells are used and the ring blend is off
+	float r0 = max(min(floor(r), rows - 2.0), 0.0);
 	cells.z = r0;
-	cells.w = r0 + 1.0;
-	blend.y = clamp(r - r0, 0.0, 1.0);
+	cells.w = min(r0 + 1.0, rows - 1.0);
+	blend.y = rows < 1.5 ? 0.0 : clamp(r - r0, 0.0, 1.0);
 	quv = vec2(VERTEX.x + 0.5, VERTEX.y);
 	w_right = right;
 	w_up = up;
 	w_tocam = to_cam;
 	ctone = mix(vec3(1.0), crown_tone(foot.xz), 0.5);
-	cn_cov = canopy_cover(foot.xz);
+	cn_cov = use_custom > 0.5 ? 1.0 - cu.x : canopy_cover(foot.xz);
+	fol_ao = use_custom > 0.5 ? mix(0.4, 1.0, cu.y) : 1.0;
 	w_foot = foot;
 	scl = s;
 }
@@ -82,24 +90,40 @@ vec2 cell_uv(float col, float row, vec2 p) {
 }
 
 void fragment() {
-	vec2 p = clamp(quv, vec2(0.002), vec2(0.998));
-	vec4 a00 = texture(tex_albedo, cell_uv(cells.x, cells.z, p));
-	vec4 a10 = texture(tex_albedo, cell_uv(cells.y, cells.z, p));
-	vec4 a01 = texture(tex_albedo, cell_uv(cells.x, cells.w, p));
-	vec4 a11 = texture(tex_albedo, cell_uv(cells.y, cells.w, p));
-	vec4 alb = mix(mix(a00, a10, blend.x), mix(a01, a11, blend.x), blend.y);
-	if (alb.a < scissor) {
+	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 n00 = texture(tex_normal, cell_uv(cells.x, cells.z, p)).rgb;
-	vec3 n10 = texture(tex_normal, cell_uv(cells.y, cells.z, p)).rgb;
-	vec3 n01 = texture(tex_normal, cell_uv(cells.x, cells.w, p)).rgb;
-	vec3 n11 = texture(tex_normal, cell_uv(cells.y, cells.w, p)).rgb;
-	vec3 nc = mix(mix(n00, n10, blend.x), mix(n01, n11, blend.x), blend.y) * 2.0 - 1.0;
+	vec2 p = clamp(quv, vec2(0.002), vec2(0.998));
+	vec4 alb;
+	vec3 nc;
+	if (rows < 1.5) {
+		// 4-view atlas: blend the two nearest azimuths, 2 + 2 fetches instead of 4 + 4
+		vec2 ua = cell_uv(cells.x, 0.0, p);
+		vec2 ub = cell_uv(cells.y, 0.0, p);
+		alb = mix(texture(tex_albedo, ua), texture(tex_albedo, ub), blend.x);
+		if (alb.a < scissor) {
+			discard;
+		}
+		nc = mix(texture(tex_normal, ua).rgb, texture(tex_normal, ub).rgb, blend.x) * 2.0 - 1.0;
+	} else {
+		vec4 a00 = texture(tex_albedo, cell_uv(cells.x, cells.z, p));
+		vec4 a10 = texture(tex_albedo, cell_uv(cells.y, cells.z, p));
+		vec4 a01 = texture(tex_albedo, cell_uv(cells.x, cells.w, p));
+		vec4 a11 = texture(tex_albedo, cell_uv(cells.y, cells.w, p));
+		alb = mix(mix(a00, a10, blend.x), mix(a01, a11, blend.x), blend.y);
+		if (alb.a < scissor) {
+			discard;
+		}
+		vec3 n00 = texture(tex_normal, cell_uv(cells.x, cells.z, p)).rgb;
+		vec3 n10 = texture(tex_normal, cell_uv(cells.y, cells.z, p)).rgb;
+		vec3 n01 = texture(tex_normal, cell_uv(cells.x, cells.w, p)).rgb;
+		vec3 n11 = texture(tex_normal, cell_uv(cells.y, cells.w, p)).rgb;
+		nc = mix(mix(n00, n10, blend.x), mix(n01, n11, blend.x), blend.y) * 2.0 - 1.0;
+	}
 	vec3 wn = normalize(w_right * nc.x + w_up * nc.y + w_tocam * max(nc.z, 0.05));
 	// height above the foot for the canopy light: the quad spans the bounding sphere around its centre
 	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float cl = canopy_light(wpos, wpos.y - w_foot.y, TIME, cn_cov);
+	float cl = canopy_light(wpos, wpos.y - w_foot.y, TIME, cn_cov) * fol_ao;
 	vec3 col = alb.rgb * tint * ctone * COLOR.rgb * cl;
 	ALBEDO = col;
 	BACKLIGHT = col * backlight;

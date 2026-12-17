@@ -68,3 +68,19 @@ canopy_on={
 "type": "float",
 "value": 0.0
 }
+wind_dir={
+"type": "vec2",
+"value": Vector2(0.8, 0.6)
+}
+wind_speed={
+"type": "float",
+"value": 4.0
+}
+wind_gust={
+"type": "float",
+"value": 0.0
+}
+wind_enabled={
+"type": "float",
+"value": 0.0
+}

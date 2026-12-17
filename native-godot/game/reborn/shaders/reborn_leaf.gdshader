@@ -16,6 +16,7 @@ uniform float sway = 0.9;
 uniform float backlight = 0.55;
 uniform float dry = 0.0;                                      // 1 = fallen litter: the green scan is re-coloured by its luminance (brown, not olive-black)
 uniform float ground = 0.0;                                   // 1 = lying on the floor: lit with the up normal whichever side faces the camera
+uniform float b_sway = 0.35;                                  // wind v2 only: stem sway of the bark material of the same tree (keep equal)
 
 varying float tone;
 varying float var_t;
@@ -24,9 +25,12 @@ varying vec3 ctone;
 varying float cn_cov;
 varying float cn_h;
 varying vec3 cn_w;
+varying float fol_ao;
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
 #include "res://reborn/shaders/canopy.gdshaderinc"
+#include "res://reborn/shaders/foliage_lod.gdshaderinc"
+#include "res://reborn/shaders/foliage_wind.gdshaderinc"
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -36,12 +40,20 @@ float hash(vec3 p) {
 
 void vertex() {
 	vec3 org = MODEL_MATRIX[3].xyz;
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float k = clamp(VERTEX.y / 30.0, 0.0, 1.5) * COLOR.a;
-	float ph = hash(floor(org * 0.5)) * 6.28;
-	VERTEX.x += (sin(TIME * 1.1 + w.x * 0.19 + ph) * 0.5 + sin(TIME * 2.3 + w.z * 0.3)) * sway * 0.35 * k;
-	VERTEX.z += cos(TIME * 0.9 + w.z * 0.17 + ph) * sway * 0.35 * k;
-	VERTEX.y += sin(TIME * 1.7 + w.x * 0.25) * sway * 0.08 * k;
+	vec4 cu = fol_custom(INSTANCE_CUSTOM);
+	vec2 lv = fol_lod_level(org, cam);
+	fol_lod = lv;
+	if (wind_mode == 0) {
+		float ph = hash(floor(org * 0.5)) * 6.28;
+		VERTEX.x += (sin(TIME * 1.1 + w.x * 0.19 + ph) * 0.5 + sin(TIME * 2.3 + w.z * 0.3)) * sway * 0.35 * k;
+		VERTEX.z += cos(TIME * 0.9 + w.z * 0.17 + ph) * sway * 0.35 * k;
+		VERTEX.y += sin(TIME * 1.7 + w.x * 0.25) * sway * 0.08 * k;
+	} else if (wind_mode == 1) {
+		VERTEX += fol_wind_v2(VERTEX, COLOR.a, 1.0, b_sway * 2.0, sway, MODEL_MATRIX, INSTANCE_CUSTOM, cam, TIME);
+	}
 	tone = COLOR.r;
 	ctone = crown_tone(org.xz);
 	var_t = clamp(0.5 + 0.5 * sin(org.x * 0.011 + org.z * 0.017 + hash(floor(org)) * 3.0) + 0.25 * (hash(floor(w * 0.4)) - 0.5), 0.0, 1.0);
@@ -52,10 +64,17 @@ void vertex() {
 	up_n = vec3(0.0, 1.0, 0.0);
 	cn_w = w;
 	cn_h = w.y - org.y;
-	cn_cov = canopy_cover(org.xz);
+	cn_cov = use_custom > 0.5 ? 1.0 - cu.x : canopy_cover(org.xz);
+	fol_ao = use_custom > 0.5 ? mix(0.4, 1.0, cu.y) : 1.0;
+	if (fol_lod_dead(lv)) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
+	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 t = texture(tex_leaf, UV);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
@@ -63,7 +82,7 @@ void fragment() {
 	vec3 tn = mix(tint, tint_alt, var_t * 0.6);
 	vec3 base = mix(t.rgb * tn * ctone, vec3(lum) * 2.4 * tn, dry);
 	float shade = 0.5 + 0.9 * tone;
-	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov);
+	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov) * fol_ao;
 	ALBEDO = base * shade * cl;
 	ROUGHNESS = 0.85;
 	BACKLIGHT = base * backlight * cl;

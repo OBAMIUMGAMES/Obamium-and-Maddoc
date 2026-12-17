@@ -37,9 +37,12 @@ varying vec3 ctone;
 varying float cn_cov;
 varying float cn_h;
 varying vec3 cn_w;
+varying float fol_ao;       // baked ambient occlusion from INSTANCE_CUSTOM.y (1 when use_custom = 0)
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
 #include "res://reborn/shaders/canopy.gdshaderinc"
+#include "res://reborn/shaders/foliage_lod.gdshaderinc"
+#include "res://reborn/shaders/foliage_wind.gdshaderinc"
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -62,34 +65,56 @@ mat3 cotangent_frame(vec3 n, vec3 p, vec2 uv) {
 
 void vertex() {
 	vec3 org = MODEL_MATRIX[3].xyz;
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float k = clamp(VERTEX.y / 30.0, 0.0, 1.5) * COLOR.a;
+	vec4 cu = fol_custom(INSTANCE_CUSTOM);
+	vec2 lv = fol_lod_level(org, cam);
+	fol_lod = lv;
 	is_leaf = step(0.5, COLOR.b);
 	tone = COLOR.r;
 	cn_w = w;
 	cn_h = w.y - org.y;
-	cn_cov = canopy_cover(org.xz);
+	// baked canopy sun (CUSTOM.x, 1 = open sky) replaces the per-vertex mask lookup; the live sun-fleck term still modulates it
+	cn_cov = use_custom > 0.5 ? 1.0 - cu.x : canopy_cover(org.xz);
+	fol_ao = use_custom > 0.5 ? mix(0.4, 1.0, cu.y) : 1.0;
+	// wind v2 (foliage_wind.gdshaderinc): trunk sway amplitude follows the bark's b_sway, flutter follows the leaf `sway`
+	vec3 wv = wind_mode == 1 ? fol_wind_v2(VERTEX, COLOR.a, is_leaf, b_sway * 2.0, sway, MODEL_MATRIX, INSTANCE_CUSTOM, cam, TIME) : vec3(0.0);
 	if (is_leaf > 0.5) {
-		float ph = hash(floor(org * 0.5)) * 6.28;
-		VERTEX.x += (sin(TIME * 1.1 + w.x * 0.19 + ph) * 0.5 + sin(TIME * 2.3 + w.z * 0.3)) * sway * 0.35 * k;
-		VERTEX.z += cos(TIME * 0.9 + w.z * 0.17 + ph) * sway * 0.35 * k;
-		VERTEX.y += sin(TIME * 1.7 + w.x * 0.25) * sway * 0.08 * k;
+		if (wind_mode == 0) {
+			float ph = hash(floor(org * 0.5)) * 6.28;
+			VERTEX.x += (sin(TIME * 1.1 + w.x * 0.19 + ph) * 0.5 + sin(TIME * 2.3 + w.z * 0.3)) * sway * 0.35 * k;
+			VERTEX.z += cos(TIME * 0.9 + w.z * 0.17 + ph) * sway * 0.35 * k;
+			VERTEX.y += sin(TIME * 1.7 + w.x * 0.25) * sway * 0.08 * k;
+		} else {
+			VERTEX += wv;
+		}
 		ctone = crown_tone(org.xz);
 		var_t = clamp(0.5 + 0.5 * sin(org.x * 0.011 + org.z * 0.017 + hash(floor(org)) * 3.0) + 0.25 * (hash(floor(w * 0.4)) - 0.5), 0.0, 1.0);
 		vec3 radial = normalize(VERTEX - crown_c + vec3(0.0, 0.0001, 0.0));
 		NORMAL = normalize(mix(NORMAL, radial, round_normal));
 	} else {
-		VERTEX.x += sin(TIME * 0.9 + w.x * 0.07 + w.z * 0.05) * b_sway * k;
-		VERTEX.z += cos(TIME * 0.7 + w.z * 0.06) * b_sway * 0.6 * k;
+		if (wind_mode == 0) {
+			VERTEX.x += sin(TIME * 0.9 + w.x * 0.07 + w.z * 0.05) * b_sway * k;
+			VERTEX.z += cos(TIME * 0.7 + w.z * 0.06) * b_sway * 0.6 * k;
+		} else {
+			VERTEX += wv;
+		}
 		ctone = vec3(1.0);
 		var_t = 0.0;
 	}
 	obj_y = VERTEX.y / max(length(MODEL_MATRIX[1].xyz), 0.001);
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (fol_lod_dead(lv)) {
+		VERTEX = vec3(0.0);   // fully faded by the LOD dither: degenerate triangles, no fragment work
+	}
 }
 
 void fragment() {
-	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov);
+	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
+		discard;
+	}
+	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov) * fol_ao;
 	if (is_leaf > 0.5) {
 		vec4 t = texture(tex_leaf, UV);
 		ALPHA = t.a;
