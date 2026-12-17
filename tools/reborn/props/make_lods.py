@@ -3,7 +3,8 @@ Vertex colours survive the collapse decimation. Usage: blender -b -P make_lods.p
 import bpy, sys, os
 a = sys.argv[sys.argv.index("--") + 1:]
 d = a[0]; only = set(a[1:])
-R1, R2, MIN2 = 0.30, 0.07, 48
+import os
+R1, R2, MIN2 = float(os.environ.get('LOD_R1', 0.30)), float(os.environ.get('LOD_R2', 0.07)), int(os.environ.get('LOD_MIN2', 48))  # smooth revolved kits need a higher floor or they collapse to boxes
 names = [f[:-4] for f in sorted(os.listdir(d)) if f.endswith(".glb") and "__" not in f]
 for n in names:
     if only and n not in only: continue

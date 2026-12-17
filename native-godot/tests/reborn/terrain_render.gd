@@ -5,6 +5,7 @@ extends SceneTree
 
 const TerrainStreamerRef := preload("res://reborn/terrain/terrain_streamer.gd")
 const RebornScatterRef := preload("res://reborn/terrain/scatter.gd")
+const RebornMarkersRef := preload("res://reborn/terrain/village_markers.gd")
 const RebornWaterRef := preload("res://reborn/water/water_system.gd")
 
 var VIEWS := {
@@ -21,6 +22,9 @@ var GROUND := {
 	"ta_mangai": [15.0, 385.0, 75.0, 750.0, 70.0, -10.0],
 	"ga_naho": [324.0, -594.0, -35.0, 420.0, 14.0, 14.0],
 	"po_basin": [-133.0, -1347.0, 35.0, 430.0, 30.0, 18.0],
+	"po_enclosure_in": [-290.0, -1347.0, 0.0, 170.0, 8.0, 16.0],
+	"po_gate": [47.0, -1332.0, 180.0, 120.0, 6.0, 14.0],
+	"po_enclosure_out": [-133.0, -1347.0, 100.0, 520.0, 70.0, 10.0],
 	"le_kanae": [-213.0, 1042.0, -70.0, 380.0, 22.0, 30.0],
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
@@ -35,7 +39,7 @@ var GROUND := {
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var tag := args[0] if args.size() > 0 else "m1"
-	var names: Array = args.slice(1) if args.size() > 1 else (VIEWS.keys() + GROUND.keys())
+	var names: Array = Array(args.slice(1)).filter(func(a: String) -> bool: return not a.begins_with("--")) if args.size() > 1 else (VIEWS.keys() + GROUND.keys())
 	var out := ProjectSettings.globalize_path("res://").path_join("../../production/qa/evidence/reborn/" + tag + "/").simplify_path() + "/"
 	DirAccess.make_dir_recursive_absolute(out)
 
@@ -71,6 +75,8 @@ func _init() -> void:
 	scatter.liquid_fn = Callable(water, "liquid")
 	root.add_child(scatter)
 	scatter.attach(terrain)
+	# the developer marker layer draws itself only when --village-markers is among the user args
+	root.add_child(RebornMarkersRef.new())
 
 	var cam := Camera3D.new()
 	cam.far = 250000.0

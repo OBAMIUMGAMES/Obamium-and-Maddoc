@@ -70,9 +70,11 @@ var _instances := 0
 var _chunks := 0
 var _clock := 0.0
 var _imp_quad: ArrayMesh
+var _setpieces: Dictionary = {}         ## glb -> Array of hand-composed pieces ({x, z, yaw_deg, size}), see tools/reborn/setpieces.py
 
 
 func _ready() -> void:
+	_load_setpieces()
 	_imp_quad = _make_quad()
 	for kd: Dictionary in KINDS:
 		_meshes.append(_load_kind(kd))
@@ -103,6 +105,20 @@ func flush() -> void:
 ## Start following a terrain streamer.
 func attach(s: TerrainStreamer) -> void:
 	streamer = s
+
+
+## Hand-composed natural set-pieces (rock enclosures around reserved village sites); each is dropped when its sector streams in.
+func _load_setpieces() -> void:
+	var path := "res://reborn/data/setpieces.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Array:
+		for p: Dictionary in parsed:
+			var glb := String(p["glb"])
+			if not _setpieces.has(glb):
+				_setpieces[glb] = []
+			(_setpieces[glb] as Array).append(p)
 
 
 func _make_quad() -> ArrayMesh:
@@ -372,6 +388,32 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 			var w := float(m["height"]) * s * float((m["imp"] as Dictionary)["wf"])
 			var hh := float(m["height"]) * s
 			(g["imp"] as Array[Transform3D]).append(Transform3D(Basis.from_scale(Vector3(w, hh, 1.0)), t.origin))
+		placed += 1
+	for p: Dictionary in _setpieces.get(String(kd["glb"]), []):
+		var px := float(p["x"])
+		var pz := float(p["z"])
+		if px < x0 or px >= x0 + sm or pz < z0 or pz >= z0 + sm:
+			continue
+		var ph := streamer.height_at(px, pz)
+		if is_nan(ph):
+			continue
+		var ps := float(p["size"]) / float(m["longest"])
+		var psy := float(p.get("sy", 1.0))
+		var pb := Basis(Vector3.UP, deg_to_rad(float(p["yaw_deg"]))) * Basis(Vector3.BACK, deg_to_rad(float(p.get("roll_deg", 0.0))))
+		pb = pb.scaled_local(Vector3(ps * float(p.get("sx", 1.0)), ps * psy, ps))
+		var pt := Transform3D(pb, Vector3(px, ph - float(kd["sink"]) * float(m["height"]) * ps * psy - float(p.get("sink_m", 0.0)), pz))
+		var pci := clampi(int((px - x0) / chunk), 0, per - 1) + clampi(int((pz - z0) / chunk), 0, per - 1) * per
+		if not groups.has(pci):
+			groups[pci] = {"xf": [] as Array[Transform3D], "col": [] as Array[Color], "imp": [] as Array[Transform3D], "lo": 1e9, "hi": -1e9}
+		var pg: Dictionary = groups[pci]
+		var ptint: Color = kd["tint"]
+		(pg["xf"] as Array[Transform3D]).append(pt)
+		(pg["col"] as Array[Color]).append(ptint)
+		pg["lo"] = minf(float(pg["lo"]), pt.origin.y)
+		pg["hi"] = maxf(float(pg["hi"]), pt.origin.y + float(m["height"]) * ps * psy * 1.3)
+		if m["imp"] != null:
+			var pw := float(m["height"]) * ps * float((m["imp"] as Dictionary)["wf"])
+			(pg["imp"] as Array[Transform3D]).append(Transform3D(Basis.from_scale(Vector3(pw, float(m["height"]) * ps, 1.0)), pt.origin))
 		placed += 1
 	if groups.is_empty():
 		return null

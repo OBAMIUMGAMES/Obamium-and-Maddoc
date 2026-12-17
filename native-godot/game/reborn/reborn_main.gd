@@ -29,6 +29,8 @@ const SITES := [
 var tuning: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://generated/tuning.json"))
 var terrain: TerrainStreamer
 var scatter: RebornScatter
+## Developer-only village site markers (off unless --village-markers or F8); builds no architecture.
+var markers: RebornVillageMarkers
 var water: RebornWater
 ## The fighters query `world.liquid(position)`; the water system answers it.
 var world: RebornWater
@@ -66,6 +68,8 @@ func _ready() -> void:
 	scatter.liquid_fn = Callable(water, "liquid")
 	add_child(scatter)
 	scatter.attach(terrain)
+	markers = RebornVillageMarkers.new()
+	add_child(markers)
 	add_child(camera)
 	camera.fov = 61
 	camera.near = 0.25
