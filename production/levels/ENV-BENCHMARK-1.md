@@ -59,6 +59,14 @@ full renders `le9/le_{eye,eye2,medium,aerial,kanae}.png`; asset contact sheet `c
 | le_aerial | 337 k | 393 |
 | le_kanae | 877 k | 785 |
 
+**Art review 2 (`production/levels/le-wahi/art-review-2.md`): Le-Wahi le9 is NOT yet the benchmark.** L2, L3, L5 and L6 improved;
+L1 (no emergents or treefall gaps from the air; crowns sit in rows) and L4 (the dome impostors read as clay next to leaf cards)
+are not fixed. Also, the claim above that L7 (tannin-coloured river water) was done does not hold: the le_medium river still reads slate-blue. Resubmit
+when the floor is lit under the canopy (canopy light mask), the base ground is litter with contact shading, the understory is
+clustered with a 2-6 m screening layer and lianas, the roof is closed from the air with emergents and gaps, and a strangler fig
+and a second kapok variant exist. Reusable now: the CC0 frond-atlas pipeline, the rule "a scan whose far LOD collapses leaves the
+biome", crown tone shared by cards and impostors, and the damp-foot rule for standing trunks.
+
 ## Benchmark rules carried to Ga, Ta, Ko and Onu (from review 1 section 4)
 1. One sun rig everywhere: warm key, cool sky fill, deep zenith; fog hazes land and horizon, not the zenith.
 2. Saturation budget: large surfaces S ≤ 0.45; vivid accents (oxide beds, flush crowns, lagoon) ≤ 10 % of the frame.
