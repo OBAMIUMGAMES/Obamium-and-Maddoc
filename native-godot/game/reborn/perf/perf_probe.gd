@@ -19,6 +19,7 @@ var frames_total := 0
 var late_total := 0
 var stall_total := 0
 var worst_ms := 0.0
+var last_ms := 0.0                     ## the interval of the most recent tick(), 0 before the second frame
 
 var _ring := PackedFloat32Array()
 var _head := 0
@@ -65,6 +66,7 @@ func tick() -> float:
 			stall_total += 1
 		worst_ms = maxf(worst_ms, ms)
 	_last_usec = now
+	last_ms = ms
 	return ms
 
 

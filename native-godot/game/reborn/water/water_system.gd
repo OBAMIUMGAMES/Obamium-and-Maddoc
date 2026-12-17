@@ -39,6 +39,9 @@ var _lava_mat: Dictionary = {}
 var _lights: Array[OmniLight3D] = []
 var _mists: Array[GPUParticles3D] = []
 var _tri_count := 0
+## Diagnostics (all false in play): hide the omni lights / mist particles, see set_diag_visible() for the surfaces.
+var diag_lights_off := false
+var diag_mists_off := false
 var _meshes: Array[MeshInstance3D] = []   ## every water/lava mesh instance, for view_stats() and the diagnostic switches
 
 
@@ -84,6 +87,23 @@ func info_texture() -> Texture2D:
 ## World rectangle the water map covers: origin x, z and size x, z (metres).
 func info_rect() -> Vector4:
 	return Vector4(_info_origin.x, _info_origin.y, _info_size.x, _info_size.y)
+
+
+## Diagnostics: show or hide one family of surfaces. [param cat] is "sea" (sea rings, lakes, marsh), "flow" (rivers, falls, foam)
+## or "lava" (flow, falls, Lake of Fire). Lights and mists have their own flags above.
+func set_diag_visible(cat: String, on: bool) -> void:
+	for mi in _meshes:
+		if _category(mi) == cat:
+			mi.visible = on
+
+
+func _category(mi: MeshInstance3D) -> String:
+	var m := mi.material_override
+	if m == _sea_mat or m == _calm_mat:
+		return "sea"
+	if m == _river_mat or m == _fall_mat or m == _foam_mat:
+		return "flow"
+	return "lava"
 
 
 ## Approximate triangle count of everything this node draws (rings, lakes, ribbons, sheets). This is what is RESIDENT, not what is
@@ -137,9 +157,9 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var vp := cam.global_position if cam else focus
 	for l in _lights:
-		l.visible = l.global_position.distance_to(vp) < 900.0
+		l.visible = not diag_lights_off and l.global_position.distance_to(vp) < 900.0
 	for m in _mists:
-		m.emitting = m.global_position.distance_to(vp) < 1200.0
+		m.emitting = not diag_mists_off and m.global_position.distance_to(vp) < 1200.0
 
 
 # ------------------------------------------------------------------------------------------------ data

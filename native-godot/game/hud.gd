@@ -15,6 +15,7 @@ var label=preload("res://generated/Rajdhani.ttf")
 var pointers:={}
 var origin:=Vector2.ZERO
 var stick:=Vector2.ZERO
+var bot_stick:=Vector2.ZERO   # benchmark route: a scripted stick held by the diagnostics runner, zero in play
 var perf:=false
 var landscape_view:=false
 var samples:=[]
@@ -50,7 +51,7 @@ func keyboard_look():
 
 func movement():
     var keyboard=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-    return (stick+keyboard).limit_length()
+    return (stick+keyboard+bot_stick).limit_length()
 
 func punching():
     return pointers.values().has("punch") or Input.is_key_pressed(KEY_J)
@@ -86,6 +87,7 @@ func toggle_menu():
     reset_stats()
 
 func down(id,p):
+    if game.has_method("diag_touch") and game.diag_touch(p,self):return
     if game.menu:
         for i in 16:
             if not menu_box(i).has_point(p):continue
@@ -320,6 +322,7 @@ func _draw():
         for line in stats:wide=maxf(wide,label.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+30)
         panel(Rect2(inset,125,wide,19+pitch*stats.size()))
         for i in stats.size():txt(stats[i],Vector2(inset+15,146+pitch*i),px,ICE if i==2 else PALE)
+    if game.has_method("diag_draw"):game.diag_draw(self)
     if f.state in ["special","dead"] or game.defeated==6:
         var text="MACHINEGUN IMPACT" if f.state=="special" else ("RESPAWNING" if f.hp<=0 else "AREA CLEARED")
         panel(Rect2(w*.5-194,canvas.y-91,388,54))

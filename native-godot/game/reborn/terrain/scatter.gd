@@ -185,6 +185,8 @@ var _bake_script: Variant = null        ## FOLIAGE_BAKE_PATH once loaded (false 
 ## Exclusion hook, Callable(kind index: int, x: float, z: float) -> bool; true = do not place that kind there. Unset = no exclusion.
 ## An excluded candidate is skipped before the rng draws that follow it. Installed by foliage_exclusion.gd (E9).
 var exclude_fn: Callable
+## Diagnostics (null / false in play): when set, every MultiMesh draws with this one flat opaque material instead of its own.
+var diag_flat_material: Material = null
 var _wind_t := 0.0                      ## wind clock, seconds
 var _wind_noise: FastNoiseLite          ## smooth noise: direction drift and travelling gusts
 static var _wind_globals_added := false ## the shader globals are process-wide: declare them once however many scatters exist
@@ -210,6 +212,61 @@ func _ready() -> void:
 	_gap_noise.fractal_octaves = 2
 	for kd: Dictionary in _kinds:
 		_meshes.append(_load_kind(kd))
+
+
+## Diagnostics: draw all vegetation with one flat opaque, two-sided, unlit material (null restores the real materials). Geometry,
+## instance counts, culling and LOD stay exactly as they are; only the fragment work (alpha-tested leaf shading, bark) is replaced.
+func set_diag_flat(on: bool) -> void:
+	if on and diag_flat_material == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.20, 0.30, 0.16)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		diag_flat_material = m
+	elif not on:
+		diag_flat_material = null
+	for root: Variant in _live.values():
+		if root != null and is_instance_valid(root):
+			_swap_flat(root as Node)
+
+
+func _swap_flat(n: Node) -> void:
+	var mmi := n as MultiMeshInstance3D
+	if mmi != null:
+		if diag_flat_material != null:
+			if not mmi.has_meta("real_mat"):
+				mmi.set_meta("real_mat", mmi.material_override)
+			mmi.material_override = diag_flat_material
+		elif mmi.has_meta("real_mat"):
+			mmi.material_override = mmi.get_meta("real_mat")
+			mmi.remove_meta("real_mat")
+	for c in n.get_children():
+		_swap_flat(c)
+
+
+## Diagnostics: switch foliage wind off in the vertex stage (wind_mode 2 takes the no-motion branch, so the sin() work is skipped,
+## not just zeroed) on every material the kinds draw with; on restores the configured mode.
+func set_diag_wind(enabled: bool) -> void:
+	var seen: Dictionary = {}
+	var mats: Array[ShaderMaterial] = []
+	for info: Variant in _meshes:
+		if info == null:
+			continue
+		for tier: Dictionary in (info as Dictionary)["tiers"]:
+			_collect_material(tier["mat"], seen, mats)
+			var mesh: Mesh = tier["mesh"]
+			for si in mesh.get_surface_count():
+				_collect_material(mesh.surface_get_material(si), seen, mats)
+		if (info as Dictionary)["imp"] != null:
+			_collect_material(((info as Dictionary)["imp"] as Dictionary)["mat"], seen, mats)
+	var mode := (1 if cfg.wind == "v2" else 0) if enabled else 2
+	for sm in mats:
+		_set_if(sm, "wind_mode", mode)
+
+
+## Scatter jobs still queued (one is built per rendered frame); the benchmark waits for 0 before it measures.
+func pending_jobs() -> int:
+	return _queue.size()
 
 
 ## Debug: triangles by kind and tier that are inside their visibility range from [param cam] and ahead of it (a frustum approximation).
@@ -1463,6 +1520,9 @@ func _add_mmi(parent: Node3D, mesh: Mesh, mat: Material, buf: PackedFloat32Array
 	mmi.position = org
 	if mat != null:
 		mmi.material_override = mat
+	if diag_flat_material != null:
+		mmi.set_meta("real_mat", mmi.material_override)
+		mmi.material_override = diag_flat_material
 	var mb := _fade_margin(begin)
 	var me := _fade_margin(end)
 	var dither := false

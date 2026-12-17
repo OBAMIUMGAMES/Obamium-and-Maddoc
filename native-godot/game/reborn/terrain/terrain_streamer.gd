@@ -13,6 +13,9 @@ signal sector_unloaded(key: Vector2i)
 
 const DATA := "res://reborn/data/terrain/"
 const SHADER := preload("res://reborn/shaders/reborn_terrain.gdshader")
+## Diagnostic stand-in with the same vertex stage and a trivial fragment (see set_diag_flat); never used unless a switch asks for it.
+const FLAT_SHADER := preload("res://reborn/perf/diag_flat_terrain.gdshader")
+const FLAT_PARAMS := ["hmap", "nmap", "tex_size", "island_origin", "sector_grid", "sector_m", "skirt_m", "is_far", "far_drop", "loaded_mask"]
 ## Scanned ground and rock layers (Poly Haven, CC0), packed into two texture arrays by tools/reborn/terrain/build_layers.py.
 var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
 var _scan_normal: TextureLayered = load("res://reborn/textures/terrain_normal.jpg")
@@ -51,6 +54,9 @@ var _reg_img_a: Image
 var _reg_img_b: Image
 var _tick := 0.0
 var _enabled_collision := true
+var _diag_flat := false
+var _far_mat: ShaderMaterial
+var _far_flat: ShaderMaterial
 
 class Sector:
 	var key: Vector2i
@@ -58,6 +64,7 @@ class Sector:
 	var node: MeshInstance3D
 	var body: StaticBody3D
 	var mat: ShaderMaterial
+	var flat: ShaderMaterial   ## diagnostic flat material, built on demand
 	var lod := -1
 
 
@@ -199,6 +206,48 @@ func set_collision_enabled(on: bool) -> void:
 	_enabled_collision = on
 
 
+## Diagnostics: draw every sector and the far layer with the flat stand-in shader (same vertices, trivial fragment) instead of the
+## real terrain material. Sectors that stream in later follow the setting. Off restores the real materials untouched.
+func set_diag_flat(on: bool) -> void:
+	_diag_flat = on
+	for k in _resident:
+		_use_material(_resident[k] as Sector)
+	if _far_node and _far_mat:
+		if on and _far_flat == null:
+			_far_flat = _flat_from(_far_mat)
+		_far_node.material_override = _far_flat if on else _far_mat
+
+
+## Diagnostics: show or hide the island-wide far layer alone.
+func set_far_visible(on: bool) -> void:
+	if _far_node:
+		_far_node.visible = on
+
+
+## Sectors waiting to be built plus the ones requested; the benchmark waits for 0 before it measures.
+func busy() -> bool:
+	return not _pending.is_empty() or not _results.is_empty()
+
+
+func _flat_from(src: ShaderMaterial) -> ShaderMaterial:
+	var f := ShaderMaterial.new()
+	f.shader = FLAT_SHADER
+	for u: String in FLAT_PARAMS:
+		var v: Variant = src.get_shader_parameter(u)
+		if v != null:
+			f.set_shader_parameter(u, v)
+	return f
+
+
+func _use_material(s: Sector) -> void:
+	if _diag_flat:
+		if s.flat == null:
+			s.flat = _flat_from(s.mat)
+		s.node.material_override = s.flat
+	else:
+		s.node.material_override = s.mat
+
+
 ## Load everything within [param radius] of [param pos] synchronously. For tests and teleports.
 func load_now(pos: Vector3, radius: float) -> void:
 	focus = pos
@@ -320,6 +369,8 @@ func _instantiate(key: Vector2i, blk: TerrainBlock) -> void:
 	s.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(s.node)
 	_resident[key] = s
+	if _diag_flat:
+		_use_material(s)
 	_set_loaded(key, true)
 	_apply_lod(s)
 	sector_loaded.emit(key)
@@ -351,6 +402,8 @@ func _apply_lod(s: Sector) -> void:
 		s.lod = lod
 		s.node.mesh = _lod_meshes[lod]
 		s.mat.set_shader_parameter("skirt_m", 2.0 + float(lod_strides[lod]) * cell * 0.9)
+		if s.flat:
+			s.flat.set_shader_parameter("skirt_m", 2.0 + float(lod_strides[lod]) * cell * 0.9)
 
 
 func _make_body(s: Sector) -> void:
@@ -512,6 +565,7 @@ func _build_far() -> void:
 	mat.set_shader_parameter("is_far", true)
 	mat.set_shader_parameter("far_drop", 0.6)
 	mat.set_shader_parameter("skirt_m", 24.0)
+	_far_mat = mat
 	_far_node = MeshInstance3D.new()
 	_far_node.mesh = mesh
 	_far_node.material_override = mat

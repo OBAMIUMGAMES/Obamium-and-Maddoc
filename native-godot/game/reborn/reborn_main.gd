@@ -58,9 +58,24 @@ var _resolved := {}
 ## See reborn/perf/. render_preset indexes RebornRenderScale.PRESET_MP; the saved choice survives restarts.
 var perf := RebornPerfProbe.new()
 var render_preset := 1
+## Diagnostic switches, benchmark runner, touch panel and the optional adaptive resolution (reborn/perf/). Nothing here changes the
+## picture unless a switch is turned off or a suite is running; adaptive resolution is off until the owner enables it.
+var diag: RebornDiag
+var bench: RebornBench
+var panel: RebornDiagPanel
+var adaptive := RebornAdaptiveScale.new()
+var env: Environment
+var sun: DirectionalLight3D
+var diag_hero_hidden := false
+var diag_ai_off := false
+var bench_stop_rect := Rect2()
 
 
 func _ready() -> void:
+	# Godot runs up to 8 physics ticks per rendered frame to catch up (default). At 1-3 FPS that is 8 hero + enemy updates, each with
+	# animation seeks, on top of an already slow frame. 3 still gives a full 60 Hz tick rate down to 20 FPS; below that the game runs
+	# slower than real time instead of spending the frame catching up.
+	Engine.max_physics_steps_per_frame = 3
 	perf.attach(get_viewport())
 	render_preset = RebornRenderScale.load_preset(1)
 	_build_environment()
@@ -85,6 +100,11 @@ func _ready() -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	hud.setup(self)
+	diag = RebornDiag.new(self)
+	bench = RebornBench.new()
+	bench.setup(self)
+	add_child(bench)
+	panel = RebornDiagPanel.new(self)
 	travel(0)
 	get_viewport().size_changed.connect(rescale)
 	rescale()
@@ -97,7 +117,7 @@ func ground_height(x: float, z: float) -> float:
 
 
 func _build_environment() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
 	sm.sky_top_color = Color(0.17, 0.34, 0.66)   # deeper zenith (art review 1, section 4.7)
@@ -119,7 +139,7 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, -40, 0)
 	sun.light_energy = 1.4
 	sun.light_color = Color(1.0, 0.91, 0.78)   # ~5000 K key
@@ -155,8 +175,40 @@ func perf_reset() -> void:
 	perf.reset()
 
 
-func _process(_dt: float) -> void:
+## HUD hook: a touch at [param p] (canvas units). Returns true when the diagnostics consumed it.
+func diag_touch(p: Vector2, hud_node: Control) -> bool:
+	if menu:
+		return false
+	if bench.running:
+		if bench_stop_rect.has_point(p):
+			bench.stop()
+		return true
+	if panel.open:
+		return panel.touch(p, hud_node.canvas)
+	if RebornDiagPanel.button_rect(hud_node.canvas.x, hud_node.inset).has_point(p):
+		panel.open = true
+		hud_node.clear_inputs()
+		return true
+	return false
+
+
+## HUD hook, called at the end of the HUD draw: the DIAG button, the panel, or the benchmark progress strip.
+func diag_draw(hud_node: Control) -> void:
+	if bench.running:
+		bench_stop_rect = panel.draw_progress(hud_node, hud_node.canvas)
+		return
+	var b := RebornDiagPanel.button_rect(hud_node.canvas.x, hud_node.inset)
+	hud_node.panel(b)
+	hud_node.txt("DIAG", b.get_center() + Vector2(0, 8), 22, RebornDiagPanel.ICE if panel.open else RebornDiagPanel.PALE, true, hud_node.heading)
+	if panel.open:
+		panel.draw(hud_node, hud_node.canvas)
+
+
+func _process(dt: float) -> void:
 	perf.tick()
+	diag.tick(dt)
+	if not bench.running and not menu:
+		adaptive.update(dt, get_viewport(), perf, RebornRenderScale.PRESET_MP[render_preset])
 
 
 ## Dry, gentle ground near [param anchor]: a spiral search over the loaded terrain. Cached per site.
@@ -252,7 +304,7 @@ func follow(dt: float) -> void:
 	camera.h_offset = sin(time * 81) * shake
 	camera.v_offset = cos(time * 54) * shake * 0.64
 	shake = maxf(0.0, shake - dt * 0.72)
-	hero.visible = camera_span > 1.3
+	hero.visible = camera_span > 1.3 and not diag_hero_hidden
 
 
 func _physics_process(dt: float) -> void:
@@ -269,8 +321,11 @@ func _physics_process(dt: float) -> void:
 	if (hero.hp <= 0 and hero.elapsed > 1.3) or p.y < -40.0 or absf(p.x) > 1560.0 or absf(p.z) > 2380.0:
 		travel(site)
 		return
-	for enemy in enemies:
-		enemy.update(dt)
+	if bench.running:
+		hero.hp = hero.cfg.maxHp   # the benchmark measures the frame, not a fight: the hero cannot die
+	if not diag_ai_off:
+		for enemy in enemies:
+			enemy.update(dt)
 	if wave < 2 and defeated == (wave + 1) * 2:
 		if respawn_at == 0.0:
 			respawn_at = time + 2.2
