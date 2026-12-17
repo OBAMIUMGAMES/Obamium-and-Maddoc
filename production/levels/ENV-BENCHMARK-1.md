@@ -67,6 +67,17 @@ clustered with a 2-6 m screening layer and lianas, the roof is closed from the a
 and a second kapok variant exist. Reusable now: the CC0 frond-atlas pipeline, the rule "a scan whose far LOD collapses leaves the
 biome", crown tone shared by cards and impostors, and the damp-foot rule for standing trunks.
 
+## Le-Wahi pass 3 (le12, owner review 3) — modelled trees and forest floor
+
+Details and numbers: `production/polish/le-wahi-trees-floor-2026-12-17.md`. Evidence: `production/qa/evidence/reborn/le12/`.
+- The procedural giants are replaced by Sketchfab CC BY models (Ceiba, banyan, two jungle trees), processed to leaf-card LODs and
+  8 × 3 atlas impostors baked from their own LOD0. From the air the canopy now reads as individual trees (L4 dome impostors: fixed).
+- Floor: fern/ginger colonies as composed patches, root mats at every emergent, rotted stumps in gaps, red-brown litter with
+  moss hollows and micro-relief, canopy roof open over rivers and banks with a ragged gap rim.
+- le_eye: 473 draws / 713 k triangles (le11m: 560 / 660 k).
+- Still open (art review le12e): near-camera card planes inside crowns, floor ground-cover density, aerial gaps between crowns,
+  smooth trunk cones at eye level, oversaturated orange mid-storey.
+
 ## Benchmark rules carried to Ga, Ta, Ko and Onu (from review 1 section 4)
 1. One sun rig everywhere: warm key, cool sky fill, deep zenith; fog hazes land and horizon, not the zenith.
 2. Saturation budget: large surfaces S ≤ 0.45; vivid accents (oxide beds, flush crowns, lagoon) ≤ 10 % of the frame.
