@@ -1,0 +1,27 @@
+AND-4: VRAM compression + mipmaps for the foliage / bark / leaf-card / impostor textures (desktop evidence, llvmpipe GL; no device data)
+
+What changed
+  31 .import files: compress/mode 0 (lossless) -> 2 (VRAM), mipmaps/generate false -> true. Normal maps (*_n.jpg, *_imp_normal.png) use
+  compress/normal_map=2 (disabled) because reborn_plant / reborn_bark / reborn_impostor_atlas read .rgb, not RG.
+  10 alpha-tested leaf-card PNGs (4 rf_*_leaf + 6 foliage_*): RGB of fully transparent texels filled with the nearest visible leaf colour
+  (tools/reborn/props/bleed_alpha_rgb.py). Alpha and every texel with alpha >= 8 are bit-identical (the tool refuses to write otherwise).
+
+Why the bleed is needed (bisected, 3 renders of le_medium, same fixed-fps frame)
+  mips without the bleed  -> thin dark 1 px lines along every leaf-card border (and_tex_compare/le_medium_crop_*.png, middle panel).
+  mips + lossless (no ETC2) -> the same lines, so it is the mip chain, not the ETC2 compression.
+  mips + bleed             -> lines gone (right panel). Cause: the exporter leaves near-black RGB under alpha 0 (ceiba 6/255, gelmi 9/255);
+  Godot averages RGBA without premultiplying, so every cluster edge texel at a coarse mip kept alpha >= scissor but half its colour black.
+
+GPU footprint (computed from the import output; Android sizes are the .etc2.ctex payloads, i.e. ETC2 + full mip chain)
+  before  raw RGB/RGBA8, no mips   132.5 MB   (if every one of the 31 textures is resident; Le-Wahi holds a subset at once)
+  after   ETC2 + mips               37.3 MB   (x3.55 smaller)
+  per file: 1024^2 leaf RGBA 4.00 -> 1.33 MB; 1536^2 leaf 9.00 -> 3.00 MB; 1024^2 bark RGB 3.00 -> 0.67 MB; 2048x768 impostor albedo 6.00 -> 2.00 MB
+  Not measured on a device: the real saving in texture bandwidth (mips cut the cache-hostile minified sampling of the old lossless, mip-less
+  atlases) can only be read from the on-device DIAG results.
+
+Look (7 Le-Wahi views, --fixed-fps 30, 1280x720): draws / tris / props / sectors identical to the baseline in every view.
+  mean abs pixel difference per channel (0-255): aerial 2.2, buttress 4.8, eye 5.9, kanae 4.1, medium 8.1, river 6.1, under 3.2.
+  The difference is the removal of the minification speckle (old, no mips: noisy/aliased foliage that shimmers in motion) by smooth mip
+  filtering; leaf coverage under the scissor threshold is preserved by the mips (measured on the atlases: coverage at mip 0 / mip 4 =
+  ceiba 0.450 / 0.480, gelmi 0.190 / 0.204, palmate 0.390 / 0.412), so crowns do not thin out. Bark detail and buttress shading are unchanged.
+  Sheets: and_tex_compare/*_before_after.png.  Pixel diff: python3 -I native-godot/tests/reborn/terrain_t1_diff.py <before> <after>.

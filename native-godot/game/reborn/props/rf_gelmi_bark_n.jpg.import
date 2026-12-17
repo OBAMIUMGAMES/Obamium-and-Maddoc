@@ -3,27 +3,29 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj4ynsuxd36h1"
-path="res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.ctex"
+path.s3tc="res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.s3tc.ctex"
+path.etc2="res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://reborn/props/rf_gelmi_bark_n.jpg"
-dest_files=["res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.ctex"]
+dest_files=["res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.s3tc.ctex", "res://.godot/imported/rf_gelmi_bark_n.jpg-18462256d0b81d0afe56eb19a9a2a85f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
