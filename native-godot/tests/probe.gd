@@ -8,7 +8,7 @@ func probe():
         if item is MultiMeshInstance3D:
             if item.visibility_range_begin==0:count+=item.multimesh.instance_count
             assert(item.get_meta("placements").size()==item.multimesh.instance_count*12)
-    assert(count==13590)
+    assert(count==14654)
     for i in range(4): await physics_frame
     var space=scene.get_world_3d().direct_space_state
     var map=scene.get_world_3d().navigation_map

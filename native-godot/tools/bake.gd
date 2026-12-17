@@ -26,6 +26,7 @@ func make_mesh(parts: Array) -> ArrayMesh:
     return mesh
 
 func put(obj: Node, parent: Node = world):
+    if obj.name=="":obj.name="Part"+str(parent.get_child_count())
     parent.add_child(obj,true)
     obj.owner = world
 
@@ -79,6 +80,7 @@ func bake():
         var levels=data.lods[batch.prototype]
         var base_mesh=models[levels[0]]
         var small=batch.prototype.begins_with("cover/")
+        var scan=batch.prototype.begins_with("scan_rocks/")
         var low=base_mesh.get_aabb().size.y<2
         var end=60 if small else (135 if low else 230)
         var mid=Vector3.ZERO
@@ -107,10 +109,10 @@ func bake():
             var group=MultiMeshInstance3D.new()
             var mm=MultiMesh.new()
             mm.transform_format=MultiMesh.TRANSFORM_3D
-            mm.mesh=models[levels[level]]
+            mm.mesh=models[levels[mini(level+1,levels.size()-1) if scan and batch.collider==0 else level]]
             mm.instance_count=batch.list.size()
             group.position=mid
-            var ranges=[0,32,55] if small else [0,49,102]
+            var ranges=[0,24,49] if small else [0,35,78]
             group.visibility_range_begin=ranges[level]
             group.visibility_range_end=end if level==levels.size()-1 else ranges[level+1]
             group.visibility_range_begin_margin=3 if level>0 else 0

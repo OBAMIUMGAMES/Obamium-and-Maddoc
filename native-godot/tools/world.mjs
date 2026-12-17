@@ -34,18 +34,39 @@ function clockwise(list){
 function surface(kind,p,n,c,uv,uv2,idx){
   return {kind,p:add(p),n:add(n),c:add(c),uv:add(uv),uv2:add(uv2),idx:add(idx,Int32Array)};
 }
-const bounds=[96,-768,1248,480];
-const inside=(x,z)=>x>bounds[0]&&x<bounds[2]&&z>bounds[1]&&z<bounds[3];
+// Retain the source grid origin. The northern strip reaches the Motara dunes.
+const sectors=[[96,-768,1248,480],[192,-1632,960,-768]];
+const shade=new Float32Array(f.nx*f.nz);
+function contact(x,z,span){
+  const u=(x-f.x0)/3,v=(z-f.z0)/3,r=Math.max(.82,span/3);
+  for(let k=Math.floor(v-r);k<=v+r;k++)for(let i=Math.floor(u-r);i<=u+r;i++){
+    const j=i+k*f.nx;
+    shade[j]=Math.max(shade[j],1-((u-i)**2+(v-k)**2)/(r*r));
+  }
+}
+for(let i=0;i<props.count;i++){
+  const m=props.models[props.model(i)];
+  contact(props.x(i),props.z(i),Math.min(10,2+(m.collider||.5)*props.size(i)*1.8));
+}
+
+const inside=(x,z)=>sectors.some(([l,t,r,b])=>x>=l&&x<r&&z>=t&&z<b);
 const normal=(a,b,c)=>{let l=Math.hypot(a,b,c)||1;return [a/l,b/l,c/l]};
 // Static 32 x 32 sectors share border vertices with the exact production split.
-for(let z=bounds[1];z<bounds[3];z+=96)for(let x=bounds[0];x<bounds[2];x+=96){
+for(const bounds of sectors)for(let z=bounds[1];z<bounds[3];z+=96)for(let x=bounds[0];x<bounds[2];x+=96){
   const i0=(x-f.x0)/3,k0=(z-f.z0)/3;
-  const pos=[],n=[],idx=[],uv=[];
+  const pos=[],n=[],idx=[],uv=[],ambient=[];
   let maxY=-99,minY=999;
   for(let b=0;b<=32;b++)for(let a=0;a<=32;a++){
     let i=i0+a,k=k0+b,y=f.at(i,k);
     pos.push(x+a*3,y,z+b*3);maxY=Math.max(maxY,y);minY=Math.min(minY,y);
     n.push(...normal(f.at(i-1,k)-f.at(i+1,k),6,f.at(i,k-1)-f.at(i,k+1)));
+    // Eight horizon directions at three radii. Interpolate the occlusion in hardware.
+    let occlusion=0;
+    for(const [di,dk] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+      const slope=Math.max(0,...[2,6,16].map(r=>(f.at(i+di*r,k+dk*r)-y)/(3*r*Math.hypot(di,dk))));
+      occlusion+=slope/Math.sqrt(1+slope*slope);
+    }
+    ambient.push(Math.max(.36,1-occlusion*.135),1-shade[k*f.nx+i]*.46,0,1);
     uv.push((i+.5)/f.nx,(k+.5)/f.nz);
     if(a<32&&b<32){
       const h=b*33+a;
@@ -53,7 +74,7 @@ for(let z=bounds[1];z<bounds[3];z+=96)for(let x=bounds[0];x<bounds[2];x+=96){
       else idx.push(h,h+1,h+33,h+1,h+34,h+33);
     }
   }
-  if(maxY>-9) generated.surfaces.push(surface('terrain',pos,n,null,uv,null,idx));
+  if(maxY>-9) generated.surfaces.push(surface('terrain',pos,n,ambient,uv,null,idx));
   if(minY<.3){
     const surf=pos.slice(),depth=[];
     for(let i=1;i<surf.length;i+=3){depth.push(-surf[i],0);surf[i]=-.025;}
@@ -119,6 +140,37 @@ for(let x=120;x<1230;x+=3)for(let z=-756;z<465;z+=3){
   const px=x+coverHash(x,z,43)*3,pz=z+coverHash(x,z,19)*3;
   place('cover','fern_a',px,heights(px,pz),pz,.7+coverHash(x,z,21),coverHash(x,z,51)*6.28);
 }
+// Hand-set focal groups flank the paths. All use the original licensed kit meshes.
+// Each tuple is x, z, uniform scale, yaw, and sink relative to the sampled ground.
+function group(asset, poses){
+  const [kit,name]=asset.split('/');
+  for(const [x,z,s,a,sink] of poses){
+    const scale=s*(name==='cliff_coast_c'?.24:name==='cliff_namaqua_b'?.34:name==='boulder_coast_b'?.44:name.startsWith('basalt_moon')?10:1);
+    const y=heights(x,z);
+    const seat=name.startsWith('cliff_')?Math.min(y,heights(x,z-3),heights(x,z+3))-scale*1.35:y-Math.min(sink,scale*.49);
+    place(kit,name,x,seat,z,scale,a,name.startsWith('cliff')?2:name.startsWith('palm')?.34:0);
+  }
+}
+group('scan_rocks/cliff_coast_c',[[323,-579,2.1,1,2.3],[274,-577,2.45,3.8,3],[322,-564,2.7,.35,3.7],[268,-564,3.2,2,4],[939,-101,2.7,1,3],[921,-100,2.2,2.6,3],[341,-414,1.4,1.1,2]]);
+group('scan_rocks/cliff_namaqua_b',[[532,-1343,3.4,.5,4],[547,-1354,2.6,1,3],[574,-1334,2.8,2,3],[549,-1350,1.9,3,2],[402,-1251,3,1,3],[422,-1223,4,2,4]]);
+group('scan_rocks/boulder_coast_b',[[316,-587,1.4,.7,.5],[319,-582,2.3,1,.6],[273,-590,1.7,1,.5],[940,-118,1.7,1.6,.6],[925,-119,2.4,.1,.8],[939,-125,.9,.4,.3],[563,-1372,1.7,1,.4]]);
+group('flora/palm_a',[[331,-584,1.28,.9,.2],[326,-584,.84,3,.12],[314,-579,1.1,3,.25],[577,-579,1.26,.3,.2],[570,-582,.85,2,.15],[561,-583,1.16,4,.2]]);
+group('flora/shrub_a',[[326,-584,2,.2,.1],[319,-585,1.7,2,.1],[343,-435,1.5,2,.1],[352,-422,1.6,1,.1],[576,-580,1.9,.2,.1],[574,-580,1.5,1,.1]]);
+group('ta/charred_log',[[585,49,1.2,1.35,.2],[603,39,1.1,2,.14],[924,-121,1,1,.25]]);
+group('ta/charred_a',[[597,46,1.42,1.4,.1],[583,43,1.3,2,.1],[591,29,1.6,.5,.1],[914,-112,1.1,.4,.1],[929,-116,1.24,2.7,.1]]);
+group('flora/isle_tree_a',[[335,-569,1.24,2,.22],[271,-565,1.2,1,.15],[345,-409,1.13,2,.15],[336,-429,.98,1,.13],[579,-563,1.15,3,.2]]);
+group('flora/palm_b',[[560,-584,.72,2,.1],[552,-587,.84,3,.1],[332,-582,.68,2,.1]]);
+// Broken talus aprons, scoria and drift clusters. Keep camera paths clear.
+for(const [cx,cz,asset,r] of [[592,43,'basalt_moon_a',24],[930,-119,'basalt_moon_b',20],[321,-584,'moss_rock_d',13],[572,-581,'boulder_coast_b',12],[560,-1350,'boulder_namaqua_b',34],[409,-1253,'boulder_namaqua_b',26],[350,-426,'moss_rock_d',14]]){
+  const scatter=[];
+  for(let i=0;i<36;i++){
+    const theta=i*2.39996, dist=r*Math.sqrt(coverHash(cx,i,27));
+    const x=cx+Math.cos(theta)*dist,z=cz+Math.sin(theta)*dist;
+    const size=.12+.59*Math.pow(coverHash(cx,i,8),3);
+    if(heights(x,z)>.12 && !world.fluid[f.index(x,z)])scatter.push([x,z,size,theta,size*.28]);
+  }
+  group('scan_rocks/'+asset,scatter);
+}
 for(const [kit,names] of kits){
   const d=await io.read('build/interchange/world/kits/'+kit+'.glb');
   const lookup=new Map(d.getRoot().listNodes().map(node=>[node.getName(),node]));
@@ -144,7 +196,7 @@ copy(village+'village.json',target+'village.json');
 copy(data+'surface.png',target+'surface.png');
 copy(data+'fluid.bin',target+'fluid.bin');
 copy(data+'fluidh.bin',target+'fluidh.bin');
-for(const name of ['foliage.webp','rockdetail-c.jpg','barkdetail-c.jpg','cover.webp'])copy(base+'kits/'+name,target+name);
+for(const name of ['rockdetail-n.jpg','barkdetail-n.jpg','foliage.webp','rockdetail-c.jpg','barkdetail-c.jpg','cover.webp'])copy(base+'kits/'+name,target+name);
 const rawIds=Buffer.alloc(meta.grid.nx*meta.grid.nz*3);
 for(let i=0;i<files.mat.length;i++){
   const m=meta.materials[files.mat[i]];

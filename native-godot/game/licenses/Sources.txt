@@ -1,0 +1,10 @@
+Experimental island build
+Environment source inventory and per-asset author information
+https://github.com/OBAMIUMGAMES/Obamium-and-Maddoc/blob/207a42dedd356ed0f71c356d3243a9cf21479563/tools/envassets/manifest.json
+Poly Haven and ambientCG scans used through the supplied game kits, CC0 1.0.
+https://polyhaven.com/license
+https://ambientcg.com/license
+Oxanium and Rajdhani font notices are in generated/OFL-Oxanium.txt and generated/OFL-Rajdhani.txt.
+Godot Engine 4.7.2 licenses and third-party notices
+https://godotengine.org/license/
+https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt

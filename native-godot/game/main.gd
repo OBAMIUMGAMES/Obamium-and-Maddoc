@@ -8,7 +8,9 @@ const SITES=[
     ["Naho Falls",Vector3(324,.22,-594),-.78],
     ["Charred Forest",Vector3(591,62.66,57),3.12],
     ["Naho meadow",Vector3(360,40.5,-430),-.6],
-    ["Ga-Beach",Vector3(591,.22,-588),-1.9]
+    ["Ga-Beach",Vector3(591,.22,-588),-1.56],
+    ["Motara dunes",Vector3(591,11.1,-1362),-2.37],
+    ["Po quarry",Vector3(426,21.8,-1275),-.28]
 ]
 var world=Landscape.new()
 var camera=Camera3D.new()
@@ -51,6 +53,7 @@ func _ready():
     hud.setup(self)
     travel(0)
     get_viewport().size_changed.connect(rescale)
+    rescale()
 
 func rescale():
     var vp=get_viewport()
@@ -65,7 +68,7 @@ func travel(index):
     wave=0
     respawn_at=0
     yaw=SITES[site][2]
-    pitch=[.24,.24,.21,.21,.08,.23,.22,.21][site]
+    pitch=[.24,.24,.21,.14,.075,.19,.22,.21,.115,.115][site]
     if hero:hero.free()
     hero=Fighter.new()
     add_child(hero)
@@ -126,7 +129,8 @@ func _physics_process(dt):
     var aim=forward()
     hero.update(dt,aim.cross(Vector3.UP)*stick.x-aim*stick.y,hud.punching())
     var p=hero.position
-    if (hero.hp<=0 and hero.elapsed>1.3) or p.x<104 or p.x>1240 or p.z< -760 or p.z>472 or p.y< -8:
+    var north=p.z< -760 and p.x>=200 and p.x<=952
+    if (hero.hp<=0 and hero.elapsed>1.3) or p.x<104 or p.x>1240 or (p.z< -760 and not north) or p.z< -1624 or p.z>472 or p.y< -8:
         travel(site)
         return
     for enemy in enemies:enemy.update(dt)

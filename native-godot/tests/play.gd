@@ -81,7 +81,7 @@ func go():
     check(game.hero.hp==400 and game.defeated==0,"KO and respawn")
     touch(3,Vector2(hud.canvas.x-hud.inset-45,50),true)
     check(game.menu,"open menu")
-    touch(3,hud.menu_box(11).get_center(),true)
+    touch(3,hud.menu_box(13).get_center(),true)
     check(game.test_scale,"optional cap")
     touch(3,hud.menu_box(1).get_center(),true)
     check(game.site==1 and not game.menu,"select location")
