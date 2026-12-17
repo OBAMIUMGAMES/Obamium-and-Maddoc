@@ -135,3 +135,33 @@ Total on disk about 250 MB. **That folder is NOT git-ignored** (`.gitignore` onl
 - Conifers at mobile poly counts: only 0.4M+ saplings or multi-million trees; `pine_sapling_small` needs decimation/impostor.
 - Vines and alpine plants: none found. Author alpha-card vines.
 - Dune/desert hero meshes: textures only (`red_sand`); dunes must be terrain-sculpted.
+
+## Owner-nominated sources — investigation results (2026-12-17)
+
+Poly Haven and ambientCG are CC0 (owner verified polyhaven.com/license and docs.ambientcg.com/license/). They are a **preliminary supporting library, not the complete environmental library**. Raw downloads live in `tools/reborn/assets_src/` (git-ignored); fetch scripts, URLs and checksums are `tools/reborn/assets/fetch_candidates.sh` and `tools/reborn/assets/candidates.sha256`. Contact sheets: `tools/reborn/assets/contact_sheet.py` + `sheet_compose.py` (headless Blender, Workbench, texture colour).
+
+| Source / asset | Licence | Verdict | Use |
+|---|---|---|---|
+| mint.gg `basalt-column-rock` (18,998 tris, 2048² PBR) | CC0 | **Not adopted as hero.** Stylised blue-grey cartoon cluster on a base disc; does not read as Reynisfjara. | Possible retextured mid-ground filler only. |
+| vinish.dev cliff kit (12 GLBs, 8 m grid, 14–35k tris, 512² textures) | **CC BY 4.0 — credit "<model name>" by vinish.dev** | **Adopted via decimation** (to 4–7k tris, materials stripped, scan layers projected triplanar at runtime): `cliff_granite_wall/_tall/_ledge/_overhang/_corner/_inner`, `cliff_sandstone_wall` (retinted, Po), `cliff_sea` (Ga/Onu shore), `cliff_basalt_wall` (Ta, boxy — partial fit), `cliff_waterfall` (notch for Naho Falls / Kini stream; its water sheet faces are removed). | Slope-hugging cliff placement in `terrain/scatter.gd` (`face: true`). |
+| Sketchfab (Iceland basalt canyon, Moreton Bay fig) | n/a | **Unreachable**: anonymous requests receive an HTTP 202 empty bot-challenge page; downloads require a login. Not inspected, not adopted. | Owner could download these by hand and drop them in `assets_src/` for the same pipeline. |
+| itch.io DarkcomDev "Trees and Bushes pack" | **All Rights Reserved, $8, no redistribution of the original files** | **Not bought, not shipped.** Owner decision needed. | — |
+| Blender Sapling Tree Gen | GPL-3.0+ (extension v1.3.4 needs Blender 5.2; the older add-on is bundled in Blender 4.0.2) | Usable; temperate presets only. Not used in-game yet. | Possible conifer/understory authoring. |
+| FrogCosmonaut `cosmo_tree_gen` | MIT | Excellent LOD0–2 + impostor + collision-proxy pipeline for Godot; stock preset gave a slender generic tree, not a buttress giant. Not used in-game yet. | Planned: spruce/pine (Ko), tree ferns, laurel and Le understory. |
+| TheRealSarin `tree-gen` | MIT | Cloned, evaluated from README only. | Backup generator. |
+| JekSun97 `gdTree3D` | MIT (GDExtension, needs godot-cpp build) | Not built. | Wind-shader reference. |
+
+## Authored runtime kits (this repo, original work — no third-party geometry)
+
+Built by `tools/reborn/props/author_geology.py` (Blender, deterministic seeds) and given LOD1/LOD2 by `tools/reborn/props/make_lods.py` (collapse ratios 0.30 / 0.07, min 48 tris). Rock colour comes from the Poly Haven scan layers projected triplanar in `reborn_prop.gdshader`; no per-prop textures.
+
+| Kit | LOD0 / 1 / 2 tris | Intended reference | Notes |
+|---|---|---|---|
+| `basalt_a/b/c` | 220–560 / 66–168 / 28–48 | Reynisfjara / Giant's Causeway joint columns | Hex-prism clusters; still the weakest geology kit. |
+| `sea_stack` | 1164 / 348 / 80 | Nā Pali / Reynisdrangar stacks | Revolved profile with gullies and ledges. |
+| `sandstone_arch` | 912 / 272 / 62 | Arches NP | Tinted sandstone in the shader. |
+| `hoodoo` | 1340 / 401 / 92 | Bryce Canyon / Goblin Valley | Tapering shaft, bedding ledges, capstone. |
+| `mesa_block` | 2072 / 621 / 145 | Monument Valley buttes | Talus apron, caprock lip. |
+| `buttress_tree_a/b/c` | 1260–1372 / 372–406 / 56–65 | Daintree / Bornean emergents | Flanged trunk, umbrella crown of ragged clumps; still stylised faceted. |
+
+Streaming architecture (see `terrain/scatter.gd`): per-chunk MultiMesh per LOD tier (LOD0 20 % / LOD1 50 % / last mesh tier 100 % of the kind's fade distance), dithered `VISIBILITY_RANGE_FADE_SELF` margins so tiers do not pop, and a procedural camera-facing impostor tier (`reborn_impostor.gdshader`) out to ≤1.75 km inside the 1.5 km sector residency. Density is not reduced to gain performance. Device performance is **not yet measured**.
