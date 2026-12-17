@@ -1,0 +1,2327 @@
+{
+ "schema": 1,
+ "frame": {
+  "axes": "+X east, +Y up, +Z south (north is -Z)",
+  "sea_level_m": 0.0,
+  "unit": "1 unit = 1 m",
+  "old_extent_m": {
+   "x0": -1536.0,
+   "x1": 1536.0,
+   "z0": -2352.0,
+   "z1": 2352.0
+  },
+  "map_scale_m_per_unit": 2.96,
+  "map_origin_units": [
+   500.0,
+   500.0
+  ]
+ },
+ "character_scale": {
+  "toaku_m": 3.6,
+  "dreadnought_m": 5.2
+ },
+ "regions": {
+  "order": [
+   "ta",
+   "ga",
+   "po",
+   "le",
+   "ko",
+   "onu"
+  ],
+  "names": {
+   "ta": "TA-WAHI",
+   "ga": "GA-WAHI",
+   "po": "PO-WAHI",
+   "le": "LE-WAHI",
+   "ko": "KO-WAHI",
+   "onu": "ONU-WAHI"
+  },
+  "polygons_m": {
+   "po": [
+    [
+     -503.2,
+     -2249.6
+    ],
+    [
+     1480.0,
+     -2249.6
+    ],
+    [
+     1480.0,
+     -1036.0
+    ],
+    [
+     769.6,
+     -1036.0
+    ],
+    [
+     592.0,
+     -976.8
+    ],
+    [
+     296.0,
+     -902.8
+    ],
+    [
+     118.4,
+     -843.6
+    ],
+    [
+     -88.8,
+     -769.6
+    ],
+    [
+     -296.0,
+     -814.0
+    ],
+    [
+     -458.8,
+     -976.8
+    ],
+    [
+     -503.2,
+     -1302.4
+    ]
+   ],
+   "onu": [
+    [
+     -1302.4,
+     -1568.8
+    ],
+    [
+     -503.2,
+     -1568.8
+    ],
+    [
+     -503.2,
+     -1302.4
+    ],
+    [
+     -458.8,
+     -976.8
+    ],
+    [
+     -296.0,
+     -814.0
+    ],
+    [
+     -207.2,
+     -621.6
+    ],
+    [
+     -503.2,
+     -592.0
+    ],
+    [
+     -843.6,
+     -577.2
+    ],
+    [
+     -1302.4,
+     -592.0
+    ]
+   ],
+   "ko": [
+    [
+     -1302.4,
+     -592.0
+    ],
+    [
+     -843.6,
+     -577.2
+    ],
+    [
+     -503.2,
+     -592.0
+    ],
+    [
+     -207.2,
+     -621.6
+    ],
+    [
+     0.0,
+     -621.6
+    ],
+    [
+     177.6,
+     -518.0
+    ],
+    [
+     296.0,
+     -296.0
+    ],
+    [
+     296.0,
+     -59.2
+    ],
+    [
+     207.2,
+     118.4
+    ],
+    [
+     59.2,
+     236.8
+    ],
+    [
+     -88.8,
+     296.0
+    ],
+    [
+     -207.2,
+     325.6
+    ],
+    [
+     -592.0,
+     331.5
+    ],
+    [
+     -888.0,
+     310.8
+    ],
+    [
+     -1302.4,
+     296.0
+    ]
+   ],
+   "ga": [
+    [
+     -88.8,
+     -769.6
+    ],
+    [
+     118.4,
+     -843.6
+    ],
+    [
+     296.0,
+     -902.8
+    ],
+    [
+     592.0,
+     -976.8
+    ],
+    [
+     769.6,
+     -1036.0
+    ],
+    [
+     1480.0,
+     -1036.0
+    ],
+    [
+     1480.0,
+     -177.6
+    ],
+    [
+     932.4,
+     -177.6
+    ],
+    [
+     710.4,
+     -88.8
+    ],
+    [
+     532.8,
+     -88.8
+    ],
+    [
+     296.0,
+     -59.2
+    ],
+    [
+     296.0,
+     -296.0
+    ],
+    [
+     177.6,
+     -518.0
+    ],
+    [
+     0.0,
+     -621.6
+    ]
+   ],
+   "ta": [
+    [
+     -88.8,
+     296.0
+    ],
+    [
+     59.2,
+     236.8
+    ],
+    [
+     207.2,
+     118.4
+    ],
+    [
+     296.0,
+     -59.2
+    ],
+    [
+     532.8,
+     -88.8
+    ],
+    [
+     710.4,
+     -88.8
+    ],
+    [
+     932.4,
+     -177.6
+    ],
+    [
+     1480.0,
+     -177.6
+    ],
+    [
+     1480.0,
+     296.0
+    ],
+    [
+     1124.8,
+     296.0
+    ],
+    [
+     858.4,
+     414.4
+    ],
+    [
+     651.2,
+     651.2
+    ],
+    [
+     414.4,
+     725.2
+    ],
+    [
+     177.6,
+     651.2
+    ],
+    [
+     0.0,
+     592.0
+    ],
+    [
+     -133.2,
+     503.2
+    ],
+    [
+     -177.6,
+     384.8
+    ]
+   ],
+   "le": [
+    [
+     -1302.4,
+     296.0
+    ],
+    [
+     -888.0,
+     310.8
+    ],
+    [
+     -592.0,
+     331.5
+    ],
+    [
+     -207.2,
+     325.6
+    ],
+    [
+     -177.6,
+     384.8
+    ],
+    [
+     -133.2,
+     503.2
+    ],
+    [
+     0.0,
+     592.0
+    ],
+    [
+     177.6,
+     651.2
+    ],
+    [
+     414.4,
+     725.2
+    ],
+    [
+     651.2,
+     651.2
+    ],
+    [
+     858.4,
+     414.4
+    ],
+    [
+     1124.8,
+     296.0
+    ],
+    [
+     1480.0,
+     296.0
+    ],
+    [
+     1480.0,
+     2249.6
+    ],
+    [
+     -1302.4,
+     2249.6
+    ]
+   ]
+  },
+  "note": "rough borders; biome transitions must be soft and irregular, never these straight edges"
+ },
+ "mountains": {
+  "ihu": {
+   "summit": [
+    -266.4,
+    -88.8
+   ],
+   "summit_height_m": 642.0,
+   "ridges": [
+    {
+     "pts": [
+      [
+       -266.4,
+       -88.8
+      ],
+      [
+       -399.6,
+       -177.6
+      ],
+      [
+       -532.8,
+       -266.4
+      ],
+      [
+       -651.2,
+       -370.0
+      ]
+     ],
+     "height_fraction": [
+      1,
+      0.841,
+      0.71,
+      0.536
+     ],
+     "heights_m": [
+      642.0,
+      539.9,
+      455.8,
+      344.1
+     ]
+    },
+    {
+     "pts": [
+      [
+       -266.4,
+       -88.8
+      ],
+      [
+       -207.2,
+       -222.0
+      ],
+      [
+       -133.2,
+       -355.2
+      ],
+      [
+       -88.8,
+       -488.4
+      ]
+     ],
+     "height_fraction": [
+      1,
+      0.87,
+      0.754,
+      0.493
+     ],
+     "heights_m": [
+      642.0,
+      558.5,
+      484.1,
+      316.5
+     ]
+    },
+    {
+     "pts": [
+      [
+       -266.4,
+       -88.8
+      ],
+      [
+       -88.8,
+       -112.5
+      ],
+      [
+       74.0,
+       -148.0
+      ],
+      [
+       222.0,
+       -207.2
+      ]
+     ],
+     "height_fraction": [
+      1,
+      0.826,
+      0.652,
+      0.435
+     ],
+     "heights_m": [
+      642.0,
+      530.3,
+      418.6,
+      279.3
+     ]
+    },
+    {
+     "pts": [
+      [
+       -266.4,
+       -88.8
+      ],
+      [
+       -177.6,
+       44.4
+      ],
+      [
+       -112.5,
+       153.9
+      ]
+     ],
+     "height_fraction": [
+      1,
+      0.812,
+      0.58
+     ],
+     "heights_m": [
+      642.0,
+      521.3,
+      372.4
+     ]
+    },
+    {
+     "pts": [
+      [
+       -266.4,
+       -88.8
+      ],
+      [
+       -444.0,
+       -29.6
+      ],
+      [
+       -606.8,
+       14.8
+      ],
+      [
+       -704.5,
+       103.6
+      ]
+     ],
+     "height_fraction": [
+      1,
+      0.826,
+      0.681,
+      0.536
+     ],
+     "heights_m": [
+      642.0,
+      530.3,
+      437.2,
+      344.1
+     ]
+    },
+    {
+     "pts": [
+      [
+       -532.8,
+       -266.4
+      ],
+      [
+       -680.8,
+       -177.6
+      ],
+      [
+       -784.4,
+       -177.6
+      ]
+     ],
+     "height_fraction": [
+      0.71,
+      0.609,
+      0.478
+     ],
+     "heights_m": [
+      455.8,
+      391.0,
+      306.9
+     ]
+    },
+    {
+     "pts": [
+      [
+       -444.0,
+       -29.6
+      ],
+      [
+       -473.6,
+       133.2
+      ],
+      [
+       -538.7,
+       251.6
+      ]
+     ],
+     "height_fraction": [
+      0.826,
+      0.623,
+      0.435
+     ],
+     "heights_m": [
+      530.3,
+      400.0,
+      279.3
+     ]
+    }
+   ]
+  },
+  "mangai": {
+   "at": [
+    14.8,
+    384.8
+   ],
+   "height_m": 420.0,
+   "apron_m": 222.0,
+   "crater_radius_m": 55.5,
+   "crater_depth_m": 62.0
+  }
+ },
+ "lakes": {
+  "kanae": {
+   "name": "LAKE KANAE",
+   "polygon_m": [
+    [
+     -142.1,
+     1024.2
+    ],
+    [
+     -156.9,
+     970.9
+    ],
+    [
+     -201.3,
+     911.7
+    ],
+    [
+     -260.5,
+     864.3
+    ],
+    [
+     -236.8,
+     840.6
+    ],
+    [
+     -171.7,
+     873.2
+    ],
+    [
+     -106.6,
+     920.6
+    ],
+    [
+     -23.7,
+     923.5
+    ],
+    [
+     23.7,
+     953.1
+    ],
+    [
+     17.8,
+     1021.2
+    ],
+    [
+     -35.5,
+     1083.4
+    ],
+    [
+     -100.6,
+     1089.3
+    ]
+   ],
+   "level_m": 2.0,
+   "depth_m": 3.5,
+   "area_m2": 30327
+  },
+  "pala": {
+   "name": "LAKE PALA",
+   "polygon_m": [
+    [
+     414.4,
+     657.1
+    ],
+    [
+     378.9,
+     606.8
+    ],
+    [
+     414.4,
+     556.5
+    ],
+    [
+     473.6,
+     509.1
+    ],
+    [
+     521.0,
+     497.3
+    ],
+    [
+     538.7,
+     532.8
+    ],
+    [
+     503.2,
+     586.1
+    ],
+    [
+     461.8,
+     639.4
+    ]
+   ],
+   "level_m": 20.0,
+   "depth_m": 3.0,
+   "area_m2": 13231
+  }
+ },
+ "lake_of_fire": {
+  "at": [
+   858.4,
+   103.6
+  ],
+  "size_m": [
+   320.0,
+   280.0
+  ],
+  "rock_m": [
+   198.0,
+   168.0
+  ],
+  "usable_m": [
+   180.0,
+   150.0
+  ],
+  "lava_level_m": 5.0,
+  "rock_top_m": 14.0,
+  "rim_height_m": 9.0,
+  "bridge_direction": [
+   0.25,
+   -0.97
+  ]
+ },
+ "marshes": [
+  {
+   "id": "fau",
+   "at": [
+    -497.3,
+    716.3
+   ],
+   "radius_m": 296.0,
+   "level_m": 2.4
+  },
+  {
+   "id": "kanae_marsh",
+   "at": [
+    -207.2,
+    1012.3
+   ],
+   "radius_m": 195.4,
+   "level_m": 2.5
+  }
+ ],
+ "rivers": {
+  "hura_mafa": {
+   "name": "HURA-MAFA RIVER",
+   "path_m": [
+    [
+     307.8,
+     -159.8
+    ],
+    [
+     325.6,
+     -236.8
+    ],
+    [
+     331.5,
+     -331.5
+    ],
+    [
+     313.8,
+     -438.1
+    ],
+    [
+     301.9,
+     -521.0
+    ],
+    [
+     296.0,
+     -574.2
+    ],
+    [
+     296.0,
+     -592.0
+    ]
+   ],
+   "width_m": 24.0,
+   "head": 62.0,
+   "lip": 28.0
+  },
+  "kanae_out": {
+   "name": null,
+   "path_m": [
+    [
+     -112.5,
+     1071.5
+    ],
+    [
+     -177.6,
+     1160.3
+    ],
+    [
+     -266.4,
+     1237.3
+    ],
+    [
+     -378.9,
+     1290.6
+    ],
+    [
+     -488.4,
+     1355.7
+    ]
+   ],
+   "width_m": 18.5
+  },
+  "fau": {
+   "name": null,
+   "path_m": [
+    [
+     -473.6,
+     716.3
+    ],
+    [
+     -378.9,
+     775.5
+    ],
+    [
+     -266.4,
+     834.7
+    ],
+    [
+     -142.1,
+     888.0
+    ],
+    [
+     -65.1,
+     929.4
+    ]
+   ],
+   "width_m": 13.0
+  },
+  "kini": {
+   "name": null,
+   "path_m": [
+    [
+     -189.4,
+     343.4
+    ],
+    [
+     -272.3,
+     384.8
+    ],
+    [
+     -361.1,
+     390.7
+    ],
+    [
+     -485.4,
+     373.0
+    ],
+    [
+     -603.8,
+     331.5
+    ],
+    [
+     -704.5,
+     290.1
+    ],
+    [
+     -781.4,
+     278.2
+    ]
+   ],
+   "width_m": 11.1,
+   "head": 59.2,
+   "fall": [
+    0.37,
+    15.0
+   ]
+  },
+  "tiro": {
+   "name": null,
+   "path_m": [
+    [
+     230.9,
+     -876.2
+    ],
+    [
+     260.5,
+     -846.6
+    ],
+    [
+     278.2,
+     -817.0
+    ]
+   ],
+   "width_m": 9.2,
+   "along": 0.4
+  }
+ },
+ "lava": {
+  "flow": {
+   "path_m": [
+    [
+     47.4,
+     375.9
+    ],
+    [
+     142.1,
+     378.9
+    ],
+    [
+     266.4,
+     414.4
+    ],
+    [
+     378.9,
+     444.0
+    ],
+    [
+     497.3,
+     390.7
+    ],
+    [
+     609.8,
+     296.0
+    ],
+    [
+     745.9,
+     177.6
+    ]
+   ],
+   "width_m": 22.2
+  },
+  "outflow": {
+   "path_m": [
+    [
+     1006.4,
+     118.4
+    ],
+    [
+     1065.6,
+     130.2
+    ],
+    [
+     1118.9,
+     136.2
+    ]
+   ],
+   "width_m": 20.4,
+   "to": "sea"
+  },
+  "falls": {
+   "path_m": [
+    [
+     378.9,
+     444.0
+    ],
+    [
+     479.5,
+     461.8
+    ],
+    [
+     574.2,
+     497.3
+    ],
+    [
+     633.4,
+     550.6
+    ]
+   ],
+   "width_m": 16.6,
+   "pool": {
+    "radius_m": 38.5,
+    "drop_m": 20.0
+   }
+  }
+ },
+ "lava_crossings": [
+  {
+   "id": "tren_krom_arch",
+   "flow": "flow",
+   "at": [
+    657.1,
+    254.6
+   ],
+   "half_length_m": 26.0
+  }
+ ],
+ "naho_falls": {
+  "at": [
+   296.0,
+   -586.1
+  ],
+  "cliff_height_m": 32.0,
+  "radius_m": 175.8,
+  "river": "hura_mafa"
+ },
+ "canyons": {
+  "tiro": {
+   "path_m": [
+    [
+     -438.1,
+     -899.8
+    ],
+    [
+     -319.7,
+     -959.0
+    ],
+    [
+     -207.2,
+     -1000.5
+    ],
+    [
+     -88.8,
+     -1012.3
+    ],
+    [
+     35.5,
+     -982.7
+    ],
+    [
+     142.1,
+     -929.4
+    ],
+    [
+     230.9,
+     -876.2
+    ]
+   ],
+   "depth_m": 50.0,
+   "floor_width_m": 29.6,
+   "rim_width_m": 85.1
+  },
+  "po_quarry": {
+   "at": [
+    426.2,
+    -1275.8
+   ],
+   "radius_m": 96.2,
+   "depth_m": 22.0,
+   "mouth": [
+    352.2,
+    -1332.0
+   ]
+  }
+ },
+ "beaches": [
+  {
+   "id": "ta_beach",
+   "at": [
+    953.1,
+    -139.1
+   ],
+   "radius_m": 175.8,
+   "evidence": "map"
+  },
+  {
+   "id": "ga_beach",
+   "at": [
+    556.5,
+    -595.0
+   ],
+   "radius_m": 203.5,
+   "evidence": "design"
+  },
+  {
+   "id": "leva_dock",
+   "at": [
+    556.5,
+    -1571.8
+   ],
+   "radius_m": 156.9,
+   "evidence": "design"
+  },
+  {
+   "id": "ko_beach",
+   "at": [
+    -893.9,
+    -414.4
+   ],
+   "radius_m": 194.2,
+   "evidence": "map"
+  },
+  {
+   "id": "onu_cove",
+   "at": [
+    -731.1,
+    -1062.6
+   ],
+   "radius_m": 111.0,
+   "evidence": "design"
+  }
+ ],
+ "routes": {
+  "ta_beach": {
+   "path_m": [
+    [
+     899.8,
+     -59.2
+    ],
+    [
+     923.5,
+     -94.7
+    ],
+    [
+     944.2,
+     -127.3
+    ]
+   ],
+   "max_grade": null
+  },
+  "ta_forest": {
+   "path_m": [
+    [
+     899.8,
+     -59.2
+    ],
+    [
+     840.6,
+     -88.8
+    ],
+    [
+     769.6,
+     -65.1
+    ],
+    [
+     695.6,
+     -23.7
+    ],
+    [
+     627.5,
+     35.5
+    ],
+    [
+     592.0,
+     56.2
+    ]
+   ],
+   "max_grade": null
+  },
+  "pala_ta": {
+   "path_m": [
+    [
+     497.3,
+     615.7
+    ],
+    [
+     597.9,
+     615.7
+    ],
+    [
+     692.6,
+     592.0
+    ],
+    [
+     734.1,
+     509.1
+    ],
+    [
+     716.3,
+     414.4
+    ],
+    [
+     680.8,
+     331.5
+    ],
+    [
+     657.1,
+     266.4
+    ],
+    [
+     639.4,
+     177.6
+    ],
+    [
+     615.7,
+     103.6
+    ],
+    [
+     592.0,
+     56.2
+    ]
+   ],
+   "max_grade": null
+  },
+  "ta_ga": {
+   "path_m": [
+    [
+     944.2,
+     -127.3
+    ],
+    [
+     905.8,
+     -201.3
+    ],
+    [
+     840.6,
+     -319.7
+    ],
+    [
+     769.6,
+     -438.1
+    ],
+    [
+     704.5,
+     -526.9
+    ],
+    [
+     645.3,
+     -577.2
+    ]
+   ],
+   "max_grade": null
+  },
+  "ga_west": {
+   "path_m": [
+    [
+     645.3,
+     -577.2
+    ],
+    [
+     562.4,
+     -568.3
+    ],
+    [
+     458.8,
+     -556.5
+    ],
+    [
+     355.2,
+     -538.7
+    ],
+    [
+     251.6,
+     -556.5
+    ],
+    [
+     153.9,
+     -597.9
+    ],
+    [
+     65.1,
+     -651.2
+    ],
+    [
+     17.8,
+     -686.7
+    ]
+   ],
+   "max_grade": null
+  },
+  "ga_po": {
+   "path_m": [
+    [
+     17.8,
+     -686.7
+    ],
+    [
+     0.0,
+     -769.6
+    ],
+    [
+     59.2,
+     -843.6
+    ],
+    [
+     165.8,
+     -899.8
+    ],
+    [
+     272.3,
+     -970.9
+    ],
+    [
+     254.6,
+     -1071.5
+    ],
+    [
+     213.1,
+     -1184.0
+    ],
+    [
+     192.4,
+     -1302.4
+    ],
+    [
+     204.2,
+     -1406.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "po_path": {
+   "path_m": [
+    [
+     -133.2,
+     -1346.8
+    ],
+    [
+     0.0,
+     -1337.9
+    ],
+    [
+     118.4,
+     -1361.6
+    ],
+    [
+     204.2,
+     -1406.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "po_leva": {
+   "path_m": [
+    [
+     204.2,
+     -1406.0
+    ],
+    [
+     325.6,
+     -1465.2
+    ],
+    [
+     444.0,
+     -1509.6
+    ],
+    [
+     550.6,
+     -1551.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "po_quarry": {
+   "path_m": [
+    [
+     204.2,
+     -1406.0
+    ],
+    [
+     281.2,
+     -1361.6
+    ],
+    [
+     352.2,
+     -1332.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "po_tiro": {
+   "path_m": [
+    [
+     -88.8,
+     -1272.8
+    ],
+    [
+     -112.5,
+     -1154.4
+    ],
+    [
+     -142.1,
+     -1065.6
+    ],
+    [
+     -177.6,
+     -1006.4
+    ]
+   ],
+   "max_grade": null
+  },
+  "tiro_onu": {
+   "path_m": [
+    [
+     -438.1,
+     -899.8
+    ],
+    [
+     -526.9,
+     -888.0
+    ],
+    [
+     -603.8,
+     -917.6
+    ],
+    [
+     -657.1,
+     -982.7
+    ],
+    [
+     -704.5,
+     -1036.0
+    ],
+    [
+     -725.2,
+     -1056.7
+    ]
+   ],
+   "max_grade": null
+  },
+  "onu_ko": {
+   "path_m": [
+    [
+     -526.9,
+     -888.0
+    ],
+    [
+     -592.0,
+     -740.0
+    ],
+    [
+     -704.5,
+     -592.0
+    ],
+    [
+     -805.1,
+     -438.1
+    ],
+    [
+     -852.5,
+     -266.4
+    ],
+    [
+     -846.6,
+     -118.4
+    ],
+    [
+     -843.6,
+     -23.7
+    ]
+   ],
+   "max_grade": 0.5
+  },
+  "ko_beach": {
+   "path_m": [
+    [
+     -769.6,
+     -526.9
+    ],
+    [
+     -811.0,
+     -485.4
+    ],
+    [
+     -852.5,
+     -438.1
+    ],
+    [
+     -888.0,
+     -402.6
+    ]
+   ],
+   "max_grade": 0.45
+  },
+  "ko_le": {
+   "path_m": [
+    [
+     -843.6,
+     23.7
+    ],
+    [
+     -793.3,
+     133.2
+    ],
+    [
+     -704.5,
+     236.8
+    ],
+    [
+     -603.8,
+     313.8
+    ],
+    [
+     -485.4,
+     373.0
+    ],
+    [
+     -378.9,
+     414.4
+    ]
+   ],
+   "max_grade": 0.5
+  },
+  "kini_le": {
+   "path_m": [
+    [
+     -319.7,
+     479.5
+    ],
+    [
+     -301.9,
+     627.5
+    ],
+    [
+     -272.3,
+     769.6
+    ],
+    [
+     -236.8,
+     905.8
+    ],
+    [
+     -213.1,
+     1000.5
+    ]
+   ],
+   "max_grade": null
+  },
+  "kini_ta": {
+   "path_m": [
+    [
+     -260.5,
+     438.1
+    ],
+    [
+     -177.6,
+     562.4
+    ],
+    [
+     -59.2,
+     657.1
+    ],
+    [
+     118.4,
+     716.3
+    ],
+    [
+     296.0,
+     716.3
+    ],
+    [
+     438.1,
+     674.9
+    ]
+   ],
+   "max_grade": null
+  },
+  "ihu_pass": {
+   "path_m": [
+    [
+     -260.5,
+     390.7
+    ],
+    [
+     -189.4,
+     313.8
+    ],
+    [
+     -82.9,
+     260.5
+    ],
+    [
+     35.5,
+     213.1
+    ],
+    [
+     153.9,
+     88.8
+    ],
+    [
+     230.9,
+     -88.8
+    ]
+   ],
+   "max_grade": null
+  },
+  "hura_ga": {
+   "path_m": [
+    [
+     230.9,
+     -88.8
+    ],
+    [
+     296.0,
+     -177.6
+    ],
+    [
+     361.1,
+     -266.4
+    ],
+    [
+     373.0,
+     -355.2
+    ],
+    [
+     361.1,
+     -444.0
+    ],
+    [
+     367.0,
+     -521.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "le_south": {
+   "path_m": [
+    [
+     -213.1,
+     1083.4
+    ],
+    [
+     -201.3,
+     1243.2
+    ],
+    [
+     -213.1,
+     1420.8
+    ],
+    [
+     -242.7,
+     1598.4
+    ],
+    [
+     -266.4,
+     1776.0
+    ]
+   ],
+   "max_grade": null
+  },
+  "le_east": {
+   "path_m": [
+    [
+     -88.8,
+     1124.8
+    ],
+    [
+     59.2,
+     1136.6
+    ],
+    [
+     236.8,
+     1095.2
+    ],
+    [
+     414.4,
+     1036.0
+    ],
+    [
+     592.0,
+     888.0
+    ],
+    [
+     710.4,
+     740.0
+    ],
+    [
+     751.8,
+     627.5
+    ],
+    [
+     740.0,
+     532.8
+    ]
+   ],
+   "max_grade": null
+  }
+ },
+ "landmarks": [
+  {
+   "id": "ta_koro",
+   "name": "TA-KORO",
+   "kind": "koro",
+   "region": "ta",
+   "at": [
+    858.4,
+    103.6
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "lake_of_fire",
+   "name": "LAKE OF FIRE",
+   "kind": "lake",
+   "region": "ta",
+   "at": [
+    888.0,
+    219.0
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "mangai",
+   "name": "MANGAI VOLCANO",
+   "kind": "mountain",
+   "region": "ta",
+   "at": [
+    14.8,
+    384.8
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "tren_krom_break",
+   "name": "TREN KROM BREAK",
+   "kind": "landform",
+   "region": "ta",
+   "at": [
+    355.2,
+    444.0
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "lava_falls",
+   "name": "MANGAI LAVA FALLS",
+   "kind": "landform",
+   "region": "ta",
+   "at": [
+    592.0,
+    509.1
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "lake_pala",
+   "name": "LAKE PALA",
+   "kind": "lake",
+   "region": "le",
+   "at": [
+    461.8,
+    586.1
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "ta_kini",
+   "name": "TA-KINI",
+   "kind": "kini",
+   "region": "ta",
+   "at": [
+    414.4,
+    304.9
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "charred_forest",
+   "name": "CHARRED FOREST",
+   "kind": "landform",
+   "region": "ta",
+   "at": [
+    592.0,
+    56.2
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "ta_beach",
+   "name": "TA-WAHI BEACH",
+   "kind": "shore",
+   "region": "ta",
+   "at": [
+    953.1,
+    -139.1
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "great_telescope",
+   "name": "GREAT TELESCOPE",
+   "kind": "structure",
+   "region": "ta",
+   "at": [
+    1044.9,
+    8.9
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "ga_koro",
+   "name": "GA-KORO",
+   "kind": "koro",
+   "region": "ga",
+   "at": [
+    473.6,
+    -669.0
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "naho_bay",
+   "name": "NAHO BAY",
+   "kind": "bay",
+   "region": "ga",
+   "at": [
+    384.8,
+    -805.1
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "naho_falls",
+   "name": "NAHO FALLS",
+   "kind": "landform",
+   "region": "ga",
+   "at": [
+    296.0,
+    -586.1
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "hura_mafa",
+   "name": "HURA-MAFA RIVER",
+   "kind": "river",
+   "region": "ga",
+   "at": [
+    301.9,
+    -355.2
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "ga_beach",
+   "name": "GA-WAHI BEACH",
+   "kind": "shore",
+   "region": "ga",
+   "at": [
+    592.0,
+    -595.0
+   ],
+   "layer": "surface",
+   "evidence": "design"
+  },
+  {
+   "id": "gali_landing",
+   "name": "GALI'S LANDING",
+   "kind": "shore",
+   "region": "ga",
+   "at": [
+    606.8,
+    -808.1
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "ga_kini",
+   "name": "GA-KINI",
+   "kind": "kini",
+   "region": "ga",
+   "at": [
+    627.5,
+    -941.3
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "po_koro",
+   "name": "PO-KORO",
+   "kind": "koro",
+   "region": "po",
+   "at": [
+    -133.2,
+    -1346.8
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "motara",
+   "name": "MOTARA DESERT",
+   "kind": "landform",
+   "region": "po",
+   "at": [
+    592.0,
+    -1361.6
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "tiro_canyon",
+   "name": "TIRO CANYON",
+   "kind": "landform",
+   "region": "po",
+   "at": [
+    -142.1,
+    -1006.4
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "quarry",
+   "name": "PO-WAHI QUARRY",
+   "kind": "structure",
+   "region": "po",
+   "at": [
+    426.2,
+    -1275.8
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "po_dock",
+   "name": "PO-WAHI DOCK",
+   "kind": "shore",
+   "region": "po",
+   "at": [
+    556.5,
+    -1571.8
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "po_junction",
+   "name": "MOTARA CROSSING",
+   "kind": "landform",
+   "region": "po",
+   "at": [
+    204.2,
+    -1406.0
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "path_of_prophecies",
+   "name": "PATH OF PROPHECIES",
+   "kind": "structure",
+   "region": "po",
+   "at": [
+    47.4,
+    -1332.0
+   ],
+   "layer": "surface",
+   "evidence": "design"
+  },
+  {
+   "id": "leva_bay",
+   "name": "LEVA BAY",
+   "kind": "bay",
+   "region": "po",
+   "at": [
+    461.8,
+    -1702.0
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "le_koro",
+   "name": "LE-KORO",
+   "kind": "koro",
+   "region": "le",
+   "at": [
+    -213.1,
+    1041.9
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "lake_kanae",
+   "name": "LAKE KANAE",
+   "kind": "lake",
+   "region": "le",
+   "at": [
+    -53.3,
+    1006.4
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "fau_swamp",
+   "name": "FAU SWAMP",
+   "kind": "landform",
+   "region": "le",
+   "at": [
+    -497.3,
+    710.4
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "kanae_bay",
+   "name": "KANAE BAY",
+   "kind": "bay",
+   "region": "le",
+   "at": [
+    284.2,
+    1373.4
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "kumu_islets",
+   "name": "KUMU ISLETS",
+   "kind": "shore",
+   "region": "le",
+   "at": [
+    118.4,
+    2107.5
+   ],
+   "layer": "surface",
+   "evidence": "early"
+  },
+  {
+   "id": "le_kini",
+   "name": "LE-KINI",
+   "kind": "kini",
+   "region": "le",
+   "at": [
+    -266.4,
+    725.2
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "ko_koro",
+   "name": "KO-KORO",
+   "kind": "koro",
+   "region": "ko",
+   "at": [
+    -843.6,
+    0.0
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "mount_ihu",
+   "name": "MOUNT IHU",
+   "kind": "mountain",
+   "region": "ko",
+   "at": [
+    -266.4,
+    -88.8
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "north_march",
+   "name": "NORTH MARCH",
+   "kind": "landform",
+   "region": "ko",
+   "at": [
+    -23.7,
+    219.0
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "drifts",
+   "name": "THE DRIFTS",
+   "kind": "landform",
+   "region": "ko",
+   "at": [
+    -592.0,
+    -142.1
+   ],
+   "layer": "surface",
+   "evidence": "text"
+  },
+  {
+   "id": "ko_beach",
+   "name": "KO-WAHI BEACH",
+   "kind": "shore",
+   "region": "ko",
+   "at": [
+    -896.9,
+    -396.6
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "ko_kini",
+   "name": "KO-KINI",
+   "kind": "kini",
+   "region": "ko",
+   "at": [
+    -213.1,
+    -177.6
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "onu_koro",
+   "name": "ONU-KORO",
+   "kind": "koro",
+   "region": "onu",
+   "at": [
+    -592.0,
+    -843.6
+   ],
+   "layer": "under",
+   "evidence": "map"
+  },
+  {
+   "id": "onu_kini",
+   "name": "ONU-KINI",
+   "kind": "kini",
+   "region": "onu",
+   "at": [
+    -88.8,
+    -621.6
+   ],
+   "layer": "under",
+   "evidence": "map"
+  },
+  {
+   "id": "papa_nihu",
+   "name": "PAPA NIHU REEF",
+   "kind": "shore",
+   "region": "onu",
+   "at": [
+    -1036.0,
+    -1036.0
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "onu_beach",
+   "name": "ONU-WAHI COAST",
+   "kind": "shore",
+   "region": "onu",
+   "at": [
+    -731.1,
+    -1062.6
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  },
+  {
+   "id": "kini_nui",
+   "name": "KINI-NUI",
+   "kind": "kini",
+   "region": "le",
+   "at": [
+    -325.6,
+    414.4
+   ],
+   "layer": "surface",
+   "evidence": "map"
+  }
+ ],
+ "village_sites": {
+  "ta_koro": {
+   "at": [
+    858.4,
+    103.6
+   ],
+   "footprint_m": [
+    180.0,
+    150.0
+   ],
+   "long_axis": [
+    0.968,
+    0.25
+   ],
+   "yaw_deg_from_east_toward_south": 14.5,
+   "constraint": {}
+  },
+  "telescope": {
+   "at": [
+    1044.9,
+    8.9
+   ],
+   "footprint_m": [
+    36.0,
+    36.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "level": 17.0,
+    "snap": 40.0
+   }
+  },
+  "ga_koro": {
+   "at": [
+    473.6,
+    -669.0
+   ],
+   "footprint_m": [
+    200.0,
+    180.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "water": true
+   }
+  },
+  "po_koro": {
+   "at": [
+    -133.2,
+    -1346.8
+   ],
+   "footprint_m": [
+    250.0,
+    200.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "level": "ground"
+   }
+  },
+  "le_koro": {
+   "at": [
+    -213.1,
+    1041.9
+   ],
+   "footprint_m": [
+    220.0,
+    220.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "clear": 68.0
+   }
+  },
+  "ko_koro": {
+   "at": [
+    -843.6,
+    0.0
+   ],
+   "footprint_m": [
+    180.0,
+    150.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "level": "ground",
+    "min": 110.0,
+    "max": 135.0
+   }
+  },
+  "onu_koro": {
+   "at": [
+    -592.0,
+    -843.6
+   ],
+   "footprint_m": [
+    250.0,
+    200.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "underground": true
+   }
+  },
+  "kini_nui": {
+   "at": [
+    -325.6,
+    414.4
+   ],
+   "footprint_m": [
+    120.0,
+    120.0
+   ],
+   "long_axis": [
+    1.0,
+    0.0
+   ],
+   "yaw_deg_from_east_toward_south": 0.0,
+   "constraint": {
+    "level": 60.0,
+    "clear": 110.0
+   }
+  }
+ },
+ "coast": {
+  "sdf_file": "tools/reborn/out/coast_sdf.npy (regenerate with this script)",
+  "sdf_cell_m": 6.0,
+  "sdf_shape_zx": [
+   785,
+   513
+  ],
+  "sdf_origin_m": [
+   -1536.0,
+   -2352.0
+  ],
+  "land_area_km2": 4.984,
+  "source": "tools/matanui/data/coast-mask.png (traced from the reference maps; smoothed, no pixel stair)",
+  "confidence_note": "northern and southern ends are low-confidence reconstructions (layout bible)"
+ }
+}
