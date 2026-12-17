@@ -25,6 +25,9 @@ var GROUND := {
 	"po_enclosure_in": [-290.0, -1347.0, 0.0, 170.0, 8.0, 16.0],
 	"po_gate": [47.0, -1332.0, 180.0, 120.0, 6.0, 14.0],
 	"po_enclosure_out": [-133.0, -1347.0, 100.0, 520.0, 70.0, 10.0],
+	"po_slot": [185.0, -1396.0, 153.0, 75.0, 2.2, 14.0],
+	"po_slot_back": [118.0, -1362.0, 333.0, 97.0, 2.2, 10.0],
+	"po_wall_mid": [-140.0, -1215.0, 270.0, 130.0, 25.0, 45.0],
 	"le_kanae": [-213.0, 1042.0, -70.0, 380.0, 22.0, 30.0],
 	"le_eye": [-213.0, 1042.0, -70.0, 45.0, 2.6, 8.0],
 	"le_eye2": [-300.0, 1110.0, 20.0, 60.0, 2.6, 10.0],
@@ -52,7 +55,8 @@ func _init() -> void:
 	var sm := ProceduralSkyMaterial.new()
 	sm.sky_top_color = Color(0.28, 0.46, 0.78)
 	sm.sky_horizon_color = Color(0.68, 0.78, 0.88)
-	sm.ground_horizon_color = Color(0.62, 0.70, 0.80)
+	sm.ground_horizon_color = Color(0.58, 0.52, 0.46)
+	sm.ground_bottom_color = Color(0.36, 0.30, 0.24)
 	sky.sky_material = sm
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
@@ -69,6 +73,7 @@ func _init() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.95, 0.86)
 	root.add_child(sun)
 
 	var terrain: TerrainStreamer = TerrainStreamerRef.new()

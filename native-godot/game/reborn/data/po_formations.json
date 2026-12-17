@@ -1,0 +1,102 @@
+[
+{
+"glb": "po_b01",
+"kind": "arch",
+"cluster": "gate"
+},
+{
+"glb": "po_b02",
+"kind": "fin",
+"cluster": "gate"
+},
+{
+"glb": "po_b03",
+"kind": "mesa",
+"cluster": "gate"
+},
+{
+"glb": "po_b04",
+"kind": "spire",
+"cluster": "gate"
+},
+{
+"glb": "po_b05",
+"kind": "balanced",
+"cluster": "floor_outlier"
+},
+{
+"glb": "po_b06",
+"kind": "mesa",
+"cluster": "approach"
+},
+{
+"glb": "po_b07",
+"kind": "spire",
+"cluster": "approach"
+},
+{
+"glb": "po_b08",
+"kind": "balanced",
+"cluster": "approach"
+},
+{
+"glb": "po_b09",
+"kind": "spire",
+"cluster": "west"
+},
+{
+"glb": "po_b10",
+"kind": "spire",
+"cluster": "west"
+},
+{
+"glb": "po_b11",
+"kind": "fin",
+"cluster": "west"
+},
+{
+"glb": "po_b12",
+"kind": "mesa",
+"cluster": "west"
+},
+{
+"glb": "po_b13",
+"kind": "mesa",
+"cluster": "south"
+},
+{
+"glb": "po_b14",
+"kind": "spire",
+"cluster": "south"
+},
+{
+"glb": "po_b15",
+"kind": "fin",
+"cluster": "south"
+},
+{
+"glb": "po_b16",
+"kind": "mesa",
+"cluster": "south_east"
+},
+{
+"glb": "po_b17",
+"kind": "spire",
+"cluster": "south_east"
+},
+{
+"glb": "po_b18",
+"kind": "balanced",
+"cluster": "floor_outlier"
+},
+{
+"glb": "po_b19",
+"kind": "spire",
+"cluster": "north"
+},
+{
+"glb": "po_b20",
+"kind": "mesa",
+"cluster": "north"
+}
+]

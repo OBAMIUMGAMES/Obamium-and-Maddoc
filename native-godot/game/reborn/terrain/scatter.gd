@@ -8,7 +8,7 @@ extends Node3D
 ## Props come from tools/reborn/props/decimate_props.py (Poly Haven, CC0) and are normalised to a target size on load.
 
 ## Biome order matches TerrainStreamer.region_at: ta ga po le ko onu.
-const KINDS := [
+const BASE_KINDS := [
 	# glb, biomes (weight per ta ga po le ko onu), per-1000m2 density, size m (min, max longest side), slope deg (min, max),
 	# altitude (min, max), fade-out distance, sink fraction, align to ground normal, tint
 	{"glb": "moon_rock_02", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 3.0, "size": [0.8, 3.2], "slope": [0, 60], "alt": [1, 900], "fade": 260.0, "sink": 0.25, "align": 0.4, "tint": Color(0.55, 0.55, 0.58)},
@@ -19,9 +19,11 @@ const KINDS := [
 	{"glb": "rock_moss_02", "w": [0.0, 0.7, 0.0, 0.9, 0.0, 0.5], "dens": 0.5, "size": [2.0, 5.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
 	{"glb": "rock_09", "w": [0.0, 0.5, 0.0, 0.3, 0.3, 1.0], "dens": 2.2, "size": [0.7, 2.6], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
 	{"glb": "rock_07", "w": [0.0, 0.5, 0.0, 0.0, 0.8, 1.0], "dens": 1.6, "size": [0.8, 3.0], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
-	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 1.6, "size": [1.5, 6.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.25, "align": 0.3, "tint": Color(1.0, 0.82, 0.68)},
-	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 1.2, "size": [2.0, 8.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.2, "align": 0.3, "tint": Color(1.0, 0.8, 0.64)},
-	{"glb": "nama_cliff_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.3], "dens": 0.12, "size": [10.0, 22.0], "slope": [20, 85], "alt": [3, 900], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1.0, 0.78, 0.6)},
+	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.45, "size": [1.5, 6.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.25, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
+	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.35, "size": [2.0, 8.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.2, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
+	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 3.2, "size": [0.8, 4.0], "slope": [6, 46], "alt": [1, 700], "fade": 300.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 2.5, "tint": Color(0.9, 0.62, 0.42), "mix": 0.85}, "eco": {"toe": [26.0, 0.03], "sep": 3.0}},
+	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 1.4, "size": [2.0, 7.0], "slope": [6, 44], "alt": [1, 700], "fade": 360.0, "sink": 0.28, "align": 0.4, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.88, 0.58, 0.4), "mix": 0.85}, "eco": {"toe": [30.0, 0.02], "sep": 6.0}},
+	{"glb": "nama_cliff_01", "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.3], "dens": 0.12, "size": [10.0, 22.0], "slope": [20, 85], "alt": [3, 900], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}},
 	{"glb": "rock_face_01", "w": [0.4, 0.5, 0.0, 0.0, 1.0, 0.7], "dens": 0.16, "size": [7.0, 16.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "rock_face_02", "w": [0.4, 0.5, 0.0, 0.2, 1.0, 0.7], "dens": 0.16, "size": [6.0, 14.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.3], "dens": 12.0, "eco": {"moist": [0.1, 0.5, 0.35], "cl": [22.0, 0.45, 0.18, 0.25], "gapx": 2.2}, "size": [0.9, 2.0], "slope": [0, 40], "alt": [1, 400], "fade": 70.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
@@ -36,9 +38,6 @@ const KINDS := [
 	{"glb": "basalt_b", "w": [1.0, 0.1, 0.0, 0.0, 0.0, 0.0], "dens": 0.14, "size": [8.0, 14.0], "slope": [0, 60], "alt": [0.5, 400], "fade": 520.0, "sink": 0.12, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 3.5, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
 	{"glb": "basalt_c", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.05, "size": [14.0, 24.0], "slope": [0, 60], "alt": [0.5, 300], "fade": 800.0, "sink": 0.1, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 4.0, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
 	{"glb": "sea_stack", "w": [0.2, 0.7, 0.0, 0.0, 0.0, 0.8], "dens": 0.10, "size": [10.0, 22.0], "slope": [0, 40], "alt": [-3, 6], "fade": 700.0, "sink": 0.12, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 5.0, "tint": Color(0.8, 0.78, 0.7), "mix": 0.55}, "shore": true},
-	{"glb": "sandstone_arch", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.022, "size": [16.0, 30.0], "slope": [0, 35], "alt": [2, 400], "fade": 900.0, "sink": 0.06, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 4.5, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
-	{"glb": "hoodoo", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.32, "size": [7.0, 14.0], "slope": [0, 35], "alt": [2, 400], "fade": 520.0, "sink": 0.08, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
-	{"glb": "mesa_block", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.03, "size": [30.0, 70.0], "slope": [0, 40], "alt": [2, 400], "fade": 1100.0, "sink": 0.1, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
 	# --- Le-Wahi rainforest (tools/reborn/props/gen_rainforest.py): two surfaces per tree (bark, leaf cards), per-kind LOD cuts, ecological placement.
 	# eco: moist [lo, hi, floor] = moisture mask ramp; cl [scale_m, threshold, softness, floor] = clump noise; gap = avoid treefall gaps;
 	# sep = minimum spacing in metres (canopy competition). Emergents sit 5-9 per hectare, the canopy fills in beneath them.
@@ -78,7 +77,7 @@ const KINDS := [
 	{"glb": "cliff_granite_overhang", "w": [0.0, 0.3, 0.0, 0.2, 1.0, 0.8], "dens": 0.05, "size": [16.0, 30.0], "slope": [45, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.1, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 3, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_granite_tall", "w": [0.0, 0.2, 0.0, 0.2, 1.0, 0.7], "dens": 0.04, "size": [24.0, 44.0], "slope": [45, 88], "alt": [2, 1100], "fade": 900.0, "sink": 0.1, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 3, "tile": 7.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_basalt_wall", "w": [1.0, 0.25, 0.0, 0.0, 0.0, 0.0], "dens": 0.16, "size": [14.0, 30.0], "slope": [38, 88], "alt": [1, 800], "fade": 800.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 4.0, "tint": Color(0.5, 0.5, 0.54), "mix": 0.55}},
-	{"glb": "cliff_sandstone_wall", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.3], "dens": 0.20, "size": [16.0, 36.0], "slope": [46, 88], "alt": [2, 700], "fade": 900.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.86, 0.48, 0.28), "mix": 0.85}},
+	{"glb": "cliff_sandstone_wall", "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.3], "dens": 0.20, "size": [16.0, 36.0], "slope": [46, 88], "alt": [2, 700], "fade": 900.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.86, 0.48, 0.28), "mix": 0.85}},
 	{"glb": "cliff_sea", "w": [0.3, 0.9, 0.0, 0.0, 0.0, 0.9], "dens": 0.12, "size": [14.0, 28.0], "slope": [34, 88], "alt": [0.5, 60], "fade": 700.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 5.0, "tint": Color(0.78, 0.76, 0.7), "mix": 0.4}},
 ]
 
@@ -100,6 +99,7 @@ var quality := 1.0                      ## 0..1 scales every density (the adapti
 var seed_base := 20261217
 const GAP_T := 0.30                      ## gap-noise threshold: roughly a tenth of the forest floor is open (see tests/reborn)
 
+var _kinds: Array = []                  ## BASE_KINDS + the composed Po formations (res://reborn/data/po_formations.json)
 var _meshes: Array = []                 ## per kind: {tiers, longest, base_y, height, depth, imp} or null
 var _live: Dictionary = {}              ## "x,z,k" -> Node3D holding that (sector, kind)'s chunks (null while it held nothing)
 var _queue: Array = []                  ## [key, kind] jobs, nearest first
@@ -114,13 +114,15 @@ var _setpieces: Dictionary = {}         ## glb -> Array of hand-composed pieces 
 
 func _ready() -> void:
 	_load_setpieces()
+	_kinds = BASE_KINDS.duplicate()
+	_kinds.append_array(_hero_kinds())
 	_imp_quad = _make_quad()
 	_gap_noise = FastNoiseLite.new()
 	_gap_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_gap_noise.seed = seed_base ^ 0x6A9
 	_gap_noise.frequency = 1.0 / 55.0
 	_gap_noise.fractal_octaves = 2
-	for kd: Dictionary in KINDS:
+	for kd: Dictionary in _kinds:
 		_meshes.append(_load_kind(kd))
 
 
@@ -193,6 +195,22 @@ func _load_setpieces() -> void:
 			(_setpieces[glb] as Array).append(p)
 
 
+## The hand-composed Po-Wahi formations: one kind per formation (placed only through setpieces.json), unit scale, vertex-colour strata
+## over the sandstone scan, trimesh collision from their second LOD. They are authored meshes, never scattered or scaled.
+func _hero_kinds() -> Array:
+	var out: Array = []
+	var path := "res://reborn/data/po_formations.json"
+	if not FileAccess.file_exists(path):
+		return out
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Array:
+		for p: Dictionary in parsed:
+			out.append({"glb": String(p["glb"]), "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.0, "size": [1.0, 1.0], "slope": [0, 90],
+				"alt": [-100, 900], "fade": 1300.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "unit": true, "collide": true,
+				"cuts": [0.16, 0.42], "mat": {"layer": 2, "tile": 5.0, "tint": Color(1.12, 1.02, 0.95), "mix": 0.9}})
+	return out
+
+
 func _clump_noise(scale_m: float, ki: int) -> FastNoiseLite:
 	var k := "%s,%d" % [scale_m, ki]
 	if _noises.has(k):
@@ -216,6 +234,14 @@ func _eco_weight(eco: Dictionary, ki: int, x: float, z: float, mask: Color) -> f
 		var cl: Array = eco["cl"]
 		var nv := _clump_noise(float(cl[0]), ki).get_noise_2d(x, z) * 0.5 + 0.5
 		w *= float(cl[3]) + (1.0 - float(cl[3])) * smoothstep(float(cl[1]) - float(cl[2]), float(cl[1]) + float(cl[2]), nv)
+	if eco.has("toe"):
+		# scree: rock fall collects at the foot of a cliff, so weight by the steepest cliff within a stone's throw and not on the cliff itself
+		var tt: Array = eco["toe"]
+		var d := float(tt[0])
+		var cm := 0.0
+		for o: Vector2 in [Vector2(d, 0.0), Vector2(-d, 0.0), Vector2(0.0, d), Vector2(0.0, -d), Vector2(d, d) * 0.7, Vector2(-d, -d) * 0.7]:
+			cm = maxf(cm, streamer.mask_at(x + o.x, z + o.y).a)
+		w *= float(tt[1]) + (1.0 - float(tt[1])) * smoothstep(0.1, 0.7, cm) * (1.0 - mask.a)
 	var gn := _gap_noise.get_noise_2d(x, z)
 	if eco.get("gap", false) and gn > GAP_T:
 		return 0.0
@@ -370,13 +396,13 @@ func _id(key: Vector2i, ki: int) -> String:
 
 ## Furthest distance a kind can be seen: its last mesh tier, or its impostor.
 func _reach_of(ki: int) -> float:
-	var kd: Dictionary = KINDS[ki]
+	var kd: Dictionary = _kinds[ki]
 	return float((kd["imp"] as Dictionary)["end"]) if kd.has("imp") else float(kd["fade"])
 
 
 ## Chunk edge for a kind: small for near clutter so a cut-off distance is accurate, larger for far landmarks.
 func _chunk_of(ki: int) -> float:
-	var fade: float = KINDS[ki]["fade"]
+	var fade: float = _kinds[ki]["fade"]
 	if fade <= 300.0:
 		return 64.0
 	if fade <= 700.0:
@@ -393,7 +419,7 @@ func _refresh() -> void:
 	var want: Dictionary = {}
 	var jobs: Array = []
 	var c := streamer._key_at(f.x, f.z)
-	for ki in KINDS.size():
+	for ki in _kinds.size():
 		if _meshes[ki] == null:
 			continue
 		var reach: float = _reach_of(ki) + sm * 0.75
@@ -486,7 +512,7 @@ func _place(kd: Dictionary, m: Dictionary, n: Vector3, pos: Vector3, rng: Random
 
 
 func _build(key: Vector2i, ki: int) -> Node3D:
-	var kd: Dictionary = KINDS[ki]
+	var kd: Dictionary = _kinds[ki]
 	var m: Dictionary = _meshes[ki]
 	var sm := streamer.sector_m
 	var x0 := streamer.origin.x + key.x * sm
@@ -556,7 +582,7 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 		var ph := streamer.height_at(px, pz)
 		if is_nan(ph):
 			continue
-		var ps := float(p["size"]) / float(m["longest"])
+		var ps := 1.0 if kd.has("unit") else float(p["size"]) / float(m["longest"])
 		var psy := float(p.get("sy", 1.0))
 		var pb := Basis(Vector3.UP, deg_to_rad(float(p["yaw_deg"]))) * Basis(Vector3.BACK, deg_to_rad(float(p.get("roll_deg", 0.0))))
 		pb = pb.scaled_local(Vector3(ps * float(p.get("sx", 1.0)), ps * psy, ps))
@@ -566,10 +592,15 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 			piw = float(m["height"]) * ps * float((m["imp"] as Dictionary)["wf"])
 		items.append({"t": pt, "c": kd["tint"], "h": float(m["height"]) * ps * psy, "iw": piw})
 		placed += 1
+		if kd.has("collide") and not (m["tiers"] as Array).is_empty():
+			_add_collider(m, pt)
 	if items.is_empty():
 		return null
 	var root := Node3D.new()
 	root.set_meta("count", placed)
+	for b: Node in _pending_bodies:
+		root.add_child(b)
+	_pending_bodies.clear()
 	# Each LOD tier is bucketed on its own grid, sized to that tier's reach, so a chunk is never drawn at a detail level its far
 	# instances do not deserve (a 256 m chunk drawn at full detail because one tree stands near the camera was 1.3 M triangles).
 	for tier: Dictionary in m["tiers"]:
@@ -623,6 +654,24 @@ func _add_tier_chunks(root: Node3D, items: Array, x0: float, z0: float, sm: floa
 				_write(buf, i * 16, Transform3D(t.basis, t.origin - org), it["c"])
 		var aabb := AABB(Vector3(-chunk * 0.5 - 40.0, lo - 10.0, -chunk * 0.5 - 40.0), Vector3(chunk + 80.0, hi - lo + 20.0, chunk + 80.0))
 		_add_mmi(root, mesh, mat, buf, list.size(), org, aabb, begin, end_m, margin)
+
+
+var _pending_bodies: Array = []
+
+
+## A static trimesh body (the same layer the terrain uses) for a composed formation; built from its second LOD, shape cached per kind.
+func _add_collider(m: Dictionary, t: Transform3D) -> void:
+	var tiers: Array = m["tiers"]
+	if not m.has("col"):
+		m["col"] = ((tiers[mini(1, tiers.size() - 1)]["mesh"]) as Mesh).create_trimesh_shape()
+	var body := StaticBody3D.new()
+	body.collision_layer = streamer.collision_layer_bits
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	cs.shape = m["col"]
+	body.add_child(cs)
+	body.transform = Transform3D(t.basis.orthonormalized(), t.origin)
+	_pending_bodies.append(body)
 
 
 func _write(buf: PackedFloat32Array, o: int, t: Transform3D, c: Color) -> void:

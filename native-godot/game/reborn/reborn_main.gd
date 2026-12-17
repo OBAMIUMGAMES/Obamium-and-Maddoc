@@ -96,7 +96,8 @@ func _build_environment() -> void:
 	var sm := ProceduralSkyMaterial.new()
 	sm.sky_top_color = Color(0.28, 0.46, 0.78)
 	sm.sky_horizon_color = Color(0.68, 0.78, 0.88)
-	sm.ground_horizon_color = Color(0.62, 0.70, 0.80)
+	sm.ground_horizon_color = Color(0.58, 0.52, 0.46)
+	sm.ground_bottom_color = Color(0.36, 0.30, 0.24)
 	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.sky = sky
@@ -114,6 +115,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 90.0

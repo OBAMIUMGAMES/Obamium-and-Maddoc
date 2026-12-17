@@ -97,6 +97,21 @@ vec3 scan_n(float layer, vec2 uv, float k) {
 	return mix(a, b, k);
 }
 
+// Po-Wahi stratigraphy: ONE column for the whole region (tools/reborn/props/po_strata.py), indexed by height above the basin floor
+// plus the bed dip toward SSE, so the walls, the composed formations and the scree all agree on which bed is where.
+const float PO_LO[19] = float[](-60.0, -22.0, -12.0, 0.0, 14.0, 32.0, 42.0, 54.0, 62.0, 80.0, 92.0, 112.0, 122.0, 146.0, 158.0, 184.0, 196.0, 230.0, 242.0);
+const vec3 PO_COL[19] = vec3[](vec3(0.60, 0.53, 0.43), vec3(0.36, 0.22, 0.16), vec3(0.80, 0.66, 0.46), vec3(0.52, 0.25, 0.21), vec3(0.70, 0.36, 0.22),
+	vec3(0.60, 0.50, 0.42), vec3(0.82, 0.52, 0.26), vec3(0.54, 0.27, 0.21), vec3(0.85, 0.72, 0.52), vec3(0.50, 0.24, 0.20),
+	vec3(0.78, 0.62, 0.44), vec3(0.60, 0.50, 0.42), vec3(0.84, 0.70, 0.50),
+	vec3(0.54, 0.27, 0.21), vec3(0.80, 0.64, 0.46), vec3(0.60, 0.50, 0.42), vec3(0.82, 0.54, 0.28), vec3(0.50, 0.24, 0.20), vec3(0.84, 0.70, 0.50));
+vec3 po_bed(float rel) {
+	vec3 c = PO_COL[0];
+	for (int i = 1; i < 19; i++) {
+		c = mix(c, PO_COL[i], smoothstep(PO_LO[i] - 0.7, PO_LO[i] + 0.7, rel));
+	}
+	return mix(vec3(0.64, 0.38, 0.22), c * vec3(1.0, 0.93, 0.85), 0.72) * 0.8 * (1.0 - 0.16 * smoothstep(60.0, 200.0, rel));     // the column's contrast, toned for the terrain's lighting
+}
+
 void vertex() {
 	ivec2 ip = ivec2(floor(UV * tex_size));
 	float h = texelFetch(hmap, ip, 0).r;
@@ -143,20 +158,31 @@ void fragment() {
 	float strata2 = mix(0.5, rockfield(u, y + 11.0, 4.6, 12.0, 0.06, 0.2), band_fade);
 
 	float rockw = smoothstep(34.0, 52.0, slope + nz * 8.0);
+	float po_dip = -dot(wpos.xz - vec2(-140.0, -1316.0), vec2(0.45, 0.89)) * 0.0437;
+	float po_rel = y - 30.9 - po_dip + (vnoise(wpos.xz * 0.03) - 0.5) * 9.0 + (vnoise(wpos.xz * 0.13) - 0.5) * 3.0;
+	vec3 po_col = po_bed(po_rel);
 	vec3 col;
 	// ground (flat enough to hold soil)
 	vec3 g_ta = mix(vec3(0.060, 0.055, 0.052), vec3(0.14, 0.10, 0.08), nz);
 	vec3 g_ga = mix(vec3(0.10, 0.21, 0.07), vec3(0.16, 0.28, 0.10), nz) * (0.85 + 0.3 * vnoise(wpos.xz * 0.4));
-	vec3 g_po = mix(vec3(0.58, 0.40, 0.23), vec3(0.72, 0.52, 0.32), nz) * (0.9 + 0.2 * vnoise(wpos.xz * 0.6));
+	vec3 g_po = mix(vec3(0.50, 0.35, 0.20), vec3(0.62, 0.45, 0.28), nz) * (0.9 + 0.2 * vnoise(wpos.xz * 0.6));
+	// soft beds are slopes of their own weathered shale, not drifted sand: above the floor the ground takes the bed colour
+	g_po = mix(g_po, po_col * (0.85 + 0.3 * vnoise(wpos.xz * 0.3)), smoothstep(5.0, 22.0, slope) * smoothstep(1.5, 7.0, y - 30.9));
 	vec3 g_le = mix(vec3(0.060, 0.115, 0.045), vec3(0.100, 0.165, 0.060), nz) * (0.78 + 0.44 * vnoise(wpos.xz * 0.35));   // leaf litter and moss, not lawn
 	vec3 g_ko = mix(vec3(0.36, 0.40, 0.33), vec3(0.50, 0.52, 0.48), nz);
 	vec3 g_on = mix(vec3(0.20, 0.23, 0.18), vec3(0.30, 0.31, 0.26), nz);
+	// Po floor: hard-pan, gravel wash and packed sand in broad irregular patches, so the basin is never one flat sheet
+	float po_pan = smoothstep(0.52, 0.68, vnoise(wpos.xz * 0.011 + 5.0));
+	float po_grv = smoothstep(0.58, 0.72, vnoise(wpos.xz * 0.027 + 9.0)) * (1.0 - po_pan);
+	g_po = mix(g_po, vec3(0.66, 0.52, 0.38) * (0.9 + 0.2 * vnoise(wpos.xz * 1.7)), po_pan * 0.7);
+	g_po = mix(g_po, vec3(0.34, 0.27, 0.22) * (0.8 + 0.4 * vnoise(wpos.xz * 2.6)), po_grv * 0.75);
 	vec3 ground = (g_ta * ra.r + g_ga * ra.g + g_po * ra.b + g_le * ra.a + g_ko * rb.r + g_on * rb.g) / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
 	// bare rock, banded by strata
 	vec3 r_ta = mix(vec3(0.035, 0.035, 0.04), vec3(0.15, 0.135, 0.125), st_ta) * (0.85 + 0.3 * macro);
 	vec3 r_ga = mix(vec3(0.36, 0.34, 0.29), vec3(0.62, 0.59, 0.50), st_ga) * (0.85 + 0.3 * macro);
 	r_ga = mix(r_ga, r_ga * vec3(0.62, 0.78, 0.45), smoothstep(0.55, 0.30, st_ga) * clamp(moist * 1.6, 0.0, 1.0) * 0.7);   // moss in the wet fluting
-	vec3 r_po = mix(mix(vec3(0.52, 0.24, 0.12), vec3(0.84, 0.54, 0.32), st_po), vec3(0.90, 0.74, 0.50), strata2 * strata2 * 0.8) * (0.82 + 0.36 * macro);
+	float po_streak = 0.82 + 0.36 * vnoise(vec2(u * 0.9, y * 0.04));                              // desert varnish: vertical streaks
+	vec3 r_po = po_col * mix(0.82, 1.12, st_po) * po_streak * (0.84 + 0.32 * macro);
 	vec3 r_le = mix(vec3(0.16, 0.16, 0.13), vec3(0.30, 0.28, 0.23), st_le) * (0.85 + 0.3 * macro);
 	vec3 r_ko = mix(vec3(0.26, 0.27, 0.30), vec3(0.52, 0.52, 0.53), st_ko) * (0.85 + 0.3 * macro);
 	vec3 r_on = mix(vec3(0.22, 0.24, 0.22), vec3(0.40, 0.40, 0.36), st_on) * (0.85 + 0.3 * macro);
