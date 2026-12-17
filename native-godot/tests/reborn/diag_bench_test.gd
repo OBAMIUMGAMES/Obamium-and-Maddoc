@@ -23,6 +23,21 @@ func counts() -> Vector2:
 	return Vector2(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 
 
+## Wait until two readings 3 frames apart agree within [param tol] (the world keeps streaming props and sectors for a long time under a
+## software rasteriser, so a fixed settle() count compares a moving target), then return the second one. Gives up after [param max_frames].
+func stable_counts(max_frames := 60, tol := 0.01) -> Vector2:
+	var prev := counts()
+	var waited := 0
+	while waited < max_frames:
+		await settle(3)
+		waited += 3
+		var cur := counts()
+		if absf(cur.y - prev.y) <= prev.y * tol:
+			return cur
+		prev = cur
+	return prev
+
+
 func _init() -> void:
 	var game: Node3D = load("res://reborn/reborn_main.tscn").instantiate()
 	root.add_child(game)
@@ -50,11 +65,14 @@ func _init() -> void:
 		sector = game.terrain._resident[k].node
 		break
 	var real_mat: Material = sector.material_override
+	# Compare readings taken once the streaming has settled before and after the swap (a probe saw 441k -> 554k prims over three
+	# 6-frame rounds with the material untouched, so a fixed settle() compares a moving target).
+	var pre_flat := await stable_counts()
 	game.diag.set_switch("terrain_mat", false)
-	await settle(4)
-	var flat := counts()
+	await settle(2)
+	var flat := await stable_counts()
 	check(sector.material_override != real_mat and (sector.material_override as ShaderMaterial).shader == game.terrain.FLAT_SHADER, "terrain_mat off swaps in the flat shader")
-	check(absf(flat.y - base.y) < base.y * 0.2, "flat terrain keeps the geometry (%d vs %d prims)" % [flat.y, base.y])
+	check(absf(flat.y - pre_flat.y) < pre_flat.y * 0.1, "flat terrain keeps the geometry (%d vs %d prims)" % [flat.y, pre_flat.y])
 	game.diag.set_switch("terrain_mat", true)
 	await settle(2)
 	check(sector.material_override == real_mat, "terrain_mat on restores the real material object")

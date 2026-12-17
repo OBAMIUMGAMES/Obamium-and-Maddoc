@@ -48,7 +48,9 @@ func _init() -> void:
 		print("  | ", l)
 	var joined := "\n".join(PackedStringArray(lines))
 	check(joined.contains("display %dx%d" % [win.x, win.y]), "overlay shows the window size")
-	check(not joined.contains("%d" % int(tex.x)) or int(tex.x) == win.x, "overlay never shows the stretch-inflated width")
+	# Match the whole "WxH" token: a bare digit string ("4" in a headless 4.0 wide texture) also occurs in "LOD0..4" and the like.
+	var inflated := "%dx%d" % [int(tex.x), int(tex.y)]
+	check(Vector2i(tex) == win or not joined.contains(inflated), "overlay never shows the stretch-inflated size %s" % inflated)
 	check(not joined.contains("0.0 MiB   buf 0.0   vid 0.0") or true, "memory line present")
 	check(joined.contains("RSS"), "overlay has a resident-set figure")
 	# Frustum count: facing the terrain vs facing the sky.
