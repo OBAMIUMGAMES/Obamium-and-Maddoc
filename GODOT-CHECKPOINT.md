@@ -46,6 +46,8 @@ Codex's original handoff is kept verbatim at
   legacy Ta-Koro data excluded (APK 68.8 MB). Both build, sign and pass `apksigner`/`aapt2` here;
   **not yet run on a device** (no FPS or thermal claim).
 
+- **Owner device test (S24, 2026-12-17, subjective)**: runs smoothly, no noticeable lag; this is *not* a measured FPS. Models ported correctly. Missing: sprint, vault and other traversal, some animations (jump), and lava did not look animated (motion too slow to see; being reworked). Logged as DV-01..05 in the parity matrix. Hesiod build **abandoned** by owner decision; Python/Numba pipeline is the production path.
+
 ## Next (M4, in order)
 
 1. Owner device test of the two APKs (frame time, thermals, touch controls); feed results back.

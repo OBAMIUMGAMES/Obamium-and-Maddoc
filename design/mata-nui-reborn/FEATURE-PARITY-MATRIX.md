@@ -11,6 +11,20 @@ Reference: `/home/user/Obamium-and-Maddoc`, branch `claude/toaku-tonua-fighting-
 - Godot hardcoded values worth knowing (verified in `fighter.gd`): input buffer 0.32 s (spec `inputBuffer` 0.35), meter gain +7 per hit / +4 per hurt (spec `meterPerHit` 7, `meterPerHurt` 4), roll speed 8.4/2.8, hurt push 6, lava damage 45, strike vertical limit 2.35. These should move to `tuning.json`.
 - `tuning.json` already carries data for features the code ignores (verified keys): toaku `grab`, `mgi`, `galaxy`, `overflow`, `launch`, `ragdoll`, `getUp`, `cinematic`, `attach`; dreadnought `uppercut`, `grab`, `rage`, `sword`, `special`, `launch`, `ragdoll`, `getUp`, `cinematic`, `track`, `locomotion`.
 
+## 0. Owner device findings (Galaxy S24, Reborn APK 0.1.0, 2026-12-17)
+
+Subjective, not measured: the owner reports the game "runs smoothly without noticeable lag or major technical problems". **This is not an FPS or frame-time result** and no performance row may cite it. A measured run (PERF overlay figures, Tab S9 FE) is still outstanding.
+
+| ID | Finding | Rows affected | Status |
+|---|---|---|---|
+| DV-01 | Character models ported correctly (Toaku, Tahu, Dreadnought) | CH-01, CH-02 | confirmed visually by owner |
+| DV-02 | Sprinting is missing | TV-03 | confirmed missing (Godot: run only) |
+| DV-03 | Vaulting and the other traversal mechanics are missing | TV-01, TV-08, TV-12 | confirmed missing |
+| DV-04 | Some animations missing, jumping animations named | TV-04, TV-22, MV-07 | confirmed missing (Godot jump pose reuses Kick clip frames) |
+| DV-05 | Lava is not visibly animated on the S24 | Reborn water/lava system | cause under investigation: motion was 0.27-1.3 m/s, imperceptible beyond ~50 m; reworked in the environment pass |
+
+Parity rows above remain NONE/PARTIAL; the traversal port (TV-01..TV-26) is the next gameplay milestone after the environment pass.
+
 ## 1. Characters and rigs
 
 | ID | Feature | Three.js source | Authoritative spec/doc | Godot status | Village-dep? | Notes / parity risk |
