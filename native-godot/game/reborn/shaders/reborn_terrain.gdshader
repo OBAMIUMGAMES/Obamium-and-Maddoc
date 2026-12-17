@@ -146,9 +146,9 @@ void fragment() {
 	vec3 col;
 	// ground (flat enough to hold soil)
 	vec3 g_ta = mix(vec3(0.060, 0.055, 0.052), vec3(0.14, 0.10, 0.08), nz);
-	vec3 g_ga = mix(vec3(0.10, 0.27, 0.08), vec3(0.16, 0.34, 0.11), nz);
+	vec3 g_ga = mix(vec3(0.10, 0.21, 0.07), vec3(0.16, 0.28, 0.10), nz) * (0.85 + 0.3 * vnoise(wpos.xz * 0.4));
 	vec3 g_po = mix(vec3(0.58, 0.40, 0.23), vec3(0.72, 0.52, 0.32), nz) * (0.9 + 0.2 * vnoise(wpos.xz * 0.6));
-	vec3 g_le = mix(vec3(0.05, 0.19, 0.06), vec3(0.09, 0.26, 0.08), nz);
+	vec3 g_le = mix(vec3(0.060, 0.115, 0.045), vec3(0.100, 0.165, 0.060), nz) * (0.78 + 0.44 * vnoise(wpos.xz * 0.35));   // leaf litter and moss, not lawn
 	vec3 g_ko = mix(vec3(0.36, 0.40, 0.33), vec3(0.50, 0.52, 0.48), nz);
 	vec3 g_on = mix(vec3(0.20, 0.23, 0.18), vec3(0.30, 0.31, 0.26), nz);
 	vec3 ground = (g_ta * ra.r + g_ga * ra.g + g_po * ra.b + g_le * ra.a + g_ko * rb.r + g_on * rb.g) / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
