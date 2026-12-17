@@ -1,0 +1,128 @@
+{
+	"adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+	"all": {},
+	"clock": {
+		"delta_max": 0.033333,
+		"delta_min": 0.033333,
+		"fixed_1_30": true,
+		"frames_off_1_30": 0,
+		"startup_deltas": [
+			0.025,
+			0.03333,
+			0.04167,
+			0.02917,
+			0.03,
+			0.0325,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333
+		]
+	},
+	"engine": "4.7.2-stable (official)",
+	"foliage_args": "aabb=conservative",
+	"foliage_cfg": "cell_m=0 lod_fade=native custom_data=0 wind=legacy imp_views=24 upload=bulk tint=legacy aabb=conservative exclude=0",
+	"foliage_note": "",
+	"frames_per_route": {
+		"le_aerial": 240,
+		"le_canopy": 240,
+		"le_walk": 240
+	},
+	"headline": {},
+	"label": "desktop software GL under Xvfb, not a mobile number",
+	"load": {},
+	"only": "",
+	"peak_mb": {
+		"mem_buf_mb": 0.0,
+		"mem_static_mb": 0.0,
+		"mem_tex_mb": 0.0,
+		"mem_vid_mb": 0.0,
+		"rss_mb": 0.0
+	},
+	"renderer": "mobile",
+	"resolution": [
+		1280,
+		720
+	],
+	"route": "none",
+	"route_lengths_m": {
+		"le_aerial": 390.8,
+		"le_canopy": 90.4,
+		"le_walk": 90.4
+	},
+	"routes": {},
+	"rss_peak_mb": 0.0,
+	"scatter_instances_peak": 0,
+	"scatter_stats": {
+		"aabb_vol_cons": 4997551406.79693,
+		"aabb_vol_legacy": 19635271281.1094,
+		"buffer_bytes": 5224128,
+		"build_usec_max": 104891,
+		"build_usec_total": 4723737,
+		"builds": 2507,
+		"chunks": 15708,
+		"draw_estimate": 15977,
+		"instances": 24067,
+		"pending": 0
+	},
+	"settle": {},
+	"settle_mode": "flush",
+	"shots": {
+		"aerial": {
+			"cam": [
+				-21.47,
+				548.25,
+				515.77
+			],
+			"chunks": 15708,
+			"draws": 238,
+			"file": "aerial_fol4_s_aabb_cons.png",
+			"inst": 24067,
+			"objs": 238,
+			"prims": 324455,
+			"size": [
+				1280,
+				720
+			]
+		},
+		"canopy": {
+			"cam": [
+				-235.79,
+				30.52,
+				1009.14
+			],
+			"chunks": 14641,
+			"draws": 289,
+			"file": "canopy_fol4_s_aabb_cons.png",
+			"inst": 21051,
+			"objs": 289,
+			"prims": 617343,
+			"size": [
+				1280,
+				720
+			]
+		},
+		"ground": {
+			"cam": [
+				-221.7,
+				5.7,
+				1014.27
+			],
+			"chunks": 14334,
+			"draws": 293,
+			"file": "ground_fol4_s_aabb_cons.png",
+			"inst": 20574,
+			"objs": 293,
+			"prims": 551967,
+			"size": [
+				1280,
+				720
+			]
+		}
+	},
+	"tag": "fol4_s_aabb_cons",
+	"wall_total_s": 14.1,
+	"warm_frames": 8
+}

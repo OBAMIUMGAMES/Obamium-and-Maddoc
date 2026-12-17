@@ -1,0 +1,117 @@
+{
+	"adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+	"all": {},
+	"clock": {
+		"delta_max": 0.033333,
+		"delta_min": 0.033333,
+		"fixed_1_30": true,
+		"frames_off_1_30": 0,
+		"startup_deltas": [
+			0.025,
+			0.03333,
+			0.04167,
+			0.02917,
+			0.03,
+			0.0325,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333,
+			0.03333
+		]
+	},
+	"engine": "4.7.2-stable (official)",
+	"foliage_args": "",
+	"foliage_cfg": "n/a",
+	"foliage_note": "no foliage_config.gd in this checkout (flag system absent)",
+	"frames_per_route": {
+		"le_aerial": 240,
+		"le_canopy": 240,
+		"le_walk": 240
+	},
+	"headline": {},
+	"label": "desktop software GL under Xvfb, not a mobile number",
+	"load": {},
+	"only": "",
+	"peak_mb": {
+		"mem_buf_mb": 0.0,
+		"mem_static_mb": 0.0,
+		"mem_tex_mb": 0.0,
+		"mem_vid_mb": 0.0,
+		"rss_mb": 0.0
+	},
+	"renderer": "mobile",
+	"resolution": [
+		1280,
+		720
+	],
+	"route": "none",
+	"route_lengths_m": {
+		"le_aerial": 390.8,
+		"le_canopy": 90.4,
+		"le_walk": 90.4
+	},
+	"routes": {},
+	"rss_peak_mb": 0.0,
+	"scatter_instances_peak": 0,
+	"scatter_stats": {},
+	"settle": {},
+	"settle_mode": "flush",
+	"shots": {
+		"aerial": {
+			"cam": [
+				-21.47,
+				548.25,
+				515.77
+			],
+			"chunks": 15708,
+			"draws": 262,
+			"file": "aerial_fol4_s_base.png",
+			"inst": 24067,
+			"objs": 262,
+			"prims": 343298,
+			"size": [
+				1280,
+				720
+			]
+		},
+		"canopy": {
+			"cam": [
+				-235.79,
+				30.52,
+				1009.14
+			],
+			"chunks": 14641,
+			"draws": 483,
+			"file": "canopy_fol4_s_base.png",
+			"inst": 21051,
+			"objs": 483,
+			"prims": 781973,
+			"size": [
+				1280,
+				720
+			]
+		},
+		"ground": {
+			"cam": [
+				-221.7,
+				5.7,
+				1014.27
+			],
+			"chunks": 14334,
+			"draws": 510,
+			"file": "ground_fol4_s_base.png",
+			"inst": 20574,
+			"objs": 510,
+			"prims": 744422,
+			"size": [
+				1280,
+				720
+			]
+		}
+	},
+	"tag": "fol4_s_base",
+	"wall_total_s": 14.2,
+	"warm_frames": 8
+}
