@@ -33,21 +33,36 @@ Codex's original handoff is kept verbatim at
   Registries: `ASSET-REGISTRY.md`, `VILLAGE-PLACEMENT-REGISTRY.md`.
   Parity matrix: `design/mata-nui-reborn/FEATURE-PARITY-MATRIX.md` (see git log for state).
 
-## Next (M1, in order)
+- **M1/M2** (`b26cab8`..`ffe733c`): Python terrain pipeline `tools/reborn/` (seed 20261217; coast SDF,
+  structural relief, hydraulic/thermal erosion, route grading, coast finish, site pads, rivers, lava
+  channels, lakes, summit lock 642.0 m); native 256 m sector streaming terrain (`MNRS` v2, 2 m cells,
+  async decode, 5 LODs, far layer, `HeightMapShape3D` collision within 360 m); water/lava/waterfall
+  system (`RebornWater`, `MNRW` info map + `hydrology.json`). Generator tag `v3`.
+- **M3** (`2c71418`): playable `reborn/reborn_main.tscn` (Codex-compatible arena: fighters, Bohrok waves,
+  HUD hooks, ten natural spawn sites, no villages). `RebornWater.liquid()` implemented. Verified with
+  `tests/reborn/game_smoke.gd` (software GL): every site OK; physics ray equals `height_at` within 1 cm,
+  so scaled `HeightMapShape3D` under Jolt is correct. Evidence `production/qa/evidence/reborn/m3/`.
+  Android: `tools/export_reborn.sh mobile|compat` -> `com.obamium.mnr.reborn.mobile|compat`, v0.1.0-reborn,
+  legacy Ta-Koro data excluded (APK 68.8 MB). Both build, sign and pass `apksigner`/`aapt2` here;
+  **not yet run on a device** (no FPS or thermal claim).
 
-1. Geography blueprint export from the Three.js data into `tools/reborn/blueprint`.
-2. Terrain generation (bounded Hesiod attempt, else Python/Blender): heightmap, masks, previews.
-3. Terrain3D vs native sector decision (ADR) on measured results.
-4. Asset research; fill the registry; request hosts as needed.
-5. Ta/Ga sample region with cliff meshes, Naho Falls, lava falls; Android APK for early device test.
-6. Remove/isolate the prototype's baked villages from the playable Reborn world.
+## Next (M4, in order)
+
+1. Owner device test of the two APKs (frame time, thermals, touch controls); feed results back.
+2. Asset research and registry (task M1b): rock/cliff/tree kits, PBR ground layers; request hosts as needed.
+3. Ground detail: scanned PBR layers, rock and vegetation MultiMesh cells, wet-sand swash, lava look.
+4. Geological meshes: cliffs, overhangs, arches, sea stacks; Po entrance, Onu tunnel-entrance terrain.
+5. Village placement data (`village-sites.json`) and developer-only marker mode.
+6. ADR for the terrain technology decision (native sectors chosen; Terrain3D not adopted).
 
 ## Build (Codex chain; Linux x86_64)
 
 Godot 4.7.2 on PATH (`/home/user/tools-godot/bin/godot` in the cloud session), Node 22,
 JDK, Python venv. `cd native-godot && tools/prepare.sh`, then `tools/export.sh mobile|compat`
 (needs `tools/sdk.sh`; hosts `dl.google.com` and GitHub are allowed). Package IDs
-`com.obamium.brawlers.takoro.mobile|compat` (to be renamed for Reborn in M1).
+`com.obamium.brawlers.takoro.mobile|compat` for the prototype; Reborn uses `tools/export_reborn.sh`
+(`com.obamium.mnr.reborn.*`). SDK: `ANDROID_HOME=<empty private dir> tools/sdk.sh`. The signing key is generated
+locally in `native-godot/build/` and is git-ignored.
 
 ## Open blockers
 
