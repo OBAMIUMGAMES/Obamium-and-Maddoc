@@ -148,60 +148,105 @@ void fragment() {
 	float u = dot(wpos.xz, tdir) + nz * 6.0;
 	float macro = vnoise(wpos.xz * 0.0065 + 11.0);            // slow patches of tone across whole regions
 
-	// per-region rock tone fields (0..1)
-	float st_ta = mix(0.5, mix(rockfield(u, y, 3.4, 3.0, 0.04, 0.30), columns(u, y, 4.0), 0.75 * smoothstep(0.25, 0.75, slope / 90.0 + nz * 0.15)), band_fade);
-	float st_ga = mix(0.5, rockfield(u, y, 5.0, 7.0, -0.03, 0.62), band_fade);
-	float st_po = mix(0.5, rockfield(u, y, 2.1, 9.0, 0.07, 0.34), band_fade);
-	float st_le = mix(0.5, rockfield(u, y, 6.0, 5.0, 0.02, 0.55), band_fade);
-	float st_ko = mix(0.5, rockfield(u, y, 11.0, 2.0, -0.05, 0.70), band_fade);
-	float st_on = mix(0.5, rockfield(u, y, 3.2, 8.0, 0.05, 0.45), band_fade);
-	float strata2 = mix(0.5, rockfield(u, y + 11.0, 4.6, 12.0, 0.06, 0.2), band_fade);
-
+	// Colour assembly (perf recovery T1): every region term is weighted by its region weight, and a term whose weight is exactly 0 adds
+	// exactly +0.0 - so it is skipped. The six rock-strata fields and the Po bed strata used to run for every pixel at every distance;
+	// now each runs only where its region is present, and none run on flat ground (rockmix == 0), where they would be multiplied away.
+	// The result is bit-identical to the unpruned form (see tests/reborn/terrain_t1_diff.py).
 	float rockw = smoothstep(34.0, 52.0, slope + nz * 8.0);
-	vec3 po_col = po_bed(po_rel_at(wpos));
-	vec3 col;
-	// ground (flat enough to hold soil)
-	vec3 g_ta = mix(vec3(0.060, 0.055, 0.052), vec3(0.14, 0.10, 0.08), nz);
-	vec3 g_ga = mix(vec3(0.10, 0.21, 0.07), vec3(0.16, 0.28, 0.10), nz) * (0.85 + 0.3 * vnoise(wpos.xz * 0.4));
-	vec3 g_po = mix(vec3(0.42, 0.28, 0.16), vec3(0.54, 0.37, 0.22), nz) * (0.9 + 0.2 * vnoise(wpos.xz * 0.6));
-	// soft beds are slopes of their own weathered shale, not drifted sand: above the floor the ground takes the bed colour
-	g_po = mix(g_po, po_col * (0.85 + 0.3 * vnoise(wpos.xz * 0.3)), smoothstep(5.0, 22.0, slope) * smoothstep(1.5, 7.0, y - 30.9));
-	// rainforest floor: brown leaf litter with moss in the wet hollows and on the banks (art review 1, L3), never lawn
-	// organic variation (owner review 3): domain-warped patches so nothing reads as a noise texture: fresh pale litter drifts,
-	// dark bare wet soil along drainage lines, moss carpets in the damp hollows, and a leaf-scale mottle near the camera
-	vec2 le_wp = wpos.xz + vec2(vnoise(wpos.xz * 0.08 + 2.0), vnoise(wpos.xz * 0.08 + 9.0)) * 9.0;
-	float le_dr = smoothstep(0.52, 0.82, vnoise(le_wp * 0.045 + 1.3));                                 // litter drifts
-	float le_wet = clamp(smoothstep(0.35, 0.8, moist + sed * 0.6) * smoothstep(0.35, 0.65, vnoise(le_wp * 0.11 + 4.0)) * 1.2, 0.0, 1.0);
-	float le_mot = vnoise(wpos.xz * 2.3) * 0.6 + vnoise(wpos.xz * 5.1 + 3.0) * 0.4;
-	// red-brown leaf litter (Daintree / Semuliki photos), not grey soil (art review le12e)
-	vec3 le_litter = mix(vec3(0.095, 0.058, 0.034), vec3(0.150, 0.088, 0.048), nz) * (0.8 + 0.4 * vnoise(wpos.xz * 0.5));
-	le_litter = mix(le_litter, vec3(0.175, 0.105, 0.055) * (0.85 + 0.3 * le_mot), le_dr * 0.65);
-	le_litter = mix(le_litter, vec3(0.045, 0.034, 0.026), le_wet * 0.7);
-	vec3 le_moss = mix(vec3(0.050, 0.090, 0.035), vec3(0.085, 0.130, 0.045), nz) * (0.85 + 0.3 * le_mot);
-	float le_mm = clamp(smoothstep(0.48, 0.78, vnoise(le_wp * 0.06 + 3.0)) * 0.6 + moist * 0.45 - le_dr * 0.3, 0.0, 0.8);
-	vec3 g_le = mix(le_litter, le_moss, le_mm);
-	vec3 g_ko = mix(vec3(0.36, 0.40, 0.33), vec3(0.50, 0.52, 0.48), nz);
-	vec3 g_on = mix(vec3(0.20, 0.23, 0.18), vec3(0.30, 0.31, 0.26), nz);
-	// Po floor: hard-pan, gravel wash and packed sand in broad irregular patches, so the basin is never one flat sheet
-	vec2 po_wp = wpos.xz + vec2(vnoise(wpos.xz * 0.05), vnoise(wpos.xz * 0.05 + 7.0)) * 26.0;      // warped so patches have ragged, wash-like edges
-	float po_pan = smoothstep(0.45, 0.80, vnoise(po_wp * 0.011 + 5.0)) * (0.7 + 0.3 * vnoise(wpos.xz * 0.4));
-	float po_grv = smoothstep(0.50, 0.85, vnoise(po_wp * 0.027 + 9.0)) * (1.0 - po_pan) * (0.6 + 0.4 * vnoise(wpos.xz * 0.9));
-	g_po = mix(g_po, vec3(0.55, 0.42, 0.30) * (0.9 + 0.2 * vnoise(wpos.xz * 1.7)), po_pan * 0.7);
-	g_po = mix(g_po, vec3(0.40, 0.29, 0.21) * (0.8 + 0.4 * vnoise(wpos.xz * 2.6)), po_grv * 0.6);
-	float po_rip = sin(dot(wpos.xz, vec2(0.83, 0.56)) * 2.1 + vnoise(wpos.xz * 0.3) * 6.0);
-	g_po *= 1.0 - 0.06 * po_rip * (1.0 - smoothstep(4.0, 12.0, slope)) * (1.0 - po_grv) * (1.0 - smoothstep(25.0, 60.0, length(VERTEX)));
-	vec3 ground = (g_ta * ra.r + g_ga * ra.g + g_po * ra.b + g_le * ra.a + g_ko * rb.r + g_on * rb.g) / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
-	// bare rock, banded by strata
-	vec3 r_ta = mix(vec3(0.035, 0.035, 0.04), vec3(0.15, 0.135, 0.125), st_ta) * (0.85 + 0.3 * macro);
-	vec3 r_ga = mix(vec3(0.36, 0.34, 0.29), vec3(0.62, 0.59, 0.50), st_ga) * (0.85 + 0.3 * macro);
-	r_ga = mix(r_ga, r_ga * vec3(0.62, 0.78, 0.45), smoothstep(0.55, 0.30, st_ga) * clamp(moist * 1.6, 0.0, 1.0) * 0.7);   // moss in the wet fluting
-	float po_streak = 0.82 + 0.36 * vnoise(vec2(u * 0.9, y * 0.04));                              // desert varnish: vertical streaks
-	vec3 r_po = po_col * mix(0.82, 1.12, st_po) * po_streak * (0.84 + 0.32 * macro);
-	vec3 r_le = mix(vec3(0.16, 0.16, 0.13), vec3(0.30, 0.28, 0.23), st_le) * (0.85 + 0.3 * macro);
-	vec3 r_ko = mix(vec3(0.26, 0.27, 0.30), vec3(0.52, 0.52, 0.53), st_ko) * (0.85 + 0.3 * macro);
-	vec3 r_on = mix(vec3(0.22, 0.24, 0.22), vec3(0.40, 0.40, 0.36), st_on) * (0.85 + 0.3 * macro);
-	vec3 rock = (r_ta * ra.r + r_ga * ra.g + r_po * ra.b + r_le * ra.a + r_ko * rb.r + r_on * rb.g) / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
-	col = mix(ground, rock, max(rockw, cliff));
+	float rockmix0 = max(rockw, cliff);
+	float rsum = max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
+
+	vec3 po_col = vec3(0.0);
+	if (ra.b > 0.0) {
+		po_col = po_bed(po_rel_at(wpos));
+	}
+
+	// Le organics are also read by the Le floor scans below (le_dr, le_wet, le_mm)
+	float le_dr = 0.0;
+	float le_wet = 0.0;
+	float le_mm = 0.0;
+	vec3 ground = vec3(0.0);
+	if (ra.r > 0.0) {
+		ground += mix(vec3(0.060, 0.055, 0.052), vec3(0.14, 0.10, 0.08), nz) * ra.r;
+	}
+	if (ra.g > 0.0) {
+		ground += mix(vec3(0.10, 0.21, 0.07), vec3(0.16, 0.28, 0.10), nz) * (0.85 + 0.3 * vnoise(wpos.xz * 0.4)) * ra.g;
+	}
+	if (ra.b > 0.0) {
+		vec3 g_po = mix(vec3(0.42, 0.28, 0.16), vec3(0.54, 0.37, 0.22), nz) * (0.9 + 0.2 * vnoise(wpos.xz * 0.6));
+		// soft beds are slopes of their own weathered shale, not drifted sand: above the floor the ground takes the bed colour
+		g_po = mix(g_po, po_col * (0.85 + 0.3 * vnoise(wpos.xz * 0.3)), smoothstep(5.0, 22.0, slope) * smoothstep(1.5, 7.0, y - 30.9));
+		// Po floor: hard-pan, gravel wash and packed sand in broad irregular patches, so the basin is never one flat sheet
+		vec2 po_wp = wpos.xz + vec2(vnoise(wpos.xz * 0.05), vnoise(wpos.xz * 0.05 + 7.0)) * 26.0;      // warped so patches have ragged, wash-like edges
+		float po_pan = smoothstep(0.45, 0.80, vnoise(po_wp * 0.011 + 5.0)) * (0.7 + 0.3 * vnoise(wpos.xz * 0.4));
+		float po_grv = smoothstep(0.50, 0.85, vnoise(po_wp * 0.027 + 9.0)) * (1.0 - po_pan) * (0.6 + 0.4 * vnoise(wpos.xz * 0.9));
+		g_po = mix(g_po, vec3(0.55, 0.42, 0.30) * (0.9 + 0.2 * vnoise(wpos.xz * 1.7)), po_pan * 0.7);
+		g_po = mix(g_po, vec3(0.40, 0.29, 0.21) * (0.8 + 0.4 * vnoise(wpos.xz * 2.6)), po_grv * 0.6);
+		float po_rip = sin(dot(wpos.xz, vec2(0.83, 0.56)) * 2.1 + vnoise(wpos.xz * 0.3) * 6.0);
+		g_po *= 1.0 - 0.06 * po_rip * (1.0 - smoothstep(4.0, 12.0, slope)) * (1.0 - po_grv) * (1.0 - smoothstep(25.0, 60.0, length(VERTEX)));
+		ground += g_po * ra.b;
+	}
+	if (ra.a > 0.0) {
+		// rainforest floor: brown leaf litter with moss in the wet hollows and on the banks (art review 1, L3), never lawn
+		// organic variation (owner review 3): domain-warped patches so nothing reads as a noise texture: fresh pale litter drifts,
+		// dark bare wet soil along drainage lines, moss carpets in the damp hollows, and a leaf-scale mottle near the camera
+		vec2 le_wp = wpos.xz + vec2(vnoise(wpos.xz * 0.08 + 2.0), vnoise(wpos.xz * 0.08 + 9.0)) * 9.0;
+		le_dr = smoothstep(0.52, 0.82, vnoise(le_wp * 0.045 + 1.3));                                 // litter drifts
+		le_wet = clamp(smoothstep(0.35, 0.8, moist + sed * 0.6) * smoothstep(0.35, 0.65, vnoise(le_wp * 0.11 + 4.0)) * 1.2, 0.0, 1.0);
+		float le_mot = vnoise(wpos.xz * 2.3) * 0.6 + vnoise(wpos.xz * 5.1 + 3.0) * 0.4;
+		// red-brown leaf litter (Daintree / Semuliki photos), not grey soil (art review le12e)
+		vec3 le_litter = mix(vec3(0.095, 0.058, 0.034), vec3(0.150, 0.088, 0.048), nz) * (0.8 + 0.4 * vnoise(wpos.xz * 0.5));
+		le_litter = mix(le_litter, vec3(0.175, 0.105, 0.055) * (0.85 + 0.3 * le_mot), le_dr * 0.65);
+		le_litter = mix(le_litter, vec3(0.045, 0.034, 0.026), le_wet * 0.7);
+		vec3 le_moss = mix(vec3(0.050, 0.090, 0.035), vec3(0.085, 0.130, 0.045), nz) * (0.85 + 0.3 * le_mot);
+		le_mm = clamp(smoothstep(0.48, 0.78, vnoise(le_wp * 0.06 + 3.0)) * 0.6 + moist * 0.45 - le_dr * 0.3, 0.0, 0.8);
+		ground += mix(le_litter, le_moss, le_mm) * ra.a;
+	}
+	if (rb.r > 0.0) {
+		ground += mix(vec3(0.36, 0.40, 0.33), vec3(0.50, 0.52, 0.48), nz) * rb.r;
+	}
+	if (rb.g > 0.0) {
+		ground += mix(vec3(0.20, 0.23, 0.18), vec3(0.30, 0.31, 0.26), nz) * rb.g;
+	}
+	ground /= rsum;
+
+	// bare rock, banded by strata: only where rock shows (slope or cliff), and only the regions present
+	vec3 rock = vec3(0.0);
+	if (rockmix0 > 0.0) {
+		bool bands = band_fade > 0.0;     // beyond 480 m or under 22 degrees the strata relax to exactly the mean tone 0.5
+		if (ra.r > 0.0) {
+			float st_ta = 0.5;
+			if (bands) {
+				st_ta = mix(0.5, mix(rockfield(u, y, 3.4, 3.0, 0.04, 0.30), columns(u, y, 4.0), 0.75 * smoothstep(0.25, 0.75, slope / 90.0 + nz * 0.15)), band_fade);
+			}
+			rock += mix(vec3(0.035, 0.035, 0.04), vec3(0.15, 0.135, 0.125), st_ta) * (0.85 + 0.3 * macro) * ra.r;
+		}
+		if (ra.g > 0.0) {
+			float st_ga = bands ? mix(0.5, rockfield(u, y, 5.0, 7.0, -0.03, 0.62), band_fade) : 0.5;
+			vec3 r_ga = mix(vec3(0.36, 0.34, 0.29), vec3(0.62, 0.59, 0.50), st_ga) * (0.85 + 0.3 * macro);
+			r_ga = mix(r_ga, r_ga * vec3(0.62, 0.78, 0.45), smoothstep(0.55, 0.30, st_ga) * clamp(moist * 1.6, 0.0, 1.0) * 0.7);   // moss in the wet fluting
+			rock += r_ga * ra.g;
+		}
+		if (ra.b > 0.0) {
+			float st_po = bands ? mix(0.5, rockfield(u, y, 2.1, 9.0, 0.07, 0.34), band_fade) : 0.5;
+			float po_streak = 0.82 + 0.36 * vnoise(vec2(u * 0.9, y * 0.04));                              // desert varnish: vertical streaks
+			rock += po_col * mix(0.82, 1.12, st_po) * po_streak * (0.84 + 0.32 * macro) * ra.b;
+		}
+		if (ra.a > 0.0) {
+			float st_le = bands ? mix(0.5, rockfield(u, y, 6.0, 5.0, 0.02, 0.55), band_fade) : 0.5;
+			rock += mix(vec3(0.16, 0.16, 0.13), vec3(0.30, 0.28, 0.23), st_le) * (0.85 + 0.3 * macro) * ra.a;
+		}
+		if (rb.r > 0.0) {
+			float st_ko = bands ? mix(0.5, rockfield(u, y, 11.0, 2.0, -0.05, 0.70), band_fade) : 0.5;
+			rock += mix(vec3(0.26, 0.27, 0.30), vec3(0.52, 0.52, 0.53), st_ko) * (0.85 + 0.3 * macro) * rb.r;
+		}
+		if (rb.g > 0.0) {
+			float st_on = bands ? mix(0.5, rockfield(u, y, 3.2, 8.0, 0.05, 0.45), band_fade) : 0.5;
+			rock += mix(vec3(0.22, 0.24, 0.22), vec3(0.40, 0.40, 0.36), st_on) * (0.85 + 0.3 * macro) * rb.g;
+		}
+		rock /= rsum;
+	}
+	vec3 col = mix(ground, rock, rockmix0);
 	// Ko-Wahi snow line with slope shedding
 	float snowline = 250.0 + nz * 60.0 + (1.0 - clamp(rb.r * 1.6, 0.0, 1.0)) * 900.0;
 	float snow = smoothstep(snowline, snowline + 40.0, y) * (1.0 - smoothstep(38.0, 58.0, slope));

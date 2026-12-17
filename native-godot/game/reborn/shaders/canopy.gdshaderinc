@@ -34,6 +34,9 @@ float canopy_cover(vec2 xz) {
 	vec4 a = textureLod(canopy_reg_a, uv, 0.0);
 	vec4 b = textureLod(canopy_reg_b, uv, 0.0);
 	float le = a.a / max(a.r + a.g + a.b + a.a + b.r + b.g, 0.001);
+	if (le <= 0.40) {
+		return 0.0;   // smoothstep(0.40, 0.75, le) is exactly 0 here, so the gap, noise and water terms below cannot change the result
+	}
 	float g = textureLod(canopy_gap, uv, 0.0).r;
 	// the gap's rim is ragged, not a contour line: crowns overhang it by a few metres here and fall short there (owner review 3:
 	// the lit/dark boundary read as a hard edge)

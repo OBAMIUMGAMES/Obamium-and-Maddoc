@@ -1,0 +1,33 @@
+# Terrain shader T1 (region-gated colour assembly) + T2 (canopy_cover early-out): pixel diff, 2026-12-17
+# Renders: terrain_render.gd, gl_compatibility (llvmpipe), 1280x720, --fixed-fps 30, 11 views (ta_mangai ga_naho po_basin po_wall_mid le_eye le_kanae ko_valley kini_nui lake_of_fire aerial_south ihu)
+# base_a/base_b = HEAD shader twice (noise floor); new_a = patched shader
+
+## base_a vs base_b (noise floor)
+aerial_south.png             differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ga_naho.png                  differing_pixels=515 of 921600  max_channel_diff=69  mean_abs=0.00553
+ihu.png                      differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+kini_nui.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ko_valley.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+lake_of_fire.png             differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+le_eye.png                   differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+le_kanae.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+po_basin.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+po_wall_mid.png              differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ta_mangai.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+WORST 69 (tolerance 0) -> DIFFERENT
+
+## base_a vs new_a (T1 + T2)
+aerial_south.png             differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ga_naho.png                  differing_pixels=547 of 921600  max_channel_diff=45  mean_abs=0.00356
+ihu.png                      differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+kini_nui.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ko_valley.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+lake_of_fire.png             differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+le_eye.png                   differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+le_kanae.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+po_basin.png                 differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+po_wall_mid.png              differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ta_mangai.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+WORST 45 (tolerance 0) -> DIFFERENT
+
+## ga_naho: every differing pixel (a vs b, a vs new) lies inside the box x 652-686, y 353-375 (a 35x22 px animated element that differs between two runs of the unchanged shader as well); 10 of 11 views are bit-identical.
