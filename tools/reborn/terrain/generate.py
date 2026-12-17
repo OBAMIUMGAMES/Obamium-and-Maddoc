@@ -459,8 +459,52 @@ def carve_river(g, h, pts, width, depth, head=None, lip=None, fall=None, end_lev
     return h, {'path_m': np.round(np.stack([px, pz, bed + depth * 0.62], 1)[::3], 2).tolist(), 'width_m': width, 'name': name}
 
 
-def lakes_and_water(g, h, bp):
-    return h
+def finish_lakes(g, h, bp, rivers, lava=None):
+    """Carve the lakes last, so erosion, the coast pass and the site pads cannot fill them again.
+
+    A lake's water level is taken from its surroundings (a low percentile of a 40 m ring just outside the shore, less 0.6 m)
+    and, where a river leaves the lake, from that river's head, so the outflow is never higher than the lake. The bed shelves
+    from the shore toward the centre and a soft rim blends it into the surrounding relief. Returns h and {lake: level, depth}.
+    """
+    info = {}
+    outflow = {'kanae': 'kanae_out'}
+    # channels already carved (rivers, lava) are protected: a lake's shore berm must never lower the ground under them
+    chan = np.zeros(h.shape, bool)
+    for src in (rivers, lava or {}):
+        for rv in src.values():
+            pp = densify(np.asarray(rv['path_m'], float)[:, :2], 5.0)
+            jj, ii = g.ij(pp[:, 0], pp[:, 1])
+            ii = np.clip(np.round(ii).astype(int), 0, h.shape[1] - 1); jj = np.clip(np.round(jj).astype(int), 0, h.shape[0] - 1)
+            chan[jj, ii] = True
+    protect = ss(0, 45, ndi.distance_transform_edt(~chan) * g.cell)     # 0 on a channel, 1 well away from one
+    for k, lk in bp['lakes'].items():
+        m = poly_mask(g, lk['polygon_m'])
+        din = ndi.distance_transform_edt(m) * g.cell
+        dout = ndi.distance_transform_edt(~m) * g.cell
+        ring = (dout > 0) & (dout < 40)
+        lvl = min(float(np.percentile(h[ring], 20)) - 0.6, float(np.percentile(h[m], 30)) - 0.2)   # never perched above its own basin
+        ro = outflow.get(k)
+        if ro and ro in rivers:
+            lvl = min(lvl, float(rivers[ro]['path_m'][0][2]))
+        lvl = max(lvl, 0.8)
+        depth = lk['depth_m']
+        bed = lvl - depth * ss(0, 30, din) ** 0.8
+        # shore: a low berm that never stands higher than the old ground, relaxing into it over 70 m
+        berm = np.minimum(h, lvl + 0.35 + 0.09 * dout)
+        outer = h * ss(10, 70, dout) + berm * (1 - ss(10, 70, dout))
+        h = np.where(m, bed, np.where(dout < 70, h + (outer - h) * protect, h))
+        info[k] = {'level_m': round(lvl, 2), 'depth_m': depth}
+    return h, info
+
+
+def field(shape, cell, scales, seed):
+    """Zero-mean unit-ish random field: gaussian-filtered white noise summed over feature scales (metres)."""
+    rng = np.random.RandomState(seed)
+    out = np.zeros(shape, np.float32)
+    for k, sc in enumerate(scales):
+        f = ndi.gaussian_filter(rng.randn(*shape).astype(np.float32), sc / cell, mode='wrap')
+        out += f / max(float(f.std()), 1e-6) / (1.0 + 0.5 * k)
+    return out / max(float(out.std()), 1e-6)
 
 
 def coast_finish(g, h, d, W, bp, X, Z):
@@ -479,9 +523,19 @@ def coast_finish(g, h, d, W, bp, X, Z):
     c = np.clip(c * (1 - beach), 0, 1)
     c = np.maximum(c, falls)
     Hc = np.where(falls > 0.01, Hc * (1 - falls) + nf['cliff_height_m'] * falls, Hc)
+    # irregular shore: headlands and coves (the cliff line wanders +-40 m), cliff height varies along the coast,
+    # so a coast reads as eroded rock rather than as one long ruled wall
+    nz_a = field(d.shape, g.cell, (260.0, 90.0), 71)
+    nz_b = field(d.shape, g.cell, (420.0, 140.0), 72)
+    d = d + 38.0 * nz_a * np.clip(c * 1.4, 0, 1) * ss(-40, 40, np.abs(d))
+    Hc = Hc * (1.0 + 0.32 * np.tanh(nz_b))
     dpos = np.maximum(d, 0)
     # inland plateau at the cliff top, relaxing into the ordinary relief behind it
     plateau = Hc * c * (1 - ss(200, 700, dpos)) * ss(0, 14, dpos) ** 0.8
+    # the Lake of Fire bowl lies inside the Ta-Wahi plateau band: keep its authored bowl, the plateau must not fill it
+    lf = bp['lake_of_fire']
+    qe_ = ell_q(X, Z, tuple(lf['at']), (lf['size_m'][0] / 2, lf['size_m'][1] / 2))
+    plateau = plateau * ss(1.0, 1.5, qe_)
     land = np.maximum(h, plateau)
     # shore profile: cliff face over ~10-30 m, or a gently rising berm
     face_w = 10 + 24 * (1 - c)
@@ -517,6 +571,9 @@ def site_pads(g, h, bp, X, Z, d):
             m = 1 - ss(0, 160, sdf)
             tgt = np.where(d < 0, -6.2, h)
             h = h * (1 - m) + tgt * m
+            continue
+        if k == 'le_koro':                             # treetop village around Lake Kanae: the lake basin stays, no pad
+            s['ground_level_m'] = None   # set from the carved lake level in main()
             continue
         win = sdf < 0
         lvl = s['constraint'].get('level')
@@ -632,6 +689,10 @@ def main():
     log('erosion')
     h = route_grading(g, h, bp)
     log('routes graded')
+    h, cliffc, beach = coast_finish(g, h, d, W, bp, X, Z)   # the coast first: channels are then carved into the finished shore
+    log('coast finished')
+    h = site_pads(g, h, bp, X, Z, d)                  # pads next: rivers and lava channels then cut through them
+    log('site pads')
     rivers = {}
     ends = {'hura_mafa': 28.0, 'kanae_out': -1.0, 'fau': 2.2, 'kini': -1.0, 'tiro': -1.0}
     for k, r in bp['rivers'].items():
@@ -647,17 +708,19 @@ def main():
     for k, r in bp['lava'].items():
         pts = r['path_m']
         if k == 'flow':
-            h, info = carve_river(g, h, pts, r['width_m'] * 1.1, 4.5, head=float(g.sample(h, *pts[0])[0]) - 2.0,
-                                  lip=bp['lake_of_fire']['lava_level_m'] + 1.0, end_level=bp['lake_of_fire']['lava_level_m'] + 1.0, name=k)
+            h, info = carve_river(g, h, pts, r['width_m'] * 1.1, 4.5,
+                                  end_level=bp['lake_of_fire']['lava_level_m'] + 1.0, name=k)   # follows the ground, no authored ramp
         elif k == 'falls':
             h, info = carve_river(g, h, pts, r['width_m'], 4.0, fall=(0.72, r['pool']['drop_m']), end_level=None, name=k)
         else:
             h, info = carve_river(g, h, pts, r['width_m'], 4.0, end_level=-1.0, name=k)
         lava[k] = info
     log('lava channels carved')
-    h, cliffc, beach = coast_finish(g, h, d, W, bp, X, Z)
-    log('coast finished')
-    h = site_pads(g, h, bp, X, Z, d)
+    if os.environ.get('MNR_DUMP'):
+        np.save(os.environ['MNR_DUMP'], h)
+    h, lakes = finish_lakes(g, h, bp, rivers, lava)
+    log('lakes carved: ' + str(lakes))
+    bp['village_sites']['le_koro']['ground_level_m'] = lakes['kanae']['level_m']   # shore reference for the treetop village
     # the summit is locked to the owner's height
     sx, sz = bp['mountains']['ihu']['summit']
     rs = np.hypot(X - sx, Z - sz)
@@ -680,7 +743,7 @@ def main():
     np.savez_compressed(os.path.join(outdir, 'masks.npz'), **m)
     meta = {'seed': SEED, 'cell_m': cell, 'nx': g.nx, 'nz': g.nz, 'x0': X0, 'z0': Z0, 'sea_level_m': SEA, 'summit_m': float(h.max()),
             'min_m': float(h.min()), 'land_fraction': float((h > 0).mean()), 'params': P,
-            'tools': {'python': sys.version.split()[0], 'numpy': np.__version__}, 'rivers': rivers, 'lava': lava,
+            'tools': {'python': sys.version.split()[0], 'numpy': np.__version__}, 'rivers': rivers, 'lava': lava, 'lakes': lakes,
             'site_ground': {k: s.get('ground_level_m') for k, s in bp['village_sites'].items()}}
     json.dump(meta, open(os.path.join(outdir, 'meta.json'), 'w'), indent=1)
     write_previews(g, h, m, os.path.join(outdir, 'previews'), bp)

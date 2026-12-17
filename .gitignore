@@ -187,3 +187,4 @@ tools/envassets/work/
 
 # generated terrain sectors (rebuilt by tools/reborn/terrain/generate.py + export_sectors.py)
 /native-godot/game/reborn/data/terrain/*.bin
+/native-godot/game/reborn/data/water/water_info.bin

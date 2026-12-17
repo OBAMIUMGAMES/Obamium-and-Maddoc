@@ -35,6 +35,21 @@ float vnoise(vec2 p) {
 	return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y);
 }
 
+// Beds of uneven thickness: each bed gets its own tone, the sequence dips and undulates across the landscape.
+float beds(float y, vec2 xz, float thick, float seed) {
+	float yy = y + 7.0 * (vnoise(xz * 0.011 + seed) - 0.5) + 1.6 * (vnoise(xz * 0.047 + seed * 1.7) - 0.5);
+	float t = yy / thick;
+	t += 1.1 * vnoise(vec2(t * 0.31, seed));
+	float i = floor(t);
+	float f = fract(t);
+	float a = hash21(vec2(i, seed));
+	float b = hash21(vec2(i - 1.0, seed));
+	float tone = mix(b, a, smoothstep(0.0, 0.08, f));          // crisp bed boundary, weathered lip under it
+	// compressed contrast, broken up along the bed and by fine weathering so a face reads as rock, not as stripes
+	float broken = vnoise(xz * 0.9 + vec2(i * 3.1, 0.0)) * 0.5 + vnoise(xz * 3.7 + vec2(0.0, y * 0.6)) * 0.5;
+	return clamp(0.5 + (tone - 0.5) * 0.52 + (broken - 0.5) * 0.30, 0.0, 1.0);
+}
+
 void vertex() {
 	ivec2 ip = ivec2(floor(UV * tex_size));
 	float h = texelFetch(hmap, ip, 0).r;
@@ -66,9 +81,10 @@ void fragment() {
 	float y = wpos.y;
 	float nz = vnoise(wpos.xz * 0.045) * 0.6 + vnoise(wpos.xz * 0.21) * 0.3 + vnoise(wpos.xz * 1.3) * 0.1;
 	float vd = length(VERTEX);
-	float band_fade = 1.0 - smoothstep(250.0, 1100.0, vd);   // fine strata alias at a distance: fade them out
-	float strata = mix(0.5, 0.5 + 0.5 * sin(y * 1.5 + nz * 5.0), band_fade);
-	float strata2 = mix(0.5, 0.5 + 0.5 * sin(y * 0.5 + nz * 3.0), band_fade);
+	float band_fade = 1.0 - smoothstep(180.0, 900.0, vd);   // fine beds alias at a distance: relax to the mean tone
+	// irregular sedimentary / lava beds: random tone per bed, uneven thickness, gently dipping and undulating
+	float strata = mix(0.5, beds(y, wpos.xz, 2.6, 3.0), band_fade);
+	float strata2 = mix(0.5, beds(y + 11.0, wpos.xz, 5.5, 9.0), band_fade);
 
 	float rockw = smoothstep(34.0, 52.0, slope + nz * 8.0);
 	vec3 col;
@@ -82,7 +98,7 @@ void fragment() {
 	vec3 ground = (g_ta * ra.r + g_ga * ra.g + g_po * ra.b + g_le * ra.a + g_ko * rb.r + g_on * rb.g) / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001);
 	// bare rock, banded by strata
 	vec3 r_ta = mix(vec3(0.05, 0.05, 0.055), vec3(0.16, 0.14, 0.13), strata);
-	vec3 r_ga = mix(vec3(0.60, 0.57, 0.50), vec3(0.78, 0.75, 0.68), strata);
+	vec3 r_ga = mix(vec3(0.46, 0.43, 0.36), vec3(0.68, 0.64, 0.54), strata);
 	vec3 r_po = mix(mix(vec3(0.62, 0.30, 0.16), vec3(0.88, 0.62, 0.38), strata), vec3(0.93, 0.80, 0.58), strata2 * strata2);
 	vec3 r_le = mix(vec3(0.20, 0.20, 0.17), vec3(0.32, 0.30, 0.25), strata);
 	vec3 r_ko = mix(vec3(0.30, 0.31, 0.34), vec3(0.50, 0.50, 0.52), strata);

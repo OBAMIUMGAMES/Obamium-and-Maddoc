@@ -4,6 +4,7 @@ extends SceneTree
 ## Under a software rasteriser this proves the picture, not the frame rate: FPS claims need a device.
 
 const TerrainStreamerRef := preload("res://reborn/terrain/terrain_streamer.gd")
+const RebornWaterRef := preload("res://reborn/water/water_system.gd")
 
 var VIEWS := {
 	# aerial: name: [camera position, look-at, load radius (0 = far layer only)]
@@ -22,6 +23,12 @@ var GROUND := {
 	"le_kanae": [-213.0, 1042.0, -70.0, 380.0, 22.0, 30.0],
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
+	"naho_falls": [296.0, -592.0, -80.0, 95.0, 9.0, 12.0],
+	"lava_falls": [575.0, 497.0, 150.0, 120.0, 10.0, -8.0],
+	"lake_of_fire": [858.0, 104.0, 200.0, 360.0, 50.0, 8.0],
+	"kini_fall": [-408.0, 389.0, 180.0, 70.0, 8.0, 4.0],
+	"kanae_shore": [-100.0, 980.0, 100.0, 200.0, 8.0, 1.0],
+	"naho_shore": [470.0, -560.0, -100.0, 160.0, 30.0, -1.0],
 }
 
 func _init() -> void:
@@ -56,17 +63,8 @@ func _init() -> void:
 
 	var terrain: TerrainStreamer = TerrainStreamerRef.new()
 	root.add_child(terrain)
-	# temporary sea (the real water system is a later milestone)
-	var sea := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(30000, 30000)
-	sea.mesh = plane
-	var sm2 := StandardMaterial3D.new()
-	sm2.albedo_color = Color(0.03, 0.22, 0.34)
-	sm2.roughness = 0.15
-	sm2.metallic_specular = 0.8
-	sea.material_override = sm2
-	root.add_child(sea)
+	var water: RebornWater = RebornWaterRef.new()
+	root.add_child(water)
 
 	var cam := Camera3D.new()
 	cam.far = 30000.0
@@ -82,6 +80,7 @@ func _init() -> void:
 			pos = v[0]
 			look = v[1]
 			terrain.focus = pos
+			water.focus = pos
 		elif GROUND.has(name):
 			var g: Array = GROUND[name]
 			var t := Vector3(g[0], 0.0, g[1])
@@ -89,9 +88,10 @@ func _init() -> void:
 			terrain.load_now(t, 700.0)
 			pos = t + Vector3(cos(a), 0.0, sin(a)) * float(g[3])
 			terrain.load_now(pos, 700.0)
-			pos.y = terrain.height_at(pos.x, pos.z) + float(g[4])
+			pos.y = maxf(terrain.height_at(pos.x, pos.z), 0.0) + float(g[4])
 			look = Vector3(t.x, terrain.height_at(t.x, t.z) + float(g[5]), t.z)
 			terrain.focus = pos
+			water.focus = pos
 		else:
 			continue
 		cam.position = pos

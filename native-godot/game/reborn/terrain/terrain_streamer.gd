@@ -21,8 +21,8 @@ var load_radius := 1500.0
 ## Sectors closer than this (m) carry height-map collision.
 var collide_radius := 360.0
 ## Distance (m) at which each LOD level ends; LOD k uses mesh stride [member lod_strides][k] samples.
-var lod_ends := PackedFloat32Array([300.0, 700.0, 1400.0, 1e9])
-var lod_strides := PackedInt32Array([2, 4, 8, 16])
+var lod_ends := PackedFloat32Array([150.0, 330.0, 750.0, 1400.0, 1e9])
+var lod_strides := PackedInt32Array([1, 2, 4, 8, 16])
 ## Layer for the collision bodies.
 var collision_layer_bits := 1
 
