@@ -32,7 +32,9 @@ esac
 stage="$ROOT/build/reborn-$variant"
 mkdir -p "$stage"
 python3 tools/stage.py "$stage" "$renderer"
-sed -i 's|^run/main_scene=.*|run/main_scene="res://reborn/reborn_main.tscn"|; s|^config/name=.*|config/name="Mata Nui Reborn"|' "$stage/project.godot"
+# The build id (git sha + variant) goes into the staged project so the overlay and the exported benchmark rows name the build they came from.
+build_id="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)-$variant"
+sed -i "s|^run/main_scene=.*|run/main_scene=\"res://reborn/reborn_main.tscn\"|; s|^config/name=.*|config/name=\"Mata Nui Reborn\"\nconfig/version=\"$build_id\"|" "$stage/project.godot"
 cat > "$stage/export_presets.cfg" <<END
 [preset.0]
 name="Android"
@@ -49,8 +51,8 @@ architectures/armeabi-v7a=false
 architectures/arm64-v8a=true
 architectures/x86=false
 architectures/x86_64=false
-version/code=1
-version/name="0.1.0-reborn"
+version/code=${REBORN_VERSION_CODE:-2}
+version/name="${REBORN_VERSION_NAME:-0.1.1-reborn-diag}"
 package/unique_name="com.obamium.mnr.reborn.$variant"
 package/name="Mata Nui Reborn $variant"
 package/signed=false

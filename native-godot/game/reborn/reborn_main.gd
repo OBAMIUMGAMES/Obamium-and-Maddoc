@@ -364,7 +364,7 @@ func perf_stats() -> Array:
 	for n in tv["lods"]:
 		lod_txt += "%d " % n
 	return [
-		"%s    display %dx%d" % [renderer, s["display_w"], s["display_h"]],
+		"%s    display %dx%d   build %s" % [renderer, s["display_w"], s["display_h"], String(ProjectSettings.get_setting("application/config/version", "")).substr(0, 24) if ProjectSettings.has_setting("application/config/version") else "dev"],
 		"3D %dx%d   %.2f MP   x%.2f" % [s["internal_w"], s["internal_h"], s["internal_mp"], s["scale3d"]],
 		"%d FPS   mean %.1f   P95 %.1f ms" % [roundi(s["fps"]), s["mean_ms"], s["p95_ms"]],
 		"P99 %.1f   max %.0f ms   >33ms %d   >100ms %d" % [s["p99_ms"], s["max_ms"], s["late"], s["stalls"]],
