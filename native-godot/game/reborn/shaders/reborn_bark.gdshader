@@ -17,6 +17,10 @@ uniform float sway = 0.35;              // metres of tip sway at 30 m
 varying float obj_y;
 varying vec3 wnor;
 varying float tone;
+varying float cn_cov;
+varying float cn_h;
+
+#include "res://reborn/shaders/canopy.gdshaderinc"
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -26,6 +30,8 @@ void vertex() {
 	obj_y = VERTEX.y / max(length(MODEL_MATRIX[1].xyz), 0.001);
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	tone = COLOR.r;
+	cn_h = w.y - MODEL_MATRIX[3].y;
+	cn_cov = canopy_cover(MODEL_MATRIX[3].xz);
 }
 
 mat3 cotangent_frame(vec3 n, vec3 p, vec2 uv) {
@@ -56,6 +62,7 @@ void fragment() {
 	col *= mix(vec3(0.86, 0.9, 0.82), vec3(1.08, 1.05, 0.98), mott);
 	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.25 + 0.5 * side), 0.0, 0.7));
 	col *= mix(1.0 - 0.38 * foot_dark, 1.0, smoothstep(0.0, 1.6, obj_y));     // damp, darker foot where the bark meets the litter
+	col *= canopy_light(wp, cn_h, TIME, cn_cov);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.62, low * 0.5);
 	SPECULAR = 0.18;

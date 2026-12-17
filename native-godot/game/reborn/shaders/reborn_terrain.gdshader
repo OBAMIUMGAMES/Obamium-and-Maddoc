@@ -98,6 +98,7 @@ vec3 scan_n(float layer, vec2 uv, float k) {
 }
 
 #include "res://reborn/shaders/po_strata.gdshaderinc"
+#include "res://reborn/shaders/canopy.gdshaderinc"
 
 void vertex() {
 	ivec2 ip = ivec2(floor(UV * tex_size));
@@ -252,6 +253,9 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn2, 0.0)).xyz);
 	}
 
+	// under the rainforest roof the floor gets little light, broken by sun-flecks (not on cliffs: no roof over a rock face)
+	float cn_cov = canopy_cover(wpos.xz) * (1.0 - smoothstep(30.0, 46.0, slope)) * (1.0 - cliff);
+	col *= canopy_light(wpos, 0.0, TIME, cn_cov);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.7, snow);
 	SPECULAR = 0.25;

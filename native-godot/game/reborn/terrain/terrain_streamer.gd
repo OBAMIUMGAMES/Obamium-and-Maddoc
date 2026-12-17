@@ -409,6 +409,21 @@ func _grid_mesh(quads_x: int, step: float, stride: float, tex_w: int, tex_h: int
 	return mesh
 
 
+## Biome weight texture ta, ga, po, le (rgba) over the island rect.
+func region_texture_a() -> ImageTexture:
+	return _region_a
+
+
+## Biome weight texture ko, onu (rg) over the island rect.
+func region_texture_b() -> ImageTexture:
+	return _region_b
+
+
+## Size in metres of the mapped island, the rect the region textures cover (origin is [member origin]).
+func island_extent() -> Vector2:
+	return _island_size()
+
+
 ## Real extent of the mapped island (the far layer's span), not the padded sector grid.
 func _island_size() -> Vector2:
 	return Vector2((_far_block.n - 1) * _far_block.cell, (_far_block.nz - 1) * _far_block.cell)

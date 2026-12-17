@@ -1,0 +1,50 @@
+// Rainforest canopy light (art review 2, fix 1). Under a closed roof the floor, the trunks and the understory get a small
+// fraction of the open-sky light, broken by sun-flecks a few metres wide where light slips through. The roof is where Le-Wahi
+// is dominant and the treefall-gap noise is below the scatter's gap threshold (Scatter bakes the same noise into
+// canopy_gap, so the dark floor stops exactly where the trees stop). Things high in the crown (h above ~32 m) are the roof
+// itself and stay lit. Globals are set by Scatter.publish_canopy(); canopy_on stays 0 until then.
+
+global uniform sampler2D canopy_gap;      // r: gap noise 0..1 (0.65 = the scatter's gap threshold)
+global uniform sampler2D canopy_reg_a;    // biome weights ta ga po le
+global uniform sampler2D canopy_reg_b;    // biome weights ko onu
+global uniform vec4 canopy_rect;          // island origin xz, size xz (metres)
+global uniform float canopy_on;
+
+float cn_hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float cn_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cn_hash(i), cn_hash(i + vec2(1, 0)), f.x), mix(cn_hash(i + vec2(0, 1)), cn_hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// 0 in the open, 1 under a closed rainforest roof.
+float canopy_cover(vec2 xz) {
+	vec2 uv = (xz - canopy_rect.xy) / canopy_rect.zw;
+	if (canopy_on < 0.5 || uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+		return 0.0;
+	}
+	vec4 a = textureLod(canopy_reg_a, uv, 0.0);
+	vec4 b = textureLod(canopy_reg_b, uv, 0.0);
+	float le = a.a / max(a.r + a.g + a.b + a.a + b.r + b.g, 0.001);
+	float g = textureLod(canopy_gap, uv, 0.0).r;
+	return smoothstep(0.40, 0.75, le) * (1.0 - smoothstep(0.58, 0.655, g));
+}
+
+// Light multiplier for a surface at world position wp, h metres above its own base (0 for the ground), at time t.
+// cover comes from canopy_cover (callers may compute it per vertex).
+float canopy_light(vec3 wp, float h, float t, float cover) {
+	float c = cover * (1.0 - smoothstep(14.0, 32.0, h));
+	if (c <= 0.001) {
+		return 1.0;
+	}
+	// fleck pattern projected down the (nominal) sun direction, so it lands on trunks as on the floor, drifting as leaves move
+	vec2 p = (wp.xz - wp.y * vec2(0.42, 0.30)) * 0.22 + vec2(sin(t * 0.21), cos(t * 0.17)) * 0.12;
+	float f = cn_noise(p) * 0.62 + cn_noise(p * 2.7 + 3.1) * 0.38;
+	float fleck = smoothstep(0.66, 0.72, f);
+	return mix(1.0, mix(0.26, 1.0, fleck), c);
+}

@@ -21,8 +21,12 @@ varying float tone;
 varying float var_t;
 varying vec3 up_n;
 varying vec3 ctone;
+varying float cn_cov;
+varying float cn_h;
+varying vec3 cn_w;
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
+#include "res://reborn/shaders/canopy.gdshaderinc"
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -46,6 +50,9 @@ void vertex() {
 	vec3 mixed = normalize(mix(flat_n, radial, round_normal));
 	NORMAL = mixed;
 	up_n = vec3(0.0, 1.0, 0.0);
+	cn_w = w;
+	cn_h = w.y - org.y;
+	cn_cov = canopy_cover(org.xz);
 }
 
 void fragment() {
@@ -56,9 +63,10 @@ void fragment() {
 	vec3 tn = mix(tint, tint_alt, var_t * 0.6);
 	vec3 base = mix(t.rgb * tn * ctone, vec3(lum) * 2.4 * tn, dry);
 	float shade = 0.5 + 0.9 * tone;
-	ALBEDO = base * shade;
+	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov);
+	ALBEDO = base * shade * cl;
 	ROUGHNESS = 0.85;
-	BACKLIGHT = base * backlight;
+	BACKLIGHT = base * backlight * cl;
 	if (ground > 0.5) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	} else if (!FRONT_FACING) {

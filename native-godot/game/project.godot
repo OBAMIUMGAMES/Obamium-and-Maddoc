@@ -33,3 +33,26 @@ pointing/emulate_mouse_from_touch=false
 [navigation]
 3d/default_cell_size=0.4
 3d/default_cell_height=0.25
+
+[shader_globals]
+
+canopy_gap={
+"type": "sampler2D",
+"value": ""
+}
+canopy_reg_a={
+"type": "sampler2D",
+"value": ""
+}
+canopy_reg_b={
+"type": "sampler2D",
+"value": ""
+}
+canopy_rect={
+"type": "vec4",
+"value": Vector4(-1536, -2352, 3072, 4704)
+}
+canopy_on={
+"type": "float",
+"value": 0.0
+}

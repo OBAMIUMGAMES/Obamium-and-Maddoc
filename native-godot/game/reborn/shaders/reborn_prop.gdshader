@@ -25,6 +25,10 @@ varying float oy;
 varying vec3 wnor;
 varying vec4 vcol;
 varying float leafy;
+varying float cn_cov;
+varying float cn_h;
+
+#include "res://reborn/shaders/canopy.gdshaderinc"
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -38,6 +42,8 @@ void vertex() {
 	vcol = COLOR;
 	oy = VERTEX.y;
 	leafy = (crown_y > 0.0 && VERTEX.y > crown_y) ? 1.0 : 0.0;
+	cn_h = wpos.y - MODEL_MATRIX[3].y;
+	cn_cov = canopy_cover(MODEL_MATRIX[3].xz);
 }
 
 void fragment() {
@@ -65,6 +71,7 @@ void fragment() {
 		col = po_bed(po_rel_at(wpos)) * (0.62 + 0.76 * lum) * clamp(0.55 + 0.9 * vl, 0.6, 1.15);
 		col *= mix(0.62, 1.0, smoothstep(-0.6, 2.5, oy));     // contact darkening at the base
 	}
+	col *= canopy_light(wpos, cn_h, TIME, cn_cov);
 	ALBEDO = col;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.2;

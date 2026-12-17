@@ -109,6 +109,7 @@ const PROP_SHADER := preload("res://reborn/shaders/reborn_prop.gdshader")
 const IMPOSTOR_SHADER := preload("res://reborn/shaders/reborn_impostor.gdshader")
 const BARK_SHADER := preload("res://reborn/shaders/reborn_bark.gdshader")
 const LEAF_SHADER := preload("res://reborn/shaders/reborn_leaf.gdshader")
+const PLANT_SHADER := preload("res://reborn/shaders/reborn_plant.gdshader")
 const BARKS := {"smooth": ["bark_smooth", Color(0.84, 0.78, 0.66)], "furrow": ["bark_furrow", Color(0.80, 0.70, 0.60)], "fibre": ["bark_fibre", Color(0.80, 0.72, 0.62)]}   # -25 %: wet tropical bark, not chalk (art review 1, L5/L6)
 
 var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
@@ -117,6 +118,8 @@ var streamer: TerrainStreamer
 ## Water query, Callable(Vector3) -> Vector2 (kind, level), as RebornWater.liquid.
 var liquid_fn: Callable
 var enabled := true
+## Draw each tree/plant kind's bark and leaves as one surface (reborn_plant.gdshader): half the draw calls, same look.
+var merge_plants := true
 ## Debug: when non-empty only kinds whose glb starts with one of these prefixes load (used to attribute triangle cost).
 var only_prefixes: PackedStringArray = PackedStringArray()
 var quality := 1.0                      ## 0..1 scales every density (the adaptive-quality hook)
@@ -132,6 +135,7 @@ var _chunks := 0
 var _clock := 0.0
 var _imp_quad: ArrayMesh
 var _noises: Dictionary = {}            ## cache: clump-noise per (scale, seed)
+var _canopy_done := false               ## the canopy light mask has been published for the current streamer
 var _gap_noise: FastNoiseLite           ## treefall gaps: where it is high the canopy opens (8-12 % of the forest)
 var _setpieces: Dictionary = {}         ## glb -> Array of hand-composed pieces ({x, z, yaw_deg, size}), see tools/reborn/setpieces.py
 
@@ -203,6 +207,26 @@ func flush() -> void:
 ## Start following a terrain streamer.
 func attach(s: TerrainStreamer) -> void:
 	streamer = s
+	_canopy_done = false
+
+
+## Publish the rainforest-roof light mask to every shader that includes canopy.gdshaderinc: the treefall-gap noise baked at
+## 4 m a texel over the island (the same noise and threshold the scatter uses to open gaps, so the dark floor stops where the
+## trees stop) and the streamer's biome weights. Called on the first frame after [method attach]; needs a ready streamer.
+func publish_canopy() -> void:
+	if streamer == null or _gap_noise == null:
+		return
+	var rect := Vector4(streamer.origin.x, streamer.origin.y, streamer.island_extent().x, streamer.island_extent().y)
+	var px := 4.0
+	var m := _gap_noise.duplicate() as FastNoiseLite
+	m.frequency = _gap_noise.frequency * px
+	m.offset = Vector3(rect.x / px, rect.y / px, 0.0)
+	var img := m.get_image(int(rect.z / px), int(rect.w / px), false, false, false)
+	RenderingServer.global_shader_parameter_set("canopy_gap", ImageTexture.create_from_image(img))
+	RenderingServer.global_shader_parameter_set("canopy_reg_a", streamer.region_texture_a())
+	RenderingServer.global_shader_parameter_set("canopy_reg_b", streamer.region_texture_b())
+	RenderingServer.global_shader_parameter_set("canopy_rect", rect)
+	RenderingServer.global_shader_parameter_set("canopy_on", 1.0)
 
 
 ## Hand-composed natural set-pieces (rock enclosures around reserved village sites); each is dropped when its sector streams in.
@@ -343,6 +367,10 @@ func _load_kind(kd: Dictionary) -> Variant:
 				var sm0 := mm.surface_get_material(si)
 				var nm := sm0.resource_name if sm0 != null else ""
 				mm.surface_set_material(si, leaf_m if nm.begins_with("leaf") or (nm == "" and si == 1) else bark_m)
+		if merge_plants:
+			var plant_m := _plant_material(bark_m, leaf_m)
+			for i in meshes.size():
+				meshes[i] = _merge_plant(meshes[i], leaf_m, plant_m)
 	var tiers: Array = []
 	for i in meshes.size():
 		var e := fade if i == meshes.size() - 1 else fade * float(cuts[i])
@@ -404,6 +432,61 @@ func _leaf_material(kind: String, crown_c: Vector3, crown_r: float, ltint: Array
 		m.set_shader_parameter("ground", 1.0)
 	_leaf_cache[key] = m
 	return m
+
+
+var _plant_cache: Dictionary = {}
+const PLANT_BARK_PARAMS := {"tex_albedo": "tex_albedo", "tex_normal": "tex_normal", "tint": "b_tint", "moss": "moss", "moss_height": "moss_height", "normal_strength": "normal_strength", "foot_dark": "foot_dark", "sway": "b_sway"}
+const PLANT_LEAF_PARAMS := ["tex_leaf", "tint", "tint_alt", "crown_c", "crown_r", "round_normal", "scissor", "sway", "backlight", "dry", "ground"]
+
+
+## One-draw plant material (reborn_plant.gdshader) carrying the parameters of a bark material and a leaf material.
+func _plant_material(bark_m: ShaderMaterial, leaf_m: ShaderMaterial) -> ShaderMaterial:
+	var key := "%d|%d" % [bark_m.get_instance_id(), leaf_m.get_instance_id()]
+	if _plant_cache.has(key):
+		return _plant_cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = PLANT_SHADER
+	for src: String in PLANT_BARK_PARAMS:
+		var v: Variant = bark_m.get_shader_parameter(src)
+		if v != null:
+			m.set_shader_parameter(PLANT_BARK_PARAMS[src], v)
+	for p: String in PLANT_LEAF_PARAMS:
+		var v: Variant = leaf_m.get_shader_parameter(p)
+		if v != null:
+			m.set_shader_parameter(p, v)
+	_plant_cache[key] = m
+	return m
+
+
+## Merge a plant mesh's bark and leaf surfaces into ONE surface drawn with [param plant_m] (one draw call instead of two per
+## MultiMesh cell). The vertex colour's blue channel records which source surface a vertex came from (1 leaf, 0 bark); the
+## bark and leaf shaders never read it. A mesh with a single surface is returned unchanged (keeps its own material).
+func _merge_plant(mesh: Mesh, leaf_m: Material, plant_m: Material) -> Mesh:
+	if mesh == null or mesh.get_surface_count() < 2:
+		return mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var n := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var flag := 1.0 if mesh.surface_get_material(si) == leaf_m else 0.0
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		if cols.size() != n:
+			cols.resize(n)
+			cols.fill(Color(1, 1, 1, 0))
+		for i in n:
+			cols[i].b = flag
+		arr[Mesh.ARRAY_COLOR] = cols
+		var tmp := ArrayMesh.new()
+		tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		st.append_from(tmp, 0, Transform3D.IDENTITY)
+	# the imported GLBs carry Godot's automatic LOD index buffers; rebuild them for the merged surface
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, plant_m)
+	im.generate_lods(60.0, 25.0, [])
+	var out := im.get_mesh()
+	out.resource_name = mesh.resource_path.get_file() if mesh.resource_path != "" else mesh.resource_name
+	return out
 
 
 func _prop_material(spec: Dictionary) -> ShaderMaterial:
@@ -509,6 +592,9 @@ func _free_id(id: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _canopy_done and streamer != null and streamer.is_node_ready():
+		publish_canopy()
+		_canopy_done = true
 	_clock += delta
 	if _clock > 0.6:
 		_clock = 0.0

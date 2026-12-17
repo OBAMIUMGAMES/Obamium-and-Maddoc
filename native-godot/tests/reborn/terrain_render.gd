@@ -88,11 +88,15 @@ func _init() -> void:
 	scatter.liquid_fn = Callable(water, "liquid")
 	root.add_child(scatter)
 	scatter.attach(terrain)
+	if OS.get_cmdline_user_args().has("--no-merge"):
+		scatter.merge_plants = false
 	if OS.get_cmdline_user_args().has("--no-scatter"):
 		scatter.enabled = false
 	# the developer marker layer draws itself only when --village-markers is among the user args
 	root.add_child(RebornMarkersRef.new())
 
+	if OS.get_cmdline_user_args().has("--overdraw"):
+		root.debug_draw = Viewport.DEBUG_DRAW_OVERDRAW
 	var cam := Camera3D.new()
 	cam.far = 250000.0
 	cam.near = 0.3
@@ -136,6 +140,71 @@ func _init() -> void:
 			keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(cc[a]) > int(cc[b]))
 			for k in keys.slice(0, 14):
 				print("   cost ", k, " ", cc[k])
+		if OS.get_cmdline_user_args().has("--census"):
+			_census(cam)
 		var rs := RenderingServer
+		var vp := root.get_viewport()
+		print("   passes visible_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " shadow_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " visible_objects=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME))
 		print("view ", name, " saved, sectors=", terrain.resident_count(), " props=", scatter.instance_count(), " tris=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " cam=", pos, " look=", look)
 	quit()
+
+
+## Draw-call census for the current camera: every geometry instance the frustum and its visibility range keep, grouped by
+## mesh (LOD suffix kept, so tiers show separately). One draw per surface in the main pass; shadow casters are counted
+## apart because they also draw in the shadow pass. Approximate: Godot culls shadows per cascade, not by the view frustum.
+func _census(cam: Camera3D) -> void:
+	var ids := RenderingServer.instances_cull_convex(cam.get_frustum(), root.get_world_3d().scenario)
+	var groups: Dictionary = {}
+	for id: int in ids:
+		var gi := instance_from_id(id) as GeometryInstance3D
+		if gi == null or not gi.is_visible_in_tree():
+			continue
+		var mesh: Mesh = null
+		var count := 1
+		var alpha := false
+		if gi is MultiMeshInstance3D:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			if mm == null or mm.mesh == null or mm.visible_instance_count == 0 or mm.instance_count == 0:
+				continue
+			mesh = mm.mesh
+			count = mm.instance_count
+		elif gi is MeshInstance3D:
+			mesh = (gi as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		var c := gi.global_transform * gi.get_aabb().get_center()
+		var dist := c.distance_to(cam.global_position)
+		var b := gi.visibility_range_begin
+		var e := gi.visibility_range_end
+		if dist < b or (e > 0.0 and dist > e):
+			continue
+		var key := mesh.resource_path.get_file()
+		if key == "":
+			key = mesh.resource_name
+		if key == "":
+			key = "%s/%s" % [gi.get_parent().name if gi.get_parent() else "?", gi.name]
+			key = key.left(40)
+		var surf := mesh.get_surface_count()
+		var mat := gi.material_override
+		if mat == null and surf > 0:
+			mat = mesh.surface_get_material(0)
+		if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+			var code := (mat as ShaderMaterial).shader.code
+			alpha = code.contains("ALPHA_SCISSOR") or code.contains("discard")
+		var g: Array = groups.get(key, [0, 0, 0, 0, alpha])
+		g[0] = int(g[0]) + surf
+		g[1] = int(g[1]) + (surf if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0)
+		g[2] = int(g[2]) + 1
+		g[3] = int(g[3]) + count
+		groups[key] = g
+	var keys := groups.keys()
+	keys.sort_custom(func(a: Variant, bb: Variant) -> bool: return int(groups[a][0]) > int(groups[bb][0]))
+	var tot := 0
+	var sh := 0
+	for k: Variant in keys:
+		tot += int(groups[k][0])
+		sh += int(groups[k][1])
+	print("   census main_draws=", tot, " shadow_casting_surfaces=", sh, " groups=", keys.size())
+	for k: Variant in keys.slice(0, 40):
+		var g: Array = groups[k]
+		print("   census ", k, " draws=", g[0], " shadow=", g[1], " nodes=", g[2], " inst=", g[3], " alpha=", g[4])
