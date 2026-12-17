@@ -71,7 +71,8 @@ void fragment() {
 		col = po_bed(po_rel_at(wpos)) * (0.62 + 0.76 * lum) * clamp(0.55 + 0.9 * vl, 0.6, 1.15);
 		col *= mix(0.62, 1.0, smoothstep(-0.6, 2.5, oy));     // contact darkening at the base
 	}
-	col *= canopy_light(wpos, cn_h, TIME, cn_cov);
+	float cl0 = canopy_light(wpos, cn_h, TIME, cn_cov);
+	col *= cl0 * canopy_shade_tint(cl0);
 	ALBEDO = col;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.2;

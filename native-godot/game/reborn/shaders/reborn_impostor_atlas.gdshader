@@ -17,6 +17,7 @@ uniform float centre_y = 5.0;                    // sphere centre height above t
 uniform float near_cut = 0.0;                    // closer than this (m) the impostor collapses (the mesh LODs draw there)
 uniform float scissor = 0.42;
 uniform float backlight = 0.35;
+uniform vec2 roof_ramp = vec2(14.0, 32.0);   // as reborn_plant: where this kind's crown goes from roof-shaded to lit
 uniform vec3 tint : source_color = vec3(1.0);
 
 #include "res://reborn/shaders/crown_tone.gdshaderinc"
@@ -123,8 +124,9 @@ void fragment() {
 	vec3 wn = normalize(w_right * nc.x + w_up * nc.y + w_tocam * max(nc.z, 0.05));
 	// height above the foot for the canopy light: the quad spans the bounding sphere around its centre
 	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float cl = canopy_light(wpos, wpos.y - w_foot.y, TIME, cn_cov) * fol_ao;
-	vec3 col = alb.rgb * tint * ctone * COLOR.rgb * cl;
+	float cl0 = canopy_light_r(wpos, wpos.y - w_foot.y, TIME, cn_cov, roof_ramp);
+	float cl = cl0 * fol_ao;
+	vec3 col = alb.rgb * tint * ctone * COLOR.rgb * cl * canopy_shade_tint(cl0);
 	ALBEDO = col;
 	BACKLIGHT = col * backlight;
 	ROUGHNESS = 0.9;

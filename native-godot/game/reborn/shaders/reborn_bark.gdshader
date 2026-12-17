@@ -80,7 +80,8 @@ void fragment() {
 	col *= mix(vec3(0.86, 0.9, 0.82), vec3(1.08, 1.05, 0.98), mott);
 	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.25 + 0.5 * side), 0.0, 0.7));
 	col *= mix(1.0 - 0.38 * foot_dark, 1.0, smoothstep(0.0, 1.6, obj_y));     // damp, darker foot where the bark meets the litter
-	col *= canopy_light(wp, cn_h, TIME, cn_cov) * fol_ao;
+	float cl0 = canopy_light(wp, cn_h, TIME, cn_cov);
+	col *= mix(cl0 * fol_ao, 1.0, 0.12 * cn_cov) * canopy_shade_tint(cl0);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.62, low * 0.5);
 	SPECULAR = 0.18;

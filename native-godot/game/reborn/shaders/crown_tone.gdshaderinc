@@ -9,8 +9,8 @@ vec3 crown_tone(vec2 xz) {
 	float a = crown_hash(xz);
 	float b = crown_hash(xz.yx + 17.3);
 	if (a < 0.07) return vec3(1.22, 1.24, 0.62);         // lime flush
-	if (a < 0.10) return vec3(1.30, 0.86, 0.52);         // bronze / red flush
-	if (a < 0.115) return vec3(1.30, 1.24, 1.02);        // pale flowering crown
+	if (a < 0.09) return vec3(1.12, 0.96, 0.70);         // bronze flush: olive-bronze, not orange (owner review: desaturate the orange crowns)
+	if (a < 0.105) return vec3(1.30, 1.24, 1.02);        // pale flowering crown
 	vec3 hue = mix(vec3(0.82, 0.98, 1.06), vec3(1.10, 1.06, 0.78), b);   // blue-green .. yellow-green
 	return hue * (0.82 + 0.36 * crown_hash(xz + 5.1));  // +-18 % value
 }

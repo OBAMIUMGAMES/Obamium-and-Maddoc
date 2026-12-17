@@ -27,6 +27,7 @@ uniform float sway = 0.9;
 uniform float backlight = 0.55;
 uniform float dry = 0.0;
 uniform float ground = 0.0;
+uniform vec2 roof_ramp = vec2(14.0, 32.0);   // heights (m above the foot) between which a LEAF surface goes from roof-shaded to lit
 
 varying float is_leaf;
 varying float tone;
@@ -114,7 +115,9 @@ void fragment() {
 	if (fol_lod_drop(fol_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov) * fol_ao;
+	float cl0 = canopy_light_r(cn_w, cn_h, TIME, cn_cov, is_leaf > 0.5 ? roof_ramp : vec2(14.0, 32.0));
+	vec3 shade_tint = canopy_shade_tint(cl0);
+	float cl = cl0 * fol_ao;
 	if (is_leaf > 0.5) {
 		vec4 t = texture(tex_leaf, UV);
 		ALPHA = t.a;
@@ -122,7 +125,7 @@ void fragment() {
 		vec3 tn = mix(tint, tint_alt, var_t * 0.6);
 		vec3 base = mix(t.rgb * tn * ctone, vec3(lum) * 2.4 * tn, dry);
 		float shade = 0.5 + 0.9 * tone;
-		ALBEDO = base * shade * cl;
+		ALBEDO = base * shade * cl * shade_tint;
 		ROUGHNESS = 0.85;
 		SPECULAR = 0.0;
 		BACKLIGHT = base * backlight * cl;
@@ -146,7 +149,7 @@ void fragment() {
 		col *= mix(vec3(0.86, 0.9, 0.82), vec3(1.08, 1.05, 0.98), mott);
 		col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.25 + 0.5 * side), 0.0, 0.7));
 		col *= mix(1.0 - 0.38 * foot_dark, 1.0, smoothstep(0.0, 1.6, obj_y));
-		ALBEDO = col * cl;
+		ALBEDO = col * mix(cl, 1.0, 0.12 * cn_cov) * shade_tint;   // bark keeps a little light in the shade: the buttress bases read black
 		ROUGHNESS = mix(0.92, 0.62, low * 0.5);
 		SPECULAR = 0.18;
 		BACKLIGHT = vec3(0.0);
