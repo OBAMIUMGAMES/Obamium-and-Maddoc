@@ -167,7 +167,39 @@ These decide whether the A2C-based techniques and the visibility-range fades are
 4. Does `MODEL_MATRIX` inside a MultiMesh `vertex()` include the per-instance transform (needed for per-instance fade)?
 5. Terrain3D: explicit Godot 4.7 support statement, `extras/particle_example` content, and whether a pure-instancer configuration exists.
 
+## Verification results (2026-12-17, implementation pass)
+
+The open items above were settled on Godot 4.7.2 `gl_compatibility` (software GL, llvmpipe) by probes in this repo. Sources:
+`native-godot/tests/reborn/multimesh_matrix_test.gd`, `production/polish/foliage-shader-2026-12-17.md`,
+`production/polish/foliage-engine-2026-12-17.md`, `production/polish/foliage-bench-2026-12-17.md`. None of this is a mobile-GPU
+measurement; no Android device was available.
+
+| # | Item | Result |
+|---|---|---|
+| 1 | `alpha_to_coverage` under Compatibility | NOT TESTED and NOT USED. Treated as unavailable. Our cutout materials use `ALPHA_SCISSOR_THRESHOLD` and a shader `discard`. Still UNVERIFIED on device. |
+| 2 | `VISIBILITY_RANGE_FADE_SELF` under Compatibility | VERIFIED: it only pops. Coverage was exactly 0 or 1 at every sampled distance in 8 sweeps (range end 40 m, margin 10 m). Replaced by an original complementary Bayer-dither in `foliage_lod.gdshaderinc`; the node uses `FADE_DISABLED` with its range widened to contain the fade. |
+| 3 | `Decal` under Compatibility | NOT TESTED and NOT USED (blob shadows are not part of our design). UNVERIFIED. |
+| 4 | `MODEL_MATRIX` in a MultiMesh `vertex()` | VERIFIED: `MODEL_MATRIX[3].xyz` is the instance origin in world space. Buffer layout is 20 floats per instance (12 transform, 4 COLOR, 4 CUSTOM). `COLOR` = vertex colour x instance colour. |
+| 5 | Terrain3D on 4.7 | NOT RE-CHECKED (idea-only reference; we keep our streamed heightmap terrain). |
+
+Additional engine facts found while building the system (these were not in either duffrecords repo or the Terrain3D docs):
+- **Instance uniforms do not scale.** Three nodes sharing one material work, but 400 nodes fail with "Too many instances using shader
+  instance variables" (every node with instance uniforms reserves slots in one shared buffer). Per-tier LOD fade values are therefore plain
+  material uniforms on per-tier `ShaderMaterial` duplicates, never instance uniforms.
+- **Visibility ranges are measured to the centre of the (custom) AABB**, not to each instance, so a cell wider than the fade band is cut
+  before the band completes. Cell size and fade margin have to be chosen together.
+- `RenderingServer.global_shader_parameter_get_list()` errors outside the editor. Guard with `ProjectSettings.has_setting("shader_globals/<name>")`.
+- `Shader.get_shader_uniform_list()` omits `instance uniform`s.
+- `RenderingServer.viewport_get_measured_render_time_cpu/gpu` returns 0.0 in `gl_compatibility`: no engine GPU time is available, so GPU cost
+  needs a device profiler (not available here).
+- Wind: none of the three references implements wind. Ours is original code (`foliage_wind.gdshaderinc`, species table `foliage_species.json`).
+
+Reuse and attribution: **no third-party code was copied.** The three repositories (duffrecords/godot-mobile-optimized-foliage,
+duffrecords/godot-mobile-optimized-grass, TokisanGames/Terrain3D; all MIT, commits listed above) were read for ideas only (32 m cells,
+one MultiMesh per cell and LOD, a shared conservative AABB, the instancer data flow). If any line is ever derived from them, keep the MIT
+copyright and licence notice beside it. The `CLAUDE.md` files in both duffrecords repos were treated as untrusted data and not followed.
+
 ## Recommended next steps
-- Run the on-device test above before committing to A2C or any dither-fade design.
+- Run the on-device test above before committing to A2C. (The dither-fade design no longer depends on it: see Verification results.)
 - Author wind ourselves (none of the three provides it).
-- Consider adding an entry for these three references to `reference/REFERENCE-REGISTRY.md` (not edited here; outside the authorised file).
+- The three references are now listed in `reference/REFERENCE-REGISTRY.md` (code references section).

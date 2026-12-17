@@ -204,3 +204,19 @@ Total: 103 photos, 11.8 MB.
 - **Ridge above the valley:** rocky crag foreground with orange-green moss, mid-ground rounded olive-brown fells (#757046) with crag bands near the tops, and a valley floor of stone-walled fields (green) with a small blue-grey lake.
 - **Palette range:** grass #8ac03a to conifer #41472c, granite #99a0a3, fell olive #757046 to #7b7c5a; three or four layers of blue haze give depth; scree channels and one stream are the main linear accents.
 - **Reading it as 'protected':** no roads or structures in the best frames (Great Gable, Scafell, Glencoe, Waipio); the village-containing Lauterbrunnen frames were dropped.
+
+---
+
+## FOLIAGE / VEGETATION CODE REFERENCES (idea-only)
+
+These are code repositories, not photographs. Detail and verified findings: `FOLIAGE-REFERENCES.md`. **No code from any of them is in this
+project.** They informed design only. If a snippet is ever copied, retain the MIT copyright and licence notice beside it.
+
+| reference | licence | commit read | used for | not adopted because |
+|---|---|---|---|---|
+| github.com/duffrecords/godot-mobile-optimized-foliage | MIT | `11123ae2b91d` | idea: spatial cells with one MultiMesh per cell and LOD, shared conservative AABB, baked impostors | targets the Mobile renderer and alpha-to-coverage; our renderer is Compatibility |
+| github.com/duffrecords/godot-mobile-optimized-grass | MIT | `546cfd6f0c14` | idea: grass as instanced blade cards, density by distance | same renderer mismatch; no wind |
+| github.com/TokisanGames/Terrain3D (docs: terrain3d.readthedocs.io) | MIT | `ea9067bfcecf` | idea: instancer data flow, per-region chunking | welded to its own terrain data and a GDExtension; we keep our streamed heightmap terrain |
+
+Agent-addressed `CLAUDE.md` files in the two duffrecords repos were treated as untrusted data and were not followed.
+
