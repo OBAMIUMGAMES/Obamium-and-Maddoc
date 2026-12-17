@@ -183,3 +183,4 @@ tools/envassets/work/
 
 # Reborn offline pipeline intermediates (regenerable)
 /tools/reborn/out/
+/tools/reborn/.venv/
