@@ -210,5 +210,30 @@ paddle leaves from `island_tree_01`, both https://polyhaven.com, CC0, sources in
 | `rf_herb_a` (ginger), `rf_herb_b` (wild banana) | 712 / 304 (LOD0) | Zingiberaceae, Musa | Paddle-leaf strips on stems. |
 | `rf_log_a/b` | 512 / 431 (LOD0) | fallen emergent trunks | Snapped splintered ends, snapped stubs, epiphytic ferns; log bark variant without damp-foot darkening. |
 | `rf_litter_a/b` | 98 / 70 / 40 | rainforest leaf litter | Flat fallen leaves + shed fronds; brown via the leaf shader's `dry`/`ground` mode. |
+| `rf_grass_a` (LE2-2) | 108 / 72 / 40 | jungle grass colony (Pennisetum / guinea-grass habit) | 8-12 tufts of 2-3 crossed bent cards, 1.5 m radius; blade atlas is original (`tools/reborn/props/make_grass_atlas.py`, procedural, no source asset). Scattered only where canopy sun reaches the floor (eco `sun`). |
+| `rf_patch_seed` (LE2-2) | 1.2k / 1.0k / 38 | tree-seedling carpet | 7-11 juvenile broadleaves (0.15-0.5 m after scaling) + a few tiny ferns in one mesh; leaf cells from `foliage_frond.png`. |
+| `rf_gfern_a/b` (LE2-2) | 246 / 171 / 108; 222 / 159 / 108 | king fern (Angiopteris habit) | Short fat crown with 2.5-3.5 m arching fronds: the 2-4 m layer between ground ferns and understory trees. |
+| `rf_fungi_a` (LE2-2) | 36 / 24 / 16 | forest-floor cap fungi | 3-6 rigid cap-mushroom cards (0.14-0.3 m before scaling) from the original `foliage_fungi.png`; damp shaded floor only. |
 
 Streaming architecture (see `terrain/scatter.gd`): per-chunk MultiMesh per LOD tier (LOD0 20 % / LOD1 50 % / last mesh tier 100 % of the kind's fade distance), dithered `VISIBILITY_RANGE_FADE_SELF` margins so tiers do not pop, and a procedural camera-facing impostor tier (`reborn_impostor.gdshader`) out to ≤1.75 km inside the 1.5 km sector residency. Density is not reduced to gain performance. Device performance is **not yet measured**.
+
+### Le-Wahi forest-floor ground layers (LE2-2, `tools/reborn/terrain/build_layers.py`, atlas now 4x3 = 12 layers)
+Layers 8-11 of `terrain_albedo.jpg` / `terrain_normal.jpg` (graded in `build_layers.py` FLOOR table, used only by the Le floor block of
+`reborn_terrain.gdshader`). Full per-file checksums, URLs and quoted licences: `reference/FLOOR2-ASSETS.md`.
+
+| Layer | Source | Creator / host | Licence | Role |
+|---|---|---|---|---|
+| 8 `le_litter` | `Ground023` | ambientCG | CC0 1.0 (quoted on the ambientCG page, FLOOR2-ASSETS.md) | decomposing broadleaf litter, dominant floor layer |
+| 9 `le_mud` | `mud_forest` | Poly Haven | CC0 per the Poly Haven licence **(not re-verified from a Poly Haven page: polyhaven.com is not on the approved host list; owner to confirm once at polyhaven.com/license)** | wet soil, clearings, paths |
+| 10 `le_moss` | `Moss001` | ambientCG | CC0 1.0 | moss mats around trunks, logs, seeps |
+| 11 `le_bank` | `Gravel042` | ambientCG | CC0 1.0 | riverbank sand / soil / gravel |
+
+All four are CC0 (no attribution required, none given in-game). The raw 1K maps stay in `tools/reborn/assets_src/floor2/` (git-ignored); only the
+graded, packed atlas and `layers.json` are committed. No high-poly scan is shipped.
+
+### Original (non-sourced) textures
+| File | How made | Licence |
+|---|---|---|
+| `native-godot/game/reborn/textures/foliage_grass.png` | `tools/reborn/props/make_grass_atlas.py`: procedural blade drawing (PIL), deterministic | original work of this project; no third-party input |
+| `native-godot/game/reborn/textures/foliage_fungi.png` | `tools/reborn/props/make_fungi_atlas.py`: procedural cap/stem drawing (PIL), deterministic | original work of this project; no third-party input |
+

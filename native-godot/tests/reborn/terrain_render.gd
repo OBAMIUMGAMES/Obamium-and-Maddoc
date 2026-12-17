@@ -38,7 +38,7 @@ var GROUND := {
 	"le_buttress": [-207.6, 1019.4, 200.0, 15.0, 1.8, 4.0],
 	"le_under": [-238.2, 1058.0, 330.0, 14.0, 1.2, 0.9],
 	"le_river": [-183.0, 1002.0, 90.0, 42.0, 2.0, 1.5],
-	"le_clear": [-123.0, 832.0, 60.0, 38.0, 2.0, 5.0],
+	"le_clear": [-193.0, 974.0, 150.0, 20.0, 2.0, 4.0],  # treefall gap on flat floor (the old -123,832 camera sat on a 114 m hillside)
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
 	"naho_falls": [296.0, -592.0, -80.0, 95.0, 9.0, 12.0],
@@ -216,6 +216,28 @@ func _locate(terrain: TerrainStreamer, water: RebornWater, scatter: RebornScatte
 	clear.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	for q: Array in clear.slice(0, 10):
 		print("CLEARING ", (q[1] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)), " nearest_tree=", snappedf(float(q[0]), 1.0), " d=", snappedf(Vector2(q[1].x, q[1].z).distance_to(c), 1.0))
+	# treefall gaps on flat forest floor (the scatter's own gap noise above its threshold): the natural clearings of the closed forest
+	var gaps: Array = []
+	var gx := c.x - 220.0
+	while gx <= c.x + 220.0:
+		var gz := c.y - 220.0
+		while gz <= c.y + 220.0:
+			var gh := terrain.height_at(gx, gz)
+			if not is_nan(gh) and gh > 3.5 and gh < 30.0:
+				var gn: float = scatter._gap_noise.get_noise_2d(gx, gz)
+				if gn > 0.42:
+					var flat := true
+					for d2: Vector2 in [Vector2(7, 0), Vector2(-7, 0), Vector2(0, 7), Vector2(0, -7)]:
+						var h3 := terrain.height_at(gx + d2.x, gz + d2.y)
+						if is_nan(h3) or absf(h3 - gh) > 1.2:
+							flat = false
+					if flat:
+						gaps.append([gn, Vector3(gx, gh, gz)])
+			gz += 8.0
+		gx += 8.0
+	gaps.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	for q2: Array in gaps.slice(0, 12):
+		print("GAP ", (q2[1] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)), " noise=", snappedf(float(q2[0]), 0.01), " d=", snappedf(Vector2(q2[1].x, q2[1].z).distance_to(c), 1.0))
 
 
 ## Draw-call census for the current camera: every geometry instance the frustum and its visibility range keep, grouped by
@@ -260,7 +282,19 @@ func _census(cam: Camera3D) -> void:
 		if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
 			var code := (mat as ShaderMaterial).shader.code
 			alpha = code.contains("ALPHA_SCISSOR") or code.contains("discard")
-		var g: Array = groups.get(key, [0, 0, 0, 0, alpha])
+		var g: Array = groups.get(key, [0, 0, 0, 0, alpha, 1e9, 0])
+		if gi is MultiMeshInstance3D:
+			# nearest instance of this chunk to the camera and how many lie within 40 m (from the packed buffer: 12 transform floats first)
+			var mmn := (gi as MultiMeshInstance3D).multimesh
+			var buf := mmn.buffer
+			var stride := buf.size() / maxi(1, mmn.instance_count)
+			var gt := gi.global_transform
+			for ii in mmn.instance_count:
+				var lo := gt * Vector3(buf[ii * stride + 3], buf[ii * stride + 7], buf[ii * stride + 11])
+				var dd := lo.distance_to(cam.global_position)
+				g[5] = minf(float(g[5]), dd)
+				if dd < 40.0:
+					g[6] = int(g[6]) + 1
 		g[0] = int(g[0]) + surf
 		g[1] = int(g[1]) + (surf if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0)
 		g[2] = int(g[2]) + 1
@@ -277,3 +311,11 @@ func _census(cam: Camera3D) -> void:
 	for k: Variant in keys.slice(0, 40):
 		var g: Array = groups[k]
 		print("   census ", k, " draws=", g[0], " shadow=", g[1], " nodes=", g[2], " inst=", g[3], " alpha=", g[4])
+	# what sits close to the camera: groups with an instance within 40 m, nearest first (diagnoses flat cards / impostors at close range)
+	var near: Array = []
+	for k: Variant in keys:
+		if int(groups[k][6]) > 0:
+			near.append(k)
+	near.sort_custom(func(a: Variant, bb: Variant) -> bool: return float(groups[a][5]) < float(groups[bb][5]))
+	for k: Variant in near.slice(0, 24):
+		print("   near ", k, " min_d=", snappedf(float(groups[k][5]), 0.1), " n40=", groups[k][6])

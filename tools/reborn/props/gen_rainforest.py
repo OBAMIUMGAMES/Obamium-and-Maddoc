@@ -173,9 +173,30 @@ def frond(b, base, d0, L, W, droop, cell, shade, roll, segs=4, wind=(0.2, 1.0)):
         b.face([left[i], right[i], right[i + 1], left[i + 1]], 1, [(u0, va), (u0 + sub, va), (u0 + sub, vb), (u0, vb)], [ca, ca, cb, cb], smooth=False)
 
 
+def blade_card(b, base, up, w, h, quad, shade, spin, bend):
+    """One bent grass card (3 rows): the bottom edge is anchored (wind weight 0), the tip free (weight 1) and leaning `bend` x h along
+    the card normal, so a tuft reads as arching blades from every side. `quad` indexes foliage_grass.png (2x2 tufts of 512 px)."""
+    x, y = frame_from(up)
+    ca, sa = math.cos(spin), math.sin(spin)
+    xr = x * ca + y * sa
+    nrm = xr.cross(up).normalized()
+    sub = 0.5
+    u0 = (quad % 2) * sub
+    v0 = sub - (quad // 2) * sub
+    rows = []
+    for t, wind, lean in ((0.0, 0.0, 0.0), (0.5, 0.35, 0.05), (1.0, 1.0, 0.17)):
+        c = base + up * (h * t * (1.0 - 0.04 * t)) + nrm * (bend * h * lean)
+        tone = shade * (0.78 + 0.22 * t)
+        rows.append((b.vert(c - xr * w * 0.5), b.vert(c + xr * w * 0.5), t, (tone, tone, tone * 0.96, wind)))
+    for i in range(2):
+        (l0, r0, t0, c0), (l1, r1, t1, c1) = rows[i], rows[i + 1]
+        va, vb = v0 + sub * t0, v0 + sub * t1
+        b.face([l0, r0, r1, l1], 1, [(u0, va), (u0 + sub, va), (u0 + sub, vb), (u0, vb)], [c0, c0, c1, c1], smooth=False)
+
+
 # ------------------------------------------------------------------------------------------------------------- growth
 class Branch:
-    __slots__ = ("pts", "depth", "tip", "base_r")
+    __slots__ = ("pts", "depth", "tip", "base_r", "p", "h", "spin", "quad")
 
     def __init__(self, pts, depth):
         self.pts = pts
@@ -214,6 +235,8 @@ class Tree:
             return self.grow_litter()
         if k == "roots":
             return self.grow_roots()
+        if k == "grass":
+            return self.grow_grass()
         return self.grow_tree()
 
     def grow_roots(self):
@@ -289,6 +312,28 @@ class Tree:
             d0 = Vector((math.cos(a + 2.0), math.sin(a + 2.0), 0.02)).normalized()
             L = rng.uniform(*s["frond_l"])
             self.fronds.append((base, d0, L, L * 0.5, -0.01, i % 2, rng.uniform(0.3, 0.5), rng.uniform(-0.2, 0.2)))
+
+    def grow_grass(self):
+        """A jungle-grass colony: `tufts` dart-thrown inside `radius`, each 2-3 crossed bent cards. Shorter and sparser at the rim so the
+        patch fades into the litter instead of ending in a ring. No stem: build_into() meshes the tufts and returns."""
+        s, rng = self.s, self.rng
+        R = s["radius"]
+        self.trunk = [(Vector((0, 0, 0)), 0.01), (Vector((0, 0, 0.01)), 0.01)]
+        self.tufts = []
+        for i in range(rng.randint(*s["tufts"])):
+            for _ in range(40):
+                r = R * math.sqrt(rng.random())
+                a = rng.uniform(0, math.tau)
+                q = Vector((math.cos(a) * r, math.sin(a) * r, 0.0))
+                if all((q - o.p).length >= s["gap"] for o in self.tufts):
+                    break
+            rim = r / R
+            h = rng.uniform(*s["blade_h"]) * (1.0 - 0.45 * rim * rim)
+            t = Branch([], 0)
+            t.p, t.h, t.spin, t.quad = q, h, rng.uniform(0, math.tau), rng.randrange(4)
+            self.tufts.append(t)
+        self.crown_c = Vector((0, 0, -0.8))
+        self.crown_r = R
 
     def grow_treefern(self):
         """Cyathea: a slender fibrous trunk carrying a shuttlecock of 2-4 m bipinnate fronds, young ones erect, old ones drooping."""
@@ -551,6 +596,18 @@ def build_into(b, tree, lod):
         return s["flute"] * math.sin(a * s["flute_n"] + p.z * 0.2) * max(0.0, 1.0 - p.z / max(s["flute_h"], 0.1))
 
     kind = s.get("kind", "tree")
+    if kind == "grass":
+        ncards = {0: 3, 1: 2, 2: 2}[lod]
+        stride = {0: 1, 1: 1, 2: 2}[lod]
+        for ti, t in enumerate(tree.tufts):
+            if ti % stride:
+                continue
+            for k in range(ncards):
+                spin = t.spin + k * math.pi / ncards + rng.uniform(-0.25, 0.25)
+                tilt = Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), 1.0)).normalized()
+                hh = t.h * rng.uniform(0.85, 1.1) * (1.0 if lod < 2 else 1.15)
+                blade_card(b, t.p, tilt, hh * rng.uniform(0.95, 1.2) * (1.0 if lod < 2 else 1.25), hh, (t.quad + k) % 4, rng.uniform(0.8, 1.15), spin, rng.choice((-1.0, 1.0)) * rng.uniform(0.6, 1.2))
+        return
     if kind == "log":
         rings = tube(b, tree.trunk, {0: 9, 1: 7, 2: 5}[lod], vtile, 0.8, 0.0, 0.0, 1.0, False, None)
         # snapped / torn ends: a jagged fan instead of a flat cap, splinters pushed out along the axis
@@ -594,7 +651,7 @@ def build_into(b, tree, lod):
     elif kind != "litter":
         tube(b, tree.trunk, (sides + (2 if lod == 0 else 0)) if kind == "tree" else {0: 6, 1: 5, 2: 4}[lod], vtile, 1.0, 0.0, 0.05, 1.0, True, flute)
     fkeep = {0: 1.0, 1: 0.7, 2: 0.4}[lod]
-    fsegs = {0: 4, 1: 3, 2: 2}[lod] if kind != "litter" else 1
+    fsegs = s.get("fsegs", {0: 4, 1: 3, 2: 2})[lod] if kind != "litter" else 1
     for i, (fb, fd, fl, fw, fdr, fc, fsh, frl) in enumerate(tree.fronds):
         if lod and (i * 7919 + 13) % 100 >= fkeep * 100:
             continue
@@ -726,6 +783,23 @@ SPECIES = {
         dict(BASE, kind="treefern", height=0.22, trunk_r=0.07, lean=0.2, fronds=12, frond_l=1.5, frond_w=0.75, frond_droop=0.28, el0=72, el_span=55, bark_tile=1.0, sides=6),
         dict(BASE, kind="treefern", height=0.16, trunk_r=0.06, lean=0.3, fronds=9, frond_l=1.1, frond_w=0.55, frond_droop=0.3, el0=68, el_span=50, bark_tile=1.0, sides=6),
     ],
+    # giant fern (king fern / Angiopteris habit): a short fat crown carrying 2.5-3.5 m arching fronds, 2-4 m tall and wide (LE2-2 layering)
+    "gfern": [
+        dict(BASE, kind="treefern", height=0.55, trunk_r=0.16, lean=0.1, fronds=15, frond_l=3.1, frond_w=1.55, frond_droop=0.36, el0=60, el_span=84, bark_tile=1.0, sides=6),
+        dict(BASE, kind="treefern", height=0.4, trunk_r=0.14, lean=0.1, fronds=12, frond_l=2.5, frond_w=1.3, frond_droop=0.4, el0=56, el_span=84, bark_tile=1.0, sides=6),
+    ],
+    # tree seedling: one thin stem, 4-6 broad juvenile leaves at the tip; only ever composed into a colony (PATCHES["patch_seed"])
+    "seedling": [
+        dict(BASE, kind="herb", height=0.5, trunk_r=0.012, stems=(1, 2), spread=0.08, leaves=(4, 6), leaf_l=0.34, leaf_w=0.28, leaf_droop=0.22, leaf_el=(28, 60), bark_tile=1.0, sides=3, fsegs={0: 2, 1: 1, 2: 1}),
+    ],
+    # jungle grass colony (foliage_grass.png cards, tools/reborn/props/make_grass_atlas.py): 1.5 m radius, blades 0.55-1.0 m before the scatter's scale
+    "grass": [
+        dict(BASE, kind="grass", height=0.8, radius=1.5, tufts=(8, 12), gap=0.42, blade_h=(0.55, 1.0), bark_tile=1.0),
+    ],
+    # fungi colony (foliage_fungi.png cards, tools/reborn/props/make_fungi_atlas.py): 3-6 small caps within 0.6 m, drawn as rigid card clusters
+    "fungi": [
+        dict(BASE, kind="grass", height=0.3, radius=0.6, tufts=(3, 6), gap=0.2, blade_h=(0.14, 0.3), bark_tile=1.0),
+    ],
     # big-leaved herbs: a ginger / heliconia clump (a) and a wild banana (b)
     "herb": [
         dict(BASE, kind="herb", height=1.9, trunk_r=0.025, stems=(5, 8), spread=0.7, leaves=(5, 7), leaf_l=1.0, leaf_w=0.95, leaf_droop=0.25, leaf_el=(25, 55), bark_tile=1.0),
@@ -756,6 +830,8 @@ SPECIES = {
 PATCHES = {
     "patch_a": dict(radius=2.6, gap=0.85, members=[("fern", 0, (3, 5), (0.8, 1.15)), ("fern", 1, (3, 5), (0.7, 1.1)), ("herb", 0, (0, 1), (0.7, 0.95))]),
     "patch_b": dict(radius=2.2, gap=0.9, members=[("herb", 0, (2, 3), (0.75, 1.1)), ("fern", 1, (2, 4), (0.7, 1.05)), ("fern", 0, (0, 2), (0.8, 1.0))]),
+    # seedlings carpet the lit floor under a gap: 7-11 juvenile broadleaves of mixed size with a few tiny ferns between them
+    "patch_seed": dict(radius=1.7, gap=0.55, members=[("seedling", 0, (7, 11), (0.7, 1.25)), ("fern", 1, (1, 3), (0.3, 0.5))]),
 }
 
 

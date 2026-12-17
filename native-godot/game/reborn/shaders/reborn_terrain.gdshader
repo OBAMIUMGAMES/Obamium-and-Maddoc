@@ -18,7 +18,10 @@ uniform float rock_tile_m = 5.0;       // one scan tile covers this many metres 
 uniform float ground_tile_m = 3.2;
 uniform float detail_albedo = 0.85;
 uniform float detail_normal = 0.9;
-const vec3 LAYER_MEAN[8] = vec3[8](vec3(0.0397, 0.0304, 0.0214), vec3(0.0596, 0.0504, 0.0359), vec3(0.2488, 0.1375, 0.0646), vec3(0.2341, 0.2011, 0.1713), vec3(0.1567, 0.1157, 0.0814), vec3(0.2992, 0.1805, 0.0544), vec3(0.2226, 0.1002, 0.0576), vec3(0.3865, 0.3861, 0.3963));
+const vec3 LAYER_MEAN[12] = vec3[12](vec3(0.0397, 0.0304, 0.0214), vec3(0.0596, 0.0504, 0.0359), vec3(0.2488, 0.1375, 0.0646), vec3(0.2341, 0.2011, 0.1713), vec3(0.1567, 0.1157, 0.0814), vec3(0.2992, 0.1805, 0.0544), vec3(0.2226, 0.1002, 0.0576), vec3(0.3865, 0.3861, 0.3963), vec3(0.1037, 0.0550, 0.0247), vec3(0.0461, 0.0210, 0.0061), vec3(0.0572, 0.0869, 0.0231), vec3(0.0878, 0.0684, 0.0351));
+uniform float le_tile_m = 3.0;         // Le-Wahi floor scans (layers 8-11): one tile covers this many metres, a fallen leaf is about 12 cm
+uniform float floor_fill = 0.18;       // lifts the roof-shaded floor so it reads dim, not black (art review 4: filtered light, not a void)
+uniform float le_floor = 1.0;          // 0 = the old procedural Le floor (A/B switch), 1 = scanned litter / mud / moss / bank
 uniform vec2 tex_size = vec2(129.0, 129.0);
 uniform vec2 island_origin = vec2(-1536.0, -2352.0);
 uniform vec2 island_size = vec2(3072.0, 4704.0);
@@ -99,6 +102,15 @@ vec3 scan_n(float layer, vec2 uv, float k) {
 
 #include "res://reborn/shaders/po_strata.gdshaderinc"
 #include "res://reborn/shaders/canopy.gdshaderinc"
+
+// Signed distance to the nearest shore from the baked water map, metres: > 0 over water, < 0 on land, -99 where no map covers the point.
+float shore_sd(vec2 xz) {
+	vec2 wuv = (xz - canopy_water_rect.xy) / canopy_water_rect.zw;
+	if (canopy_water_on > 0.5 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
+		return (textureLod(canopy_water, wuv, 0.0).g * 2.0 - 1.0) * 32.0;
+	}
+	return -99.0;
+}
 
 void vertex() {
 	ivec2 ip = ivec2(floor(UV * tex_size));
@@ -207,6 +219,7 @@ void fragment() {
 
 	// scanned PBR detail: relief and tone variation from real rock and ground, colour stays with the biome palette
 	vec3 wn2 = wn;
+	float le_ro_out = 0.92;
 	if (vd < detail_end) {
 		float dfade = 1.0 - smoothstep(detail_end * 0.35, detail_end, vd);
 		float ak = smoothstep(0.35, 0.65, vnoise(wpos.xz * 0.021 + 3.7));
@@ -220,14 +233,17 @@ void fragment() {
 		if (rb.g > mx) { mx = rb.g; gl = 3.0; rl = 1.0; }
 		if (ra.r >= mx) { rl = 0.0; }
 		float rockmix = max(rockw, cliff);
+		float lwt = (le_floor > 0.5) ? ra.a / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001) * (1.0 - rockmix) : 0.0;   // share of Le-Wahi floor
 		vec3 dmul = vec3(1.0);
 		vec3 npert = vec3(0.0);
-		if (rockmix < 0.98) {
+		if (rockmix < 0.98 && lwt < 0.95) {
 			vec2 guv = wpos.xz / ground_tile_m;
 			vec3 gd = tone_ratio(scan_a(gl, guv, ak), LAYER_MEAN[int(gl)]);
 			dmul = mix(dmul, clamp(gd, vec3(0.45), vec3(gl > 5.5 && gl < 6.5 ? 1.25 : 1.7)), 1.0 - rockmix);   // sand scan must not blow the desert out
 			vec3 gn = scan_n(gl, guv, ak);
 			npert += vec3(gn.x, 0.0, gn.y) * (1.0 - rockmix);
+			dmul = mix(vec3(1.0), dmul, 1.0 - lwt);
+			npert *= 1.0 - lwt;
 		}
 		if (rockmix > 0.02) {
 			vec3 w = pow(abs(wn), vec3(5.0));
@@ -258,6 +274,62 @@ void fragment() {
 			npert = mix(npert, rn, rockmix);
 		}
 		col *= mix(vec3(1.0), dmul, detail_albedo * dfade);
+		// Le-Wahi floor from real scans (art review 4, forest-floor overhaul). Four layers blended by weights that follow the
+		// ecology: leaf litter is the ground, black mud in the drainage lines, moss carpets in the damp hollows, pale gravel on
+		// the river banks. The palette above stays as the far colour; the scans fade in with `dfade`.
+		float le_ro = 0.92;
+		if (lwt > 0.02 && dfade > 0.0) {
+			float sd = shore_sd(wpos.xz);
+			float w_b = smoothstep(-6.0, -1.2, sd) * (1.0 - smoothstep(0.0, 0.8, sd));
+			float w_m = le_wet * (1.0 - w_b);
+			float w_o = le_mm * (1.0 - w_m) * (1.0 - w_b);
+			float w_l = max(0.0, 1.0 - w_m - w_o - w_b);
+			vec2 luv = wpos.xz / le_tile_m;
+			vec2 ldx = dFdx(luv);
+			vec2 ldy = dFdy(luv);
+			vec3 lc = vec3(0.0);
+			vec3 ln = vec3(0.0);
+			float wsum = 0.0;
+			if (w_l > 0.02) {
+				vec3 a = textureGrad(tex_albedo, vec3(luv, 8.0), ldx, ldy).rgb;
+				vec3 n = textureGrad(tex_normal, vec3(luv, 8.0), ldx, ldy).rgb * 2.0 - 1.0;
+				if (vd < 70.0) {
+					vec2 luv2 = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * luv * 0.37 + vec2(0.31, 0.77);
+					a = mix(a, textureGrad(tex_albedo, vec3(luv2, 8.0), ldx * 0.37, ldy * 0.37).rgb, ak);
+					n = mix(n, textureGrad(tex_normal, vec3(luv2, 8.0), ldx * 0.37, ldy * 0.37).rgb * 2.0 - 1.0, ak);
+				}
+				lc += a * (1.0 + 0.3 * le_dr) * w_l;       // fresh litter drifts read brighter
+				ln += n * w_l;
+				wsum += w_l;
+			}
+			if (w_m > 0.02) {
+				vec2 uvm = luv * 0.8 + 0.37;
+				lc += textureGrad(tex_albedo, vec3(uvm, 9.0), ldx * 0.8, ldy * 0.8).rgb * w_m;
+				ln += (textureGrad(tex_normal, vec3(uvm, 9.0), ldx * 0.8, ldy * 0.8).rgb * 2.0 - 1.0) * w_m;
+				wsum += w_m;
+			}
+			if (w_o > 0.02) {
+				vec2 uvo = luv * 1.3 + 0.11;
+				lc += textureGrad(tex_albedo, vec3(uvo, 10.0), ldx * 1.3, ldy * 1.3).rgb * w_o;
+				ln += (textureGrad(tex_normal, vec3(uvo, 10.0), ldx * 1.3, ldy * 1.3).rgb * 2.0 - 1.0) * w_o;
+				wsum += w_o;
+			}
+			if (w_b > 0.02) {
+				vec2 uvb = luv * 1.1 + 0.53;
+				lc += textureGrad(tex_albedo, vec3(uvb, 11.0), ldx * 1.1, ldy * 1.1).rgb * w_b;
+				ln += (textureGrad(tex_normal, vec3(uvb, 11.0), ldx * 1.1, ldy * 1.1).rgb * 2.0 - 1.0) * w_b;
+				wsum += w_b;
+			}
+			lc /= max(wsum, 0.001);
+			ln /= max(wsum, 0.001);
+			// scan colour replaces the palette on Le ground; a slow patch noise keeps large areas from reading as one tile
+			lc *= 0.85 + 0.3 * vnoise(wpos.xz * 0.02 + 5.0);
+			float fl = lwt * dfade;
+			col = mix(col, lc, fl);
+			npert = mix(npert, vec3(ln.x, 0.0, ln.y), fl);
+			le_ro = mix(0.92, (0.88 * w_l + 0.92 * w_m + 0.88 * w_o + 0.80 * w_b) / max(w_l + w_m + w_o + w_b, 0.001), fl);
+		}
+		le_ro_out = le_ro;
 		// rainforest floor micro-relief: root humps, litter mounds and hollows a metre or two across (below the 2 m height grid)
 		float lw = ra.a / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001) * (1.0 - rockmix);
 		if (lw > 0.05) {
@@ -275,9 +347,10 @@ void fragment() {
 
 	// under the rainforest roof the floor gets little light, broken by sun-flecks (not on cliffs: no roof over a rock face)
 	float cn_cov = canopy_cover(wpos.xz) * (1.0 - smoothstep(30.0, 46.0, slope)) * (1.0 - cliff);
-	col *= canopy_light(wpos, 0.0, TIME, cn_cov);
+	float cl_f = canopy_light(wpos, 0.0, TIME, cn_cov);
+	col *= mix(cl_f, 1.0, floor_fill * cn_cov) * canopy_shade_tint(cl_f);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.7, snow);
+	ROUGHNESS = mix(le_ro_out, 0.7, snow);
 	// under the roof there is no open sky to reflect: the sky's blue specular showed as blotches on the dark floor
 	SPECULAR = 0.25 * (1.0 - 0.85 * cn_cov);
 }

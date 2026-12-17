@@ -82,10 +82,20 @@ void fragment() {
 	vec3 tn = mix(tint, tint_alt, var_t * 0.6);
 	vec3 base = mix(t.rgb * tn * ctone, vec3(lum) * 2.4 * tn, dry);
 	float shade = 0.5 + 0.9 * tone;
-	float cl = canopy_light(cn_w, cn_h, TIME, cn_cov) * fol_ao;
-	ALBEDO = base * shade * cl;
+	float cl0 = canopy_light(cn_w, cn_h, TIME, cn_cov);
+	vec3 shade_tint = canopy_shade_tint(cl0);
+	float cl = cl0 * fol_ao;
+	if (ground > 0.5) {
+		cl = mix(cl, 1.0, 0.18 * cn_cov);   // the same shade lift as the terrain floor (floor_fill), so litter cards match the ground they lie on
+	}
+	ALBEDO = base * shade * cl * shade_tint;
+	if (ground > 0.5) {
+		// Litter lies in the blue skylight of the shade: a dark brown albedo there reads grey-lilac next to the saturated floor
+		// (bisected in the le22 renders). So the card keeps a clearly warm, mid-bright albedo, varied per card.
+		ALBEDO = tn * mix(0.8, 1.5, var_t) * (0.7 + lum * 3.0) * shade * cl * shade_tint;
+	}
 	ROUGHNESS = 0.85;
-	BACKLIGHT = base * backlight * cl;
+	BACKLIGHT = (ground > 0.5) ? vec3(0.0) : base * backlight * cl;   // litter lies on the floor: nothing to transmit, and the sky-lit backlight read dark blue
 	if (ground > 0.5) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	} else if (!FRONT_FACING) {

@@ -48,10 +48,20 @@ float canopy_cover(vec2 xz) {
 	return cover;
 }
 
+// Light left in the deep shade of a closed roof (a fraction of open-sky light). It was 0.26; at that level the buttresses and the floor
+// read black (5-17 / 255 in the le24 renders) and the brief asks for filtered light, not a dark forest.
+const float SHADE_FLOOR = 0.34;
+
+// Shade under a rainforest roof is leaf-filtered skylight: warmer and greener than the open sky's blue fill, so shaded bark and
+// litter read olive-brown rather than blue-black. cl is the canopy light multiplier (1 in a fleck or in the open = no tint).
+vec3 canopy_shade_tint(float cl) {
+	return mix(vec3(1.14, 1.05, 0.74), vec3(1.0), smoothstep(SHADE_FLOOR, 0.92, cl));
+}
+
 // Light multiplier for a surface at world position wp, h metres above its own base (0 for the ground), at time t.
 // cover comes from canopy_cover (callers may compute it per vertex).
-float canopy_light(vec3 wp, float h, float t, float cover) {
-	float c = cover * (1.0 - smoothstep(14.0, 32.0, h));
+float canopy_light_r(vec3 wp, float h, float t, float cover, vec2 ramp) {
+	float c = cover * (1.0 - smoothstep(ramp.x, ramp.y, h));
 	if (c <= 0.001) {
 		return 1.0;
 	}
@@ -59,5 +69,11 @@ float canopy_light(vec3 wp, float h, float t, float cover) {
 	vec2 p = (wp.xz - wp.y * vec2(0.42, 0.30)) * 0.22 + vec2(sin(t * 0.21), cos(t * 0.17)) * 0.12;
 	float f = cn_noise(p) * 0.62 + cn_noise(p * 2.7 + 3.1) * 0.38;
 	float fleck = smoothstep(0.66, 0.72, f);
-	return mix(1.0, mix(0.26, 1.0, fleck), c);
+	return mix(1.0, mix(SHADE_FLOOR, 1.0, fleck), c);
+}
+
+// The default roof ramp (crowns above 32 m are the roof). Secondary-canopy kinds pass their own ramp to canopy_light_r: their
+// crowns ARE the roof for the understory below, so they are lit from about half their height up while their trunks stay dark.
+float canopy_light(vec3 wp, float h, float t, float cover) {
+	return canopy_light_r(wp, h, t, cover, vec2(14.0, 32.0));
 }
