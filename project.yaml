@@ -28,3 +28,25 @@ framework:
 
 team:
   size: small
+
+engine:
+  name: Godot
+  version: 4.7.2
+  language: GDScript
+  code_root: native-godot/game
+  test_root: native-godot/tests
+  rendering: Mobile
+  physics: Jolt
+
+platform:
+  targets: [Mobile]
+  primary_input: Touch
+  touch_support: Full
+  gamepad_support: Partial
+
+specialists:
+  code: godot-gdscript-specialist
+
+performance:
+  target_framerate: 30
+  frame_budget_ms: 33.3

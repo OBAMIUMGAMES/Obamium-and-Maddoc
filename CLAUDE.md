@@ -5,11 +5,16 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: [CHOOSE: Web / Godot 4 / Unity / Unreal Engine 5]
-- **Language**: [CHOOSE: TypeScript / GDScript / C# / C++ / Blueprint]
-- **Version Control**: Git with trunk-based development
-- **Build System**: [SPECIFY after choosing engine]
-- **Asset Pipeline**: [SPECIFY after choosing engine]
+- **Engine**: Godot 4.7.2 (Mobile renderer, Jolt physics; Compatibility renderer as fallback build)
+- **Language**: GDScript (offline tooling: Node 22, Python 3.13 + numpy/scipy, Blender 4.0)
+- **Version Control**: Git. This branch (`godot/mata-nui-reborn`) is the Godot line;
+  the Three.js game (`claude/toaku-tonua-fighting-game-s7pf2z`, `main`) is the
+  gameplay reference and must not be modified from here.
+- **Build System**: `native-godot/tools/prepare.sh` (asset rebuild) and
+  `native-godot/tools/export.sh` (Android APK; needs `tools/sdk.sh`)
+- **Asset Pipeline**: offline generation to `native-godot/game/generated/`
+  (git-ignored); sources and registries under `design/mata-nui-reborn/`
+- **Godot project**: `native-godot/game/` (code root), tests in `native-godot/tests/`
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.
@@ -25,6 +30,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
      step and /project-settings (engine.name) write
      @docs/engine-reference/<engine>/VERSION.md here for the chosen engine. Skills
      that need the pinned version read that file on demand either way. -->
+@docs/engine-reference/godot/VERSION.md
 
 
 ## Technical Preferences

@@ -1,0 +1,208 @@
+     BRAWLERS    /     MATA NUI       +   FIELD REPORT                                                                GODOT 4.7.2    /     0.2.0
+
+
+The route from Ta-Koro to Motara
+
+                                                                                                     2.10 km²
+                                                                                                     Terrain coverage, including water
+
+
+
+
+                                                                                                     14,654
+                                                                                                     Prop placements across the slice
+
+
+
+
+                                                                                                     27 / 27
+                                                                                                     Scripted gameplay checks passed
+
+
+
+
+01 / ENTRANCE BRIDGE              •       MOBILE RENDERER                                            2 APKs
+The new gate, paving and fire bowls come from the current village design. The                        Signed Android ARM64 test builds
+player can enter combat here or use the field menu to travel to nine other
+viewpoints.
+                                                                                                   Recommended next step • device testing
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS     •   ANDROID HARDWARE VALIDATION PENDING                                         01 / 08
+     BRAWLERS     /    MATA NUI   +   VILLAGE                                                                      GODOT 4.7.2    /     0.2.0
+
+
+A playable village and a fixed test route
+
+
+
+
+02 / VILLAGE COURT                                                      03 / CALDERA
+The court and bridge host three waves of two Bohrok. Toaku              The bake keeps the authored stairs, fortifications and lavafalls.
+can chain strikes, boost, slam, evade and charge Impact. The            Jolt handles contact. A local navigation mesh covers the
+alternate fighters share the basic loop. Their unique abilities         encounter area. The surrounding island still needs navigation
+remain incomplete.                                                      coverage and traversal checks.
+
+
+
+
+ The current village design is retained. The 0.30.0 visual floor still requires matched captures on a phone.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                        02 / 08
+     BRAWLERS     /    MATA NUI   +   VOLCANIC TERRAIN                                                             GODOT 4.7.2    /     0.2.0
+
+
+From black sand to the Charred Forest
+
+
+
+
+04 / TA-BEACH                                                           06 / CHARRED FOREST
+Dark wet sand, basalt fragments and the changing waterline              The original charred tree silhouettes, fallen trunks and volcanic
+distinguish this beach from Ga-Wahi. The underlying                     gravel carry the scene. The bake shades depressions and the
+three-metre grid is still visible in the angular shoreline. Some        ground beneath props. Closer inspection still reveals repeated
+cliff edges need a better fit to the slope.                             shapes and occasional hard transitions.
+
+
+
+
+  Forest geometry remains the busiest Mobile sample at 324,989 submitted primitives with the HUD visible.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                        03 / 08
+     BRAWLERS    /     MATA NUI   +   WATER AND VEGETATION                                                         GODOT 4.7.2   /     0.2.0
+
+
+Fresh water and the Naho valley
+
+
+
+
+05 / NAHO FALLS                                                         07 / NAHO MEADOW
+Flow shading and a batch of twelve mist cards give the waterfall        The source heightfield carries the river through the valley.
+a moving impact zone. A close camera still exposes the smooth           Palms, broadleaf trees, shrubs and ferns reuse the project kits.
+water sheet and sharp seams where it meets the bank.                    The transition from open ground to distant foliage needs more
+                                                                        variation.
+
+
+
+
+ The clips support swimming and treading water. Automatic diving, ledge exits and full climbing parity remain open.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                       04 / 08
+     BRAWLERS    /     MATA NUI   +   NORTHERN REACH                                                             GODOT 4.7.2   /     0.2.0
+
+
+A second coast and a connected desert
+
+
+
+
+08 / GA-BEACH                                                           09 / MOTARA DUNES
+Light sand, palms and a turquoise shallows treatment separate           A northern extension uses the original island coordinates and
+this coast from the volcanic one. The water can look too bright         dune heights. Sand ripples and warm rock colours establish the
+in direct light. Check highlight clipping on phone displays.            desert. The two terrain regions meet, though a complete walk
+                                                                        between all stops has yet to be verified.
+
+
+
+
+ The scene keeps its sectors in memory. Whole-island streaming and separately loaded Onu-Wahi remain future work.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                     05 / 08
+     BRAWLERS    /     MATA NUI   +   ART DIRECTION                                                                  GODOT 4.7.2   /     0.2.0
+
+
+What changes between renderers?
+
+
+
+
+10 / PO QUARRY          •   MOBILE                                      10 / PO QUARRY           •   COMPATIBILITY
+The quarry uses wind-rippled sand and grouped rock scans.               The same location reads warmer and brighter in Compatibility.
+Broad, smooth walls and sparse props show where the next art            Match the two renderers with shared exposure targets before
+pass should add strata and smaller debris.                              deciding which phones should use each path.
+
+
+
+
+ These frames used different desktop output sizes. They support visual review only, not a speed ranking.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                         06 / 08
+     BRAWLERS     /    MATA NUI    +   PROFILING                                                                    GODOT 4.7.2   /     0.2.0
+
+
+Where the rendering work goes
+LOCATION                    M DRAW     M PRIM              C DRAW    C PRIM           THE HUD IS WORTH PROFILING
+Entrance bridge              259       256,204             269       256,204          At Naho Falls the Mobile capture recorded 241
+                                                                                      draws with the HUD and 125 with it hidden. Motara
+Village court                267       292,312             276       283,647
+                                                                                      dropped from 176 to 60. These short captures
+Caldera                      265       306,849             281       322,542          suggest a UI batching opportunity. They do not
+                                                                                      measure frame time saved.
+Ta-Beach                     292       315,397             295       315,397
+
+Naho Falls                   241       185,919             267       185,919
+
+Charred Forest               317       324,989             326       324,989          HOW TO READ THE COUNTERS
+                                                                                      M is Mobile Vulkan at 1024 × 576. C is
+Naho meadow                  218       203,718             228       203,718
+                                                                                      Compatibility OpenGL at 864 × 486. The table
+Ga-Beach                     221       190,489             237       190,489          shows draw calls and submitted primitives from
+                                                                                      one frame per stop, with controls visible. Scene
+Motara dunes                 176       114,783             179       114,783
+                                                                                      timing and visible geometry can differ.
+Po quarry                    206       196,023             209       196,023
+
+
+
+
+ Software rendering verifies that the scenes draw. It cannot establish sustained phone FPS, GPU memory, battery drain or
+ thermal stability. No third-party terrain plugin was benchmarked in this pass.
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •    ANDROID HARDWARE VALIDATION PENDING                                       07 / 08
+     BRAWLERS    /     MATA NUI   +   HANDOFF                                                                      GODOT 4.7.2   /     0.2.0
+
+
+What to verify on Android
+                                                                             01 / INSTALL BOTH BUILDS
+                                                                             Both ARM64 APKs passed v2/v3 signature and 16 KiB ZIP
+                                                                             alignment checks. Their distinct application IDs allow
+                                                                             side-by-side installation. The exporter warned about an
+                                                                             optional themed icon. Device launch is unverified.
+
+
+
+
+                                                                             02 / MEASURE A REPEATABLE ROUTE
+                                                                             Visit the same ten stops at the same display settings.
+                                                                             Repeat the bridge fight after a sustained session. Log
+                                                                             frame-time p95, memory, temperature and stalls. Compare
+                                                                             capped and native runs separately.
+
+HOW TO EXPLORE
+Open Menu to travel or change fighters. Drag to orbit and use the            03 / PROTECT THE REFERENCE
+left stick to move. Tap the location title to hide or restore the
+                                                                             All 33 GLBs parsed, including 17 decoded assets and 123
+controls. PERF displays timing and draw counters. The 0.66 MP
+                                                                             original clips. Validate attachment points and poses in
+scale is an optional test setting.
+                                                                             motion. Keep the current Three.js source authoritative while
+                                                                             closing gameplay and visual gaps.
+
+
+
+
+EXPERIMENT / 18ce346    •   DESKTOP SOFTWARE RENDERS   •   ANDROID HARDWARE VALIDATION PENDING                                       08 / 08
+

@@ -10,22 +10,23 @@
 
 ## Engine & Language
 
-- **Engine**: [TO BE CONFIGURED — run /setup-engine]
-- **Language**: [TO BE CONFIGURED]
-- **Rendering**: [TO BE CONFIGURED]
-- **Physics**: [TO BE CONFIGURED]
+- **Engine**: Godot 4.7.2 stable
+- **Language**: GDScript
+- **Rendering**: Mobile (Vulkan); Compatibility (GL) as a second APK
+- **Physics**: Jolt, 60 Hz
+- **Code root**: `native-godot/game/` · **Test root**: `native-godot/tests/`
 
 ## Input & Platform
 
 <!-- Written by /setup-engine. Read by /ux-design, /ux-review, /test-setup, /team-ui, and /dev-story -->
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
-- **Target Platforms**: [TO BE CONFIGURED — e.g., PC, Console, Mobile, Web]
-- **Input Methods**: [TO BE CONFIGURED — e.g., Keyboard/Mouse, Gamepad, Touch, Mixed]
-- **Primary Input**: [TO BE CONFIGURED — the dominant input for this game]
-- **Gamepad Support**: [TO BE CONFIGURED — Full / Partial / None]
-- **Touch Support**: [TO BE CONFIGURED — Full / Partial / None]
-- **Platform Notes**: [TO BE CONFIGURED — any platform-specific UX constraints]
+- **Target Platforms**: Mobile (Android, arm64)
+- **Input Methods**: touch, gamepad (partial)
+- **Primary Input**: Touch
+- **Gamepad Support**: Partial
+- **Touch Support**: Full
+- **Platform Notes**: Galaxy Tab S9 FE (30+ FPS sustained) and Galaxy S24 (60 preferred); must be verified on physical devices.
 
 ## Naming Conventions
 
@@ -38,10 +39,10 @@
 
 ## Performance Budgets
 
-- **Target Framerate**: [TO BE CONFIGURED]
-- **Frame Budget**: [TO BE CONFIGURED]
-- **Draw Calls**: [TO BE CONFIGURED]
-- **Memory Ceiling**: [TO BE CONFIGURED]
+- **Target Framerate**: 30 (floor on Tab S9 FE); 60 preferred on S24
+- **Frame Budget**: 33.3 ms (16.7 ms at 60)
+- **Draw Calls**: NOT SET — to be measured on device, then committed
+- **Memory Ceiling**: NOT SET — to be measured on device, then committed
 
 ## Testing
 
@@ -52,12 +53,14 @@
 ## Forbidden Patterns
 
 <!-- Add patterns that should never appear in this project's codebase -->
-- [None configured yet — add as architectural decisions are made]
+- Reusing the Three.js terrain grid, terrain meshes, rock/vegetation placements or landscape shaders in the Reborn island (blueprint geography only).
+- Building or displaying any village in normal play before the owner approves village integration.
+- Committing keystores, APKs, API keys or `native-godot/build/`.
 
 ## Allowed Libraries / Addons
 
 <!-- Add approved third-party dependencies here -->
-- [None configured yet — add as dependencies are approved]
+- Terrain3D (candidate, under evaluation, MIT), ProtonScatter (candidate). Approved only when the terrain decision record says so.
 
 ## Architecture Decisions Log
 
@@ -70,12 +73,12 @@
 <!-- Read by /code-review, /architecture-decision, /architecture-review, and team skills -->
 <!-- to know which specialist to spawn for engine-specific validation. -->
 
-- **Primary**: [TO BE CONFIGURED — run /setup-engine]
-- **Language/Code Specialist**: [TO BE CONFIGURED]
-- **Shader Specialist**: [TO BE CONFIGURED]
-- **UI Specialist**: [TO BE CONFIGURED]
-- **Additional Specialists**: [TO BE CONFIGURED]
-- **Routing Notes**: [TO BE CONFIGURED]
+- **Primary**: godot-specialist
+- **Language/Code Specialist**: godot-gdscript-specialist
+- **Shader Specialist**: godot-shader-specialist
+- **UI Specialist**: ui-programmer
+- **Additional Specialists**: godot-gdextension-specialist (only if Terrain3D/native code is adopted), technical-artist
+- **Routing Notes**: terrain/asset tooling (Python, Node, Blender) goes to tools-programmer or technical-artist
 
 ### File Extension Routing
 
@@ -84,9 +87,9 @@
 
 | File Extension / Type | Specialist to Spawn |
 |-----------------------|---------------------|
-| Game code (primary language) | [TO BE CONFIGURED] |
-| Shader / material files | [TO BE CONFIGURED] |
-| UI / screen files | [TO BE CONFIGURED] |
-| Scene / prefab / level files | [TO BE CONFIGURED] |
-| Native extension / plugin files | [TO BE CONFIGURED] |
+| Game code (primary language) | godot-gdscript-specialist |
+| Shader / material files (`.gdshader`) | godot-shader-specialist |
+| UI / screen files | ui-programmer |
+| Scene / prefab / level files (`.tscn`, `.tres`) | godot-specialist |
+| Native extension / plugin files | godot-gdextension-specialist |
 | General architecture review | Primary |
