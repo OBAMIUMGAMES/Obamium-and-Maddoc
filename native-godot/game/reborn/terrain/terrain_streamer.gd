@@ -13,6 +13,9 @@ signal sector_unloaded(key: Vector2i)
 
 const DATA := "res://reborn/data/terrain/"
 const SHADER := preload("res://reborn/shaders/reborn_terrain.gdshader")
+## Scanned ground and rock layers (Poly Haven, CC0), packed into two texture arrays by tools/reborn/terrain/build_layers.py.
+var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
+var _scan_normal: TextureLayered = load("res://reborn/textures/terrain_normal.jpg")
 
 ## World position the stream is centred on (the hero, or the camera in free-fly tests).
 var focus := Vector3.ZERO
@@ -44,6 +47,8 @@ var _loaded_img: Image
 var _loaded_tex: ImageTexture
 var _region_a: ImageTexture
 var _region_b: ImageTexture
+var _reg_img_a: Image
+var _reg_img_b: Image
 var _tick := 0.0
 var _enabled_collision := true
 
@@ -81,6 +86,28 @@ func height_at(x: float, z: float) -> float:
 	if _far_block:
 		return _far_block.height_at(x, z)
 	return NAN
+
+
+## Biome weights at world (x, z), order: ta, ga, po, le, ko, onu (each 0..1, normalised to sum 1).
+func region_at(x: float, z: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+	if _reg_img_a == null:
+		return out
+	var u := clampi(int((x - origin.x) / _island_size().x * _reg_img_a.get_width()), 0, _reg_img_a.get_width() - 1)
+	var v := clampi(int((z - origin.y) / _island_size().y * _reg_img_a.get_height()), 0, _reg_img_a.get_height() - 1)
+	var a := _reg_img_a.get_pixel(u, v)
+	var b := _reg_img_b.get_pixel(u, v)
+	out[0] = a.r
+	out[1] = a.g
+	out[2] = a.b
+	out[3] = a.a
+	out[4] = b.r
+	out[5] = b.g
+	var sum := out[0] + out[1] + out[2] + out[3] + out[4] + out[5]
+	if sum > 0.001:
+		for i in 6:
+			out[i] /= sum
+	return out
 
 
 ## Terrain normal at world (x, z); the far layer answers where no sector is resident.
@@ -236,6 +263,8 @@ func _instantiate(key: Vector2i, blk: TerrainBlock) -> void:
 	s.mat.set_shader_parameter("region_b", _region_b)
 	s.mat.set_shader_parameter("island_origin", origin)
 	s.mat.set_shader_parameter("island_size", _island_size())
+	s.mat.set_shader_parameter("tex_albedo", _scan_albedo)
+	s.mat.set_shader_parameter("tex_normal", _scan_normal)
 	s.node = MeshInstance3D.new()
 	s.node.material_override = s.mat
 	s.node.position = Vector3(blk.x0, 0.0, blk.z0)
@@ -391,8 +420,10 @@ func _build_regions() -> void:
 		c[i * 4 + 1] = raw[i * 8 + 5]
 		c[i * 4 + 2] = 0
 		c[i * 4 + 3] = 0
-	_region_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, a))
-	_region_b = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, c))
+	_reg_img_a = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, a)
+	_reg_img_b = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, c)
+	_region_a = ImageTexture.create_from_image(_reg_img_a)
+	_region_b = ImageTexture.create_from_image(_reg_img_b)
 
 
 func _build_far() -> void:
@@ -411,6 +442,8 @@ func _build_far() -> void:
 	mat.set_shader_parameter("region_b", _region_b)
 	mat.set_shader_parameter("island_origin", origin)
 	mat.set_shader_parameter("island_size", _island_size())
+	mat.set_shader_parameter("tex_albedo", _scan_albedo)
+	mat.set_shader_parameter("tex_normal", _scan_normal)
 	mat.set_shader_parameter("sector_grid", Vector2(grid.x, grid.y))
 	mat.set_shader_parameter("sector_m", sector_m)
 	mat.set_shader_parameter("loaded_mask", _loaded_tex)

@@ -4,6 +4,7 @@ extends SceneTree
 ## Under a software rasteriser this proves the picture, not the frame rate: FPS claims need a device.
 
 const TerrainStreamerRef := preload("res://reborn/terrain/terrain_streamer.gd")
+const RebornScatterRef := preload("res://reborn/terrain/scatter.gd")
 const RebornWaterRef := preload("res://reborn/water/water_system.gd")
 
 var VIEWS := {
@@ -50,6 +51,7 @@ func _init() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.82
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.76, 0.88)
 	env.fog_density = 0.00007
@@ -65,6 +67,10 @@ func _init() -> void:
 	root.add_child(terrain)
 	var water: RebornWater = RebornWaterRef.new()
 	root.add_child(water)
+	var scatter: RebornScatter = RebornScatterRef.new()
+	scatter.liquid_fn = Callable(water, "liquid")
+	root.add_child(scatter)
+	scatter.attach(terrain)
 
 	var cam := Camera3D.new()
 	cam.far = 250000.0
@@ -98,7 +104,10 @@ func _init() -> void:
 		cam.look_at(look, Vector3.UP)
 		for _i in 4:
 			await process_frame
+		scatter.flush()
+		for _i in 3:
+			await process_frame
 		var img := root.get_texture().get_image()
 		img.save_png(out + name + ".png")
-		print("view ", name, " saved, sectors=", terrain.resident_count(), " cam=", pos, " look=", look)
+		print("view ", name, " saved, sectors=", terrain.resident_count(), " props=", scatter.instance_count(), " cam=", pos, " look=", look)
 	quit()

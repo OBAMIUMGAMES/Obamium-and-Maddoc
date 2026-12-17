@@ -28,6 +28,7 @@ const SITES := [
 
 var tuning: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://generated/tuning.json"))
 var terrain: TerrainStreamer
+var scatter: RebornScatter
 var water: RebornWater
 ## The fighters query `world.liquid(position)`; the water system answers it.
 var world: RebornWater
@@ -61,6 +62,10 @@ func _ready() -> void:
 	water.height_fn = Callable(self, "ground_height")
 	world = water
 	add_child(water)
+	scatter = RebornScatter.new()
+	scatter.liquid_fn = Callable(water, "liquid")
+	add_child(scatter)
+	scatter.attach(terrain)
 	add_child(camera)
 	camera.fov = 61
 	camera.near = 0.25
@@ -95,6 +100,7 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.82
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.76, 0.88)
 	env.fog_density = 0.00007

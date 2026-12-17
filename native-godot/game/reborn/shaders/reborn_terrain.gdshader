@@ -11,6 +11,14 @@ uniform sampler2D mmap : filter_linear, repeat_disable;
 uniform sampler2D region_a : filter_linear, repeat_disable;   // ta ga po le
 uniform sampler2D region_b : filter_linear, repeat_disable;   // ko onu
 uniform sampler2D loaded_mask : filter_nearest, repeat_disable;
+uniform sampler2DArray tex_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray tex_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_end = 260.0;      // metres: scan detail fades out, the hand-set colour and baked normal take over
+uniform float rock_tile_m = 5.0;       // one scan tile covers this many metres on cliffs
+uniform float ground_tile_m = 3.2;
+uniform float detail_albedo = 0.85;
+uniform float detail_normal = 0.9;
+const vec3 LAYER_MEAN[8] = vec3[8](vec3(0.0397, 0.0304, 0.0214), vec3(0.0596, 0.0504, 0.0359), vec3(0.2488, 0.1375, 0.0646), vec3(0.2341, 0.2011, 0.1713), vec3(0.1567, 0.1157, 0.0814), vec3(0.2992, 0.1805, 0.0544), vec3(0.2226, 0.1002, 0.0576), vec3(0.3865, 0.3861, 0.3963));
 uniform vec2 tex_size = vec2(129.0, 129.0);
 uniform vec2 island_origin = vec2(-1536.0, -2352.0);
 uniform vec2 island_size = vec2(3072.0, 4704.0);
@@ -65,6 +73,28 @@ float columns(float u, float y, float seed) {
 	float gap = smoothstep(0.0, 0.09, cf) * smoothstep(1.0, 0.91, cf);
 	float v = 0.42 + tone * 0.28 + tj * 0.14 + (vnoise(vec2(u * 3.0, y * 2.2)) - 0.5) * 0.18;
 	return clamp(v * (0.35 + 0.65 * gap), 0.0, 1.0);
+}
+
+
+// Anti-tiled scan sample: the layer is read twice at different scales and rotations and the two are mixed by a slow noise,
+// so no repeat period can be picked out on open ground.
+// scan tone relative to the layer's own mean: mostly luminance (relief and variation), a little chroma
+vec3 tone_ratio(vec3 c, vec3 mean_c) {
+	vec3 r = c / max(mean_c, vec3(0.02));
+	float l = dot(r, vec3(0.3333));
+	return mix(vec3(l), r, 0.3);
+}
+vec3 scan_a(float layer, vec2 uv, float k) {
+	vec2 uv2 = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * uv * 0.37 + vec2(0.31, 0.77);
+	vec3 a = texture(tex_albedo, vec3(uv, layer)).rgb;
+	vec3 b = texture(tex_albedo, vec3(uv2, layer)).rgb;
+	return mix(a, b, k);
+}
+vec3 scan_n(float layer, vec2 uv, float k) {
+	vec2 uv2 = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * uv * 0.37 + vec2(0.31, 0.77);
+	vec3 a = texture(tex_normal, vec3(uv, layer)).rgb * 2.0 - 1.0;
+	vec3 b = texture(tex_normal, vec3(uv2, layer)).rgb * 2.0 - 1.0;
+	return mix(a, b, k);
 }
 
 void vertex() {
@@ -146,6 +176,63 @@ void fragment() {
 	// seabed: pale sand in the shallows, darker with depth
 	float sub = 1.0 - smoothstep(-0.5, 0.2, y);
 	col = mix(col, mix(vec3(0.56, 0.52, 0.38), vec3(0.20, 0.24, 0.24), smoothstep(-3.0, -30.0, y)), sub);
+
+	// scanned PBR detail: relief and tone variation from real rock and ground, colour stays with the biome palette
+	vec3 wn2 = wn;
+	if (vd < detail_end) {
+		float dfade = 1.0 - smoothstep(detail_end * 0.35, detail_end, vd);
+		float ak = smoothstep(0.35, 0.65, vnoise(wpos.xz * 0.021 + 3.7));
+		// ground layer by dominant region
+		float gl = 4.0; float rl = 1.0;
+		float mx = ra.r; 
+		if (ra.g > mx) { mx = ra.g; gl = 5.0; rl = 1.0; }
+		if (ra.b > mx) { mx = ra.b; gl = 6.0; rl = 2.0; }
+		if (ra.a > mx) { mx = ra.a; gl = 5.0; rl = 1.0; }
+		if (rb.r > mx) { mx = rb.r; gl = 7.0; rl = 3.0; }
+		if (rb.g > mx) { mx = rb.g; gl = 3.0; rl = 1.0; }
+		if (ra.r >= mx) { rl = 0.0; }
+		float rockmix = max(rockw, cliff);
+		vec3 dmul = vec3(1.0);
+		vec3 npert = vec3(0.0);
+		if (rockmix < 0.98) {
+			vec2 guv = wpos.xz / ground_tile_m;
+			vec3 gd = tone_ratio(scan_a(gl, guv, ak), LAYER_MEAN[int(gl)]);
+			dmul = mix(dmul, clamp(gd, vec3(0.45), vec3(1.7)), 1.0 - rockmix);
+			vec3 gn = scan_n(gl, guv, ak);
+			npert += vec3(gn.x, 0.0, gn.y) * (1.0 - rockmix);
+		}
+		if (rockmix > 0.02) {
+			vec3 w = pow(abs(wn), vec3(5.0));
+			w /= (w.x + w.y + w.z);
+			vec2 uvx = wpos.zy / rock_tile_m;
+			vec2 uvy = wpos.xz / rock_tile_m;
+			vec2 uvz = wpos.xy / rock_tile_m;
+			vec3 rd = vec3(0.0);
+			vec3 rn = vec3(0.0);
+			if (w.x > 0.04) {
+				rd += scan_a(rl, uvx, ak) * w.x;
+				vec3 t = scan_n(rl, uvx, ak);
+				rn += vec3(0.0, t.y, t.x) * w.x;
+			}
+			if (w.y > 0.04) {
+				rd += scan_a(rl, uvy, ak) * w.y;
+				vec3 t = scan_n(rl, uvy, ak);
+				rn += vec3(t.x, 0.0, t.y) * w.y;
+			}
+			if (w.z > 0.04) {
+				rd += scan_a(rl, uvz, ak) * w.z;
+				vec3 t = scan_n(rl, uvz, ak);
+				rn += vec3(t.x, t.y, 0.0) * w.z;
+			}
+			rd /= max(w.x * float(w.x > 0.04) + w.y * float(w.y > 0.04) + w.z * float(w.z > 0.04), 0.001);
+			rd = clamp(tone_ratio(rd, LAYER_MEAN[int(rl)]), vec3(0.4), vec3(1.9));
+			dmul = mix(dmul, rd, rockmix);
+			npert = mix(npert, rn, rockmix);
+		}
+		col *= mix(vec3(1.0), dmul, detail_albedo * dfade);
+		wn2 = normalize(wn + npert * detail_normal * dfade);
+		NORMAL = normalize((VIEW_MATRIX * vec4(wn2, 0.0)).xyz);
+	}
 
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.7, snow);
