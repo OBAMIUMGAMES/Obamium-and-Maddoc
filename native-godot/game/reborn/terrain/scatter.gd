@@ -112,6 +112,15 @@ const IMPOSTOR_ATLAS_SHADER := preload("res://reborn/shaders/reborn_impostor_atl
 const BARK_SHADER := preload("res://reborn/shaders/reborn_bark.gdshader")
 const LEAF_SHADER := preload("res://reborn/shaders/reborn_leaf.gdshader")
 const PLANT_SHADER := preload("res://reborn/shaders/reborn_plant.gdshader")
+## Feature flags (cell size, LOD fade, custom data, wind, AABB, upload). Preloaded rather than named through the global class so a
+## stale class cache (.godot/global_script_class_cache.cfg) cannot break the scatter.
+const FoliageConfigScript := preload("res://reborn/foliage_config.gd")
+const FOLIAGE_BAKE_PATH := "res://reborn/terrain/foliage_bake.gd"           ## optional (engine programmer B): canopy / AO / ground tint
+const FOLIAGE_EXCLUSION_PATH := "res://reborn/terrain/foliage_exclusion.gd"  ## optional (engine programmer B): settlements, paths, banks
+const SPECIES_PATH := "res://reborn/data/foliage_species.json"               ## optional (technical artist): per-kind wind stiffness etc.
+const EXCLUDE_FEATHER_M := 30.0         ## width of the soft edge around reserved settlement footprints and route corridors (cfg.exclude)
+const FLOATS_PLAIN := 16                 ## per instance: 12 transform + 4 colour
+const FLOATS_CUSTOM := 20                ## per instance: 12 transform + 4 colour + 4 custom (verified in tests/reborn/multimesh_matrix_test.gd)
 const BARKS := {"smooth": ["bark_smooth", Color(0.84, 0.78, 0.66)], "furrow": ["bark_furrow", Color(0.80, 0.70, 0.60)], "fibre": ["bark_fibre", Color(0.80, 0.72, 0.62)]}   # -25 %: wet tropical bark, not chalk (art review 1, L5/L6)
 
 var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
@@ -141,8 +150,38 @@ var _canopy_done := false               ## the canopy light mask has been publis
 var _gap_noise: FastNoiseLite           ## treefall gaps: where it is high the canopy opens (8-12 % of the forest)
 var _setpieces: Dictionary = {}         ## glb -> Array of hand-composed pieces ({x, z, yaw_deg, size}), see tools/reborn/setpieces.py
 
+## Feature flags, see [FoliageConfig]. Assign BEFORE the scatter enters the tree (materials and tiers read it while they build).
+## [codeblock]
+## scatter.cfg = FoliageConfigScript.parse("cell_m=64,lod_fade=dither,custom_data=1")
+## [/codeblock]
+var cfg: FoliageConfigScript = FoliageConfigScript.new()
+
+# streaming statistics (see stats()); one persistent dictionary, filled in place
+var _stats: Dictionary = {"builds": 0, "build_usec_total": 0, "build_usec_max": 0, "instances": 0, "chunks": 0, "draw_estimate": 0,
+	"buffer_bytes": 0, "pending": 0, "aabb_vol_legacy": 0.0, "aabb_vol_cons": 0.0}
+var _draw_estimate := 0                 ## surfaces over all live MultiMeshes: draw calls if everything were in range
+var _buffer_bytes := 0                  ## bytes of every live instance buffer
+var _decl_cache: Dictionary = {}        ## shader instance id -> {uniform name: true} (material uniforms)
+var _dither_cache: Dictionary = {}      ## "base material id|begin|end" -> the per-tier ShaderMaterial of the dither (shared by kinds with equal tiers)
+var _species: Dictionary = {}           ## optional per-kind overrides from SPECIES_PATH, keyed by glb
+var _bake_script: Variant = null        ## FOLIAGE_BAKE_PATH once loaded (false = looked, absent)
+## Exclusion hook, Callable(kind index: int, x: float, z: float) -> bool; true = do not place that kind there. Unset = no exclusion.
+## An excluded candidate is skipped before the rng draws that follow it. Installed by foliage_exclusion.gd (E9).
+var exclude_fn: Callable
+var _wind_t := 0.0                      ## wind clock, seconds
+var _wind_noise: FastNoiseLite          ## smooth noise: direction drift and travelling gusts
+static var _wind_globals_added := false ## the shader globals are process-wide: declare them once however many scatters exist
+const WIND_DIR := &"wind_dir"
+const WIND_SPEED := &"wind_speed"
+const WIND_GUST := &"wind_gust"
+const WIND_ENABLED := &"wind_enabled"
+
 
 func _ready() -> void:
+	_declare_wind_globals()
+	_load_species()
+	if cfg.exclude:
+		_install_exclusion()
 	_load_setpieces()
 	_kinds = BASE_KINDS.duplicate()
 	_kinds.append_array(_hero_kinds())
@@ -197,6 +236,23 @@ func chunk_count() -> int:
 ## Jobs still waiting to build.
 func pending() -> int:
 	return _queue.size()
+
+
+## Streaming statistics since the scatter started: builds, build_usec_total, build_usec_max (wall time of each _build), instances,
+## chunks, draw_estimate (surfaces over all live MultiMeshes = draw calls if everything were in range), buffer_bytes (all live
+## instance buffers), pending (queued jobs), aabb_vol_legacy / aabb_vol_cons (m3, summed over every MultiMesh built; the second is 0
+## unless cfg.aabb == "conservative"). The returned dictionary is persistent and filled in place (no allocation); [code]duplicate()[/code] to snapshot.
+## [codeblock]
+## var s := scatter.stats()
+## print("%d builds, worst %.2f ms, %d KiB of instance buffers" % [s["builds"], s["build_usec_max"] / 1000.0, s["buffer_bytes"] / 1024])
+## [/codeblock]
+func stats() -> Dictionary:
+	_stats["instances"] = _instances
+	_stats["chunks"] = _chunks
+	_stats["draw_estimate"] = _draw_estimate
+	_stats["buffer_bytes"] = _buffer_bytes
+	_stats["pending"] = _queue.size()
+	return _stats
 
 
 ## Build everything in range now. For tests and teleports.
@@ -266,6 +322,293 @@ func _hero_kinds() -> Array:
 				"alt": [-100, 900], "fade": 1300.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "unit": true, "collide": true,
 				"cuts": [0.16, 0.42], "mat": {"layer": 2, "tile": 5.0, "tint": Color(1, 1, 1), "mix": 0.9, "strata": 1.0}})
 	return out
+
+
+## Declare the four wind shader globals once per process. RenderingServer.global_shader_parameter_get_list() errors outside the
+## editor (probed, 4.7.2), so "already declared in project.godot" is detected through ProjectSettings and "already added by another
+## scatter" through a static flag. A shader that names a global before it exists still compiles (GLES3 compiles at first use, probed).
+func _declare_wind_globals() -> void:
+	if not _wind_globals_added:
+		_wind_globals_added = true
+		var defs := [[WIND_DIR, RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1.0, 0.0)], [WIND_SPEED, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 3.5],
+			[WIND_GUST, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], [WIND_ENABLED, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0]]
+		for d: Array in defs:
+			if not ProjectSettings.has_setting("shader_globals/" + String(d[0])):
+				RenderingServer.global_shader_parameter_add(d[0], d[1], d[2])
+	RenderingServer.global_shader_parameter_set(WIND_ENABLED, 1.0 if cfg.wind == "v2" else 0.0)
+
+
+## Advance the wind globals: direction drifts slowly on smooth noise, speed breathes between 3 and 6 m/s, and the gust is a low-frequency
+## noise field that travels downwind and is sampled at the camera. No allocation (scalar noise calls and Variant-inline vectors).
+func _advance_wind(delta: float) -> void:
+	_wind_t += delta
+	if _wind_noise == null:
+		_wind_noise = FastNoiseLite.new()
+		_wind_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_wind_noise.seed = seed_base ^ 0x31D
+		_wind_noise.frequency = 1.0
+		_wind_noise.fractal_octaves = 2
+	var ang := 0.6 + _wind_noise.get_noise_1d(_wind_t * 0.015) * 1.1
+	var dir := Vector2(cos(ang), sin(ang))
+	var spd := 3.0 + (_wind_noise.get_noise_1d(_wind_t * 0.02 + 100.0) * 0.5 + 0.5) * 3.0
+	var cp := streamer.focus if streamer != null else Vector3.ZERO
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		cp = cam.global_position
+	var travel := _wind_t * spd
+	var g := clampf(_wind_noise.get_noise_2d((cp.x - dir.x * travel) / 150.0, (cp.z - dir.y * travel) / 150.0) * 0.5 + 0.5, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set(WIND_DIR, dir)
+	RenderingServer.global_shader_parameter_set(WIND_SPEED, spd)
+	RenderingServer.global_shader_parameter_set(WIND_GUST, g * g * (3.0 - 2.0 * g))
+
+
+## Optional per-kind overrides (technical artist): {glb: {wind_stiff, wind_gust, wind_amp, ...}} or {"species": {...}}.
+func _load_species() -> void:
+	if not FileAccess.file_exists(SPECIES_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SPECIES_PATH))
+	if parsed is Dictionary:
+		var d: Dictionary = parsed
+		_species = (d["kinds"] as Dictionary) if d.get("kinds") is Dictionary else d
+
+
+## Contract name -> [group, key] in foliage_species.json ({"kinds": {glb: {"wind": {stiffness, gust, amp, enabled, ...}, "tint": {...}}}}).
+const SPECIES_KEYS := {"wind_stiff": ["wind", "stiffness"], "wind_gust": ["wind", "gust"], "wind_amp": ["wind", "amp"]}
+## foliage_species.json "tint" keys -> the rule names FoliageBake.ground_tint reads.
+const TINT_ALIASES := {"moisture_response": "moisture", "altitude_response": "altitude", "vigour_amp": "vigour"}
+
+
+## A per-kind tuning value: species json, then the kind dictionary, then [param def]. A species whose wind is disabled has amp 0.
+func _kind_value(kd: Dictionary, key: String, def: Variant) -> Variant:
+	var sp: Variant = _species.get(String(kd["glb"]))
+	if sp is Dictionary:
+		var sd := sp as Dictionary
+		if SPECIES_KEYS.has(key):
+			var path: Array = SPECIES_KEYS[key]
+			var w: Variant = sd.get(path[0])
+			if w is Dictionary:
+				var wd := w as Dictionary
+				if key == "wind_amp" and not bool(wd.get("enabled", true)):
+					return 0.0
+				if wd.has(path[1]):
+					return wd[path[1]]
+		elif sd.has(key):
+			return sd[key]
+	return kd.get(key, def)
+
+
+## True when [param sm]'s shader declares the material uniform [param uname] (listed by Shader.get_shader_uniform_list, includes followed).
+func _declares(sm: ShaderMaterial, uname: String) -> bool:
+	var sh := sm.shader
+	if sh == null:
+		return false
+	var id := sh.get_instance_id()
+	if not _decl_cache.has(id):
+		var names: Dictionary = {}
+		for u: Dictionary in sh.get_shader_uniform_list():
+			names[String(u["name"])] = true
+		_decl_cache[id] = names
+	return (_decl_cache[id] as Dictionary).has(uname)
+
+
+## Set a material uniform only when the shader declares it (a shader that predates the uniform must not spam errors).
+func _set_if(sm: ShaderMaterial, uname: String, value: Variant) -> void:
+	if _declares(sm, uname):
+		sm.set_shader_parameter(uname, value)
+
+
+## Flag-dependent material uniforms of every ShaderMaterial a kind draws with (tier overrides, mesh surfaces, impostor). With every flag
+## at its default nothing is set, so today's materials are untouched. Materials are shared between kinds of one model: the first kind wins,
+## except for the dither tiers below, which are per kind and tier.
+func _finish_kind(kd: Dictionary, info: Dictionary) -> Dictionary:
+	if cfg.custom_data == false and cfg.lod_fade != "dither" and cfg.wind == "legacy":
+		return info
+	var seen: Dictionary = {}
+	var mats: Array[ShaderMaterial] = []
+	for tier: Dictionary in info["tiers"]:
+		_collect_material(tier["mat"], seen, mats)
+		var mesh: Mesh = tier["mesh"]
+		for si in mesh.get_surface_count():
+			_collect_material(mesh.surface_get_material(si), seen, mats)
+	if info["imp"] != null:
+		_collect_material((info["imp"] as Dictionary)["mat"], seen, mats)
+	for sm: ShaderMaterial in mats:
+		_apply_flag_params(sm, kd, info)
+	if cfg.lod_fade == "dither":
+		# lod_in / lod_out are plain material uniforms (instance uniforms exhaust Compatibility's 4096-slot buffer at ~256 nodes, see
+		# foliage-shader report), so each LOD tier of each kind draws with its own duplicate of the shared material (same Shader resource,
+		# no extra program) carried as the MultiMesh's material_override. Tiers whose mesh has several surfaces or a stock material keep
+		# the hard cut (a single override would merge their surfaces).
+		for tier: Dictionary in info["tiers"]:
+			var base := _dither_base(tier["mesh"], tier["mat"])
+			if base != null:
+				tier["mat"] = _tier_dither_material(base, kd, info, float(tier["begin"]), float(tier["end"]))
+		if info["imp"] != null:
+			var imp: Dictionary = info["imp"]
+			var ib := imp["mat"] as ShaderMaterial
+			if ib != null and _declares(ib, "lod_in") and _declares(ib, "lod_out"):
+				imp["mat"] = _tier_dither_material(ib, kd, info, float(imp["begin"]), float(imp["end"]))
+	return info
+
+
+## The cfg-dependent uniforms of one material for kind [param kd] (only the ones its shader declares).
+func _apply_flag_params(sm: ShaderMaterial, kd: Dictionary, info: Dictionary) -> void:
+	var fade := float(kd["fade"])
+	if cfg.custom_data:
+		_set_if(sm, "use_custom", 1.0)
+	if cfg.lod_fade == "dither":
+		_set_if(sm, "lod_mode", 1)
+	if cfg.wind != "legacy":
+		_set_if(sm, "wind_mode", 1 if cfg.wind == "v2" else 2)
+		_set_if(sm, "wind_h", float(info["height"]))
+		_set_if(sm, "wind_stiff", float(_kind_value(kd, "wind_stiff", 0.5)))
+		_set_if(sm, "wind_fade", _kind_value(kd, "wind_fade", Vector2(fade * 0.4, fade * 0.85)))
+		_set_if(sm, "wind_gust_amt", float(_kind_value(kd, "wind_gust", 0.6)))
+
+
+## Half-width of the transition zone at a tier boundary at [param d] metres: a function of the distance alone, so the two tiers that meet
+## there agree on it (and it stays small near the camera).
+func _fade_margin(d: float) -> float:
+	return clampf(d * 0.1, 3.0, 20.0)
+
+
+## The ShaderMaterial a tier would dither with: its override, or its only surface's material, when the shader declares lod_in / lod_out.
+func _dither_base(mesh: Mesh, mat: Material) -> ShaderMaterial:
+	var sm := mat as ShaderMaterial
+	if sm == null and mesh != null and mesh.get_surface_count() == 1:
+		sm = mesh.surface_get_material(0) as ShaderMaterial
+	if sm != null and _declares(sm, "lod_in") and _declares(sm, "lod_out"):
+		return sm
+	return null
+
+
+## Duplicate of [param base] for one tier spanning [param begin]..[param end] m: it fades IN over [begin - m, begin + m] (none for the first
+## tier, begin == 0) and OUT over [end - m, end + m], m = [method _fade_margin]; the next tier's in-band equals this tier's out-band.
+func _tier_dither_material(base: ShaderMaterial, kd: Dictionary, info: Dictionary, begin: float, end: float) -> ShaderMaterial:
+	var key := "%d|%s|%.2f|%.2f" % [base.get_instance_id(), kd["glb"], begin, end]
+	if _dither_cache.has(key):
+		return _dither_cache[key]
+	var m := base.duplicate() as ShaderMaterial
+	var mb := _fade_margin(begin)
+	var me := _fade_margin(end)
+	_apply_flag_params(m, kd, info)
+	m.set_shader_parameter("lod_in", Vector2(begin - mb, begin + mb) if begin > 0.0 else Vector2.ZERO)
+	m.set_shader_parameter("lod_out", Vector2(end - me, end + me))
+	_dither_cache[key] = m
+	return m
+
+
+func _collect_material(m: Material, seen: Dictionary, out: Array[ShaderMaterial]) -> void:
+	var sm := m as ShaderMaterial
+	if sm != null and not seen.has(sm.get_instance_id()):
+		seen[sm.get_instance_id()] = true
+		out.append(sm)
+
+
+## Maximum wind displacement of a kind as a fraction of its height (tip travel of a swaying plant); 0 for rocks and cliffs, which never
+## animate. Species json / the kind's "wind_amp" override. Must be >= the shader's real maximum or the conservative AABB is not.
+func _wind_amp(kd: Dictionary) -> float:
+	var def := 0.15 if (kd.has("tree") and not bool((kd["tree"] as Dictionary).get("still", false))) else 0.0
+	return float(_kind_value(kd, "wind_amp", def))
+
+
+## Load an optional script once; null when the file is absent.
+func _optional_script(path: String) -> Script:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Script
+
+
+var _bake_sampler: Variant = null       ## FoliageBake.CanopySampler, built on the first bake
+var _bake_rules_cache: Dictionary = {}  ## kind index -> {"bake": rules for FoliageBake.bake, "tint": rules for ground_tint}
+var _giants_cache: Dictionary = {}      ## sector key -> Array of Vector3(x, height m, z) of the emergent trees standing in it
+
+
+## Build-time bake of one placed instance through foliage_bake.gd (does nothing when that file is absent): with cfg.custom_data it sets
+## [code]it["bake"][/code] (Vector4: canopy sun access, ambient occlusion, wind phase, stiffness jitter), with cfg.tint == "ground" it
+## multiplies [code]it["c"][/code] by the ground tint (plants only: rocks keep their own colour).
+func _bake_item(it: Dictionary, ki: int, key: Vector2i) -> void:
+	if _bake_script == null:
+		_bake_script = _optional_script(FOLIAGE_BAKE_PATH)
+		if _bake_script == null:
+			_bake_script = false
+	if not (_bake_script is Script):
+		return
+	var s := _bake_script as Script
+	if _bake_sampler == null:
+		s.call("warm_up")
+		var img: Image = null
+		var rect := Vector4.ZERO
+		var water := liquid_fn.get_object() as RebornWater if liquid_fn.is_valid() else null
+		if water != null and water.info_texture() != null:
+			img = water.info_texture().get_image()
+			rect = water.info_rect()
+		_bake_sampler = s.call("make_canopy_sampler", streamer, _gap_noise, img, rect)
+	var kd: Dictionary = _kinds[ki]
+	var pos := (it["t"] as Transform3D).origin
+	var rules := _bake_rules(kd, ki)
+	if cfg.custom_data:
+		var giants: Array = _giants_in(key) if float(it["h"]) < 22.0 else []
+		it["bake"] = s.call("bake", streamer, pos, float(it["h"]), rules["bake"], giants, _bake_sampler)
+	if cfg.tint == "ground" and kd.has("tree"):
+		it["c"] = s.call("ground_tint", streamer, pos.x, pos.z, it["c"], rules["tint"])
+
+
+func _bake_rules(kd: Dictionary, ki: int) -> Dictionary:
+	if _bake_rules_cache.has(ki):
+		return _bake_rules_cache[ki]
+	var tint_rules: Dictionary = {}
+	var sp: Variant = _species.get(String(kd["glb"]))
+	if sp is Dictionary and (sp as Dictionary).get("tint") is Dictionary:
+		var t: Dictionary = (sp as Dictionary)["tint"]
+		for k: String in t:
+			tint_rules[TINT_ALIASES.get(k, k)] = t[k]
+	var out := {"bake": {"seed": ki}, "tint": tint_rules}
+	_bake_rules_cache[ki] = out
+	return out
+
+
+## Emergent trees (tree kinds at least 30 m tall) of one sector as Vector3(x, height, z): the crowding term of the ambient occlusion
+## under them. Neighbouring sectors are not consulted (a tree just across a sector border does not shade this one).
+func _giants_in(key: Vector2i) -> Array:
+	if _giants_cache.has(key):
+		return _giants_cache[key]
+	var out: Array = []
+	for gi in _kinds.size():
+		var gk: Dictionary = _kinds[gi]
+		if _meshes[gi] == null or not gk.has("tree") or gk.has("follow") or float((gk["size"] as Array)[0]) < 30.0:
+			continue
+		for g: Dictionary in _scatter_items(key, gi):
+			var o := (g["t"] as Transform3D).origin
+			out.append(Vector3(o.x, float(g["h"]), o.z))
+	if _giants_cache.size() > 96:
+		_giants_cache.clear()
+	_giants_cache[key] = out
+	return out
+
+
+## cfg.exclude: load the settlement / route registry (foliage_exclusion.gd) and install it as [member exclude_fn], feathered: the planting
+## weight rises from 0 at the footprint edge to 1 at [constant EXCLUDE_FEATHER_M] outside it, and a candidate is dropped when a stable hash of
+## its position exceeds the weight (deterministic, consumes no rng), so a reserved site gets a soft clearing, not a hard-edged bare square.
+func _install_exclusion() -> void:
+	var s := _optional_script(FOLIAGE_EXCLUSION_PATH)
+	if s == null:
+		push_warning("scatter: exclusion requested but %s is missing" % FOLIAGE_EXCLUSION_PATH)
+		return
+	var ex: Variant = s.call("load_registry")
+	if ex == null:
+		return
+	exclude_fn = func(_ki: int, x: float, z: float) -> bool:
+		var w := float(ex.call("exclusion_weight", x, z, EXCLUDE_FEATHER_M))
+		if w >= 1.0:
+			return false
+		return w <= 0.0 or float(hash(Vector2i(int(x * 4.0), int(z * 4.0))) & 0xFFFFF) / 1048575.0 > w
+
+
+## True when a candidate at (x, z) must not carry kind [param ki] (settlement, path, riverbank): asks [member exclude_fn]. False while the
+## hook is unset, so the scatter is unchanged until a caller (E9: foliage_exclusion.gd) installs one.
+func _excluded(ki: int, x: float, z: float) -> bool:
+	return exclude_fn.is_valid() and bool(exclude_fn.call(ki, x, z))
 
 
 func _clump_noise(scale_m: float, ki: int) -> FastNoiseLite:
@@ -401,7 +744,7 @@ func _load_kind(kd: Dictionary) -> Variant:
 		if ik.has("atlas"):
 			im = _atlas_impostor_material(String(ik["atlas"]), fade * 0.92, ik)
 			imp = {"mat": im, "begin": fade, "end": float(ik["end"]), "wf": 1.0, "atlas": true}
-			return {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp}
+			return _finish_kind(kd, {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp})
 		im.shader = IMPOSTOR_SHADER
 		im.set_shader_parameter("shape", int(ik["shape"]))
 		im.set_shader_parameter("near_cut", fade * 0.92)
@@ -409,7 +752,7 @@ func _load_kind(kd: Dictionary) -> Variant:
 		im.set_shader_parameter("crown_col", ik["col"])
 		im.set_shader_parameter("trunk_col", ik.get("trunk", Color(0.24, 0.17, 0.12)))
 		imp = {"mat": im, "begin": fade, "end": float(ik["end"]), "wf": float(ik["wf"])}
-	return {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp}
+	return _finish_kind(kd, {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp})
 
 
 var _bark_cache: Dictionary = {}
@@ -515,6 +858,13 @@ func _model_plant_material(ts: Dictionary) -> ShaderMaterial:
 ## res://reborn/props/<name>_imp_albedo.png, _imp_normal.png and _imp.json (cell layout, bounding sphere).
 func _atlas_impostor_material(nm: String, near_cut: float, ik: Dictionary) -> ShaderMaterial:
 	var base := "res://reborn/props/" + nm + "_imp"
+	if cfg.imp_views == 4:
+		# 4 azimuths x 1 ring (technical artist: <name>_imp4_albedo.png / _normal.png / .json, cols=4, rows=1); today's atlas when absent
+		var b4 := base + "4"
+		if FileAccess.file_exists(b4 + ".json") and ResourceLoader.exists(b4 + "_albedo.png") and ResourceLoader.exists(b4 + "_normal.png"):
+			base = b4
+		else:
+			push_warning("scatter: imp_views=4 but %s_albedo/_normal/.json are missing; using the 24-view atlas" % b4)
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 	var el: Array = info["elevations_deg"]
 	var m := ShaderMaterial.new()
@@ -523,7 +873,7 @@ func _atlas_impostor_material(nm: String, near_cut: float, ik: Dictionary) -> Sh
 	m.set_shader_parameter("tex_normal", load(base + "_normal.png"))
 	m.set_shader_parameter("cols", float(info["cols"]))
 	m.set_shader_parameter("rows", float(info["rows"]))
-	m.set_shader_parameter("elev_deg", Vector3(float(el[0]), float(el[1]), float(el[2])))
+	m.set_shader_parameter("elev_deg", Vector3(float(el[0]), float(el[mini(1, el.size() - 1)]), float(el[mini(2, el.size() - 1)])))
 	m.set_shader_parameter("sphere_d", float(info["sphere_d_m"]))
 	m.set_shader_parameter("centre_y", float(info["centre_y_m"]))
 	m.set_shader_parameter("near_cut", near_cut)
@@ -660,11 +1010,15 @@ func _free_id(id: String) -> void:
 		var n3 := node as Node3D
 		_instances -= int(n3.get_meta("count", 0))
 		_chunks -= n3.get_child_count()
+		_draw_estimate -= int(n3.get_meta("draws", 0))
+		_buffer_bytes -= int(n3.get_meta("bytes", 0))
 		n3.queue_free()
 	_live.erase(id)
 
 
 func _process(delta: float) -> void:
+	if cfg.wind == "v2":
+		_advance_wind(delta)
 	if not _canopy_done and streamer != null and streamer.is_node_ready():
 		publish_canopy()
 		_canopy_done = true
@@ -746,6 +1100,8 @@ func _scatter_items(key: Vector2i, ki: int) -> Array:
 			var lq: Vector2 = liquid_fn.call(Vector3(x, h, z))
 			if int(lq.x) != 3 and h < lq.y + 0.6:
 				continue
+		if exclude_fn.is_valid() and _excluded(ki, x, z):
+			continue
 		var n := streamer.normal_at(x, z)
 		var slope := rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
 		if slope < float(slo[0]) or slope > float(slo[1]):
@@ -813,7 +1169,19 @@ func _kind_index(glb: String) -> int:
 	return -1
 
 
+## Scatter one (sector, kind) and build its MultiMesh cells; records the build time in [method stats].
 func _build(key: Vector2i, ki: int) -> Node3D:
+	var t0 := Time.get_ticks_usec()
+	var root := _build_cells(key, ki)
+	var us := Time.get_ticks_usec() - t0
+	_stats["builds"] = int(_stats["builds"]) + 1
+	_stats["build_usec_total"] = int(_stats["build_usec_total"]) + us
+	if us > int(_stats["build_usec_max"]):
+		_stats["build_usec_max"] = us
+	return root
+
+
+func _build_cells(key: Vector2i, ki: int) -> Node3D:
 	var kd: Dictionary = _kinds[ki]
 	var m: Dictionary = _meshes[ki]
 	var sm := streamer.sector_m
@@ -843,6 +1211,10 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 			_add_collider(m, pt)
 	if items.is_empty():
 		return null
+	if cfg.custom_data or cfg.tint == "ground":
+		for it: Dictionary in items:
+			_bake_item(it, ki, key)
+	var ctx: Dictionary = {"aabb": {}, "draws": 0, "bytes": 0, "kaabb": _kind_aabb(m) if cfg.aabb == "conservative" else AABB(), "amp": _wind_amp(kd)}
 	var root := Node3D.new()
 	root.set_meta("count", placed)
 	for b: Node in _pending_bodies:
@@ -851,10 +1223,12 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 	# Each LOD tier is bucketed on its own grid, sized to that tier's reach, so a chunk is never drawn at a detail level its far
 	# instances do not deserve (a 256 m chunk drawn at full detail because one tree stands near the camera was 1.3 M triangles).
 	for tier: Dictionary in m["tiers"]:
-		_add_tier_chunks(root, items, x0, z0, sm, tier["mesh"], tier["mat"], float(tier["begin"]), float(tier["end"]), false, null)
+		_add_tier_chunks(root, items, x0, z0, sm, tier["mesh"], tier["mat"], float(tier["begin"]), float(tier["end"]), false, ctx)
 	if m["imp"] != null:
 		var imp: Dictionary = m["imp"]
-		_add_tier_chunks(root, items, x0, z0, sm, _imp_quad, imp["mat"], float(imp["begin"]), float(imp["end"]), not imp.get("atlas", false), null)
+		_add_tier_chunks(root, items, x0, z0, sm, _imp_quad, imp["mat"], float(imp["begin"]), float(imp["end"]), not imp.get("atlas", false), ctx)
+	root.set_meta("draws", ctx["draws"])
+	root.set_meta("bytes", ctx["bytes"])
 	add_child(root)
 	_instances += placed
 	_chunks += root.get_child_count()
@@ -870,10 +1244,65 @@ func _grid_for(end_m: float) -> float:
 	return g
 
 
-## Bucket the instances of one (sector, kind) on a grid sized to this tier and add one MultiMesh per occupied cell.
-func _add_tier_chunks(root: Node3D, items: Array, x0: float, z0: float, sm: float, mesh: Mesh, mat: Material, begin: float, end_m: float, impostor: bool, _unused: Variant) -> void:
-	var chunk := _grid_for(end_m)
-	var per := int(round(sm / chunk))
+## Union of every LOD tier mesh's AABB of a kind (cached in the kind's mesh record): what any tier of an instance can occupy.
+func _kind_aabb(m: Dictionary) -> AABB:
+	if m.has("aabb_all"):
+		return m["aabb_all"]
+	var u := AABB()
+	var first := true
+	for tier: Dictionary in m["tiers"]:
+		var b := (tier["mesh"] as Mesh).get_aabb()
+		u = b if first else u.merge(b)
+		first = false
+	m["aabb_all"] = u
+	return u
+
+
+## Conservative cell AABB (cfg.aabb == "conservative"), relative to the cell origin [param org]: every instance's union-of-LODs box
+## transformed by its basis and origin, the impostor quad's extents, each grown by the maximum wind displacement (ctx["amp"] x the
+## instance height, x/z full and y half). Horizontally symmetric about the origin because Godot measures visibility ranges to the
+## centre of the custom AABB (probed, 4.7.2): an off-centre box would shift where the tiers switch.
+func _conservative_aabb(list: Array, org: Vector3, ka: AABB, amp: float) -> AABB:
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := Vector3(-1e9, -1e9, -1e9)
+	for it: Dictionary in list:
+		var t: Transform3D = it["t"]
+		var b := t * ka
+		var h := float(it["h"])
+		var d := amp * h
+		var mn := b.position - Vector3(d, d * 0.5, d)
+		var mx := b.end + Vector3(d, d * 0.5, d)
+		var iw := float(it["iw"])
+		if iw > 0.0:
+			mn = mn.min(t.origin - Vector3(iw * 0.5, 0.0, iw * 0.5))
+			mx = mx.max(t.origin + Vector3(iw * 0.5, h, iw * 0.5))
+		lo = lo.min(mn)
+		hi = hi.max(mx)
+	lo -= org
+	hi -= org
+	var hx := maxf(absf(lo.x), absf(hi.x))
+	var hz := maxf(absf(lo.z), absf(hi.z))
+	return AABB(Vector3(-hx, lo.y, -hz), Vector3(hx * 2.0, hi.y - lo.y, hz * 2.0))
+
+
+## CUSTOM channels of an instance: its baked Vector4 (sun access, ambient occlusion, wind phase, stiffness jitter) or, when nothing
+## baked it, (1, 1, phase from the position hash, 0.5), the values the shaders assume when custom data is off.
+func _custom_of(it: Dictionary) -> Vector4:
+	var b: Variant = it.get("bake")
+	if b is Vector4:
+		return b
+	var o := (it["t"] as Transform3D).origin
+	var ph := float(hash(Vector3i(int(o.x * 4.0), int(o.y * 4.0), int(o.z * 4.0))) & 0xFFFFF) / 1048575.0
+	return Vector4(1.0, 1.0, ph, 0.5)
+
+
+## Bucket the instances of one (sector, kind) on a grid sized to this tier (or cfg.cell_m) and add one MultiMesh per occupied cell.
+## [param ctx] is the build context of [method _build_cells] (shared AABBs, draw and byte counters); null is accepted.
+func _add_tier_chunks(root: Node3D, items: Array, x0: float, z0: float, sm: float, mesh: Mesh, mat: Material, begin: float, end_m: float, impostor: bool, ctx: Variant) -> void:
+	var chunk := float(cfg.cell_m) if cfg.cell_m > 0 else _grid_for(end_m)
+	var per := maxi(1, int(round(sm / chunk)))
+	var stride := FLOATS_CUSTOM if cfg.custom_data else FLOATS_PLAIN
+	var conservative := cfg.aabb == "conservative" and ctx is Dictionary
 	var cells: Dictionary = {}
 	for it: Dictionary in items:
 		var o: Vector3 = (it["t"] as Transform3D).origin
@@ -888,19 +1317,30 @@ func _add_tier_chunks(root: Node3D, items: Array, x0: float, z0: float, sm: floa
 		var lo := 1e9
 		var hi := -1e9
 		var buf := PackedFloat32Array()
-		buf.resize(list.size() * 16)
+		buf.resize(list.size() * stride)
 		for i in list.size():
 			var it: Dictionary = list[i]
 			var t: Transform3D = it["t"]
 			lo = minf(lo, t.origin.y)
 			hi = maxf(hi, t.origin.y + float(it["h"]) * 1.3)
+			var cd: Variant = _custom_of(it) if stride == FLOATS_CUSTOM else null
 			if impostor:
 				var ft := Transform3D(Basis.from_scale(Vector3(float(it["iw"]), float(it["h"]), 1.0)), t.origin - org)
-				_write(buf, i * 16, ft, it["c"])
+				_write(buf, i * stride, ft, it["c"], cd)
 			else:
-				_write(buf, i * 16, Transform3D(t.basis, t.origin - org), it["c"])
+				_write(buf, i * stride, Transform3D(t.basis, t.origin - org), it["c"], cd)
 		var aabb := AABB(Vector3(-chunk * 0.5 - 40.0, lo - 10.0, -chunk * 0.5 - 40.0), Vector3(chunk + 80.0, hi - lo + 20.0, chunk + 80.0))
-		_add_mmi(root, mesh, mat, buf, list.size(), org, aabb, begin, end_m, margin)
+		if ctx is Dictionary:
+			(_stats as Dictionary)["aabb_vol_legacy"] = float(_stats["aabb_vol_legacy"]) + aabb.get_volume()
+		if conservative:
+			# one box per cell, computed once and shared by every tier that buckets on the same cell
+			var cx := ctx as Dictionary
+			var ak := "%d,%d" % [int(chunk), ci]
+			if not (cx["aabb"] as Dictionary).has(ak):
+				(cx["aabb"] as Dictionary)[ak] = _conservative_aabb(list, org, cx["kaabb"], float(cx["amp"]))
+			aabb = (cx["aabb"] as Dictionary)[ak]
+			_stats["aabb_vol_cons"] = float(_stats["aabb_vol_cons"]) + aabb.get_volume()
+		_add_mmi(root, mesh, mat, buf, list.size(), org, aabb, begin, end_m, margin, ctx)
 
 
 var _pending_bodies: Array = []
@@ -921,34 +1361,90 @@ func _add_collider(m: Dictionary, t: Transform3D) -> void:
 	_pending_bodies.append(body)
 
 
-func _write(buf: PackedFloat32Array, o: int, t: Transform3D, c: Color) -> void:
+## Write one instance at float offset [param o]: 12 transform floats (three rows of basis row + origin component), 4 colour floats and,
+## when [param cd] (a Vector4) is given, 4 CUSTOM floats (layout verified in tests/reborn/multimesh_matrix_test.gd).
+func _write(buf: PackedFloat32Array, o: int, t: Transform3D, c: Color, cd: Variant = null) -> void:
 	var b := t.basis
 	buf[o + 0] = b.x.x; buf[o + 1] = b.y.x; buf[o + 2] = b.z.x; buf[o + 3] = t.origin.x
 	buf[o + 4] = b.x.y; buf[o + 5] = b.y.y; buf[o + 6] = b.z.y; buf[o + 7] = t.origin.y
 	buf[o + 8] = b.x.z; buf[o + 9] = b.y.z; buf[o + 10] = b.z.z; buf[o + 11] = t.origin.z
 	buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = c.a
+	if cd is Vector4:
+		var v: Vector4 = cd
+		buf[o + 16] = v.x; buf[o + 17] = v.y; buf[o + 18] = v.z; buf[o + 19] = v.w
 
 
-func _add_mmi(parent: Node3D, mesh: Mesh, mat: Material, buf: PackedFloat32Array, count: int, org: Vector3, aabb: AABB, begin: float, end: float, margin: float) -> void:
+## cfg.upload == "per_instance": replay the buffer through set_instance_transform / color / custom_data (same data as the bulk path,
+## different upload API; for the streaming benchmark only).
+func _upload_per_instance(mm: MultiMesh, buf: PackedFloat32Array, count: int, custom: bool) -> void:
+	var stride := FLOATS_CUSTOM if custom else FLOATS_PLAIN
+	for i in count:
+		var o := i * stride
+		var bs := Basis(Vector3(buf[o], buf[o + 4], buf[o + 8]), Vector3(buf[o + 1], buf[o + 5], buf[o + 9]), Vector3(buf[o + 2], buf[o + 6], buf[o + 10]))
+		mm.set_instance_transform(i, Transform3D(bs, Vector3(buf[o + 3], buf[o + 7], buf[o + 11])))
+		mm.set_instance_color(i, Color(buf[o + 12], buf[o + 13], buf[o + 14], buf[o + 15]))
+		if custom:
+			mm.set_instance_custom_data(i, Color(buf[o + 16], buf[o + 17], buf[o + 18], buf[o + 19]))
+
+
+## The ShaderMaterial that draws [param mesh] (the tier override, else its first surface's), or null for a stock material.
+func _tier_material(mesh: Mesh, mat: Material) -> ShaderMaterial:
+	var sm := mat as ShaderMaterial
+	if sm == null and mesh != null and mesh.get_surface_count() > 0:
+		sm = mesh.surface_get_material(0) as ShaderMaterial
+	return sm
+
+
+func _add_mmi(parent: Node3D, mesh: Mesh, mat: Material, buf: PackedFloat32Array, count: int, org: Vector3, aabb: AABB, begin: float, end: float, margin: float, ctx: Variant = null) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	if cfg.custom_data:
+		mm.use_custom_data = true   # before instance_count
 	mm.mesh = mesh
 	mm.instance_count = count
-	mm.buffer = buf
+	if cfg.upload == "per_instance":
+		_upload_per_instance(mm, buf, count, cfg.custom_data)
+	else:
+		mm.buffer = buf
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.position = org
 	if mat != null:
 		mmi.material_override = mat
-	# tiers overlap by the margin and dither into each other, so a tier change is not a pop
-	# the margin at a boundary is a function of its distance alone, so the two tiers that meet there agree on it (and it stays small near the camera)
-	if begin > 0.0:
-		mmi.visibility_range_begin = begin
-		mmi.visibility_range_begin_margin = clampf(begin * 0.1, 3.0, 20.0)
-	mmi.visibility_range_end = end
-	mmi.visibility_range_end_margin = clampf(end * 0.1, 3.0, 20.0)
-	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var mb := _fade_margin(begin)
+	var me := _fade_margin(end)
+	var dither := false
+	if cfg.lod_fade == "dither":
+		var tm := _tier_material(mesh, mat)
+		dither = tm != null and _declares(tm, "lod_in") and int(tm.get_shader_parameter("lod_mode")) == 1
+	if dither:
+		# the node range must contain the whole fade zone, and Godot's hysteresis would hide the incoming tier until begin + m (probed:
+		# a hidden node appears only at begin + m / end - m), so the margins are dropped: the range is [begin - m, end + m], stateless,
+		# and the per-instance dither band in the shader (a function of distance alone) is what keeps the swap from flickering.
+		if begin > 0.0:
+			mmi.visibility_range_begin = begin - mb
+		mmi.visibility_range_end = end + me
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	else:
+		if begin > 0.0:
+			mmi.visibility_range_begin = begin
+			mmi.visibility_range_begin_margin = mb
+		mmi.visibility_range_end = end
+		mmi.visibility_range_end_margin = me
+		if cfg.lod_fade == "native":
+			# probed in gl_compatibility: this does not fade, it overlaps the two tiers at full opacity across [E - m, E + m]
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		else:
+			# "off" (and dither tiers without a dither material): a hard cut with the margins as hysteresis, swapping at E + m outward
+			# and E - m inward
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = aabb
 	parent.add_child(mmi)
+	var draws := maxi(1, mesh.get_surface_count())
+	_draw_estimate += draws
+	_buffer_bytes += buf.size() * 4
+	if ctx is Dictionary:
+		(ctx as Dictionary)["draws"] = int((ctx as Dictionary)["draws"]) + draws
+		(ctx as Dictionary)["bytes"] = int((ctx as Dictionary)["bytes"]) + buf.size() * 4

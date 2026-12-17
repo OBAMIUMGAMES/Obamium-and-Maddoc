@@ -5,6 +5,7 @@ extends SceneTree
 
 const TerrainStreamerRef := preload("res://reborn/terrain/terrain_streamer.gd")
 const RebornScatterRef := preload("res://reborn/terrain/scatter.gd")
+const FoliageConfigRef := preload("res://reborn/foliage_config.gd")
 const RebornMarkersRef := preload("res://reborn/terrain/village_markers.gd")
 const RebornWaterRef := preload("res://reborn/water/water_system.gd")
 
@@ -90,6 +91,10 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			scatter.only_prefixes = PackedStringArray(a.substr(7).split(","))
+		elif a.begins_with("--foliage="):
+			# feature flags of the foliage pipeline, e.g. --foliage=cell_m=64,lod_fade=dither,custom_data=1 (see reborn/foliage_config.gd)
+			scatter.cfg = FoliageConfigRef.parse(a.substr(10))
+			print("foliage: ", scatter.cfg.describe())
 	scatter.liquid_fn = Callable(water, "liquid")
 	root.add_child(scatter)
 	scatter.attach(terrain)
@@ -151,6 +156,7 @@ func _init() -> void:
 				print("   cost ", k, " ", cc[k])
 		if OS.get_cmdline_user_args().has("--census"):
 			_census(cam)
+			print("   scatter stats ", scatter.stats())
 		var rs := RenderingServer
 		var vp := root.get_viewport()
 		print("   passes visible_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " shadow_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " visible_objects=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME))
