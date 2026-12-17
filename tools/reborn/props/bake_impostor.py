@@ -1,6 +1,19 @@
 """Blender (headless, Cycles CPU): bake an image impostor atlas for a tree model.
 
-blender -b -P bake_impostor.py -- <model.glb|.gltf|.blend-object-dir> <out_prefix> [cell_px=256] [azimuths=8] [elevations=0,35,70]
+blender -b -P bake_impostor.py -- <model.glb> <out_prefix> [cell_px] [azimuths] [elevations] [key=value ...]
+
+Positional (today's interface, unchanged): cell_px (256), azimuths (8), elevations (comma list, default 0,35,70).
+key=value (any order, may replace the positionals):
+  cell=<px>            cell edge in pixels
+  azimuths=<n>         columns: camera azimuth i * 360 / n degrees, same convention for every n
+  elevations=<a,b,..>  rings, bottom row first
+  views=4              shorthand for the 4x1 layout: azimuths=4 elevations=15 (the contract's `imp_views=4` atlas; name the
+                       output <kind>_imp4). Explicit azimuths=/elevations= override it.
+  dscale=<f>           multiply the framing (bounding-sphere) diameter by f, e.g. 0.92 for a tighter quad; the json sphere_d_m is the
+                       new value, so the runtime quad shrinks with it (default 1.0 = unchanged)
+  tmp=<dir>            where the per-cell renders go (default <out_prefix>_cells, as before). Point it at scratch so the
+                       Godot project does not import the cells.
+With no key=value the output is byte-identical to the previous version of this script.
 
 The tree is rendered orthographically from `azimuths` directions on each elevation ring, around its own origin (the point the
 game places on the ground) and the centre of its bounding sphere. Two atlases are written, cells in rows = elevation rings
@@ -15,10 +28,15 @@ import bpy, sys, os, math, json
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-SRC, OUT = argv[0], argv[1]
-CELL = int(argv[2]) if len(argv) > 2 else 256
-NAZ = int(argv[3]) if len(argv) > 3 else 8
-ELEV = [float(e) for e in argv[4].split(",")] if len(argv) > 4 else [0.0, 35.0, 70.0]
+_pos = [a for a in argv if "=" not in a]
+_kv = dict(a.split("=", 1) for a in argv if "=" in a)
+SRC, OUT = _pos[0], _pos[1]
+_views4 = _kv.get("views") == "4"
+CELL = int(_kv.get("cell", _pos[2] if len(_pos) > 2 else 256))
+NAZ = int(_kv.get("azimuths", _pos[3] if len(_pos) > 3 else (4 if _views4 else 8)))
+_el = _kv.get("elevations", _pos[4] if len(_pos) > 4 else ("15" if _views4 else "0,35,70"))
+ELEV = [float(e) for e in _el.split(",")]
+TMP = _kv.get("tmp", OUT + "_cells")
 ROUND = 0.6          # leaf normal bend towards the crown centre
 AO_MIX = 0.55        # how much of the baked occlusion reaches the albedo
 
@@ -50,7 +68,7 @@ cz = zmin + 0.5 * H
 R = 0.0
 for p in pts:
     R = max(R, (Vector((p.x, p.y, p.z - cz))).length)
-D = 2.0 * R * 1.01
+D = 2.0 * R * 1.01 * float(_kv.get("dscale", 1.0))
 # crown centre for the leaf normal bend: centroid of the upper half of the vertices
 up = [p for p in pts if p.z > zmin + 0.45 * H] or pts
 crown = Vector((sum(p.x for p in up) / len(up), sum(p.y for p in up) / len(up), sum(p.z for p in up) / len(up)))
@@ -195,7 +213,7 @@ scene.render.image_settings.color_depth = "8"
 scene.world = bpy.data.worlds.new("w")
 scene.world.color = (0, 0, 0)
 
-tmp = OUT + "_cells"
+tmp = TMP
 os.makedirs(tmp, exist_ok=True)
 centre = Vector((0.0, 0.0, cz))
 slot_src = [(o, i, s.material.name) for o in meshes for i, s in enumerate(o.material_slots) if s.material]

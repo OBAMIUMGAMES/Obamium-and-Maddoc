@@ -1,0 +1,914 @@
+{
+ "version": 1,
+ "semantics": {
+  "format": "strict JSON. Key = the glb name of a BASE_KINDS entry in reborn/terrain/scatter.gd; kinds that appear twice there (dead_trunk, nama_boulder_03, nama_boulders_01, rf_gelmi) share one entry because amp is a height fraction. New biomes: add one entry per new glb, copy a row of the same group.",
+  "wind.enabled": "false: the kind never moves (rocks, logs, roots, litter, cliffs); the other wind numbers are 0.",
+  "wind.stiffness": "0..1.5, higher = stiffer = bends less. Matches foliage_wind.gdshaderinc, where the wind_stiff uniform DIVIDES the bend (flex = (1.25 - 0.5 * CUSTOM.w) / max(wind_stiff, 0.05)). Kinds with wind.enabled = false carry 0 and must be drawn with wind off: a 0 would clamp to 0.05 and bend almost without resistance.",
+  "wind.gust": "0..1.5 multiplier on the shared travelling gust signal (wind_gust): how much the kind follows gusts rather than the steady breeze. Maps to wind_gust_amt.",
+  "wind.amp": "maximum horizontal displacement of the tip, as a fraction of the kind's own mesh height, at full gust, flutter included, canopy shelter ignored. The conservative per-cell AABB grows by amp * height * instance scale.",
+  "wind.root_lock": "fraction of the height held fixed from the root (trunk or stem that must stay anchored); the bend ramp starts above it.",
+  "wind.flutter": "0..1 weight of the small high-frequency leaf shimmer applied to vertices that carry wind weight (vertex alpha); 0 = none.",
+  "wind.canopy_shelter": "0..1: how much of the wind a closed canopy removes at this kind's height. Exposure = mix(1 - shelter, 1, CUSTOM.x sun access), so floor plants move more in treefall gaps than under a closed roof. 0 = fully exposed (emergents).",
+  "tint.hue_jitter": "0..0.3 half-range of random per-instance variation along the engine's yellow-green <-> blue-green axis, as a fraction of the permitted tint range (the multiplier clamp [0.6, 1.4], half-width 0.4).",
+  "tint.moisture_response": "0..1 strength with which the dry <-> lush axis follows the moisture mask (rock: wet darkening, moss: greening).",
+  "tint.altitude_response": "0..1 strength of the cool / pale shift with altitude over the kind's altitude range.",
+  "tint.vigour_amp": "0..0.3 half-range of brightness variation driven by CUSTOM.w (species-relative vigour jitter).",
+  "tint.note": "magnitudes only; the colour anchors (dry, lush, cool) belong to the art direction and the engine's tint pass. All values are tuning knobs, none were colour-picked.",
+  "height_bands": "eye-level plants (ferns, herbs, patches, understorey, tree-fern crowns) carry the most visible motion and variation; giants keep their lower trunk anchored (root_lock) and move only in the crown."
+ },
+ "kinds": {
+  "rf_ceiba": {
+   "group": "emergent_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 1.4,
+    "gust": 0.45,
+    "amp": 0.012,
+    "root_lock": 0.5,
+    "flutter": 0.35,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.04,
+    "moisture_response": 0.1,
+    "altitude_response": 0.1,
+    "vigour_amp": 0.06
+   },
+   "why": "Kapok: a buttressed trunk 8-16 m wide at the foot does not bend, only the umbrella crown eases (about 0.7 m at 60 m); crown colour varies little between mature trees."
+  },
+  "rf_gelmi": {
+   "group": "canopy_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 1.1,
+    "gust": 0.6,
+    "amp": 0.02,
+    "root_lock": 0.45,
+    "flutter": 0.5,
+    "canopy_shelter": 0.05
+   },
+   "tint": {
+    "hue_jitter": 0.06,
+    "moisture_response": 0.12,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.08
+   },
+   "why": "Tall clear bole under a compact crown (emergent 40-56 m and mid-storey 15-25 m share the entry; amp is a height fraction so it scales): the bole stays rigid, the crown sways and its leaves shimmer."
+  },
+  "rf_banyan": {
+   "group": "canopy_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 1.3,
+    "gust": 0.4,
+    "amp": 0.01,
+    "root_lock": 0.5,
+    "flutter": 0.4,
+    "canopy_shelter": 0.05
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.15,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.06
+   },
+   "why": "Fused trunk and aerial-root curtain make a very stiff mass; only the outer crown moves, slowly."
+  },
+  "rf_kobalt": {
+   "group": "midstorey_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.9,
+    "gust": 0.7,
+    "amp": 0.025,
+    "root_lock": 0.3,
+    "flutter": 0.55,
+    "canopy_shelter": 0.15
+   },
+   "tint": {
+    "hue_jitter": 0.07,
+    "moisture_response": 0.12,
+    "altitude_response": 0.15,
+    "vigour_amp": 0.08
+   },
+   "why": "Mid-storey umbrella crown on a buttressed foot, sheltered by the giants but fine needle foliage flutters readily."
+  },
+  "rf_under_a": {
+   "group": "understory_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.6,
+    "gust": 0.9,
+    "amp": 0.04,
+    "root_lock": 0.2,
+    "flutter": 0.6,
+    "canopy_shelter": 0.55
+   },
+   "tint": {
+    "hue_jitter": 0.09,
+    "moisture_response": 0.22,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.12
+   },
+   "why": "Slender palmate understorey tree 5-9 m: thin stem, big leaves; under the roof only a light flutter, more in treefall gaps (canopy_shelter)."
+  },
+  "rf_under_b": {
+   "group": "understory_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.65,
+    "gust": 0.9,
+    "amp": 0.035,
+    "root_lock": 0.2,
+    "flutter": 0.6,
+    "canopy_shelter": 0.55
+   },
+   "tint": {
+    "hue_jitter": 0.09,
+    "moisture_response": 0.22,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.12
+   },
+   "why": "Ovate-leaved understorey sapling 4-7 m: flexible thin stem, leaf shimmer dominates, sheltered by the canopy."
+  },
+  "rf_treefern_a": {
+   "group": "tree_fern",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.4,
+    "gust": 1.1,
+    "amp": 0.06,
+    "root_lock": 0.6,
+    "flutter": 0.8,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.08,
+    "moisture_response": 0.28,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.1
+   },
+   "why": "Tree fern: fibrous stem is held straight (root_lock) while the large crown of fronds bobs and trembles in gusts."
+  },
+  "rf_treefern_b": {
+   "group": "tree_fern",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.4,
+    "gust": 1.1,
+    "amp": 0.06,
+    "root_lock": 0.55,
+    "flutter": 0.8,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.08,
+    "moisture_response": 0.28,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.1
+   },
+   "why": "Smaller tree fern 4-6 m: short stem, frond crown close to eye level, so frond flutter is the visible motion."
+  },
+  "rf_herb_b": {
+   "group": "herb",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.3,
+    "gust": 0.9,
+    "amp": 0.09,
+    "root_lock": 0.05,
+    "flutter": 0.7,
+    "canopy_shelter": 0.55
+   },
+   "tint": {
+    "hue_jitter": 0.1,
+    "moisture_response": 0.3,
+    "altitude_response": 0.1,
+    "vigour_amp": 0.12
+   },
+   "why": "Ginger-type herb with big paddle leaves on soft pseudostems: flexible along its whole length, moves with every gust."
+  },
+  "rf_patch_a": {
+   "group": "fern",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.25,
+    "gust": 1.0,
+    "amp": 0.12,
+    "root_lock": 0.05,
+    "flutter": 0.75,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.12,
+    "moisture_response": 0.32,
+    "altitude_response": 0.15,
+    "vigour_amp": 0.12
+   },
+   "why": "Fern-led floor colony at the player's eye level: arching fronds move freely; the root mat stays anchored; sheltered when the canopy is closed."
+  },
+  "rf_patch_b": {
+   "group": "fern",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.3,
+    "gust": 0.9,
+    "amp": 0.1,
+    "root_lock": 0.08,
+    "flutter": 0.7,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.11,
+    "moisture_response": 0.3,
+    "altitude_response": 0.15,
+    "vigour_amp": 0.12
+   },
+   "why": "Ginger clump with ferns: broader, slightly stiffer leaves than the fern patch, same eye-level sway."
+  },
+  "fern_02": {
+   "group": "fern",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.25,
+    "gust": 1.0,
+    "amp": 0.1,
+    "root_lock": 0.05,
+    "flutter": 0.75,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.12,
+    "moisture_response": 0.35,
+    "altitude_response": 0.18,
+    "vigour_amp": 0.12
+   },
+   "why": "Single fern: finely divided fronds on thin rachises are the most wind-responsive plant of the floor layer."
+  },
+  "anthurium": {
+   "group": "herb",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.35,
+    "gust": 0.8,
+    "amp": 0.08,
+    "root_lock": 0.08,
+    "flutter": 0.65,
+    "canopy_shelter": 0.5
+   },
+   "tint": {
+    "hue_jitter": 0.08,
+    "moisture_response": 0.3,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.1
+   },
+   "why": "Broad leaves on stiff petioles: the whole leaf nods, but less than a fern frond."
+  },
+  "shrub_03": {
+   "group": "shrub",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.45,
+    "gust": 0.8,
+    "amp": 0.07,
+    "root_lock": 0.15,
+    "flutter": 0.6,
+    "canopy_shelter": 0.4
+   },
+   "tint": {
+    "hue_jitter": 0.1,
+    "moisture_response": 0.25,
+    "altitude_response": 0.15,
+    "vigour_amp": 0.12
+   },
+   "why": "Woody shrub: stems resist, leaf tips flutter."
+  },
+  "pachira": {
+   "group": "canopy_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.8,
+    "gust": 0.8,
+    "amp": 0.03,
+    "root_lock": 0.3,
+    "flutter": 0.6,
+    "canopy_shelter": 0.1
+   },
+   "tint": {
+    "hue_jitter": 0.06,
+    "moisture_response": 0.18,
+    "altitude_response": 0.12,
+    "vigour_amp": 0.08
+   },
+   "why": "Pachira (Ga-Wahi coast): moderate trunk, palmate leaves that move readily."
+  },
+  "pine_small": {
+   "group": "conifer",
+   "wind": {
+    "enabled": true,
+    "stiffness": 0.7,
+    "gust": 0.9,
+    "amp": 0.04,
+    "root_lock": 0.25,
+    "flutter": 0.4,
+    "canopy_shelter": 0.05
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.15,
+    "altitude_response": 0.2,
+    "vigour_amp": 0.08
+   },
+   "why": "Young pine (Ko-Wahi): springy leader and whorled branches that sway as one, needles barely flutter; colour cools with altitude."
+  },
+  "quiver_tree": {
+   "group": "succulent_tree",
+   "wind": {
+    "enabled": true,
+    "stiffness": 1.2,
+    "gust": 0.3,
+    "amp": 0.01,
+    "root_lock": 0.5,
+    "flutter": 0.05,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.25,
+    "altitude_response": 0.1,
+    "vigour_amp": 0.06
+   },
+   "why": "Quiver tree (Po-Wahi): a fat water-storing trunk and stiff succulent branches; no visible motion except in storms."
+  },
+  "rf_litter_a": {
+   "group": "litter",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.15,
+    "moisture_response": 0.4,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.1
+   },
+   "why": "Fallen broad leaves lie flat on the floor: wind off; colour from drying brown to dark wet litter."
+  },
+  "rf_litter_b": {
+   "group": "litter",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.15,
+    "moisture_response": 0.4,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.1
+   },
+   "why": "Shed frond litter lies flat: wind off; wet litter reads darker."
+  },
+  "rf_log_a": {
+   "group": "log",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.06,
+    "moisture_response": 0.3,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.06
+   },
+   "why": "Fallen trunk: rigid, wind off; moss greens with moisture."
+  },
+  "rf_log_b": {
+   "group": "log",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.06,
+    "moisture_response": 0.3,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.06
+   },
+   "why": "Fallen trunk: rigid, wind off; moss greens with moisture."
+  },
+  "rf_roots_a": {
+   "group": "root",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.04,
+    "moisture_response": 0.25,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.05
+   },
+   "why": "Buttress root mat: rigid wood, wind off; damp wood darkens."
+  },
+  "rf_roots_b": {
+   "group": "root",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.25,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.05
+   },
+   "why": "Rotted stump with root plate: rigid, wind off; mossier in wet gaps."
+  },
+  "root_cluster": {
+   "group": "root",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.2,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.05
+   },
+   "why": "Exposed root knot: rigid wood, wind off."
+  },
+  "dead_trunk": {
+   "group": "log",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.15,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.05
+   },
+   "why": "Dead wood (Ta ash-grey and Ga weathered variants share the entry): rigid, wind off."
+  },
+  "moon_rock_02": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.05,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.05
+   },
+   "why": "Lava rock: rigid; slight value jitter, barely darker when wet."
+  },
+  "moon_rock_06": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.05,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.05
+   },
+   "why": "Lava rock: rigid; slight value jitter, barely darker when wet."
+  },
+  "rock_moss_01": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.3,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.06
+   },
+   "why": "Mossy boulder: rigid; moss greener and denser with moisture."
+  },
+  "rock_moss_02": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.05,
+    "moisture_response": 0.3,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.06
+   },
+   "why": "Mossy boulder: rigid; moss greener and denser with moisture."
+  },
+  "rock_09": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.1,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.05
+   },
+   "why": "Small boulder: rigid; wet rock reads darker."
+  },
+  "rock_07": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.1,
+    "altitude_response": 0.05,
+    "vigour_amp": 0.05
+   },
+   "why": "Small boulder: rigid; wet rock reads darker."
+  },
+  "nama_boulder_03": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.04,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.06
+   },
+   "why": "Sandstone boulder (Po-Wahi; both entries share it): rigid, dry desert rock, only brightness varies."
+  },
+  "nama_boulders_01": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.04,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.06
+   },
+   "why": "Sandstone boulder group (Po-Wahi; both entries share it): rigid, dry rock, only brightness varies."
+  },
+  "nama_cliff_01": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.04,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.06
+   },
+   "why": "Sandstone cliff piece: rigid, dry."
+  },
+  "rock_face_01": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.08,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Rock face: rigid; slightly paler with altitude, darker when wet."
+  },
+  "rock_face_02": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.08,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Rock face: rigid; slightly paler with altitude, darker when wet."
+  },
+  "basalt_a": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.02,
+    "moisture_response": 0.1,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.04
+   },
+   "why": "Basalt column: rigid; dark and uniform, wet columns darker."
+  },
+  "basalt_b": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.02,
+    "moisture_response": 0.1,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.04
+   },
+   "why": "Basalt column: rigid; dark and uniform, wet columns darker."
+  },
+  "basalt_c": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.02,
+    "moisture_response": 0.1,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.04
+   },
+   "why": "Basalt column: rigid; dark and uniform, wet columns darker."
+  },
+  "sea_stack": {
+   "group": "rock",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.15,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.05
+   },
+   "why": "Sea stack: rigid; spray-wet rock darker near the waterline."
+  },
+  "cliff_granite_wall": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.12,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Granite cliff piece: rigid; stained darker where wet, paler high up."
+  },
+  "cliff_granite_ledge": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.12,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Granite cliff piece: rigid; stained darker where wet, paler high up."
+  },
+  "cliff_granite_overhang": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.12,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Granite cliff piece: rigid; stained darker where wet, paler high up."
+  },
+  "cliff_granite_tall": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.12,
+    "altitude_response": 0.08,
+    "vigour_amp": 0.05
+   },
+   "why": "Granite cliff piece: rigid; stained darker where wet, paler high up."
+  },
+  "cliff_basalt_wall": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.02,
+    "moisture_response": 0.1,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.04
+   },
+   "why": "Basalt cliff piece: rigid; dark, uniform."
+  },
+  "cliff_sandstone_wall": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.03,
+    "moisture_response": 0.04,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.06
+   },
+   "why": "Sandstone cliff piece: rigid, dry; brightness varies in bands."
+  },
+  "cliff_sea": {
+   "group": "cliff",
+   "wind": {
+    "enabled": false,
+    "stiffness": 0.0,
+    "gust": 0.0,
+    "amp": 0.0,
+    "root_lock": 0.0,
+    "flutter": 0.0,
+    "canopy_shelter": 0.0
+   },
+   "tint": {
+    "hue_jitter": 0.02,
+    "moisture_response": 0.15,
+    "altitude_response": 0.0,
+    "vigour_amp": 0.04
+   },
+   "why": "Sea cliff: rigid; spray-wet darker."
+  }
+ }
+}
