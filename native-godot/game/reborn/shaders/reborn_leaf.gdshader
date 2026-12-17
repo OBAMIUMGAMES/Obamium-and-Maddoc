@@ -14,6 +14,8 @@ uniform float round_normal = 0.75;                            // 0 flat card nor
 uniform float scissor = 0.46;
 uniform float sway = 0.9;
 uniform float backlight = 0.55;
+uniform float dry = 0.0;                                      // 1 = fallen litter: the green scan is re-coloured by its luminance (brown, not olive-black)
+uniform float ground = 0.0;                                   // 1 = lying on the floor: lit with the up normal whichever side faces the camera
 
 varying float tone;
 varying float var_t;
@@ -51,11 +53,15 @@ void fragment() {
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	float lum = dot(t.rgb, vec3(0.3333));
-	vec3 base = t.rgb * mix(tint, tint_alt, var_t * 0.6);
-	base *= ctone;
+	vec3 tn = mix(tint, tint_alt, var_t * 0.6);
+	vec3 base = mix(t.rgb * tn * ctone, vec3(lum) * 2.4 * tn, dry);
 	float shade = 0.5 + 0.9 * tone;
 	ALBEDO = base * shade;
 	ROUGHNESS = 0.85;
 	BACKLIGHT = base * backlight;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
+	if (ground > 0.5) {
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	} else if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 }

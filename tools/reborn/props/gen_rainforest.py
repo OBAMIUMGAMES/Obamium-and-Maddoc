@@ -138,6 +138,40 @@ def card(b, centre, up, size_w, size_h, quad, shade, wind, spin, sub=0.5):
     b.face(vs, 1, [(u0, v0), (u0 + sub, v0), (u0 + sub, v0 + sub), (u0, v0 + sub)], [cb, cb, ct, ct], smooth=False)
 
 
+def frond(b, base, d0, L, W, droop, cell, shade, roll, segs=4, wind=(0.2, 1.0)):
+    """One long leaf as a bent strip of quads mapped onto a whole cell of foliage_frond.png (stalk at the cell bottom).
+
+    The strip leaves `base` along d0, arches under gravity (droop = metres of sag at the tip per metre of length) and is laid
+    roughly flat: its width runs along the horizontal perpendicular, twisted by `roll` radians about the midrib.
+    cell 0/1 tree-fern frond, 2/3 broad paddle leaf (banana / ginger)."""
+    sub = 0.5
+    u0 = (cell % 2) * sub
+    v0 = sub - (cell // 2) * sub
+    pts = []
+    for i in range(segs + 1):
+        t = i / segs
+        pts.append(base + d0 * (L * t) + Vector((0, 0, -droop * L * t * t)))
+    left, right = [], []
+    for i, p in enumerate(pts):
+        tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+        side = tg.cross(UP)
+        if side.length < 1e-3:
+            side = Vector((1, 0, 0))
+        side = side.normalized()
+        side = Quaternion(tg, roll * (0.4 + 0.6 * i / segs)) @ side
+        # the lamina cups slightly: edges a little below the midrib
+        cup = Vector((0, 0, -0.08 * W))
+        left.append(b.vert(p - side * W * 0.5 + cup))
+        right.append(b.vert(p + side * W * 0.5 + cup))
+    for i in range(segs):
+        va, vb = v0 + sub * i / segs, v0 + sub * (i + 1) / segs
+        wa = wind[0] + (wind[1] - wind[0]) * i / segs
+        wb = wind[0] + (wind[1] - wind[0]) * (i + 1) / segs
+        ca = (shade * 0.9, shade * 0.92, shade * 0.88, wa)
+        cb = (shade, shade, shade, wb)
+        b.face([left[i], right[i], right[i + 1], left[i + 1]], 1, [(u0, va), (u0 + sub, va), (u0 + sub, vb), (u0, vb)], [ca, ca, cb, cb], smooth=False)
+
+
 # ------------------------------------------------------------------------------------------------------------- growth
 class Branch:
     __slots__ = ("pts", "depth", "tip", "base_r")
@@ -159,6 +193,8 @@ class Tree:
         self.roots = []          # polylines with radii (surface roots, aerial roots)
         self.leaves = []         # (pos, dir, depth, outer)
         self.trunk = []
+        self.fronds = []         # (base, dir, length, width, droop, cell, shade, roll)
+        self.stubs = []          # short broken branch tubes on logs
         self.crown_c = Vector((0, 0, spec["height"] * 0.8))
         self.crown_r = spec["crown_r"]
 
@@ -166,6 +202,128 @@ class Tree:
         return noise.noise(Vector((p.x * f + o + self.seed * 0.13, p.y * f + o * 1.7, p.z * f + o * 0.6)))
 
     def grow(self):
+        k = self.s.get("kind", "tree")
+        if k == "treefern":
+            return self.grow_treefern()
+        if k == "herb":
+            return self.grow_herb()
+        if k == "log":
+            return self.grow_log()
+        if k == "litter":
+            return self.grow_litter()
+        return self.grow_tree()
+
+    def grow_litter(self):
+        """Leaf litter: a ~5 m patch of fallen paddle leaves lying flat, densest at the middle, plus a few shed palm / fern fronds.
+
+        No stem at all (build() skips the trunk); every piece is a frond strip on the floor, so the leaf shader (with a brown
+        tint from the scatter kind) colours it. Pieces are a few cm above z=0 and the scatter aligns the patch to the slope."""
+        s, rng = self.s, self.rng
+        self.trunk = [(Vector((0, 0, 0)), 0.01), (Vector((0, 0, 0.01)), 0.01)]
+        R = s["height"] * 0.5
+        for i in range(s["pieces"]):
+            r = R * math.sqrt(rng.random()) * (0.55 + 0.45 * rng.random())
+            a = rng.uniform(0, math.tau)
+            base = Vector((math.cos(a) * r, math.sin(a) * r, 0.03 + 0.012 * (i % 4)))
+            d0 = Vector((math.cos(a * 3.1 + i), math.sin(a * 3.1 + i), rng.uniform(-0.05, 0.08))).normalized()
+            L = rng.uniform(*s["leaf_l"])
+            shade = rng.uniform(0.45, 1.0)
+            self.fronds.append((base, d0, L, L * rng.uniform(0.9, 1.1), -0.02, 2 + (i % 2), shade, rng.uniform(-0.3, 0.3)))
+        for i in range(s["dead_fronds"]):
+            a = rng.uniform(0, math.tau)
+            base = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0, R * 0.6) + Vector((0, 0, 0.06))
+            d0 = Vector((math.cos(a + 2.0), math.sin(a + 2.0), 0.02)).normalized()
+            L = rng.uniform(*s["frond_l"])
+            self.fronds.append((base, d0, L, L * 0.5, -0.01, i % 2, rng.uniform(0.3, 0.5), rng.uniform(-0.2, 0.2)))
+
+    def grow_treefern(self):
+        """Cyathea: a slender fibrous trunk carrying a shuttlecock of 2-4 m bipinnate fronds, young ones erect, old ones drooping."""
+        s, rng = self.s, self.rng
+        H = s["height"]
+        n = 10
+        lean = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)).normalized() * s["lean"]
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            p = Vector((lean.x * t * t * H * 0.15, lean.y * t * t * H * 0.15, H * t))
+            p.x += self.noise3(p, 0.3) * 0.25 * t
+            p.y += self.noise3(p, 0.3, 5) * 0.25 * t
+            r = s["trunk_r"] * (1.25 - 0.35 * t) * (1.0 + 0.6 * math.exp(-p.z / 0.6))     # root-mantle swelling at the foot
+            pts.append((p, r))
+        self.trunk = pts
+        top = pts[-1][0]
+        nf = s["fronds"]
+        for k in range(nf):
+            az = k * 2.39996 + rng.uniform(-0.2, 0.2)            # golden-angle phyllotaxis
+            age = k / max(nf - 1, 1)                             # 0 young (erect) .. 1 old (drooping)
+            el = math.radians(s.get("el0", 62) - s.get("el_span", 70) * age + rng.uniform(-8, 8))
+            d = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
+            L = s["frond_l"] * rng.uniform(0.85, 1.1) * (0.8 + 0.3 * (1 - abs(age - 0.5)))
+            shade = (0.78 + 0.32 * (1 - age)) * rng.uniform(0.9, 1.05)
+            if age > 0.92 and rng.random() < 0.6:
+                shade *= 0.55                                     # a browning old frond hangs under the crown
+            self.fronds.append((top + d * 0.15, d, L, s["frond_w"] * rng.uniform(0.9, 1.1), s["frond_droop"] * (0.5 + age), rng.randrange(2), shade, rng.uniform(-0.5, 0.5)))
+        self.crown_c = top
+        self.crown_r = s["frond_l"]
+
+    def grow_herb(self):
+        """Ginger / heliconia / wild banana clump: several pseudostems, broad paddle leaves alternating up each, arching outward."""
+        s, rng = self.s, self.rng
+        ns = rng.randint(*s["stems"])
+        for k in range(ns):
+            a = rng.uniform(0, math.tau)
+            off = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0, s["spread"])
+            Hs = s["height"] * rng.uniform(0.6, 1.0)
+            tilt = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.05, 0.2)
+            pts = [(off + (tilt + UP).normalized() * Hs * t, s["trunk_r"] * (1 - 0.5 * t)) for t in (0, 0.33, 0.66, 1.0)]
+            self.branches.append(Branch(pts, 1))
+            nl = rng.randint(*s["leaves"])
+            for j in range(nl):
+                t = (0.75 + 0.25 * j / max(nl - 1, 1)) if s.get("top_leaves") else (0.2 + 0.8 * j / max(nl - 1, 1))
+                p = off + (tilt + UP).normalized() * Hs * t
+                az = a + (math.pi if j % 2 else 0) + rng.uniform(-0.5, 0.5)
+                el = math.radians(rng.uniform(*s["leaf_el"]))
+                d = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
+                self.fronds.append((p, d, s["leaf_l"] * rng.uniform(0.8, 1.1), s["leaf_w"], s["leaf_droop"], 2 + rng.randrange(2), rng.uniform(0.8, 1.05), rng.uniform(-0.6, 0.6)))
+        self.crown_c = Vector((0, 0, s["height"] * 0.7))
+        self.crown_r = s["leaf_l"] * 1.4
+
+    def grow_log(self):
+        """Fallen trunk lying along +X: tapered, slightly bowed, a torn root plate at one end and a snapped end at the other,
+        a few broken limb stubs, and epiphytic ferns along the top. Its underside sits ~40 % of its radius below ground."""
+        s, rng = self.s, self.rng
+        L, r0 = s["height"], s["trunk_r"]
+        n = 12
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            r = r0 * (1.0 - 0.38 * t)
+            bow = math.sin(t * math.pi) * L * 0.025
+            p = Vector((L * (t - 0.5), bow * rng.uniform(0.6, 1.0) if i else 0.0, r * 0.6 + self.noise3(Vector((t * 4, 0, 0)), 1.0) * 0.08))
+            pts.append((p, r))
+        self.trunk = pts
+        for k in range(s["stubs"]):
+            t = rng.uniform(0.35, 0.92)
+            i = int(t * n)
+            p, r = pts[i]
+            az = rng.uniform(-2.4, 2.4)
+            d = Vector((rng.uniform(-0.3, 0.6), math.sin(az), abs(math.cos(az)) + 0.3)).normalized()
+            q = p + Vector((0, 0, 0)) + d * r * 0.7
+            ln = rng.uniform(0.4, 1.3)
+            self.stubs.append([(q - d * r * 0.3, r * 0.34), (q + d * ln * 0.6, r * 0.31), (q + d * ln, r * 0.29)])
+        for k in range(s["ferns"]):
+            t = rng.uniform(0.1, 0.9)
+            p, r = pts[int(t * n)]
+            base = p + Vector((0, rng.uniform(-0.3, 0.3) * r, r * 0.92))
+            for j in range(rng.randint(3, 5)):
+                az = rng.uniform(0, math.tau)
+                el = math.radians(rng.uniform(15, 50))
+                d = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
+                self.fronds.append((base, d, rng.uniform(0.8, 1.3), 0.6, 0.35, rng.randrange(2), rng.uniform(0.75, 1.0), rng.uniform(-0.4, 0.4)))
+        self.crown_c = Vector((0, 0, r0))
+        self.crown_r = L * 0.5
+
+    def grow_tree(self):
         s, rng = self.s, self.rng
         H = s["height"]
         # ---- trunk spine: gentle low-frequency wander, optional lean, radius from the pipe-model target
@@ -332,31 +490,66 @@ def build(tree, lod, name):
             return 0.0
         return s["flute"] * math.sin(a * s["flute_n"] + p.z * 0.2) * max(0.0, 1.0 - p.z / max(s["flute_h"], 0.1))
 
-    tube(b, tree.trunk, sides + (2 if lod == 0 else 0), vtile, 1.0, 0.0, 0.05, 1.0, True, flute)
+    kind = s.get("kind", "tree")
+    if kind == "log":
+        rings = tube(b, tree.trunk, {0: 9, 1: 7, 2: 5}[lod], vtile, 0.8, 0.0, 0.0, 1.0, False, None)
+        # snapped / torn ends: a jagged fan instead of a flat cap, splinters pushed out along the axis
+        for end in (0, -1):
+            ring, _, _ = rings[end]
+            p, r = tree.trunk[end]
+            axis = (tree.trunk[-1][0] - tree.trunk[0][0]).normalized() * (1 if end else -1)
+            c = b.vert(p + axis * r * 0.2)
+            cc = (0.55, 0.5, 0.45, 0.0)
+            ns = len(ring)
+            for k in range(ns):
+                spl = b.vert(ring[k].co + axis * r * rng.uniform(0.1, 0.9) * (1 if k % 2 else 0.3))
+                b.face([ring[k], ring[(k + 1) % ns], c], 0, [(0, 0), (0.1, 0), (0.05, 0.1)], [cc] * 3)
+                if lod == 0:
+                    b.face([ring[k], spl, ring[(k + 1) % ns]], 0, [(0, 0), (0.05, 0.3), (0.1, 0)], [cc] * 3)
+        if lod < 2:
+            for st in tree.stubs:
+                rs = tube(b, st, 5 if lod == 0 else 4, vtile, 0.8, 0.0, 0.0, 1.0, False)
+                ring, _, _ = rs[-1]
+                c = b.vert(st[-1][0] + (st[-1][0] - st[-2][0]).normalized() * st[-1][1] * 0.25)   # snapped, not sharpened
+                for k in range(len(ring)):
+                    b.face([ring[k], ring[(k + 1) % len(ring)], c], 0, [(0, 0), (0.1, 0), (0.05, 0.1)], [(0.55, 0.5, 0.45, 0.0)] * 3)
+    elif kind != "litter":
+        tube(b, tree.trunk, (sides + (2 if lod == 0 else 0)) if kind == "tree" else {0: 6, 1: 5, 2: 4}[lod], vtile, 1.0, 0.0, 0.05, 1.0, True, flute)
+    fkeep = {0: 1.0, 1: 0.7, 2: 0.4}[lod]
+    fsegs = {0: 4, 1: 3, 2: 2}[lod] if kind != "litter" else 1
+    for i, (fb, fd, fl, fw, fdr, fc, fsh, frl) in enumerate(tree.fronds):
+        if lod and (i * 7919 + 13) % 100 >= fkeep * 100:
+            continue
+        frond(b, fb, fd, fl, fw * (1.0 if lod == 0 else 1.15), fdr, fc, fsh, frl, fsegs)
     # buttress flanges
     for (a, hh, rr, tt, wo) in tree.flanges:
         d = Vector((math.cos(a), math.sin(a), 0))
         tg = Vector((-d.y, d.x, 0))
         r_t = tree.trunk[0][1]
         m = 9 if lod == 0 else (6 if lod == 1 else 4)
-        L, R, T, A = [], [], [], []
+        L, R, E, A = [], [], [], []
+        tones = []
         for j in range(m):
             q = j / (m - 1)                       # 0 top .. 1 ground
-            y = hh * (1 - q)
+            # outline: a plank that leaves the bole steeply and sweeps out to the ground in a shallow concave curve, then dives
+            y = hh * (1 - q) ** 1.15
             dist = r_t * 0.78 + (rr - r_t * 0.2) * (q ** s["buttress_pow"])
-            wob = math.sin(wo + q * 4.0) * rr * 0.07 * q
-            c = d * dist + tg * wob + Vector((0, 0, y - 0.25 * q))
-            th = tt * (0.55 + 0.7 * q)
+            wob = math.sin(wo + q * 4.0) * rr * 0.09 * q + math.sin(wo * 2.3 + q * 9.0) * 0.06 * q
+            c = d * dist + tg * wob + Vector((0, 0, y - 0.35 * q * q))
+            th = tt * (0.5 + 1.1 * q * q)         # thin plank high up, thickening into a root at the foot
             L.append(b.vert(c + tg * th * 0.5))
             R.append(b.vert(c - tg * th * 0.5))
+            E.append(b.vert(c + d * th * 0.45 + Vector((0, 0, th * 0.15))))   # rounded blade edge, not a sawn board
             A.append(b.vert(d * (r_t * 0.4) + Vector((0, 0, y))))
-        ln = 0.0
+            tones.append(0.95 - 0.3 * q * q)      # damp and darker where the plank meets the litter
         for j in range(m - 1):
             v0, v1 = j / (m - 1) * hh / vtile, (j + 1) / (m - 1) * hh / vtile
-            c4 = (1, 1, 1, 0.0)
-            b.face([L[j], L[j + 1], R[j + 1], R[j]], 0, [(0.0, v0), (0.0, v1), (0.2, v1), (0.2, v0)], [c4] * 4)
-            b.face([A[j], A[j + 1], L[j + 1], L[j]], 0, [(0.2, v0), (0.2, v1), (0.5, v1), (0.5, v0)], [(0.9, 0.9, 0.9, 0.0)] * 4)
-            b.face([R[j], R[j + 1], A[j + 1], A[j]], 0, [(0.5, v0), (0.5, v1), (0.8, v1), (0.8, v0)], [(0.9, 0.9, 0.9, 0.0)] * 4)
+            ta, tb = tones[j], tones[j + 1]
+            ca, cb = (ta, ta, ta, 0.0), (tb, tb, tb, 0.0)
+            b.face([L[j], L[j + 1], E[j + 1], E[j]], 0, [(0.0, v0), (0.0, v1), (0.1, v1), (0.1, v0)], [ca, cb, cb, ca])
+            b.face([E[j], E[j + 1], R[j + 1], R[j]], 0, [(0.1, v0), (0.1, v1), (0.2, v1), (0.2, v0)], [ca, cb, cb, ca])
+            b.face([A[j], A[j + 1], L[j + 1], L[j]], 0, [(0.2, v0), (0.2, v1), (0.5, v1), (0.5, v0)], [ca, cb, cb, ca])
+            b.face([R[j], R[j + 1], A[j + 1], A[j]], 0, [(0.5, v0), (0.5, v1), (0.8, v1), (0.8, v0)], [ca, cb, cb, ca])
     for rp in tree.roots:
         if lod == 2:
             continue
@@ -364,17 +557,22 @@ def build(tree, lod, name):
     for br in tree.branches:
         if br.depth > maxdepth:
             continue
-        if lod == 0 and br.depth >= s["depth"] and rng.random() < 0.8:
+        if lod == 0 and br.depth >= s["depth"] and rng.random() < 0.85:
             continue
+        if lod == 0 and br.depth == s["depth"] - 1 and br.depth >= 3 and rng.random() < 0.45:
+            continue                              # fine twigs inside the foliage mass: never seen through the cards
         w0 = min(1.0, 0.15 * br.depth)
-        ds = {0: [0, sides, 5, 4, 3, 3], 1: [0, 5, 4, 3, 3, 3], 2: [0, 4, 3, 3, 3, 3]}[lod]
+        ds = {0: [0, sides, 5, 3, 3, 3], 1: [0, 5, 4, 3, 3, 3], 2: [0, 4, 3, 3, 3, 3]}[lod]
         tube(b, br.pts, ds[min(br.depth, 5)], vtile, 1.0, w0, min(1.0, w0 + 0.35 + 0.1 * br.depth), 1.0, True)
     # foliage: LOD0 all anchors, LOD1 ~45 % with larger cards, LOD2 ~18 % larger still
-    keep = {0: 1.0, 1: 0.33, 2: 0.10}[lod]
-    grow = {0: 1.0, 1: 1.7, 2: 2.8}[lod]
-    cw, ch = s["card"]
-    for (p, d, depth, outer) in tree.leaves:
-        if rng.random() > keep:
+    keep = {0: 1.0, 1: 0.36, 2: 0.11}[lod]
+    grow = {0: 1.0, 1: 1.65, 2: 2.8}[lod]
+    cw, ch = s.get("card", (1, 1))
+    stride = max(1, round(1.0 / keep))
+    for li, (p, d, depth, outer) in enumerate(tree.leaves):
+        # anchors are stored branch by branch, so taking every k-th keeps foliage on EVERY limb at LOD1/2 (a random cut left
+        # whole limbs bare: the "antler forks" of art review 1, L5)
+        if li % stride:
             continue
         n_cards = s["cards_per_anchor"] if lod == 0 else 1
         for k in range(n_cards):
@@ -387,7 +585,7 @@ def build(tree, lod, name):
 
 # ------------------------------------------------------------------------------------------------------------- species
 BASE = dict(height=40, crown_r=14, trunk_r=1.2, taper=0.55, taper_pow=1.6, crown_start=0.62, wobble=1.0, lean=0.4, flare=0.5, flare_h=2.0,
-            buttress_n=0, buttress_h=5, buttress_r=3, buttress_t=0.5, buttress_pow=2.2, root_chance=0.6, aerial_roots=0, aerial_h=10, aerial_r=0.18,
+            buttress_n=0, buttress_h=5, buttress_r=3, buttress_t=0.5, buttress_pow=1.5, root_chance=0.6, aerial_roots=0, aerial_h=10, aerial_r=0.18,
             limbs=5, limb_zspread=0.1, limb_elev=(30, 60), limb_len=14, limb_r=0.5, asym=0.35, depth=4, seg=4.0, wander=0.3, photo=0.35, droop=0.5, tip_r=0.35,
             children=(5, 5, 4), child_from=0.3, branch_ang=(35, 70), ratio=0.5, child_r=0.5, leaf_per_tip=3, leaf_span=0.5, card=(2.2, 2.2),
             cards_per_anchor=2, sides=7, bark_tile=3.0, flute=0.0, flute_n=5, flute_h=5.0, leader=False, leader_leaf=True, bole=True)
@@ -395,10 +593,10 @@ BASE = dict(height=40, crown_r=14, trunk_r=1.2, taper=0.55, taper_pow=1.6, crown
 SPECIES = {
     # emergent kapok / ceiba: very tall straight bole, plank buttresses, a broad high crown of a few huge limbs, feathery leaves
     "kapok": [
-        dict(BASE, height=62, crown_r=24, trunk_r=1.9, taper=0.62, crown_start=0.64, buttress_n=6, buttress_h=11, buttress_r=6.5, buttress_t=0.55, flare=0.35,
+        dict(BASE, height=62, crown_r=24, trunk_r=1.9, taper=0.62, crown_start=0.64, buttress_n=6, buttress_h=9, buttress_r=4.8, buttress_t=0.5, flare=0.35,
              limbs=7, limb_zspread=0.16, limb_elev=(8, 30), limb_len=25, limb_r=0.44, asym=0.45, depth=4, children=(6, 5, 4), ratio=0.5, droop=1.2, photo=0.35,
              card=(3.4, 3.4), cards_per_anchor=1, leaf_per_tip=3, leaf_span=0.6, bark_tile=4.5, wobble=1.4, seg=5.0, tag="pinnate"),
-        dict(BASE, height=52, crown_r=21, trunk_r=1.6, taper=0.6, crown_start=0.62, buttress_n=5, buttress_h=9, buttress_r=5.5, buttress_t=0.5,
+        dict(BASE, height=52, crown_r=21, trunk_r=1.6, taper=0.6, crown_start=0.62, buttress_n=5, buttress_h=7.5, buttress_r=4.2, buttress_t=0.45,
              limbs=6, limb_zspread=0.16, limb_elev=(10, 36), limb_len=21, limb_r=0.46, asym=0.5, depth=4, children=(6, 5, 4), ratio=0.52, droop=1.0,
              card=(3.2, 3.2), cards_per_anchor=1, leaf_span=0.6, bark_tile=4.5, seg=5.0, tag="pinnate"),
     ],
@@ -440,6 +638,31 @@ SPECIES = {
              leaf_per_tip=2, card=(1.1, 1.1), cards_per_anchor=1, bark_tile=1.2, sides=5, seg=1.4, tag="palmate"),
         dict(BASE, height=6, crown_r=2.4, trunk_r=0.09, taper=0.55, crown_start=0.5, buttress_n=0, flare=0.1, lean=1.0, limbs=4, limb_elev=(20, 55),
              limb_len=2.0, limb_r=0.55, depth=3, children=(3, 3), droop=0.9, leaf_per_tip=2, card=(0.9, 0.9), bark_tile=1.0, sides=5, seg=1.2, tag="ovate"),
+    ],
+    # tree fern (Cyathea / Dicksonia): gaps, stream banks, wet gullies
+    "treefern": [
+        dict(BASE, kind="treefern", height=5.5, trunk_r=0.13, lean=0.5, fronds=16, frond_l=3.2, frond_w=1.6, frond_droop=0.32, bark_tile=1.0, sides=6),
+        dict(BASE, kind="treefern", height=3.2, trunk_r=0.11, lean=0.8, fronds=13, frond_l=2.6, frond_w=1.3, frond_droop=0.36, bark_tile=1.0, sides=6),
+    ],
+    # ground fern (Asplenium / Dryopteris rosette): an arching shuttlecock of 1-1.6 m fronds straight from the litter
+    "fern": [
+        dict(BASE, kind="treefern", height=0.22, trunk_r=0.07, lean=0.2, fronds=12, frond_l=1.5, frond_w=0.75, frond_droop=0.28, el0=72, el_span=55, bark_tile=1.0, sides=6),
+        dict(BASE, kind="treefern", height=0.16, trunk_r=0.06, lean=0.3, fronds=9, frond_l=1.1, frond_w=0.55, frond_droop=0.3, el0=68, el_span=50, bark_tile=1.0, sides=6),
+    ],
+    # big-leaved herbs: a ginger / heliconia clump (a) and a wild banana (b)
+    "herb": [
+        dict(BASE, kind="herb", height=1.9, trunk_r=0.025, stems=(5, 8), spread=0.7, leaves=(5, 7), leaf_l=1.0, leaf_w=0.95, leaf_droop=0.25, leaf_el=(25, 55), bark_tile=1.0),
+        dict(BASE, kind="herb", height=3.0, trunk_r=0.10, stems=(2, 4), spread=0.6, leaves=(4, 6), leaf_l=2.2, leaf_w=2.1, leaf_droop=0.32, leaf_el=(35, 65), bark_tile=1.2, top_leaves=True),
+    ],
+    # leaf litter patch: fallen broad leaves and shed fronds (floor dressing under the canopy, art review 1 L3)
+    "litter": [
+        dict(BASE, kind="litter", height=5.0, pieces=46, leaf_l=(0.28, 0.5), dead_fronds=3, frond_l=(1.4, 2.4)),
+        dict(BASE, kind="litter", height=3.6, pieces=30, leaf_l=(0.22, 0.42), dead_fronds=1, frond_l=(1.2, 2.0)),
+    ],
+    # fallen trunk (size along X); the scatter's size is its length
+    "log": [
+        dict(BASE, kind="log", height=14.0, trunk_r=0.85, stubs=4, ferns=5, bark_tile=2.4),
+        dict(BASE, kind="log", height=9.0, trunk_r=0.58, stubs=3, ferns=3, bark_tile=2.0),
     ],
 }
 

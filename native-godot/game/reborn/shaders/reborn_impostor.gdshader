@@ -25,6 +25,8 @@ float vnoise(vec2 p) {
 
 varying vec2 quv;
 varying float ivar;
+varying vec3 w_right;
+varying vec3 w_tocam;
 
 void vertex() {
 	vec3 pos = MODEL_MATRIX[3].xyz;
@@ -39,6 +41,8 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * m;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	ivar = fract(sin(dot(pos.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	w_right = right;
+	w_tocam = to_cam;
 	quv = vec2(VERTEX.x + 0.5, VERTEX.y);      // quad spans x -0.5..0.5, y 0..1
 }
 
@@ -46,21 +50,43 @@ void fragment() {
 	vec2 p = quv;
 	float inside = 0.0;
 	vec3 col = crown_col;
+	vec3 wn = vec3(0.0, 1.0, 0.0);
 	if (shape == 0) {
-		vec2 c = vec2(0.5, crown_start + (1.0 - crown_start) * 0.5);
-		vec2 r = vec2(0.5, (1.0 - crown_start) * 0.5);
-		vec2 q = (p - c) / r;
-		float ang = atan(q.y, q.x);
-		float lump = 1.0 + 0.17 * sin(ang * 5.0 + ivar * 20.0) + 0.09 * sin(ang * 9.0 + ivar * 7.0) + 0.16 * (vnoise(p * 14.0 + ivar * 13.0) - 0.5);
-		inside = step(dot(q, q), lump * lump);
-		float tr = step(abs(p.x - 0.5), 0.03 + 0.05 * (1.0 - p.y)) * step(p.y, crown_start + 0.12);
+		// A crown seen from afar is a cluster of rounded leaf masses, not one ellipse (art review 1, L1/L4): the silhouette is the
+		// union of seven sub-crowns placed per tree, each shaded as a dome (its normal is lit by the sun like the near trees).
+		float cs = crown_start;
+		vec2 best = vec2(-1.0, 0.0);              // (dome height, blob index)
+		vec3 bn = vec3(0.0, 0.0, 1.0);
+		for (int i = 0; i < 7; i++) {
+			float fi = float(i);
+			float h1 = fract(sin(ivar * 91.7 + fi * 12.31) * 4375.85);
+			float h2 = fract(sin(ivar * 37.3 + fi * 7.77) * 2317.13);
+			float h3 = fract(sin(ivar * 13.9 + fi * 3.21) * 9157.41);
+			// sub-crowns crowd the upper middle; outer ones sit lower (a domed, not boxy, outline)
+			float ang = fi * 2.399 + ivar * 6.28;
+			float rad = (i == 0) ? 0.0 : (0.22 + 0.16 * h1);
+			vec2 c = vec2(0.5 + cos(ang) * rad, cs + (1.0 - cs) * (0.55 + sin(ang) * rad * 0.55 - abs(cos(ang)) * rad * 0.35));
+			float r = (i == 0 ? 0.30 : 0.17 + 0.12 * h2);
+			vec2 q = (p - c) / vec2(r, r * (1.0 - cs) * 1.9);
+			float edge = 1.0 + 0.12 * (vnoise(p * 22.0 + fi * 3.1 + ivar * 9.0) - 0.5);
+			float d2 = dot(q, q);
+			if (d2 < edge * edge) {
+				float hz = sqrt(max(edge * edge - d2, 0.0)) * r + h3 * 0.02;
+				if (hz > best.x) { best = vec2(hz, fi); bn = normalize(vec3(q.x, q.y, sqrt(max(1.0 - d2, 0.0)) + 0.25)); }
+			}
+		}
+		inside = step(0.0, best.x);
+		float tr = step(abs(p.x - 0.5), 0.03 + 0.05 * (1.0 - p.y)) * step(p.y, cs + 0.12);
 		if (inside < 0.5 && tr > 0.5) { inside = 1.0; col = trunk_col; }
 		else {
-			float top = smoothstep(crown_start, 1.0, p.y);
+			float top = smoothstep(cs, 1.0, p.y);
 			vec3 hue = mix(vec3(0.82, 0.95, 0.7), vec3(1.2, 1.12, 0.62), ivar);
-			vec2 np = p * vec2(9.0, 7.0) + ivar * 31.0;
-			float speck = 0.62 + 0.5 * vnoise(np) + 0.3 * vnoise(np * 2.7 + 7.0) - 0.18 * smoothstep(0.55, 1.0, length(q));
-			col = crown_col * hue * crown_tone(MODEL_MATRIX[3].xz) * (0.55 + 0.8 * top) * speck;
+			float bv = 0.84 + 0.32 * fract(sin(ivar * 51.3 + best.y * 17.1) * 3117.7);   // each leaf mass its own value
+			vec2 np = p * vec2(16.0, 12.0) + ivar * 31.0;
+			float speck = 0.7 + 0.42 * vnoise(np) + 0.25 * vnoise(np * 2.7 + 7.0);
+			col = crown_col * hue * crown_tone(MODEL_MATRIX[3].xz) * (0.95 + 0.4 * top) * speck * bv * 1.3;   // the dome term darkens the flank, so lift the base to match the near trees
+			wn = normalize(w_right * bn.x + vec3(0.0, 1.0, 0.0) * bn.y + w_tocam * bn.z);
+			wn = normalize(mix(vec3(0.0, 1.0, 0.0), wn, 0.6));
 		}
 	} else if (shape == 1) {
 		float cone = (1.0 - p.y) * 0.5 * 1.1;
@@ -78,7 +104,8 @@ void fragment() {
 		col = crown_col * (0.65 + 0.5 * p.y);
 	}
 	if (inside < 0.5) discard;
+	col = mix(vec3(dot(col, vec3(0.3333))), col, 0.8);   // the sunlit near domes went lime next to the leaf-card trees (art review 2, L4)
 	ALBEDO = col * COLOR.rgb;
 	ROUGHNESS = 1.0;
-	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }

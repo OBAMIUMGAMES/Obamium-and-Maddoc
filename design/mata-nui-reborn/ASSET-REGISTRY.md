@@ -164,4 +164,20 @@ Built by `tools/reborn/props/author_geology.py` (Blender, deterministic seeds) a
 | `mesa_block` | 2072 / 621 / 145 | Monument Valley buttes | Talus apron, caprock lip. |
 | `buttress_tree_a/b/c` | 1260–1372 / 372–406 / 56–65 | Daintree / Bornean emergents | Flanged trunk, umbrella crown of ragged clumps; still stylised faceted. |
 
+### Le-Wahi rainforest kit (`tools/reborn/props/gen_rainforest.py`, Blender, deterministic seeds; LOD1/LOD2 authored by the generator itself)
+Leaf cards sample atlases composited offline by `tools/reborn/props/make_leaf_clumps.py` from Poly Haven CC0 leaf scans
+(`foliage_ovate/palmate/pinnate.png`; `foliage_frond.png` = tree-fern fronds cut from `jacaranda_tree` leaflets and broad
+paddle leaves from `island_tree_01`, both https://polyhaven.com, CC0, sources in `tools/reborn/assets_src/polyhaven/`, not in git).
+
+| Kit | LOD0 / 1 / 2 tris | Intended reference | Notes |
+|---|---|---|---|
+| `rf_kapok_a/b`, `rf_dipter_a/b`, `rf_fig_a/b` | 11.0k–17.0k / 2–4.5k / 0.6–1.3k | Ceiba, Shorea, strangler fig emergents | Recursive limbs, flanged buttresses, leaf-card crowns; impostor beyond the fade. |
+| `rf_canopy_a/b/c` | 7.7k–10.1k / ~2k / ~0.6k | Daintree mid-canopy | Three leaf types. |
+| `rf_under_a/b` | 1.5k–1.6k / – / – | understory treelets | Leaning stems, few large leaves. |
+| `rf_treefern_a/b` | 254 / 230 (LOD0) | Cyathea | Shuttlecock of frond strips, root-mantle trunk. |
+| `rf_fern_a/b` | 222 / 159 / 108 | Asplenium / Dryopteris rosette | Replaces the `fern_02` scan in Le (its far LODs flattened into grey rosettes). |
+| `rf_herb_a` (ginger), `rf_herb_b` (wild banana) | 712 / 304 (LOD0) | Zingiberaceae, Musa | Paddle-leaf strips on stems. |
+| `rf_log_a/b` | 512 / 431 (LOD0) | fallen emergent trunks | Snapped splintered ends, snapped stubs, epiphytic ferns; log bark variant without damp-foot darkening. |
+| `rf_litter_a/b` | 98 / 70 / 40 | rainforest leaf litter | Flat fallen leaves + shed fronds; brown via the leaf shader's `dry`/`ground` mode. |
+
 Streaming architecture (see `terrain/scatter.gd`): per-chunk MultiMesh per LOD tier (LOD0 20 % / LOD1 50 % / last mesh tier 100 % of the kind's fade distance), dithered `VISIBILITY_RANGE_FADE_SELF` margins so tiers do not pop, and a procedural camera-facing impostor tier (`reborn_impostor.gdshader`) out to ≤1.75 km inside the 1.5 km sector residency. Density is not reduced to gain performance. Device performance is **not yet measured**.

@@ -14,10 +14,10 @@ const BASE_KINDS := [
 	{"glb": "moon_rock_02", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 3.0, "size": [0.8, 3.2], "slope": [0, 60], "alt": [1, 900], "fade": 260.0, "sink": 0.25, "align": 0.4, "tint": Color(0.55, 0.55, 0.58)},
 	{"glb": "moon_rock_06", "w": [1.0, 0.0, 0.0, 0.0, 0.3, 0.0], "dens": 2.0, "size": [1.0, 4.5], "slope": [10, 70], "alt": [1, 900], "fade": 300.0, "sink": 0.3, "align": 0.3, "tint": Color(0.5, 0.5, 0.52)},
 	{"glb": "dead_trunk", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.55, "size": [3.5, 7.0], "slope": [0, 30], "alt": [3, 500], "fade": 280.0, "sink": 0.05, "align": 0.0, "tint": Color(0.18, 0.15, 0.13)},
-	{"glb": "dead_trunk", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.45, "size": [4.0, 9.0], "slope": [0, 28], "alt": [2, 380], "fade": 220.0, "sink": 0.18, "align": 0.3, "tint": Color(0.55, 0.45, 0.36), "eco": {"cl": [70.0, 0.4, 0.2, 0.3], "gapx": 2.5, "sep": 12.0}},
-	{"glb": "rock_moss_01", "w": [0.0, 0.8, 0.0, 0.8, 0.0, 0.0], "dens": 0.5, "size": [2.5, 6.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
-	{"glb": "rock_moss_02", "w": [0.0, 0.7, 0.0, 0.9, 0.0, 0.5], "dens": 0.5, "size": [2.0, 5.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
-	{"glb": "rock_09", "w": [0.0, 0.5, 0.0, 0.3, 0.3, 1.0], "dens": 2.2, "size": [0.7, 2.6], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
+	{"glb": "dead_trunk", "w": [0.0, 0.1, 0.0, 0.0, 0.0, 0.0], "dens": 0.45, "size": [4.0, 9.0], "slope": [0, 28], "alt": [2, 380], "fade": 220.0, "sink": 0.18, "align": 0.3, "tint": Color(0.55, 0.45, 0.36), "eco": {"cl": [70.0, 0.4, 0.2, 0.3], "gapx": 2.5, "sep": 12.0}},
+	{"glb": "rock_moss_01", "w": [0.0, 0.8, 0.0, 0.25, 0.0, 0.0], "dens": 0.5, "size": [2.5, 6.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
+	{"glb": "rock_moss_02", "w": [0.0, 0.7, 0.0, 0.0, 0.0, 0.5], "dens": 0.5, "size": [2.0, 5.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
+	{"glb": "rock_09", "w": [0.0, 0.5, 0.0, 0.0, 0.3, 1.0], "dens": 2.2, "size": [0.7, 2.6], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
 	{"glb": "rock_07", "w": [0.0, 0.5, 0.0, 0.0, 0.8, 1.0], "dens": 1.6, "size": [0.8, 3.0], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
 	{"glb": "nama_boulder_03", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.45, "size": [1.5, 6.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.25, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85, "strata": 1.0}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
 	{"glb": "nama_boulders_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.35, "size": [2.0, 8.0], "slope": [0, 55], "alt": [1, 700], "fade": 330.0, "sink": 0.2, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85, "strata": 1.0}, "eco": {"cl": [70.0, 0.55, 0.14, 0.04]}},
@@ -26,10 +26,10 @@ const BASE_KINDS := [
 	{"glb": "nama_cliff_01", "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.3], "dens": 0.12, "size": [10.0, 22.0], "slope": [20, 85], "alt": [3, 900], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.92, 0.6, 0.4), "mix": 0.85}},
 	{"glb": "rock_face_01", "w": [0.4, 0.5, 0.0, 0.0, 1.0, 0.7], "dens": 0.16, "size": [7.0, 16.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "rock_face_02", "w": [0.4, 0.5, 0.0, 0.2, 1.0, 0.7], "dens": 0.16, "size": [6.0, 14.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
-	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.3], "dens": 12.0, "eco": {"moist": [0.1, 0.5, 0.35], "cl": [22.0, 0.45, 0.18, 0.25], "gapx": 2.2}, "size": [0.9, 2.0], "slope": [0, 40], "alt": [1, 400], "fade": 70.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
-	{"glb": "anthurium", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 6.0, "eco": {"moist": [0.2, 0.6, 0.2], "cl": [28.0, 0.5, 0.15, 0.15], "gapx": 1.8}, "size": [1.2, 2.4], "slope": [0, 35], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.6, "tint": Color(0.7, 0.95, 0.7)},
-	{"glb": "shrub_03", "w": [0.0, 0.7, 0.0, 0.4, 0.0, 0.3], "dens": 3.5, "eco": {"moist": [0.1, 0.5, 0.4], "cl": [30.0, 0.45, 0.18, 0.2], "gapx": 2.0}, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
-	{"glb": "root_cluster", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.35, "size": [3.5, 7.0], "slope": [0, 30], "alt": [1, 400], "fade": 240.0, "sink": 0.1, "align": 0.0, "tint": Color(0.8, 0.75, 0.7)},
+	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 0.0, 0.0, 0.3], "dens": 14.0, "eco": {"moist": [0.1, 0.5, 0.35], "cl": [18.0, 0.5, 0.12, 0.05], "gapx": 2.2}, "size": [1.3, 2.6], "slope": [0, 40], "alt": [1, 400], "fade": 70.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
+	{"glb": "anthurium", "w": [0.0, 0.3, 0.0, 0.0, 0.0, 0.0], "dens": 5.0, "eco": {"moist": [0.2, 0.6, 0.2], "cl": [28.0, 0.5, 0.15, 0.15], "gapx": 1.8}, "size": [1.2, 2.4], "slope": [0, 35], "alt": [1, 400], "fade": 75.0, "sink": 0.0, "align": 0.6, "tint": Color(0.7, 0.95, 0.7)},
+	{"glb": "shrub_03", "w": [0.0, 0.7, 0.0, 0.0, 0.0, 0.3], "dens": 3.5, "eco": {"moist": [0.1, 0.5, 0.4], "cl": [30.0, 0.45, 0.18, 0.2], "gapx": 2.0}, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
+	{"glb": "root_cluster", "w": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.35, "size": [3.5, 7.0], "slope": [0, 30], "alt": [1, 400], "fade": 240.0, "sink": 0.1, "align": 0.0, "tint": Color(0.8, 0.75, 0.7)},
 	{"glb": "pachira", "w": [0.0, 0.6, 0.0, 0.0, 0.0, 0.0], "dens": 0.5, "size": [7.0, 15.0], "slope": [0, 28], "alt": [1, 350], "fade": 520.0, "sink": 0.0, "align": 0.0, "tint": Color(0.85, 1.0, 0.85), "imp": {"shape": 0, "start": 0.45, "wf": 0.7, "end": 1500.0, "col": Color(0.12, 0.28, 0.08)}},
 	{"glb": "pine_small", "w": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0], "dens": 1.3, "size": [5.0, 11.0], "slope": [0, 40], "alt": [30, 480], "fade": 480.0, "sink": 0.0, "align": 0.0, "tint": Color(0.7, 0.85, 0.72), "imp": {"shape": 1, "wf": 0.45, "end": 1700.0, "col": Color(0.07, 0.20, 0.10)}},
 	{"glb": "quiver_tree", "w": [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], "dens": 0.12, "eco": {"moist": [0.15, 0.6, 0.5], "cl": [45.0, 0.5, 0.2, 0.05]}, "size": [3.0, 5.5], "slope": [0, 14], "alt": [3, 70], "fade": 300.0, "sink": 0.0, "align": 0.0, "tint": Color(1.0, 0.95, 0.85), "imp": {"shape": 0, "start": 0.5, "wf": 0.7, "end": 1300.0, "col": Color(0.31, 0.32, 0.25)}},
@@ -42,36 +42,60 @@ const BASE_KINDS := [
 	# eco: moist [lo, hi, floor] = moisture mask ramp; cl [scale_m, threshold, softness, floor] = clump noise; gap = avoid treefall gaps;
 	# sep = minimum spacing in metres (canopy competition). Emergents sit 5-9 per hectare, the canopy fills in beneath them.
 	{"glb": "rf_kapok_a", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.20, "size": [48.0, 68.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 40.0, "r": 22.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 38.0},
+		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 40.0, "r": 22.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 38.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 0.85, "end": 2200.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_kapok_b", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [42.0, 58.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 34.0, "r": 18.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 34.0},
+		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 34.0, "r": 18.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 34.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 0.70, "end": 2100.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_dipter_a", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [44.0, 60.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 36.0, "r": 10.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 26.0},
+		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 36.0, "r": 10.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 26.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 2000.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_dipter_b", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.15, "size": [36.0, 50.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 30.0, "r": 9.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 24.0},
+		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 30.0, "r": 9.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 24.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 1900.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_fig_a", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.10, "size": [40.0, 54.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 24.0, "r": 20.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 60.0},
+		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 24.0, "r": 20.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 60.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 0.95, "end": 1800.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_fig_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.09, "size": [38.0, 50.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 15.0, "r": 19.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 55.0},
+		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 15.0, "r": 19.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 55.0},
 		"imp": {"shape": 0, "start": 0.46, "wf": 1.00, "end": 1700.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_canopy_a", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.0], "dens": 1.5, "size": [17.0, 27.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "ovate", "cy": 13.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 7.0},
+		"tree": {"bark": "fibre", "leaf": "ovate", "cy": 13.0, "r": 7.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 7.0},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_canopy_b", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 1.3, "size": [14.0, 22.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 11.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [70.0, 0.45, 0.16, 0.3], "gap": true, "sep": 6.5},
+		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 11.0, "r": 7.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [70.0, 0.45, 0.16, 0.3], "gap": true, "sep": 6.5},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_canopy_c", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 1.2, "size": [14.0, 20.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "pinnate", "cy": 10.0, "r": 6.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
+		"tree": {"bark": "furrow", "leaf": "pinnate", "cy": 10.0, "r": 6.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
 		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1400.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
 	{"glb": "rf_under_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 3.2, "size": [5.0, 9.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 4.0, "r": 2.6}, "cuts": [0.3, 0.65], "eco": {"moist": [0.1, 0.5, 0.4], "cl": [35.0, 0.4, 0.2, 0.35], "sep": 3.0}},
 	{"glb": "rf_under_b", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 2.6, "size": [4.0, 7.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 3.0, "r": 2.2}, "cuts": [0.3, 0.65], "eco": {"moist": [0.1, 0.5, 0.4], "cl": [35.0, 0.4, 0.2, 0.35], "sep": 3.0}},
+	# understory layers (art review 1, L3): tree ferns and big-leaved herbs crowd the light of treefall gaps and wet margins
+	# (gapx boosts them inside a gap), the closed forest floor between clumps stays nearly bare; fallen trunks lie in the gaps.
+	{"glb": "rf_treefern_a", "w": [0.0, 0.25, 0.0, 1.0, 0.0, 0.0], "dens": 1.4, "size": [5.5, 8.0], "slope": [0, 34], "alt": [1, 420], "fade": 170.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 5.4, "r": 3.2}, "cuts": [0.3, 0.6], "eco": {"moist": [0.25, 0.7, 0.15], "cl": [26.0, 0.52, 0.12, 0.0], "gapx": 3.0, "sep": 2.5}},
+	{"glb": "rf_treefern_b", "w": [0.0, 0.25, 0.0, 1.0, 0.0, 0.0], "dens": 1.2, "size": [4.0, 6.0], "slope": [0, 34], "alt": [1, 420], "fade": 150.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 3.2, "r": 2.6}, "cuts": [0.3, 0.6], "eco": {"moist": [0.25, 0.7, 0.15], "cl": [26.0, 0.52, 0.12, 0.0], "gapx": 3.0, "sep": 2.0}},
+	{"glb": "rf_herb_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 4.0, "size": [1.8, 2.8], "slope": [0, 32], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.3, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 1.4, "r": 1.4}, "cuts": [0.35, 0.7], "eco": {"moist": [0.15, 0.6, 0.2], "cl": [16.0, 0.55, 0.12, 0.0], "gapx": 2.5, "sep": 1.5}},
+	{"glb": "rf_herb_b", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.0], "dens": 1.0, "size": [3.5, 5.0], "slope": [0, 26], "alt": [1, 300], "fade": 140.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 2.6, "r": 2.2}, "cuts": [0.3, 0.6], "eco": {"moist": [0.3, 0.8, 0.1], "cl": [30.0, 0.55, 0.12, 0.0], "gapx": 4.0, "sep": 3.0}},
+	{"glb": "rf_log_a", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.22, "size": [11.0, 17.0], "slope": [0, 12], "alt": [1, 380], "fade": 200.0, "sink": 0.0, "align": 0.85, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "frond", "cy": 0.6, "r": 7.0, "log": true}, "cuts": [0.3, 0.6], "eco": {"cl": [60.0, 0.4, 0.2, 0.2], "gapx": 2.5, "sep": 14.0}},
+	{"glb": "rf_log_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.3, "size": [7.0, 11.0], "slope": [0, 14], "alt": [1, 380], "fade": 170.0, "sink": 0.0, "align": 0.85, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "frond", "cy": 0.45, "r": 5.0, "log": true}, "cuts": [0.3, 0.6], "eco": {"cl": [60.0, 0.4, 0.2, 0.2], "gapx": 2.5, "sep": 10.0}},
+	# ground ferns built from the frond atlas (the fern_02 scan's far LODs flattened into grey rosettes: art review 2)
+	{"glb": "rf_fern_a", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 13.0, "size": [2.0, 3.2], "slope": [0, 40], "alt": [1, 400], "fade": 80.0, "sink": 0.0, "align": 0.6, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 0.6, "r": 1.4}, "cuts": [0.3, 0.6], "eco": {"moist": [0.1, 0.5, 0.35], "cl": [18.0, 0.5, 0.12, 0.05], "gapx": 2.2, "sep": 1.2}},
+	{"glb": "rf_fern_b", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 11.0, "size": [1.4, 2.4], "slope": [0, 44], "alt": [1, 400], "fade": 65.0, "sink": 0.0, "align": 0.6, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 0.45, "r": 1.0}, "cuts": [0.3, 0.6], "eco": {"moist": [0.1, 0.5, 0.35], "cl": [18.0, 0.5, 0.12, 0.05], "gapx": 2.2, "sep": 1.0}},
+	# leaf litter: fallen broad leaves and shed fronds lying on the floor, browned by the kind's leaf tint (art review 1, L3: the floor read bare)
+	{"glb": "rf_litter_a", "w": [0.0, 0.15, 0.0, 1.0, 0.0, 0.0], "dens": 22.0, "size": [4.0, 6.0], "slope": [0, 30], "alt": [1, 380], "fade": 55.0, "sink": 0.0, "align": 0.95, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "frond", "cy": -8.0, "r": 9.0, "ltint": [Color(0.55, 0.47, 0.26), Color(0.66, 0.60, 0.34)], "still": true}, "cuts": [0.3, 0.6], "eco": {"moist": [0.0, 0.5, 0.5], "cl": [40.0, 0.35, 0.2, 0.4]}},
+	{"glb": "rf_litter_b", "w": [0.0, 0.15, 0.0, 1.0, 0.0, 0.0], "dens": 10.0, "size": [3.0, 4.5], "slope": [0, 34], "alt": [1, 380], "fade": 45.0, "sink": 0.0, "align": 0.95, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "frond", "cy": -8.0, "r": 9.0, "ltint": [Color(0.48, 0.40, 0.22), Color(0.62, 0.58, 0.34)], "still": true}, "cuts": [0.3, 0.6], "eco": {"moist": [0.0, 0.5, 0.5], "cl": [40.0, 0.35, 0.2, 0.4]}},
 	{"glb": "cliff_granite_wall", "w": [0.0, 0.5, 0.0, 0.5, 1.0, 0.9], "dens": 0.10, "size": [16.0, 34.0], "slope": [46, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_granite_ledge", "w": [0.0, 0.5, 0.0, 0.4, 1.0, 0.9], "dens": 0.07, "size": [16.0, 32.0], "slope": [46, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_granite_overhang", "w": [0.0, 0.3, 0.0, 0.2, 1.0, 0.8], "dens": 0.05, "size": [16.0, 30.0], "slope": [45, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.1, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 3, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
@@ -311,12 +335,14 @@ func _load_kind(kd: Dictionary) -> Variant:
 	var cuts: Array = kd.get("cuts", [0.2, 0.5])
 	if is_tree:
 		var ts: Dictionary = kd["tree"]
-		var bark_m := _bark_material(String(ts["bark"]))
-		var leaf_m := _leaf_material(String(ts["leaf"]), Vector3(0.0, float(ts["cy"]), 0.0), float(ts["r"]))
+		var bark_m := _bark_material(String(ts["bark"]), bool(ts.get("log", false)))
+		var leaf_m := _leaf_material(String(ts["leaf"]), Vector3(0.0, float(ts["cy"]), 0.0), float(ts["r"]), ts.get("ltint", []), bool(ts.get("still", false)))
 		for mm: Mesh in meshes:
-			if mm.get_surface_count() >= 2:
-				mm.surface_set_material(0, bark_m)
-				mm.surface_set_material(1, leaf_m)
+			# by the glTF material name, not the index: a far LOD that dropped every stem has only its leaf surface
+			for si in mm.get_surface_count():
+				var sm0 := mm.surface_get_material(si)
+				var nm := sm0.resource_name if sm0 != null else ""
+				mm.surface_set_material(si, leaf_m if nm.begins_with("leaf") or (nm == "" and si == 1) else bark_m)
 	var tiers: Array = []
 	for i in meshes.size():
 		var e := fade if i == meshes.size() - 1 else fade * float(cuts[i])
@@ -339,21 +365,28 @@ var _bark_cache: Dictionary = {}
 var _leaf_cache: Dictionary = {}
 
 
-func _bark_material(kind: String) -> ShaderMaterial:
-	if _bark_cache.has(kind):
-		return _bark_cache[kind]
+## Shared bark material per bark kind; [param log] gives a fallen-log variant (no damp-foot darkening, moss over the top).
+func _bark_material(kind: String, log: bool = false) -> ShaderMaterial:
+	var key := kind + ("|log" if log else "")
+	if _bark_cache.has(key):
+		return _bark_cache[key]
 	var info: Array = BARKS[kind]
 	var m := ShaderMaterial.new()
 	m.shader = BARK_SHADER
 	m.set_shader_parameter("tex_albedo", load("res://reborn/textures/%s.jpg" % info[0]))
 	m.set_shader_parameter("tex_normal", load("res://reborn/textures/%s_n.jpg" % info[0]))
 	m.set_shader_parameter("tint", info[1])
-	_bark_cache[kind] = m
+	if log:
+		m.set_shader_parameter("foot_dark", 0.0)
+		m.set_shader_parameter("moss_height", 2.5)
+	_bark_cache[key] = m
 	return m
 
 
-func _leaf_material(kind: String, crown_c: Vector3, crown_r: float) -> ShaderMaterial:
-	var key := "%s,%s,%s" % [kind, crown_c, crown_r]
+## Shared leaf-card material per atlas and crown shape. [param ltint] (two colours) overrides the leaf tint pair, e.g. brown
+## for litter; [param still] turns off wind sway and backlight for pieces lying on the floor.
+func _leaf_material(kind: String, crown_c: Vector3, crown_r: float, ltint: Array = [], still: bool = false) -> ShaderMaterial:
+	var key := "%s,%s,%s,%s,%s" % [kind, crown_c, crown_r, ltint, still]
 	if _leaf_cache.has(key):
 		return _leaf_cache[key]
 	var m := ShaderMaterial.new()
@@ -361,6 +394,14 @@ func _leaf_material(kind: String, crown_c: Vector3, crown_r: float) -> ShaderMat
 	m.set_shader_parameter("tex_leaf", load("res://reborn/textures/foliage_%s.png" % kind))
 	m.set_shader_parameter("crown_c", crown_c)
 	m.set_shader_parameter("crown_r", crown_r)
+	if ltint.size() == 2:
+		m.set_shader_parameter("tint", ltint[0])
+		m.set_shader_parameter("tint_alt", ltint[1])
+	if still:
+		m.set_shader_parameter("sway", 0.0)
+		m.set_shader_parameter("backlight", 0.1)
+		m.set_shader_parameter("dry", 1.0)
+		m.set_shader_parameter("ground", 1.0)
 	_leaf_cache[key] = m
 	return m
 

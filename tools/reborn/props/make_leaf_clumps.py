@@ -20,7 +20,7 @@ from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'assets_src', 'polyhaven', '_leaf')
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', '..', 'native-godot', 'game', 'reborn', 'textures')
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else os.path.join(HERE, '..', '..', '..', 'native-godot', 'game', 'reborn', 'textures')
 T = 512  # one clump
 
 # species: asset, leaf length as a fraction of the clump width, leaf count range, arrangement
@@ -121,8 +121,104 @@ def clump(leaves, sp, rng):
     return canvas
 
 
+def frond_cell(pinnae, rng, kind):
+    """One 512 cell holding ONE long leaf pointing up the cell (stalk at the bottom centre), for strip cards.
+
+    kind 'fern': a tree-fern frond - a curved rachis with jacaranda bipinnate leaves set as its pinnae, longest near the
+    base third and shrinking to the tip, alternating sides (Cyathea fronds are bi/tripinnate, 2-4 m).
+    kind 'broad': one paddle leaf (a pachira leaflet stretched along the cell) for banana / heliconia / ginger understory.
+    """
+    canvas = Image.new('RGBA', (T, T), (0, 0, 0, 0))
+    if kind == 'broad':
+        # one single leaflet: the most elongated of the larger pieces (a whole palmate leaf would read as a hand)
+        cand = [l for l in pinnae if 2.0 <= max(l.size) / max(1, min(l.size)) <= 3.3] or pinnae
+        im = rng.choice(sorted(cand, key=lambda l: -l.size[0] * l.size[1])[:3])
+        w, h = im.size
+        if w > h:
+            im = im.rotate(90, expand=True)
+            w, h = im.size
+        im = im.resize((int(T * 0.38), int(T * 0.98)), Image.LANCZOS)
+        im = tone(im, rng.uniform(0.62, 0.72), rng.uniform(-1.0, -0.7))
+        g = np.asarray(im).astype(np.float32)
+        g[..., 0] *= 0.78                       # the scan is a sun-yellowed leaf: pull it toward a shaded understory green
+        im = Image.fromarray(np.clip(g, 0, 255).astype(np.uint8), 'RGBA')
+        # torn lamina: banana-family leaves split between the veins, so cut a few thin wedges in from the edge
+        a = np.asarray(im).astype(np.float32)
+        hh, ww = a.shape[:2]
+        for _ in range(rng.randint(3, 6)):
+            y0 = rng.uniform(0.15, 0.85) * hh
+            side = rng.choice((-1, 1))
+            depth = rng.uniform(0.25, 0.45) * ww
+            for x in range(ww):
+                d = (x if side < 0 else ww - 1 - x)
+                if d > depth:
+                    continue
+                yy = int(y0 - (depth - d) * 0.35)
+                if 0 <= yy < hh:
+                    a[max(yy - 1, 0):yy + 2, x, 3] = 0
+        im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+        canvas.alpha_composite(im, ((T - im.width) // 2, T - im.height))
+        return canvas
+    n = 24
+    from PIL import ImageDraw
+    dr = ImageDraw.Draw(canvas)
+    bend = rng.uniform(-0.05, 0.05)
+    pts = [(T * (0.5 + bend * (k / n) ** 2 * 2), T * (0.99 - 0.97 * k / n)) for k in range(n + 1)]
+    items = []
+    for k in range(1, n):
+        t = k / n
+        length = T * 0.5 * (1.0 - t) ** 0.6 * (0.55 + 0.45 * min(1.0, t * 3.0))
+        for side in (-1, 1):
+            for dup in range(2):                     # two overlapping pieces per pinna so the frond reads as a solid blade
+                theta = math.radians(-90 + side * rng.uniform(55, 80) * (1.0 - 0.25 * t))
+                items.append((pts[k][0], pts[k][1] + side * 4 + dup * 6, theta, length * rng.uniform(0.8, 1.05), t))
+    for cx, cy, theta, size, t in items:
+        im = rng.choice(pinnae)
+        w, h = im.size
+        if w > h * 1.25:
+            im = im.rotate(90, expand=True)
+            w, h = im.size
+        s = size / max(w, h)
+        im2 = im.resize((max(2, int(w * s)), max(2, int(h * s))), Image.LANCZOS)
+        im2 = tone(im2, rng.uniform(0.62, 0.85) * (0.86 + 0.2 * t), rng.uniform(-0.6, 0.2))
+        rot = im2.rotate(-(math.degrees(theta) + 90), expand=True, resample=Image.BICUBIC)
+        bx = cx - rot.width / 2 + (size * 0.5) * math.cos(theta)
+        by = cy - rot.height / 2 + (size * 0.5) * math.sin(theta)
+        canvas.paste(rot, (int(bx), int(by)), rot)
+    # the rachis: a dark brown stalk drawn over the pinnae bases
+    dr.line(pts, fill=(58, 44, 26, 255), width=5)
+    return canvas
+
+
+def frond_atlas():
+    """foliage_frond.png: cells 0,1 tree-fern fronds, cells 2,3 broad paddle leaves (gen_rainforest.py strip cards)."""
+    import random
+    r = random.Random(20261218)
+    sp = SPECIES['pinnate']
+    rgb, a = load(sp)
+    pinnae = cutouts(rgb, a, sp['min_area'], sp.get('min_dim', 0))
+    sp2 = dict(asset='island_tree_01', name='island_tree_01_leaves')   # single elongated leaves (CC0 Poly Haven island_tree_01)
+    rgb2, a2 = load(sp2)
+    broad = cutouts(rgb2, a2, 2000)
+    atlas = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
+    for k in range(4):
+        c = frond_cell(pinnae if k < 2 else broad, r, 'fern' if k < 2 else 'broad')
+        atlas.paste(c, ((k % 2) * T, (k // 2) * T))
+    arr = np.asarray(atlas).astype(np.float32)
+    alpha = arr[..., 3] > 8
+    idx = ndi.distance_transform_edt(~alpha, return_distances=False, return_indices=True)
+    arr[..., :3] = arr[idx[0], idx[1], :3]
+    Image.fromarray(arr.astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'foliage_frond.png'))
+    bg = Image.new('RGB', (1024, 1024), (50, 70, 100))
+    bg.paste(atlas, (0, 0), atlas)
+    bg.resize((512, 512)).save(os.path.join(HERE, '..', '..', '..', 'production', 'qa', 'evidence', 'reborn', 'contact-sheets', 'foliage_frond.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if '--frond' in sys.argv:
+        frond_atlas()
+        return
     sheet = Image.new('RGB', (1024 * len(SPECIES), 1024), (50, 70, 100))
     for si, (key, sp) in enumerate(SPECIES.items()):
         rgb, a = load(sp)

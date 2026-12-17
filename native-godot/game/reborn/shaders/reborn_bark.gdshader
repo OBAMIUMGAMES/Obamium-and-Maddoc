@@ -11,6 +11,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 moss : source_color = vec3(0.22, 0.27, 0.08);
 uniform float moss_height = 4.0;        // metres above the root plane where moss thins out
 uniform float normal_strength = 1.1;
+uniform float foot_dark = 1.0;        // 0 for fallen logs: the whole log lies at the foot height
 uniform float sway = 0.35;              // metres of tip sway at 30 m
 
 varying float obj_y;
@@ -48,8 +49,13 @@ void fragment() {
 	NORMAL = normalize(tbn * normalize(nt));
 	float low = 1.0 - smoothstep(0.0, moss_height, obj_y * 1.0);
 	float side = 0.5 + 0.5 * wnor.y;                      // moss sits on up-facing surfaces
-	vec3 col = a * tint * (0.55 + 0.75 * tone);
-	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.15 + 0.4 * side), 0.0, 0.5));
+	vec3 col = a * tint * (0.42 + 0.58 * tone);
+	// lichen / algae mottling at metre scale: wet tropical bark is never one flat grey (art review 1, L5/L6)
+	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float mott = sin(wp.x * 1.7 + sin(wp.y * 0.9) * 2.0) * sin(wp.z * 1.3 + wp.y * 0.6) * 0.5 + 0.5;
+	col *= mix(vec3(0.86, 0.9, 0.82), vec3(1.08, 1.05, 0.98), mott);
+	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.25 + 0.5 * side), 0.0, 0.7));
+	col *= mix(1.0 - 0.38 * foot_dark, 1.0, smoothstep(0.0, 1.6, obj_y));     // damp, darker foot where the bark meets the litter
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.62, low * 0.5);
 	SPECULAR = 0.18;

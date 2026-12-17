@@ -30,6 +30,35 @@ renderer's own counts for that frame).
 Le eye-level is over any sensible phone budget: the next Le pass must take triangles **out** (impostor/proxy hand-over nearer,
 fewer leaf cards per clump at LOD1) while adding understory, not add density. Device measurement is still owed (S24, Tab S9 FE).
 
+## Le-Wahi pass 2 (le9) — what changed, and why
+Comparison sheets: `production/qa/evidence/reborn/le9/compare_le_{eye,eye2,medium,aerial}.jpg` (le8 left, le9 right);
+full renders `le9/le_{eye,eye2,medium,aerial,kanae}.png`; asset contact sheet `contact-sheets/rainforest_understory.jpg`;
+`le9/isolation_le_eye.jpg` shows how the floor defects were traced (one kind rendered alone per strip).
+
+- **Floor (L3).** The "white posts" were scanned `dead_trunk` snags and the silver patches were `anthurium` scans and the
+  `fern_02` scan's far LODs, which collapse into flat grey rosettes. All three left Le, along with the scanned shrub, pebble and
+  root-cluster pieces. In their place are kinds generated from one frond atlas (Poly Haven CC0 leaves): tree ferns, ground-fern rosettes,
+  ginger clumps, wild banana, fallen logs with snapped ends and epiphytic ferns, and leaf-litter patches (flat fallen leaves
+  and shed fronds, browned by a `dry`/`ground` mode in the leaf shader so they read as dead leaves lit from above).
+- **Logs.** Fallen logs get their own bark variant (`foot_dark = 0`), because the damp-foot darkening meant for standing trees turned
+  a whole lying trunk black.
+- **Buttresses (L6).** Thicker, rounded planks that sweep out concavely; damp darker foot; world-space lichen mottling.
+- **Antler forks (L5).** Leaf cards are kept by stride per limb at LOD1/2, so no limb loses all its foliage.
+- **Impostors (L4).** Each far crown is a union of 7 sub-domes with per-blob value and real normals, desaturated 20 % to sit
+  next to the leaf-card trees.
+- **Cost.** Inner twigs hidden inside foliage were dropped from LOD0. Emergent and canopy LOD0 ranges are shorter (0.12 of
+  fade). Eye level went from 1.07 M to 0.86 M triangles. Draws went from 695 to 910: there are more kinds per streamed sector, and each
+  kind costs one MultiMesh draw per LOD tier per sector. Merging small understory kinds into shared MultiMeshes is the next cost
+  task. No FPS figure is claimed until it is measured on a device.
+
+| View (le9) | tris | draws |
+|---|---|---|
+| le_eye | 862 k | 910 |
+| le_eye2 | 845 k | 911 |
+| le_medium | 662 k | 712 |
+| le_aerial | 337 k | 393 |
+| le_kanae | 877 k | 785 |
+
 ## Benchmark rules carried to Ga, Ta, Ko and Onu (from review 1 section 4)
 1. One sun rig everywhere: warm key, cool sky fill, deep zenith; fog hazes land and horizon, not the zenith.
 2. Saturation budget: large surfaces S ≤ 0.45; vivid accents (oxide beds, flush crowns, lagoon) ≤ 10 % of the frame.
