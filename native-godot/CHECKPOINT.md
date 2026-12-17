@@ -21,3 +21,7 @@ Run `python3 -m pip install -r tools/requirements.txt` in a venv for the two OFL
 The preparation script now runs tools/swarm.mjs between interchange and actors. It calls the production rig solver with image rasterization skipped for this skeleton-only pass. The original materials are read separately by Godot. Six Bohrok types each carry their nine solved poses/clips. Run `godot --headless --path game --fixed-fps 60 --script ../tests/play.gd` for the controller and encounter tests.
 
 Landscape controls use a left stick, drag for orbit, hold Strike for a chain, Kick, Jump, midair Jump for Toaku's thrusters, airborne Kick for a slam, Evade and charged Impact. Desktop uses WASD, arrows or drag, J, K, Space, Shift and L. PERF or F3 shows timing and rendering counters. MENU or Esc pauses for travel, switching fighter, restarting or testing the optional 0.66 MP render scale. Keys 1–6 visit fixed viewpoints. R restarts. Travel resets health and waves. Tahu and Dreadnought are selectable previews with source strikes, kicks, evades and locomotion. Their unique abilities are incomplete.
+
+## M5 — 0.2.0 island extension
+
+Use [the updated root checkpoint](../GODOT-CHECKPOINT.md) for all current build, test and resume instructions. The two signed releases supersede the fixed-camera preview. See [the illustrated report](docs/Mata-Nui-field-report.pdf) for ten locations and renderer observations.
