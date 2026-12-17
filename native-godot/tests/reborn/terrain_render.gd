@@ -1,0 +1,104 @@
+extends SceneTree
+## Renders aerial and ground views of the Reborn terrain to production/qa/evidence/reborn/<tag>/.
+## godot --path game --rendering-method gl_compatibility --resolution 1280x720 --script ../tests/reborn/terrain_render.gd -- <tag> [view ...]
+## Under a software rasteriser this proves the picture, not the frame rate: FPS claims need a device.
+
+const TerrainStreamerRef := preload("res://reborn/terrain/terrain_streamer.gd")
+
+var VIEWS := {
+	# aerial: name: [camera position, look-at, load radius (0 = far layer only)]
+	"aerial_south": [Vector3(250, 1500, 3700), Vector3(-50, 40, 0), 0],
+	"aerial_north": [Vector3(250, 1500, -3600), Vector3(-50, 40, 0), 0],
+	"aerial_east": [Vector3(3300, 1300, 0), Vector3(-150, 60, 0), 0],
+	"aerial_west": [Vector3(-3300, 1300, -100), Vector3(0, 60, 0), 0],
+}
+# ground: name: [target x, target z, bearing deg (camera sits at this angle from the target, 0 = east, 90 = south),
+#                distance m, eye height above ground m, look-at height above target ground m]
+var GROUND := {
+	"ihu": [-266.0, -89.0, 60.0, 1500.0, 220.0, -160.0],
+	"ta_mangai": [15.0, 385.0, 75.0, 750.0, 70.0, -10.0],
+	"ga_naho": [324.0, -594.0, -35.0, 420.0, 14.0, 14.0],
+	"po_basin": [-133.0, -1347.0, 35.0, 430.0, 30.0, 18.0],
+	"le_kanae": [-213.0, 1042.0, -70.0, 380.0, 22.0, 30.0],
+	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
+	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
+}
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	var tag := args[0] if args.size() > 0 else "m1"
+	var names: Array = args.slice(1) if args.size() > 1 else (VIEWS.keys() + GROUND.keys())
+	var out := ProjectSettings.globalize_path("res://").path_join("../../production/qa/evidence/reborn/" + tag + "/").simplify_path() + "/"
+	DirAccess.make_dir_recursive_absolute(out)
+
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.28, 0.46, 0.78)
+	sm.sky_horizon_color = Color(0.68, 0.78, 0.88)
+	sm.ground_horizon_color = Color(0.62, 0.70, 0.80)
+	sky.sky_material = sm
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.66, 0.76, 0.88)
+	env.fog_density = 0.00004
+	var we := WorldEnvironment.new()
+	we.environment = env
+	root.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, -40, 0)
+	sun.light_energy = 1.25
+	root.add_child(sun)
+
+	var terrain: TerrainStreamer = TerrainStreamerRef.new()
+	root.add_child(terrain)
+	# temporary sea (the real water system is a later milestone)
+	var sea := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(30000, 30000)
+	sea.mesh = plane
+	var sm2 := StandardMaterial3D.new()
+	sm2.albedo_color = Color(0.03, 0.22, 0.34)
+	sm2.roughness = 0.15
+	sm2.metallic_specular = 0.8
+	sea.material_override = sm2
+	root.add_child(sea)
+
+	var cam := Camera3D.new()
+	cam.far = 30000.0
+	cam.near = 0.3
+	cam.fov = 60
+	root.add_child(cam)
+	await process_frame
+	for name in names:
+		var pos := Vector3.ZERO
+		var look := Vector3.ZERO
+		if VIEWS.has(name):
+			var v: Array = VIEWS[name]
+			pos = v[0]
+			look = v[1]
+			terrain.focus = pos
+		elif GROUND.has(name):
+			var g: Array = GROUND[name]
+			var t := Vector3(g[0], 0.0, g[1])
+			var a := deg_to_rad(g[2])
+			terrain.load_now(t, 700.0)
+			pos = t + Vector3(cos(a), 0.0, sin(a)) * float(g[3])
+			terrain.load_now(pos, 700.0)
+			pos.y = terrain.height_at(pos.x, pos.z) + float(g[4])
+			look = Vector3(t.x, terrain.height_at(t.x, t.z) + float(g[5]), t.z)
+			terrain.focus = pos
+		else:
+			continue
+		cam.position = pos
+		cam.look_at(look, Vector3.UP)
+		for _i in 4:
+			await process_frame
+		var img := root.get_texture().get_image()
+		img.save_png(out + name + ".png")
+		print("view ", name, " saved, sectors=", terrain.resident_count(), " cam=", pos, " look=", look)
+	quit()

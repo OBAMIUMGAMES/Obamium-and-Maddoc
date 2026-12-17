@@ -399,14 +399,32 @@ def route_grading(g, h, bp):
             for k in range(len(prof) - 2, -1, -1):
                 prof[k] = np.clip(prof[k], prof[k + 1] - gmax * 4.0, prof[k + 1] + gmax * 4.0)
         pr = np.interp(along, s, prof)
-        w = 1 - ss(6.0, 26.0, dist)
+        w = 1 - ss(8.0, 45.0, dist)
         sub = h[j0:j1, i0:i1]
-        h[j0:j1, i0:i1] = np.where(sub > 0.5, sub * (1 - w) + pr * w, sub)
+        prc = np.clip(pr, sub - 8.0, sub + 2.5)             # a track is cut into a slope and barely embanked
+        h[j0:j1, i0:i1] = np.where(sub > 0.5, sub * (1 - w) + prc * w, sub)
     return h
 
 
-def carve_river(g, h, pts, width, depth, head=None, lip=None, fall=None, end_level=None, name=''):
+def meander(path, amp, seed):
+    """Lateral meander of a densified polyline: two sine bands with seeded phases, pinned and tapered at both ends."""
+    p = np.asarray(path, float)
+    seg = np.hypot(*(np.diff(p, axis=0).T)); s = np.concatenate([[0], np.cumsum(seg)]); L = s[-1]
+    rng = np.random.RandomState(seed)
+    ph = rng.uniform(0, 6.283, 3)
+    off = amp * (np.sin(6.283 * s / 280.0 + ph[0]) + 0.55 * np.sin(6.283 * s / 120.0 + ph[1]) + 0.25 * np.sin(6.283 * s / 53.0 + ph[2]))
+    off *= ss(0, 90, s) * ss(0, 90, L - s)
+    t = np.gradient(p, axis=0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-6)
+    nrm = np.stack([-t[:, 1], t[:, 0]], 1)
+    return p + nrm * off[:, None]
+
+
+def carve_river(g, h, pts, width, depth, head=None, lip=None, fall=None, end_level=None, name='', meander_m=None):
     path = densify(pts, 6.0)
+    if meander_m is None:
+        meander_m = 0.6 * width + 8.0
+    if meander_m > 0 and len(path) > 6 and fall is None:
+        path = meander(path, meander_m, abs(hash(name)) % 100000)
     j0, j1, i0, i1 = g.crop_poly(path, width * 2.5 + 60)
     xs, zs = g.xs[i0:i1], g.zs[j0:j1]
     dist, along, side = K.poly_dist(path[:, 0], path[:, 1], xs, zs)
@@ -417,7 +435,7 @@ def carve_river(g, h, pts, width, depth, head=None, lip=None, fall=None, end_lev
         t = s / s[-1]
         bed = np.minimum(bed, head - (head - lip) * t - depth * 0.0)
         bed = head - (head - lip) * t
-    bed = np.minimum.accumulate(bed)
+    bed = np.minimum.accumulate(ndi.gaussian_filter1d(np.minimum.accumulate(bed), 5, mode='nearest'))   # no stair-steps
     if end_level is not None:
         n = len(bed); k0 = int(n * 0.8)
         ramp = np.linspace(0, 1, n - k0)
@@ -490,7 +508,9 @@ def site_pads(g, h, bp, X, Z, d):
             continue
         cx, cz = s['at']
         ax = s['long_axis']; fp = s['footprint_m']
-        sdf = rect_sdf(X, Z, (cx, cz), fp, ax)
+        r_c = 0.3 * min(fp)                             # rounded corners, then a noise-warped edge: never a rectangle
+        sdf = rect_sdf(X, Z, (cx, cz), [fp[0] - 2 * r_c, fp[1] - 2 * r_c], ax) - r_c
+        sdf = sdf + 30.0 * K.fbm(g.xs, g.zs, 170.0, 3, 0.5, 2.0, SEED + 701, 0, np.zeros(1, np.float32), np.zeros(1, np.float32))
         if k == 'ta_koro':
             continue                                   # stands on the rock island in the lava lake
         if k == 'ga_koro':                             # water site: shelter the bay floor shallow, sandy, calm
@@ -504,10 +524,11 @@ def site_pads(g, h, bp, X, Z, d):
             lvl = float(np.median(h[win])) if win.any() else float(g.sample(h, cx, cz)[0])
             lo, hi = s['constraint'].get('min', -1e9), s['constraint'].get('max', 1e9)
             lvl = float(np.clip(lvl, lo, hi))
-        bl = 90.0 + float(s['constraint'].get('clear', 0)) * 0.5
-        w = 1 - ss(0, bl, np.maximum(sdf, 0))
+        bl = 150.0 + float(s['constraint'].get('clear', 0)) * 0.5
+        w = (1 - ss(0, bl, np.maximum(sdf, 0))) ** 1.4
         s['ground_level_m'] = round(float(lvl), 2)
-        h = h * (1 - w) + lvl * w
+        gentle = 0.35 * K.fbm(g.xs, g.zs, 45.0, 2, 0.5, 2.0, SEED + 702, 0, np.zeros(1, np.float32), np.zeros(1, np.float32))
+        h = h * (1 - w) + (lvl + gentle * (sdf < 0)) * w
     return h
 
 
