@@ -64,7 +64,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.fov = 61
 	camera.near = 0.25
-	camera.far = 9000
+	camera.far = 250000
 	_setup_audio()
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -97,7 +97,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.76, 0.88)
-	env.fog_density = 0.00004
+	env.fog_density = 0.00007
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

@@ -52,7 +52,7 @@ func _init() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.76, 0.88)
-	env.fog_density = 0.00004
+	env.fog_density = 0.00007
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -67,7 +67,7 @@ func _init() -> void:
 	root.add_child(water)
 
 	var cam := Camera3D.new()
-	cam.far = 30000.0
+	cam.far = 250000.0
 	cam.near = 0.3
 	cam.fov = 60
 	root.add_child(cam)

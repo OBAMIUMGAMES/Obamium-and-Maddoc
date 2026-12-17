@@ -18,8 +18,8 @@ const SHADER_LAVA := preload("res://reborn/shaders/lava.gdshader")
 ## Where the viewer is: the sea rings follow it and the lights and mist wake up near it.
 var focus := Vector3.ZERO
 ## Ring cells (m) and half extents (m); each ring leaves a hole for the finer one inside it.
-var ring_cells := PackedFloat32Array([5.0, 15.0, 45.0, 135.0, 405.0, 1350.0])
-var ring_halves := PackedFloat32Array([120.0, 360.0, 1080.0, 3240.0, 9720.0, 32400.0])
+var ring_cells := PackedFloat32Array([5.0, 15.0, 45.0, 135.0, 405.0, 1350.0, 2700.0])
+var ring_halves := PackedFloat32Array([120.0, 360.0, 1080.0, 3240.0, 9720.0, 32400.0, 220000.0])
 
 var _info_tex: ImageTexture
 var _info_img: Image
@@ -82,7 +82,7 @@ func triangle_count() -> int:
 
 func _process(_delta: float) -> void:
 	for i in _rings.size():
-		var cell := ring_cells[i] * 8.0 if i == _rings.size() - 1 else ring_cells[i]
+		var cell := ring_cells[i]
 		_rings[i].position = Vector3(snappedf(focus.x, cell), 0.0, snappedf(focus.z, cell))
 	var cam := get_viewport().get_camera_3d()
 	var vp := cam.global_position if cam else focus

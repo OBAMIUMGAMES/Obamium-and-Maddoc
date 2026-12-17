@@ -80,7 +80,7 @@ void fragment() {
 	}
 
 	float vdist = length(CAMERA_POSITION_WORLD - wpos);
-	float nfade = 1.0 - smoothstep(180.0, 1600.0, vdist);       // fine normals alias into moire far away: relax to a flat sea
+	float nfade = 1.0 - smoothstep(60.0, 700.0, vdist);       // fine normals alias into moire far away: relax to a flat sea
 	float amp = ((body == 0) ? wave_amp * clamp(depth / 7.0, 0.10, 1.0) : 0.12) * nfade;
 	vec3 w = waves(wpos.xz, TIME, 4);
 	vec3 nrm = normalize(vec3(-w.y * amp, 1.0, -w.z * amp));
