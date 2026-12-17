@@ -160,7 +160,7 @@ Foliage per kind (draw calls in the Le-Wahi view, top groups, [MEASURED] `census
 tier 2: 9, rf_ceiba tier 1: 8, rf_gfern_a tier 1: 8, rock_moss_02 tier 2/1: 7+7, rf_ceiba tier 2: 6, rock_moss_01 tier 2: 6, rf_patch_b tier 2: 6,
 then 5s and 4s (anthurium, treefern_b, gfern_b, kobalt, herb_b, roots_a...). 159 groups in all in that view. Full list in
 `/tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/arch/census.log`; screenshots and summary in
-`/home/user/mnr_p0/production/qa/evidence/reborn/arch_audit/`.
+`production/qa/evidence/reborn/audit_6622878/arch_audit/`.
 
 ### 2.6 Streaming cost on the main thread **[STATIC] + [MEASURED]**
 

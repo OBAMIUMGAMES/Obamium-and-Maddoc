@@ -100,4 +100,4 @@ Region map (`--regmap`, 60x30 over the 3072 x 4704 m island, rows north to south
 
 Not verified: exposed impostor planes at close range (none seen in any view or census `near` list), collision, any device-only look.
 
-Evidence: /home/user/mnr_p0/production/qa/evidence/reborn/aud_ko/, aud_ta/, aud_ko2/, aud_oth/ ; scratchpad logs and scripts in /tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/mnr_audit/ (inv.py, inv.json, terrain_render_audit.gd, run_*.log).
+Evidence: production/qa/evidence/reborn/audit_6622878/aud_ko/, aud_ta/, aud_ko2/, aud_oth/ ; scratchpad logs and scripts in /tmp/claude-0/-home-user-Obamium-and-Maddoc/bd6aa516-b9cf-5f2e-b4f4-d0cb77bc8621/scratchpad/mnr_audit/ (inv.py, inv.json, terrain_render_audit.gd, run_*.log).
