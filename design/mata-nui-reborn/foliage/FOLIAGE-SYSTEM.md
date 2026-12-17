@@ -35,7 +35,7 @@ Old data keeps working: with `custom_data` off, buffers stay 16 floats and the s
 (1, 1, 0, 0.5) via a uniform `use_custom` (0/1) - no shader recompile, no second material set.
 
 ## Feature flags (`res://reborn/foliage_config.gd`, class `FoliageConfig`, one instance owned by RebornScatter as `cfg`)
-Every flag defaults to today's behaviour until its benchmark (FOL-4) shows an advantage; flipping a default is its own commit.
+A flag defaults to the old behaviour until its benchmark (FOL-4) shows an advantage and a same-camera render shows no visual regression; flipping a default is its own commit. Flipped so far: `aabb` = conservative (LE2, see the Defaults log at the end).
 | flag | values | meaning |
 |---|---|---|
 | cell_m | 0 (today: per-tier 32/64/128/256), 32, 64, 128 | MultiMesh cell edge inside a 256 m sector |
@@ -45,7 +45,7 @@ Every flag defaults to today's behaviour until its benchmark (FOL-4) shows an ad
 | imp_views | 24 (today: 8 azimuth x 3 elevation), 4 | tree impostor atlas layout; 4 = azimuth blend of two views |
 | upload | "bulk" (today: `mm.buffer`), "per_instance" | for the streaming benchmark only |
 | tint | "legacy", "ground" | per-instance colour from biome + moisture + sediment + altitude |
-| aabb | "legacy", "conservative" | shared per-cell custom AABB covering every LOD tier and the maximum wind displacement |
+| aabb | "conservative" (default), "legacy" | shared per-cell custom AABB covering every LOD tier and the maximum wind displacement; "legacy" = per tier with a 40 m margin (A/B only) |
 Harness syntax: `--foliage=cell_m=64,lod_fade=dither,custom_data=1`. Parsing lives in `FoliageConfig.parse(String)`.
 
 ## Shader uniform names (the shader specialist implements them, the engine programmer sets them - do not rename)
@@ -90,3 +90,18 @@ Everyone: report in `production/polish/foliage-<role>-2026-12-17.md`; commit not
 | 7 | ground-derived tint | per-kind tint x random only; pending |
 | 8 | conservative AABB | per-cell AABB with 40 m margin, no wind term; pending |
 | 9 | bulk upload | in use (`mm.buffer`); A/B pending |
+
+## Roof ramp (LE2): secondary-canopy crowns are lit from about half their height
+`canopy_light(wp, h, t, cover)` darkens a surface by the roof overhead, fading out between h = 14 and 32 m above its foot (crowns above
+32 m ARE the roof). The 15-25 m secondary-canopy trees (mid `rf_gelmi`, `rf_kobalt`) sit entirely inside the dark band, which read as
+flat black cards from the Kanae lookout. `canopy_light_r(..., ramp)` takes the ramp as an argument; the plant and impostor-atlas shaders
+expose `uniform vec2 roof_ramp` (default 14, 32) applied to LEAF surfaces only (trunks keep the default: they stand under their own
+roof). The scatter sets it from the kind's `"tree": {"roof": Vector2(lo_m, hi_m)}` for both the mesh tiers and the impostor. Current
+values: mid gelmi (8, 16), kobalt (7, 14). Crown tone (`crown_tone.gdshaderinc`): the 2 % "bronze flush" crowns are olive-bronze
+(1.12, 0.96, 0.70), no longer orange.
+
+## Defaults log
+| date | flag | default | evidence |
+|---|---|---|---|
+| 2026-12-17 | aabb | legacy -> conservative | `fol4_aabb_cons` matrix run (mean draws 349 vs 474 over the Le walk route); `le23g0` vs `le23g1` same cameras: le_eye 668 -> 397 draws / 873k -> 657k tris, le_river 684 -> 449, le_kanae 591 -> 380, le_medium 547 -> 363; blurred pixel difference 0.9-2.9 / 255 (wind shimmer only), mean luma equal. Desktop software GL only: no device number. |
+

@@ -40,7 +40,9 @@ var upload := "bulk"
 ## "legacy" = per-kind tint x random only; "ground" = biome x moisture x sediment x altitude from foliage_bake.gd.
 var tint := "legacy"
 ## "legacy" = per tier, 40 m margin, no wind term; "conservative" = one AABB per cell covering every LOD tier and the wind displacement.
-var aabb := "legacy"
+## Default "conservative" since LE2 (production/polish/foliage-bench-2026-12-17.md: 34-41 % fewer draws and 18-25 % fewer triangles at the
+## four Le-Wahi cameras, mean luma identical, differences only wind shimmer); "legacy" stays selectable for A/B (aabb=legacy).
+var aabb := "conservative"
 ## Thin out candidates around reserved settlement footprints and route corridors (foliage_exclusion.gd, feathered); changes WHERE plants stand, so off by default.
 var exclude := false
 ## Human readable list of everything [method parse] did not understand (unknown key, value outside [constant CHOICES]).
@@ -70,10 +72,10 @@ func describe() -> String:
 		cell_m, lod_fade, 1 if custom_data else 0, wind, imp_views, upload, tint, aabb, 1 if exclude else 0]
 
 
-## True when every flag has its default (the scatter must then behave exactly as it did before the flags existed).
+## True when every flag has its default (the shipped configuration; pass aabb=legacy with the rest default for the pre-flag behaviour).
 func is_default() -> bool:
 	return cell_m == 0 and lod_fade == "native" and not custom_data and wind == "legacy" and imp_views == 24 \
-		and upload == "bulk" and tint == "legacy" and aabb == "legacy" and not exclude
+		and upload == "bulk" and tint == "legacy" and aabb == "conservative" and not exclude
 
 
 func _apply(k: String, v: String) -> void:
