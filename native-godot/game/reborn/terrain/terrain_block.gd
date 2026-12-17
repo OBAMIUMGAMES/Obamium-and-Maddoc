@@ -71,6 +71,14 @@ func normal_at(x: float, z: float) -> Vector3:
 	return Vector3(nx, ny, nz)
 
 
+## Mask channels at world (x, z), each 0..1: r slope, g moisture, b sediment, a cliff. Zero outside this block.
+func mask_at(x: float, z: float) -> Color:
+	var ix := clampi(roundi((x - x0) / cell), 0, n - 1)
+	var iz := clampi(roundi((z - z0) / cell), 0, nz - 1)
+	var i := (iz * n + ix) * 4
+	return Color(mask_rgba[i] / 255.0, mask_rgba[i + 1] / 255.0, mask_rgba[i + 2] / 255.0, mask_rgba[i + 3] / 255.0)
+
+
 func make_height_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(n, nz, false, Image.FORMAT_RF, heights.to_byte_array()))
 

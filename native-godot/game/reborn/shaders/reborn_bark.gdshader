@@ -1,0 +1,56 @@
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+// Mata Nui Reborn tree bark (trunks, buttresses, roots, limbs). UV-mapped scanned bark (v runs along the length), with a
+// derivative-built tangent frame so the scan's normal map works on meshes that carry no tangents. The vertex colour's rgb is
+// the baked tone (crown limbs darker, base lighter) and its alpha is the wind weight (0 at the bole, 1 at the twig tips).
+// Wet bark: a darker, glossier lower trunk where the terrain is wet, a lichen/moss wash on the shaded side near the ground.
+
+uniform sampler2D tex_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 moss : source_color = vec3(0.22, 0.27, 0.08);
+uniform float moss_height = 4.0;        // metres above the root plane where moss thins out
+uniform float normal_strength = 1.1;
+uniform float sway = 0.35;              // metres of tip sway at 30 m
+
+varying float obj_y;
+varying vec3 wnor;
+varying float tone;
+
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float k = clamp(VERTEX.y / 30.0, 0.0, 1.5) * COLOR.a;
+	VERTEX.x += sin(TIME * 0.9 + w.x * 0.07 + w.z * 0.05) * sway * k;
+	VERTEX.z += cos(TIME * 0.7 + w.z * 0.06) * sway * 0.6 * k;
+	obj_y = VERTEX.y / max(length(MODEL_MATRIX[1].xyz), 0.001);
+	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	tone = COLOR.r;
+}
+
+mat3 cotangent_frame(vec3 n, vec3 p, vec2 uv) {
+	vec3 dp1 = dFdx(p);
+	vec3 dp2 = dFdy(p);
+	vec2 duv1 = dFdx(uv);
+	vec2 duv2 = dFdy(uv);
+	vec3 dp2perp = cross(dp2, n);
+	vec3 dp1perp = cross(n, dp1);
+	vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+	vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+	float inv = inversesqrt(max(dot(t, t), dot(b, b)) + 1e-12);
+	return mat3(t * inv, b * inv, n);
+}
+
+void fragment() {
+	vec3 a = texture(tex_albedo, UV).rgb;
+	vec3 nt = texture(tex_normal, UV).rgb * 2.0 - 1.0;
+	nt.xy *= normal_strength;
+	mat3 tbn = cotangent_frame(normalize(NORMAL), VERTEX, UV);
+	NORMAL = normalize(tbn * normalize(nt));
+	float low = 1.0 - smoothstep(0.0, moss_height, obj_y * 1.0);
+	float side = 0.5 + 0.5 * wnor.y;                      // moss sits on up-facing surfaces
+	vec3 col = a * tint * (0.55 + 0.75 * tone);
+	col = mix(col, moss * (0.5 + 0.8 * dot(a, vec3(0.3333))), clamp(low * (0.15 + 0.4 * side), 0.0, 0.5));
+	ALBEDO = col;
+	ROUGHNESS = mix(0.92, 0.62, low * 0.5);
+	SPECULAR = 0.18;
+}

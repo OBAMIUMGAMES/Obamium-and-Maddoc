@@ -14,6 +14,7 @@ const KINDS := [
 	{"glb": "moon_rock_02", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 3.0, "size": [0.8, 3.2], "slope": [0, 60], "alt": [1, 900], "fade": 260.0, "sink": 0.25, "align": 0.4, "tint": Color(0.55, 0.55, 0.58)},
 	{"glb": "moon_rock_06", "w": [1.0, 0.0, 0.0, 0.0, 0.3, 0.0], "dens": 2.0, "size": [1.0, 4.5], "slope": [10, 70], "alt": [1, 900], "fade": 300.0, "sink": 0.3, "align": 0.3, "tint": Color(0.5, 0.5, 0.52)},
 	{"glb": "dead_trunk", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.55, "size": [3.5, 7.0], "slope": [0, 30], "alt": [3, 500], "fade": 280.0, "sink": 0.05, "align": 0.0, "tint": Color(0.18, 0.15, 0.13)},
+	{"glb": "dead_trunk", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.45, "size": [4.0, 9.0], "slope": [0, 28], "alt": [2, 380], "fade": 220.0, "sink": 0.18, "align": 0.3, "tint": Color(0.55, 0.45, 0.36), "eco": {"cl": [70.0, 0.4, 0.2, 0.3], "gapx": 2.5, "sep": 12.0}},
 	{"glb": "rock_moss_01", "w": [0.0, 0.8, 0.0, 0.8, 0.0, 0.0], "dens": 0.5, "size": [2.5, 6.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
 	{"glb": "rock_moss_02", "w": [0.0, 0.7, 0.0, 0.9, 0.0, 0.5], "dens": 0.5, "size": [2.0, 5.0], "slope": [0, 50], "alt": [1, 400], "fade": 320.0, "sink": 0.3, "align": 0.5, "tint": Color(1, 1, 1)},
 	{"glb": "rock_09", "w": [0.0, 0.5, 0.0, 0.3, 0.3, 1.0], "dens": 2.2, "size": [0.7, 2.6], "slope": [0, 60], "alt": [0.5, 900], "fade": 220.0, "sink": 0.3, "align": 0.4, "tint": Color(1, 1, 1)},
@@ -23,11 +24,11 @@ const KINDS := [
 	{"glb": "nama_cliff_01", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.3], "dens": 0.12, "size": [10.0, 22.0], "slope": [20, 85], "alt": [3, 900], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1.0, 0.78, 0.6)},
 	{"glb": "rock_face_01", "w": [0.4, 0.5, 0.0, 0.0, 1.0, 0.7], "dens": 0.16, "size": [7.0, 16.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
 	{"glb": "rock_face_02", "w": [0.4, 0.5, 0.0, 0.2, 1.0, 0.7], "dens": 0.16, "size": [6.0, 14.0], "slope": [30, 85], "alt": [2, 1000], "fade": 520.0, "sink": 0.4, "align": 0.9, "tint": Color(1, 1, 1)},
-	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.3], "dens": 9.0, "size": [0.9, 2.0], "slope": [0, 40], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
-	{"glb": "anthurium", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 5.0, "size": [1.2, 2.4], "slope": [0, 35], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.6, "tint": Color(0.7, 0.95, 0.7)},
-	{"glb": "shrub_03", "w": [0.0, 0.7, 0.1, 0.4, 0.0, 0.3], "dens": 3.5, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
+	{"glb": "fern_02", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.3], "dens": 12.0, "eco": {"moist": [0.1, 0.5, 0.35], "cl": [22.0, 0.45, 0.18, 0.25], "gapx": 2.2}, "size": [0.9, 2.0], "slope": [0, 40], "alt": [1, 400], "fade": 70.0, "sink": 0.0, "align": 0.7, "tint": Color(0.75, 0.95, 0.7)},
+	{"glb": "anthurium", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 6.0, "eco": {"moist": [0.2, 0.6, 0.2], "cl": [28.0, 0.5, 0.15, 0.15], "gapx": 1.8}, "size": [1.2, 2.4], "slope": [0, 35], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.6, "tint": Color(0.7, 0.95, 0.7)},
+	{"glb": "shrub_03", "w": [0.0, 0.7, 0.1, 0.4, 0.0, 0.3], "dens": 3.5, "eco": {"moist": [0.1, 0.5, 0.4], "cl": [30.0, 0.45, 0.18, 0.2], "gapx": 2.0}, "size": [1.0, 2.2], "slope": [0, 35], "alt": [1, 400], "fade": 110.0, "sink": 0.0, "align": 0.5, "tint": Color(0.85, 1.0, 0.8)},
 	{"glb": "root_cluster", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.35, "size": [3.5, 7.0], "slope": [0, 30], "alt": [1, 400], "fade": 240.0, "sink": 0.1, "align": 0.0, "tint": Color(0.8, 0.75, 0.7)},
-	{"glb": "pachira", "w": [0.0, 0.6, 0.0, 0.8, 0.0, 0.0], "dens": 0.5, "size": [7.0, 15.0], "slope": [0, 28], "alt": [1, 350], "fade": 520.0, "sink": 0.0, "align": 0.0, "tint": Color(0.85, 1.0, 0.85), "imp": {"shape": 0, "start": 0.45, "wf": 0.7, "end": 1500.0, "col": Color(0.12, 0.28, 0.08)}},
+	{"glb": "pachira", "w": [0.0, 0.6, 0.0, 0.0, 0.0, 0.0], "dens": 0.5, "size": [7.0, 15.0], "slope": [0, 28], "alt": [1, 350], "fade": 520.0, "sink": 0.0, "align": 0.0, "tint": Color(0.85, 1.0, 0.85), "imp": {"shape": 0, "start": 0.45, "wf": 0.7, "end": 1500.0, "col": Color(0.12, 0.28, 0.08)}},
 	{"glb": "pine_small", "w": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0], "dens": 1.3, "size": [5.0, 11.0], "slope": [0, 40], "alt": [30, 480], "fade": 480.0, "sink": 0.0, "align": 0.0, "tint": Color(0.7, 0.85, 0.72), "imp": {"shape": 1, "wf": 0.45, "end": 1700.0, "col": Color(0.07, 0.20, 0.10)}},
 	{"glb": "quiver_tree", "w": [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], "dens": 0.18, "size": [3.0, 6.5], "slope": [0, 30], "alt": [3, 500], "fade": 300.0, "sink": 0.0, "align": 0.0, "tint": Color(1.0, 0.95, 0.85), "imp": {"shape": 0, "start": 0.5, "wf": 0.7, "end": 1300.0, "col": Color(0.25, 0.32, 0.12)}},
 	# authored geology and giant trees (tools/reborn/props/author_geology.py), drawn with reborn_prop.gdshader
@@ -38,10 +39,40 @@ const KINDS := [
 	{"glb": "sandstone_arch", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.022, "size": [16.0, 30.0], "slope": [0, 35], "alt": [2, 400], "fade": 900.0, "sink": 0.06, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 4.5, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
 	{"glb": "hoodoo", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.32, "size": [7.0, 14.0], "slope": [0, 35], "alt": [2, 400], "fade": 520.0, "sink": 0.08, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 3.5, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
 	{"glb": "mesa_block", "w": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "dens": 0.03, "size": [30.0, 70.0], "slope": [0, 40], "alt": [2, 400], "fade": 1100.0, "sink": 0.1, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 2, "tile": 6.0, "tint": Color(0.88, 0.52, 0.32), "mix": 0.85}},
-	{"glb": "buttress_tree_a", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 0.16, "size": [30.0, 44.0], "slope": [0, 26], "alt": [1, 300], "fade": 900.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 3.0, "tint": Color(0.42, 0.32, 0.24), "mix": 0.9, "sway": 0.5, "crown_frac": 0.7, "leaf": Color(0.14, 0.32, 0.08)}, "imp": {"shape": 0, "start": 0.55, "wf": 0.8, "end": 1750.0, "col": Color(0.10, 0.25, 0.07)}},
-	{"glb": "buttress_tree_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.07, "size": [38.0, 58.0], "slope": [0, 26], "alt": [1, 300], "fade": 1100.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 3.0, "tint": Color(0.42, 0.32, 0.24), "mix": 0.9, "sway": 0.5, "crown_frac": 0.7, "leaf": Color(0.14, 0.32, 0.08)}, "imp": {"shape": 0, "start": 0.55, "wf": 0.8, "end": 1750.0, "col": Color(0.10, 0.25, 0.07)}},
-	{"glb": "buttress_tree_c", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.2], "dens": 0.22, "size": [20.0, 30.0], "slope": [0, 30], "alt": [1, 300], "fade": 800.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 3.0, "tint": Color(0.42, 0.32, 0.24), "mix": 0.9, "sway": 0.5, "crown_frac": 0.7, "leaf": Color(0.14, 0.32, 0.08)}, "imp": {"shape": 0, "start": 0.5, "wf": 0.75, "end": 1700.0, "col": Color(0.11, 0.27, 0.08)}},
-	# --- cliff kit (vinish.dev, CC BY 4.0, decimated in Blender): lies on steep slopes with its front along the surface normal
+	# --- Le-Wahi rainforest (tools/reborn/props/gen_rainforest.py): two surfaces per tree (bark, leaf cards), per-kind LOD cuts, ecological placement.
+	# eco: moist [lo, hi, floor] = moisture mask ramp; cl [scale_m, threshold, softness, floor] = clump noise; gap = avoid treefall gaps;
+	# sep = minimum spacing in metres (canopy competition). Emergents sit 5-9 per hectare, the canopy fills in beneath them.
+	{"glb": "rf_kapok_a", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.20, "size": [48.0, 68.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 40.0, "r": 22.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 38.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 0.85, "end": 2200.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_kapok_b", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [42.0, 58.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 34.0, "r": 18.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 34.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 0.70, "end": 2100.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_dipter_a", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [44.0, 60.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 36.0, "r": 10.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 26.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 2000.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_dipter_b", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.15, "size": [36.0, 50.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 30.0, "r": 9.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 24.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 1900.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_fig_a", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.10, "size": [40.0, 54.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 24.0, "r": 20.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 60.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 0.95, "end": 1800.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_fig_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.09, "size": [38.0, 50.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 15.0, "r": 19.0}, "cuts": [0.18, 0.46], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 55.0},
+		"imp": {"shape": 0, "start": 0.46, "wf": 1.00, "end": 1700.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_canopy_a", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.1], "dens": 1.5, "size": [17.0, 27.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "ovate", "cy": 13.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 7.0},
+		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_canopy_b", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.1], "dens": 1.3, "size": [14.0, 22.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 11.0, "r": 7.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [70.0, 0.45, 0.16, 0.3], "gap": true, "sep": 6.5},
+		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_canopy_c", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.25], "dens": 1.2, "size": [14.0, 20.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "pinnate", "cy": 10.0, "r": 6.0}, "cuts": [0.17, 0.5], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
+		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1400.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_under_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 3.2, "size": [5.0, 9.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 4.0, "r": 2.6}, "cuts": [0.3, 0.65], "eco": {"moist": [0.1, 0.5, 0.4], "cl": [35.0, 0.4, 0.2, 0.35], "sep": 3.0}},
+	{"glb": "rf_under_b", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 2.6, "size": [4.0, 7.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 3.0, "r": 2.2}, "cuts": [0.3, 0.65], "eco": {"moist": [0.1, 0.5, 0.4], "cl": [35.0, 0.4, 0.2, 0.35], "sep": 3.0}},
 	{"glb": "cliff_granite_wall", "w": [0.0, 0.5, 0.0, 0.5, 1.0, 0.9], "dens": 0.10, "size": [16.0, 34.0], "slope": [46, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_granite_ledge", "w": [0.0, 0.5, 0.0, 0.4, 1.0, 0.9], "dens": 0.07, "size": [16.0, 32.0], "slope": [46, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.12, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
 	{"glb": "cliff_granite_overhang", "w": [0.0, 0.3, 0.0, 0.2, 1.0, 0.8], "dens": 0.05, "size": [16.0, 30.0], "slope": [45, 88], "alt": [2, 1100], "fade": 800.0, "sink": 0.1, "back": 0.5, "face": true, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 3, "tile": 6.0, "tint": Color(0.7, 0.68, 0.64), "mix": 0.3}},
@@ -53,6 +84,9 @@ const KINDS := [
 
 const PROP_SHADER := preload("res://reborn/shaders/reborn_prop.gdshader")
 const IMPOSTOR_SHADER := preload("res://reborn/shaders/reborn_impostor.gdshader")
+const BARK_SHADER := preload("res://reborn/shaders/reborn_bark.gdshader")
+const LEAF_SHADER := preload("res://reborn/shaders/reborn_leaf.gdshader")
+const BARKS := {"smooth": ["bark_smooth", Color(1.12, 0.98, 0.82)], "furrow": ["bark_furrow", Color(1.05, 0.9, 0.78)], "fibre": ["bark_fibre", Color(1.0, 0.9, 0.8)]}
 
 var _scan_albedo: TextureLayered = load("res://reborn/textures/terrain_albedo.jpg")
 var _scan_normal: TextureLayered = load("res://reborn/textures/terrain_normal.jpg")
@@ -60,8 +94,11 @@ var streamer: TerrainStreamer
 ## Water query, Callable(Vector3) -> Vector2 (kind, level), as RebornWater.liquid.
 var liquid_fn: Callable
 var enabled := true
+## Debug: when non-empty only kinds whose glb starts with one of these prefixes load (used to attribute triangle cost).
+var only_prefixes: PackedStringArray = PackedStringArray()
 var quality := 1.0                      ## 0..1 scales every density (the adaptive-quality hook)
 var seed_base := 20261217
+const GAP_T := 0.30                      ## gap-noise threshold: roughly a tenth of the forest floor is open (see tests/reborn)
 
 var _meshes: Array = []                 ## per kind: {tiers, longest, base_y, height, depth, imp} or null
 var _live: Dictionary = {}              ## "x,z,k" -> Node3D holding that (sector, kind)'s chunks (null while it held nothing)
@@ -70,14 +107,49 @@ var _instances := 0
 var _chunks := 0
 var _clock := 0.0
 var _imp_quad: ArrayMesh
+var _noises: Dictionary = {}            ## cache: clump-noise per (scale, seed)
+var _gap_noise: FastNoiseLite           ## treefall gaps: where it is high the canopy opens (8-12 % of the forest)
 var _setpieces: Dictionary = {}         ## glb -> Array of hand-composed pieces ({x, z, yaw_deg, size}), see tools/reborn/setpieces.py
 
 
 func _ready() -> void:
 	_load_setpieces()
 	_imp_quad = _make_quad()
+	_gap_noise = FastNoiseLite.new()
+	_gap_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_gap_noise.seed = seed_base ^ 0x6A9
+	_gap_noise.frequency = 1.0 / 55.0
+	_gap_noise.fractal_octaves = 2
 	for kd: Dictionary in KINDS:
 		_meshes.append(_load_kind(kd))
+
+
+## Debug: triangles by kind and tier that are inside their visibility range from [param cam] and ahead of it (a frustum approximation).
+func debug_cost(cam: Vector3, fwd: Vector3) -> Dictionary:
+	var out: Dictionary = {}
+	for root: Variant in _live.values():
+		if root == null or not is_instance_valid(root):
+			continue
+		for c in (root as Node3D).get_children():
+			var mmi := c as MultiMeshInstance3D
+			if mmi == null or mmi.multimesh == null or mmi.multimesh.mesh == null:
+				continue
+			var d := Vector2(mmi.position.x - cam.x, mmi.position.z - cam.z)
+			var dist := d.length()
+			var b := mmi.visibility_range_begin - mmi.visibility_range_begin_margin
+			var e := mmi.visibility_range_end + mmi.visibility_range_end_margin
+			if dist < b or dist > e:
+				continue
+			if dist > 90.0 and d.normalized().dot(Vector2(fwd.x, fwd.z).normalized()) < 0.35:
+				continue
+			var mesh := mmi.multimesh.mesh
+			var tris := 0
+			for si in mesh.get_surface_count():
+				var arr := mesh.surface_get_arrays(si)
+				tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if arr[Mesh.ARRAY_INDEX] != null else 0
+			var key := "%s|%s" % [mesh.resource_path.get_file() if mesh.resource_path != "" else str(mesh.get_instance_id()), "T%d" % int(mmi.visibility_range_begin)]
+			out[key] = int(out.get(key, 0)) + tris * mmi.multimesh.instance_count
+	return out
 
 
 ## Number of live instances (one per placed prop, however many LOD tiers draw it).
@@ -121,6 +193,37 @@ func _load_setpieces() -> void:
 			(_setpieces[glb] as Array).append(p)
 
 
+func _clump_noise(scale_m: float, ki: int) -> FastNoiseLite:
+	var k := "%s,%d" % [scale_m, ki]
+	if _noises.has(k):
+		return _noises[k]
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.seed = seed_base + ki * 131
+	n.frequency = 1.0 / scale_m
+	n.fractal_octaves = 2
+	_noises[k] = n
+	return n
+
+
+## Ecological weight 0..1 of a kind at (x, z): moisture ramp x clump noise; 0 inside a treefall gap for kinds that avoid them.
+func _eco_weight(eco: Dictionary, ki: int, x: float, z: float, mask: Color) -> float:
+	var w := 1.0
+	if eco.has("moist"):
+		var mo: Array = eco["moist"]
+		w *= float(mo[2]) + (1.0 - float(mo[2])) * smoothstep(float(mo[0]), float(mo[1]), mask.g)
+	if eco.has("cl"):
+		var cl: Array = eco["cl"]
+		var nv := _clump_noise(float(cl[0]), ki).get_noise_2d(x, z) * 0.5 + 0.5
+		w *= float(cl[3]) + (1.0 - float(cl[3])) * smoothstep(float(cl[1]) - float(cl[2]), float(cl[1]) + float(cl[2]), nv)
+	var gn := _gap_noise.get_noise_2d(x, z)
+	if eco.get("gap", false) and gn > GAP_T:
+		return 0.0
+	if eco.has("gapx"):
+		w *= lerpf(1.0, float(eco["gapx"]), smoothstep(GAP_T - 0.18, GAP_T, gn))
+	return w
+
+
 func _make_quad() -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -146,6 +249,15 @@ func _load_mesh(glb: String) -> Mesh:
 
 func _load_kind(kd: Dictionary) -> Variant:
 	var glb: String = kd["glb"]
+	if not only_prefixes.is_empty():
+		var ok := false
+		for pf in only_prefixes:
+			if pf.begins_with("!"):
+				ok = ok or not glb.begins_with(pf.substr(1))
+			elif glb.begins_with(pf):
+				ok = true
+		if not ok:
+			return null
 	var m0 := _load_mesh(glb)
 	if m0 == null:
 		push_warning("scatter: missing prop " + glb)
@@ -153,7 +265,10 @@ func _load_kind(kd: Dictionary) -> Variant:
 	var bb := m0.get_aabb()
 	var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
 	var mat: Material = null
-	if kd.has("mat"):
+	var is_tree := kd.has("tree")
+	if is_tree:
+		mat = null
+	elif kd.has("mat"):
 		var spec: Dictionary = (kd["mat"] as Dictionary).duplicate()
 		if spec.has("crown_frac"):
 			spec["crown"] = bb.size.y * float(spec["crown_frac"])
@@ -167,7 +282,15 @@ func _load_kind(kd: Dictionary) -> Variant:
 		if ml != null:
 			meshes.append(ml)
 	# distance each tier stops: LOD0 20 %, LOD1 50 %, the last one at the fade distance
-	var cuts: Array = [0.2, 0.5]
+	var cuts: Array = kd.get("cuts", [0.2, 0.5])
+	if is_tree:
+		var ts: Dictionary = kd["tree"]
+		var bark_m := _bark_material(String(ts["bark"]))
+		var leaf_m := _leaf_material(String(ts["leaf"]), Vector3(0.0, float(ts["cy"]), 0.0), float(ts["r"]))
+		for mm: Mesh in meshes:
+			if mm.get_surface_count() >= 2:
+				mm.surface_set_material(0, bark_m)
+				mm.surface_set_material(1, leaf_m)
 	var tiers: Array = []
 	for i in meshes.size():
 		var e := fade if i == meshes.size() - 1 else fade * float(cuts[i])
@@ -178,11 +301,42 @@ func _load_kind(kd: Dictionary) -> Variant:
 		var im := ShaderMaterial.new()
 		im.shader = IMPOSTOR_SHADER
 		im.set_shader_parameter("shape", int(ik["shape"]))
+		im.set_shader_parameter("near_cut", fade * 0.92)
 		im.set_shader_parameter("crown_start", float(ik.get("start", 0.45)))
 		im.set_shader_parameter("crown_col", ik["col"])
 		im.set_shader_parameter("trunk_col", ik.get("trunk", Color(0.24, 0.17, 0.12)))
 		imp = {"mat": im, "begin": fade, "end": float(ik["end"]), "wf": float(ik["wf"])}
 	return {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp}
+
+
+var _bark_cache: Dictionary = {}
+var _leaf_cache: Dictionary = {}
+
+
+func _bark_material(kind: String) -> ShaderMaterial:
+	if _bark_cache.has(kind):
+		return _bark_cache[kind]
+	var info: Array = BARKS[kind]
+	var m := ShaderMaterial.new()
+	m.shader = BARK_SHADER
+	m.set_shader_parameter("tex_albedo", load("res://reborn/textures/%s.jpg" % info[0]))
+	m.set_shader_parameter("tex_normal", load("res://reborn/textures/%s_n.jpg" % info[0]))
+	m.set_shader_parameter("tint", info[1])
+	_bark_cache[kind] = m
+	return m
+
+
+func _leaf_material(kind: String, crown_c: Vector3, crown_r: float) -> ShaderMaterial:
+	var key := "%s,%s,%s" % [kind, crown_c, crown_r]
+	if _leaf_cache.has(key):
+		return _leaf_cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = LEAF_SHADER
+	m.set_shader_parameter("tex_leaf", load("res://reborn/textures/foliage_%s.png" % kind))
+	m.set_shader_parameter("crown_c", crown_c)
+	m.set_shader_parameter("crown_r", crown_r)
+	_leaf_cache[key] = m
+	return m
 
 
 func _prop_material(spec: Dictionary) -> ShaderMaterial:
@@ -340,14 +494,16 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(key.x, key.y, ki)) ^ seed_base
 	var want := float(kd["dens"]) * (sm * sm / 1000.0) * quality
-	var tries := int(want * 3.0) + 4
+	var eco: Dictionary = kd.get("eco", {})
+	var tries := int(want * (10.0 if not eco.is_empty() else 3.0)) + 4
+	var sep2 := float(eco.get("sep", 0.0))
+	sep2 *= sep2
+	var taken: Array[Vector2] = []
 	var wts: Array = kd["w"]
 	var slo: Array = kd["slope"]
 	var alt: Array = kd["alt"]
 	var sz: Array = kd["size"]
-	var chunk := _chunk_of(ki)
-	var per := int(round(sm / chunk))
-	var groups: Dictionary = {}           ## chunk index -> {xf: Array[Transform3D], col: Array[Color], imp: Array[Transform3D], lo, hi}
+	var items: Array = []                 ## placed instances: {t: Transform3D, c: Color, h: tree height m, iw: impostor width m}
 	var placed := 0
 	for i in tries:
 		if placed >= int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0):
@@ -369,25 +525,28 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 		var p := 0.0
 		for r in 6:
 			p += reg[r] * float(wts[r])
+		if not eco.is_empty():
+			p *= _eco_weight(eco, ki, x, z, streamer.mask_at(x, z))
 		if rng.randf() > p:
 			continue
+		if sep2 > 0.0:
+			var crowded := false
+			for q: Vector2 in taken:
+				if q.distance_squared_to(Vector2(x, z)) < sep2:
+					crowded = true
+					break
+			if crowded:
+				continue
+			taken.append(Vector2(x, z))
 		var size := lerpf(float(sz[0]), float(sz[1]), pow(rng.randf(), 1.6))
 		var s := size / float(m["longest"])
 		var t := _place(kd, m, n, Vector3(x, h, z), rng, s)
 		var tint: Color = kd["tint"]
 		var v := rng.randf_range(0.85, 1.12)
-		var ci := clampi(int((x - x0) / chunk), 0, per - 1) + clampi(int((z - z0) / chunk), 0, per - 1) * per
-		if not groups.has(ci):
-			groups[ci] = {"xf": [] as Array[Transform3D], "col": [] as Array[Color], "imp": [] as Array[Transform3D], "lo": 1e9, "hi": -1e9}
-		var g: Dictionary = groups[ci]
-		(g["xf"] as Array[Transform3D]).append(t)
-		(g["col"] as Array[Color]).append(Color(tint.r * v, tint.g * v, tint.b * v, 1.0))
-		g["lo"] = minf(float(g["lo"]), t.origin.y)
-		g["hi"] = maxf(float(g["hi"]), t.origin.y + float(m["height"]) * s * 1.3)
+		var iw := 0.0
 		if m["imp"] != null:
-			var w := float(m["height"]) * s * float((m["imp"] as Dictionary)["wf"])
-			var hh := float(m["height"]) * s
-			(g["imp"] as Array[Transform3D]).append(Transform3D(Basis.from_scale(Vector3(w, hh, 1.0)), t.origin))
+			iw = float(m["height"]) * s * float((m["imp"] as Dictionary)["wf"])
+		items.append({"t": t, "c": Color(tint.r * v, tint.g * v, tint.b * v, 1.0), "h": float(m["height"]) * s, "iw": iw})
 		placed += 1
 	for p: Dictionary in _setpieces.get(String(kd["glb"]), []):
 		var px := float(p["x"])
@@ -402,51 +561,68 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 		var pb := Basis(Vector3.UP, deg_to_rad(float(p["yaw_deg"]))) * Basis(Vector3.BACK, deg_to_rad(float(p.get("roll_deg", 0.0))))
 		pb = pb.scaled_local(Vector3(ps * float(p.get("sx", 1.0)), ps * psy, ps))
 		var pt := Transform3D(pb, Vector3(px, ph - float(kd["sink"]) * float(m["height"]) * ps * psy - float(p.get("sink_m", 0.0)), pz))
-		var pci := clampi(int((px - x0) / chunk), 0, per - 1) + clampi(int((pz - z0) / chunk), 0, per - 1) * per
-		if not groups.has(pci):
-			groups[pci] = {"xf": [] as Array[Transform3D], "col": [] as Array[Color], "imp": [] as Array[Transform3D], "lo": 1e9, "hi": -1e9}
-		var pg: Dictionary = groups[pci]
-		var ptint: Color = kd["tint"]
-		(pg["xf"] as Array[Transform3D]).append(pt)
-		(pg["col"] as Array[Color]).append(ptint)
-		pg["lo"] = minf(float(pg["lo"]), pt.origin.y)
-		pg["hi"] = maxf(float(pg["hi"]), pt.origin.y + float(m["height"]) * ps * psy * 1.3)
+		var piw := 0.0
 		if m["imp"] != null:
-			var pw := float(m["height"]) * ps * float((m["imp"] as Dictionary)["wf"])
-			(pg["imp"] as Array[Transform3D]).append(Transform3D(Basis.from_scale(Vector3(pw, float(m["height"]) * ps, 1.0)), pt.origin))
+			piw = float(m["height"]) * ps * float((m["imp"] as Dictionary)["wf"])
+		items.append({"t": pt, "c": kd["tint"], "h": float(m["height"]) * ps * psy, "iw": piw})
 		placed += 1
-	if groups.is_empty():
+	if items.is_empty():
 		return null
 	var root := Node3D.new()
 	root.set_meta("count", placed)
-	var margin := maxf(10.0, chunk * 0.35)
-	for ci: int in groups:
-		var g: Dictionary = groups[ci]
-		var xf: Array[Transform3D] = g["xf"]
-		var col: Array[Color] = g["col"]
-		var cx := x0 + (ci % per + 0.5) * chunk
-		var cz := z0 + (ci / per + 0.5) * chunk
-		var org := Vector3(cx, 0.0, cz)
-		var aabb := AABB(Vector3(-chunk * 0.5 - 40.0, float(g["lo"]) - 10.0, -chunk * 0.5 - 40.0), Vector3(chunk + 80.0, float(g["hi"]) - float(g["lo"]) + 20.0, chunk + 80.0))
-		var buf := PackedFloat32Array()
-		buf.resize(xf.size() * 16)
-		for i in xf.size():
-			var tl := Transform3D(xf[i].basis, xf[i].origin - org)
-			_write(buf, i * 16, tl, col[i])
-		for tier: Dictionary in m["tiers"]:
-			_add_mmi(root, tier["mesh"], tier["mat"], buf, xf.size(), org, aabb, float(tier["begin"]), float(tier["end"]), margin)
-		if m["imp"] != null:
-			var imp: Dictionary = m["imp"]
-			var ixf: Array[Transform3D] = g["imp"]
-			var ibuf := PackedFloat32Array()
-			ibuf.resize(ixf.size() * 16)
-			for i in ixf.size():
-				_write(ibuf, i * 16, Transform3D(ixf[i].basis, ixf[i].origin - org), col[i])
-			_add_mmi(root, _imp_quad, imp["mat"], ibuf, ixf.size(), org, aabb, float(imp["begin"]), float(imp["end"]), margin)
+	# Each LOD tier is bucketed on its own grid, sized to that tier's reach, so a chunk is never drawn at a detail level its far
+	# instances do not deserve (a 256 m chunk drawn at full detail because one tree stands near the camera was 1.3 M triangles).
+	for tier: Dictionary in m["tiers"]:
+		_add_tier_chunks(root, items, x0, z0, sm, tier["mesh"], tier["mat"], float(tier["begin"]), float(tier["end"]), false, null)
+	if m["imp"] != null:
+		var imp: Dictionary = m["imp"]
+		_add_tier_chunks(root, items, x0, z0, sm, _imp_quad, imp["mat"], float(imp["begin"]), float(imp["end"]), true, null)
 	add_child(root)
 	_instances += placed
 	_chunks += root.get_child_count()
 	return root
+
+
+## Grid cell (metres) for a tier that is visible out to [param end_m]: the largest of 32/64/128/256 not over 0.6 x its reach.
+func _grid_for(end_m: float) -> float:
+	var g := 32.0
+	for c in [64.0, 128.0, 256.0]:
+		if float(c) <= end_m * 0.6:
+			g = float(c)
+	return g
+
+
+## Bucket the instances of one (sector, kind) on a grid sized to this tier and add one MultiMesh per occupied cell.
+func _add_tier_chunks(root: Node3D, items: Array, x0: float, z0: float, sm: float, mesh: Mesh, mat: Material, begin: float, end_m: float, impostor: bool, _unused: Variant) -> void:
+	var chunk := _grid_for(end_m)
+	var per := int(round(sm / chunk))
+	var cells: Dictionary = {}
+	for it: Dictionary in items:
+		var o: Vector3 = (it["t"] as Transform3D).origin
+		var ci := clampi(int((o.x - x0) / chunk), 0, per - 1) + clampi(int((o.z - z0) / chunk), 0, per - 1) * per
+		if not cells.has(ci):
+			cells[ci] = []
+		(cells[ci] as Array).append(it)
+	var margin := maxf(10.0, chunk * 0.35)
+	for ci: int in cells:
+		var list: Array = cells[ci]
+		var org := Vector3(x0 + (ci % per + 0.5) * chunk, 0.0, z0 + (ci / per + 0.5) * chunk)
+		var lo := 1e9
+		var hi := -1e9
+		var buf := PackedFloat32Array()
+		buf.resize(list.size() * 16)
+		for i in list.size():
+			var it: Dictionary = list[i]
+			var t: Transform3D = it["t"]
+			lo = minf(lo, t.origin.y)
+			hi = maxf(hi, t.origin.y + float(it["h"]) * 1.3)
+			if impostor:
+				var ft := Transform3D(Basis.from_scale(Vector3(float(it["iw"]), float(it["h"]), 1.0)), t.origin - org)
+				_write(buf, i * 16, ft, it["c"])
+			else:
+				_write(buf, i * 16, Transform3D(t.basis, t.origin - org), it["c"])
+		var aabb := AABB(Vector3(-chunk * 0.5 - 40.0, lo - 10.0, -chunk * 0.5 - 40.0), Vector3(chunk + 80.0, hi - lo + 20.0, chunk + 80.0))
+		_add_mmi(root, mesh, mat, buf, list.size(), org, aabb, begin, end_m, margin)
 
 
 func _write(buf: PackedFloat32Array, o: int, t: Transform3D, c: Color) -> void:
@@ -470,11 +646,12 @@ func _add_mmi(parent: Node3D, mesh: Mesh, mat: Material, buf: PackedFloat32Array
 	if mat != null:
 		mmi.material_override = mat
 	# tiers overlap by the margin and dither into each other, so a tier change is not a pop
+	# the margin at a boundary is a function of its distance alone, so the two tiers that meet there agree on it (and it stays small near the camera)
 	if begin > 0.0:
 		mmi.visibility_range_begin = begin
-		mmi.visibility_range_begin_margin = margin
+		mmi.visibility_range_begin_margin = clampf(begin * 0.1, 3.0, 20.0)
 	mmi.visibility_range_end = end
-	mmi.visibility_range_end_margin = margin
+	mmi.visibility_range_end_margin = clampf(end * 0.1, 3.0, 20.0)
 	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = aabb

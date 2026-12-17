@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "level": "po-wahi",
+    "version": 1,
+    "units": "metres, 1 unit = 1 m, +X east, +Z south, north = -Z",
+    "bearing_convention": "bearing_deg measured from basin centre, 0 = east, 90 = south, 180 = west, 270 = north (clockwise on a north-up map)",
+    "rotation_convention": "rotation_deg and yaw_deg rotate a shape's first axis (rx / footprint a) from +X toward +Z (clockwise on a north-up map). rx lies along the rotated X axis.",
+    "height_convention": "wall_top_above_floor_m is crest height above basin floor_level_m. Butte height_m is height above the ground at the butte x,z AFTER the massif is applied (props are rooted at local ground); see 'base'.",
+    "coast_limit": "Near x=-300..100 treat z < -1475 as non-land. For x>150 treat z < -1440 as non-land. Read from the hillshade, +/-20 m. All coordinates below were placed inland of these lines.",
+    "source_reads": "current-terrain-hillshade.png, 800x800 px = 1600 m at 2 m/px centred (-200,-1340)",
+    "design_rules": [
+      "Asymmetry is the brief: high and thick S and W, low broken N (sea stays visible from the floor), gate on the ENE, second narrower gap S.",
+      "No radial placement: buttes are in clusters (gate, west, south, south-east), plus isolated pieces on the floor and on the approach.",
+      "Walls are generated, not placed: the generator multiplies massif height by 0 inside the gate and wadi_tiro corridors and blends back to full over 40 m."
+    ]
+  },
+
+  "basin": {
+    "centre": [-140, -1316],
+    "semi_axes_m": [262, 160],
+    "rotation_deg": -6,
+    "floor_level_m": 30.9,
+    "clipped_by_coast": "North arc apex is about (-157,-1476). Rim from bearing 228 to 320 is a coastal lip, not a wall.",
+    "rim_points_for_check": {
+      "0": [120, -1316],
+      "30": [40, -1212],
+      "60": [-56, -1170],
+      "90": [-140, -1156],
+      "120": [-230, -1159],
+      "150": [-341, -1200],
+      "180": [-400, -1316],
+      "210": [-320, -1420],
+      "240": [-224, -1462],
+      "270": [-140, -1476],
+      "300": [-50, -1473],
+      "330": [61, -1432],
+      "350": [117, -1361]
+    },
+    "floor_note": "Flat 30.9 m under the village footprint. Elsewhere the floor may undulate +/-1.5 m and tilt about 1 percent toward the N lip so wadi_north_drain reads as a real drain."
+  },
+
+  "wall_height_by_bearing_deg": [
+    [0,   62,  75],
+    [25,  70,  80],
+    [50,  98,  90],
+    [75,  128, 100],
+    [95,  148, 115],
+    [120, 140, 120],
+    [145, 128, 105],
+    [170, 104, 95],
+    [190, 96,  100],
+    [210, 60,  70],
+    [228, 28,  45],
+    [245, 8,   25],
+    [268, 3,   20],
+    [290, 6,   25],
+    [312, 12,  35],
+    [332, 30,  50],
+    [350, 56,  85]
+  ],
+  "wall_height_notes": {
+    "format": "[bearing_from_centre_deg, wall_top_above_floor_m, thickness_m]. Thickness runs outward from the rim point. Interpolate with a smooth periodic spline, then add +/-12 percent low-frequency noise so crests are not a clean curve.",
+    "highest": "S (95-120) at 140-148 m, then W (170-190) at 96-104 m.",
+    "saddle": "Bearings 190-205 are deliberately lowered to about 80 m behind the Twin Sentinels so the spires break the skyline.",
+    "north_open_arc": "Bearings 255-300 stay at 3-6 m above floor: no ledge, scarp or prop taller than 6 m between the village and the sea (see keep_clear sea_view_strip). Stacks and ledges there are broken, cover at most 25 percent of the arc, and sit at least 40 m apart.",
+    "village_setback": "No massif addition within 45 m of the village footprint (keep_clear no_massif_rect). Where the rim comes closer than 45 m (bearings 228-250) only the coastal lip exists.",
+    "gate_shoulders": "Gate is carved through bearing 350. Its north flank (332) is 30 m and its south flank (0-25) is 62-70 m so the opening reads lopsided from both sides."
+  },
+
+  "erosion_hints": {
+    "hardness_bands": "Alternate 3 cap/ledge bands per wall: hard caprock 8-14 m, soft sandstone 20-40 m, hard ledge 4-8 m. Strong banding on S and W walls, weak banding on N and NE.",
+    "talus": "Talus aprons 30-45 m wide at 32-35 degrees at the toe of S, W, SE walls. See scree_zones."
+  },
+
+  "gate": {
+    "name": "Gate of Prophecies",
+    "route": "po_path",
+    "centre_line": [[96, -1358], [118, -1362], [140, -1373], [163, -1386], [185, -1396], [204, -1406]],
+    "floor_width_m": 20,
+    "rim_width_m": 40,
+    "depth_m": 55,
+    "pinch": { "at": [150, -1378], "floor_width_m": 14 },
+    "profile": "Steep V-slot, near-vertical walls for the lower 2/3 then ledged. Depth is measured from local massif crest down to the route; it tapers to 0 at both ends. The slot is a dogleg: the bend at (118,-1362) hides the village until the exit.",
+    "mouth_flare": "Inner 25 m (x 96..118) flares to about 80 m wide, framed by b01-b04 on the south and b03 on the north.",
+    "grade_note": "Route grade inside the slot must stay at or below 12 percent. Outside ground height at the junction (204,-1406) is unknown to the designer; if it is more than about 12 m above floor_level, lengthen the slot with an extra S-bend rather than steepening it."
+  },
+
+  "second_gap": {
+    "name": "Wadi Tiro cut",
+    "wadi": "wadi_tiro",
+    "note": "Narrower, darker, straighter than the gate. Cuts the S wall at about (-134,-1150). Seen from the village as a vertical slit of light."
+  },
+
+  "wadis": [
+    {
+      "id": "wadi_tiro",
+      "route": "po_tiro",
+      "path": [[-104, -1218], [-108, -1200], [-114, -1186], [-134, -1150], [-142, -1102], [-168, -1050], [-178, -1006]],
+      "depth_m": 24,
+      "width_m": 14,
+      "fan_radius_m": 16,
+      "role": "second, narrower gap through the S wall; po_tiro runs on its floor. Deviation from the route line is at most 6 m. Route starts inside the village footprint at (-89,-1273) and leaves it at about (-98,-1247); the wadi starts just south of the footprint."
+    },
+    {
+      "id": "wadi_north_drain",
+      "path": [[8, -1378], [14, -1405], [24, -1446], [20, -1466]],
+      "depth_m": 5,
+      "width_m": 12,
+      "fan_radius_m": 18,
+      "role": "shallow drain from the floor through the low N lip to the cliff edge; feeds the north-lee sand. Cuts a notch in the lip so the sea shows through it."
+    },
+    {
+      "id": "wadi_nw_stair",
+      "path": [[-402, -1424], [-370, -1436], [-338, -1440], [-312, -1428], [-296, -1418]],
+      "depth_m": 14,
+      "width_m": 12,
+      "fan_radius_m": 26,
+      "role": "optional gully descending the NW ledge staircase onto the floor; doubles as the climb route to the west highlands. Fan ends at least 12 m from the footprint west edge."
+    },
+    {
+      "id": "wadi_se_pocket",
+      "path": [[60, -1262], [70, -1225], [66, -1190], [88, -1160], [100, -1128]],
+      "depth_m": 18,
+      "width_m": 10,
+      "fan_radius_m": 30,
+      "role": "SECRET blind box canyon in the SE wall. Dead-ends in a 30 m wide alcove under the scree head sc05. Fan at (60,-1262) feeds the east sand sheet."
+    }
+  ],
+
+  "buttes": [
+    { "id": "b01", "x": 106, "z": -1318, "footprint_m": [44, 14], "height_m": 36, "yaw_deg": 25, "kind": "arch", "base": "toe", "cluster": "gate",
+      "note": "HERO hf_gate. Arch about 18 m span, opening faces WNW toward the village. Foot of the fin b02." },
+    { "id": "b02", "x": 132, "z": -1322, "footprint_m": [72, 11], "height_m": 62, "yaw_deg": -18, "kind": "fin", "base": "toe", "cluster": "gate",
+      "note": "HERO hf_gate. Wall-attached fin leaning NE over the mouth; pokes 12-20 m above the S gate shoulder crest." },
+    { "id": "b03", "x": 92, "z": -1404, "footprint_m": [42, 30], "height_m": 46, "yaw_deg": 28, "kind": "mesa", "base": "toe", "cluster": "gate",
+      "note": "North bastion of the mouth. Squat and flat-topped, deliberately unlike the south complex so the frame is lopsided." },
+    { "id": "b04", "x": 166, "z": -1358, "footprint_m": [10, 9], "height_m": 44, "yaw_deg": 0, "kind": "spire", "base": "toe", "cluster": "gate",
+      "note": "HERO hf_gate. Tail spire on the slot's south rim, about 29 m from the route; seen overhead from inside the slot." },
+    { "id": "b05", "x": 74, "z": -1296, "footprint_m": [14, 12], "height_m": 17, "yaw_deg": 40, "kind": "balanced", "base": "floor", "cluster": "floor_outlier",
+      "note": "Balanced boulder sitting in the east sand sheet; the first thing seen on the floor after the slot exit." },
+    { "id": "b06", "x": 300, "z": -1403, "footprint_m": [44, 26], "height_m": 30, "yaw_deg": -25, "kind": "mesa", "base": "outside", "cluster": "approach",
+      "note": "Isolated knoll in the wedge between po_quarry and po_leva, at least 26 m from each. Reads as the first sign of the sandstone country." },
+    { "id": "b07", "x": 178, "z": -1430, "footprint_m": [9, 8], "height_m": 40, "yaw_deg": 0, "kind": "spire", "base": "outside", "cluster": "approach",
+      "note": "Lone spire north of the junction, 37 m from the slot line. Skyline marker for the gate direction when walking in from ga_po or po_quarry." },
+    { "id": "b08", "x": 258, "z": -1336, "footprint_m": [12, 10], "height_m": 21, "yaw_deg": 0, "kind": "balanced", "base": "outside", "cluster": "approach",
+      "note": "Isolated balanced rock south of po_quarry. ga_po geometry was not supplied; verify clearance against its polyline." },
+    { "id": "b09", "x": -352, "z": -1385, "footprint_m": [17, 14], "height_m": 90, "yaw_deg": 15, "kind": "spire", "base": "toe", "cluster": "west",
+      "note": "HERO hf_sentinels, taller spire. Stands in front of the lowered W saddle so it breaks the skyline." },
+    { "id": "b10", "x": -336, "z": -1409, "footprint_m": [13, 11], "height_m": 72, "yaw_deg": -8, "kind": "spire", "base": "toe", "cluster": "west",
+      "note": "HERO hf_sentinels, shorter partner 26 m NE of b09. The pair is not centred behind the village: it sits about 6 degrees right of the village centre as seen from the gate exit." },
+    { "id": "b11", "x": -376, "z": -1338, "footprint_m": [80, 12], "height_m": 74, "yaw_deg": 80, "kind": "fin", "base": "toe", "cluster": "west",
+      "note": "HERO hf_sentinels backing fin, N-S, leaving a narrow alley behind it against the W wall." },
+    { "id": "b12", "x": -346, "z": -1250, "footprint_m": [58, 40], "height_m": 38, "yaw_deg": 10, "kind": "mesa", "base": "toe", "cluster": "west",
+      "note": "Low step-mesa at the SW corner; gives the W wall a stepped profile instead of one sheer face." },
+    { "id": "b13", "x": -225, "z": -1150, "footprint_m": [118, 58], "height_m": 85, "yaw_deg": -20, "kind": "mesa", "base": "toe", "cluster": "south",
+      "note": "HERO hf_overlook. Wide caprock forward terrace in front of the S wall, 97 m west of the Tiro cut. Nearest edge 50 m from the village footprint." },
+    { "id": "b14", "x": -100, "z": -1138, "footprint_m": [11, 10], "height_m": 58, "yaw_deg": 0, "kind": "spire", "base": "toe", "cluster": "south",
+      "note": "Sentinel on the east shoulder of the Tiro cut, 38 m from the wadi. Asymmetric to b13 on the west side." },
+    { "id": "b15", "x": -48, "z": -1115, "footprint_m": [66, 10], "height_m": 70, "yaw_deg": 35, "kind": "fin", "base": "toe", "cluster": "south",
+      "note": "Fin leaning into the SE wall; its shadow crosses the floor in the afternoon." },
+    { "id": "b16", "x": 22, "z": -1175, "footprint_m": [50, 34], "height_m": 40, "yaw_deg": -10, "kind": "mesa", "base": "toe", "cluster": "south_east",
+      "note": "Mid-height mesa on the SE rim, 30 m from wadi_se_pocket." },
+    { "id": "b17", "x": 120, "z": -1215, "footprint_m": [14, 12], "height_m": 48, "yaw_deg": 0, "kind": "spire", "base": "toe", "cluster": "south_east",
+      "note": "Spire on the ESE wall, 51 m from wadi_se_pocket; seen from the gate exit as the far right-hand skyline accent." },
+    { "id": "b18", "x": -70, "z": -1195, "footprint_m": [16, 13], "height_m": 26, "yaw_deg": 0, "kind": "balanced", "base": "floor", "cluster": "floor_outlier",
+      "note": "Isolated balanced rock on the floor south of the village; 51 m from the Tiro route and 52 m from the footprint." },
+    { "id": "b19", "x": -30, "z": -1468, "footprint_m": [10, 9], "height_m": 15, "yaw_deg": 0, "kind": "spire", "base": "floor", "cluster": "north",
+      "note": "Single low stack on the broken N lip. Narrow enough not to hide the sea." },
+    { "id": "b20", "x": 46, "z": -1428, "footprint_m": [30, 20], "height_m": 18, "yaw_deg": 20, "kind": "mesa", "base": "toe", "cluster": "north",
+      "note": "Low NE bench that shelters the north-lee sand from the gate funnel wind. 24 m from wadi_north_drain." }
+  ],
+  "butte_base_values": {
+    "floor": "stands on the basin floor",
+    "toe": "stands at the inner foot or lower slope of the wall; its top may be below the local crest",
+    "outside": "stands on natural ground outside the basin wall"
+  },
+
+  "hero_formations": [
+    {
+      "id": "hf_gate",
+      "name": "The Prophet's Gate",
+      "members": ["b01", "b02", "b04"],
+      "centre": [125, -1325],
+      "silhouette": "A 62 m fin hooks out of the south wall like a thumb over the entrance, an 18 m arch cut through its foot and a thin spire standing apart at its tail."
+    },
+    {
+      "id": "hf_sentinels",
+      "name": "The Twin Sentinels",
+      "members": ["b09", "b10", "b11"],
+      "centre": [-350, -1385],
+      "silhouette": "Two unequal needles, 90 m and 72 m, rise off-centre from the west wall's saddle, backed by a long fin, so the far horizon of the arrival view has a tall right-of-centre accent."
+    },
+    {
+      "id": "hf_overlook",
+      "name": "The Overlook",
+      "members": ["b13"],
+      "centre": [-225, -1150],
+      "silhouette": "A broad flat-topped caprock mesa, wider than it is tall, juts forward from the south wall like a stage balcony above the village."
+    }
+  ],
+
+  "dune_or_sand_areas": [
+    { "id": "s1", "name": "mouth drift", "centre": [108, -1334], "size_m": [40, 20], "yaw_deg": 20, "crest_height_m": 3, "note": "Wind-drift in the lee of the arch complex; 15 m from the route centreline." },
+    { "id": "s2", "name": "east floor sheet", "centre": [62, -1288], "size_m": [120, 56], "yaw_deg": -8, "crest_height_m": 5, "note": "Main dune field; b05 sits inside it; fan of wadi_se_pocket feeds it." },
+    { "id": "s3", "name": "SW sand bank", "centre": [-185, -1198], "size_m": [80, 40], "yaw_deg": 10, "crest_height_m": 4, "note": "Banks against the skirt of b13; at least 22 m clear of the village footprint." },
+    { "id": "s4", "name": "north lee sand", "centre": [56, -1450], "size_m": [44, 22], "yaw_deg": 0, "crest_height_m": 3, "note": "Pale strip along the N lip near the sea; low enough that the sea stays visible." },
+    { "id": "s5", "name": "west wind-drift", "centre": [-318, -1355], "size_m": [40, 30], "yaw_deg": 80, "crest_height_m": 3, "note": "Sand pinned against the W apron; 40 m from the footprint." }
+  ],
+
+  "scree_zones": [
+    { "id": "sc01", "name": "mesa skirt", "centre": [-225, -1150], "size_m": [150, 80], "yaw_deg": -20, "slope_deg": 33, "note": "Talus around b13; nearest edge about 34 m from the footprint." },
+    { "id": "sc02", "name": "south-east apron", "centre": [-40, -1160], "size_m": [130, 28], "yaw_deg": 12, "slope_deg": 33, "note": "Toe of the S wall east of the Tiro cut." },
+    { "id": "sc03", "name": "west apron", "centre": [-372, -1292], "size_m": [30, 150], "yaw_deg": 88, "slope_deg": 34, "note": "Toe of the W wall; the base of b11 and b12 sit in it." },
+    { "id": "sc04", "name": "NE ledge debris", "centre": [30, -1432], "size_m": [50, 24], "yaw_deg": 20, "slope_deg": 30, "note": "Broken N lip near b20." },
+    { "id": "sc05", "name": "gate skirt", "centre": [118, -1320], "size_m": [90, 30], "yaw_deg": 0, "slope_deg": 32, "note": "Rubble apron around the arch and fin; its north edge stays 15 m or more south of the route." },
+    { "id": "sc06", "name": "pocket head", "centre": [100, -1135], "size_m": [40, 30], "yaw_deg": 0, "slope_deg": 34, "note": "Head of wadi_se_pocket." },
+    { "id": "sc07", "name": "approach spire base", "centre": [178, -1430], "size_m": [40, 30], "yaw_deg": 0, "slope_deg": 30, "note": "Debris around b07." }
+  ],
+
+  "keep_clear": [
+    { "id": "village_footprint", "kind": "rect", "centre": [-133, -1347], "size_m": [250, 200], "yaw_deg": 0, "margin_m": 10, "rule": "no props, no wadi, no fan, no scree, no massif, no terrain change", "note": "Po-Koro reserved footprint, flat plateau at 30.9 m." },
+    { "id": "no_massif_rect", "kind": "rect", "centre": [-133, -1347], "size_m": [340, 290], "yaw_deg": 0, "rule": "no massif addition and no wall thermal erosion (45 m setback); coast lip excepted" },
+    { "id": "po_path", "kind": "polyline", "points": [[-133, -1347], [0, -1338], [118, -1362], [204, -1406]], "width_m": 12, "rule": "no props or scree on the route; sand allowed only if flattened to the walking surface" },
+    { "id": "po_tiro", "kind": "polyline", "points": [[-89, -1273], [-178, -1006]], "width_m": 12, "rule": "route runs on wadi_tiro floor" },
+    { "id": "po_quarry", "kind": "polyline", "points": [[204, -1406], [352, -1332]], "width_m": 12 },
+    { "id": "po_leva", "kind": "polyline", "points": [[204, -1406], [550, -1551]], "width_m": 12 },
+    { "id": "junction", "kind": "circle", "centre": [204, -1406], "radius_m": 30, "rule": "junction of po_path, ga_po, po_quarry, po_leva; ga_po polyline not supplied, so keep this circle clear" },
+    { "id": "gate_view_band", "kind": "polygon", "points": [[-8, -1330], [96, -1342], [96, -1376], [-8, -1366]], "max_prop_height_m": 3, "rule": "protects the sightline between the gate exit and the village east edge; sand and rubble below 3 m only" },
+    { "id": "sea_view_strip", "kind": "rect", "centre": [-145, -1463], "size_m": [210, 32], "yaw_deg": 0, "max_prop_height_m": 6, "rule": "between village north edge and the coast; nothing may hide the sea" }
+  ],
+
+  "views": {
+    "eye_arriving_gate": {
+      "eye_height_m": 3.2,
+      "walk": [[204, -1406], [185, -1396], [150, -1378], [118, -1362], [96, -1358]],
+      "look_target_at_exit": [-133, -1347],
+      "fov_deg": 70,
+      "must_see_from_exit": ["b09", "b10", "b13", "b17"],
+      "must_not_see_before_exit": ["village footprint"]
+    },
+    "medium_basin_floor": {
+      "camera": [-40, -1290],
+      "camera_height_m": 25,
+      "bearing_deg": 115,
+      "fov_deg": 60,
+      "must_see": ["b13", "wadi_tiro cut", "b18", "b15"]
+    },
+    "aerial": {
+      "camera_height_m": 500,
+      "camera_offset_from_centre_m": [110, 420],
+      "look_at": [-140, -1316],
+      "pitch_deg": -55,
+      "note": "Viewed from SSE looking NNW so the sea is the backdrop and the gate reads as the tail of the shape."
+    }
+  },
+
+  "validation_checks": [
+    "All buttes, wadi points, sand and scree lie inland of the coast_limit lines.",
+    "No butte footprint, scree zone, sand area or fan intersects village_footprint (with 10 m margin) or any 12 m route corridor.",
+    "No more than 25 percent of bearing arc 255-300 is occluded by ledge or stack above 6 m, measured from the village centre.",
+    "From the gate exit (96,-1358) at eye height 3.2 m the village footprint is not visible from (140,-1373) or any point further east along the slot.",
+    "Not a ring: standard deviation of butte distance from basin centre is at least 80 m, and at least 4 buttes are isolated (nearest neighbour more than 50 m)."
+  ]
+}

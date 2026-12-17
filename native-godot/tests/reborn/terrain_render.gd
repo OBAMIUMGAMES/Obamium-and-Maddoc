@@ -26,6 +26,10 @@ var GROUND := {
 	"po_gate": [47.0, -1332.0, 180.0, 120.0, 6.0, 14.0],
 	"po_enclosure_out": [-133.0, -1347.0, 100.0, 520.0, 70.0, 10.0],
 	"le_kanae": [-213.0, 1042.0, -70.0, 380.0, 22.0, 30.0],
+	"le_eye": [-213.0, 1042.0, -70.0, 45.0, 2.6, 8.0],
+	"le_eye2": [-300.0, 1110.0, 20.0, 60.0, 2.6, 10.0],
+	"le_medium": [-213.0, 1042.0, -70.0, 170.0, 20.0, 14.0],
+	"le_aerial": [-213.0, 1042.0, -70.0, 560.0, 230.0, 0.0],
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
 	"naho_falls": [296.0, -592.0, -80.0, 95.0, 9.0, 12.0],
@@ -72,9 +76,14 @@ func _init() -> void:
 	var water: RebornWater = RebornWaterRef.new()
 	root.add_child(water)
 	var scatter: RebornScatter = RebornScatterRef.new()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			scatter.only_prefixes = PackedStringArray(a.substr(7).split(","))
 	scatter.liquid_fn = Callable(water, "liquid")
 	root.add_child(scatter)
 	scatter.attach(terrain)
+	if OS.get_cmdline_user_args().has("--no-scatter"):
+		scatter.enabled = false
 	# the developer marker layer draws itself only when --village-markers is among the user args
 	root.add_child(RebornMarkersRef.new())
 
@@ -115,5 +124,12 @@ func _init() -> void:
 			await process_frame
 		var img := root.get_texture().get_image()
 		img.save_png(out + name + ".png")
-		print("view ", name, " saved, sectors=", terrain.resident_count(), " props=", scatter.instance_count(), " cam=", pos, " look=", look)
+		if OS.get_cmdline_user_args().has("--cost"):
+			var cc := scatter.debug_cost(pos, (look - pos).normalized())
+			var keys := cc.keys()
+			keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(cc[a]) > int(cc[b]))
+			for k in keys.slice(0, 14):
+				print("   cost ", k, " ", cc[k])
+		var rs := RenderingServer
+		print("view ", name, " saved, sectors=", terrain.resident_count(), " props=", scatter.instance_count(), " tris=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " cam=", pos, " look=", look)
 	quit()

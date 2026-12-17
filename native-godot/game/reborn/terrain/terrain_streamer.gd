@@ -120,6 +120,16 @@ func normal_at(x: float, z: float) -> Vector3:
 	return Vector3.UP
 
 
+## Terrain mask at world (x, z): r slope, g moisture, b sediment, a cliff (0..1). Zero where no sector is resident.
+func mask_at(x: float, z: float) -> Color:
+	var key := _key_at(x, z)
+	if _resident.has(key):
+		return (_resident[key] as Sector).block.mask_at(x, z)
+	if _far_block:
+		return _far_block.mask_at(x, z)
+	return Color(0, 0, 0, 0)
+
+
 ## True once every sector within [param radius] of [param pos] is resident and, when collision is on, solid.
 func is_ready_near(pos: Vector3, radius: float) -> bool:
 	for key in _wanted(pos, radius):
