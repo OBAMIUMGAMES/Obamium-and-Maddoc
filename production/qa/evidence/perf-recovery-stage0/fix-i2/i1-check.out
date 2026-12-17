@@ -1,0 +1,17 @@
+build 0.31.1+diag.1, build/diag/www/diag-i2
+ok   start: {"button":"PERF: OFF","overlay":false,"lines":false}
+ok   DIAG LINES on: {"button":"PERF: ON","overlay":true,"lines":true}
+ok   DIAG LINES off: PERF back off: {"button":"PERF: OFF","overlay":false,"lines":false}
+ok   DIAG LINES on again: {"button":"PERF: ON","overlay":true,"lines":true}
+ok   RESET ALL: PERF back off: {"button":"PERF: OFF","overlay":false,"lines":false}
+ok   DIAG LINES on: {"button":"PERF: ON","overlay":true,"lines":true}
+ok   __diag.set('lines', false) from the console: PERF back off: {"button":"PERF: OFF","overlay":false,"lines":false}
+ok   PERF button (the owner's): {"button":"PERF: ON","overlay":true,"lines":false}
+ok   PERF on by its button, DIAG LINES on then off: PERF stays on: {"button":"PERF: ON","overlay":true,"lines":false}
+ok   ... DIAG LINES on, RESET ALL: PERF stays on: {"button":"PERF: ON","overlay":true,"lines":false}
+ok   PERF button off: {"button":"PERF: OFF","overlay":false,"lines":false}
+ok   DIAG LINES on (PERF on with them): {"button":"PERF: ON","overlay":true,"lines":true}
+ok   PERF button off while the lines are on: {"button":"PERF: OFF","overlay":false,"lines":true}
+ok   RESET ALL: PERF stays off, the label right: {"button":"PERF: OFF","overlay":false,"lines":false}
+page errors 0
+ALL OK: 0 failed checks

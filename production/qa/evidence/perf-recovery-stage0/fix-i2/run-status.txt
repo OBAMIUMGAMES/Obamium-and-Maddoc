@@ -1,0 +1,11 @@
+03:17:11 fixed DIAG=1 build/diag/www/diag-i2 game.js sha256 8f86b3e3832193f073dfccdaed1cb30a2b7d8f281facece3443298e06d7a1f0f; DIAG=0 build/diag/www/diag0-i2 game.js sha256 936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a (wanted 936c679cf5c450972d6ff9936ba7a4b6e2a7d70236ac23f490b1dcccb5a0766a)
+03:17:23 npm test exit 0 (# tests 1260 # pass 1260 # fail 0 )
+03:32:23 wait over after 900 s: no QA runner and no soak process for 15 min of waiting (runner died 03:06; 215 never ended)
+03:41:12 i2-control exit 0
+03:49:55 i2-shadows exit 0
+03:53:37 i2-shadows-village-flat exit 0
+03:54:07 i1-check exit 0
+04:00:20 tc-s0-17-relight exit 0
+04:06:17 tc-s0-16-all exit 0
+04:11:42 identity --restore exit 0
+04:11:42 all runs ended

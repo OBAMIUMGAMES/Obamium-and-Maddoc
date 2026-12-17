@@ -1,0 +1,113 @@
+  (console.warning: [.WebGL-0x2f4001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2f4001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2f4001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels)
+  (console.warning: [.WebGL-0x2f4001b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat))
+build null (build/diag/www/diag-i2); buffer 1027x642; antialias true; __diag true; stops TK ARRIVAL, TK COURT, TK LAVA FALLS, BEACH TO TK (13 s)
+TK COURT placed true, 150 steps (14 s)
+  (console.warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.)
+playing, TK COURT: aad28cd0c345 (identity.cjs, TK COURT alone after 150 steps, §1.6 item 6: aad28cd0c345); calls 159 programs 91 geo 770 tex 61
+  ok   paused with the panel open, the frame equals the playing frame  {"playing":"aad28cd0c345","paused":"aad28cd0c345"}
+  ok   base: __diag.state() all off
+base: aad28cd0c345 {"calls":159,"triangles":354382,"shadowCalls":24,"shadowTriangles":95696,"programs":91,"geometries":770,"textures":61}; objects 2029, hidden 758; ladder [0,false]; day {"hour":10,"paused":true}; perf overlay false (66 s)
+== 4a burst: 20 DOM clicks a control in one task (element.click), then 2 frames; the frame must be the base
+  ok   burst kind terrain x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind village x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind plants x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind props x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind structures x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind water x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind lava x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind falls x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind particles x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind sky x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind fighters x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst kind hud x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe flat / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe noise / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe discard / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe q0 / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe q1 / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe q2 / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe q3 / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe clear / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe tri / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst probe shadowonly / NONE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst shadows OFF / ON x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst shadows PASS / ON x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst shadows OFF / PASS / ON x21: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst pace 20 / MODE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst pace 30 / MODE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst pace max / MODE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst ladder HOLD / FREE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst ladder − / FREE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst ladder + / FREE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst hour FIXED / FREE x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst measure lines x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst measure counters x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst measure longTasks x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst measure marks x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst COUNT TEXTURES NOW x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst COPY DIAG REPORT x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   burst RESET ALL x20: renders during the clicks 0; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61
+  ok   4a burst, all groups done: frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+  ok   CLOSE / DIAG x20 (synchronous): the panel open, the game paused
+== 4a interleaved: 20 pointer taps a control, a frame drawn after each; then the frame must be the base
+  ok   interleaved shadows OFF / ON x20: renders inside the taps 0; programs up to 98; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (17 s)
+  ok   interleaved shadows OFF / PASS / ON x21: renders inside the taps 0; programs up to 98; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (15 s)
+  ok   interleaved probe FLAT / NONE x20: renders inside the taps 0; programs up to 111; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (26 s)
+  ok   interleaved probe NOISE / NONE x20: renders inside the taps 0; programs up to 111; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (27 s)
+  ok   interleaved probe FLAT / NOISE (twins swapped), then NONE x20: renders inside the taps 0; programs up to 111; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (45 s)
+  (console.info: DIAG scissor q0: wanted 0,321 513x321, GL 0,321 513x321 (exact))
+  ok   interleaved probe Q0..Q3 x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (4 s)
+  ok   interleaved probe TRI / CLEAR / DISCARD / SHADOWONLY x20: renders inside the taps 0; programs up to 92; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (2 s)
+  ok   interleaved kind VILLAGE (both, main, shadow, off) x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (9 s)
+  ok   interleaved kind TERRAIN x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved kind FIGHTERS x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved kind PARTICLES x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved kind HUD x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved hour FIXED / FREE x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  (ladder down is disabled here: not tapped)
+  ok   interleaved ladder − / FREE x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved pace 30 / MODE x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved measure lines x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (9 s)
+  ok   interleaved measure counters x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (9 s)
+  ok   interleaved measure longTasks x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   interleaved measure marks x20: renders inside the taps 0; programs up to 91; then all off true, frame aad28cd0c345 = base, programs 91 geo 770 tex 61 (8 s)
+  ok   4a interleaved, all groups done: frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+== 4f everything on at once (panel taps), 3 frames, RESET ALL
+  on: {"kinds":["both"],"probe":"flat","shadows":"off","pace":30,"freeze":0,"hour":10,"switches":{"lines":true,"counters":true,"longTasks":true,"marks":true}}; frames 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0
+  ok   A: all measures, every kind HIDDEN, shadows OFF, probe FLAT, pace 30, LADDER HOLD, HOUR FIXED: RESET ALL -> state() all off (renders inside the tap: 0)
+  ok   A: all measures, every kind HIDDEN, shadows OFF, probe FLAT, pace 30, LADDER HOLD, HOUR FIXED: after RESET ALL, the first frame: frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+  (ladder down is disabled here: not tapped)
+  on: {"kinds":["main","both"],"probe":"q2","shadows":"pass","pace":"max","freeze":null,"hour":10,"switches":{"lines":true,"counters":true,"longTasks":false,"marks":false}}; frames 2ebacbe08e66 0c 91p transp 494661 | 2ebacbe08e66 0c 91p transp 494661 | 2ebacbe08e66 0c 91p transp 494661
+  ok   B: every kind MAIN ONLY (HUD hidden), shadows PASS, probe Q2, pace MAX, LADDER −, HOUR FIXED, lines + counters: RESET ALL -> state() all off (renders inside the tap: 0)
+  ok   B: every kind MAIN ONLY (HUD hidden), shadows PASS, probe Q2, pace MAX, LADDER −, HOUR FIXED, lines + counters: after RESET ALL, the first frame: frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+  on: {"kinds":["shadow","both"],"probe":"shadowonly","shadows":"off","pace":20,"freeze":1,"hour":null,"switches":{"lines":false,"counters":false,"longTasks":true,"marks":true}}; frames 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0 | 5993205ecff1 0c 91p transp 0
+  ok   C: every kind SHADOW ONLY, shadows OFF, probe SHADOWONLY, pace 20, LADDER HOLD then +, longTasks + marks: RESET ALL -> state() all off (renders inside the tap: 0)
+  ok   C: every kind SHADOW ONLY, shadows OFF, probe SHADOWONLY, pace 20, LADDER HOLD then +, longTasks + marks: after RESET ALL, the first frame: frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+== 4g relight: SHADOWS OFF -> ON by panel taps (paused, panel open), then by console calls paused and running
+  ok   panel taps, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   panel: OFF tap, RESET ALL tap, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF, ON, OFF, ON with no frame between, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF -> PASS -> ON, paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame aad28cd0c345 (91 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 1, programs 91, transparent px 0
+  ok   console OFF, reset(), paused: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   resumed (mode playing, nothing stepped): the frame is the base  {"hash":"aad28cd0c345"}
+  ok   console, running: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   console OFF, ON, OFF, ON with no frame between, running: renders inside OFF 0, inside ON 0 (want 0: the relight waits for the next frame); OFF frame c13ff4471e6e (98 programs, shadow calls 0); the first frame after ON aad28cd0c345 = base, its renders 2, programs 91, transparent px 0
+  ok   4g done (mode aside: running now): frame, counts and scene state as the base  {"hash":"aad28cd0c345","programs":91,"geometries":770,"textures":61}
+== GO TK COURT x20 (synchronous clicks), then RESET ALL
+  ok   GO x20: hour 10, freeze 0; renders inside 0
+  ok   GO x20 then RESET ALL: all off, the ladder [0,false] (base [0,false]), day {"hour":10,"paused":true} (base {"hour":10,"paused":true}); frame aad28cd0c345 = base; programs 91
+perf overlay after the run: off (button "PERF: OFF"); at the base it was off ("PERF: OFF")
+  ok   no page error and no console error (0)
+ALL OK: 0 failed checks (357 s)
