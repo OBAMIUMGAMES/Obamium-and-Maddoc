@@ -57,6 +57,13 @@ height), `wind_stiff` (float, species stiffness), `wind_fade` (vec2 metres: full
 If a probe shows instance uniforms misbehave on a MultiMeshInstance3D, the shader specialist says so in its report and the
 fallback is one material duplicate per tier (same shader, so no extra program).
 
+## Impostor atlas layouts
+`imp_views=24` is today's atlas (cols 8 azimuth x rows 3 elevations 0/35/70, json from `bake_impostor.py`, four-cell blend in
+`reborn_impostor_atlas.gdshader`). `imp_views=4`: **4 columns x 1 row**, column i = the same azimuth convention as the existing
+json at azimuth i x 90 deg, one elevation ring (15 deg unless the technical artist shows a better one), same json keys with
+`cols=4, rows=1`. The shader blends the two nearest azimuths (2 fetches against today's 4). Files: `<name>_imp4_albedo.png`,
+`<name>_imp4_normal.png`, `<name>_imp4.json`. The shader reads `cols`/`rows` uniforms, so one shader serves both layouts.
+
 ## Shader globals (declared once by the scatter, `RenderingServer.global_shader_parameter_add`)
 `wind_dir` (vec2, unit), `wind_speed` (float m/s), `wind_gust` (float 0..1, a slow travelling noise the scatter advances in
 `_process`), `wind_enabled` (float). Distance cut-off and species stiffness are per-material uniforms.
