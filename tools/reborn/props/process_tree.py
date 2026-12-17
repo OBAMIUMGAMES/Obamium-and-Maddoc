@@ -17,6 +17,10 @@ keys (all optional):
                              are not an affine image of a plane shear into shards when flattened)
   planar=1                   split leaf islands into planar pieces (crossed sprays: one card per plane, no sheared texture)
   oct=<n>                    the first n LODs use octagon-trimmed cards (default 1: LOD0 only)
+  basezone=<m>               wood below this height gets its own triangle budget (buttress flares, root crown) ...
+  basebark=<n0>,<n1>,<n2>    ... of this many triangles per LOD; the rest of the wood shares what is left of bark=. The base zone
+                             is decimated apart from the crown so a 95 m tree's whole budget is not spent evenly on 160k faces
+                             and the flanges survive (owner review 4: smooth conical trunks). Seam welded at 2 cm.
   minwood=<f0>,<f1>,<f2>     per LOD, drop loose wood islands smaller than this fraction of the height (default 0,0.012,0.03)
   growmax=<g0>,<g1>,<g2>     per LOD cap on card growth (default 3.5 each; a low LOD0 cap keeps the near silhouette true)
   cluster_from=<n>           with cluster: LODs below n keep the model's own leaf sprays (default 0: clusters everywhere)
@@ -58,6 +62,8 @@ GROWMAX = [float(x) for x in opt.get("growmax", "3.5,3.5,3.5").split(",")]   # p
 RAW = opt.get("raw", "0") == "1"                 # LODs below cluster_from keep each leaf island's own polygons (no flattening)
 PLANAR = opt.get("planar", "0") == "1"           # split leaf islands where the faces turn (crossed sprays -> one card per plane)
 OCT_LODS = int(opt.get("oct", "1"))              # LODs (from 0) whose cards are trimmed octagons; further out a quad is cheaper
+BASEZ = float(opt.get("basezone", "0"))
+BASEB = [int(x) for x in opt.get("basebark", "0,0,0").split(",")]
 MINWOOD = [float(x) for x in opt.get("minwood", "0,0.012,0.03").split(",")]   # per LOD: drop wood islands smaller than this x height
 os.makedirs(OUT, exist_ok=True)
 random.seed(1234)
@@ -530,13 +536,35 @@ def wood_lod(level):
                 dead.extend(isl)
         bmesh.ops.delete(bm2, geom=dead, context="FACES")
     bm2.to_mesh(ob.data); bm2.free()
-    t = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-    if t > BARK[level]:
-        mod = ob.modifiers.new("dec", "DECIMATE"); mod.decimate_type = "COLLAPSE"
-        mod.ratio = max(0.001, BARK[level] / t); mod.use_collapse_triangulate = True
-        bpy.context.view_layer.objects.active = ob
-        bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True)
-        bpy.ops.object.modifier_apply(modifier="dec")
+    def collapse(o, target):
+        n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        if n > target:
+            mod = o.modifiers.new("dec", "DECIMATE"); mod.decimate_type = "COLLAPSE"
+            mod.ratio = max(0.001, target / n); mod.use_collapse_triangulate = True
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+            bpy.ops.object.modifier_apply(modifier="dec")
+    if BASEZ > 0 and BASEB[level] > 0:
+        parts = []
+        for low in (True, False):
+            po = ob.copy(); po.data = ob.data.copy(); scene.collection.objects.link(po)
+            bm3 = bmesh.new(); bm3.from_mesh(po.data)
+            bmesh.ops.delete(bm3, geom=[f for f in bm3.faces if (f.calc_center_median().z < BASEZ) != low], context="FACES")
+            bm3.to_mesh(po.data); bm3.free()
+            collapse(po, BASEB[level] if low else max(200, BARK[level] - BASEB[level]))
+            parts.append(po)
+        bpy.data.objects.remove(ob, do_unlink=True)
+        bpy.ops.object.select_all(action="DESELECT")
+        for po in parts:
+            po.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        bpy.ops.object.join()
+        ob = bpy.context.view_layer.objects.active
+        bm4 = bmesh.new(); bm4.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(bm4, verts=bm4.verts[:], dist=max(1e-3, H * 2e-4))
+        bm4.to_mesh(ob.data); bm4.free()
+        return ob
+    collapse(ob, BARK[level])
     return ob
 
 

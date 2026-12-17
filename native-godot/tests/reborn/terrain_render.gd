@@ -33,6 +33,11 @@ var GROUND := {
 	"le_eye2": [-300.0, 1110.0, 20.0, 60.0, 2.6, 10.0],
 	"le_medium": [-213.0, 1042.0, -70.0, 170.0, 20.0, 14.0],
 	"le_aerial": [-213.0, 1042.0, -70.0, 560.0, 230.0, 0.0],
+	# Le-Wahi phase 2 acceptance cameras (positions found with --locate: a Ceiba, the lake bank, a treefall clearing)
+	"le_buttress": [-207.6, 1019.4, 200.0, 15.0, 1.8, 4.0],
+	"le_under": [-238.2, 1058.0, 330.0, 14.0, 1.2, 0.9],
+	"le_river": [-183.0, 1002.0, 90.0, 42.0, 2.0, 1.5],
+	"le_clear": [-123.0, 832.0, 60.0, 38.0, 2.0, 5.0],
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
 	"naho_falls": [296.0, -592.0, -80.0, 95.0, 9.0, 12.0],
@@ -103,6 +108,10 @@ func _init() -> void:
 	cam.fov = 60
 	root.add_child(cam)
 	await process_frame
+	if OS.get_cmdline_user_args().has("--locate"):
+		await _locate(terrain, water, scatter)
+		quit()
+		return
 	for name in names:
 		var pos := Vector3.ZERO
 		var look := Vector3.ZERO
@@ -147,6 +156,60 @@ func _init() -> void:
 		print("   passes visible_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " shadow_draws=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " visible_objects=", vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME))
 		print("view ", name, " saved, sectors=", terrain.resident_count(), " props=", scatter.instance_count(), " tris=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws=", rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " cam=", pos, " look=", look)
 	quit()
+
+
+## Prints candidate camera targets around the Le-Wahi benchmark spot: emergent trees, river banks and clearings.
+func _locate(terrain: TerrainStreamer, water: RebornWater, scatter: RebornScatter) -> void:
+	var c := Vector2(-213.0, 1042.0)
+	terrain.load_now(Vector3(c.x, 0.0, c.y), 900.0)
+	for _i in 6:
+		await process_frame
+	var sm := terrain.sector_m
+	var trees: Array[Vector3] = []
+	var big: Array[Vector3] = []
+	for kind: String in ["rf_ceiba", "rf_gelmi", "rf_banyan", "rf_kobalt", "rf_under_a", "rf_under_b"]:
+		var ki := scatter._kind_index(kind)
+		if ki < 0 or scatter._meshes[ki] == null:
+			continue
+		for sx in range(int(floor((c.x - 420.0 - terrain.origin.x) / sm)), int(floor((c.x + 420.0 - terrain.origin.x) / sm)) + 1):
+			for sz in range(int(floor((c.y - 420.0 - terrain.origin.y) / sm)), int(floor((c.y + 420.0 - terrain.origin.y) / sm)) + 1):
+				for it: Dictionary in scatter._scatter_items(Vector2i(sx, sz), ki):
+					var o: Vector3 = (it["t"] as Transform3D).origin
+					trees.append(o)
+					if kind == "rf_ceiba":
+						big.append(o)
+	big.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x, a.z).distance_to(c) < Vector2(b.x, b.z).distance_to(c))
+	for o: Vector3 in big.slice(0, 8):
+		print("CEIBA ", o.snapped(Vector3(0.1, 0.1, 0.1)), " d=", snappedf(Vector2(o.x, o.z).distance_to(c), 1.0))
+	var banks: Array = []
+	var clear: Array = []
+	var x := c.x - 380.0
+	while x <= c.x + 380.0:
+		var z := c.y - 380.0
+		while z <= c.y + 380.0:
+			var h := terrain.height_at(x, z)
+			if not is_nan(h) and h > 1.0:
+				var lq: Vector2 = water.liquid(Vector3(x, h, z))
+				if int(lq.x) == 3:
+					for d: Vector2 in [Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]:
+						var h2 := terrain.height_at(x + d.x, z + d.y)
+						if not is_nan(h2) and int(water.liquid(Vector3(x + d.x, h2, z + d.y)).x) == 1:
+							banks.append(Vector3(x, h, z))
+							break
+					var near := 9999.0
+					for t: Vector3 in trees:
+						near = minf(near, Vector2(t.x, t.z).distance_to(Vector2(x, z)))
+					if near > 30.0:
+						clear.append([near, Vector3(x, h, z)])
+			z += 10.0
+		x += 10.0
+	banks.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x, a.z).distance_to(c) < Vector2(b.x, b.z).distance_to(c))
+	for b: Vector3 in banks.slice(0, 10):
+		print("BANK ", b.snapped(Vector3(0.1, 0.1, 0.1)), " d=", snappedf(Vector2(b.x, b.z).distance_to(c), 1.0))
+	clear = clear.filter(func(q: Array) -> bool: return Vector2(q[1].x, q[1].z).distance_to(c) < 260.0 and float(q[0]) > 24.0)
+	clear.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	for q: Array in clear.slice(0, 10):
+		print("CLEARING ", (q[1] as Vector3).snapped(Vector3(0.1, 0.1, 0.1)), " nearest_tree=", snappedf(float(q[0]), 1.0), " d=", snappedf(Vector2(q[1].x, q[1].z).distance_to(c), 1.0))
 
 
 ## Draw-call census for the current camera: every geometry instance the frustum and its visibility range keep, grouped by

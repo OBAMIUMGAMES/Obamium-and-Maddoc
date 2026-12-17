@@ -10,20 +10,20 @@
  "crown_r": 33.99,
  "lods": {
   "0": {
-   "tris": 17999,
-   "wood_tris": 8999,
+   "tris": 17146,
+   "wood_tris": 8146,
    "cards": 4500,
    "grow": 1.01
   },
   "1": {
-   "tris": 6795,
-   "wood_tris": 3795,
+   "tris": 8507,
+   "wood_tris": 5507,
    "cards": 1500,
    "grow": 1.74
   },
   "2": {
-   "tris": 2058,
-   "wood_tris": 1098,
+   "tris": 3296,
+   "wood_tris": 2336,
    "cards": 480,
    "grow": 3.03
   }
