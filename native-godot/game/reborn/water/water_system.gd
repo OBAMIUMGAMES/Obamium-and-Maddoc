@@ -75,6 +75,16 @@ func liquid(at: Vector3) -> Vector2:
 	return Vector2(1, 0.0 if px.a < 0.5 else ground + depth)
 
 
+## The baked island water map (RGBA8, 4 m cells; G = signed shore distance, see bake_water.py), or null before it loaded.
+func info_texture() -> Texture2D:
+	return _info_tex
+
+
+## World rectangle the water map covers: origin x, z and size x, z (metres).
+func info_rect() -> Vector4:
+	return Vector4(_info_origin.x, _info_origin.y, _info_size.x, _info_size.y)
+
+
 ## Approximate triangle count of everything this node draws (rings, lakes, ribbons, sheets).
 func triangle_count() -> int:
 	return _tri_count

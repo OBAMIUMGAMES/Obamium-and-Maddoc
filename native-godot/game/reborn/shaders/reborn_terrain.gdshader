@@ -155,9 +155,18 @@ void fragment() {
 	// soft beds are slopes of their own weathered shale, not drifted sand: above the floor the ground takes the bed colour
 	g_po = mix(g_po, po_col * (0.85 + 0.3 * vnoise(wpos.xz * 0.3)), smoothstep(5.0, 22.0, slope) * smoothstep(1.5, 7.0, y - 30.9));
 	// rainforest floor: brown leaf litter with moss in the wet hollows and on the banks (art review 1, L3), never lawn
-	vec3 le_litter = mix(vec3(0.085, 0.062, 0.040), vec3(0.135, 0.098, 0.060), nz) * (0.8 + 0.4 * vnoise(wpos.xz * 0.5));
-	vec3 le_moss = mix(vec3(0.050, 0.090, 0.035), vec3(0.085, 0.130, 0.045), nz);
-	float le_mm = clamp(smoothstep(0.45, 0.75, vnoise(wpos.xz * 0.06 + 3.0)) * 0.7 + moist * 0.5, 0.0, 0.85);
+	// organic variation (owner review 3): domain-warped patches so nothing reads as a noise texture: fresh pale litter drifts,
+	// dark bare wet soil along drainage lines, moss carpets in the damp hollows, and a leaf-scale mottle near the camera
+	vec2 le_wp = wpos.xz + vec2(vnoise(wpos.xz * 0.08 + 2.0), vnoise(wpos.xz * 0.08 + 9.0)) * 9.0;
+	float le_dr = smoothstep(0.52, 0.82, vnoise(le_wp * 0.045 + 1.3));                                 // litter drifts
+	float le_wet = clamp(smoothstep(0.35, 0.8, moist + sed * 0.6) * smoothstep(0.35, 0.65, vnoise(le_wp * 0.11 + 4.0)) * 1.2, 0.0, 1.0);
+	float le_mot = vnoise(wpos.xz * 2.3) * 0.6 + vnoise(wpos.xz * 5.1 + 3.0) * 0.4;
+	// red-brown leaf litter (Daintree / Semuliki photos), not grey soil (art review le12e)
+	vec3 le_litter = mix(vec3(0.095, 0.058, 0.034), vec3(0.150, 0.088, 0.048), nz) * (0.8 + 0.4 * vnoise(wpos.xz * 0.5));
+	le_litter = mix(le_litter, vec3(0.175, 0.105, 0.055) * (0.85 + 0.3 * le_mot), le_dr * 0.65);
+	le_litter = mix(le_litter, vec3(0.045, 0.034, 0.026), le_wet * 0.7);
+	vec3 le_moss = mix(vec3(0.050, 0.090, 0.035), vec3(0.085, 0.130, 0.045), nz) * (0.85 + 0.3 * le_mot);
+	float le_mm = clamp(smoothstep(0.48, 0.78, vnoise(le_wp * 0.06 + 3.0)) * 0.6 + moist * 0.45 - le_dr * 0.3, 0.0, 0.8);
 	vec3 g_le = mix(le_litter, le_moss, le_mm);
 	vec3 g_ko = mix(vec3(0.36, 0.40, 0.33), vec3(0.50, 0.52, 0.48), nz);
 	vec3 g_on = mix(vec3(0.20, 0.23, 0.18), vec3(0.30, 0.31, 0.26), nz);
@@ -249,6 +258,17 @@ void fragment() {
 			npert = mix(npert, rn, rockmix);
 		}
 		col *= mix(vec3(1.0), dmul, detail_albedo * dfade);
+		// rainforest floor micro-relief: root humps, litter mounds and hollows a metre or two across (below the 2 m height grid)
+		float lw = ra.a / max(ra.r + ra.g + ra.b + ra.a + rb.r + rb.g, 0.001) * (1.0 - rockmix);
+		if (lw > 0.05) {
+			float e = 0.35;
+			vec2 hp = wpos.xz * 0.8 + vec2(vnoise(wpos.xz * 0.3), vnoise(wpos.xz * 0.3 + 5.0)) * 0.8;
+			float h0 = vnoise(hp) + 0.5 * vnoise(hp * 2.3 + 5.0);
+			float hx = vnoise(hp + vec2(e, 0.0)) + 0.5 * vnoise((hp + vec2(e, 0.0)) * 2.3 + 5.0);
+			float hz = vnoise(hp + vec2(0.0, e)) + 0.5 * vnoise((hp + vec2(0.0, e)) * 2.3 + 5.0);
+			npert += vec3(h0 - hx, 0.0, h0 - hz) * (0.7 * lw) * (1.0 - smoothstep(14.0, 30.0, slope));
+			col *= 1.0 - 0.14 * lw * smoothstep(0.9, 0.4, h0);           // hollows hold the dark wet litter
+		}
 		wn2 = normalize(wn + npert * detail_normal * dfade);
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn2, 0.0)).xyz);
 	}
@@ -258,5 +278,6 @@ void fragment() {
 	col *= canopy_light(wpos, 0.0, TIME, cn_cov);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.92, 0.7, snow);
-	SPECULAR = 0.25;
+	// under the roof there is no open sky to reflect: the sky's blue specular showed as blotches on the dark floor
+	SPECULAR = 0.25 * (1.0 - 0.85 * cn_cov);
 }

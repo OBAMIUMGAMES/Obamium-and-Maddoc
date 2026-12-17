@@ -1,0 +1,15 @@
+{
+ "cols": 8,
+ "rows": 3,
+ "elevations_deg": [
+  0.0,
+  35.0,
+  70.0
+ ],
+ "cell_px": 256,
+ "sphere_d_m": 40.58684323686518,
+ "centre_y_m": 16.01337242126465,
+ "height_m": 32.0267448425293,
+ "radius_m": 16.874223875200027,
+ "azimuth_0": "camera on the model's +X (Blender) = +X (Godot), counter-clockwise from above (towards Godot -Z)"
+}

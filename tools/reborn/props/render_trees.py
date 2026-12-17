@@ -11,7 +11,9 @@ HERE = os.path.dirname(os.path.abspath(bpy.data.filepath or __file__)) if False 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 TEX = os.path.join(ROOT, "native-godot", "game", "reborn", "textures")
 BARK = os.path.join(ROOT, "tools", "reborn", "assets_src", "acg_bark", "Bark010", "Bark010_1K-JPG_Color.jpg")
-TAGS = {"kapok": "pinnate", "fig": "ovate", "dipter": "palmate", "canopy": "ovate", "under": "palmate", "treefern": "frond", "herb": "frond", "log": "frond", "fern": "frond", "litter": "frond"}
+if not os.path.exists(BARK):
+    BARK = os.path.join(TEX, "bark_furrow.jpg")      # the ambientCG source is git-ignored: fall back to the game's own bark scan
+TAGS = {"kapok": "pinnate", "fig": "ovate", "dipter": "palmate", "canopy": "ovate", "under": "palmate", "treefern": "frond", "herb": "frond", "log": "frond", "fern": "frond", "litter": "frond", "patch": "frond", "roots": "frond"}
 os.makedirs(OUT, exist_ok=True)
 
 

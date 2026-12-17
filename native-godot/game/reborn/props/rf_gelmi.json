@@ -1,0 +1,33 @@
+{
+ "name": "rf_gelmi",
+ "source": "b760147faadf41eabb2bb6cb85274d8a",
+ "height_m": 23.28,
+ "crown_c": [
+  -1.25,
+  18.86,
+  1.31
+ ],
+ "crown_r": 7.03,
+ "lods": {
+  "0": {
+   "tris": 16874,
+   "wood_tris": 6000,
+   "cards": 1999,
+   "grow": 1.5
+  },
+  "1": {
+   "tris": 3801,
+   "wood_tris": 2199,
+   "cards": 801,
+   "grow": 1.0
+  },
+  "2": {
+   "tris": 1555,
+   "wood_tris": 799,
+   "cards": 378,
+   "grow": 1.3
+  }
+ },
+ "leaf_atlas_cells": 2,
+ "bark_normal": true
+}

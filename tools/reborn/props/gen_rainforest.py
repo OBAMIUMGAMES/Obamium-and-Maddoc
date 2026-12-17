@@ -26,9 +26,10 @@ class Builder:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.col = self.bm.loops.layers.color.new("Col")
+        self.xf = None          # optional Matrix: composed meshes (floor patches) place each member plant with it
 
     def vert(self, p):
-        return self.bm.verts.new(p)
+        return self.bm.verts.new(p if self.xf is None else self.xf @ p)
 
     def face(self, vs, mat, uvs, cols, smooth=True):
         try:
@@ -211,7 +212,60 @@ class Tree:
             return self.grow_log()
         if k == "litter":
             return self.grow_litter()
+        if k == "roots":
+            return self.grow_roots()
         return self.grow_tree()
+
+    def grow_roots(self):
+        """Exposed surface roots: a mat of tapering roots snaking out over the floor from a hub (a giant's foot, or a rotted
+        stump), forking, half-buried, diving under the litter and surfacing again. Lies at z ~ 0, the scatter aligns it to the
+        slope. hub = trunk radius the roots leave from; the mat's radius is hub + reach."""
+        s, rng = self.s, self.rng
+        hub, reach = s["hub"], s["reach"]
+        self.trunk = [(Vector((0, 0, 0)), 0.01), (Vector((0, 0, 0.01)), 0.01)]
+        self.stump = None
+        if s.get("stump"):
+            sh = s["stump"]
+            self.stump = [(Vector((0, 0, -0.3)), hub * 1.15), (Vector((0, 0, sh * 0.3)), hub * 1.0), (Vector((0.05, 0.02, sh * 0.7)), hub * 0.92),
+                          (Vector((0.08, 0.03, sh)), hub * 0.86)]
+        n = s["roots"]
+        mains = []
+        for k in range(n):
+            a = (k + rng.uniform(-0.3, 0.3)) / n * math.tau
+            L = reach * rng.uniform(0.55, 1.0)
+            r0 = s["root_r"] * rng.uniform(0.7, 1.15)
+            mains.append(self._root(a, hub * 0.75, L, r0, s.get("lift", 0.35)))
+        self.main_roots = len(mains)
+        forks = []
+        for pts in mains:
+            for f in range(rng.randint(*s["forks"])):
+                i = rng.randint(len(pts) // 4, max(len(pts) // 4 + 1, int(len(pts) * 0.6)))
+                p, r = pts[i]
+                d = (pts[min(i + 1, len(pts) - 1)][0] - pts[i - 1][0])
+                a = math.atan2(d.y, d.x) + rng.choice((-1, 1)) * rng.uniform(0.45, 0.9)
+                forks.append(self._root(a, 0.0, reach * rng.uniform(0.25, 0.5), r * 0.65, 0.3, start=p - Vector((0, 0, r * 0.2))))
+        self.roots = mains + forks
+        self.crown_c = Vector((0, 0, 0))
+        self.crown_r = hub + reach
+
+    def _root(self, a, r_start, L, r0, lift, start=None):
+        rng = self.rng
+        seg = max(0.35, L / 14)
+        n = max(4, int(L / seg))
+        h = a
+        p = start.copy() if start is not None else Vector((math.cos(a) * r_start, math.sin(a) * r_start, 0.0))
+        pts = []
+        phase = rng.uniform(0, math.tau)
+        for i in range(n + 1):
+            t = i / n
+            r = max(0.025, r0 * (1.0 - 0.88 * t ** 0.8))
+            # flare: a root leaves the trunk high and fat, then settles to the floor within its first metre or two
+            z = r * lift + (r0 * 1.4) * max(0.0, 1.0 - t * 5.0) ** 2 if start is None else r * lift
+            dive = max(0.0, math.sin(t * 7.0 + phase) - 0.55) * r * 2.4        # runs under the litter and surfaces again
+            pts.append((Vector((p.x, p.y, z - dive)), r))
+            h += self.noise3(Vector((t * 3.0, a, 0)), 1.0) * 0.55 + rng.uniform(-0.12, 0.12)
+            p = p + Vector((math.cos(h), math.sin(h), 0)) * seg
+        return pts
 
     def grow_litter(self):
         """Leaf litter: a ~5 m patch of fallen paddle leaves lying flat, densest at the middle, plus a few shed palm / fern fronds.
@@ -477,8 +531,14 @@ class Tree:
 
 # ------------------------------------------------------------------------------------------------------------- meshing
 def build(tree, lod, name):
-    s = tree.s
     b = Builder()
+    build_into(b, tree, lod)
+    return b.finish(name)
+
+
+def build_into(b, tree, lod):
+    """Mesh one grown plant into Builder b (b.xf places it; None = at the origin)."""
+    s = tree.s
     sides = {0: min(s["sides"], 6), 1: 5, 2: 4}[lod]
     maxdepth = {0: 99, 1: 1, 2: 0}[lod]
     vtile = s["bark_tile"]
@@ -513,6 +573,24 @@ def build(tree, lod, name):
                 c = b.vert(st[-1][0] + (st[-1][0] - st[-2][0]).normalized() * st[-1][1] * 0.25)   # snapped, not sharpened
                 for k in range(len(ring)):
                     b.face([ring[k], ring[(k + 1) % len(ring)], c], 0, [(0, 0), (0.1, 0), (0.05, 0.1)], [(0.55, 0.5, 0.45, 0.0)] * 3)
+    elif kind == "roots":
+        rsides = {0: 6, 1: 4, 2: 3}[lod]
+        for i, rp in enumerate(tree.roots):
+            if lod >= 1 and i >= tree.main_roots + (len(tree.roots) - tree.main_roots) // 2 * (2 - lod):
+                continue                          # the far LOD keeps the main roots, drops the forks
+            pts = rp if lod == 0 else rp[::2] + ([rp[-1]] if len(rp) % 2 == 0 else [])
+            tube(b, pts, rsides, vtile, 0.85, 0.0, 0.0, 1.0, True)
+        if tree.stump:
+            rings = tube(b, tree.stump, {0: 9, 1: 7, 2: 5}[lod], vtile, 0.8, 0.0, 0.0, 1.0, False, None)
+            ring, _, _ = rings[-1]
+            p, r = tree.stump[-1]
+            c = b.vert(p + Vector((0, 0, -r * 0.25)))          # rotted out: a hollow, ragged top
+            for k in range(len(ring)):
+                tip = b.vert(ring[k].co + Vector((0, 0, r * (0.9 if k % 3 == 0 else 0.25) * (1.0 + 0.5 * math.sin(k * 2.1)))))
+                b.face([ring[k], ring[(k + 1) % len(ring)], c], 0, [(0, 0), (0.1, 0), (0.05, 0.1)], [(0.45, 0.4, 0.36, 0.0)] * 3)
+                if lod == 0:
+                    b.face([ring[k], tip, ring[(k + 1) % len(ring)]], 0, [(0, 0), (0.05, 0.3), (0.1, 0)], [(0.6, 0.55, 0.5, 0.0)] * 3)
+        return
     elif kind != "litter":
         tube(b, tree.trunk, (sides + (2 if lod == 0 else 0)) if kind == "tree" else {0: 6, 1: 5, 2: 4}[lod], vtile, 1.0, 0.0, 0.05, 1.0, True, flute)
     fkeep = {0: 1.0, 1: 0.7, 2: 0.4}[lod]
@@ -580,7 +658,6 @@ def build(tree, lod, name):
             shade = (0.62 + 0.5 * outer) * rng.uniform(0.88, 1.08)
             sz = rng.uniform(0.8, 1.2) * grow
             card(b, p - up * ch * 0.25 * sz, up, cw * sz, ch * sz, rng.randrange(4), min(shade, 1.25), 1.0, rng.uniform(0, math.tau))
-    return b.finish(name)
 
 
 # ------------------------------------------------------------------------------------------------------------- species
@@ -664,7 +741,74 @@ SPECIES = {
         dict(BASE, kind="log", height=14.0, trunk_r=0.85, stubs=4, ferns=5, bark_tile=2.4),
         dict(BASE, kind="log", height=9.0, trunk_r=0.58, stubs=3, ferns=3, bark_tile=2.0),
     ],
+    # exposed surface roots (forest-floor pass, owner review 3): (a) the mat around a giant's foot, placed by the scatter at each
+    # giant (no stump: the tree stands in the hub); (b) a rotted stump with its root plate, standing alone in the litter
+    "roots": [
+        dict(BASE, kind="roots", height=1.0, hub=1.2, reach=7.5, roots=9, root_r=0.34, forks=(1, 2), lift=0.4, bark_tile=2.0),
+        dict(BASE, kind="roots", height=1.0, hub=0.75, reach=4.2, roots=7, root_r=0.24, forks=(0, 2), lift=0.45, stump=1.3, bark_tile=1.8),
+    ],
 }
+
+# Floor patches (forest-floor pass, owner review 3): natural clusters of ground ferns and ginger clumps composed into ONE mesh per
+# patch, so a fern colony is one instance (and the old three single-plant kinds, one draw call each per cell, become two).
+# members: (species, variant, count range, scale range); placed by dart-throwing inside `radius` with `gap` metres between plants,
+# the biggest members nearest the middle (a colony spreads out from its oldest plants).
+PATCHES = {
+    "patch_a": dict(radius=2.6, gap=0.85, members=[("fern", 0, (3, 5), (0.8, 1.15)), ("fern", 1, (3, 5), (0.7, 1.1)), ("herb", 0, (0, 1), (0.7, 0.95))]),
+    "patch_b": dict(radius=2.2, gap=0.9, members=[("herb", 0, (2, 3), (0.75, 1.1)), ("fern", 1, (2, 4), (0.7, 1.05)), ("fern", 0, (0, 2), (0.8, 1.0))]),
+}
+
+
+def grow_patch(name, spec, seed):
+    """Grow a patch's member plants and lay them out. Returns [(Tree, Matrix)] biggest first."""
+    rng = random.Random(seed)
+    plants = []
+    for sp, vi, cnt, scl in spec["members"]:
+        for k in range(rng.randint(*cnt)):
+            t = Tree(SPECIES[sp][vi], seed * 31 + len(plants) * 977 + vi)
+            t.grow()
+            plants.append((rng.uniform(*scl) * (1.15 if sp == "herb" else 1.0), t))
+    plants.sort(key=lambda q: -q[0])
+    placed, out = [], []
+    for sc, t in plants:
+        for attempt in range(60):
+            rr = spec["radius"] * math.sqrt(rng.random()) * (0.35 + 0.65 * len(placed) / max(len(plants), 1))
+            a = rng.uniform(0, math.tau)
+            q = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
+            if all((q - o).length >= spec["gap"] * 0.5 * (sc + so) for o, so in placed):
+                break
+        placed.append((q, sc))
+        out.append((t, Matrix.Translation(q) @ Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Scale(sc, 4)))
+    return out
+
+
+def run_patches():
+    for name, spec in PATCHES.items():
+        if ONLY and "patch" not in ONLY and name not in ONLY:
+            continue
+        members = grow_patch(name, spec, 7000 + zlib.crc32(name.encode()) % 997)
+        for lod in (0, 1, 2):
+            for o in list(bpy.data.objects):
+                bpy.data.objects.remove(o, do_unlink=True)
+            b = Builder()
+            for i, (t, m) in enumerate(members):
+                if lod == 2 and i >= max(2, (len(members) * 3) // 5):
+                    continue                      # far LOD: the colony's bigger plants carry its silhouette
+                b.xf = m
+                build_into(b, t, lod)
+            b.xf = None
+            ob = b.finish("rf_" + name)
+            export(ob, "rf_" + name, lod)
+            print("TREE", "rf_" + name, "lod", lod, "tris", sum(len(p.vertices) - 2 for p in ob.data.polygons), "plants", len(members))
+
+
+def export(ob, name, lod):
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    path = os.path.join(OUT, f"{name}.glb" if lod == 0 else f"{name}__{lod}.glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=True, export_normals=True,
+                              export_attributes=True)
 
 
 def run():
@@ -680,14 +824,10 @@ def run():
                 for o in list(bpy.data.objects):
                     bpy.data.objects.remove(o, do_unlink=True)
                 ob = build(tree, lod, name)
-                bpy.ops.object.select_all(action="DESELECT")
-                ob.select_set(True)
-                bpy.context.view_layer.objects.active = ob
-                path = os.path.join(OUT, f"{name}.glb" if lod == 0 else f"{name}__{lod}.glb")
-                bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=True, export_normals=True,
-                                          export_attributes=True)
+                export(ob, name, lod)
                 tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
                 print("TREE", name, "lod", lod, "tris", tris, "branches", len(tree.branches), "leaves", len(tree.leaves), "tag", spec.get("tag"))
+    run_patches()
 
 
 run()

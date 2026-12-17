@@ -38,36 +38,30 @@ const BASE_KINDS := [
 	{"glb": "basalt_b", "w": [1.0, 0.1, 0.0, 0.0, 0.0, 0.0], "dens": 0.14, "size": [8.0, 14.0], "slope": [0, 60], "alt": [0.5, 400], "fade": 520.0, "sink": 0.12, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 3.5, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
 	{"glb": "basalt_c", "w": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "dens": 0.05, "size": [14.0, 24.0], "slope": [0, 60], "alt": [0.5, 300], "fade": 800.0, "sink": 0.1, "align": 0.3, "tint": Color(1, 1, 1), "mat": {"layer": 0, "tile": 4.0, "tint": Color(0.55, 0.55, 0.6), "mix": 0.5}},
 	{"glb": "sea_stack", "w": [0.2, 0.7, 0.0, 0.0, 0.0, 0.8], "dens": 0.10, "size": [10.0, 22.0], "slope": [0, 40], "alt": [-3, 6], "fade": 700.0, "sink": 0.12, "align": 0.0, "tint": Color(1, 1, 1), "mat": {"layer": 1, "tile": 5.0, "tint": Color(0.8, 0.78, 0.7), "mix": 0.55}, "shore": true},
-	# --- Le-Wahi rainforest (tools/reborn/props/gen_rainforest.py): two surfaces per tree (bark, leaf cards), per-kind LOD cuts, ecological placement.
+	# --- Le-Wahi rainforest. Owner review 3: the procedural giants (rf_kapok/fig/dipter/canopy, gen_rainforest.py) are replaced by
+	# professionally modelled trees (Sketchfab, CC BY 4.0, credits in design/mata-nui-reborn/ASSET-REGISTRY.md), processed by
+	# tools/reborn/props/process_tree.py into three LODs of leaf cards + decimated wood in the merged-plant layout, with atlas
+	# impostors baked from their LOD0 (bake_impostor.py, 8 azimuths x 3 rings) as the last tier. Each model is one kind (size and
+	# yaw vary per instance): five kinds where there were nine. Densities are the sums of the kinds they replace; the eco rules
+	# (moisture, clumping, treefall gaps, spacing) are unchanged.
 	# eco: moist [lo, hi, floor] = moisture mask ramp; cl [scale_m, threshold, softness, floor] = clump noise; gap = avoid treefall gaps;
 	# sep = minimum spacing in metres (canopy competition). Emergents sit 5-9 per hectare, the canopy fills in beneath them.
-	{"glb": "rf_kapok_a", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.20, "size": [48.0, 68.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 40.0, "r": 22.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 38.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 0.85, "end": 2200.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_kapok_b", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [42.0, 58.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "pinnate", "cy": 34.0, "r": 18.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 34.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 0.70, "end": 2100.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_dipter_a", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.17, "size": [44.0, 60.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 36.0, "r": 10.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 26.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 2000.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_dipter_b", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.15, "size": [36.0, 50.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "palmate", "cy": 30.0, "r": 9.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 24.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 0.62, "end": 1900.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_fig_a", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.10, "size": [40.0, 54.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 24.0, "r": 20.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 60.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 0.95, "end": 1800.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_fig_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.09, "size": [38.0, 50.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "smooth", "leaf": "ovate", "cy": 15.0, "r": 19.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 55.0},
-		"imp": {"shape": 0, "start": 0.46, "wf": 1.00, "end": 1700.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_a", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.0], "dens": 1.5, "size": [17.0, 27.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "ovate", "cy": 13.0, "r": 7.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 7.0},
-		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_b", "w": [0.0, 0.3, 0.0, 1.0, 0.0, 0.0], "dens": 1.3, "size": [14.0, 22.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 11.0, "r": 7.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [70.0, 0.45, 0.16, 0.3], "gap": true, "sep": 6.5},
-		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1500.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
-	{"glb": "rf_canopy_c", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 1.2, "size": [14.0, 20.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
-		"tree": {"bark": "furrow", "leaf": "pinnate", "cy": 10.0, "r": 6.0}, "cuts": [0.12, 0.42], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
-		"imp": {"shape": 0, "start": 0.2, "wf": 1.05, "end": 1400.0, "col": Color(0.125, 0.235, 0.07), "trunk": Color(0.085, 0.075, 0.055)}},
+	{"glb": "rf_ceiba", "w": [0.0, 0.05, 0.0, 1.0, 0.0, 0.0], "dens": 0.37, "size": [46.0, 66.0], "slope": [0, 24], "alt": [2, 300], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"tex": "rf_ceiba", "moss_h": 6.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.15, 0.6, 0.35], "cl": [150.0, 0.5, 0.18, 0.25], "gap": true, "sep": 36.0},
+		"imp": {"atlas": "rf_ceiba", "end": 2200.0}},
+	{"glb": "rf_gelmi", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.32, "size": [40.0, 56.0], "slope": [0, 26], "alt": [2, 330], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"tex": "rf_gelmi", "ltint": Color(0.86, 1.08, 0.78), "ltint_alt": Color(0.95, 1.05, 0.72)}, "cuts": [0.12, 0.38], "eco": {"moist": [0.1, 0.5, 0.5], "cl": [110.0, 0.5, 0.2, 0.3], "gap": true, "sep": 25.0},
+		"imp": {"atlas": "rf_gelmi", "end": 2000.0, "tint": Color(0.88, 1.08, 0.8)}},
+	{"glb": "rf_banyan", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.19, "size": [34.0, 46.0], "slope": [0, 14], "alt": [1, 200], "fade": 240.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"tex": "rf_banyan", "moss_h": 5.0}, "cuts": [0.12, 0.38], "eco": {"moist": [0.45, 0.85, 0.12], "cl": [200.0, 0.55, 0.15, 0.2], "gap": true, "sep": 58.0},
+		"imp": {"atlas": "rf_banyan", "end": 1800.0}},
+	# mid-storey: the slender gelmi tree small, and the dense-crowned kobalt tree
+	{"glb": "rf_gelmi", "w": [0.0, 0.35, 0.0, 1.0, 0.0, 0.0], "dens": 2.0, "size": [15.0, 25.0], "slope": [0, 30], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"tex": "rf_gelmi", "ltint": Color(0.86, 1.08, 0.78), "ltint_alt": Color(0.95, 1.05, 0.72)}, "cuts": [0.12, 0.42], "eco": {"moist": [0.05, 0.4, 0.55], "cl": [60.0, 0.42, 0.16, 0.3], "gap": true, "sep": 6.5},
+		"imp": {"atlas": "rf_gelmi", "end": 1500.0, "tint": Color(0.88, 1.08, 0.8)}},
+	{"glb": "rf_kobalt", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 2.0, "size": [14.0, 21.0], "slope": [0, 32], "alt": [1, 380], "fade": 120.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
+		"tree": {"tex": "rf_kobalt"}, "cuts": [0.12, 0.42], "eco": {"moist": [0.0, 0.3, 0.6], "cl": [80.0, 0.4, 0.16, 0.3], "gap": true, "sep": 6.0},
+		"imp": {"atlas": "rf_kobalt", "end": 1400.0}},
 	{"glb": "rf_under_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 3.2, "size": [5.0, 9.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "palmate", "cy": 4.0, "r": 2.6}, "cuts": [0.3, 0.65], "eco": {"moist": [0.1, 0.5, 0.4], "cl": [35.0, 0.4, 0.2, 0.35], "sep": 3.0}},
 	{"glb": "rf_under_b", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.3], "dens": 2.6, "size": [4.0, 7.0], "slope": [0, 32], "alt": [1, 380], "fade": 70.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
@@ -78,19 +72,26 @@ const BASE_KINDS := [
 		"tree": {"bark": "fibre", "leaf": "frond", "cy": 5.4, "r": 3.2}, "cuts": [0.3, 0.6], "eco": {"moist": [0.25, 0.7, 0.15], "cl": [26.0, 0.52, 0.12, 0.0], "gapx": 3.0, "sep": 2.5}},
 	{"glb": "rf_treefern_b", "w": [0.0, 0.25, 0.0, 1.0, 0.0, 0.0], "dens": 1.2, "size": [4.0, 6.0], "slope": [0, 34], "alt": [1, 420], "fade": 150.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "frond", "cy": 3.2, "r": 2.6}, "cuts": [0.3, 0.6], "eco": {"moist": [0.25, 0.7, 0.15], "cl": [26.0, 0.52, 0.12, 0.0], "gapx": 3.0, "sep": 2.0}},
-	{"glb": "rf_herb_a", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 4.0, "size": [1.8, 2.8], "slope": [0, 32], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.3, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "frond", "cy": 1.4, "r": 1.4}, "cuts": [0.35, 0.7], "eco": {"moist": [0.15, 0.6, 0.2], "cl": [16.0, 0.55, 0.12, 0.0], "gapx": 2.5, "sep": 1.5}},
 	{"glb": "rf_herb_b", "w": [0.0, 0.5, 0.0, 1.0, 0.0, 0.0], "dens": 1.0, "size": [3.5, 5.0], "slope": [0, 26], "alt": [1, 300], "fade": 140.0, "sink": 0.0, "align": 0.0, "tint": Color(1, 1, 1),
 		"tree": {"bark": "fibre", "leaf": "frond", "cy": 2.6, "r": 2.2}, "cuts": [0.3, 0.6], "eco": {"moist": [0.3, 0.8, 0.1], "cl": [30.0, 0.55, 0.12, 0.0], "gapx": 4.0, "sep": 3.0}},
 	{"glb": "rf_log_a", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.22, "size": [11.0, 17.0], "slope": [0, 12], "alt": [1, 380], "fade": 200.0, "sink": 0.0, "align": 0.85, "tint": Color(1, 1, 1),
 		"tree": {"bark": "furrow", "leaf": "frond", "cy": 0.6, "r": 7.0, "log": true}, "cuts": [0.3, 0.6], "eco": {"cl": [60.0, 0.4, 0.2, 0.2], "gapx": 2.5, "sep": 14.0}},
 	{"glb": "rf_log_b", "w": [0.0, 0.1, 0.0, 1.0, 0.0, 0.0], "dens": 0.3, "size": [7.0, 11.0], "slope": [0, 14], "alt": [1, 380], "fade": 170.0, "sink": 0.0, "align": 0.85, "tint": Color(1, 1, 1),
 		"tree": {"bark": "smooth", "leaf": "frond", "cy": 0.45, "r": 5.0, "log": true}, "cuts": [0.3, 0.6], "eco": {"cl": [60.0, 0.4, 0.2, 0.2], "gapx": 2.5, "sep": 10.0}},
-	# ground ferns built from the frond atlas (the fern_02 scan's far LODs flattened into grey rosettes: art review 2)
-	{"glb": "rf_fern_a", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 13.0, "size": [2.0, 3.2], "slope": [0, 40], "alt": [1, 400], "fade": 80.0, "sink": 0.0, "align": 0.6, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "frond", "cy": 0.6, "r": 1.4}, "cuts": [0.3, 0.6], "eco": {"moist": [0.1, 0.5, 0.35], "cl": [18.0, 0.5, 0.12, 0.05], "gapx": 2.2, "sep": 1.2}},
-	{"glb": "rf_fern_b", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 11.0, "size": [1.4, 2.4], "slope": [0, 44], "alt": [1, 400], "fade": 65.0, "sink": 0.0, "align": 0.6, "tint": Color(1, 1, 1),
-		"tree": {"bark": "fibre", "leaf": "frond", "cy": 0.45, "r": 1.0}, "cuts": [0.3, 0.6], "eco": {"moist": [0.1, 0.5, 0.35], "cl": [18.0, 0.5, 0.12, 0.05], "gapx": 2.2, "sep": 1.0}},
+	# floor colonies (owner review 3): ground ferns and ginger clumps grow in patches, so each patch is ONE composed mesh of 4-10 plants
+	# (gen_rainforest.py PATCHES). Replaces the single-plant kinds rf_fern_a/b and rf_herb_a: the same ~28 plants per 1000 m2, in
+	# natural clusters, two kinds instead of three (one draw call per cell each). patch_a is fern-led, patch_b a ginger clump with ferns.
+	{"glb": "rf_patch_a", "w": [0.0, 0.2, 0.0, 1.0, 0.0, 0.0], "dens": 3.0, "size": [4.6, 6.6], "slope": [0, 40], "alt": [1, 400], "fade": 85.0, "sink": 0.0, "align": 0.6, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 0.7, "r": 2.6}, "cuts": [0.3, 0.6], "eco": {"moist": [0.1, 0.5, 0.35], "cl": [22.0, 0.42, 0.14, 0.3], "gapx": 2.2, "sep": 2.8}},
+	{"glb": "rf_patch_b", "w": [0.0, 0.4, 0.0, 1.0, 0.0, 0.0], "dens": 1.3, "size": [3.4, 4.8], "slope": [0, 32], "alt": [1, 400], "fade": 90.0, "sink": 0.0, "align": 0.3, "tint": Color(1, 1, 1),
+		"tree": {"bark": "fibre", "leaf": "frond", "cy": 1.2, "r": 2.2}, "cuts": [0.3, 0.6], "eco": {"moist": [0.15, 0.6, 0.2], "cl": [18.0, 0.5, 0.14, 0.15], "gapx": 2.5, "sep": 3.0}},
+	# exposed surface roots (owner review 3): (a) a root mat at the foot of every emergent ("follow": placed where those kinds stand,
+	# sized from the tree's height), (b) rotted stumps with their root plates, commonest in treefall gaps (a dead tree made the gap).
+	{"glb": "rf_roots_a", "w": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "dens": 0.0, "size": [12.0, 18.0], "slope": [0, 90], "alt": [-100, 900], "fade": 125.0, "sink": 0.0, "align": 0.8, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "frond", "cy": 0.0, "r": 8.0, "log": true}, "cuts": [0.3, 0.6],
+		"follow": {"kinds": ["rf_ceiba", "rf_gelmi"], "size": [0.24, 0.32], "chance": 1.0}},
+	{"glb": "rf_roots_b", "w": [0.0, 0.15, 0.0, 1.0, 0.0, 0.0], "dens": 0.22, "size": [6.5, 9.5], "slope": [0, 22], "alt": [1, 380], "fade": 115.0, "sink": 0.0, "align": 0.85, "tint": Color(1, 1, 1),
+		"tree": {"bark": "furrow", "leaf": "frond", "cy": 0.0, "r": 5.0, "log": true}, "cuts": [0.3, 0.6], "eco": {"cl": [70.0, 0.4, 0.2, 0.25], "gapx": 3.0, "sep": 18.0}},
 	# leaf litter: fallen broad leaves and shed fronds lying on the floor, browned by the kind's leaf tint (art review 1, L3: the floor read bare)
 	{"glb": "rf_litter_a", "w": [0.0, 0.15, 0.0, 1.0, 0.0, 0.0], "dens": 22.0, "size": [4.0, 6.0], "slope": [0, 30], "alt": [1, 380], "fade": 55.0, "sink": 0.0, "align": 0.95, "tint": Color(1, 1, 1),
 		"tree": {"bark": "smooth", "leaf": "frond", "cy": -8.0, "r": 9.0, "ltint": [Color(0.55, 0.47, 0.26), Color(0.66, 0.60, 0.34)], "still": true}, "cuts": [0.3, 0.6], "eco": {"moist": [0.0, 0.5, 0.5], "cl": [40.0, 0.35, 0.2, 0.4]}},
@@ -107,6 +108,7 @@ const BASE_KINDS := [
 
 const PROP_SHADER := preload("res://reborn/shaders/reborn_prop.gdshader")
 const IMPOSTOR_SHADER := preload("res://reborn/shaders/reborn_impostor.gdshader")
+const IMPOSTOR_ATLAS_SHADER := preload("res://reborn/shaders/reborn_impostor_atlas.gdshader")
 const BARK_SHADER := preload("res://reborn/shaders/reborn_bark.gdshader")
 const LEAF_SHADER := preload("res://reborn/shaders/reborn_leaf.gdshader")
 const PLANT_SHADER := preload("res://reborn/shaders/reborn_plant.gdshader")
@@ -226,6 +228,13 @@ func publish_canopy() -> void:
 	RenderingServer.global_shader_parameter_set("canopy_reg_a", streamer.region_texture_a())
 	RenderingServer.global_shader_parameter_set("canopy_reg_b", streamer.region_texture_b())
 	RenderingServer.global_shader_parameter_set("canopy_rect", rect)
+	# the roof opens over rivers, lakes and the shore: no tree stands in the water, so its margin is lit (the baked water map's
+	# signed shore distance, see RebornWater.info_texture)
+	var water := liquid_fn.get_object() as RebornWater if liquid_fn.is_valid() else null
+	if water != null and water.info_texture() != null:
+		RenderingServer.global_shader_parameter_set("canopy_water", water.info_texture())
+		RenderingServer.global_shader_parameter_set("canopy_water_rect", water.info_rect())
+		RenderingServer.global_shader_parameter_set("canopy_water_on", 1.0)
 	RenderingServer.global_shader_parameter_set("canopy_on", 1.0)
 
 
@@ -359,7 +368,17 @@ func _load_kind(kd: Dictionary) -> Variant:
 	var cuts: Array = kd.get("cuts", [0.2, 0.5])
 	if is_tree:
 		var ts: Dictionary = kd["tree"]
-		var bark_m := _bark_material(String(ts["bark"]), bool(ts.get("log", false)))
+		if ts.has("tex"):
+			# a processed model (tools/reborn/props/process_tree.py): one surface already in the merged-plant layout, its own
+			# bark texture and leaf atlas, crown from the model's json
+			var pm := _model_plant_material(ts)
+			for mm: Mesh in meshes:
+				for si in mm.get_surface_count():
+					mm.surface_set_material(si, pm)
+			is_tree = false
+	if is_tree:
+		var ts: Dictionary = kd["tree"]
+		var bark_m := _bark_material(String(ts.get("bark", "smooth")), bool(ts.get("log", false)))
 		var leaf_m := _leaf_material(String(ts["leaf"]), Vector3(0.0, float(ts["cy"]), 0.0), float(ts["r"]), ts.get("ltint", []), bool(ts.get("still", false)))
 		for mm: Mesh in meshes:
 			# by the glTF material name, not the index: a far LOD that dropped every stem has only its leaf surface
@@ -379,6 +398,10 @@ func _load_kind(kd: Dictionary) -> Variant:
 	if kd.has("imp"):
 		var ik: Dictionary = kd["imp"]
 		var im := ShaderMaterial.new()
+		if ik.has("atlas"):
+			im = _atlas_impostor_material(String(ik["atlas"]), fade * 0.92, ik)
+			imp = {"mat": im, "begin": fade, "end": float(ik["end"]), "wf": 1.0, "atlas": true}
+			return {"tiers": tiers, "longest": maxf(longest, 0.001), "base_y": bb.position.y, "height": bb.size.y, "depth": bb.size.z, "imp": imp}
 		im.shader = IMPOSTOR_SHADER
 		im.set_shader_parameter("shape", int(ik["shape"]))
 		im.set_shader_parameter("near_cut", fade * 0.92)
@@ -455,6 +478,56 @@ func _plant_material(bark_m: ShaderMaterial, leaf_m: ShaderMaterial) -> ShaderMa
 		if v != null:
 			m.set_shader_parameter(p, v)
 	_plant_cache[key] = m
+	return m
+
+
+## Plant material for a processed model kind: tree spec {"tex": name, ...} reads res://reborn/props/<name>_bark.jpg,
+## <name>_bark_n.jpg (else the furrow scan's normal map), <name>_leaf.png and the crown from <name>.json.
+func _model_plant_material(ts: Dictionary) -> ShaderMaterial:
+	var nm := String(ts["tex"])
+	if _plant_cache.has(nm):
+		return _plant_cache[nm]
+	var base := "res://reborn/props/" + nm
+	var info: Dictionary = {}
+	if FileAccess.file_exists(base + ".json"):
+		info = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	var m := ShaderMaterial.new()
+	m.shader = PLANT_SHADER
+	m.set_shader_parameter("tex_albedo", load(base + "_bark.jpg"))
+	m.set_shader_parameter("tex_normal", load(base + "_bark_n.jpg") if ResourceLoader.exists(base + "_bark_n.jpg") else load("res://reborn/textures/bark_furrow_n.jpg"))
+	m.set_shader_parameter("b_tint", ts.get("btint", Color(0.92, 0.9, 0.86)))
+	m.set_shader_parameter("tex_leaf", load(base + "_leaf.png"))
+	m.set_shader_parameter("tint", ts.get("ltint", Color(0.95, 1.0, 0.92)))
+	m.set_shader_parameter("tint_alt", ts.get("ltint_alt", Color(1.0, 0.98, 0.85)))
+	var cc: Array = info.get("crown_c", [0.0, 20.0, 0.0])
+	m.set_shader_parameter("crown_c", Vector3(float(cc[0]), float(cc[1]), float(cc[2])))
+	m.set_shader_parameter("crown_r", float(info.get("crown_r", 10.0)))
+	m.set_shader_parameter("round_normal", float(ts.get("round", 0.6)))
+	m.set_shader_parameter("scissor", float(ts.get("scissor", 0.42)))
+	m.set_shader_parameter("sway", float(ts.get("sway", 0.6)))
+	m.set_shader_parameter("b_sway", 0.15)
+	m.set_shader_parameter("moss_height", float(ts.get("moss_h", 3.0)))
+	_plant_cache[nm] = m
+	return m
+
+
+## Atlas impostor (reborn_impostor_atlas.gdshader) baked by tools/reborn/props/bake_impostor.py from the processed LOD0:
+## res://reborn/props/<name>_imp_albedo.png, _imp_normal.png and _imp.json (cell layout, bounding sphere).
+func _atlas_impostor_material(nm: String, near_cut: float, ik: Dictionary) -> ShaderMaterial:
+	var base := "res://reborn/props/" + nm + "_imp"
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	var el: Array = info["elevations_deg"]
+	var m := ShaderMaterial.new()
+	m.shader = IMPOSTOR_ATLAS_SHADER
+	m.set_shader_parameter("tex_albedo", load(base + "_albedo.png"))
+	m.set_shader_parameter("tex_normal", load(base + "_normal.png"))
+	m.set_shader_parameter("cols", float(info["cols"]))
+	m.set_shader_parameter("rows", float(info["rows"]))
+	m.set_shader_parameter("elev_deg", Vector3(float(el[0]), float(el[1]), float(el[2])))
+	m.set_shader_parameter("sphere_d", float(info["sphere_d_m"]))
+	m.set_shader_parameter("centre_y", float(info["centre_y_m"]))
+	m.set_shader_parameter("near_cut", near_cut)
+	m.set_shader_parameter("tint", ik.get("tint", Color(1, 1, 1)))
 	return m
 
 
@@ -639,7 +712,9 @@ func _place(kd: Dictionary, m: Dictionary, n: Vector3, pos: Vector3, rng: Random
 	return Transform3D(basis, pos - Vector3(0, float(kd["sink"]) * float(m["height"]) * s, 0))
 
 
-func _build(key: Vector2i, ki: int) -> Node3D:
+## The instances one (sector, kind) scatters: {t: Transform3D, c: Color, h: height m, iw: impostor width m}. Deterministic: the
+## rng is seeded from the sector and the kind, so a "follow" kind can ask where another kind's trees stand.
+func _scatter_items(key: Vector2i, ki: int) -> Array:
 	var kd: Dictionary = _kinds[ki]
 	var m: Dictionary = _meshes[ki]
 	var sm := streamer.sector_m
@@ -702,6 +777,50 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 			iw = float(m["height"]) * s * float((m["imp"] as Dictionary)["wf"])
 		items.append({"t": t, "c": Color(tint.r * v, tint.g * v, tint.b * v, 1.0), "h": float(m["height"]) * s, "iw": iw})
 		placed += 1
+	return items
+
+
+## A "follow" kind (root mats) stands where its parent kinds' trees stand in this sector, sized from each tree's height.
+func _follow_items(key: Vector2i, ki: int) -> Array:
+	var kd: Dictionary = _kinds[ki]
+	var m: Dictionary = _meshes[ki]
+	var fl: Dictionary = kd["follow"]
+	var fs: Array = fl["size"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(key.x, key.y, ki)) ^ seed_base
+	var out: Array = []
+	for glb: String in fl["kinds"]:
+		var pki := _kind_index(glb)
+		if pki < 0 or _meshes[pki] == null:
+			continue
+		for it: Dictionary in _scatter_items(key, pki):
+			if rng.randf() > float(fl.get("chance", 1.0)):
+				continue
+			var o: Vector3 = (it["t"] as Transform3D).origin
+			var h := streamer.height_at(o.x, o.z)
+			if is_nan(h):
+				continue
+			var s := float(it["h"]) * lerpf(float(fs[0]), float(fs[1]), rng.randf()) / float(m["longest"])
+			var t := _place(kd, m, streamer.normal_at(o.x, o.z), Vector3(o.x, h, o.z), rng, s)
+			out.append({"t": t, "c": kd["tint"], "h": float(m["height"]) * s, "iw": 0.0})
+	return out
+
+
+func _kind_index(glb: String) -> int:
+	for i in _kinds.size():
+		if String(_kinds[i]["glb"]) == glb:
+			return i
+	return -1
+
+
+func _build(key: Vector2i, ki: int) -> Node3D:
+	var kd: Dictionary = _kinds[ki]
+	var m: Dictionary = _meshes[ki]
+	var sm := streamer.sector_m
+	var x0 := streamer.origin.x + key.x * sm
+	var z0 := streamer.origin.y + key.y * sm
+	var items: Array = _follow_items(key, ki) if kd.has("follow") else _scatter_items(key, ki)
+	var placed := items.size()
 	for p: Dictionary in _setpieces.get(String(kd["glb"]), []):
 		var px := float(p["x"])
 		var pz := float(p["z"])
@@ -735,7 +854,7 @@ func _build(key: Vector2i, ki: int) -> Node3D:
 		_add_tier_chunks(root, items, x0, z0, sm, tier["mesh"], tier["mat"], float(tier["begin"]), float(tier["end"]), false, null)
 	if m["imp"] != null:
 		var imp: Dictionary = m["imp"]
-		_add_tier_chunks(root, items, x0, z0, sm, _imp_quad, imp["mat"], float(imp["begin"]), float(imp["end"]), true, null)
+		_add_tier_chunks(root, items, x0, z0, sm, _imp_quad, imp["mat"], float(imp["begin"]), float(imp["end"]), not imp.get("atlas", false), null)
 	add_child(root)
 	_instances += placed
 	_chunks += root.get_child_count()

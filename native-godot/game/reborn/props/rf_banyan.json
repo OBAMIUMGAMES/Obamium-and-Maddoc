@@ -1,0 +1,33 @@
+{
+ "name": "rf_banyan",
+ "source": "2a0dbcdf8f5d48f5ad79987c7a8170ce",
+ "height_m": 20.28,
+ "crown_c": [
+  -0.18,
+  10.46,
+  0.2
+ ],
+ "crown_r": 8.27,
+ "lods": {
+  "0": {
+   "tris": 17622,
+   "wood_tris": 9000,
+   "cards": 3199,
+   "grow": 1.05
+  },
+  "1": {
+   "tris": 5199,
+   "wood_tris": 2999,
+   "cards": 1100,
+   "grow": 1.76
+  },
+  "2": {
+   "tris": 1968,
+   "wood_tris": 1208,
+   "cards": 380,
+   "grow": 2.9
+  }
+ },
+ "leaf_atlas_cells": 5,
+ "bark_normal": true
+}

@@ -8,3 +8,11 @@ Oxanium and Rajdhani font notices are in generated/OFL-Oxanium.txt and generated
 Godot Engine 4.7.2 licenses and third-party notices
 https://godotengine.org/license/
 https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt
+
+Le-Wahi rainforest trees (Mata Nui Reborn), CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+Converted to game LODs, leaf cards and impostors (changes made); original models:
+"Ceiba Pentandra Tree" by Valery.Li - https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a
+"Chinese Banyan (Ficus Microcarpa)" by Valery.Li - https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce
+"Jungle Tree" by gelmi.com.br - https://sketchfab.com/3d-models/jungle-tree-b760147faadf41eabb2bb6cb85274d8a
+"Jungle Tree" by kobaltsecond6c7d6150917a4267 - https://sketchfab.com/3d-models/jungle-tree-46f83ec5f6c04abf9d509c1070f67d1e
+Also CC BY 4.0: cliff kit models by vinish.dev - https://vinish.dev/free-3d-models/cliffs

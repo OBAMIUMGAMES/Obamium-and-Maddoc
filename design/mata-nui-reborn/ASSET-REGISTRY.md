@@ -25,7 +25,8 @@ separately.
 | OpenGameArt | yes | per-item licence |
 | Google Drive | yes | owner's folder |
 | GitHub / registries | yes | open-source repos |
-| Sketchfab, Fab, itch.io (Quaternius), Mint, Godot Asset Store, Unity Asset Store | **blocked** | request the host via the environment card when a specific asset is chosen |
+| Sketchfab API (api.sketchfab.com) | yes (2026-12-17) | owner's token injected by the session proxy; downloads via signed storage URLs |
+| Fab, itch.io (Quaternius), Mint, Godot Asset Store, Unity Asset Store | **blocked** | request the host via the environment card when a specific asset is chosen |
 
 ## Carried over from the Three.js game (licence-checked there; re-verify on reuse)
 
@@ -151,6 +152,34 @@ Poly Haven and ambientCG are CC0 (owner verified polyhaven.com/license and docs.
 | TheRealSarin `tree-gen` | MIT | Cloned, evaluated from README only. | Backup generator. |
 | JekSun97 `gdTree3D` | MIT (GDExtension, needs godot-cpp build) | Not built. | Wind-shader reference. |
 
+
+## Sketchfab tree models (owner review 3, 2026-12-17)
+
+All **CC BY 4.0** (licence checked on each model page via the API, `license.label` = "CC Attribution"). Raw downloads are in
+`tools/reborn/assets_src/sketchfab/<uid>/` (git-ignored). Fetch script with uid, URLs, author, licence, size and SHA-256:
+`tools/reborn/assets/fetch_sketchfab.py` → `tools/reborn/assets/sketchfab.json`. Review renders: `tools/reborn/assets/tree_sheet.py`
+(headless Blender, Cycles CPU). Processing: `tools/reborn/props/process_tree.py` (leaf cards, trimming, LODs, merged-plant layout);
+impostors: `tools/reborn/props/bake_impostor.py` (8 azimuths × 3 rings, 256 px cells). Download date 2026-12-17.
+
+**Attribution text (ships with the game credits):** "<model name>" by <author> (sketchfab.com), licensed under CC BY 4.0
+(creativecommons.org/licenses/by/4.0/); converted to game LODs, leaf cards and impostors for MATA NUI REBORN.
+
+| Model (uid) | Author | SHA-256 (glb) | Status | LOD0 / 1 / 2 tris | Notes |
+|---|---|---|---|---|---|
+| [Ceiba Pentandra Tree](https://sketchfab.com/3d-models/ceiba-pentandra-tree-9142b8f06e384f1c9554c9b10da79d2a) (`9142b8f0`) | [Valery.Li](https://sketchfab.com/Valery.Li) | `7916ef6de9fca428…` | **ACCEPTED** → `rf_ceiba` (replaces `rf_kapok_a/b`) | 18.0k / 6.8k / 2.1k (95.47 m src) | Real kapok: flared buttressed bole, layered umbrella crown, lianas. 1.62 M source faces; 60k single modelled leaves rebuilt as 1,625 cluster voxels × 3 crossed cards (sprites rasterised from its own densest leaf clusters). `cluster=3.5`. |
+| [Chinese Banyan (Ficus Microcarpa)](https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce) (`2a0dbcdf`) | [Valery.Li](https://sketchfab.com/Valery.Li) | `52766306e1024c68…` | **ACCEPTED** → `rf_banyan` (replaces `rf_fig_a/b`) | 17.6k / 5.2k / 2.0k (20.28 m src) | Strangler/banyan read: aerial-root curtains, fused trunk. Leaf sprays flattened to trimmed cards (1,348 octagons). |
+| [Jungle Tree](https://sketchfab.com/3d-models/jungle-tree-46f83ec5f6c04abf9d509c1070f67d1e) (`46f83ec5`) | [kobaltsecond6c7d6150917a4267](https://sketchfab.com/kobaltsecond6c7d6150917a4267) | `87ba9219bf87d9d1…` | **ACCEPTED (mid-storey)** → `rf_kobalt` (replaces `rf_canopy_c`) | 16.3k / 4.5k / 1.7k (31.51 m src) | Material names say bald cypress: not a tropical species. Used only as a dense-crowned mid-storey tree at 14–21 m, where its buttressed foot and liana-hung umbrella crown read as rainforest. Replace when a better tropical mid-storey model is found. |
+| [Moreton Bay Fig Tree 5](https://sketchfab.com/3d-models/moreton-bay-fig-tree-5-7c008a7022874ea3a05654850b8f13df) (`7c008a70`) | [b_nealie](https://sketchfab.com/b_nealie) | `0ec1fb5a5653a886…` | REJECTED | — | Photogrammetry scene (~900 units across, ground included), one baked material: foliage cannot be separated into cards. |
+| [Moreton Bay Fig Tree 6](https://sketchfab.com/3d-models/moreton-bay-fig-tree-6-fde4ceab6eb645a2b42fdbf9c638c1a5) (`fde4ceab`) | [b_nealie](https://sketchfab.com/b_nealie) | `58525bdefe9e90a7…` | REJECTED | — | Same as Fig 5. |
+| [Jungle tree](https://sketchfab.com/3d-models/jungle-tree-e6fac27a832f4eec8b8ca49f4da26fbc) (`e6fac27a`) | [stuff scanner](https://sketchfab.com/boypuff) | `b9ca4bcd207b9b24…` | REJECTED (giants) | — | A 3.6 m broken stump scan, not a tree. Candidate for a future floor prop. |
+| [Ponga](https://sketchfab.com/3d-models/ponga-eaa67d8bee7542598adccca2a03cd85f) (`eaa67d8b`) | [toAflame](https://sketchfab.com/toAflame) | `2c51714d932f13ca…` | NOT USED | — | Tree fern; the approved understory tree ferns are kept (owner: keep the understory). |
+| [Jungle Tree](https://sketchfab.com/3d-models/jungle-tree-b760147faadf41eabb2bb6cb85274d8a) (`b760147f`) | [gelmi.com.br](https://sketchfab.com/rodrigogelmi) | `c74a9fa1672fed1c…` | **ACCEPTED** → `rf_gelmi` (replaces `rf_dipter_a/b` and, small, `rf_canopy_a/b`) | 16.9k / 3.8k / 1.6k (23.28 m src) | Tall clear bole under a compact rounded crown (dipterocarp habit). LOD0 keeps its own leaf polygons (`raw=1`: its bent sprays shear when flattened), LOD1/2 cluster cards. |
+| [Tropical Plants Pack M02P](https://sketchfab.com/3d-models/tropical-plants-pack-m02p-2f093afb792742438f0f7ba7eaab90f0) (`2f093afb`) | [MozzarellaARC](https://sketchfab.com/mozzarellaARC) | `b77a09c1a04110ca…` | NOT USED | — | Understory pack (palm, banana, fern, monstera); approved understory kept. Candidate for later variety. |
+
+Textures shipped per accepted model (next to the GLBs in `native-godot/game/reborn/props/`): `<kind>_bark.jpg` (+ `_bark_n.jpg`),
+`<kind>_leaf.png` (leaf atlas; cluster sprites for the cluster tiers), `<kind>_imp_albedo.png` / `_imp_normal.png` (2048 × 768
+impostor atlases), `<kind>.json` / `<kind>_imp.json` (crown, LOD stats, cell layout). Full SHA-256 values: `sketchfab.json`.
+
 ## Authored runtime kits (this repo, original work — no third-party geometry)
 
 Built by `tools/reborn/props/author_geology.py` (Blender, deterministic seeds) and given LOD1/LOD2 by `tools/reborn/props/make_lods.py` (collapse ratios 0.30 / 0.07, min 48 tris). Rock colour comes from the Poly Haven scan layers projected triplanar in `reborn_prop.gdshader`; no per-prop textures.
@@ -171,8 +200,10 @@ paddle leaves from `island_tree_01`, both https://polyhaven.com, CC0, sources in
 
 | Kit | LOD0 / 1 / 2 tris | Intended reference | Notes |
 |---|---|---|---|
-| `rf_kapok_a/b`, `rf_dipter_a/b`, `rf_fig_a/b` | 11.0k–17.0k / 2–4.5k / 0.6–1.3k | Ceiba, Shorea, strangler fig emergents | Recursive limbs, flanged buttresses, leaf-card crowns; impostor beyond the fade. |
-| `rf_canopy_a/b/c` | 7.7k–10.1k / ~2k / ~0.6k | Daintree mid-canopy | Three leaf types. |
+| `rf_kapok_a/b`, `rf_dipter_a/b`, `rf_fig_a/b` | 11.0k–17.0k / 2–4.5k / 0.6–1.3k | Ceiba, Shorea, strangler fig emergents | **RETIRED (owner review 3)**: replaced by the Sketchfab models above; GLBs removed from the game. |
+| `rf_canopy_a/b/c` | 7.7k–10.1k / ~2k / ~0.6k | Daintree mid-canopy | **RETIRED (owner review 3)**: replaced by `rf_gelmi` (small) and `rf_kobalt`. |
+| `rf_patch_a/b` | 2.2k / 1.5k / 0.5k; 1.6k / 1.1k / 0.2k | fern colonies, ginger clumps | Floor colonies: 4–10 plants composed into one mesh (replaces `rf_fern_a/b`, `rf_herb_a`). |
+| `rf_roots_a/b` | 2.8k / 0.7k / 0.4k; 1.4k / 0.4k / 0.3k | fig/kapok surface roots, rotted stump | Root mat at each emergent's foot (`follow`), stump + root plate in gaps. |
 | `rf_under_a/b` | 1.5k–1.6k / – / – | understory treelets | Leaning stems, few large leaves. |
 | `rf_treefern_a/b` | 254 / 230 (LOD0) | Cyathea | Shuttlecock of frond strips, root-mantle trunk. |
 | `rf_fern_a/b` | 222 / 159 / 108 | Asplenium / Dryopteris rosette | Replaces the `fern_02` scan in Le (its far LODs flattened into grey rosettes). |

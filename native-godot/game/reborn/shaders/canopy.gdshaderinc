@@ -9,6 +9,9 @@ global uniform sampler2D canopy_reg_a;    // biome weights ta ga po le
 global uniform sampler2D canopy_reg_b;    // biome weights ko onu
 global uniform vec4 canopy_rect;          // island origin xz, size xz (metres)
 global uniform float canopy_on;
+global uniform sampler2D canopy_water;     // the baked water map: g = signed shore distance, (sd / 32) * 0.5 + 0.5, sd > 0 in water
+global uniform vec4 canopy_water_rect;    // its origin xz, size xz (metres)
+global uniform float canopy_water_on;
 
 float cn_hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -32,7 +35,17 @@ float canopy_cover(vec2 xz) {
 	vec4 b = textureLod(canopy_reg_b, uv, 0.0);
 	float le = a.a / max(a.r + a.g + a.b + a.a + b.r + b.g, 0.001);
 	float g = textureLod(canopy_gap, uv, 0.0).r;
-	return smoothstep(0.40, 0.75, le) * (1.0 - smoothstep(0.58, 0.655, g));
+	// the gap's rim is ragged, not a contour line: crowns overhang it by a few metres here and fall short there (owner review 3:
+	// the lit/dark boundary read as a hard edge)
+	float rag = cn_noise(xz * 0.09) * 0.6 + cn_noise(xz * 0.31 + 7.0) * 0.4 - 0.5;
+	float cover = smoothstep(0.40, 0.75, le) * (1.0 - smoothstep(0.555, 0.69, g + rag * 0.09));
+	vec2 wuv = (xz - canopy_water_rect.xy) / canopy_water_rect.zw;
+	if (canopy_water_on > 0.5 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
+		// no tree stands in a river: the roof opens over the water and its banks are lit for a crown's half-width, ragged
+		float sd = (textureLod(canopy_water, wuv, 0.0).g * 2.0 - 1.0) * 32.0;
+		cover *= smoothstep(3.0, 19.0, -sd + rag * 10.0);
+	}
+	return cover;
 }
 
 // Light multiplier for a surface at world position wp, h metres above its own base (0 for the ground), at time t.

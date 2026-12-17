@@ -52,6 +52,18 @@ canopy_rect={
 "type": "vec4",
 "value": Vector4(-1536, -2352, 3072, 4704)
 }
+canopy_water={
+"type": "sampler2D",
+"value": ""
+}
+canopy_water_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+canopy_water_on={
+"type": "float",
+"value": 0.0
+}
 canopy_on={
 "type": "float",
 "value": 0.0

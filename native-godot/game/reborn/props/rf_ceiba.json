@@ -1,0 +1,33 @@
+{
+ "name": "rf_ceiba",
+ "source": "9142b8f06e384f1c9554c9b10da79d2a",
+ "height_m": 95.47,
+ "crown_c": [
+  2.62,
+  74.92,
+  5.82
+ ],
+ "crown_r": 33.99,
+ "lods": {
+  "0": {
+   "tris": 17999,
+   "wood_tris": 8999,
+   "cards": 4500,
+   "grow": 1.01
+  },
+  "1": {
+   "tris": 6795,
+   "wood_tris": 3795,
+   "cards": 1500,
+   "grow": 1.74
+  },
+  "2": {
+   "tris": 2058,
+   "wood_tris": 1098,
+   "cards": 480,
+   "grow": 3.03
+  }
+ },
+ "leaf_atlas_cells": 1,
+ "bark_normal": true
+}
