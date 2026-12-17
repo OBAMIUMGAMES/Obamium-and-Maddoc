@@ -40,6 +40,10 @@ var GROUND := {
 	"le_river": [-183.0, 1002.0, 90.0, 42.0, 2.0, 1.5],
 	"le_clear": [-193.0, 974.0, 150.0, 20.0, 2.0, 4.0],  # treefall gap on flat floor (the old -123,832 camera sat on a 114 m hillside)
 	"ko_valley": [-843.0, 0.0, 15.0, 470.0, 40.0, 40.0],
+	# close ground cameras used to check per-surface foliage materials (twig shrubs in Ko, pachira in Ga)
+	"ko_shrub": [-843.0, 0.0, 15.0, 36.0, 2.6, 1.2],
+	"ko_shrub2": [-760.0, 120.0, 100.0, 30.0, 2.4, 1.0],
+	"ga_close": [324.0, -594.0, -35.0, 34.0, 2.6, 1.5],
 	"kini_nui": [-326.0, 414.0, -80.0, 380.0, 28.0, 30.0],
 	"naho_falls": [296.0, -592.0, -80.0, 95.0, 9.0, 12.0],
 	"lava_falls": [575.0, 497.0, 150.0, 120.0, 10.0, -8.0],

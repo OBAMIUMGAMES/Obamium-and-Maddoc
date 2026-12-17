@@ -799,6 +799,12 @@ func _load_kind(kd: Dictionary) -> Variant:
 		mat = _prop_material(spec)
 	elif m0.get_surface_count() > 0:
 		mat = m0.surface_get_material(0)
+		# one override paints every surface with surface 0's material, which turned a shrub's needle/leaf surface into bark: a mesh
+		# whose surfaces carry different materials keeps them (the override stays null)
+		for si in range(1, m0.get_surface_count()):
+			if m0.surface_get_material(si) != mat:
+				mat = null
+				break
 	var fade: float = kd["fade"]
 	var meshes: Array = [m0]
 	for lvl in [1, 2]:
