@@ -1,0 +1,13 @@
+aerial_south.png             differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+ga_naho.png                  differing_pixels=497 of 921600  max_channel_diff=63  mean_abs=0.00458
+ihu.png                      differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+le_aerial.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+po_basin.png                 differing_pixels=2 of 921600  max_channel_diff=1  mean_abs=0.00000
+ta_mangai.png                differing_pixels=0 of 921600  max_channel_diff=0  mean_abs=0.00000
+WORST 63 (tolerance 0) -> DIFFERENT
+
+Method: terrain_render.gd --fixed-fps 30, gl_compatibility, 1280x720, views ta_mangai ga_naho po_basin aerial_south ihu le_aerial; baseline = HEAD (73d8829),
+after = water_surface.gdshader with the W1 early-outs (nfade == 0 beyond 700 m skips the 4 wave terms and 2 normal taps; the foam noise is evaluated only
+where a foam term can be non-zero). Desktop software GL: the saving is an ALU/texture-tap estimate, NOT a measured time.
+Reading: aerial_south, ihu, le_aerial, ta_mangai are bit-identical. ga_naho differs in 497 px, all inside x 653-683, y 354-373, the animated element whose
+noise box (x 652-686, y 353-375) two unmodified HEAD runs already differ in. po_basin differs in 2 px by 1/255 (rounding of a +-0 normal component).

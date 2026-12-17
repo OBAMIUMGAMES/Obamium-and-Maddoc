@@ -81,15 +81,21 @@ void fragment() {
 
 	float vdist = length(CAMERA_POSITION_WORLD - wpos);
 	float nfade = 1.0 - smoothstep(60.0, 700.0, vdist);       // fine normals alias into moire far away: relax to a flat sea
-	float amp = ((body == 0) ? wave_amp * clamp(depth / 7.0, 0.10, 1.0) : 0.12) * nfade;
-	vec3 w = waves(wpos.xz, TIME, 4);
-	vec3 nrm = normalize(vec3(-w.y * amp, 1.0, -w.z * amp));
-	vec2 uv1 = wpos.xz * 0.05 + vec2(TIME * 0.011, TIME * 0.017);
-	vec2 uv2 = wpos.xz * 0.19 - vec2(TIME * 0.021, TIME * 0.009);
-	vec3 n1 = texture(wnrm, uv1).xyz * 2.0 - 1.0;
-	vec3 n2 = texture(wnrm, uv2).xyz * 2.0 - 1.0;
-	float detail = ((body == 0) ? 0.30 : 0.18) * nfade;
-	nrm = normalize(nrm + vec3(n1.x + n2.x, 0.0, n1.y + n2.y) * detail);
+	vec3 nrm = vec3(0.0, 1.0, 0.0);
+	if (nfade > 0.0) {
+		// Exact early-out: beyond 700 m nfade is exactly 0, so the wave slope and the detail normals are multiplied by 0 and the normal is
+		// exactly (0, 1, 0). Skipping the 4 wave terms (sin + cos each) and the two normal-map taps there removes the cost on the far sea,
+		// where almost every pixel of the island's surrounding water lies. The branch is coherent over large screen regions.
+		float amp = ((body == 0) ? wave_amp * clamp(depth / 7.0, 0.10, 1.0) : 0.12) * nfade;
+		vec3 w = waves(wpos.xz, TIME, 4);
+		nrm = normalize(vec3(-w.y * amp, 1.0, -w.z * amp));
+		vec2 uv1 = wpos.xz * 0.05 + vec2(TIME * 0.011, TIME * 0.017);
+		vec2 uv2 = wpos.xz * 0.19 - vec2(TIME * 0.021, TIME * 0.009);
+		vec3 n1 = texture(wnrm, uv1).xyz * 2.0 - 1.0;
+		vec3 n2 = texture(wnrm, uv2).xyz * 2.0 - 1.0;
+		float detail = ((body == 0) ? 0.30 : 0.18) * nfade;
+		nrm = normalize(nrm + vec3(n1.x + n2.x, 0.0, n1.y + n2.y) * detail);
+	}
 
 	// tint: turquoise shallows into deep blue; the bed shows through while it is shallow
 	float dk = smoothstep(0.2, 15.0, depth);
@@ -102,7 +108,13 @@ void fragment() {
 	// foam: a swash front that advances and retreats, wave lines running up the shore, whitecaps in deep water
 	float sw = 0.5 + 0.5 * sin(TIME * 0.8 + wpos.x * 0.011 + wpos.z * 0.017);
 	float front = mix(0.5, 3.4, sw) * swash_amp;
-	float fn = vnoise(wpos.xz * 0.8 + TIME * 0.15) * 0.6 + vnoise(wpos.xz * 2.7 - TIME * 0.2) * 0.4;
+	// The foam noise only matters where a foam term can be non-zero: the swash edge (sd in (-0.3, front + 1.3)), the shore lines
+	// (sd in (0.3, 9)) and the whitecaps (whgt > 0.5). Everywhere else every term it multiplies is exactly 0, so the two noise
+	// evaluations are skipped (open sea beyond 9 m from the shore is the common case).
+	float fn = 0.0;
+	if ((sd > -0.3 && sd < max(front + 1.3, 9.0)) || whgt > 0.5) {
+		fn = vnoise(wpos.xz * 0.8 + TIME * 0.15) * 0.6 + vnoise(wpos.xz * 2.7 - TIME * 0.2) * 0.4;
+	}
 	float edge = smoothstep(front + 1.3, front, sd) * smoothstep(-0.3, 0.5, sd);
 	float lines = smoothstep(9.0, 2.5, sd) * smoothstep(0.3, 1.6, sd) * (0.5 + 0.5 * sin(sd * 1.15 - TIME * 1.4));
 	float foam = clamp(edge * (0.50 + fn) + lines * 0.6 * smoothstep(0.38, 0.8, fn), 0.0, 1.0);
