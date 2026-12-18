@@ -36,7 +36,7 @@ export function bodyColours(rig) {
 
 /** Index buffer of his mesh (the first primitive). */
 export function bodyIndices(rig) {
-  const prim = rig.doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  const prim = rig.mesh.prim || rig.doc.getRoot().listMeshes()[0].listPrimitives()[0];
   return Uint32Array.from(prim.getIndices().getArray());
 }
 

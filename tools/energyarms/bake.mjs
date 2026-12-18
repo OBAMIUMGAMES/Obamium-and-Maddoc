@@ -245,9 +245,16 @@ function weldByPosition(verts, count) {
   return ids;
 }
 
+/**
+ * The level of detail his arms are baked from when the model carries LOD meshes (tools/toaku/build.mjs): the
+ * middle level keeps every armour plate's silhouette at a quarter of the near level's triangles - four arms are drawn
+ * twice (depth and energy pass) for the length of the ultimate.
+ */
+export const MESH = 'Toaku_LOD1';
+
 /** Load his rig, bake both sides. */
 export async function bake(src = SRC) {
-  const rig = await loadRig(src);
+  const rig = await loadRig(src, { mesh: MESH });
   // the cut is found on his bind pose (welding there: the reference pose curls the fingers, which never merges points)
   rig.rest();
   const weld = weldByPosition(rig.skinned(new Float32Array(rig.mesh.count * 3)), rig.mesh.count);

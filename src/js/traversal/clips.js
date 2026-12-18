@@ -101,8 +101,12 @@ export function timeAtTravel(m, dz, t0 = 0, t1 = m.duration) {
  * it that place the body against real geometry (src/js/traversal/traverser.js).
  * @param {object} meta the library's metadata
  * @param {number} scale the fighter's (inst.scale)
+ * @param {{measures?:object}} [pin] the fighter's traversal profile: `measures` (metres, keys of the result) are
+ *   gameplay's and kept whatever the model's proportions - the reach and stand-off that decide what he can climb, catch
+ *   and pull himself onto, and where the climb holds him; the hang, shimmy, mantle and drop clips still place his hands
+ *   on the ledge by their own metadata. Speeds (the clips' playback references) are always the clips'.
  */
-export function clipMeasures(meta, scale) {
+export function clipMeasures(meta, scale, pin = {}) {
   const C = meta.clips, M = {};
   const at = (name) => (C[name] && C[name].rootAt) || [0, 0, 0];
   const hangOff = (name) => C[name] ? { up: (C[name].ledge - at(name)[1]) * scale, out: (C[name].wall - at(name)[2]) * scale } : null;
@@ -132,6 +136,7 @@ export function clipMeasures(meta, scale) {
   // water: the swimming clips' roots lie at the waterline
   M.swimLine = C.TR_Swim ? C.TR_Swim.waterline * scale : 0;
   M.height = (meta.height || 1.7) * scale;
+  for (const [k, v] of Object.entries((pin && pin.measures) || {})) M[k] = typeof v === 'object' ? { ...v } : v;
   M.clips = C;
   M.scale = scale;
   return M;

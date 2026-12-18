@@ -44,8 +44,10 @@ test('the energy arm mesh holds both of his arms, each with its shoulder, upper 
   for (const k of ['L', 'R']) {
     const s = m[k], n = s.position.length / 3, owned = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) owned[dominant(s, i)]++;
-    // every part of the arm is there, none a sliver (each owns a real share of the vertices)
-    owned.forEach((c, g) => assert.ok(c > n * 0.08, `${k} ${GROUPS[g]}: ${c} of ${n} vertices`));
+    // every part of the arm is there, none a sliver (each owns a real share of the vertices) - the shoulder's share is
+    // what his skin gives his clavicle: the 0.31 model weights its pauldron to the upper arm (it swings with the arm),
+    // leaving the clavicle the collar's edge (about 2 %); 0.30's weighted the pauldron to the clavicle
+    owned.forEach((c, g) => assert.ok(c > n * (g === 0 ? 0.01 : 0.08), `${k} ${GROUPS[g]}: ${c} of ${n} vertices`));
     // his own skin weights, renormalised over the four parts
     for (let i = 0; i < n; i++) {
       const w = s.groups[i * 4] + s.groups[i * 4 + 1] + s.groups[i * 4 + 2] + s.groups[i * 4 + 3];

@@ -129,7 +129,10 @@ export const CONFIG = {
       PoseDive: ['Punch', 1.333], // fully extended straight: slam dive, MACHINEGUN IMPACT finisher
     },
     loops: { Flurry: ['Punch', 0.5, 1.42] }, // the four punches, looped very fast for MACHINEGUN IMPACT
-    runClipSpeed: 6.57, // ground speed of the run cycle (3.1 source m/s x 3.6/1.7)
+    runClipSpeed: 6.7, // ground speed of the run cycle: the planted foot moves 3.26 source m/s on the 0.31 rig, x 3.6/1.7 (6.57 on the 0.30 rig's 3.19)
+    // levels of detail (tools/toaku/build.mjs: 24k / 10k / 3k triangles): the share of the screen's height his body
+    // covers below which the next level shows (characterModel.js pickLod)
+    lod: { screen: [0.22, 0.07], hysteresis: 0.15 },
     blendRate: 14,
     inputBuffer: 0.35,
     airControl: 4,
@@ -188,8 +191,10 @@ export const CONFIG = {
       // 1 upper-right, 2 lower-left, 3 lower-right. Lengths in his heights; poses = the fist's point from the
       // shoulder [out, up, forward] in his heights; the elbow bends toward `pole` (out, up, forward: out and back).
       arms: {
-        anchors: [[0.165, 1.445, -0.2], [-0.165, 1.445, -0.2], [0.15, 1.27, -0.205], [-0.15, 1.27, -0.205]],
-        upper: 0.27, fore: 0.265, stretch: 1.3,
+        // 2 cm behind his back plates (z -0.16 at the upper anchors, -0.18 at the lower)
+        anchors: [[0.165, 1.445, -0.18], [-0.165, 1.445, -0.18], [0.15, 1.27, -0.2], [-0.15, 1.27, -0.2]],
+        // the arms' reach (0.535) kept; split like his own arm (upper 0.277, forearm 0.237 on the 1.70 rig)
+        upper: 0.288, fore: 0.247, stretch: 1.3,
         // their look: his own arms (assets/models/energy-arms.glb, tools/energyarms/bake.mjs) at `scale` x his arm's
         // size; the knuckles `reach` (his heights) past the fist's point; the pauldron turns `padFollow` of the way
         // with the upper arm; `grow0` = their size as they first burst out; `wisps` drifting off them per second
@@ -252,10 +257,10 @@ export const CONFIG = {
     // points measured on the rigged model by raycasting its bind pose and sampling the texture
     // (source units, model faces +Z, +X is his left)
     attach: {
-      core: [0, 1.32, 0.15], // green chest core
-      eyeL: [0.038, 1.582, 0.13], eyeR: [-0.041, 1.579, 0.135],
-      turbine: [0, 1.341, -0.2], // the round disc on his back
-      nozzleL: [0.105, 1.24, -0.13], nozzleR: [-0.105, 1.24, -0.13], // thrusters flanking it
+      core: [0, 1.296, 0.15], // green chest core (its green texels centre at z 0.136, the face at 0.148)
+      eyeL: [0.047, 1.59, 0.072], eyeR: [-0.052, 1.589, 0.07], // the green eye texels of the mask
+      turbine: [0, 1.31, -0.215], // the round disc on his back (its hub, the back's furthest point: z -0.207)
+      nozzleL: [0.12, 1.23, -0.15], nozzleR: [-0.12, 1.23, -0.15], // thrusters flanking it, on the back plates
     },
   },
 
@@ -1390,9 +1395,17 @@ export const CONFIG = {
       // agile: quick to get going, turns tight, lands light; his own jump (and thruster) kept
       toaku: {
         walk: [1.2, 3.3], run: 6.8, sprint: 10.6, accel: 11, decel: 16, turn: 11, turnSprint: 4.6,
-        runClipSpeed: 6.57, jump: 'own', jumpVel: 10.5, airAccel: 4,
+        runClipSpeed: 6.7, jump: 'own', jumpVel: 10.5, airAccel: 4,
         climb: 1.3, shimmy: 0.95, swim: 3.0, swimClipSpeed: 2.4,
         vaultMax: 0.58, vaultDepth: 2.2, leapDepth: 3.2, diveDepth: 3.6, landRecovery: 0.8, lava: 1,
+        // his climbing geometry (m), as 0.30.0's model measured it: kept when the model changed (the 0.31 model's
+        // longer limbs would catch ledges 4.96 m up, hang 2.85 m under them, stand 1.0 m off the wall), so what he can
+        // climb, catch and pull himself onto, and where a climb holds him, are as they were (traversal/clips.js)
+        measures: {
+          hang: { up: 3.057, out: 0.902 }, shimmyR: { up: 3.051, out: 0.856 }, shimmyL: { up: 2.988, out: 0.852 },
+          climbUp: 0.813, climbDown: 0.901, climbIdle: 0.608,
+          catch: { ledge: 4.522, wall: 1.278 }, mantle: { rise: 3.082, wall: 0.928, ledgeUp: 3.082 }, height: 3.6,
+        },
       },
       // fire: lava does not burn him and barely slows him
       tahu: {

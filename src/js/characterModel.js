@@ -28,8 +28,9 @@ export const boneSet = (spec) => (typeof spec === 'string' ? BONE_SETS[spec] || 
  * Parse the GLB once and prepare its clips.
  * @param {Uint8Array} bytes
  * @param {object} cfg the fighter's config (height, sourceHeight, clips, rootMotion, idle, poses, loops)
- * @param {{envMap?:THREE.Texture, maxAnisotropy?:number, weapons?:object[]}} [opts] weapons: the definitions
- *   (CONFIG.weapons.<id>) this fighter can hold; their grips are fitted on his clips here (`grips`)
+ * @param {{envMap?:THREE.Texture, maxAnisotropy?:number, weapons?:object[], gpuMaps?:{map?:THREE.Texture, normalMap?:THREE.Texture}}} [opts]
+ *   weapons: the definitions (CONFIG.weapons.<id>) this fighter can hold; their grips are fitted on his clips here
+ *   (`grips`). gpuMaps: GPU-compressed stand-ins for the model's colour and normal maps (the originals are disposed)
  * @returns {Promise<{scene:THREE.Object3D, clips:Object<string,THREE.AnimationClip>, rootMotion:object, scale:number, grips:object, bonePoses:object}>}
  */
 export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
@@ -91,10 +92,14 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
     gltf.scene.traverse((o) => { if (o.isBone) { const n = shortName(o.name); if (set instanceof RegExp ? set.test(n) : set.includes(n)) names.push(n); } });
     bonePoses[name] = bakeBonePose(gltf.scene, clips[P.loop || P.clip], P.at || 0, names);
   }
+  const replaced = new Set();
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.frustumCulled = false; // animated limbs leave the bind-pose bounds
+    // levels of detail (tools/toaku/build.mjs: meshes named <name>_LOD<n>, one skin): the near level shows
+    const lod = /_LOD(\d+)$/.exec(o.name);
+    if (lod) { o.userData.lod = +lod[1]; o.visible = o.userData.lod === 0; }
     const m = o.material;
     if (opts.envMap) { m.envMap = opts.envMap; m.envMapIntensity = 0.9; }
     const M = cfg.material; // per-fighter look-dev override
@@ -104,9 +109,19 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
       if (M.roughness !== undefined) m.roughness = M.roughness;
       if (M.envMapIntensity !== undefined) m.envMapIntensity = M.envMapIntensity;
     }
+    // GPU-compressed copies of the model's maps (tools/toaku/gpu.mjs, where the GPU reads ASTC): the GLB's own pictures
+    // are let go, so only the compressed ones reach the GPU
+    for (const slot of ['map', 'normalMap']) {
+      const g = opts.gpuMaps?.[slot];
+      if (!g || !m[slot] || m[slot] === g) continue;
+      replaced.add(m[slot]);
+      g.repeat.copy(m[slot].repeat); g.offset.copy(m[slot].offset);
+      m[slot] = g; m.needsUpdate = true;
+    }
     for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t && opts.maxAnisotropy) t.anisotropy = Math.min(4, opts.maxAnisotropy);
   });
-  return { scene: gltf.scene, clips, rootMotion, scale: cfg.height / cfg.sourceHeight, grips, bonePoses };
+  for (const t of replaced) t.dispose();
+  return { scene: gltf.scene, clips, rootMotion, scale: cfg.height / cfg.sourceHeight, height: cfg.height, lod: cfg.lod || null, grips, bonePoses };
 }
 
 /**
@@ -153,6 +168,7 @@ export function buildWeaponProp(tpl) { return tpl.scene.clone(); }
  * @param {{mixer?:THREE.AnimationMixer, model:THREE.Object3D}} inst
  */
 export function disposeInstance(inst) {
+  LIVE.delete(inst);
   if (inst.mixer) { inst.mixer.stopAllAction(); inst.mixer.uncacheRoot(inst.model); }
   const done = new Set();
   inst.model.traverse((o) => { if (o.isSkinnedMesh && !done.has(o.skeleton)) { done.add(o.skeleton); o.skeleton.dispose(); } });
@@ -176,7 +192,74 @@ export function buildCharacterInstance(tpl, kind) {
   }
   const bones = {};
   model.traverse((o) => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o; });
-  return { kind, root, holder, model, mixer, actions, bones, rootMotion: tpl.rootMotion, scale: tpl.scale, flames: [], j: {}, grips: tpl.grips || {}, bonePoses: tpl.bonePoses || {} };
+  const lods = [];
+  model.traverse((o) => { if (o.isMesh && o.userData.lod !== undefined) lods[o.userData.lod] = o; });
+  const inst = { kind, root, holder, model, mixer, actions, bones, rootMotion: tpl.rootMotion, scale: tpl.scale, flames: [], j: {}, grips: tpl.grips || {}, bonePoses: tpl.bonePoses || {} };
+  if (lods.length > 1 && tpl.lod) {
+    inst.lods = lods.filter(Boolean);
+    inst.lod = 0;
+    inst.lodCfg = tpl.lod;
+    inst.height = tpl.height;
+    LIVE.add(inst);
+  }
+  return inst;
+}
+
+/** Instances with levels of detail (buildCharacterInstance), until disposeInstance. */
+const LIVE = new Set();
+const _lodPos = new THREE.Vector3();
+
+/**
+ * Show one level of detail of an instance (0 = the near mesh). The others are hidden, shadow pass included.
+ * @param {{lods?:THREE.Mesh[], lod?:number}} inst
+ * @param {number} level clamped to the levels the model has
+ */
+export function setCharacterLod(inst, level) {
+  if (!inst.lods) return;
+  const l = Math.max(0, Math.min(inst.lods.length - 1, level));
+  if (l === inst.lod) return;
+  inst.lod = l;
+  for (let i = 0; i < inst.lods.length; i++) inst.lods[i].visible = i === l;
+}
+
+/**
+ * The level of detail for a body `height` metres tall, `dist` metres from a perspective camera of vertical field of
+ * view `fovDeg`, from the share of the screen's height it covers: level 0 while that share is at least screen[0],
+ * level 1 down to screen[1], then level 2. A level is left only once the share is `hysteresis` (a fraction) past its
+ * threshold, so a body standing on one does not flicker between levels.
+ * @param {number} height @param {number} dist @param {number} fovDeg
+ * @param {{screen:number[], hysteresis?:number}} cfg
+ * @param {number} [current] the level shown now
+ * @returns {number}
+ */
+export function pickLod(height, dist, fovDeg, cfg, current = 0) {
+  const share = height / (Math.max(1e-3, dist) * 2 * Math.tan((fovDeg * Math.PI) / 360));
+  const h = cfg.hysteresis ?? 0.15;
+  let level = 0;
+  for (let i = 0; i < cfg.screen.length; i++) {
+    // a nearer level is left once the share falls h below its threshold, and come back to once it rises h above
+    const t = cfg.screen[i] * (current > i ? 1 + h : 1 - h);
+    if (share < t) level = i + 1;
+  }
+  return level;
+}
+
+/**
+ * Pick each live instance's level of detail for this frame's camera. Instances outside `scene` (a portrait studio,
+ * a cinematic's own scene) show their near level.
+ * @param {THREE.Object3D} scene the scene about to be drawn
+ * @param {THREE.Camera} camera its camera
+ */
+export function updateCharacterLods(scene, camera) {
+  if (!LIVE.size) return;
+  for (const inst of LIVE) {
+    let top = inst.root;
+    while (top.parent) top = top.parent;
+    if (top !== scene || !camera.isPerspectiveCamera) { setCharacterLod(inst, 0); continue; }
+    inst.root.getWorldPosition(_lodPos);
+    _lodPos.y += inst.height * 0.5;
+    setCharacterLod(inst, pickLod(inst.height, _lodPos.distanceTo(camera.position), camera.fov / (camera.zoom || 1), inst.lodCfg, inst.lod));
+  }
 }
 
 /**

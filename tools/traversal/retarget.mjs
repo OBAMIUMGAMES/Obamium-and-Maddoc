@@ -54,9 +54,12 @@ export function charQuat(e, out = new THREE.Quaternion()) {
  * @param {object} src loadSource()'s result
  * @param {object} rig loadRig()'s result
  * @param {{bones:Object<string,string>, corrections?:Object<string,number[]>}} map  target short name -> source short name
+ * @param {{travelScale?:number}} [opts] travelScale: the scale of the hips' HORIZONTAL travel (default: the legs' ratio,
+ *   like the vertical). 1 keeps the source's ground distances - a fighter's root-motion moves (kick, roll, get-up) whose
+ *   travel is gameplay (tools/toaku/build.mjs).
  * @returns {{frame:(t:number, mirror?:boolean)=>void, legScale:number, order:string[], driven:string[], restHips:THREE.Vector3}}
  */
-export function createRetarget(src, rig, map) {
+export function createRetarget(src, rig, map, opts = {}) {
   const B = rig.bones;
   src.rest(); rig.rest();
   const srcOf = {};
@@ -93,6 +96,7 @@ export function createRetarget(src, rig, map) {
   const srcLeg = (legLen(src.bones, 'Left') + legLen(src.bones, 'Right')) / 2;
   const tgtLeg = (legLen(B, 'Left') + legLen(B, 'Right')) / 2;
   const legScale = tgtLeg / srcLeg;
+  const travel = opts.travelScale ?? legScale;
   const restHips = T.Hips.p.clone();
   src.rest(); rig.rest();
   const W = {};
@@ -120,7 +124,7 @@ export function createRetarget(src, rig, map) {
     }
     _p.copy(wp(src.bones.Hips)).sub(S.Hips.p);
     if (mirror) _p.x = -_p.x;
-    _p.multiplyScalar(legScale).add(T.Hips.p);
+    _p.set(_p.x * travel, _p.y * legScale, _p.z * travel).add(T.Hips.p);
     B.Hips.parent.updateMatrixWorld(true);
     B.Hips.position.copy(B.Hips.parent.worldToLocal(_p));
     rig.armature.updateMatrixWorld(true);

@@ -1,0 +1,38 @@
+{
+ "note": "made by tools/toaku/gpu.mjs from the rig's textures: do not edit; run it again when the model is rebuilt",
+ "encoder": "astcenc -thorough",
+ "textures": {
+  "color": {
+   "file": "color.ktx2",
+   "source": "build/toaku/toaku-rig.glb baseColorTexture",
+   "sha256": "94519ea5d223344ccdbcda9172bab997bd2516429186ee428f2bb7febfe07caa",
+   "px": 2048,
+   "block": [
+    8,
+    8
+   ],
+   "srgb": true,
+   "levels": 12,
+   "gpuBytes": 1398144,
+   "fileBytes": 1398624,
+   "rgba8Bytes": 22369621,
+   "psnr": 39.55
+  },
+  "normal": {
+   "file": "normal.ktx2",
+   "source": "build/toaku/toaku-rig.glb normalTexture",
+   "sha256": "3f584ddb31c3567628440f548bed9f98e7af728ba1650ae03b40186c32979ac5",
+   "px": 1024,
+   "block": [
+    6,
+    6
+   ],
+   "srgb": false,
+   "levels": 11,
+   "gpuBytes": 626288,
+   "fileBytes": 626736,
+   "rgba8Bytes": 5592405,
+   "psnr": 35.67
+  }
+ }
+}

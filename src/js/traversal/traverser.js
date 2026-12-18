@@ -67,7 +67,7 @@ export class Traverser {
     this.s = f.inst.scale;
     /** Each clip's metadata (rig units), and the measures that place the body against real geometry (metres). */
     this.C = lib.meta.clips;
-    this.M = clipMeasures(lib.meta, this.s);
+    this.M = clipMeasures(lib.meta, this.s, this.prof);
     this.H = f.height;
     this.R = this.prof.radius || f.radius;
     const ch = new Set(f.channels);

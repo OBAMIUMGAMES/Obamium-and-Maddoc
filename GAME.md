@@ -117,6 +117,37 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **TOAKU REBORN (threejs/reborn, after 0.30.0):** the owner's new Toaku (`Toaku_1.glb`) replaces the old model, and
+  his gameplay is unchanged. The source, its provenance and the full pipeline are in `assets/source/toaku/README.md`.
+  - **Pipeline** (`tools/toaku/`): `rig.mjs` puts the export in the game's frame and units (1.70 source units tall,
+    facing +Z) and adds the end bones the game reads. `build.mjs` makes three mesh levels sharing one skin: LOD0 has
+    23,996 triangles with the mask and hands kept whole, LOD1 9,994, LOD2 2,974. It retargets every clip of 0.30.0's
+    model and keeps its name and timing, then grounds it frame by frame and adds WebP maps. `gpu.mjs` makes ASTC copies
+    of the maps: colour 2048 px at 8×8, normal 1024 px at 6×6, with full mip chains. One material, one draw call.
+  - **Gameplay kept:** height 3.6 m, collision, hit- and hurtboxes, reach, camera and jumps are config values and did not
+    change. The retarget scales the hips' height by the legs' ratio but keeps their ground travel
+    (`tools/traversal/retarget.mjs` `travelScale`), so the kick, roll, get-up and landing cover 0.30.0's distances.
+    Every clip's hips travel equals 0.30.0's.
+  - **Measured against 0.30.0** (same scripted inputs, same frames):
+    - Moves: punch 12, three-hit combo 39, kick 32, grab 51 and MACHINEGUN IMPACT 255 damage are equal. So are the run
+      (6.893 m), dodge (6.823 m), kick (4.113 m) and MGI (4.275 m) distances.
+    - SUPER GALAXY MGI on Sidorak: the boss's HP is equal at all 20 checkpoints, and both builds end at boss defeated,
+      score 5000.
+    - Unit tests: 1,048 pass.
+  - **Attachments recalibrated** to the new body (`config.js` toaku `attach`, `galaxy.arms`): eye glows on the mask's
+    eyes, chest core, back turbine and nozzles, and the four energy arms' anchors and segment lengths. The energy-arm
+    mesh is re-baked from the new arm (`tools/energyarms/bake.mjs`, LOD1), and the traversal clips are re-baked on the
+    new skeleton (legScale 1.018) with climb, hang and mantle measures pinned to 0.30.0's.
+  - **Detail levels at runtime:** `characterModel.js` picks a level by the fighter's size on the screen, with
+    hysteresis (`toaku.lod`): LOD0 up to about 20 m, LOD1 beyond. The Overflow aura shell uses LOD1.
+  - **Cost:**
+    - Shipped size: 4.84 MB for model, ASTC maps, energy arms and traversal clips (0.30.0: 1.57 MB).
+    - Texture memory on an ASTC GPU (every Android phone the game targets): 1.9 MB. A GPU without ASTC keeps the WebP
+      maps, about 28 MB as RGBA8.
+    - Main-pass triangles in the desert fight: about 70 K, against 51 K. With the Overflow aura: about 80 K, against 56 K.
+    - Shadow pass: Toaku casts 24 K triangles, against 5.1 K (Sidorak Galaxy run: 29.1 K shadow triangles a frame,
+      against 10.2 K).
+    - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).

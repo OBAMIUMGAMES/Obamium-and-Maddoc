@@ -91,16 +91,18 @@ test('VAULT carries each fighter over a fallen log onto the ground beyond: Toaku
     run(tr, world, 0.3, 0.5, NORTH);
     assert.equal(tr.avail.vault, true, `${kind}: VAULT lit before the log`);
     const modes = [];
-    let top = -Infinity;
+    let top = -Infinity, chosen = null;
     run(tr, world, 4, 0.8, NORTH, { vault: true }, () => {
       top = Math.max(top, f.pos.y);
       if (modes[modes.length - 1] !== tr.mode) modes.push(tr.mode);
+      // the plan it vaulted by (the probe is read again on the ground beyond: by then there is nothing ahead)
+      if (!chosen && tr.mode === 'vault' && tr.dbg.vault) chosen = tr.dbg.vault.kind;
       return modes.includes('vault') && tr.mode === 'ground' && f.pos.z < -4.4 - f.radius;
     });
     assert.ok(modes.includes('vault'), `${kind}: ${modes.join('>')}`);
     assert.equal(tr.mode, 'ground', kind);
     assert.ok(f.pos.z < -4.4 - f.radius, `${kind}: beyond it (z ${f.pos.z.toFixed(2)})`);
     assert.ok(top >= 11.4, `${kind}: over its top (feet up to ${top.toFixed(2)})`);
-    assert.equal(tr.dbg.vault.kind, kind === 'dreadnought' ? 'leap' : 'vault', kind);
+    assert.equal(chosen, kind === 'dreadnought' ? 'leap' : 'vault', kind);
   }
 });

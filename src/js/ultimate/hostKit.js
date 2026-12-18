@@ -147,7 +147,7 @@ export function createUltimateKit({ scene, camera = null, renderer, audio, retic
     let a = auras.get(f);
     if (a) return a;
     let mesh = null;
-    if (f && f.inst && f.inst.model) f.inst.model.traverse((o) => { if (!mesh && o.isSkinnedMesh) mesh = o; });
+    if (f && f.inst && f.inst.model) f.inst.model.traverse((o) => { if (!mesh && o.isSkinnedMesh && !(o.userData.lod > 0)) mesh = o; });
     if (!mesh) return null;
     f.root.updateMatrixWorld(true);
     const ws = mesh.getWorldScale(new THREE.Vector3()).x || 1;

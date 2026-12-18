@@ -62,8 +62,12 @@ export function createRageAura(inst, cfg) {
     },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  const sources = [];
-  inst.model.traverse((o) => { if (o.isSkinnedMesh) sources.push(o); });
+  // the shell's body: a model with detail levels (characterModel.js `_LOD<n>`) lends its middle level - an inflated
+  // additive glow needs no more (Toaku: 10 K triangles, not LOD0's 24 K); a model without levels, its own meshes
+  const skinned = [];
+  inst.model.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'rageAura') skinned.push(o); });
+  const mid = skinned.filter((o) => o.userData.lod === 1);
+  const sources = mid.length ? mid : skinned.filter((o) => !(o.userData.lod > 0));
   const meshes = sources.map((m) => {
     const a = new THREE.SkinnedMesh(m.geometry, material);
     a.bind(m.skeleton, m.bindMatrix);

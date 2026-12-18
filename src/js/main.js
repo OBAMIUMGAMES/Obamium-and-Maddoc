@@ -26,7 +26,7 @@ import { LOCATIONS, availableLocations, defaultLocation, stepLocation } from './
 import { waveComposition, killScore, waveClearHp, angleDiff } from './combat.js';
 import { LockOn, LockReticle, lockFraming, approachAngle } from './lockOn.js';
 import { frames, slowedTime, slowClock, everyPeriod, setFrameClock } from './timestep.js';
-import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite } from './characterModel.js';
+import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite, updateCharacterLods } from './characterModel.js';
 import { Weapon, WeaponPickup, BladeTrail, pickManifestSpot } from './weapons.js';
 import { WeaponManifestation, WeaponPickupScene } from './weaponEvent.js';
 import { ROSTER, nextSelectable, fighterStats } from './characters.js';
@@ -71,7 +71,9 @@ import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
 import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures } from './world/loader.js';
-import { supportsAstc } from './world/gpuTextures.js';
+import { supportsAstc, readGpuTexture, gpuTexture } from './world/gpuTextures.js';
+import toakuColorKtx from '../../assets/models/toaku-gpu/color.ktx2'; // ASTC copies of his maps (tools/toaku/gpu.mjs)
+import toakuNormalKtx from '../../assets/models/toaku-gpu/normal.ktx2';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
 import { PlaceWatch, readPlace, placeRecord } from './world/journey.js';
@@ -466,8 +468,15 @@ const startLabel = startBtn.querySelector('.cta-text');
 startLabel.textContent = 'LOADING';
 const loadStart = performance.now();
 const aniso = renderer.capabilities.getMaxAnisotropy();
+/** Toaku's maps compressed for the GPU where it reads ASTC (phones): 1.9 MB of texture memory, not 28 MB of RGBA8. */
+function toakuGpuMaps() {
+  if (!supportsAstc(renderer)) return null;
+  try {
+    return { map: gpuTexture(readGpuTexture(toakuColorKtx)), normalMap: gpuTexture(readGpuTexture(toakuNormalKtx)) };
+  } catch (e) { console.warn('Toaku GPU textures unreadable, keeping the model\'s own:', e); return null; }
+}
 Promise.allSettled([
-  loadCharacterTemplate(toakuGlb, cfg.toaku, { envMap: makeEnv(maps.desert.env), maxAnisotropy: aniso }).then((t) => { toakuTpl = t; }),
+  loadCharacterTemplate(toakuGlb, cfg.toaku, { envMap: makeEnv(maps.desert.env), maxAnisotropy: aniso, gpuMaps: toakuGpuMaps() }).then((t) => { toakuTpl = t; }),
   loadCharacterTemplate(tahuGlb, cfg.tahu, { envMap: makeEnv(maps.terraces.env), maxAnisotropy: aniso }).then((t) => { tahuTpl = t; }),
   loadCharacterTemplate(dreadnoughtGlb, cfg.dreadnought, { envMap: makeEnv(GLATORIAN_ENV), maxAnisotropy: aniso, weapons: [cfg.weapons.greatsword] }).then((t) => { dreadTpl = t; }),
   loadWeaponTemplate(greatswordGlb, cfg.weapons.greatsword, { envMap: makeEnv(GLATORIAN_ENV), maxAnisotropy: aniso }).then((t) => { weaponTpl.greatsword = t; }),
@@ -2410,6 +2419,7 @@ function renderFrame() {
     sm.autoUpdate = false;
     if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
   } else sm.autoUpdate = true;
+  updateCharacterLods(v ? v.scene : scene, v ? v.camera : camera);
   const timed = perf.on || bench.running;
   if (timed) gpuTimer.begin();
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);

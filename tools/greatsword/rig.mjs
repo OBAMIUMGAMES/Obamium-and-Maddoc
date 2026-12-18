@@ -57,7 +57,7 @@ function toClip(anim) {
  *   mesh: { rest: Float32Array (rig space), joints: Uint16Array, weights: Float32Array, count, ibm: Matrix4[] },
  *   pose(clip, t), rest(), skinned(out?) }
  */
-export async function loadRig(file) {
+export async function loadRig(file, opts = {}) {
   const io = await gltfIO();
   const doc = await io.read(file);
   const root = doc.getRoot();
@@ -89,7 +89,8 @@ export async function loadRig(file) {
   // the skinned mesh: rest positions in rig space (the bind matrices undo the mesh quantisation)
   const ibmArr = skin.getInverseBindMatrices().getArray();
   const ibm = list.map((_, i) => new THREE.Matrix4().fromArray(ibmArr, i * 16));
-  const prim = root.listMeshes()[0].listPrimitives()[0];
+  const meshes = root.listMeshes();
+  const prim = ((opts.mesh && meshes.find((m) => m.getName() === opts.mesh)) || meshes[0]).listPrimitives()[0];
   const P = prim.getAttribute('POSITION'), J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0');
   const count = P.getCount();
   const raw = new Float32Array(count * 3), jt = new Uint16Array(count * 4), wt = new Float32Array(count * 4);
@@ -139,7 +140,7 @@ export async function loadRig(file) {
     armature.updateMatrixWorld(true);
     return armature;
   };
-  return { doc, armature, bones, list, restPose, clips, mesh: { rest: restVerts, raw, joints: jt, weights: wt, count, ibm }, pose, rest, skinned };
+  return { doc, armature, bones, list, restPose, clips, mesh: { rest: restVerts, raw, joints: jt, weights: wt, count, ibm, prim }, pose, rest, skinned };
 }
 
 function parentJoint(node, set) {
