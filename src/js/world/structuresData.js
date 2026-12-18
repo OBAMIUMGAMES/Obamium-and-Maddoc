@@ -117,5 +117,17 @@ export function lampLight(lamps, x, y, z) {
 }
 
 export function groundDeck(d) {
-  return d.shape === 'box' ? { ...d, yaw: -(d.yaw || 0) } : d;
+  if (d.shape !== 'box') return d;
+  const g = { ...d, yaw: -(d.yaw || 0) };
+  // a flight of stairs ends on the line where the floor beside it begins: a body stepping on that line (a few
+  // millimetres wide, but a stride crosses it) found neither and dropped to the ground below. The flight is
+  // laid `STAIR_LAP` m longer at each end on its own slope, so that it overlaps what it meets.
+  if (d.rise > 0 && d.hz > 0) {
+    const k = (d.hz + STAIR_LAP) / d.hz;
+    g.hz = d.hz + STAIR_LAP; g.rise = d.rise * k; g.top = d.top - d.rise * STAIR_LAP / (2 * d.hz);
+  }
+  return g;
 }
+
+/** How far (m) a flight of stairs is laid past its ends, on its own slope (groundDeck). */
+const STAIR_LAP = 0.04;

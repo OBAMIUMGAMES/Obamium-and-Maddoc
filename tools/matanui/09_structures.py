@@ -51,6 +51,7 @@ class Site:
         self.lights = []                           # lamps under the ground: [x, y, z, reach] (what lights a body there)
         self.floor = None                          # a deep site's floor height (where its walks begin)
         self.trees = []                            # trees it plants that are the island's own (06_scatter.py places them with the rest)
+        self.ladders = []                          # ladders hung from a rim (src/js/traversal/routes.js ladderFromRim): { id, rim [x, z], top, facing, hang, exitIn, width, look }
 
     def piece(self, model, x, z, y, yaw, scale=1.0):
         """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike)."""
@@ -66,13 +67,16 @@ class Site:
         """
         self.trees.append({'m': model, 'x': round(float(x), 2), 'z': round(float(z), 2), 'size': round(float(size), 3), 'yaw': round(float(yaw), 4)})
 
-    def box(self, x, z, hx, hz, yaw, top, foot=None):
+    def box(self, x, z, hx, hz, yaw, top, foot=None, feet=None):
         """
         A solid block: half sizes along and across the piece it belongs to (`yaw`: that piece's turn), its top's height.
         `foot`: where it begins, if it stands on a deck high over the ground (bodies under the deck pass under it).
+        `feet`: [from, to) the feet it stops, exactly (a parapet: it stops what stands at its foot, and not what has leapt past
+        its top); such a solid is `exact`: solids.py leaves it as laid out.
         """
         self.obstacles.append({'shape': 'box', 'x': round(float(x), 2), 'z': round(float(z), 2), 'hx': round(float(hx), 2), 'hz': round(float(hz), 2),
-                               'yaw': round(float(yaw), 4), 'top': round(float(top), 1), **({'foot': round(float(foot), 2)} if foot is not None else {})})
+                               'yaw': round(float(yaw), 4), 'top': round(float(top), 2 if feet else 1), **({'foot': round(float(foot), 2)} if foot is not None else {}),
+                               **({'feet': [round(float(feet[0]), 2), round(float(feet[1]), 2)], 'exact': True} if feet else {})})
 
     def circle(self, x, z, r, top, foot=None, own=False):
         """
@@ -91,6 +95,7 @@ class Site:
                 **({'cave': self.cave} if self.cave else {}), **({'mouths': self.mouths} if self.mouths else {}), **({'holes': self.holes} if self.holes else {}),
                 **({'lights': [[round(float(v), 1) for v in l] for l in self.lights]} if self.lights else {}), **({'floor': self.floor} if self.floor is not None else {}),
                 **({'trees': self.trees} if self.trees else {}),
+                **({'ladders': self.ladders} if self.ladders else {}),
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -146,7 +151,7 @@ def ta_koro(h, placed):
     xyz = lambda u, v, y: {**pt(Wd(u, v)), 'y': Y(y)}
     poly = lambda outline: [[round(float(x), 2), round(float(z), 2)] for x, z in (Wd(u, v) for u, v in outline)]
 
-    def box_deck(ident, u, v, hu, hv, du, dv, top, rise=0.0, rail=True, thick=None):
+    def box_deck(ident, u, v, hu, hv, du, dv, top, rise=0.0, rail=False, thick=None):
         """A box deck in the plan: middle (u, v), half sizes across and along (du, dv) (its +z, toward which it rises)."""
         x, z = Wd(u, v)
         d = {'shape': 'box', 'x': round(x, 2), 'z': round(z, 2), 'hx': round(hu, 2), 'hz': round(hv, 2), 'yaw': round(yaw_of(du, dv), 4),
@@ -170,10 +175,44 @@ def ta_koro(h, placed):
         x, z = Wd(u, v)
         site.piece(f'{kit}/{m}', x, z, Y(y), P.world_yaw(yaw))
 
+    # ---- the rock's foot: knots of basalt where the bank meets the lake ----
+    # No ring: irregular spacing (5-17 degrees apart round the curtain, gaps of bare bank between), each knot where the
+    # bank itself crosses the lake's skin (found from the terrain, not set at a height), turned and sized as no other, one
+    # of three; none under a fall, the bridge, the gate or the donjon's keep, where the lava or the way runs clear.
+    brng = np.random.default_rng(4107)
+    lake_y = level + P.LAVA
+    skip = [(P.FALLS[i][1], 7.0) for i in range(len(P.FALLS))] + [(90.0, 14.0), (-90.0, 22.0)]
+    th, placed_basalt, bad = -180.0, 0, 0
+    while th < 180.0:
+        th += float(brng.uniform(5.0, 17.0))
+        if th >= 180.0 or any(abs((th - c + 180.0) % 360.0 - 180.0) < r for c, r in skip):
+            continue
+        d_foot = None
+        for d in np.arange(8.0, 30.0, 0.25):                      # out from the curtain: where the ground first comes down to the lake
+            (uu, vv), _ = P.on_line(th, float(d))
+            if ground(*Wd(uu, vv)) <= lake_y + 0.15:
+                d_foot = float(d)
+                break
+        if d_foot is None:
+            bad += 1
+            continue
+        d_at = d_foot - float(brng.uniform(0.4, 1.8))               # a little up the bank: its feet in it, its tops over the lava
+        (uu, vv), nn = P.on_line(th, d_at)
+        uu, vv = uu - nn[1] * float(brng.uniform(-2.0, 2.0)), vv + nn[0] * float(brng.uniform(-2.0, 2.0))
+        x, z = Wd(uu, vv)
+        gy = ground(x, z)
+        if not (lake_y - 2.0 < gy < lake_y + 5.0):
+            bad += 1
+            continue
+        model = ('basalt_a', 'basalt_b', 'basalt_c')[int(brng.integers(0, 3))]
+        site.piece(f'koro_ta_rock/{model}', x, z, max(gy, lake_y) - 0.15, float(brng.uniform(0, 2 * np.pi)), scale=float(brng.uniform(0.8, 1.4)))
+        placed_basalt += 1
+    print(f"ta_koro: {placed_basalt} basalt knots at the rock's foot ({bad} places left bare: no bank to stand on)")
+
     # ---- the wards (layout.md 2.2): level floors, solid to the ground (their retaining walls), railed but where a stair or a higher ward adjoins ----
-    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.t1_outline()]), 'top': Y(P.T1), 'rail': True, 'id': 'ta_koro_t1'})
-    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.t2_outline()]), 'top': Y(P.T2), 'rail': True, 'id': 'ta_koro_t2'})
-    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.podium_outline()]), 'top': Y(P.PODIUM), 'rail': True, 'id': 'ta_koro_podium'})
+    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.t1_outline()]), 'top': Y(P.T1), 'rail': False, 'id': 'ta_koro_t1'})
+    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.t2_outline()]), 'top': Y(P.T2), 'rail': False, 'id': 'ta_koro_t2'})
+    site.decks.append({'shape': 'poly', 'outline': poly([p for p, _ in P.podium_outline()]), 'top': Y(P.PODIUM), 'rail': False, 'id': 'ta_koro_podium'})
     # the amphitheatre's two tiers (1 m risers: seats, not steps), each an arc on either side of the west ramp and the south cut
     cut0, cut1 = P.ARENA_CUT
     ru, rv0, rv1 = P.ARENA_RAMP
@@ -213,11 +252,11 @@ def ta_koro(h, placed):
     for i, (ends, kind, gaps) in enumerate(K.curtain_layout()):
         (P0, m0), (P1, m1) = ends
         a, b_ = P0 + m0 * WALK_MID, P1 + m1 * WALK_MID
-        site.decks.append({'shape': 'path', 'points': [xyz(*a, P.WALK), xyz(*b_, P.WALK)], 'width': round(WALK_W, 2), 'rail': True, 'id': f'ta_koro_walk_{i}'})
+        site.decks.append({'shape': 'path', 'points': [xyz(*a, P.WALK), xyz(*b_, P.WALK)], 'width': round(WALK_W, 2), 'rail': False, 'id': f'ta_koro_walk_{i}'})
     # through the donjon's tunnel (its walk's floor at the walk's height; the keep solid round it)
     th0, th1 = P.CURTAIN_GAPS[1]
     site.decks.append({'shape': 'path', 'points': [xyz(*P.on_line(t, WALK_MID)[0], P.WALK) for t in np.linspace(th0 - 1.0, th1 + 1.0, 5)],
-                       'width': round(WALK_W, 2), 'rail': True, 'id': 'ta_koro_walk_donjon'})
+                       'width': round(WALK_W, 2), 'rail': False, 'id': 'ta_koro_walk_donjon'})
     du_, dv_ = P.DONJON
     hu_, hv_ = P.DONJON_HALF
     tun0 = dv_ - 1.0                                                 # the tunnel's inner side (kit donjon: z -1.0 .. 4.2)
@@ -226,7 +265,7 @@ def ta_koro(h, placed):
     # ---- the towers and the bastions: solid drums to the walk, galleries over it (walls between the openings) ----
     def drum(u, v, R, roof, openings, out_du, out_dv):
         solid_circle(u, v, R + 0.4, P.WALK - 0.05)                    # the drum (bodies on the walk pass over it)
-        site.decks.append({'shape': 'disc', **pt(Wd(u, v)), 'r': round(R - 0.8, 2), 'top': Y(P.WALK), 'rail': True, 'id': f'ta_koro_gallery_{len(site.decks)}'})
+        site.decks.append({'shape': 'disc', **pt(Wd(u, v)), 'r': round(R - 0.8, 2), 'top': Y(P.WALK), 'rail': False, 'id': f'ta_koro_gallery_{len(site.decks)}'})
         # the gallery's walls: a box per 3 m of each arc between the openings, at the wall's middle radius
         ang = math.atan2(out_dv, out_du)                             # the tower's +z (outward) in the plan
         ex = np.array([math.cos(ang - math.pi / 2), math.sin(ang - math.pi / 2)])     # its +x (along the wall)
@@ -296,7 +335,7 @@ def ta_koro(h, placed):
     # end is the gate's floor and stops at the gate's shore face)
     shore_v = P.BRIDGEHEAD + 2.0
     site.decks.append({'shape': 'path', 'points': [xyz(0.0, P.GATE[1] - P.GATE_BLOCK[1] + 1.0, 0.0), xyz(0.0, shore_v, 0.0)],
-                       'width': 10.0, 'rail': True, 'thick': 3.0, 'id': 'ta_koro_bridge'})
+                       'width': 10.0, 'rail': False, 'thick': 3.0, 'id': 'ta_koro_bridge'})
     # out of the fort's gate the apron falls to the bank (kit: bridgehead; layout.LAKE_OF_FIRE 'cutting'): no rail,
     # its sides a step at most off the ground beside it
     face_v = P.BRIDGEHEAD - 3.0
@@ -317,8 +356,8 @@ def ta_koro(h, placed):
     # stands in the alcove)
     way = [(0.0, -178.0), (0.0, -60.0), (0.0, -40.0), (0.0, -24.0), (6.0, -10.0), (0.0, 6.0), (0.0, 24.0), (0.0, 48.0), (0.0, 59.5)]
     site.climbs.append({'id': 'ta_koro_critical_path', 'points': [[round(float(x), 2), round(float(z), 2)] for x, z in (Wd(*q) for q in way)], 'to': Y(P.PODIUM)})
-    # the front rampart: up the west rampart stair along its line (its sides are railed: no one comes onto it
-    # from beside), over its landing onto the walk, along the walk over the gate to the east stair's landing
+    # the front rampart: up the west rampart stair along its line (its cheeks are solid up to a rail: no one comes onto it
+    # from beside, but a body may leap off it), over its landing onto the walk, along the walk over the gate to the east stair's landing
     runs = {r[0]: r for r in K.stair_runs()}
     _sid, foot, head, _y0, _y1, _w, land = runs['RS-1']
     d = (head - foot) / float(np.hypot(*(head - foot)))
@@ -334,6 +373,108 @@ def ta_koro(h, placed):
     ths = list(np.arange(-108.0, g1 - 360.0, -4.0)) + [g1 - 360.0 - 0.7]
     way = [on(t) for t in ths] + gate_walk[1:4] + [on(g0 - 0.7), on(-108.0)]
     site.climbs.append({'id': 'ta_koro_rampart_circuit', 'points': [[round(float(x), 2), round(float(z), 2)] for x, z in (Wd(*q) for q in way)], 'to': Y(P.WALK), 'from': Y(P.WALK)})
+
+    # ---- traversal (TK2-C): decks carry no invisible rail; what stops a body is what is drawn ----
+    # A deck's `rail` bars a step off its edge of more than a step down (ground.js whyBarred): on a village in the trees it
+    # keeps bodies off a platform, but here nothing is drawn there, so a body could not jump off a ward, a rampart or the
+    # bridge (it counted a body in the air over a deck as on it). Ta-Koro's decks have none: every edge is open, and each
+    # drawn parapet, cheek, merlon and kerb is a solid of its own height that stops the feet at its foot and nothing that
+    # has leapt past its top (`feet`, exact: solids.py leaves them). What lies beyond a rampart is the lake of fire, which
+    # burns and puts a body back on safe ground (src/js/traversal/traverser.js lavaStep) - not a wall.
+    def wall(a, c, off, thick, f0, f1, nrm=None, ext=0.0):
+        """A solid wall along the plan line a -> c, `off` m to the side (+: nrm, default its right), `thick` thick, stopping feet from plan height f0 to f1."""
+        a, c = np.asarray(a, float), np.asarray(c, float)
+        L = float(np.hypot(*(c - a)))
+        if L < 0.05:
+            return
+        d = (c - a) / L
+        n = np.array([d[1], -d[0]]) if nrm is None else np.asarray(nrm, float)
+        m = (a + c) / 2 + n * off
+        x, z = Wd(m[0], m[1])
+        site.box(x, z, thick / 2, L / 2 + ext, yaw_of(d[0], d[1]), Y(f1), Y(f0) + 0.5, feet=(Y(f0), Y(f1)))
+
+    # the wards: their parapets (1.2 m, 0.5 m thick inward of the edge), all but at the stairs' mouths
+    mouths = [(m, hw) for m, hw in P.MOUTHS.values()]
+    for lv, outline in ((P.T1, P.t1_outline()), (P.T2, P.t2_outline()), (P.PODIUM, P.podium_outline())):
+        for a, c, th in K.ward_parapets(outline, mouths):
+            wall(a, c, -th / 2, th, lv - 0.3, lv + 1.2)
+    # the stairs: the cheeks either side (0.5 m, a rail 1 m over the treads), down to the ground
+    for sid, foot, head, y0, y1, w, land in K.stair_runs():
+        d = head - foot
+        run = float(np.hypot(*d))
+        d = d / run
+        sn = np.array([d[1], -d[0]])
+        n = max(1, int(math.ceil(run / 2.5)))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            hi = y0 + (y1 - y0) * t1 + 1.0
+            for sx in (-1, 1):
+                te = K.cheek_end(foot, head, land, w, sx)         # (a cheek against the walk stops short of it, as drawn)
+                if t0 >= te - 1e-6:
+                    continue
+                t1c = min(t1, te)
+                wall(foot + d * run * t0, foot + d * run * t1c, sx * (w / 2 + 0.25), 0.5, -3.0, y0 + (y1 - y0) * t1c + 1.0, nrm=sn, ext=0.05)
+        if land is not None:
+            for sx in K.landing_cheeks(head, land, w / 2):        # (the side against the walk is open onto it, as drawn)
+                wall(head, land, sx * (w / 2 + 0.25), 0.5, -3.0, y1 + 1.0, nrm=sn, ext=0.05)
+    # the curtain: its breastwork (1.4 m, d 2..3 outward of the line), its merlons (2 m teeth to 3 m, d 2..3), its inner kerb (1.1 m, d -3..-2.6) but at a stair's landing
+    for (ends, kind, gaps) in K.curtain_layout():
+        (P0, N0), (P1, N1) = ends
+        P0, P1, N0, N1 = (np.asarray(v, float) for v in (P0, P1, N0, N1))
+        at = lambda t, dd: (P0 + N0 * dd) * (1 - t) + (P1 + N1 * dd) * t
+        L = float(np.hypot(*(P1 - P0)))
+        tg = (P1 - P0) / L
+        nr = np.array([tg[1], -tg[0]])
+        if nr @ (N0 + N1) < 0:
+            nr = -nr
+        wall(at(0, 2.5), at(1, 2.5), 0.0, 1.0, P.WALK - 0.3, K.BREAST, nrm=nr, ext=0.3)
+        k = max(1, int(round(L / 3.5)))
+        for i in range(k):
+            tm, hh = (i + 0.5) / k, 1.0 / L
+            wall(at(tm - hh, 2.5), at(tm + hh, 2.5), 0.0, 1.0, P.WALK - 0.3, K.MERLON_TOP, nrm=nr)
+        spans, t = [], 0.0
+        for g0, g1 in sorted(gaps):
+            if g0 > t:
+                spans.append((t, g0))
+            t = max(t, g1)
+        if t < 1:
+            spans.append((t, 1.0))
+        for t0, t1 in spans:
+            wall(at(t0, -2.8), at(t1, -2.8), 0.0, 0.4, P.WALK - 0.3, K.KERB, nrm=nr, ext=0.1)
+    # over the gate: the raised outer parapet (1 m thick, 2.5 m over the walk) and the inner kerb
+    gu, gv = P.GATE
+    bu, bv = P.GATE_BLOCK
+    gx = abs(P.BASTIONS[1][0]) - K.BASTION_R + 1.6                     # (the walk's half length: as its deck)
+    wall((gu - bu, gv - bv + 0.5), (gu + bu, gv - bv + 0.5), 0.0, 1.0, P.WALK - 0.3, P.WALK + 2.5, nrm=(0, 1))
+    wall((gu - bu, gv + bv - 0.2), (gu + bu, gv + bv - 0.2), 0.0, 0.4, P.WALK - 0.3, K.KERB, nrm=(0, 1))
+    # the bridge: its two parapets (0.6 m thick, 1.2 m over the deck), from the gate's passage to the shore fort
+    v_a, v_b = P.GATE[1] - P.GATE_BLOCK[1] + 1.0, P.BRIDGEHEAD + 2.0
+    for sx in (-1, 1):
+        wall((sx * (K.BRIDGE_HW + K.BRIDGE_PARAPET / 2), v_a), (sx * (K.BRIDGE_HW + K.BRIDGE_PARAPET / 2), v_b), 0.0, K.BRIDGE_PARAPET, -0.3, 1.2, nrm=(1, 0))
+    # the bastions: a roof 0.8 m thick over the gallery (17 .. 17.8 m) with its hatch, the parapet round it, and the ladder up
+    # the town wall to the hatch (kit: round_tower(hatch=True)); the roof is five convex decks round the hole
+    for bu_, bv_ in P.BASTIONS:
+        ang = math.atan2(-1.0, 0.0)                                   # (the bastion's +z, outward, is -v: drum(...))
+        ex = np.array([math.cos(ang - math.pi / 2), math.sin(ang - math.pi / 2)])
+        ez = np.array([math.cos(ang), math.sin(ang)])
+        loc = lambda lx, lz: np.array([bu_, bv_]) + ex * lx + ez * lz
+        phase = math.pi / 16
+        ring = [(math.cos(phase + a) * (K.BASTION_R + 0.3), math.sin(phase + a) * (K.BASTION_R + 0.3)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+        x0, z0, z1 = K.HATCH_HX, K.HATCH_Z0, K.HATCH_Z1
+        pieces = [K.clip_poly(ring, lambda x, z: z - z1), K.clip_poly(ring, lambda x, z: z0 - z),
+                  K.clip_poly(K.clip_poly(K.clip_poly(ring, lambda x, z: z - z0), lambda x, z: z1 - z), lambda x, z: -x0 - x),
+                  K.clip_poly(K.clip_poly(K.clip_poly(ring, lambda x, z: z - z0), lambda x, z: z1 - z), lambda x, z: x - x0)]
+        for n_, pc in enumerate(pieces):
+            if len(pc) >= 3:
+                site.decks.append({'shape': 'poly', 'outline': poly([tuple(loc(x, z)) for x, z in pc]), 'top': Y(17.8), 'thick': 0.8, 'rail': False,
+                                   'id': f'ta_koro_roof_{len(site.ladders)}_{n_}'})
+        rm = K.BASTION_R - 0.1
+        for j in range(16):
+            a0, a1 = phase + j * math.pi / 8, phase + (j + 1) * math.pi / 8
+            wall(loc(math.cos(a0) * rm, math.sin(a0) * rm), loc(math.cos(a1) * rm, math.sin(a1) * rm), 0.0, 0.8, 17.5, 19.2, nrm=loc(math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2)) - loc(0, 0), ext=0.1)
+        rim = Wd(*loc(0.0, K.HATCH_Z0))
+        site.ladders.append({'id': f"bastion{len(site.ladders)}", 'rim': [round(float(rim[0]), 2), round(float(rim[1]), 2)], 'top': Y(17.8),
+                             'facing': round(yaw_of(0.0, 1.0), 4), 'hang': 0.2, 'exitIn': 1.2, 'width': 0.7, 'look': 'iron'})
 
     note = {'level': level, 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks),
             'bridge_m': round(abs(shore_v - (P.GATE[1] - P.GATE_BLOCK[1] + 1.0)), 1),

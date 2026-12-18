@@ -273,6 +273,13 @@ export function buildRoutes(ground, data, opts = {}) {
       if (lad) R.addLadder({ ...lad, id: `${rule.site}:ladder${k++}`, route: rule.route, look: 'timber', drawn: true });
     }
   }
+  // the ladders a site lays out itself (a bastion's, up to its roof hatch): hung from a rim, drawn with the site
+  for (const site of opts.sites || []) {
+    for (const l of site.ladders || []) {
+      const lad = ladderFromRim(ground, l);
+      if (lad) R.addLadder({ ...lad, id: `${site.id}:${l.id}`, route: site.id, look: l.look || 'iron', drawn: true });
+    }
+  }
   return R;
 }
 

@@ -40,6 +40,9 @@ import { CONFIG } from '../config.js';
 const LIT = ['stone', 'fibre', 'earth', 'paint'];        // (these take and throw the sun's shadows)
 
 const VERT_PARS = /* glsl */`
+#ifdef MN_PAINT
+uniform float uTime;          // (paint: a standard's cloth moves in the wind)
+#endif
 attribute vec4 aCol;
 varying vec4 vCol;
 varying vec3 vObj;
@@ -47,6 +50,14 @@ varying vec3 vObjN;
 varying vec2 vWXZ;
 `;
 const VERT_MAIN = /* glsl */`
+#ifdef MN_PAINT
+// the colour's alpha is how far the wind may move a vertex (m): nothing at a rod, most at a free end. Both faces of a
+// cloth carry one normal, so they move as one. Slow swells along the cloth, a faster ripple down it.
+if (aCol.a > 0.0) {
+  float mnWp = uTime * 1.5 + position.x * 0.8 + position.z * 0.8;
+  transformed += normal * (aCol.a * (0.075 * sin(mnWp + position.y * 0.55) + 0.035 * sin(uTime * 3.1 + position.y * 1.9 + position.x * 1.3)));
+}
+#endif
 vCol = aCol; vObj = position; vObjN = normal;
 vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
 `;
@@ -116,14 +127,14 @@ function litMaterial(kind, U, own) {
     Object.assign(shader.uniforms, U, own);
     const def = kind === 'cave' ? '#define MN_STONE\n#define MN_CAVE\n' : `#define MN_${kind.toUpperCase()}\n`;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
+      .replace('#include <common>', `#include <common>\n${kind === 'paint' ? '#define MN_PAINT\n' : ''}${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-structure-4-${kind}`;      // (one program a kind: the kits differ in uniforms only)
+  mat.customProgramCacheKey = () => `matanui-structure-5-${kind}`;      // (one program a kind: the kits differ in uniforms only)
   return mat;
 }
 
@@ -237,11 +248,11 @@ function lavaMaterial(U) {
         #ifdef MN_LAVA_TEX
         // the photographed lava (its own strip's layer, uLavaTex.w m a repeat), carried the same way, as a share of its mean
         vec3 mnPic = texture(tLavaTex, vec3(vec2(vRun.x, vRun.y - uTime * uLava.x) / uLavaTex.w, uLavaLayer)).rgb;
-        mnHot *= clamp(mnPic / max(uLavaTex.rgb, vec3(0.01)), 0.25, 2.5);
+        mnHot *= clamp(mnPic / max(uLavaTex.rgb, vec3(0.01)), 0.55, 1.7);
         #endif
         diffuseColor.rgb = mix(mnHot, vGlow * vec3(0.10, 0.045, 0.03), mnCrust) * uLava.w;`);
   };
-  mat.customProgramCacheKey = () => `matanui-structure-lava-2${pictured ? '-pictured' : ''}`;
+  mat.customProgramCacheKey = () => `matanui-structure-lava-3${pictured ? '-pictured' : ''}`;
   return mat;
 }
 
@@ -254,12 +265,23 @@ function haloMaterial(U) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aCol;\nuniform float uTime, uHalo;\nuniform vec2 uFlicker;\nvarying vec3 vGlow;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vGlow = pow(aCol.rgb, vec3(2.2)) * uHalo * (1.0 + uFlicker.x * sin(uTime * uFlicker.y * 0.7 + floor(position.x * 0.2) + floor(position.z * 0.2)));`);
+        float mnLife = 1.0;
+        if (aCol.a > 0.0) {
+          // a spark (Build.ember): its corners' normals point from its middle; it lifts off, drifts, shrinks and goes out
+          // (the corners' normals are stored in 8 bits: the middle is rounded to its 0.1 m cell, so every corner agrees on it)
+          vec3 mnMid = floor((position - normal * 0.11) * 10.0 + 0.5) * 0.1;
+          float mnH = fract(sin(dot(mnMid.xz + mnMid.y, vec2(12.9898, 78.233))) * 43758.5453);
+          float mnAge = fract(uTime * (0.14 + 0.12 * mnH) + mnH * 7.0);
+          transformed = mnMid + normal * (0.11 * (1.0 - mnAge))
+            + vec3(sin(uTime * 1.7 + mnH * 40.0) * 0.6 * mnAge, mnAge * aCol.a * 6.0, cos(uTime * 1.3 + mnH * 30.0) * 0.6 * mnAge);
+          mnLife = (1.0 - mnAge) * smoothstep(0.0, 0.1, mnAge);
+        }
+        vGlow = pow(aCol.rgb, vec3(2.2)) * uHalo * mnLife * (1.0 + uFlicker.x * sin(uTime * uFlicker.y * 0.7 + floor(position.x * 0.2) + floor(position.z * 0.2)));`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
       .replace('#include <map_fragment>', 'diffuseColor.rgb = vGlow;');
   };
-  mat.customProgramCacheKey = () => 'matanui-structure-halo-1';
+  mat.customProgramCacheKey = () => 'matanui-structure-halo-3';
   return mat;
 }
 

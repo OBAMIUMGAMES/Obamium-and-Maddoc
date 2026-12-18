@@ -19,7 +19,8 @@
 //   climb where a site gives a way to be walked point to point (`climbs`: a ramp up to a village in the trees), it
 //         walks it: does it reach the last point, at what height against the height it should reach
 //   fall  the walks out of a site that stands on decks begin on its deck: the most any single step of them went
-//         down (a railed deck lets nobody step off; walking down a stair is no fall)
+//         down (on a site whose decks are railed nobody steps off; Ta-Koro's are not railed since 0.32.1, where a jump or a drop
+//         off a terrace is meant and is tested by tests/unit/traversal/ta-koro-freedom.test.mjs; walking down a stair is no fall)
 // Observations, one line per site and body. With --strict it exits 1 if a body got out where no way out is, or
 // did not get in.
 import { readFileSync } from 'node:fs';

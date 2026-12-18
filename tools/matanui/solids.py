@@ -704,7 +704,7 @@ def fit(sites, h, T):
         drawn = Drawn(s['pieces'])
         out, kept, sliced, before, after = [], [], 0, 0.0, 0.0
         for i, o in enumerate(s['obstacles']):
-            if o['shape'] not in ('circle', 'box'):
+            if o['shape'] not in ('circle', 'box') or o.get('exact'):       # (`exact`: laid out to stop exactly these feet: a parapet)
                 out.append(o)
                 continue
             gy = float(terrain(np.array([o['x']]), np.array([o['z']]))[0])
