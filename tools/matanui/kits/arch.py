@@ -59,18 +59,19 @@ class Build:
         c, s = np.cos(a), np.sin(a)
         return np.stack([v[:, 0] * c + v[:, 2] * s, v[:, 1], -v[:, 0] * s + v[:, 2] * c], 1)
 
-    def tri(self, a, b, c, col, mat='stone', alpha=None, normals=None):
+    def tri(self, a, b, c, col, mat='stone', alpha=None, normals=None, shared=False):
         """
         One triangle. `col`: its colour, or one per corner. `alpha`: the colour's fourth number (default: `courses`
         for stone, 0 for the rest), one or per corner. `normals`: per corner, for a face that is part of a round
-        surface (default: the triangle's own: a flat face).
+        surface (default: the triangle's own: a flat face). `shared`: the normals are another face's on purpose (a cloth's
+        back shares its front's, so a vertex wind moves both together: no turned-inside-out check).
         """
         col = np.asarray(col, float)
         cols = np.repeat(col[None, :], 3, 0) if col.ndim == 1 else col
         if alpha is None:
             alpha = self.courses if mat in ('stone', 'cave') else 0.0
         al = np.full(3, float(alpha)) if np.ndim(alpha) == 0 else np.asarray(alpha, float)
-        self.tris.setdefault(mat, []).append((self._world([a, b, c]), cols[:, :3], al, None if normals is None else self._turn(normals)))
+        self.tris.setdefault(mat, []).append((self._world([a, b, c]), cols[:, :3], al, None if normals is None else self._turn(normals), shared))
 
     def quad(self, a, b, c, d, col, mat='stone', alpha=None, normals=None):
         """Corners in order round the face, counter-clockwise seen from outside."""
@@ -270,6 +271,24 @@ class Build:
             self.quad(mid[i], mid[j], rim[j], rim[i], np.array([col * 0.38, col * 0.38, np.zeros(3), np.zeros(3)]), 'halo')
         return self
 
+    def ember(self, x, y, z, rise=3.0, col=(1.0, 0.55, 0.14)):
+        """
+        A spark that lifts off (x, y, z) and goes out `rise` m (up to 6) higher: two crossed diamonds, the colour's alpha
+        carrying the rise and each corner's normal its direction from the spark's middle (the game moves, shrinks and
+        dims it by its time: structures.js haloMaterial). Added to what is behind it.
+        """
+        col = np.asarray(col, float)
+        x, y, z = (round(float(v) * 10.0) / 10.0 for v in (x, y, z))        # on its 0.1 m cell: the game finds the middle from the corners
+        al = min(float(rise) / 6.0, 1.0)
+        for ax in ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0)):
+            ax = np.array(ax)
+            e = [ax, np.array([0.0, 1.0, 0.0]), -ax, np.array([0.0, -1.0, 0.0])]
+            pts = [np.array([x, y, z]) + v * 0.11 for v in e]
+            for i in (1, 2):
+                self.tri(tuple(pts[0]), tuple(pts[i]), tuple(pts[i + 1 if i + 1 < 4 else 0]), np.array([col, col, col]), 'halo', alpha=al,
+                         normals=[e[0], e[i], e[i + 1 if i + 1 < 4 else 0]], shared=True)
+        return self
+
     def torch(self, x, y, z, facing=1, lod=0, light=(0.5, 0.26, 0.07)):
         """A wall torch: a bracket and a bowl standing out of the face at z, its flame above, its light on the wall."""
         s = facing
@@ -293,9 +312,10 @@ class Build:
             nrm = np.repeat(fn, 3, 0)
             for i, t in enumerate(tris):                              # (a round surface gives its own)
                 if t[3] is not None:
+                    shared_ = t[4]
                     n = np.asarray(t[3], float)
                     n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-                    assert (n @ fn[i]).min() > -0.2, f'{mat}: a round surface turned inside out'
+                    assert shared_ or (n @ fn[i]).min() > -0.2, f'{mat}: a round surface turned inside out'
                     nrm[i * 3:i * 3 + 3] = n
             if mat in ('stone', 'paint', 'fibre', 'earth') and ao:
                 col = col * (ao[0] + (1 - ao[0]) * smoothstep(ao[1], ao[2], pos[:, 1]))[:, None]

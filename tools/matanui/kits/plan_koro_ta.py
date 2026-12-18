@@ -244,8 +244,6 @@ def pieces():
     put = lambda kit, m, u, v, y=0.0, yaw=0.0: out.append((kit, m, float(u), float(v), float(y), float(yaw)))
     for m in ('curtain', 'ward_t1', 'ward_t2', 'podium', 'stairs', 'amphitheatre', 'plaza'):
         put('koro_ta', m, 0, 0)
-    for m in ('cliff', 'crust'):
-        put('koro_ta_rock', m, 0, 0)
     for i, (name, th) in enumerate(TOWERS):
         (u, v), _ = on_line(th)
         put('koro_ta', 'watchtower_d' if int(name[1]) % 2 else 'watchtower_o', u, v, 0.0, _ring_yaw(th))
@@ -280,16 +278,13 @@ def pieces():
     for u, v, y, m in POLE_BANNERS:
         c = PLAZA if v < 0 or abs(u) < 30 else ARENA
         put('koro_ta', m, u, v, y, facing_yaw(c[0] - u, c[1] - v))
-    # the lava: a well inside the wall, the fall from its culvert's lip down the cliff, a pool where it meets the lake
+    # the lava: a well inside the wall, the fall from its culvert's channel down the rock's bank into the lake
     for fid, th in FALLS:
         (u, v), n = on_line(th, -WALL_HALF)
         put('koro_ta', 'fire_well', u, v, 0.0, _ring_yaw(th))
         (u, v), _ = on_line(th, 5.2)
-        put('koro_ta_rock', 'fall', u, v, 0.0, _ring_yaw(th))
-        (u, v), _ = on_line(th, 18.4)
-        put('koro_ta_rock', 'fall_pool', u, v, LAVA, 0.0)
-    put('koro_ta_rock', 'fall', LF5[0], LF5[1] + 1.2, 0.1, 0.0)
-    put('koro_ta_rock', 'fall_pool', LF5[0], LF5[1] + 14.4, LAVA, 0.0)
+        put('koro_ta_rock', f'fall_{fid.lower()}', u, v, 0.0, _ring_yaw(th))
+    put('koro_ta_rock', 'fall_lf5', LF5[0], LF5[1] + 1.2, 0.0, 0.0)
     # (no basalt clusters under the towers, the bastions, the bridge's rock end or the donjon: the rock's bank is the
     # island's terrain, a few metres higher there than the plan's clusters stood, and only their tops' points showed
     # through it, as dark wedges)
