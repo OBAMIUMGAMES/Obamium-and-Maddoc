@@ -65,6 +65,7 @@
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { STYLE_GLSL, STYLE_SHADER_VERSION } from './style.js';
 import { CONFIG } from '../config.js';
 
 const VERT_PARS = /* glsl */`
@@ -82,6 +83,7 @@ vWPos = position;   // tiles are built in world space
 vWNrm = normal;
 `;
 const FRAG_PARS = /* glsl */`
+${STYLE_GLSL}
 uniform mediump sampler2DArray tLayers;
 uniform sampler2D tSurface;
 uniform vec4 uSurf;      // world x0, z0 of the first sample; 1 / (nx * cell), 1 / (nz * cell)
@@ -369,6 +371,9 @@ vec3 mnN = normalize(vWNrm);
 float mnDist = length(vViewPosition);
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
 vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
+#if MN_STYLE >= 1
+mnMacro = mnPaint(mnMacro);                                    // (stylized: graded to the palette, near and far alike - style.js)
+#endif
 float mnFar = smoothstep(uFar.x, uFar.y, mnDist);
 // the land's slow variation, two octaves (x: brightness, y: colour); the finer one is gone where it would be a few pixels
 vec2 mnVar1 = (mnValue2(vWPos.xz * uVary.x) - 0.5) * 1.4;
@@ -396,11 +401,20 @@ vec3 mnBend = mnBendOf(mnMacro, mnMean);
 float mnEdge = mnShow > 0.001 ? mnEdgeAt(vWPos) : 0.0;
 // far off: the noise only inside the edge (none where no rock shows or where it covers all), gone where it would be pixels
 float mnFarRock = clamp(mnShow + mnEdge * mnShow * (1.0 - mnShow) * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)), 0.0, 1.0);
+#if MN_STYLE >= 1
+vec3 mnRockMean = mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT);
+vec3 mnRockBase = mnPaint(mnRockMean * mnBend);               // (the rock's colour far off is also its base near: style.js mnStroke)
+vec4 mnCol = vec4(mix(mnMacro, mnRockBase, mnFarRock), 0.5);
+#else
 vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
+#endif
 float mnDetail = 1.0 - smoothstep(uDetail.x, uDetail.y, mnDist);
 if (mnDetail > 0.001) {
   // past the first metres the textures are read more blurred with distance: their grain fades and never shimmers
   float mnBlur = 1.0 + max(mnDist - uDetail.x, 0.0) * uDetail.z;
+#if MN_STYLE >= 1
+  mnBlur *= uStyP.x;      // (stylized: read softer - no photographic grain, only the forms)
+#endif
   vec2 uvT = vWPos.xz * uTile;
   vec2 gTx = dFdx(uvT) * mnBlur, gTy = dFdy(uvT) * mnBlur;
   // from the side: the slow noise moves the readings a little (no two repeats alike; the strata undulate)
@@ -443,7 +457,14 @@ if (mnDetail > 0.001) {
   // the textures, bent to the far-view colour: its brightness, and its hue only a little (no outline along a border;
   // a pale neighbour does not bleach rock to chalk)
   vec3 mnBendN = mnBendOf(mnMacro, mnMeanN);
+#if MN_STYLE >= 1
+  // (stylized: the materials' means as the far view bends them, painted, in two soft tones about the texture's brightness
+  // against its mean - the colour from the painted palette and the map, the textures giving only light and shade)
+  const vec3 mnLw = vec3(0.2126, 0.7152, 0.0722);
+  vec4 mnNear = vec4(mnStroke(mnPaint(mnMeanN * mnBendN), dot(mnTex.rgb, mnLw) / max(dot(mnMeanN, mnLw), 0.004)), mnTex.a);
+#else
   vec4 mnNear = vec4(mnTex.rgb * mnBendN, mnTex.a);
+#endif
   if (mnShow > 0.001) {
     // the rock pushes through where it stands higher than the ground, the more the steeper: soft ground fills its cracks;
     // the edge noise (mnEdge) decides where its edges run, the grain only how they fray. (Weights: at a share of 0 or 1
@@ -451,7 +472,11 @@ if (mnDetail > 0.001) {
     vec4 mnR = mnL[3];
     if (mnRock2) mnR = mix(mnR, mnL[4], smoothstep(-0.15, 0.15, (mnL[4].a - mnR.a) * 0.5 - mnEdge * 0.5 + (mnRockT - 0.5) * 3.4));
     float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
+#if MN_STYLE >= 1
+    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004)), mnR.a), mnRk);
+#else
     mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
+#endif
   }
   mnCol = mix(mnCol, mnNear, mnDetail);
 }
@@ -498,15 +523,30 @@ float mnHeight = mnCol.a;
 const FRAG_NORMAL = /* glsl */`
 {
   float mnNear = 1.0 - smoothstep(24.0, 80.0, length(vViewPosition));
+#if MN_STYLE >= 1
+  mnNear *= uStyC.w;        // (stylized: a softer relief)
+#endif
   if (mnNear > 0.0) normal = mnPerturb(-vViewPosition, normal, vec2(dFdx(mnHeight), dFdy(mnHeight)) * uBump * mnNear);
 }
 `;
 const FRAG_LIGHT = /* glsl */`
 {
   // the island's shadows (the canopy's, the horizon's); what the light lays on the land around still reaches shaded ground, bounced
+#if MN_STYLE >= 3
+  mnShade = mix(mnShade, 1.0, uStyL.z);   // (stylized: the canopy's shade softened - light through the gaps)
+#endif
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
+#if MN_STYLE >= 3 && NUM_DIR_LIGHTS > 0
+  // (stylized light: the sun wrapped past the terminator - soft forms, no hard black side - style.js)
+  float mnNdl = dot(normal, directionalLights[0].direction);
+  mnSun += directionalLights[0].color * ((max((mnNdl + uStyL.x) / (1.0 + uStyL.x), 0.0) - max(mnNdl, 0.0)) * uSunComp) * BRDF_Lambert(diffuseColor.rgb);
+#endif
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+#if MN_STYLE >= 3
+  reflectedLight.directDiffuse *= uStySun;          // warm sun, cool shade
+  reflectedLight.indirectDiffuse *= uStyShade;
+#endif
 }
 `;
 
@@ -837,6 +877,8 @@ function configLook() {
  * @param {{mode?:string, size?:number, turn?:number, band?:number, lift?:number, plain?:number[], straight?:number[], grain?:number, grainNear?:number[], noise?:number, levels?:number, scale?:number}} [o.antiTile]
  *   how the textures are kept from repeating (CONFIG.matanui.terrain.antiTile; antiTileMode, materialLattice); absent:
  *   one plain reading
+ * @param {{register:Function, uniforms:object}} [o.style] the semi-stylized look's switch (style.js createStyle): the
+ *   material takes part (MN_STYLE); absent: never stylized
  * @param {object} [o.look] the ground's look (CONFIG.matanui.terrain.look, its default): `detail` [m, m] where the
  *   grain fades, `blur`, `warp`, `steep` [rise over run, rise over run], `jitter`, `rockOf`, `strata`, `vary`, `knee`
  * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
@@ -905,18 +947,22 @@ export function createTerrainMaterial(o) {
     uniforms.uHoleBox = { value: holes.map((q) => new THREE.Vector3(q.hx, q.hz, q.top)) };
   }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  if (o.style) o.style.register(mat);
+  const styleLevel = () => (mat.defines && mat.defines.MN_STYLE) || 0;
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, sky.uniforms);
+    Object.assign(shader.uniforms, uniforms, sky.uniforms, o.style ? o.style.uniforms : {});
+    // (stylized: one plain reading per material - the painted tones hide the repeats the patches broke up)
+    const anti = styleLevel() >= 1 ? 0 : antiMode;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${antiMode}\n${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${medium}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

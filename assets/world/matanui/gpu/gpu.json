@@ -45,7 +45,7 @@
   "foliage": {
    "file": "foliage.ktx2",
    "source": "assets/world/kits/foliage.webp",
-   "sha256": "cdb0ea888a1410ccedf76ef5b5f1eeffa423282fc52b809888640d670a57a20c",
+   "sha256": "35f999b16700400900ccc8d03c208425120e6ff8aded2e1a5a9bc9711b1a7068",
    "block": [
     6,
     6
@@ -58,48 +58,48 @@
    "gpuBytes": 2497712,
    "rgba8Bytes": 22369620,
    "psnr": {
-    "mean": 33.53,
-    "worst": 33.53
+    "mean": 43.73,
+    "worst": 43.73
    }
   },
   "barkC": {
    "file": "barkC.ktx2",
    "source": "assets/world/kits/barkdetail-c.jpg",
-   "sha256": "d36986c9f90d44738c1575baa3f7f620d3b72d454cd53ff524e9f873457722ff",
+   "sha256": "6b4325af979f9abd1e7298ea0761bbad613cd38de6ca80a52ca0554ffabcd336",
    "block": [
     6,
     6
    ],
    "srgb": true,
    "width": 2048,
-   "height": 512,
+   "height": 256,
    "layers": 0,
    "levels": 12,
-   "gpuBytes": 629040,
-   "rgba8Bytes": 5592412,
+   "gpuBytes": 316384,
+   "rgba8Bytes": 2796220,
    "psnr": {
-    "mean": 39.16,
-    "worst": 39.16
+    "mean": 49.3,
+    "worst": 49.3
    }
   },
   "barkN": {
    "file": "barkN.ktx2",
    "source": "assets/world/kits/barkdetail-n.jpg",
-   "sha256": "53165f357e48fcc6fa7fba48de5189c1cd62ed74f573929eb2b8d5baddbebe77",
+   "sha256": "545bfbe6bdd701f8c3bc90262acd0d8cb1e783a9a44b3b68530cda00290f105d",
    "block": [
     6,
     6
    ],
    "srgb": false,
    "width": 2048,
-   "height": 512,
+   "height": 256,
    "layers": 0,
    "levels": 12,
-   "gpuBytes": 629040,
-   "rgba8Bytes": 5592412,
+   "gpuBytes": 316384,
+   "rgba8Bytes": 2796220,
    "psnr": {
-    "mean": 33.08,
-    "worst": 33.08
+    "mean": 41.96,
+    "worst": 41.96
    }
   },
   "rockC": {

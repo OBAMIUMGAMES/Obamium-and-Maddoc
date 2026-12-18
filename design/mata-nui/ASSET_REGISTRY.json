@@ -1,0 +1,589 @@
+{
+ "about": "Licence record for every external asset the Mata Nui semi-stylized overhaul uses or evaluated (ART_DIRECTION.md section 4). Nothing is committed before it has an entry here. Source archives and source GLBs stay outside the repository; only processed runtime files are committed.",
+ "updated": "2026-12-18",
+ "branch": "overhaul/mata-nui-stylized",
+ "base": "0.30.0 (2541464)",
+ "sources": [
+  {
+   "id": "quaternius-stylized-nature-megakit-source",
+   "title": "Stylized Nature MegaKit [Source]",
+   "author": "Quaternius",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_evidence": "License_Source.txt inside the archive: \"CC0 1.0 Universal (CC0 1.0) Public Domain Dedication\"",
+   "obtained_from": "owner Google Drive folder A (1Bq1CvXDWldU4TTjNgYT-aGgHOwH-Toeq), Stylized Nature MegaKit[Source].zip, 717,549,997 bytes",
+   "archive_in_repo": false,
+   "archive_location": "tools/envassets/cache/megakit (git-ignored symlink to the extracted glTF folder)",
+   "distribution": "CC0 places no conditions on redistribution; only processed runtime derivatives are committed (the archive is a paid Source edition, kept out of the public repository).",
+   "used_by": "tools/envassets/stylized_flora.py"
+  },
+  {
+   "id": "sketchfab-sand-rock-desert-mountain-pack",
+   "title": "Sand | Rock | Desert | Mountain | Pack",
+   "author": "Erroratten",
+   "licence": "CC-BY-4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "glTF asset.extras (author, license, source) inside the file",
+   "source": "https://sketchfab.com/3d-models/sand-rock-desert-mountain-pack-cd6689e6b3034be897761225dd44fa59",
+   "obtained_from": "owner Google Drive folder A",
+   "bytes": 54500188,
+   "archive_in_repo": false,
+   "status": "evaluated, planned (STZ-2 rocks: Po-Wahi, Ga-Wahi)",
+   "note": "to be decimated to the rock kit budget; not yet in the game",
+   "credit": "\"Sand | Rock | Desert | Mountain | Pack\" by Erroratten, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/sand-rock-desert-mountain-pack-cd6689e6b3034be897761225dd44fa59)."
+  },
+  {
+   "id": "sketchfab-desert-rocks-stones-pack",
+   "title": "Desert | Rocks | Stones | Pack",
+   "author": "Erroratten",
+   "licence": "CC-BY-4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "glTF asset.extras (author, license, source) inside the file",
+   "source": "https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799",
+   "obtained_from": "owner Google Drive folder A",
+   "bytes": 27250840,
+   "archive_in_repo": false,
+   "status": "evaluated, planned (STZ-2 rocks)",
+   "note": "not yet in the game",
+   "credit": "\"Desert | Rocks | Stones | Pack\" by Erroratten, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799)."
+  },
+  {
+   "id": "sketchfab-free-lava-rock",
+   "title": "Free lava Rock",
+   "author": "vyperop",
+   "licence": "CC-BY-4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "glTF asset.extras (author, license, source) inside the file",
+   "source": "https://sketchfab.com/3d-models/free-lava-rock-e97b934e83644a2eb7d651564ffae155",
+   "obtained_from": "owner Google Drive folder A",
+   "bytes": 15939844,
+   "archive_in_repo": false,
+   "status": "evaluated, planned (STZ-2 Ta-Wahi rocks)",
+   "note": "not yet in the game",
+   "credit": "\"Free lava Rock\" by vyperop, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/free-lava-rock-e97b934e83644a2eb7d651564ffae155)."
+  },
+  {
+   "id": "sketchfab-modular-caves",
+   "title": "Modular caves",
+   "author": "3dAssetsForGames",
+   "licence": "CC-BY-4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "glTF asset.extras (author, license, source) inside the file",
+   "source": "https://sketchfab.com/3d-models/modular-caves-66d33b65d4fc471db78a7e4da2232623",
+   "obtained_from": "owner Google Drive folder A",
+   "bytes": 19148840,
+   "archive_in_repo": false,
+   "status": "evaluated, planned (Onu-Wahi underground, ONU-2)",
+   "note": "not yet in the game",
+   "credit": "\"Modular caves\" by 3dAssetsForGames, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/modular-caves-66d33b65d4fc471db78a7e4da2232623)."
+  },
+  {
+   "id": "sketchfab-low-poly-coconut-palm",
+   "title": "Low poly Coconut Palm Tree 3D Model Free",
+   "author": "iGauravRajput",
+   "licence": "CC-BY-4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "glTF asset.extras (author, license, source) inside the file",
+   "source": "https://sketchfab.com/3d-models/low-poly-coconut-palm-tree-3d-model-free-ee101e6d2f154002aa72d9ae5cf75054",
+   "obtained_from": "owner Google Drive folder A",
+   "bytes": 9349248,
+   "archive_in_repo": false,
+   "status": "rejected",
+   "note": "a single 4096 px baked atlas: over the size budget and photographic, against ART_DIRECTION pillar 4",
+   "credit": null
+  },
+  {
+   "id": "owner-folder-b-onu",
+   "title": "Onu-Wahi Tunnel Kit V2, Biome Entrances, Onu-Koro Production / Finishing Pass assets",
+   "author": "project owner (commissioned/produced for this game)",
+   "licence": "owner-supplied for this project; redistribution terms to confirm per file before commit",
+   "obtained_from": "owner Google Drive folder B (1bIwOswO_N63WKYA1welscO2ExT0xQZ14)",
+   "status": "downloaded, not yet processed (ONU phase, after the surface and the villages)",
+   "archive_in_repo": false,
+   "files": {
+    "Onu-Wahi-Tunnel-Kit-V2.zip": 75657989,
+    "Onu-Wahi-Biome-Entrances.zip": 79905283,
+    "Onu-Koro-Production-Assets.zip": 74411175,
+    "Onu-Koro-Finishing-Pass-Assets.zip": 60326600
+   },
+   "not_downloaded": [
+    "Ga-Koro.zip (village phase)",
+    "the ALL_ASSETS catalogues"
+   ]
+  }
+ ],
+ "flora_kit": {
+  "runtime_files": [
+   "assets/world/kits/flora.glb",
+   "assets/world/kits/foliage.webp",
+   "assets/world/kits/foliage.json",
+   "assets/world/kits/barkdetail-c.jpg",
+   "assets/world/kits/barkdetail-n.jpg",
+   "assets/world/kits/barkdetail.json",
+   "assets/world/matanui/gpu/foliage.ktx2",
+   "assets/world/matanui/gpu/barkC.ktx2",
+   "assets/world/matanui/gpu/barkN.ktx2"
+  ],
+  "models": [
+   {
+    "game_model": "isle_tree_a",
+    "source": "megakit:CommonTree_1",
+    "class": "tree",
+    "tris_by_level": [
+     3819,
+     1482,
+     405,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "isle_tree_b",
+    "source": "megakit:CommonTree_2",
+    "class": "tree",
+    "tris_by_level": [
+     3236,
+     1229,
+     336,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "isle_tree_c",
+    "source": "megakit:CommonTree_5",
+    "class": "tree",
+    "tris_by_level": [
+     3182,
+     1216,
+     331,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "quiver_a",
+    "source": "megakit:DeadTree_2",
+    "class": "tree",
+    "tris_by_level": [
+     3193,
+     1187,
+     335,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "quiver_b",
+    "source": "megakit:DeadTree_4",
+    "class": "tree",
+    "tris_by_level": [
+     3200,
+     1183,
+     318,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "fir_a",
+    "source": "megakit:Pine_4",
+    "class": "tree",
+    "tris_by_level": [
+     3095,
+     1529,
+     408,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "fir_b",
+    "source": "megakit:Pine_1",
+    "class": "tree",
+    "tris_by_level": [
+     2667,
+     1418,
+     406,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "spruce_a",
+    "source": "megakit:Pine_4",
+    "class": "tree",
+    "tris_by_level": [
+     3095,
+     1529,
+     409,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "spruce_b",
+    "source": "megakit:Pine_2",
+    "class": "tree",
+    "tris_by_level": [
+     2659,
+     1418,
+     408,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "spruce_c",
+    "source": "megakit:Pine_3",
+    "class": "tree",
+    "tris_by_level": [
+     2361,
+     1102,
+     407,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "rain_a",
+    "source": "megakit:TallThick_1",
+    "class": "tree",
+    "tris_by_level": [
+     3970,
+     1533,
+     408,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "rain_b",
+    "source": "megakit:TallThick_3",
+    "class": "tree",
+    "tris_by_level": [
+     4054,
+     1530,
+     408,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "rain_c",
+    "source": "megakit:TallThick_5",
+    "class": "tree",
+    "tris_by_level": [
+     3986,
+     1533,
+     408,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_a",
+    "source": "megakit:TwistedTree_1",
+    "class": "giant",
+    "tris_by_level": [
+     8342,
+     3219,
+     745,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_b",
+    "source": "megakit:TwistedTree_2",
+    "class": "giant",
+    "tris_by_level": [
+     8335,
+     3216,
+     744,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_c",
+    "source": "megakit:TwistedTree_3",
+    "class": "giant",
+    "tris_by_level": [
+     8691,
+     3404,
+     799,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_d",
+    "source": "megakit:TwistedTree_4",
+    "class": "giant",
+    "tris_by_level": [
+     8688,
+     3398,
+     799,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_e",
+    "source": "megakit:TwistedTree_5",
+    "class": "giant",
+    "tris_by_level": [
+     9003,
+     3566,
+     816,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "giant_f",
+    "source": "megakit:TwistedTree_1",
+    "class": "giant",
+    "tris_by_level": [
+     8342,
+     3220,
+     745,
+     6
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "shrub_a",
+    "source": "megakit:Bush_Common",
+    "class": "bush",
+    "tris_by_level": [
+     520,
+     208,
+     52,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "shrub_b",
+    "source": "megakit:Bush_Common_Flowers",
+    "class": "bush",
+    "tris_by_level": [
+     520,
+     208,
+     52,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "shrub_c",
+    "source": "megakit:Bush_Large",
+    "class": "bush",
+    "tris_by_level": [
+     520,
+     208,
+     52,
+     4
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "fern_a",
+    "source": "megakit:Fern_1",
+    "class": "fern",
+    "tris_by_level": [
+     288,
+     96,
+     32,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "fern_b",
+    "source": "megakit:Fern_2",
+    "class": "fern",
+    "tris_by_level": [
+     180,
+     100,
+     20,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "broadleaf_a",
+    "source": "megakit:Plant_2",
+    "class": "plant",
+    "tris_by_level": [
+     298,
+     100,
+     16,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "grass_a",
+    "source": "megakit:Grass_Common_Short",
+    "class": "grass",
+    "tris_by_level": [
+     155,
+     88,
+     31,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "grass_b",
+    "source": "megakit:Grass_Wide_Short",
+    "class": "grass",
+    "tris_by_level": [
+     306,
+     102,
+     34,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "grass_c",
+    "source": "megakit:Grass_Wispy_Short",
+    "class": "grass",
+    "tris_by_level": [
+     312,
+     104,
+     28,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "moss_a",
+    "source": "megakit:Plant_7",
+    "class": "plant",
+    "tris_by_level": [
+     48,
+     48,
+     24,
+     0
+    ],
+    "licence": "CC0-1.0"
+   },
+   {
+    "game_model": "palm_a",
+    "source": "flora_kit.build_palm (painted fronds)",
+    "class": "tree",
+    "tris_by_level": [
+     573,
+     162,
+     52,
+     4
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "palm_b",
+    "source": "flora_kit.build_palm (painted fronds)",
+    "class": "tree",
+    "tris_by_level": [
+     573,
+     162,
+     52,
+     4
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "log_a",
+    "source": "flora_kit.build_log (MegaKit dead-tree bark)",
+    "class": "log",
+    "tris_by_level": [
+     904,
+     278,
+     76,
+     24
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "log_b",
+    "source": "flora_kit.build_log (MegaKit dead-tree bark)",
+    "class": "log",
+    "tris_by_level": [
+     904,
+     278,
+     76,
+     24
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   }
+  ],
+  "textures": [
+   {
+    "sprite": "mk_leaf_normal",
+    "source": "megakit:Leaves_NormalTree_C.png"
+   },
+   {
+    "sprite": "mk_leaf_twisted",
+    "source": "megakit:Leaves_TwistedTree_C.png"
+   },
+   {
+    "sprite": "mk_leaf_tallthick",
+    "source": "megakit:Leaves_TallThick_C.png"
+   },
+   {
+    "sprite": "mk_leaf_giantpine",
+    "source": "megakit:Leaves_GiantPine_C.png"
+   },
+   {
+    "sprite": "mk_leaf_birch",
+    "source": "megakit:Leaves_Birch_C.png"
+   },
+   {
+    "sprite": "mk_leaf_pine",
+    "source": "megakit:Leaf_Pine_C.png"
+   },
+   {
+    "sprite": "mk_plants",
+    "source": "megakit:Leaves.png"
+   },
+   {
+    "sprite": "mk_grass",
+    "source": "megakit:Grass.png"
+   },
+   {
+    "sprite": "mk_flowers",
+    "source": "megakit:Flowers.png"
+   },
+   {
+    "sprite": "bark cell 0",
+    "source": "megakit:Bark_NormalTree.png + _Normal.png"
+   },
+   {
+    "sprite": "bark cell 1",
+    "source": "megakit:Bark_PineTree.png + _Normal.png"
+   },
+   {
+    "sprite": "bark cell 2",
+    "source": "megakit:Bark_TwistedTree.png + _Normal.png"
+   },
+   {
+    "sprite": "bark cell 3",
+    "source": "megakit:Bark_DeadTree.png + _Normal.png"
+   },
+   {
+    "sprite": "bark cell 4",
+    "source": "megakit:Bark_BirchTree.png + _Normal.png"
+   }
+  ]
+ },
+ "replaced_legacy": {
+  "flora.glb (0.30.0)": "Poly Haven CC0 scans and procedural trees: replaced in place by the MegaKit-based kit (same node names, same game contract).",
+  "foliage.webp (0.30.0, 1,372,472 B)": "replaced (336,260 B)",
+  "barkdetail-c/-n.jpg (0.30.0, 283,243 / 436,600 B)": "replaced (67,255 / 136,575 B)"
+ }
+}

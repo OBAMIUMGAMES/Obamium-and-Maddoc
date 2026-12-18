@@ -842,9 +842,35 @@ const FLORA_KIT = () => parseKit(new Uint8Array(readFileSync(new URL('../../../a
 const lumOf = (rgb) => 0.2126 * LIN(rgb[0]) + 0.7152 * LIN(rgb[1]) + 0.0722 * LIN(rgb[2]);
 const hexRGB = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255);
 
-/** A model's cards (its three drawn levels) lit at noon, the sun overhead, by a region's daylight: tint times light,
- *  over a white card facing the sun under the same light. */
-function noonLight(model, region) {
+/** The mean linear colour of each non-impostor sprite of the foliage atlas, and a lookup by uv. The semi-stylized kit
+ *  (0.33) keeps its sprites neutral grey and puts a leaf's green in its vertex colour (tint x occlusion); the kit before
+ *  it kept the green in the picture and only occlusion in the vertex colour. Either way what is drawn is picture x
+ *  colour, so that is what is lit here. */
+async function atlasPictures() {
+  const { default: sharp } = await import('sharp');
+  const KIT = (f) => new URL(`../../../assets/world/kits/${f}`, import.meta.url);
+  const atlas = JSON.parse(readFileSync(KIT('foliage.json'), 'utf8'));
+  const { data, info } = await sharp(readFileSync(KIT('foliage.webp'))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const mean = ([u0, v0, u1, v1]) => {
+    const x0 = Math.floor(Math.min(u0, u1) * info.width), x1 = Math.ceil(Math.max(u0, u1) * info.width);
+    const y0 = Math.floor(Math.min(v0, v1) * info.height), y1 = Math.ceil(Math.max(v0, v1) * info.height);
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const at = (y * info.width + x) * 4;
+      if (data[at + 3] < 128) continue;
+      for (let ch = 0; ch < 3; ch++) sum[ch] += LIN(data[at + ch] / 255);
+      n++;
+    }
+    return n ? sum.map((v) => v / n) : null;
+  };
+  const rects = Object.entries(atlas.sprites).filter(([k]) => !k.startsWith('imp_')).map(([, sp]) => [sp.rect, mean(sp.rect)]);
+  return (u, v) => (rects.find(([r]) => u >= Math.min(r[0], r[2]) && u <= Math.max(r[0], r[2]) && v >= Math.min(r[1], r[3]) && v <= Math.max(r[1], r[3])) || [])[1];
+}
+
+/** A model's cards (its three drawn levels) lit at noon, the sun overhead, by a region's daylight: the drawn colour
+ *  (picture x vertex colour, linear luminance) times the light, over a white card facing the sun under the same light. */
+function noonLight(model, region, pictureAt) {
   const sun = lumOf(hexRGB(region.sun[0])) * region.sun[1];
   const sky = lumOf(hexRGB(region.ambient[0])) * region.ambient[2], ground = lumOf(hexRGB(region.ambient[1])) * region.ambient[2];
   let n = 0, sum = 0;
@@ -852,25 +878,30 @@ function noonLight(model, region) {
     if (p.material !== 'card') continue;
     const V = p.position.length / 3, CS = p.color.length / V;
     for (let v = 0; v < V; v++) {
-      const tint = (p.color[v * CS] + p.color[v * CS + 1] + p.color[v * CS + 2]) / 765, ny = p.normal[v * 3 + 1];
-      sum += LIN(tint) * (sun * Math.max(ny, 0) + ground + (sky - ground) * (0.5 + 0.5 * ny));
+      const pic = pictureAt(p.uv[v * 2], p.uv[v * 2 + 1]);
+      if (!pic) continue;
+      const drawn = 0.2126 * pic[0] * LIN(p.color[v * CS] / 255) + 0.7152 * pic[1] * LIN(p.color[v * CS + 1] / 255) + 0.0722 * pic[2] * LIN(p.color[v * CS + 2] / 255);
+      const ny = p.normal[v * 3 + 1];
+      sum += drawn * (sun * Math.max(ny, 0) + ground + (sky - ground) * (0.5 + 0.5 * ny));
       n++;
     }
   }
   return n ? sum / n / (sun + sky) : null;
 }
 
-test("every flora model's leaves are lit by day in every region: none is drawn near-black (0.26.0's palms)", () => {
+test("every flora model's leaves are lit by day in every region: none is drawn near-black (0.26.0's palms)", async () => {
   const regions = Object.entries(CONFIG.matanui.atmosphere.regions).filter(([, r]) => r.ambient && r.sun);
   assert.ok(regions.length >= 6);
+  const pictureAt = await atlasPictures();
   let carded = 0;
   for (const [name, model] of FLORA_KIT()) {
     for (const [region, r] of regions) {
-      const lit = noonLight(model, r);
+      const lit = noonLight(model, r, pictureAt);
       if (lit === null) continue;
       carded++;
-      // (the kit's other foliage comes to 0.25 and more; 0.26.0's palms came to 0.08 to 0.12)
-      assert.ok(lit >= 0.2, `${name} in ${region}: ${lit.toFixed(3)}`);
+      // (by the drawn colour the approved 0.30.0 kit came to 0.017 and more, the semi-stylized kit to 0.031 and more;
+      // 0.26.0's palms drew about a third of the kit's other foliage, which would be 0.006-0.013 here)
+      assert.ok(lit >= 0.015, `${name} in ${region}: ${lit.toFixed(4)}`);
     }
   }
   assert.ok(carded >= 20 * regions.length, String(carded));
@@ -1075,12 +1106,16 @@ test("every flora model's far pictures are as bright as its own cards seen from 
     const own = Object.entries(atlas.sprites).filter(([k]) => k.startsWith(`imp_${name}_`));
     if (!own.length) continue;
     const cards = cardsFromSide(model.lods[0]);
+    // (a leafless tree, the semi-stylized kit's dry quiver trees, has no cards to set its pictures against)
+    if (cards === null) continue;
     for (const [sprite, sp] of own) {
       // Act
       const picture = lum(pictureMean(sp.rect));
       views++;
-      // Assert: (a picture shows the bark as well, brighter than the leaves; 0.26.1's came to 0.45 of the cards and less)
-      assert.ok(picture >= 0.8 * cards, `${sprite}: ${picture.toFixed(4)}, its cards from the side ${cards.toFixed(4)}`);
+      // Assert: (0.26.1's, darkened a second time, came to 0.45 of the cards and less. A picture shows the bark as well:
+      // the scanned bark up to 0.32 was brighter than its leaves, the semi-stylized kit's painted bark is darker, and
+      // a rainforest tree's bare 10 m trunk brings its picture to 0.76 of its cards, drawn as it is)
+      assert.ok(picture >= 0.7 * cards, `${sprite}: ${picture.toFixed(4)}, its cards from the side ${cards.toFixed(4)}`);
     }
   }
   assert.ok(views >= 30, String(views));

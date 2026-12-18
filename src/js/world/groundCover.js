@@ -23,6 +23,7 @@
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { STYLE_GLSL, STYLE_SHADER_VERSION } from './style.js';
 import { sampleChannel } from './heightfield.js';
 import { coverPatch, coverPatchSteps, gatherFerns, sortCardsByGone, cardsReaching, CARD_STRIDE, FERN_STRIDE } from './groundCoverData.js';
 
@@ -99,6 +100,9 @@ vWXZ = mnRoot.xz;
 {
   vec4 mnSrf = texture2D(tSurface, (mnRoot.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
   vGround = vec4(pow(mnSrf.rgb, vec3(2.2)), mnSrf.a);
+#if MN_STYLE >= 1
+  vGround.rgb = mnPaint(vGround.rgb);     // (stylized: the ground's painted colour, as the terrain draws it - style.js)
+#endif
 }
 vSun = 1.0;
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -140,6 +144,14 @@ if (vK.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671105
   float mnT = vK.y - 0.5;
   vec3 mnC = mnA.rgb * mix(uTint.x, uTint.y, vK.y) * vec3(1.0 + uTint.z * mnT, 1.0, 1.0 - uTint.z * mnT);
   // at its foot, and more of it far off, a plant is the colour of the ground it grows from
+#if MN_STYLE >= 2
+  {
+    // (stylized: one colour per tuft, the ground's own, light at the tips and dark at the foot - the grass follows the
+    // land's palette, as Genshin Impact's does by default)
+    const vec3 mnLw = vec3(0.2126, 0.7152, 0.0722);
+    mnC = mix(mnPaint(mnC), vGround.rgb * (dot(mnC, mnLw) / max(dot(vGround.rgb, mnLw), 0.004)), uStyF.x * 2.0);
+  }
+#endif
   mnC = mix(mnC, vGround.rgb * uTint.w, clamp(uCard.z * (1.0 - vK.x) + uCard.w * vK.w, 0.0, 0.9));
   diffuseColor.rgb = mnC * (0.76 + 0.3 * vK.x);        // (darker at the foot, lighter at the tips: a tuft reads as one on ground of its own colour)
 }
@@ -147,9 +159,16 @@ if (vK.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671105
 const FRAG_LIGHT = /* glsl */`
 {
   float mnShade = vGround.a * mnSky(vWXZ) * vSun;
+#if MN_STYLE >= 3
+  mnShade = mix(mnShade, 1.0, uStyL.z);   // (stylized: the canopy's shade softened, as on the ground - style.js)
+#endif
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+#if MN_STYLE >= 3
+  reflectedLight.directDiffuse *= uStySun;          // warm sun, cool shade (style.js)
+  reflectedLight.indirectDiffuse *= uStyShade;
+#endif
 }
 `;
 
@@ -163,24 +182,25 @@ export const COVER_SHADER_VERSION = 4;
  * @param {object} U the shared uniforms
  * @param {object} [range] a fern level's own { uRange }
  */
-function coverMaterial(card, U, range) {
+function coverMaterial(card, U, range, style = null) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, vertexColors: !card });
+  if (style) style.register(mat);
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U, range || {});
-    const def = card ? '#define MN_CARD\n' : '';
+    Object.assign(shader.uniforms, U, range || {}, style ? style.uniforms : {});
+    const def = (card ? '#define MN_CARD\n' : '') + (style ? '' : '#define MN_STYLE 0\n');
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${def}${VERT_PARS}`)
+      .replace('#include <common>', `#include <common>\n${def}${STYLE_GLSL}${VERT_PARS}`)
       .replace('#include <beginnormal_vertex>', VERT_NORMAL)
       .replace('#include <begin_vertex>', VERT_MAIN);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n${def}${STYLE_GLSL}${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       // (a card or a frond is lit by the same normal from either side: three.js turns a back face's normal round,
       //  and a plant seen from behind was lit from under the ground)
       .replace('#include <normal_fragment_maps>', 'normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-cover-${COVER_SHADER_VERSION}-${card ? 'card' : 'mesh'}`;
+  mat.customProgramCacheKey = () => `matanui-cover-${COVER_SHADER_VERSION}-${card ? 'card' : 'mesh'}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 
@@ -201,6 +221,8 @@ export function cardGeometry(planes = 3) {
 
 /**
  * @param {object} o
+ * @param {{register:Function, uniforms:object}} [o.style] the semi-stylized look's switch (style.js createStyle);
+ *   absent: never stylized
  * @param {object} o.world decodeWorld()'s result (its field and materials)
  * @param {import('./ground.js').Ground} o.ground
  * @param {{bytes:Uint8Array, grid:{nx:number, nz:number, x0:number, z0:number, cell:number}}} o.masks the cover masks
@@ -260,7 +282,7 @@ export function createGroundCover(o) {
     uSunComp: { value: 1 }, uFill: { value: o.fill ?? 0.3 },
     ...sky.uniforms,
   };
-  const cardMat = coverMaterial(true, U);
+  const cardMat = coverMaterial(true, U, null, o.style || null);
   const base = cardGeometry(cfg.grass.planes);
   const basePos = new THREE.BufferAttribute(base.position, 3), baseUv = new THREE.BufferAttribute(base.uv, 2), baseIdx = new THREE.BufferAttribute(base.index, 1);
   // a normal the Lambert shader expects to find (the cards' own is made in the shader)
@@ -328,7 +350,7 @@ export function createGroundCover(o) {
       geo.setAttribute('aA', new THREE.InterleavedBufferAttribute(ib, 4, 0)); geo.setAttribute('aB', new THREE.InterleavedBufferAttribute(ib, 4, 4));
       geo.instanceCount = 0;
       const near = level === 0 ? 0 : cfg.fern.reach[level - 1], far = cfg.fern.reach[level];
-      const mat = coverMaterial(false, U, { uRange: { value: new THREE.Vector4(near, far, cfg.fern.band, 0) } });
+      const mat = coverMaterial(false, U, { uRange: { value: new THREE.Vector4(near, far, cfg.fern.band, 0) } }, o.style || null);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.frustumCulled = false;                       // (filled with what the camera can face)
       mesh.matrixAutoUpdate = false;
