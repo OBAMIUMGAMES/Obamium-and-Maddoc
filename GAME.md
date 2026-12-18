@@ -148,6 +148,31 @@
     - Shadow pass: Toaku casts 24 K triangles, against 5.1 K (Sidorak Galaxy run: 29.1 K shadow triangles a frame,
       against 10.2 K).
     - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
+- **TA-KORO REBORN (threejs/reborn), released with Toaku reborn as 0.32.0 (versionCode 43):** Ta-Koro is rebuilt
+  from the owner's visual reference bible as a basalt fortress on its own rock in the Lake of Fire. It replaces 0.30.0's
+  imported village with its spiked roofs.
+  - **What stands there:** an oval curtain wall (6 m thick, walk at y 22, merlons, arrow slits) with 8 watchtowers,
+    2 gate bastions and a gatehouse. A five-arch bridge (10 m clear deck, railed) runs from a shore bridgehead and its
+    winch house. Inside are three stepped wards: the gate court at y 14, the fire plaza with its hearth at y 17 and
+    the sanctum at y 20.5. Vakama's forge-temple stands on a podium at y 23 with the donjon behind it. There are
+    18 closed dwellings, 34 braziers, banners in crimson, dark red and burnt orange, an arena bowl, and five lavafalls
+    (fire wells, culverts, chutes, sheets, pools and embers).
+  - **Built by** a Blender-scripted modular kit with three LODs (`tools/matanui/kits/kit_koro_ta.py`,
+    `plan_koro_ta.py`, `tex_koro_ta.py`), then the island pipeline. Only the GLBs and one ASTC texture strip ship;
+    the Blender sources and the downloaded scans do not.
+  - **Materials:** Poly Haven `volcanic_rock_tiles`, `rock_tile_floor`, `dark_rock_02`, `volcanic_herringbone_01`
+    and ambientCG `Lava004`, all CC0 (`production/levels/ta-koro/asset-registry.md`).
+  - **Gameplay unchanged:** Toaku (3.6 m), Dreadnought (5 m), Super Tahu, Bohrok and villagers all walk the critical
+    path, the rampart circuit and the 12 stairs (`node tools/matanui/walkcheck.mjs --site=ta_koro --strict`). No
+    movement value changed. The Lake of Fire burns through the existing lava hazard; the fall sheets are scenery.
+  - **Cost:**
+    - The village: 19,045 / 11,369 / 6,957 triangles at LOD0/1/2; 40 models, 113 pieces, 7 materials.
+    - Frames, measured at 10 cameras the old and new builds share: structure triangles −2.5 K to −8.4 K, shadow
+      triangles lower at 9 of 10, draw calls +3 to +9.
+  - **Evidence:** `production/qa/evidence/ta-koro-reborn/`. Design: `design/levels/ta-koro.md`. Release report
+    with the four-way A/B (old/new village × old/new Toaku) and the APK size:
+    `design/mata-nui/TA_KORO_TOAKU_REBORN.md`.
+  - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).
