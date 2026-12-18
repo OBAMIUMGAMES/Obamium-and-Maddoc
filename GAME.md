@@ -173,6 +173,31 @@
     with the four-way A/B (old/new village × old/new Toaku) and the APK size:
     `design/mata-nui/TA_KORO_TOAKU_REBORN.md`.
   - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
+- **TA-KORO REBORN, polish pass (threejs/reborn), 0.32.1 (versionCode 44):** the owner's device test approved the
+  frame rate (stable 30 FPS in Balanced on a Galaxy S24) but not Ta-Koro's geometry, banners, foundation or traversal.
+  This pass fixes those; the layout, scale and look are kept.
+  - **Traversal:** Ta-Koro's 71 `rail: True` decks are now unrailed, so a body can jump or drop off a terrace, a rampart
+    or the bridge. The other villages keep their rails (Ga-Koro 34, Le-Koro 16, Ko-Koro 3, Kini-Nui 3, Onu 3). Parapets,
+    cheeks, breastworks, merlons and kerbs are solid at their drawn height only, so a low parapet can be jumped with a
+    run-up. A jump into the Lake of Fire burns and recovers through the existing lava hazard. No speed, jump height,
+    hitbox or animation value changed. A flight of stairs now overlaps the floor beside it by 4 cm (a crack at the head
+    of the main stairs stopped bodies), and the landing and flight cheeks stay out of the rampart walk.
+  - **Towers and stairs:** the square hole in the two front towers is closed with a roof hatch, and each has a vertical
+    ladder inside it. All 12 flights of stairs are climbed to their heads by every body, and the rampart stairs join the wall
+    walk (strict walkcheck).
+  - **Banners:** hung clear of the battered walls, windows, cornices and passages on metal rods, with pleats and a light
+    wind sway. Plain red and burnt orange, no symbols.
+  - **Lake foundation:** the bright ring and the continuous lava skirt are gone; the lake meets the island's bank, which
+    is dressed with irregular basalt groups placed from the terrain's own heights.
+  - **Lavafalls:** all five leave a real culvert or spout and run down the bank into the lake, with a glow, a kerb and
+    sparse embers; the lava shader's modulation is softened.
+  - **Tests:** 1,060 unit tests pass (11 new in `tests/unit/traversal/ta-koro-freedom.test.mjs`: jumps off each terrace, the
+    rampart drop, parapets, stairs, ladders, lava, 24 directions). The strict walkcheck passes for all five bodies at
+    Ta-Koro and for every other village.
+  - **Cost** at the 26 evidence cameras: draw calls unchanged, triangles +0.6 K to +8.4 K, the largest shadow pass 77.4 K
+    (budget 80 K). Measured in SwiftShader: relative only.
+  - **Evidence:** `production/qa/evidence/ta-koro-0.32.1/`. Report: `design/mata-nui/TA_KORO_POLISH_0.32.1.md`.
+  - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).

@@ -1,0 +1,32 @@
+Ta-Koro 0.32.1 polish: frame statistics at the 26 evidence cameras, 0.32.0 -> 0.32.1
+Headless Chromium + SwiftShader, 1280x720, tools/matanui/koroshots.cjs --site=ta_koro. NOT a phone: no frame rate is implied.
+Budget the owner set: ~300,000 whole-frame triangles, 200 draw calls, 80,000 shadow triangles. "over" marks a camera above one of them.
+
+camera                                     draw calls          triangles             shadow tris
+----------------------------------------------------------------------------------------------------
+aerial                                      153->153    317500->325851    18125->18125  tris>300k
+approach-from-the-shore                     170->170    348626->356977    39149->43210  tris>300k
+the-bridge-from-the-lake                    196->196    414043->422394    28275->32336  tris>300k
+on-the-bridge-dreadnought-and-toaku         198->198    340763->349114    56042->63431  tris>300k
+the-gate                                    166->166    363894->372245    70044->77433  tris>300k
+the-gate-court-and-main-stair               135->135    258562->266913    39371->46760  
+the-plaza-and-hearth                        153->153    211375->219726    56042->63431  
+the-west-ward-streets                       223->223    444794->453145    70044->77433  tris>300k calls>200
+the-ramparts                                 77->77     120854->129205    25369->32758  
+a-watchtower                                 73->73     155434->163785    39371->46760  
+the-arena                                    88->88     145542->153893    25369->32758  
+the-forge                                   140->140    218159->226510    70044->77433  
+the-sanctum-of-vakama                       198->198    331281->339632    70044->77433  tris>300k
+the-foundations-on-the-lake                 191->191    393128->401479    20407->24468  tris>300k
+a-lavafall                                  180->180    371583->379934    18253->25642  tris>300k
+the-lavafall-under-the-donjon               141->141    283229->291580    18253->25642  
+masonry-close                               183->183    412476->420827    39371->46760  tris>300k
+lava-close                                  117->117    228264->236615    25369->32758  
+sunset                                      155->155    324354->332705    54806->54806  tris>300k
+night-the-plaza                             111->111    180700->189051    25369->32758  
+night-from-the-shore                        172->172    353234->361585    36499->40560  tris>300k
+wireframe                                   153->153         8->8             0->0      
+collision-the-gate                          145->145    289938->298289    39371->46760  
+collision-the-plaza                         163->163    342467->350818    39371->46760  tris>300k
+from-600-m                                  145->147    257204->261321     2974->2974   
+from-1600-m                                  95->95     134365->134956     2974->2974   
