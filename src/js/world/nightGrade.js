@@ -21,10 +21,17 @@ import * as THREE from 'three';
 export const GRADE = new Float32Array(4);
 /** The night's colour at luminance 1 (linear). */
 export const TINT = new Float32Array([1, 1, 1]);
+/**
+ * The semi-stylized look's grade (style.js, level 3; all zero: none). x: how much saturation is given back before the
+ * filmic curve takes it (miHoYo set the stock ACES grade aside as not their style - design/mata-nui/STYLIZED_POC.md);
+ * y: the split toning after it (shade cooler, light warmer); z, w: -.
+ */
+export const STYLE_GRADE = new Float32Array(4);
 
 const PARS = /* glsl */`
 uniform vec4 mnGrade;
 uniform vec3 mnTint;
+uniform vec4 mnStyG;
 vec3 mnGradeIn(vec3 c) {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   return mix(c, l * mnTint, mnGrade.x * (1.0 - smoothstep(mnGrade.z, mnGrade.w, l)));
@@ -33,7 +40,15 @@ vec3 mnGradeIn(vec3 c) {
 const BODY = /* glsl */`
 #if defined( TONE_MAPPING )
   gl_FragColor.rgb = mnGradeIn(gl_FragColor.rgb);
+  if (mnStyG.x > 0.0) {
+    float mnL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    gl_FragColor.rgb = max(mix(vec3(mnL), gl_FragColor.rgb, 1.0 + mnStyG.x), 0.0);
+  }
   gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
+  if (mnStyG.y > 0.0) {
+    float mnL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.94, 0.98, 1.07), vec3(1.04, 1.01, 0.95), smoothstep(0.15, 0.7, mnL)), mnStyG.y);
+  }
   gl_FragColor.rgb += mnGrade.y * mnTint * (1.0 - gl_FragColor.rgb);
 #endif
 `;
@@ -52,11 +67,12 @@ export function installNightGrade() {
     if (!lib || !lib.uniforms) continue;
     lib.uniforms.mnGrade = { value: GRADE };
     lib.uniforms.mnTint = { value: TINT };
+    lib.uniforms.mnStyG = { value: STYLE_GRADE };
   }
 }
 
 /** The grade's uniforms for a ShaderMaterial that includes three's tone-mapping chunks. */
-export const gradeUniforms = () => ({ mnGrade: { value: GRADE }, mnTint: { value: TINT } });
+export const gradeUniforms = () => ({ mnGrade: { value: GRADE }, mnTint: { value: TINT }, mnStyG: { value: STYLE_GRADE } });
 
 /**
  * Set the grade (pure on its arguments; tested): `amount` and `lift` 0..1 (the hour's, times how far the viewer is

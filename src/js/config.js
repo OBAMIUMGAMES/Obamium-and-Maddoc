@@ -865,6 +865,21 @@ export const CONFIG = {
         rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 12, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7,
           31, 31, 31, 31, 12, 12, 13],
         strata: { band: 4.5, amount: 0.15, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.14, colour: 0.22, warm: 0.05 }, knee: [0.42, 0.55] } },
+    // the semi-stylized look, proof of concept (src/js/world/style.js; design/mata-nui/STYLIZED_POC.md): `variant` the
+
+    // the pause menu's STYLE button changing it (remembered under `storeKey`). `paint`: the ground's textures read `blur`
+    // x softer, in two tones `spread` apart about their mean with a line `soft` wide between them, `keep` of their own
+    // detail besides. `palette`: `saturation`, `push` of the `cool` (dark) and `warm` (light) hue multipliers, `lift`,
+    // the relief's `bump` scale. `flora`: the crowns' `sync` with the ground's hue, their base-to-top `gradient`, a rock's
+    // sky-facing `cap` of ground colour from a normal's y of `capFrom`. `light`: the sun's `wrap`, the least of the sun a
+    // leaf keeps in its crown's shadow (`sunMin`), how far the canopy's shade on the ground lifts (`canopyLift`), the
+    // `shade` and `sun` tints. `grade`: saturation given back before the filmic curve, the `split` toning after it.
+    style: { variant: 3, storeKey: 'mn-style',
+      paint: { blur: 1.6, spread: 0.26, soft: 0.14, keep: 0.35 },
+      palette: { saturation: 1.12, push: 1, lift: 0, bump: 0.5, cool: [0.94, 0.98, 1.08], warm: [1.04, 1.01, 0.97] },
+      flora: { sync: 0.25, gradient: 0.42, cap: 0.6, capFrom: 0.55 },
+      light: { wrap: 0.45, sunMin: 0.45, canopyLift: 0.3, shade: [0.95, 1.02, 1.16], sun: [1.05, 1.01, 0.97] },
+      grade: { saturation: 0.08, split: 0.5 } },
     // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
     // round the camera, from the cover kit (tools/envassets/cover_kit.py) and the pipeline's cover masks (cover.bin:
     // how thickly grass, dry grass and ferns grow, by biome, moisture, height, slope and water). `patch`: m a side of

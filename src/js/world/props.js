@@ -58,6 +58,7 @@ import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, m
   byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength, levelSinks, detailKinds, detailLeast } from './propsData.js';
 import { drawnHeight, levelLattice } from './terrainTiles.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { STYLE_GLSL, STYLE_SHADER_VERSION } from './style.js';
 import { CONFIG } from '../config.js';
 
 const KINDS = ['stone', 'bark', 'paint', 'leaf', 'card', 'scanbark', 'scan'];
@@ -209,6 +210,7 @@ const GONE_INSTANCE = /* glsl */`
 if (mnGone(length(instanceMatrix[3].xz - uEye.xz), aFade.x, aFade.y)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 `;
 const FRAG_PARS = /* glsl */`
+${STYLE_GLSL}
 uniform mediump sampler2DArray tLayers;
 uniform sampler2D tSurface;
 uniform vec4 uSurf;
@@ -241,14 +243,36 @@ varying float vLeafSun;
 `;
 const FRAG_COLOR = /* glsl */`
 vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
+#if MN_STYLE >= 2
+// (stylized: the ground's painted colour where the thing stands - its crown's hue and a rock's sky-facing cap come from
+// it; FRAG_LIGHT reads the same reading's shade: no texture read more)
+vec4 mnSrfP = texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf);
+vec3 mnGnd = mnPaint(pow(mnSrfP.rgb, vec3(2.2)));
+float mnUpN = normalize(vObjN).y;
+const vec3 mnLw = vec3(0.2126, 0.7152, 0.0722);
+#endif
 #if defined(MN_STONE)
   vec3 mnW = abs(normalize(vObjN)); mnW = mnW * mnW * mnW; mnW /= (mnW.x + mnW.y + mnW.z);
   vec3 mnQ = vObj * (uTile * uMean[int(vLook.x + 0.5)].w);
   vec3 mnTex = texture(tLayers, vec3(mnQ.zy, vLook.x)).rgb * mnW.x + texture(tLayers, vec3(mnQ.xz, vLook.x)).rgb * mnW.y + texture(tLayers, vec3(mnQ.xy, vLook.x)).rgb * mnW.z;
   vec3 mnC = mix(mnTex * mnOwn, uMean[int(vLook.y + 0.5)].rgb * (0.7 + 0.3 * mnOwn.r), vCol.a * uCap);
+#if MN_STYLE >= 2
+  {
+    // (stylized: the stone's mean in two soft tones about its texture's brightness, its top capped with the ground's colour)
+    vec3 mnM = uMean[int(vLook.x + 0.5)].rgb;
+    float mnR = dot(mnTex, mnLw) / max(dot(mnM, mnLw), 0.004);
+    vec3 mnS = mnStroke(mnPaint(mnM * mnOwn), mnR);
+    mnS = mix(mnS, mnPaint(uMean[int(vLook.y + 0.5)].rgb) * (0.7 + 0.3 * mnOwn.r), vCol.a * uCap);
+    float mnCapK = smoothstep(uStyF.w - 0.12, uStyF.w + 0.12, mnUpN + (mnR - 1.0) * 0.3) * uStyF.z;
+    mnC = mix(mnS, mnGnd * mix(0.85, 1.1, smoothstep(0.8, 1.2, mnR)), mnCapK);
+  }
+#endif
 #elif defined(MN_BARK)
   vec3 mnGrain = texture(tLayers, vec3(vPUv.x * 2.0, vPUv.y, vLook.x)).rgb / max(uMean[int(vLook.x + 0.5)].rgb, vec3(0.01));
   vec3 mnC = mnOwn * clamp(mnGrain, 0.45, 1.8);
+#if MN_STYLE >= 2
+  mnC = mnPaint(mnOwn) * mix(0.85, 1.12, smoothstep(0.8, 1.2, dot(mnGrain, mnLw)));   // (stylized: two tones, no photographic grain)
+#endif
 #elif defined(MN_LEAF)
   float mnHue = vLook.y / 15.0 - 0.5;                    // (each plant a little warmer or cooler than its kind)
   vec3 mnC = mnOwn * vec3(1.0 + uLeafHue.x * mnHue, 1.0, 1.0 - uLeafHue.y * mnHue);
@@ -287,8 +311,32 @@ vec3 mnOwn = pow(vCol.rgb, vec3(2.2));                 // (kits store sRGB)
   float mnL = clamp(dot(mnScan, mnLum) / max(dot(mnCellMean, mnLum), 0.02), 0.25, 2.2);
   vec3 mnC = mix(mnTex * mnL, mnScan, vCell.y) * mnOwn * (0.35 + 0.65 * mnRockN.z);
   mnC = mix(mnC, uMean[int(vLook.y + 0.5)].rgb * (0.7 + 0.3 * mnL), vCol.a * uCap);
+#if MN_STYLE >= 2
+  {
+    // (stylized: the stone's mean in two soft tones about the scan's brightness, its hollows kept, its top capped with
+    // the ground's colour)
+    vec3 mnM = uMean[int(vLook.x + 0.5)].rgb;
+    float mnR = mnL * dot(mnTex, mnLum) / max(dot(mnM, mnLum), 0.004);
+    vec3 mnS = mnStroke(mnPaint(mix(mnM, mnCellMean, vCell.y) * mnOwn), mnR) * (0.55 + 0.45 * mnRockN.z);
+    mnS = mix(mnS, mnPaint(uMean[int(vLook.y + 0.5)].rgb) * (0.7 + 0.3 * mnL), vCol.a * uCap);
+    float mnCapK = smoothstep(uStyF.w - 0.12, uStyF.w + 0.12, mnUpN + (mnR - 1.0) * 0.3) * uStyF.z;
+    mnC = mix(mnS, mnGnd * mix(0.85, 1.1, smoothstep(0.8, 1.2, mnR)), mnCapK);
+  }
+#endif
 #else
   vec3 mnC = mnOwn;
+#endif
+#if MN_STYLE >= 2 && (defined(MN_LEAF) || defined(MN_CARD))
+{
+  // (stylized foliage: the crown graded dark and cool where its leaves face down to light and warm where they face the
+  // sky, its hue drawn toward the ground's painted colour - one palette for the land and what grows on it)
+  float mnG = 0.5 + 0.5 * mnUpN;
+  mnC = mnPaint(mnC) * mix(1.0 - uStyF.y, 1.0 + uStyF.y * 0.6, mnG) * mix(uStyCool, uStyWarm, mnG);
+  float mnLc = dot(mnC, mnLw);
+  mnC = mix(mnC, mnGnd * (mnLc / max(dot(mnGnd, mnLw), 0.004)), uStyF.x);
+}
+#elif MN_STYLE >= 2 && defined(MN_SCANBARK)
+  mnC = mnPaint(mnC);
 #endif
 diffuseColor.rgb = mnC * vLook.z;
 `;
@@ -322,14 +370,34 @@ const FRAG_LIGHT = /* glsl */`
   for (int i = 0; i < NUM_DIR_LIGHTS; i++) reflectedLight.directDiffuse += directionalLights[i].color * (uThrough * max(-dot(normal, directionalLights[i].direction), 0.0)) * BRDF_Lambert(diffuseColor.rgb);
 #endif
 #if defined(MN_LEAF) || defined(MN_CARD)
+#if MN_STYLE >= 3
+  reflectedLight.directDiffuse *= max(vLeafSun, uStyL.y);   // (stylized: a crown keeps some sun in its own shadow - style.js)
+#else
   reflectedLight.directDiffuse *= vLeafSun;   // (the sun's shadow read per vertex: LEAF_SUN; the mesh receives none per pixel)
+#endif
 #endif
 {
   // low down: the canopy's shade (the trees' own included); up in the crowns: none. Everywhere: the island's horizon
+#if MN_STYLE >= 2
+  float mnShade = mix(mnSrfP.a, 1.0, smoothstep(uCrown.x, uCrown.y, vObj.y)) * mnSky(vWXZ);
+#else
   float mnShade = mix(texture2D(tSurface, (vWXZ - uSurf.xy) * uSurf.zw + uSurfHalf).a, 1.0, smoothstep(uCrown.x, uCrown.y, vObj.y)) * mnSky(vWXZ);
+#endif
+#if MN_STYLE >= 3
+  mnShade = mix(mnShade, 1.0, uStyL.z);   // (stylized: the canopy's shade softened - light through the gaps)
+#endif
   vec3 mnSun = reflectedLight.directDiffuse * uSunComp;
+#if MN_STYLE >= 3 && NUM_DIR_LIGHTS > 0 && !defined(MN_LEAF) && !defined(MN_CARD)
+  // (stylized light: the sun wrapped past the terminator - style.js; the crowns have their light through the leaves)
+  float mnNdl = dot(normal, directionalLights[0].direction);
+  mnSun += directionalLights[0].color * ((max((mnNdl + uStyL.x) / (1.0 + uStyL.x), 0.0) - max(mnNdl, 0.0)) * uSunComp) * BRDF_Lambert(diffuseColor.rgb);
+#endif
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+#if MN_STYLE >= 3
+  reflectedLight.directDiffuse *= uStySun;          // warm sun, cool shade
+  reflectedLight.indirectDiffuse *= uStyShade;
+#endif
 }
 `;
 
@@ -338,11 +406,12 @@ const FRAG_LIGHT = /* glsl */`
  * instance stands on the ground the terrain draws under its foot (mnSink; its sink on the 6 m level in aLook.w). Its
  * shadow is not moved: the sun's map covers only the ground about the viewer, which is drawn at the finest.
  */
-function propMaterial(kind, U, layerCount) {
+function propMaterial(kind, U, layerCount, style = null) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: kind === 'leaf' || kind === 'card' ? THREE.DoubleSide : THREE.FrontSide });
+  if (style) style.register(mat);
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U);
-    const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n${CROWN_LIT.has(kind) ? '#define MN_CROWNLIT\n' : ''}`;
+    Object.assign(shader.uniforms, U, style ? style.uniforms : {});
+    const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n${CROWN_LIT.has(kind) ? '#define MN_CROWNLIT\n' : ''}${style ? '' : '#define MN_STYLE 0\n'}`;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${def}uniform float uSway;\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`)
@@ -354,7 +423,7 @@ function propMaterial(kind, U, layerCount) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-11-${kind}-${layerCount}`;
+  mat.customProgramCacheKey = () => `matanui-prop-11-${kind}-${layerCount}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 
@@ -412,13 +481,14 @@ export function propDepthMaterial(kind, U) {
  * the instances. And its sinks on the three coarse levels of the drawn ground (`aSink`, SINK_Q m a unit; propsData.js
  * levelSinks): it stands on the level the terrain draws under its foot (mnSink).
  */
-function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true) {
+function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true, style = null) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: card ? THREE.DoubleSide : side });
+  if (style) style.register(mat);
   if (card) { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; }
   const u = { uUnit: { value: unit } };
   mat.userData.uniforms = u;
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U, L, u);
+    Object.assign(shader.uniforms, U, L, u, style ? style.uniforms : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aThing;
@@ -446,9 +516,13 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
           vLit = (uLSun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uFarK.x) * RECIPROCAL_PI;
         }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vFade;\nvarying vec3 vLit;')
+      .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;`)
       .replace('#include <color_fragment>', `${FADE_DISCARD}
+        #if MN_STYLE >= 2
+        diffuseColor.rgb *= mnPaint(pow(vColor.rgb, vec3(2.2))) * vLit;   // (stylized: the far crowns in the near ones' palette)
+        #else
         diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2)) * vLit;
+        #endif
         #ifdef USE_MAP
         {
           vec2 mnTs = vMapUv * uFlora.x;
@@ -457,7 +531,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-8-${side}-${card}-${gone}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-8-${side}-${card}-${gone}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 
@@ -501,6 +575,8 @@ const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4)
 
 /**
  * @param {object} o
+ * @param {{register:Function, uniforms:object}} [o.style] the semi-stylized look's switch (style.js createStyle);
+ *   absent: never stylized
  * @param {object} o.world decodeWorld()'s result
  * @param {object} o.store parseProps()'s result
  * @param {Map<string, object>} o.kits kit name -> parseKit()'s result
@@ -566,7 +642,7 @@ export function createProps(o) {
     tLevel: { value: o.terrain ? o.terrain.levelTexture : levelFallback() },
     uLevelGrid: { value: o.terrain ? o.terrain.levelGrid : new THREE.Vector4(0, 0, 0, 1) },
   };
-  const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length)]));
+  const mats = Object.fromEntries(KINDS.map((k) => [k, propMaterial(k, U, o.means.length, o.style || null)]));
   const depthMats = Object.fromEntries(KINDS.map((k) => [k, propDepthMaterial(k, U)]));
   // a rock's stone: an index into the data's own list of stones (island.json props.stones); older data gave the
   // ground material it lay on, read through cfg.stoneOf
@@ -1096,14 +1172,14 @@ export function createProps(o) {
   }
 
   const [farTo, horizonTo] = cfg.far;
-  const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, L, F.unit), F.unit, 0, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
+  const mid = makeRing('mid', 2, 0, cfg.block[0], cfg.mid, ringMaterial(U, L, F.unit, THREE.FrontSide, false, true, o.style || null), F.unit, 0, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true, true, o.style || null));
   // (it begins where the first fourth level can begin: a rock's, as soon as its middle level ends, with midFaces)
   const farInner = cfg.midFaces ? Math.min(cfg.mid, detailLeast(cfg.detail)) : cfg.mid;
-  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true));
+  const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit, THREE.FrontSide, false, true, o.style || null), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true, true, o.style || null));
   // (the sheet is seen from under its edge too; the horizon's rocks and lone trees share its blocks, the trees' far
   // pictures as cards)
-  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false), F.unit * 4, farTo, true,
-    ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, true));
+  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false, o.style || null), F.unit * 4, farTo, true,
+    ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, true, true, o.style || null));
   const rings = [mid, far, horizon];
 
   // ---- each block draws only the run of its things that can show from where the viewer stands ----

@@ -198,6 +198,25 @@
     (budget 80 K). Measured in SwiftShader: relative only.
   - **Evidence:** `production/qa/evidence/ta-koro-0.32.1/`. Report: `design/mata-nui/TA_KORO_POLISH_0.32.1.md`.
   - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
+- **SEMI-STYLIZED LOOK, Phase 1 proof of concept (threejs/stylized-poc), 0.33.0-stylized-poc (versionCode 45):** an
+  experimental branch off 0.32.1. It is not a release, and it stops for the owner's approval before any further
+  conversion.
+  - **The STYLE switch** in the pause menu has four levels, saved on the device:
+    - **0 OFF:** the 0.32.1 look, pixel-identical.
+    - **1 TERRAIN:** painted, two-tone ground materials, with one texture read instead of three on flat ground.
+    - **2 +FLORA:** crowns, grass, ferns and rocks take the ground's palette.
+    - **3 +LIGHT:** wrapped sun, a minimum of sun on leaves, softened canopy shade, warm sun, cool shade and a light
+      grade.
+  - **Default:** this test APK opens on level 3.
+  - **Scope:** shader-only. No new geometry, textures or draw calls. The heightfield, streaming, LODs, collision and
+    adaptive quality are untouched. The look applies island-wide, and it was tuned and judged in Le-Wahi.
+  - **Research:** the Genshin GDC findings are separated into confirmed and assumed. YASTG, So Stylized, Quaternius and
+    three repositories were evaluated. Nothing was bought.
+  - **Tests:** 1,067 unit tests pass (7 new in `tests/unit/world/style.test.mjs`). Walkcheck (strict), traversecheck,
+    smokecheck and combatcheck all pass. The strict collision audit gives the same result as 0.32.1.
+  - **Report:** `design/mata-nui/STYLIZED_POC.md`. Evidence: `production/qa/evidence/stylized-poc/`. APK:
+    `builds/toaku-stylized-poc.apk`. The release file `builds/toaku-desert-brawl.apk` stays at 0.32.1.
+  - No phone was measured. The frame rate on Android is unverified until the owner tests the build on a device.
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).

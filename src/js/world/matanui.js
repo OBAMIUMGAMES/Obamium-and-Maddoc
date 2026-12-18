@@ -24,7 +24,8 @@ import { createProps } from './props.js';
 import { createStructures } from './structures.js';
 import { createHorizon, horizonFallback } from './horizon.js';
 import { createDay } from './daynight.js';
-import { setGrade, clearGrade } from './nightGrade.js';
+import { setGrade, clearGrade, STYLE_GRADE } from './nightGrade.js';
+import { createStyle } from './style.js';
 
 const TAU = Math.PI * 2;
 
@@ -88,7 +89,10 @@ export function buildMataNui(world, cfg, assets = {}) {
   let reflect = 1;
   const horizon = (dn && createHorizon(world, dn.horizon)) || horizonFallback();
   if (day) horizon.setLight(day.state.lightAz, day.state.lightEl);
-  const material = createTerrainMaterial({ layers, surface, means, materials: meta.materials, medium, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
+  // the semi-stylized look's switch (style.js; the proof of concept, design/mata-nui/STYLIZED_POC.md): level 0 is the
+  // game as released
+  const style = createStyle(cfg.style || {}, assets.storage || null, STYLE_GRADE);
+  const material = createTerrainMaterial({ style, layers, surface, means, materials: meta.materials, medium, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -108,7 +112,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   if (assets.props && meta.props) {
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : null;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
-    props = createProps({ world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: meanList, tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
+    props = createProps({ style, world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: meanList, tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
       canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
   }
@@ -118,7 +122,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   if (assets.cover && meta.cover && cfg.cover) {
     const cg = { nx: meta.cover.nx, nz: meta.cover.nz, x0: g.x0, z0: g.z0, cell: meta.cover.cell };
     if (assets.cover.masks.length === cg.nx * cg.nz * meta.cover.channels.length) {
-      cover = createGroundCover({ world, ground, masks: { bytes: assets.cover.masks, grid: cg }, kit: parseKit(assets.cover.kit), listing: assets.cover.listing, atlas: assets.cover.atlas,
+      cover = createGroundCover({ style, world, ground, masks: { bytes: assets.cover.masks, grid: cg }, kit: parseKit(assets.cover.kit), listing: assets.cover.listing, atlas: assets.cover.atlas,
         surface, horizon, cfg: cfg.cover, fill: cfg.terrain.fill, materials: meta.materials.map((m) => m.name) });
       group.add(cover.group);
     }
@@ -208,6 +212,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       setGrade(look.grade * open, look.lift * open, dn.grade.keep, gradeTint);
       reflect = 1 + (look.reflect - 1) * open;
     }
+    style.showGrade(true);                                        // (the stylized grade: on while the island is drawn)
     material.userData.uniforms.uSunComp.value = atmosphere.sunCompensation;
     water.update(dt, focus, atmosphere.air, atmosphere.sunDir, 1 / atmosphere.sunCompensation);
     if (props) props.update(dt, focus, atmosphere.sunCompensation, snap, atmosphere.lighting);
@@ -235,7 +240,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover,
+    world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover, style,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -266,7 +271,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     quality,
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
     beforeRender(camera) { if (props && !under.deep) props.view(camera); if (cover && !under.deep) cover.view(camera); },
-    deactivate() { group.visible = false; clearGrade(); reflect = 1; },
+    deactivate() { group.visible = false; clearGrade(); style.showGrade(false); reflect = 1; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
     groundHeight: (x, z, y) => ground.height(x, z, y),
@@ -381,7 +386,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); if (assets.kitLayers) assets.kitLayers.texture.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); style.showGrade(false); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); if (assets.kitLayers) assets.kitLayers.texture.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

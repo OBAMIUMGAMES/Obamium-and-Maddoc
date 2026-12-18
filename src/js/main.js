@@ -70,6 +70,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
+import { STYLE_NAMES, nextStyle } from './world/style.js';
 import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures, stripLayers } from './world/loader.js';
 import { supportsAstc, readGpuTexture, gpuTexture } from './world/gpuTextures.js';
 import toakuColorKtx from '../../assets/models/toaku-gpu/color.ktx2'; // ASTC copies of his maps (tools/toaku/gpu.mjs)
@@ -1018,6 +1019,7 @@ function pause(on) {
   if (G.mode !== 'playing' && G.mode !== 'paused') return;
   if (on) saveJourney();
   $('#btn-bench').hidden = !G.openWorld;   // (the benchmark's route is on the island)
+  styleLabel();
   G.mode = on ? 'paused' : 'playing';
   setScreen(on ? 'pause' : null);
 }
@@ -2364,6 +2366,14 @@ tap('#bench-share', () => { const t = $('#bench-text').textContent; if (!device.
 const modeLabel = () => { $('#btn-mode').textContent = `MODE: ${cfg.perf.modes[pm.mode].label}`; };
 tap('#btn-mode', () => { pm.cycleMode(); applyLevels(); modeLabel(); });
 modeLabel();
+// the STYLE button (the semi-stylized proof of concept, design/mata-nui/STYLIZED_POC.md): OFF / TERRAIN / +FLORA /
+// +LIGHT in turn, on the island only (remembered; each change recompiles the island's shaders once)
+const styleLabel = () => {
+  const st = G.map && G.map.style;
+  $('#btn-style').hidden = !st;
+  if (st) $('#btn-style').textContent = `STYLE: ${STYLE_NAMES[st.level]}`;
+};
+tap('#btn-style', () => { const st = G.map && G.map.style; if (st) { st.set(nextStyle(st.level)); styleLabel(); } });
 
 function frame(now) {
   requestAnimationFrame(frame);

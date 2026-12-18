@@ -2,7 +2,7 @@
 // so that they can be compared picture for picture and number for number (headless Chromium, SwiftShader: the
 // pictures and the counts are true; the times are a desktop CPU's, never a phone's frame rate).
 //
-//   node tools/matanui/envshots.cjs --dist=<dist folder> --out=<folder> [--size=1170x540] [--only=name,...]
+//   node tools/matanui/envshots.cjs --dist=<dist folder> --out=<folder> [--size=1170x540] [--only=name,...] [--style=0..3] [--styles=0,1,2,3]
 //        [--hour=<h>] [--night] [--nightonly] [--quality=82] [--compositor] [--settle=150] [--shotTimeout=240]
 //
 // Each SHOT stands the fighter at a fixed place facing a fixed way, lets the island stream and settle round him, then
@@ -154,7 +154,10 @@ const SHOTS = [
   await page.goto('file://' + dist + '/index.html');
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
   const entered = await page.evaluate(async () => { const g = window.__game; g.manual = true; return { ok: await g.enterWorld('toaku', 'ta_beach'), loadMs: g.G.worldLoadMs, enterMs: g.G.worldEnterMs }; });
-  const head = { build: dist, size: `${w}x${h}`, entered, pageToWorldMs: Date.now() - t0 };
+  // --style=N: the semi-stylized proof of concept's level (src/js/world/style.js), set before the first shot
+  const style = flags.style !== undefined ? await page.evaluate((n) => { const st = window.__game.G.map.style; return st ? st.set(n) : null; }, Number(flags.style)) : undefined;
+  const styles = flags.styles ? String(flags.styles).split(',').map(Number) : null;
+  const head = { build: dist, size: `${w}x${h}`, entered, style, styles, pageToWorldMs: Date.now() - t0 };
   console.log(JSON.stringify(head));
   if (!entered.ok) { console.log(problems.join('\n')); await browser.close(); process.exit(1); }
 
@@ -197,13 +200,15 @@ const SHOTS = [
     return !!(g.G.map && g.G.map.sky && g.G.map.sky.setHour);
   });
 
-  const take = async (s, night) => {
-    const r = await page.evaluate(async ({ s, night, hour, compositor, quality, settle }) => {
+  const take = async (s, night, again = false, tag = '') => {
+    const r = await page.evaluate(async ({ s, night, hour, compositor, quality, settle, again, tag }) => {
       const g = window.__game, G = g.G, map = G.map, cam = g.camera;
       if (map.sky && map.sky.setHour) map.sky.setHour(night ? 22.5 : hour, true);
-      g.stage.clear();
-      if (!g.travel({ x: s.stand[0], z: s.stand[1], facing: s.facing })) return { shot: s.name, error: 'no ground to stand on' };
-      for (let i = 0; i < settle; i++) g.step(1);
+      if (!again) {
+        g.stage.clear();
+        if (!g.travel({ x: s.stand[0], z: s.stand[1], facing: s.facing })) return { shot: s.name, error: 'no ground to stand on' };
+        for (let i = 0; i < settle; i++) g.step(1);
+      }
       const p = G.player, fx = Math.sin(s.facing), fz = Math.cos(s.facing);
       const ty = map.ground.terrain(p.pos.x, p.pos.z), by = Math.max(ty, p.pos.y);
       cam.position.set(p.pos.x - fx * s.cam[0], by + s.cam[1], p.pos.z - fz * s.cam[0]);
@@ -232,13 +237,13 @@ const SHOTS = [
       }
       return {
         url, frameMs,
-        shot: s.name + (night ? '-night' : ''), region: s.region, kind: night ? 'night' : s.kind,
+        shot: s.name + (night ? '-night' : '') + tag, region: s.region, kind: night ? 'night' : s.kind,
         at: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(1), +p.pos.z.toFixed(1)], camera: cam.position.toArray().map((v) => +v.toFixed(1)),
         triangles: info.triangles, calls: info.calls, programs: info.programs, geometries: info.geometries, textures: info.textures,
         textureMB: tx.mb, renderMsMedian: +times[3].toFixed(1), islandGeometryMB: +(window.__env.held() / 1048576).toFixed(2),
         heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
       };
-    }, { s, night, hour, compositor: !!flags.compositor, quality, settle: Number(flags.settle || 150) });
+    }, { s, night, hour, compositor: !!flags.compositor, quality, settle: Number(flags.settle || 150), again, tag });
     if (!r.error && r.url) fs.writeFileSync(path.join(out, `${r.shot}.jpg`), Buffer.from(r.url.split(',')[1], 'base64'));
     else if (!r.error) await page.screenshot({ path: path.join(out, `${r.shot}.jpg`), type: 'jpeg', quality, timeout: shotTimeout });
     delete r.url;
@@ -249,7 +254,13 @@ const SHOTS = [
   const results = [];
   if (!flags.nightonly) for (const s of SHOTS) {
     if (only ? !only.includes(s.name) : s.set) continue;            // (a shot of a set is taken only when named)
-    results.push(await take(s, false));
+    if (!styles) { results.push(await take(s, false)); continue; }
+    // --styles=0,1,2,3: the same place and camera at each level of the stylized look (one walk there, then the level
+    // changed and the frame drawn again: the shaders recompile in between)
+    for (let i = 0; i < styles.length; i++) {
+      await page.evaluate((n) => window.__game.G.map.style.set(n), styles[i]);
+      results.push(await take(s, false, i > 0, `-s${styles[i]}`));
+    }
   }
   if (flags.night || flags.nightonly) {
     if (!hasDay) console.log(JSON.stringify({ night: 'this build has no day: no night shots' }));
