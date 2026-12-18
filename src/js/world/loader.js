@@ -120,7 +120,9 @@ export async function coverTexture(bytes, maxAnisotropy = 1) {
  *   rockTextures halves them
  * @returns {{layers:{texture:THREE.CompressedArrayTexture, means:number[][], size:number, count:number, medium:number},
  *   flora:{atlas:THREE.Texture, barkC:THREE.Texture, barkN:THREE.Texture}, rock:{colour:THREE.Texture, relief:THREE.Texture},
- *   cover:THREE.Texture, bytes:number}} `bytes`: the GPU memory the textures take, all levels
+ *   cover:THREE.Texture, kitLayers:{texture:THREE.CompressedArrayTexture, names:string[], metres:number[], means:number[][]}|null,
+ *   bytes:number}} `bytes`: the GPU memory the textures take, all levels; `kitLayers`: Ta-Koro's own materials (null in a
+ *   pack made before them)
  */
 export function packedTextures(pack, { sheet, maxAnisotropy = 1, terrainAnisotropy = 1, small = false }) {
   for (const k of ['ground', 'foliage', 'cover', 'barkC', 'barkN', 'rockC', 'rockN']) if (!pack.files[k]) throw new Error(`the GPU texture pack has no ${k}`);
@@ -141,9 +143,44 @@ export function packedTextures(pack, { sheet, maxAnisotropy = 1, terrainAnisotro
     flora: { atlas: make('foliage', { anisotropy: Math.min(4, maxAnisotropy) }), barkC: make('barkC', { anisotropy: Math.min(4, maxAnisotropy) }), barkN: make('barkN', { anisotropy: Math.min(4, maxAnisotropy) }) },
     rock: { colour: make('rockC', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }), relief: make('rockN', { anisotropy: Math.min(4, maxAnisotropy), skip: small ? 1 : 0 }) },
     cover: make('cover', { anisotropy: Math.min(2, maxAnisotropy) }),
+    kitLayers: pack.files.koroTa && pack.list.koroTa
+      ? { texture: make('koroTa', { anisotropy: Math.min(4, maxAnisotropy), repeat: true }), names: pack.list.koroTa.names, metres: pack.list.koroTa.metres, means: pack.list.koroTa.means }
+      : null,
   };
   res.bytes = bytes;
   return res;
+}
+
+/**
+ * A strip of square pictures side by side (tools/matanui/kits/tex_koro_ta.py: a village's own materials) as an array
+ * texture of RGBA8 layers, one a picture, sampled as the ground's layers are (sRGB, repeating, mipmapped): the
+ * originals' path where the GPU texture pack is not used. Its listing gives each layer's name, metres and mean colour.
+ * @param {Uint8Array} bytes the strip (WebP)
+ * @param {{size:number, layers:{name:string, metres:number, mean:number[]}[]}} list its listing (koro_ta_tex.json)
+ * @returns {Promise<{texture:THREE.DataArrayTexture, names:string[], metres:number[], means:number[][]}>}
+ */
+export async function stripLayers(bytes, list, maxAnisotropy = 1) {
+  const bmp = await bitmapOf(bytes, 'image/webp');
+  const size = list.size, count = list.layers.length;
+  if (bmp.width !== size * count || bmp.height !== size) throw new Error(`the strip is ${bmp.width} x ${bmp.height}, its listing says ${count} of ${size}`);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const data = new Uint8Array(size * size * 4 * count);
+  for (let l = 0; l < count; l++) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(bmp, l * size, 0, size, size, 0, 0, size, size);
+    data.set(ctx.getImageData(0, 0, size, size).data, l * size * size * 4);
+  }
+  bmp.close();
+  canvas.width = canvas.height = 0;
+  const texture = new THREE.DataArrayTexture(data, size, size, count);
+  texture.format = THREE.RGBAFormat; texture.type = THREE.UnsignedByteType; texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter; texture.generateMipmaps = true;
+  texture.anisotropy = Math.min(4, maxAnisotropy);
+  texture.needsUpdate = true;
+  return { texture, names: list.layers.map((m) => m.name), metres: list.layers.map((m) => m.metres), means: list.layers.map((m) => m.mean) };
 }
 
 /** The island's tint (rgb, neutral at half) and baked sun visibility (a), one pixel per height sample; row 0 is the north. */

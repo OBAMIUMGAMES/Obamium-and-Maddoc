@@ -70,7 +70,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
-import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures } from './world/loader.js';
+import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures, stripLayers } from './world/loader.js';
 import { supportsAstc, readGpuTexture, gpuTexture } from './world/gpuTextures.js';
 import toakuColorKtx from '../../assets/models/toaku-gpu/color.ktx2'; // ASTC copies of his maps (tools/toaku/gpu.mjs)
 import toakuNormalKtx from '../../assets/models/toaku-gpu/normal.ktx2';
@@ -1640,11 +1640,11 @@ function loadMataNui(step = () => {}) {
     const data = decodeWorld(d.meta, d.files);
     // (a phone with little memory or a small largest texture gets the rock sheets at half size)
     const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
-    const { surface, layers, flora, rock, coverAtlas } = await worldTextures(d, smallGpu);
+    const { surface, layers, flora, rock, coverAtlas, kitLayers } = await worldTextures(d, smallGpu);
     const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, cover, storage: journeyStore() });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, kitLayers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, cover, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
@@ -1671,7 +1671,7 @@ async function worldTextures(d, smallGpu) {
       const t = packedTextures(await loadWorldScript('matanui-gpu'), { sheet: cfg.matanui.terrain.sheet, maxAnisotropy: aniso, terrainAnisotropy: Math.min(cfg.matanui.terrain.anisotropy, aniso), small: smallGpu });
       forgetWorldScript('matanui-gpu');
       G.worldTextures = { kind: 'astc', mb: Math.round(t.bytes / 104857.6) / 10 };
-      return { surface, layers: t.layers, flora: d.flora ? { ...t.flora, bark: d.flora.bark } : null, rock: d.rock ? { ...t.rock, sheet: d.rock.sheet } : null, coverAtlas: t.cover };
+      return { surface, layers: t.layers, flora: d.flora ? { ...t.flora, bark: d.flora.bark } : null, rock: d.rock ? { ...t.rock, sheet: d.rock.sheet } : null, coverAtlas: t.cover, kitLayers: t.kitLayers };
     } catch (e) {
       console.warn('MATA NUI: the GPU texture pack could not be used; the pictures are decoded instead:', e);
       forgetWorldScript('matanui-gpu');
@@ -1679,13 +1679,14 @@ async function worldTextures(d, smallGpu) {
   }
   let p = {};
   try { p = await loadWorldScript('matanui-tex'); } catch (e) { console.warn('MATA NUI: the island\'s pictures did not load:', e); }
-  const [layers, flora, rock, coverAtlas] = await Promise.all([p.ground ? groundLayers(p.ground, cfg.matanui.terrain.sheet) : null,
+  const [layers, flora, rock, coverAtlas, kitLayers] = await Promise.all([p.ground ? groundLayers(p.ground, cfg.matanui.terrain.sheet) : null,
     d.flora && p.foliage && p.barkC && p.barkN ? floraTextures({ atlas: p.foliage, barkC: p.barkC, barkN: p.barkN, bark: d.flora.bark }, aniso) : null,
     d.rock && p.rockC && p.rockN ? rockTextures({ colour: p.rockC, relief: p.rockN, sheet: d.rock.sheet }, aniso, smallGpu) : null,
-    d.cover && p.cover ? coverTexture(p.cover, aniso) : null]);
+    d.cover && p.cover ? coverTexture(p.cover, aniso) : null,
+    p.koroTa && p.koroTaList ? stripLayers(p.koroTa, p.koroTaList, aniso).catch((e) => { console.warn('MATA NUI: Ta-Koro\'s materials could not be read:', e); return null; }) : null]);
   forgetWorldScript('matanui-tex');
   G.worldTextures = { kind: 'rgba8' };
-  return { surface, layers, flora, rock, coverAtlas };
+  return { surface, layers, flora, rock, coverAtlas, kitLayers };
 }
 /**
  * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of

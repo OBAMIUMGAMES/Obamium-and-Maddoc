@@ -1,0 +1,61 @@
+{
+ "note": "made by tools/matanui/kits/tex_koro_ta.py: do not edit",
+ "size": 512,
+ "layers": [
+  {
+   "name": "masonry",
+   "source": "polyhaven:volcanic_rock_tiles",
+   "metres": 3.0,
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "mean": [
+    0.05209,
+    0.04137,
+    0.03473
+   ]
+  },
+  {
+   "name": "slab",
+   "source": "polyhaven:rock_tile_floor",
+   "metres": 2.6,
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "mean": [
+    0.31052,
+    0.28348,
+    0.2411
+   ]
+  },
+  {
+   "name": "cliff",
+   "source": "polyhaven:dark_rock_02",
+   "metres": 4.5,
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "mean": [
+    0.0435,
+    0.03449,
+    0.02561
+   ]
+  },
+  {
+   "name": "paving",
+   "source": "polyhaven:volcanic_herringbone_01",
+   "metres": 2.8,
+   "licence": "CC0 1.0 (polyhaven.com/license)",
+   "mean": [
+    0.07743,
+    0.06789,
+    0.05773
+   ]
+  },
+  {
+   "name": "lava",
+   "source": "ambientcg:Lava004",
+   "metres": 7.0,
+   "licence": "CC0 1.0 (ambientcg.com/license)",
+   "mean": [
+    0.43755,
+    0.06397,
+    0.02916
+   ]
+  }
+ ]
+}

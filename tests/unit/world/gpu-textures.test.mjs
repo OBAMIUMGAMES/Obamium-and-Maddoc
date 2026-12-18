@@ -97,3 +97,24 @@ test('the pack\'s ground is the ground sheet the game reads: its layers and thei
   assert.equal(g.means.length, sheet.count);
   for (const c of g.means) for (const v of c) assert.ok(v >= 0 && v <= 1);
 });
+
+test('the pack\'s Ta-Koro materials are its strip as listed, and every one the structures name is in it', { skip: !(list && list.koroTa) && 'no Ta-Koro strip packed yet' }, () => {
+  const strip = JSON.parse(readFileSync(new URL('assets/world/kits/koro_ta_tex.json', ROOT), 'utf8'));
+  const k = list.koroTa;
+  assert.equal(list.textures.koroTa.layers, strip.layers.length);
+  assert.equal(list.textures.koroTa.width, strip.size);
+  assert.deepEqual(k.names, strip.layers.map((m) => m.name));
+  assert.deepEqual(k.metres, strip.layers.map((m) => m.metres));
+  assert.deepEqual(k.means, strip.layers.map((m) => m.mean));
+  for (const m of strip.layers) assert.match(m.licence, /^CC0/, `${m.name}: ${m.licence}`);
+  // a structures material named '@layer:ground' needs its layer in the strip and its ground fallback on the island
+  const S = CONFIG.matanui.structures;
+  for (const what of ['stone', 'fibre', 'earth']) {
+    for (const [kit, name] of Object.entries(S[what])) {
+      if (!name.startsWith('@')) continue;
+      const [layer, ground] = name.slice(1).split(':');
+      assert.ok(k.names.includes(layer), `${what}.${kit}: no layer ${layer}`);
+      assert.ok(ground, `${what}.${kit}: no ground fallback`);
+    }
+  }
+});

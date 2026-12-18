@@ -32,10 +32,11 @@ const TAU = Math.PI * 2;
  * @param {object} world decodeWorld()'s result
  * @param {object} cfg CONFIG.matanui
  * @param {{surface?:THREE.Texture, layers?:{data?:Uint8Array, texture?:THREE.Texture, means?:number[][], size:number, count:number, medium?:number}, maxAnisotropy?:number,
- *   props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
+ *   kitLayers?:{texture:THREE.Texture, names:string[], metres:number[], means:number[][]}, props?:Uint8Array, kits?:Object<string, Uint8Array>, flora?:object, rock?:object, cover?:object, storage?:{getItem:Function, setItem:Function}}} [assets]
  *   surface: the island's far-view colour and the canopy's shade (surface.png); layers: the ground materials'
  *   textures (ground.webp): their RGBA layers (loader.js groundLayers), or the GPU texture pack's array texture with
- *   the layers' mean colours (loader.js packedTextures); props and kits: what stands on the island and the models it is made of; flora: the
+ *   the layers' mean colours (loader.js packedTextures); kitLayers: a village's own materials (loader.js stripLayers or
+ *   packedTextures), which its kits name by '@name' (structures.js); props and kits: what stands on the island and the models it is made of; flora: the
  *   flora kit's pictures (loader.js floraTextures); cover: the ground cover (its kit's bytes, listing, masks and atlas:
  *   groundCover.js); storage: where the hour is kept between visits (the journey's:
  *   localStorage), none to start at the configured hour
@@ -100,7 +101,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   const kitCache = new Map();
   const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
-  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
+  const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, kitLayers: assets.kitLayers || null, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
@@ -380,7 +381,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); if (assets.kitLayers) assets.kitLayers.texture.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

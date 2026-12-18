@@ -1117,9 +1117,11 @@ export const CONFIG = {
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
       near: 220, mid: 560, far: 2500, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneScale: 1, grain: [0.55, 1.7],
-      fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
-      earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
+      // ('@layer:ground': a village's own material, its kit strip's layer - Ta-Koro's: tools/matanui/kits/tex_koro_ta.py -
+      // or the ground's `ground` where the strip is not there)
+      stone: { default: 'rock_brown', koro_ta: '@masonry:basalt', koro_ta_rock: '@cliff:basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneScale: 1, grain: [0.55, 1.7],
+      fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry', koro_ta: '@slab:basalt' }, fibreGrain: [0.9, 1.1],
+      earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow', koro_ta: '@paving:ash' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the
       // kit's colour is shown (1: as given; it is lit by nothing else)
       cave: { default: 'rock_brown' }, caveGrain: [0.62, 1.5], caveLight: 1.0,
@@ -1134,6 +1136,10 @@ export const CONFIG = {
       // and its own look, darker than the island's water and mineral-milky: `mineral` [colour (sRGB) the kit's colour
       // gives way to, how far, how bright the water is shown (x), how strong the milky film that drifts on it]
       stream: { flow: [0.6, 2.5], ripple: [1.1, 0.45], fleck: [0.16, 0.72], mineral: [0x3d5a5c, 0.55, 0.6, 0.22] },
+      // molten rock in a kit (material `lava`: Ta-Koro's wells, culverts, falls and pools; structures.js lavaMaterial):
+      // it runs `flow` m/s (layout.md 6: 0.6), its crust's pattern `repeat` m to a repeat, `crust` how much of it has
+      // cooled dark (0..1), `bright` how bright the rest is shown (x the kit's colour: only the hottest blooms)
+      lava: { flow: 0.6, repeat: 7.0, crust: 0.55, bright: 1.35 },
     },
     // the map screen (src/js/world/worldMap.js, arithmetic in mapView.js; the chart is painted from the island by
     // tools/matanui/08_chart.py). `open`: metres across the screen's width when it opens on the player; `maxScale`:

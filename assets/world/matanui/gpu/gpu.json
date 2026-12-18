@@ -141,6 +141,26 @@
     "mean": 29.53,
     "worst": 29.53
    }
+  },
+  "koroTa": {
+   "file": "koroTa.ktx2",
+   "source": "assets/world/kits/koro_ta_tex.webp",
+   "sha256": "68879c5d2575783521958838ab3ce4e4a79c72fa7cc90220a247a58b91895aa5",
+   "block": [
+    6,
+    6
+   ],
+   "srgb": true,
+   "width": 512,
+   "height": 512,
+   "layers": 5,
+   "levels": 10,
+   "gpuBytes": 792160,
+   "rgba8Bytes": 6990500,
+   "psnr": {
+    "mean": 42.12,
+    "worst": 35.24
+   }
   }
  },
  "ground": {
@@ -366,5 +386,50 @@
     0.057938
    ]
   ]
+ },
+ "koroTa": {
+  "size": 512,
+  "names": [
+   "masonry",
+   "slab",
+   "cliff",
+   "paving",
+   "lava"
+  ],
+  "metres": [
+   3,
+   2.6,
+   4.5,
+   2.8,
+   7
+  ],
+  "means": [
+   [
+    0.05209,
+    0.04137,
+    0.03473
+   ],
+   [
+    0.31052,
+    0.28348,
+    0.2411
+   ],
+   [
+    0.0435,
+    0.03449,
+    0.02561
+   ],
+   [
+    0.07743,
+    0.06789,
+    0.05773
+   ],
+   [
+    0.43755,
+    0.06397,
+    0.02916
+   ]
+  ],
+  "listing": "assets/world/kits/koro_ta_tex.json"
  }
 }

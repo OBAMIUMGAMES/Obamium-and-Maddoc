@@ -2,7 +2,7 @@
  "version": 1,
  "about": "The island's own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game's traversal controller on the island's ground; the places with no natural climb, and why. Used by the developer's tools only (teleports, route tour, the map's developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md",
  "generator": "tools/matanui/traversecheck.mjs",
- "island": "add956b207610a31",
+ "island": "2a0cd5bc5f0934e7",
  "fighters": {
   "toaku": {
    "height": 3.6,
@@ -85,10 +85,10 @@
    "share": 1
   },
   "ta": {
-   "steep": 4399,
+   "steep": 4398,
    "climbable": 3366,
    "unclimbable": {
-    "lava_crust": 1033
+    "lava_crust": 1032
    },
    "share": 0.765
   },
@@ -113,9 +113,9 @@
    "h": 14.8,
    "material": "rock_alpine",
    "top": {
-    "x": 192.11,
+    "x": 192.12,
     "y": 144.79,
-    "z": 117.26
+    "z": 117.27
    },
    "seed": {
     "region": "ta",
@@ -167,9 +167,9 @@
    "h": 13.4,
    "material": "basalt",
    "top": {
-    "x": 489.46,
+    "x": 489.47,
     "y": 43.8,
-    "z": 655.38
+    "z": 655.39
    },
    "seed": {
     "region": "ta",
@@ -187,7 +187,7 @@
       "ok": true,
       "how": "face",
       "time": 11.8,
-      "gained": 13,
+      "gained": 13.01,
       "stage": "top"
      },
      "tahu": {
@@ -222,8 +222,8 @@
    "material": "rock_alpine",
    "top": {
     "x": 187,
-    "y": 183.97,
-    "z": 188.14
+    "y": 183.98,
+    "z": 188.16
    },
    "seed": {
     "region": "ta",
@@ -241,7 +241,7 @@
       "ok": true,
       "how": "face",
       "time": 16,
-      "gained": 14.82,
+      "gained": 14.83,
       "stage": "top"
      },
      "tahu": {
@@ -276,8 +276,8 @@
    "material": "basalt",
    "top": {
     "x": 302.54,
-    "y": 159.85,
-    "z": 479.78
+    "y": 159.86,
+    "z": 479.76
    },
    "seed": {
     "region": "ta",
@@ -295,7 +295,7 @@
       "ok": true,
       "how": "face",
       "time": 9.9,
-      "gained": 8.51,
+      "gained": 8.52,
       "stage": "top"
      },
      "tahu": {
@@ -329,9 +329,9 @@
    "h": 5.5,
    "material": "rock",
    "top": {
-    "x": 969.57,
-    "y": 7.69,
-    "z": -50.18
+    "x": 969.56,
+    "y": 7.7,
+    "z": -50.17
    },
    "seed": {
     "region": "ta",
@@ -349,7 +349,7 @@
       "ok": true,
       "how": "face",
       "time": 4.4,
-      "gained": 6,
+      "gained": 6.01,
       "stage": "top"
      },
      "tahu": {
@@ -384,8 +384,8 @@
    "material": "basalt",
    "top": {
     "x": 839.32,
-    "y": 20.77,
-    "z": -48.09
+    "y": 20.78,
+    "z": -48.11
    },
    "seed": {
     "region": "ta",
@@ -437,9 +437,9 @@
    "h": 4.3,
    "material": "rock",
    "top": {
-    "x": 280.26,
+    "x": 280.25,
     "y": 141.44,
-    "z": 591.56
+    "z": 591.57
    },
    "seed": {
     "region": "ta",
@@ -491,9 +491,9 @@
    "h": 6.9,
    "material": "rock_alpine",
    "top": {
-    "x": 142.24,
+    "x": 142.23,
     "y": 19.44,
-    "z": -866.92
+    "z": -866.91
    },
    "seed": {
     "region": "ga",
@@ -547,7 +547,7 @@
    "top": {
     "x": 182.34,
     "y": 13.82,
-    "z": -612.6
+    "z": -612.58
    },
    "seed": {
     "region": "ga",
@@ -599,8 +599,8 @@
    "h": 5.8,
    "material": "rock",
    "top": {
-    "x": -7.43,
-    "y": 28.62,
+    "x": -7.44,
+    "y": 28.63,
     "z": -647.3
    },
    "seed": {
@@ -619,7 +619,7 @@
       "ok": true,
       "how": "face",
       "time": 4.7,
-      "gained": 6.26,
+      "gained": 6.27,
       "stage": "top"
      },
      "tahu": {
@@ -655,7 +655,7 @@
    "top": {
     "x": 178.77,
     "y": 45.22,
-    "z": -966.08
+    "z": -966.1
    },
    "seed": {
     "region": "po",
@@ -673,7 +673,7 @@
       "ok": true,
       "how": "face",
       "time": 14.2,
-      "gained": 15.1,
+      "gained": 15.11,
       "stage": "top"
      },
      "tahu": {
@@ -707,9 +707,9 @@
    "h": 15.6,
    "material": "canyon_strata",
    "top": {
-    "x": 77.55,
+    "x": 77.54,
     "y": 51.99,
-    "z": -911.92
+    "z": -911.91
    },
    "seed": {
     "region": "po",
@@ -761,8 +761,8 @@
    "h": 7.2,
    "material": "rock",
    "top": {
-    "x": -23.4,
-    "y": 40.18,
+    "x": -23.41,
+    "y": 40.19,
     "z": -805.37
    },
    "seed": {
@@ -781,7 +781,7 @@
       "ok": true,
       "how": "face",
       "time": 5.8,
-      "gained": 7.18,
+      "gained": 7.19,
       "stage": "top"
      },
      "tahu": {
@@ -815,8 +815,8 @@
    "h": 17.3,
    "material": "canyon_strata",
    "top": {
-    "x": 281.75,
-    "y": 41.82,
+    "x": 281.74,
+    "y": 41.83,
     "z": -1305.35
    },
    "seed": {
@@ -835,7 +835,7 @@
       "ok": true,
       "how": "face",
       "time": 18.8,
-      "gained": 18.54,
+      "gained": 18.55,
       "stage": "top"
      },
      "tahu": {
@@ -869,9 +869,9 @@
    "h": 19.7,
    "material": "canyon_strata",
    "top": {
-    "x": 123.56,
+    "x": 123.57,
     "y": 41.59,
-    "z": -977.61
+    "z": -977.62
    },
    "seed": {
     "region": "po",
@@ -889,7 +889,7 @@
       "ok": true,
       "how": "face",
       "time": 14.9,
-      "gained": 18.68,
+      "gained": 18.69,
       "stage": "top"
      },
      "tahu": {
@@ -925,7 +925,7 @@
    "top": {
     "x": 282.22,
     "y": 41.27,
-    "z": -1379.98
+    "z": -1379.99
    },
    "seed": {
     "region": "po",
@@ -943,7 +943,7 @@
       "ok": true,
       "how": "face",
       "time": 6,
-      "gained": 8.18,
+      "gained": 8.19,
       "stage": "top"
      },
      "tahu": {
@@ -978,8 +978,8 @@
    "material": "canyon_strata",
    "top": {
     "x": -97,
-    "y": 24.05,
-    "z": -1059.13
+    "y": 24.06,
+    "z": -1059.15
    },
    "seed": {
     "region": "po",
@@ -997,7 +997,7 @@
       "ok": true,
       "how": "face",
       "time": 16,
-      "gained": 20.28,
+      "gained": 20.29,
       "stage": "top"
      },
      "tahu": {
@@ -1031,9 +1031,9 @@
    "h": 18.7,
    "material": "canyon_strata",
    "top": {
-    "x": -430.28,
+    "x": -430.29,
     "y": 41.55,
-    "z": -964.83
+    "z": -964.84
    },
    "seed": {
     "region": "po",
@@ -1085,9 +1085,9 @@
    "h": 16.3,
    "material": "sand_dune",
    "top": {
-    "x": 293.85,
+    "x": 293.84,
     "y": 39.48,
-    "z": -1280.64
+    "z": -1280.63
    },
    "seed": {
     "region": "po",
@@ -1139,7 +1139,7 @@
    "h": 20.2,
    "material": "canyon_strata",
    "top": {
-    "x": -361.58,
+    "x": -361.57,
     "y": 45.85,
     "z": -865.39
    },
@@ -1195,7 +1195,7 @@
    "top": {
     "x": 42.64,
     "y": 63.9,
-    "z": -1056.3
+    "z": -1056.32
    },
    "seed": {
     "region": "po",
@@ -1213,7 +1213,7 @@
       "ok": true,
       "how": "face",
       "time": 16.5,
-      "gained": 19.23,
+      "gained": 19.24,
       "stage": "top"
      },
      "tahu": {
@@ -1247,9 +1247,9 @@
    "h": 18.3,
    "material": "canyon_strata",
    "top": {
-    "x": -208.79,
-    "y": 62.42,
-    "z": -938.77
+    "x": -208.78,
+    "y": 62.43,
+    "z": -938.76
    },
    "seed": {
     "region": "po",
@@ -1267,7 +1267,7 @@
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 17.11,
+      "gained": 17.12,
       "stage": "top"
      },
      "tahu": {
@@ -1301,9 +1301,9 @@
    "h": 16.3,
    "material": "canyon_strata",
    "top": {
-    "x": 31.83,
+    "x": 31.82,
     "y": 59.5,
-    "z": -925.11
+    "z": -925.1
    },
    "seed": {
     "region": "po",
@@ -1356,8 +1356,8 @@
    "material": "basalt",
    "top": {
     "x": 169.16,
-    "y": 162.34,
-    "z": 639.8
+    "y": 162.35,
+    "z": 639.79
    },
    "seed": {
     "region": "le",
@@ -1375,7 +1375,7 @@
       "ok": true,
       "how": "face",
       "time": 13.6,
-      "gained": 12.84,
+      "gained": 12.85,
       "stage": "top"
      },
      "tahu": {
@@ -1409,9 +1409,9 @@
    "h": 13.3,
    "material": "rock_brown",
    "top": {
-    "x": -0.16,
-    "y": 142.33,
-    "z": 722.03
+    "x": -0.17,
+    "y": 142.34,
+    "z": 722.02
    },
    "seed": {
     "region": "le",
@@ -1429,7 +1429,7 @@
       "ok": true,
       "how": "face",
       "time": 15.3,
-      "gained": 13.97,
+      "gained": 13.98,
       "stage": "top"
      },
      "tahu": {
@@ -1463,9 +1463,9 @@
    "h": 12.8,
    "material": "moss",
    "top": {
-    "x": -287.8,
-    "y": 25.26,
-    "z": 894.2
+    "x": -287.81,
+    "y": 25.27,
+    "z": 894.21
    },
    "seed": {
     "region": "le",
@@ -1483,7 +1483,7 @@
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 13.91,
+      "gained": 13.92,
       "stage": "top"
      },
      "tahu": {
@@ -1517,9 +1517,9 @@
    "h": 14.4,
    "material": "rock_brown",
    "top": {
-    "x": -102.07,
-    "y": 144.71,
-    "z": 688.06
+    "x": -102.08,
+    "y": 144.72,
+    "z": 688.05
    },
    "seed": {
     "region": "le",
@@ -1537,7 +1537,7 @@
       "ok": true,
       "how": "face",
       "time": 30.1,
-      "gained": 26.17,
+      "gained": 26.18,
       "stage": "top"
      },
      "tahu": {
@@ -1571,9 +1571,9 @@
    "h": 10.7,
    "material": "rock_brown",
    "top": {
-    "x": -66.06,
-    "y": 159.91,
-    "z": 630.51
+    "x": -66.07,
+    "y": 159.92,
+    "z": 630.5
    },
    "seed": {
     "region": "le",
@@ -1625,9 +1625,9 @@
    "h": 21.2,
    "material": "basalt",
    "top": {
-    "x": 155.83,
+    "x": 155.84,
     "y": 172.01,
-    "z": 625.92
+    "z": 625.91
    },
    "seed": {
     "region": "le",
@@ -1679,9 +1679,9 @@
    "h": 18.3,
    "material": "rock_alpine",
    "top": {
-    "x": 20.87,
-    "y": 202.38,
-    "z": 146.44
+    "x": 20.86,
+    "y": 202.39,
+    "z": 146.45
    },
    "seed": {
     "region": "ko",
@@ -1699,7 +1699,7 @@
       "ok": true,
       "how": "face",
       "time": 14.8,
-      "gained": 14.46,
+      "gained": 14.47,
       "stage": "top"
      },
      "tahu": {
@@ -1733,9 +1733,9 @@
    "h": 15.7,
    "material": "scree",
    "top": {
-    "x": -45.47,
+    "x": -45.48,
     "y": 204.26,
-    "z": 168.04
+    "z": 168.05
    },
    "seed": {
     "region": "ko",
@@ -1753,7 +1753,7 @@
       "ok": true,
       "how": "face",
       "time": 11.8,
-      "gained": 13.3,
+      "gained": 13.29,
       "stage": "top"
      },
      "tahu": {
@@ -1789,7 +1789,7 @@
    "top": {
     "x": -4,
     "y": 226.78,
-    "z": -380.79
+    "z": -380.77
    },
    "seed": {
     "region": "ko",
@@ -1842,8 +1842,8 @@
    "material": "snow",
    "top": {
     "x": -377.28,
-    "y": 544.82,
-    "z": -65.84
+    "y": 544.83,
+    "z": -65.83
    },
    "seed": {
     "region": "ko",
@@ -1861,7 +1861,7 @@
       "ok": true,
       "how": "face",
       "time": 15.3,
-      "gained": 16.25,
+      "gained": 16.26,
       "stage": "top"
      },
      "tahu": {
@@ -1895,7 +1895,7 @@
    "h": 12.6,
    "material": "rock_alpine",
    "top": {
-    "x": -630.06,
+    "x": -630.08,
     "y": 272.93,
     "z": -358.52
    },
@@ -1949,9 +1949,9 @@
    "h": 16.6,
    "material": "snow_rock",
    "top": {
-    "x": -291.05,
-    "y": 532.45,
-    "z": -271.98
+    "x": -291.06,
+    "y": 532.44,
+    "z": -271.99
    },
    "seed": {
     "region": "ko",
@@ -1969,7 +1969,7 @@
       "ok": true,
       "how": "face",
       "time": 21.8,
-      "gained": 23.48,
+      "gained": 23.47,
       "stage": "top"
      },
      "tahu": {
@@ -2003,7 +2003,7 @@
    "h": 18.9,
    "material": "rock_alpine",
    "top": {
-    "x": -103.86,
+    "x": -103.87,
     "y": 327.76,
     "z": 67.97
    },
@@ -2023,7 +2023,7 @@
       "ok": true,
       "how": "face",
       "time": 18.4,
-      "gained": 18.96,
+      "gained": 18.97,
       "stage": "top"
      },
      "tahu": {
@@ -2057,9 +2057,9 @@
    "h": 14.3,
    "material": "snow",
    "top": {
-    "x": -613.43,
-    "y": 327,
-    "z": -230.77
+    "x": -613.42,
+    "y": 327.01,
+    "z": -230.76
    },
    "seed": {
     "region": "ko",
@@ -2077,7 +2077,7 @@
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 14.14,
+      "gained": 14.15,
       "stage": "top"
      },
      "tahu": {
@@ -2111,9 +2111,9 @@
    "h": 11.7,
    "material": "snow",
    "top": {
-    "x": -422.24,
+    "x": -422.25,
     "y": 485.02,
-    "z": -104.94
+    "z": -104.92
    },
    "seed": {
     "region": "ko",
@@ -2165,9 +2165,9 @@
    "h": 11.8,
    "material": "snow",
    "top": {
-    "x": -174.64,
-    "y": 556.62,
-    "z": -143.77
+    "x": -174.65,
+    "y": 556.63,
+    "z": -143.76
    },
    "seed": {
     "region": "ko",
@@ -2219,9 +2219,9 @@
    "h": 9.2,
    "material": "rock",
    "top": {
-    "x": 72.11,
+    "x": 72.1,
     "y": 168.68,
-    "z": 90.89
+    "z": 90.88
    },
    "seed": {
     "region": "ko",
@@ -2273,7 +2273,7 @@
    "h": 9.3,
    "material": "rock_alpine",
    "top": {
-    "x": -400.16,
+    "x": -400.15,
     "y": 464.23,
     "z": -304.78
    },
@@ -2327,9 +2327,9 @@
    "h": 6.9,
    "material": "rock",
    "top": {
-    "x": -451.94,
+    "x": -451.92,
     "y": 331.41,
-    "z": 68.53
+    "z": 68.52
    },
    "seed": {
     "region": "ko",
@@ -2347,7 +2347,7 @@
       "ok": true,
       "how": "face",
       "time": 5.7,
-      "gained": 7.1,
+      "gained": 7.11,
       "stage": "top"
      },
      "tahu": {
@@ -2381,9 +2381,9 @@
    "h": 11.6,
    "material": "snow",
    "top": {
-    "x": -480.01,
-    "y": 320.19,
-    "z": -362.73
+    "x": -480,
+    "y": 320.2,
+    "z": -362.72
    },
    "seed": {
     "region": "ko",
@@ -2401,7 +2401,7 @@
       "ok": true,
       "how": "face",
       "time": 10.6,
-      "gained": 11.19,
+      "gained": 11.2,
       "stage": "top"
      },
      "tahu": {
@@ -2435,9 +2435,9 @@
    "h": 5.1,
    "material": "snow",
    "top": {
-    "x": -545.43,
-    "y": 254.58,
-    "z": 128.37
+    "x": -545.44,
+    "y": 254.59,
+    "z": 128.35
    },
    "seed": {
     "region": "ko",
@@ -2489,7 +2489,7 @@
    "h": 14.6,
    "material": "basalt",
    "top": {
-    "x": -224.89,
+    "x": -224.87,
     "y": 431.71,
     "z": 8.68
    },
@@ -2509,7 +2509,7 @@
       "ok": true,
       "how": "face",
       "time": 14.1,
-      "gained": 14.33,
+      "gained": 14.34,
       "stage": "top"
      },
      "tahu": {
@@ -2543,9 +2543,9 @@
    "h": 4.5,
    "material": "rock_alpine",
    "top": {
-    "x": -488.99,
-    "y": 334.55,
-    "z": 27.35
+    "x": -488.97,
+    "y": 334.54,
+    "z": 27.36
    },
    "seed": {
     "region": "ko",
@@ -2563,7 +2563,7 @@
       "ok": true,
       "how": "face",
       "time": 10.1,
-      "gained": 10.26,
+      "gained": 10.25,
       "stage": "top"
      },
      "tahu": {
@@ -2598,8 +2598,8 @@
    "material": "scree",
    "top": {
     "x": -100.58,
-    "y": 246.03,
-    "z": 137.74
+    "y": 246.04,
+    "z": 137.72
    },
    "seed": {
     "region": "ko",
@@ -2617,7 +2617,7 @@
       "ok": true,
       "how": "face",
       "time": 45.4,
-      "gained": 48.46,
+      "gained": 48.47,
       "stage": "top"
      },
      "tahu": {
@@ -2651,7 +2651,7 @@
    "h": 18.1,
    "material": "cave_rock",
    "top": {
-    "x": -493.17,
+    "x": -493.18,
     "y": 41.27,
     "z": -862.13
    },
@@ -2705,9 +2705,9 @@
    "h": 15.6,
    "material": "cave_rock",
    "top": {
-    "x": -404.43,
-    "y": 65.29,
-    "z": -804.32
+    "x": -404.42,
+    "y": 65.3,
+    "z": -804.31
    },
    "seed": {
     "region": "onu",
@@ -2725,7 +2725,7 @@
       "ok": true,
       "how": "face",
       "time": 14.4,
-      "gained": 15.49,
+      "gained": 15.5,
       "stage": "top"
      },
      "tahu": {
@@ -2759,9 +2759,9 @@
    "h": 10.4,
    "material": "cave_rock",
    "top": {
-    "x": -752.46,
+    "x": -752.45,
     "y": 16.21,
-    "z": -1205.53
+    "z": -1205.55
    },
    "seed": {
     "region": "onu",
@@ -2813,9 +2813,9 @@
    "h": 16.2,
    "material": "cave_rock",
    "top": {
-    "x": -480.26,
+    "x": -480.27,
     "y": 59.51,
-    "z": -963.09
+    "z": -963.11
    },
    "seed": {
     "region": "onu",
@@ -2833,7 +2833,7 @@
       "ok": true,
       "how": "face",
       "time": 16.4,
-      "gained": 16.07,
+      "gained": 16.08,
       "stage": "top"
      },
      "tahu": {
@@ -2867,9 +2867,9 @@
    "h": 8.8,
    "material": "mossy_outcrop",
    "top": {
-    "x": -236.36,
-    "y": 101.28,
-    "z": 287.86
+    "x": -236.35,
+    "y": 101.29,
+    "z": 287.84
    },
    "seed": {
     "region": "kini",
@@ -2887,7 +2887,7 @@
       "ok": true,
       "how": "face",
       "time": 13.7,
-      "gained": 13.12,
+      "gained": 13.13,
       "stage": "top"
      },
      "tahu": {
@@ -2921,8 +2921,8 @@
    "h": 4.8,
    "material": "mossy_outcrop",
    "top": {
-    "x": -211.56,
-    "y": 83.74,
+    "x": -211.54,
+    "y": 83.75,
     "z": 394.66
    },
    "seed": {
@@ -2975,9 +2975,9 @@
    "h": 5.7,
    "material": "mossy_outcrop",
    "top": {
-    "x": -338.92,
+    "x": -338.91,
     "y": 292.74,
-    "z": 127.28
+    "z": 127.27
    },
    "seed": {
     "region": "kini",
@@ -3029,7 +3029,7 @@
    "h": 3.5,
    "material": "gray_rocks",
    "top": {
-    "x": 327.23,
+    "x": 327.24,
     "y": 36.95,
     "z": -483.79
    },
@@ -3049,7 +3049,7 @@
       "ok": true,
       "how": "face",
       "time": 3.5,
-      "gained": 3.61,
+      "gained": 3.62,
       "stage": "top"
      },
      "tahu": {
@@ -3083,9 +3083,9 @@
    "h": 5.2,
    "material": "rock",
    "top": {
-    "x": 218.63,
+    "x": 218.61,
     "y": 164.41,
-    "z": 155.48
+    "z": 155.49
    },
    "seed": {
     "region": "ta",

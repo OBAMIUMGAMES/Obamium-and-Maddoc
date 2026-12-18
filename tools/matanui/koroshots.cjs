@@ -16,20 +16,41 @@ const path = require('path');
 // per site: its pictures. `player`: where the fighter stands [out, side] and what he looks at [out, side];
 // `eye` / `target`: the camera [out, side, up] (absent: the game's own chase camera); `figures`: also Dreadnought
 // and the villager-sized robot beside him; `far`: metres to which the haze is pushed back for the picture.
+// `uv`: the places are in the site's plan instead ([u, v] and [u, v, y], y over the site's `base` height; out = -v,
+// side = u); `hour`: the time of day, snapped; `view`: 'wire' (every mesh as its wireframe) or 'collision' (the
+// developer's collision view drawn over it).
 const SITES = {
   ta_koro: {
+    // (the fortress on the Lake of Fire, kits/plan_koro_ta.py: `uv` places are in its plan - u across the bridge's
+    // line, v along it toward the sanctum, y over the plateau (14.0 m); out = -v, side = u)
+    base: 14.0,
     shots: [
-      { name: 'approach-from-the-shore', player: [172, 0], look: [80, 0], eye: [190, -9, 8], target: [70, 2, 10] },
-      { name: 'on-the-bridge', player: [128, 0], look: [70, 0] },
-      { name: 'at-the-gate', player: [86, 0], look: [60, 0], eye: [101, 6.5, 4.2], target: [72, -1, 9.5], figures: true },
-      { name: 'in-the-gateway', player: [74, 0], look: [40, 0] },
-      { name: 'the-court', player: [6, 2], look: [40, 14], eye: [30, 10, 6.5], target: [-26, -8, 4], figures: true },
-      { name: 'a-dwelling-in-the-wall', piece: 'koro_ta/wall_b', eye: [0, -17, 4.2], target: [0, 0, 4.5], figures: true },
-      { name: 'huts', piece: 'koro_ta/hut_b', eye: [9, -15, 3.6], target: [0, 0, 2.6], figures: true },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [185, -150, 150], target: [20, 0, 0], far: 20000 },
-      { name: 'from-the-lake-rim', player: [150, 0], look: [80, 0], eye: [150, 150, 26], target: [10, 0, 6], far: 20000 },
-      { name: 'from-600-m', player: [150, 0], look: [80, 0], eyeAway: 600, up: 60, far: 30000 },
-      { name: 'from-1600-m', player: [150, 0], look: [80, 0], eyeAway: 1600, up: 160, far: 60000, lens: 28 },
+      { name: 'aerial', uv: true, player: [0, -12], look: [0, 20], eye: [-175, -235, 150], target: [0, 0, 8], far: 20000, hour: 11 },
+      { name: 'approach-from-the-shore', uv: true, player: [0, -172], look: [0, -100], eye: [9, -192, 5], target: [0, -90, 14], far: 20000, hour: 11 },
+      { name: 'the-bridge-from-the-lake', uv: true, player: [0, -118], look: [0, -80], eye: [58, -136, -3], target: [0, -114, 0], far: 20000, hour: 11 },
+      { name: 'on-the-bridge-dreadnought-and-toaku', uv: true, player: [-2, -112], look: [0, -80], eye: [1, -132, 4.5], target: [0, -100, 2.5], figures: true, hour: 11 },
+      { name: 'the-gate', uv: true, player: [1.5, -92], look: [0, -60], eye: [2.5, -108, 3.2], target: [0, -71, 7], figures: true, hour: 11 },
+      { name: 'the-gate-court-and-main-stair', uv: true, player: [0, -52], look: [0, -30], eye: [-9, -64, 4.5], target: [0, -30, 3], hour: 11 },
+      { name: 'the-plaza-and-hearth', uv: true, player: [4, -24], look: [0, -10], eye: [-22, -36, 10], target: [0, -8, 4], figures: true, hour: 11 },
+      { name: 'the-west-ward-streets', uv: true, player: [-30, -38], look: [-55, -40], eye: [-20, -36, 2.2], target: [-58, -42, 3], figures: true, hour: 11 },
+      { name: 'the-ramparts', uv: true, player: [-30, -38], look: [-55, -40], eye: [-71, -40, 10.5], target: [-24, -67, 9], hour: 11 },
+      { name: 'a-watchtower', uv: true, player: [55, -20], look: [80, -15], eye: [52, -30, 12], target: [84, -15, 15], hour: 11 },
+      { name: 'the-arena', uv: true, player: [40, 6], look: [52, 6], eye: [26, -8, 7], target: [56, 8, 0], hour: 11 },
+      { name: 'the-forge', uv: true, player: [40, 32], look: [50, 40], eye: [36, 28, 3.5], target: [50.5, 40, 2], figures: true, hour: 11 },
+      { name: 'the-sanctum-of-vakama', uv: true, player: [0, 42], look: [0, 60], eye: [0, 30, 10], target: [0, 63, 15], figures: true, hour: 11 },
+      { name: 'the-foundations-on-the-lake', uv: true, player: [0, -118], look: [0, -80], eye: [96, -112, -4], target: [30, -72, -1], far: 20000, hour: 11 },
+      { name: 'a-lavafall', uv: true, player: [40, 32], look: [60, 45], eye: [97, 56, 1], target: [66, 45.6, -3.5], far: 20000, hour: 11 },
+      { name: 'the-lavafall-under-the-donjon', uv: true, player: [0, 42], look: [0, 60], eye: [9, 104, 1.5], target: [0, 75, -2], far: 20000, hour: 11 },
+      { name: 'masonry-close', uv: true, player: [0, -90], look: [0, -60], eye: [-4.5, -82, 2.2], target: [-12.5, -73, 3], hour: 11 },
+      { name: 'lava-close', uv: true, player: [0, -118], look: [0, -80], eye: [24, -106, 0], target: [30, -88, -4.5], hour: 11 },
+      { name: 'sunset', uv: true, player: [0, -12], look: [0, 20], eye: [-150, -205, 42], target: [0, 0, 10], far: 20000, hour: 18.6 },
+      { name: 'night-the-plaza', uv: true, player: [4, -24], look: [0, -10], eye: [-22, -36, 10], target: [0, -8, 4], hour: 22.5 },
+      { name: 'night-from-the-shore', uv: true, player: [0, -172], look: [0, -100], eye: [9, -192, 5], target: [0, -90, 14], far: 20000, hour: 22.5 },
+      { name: 'wireframe', uv: true, player: [0, -12], look: [0, 20], eye: [-175, -235, 150], target: [0, 0, 8], far: 20000, hour: 11, view: 'wire' },
+      { name: 'collision-the-gate', uv: true, player: [1.5, -92], look: [0, -60], eye: [2.5, -108, 3.2], target: [0, -71, 7], hour: 11, view: 'collision' },
+      { name: 'collision-the-plaza', uv: true, player: [4, -24], look: [0, -10], eye: [-22, -36, 10], target: [0, -8, 4], hour: 11, view: 'collision' },
+      { name: 'from-600-m', player: [150, 0], look: [80, 0], eyeAway: 600, up: 60, far: 30000, hour: 11 },
+      { name: 'from-1600-m', player: [150, 0], look: [80, 0], eyeAway: 1600, up: 160, far: 60000, lens: 28, hour: 11 },
     ],
     // the walk: from outside the bridge head, straight in until the court; then into the wall; then off the bridge's side
     walk: { from: [182, 0], until: 12, wall: [0, 1], bridge: [112, 0] },
@@ -189,10 +210,12 @@ const SITES = {
   for (const shot of plan.shots) {
     if (flags.walk && !only) break;                                // (--walk alone: the walk only; with --only: those pictures, then the walk)
     if (only && !only.includes(shot.name)) continue;
+    if (plan.base !== undefined) shot.base = plan.base;
     const info = await page.evaluate((s) => {
       const g = window.__game, G = g.G, map = G.map, K = window.__koro, T = g.THREE;
       g.stage.clear();
-      let base = s.player ? K.place(s.player) : null, yaw = 0, frameAt = [0, 0, 0];
+      const uv = (q) => K.at(-q[1], q[0]);                            // (a plan place: [u, v] -> out = -v, side = u)
+      let base = s.player ? (s.uv ? uv(s.player) : K.place(s.player)) : null, yaw = 0, frameAt = [0, 0, 0];
       if (s.piece) {
         // in front of the first piece of that kind: the picture's frame is the piece's own (its -z is its front)
         const p = K.site.pieces.find((q) => q.m === s.piece);
@@ -202,7 +225,7 @@ const SITES = {
         if (!base) base = local(-3.5, -11);
         frameAt = (lx, ly, lz) => { const q = local(lx, lz); return [q[0], p.y + ly, q[1]]; };
       }
-      const look = s.look ? K.place(s.look) : s.piece ? [K.site.pieces.find((q) => q.m === s.piece).x, K.site.pieces.find((q) => q.m === s.piece).z] : K.c;
+      const look = s.look ? (s.uv ? uv(s.look) : K.place(s.look)) : s.piece ? [K.site.pieces.find((q) => q.m === s.piece).x, K.site.pieces.find((q) => q.m === s.piece).z] : K.c;
       const facing = Math.atan2(look[0] - base[0], look[1] - base[1]);
       g.travel({ x: base[0], z: base[1], facing });
       const p = G.player;
@@ -213,6 +236,7 @@ const SITES = {
         g.stage.figure('dreadnought', p.pos.x - fx * 5.0, p.pos.z - fz * 5.0, facing);
         g.stage.figure('tonua', p.pos.x + fx * 3.6, p.pos.z + fz * 3.6, facing);
       }
+      if (s.hour !== undefined && map.sky) map.sky.setHour(s.hour, true);   // (the time of day: snapped, the light at once)
       for (let i = 0; i < 24; i++) g.step(1);
       const c = g.camera;
       if (s.lens) { c.fov = s.lens; c.updateProjectionMatrix(); }
@@ -222,6 +246,7 @@ const SITES = {
         c.position.set(e[0], Math.max(map.ground.terrain(e[0], e[1]) + 12, K.y0 + s.up), e[1]);
         c.lookAt(K.c[0], K.y0 + 8, K.c[1]);
       } else if (s.eye) {
+        if (s.uv) { const e = uv(s.eye), t = uv(s.target); c.position.set(e[0], s.base + s.eye[2], e[1]); c.lookAt(t[0], s.base + s.target[2], t[1]); } else
         if (s.piece) { const e = frameAt(s.eye[0], s.eye[2], s.eye[1]), t = frameAt(s.target[0], s.target[2], s.target[1]); c.position.set(e[0], e[1], e[2]); c.lookAt(t[0], t[1], t[2]); } else {
           const e = K.at(s.eye[0], s.eye[1]), t = K.at(s.target[0], s.target[1]);
           c.position.set(e[0], K.y0 + s.eye[2], e[1]); c.lookAt(t[0], K.y0 + s.target[2], t[1]);
@@ -229,15 +254,22 @@ const SITES = {
       }
       if (s.eye || s.eyeAway) map.update(0, { x: c.position.x, y: p.pos.y, z: c.position.z }, true);
       if (s.far) map.atmosphere.fog.far = s.far;
+      // `view`: 'wire' - every mesh drawn as its wireframe; 'collision' - the developer's collision view over the picture
+      const wired = [];
+      if (s.view === 'wire') g.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.wireframe) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (!m.wireframe) { m.wireframe = true; wired.push(m); } } });
+      if (s.view === 'collision') { g.collisionView.set(true); g.step(1); }
       g.renderOnly(); g.finishGL(); g.renderOnly(); g.finishGL();
       const st = map.structures;
       out.camera = [+c.position.x.toFixed(1), +c.position.y.toFixed(1), +c.position.z.toFixed(1)];
       out.away = +Math.hypot(c.position.x - K.c[0], c.position.z - K.c[1]).toFixed(0);
       out.structures = { ...st.stats, levels: st.sites.map((q) => q.level) };
       out.frameStats = g.renderStats();
+      out.hour = map.sky ? +map.sky.hour.toFixed(2) : null;
+      window.__undo = () => { for (const m of wired) m.wireframe = false; if (s.view === 'collision') g.collisionView.set(false); };
       return out;
     }, shot);
     await page.screenshot({ path: path.join(outDir, `${siteId}-${shot.name}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 });
+    await page.evaluate(() => window.__undo && window.__undo());
     console.log(JSON.stringify(info));
   }
 

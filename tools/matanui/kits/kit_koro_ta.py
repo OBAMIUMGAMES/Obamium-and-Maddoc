@@ -1,456 +1,1697 @@
 """
-Kit `koro_ta`: Ta-Koro, the fortified village on its rock in the Lake of Fire.
+Kits `koro_ta` and `koro_ta_rock`: Ta-Koro rebuilt (TA-KORO & TOAKU REBORN, sections 4-9) to the level designer's
+plan (production/levels/ta-koro/layout.md; its measures in plan_koro_ta.py) - the basalt fortress on its rock in
+the Lake of Fire: an oval curtain wall with a walk round it, eight watchtowers and two gate bastions, a gatehouse, a
+five-arched bridge to a fort on the shore, two terraces over the lower ward, a fire plaza, a sanctum before a
+stepped donjon, an amphitheatre, an open forge, houses, lava falls from wells inside the wall, crags behind - on
+the Visual Reference Bible's Ta-Wahi page ("a fortified settlement within the lava-lake setting; entrance, bridge
+approaches, courtyards, huts, torch niches and a Kolhii field ... basalt formations, volcanic cliff modules, lava
+material, carved doors, torch fixtures, stone bridge, huts and walls. Avoid shiny futuristic steel or uniform cubes").
 
-    python3 tools/matanui/kits/kit_koro_ta.py   ->  assets/world/kits/koro_ta.glb
+    python3 tools/matanui/kits/kit_koro_ta.py                    ->  assets/world/kits/koro_ta.glb, koro_ta_rock.glb
+    blender -b --python tools/matanui/kits/kit_koro_ta.py        ->  the same, and the Blender source
+                                                                     assets/source/villages/ta_koro/koro_ta_kit.blend
+                                                                     (every model at every level, by collection;
+                                                                     never shipped)
 
-What the sources give (world bible 5.1): "The village's exterior was designed like a fortress", with "high,
-fortified walls"; huts "built from cooled lava", "the majority of which were built into the walls"; the bridge
-"was made of several stone platforms that could be raised and lowered into the lava"; a guard's "winch room"; "a
-small fortress" at the lake's entrance. The one large picture in hand (the 2001 game's screen,
-reference/01-ta-wahi/ta-koro-architecture-mnog.png) shows, and this kit follows it for manner: masonry in tiers of
-dark grey slabs with projecting ledges; tall tapering masses ending in points beside and above the gate; a
-rectangular gateway in a stepped surround, glowing orange-red from within, small flames over it and beside it with
-their light on the wall; many small, tall, round-topped windows lit amber, set singly and in twos and threes at
-uneven heights; one pale grey domed hut with round portholes and two dark lines round it on a low stepped base;
-slender pillars with flame-shaped tops; a brazier bowl on a square post; dark flags with pools of amber light.
-From memory of the game (research 02, not seen again): low rounded huts "with glowing openings".
+The kit is made by this script (geometry by rule, arch.py); the .blend is the same geometry saved by Blender for
+inspection, not an input. Two kits because the game textures a kit's stone with ONE layer: the masonry (koro_ta:
+volcanic rubble courses) and the living rock (koro_ta_rock: the cliff basalt).
 
-What is this project's own, because no source gives it: every dimension (sized for fighters of 3.6 and 5.2 m and
-villagers of 1.75 m: bible 3.5), the plan of a wall section, how many tiers it has, the pylons at the joints, the
-bridge platform's make (the pier and the basalt columns beside it), the house at the bridge head (the texts'
-"winch room": no picture of it).
+Materials (kits/README.md; CONFIG.matanui.structures names each kit's textures - Ta-Koro's are its own strip,
+tex_koro_ta.py): koro_ta `stone` the masonry, `fibre` dressed slabs (the wall-walk, treads, the bridge's deck, the
+tiers), `earth` the terraces' herringbone paving, `paint`, `glow`, `halo`, `lava` (molten rock: light of its own;
+its normals give the way it runs, the colour how hot it is); koro_ta_rock `stone` the basalt, `lava`, `halo`.
 
-Pieces (origin on the ground at the piece's middle; a wall runs along x, its inner face toward -z):
-  wall_a        a plain section, 12.4 m long, 10 m to its upper ledge, crags above; lit windows on the inner face
-  wall_b        a section with a dwelling built into its inner face: a shut door, windows, a torch
-  wall_c        a section with a buttress on its outer face and slits
-  wall_d        a section with a dwelling whose doorway stands open on its fire-lit room, under a porch slab
-  pylon_a/b     the tapering towers at the wall's joints (17 and 20.5 m)
-  gate          the gatehouse: two great pylons, the gateway between them (6.5 m wide, 8 m high clear) in its
-                stepped surround, the lifted gate slab in its slot, a gallery of windows over it, torches
-  hut_a/b/c     free-standing domed huts, 6.5, 8 and 5 m across (a and b with open, fire-lit doorways)
-  pillar_a      a pillar with a flame-shaped top
-  brazier_a     a bowl of fire on a square post, its light on the ground round it
-  bridge_a/b    a platform of the bridge: a pier standing in the lava, its flat top the deck (y = 0), 11 m long
-                and 10.8 m wide, its ends square to the way
-  fort_a        the bridge head on the shore: a lesser gate, as wide and as high in the clear, its towers lower
-  house_a       a closed masonry house (the winch room by the bridge head): exterior only, its door shut
+Every size is for the game's bodies (brief section 8): Toaku 3.6 m, r 0.9; Dreadnought 5.2 m, r 1.35. The plan's
+classes (layout.md 0.3): D (Dreadnought) ways at least 4.5 m wide and 7 m clear; T (Toaku only) 2.4 m and 5.5 m.
 
-Levels: lod0 everything; lod1 the masses, ledges and lights; lod2 the masses and the brightest lights only (what
-the fortress is from across the lake and from the mountain).
+Two kinds of model:
+  - modules, each in its own frame (origin on the ground at its middle; a wall runs along x, its outer face toward
+    +z; a building's door looks toward -z), placed by 09_structures.py: watchtower_d/o, gate_bastion, gatehouse,
+    bridge_bay, bridge_abut, bridge_abut_shore, bridgehead, winch_house, roundhouse, kiln_house(_b),
+    octagon_house, twin_bay_hall, storehouse, forge, sanctum_gate, donjon, hearth, brazier, pylon_a/b, fire_well,
+    banner_crimson/darkred/orange; koro_ta_rock: basalt_cluster, crag_w/e, fall, fall_pool
+  - the site's own shapes, laid out by the same rules in the plan's frame (origin the plan's middle on the plateau,
+    x = u, z = v; placed once at (0, 0) turned plan_koro_ta.YAW): curtain (every bay of the wall between its towers,
+    mitred, its culverts and torch niches), ward_t1, ward_t2, podium (the terraces: their paving, retaining walls,
+    parapets), amphitheatre (its floor's tiers), stairs (every flight of the plan), plaza (its paving rings);
+    koro_ta_rock: cliff (basalt columns round the rock from the lake to the plateau's edge), crust (the cooled lava
+    round its foot). A bay is a module too - curtain_bay() - laid along the wall's line, each mitred to its neighbours.
+
+Levels: lod0 everything; lod1 the masses, ledges and lights (merlons as a band, no slits, no light pools); lod2 the
+silhouette and the brightest lights.
 """
 import os
+import sys
+
 import numpy as np
 
-from arch import Build
-from glb import write_glb
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from arch import Build          # noqa: E402
+from glb import write_glb       # noqa: E402
+import plan_koro_ta as P        # noqa: E402
 
 SEED = 2001
-HERE = os.path.dirname(os.path.abspath(__file__))
-KITS = os.path.normpath(os.path.join(HERE, '../../../assets/world/kits'))
+ROOT = os.path.normpath(os.path.join(HERE, '../../..'))
+KITS = os.path.join(ROOT, 'assets/world/kits')
+SOURCE = os.path.join(ROOT, 'assets/source/villages/ta_koro')
 
-# Colours of the game's screen (bible 5.1 palette): masonry #343434, #544e4d, #6d6462; the hut's shell #c0bcb7;
-# window light #e7b534; torch light #9e6418; the doorway's fire #b55931. A stone's colour here is its colour in the
-# game: the rock texture only breaks it. Stored a little above the picture's (which is a night scene; ours is day).
-DARK, MID, LIGHT, LEDGE = (0.30, 0.29, 0.29), (0.41, 0.39, 0.39), (0.48, 0.455, 0.45), (0.27, 0.26, 0.26)   # (a ledge's top lies in the sun beside faces in shade: stored dark, or it draws a white line round every tier)
-SHELL, SHELL_LINE, SHELL_DARK = (0.75, 0.74, 0.72), (0.42, 0.41, 0.40), (0.20, 0.19, 0.19)
-AMBER, FIRE, EMBER = (0.906, 0.71, 0.204), (1.0, 0.45, 0.14), (0.86, 0.22, 0.06)
-DOOR_LOW, DOOR_HIGH = (0.93, 0.42, 0.11), (0.24, 0.08, 0.035)        # a fire-lit room through its doorway: floor, lintel
-TORCH_LIGHT, FIRE_LIGHT, BRAZIER_LIGHT = (0.50, 0.27, 0.07), (0.60, 0.22, 0.06), (0.52, 0.33, 0.10)   # light thrown on stone
-VOID, LEAF = (0.035, 0.03, 0.03), (0.16, 0.14, 0.13)
+# ---- the curtain's section (layout.md 3.1), across it: d outward from its centre-line ----
+WALK = P.WALK                    # 8.0: the walk over the plateau
+FACE = 3.0                       # its faces 3 m either side of the line
+PLINTH = 3.8                     # its foot flares to 3.8 (battered between 0 and 3)
+WALK_D = (-2.6, 2.0)             # the walk between the inner kerb and the breastwork
+BREAST = WALK + 1.4              # the breastwork's top
+MERLON_TOP = WALK + 3.0
+KERB = WALK + 1.1                # the inner rail's top
+TOWER_R = P.TOWER_R              # 5.0 at the walk (its foot 5.6)
+BASTION_R = P.BASTION_R          # 7.0
+DECK = WALK + 0.05               # a tower's floor: a step over the walk, never in one plane with it
+GALLERY = 7.5                    # a tower's gallery: clear over its floor
+BRIDGE_PITCH, BRIDGE_SPAN, BRIDGE_HW, BRIDGE_PARAPET = 13.5, 10.0, 5.0, 0.6
 
-WALL_L, WALL_T = 12.4, 3.2            # a section's length and its thickness at the foot
+# ---- colours (sRGB, as the game shows them before its textures break them) ----
+DARK, MID, LIGHT, LEDGE = (0.30, 0.28, 0.27), (0.39, 0.36, 0.34), (0.47, 0.43, 0.40), (0.26, 0.245, 0.235)
+SLAB, PAVE, PAVE_DARK = (0.47, 0.44, 0.41), (0.50, 0.47, 0.44), (0.33, 0.30, 0.28)
+STUCCO = (0.541, 0.506, 0.478)                                   # #8a817a (layout.md 5.2: the roundhouses)
+ROCK, ROCK_DARK, SCREE = (0.38, 0.35, 0.33), (0.27, 0.25, 0.24), (0.33, 0.30, 0.28)
+WOOD, IRON, VOID = (0.22, 0.12, 0.08), (0.12, 0.10, 0.10), (0.035, 0.03, 0.03)
+EMBER_BED = (0.18, 0.06, 0.03)
+# the standards (brief section 5; layout.md 9: exactly these): crimson, dark red, burnt orange
+CRIMSON, DARK_RED, BURNT = (0x8b / 255, 0x1a / 255, 0x1a / 255), (0x5a / 255, 0x0f / 255, 0x0f / 255), (0xc4 / 255, 0x50 / 255, 0x1a / 255)
+AMBER = (0.906, 0.71, 0.204)
+TORCH_LIGHT, FIRE_LIGHT, BRAZIER_LIGHT = (0.50, 0.27, 0.07), (0.60, 0.22, 0.06), (0.52, 0.33, 0.10)
+LAVA_HOT, LAVA, LAVA_CRUST = (1.0, 0.62, 0.18), (0.95, 0.30, 0.06), (0.30, 0.07, 0.025)
+UP = (0.0, 1.0, 0.0)
 
 
-def tone(rng, col, k=0.07):
+def tone(rng, col, k=0.06):
     """A stone's colour, a little off its neighbours'."""
     return tuple(np.clip(np.array(col) * (1 + rng.uniform(-k, k)), 0, 1))
 
 
-def windows(b, seed, xs, y, z, facing, lod, w=0.56, h=1.9, dark=0.22):
-    """
-    Windows along a wall face at about height y: tall, narrow, round-topped, each at its own height, most of them
-    lit, some brighter than others. The same ones are lit at every level; from afar fewer, larger panes stand for them.
-    """
-    r = np.random.default_rng(seed)
-    n = len(xs)
-    lit = np.where(r.random(n) < dark, 0.0, r.uniform(0.72, 1.0, n))
-    dy, dh, dx = r.uniform(-0.4, 0.4, n), r.uniform(0.85, 1.15, n), r.uniform(-0.25, 0.25, n)
-    if lod == 2:                                                   # one pane for each two, if either is lit
-        for i in range(0, n, 2):
-            if lit[i:i + 2].max() > 0:
-                b.window(float(np.mean(xs[i:i + 2])), y, z, w * 1.7, h * 1.2, facing=facing, glow=AMBER, lod=lod, lit=float(lit[i:i + 2].max()))
-        return
-    for i in range(n):
-        b.window(xs[i] + dx[i], y + dy[i], z, w, h * dh[i], facing=facing, glow=AMBER, lod=lod, lit=float(lit[i]))
-
-
-def wall_body(b, rng, lod, crags=True):
-    """The section every wall piece shares: a battered base course, two tiers, ledges, crags along the top."""
-    hl = WALL_L / 2
-    b.frustum(-1.6, 2.4, (hl, WALL_T / 2), (hl, WALL_T / 2 - 0.22), col=tone(rng, DARK), top=False)
-    b.frustum(2.4, 2.75, (hl + 0.05, WALL_T / 2 + 0.12), col=tone(rng, MID), top_col=LEDGE)
-    b.frustum(2.75, 6.6, (hl, WALL_T / 2 - 0.3), (hl, WALL_T / 2 - 0.45), col=tone(rng, MID), top=False)
-    b.frustum(6.6, 6.95, (hl + 0.05, WALL_T / 2 - 0.1), col=tone(rng, LIGHT), top_col=LEDGE)
-    b.frustum(6.95, 9.7, (hl, WALL_T / 2 - 0.55), (hl, WALL_T / 2 - 0.68), col=tone(rng, MID), top=False)
-    b.frustum(9.7, 10.0, (hl + 0.05, WALL_T / 2 - 0.35), col=tone(rng, LIGHT), top_col=LEDGE)
-    if crags:
-        # pointed crags of uneven height along the top (the screen's "pointed crags above"): fewer and larger from afar
-        n = (5, 3, 2)[lod]
-        xs = np.linspace(-hl + 1.3, hl - 1.3, n) + rng.uniform(-0.4, 0.4, n)
-        b.courses = 0.0                                             # (a crag is one stone)
-        for x in xs:
-            w, hgt = rng.uniform(0.9, 1.5) * (1, 1.3, 1.7)[lod], rng.uniform(1.4, 3.3)
-            b.frustum(10.0, 10.0 + hgt * 0.45, (w, 0.75), (w * 0.72, 0.6), at0=(x, 0), at1=(x, 0), col=tone(rng, DARK), top=False)
-            b.spike(10.0 + hgt * 0.45, 10.0 + hgt, (w * 0.72, 0.6), tip=(x + rng.uniform(-0.5, 0.5) * w, rng.uniform(-0.2, 0.2)), at=(x, 0), col=tone(rng, DARK))
-        b.courses = 1.0
-
-
-def wall(seed, kind, lod):
-    rng = np.random.default_rng(seed)
+def new(seed):
+    """A Build for masonry: single stones (the texture lays the courses)."""
     b = Build(seed)
-    wall_body(b, rng, lod)
-    zi, zo = -(WALL_T / 2 - 0.55), WALL_T / 2 - 0.55            # the upper tier's faces: inner (toward -z), outer
-    zi1, zo1 = -(WALL_T / 2 - 0.3), WALL_T / 2 - 0.3            # the middle tier's
-    if kind == 'a':
-        # lit windows on the inner face, in a loose row under the top ledge, one or two lower down; slits outside
-        windows(b, seed + 50, np.array([-4.6, -3.3, 0.4, 1.6, 4.3]), 7.45, zi, -1, lod)
-        if lod < 2:
-            windows(b, seed + 51, np.array([-2.6, 3.4]), 3.6, zi1, -1, lod, dark=0.4)
-            for x in (-3.8, 0.2, 4.1):
-                b.slit(x, 7.6, zo, 0.22, 1.5, facing=1)
-        if lod == 0:
-            for x in (-4.6, -1.5, 1.6, 4.7):
-                b.slit(x, 3.6, zo1, 0.2, 1.7, facing=1)
-    elif kind in ('b', 'd'):
-        # a dwelling built into the wall: a front standing 1.7 m out of the inner face
-        fz = -(WALL_T / 2 + 1.7)
-        b.frustum(-0.4, 4.6, (3.6, 0.95), (3.4, 0.9), at0=(0, fz + 0.85), at1=(0, fz + 0.95), col=tone(rng, MID), top=False)
-        b.frustum(4.6, 4.95, (3.9, 1.15), at0=(0, fz + 0.9), col=tone(rng, LIGHT), top_col=LEDGE)
-        b.frustum(4.95, 5.7, (3.2, 0.8), (2.2, 0.55), at0=(0, fz + 1.2), at1=(0, fz + 1.4), col=tone(rng, DARK))
-        face = fz - 0.1 + 0.02
-        dx = -0.2 if kind == 'b' else 0.9
-        if lod < 2:
-            b.frustum(0.0, 2.9, (1.25, 0.14), at0=(dx, fz - 0.12), col=tone(rng, LIGHT), top_col=LEDGE)      # the door's stepped surround
-            if kind == 'b':
-                # the door shut: a dark leaf, a bar across it
-                b.slit(dx, 0.05, fz - 0.26, 1.5, 2.45, facing=-1, col=LEAF)
-                if lod == 0:
-                    b.slit(dx, 1.15, fz - 0.275, 1.1, 0.12, facing=-1, col=VOID)
-                b.torch(1.5, 3.3, face - 0.12, facing=-1, lod=lod, light=TORCH_LIGHT)
-                windows(b, seed + 52, np.array([2.3, -2.5]), 1.5, face - 0.12, -1, lod, w=0.6, h=1.5, dark=0.15)
-            else:
-                # the doorway open on a fire-lit room (no interior is built: bible 3.5), a porch slab on two posts before it
-                b.doorway(dx, 0.05, fz - 0.26, 1.5, 2.45, facing=-1, low=DOOR_LOW, high=DOOR_HIGH)
-                b.pool(dx, 0.07, fz - 2.2, 3.0, FIRE_LIGHT, sides=10 if lod == 0 else 6)
-                b.box(dx - 1.5, dx + 1.5, 3.0, 3.25, fz - 1.75, fz - 0.1, tone(rng, LIGHT), top_col=LEDGE, bottom=True)
-                for px in (dx - 1.3, dx + 1.3):
-                    b.frustum(0.0, 3.0, (0.2, 0.2), (0.16, 0.16), at0=(px, fz - 1.5), at1=(px, fz - 1.5), col=tone(rng, DARK), top=False)
-                windows(b, seed + 52, np.array([-2.2]), 1.6, face - 0.12, -1, lod, w=0.6, h=1.5, dark=0.0)
-        else:
-            if kind == 'd':
-                b.doorway(dx, 0.05, fz - 0.26, 1.9, 2.6, facing=-1, low=DOOR_LOW, high=DOOR_HIGH)
-            else:
-                b.window(2.3, 1.5, face - 0.12, 1.2, 1.9, facing=-1, glow=AMBER, lod=lod)
-        windows(b, seed + 50, np.array([-3.9, -2.7, 1.2, 3.6]), 7.45, zi, -1, lod)
-        if lod < 2:
-            for x in (-3.9, 3.9):
-                b.slit(x, 7.6, zo, 0.22, 1.5, facing=1)
-    else:
-        # a buttress standing out of the outer face, the wall's foot spreading round it
-        b.frustum(-1.6, 6.0, (1.9, 1.5), (1.45, 0.9), at0=(0, WALL_T / 2 + 0.7), at1=(0, WALL_T / 2 + 0.15), col=tone(rng, DARK), top=False)
-        b.frustum(6.0, 6.35, (1.6, 1.0), at0=(0, WALL_T / 2 + 0.15), col=tone(rng, LIGHT), top_col=LEDGE)
-        b.spike(6.35, 9.4, (1.3, 0.7), tip=(0.3, WALL_T / 2 - 0.5), at=(0, WALL_T / 2 + 0.05), col=tone(rng, DARK))
-        windows(b, seed + 50, np.array([-4.4, -1.2, 0.1, 4.2]), 7.45, zi, -1, lod)
-        if lod < 2:
-            windows(b, seed + 51, np.array([3.1]), 3.6, zi1, -1, lod, dark=0.0)
-            for x in (-4.4, -3.0, 3.0, 4.4):
-                b.slit(x, 7.6, zo, 0.22, 1.5, facing=1)
-    return b.parts()
-
-
-def pylon(seed, height, lod, base=2.3, lit=True):
-    """A tapering tower at a joint of the wall: three tiers and a point, off its middle like a crag."""
-    rng = np.random.default_rng(seed)
-    b = Build(seed)
-    y1, y2, y3 = height * 0.42, height * 0.68, height * 0.8
-    b.frustum(-1.6, y1, (base, base), (base * 0.84, base * 0.84), col=tone(rng, DARK), top=False)
-    b.frustum(y1, y1 + 0.4, (base * 0.94, base * 0.94), col=tone(rng, LIGHT), top_col=LEDGE)
-    b.frustum(y1 + 0.4, y2, (base * 0.78, base * 0.78), (base * 0.64, base * 0.64), col=tone(rng, MID), top=False)
-    b.frustum(y2, y2 + 0.35, (base * 0.74, base * 0.74), col=tone(rng, LIGHT), top_col=LEDGE)
-    b.frustum(y2 + 0.35, y3, (base * 0.6, base * 0.6), (base * 0.5, base * 0.5), col=tone(rng, MID), top=False)
-    b.spike(y3, height, (base * 0.5, base * 0.5), tip=(rng.uniform(-0.5, 0.5) * base * 0.5, rng.uniform(-0.5, 0.5) * base * 0.5), col=tone(rng, DARK))
-    if lit:
-        # windows high up, on the inner and the two side faces; one lower on the inner face
-        w, h = (0.56, 0.56, 1.0)[lod], (1.8, 1.8, 2.2)[lod]
-        zf = base * 0.62
-        b.window(0, y2 + 0.75, -zf, w, h, facing=-1, glow=AMBER, lod=lod)
-        if lod < 2:
-            b.window(0, y1 + 1.2, -(base * 0.75), w, h, facing=-1, glow=AMBER, lod=lod, lit=0.85)
-            b.push(yaw=np.pi / 2).window(0, y2 + 0.75, zf, w, h, facing=1, glow=AMBER, lod=lod, lit=0.9).pop()
-            b.push(yaw=-np.pi / 2).window(0, y2 + 0.75, zf, w, h, facing=1, glow=AMBER, lod=lod, lit=0.8).pop()
-    return b.parts()
-
-
-GATE_W, GATE_H = 6.5, 8.0             # the gateway's clear opening (bible 3.5: at least 6 by 7.5 m wherever a fighter passes)
-
-
-def gate(seed, lod, tall=1.0, slab=True):
-    """
-    The gatehouse. Two great pylons flank the gateway; round it a stepped surround, over it a lintel in ledges, the
-    lifted gate slab in its slot (the gate "lifts once the bridge is up": it stands open), a gallery of lit
-    windows, crags. Small flames stand over the gateway and beside it, their light on the stone; the passage, open
-    to walk through, is red with the fire within (the screen's orange-red doorway): torches high on its walls.
-    """
-    rng = np.random.default_rng(seed)
-    b = Build(seed)
-    w, hgt, s = GATE_W, GATE_H, 1.0
-    up = lambda k: hgt * (1.0 + (k - 1.0) * tall)                  # heights over the gateway, shortened for the lesser gate on the shore
-    px = w / 2 + 2.6 * s                                           # the pylons' middles
-    depth = 3.4 * s                                                # half the passage's length
-    for sx in (-1, 1):
-        b.push(sx * px, 0, 0)
-        b.frustum(-1.6, hgt * 0.62, (2.6 * s, depth), (2.3 * s, depth * 0.92), col=tone(rng, DARK), top=False)
-        b.frustum(hgt * 0.62, hgt * 0.62 + 0.45, (2.5 * s, depth), col=tone(rng, LIGHT), top_col=LEDGE)
-        b.frustum(hgt * 0.62 + 0.45, up(1.45), (2.2 * s, depth * 0.86), (1.85 * s, depth * 0.72), col=tone(rng, MID), top=False)
-        b.frustum(up(1.45), up(1.45) + 0.4, (2.05 * s, depth * 0.8), col=tone(rng, LIGHT), top_col=LEDGE)
-        b.frustum(up(1.45) + 0.4, up(1.95), (1.75 * s, depth * 0.66), (1.4 * s, depth * 0.5), col=tone(rng, MID), top=False)
-        b.spike(up(1.95), up(2.55 if sx < 0 else 2.75), (1.4 * s, depth * 0.5), tip=(sx * -0.5 * s, rng.uniform(-0.6, 0.6)), col=tone(rng, DARK))
-        # lit windows up the pylon, inside and out; a torch beside the gateway on each face
-        for face in (-1, 1):
-            b.window(0.3 * sx, hgt * 0.86, face * (depth * 0.89), 0.6 * (1, 1, 1.6)[lod], 2.1 * (1, 1, 1.2)[lod], facing=face, glow=AMBER, lod=lod)
-            if lod < 2 and tall > 0.8:
-                b.window(0, up(1.52), face * (depth * 0.66) + face * -0.02, 0.56, 1.7, facing=face, glow=AMBER, lod=lod, lit=0.85)
-            if lod < 2:
-                b.torch(-sx * 0.35 * s, hgt * 0.44, face * depth, facing=face, lod=lod, light=TORCH_LIGHT)     # (on the pylon's face: its light stays on stone)
-        b.pop()
-        # the gateway's stepped surround: a jamb standing out of each face beside the opening
-        if lod < 2:
-            for face in (-1, 1):
-                b.frustum(0.0, hgt + 0.1, (0.38, 0.22), at0=(sx * (w / 2 + 0.42), face * (depth + 0.16)), col=tone(rng, LIGHT), top_col=LEDGE)
-    # over the gateway: the lintel, the slot with the lifted slab, the gallery
-    b.frustum(hgt, hgt + 0.5, (w / 2 + 0.5, depth * 1.02), col=tone(rng, LIGHT), top_col=LEDGE, bottom=True)
-    if lod < 2:
-        b.frustum(hgt + 0.1, hgt + 0.62, (w / 2 + 0.85, depth + 0.4), col=tone(rng, MID), top_col=LEDGE, bottom=True)   # the surround's head
-    y_a, y_b = hgt + 0.5 + (hgt * 1.32 - hgt - 0.5) * tall, hgt + 0.5 + (hgt * 1.62 - hgt - 0.5) * tall
-    b.frustum(hgt + 0.5, y_a, (w / 2 + 0.3, depth * 0.9), (w / 2 + 0.3, depth * 0.84), col=tone(rng, MID), top=False)
-    b.frustum(y_a, y_a + 0.4, (w / 2 + 0.6, depth * 0.94), col=tone(rng, LIGHT), top_col=LEDGE)
-    if lod < 2:
-        # small flames over the gateway, in two pairs, their light pooling on the stone (as in the screen)
-        for face in (-1, 1):
-            for x in (-w * 0.3, -w * 0.18, w * 0.18, w * 0.3):
-                b.flame(x, hgt + 0.66, face * (depth * 0.9 + 0.25), 0.7, lod=lod)
-            for x in (-w * 0.24, w * 0.24):
-                b.halo(x, hgt + 1.3, face * depth * 0.9, 2.0, TORCH_LIGHT, facing=face, sides=10 if lod == 0 else 6, squash=0.7)
-    if tall > 0.8:                                                  # the gallery of lit windows (the great gate only)
-        b.frustum(y_a + 0.4, y_b, (w / 2 + 0.2, depth * 0.74), (w / 2, depth * 0.66), col=tone(rng, MID), top=False)
-        b.frustum(y_b, y_b + 0.35, (w / 2 + 0.45, depth * 0.78), col=tone(rng, LIGHT), top_col=LEDGE)
-        for face in (-1, 1):
-            windows(b, seed + 60 + face, np.linspace(-w / 2 + 0.9, w / 2 - 0.9, 4), y_a + 0.7, face * depth * 0.7, face, lod, h=1.5, dark=0.1)
-    y_top = (y_b + 0.35) if tall > 0.8 else (y_a + 0.4)
-    n = (5, 3, 2)[lod]
     b.courses = 0.0
-    for x in np.linspace(-w / 2 + 0.9, w / 2 - 0.9, n):
-        cw, ch = rng.uniform(0.7, 1.1) * (1, 1.3, 1.6)[lod], rng.uniform(1.6, 3.4) * (0.6 + 0.4 * tall)
-        b.spike(y_top, y_top + ch, (cw, 0.8), tip=(x + rng.uniform(-0.4, 0.4), 0), at=(x, 0), col=tone(rng, DARK))
-    b.courses = 1.0
-    if slab and lod < 2:
-        # the gate itself, lifted clear of the passage: its foot shows under the lintel
-        b.box(-w / 2 + 0.15, w / 2 - 0.15, hgt - 0.9, hgt + 0.2, -0.45, 0.45, (0.2, 0.19, 0.19), 'paint', bottom=True)
-        for x in np.linspace(-w / 2 + 0.8, w / 2 - 0.8, 6):
-            b.frustum(hgt - 1.4, hgt - 0.9, (0.04, 0.05), (0.22, 0.3), at0=(x, 0), at1=(x, 0), col=(0.16, 0.15, 0.15), mat='paint', top=False)      # its teeth
-    # the passage: red with the fire within. Light on its walls and its floor; torches above a fighter's head
-    for sx in (-1, 1):
-        # (one pool of light a wall, kept within the passage's own length: nothing of it shows outside the gateway)
-        b.push(sx * (w / 2 - 0.08), 0, 0, yaw=-sx * np.pi / 2).halo(0, 2.9, 0, depth * 0.94, np.array(FIRE_LIGHT) * 0.75, facing=1, sides=10 if lod == 0 else 6, squash=1.05).pop()
+    return b
+
+
+# ---------------------------------------------------------------- faces (each wound to face the way named)
+
+def face(b, pts, toward, col, mat='stone', alpha=None):
+    """A flat convex face from its corners (in order round it, either way), wound to look toward `toward`."""
+    p = np.asarray(pts, float)
+    n = sum(np.cross(p[i], p[(i + 1) % len(p)]) for i in range(len(p)))
+    if n @ np.asarray(toward, float) < 0:
+        p = p[::-1]
+    for i in range(1, len(p) - 1):
+        b.tri(tuple(p[0]), tuple(p[i]), tuple(p[i + 1]), col, mat, alpha)
+
+
+def cross2(a, c):
+    """The 2-D cross product (z of the 3-D one)."""
+    return float(a[0] * c[1] - a[1] * c[0])
+
+
+def earclip(pts):
+    """The triangles (index triples) of a simple polygon given in 2-D, either winding."""
+    Q = [tuple(map(float, q)) for q in pts]
+    n = len(Q)
+    area = sum(Q[i][0] * Q[(i + 1) % n][1] - Q[(i + 1) % n][0] * Q[i][1] for i in range(n))
+    idx = list(range(n)) if area > 0 else list(range(n))[::-1]
+    cross = lambda o, a, c: (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0])
+
+    def inside(q, a, b_, c):
+        if q in (a, b_, c):
+            return False
+        return cross(a, b_, q) > 1e-9 and cross(b_, c, q) > 1e-9 and cross(c, a, q) > 1e-9
+
+    tris = []
+    while len(idx) > 3:
+        m = len(idx)
+        for k in range(m):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % m]
+            a, b_, c = Q[i0], Q[i1], Q[i2]
+            if cross(a, b_, c) <= 1e-9:
+                continue
+            if any(inside(Q[j], a, b_, c) for j in idx if j not in (i0, i1, i2)):
+                continue
+            tris.append((i0, i1, i2))
+            idx.pop(k)
+            break
+        else:                                                      # (only degenerate corners left: drop the flattest)
+            k = min(range(m), key=lambda k: abs(cross(Q[idx[k - 1]], Q[idx[k]], Q[idx[(k + 1) % m]])))
+            idx.pop(k)
+    tris.append(tuple(idx))
+    return tris
+
+
+def flat(b, outline, y, col, mat='earth', toward=UP):
+    """A level face (looking up, or down) over any simple outline [(x, z), ...] at height y."""
+    for t in earclip(outline):
+        face(b, [(outline[i][0], y, outline[i][1]) for i in t], toward, col, mat)
+
+
+def box(b, x0, x1, y0, y1, z0, z1, col, mat='stone', top_col=None, bottom=False, top=True):
+    """A block between any two x, y and z (in either order)."""
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
+    z0, z1 = sorted((z0, z1))
+    b.frustum(y0, y1, ((x1 - x0) / 2, (z1 - z0) / 2), at0=((x0 + x1) / 2, (z0 + z1) / 2), col=col, mat=mat, top=top, bottom=bottom, top_col=top_col)
+
+
+def ccw(foot, top=None):
+    """An outline (and its top's, corner for corner) in the order arch.pier wants: by angle about its middle, +x toward +z."""
+    f = np.asarray(foot, float)
+    c = f.mean(0)
+    order = np.argsort(np.arctan2(f[:, 1] - c[1], f[:, 0] - c[0]))
+    fo = [tuple(f[i]) for i in order]
+    if top is None:
+        return fo, None
+    t = np.asarray(top, float)
+    return fo, [tuple(t[i]) for i in order]
+
+
+def pier(b, y0, y1, foot, top=None, col=MID, mat='stone', top_col=None, cap=True):
+    fo, to = ccw(foot, top)
+    b.pier(y0, y1, fo, to, col=col, mat=mat, top_col=top_col, cap=cap)
+
+
+def wedge(cx, cz, t0, t1, r0, r1):
+    """The corners of a ring's piece from angle t0 to t1, radius r0 to r1 (angles from +x toward +z)."""
+    return [(cx + np.cos(t) * r, cz + np.sin(t) * r) for t, r in ((t0, r1), (t1, r1), (t1, r0), (t0, r0))]
+
+
+def arc_wall(b, rng, cx, cz, r0, r1, y0, y1, a0, a1, n, col=MID, ends=True, top=None, inner=True):
+    """A curved wall between radii r0 and r1 from angle a0 to a1 in n straight pieces: its two faces, its ends, and its top (`top`: the top's colour) if asked."""
+    ang = np.linspace(a0, a1, n + 1)
+    pt = lambda a, r, y: (cx + np.cos(a) * r, y, cz + np.sin(a) * r)
+    for i in range(n):
+        a, c = ang[i], ang[i + 1]
+        m = (a + c) / 2
+        out = (np.cos(m), 0, np.sin(m))
+        face(b, [pt(a, r1, y0), pt(c, r1, y0), pt(c, r1, y1), pt(a, r1, y1)], out, tone(rng, col, 0.03))
+        if inner:
+            face(b, [pt(a, r0, y0), pt(c, r0, y0), pt(c, r0, y1), pt(a, r0, y1)], (-out[0], 0, -out[2]), tone(rng, col, 0.03))
+        if top is not None:
+            face(b, [pt(a, r0, y1), pt(c, r0, y1), pt(c, r1, y1), pt(a, r1, y1)], UP, top)
+    if ends:
+        for a, s in ((a0, -1), (a1, 1)):
+            t = (-np.sin(a) * s, 0, np.cos(a) * s)
+            face(b, [pt(a, r0, y0), pt(a, r1, y0), pt(a, r1, y1), pt(a, r0, y1)], t, tone(rng, col))
+
+
+def arc_merlons(b, rng, cx, cz, r0, r1, y, lod, a0, a1, k, h=1.6, fill=0.55, col=MID):
+    """k teeth on a round parapet between radii r0 and r1 from angle a0 to a1; a band at lod1, none at lod2."""
+    if lod == 2:
+        return
+    if lod == 1:
+        arc_wall(b, rng, cx, cz, r0, r1, y, y + h * 0.5, a0, a1, max(3, k // 2), col, ends=False, top=LEDGE, inner=False)
+        return
+    for i in range(k):
+        t = a0 + (a1 - a0) * (i + 0.5) / k
+        half = (a1 - a0) / k * fill / 2
+        pier(b, y, y + h, wedge(cx, cz, t - half, t + half, r0, r1), col=tone(rng, col), top_col=LEDGE)
+
+
+def door(b, rng, x, y, z, w, h, facing, lod):
+    """
+    A shut door in a wall face at z (looking toward +z if facing is 1): its stone surround and lintel, the dark
+    wooden leaf, iron bands. No one goes in (no interior is built: bible 3.5).
+    """
+    s = facing
+    if lod == 0:
+        box(b, x - w / 2 - 0.4, x + w / 2 + 0.4, y + h, y + h + 0.45, z - s * 0.05, z + s * 0.3, tone(rng, LIGHT), top_col=LEDGE)
+    zz = z + s * 0.03
+    b.slit(x, y, zz, w, h, facing=s, col=WOOD)
+    if lod == 0:
+        for k in (0.22, 0.62):
+            b.slit(x, y + h * k, zz + s * 0.015, w, 0.14, facing=s, col=IRON)
+
+
+def banner(b, x, y, z, w, h, col, lod, facing=1, bar=True):
+    """A plain standard hanging from a bar at (x, y) before the face z: crimson, dark red or burnt orange (brief 5)."""
+    zz = z + facing * 0.12
+    back = tuple(np.array(col) * 0.7)
+    q = [(x - w / 2, y - h, zz), (x + w / 2, y - h, zz), (x + w / 2, y, zz), (x - w / 2, y, zz)]
+    q = q if facing > 0 else q[::-1]
+    if lod < 2:
+        b.quad2(*q, col, mat='paint', back=back)
+        p = [(x - w / 2, y - h, zz), (x, y - h - w * 0.4, zz), (x + w / 2, y - h, zz)]   # its point
+        p = p if facing > 0 else p[::-1]
+        b.tri(*p, col, 'paint')
+        b.tri(*p[::-1], back, 'paint')
+    else:
+        b.quad(*q, col, 'paint')
+    if lod == 0 and bar:
+        face(b, [(x - w / 2 - 0.2, y, zz + facing * 0.05), (x + w / 2 + 0.2, y, zz + facing * 0.05), (x + w / 2 + 0.2, y + 0.16, zz + facing * 0.05), (x - w / 2 - 0.2, y + 0.16, zz + facing * 0.05)], (0, 0, facing), IRON, 'paint')
+
+
+def window(b, x, y, z, facing, lod, w=1.0, h=2.2, lit=1.0):
+    """A round-topped window lit from within (layout's 1.0 x 2.2 m), in a wall face at z."""
+    b.window(x, y, z, w, h, facing=facing, glow=AMBER, lod=lod, lit=lit)
+
+
+def niche(b, x, y, z, facing, lod, light=TORCH_LIGHT):
+    """
+    A torch niche in a wall face at z (looking toward +z if facing is 1): a dark arched recess, the torch's flame in
+    it, its light on the wall (layout.md 5.12: 40 of them light the ways). `y`: the recess's sill.
+    """
+    s = facing
+    zz = z + s * 0.02
+    pts = [(x - 0.45, y), (x + 0.45, y), (x + 0.45, y + 1.1), (x, y + 1.5), (x - 0.45, y + 1.1)]
+    face(b, [(px, py, zz) for px, py in pts], (0, 0, s), VOID if lod < 2 else (0.95, 0.5, 0.15), 'paint' if lod < 2 else 'glow')
+    if lod < 2:
+        b.flame(x, y + 0.15, z + s * 0.2, 0.75, lod=1 if lod == 0 else 2)
+    if lod == 0:
+        b.halo(x, y + 0.9, z, 2.0, light, facing=s, sides=6)
+
+
+def flames(b, x, y, z, size, lod):
+    """A big fire's flames: three tongues at lod0, one from afar."""
+    b.flame(x, y, z, size, lod=lod)
+    if lod == 0:
+        b.flame(x + size * 0.22, y, z - size * 0.15, size * 0.7, lod=lod, col=(1.0, 0.5, 0.1))
+        b.flame(x - size * 0.2, y, z + size * 0.12, size * 0.6, lod=lod, col=(1.0, 0.45, 0.08))
+
+
+def lava_quad(b, pts, flow, cols):
+    """Molten rock: one face looking up, `flow` the way it runs (carried in its normals: lava is unlit), `cols` how hot it is at each corner."""
+    p = np.asarray(pts, float)
+    n = sum(np.cross(p[i], p[(i + 1) % len(p)]) for i in range(len(p)))
+    if n[1] < 0:
+        p, cols = p[::-1], np.asarray(cols)[::-1]
+    f = np.asarray(flow, float)
+    f = f / max(np.linalg.norm(f), 1e-9) * 0.95
+    fl = np.zeros(3) + f
+    for i in range(1, len(p) - 1):
+        b.tri(tuple(p[0]), tuple(p[i]), tuple(p[i + 1]), np.array([cols[0], cols[i], cols[i + 1]]), 'lava', alpha=0.0, normals=[fl, fl, fl])
+
+
+# ---------------------------------------------------------------- the curtain
+
+def curtain_bay(b, rng, ends, lod, kind='plain', gaps=()):
+    """
+    One bay of the curtain wall (layout.md 3.1) between two points of its centre-line, written in the plan's frame.
+    `ends` = ((P0, N0), (P1, N1)): each end's point and its mitre (the outward direction, over the cosine of half
+    the turn there, so that an offset d lands on the line both bays share). Its section, outside to in: a plinth
+    flaring 0.8 m from the ground to 3 m, a string course at 3 m, the outer face to the breastwork (1.4 m over the
+    walk) with merlons 2.0 m wide, 1.5 m apart, to 3 m over the walk, a slit in every second one and a lower row at
+    4.5 m; the walk 4.6 m wide at 8 m; a kerb and rail 1.1 m high; the inner face with a string course at 7 m.
+    `kind`: 'culvert' (a lava well's culvert under it: a glowing arch in its outer face and a corbelled lip),
+    'niche' (a torch niche in its inner face). `gaps`: stretches (t0, t1) of it where the rail is left out (a stair
+    comes up there).
+    """
+    (P0, N0), (P1, N1) = ends
+    P0, P1, N0, N1 = map(lambda v: np.asarray(v, float), (P0, P1, N0, N1))
+    ch = P1 - P0
+    L = float(np.hypot(*ch))
+    tng = ch / L
+    nrm = np.array([tng[1], -tng[0]])
+    if nrm @ (N0 + N1) < 0:
+        nrm = -nrm
+    at = lambda t, d, y: tuple(np.r_[(P0 + N0 * d) * (1 - t) + (P1 + N1 * d) * t, y][[0, 2, 1]])
+    out3, tan3 = (nrm[0], 0, nrm[1]), (tng[0], 0, tng[1])
+
+    def strip(t0, t1, a, c, toward, col, mat='stone'):
+        (da, ya), (dc, yc) = a, c
+        tw = np.array(toward[0] * np.array(out3) + toward[1] * np.array(UP))
+        face(b, [at(t0, da, ya), at(t1, da, ya), at(t1, dc, yc), at(t0, dc, yc)], tw, col, mat)
+
+    lo = -1.6
+    strip(0, 1, (PLINTH, lo), (PLINTH, 0.0), (1, 0), tone(rng, DARK))
+    strip(0, 1, (PLINTH, 0.0), (FACE, 3.0), (1, 0.27), tone(rng, DARK))
+    if lod < 2:
+        strip(0, 1, (FACE, 3.0), (FACE + 0.3, 3.0), (0, -1), tone(rng, LIGHT))
+        strip(0, 1, (FACE + 0.3, 3.0), (FACE + 0.3, 3.35), (1, 0), tone(rng, LIGHT))
+        strip(0, 1, (FACE + 0.3, 3.35), (FACE, 3.35), (0, 1), LEDGE)
+    strip(0, 1, (FACE, 3.0 if lod == 2 else 3.35), (FACE, BREAST), (1, 0), tone(rng, MID))
+    strip(0, 1, (FACE, BREAST), (WALK_D[1], BREAST), (0, 1), LEDGE)
+    strip(0, 1, (WALK_D[1], BREAST), (WALK_D[1], WALK), (-1, 0), tone(rng, MID))
+    # the walk; the rail along its inner side but where a stair comes up
+    spans, t = [], 0.0
+    for g0, g1 in sorted(gaps):
+        if g0 > t:
+            spans.append((t, g0))
+        t = max(t, g1)
+    if t < 1:
+        spans.append((t, 1.0))
+    strip(0, 1, (WALK_D[1], WALK), (WALK_D[0], WALK), (0, 1), tone(rng, SLAB, 0.03), 'fibre')
+    for t0, t1 in spans:
+        strip(t0, t1, (WALK_D[0], WALK), (WALK_D[0], KERB), (1, 0), tone(rng, MID))
+        strip(t0, t1, (WALK_D[0], KERB), (-FACE, KERB), (0, 1), LEDGE)
+        strip(t0, t1, (-FACE, KERB), (-FACE, WALK), (-1, 0), tone(rng, MID))
+        if lod == 0:
+            for te, s in ((t0, -1), (t1, 1)):                          # the rail's ends at a gap
+                if 0 < te < 1:
+                    face(b, [at(te, -FACE, WALK), at(te, WALK_D[0], WALK), at(te, WALK_D[0], KERB), at(te, -FACE, KERB)], (s * tng[0], 0, s * tng[1]), tone(rng, MID))
+    for g0, g1 in gaps:                                               # (the walk's slabs reach the inner face there)
+        strip(g0, g1, (WALK_D[0], WALK), (-FACE, WALK), (0, 1), tone(rng, SLAB, 0.03), 'fibre')
+    if lod < 2:
+        strip(0, 1, (-FACE, WALK), (-FACE, 7.3), (-1, 0), tone(rng, MID))
+        strip(0, 1, (-FACE, 7.3), (-FACE - 0.3, 7.3), (0, 1), LEDGE)
+        strip(0, 1, (-FACE - 0.3, 7.3), (-FACE - 0.3, 7.0), (-1, 0), tone(rng, LIGHT))
+        strip(0, 1, (-FACE - 0.3, 7.0), (-FACE, 7.0), (0, -1), tone(rng, LIGHT))
+        strip(0, 1, (-FACE, 7.0), (-FACE, -0.6), (-1, 0), tone(rng, MID))
+    else:
+        strip(0, 1, (-FACE, WALK), (-FACE, -0.6), (-1, 0), tone(rng, MID))
+    # the merlons: 2.0 m teeth, 1.5 m crenels (a band at lod1)
+    k = max(1, int(round(L / 3.5)))
+    if lod == 1:
+        strip(0, 1, (FACE, BREAST), (FACE, BREAST + 0.8), (1, 0), tone(rng, MID))
+        strip(0, 1, (FACE, BREAST + 0.8), (WALK_D[1], BREAST + 0.8), (0, 1), LEDGE)
+        strip(0, 1, (WALK_D[1], BREAST + 0.8), (WALK_D[1], BREAST), (-1, 0), tone(rng, MID))
+    elif lod == 0:
+        for i in range(k):
+            tm = (i + 0.5) / k
+            h = 1.0 / L                                               # (a metre along the bay, in t)
+            t0, t1 = tm - h, tm + h
+            c = tone(rng, MID)
+            strip(t0, t1, (FACE, BREAST), (FACE, MERLON_TOP), (1, 0), c)
+            strip(t0, t1, (WALK_D[1], MERLON_TOP), (WALK_D[1], BREAST), (-1, 0), c)
+            strip(t0, t1, (FACE, MERLON_TOP), (WALK_D[1], MERLON_TOP), (0, 1), LEDGE)
+            for te, s in ((t0, -1), (t1, 1)):
+                face(b, [at(te, WALK_D[1], BREAST), at(te, FACE, BREAST), at(te, FACE, MERLON_TOP), at(te, WALK_D[1], MERLON_TOP)], (s * tng[0], 0, s * tng[1]), c)
+            if i % 2 == 0:                                            # a slit in every second merlon
+                ts = 0.175 / L
+                face(b, [at(tm - ts, FACE + 0.02, BREAST + 0.3), at(tm + ts, FACE + 0.02, BREAST + 0.3), at(tm + ts, FACE + 0.02, BREAST + 1.7), at(tm - ts, FACE + 0.02, BREAST + 1.7)], out3, VOID, 'paint')
+        for tm in (0.3, 0.7):                                          # the lower slits
+            ts = 0.175 / L
+            face(b, [at(tm - ts, FACE + 0.02, 4.5), at(tm + ts, FACE + 0.02, 4.5), at(tm + ts, FACE + 0.02, 5.9), at(tm - ts, FACE + 0.02, 5.9)], out3, VOID, 'paint')
+    mid = (P0 + P1) / 2
+    if kind == 'culvert':
+        # the culvert's mouth on the battered face: an arch glowing from the lava in it; the lip it pours from
         if lod < 2:
-            b.push(sx * (w / 2 + 0.36), 0, 0, yaw=-sx * np.pi / 2).torch(0, 5.6, 0, facing=1, lod=lod, light=FIRE_LIGHT).pop()
-    b.pool(0, 0.07, 0, 4.6, np.array(FIRE_LIGHT) * 0.8, sides=12 if lod == 0 else 8)
+            d_at = lambda y: PLINTH - 0.8 * max(0.0, y) / 3.0 + 0.03
+            arch = [(-1.25, -0.3), (1.25, -0.3), (1.25, 1.0)] + [(np.cos(a) * 1.25, 1.0 + np.sin(a) * 1.0) for a in np.linspace(0, np.pi, 5)[1:-1]] + [(-1.25, 1.0)]
+            pts = []
+            for x, y in arch:
+                p = mid + tng * x + nrm * d_at(y)
+                pts.append((p[0], y, p[1]))
+            face(b, pts, out3, (0.95, 0.42, 0.10), 'glow')
+        # the lip: stepped corbels under a trough 2.5 m wide out to 5.2 m
+        for k_, (d0, d1, y0, y1) in enumerate(((PLINTH, 5.2, -1.0, -0.15), (PLINTH, 4.8, -2.0, -1.0), (PLINTH, 4.4, -3.0, -2.0))[: 3 if lod == 0 else 1]):
+            hw = 1.65 - 0.25 * k_
+            c = [mid + tng * sx * hw + nrm * d for sx, d in ((-1, d0), (1, d0), (1, d1), (-1, d1))]
+            q = lambda y: [(p[0], y, p[1]) for p in c]
+            face(b, [q(y0)[1], q(y0)[2], q(y1)[2], q(y1)[1]], tan3, tone(rng, DARK))
+            face(b, [q(y0)[0], q(y0)[3], q(y1)[3], q(y1)[0]], (-tng[0], 0, -tng[1]), tone(rng, DARK))
+            face(b, [q(y0)[2], q(y0)[3], q(y1)[3], q(y1)[2]], out3, tone(rng, DARK))
+            face(b, q(y0), (0, -1, 0), tone(rng, DARK))
+            if k_ == 0:
+                for sx in (-1, 1):                                    # the trough's sides
+                    e = [mid + tng * sx * a + nrm * d for a, d in ((1.25, PLINTH), (1.65, PLINTH), (1.65, 5.2), (1.25, 5.2))]
+                    face(b, [(p[0], y1, p[1]) for p in e], UP, LEDGE)
+                    face(b, [(e[0][0], y1, e[0][1]), (e[3][0], y1, e[3][1]), (e[3][0], -0.4, e[3][1]), (e[0][0], -0.4, e[0][1])], (-sx * tng[0], 0, -sx * tng[1]), tone(rng, DARK))
+        lv = [mid + tng * sx * 1.25 + nrm * d for sx, d in ((-1, PLINTH), (1, PLINTH), (1, 5.2), (-1, 5.2))]
+        lava_quad(b, [(p[0], -0.4, p[1]) for p in lv], out3, [LAVA_HOT, LAVA_HOT, LAVA, LAVA])
+    if kind == 'niche':
+        b.push(mid[0] - nrm[0] * FACE, 0, mid[1] - nrm[1] * FACE, float(np.arctan2(-nrm[0], -nrm[1])))
+        niche(b, 0.0, 2.2, 0.0, 1, lod)
+        b.pop()
+    return L
+
+
+def ring_point(th, d=0.0):
+    p, n = P.on_line(th, d)
+    return np.array(p), np.array(n)
+
+
+def curtain_layout():
+    """
+    The wall's bays: the centre-line between the towers, the bastions (and the gate between them) and the donjon,
+    cut into bays of about 10.5 m (9.5 .. 11.5), each with its mitred ends and its kind. Returns [(ends, kind, gaps)].
+    """
+    ths = np.arange(-180.0, 180.0, 0.05)
+    pts = np.array([ring_point(t)[0] for t in ths])
+    free = np.ones(len(ths), bool)
+    for _, th in P.TOWERS:
+        c = ring_point(th)[0]
+        free &= np.hypot(*(pts - c).T) > TOWER_R - 1.0
+    for c in P.BASTIONS:
+        free &= np.hypot(*(pts - np.array(c)).T) > BASTION_R - 1.0
+    free &= ~((np.abs(pts[:, 0]) < 12.5) & (pts[:, 1] < 0))                  # the gate between the bastions
+    free &= ~((np.abs(pts[:, 0]) < P.DONJON_HALF[0] - 0.5) & (pts[:, 1] > 0))  # the donjon
+    # runs of free line (the ring is closed: start at an excluded sample)
+    start = int(np.argmin(free))
+    order = np.r_[np.arange(start, len(ths)), np.arange(0, start)]
+    runs, cur = [], []
+    for i in order:
+        if free[i]:
+            cur.append(ths[i])
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    bays = []
+    lands = stair_landings()
+    for run in runs:
+        th = np.unwrap(np.radians(run))
+        pp = np.array([ring_point(np.degrees(t))[0] for t in th])
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(pp, axis=0).T))]
+        n = max(1, int(round(s[-1] / P.BAY)))
+        cuts = np.interp(np.linspace(0, s[-1], n + 1), s, np.degrees(th))
+        V = [ring_point(t)[0] for t in cuts]
+        for i in range(n):
+            # mitres: at an inner joint the outward normals of both bays averaged; at a run's end the bay's own
+            seg = lambda j: (lambda c: np.array([c[1], -c[0]]) / np.hypot(*c))(V[j + 1] - V[j])
+            own = seg(i)
+            if own @ V[i] < 0:
+                own = -own
+            ends = []
+            for j, other in ((i, i - 1), (i + 1, i + 1)):
+                if 0 <= other < n and other != i:
+                    o = seg(other)
+                    o = o if o @ V[other] > 0 else -o
+                    m = own + o
+                    m /= np.hypot(*m)
+                    ends.append((V[j], m / (m @ own)))
+                else:
+                    ends.append((V[j], own))
+            bays.append([tuple(ends), 'plain', []])
+    # the culverts under the bays the falls leave by; torch niches in 20 others, evenly round the wall
+    for _, th in P.FALLS:
+        p = ring_point(th)[0]
+        k = int(np.argmin([np.hypot(*(p - (e[0][0] + e[1][0]) / 2)) for e, _, _ in bays]))
+        bays[k][1] = 'culvert'
+    free_bays = [i for i, (_, kind, _) in enumerate(bays) if kind == 'plain']
+    for i in np.linspace(0, len(free_bays) - 1, 20).round().astype(int):
+        bays[free_bays[i]][1] = 'niche'
+    # rails left out where a stair comes up onto the walk
+    for (p, hw) in lands:
+        for bay in bays:
+            (P0, _), (P1, _) = bay[0]
+            ch = P1 - P0
+            L = np.hypot(*ch)
+            t = float((np.asarray(p) - P0) @ ch / L ** 2)
+            off = abs(cross2(ch / L, np.asarray(p) - P0))
+            if off < 7.0 and -hw / L < t < 1 + hw / L:
+                bay[2].append((max(0.0, t - (hw + 0.2) / L), min(1.0, t + (hw + 0.2) / L)))
+    return [(tuple(e), k, g) for e, k, g in bays]
+
+
+def curtain(seed, lod):
+    """Every bay of the wall, in the plan's frame (module docstring)."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    for ends, kind, gaps in curtain_layout():
+        curtain_bay(b, rng, ends, lod, kind, gaps)
     return b.parts()
 
 
-def hut(seed, radius, lod, open_door=True):
+# ---------------------------------------------------------------- towers, bastions, the gate
+
+def round_tower(b, rng, R, sides, lod, roof, merlon_top, n_merlons, openings, windows, slits, banner_col, banner_size, foot=-1.6, niche_at=None):
     """
-    A free-standing domed hut, as the screen shows one: a pale shell, two dark lines round it, small round
-    portholes, on a low stepped base. Its doorway (toward -z) stands under a slab on two jambs, open on a fire-lit
-    room (the game's huts had "glowing openings", from memory) or shut by a dark leaf.
+    A round tower on the wall's line (layout.md 3.2-3.3), x along the wall, +z outward: solid to the walk; a gallery
+    from its floor (DECK) to `roof` with `openings` [(angle, width)] (the walk's way through, a lookout); a roof slab,
+    a parapet and merlons to `merlon_top`; `windows` [(angle, y)]; `slits` at angles; a standard on one face.
+    """
+    flare = 0.6
+    phase = np.pi / sides
+    b.prism(foot, 1.0, R + flare, R + flare * 0.6, sides, (0, 0), tone(rng, DARK), phase=phase, top=False)
+    b.prism(1.0, WALK, R + flare * 0.6, R, sides, (0, 0), tone(rng, MID), phase=phase, top=False)
+    if lod < 2:                                                     # a band at the walk
+        b.prism(WALK, WALK + 0.35, R + 0.25, R + 0.25, sides, (0, 0), tone(rng, LIGHT), phase=phase, top_col=LEDGE)
+    # the floor of the gallery, its walls between the openings, the roof slab over it
+    rf = R - 0.8
+    ring = [(np.cos(phase + a) * rf, DECK, np.sin(phase + a) * rf) for a in np.linspace(0, 2 * np.pi, sides, endpoint=False)]
+    face(b, ring, UP, tone(rng, SLAB, 0.03), 'fibre')
+    ops = sorted(((a - np.arcsin(min(0.99, w / 2 / R)), a + np.arcsin(min(0.99, w / 2 / R))) for a, w in openings))
+    for i, (o0, o1) in enumerate(ops):
+        n0 = ops[(i + 1) % len(ops)][0] + (2 * np.pi if i == len(ops) - 1 else 0)
+        segs = max(2, int(round((n0 - o1) / (2 * np.pi) * sides)))
+        arc_wall(b, rng, 0, 0, rf, R, WALK + (0.35 if lod < 2 else 0), roof, o1, n0, segs, MID)
+        if lod == 0:                                                # the openings' haunches: an arch's shoulders
+            for a, s in ((o1, 1), (n0, -1)):
+                for r in (rf, R):
+                    p0 = (np.cos(a) * r, roof - 1.6, np.sin(a) * r)
+                    p1 = (np.cos(a) * r, roof, np.sin(a) * r)
+                    a2 = a - s * 0.18
+                    p2 = (np.cos(a2) * r, roof, np.sin(a2) * r)
+                    face(b, [p0, p1, p2], (-np.sin(a) * s, 0, np.cos(a) * s), tone(rng, MID))
+    # the roof slab (its underside is the gallery's ceiling), the parapet and its teeth
+    b.prism(roof, roof + 0.8, R + 0.3, R + 0.3, sides, (0, 0), tone(rng, LIGHT), phase=phase, top_col=tone(rng, SLAB))
+    b.push()
+    ceil = [(np.cos(phase + a) * (R + 0.3), roof, np.sin(phase + a) * (R + 0.3)) for a in np.linspace(0, 2 * np.pi, sides, endpoint=False)]
+    face(b, ceil, (0, -1, 0), tone(rng, DARK))
+    b.pop()
+    par = roof + 0.8 + 1.4
+    arc_wall(b, rng, 0, 0, R - 0.5, R + 0.3, roof + 0.8, par, 0, 2 * np.pi, sides, MID, ends=False, top=LEDGE)
+    arc_merlons(b, rng, 0, 0, R - 0.5, R + 0.3, par, lod, 0, 2 * np.pi, n_merlons, h=merlon_top - par)
+    for a, y in windows:
+        b.push(0, 0, 0, np.pi / 2 - a)
+        window(b, 0.0, y, R * np.cos(np.pi / sides) + 0.02, 1, lod, lit=float(rng.uniform(0.7, 1.0)))
+        b.pop()
+    if lod == 0:
+        for a in slits:
+            b.push(0, 0, 0, np.pi / 2 - a)
+            b.slit(0.0, 3.4, (R + flare * 0.4) * np.cos(np.pi / sides) + 0.03, 0.35, 1.4, facing=1, col=VOID)
+            b.pop()
+    if niche_at is not None and lod < 2:
+        a, y = niche_at
+        b.push(0, 0, 0, np.pi / 2 - a)
+        niche(b, 0.0, y, (R + flare * 0.5) * np.cos(np.pi / sides), 1, lod)
+        b.pop()
+    if banner_col is not None:
+        a, w, h, y = banner_size
+        b.push(0, 0, 0, np.pi / 2 - a)
+        banner(b, 0.0, y, (R + 0.3) * np.cos(np.pi / sides) + 0.05, w, h, banner_col, lod)
+        b.pop()
+
+
+def watchtower(seed, lod, banner_col):
+    """A watchtower (layout.md 3.2): 10 m across at the walk, 14 sides, its gallery open on the wall's line, its standard toward the town."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    up_, out_ = -np.pi / 2, np.pi / 2                              # (-z: the town; +z: the lake)
+    round_tower(b, rng, TOWER_R, (14, 12, 8)[lod], lod, roof=WALK + 0.05 + GALLERY, merlon_top=19.0, n_merlons=8,
+                openings=[(0.0, 5.0), (np.pi, 5.0)],
+                windows=[(np.radians(60), 11.5), (np.radians(120), 11.5), (np.radians(240), 11.5), (np.radians(300), 11.5)],
+                slits=[np.radians(45), out_, np.radians(135), np.radians(200)], banner_col=banner_col, banner_size=(up_, 1.6, 4.5, 15.2),
+                niche_at=(np.radians(235), 2.2))
+    return b.parts()
+
+
+def bastion_openings():
+    """
+    The gate bastion's gallery openings [(angle, width)] in its frame (x along the wall, +z outward; the west bastion's
+    x looks toward -u): the lookout toward the bridge, and either side one opening for both ways through. The bastions
+    stand out of the curtain's line, so the curtain's walk comes to each 25 degrees inward of its x; the walk over the
+    gate comes along it. One model serves both bastions, so each side opening takes one bastion's curtain walk (its
+    width and 0.6 m either side) and the other's gate walk (5 m), and the two mirror each other.
+    """
+    (wu, wv), _ = P.on_line(P.CURTAIN_GAPS[0][0], sum(WALK_D) / 2)      # where the curtain's walk ends at the west bastion
+    bu, bv = P.BASTIONS[0]
+    a = float(np.arctan2(bv - wv, bu - wu))                             # (its frame: x = -u, z = -v)
+    h = float(np.arcsin(min(0.99, ((WALK_D[1] - WALK_D[0]) / 2 + 0.6) / BASTION_R)))
+    g = float(np.arcsin(2.5 / BASTION_R))
+    lo, hi = min(a - h, -g), max(a + h, g)
+    w = 2 * BASTION_R * float(np.sin((hi - lo) / 2))
+    return [((lo + hi) / 2, w), (np.pi - (lo + hi) / 2, w), (np.pi / 2, 5.0)]
+
+
+def gate_bastion(seed, lod):
+    """A gate bastion (layout.md 3.3): 14 m across, 16 sides, the walk through its gallery, a lookout toward the bridge, a great crimson standard over it."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    round_tower(b, rng, BASTION_R, (16, 12, 8)[lod], lod, roof=17.0, merlon_top=21.0, n_merlons=10,
+                openings=bastion_openings(),
+                windows=[(np.radians(50), 12.0), (np.radians(130), 12.0), (np.radians(270), 12.0)],
+                slits=[np.radians(30), np.radians(150), np.radians(70), np.radians(110)], banner_col=CRIMSON, banner_size=(np.pi / 2, 2.5, 9.0, 16.6))
+    return b.parts()
+
+
+def gatehouse(seed, lod):
+    """
+    The gatehouse (layout.md 3.4): a block 10 m along the wall, 12 m deep, between the bastions (its outer face +z);
+    the passage 8 m wide under a segmental arch (springing 5.5 m, crown 7.5 m), the walk over it at 8 m; the leaves
+    open in their recesses, the portcullis raised; the outer parapet raised 2.5 m over the walk with a burnt-orange
+    standard; two torch niches each side.
     """
     rng = np.random.default_rng(seed)
-    b = Build(seed)
-    sides = (20, 12, 8)[lod]
-    b.prism(-0.8, 0.3, radius * 1.22, radius * 1.18, sides, col=tone(rng, DARK), top_col=tone(rng, MID))
-    b.prism(0.3, 0.62, radius * 1.08, radius * 1.06, sides, col=tone(rng, MID), top_col=LEDGE)
-    wall_h = radius * 0.3
-    b.prism(0.62, 0.62 + wall_h, radius, radius, sides, col=SHELL, mat='paint', top=False, smooth=True)
-    bands = [(0.2, SHELL), (0.25, SHELL_LINE), (0.52, SHELL), (0.57, SHELL_LINE), (0.8, SHELL), (1.0, SHELL)] if lod < 2 else [(0.5, SHELL), (1.0, SHELL)]
-    b.dome(0.62 + wall_h, radius, radius * 0.78, sides, bands=bands)
-    # the doorway: jambs and a slab standing out of the shell
-    dw, dh, dz = 1.5, 2.3, -radius - 0.55
+    b = new(seed)
+    hx, hz, hw = 5.0, 6.0, 4.0
+    R, yc = 5.0, 2.5                                                 # the arch: radius, its middle's height
+    seg = (8, 5, 3)[lod]
+    ang = np.linspace(np.pi - np.arcsin(4 / 5), np.arcsin(4 / 5), seg + 1)
+    arch = [(np.cos(a) * R, yc + np.sin(a) * R) for a in ang]       # from (-4, 5.5) over the crown to (4, 5.5)
+    top_out = WALK + 2.5
+    for sz in (-1, 1):
+        z = sz * hz
+        top = top_out if sz > 0 else KERB
+        # the face: its two piers and the spandrel over the arch
+        for sx in (-1, 1):
+            face(b, [(sx * hw, -1.6, z), (sx * hx, -1.6, z), (sx * hx, top, z), (sx * hw, top, z)], (0, 0, sz), tone(rng, MID))
+        span = [(sx, y) for sx, y in arch] + [(hw, top), (-hw, top)]
+        for t in earclip(span):
+            face(b, [(span[i][0], span[i][1], z) for i in t], (0, 0, sz), tone(rng, MID))
+        if lod < 2:                                                  # the arch's voussoir ring
+            for i in range(seg):
+                (xa, ya), (xc, yc_) = arch[i], arch[i + 1]
+                k = 1.18
+                q = [(xa, ya, z + sz * 0.02), (xc, yc_, z + sz * 0.02), (xc * k, yc + (yc_ - yc) * k, z + sz * 0.02), (xa * k, yc + (ya - yc) * k, z + sz * 0.02)]
+                face(b, q, (0, 0, sz), tone(rng, LIGHT), 'stone')
+        if lod < 2:
+            for sx in (-1, 1):
+                b.push(0, 0, 0, 0.0 if sz > 0 else np.pi)
+                niche(b, sx * 4.5 * sz, 2.4, hz, 1, lod)
+                b.pop()
+    # the passage's walls (with the leaves' recesses) and its vault
+    for sx in (-1, 1):
+        face(b, [(sx * hw, 0.0, -hz), (sx * hw, 0.0, hz), (sx * hw, 5.5, hz), (sx * hw, 5.5, -hz)], (-sx, 0, 0), tone(rng, MID))
+        if lod < 2:                                                  # the leaves, open against the walls
+            x = sx * (hw - 0.1)
+            q = [(x, 0.0, -3.0), (x, 0.0, 1.0), (x, 5.2, 1.0), (x, 5.2, -3.0)]
+            face(b, q, (-sx, 0, 0), WOOD, 'paint')
+            if lod == 0:
+                for y in (1.2, 3.8):
+                    face(b, [(x - sx * 0.02, y, -3.0), (x - sx * 0.02, y, 1.0), (x - sx * 0.02, y + 0.22, 1.0), (x - sx * 0.02, y + 0.22, -3.0)], (-sx, 0, 0), IRON, 'paint')
+    for i in range(seg):
+        (xa, ya), (xc, yc_) = arch[i], arch[i + 1]
+        mid = ((xa + xc) / 2, (ya + yc_) / 2)
+        face(b, [(xa, ya, -hz), (xc, yc_, -hz), (xc, yc_, hz), (xa, ya, hz)], (-mid[0], yc - mid[1], 0), tone(rng, DARK))
+    face(b, [(-hx, 0.0, -hz), (-hx, 0.0, hz), (hx, 0.0, hz), (hx, 0.0, -hz)], UP, tone(rng, PAVE), 'earth')
+    # the sides (between the block and the bastions' drums), the walk on top, the parapets
+    for sx in (-1, 1):
+        face(b, [(sx * hx, -1.6, -hz), (sx * hx, -1.6, hz), (sx * hx, top_out, hz), (sx * hx, top_out, hz - 1.0), (sx * hx, WALK, hz - 1.0), (sx * hx, WALK, -hz)], (sx, 0, 0), tone(rng, MID))
+    face(b, [(-hx, WALK, -hz + 0.4), (hx, WALK, -hz + 0.4), (hx, WALK, hz - 1.0), (-hx, WALK, hz - 1.0)], UP, tone(rng, SLAB, 0.03), 'fibre')
+    face(b, [(-hx, WALK, hz - 1.0), (hx, WALK, hz - 1.0), (hx, top_out, hz - 1.0), (-hx, top_out, hz - 1.0)], (0, 0, -1), tone(rng, MID))
+    face(b, [(-hx, top_out, hz - 1.0), (hx, top_out, hz - 1.0), (hx, top_out, hz), (-hx, top_out, hz)], UP, LEDGE)
+    face(b, [(-hx, WALK, -hz + 0.4), (hx, WALK, -hz + 0.4), (hx, KERB, -hz + 0.4), (-hx, KERB, -hz + 0.4)], (0, 0, 1), tone(rng, MID))
+    face(b, [(-hx, KERB, -hz), (hx, KERB, -hz), (hx, KERB, -hz + 0.4), (-hx, KERB, -hz + 0.4)], UP, LEDGE)
+    if lod < 2:                                                      # three teeth on the raised parapet
+        for x in (-3.4, 0.0, 3.4):
+            box(b, x - 0.8, x + 0.8, top_out, top_out + 1.4, hz - 1.0, hz, tone(rng, MID), top_col=LEDGE)
+    if lod == 0:                                                     # the portcullis, raised: its bars' feet under the arch
+        for i in range(9):
+            x = -3.6 + i * 0.9
+            face(b, [(x - 0.08, 6.0, 4.0), (x + 0.08, 6.0, 4.0), (x + 0.08, 7.9, 4.0), (x - 0.08, 7.9, 4.0)], (0, 0, 1), IRON, 'paint')
+        face(b, [(-3.7, 6.0, 4.0), (3.7, 6.0, 4.0), (3.7, 6.2, 4.0), (-3.7, 6.2, 4.0)], (0, 0, 1), IRON, 'paint')
+    banner(b, 0.0, top_out - 0.3, hz, 4.0, 6.0, BURNT, lod)
+    return b.parts()
+
+
+# ---------------------------------------------------------------- the bridge
+
+def bridge_bay(seed, lod):
+    """
+    One bay of the bridge (layout.md 4), x along it: a round arch of 10 m (springing 8 m under the deck, its crown 3 m
+    under it) between two half piers (3.5 m thick together) whose cutwaters stand out of the lava and rise as
+    pilasters past the parapets; footings at the lava; the deck (10 m between parapets 1.2 m high) at y 0.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    hl, hs = BRIDGE_PITCH / 2, BRIDGE_SPAN / 2
+    hw, ow = BRIDGE_HW, BRIDGE_HW + BRIDGE_PARAPET
+    spring, foot = -8.0, -10.5
+    seg = (8, 5, 3)[lod]
+    ang = np.linspace(np.pi, 0, seg + 1)
+    arch = [(np.cos(a) * hs, spring + np.sin(a) * hs) for a in ang]
+    outline = [(-hl, foot), (-hs, foot)] + arch + [(hs, foot), (hl, foot), (hl, 1.2), (-hl, 1.2)]
+    for sz in (-1, 1):                                               # the faces, both sides
+        for t in earclip(outline):
+            face(b, [(outline[i][0], outline[i][1], sz * ow) for i in t], (0, 0, sz), tone(rng, MID, 0.03))
+    for i in range(seg):                                             # the arch's underside
+        (xa, ya), (xc, yc) = arch[i], arch[i + 1]
+        m = ((xa + xc) / 2, (ya + yc) / 2)
+        face(b, [(xa, ya, -ow), (xc, yc, -ow), (xc, yc, ow), (xa, ya, ow)], (-m[0], spring - m[1], 0), tone(rng, DARK))
+    for sx in (-1, 1):                                               # the piers' faces toward the opening
+        face(b, [(sx * hs, foot, -ow), (sx * hs, foot, ow), (sx * hs, spring, ow), (sx * hs, spring, -ow)], (-sx, 0, 0), tone(rng, DARK))
+    # the deck and the parapets' inner faces and tops
+    face(b, [(-hl, 0.0, -hw), (hl, 0.0, -hw), (hl, 0.0, hw), (-hl, 0.0, hw)], UP, tone(rng, SLAB, 0.03), 'fibre')
+    for sz in (-1, 1):
+        face(b, [(-hl, 0.0, sz * hw), (hl, 0.0, sz * hw), (hl, 1.2, sz * hw), (-hl, 1.2, sz * hw)], (0, 0, -sz), tone(rng, MID))
+        face(b, [(-hl, 1.2, sz * hw), (hl, 1.2, sz * hw), (hl, 1.2, sz * ow), (-hl, 1.2, sz * ow)], UP, LEDGE)
+    # cutwaters (half round, r 1.75) rising as pilasters to 2.2 m (a brazier stands on them), footings in the lava
+    if lod < 2:
+        n = (4, 2)[lod]
+        for sx in (-1, 1):
+            x0 = sx * hl
+            for sz in (-1, 1):
+                ang_ = np.linspace(0, np.pi / 2, n + 1)               # (a quarter: the other is the next bay's)
+                pts = [(x0 - sx * np.cos(a) * 1.75, sz * (ow + np.sin(a) * 1.75)) for a in ang_]
+                for i in range(n):
+                    (xa, za), (xc, zc) = pts[i], pts[i + 1]
+                    m = ((xa + xc) / 2 - x0, (za + zc) / 2 - sz * ow)
+                    face(b, [(xa, foot, za), (xc, foot, zc), (xc, 2.2, zc), (xa, 2.2, za)], (m[0], 0, m[1]), tone(rng, DARK, 0.03))
+                face(b, [(x0, 2.2, sz * ow)] + [(x, 2.2, z) for x, z in pts], UP, LEDGE)
+            if lod == 0:                                             # the footing: 0.5 m wider, its top 2 m over the foot
+                for sz in (-1, 1):
+                    face(b, [(x0 - sx * 1.75 - sx * 0.5, foot, sz * (ow + 2.25)), (x0, foot, sz * (ow + 2.25)), (x0, foot + 1.6, sz * (ow + 2.25)), (x0 - sx * 2.25, foot + 1.6, sz * (ow + 2.25))], (0, 0, sz), tone(rng, DARK))
+                face(b, [(x0 - sx * 2.25, foot + 1.6, -ow - 2.25), (x0, foot + 1.6, -ow - 2.25), (x0, foot + 1.6, ow + 2.25), (x0 - sx * 2.25, foot + 1.6, ow + 2.25)], UP, ROCK_DARK)
+                face(b, [(x0 - sx * 2.25, foot, -ow - 2.25), (x0 - sx * 2.25, foot, ow + 2.25), (x0 - sx * 2.25, foot + 1.6, ow + 2.25), (x0 - sx * 2.25, foot + 1.6, -ow - 2.25)], (-sx, 0, 0), tone(rng, DARK))
+    return b.parts()
+
+
+def bridge_abut(seed, lod, length):
+    """An abutment (layout.md 4): the deck's end on the rock (9 m) or on the shore (6 m), x along the bridge, its block down into the lava."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    hl, hw, ow = length / 2, BRIDGE_HW, BRIDGE_HW + BRIDGE_PARAPET + 0.4
+    for sz in (-1, 1):
+        face(b, [(-hl, -10.5, sz * ow), (hl, -10.5, sz * ow), (hl, 1.2, sz * ow), (-hl, 1.2, sz * ow)], (0, 0, sz), tone(rng, DARK))
+        face(b, [(-hl, 0.0, sz * hw), (hl, 0.0, sz * hw), (hl, 1.2, sz * hw), (-hl, 1.2, sz * hw)], (0, 0, -sz), tone(rng, MID))
+        face(b, [(-hl, 1.2, sz * hw), (hl, 1.2, sz * hw), (hl, 1.2, sz * ow), (-hl, 1.2, sz * ow)], UP, LEDGE)
+        if lod == 0:
+            for sx in (-1, 1):                                       # its corner posts
+                box(b, sx * hl - 0.6, sx * hl + 0.6 if sx < 0 else sx * hl - 1.8, 1.2, 1.9, sz * (hw - 0.05), sz * (ow + 0.05), tone(rng, LIGHT), top_col=LEDGE)
+    face(b, [(-hl, 0.0, -hw), (hl, 0.0, -hw), (hl, 0.0, hw), (-hl, 0.0, hw)], UP, tone(rng, SLAB, 0.03), 'fibre')
+    for sx in (-1, 1):
+        face(b, [(sx * hl, -10.5, -ow), (sx * hl, -10.5, ow), (sx * hl, 0.0, ow), (sx * hl, 0.0, -ow)], (sx, 0, 0), tone(rng, DARK))
+    return b.parts()
+
+
+APRON, APRON_DROP, APRON_HW = 10.0, 1.0, 5.0       # the bridgehead's apron: its length, its fall, its half width (m)
+
+
+def bridgehead(seed, lod):
+    """
+    The fort at the bridge's shore end (layout.md 4): a gate 8 x 7.5 m through a block 6 m deep between two round
+    towers 8 m across, their merlons to 11 m; a crimson standard on its face toward the shore (+z). The bridge comes
+    in from -z. The gate's floor is the deck's (0); out of it toward the shore an apron 10 m wide falls 1 m over
+    APRON m to the bank (layout.LAKE_OF_FIRE 'cutting' lowers the rim under the fort to the deck; the shore beyond
+    lies a metre under it): 09_structures.py walks the same slope.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    hz, hw, top = 3.0, 4.0, 9.0
+    seg = (6, 4, 2)[lod]
+    arch = [(np.cos(a) * hw, 5.5 + np.sin(a) * 2.0) for a in np.linspace(np.pi, 0, seg + 1)]
+    for sz in (-1, 1):
+        for sx in (-1, 1):
+            face(b, [(sx * hw, -1.0, sz * hz), (sx * 5.0, -1.0, sz * hz), (sx * 5.0, top, sz * hz), (sx * hw, top, sz * hz)], (0, 0, sz), tone(rng, MID))
+        span = [(x, y) for x, y in arch] + [(hw, top), (-hw, top)]
+        for t in earclip(span):
+            face(b, [(span[i][0], span[i][1], sz * hz) for i in t], (0, 0, sz), tone(rng, MID))
+    for sx in (-1, 1):
+        face(b, [(sx * hw, 0.0, -hz), (sx * hw, 0.0, hz), (sx * hw, 5.5, hz), (sx * hw, 5.5, -hz)], (-sx, 0, 0), tone(rng, MID))
+    for i in range(seg):
+        (xa, ya), (xc, yc) = arch[i], arch[i + 1]
+        face(b, [(xa, ya, -hz), (xc, yc, -hz), (xc, yc, hz), (xa, ya, hz)], (-(xa + xc) / 2, 5.5 - (ya + yc) / 2, 0), tone(rng, DARK))
+    face(b, [(-5.0, top, -hz), (5.0, top, -hz), (5.0, top, hz), (-5.0, top, hz)], UP, tone(rng, SLAB))
+    if lod < 2:
+        for sz in (-1, 1):
+            for x in (-3.0, 0.0, 3.0):
+                box(b, x - 0.7, x + 0.7, top, top + 1.3, sz * hz - sz * 0.8, sz * hz, tone(rng, MID), top_col=LEDGE)
+    for sx in (-1, 1):                                               # the towers
+        cx = sx * 8.5
+        s = (12, 10, 6)[lod]
+        b.prism(-1.0, 9.0, 4.3, 4.0, s, (cx, 0.0), tone(rng, MID), top=False)
+        b.prism(9.0, 9.5, 4.25, 4.25, s, (cx, 0.0), tone(rng, LIGHT), top_col=tone(rng, SLAB))
+        arc_merlons(b, rng, cx, 0.0, 3.4, 4.25, 9.5, lod, 0, 2 * np.pi, 8, h=1.5)
+        if lod < 2:
+            b.push(cx, 0, 0, 0.0)
+            window(b, 0.0, 5.5, 4.0 * np.cos(np.pi / s) + 0.02, 1, lod, w=0.8, h=1.8)
+            b.pop()
+    banner(b, 0.0, top - 0.3, hz, 2.0, 5.0, CRIMSON, lod)
     if lod < 2:
         for sx in (-1, 1):
-            b.frustum(0.62, 0.62 + dh + 0.1, (0.24, 0.5), (0.2, 0.42), at0=(sx * (dw / 2 + 0.24), -radius - 0.12), at1=(sx * (dw / 2 + 0.22), -radius - 0.05), col=SHELL_LINE, mat='paint', top=False)
-        b.box(-dw / 2 - 0.6, dw / 2 + 0.6, 0.62 + dh + 0.1, 0.62 + dh + 0.36, -radius - 0.9, -radius + 0.5, SHELL, 'paint', bottom=True)
-    if open_door:
-        b.doorway(0, 0.64, dz + 0.05, dw, dh, facing=-1, low=DOOR_LOW, high=DOOR_HIGH)
-        if lod < 2:
-            b.pool(0, 0.1, dz - 2.4, 3.2, FIRE_LIGHT, sides=10 if lod == 0 else 6)
-    elif lod < 2:
-        b.slit(0, 0.64, dz + 0.05, dw, dh, facing=-1, col=LEAF)
+            niche(b, sx * 4.5, 2.4, -hz, -1, lod)
+    # the gate's floor, and the apron down to the bank: flags on the top, its sides and end down into the ground
+    face(b, [(-hw, 0.0, -hz), (hw, 0.0, -hz), (hw, 0.0, hz), (-hw, 0.0, hz)], UP, tone(rng, SLAB, 0.03), 'fibre')
+    aw, z1, y1, foot = APRON_HW, hz + APRON, -APRON_DROP, -APRON_DROP - 0.8
+    n = np.array([0.0, APRON, APRON_DROP]) / np.hypot(APRON, APRON_DROP)
+    face(b, [(-aw, 0.0, hz), (aw, 0.0, hz), (aw, y1, z1), (-aw, y1, z1)], tuple(n), tone(rng, SLAB, 0.03), 'fibre')
+    for sx in (-1, 1):
+        face(b, [(sx * aw, foot, hz), (sx * aw, foot, z1), (sx * aw, y1, z1), (sx * aw, 0.0, hz)], (sx, 0, 0), tone(rng, DARK))
+    face(b, [(-aw, foot, z1), (aw, foot, z1), (aw, y1, z1), (-aw, y1, z1)], (0, 0, 1), tone(rng, DARK))
+    return b.parts()
+
+
+def winch_house(seed, lod):
+    """The winch house by the bridgehead (layout.md 4): 10 x 8 m, 6 m high, its door (2.4 x 3.4 m, shut) toward -z."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    box(b, -5.0, 5.0, -1.0, 6.0, -4.0, 4.0, tone(rng, MID), top_col=tone(rng, SLAB))
     if lod < 2:
-        # portholes round the shell: a dark eye in a paler ring
-        n = 4 if lod == 0 else 2
-        for a in np.linspace(1.0, 2 * np.pi - 1.0, n) - np.pi / 2:
-            b.push(yaw=-a + np.pi / 2)
-            y = 0.62 + wall_h * 0.55
-            if lod == 0:
-                ring = [(np.cos(t) * 0.46, y + np.sin(t) * 0.46, radius * 0.99 + 0.02) for t in np.linspace(0, 2 * np.pi, 11)[:-1]]
-                b.fan(ring, SHELL_LINE, 'paint')
-            eye = [(np.cos(t) * 0.32, y + np.sin(t) * 0.32, radius * 0.99 + 0.04) for t in np.linspace(0, 2 * np.pi, 9)[:-1]]
-            b.fan(eye, SHELL_DARK, 'paint')
+        for k, (ax, az) in enumerate(((5.0, 4.0), (4.0, 5.0), (5.0, 4.0), (4.0, 5.0))):
+            b.push(yaw=k * np.pi / 2)
+            box(b, -ax, ax, 6.0, 6.7, az - 0.4, az, tone(rng, LIGHT), top_col=LEDGE)
+            b.pop()
+    door(b, rng, 0.0, 0.0, -4.0, 2.4, 3.4, -1, lod)
+    if lod < 2:
+        window(b, 3.0, 2.6, -4.0, -1, lod, w=0.8, h=1.6, lit=0.8)
+    return b.parts()
+
+
+# ---------------------------------------------------------------- buildings (door toward -z)
+
+def roundhouse(seed, lod):
+    """A roundhouse (layout.md 5.1): 9 m across, 12 sides, its wall 4.5 m, a dome to 7.5 m and a smoke cap; pale stucco."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    s = (12, 10, 7)[lod]
+    ph = -np.pi / 2 + np.pi / s
+    r = 4.5
+    b.prism(-0.6, 0.5, r + 0.2, r + 0.15, s, (0, 0), tone(rng, DARK), phase=ph, top=False)
+    b.prism(0.5, 4.5, r, r - 0.05, s, (0, 0), tone(rng, STUCCO, 0.03), phase=ph, top=False)
+    b.dome(4.5, r + 0.1, 3.0, s, (3, 2, 1)[lod], cols=(tone(rng, STUCCO, 0.04), tone(rng, MID)), mat='stone', phase=ph, smooth=lod < 2)
+    if lod < 2:
+        b.prism(7.2, 8.1, 0.65, 0.6, 6, (0, 0), tone(rng, DARK), top=False)
+        b.prism(8.1, 8.6, 0.95, 0.0, 6, (0, 0), tone(rng, DARK))
+    ri = (r - 0.03) * np.cos(np.pi / s)
+    door(b, rng, 0.0, 0.0, -ri, 2.2, 3.2, -1, lod)
+    for a in (np.radians(20), np.radians(160), np.radians(-35)):
+        b.push(0, 0, 0, np.pi / 2 - a)
+        window(b, 0.0, 1.6, ri, 1, lod, w=0.8, h=1.6, lit=float(rng.uniform(0.0, 1.0) > 0.2) * float(rng.uniform(0.7, 1.0)))
+        b.pop()
+    return b.parts()
+
+
+def kiln_house(seed, lod, banner_col=None):
+    """A kiln house (layout.md 5.1): 10 x 8 m in three stepped tiers (4, 6, 7.5 m), a kiln stack glowing at its top."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    box(b, -5.0, 5.0, -0.6, 4.0, -4.0, 4.0, tone(rng, MID), top_col=tone(rng, SLAB))
+    box(b, -3.0, 4.0, 4.0, 6.0, -2.6, 3.0, tone(rng, MID), top_col=tone(rng, SLAB))
+    box(b, -1.0, 3.0, 6.0, 7.5, -1.4, 2.0, tone(rng, MID), top_col=tone(rng, SLAB))
+    if lod < 2:
+        box(b, -5.2, 5.2, 4.0, 4.3, -4.2, -3.8, tone(rng, LIGHT), top_col=LEDGE)
+    b.prism(4.0, 9.5, 0.75, 0.6, 6, (-3.6, 2.4), tone(rng, DARK), top_col=EMBER_BED)
+    if lod < 2:
+        b.flame(-3.6, 9.45, 2.4, 0.8, lod=max(1, lod), col=(1.0, 0.5, 0.12))
+    door(b, rng, -1.5, 0.0, -4.0, 2.2, 3.2, -1, lod)
+    for x in (1.6, 3.6):
+        window(b, x, 1.4, -4.0, -1, lod, w=0.8, h=1.6, lit=float(rng.uniform(0.6, 1.0)))
+    if lod < 2:
+        window(b, 1.0, 4.4, -2.6, -1, lod, w=0.8, h=1.4)
+        b.push(yaw=np.pi)
+        window(b, 0.0, 1.4, 4.0, 1, lod, w=0.8, h=1.6, lit=0.7)
+        b.pop()
+    if banner_col is not None:
+        banner(b, 3.6, 3.7, -4.0, 2.0, 4.0 - 0.8, banner_col, lod, facing=-1)
+    return b.parts()
+
+
+def octagon_house(seed, lod):
+    """An octagon house (layout.md 5.1): 14 m across its flats, 5 m to its roof, a parapet to 5.8 m, two doors opposite, an open court 5 m across."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    ph = np.pi / 8
+    rf = 7.0
+    rc = rf / np.cos(np.pi / 8)
+    ri = 2.5 / np.cos(np.pi / 8)
+    b.prism(-0.6, 5.0, rc, rc, 8, (0, 0), tone(rng, MID), phase=ph, top=False)
+    arc_wall(b, rng, 0, 0, ri, rc - 0.6, 5.0, 5.8, ph, ph + 2 * np.pi, 8, LIGHT, ends=False, top=None, inner=False)
+    # the roof between the court and the parapet; the court's walls; the parapet's inner face and top
+    for i in range(8):
+        a, c = ph + i * np.pi / 4, ph + (i + 1) * np.pi / 4
+        p = lambda t, r, y: (np.cos(t) * r, y, np.sin(t) * r)
+        face(b, [p(a, ri, 5.0), p(c, ri, 5.0), p(c, rc - 0.6, 5.0), p(a, rc - 0.6, 5.0)], UP, tone(rng, SLAB))
+        face(b, [p(a, ri, -0.2), p(c, ri, -0.2), p(c, ri, 5.0), p(a, ri, 5.0)], (-np.cos((a + c) / 2), 0, -np.sin((a + c) / 2)), tone(rng, MID))
+        face(b, [p(a, rc - 0.6, 5.0), p(c, rc - 0.6, 5.0), p(c, rc - 0.6, 5.8), p(a, rc - 0.6, 5.8)], (-np.cos((a + c) / 2), 0, -np.sin((a + c) / 2)), tone(rng, MID))
+        face(b, [p(a, rc - 0.6, 5.8), p(c, rc - 0.6, 5.8), p(c, rc + 0.1, 5.8), p(a, rc + 0.1, 5.8)], UP, LEDGE)
+        face(b, [p(a, rc, 5.0), p(c, rc, 5.0), p(c, rc + 0.1, 5.8), p(a, rc + 0.1, 5.8)], (np.cos((a + c) / 2), 0, np.sin((a + c) / 2)), tone(rng, MID))
+        face(b, [p(a, ri, -0.2), p(c, ri, -0.2), p(c, 0, -0.2)], UP, tone(rng, PAVE), 'earth')
+    for yaw in (0.0, np.pi):
+        b.push(yaw=yaw)
+        door(b, rng, 0.0, 0.0, -rf, 2.4, 3.4, -1, lod)
+        b.pop()
+    for a in (np.radians(0), np.radians(45), np.radians(135), np.radians(180), np.radians(225), np.radians(315)):
+        b.push(0, 0, 0, np.pi / 2 - a)
+        window(b, 0.0, 1.6, rf + 0.02, 1, lod, w=0.8, h=1.8, lit=float(rng.uniform(0.0, 1.0) > 0.25) * 0.9)
+        b.pop()
+    return b.parts()
+
+
+def twin_bay_hall(seed, lod, niches=False):
+    """A twin-bay hall (layout.md 5.1): 16 x 9 m, two barrel vaults side by side (across it) to 7 m with gable ends, two doors and four windows toward -z."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    hx, hz, wall = 8.0, 4.5, 4.5
+    box(b, -hx - 0.3, hx + 0.3, -0.6, 0.6, -hz - 0.3, hz + 0.3, tone(rng, DARK), top_col=LEDGE)
+    box(b, -hx, hx, 0.6, wall, -hz, hz, tone(rng, MID), top=False)
+    seg = (6, 4, 2)[lod]
+    R = (4.0 ** 2 + 2.5 ** 2) / (2 * 2.5)                            # a vault 8 m across rising 2.5 m
+    a0 = np.arcsin(4.0 / R)
+    for cx in (-4.0, 4.0):
+        ang = np.linspace(np.pi / 2 + a0, np.pi / 2 - a0, seg + 1)
+        prof = [(cx + np.cos(a) * R, wall + 2.5 - R + np.sin(a) * R) for a in ang]
+        for i in range(seg):
+            (xa, ya), (xc, yc) = prof[i], prof[i + 1]
+            m = ((xa + xc) / 2 - cx, (ya + yc) / 2 - (wall + 2.5 - R))
+            face(b, [(xa, ya, -hz - 0.3), (xc, yc, -hz - 0.3), (xc, yc, hz + 0.3), (xa, ya, hz + 0.3)], (m[0], m[1], 0), tone(rng, DARK, 0.04))
+        for sz in (-1, 1):                                           # the gable ends
+            face(b, [(x, y, sz * hz) for x, y in prof], (0, 0, sz), tone(rng, MID))
+    for x in (-4.0, 4.0):
+        door(b, rng, x, 0.6, -hz, 2.6, 3.8 - 0.6, -1, lod)
+    for x in (-6.6, -1.4, 1.4, 6.6):
+        window(b, x, 1.8, -hz, -1, lod, w=0.8, h=1.8, lit=float(rng.uniform(0.6, 1.0)))
+    if niches and lod < 2:
+        for x in (-hx, hx):
+            b.push(x, 0, 0, np.sign(x) * np.pi / 2)
+            niche(b, 0.0, 2.2, 0.0, 1, lod)
             b.pop()
     return b.parts()
 
 
-def pillar(seed, lod):
-    """A slender pillar with a flame-shaped top (three of them stand by the hut in the screen): stone, not fire."""
+def storehouse(seed, lod):
+    """A storehouse (layout.md 5.1): 8 x 6 m, battered, 4 m to its roof, a parapet to 4.6 m; a shut door, one window."""
     rng = np.random.default_rng(seed)
-    b = Build(seed)
-    sides = (8, 6, 4)[lod]
-    b.frustum(-0.6, 0.4, (0.6, 0.6), (0.5, 0.5), col=tone(rng, MID), top_col=LEDGE)
-    b.prism(0.4, 3.8, 0.3, 0.25, sides, col=(0.5, 0.49, 0.48), mat='paint', top=False, smooth=True)
-    b.prism(3.8, 4.1, 0.42, 0.42, sides, col=SHELL, mat='paint', top_col=SHELL, smooth=True)
-    b.prism(4.1, 4.35, 0.3, 0.36, sides, col=(0.5, 0.49, 0.48), mat='paint', top_col=SHELL, smooth=True)
-    # the flame: tongues curling up to points, the outer ones shorter
-    for (dx, dz, hgt, lean) in ((0, 0, 2.1, 0.14), (0.2, 0.05, 1.45, 0.34), (-0.19, 0.1, 1.25, -0.3), (0.02, -0.21, 1.1, 0.12), (-0.03, 0.2, 0.95, -0.1))[: (5, 3, 1)[lod]]:
-        b.frustum(4.35, 4.35 + hgt * 0.45, (0.17, 0.17), (0.25, 0.21), at0=(dx, dz), at1=(dx + lean * 0.4, dz), col=SHELL, mat='paint', top=False)
-        b.spike(4.35 + hgt * 0.45, 4.35 + hgt, (0.25, 0.21), tip=(dx + lean, dz), at=(dx + lean * 0.4, dz), col=SHELL, mat='paint')
+    b = new(seed)
+    b.frustum(-0.6, 4.0, (4.3, 3.3), (4.0, 3.0), col=tone(rng, MID), top_col=tone(rng, SLAB))
+    if lod < 2:
+        for k, (ax, az) in enumerate(((4.0, 3.0), (3.0, 4.0), (4.0, 3.0), (3.0, 4.0))):
+            b.push(yaw=k * np.pi / 2)
+            box(b, -ax, ax, 4.0, 4.6, az - 0.35, az, tone(rng, LIGHT), top_col=LEDGE)
+            b.pop()
+    door(b, rng, 0.0, 0.0, -3.2, 2.4, 3.0, -1, lod)
+    if lod < 2:
+        b.push(yaw=np.pi / 2)
+        window(b, 0.0, 1.8, 4.05, 1, lod, w=0.6, h=1.2, lit=0.0)
+        b.pop()
+    return b.parts()
+
+
+def forge(seed, lod):
+    """
+    The open forge (layout.md 5.9): a platform 10 x 12 m (0.4 m), the forge block with its lava trough, a hood on four
+    columns 1.2 m thick (its underside 7.5 m up: 7.1 m clear above the platform, class D) and its stack, two anvils, a quench trough, two torch niches. Its
+    open side toward -z.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    box(b, -5.0, 5.0, -0.6, 0.4, -6.0, 6.0, tone(rng, DARK), top_col=tone(rng, PAVE))
+    box(b, -2.0, 2.0, 0.4, 1.6, 0.5, 3.5, tone(rng, DARK), top_col=LEDGE)
+    lava_quad(b, [(-1.4, 1.55, 1.0), (1.4, 1.55, 1.0), (1.4, 1.55, 3.0), (-1.4, 1.55, 3.0)], (0, 0, -1), [LAVA_HOT, LAVA_HOT, LAVA, LAVA])
+    for x, z in ((-3.6, -4.4), (3.6, -4.4), (-3.6, 4.4), (3.6, 4.4)):
+        b.push(x, 0, z)
+        b.frustum(0.4, 7.5, (0.6, 0.6), col=tone(rng, MID), top=False)
+        b.pop()
+    b.frustum(7.5, 9.0, (4.4, 5.2), (1.4, 1.4), at0=(0, 0), at1=(0, 2.0), col=tone(rng, DARK), top=False, bottom=True)
+    b.frustum(9.0, 12.5, (1.3, 1.3), (1.1, 1.1), at0=(0, 2.0), col=tone(rng, DARK), top_col=VOID)
+    b.flame(0.0, 1.5, 2.0, 1.2, lod=lod)
+    for x in (-3.0, 3.0):
+        box(b, x - 0.6, x + 0.6, 0.4, 1.3, -1.8, -1.0, IRON, 'paint', top_col=(0.2, 0.19, 0.19))
+    if lod < 2:
+        box(b, 2.4, 4.4, 0.4, 1.2, 1.0, 2.2, tone(rng, DARK), top_col=(0.10, 0.10, 0.12))
+        b.pool(0.0, 0.43, 0.0, 6.0, FIRE_LIGHT, sides=10)
+        for x in (-3.6, 3.6):
+            b.push(x, 0, -4.4 - 0.6, np.pi)
+            niche(b, 0.0, 2.4, 0.0, 1, lod)
+            b.pop()
+    return b.parts()
+
+
+def sanctum_gate(seed, lod):
+    """
+    The sanctum's gatehouse (layout.md 5.10): 32 x 6 m on the podium, its foot down to the upper ward (2.5 m below);
+    a battered base to 5 m, a storey with 7 windows to 9 m, a cornice and 8 merlons to 13 m; its portal 8 x 10 m,
+    round-arched, recessed 4 m as an alcove: a lava basin behind a lip, a glow, two flames. Two great torches, two
+    dark red standards 3 x 10 m. Its front toward -z.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    hx, z0, z1 = 16.0, -3.0, 3.0
+    foot = -2.5 - 0.6
+    seg = (8, 5, 3)[lod]
+    arch = [(np.cos(a) * 4.0, 6.0 + np.sin(a) * 4.0) for a in np.linspace(np.pi, 0, seg + 1)]
+    back = 1.0                                                       # the alcove's back
+    # the front: battered to 5 m, then plain; the portal's arch cut out
+    face(b, [(-hx - 0.4, foot, z0 - 0.4), (hx + 0.4, foot, z0 - 0.4), (hx, 5.0, z0), (-hx, 5.0, z0)], (0, 0.08, -1), tone(rng, DARK))
+    span = [(-4.0, 5.0), (-4.0, 6.0)] + arch[1:-1] + [(4.0, 6.0), (4.0, 5.0), (hx, 5.0), (hx, 9.0), (-hx, 9.0), (-hx, 5.0)]
+    for t in earclip(span):
+        face(b, [(span[i][0], span[i][1], z0) for i in t], (0, 0, -1), tone(rng, MID))
+    # (the batter's face has the portal's foot in it: an opening 8 m wide to 5 m, its jambs drawn below)
+    for sx in (-1, 1):
+        face(b, [(sx * hx + sx * 0.4, foot, z0 - 0.4), (sx * hx + sx * 0.4, foot, z1), (sx * hx, 9.0, z1), (sx * hx, 9.0, z0)], (sx, 0.04, 0), tone(rng, MID))
+        face(b, [(sx * 4.0, 0.0, z0), (sx * 4.0, 0.0, back), (sx * 4.0, 6.0, back), (sx * 4.0, 6.0, z0)], (-sx, 0, 0), tone(rng, MID))
+    face(b, [(-hx, 9.0, z1), (hx, 9.0, z1), (hx, foot, z1), (-hx, foot, z1)], (0, 0, 1), tone(rng, MID))
+    for i in range(seg):
+        (xa, ya), (xc, yc) = arch[i], arch[i + 1]
+        face(b, [(xa, ya, z0), (xc, yc, z0), (xc, yc, back), (xa, ya, back)], (-(xa + xc) / 2, 6.0 - (ya + yc) / 2, 0), tone(rng, DARK))
+    face(b, [(-4.0, 0.0, back), (4.0, 0.0, back)] + [(x, y, back) for x, y in arch[::-1]], (0, 0, -1), tone(rng, DARK))
+    face(b, [(-4.0, 0.0, z0 - 0.4), (4.0, 0.0, z0 - 0.4), (4.0, 0.0, back), (-4.0, 0.0, back)], UP, tone(rng, SLAB), 'fibre')
+    # the basin at the alcove's back behind its lip; the glow over it; two flames
+    box(b, -1.5, 1.5, 0.0, 0.7, back - 1.6, back, tone(rng, LIGHT), top_col=LEDGE)
+    lava_quad(b, [(-1.25, 0.62, back - 1.35), (1.25, 0.62, back - 1.35), (1.25, 0.62, back - 0.02), (-1.25, 0.62, back - 0.02)], (1, 0, 0), [LAVA_HOT, LAVA, LAVA, LAVA_HOT])
+    face(b, [(-1.6, 1.0, back - 0.03), (1.6, 1.0, back - 0.03), (1.6, 3.6, back - 0.03), (-1.6, 3.6, back - 0.03)], (0, 0, -1), np.array([0.85, 0.30, 0.06]), 'glow')
+    for x in (-0.8, 0.8):
+        b.flame(x, 0.65, back - 0.7, 1.4, lod=lod)
+    # the storey, the cornice, the parapet and its teeth
+    if lod < 2:
+        box(b, -hx - 0.35, hx + 0.35, 9.0, 9.6, z0 - 0.35, z1, tone(rng, LIGHT), top=False, bottom=True)
+    face(b, [(-hx, 9.6, z0), (hx, 9.6, z0), (hx, 9.6, z1), (-hx, 9.6, z1)], UP, tone(rng, SLAB))
+    box(b, -hx, hx, 9.6, 11.4, z0, z0 + 0.8, tone(rng, MID), top_col=LEDGE)
+    if lod < 2:
+        for i in range(8):
+            x = -hx + 1.0 + i * (2 * hx - 2.0) / 7
+            box(b, x - 0.9, x + 0.9, 11.4, 13.0, z0, z0 + 0.8, tone(rng, MID), top_col=LEDGE)
+    for i, x in enumerate((-13.0, -10.0, -7.0, 0.0, 7.0, 10.0, 13.0)):
+        if x != 0.0:
+            window(b, x, 6.0, z0, -1, lod, w=1.0, h=2.4)
+    window(b, 0.0, 10.6, z0, -1, lod, w=1.0, h=2.4)                   # (the seventh: over the portal, in the parapet)
+    for sx in (-1, 1):
+        banner(b, sx * 10.0, 8.8, z0 - 0.02, 3.0, 8.0, DARK_RED, lod, facing=-1)
+        x = sx * 6.0                                                 # the great torches
+        box(b, x - 0.7, x + 0.7, 0.0, 2.8, z0 - 1.9, z0 - 0.5, tone(rng, LIGHT), top_col=LEDGE)
+        b.prism(2.8, 3.3, 0.55, 0.9, 6, (x, z0 - 1.2), IRON, 'paint', top_col=EMBER_BED)
+        b.flame(x, 3.25, z0 - 1.2, 1.9, lod=lod)
+        if lod < 2:
+            niche(b, sx * 13.0, 2.0, z0 - 0.3, -1, lod)
+    if lod == 0:
+        b.pool(0.0, 0.05, -5.5, 7.0, FIRE_LIGHT, sides=10)
+    return b.parts()
+
+
+def donjon(seed, lod):
+    """
+    The donjon (layout.md 5.11): its base 20 x 11 m from the lower ward to 22 m (the walk's tunnel through it at 8 m,
+    5.2 m wide, 7.5 m clear under its round vault, along x), its corners chamfered; a tier 16 x 9 m to 32 m, one 12 x
+    7 m to 41 m, a crown of 12 merlons to 43.5 m and its fire bowl on a drum, the flames to about 46 m; two crimson
+    standards 3 x 14 m before its front (-z); LF5's spout in its back (+z) over the lake.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    ch = 0.8
+
+    def oct_(hx, hz):
+        return [(hx - ch, -hz), (hx, -hz + ch), (hx, hz - ch), (hx - ch, hz), (-hx + ch, hz), (-hx, hz - ch), (-hx, -hz + ch), (-hx + ch, -hz)]
+
+    def tier(y0, y1, hx, hz, col, holes=False):
+        o = oct_(hx, hz)
+        for i in range(8):
+            (xa, za), (xc, zc) = o[i], o[(i + 1) % 8]
+            n = (zc - za, 0, -(xc - xa))
+            if holes and abs(xa) == hx and abs(xc) == hx:            # an end face: the tunnel goes through it
+                continue
+            face(b, [(xa, y0, za), (xc, y0, zc), (xc, y1, zc), (xa, y1, za)], n, tone(rng, col, 0.03))
+        flat(b, o, y1, tone(rng, SLAB), 'stone')
+
+    zt0, zt1, ty, tc = -1.0, 4.2, WALK, WALK + 7.5                     # the tunnel: sides, floor, crown
+    tier(-0.6, 22.0, 10.0, 5.5, MID, holes=True)
+    hw = (zt1 - zt0) / 2
+    zm = (zt0 + zt1) / 2
+    spring = tc - hw
+    seg = (6, 4, 2)[lod]
+    arch = [(zm + np.cos(a) * hw, spring + np.sin(a) * hw) for a in np.linspace(np.pi, 0, seg + 1)]
+    for sx in (-1, 1):                                               # the end faces with the tunnel's mouth in them
+        x = sx * 10.0
+        hz_ = 5.5 - ch
+        # below the mouth; either side; over it
+        face(b, [(x, -0.6, -hz_), (x, -0.6, hz_), (x, ty, hz_), (x, ty, -hz_)], (sx, 0, 0), tone(rng, MID))
+        face(b, [(x, ty, -hz_), (x, ty, zt0), (x, 22.0, zt0), (x, 22.0, -hz_)], (sx, 0, 0), tone(rng, MID))
+        face(b, [(x, ty, zt1), (x, ty, hz_), (x, 22.0, hz_), (x, 22.0, zt1)], (sx, 0, 0), tone(rng, MID))
+        over = [(zt0, spring), (zt0, 22.0), (zt1, 22.0), (zt1, spring)] + [(z, y) for z, y in arch[::-1]][1:-1]
+        for t in earclip(over):
+            face(b, [(x, over[i][1], over[i][0]) for i in t], (sx, 0, 0), tone(rng, MID))
+    for sz, z in ((-1, zt0), (1, zt1)):                              # the tunnel's walls, its floor, its vault
+        face(b, [(-10.0, ty, z), (10.0, ty, z), (10.0, spring, z), (-10.0, spring, z)], (0, 0, -sz), tone(rng, MID))
+    face(b, [(-10.0, ty, zt0), (10.0, ty, zt0), (10.0, ty, zt1), (-10.0, ty, zt1)], UP, tone(rng, SLAB, 0.03), 'fibre')
+    for i in range(seg):
+        (za, ya), (zc, yc) = arch[i], arch[i + 1]
+        face(b, [(-10.0, ya, za), (10.0, ya, za), (10.0, yc, zc), (-10.0, yc, zc)], (0, spring - (ya + yc) / 2, zm - (za + zc) / 2), tone(rng, DARK))
+    if lod < 2:
+        for sx in (-1, 1):
+            b.push(sx * 10.0, 0, 0, sx * np.pi / 2)
+            niche(b, -3.2 * sx, WALK + 1.2, 0.0, 1, lod)
+            b.pop()
+    tier(22.0, 32.0, 8.0, 4.5, MID)
+    tier(32.0, 41.0, 6.0, 3.5, MID)
+    if lod < 2:
+        for y, hx, hz in ((22.0, 10.0, 5.5), (32.0, 8.0, 4.5), (41.0, 6.0, 3.5)):
+            o = oct_(hx + 0.3, hz + 0.3)
+            for i in range(8):
+                (xa, za), (xc, zc) = o[i], o[(i + 1) % 8]
+                face(b, [(xa, y - 0.5, za), (xc, y - 0.5, zc), (xc, y, zc), (xa, y, za)], (zc - za, 0, -(xc - xa)), tone(rng, LIGHT))
+                face(b, [(xa, y - 0.5, za), (xc, y - 0.5, zc), (xc * (hx / (hx + 0.3)), y - 0.5, zc * (hz / (hz + 0.3))), (xa * (hx / (hx + 0.3)), y - 0.5, za * (hz / (hz + 0.3)))], (0, -1, 0), tone(rng, DARK))
+    # the crown: a parapet and 12 merlons; the fire on its drum
+    o, oi = oct_(6.0, 3.5), oct_(5.4, 2.9)
+    for i in range(8):
+        (xa, za), (xc, zc) = o[i], o[(i + 1) % 8]
+        (xai, zai), (xci, zci) = oi[i], oi[(i + 1) % 8]
+        n = (zc - za, 0, -(xc - xa))
+        face(b, [(xa, 41.0, za), (xc, 41.0, zc), (xc, 42.2, zc), (xa, 42.2, za)], n, tone(rng, MID))
+        face(b, [(xai, 41.0, zai), (xci, 41.0, zci), (xci, 42.2, zci), (xai, 42.2, zai)], (-n[0], 0, -n[2]), tone(rng, MID))
+        face(b, [(xa, 42.2, za), (xc, 42.2, zc), (xci, 42.2, zci), (xai, 42.2, zai)], UP, LEDGE)
+    if lod < 2:
+        for x, z in [(x, sz * 3.2) for x in (-4.5, -1.5, 1.5, 4.5) for sz in (-1, 1)] + [(sx * 5.7, z) for sx in (-1, 1) for z in (-1.2, 1.2)]:
+            if lod == 0:
+                hxm, hzm = (0.7, 0.3) if abs(z) > 3 else (0.3, 0.7)
+                box(b, x - hxm, x + hxm, 42.2, 43.5, z - hzm, z + hzm, tone(rng, MID), top_col=LEDGE)
+    b.prism(41.0, 42.5, 1.4, 1.3, 8, (0, 0), tone(rng, DARK), top=False)
+    b.prism(42.5, 43.3, 1.3, 2.0, 10 if lod == 0 else 6, (0, 0), IRON, 'paint', top_col=EMBER_BED)
+    flames(b, 0.0, 43.2, 0.0, 3.2, lod)
+    # windows: two rows of three in the second tier's front and back, two in each face of the third
+    for sz in (-1, 1):
+        for x in (-4.0, 0.0, 4.0):
+            for y in (24.0, 28.0):
+                window(b, x, y, sz * 4.5, sz, lod, w=1.0, h=2.2, lit=float(rng.uniform(0.0, 1.0) > 0.15))
+        for x in (-2.0, 2.0):
+            window(b, x, 35.5, sz * 3.5, sz, lod, w=1.0, h=2.2)
+    for sx in (-1, 1):
+        b.push(sx * 6.0, 0, 0, sx * np.pi / 2)
+        for x in (-1.2, 1.2):
+            window(b, x, 35.5, 0.0, 1, lod, w=1.0, h=2.2)
+        b.pop()
+    for sx in (-1, 1):
+        banner(b, sx * 3.5, 40.0, -4.6, 3.0, 14.0, CRIMSON, lod, facing=-1)
+    # LF5's spout in the back over the lake
+    box(b, -1.6, 1.6, -1.6, -0.2, 5.5, 7.2, tone(rng, DARK), top=False)
+    lava_quad(b, [(-1.2, -0.3, 5.5), (1.2, -0.3, 5.5), (1.2, -0.3, 7.2), (-1.2, -0.3, 7.2)], (0, 0, 1), [LAVA_HOT, LAVA_HOT, LAVA, LAVA])
+    if lod < 2:
+        face(b, [(-1.0, 0.2, 5.52), (1.0, 0.2, 5.52), (1.0, 1.8, 5.52), (-1.0, 1.8, 5.52)], (0, 0, 1), (0.95, 0.42, 0.1), 'glow')
+    return b.parts()
+
+
+# ---------------------------------------------------------------- fire, standards
+
+def hearth(seed, lod):
+    """The plaza's hearth (layout.md 5.6): a plinth of two steps 8 m across (1 m), a fire bowl 6 m across, flames to about 5.5 m over the plaza."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    s = (12, 10, 8)[lod]
+    b.prism(-0.3, 0.5, 4.0, 4.0, s, (0, 0), tone(rng, DARK), top_col=tone(rng, SLAB))
+    b.prism(0.5, 1.0, 3.5, 3.5, s, (0, 0), tone(rng, LIGHT), top_col=LEDGE)
+    b.prism(1.0, 1.8, 2.2, 3.0, s, (0, 0), IRON, 'paint', top_col=EMBER_BED)
+    flames(b, 0.0, 1.75, 0.0, 3.8, lod)
+    if lod == 0:
+        b.pool(0.0, 0.05, 0.0, 11.0, (0.7, 0.32, 0.08), sides=12)
     return b.parts()
 
 
 def brazier(seed, lod):
-    """A bowl of fire on a square post, its light on the ground round it."""
+    """A brazier (layout.md 5.12): a bowl 1.6 m across on a pedestal 1.8 m high, its light on the ground."""
     rng = np.random.default_rng(seed)
-    b = Build(seed)
-    sides = (10, 6, 5)[lod]
-    b.frustum(-0.6, 0.4, (0.75, 0.75), (0.62, 0.62), col=tone(rng, MID), top_col=LEDGE)
-    b.frustum(0.4, 2.2, (0.48, 0.48), (0.42, 0.42), col=tone(rng, DARK), top=False)
-    b.frustum(2.2, 2.45, (0.6, 0.6), col=tone(rng, LIGHT), top_col=LEDGE)
-    b.prism(2.45, 3.0, 0.5, 1.0, sides, col=(0.14, 0.13, 0.13), mat='paint', top=False, smooth=True)
-    b.prism(2.9, 2.94, 0.93, 0.93, sides, col=np.array(EMBER), mat='glow')
-    b.flame(0, 2.9, 0, 2.0, lod=lod)
+    b = new(seed)
+    b.frustum(-0.3, 1.8, (0.35, 0.35), (0.28, 0.28), col=tone(rng, DARK), top=False)
+    b.frustum(1.8, 2.0, (0.45, 0.45), col=tone(rng, LIGHT), top_col=LEDGE)
+    b.prism(2.0, 2.45, 0.4, 0.8, 6 if lod < 2 else 4, (0, 0), IRON, 'paint', top_col=EMBER_BED)
+    b.flame(0.0, 2.4, 0.0, 1.35, lod=lod)
     if lod == 0:
-        b.flame(0.3, 2.9, 0.12, 1.3); b.flame(-0.24, 2.9, -0.18, 1.1)
-    if lod < 2:
-        b.pool(0, 0.08, 0, 8.0, BRAZIER_LIGHT, sides=14 if lod == 0 else 8)
+        b.pool(0.0, 0.07, 0.0, 4.6, BRAZIER_LIGHT, sides=8)
     return b.parts()
 
 
-BRIDGE_L, BRIDGE_W = 11.0, 10.8       # a platform of the bridge: its length along the way, its width (the walkway on it is 9 m)
-
-
-def bridge(seed, lod):
-    """
-    A platform of the bridge: a pier of dark stone standing in the lava, its flat top the deck (y = 0), its corners
-    cut, low basalt columns stepping down along its two sides. It goes 13 m down: the lake's lava lies 9 m under the
-    deck. Its ends are square to the way, so that platform follows platform with a seam a foot crosses.
-    The text (bible 5.1): the bridge "was made of several stone platforms that could be raised and lowered into the
-    lava"; "the bridge stones start rising up out of the lava". Each platform is a thing by itself, then; the pier's
-    shape, its size and the columns beside it are ours.
-    """
+def pylon(seed, lod, height, standard):
+    """A brazier pylon (layout.md 5.6): a block 2 x 2 m, `height` high, a fire bowl on it; a crimson standard 1.6 x 5 m on its face toward -z if `standard`."""
     rng = np.random.default_rng(seed)
-    b = Build(seed)
-    hw, hl = BRIDGE_W / 2, BRIDGE_L / 2
-    cut = rng.uniform(0.7, 1.5, 4)                                   # each corner cut a little differently
-    # the outline from +x round toward +z: the two ends (z = +-hl) stay straight across the walkway
-    top = [(hw, -hl + cut[0]), (hw, hl - cut[1]), (hw - cut[1], hl), (-hw + cut[2], hl), (-hw, hl - cut[2]), (-hw, -hl + cut[3]), (-hw + cut[3], -hl), (hw - cut[0], -hl)]
-    foot = [(x * 1.05, z) for x, z in top]                           # battered sideways only: its ends stand plumb against its neighbours
-    b.pier(-13.0, -0.35, foot, [(x * 1.012, z) for x, z in top], col=tone(rng, DARK), cap=False)
-    b.pier(-0.35, 0.0, top, col=tone(rng, MID), top_col=tone(rng, MID, 0.03))
+    b = new(seed)
+    box(b, -1.0, 1.0, -0.4, height, -1.0, 1.0, tone(rng, MID), top_col=LEDGE)
     if lod < 2:
-        # a kerb of low stones along the two sides over the lava (outside the walkway)
-        b.courses = 0.0
-        for sx in (-1, 1):
-            for z in np.linspace(-hl + 2.0, hl - 2.0, (4, 3, 0)[lod]) + rng.uniform(-0.3, 0.3, (4, 3, 0)[lod]):
-                b.frustum(0, rng.uniform(0.35, 0.6), (0.3, 0.55), (0.22, 0.42), at0=(sx * (hw - 0.42), z), at1=(sx * (hw - 0.42), z), col=tone(rng, MID), top_col=LEDGE)
-        b.courses = 1.0
-    # basalt columns standing lower along its sides (each one stone)
-    b.courses = 0.0
-    n = (3, 2, 1)[lod]
-    for sx in (-1, 1):
-        for z in np.linspace(-hl * 0.6, hl * 0.6, n) + rng.uniform(-0.8, 0.8, n):
-            rr = rng.uniform(1.2, 2.0)
-            b.prism(-13.0, -rng.uniform(1.2, 5.5), rr, rr * 0.96, 6, at=(sx * (hw + rr * rng.uniform(0.35, 0.8)), z), col=tone(rng, DARK), top_col=tone(rng, MID, 0.03), phase=rng.uniform(0, 1))
+        box(b, -1.15, 1.15, height - 0.35, height, -1.15, 1.15, tone(rng, LIGHT), top_col=LEDGE)
+    b.prism(height, height + 0.45, 0.5, 0.85, 6 if lod < 2 else 4, (0, 0), IRON, 'paint', top_col=EMBER_BED)
+    b.flame(0.0, height + 0.4, 0.0, 1.5, lod=lod)
+    if standard:
+        banner(b, 0.0, height - 0.5, -1.0, 1.6, 5.0 * 0.6 if height < 4 else 3.0, CRIMSON, lod, facing=-1)
     return b.parts()
 
 
-def house(seed, lod):
+def pole_banner(seed, lod, col):
+    """A standard on a pole (layout.md 5.12): the cloth 1.4 x 4 m from a crossbar 6 m up."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    b.frustum(-0.3, 0.4, (0.45, 0.45), (0.38, 0.38), col=tone(rng, DARK), top_col=LEDGE)
+    b.prism(0.4, 6.6, 0.11, 0.09, 4, (0, 0), IRON, 'paint', top=False)
+    banner(b, 0.0, 6.1, 0.0, 1.4, 4.0, col, lod)
+    return b.parts()
+
+
+def fire_well(seed, lod):
     """
-    A closed house of the wall's masonry, 7 by 5.6 m, its door (toward -z) shut: the winch room at the bridge head
-    ("use the winch room if the bridge is down"). What works the bridge is not shown anywhere we could see: nothing
-    of it is modelled, the house is closed.
+    A fire well (layout.md 6): a half round basin 3 m in radius against the wall's inner face (+z: the wall), its
+    lava 0.4 m under the ground, its rim 1 m over it; the culvert's mouth in the wall behind it glows.
     """
     rng = np.random.default_rng(seed)
-    b = Build(seed)
-    b.frustum(-1.2, 2.3, (3.5, 2.8), (3.3, 2.65), col=tone(rng, DARK), top=False)
-    b.frustum(2.3, 2.62, (3.6, 2.95), col=tone(rng, MID), top_col=LEDGE)
-    b.frustum(2.62, 4.7, (3.15, 2.5), (3.0, 2.38), col=tone(rng, MID), top=False)
-    b.frustum(4.7, 5.0, (3.3, 2.65), col=tone(rng, LIGHT), top_col=LEDGE)
-    # a low stepped roof ending in two crags, like the wall's top
-    b.frustum(5.0, 5.9, (2.7, 2.0), (1.9, 1.3), col=tone(rng, DARK))
-    b.courses = 0.0
-    for x in ((-0.9, 0.9) if lod < 2 else (0.0,)):
-        b.spike(5.9, 5.9 + rng.uniform(1.3, 2.2), (0.8, 0.7), tip=(x + rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2)), at=(x, 0), col=tone(rng, DARK))
-    b.courses = 1.0
-    zf = -2.8
+    b = new(seed)
+    n = (7, 5, 3)[lod]
+    a0, a1 = np.pi, 2 * np.pi                                       # (round the -z side)
+    arc_wall(b, rng, 0, 0, 3.0, 3.5, -0.6, 1.0, a0, a1, n, LIGHT, ends=True, top=LEDGE)
+    ang = np.linspace(a0, a1, n + 1)
+    rim = [(np.cos(a) * 3.0, -0.4, np.sin(a) * 3.0) for a in ang]
+    for i in range(n):
+        lava_quad(b, [(0.0, -0.4, 0.0), rim[i], rim[i + 1]], (0, 0, 1), [LAVA_HOT, LAVA, LAVA])
     if lod < 2:
-        b.frustum(0.0, 3.0, (1.3, 0.16), at0=(0.9, zf - 0.1), col=tone(rng, LIGHT), top_col=LEDGE)       # the door's surround
-        b.slit(0.9, 0.05, zf - 0.27, 1.6, 2.5, facing=-1, col=LEAF)
+        face(b, [(-1.25, -0.4, 0.02), (1.25, -0.4, 0.02), (1.25, 1.2, 0.02), (-1.25, 1.2, 0.02)], (0, 0, -1), (0.95, 0.42, 0.1), 'glow')
+    if lod == 0:
+        b.halo(0.0, 2.2, 0.0, 3.6, (0.55, 0.18, 0.04), facing=-1, sides=6, squash=0.8)
+    return b.parts()
+
+
+# ---------------------------------------------------------------- the site's own shapes (in the plan's frame)
+
+def offset_poly(pts, d):
+    """A closed outline moved d outward (counter-clockwise outline: outward is to the right of the way round), mitred."""
+    p = np.asarray(pts, float)
+    n = len(p)
+    out = []
+    for i in range(n):
+        a, c, e = p[i - 1], p[i], p[(i + 1) % n]
+        n0 = (lambda v: np.array([v[1], -v[0]]) / np.hypot(*v))(c - a)
+        n1 = (lambda v: np.array([v[1], -v[0]]) / np.hypot(*v))(e - c)
+        m = n0 + n1
+        m = m / max(np.hypot(*m), 1e-9)
+        out.append(c + m * d / max(m @ n0, 0.35))
+    return out
+
+
+def ward(b, rng, outline, level, lod, base=-0.6, parapet=1.2, mouths=(), riser=1.0):
+    """
+    A terrace (layout.md 2): its paving at `level` over an outline [(point, kind of the edge from it)], counter-
+    clockwise; along its 'wall' and 'notch' edges a retaining wall battered 1:8 down to `base` and a parapet 1.2 m
+    high (but at the stairs' mouths: `mouths` [(point, half width)]); along a 'riser' edge a plain face `riser` m
+    down (to the tier below).
+    """
+    pts = [np.asarray(p, float) for p, _ in outline]
+    kinds = [k for _, k in outline]
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+    assert area > 0, 'a ward outline goes counter-clockwise'
+    flat(b, [tuple(p) for p in pts], level, tone(rng, PAVE, 0.02), 'earth')
+    foot = offset_poly(pts, (level - base) / 8.0)
+    inner = offset_poly(pts, -0.5)
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        a, c, k = pts[i], pts[j], kinds[i]
+        L = float(np.hypot(*(c - a)))
+        if L < 1e-6 or k in ('none', 'mouth'):
+            continue
+        out = np.array([(c - a)[1], -(c - a)[0]]) / L
+        o3 = (out[0], 0.0, out[1])
+        if k == 'riser':
+            face(b, [(a[0], level - riser, a[1]), (c[0], level - riser, c[1]), (c[0], level, c[1]), (a[0], level, a[1])], o3, tone(rng, MID))
+            continue
+        fa, fc = foot[i], foot[j]
+        face(b, [(fa[0], base, fa[1]), (fc[0], base, fc[1]), (c[0], level, c[1]), (a[0], level, a[1])], (out[0], 0.125, out[1]), tone(rng, MID, 0.04))
+        if parapet <= 0:
+            continue
+        # the parapet, but where a stair comes up
+        cut = []
+        for m, hw in mouths:
+            t = float((np.asarray(m) - a) @ (c - a) / L ** 2)
+            off = abs(cross2((c - a) / L, np.asarray(m) - a))
+            if off < 1.0 and -hw / L < t < 1 + hw / L:
+                cut.append((max(0.0, t - hw / L), min(1.0, t + hw / L)))
+        spans, t = [], 0.0
+        for g0, g1 in sorted(cut):
+            if g0 > t:
+                spans.append((t, g0))
+            t = max(t, g1)
+        if t < 1:
+            spans.append((t, 1.0))
+        ia, ic = inner[i], inner[j]
+        top = level + parapet
+        for t0, t1 in spans:
+            P0, P1 = a + (c - a) * t0, a + (c - a) * t1
+            I0 = ia + (ic - ia) * t0
+            I1 = ia + (ic - ia) * t1
+            face(b, [(P0[0], level, P0[1]), (P1[0], level, P1[1]), (P1[0], top, P1[1]), (P0[0], top, P0[1])], o3, tone(rng, MID))
+            face(b, [(I0[0], level, I0[1]), (I1[0], level, I1[1]), (I1[0], top, I1[1]), (I0[0], top, I0[1])], (-out[0], 0, -out[1]), tone(rng, MID))
+            face(b, [(P0[0], top, P0[1]), (P1[0], top, P1[1]), (I1[0], top, I1[1]), (I0[0], top, I0[1])], UP, LEDGE)
+            for te, Pe, Ie, s in ((t0, P0, I0, -1), (t1, P1, I1, 1)):
+                if 0 < te < 1:
+                    tg = (c - a) / L * s
+                    face(b, [(Pe[0], level, Pe[1]), (Ie[0], level, Ie[1]), (Ie[0], top, Ie[1]), (Pe[0], top, Pe[1])], (tg[0], 0, tg[1]), tone(rng, MID))
+
+
+def ward_t1(seed, lod):
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    ward(b, rng, P.t1_outline(), P.T1, lod, mouths=[(m, hw) for m, hw in P.MOUTHS.values()], parapet=1.2 if lod < 2 else 0.0)
+    return b.parts()
+
+
+def ward_t2(seed, lod):
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    ward(b, rng, P.t2_outline(), P.T2, lod, mouths=[(m, hw) for m, hw in P.MOUTHS.values()], parapet=1.2 if lod < 2 else 0.0)
+    return b.parts()
+
+
+def podium(seed, lod):
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    ward(b, rng, P.podium_outline(), P.PODIUM, lod, base=P.T2 - 0.6, mouths=[(m, hw) for m, hw in P.MOUTHS.values()], parapet=1.2 if lod < 2 else 0.0)
+    return b.parts()
+
+
+def amphitheatre(seed, lod):
+    """
+    The Kolhii field's bowl (layout.md 5.8): two tiers (1 m rise, 2 m deep) on ovals about its floor, each a ring of
+    slab seats with its riser, open at the south cut and at the west ramp (the third tier is the middle ward's own
+    edge). Goal stones at the floor's ends.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    cut0, cut1 = P.ARENA_CUT
+    ru, rv0, rv1 = P.ARENA_RAMP
+    n = (48, 28, 16)[lod]
+    for k in (0, 1):
+        sin_, sout = P.ARENA_OVALS[k], P.ARENA_OVALS[k + 1]
+        y = 1.0 + k
+        ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        inn = [P.oval(np.degrees(a), sin_) for a in ang]
+        out = [P.oval(np.degrees(a), sout) for a in ang]
+        gap = lambda p: (cut0 < p[0] < cut1 and p[1] < P.ARENA[1]) or (rv0 < p[1] < rv1 and p[0] < P.ARENA[0])
+        for i in range(n):
+            j = (i + 1) % n
+            if gap(inn[i]) or gap(inn[j]) or gap(out[i]) or gap(out[j]):
+                continue
+            face(b, [(inn[i][0], y, inn[i][1]), (inn[j][0], y, inn[j][1]), (out[j][0], y, out[j][1]), (out[i][0], y, out[i][1])], UP, tone(rng, SLAB, 0.04), 'fibre')
+            m = ((inn[i][0] + inn[j][0]) / 2 - P.ARENA[0], (inn[i][1] + inn[j][1]) / 2 - P.ARENA[1])
+            face(b, [(inn[i][0], y - 1.0, inn[i][1]), (inn[j][0], y - 1.0, inn[j][1]), (inn[j][0], y, inn[j][1]), (inn[i][0], y, inn[i][1])], (-m[0], 0, -m[1]), tone(rng, MID))
+            for e, s in ((i, -1), (j, 1)):                          # an end at a gap
+                nxt = (e + s) % n
+                if gap(inn[nxt]) or gap(out[nxt]):
+                    tg = np.array(inn[nxt]) - np.array(inn[e])
+                    face(b, [(inn[e][0], -0.6, inn[e][1]), (out[e][0], -0.6, out[e][1]), (out[e][0], y, out[e][1]), (inn[e][0], y, inn[e][1])], (tg[0], 0, tg[1]), tone(rng, MID))
+    # the gap through the middle ward's own tier (2 .. 3) at the cut and the ramp: their sides are the ward's notches
+    for sx in (-1, 1):                                               # the goal stones
+        x = P.ARENA[0] + sx * 11.0
+        box(b, x - 0.8, x + 0.8, -0.2, 2.6, P.ARENA[1] - 0.6, P.ARENA[1] + 0.6, tone(rng, LIGHT), top_col=LEDGE)
+        if lod < 2:
+            b.push(x, 0, P.ARENA[1], -sx * np.pi / 2)
+            b.slit(0, 0.9, 0.62, 0.9, 1.2, facing=1, col=VOID)
+            b.pop()
+    return b.parts()
+
+
+def plaza(seed, lod):
+    """The fire plaza's paving rings (layout.md 5.6) on the middle ward: a dark ring at 15 m, lighter bands within (a hand over the ward's own paving: lod0 only)."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    if lod > 0:
+        return []
+    y = P.T1 + 0.05
+    n = 40
+    ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    for r0, r1, col in ((15.0, 16.0, PAVE_DARK), (8.0, 8.6, PAVE_DARK), (11.5, 12.0, tone(rng, SLAB))):
+        for i in range(n):
+            a, c = ang[i], ang[(i + 1) % n]
+            q = [(P.PLAZA[0] + np.cos(t) * r, y, P.PLAZA[1] + np.sin(t) * r) for t, r in ((a, r0), (c, r0), (c, r1), (a, r1))]
+            face(b, q, UP, col, 'earth')
+    return b.parts()
+
+
+def stair_runs():
+    """Every flight of the plan (layout.md 2.3) as (id, foot, head, y0, y1, width, landing): the foot moved back where the plan's run is steeper than the class allows; a rampart stair's landing reaches over the rail to the walk."""
+    out = []
+    for sid, foot, head, y0, y1, w, _ in P.STAIRS:
+        foot, head = np.asarray(foot, float), np.asarray(head, float)
+        d = head - foot
+        run = float(np.hypot(*d))
+        d /= run
+        grade = 0.45 if w >= 4.5 else 0.50
+        if (y1 - y0) / run > grade:
+            foot = head - d * (y1 - y0) / grade
+        land = None
+        if y1 == P.WALK:                                             # on to the walk: a landing over the inner face
+            t = 0.0
+            while (lambda p: (p[0] / P.INNER[0]) ** 2 + (p[1] / P.INNER[1]) ** 2)(head + d * t) < 1.0 and t < 12:
+                t += 0.1
+            land = head + d * (t + 0.6)
+        out.append((sid, foot, head, y0, y1, w, land))
+    return out
+
+
+def stair_landings():
+    """Where the rampart stairs reach the walk: [(point, half width)] (the rail is left out there)."""
+    return [((float(l[0]), float(l[1])), w / 2) for _, _, _, _, y1, w, l in stair_runs() if l is not None]
+
+
+def stairs(seed, lod):
+    """
+    Every flight in the plan's frame (layout.md 2.3): treads (slabs) and risers of 0.4 m at most, cheek walls with a
+    rail 1 m over the treads either side, down to the ground; a rampart stair's top landing over the walk's inner
+    edge; the switchback's landing.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    for sid, foot, head, y0, y1, w, land in stair_runs():
+        d = head - foot
+        run = float(np.hypot(*d))
+        d /= run
+        s = np.array([d[1], -d[0]])                                  # (across: to the right going up)
+        rise = y1 - y0
+        nstep = max(2, int(np.ceil(rise / 0.4)))
+        at = lambda t, x, y: ((foot + d * run * t + s * x)[0], y, (foot + d * run * t + s * x)[1])
+        hw = w / 2
+        base = min(y0, 0.0) - 0.6
         if lod == 0:
-            b.slit(0.9, 1.2, zf - 0.285, 1.2, 0.12, facing=-1, col=VOID)
-        b.window(-1.7, 1.1, zf + 0.12, 0.56, 1.6, facing=-1, glow=AMBER, lod=lod)
-        b.window(-1.6, 2.95, -2.42, 0.5, 1.3, facing=-1, glow=AMBER, lod=lod, lit=0.85)
-        b.window(1.5, 2.95, 2.42, 0.5, 1.3, facing=1, glow=AMBER, lod=lod, lit=0.9)
-        b.torch(2.75, 2.3, zf - 0.02, facing=-1, lod=lod, light=TORCH_LIGHT)
-    else:
-        b.window(-1.7, 1.1, zf + 0.12, 1.0, 1.9, facing=-1, glow=AMBER, lod=lod)
+            for i in range(nstep):
+                t0, t1 = i / nstep, (i + 1) / nstep
+                ya, yb = y0 + rise * i / nstep, y0 + rise * (i + 1) / nstep
+                face(b, [at(t0, -hw, yb), at(t1, -hw, yb), at(t1, hw, yb), at(t0, hw, yb)], UP, tone(rng, SLAB, 0.04), 'fibre')
+                face(b, [at(t0, -hw, ya), at(t0, hw, ya), at(t0, hw, yb), at(t0, -hw, yb)], (-d[0], 0, -d[1]), tone(rng, MID))
+        else:
+            face(b, [at(0, -hw, y0), at(1, -hw, y1), at(1, hw, y1), at(0, hw, y0)], (0, 1, 0), tone(rng, SLAB), 'fibre')
+        # the cheeks: outer faces down to the ground, inner faces over the treads, their tops a rail 1 m over them
+        cw = 0.5
+        for sx in (-1, 1):
+            xo, xi = sx * (hw + cw), sx * hw
+            rail = lambda t: y0 + rise * t + 1.0
+            face(b, [at(0, xo, base), at(1, xo, base), at(1, xo, rail(1)), at(0, xo, rail(0))], (sx * s[0], 0, sx * s[1]), tone(rng, MID))
+            face(b, [at(0, xi, y0), at(1, xi, y1), at(1, xi, rail(1)), at(0, xi, rail(0))], (-sx * s[0], 0, -sx * s[1]), tone(rng, MID))
+            face(b, [at(0, xi, rail(0)), at(1, xi, rail(1)), at(1, xo, rail(1)), at(0, xo, rail(0))], UP, LEDGE)
+            face(b, [at(0, xi, base), at(0, xo, base), at(0, xo, rail(0)), at(0, xi, rail(0))], (-d[0], 0, -d[1]), tone(rng, MID))
+        face(b, [at(0, -hw, base), at(0, hw, base), at(0, hw, y0), at(0, -hw, y0)], (-d[0], 0, -d[1]), tone(rng, MID))
+        if land is not None:                                         # the landing on to the walk
+            extra = float((land - head) @ d)
+            q = lambda t, x, y: ((head + d * t + s * x)[0], y, (head + d * t + s * x)[1])
+            face(b, [q(0, -hw, y1), q(extra, -hw, y1), q(extra, hw, y1), q(0, hw, y1)], UP, tone(rng, SLAB, 0.03), 'fibre')
+            for sx in (-1, 1):
+                xo = sx * (hw + cw)
+                face(b, [q(0, xo, base), q(extra, xo, base), q(extra, xo, y1 + 1.0), q(0, xo, y1 + 1.0)], (sx * s[0], 0, sx * s[1]), tone(rng, MID))
+                face(b, [q(0, sx * hw, y1), q(extra, sx * hw, y1), q(extra, sx * hw, y1 + 1.0), q(0, sx * hw, y1 + 1.0)], (-sx * s[0], 0, -sx * s[1]), tone(rng, MID))
+                face(b, [q(0, sx * hw, y1 + 1.0), q(extra, sx * hw, y1 + 1.0), q(extra, xo, y1 + 1.0), q(0, xo, y1 + 1.0)], UP, LEDGE)
+    # the switchback's landing (1.5 m)
+    u, v, h = P.SW_LANDING
+    box(b, u - h, -62.0, -0.6, 1.5, v - h, v + h, tone(rng, MID), top_col=tone(rng, SLAB))
     return b.parts()
 
+
+# ---------------------------------------------------------------- koro_ta_rock
+
+def cliff(seed, lod):
+    """
+    The rock's cliff (layout.md 1.4), in the plan's frame: a chute where each fall comes down, a bed of dark rock under
+    the lava from the lip to the lake. The rock's bank itself is the island's terrain (01_terrain.py).
+    (Basalt columns in tiers round the bank were tried twice and left out: with tops fixed in the plan they sank
+    under the bank and left only their outer points showing, as dark spikes; standing proud of it, their diamond
+    sides cut into the sloping bank as a ring of teeth. The basalt clusters under the towers, bastions, bridge end and
+    donjon were left out of the plan for the same reason; the `basalt_cluster` model is still built but not placed.)
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    # the chutes: a bed of rock under each fall, from the lip down to the lake
+    for c0, c1 in P.chutes():
+        c0, c1 = np.asarray(c0, float), np.asarray(c1, float)
+        dr = (c1 - c0) / np.hypot(*(c1 - c0))
+        for side, (d0, y0, d1, y1) in enumerate(((-1.4, -0.8, 1.8, -4.8), (1.8, -4.8, 7.3, -10.0))):
+            a0, a1, n0 = c0 + dr * d0, c0 + dr * d1, dr
+            tg = np.array([-n0[1], n0[0]])
+            w0, w1 = 2.8 + side * 1.2, 4.0 + side * 1.2
+            face(b, [((a0 - tg * w0)[0], y0, (a0 - tg * w0)[1]), ((a0 + tg * w0)[0], y0, (a0 + tg * w0)[1]), ((a1 + tg * w1)[0], y1, (a1 + tg * w1)[1]), ((a1 - tg * w1)[0], y1, (a1 - tg * w1)[1])],
+                 (n0[0], 1.0, n0[1]), tone(rng, ROCK_DARK))
+    return b.parts()
+
+
+def crust(seed, lod):
+    """Cooled lava round the rock's foot (layout.md 1.4): a skirt from the outer columns out 6 m on the lake, dark, a little hot in its cracks."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    n = (96, 48, 24)[lod]
+    ths = np.linspace(-180, 180, n, endpoint=False)
+    y = P.LAVA + 0.08
+    for i in range(n):
+        a, c = ths[i], ths[(i + 1) % n]
+        q = [P.on_line(a, 12.0)[0], P.on_line(c, 12.0)[0], P.on_line(c, 19.0)[0], P.on_line(a, 19.0)[0]]
+        heat = [np.array(LAVA_CRUST) * rng.uniform(0.8, 1.6) for _ in range(4)]
+        heat[2] = heat[3] = np.array(LAVA_CRUST) * 1.8
+        lava_quad(b, [(p[0], y, p[1]) for p in q], tuple(np.r_[P.on_line((a + c) / 2)[1], 0][[0, 2, 1]]), heat)
+    return b.parts()
+
+
+def basalt_cluster(seed, lod):
+    """A cluster of basalt columns (layout.md 1.4) under a tower, a bastion, the donjon or the bridge's rock end: five, its tallest to the origin's height, their feet in the lake (10.5 m down)."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    n = (5, 4, 3)[lod]
+    for i in range(n):
+        a = i / n * 2 * np.pi + rng.uniform(-0.3, 0.3)
+        r = 0.0 if i == 0 else rng.uniform(1.8, 2.8)
+        x, z = np.cos(a) * r, np.sin(a) * r
+        top = -rng.uniform(0.0, 2.5) if i else 0.0
+        rr = rng.uniform(1.2, 1.6)
+        b.prism(-10.5, top, rr, rr * 0.92, 5 if lod < 2 else 4, (x, z), tone(rng, ROCK, 0.1), phase=rng.uniform(0, 1), top_col=tone(rng, ROCK_DARK))
+    return b.parts()
+
+
+def crag(seed, height, lod):
+    """A basalt crag behind the donjon (layout.md 1.4): about 14 x 10 m at its foot tapering to 8 x 6, `height` over the plateau, columns broken off flat or bevelled."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    n = (9, 6, 4)[lod]
+    for i in range(n):
+        a = i / n * 2 * np.pi + rng.uniform(-0.2, 0.2)
+        r = 0.0 if i == 0 else rng.uniform(2.8, 4.2)
+        x, z = np.cos(a) * r * 1.3, np.sin(a) * r
+        top = height * (1.0 if i == 0 else rng.uniform(0.55, 0.92))
+        rr = rng.uniform(2.0, 2.8)
+        b.prism(-10.5, top, rr * 1.15, rr * 0.85, 6 if lod < 2 else 5, (x, z), tone(rng, ROCK, 0.1), phase=rng.uniform(0, 1), top_col=tone(rng, ROCK_DARK))
+        if lod == 0 and i % 2:
+            b.prism(top, top + 0.8, rr * 0.85, rr * 0.5, 6, (x, z), tone(rng, ROCK_DARK), phase=rng.uniform(0, 1), top_col=tone(rng, ROCK_DARK))
+    return b.parts()
+
+
+def fall(seed, lod):
+    """
+    A lava fall (layout.md 6): from the culvert's lip (y -0.4 at z 0, x across) down the cliff's chute to the lake
+    (y -9 at z 9), 2.5 m wide at its top, 5 m at its foot, bowed 0.5 m out; hot at its top, crusting toward the lake.
+    """
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    rows = (8, 5, 3)[lod]
+    ts = np.linspace(0.0, 1.0, rows + 1)
+    zs = 0.2 + 8.8 * ts ** 0.85
+    ys = -0.4 - 8.6 * ts ** 1.25 + 0.5 * np.sin(np.pi * ts) * 0.0
+    zs = zs + 0.5 * np.sin(np.pi * ts)
+    hws = 1.25 + 1.25 * ts
+    for i in range(rows):
+        ca = np.array(LAVA_HOT) * (1 - 0.4 * ts[i]) + np.array(LAVA) * 0.4 * ts[i]
+        cb = np.array(LAVA_HOT) * (1 - 0.4 * ts[i + 1]) + np.array(LAVA) * 0.4 * ts[i + 1]
+        flow = (0.0, ys[i + 1] - ys[i], zs[i + 1] - zs[i])
+        q = [(-hws[i], ys[i], zs[i]), (hws[i], ys[i], zs[i]), (hws[i + 1], ys[i + 1], zs[i + 1]), (-hws[i + 1], ys[i + 1], zs[i + 1])]
+        f = np.asarray(flow) / np.linalg.norm(flow) * 0.95
+        n = np.cross(np.subtract(q[1], q[0]), np.subtract(q[3], q[0]))
+        qq = q if n[1] + n[2] > 0 else q[::-1]
+        cc = [ca, ca, cb, cb] if qq is q else [cb, cb, ca, ca]
+        b.tri(qq[0], qq[1], qq[2], np.array(cc[:3]), 'lava', alpha=0.0, normals=[f, f, f])
+        b.tri(qq[0], qq[2], qq[3], np.array([cc[0], cc[2], cc[3]]), 'lava', alpha=0.0, normals=[f, f, f])
+    if lod == 0:
+        b.halo(0.0, -4.5, 2.5, 6.0, (0.55, 0.18, 0.04), facing=1, sides=6, squash=1.3)
+    return b.parts()
+
+
+def fall_pool(seed, lod):
+    """Where a fall meets the lake (layout.md 6): a pool 10 m across, hot at its middle, crusting at its rim, its light on the lake."""
+    rng = np.random.default_rng(seed)
+    b = new(seed)
+    n = (12, 8, 6)[lod]
+    ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    y = 0.05
+    mid = [(np.cos(a) * 2.5, y, np.sin(a) * 2.5) for a in ang]
+    rim = [(np.cos(a) * 5.0, y, np.sin(a) * 5.0) for a in ang]
+    for i in range(n):
+        j = (i + 1) % n
+        lava_quad(b, [(0.0, y, 0.0), mid[i], mid[j]], (np.cos(ang[i]), 0, np.sin(ang[i])), [LAVA_HOT, LAVA, LAVA])
+        lava_quad(b, [mid[i], rim[i], rim[j], mid[j]], (np.cos(ang[i]), 0, np.sin(ang[i])), [LAVA, LAVA_CRUST, LAVA_CRUST, LAVA])
+    return b.parts()
+
+
+# ---------------------------------------------------------------- the kits
 
 MODELS = [
-    ('wall_a', lambda lod: wall(SEED + 101, 'a', lod)),
-    ('wall_b', lambda lod: wall(SEED + 102, 'b', lod)),
-    ('wall_c', lambda lod: wall(SEED + 103, 'c', lod)),
-    ('wall_d', lambda lod: wall(SEED + 104, 'd', lod)),
-    ('pylon_a', lambda lod: pylon(SEED + 111, 17.0, lod)),
-    ('pylon_b', lambda lod: pylon(SEED + 112, 20.5, lod, base=2.6)),
-    ('gate', lambda lod: gate(SEED + 121, lod)),
-    ('hut_a', lambda lod: hut(SEED + 131, 3.25, lod)),
-    ('hut_b', lambda lod: hut(SEED + 132, 4.0, lod)),
-    ('hut_c', lambda lod: hut(SEED + 133, 2.5, lod, open_door=False)),
-    ('pillar_a', lambda lod: pillar(SEED + 141, lod)),
-    ('brazier_a', lambda lod: brazier(SEED + 151, lod)),
-    ('bridge_a', lambda lod: bridge(SEED + 161, lod)),
-    ('bridge_b', lambda lod: bridge(SEED + 162, lod)),
-    ('fort_a', lambda lod: gate(SEED + 171, lod, tall=0.45, slab=False)),
-    ('house_a', lambda lod: house(SEED + 175, lod)),
+    ('curtain', lambda lod: curtain(SEED + 101, lod)),
+    ('watchtower_d', lambda lod: watchtower(SEED + 111, lod, DARK_RED)),
+    ('watchtower_o', lambda lod: watchtower(SEED + 112, lod, BURNT)),
+    ('gate_bastion', lambda lod: gate_bastion(SEED + 113, lod)),
+    ('gatehouse', lambda lod: gatehouse(SEED + 121, lod)),
+    ('bridge_bay', lambda lod: bridge_bay(SEED + 161, lod)),
+    ('bridge_abut', lambda lod: bridge_abut(SEED + 165, lod, 9.0)),
+    ('bridge_abut_shore', lambda lod: bridge_abut(SEED + 166, lod, 6.0)),
+    ('bridgehead', lambda lod: bridgehead(SEED + 167, lod)),
+    ('winch_house', lambda lod: winch_house(SEED + 168, lod)),
+    ('ward_t1', lambda lod: ward_t1(SEED + 171, lod)),
+    ('ward_t2', lambda lod: ward_t2(SEED + 172, lod)),
+    ('podium', lambda lod: podium(SEED + 173, lod)),
+    ('stairs', lambda lod: stairs(SEED + 174, lod)),
+    ('amphitheatre', lambda lod: amphitheatre(SEED + 175, lod)),
+    ('plaza', lambda lod: plaza(SEED + 176, lod)),
+    ('roundhouse', lambda lod: roundhouse(SEED + 131, lod)),
+    ('kiln_house', lambda lod: kiln_house(SEED + 132, lod)),
+    ('kiln_house_b', lambda lod: kiln_house(SEED + 133, lod, banner_col=DARK_RED)),
+    ('octagon_house', lambda lod: octagon_house(SEED + 134, lod)),
+    ('twin_bay_hall', lambda lod: twin_bay_hall(SEED + 135, lod)),
+    ('twin_bay_hall_n', lambda lod: twin_bay_hall(SEED + 136, lod, niches=True)),
+    ('storehouse', lambda lod: storehouse(SEED + 137, lod)),
+    ('forge', lambda lod: forge(SEED + 138, lod)),
+    ('sanctum_gate', lambda lod: sanctum_gate(SEED + 141, lod)),
+    ('donjon', lambda lod: donjon(SEED + 142, lod)),
+    ('hearth', lambda lod: hearth(SEED + 143, lod)),
+    ('brazier', lambda lod: brazier(SEED + 151, lod)),
+    ('pylon_a', lambda lod: pylon(SEED + 152, lod, 3.5, True)),
+    ('pylon_b', lambda lod: pylon(SEED + 153, lod, 4.0, False)),
+    ('banner_crimson', lambda lod: pole_banner(SEED + 154, lod, CRIMSON)),
+    ('banner_darkred', lambda lod: pole_banner(SEED + 155, lod, DARK_RED)),
+    ('banner_orange', lambda lod: pole_banner(SEED + 156, lod, BURNT)),
+    ('fire_well', lambda lod: fire_well(SEED + 157, lod)),
+]
+ROCK_MODELS = [
+    ('cliff', lambda lod: cliff(SEED + 201, lod)),
+    ('crust', lambda lod: crust(SEED + 202, lod)),
+    ('basalt_cluster', lambda lod: basalt_cluster(SEED + 203, lod)),
+    ('crag_w', lambda lod: crag(SEED + 221, P.CRAGS[0][1], lod)),
+    ('crag_e', lambda lod: crag(SEED + 222, P.CRAGS[1][1], lod)),
+    ('fall', lambda lod: fall(SEED + 211, lod)),
+    ('fall_pool', lambda lod: fall_pool(SEED + 212, lod)),
 ]
 
 
-def main():
-    nodes = []
-    print(f'{"piece":<12}{"lod0":>6}{"lod1":>6}{"lod2":>6}   width x height x depth (m)   materials at lod0')
-    for name, make in MODELS:
+def build(models):
+    """Every model at its three levels: [(name, [parts at lod0, lod1, lod2], [triangles ...])]."""
+    out = []
+    for name, make in models:
         levels = [make(lod) for lod in range(3)]
-        tris = [sum(p.triangles for p in l) for l in levels]
-        solid = np.vstack([p.pos for p in levels[0] if p.material in ('stone', 'paint')])
+        out.append((name, levels, [sum(p.triangles for p in lv) for lv in levels]))
+    return out
+
+
+def write(kit, built):
+    nodes = []
+    print(f'{kit}:')
+    print(f'  {"piece":<18}{"lod0":>6}{"lod1":>6}{"lod2":>6}   width x height x depth (m)   materials at lod0')
+    for name, levels, tris in built:
+        solid = np.vstack([p.pos for p in levels[0]])
         size = solid.max(0) - solid.min(0)
-        print(f'{name:<12}{tris[0]:>6}{tris[1]:>6}{tris[2]:>6}   {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f}   ' + ' '.join(f'{p.material} {p.triangles}' for p in levels[0]))
+        print(f'  {name:<18}{tris[0]:>6}{tris[1]:>6}{tris[2]:>6}   {size[0]:5.1f} x {size[1]:5.1f} x {size[2]:5.1f}   ' + ' '.join(f'{p.material} {p.triangles}' for p in levels[0]))
         for i, parts in enumerate(levels):
+            if not parts:                                             # (nothing at this level: the plaza's rings from afar)
+                continue
             nodes.append({'name': f'{name}__lod{i}', 'parts': parts, 'extras': {'kind': 'structure'} if i == 0 else None})
     os.makedirs(KITS, exist_ok=True)
-    path = os.path.join(KITS, 'koro_ta.glb')
+    path = os.path.join(KITS, f'{kit}.glb')
     size = write_glb(path, nodes)
-    print(f'{path}: {size / 1024:.0f} KB')
+    print(f'  {os.path.relpath(path, ROOT)}: {size / 1024:.0f} KB')
+
+
+def save_blend(kits):
+    """The Blender source: each kit a collection, each level a collection in it, each model an object by its name."""
+    import bpy                                                          # (only when run by Blender)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    mats = {}
+    for kit, built in kits:
+        top = bpy.data.collections.new(kit)
+        bpy.context.scene.collection.children.link(top)
+        for lod in range(3):
+            col = bpy.data.collections.new(f'{kit}_lod{lod}')
+            top.children.link(col)
+            for i, (name, levels, _) in enumerate(built):
+                verts, faces, mat_idx, colours, names = [], [], [], [], []
+                for p in levels[lod]:
+                    if p.material not in names:
+                        names.append(p.material)
+                    base = len(verts)
+                    verts += [tuple(map(float, v)) for v in p.pos]
+                    faces += [tuple(int(base + k) for k in t) for t in p.tri]
+                    mat_idx += [names.index(p.material)] * len(p.tri)
+                    colours += [tuple(float(c) / 255.0 for c in cc) for cc in p.col]
+                mesh = bpy.data.meshes.new(f'{name}__lod{lod}')
+                mesh.from_pydata([(v[0], -v[2], v[1]) for v in verts], [], faces)    # (glTF +Y up -> Blender +Z up)
+                for m in names:
+                    if m not in mats:
+                        mats[m] = bpy.data.materials.new(m)
+                    mesh.materials.append(mats[m])
+                for f, k in zip(mesh.polygons, mat_idx):
+                    f.material_index = k
+                attr = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+                for k, c in enumerate(colours):
+                    attr.data[k].color = c
+                obj = bpy.data.objects.new(f'{name}__lod{lod}', mesh)
+                site = name in ('curtain', 'ward_t1', 'ward_t2', 'podium', 'stairs', 'amphitheatre', 'plaza', 'cliff', 'crust')
+                obj.location = (0.0, lod * 400.0 + (0 if kit == 'koro_ta' else 1400.0), 0.0) if site else ((i % 6) * 70.0 + 300.0, (i // 6) * 70.0 + lod * 400.0 + (0 if kit == 'koro_ta' else 1400.0), 0.0)
+                col.objects.link(obj)
+    os.makedirs(SOURCE, exist_ok=True)
+    path = os.path.join(SOURCE, 'koro_ta_kit.blend')
+    bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
+    print(f'{os.path.relpath(path, ROOT)}: {os.path.getsize(path) / 1024:.0f} KB')
+
+
+def main():
+    kits = [('koro_ta', build(MODELS)), ('koro_ta_rock', build(ROCK_MODELS))]
+    for kit, built in kits:
+        write(kit, built)
+    try:
+        import bpy  # noqa: F401
+    except ImportError:
+        return
+    save_blend(kits)
 
 
 if __name__ == '__main__':

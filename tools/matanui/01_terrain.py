@@ -559,6 +559,19 @@ def main():
     ring = F.smoothstep(-6, 9, lake_d) * F.smoothstep(110, 30, lake_d) * F.smoothstep(4, 26, sd)
     crest = LF['level'] + LF['rim_h'] + F.fbm(95, 38, 2) * 2.0
     h = np.where(land & ~channels, F.lerp(h, np.maximum(h, crest), ring), h)
+    # where the bridge comes ashore the rim is cut down to the deck: a notch the bridgehead stands in (no deck runs
+    # into the bank, no gate stands buried); outside the cutting the ground falls away to the shore as it did
+    cut = LF.get('cutting')
+    if cut:
+        bw = np.asarray(W.map_to_world(LF['at'][0] + LF['bridge'][0], LF['at'][1] + LF['bridge'][1])) - np.asarray(centre)
+        bw = bw / np.hypot(*bw)
+        dx, dz = gx - centre[0], gz - centre[1]
+        along, across = dx * bw[0] + dz * bw[1], np.abs(-dx * bw[1] + dz * bw[0])
+        e = cut['ease']
+        inside = (F.smoothstep(cut['along'][0] - e, cut['along'][0], along) * F.smoothstep(cut['along'][1] + e, cut['along'][1], along)
+                  * F.smoothstep(cut['half'] + e, cut['half'], across))
+        h = np.where(land, F.lerp(h, np.minimum(h, LF['rock_h'] - 0.05), inside), h)
+        notes['bridge_cutting'] = round(float(h[inside > 0.99].max()), 2) if (inside > 0.99).any() else None
     hot = (h < LF['level'] - 0.4) & (lake_d < 10) & land
     lava = np.where(hot, LF['level'], lava)
     lava_mask |= hot

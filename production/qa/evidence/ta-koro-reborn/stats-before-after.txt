@@ -1,0 +1,35 @@
+Ta-Koro rebuild: frame statistics at the shared evidence cameras
+Before = 0.30.0 (commit 2541464, old village, old Toaku). After = threejs/reborn working tree (new village, new Toaku).
+Headless Chromium + SwiftShader, 1280x720, tools/matanui/koroshots.cjs --site=ta_koro. NOT a phone: no frame rate is implied.
+'structures' = triangles of every structure site drawn in the frame (all villages in view), not Ta-Koro alone.
+
+camera                                     draw calls            triangles      shadow tris       structures
+------------------------------------------------------------------------------------------------------------
+aerial                                     146->153          328660->317500    20436->18125     50782->42429  
+approach-from-the-shore                    163->170          352766->348626    42102->39149     50782->42429  
+on-the-bridge-dreadnought-and-toaku        191->198          344903->340763    58221->56042     50782->42429  
+the-gate                                   159->166          354032->363894    58221->70044     50782->42429  
+the-plaza-and-hearth                       146->153          215515->211375    58221->56042     42811->34458  
+the-foundations-on-the-lake                184->191          404288->393128    30380->20407     42811->34458  
+sunset                                     148->155          335514->324354    55799->54806     50782->42429  
+night-from-the-shore                       163->172          352766->353234    39452->36499     50782->42429  
+from-600-m                                 140->145          268032->257204     5145->2974      41946->34753  
+from-1600-m                                 92->95           139196->134365     5145->2974      23174->20634  
+
+After-only cameras (no matching camera existed for the old village):
+the-bridge-from-the-lake               calls  196  tris  414043  shadow  28275  structures  42429
+the-gate-court-and-main-stair          calls  135  tris  258562  shadow  39371  structures  42429
+the-west-ward-streets                  calls  223  tris  444794  shadow  70044  structures  34458
+the-ramparts                           calls   77  tris  120854  shadow  25369  structures  34458
+a-watchtower                           calls   73  tris  155434  shadow  39371  structures  34458
+the-arena                              calls   88  tris  145542  shadow  25369  structures  34458
+the-forge                              calls  140  tris  218159  shadow  70044  structures  34458
+the-sanctum-of-vakama                  calls  198  tris  331281  shadow  70044  structures  34458
+a-lavafall                             calls  180  tris  371583  shadow  18253  structures  34458
+the-lavafall-under-the-donjon          calls  141  tris  283229  shadow  18253  structures  34458
+masonry-close                          calls  183  tris  412476  shadow  39371  structures  34458
+lava-close                             calls  117  tris  228264  shadow  25369  structures  34458
+night-the-plaza                        calls  111  tris  180700  shadow  25369  structures  34458
+wireframe                              calls  153  tris       8  shadow      0  structures  42429
+collision-the-gate                     calls  145  tris  289938  shadow  39371  structures  42429
+collision-the-plaza                    calls  163  tris  342467  shadow  39371  structures  34458

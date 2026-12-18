@@ -14,7 +14,8 @@
 //         (a walled village: only by its gate; a village on the water: only by its walkway to the shore)
 //   wet   whether any step of any of those walks stood in water or lava deeper than a body may
 //   stair where a site has flights of a stair (box decks that rise), it walks from before the lowest one's foot
-//         straight up them: how high does it get, against what the flights rise together
+//         straight up them: how high does it get, against what the flights rise together (flights in line, each on
+//         the last one's head, are one stair; a site with several stairs has each walked)
 //   climb where a site gives a way to be walked point to point (`climbs`: a ramp up to a village in the trees), it
 //         walks it: does it reach the last point, at what height against the height it should reach
 //   fall  the walks out of a site that stands on decks begin on its deck: the most any single step of them went
@@ -203,16 +204,31 @@ for (const s of meta.structures.sites) {
     }
     const off = (deg) => Math.min(...ways.map((w) => Math.abs(((deg - bearingOf(w) + 540) % 360) - 180)));   // (how far from the nearest way out)
     const elsewhere = s.cave === 'mouth' ? [] : escaped.filter(([, left]) => off(left) > 25);   // (a porch stands on open ground: one leaves it any way)
-    // the stair, if the site has one: from 2 m before the lowest flight's foot, straight up (a flight climbs toward its piece's +z)
+    // its stairs: flights (box decks that rise) one on another's head, in line, are one stair. Each is walked from
+    // 2 m before its lowest flight's foot, straight up (a flight climbs toward its piece's +z)
     let stair = '';
-    const flights = s.decks.filter((d) => d.shape === 'box' && d.rise).sort((p, q) => p.top - q.top);
-    if (flights.length) {
-      const f = flights[0], ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), rise = flights.reduce((t, d) => t + d.rise, 0);
-      // (it ends where it first stands as high as the flights' head: what lies beyond may rise further, a crowned floor)
-      const up = walk(f.x - ux * (f.hz + 2), f.z - uz * (f.hz + 2), ux, uz, radius, flights.length * 2 * f.hz + 6, (x, z) => ground.height(x, z, Infinity) >= f.top + rise - 0.01);
-      const got = up.y - f.top;
+    const stairs = [];
+    for (const f of s.decks.filter((d) => d.shape === 'box' && d.rise).sort((p, q) => p.top - q.top)) {
+      const on = stairs.find((c) => {
+        const l = c[c.length - 1];
+        return Math.abs(l.top + l.rise - f.top) < 0.05 && Math.cos(l.yaw - f.yaw) > 0.999 && Math.hypot(f.x - l.x, f.z - l.z) < l.hz + f.hz + 1;
+      });
+      if (on) on.push(f); else stairs.push([f]);
+    }
+    const climbed = stairs.map((c) => {
+      const f = c[0], ux = Math.sin(f.yaw), uz = Math.cos(f.yaw), rise = c.reduce((t, d) => t + d.rise, 0);
+      // (it ends where it first stands as high as the stair's head: what lies beyond may rise further, a crowned floor)
+      const up = walk(f.x - ux * (f.hz + 2), f.z - uz * (f.hz + 2), ux, uz, radius, c.reduce((t, d) => t + 2 * d.hz, 0) + 6, (x, z) => ground.height(x, z, Infinity) >= f.top + rise - 0.01);
+      return { id: f.id, got: up.y - f.top, rise };
+    });
+    if (climbed.length === 1) {
+      const { got, rise } = climbed[0];
       stair = `; stair: climbs ${got.toFixed(2)} of ${rise.toFixed(2)} m`;
       if (got < rise - 0.1) { stair += ' (NOT to its head)'; bad++; }
+    } else if (climbed.length) {
+      const short = climbed.filter((q) => q.got < q.rise - 0.1);
+      stair = `; stairs: ${climbed.length - short.length} of ${climbed.length} climbed to their heads`;
+      if (short.length) { stair += ` (NOT: ${short.map((q) => `${q.id} ${q.got.toFixed(2)} of ${q.rise.toFixed(2)} m`).join(', ')})`; bad++; }
     }
     // a way to be walked point to point
     for (const c of s.climbs || []) {

@@ -12,6 +12,8 @@
  *            slots), plus the layers' mean colours, which the game otherwise measures on the decoded pixels
  *   foliage  the flora kit's atlas (tools/envassets/flora_kit.py)             cover  the ground cover's atlas (cover_kit.py)
  *   barkC/N  the bark sheet's colour and relief                              rockC/N  the scanned rocks' colour and relief
+ *   koroTa   Ta-Koro's own materials (tools/matanui/kits/tex_koro_ta.py): a strip of square pictures side by side, one
+ *            layer each, listed (names, metres, mean colours) from the strip's own koro_ta_tex.json
  *
  * Mip levels: each half the one before, a 2 x 2 box filter; colour averaged in linear light (what WebGL's
  * generateMipmap does for an sRGB texture, and what terrainMaterial.js layerMeans assumes), alpha and the data
@@ -51,6 +53,7 @@ const SPECS = [
   { name: 'barkN', src: 'assets/world/kits/barkdetail-n.jpg', srgb: false, block: [6, 6] },
   { name: 'rockC', src: 'assets/world/kits/rockdetail-c.jpg', srgb: true, block: [6, 6] },
   { name: 'rockN', src: 'assets/world/kits/rockdetail-n.jpg', srgb: false, block: [6, 6] },
+  { name: 'koroTa', src: 'assets/world/kits/koro_ta_tex.webp', srgb: true, block: [6, 6], strip: 'assets/world/kits/koro_ta_tex.json' },
 ];
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
@@ -192,6 +195,17 @@ async function main() {
         const all = new Uint8Array(w * h * 4 * ground.count);
         for (let l = 0; l < ground.count; l++) all.set(ground.layers[l], l * w * h * 4);
         list.ground = { sheet: { ...sheet }, size: ground.size, count: ground.count, medium: ground.medium, means: layerMeans(all, w, ground.count).map((c) => c.map((v) => Number(v.toFixed(6)))) };
+      } else if (s.strip) {
+        // a strip: square pictures side by side, the strip's height each, as its listing names them
+        const info = JSON.parse(readFileSync(join(ROOT, s.strip), 'utf8'));
+        w = h = pic.h;
+        if (pic.w !== w * info.layers.length || info.size !== w) throw new Error(`${s.src} is ${pic.w} x ${pic.h}, its listing says ${info.layers.length} of ${info.size}`);
+        images = info.layers.map((_, l) => {
+          const out = new Uint8Array(w * h * 4);
+          for (let y = 0; y < h; y++) out.set(pic.px.subarray((y * pic.w + l * w) * 4, (y * pic.w + l * w + w) * 4), y * w * 4);
+          return out;
+        });
+        list[s.name] = { size: w, names: info.layers.map((m) => m.name), metres: info.layers.map((m) => m.metres), means: info.layers.map((m) => m.mean), listing: s.strip };
       } else { images = [pic.px]; w = pic.w; h = pic.h; }
       const chain = mipChain(w, h);
       const levels = chain.map(([lw, lh]) => new Uint8Array(astcBytes(lw, lh, s.block[0], s.block[1]) * images.length));
@@ -204,7 +218,7 @@ async function main() {
           if (i === 0) { const p = psnr(images[k], await decoded(file, s.srgb)); worst = Math.min(worst, p); sum += p; }
         }
       }
-      const file = writeGpuTexture(levels, { width: w, height: h, layers: s.sheet ? images.length : 0, block: s.block, srgb: s.srgb });
+      const file = writeGpuTexture(levels, { width: w, height: h, layers: s.sheet || s.strip ? images.length : 0, block: s.block, srgb: s.srgb });
       writeFileSync(join(OUT, `${s.name}.ktx2`), file);
       const back = readGpuTexture(file);   // (read back as the game reads it)
       list.textures[s.name] = {

@@ -170,6 +170,32 @@ def deck_tops(d, X, Z):
     return out
 
 
+_BOXES = {}
+
+
+def _deck_box(d):
+    """The square in (x, z) a deck lies within (remembered by the deck: decks are not changed while a site is fitted)."""
+    hit = _BOXES.get(id(d))
+    if hit is None or hit[0] is not d:
+        if d['shape'] == 'disc':
+            r = d['r']; x0, x1, z0, z1 = d['x'] - r, d['x'] + r, d['z'] - r, d['z'] + r
+        elif d['shape'] == 'box':
+            r = float(np.hypot(d['hx'], d['hz'])); x0, x1, z0, z1 = d['x'] - r, d['x'] + r, d['z'] - r, d['z'] + r
+        elif d['shape'] == 'poly':
+            O = np.array(d['outline'], float); x0, x1, z0, z1 = O[:, 0].min(), O[:, 0].max(), O[:, 1].min(), O[:, 1].max()
+        else:
+            xs, zs, w = [q['x'] for q in d['points']], [q['z'] for q in d['points']], d['width'] / 2
+            x0, x1, z0, z1 = min(xs) - w, max(xs) + w, min(zs) - w, max(zs) + w
+        hit = _BOXES[id(d)] = (d, (x0 - 0.01, x1 + 0.01, z0 - 0.01, z1 + 0.01))
+    return hit[1]
+
+
+def _near_box(d, box):
+    """Whether a deck's square meets the square (x0, x1, z0, z1)."""
+    x0, x1, z0, z1 = _deck_box(d)
+    return not (x1 < box[0] or x0 > box[1] or z1 < box[2] or z0 > box[3])
+
+
 def on_decks(decks, P):
     """
     Which points of P (n, 3) are a deck's own floor: over it, from its thickness under its top to SLAB over it (a
@@ -179,7 +205,10 @@ def on_decks(decks, P):
     if not len(P):
         return hit
     X, Y, Z = P[:, 0], P[:, 1], P[:, 2]
+    box = (X.min(), X.max(), Z.min(), Z.max())
     for d in decks:
+        if not _near_box(d, box):                                    # (a deck nowhere near these points: nothing to test)
+            continue
         th, over = d.get('thick', 0.5), (RISER if d.get('rise') else SLAB)
         if d['shape'] == 'path':                                     # (every stretch: a ramp winds over itself)
             for a, b in zip(d['points'], d['points'][1:]):
@@ -478,8 +507,11 @@ def fit_obstacle(o, drawn, decks, terrain, standable, ground_y, own=None):
     past = float(np.hypot(Q[:, 0] - o['x'], Q[:, 2] - o['z']).max()) - region_reach(o, MARGIN) if len(Q) else 0.0
     grid = Grid(o, max(0.0, past))
     P = drawn.points(o['x'], o['z'], region_reach(o, MARGIN), ylo, yhi)
+    # (only what is inside it is ever fitted to: a large triangle - a terrace's floor, a curtain's face - is sampled
+    # whole, and testing all of it against every deck was most of a site's time)
+    P = P[region_test(o, MARGIN)(P[:, 0], P[:, 2])] if len(P) else P
     P = P[~on_decks(decks, P)] if len(P) else P
-    inside = region_test(o, MARGIN)(P[:, 0], P[:, 2]) if len(P) else np.zeros(0, bool)
+    inside = np.ones(len(P), bool)
     region = region_test(o, MARGIN)(grid.cx, grid.cz)
     none = np.zeros((grid.n, grid.n), bool)
     fits = []

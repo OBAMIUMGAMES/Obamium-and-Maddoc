@@ -192,6 +192,59 @@ function streamMaterial(U) {
   return mat;
 }
 
+/**
+ * Molten rock (kit material `lava`: Ta-Koro's fire wells, culverts, falls and pools). Like water under the ground it
+ * is lit by nothing and shows the light of its own the kit gives it (the colour as given times `uGlow`: how hot it
+ * is there), broken by a crust that runs the way it flows: two reads of the island's noise carried along that way
+ * at `uLava.x` m/s, `uLava.y` m to a repeat, cooling to dark crust where the noise is low by `uLava.z`, and shown
+ * `uLava.w` times as bright. The way it flows is its normals (the kit sets them so: nothing lights lava, so they
+ * serve no other end); a fall's run down, a channel's along. Everything moves by the shader's time alone. With
+ * `tLavaTex` (a village's photographed lava: its strip's layer `uLavaLayer`, mean colour and metres a repeat in
+ * `uLavaTex`) the hot colour is also broken by that picture, carried the same way.
+ */
+function lavaMaterial(U) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
+  const pictured = !!(U.tLavaTex && U.tLavaTex.value);
+  if (pictured) mat.defines = { MN_LAVA_TEX: '' };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol;\nuniform float uGlow;\nvarying vec3 vGlow;\nvarying vec2 vRun;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGlow = pow(aCol.rgb, vec3(2.2)) * uGlow;
+        vec3 mnW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vec3 mnF = normalize(mat3(modelMatrix) * normal + vec3(0.0, 1e-4, 0.0));
+        vec3 mnAcross = normalize(cross(mnF, abs(mnF.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+        vRun = vec2(dot(mnW, mnAcross), dot(mnW, mnF));`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D tNoise;
+        uniform float uTime;
+        uniform vec4 uLava;
+        varying vec3 vGlow;
+        varying vec2 vRun;
+        #ifdef MN_LAVA_TEX
+        uniform mediump sampler2DArray tLavaTex;
+        uniform vec4 uLavaTex;     // (its mean colour, linear; metres a repeat)
+        uniform float uLavaLayer;
+        #endif`)
+      .replace('#include <map_fragment>', `
+        vec2 mnP = vec2(vRun.x, vRun.y - uTime * uLava.x) / uLava.y;
+        float mnA = texture2D(tNoise, mnP).r, mnB = texture2D(tNoise, mnP * 2.3 + vec2(0.31, -uTime * uLava.x * 0.6 / uLava.y)).g;
+        float mnHeat = dot(vGlow, vec3(0.2126, 0.7152, 0.0722));
+        float mnCrust = smoothstep(0.62, 0.30, mnA * 0.65 + mnB * 0.35 + mnHeat * 0.15) * uLava.z;
+        vec3 mnHot = vGlow * (0.8 + 0.6 * mnB);
+        #ifdef MN_LAVA_TEX
+        // the photographed lava (its own strip's layer, uLavaTex.w m a repeat), carried the same way, as a share of its mean
+        vec3 mnPic = texture(tLavaTex, vec3(vec2(vRun.x, vRun.y - uTime * uLava.x) / uLavaTex.w, uLavaLayer)).rgb;
+        mnHot *= clamp(mnPic / max(uLavaTex.rgb, vec3(0.01)), 0.25, 2.5);
+        #endif
+        diffuseColor.rgb = mix(mnHot, vGlow * vec3(0.10, 0.045, 0.03), mnCrust) * uLava.w;`);
+  };
+  mat.customProgramCacheKey = () => `matanui-structure-lava-2${pictured ? '-pictured' : ''}`;
+  return mat;
+}
+
 /** Light thrown on what is behind it: added to the picture, `uHalo` times the colour given, wavering with the flames. */
 function haloMaterial(U) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false, transparent: true, depthWrite: false,
@@ -221,6 +274,8 @@ function haloMaterial(U) {
  * @param {number[][]} o.means their mean colours, linear (terrainMaterial.js layerMeans)
  * @param {number[]} [o.tiles] metres one repeat of each one's texture covers (terrainMaterial.js materialTiles): a
  *   kit's stone, fibre or earth is read at that size times cfg.stoneScale (absent: CONFIG's terrain tileMeters)
+ * @param {{texture:THREE.Texture, names:string[], metres:number[], means:number[][]}} [o.kitLayers] a village's own
+ *   materials (loader.js stripLayers / packedTextures), named in cfg by '@layer:ground' (the ground's `ground` without them)
  * @param {object} o.cfg CONFIG.matanui.structures
  * @param {{ripple:THREE.Texture, noise:THREE.Texture}} [o.water] the island water's own patterns (water.js
  *   `textures`), which water under the ground moves too; without them it is shown still, in its own light
@@ -255,20 +310,39 @@ export function createStructures(o) {
   // materials: stone, fibre and earth per kit (each its own ground texture), the rest shared
   const paint = litMaterial('paint', U, { uGrain: { value: new THREE.Vector2(1, 1) } });
   const glow = glowMaterial(U), halo = haloMaterial(U), stream = streamMaterial({ ...U, ...W });
+  // molten rock: the island water's noise carried the way it flows (still without it), as cfg.lava says
+  const lv = cfg.lava || { flow: 0, repeat: 8, crust: 0, bright: 1 };
+  // (and, where the village's own materials hold one, its photographed lava: o.kitLayers 'lava')
+  const lk = o.kitLayers ? o.kitLayers.names.indexOf('lava') : -1;
+  const lavaPic = lk >= 0 ? { tLavaTex: { value: o.kitLayers.texture }, uLavaLayer: { value: lk },
+    uLavaTex: { value: new THREE.Vector4(...o.kitLayers.means[lk], o.kitLayers.metres[lk]) } } : {};
+  const lava = lavaMaterial({ ...U, ...lavaPic, tNoise: { value: still ? null : o.water.noise }, uLava: { value: new THREE.Vector4(still ? 0 : lv.flow, lv.repeat, still ? 0 : lv.crust, lv.bright) } });
   const textured = new Map();
-  /** A kit's stone or fibre: the ground texture `cfg[what]` names for it, within `grain`. */
+  /**
+   * A kit's stone or fibre: the ground texture `cfg[what]` names for it, within `grain`. A name '@layer:ground' is one of
+   * the village's own materials (o.kitLayers: its strip's layer `layer`), or, without them, the ground's `ground`.
+   */
   const texturedOf = (what, kit, grain) => {
     const key = `${what}:${kit}`;
     if (!textured.has(key)) {
-      const layer = layerOf(cfg[what][kit] || cfg[what].default), mean = o.means[layer];
-      const metres = ((o.tiles && o.tiles[layer]) || CONFIG.matanui.terrain.tileMeters) * cfg.stoneScale;   // (its texture at its true size)
-      textured.set(key, litMaterial(what === 'cave' ? 'cave' : 'stone', U, { uLayer: { value: layer }, uTile: { value: 1 / metres }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
+      let name = cfg[what][kit] || cfg[what].default, own = null;
+      if (name.startsWith('@')) {
+        const [layerName, fallback] = name.slice(1).split(':');
+        const k = o.kitLayers ? o.kitLayers.names.indexOf(layerName) : -1;
+        if (k >= 0) own = { tLayers: { value: o.kitLayers.texture }, layer: k, mean: o.kitLayers.means[k], metres: o.kitLayers.metres[k] * cfg.stoneScale };
+        name = fallback || cfg[what].default;
+      }
+      const layer = own ? own.layer : layerOf(name), mean = own ? own.mean : o.means[layer];
+      const metres = own ? own.metres : ((o.tiles && o.tiles[layer]) || CONFIG.matanui.terrain.tileMeters) * cfg.stoneScale;   // (its texture at its true size)
+      // (a village's own material is photographed masonry, paving or rock: its blocks and joints are its own, not drawn)
+      const mine = own ? { tLayers: own.tLayers, uBlock: { value: 0 }, uJoint: { value: new THREE.Vector2(cfg.joint[0], 0) } } : {};
+      textured.set(key, litMaterial(what === 'cave' ? 'cave' : 'stone', U, { ...mine, uLayer: { value: layer }, uTile: { value: 1 / metres }, uStoneMean: { value: new THREE.Vector3(mean[0], mean[1], mean[2]) }, uGrain: { value: new THREE.Vector2(grain[0], grain[1]) } }));
     }
     return textured.get(key);
   };
   const materialOf = (name, kit) => (name === 'stone' ? texturedOf('stone', kit, cfg.grain) : name === 'fibre' ? texturedOf('fibre', kit, cfg.fibreGrain)
     : name === 'earth' ? texturedOf('earth', kit, cfg.earthGrain) : name === 'cave' ? texturedOf('cave', kit, cfg.caveGrain) : name === 'paint' ? paint : name === 'halo' ? halo
-      : name === 'water' ? stream : glow);
+      : name === 'water' ? stream : name === 'lava' ? lava : glow);
 
   const stats = { sites: data.sites.length, drawn: 0, triangles: 0, built: 0, obstacles: 0, decks: 0 };
 
@@ -373,7 +447,7 @@ export function createStructures(o) {
 
   function dispose() {
     for (const site of sites) clear(site);
-    paint.dispose(); glow.dispose(); halo.dispose(); stream.dispose();
+    paint.dispose(); glow.dispose(); halo.dispose(); stream.dispose(); lava.dispose();
     for (const m of textured.values()) m.dispose();
   }
 

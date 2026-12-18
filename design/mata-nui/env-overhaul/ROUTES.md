@@ -195,7 +195,7 @@ Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 56/56 climbs and 3
 
 | Region | Climbs | Tallest | Obstacles | Places without a climb | Steep ground a hand holds | Steep ground not climbable (samples) |
 |---|---|---|---|---|---|---|
-| Ta-Wahi | 8 | 16.3 m | 6 | 0 | 76.5% of 4399 | lava_crust 1033 |
+| Ta-Wahi | 8 | 16.3 m | 6 | 0 | 76.5% of 4398 | lava_crust 1032 |
 | Ga-Wahi | 4 | 9.9 m | 3 | 2 | 100.0% of 250 | none |
 | Po-Wahi | 13 | 20.2 m | 6 | 0 | 100.0% of 1868 | none |
 | Le-Wahi | 6 | 21.2 m | 6 | 3 | 100.0% of 2234 | none |
