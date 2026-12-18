@@ -13,6 +13,10 @@ Every picture was taken in the built game (`node tools/build-web.mjs`, then
 | `before-after-*.jpg` (10) | The same camera on 0.30.0 (left: old village, old Toaku) and on the rebuild (right) |
 | `stats-before-after.txt` (structure triangles in view down 2.5k-8.4k, draw calls up 3-9) | Draw calls, triangles, shadow triangles and structure triangles for every camera, before and after |
 | `walkcheck-all-sites.txt` | `node tools/matanui/walkcheck.mjs`, all sites, 5 bodies (villager, bohrok, Super Tahu, Toaku, Dreadnought): exit 0 |
+| `lod-sheet-kit.jpg` | Kit LOD diagnostic (Blender 4.0 Workbench, from `assets/world/kits/koro_ta.glb`): 12 representative models at LOD0/1/2, solid with wireframe, triangle counts per level and the switch distances (220 / 560 / 2,500 m, `CONFIG.matanui.structures`). Each column is scaled to fit its cell. The thin diagonal line across the middle is an artefact of the sheet script; no kit model has a vertex outside its own bounds (checked). The fire well's LOD0 hexagon is its glow card, which LOD1/2 drop |
+| `perf-four-way.txt` | `tools/matanui/perfscenes.cjs` at 1170 x 540 on four builds: A 0.30.0 (old village, old Toaku), B old village + new Toaku (03d36a3), C new village + old Toaku (2a39657 with 03d36a3's Toaku changes reverted), D 0.32.0. Scenes: Ta-Wahi beach start, Ta-Koro bridge, Ta-Koro court |
+| `apk-size-0.30.0-vs-0.32.0.txt` | APK entry sizes, packed and unpacked, 0.30.0 against 0.32.0 |
+| `apk-0.32.0-bridge.jpg`, `apk-0.32.0-the-gate.jpg` | The web build unpacked from `builds/toaku-desert-brawl.apk` 0.32.0, entered and shot with koroshots: the APK's own files load and draw the village |
 
 ## Checks run on the final data
 

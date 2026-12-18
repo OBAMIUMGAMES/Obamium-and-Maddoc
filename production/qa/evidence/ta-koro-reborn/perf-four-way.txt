@@ -1,0 +1,26 @@
+Four-way A/B: headless Chromium + SwiftShader, 1170x540, tools/matanui/perfscenes.cjs. NOT a phone; no frame rate implied.
+A = old village, old Toaku (0.30.0): load 1445 ms, enter 972 ms, world heap 78.7 MB, buffers 191.6 MB
+B = old village, new Toaku: load 1458 ms, enter 934 ms, world heap 83 MB, buffers 199.3 MB
+C = new village, old Toaku: load 1479 ms, enter 1030 ms, world heap 79.8 MB, buffers 194.8 MB
+D = new village, new Toaku (0.32.0): load 1553 ms, enter 1252 ms, world heap 84 MB, buffers 202.4 MB
+
+ta-wahi-beach-start
+        tris  calls  progs village tris  geomMB  texMB  heapMB renderMs
+A     453458    215     91        50782   46.35  101.9   272.9        1
+B     472309    215     93        50782   46.35   98.5   284.8        1
+C     444089    220     92        42429   45.63  101.9   276.4      1.6
+D     462940    220     94        42429   45.63   98.5   288.3      1.4
+
+ta-koro-bridge
+        tris  calls  progs village tris  geomMB  texMB  heapMB renderMs
+A     308390    145     91        50782   50.47  101.9   283.2      0.8
+B     327241    145     93        50782   50.47   98.5   295.2      1.1
+C     299401    152     92        42429   49.76  101.9     284      0.8
+D     318252    152     94        42429   49.76   98.5   304.6      0.9
+
+ta-koro-court
+        tris  calls  progs village tris  geomMB  texMB  heapMB renderMs
+A     172075     98     91        42811   53.91  101.9   239.2      0.7
+B     190926     98     93        42811   53.91   98.5   306.1      0.9
+C     163022    105     92        34458   53.19  101.9   289.3      1.2
+D     181873    105     94        34458   53.19   98.5   304.7      0.8

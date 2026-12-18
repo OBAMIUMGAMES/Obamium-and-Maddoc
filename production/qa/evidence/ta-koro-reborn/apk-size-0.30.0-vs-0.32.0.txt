@@ -1,0 +1,10 @@
+APK 0.32.0: 54,414,175 B   APK 0.30.0: 50,285,407 B   change +4,128,768 B
+entry                                     0.30.0 packed  0.32.0 packed      change  0.32.0 unpacked
+assets/www/world/matanui.js                  15,518,700     15,682,181    +163,481       21,838,620
+assets/www/world/matanui-gpu.js              13,496,482     14,258,358    +761,876       18,834,084
+assets/www/world/matanui-tex.js              12,646,890     12,888,149    +241,259       17,149,091
+assets/www/game.js                            7,762,265     10,726,562  +2,964,297       17,429,173
+assets/www/ui/key-art.webp                      413,808        413,808          +0          413,808
+assets/www/style.css                             86,767         86,767          +0          187,639
+suspicious entries: none
+entries 36
