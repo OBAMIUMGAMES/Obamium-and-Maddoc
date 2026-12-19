@@ -12,10 +12,30 @@ import rockC from 'optional:../../../../assets/world/kits/rockdetail-c.jpg';
 import rockN from 'optional:../../../../assets/world/kits/rockdetail-n.jpg';
 import cover from 'optional:../../../../assets/world/kits/cover.webp';
 
+// the landmarks' pictures (tools/landmarks/game_export.mjs): colour and normal map per material
+import lm_toa_head_toa_head_c from 'optional:../../../../assets/world/landmarks/tex/toa_head_toa_head_c.jpg';
+import lm_toa_head_toa_head_n from 'optional:../../../../assets/world/landmarks/tex/toa_head_toa_head_n.jpg';
+import lm_toa_head_outcrop_c from 'optional:../../../../assets/world/landmarks/tex/toa_head_outcrop_c.jpg';
+import lm_toa_head_outcrop_n from 'optional:../../../../assets/world/landmarks/tex/toa_head_outcrop_n.jpg';
+import lm_toa_head_terrace_c from 'optional:../../../../assets/world/landmarks/tex/toa_head_terrace_c.jpg';
+import lm_toa_head_terrace_n from 'optional:../../../../assets/world/landmarks/tex/toa_head_terrace_n.jpg';
+import lm_toa_head_viaduct_c from 'optional:../../../../assets/world/landmarks/tex/toa_head_viaduct_c.jpg';
+import lm_toa_head_viaduct_n from 'optional:../../../../assets/world/landmarks/tex/toa_head_viaduct_n.jpg';
+import lm_great_telescope_env_stack_c from 'optional:../../../../assets/world/landmarks/tex/great_telescope_env_stack_c.jpg';
+import lm_great_telescope_env_stack_n from 'optional:../../../../assets/world/landmarks/tex/great_telescope_env_stack_n.jpg';
+import lm_great_telescope_env_cliff_c from 'optional:../../../../assets/world/landmarks/tex/great_telescope_env_cliff_c.jpg';
+import lm_great_telescope_env_cliff_n from 'optional:../../../../assets/world/landmarks/tex/great_telescope_env_cliff_n.jpg';
+import lm_great_telescope_telescope_base_c from 'optional:../../../../assets/world/landmarks/tex/great_telescope_telescope_base_c.jpg';
+import lm_great_telescope_telescope_base_n from 'optional:../../../../assets/world/landmarks/tex/great_telescope_telescope_base_n.jpg';
+import lm_great_telescope_telescope_arm_c from 'optional:../../../../assets/world/landmarks/tex/great_telescope_telescope_arm_c.jpg';
+import lm_great_telescope_telescope_arm_n from 'optional:../../../../assets/world/landmarks/tex/great_telescope_telescope_arm_n.jpg';
+
 const registry = window.__worldData || (window.__worldData = {});
 const some = (b) => (b.length ? b : null);
 /**
  * @returns {{ground:Uint8Array|null, foliage:Uint8Array|null, barkC:Uint8Array|null, barkN:Uint8Array|null,
- *   rockC:Uint8Array|null, rockN:Uint8Array|null, cover:Uint8Array|null}} each picture's bytes, null when not made yet
+ *   rockC:Uint8Array|null, rockN:Uint8Array|null, cover:Uint8Array|null, landmarks:Object<string, {c:Uint8Array, n:Uint8Array}>}}
+ *   each picture's bytes, null when not made yet; `landmarks`: by `<id>_<material>`, those made only
  */
-registry['matanui-tex'] = () => ({ ground: some(ground), foliage: some(foliage), barkC: some(barkC), barkN: some(barkN), rockC: some(rockC), rockN: some(rockN), cover: some(cover) });
+registry['matanui-tex'] = () => ({ ground: some(ground), foliage: some(foliage), barkC: some(barkC), barkN: some(barkN), rockC: some(rockC), rockN: some(rockN), cover: some(cover),
+  landmarks: Object.fromEntries(Object.entries({ toa_head_toa_head: [lm_toa_head_toa_head_c, lm_toa_head_toa_head_n], toa_head_outcrop: [lm_toa_head_outcrop_c, lm_toa_head_outcrop_n], toa_head_terrace: [lm_toa_head_terrace_c, lm_toa_head_terrace_n], toa_head_viaduct: [lm_toa_head_viaduct_c, lm_toa_head_viaduct_n], great_telescope_env_stack: [lm_great_telescope_env_stack_c, lm_great_telescope_env_stack_n], great_telescope_env_cliff: [lm_great_telescope_env_cliff_c, lm_great_telescope_env_cliff_n], great_telescope_telescope_base: [lm_great_telescope_telescope_base_c, lm_great_telescope_telescope_base_n], great_telescope_telescope_arm: [lm_great_telescope_telescope_arm_c, lm_great_telescope_telescope_arm_n] }).filter(([, [c, n]]) => c.length && n.length).map(([k, [c, n]]) => [k, { c, n }])) });

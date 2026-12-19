@@ -14,12 +14,31 @@ import barkN from 'optional:../../../../assets/world/matanui/gpu/barkN.ktx2';
 import rockC from 'optional:../../../../assets/world/matanui/gpu/rockC.ktx2';
 import rockN from 'optional:../../../../assets/world/matanui/gpu/rockN.ktx2';
 
+// the landmarks' pictures (tools/landmarks/game_export.mjs), as ASTC: colour and normal map per material
+import lm_toa_head_toa_head_c from 'optional:../../../../assets/world/landmarks/gpu/toa_head_toa_head_c.ktx2';
+import lm_toa_head_toa_head_n from 'optional:../../../../assets/world/landmarks/gpu/toa_head_toa_head_n.ktx2';
+import lm_toa_head_outcrop_c from 'optional:../../../../assets/world/landmarks/gpu/toa_head_outcrop_c.ktx2';
+import lm_toa_head_outcrop_n from 'optional:../../../../assets/world/landmarks/gpu/toa_head_outcrop_n.ktx2';
+import lm_toa_head_terrace_c from 'optional:../../../../assets/world/landmarks/gpu/toa_head_terrace_c.ktx2';
+import lm_toa_head_terrace_n from 'optional:../../../../assets/world/landmarks/gpu/toa_head_terrace_n.ktx2';
+import lm_toa_head_viaduct_c from 'optional:../../../../assets/world/landmarks/gpu/toa_head_viaduct_c.ktx2';
+import lm_toa_head_viaduct_n from 'optional:../../../../assets/world/landmarks/gpu/toa_head_viaduct_n.ktx2';
+import lm_great_telescope_env_stack_c from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_env_stack_c.ktx2';
+import lm_great_telescope_env_stack_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_env_stack_n.ktx2';
+import lm_great_telescope_env_cliff_c from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_env_cliff_c.ktx2';
+import lm_great_telescope_env_cliff_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_env_cliff_n.ktx2';
+import lm_great_telescope_telescope_base_c from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_base_c.ktx2';
+import lm_great_telescope_telescope_base_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_base_n.ktx2';
+import lm_great_telescope_telescope_arm_c from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_arm_c.ktx2';
+import lm_great_telescope_telescope_arm_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_arm_n.ktx2';
+
 const registry = window.__worldData || (window.__worldData = {});
 /**
  * @returns {{list:object, files:Object<string, Uint8Array>}} the listing (gpu.json) and each texture's KTX 2.0 bytes
- *   by name (one not made yet is absent)
+ *   by name (one not made yet is absent); `landmarks`: the landmarks' by `<id>_<material>` ({c, n}: KTX 2.0 bytes)
  */
 registry['matanui-gpu'] = () => ({
   list,
   files: Object.fromEntries(Object.entries({ ground, foliage, cover, barkC, barkN, rockC, rockN }).filter(([, b]) => b.length).map(([k, b]) => [k, unzlibSync(b)])),
+  landmarks: Object.fromEntries(Object.entries({ toa_head_toa_head: [lm_toa_head_toa_head_c, lm_toa_head_toa_head_n], toa_head_outcrop: [lm_toa_head_outcrop_c, lm_toa_head_outcrop_n], toa_head_terrace: [lm_toa_head_terrace_c, lm_toa_head_terrace_n], toa_head_viaduct: [lm_toa_head_viaduct_c, lm_toa_head_viaduct_n], great_telescope_env_stack: [lm_great_telescope_env_stack_c, lm_great_telescope_env_stack_n], great_telescope_env_cliff: [lm_great_telescope_env_cliff_c, lm_great_telescope_env_cliff_n], great_telescope_telescope_base: [lm_great_telescope_telescope_base_c, lm_great_telescope_telescope_base_n], great_telescope_telescope_arm: [lm_great_telescope_telescope_arm_c, lm_great_telescope_telescope_arm_n] }).filter(([, [c, n]]) => c.length && n.length).map(([k, [c, n]]) => [k, { c: unzlibSync(c), n: unzlibSync(n) }])),
 });

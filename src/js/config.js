@@ -1116,6 +1116,13 @@ export const CONFIG = {
         'cliff_tan', 'cliff_tan', 'rock_brown', 'rock_brown', 'rock_brown', 'mossy_outcrop', 'rock_alpine', 'basalt', 'basalt', 'basalt', 'canyon_strata', 'sandstone', 'cave_rock', 'rock_brown', 'mossy_outcrop'],
       bark: { default: 'rock_brown', ta: 'lava_crust' },
     },
+    // the landmarks (src/js/world/landmarks.js; tools/landmarks/game_export.mjs, game_place.mjs): the stone Toa head
+    // and the Great Telescope. `on`: drawn and walked on; `lod`: m from the nearest point of a landmark's bounds from
+    // which its second and third levels are drawn (it keeps a level until `slack` x past the line); `shadows`: its
+    // coarsest level throws the sun's shadow; `tint`: a factor on its baked colour (linear); `normal`: how deep its
+    // normal maps read; `roughness`: [least, most] of what its ORM map measured; `fill`: as the villages' (the sun's
+    // light reaching a face in the island's baked shadow); `moundCell`: m between the points of its ground's grid
+    landmarks: { on: true, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to

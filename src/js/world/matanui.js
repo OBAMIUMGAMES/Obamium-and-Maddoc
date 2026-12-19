@@ -22,6 +22,7 @@ import { sampleChannel } from './heightfield.js';
 import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
 import { createStructures } from './structures.js';
+import { createLandmarks } from './landmarks.js';
 import { createHorizon, horizonFallback } from './horizon.js';
 import { createDay } from './daynight.js';
 import { setGrade, clearGrade, STYLE_GRADE } from './nightGrade.js';
@@ -38,7 +39,8 @@ const TAU = Math.PI * 2;
  *   textures (ground.webp): their RGBA layers (loader.js groundLayers), or the GPU texture pack's array texture with
  *   the layers' mean colours (loader.js packedTextures); props and kits: what stands on the island and the models it is made of; flora: the
  *   flora kit's pictures (loader.js floraTextures); cover: the ground cover (its kit's bytes, listing, masks and atlas:
- *   groundCover.js); storage: where the hour is kept between visits (the journey's:
+ *   groundCover.js); landmarks, landmarkTextures: the landmarks' data and pictures (landmarks.js; loader.js
+ *   landmarkTextures); storage: where the hour is kept between visits (the journey's:
  *   localStorage), none to start at the configured hour
  */
 export function buildMataNui(world, cfg, assets = {}) {
@@ -106,6 +108,9 @@ export function buildMataNui(world, cfg, assets = {}) {
   // villages and landmarks (absent until the pipeline has laid them out)
   const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
+  // the landmarks: the stone Toa head, the Great Telescope (absent until tools/landmarks/game_export.mjs has made them)
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon }) : null;
+  if (landmarks) group.add(landmarks.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
@@ -225,6 +230,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     }
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
+    if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5));
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {
@@ -239,7 +245,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures, horizon, cover, style,
+    world, ground, tiles, atmosphere, water, material, props, structures, landmarks, horizon, cover, style,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -385,7 +391,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { clearGrade(); style.showGrade(false); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); style.showGrade(false); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); if (landmarks) landmarks.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

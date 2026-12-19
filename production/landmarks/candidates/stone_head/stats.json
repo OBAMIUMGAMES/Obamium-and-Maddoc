@@ -1,24 +1,24 @@
 {
  "LOD0": {
   "toa_head_LOD0": 10610,
-  "outcrop_LOD0": 1370,
-  "terrace_LOD0": 10698,
+  "outcrop_LOD0": 9000,
+  "terrace_LOD0": 9510,
   "viaduct_LOD0": 3304,
-  "total": 25982
+  "total": 32424
  },
  "LOD1": {
   "toa_head_LOD1": 5304,
-  "outcrop_LOD1": 684,
-  "terrace_LOD1": 5348,
+  "outcrop_LOD1": 4500,
+  "terrace_LOD1": 4754,
   "viaduct_LOD1": 1652,
-  "total": 12988
+  "total": 16210
  },
  "LOD2": {
   "toa_head_LOD2": 1908,
-  "outcrop_LOD2": 246,
-  "terrace_LOD2": 1924,
+  "outcrop_LOD2": 1620,
+  "terrace_LOD2": 1710,
   "viaduct_LOD2": 594,
-  "total": 4672
+  "total": 5832
  },
  "textures": {
   "toa_head": {

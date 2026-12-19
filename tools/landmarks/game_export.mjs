@@ -1,0 +1,301 @@
+#!/usr/bin/env node
+/**
+ * THE LANDMARKS, FOR THE GAME (production/landmarks/README.md, LM-7): the approved candidates
+ * (production/landmarks/candidates/<id>/, made by head_site.py and telescope.py) turned into what the island's data
+ * scripts carry:
+ *
+ *   assets/world/landmarks/<id>.glb     geometry only: one mesh per material and level of detail, named
+ *                                       `<material>__lod<k>` (positions, normals, uvs, indices), every node's transform
+ *                                       applied. The site's own frame: glTF's (y up; the Blender frame's -y is +z).
+ *   assets/world/landmarks/tex/         per material: <m>_c.jpg (colour, its baked occlusion folded in; sRGB) and
+ *                                       <m>_n.jpg (tangent-space normal) - the pictures where the GPU has no ASTC
+ *   assets/world/landmarks/gpu/         the same as ASTC 6x6 in KTX 2.0 containers, every mip level (gpuTextures.js)
+ *   assets/world/landmarks/landmarks.json  where each stands (game x, y, z, yaw), its levels' distances, its
+ *                                       materials (texture size, roughness and metalness measured from the ORM map, or
+ *                                       a plain colour), and what game_place.py did to the island round it
+ *
+ *     node tools/landmarks/game_export.mjs [--only=<id>]
+ *
+ * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then game_place.py.
+ */
+import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir, cpus } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import sharp from 'sharp';
+import { mipChain, astcBytes, writeGpuTexture } from '../../src/js/world/gpuTextures.js';
+
+const OUT = 'assets/world/landmarks';
+const CAND = 'production/landmarks/candidates';
+/**
+ * The landmarks. `at`: the game point the site's origin stands on [x, y, z]; `yaw`: its turn about the vertical (the
+ * game's x = at.x + bx cos - by sin, z = at.z - bx sin - by cos of the Blender frame's bx, by: three's rotation.y);
+ * `files`: each level's GLBs, {k} the level; `size`: the texture size per material (the rest at their own size);
+ * `lod`: m from which the second and the third level are drawn; `shadow`: the level that throws the sun's shadow.
+ */
+export const LANDMARKS = [
+  {
+    id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
+    // the terrace's floor at y 69.9: the viaduct's deck (7.5 m under it) meets Kini-Nui's bridge (y 62.42, its end at z 418.9)
+    at: [-325.6, 69.9, 530.5], yaw: Math.PI,
+    size: { toa_head: 2048, outcrop: 2048, terrace: 2048, viaduct: 1024 },
+    lod: [160, 460], shadow: 2,
+  },
+  {
+    id: 'great_telescope', name: 'GREAT TELESCOPE', dir: 'great_telescope', files: ['telescope_site_LOD{k}.glb', 'great_telescope_LOD{k}.glb'],
+    // the crater's floor at y 20 on the sea stack; the arch runs west-north-west to the coast's cliff and its stair
+    at: [1012, 20, -86], yaw: 2.007129,
+    size: { env_stack: 2048, env_cliff: 2048, telescope_base: 1024, telescope_arm: 1024 },
+    lod: [140, 420], shadow: 2,
+  },
+];
+const AO = 0.85;              // how much of the baked occlusion is folded into the colour
+const QUALITY = 'medium';     // astcenc's search effort
+
+// ------------------------------------------------------------------------------------------------ GLB in
+const COMP = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+
+/** A GLB's JSON and binary chunk. */
+function readGlb(path) {
+  const b = readFileSync(path);
+  if (b.readUInt32LE(0) !== 0x46546c67) throw new Error(`${path}: not a GLB`);
+  const jl = b.readUInt32LE(12);
+  const doc = JSON.parse(b.subarray(20, 20 + jl).toString('utf8'));
+  const bin = b.subarray(20 + jl + 8, 20 + jl + 8 + b.readUInt32LE(20 + jl));
+  return { doc, bin };
+}
+/** An accessor's numbers (tightly packed or strided), copied out. */
+function accessor({ doc, bin }, i) {
+  const a = doc.accessors[i], v = doc.bufferViews[a.bufferView], T = COMP[a.componentType], w = WIDTH[a.type];
+  const stride = v.byteStride || w * T.BYTES_PER_ELEMENT, base = (v.byteOffset || 0) + (a.byteOffset || 0);
+  const out = new T(a.count * w);
+  const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+  const get = { 5121: (o) => dv.getUint8(o), 5123: (o) => dv.getUint16(o, true), 5125: (o) => dv.getUint32(o, true), 5126: (o) => dv.getFloat32(o, true) }[a.componentType];
+  for (let k = 0; k < a.count; k++) for (let c = 0; c < w; c++) out[k * w + c] = get(base + k * stride + c * T.BYTES_PER_ELEMENT);
+  return out;
+}
+/** A node's local matrix (column-major 4x4). */
+function localMatrix(n) {
+  if (n.matrix) return n.matrix.slice();
+  const [tx, ty, tz] = n.translation || [0, 0, 0], [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1];
+  return [
+    (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+    2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+    2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+    tx, ty, tz, 1,
+  ];
+}
+function mul(a, b) {
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+/**
+ * Every primitive of a GLB with its node's world transform applied, by material name: {position, normal, uv, index}[]
+ * (uv null where it has none), and the materials' definitions with their images' bytes.
+ */
+function primitives(path) {
+  const g = readGlb(path), { doc } = g, out = [];
+  const walk = (ni, parent) => {
+    const n = doc.nodes[ni], m = mul(parent, localMatrix(n));
+    if (n.mesh !== undefined) {
+      for (const p of doc.meshes[n.mesh].primitives) {
+        const P = accessor(g, p.attributes.POSITION), N = accessor(g, p.attributes.NORMAL);
+        const U = p.attributes.TEXCOORD_0 !== undefined ? accessor(g, p.attributes.TEXCOORD_0) : null;
+        const I = p.indices !== undefined ? accessor(g, p.indices) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
+        const pos = new Float32Array(P.length), nor = new Float32Array(N.length);
+        for (let i = 0; i < P.length; i += 3) {
+          const x = P[i], y = P[i + 1], z = P[i + 2];
+          pos[i] = m[0] * x + m[4] * y + m[8] * z + m[12]; pos[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; pos[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+          const a = N[i], b = N[i + 1], c = N[i + 2];      // (rigid transforms only: no inverse transpose needed)
+          let nx = m[0] * a + m[4] * b + m[8] * c, ny = m[1] * a + m[5] * b + m[9] * c, nz = m[2] * a + m[6] * b + m[10] * c;
+          const l = Math.hypot(nx, ny, nz) || 1; nor[i] = nx / l; nor[i + 1] = ny / l; nor[i + 2] = nz / l;
+        }
+        const mat = doc.materials[p.material];
+        out.push({ material: mat.name, position: pos, normal: nor, uv: U, index: Uint32Array.from(I) });
+      }
+    }
+    for (const c of n.children || []) walk(c, m);
+  };
+  const ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  for (const ni of doc.scenes[doc.scene || 0].nodes) walk(ni, ident);
+  const images = (doc.images || []).map((im) => {
+    const v = doc.bufferViews[im.bufferView];
+    return g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+  });
+  const tex = (t) => (t ? images[doc.textures[t.index].source] : null);
+  const materials = Object.fromEntries(doc.materials.map((m) => {
+    const pbr = m.pbrMetallicRoughness || {};
+    return [m.name, { colour: tex(pbr.baseColorTexture), orm: tex(pbr.metallicRoughnessTexture), normal: tex(m.normalTexture), ao: tex(m.occlusionTexture),
+      factor: pbr.baseColorFactor || [1, 1, 1, 1], roughness: pbr.roughnessFactor ?? 1, metalness: pbr.metallicFactor ?? 1 }];
+  }));
+  return { parts: out, materials };
+}
+/** Parts of one material joined into one. */
+function join_(parts) {
+  const nv = parts.reduce((s, p) => s + p.position.length / 3, 0), ni = parts.reduce((s, p) => s + p.index.length, 0);
+  const position = new Float32Array(nv * 3), normal = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), index = new Uint32Array(ni);
+  let v = 0, i = 0;
+  for (const p of parts) {
+    position.set(p.position, v * 3); normal.set(p.normal, v * 3);
+    if (p.uv) uv.set(p.uv, v * 2);
+    for (let k = 0; k < p.index.length; k++) index[i + k] = p.index[k] + v;
+    v += p.position.length / 3; i += p.index.length;
+  }
+  return { position, normal, uv, index, hasUv: parts.every((p) => p.uv) };
+}
+
+// ------------------------------------------------------------------------------------------------ GLB out
+/** A geometry-only GLB: one node per entry {name, material, position, normal, uv|null, index}. */
+function writeGlb(entries) {
+  const chunks = [], views = [], accessors = [];
+  let off = 0;
+  const add = (arr, target) => {
+    const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+    const pad = (4 - (bytes.byteLength % 4)) % 4;
+    views.push({ buffer: 0, byteOffset: off, byteLength: bytes.byteLength, ...(target ? { target } : {}) });
+    chunks.push(bytes, new Uint8Array(pad));
+    off += bytes.byteLength + pad;
+    return views.length - 1;
+  };
+  const materials = [...new Set(entries.map((e) => e.material))];
+  const meshes = [], nodes = [];
+  for (const e of entries) {
+    const n = e.position.length / 3;
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < e.position.length; i += 3) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], e.position[i + c]); hi[c] = Math.max(hi[c], e.position[i + c]); }
+    const attributes = {};
+    accessors.push({ bufferView: add(e.position, 34962), componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }); attributes.POSITION = accessors.length - 1;
+    accessors.push({ bufferView: add(e.normal, 34962), componentType: 5126, count: n, type: 'VEC3' }); attributes.NORMAL = accessors.length - 1;
+    if (e.uv) { accessors.push({ bufferView: add(e.uv, 34962), componentType: 5126, count: n, type: 'VEC2' }); attributes.TEXCOORD_0 = accessors.length - 1; }
+    const idx = n < 65536 ? Uint16Array.from(e.index) : e.index;
+    accessors.push({ bufferView: add(idx, 34963), componentType: n < 65536 ? 5123 : 5125, count: idx.length, type: 'SCALAR' });
+    meshes.push({ name: e.name, primitives: [{ attributes, indices: accessors.length - 1, material: materials.indexOf(e.material) }] });
+    nodes.push({ name: e.name, mesh: meshes.length - 1 });
+  }
+  const doc = { asset: { version: '2.0', generator: 'tools/landmarks/game_export.mjs' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }], nodes, meshes,
+    materials: materials.map((name) => ({ name })), accessors, bufferViews: views, buffers: [{ byteLength: off }] };
+  let json = Buffer.from(JSON.stringify(doc), 'utf8');
+  json = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 0x20)]);
+  const bin = Buffer.concat(chunks.map((c) => Buffer.from(c.buffer, c.byteOffset, c.byteLength)));
+  const head = Buffer.alloc(12), jh = Buffer.alloc(8), bh = Buffer.alloc(8);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + json.length + 8 + bin.length, 8);
+  jh.writeUInt32LE(json.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
+  bh.writeUInt32LE(bin.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, jh, json, bh, bin]);
+}
+
+// ------------------------------------------------------------------------------------------------ textures
+const TO_LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; TO_LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+const toSrgb8 = (v) => Math.max(0, Math.min(255, Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255)));
+
+async function rgba(bytes, size) {
+  const { data, info } = await sharp(bytes).resize(size, size, { kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { px: new Uint8Array(data.buffer, data.byteOffset, data.byteLength), w: info.width, h: info.height };
+}
+/** The full mip chain, RGBA8, each level the box mean of the one above (colour in linear light when `srgb`). */
+function levels(px, w, h, srgb) {
+  const chain = mipChain(w, h), out = [px];
+  let f = Float32Array.from(px, (v, i) => (srgb && (i & 3) !== 3 ? TO_LIN[v] : v / 255));
+  for (let l = 1; l < chain.length; l++) {
+    const [pw, ph] = chain[l - 1], [nw, nh] = chain[l], g = new Float32Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let c = 0; c < 4; c++) {
+      let s = 0, n = 0;
+      for (const yy of ph > 1 ? [2 * y, 2 * y + 1] : [0]) for (const xx of pw > 1 ? [2 * x, 2 * x + 1] : [0]) { s += f[(yy * pw + xx) * 4 + c]; n++; }
+      g[(y * nw + x) * 4 + c] = s / n;
+    }
+    f = g;
+    out.push(Uint8Array.from(f, (v, i) => (srgb && (i & 3) !== 3 ? toSrgb8(v) : Math.max(0, Math.min(255, Math.round(v * 255))))));
+  }
+  return out;
+}
+let tmp = null, seq = 0;
+async function astc(px, w, h, srgb) {
+  const png = join(tmp, `${seq}.png`), out = join(tmp, `${seq++}.astc`);
+  await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 0 }).toFile(png);
+  execFileSync('astcenc', [srgb ? '-cs' : '-cl', png, out, '6x6', `-${QUALITY}`, '-silent', '-j', String(Math.max(1, cpus().length - 1))], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const f = readFileSync(out);
+  unlinkSync(png); unlinkSync(out);
+  const blocks = new Uint8Array(f.subarray(16));
+  if (blocks.byteLength !== astcBytes(w, h, 6, 6)) throw new Error(`astcenc: ${blocks.byteLength} bytes for ${w} x ${h}`);
+  return blocks;
+}
+async function gpuFile(px, w, h, srgb) {
+  const lv = levels(px, w, h, srgb), chain = mipChain(w, h), blocks = [];
+  for (let l = 0; l < lv.length; l++) blocks.push(await astc(lv[l], chain[l][0], chain[l][1], srgb));
+  return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [6, 6], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
+}
+
+/** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness measured. */
+async function material(id, name, m, size) {
+  const side = size || (await sharp(m.colour).metadata()).width;
+  const c = await rgba(m.colour, side), orm = m.orm ? await rgba(m.orm, side) : null, nm = await rgba(m.normal, side);
+  const ao = m.ao && m.ao !== m.orm ? await rgba(m.ao, side) : orm;
+  let rough = 0, metal = 0;
+  for (let i = 0; i < c.px.length; i += 4) {
+    const occ = ao ? 1 - AO * (1 - ao.px[i] / 255) : 1;
+    for (let k = 0; k < 3; k++) c.px[i + k] = toSrgb8(TO_LIN[c.px[i + k]] * occ);
+    c.px[i + 3] = 255;
+    if (orm) { rough += orm.px[i + 1]; metal += orm.px[i + 2]; }
+  }
+  const n = c.px.length / 4;
+  const file = (k) => `${id}_${name}_${k}`;
+  mkdirSync(`${OUT}/tex`, { recursive: true }); mkdirSync(`${OUT}/gpu`, { recursive: true });
+  await sharp(Buffer.from(c.px.buffer), { raw: { width: side, height: side, channels: 4 } }).removeAlpha().jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/tex/${file('c')}.jpg`);
+  await sharp(Buffer.from(nm.px.buffer), { raw: { width: side, height: side, channels: 4 } }).removeAlpha().jpeg({ quality: 92, mozjpeg: true }).toFile(`${OUT}/tex/${file('n')}.jpg`);
+  const gc = await gpuFile(c.px, side, side, true), gn = await gpuFile(nm.px, side, side, false);
+  writeFileSync(`${OUT}/gpu/${file('c')}.ktx2`, gc.bytes);
+  writeFileSync(`${OUT}/gpu/${file('n')}.ktx2`, gn.bytes);
+  return { colour: file('c'), normal: file('n'), size: side, roughness: orm ? +(m.roughness * rough / n / 255).toFixed(3) : m.roughness,
+    metalness: orm ? +(m.metalness * metal / n / 255).toFixed(3) : m.metalness, gpuBytes: gc.gpu + gn.gpu };
+}
+
+// ------------------------------------------------------------------------------------------------ main
+async function main() {
+  try { execFileSync('astcenc', ['-version'], { stdio: 'ignore' }); } catch (e) { throw new Error('astcenc is not installed (apt-get install astcenc)'); }
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
+  mkdirSync(OUT, { recursive: true });
+  tmp = mkdtempSync(join(tmpdir(), 'lmexport-'));
+  const listPath = `${OUT}/landmarks.json`;
+  const old = existsSync(listPath) ? JSON.parse(readFileSync(listPath, 'utf8')) : { landmarks: [] };
+  const list = { note: 'made by tools/landmarks/game_export.mjs (and game_place.py: `placed`): do not edit; run them again when a candidate changes', landmarks: [] };
+  for (const L of LANDMARKS) {
+    if (only && L.id !== only) { const o = old.landmarks.find((x) => x.id === L.id); if (o) list.landmarks.push(o); continue; }
+    const entries = [], mats = {}, tris = [];
+    for (let k = 0; k < 3; k++) {
+      const byMat = new Map();
+      let t = 0;
+      for (const f of L.files) {
+        const { parts, materials } = primitives(join(CAND, L.dir, f.replace('{k}', k)));
+        for (const p of parts) { if (!byMat.has(p.material)) byMat.set(p.material, []); byMat.get(p.material).push(p); }
+        for (const [name, m] of Object.entries(materials)) if (!mats[name]) mats[name] = m;
+      }
+      for (const [name, parts] of byMat) {
+        const j = join_(parts);
+        entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, index: j.index });
+        t += j.index.length / 3;
+      }
+      tris.push(t);
+    }
+    writeFileSync(`${OUT}/${L.id}.glb`, writeGlb(entries));
+    const materials = {};
+    let gpuBytes = 0;
+    for (const [name, m] of Object.entries(mats)) {
+      if (m.colour && m.normal) {
+        materials[name] = await material(L.id, name, m, L.size[name]);
+        gpuBytes += materials[name].gpuBytes;
+      } else {
+        materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness };
+      }
+      console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
+    }
+    const prev = old.landmarks.find((x) => x.id === L.id);
+    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, tris, materials, gpuBytes, ...(prev && prev.placed ? { placed: prev.placed } : {}) });
+    console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
+  }
+  writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');
+}
+
+if (process.argv[1] && process.argv[1].endsWith('game_export.mjs')) main().catch((e) => { console.error(e); process.exit(1); });

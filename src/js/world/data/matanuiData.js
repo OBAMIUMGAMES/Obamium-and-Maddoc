@@ -52,6 +52,12 @@ import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
 import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
 import travDreadnought from 'optional:../../../../assets/models/traversal/dreadnought.glb';
 
+// the landmarks (tools/landmarks/game_export.mjs; src/js/world/landmarks.js): their listing and each one's geometry (their
+// pictures are in the texture scripts)
+import landmarkList from '../../../../assets/world/landmarks/landmarks.json';
+import lmToaHead from 'optional:../../../../assets/world/landmarks/toa_head.glb';
+import lmTelescope from 'optional:../../../../assets/world/landmarks/great_telescope.glb';
+
 const registry = window.__worldData || (window.__worldData = {});
 /**
  * The pictures the island is textured with are not here: they are in one of two scripts the game adds next
@@ -63,7 +69,8 @@ const registry = window.__worldData || (window.__worldData = {});
  *   `traversal`: each fighter's traversal clips (assets/models/traversal/<id>.glb) by fighter id; `traverse`: the
  *   survey of the island's natural climbs and obstacles (traverse.json); `flora`: the bark sheet's layout, null without the
  *   flora kit; `rock`: the scanned rocks' sheets' layout, null without their kit; `cover`: the ground cover (its kit's bytes,
- *   its listing, the cover masks' bytes), null when a part is missing
+ *   its listing, the cover masks' bytes), null when a part is missing; `landmarks`: the landmarks' listing and each one's
+ *   geometry by id (landmarks.js)
  */
 registry.matanui = () => ({
   meta,
@@ -76,5 +83,6 @@ registry.matanui = () => ({
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unzlibSync(kitCover), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });
