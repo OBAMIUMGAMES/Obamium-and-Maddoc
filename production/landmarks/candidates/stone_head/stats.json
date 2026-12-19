@@ -1,0 +1,56 @@
+{
+ "LOD0": {
+  "toa_head_LOD0": 10610,
+  "outcrop_LOD0": 1370,
+  "terrace_LOD0": 10698,
+  "viaduct_LOD0": 3304,
+  "total": 25982
+ },
+ "LOD1": {
+  "toa_head_LOD1": 5304,
+  "outcrop_LOD1": 684,
+  "terrace_LOD1": 5348,
+  "viaduct_LOD1": 1652,
+  "total": 12988
+ },
+ "LOD2": {
+  "toa_head_LOD2": 1908,
+  "outcrop_LOD2": 246,
+  "terrace_LOD2": 1924,
+  "viaduct_LOD2": 594,
+  "total": 4672
+ },
+ "textures": {
+  "toa_head": {
+   "basecolor": "toa_head_basecolor.jpg",
+   "normal": "toa_head_normal.png",
+   "orm": "toa_head_orm.png"
+  },
+  "outcrop": {
+   "basecolor": "outcrop_basecolor.jpg",
+   "normal": "outcrop_normal.png",
+   "orm": "outcrop_orm.png"
+  },
+  "terrace": {
+   "basecolor": "terrace_basecolor.jpg",
+   "normal": "terrace_normal.png",
+   "orm": "terrace_orm.png"
+  },
+  "viaduct": {
+   "basecolor": "viaduct_basecolor.jpg",
+   "normal": "viaduct_normal.png",
+   "orm": "viaduct_orm.png"
+  }
+ },
+ "texture_size": 2048,
+ "site": {
+  "head_tris_source": 10610,
+  "deck_z": -7.5,
+  "landing_y": -44.0,
+  "far_y": -111.6,
+  "length_m": 67.6,
+  "arches": 5,
+  "span_m": 10.0,
+  "width_m": 11.1
+ }
+}

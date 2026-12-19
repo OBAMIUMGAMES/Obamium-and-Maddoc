@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "telescope_base": 944,
+  "red_studs": 2204,
+  "lens_crystal": 32,
+  "arm_yaw": 1004,
+  "arm_lower": 992,
+  "arm_upper": 844,
+  "arm_head": 648,
+  "sea_stack": 1948,
+  "cliff": 4254,
+  "device_total": 6668,
+  "site_total": 6202
+ },
+ "LOD1": {
+  "telescope_base": 472,
+  "red_studs": 1918,
+  "lens_crystal": 32,
+  "arm_yaw": 502,
+  "arm_lower": 496,
+  "arm_upper": 422,
+  "arm_head": 324,
+  "sea_stack": 974,
+  "cliff": 2126,
+  "device_total": 4166,
+  "site_total": 3100
+ },
+ "LOD2": {
+  "telescope_base": 202,
+  "red_studs": 1918,
+  "lens_crystal": 32,
+  "arm_yaw": 328,
+  "arm_lower": 412,
+  "arm_upper": 342,
+  "arm_head": 290,
+  "sea_stack": 388,
+  "cliff": 850,
+  "device_total": 3524,
+  "site_total": 1238
+ }
+}
