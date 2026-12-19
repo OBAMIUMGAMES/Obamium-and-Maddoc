@@ -1,7 +1,9 @@
-# Candidate: the stone Toa head at Kini-Nui
+# The stone Toa head at Kini-Nui
 
-Status: **candidate, waiting for the owner's visual approval.** This model is not in the island export, the
-production map or any APK.
+Status: **approved and in the game** (0.35.0). The owner approved this landmark on 2026-12-19, asking for the head to
+sit further back in the rock, "as if it was carved from" it. These files are its source. The game's copy is
+`assets/world/landmarks/toa_head.glb`, made from them by `tools/landmarks/game_export.mjs` (see
+`production/landmarks/README.md`).
 
 ## What is here
 
@@ -26,6 +28,8 @@ the viaduct.
 
 ## The head
 
+- **The head is set 5 m into its massif** (`HEAD_BACK`). The massif is one fused, weathered voxel rock with ridges
+  and ledges round the face, so the face reads as cut into the hill, not stood in front of it.
 - **The mesh is the owner's own `Toa_Head.glb`** (supplied 2026-12-19). It is used as-is: no decimation and no
   re-sculpting. It is 10,610 triangles, closed (manifold), and scaled so the chin-to-crown height is **18.0 m**,
   which makes it 13.9 m wide and 11.8 m deep.
@@ -33,10 +37,11 @@ the viaduct.
   ridges and pits. Its detail is baked into the normal and AO maps, and the base colour comes from the
   `rock_face_03` scan with moss in the crevices and rain streaks down the vertical faces.
 
-Licence: the head mesh is the owner's asset. Its metadata names a generator, Tripo AI. Before this goes into the
-public repo, the owner should confirm that the Tripo account's terms allow it to be redistributed:
+Licence: the head mesh is the owner's asset, and the owner asked for it to be used in the game. Its metadata names a
+generator, Tripo AI. It is now in the public repo and the game, so the owner should confirm that the Tripo
+account's terms allow it to be redistributed:
 
-- Tripo's free-plan outputs are licensed CC BY 4.0, which needs attribution;
+- Tripo's free-plan outputs are licensed CC BY 4.0, which needs attribution (for example in the game's credits);
 - paid-plan outputs belong to the owner.
 
 ## Site layout
@@ -73,13 +78,20 @@ Toaku is 3.6 m tall in the scale renders, from the game's rig.
 
 ## Map coordinates
 
-The head is placed **relative to Kini-Nui** (placed site `kini_nui` at map (−325.6, 414.4), ground level 60 m),
-on the temple's front axis, as in the composition renders. The placement in the production map is **not done**.
-After approval, integration will have to:
+In the game the site stands at map (−325.6, 530.5), ground 69.9 m, turned π so it faces Kini-Nui
+(`assets/world/landmarks/landmarks.json`). The viaduct's far end meets the end of Kini-Nui's own bridge at
+z = 418.9, at the bridge's walking level (62.4 m).
 
-- yaw the site to the kit's front axis;
-- check the terrain under the viaduct and the gorge;
-- add the site's collision.
+What the placement changed in the island (`tools/landmarks/game_place.mjs`):
+
+- **The gorge.** The terrain under the viaduct is lowered into a gorge from z 430 to 481, floor 47 m: 341 height
+  cells, at most 15.9 m deeper. Its banks are mossy outcrop and its floor gravel. It starts 6 m past the river
+  (z 400 to 424) so the river's water does not spill into it.
+- **Props.** 39 props inside the site's rock or over the lowered ground were removed.
+- **Fast travel.** A new gazetteer entry, "STONE TOA HEAD", stands on the terrace before the head.
+
+Its ground is its own drawn top (`landmarkMound`): a body walks along the viaduct, up the curved stairs to the Amaja
+circle, is stopped by the rock, and can jump off the viaduct into the gorge.
 
 ## LOD triangle counts
 
@@ -88,18 +100,21 @@ Triangle counts (from `stats.json`):
 | Part | LOD0 | LOD1 | LOD2 |
 |---|---:|---:|---:|
 | Head (owner's mesh) | 10,610 | 5,304 | 1,908 |
-| Rock outcrop | 1,370 | 684 | 246 |
-| Terrace, dais and stairs | 10,698 | 5,348 | 1,924 |
+| Rock massif | 9,000 | 4,500 | 1,620 |
+| Terrace, dais and stairs | 9,510 | 4,754 | 1,710 |
 | Viaduct | 3,304 | 1,652 | 594 |
-| **Total** | **25,982** | **12,988** | **4,672** |
+| **Total** | **32,424** | **16,210** | **5,832** |
+
+In the game: 32,424 / 16,209 / 5,824 triangles (LOD lines at 160 m and 460 m), 4 materials, so 4 draws per LOD
+(plus a shadow-only copy of LOD2).
 
 Maps: each part has base colour, normal and ORM maps.
 
 - They are baked at 2048 px; the `textures/` folder holds them as JPEG.
 - Each GLB embeds them as JPEG at its LOD's size: LOD0 at 2048 px, LOD1 at 1024 px, LOD2 at 512 px.
 
-GLB sizes: LOD0 14.0 MB, LOD1 4.8 MB, LOD2 1.6 MB. If the head is integrated, it would use the game's KTX2
-texture pipeline. The draw cost is 4 materials, so 4 draws per LOD.
+GLB sizes: LOD0 10.8 MB, LOD1 4.0 MB, LOD2 1.4 MB. In the game its maps are ASTC 6x6 KTX2 (15.5 MB of GPU
+memory), with JPEG for devices without ASTC.
 
 The base colours were graded after the bake with `tools/landmarks/lmgrade.py`: gain 0.62, contrast 1.12 and a warm
 tint, all in linear light. The first daylight renders read nearly white, and the painting's weathered stone is a

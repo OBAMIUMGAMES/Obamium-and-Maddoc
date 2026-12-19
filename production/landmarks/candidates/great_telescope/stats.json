@@ -8,9 +8,9 @@
   "arm_upper": 844,
   "arm_head": 648,
   "sea_stack": 8010,
-  "cliff": 11728,
+  "cliff": 12060,
   "device_total": 5984,
-  "site_total": 19738
+  "site_total": 20070
  },
  "LOD1": {
   "telescope_base": 472,
@@ -21,9 +21,9 @@
   "arm_upper": 422,
   "arm_head": 324,
   "sea_stack": 4004,
-  "cliff": 5863,
+  "cliff": 6030,
   "device_total": 3574,
-  "site_total": 9867
+  "site_total": 10034
  },
  "LOD2": {
   "telescope_base": 202,
@@ -34,8 +34,8 @@
   "arm_upper": 342,
   "arm_head": 290,
   "sea_stack": 1600,
-  "cliff": 2344,
+  "cliff": 2412,
   "device_total": 2932,
-  "site_total": 3944
+  "site_total": 4012
  }
 }

@@ -26,23 +26,23 @@ const SHOTS = [
   { name: 'telescope-the-stair', lm: 'great_telescope', player: [-70, -7.9, -10], look: [-40, -7.9], eye: [-82, -22, -6], target: [-55, -6, -8] },
   { name: 'telescope-on-the-arch', lm: 'great_telescope', player: [-30, 0, -1.5], look: [0, 0] },
   { name: 'telescope-the-crater', lm: 'great_telescope', player: [-4, -3, 0], look: [0, 0], eye: [-9, -9, 3.5], target: [0, 0, 2.5] },
-  { name: 'telescope-the-base-drawings', lm: 'great_telescope', player: [-6, -5, 0], look: [0, 0], eye: [-2.2, -3.4, 2.1], target: [0, 0, 1.8] },
+  { name: 'telescope-the-base-drawings', lm: 'great_telescope', player: [-6, -5, 0], look: [0, 0], eye: [-4.4, -5.8, 2.3], target: [0, 0, 1.9] },
 ];
 // the walks: `path` points [bx, by] in the landmark's frame (the first is where he starts); `expect`: the height (bz)
 // at the last point he should reach; `jump`: a jump on that step
 const WALKS = [
   { name: 'head-kini-bridge-to-the-amaja-circle', lm: 'toa_head', path: [[0, -116], [0, -60], [0, -42], [4.5, -40.5], [9.6, -35], [10.2, -27], [7.5, -21], [3, -19], [0, -26], [0, -31]], expect: 0.1, seconds: 70 },
-  { name: 'head-off-the-viaduct-into-the-gorge', lm: 'toa_head', from: [0, -70], path: [[0, -70], [30, -70]], expectBelow: -18, seconds: 8 },
-  { name: 'head-off-the-terrace-edge', lm: 'toa_head', from: [10, -14], path: [[10, -14], [26, -14]], expectBelow: -1, seconds: 8 },
-  { name: 'telescope-beach-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', path: [[-96, -7.9], [-88, -7.9], [-41.5, -7.9], [-38, -3], [-30, 0], [-12, 0], [-7, 0], [-2, -1]], expect: 0, seconds: 90 },
-  { name: 'telescope-off-the-arch-into-the-sea', lm: 'great_telescope', from: [-28, 0], path: [[-28, 0], [-28, -30]], expectBelow: -10, seconds: 8 },
+  { name: 'head-off-the-viaduct-into-the-gorge', lm: 'toa_head', from: [0, -70], path: [[0, -70], [30, -70]], expectBelow: -18, seconds: 8, jump: true },
+  { name: 'head-off-the-terrace-edge', lm: 'toa_head', from: [10, -14], path: [[10, -14], [26, -14]], expectBelow: -1, seconds: 8, jump: true },
+  { name: 'telescope-out-of-the-sea-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', from: [-97, -24], path: [[-97, -24], [-93.5, -12], [-91.3, -10.6], [-91.3, -8.6], [-88, -8.2], [-41.5, -7.9], [-38, -3], [-30, 0], [-12, 0], [-6.5, 0]], expect: 0, seconds: 110, stride: 15 },
+  { name: 'telescope-off-the-arch-into-the-sea', lm: 'great_telescope', from: [-28, 0], path: [[-28, 0], [-28, -30]], expectBelow: -10, seconds: 8, stride: 10, jump: true },
 ];
 
 (async () => {
   const args = process.argv.slice(2), flags = {};
   const pos = args.filter((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); if (m) flags[m[1]] = m[2] === undefined ? true : m[2]; return !m; });
   const outDir = pos[0];
-  if (!outDir) { console.error('usage: node tools/landmarks/landmarkshots.cjs <out-dir> [--shots] [--walk] [--only=a,b]'); process.exit(2); }
+  if (!outDir) { console.error('usage: node tools/landmarks/landmarkshots.cjs <out-dir> [--shots] [--walk] [--only=a,b] [--budget] [--size=WxH]'); process.exit(2); }
   const [w, h] = (flags.size || '1280x720').split('x').map(Number);
   const only = flags.only ? flags.only.split(',') : null;
   const doShots = flags.shots || !flags.walk, doWalk = flags.walk;
@@ -90,9 +90,19 @@ const WALKS = [
         }
         if (s.far) map.atmosphere.fog.far = s.far;
         g.renderOnly(); g.finishGL(); g.renderOnly(); g.finishGL();
+        let without = null;
+        if (s.budget) {                                                 // (the same frame with the landmarks hidden)
+          const frame = g.renderStats();
+          map.landmarks.group.visible = false;
+          g.renderOnly(); g.finishGL();
+          without = g.renderStats();
+          map.landmarks.group.visible = true;
+          g.renderOnly(); g.finishGL();
+          return { name: s.name, landmarks: map.landmarks.stats.levels, frame, without };
+        }
         return { name: s.name, player: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], camera: c.position.toArray().map((v) => +v.toFixed(1)),
           landmarks: map.landmarks.stats.levels, frame: g.renderStats() };
-      }, s);
+      }, { ...s, budget: !!flags.budget });
       await page.screenshot({ path: path.join(outDir, `${s.name}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 });
       console.log(JSON.stringify(info));
     }
@@ -115,16 +125,23 @@ const WALKS = [
         const L = map.landmarks.sites.find((s) => s.L.id === W.lm).L;
         const rel = () => +(p.pos.y - L.at[1]).toFixed(2);
         const frames = W.seconds * 60;
-        for (let f = 0; f < frames; f += 5) {
+        const stride = W.stride || 5;                                   // (ticks a frame is drawn: the sea is slow on software GL)
+        let was = [p.pos.x, p.pos.z], jumps = 0, lowest = Infinity;
+        for (let f = 0; f < frames; f += stride) {
           const q = pts[Math.min(k, pts.length - 1)];
           const dx = q[0] - p.pos.x, dz = q[2] - p.pos.z, d = Math.hypot(dx, dz);
-          if (d < 1.2 && k < pts.length - 1) k++;
-          if (d < 0.6 && k >= pts.length - 1 && !W.expectBelow) break;
+          if (d < 1.2 && k < pts.length - 1) k++;                     // (d is to the point just passed:
+          else if (d < 0.6 && k >= pts.length - 1 && !W.expectBelow) break;   //  it ends only at the last one)
           const facing = Math.atan2(dx, dz);
           G.camYaw = G.camYawTarget = facing + Math.PI;            // (steer: forward is where the camera looks)
-          g.step(5, { moveY: 1 });
-          t += 5;
-          if (t % 30 === 0) rows.push({ t: +(t / 60).toFixed(1), k, x: +p.pos.x.toFixed(1), z: +p.pos.z.toFixed(1), y: rel(), hp: Math.round(p.health ?? p.hp ?? -1), fluid: map.fluidKind(p.pos) });
+          // a walk that jumps off presses JUMP where it is held up (a parapet, a kerb), as a player would
+          const held = W.jump && f > 0 && Math.hypot(p.pos.x - was[0], p.pos.z - was[1]) < 0.02 * stride;
+          if (held) jumps++;
+          was = [p.pos.x, p.pos.z];
+          g.step(stride, held ? { moveY: 1, jump: true } : { moveY: 1 });
+          t += stride;
+          lowest = Math.min(lowest, rel());
+          if (t % (W.every || 30) < stride) rows.push({ t: +(t / 60).toFixed(2), k, x: +p.pos.x.toFixed(1), z: +p.pos.z.toFixed(1), y: rel(), hp: Math.round(p.health ?? p.hp ?? -1), fluid: map.fluidKind(p.pos), ...(W.every ? { mode: p.trav && p.trav.mode, vx: +(p.vel ? p.vel.x : 0).toFixed(2), vz: +(p.vel ? p.vel.z : 0).toFixed(2), state: p.state } : {}) });
         }
         for (let i = 0; i < 90; i++) g.step(1);                       // (landed, settled)
         g.renderOnly();
@@ -132,10 +149,11 @@ const WALKS = [
         const last = pts[pts.length - 1];
         const off = Math.hypot(last[0] - p.pos.x, last[2] - p.pos.z);
         return { walk: W.name, reached: off < 3, off: +off.toFixed(1), y: rel(), expect: W.expect ?? null, expectBelow: W.expectBelow ?? null,
-          hp: Math.round(p.health ?? p.hp ?? -1), fluid: map.fluidKind(p.pos), rows, picture };
+          hp: Math.round(p.health ?? p.hp ?? -1), fluid: map.fluidKind(p.pos), jumps, lowest: +lowest.toFixed(2), rows, picture };
       }, W);
-      const ok = r.expectBelow !== null ? r.y < r.expectBelow : r.reached && Math.abs(r.y - r.expect) < 1.0;
-      console.log(JSON.stringify({ walk: r.walk, ok, reached: r.reached, off: r.off, y: r.y, expect: r.expect, expectBelow: r.expectBelow, hp: r.hp, fluid: r.fluid }));
+      // a jump off passes when the body came down below the line at some point (it may then walk on, out of a gorge)
+      const ok = r.expectBelow !== null ? r.lowest < r.expectBelow : r.reached && Math.abs(r.y - r.expect) < 1.0;
+      console.log(JSON.stringify({ walk: r.walk, ok, reached: r.reached, off: r.off, y: r.y, expect: r.expect, expectBelow: r.expectBelow, lowest: r.lowest, hp: r.hp, fluid: r.fluid, jumps: r.jumps }));
       for (const row of r.rows) console.log('  ' + JSON.stringify(row));
       fs.writeFileSync(path.join(outDir, `walk-${W.name}.jpg`), Buffer.from(r.picture.split(',')[1], 'base64'));
     }

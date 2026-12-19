@@ -12,11 +12,11 @@
  *   assets/world/landmarks/gpu/         the same as ASTC 6x6 in KTX 2.0 containers, every mip level (gpuTextures.js)
  *   assets/world/landmarks/landmarks.json  where each stands (game x, y, z, yaw), its levels' distances, its
  *                                       materials (texture size, roughness and metalness measured from the ORM map, or
- *                                       a plain colour), and what game_place.py did to the island round it
+ *                                       a plain colour), and what game_place.mjs did to the island round it
  *
  *     node tools/landmarks/game_export.mjs [--only=<id>]
  *
- * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then game_place.py.
+ * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then game_place.mjs.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,6 +47,9 @@ export const LANDMARKS = [
     at: [1012, 20, -86], yaw: 2.007129,
     size: { env_stack: 2048, env_cliff: 2048, telescope_base: 1024, telescope_arm: 1024 },
     lod: [140, 420], shadow: 2,
+    // the cliff stair, its foot at (-92, -19.4) and its head at (-42, 0) (telescope.py STAIR_*): headroom over it,
+    // under the rock that hangs over its inner side (landmarksData.clearClip), and its ground a ramp (rampWay)
+    clear: [{ x: [-92.5, -41.0], y: [-9.6, -6.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 }],
   },
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
@@ -260,7 +263,7 @@ async function main() {
   tmp = mkdtempSync(join(tmpdir(), 'lmexport-'));
   const listPath = `${OUT}/landmarks.json`;
   const old = existsSync(listPath) ? JSON.parse(readFileSync(listPath, 'utf8')) : { landmarks: [] };
-  const list = { note: 'made by tools/landmarks/game_export.mjs (and game_place.py: `placed`): do not edit; run them again when a candidate changes', landmarks: [] };
+  const list = { note: 'made by tools/landmarks/game_export.mjs (and game_place.mjs: `placed`): do not edit; run them again when a candidate changes', landmarks: [] };
   for (const L of LANDMARKS) {
     if (only && L.id !== only) { const o = old.landmarks.find((x) => x.id === L.id); if (o) list.landmarks.push(o); continue; }
     const entries = [], mats = {}, tris = [];
@@ -292,7 +295,7 @@ async function main() {
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
     const prev = old.landmarks.find((x) => x.id === L.id);
-    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, tris, materials, gpuBytes, ...(prev && prev.placed ? { placed: prev.placed } : {}) });
+    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), tris, materials, gpuBytes, ...(prev && prev.placed ? { placed: prev.placed } : {}) });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

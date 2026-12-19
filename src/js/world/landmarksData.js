@@ -54,10 +54,59 @@ function COMPONENTS(t) {
  * up its steps, along its deck and over its rock where what is drawn is, is stopped by its walls, and may jump off.
  * @param {Map} parts parseLandmark's
  * @param {number} [cell] m between the grid's points
+ * @param {object[]} [clear] the landmark's ways with headroom (clearClip)
  */
-export function landmarkMound(parts, cell = 0.4) {
+export function landmarkMound(parts, cell = 0.4, clear = []) {
   const lod0 = [...parts.entries()].filter(([, e]) => e.lods[0]).map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
-  return moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set() });
+  const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
+  if (g) for (const c of clear) if (c.ramp) rampWay(g, c);
+  return g;
+}
+
+/**
+ * A stair's ground as a ramp (a way's `ramp`, m): along the way (its x) each point of the grid inside it takes the
+ * mean of the points within ramp/2 of it, so a flight of narrow treads reads as the slope it climbs, not as a wall
+ * of risers (ground.js measures a mound's slope over a few tenths of a metre and stops a body at 45 degrees). The
+ * steps are still drawn; the feet stand within about half a riser of them. Changes `g.h` in place.
+ */
+export function rampWay(g, c) {
+  const r = Math.max(1, Math.round(c.ramp / 2 / g.cell)), row = new Float32Array(g.nx);
+  for (let k = 0; k < g.nz; k++) {
+    const by = -(g.z0 + k * g.cell);
+    if (by < c.y[0] || by > c.y[1]) continue;
+    const inside = (i) => { const bx = g.x0 + i * g.cell; return bx >= c.x[0] && bx <= c.x[1]; };
+    for (let i = 0; i < g.nx; i++) {
+      row[i] = g.h[k * g.nx + i];
+      if (!inside(i) || row[i] !== row[i]) continue;
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, i - r); j <= Math.min(g.nx - 1, i + r); j++) {
+        const v = g.h[k * g.nx + j];
+        if (inside(j) && v === v) { sum += v; n++; }
+      }
+      row[i] = sum / n;
+    }
+    for (let i = 0; i < g.nx; i++) g.h[k * g.nx + i] = row[i];
+  }
+}
+
+/**
+ * A landmark's ways with headroom (landmarks.json `clear`, in its Blender frame: bx across `x`, by within `y`, its
+ * floor rising from floor[0] at x[0] to floor[1] at x[1], `head` m kept clear over it): a surface over such a way
+ * higher than `head` over its floor is a roof (rock hanging over the cliff stair), not ground - the ground there is the
+ * way under it. A height grid holds one surface a point, so without this the roof's top would stand in the way as a
+ * wall no one sees.
+ * @returns {(x:number, z:number, y:number) => boolean} true where (x, y, z) of the site's frame (glTF) is such a roof
+ */
+export function clearClip(clear) {
+  return (x, z, y) => {
+    const bx = x, by = -z;
+    for (const c of clear) {
+      if (bx < c.x[0] || bx > c.x[1] || by < c.y[0] || by > c.y[1]) continue;
+      const floor = c.floor[0] + ((bx - c.x[0]) / (c.x[1] - c.x[0])) * (c.floor[1] - c.floor[0]);
+      if (y > floor + c.head) return true;
+    }
+    return false;
+  };
 }
 
 /** The site's frame -> the game's: [x, z] of a point (lx, lz) of a landmark standing at `at` turned `yaw`. */

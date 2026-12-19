@@ -117,6 +117,18 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: THE STONE TOA HEAD AND THE GREAT TELESCOPE (0.35.0):** two landmarks modelled in Blender, baked and
+  placed whole on the island (`production/landmarks/README.md`, `design/mata-nui/REBUILD_PROGRESS.md` LM-7).
+  - **The stone Toa head** in Le-Wahi, at (−325.6, 530.5), faces Kini-Nui. It is set 5 m back into its massif, as if
+    carved from it. A viaduct runs from Kini-Nui's bridge over a gorge to the Amaja terrace below the face.
+  - **The Great Telescope** stands on a sea stack off the Ta-Wahi beach, at (1012, −86). A stair cut into the cliff
+    rises from a sand landing. A natural rock arch crosses to the crater. Rows of pictographs and red studs run round
+    the base, laid out as in the Mata Nui Online Game (the drawings themselves are new).
+  - **Ground:** each landmark's drawn top is a height-grid mound. You walk where it is drawn and can jump off anywhere;
+    there are no invisible barriers.
+  - **Island:** a gorge under the viaduct; a sand landing at the stair foot; 47 props inside the rock removed; fast
+    travel to both. GREAT TELESCOPE moved from (1026, 24) onto its crater.
+  - The APK is 74.8 MB (50.3 MB in 0.30.0).
 - **MATA NUI: MOBILE PERFORMANCE AND ENVIRONMENT RENDERING OVERHAUL (0.30.0):** the owner's brief after 0.29.1: better
   environments at a lower sustained cost on the Galaxy S24, in measurable, reversible phases
   (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`; the working record `production/perf-overhaul/PERF-CHECKPOINT.md`).

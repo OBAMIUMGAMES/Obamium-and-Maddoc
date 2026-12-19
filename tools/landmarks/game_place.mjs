@@ -6,16 +6,21 @@
  *
  *   - the gorge under the head's viaduct (the Spiril painting: the bridge spans a ravine between Kini-Nui and the head):
  *     the height field lowered to a floor with steep banks, never raised; its banks and floor given a rock material
- *   - the props (rocks, trees, plants) that would stand inside a landmark's solid, or float over the lowered ground,
- *     taken out of props.bin
+ *   - the landings: the height field raised (never lowered) where a landmark's way meets the island below the sea -
+ *     the Great Telescope's cliff stair starts at the waterline, so a sand landing is laid at its foot, its top level
+ *     with the first step and its edges sloping into the sea, so that a body can walk out of the water onto it
+ *   - the props (rocks, trees, plants) that would stand inside a landmark's solid, or float over the lowered ground
+ *     (or be buried under the raised ground), taken out of props.bin
  *   - the gazetteer (island.json `landmarks`): the Great Telescope's point moved onto its crater, the head's added
  *
- * Every step is idempotent: a second run changes nothing. What it did is written to landmarks.json (`placed`).
+ * Every step is idempotent: a second run changes nothing. What it did is written to landmarks.json (`placed`). Run
+ * it on the island as exported (restore height.bin, mat.bin, props.bin and island.json first): the props it takes out
+ * are not put back by a second run.
  *
  *     node tools/landmarks/game_place.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { parseLandmark, landmarkMound, toLocal } from '../../src/js/world/landmarksData.js';
+import { parseLandmark, landmarkMound, toLocal, toGame } from '../../src/js/world/landmarksData.js';
 import { moundHeight } from '../../src/js/world/ground.js';
 
 const ISLAND = 'assets/world/matanui';
@@ -27,6 +32,12 @@ const LM = 'assets/world/landmarks';
  * rounded corner) (under the viaduct's abutments).
  */
 const GORGES = [{ landmark: 'toa_head', x: -325.6, z0: 430.0, z1: 481.0, floor: 47.0, half: 11.0, side: 1.05, end: 3.2, bank: 'mossy_outcrop', bed: 'gravel' }];
+/**
+ * The landings, in a landmark's own frame (Blender metres: bx across, by along, heights over its `at`): a rectangle
+ * centred on `b` with half sizes `half`, its top at `top`, its edges falling `slope` m a metre (into the sea).
+ * The telescope's stair foot is bx -92, by -7.9 (3 m wide), its first step at -19.4; the sea is at -20.
+ */
+const LANDINGS = [{ landmark: 'great_telescope', b: [-96.0, -8.2], half: [6.5, 4.6], top: -19.35, slope: 0.32, top_mat: 'sand_beach', edge_mat: 'sand_wet' }];
 /** The gazetteer's entries (island.json `landmarks`): replaced or added by id. */
 const GAZETTEER = [
   { id: 'great_telescope', name: 'GREAT TELESCOPE', kind: 'structure', region: 'ta', ev: 'text', layer: 'surface', at: [1012.0, -86.0], y: 20.0, stand: [1015.0, -84.0, 20.05] },
@@ -88,12 +99,34 @@ function main() {
     report[G.landmark] = { gorge: { cells, deepest: +most.toFixed(2) } };
   }
 
-  // --- the props in a landmark's solid or over the lowered ground ---
+  // --- the landings ---
+  for (const D of LANDINGS) {
+    const L = list.landmarks.find((l) => l.id === D.landmark);
+    let cells = 0, most = 0;
+    const reach = Math.max(D.half[0], D.half[1]) + 20;
+    const [cx, cz] = toGame(L, D.b[0], -D.b[1]);
+    const i0 = Math.floor((cx - reach - g.x0) / g.cell), i1 = Math.ceil((cx + reach - g.x0) / g.cell);
+    const k0 = Math.floor((cz - reach - g.z0) / g.cell), k1 = Math.ceil((cz + reach - g.z0) / g.cell);
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+      const x = g.x0 + i * g.cell, z = g.z0 + k * g.cell, p = k * g.nx + i;
+      const [lx, lz] = toLocal(L, x, z), bx = lx, by = -lz;
+      const out = Math.hypot(Math.max(0, Math.abs(bx - D.b[0]) - D.half[0]), Math.max(0, Math.abs(by - D.b[1]) - D.half[1]));
+      const want = L.at[1] + D.top - out * D.slope;
+      if (want > heights[p] + 0.05) {            // (raised only, and past the height field's own rounding)
+        const d = want - heights[p];
+        heights[p] = want; lowered[p] = -d; cells++; most = Math.max(most, d);
+        if (d > 0.3) mat[p] = matId(out < 0.5 ? D.top_mat : D.edge_mat);
+      }
+    }
+    report[D.landmark] = { ...(report[D.landmark] || {}), landing: { cells, highest: +most.toFixed(2) } };
+  }
+
+  // --- the props in a landmark's solid, over the lowered ground or under the raised ---
   const props = readFileSync(`${ISLAND}/props.bin`);
   const HEAD = 16, RECORD = 8, cols = props.readUInt16LE(8), rows = props.readUInt16LE(10), count = props.readUInt32LE(12), step = meta.props.step;
   const counts = Array.from({ length: cols * rows }, (_, c) => props.readUInt16LE(HEAD + c * 2));
   const body = HEAD + cols * rows * 2;
-  const mounds = list.landmarks.map((L) => ({ L, m: landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`)))) }));
+  const mounds = list.landmarks.map((L) => ({ L, m: landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), 0.4, L.clear || []) }));
   const solidAt = (x, z) => {
     for (const { L, m } of mounds) {
       for (const [ox, oz] of [[0, 0], [CLEAR, 0], [-CLEAR, 0], [0, CLEAR], [0, -CLEAR]]) {
@@ -112,7 +145,7 @@ function main() {
     for (let j = 0; j < counts[c]; j++, p++) {
       const o = body + p * RECORD, x = g.x0 + props.readUInt16LE(o) * step, z = g.z0 + props.readUInt16LE(o + 2) * step;
       const fi = Math.round((x - g.x0) / g.cell), fk = Math.round((z - g.z0) / g.cell);
-      const low = lowered[fk * g.nx + fi] > 0.5 ? 'gorge' : null;
+      const moved = lowered[fk * g.nx + fi], low = moved > 0.5 ? 'gorge' : moved < -0.5 ? 'landing' : null;
       const id = low || solidAt(x, z);
       if (id) { dropped++; why[id] = (why[id] || 0) + 1; continue; }
       keep.push(props.subarray(o, o + RECORD)); kept++;
@@ -142,7 +175,15 @@ function main() {
   for (const L of list.landmarks) {
     const r = report[L.id] || {};
     const prev = (L.placed && L.placed.gorge) || null;
-    L.placed = { gorge: r.gorge && r.gorge.cells ? r.gorge : prev, propsRemoved: (L.placed ? L.placed.propsRemoved || 0 : 0) + (why[L.id] || 0) + (L.id === 'toa_head' ? why.gorge || 0 : 0) };
+    const prevLanding = (L.placed && L.placed.landing) || null;
+    const removed = (why[L.id] || 0) + (L.id === 'toa_head' ? why.gorge || 0 : 0) + (L.id === 'great_telescope' ? why.landing || 0 : 0);
+    L.placed = {
+      gorge: r.gorge && r.gorge.cells ? r.gorge : prev,
+      landing: r.landing && r.landing.cells ? r.landing : prevLanding,
+      propsRemoved: removed || (L.placed ? L.placed.propsRemoved || 0 : 0),
+    };
+    if (!L.placed.gorge) delete L.placed.gorge;
+    if (!L.placed.landing) delete L.placed.landing;
   }
   writeFileSync(`${LM}/landmarks.json`, JSON.stringify(list, null, 1) + '\n');
   console.log('placed', JSON.stringify(report));

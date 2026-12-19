@@ -6,8 +6,10 @@ The Great Telescope of Ta-Wahi and its sea stack: a candidate landmark (producti
 Research (production/landmarks/research/research-report.md, T1-T5): on Ta-Wahi's beach a stair is cut up the cliff;
 a natural rock bridge crosses to a sea stack; on the stack, in a crater of white rock with a sand floor, an octagonal
 carved stone base carries a ball joint and a grey jointed arm with pistons holding a green faceted crystal.
-This is an ORIGINAL model of that: the carvings are new (star charts with red studs, tally strips, a compass medallion),
-not copies of the game's panels, and the arm is drawn here.
+This is an ORIGINAL model of that. The base carries rows of small line drawings on every face with red studs between
+them, laid out as on the Mata Nui Online Game's base; the drawings themselves are new pictographs (GLYPHS), not copies
+of the game's. The arm is drawn here. The stack, the crater rim, the natural arch and the cliff are one weathered rock
+(lmlib.weather), after the owner's sea-arch concept.
 
 The device is an articulated hierarchy for a future "look through the telescope" mechanic (not implemented):
 
@@ -359,8 +361,21 @@ def site():
     for k in range(8):                                   # buttresses and fallen blocks at the face's foot
         c = Vector((-50.0 - k * 7.5 + R.uniform(-2, 2), -8.0 + R.uniform(-1, 0.5), -17.5 + R.uniform(-0.5, 1.0)))
         parts.append(L.chunk(f'foot{k}', c, (R.uniform(2.0, 3.5), R.uniform(1.6, 2.6), R.uniform(1.5, 3.0)), R, facets=22, yaw_only=True))
+    # the shoulder: rock from the stair's head across to the arch's root (without it a trough 3-5 m deep lay between
+    # the stair's last landing and the arch: the way up ended in a jump), its top cut level with both at z = -1.5
+    Rs = random.Random(29)
+    for c, size in (((-44.0, -4.6, -8.0), (7.5, 6.0, 14.0)), ((-39.0, -4.2, -7.0), (5.5, 5.0, 12.5)),
+                    ((-47.5, -5.2, -9.0), (5.0, 4.5, 13.0))):
+        parts.append(L.chunk('shoulder', Vector(c), size, Rs, facets=26, yaw_only=True))
     cliff = L.join(parts, 'cliff')
     L.weather(cliff, voxel=0.45, smooth=5, lumps=1.4, lump_scale=5.0, facets=0.7, target=70000)
+    # fused again: displaced, the overlapping masses (the shoulder's among them) cut into each other, and the exact
+    # boolean left the top cut open (51 holed edges), then lost the floor and the stair cuts (rolled back: no stair)
+    m = cliff.modifiers.new('fuse', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', 0.3
+    L.apply_mods(cliff)
+    L.decimate(cliff, target=70000)
+    L.recalc(cliff)
     L.boolean(cliff, L.prism('ctop', [(-130, -1.5), (0, -1.5), (0, 20), (-130, 20)], -40, 40))
     L.boolean(cliff, L.prism('cfloor', [(-130, -40), (0, -40), (0, -19.45), (-130, -19.45)], -40, 40))
     # the stair: 60 steps of 0.298 m in three flights of 20 with two landings, cut into the face from the beach
@@ -385,8 +400,9 @@ def site():
     # the shoulder from the stair's head to the arch's root
     rings.append([(-40.0, y0 - 1.5, -1.5), (-40.0, 3.5, -1.5), (-40.0, 3.5, 3.0), (-40.0, y0 - 1.5, 3.0)])
     cut = L.loft('stair_cut', [r for r in rings])
-    L.boolean(cliff, cut)
+    # decimated before the cut, so the cut is the last thing done to the cliff and nothing is drawn back into it
     L.decimate(cliff, target=CLIFF_TRIS)
+    L.boolean(cliff, cut)
     L.recalc(cliff)
     cliff.name = cliff.data.name = 'cliff'
     out['cliff'] = [cliff] + steps

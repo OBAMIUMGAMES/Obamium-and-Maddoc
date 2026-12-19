@@ -897,7 +897,7 @@ export function propReach(def) {
  * @returns {{x0:number, z0:number, cell:number, nx:number, nz:number, h:Float32Array, top:number, base:number, reach:number}|null}
  *   null when nothing solid is drawn
  */
-export function moundGrid(parts, { cell = [0.12, 0.4], cells = 64, scale = 1, skip = CROWN_LIT } = {}) {
+export function moundGrid(parts, { cell = [0.12, 0.4], cells = 64, scale = 1, skip = CROWN_LIT, clip = null } = {}) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, base = Infinity;
   const solid = parts.filter((p) => !skip.has(p.material) && p.index.length >= 3);
   for (const p of solid) {
@@ -928,6 +928,7 @@ export function moundGrid(parts, { cell = [0.12, 0.4], cells = 64, scale = 1, sk
           const u = ((x - ax) * (dz - az) - (dx - ax) * (z - az)) / det, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / det;
           if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
           const y = P[a + 1] + (P[b + 1] - P[a + 1]) * u + (P[d + 1] - P[a + 1]) * v, q = k * nx + i;
+          if (clip && clip(x, z, y)) continue;                      // (a surface overhead a way under it, not its ground)
           if (!(h[q] >= y)) h[q] = y;
         }
       }

@@ -1,0 +1,72 @@
+# Landmarks
+
+Unique set pieces modelled in Blender, baked and placed whole on the island. They are not built from the kit
+pieces. Each one has its source in `candidates/<name>/` and its game copy in `assets/world/landmarks/`.
+
+| Landmark | Source | In the game | Where |
+|---|---|---|---|
+| The stone Toa head, its massif, the Amaja terrace and the viaduct to Kini-Nui | `candidates/stone_head/` | `toa_head.glb` | (−325.6, 530.5), Le-Wahi, facing Kini-Nui |
+| The Great Telescope, its sea stack, the natural arch and the cliff stair | `candidates/great_telescope/` | `great_telescope.glb` | (1012, −86), the Ta-Wahi beach |
+
+`research/` holds the research reports the models follow.
+
+## The pipeline
+
+Run every step from the repo root. `<ph>` is a folder of Poly Haven CC0 textures (`rock_face_03`,
+`rock_boulder_dry`, `rusty_metal_02`; each with `diff.jpg`), downloaded separately. Do not commit them.
+
+1. **Model and bake** (Blender 4.0, run one bake at a time, about 4 GB each):
+   `blender -b --factory-startup --python tools/landmarks/head_site.py -- <Toa_Head.glb> <out> --tex=<ph>`, or
+   `blender -b --factory-startup --python tools/landmarks/telescope.py -- <out> --tex=<ph>`.
+   Each writes the low-poly LOD GLBs, the baked maps (base colour, normal, ORM) and `stats.json`.
+2. **Grade** the base colours: `python3 -I tools/landmarks/lmgrade.py <out>/textures/*_basecolor.jpg --gain=0.62`. Straight out of the
+   bake, the stone reads near-white.
+3. **JPEG maps** into the candidate folder: `python3 -I tools/landmarks/lmtexjpg.py <out>/textures <candidate>/textures`.
+4. **Re-embed** the graded maps into the LOD GLBs: `node tools/landmarks/lmretex.mjs <in.glb> <candidate>/textures <out.glb> --size=<2048|1024|512>`
+   (LOD0 at 2048 px, LOD1 at 1024 px, LOD2 at 512 px).
+5. **Slim the .blend** for the candidate folder: `blender -b <in.blend> --python tools/landmarks/lmslim.py -- <out.blend>`.
+   It keeps the low-poly meshes and drops the high-poly sources.
+6. **Render** for review: `xvfb-run -a blender -b <file.blend> --python tools/landmarks/lmrender.py -- <out-dir> <views json>`
+   (`--clay` renders shape only).
+7. **Export to the game**: `node tools/landmarks/game_export.mjs [--only=<id>]`. It reads the candidate GLBs, merges
+   each material per LOD and writes:
+   - `assets/world/landmarks/<id>.glb`, with nodes `<material>__lod<k>`;
+   - `tex/<id>_<mat>_{c,n}.jpg`, with AO folded into the colour;
+   - `gpu/*.ktx2` (ASTC 6x6; needs `astcenc`);
+   - `landmarks.json`.
+8. **Place on the island**: `node tools/landmarks/game_place.mjs`. It edits `assets/world/matanui/height.bin`,
+   `mat.bin`, `props.bin` and `island.json`:
+   - carves the gorge under the head's viaduct;
+   - lays the sand landing at the telescope stair's foot (raised only);
+   - removes props inside a landmark's rock;
+   - adds or moves the fast-travel points;
+   - records what it did in `landmarks.json` (`placed`).
+
+   Run it **once** on a fresh island export: restore the four island files from git first
+   (`git checkout -- assets/world/matanui/`). A second run lowers nothing, but it does not restore the props it
+   removed.
+9. **Build** (`npm run build:web`, `npm run build:apk`). Check in the game with
+   `node tools/landmarks/landmarkshots.cjs <out-dir> --shots --walk`. It takes the review shots and walks the routes
+   that must work: Kini-Nui's bridge to the Amaja circle, off the viaduct into the gorge, off the terrace edge, out
+   of the sea onto the landing, up the stair and over the arch to the telescope, and off the arch into the sea.
+
+## In the game
+
+- `src/js/world/landmarks.js`: the meshes, one per material per LOD, chosen by distance with some slack so the LOD
+  does not flicker at a boundary. It also adds a shadow-only copy of the coarse LOD, and lights the landmarks with
+  the same sky and sun as the terrain.
+- `src/js/world/landmarksData.js` (pure; `tests/unit/world/landmarks-data.test.mjs`): reads the file, converts
+  between the site's frame and the game's, picks the LOD by distance, and builds the ground.
+- **Ground**: each landmark's drawn top at LOD0 becomes one height-grid mound (`ground.js addMound`), at a 0.4 m
+  cell. A body walks wherever the model is drawn and is stopped by its walls. There is no invisible barrier, and
+  you can jump off anywhere.
+- `config.js` `matanui.landmarks`: on/off, the LOD distances, the slack, shadows, tint, normal strength, the
+  roughness range and the fill light.
+
+## Licences
+
+- The head mesh is the owner's `Toa_Head.glb`, generated with Tripo AI. If it came from a free Tripo plan, it is
+  CC BY 4.0 and needs attribution. See `candidates/stone_head/README.md`.
+- The Poly Haven textures are CC0.
+- Everything else is modelled here. The telescope's base drawings are original pictographs laid out like the base in
+  the Mata Nui Online Game; they are not copies of it.

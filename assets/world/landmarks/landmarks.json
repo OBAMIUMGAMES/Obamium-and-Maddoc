@@ -1,5 +1,5 @@
 {
- "note": "made by tools/landmarks/game_export.mjs (and game_place.py: `placed`): do not edit; run them again when a candidate changes",
+ "note": "made by tools/landmarks/game_export.mjs (and game_place.mjs: `placed`): do not edit; run them again when a candidate changes",
  "landmarks": [
   {
    "id": "toa_head",
@@ -57,7 +57,7 @@
    "gpuBytes": 16238848,
    "placed": {
     "gorge": {
-     "cells": 342,
+     "cells": 341,
      "deepest": 15.88
     },
     "propsRemoved": 39
@@ -77,17 +77,35 @@
     420
    ],
    "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -92.5,
+      -41
+     ],
+     "y": [
+      -9.6,
+      -6.2
+     ],
+     "floor": [
+      -19.4,
+      -0.4
+     ],
+     "head": 4.4,
+     "ramp": 1.6
+    }
+   ],
    "tris": [
-    25721,
-    13441,
-    6862
+    26054,
+    13608,
+    6930
    ],
    "materials": {
     "env_stack": {
      "colour": "great_telescope_env_stack_c",
      "normal": "great_telescope_env_stack_n",
      "size": 2048,
-     "roughness": 0.645,
+     "roughness": 0.641,
      "metalness": 0.015,
      "gpuBytes": 4995424
     },
@@ -95,7 +113,7 @@
      "colour": "great_telescope_env_cliff_c",
      "normal": "great_telescope_env_cliff_n",
      "size": 2048,
-     "roughness": 0.482,
+     "roughness": 0.489,
      "metalness": 0.02,
      "gpuBytes": 4995424
     },
@@ -136,7 +154,10 @@
    },
    "gpuBytes": 12496000,
    "placed": {
-    "gorge": null,
+    "landing": {
+     "cells": 39,
+     "highest": 2.15
+    },
     "propsRemoved": 8
    }
   }

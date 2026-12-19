@@ -117,7 +117,7 @@ export function createLandmarks(o) {
     box.getBoundingSphere(sphere);
     sphere.applyMatrix4(holder.matrixWorld);
     // its ground: the top of what is drawn, a mound on the island's ground rules
-    const mound = landmarkMound(parts, cfg.moundCell);
+    const mound = landmarkMound(parts, cfg.moundCell, L.clear || []);
     const kept = mound ? ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g: mound, id: `landmark:${L.id}` }) : null;
     sites.push({ L, holder, levels, tris, centre: sphere.center.clone(), radius: sphere.radius, level: -1, mound: kept });
   }

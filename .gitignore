@@ -180,3 +180,4 @@ tools/matanui/out/
 # === Environment overhaul: downloaded source assets (tools/envassets/fetch.py) - never committed ===
 tools/envassets/cache/
 tools/envassets/work/
+*.blend1

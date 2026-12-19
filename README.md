@@ -7,9 +7,9 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.30.0**, Android versionCode **40** |
+| Version | **0.35.0**, Android versionCode **47** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
-| Reference APK | `builds/toaku-desert-brawl.apk`, 35,248,837 bytes, sha256 `7fde686fedcff49986279a678f6324140a4ec821c3753c1d88f70122366e509b` |
+| Reference APK | `builds/toaku-desert-brawl.apk`, 74,804,063 bytes, sha256 `aeab8efbd3d1614bba2677a2a6f279f91fbe9e95a6d6118a34d781edde49e898` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
 | Android wrapper | one Java activity (`android/src/com/obamium/toaku/MainActivity.java`), built without Gradle |
 | Tests | `npm test`: 840 unit tests (node:test), about 15 s |

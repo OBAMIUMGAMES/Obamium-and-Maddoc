@@ -10,7 +10,7 @@ landing (y = LANDING_Y) toward -y to its far abutment (y = FAR_Y), its deck at z
 (kit_kini_nui bridge_a: 11.1 m wide, its top the walking level) meets the far abutment at the same level.
 
 Outputs: toa_head_site.blend, toa_head_LOD{0,1,2}.glb, textures/ (2048 basecolor / normal / ORM per asset),
-stats.json. Nothing here touches the game's island export.
+stats.json. The game's copy is made from these by tools/landmarks/game_export.mjs (production/landmarks/README.md).
 """
 import bmesh
 import bpy
@@ -191,7 +191,7 @@ def _remesh(o, voxel):
 def terrace():
     """The apron at z = 0 before the head; the round dais (a drum rising from the landing to the terrace, the Amaja
     circle on its top); two curved flights wrapping round the drum from the landing up to the terrace; the landing at
-    the bridge's end; the flank stair to the ledge beside the brow."""
+    the bridge's end. (The head is set HEAD_BACK m into the massif, carved from it, so there is no ledge to climb to.)"""
     R = random.Random(11)
     P = []
     # the apron: a rounded trapezoid reaching forward to the drum, 2.6 m thick
