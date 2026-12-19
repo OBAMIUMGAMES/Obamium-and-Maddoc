@@ -43,8 +43,8 @@
    "obtained_from": "owner Google Drive folder A",
    "bytes": 27250840,
    "archive_in_repo": false,
-   "status": "evaluated, planned (STZ-2 rocks)",
-   "note": "not yet in the game",
+   "status": "in the game (STZ-4): pieces of it, unioned, decimated and re-baked, in assets/world/kits/scan_rocks.glb + rockdetail-c.jpg",
+   "note": "tools/envassets/stylized_rocks.py: the pack's own models are not shipped, only the rocks built from them; its textures' black ground is filled from the painted islands before the bake (pad_islands)",
    "credit": "\"Desert | Rocks | Stones | Pack\" by Erroratten, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799)."
   },
   {

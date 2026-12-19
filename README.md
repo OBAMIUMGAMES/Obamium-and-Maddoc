@@ -305,5 +305,8 @@ builds/toaku-desert-brawl.apk.idsig`.
 - BIONICLE and its names are trademarks of the LEGO Group.
 - `LICENSE` (MIT) is the licence of the *Claude Code Game Studios* framework files; no licence file covers the game.
 - three.js (MIT). Fonts Oxanium and Rajdhani (SIL OFL; the licences are in `assets/fonts/`).
-- Environment sources: CC0 1.0 from Poly Haven, ambientCG and OpenGameArt, listed in `tools/envassets/manifest.json`.
+- Environment sources: CC0 1.0 from Poly Haven, ambientCG and OpenGameArt, listed in `tools/envassets/manifest.json`;
+  Quaternius "Stylized Nature MegaKit" (CC0). The rocks are rebuilt from pieces of "Desert | Rocks | Stones | Pack" by
+  Erroratten, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799);
+  every third-party environment source and its credit line is in `design/mata-nui/ASSET_REGISTRY.json`.
 - Animations: Mixamo. Character, enemy and arena models: generated with Meshy (sources in `assets/source/`).

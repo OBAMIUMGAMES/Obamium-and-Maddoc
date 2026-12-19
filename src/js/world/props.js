@@ -55,7 +55,7 @@
  */
 import * as THREE from 'three';
 import { forEachNear, modelExtent, nextBlock, blockStale, blockKey, viewWedge, mostWithin, kindOf, instanceKind, KIND, fadeEdges, fadeBand, hasRep, leadPoint, cellAt, propFoot, propSeat, propObstacles, pieceNear, solidStream, moundGrid, farReach,
-  byReach, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength, levelSinks, detailKinds, detailLeast } from './propsData.js';
+  byReach, sheetTone, spanLimits, drawSpan, blockSpan, coarserLevel, sheetMeans, SHEET_FULL, CROWN_LIT, backNormal, ringNormalLength, levelSinks, detailKinds, detailLeast } from './propsData.js';
 import { drawnHeight, levelLattice } from './terrainTiles.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { STYLE_GLSL, STYLE_SHADER_VERSION } from './style.js';
@@ -88,6 +88,41 @@ const FADE_DISCARD = /* glsl */`
   float mnN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (mnN >= vFade.x || mnN < vFade.y) discard;
 }`;
+/**
+ * A far canopy as many crowns (the horizon's sheet: the owner on 0.34.0, Le-Wahi's far forest as "green blobs"): each
+ * cell of a world grid MN_CLUMP metres across holds one crown, lighter on its side toward the sun and at its middle,
+ * darker in the gaps between crowns; only on crown surfaces (vClump.w, a crown's half-length normal), and gone where a
+ * cell is too few pixels to read (no shimmer far off). Its mean brightness is about 1: the sheet keeps its tone.
+ */
+const CLUMP_GLSL = /* glsl */`
+#ifdef MN_CLUMP
+varying vec4 vClump;
+uniform vec3 uLDir;
+vec2 mnHash2(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.xx + q.yz) * q.zy);
+}
+float mnClump(vec4 w) {
+  // (the grid slides with height, so a steep side of the canopy crosses crowns as it rises instead of drawing each
+  //  crown as a vertical streak down it)
+  vec2 q = w.xz + vec2(0.92) * w.y;
+  float px = length(fwidth(w.xz)), amp = w.w * (1.0 - smoothstep(MN_CLUMP * 0.18, MN_CLUMP * 0.4, px));
+  if (amp <= 0.0) return 1.0;
+  vec2 c = q / MN_CLUMP, ip = floor(c), fp = fract(c), r1 = vec2(0.0);
+  float d1 = 8.0, d2 = 8.0, hv = 0.5;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j)), h = mnHash2(ip + g), r = g + 0.12 + 0.76 * h - fp;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; r1 = r; hv = h.x; } else if (d < d2) { d2 = d; }
+  }
+  float gap = 1.0 - smoothstep(0.0, 0.35, sqrt(d2) - sqrt(d1));           // (where two crowns meet)
+  vec2 s = normalize(uLDir.xz + vec2(1e-4));
+  float sun = clamp(-dot(r1, s) * 1.6, -1.0, 1.0);                          // (the crown's side toward the sun)
+  float k = (1.06 + 0.26 * sun) * (0.9 + 0.2 * hv) * (1.0 - 0.42 * gap);
+  return mix(1.0, k, amp);
+}
+#endif`;
 /** The coarse levels a thing keeps a sink for (the terrain's four levels less the finest), and the merged rings' bytes for them: this many metres each, to within SINK_MOST either way. */
 const SINKS = 3, SINK_Q = 0.125, SINK_MOST = 127 * SINK_Q;
 /**
@@ -481,9 +516,11 @@ export function propDepthMaterial(kind, U) {
  * the instances. And its sinks on the three coarse levels of the drawn ground (`aSink`, SINK_Q m a unit; propsData.js
  * levelSinks): it stands on the level the terrain draws under its foot (mnSink).
  */
-function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true, style = null) {
+function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = true, style = null, clump = 0) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: card ? THREE.DoubleSide : side });
   if (style) style.register(mat);
+  // (a ring's crowns, far off, as many crowns: CLUMP_GLSL at `clump` metres a crown; not on cards)
+  if (clump > 0 && !card) mat.defines = Object.assign(mat.defines || {}, { MN_CLUMP: clump.toFixed(2) });
   if (card) { mat.map = U.tFoliage.value; mat.alphaTest = 0.5; }
   const u = { uUnit: { value: unit } };
   mat.userData.uniforms = u;
@@ -500,6 +537,9 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         ${HORIZON_GLSL}
         varying vec2 vFade;
         varying vec3 vLit;
+        #ifdef MN_CLUMP
+        varying vec4 vClump;
+        #endif
         ${FADE_T}
         ${FADE_GONE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -514,14 +554,20 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
           // (a crown's normal is stored at half length, ringNormalLength: the sun on its far side shows through it, sunOn)
           float mnL = (max(mnNL, 0.0) + (dot(normal, normal) < 0.5 ? uThrough * max(-mnNL, 0.0) : 0.0)) * uSunComp * (mnS + (1.0 - mnS) * uFill);
           vLit = (uLSun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uFarK.x) * RECIPROCAL_PI;
+          #ifdef MN_CLUMP
+          vClump = vec4(mnW, dot(normal, normal) < 0.5 ? 1.0 : 0.0);
+          #endif
         }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;`)
+      .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;\n${CLUMP_GLSL}`)
       .replace('#include <color_fragment>', `${FADE_DISCARD}
         #if MN_STYLE >= 2
         diffuseColor.rgb *= mnPaint(pow(vColor.rgb, vec3(2.2))) * vLit;   // (stylized: the far crowns in the near ones' palette)
         #else
         diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2)) * vLit;
+        #endif
+        #ifdef MN_CLUMP
+        diffuseColor.rgb *= mnClump(vClump);
         #endif
         #ifdef USE_MAP
         {
@@ -531,7 +577,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-8-${side}-${card}-${gone}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-9-${side}-${card}-${gone}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-c${(mat.defines && mat.defines.MN_CLUMP) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 
@@ -1111,9 +1157,9 @@ export function createProps(o) {
    * from far[0] to far[1], by each point's own distance.
    */
   function buildSheet(bx, bz, B, buf, unit) {
-    const SC = cfg.sheet.cell, n = Math.round(B * store.cell / SC), w = n + 3;             // (one point more all round: for the slopes at the edge)
+    const rough = cfg.sheet.rough || 0, SC = cfg.sheet.cell, n = Math.round(B * store.cell / SC), w = n + 3;             // (one point more all round: for the slopes at the edge)
     const x0 = store.x0 + bx * B * store.cell, z0 = store.z0 + bz * B * store.cell;
-    const top = new Float32Array(w * w).fill(-Infinity), tone = new Float32Array(w * w * 3);
+    const top = new Float32Array(w * w).fill(-Infinity), tone = new Float32Array(w * w * 3), tall = new Float32Array(w * w);
     let any = false;
     eachIn(bx, bz, B, (p, m) => {
       if (!m.crown || lone[p]) return;
@@ -1127,7 +1173,7 @@ export function createProps(o) {
         if (d2 > 1) continue;
         const hgt = y + T * (cfg.sheet.edge + (1 - cfg.sheet.edge) * (1 - d2)), v = (b + 1) * w + a + 1;
         if (hgt <= top[v]) continue;
-        top[v] = hgt;
+        top[v] = hgt; tall[v] = T;
         tone[v * 3] = m.crown[0] * shade * (1 + cfg.leafHue[0] * hue); tone[v * 3 + 1] = m.crown[1] * shade; tone[v * 3 + 2] = m.crown[2] * shade * (1 - cfg.leafHue[1] * hue);
         any = true;
       }
@@ -1139,7 +1185,10 @@ export function createProps(o) {
     for (let b = -1; b <= n + 1; b++) for (let a = -1; a <= n + 1; a++) {
       const v = (b + 1) * w + a + 1, h1 = Math.sin((gx + a) * 12.9898 + (gz + b) * 78.233) * 43758.5453, h2 = Math.sin((gx + a) * 39.3468 + (gz + b) * 11.135) * 24634.6345;
       px[v] = x0 + a * SC + ((h1 - Math.floor(h1)) - 0.5) * SC * cfg.sheet.jitter; pz[v] = z0 + b * SC + ((h2 - Math.floor(h2)) - 0.5) * SC * cfg.sheet.jitter;
-      py[v] = top[v] > -Infinity ? top[v] : ground.terrain(px[v], pz[v]) - 0.5;
+      // (a crown's top is not a smooth dome: each point up or down by `rough` of its tree's height, the same in every
+      //  block - from far off the canopy reads as clumps of crowns, not as green hills: the owner on 0.34.0, Le-Wahi)
+      const h3 = Math.sin((gx + a) * 63.7264 + (gz + b) * 10.873) * 31415.9265;
+      py[v] = top[v] > -Infinity ? top[v] + tall[v] * rough * ((h3 - Math.floor(h3)) - 0.5) : ground.terrain(px[v], pz[v]) - 0.5;
     }
     const used = new Int32Array(w * w).fill(-1);
     const ein = Math.round(cfg.far[0] / unit), eout = Math.round(cfg.far[1] / unit);
@@ -1149,7 +1198,12 @@ export function createProps(o) {
       // its slope from the points around it; lit as the trees are
       const nx = py[v - 1] - py[v + 1], nz = py[v - w] - py[v + w], ny = 2 * SC, nl = Math.hypot(nx, ny, nz) / (127 * ringNormalLength(top[v] > -Infinity ? 'crown' : 'ground'));
       let r = tone[v * 3], g2 = tone[v * 3 + 1], b2 = tone[v * 3 + 2];
-      if (top[v] === -Infinity) {                                      // on the ground at a forest's edge: its neighbours' colour, in their shade
+      if (top[v] > -Infinity) {
+        // (a crown's leaves in sun and in shade: lighter where the point stands above its neighbours - a crown's top -
+        //  darker in the hollows between crowns, and mottled point by point; sheetTone)
+        const k = sheetTone(py[v], (py[v - 1] + py[v + 1] + py[v - w] + py[v + w]) / 4, tall[v], (gx + a) * 7.123 + (gz + b) * 3.917, cfg.sheet);
+        r *= k; g2 *= k; b2 *= k;
+      } else {                                      // on the ground at a forest's edge: its neighbours' colour, in their shade
         let cnt = 0; r = g2 = b2 = 0;
         for (const q of [v - 1, v + 1, v - w, v + w, v - w - 1, v - w + 1, v + w - 1, v + w + 1]) if (top[q] > -Infinity) { r += tone[q * 3]; g2 += tone[q * 3 + 1]; b2 += tone[q * 3 + 2]; cnt++; }
         const k = cfg.sheet.skirt / Math.max(1, cnt); r *= k; g2 *= k; b2 *= k;
@@ -1178,7 +1232,7 @@ export function createProps(o) {
   const far = makeRing('far', 3, 1, cfg.block[1], farTo, ringMaterial(U, L, F.unit, THREE.FrontSide, false, true, o.style || null), F.unit, farInner, false, ringMaterial(U, L, F.unit, THREE.DoubleSide, true, true, o.style || null));
   // (the sheet is seen from under its edge too; the horizon's rocks and lone trees share its blocks, the trees' far
   // pictures as cards)
-  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false, o.style || null), F.unit * 4, farTo, true,
+  const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false, o.style || null, cfg.sheet.clump || 0), F.unit * 4, farTo, true,
     ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, true, true, o.style || null));
   const rings = [mid, far, horizon];
 

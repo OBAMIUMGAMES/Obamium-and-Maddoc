@@ -105,41 +105,41 @@
   "rockC": {
    "file": "rockC.ktx2",
    "source": "assets/world/kits/rockdetail-c.jpg",
-   "sha256": "9eae9eddcc22722081d552dcf821a1eefd69aa4f6b6b562c7e4628a518dd9d30",
+   "sha256": "28c0161833952154079f192d27ed93a0bb656e65d5bdccbb8d896a508ba00511",
    "block": [
     6,
     6
    ],
    "srgb": true,
    "width": 2048,
-   "height": 768,
+   "height": 1280,
    "layers": 0,
    "levels": 12,
-   "gpuBytes": 934400,
-   "rgba8Bytes": 8388604,
+   "gpuBytes": 1563360,
+   "rgba8Bytes": 13981004,
    "psnr": {
-    "mean": 38.65,
-    "worst": 38.65
+    "mean": 45.59,
+    "worst": 45.59
    }
   },
   "rockN": {
    "file": "rockN.ktx2",
    "source": "assets/world/kits/rockdetail-n.jpg",
-   "sha256": "c340b72d0e1ed35776c860a775fc9952e1a067b7d79de8accc6981bd73f973ac",
+   "sha256": "4302876dfffcc446702815b1b791a2f08e0d4111b9c450d8bb35391d54bd0930",
    "block": [
     6,
     6
    ],
    "srgb": false,
-   "width": 4096,
-   "height": 1536,
+   "width": 2048,
+   "height": 1280,
    "layers": 0,
-   "levels": 13,
-   "gpuBytes": 3731968,
-   "rgba8Bytes": 33554428,
+   "levels": 12,
+   "gpuBytes": 1563360,
+   "rgba8Bytes": 13981004,
    "psnr": {
-    "mean": 29.53,
-    "worst": 29.53
+    "mean": 45.91,
+    "worst": 45.91
    }
   }
  },

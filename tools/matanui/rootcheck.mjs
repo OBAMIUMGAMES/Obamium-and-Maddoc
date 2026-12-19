@@ -34,14 +34,15 @@ export function rootExposure(isl, kit) {
     const def = MODELS[P.model(i)];
     if (def.kit !== 'scan_rocks') continue;
     const model = kit.get(def.name);
-    if (!model || !model.lods[0][0].root) continue;
+    if (!model) continue;
     const x = P.x(i), z = P.z(i), s = P.size(i), yaw = P.yaw(i), c = Math.cos(yaw), sn = Math.sin(yaw);
     const y = propSeat(def, x, z, s, yaw, height, field);
     let deep = 0, deepShown = 0, cap = 0, capShown = 0, high = 0;
     for (const part of model.lods[0]) {
       const A = part.position, R = part.root;
       for (let j = 0, v = 0; j < A.length; j += 3, v++) {
-        const r = R[v];
+        // (a closed, unbent rock - the stylized kit, no _ROOT: what stands below its seat is what must lie in the ground)
+        const r = R ? R[v] : A[j + 1] < -1e-4 ? 2 : 0;
         if (r < DEEP) continue;
         const wx = x + (A[j] * c + A[j + 2] * sn) * s, wz = z + (-A[j] * sn + A[j + 2] * c) * s;
         if (!field.inside(wx, wz)) continue;

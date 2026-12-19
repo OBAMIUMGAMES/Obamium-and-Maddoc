@@ -1,0 +1,1344 @@
+{
+ "cliff_namaqua_a": {
+  "pieces": [
+   "Cube.017_Midle_rock_3_0",
+   "Cube.015_Big_rock_3_0",
+   "Rock_Medium_1",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   748,
+   748,
+   748,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_namaqua_b": {
+  "pieces": [
+   "Rock_Big_2",
+   "Cube.017_Midle_rock_3_0",
+   "Rock_Big_2",
+   "Cube.005_Midle_rock_1_0",
+   "Rock_Medium_1",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   5954,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_a": {
+  "pieces": [
+   "Cube.008_Midle_rock_2_0",
+   "Rock_Big_2",
+   "Rock_Big_2",
+   "Rock_Big_1",
+   "Rock_Medium_3",
+   "Rock_Medium_2"
+  ],
+  "tris": [
+   7252,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_b": {
+  "pieces": [
+   "Cube.017_Midle_rock_3_0",
+   "Cube.005_Midle_rock_1_0",
+   "Cube.006_Midle_rock_1_0",
+   "Rock_Big_2",
+   "Rock_Medium_1",
+   "Rock_Medium_3"
+  ],
+  "tris": [
+   864,
+   864,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_c": {
+  "pieces": [
+   "Cube.008_Midle_rock_2_0",
+   "Cube.005_Midle_rock_1_0",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.013_Big_rock_1_0",
+   "Rock_Medium_2",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   7758,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_d": {
+  "pieces": [
+   "Cube.005_Midle_rock_1_0",
+   "Cube.008_Midle_rock_2_0",
+   "Cube.017_Midle_rock_3_0",
+   "Rock_Medium_3",
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   1932,
+   1932,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_e": {
+  "pieces": [
+   "Cube.014_Midle_rock_3_0",
+   "Cube.017_Midle_rock_3_0",
+   "Cube.008_Midle_rock_2_0",
+   "Rock_Medium_3",
+   "Rock_Medium_3"
+  ],
+  "tris": [
+   1096,
+   1096,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_f": {
+  "pieces": [
+   "Cube.006_Midle_rock_1_0",
+   "Cube.015_Big_rock_3_0",
+   "Cube.006_Midle_rock_1_0",
+   "Rock_Medium_4",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   5252,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_g": {
+  "pieces": [
+   "Rock_Big_1",
+   "Cube.017_Midle_rock_3_0",
+   "Rock_Medium_2",
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   3400,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_coast_h": {
+  "pieces": [
+   "Cube.006_Midle_rock_1_0",
+   "Rock_Big_2",
+   "Rock_Medium_4",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   822,
+   822,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "cliff_mount_a": {
+  "pieces": [
+   "Cube.010_Midle_rock_2_0",
+   "Rock_Big_2",
+   "Rock_Medium_2",
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   7760,
+   2910,
+   776,
+   194
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_namaqua_a": {
+  "pieces": [
+   "Cube.005_Midle_rock_1_0"
+  ],
+  "tris": [
+   376,
+   376,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_namaqua_b": {
+  "pieces": [
+   "Cube.014_Midle_rock_3_0"
+  ],
+  "tris": [
+   586,
+   586,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_namaqua_c": {
+  "pieces": [
+   "Cube.003_small_rock_0"
+  ],
+  "tris": [
+   298,
+   298,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_namaqua_d": {
+  "pieces": [
+   "Cube.011_Small_rock_2_0"
+  ],
+  "tris": [
+   112,
+   112,
+   112,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_coast_a": {
+  "pieces": [
+   "Cube.007_small_rock_0",
+   "Cube.004_small_rock_0",
+   "Cube.016_Small_rock_2_0",
+   "Cube.001_small_rock_0",
+   "Cube.003_small_rock_0",
+   "Cube.003_small_rock_0"
+  ],
+  "tris": [
+   346,
+   346,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_coast_b": {
+  "pieces": [
+   "Cube.003_small_rock_0",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.003_small_rock_0",
+   "Cube.004_small_rock_0",
+   "Cube.016_Small_rock_2_0",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.005_Midle_rock_1_0",
+   "Cube.004_small_rock_0",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.016_Small_rock_2_0",
+   "Cube.004_small_rock_0"
+  ],
+  "tris": [
+   2424,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "shelf_coast_a": {
+  "pieces": [
+   "Rock_Medium_3",
+   "Cube.005_Midle_rock_1_0",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_4",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_3",
+   "Cube.008_Midle_rock_2_0",
+   "Cube.017_Midle_rock_3_0",
+   "Cube.017_Midle_rock_3_0"
+  ],
+  "tris": [
+   2032,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "shelf_coast_b": {
+  "pieces": [
+   "Rock_Medium_4",
+   "Rock_Medium_1",
+   "Cube.014_Midle_rock_3_0",
+   "Cube.010_Midle_rock_2_0",
+   "Cube.010_Midle_rock_2_0",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_1",
+   "Cube.008_Midle_rock_2_0",
+   "Rock_Medium_4",
+   "Rock_Medium_1",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   2424,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "shelf_coast_c": {
+  "pieces": [
+   "Cube.017_Midle_rock_3_0",
+   "Rock_Medium_2",
+   "Cube.017_Midle_rock_3_0",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_1",
+   "Cube.008_Midle_rock_2_0",
+   "Rock_Medium_4",
+   "Cube.010_Midle_rock_2_0",
+   "Rock_Medium_4",
+   "Rock_Medium_1",
+   "Rock_Medium_4",
+   "Cube.006_Midle_rock_1_0",
+   "Cube.010_Midle_rock_2_0",
+   "Cube.005_Midle_rock_1_0",
+   "Cube.014_Midle_rock_3_0",
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   2424,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "boulder_coast_c": {
+  "pieces": [
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   400,
+   400,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "basalt_moon_a": {
+  "pieces": [
+   "Cube.016_Small_rock_2_0"
+  ],
+  "tris": [
+   264,
+   264,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "basalt_moon_b": {
+  "pieces": [
+   "Cube.004_small_rock_0"
+  ],
+  "tris": [
+   82,
+   82,
+   82,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "stump_a": {
+  "pieces": [
+   "DeadTree_1"
+  ],
+  "tris": [
+   252,
+   252,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "stump_b": {
+  "pieces": [
+   "DeadTree_3"
+  ],
+  "tris": [
+   412,
+   412,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "stone_a": {
+  "pieces": [
+   "Pebble_Round_1"
+  ],
+  "tris": [
+   136,
+   96,
+   28
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_a": {
+  "pieces": [
+   "Rock_Big_1"
+  ],
+  "tris": [
+   1736,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_b": {
+  "pieces": [
+   "Rock_Big_2"
+  ],
+  "tris": [
+   1944,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_c": {
+  "pieces": [
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   342,
+   342,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_d": {
+  "pieces": [
+   "Rock_Medium_2"
+  ],
+  "tris": [
+   244,
+   244,
+   244,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_e": {
+  "pieces": [
+   "Rock_Medium_3"
+  ],
+  "tris": [
+   522,
+   522,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_f": {
+  "pieces": [
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   400,
+   400,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_g": {
+  "pieces": [
+   "Rock_Big_1"
+  ],
+  "tris": [
+   1736,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_h": {
+  "pieces": [
+   "Rock_Big_2"
+  ],
+  "tris": [
+   1944,
+   872,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_i": {
+  "pieces": [
+   "Rock_Medium_1"
+  ],
+  "tris": [
+   342,
+   342,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_j": {
+  "pieces": [
+   "Rock_Medium_2"
+  ],
+  "tris": [
+   244,
+   244,
+   244,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_k": {
+  "pieces": [
+   "Rock_Medium_3"
+  ],
+  "tris": [
+   522,
+   522,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ },
+ "moss_rock_l": {
+  "pieces": [
+   "Rock_Medium_4"
+  ],
+  "tris": [
+   400,
+   400,
+   242,
+   58
+  ],
+  "closed": [
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   },
+   {
+    "open": 0,
+    "fins": 0,
+    "inverted": 0
+   }
+  ]
+ }
+}

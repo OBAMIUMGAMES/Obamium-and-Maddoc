@@ -822,8 +822,13 @@ test("a sheet's cell means come out linear, 0..1, in the sheet's own units: the 
 });
 
 test("every scanned rock's mean is a stone's colour, darker than pale: none comes out white", () => {
+  // (by its brightness, not its brightest channel: the stylized kit's sandstone is a saturated terracotta - sRGB about
+  //  190, 129, 95, red 0.53 in linear light - and no paler for it; a white rock is bright in all three)
   const means = sheetMeans(SHEET('rockdetail').cells, SHEET_FULL.rock);
-  for (const m of means) assert.ok(Math.max(...m) < 0.5, String(m));
+  for (const m of means) {
+    assert.ok(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2] < 0.33, `luminance of ${m}`);
+    assert.ok(Math.min(...m) < 0.3, `not pale: ${m}`);
+  }
   // (the units are what matters: the same bytes read as fractions would be far past white)
   assert.ok(Math.max(...sheetMeans(SHEET('rockdetail').cells.slice(0, 1), 1)[0]) === 1);
 });
@@ -1217,4 +1222,22 @@ test('a leaf card casts the shadow of the leaves it draws: its alpha raised with
   assert.match(card.fragmentShader, /uniform vec2 uFlora;/);
   assert.equal(card.uniforms.uFlora, U.uFlora, 'the same uniform as the drawn cards: one cardMip for both');
   assert.ok(card.fragmentShader.includes('#define MN_CARD') && !leaf.fragmentShader.includes('#define MN_CARD'), 'only cards are cut');
+});
+
+import { sheetTone } from '../../../src/js/world/propsData.js';
+
+test("the horizon canopy sheet's tone: crown tops lighter, hollows between crowns darker, mottled, within range", () => {
+  // Arrange: the island's sheet config, and one without the newer keys
+  const S = CONFIG.matanui.props.sheet, OLD = { cell: 8, edge: 0.62 };
+  // Act
+  const flat = sheetTone(30, 30, 40, 0, { ...S, mottle: 0 });
+  const peak = sheetTone(34, 30, 40, 0, { ...S, mottle: 0 }), hollow = sheetTone(26, 30, 40, 0, { ...S, mottle: 0 });
+  const tones = Array.from({ length: 200 }, (_, i) => sheetTone(30, 30, 40, i * 1.37, S));
+  // Assert
+  assert.equal(flat, 1, 'a point level with its neighbours, unmottled: its crown colour');
+  assert.ok(peak > 1 && hollow < 1, `a crown top ${peak.toFixed(2)} lighter, a hollow ${hollow.toFixed(2)} darker`);
+  assert.ok(Math.max(...tones) - Math.min(...tones) > 0.2, 'mottled: the points differ (the far forest is no flat green)');
+  assert.ok(tones.every((k) => k >= S.range[0] && k <= S.range[1]), 'never past its range');
+  assert.equal(sheetTone(40, 0, 40, 3, OLD), 1, 'a config without relief or mottle draws as before');
+  assert.equal(sheetTone(30, 30, 40, 5.5, S), sheetTone(30, 30, 40, 5.5, S), 'the same point, the same tone (every block agrees)');
 });

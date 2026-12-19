@@ -174,14 +174,19 @@ def kit_back_parts(path, names, depth=0.2, high=0.5, parts=6, most=420):
     return res
 
 
-def kit_hulls(path, names, low=2.5):
+def kit_hulls(path, names, low=2.5, most=14, reach=None):
     """The convex outline (x, z at size 1, counter-clockwise) of each named model's finest level where a body meets it:
-    the vertices of what is seen of it (not its roots) up to `low` m (or half its height, if lower)."""
+    the vertices of what is seen of it (not its roots) up to `low` m (or half its height, if lower) - with `reach`
+    ({name: m}), only those within that distance of its axis (a spruce's lowest boughs sweep out over the ground at
+    the height of its root flare, and are not what it stands on) - in at most `most` corners."""
     out = {}
     for nm, (P, R) in kit_lod0(path, names).items():
         P = P[R < SEEN] if (R < SEEN).any() else P       # (what is seen of it: its roots reach on under the ground, behind and below)
         top = P[:, 1].max()
-        Q = P[P[:, 1] <= min(low, top * 0.5)][:, [0, 2]]
+        P = P[P[:, 1] <= min(low, top * 0.5)]
+        if reach and nm in reach:
+            P = P[np.hypot(P[:, 0], P[:, 2]) <= reach[nm]]
+        Q = P[:, [0, 2]]
         Q = np.unique(np.round(Q, 2), axis=0)
         if len(Q) < 3:
             continue
@@ -199,7 +204,7 @@ def kit_hulls(path, names, low=2.5):
             upper.append(tuple(q))
         hull = lower[:-1] + upper[:-1]
         # (at most 14 corners: the least important dropped one by one - the smallest triangle with its neighbours)
-        while len(hull) > 14:
+        while len(hull) > most:
             areas = [abs(cross(hull[i - 1], hull[i], hull[(i + 1) % len(hull)])) for i in range(len(hull))]
             hull.pop(int(np.argmin(areas)))
         out[nm] = [[round(float(x), 2), round(float(z), 2)] for x, z in hull]
@@ -298,6 +303,15 @@ MODEL = {m[1]: i for i, m in enumerate(MODELS)}
 # corrective pass only those whose foot reached past 1.6 m did: the others stood at the ground at their axis, and on a
 # slope 4,517 of the island's 9,025 hung their downhill bottoms over it - tests/unit/world/rock-integration.test.mjs.)
 HULLS = kit_hulls(_ROCK_KIT, {m[1] for m in MODELS if m[0] == 'scan_rocks'})
+# ... and so does every tree, log, shrub and fern, on the outline of its root flare (its trunk's foot, a log's length):
+# standing at the ground at its axis, a tree on a slope hung the downhill side of its foot over the ground (a giant's
+# 4 m flare 2 m clear of a 30-degree hillside); at the lowest ground under its foot it stands upright with its uphill
+# roots in the hill. Never tilted to the slope: a tree grows plumb. (Grass and moss are too small to hang.)
+_FLORA_KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'world', 'kits', 'flora.glb')
+_FOOTED = {m[1] for m in MODELS if m[0] == 'flora' and not m[1].startswith(('grass', 'moss'))}
+HULLS.update(kit_hulls(_FLORA_KIT, _FOOTED, low=0.5, most=8,
+                       reach={n: FLORA[n]['trunkRadius'] * 2.5 + 0.3 for n in _FOOTED
+                              if FLORA.get(n, {}).get('trunkRadius', 0) > 0 and not n.startswith('log')}))
 # a cliff is set into its hill: it sinks until the ground behind it reaches the top of its back as it was before it
 # had roots (kit_backs, `back`), and is placed only where that leaves EMBED_SHOW of its height standing in front and
 # its roots lie in the hill: in no sixth of its width do more than BACK_SHOW of its deep-root and closure points

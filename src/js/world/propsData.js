@@ -979,3 +979,21 @@ export function fillHoles(h, nx, nz) {
   }
   return filled;
 }
+
+/**
+ * How light a point of the horizon's canopy sheet is, as a factor on its crown's colour: lighter where it stands above
+ * the mean of its four neighbours (a crown's sunlit top), darker below it (the shade between crowns), by `relief` per
+ * tenth of its tree's height, between `range`; and mottled by `mottle` (a hash of `seed`: the same in every block).
+ * Without `relief` and `mottle` (an older config): 1. Pure.
+ * @param {number} y the point's height
+ * @param {number} around the mean height of its four neighbours
+ * @param {number} tall its tree's height (m)
+ * @param {number} seed the point's place on the island's grid
+ * @param {{relief?:number, mottle?:number, range?:number[]}} sheet config.matanui.props.sheet
+ */
+export function sheetTone(y, around, tall, seed, sheet) {
+  const relief = sheet.relief || 0, mottle = sheet.mottle || 0, [lo, hi] = sheet.range || [0.6, 1.3];
+  const h = Math.sin(seed * 12.9898) * 43758.5453;
+  const k = (1 + relief * (y - around) / Math.max(1, 0.1 * tall)) * (1 + mottle * ((h - Math.floor(h)) - 0.5));
+  return Math.min(hi, Math.max(lo, k));
+}
