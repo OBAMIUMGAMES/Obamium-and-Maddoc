@@ -616,3 +616,30 @@ def export_glb(objs, path):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
                               export_texcoords=True, export_normals=True, export_materials='EXPORT', export_image_format='AUTO')
     return path
+
+
+def weather(obj, voxel=0.4, smooth=6, lumps=1.2, lump_scale=4.5, facets=0.6, facet_scale=2.2, target=None):
+    """Natural rock from overlapping masses: a voxel remesh fuses them into one surface, a smooth softens the joins,
+    broad lumps (clouds) and a faceted break-up (Voronoi) are pressed in; decimated to `target` triangles if given."""
+    m = obj.modifiers.new('remesh', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', voxel
+    apply_mods(obj)
+    if smooth:
+        s = obj.modifiers.new('smooth', 'SMOOTH')
+        s.factor, s.iterations = 0.8, smooth
+        apply_mods(obj)
+    if lumps:
+        tx = bpy.data.textures.new(obj.name + '_lumps', 'CLOUDS')
+        tx.noise_scale, tx.noise_depth = lump_scale, 2
+        d = obj.modifiers.new('lumps', 'DISPLACE')
+        d.texture, d.strength, d.mid_level = tx, lumps, 0.5
+    if facets:
+        fx = bpy.data.textures.new(obj.name + '_facets', 'VORONOI')
+        fx.noise_scale, fx.distance_metric = facet_scale, 'DISTANCE'
+        f = obj.modifiers.new('facets', 'DISPLACE')
+        f.texture, f.strength, f.mid_level = fx, facets, 0.4
+    apply_mods(obj)
+    if target:
+        decimate(obj, target=target)
+    recalc(obj)
+    return obj

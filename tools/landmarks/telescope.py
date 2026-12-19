@@ -46,6 +46,8 @@ HEAD = Vector((0.0, 0.0, 12.15))
 POSE = {'yaw_pivot': (0, 0, -62), 'pitch_pivot': (-18, 0, 0), 'elbow_pivot': (-52, 0, 0), 'head_pivot': (38, 0, 0)}
 
 # the base: an octagonal frustum on a plinth
+STACK_TRIS, CLIFF_TRIS = 7000, 9000          # the weathered rock at LOD0
+STAIR_X0, STAIR_Y, STAIR_W = -92.0, -7.9, 3.0  # the cliff stair: its foot on the beach, its line, its width
 R0, R1, H0, H1 = 3.9, 1.95, 0.35, 3.75           # circumradius at the foot / top, the frustum's foot and top heights
 PH = math.pi / 8                                 # octagon phase: a face (not a corner) towards +x
 
@@ -87,64 +89,84 @@ def base_low():
     return parts
 
 
+def _circle(c, r, n=12, a0=0.0, a1=2 * math.pi):
+    return [(c[0] + r * math.cos(a0 + (a1 - a0) * k / n), c[1] + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+
+
+# The drawings carved round the base, in the Mata Nui Online Game's layout (rows of small line drawings scratched into
+# every face, red studs set between them): original pictographs, not copies of the game's. Each is polylines in a unit
+# box (x across the face, z up it, both -0.5..0.5).
+GLYPHS = {
+    'toa': [_circle((0.0, 0.34), 0.1, 10), [(0.0, 0.24), (0.0, -0.08)], [(-0.26, 0.2), (0.0, 0.12), (0.26, 0.2)],
+            [(-0.18, -0.46), (0.0, -0.08), (0.18, -0.46)], [(0.26, 0.2), (0.32, 0.46)]],
+    'sun': [_circle((0.0, 0.0), 0.15, 12)] + [[(0.23 * math.cos(k * math.pi / 4), 0.23 * math.sin(k * math.pi / 4)),
+                                              (0.42 * math.cos(k * math.pi / 4), 0.42 * math.sin(k * math.pi / 4))] for k in range(8)],
+    'waves': [[(-0.45 + 0.9 * k / 12, z + 0.07 * math.sin(k * math.pi / 3)) for k in range(13)] for z in (0.25, 0.0, -0.25)],
+    'volcano': [[(-0.46, -0.42), (-0.12, 0.22), (0.12, 0.22), (0.46, -0.42)], [(-0.05, 0.3), (-0.12, 0.44)], [(0.05, 0.3), (0.12, 0.44)],
+                [(0.0, 0.3), (0.0, 0.47)]],
+    'mask': [[(-0.32, 0.36), (0.32, 0.36), (0.36, 0.0), (0.18, -0.42), (-0.18, -0.42), (-0.36, 0.0), (-0.32, 0.36)],
+             [(-0.24, 0.12), (-0.07, 0.05)], [(0.24, 0.12), (0.07, 0.05)], [(0.0, 0.3), (0.0, -0.12)], [(-0.12, -0.26), (0.12, -0.26)]],
+    'spiral': [[(0.03 * math.cos(t * 0.5) + (0.04 + 0.4 * t / 22) * math.cos(t * 0.5), (0.04 + 0.4 * t / 22) * math.sin(t * 0.5)) for t in range(23)]],
+    'star': [[(0.42 * math.cos(math.pi / 2 + k * 4 * math.pi / 5), 0.42 * math.sin(math.pi / 2 + k * 4 * math.pi / 5)) for k in range(6)]],
+    'scope': [[(-0.4, -0.45), (-0.1, -0.45), (-0.2, -0.2), (-0.3, -0.2), (-0.4, -0.45)], [(-0.25, -0.2), (-0.25, 0.0), (0.05, 0.22)],
+              _circle((0.12, 0.27), 0.07, 8), [(0.2, 0.32), (0.42, 0.44)]],
+    'fish': [[(-0.42, 0.0), (-0.1, 0.18), (0.25, 0.0), (-0.1, -0.18), (-0.42, 0.0)], [(0.25, 0.0), (0.42, 0.16), (0.42, -0.16), (0.25, 0.0)]],
+    'tree': [[(0.0, -0.46), (0.0, 0.3)], [(0.0, 0.0), (-0.26, 0.22)], [(0.0, 0.12), (0.24, 0.34)], [(0.0, 0.3), (-0.14, 0.46)],
+             [(0.0, 0.3), (0.14, 0.46)]],
+}
+
+
+def _stroke(M, p0, p1, w=0.026, depth=0.05):
+    """A groove from p0 to p1 (face-frame x, z): a cutter for the high poly."""
+    d = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+    if d < 1e-4:
+        return None
+    g = L.prism('groove', [(-w, -w), (d + w, -w), (d + w, w), (-w, w)], -0.5, depth)
+    g.rotation_euler = (0, -math.atan2(p1[1] - p0[1], p1[0] - p0[0]), 0)
+    g.location = (p0[0], 0, p0[1])
+    L.apply_transform(g)
+    return placed(g, M)
+
+
 def carvings(rng):
-    """Cutters for the high poly only (baked into the normal, occlusion and colour maps), and the studs' places.
-    Face 4 (towards the bridge, -x) carries the compass medallion; the others a star chart in an arched panel."""
+    """Cutters for the high poly only (baked into the normal, occlusion and colour maps), and the studs' places: on
+    each of the eight faces a frieze line at the foot and the top, a row of three drawings low on the face, a row of two
+    higher up, and red studs set between them (the Mata Nui Online Game's base; the drawings are original)."""
     cuts, studs = [], []
+    names = list(GLYPHS)
     for i in range(8):
-        zc = 2.05
-        M = face_frame(i, zc)
-        # the arched panel: 1.45 wide, 2.3 tall, 6 cm deep
-        outline = [(-0.72, -1.05), (0.72, -1.05), (0.72, 0.6)] + [(0.72 * math.cos(t), 0.6 + 0.5 * math.sin(t)) for t in [k * math.pi / 8 for k in range(1, 8)]] + [(-0.72, 0.6)]
-        panel = L.prism('panel', outline, -0.5, 0.06)
-        cuts.append(placed(panel, M))
-        # a tally strip under the panel: groups of short vertical grooves (original counting marks)
-        x = -0.68
-        for g_ in range(rng.randint(3, 5)):
-            for k in range(rng.randint(1, 4)):
-                t = L.prism('tick', [(x, -1.42), (x + 0.045, -1.42), (x + 0.045, -1.2), (x, -1.2)], -0.5, 0.035)
-                cuts.append(placed(t, M))
-                x += 0.09
-            x += 0.16
-            if x > 0.6:
-                break
-        if i == 4:
-            ring = L.lathe('medallion', [(0.0, -0.5), (0.58, -0.5), (0.58, 0.05), (0.0, 0.05)], n=28)
-            ring.rotation_euler = (math.radians(90), 0, 0)
-            L.apply_transform(ring)
-            ring.location = (0, 0, 0.05)
-            L.apply_transform(ring)
-            cuts.append(placed(ring, M))
-            for k in range(8):                      # the compass: eight rays cut deeper, long and short
-                ln = 0.5 if k % 2 == 0 else 0.3
-                a = k * math.pi / 4
-                ray = L.prism('ray', [(-0.05, 0.0), (0.05, 0.0), (0.0, ln)], -0.5, 0.11)
-                ray.rotation_euler = (0, a, 0)
-                ray.location = (0, 0, 0.05)
-                L.apply_transform(ray)
-                cuts.append(placed(ray, M))
-            continue
-        # a star chart: 4-7 stars joined by thin grooves; some stars are red studs
-        n = rng.randint(4, 7)
-        pts = [(rng.uniform(-0.55, 0.55), rng.uniform(-0.85, 0.85)) for _ in range(n)]
-        pts.sort(key=lambda p: p[0] + 0.3 * p[1])
-        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-            d = math.hypot(x1 - x0, z1 - z0)
-            g = L.prism('groove', [(0.0, -0.018), (d, -0.018), (d, 0.018), (0.0, 0.018)], -0.5, 0.1)
-            g.rotation_euler = (0, -math.atan2(z1 - z0, x1 - x0), 0)
-            g.location = (x0, 0, z0)
-            L.apply_transform(g)
-            cuts.append(placed(g, M))
-        for k, (x0, z0) in enumerate(pts):
-            hole = L.lathe('star', [(0.0, -0.5), (0.07, -0.5), (0.07, 0.12), (0.0, 0.12)], n=10)
+        half = lambda z: (R0 + (R1 - R0) * (z - H0) / (H1 - H0)) * math.sin(math.pi / 8) - 0.18     # noqa: E731
+        for zf in (0.72, 3.38):                                       # the frieze lines
+            M = face_frame(i, zf)
+            for zz in (0.0, 0.1):
+                c = _stroke(M, (-half(zf), zz), (half(zf), zz), w=0.022, depth=0.04)
+                cuts.append(c)
+        rows = ((1.3, 3, 0.52, 0.82), (2.62, 2, 0.46, 0.84))       # (height, count, glyph size, spacing)
+        for zr, n, size, gap in rows:
+            M = face_frame(i, zr)
+            pick = rng.sample(names, n)
+            for k, gname in enumerate(pick):
+                cx = (k - (n - 1) / 2) * gap
+                for line in GLYPHS[gname]:
+                    pts = [(cx + x * size, z * size) for x, z in line]
+                    for p0, p1 in zip(pts, pts[1:]):
+                        c = _stroke(M, p0, p1)
+                        if c:
+                            cuts.append(c)
+        # red studs: two between the rows, one over the upper row on every other face, set in drilled holes
+        Ms = face_frame(i, 1.98)
+        spots = [(Ms, -0.42 + rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05)), (Ms, 0.42 + rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05))]
+        if i % 2 == 0:
+            spots.append((face_frame(i, 3.12), rng.uniform(-0.2, 0.2), 0.0))
+        for M, x0, z0 in spots:
+            hole = L.lathe('stud_hole', [(0.0, -0.5), (0.085, -0.5), (0.085, 0.1), (0.0, 0.1)], n=10)
             hole.rotation_euler = (math.radians(90), 0, 0)
             L.apply_transform(hole)
             hole.location = (x0, 0, z0)
             L.apply_transform(hole)
             cuts.append(placed(hole, M))
-            if i % 2 == 0 or k % 2 == 0:
-                studs.append(M @ Vector((x0, 0.06, z0)))
-    return cuts, studs
+            studs.append(M @ Vector((x0, 0.06, z0)))
+    return [c for c in cuts if c], studs
 
 
 def gem_studs(points):
@@ -285,16 +307,24 @@ def site():
     The stack's sand floor is z = 0; the bridge deck and the cliff top are 1.5 m lower; the beach is at z = -19.4."""
     R = random.Random(23)
     out = {}
-    # the stack: rock masses rising from the sea, waisted, flaring to the top (as the reference's stack)
-    spec = [((0.0, 0.0, -17.0), (8.0, 7.5, 6.0)), ((0.6, -0.4, -9.5), (7.0, 6.6, 5.0)), ((-0.3, 0.3, -3.6), (10.5, 10.0, 3.8)),
-            ((2.5, 3.0, -12.0), (4.0, 3.5, 5.0)), ((-3.0, -2.5, -6.0), (4.5, 4.0, 4.0)), ((0.0, 0.0, -0.9), (11.8, 11.2, 1.4))]
-    stack = None
-    for k, (c, s) in enumerate(spec):
-        m = L.chunk(f'stack{k}', Vector(c), s, R, facets=40, yaw_only=True)
-        stack = m if stack is None else L.boolean(stack, m, 'UNION')
+    # the stack and the arch, one rock (Ivan Duch's painting): a waisted pillar rising from the sea, flaring to the
+    # crater, and a natural limb from its west shoulder to the cliff top, thick at both roots, its underside arched
+    spec = [((0.0, 0.0, -21.0), (8.5, 8.0, 6.0)), ((0.0, 0.0, -11.0), (6.2, 5.8, 11.0)),     # the foot and the waisted pillar
+            ((0.6, -0.4, -9.5), (6.6, 6.2, 5.0)), ((-0.3, 0.3, -3.6), (11.0, 10.5, 4.0)),
+            ((2.5, 3.0, -13.0), (4.2, 3.8, 6.0)), ((-3.0, -2.5, -6.5), (4.8, 4.2, 4.5)), ((0.0, 0.0, -0.9), (12.6, 12.0, 1.8)),
+            ((-13.0, 0.0, -7.5), (5.6, 5.0, 6.5)), ((-42.0, 0.4, -8.0), (6.5, 5.6, 7.0)), ((-35.5, 0.2, -5.6), (5.0, 4.6, 4.2)),
+            ((-19.0, 0.0, -5.2), (4.6, 4.4, 3.0))]
+    parts = [L.chunk(f'stack{k}', Vector(c), s, R, facets=40, yaw_only=True) for k, (c, s) in enumerate(spec)]
+    path = [Vector((-47.0, 0.4, -4.2)), Vector((-37.0, 0.6, -3.7)), Vector((-27.0, 0.1, -3.5)), Vector((-17.0, -0.3, -3.6)), Vector((-8.0, 0.0, -4.0))]
+    parts.append(L.sweep('arch', path, L.rounded_rect(7.0, 5.2, 1.8, 3), twist_up=Vector((0, 0, 1)), scale=[1.5, 1.1, 0.95, 1.1, 1.4]))
+    stack = L.join(parts, 'sea_stack')
+    L.weather(stack, voxel=0.35, smooth=6, lumps=1.1, facets=0.55, target=60000)
     L.boolean(stack, L.prism('top', [(-30, 0.0), (30, 0.0), (30, 20), (-30, 20)], -30, 30))
-    # the landing: the bridge arrives 1.5 m below the floor on the west; a flight of 5 climbs through the rim's gap
+    L.boolean(stack, L.prism('deck', [(-60, -1.5), (-7.0, -1.5), (-7.0, 8.0), (-60, 8.0)], -2.7, 2.7))
+    L.boolean(stack, L.prism('arch_end', [(-80, -40), (-45.0, -40), (-45.0, 20), (-80, 20)], -30, 30))    # the cliff takes over
+    # the landing: the arch arrives 1.5 m below the floor on the west; a flight of 5 climbs through the rim's gap
     L.boolean(stack, L.prism('landing', [(-16, -1.5), (-7.0, -1.5), (-7.0, 3.0), (-16, 3.0)], -2.3, 2.3))
+    L.decimate(stack, target=STACK_TRIS)
     L.recalc(stack)
     stack.name = stack.data.name = 'sea_stack'
     out['sea_stack'] = [stack]
@@ -308,7 +338,7 @@ def site():
     rim = None
     for k in range(13):
         a = math.radians(-150 + k * 25)
-        r = R.uniform(9.0, 10.2)
+        r = R.uniform(8.6, 9.6)
         c = Vector((math.cos(a) * r, math.sin(a) * r, R.uniform(0.3, 0.7)))
         m = L.chunk(f'rim{k}', c, (R.uniform(2.0, 2.8), R.uniform(1.4, 1.9), R.uniform(1.0, 1.7)), R, facets=26, yaw_only=True)
         rim = m if rim is None else L.boolean(rim, m, 'UNION')
@@ -316,32 +346,28 @@ def site():
     L.recalc(rim)
     rim.name = rim.data.name = 'crater_rim'
     out['sea_stack'].append(rim)
-    # the bridge: a natural arch from the cliff's top to the landing, its deck flat, its underside open
-    path = [Vector((-28.5, 0.3, -3.3)), Vector((-23.0, 0.6, -2.7)), Vector((-17.0, 0.2, -2.6)), Vector((-11.5, -0.2, -3.2))]
-    br = L.sweep('bridge', path, L.rounded_rect(5.0, 3.4, 0.9, 3), twist_up=Vector((0, 0, 1)), scale=[1.25, 1.0, 1.0, 1.2])
-    for k, (c, s) in enumerate((((-26.5, 0.5, -4.6), (3.2, 3.0, 2.4)), ((-13.0, -0.2, -4.4), (3.0, 3.2, 2.4)), ((-20.0, 1.6, -3.4), (2.2, 1.6, 1.4)), ((-17.5, -1.8, -3.6), (2.0, 1.4, 1.2)))):
-        L.boolean(br, L.chunk(f'brc{k}', Vector(c), s, R, facets=24, yaw_only=True), 'UNION')
-    L.boolean(br, L.prism('deck', [(-40, -1.5), (0.0, -1.5), (0.0, 6.0), (-40, 6.0)], -2.4, 2.4))
-    L.recalc(br)
-    br.name = br.data.name = 'rock_bridge'
-    out['sea_stack'].append(br)
-    # the cliff: a long block of masses west of the bridge, its face to the beach (-y), its top at z = -1.5
-    cliff = None
-    for k in range(11):
-        x = -34.0 - k * 5.2
-        c = Vector((x + R.uniform(-1, 1), 6.0 + R.uniform(-1.5, 1.5), -10.0 + R.uniform(-1, 1)))
-        m = L.chunk(f'cliff{k}', c, (R.uniform(4.5, 6.0), R.uniform(12.5, 14.0), R.uniform(9.5, 11.0)), R, facets=34, yaw_only=True)
-        cliff = m if cliff is None else L.boolean(cliff, m, 'UNION')
-    for k in range(6):                                   # buttresses and fallen blocks at the face's foot
-        c = Vector((-36.0 - k * 9.0 + R.uniform(-2, 2), -7.5 + R.uniform(-1, 0.5), -17.5 + R.uniform(-0.5, 1.0)))
-        L.boolean(cliff, L.chunk(f'foot{k}', c, (R.uniform(2.0, 3.5), R.uniform(1.6, 2.6), R.uniform(1.5, 3.0)), R, facets=22, yaw_only=True), 'UNION')
-    L.boolean(cliff, L.prism('ctop', [(-120, -1.5), (0, -1.5), (0, 20), (-120, 20)], -40, 40))
-    L.boolean(cliff, L.prism('cfloor', [(-120, -40), (0, -40), (0, -19.45), (-120, -19.45)], -40, 40))
+    # the cliff: weathered masses west of the arch, its face to the beach (-y), its top at z = -1.5
+    parts = []
+    for k in range(14):
+        x = -47.0 - k * 5.0
+        c = Vector((x + R.uniform(-1, 1), 5.0 + R.uniform(-1.5, 1.5), -10.0 + R.uniform(-1, 1)))
+        parts.append(L.chunk(f'cliff{k}', c, (R.uniform(4.5, 6.0), R.uniform(13.0, 14.5), R.uniform(9.5, 11.0)), R, facets=34, yaw_only=True))
+    x, z = STAIR_X0, -19.4                               # the rock the stair is cut into: carried out to its outer edge
+    while x < STAIR_X0 + 50.0:
+        parts.append(L.chunk('stair_rock', Vector((x + 2.0, STAIR_Y - 0.5, z - 3.5)), (4.2, 3.6, 5.0), R, facets=26, yaw_only=True))
+        x, z = x + 4.0, z + 4.0 * 17.9 / 50.2
+    for k in range(8):                                   # buttresses and fallen blocks at the face's foot
+        c = Vector((-50.0 - k * 7.5 + R.uniform(-2, 2), -8.0 + R.uniform(-1, 0.5), -17.5 + R.uniform(-0.5, 1.0)))
+        parts.append(L.chunk(f'foot{k}', c, (R.uniform(2.0, 3.5), R.uniform(1.6, 2.6), R.uniform(1.5, 3.0)), R, facets=22, yaw_only=True))
+    cliff = L.join(parts, 'cliff')
+    L.weather(cliff, voxel=0.45, smooth=5, lumps=1.4, lump_scale=5.0, facets=0.7, target=70000)
+    L.boolean(cliff, L.prism('ctop', [(-130, -1.5), (0, -1.5), (0, 20), (-130, 20)], -40, 40))
+    L.boolean(cliff, L.prism('cfloor', [(-130, -40), (0, -40), (0, -19.45), (-130, -19.45)], -40, 40))
     # the stair: 60 steps of 0.298 m in three flights of 20 with two landings, cut into the face from the beach
-    rise, run, w = 17.9 / 60, 0.75, 3.2
-    y0, y1 = -9.5, -9.5 + w
+    rise, run = 17.9 / 60, 0.75
+    y0, y1 = STAIR_Y - STAIR_W / 2, STAIR_Y + STAIR_W / 2
     steps, rings = [], []
-    x, z = -82.0, -19.4
+    x, z = STAIR_X0, -19.4
     for f in range(3):
         rings.append([(x - 0.5, y0 - 1.5, z - 0.7), (x - 0.5, y1, z - 0.7), (x - 0.5, y1, z + 4.6), (x - 0.5, y0 - 1.5, z + 4.6)])
         for k in range(20):
@@ -356,10 +382,11 @@ def site():
             L.bevel(land, 0.035, 1, 40)
             steps.append(land)
             x += 2.6
-    # the walk along the top from the stair's head to the bridge
-    rings.append([(-28.0, y0 - 1.5, -2.2), (-28.0, 3.5, -2.2), (-28.0, 3.5, 3.0), (-28.0, y0 - 1.5, 3.0)])
+    # the shoulder from the stair's head to the arch's root
+    rings.append([(-40.0, y0 - 1.5, -1.5), (-40.0, 3.5, -1.5), (-40.0, 3.5, 3.0), (-40.0, y0 - 1.5, 3.0)])
     cut = L.loft('stair_cut', [r for r in rings])
     L.boolean(cliff, cut)
+    L.decimate(cliff, target=CLIFF_TRIS)
     L.recalc(cliff)
     cliff.name = cliff.data.name = 'cliff'
     out['cliff'] = [cliff] + steps

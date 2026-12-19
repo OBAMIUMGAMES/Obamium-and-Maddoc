@@ -55,6 +55,7 @@ def sector(name, r0, r1, a0, a1, z0, z1, n=4):
 
 # ------------------------------------------------------------------------------------------------ the head
 HEAD_H = 18.0                   # the head's height (chin to crown), metres
+HEAD_BACK = 5.0                 # m: the head set back into the massif behind the terrace (its face's front at y ~ -0.9)
 
 
 def head():
@@ -75,7 +76,7 @@ def head():
     k = HEAD_H / (hi.z - lo.z)
     mid = (lo + hi) / 2
     for v in o.data.vertices:
-        v.co = Vector(((v.co.x - mid.x) * k, (v.co.y - mid.y) * k, (v.co.z - lo.z) * k))
+        v.co = Vector(((v.co.x - mid.x) * k, (v.co.y - mid.y) * k + HEAD_BACK, (v.co.z - lo.z) * k))
     for e in [x for x in bpy.data.objects if x.type == 'EMPTY']:
         bpy.data.objects.remove(e)
     L.recalc(o)
@@ -84,36 +85,52 @@ def head():
 
 
 # ------------------------------------------------------------------------------------------------ the hill
+OUTCROP_TRIS = 9000              # the rock mass at LOD0
+
+
 def outcrop():
-    """The rock the head sits on and is sunk into at the back: faceted masses (the Quaternius rocks' language), the
+    """The rock massif the head is carved out of: rock masses fused into one weathered surface, holding the head's sides and crown, the
     hill's front falling to the landing and the gorge; cleared where the face, the terrace, the dais and the stairs are."""
     R = random.Random(7)
     spec = [
-        ((0.0, 14.0, 5.0), (12.0, 8.5, 10.0)),      # behind the head: its crown below the brow
-        ((-6.0, 18.0, 9.0), (7.5, 6.0, 7.5)),
-        ((6.5, 17.0, 8.0), (6.5, 6.0, 8.0)),
-        ((13.5, 7.5, 4.0), (3.6, 6.0, 6.5)),        # the right flank (the flank stair climbs it)
-        ((-13.5, 8.0, 2.5), (3.6, 6.0, 5.0)),       # the left flank, lower
+        # the massif the head is cut from: behind it, rising over its crown, a spur on its right (the Spiril painting)
+        ((0.0, 17.0, 8.0), (18.0, 10.0, 12.0)),
+        ((8.0, 13.5, 15.0), (7.0, 7.0, 12.0)),      # the spur behind its right brow, the site's peak
+        ((-10.0, 13.0, 8.0), (8.0, 8.0, 9.0)),      # the lower left shoulder
+        ((0.0, 11.5, 14.0), (9.0, 5.0, 7.0)),       # the rock behind the crown
+        ((10.8, 3.5, 2.5), (3.8, 4.2, 3.6)),        # the ridges' feet beside the jaw (no gaps under them)
+        ((-10.8, 3.5, 2.5), (3.8, 4.2, 3.6)),
         ((0.0, 4.0, -3.4), (19.0, 14.0, 3.8)),      # the skirt under the terrace
         ((0.0, -16.0, -6.5), (19.5, 13.0, 6.5)),    # the hill's front body under the apron
         ((-14.0, -31.0, -9.5), (6.5, 9.0, 5.0)),    # its shoulders beside the stairs
         ((14.0, -31.0, -9.5), (6.5, 9.0, 5.0)),
         ((0.0, -42.0, -12.0), (14.0, 5.5, 4.0)),    # under the landing, falling into the gorge
         ((0.0, -12.0, -16.0), (24.0, 24.0, 6.0)),   # the hill's broad foot
-        ((13.5, 19.5, 2.5), (4.6, 4.8, 5.2)),       # the shoulder the flank stair arrives on
     ]
-    masses = [L.chunk(f'mass{k}', Vector(c), s, R, facets=40, yaw_only=True) for k, (c, s) in enumerate(spec)]
-    hill = masses[0]
-    for m in masses[1:]:
-        L.boolean(hill, m, 'UNION')
+    parts = [L.chunk(f'mass{k}', Vector(c), s, R, facets=40, yaw_only=True) for k, (c, s) in enumerate(spec)]
+    # the ridges falling from the massif down the head's sides to the terrace (the right one higher, as painted)
+    for side, (a, b) in ((1, ((16.0, 2.0, 1.5), (8.8, 9.5, 19.0))), (-1, ((-16.0, 2.5, 0.5), (-9.2, 9.0, 13.0)))):
+        for k in range(7):
+            t = k / 6
+            c = Vector(a).lerp(Vector(b), t)
+            r = 5.2 - 1.6 * t
+            parts.append(L.chunk(f'ridge{side}_{k}', c, (r, r * 1.1, r * 0.9), R, facets=30, yaw_only=True))
     for k in range(14):
         a = R.uniform(0, 2 * math.pi)
-        p = Vector((math.cos(a) * R.uniform(10, 17), 6 + math.sin(a) * R.uniform(6, 22), R.uniform(-10, 10)))
-        if abs(p.x) < 11.5 and p.y < 4:
+        p = Vector((math.cos(a) * R.uniform(10, 17), 9 + math.sin(a) * R.uniform(6, 20), R.uniform(-10, 14)))
+        if abs(p.x) < 11.5 and p.y < 6:
             continue
-        L.boolean(hill, L.chunk(f'ledge{k}', p, (R.uniform(1.5, 3.2), R.uniform(1.2, 2.5), R.uniform(0.9, 2.0)), R, facets=18, yaw_only=True), 'UNION')
+        parts.append(L.chunk(f'ledge{k}', p, (R.uniform(1.5, 3.2), R.uniform(1.2, 2.5), R.uniform(0.9, 2.0)), R, facets=18, yaw_only=True))
+    # one weathered mass, not a pile of boulders: the chunks fused by a voxel remesh and smoothed together
+    hill = L.join(parts, 'hill')
+    _remesh(hill, 0.5)
+    sm = hill.modifiers.new('smooth', 'SMOOTH')
+    sm.factor, sm.iterations = 0.8, 6
+    L.apply_mods(hill)
+    L.decimate(hill, target=60000)
     # clear: the face (in front of the head), the terrace's level, the dais and its stairs, the landing
-    L.boolean(hill, L.prism('clear', [(-8.6, -0.3), (8.6, -0.3), (8.8, 19.0), (-8.8, 19.0)], -16.0, 1.0))
+    # the face's niche: the rock holds the head's sides and crown from just behind its cheeks
+    L.boolean(hill, L.prism('clear', [(-7.2, -0.3), (7.2, -0.3), (7.0, 18.2), (-7.0, 18.2)], -16.0, HEAD_BACK - 5.2))
     L.boolean(hill, L.prism('flat', [(-18.5, 0.0), (18.5, 0.0), (18.5, 30.0), (-18.5, 30.0)], -48.0, -0.8))
     cyl = L.lathe('stair_well', [(R_OUT + 0.6, DECK - 2.0), (R_OUT + 0.6, 30.0)], n=40)
     cyl.location = (C.x, C.y, 0.0)
@@ -147,9 +164,27 @@ def outcrop():
     bm.to_mesh(hill.data)
     bm.free()
     print('OUTCROP islands dropped', len(small), 'of', len(islands), flush=True)
+    # the cut faces weathered like the rest: remeshed (their edges rounded), broad lumps pressed in, down to the budget
+    _remesh(hill, 0.4)
+    tx = bpy.data.textures.new('lumps', 'CLOUDS')
+    tx.noise_scale, tx.noise_depth = 4.5, 2
+    d = hill.modifiers.new('lumps', 'DISPLACE')
+    d.texture, d.strength, d.mid_level = tx, 1.3, 0.5
+    fx = bpy.data.textures.new('facets', 'VORONOI')
+    fx.noise_scale, fx.distance_metric = 2.2, 'DISTANCE'
+    f = hill.modifiers.new('facets', 'DISPLACE')
+    f.texture, f.strength, f.mid_level = fx, 0.7, 0.4
+    L.apply_mods(hill)
+    L.decimate(hill, target=OUTCROP_TRIS)
     L.recalc(hill)
     hill.name = hill.data.name = 'outcrop'
     return hill
+
+
+def _remesh(o, voxel):
+    m = o.modifiers.new('remesh', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', voxel
+    L.apply_mods(o)
 
 
 # ------------------------------------------------------------------------------------------------ the terrace
@@ -243,15 +278,6 @@ def terrace():
         P.append(block('landing_wall', sx * 11.6 - 0.25, sx * 11.6 + 0.25, LANDING_Y, C.y - 5.0, DECK, DECK + 0.95, bev=0.06))
         x0, x1 = sorted((sx * (HALF_W + 0.05), sx * 11.85))
         P.append(block('landing_wall', x0, x1, LANDING_Y, LANDING_Y + 0.5, DECK, DECK + 0.95, bev=0.06))
-    # the flank stair: 26 steps of 0.3 m up the right flank to the ledge beside the brow (the view over to Kini-Nui)
-    for k in range(26):
-        y0, z = -6.0 + 0.85 * k, 0.3 * (k + 1)
-        st = L.prism('rstep', [(10.4, z - 1.2), (14.4, z - 1.2), (14.4, z), (10.4, z)], y0, y0 + 0.95)
-        L.bevel(st, 0.05, 1, 40)
-        L.apply_mods(st)
-        L.jitter(st, 0.03, 2.0, seed=k)
-        P.append(st)
-    P.append(block('ledge', 10.0, 16.2, 15.9, 22.6, 7.35, 7.8, bev=0.12))
     return P
 
 
