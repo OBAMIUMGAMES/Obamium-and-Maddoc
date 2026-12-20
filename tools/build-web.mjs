@@ -8,9 +8,12 @@ import sharp from 'sharp';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
+import { packGlb } from './meshpack.mjs';
 
 // OUT=<dir> builds elsewhere (a second build while checks run from dist/); dist/ by default
 const OUT = process.env.OUT || 'dist';
+// APK=1: the build for the Android package (tools/build-apk.sh): see `halved` below
+const APK = process.env.APK === '1';
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/ui`, { recursive: true });
 await build({
@@ -35,8 +38,16 @@ const worldData = {
     // (and the landmarks' geometry: assets/world/landmarks/<id>.glb)
     // (and the GPU texture pack's KTX 2.0 containers: ASTC blocks of pictures with clear areas, about half their size)
     const deflated = /[\\/]assets[\\/](world[\\/]kits|world[\\/]landmarks|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$|\.ktx2$/;
-    b.onLoad({ filter: /.*/, namespace: 'optional' }, (a) => {
-      const bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
+    const halved = /[\\/]assets[\\/]world[\\/](landmarks|onu)[\\/]tex[\\/][^\\/]+\.jpg$/;
+    // (the world's models are packed first (tools/meshpack.mjs: meshopt, floats to 18 bits), unpacked by the data scripts)
+    const packed = /[\\/]assets[\\/]world[\\/](kits|landmarks)[\\/][^\\/]+\.glb$/;
+    b.onLoad({ filter: /.*/, namespace: 'optional' }, async (a) => {
+      let bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
+      if (bytes.length && packed.test(a.path)) bytes = (await packGlb(new Uint8Array(bytes))).bytes;
+      // the APK (APK=1, tools/build-apk.sh): the fallback pack's per-material pictures (landmarks, the underworld) at half
+      // size. Android phones whose GPU samples ASTC (nearly all) never read them - they use the GPU pack at full size -
+      // and the few that do not are old phones that could not hold them full size uncompressed (four bytes a texel).
+      if (bytes.length && APK && halved.test(a.path)) bytes = await sharp(bytes).resize({ width: Math.max(256, (await sharp(bytes).metadata()).width >> 1) }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
       return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
     });
     b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));

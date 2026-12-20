@@ -15,7 +15,7 @@ if [ ! -f "$PLATFORM" ]; then
 fi
 
 # 1. Bundle the web game
-(cd "$ROOT" && npm run --silent build:web)
+(cd "$ROOT" && APK=1 npm run --silent build:web)   # APK=1: the fallback textures at half size (build-web.mjs)
 
 # 2. Stage assets
 rm -rf "$OUT"; mkdir -p "$OUT/assets/www" "$OUT/classes" "$OUT/gen"
