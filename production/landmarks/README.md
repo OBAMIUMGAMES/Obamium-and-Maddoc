@@ -6,7 +6,7 @@ pieces. Each one has its source in `candidates/<name>/` and its game copy in `as
 | Landmark | Source | In the game | Where |
 |---|---|---|---|
 | The stone Toa head, its massif, the Amaja terrace and the viaduct to Kini-Nui | `candidates/stone_head/` | `toa_head.glb` | (−325.6, 530.5), Le-Wahi, facing Kini-Nui |
-| The Great Telescope, its sea stack, the natural arch and the cliff stair | `candidates/great_telescope/` | `great_telescope.glb` | (1012, −86), the Ta-Wahi beach |
+| The Great Telescope, its sea stack, the natural arch and the cliff stair | `candidates/great_telescope/` | `great_telescope.glb` | (1046, −100.6), the Ta-Wahi beach, the formation perpendicular to the shore (0.36.0) |
 
 `research/` holds the research reports the models follow.
 
@@ -34,17 +34,17 @@ Run every step from the repo root. `<ph>` is a folder of Poly Haven CC0 textures
    - `tex/<id>_<mat>_{c,n}.jpg`, with AO folded into the colour;
    - `gpu/*.ktx2` (ASTC 6x6; needs `astcenc`);
    - `landmarks.json`.
-8. **Place on the island**: `node tools/landmarks/game_place.mjs`. It edits `assets/world/matanui/height.bin`,
-   `mat.bin`, `props.bin` and `island.json`:
-   - carves the gorge under the head's viaduct;
-   - lays the sand landing at the telescope stair's foot (raised only);
-   - removes props inside a landmark's rock;
-   - adds or moves the fast-travel points;
-   - records what it did in `landmarks.json` (`placed`).
+8. **Fit the island to them**: `node tools/landmarks/footprints.mjs`, then the island's pipeline in order
+   (`tools/matanui`: `01_terrain`, `02_surface`, `09_structures`, `06_scatter`, `08_chart`, `03_export`).
+   - `footprints.mjs` writes `tools/matanui/data/landmarks.json`: each landmark's walkable top on a 1 m grid.
+   - The pipeline reads that file and `layout.py`:
+     - `RIVER_REACHES` widens Kini-Nui's river under the viaduct's arches.
+     - `LANDMARK_GROUNDS` grades the beach to the telescope stair's first step.
+     - `SITES['kini_nui']['bridge']` means the viaduct is the one bridge to the forecourt.
+     - `LANDMARKS[...]['on']` sets the fast-travel points on the landmarks.
+     - `06_scatter` keeps props out of the landmarks' rock.
 
-   Run it **once** on a fresh island export: restore the four island files from git first
-   (`git checkout -- assets/world/matanui/`). A second run lowers nothing, but it does not restore the props it
-   removed.
+   Nothing patches the exported island files any more. `game_place.mjs`, which did, is retired.
 9. **Build** (`npm run build:web`, `npm run build:apk`). Check in the game with
    `node tools/landmarks/landmarkshots.cjs <out-dir> --shots --walk`. It takes the review shots and walks the routes
    that must work: Kini-Nui's bridge to the Amaja circle, off the viaduct into the gorge, off the terrace edge, out

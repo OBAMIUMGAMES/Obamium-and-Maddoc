@@ -4,7 +4,7 @@ Instructions for coding agents (Codex and others). Read `README.md` first for th
 build. This file is the rules: what to run, where things are, what not to break, and the phone's performance limits.
 
 The game is a JavaScript/three.js brawler shipped as an Android APK whose single activity hosts the game in a
-fullscreen WebView. Current version **0.35.0** (versionCode 47); the APK that matches this tree is
+fullscreen WebView. Current version **0.36.0** (versionCode 48); the APK that matches this tree is
 `builds/toaku-desert-brawl.apk`.
 
 `CLAUDE.md`, `.claude/` and `studio-tests/` configure Claude Code, the tool the game was built with. Their
@@ -104,7 +104,7 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
 The target is the owner's **Samsung Galaxy S24**. The owner measured build 0.26.4 at about **50-60 FPS** on it and
 0.27.0 at 60 FPS (their screenshots' overlay), and 0.29.1 at 60 FPS at four places and 34 FPS (29.4 ms, worst
 100 ms) in Naho Falls' meadow (`design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md`, section 1). The current build
-0.35.0 has not been measured on a phone: its pause menu's BENCHMARK and the PERF overlay are how to measure it.
+0.36.0 has not been measured on a phone: its pause menu's BENCHMARK and the PERF overlay are how to measure it.
 Rules:
 
 - **No regressions.** Whatever adds triangles, draw calls, shader programs, texture memory or per-frame work must
@@ -140,8 +140,8 @@ Rules:
 - **Asset budgets:** triangle budgets per level of detail are in `design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md` and
   `design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md`. If a frame on the S24 is too heavy among Ko-Wahi's spruces,
   the cheapest cut is their level 1 and level 2 (`tools/envassets/flora_kit.py` `build_conifer`).
-- **Size:** the APK is 74.8 MB (0.35.0; 50.3 MB in 0.30.0). Packed (unpacked) sizes: `world/matanui.js` 17.6 MB
-  (24.3 MB), `world/matanui-gpu.js` 32.7 MB (43.3 MB, the ASTC textures), `world/matanui-tex.js` 15.9 MB (21.1 MB,
+- **Size:** the APK is 75.9 MB (0.36.0; 50.3 MB in 0.30.0). Packed (unpacked) sizes: `world/matanui.js` 18.6 MB
+  (25.8 MB), `world/matanui-gpu.js` 33.0 MB (43.6 MB, the ASTC textures), `world/matanui-tex.js` 15.6 MB (20.8 MB,
   the WebP/JPEG originals) and `game.js` 7.8 MB (13.1 MB). A device loads one of the two texture scripts, but the APK
   carries both. Do not add large assets without a reason.
 

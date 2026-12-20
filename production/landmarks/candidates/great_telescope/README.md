@@ -60,30 +60,45 @@ Toaku (3.6 m) stands about as high as the top of the base.
 |---|---|---|
 | T1: on the Ta-Wahi beach cliff, on a sea stack joined by a natural rock bridge | Yes: the sea stack, and a natural arch to the cliff with an open, arched underside, after the owner's sea-arch concept (Ivan Duch). | — |
 | T2: a stair cut up the cliff from the beach, then a short flight up the stack | Yes: both flights. | — |
-| T3: it reads the **night sky**; the base is carved all round | Each of the eight faces carries a frieze line at the foot and the top, a row of three small line drawings, a row of two above it, and red studs between them, laid out like the base in the Mata Nui Online Game. | The ten drawings (a Toa, a sun, waves, the volcano, a mask, a spiral, a star, a telescope, a fish, a tree) are new pictographs, not copies of the game's. |
-| T4: a tapered polygonal carved base, red stones, a ball joint, a grey jointed arm with a hinge, pistons and a ribbed section, a faceted green crystal, all in a white-rock ring with a sand floor | Every listed element is modelled. | — |
-| C5: the render looks octagonal | 8 faces, 5 drawings each (40 drawings). | The octagon matches the official render. |
+| T3: it reads the **night sky**; the base is carved all round | The base carries the Mata Nui Online Game's own panels, engraved into the stone in its own colours (the owner's request): the compass rosette, the constellation with its red key star and the prophecy picture, round the octagon (`PANEL_ORDER`), each panel's red stones set as studs in sockets. | The panels are traced into a relief (`tools/landmarks/mnog/`) and baked into the base's colour and normal maps (`lmbake.py` `engrave`), not modelled as geometry. **Rights flag:** LEGO/Templar artwork in a public repository (`tools/landmarks/mnog/README.md`, ASSET_REGISTRY `mnog-telescope-panels`). |
+| T4: a tapered polygonal carved base, red stones, a ball joint, a grey jointed arm with a hinge, pistons and a ribbed section, a faceted green crystal, all in a white-rock ring with a sand floor | Every listed element is modelled. The ring is the stack's own rock (11 masses fused with the stack, the crater cut into them), not separate white blocks. | The owner: the ring of placed white blocks "doesn't look natural or integrated". |
+| C5: the render looks octagonal | 8 faces, one panel each. | The octagon matches the official render. |
 | T6: the LEGO parts are not established | The arm is drawn new, not copied from parts. | — |
 | Scale | The device is 12 m to the head at rest. | MNOG shows it small on the stack. Here it is sized to read from the beach and still leave room for Toaku to stand at the base. |
 
-## Map coordinates
+## Map coordinates and orientation
 
-In the game the site stands at map (1012, -86), ground 20 m, turned 2.007 rad (115 degrees) so the arch reaches the
-Ta-Wahi beach cliff and the stack stands in the sea (`landmarks.json`). It was moved from the layout site
-`telescope` at (1026, 24) because that bluff had no sea in front of it for the stack. The fast-travel point
-"THE GREAT TELESCOPE" moved with it. The candidate is built round its own origin: the crater's sand floor is at
-z = 0, and the sea is 19.9 m below that.
+The whole formation stands **across the shore**, out to sea (the owner: "the whole rock arch pointed toward the sea so
+it sits perpendicular to the shoreline"):
 
-The island's terrain met the stair's foot 0.8 m under the sea, with the cliff rising right beside it, so
-`game_place.mjs` lays a **sand landing** at the foot: 39 height cells raised (at most 2.15 m), its top level with the
-first step (0.65 m over the sea) and its edges sloping into the water. 8 props in the site's rock were removed.
+- **Shoreline:** fitted from the island's own coast (z −175 to −55): x = 0.431 z + 995.7.
+- **Tangent:** (0.395, 0.918).
+- **Ocean normal:** (0.918, −0.395).
+- **Placement:** the site's +x (cliff → arch → stack) is laid along that normal. It stands at map (1046.0, −100.6),
+  ground 20 m, turned 0.406 rad (`game_export.mjs`). The stack is about 86 m out from the waterline, and the telescope
+  is on its seaward end, aimed out to sea (`POSE yaw_pivot` −86°).
+- **Before:** at (1012, −86), turned 2.007 rad, the arch ran roughly along the beach.
+
+The site is built with its stair on the −y face and then mirrored, so in the game the stair is on the face a walker
+meets coming up the Ta-Wahi beach from the south. They turn right, seaward, and climb. The device is not mirrored,
+so its panels read the right way round. The fast-travel point "THE GREAT TELESCOPE" stands on the crater floor
+(`layout.LANDMARKS` `on`).
+
+The island is fitted to it by the pipeline, not patched:
+
+- `tools/landmarks/footprints.mjs` writes the site's walkable top.
+- `01_terrain.py` `landmark_grounds` grades the beach to the first step (`layout.LANDMARK_GROUNDS`: 51 cells, at
+  most 5.1 m).
+- `06_scatter.py` keeps props out of its rock.
+
+The candidate is built round its own origin: the crater's sand floor is at z = 0, and the beach is 19.4 m below that.
 
 Its ground is its own drawn top (`landmarkMound`): a body swims to the landing, climbs the cliff stair, crosses the
 arch, walks into the crater and can jump off into the sea.
 
 Rock hangs over the inner side of the stair, about 9 m above the treads. A height grid holds one surface per point,
 so that rock's top would have stood in the stair as a wall nobody can see. `landmarks.json` gives the stair a
-headroom lane (`clear`: bx −92.5 to −41, by −9.6 to −6.2, floor rising from −19.4 to −0.4, 4.4 m kept clear), and
+headroom lane (`clear`: bx −92.5 to −41, by 5.6 to 10.2 after the mirror, floor rising from −19.4 to −0.4, 4.4 m kept clear), and
 `landmarksData.clearClip` leaves surfaces above that out of the ground. The rock is still drawn and the treads are
 walkable.
 
@@ -100,49 +115,76 @@ The cliff is now voxel-remeshed a second time (0.3 m) after weathering, and deci
 `tests/unit/world/landmarks-data.test.mjs` checks the stair's ground, and a bake log line `BOOLEAN ROLLED BACK`
 means a cut was lost.
 
-A boulder sits beside the stair's foot on the landing. You step onto the first tread from the landing in front of it
-(0.3 m up), not from the side, where the stair's edge is 0.7 m.
+The stair is cut into the cliff:
+
+- An outer lip of broken rock stands 1–2.6 m over the treads, with gaps to look out through.
+- Spurs and bays break the cliff face.
+- Rock is carried out to the stair's outer edge, so there is no ramp with steps set on top.
+- The beach's sand is graded up to the first tread.
+- The coastal rock is mostly bare: moss 0.12–0.18, down from 0.9–1.0.
 
 ## LOD triangle counts
 
 | Part | LOD0 | LOD1 | LOD2 |
 |---|---:|---:|---:|
 | telescope_base | 944 | 472 | 202 |
-| red_studs | 1,520 | 1,326 | 1,326 |
+| red_studs | 608 | 530 | 530 |
 | lens_crystal | 32 | 32 | 32 |
 | arm_yaw | 1,004 | 502 | 328 |
 | arm_lower | 992 | 496 | 412 |
 | arm_upper | 844 | 422 | 342 |
 | arm_head | 648 | 324 | 290 |
-| **device total** | **5,984** | **3,574** | **2,932** |
-| sea_stack | 8,010 | 4,004 | 1,600 |
-| cliff | 12,060 | 6,030 | 2,412 |
-| **site total** | **20,070** | **10,034** | **4,012** |
+| **device total** | **5,072** | **2,778** | **2,136** |
+| sea_stack | 10,202 | 5,100 | 2,040 |
+| cliff | 16,558 | 8,278 | 3,310 |
+| **site total** | **26,760** | **13,378** | **5,350** |
 
-In the game, merged per material: 26,054 / 13,608 / 6,930 triangles (LOD lines at 140 m and 420 m).
+In the game, merged per material: 31,832 / 16,156 / 7,472 triangles (LOD lines at 140 m and 420 m).
+
+The rock is shaded smooth (75°), its detail in the baked normal map. At 32°, with 7,220 / 12,110 triangles, the
+decimated facets read as dark flat shards (the owner's report on 0.36.0's first bake); the budgets went to 10,000
+for the stack and 13,500 for the cliff before the stair is cut (`telescope.py` `STACK_TRIS`, `CLIFF_TRIS`). The
+device keeps its 32° flat shading.
+
+Decimation also left sliver triangles folded back over their neighbours: 82 edges on the stack and 69 on the cliff
+bent more than 110°. Shaded smooth they are dark shards, and the bake wrote a hard tilt into the normal map under
+each. `lmlib.unfold` now relaxes those vertices after the decimate (edges past 100°: stack 103 → 10, cliff 41 → 14
+before its stair cut; those left are real edges, where a flat cut meets an overhang), and closes the small holes a
+boolean left in the stack's shell (11 open edges).
 
 GLB sizes (textures embedded as JPEG at 2048 / 1024 / 512 px):
 
 | File | LOD0 | LOD1 | LOD2 |
 |---|---:|---:|---:|
-| great_telescope | 2.3 MB | 1.3 MB | 0.55 MB |
-| telescope_site | 6.0 MB | 2.3 MB | 0.86 MB |
+| great_telescope | 2.3 MB | 1.2 MB | 0.50 MB |
+| telescope_site | 6.2 MB | 2.4 MB | 0.90 MB |
 
 Materials: 4 baked (base, arm, stack, cliff) plus 2 plain (lens, studs), so 6 draws for device and site together.
 
 How it was made:
 
 - The high-poly sources are voxel remeshes of the low-poly parts, eroded on convex edges and pitted (`lmlib.high_from`).
-- The carvings are pressed into the base's remeshed surface (`lmlib.carve_into`), not cut with booleans. Both of
-  Blender's boolean solvers failed here: the exact one ran out of memory on the 37th cut, and the fast one left the
-  mesh unsealed, which made the remesh come out as scraps.
+- The panels are engraved in the bake. `telescope.py` `panel_attrs` writes each high-poly point's place on its face's
+  panel (`panel_uv`). `lmbake.stone_look` reads the relief atlas through it: the cuts are darkened toward the
+  stone's shadow, pushed into the height and given deeper occlusion, and the proud lines are lifted a little.
 - The base, stack and arm base colours are graded darker after the bake (`lmgrade.py`, gain 0.62 for the stone and
-  0.8 for the arm), as on the stone head: straight out of the bake they read near-white.
+  0.8 for the arm), as on the stone head: straight out of the bake they read near-white. The arm's map is unchanged.
 
 Known issues:
 
-- The red studs do not decimate (1,326 triangles at LOD2). They are many separate small gems; LOD2 should drop or
-  merge them.
+- The red studs do not decimate (530 triangles at LOD2).
+- The stair is 4.2 m wide (`STAIR_W`). At 3.0 m a body of Toaku's 0.9 m radius had about 1.5 m of it to stand on,
+  and the walk from the beach stuck on its side wall at the first tread. A unit test now keeps 3.6 m of it level
+  from side to side. Widened, its inner edge ran under the overhang, whose underside then hung 4.7 m over the
+  treads, inside the 4.4 m headroom lane, and the ground read the ceiling as a slope up the inner side. The cut now
+  stands 5.8 m over each tread's foot (it was 4.6).
+- Two of the fallen blocks at the cliff's foot (`foot6`, `foot7`) stood on the stair's own line, in front of its first
+  tread: a 3 m lump with a 1 m gap beside it, too narrow for a body 1.8 m across. The walk from the beach stopped
+  there. Blocks before the stair's foot are now set into the face, and a unit test checks the sand before the first
+  tread (`tests/unit/world/landmarks-data.test.mjs`).
+- The studs sit 4 cm proud of the low-poly face. At first they sat 6 cm behind it, where the face hid them, and only
+  the bake's socket showed, as a black pit.
 - The arm is static in the game: the "look through the telescope" mechanic is not implemented.
-- The carving edges step at the 2 cm remesh size, visible only in close-ups (`renders/close_carvings.jpg`).
-- The ring stones stay white on purpose (T4: "a white-rock ring").
+- The engraving is as sharp as the base's 1024 px map: a panel is about 2.7 m tall on 1024 px of the octagon's unwrap.
+- The renders in `renders/` show the earlier version: the arch along the shore, the white ring, the drawn
+  pictographs. The game's shots are in `production/qa/evidence/` (0.36.0).

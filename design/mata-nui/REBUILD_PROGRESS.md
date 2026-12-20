@@ -2,6 +2,127 @@
 
 Plan: `MATA_NUI_REBUILD_PLAN.md`. Newest first.
 
+## 2026-12-19 — LM-8: Kini-Nui river and bridge, the telescope turned to the sea, coast formations (0.36.0)
+
+The owner approved both landmarks and asked for an environmental correction pass. The requests:
+- Kini-Nui: one continuous bridge, water under its arches in a natural river valley, natural banks on every river,
+  and no creases round the head.
+- The Great Telescope: the whole rock arch perpendicular to the shore, out to sea, with the telescope at the
+  seaward end. A player coming from the beach turns right, climbs a stair carved in the cliff and reaches the
+  platform. Less moss, a rim that belongs to the rock, and the MNOG drawings engraved in the stone.
+- Coastal rock formations wherever the coast is empty.
+
+Mid-task the owner added: widen the whole river and its waterfall, as in the Spiril painting.
+
+Everything is made by the pipelines. Nothing in the exported island is patched: `tools/landmarks/game_place.mjs` is
+retired, and `tools/landmarks/footprints.mjs` plus `tools/matanui` replace it.
+
+**Kini-Nui**
+- **The bridge.** It is the head site's viaduct, extended to 7 arches and 92.4 m (`head_site_frame.py` `NARCH`). It
+  runs from the head's landing (z 486.5) to Kini-Nui's forecourt (z 394.1), with one stone, one deck height, one
+  parapet and one width. The kit bridge that carried the last stretch is gone (`09_structures.py` `kini_nui`).
+- **The river.** The whole Kini stream is wider: `width_mu` 3.75 → 7.0, and its head 7 m lower, so it runs well
+  under the arches' springing. Its waterfall is 55 m past the bridge (7.8 m drop, in the forest).
+  - Under the viaduct, `layout.RIVER_REACHES` bends it into a broad reach from z 397.5 to 480.5. Water runs under
+    all seven arches. The reach eases back to the stream's width over 60 m at each end, and its banks are steeper
+    rock.
+  - A few gravel bars gather downstream, beside the viaduct (`bar_side`). The terrain step hands the bar mask to
+    the surface step (`terrain.npz` `bars`), so a bar is shingle however wide it is. Before that, one bar under the
+    head's arches read as a grassy island.
+- **The landings.** At both ends the ground stood up to 0.4 m above the 62.4 m deck and showed through the paving.
+  `layout.LANDMARK_GROUNDS` now lowers it there, lowering only (`below`), to 0.45 m under the deck.
+- **Every river's banks** (`02_surface.py`, `06_scatter.py`):
+  - The bank is a band of wandering width, 3–13 m, with a ragged edge. It is gravel and grey cobbles, mud in the
+    jungle and Ga-Wahi, and broken stone where the bank is cut steep (Poly Haven mud_forest, rocky_trail, gray_rocks).
+  - Rocks lie along the banks (the processed rock kit) and flax grows by the water.
+  - After the owner's reference pictures (rounded grey boulders grouped at the water's edge, some in the stream;
+    small stones in the grass near it), two more layers of the kit's own boulders (no new models, no new draws):
+    `riverstone`, groups straddling the edge, from about 6 m into the water to 4 m up the bank (1,448 stones), and
+    `pebble`, the same stones small, scattered in the grass within about 14 m of the water (400).
+
+**The Great Telescope**
+- **Orientation.** The local shoreline was fitted (x = 0.431·z + 995.7, ocean normal (0.918, −0.395)). The whole
+  formation (cliff, arch, stack, crater) now runs along that normal, out to sea: `at` (1046, 20, −100.6), yaw 0.406.
+  The site is mirrored, so from the beach the stair is a right turn. It was walked in the game, not just rotated.
+- **The stair** is cut into the cliff, with rock on both sides. Its first tread meets sand laid level with it
+  (`LANDMARK_GROUNDS`).
+- **The rock** is bare and brown (moss 0.12–0.18), and the crater rim is the stack's own rock.
+- **No flat shards.** The owner saw parts of the rock as dark flat triangles. The decimated rock was shaded flat at
+  32°, so each facet showed. It is now shaded smooth (75°), its detail in the baked normal map, and it keeps more of
+  its triangles (stack 7,000 → 10,000, cliff 9,000 → 13,500).
+- **The stair's foot.** Two of the blocks at the cliff's foot stood on the stair's line, a 3 m lump in front of the
+  first tread that stopped Toaku walking up from the sand. They are now set into the face, and a unit test keeps
+  that ground clear.
+- **The drawings.** The MNOG base panels are traced into a relief atlas (`tools/landmarks/mnog_panels.py`) and
+  engraved in the bake, in the base's own stone colours. The red stones sit in their sockets.
+  - On the first bake the studs sat behind the low-poly face and the socket read as a black pit. They now sit 4 cm
+    proud of it.
+  - **Rights flag:** this is LEGO/Templar artwork in a public repository (`tools/landmarks/mnog/README.md`).
+
+**Coast formations** (`tools/envassets/coast_formations.py`, procedural, Poly Haven rock_face_03 CC0)
+- Two sea stacks and one sea arch, in the same build as the telescope's rock: weathered, with bedding ledges and a
+  wave notch. They are added to the scanned-rock kit (`scan_rocks.glb`, 163 nodes; its atlas is now 2048×1536).
+- `06_scatter.py` first placed them out in the shallows, 8–45 m off the shore. The owner did not like rock standing
+  alone in the water. They now stand on the waterline where the shore carries no other rock: feet in the wash, from
+  some 10 m out to a metre or two up the sand, smaller than before, each ringed by the shore's own boulders
+  (`stackrock`). They stay away from the telescope, the villages, the routes and Ko-Wahi's ice: 9 of `stack_coast_a`, 2 of `stack_coast_b` and 7 of `arch_coast_a`, with 251 boulders round them. None is
+  a copy of the telescope's arch.
+- Their build is not byte-reproducible: two runs differ by about 90 bytes.
+
+**Measured** (SwiftShader, 1280×720, the same cameras before and after):
+| View | Draw calls | Triangles | Shadow triangles |
+|---|---:|---:|---:|
+| Kini-Nui aerial | 314 → 313 | 1.28 M → 1.31 M | — |
+| Bridge approach | 182 → 181 | 408.6 k → 467.3 k | — |
+| Under the arches | 186 → 191 | 517 k → 573 k | — |
+| Head terrace | 212 → 209 | 595 k → 674 k | 25.0 k → 13.6 k |
+
+- Most of the added triangles are the new bank stones and pebbles: the island's props went from 34,897 to 37,050.
+  They reuse the kit's boulders, so they add no draw calls.
+- The telescope moved, so its views cannot be compared with 0.35.0's. Its own cost is the same frame with the
+  landmark hidden:
+  - aerial: +12 calls, +39 k triangles;
+  - beach stair: +12 calls, +39 k triangles, +3.3 k shadow triangles;
+  - platform: +10 calls, +19 k triangles, +7.5 k shadow triangles.
+- The telescope's triangles are 31,832 / 16,156 / 7,472 per LOD (24,398 / 12,439 / 5,984 before the smoother rock).
+- Banks and coast, whole frame:
+  - Ga-Wahi river: 191 calls, 504 k triangles;
+  - Le-Wahi river: 248 calls, 794 k triangles;
+  - sea arch: 77 calls, 200 k triangles;
+  - stacks: 60 calls, 97 k triangles.
+- SwiftShader counts work, not speed. Nothing here was measured on a phone.
+
+**Walks** (`landmarkshots.cjs --walk`, the real game stepping Toaku):
+| Walk | Result | Detail |
+|---|---|---|
+| Kini-Nui's forecourt over the viaduct to the Amaja circle | ok | 0 jumps |
+| Off the viaduct into the river | ok | lands in the water at full health |
+| Off the head terrace's edge | ok | |
+| Telescope: along the beach, right, up the stair, over the arch to the crater | ok | about 22 s, 0 jumps, ends on the crater floor |
+| Off the arch into the sea | ok | |
+
+The stair walk failed twice before it passed:
+- Two fallen blocks stood in front of the first tread.
+- The stair was 3.0 m wide. With Toaku's 0.9 m radius he had about 1.5 m to stand on, and he caught on its side.
+
+It is now 4.2 m wide, cut 5.8 m high.
+
+**Tests**
+- `npm test`: 1,064 tests, 1,060 pass.
+- The 4 failures (406, 407, 410 and 413) are the traversal survey's. It was recorded on an older island, and these
+  failed before this pass.
+- New: the sand before the stair's first tread is clear of rock, and 3.6 m of the stair is level from side to side
+  over its whole flight (`tests/unit/world/landmarks-data.test.mjs`).
+
+**Evidence:** `production/qa/evidence/landmarks/correction-0.36.0/` (before/after of the 7 views asked for, plus
+the stair, the drawings, the crater, two riverbanks and the coast formations).
+
+**Not done / known**
+- The Quaternius MegaKit source archive is not on this machine. The banks use the rock kit already processed from it,
+  and the coast formations are procedural.
+- The river banks in the reach are steep rock walls. Their stone texture's tiling shows as a grid at grazing angles.
+- No device was measured. No FPS is claimed.
+
 ## 2026-12-18 — STZ-1: style guide and MegaKit flora pipeline
 
 **Done**

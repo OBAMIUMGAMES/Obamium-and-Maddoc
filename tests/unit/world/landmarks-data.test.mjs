@@ -124,7 +124,24 @@ test('the telescope stair is one flight under the rock that hangs over it, its g
     const fx = (bx - g.x0) / g.cell, fz = (-by - g.z0) / g.cell, i = Math.round(fx), k = Math.round(fz);
     return g.h[k * g.nx + i];
   };
-  for (const by of [-8.8, -8.0, -7.2]) {
+  // from the beach (the island's sand, laid level with the first tread at -19.4: layout.LANDMARK_GROUNDS) to the
+  // stair's foot: a walker comes from the sand on its outer side (by > 10) and turns right onto it. No rock stands
+  // in that corner, over more than a body's width (Toaku: 1.8 m across)
+  for (let by = 7.0; by <= 13.0; by += 0.4) {
+    for (let bx = -95.0; bx <= -91.6; bx += 0.4) {
+      const y = at(bx, by);
+      assert.ok(!(y > -19.4 + 0.6), `by ${by.toFixed(1)}: at bx ${bx.toFixed(1)} rock stands ${(y + 19.4).toFixed(2)} m over the sand before the stair`);
+    }
+  }
+  // wide enough for every fighter: across 3.6 m of it (a body of Toaku's 0.9 m radius has 1.8 m to stand in) the
+  // ground is one tread, level side to side; at 3.0 m wide he had some 1.5 m and caught on its walls
+  for (let bx = -91.0; bx <= -43.0; bx += 2.0) {
+    const ys = [];
+    for (let by = 6.1; by <= 9.7 + 1e-6; by += 0.4) ys.push(at(bx, by));
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    assert.ok(ys.every((y) => y === y) && hi - lo < 0.45, `at bx ${bx.toFixed(1)} the stair is not 3.6 m wide: its ground across by 6.1..9.7 runs ${lo.toFixed(2)}..${hi.toFixed(2)}`);
+  }
+  for (const by of [6.6, 7.9, 9.2]) {                 // (the site is mirrored: its stair runs at by +7.9, `clear` y 5.6 .. 10.2)
     let prev = at(-91.5, by);
     for (let bx = -91.1; bx <= -42.5; bx += 0.4) {
       const y = at(bx, by);

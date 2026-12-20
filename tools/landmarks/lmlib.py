@@ -228,6 +228,36 @@ def duplicate(obj, name, coll=None):
     return link(o, coll)
 
 
+def unfold(obj, angle=100.0, rounds=12, holes=12):
+    """Take the folds out of a decimated rock: a collapse leaves a few sliver triangles folded back over their
+    neighbours (edges of more than `angle` degrees between faces, where the rock bends no more than some 60). Drawn
+    smooth they are dark shards, and the bake writes a hard tilt into the normal map under each (the owner, of the
+    Great Telescope's first 0.36.0 bake: "dark flat triangles sticking out"). Each round relaxes the folded edges'
+    vertices toward their neighbours until none is left (or `rounds` run out); and closes any hole of up to `holes`
+    edges a boolean left in the shell. Returns the folded edges (before, after)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    folded = lambda: [e for e in bm.edges if len(e.link_faces) == 2 and math.degrees(e.calc_face_angle(0)) > angle]
+    before = len(folded())
+    open_edges = [e for e in bm.edges if len(e.link_faces) < 2]
+    if open_edges:
+        bmesh.ops.holes_fill(bm, edges=open_edges, sides=holes)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    for _ in range(rounds):
+        f_ = folded()
+        if not f_:
+            break
+        vs = {v for e in f_ for v in e.verts}
+        vs |= {n for v in list(vs) for e in v.link_edges for n in e.verts}
+        bmesh.ops.smooth_vert(bm, verts=list(vs), factor=0.6, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.normal_update()
+    after = len(folded())
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return before, after
+
+
 def recalc(obj):
     bm = bmesh.new()
     bm.from_mesh(obj.data)

@@ -53,8 +53,8 @@ The layout follows the Spiril painting (owner's reference) and research H1 and H
 | Head | 18.0 m tall | On a rock outcrop terrace, facing the viaduct and the temple. |
 | Drum dais | inner radius 7.2 m, outer radius 10.8 m | A ring of Amaja sand with standing stones in front of the head. |
 | Curved stairs | two flights | They go round the dais down to a landing at y = −44 m. |
-| Viaduct | 5 arches, 67.6 m long, deck 11.1 m wide | Each span is 10 m, with 2.4 m piers and 4 m abutments. The deck sits at −7.5 m relative to the terrace. |
-| Kini-Nui | — | The temple's own `bridge_a` pieces carry the deck to the temple's stair foot. In the composition the temple centre is 165.6 m from the head. |
+| Viaduct | 7 arches, 92.4 m long, deck 11.1 m wide | Each span is 10 m, with 2.4 m piers and 4 m abutments. The deck sits at −7.5 m relative to the terrace. It is the site's one bridge: it reaches Kini-Nui's forecourt (z 394.1), and the kit bridge that used to carry the last stretch is gone. |
+| Kini-Nui | — | The viaduct lands on the temple's forecourt (`tools/matanui/09_structures.py`, `kini_nui`). In the composition the temple centre is 165.6 m from the head. |
 
 ## Scale against Toaku
 
@@ -69,7 +69,7 @@ Toaku is 3.6 m tall in the scale renders, from the game's rig.
 | Research | What the model does | Why |
 |---|---|---|
 | H1: a giant carved head at the Kini-Nui complex, at the plateau's edge, by the Amaja circle | Yes: a head on an outcrop terrace, with an Amaja sand ring on the dais in front of it. | — |
-| H3: two halves across a ravine with a stream, joined by a bridge; the head is on the far side | Yes: a river gorge under a 5-arch viaduct, with the head on the far bank. | The painting shows the same arrangement. |
+| H3: two halves across a ravine with a stream, joined by a bridge; the head is on the far side | Yes: a widened river under a 7-arch viaduct, with the head on the far bank. | The painting shows the same arrangement. |
 | H4: an urn or brazier on top of the head | **Not modelled.** | The owner's GLB has no urn, and the owner asked for this model to be used. It is a small separate prop and can be added on request. |
 | H5: whose head it is is disputed (Mata Nui, a Toa or a Matoran) | The owner's model is used, read as a Toa head. | The owner's call. |
 | C4: the Kini-Nui temple differs between media | MNOG temple (the existing kit) with the MoL head and bridge area. | This mix is the deliberate choice C4 recommends. |
@@ -79,19 +79,23 @@ Toaku is 3.6 m tall in the scale renders, from the game's rig.
 ## Map coordinates
 
 In the game the site stands at map (−325.6, 530.5), ground 69.9 m, turned π so it faces Kini-Nui
-(`assets/world/landmarks/landmarks.json`). The viaduct's far end meets the end of Kini-Nui's own bridge at
-z = 418.9, at the bridge's walking level (62.4 m).
+(`assets/world/landmarks/landmarks.json`). The viaduct runs from the head's landing (z 486.5) to Kini-Nui's
+forecourt (z 394.1) at the walking level 62.4 m.
 
-What the placement changed in the island (`tools/landmarks/game_place.mjs`):
+The island is built round it by the island pipeline (`tools/matanui`), not patched after export
+(`tools/landmarks/game_place.mjs`, which did that, is retired):
 
-- **The gorge.** The terrain under the viaduct is lowered into a gorge from z 430 to 481, floor 47 m: 341 height
-  cells, at most 15.9 m deeper. Its banks are mossy outcrop and its floor gravel. It starts 6 m past the river
-  (z 400 to 424) so the river's water does not spill into it.
-- **Props.** 39 props inside the site's rock or over the lowered ground were removed.
-- **Fast travel.** A new gazetteer entry, "STONE TOA HEAD", stands on the terrace before the head.
+- **The river.** `layout.RIVER_REACHES['kini']` bends the Kini stream into a broad reach under the viaduct, from
+  z 401 to 481, so water runs under all seven arches. It narrows again over 60 m at each end, has a few gravel bars,
+  and has rocky banks. The whole stream is wider (`RIVERS['kini']`), and its waterfall is 55 m downstream.
+- **The landing.** `layout.LANDMARK_GROUNDS` lowers the ground under the head's landing 0.45 m below the deck (it
+  showed through the paving).
+- **The footprint.** `tools/landmarks/footprints.mjs` writes the site's solids into `tools/matanui/data/landmarks.json`;
+  the scatter (`06_scatter.py`) leaves no prop inside them.
+- **Fast travel.** A gazetteer entry, "STONE TOA HEAD", stands on the terrace before the head.
 
 Its ground is its own drawn top (`landmarkMound`): a body walks along the viaduct, up the curved stairs to the Amaja
-circle, is stopped by the rock, and can jump off the viaduct into the gorge.
+circle, is stopped by the rock, and can jump off the viaduct into the river.
 
 ## LOD triangle counts
 
@@ -102,10 +106,10 @@ Triangle counts (from `stats.json`):
 | Head (owner's mesh) | 10,610 | 5,304 | 1,908 |
 | Rock massif | 9,000 | 4,500 | 1,620 |
 | Terrace, dais and stairs | 9,510 | 4,754 | 1,710 |
-| Viaduct | 3,304 | 1,652 | 594 |
-| **Total** | **32,424** | **16,210** | **5,832** |
+| Viaduct (7 arches) | 4,528 | 2,264 | 814 |
+| **Total** | **33,648** | **16,822** | **6,052** |
 
-In the game: 32,424 / 16,209 / 5,824 triangles (LOD lines at 160 m and 460 m), 4 materials, so 4 draws per LOD
+In the game: 33,648 / 16,821 / 6,037 triangles (LOD lines at 160 m and 460 m), 4 materials, so 4 draws per LOD
 (plus a shadow-only copy of LOD2).
 
 Maps: each part has base colour, normal and ORM maps.
@@ -113,7 +117,7 @@ Maps: each part has base colour, normal and ORM maps.
 - They are baked at 2048 px; the `textures/` folder holds them as JPEG.
 - Each GLB embeds them as JPEG at its LOD's size: LOD0 at 2048 px, LOD1 at 1024 px, LOD2 at 512 px.
 
-GLB sizes: LOD0 10.8 MB, LOD1 4.0 MB, LOD2 1.4 MB. In the game its maps are ASTC 6x6 KTX2 (15.5 MB of GPU
+GLB sizes: LOD0 11.0 MB, LOD1 4.1 MB, LOD2 1.5 MB. In the game its maps are ASTC 6x6 KTX2 (15.5 MB of GPU
 memory), with JPEG for devices without ASTC.
 
 The base colours were graded after the bake with `tools/landmarks/lmgrade.py`: gain 0.62, contrast 1.12 and a warm

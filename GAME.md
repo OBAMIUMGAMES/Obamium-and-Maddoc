@@ -117,6 +117,19 @@
     design doc, section 7).
 
   Design: `design/greatsword-moveset.md`.
+- **MATA NUI: KINI-NUI'S RIVER AND BRIDGE, THE TELESCOPE TURNED TO THE SEA, NATURAL BANKS AND COASTS (0.36.0):** an
+  environmental correction pass on the two landmarks (`design/mata-nui/REBUILD_PROGRESS.md` LM-8).
+  - **Kini-Nui:** one viaduct of 7 arches from the head's landing to Kini-Nui's forecourt; the river wider, with
+    water under every arch; the landings level with the deck.
+  - **The Great Telescope** now stands at (1046, −100.6). Its whole rock (cliff, arch, stack, crater) runs out to sea,
+    perpendicular to the Ta-Wahi beach, and the telescope sits at the seaward end, facing the ocean.
+    - From the beach a player turns right and climbs a 4.2 m stair cut into the cliff.
+    - The rock is smooth weathered stone: no flat shards.
+    - The drawings are engraved in the base.
+  - **Banks and coasts:**
+    - Every river's banks are gravel and stone, with groups of boulders at the water's edge and pebbles in the grass.
+    - 18 sea stacks and arches stand on the waterline of empty shores, ringed by boulders.
+  - The APK is 75.9 MB.
 - **MATA NUI: THE STONE TOA HEAD AND THE GREAT TELESCOPE (0.35.0):** two landmarks modelled in Blender, baked and
   placed whole on the island (`production/landmarks/README.md`, `design/mata-nui/REBUILD_PROGRESS.md` LM-7).
   - **The stone Toa head** in Le-Wahi, at (−325.6, 530.5), faces Kini-Nui. It is set 5 m back into its massif, as if

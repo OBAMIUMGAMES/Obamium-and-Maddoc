@@ -1,5 +1,5 @@
 {
- "note": "made by tools/landmarks/game_export.mjs (and game_place.mjs: `placed`): do not edit; run them again when a candidate changes",
+ "note": "made by tools/landmarks/game_export.mjs: do not edit; run it again when a candidate changes",
  "landmarks": [
   {
    "id": "toa_head",
@@ -16,33 +16,33 @@
    ],
    "shadow": 2,
    "tris": [
-    32424,
-    16209,
-    5824
+    33648,
+    16821,
+    6037
    ],
    "materials": {
     "outcrop": {
      "colour": "toa_head_outcrop_c",
      "normal": "toa_head_outcrop_n",
      "size": 2048,
-     "roughness": 0.57,
-     "metalness": 0.012,
+     "roughness": 0.557,
+     "metalness": 0.019,
      "gpuBytes": 4995424
     },
     "terrace": {
      "colour": "toa_head_terrace_c",
      "normal": "toa_head_terrace_n",
      "size": 2048,
-     "roughness": 0.353,
-     "metalness": 0.008,
+     "roughness": 0.354,
+     "metalness": 0.013,
      "gpuBytes": 4995424
     },
     "viaduct": {
      "colour": "toa_head_viaduct_c",
      "normal": "toa_head_viaduct_n",
      "size": 1024,
-     "roughness": 0.658,
-     "metalness": 0.004,
+     "roughness": 0.704,
+     "metalness": 0.01,
      "gpuBytes": 1252576
     },
     "toa_head": {
@@ -50,28 +50,21 @@
      "normal": "toa_head_toa_head_n",
      "size": 2048,
      "roughness": 0.647,
-     "metalness": 0.008,
+     "metalness": 0.014,
      "gpuBytes": 4995424
     }
    },
-   "gpuBytes": 16238848,
-   "placed": {
-    "gorge": {
-     "cells": 341,
-     "deepest": 15.88
-    },
-    "propsRemoved": 39
-   }
+   "gpuBytes": 16238848
   },
   {
    "id": "great_telescope",
    "name": "GREAT TELESCOPE",
    "at": [
-    1012,
+    1046,
     20,
-    -86
+    -100.6
    ],
-   "yaw": 2.007129,
+   "yaw": 0.406337,
    "lod": [
     140,
     420
@@ -84,8 +77,8 @@
       -41
      ],
      "y": [
-      -9.6,
-      -6.2
+      5.6,
+      10.2
      ],
      "floor": [
       -19.4,
@@ -96,25 +89,25 @@
     }
    ],
    "tris": [
-    26054,
-    13608,
-    6930
+    31832,
+    16156,
+    7472
    ],
    "materials": {
     "env_stack": {
      "colour": "great_telescope_env_stack_c",
      "normal": "great_telescope_env_stack_n",
      "size": 2048,
-     "roughness": 0.641,
-     "metalness": 0.015,
+     "roughness": 0.63,
+     "metalness": 0.018,
      "gpuBytes": 4995424
     },
     "env_cliff": {
      "colour": "great_telescope_env_cliff_c",
      "normal": "great_telescope_env_cliff_n",
      "size": 2048,
-     "roughness": 0.489,
-     "metalness": 0.02,
+     "roughness": 0.498,
+     "metalness": 0.023,
      "gpuBytes": 4995424
     },
     "red_stud": {
@@ -130,7 +123,7 @@
      "colour": "great_telescope_telescope_base_c",
      "normal": "great_telescope_telescope_base_n",
      "size": 1024,
-     "roughness": 0.417,
+     "roughness": 0.413,
      "metalness": 0.005,
      "gpuBytes": 1252576
     },
@@ -152,14 +145,7 @@
      "metalness": 0
     }
    },
-   "gpuBytes": 12496000,
-   "placed": {
-    "landing": {
-     "cells": 39,
-     "highest": 2.15
-    },
-    "propsRemoved": 8
-   }
+   "gpuBytes": 12496000
   }
  ]
 }

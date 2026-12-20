@@ -3,22 +3,22 @@
   "toa_head_LOD0": 10610,
   "outcrop_LOD0": 9000,
   "terrace_LOD0": 9510,
-  "viaduct_LOD0": 3304,
-  "total": 32424
+  "viaduct_LOD0": 4528,
+  "total": 33648
  },
  "LOD1": {
   "toa_head_LOD1": 5304,
   "outcrop_LOD1": 4500,
   "terrace_LOD1": 4754,
-  "viaduct_LOD1": 1652,
-  "total": 16210
+  "viaduct_LOD1": 2264,
+  "total": 16822
  },
  "LOD2": {
   "toa_head_LOD2": 1908,
   "outcrop_LOD2": 1620,
   "terrace_LOD2": 1710,
-  "viaduct_LOD2": 594,
-  "total": 5832
+  "viaduct_LOD2": 814,
+  "total": 6052
  },
  "textures": {
   "toa_head": {
@@ -47,9 +47,9 @@
   "head_tris_source": 10610,
   "deck_z": -7.5,
   "landing_y": -44.0,
-  "far_y": -111.6,
-  "length_m": 67.6,
-  "arches": 5,
+  "far_y": -136.4,
+  "length_m": 92.4,
+  "arches": 7,
   "span_m": 10.0,
   "width_m": 11.1
  }

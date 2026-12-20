@@ -90,11 +90,46 @@ RIVERS = {
     # the stream of Kini-Nui's valley, west along the foot of the snow massif to the inlet on the west coast
     # (`fall`: where along it, 0..1, it drops over a ledge, and by how many metres: the waterfall near the temple)
     'kini': {'name': None, 'pts': [(436, 616), (408, 630), (378, 632), (336, 626), (296, 612), (262, 598), (236, 594)],
-             'width_mu': 3.75, 'head': 59.2, 'fall': (0.37, 15.0), 'ev': 'map'},   # (its head lies just under Kini-Nui's ground, 60 m)
+             'width_mu': 7.0, 'head': 52.0, 'fall': (0.331, 7.8), 'ev': 'map'},
+    # (the owner, after the Spiril painting the stone head's site follows: the whole stream wider, running in a ravine
+    # under the viaduct's arches and then over a waterfall hidden in the forest. It was 3.75 map units wide (about
+    # 11 m), its head 59.2 m (just under Kini-Nui's ground) and its fall 15 m at 0.37 of its length, 80 m past the
+    # bridge; the head is now 7 m lower, so that it runs under the arches well below their springing, and the fall
+    # 55 m past the bridge, 7.8 m: below the fall the stream is as it was)
     # the stream on the floor of Tiro Canyon, out into Naho Bay's north-west corner (`along`: it follows the
     # canyon's own line from that fraction of its length on; `pts`: from the canyon's end to the shore)
     'tiro': {'name': None, 'along': 0.4, 'pts': [(578, 204), (588, 214), (594, 224)], 'width_mu': 3.1, 'ev': 'map'},
 }
+# Where a river widens for a stretch (design, the owner's: "locally widen the river around Kini Nui so that water
+# flows beneath most if not all of the bridge's arches, but make it look natural"). Under the stone head's viaduct
+# (production/landmarks, its line x = -325.6 from Kini-Nui's forecourt at z 394 to the head's landing at z 486.5,
+# its arches springing at 56.2 m) the Kini stream bends into a broad reach (from z 397.5 to 480.5: water under all seven
+# arches, the first clear of its bank; at 437/34 the head's last three arches stood over a grassy bar) (a few gravel bars between its channels,
+# rocky banks) and narrows again towards its waterfall downstream. World metres:
+#   at:     the reach's middle (on the viaduct's line); the stream's course is bent towards it over the tapers
+#   half:   its half width there (the bars take part of it); `along`: half the length of its full width along the
+#           stream; `taper`: over how many metres it eases back to the stream's own width at each end
+#   cascade: optional (metres upstream of the full width's start, drop in metres): the water falls there; the fall
+#           further down (RIVERS `fall`) is that much smaller
+#   bars:   how much of the reach is gravel bar (0..1), and towards which bank they gather (a unit vector, world)
+#   steep:  how much steeper its banks are than the stream's own valley (0..1): rock, not a grassy bowl
+RIVER_REACHES = {
+    'kini': {'at': (-325.6, 439.0), 'half': 41.5, 'along': 20.0, 'taper': 60.0,
+             'bars': 0.15, 'bar_side': (-1.0, 0.0), 'steep': 0.62},   # (bars downstream of the viaduct, beside it: not under its arches)
+}
+# The ground where a landmark's way meets the island (production/landmarks), in the landmark's own frame (Blender
+# metres: bx across, by along, heights over its origin; where it stands: tools/matanui/data/landmarks.json): a level
+# patch centred on `b`, half sizes `half`, at `top`, easing into the land over `blend` m. The Great Telescope's cliff
+# stair has its first step at bx -92, by +7.9, 0.6 m over the sea: the beach is laid level with it there, so the
+# sand runs onto the first tread (the owner: a natural transition from the sandy beach to the first step).
+# `below`: the ground is only lowered to `top`, never raised (the stone head's viaduct lands on the head's side at
+# a deck 62.4 m high over ground that stood 62.0-62.8 m: it showed through the paving; laid 0.45 m under it. So at
+# its Kini-Nui end, where it leaves the forecourt).
+LANDMARK_GROUNDS = [
+    {'landmark': 'great_telescope', 'b': (-94.0, 7.9), 'half': (3.0, 3.9), 'top': -19.38, 'blend': 9.0},
+    {'landmark': 'toa_head', 'b': (0.0, -47.0), 'half': (6.5, 8.0), 'top': -7.95, 'blend': 7.0, 'below': True},
+    {'landmark': 'toa_head', 'b': (0.0, -131.0), 'half': (6.5, 4.0), 'top': -7.95, 'blend': 5.0, 'below': True},   # (and at Kini-Nui's end)
+]
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through
     'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (752, 560)], 'width_mu': 7.5, 'ev': 'early'},
@@ -134,7 +169,12 @@ SITES = {
     'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
     'onu_koro': {'at': (300, 215), 'size': (250.0, 200.0), 'underground': True},   # the main cavern, without its tunnels and mines
-    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'clear': 110.0},   # the temple complex; its valley is wider. `clear`: the valley floor is open (bible 5.7: long sightlines; planting at the valley's edge only)
+    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'clear': 110.0,
+                 # `temple`: the platform's middle, world metres, pinned (it was found from the stream's bank, which the
+                 # widened reach moves; the stone head and its viaduct are placed by it). `bridge`: the stone head's
+                 # viaduct carries the temple's way over the stream from the stair's foot (its deck's length from the
+                 # forecourt to the head's landing, m), in place of the kit bridge (RIVER_REACHES)
+                 'temple': (-325.6, 364.9), 'bridge': {'length': 95.6}},   # the temple complex; its valley is wider. `clear`: the valley floor is open (bible 5.7: long sightlines; planting at the valley's edge only)
 }
 # Ground laid by hands: inside a site's building ground the terrain is flagstones (the ground material `paving`),
 # level to the stone, toned to the place: `tone` times the paving's own colour (sRGB). Ta-Koro: the 2001 game's
@@ -206,7 +246,11 @@ LANDMARKS = [
     {'id': 'ta_kini', 'name': 'TA-KINI', 'kind': 'kini', 'region': 'ta', 'at': (640, 603), 'ev': 'map'},
     {'id': 'charred_forest', 'name': 'CHARRED FOREST', 'kind': 'landform', 'region': 'ta', 'at': (700, 519), 'ev': 'text'},
     {'id': 'ta_beach', 'name': 'TA-WAHI BEACH', 'kind': 'shore', 'region': 'ta', 'at': (822, 453), 'ev': 'map'},
-    {'id': 'great_telescope', 'name': 'GREAT TELESCOPE', 'kind': 'structure', 'region': 'ta', 'at': (853, 503), 'ev': 'text', 'site': 'telescope'},
+    # (`on`: the entry stands on a landmark, production/landmarks: its id, and `at` and `stand` in its own frame, metres)
+    {'id': 'great_telescope', 'name': 'GREAT TELESCOPE', 'kind': 'structure', 'region': 'ta', 'at': (853, 503), 'ev': 'text', 'site': 'telescope',
+     'on': {'id': 'great_telescope', 'at': (0.0, 0.0), 'stand': (-4.5, 0.0)}},
+    {'id': 'toa_head', 'name': 'STONE TOA HEAD', 'kind': 'structure', 'region': 'le', 'at': (390.0, 668.75), 'ev': 'text',
+     'on': {'id': 'toa_head', 'at': (0.0, 31.0), 'stand': (0.0, 23.5)}},
     # Ga-Wahi
     {'id': 'ga_koro', 'name': 'GA-KORO', 'kind': 'koro', 'region': 'ga', 'at': (660, 274), 'ev': 'map'},
     {'id': 'naho_bay', 'name': 'NAHO BAY', 'kind': 'bay', 'region': 'ga', 'at': (630, 228), 'ev': 'map'},

@@ -1088,6 +1088,8 @@ def kini_nui(h, placed):
             best = (sg, pz)
     sg, pz = best if best else (-1, cz - (half - FOOT - 2.0))
     px = cx
+    if S.get('temple'):                                               # pinned (layout): the landmarks beside it are placed in world metres
+        px, pz = S['temple']
     site = Site('kini_nui', (px, pz), 70)                             # (the site's middle here is the platform's: the layout's own lies in the stream)
     look = np.array([0.0, -float(sg)])                                # the temple's front: toward the stream
     site.way_out = (look[0], look[1])
@@ -1124,12 +1126,19 @@ def kini_nui(h, placed):
             site.circle(w[0], w[1], 2.0, ground(w[0], w[1]) + tall)
     foot = at(0.0, -TOP - 2 * S_HR)
     # the bridge over the stream, on the temple's line ("A bridge joins the upper and lower areas"): from bank to
-    # bank where the ground falls into the stream's cut, a little onto each bank; level, at the banks' height
+    # bank where the ground falls into the stream's cut, a little onto each bank; level, at the banks' height.
+    # Where a landmark's bridge takes the temple's line (layout SITES `bridge`: the stone head's seven-arch viaduct,
+    # production/landmarks), the kit bridge is not placed: the way runs over the landmark's deck from the forecourt
     BR_HW, BR_HL, BR_THICK = 3.5, 5.0, 0.9                            # (kits/kit_kini_nui.py BRIDGE)
     along = [foot + look * d for d in np.arange(0.0, 70.0, 0.5)]
     low = [i for i, q in enumerate(along) if ground(q[0], q[1]) < yb - 1.0]
     bridge_m = 0.0
     way = [foot + look * 6.0, foot]
+    if S.get('bridge'):
+        bridge_m = float(S['bridge']['length'])
+        way = [foot + look * (bridge_m + 3.0), foot + look * 3.0, foot]
+        site.keep += [(q[0], q[1], 9.0) for q in (foot + look * 3.0, foot + look * bridge_m)]
+        low = []
     if low:
         a, b_ = along[max(0, low[0] - 5)], along[min(len(along) - 1, low[-1] + 5)]      # (2.5 m of bank at each end)
         deck_y = round(max(ground(a[0], a[1]), ground(b_[0], b_[1])) + 0.12, 2)

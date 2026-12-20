@@ -110,6 +110,22 @@
     "Ga-Koro.zip (village phase)",
     "the ALL_ASSETS catalogues"
    ]
+  },
+  {
+   "id": "mnog-telescope-panels",
+   "title": "The Great Telescope's base panels (compass rosette, constellation, prophecy picture, numeral dates), traced as a relief",
+   "author": "LEGO / Templar Studios: artwork of the Mata Nui Online Game (2001)",
+   "licence": "NOT open-licensed. Third-party copyrighted artwork (LEGO Group). Used, on the owner's instruction, as a fan-project reference traced into a greyscale relief; no permission is on record",
+   "obtained_from": "a Let's Play capture of the game's telescope close-up (production/landmarks/research/research-report.md, section 3.3, lpzone_telescope_base_carvings.jpg); the capture itself is not committed",
+   "status": "processed: tools/landmarks/mnog_panels.py -> tools/landmarks/mnog/relief_atlas.png (1194 x 708, 16-bit grey) and panels.json; engraved into the telescope base's baked maps (telescope.py, lmbake.py `engrave`)",
+   "archive_in_repo": false,
+   "files_in_repo": [
+    "tools/landmarks/mnog/relief_atlas.png",
+    "tools/landmarks/mnog/panels.json",
+    "assets/world/landmarks/tex/great_telescope_telescope_base_c.jpg (baked, carries the relief)",
+    "assets/world/landmarks/tex/great_telescope_telescope_base_n.jpg (baked, carries the relief)"
+   ],
+   "flag": "IP: the repository is public. The owner must decide whether derived LEGO artwork may stay in it; to remove it, delete tools/landmarks/mnog/ and re-bake the telescope without `engrave` (telescope.py)"
   }
  ],
  "flora_kit": {
@@ -585,5 +601,11 @@
   "flora.glb (0.30.0)": "Poly Haven CC0 scans and procedural trees: replaced in place by the MegaKit-based kit (same node names, same game contract).",
   "foliage.webp (0.30.0, 1,372,472 B)": "replaced (336,260 B)",
   "barkdetail-c/-n.jpg (0.30.0, 283,243 / 436,600 B)": "replaced (67,255 / 136,575 B)"
+ },
+ "coast_formations": {
+  "what": "assets/world/kits/scan_rocks.glb models stack_coast_a, stack_coast_b, arch_coast_a (and their cells in rockdetail-c/-n.jpg)",
+  "made_by": "tools/envassets/coast_formations.py: procedural (Blender), no third-party mesh",
+  "texture_source": "Poly Haven rock_face_03 (CC0), projected and baked into each model's 256 px colour cell",
+  "licence": "CC0 source; the models are the project's own"
  }
 }

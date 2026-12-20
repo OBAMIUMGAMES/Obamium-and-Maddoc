@@ -1,13 +1,13 @@
 """The Toa head landmark's site: the head (the owner's Toa_Head.glb) on its rocky hill, the terrace with the Amaja circle on a
-round dais, a horseshoe of curved stairs down to the bridge's landing, and the five-arch stone viaduct over the gorge
-that joins it to Kini-Nui's bridge (the owner's brief and the Spiril painting: "between the Kini-Nui and the stone Toa
-head there should be a bridge").
+round dais, a horseshoe of curved stairs down to the bridge's landing, and the seven-arch stone viaduct over the
+river's widened reach that joins it to Kini-Nui's forecourt (the owner's brief and the Spiril painting: "between the
+Kini-Nui and the stone Toa head there should be a bridge"; the owner: one continuous bridge, water under its arches).
 
     blender -b --python tools/landmarks/head_site.py -- <head.glb|ply> <out_dir> [--preview] [--tex=<poly haven dir>]
 
 Frame (metres): the head's chin and the terrace on z = 0, the face looking toward -y; the viaduct runs from the
-landing (y = LANDING_Y) toward -y to its far abutment (y = FAR_Y), its deck at z = DECK. Kini-Nui's own bridge
-(kit_kini_nui bridge_a: 11.1 m wide, its top the walking level) meets the far abutment at the same level.
+landing (y = LANDING_Y) toward -y to its far abutment (y = FAR_Y), its deck at z = DECK: the far abutment ends on
+Kini-Nui's forecourt, level with it (the kit bridge that used to carry the way over the stream is no longer placed).
 
 Outputs: toa_head_site.blend, toa_head_LOD{0,1,2}.glb, textures/ (2048 basecolor / normal / ORM per asset),
 stats.json. The game's copy is made from these by tools/landmarks/game_export.mjs (production/landmarks/README.md).
@@ -283,7 +283,7 @@ def terrace():
 
 # ------------------------------------------------------------------------------------------------ the viaduct
 def viaduct():
-    """Five semicircular arches on four piers between two abutments: one closed body of masonry (the arches are cut
+    """NARCH semicircular arches on their piers between two abutments: one closed body of masonry (the arches are cut
     from it), archivolt rings standing out of both faces, cutwaters on the piers, a string course, parapets with a
     coping. 7 m wide, its deck at DECK, its piers bedded at FOOT."""
     P = []

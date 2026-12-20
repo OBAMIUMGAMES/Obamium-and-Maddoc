@@ -4,11 +4,11 @@ The Great Telescope of Ta-Wahi and its sea stack: a candidate landmark (producti
     blender -b --factory-startup --python tools/landmarks/telescope.py -- <out-dir> [--preview] [--tex=<poly haven dir>]
 
 Research (production/landmarks/research/research-report.md, T1-T5): on Ta-Wahi's beach a stair is cut up the cliff;
-a natural rock bridge crosses to a sea stack; on the stack, in a crater of white rock with a sand floor, an octagonal
+a natural rock bridge crosses to a sea stack; on the stack, in a crater with a sand floor, an octagonal
 carved stone base carries a ball joint and a grey jointed arm with pistons holding a green faceted crystal.
-This is an ORIGINAL model of that. The base carries rows of small line drawings on every face with red studs between
-them, laid out as on the Mata Nui Online Game's base; the drawings themselves are new pictographs (GLYPHS), not copies
-of the game's. The arm is drawn here. The stack, the crater rim, the natural arch and the cliff are one weathered rock
+This is an ORIGINAL model of that. The base's faces carry the Mata Nui Online Game's own three drawings, engraved in
+the stone's colours from a relief atlas (tools/landmarks/mnog/, see its README for the source and the licence note),
+their red stones set as studs. The arm is drawn here. The stack, the crater rim, the natural arch and the cliff are one weathered rock
 (lmlib.weather), after the owner's sea-arch concept.
 
 The device is an articulated hierarchy for a future "look through the telescope" mechanic (not implemented):
@@ -45,11 +45,12 @@ BALL = Vector((0.0, 0.0, 4.55))
 HUB = Vector((0.0, 0.0, 5.85))
 ELBOW = Vector((0.0, 0.0, 8.35))
 HEAD = Vector((0.0, 0.0, 12.15))
-POSE = {'yaw_pivot': (0, 0, -62), 'pitch_pivot': (-18, 0, 0), 'elbow_pivot': (-52, 0, 0), 'head_pivot': (38, 0, 0)}
+POSE = {'yaw_pivot': (0, 0, -86), 'pitch_pivot': (-18, 0, 0), 'elbow_pivot': (-52, 0, 0), 'head_pivot': (38, 0, 0)}
 
 # the base: an octagonal frustum on a plinth
-STACK_TRIS, CLIFF_TRIS = 7000, 9000          # the weathered rock at LOD0
-STAIR_X0, STAIR_Y, STAIR_W = -92.0, -7.9, 3.0  # the cliff stair: its foot on the beach, its line, its width
+STACK_TRIS, CLIFF_TRIS = 10000, 13500        # the weathered rock at LOD0 (finer than 7000 / 9000: rounder, not faceted)
+STAIR_X0, STAIR_Y, STAIR_W = -92.0, -7.9, 4.2  # the cliff stair: its foot on the beach, its line (built at -y; the site is mirrored: +7.9), its width
+# (4.2 m: at 3.0 a body of 0.9 m radius (Toaku) had some 1.5 m of it to stand on and caught on its side walls)
 R0, R1, H0, H1 = 3.9, 1.95, 0.35, 3.75           # circumradius at the foot / top, the frustum's foot and top heights
 PH = math.pi / 8                                 # octagon phase: a face (not a corner) towards +x
 
@@ -95,80 +96,69 @@ def _circle(c, r, n=12, a0=0.0, a1=2 * math.pi):
     return [(c[0] + r * math.cos(a0 + (a1 - a0) * k / n), c[1] + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
 
 
-# The drawings carved round the base, in the Mata Nui Online Game's layout (rows of small line drawings scratched into
-# every face, red studs set between them): original pictographs, not copies of the game's. Each is polylines in a unit
-# box (x across the face, z up it, both -0.5..0.5).
-GLYPHS = {
-    'toa': [_circle((0.0, 0.34), 0.1, 10), [(0.0, 0.24), (0.0, -0.08)], [(-0.26, 0.2), (0.0, 0.12), (0.26, 0.2)],
-            [(-0.18, -0.46), (0.0, -0.08), (0.18, -0.46)], [(0.26, 0.2), (0.32, 0.46)]],
-    'sun': [_circle((0.0, 0.0), 0.15, 12)] + [[(0.23 * math.cos(k * math.pi / 4), 0.23 * math.sin(k * math.pi / 4)),
-                                              (0.42 * math.cos(k * math.pi / 4), 0.42 * math.sin(k * math.pi / 4))] for k in range(8)],
-    'waves': [[(-0.45 + 0.9 * k / 12, z + 0.07 * math.sin(k * math.pi / 3)) for k in range(13)] for z in (0.25, 0.0, -0.25)],
-    'volcano': [[(-0.46, -0.42), (-0.12, 0.22), (0.12, 0.22), (0.46, -0.42)], [(-0.05, 0.3), (-0.12, 0.44)], [(0.05, 0.3), (0.12, 0.44)],
-                [(0.0, 0.3), (0.0, 0.47)]],
-    'mask': [[(-0.32, 0.36), (0.32, 0.36), (0.36, 0.0), (0.18, -0.42), (-0.18, -0.42), (-0.36, 0.0), (-0.32, 0.36)],
-             [(-0.24, 0.12), (-0.07, 0.05)], [(0.24, 0.12), (0.07, 0.05)], [(0.0, 0.3), (0.0, -0.12)], [(-0.12, -0.26), (0.12, -0.26)]],
-    'spiral': [[(0.03 * math.cos(t * 0.5) + (0.04 + 0.4 * t / 22) * math.cos(t * 0.5), (0.04 + 0.4 * t / 22) * math.sin(t * 0.5)) for t in range(23)]],
-    'star': [[(0.42 * math.cos(math.pi / 2 + k * 4 * math.pi / 5), 0.42 * math.sin(math.pi / 2 + k * 4 * math.pi / 5)) for k in range(6)]],
-    'scope': [[(-0.4, -0.45), (-0.1, -0.45), (-0.2, -0.2), (-0.3, -0.2), (-0.4, -0.45)], [(-0.25, -0.2), (-0.25, 0.0), (0.05, 0.22)],
-              _circle((0.12, 0.27), 0.07, 8), [(0.2, 0.32), (0.42, 0.44)]],
-    'fish': [[(-0.42, 0.0), (-0.1, 0.18), (0.25, 0.0), (-0.1, -0.18), (-0.42, 0.0)], [(0.25, 0.0), (0.42, 0.16), (0.42, -0.16), (0.25, 0.0)]],
-    'tree': [[(0.0, -0.46), (0.0, 0.3)], [(0.0, 0.0), (-0.26, 0.22)], [(0.0, 0.12), (0.24, 0.34)], [(0.0, 0.3), (-0.14, 0.46)],
-             [(0.0, 0.3), (0.14, 0.46)]],
-}
+# The drawings round the base: the Mata Nui Online Game's own three panels (a compass rosette in an arched frame; a
+# constellation with its key star set in a red stone; a prophecy picture and a row of numeral dates), taken from the
+# game's close-up of the base by mnog_panels.py into one relief atlas (tools/landmarks/mnog/). The bake engraves them in
+# the stone's own colours (lmbake.stone_look 'engrave'): a panel to each face, framed like the game's, the red stones
+# set where the drawings have theirs. Source and licence note: tools/landmarks/mnog/README.md.
+MNOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mnog')
+PANEL_H = 2.7                                    # the panel's height up the face's slope (m)
+PANEL_Z = 1.95                                   # the height of its middle
+PANEL_ORDER = (0, 1, 2, 0, 1, 2, 0, 1)           # which drawing each face carries (face 0 looks along +x, the sea)
 
 
-def _stroke(M, p0, p1, w=0.026, depth=0.05):
-    """A groove from p0 to p1 (face-frame x, z): a cutter for the high poly."""
-    d = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-    if d < 1e-4:
-        return None
-    g = L.prism('groove', [(-w, -w), (d + w, -w), (d + w, w), (-w, w)], -0.5, depth)
-    g.rotation_euler = (0, -math.atan2(p1[1] - p0[1], p1[0] - p0[0]), 0)
-    g.location = (p0[0], 0, p0[1])
-    L.apply_transform(g)
-    return placed(g, M)
+def panel_info():
+    import json
+    info = json.load(open(os.path.join(MNOG, 'panels.json')))
+    return info, PANEL_H * info['panel0']['aspect']
 
 
-def carvings(rng):
-    """Cutters for the high poly only (baked into the normal, occlusion and colour maps), and the studs' places: on
-    each of the eight faces a frieze line at the foot and the top, a row of three drawings low on the face, a row of two
-    higher up, and red studs set between them (the Mata Nui Online Game's base; the drawings are original)."""
+def panel_studs():
+    """The red stones' places, from the panels, and cutters for the holes they sit in (pressed into the high poly)."""
+    info, width = panel_info()
     cuts, studs = [], []
-    names = list(GLYPHS)
-    for i in range(8):
-        half = lambda z: (R0 + (R1 - R0) * (z - H0) / (H1 - H0)) * math.sin(math.pi / 8) - 0.18     # noqa: E731
-        for zf in (0.72, 3.38):                                       # the frieze lines
-            M = face_frame(i, zf)
-            for zz in (0.0, 0.1):
-                c = _stroke(M, (-half(zf), zz), (half(zf), zz), w=0.022, depth=0.04)
-                cuts.append(c)
-        rows = ((1.3, 3, 0.52, 0.82), (2.62, 2, 0.46, 0.84))       # (height, count, glyph size, spacing)
-        for zr, n, size, gap in rows:
-            M = face_frame(i, zr)
-            pick = rng.sample(names, n)
-            for k, gname in enumerate(pick):
-                cx = (k - (n - 1) / 2) * gap
-                for line in GLYPHS[gname]:
-                    pts = [(cx + x * size, z * size) for x, z in line]
-                    for p0, p1 in zip(pts, pts[1:]):
-                        c = _stroke(M, p0, p1)
-                        if c:
-                            cuts.append(c)
-        # red studs: two between the rows, one over the upper row on every other face, set in drilled holes
-        Ms = face_frame(i, 1.98)
-        spots = [(Ms, -0.42 + rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05)), (Ms, 0.42 + rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05))]
-        if i % 2 == 0:
-            spots.append((face_frame(i, 3.12), rng.uniform(-0.2, 0.2), 0.0))
-        for M, x0, z0 in spots:
+    for i, k in enumerate(PANEL_ORDER):
+        M = face_frame(i, PANEL_Z)
+        for u, v in info[f'panel{k}']['stones']:
+            x0, z0 = (u - 0.5) * width, (v - 0.5) * PANEL_H
             hole = L.lathe('stud_hole', [(0.0, -0.5), (0.085, -0.5), (0.085, 0.1), (0.0, 0.1)], n=10)
             hole.rotation_euler = (math.radians(90), 0, 0)
             L.apply_transform(hole)
             hole.location = (x0, 0, z0)
             L.apply_transform(hole)
             cuts.append(placed(hole, M))
-            studs.append(M @ Vector((x0, 0.06, z0)))
-    return [c for c in cuts if c], studs
+            # (the stone's centre 4 cm out of the face, so that, sunk 4 cm along its own axis by gem_studs, its dome
+            #  stands about 5 cm proud of the drawn (low-poly) face: the hole is only in the bake, and a stone set at
+            #  the hole's depth was hidden behind the face - the hole read as a black pit)
+            studs.append(M @ Vector((x0, -0.04, z0)))
+    return cuts, studs
+
+
+def panel_attrs(hp):
+    """Write 'panel_uv' on the base's high poly: per vertex its place in the relief atlas (x, y) and whether it lies on
+    a panel (z). The shader reads it to engrave the drawing; a triangle across a panel's edge only fades the mask, and
+    the octagon's corners (where two faces' coordinates meet) lie outside every panel."""
+    import numpy as np
+    info, width = panel_info()
+    n = info['atlas']['panels']
+    me = hp.data
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3) @ np.array(hp.matrix_world)[:3, :3].T + np.array(hp.matrix_world)[:3, 3]
+    face = np.round(np.arctan2(co[:, 1], co[:, 0]) / (math.pi / 4)).astype(int) % 8
+    out = np.zeros((len(co), 3))
+    for i, k in enumerate(PANEL_ORDER):
+        sel = face == i
+        Mi = np.array(face_frame(i, PANEL_Z).inverted())
+        loc = co[sel] @ Mi[:3, :3].T + Mi[:3, 3]
+        u, v = loc[:, 0] / width + 0.5, loc[:, 2] / PANEL_H + 0.5
+        on = (u >= 0) & (u <= 1) & (v >= 0) & (v <= 1) & (np.abs(loc[:, 1]) < 0.2)
+        out[sel, 0] = (k + np.clip(u, 0.002, 0.998)) / n
+        out[sel, 1] = np.clip(v, 0.002, 0.998)
+        out[sel, 2] = on
+    at = me.attributes.new('panel_uv', 'FLOAT_VECTOR', 'POINT')
+    at.data.foreach_set('vector', out.ravel())
+    print('PANELS', int(out[:, 2].sum()), 'of', len(co), 'vertices on a panel', flush=True)
 
 
 def gem_studs(points):
@@ -305,7 +295,7 @@ def crystal():
 
 
 def site():
-    """The sea stack (crater, sand floor, white rim), the natural bridge, and the cliff with its stair, as low polys.
+    """The sea stack (crater, sand floor, its rim of the same rock), the natural bridge, and the cliff with its stair, as low polys.
     The stack's sand floor is z = 0; the bridge deck and the cliff top are 1.5 m lower; the beach is at z = -19.4."""
     R = random.Random(23)
     out = {}
@@ -317,17 +307,35 @@ def site():
             ((-13.0, 0.0, -7.5), (5.6, 5.0, 6.5)), ((-42.0, 0.4, -8.0), (6.5, 5.6, 7.0)), ((-35.5, 0.2, -5.6), (5.0, 4.6, 4.2)),
             ((-19.0, 0.0, -5.2), (4.6, 4.4, 3.0))]
     parts = [L.chunk(f'stack{k}', Vector(c), s, R, facets=40, yaw_only=True) for k, (c, s) in enumerate(spec)]
+    # the crater's rim: the stack's own rock standing up round the crater (fused with it and weathered with it, then
+    # the bowl cut out of it), lower and broken towards the arch, where the way comes in; it was a ring of separate
+    # white blocks set on the floor, which read as placed, not grown (the owner)
+    Rr = random.Random(31)
+    for k in range(11):
+        a = math.radians(-160 + k * 32 + Rr.uniform(-6, 6))
+        if abs(math.degrees(a) % 360 - 180) < 26:        # (the gap towards the arch)
+            continue
+        r = Rr.uniform(10.0, 11.2)
+        parts.append(L.chunk(f'rim{k}', Vector((math.cos(a) * r, math.sin(a) * r, Rr.uniform(-1.6, -0.8))),
+                             (Rr.uniform(4.0, 5.5), Rr.uniform(3.0, 4.0), Rr.uniform(2.6, 3.6)), Rr, facets=30, yaw_only=True))
     path = [Vector((-47.0, 0.4, -4.2)), Vector((-37.0, 0.6, -3.7)), Vector((-27.0, 0.1, -3.5)), Vector((-17.0, -0.3, -3.6)), Vector((-8.0, 0.0, -4.0))]
     parts.append(L.sweep('arch', path, L.rounded_rect(7.0, 5.2, 1.8, 3), twist_up=Vector((0, 0, 1)), scale=[1.5, 1.1, 0.95, 1.1, 1.4]))
     stack = L.join(parts, 'sea_stack')
     L.weather(stack, voxel=0.35, smooth=6, lumps=1.1, facets=0.55, target=60000)
-    L.boolean(stack, L.prism('top', [(-30, 0.0), (30, 0.0), (30, 20), (-30, 20)], -30, 30))
+    # the crater: a bowl with sloping, uneven walls cut into the top (its floor the sand floor, z = 0)
+    Rc = random.Random(37)
+    rings = []
+    for z, r in ((0.0, 8.3), (0.9, 8.9), (2.2, 10.2), (6.0, 13.5)):
+        rings.append([(math.cos(2 * math.pi * k / 28) * (r + Rc.uniform(-0.35, 0.35)), math.sin(2 * math.pi * k / 28) * (r + Rc.uniform(-0.35, 0.35)), z) for k in range(28)])
+    L.boolean(stack, L.loft('crater', rings))
+    L.boolean(stack, L.prism('top', [(-30, 3.2), (30, 3.2), (30, 20), (-30, 20)], -30, 30))   # (nothing of the rim above 3.2 m)
     L.boolean(stack, L.prism('deck', [(-60, -1.5), (-7.0, -1.5), (-7.0, 8.0), (-60, 8.0)], -2.7, 2.7))
     L.boolean(stack, L.prism('arch_end', [(-80, -40), (-45.0, -40), (-45.0, 20), (-80, 20)], -30, 30))    # the cliff takes over
     # the landing: the arch arrives 1.5 m below the floor on the west; a flight of 5 climbs through the rim's gap
     L.boolean(stack, L.prism('landing', [(-16, -1.5), (-7.0, -1.5), (-7.0, 3.0), (-16, 3.0)], -2.3, 2.3))
     L.decimate(stack, target=STACK_TRIS)
     L.recalc(stack)
+    print('telescope: sea_stack folds', L.unfold(stack))
     stack.name = stack.data.name = 'sea_stack'
     out['sea_stack'] = [stack]
     for k in range(5):
@@ -336,30 +344,36 @@ def site():
         L.bevel(st, 0.04, 1, 40)
         L.jitter(st, 0.03, 2.0, seed=40 + k)
         out['sea_stack'].append(st)
-    # the white rim: broken blocks round the crater, a gap towards the bridge
-    rim = None
-    for k in range(13):
-        a = math.radians(-150 + k * 25)
-        r = R.uniform(8.6, 9.6)
-        c = Vector((math.cos(a) * r, math.sin(a) * r, R.uniform(0.3, 0.7)))
-        m = L.chunk(f'rim{k}', c, (R.uniform(2.0, 2.8), R.uniform(1.4, 1.9), R.uniform(1.0, 1.7)), R, facets=26, yaw_only=True)
-        rim = m if rim is None else L.boolean(rim, m, 'UNION')
-    L.boolean(rim, L.prism('rimfloor', [(-30, -6.0), (30, -6.0), (30, -0.02), (-30, -0.02)], -30, 30))   # (nothing of it below the floor)
-    L.recalc(rim)
-    rim.name = rim.data.name = 'crater_rim'
-    out['sea_stack'].append(rim)
     # the cliff: weathered masses west of the arch, its face to the beach (-y), its top at z = -1.5
     parts = []
     for k in range(14):
         x = -47.0 - k * 5.0
         c = Vector((x + R.uniform(-1, 1), 5.0 + R.uniform(-1.5, 1.5), -10.0 + R.uniform(-1, 1)))
         parts.append(L.chunk(f'cliff{k}', c, (R.uniform(4.5, 6.0), R.uniform(13.0, 14.5), R.uniform(9.5, 11.0)), R, facets=34, yaw_only=True))
+    # the face is not one wall: spurs and bays along it, and crags standing over the cliff's top behind the stair
+    Rf = random.Random(41)
+    for k in range(7):
+        x = -52.0 - k * 10.5 + Rf.uniform(-2, 2)
+        parts.append(L.chunk('face_spur', Vector((x, Rf.uniform(-3.0, 1.0), -12.0 + Rf.uniform(-1, 1))),
+                             (Rf.uniform(3.5, 5.0), Rf.uniform(5.0, 7.0), Rf.uniform(7.0, 9.0)), Rf, facets=28, yaw_only=True))
+    # the stair's outer lip: a broken rib of rock between the stair and the drop, standing 1-3 m over the treads,
+    # with gaps to look out through, so that the stair runs in a cut in the rock, not along the top of a ramp
+    x, z = STAIR_X0 + 3.0, -19.4
+    k = 0
+    while x < STAIR_X0 + 48.0:
+        if k % 4 != 2:                                   # (every fourth left out: a gap)
+            hz = Rf.uniform(2.6, 3.6)
+            parts.append(L.chunk('stair_lip', Vector((x, STAIR_Y - STAIR_W / 2 - 3.6 + Rf.uniform(-0.4, 0.4), z + Rf.uniform(1.0, 2.6) - hz - 1.2)),
+                                 (Rf.uniform(2.6, 3.6), Rf.uniform(2.2, 2.8), hz + 1.2), Rf, facets=24, yaw_only=True))
+        x, z, k = x + Rf.uniform(3.6, 4.6), z + 4.1 * 17.9 / 50.2, k + 1
     x, z = STAIR_X0, -19.4                               # the rock the stair is cut into: carried out to its outer edge
     while x < STAIR_X0 + 50.0:
         parts.append(L.chunk('stair_rock', Vector((x + 2.0, STAIR_Y - 0.5, z - 3.5)), (4.2, 3.6, 5.0), R, facets=26, yaw_only=True))
         x, z = x + 4.0, z + 4.0 * 17.9 / 50.2
     for k in range(8):                                   # buttresses and fallen blocks at the face's foot
         c = Vector((-50.0 - k * 7.5 + R.uniform(-2, 2), -8.0 + R.uniform(-1, 0.5), -17.5 + R.uniform(-0.5, 1.0)))
+        if c.x < STAIR_X0 + 1.0:                         # (before the stair's foot: on its line they stood 3 m high
+            c.y = -2.5                                   # between the sand and the first tread; set into the face)
         parts.append(L.chunk(f'foot{k}', c, (R.uniform(2.0, 3.5), R.uniform(1.6, 2.6), R.uniform(1.5, 3.0)), R, facets=22, yaw_only=True))
     # the shoulder: rock from the stair's head across to the arch's root (without it a trough 3-5 m deep lay between
     # the stair's last landing and the arch: the way up ended in a jump), its top cut level with both at z = -1.5
@@ -383,15 +397,17 @@ def site():
     y0, y1 = STAIR_Y - STAIR_W / 2, STAIR_Y + STAIR_W / 2
     steps, rings = [], []
     x, z = STAIR_X0, -19.4
+    # (the cut stands 5.8 m over each tread's foot: at 4.6, once the stair was widened into the cliff, the overhang's
+    #  underside hung 4.7 m over the inner treads, inside the game's 4.4 m headroom lane, and was read as their ground)
     for f in range(3):
-        rings.append([(x - 0.5, y0 - 1.5, z - 0.7), (x - 0.5, y1, z - 0.7), (x - 0.5, y1, z + 4.6), (x - 0.5, y0 - 1.5, z + 4.6)])
+        rings.append([(x - 0.5, y0 - 1.5, z - 0.7), (x - 0.5, y1, z - 0.7), (x - 0.5, y1, z + 5.8), (x - 0.5, y0 - 1.5, z + 5.8)])
         for k in range(20):
             st = L.prism('cliff_step', [(x, z - 1.0), (x + run + 0.05, z - 1.0), (x + run + 0.05, z + rise), (x, z + rise)], y0, y1)
             L.bevel(st, 0.035, 1, 40)
             L.jitter(st, 0.025, 2.0, seed=100 + 20 * f + k)
             steps.append(st)
             x, z = x + run, z + rise
-        rings.append([(x, y0 - 1.5, z - 0.7), (x, y1, z - 0.7), (x, y1, z + 4.6), (x, y0 - 1.5, z + 4.6)])
+        rings.append([(x, y0 - 1.5, z - 0.7), (x, y1, z - 0.7), (x, y1, z + 5.8), (x, y0 - 1.5, z + 5.8)])
         if f < 2:                                        # a landing: 2.6 m level
             land = L.prism('cliff_landing', [(x, z - 1.0), (x + 2.6, z - 1.0), (x + 2.6, z), (x, z)], y0, y1)
             L.bevel(land, 0.035, 1, 40)
@@ -402,10 +418,19 @@ def site():
     cut = L.loft('stair_cut', [r for r in rings])
     # decimated before the cut, so the cut is the last thing done to the cliff and nothing is drawn back into it
     L.decimate(cliff, target=CLIFF_TRIS)
+    print('telescope: cliff folds', L.unfold(cliff))
     L.boolean(cliff, cut)
     L.recalc(cliff)
     cliff.name = cliff.data.name = 'cliff'
     out['cliff'] = [cliff] + steps
+    # built with the stair on the -y face; placed (game_export.mjs) with the arch out to sea from the Ta-Wahi beach,
+    # whose walkers come from the south: mirrored, so that the stair is on the face they meet (by > 0) and they turn
+    # right, seaward, up it. The device is not mirrored (its drawings would read backwards)
+    for objs in out.values():
+        for o in objs:
+            o.scale = (1.0, -1.0, 1.0)
+            L.apply_transform(o)
+            L.recalc(o)
     return out
 
 
@@ -448,10 +473,9 @@ def pose(E):
 
 def build():
     L.reset()
-    rng = random.Random(1999)
     base_parts = base_low()
     base = L.join([L.duplicate(o, o.name + '_lo') for o in base_parts], 'telescope_base')
-    cuts, stud_pts = carvings(rng)
+    cuts, stud_pts = panel_studs()
     studs = L.join(gem_studs(stud_pts), 'red_studs')
     arm = arm_parts()
     lens = crystal()
@@ -480,8 +504,10 @@ def main():
         arm_lo[name] = L.join(parts, {'yaw_pivot': 'arm_yaw', 'pitch_pivot': 'arm_lower', 'elbow_pivot': 'arm_upper', 'head_pivot': 'arm_head'}[name])
     stats = {}
     env_lo = {k: L.join(v, k) for k, v in env.items()}
-    for o in [base, studs, lens, *arm_lo.values(), *env_lo.values()]:
+    for o in [base, studs, lens, *arm_lo.values()]:
         L.shade_flat_auto(o, 32)
+    for o in env_lo.values():                            # the rock: smooth, its detail in the baked normal map (at 32
+        L.shade_flat_auto(o, 75)                         # degrees its decimated facets read as dark flat shards)
     for o in [base, studs, lens, *arm_lo.values(), *env_lo.values()]:
         stats[o.name] = L.tris(o)
     print('TRIS', stats, flush=True)
@@ -511,6 +537,7 @@ def bake(base, hp_base, arm_lo, env_lo, cuts):
     # the base: its carved high poly, eroded softly
     hp = L.high_from([hp_base], 'telescope_base_hp', voxel=0.02, pit=0.006, erode=0.03, seed=4, smooth=1, carve=cuts)
     bpy.data.objects.remove(hp_base, do_unlink=True)
+    panel_attrs(hp)
     # the arm: all four meshes share one metal atlas: join copies (one material slot each), bake, split back by slot
     order = list(arm_lo.keys())
     copies = []
@@ -534,15 +561,15 @@ def bake(base, hp_base, arm_lo, env_lo, cuts):
     td = os.path.join(OUT, 'textures')
     looks = {
         'telescope_base': (base, hp, dict(tex=tex('rock_boulder_dry'), tile=2.5, base=(0.56, 0.55, 0.52), base2=(0.63, 0.62, 0.58), grain=0.6,
-                                         moss_amount=0.35, streaks=0.3, cavity=(0.12, 0.11, 0.10), moss=((0.30, 0.33, 0.14), (0.44, 0.46, 0.22))), 2048, 0.0),
+                                         moss_amount=0.12, streaks=0.3, cavity=(0.12, 0.11, 0.10), moss=((0.30, 0.33, 0.14), (0.44, 0.46, 0.22)),
+                                         engrave={'image': os.path.join(MNOG, 'relief_atlas.png'), 'attr': 'panel_uv', 'proud': 0.6}), 2048, 0.0),
         'telescope_arm': (arm_all, hp_arm, dict(tex=tex('rusty_metal_02'), tile=1.5, base=(0.52, 0.53, 0.55), base2=(0.58, 0.59, 0.60), grain=0.35,
                                                 edge=(0.80, 0.80, 0.78), cavity=(0.28, 0.17, 0.10), moss_amount=0.0, streaks=0.4), 1024, 0.55),
         'env_cliff': (env_lo['cliff'], hps['env_cliff'], dict(tex=tex('rock_face_03'), tile=7.0, base=(0.30, 0.25, 0.22), base2=(0.40, 0.34, 0.29),
-                                                              edge=(0.62, 0.58, 0.53), moss_amount=1.0, streaks=0.5), 2048, 0.0),
+                                                              edge=(0.62, 0.58, 0.53), moss_amount=0.18, streaks=0.5), 2048, 0.0),   # (bare coastal rock: the owner)
         'env_stack': (env_lo['sea_stack'], hps['env_stack'], dict(tex=tex('rock_face_03'), tile=6.0, base=(0.33, 0.28, 0.24), base2=(0.43, 0.37, 0.31),
-                                                                 edge=(0.66, 0.62, 0.56), moss_amount=0.9, streaks=0.5,
-                                                                 zones=[{'centre': (0.0, 0.0), 'r': 12.5, 'zmin': 0.12, 'zmax': 6.0, 'col': (0.62, 0.60, 0.55), 'rough': 0.8},
-                                                                        {'centre': (0.0, 0.0), 'r': 9.6, 'zmax': 0.18, 'zmin': -0.4, 'up': True, 'col': (0.80, 0.68, 0.45), 'grain': 9.0, 'rough': 0.95}]), 2048, 0.0),
+                                                                 edge=(0.66, 0.62, 0.56), moss_amount=0.12, streaks=0.5,
+                                                                 zones=[{'centre': (0.0, 0.0), 'r': 9.6, 'zmax': 0.18, 'zmin': -0.4, 'up': True, 'col': (0.80, 0.68, 0.45), 'grain': 9.0, 'rough': 0.95}]), 2048, 0.0),
     }
     for name, (low, high, look, res, metal) in looks.items():
         lk = B.stone_look(high, name, look)

@@ -12,11 +12,12 @@
  *   assets/world/landmarks/gpu/         the same as ASTC 6x6 in KTX 2.0 containers, every mip level (gpuTextures.js)
  *   assets/world/landmarks/landmarks.json  where each stands (game x, y, z, yaw), its levels' distances, its
  *                                       materials (texture size, roughness and metalness measured from the ORM map, or
- *                                       a plain colour), and what game_place.mjs did to the island round it
+ *                                       a plain colour)
  *
  *     node tools/landmarks/game_export.mjs [--only=<id>]
  *
- * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then game_place.mjs.
+ * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then
+ * tools/landmarks/footprints.mjs and the island's pipeline (tools/matanui: 01 .. 03), which fit the island to the landmarks.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,20 +37,28 @@ const CAND = 'production/landmarks/candidates';
 export const LANDMARKS = [
   {
     id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
-    // the terrace's floor at y 69.9: the viaduct's deck (7.5 m under it) meets Kini-Nui's bridge (y 62.42, its end at z 418.9)
+    // the terrace's floor at y 69.9: the viaduct's deck (7.5 m under it, y 62.4) runs seven arches over the widened river
+    // to Kini-Nui's forecourt (its far end at z 394.1): the one bridge - the pipeline no longer lays the kit's own
+    // (tools/matanui/09_structures.py kini_nui, layout.SITES 'bridge')
     at: [-325.6, 69.9, 530.5], yaw: Math.PI,
     size: { toa_head: 2048, outcrop: 2048, terrace: 2048, viaduct: 1024 },
     lod: [160, 460], shadow: 2,
   },
   {
     id: 'great_telescope', name: 'GREAT TELESCOPE', dir: 'great_telescope', files: ['telescope_site_LOD{k}.glb', 'great_telescope_LOD{k}.glb'],
-    // the crater's floor at y 20 on the sea stack; the arch runs west-north-west to the coast's cliff and its stair
-    at: [1012, 20, -86], yaw: 2.007129,
+    // the crater's floor at y 20 on the sea stack. The whole formation stands across the shore, out to sea (the
+    // owner: the arch perpendicular to the shoreline, the telescope at its seaward end): the site's +x (stack end) is
+    // the shore's outward normal (0.918, -0.395), fitted to the Ta-Wahi beach's waterline over z -175..-55 (shore
+    // x = 0.431 z + 995.7); the waterline crosses the site at bx -86, the coast's escarpment at about -97, so the
+    // stair's foot (-92) is on the beach. The site is mirrored (telescope.py): the stair is on the south face (by > 0),
+    // which walkers coming up the beach from the south meet, and turn right, seaward, up it
+    at: [1046.0, 20, -100.6], yaw: 0.406337,
     size: { env_stack: 2048, env_cliff: 2048, telescope_base: 1024, telescope_arm: 1024 },
     lod: [140, 420], shadow: 2,
-    // the cliff stair, its foot at (-92, -19.4) and its head at (-42, 0) (telescope.py STAIR_*): headroom over it,
-    // under the rock that hangs over its inner side (landmarksData.clearClip), and its ground a ramp (rampWay)
-    clear: [{ x: [-92.5, -41.0], y: [-9.6, -6.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 }],
+    // the cliff stair, its foot at (-92, -19.4) and its head at (-42, 0) (telescope.py STAIR_*, mirrored: by +7.9):
+    // headroom over it, under the rock that hangs over its inner side (landmarksData.clearClip), and its ground a
+    // ramp (rampWay)
+    clear: [{ x: [-92.5, -41.0], y: [5.6, 10.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 }],
   },
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
@@ -263,9 +272,9 @@ async function main() {
   tmp = mkdtempSync(join(tmpdir(), 'lmexport-'));
   const listPath = `${OUT}/landmarks.json`;
   const old = existsSync(listPath) ? JSON.parse(readFileSync(listPath, 'utf8')) : { landmarks: [] };
-  const list = { note: 'made by tools/landmarks/game_export.mjs (and game_place.mjs: `placed`): do not edit; run them again when a candidate changes', landmarks: [] };
+  const list = { note: 'made by tools/landmarks/game_export.mjs: do not edit; run it again when a candidate changes', landmarks: [] };
   for (const L of LANDMARKS) {
-    if (only && L.id !== only) { const o = old.landmarks.find((x) => x.id === L.id); if (o) list.landmarks.push(o); continue; }
+    if (only && L.id !== only) { const o = old.landmarks.find((x) => x.id === L.id); if (o) { const { placed, ...kept } = o; list.landmarks.push(kept); } continue; }
     const entries = [], mats = {}, tris = [];
     for (let k = 0; k < 3; k++) {
       const byMat = new Map();
@@ -294,8 +303,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    const prev = old.landmarks.find((x) => x.id === L.id);
-    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), tris, materials, gpuBytes, ...(prev && prev.placed ? { placed: prev.placed } : {}) });
+    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

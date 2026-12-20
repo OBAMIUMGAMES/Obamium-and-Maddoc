@@ -320,16 +320,25 @@ def main():
     claim('sand_dark', beach * 0.97 * w['ta'] * (1 - wetband))
     claim('gravel', beach * 0.97 * w['onu'])
     claim('ice', beach * 0.97 * w['ko'])
-    # river and lake margins: gravel (mud in the jungle and in Ga-Wahi's fresh water)
-    margin = F.smoothstep(7.0, 2.0, d_water) * (1 - cold)
+    # river and lake margins (the Kini-Nui correction pass: natural, irregular banks on every river): not an even
+    # strip but a band whose width wanders - the grass running down to the water in places, a broad shingle beach
+    # on the inside of a bend or a bar in others - with a ragged outer edge. Its ground: gravel and grey cobbles,
+    # mud in the jungle and in Ga-Wahi's fresh water, broken grey stone where the bank is cut steep (06_scatter sets
+    # the rocks and the plants on it). Poly Haven photographs: tools/matanui/05_textures.py PHOTO
+    wide = F.lerp(3.0, 13.0, patch(233, 80) ** 1.4)
+    margin = F.smoothstep(wide, wide * 0.3, d_water + F.fbm(234, 10, 2) * 2.0) * (1 - cold)
+    if 'bars' in T:                                              # a widened reach's bars (step 1): shingle all through, however wide
+        margin = np.maximum(margin, F.blur(T['bars'].astype(np.float64), 3.0) * (1 - cold))
     S *= (1 - margin * 0.9)[None]
-    # (grey cobbles on the banks outside the jungle, in stretches: Ga-Wahi's rivers, the mountain's streams)
+    cut = steep(22, 36)                                          # a bank cut steep: broken stone, whatever the region
     cobble = F.smoothstep(0.4, 0.6, patch(232, 46))
     open_w = np.clip(1 - w['le'] - w['ga'], 0, 1)
-    claim('gravel', margin * 0.9 * open_w * (1 - cobble * 0.7))
-    claim('gray_rocks', margin * 0.9 * (open_w * cobble * 0.7 + w['ga'] * cobble * 0.6))
-    claim('mud', margin * 0.9 * (w['le'] + w['ga'] * 0.5 * (1 - cobble * 0.6)))
-    claim('mud_leaves', margin * 0.9 * w['ga'] * 0.5 * (1 - cobble * 0.6))
+    flat = margin * 0.9 * (1 - cut)
+    claim('gray_rocks', margin * 0.9 * cut)
+    claim('gravel', flat * (open_w * (1 - cobble * 0.7) + w['le'] * cobble * 0.35))
+    claim('gray_rocks', flat * (open_w * cobble * 0.7 + w['ga'] * cobble * 0.6 + w['le'] * cobble * 0.25))
+    claim('mud', flat * (w['le'] * (1 - cobble * 0.6) + w['ga'] * 0.5 * (1 - cobble * 0.6)))
+    claim('mud_leaves', flat * w['ga'] * 0.5 * (1 - cobble * 0.6))
     # under the sea: sand
     S[:, ~land] = 0
     S[ID['sand_beach'], ~land] = 1

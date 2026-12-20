@@ -1,7 +1,8 @@
 /**
  * The landmarks' data (production/landmarks/README.md): the stone Toa head on its massif with the viaduct to Kini-Nui,
  * and the Great Telescope on its sea stack, its natural arch and the cliff stair. Pure (no three.js): the runtime
- * (landmarks.js), the placement tool (tools/landmarks/game_place.mjs) and the tests read the same answers.
+ * (landmarks.js), the footprint tool (tools/landmarks/footprints.mjs: the island's pipeline fits its ground to them)
+ * and the tests read the same answers.
  *
  * A landmark's file (assets/world/landmarks/<id>.glb, made by tools/landmarks/game_export.mjs) holds one mesh per
  * material and level of detail, named `<material>__lod<k>`, in the site's own frame (glTF: y up). It stands at

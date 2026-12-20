@@ -227,8 +227,26 @@ def main():
     stand = F.standable(h, T['land'], T['water_mask'], T['lava_mask'], T['sd'])
     deep = (~T['land']) & (h <= -3.0)
 
+    def on_landmark(m):
+        """A gazetteer entry on a landmark (layout LANDMARKS `on`: its id and two points in its own frame, glTF x and z):
+        where the name belongs and where a body stands, on the landmark's top (data/landmarks.json)."""
+        import base64
+        lm = next(a for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')))['landmarks'] if a['id'] == m['on']['id'])
+        g, c, sn = lm['grid'], np.cos(lm['yaw']), np.sin(lm['yaw'])
+        top = np.frombuffer(base64.b64decode(g['top']), '<i2').reshape(g['nz'], g['nx'])
+        def world(lx, lz):
+            x, z = lm['at'][0] + lx * c + lz * sn, lm['at'][2] - lx * sn + lz * c
+            t = top[int(round((z - g['z0']) / g['cell'])), int(round((x - g['x0']) / g['cell']))]
+            return r1(x), r1(z), round(float(t) / 100.0, 2) if t != -32768 else ground(x, z)
+        ax, az, ay = world(*m['on']['at'])
+        sx, sz, sy = world(*m['on']['stand'])
+        return {'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
+                'layer': m.get('layer', 'surface'), 'at': [ax, az], 'y': ay, 'stand': [sx, sz, sy]}
+
     def landmark(m):
         """A gazetteer entry: `at` is where the name belongs, `stand` the nearest ground a body can stand on."""
+        if m.get('on'):
+            return on_landmark(m)
         x, z = placed['sites'][m['site']] if m.get('site') else W.map_to_world(*m['at'])
         if m.get('under_water'):                          # the comparative map marks it "(underwater)": beside its marker, in the sea
             x, z, _ = F.nearest_true(deep, x, z)

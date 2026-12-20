@@ -239,6 +239,8 @@ MODELS = [
     scan('boulder_namaqua_d', (0.9, 3.2)),
     scan('boulder_coast_a', (0.35, 1.1)), scan('boulder_coast_b', (0.3, 0.9)), scan('boulder_coast_c', (0.5, 1.6)),
     scan('shelf_coast_a', (0.45, 0.9)), scan('shelf_coast_b', (0.45, 0.9)), scan('shelf_coast_c', (0.4, 0.75)),
+    # (the coast's sea stacks and small arches: tools/envassets/coast_formations.py, the Kini-Nui / Telescope correction pass)
+    scan('stack_coast_a', (0.8, 1.25)), scan('stack_coast_b', (0.8, 1.2)), scan('arch_coast_a', (0.85, 1.15)),
     scan('basalt_moon_a', (14.0, 34.0)), scan('basalt_moon_b', (14.0, 34.0)),             # (scanned at a few centimetres)
     scan('stump_a', (0.8, 1.5)), scan('stump_b', (0.8, 1.5)),
     *[scan(f'moss_rock_{c}', (0.6, 2.1)) for c in 'acdefghijkl' if f'moss_rock_{c}' in ROCKS or not ROCKS],
@@ -334,7 +336,8 @@ BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT, facts=json.load(
 # --placed), never in its crown.
 FIT = {'rock': (0.2, 0.12, None, None), 'cliff': (0.75, 0.25, 0.3, None), 'shelf': (0.3, 0.15, 0.3, None),
        'giant': (0.5, 0.2, 0.25, 4.5)}
-FIT_OF = lambda name: 'giant' if name.startswith('giant_') else 'cliff' if name.startswith('cliff_') else 'shelf' if name.startswith('shelf_') else 'rock'
+FIT_OF = lambda name: ('giant' if name.startswith('giant_') else 'cliff' if name.startswith(('cliff_', 'stack_', 'arch_')) else
+                       'shelf' if name.startswith('shelf_') else 'rock')
 
 
 def fitted_parts():
@@ -416,6 +419,50 @@ def hash01(seed, idx, salt):
     return (v >> np.uint64(11)).astype(np.float64) / float(1 << 53)
 
 
+LANDMARKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')
+LM_CLEAR, LM_SOLID = 2.0, 0.3        # m: props are kept this far from a landmark's solid; its top is solid this far over the ground
+
+
+def landmark_tops():
+    """The landmarks' walkable tops (data/landmarks.json, tools/landmarks/footprints.mjs): (x0, z0, cell, top) each,
+    top in metres over the sea (NaN where the landmark has none)."""
+    import base64
+    if not os.path.exists(LANDMARKS):
+        return []
+    out = []
+    for lm in json.load(open(LANDMARKS))['landmarks']:
+        g = lm['grid']
+        t = np.frombuffer(base64.b64decode(g['top']), '<i2').reshape(g['nz'], g['nx']).astype(np.float64)
+        out.append((lm['id'], g['x0'], g['z0'], g['cell'], np.where(t == -32768, np.nan, t / 100.0)))
+    return out
+
+
+def clear_landmarks(P, h):
+    """Take out the props that would stand in a landmark's solid: where its top stands LM_SOLID over the ground at the
+    prop or LM_CLEAR m round it (a rock in the head's terrace, a tree through the viaduct's deck)."""
+    tops = landmark_tops()
+    if not tops or not len(P):
+        return P
+    drop = np.zeros(len(P), bool)
+    why = {}
+    for lid, x0, z0, cell, top in tops:
+        hit = np.zeros(len(P), bool)
+        for ox, oz in ((0, 0), (LM_CLEAR, 0), (-LM_CLEAR, 0), (0, LM_CLEAR), (0, -LM_CLEAR)):
+            x, z = P[:, 0] + ox, P[:, 1] + oz
+            i, k = np.round((x - x0) / cell).astype(int), np.round((z - z0) / cell).astype(int)
+            inside = (i >= 0) & (k >= 0) & (i < top.shape[1]) & (k < top.shape[0])
+            t = np.full(len(P), np.nan)
+            t[inside] = top[k[inside], i[inside]]
+            near = inside & ~np.isnan(t)
+            if near.any():
+                g = F.sample(h, x[near], z[near])
+                hit[np.nonzero(near)[0][t[near] > g + LM_SOLID]] = True
+        why[lid] = int((hit & ~drop).sum())
+        drop |= hit
+    print(f'  landmarks: {int(drop.sum())} props taken out of their solids {why}')
+    return P[~drop]
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     S = np.load(f'{W.OUT}/surface.npz')
@@ -466,7 +513,11 @@ def main():
     faces = F.blur((slope > 0.8).astype(float), 9)
     open_dunes = on('sand_dune') & (slope < 0.3)
     stony = w['po'] * 0.07 + w['onu'] * 0.2 + w['ta'] * 0.15 + w['ko'] * 0.07 + w['ga'] * 0.035 + w['le'] * 0.04
-    rocks = (stony * clump(601, 45, 0.3, 0.7) + 0.55 * faces * clump(602, 28, 0.25, 0.6)) * (slope < 0.95) * off_route(4.0) * free
+    # (and on every river's and lake's banks - the Kini-Nui correction pass: stones the water has bared, in groups along
+    #  the bank and gone again, as the banks' ground comes and goes in 02_surface; which stone as below - the coast's
+    #  boulders low by the water, the moss-grown ones in the wet forests and round Kini-Nui)
+    bank_rocks = F.smoothstep(15, 4, d_water) * clump(671, 40, 0.4, 0.65) * 0.3
+    rocks = (stony * clump(601, 45, 0.3, 0.7) + 0.55 * faces * clump(602, 28, 0.25, 0.6) + bank_rocks) * (slope < 0.95) * off_route(4.0) * free
     rocks = rocks * np.where(open_dunes, 0.25, 1.0) * ~on('ice') * (sd > 1.5)
     # (which boulders: the shores' own by the sea, moss-grown in the wet forests, the dry hills' elsewhere)
     # (d_water: the lakes and rivers; sd: the sea, from its shore inland)
@@ -497,6 +548,35 @@ def main():
     crags = (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.4 + w['ta'] * 0.2 * (d_lava > 14)) * clump(604, 130, 0.42, 0.62)
     dens['spire'] = (17.0, crags * (slope < 0.45) * off_route(13.0) * free * (sd > 30))
     dens['columns'] = (11.0, w['ta'] * 0.4 * F.smoothstep(70, 14, d_lava) * (d_lava > 8) * clump(605, 40, 0.3, 0.6) * (slope < 0.6) * off_route(8.0) * free)
+    # the coast's sea stacks and small arches (tools/envassets/coast_formations.py; the owner, after the Great Telescope's
+    # arch: "put them where the coastline looks empty or less detailed"): on the waterline itself - their feet in the
+    # wash, from some 10 m out to a metre or two up the sand, with a ring of the shore's boulders about them (`stackrock`,
+    # below) - not out in the shallows on their own (the owner, of 0.36.0's first stacks 8-45 m out: "I don't like how
+    # you placed the rock formations in the water"; the references sent with it show the rock of a shore standing on
+    # the shore, grouped, the water lapping round it). Only where the shore has little rock of its own within some 80 m
+    # (its cliffs, shelves and coastal boulders, as drawn above), in groups of one or two with long stretches between;
+    # never in Ko-Wahi's ice, by a village or its harbour, on a route, nor within 160 m of the Great Telescope (its arch
+    # stays the one)
+    shore_rock = F.blur(dens['shelf'][1] + dens['cliff'][1] * 2 + dens['boulder_coast'][1], 26)
+    tel = [lm['at'] for lm in json.load(open(LANDMARKS))['landmarks'] if lm['id'] == 'great_telescope'] if os.path.exists(LANDMARKS) else []
+    away = F.smoothstep(160, 220, np.hypot(gx - tel[0][0], gz - tel[0][2])) if tel else 1.0
+    waterline = F.smoothstep(-16, -8, sd) * F.smoothstep(3.0, 0.5, sd) * (h > -3.5) * (slope < 0.5)
+    empty = F.smoothstep(0.03, 0.006, shore_rock)
+    dens['stack'] = (55.0, waterline * empty * away * (w['ko'] < 0.35) * clump(681, 260, 0.35, 0.55) * 1.0 * off_route(9.0) * clear)
+    dens['stackrock'] = (5.0, np.zeros(F.SHAPE))                  # (filled in about each stack as it is placed, below)
+    # the rivers' and lakes' banks, after the references the owner sent with the Kini-Nui pass (rounded grey boulders
+    # in groups at the water's edge, some on the bank and some standing in the first metres of the stream; small
+    # stones scattered through the grass near it): `riverstone`, the shore's boulders straddling the edge - in the
+    # water up to some 6 m from its bank, on the bank up to some 4 m from the water - and `pebble`, the same stones
+    # small, in the grass within some 14 m of it. Both are the kit's own boulders (no new models, no new draws); the
+    # stone each takes is the ground's (STONE_OF, below). Off the routes and the crossings (their decks and
+    # obstacles keep `clear`), out of the lava and Ko-Wahi's ice
+    wet = T['water_mask']
+    in_d = ndi.distance_transform_edt(wet) * W.CELL                # (in the water: how far from its bank)
+    edge = np.where(wet, F.smoothstep(7.5, 2.5, in_d), F.smoothstep(5.0, 1.0, d_water))
+    banks = land & ~T['lava_mask'] & (d_lava > 8) & clear & ~on('ice', 'snow') & (sd > 3) & (slope < 1.1)
+    dens['riverstone'] = (5.0, edge * banks * clump(672, 34, 0.3, 0.55) * 0.9 * off_route(5.0))
+    dens['pebble'] = (4.0, F.smoothstep(14, 4, d_water) * (d_water > 1.0) * banks * free * (slope < 0.6) * clump(673, 22, 0.4, 0.65) * 0.45 * off_route(3.0))
     # (ice on cold ground only: the old share of Ko-Wahi's weight put crystals on Ga-Wahi's grass wherever it reached)
     dens['ice'] = (6.0, (on('ice') * 0.5 * clump(606, 40, 0.25, 0.55) + on('snow', 'snow_rock') * w['ko'] * 0.05) * (slope < 0.8) * off_route(5.0) * free * (h > 4))
 
@@ -542,7 +622,10 @@ def main():
     near_water = F.smoothstep(130, 30, np.minimum(d_water, np.maximum(sd, 0)))
     dens['bamboo'] = (3.1, w['ga'] * 0.85 * clump(621, 55, 0.6, 0.7) * near_water * on('grass', 'jungle_floor') * (slope < 0.4) * off_route(4.0) * free * (sd > 9))
     flax = w['ga'] * (0.4 * F.smoothstep(7, 15, sd) * F.smoothstep(85, 40, sd) + 0.05) + w['le'] * 0.025 + 0.006
-    dens['harakeke'] = (2.9, flax * clump(622, 24, 0.35, 0.6) * on('grass', 'sand_beach', 'jungle_floor') * (slope < 0.45) * off_route(2.6) * free * (h > 1.2))
+    # (flax by fresh water too, on the green regions' riverbanks: the Kini-Nui correction pass)
+    riparian = F.smoothstep(16, 4, d_water) * np.clip(w['ga'] + w['le'] + w['onu'] * 0.3, 0, 1) * 0.12
+    dens['harakeke'] = (2.9, (flax * on('grass', 'sand_beach', 'jungle_floor') + riparian * on('grass', 'jungle_floor', 'mud', 'mud_leaves', 'gravel', 'gray_rocks'))
+                        * clump(622, 24, 0.35, 0.6) * (slope < 0.45) * off_route(2.6) * free * (h > 1.2))
 
     # ---- Ko-Wahi: mature spruces under snow where the ground is snowy, sheltered and low; on the foothills firs where the
     #      ground is bare and spruces under snow where it is not (the corrective pass, spec section 6: a tree carries
@@ -714,6 +797,9 @@ def main():
               ('cliff', ['cliff_namaqua_a', 'cliff_namaqua_b', 'cliff_coast_a', 'cliff_coast_b', 'cliff_coast_c', 'cliff_coast_d', 'cliff_coast_e',
                          'cliff_coast_f', 'cliff_coast_g', 'cliff_coast_h', 'cliff_mount_a'], (0, 1, 1.3), None, False),
               ('shelf', ['shelf_coast_a', 'shelf_coast_b', 'shelf_coast_c'], (0, 1, 1.2), None, False),
+              ('stack', ['stack_coast_a', 'stack_coast_b', 'arch_coast_a'], (0, 0.7, 1.0), (22.0, 2), False),
+              ('stackrock', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c'], (0.25, 1, 1.3), (4.0, 4), False),
+              ('riverstone', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c', 'boulder_namaqua_d'], (0.1, 1, 1.3), (3.5, 6), False),
               ('spire', ['spire_a', 'spire_b'], (0, 1, 1.5), None, False), ('columns', ['columns_a'], (0, 1, 1.5), None, False),
               ('rain', ['rain_a', 'rain_b', 'rain_c'], (0, 1, 1.0), None, False),
               ('tree', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.3, 1, 1.2), None, False),
@@ -727,6 +813,7 @@ def main():
               ('boulder', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_namaqua_c', 'boulder_namaqua_d'], (0, 1, 1.5), (4.0, 4), False),
               ('boulder_coast', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c', 'boulder_namaqua_d'], (0, 1, 1.5), (4.5, 4), False),
               ('mossrock', [f'moss_rock_{c}' for c in 'acdefghijkl'], (0, 1, 1.4), (4.0, 3), False),
+              ('pebble', ['boulder_coast_a', 'boulder_coast_b'], (0, 0.12, 1.0), (2.5, 4), False),
               ('basalt', ['basalt_moon_a', 'basalt_moon_b'], (0, 1, 1.5), None, False),
               ('stump', ['stump_a', 'stump_b'], (0, 1, 1.2), None, False),
               ('log', ['log_a', 'log_b'], (0, 1, 1.0), None, False),
@@ -829,6 +916,16 @@ def main():
             counts[f'{name}_formations'] = int(sum(1 for f in first if (fid == f).sum() > 1))
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))
         counts[name] = n
+        if name == 'stack' and n:
+            # (the stacks' rings of boulders: from just outside each one's foot out to half as far again, on the side of
+            #  the wash and the sand alike)
+            ring = np.zeros(F.SHAPE)
+            lh = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)
+            keep_r = np.array([MODELS[m][4] for m in model]) * (lh[:, 0] + (lh[:, 1] - lh[:, 0]) * size)
+            for j in range(n):
+                d_ = np.hypot(gx - x[j], gz - z[j])
+                ring = np.maximum(ring, F.smoothstep(keep_r[j] * 0.8, keep_r[j] * 1.05, d_) * F.smoothstep(keep_r[j] * 2.2, keep_r[j] * 1.5, d_))
+            dens['stackrock'] = (dens['stackrock'][0], ring * 0.8 * clear)
     # ---- the trees a village plants (09_structures.py: a site's `trees`; Ko-Koro's spruces): placed like the island's
     # own - their levels, far pictures, snow, trunks - on ground the scatter keeps clear for the village ----
     if os.path.exists(f'{W.OUT}/structures.json'):
@@ -932,6 +1029,8 @@ def main():
         print(f"  {r}: grass {cover[0][rr].mean() / 255:.2f}, dry share {cover[1][rr].mean() / 255:.2f}, ferns {cover[2][rr].mean() / 255:.3f}")
     Image.fromarray(np.dstack([cover[2], cover[0], cover[1]])).save(f'{W.OUT}/cover-preview.png')
     np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8), cover=cover)
+
+    P = clear_landmarks(P, h)
 
     # ---- the file ----
     cols, rws = int(np.ceil((W.X1 - W.X0) / CELL_M)), int(np.ceil((W.Z1 - W.Z0) / CELL_M))

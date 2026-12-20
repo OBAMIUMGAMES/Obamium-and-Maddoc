@@ -7,12 +7,12 @@ with six regions, six villages and the Kini-Nui temple, where the fighters climb
 
 | | |
 |---|---|
-| Version | **0.35.0**, Android versionCode **47** |
+| Version | **0.36.0**, Android versionCode **48** |
 | Android package | `com.obamium.toaku`, minSdk 24, targetSdk 33, landscape, fullscreen |
-| Reference APK | `builds/toaku-desert-brawl.apk`, 74,804,063 bytes, sha256 `aeab8efbd3d1614bba2677a2a6f279f91fbe9e95a6d6118a34d781edde49e898` |
+| Reference APK | `builds/toaku-desert-brawl.apk`, 75,856,735 bytes, sha256 `78e5d7124284703494053e848ee582131c2070e2d31e1e01e05370ad87e60db1` |
 | Engine | three.js 0.170.0 (WebGL 2), bundled with esbuild 0.24.0 |
 | Android wrapper | one Java activity (`android/src/com/obamium/toaku/MainActivity.java`), built without Gradle |
-| Tests | `npm test`: 840 unit tests (node:test), about 15 s |
+| Tests | `npm test`: 1,064 unit tests (node:test), about 15 s; 4 traversal-survey tests fail (recorded on an older island: `design/mata-nui/REBUILD_PROGRESS.md`, LM-8) |
 
 `GAME.md` is the full feature list and version history (newest entries first). This file covers the architecture
 and how to rebuild the APK. `AGENTS.md` holds the working rules for coding agents.

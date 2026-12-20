@@ -1,0 +1,56 @@
+{
+ "panel0": {
+  "px": [
+   398,
+   708
+  ],
+  "aspect": 0.5621,
+  "stones": [
+   [
+    0.4106,
+    0.7788
+   ]
+  ],
+  "zero": 0.375,
+  "proud": 0.6
+ },
+ "panel1": {
+  "px": [
+   398,
+   708
+  ],
+  "aspect": 0.5621,
+  "stones": [
+   [
+    0.5037,
+    0.7135
+   ]
+  ],
+  "zero": 0.375,
+  "proud": 0.6
+ },
+ "panel2": {
+  "px": [
+   398,
+   708
+  ],
+  "aspect": 0.5621,
+  "stones": [
+   [
+    0.5229,
+    0.4569
+   ]
+  ],
+  "zero": 0.375,
+  "proud": 0.6
+ },
+ "atlas": {
+  "file": "relief_atlas.png",
+  "panels": 3,
+  "px": [
+   1194,
+   708
+  ]
+ },
+ "source": "Mata Nui Online Game (LEGO / Templar Studios), the telescope base close-up; research-report.md 3.3"
+}

@@ -2,7 +2,7 @@
  "size": 256,
  "csize": 256,
  "cols": 8,
- "count": 38,
+ "count": 41,
  "kit": "stylized",
  "cells": [
   {
@@ -459,6 +459,42 @@
     74,
     86,
     54
+   ]
+  },
+  {
+   "index": 38,
+   "source": "stack_coast_a",
+   "models": [
+    "stack_coast_a"
+   ],
+   "meanRGB": [
+    190,
+    128,
+    95
+   ]
+  },
+  {
+   "index": 39,
+   "source": "stack_coast_b",
+   "models": [
+    "stack_coast_b"
+   ],
+   "meanRGB": [
+    190,
+    128,
+    95
+   ]
+  },
+  {
+   "index": 40,
+   "source": "arch_coast_a",
+   "models": [
+    "arch_coast_a"
+   ],
+   "meanRGB": [
+    190,
+    128,
+    95
    ]
   }
  ],
@@ -2144,6 +2180,96 @@
    "pieces": [
     "Rock_Medium_4"
    ]
+  },
+  "stack_coast_a": {
+   "source": "stack_coast_a",
+   "class": "boulder",
+   "cell": 38,
+   "ownColour": 0.22,
+   "height": 17.8,
+   "width": 11.284,
+   "depth": 10.106,
+   "footRadius": 5.876,
+   "collider": 5.514,
+   "tris": [
+    4364,
+    1552,
+    436,
+    116
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "kit": "coast_formations",
+   "pieces": []
+  },
+  "stack_coast_b": {
+   "source": "stack_coast_b",
+   "class": "boulder",
+   "cell": 39,
+   "ownColour": 0.22,
+   "height": 13.908,
+   "width": 17.456,
+   "depth": 7.156,
+   "footRadius": 8.825,
+   "collider": 3.168,
+   "tris": [
+    4364,
+    1552,
+    436,
+    116
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "kit": "coast_formations",
+   "pieces": []
+  },
+  "arch_coast_a": {
+   "source": "arch_coast_a",
+   "class": "boulder",
+   "cell": 40,
+   "ownColour": 0.22,
+   "height": 13.617,
+   "width": 24.861,
+   "depth": 8.132,
+   "footRadius": 12.487,
+   "collider": 3.405,
+   "tris": [
+    4364,
+    1552,
+    436,
+    116
+   ],
+   "capTris": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "kit": "coast_formations",
+   "pieces": []
   }
  }
 }

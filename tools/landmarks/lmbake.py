@@ -122,6 +122,7 @@ STONE = {
     'zones': [],                     # dicts: {'centre': (x, y), 'r': .., 'zmax': .., 'col': (..), 'rough': ..}
     'pave': None,                    # {'z': 0.0, 'size': (2.2, 1.1), 'mortar': (..), 'within': r} paving joints on flat tops
     'ashlar': None,                  # {'size': (1.6, 0.6), 'mortar': (..), 'joint': 0.035} coursed block joints on walls
+    'engrave': None,                 # {'image': relief atlas, 'attr': per-vertex (u, v, on-panel), 'proud': ..} drawings cut in
 }
 
 
@@ -228,6 +229,30 @@ def stone_look(high, name, opts):
         rough = g.mix(inside, rough, (z.get('rough', 0.9),) * 3)
         rough = g.lum(rough)
 
+    # engraved drawings: a relief image (0 proud .. 1 cut) placed by a per-vertex attribute on the high poly; the cuts
+    # are the same stone a shade deeper (the owner: in the telescope's colours, engraved), the proud lines a little worn
+    ao = g.math('MULTIPLY', ao_s, g.madd(ao_l, 0.5, 0.5))
+    if o['engrave']:
+        en = o['engrave']
+        at = g.n.new('ShaderNodeAttribute')
+        at.attribute_type, at.attribute_name = 'GEOMETRY', en['attr']
+        uvm = g.xyz(at.outputs['Vector'])
+        uv = g.n.new('ShaderNodeCombineXYZ')
+        g.feed(uv.inputs[0], uvm[0])
+        g.feed(uv.inputs[1], uvm[1])
+        t = L.tex_node(g.n, en['image'], True)
+        t.interpolation, t.extension = 'Cubic', 'EXTEND'
+        g.feed(t.inputs['Vector'], uv.outputs[0])
+        depth = g.madd(g.lum(t.outputs['Color']), 1.0 + en['proud'], -en['proud'], clamp=False)
+        on = g.step(uvm[2], 0.5, 0.98)
+        cut = g.math('MULTIPLY', g.math('MAXIMUM', depth, 0.0), on)
+        proud = g.math('MULTIPLY', g.math('MAXIMUM', g.math('MULTIPLY', depth, -1.0), 0.0), on)
+        col = g.mix(g.math('MULTIPLY', cut, 0.85), col, (0.5, 0.48, 0.45), 'MULTIPLY')
+        col = g.mix(g.math('MULTIPLY', proud, 0.35), col, o['edge'])
+        rough = g.math('ADD', rough, g.math('MULTIPLY', cut, 0.08), clamp=True)
+        height = g.math('ADD', g.math('SUBTRACT', height, g.math('MULTIPLY', cut, en.get('depth', 1.1))), g.math('MULTIPLY', proud, 0.35))
+        ao = g.math('MULTIPLY', ao, g.madd(cut, -0.35, 1.0))
+
     # outputs: an emission for the colour/roughness/occlusion bakes, a principled with relief for the normal bake
     em = g.n.new('ShaderNodeEmission')
     bsdf = g.n.new('ShaderNodeBsdfPrincipled')
@@ -236,7 +261,7 @@ def stone_look(high, name, opts):
     g.feed(bump.inputs['Height'], height)
     g.l.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
     out = g.n.get('Material Output') or g.n.new('ShaderNodeOutputMaterial')
-    return {'g': g, 'em': em, 'bsdf': bsdf, 'out': out, 'color': col, 'rough': rough, 'ao': g.math('MULTIPLY', ao_s, g.madd(ao_l, 0.5, 0.5))}
+    return {'g': g, 'em': em, 'bsdf': bsdf, 'out': out, 'color': col, 'rough': rough, 'ao': ao}
 
 
 def _show(look, what):

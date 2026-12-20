@@ -21,20 +21,36 @@ const SHOTS = [
   { name: 'head-the-stairs', lm: 'toa_head', player: [0, -40, -7.5], look: [0, -31], eye: [-14, -56, -2], target: [0, -28, -3] },
   { name: 'head-from-above', lm: 'toa_head', player: [0, -14, 0], look: [0, 0], eye: [-70, -150, 70], target: [0, -40, 0], far: 20000 },
   // the Great Telescope
-  { name: 'telescope-from-the-beach', lm: 'great_telescope', player: [-96, -9, -19.4], look: [-30, 0], eye: [-112, -24, -16.5], target: [-30, 0, -6] },
+  { name: 'telescope-from-the-beach', lm: 'great_telescope', player: [-91, 26, -19.4], look: [-30, 0], eye: [-104, 40, -16.5], target: [-40, 2, -6] },
   { name: 'telescope-from-the-sea', lm: 'great_telescope', player: [-60, 4, -2], look: [0, 0], eye: [45, -85, 4], target: [-35, 0, -6], far: 20000 },
-  { name: 'telescope-the-stair', lm: 'great_telescope', player: [-70, -7.9, -10], look: [-40, -7.9], eye: [-82, -22, -6], target: [-55, -6, -8] },
+  { name: 'telescope-the-stair', lm: 'great_telescope', player: [-70, 7.9, -10], look: [-40, 7.9], eye: [-82, 22, -6], target: [-55, 6, -8] },
+  { name: 'ba-telescope-beach-stair', lm: 'great_telescope', player: [-91, 22, -19.4], look: [-80, 7.9], eye: [-99, 34, -17.6], target: [-78, 7, -14] },
   { name: 'telescope-on-the-arch', lm: 'great_telescope', player: [-30, 0, -1.5], look: [0, 0] },
-  { name: 'telescope-the-crater', lm: 'great_telescope', player: [-4, -3, 0], look: [0, 0], eye: [-9, -9, 3.5], target: [0, 0, 2.5] },
-  { name: 'telescope-the-base-drawings', lm: 'great_telescope', player: [-6, -5, 0], look: [0, 0], eye: [-4.4, -5.8, 2.3], target: [0, 0, 1.9] },
+  { name: 'telescope-the-crater', lm: 'great_telescope', player: [-4, 3, 0], look: [0, 0], eye: [-9, 9, 3.5], target: [0, 0, 2.5] },
+  { name: 'telescope-the-base-drawings', lm: 'great_telescope', player: [-6, 5, 0], look: [0, 0], eye: [-4.4, 5.8, 2.3], target: [0, 0, 1.9] },
+  // the before / after set, in the game's metres: [x, y, z(, lift)], y null = the ground there (+ lift)
+  { name: 'ba-kini-aerial', world: true, player: [-325.6, null, 392, 0.5], look: [-325.6, null, 450], eye: [-505, 175, 420], target: [-325, 52, 445], far: 20000 },
+  { name: 'ba-kini-bridge-approach', world: true, player: [-325.6, null, 391, 0.5], look: [-325.6, null, 460] },
+  { name: 'ba-kini-under-the-arches', world: true, player: [-325.6, null, 391, 0.5], look: [-325.6, null, 460], eye: [-287, 52.9, 452], target: [-325.6, 54, 438] },   // (1.4 m over the water: at 0.2 m the camera sat in it)
+  { name: 'ba-kini-head-terrace', world: true, player: [-325.6, null, 512, 0.5], look: [-325.6, null, 530], eye: [-268, 98, 462], target: [-322, 66, 503] },
+  { name: 'ba-telescope-platform-to-the-ocean', lm: 'great_telescope', player: [2, -4.5, 0], look: [30, -4.5], eye: [-13, 0.5, 8], target: [50, -9, -1], far: 20000 },   // (behind the base, past its side, out to sea)
+  // the river banks (02_surface, 06_scatter) and the coast's sea stacks (tools/envassets/coast_formations.py)
+  { name: 'bank-ga-wahi-river', world: true, player: [352, null, -362, 0.5], look: [339, null, -378], eye: [372, 58, -342], target: [339, 40, -378] },
+  { name: 'bank-le-wahi-river', world: true, player: [-165, null, 935, 0.5], look: [-180, null, 921], eye: [-146, 22, 950], target: [-180, 2, 921] },
+  { name: 'coast-sea-arch', world: true, player: [-880, null, 725, 0.5], look: [-920, null, 720], eye: [-855, 40, 690], target: [-915, 4, 725], far: 20000 },
+  { name: 'coast-sea-stacks', world: true, player: [-80, null, 2010, 0.5], look: [-115, null, 2060], eye: [-40, 38, 2000], target: [-112, 4, 2065], far: 20000 },
+  { name: 'ba-telescope-aerial', world: true, player: [954.5, null, -83.1, 0.5], look: [1046, null, -100.6], eye: [955.7, 190, 68.8], target: [1009.3, 0, -84.8], far: 20000 },
 ];
 // the walks: `path` points [bx, by] in the landmark's frame (the first is where he starts); `expect`: the height (bz)
 // at the last point he should reach; `jump`: a jump on that step
 const WALKS = [
-  { name: 'head-kini-bridge-to-the-amaja-circle', lm: 'toa_head', path: [[0, -116], [0, -60], [0, -42], [4.5, -40.5], [9.6, -35], [10.2, -27], [7.5, -21], [3, -19], [0, -26], [0, -31]], expect: 0.1, seconds: 70 },
-  { name: 'head-off-the-viaduct-into-the-gorge', lm: 'toa_head', from: [0, -70], path: [[0, -70], [30, -70]], expectBelow: -18, seconds: 8, jump: true },
+  { name: 'head-kini-bridge-to-the-amaja-circle', lm: 'toa_head', path: [[0, -141], [0, -60], [0, -42], [4.5, -40.5], [9.6, -35], [10.2, -27], [7.5, -21], [3, -19], [0, -26], [0, -31]], expect: 0.1, seconds: 95 },
+  { name: 'head-off-the-viaduct-into-the-river', lm: 'toa_head', from: [0, -90], path: [[0, -90], [30, -90]], expectBelow: -15, seconds: 8, jump: true },
   { name: 'head-off-the-terrace-edge', lm: 'toa_head', from: [10, -14], path: [[10, -14], [26, -14]], expectBelow: -1, seconds: 8, jump: true },
-  { name: 'telescope-out-of-the-sea-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', from: [-97, -24], path: [[-97, -24], [-93.5, -12], [-91.3, -10.6], [-91.3, -8.6], [-88, -8.2], [-41.5, -7.9], [-38, -3], [-30, 0], [-12, 0], [-6.5, 0]], expect: 0, seconds: 110, stride: 15 },
+  // (along the beach towards the formation, a right turn at the stair's foot - seaward - and up it, over the arch to the crater)
+  // (along the beach, onto the sand laid before the first tread, then a right turn square up the stair's middle:
+  // cutting the corner, a body meets the edge of the first riser outside the stair's lane, a wall)
+  { name: 'telescope-along-the-beach-right-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', from: [-91, 45], path: [[-91, 45], [-93, 14], [-94.5, 10], [-94.5, 7.9], [-88, 7.9], [-41.5, 7.9], [-38, 3], [-30, 0], [-12, 0], [-6.5, 0]], expect: 0, seconds: 120, stride: 15 },
   { name: 'telescope-off-the-arch-into-the-sea', lm: 'great_telescope', from: [-28, 0], path: [[-28, 0], [-28, -30]], expectBelow: -10, seconds: 8, stride: 10, jump: true },
 ];
 
@@ -75,10 +91,14 @@ const WALKS = [
   if (doShots) {
     for (const s of SHOTS) {
       if (only && !only.includes(s.name)) continue;
-      if (!have.includes(s.lm)) continue;
+      if (!s.world && !have.includes(s.lm)) continue;
       const info = await page.evaluate((s) => {
-        const g = window.__game, G = g.G, map = G.map, P = (b) => window.__lm(s.lm, b);
-        const at = P(s.player), look = P([s.look[0], s.look[1], 0]);
+        const g = window.__game, G = g.G, map = G.map;
+        // `world`: places in the game's own metres ([x, y, z]; a y of null is the ground there plus `lift`), so that a
+        // picture stays put when a landmark is moved or turned (the before / after sets)
+        const W = (b) => [b[0], b[1] === null ? map.ground.height(b[0], b[2], 1e4) + (b[3] || 0) : b[1], b[2]];
+        const P = s.world ? W : (b) => window.__lm(s.lm, b);
+        const at = P(s.player), look = P(s.world ? s.look : [s.look[0], s.look[1], 0]);
         const facing = Math.atan2(look[0] - at[0], look[2] - at[2]);
         g.travel({ x: at[0], z: at[2], y: at[1] + 0.5, facing });
         for (let i = 0; i < 24; i++) g.step(1);

@@ -292,6 +292,35 @@ def oval(gx, gz, centre, size, axis=(1.0, 0.0)):
     return np.hypot(along / a, across / b), float(np.sqrt(a * b))
 
 
+def landmark_grounds(h, land, notes):
+    """The ground a landmark's way meets, laid in the landmark's own frame (layout.LANDMARK_GROUNDS; where each
+    landmark stands: data/landmarks.json, written by tools/landmarks/footprints.mjs): a level patch at its `top`
+    (Blender metres over the landmark's origin), easing into the land round it over `blend` m (raised or lowered;
+    with `below`, lowered only).
+    On the land only: the sea is left as it is."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')
+    if not os.path.exists(path) or not getattr(L, 'LANDMARK_GROUNDS', None):
+        return h
+    marks = {m['id']: m for m in json.load(open(path))['landmarks']}
+    xg, zg = W.grid_xz()
+    for G in L.LANDMARK_GROUNDS:
+        m = marks.get(G['landmark'])
+        if not m:
+            continue
+        c, s = np.cos(m['yaw']), np.sin(m['yaw'])
+        dx, dz = xg - m['at'][0], zg - m['at'][2]
+        bx, by = dx * c - dz * s, -(dx * s + dz * c)
+        out = np.hypot(np.maximum(np.abs(bx - G['b'][0]) - G['half'][0], 0), np.maximum(np.abs(by - G['b'][1]) - G['half'][1], 0))
+        out = out + F.fbm(seed_of(G['landmark']) + 3, 9, 2, grow=False) * 1.5 * F.smoothstep(0.5, 3.0, out)   # (a ragged edge)
+        wgt = (1 - F.smoothstep(0.0, G['blend'], out)) * land
+        target = m['at'][1] + G['top'] + F.fbm(seed_of(G['landmark']) + 4, 6, 2, grow=False) * 0.08
+        laid = np.minimum(h, F.lerp(h, target, wgt)) if G.get('below') else F.lerp(h, target, wgt)
+        moved, h = np.abs(laid - h), laid
+        notes.setdefault('landmark_grounds', []).append({'landmark': G['landmark'], 'cells': int((wgt > 0.05).sum()), 'most_m': round(float(moved.max()), 2)})
+    return h
+
+
 def main():
     land, sd = load_coast()
     gx, gz = W.grid_xz()
@@ -400,6 +429,7 @@ def main():
 
     # the swamps: waterlogged flats with standing pools between hummocks
     water = np.zeros(F.SHAPE, np.float32)      # fresh water surface height where there is any, else 0
+    gravel_bars = np.zeros(F.SHAPE, bool)       # a widened reach's dry bars (02_surface: gravel and cobbles, not grass)
     water_mask = np.zeros(F.SHAPE, bool)
     for n, FS in enumerate(L.MARSHES):
         fr = mu(FS['r_mu'])
@@ -450,6 +480,15 @@ def main():
         else:
             pts = F.meander(F.meander(R['pts'], seed_of(key), 20, 200), seed_of(key) + 1, 6, 60)
         xs, zs, s = F.resample_polyline(pts, 2.0)
+        RR = L.RIVER_REACHES.get(key)
+        if RR:                                            # a widened reach (layout.RIVER_REACHES): its weight along the stream, its course bent to it
+            ax, az = RR['at']
+            s0 = s[int(np.argmin(np.hypot(xs - ax, zs - az)))]
+            a0, a1 = s0 - RR['along'], s0 + RR['along']
+            w_s = F.smoothstep(a0 - RR['taper'], a0, s) * (1 - F.smoothstep(a1, a1 + RR['taper'], s))
+            i0 = int(np.argmin(np.abs(s - s0)))
+            xs, zs = xs + (ax - xs[i0]) * w_s, zs + (az - zs[i0]) * w_s
+            s_c = a0 - RR['cascade'][0] if RR.get('cascade') else None      # (its cascade, if any: upstream of the full width)
         bed = np.minimum.accumulate(F.sample(F.blur(h, 16 * K), xs, zs)) - 2.4
         end = L.LAKES['kanae']['level'] if key == 'fau' else 0.0
         if 'along' in R:
@@ -458,7 +497,10 @@ def main():
             at, drop = R['fall']
             s_f = s[-1] * at
             below = (R['head'] - drop) * np.clip(1 - (s - s_f) / (s[-1] - s_f), 0, 1) ** 0.7 - 0.5
-            bed = np.where(s < s_f - 2, R['head'] - 0.5 - 0.012 * s / K, below)
+            above = R['head'] - 0.5 - 0.012 * s / K
+            if RR and s_c is not None:                    # the cascade into the reach: the fall below is that much lower
+                above = above - RR['cascade'][1] * F.smoothstep(s_c - 3.0, s_c + 3.0, s)
+            bed = np.where(s < s_f - 2, above, below)
         elif 'lip' in R:                                    # the Hura-Mafa: a set fall to the lip of Naho Falls, then the drop
             lip = s[-1] - 26 * K
             bed = np.where(s < lip, R['head'] + (R['lip'] - R['head']) * (s / lip) ** 0.8, R['lip'] * np.clip((s[-1] - 6 * K - s) / (20 * K), 0, 1) ** 0.5)
@@ -469,15 +511,35 @@ def main():
             bed = np.minimum(bed, np.linspace(L.FAU_SWAMP['level'] - 0.7, end - 0.6, len(bed)))
         else:
             bed = np.maximum(np.minimum(bed, np.linspace(L.LAKES['kanae']['level'] - 0.8, -0.6, len(bed))), -0.8)
-        dl, lev = F.dist_polyline(list(zip(*W.world_to_map(xs, zs))), bed)
+        line = list(zip(*W.world_to_map(xs, zs)))
+        dl, lev = F.dist_polyline(line, bed)
         sk = seed_of(key)
         half = mu(R['width_mu']) / 2 * (1 + F.fbm(sk + 5, 90, 2) * 0.4)
         # the valley it has cut: the deeper below the land, the wider (never a slot), its sides steepening upward
         dn = np.maximum(dl + F.fbm(sk + 6, 34, 2) * 5 * K, 0)
         side = 1.3 + F.fbm(sk + 7, 120, 2) * 0.45                              # metres out per metre up
+        bars = np.zeros(F.SHAPE, bool)
+        if RR:
+            # the reach: wider (a ragged edge), its banks steeper (rock), its middle deeper; gravel bars gather
+            # towards one bank and break the water into channels (braided, not a pond)
+            wc = F.dist_polyline(line, w_s)[1]
+            half = F.lerp(half, RR['half'] + F.fbm(sk + 8, 22, 2, grow=False) * 4.0, wc)
+            side = side * (1 - RR['steep'] * wc)
+            xg, zg = W.grid_xz()
+            lat = ((xg - ax) * RR['bar_side'][0] + (zg - az) * RR['bar_side'][1]) / RR['half']
+            bn = F.fbm(sk + 9, 30, 3, grow=False) + 0.55 * F.smoothstep(0.15, 0.85, lat) - 0.45 * F.smoothstep(-0.2, -0.75, lat)
+            inr = (wc > 0.6) & (dl < half)
+            thr = np.quantile(bn[inr], 1 - RR['bars']) if inr.any() else 9.0
+            bar = F.smoothstep(thr, thr + 0.12, bn) * F.smoothstep(half - 1.0, half - 4.0, dl) * F.smoothstep(0.25, 0.6, wc)
+            deep = 1.4 * wc * np.clip(1 - (dl / np.maximum(half, 1.0)) ** 2, 0, 1)
         valley = lev + (np.maximum(dn - half, 0) / side) ** 1.15
+        if RR:
+            valley = np.where(dn < half, lev - deep * (1 - bar) + bar * 1.35, valley)
+            bars = (bar > 0.6) & (dl < half)
+            gravel_bars |= (bar > 0.3) & (dl < half + 2.0) & land
+            notes[f'reach_{key}'] = {'cells': int((wc > 0.5).sum()), 'bar_cells': int((bars & (wc > 0.25)).sum()), 'cascade_s': None if s_c is None else round(float(s_c), 1), 's0': round(float(s0), 1)}
         h = np.where(land, F.lerp(F.smin(h, valley, 2.0), h, F.smoothstep(RIVER_REACH * 0.6, RIVER_REACH, dn)), h)
-        wet = (dl < half + 1.0) & land
+        wet = (dl < half + 1.0) & land & ~bars
         water = np.where(wet, lev + 0.8, water)             # (0.8 m deep: every river can be forded)
         water_mask |= wet
         notes[f'river_{key}'] = [round(float(bed[0]), 1), round(float(bed[-1]), 1), round(float(s[-1]))]
@@ -618,6 +680,9 @@ def main():
     notes['ihu_geology'] = {'summit': round(float(h[np.unravel_index(np.argmax(np.where(massif > 0, h, -1e9)), h.shape)]), 1),
                             'runnels_m': round(float(runnels.max()), 2), 'cells': int((runnels > 0.3).sum())}
 
+    # ---------------- the landmarks' grounds (layout.LANDMARK_GROUNDS) ----------------
+    h = landmark_grounds(h, land, notes)
+
     h = np.where(land, np.maximum(h, 0.2), np.minimum(h, sea))
     h = np.where(lava_mask, np.minimum(h, lava - 0.6), h)
     h = np.where(water_mask, np.minimum(h, water - 0.5), h)
@@ -626,7 +691,7 @@ def main():
                         water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask,
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
-                        ihu=massif.astype(np.float32), runnels=runnels.astype(np.float32),   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
+                        ihu=massif.astype(np.float32), runnels=runnels.astype(np.float32), bars=gravel_bars,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
                         **{f'w_{r}': w[r].astype(np.float32) for r in w})
     json.dump(placed, open(f'{W.OUT}/placed.json', 'w'), separators=(',', ':'))
     print('height range', round(float(h.min()), 1), round(float(h.max()), 1), notes)
