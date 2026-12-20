@@ -99,7 +99,7 @@
    "licence": "owner-supplied for this project; redistribution terms to confirm per file before commit",
    "obtained_from": "owner Google Drive folder B (1bIwOswO_N63WKYA1welscO2ExT0xQZ14)",
    "status": "processed (0.38.0): the tunnel kit and the Onu-Koro hero pieces are snapped, decimated and re-baked by tools/onu/ into assets/world/onu/geo.bin; only that processed runtime geometry is committed, never the archives",
-  "redistribution_note": "UNCONFIRMED: the owner has not yet confirmed that processed derivatives may be published in this public repository; confirm or ask for removal",
+   "redistribution_note": "UNCONFIRMED: the owner has not yet confirmed that processed derivatives may be published in this public repository; confirm or ask for removal",
    "archive_in_repo": false,
    "files": {
     "Onu-Wahi-Tunnel-Kit-V2.zip": 75657989,
@@ -127,6 +127,54 @@
     "assets/world/landmarks/tex/great_telescope_telescope_base_n.jpg (baked, carries the relief)"
    ],
    "flag": "IP: the repository is public. The owner must decide whether derived LEGO artwork may stay in it; to remove it, delete tools/landmarks/mnog/ and re-bake the telescope without `engrave` (telescope.py)"
+  },
+  {
+   "id": "owner-suva-shrine-toa-head",
+   "title": "Suva shrine with its Toa head (suva_shrine.obj)",
+   "author": "supplied by the project owner",
+   "licence": "published with the owner's permission (2026-12-20); no licence file came with it",
+   "obtained_from": "owner upload; raw file in tools/.cache/owner/props (gitignored)",
+   "status": "processed: tools/landmarks/suva.py -> assets/world/landmarks/suva_{ta,ga,po,le,ko}.glb and the Onu-Koro plaza's Suva (tools/onu/buildings.py)",
+   "archive_in_repo": false
+  },
+  {
+   "id": "owner-matoran-head",
+   "title": "Matoran head (matoran_head.stl)",
+   "author": "supplied by the project owner",
+   "licence": "published with the owner's permission (2026-12-20); no licence file came with it",
+   "obtained_from": "owner upload; raw file in tools/.cache/owner/props (gitignored)",
+   "status": "processed: tools/landmarks/po_carvings.py -> assets/world/landmarks/po_carvings.glb (Po-Koro's carvers' yard, sandstone)",
+   "archive_in_repo": false
+  },
+  {
+   "id": "thingiverse-4857386-toa-mata-kanohi",
+   "title": "Bionicle Masks Toa Mata",
+   "author": "LehvakNuva (Thingiverse)",
+   "licence": "CC BY-NC (the game is non-commercial: owner, 2026-12-20)",
+   "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+   "obtained_from": "https://www.thingiverse.com/thing:4857386 (owner upload; raw files gitignored)",
+   "status": "processed: the gold mask on each Suva's Toa head and the stone niche masks (tools/landmarks/suva.py)",
+   "archive_in_repo": false
+  },
+  {
+   "id": "thingiverse-5357876-turaga-kanohi",
+   "title": "Bionicle Masks Turaga",
+   "author": "LehvakNuva (Thingiverse)",
+   "licence": "CC BY-NC (the game is non-commercial: owner, 2026-12-20)",
+   "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+   "obtained_from": "https://www.thingiverse.com/thing:5357876 (owner upload; raw files gitignored)",
+   "status": "planned: the Turaga's noble masks on the rebuilt villages' Turaga huts",
+   "archive_in_repo": false
+  },
+  {
+   "id": "thingiverse-6764225-matoran-font",
+   "title": "Matoran font (normals baking)",
+   "author": "umbrousfolk (Thingiverse)",
+   "licence": "CC BY-SA",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "obtained_from": "https://www.thingiverse.com/thing:6764225 (owner upload; raw files gitignored)",
+   "status": "processed: the Toa's names cut in Matoran letters round each Suva's plinth (tools/landmarks/suva.py)",
+   "archive_in_repo": false
   }
  ],
  "flora_kit": {

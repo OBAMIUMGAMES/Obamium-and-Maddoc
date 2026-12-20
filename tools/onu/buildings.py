@@ -1237,6 +1237,65 @@ HALL = (-79.0, 79.0, 9.0)
 SUVA = (-14.0, 24.0)
 
 
+SUVA_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'production', 'landmarks', 'candidates',
+                        'suva_onu', 'suva_onu_LOD{k}.glb')
+SUVA_SCALE = 1.5          # the landmark Suva (4.4 m across) to the plaza's plinth (its top step 8 m across)
+
+
+def suva_plinth(c, z, yaw, lod):
+    """The Suva's stepped plinth on the plaza, with four lightstones on its middle step (the plaza's light)."""
+    m = Mesh()
+    M = frame((c[0], c[1], z), yaw)
+    lathe(m, M, [(6.0, -max(1.0, DEEP[0])), (6.0, 0.3), (5.9, 0.36), (5.0, 0.36), (5.0, 0.7), (4.9, 0.76), (4.0, 0.76), (4.0, 1.1), (3.9, 1.16), (0, 1.16)],
+          48 if lod == 0 else 20, ['plinth', 'plinth', 'paving', 'plinth', 'plinth', 'paving', 'plinth', 'plinth', 'paving'])
+    for k in range(4):
+        a = TAU * (k + 0.5) / 4
+        F = M @ Matrix.Translation((4.45 * math.cos(a), 4.45 * math.sin(a), 0.76 + 0.22))
+        gem(m, F, 0.2, 0.22, 0.42)
+        mark('LAMP', F @ Vector((0, 0, 0.3)), power=5.0)
+    return m
+
+
+def owner_suva(c, z, yaw):
+    """The owner's Suva (the shrine of the six Toa, Onua's Pakari in gold on its Toa head: tools/landmarks/suva.py,
+    baked and graded as the landmark candidate suva_onu) set on the plinth's top, its front (-y) to the market. LOD0 into
+    ONU_LOD0, LOD1 into ONU_LOD1; its three materials keep their own uvs and maps (game materials suva_stone,
+    suva_masks, suva_gold: tools/onu/textures.mjs). Returns its radius and height over z."""
+    objs = []
+    for k in (0, 1):                     # (the GLBs the landmark ships: its candidate .blend keeps LOD0 only)
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=SUVA_SRC.format(k=k))
+        new = [o for o in bpy.data.objects if o not in before]
+        for o in new:
+            if o.type != 'MESH':
+                bpy.data.objects.remove(o, do_unlink=True)
+                continue
+            for cl in list(o.users_collection):
+                cl.objects.unlink(o)
+            o.parent = None
+            objs.append((k, o))
+    if len(objs) != 6:
+        raise RuntimeError(f'owner_suva: expected 3 meshes per LOD in {SUVA_SRC}, got {[o.name for _, o in objs]}')
+    M = Matrix.Translation((c[0], c[1], z)) @ Matrix.Rotation(yaw + math.pi / 2, 4, 'Z') @ Matrix.Scale(SUVA_SCALE, 4)
+    r = h = 0.0
+    for lod, o in objs:
+        o.data = o.data.copy()
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+        o.data.transform(M)
+        mats = [mt.name.split('.')[0] for mt in o.data.materials]          # suva_onu_<stone|masks|gold>
+        part = mats[0].split('_')[2]
+        o.name = o.data.name = f'B_suva_{part}{"_LOD1" if lod else ""}'
+        for mt in o.data.materials:
+            mt['onu_mat'] = 'suva_' + mt.name.split('.')[0].split('_')[2]
+        coll('ONU_LOD1' if lod else 'ONU_LOD0').objects.link(o)
+        if lod == 0:
+            for v in o.data.vertices:
+                r = max(r, math.hypot(v.co.x - c[0], v.co.y - c[1]))
+                h = max(h, v.co.z - z)
+    return r, h
+
+
 def door_yaw(c):
     """Doors face the market (the cavern's heart)."""
     return math.atan2(PLAZA[1] - c[1], PLAZA[0] - c[0])
@@ -1258,9 +1317,12 @@ def place_all(rng):
     sz, lo, hi = seat(sc, 4.0, 2.2, floor(sc.x, sc.y, 10) or 0.0)
     for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
         CUR['lod'] = lod
-        suva(sc, sz, door_yaw(sc), lod).finish(f'B_suva{"_LOD1" if lod else ""}', dest)
-    m = Mesh()
-    lathe(m, frame((sc.x, sc.y, sz), 0), [(6.0, -max(1.0, DEEP[0])), (6.0, 1.16), (2.9, 1.16), (2.9, 3.0), (0, 5.8)], 16, 'plinth')
+        suva_plinth(sc, sz, door_yaw(sc), lod).finish(f'B_suva_plinth{"_LOD1" if lod else ""}', dest)
+    CUR['lod'] = 0
+    sr, sh = owner_suva(sc, sz + 1.16, door_yaw(sc))
+    print(f'SUVA owner model: radius {sr:.2f} m, height {sh:.2f} m over the plinth', flush=True)
+    m = Mesh()   # (the shrine's drum and dome as a solid: nothing climbs into its open top)
+    lathe(m, frame((sc.x, sc.y, sz), 0), [(6.0, -max(1.0, DEEP[0])), (6.0, 1.16), (sr, 1.16), (sr, 1.16 + 0.35 * sh), (0.55 * sr, 1.16 + sh), (0, 1.16 + sh)], 24, 'plinth')
     m.finish('COL__B_suva', 'ONU_COL')
     footprints.append((sc, 7.0))
     fit_report['suva'] = [round(sc.x, 1), round(sc.y, 1), round(sz, 2)]

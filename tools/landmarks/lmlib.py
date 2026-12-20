@@ -506,6 +506,25 @@ def uv_unwrap(obj, margin=0.006, angle=50.0, island_scale=True):
     return obj
 
 
+def proxy_unwrap(obj, res):
+    """UVs for a rough surface: smart-project unwrapped on its own surface the cragged faces split it into thousands of
+    one-face islands (a tenth of the map used, and the mips bleed the empty texels into them); unwrapped on a smoothed
+    twin of the same topology they fall into broad islands, and the loops carry them back unchanged."""
+    twin = duplicate(obj, obj.name + '_uvtwin')
+    sm = twin.modifiers.new('relax', 'SMOOTH')
+    sm.factor, sm.iterations = 1.0, 30
+    apply_mods(twin)
+    uv_unwrap(twin, margin=2.5 / res * 4, angle=66.0)
+    src = twin.data.uv_layers.active.data
+    me = obj.data
+    uv = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
+    me.uv_layers.active = uv
+    for i, d in enumerate(src):
+        uv.data[i].uv = d.uv
+    bpy.data.objects.remove(twin, do_unlink=True)
+    return obj
+
+
 def box_uv(obj, size):
     """World-scale box projection (tiling materials): each face takes the plane it faces most, size metres per tile."""
     me = obj.data

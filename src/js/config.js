@@ -1133,7 +1133,7 @@ export const CONFIG = {
     // coarsest level throws the sun's shadow; `tint`: a factor on its baked colour (linear); `normal`: how deep its
     // normal maps read; `roughness`: [least, most] of what its ORM map measured; `fill`: as the villages' (the sun's
     // light reaching a face in the island's baked shadow); `moundCell`: m between the points of its ground's grid
-    landmarks: { on: true, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], fill: 0.3, moundCell: 0.4 },
+    landmarks: { on: true, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to

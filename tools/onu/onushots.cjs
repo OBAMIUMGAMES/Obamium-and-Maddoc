@@ -27,6 +27,8 @@ const SHOTS = [   // (0.40.0: the compact cavern, tools/onu/compact.py)
   { name: 'hall-close', player: [-48, 42, null], look: [-53, 53], eye: [-46, 38, 10], target: [-53, 53, 10] },
   { name: 'dwellings-east', player: [30, 0, null], look: [60, 0], eye: [26, 2, 4.5], target: [70, -5, 3] },
   { name: 'dwellings-south', player: [0, -40, null], look: [0, -60], eye: [0, -32, 5], target: [10, -60, 3] },
+  { name: 'suva', player: [-2, 12, null], look: [-11.4, 22.9], eye: [2, 8, 6], target: [-11.4, 22.9, 2.5] },
+  { name: 'suva-close', player: [-5, 15, null], look: [-11.4, 22.9], eye: [-5.5, 15.5, 4.2], target: [-11.4, 22.9, 3.6] },
   { name: 'player-cavern', player: [5, 5, null], look: [-20, 25] },
 ];
 // walks: `path` [bx, by] points (the first is where he starts); `to`: the world he should end in

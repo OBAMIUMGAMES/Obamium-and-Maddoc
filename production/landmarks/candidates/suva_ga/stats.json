@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "suva_ga_stone_LOD0": 9000,
+  "suva_ga_masks_LOD0": 14000,
+  "suva_ga_gold_LOD0": 37266,
+  "total": 60266
+ },
+ "LOD1": {
+  "suva_ga_stone_LOD1": 6878,
+  "suva_ga_masks_LOD1": 6300,
+  "suva_ga_gold_LOD1": 16768,
+  "total": 29946
+ },
+ "LOD2": {
+  "suva_ga_stone_LOD2": 6878,
+  "suva_ga_masks_LOD2": 2239,
+  "suva_ga_gold_LOD2": 5962,
+  "total": 15079
+ },
+ "textures": {
+  "suva_ga_stone": {
+   "basecolor": "suva_ga_stone_basecolor.jpg",
+   "normal": "suva_ga_stone_normal.png",
+   "orm": "suva_ga_stone_orm.png"
+  },
+  "suva_ga_masks": {
+   "basecolor": "suva_ga_masks_basecolor.jpg",
+   "normal": "suva_ga_masks_normal.png",
+   "orm": "suva_ga_masks_orm.png"
+  },
+  "suva_ga_gold": {
+   "basecolor": "suva_ga_gold_basecolor.jpg",
+   "normal": "suva_ga_gold_normal.png",
+   "orm": "suva_ga_gold_orm.png"
+  }
+ },
+ "suva": {
+  "suva": "ga",
+  "toa": "GALI",
+  "mask": "Kaukau",
+  "stone_src_tris": 40640,
+  "stone_mask_tris": 135997,
+  "gold_src_tris": 37266
+ }
+}

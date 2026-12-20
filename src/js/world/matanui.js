@@ -230,7 +230,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     }
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
-    if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5));
+    if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5), reflect);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {

@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "suva_po_stone_LOD0": 9000,
+  "suva_po_masks_LOD0": 14000,
+  "suva_po_gold_LOD0": 9416,
+  "total": 32416
+ },
+ "LOD1": {
+  "suva_po_stone_LOD1": 6878,
+  "suva_po_masks_LOD1": 6300,
+  "suva_po_gold_LOD1": 4236,
+  "total": 17414
+ },
+ "LOD2": {
+  "suva_po_stone_LOD2": 6878,
+  "suva_po_masks_LOD2": 2240,
+  "suva_po_gold_LOD2": 1506,
+  "total": 10624
+ },
+ "textures": {
+  "suva_po_stone": {
+   "basecolor": "suva_po_stone_basecolor.jpg",
+   "normal": "suva_po_stone_normal.png",
+   "orm": "suva_po_stone_orm.png"
+  },
+  "suva_po_masks": {
+   "basecolor": "suva_po_masks_basecolor.jpg",
+   "normal": "suva_po_masks_normal.png",
+   "orm": "suva_po_masks_orm.png"
+  },
+  "suva_po_gold": {
+   "basecolor": "suva_po_gold_basecolor.jpg",
+   "normal": "suva_po_gold_normal.png",
+   "orm": "suva_po_gold_orm.png"
+  }
+ },
+ "suva": {
+  "suva": "po",
+  "toa": "POHATU",
+  "mask": "Kakama",
+  "stone_src_tris": 40640,
+  "stone_mask_tris": 135997,
+  "gold_src_tris": 9416
+ }
+}

@@ -49,7 +49,28 @@
    "size": 1024,
    "flat": true,
    "emissive": true
+  },
+  "suva_stone": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false,
+   "metal": false,
+   "gpu": 1252576
+  },
+  "suva_masks": {
+   "size": 512,
+   "flat": false,
+   "emissive": false,
+   "metal": false,
+   "gpu": 316864
+  },
+  "suva_gold": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false,
+   "metal": true,
+   "gpu": 1252576
   }
  },
- "gpuBytes": 12525760
+ "gpuBytes": 15347776
 }

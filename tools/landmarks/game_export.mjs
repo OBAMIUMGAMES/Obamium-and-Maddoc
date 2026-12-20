@@ -95,6 +95,29 @@ export const LANDMARKS = [
     at, yaw, size: { [`${m}_rock`]: 1024, [`${m}_stone`]: 1024 }, lod: [110, 330], shadow: 2,
     clear: [{ x: [-bw / 2 + 0.15, bw / 2 - 0.15], y: [-9.0, 1.4], floor: [0.02, 0.02], head: bh - 0.25 }],
   })),
+  // the village Suvas (suva.py, from the owner's shrine, masks and Matoran alphabet; design/mata-nui/
+  // MATA_NUI_EXTERNAL_ASSETS.md TA-01, GA-03, PO-04, KO-04, LE-02): each in its village's middle, the place kept for it,
+  // the Toa head's chin (the shrine's front, -y) turned toward Kini-Nui, the Toa's great temple at the island's heart
+  ...[
+    ['ta', 'TA-SUVA', [858.4, 14.0, 103.6]],
+    ['ga', 'GA-SUVA', [473.6, 0.6, -669.0]],           // (on the great pad's heart: its deck at 0.6)
+    ['po', 'PO-SUVA', [-133.2, 41.3, -1346.8]],
+    ['le', 'LE-SUVA', [-213.1, 28.69, 1041.9]],          // (on the plaza's deck)
+    ['ko', 'KO-SUVA', [-843.6, 138.83, 0.0]],
+  ].map(([v, name, at]) => ({
+    id: `suva_${v}`, name, dir: `suva_${v}`, files: [`suva_${v}_LOD{k}.glb`],
+    at, yaw: Math.atan2(-(-325.6 - at[0]), -(364.9 - at[2])),
+    size: { [`suva_${v}_stone`]: 1024, [`suva_${v}_masks`]: 512, [`suva_${v}_gold`]: 1024 }, lod: [60, 200], shadow: 2,
+    keepClear: 4.5,   // (on the village's own anchor: fast travel arrives in front of it, not on it: main.js landmarkPlace)
+  })),
+  // Po-Koro's carvers' yard (po_carvings.py, from the owner's Matoran head): five blocks at five stages of the work, in
+  // a row east of the village's middle, every head toward the Po-Suva (yaw: the frame's -y to the game's -x)
+  {
+    id: 'po_carvings', name: 'CARVERS\' YARD', dir: 'po_carvings', files: ['po_carvings_LOD{k}.glb'],
+    at: [-109.4, 41.25, -1343.6], yaw: Math.PI / 2,
+    size: { po_carvings_stone: 1024 }, lod: [80, 260], shadow: 2,
+    ao: 0.4,   // (the half-cut heads are a lattice that occludes itself: folded in at 0.85 they read as dark wood, not the block's stone)
+  },
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
 const QUALITY = 'medium';     // astcenc's search effort
@@ -159,8 +182,21 @@ function primitives(path) {
           let nx = m[0] * a + m[4] * b + m[8] * c, ny = m[1] * a + m[5] * b + m[9] * c, nz = m[2] * a + m[6] * b + m[10] * c;
           const l = Math.hypot(nx, ny, nz) || 1; nor[i] = nx / l; nor[i + 1] = ny / l; nor[i + 2] = nz / l;
         }
-        const mat = doc.materials[p.material];
-        out.push({ material: mat.name, position: pos, normal: nor, uv: U, index: Uint32Array.from(I) });
+        const mat = doc.materials[p.material], idx = Uint32Array.from(I);
+        // Triangles whose normals point against their winding light from the inside (dark facets in the game; Cycles
+        // hides them by flipping back-facing normals). Reported, not repaired: which of the two is wrong is not known
+        // here. Re-exporting the LODs from the saved .blend (lmreexport.py) has cleared every case seen so far.
+        let flipped = 0;
+        for (let t = 0; t < idx.length; t += 3) {
+          const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+          const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+          const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+          const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+          const s = fx * (nor[a] + nor[b] + nor[c]) + fy * (nor[a + 1] + nor[b + 1] + nor[c + 1]) + fz * (nor[a + 2] + nor[b + 2] + nor[c + 2]);
+          if (s < 0) flipped++;
+        }
+        if (flipped > idx.length / 3 * 0.01) console.warn(`  WARNING ${mat.name}: ${flipped}/${idx.length / 3} triangles have normals against their winding`);
+        out.push({ material: mat.name, position: pos, normal: nor, uv: U, index: idx });
       }
     }
     for (const c of n.children || []) walk(c, m);
@@ -276,13 +312,13 @@ async function gpuFile(px, w, h, srgb) {
 }
 
 /** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness measured. */
-async function material(id, name, m, size) {
+async function material(id, name, m, size, aoFold = AO) {
   const side = size || (await sharp(m.colour).metadata()).width;
   const c = await rgba(m.colour, side), orm = m.orm ? await rgba(m.orm, side) : null, nm = await rgba(m.normal, side);
   const ao = m.ao && m.ao !== m.orm ? await rgba(m.ao, side) : orm;
   let rough = 0, metal = 0;
   for (let i = 0; i < c.px.length; i += 4) {
-    const occ = ao ? 1 - AO * (1 - ao.px[i] / 255) : 1;
+    const occ = ao ? 1 - aoFold * (1 - ao.px[i] / 255) : 1;
     for (let k = 0; k < 3; k++) c.px[i + k] = toSrgb8(TO_LIN[c.px[i + k]] * occ);
     c.px[i + 3] = 255;
     if (orm) { rough += orm.px[i + 1]; metal += orm.px[i + 2]; }
@@ -331,7 +367,7 @@ async function main() {
     let gpuBytes = 0;
     for (const [name, m] of Object.entries(mats)) {
       if (m.colour && m.normal) {
-        materials[name] = await material(L.id, name, m, L.size[name]);
+        materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO);
         gpuBytes += materials[name].gpuBytes;
       } else {
         // (a name ending `_glow` or `_void` is drawn unlit: a lava crack, an orb's light, the tunnel's dark)
@@ -340,7 +376,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

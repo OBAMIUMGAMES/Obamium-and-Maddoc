@@ -62,6 +62,12 @@ import lmOnuMouth_ko from 'optional:../../../../assets/world/landmarks/onu_mouth
 import lmOnuMouth_pn from 'optional:../../../../assets/world/landmarks/onu_mouth_pn.glb';
 import lmOnuMouth_ta from 'optional:../../../../assets/world/landmarks/onu_mouth_ta.glb';
 import lmOnuMouth_le from 'optional:../../../../assets/world/landmarks/onu_mouth_le.glb';
+import lm_suva_ta from 'optional:../../../../assets/world/landmarks/suva_ta.glb';
+import lm_suva_ga from 'optional:../../../../assets/world/landmarks/suva_ga.glb';
+import lm_suva_po from 'optional:../../../../assets/world/landmarks/suva_po.glb';
+import lm_suva_le from 'optional:../../../../assets/world/landmarks/suva_le.glb';
+import lm_suva_ko from 'optional:../../../../assets/world/landmarks/suva_ko.glb';
+import lm_po_carvings from 'optional:../../../../assets/world/landmarks/po_carvings.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -89,6 +95,6 @@ registry.matanui = async () => { await meshReady; return {
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 }; };

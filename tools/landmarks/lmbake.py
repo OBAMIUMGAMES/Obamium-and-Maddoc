@@ -142,6 +142,10 @@ def stone_look(high, name, opts):
     # the stone: two palette tones over a broad patchwork, the scan's grain multiplied in
     macro = g.step(g.noise(P, 0.07, 3.0), 0.35, 0.65)
     col = g.mix(macro, o['base'], o['base2'])
+    if o.get('bands'):
+        # sedimentary beds (sandstone): level bands of a second tone, wavy and broken, `band_scale` beds per metre
+        bz = g.noise(g.vmath('MULTIPLY', P, (0.35, 0.35, o.get('band_scale', 5.0))), 1.0, 2.0)
+        col = g.mix(g.math('MULTIPLY', g.step(bz, 0.42, 0.62), o['bands']), col, o['band'])
     grain = g.lum(g.box(os.path.join(o['tex'], 'diff.jpg'), P, o['tile'])) if o['tex'] else g.noise(P, 1.5, 8.0)
     gmul = g.madd(grain, 1.6 * o['grain'], 1.0 - 0.6 * o['grain'], clamp=False)
     col = g.mix(1.0, col, gmul, 'MULTIPLY')

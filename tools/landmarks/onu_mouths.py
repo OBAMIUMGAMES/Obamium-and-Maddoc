@@ -276,21 +276,8 @@ def crag(obj, seed):
 
 
 def proxy_unwrap(obj, res):
-    """UVs for a rough rock: smart-project unwrapped on its own surface the cragged faces split it into thousands of
-    one-face islands (a tenth of the map used); unwrapped on a smoothed twin of the same topology they fall into
-    broad islands, and the loops carry them back unchanged."""
-    twin = L.duplicate(obj, obj.name + '_uvtwin')
-    sm = twin.modifiers.new('relax', 'SMOOTH')
-    sm.factor, sm.iterations = 1.0, 30
-    L.apply_mods(twin)
-    L.uv_unwrap(twin, margin=2.5 / res * 4, angle=66.0)
-    src = twin.data.uv_layers.active.data
-    me = obj.data
-    uv = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
-    me.uv_layers.active = uv
-    for i, d in enumerate(src):
-        uv.data[i].uv = d.uv
-    bpy.data.objects.remove(twin, do_unlink=True)
+    """UVs for a rough rock through a smoothed twin (lmlib.proxy_unwrap)."""
+    L.proxy_unwrap(obj, res)
 
 
 def bore_cutters(R):

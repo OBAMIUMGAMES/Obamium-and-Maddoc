@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "suva_ta_stone_LOD0": 9000,
+  "suva_ta_masks_LOD0": 14000,
+  "suva_ta_gold_LOD0": 38027,
+  "total": 61027
+ },
+ "LOD1": {
+  "suva_ta_stone_LOD1": 6878,
+  "suva_ta_masks_LOD1": 6299,
+  "suva_ta_gold_LOD1": 17112,
+  "total": 30289
+ },
+ "LOD2": {
+  "suva_ta_stone_LOD2": 6878,
+  "suva_ta_masks_LOD2": 2239,
+  "suva_ta_gold_LOD2": 6084,
+  "total": 15201
+ },
+ "textures": {
+  "suva_ta_stone": {
+   "basecolor": "suva_ta_stone_basecolor.jpg",
+   "normal": "suva_ta_stone_normal.png",
+   "orm": "suva_ta_stone_orm.png"
+  },
+  "suva_ta_masks": {
+   "basecolor": "suva_ta_masks_basecolor.jpg",
+   "normal": "suva_ta_masks_normal.png",
+   "orm": "suva_ta_masks_orm.png"
+  },
+  "suva_ta_gold": {
+   "basecolor": "suva_ta_gold_basecolor.jpg",
+   "normal": "suva_ta_gold_normal.png",
+   "orm": "suva_ta_gold_orm.png"
+  }
+ },
+ "suva": {
+  "suva": "ta",
+  "toa": "TAHU",
+  "mask": "Hau",
+  "stone_src_tris": 40640,
+  "stone_mask_tris": 135997,
+  "gold_src_tris": 38027
+ }
+}

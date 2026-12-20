@@ -57,8 +57,13 @@ export function parseGeo(bytes, listing) {
  * exposure), the normal map's grain read against a fixed light as a little relief; `emissive`: the lightstones, their
  * own picture bright whatever the bake. Fogged.
  */
-export function underworldMaterial({ colour, normal, emissive = false, expose = 0.5, gain = 1, relief = 0.35, glow = 2.4 }) {
+export function underworldMaterial({ colour, normal, emissive = false, expose = 0.5, gain = 1, relief = 0.35, glow = 2.4, metal = 0 }) {
   const m = new THREE.MeshBasicMaterial({ map: colour || null, color: 0xffffff, vertexColors: !emissive, fog: true });
+  if (metal) {   // a metal (the Suva's gold): its lit colour times a reflection of the lamplit cavern, so it shines as it turns
+    m.envMap = caveEnv();
+    m.combine = THREE.MultiplyOperation;
+    m.reflectivity = metal;
+  }
   const U = { uGain: { value: gain / expose }, uRelief: { value: normal ? relief : 0 }, uGlow: { value: glow } };
   m.userData.uniforms = U;
   m.onBeforeCompile = (s) => {
@@ -73,8 +78,37 @@ export function underworldMaterial({ colour, normal, emissive = false, expose = 
           float r = dot(normalize(nt), normalize(vec3(0.35, 0.45, 0.82))) / 0.82;
           diffuseColor.rgb *= mix(1.0, clamp(r, 0.55, 1.3), uRelief); }` : ''}`);
   };
-  m.customProgramCacheKey = () => `onu:${emissive ? 'e' : 'l'}:${normal ? 'n' : ''}`;
+  m.customProgramCacheKey = () => `onu:${emissive ? 'e' : 'l'}:${normal ? 'n' : ''}:${metal ? 'm' : ''}`;
   return m;
+}
+
+let caveEnvTex = null;
+/**
+ * What a metal in the cavern reflects, as a small equirectangular picture (linear, about 1 on average: it multiplies the
+ * metal's lit colour): a dark roof, the warm band of the lightstones round the walls, the dim floor.
+ */
+export function caveEnv() {
+  if (caveEnvTex) return caveEnvTex;
+  const w = 64, h = 32, d = new Float32Array(w * h * 4);
+  const stops = [[0, [0.35, 0.30, 0.26]], [0.38, [0.9, 0.72, 0.5]], [0.5, [2.1, 1.65, 1.05]], [0.6, [1.0, 0.78, 0.55]], [1, [0.3, 0.25, 0.2]]];
+  for (let y = 0; y < h; y++) {
+    const t = (y + 0.5) / h;
+    let k = 0;
+    while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const [t0, a] = stops[k], [t1, b] = stops[k + 1], f = (t - t0) / (t1 - t0);
+    for (let x = 0; x < w; x++) {
+      const lamp = 1 + 0.35 * Math.max(0, Math.cos((x / w) * Math.PI * 12)) * Math.exp(-(((t - 0.5) / 0.08) ** 2));   // lightstones round the walls
+      for (let c = 0; c < 3; c++) d[(y * w + x) * 4 + c] = (a[c] + (b[c] - a[c]) * f) * lamp;
+      d[(y * w + x) * 4 + 3] = 1;
+    }
+  }
+  caveEnvTex = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType);
+  caveEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+  caveEnvTex.magFilter = caveEnvTex.minFilter = THREE.LinearFilter;
+  caveEnvTex.colorSpace = THREE.LinearSRGBColorSpace;
+  caveEnvTex.flipY = true;
+  caveEnvTex.needsUpdate = true;
+  return caveEnvTex;
 }
 
 /** The mean colour of a picture (0..1 linear-ish sRGB), from it drawn 8 x 8; null where no canvas can be had. */
@@ -169,7 +203,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     if (!mats.has(name)) {
       const t = tex[name];
       const emissive = name === 'lightstone' || name === 'window';
-      mats.set(name, underworldMaterial({ colour: t ? t.colour : null, normal: t && !emissive ? t.normal : null, emissive, expose: U.expose, gain: cfg.gain, relief: cfg.relief, glow: cfg.glow }));
+      mats.set(name, underworldMaterial({ colour: t ? t.colour : null, normal: t && !emissive ? t.normal : null, emissive, expose: U.expose, gain: cfg.gain, relief: cfg.relief, glow: cfg.glow, metal: name === 'suva_gold' ? (cfg.metalReflect ?? 0.9) : 0 }));
       if (!t) mats.get(name).color.set(cfg.plain[name] ?? 0x6b625a);
     }
     return mats.get(name);

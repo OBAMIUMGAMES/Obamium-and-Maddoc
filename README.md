@@ -310,4 +310,9 @@ builds/toaku-desert-brawl.apk.idsig`.
   Quaternius "Stylized Nature MegaKit" (CC0). The rocks are rebuilt from pieces of "Desert | Rocks | Stones | Pack" by
   Erroratten, licensed under CC BY 4.0 (https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799);
   every third-party environment source and its credit line is in `design/mata-nui/ASSET_REGISTRY.json`.
+- Suva shrines and the carvers' yard (owner-supplied models): the Kanohi are from "Bionicle Masks Toa Mata"
+  (https://www.thingiverse.com/thing:4857386) and "Bionicle Masks Turaga" (https://www.thingiverse.com/thing:5357876)
+  by LehvakNuva, licensed under CC BY-NC; the Matoran letters cut in the Suvas are from "Matoran font (normals baking)"
+  by umbrousfolk (https://www.thingiverse.com/thing:6764225), licensed under CC BY-SA. The shrine and the Matoran
+  head were supplied by the project owner.
 - Animations: Mixamo. Character, enemy and arena models: generated with Meshy (sources in `assets/source/`).

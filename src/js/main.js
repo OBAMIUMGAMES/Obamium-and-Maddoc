@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { clearArrival } from './world/landmarksData.js';
 import { buildArena } from './arena.js';
 import { buildTerraces } from './terraces.js';
 import { createFx } from './fx.js';
@@ -1916,7 +1917,13 @@ function landmarkPlace(map, id) {
   if (!m) return null;
   const from = m.stand || m.at;   // (the pipeline's own standing place beside the name's anchor, where it found one)
   const s = map.standNear(from[0], from[1]);
-  return s ? { x: s.x, z: s.z, y: s.y, facing: 0 } : null;
+  if (!s) return null;
+  // (a landmark on the place's own anchor - a village's Suva - is arrived in front of, not on)
+  for (const site of (map.landmarks && map.landmarks.sites) || []) {
+    const a = clearArrival(site.L, s, (x, z) => map.standNear(x, z));
+    if (a) return a;
+  }
+  return { x: s.x, z: s.z, y: s.y, facing: 0 };
 }
 /** What a banner says of a place: the landmark he stands at, or else the region. */
 const placeTitle = (pl) => ((pl.landmark && pl.landmark.name) || pl.name || '').toUpperCase();

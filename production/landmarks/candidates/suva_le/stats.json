@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "suva_le_stone_LOD0": 9000,
+  "suva_le_masks_LOD0": 14000,
+  "suva_le_gold_LOD0": 29804,
+  "total": 52804
+ },
+ "LOD1": {
+  "suva_le_stone_LOD1": 6878,
+  "suva_le_masks_LOD1": 6299,
+  "suva_le_gold_LOD1": 13410,
+  "total": 26587
+ },
+ "LOD2": {
+  "suva_le_stone_LOD2": 6878,
+  "suva_le_masks_LOD2": 2240,
+  "suva_le_gold_LOD2": 4768,
+  "total": 13886
+ },
+ "textures": {
+  "suva_le_stone": {
+   "basecolor": "suva_le_stone_basecolor.jpg",
+   "normal": "suva_le_stone_normal.png",
+   "orm": "suva_le_stone_orm.png"
+  },
+  "suva_le_masks": {
+   "basecolor": "suva_le_masks_basecolor.jpg",
+   "normal": "suva_le_masks_normal.png",
+   "orm": "suva_le_masks_orm.png"
+  },
+  "suva_le_gold": {
+   "basecolor": "suva_le_gold_basecolor.jpg",
+   "normal": "suva_le_gold_normal.png",
+   "orm": "suva_le_gold_orm.png"
+  }
+ },
+ "suva": {
+  "suva": "le",
+  "toa": "LEWA",
+  "mask": "Miru",
+  "stone_src_tris": 40640,
+  "stone_mask_tris": 135997,
+  "gold_src_tris": 29804
+ }
+}

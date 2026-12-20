@@ -593,6 +593,277 @@
     }
    },
    "gpuBytes": 1252576
+  },
+  {
+   "id": "suva_ta",
+   "name": "TA-SUVA",
+   "at": [
+    858.4,
+    14,
+    103.6
+   ],
+   "yaw": 1.7880071304642906,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "keepClear": 4.5,
+   "tris": [
+    61011,
+    30271,
+    15182
+   ],
+   "materials": {
+    "suva_ta_stone": {
+     "colour": "suva_ta_suva_ta_stone_c",
+     "normal": "suva_ta_suva_ta_stone_n",
+     "size": 1024,
+     "roughness": 0.349,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    },
+    "suva_ta_masks": {
+     "colour": "suva_ta_suva_ta_masks_c",
+     "normal": "suva_ta_suva_ta_masks_n",
+     "size": 512,
+     "roughness": 0.302,
+     "metalness": 0.03,
+     "gpuBytes": 316864
+    },
+    "suva_ta_gold": {
+     "colour": "suva_ta_suva_ta_gold_c",
+     "normal": "suva_ta_suva_ta_gold_n",
+     "size": 1024,
+     "roughness": 0.204,
+     "metalness": 0.993,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "suva_ga",
+   "name": "GA-SUVA",
+   "at": [
+    473.6,
+    0.6,
+    -669
+   ],
+   "yaw": 2.483536153263808,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "keepClear": 4.5,
+   "tris": [
+    60250,
+    29928,
+    15060
+   ],
+   "materials": {
+    "suva_ga_stone": {
+     "colour": "suva_ga_suva_ga_stone_c",
+     "normal": "suva_ga_suva_ga_stone_n",
+     "size": 1024,
+     "roughness": 0.351,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    },
+    "suva_ga_masks": {
+     "colour": "suva_ga_suva_ga_masks_c",
+     "normal": "suva_ga_suva_ga_masks_n",
+     "size": 512,
+     "roughness": 0.297,
+     "metalness": 0.032,
+     "gpuBytes": 316864
+    },
+    "suva_ga_gold": {
+     "colour": "suva_ga_suva_ga_gold_c",
+     "normal": "suva_ga_suva_ga_gold_n",
+     "size": 1024,
+     "roughness": 0.239,
+     "metalness": 0.992,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "suva_po",
+   "name": "PO-SUVA",
+   "at": [
+    -133.2,
+    41.3,
+    -1346.8
+   ],
+   "yaw": 3.0296596039794825,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "keepClear": 4.5,
+   "tris": [
+    32400,
+    17396,
+    10605
+   ],
+   "materials": {
+    "suva_po_stone": {
+     "colour": "suva_po_suva_po_stone_c",
+     "normal": "suva_po_suva_po_stone_n",
+     "size": 1024,
+     "roughness": 0.349,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    },
+    "suva_po_masks": {
+     "colour": "suva_po_suva_po_masks_c",
+     "normal": "suva_po_suva_po_masks_n",
+     "size": 512,
+     "roughness": 0.3,
+     "metalness": 0.03,
+     "gpuBytes": 316864
+    },
+    "suva_po_gold": {
+     "colour": "suva_po_suva_po_gold_c",
+     "normal": "suva_po_suva_po_gold_n",
+     "size": 1024,
+     "roughness": 0.221,
+     "metalness": 0.993,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "suva_le",
+   "name": "LE-SUVA",
+   "at": [
+    -213.1,
+    28.69,
+    1041.9
+   ],
+   "yaw": 0.1646695781579552,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "keepClear": 4.5,
+   "tris": [
+    52788,
+    26569,
+    13867
+   ],
+   "materials": {
+    "suva_le_stone": {
+     "colour": "suva_le_suva_le_stone_c",
+     "normal": "suva_le_suva_le_stone_n",
+     "size": 1024,
+     "roughness": 0.354,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    },
+    "suva_le_masks": {
+     "colour": "suva_le_suva_le_masks_c",
+     "normal": "suva_le_suva_le_masks_n",
+     "size": 512,
+     "roughness": 0.312,
+     "metalness": 0.028,
+     "gpuBytes": 316864
+    },
+    "suva_le_gold": {
+     "colour": "suva_le_suva_le_gold_c",
+     "normal": "suva_le_suva_le_gold_n",
+     "size": 1024,
+     "roughness": 0.213,
+     "metalness": 0.993,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "suva_ko",
+   "name": "KO-SUVA",
+   "at": [
+    -843.6,
+    138.83,
+    0
+   ],
+   "yaw": -2.1844960486284553,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "keepClear": 4.5,
+   "tris": [
+    36448,
+    19217,
+    11251
+   ],
+   "materials": {
+    "suva_ko_stone": {
+     "colour": "suva_ko_suva_ko_stone_c",
+     "normal": "suva_ko_suva_ko_stone_n",
+     "size": 1024,
+     "roughness": 0.352,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    },
+    "suva_ko_masks": {
+     "colour": "suva_ko_suva_ko_masks_c",
+     "normal": "suva_ko_suva_ko_masks_n",
+     "size": 512,
+     "roughness": 0.309,
+     "metalness": 0.028,
+     "gpuBytes": 316864
+    },
+    "suva_ko_gold": {
+     "colour": "suva_ko_suva_ko_gold_c",
+     "normal": "suva_ko_suva_ko_gold_n",
+     "size": 1024,
+     "roughness": 0.252,
+     "metalness": 0.993,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "po_carvings",
+   "name": "CARVERS' YARD",
+   "at": [
+    -109.4,
+    41.25,
+    -1343.6
+   ],
+   "yaw": 1.5707963267948966,
+   "lod": [
+    80,
+    260
+   ],
+   "shadow": 2,
+   "tris": [
+    25985,
+    10380,
+    3589
+   ],
+   "materials": {
+    "po_carvings_stone": {
+     "colour": "po_carvings_po_carvings_stone_c",
+     "normal": "po_carvings_po_carvings_stone_n",
+     "size": 1024,
+     "roughness": 0.637,
+     "metalness": 0.017,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
   }
  ]
 }

@@ -27,8 +27,35 @@ const FRAG_LIGHT = /* glsl */`
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.directSpecular *= uSunComp * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+#ifdef USE_ENVMAP
+  reflectedLight.indirectSpecular *= mix(0.45, 1.0, mnShade);   // (a metal in the island's shadow reflects less sky)
+#endif
 }
 `;
+
+/**
+ * What a metal landmark reflects (the Suvas' gold masks): the island's day as a small panorama - a blue zenith, a warm
+ * bright horizon, the brown ground under it. Without it a metal (no diffuse colour of its own) would show nearly
+ * black but for the sun's highlight. Linear values; made once, shared.
+ */
+let metalEnvTex = null;
+function metalEnv() {
+  if (metalEnvTex) return metalEnvTex;
+  const W = 64, H = 32, d = new Float32Array(W * H * 4);
+  const zen = [0.30, 0.48, 0.80], hor = [1.05, 0.95, 0.80], gnd = [0.26, 0.21, 0.16], deep = [0.10, 0.08, 0.06];
+  const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  for (let j = 0; j < H; j++) {
+    const e = ((j + 0.5) / H - 0.5) * Math.PI;              // elevation, row 0 straight down
+    const c = e >= 0 ? mix(hor, zen, Math.min(1, Math.sin(e) / 0.85)) : mix(gnd, deep, Math.min(1, -Math.sin(e) / 0.7));
+    for (let i = 0; i < W; i++) d.set([c[0], c[1], c[2], 1], (j * W + i) * 4);
+  }
+  metalEnvTex = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.FloatType);
+  metalEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+  metalEnvTex.colorSpace = THREE.LinearSRGBColorSpace;
+  metalEnvTex.magFilter = metalEnvTex.minFilter = THREE.LinearFilter;
+  metalEnvTex.needsUpdate = true;
+  return metalEnvTex;
+}
 
 /** A landmark material: lit by the scene, its sun undimmed (uSunComp) and shaded by the island's horizon. */
 function litMaterial(U, params) {
@@ -42,7 +69,7 @@ function litMaterial(U, params) {
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-landmark-1-${params.map ? 't' : 'c'}`;
+  mat.customProgramCacheKey = () => `matanui-landmark-1-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}`;
   return mat;
 }
 
@@ -82,9 +109,13 @@ export function createLandmarks(o) {
     for (const [name, e] of parts) {
       const def = L.materials[name] || {};
       const t = o.textures && o.textures[`${L.id}_${name}`];
+      // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
+      const metal = (def.metalness ?? 0) > 0.5;
+      const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
       const mat = t
         ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
-          roughness: Math.max(cfg.roughness[0], Math.min(cfg.roughness[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0 })
+          roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
+          ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) })
         : def.unlit
           ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
           : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
@@ -129,9 +160,11 @@ export function createLandmarks(o) {
    * @param {{x:number, z:number}} at the viewer
    * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
    * @param {boolean} [deep] deep under the ground: nothing of the open air is drawn
+   * @param {number} [reflect] how strongly metals reflect their daytime sky now (1 by day, less at night: matanui.js)
    */
-  function update(at, sunComp, deep = false) {
+  function update(at, sunComp, deep = false, reflect = 1) {
     U.uSunComp.value = sunComp;
+    for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
     let drawn = 0, triangles = 0;
     for (const s of sites) {
       const d = Math.max(0, Math.hypot(at.x - s.centre.x, at.z - s.centre.z) - s.radius);

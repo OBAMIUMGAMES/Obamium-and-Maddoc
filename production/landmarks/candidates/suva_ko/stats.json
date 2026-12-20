@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "suva_ko_stone_LOD0": 9000,
+  "suva_ko_masks_LOD0": 14000,
+  "suva_ko_gold_LOD0": 13464,
+  "total": 36464
+ },
+ "LOD1": {
+  "suva_ko_stone_LOD1": 6878,
+  "suva_ko_masks_LOD1": 6300,
+  "suva_ko_gold_LOD1": 6057,
+  "total": 19235
+ },
+ "LOD2": {
+  "suva_ko_stone_LOD2": 6878,
+  "suva_ko_masks_LOD2": 2239,
+  "suva_ko_gold_LOD2": 2153,
+  "total": 11270
+ },
+ "textures": {
+  "suva_ko_stone": {
+   "basecolor": "suva_ko_stone_basecolor.jpg",
+   "normal": "suva_ko_stone_normal.png",
+   "orm": "suva_ko_stone_orm.png"
+  },
+  "suva_ko_masks": {
+   "basecolor": "suva_ko_masks_basecolor.jpg",
+   "normal": "suva_ko_masks_normal.png",
+   "orm": "suva_ko_masks_orm.png"
+  },
+  "suva_ko_gold": {
+   "basecolor": "suva_ko_gold_basecolor.jpg",
+   "normal": "suva_ko_gold_normal.png",
+   "orm": "suva_ko_gold_orm.png"
+  }
+ },
+ "suva": {
+  "suva": "ko",
+  "toa": "KOPAKA",
+  "mask": "Akaku",
+  "stone_src_tris": 40640,
+  "stone_mask_tris": 135997,
+  "gold_src_tris": 13464
+ }
+}

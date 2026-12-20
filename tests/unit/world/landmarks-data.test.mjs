@@ -207,3 +207,33 @@ test('planeWay: a flight\'s treads take the plane it climbs, a wall beside it ke
     assert.ok(rise < 0.6, `by ${by.toFixed(1)}: ${rise.toFixed(2)} m within a 0.9 m radius`);
   }
 });
+
+// A landmark on its place's own anchor (a village's Suva): fast travel arrives in front of it, facing it, never on it.
+test('clearArrival moves an arrival on a keep-clear landmark out in front of it, facing it', async () => {
+  const { clearArrival } = await import('../../../src/js/world/landmarksData.js');
+  const L = { at: [100, 5, -50], yaw: 0.7, keepClear: 4.5 };
+  const standNear = (x, z) => ({ x, y: 5, z });                     // open ground everywhere
+  const a = clearArrival(L, { x: 100.5, y: 6.2, z: -50.3 }, standNear);
+  assert.ok(a, 'an arrival on the landmark is moved');
+  assert.ok(Math.hypot(a.x - 100, a.z + 50) >= 4.5, 'at least keepClear from its centre');
+  const [fx, fz] = toGame(L, 0, 1);                                   // in front: along the landmark's local +z
+  assert.ok((a.x - 100) * (fx - 100) + (a.z + 50) * (fz + 50) > 0.99 * Math.hypot(a.x - 100, a.z + 50), 'straight in front');
+  // facing it: the player looks along (sin f, cos f)
+  const look = [Math.sin(a.facing), Math.cos(a.facing)], to = [100 - a.x, -50 - a.z], n = Math.hypot(...to);
+  assert.ok(look[0] * to[0] / n + look[1] * to[1] / n > 0.999, 'facing its centre');
+});
+
+test('clearArrival leaves an arrival already clear of the landmark, or of one without keepClear', async () => {
+  const { clearArrival } = await import('../../../src/js/world/landmarksData.js');
+  const standNear = (x, z) => ({ x, y: 0, z });
+  assert.equal(clearArrival({ at: [0, 0, 0], yaw: 0, keepClear: 4.5 }, { x: 6, y: 0, z: 0 }, standNear), null);
+  assert.equal(clearArrival({ at: [0, 0, 0], yaw: 0 }, { x: 0.5, y: 1, z: 0 }, standNear), null);
+});
+
+test('clearArrival turns round the landmark when the ground in front of it is not to be stood on', async () => {
+  const { clearArrival } = await import('../../../src/js/world/landmarksData.js');
+  const L = { at: [0, 0, 0], yaw: 0, keepClear: 4.5 };                // in front: +z
+  const standNear = (x, z) => (z > 1 ? null : { x, y: 0, z });        // nothing to stand on in front of it
+  const a = clearArrival(L, { x: 0.2, y: 1, z: 0.1 }, standNear);
+  assert.ok(a && a.z <= 1 && Math.hypot(a.x, a.z) >= 4.5);
+});

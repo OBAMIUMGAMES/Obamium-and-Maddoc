@@ -143,6 +143,27 @@ export function toGame(L, lx, lz) {
   const c = Math.cos(L.yaw), s = Math.sin(L.yaw);
   return [L.at[0] + lx * c + lz * s, L.at[2] - lx * s + lz * c];
 }
+/**
+ * An arrival kept off a landmark that stands on its place's own anchor (a Suva in the middle of its village): when the
+ * spot `s` {x, y, z} a body would arrive at lies within the landmark's `keepClear` m of its centre, the nearest ground
+ * `keepClear` m out in front of it (its local +z, then turning either way round it), facing it. Otherwise `s`, facing
+ * `facing`.
+ * @param {{at:number[], yaw:number, keepClear?:number}} L the landmark
+ * @param {{x:number, y:number, z:number}} s where a body would arrive
+ * @param {(x:number, z:number) => ({x:number, y:number, z:number}|null)} standNear the nearest ground a body stands on
+ * @returns {{x:number, y:number, z:number, facing:number}|null} null when `s` is clear of it
+ */
+export function clearArrival(L, s, standNear) {
+  const k = L.keepClear;
+  if (!k || !s || Math.hypot(s.x - L.at[0], s.z - L.at[2]) >= k) return null;
+  const [fx, fz] = toGame(L, 0, 1), dx = fx - L.at[0], dz = fz - L.at[2];
+  for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI]) {
+    const c = Math.cos(turn), sn = Math.sin(turn), ux = dx * c - dz * sn, uz = dx * sn + dz * c;
+    const q = standNear(L.at[0] + ux * (k + 0.5), L.at[2] + uz * (k + 0.5));
+    if (q && Math.hypot(q.x - L.at[0], q.z - L.at[2]) >= k) return { x: q.x, y: q.y, z: q.z, facing: Math.atan2(L.at[0] - q.x, L.at[2] - q.z) };
+  }
+  return null;
+}
 /** The game's frame -> the site's: [lx, lz] of the game point (x, z). */
 export function toLocal(L, x, z) {
   const c = Math.cos(L.yaw), s = Math.sin(L.yaw), dx = x - L.at[0], dz = z - L.at[2];
