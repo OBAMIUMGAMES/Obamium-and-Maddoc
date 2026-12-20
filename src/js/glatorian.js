@@ -159,6 +159,7 @@ export function buildGlatorian(model, layout, cfg) {
   outer.matrixAutoUpdate = false; outer.updateMatrix();
   group.add(outer);
   const stone = new THREE.MeshLambertMaterial({ color: 0xc89a66, flatShading: true });
+  const mesas = [];
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 12; i++) {
@@ -167,7 +168,7 @@ export function buildGlatorian(model, layout, cfg) {
     mesa.position.set(Math.sin(a) * r, cfg.outerGround + h / 2 - 2, Math.cos(a) * r);
     mesa.rotation.y = rnd() * TAU;
     mesa.matrixAutoUpdate = false; mesa.updateMatrix();
-    group.add(mesa);
+    group.add(mesa); mesas.push(mesa);
   }
 
   // drifting sand over the floor
@@ -176,7 +177,8 @@ export function buildGlatorian(model, layout, cfg) {
   const dpos = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i++) { dpos[i * 3] = (rnd() - 0.5) * 80; dpos[i * 3 + 1] = rnd() * 10; dpos[i * 3 + 2] = (rnd() - 0.5) * 80; }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-  group.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.2, color: 0xf3dcae, map: glowTexture(), transparent: true, opacity: 0.5, depthWrite: false })));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.2, color: 0xf3dcae, map: glowTexture(), transparent: true, opacity: 0.5, depthWrite: false }));
+  group.add(dust);
 
   let t = 0;
   function update(dt, focus) {
@@ -199,6 +201,8 @@ export function buildGlatorian(model, layout, cfg) {
     name: 'GLATORIAN ARENA',
     group, sun, snapDown: 0.3,
     layout: L,
+    /** The parts the benchmark's arena A/B hides one at a time (main.js arenaBenchHost). */
+    bench: { arena: [model, outer, ...mesas], sky: [sky], dust: [dust] },
     env: GLATORIAN_ENV,
     start: cfg.start,
     showcase: cfg.showcase,

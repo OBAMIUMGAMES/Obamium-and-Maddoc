@@ -1650,16 +1650,23 @@ export const CONFIG = {
   // THE PERFORMANCE MANAGER (src/js/perf/; design/mata-nui/MATA_NUI_PERFORMANCE_OVERHAUL.md): the player's mode, the
   // frame pacing on whole display refreshes, the phone's temperature and the quality ladder.
   perf: {
-    // the modes (the pause menu's MODE button; kept in `storeKey`): the frame rate each wants. 40 paces evenly only on
-    // a 120 Hz display (every 3rd refresh); elsewhere the nearest even rate below it is taken (30 on 60 Hz).
+    // the modes (the pause menu's MODE button; kept in `storeKey`). 0.39.6, the owner: "60 fps should be the cap and 30
+    // should be the bare minimum" - every mode is capped at 60. `fallback`: the steady rate the pacer locks to where 60
+    // cannot be held (perf/perfManager.js, the drop: `drop`), so a phone that cannot keep 60 shows an even 30 instead
+    // of frames alternating 16.7 and 33.3 ms; PERFORMANCE has none (every frame shown as soon as it is ready, 30-60).
     // `floor`: the quality ladder's rungs always on in that mode (BATTERY SAVER: the first, the shadow map redrawn every
-    // 2nd frame - at 30 FPS a fighter's shadow trails by one frame, 33 ms); `pixelRatio`: its drawing buffer's cap. So
-    // on a 60 Hz display, where BALANCED is 30 too, BATTERY SAVER still draws less a frame.
+    // 2nd frame); `pixelRatio`: its drawing buffer's cap. So BATTERY SAVER draws less a frame than BALANCED.
     modes: {
-      battery: { fps: 30, label: 'BATTERY SAVER', floor: 1, pixelRatio: 1.25 },
-      balanced: { fps: 40, label: 'BALANCED' },
+      battery: { fps: 60, fallback: 30, label: 'BATTERY SAVER', floor: 1, pixelRatio: 1.25 },
+      balanced: { fps: 60, fallback: 30, label: 'BALANCED' },
       performance: { fps: 60, label: 'PERFORMANCE' },
     },
+    // the frame rate never paced below (the ladder's last rung, the drop's default)
+    floorFps: 30,
+    // the drop: a ladder window with late frames whose mean is over `ms` (under ~45 FPS: 60 out of reach) locks the
+    // fallback rate instead of lowering quality; `hold` s of steady windows try 60 again (doubled on a relapse, to
+    // `holdMax`)
+    drop: { ms: 22, hold: 15, holdMax: 120 },
     defaultMode: 'balanced',
     storeKey: 'bib.perfMode',
     // the drawing buffer's pixel ratio at full quality (devicePixelRatio, capped; the S24's 3 -> 1.5: 1170x540)
@@ -1668,10 +1675,10 @@ export const CONFIG = {
     // is not blended over a good part of the screen (perf/lowShaders.js capPointSprites)
     pointSpriteMost: 48,
     // the phone's temperature (Android: PowerManager thermal status 0..6 and the forecast headroom, 1.0 = throttling,
-    // read every `poll` s over `forecast` s ahead): from `moderate` the frame rate is held at the balanced mode's at
-    // most, from `severe` at the battery saver's; from headroom[0] / headroom[1] the same. A cap lifts after `release` s
-    // of lower readings.
-    thermal: { poll: 5, forecast: 10, moderate: 2, severe: 3, headroom: [0.85, 0.95], release: 60 },
+    // read every `poll` s over `forecast` s ahead): from `moderate` the frame rate is held at `capFps[1]` at most (40
+    // where it paces evenly, a 120 Hz display; else 30), from `severe` at `capFps[0]`; from headroom[0] / headroom[1]
+    // the same. A cap lifts after `release` s of lower readings.
+    thermal: { poll: 5, forecast: 10, moderate: 2, severe: 3, headroom: [0.85, 0.95], release: 60, capFps: [30, 40] },
     // the quality ladder (perf/qualityLadder.js): a window of `window` s with more than `down` of its frames late (a
     // missed refresh) steps one rung down; `hold` s of windows with at most `ok` late steps one back up; a step down
     // within `relapse` s of a step up doubles the hold, up to `holdMax`; `grace` s ignored after a teleport, entering,
@@ -1718,6 +1725,18 @@ export const CONFIG = {
       abStop: { place: 'fau_swamp', name: 'FAU SWAMP' },
       ab: ['base', 'oldground', 'terrain', 'horizonring', 'farring', 'cover', 'props', 'structures', 'landmarks', 'water', 'shadowpass', 'pixel1', 'lowq'],
       storeKey: 'bib.bench.last',
+    },
+    // THE ARENA BENCHMARK (0.39.6; the pause menu's BENCHMARK in the horde): no route, the fight where it stands - one
+    // turn of the camera, then the same view with one thing off at a time: hud = the whole combat HUD hidden; hudfx =
+    // its filters and endless animations stopped (the glow, the shimmer, the drop shadows); fighters = the player;
+    // enemies = every enemy (drawn, still fighting); arena = the colosseum, the desert and the mesas; sky; dust; then
+    // the island's shadowpass, pixel1 and hwlayer. The player takes no damage while it runs.
+    benchArena: {
+      settle: 1, orbit: 6, run: 0, abSettle: 1, abMeasure: 4,
+      stops: [{ arena: true, name: 'ARENA' }],
+      abStop: { arena: true, name: 'ARENA' },
+      ab: ['base', 'hud', 'hudfx', 'fighters', 'enemies', 'arena', 'sky', 'dust', 'shadowpass', 'pixel1', 'hwlayer'],
+      storeKey: 'bib.bench.arena',
     },
     // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,
     // perf/pool.js; the numbers are derived in design/mata-nui/MATA_NUI_VILLAGE_NPC_BUDGET.md, sections 4.4 and 7).

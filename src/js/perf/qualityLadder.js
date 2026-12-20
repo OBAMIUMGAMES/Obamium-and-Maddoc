@@ -44,6 +44,8 @@ export class QualityLadder {
     this._win = 0; this._frames = 0; this._late = 0;
     this._okFor = 0;
     this.lastLate = 0;            // the last full window's late share (the overlay)
+    this.lastMean = 0;            // the last full window's mean frame time, s (perfManager's drop)
+    this.windows = 0;             // full windows counted
   }
 
   /** Ignore the frames of the next `s` seconds (default CONFIG's grace). */
@@ -72,6 +74,8 @@ export class QualityLadder {
     if (this._win < this.cfg.window - 1e-6) return 0;  // (sums of frame times drift below a round number)
     const share = this._late / this._frames;
     this.lastLate = share;
+    this.lastMean = this._win / this._frames;
+    this.windows++;
     const span = this._win;
     this._win = 0; this._frames = 0; this._late = 0;
     if (share > this.cfg.down) {

@@ -19,22 +19,47 @@ function host({ rates = [60, 120], hz = 60, status = 0, headroom = 0.3 } = {}) {
 }
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 
-test('the three modes pace 30, 40 and 60 on a 120 Hz phone, asking the display for 60, 120 and 60 Hz', () => {
+test('every mode is capped at 60 (0.39.6, the owner), the display asked for 60 Hz', () => {
   const h = host();
   const pm = createPerfManager({ cfg, bridge: h, store: memStore() });
   assert.deepEqual(MODES, ['battery', 'balanced', 'performance']);
-  pm.setMode('battery'); assert.equal(pm.fps, 30); assert.equal(h.hz, 60);
-  pm.setMode('balanced'); assert.equal(pm.fps, 40); assert.equal(h.hz, 120);
-  pm.setMode('performance'); assert.equal(pm.fps, 60); assert.equal(h.hz, 60);
-});
-
-test('balanced falls back to 30 where 40 cannot pace (a 60 Hz-only display or a browser)', () => {
-  const pm = createPerfManager({ cfg, bridge: host({ rates: [60], hz: 60 }), store: null });
-  pm.setMode('balanced');
-  assert.equal(pm.fps, 30);
+  for (const m of MODES) { pm.setMode(m); assert.equal(pm.fps, 60, m); assert.equal(h.hz, 60, m); }
   const web = createPerfManager({ cfg, bridge: null, store: null });
   web.setMode('balanced');
-  assert.equal(web.fps, 30, 'a browser at 60 Hz');
+  assert.equal(web.fps, 60, 'a browser at 60 Hz');
+});
+
+test('the drop: where 60 is out of reach balanced locks a steady 30 with its quality kept, and tries 60 again later', () => {
+  const pm = createPerfManager({ cfg, bridge: host({ rates: [60], hz: 60 }), store: null });
+  pm.setMode('balanced');
+  pm.ladder.grace(0);
+  for (let i = 0; i < 5 * 34; i++) pm.frameDone(30);                // 30 ms frames at a 60 FPS pace: far out of reach (after the mode's grace)
+  assert.equal(pm.drop.on, true);
+  assert.equal(pm.fps, 30);
+  assert.equal(pm.pacer.every, 2, 'every 2nd refresh: an even interval');
+  assert.equal(pm.ladder.level, 0, 'the quality kept');
+  // steady at 30 (33.3 ms frames, none late): 60 tried again after the hold
+  for (let t = 0; t < (cfg.drop.hold + 4) * 30; t++) pm.frameDone(1000 / 30);
+  assert.equal(pm.drop.on, false);
+  assert.equal(pm.fps, 60);
+  // still out of reach: locked again at once, and the next try waits twice as long
+  for (let i = 0; i < 3 * 60; i++) pm.frameDone(30);
+  assert.equal(pm.drop.on, true);
+  assert.equal(pm.drop.hold, cfg.drop.hold * 2);
+});
+
+test('the drop leaves a near miss to the ladder, and performance never locks', () => {
+  const pm = createPerfManager({ cfg, bridge: host({ rates: [60], hz: 60 }), store: null });
+  pm.setMode('balanced');
+  pm.ladder.grace(0);
+  for (let i = 0; i < 5 * 48; i++) pm.frameDone(i % 4 ? 16.7 : 34);   // a quarter late, mean 21 ms: close to 60 (after the grace)
+  assert.equal(pm.drop.on, false);
+  assert.equal(pm.ladder.level, 1, 'one quality rung instead');
+  pm.setMode('performance');
+  for (let i = 0; i < 5 * 34; i++) pm.frameDone(30);
+  assert.equal(pm.drop.on, false);
+  assert.equal(pm.fps, 60);
+  assert.equal(pm.ladder.level, 1, 'performance steps quality');
 });
 
 test('the chosen mode is remembered', () => {
@@ -44,12 +69,12 @@ test('the chosen mode is remembered', () => {
   assert.equal(createPerfManager({ cfg, bridge: null, store: memStore() }).mode, cfg.defaultMode);
 });
 
-test('heat caps the frame rate: moderate to the balanced rate, severe to 30, lifted only after the release time', () => {
+test('heat caps the frame rate: moderate to 40 where it paces, severe to 30, lifted only after the release time', () => {
   const h = host();
   const pm = createPerfManager({ cfg, bridge: h, store: null });
   pm.setMode('performance');
   assert.ok(pm.heat(2, -1, 1));
-  assert.equal(pm.effectiveMode, 'balanced'); assert.equal(pm.fps, 40);
+  assert.equal(pm.effectiveMode, 'balanced'); assert.equal(pm.fps, 40); assert.equal(h.hz, 120);
   assert.ok(pm.heat(3, -1, 1));
   assert.equal(pm.fps, 30);
   for (let t = 0; t < cfg.thermal.release - 1; t++) pm.heat(0, -1, 1);
@@ -60,7 +85,7 @@ test('heat caps the frame rate: moderate to the balanced rate, severe to 30, lif
   assert.equal(pm.fps, 30);
 });
 
-test('the ladder last rung lowers the frame rate one mode; its levels say what to give up', () => {
+test('the ladder last rung lowers the frame rate to the floor; its levels say what to give up', () => {
   const pm = createPerfManager({ cfg, bridge: host(), store: null });
   pm.setMode('performance');
   pm.ladder.grace(0);
@@ -73,7 +98,7 @@ test('the ladder last rung lowers the frame rate one mode; its levels say what t
   assert.equal(lv.pixelRatio, cfg.levels.pixelRatio[1]);
   assert.equal(lv.q, cfg.levels.qShader);
   assert.equal(pm.effectiveMode, 'balanced');
-  assert.equal(pm.fps, 40);
+  assert.equal(pm.fps, 30);
 });
 
 test('the benchmark runs every refresh at full quality and restores the mode after', () => {
@@ -83,7 +108,7 @@ test('the benchmark runs every refresh at full quality and restores the mode aft
   assert.equal(pm.pacer.want, 0);
   assert.equal(pm.levels().level, 0);
   pm.setBenchmark(false);
-  assert.equal(pm.fps, 40);
+  assert.equal(pm.fps, 60);
 });
 
 test('frame statistics: percentiles, stalls, late share, and a main-thread-bound frame read as cpu', () => {

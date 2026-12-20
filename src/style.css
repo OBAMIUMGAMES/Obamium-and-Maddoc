@@ -964,3 +964,6 @@ body.ult-cine #heat { opacity: 0 !important; }
 #collision-legend { position: fixed; right: 4px; top: 21%; z-index: 9000; pointer-events: none; font: 600 11px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #f2f2f2; background: rgba(0, 0, 0, .62); padding: 4px 8px; border-right: 2px solid #ff3b30; }
 #collision-legend b { display: block; letter-spacing: .4px; margin-bottom: 2px; }
 #collision-legend i { display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; vertical-align: middle; }
+
+/* THE ARENA BENCHMARK's hudfx A/B (main.js arenaBenchHost): the HUD's filters and endless animations stopped */
+body.bench-hudstill #hud, body.bench-hudstill #hud * { animation: none !important; filter: none !important; }

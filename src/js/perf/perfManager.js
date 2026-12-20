@@ -2,18 +2,24 @@
  * THE PERFORMANCE MANAGER (the performance overhaul; CONFIG.perf): the player's mode, the frame rate it paces to, the
  * phone's temperature, and the quality ladder, in one place the frame loop asks once a frame.
  *
- * Modes (CONFIG.perf.modes):
- *   battery      30 FPS: the coolest; the display asked for 60 Hz.
- *   balanced     40 FPS where it paces evenly (a 120 Hz display: every 3rd refresh), else the nearest even rate
- *                below (30 on a 60 Hz display; 45 is above 40 and not taken).
- *   performance  60 FPS.
+ * Modes (CONFIG.perf.modes; 0.39.6: every mode is capped at 60 FPS, 30 is the floor):
+ *   battery      60 at most, a steady 30 where 60 cannot be held; a lower resolution and the first rung always on.
+ *   balanced     60 at most, a steady 30 where 60 cannot be held (the drop: below).
+ *   performance  60 at most, never locked lower by the drop: every frame shown as soon as it is ready.
  *
- * Temperature (Android, through the host bridge): from THERMAL_STATUS_MODERATE the frame rate is held at the balanced
- * rate at most, from SEVERE at 30; a cap is lifted only after the status has stayed lower for `thermal.release` s.
+ * THE DROP (a mode with `fallback`): a window of the ladder's in which frames missed the paced rate and their mean was
+ * over `drop.ms` (60 out of reach, not a few late frames) does not step the quality ladder: the pacer locks to the
+ * mode's `fallback` rate instead (30: every 2nd refresh at 60 Hz, a steady interval, no 16.7/33.3 ms judder). After
+ * `drop.hold` s of windows with at most the ladder's `ok` late it tries 60 again; a try that drops again within the
+ * ladder's `relapse` s doubles that hold (to `drop.holdMax`).
+ *
+ * Temperature (Android, through the host bridge): from THERMAL_STATUS_MODERATE the frame rate is held at
+ * `thermal.capFps[1]` at most (40 where it paces evenly, else 30), from SEVERE at `thermal.capFps[0]` (30); a cap is
+ * lifted only after the status has stayed lower for `thermal.release` s.
  * The forecast headroom (getThermalHeadroom, 1.0 = throttling) counts the same from `thermal.headroom` thresholds.
  *
- * The ladder (qualityLadder.js) steps quality down and up from late frames; its last rung lowers the frame rate one
- * mode. Everything the rungs change is read through `levels()` by whoever applies it.
+ * The ladder (qualityLadder.js) steps quality down and up from late frames; its last rung lowers the frame rate to
+ * the floor (30). Everything the rungs change is read through `levels()` by whoever applies it.
  *
  * Pure: no DOM, no clock; the host bridge is injected (tests/unit/perf/perf-manager.test.mjs).
  */
@@ -53,9 +59,8 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
   /** The rate a mode wants (before the display's divisors). */
   const wantOf = (m) => cfg.modes[m].fps;
 
-  /** The display rate to ask the host for in mode m: a rate the wanted frame rate divides evenly, the lowest such. */
-  function displayRateFor(m) {
-    const want = wantOf(m);
+  /** The display rate to ask the host for, for a frame rate: a rate it divides evenly, the lowest such. */
+  function displayRateFor(want) {
     let best = 0;
     for (const hz of hostRates) {
       const r = paceRate(hz, want);
@@ -64,7 +69,7 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
     return best || (hostRates.includes(60) ? 60 : 0);
   }
 
-  // the mode the frame rate follows now: the player's, lowered by heat and by the ladder's last rung
+  // the mode whose quality floor applies now: the player's, lowered by heat and by the ladder's last rung
   function effectiveMode() {
     let i = MODES.indexOf(mode);
     if (thermal.cap) i = Math.min(i, thermal.cap - 1);
@@ -72,17 +77,30 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
     return MODES[i];
   }
 
+  // THE DROP (above): locked to the mode's fallback rate while 60 is out of reach
+  const D = { ms: 22, hold: 15, holdMax: 120, ...(cfg.drop || {}) };
+  const drop = { on: false, okFor: 0, hold: D.hold, lastUp: -Infinity, windows: 0, count: 0 };
+  const floorFps = () => cfg.modes[mode].fallback || cfg.floorFps || 30;
+
+  /** The frame rate asked of the pacer now: the mode's cap, held lower by heat, the ladder's last rung or the drop. */
+  function targetFps() {
+    let f = wantOf(mode);
+    if (drop.on || ladder.has('framerate')) f = Math.min(f, floorFps());
+    if (thermal.cap) f = Math.min(f, cfg.thermal.capFps[thermal.cap - 1]);
+    return f;
+  }
+
   function apply() {
     if (benchmark) { pacer.setTarget(0); target = pacer.fps; return; }
-    const m = effectiveMode();
+    const want = targetFps();
     if (bridge && bridge.available) {
-      const hz = displayRateFor(m);
+      const hz = displayRateFor(want);
       if (hz && Math.abs(hz - pacer.refreshRate) > 0.5) {
         bridge.setFrameRate(hz);
         pacer.setHostRate(hz);   // (the host may refuse; refreshRate() is read again on the next thermal poll)
       }
     }
-    target = wantOf(m);
+    target = want;
     pacer.setTarget(target);
   }
   apply();
@@ -105,6 +123,7 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
       mode = m;
       try { if (store) store.setItem(key, m); } catch (_) { /* storage unavailable */ }
       ladder.reset();
+      drop.on = false; drop.okFor = 0; drop.hold = D.hold; drop.lastUp = -Infinity;
       apply();
       return mode;
     },
@@ -112,6 +131,29 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
     cycleMode() { return api.setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); },
     /** The benchmark: every refresh, full quality, the ladder held; off again restores the mode. */
     setBenchmark(on) { benchmark = !!on; ladder.frozen = benchmark; if (benchmark) ladder.level = 0; ladder.grace(); apply(); },
+    /** The drop: whether the pacer is locked to the fallback rate, and how many times it locked. */
+    get drop() { return drop; },
+    /**
+     * A window of the ladder's closed (`step`: what the ladder did with it): the drop locks, or tries 60 again.
+     * (Called by frameDone; on its own only by the tests.)
+     */
+    dropWindow(step, before = ladder.has('framerate')) {
+      const can = !benchmark && !!cfg.modes[mode].fallback && wantOf(mode) > floorFps();
+      if (can && !drop.on && step > 0 && ladder.lastMean * 1000 > D.ms) {
+        // 60 out of reach: the quality kept, the rate locked lower
+        ladder.level--; ladder.changes--;
+        if (ladder.t - drop.lastUp < ladder.cfg.relapse) drop.hold = Math.min(D.holdMax, drop.hold * 2);
+        drop.on = true; drop.okFor = 0; drop.count++;
+        ladder.grace(); apply();
+        return;
+      }
+      if (drop.on) {
+        if (!can) { drop.on = false; apply(); return; }
+        if (step <= 0 && ladder.lastLate <= ladder.cfg.ok) drop.okFor += ladder.cfg.window; else drop.okFor = 0;
+        if (drop.okFor >= drop.hold) { drop.on = false; drop.okFor = 0; drop.lastUp = ladder.t; ladder.grace(); apply(); return; }
+      }
+      if (step && ladder.has('framerate') !== before) apply();
+    },
     /** Ignore the frames of the next while (a teleport, entering the world, the page coming back). */
     grace(s) { ladder.grace(s); pacer.reset(); },
     /**
@@ -124,7 +166,9 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
     frameDone(ms) {
       const late = ms > pacer.interval + pacer.vsync * 0.5;
       const before = ladder.has('framerate');
-      if (ladder.frame(ms / 1000, late) && ladder.has('framerate') !== before) apply();
+      const step = ladder.frame(ms / 1000, late);
+      if (ladder.windows !== drop.windows) { drop.windows = ladder.windows; api.dropWindow(step, before); }
+      else if (step && ladder.has('framerate') !== before) apply();
       // a rung held `steadySave` s without a change is this phone's: the next session starts there (not while the
       // benchmark holds the ladder at the top, and not the framerate rung, which belongs to the mode)
       if (!benchmark && ladder.level !== savedLevel && ladder.t - ladder.lastChange >= steadyFor && ladder.level < RUNGS.length) {

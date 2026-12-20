@@ -834,14 +834,14 @@ function updateHud(dt) {
   const mf = p.hudMeter !== undefined ? p.hudMeter : Math.min(1, p.meter / p.cfg.special.meterMax);
   const sf = p.specialCharge !== undefined ? p.specialCharge : mf;
   put('meter', Math.round(mf * 200) / 200, (v) => { hud.meter.style.transform = `scaleX(${v})`; });
-  put('spFill', Math.round(sf * 200) / 200, (v) => { hud.sp.style.setProperty('--fill', v * 360 + 'deg'); });
+  put('spFill', Math.round(sf * 72) / 72, (v) => { hud.sp.style.setProperty('--fill', v * 360 + 'deg'); });
   const ready = p.specialReady !== undefined ? p.specialReady : mf >= 1;
   put('ready', ready, (v) => { hud.sp.classList.toggle('ready', v); });
   put('barReady', p.hudReady !== undefined ? p.hudReady : ready, (v) => { hud.meter.classList.toggle('ready', v); });
   if (p.overflowT !== undefined) {
     // TOAKU's OVERFLOW button: its ring is the bar; ready at 100%; lit (burning down) while the mode runs
     put('ofOn', p.overflowT > 0 || p.state === 'overflow', (v) => { hud.meter.classList.toggle('overflowing', v); hud.of.classList.toggle('active', v); });
-    put('ofFill', Math.round(mf * 200) / 200, (v) => { hud.of.style.setProperty('--fill', v * 360 + 'deg'); });
+    put('ofFill', Math.round(mf * 72) / 72, (v) => { hud.of.style.setProperty('--fill', v * 360 + 'deg'); });
     put('ofReady', p.overflowReady, (v) => { hud.of.classList.toggle('ready', v); });
     put('ofSecs', p.overflowT > 0 ? Math.ceil(p.overflowT) : 0, (v) => { hud.meterLabel.textContent = v ? `${rosterOf(G.charId).meterLabel} · ${v}s` : rosterOf(G.charId).meterLabel; });
   }
@@ -875,7 +875,9 @@ function updateHud(dt) {
  */
 function galaxyHud(p, put, H) {
   const f = p.ultChargeFrac;
-  put('gxFill', Math.round(f * 200) / 200, (v) => { H.gxFill.style.transform = `scaleX(${v})`; H.gx.style.setProperty('--fill', v * 360 + 'deg'); });
+  put('gxFill', Math.round(f * 200) / 200, (v) => { H.gxFill.style.transform = `scaleX(${v})`; });
+  // (the ring in 5-degree steps: a conic-gradient ring is repainted whenever its --fill changes)
+  put('gxRing', Math.round(f * 72) / 72, (v) => { H.gx.style.setProperty('--fill', v * 360 + 'deg'); });
   put('gxReady', f >= 1, (v) => { H.gx.classList.toggle('ready', v); H.gxWrap.classList.toggle('ready', v); });
 }
 
@@ -1031,10 +1033,10 @@ function showGameOver() {
   setScreen('over');
 }
 function pause(on) {
-  if (G.mode === 'vs') { vsMode.pause(on); return; }
+  if (G.mode === 'vs') { $('#btn-bench').hidden = true; vsMode.pause(on); return; }
   if (G.mode !== 'playing' && G.mode !== 'paused') return;
   if (on) saveJourney();
-  $('#btn-bench').hidden = !G.openWorld;   // (the benchmark's route is on the island)
+  $('#btn-bench').hidden = false;   // (the island's route, or the arena's A/B in the horde)
   styleLabel();
   G.mode = on ? 'paused' : 'playing';
   setScreen(on ? 'pause' : null);
@@ -1537,9 +1539,9 @@ const perf = createPerfOverlay({
     const th = pm.thermal, m = cfg.perf.modes, eff = pm.effectiveMode;
     const rungs = RUNGS.slice(0, pm.ladder.level).join(' ');
     return [
-      `${m[pm.mode].label}${eff !== pm.mode ? ` > ${m[eff].label}` : ''}${pm.benchmark ? ' BENCH' : ''}  ${pm.fps.toFixed(0)} of ${pm.pacer.refreshRate.toFixed(0)} Hz`,
+      `${m[pm.mode].label}${eff !== pm.mode ? ` > ${m[eff].label}` : ''}${pm.benchmark ? ' BENCH' : ''}${pm.drop.on ? ' LOCKED' : ''}  ${pm.fps.toFixed(0)} of ${pm.pacer.refreshRate.toFixed(0)} Hz`,
       `ladder ${pm.ladder.level}/${RUNGS.length}${rungs ? ` ${rungs}` : ''}`,
-      device.available ? `heat ${device.thermalName(th.status)}${th.headroom >= 0 ? ` headroom ${th.headroom.toFixed(2)}` : ''}${th.temp >= 0 ? ` ${th.temp.toFixed(1)}C` : ''}${th.cap ? ` cap ${cfg.perf.modes[pm.effectiveMode].fps}` : ''}` : '',
+      device.available ? `heat ${device.thermalName(th.status)}${th.headroom >= 0 ? ` headroom ${th.headroom.toFixed(2)}` : ''}${th.temp >= 0 ? ` ${th.temp.toFixed(1)}C` : ''}${th.cap ? ` cap ${pm.fps.toFixed(0)}` : ''}` : '',
       `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : 'GPU timer n/a'}  bound ${boundBy(r, pm.pacer.interval)}`
         + (G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
       `${gpuName}  class ${DEVICE.name}`,
@@ -2464,22 +2466,53 @@ const benchHost = {
   gpu: () => (gpuTimer.available ? gpuTimer.last : -1),
 };
 const bench = createBenchmark({ cfg: cfg.perf.bench, host: benchHost, stallMs: cfg.perf.stallMs });
+// the arena's (the horde): the fight where it stands, one thing off at a time (CONFIG.perf.benchArena)
+let benchHideFighter = false, benchHideEnemies = false;
+const arenaBenchHost = {
+  place: () => !!G.player,
+  yaw: () => G.camYaw,
+  view: benchHost.view,
+  ab(name, on) {
+    const parts = G.map && G.map.bench;
+    switch (name) {
+      case 'base': case 'shadowpass': case 'pixel1': case 'hwlayer': return benchHost.ab(name, on);
+      case 'hud': $('#hud').style.visibility = on ? 'hidden' : ''; return true;
+      case 'hudfx': document.body.classList.toggle('bench-hudstill', on); return true;
+      case 'fighters': benchHideFighter = on; if (!on && G.player) G.player.root.visible = true; return true;
+      case 'enemies': benchHideEnemies = on; if (!on) for (const e of G.enemies) e.root.visible = true; return true;
+      case 'arena': case 'sky': case 'dust':
+        if (!parts || !parts[name]) return false;
+        for (const o of parts[name]) o.visible = !on;
+        return true;
+      default: return false;
+    }
+  },
+  drew: benchHost.drew,
+  gpu: benchHost.gpu,
+};
+const benchA = createBenchmark({ cfg: cfg.perf.benchArena, host: arenaBenchHost, stallMs: cfg.perf.stallMs });
+let curBench = bench;
+const benchCfg = () => (curBench === benchA ? cfg.perf.benchArena : cfg.perf.bench);
 const heatLine = () => (device.available ? `${device.thermalName(device.thermalStatus())} headroom ${device.thermalHeadroom(cfg.perf.thermal.forecast).toFixed(2)} battery ${device.batteryTemp()}C${device.charging() ? ' charging' : ''}` : 'n/a (browser)');
 /** Start the route (from the pause menu, on the island). */
 function startBench() {
-  if (!G.openWorld || !G.map || !G.map.openWorld || !G.player || bench.running) return;
+  if (!G.map || !G.player || bench.running || benchA.running) return;
+  if (G.openWorld && G.map.openWorld) curBench = bench;
+  else if (!G.openWorld && G.mode === 'paused') curBench = benchA;   // (the horde: the fight where it stands)
+  else return;
   benchHeat0 = heatLine();
   pm.setBenchmark(true);
   // (every refresh the display offers: on a 120 Hz phone frames shorter than 16.7 ms show too)
   if (device.available) { const r = device.refreshRates(); if (r.length) device.setFrameRate(r[r.length - 1]); }
   pause(false);
-  bench.start();
+  curBench.start();
   $('#bench-banner').hidden = false;
 }
 /** Stop it part-way (its banner tapped) or at its end: the mode's pacing back, the results shown. */
 function endBench(finished) {
+  const bench = curBench;
   if (bench.running) bench.stop();
-  benchNoShadow = false;
+  benchNoShadow = false; benchHideFighter = benchHideEnemies = false;
   pm.setBenchmark(false);
   applyLevels();
   $('#bench-banner').hidden = true;
@@ -2494,12 +2527,12 @@ function endBench(finished) {
     `display ${pm.pacer.refreshRate.toFixed(0)} Hz, every refresh drawn; buffer ${c.width}x${c.height} @${renderer.getPixelRatio().toFixed(2)}; mode ${cfg.perf.modes[pm.mode].label}; fighter ${G.charId}${G.map.sky ? `; hour ${G.map.sky.hour.toFixed(1)}` : ''}`,
     `heat at start: ${benchHeat0}`,
     `heat at end:   ${heatLine()}`,
-    `route ${Math.round(benchSeconds(cfg.perf.bench))} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
+    `${bench === benchA ? `arena benchmark, wave ${G.wave}, ${G.enemies.filter((e) => e.alive).length} enemies` : 'route'} ${Math.round(benchSeconds(benchCfg()))} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
   ]);
   // (the machine-readable copy rides at the end of the same text, so the share sheet and the clipboard carry both)
   const json = bench.json(text.split('\n').slice(0, 8));
   const full = `${text}\n\n--- JSON ---\n${json}`;
-  try { localStorage.setItem(cfg.perf.bench.storeKey, full); localStorage.setItem(`${cfg.perf.bench.storeKey}.json`, json); } catch (_) { /* storage unavailable */ }
+  try { localStorage.setItem(benchCfg().storeKey, full); localStorage.setItem(`${benchCfg().storeKey}.json`, json); } catch (_) { /* storage unavailable */ }
   $('#bench-text').textContent = text;
   $('#bench-text').dataset.full = full;   // (copied and shared with its JSON; shown without)
   pause(true);
@@ -2534,9 +2567,14 @@ function frame(now) {
   const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
   pm.pollThermal(raw);
   let inp = input.poll(dt);                           // (dt: the Q/R camera turn per second, not per frame: timestep.js)
-  if (bench.running) {
-    inp = bench.input(benchInp);
+  if (curBench.running) {
+    inp = curBench.input(benchInp);
     if (G.mode !== 'playing') endBench(false);      // (left the island, or paused by the system: stopped)
+    else if (curBench === benchA && G.player) {      // (the arena's: the player unhurt, the hidden stay hidden)
+      G.player.invuln = Math.max(G.player.invuln || 0, 0.5);
+      if (benchHideFighter) G.player.root.visible = false;
+      if (benchHideEnemies) for (const e of G.enemies) e.root.visible = false;
+    }
   }
   // the screen kept on while the game plays itself (play, VS, the intro); in menus the phone's own timeout applies
   const awake = (G.mode === 'playing' || G.mode === 'vs' || G.mode === 'intro') && !sceneStill();
@@ -2555,11 +2593,11 @@ function frame(now) {
     const late = pm.frameDone(ms), cpu = performance.now() - t0;
     if (pm.ladder.level !== lv.level) applyLevels();
     perf.frame(ms, cpu, late);
-    if (bench.running) {
-      bench.frame(ms, cpu, late);
-      const w = bench.where;
-      if (bench.done) endBench(true);
-      else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `BENCHMARK ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(bench.left)} s - TAP TO STOP`; }
+    if (curBench.running) {
+      curBench.frame(ms, cpu, late);
+      const w = curBench.where;
+      if (curBench.done) endBench(true);
+      else if (w.index !== benchShown) { benchShown = w.index; $('#bench-banner').textContent = `BENCHMARK ${w.stop}${w.name ? ` ${w.name.toUpperCase()}` : ''} - ${Math.ceil(curBench.left)} s - TAP TO STOP`; }
     }
   }
 }
@@ -2578,7 +2616,7 @@ function renderFrame() {
     sm.autoUpdate = false;
     if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
   } else sm.autoUpdate = true;
-  const timed = perf.on || bench.running;
+  const timed = perf.on || curBench.running;
   if (timed) gpuTimer.begin();
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);
   if (timed) { gpuTimer.end(); perf.drew(renderer.info.render, shadowInfo); }
@@ -2592,7 +2630,7 @@ let gizmos = null, gizmoSlot = 0; // WEAPON DEBUG gizmos (development only)
 window.__game = {
   vs: vsMode,
   /** THE PERFORMANCE MANAGER and THE BENCHMARK (perf/; tests, the checks): the manager, the levels in force, the route. */
-  perfManager: { pm, bench, levels: lv, device, startBench, endBench, get shadowInfo() { return shadowInfo; }, get pixelRatio() { return renderer.getPixelRatio(); } },
+  perfManager: { pm, bench, benchArena: benchA, levels: lv, device, startBench, endBench, get shadowInfo() { return shadowInfo; }, get pixelRatio() { return renderer.getPixelRatio(); } },
   /** The cinematic ultimate framework, its browser kit, INFERNO SLAM's space scene (tests, captures). */
   ultimates, ultKit,
   get planetView() { return planetView; },

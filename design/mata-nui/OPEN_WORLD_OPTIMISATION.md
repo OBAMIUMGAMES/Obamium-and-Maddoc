@@ -239,3 +239,41 @@ tablet: about 100k triangles and 23-32 calls, CPU 4-5 ms, yet 37 ms a frame, bou
 
 Evidence: production/qa/evidence/0.39.5-*. No device frame rate is claimed for 0.39.5 until the owner's run.
 
+
+## 0.39.6: the 60 FPS cap, the arena benchmark
+
+**The owner's request:** "60 fps should be the cap and 30 should be the bare minimum".
+
+### Frame rate
+
+Every mode is now capped at 60 FPS. Before, BATTERY SAVER paced at 30, BALANCED at 40 (30 on a 60 Hz display) and PERFORMANCE at 60.
+
+- **The floor is 30.** The ladder's last rung and the heat caps (30, or 40 where it paces evenly) still lower it.
+- **The drop** (`perf/perfManager.js`, `CONFIG.perf.drop`; BALANCED and BATTERY SAVER):
+  - It acts on a ladder window whose late frames average over 22 ms (under about 45 FPS, so 60 is out of reach).
+  - It locks the pacer to a steady 30 (every 2nd refresh) and keeps the quality. It does not strip rungs chasing a 60 the phone cannot hold.
+  - After 15 s steady it tries 60 again. A try that fails within 10 s doubles the wait, up to 120 s.
+  - A near miss (mean under 22 ms) is still left to the quality ladder.
+- **PERFORMANCE** never locks: every frame is shown as soon as it is ready (30–60). It steps quality instead.
+- **Why not a bare 60 cap everywhere:** on the Tab S9 FE, Horde and the heavier island stops cost 25–40 ms a frame. Unlocked, frames alternate 16.7 and 33.3 ms (visible judder), the phone heats sooner, and the ladder would give up shadows and resolution for a rate it cannot reach.
+
+### The arena benchmark
+
+The pause menu's BENCHMARK now also runs in Horde (`CONFIG.perf.benchArena`, about 62 s):
+
+- one camera turn round the fight;
+- then the same view with one thing off at a time: `hud`, `hudfx` (the HUD's filters and endless animations), `fighters`, `enemies`, `arena` (colosseum, desert, mesas), `sky`, `dust`, `shadowpass`, `pixel1`, `hwlayer`.
+
+The player takes no damage while it runs.
+
+**Headless SwiftShader, relative only, two runs:**
+
+| Hidden | ms saved | Note |
+|---|---|---|
+| `arena` | 47–53 | 90k of the frame's 103k triangles |
+| `enemies` | 11–20 | |
+| everything else | within the ±15 ms run-to-run noise | |
+
+The device run decides.
+
+**HUD:** the special, OVERFLOW and GALAXY button rings now repaint in 5-degree steps (`--fill` quantised to 1/72), not 1/200.
