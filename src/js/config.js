@@ -1063,10 +1063,13 @@ export const CONFIG = {
       // and `plant` may each have their own {fine, near}; a kind without keeps these. Lower them on a phone that struggles
       detail: { fine: [1.5, 10, 36], near: [6, 60, 240], rock: { fine: [2, 15, 48], near: [20, 80, 240] }, tree: { fine: [1.5, 15, 36], near: [8, 90, 120] } },
       wedge: 25, always: 36, refresh: 6,
+      // the low device class (props.js setLowProps): `detail` kinds replaced (each kind's middle level handed to the
+      // rings sooner), and the sun's shadow from props no further than `casterMost` m from the viewer
+      low: { detail: { rock: { fine: [2, 12, 36], near: [14, 50, 160] }, tree: { fine: [1.5, 12, 30], near: [6, 60, 90] } }, casterMost: 50 },
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
       // sent that is not seen, for a draw call more each
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: ['palm_a', 'palm_b'], rough: 0.3, relief: 0.35, mottle: 0.4, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: ['palm_a', 'palm_b'], rough: 0.15, relief: 0.2, mottle: 0.3, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
       // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
       // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
       // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
@@ -1661,6 +1664,9 @@ export const CONFIG = {
     storeKey: 'bib.perfMode',
     // the drawing buffer's pixel ratio at full quality (devicePixelRatio, capped; the S24's 3 -> 1.5: 1170x540)
     pixelRatio: 1.5,
+    // the largest a PointsMaterial sprite (the arenas' drifting dust) is drawn on screen, px: a mote passing the camera
+    // is not blended over a good part of the screen (perf/lowShaders.js capPointSprites)
+    pointSpriteMost: 48,
     // the phone's temperature (Android: PowerManager thermal status 0..6 and the forecast headroom, 1.0 = throttling,
     // read every `poll` s over `forecast` s ahead): from `moderate` the frame rate is held at the balanced mode's at
     // most, from `severe` at the battery saver's; from headroom[0] / headroom[1] the same. A cap lifts after `release` s

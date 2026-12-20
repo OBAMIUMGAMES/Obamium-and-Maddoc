@@ -28,6 +28,7 @@ const SHOTS = [
   { name: 'telescope-the-stair', lm: 'great_telescope', player: [-70, 7.9, -10], look: [-40, 7.9], eye: [-82, 22, -6], target: [-55, 6, -8] },
   { name: 'ba-telescope-beach-stair', lm: 'great_telescope', player: [-91, 22, -19.4], look: [-80, 7.9], eye: [-99, 34, -17.6], target: [-78, 7, -14] },
   { name: 'telescope-on-the-arch', lm: 'great_telescope', player: [-30, 0, -1.5], look: [0, 0] },
+  { name: 'telescope-arch-inland', lm: 'great_telescope', player: [-34, 0, -1.5], look: [-120, 10] },   // (the owner's 0.39.0 view: back over the dunes to Ta-Koro, far trees and the dune rocks)
   { name: 'telescope-the-crater', lm: 'great_telescope', player: [-4, 3, 0], look: [0, 0], eye: [-9, 9, 3.5], target: [0, 0, 2.5] },
   { name: 'telescope-the-base-drawings', lm: 'great_telescope', player: [-6, 5, 0], look: [0, 0], eye: [-4.4, 5.8, 2.3], target: [0, 0, 1.9] },
   // the before / after set, in the game's metres: [x, y, z(, lift)], y null = the ground there (+ lift)

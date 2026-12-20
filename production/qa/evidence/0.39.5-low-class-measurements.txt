@@ -1,0 +1,21 @@
+0.39.5 low-class changes: measurements (headless SwiftShader and Mali Offline Compiler, NOT device FPS)
+
+Device input (owner, Galaxy Tab S9 FE / Mali-G68, build 0.39.4):
+  Fau Swamp A/B: base 52.7 ms; props off -28.4 ms (1467k -> 323k tris; shadow 443k -> 5k); shadowpass off -19.0;
+  pixel1 -17.6; terrain -10.1; others -3..-5.
+  Horde (Glatorian arena, owner screenshots): 101-108k tris, 23-32 calls, CPU 4.2-4.9 ms, 37 ms/frame, GPU-bound.
+
+1. Sun shadow filter on the low class (perf/lowShaders.js): three r170 PCF = 17 unfiltered RGBA-depth reads per
+   shadow-receiving pixel -> 4 reads blended bilinearly.
+   Horde arena, headless 1316x823 class=low, ms/frame (relative only):
+     before: base 165.9 (shadows off -72.4, skinned -37.8, sky -28.2, arena -22.8, dust points -12.9, half res -116.0)
+     after:  base 107.6 (shadows off -13.3, skinned -7.2, sky -2.3, dust points +4.3)
+   Mali-G68 malioc, arena floor shader, longest path A/LS/V/T: 20.00/0/2.38/6.00 -> 18.12/0/2.38/2.75; no stack.
+   Island low terrain shader with the new chunk: 33.00/11.00/2.38/4.25, no stack; no island fragment shader spills.
+2. Point sprites capped: PointsMaterial (arena dust) at 48 px on screen, fx.js sparks at 160 px.
+3. Props on the low class (props.js setLowProps, config props.low): tree LOD1 -> ring at [6,60,90] m (was [8,90,120]),
+   rock at [14,50,160] (was [20,80,240]); shadow casters within 50 m (was up to ~150 m at a low sun).
+   Fau Swamp headless 1170x540 class=low, main pass: boulder_coast_b 95.9k -> 73.2k, rain cards 141.3k -> 84.8k,
+   rain bark 90.0k -> 56.9k (others unchanged).
+4. Far forest sheet (config props.sheet): rough 0.3 -> 0.15, relief 0.35 -> 0.2, mottle 0.4 -> 0.3; the crown pattern
+   off on steep forest edges (CLUMP_GLSL). Evidence: 0.39.5-far-forest-sheet-before-after.jpg (top before).

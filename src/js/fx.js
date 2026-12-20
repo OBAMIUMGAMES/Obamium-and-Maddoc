@@ -26,7 +26,7 @@ export function createFx(scene, camera, overlay) {
   const material = new THREE.ShaderMaterial({
     uniforms: { map: { value: glowTexture() }, scale: { value: 400 } },
     vertexShader: `attribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float scale;
-      void main(){ vC=color; vA=alpha; vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = size*scale/-mv.z; gl_Position = projectionMatrix*mv; }`,
+      void main(){ vC=color; vA=alpha; vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = min(size*scale/-mv.z, 160.0); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; varying vec3 vC; varying float vA;
       void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vC, t.a*vA); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

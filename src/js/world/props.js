@@ -107,6 +107,12 @@ const FADE_DISCARD = /* glsl */`
  */
 let HARD_LOD = false;
 export function setHardLod(on) { HARD_LOD = !!on; }
+// the low device class's props (CONFIG.matanui.props.low): the instances' detail handed to the rings sooner, and the
+// sun's shadow taken from casters no further than `casterMost` m (the Tab S9 FE at Fau Swamp, 0.39.4: the props 28 ms
+// of 53, the shadow pass 19 ms, 443k triangles, mostly crowns 100-150 m off throwing long shadows at a low sun)
+let LOW_PROPS = false;
+/** Use the low class's props settings in the next createProps (set before the world is built). */
+export function setLowProps(on) { LOW_PROPS = !!on; }
 const hardDef = () => (HARD_LOD ? '#define MN_HARDLOD\n' : '');
 /**
  * A far canopy as many crowns (the horizon's sheet: the owner on 0.34.0, Le-Wahi's far forest as "green blobs"): each
@@ -128,6 +134,9 @@ float mnClump(vec4 w) {
   //  crown as a vertical streak down it)
   vec2 q = w.xz + vec2(0.92) * w.y;
   float px = length(fwidth(w.xz)), amp = w.w * (1.0 - smoothstep(MN_CLUMP * 0.18, MN_CLUMP * 0.4, px));
+  // (not on a forest's steep edge: there the crowns' cells ran down the wall as streaks - the owner on 0.39.0, "the far
+  //  trees appear like blobs with lines on them"; the wall keeps its plain shade)
+  amp *= smoothstep(0.3, 0.65, abs(normalize(cross(dFdx(w.xyz), dFdy(w.xyz))).y));
   if (amp <= 0.0) return 1.0;
   vec2 c = q / MN_CLUMP, ip = floor(c), fp = fract(c), r1 = vec2(0.0);
   float d1 = 8.0, d2 = 8.0, hv = 0.5;
@@ -663,7 +672,9 @@ const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4)
  *   (barkdetail.json). Without them its cards and bark draw from one grey texel.
  */
 export function createProps(o) {
-  const { world, store, ground, cfg } = o;
+  const { world, store, ground } = o;
+  const low = LOW_PROPS && o.cfg.low ? o.cfg.low : null;
+  const cfg = low ? { ...o.cfg, detail: { ...o.cfg.detail, ...low.detail } } : o.cfg;
   const canopyAt = o.canopyAt || (() => 0);
   const g = world.grid, materials = world.meta.materials;
   const layerOf = (name) => Math.max(0, materials.findIndex((m) => m.name === name));
@@ -896,7 +907,7 @@ export function createProps(o) {
   // tallest crown, the margin)
   const tallest = Math.max(0, ...models.map((m) => (m ? m.top * m.def.scale[1] : 0)));
   // (the light moves with the hour: worked out at each refill, for where it stands then)
-  const shadowReach = () => (shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest;
+  const shadowReach = () => Math.min((shadowHalf + 16 + cfg.refresh) / Math.max(0.25, sz.y) + tallest, low ? low.casterMost : Infinity);
   /** Upload the first n items of an instanced attribute. */
   const upTo = (attr, n) => { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * attr.itemSize); attr.needsUpdate = true; };
   /** Put instance i into the meshes of one level, with that level's two edges. */

@@ -90,7 +90,8 @@ import { createPerfManager } from './perf/perfManager.js';
 import { createDeviceBridge } from './perf/device.js';
 import { createGpuTimer, rendererName } from './perf/gpuTimer.js';
 import { deviceClass, CLASSES as DEVICE_CLASSES } from './perf/deviceClass.js';
-import { setHardLod } from './world/props.js';
+import { setHardLod, setLowProps } from './world/props.js';
+import { applyLowShaders, capPointSprites } from './perf/lowShaders.js';
 import { setTerrainLite } from './world/terrainMaterial.js';
 import { RUNGS } from './perf/qualityLadder.js';
 import { boundBy } from './perf/frameStats.js';
@@ -114,7 +115,10 @@ const DEVICE = (() => {
   if (forced) return { ...deviceClass({}), ...DEVICE_CLASSES[forced[1]], name: forced[1], why: 'forced (?class=)' };
   return deviceClass({ gpu, memory: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0 });
 })();
-setHardLod(DEVICE.name === 'low');   // (the props' hard level switch: no discard in their shaders; world/props.js)
+setHardLod(DEVICE.name === 'low');
+setLowProps(DEVICE.name === 'low');   // (the props' low-class detail and shadow casters; world/props.js)
+if (DEVICE.name === 'low') applyLowShaders();   // (the sun's shadow read 4 times a pixel, not 17; perf/lowShaders.js)
+capPointSprites(CONFIG.perf.pointSpriteMost);   // (no dust mote drawn over the screen as it passes the camera)   // (the props' hard level switch: no discard in their shaders; world/props.js)
 setTerrainLite(DEVICE.name === 'low');   // (the ground's cheaper shader variant; world/terrainMaterial.js)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: DEVICE.msaa, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.perf.pixelRatio));

@@ -219,3 +219,23 @@ renderer computes in full precision, so half-precision artefacts can only be jud
 0.39.2 ground shader put back (`oldground`) 128.2 ms. The route: 42-60 FPS at most stops (0.39.2: 6-14), Naho Falls pool
 32, Le-Koro 32, Fau Swamp 19-23 (1.4 M triangles, 335 k in the shadow pass: the densest stop by far). Arrival stalls of
 0.3-1.6 s remain where the benchmark teleports. 0.39.4 moves the benchmark's A/B stop to Fau Swamp.
+
+### 0.39.4 device results and 0.39.5
+
+The 0.39.4 A/B at Fau Swamp (Tab S9 FE): base 52.7 ms; the props off -28.4 ms (1467k -> 323k triangles, the shadow
+pass 443k -> 5k), the shadow pass off -19.0, one pixel per CSS pixel -17.6, the terrain -10.1. Horde on the same
+tablet: about 100k triangles and 23-32 calls, CPU 4-5 ms, yet 37 ms a frame, bound by the GPU.
+
+0.39.5, the low class only unless said:
+- the sun's shadow filter: three r170's PCF reads the shadow map 17 times on every pixel that receives a shadow; now
+  4 reads blended bilinearly (perf/lowShaders.js). The arena, headless: 166 -> 108 ms a frame; Mali-G68 floor shader
+  texture cycles 6.0 -> 2.75.
+- point sprites capped on screen on every class (the arena dust 48 px, hit sparks 160 px): a mote passing the camera
+  was blended over much of the screen.
+- props: each tree's and rock's middle level handed to the merged rings sooner, and shadow casters within 50 m
+  (CONFIG.matanui.props.low).
+- every class: the far forest sheet less spiky and less faceted, no crown pattern down steep forest edges (the
+  owner: "the far trees appear like blobs with lines on them").
+
+Evidence: production/qa/evidence/0.39.5-*. No device frame rate is claimed for 0.39.5 until the owner's run.
+
