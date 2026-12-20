@@ -2442,6 +2442,11 @@ const benchHost = {
       case 'lowq': if (!m.quality || !cfg.matanui.quality) return false; m.quality.q = m.quality.want = on ? cfg.matanui.quality.min : lv.q; return true;
       case 'order': if (!m.setDrawOrder) return false; m.setDrawOrder(!on); return true;
       case 'hwlayer': return device.available ? device.setHardwareLayer(!on) : false;
+      // (0.39.2: what the owner's Tab S9 FE pays for, piece by piece)
+      case 'terrain': if (!m.tiles) return false; m.tiles.group.visible = !on; return true;
+      case 'horizonring': if (!m.props || !m.props.setRingOff) return false; m.props.setRingOff('horizon', on); return true;
+      case 'farring': if (!m.props || !m.props.setRingOff) return false; m.props.setRingOff('far', on); return true;
+      case 'landmarks': if (!m.landmarks) return false; m.landmarks.group.visible = !on; return true;
       default: return false;
     }
   },

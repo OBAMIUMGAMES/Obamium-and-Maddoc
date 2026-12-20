@@ -1129,7 +1129,7 @@ export function createProps(o) {
     let pending = null;                     // the block being built: { bx, bz, key, it }
     const drop = (obj) => obj.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
     return {
-      blocks, B,
+      name, blocks, B,
       /**
        * Build the nearest block the ring lacks about (x, z) - or about where the viewer is heading, `lead` - and
        * drop the ones left behind; false when there was nothing to build.
@@ -1255,6 +1255,7 @@ export function createProps(o) {
   const horizon = makeRing('horizon', 4, 2, cfg.block[2], horizonTo, ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, false, false, o.style || null, cfg.sheet.clump || 0), F.unit * 4, farTo, true,
     ringMaterial(U, L, F.unit * 4, THREE.DoubleSide, true, true, o.style || null));
   const rings = [mid, far, horizon];
+  const ringOff = new Set();   // (the benchmark's A/B: rings left out by name - setRingOff)
 
   // ---- each block draws only the run of its things that can show from where the viewer stands ----
   const spanAt = [0, 0], run = [0, 0];
@@ -1269,10 +1270,11 @@ export function createProps(o) {
       if (!b) continue;
       blockSpan(store, ring.B, key % 4096, Math.floor(key / 4096), x, z, spanAt);
       drawSpan(b.lim, b.minIn, spanAt[0], spanAt[1], run);
+      const off = ringOff.size > 0 && ringOff.has(ring.name);
       for (const mesh of b.meshes) {
         const at = mesh.userData.at, from = at[run[0]], to = at[run[1]];
         mesh.geometry.setDrawRange(from, to - from);
-        mesh.visible = to > from;
+        mesh.visible = !off && to > from;
         drawn += (to - from) / 3;
       }
     }
@@ -1384,6 +1386,8 @@ export function createProps(o) {
      * middle level takes over sooner. The instances are refilled at the next view; the rings are not rebuilt.
      * @param {number} k
      */
+    /** The benchmark's A/B: leave the ring `name` ('mid', 'far', 'horizon') out of the picture (true) or not. */
+    setRingOff(name, off) { if (off) ringOff.add(name); else ringOff.delete(name); },
     setDetail(k) {
       const v = Math.max(0.25, Math.min(1, k || 1));
       if (v === (rule.fineScale ?? 1)) return;
