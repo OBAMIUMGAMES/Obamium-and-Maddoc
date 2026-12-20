@@ -1,0 +1,194 @@
+# Open-world optimisation — 0.39.0
+
+Status: implemented on `overhaul/mata-nui-stylized`, 2026-12-20. Owner brief: "optimize the game before doing the
+villages … reduce the file size without compromising graphical quality or performance … design for a broad range of
+hardware, stable 30 FPS on lower-end devices where feasible."
+
+> **No mobile frame rates are claimed in this document.** Every number below comes from headless Chromium with
+> SwiftShader (a CPU rasteriser) on a Linux container, or from file sizes. SwiftShader timings say nothing about a
+> Mali or Adreno GPU. The device-class and low-tier changes need a physical-device run (the in-game benchmark now
+> exports JSON for that: see §6).
+
+## 1. What already existed (kept, extended — not replaced)
+
+The 10-phase perf overhaul (`production/perf-overhaul/PERF-CHECKPOINT.md`) had already built most of the classic
+open-world architecture. The audit found it sound, so this pass extends it instead of adding parallel systems.
+
+| Brief section | Existing system | Where |
+|---|---|---|
+| Visibility | per-tile bounding spheres + three.js frustum culling; props in a 64 m grid; ring blocks culled per block | terrainTiles.js, props.js |
+| LOD | terrain quadtree (4 levels, 1140/510/195 m splits, 1.12x hysteresis); props LOD0/LOD1 instanced, merged LOD2 mid ring, merged LOD3 far ring, horizon ring; fade bands | terrainTiles.js, props.js |
+| Streaming | terrain tile build budget 3 ms/frame nearest-first, pool of 48, freed after 180 frames; props ring blocks with build budgets; worlds loaded on demand as separate scripts | terrainTiles.js, props.js, loader.js |
+| HLOD / distant scenery | horizon ring of merged far blocks; landmarks keep a far LOD; terrain far colour from a baked surface map + canopy map | props.js, horizon.js, terrainMaterial.js |
+| Draw calls | InstancedMesh per model × LOD, merged per-block LOD2/LOD3, shared materials, draw order | props.js |
+| Textures | ASTC 6x6 pack for ASTC GPUs, JPEG fallback; array texture for terrain layers | gpuTextures.js |
+| Quality tiers | quality ladder (shadows → vegetation → effects → lod → falls → shader → resolution ×2 → framerate), battery/balanced/performance modes, thermal caps | perf/qualityLadder.js, perfManager.js |
+| Validation | perf overlay, in-game benchmark with A/B toggles | perf/perfOverlay.js, perf/benchmark.js |
+
+Collision, enemies and gameplay never depended on rendering visibility (ground.js reads the height field and
+solids directly), and this pass keeps it that way.
+
+## 2. Audit — the largest verified inefficiencies
+
+Ranked by likely impact on a low-end tile GPU. Full reports were written to the session scratchpad (render, loading,
+simulation); the findings that drove the changes:
+
+1. **Package size.** The APK was 146.8 MB; the world scripts were 138.1 MB of it. Geometry in the kit and landmark
+   GLBs was plain float32. Both texture packs shipped, though each device reads only one (27 MB never read on an ASTC
+   phone).
+2. **No boot-time device tier.** Every device started at rung 0 (full quality, 4x MSAA, PCF-soft shadows) and needed
+   ≥14 s of bad frames to step down.
+3. **Terrain fragment shader** had no cheap variant (up to ~20 array reads plus noise on the largest surface).
+4. **A `discard` in every prop shader** (the dither fade), which disables early-Z / hidden-surface removal on Mali and
+   Adreno for all opaque vegetation and rocks.
+5. **Per-frame CPU work that does nothing**: the terrain quadtree re-walked every frame even standing still, with
+   fresh arrays per split; body separation allocated an array and a closure every frame.
+6. **Hidden world kept resident**: going back to the island from Onu-Koro only hid the underworld.
+7. **Underworld ignored the quality ladder** (`setPerf(){}`); a newly entered world did not receive the levels
+   already in force until the ladder stepped again.
+8. **Instrumentation gaps**: the overlay and benchmark recorded no memory and had no machine-readable export.
+
+## 3. Systems implemented
+
+Each is small, reversible (one module flag, one build step or one guard), and unit-tested where it has logic.
+
+### 3.1 Mesh packing (build) — `tools/meshpack.mjs`, `src/js/world/data/meshpack.js`
+- Every kit and landmark GLB is packed at build time with meshoptimizer's codecs (already a dependency; three.js
+  already ships its decoder): index buffers with the triangle codec, float attributes with the exponential filter
+  (positions 18 bits with a shared exponent per vertex, normals/tangents 14, UVs 18, colours 12), everything else
+  lossless.
+- The loader rebuilds the **original** GLB byte layout before parsing, so nothing downstream changes (same vertex
+  count, same JSON, same accessors).
+- Measured: `matanui.js` 36.46 → 26.84 MB (web dist). Max position error 0.96 mm, UV error 6e-5.
+- Visual check: landmark shots before/after differ by 0.5–1.2 of 255 mean per pixel (JPEG noise level).
+- **Limitations**: the decoded copy is the same size as before in RAM/VRAM (no quantised GPU attributes yet). The
+  index codec may rotate a triangle's vertex order (same winding). Onu-Koro's geometry (already quantised) was
+  measured at only −1.3 MB and was left as is.
+
+### 3.2 Half-resolution JPEG fallback in the APK — `tools/build-web.mjs` (`APK=1`)
+- The Android build halves the landmark and Onu-Koro fallback JPEGs (mozjpeg q90, ≥256 px). ASTC GPUs (nearly all
+  WebGL2 Android GPUs) never read them and keep full-quality textures; only a non-ASTC GPU sees the halved set.
+- Measured: matanui-tex 28.69 → 15.18 MB, onu-tex 5.66 → 1.41 MB (dist, base64).
+- **Limitation**: on a non-ASTC Android GPU, landmark textures are half resolution. The web build is unchanged.
+
+### 3.3 Device class at boot — `src/js/perf/deviceClass.js`
+- Reads the GPU name (a throwaway canvas, released at once), `navigator.deviceMemory` and `hardwareConcurrency`:
+  - **low**: Mali-G31/G51/G52, T-series, Adreno < 613, PowerVR, ≤3 GB RAM, ≤4 cores (unless a high-end GPU);
+  - **mid**: Mali-G57…G78/G610 (Tab S9 FE's Mali-G68 is mid), Adreno 613–639, unknown;
+  - **high**: Adreno 640+/7xx, Mali-G710+/Immortalis, Xclipse, Apple, desktop GPUs.
+- The class sets what cannot change after the renderer is made (MSAA, PCF vs PCF-soft) and the ladder's **starting
+  rung** (high 0, mid 1, low 4). The ladder still steps both ways from there.
+- The rung the ladder settles on is saved once it has held 60 s, and used as the next start.
+- `?class=low|mid|high` forces a class (desktop testing). A software renderer (SwiftShader, llvmpipe: the headless
+  tools) is always mid, so tool output does not depend on the core count of the machine that runs it.
+- **Limitation**: GPU name tables age; an unknown GPU is treated as mid. Not validated on devices.
+
+### 3.4 Low-tier shader variants (compile-time, `low` class only)
+- **Props hard LOD** (`props.js setHardLod`): no dither `discard` in any prop shader; an instance switches LOD at the
+  middle of its fade band instead of cross-dithering. Restores early-Z / HSR for every rock and tree. Cost: a visible
+  LOD pop instead of a dither.
+- **Terrain lite** (`terrainMaterial.js setTerrainLite`): the fine octave of the slow noise and of the strata dropped,
+  one rock where two rocks meet (no fifth reading), surface relief to 40 m instead of 80 m. The materials, textures,
+  anti-tiling, far colours and lighting stay. Separate program key.
+- Mid and high classes compile exactly the shaders they did before.
+
+### 3.5 Per-frame CPU
+- Terrain quadtree: the walk is skipped while the viewer moved < 5 cm and the build queue is empty; the tiles the
+  last walk went through are still stamped as used each frame (so tiles left behind age and are freed), and a frame
+  that built or freed a tile always walks again (so new detail is shown at once). Per-level child arrays and the
+  shown list are reused; no `[...tiles]` copy in the free pass. Regression tests:
+  `tests/unit/world/terrain-tiles-still.test.mjs` (both bugs found while measuring this pass — detail not shown after
+  standing still, and tiles left behind never freed — fail there without the fixes).
+- Body separation: a reused array and a top-level helper (no array or closure per frame).
+
+### 3.6 Memory: release the hidden world — `main.js crossWorld`
+- On low-class or ≤4 GB devices, leaving Onu-Koro disposes the underworld's geometry and textures (and the loader's
+  entry), so only one world is resident. Re-entering reloads it (a loading screen). Other devices keep the instant
+  return. `underworld.dispose()` now also disposes its textures.
+- Measured (headless, JS heap + array buffers after GC, island → Onu-Koro → island, twice): low class back on the
+  island 510.8 then 511.1 MB (stable: no leak over repeated load/unload); mid class, both worlds kept, 609.2 then
+  609.6 MB. About 47 MB above the first island visit stays resident on the low class (not yet traced: likely the
+  browser's copy of the world script).
+
+### 3.7 Quality ladder reach
+- The underworld's `setPerf` scales the fine-cell reach by the lod rung (0.5–1). Lamp count is not changed: a change
+  in the number of lights recompiles every lit program (a stall).
+- A world entered later starts at the levels already in force.
+
+### 3.8 Instrumentation
+- Overlay: GPU name, device class, geometries/textures resident, JS heap.
+- Benchmark: device class, why, MSAA, the ladder's start rung and memory in the header; **JSON export**
+  (`format: bib-bench/1`) stored next to the text report and included in copy/share, so device results can be
+  returned and compared.
+- `perfscenes.cjs` and `landmarkshots.cjs` take `--query=class=low` to measure and picture the low tier headlessly.
+
+## 4. Results (headless SwiftShader, 1170×540 — not device numbers)
+
+### Package
+| | 0.38.0 | 0.39.0 |
+|---|---|---|
+| APK | 146.8 MB | **126.5 MB** (−20.3 MB, −14%) |
+| `matanui.js` in the APK (kits + landmarks, deflated) | 26.8 MB | 20.6 MB |
+| `matanui-tex.js` (fallback JPEGs) in the APK | 22.6 MB | 12.0 MB |
+| `onu-tex.js` in the APK | 4.5 MB | 1.1 MB |
+| `matanui-gpu.js` (ASTC, read by ASTC GPUs) | 49.2 MB | 49.2 MB (unchanged: already GPU-compressed; not reduced, to keep quality) |
+
+The APK is still over GitHub's 100 MB file limit, so the repository keeps the 0.37.0 APK and 0.39.0 is delivered
+directly.
+
+### Default tier (what a mid/high device and every headless tool draws): picture unchanged
+`perfscenes.cjs`, 11 scenes, 0.38.0 vs 0.39.0: **identical** triangles, draw calls, programs (93), terrain tiles shown
+and live, and resident island geometry in every scene (e.g. Ta-Wahi beach 536,502 tris / 264 calls; Kini-Nui platform
+646,722 / 206). Landmark shots before/after differ by 0.1–1.2 of 255 per pixel (idle pose, leaves in the wind).
+
+| | 0.38.0 | 0.39.0 |
+|---|---|---|
+| world load (headless, SwiftShader) | 5.1 s | 2.8–3.4 s |
+| JS heap at the beach after GC | 137.6 MB | 129.7 MB |
+| array buffers at the beach after GC | 341.4 MB | 327.5 MB |
+
+(Load times are from a CPU rasteriser in a container and only show the direction: smaller scripts to parse and
+inflate.)
+
+### Low tier (`?class=low`)
+Same scenery, same geometry counts within 1% (Ta-Wahi beach 536,396 tris / 263 calls; Le-Koro 618,007 / 181). The
+low tier's savings are per-pixel GPU work that headless counts do not show: no 4x MSAA, PCF instead of PCF-soft
+shadows, no `discard` in prop shaders (early-Z restored), the lite terrain shader, and a ladder that starts at the
+lod rung instead of needing ~14 s of bad frames to get there. Picture: `production/qa/evidence/0.39.0-device-tier-mid-vs-low.jpg`
+(left mid, right low; 0.7–1.7 of 255 mean difference). **Their effect on frame time is unmeasured until a device
+run.**
+
+## 5. Deliberately not done (and why)
+
+| Item | Reason |
+|---|---|
+| Throttling combat enemies' AI by distance | they are near the player by design; combat timing must not change. `SimScheduler` stays ready for village NPCs (task #14). |
+| Splitting shadow-only instances out of the colour pass | vertex-only cost; it would add shadow-pass draw calls. Measure on a device first. |
+| Basis/KTX2 (UASTC/ETC1S) | basisu/toktx not installed; UASTC is 8 bpp vs ASTC 6x6's 3.56 bpp, ETC1S lowers quality. ASTC stays. |
+| Halving landmark normal/colour maps | visible up close on giant landmarks. |
+| Quantised GPU vertex attributes | needs every consumer (collision, kit parser, merged blocks) to read normalised ints; next step after 3.1. |
+| BatchedMesh | three's BatchedMesh per-instance LOD needs r16x features and changes the props architecture; the merged rings already give per-block batching. |
+| Releasing the loader's matanui data after build | kits are still streamed into ring blocks during play; needs a "all kits parsed" point first. |
+| Occlusion culling | open island with few large occluders; the cost/benefit of a CPU occlusion pass on WebGL is unproven. Landmarks already drop to far LODs. |
+| Loading without base64 (Android `shouldInterceptRequest`) | an Android host change; base64 costs RAM at load, not APK size. Next candidate for load-time memory. |
+
+## 6. How to validate on a device
+
+1. Install the APK, open the perf overlay: check the GPU name and the class it picked.
+2. Run the benchmark from the overlay; use *Share* or *Copy*: the text report ends with a `--- JSON ---` block
+   (device class, start rung, per-stop FPS/frame times, memory at end).
+3. For an A/B of the tiers on one device: the class can be forced only in the web build (`?class=low`).
+
+## 7. Research notes
+
+No primary technical source describes Genshin Impact's mobile streaming or HLOD in detail. What is public: miHoYo's
+Unity Dojo 2021 talk (separate mobile and PC rendering pipelines in a customised Unity; shadows and lighting tuned per
+platform). The techniques used here — distance and screen-size LOD with hysteresis, merged far blocks (HLOD), a
+quadtree terrain, a boot-time device tier feeding an adaptive ladder, compile-time shader variants per tier, mesh
+quantisation/compression and per-GPU texture compression — are the standard ones of mobile open-world engines.
+
+- https://www2.slideshare.net/UnityTechnologiesJapan/210617-unity-dojo20211mihoyozhenzhongyi
+- https://nugglet.github.io/posts/2022/12/console_graphics_rendering_pipeline_genshin_impact
+- https://threejs.org/examples/webgl_batch_lod_bvh.html
+- https://discourse.threejs.org/t/lod-instancing/20524
+- https://meshoptimizer.org/ (EXT_meshopt_compression codecs)
