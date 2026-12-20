@@ -248,8 +248,8 @@ public final class BibHost {
     }
 
     /**
-     * Draws the WebView in a hardware layer (true, the default MainActivity sets) or in none
-     * (false). An A/B switch for measuring on the phone.
+     * Draws the WebView in a hardware layer (true) or in none (false, the default MainActivity
+     * sets since 0.39.1). An A/B switch for measuring on the phone.
      */
     @JavascriptInterface
     public void setHardwareLayer(final boolean on) {

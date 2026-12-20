@@ -6,11 +6,11 @@
  * up as well as down. The rung the ladder last held steady on this phone, when the game has one stored, outranks the
  * guess: it was measured.
  *
- *   low    an old or entry phone (Mali-G52/G31/T8xx, Adreno 5xx and older or 610/612, PowerVR, 3 GB or less, 4 cores
+ *   low    an old or entry phone (Mali-G31/G52/G57/G68 - the Tab S9 FE -, T8xx, Adreno 5xx and older or 610/612, PowerVR, 3 GB or less, 4 cores
  *          or fewer): no MSAA, the plain shadow filter, the ladder from its `lod` rung (shadows every other frame, less
  *          distant vegetation, fewer optional effects, the finest props nearer) - the same picture, simplified at
  *          the distance
- *   mid    the owner's minimum-spec reference (Galaxy Tab S9 FE: Mali-G68) and its peers (Mali-G57..G78, Adreno
+ *   mid    upper mid-range (Mali-G71..G78, Adreno
  *          613..630): MSAA, soft shadows, the ladder from its `shadows` rung
  *   high   flagships (Adreno 640+, Mali-G710+ and Immortalis, Xclipse, Apple, desktop GPUs): everything, from the top
  *
@@ -44,7 +44,9 @@ export function gpuClass(gpu) {
   if ((m = /Mali-?G(\d{2,3})/i.exec(g))) {
     const n = +m[1];
     if (n >= 100) return n >= 710 ? 'high' : n >= 610 ? 'mid' : 'low';   // G710/G715/G720+ high; G610/G615 mid; (G310 low)
-    if (n >= 57) return 'mid';                        // G57, G68, G71..G78
+    // (G57 and G68 low: the Tab S9 FE's G68 measured ~8-13 FPS at mid on the owner's device, 0.39.0; G71..G78 mid)
+    if (n >= 71) return 'mid';
+    if (n >= 57) return 'low';
     return 'low';                                     // G31, G51, G52
   }
   if (/Mali-?T\d/i.test(g) || /Mali-?4\d\d/i.test(g)) return 'low';

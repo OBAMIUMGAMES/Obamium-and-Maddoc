@@ -43,7 +43,10 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient());
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // No hardware layer: the page redraws every frame (WebGL), so a layer only adds an offscreen
+        // copy of the whole screen per frame and can flicker white/black. Chromium's own GPU
+        // compositor already draws the WebView (0.39.1, Tab S9 FE: ~120 ms frames whatever the scene).
+        webView.setLayerType(View.LAYER_TYPE_NONE, null);
         // The page's bridge to the phone (src/js/perf/device.js). Safe to expose: this WebView only
         // ever loads our own page, file:///android_asset/www/index.html (below), never remote content,
         // and only BibHost's @JavascriptInterface methods are reachable from JavaScript.

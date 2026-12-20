@@ -7,8 +7,8 @@ import { RUNGS } from '../../../src/js/perf/qualityLadder.js';
 
 test('GPU names fall in the expected class', () => {
   const cases = {
-    'Mali-G68 MC4': 'mid',                 // Galaxy Tab S9 FE: the owner's minimum-spec reference
-    'Mali-G52 MC2': 'low', 'Mali-G31 MP2': 'low', 'Mali-T880': 'low', 'Mali-G57 MC2': 'mid', 'Mali-G78 MP14': 'mid',
+    'Mali-G68 MC4': 'low',                 // Galaxy Tab S9 FE: measured 8-13 FPS at mid (0.39.0)
+    'Mali-G52 MC2': 'low', 'Mali-G31 MP2': 'low', 'Mali-T880': 'low', 'Mali-G57 MC2': 'low', 'Mali-G78 MP14': 'mid',
     'Mali-G710 MC10': 'high', 'Immortalis-G715': 'high', 'Mali-G610 MC6': 'mid',
     'Adreno (TM) 740': 'high', 'Adreno (TM) 650': 'high', 'Adreno (TM) 619': 'mid', 'Adreno (TM) 610': 'low', 'Adreno (TM) 506': 'low',
     'PowerVR Rogue GE8320': 'low', 'Samsung Xclipse 940': 'high',
