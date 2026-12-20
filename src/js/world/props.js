@@ -81,13 +81,33 @@ float mnFadeT(float d, float e) {
  */
 const FADE_GONE = /* glsl */`
 bool mnGone(float d, float ein, float eout) {
+#ifdef MN_HARDLOD
+  // (the hard switch, setHardLod: shown where the dither's value 0.5 would show it - exactly one of a thing's two
+  // representations at any distance, the switch at the middle of its band)
+  return (ein >= 0.0 && mnFadeT(d, ein) <= 0.5) || mnFadeT(d, eout) > 0.5;
+#else
   return (ein >= 0.0 && mnFadeT(d + 1.0, ein) <= 0.0) || mnFadeT(d - 1.0, eout) >= 1.0;
+#endif
 }`;
 const FADE_DISCARD = /* glsl */`
+#ifndef MN_HARDLOD
 {
   float mnN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (mnN >= vFade.x || mnN < vFade.y) discard;
-}`;
+}
+#endif`;
+
+/**
+ * The hard level switch (design/mata-nui/OPEN_WORLD_OPTIMISATION.md, "Prop shaders"; perf/deviceClass.js: the low class).
+ * The crossfade's dither throws pixels away (FADE_DISCARD), and a shader that may throw a pixel away keeps a tiled
+ * mobile GPU (Mali, Adreno) from rejecting hidden pixels early: every rock and trunk pays for it, fading or not. With
+ * the hard switch the opaque props' shaders have no discard at all: a thing changes representation at the middle of
+ * its band, in the vertex stage (mnGone), the same picture otherwise. Read when a material is first compiled: set it
+ * before the island is built.
+ */
+let HARD_LOD = false;
+export function setHardLod(on) { HARD_LOD = !!on; }
+const hardDef = () => (HARD_LOD ? '#define MN_HARDLOD\n' : '');
 /**
  * A far canopy as many crowns (the horizon's sheet: the owner on 0.34.0, Le-Wahi's far forest as "green blobs"): each
  * cell of a world grid MN_CLUMP metres across holds one crown, lighter on its side toward the sun and at its middle,
@@ -447,18 +467,18 @@ function propMaterial(kind, U, layerCount, style = null) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U, style ? style.uniforms : {});
     const def = `#define MN_${kind.toUpperCase()}\n#define MN_LAYERS ${layerCount}\n${CROWN_LIT.has(kind) ? '#define MN_CROWNLIT\n' : ''}${style ? '' : '#define MN_STYLE 0\n'}`;
-    shader.vertexShader = shader.vertexShader
+    shader.vertexShader = hardDef() + shader.vertexShader
       .replace('#include <common>', `#include <common>\n${def}uniform float uSway;\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = hardDef() + shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${def}${FRAG_PARS}`)
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n${SEE_DISCARD}\n#include <clipping_planes_fragment>`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-11-${kind}-${layerCount}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-prop-11-${kind}-${layerCount}-h${+HARD_LOD}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 
@@ -478,7 +498,7 @@ export function propDepthMaterial(kind, U) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uBand: U.uBand, uEye: U.uEye, tFoliage: U.tFoliage, uFlora: U.uFlora });
-    shader.vertexShader = shader.vertexShader
+    shader.vertexShader = hardDef() + shader.vertexShader
       .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nattribute vec2 aFade;\nvarying vec2 vFade;\nvarying vec2 vPUv;\n${FADE_T}\n${FADE_GONE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vPUv = uv;
@@ -487,7 +507,7 @@ export function propDepthMaterial(kind, U) {
           vFade = vec2(aFade.x < 0.0 ? 1.0 : mnFadeT(mnD, aFade.x), mnFadeT(mnD, aFade.y));
         }`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${GONE_INSTANCE}`);
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = hardDef() + shader.fragmentShader
       .replace('#include <common>', `#include <common>\n#define MN_${kind.toUpperCase()}\nvarying vec2 vFade;\nvarying vec2 vPUv;\nuniform sampler2D tFoliage;\nuniform vec2 uFlora;`)
       .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}
         #ifdef MN_CARD
@@ -502,7 +522,7 @@ export function propDepthMaterial(kind, U) {
         #endif
         #include <clipping_planes_fragment>`);
   };
-  mat.customProgramCacheKey = () => `matanui-prop-depth-7-${kind}`;
+  mat.customProgramCacheKey = () => `matanui-prop-depth-7-${kind}-h${+HARD_LOD}`;
   return mat;
 }
 
@@ -526,7 +546,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
   mat.userData.uniforms = u;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U, L, u, style ? style.uniforms : {});
-    shader.vertexShader = shader.vertexShader
+    shader.vertexShader = hardDef() + shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aThing;
         attribute vec4 aSink;
@@ -548,7 +568,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         {
           float mnD = length(transformed.xz + (aThing.xy - 128.0) * 0.25 - uEye.xz);
           vFade = vec2(mnFadeT(mnD, aThing.z * uUnit), mnFadeT(mnD, aThing.w * uUnit));
-          ${gone ? 'if (mnGone(mnD, aThing.z * uUnit, aThing.w * uUnit)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);' : ''}
+          ${gone || HARD_LOD ? 'if (mnGone(mnD, aThing.z * uUnit, aThing.w * uUnit)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);' : ''}
           vec3 mnW = (modelMatrix * vec4(transformed, 1.0)).xyz, mnN = normalize(mat3(modelMatrix) * normal);
           float mnS = color.a * mnSky(mnW.xz), mnNL = dot(mnN, uLDir);
           // (a crown's normal is stored at half length, ringNormalLength: the sun on its far side shows through it, sunOn)
@@ -558,7 +578,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
           vClump = vec4(mnW, dot(normal, normal) < 0.5 ? 1.0 : 0.0);
           #endif
         }`);
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = hardDef() + shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;\n${CLUMP_GLSL}`)
       .replace('#include <color_fragment>', `${FADE_DISCARD}
         #if MN_STYLE >= 2
@@ -577,7 +597,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-9-${side}-${card}-${gone}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-c${(mat.defines && mat.defines.MN_CLUMP) || 0}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-9-${side}-${card}-${gone}-h${+HARD_LOD}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-c${(mat.defines && mat.defines.MN_CLUMP) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 

@@ -89,6 +89,9 @@ import { createTraversalDebug } from './traversal/debugView.js';
 import { createPerfManager } from './perf/perfManager.js';
 import { createDeviceBridge } from './perf/device.js';
 import { createGpuTimer, rendererName } from './perf/gpuTimer.js';
+import { deviceClass, CLASSES as DEVICE_CLASSES } from './perf/deviceClass.js';
+import { setHardLod } from './world/props.js';
+import { setTerrainLite } from './world/terrainMaterial.js';
 import { RUNGS } from './perf/qualityLadder.js';
 import { boundBy } from './perf/frameStats.js';
 import { createBenchmark, benchSeconds } from './perf/benchmark.js';
@@ -98,7 +101,22 @@ const cfg = CONFIG;
 
 // ---------- renderer / scene ----------
 const canvas = $('#game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// the device's class (perf/deviceClass.js), judged before the renderer exists: MSAA and the shadow filter cannot change
+// without a new renderer. The GPU's name comes from a throwaway context, let go at once.
+const DEVICE = (() => {
+  let gpu = '';
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (gl) { gpu = rendererName(gl); const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+  } catch (_) { /* no context: an unknown GPU */ }
+  // (?class=low|mid|high: a class forced, to see and measure a class on another machine - the developer's checks)
+  const forced = /[?&]class=(low|mid|high)\b/.exec(location.search);
+  if (forced) return { ...deviceClass({}), ...DEVICE_CLASSES[forced[1]], name: forced[1], why: 'forced (?class=)' };
+  return deviceClass({ gpu, memory: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0 });
+})();
+setHardLod(DEVICE.name === 'low');   // (the props' hard level switch: no discard in their shaders; world/props.js)
+setTerrainLite(DEVICE.name === 'low');   // (the ground's cheaper shader variant; world/terrainMaterial.js)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: DEVICE.msaa, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.perf.pixelRatio));
 renderer.shadowMap.enabled = true;
 // the sun's shadow pass counted apart (the PERF overlay, the benchmark: perf overhaul, audit 02 defect 8). three resets
@@ -120,7 +138,7 @@ const shadowInfo = { calls: 0, triangles: 0 };
     info.render.calls -= shadowInfo.calls; info.render.triangles -= shadowInfo.triangles;
   };
 }
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = DEVICE.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;   // (the low class: one filtered tap)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 installNightGrade(); // (before the first material compiles: the island's night grade rides the tone-mapping step; zero elsewhere)
@@ -293,11 +311,13 @@ const G = {
 };
 
 const ARENA_CLIP = { near: camera.near, far: camera.far };
+let levelsNow = null;   // the quality ladder's levels in force (applyLevels): a world entered later starts at them
 function setMap(id) {
   if (G.map && G.map.id === id) return;
   for (const m of Object.values(maps)) m.deactivate();
   G.map = maps[id];
   G.map.activate(scene);
+  if (levelsNow && G.map.setPerf) G.map.setPerf(levelsNow);
   // an open world sees as far as its horizon (its own clip planes); an arena keeps the game's
   const clip = G.map.clip || ARENA_CLIP;
   if (camera.near !== clip.near || camera.far !== clip.far) { camera.near = clip.near; camera.far = clip.far; camera.updateProjectionMatrix(); }
@@ -1501,6 +1521,12 @@ tap('#btn-mute', () => { $('#btn-mute').textContent = audio.toggleMute() ? 'SOUN
 // the developer performance overlay (perfOverlay.js): the pause menu's PERF, or F3; remembered
 // (its lines after the frame times: the performance manager's mode, ladder and heat, the GPU's time where the browser
 // measures it, what bounds the frame, the island's quality; perf/, CONFIG.perf)
+// memory, for the overlay and the benchmark: what three holds on the GPU (geometries, textures) and the JS heap where
+// the browser reports it (Chrome and Android's WebView: performance.memory)
+function memLine() {
+  const m = renderer.info.memory, pm_ = performance.memory;
+  return `mem geo ${m.geometries} tex ${m.textures}${pm_ ? `  heap ${Math.round(pm_.usedJSHeapSize / 1048576)}/${Math.round(pm_.jsHeapSizeLimit / 1048576)} MB` : ''}`;
+}
 const perf = createPerfOverlay({
   store: journeyStore(), renderer, frames: cfg.perf.frames, stallMs: cfg.perf.stallMs,
   lines: (r) => {
@@ -1512,7 +1538,8 @@ const perf = createPerfOverlay({
       device.available ? `heat ${device.thermalName(th.status)}${th.headroom >= 0 ? ` headroom ${th.headroom.toFixed(2)}` : ''}${th.temp >= 0 ? ` ${th.temp.toFixed(1)}C` : ''}${th.cap ? ` cap ${cfg.perf.modes[pm.effectiveMode].fps}` : ''}` : '',
       `${gpuTimer.available ? `GPU ${gpuTimer.last.toFixed(1)} ms` : 'GPU timer n/a'}  bound ${boundBy(r, pm.pacer.interval)}`
         + (G.map && G.map.quality ? `  Q ${Math.round(G.map.quality.q * 100)}%` : ''),
-      gpuName,
+      `${gpuName}  class ${DEVICE.name}`,
+      memLine(),
     ];
   },
 });
@@ -1744,7 +1771,25 @@ let crossing = false;
 async function crossWorld(to, place) {
   if (crossing) return false;
   crossing = true;
-  try { return await enterWorld(G.charId, place, to); } finally { crossing = false; }
+  try {
+    const ok = await enterWorld(G.charId, place, to);
+    if (ok && to === 'matanui' && RELEASE_HIDDEN_WORLD) releaseOnu();
+    return ok;
+  } finally { crossing = false; }
+}
+/**
+ * The memory budget of a phone short of it (design/mata-nui/OPEN_WORLD_OPTIMISATION.md, "Memory"): on the low class, or
+ * with 4 GB or less, the underworld is let go - its geometry, its pictures, its materials - when he comes back up to the
+ * island; going down again loads it again behind the loading screen (a few seconds). Elsewhere both worlds stay ready.
+ */
+const RELEASE_HIDDEN_WORLD = DEVICE.name === 'low' || (navigator.deviceMemory || 8) <= 4;
+function releaseOnu() {
+  const m = maps.onu;
+  if (!m || G.map === m) return;
+  scene.remove(m.group);
+  m.dispose();
+  delete maps.onu;
+  onuLoad = null;
 }
 /**
  * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of
@@ -1956,6 +2001,11 @@ function stepWorld(dt, p) {
  * underworld (CONFIG.matanui.onuMouths); walking out of one underground (underworld.js mouthAt) brings him up where
  * it opens on the island. Not in a fight, nor while a cinematic plays.
  */
+/** The bodies the separation pass pushes apart (reused every frame). */
+const SEPARATE = [];
+/** How much of a shove body x takes from o: a boss barely moves; whoever touches him is shoved aside instead. */
+function shoveShare(x, o, p) { return x.heavy ? 0.04 : o.heavy ? 0.9 : x === p ? 0.15 : 0.5; }
+
 function stepMouths(p) {
   const map = G.map;
   if (crossing || G.mode !== 'playing' || world.cinematic() || ultimates.running || modeSwitch.engaged) return;
@@ -2184,7 +2234,9 @@ function stepGame(dt, inp) {
     if (bossFx) bossFx.update(dt, world);
   }
   // body separation (same level only; bodies being swung or thrown pass through)
-  const all = [p, ...G.enemies.filter((e) => !e.removed && e.state !== 'spawn' && e.state !== 'grabbed' && e.state !== 'thrown')];
+  // (one list kept across frames, no closure per pair: nothing allocated here each frame)
+  const all = SEPARATE; all.length = 0; all.push(p);
+  for (const e of G.enemies) if (!e.removed && e.state !== 'spawn' && e.state !== 'grabbed' && e.state !== 'thrown') all.push(e);
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
@@ -2192,9 +2244,7 @@ function stepGame(dt, inp) {
       const d = Math.hypot(dx, dz), min = a.radius + b.radius;
       if (d < min && d > 0.0001 && Math.abs(a.pos.y - b.pos.y) < 2) {
         const push = (min - d) / d;
-        // a boss barely moves; whoever touches him is shoved aside instead
-        const wOf = (x, o) => (x.heavy ? 0.04 : o.heavy ? 0.9 : x === p ? 0.15 : 0.5);
-        const wa = wOf(a, b), wb = wOf(b, a);
+        const wa = shoveShare(a, b, p), wb = shoveShare(b, a, p);
         const [ax, az] = G.map.resolve(a.pos.x, a.pos.z, a.pos.x - dx * push * wa, a.pos.z - dz * push * wa, a.radius, a.pos.y, a.groundY);
         const [bx, bz] = G.map.resolve(b.pos.x, b.pos.z, b.pos.x + dx * push * wb, b.pos.z + dz * push * wb, b.radius, b.pos.y, b.groundY);
         a.pos.x = ax; a.pos.z = az; b.pos.x = bx; b.pos.z = bz;
@@ -2329,7 +2379,7 @@ function stepMode(dt, inp) {
 
 // ---------- the frame loop and THE PERFORMANCE MANAGER (perf/; CONFIG.perf; MATA_NUI_PERFORMANCE_OVERHAUL.md) ----------
 const device = createDeviceBridge(window);
-const pm = createPerfManager({ cfg: cfg.perf, bridge: device, store: journeyStore() });
+const pm = createPerfManager({ cfg: cfg.perf, bridge: device, store: journeyStore(), deviceClass: DEVICE });
 const gpuTimer = createGpuTimer(renderer.getContext());
 const gpuName = rendererName(renderer.getContext());
 const lv = pm.levels();
@@ -2348,6 +2398,7 @@ function applyPixelRatio(cap) {
 /** The quality ladder's rungs in force, applied: resolution, the island's quality, the shadow map's redraw rate. */
 function applyLevels() {
   pm.levels(lv);
+  levelsNow = lv;
   applyPixelRatio(lv.pixelRatio);
   if (G.map && G.map.setPerf) G.map.setPerf(lv);
 }
@@ -2426,23 +2477,28 @@ function endBench(finished) {
   const text = bench.report([
     `BIONICLE ITALIA: BRAWLERS - benchmark - build ${BUILD}`,
     info ? `phone: ${info.manufacturer} ${info.model} (${info.socManufacturer || ''} ${info.socModel || info.hardware || ''}) Android ${info.release} (SDK ${info.sdk})` : `browser: ${navigator.userAgent}`,
-    `GPU: ${gpuName}${gpuTimer.available ? '' : ' (no GPU timer)'}`,
+    `GPU: ${gpuName}${gpuTimer.available ? '' : ' (no GPU timer)'}; device class ${DEVICE.name} (${DEVICE.why}); MSAA ${DEVICE.msaa ? 'on' : 'off'}; ladder started on rung ${pm.ladder.start}`,
+    `memory at end: ${memLine()}`,
     `island textures: ${G.worldTextures ? (G.worldTextures.kind === 'astc' ? `ASTC pack (${G.worldTextures.mb} MB on the GPU)` : 'RGBA8 (the decoded originals)') : 'n/a'}`,
     `display ${pm.pacer.refreshRate.toFixed(0)} Hz, every refresh drawn; buffer ${c.width}x${c.height} @${renderer.getPixelRatio().toFixed(2)}; mode ${cfg.perf.modes[pm.mode].label}; fighter ${G.charId}${G.map.sky ? `; hour ${G.map.sky.hour.toFixed(1)}` : ''}`,
     `heat at start: ${benchHeat0}`,
     `heat at end:   ${heatLine()}`,
     `route ${Math.round(benchSeconds(cfg.perf.bench))} s; ms = mean frame time; st = frames over ${cfg.perf.stallMs} ms; calls and tris: main pass; shC/shT: shadow pass`,
   ]);
-  try { localStorage.setItem(cfg.perf.bench.storeKey, text); } catch (_) { /* storage unavailable */ }
+  // (the machine-readable copy rides at the end of the same text, so the share sheet and the clipboard carry both)
+  const json = bench.json(text.split('\n').slice(0, 8));
+  const full = `${text}\n\n--- JSON ---\n${json}`;
+  try { localStorage.setItem(cfg.perf.bench.storeKey, full); localStorage.setItem(`${cfg.perf.bench.storeKey}.json`, json); } catch (_) { /* storage unavailable */ }
   $('#bench-text').textContent = text;
+  $('#bench-text').dataset.full = full;   // (copied and shared with its JSON; shown without)
   pause(true);
   setScreen('bench-result');
 }
 tap('#btn-bench', startBench);
 tap('#bench-banner', () => endBench(false));
 tap('#bench-close', () => setScreen('pause'));
-tap('#bench-copy', () => { const t = $('#bench-text').textContent; try { navigator.clipboard.writeText(t); $('#bench-copy').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } });
-tap('#bench-share', () => { const t = $('#bench-text').textContent; if (!device.share(t)) { try { navigator.clipboard.writeText(t); $('#bench-share').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } } });
+tap('#bench-copy', () => { const t = $('#bench-text').dataset.full || $('#bench-text').textContent; try { navigator.clipboard.writeText(t); $('#bench-copy').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } });
+tap('#bench-share', () => { const t = $('#bench-text').dataset.full || $('#bench-text').textContent; if (!device.share(t)) { try { navigator.clipboard.writeText(t); $('#bench-share').textContent = 'COPIED'; } catch (_) { /* no clipboard */ } } });
 // the MODE button: BATTERY SAVER / BALANCED / PERFORMANCE in turn (remembered)
 const modeLabel = () => { $('#btn-mode').textContent = `MODE: ${cfg.perf.modes[pm.mode].label}`; };
 tap('#btn-mode', () => { pm.cycleMode(); applyLevels(); modeLabel(); });

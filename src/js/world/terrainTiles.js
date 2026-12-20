@@ -180,6 +180,9 @@ const SCRATCH = (() => {
 })();
 
 /** The meshes: builds, shows and frees tiles as the viewer moves. */
+/** m the viewer may move before the tiles are walked again (a tile's split line is 12% wide: far more than this). */
+const STILL = 0.05;
+
 export class TerrainTiles {
   /**
    * @param {object} o
@@ -261,6 +264,13 @@ export class TerrainTiles {
     this.stats.buildMs = performance.now() - t0;
   }
 
+  /** Free every tile (never a root) not wanted for 180 frames and not waiting to be built. */
+  freeUnused() {
+    let any = false;
+    for (const t of this.tiles.values()) if (t.level > 0 && t.used < this.frame - 180 && !t.queued) { this.free(t); any = true; }
+    if (any) this._last = null;                // (freed tiles: walk again next frame)
+  }
+
   free(t) {
     if (t.mesh) {
       this.group.remove(t.mesh);
@@ -276,25 +286,42 @@ export class TerrainTiles {
    * (always at least one tile).
    */
   update(x, z, budgetMs = 3) {
+    // (the viewer within `still` m of the last walk, nothing waiting to be built: the same tiles as last frame - the
+    // walk, its distances, the visibility and the level texture are not redone; a fight in one place costs little here.
+    // What the last walk went through is marked as used this frame, so the unused still age and are freed)
+    if (this._last && this.queue.length === 0 && Math.abs(x - this._last.x) < STILL && Math.abs(z - this._last.z) < STILL) {
+      const f = ++this.frame;
+      for (const t of this._visited) t.used = f;
+      if (f % 30 === 0) this.freeUnused();
+      return this.stats.shown;
+    }
+    this._last = this._last || { x: 0, z: 0 };
+    this._last.x = x; this._last.z = z;
     this.frame++;
-    const L = this.layout, shown = [], leaves = this.leaves;
+    const L = this.layout, shown = this._shown || (this._shown = []), leaves = this.leaves;
+    const visited = this._visited || (this._visited = []);
+    shown.length = 0;
+    visited.length = 0;
     leaves.length = 0;
+    const kidsAt = this._kids || (this._kids = Array.from({ length: L.levels + 1 }, () => []));
     const visit = (t) => {
       t.used = this.frame;
+      visited.push(t);
       const d = tileDistance(L, t.level, t.ix, t.iz, x, z);
       const S = this.split[t.level];
       // (a tile that has split stays split a little further out: no flicker on the line)
       t.split = t.level < L.levels - 1 && d < (t.split ? S * 1.12 : S);
       if (t.split) {
         let all = true;
-        const kids = [];
+        const kids = kidsAt[t.level];          // (one list per level: a tile's children are visited before its sibling's)
+        kids.length = 0;
         for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) {
           const c = this.record(t.level + 1, t.ix * 2 + a, t.iz * 2 + b);
           c.used = this.frame;
           kids.push(c);
           if (!c.ready) { all = false; if (!c.queued) { c.queued = true; c.d = d; this.queue.push(c); } }
         }
-        if (all) { for (const c of kids) visit(c); return; }
+        if (all) { const k0 = kids[0], k1 = kids[1], k2 = kids[2], k3 = kids[3]; visit(k0); visit(k1); visit(k2); visit(k3); return; }
       }
       leaves.push(t);
       if (!t.empty) shown.push(t);
@@ -310,15 +337,14 @@ export class TerrainTiles {
         const c = this.queue.pop();
         if (c.used >= this.frame - 1) this.build(c); else c.queued = false;   // (no longer wanted: skip)
       } while (this.queue.length && performance.now() - t0 < budgetMs);
+      this._last = null;                       // (built tiles: the next walk shows them, even standing still)
     }
 
     for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
     for (const t of shown) if (t.mesh) t.mesh.visible = true;
     if (drawnLevels(L, leaves, this.levelData)) this.levelTexture.needsUpdate = true;
     // free what has not been wanted for a while (never the roots)
-    if (this.frame % 30 === 0) {
-      for (const t of [...this.tiles.values()]) if (t.level > 0 && t.used < this.frame - 180 && !t.queued) this.free(t);
-    }
+    if (this.frame % 30 === 0) this.freeUnused();
     this.stats.shown = shown.length;
     this.stats.live = this.tiles.size;
     return shown.length;

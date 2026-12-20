@@ -185,6 +185,13 @@ export function createBenchmark({ cfg, host, frames = 2400, stallMs = 50 }) {
       }
       return out.join('\n');
     },
+    /**
+     * The same results as JSON (machine-readable: compare phones and builds with a script; the owner's device runs):
+     * `meta` (the header lines, or an object) and every stop's phases as measured.
+     */
+    json(meta = []) {
+      return JSON.stringify({ format: 'bib-bench/1', meta, stallMs, stops: results.stops, ab: results.ab });
+    },
   };
   return api;
 }

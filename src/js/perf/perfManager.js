@@ -19,6 +19,7 @@
  */
 import { FramePacer, paceRate } from './pacer.js';
 import { QualityLadder, RUNGS } from './qualityLadder.js';
+import { startRung } from './deviceClass.js';
 
 /** The modes, in order of cost. */
 export const MODES = ['battery', 'balanced', 'performance'];
@@ -27,10 +28,15 @@ export const MODES = ['battery', 'balanced', 'performance'];
  * @param {{cfg:object, bridge?:object|null, store?:Storage|null}} o `cfg`: CONFIG.perf; `bridge`: device.js
  *   createDeviceBridge() (or null in a browser); `store`: where the chosen mode is kept
  */
-export function createPerfManager({ cfg, bridge = null, store = null }) {
+export function createPerfManager({ cfg, bridge = null, store = null, deviceClass = null }) {
   const pacer = new FramePacer();
-  const ladder = new QualityLadder(cfg.ladder);
-  const key = cfg.storeKey || 'bib.perfMode';
+  const key = cfg.storeKey || 'bib.perfMode', levelKey = `${key}.level`;
+  // where the ladder starts: the rung last held steady on this phone (stored), else the device class's guess
+  // (perf/deviceClass.js); without a class, the top, as before
+  let stored = null;
+  try { const v = store && store.getItem(levelKey); if (v !== null && v !== undefined && v !== '') stored = Number(v); } catch (_) { /* storage unavailable */ }
+  const ladder = new QualityLadder(cfg.ladder, RUNGS.length, deviceClass ? startRung(deviceClass, stored) : 0);
+  let savedLevel = stored, steadyFor = cfg.steadySave || 60;
   let mode = cfg.defaultMode;
   try { const m = store && store.getItem(key); if (MODES.includes(m)) mode = m; } catch (_) { /* storage unavailable */ }
   let thermal = { status: -1, headroom: -1, temp: -1, cap: 0, coolFor: 0, pollT: 0 };
@@ -91,6 +97,8 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
     get fps() { return pacer.fps; },
     get thermal() { return thermal; },
     get benchmark() { return benchmark; },
+    /** The device class it was given (perf/deviceClass.js), null without one. */
+    get deviceClass() { return deviceClass; },
     /** Choose a mode (remembered). */
     setMode(m) {
       if (!MODES.includes(m)) return mode;
@@ -117,6 +125,12 @@ export function createPerfManager({ cfg, bridge = null, store = null }) {
       const late = ms > pacer.interval + pacer.vsync * 0.5;
       const before = ladder.has('framerate');
       if (ladder.frame(ms / 1000, late) && ladder.has('framerate') !== before) apply();
+      // a rung held `steadySave` s without a change is this phone's: the next session starts there (not while the
+      // benchmark holds the ladder at the top, and not the framerate rung, which belongs to the mode)
+      if (!benchmark && ladder.level !== savedLevel && ladder.t - ladder.lastChange >= steadyFor && ladder.level < RUNGS.length) {
+        savedLevel = ladder.level;
+        try { if (store) store.setItem(levelKey, String(savedLevel)); } catch (_) { /* storage unavailable */ }
+      }
       return late;
     },
     /**

@@ -98,7 +98,8 @@ const WALKS = [
   const problems = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text().slice(0, 400)}`); });
   page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 900)}`));
-  await page.goto('file://' + dist + '/index.html');
+  // (--query=class=low: the page's own URL parameters, e.g. the device class main.js would pick on a phone)
+  await page.goto('file://' + dist + '/index.html' + (flags.query ? '?' + flags.query : ''));
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
   const entered = await page.evaluate(async (fighter) => { const g = window.__game; g.manual = true; return { ok: await g.enterWorld(fighter, 'ta_beach'), loadMs: g.G.worldLoadMs, textures: g.G.worldTextures }; }, flags.fighter || 'toaku');
   console.log(JSON.stringify({ entered }));

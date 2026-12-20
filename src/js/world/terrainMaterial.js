@@ -421,7 +421,11 @@ mnMacro = mnPaint(mnMacro);                                    // (stylized: gra
 float mnFar = smoothstep(uFar.x, uFar.y, mnDist);
 // the land's slow variation, two octaves (x: brightness, y: colour); the finer one is gone where it would be a few pixels
 vec2 mnVar1 = (mnValue2(vWPos.xz * uVary.x) - 0.5) * 1.4;
+#if MN_LITE
+vec2 mnVar = mnVar1;                                           // (the low device class: the broad octave only)
+#else
 vec2 mnVar = mnVar1 + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
+#endif
 // rise over run, and the rock it bares: none on walkable ground, all of it past the climbable limit
 float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
 float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
@@ -488,7 +492,8 @@ if (mnDetail > 0.001) {
   // its slope bares - one call of mnLayer in a loop (see mnHex: a handful of sampling sites in the whole program)
   vec4 mnL[5];
   vec3 mnIdsA = mnIds;
-  bool mnRock2 = mnShow > 0.001 && mnRockT > 0.001 && mnRockT < 0.999;
+  // (the low device class: where two rocks meet, the nearer one alone - no fifth reading)
+  bool mnRock2 = MN_LITE == 0 && mnShow > 0.001 && mnRockT > 0.001 && mnRockT < 0.999;
   for (int i = 0; i < 5; i++) {
     bool want = i == 0 ? mnShow < 0.999 : (i < 3 ? (mnShow < 0.999 && !mnOne) : (i == 3 ? mnShow > 0.001 : mnRock2));
     if (!want) { mnL[i] = vec4(0.0); continue; }
@@ -545,7 +550,10 @@ if (mnDetail > 0.001) {
 // strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
 float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
 float mnBand = smoothstep(0.15, 0.85, mnValue1(mnBy)) - 0.5
-  + (smoothstep(0.15, 0.85, mnValue1(mnBy * 2.7 + 3.1)) - 0.5) * (0.6 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)));
+#if MN_LITE == 0
+  + (smoothstep(0.15, 0.85, mnValue1(mnBy * 2.7 + 3.1)) - 0.5) * (0.6 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)))
+#endif
+  ;
 mnCol.rgb *= 1.0 + mnBand * uStrata.y * smoothstep(0.3, 0.8, mnRockK);   // (on rock: none on the grass of a gentle slope)
 // the slow variation: brighter or darker; warmer and fuller, or cooler and paler
 float mnLum = dot(mnCol.rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -574,7 +582,11 @@ float mnHeight = mnCol.a;
 `;
 const FRAG_NORMAL = /* glsl */`
 {
+#if MN_LITE
+  float mnNear = 1.0 - smoothstep(12.0, 40.0, length(vViewPosition));   // (the low device class: relief nearer only)
+#else
   float mnNear = 1.0 - smoothstep(24.0, 80.0, length(vViewPosition));
+#endif
 #if MN_STYLE >= 1
   mnNear *= uStyC.w;        // (stylized: a softer relief)
 #endif
@@ -603,7 +615,15 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 15;
+export const TERRAIN_SHADER_VERSION = 16;
+
+let LITE = false;
+/**
+ * The low device class's ground shader (perf/deviceClass.js; main.js sets it once before the island is built): the
+ * fine octaves of the slow noise and of the strata dropped, one rock where two meet, the relief to 40 m instead of 80.
+ * The materials, their textures and the anti-tiling stay. A compile-time variant (its own program key).
+ */
+export function setTerrainLite(on) { LITE = !!on; }
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -1055,12 +1075,12 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${virtualConfig(o.antiTile).on ? 'v' : ''}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${virtualConfig(o.antiTile).on ? 'v' : ''}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}-l${+LITE}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

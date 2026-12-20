@@ -46,7 +46,8 @@ const RUNS = [
   const problems = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.type()}: ${m.text().slice(0, 500)}`); });
   page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 900)}`));
-  await page.goto('file://' + dist + '/index.html');
+  // (--query=class=low: the page's own URL parameters, e.g. the device class main.js would pick on a phone)
+  await page.goto('file://' + dist + '/index.html' + (flags.query ? '?' + flags.query : ''));
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
   // the JS heap after a full collection, at the menu and once the island has settled round him at the beach: V8's
   // own heap (code, strings, objects) and the array buffers' backing stores (geometry kept on the CPU side, decoded

@@ -26,11 +26,14 @@ export class QualityLadder {
   /**
    * @param {object} [cfg] CONFIG.perf.ladder ({window, down, ok, hold, holdMax, relapse, grace})
    * @param {number} [top] the highest rung it may reach (RUNGS.length)
+   * @param {number} [start] the rung it starts on and goes back to on `reset` (perf/deviceClass.js: the device's class, or
+   *   the rung last held steady on this phone); it still climbs above it when frames allow
    */
-  constructor(cfg = {}, top = RUNGS.length) {
+  constructor(cfg = {}, top = RUNGS.length, start = 0) {
     this.cfg = { ...LADDER_DEFAULTS, ...cfg };
     this.top = top;
-    this.level = 0;
+    this.start = Math.max(0, Math.min(top, start | 0));
+    this.level = this.start;
     this.frozen = false;          // held where it is (the benchmark)
     this.t = 0;                   // time (s) it has counted
     this.hold = this.cfg.hold;
@@ -46,8 +49,8 @@ export class QualityLadder {
   /** Ignore the frames of the next `s` seconds (default CONFIG's grace). */
   grace(s = this.cfg.grace) { this._grace = Math.max(this._grace, s); this._win = 0; this._frames = 0; this._late = 0; }
 
-  /** Back to the top rung (a new mode, a new place): everything allowed again, the hold as at the start. */
-  reset() { this.level = 0; this.hold = this.cfg.hold; this._okFor = 0; this.lastUp = -Infinity; this.grace(); }
+  /** Back to the starting rung (a new mode, a new place), the hold as at the start. */
+  reset() { this.level = this.start; this.hold = this.cfg.hold; this._okFor = 0; this.lastUp = -Infinity; this.grace(); }
 
   /** Whether rung `name` is in force. */
   has(name) { const i = RUNGS.indexOf(name); return i >= 0 && this.level > i; }

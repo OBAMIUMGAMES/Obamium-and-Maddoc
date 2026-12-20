@@ -272,6 +272,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const camera = cfg.camera;
   const stats = { drawn: 0, triangles: 0, cells: cells.size, mounds, total: totalTris };
   let lampT = 0;
+  let nearK = 1;   // the performance ladder's lod rung (setPerf): the fine cells' reach scaled
 
   function whereIs(x, z, out = {}) {
     out.region = 0; out.id = 'onu'; out.name = meta.regions.names.onu;
@@ -312,7 +313,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
       const x0 = c.cx * C1, z0 = c.cz * C1;
       const dx = Math.max(x0 - focus.x, 0, focus.x - x0 - C1), dz = Math.max(z0 - focus.z, 0, focus.z - z0 - C1), d = Math.hypot(dx, dz);
       const slack = c.level === 0 ? cfg.lodSlack : 0;
-      const level = d <= cfg.near + slack ? 0 : d <= cfg.far ? 1 : -1;
+      const level = d <= cfg.near * nearK + slack ? 0 : d <= cfg.far ? 1 : -1;
       if (level !== c.level) {
         c.fine.visible = level === 0 && c.fine.children.length > 0;
         c.coarse.visible = level === 1 || (level === 0 && !c.fine.children.length);
@@ -359,7 +360,11 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     showcase: null,
     reflect: cfg.reflect,
     activate(scene) { scene.fog = fog; scene.background = background; group.visible = true; },
-    setPerf() {},
+    /**
+     * The performance manager's levels (perf/perfManager.js levels()): the fine cells' reach follows the lod rung, as
+     * the island's props do. The lamps stay (a change in the count of lights recompiles every lit program: a stall).
+     */
+    setPerf(lv) { nearK = Math.max(0.5, Math.min(1, lv && lv.lod != null ? lv.lod : 1)); },
     setDrawOrder() {},
     quality: { q: 1, want: 1 },
     beforeRender() {},
@@ -454,6 +459,8 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
       return f.kind ? f.depth > groundCfg.wade + 0.4 : false;
     },
     dispose() {
+      // (its pictures too: they were made for it alone, main.js loadOnu; a world let go is let go whole)
+      for (const t of Object.values((assets && assets.textures) || {})) for (const x of Object.values(t || {})) if (x && x.isTexture) x.dispose();
       for (const p of prims) p.geometry.dispose();
       for (const m of mats.values()) m.dispose();
       veilMat.dispose();
