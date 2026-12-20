@@ -1708,8 +1708,9 @@ export const CONFIG = {
         { place: 'onu_tunnel_po', name: 'PO-WAHI TUNNEL' },
         { place: 'mount_ihu', name: 'MOUNT IHU' },
       ],
-      abStop: { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW' },
-      ab: ['base', 'oldground', 'terrain', 'horizonring', 'farring', 'cover', 'props', 'structures', 'landmarks', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
+      // (0.39.4: at the route's slowest stop - 0.39.3 on the Tab S9 FE: 19-23 FPS there, 42-60 at most others)
+      abStop: { place: 'fau_swamp', name: 'FAU SWAMP' },
+      ab: ['base', 'oldground', 'terrain', 'horizonring', 'farring', 'cover', 'props', 'structures', 'landmarks', 'water', 'shadowpass', 'pixel1', 'lowq'],
       storeKey: 'bib.bench.last',
     },
     // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,

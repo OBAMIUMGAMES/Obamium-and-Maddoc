@@ -214,3 +214,8 @@ anti-tiling readings (`mnLiteOf`). malioc: no spilling, 10-11 load/store and 17-
 picture differs from 0.39.2's low class by 1.4-4.3 of 255 (`0.39.3-terrain-lite-before-after.jpg`; the software
 renderer computes in full precision, so half-precision artefacts can only be judged on the device). The benchmark's
 `oldground` A/B puts the 0.39.2 shader back for one stop, so the device run measures the change itself.
+
+**0.39.3 measured on the Tab S9 FE (the owner's benchmark):** Naho Meadow's fixed view 24.4 ms (41 FPS); with the
+0.39.2 ground shader put back (`oldground`) 128.2 ms. The route: 42-60 FPS at most stops (0.39.2: 6-14), Naho Falls pool
+32, Le-Koro 32, Fau Swamp 19-23 (1.4 M triangles, 335 k in the shadow pass: the densest stop by far). Arrival stalls of
+0.3-1.6 s remain where the benchmark teleports. 0.39.4 moves the benchmark's A/B stop to Fau Swamp.

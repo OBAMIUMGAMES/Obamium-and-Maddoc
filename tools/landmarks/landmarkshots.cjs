@@ -19,6 +19,8 @@ const SHOTS = [
   { name: 'head-from-the-gorge', lm: 'toa_head', player: [0, -70, -7.5], look: [0, 0], eye: [13, -96, -15], target: [0, -55, -4] },
   { name: 'head-the-face', lm: 'toa_head', player: [0, -14, 0], look: [0, 0], eye: [7, -24, 3.2], target: [0, 2, 9] },
   { name: 'head-the-stairs', lm: 'toa_head', player: [0, -40, -7.5], look: [0, -31], eye: [-14, -56, -2], target: [0, -28, -3] },
+  { name: 'head-front-wide', lm: 'toa_head', player: [0, -40, -7.5], look: [0, 0], eye: [0, -46, 4], target: [0, 0, 6] },   // (the owner's 'gap just right of the head': 0.39.4)
+  { name: 'head-right-side', lm: 'toa_head', player: [0, -40, -7.5], look: [0, 0], eye: [-22, -34, 5], target: [12, 0, 4] },
   { name: 'head-from-above', lm: 'toa_head', player: [0, -14, 0], look: [0, 0], eye: [-70, -150, 70], target: [0, -40, 0], far: 20000 },
   // the Great Telescope
   { name: 'telescope-from-the-beach', lm: 'great_telescope', player: [-91, 26, -19.4], look: [-30, 0], eye: [-104, 40, -16.5], target: [-40, 2, -6] },
