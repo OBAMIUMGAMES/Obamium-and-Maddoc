@@ -1,0 +1,25 @@
+Mali Offline Compiler 2025.1 (malioc -c Mali-G68 --fragment), the island ground's fragment shader, device class low
+
+=== 0.39.2 (full precision, anti-tiling readings in a loop) ===
+Work registers: 64 (100% used at 50% occupancy)
+Uniform registers: 128 (100% used)
+Stack use: 448 bytes
+ - Alloca region: 106 bytes
+ - Spill region: 342 bytes
+16-bit arithmetic: 0%
+
+                                A      LS       V       T    Bound
+Total instruction cycles:   49.25   81.80    2.88   14.50       LS
+Shortest path cycles:       18.62   64.00    2.38    1.00       LS
+Longest path cycles:        52.38  230.00    2.88   15.50       LS
+
+=== 0.39.3 (half precision but positions/coordinates; one reading per material, explicit mip levels) ===
+Work registers: 64 (100% used at 50% occupancy)
+Uniform registers: 128 (100% used)
+Stack use: false
+16-bit arithmetic: 41%
+
+                                A      LS       V       T    Bound
+Total instruction cycles:   34.88   11.00    2.38    7.50        A
+Shortest path cycles:       16.75   10.00    1.88    1.00        A
+Longest path cycles:        34.88   11.00    2.38    7.50        A

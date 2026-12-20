@@ -86,7 +86,7 @@ const FRAG_PARS = /* glsl */`
 ${STYLE_GLSL}
 uniform mediump sampler2DArray tLayers;
 uniform sampler2D tSurface;
-uniform vec4 uSurf;      // world x0, z0 of the first sample; 1 / (nx * cell), 1 / (nz * cell)
+uniform MN_HP vec4 uSurf;      // world x0, z0 of the first sample; 1 / (nx * cell), 1 / (nz * cell)
 uniform vec2 uSurfHalf;  // half a pixel
 uniform float uTile;     // 1 / metres per texture repeat
 uniform float uBump;
@@ -103,7 +103,7 @@ uniform float uMedK;     // how much its one reading's forms are raised (two rea
 uniform vec4 uEdge;      // where rock meets other ground, the edge noise's two octaves: the cos and sin of the first's turn off the world's axes, of the second's
 uniform vec3 uEdgeK;     // 1 / m of the first octave, how much finer the second is, the second's share
 uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
-uniform vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
+uniform MN_HP vec4 uCanopy;        // its grid: origin (x, z), 1 / size (x, z)
 uniform vec2 uCanopyK;       // how much of the far view under closed canopy is the canopy's colour; how much of the sun the ground under it had lost
 uniform vec2 uFar;       // metres from the viewer: where the canopy's colour begins to take over the ground under it, and where it has
 uniform float uFill;     // how much of the light still reaches ground in shadow, bounced (0..1)
@@ -116,11 +116,11 @@ uniform vec2 uKnee;      // albedo balance: linear luminance above which ground 
 ${HORIZON_GLSL}
 varying vec3 vMat;
 varying vec3 vBary;
-varying vec3 vWPos;
+varying MN_HP vec3 vWPos;
 varying vec3 vWNrm;
 #if MN_HOLES > 0
-uniform vec4 uHole[MN_HOLES];      // a cave mouth's opening in the ground: its middle (x, z), cos and sin of its turn
-uniform vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and the height under which the ground is cut away
+uniform MN_HP vec4 uHole[MN_HOLES];      // a cave mouth's opening in the ground: its middle (x, z), cos and sin of its turn
+uniform MN_HP vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and the height under which the ground is cut away
 #endif
 
 // the place's readings, set once per fragment (the colour stage) and shared by every material it samples
@@ -128,36 +128,36 @@ vec2 mnUA, mnGA1, mnGA2, mnUB, mnGB1, mnGB2;   // from above: patch a's reading 
 vec2 mnUX, mnGX1, mnGX2, mnUZ, mnGZ1, mnGZ2;   // from the side: across x and across z
 float mnPick, mnSteep, mnSide;                  // between patch a (0) and b (1); from above (0) .. the side (1); z (0) .. x (1)
 
-float mnHash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+float mnHash(MN_HP vec2 p) {
+  MN_HP vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
 }
-vec2 mnHash2(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+vec2 mnHash2(MN_HP vec2 p) {
+  MN_HP vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.xx + p3.yz) * p3.zy);
 }
-float mnValue(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+float mnValue(MN_HP vec2 p) {
+  MN_HP vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mnHash(i), mnHash(i + vec2(1.0, 0.0)), f.x), mix(mnHash(i + vec2(0.0, 1.0)), mnHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-vec2 mnValue2(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+vec2 mnValue2(MN_HP vec2 p) {
+  MN_HP vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mnHash2(i), mnHash2(i + vec2(1.0, 0.0)), f.x), mix(mnHash2(i + vec2(0.0, 1.0)), mnHash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float mnValue1(float x) {
-  float i = floor(x), f = fract(x);
+float mnValue1(MN_HP float x) {
+  MN_HP float i = floor(x), f = fract(x);
   return mix(mnHash(vec2(i, 3.7)), mnHash(vec2(i + 1.0, 3.7)), f * f * (3.0 - 2.0 * f));
 }
 // where rock meets other ground: two octaves of value noise over the place (its height too: it runs up a face), each
 // turned off the world's axes and off the mesh's diagonals (edgeLines). One octave on a lattice turned 45 degrees laid
 // the rock's edges along the terrain's own triangles, a 6 m diamond pattern on Ta-Wahi's slopes
-float mnEdgeAt(vec3 p) {
-  vec2 a = vec2(uEdge.x * p.x - uEdge.y * p.z, p.y + 0.7 * (uEdge.y * p.x + uEdge.x * p.z)) * uEdgeK.x;
-  vec2 b = vec2(uEdge.z * p.x - uEdge.w * p.z, p.y + 0.7 * (uEdge.w * p.x + uEdge.z * p.z)) * (uEdgeK.x * uEdgeK.y) + 31.7;
+float mnEdgeAt(MN_HP vec3 p) {
+  MN_HP vec2 a = vec2(uEdge.x * p.x - uEdge.y * p.z, p.y + 0.7 * (uEdge.y * p.x + uEdge.x * p.z)) * uEdgeK.x;
+  MN_HP vec2 b = vec2(uEdge.z * p.x - uEdge.w * p.z, p.y + 0.7 * (uEdge.w * p.x + uEdge.z * p.z)) * (uEdgeK.x * uEdgeK.y) + 31.7;
   float n = mnValue(a) * (1.0 - uEdgeK.z) + mnValue(b) * uEdgeK.z;
   // (two octaves summed spread less than one: brought back to one's spread)
   return (n - 0.5) * 2.2 * inversesqrt((1.0 - uEdgeK.z) * (1.0 - uEdgeK.z) + uEdgeK.z * uEdgeK.z);
@@ -394,6 +394,19 @@ vec4 mnLayer(float id) {
 }
 #endif
 
+#if MN_LITE
+// (the low device class) one material as the slope shows it: one reading from above and, on steep ground, one from the
+// side (its dominant axis), at explicit mip levels (lt, ls: the caller's, + the material's own scale) - no anti-tiling
+// readings, no gradients carried: a few registers. The full path spilled its registers to memory on a Mali-G68
+// (malioc: 64-230 load/store cycles a pixel; the Tab S9 FE drew the ground in about 100 ms a frame)
+vec4 mnLiteOf(float id, MN_HP vec2 ut, MN_HP vec2 us, float lt, float ls) {
+  float s = uMatK[int(id)].y, l = log2(s);
+  vec4 c = mnSteep < 0.999 ? textureLod(tLayers, vec3(ut * s, id), lt + l) : vec4(0.0);
+  if (mnSteep > 0.001) c = mix(c, textureLod(tLayers, vec3(us * s, id), ls + l), mnSteep);
+  return c;
+}
+#endif
+
 vec3 mnPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy) {
   vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
   vec3 r1 = cross(sy, surfNorm), r2 = cross(surfNorm, sx);
@@ -457,6 +470,51 @@ vec4 mnCol = vec4(mix(mnMacro, mnRockBase, mnFarRock), 0.5);
 vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
 #endif
 float mnDetail = 1.0 - smoothstep(uDetail.x, uDetail.y, mnDist);
+#if MN_LITE
+if (mnDetail > 0.001) {
+  // (the low device class: mnLiteOf - the corners' materials and the rock written out, no loop, no array)
+  float mnBlur = 1.0 + max(mnDist - uDetail.x, 0.0) * uDetail.z;
+#if MN_STYLE >= 1
+  mnBlur *= uStyP.x;
+#endif
+  // the mip levels from the place's own footprint (metres a pixel, from above and in full): the longer axis less one
+  // level at most, so grazing ground stays sharp without anisotropic reads
+  MN_HP vec3 mnPx = dFdx(vWPos), mnPy = dFdy(vWPos);
+  float mnK = log2(float(textureSize(tLayers, 0).x) * uTile * mnBlur);
+  MN_HP float mnTa = dot(mnPx.xz, mnPx.xz), mnTb = dot(mnPy.xz, mnPy.xz), mnSa = dot(mnPx, mnPx), mnSb = dot(mnPy, mnPy);
+  float mnLt = mnK + max(0.5 * log2(max(min(mnTa, mnTb), 1e-10)), 0.5 * log2(max(max(mnTa, mnTb), 1e-10)) - 1.0);
+  float mnLs = mnK + max(0.5 * log2(max(min(mnSa, mnSb), 1e-10)), 0.5 * log2(max(max(mnSa, mnSb), 1e-10)) - 1.0);
+  vec2 mnWarp = mnVar * (uDetail.w * uTile);
+  MN_HP vec2 mnUT = vWPos.xz * uTile;
+  MN_HP vec2 mnUS = (abs(mnN.x) > abs(mnN.z) ? vWPos.zy : vWPos.xy) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
+  vec4 mnTex = mnShow < 0.999 ? mnLiteOf(mnIds.x, mnUT, mnUS, mnLt, mnLs) : vec4(0.0);
+  vec3 mnMeanN = mnMean;
+  if (mnShow < 0.999 && !mnOne) {
+    vec4 mnL1 = mnLiteOf(mnIds.y, mnUT, mnUS, mnLt, mnLs), mnL2 = mnLiteOf(mnIds.z, mnUT, mnUS, mnLt, mnLs);
+    vec3 wgt = mnShares(vec3(mnTex.a, mnL1.a, mnL2.a));
+    mnTex = mnTex * wgt.x + mnL1 * wgt.y + mnL2 * wgt.z;
+    mnMeanN = uMean[int(mnIds.x)] * wgt.x + uMean[int(mnIds.y)] * wgt.y + uMean[int(mnIds.z)] * wgt.z;
+  }
+  vec3 mnBendN = mnBendOf(mnMacro, mnMeanN);
+#if MN_STYLE >= 1
+  const vec3 mnLw = vec3(0.2126, 0.7152, 0.0722);
+  vec4 mnNear = vec4(mnStroke(mnPaint(mnMeanN * mnBendN), dot(mnTex.rgb, mnLw) / max(dot(mnMeanN, mnLw), 0.004)), mnTex.a);
+#else
+  vec4 mnNear = vec4(mnTex.rgb * mnBendN, mnTex.a);
+#endif
+  if (mnShow > 0.001) {
+    vec4 mnR = mnLiteOf(mnRockT < 0.999 ? mnRockId : mnRockB, mnUT, mnUS, mnLt, mnLs);
+    float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
+#if MN_STYLE >= 1
+    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004)), mnR.a), mnRk);
+#else
+    mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
+#endif
+  }
+  mnCol = mix(mnCol, mnNear, mnDetail);
+}
+#else
 if (mnDetail > 0.001) {
   // past the first metres the textures are read more blurred with distance: their grain fades and never shimmers
   float mnBlur = 1.0 + max(mnDist - uDetail.x, 0.0) * uDetail.z;
@@ -533,6 +591,7 @@ if (mnDetail > 0.001) {
   }
   mnCol = mix(mnCol, mnNear, mnDetail);
 }
+#endif
 #if MN_MED >= 0
 {
   // the medium detail: aerial forms of 2-60 m, near and far alike, so the ground past the textures' reach keeps the forms
@@ -540,7 +599,7 @@ if (mnDetail > 0.001) {
   // (one reading, turned off the world's axes and moved about by the slow noise's broad octave: no two of its 60 m repeats
   // line up. Two readings, the second larger and turned, were read until the performance overhaul: a texture fetch more on
   // every pixel of ground, near and far - mediumAt)
-  vec2 mnMp = vWPos.xz + mnVar1 * uMed.w;
+  MN_HP vec2 mnMp = vWPos.xz + mnVar1 * uMed.w;
   vec4 mnM = (texture(tLayers, vec3(vec2(uMed.y * mnMp.x - uMed.z * mnMp.y, uMed.z * mnMp.x + uMed.y * mnMp.y) * uMed.x, float(MN_MED))) - 0.5) * uMedK;
   vec4 mnMk = mnMedOf(mnIds.x) * mnW.x + mnMedOf(mnIds.y) * mnW.y + mnMedOf(mnIds.z) * mnW.z;
   mnMk = mix(mnMk, mix(mnMedOf(mnRockId), mnMedOf(mnRockB), mnRockT), mnFarRock);
@@ -548,7 +607,7 @@ if (mnDetail > 0.001) {
 }
 #endif
 // strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
-float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
+MN_HP float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
 float mnBand = smoothstep(0.15, 0.85, mnValue1(mnBy)) - 0.5
 #if MN_LITE == 0
   + (smoothstep(0.15, 0.85, mnValue1(mnBy * 2.7 + 3.1)) - 0.5) * (0.6 * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)))
@@ -615,13 +674,22 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 16;
+export const TERRAIN_SHADER_VERSION = 17;
 
 let LITE = false;
+// (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision
+// shader needed more registers than a thread has and spilled them to memory (malioc: 64-230 load/store cycles a
+// pixel; in half precision about 10, and no spilling). What needs metres or texture coordinates stays full precision,
+// marked MN_HP: the world position and the readings and noise made from it, the grids' origins - and three's depth
+// unpacking and shadow lookups (LITE_HIGHP)
+const LITE_PRECISION = 'precision mediump float;\n#define MN_HP highp\n';
+const LITE_HIGHP = (inc) => `precision highp float;\n${inc}\nprecision mediump float;`;
 /**
  * The low device class's ground shader (perf/deviceClass.js; main.js sets it once before the island is built): the
  * fine octaves of the slow noise and of the strata dropped, one rock where two meet, the relief to 40 m instead of 80.
- * The materials, their textures and the anti-tiling stay. A compile-time variant (its own program key).
+ * Since 0.39.3 also: half precision but for positions and coordinates (LITE_PRECISION), and each material read once
+ * from above and once from the side at explicit mip levels, without the anti-tiling readings (mnLiteOf). The
+ * materials, their textures and the palette stay. A compile-time variant (its own program key).
  */
 export function setTerrainLite(on) { LITE = !!on; }
 
@@ -1075,7 +1143,9 @@ export function createTerrainMaterial(o) {
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
+      .replace('#include <packing>', LITE ? LITE_HIGHP('#include <packing>') : '#include <packing>')
+      .replace('#include <shadowmap_pars_fragment>', LITE ? LITE_HIGHP('#include <shadowmap_pars_fragment>') : '#include <shadowmap_pars_fragment>')
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);

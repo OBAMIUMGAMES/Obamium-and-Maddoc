@@ -1709,7 +1709,7 @@ export const CONFIG = {
         { place: 'mount_ihu', name: 'MOUNT IHU' },
       ],
       abStop: { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW' },
-      ab: ['base', 'terrain', 'horizonring', 'farring', 'cover', 'props', 'structures', 'landmarks', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
+      ab: ['base', 'oldground', 'terrain', 'horizonring', 'farring', 'cover', 'props', 'structures', 'landmarks', 'water', 'shadowpass', 'pixel1', 'lowq', 'order', 'hwlayer'],
       storeKey: 'bib.bench.last',
     },
     // NPCs AND MISSIONS (phase 9 groundwork, not used by the game yet: perf/simScheduler.js, perf/animLod.js,

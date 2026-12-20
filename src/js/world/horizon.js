@@ -22,11 +22,11 @@ import * as THREE from 'three';
  */
 export const HORIZON_GLSL = /* glsl */`
 uniform mediump sampler2DArray tSky;
-uniform vec4 uSkyGrid;      // west and north edges of the grid (m), 1 / its width and depth (m)
+uniform highp vec4 uSkyGrid;  // west and north edges of the grid (m), 1 / its width and depth (m)
 uniform vec4 uSkyW0, uSkyW1; // how much of each bearing's horizon is the light's (bearings 0-3, 4-7)
 uniform vec2 uSkyEl;        // the light's elevation and the soft edge's half-width, in maxDeg (0..1)
-float mnSky(vec2 wxz) {
-  vec2 uv = (wxz - uSkyGrid.xy) * uSkyGrid.zw;
+float mnSky(highp vec2 wxz) {
+  highp vec2 uv = (wxz - uSkyGrid.xy) * uSkyGrid.zw;
   float hor = dot(texture(tSky, vec3(uv, 0.0)), uSkyW0) + dot(texture(tSky, vec3(uv, 1.0)), uSkyW1);
   return smoothstep(-uSkyEl.y, uSkyEl.y, uSkyEl.x - hor);
 }

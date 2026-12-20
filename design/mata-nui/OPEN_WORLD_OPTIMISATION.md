@@ -192,3 +192,25 @@ quantisation/compression and per-GPU texture compression — are the standard on
 - https://threejs.org/examples/webgl_batch_lod_bvh.html
 - https://discourse.threejs.org/t/lod-instancing/20524
 - https://meshoptimizer.org/ (EXT_meshopt_compression codecs)
+
+## Device follow-up: Galaxy Tab S9 FE (Mali-G68), 0.39.1-0.39.3
+
+**Measured on the device (the owner's runs; no other Android numbers exist):**
+
+- 0.39.0: 8-13 FPS everywhere. 0.39.1 (no hardware layer on the WebView; G57/G68 in the low class): 10-26 FPS.
+- 0.39.2's benchmark, A/B at Naho Meadow (one fixed view, 1974x1234): base 123.3 ms a frame; **with the terrain
+  hidden 16.6 ms (60 FPS)**; at pixel ratio 1.0 63.6 ms. The horizon ring, far ring, props, structures, landmarks, water
+  and the shadow pass were each within 3 ms. The cost was the ground's pixels, not triangles or draw calls.
+
+**Why (Arm Mali Offline Compiler 2025.1, Mali-G68 target, the shader as three.js compiles it for the low class):** the
+ground's fragment shader needed more registers than a thread has. It spilled 342 bytes to memory plus a 106-byte local
+array (the materials' readings in a loop), at 64-230 load/store cycles a pixel
+(`production/qa/evidence/0.39.3-terrain-shader-malioc-g68.txt`). No other fragment shader of the island spills.
+
+**0.39.3 (low class only; mid and high unchanged):** the ground shader defaults to half precision. World position, texture
+coordinates, the noise hashes, the grids' origins, three's depth unpacking and the shadow lookups stay full precision
+(`MN_HP`, `LITE_HIGHP`). Each material is read once from above and once from the side at explicit mip levels, without the
+anti-tiling readings (`mnLiteOf`). malioc: no spilling, 10-11 load/store and 17-35 arithmetic cycles a pixel. The
+picture differs from 0.39.2's low class by 1.4-4.3 of 255 (`0.39.3-terrain-lite-before-after.jpg`; the software
+renderer computes in full precision, so half-precision artefacts can only be judged on the device). The benchmark's
+`oldground` A/B puts the 0.39.2 shader back for one stop, so the device run measures the change itself.

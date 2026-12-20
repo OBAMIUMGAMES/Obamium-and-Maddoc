@@ -2447,6 +2447,8 @@ const benchHost = {
       case 'horizonring': if (!m.props || !m.props.setRingOff) return false; m.props.setRingOff('horizon', on); return true;
       case 'farring': if (!m.props || !m.props.setRingOff) return false; m.props.setRingOff('far', on); return true;
       case 'landmarks': if (!m.landmarks) return false; m.landmarks.group.visible = !on; return true;
+      // (0.39.3: the low class's half-precision ground against the 0.39.2 one - recompiled while it settles)
+      case 'oldground': if (!m.material || DEVICE.name !== 'low') return false; setTerrainLite(!on); m.material.needsUpdate = true; return true;
       default: return false;
     }
   },
