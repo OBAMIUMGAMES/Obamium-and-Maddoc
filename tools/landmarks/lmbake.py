@@ -286,9 +286,12 @@ def _rays(objs, on):
         o.visible_transmission = o.visible_volume_scatter = on
 
 
-def bake_asset(low, high, look, name, res, outdir, lows=(), cage=0.25, max_ray=0.7, samples=24, metal=0.0):
-    """Unwrap the low poly, bake the look's four maps from the high poly, pack ORM, give the low its game material."""
-    L.uv_unwrap(low, margin=2.5 / res * 4, angle=55.0)
+def bake_asset(low, high, look, name, res, outdir, lows=(), cage=0.25, max_ray=0.7, samples=24, metal=0.0, unwrap=True):
+    """Unwrap the low poly, bake the look's four maps from the high poly, pack ORM, give the low its game material.
+
+    unwrap=False keeps the low's own UVs (a rough rock unwrapped through a smoothed proxy: onu_mouths.py)."""
+    if unwrap:
+        L.uv_unwrap(low, margin=2.5 / res * 4, angle=55.0)
     L.bake_target_material(low, name + '_bake')
     _rays(list(lows) + [low], False)               # the low polys are invisible to the occlusion rays (not to the bake)
     imgs = {}

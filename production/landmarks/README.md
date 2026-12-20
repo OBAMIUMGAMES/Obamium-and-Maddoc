@@ -81,6 +81,16 @@ Run every step from the repo root. `<ph>` is a folder of Poly Haven CC0 textures
 - The head mesh is the owner's `Toa_Head.glb`, generated with Tripo AI. If it came from a free Tripo plan, it is
   CC BY 4.0 and needs attribution. See `candidates/stone_head/README.md`.
 - The Poly Haven textures are CC0.
+- The Onu-Koro tunnels' surface mouths (`onu_mouths.py`, candidates `onu_mouth_<po|ko|ta|le|pn>`) are modelled here;
+  their glyphs are original Matoran-style ring letters, not copies of any source.
+- The Po-Wahi mouth's rock (`onu_mouth_po`) is kit-bashed from Erroratten's "Desert Rocks / Stones Pack" (CC BY 4.0,
+  credited in the root `README.md`): its meshes are scaled, fused and re-textured in a sandstone palette, then baked
+  into the landmark; only the baked runtime model ships, never the source pack.
+- The Le-Wahi mouth's thicket is the game's existing MegaKit (Quaternius, CC0) bushes, ferns and plants
+  (`tools/matanui/06_scatter.py`, `thicket`).
+- The Noble Ruru over Onu-Koro's Great Hall (`tools/onu/buildings.py`, shipped inside `assets/world/onu/geo.bin`) is
+  decimated from the owner's `Ruru_HP.obj`. Its source and licence are not recorded: the owner should confirm it may
+  be redistributed in a public repository. The OBJ itself is kept out of the repository (`tools/.cache/owner/`).
 - Everything else is modelled here. The temple follows the owner's reference pictures (the old VIL-1 render's layout
   without its statues, the MNOG plates, the Suva-Kaita plate); it is an original model, not a copy of any of them.
 - The telescope's base drawings are original pictographs laid out like the base in

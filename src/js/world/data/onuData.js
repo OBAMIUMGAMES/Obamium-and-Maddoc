@@ -1,0 +1,30 @@
+/**
+ * ONU-KORO AND ITS TUNNELS as one script (dist/world/onu.js, built by tools/build-web.mjs as its own bundle): the
+ * underworld's data (tools/onu/world.py), its geometry (tools/onu/export.py) and the fighters' traversal clips (the
+ * island's, again: the underworld can be entered first, from a journey kept there). Its pictures are in one of two more
+ * scripts (onuGpuData.js where the GPU samples ASTC, onuTexData.js elsewhere). The build deflates the .bin files.
+ */
+import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import meta from '../../../../assets/world/onu/onu.json';
+import height from '../../../../assets/world/onu/height.bin';
+import mat from '../../../../assets/world/onu/mat.bin';
+import fluid from '../../../../assets/world/onu/fluid.bin';
+import fluidh from '../../../../assets/world/onu/fluidh.bin';
+import regions from '../../../../assets/world/onu/regions.bin';
+import floor from '../../../../assets/world/onu/floor.bin';
+import roof from '../../../../assets/world/onu/roof.bin';
+import geo from '../../../../assets/world/onu/geo.bin';
+import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
+import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
+import travDreadnought from 'optional:../../../../assets/models/traversal/dreadnought.glb';
+
+const registry = window.__worldData || (window.__worldData = {});
+/**
+ * @returns {{meta:object, files:object, traversal:Object<string, Uint8Array>}} `files`: the grids decodeWorld reads and
+ *   the underworld's own (floor, roof, geo); `traversal`: each fighter's traversal clips by fighter id
+ */
+registry.onu = () => ({
+  meta,
+  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), floor: unzlibSync(floor), roof: unzlibSync(roof), geo: unzlibSync(geo) },
+  traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
+});

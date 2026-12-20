@@ -420,6 +420,7 @@ def hash01(seed, idx, salt):
 
 
 LANDMARKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')
+HUG = ('fern_a', 'fern_b', 'broadleaf_a', 'moss_a')   # low plants kept off a landmark's solid only, not LM_CLEAR from it
 LM_CLEAR, LM_SOLID = 2.0, 0.3        # m: props are kept this far from a landmark's solid; its top is solid this far over the ground
 
 
@@ -445,6 +446,10 @@ def clear_landmarks(P, h):
         return P
     drop = np.zeros(len(P), bool)
     why = {}
+    # (the low plants - ferns, broad leaves, moss - may grow against a landmark's foot: only their own place is tested)
+    low = np.isin(P[:, 2].astype(int), [i for i, m in enumerate(MODELS) if m[1] in HUG])
+    # (and round the Le-Wahi tunnel's rock its thicket's bushes too, so the undergrowth closes on the hole)
+    low_le = low | np.isin(P[:, 2].astype(int), [i for i, m in enumerate(MODELS) if m[1] in ('shrub_a', 'shrub_b', 'shrub_c')])
     for lid, x0, z0, cell, top in tops:
         hit = np.zeros(len(P), bool)
         for ox, oz in ((0, 0), (LM_CLEAR, 0), (-LM_CLEAR, 0), (0, LM_CLEAR), (0, -LM_CLEAR)):
@@ -454,12 +459,26 @@ def clear_landmarks(P, h):
             t = np.full(len(P), np.nan)
             t[inside] = top[k[inside], i[inside]]
             near = inside & ~np.isnan(t)
+            if ox or oz:
+                near &= ~(low_le if lid == 'onu_mouth_le' else low)
             if near.any():
                 g = F.sample(h, x[near], z[near])
                 hit[np.nonzero(near)[0][t[near] > g + LM_SOLID]] = True
         why[lid] = int((hit & ~drop).sum())
         drop |= hit
-    print(f'  landmarks: {int(drop.sum())} props taken out of their solids {why}')
+    # and off the grounds kept bare (layout.LANDMARK_GROUNDS `bare`: the tunnels' aprons), in the landmark's frame
+    marks = {m['id']: m for m in json.load(open(LANDMARKS))['landmarks']}
+    for G in getattr(L, 'LANDMARK_GROUNDS', []):
+        m = marks.get(G['landmark'])
+        if not G.get('bare') or not m:
+            continue
+        c, s = np.cos(m['yaw']), np.sin(m['yaw'])
+        dx, dz = P[:, 0] - m['at'][0], P[:, 1] - m['at'][2]
+        bx, by = dx * c - dz * s, -(dx * s + dz * c)
+        hit = (np.abs(bx - G['b'][0]) < G['half'][0] + 1.0) & (np.abs(by - G['b'][1]) < G['half'][1] + 1.0)
+        why[G['landmark'] + ' apron'] = int((hit & ~drop).sum())
+        drop |= hit
+    print(f'  landmarks: {int(drop.sum())} props taken out of their solids and bare grounds {why}')
     return P[~drop]
 
 
@@ -648,12 +667,24 @@ def main():
     dens['bush'] = (7.0, (wood * 0.5 * clump(617, 38, 0.3, 0.65) + (kini * 0.4 + w['ga'] * wet * 0.25 + le * glade * 0.15) * floor) * (slope < 0.7) * corridor(2.8, (6.5, 10.5)) * free * (sd > 5))
     dens['broadleaf'] = (9.0, (wood * (0.12 + 0.3 * wet) + kini * floor * 0.3) * clump(624, 30, 0.35, 0.7) * (slope < 0.6) * corridor(2.2, (6.0, 9.5)) * free * (sd > 4))
     dens['moss'] = (9.0, (on('moss', 'roots', 'mossy_outcrop') * 0.6 * (w['le'] + w['ko'] * 0.3) + wood * 0.25 + kini * 0.4) * clump(626, 26, 0.3, 0.6) * (slope < 0.8) * off_route(2.0) * free)
+    # ---- the Le-Wahi tunnel's thicket (design/mata-nui/ONU_KORO_UNDERWORLD.md, "The surface mouths"): the mouth hidden
+    #      in the undergrowth - the MegaKit's bushes (Bush_Common, _Flowers, Large) round it in clumps, its ferns and
+    #      broad leaves (Fern_1/2, Plant_2) between them, thinning out 30 m off; nothing on its apron or in its rock
+    #      (clear_landmarks), none of them solid, so the way in stays a way, only hidden ----
+    thicket = np.zeros(h.shape)
+    lm_le = next((m for m in json.load(open(LANDMARKS))['landmarks'] if m['id'] == 'onu_mouth_le'), None) if os.path.exists(LANDMARKS) else None
+    if lm_le:
+        thicket = F.smoothstep(30, 12, np.hypot(gx - lm_le['at'][0], gz - lm_le['at'][2]))
+    # (on the mouth's own levelled ground too - `free` keeps every prop off a landmark's pad - all but its bare path)
+    dens['thicket'] = (3.6, thicket * 0.9 * (slope < 0.8) * dry)
+    dens['thicket_low'] = (2.2, thicket * 0.95 * (slope < 0.8) * dry)
 
     # ---- placing: the largest first; each keeps its own ground, from what was placed before it and within its layer ----
     occ = np.zeros((int((W.Z1 - W.Z0) / 0.5) + 1, int((W.X1 - W.X0) / 0.5) + 1), np.uint8)      # 0.5 m raster of kept ground
+    thicket_occ = np.zeros_like(occ)
     discs = {}
 
-    def keep_ground(xs, zs, rs):
+    def keep_ground(xs, zs, rs, occ=occ):
         """Of the candidates (in their order), those on ground nothing keeps yet; each then keeps its own. Indices."""
         kept = []
         for j in range(len(xs)):
@@ -824,7 +855,9 @@ def main():
               ('broadleaf', ['broadleaf_a'], (0, 1, 1.2), (1.8, 4), True),
               # (ferns and grass are no longer props: the ground cover lays them, a hundred times as many, from the
               #  cover masks below - src/js/world/groundCover.js; the kit's fern_a/b and grass_a/b/c stay unused)
-              ('moss', ['moss_a'], (0, 1, 1.0), (2.0, 3), True)]
+              ('moss', ['moss_a'], (0, 1, 1.0), (2.0, 3), True),
+              ('thicket', ['shrub_a', 'shrub_b', 'shrub_c'], (0.45, 1, 1.0), (2.6, 3), False),
+              ('thicket_low', ['fern_a', 'fern_b', 'broadleaf_a'], (0.3, 1, 1.0), None, False)]
     # layers whose every instance must stand on one of these grounds itself (the ground at its own place, as
     # tests/unit/world/terrain-placement.test.mjs reads it), not only be drawn from their density
     ONLY_ON = {'ice': ('snow', 'ice', 'snow_rock', 'rock_alpine', 'scree')}
@@ -870,6 +903,23 @@ def main():
         fid = None
         if name in ('cliff', 'shelf'):
             x, z, model, size, yaw, shade, hue, fid = set_into_hill(name, models, dc, x, z, model, size, yw, sh, hu, keep_r)
+            n = len(x)
+        elif name.startswith('thicket'):
+            # the Le-Wahi mouth's thicket grows in among the wood: its own ground kept only from its own plants
+            # (thicket_occ), off every solid placed so far (a trunk, a rock: its collider and 0.4 m), not off the
+            # ground a tree keeps for its crown, which left the rock's foot bare
+            if len(x) and rows:
+                R = np.concatenate(rows)
+                col = np.array([MODELS[int(m)][5] for m in R[:, 2]])
+                R = R[(col > 0) & (np.abs(R[:, 0] - x.mean()) < 80) & (np.abs(R[:, 1] - z.mean()) < 80)]
+                if len(R):
+                    lo_hi_r = np.array([MODELS[int(m)][3] for m in R[:, 2]]).reshape(-1, 2)
+                    rad = np.array([MODELS[int(m)][5] for m in R[:, 2]]) * (lo_hi_r[:, 0] + (lo_hi_r[:, 1] - lo_hi_r[:, 0]) * R[:, 3] / 255) + 0.4
+                    dd = np.hypot(x[:, None] - R[None, :, 0], z[:, None] - R[None, :, 1]) - rad[None, :] - keep_r[:, None] * 0.5
+                    off = dd.min(1) > 0
+                    x, z, model, size, yw, sh, hu, keep_r = x[off], z[off], model[off], size[off], yw[off], sh[off], hu[off], keep_r[off]
+            kept = keep_ground(x, z, keep_r, thicket_occ)
+            x, z, model, size, yaw, shade, hue = x[kept], z[kept], model[kept], size[kept], yw[kept], sh[kept], hu[kept]
             n = len(x)
         else:
             kept = keep_ground(x, z, keep_r)
@@ -1013,7 +1063,7 @@ def main():
     nf, nb = (next(m for m in L.LANDMARKS if m['id'] == k) for k in ('naho_falls', 'naho_bay'))
     by_naho = np.maximum(F.smoothstep(170, 60, F.dist_point(*nf['at'])), F.smoothstep(330, 160, F.dist_point(*nb['at'])) * F.smoothstep(70, 12, np.maximum(sd, 0))) * w['ga'] * 0.55 * clump(671, 12, 0.3, 0.6)
     f_wood = wood * (0.5 + 0.35 * wet) * clump(668, 17, 0.22, 0.58) * corridor(2.2, (4.0, 7.0)) + kini * 0.6 * floor * clump(669, 15, 0.25, 0.6) + by_naho
-    f_all = (f_wood + bank + forest_edge + foothill_f + mouths * 0.45 * (green + w['onu'] * 0.6) * clump(670, 8, 0.3, 0.6)) * (0.6 + 0.7 * by_trunk)
+    f_all = (f_wood + bank + forest_edge + foothill_f + mouths * 0.45 * (green + w['onu'] * 0.6) * clump(670, 8, 0.3, 0.6) + thicket) * (0.6 + 0.7 * by_trunk)
     no_fern = np.clip(F.smoothstep(0.35, 0.6, w['ko']) + w['po'] * 1.4 + w['ta'] * 1.4, 0, 1)
     cover_fern = np.clip(f_all * (1 - no_fern) * (slope < 0.8) * free * (sd > 4) * (d_water > 1.2) * ~T['water_mask'] * (d_lava > 40), 0, 1)
 

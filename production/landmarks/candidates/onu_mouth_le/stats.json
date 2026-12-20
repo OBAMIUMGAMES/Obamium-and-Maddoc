@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "le_rock_LOD0": 43098,
+  "le_vine_LOD0": 3956,
+  "le_void_LOD0": 2,
+  "total": 47056
+ },
+ "LOD1": {
+  "le_rock_LOD1": 21542,
+  "le_vine_LOD1": 1978,
+  "le_void_LOD1": 2,
+  "total": 23522
+ },
+ "LOD2": {
+  "le_rock_LOD2": 7755,
+  "le_vine_LOD2": 712,
+  "le_void_LOD2": 2,
+  "total": 8469
+ },
+ "textures": {
+  "le_rock": {
+   "basecolor": "le_rock_basecolor.jpg",
+   "normal": "le_rock_normal.png",
+   "orm": "le_rock_orm.png"
+  }
+ },
+ "mouth": {
+  "mouth": "le",
+  "bore": [
+   4.4,
+   5.2
+  ],
+  "depth": 9.0,
+  "rock_tris": 43098,
+  "stone_tris": 0,
+  "plain": {
+   "vine": 3956,
+   "void": 2
+  }
+ }
+}

@@ -85,7 +85,9 @@ export function createLandmarks(o) {
       const mat = t
         ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
           roughness: Math.max(cfg.roughness[0], Math.min(cfg.roughness[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0 })
-        : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
+        : def.unlit
+          ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
+          : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
       materials.push(mat);
       e.lods.forEach((a, k) => {
         if (!a) return;

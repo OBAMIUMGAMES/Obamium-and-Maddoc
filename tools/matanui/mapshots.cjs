@@ -20,7 +20,7 @@ const SHOTS = [
   { name: 'whole-island', act: (m) => { m.fit(); } },
   { name: 'ta-koro-tapped', act: (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'ta_koro'); m.lookAt(t.at[0], t.at[1], 900); m.redraw(); const s = m.state(), v = s.viewport; m.tapAt(v.w / 2, v.h / 2); } },
   { name: 'le-wahi-close', act: (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'le_koro'); m.lookAt(t.at[0], t.at[1], 1100); } },
-  { name: 'underground-layer', act: (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'onu_koro'); m.setLayer('under'); m.lookAt(t.at[0], t.at[1], 1600); } },
+  { name: 'underground-layer', act: (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'onu_tunnel_po'); m.setLayer('under'); m.lookAt(t.at[0], t.at[1], 1600); } },
 ];
 
 (async () => {

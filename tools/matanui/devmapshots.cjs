@@ -79,7 +79,7 @@ const ROUTE = arg('route', 'ko_r01');
   await page.keyboard.press('F6');
   const on = await page.evaluate(() => { const s = window.__game.worldMap.state(); return { dev: !!s.dev, label: document.getElementById('btn-trav').textContent }; });
   log({ step: 'f6-in-the-map', off: off.dev === null, offLabel: off.label, on: on.dev, onLabel: on.label });
-  await shot('underground', (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'onu_koro'); m.setLayer('under'); m.lookAt(t.at[0], t.at[1], 900); });
+  await shot('underground', (m, g) => { const t = g.G.map.world.meta.landmarks.find((l) => l.id === 'onu_tunnel_po'); m.setLayer('under'); m.lookAt(t.at[0], t.at[1], 900); });
 
   // GO THERE: pick the route again (F6 cleared the pick), tap the button
   const at2 = await page.evaluate((id) => {

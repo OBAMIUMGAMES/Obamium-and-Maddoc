@@ -28,7 +28,6 @@ const SCENES = [
   { name: 'le-wahi-forest-deep', at: [736, 1072], facing: 0.35 },      // (the densest 64 m cell of Le-Wahi's trees)
   { name: 'ga-wahi-harakeke', at: [608, -528], facing: -2.38 },        // (the densest cell of harakeke, toward Ga-Koro)
   { name: 'kini-nui-platform', site: 'kini_nui', player: [3, 2], look: [-30, 0] },
-  { name: 'onu-koro-plaza', cave: [4, 16], look: [-30, 4] },
 ];
 // the straight runs of --run: [start x, z], heading (rad, 0 = +z), metres
 const RUNS = [

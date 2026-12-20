@@ -1,0 +1,49 @@
+{
+ "LOD0": {
+  "ta_rock_LOD0": 39838,
+  "ta_stone_LOD0": 2190,
+  "ta_sill_glow_LOD0": 10,
+  "ta_void_LOD0": 2,
+  "total": 42040
+ },
+ "LOD1": {
+  "ta_rock_LOD1": 19918,
+  "ta_stone_LOD1": 1094,
+  "ta_sill_glow_LOD1": 10,
+  "ta_void_LOD1": 2,
+  "total": 21024
+ },
+ "LOD2": {
+  "ta_rock_LOD2": 7170,
+  "ta_stone_LOD2": 394,
+  "ta_sill_glow_LOD2": 10,
+  "ta_void_LOD2": 2,
+  "total": 7576
+ },
+ "textures": {
+  "ta_rock": {
+   "basecolor": "ta_rock_basecolor.jpg",
+   "normal": "ta_rock_normal.png",
+   "orm": "ta_rock_orm.png"
+  },
+  "ta_stone": {
+   "basecolor": "ta_stone_basecolor.jpg",
+   "normal": "ta_stone_normal.png",
+   "orm": "ta_stone_orm.png"
+  }
+ },
+ "mouth": {
+  "mouth": "ta",
+  "bore": [
+   3.8,
+   4.8
+  ],
+  "depth": 9.0,
+  "rock_tris": 39838,
+  "stone_tris": 2190,
+  "plain": {
+   "sill_glow": 10,
+   "void": 2
+  }
+ }
+}

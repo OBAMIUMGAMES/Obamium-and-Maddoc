@@ -37,8 +37,6 @@
 //   ko-wahi-slope   the slope too steep to stand on is slid down, never faster than the cap, into a run at the bottom
 //   le-wahi-wall    he climbs the mossy wall onto its top
 //   le-wahi-vines   the vine ladder takes him up onto a Le-Koro platform
-//   onu-koro-ladder a ladder of the mine takes him up to the terrace above - also when he has walked on in under the
-//                   leaning ladder up to the wall it rests on (CLIMB still lit there)
 // (po-wahi-*, ko-wahi-wall and le-wahi-wall use the old trial courses: the developer's test area, turned on here with
 // CONFIG.traversal.network.testCourses before the island loads - never in normal play.)
 // THE ISLAND'S OWN CLIMBS AND OBSTACLES (the survey, assets/world/matanui/traverse.json; nothing built for them;
@@ -585,7 +583,6 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
       `CLIMB ${lit.stopped ? 'lit' : 'never lit'}${walkIn ? `; walked on in under it to the wall, ${f2(past)} m past its foot: CLIMB ${under.state.avail.climb ? 'still lit' : 'OFF'}` : ''}; ${trailOf(top)}; at y ${f2(top.state.pos.y)} (its floor ${f2(lad && lad.exit.y)}, ${f2(lad && lad.exit.y - lad.foot.y)} m up) after ${f2((up.frames + top.frames) / 60)} s`);
   };
   if (want('le-wahi-vines')) await ladder('le-wahi-vines', 'le_vines', 'le_vines', 'the vine ladder takes him up onto a Le-Koro platform');
-  if (want('onu-koro-ladder')) await ladder('onu-koro-ladder', 'onu_ladder', 'onu_koro:ladder0', 'a ladder of the mine takes him up to the terrace above, CLIMB lit also from right under it at the wall', true);
 
   // ================================================================ THE ISLAND'S OWN CLIMBS AND OBSTACLES
   const LIST = await page.evaluate(() => window.__game.trav.routeList());

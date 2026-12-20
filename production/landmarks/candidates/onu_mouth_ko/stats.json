@@ -1,0 +1,53 @@
+{
+ "LOD0": {
+  "ko_rock_LOD0": 39958,
+  "ko_stone_LOD0": 1927,
+  "ko_ice_LOD0": 160,
+  "ko_orb_glow_LOD0": 440,
+  "ko_void_LOD0": 2,
+  "total": 42487
+ },
+ "LOD1": {
+  "ko_rock_LOD1": 19978,
+  "ko_stone_LOD1": 963,
+  "ko_ice_LOD1": 160,
+  "ko_orb_glow_LOD1": 220,
+  "ko_void_LOD1": 2,
+  "total": 21323
+ },
+ "LOD2": {
+  "ko_rock_LOD2": 7192,
+  "ko_stone_LOD2": 345,
+  "ko_ice_LOD2": 160,
+  "ko_orb_glow_LOD2": 78,
+  "ko_void_LOD2": 2,
+  "total": 7777
+ },
+ "textures": {
+  "ko_rock": {
+   "basecolor": "ko_rock_basecolor.jpg",
+   "normal": "ko_rock_normal.png",
+   "orm": "ko_rock_orm.png"
+  },
+  "ko_stone": {
+   "basecolor": "ko_stone_basecolor.jpg",
+   "normal": "ko_stone_normal.png",
+   "orm": "ko_stone_orm.png"
+  }
+ },
+ "mouth": {
+  "mouth": "ko",
+  "bore": [
+   3.4,
+   4.3
+  ],
+  "depth": 9.0,
+  "rock_tris": 39958,
+  "stone_tris": 1927,
+  "plain": {
+   "ice": 160,
+   "orb_glow": 440,
+   "void": 2
+  }
+ }
+}

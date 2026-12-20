@@ -73,6 +73,28 @@ export const LANDMARKS = [
     // reads two risers as a wall; no headroom clip
     clear: [{ x: [1.6, 4.1], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }, { x: [-4.1, -1.6], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }],
   },
+  // the Onu-Koro tunnels' five surface mouths (onu_mouths.py; design/mata-nui/ONU_KORO_UNDERWORLD.md, "The surface
+  // mouths"): each its threshold's middle at `at`, the bore toward -y into its hill, its front turned (yaw) out of the
+  // hill (to face game (dx, dz): yaw = atan2(-dx, -dz)). Headroom over the bore's floor (clear), so the walker steps in
+  // onto the sill and the doorway takes him down (config.js matanui.onuMouths) before the tunnel's dark
+  ...[
+    // Po-Wahi: the canyon floor's east-facing cliff north of the old porch (y 4.1), out to the east
+    ['po', 'PO-WAHI TUNNEL', [-467.5, 4.1, -905.0], -Math.PI / 2, 3.8, 4.8],
+    // Ko-Wahi: the icy mountainside west of the Ko-Koro road, out downhill to the west
+    ['ko', 'KO-WAHI TUNNEL', [-752.0, 65.3, -490.0], 1.661, 3.4, 4.3],
+    // Papa Nihu: the Onu-Wahi sea cliff over the cove, out to the sea (south)
+    ['pn', 'PAPA NIHU TUNNEL', [-799.0, 12.1, -990.0], 0.05, 3.8, 4.6],
+    // Ta-Wahi: at the head of a narrow ravine of ash and basalt on Mangai's north-east flank, 246 m from the crater,
+    // its walls 15-25 m high either side, so the door shows only from down the ravine (out to the north-east)
+    ['ta', 'TA-WAHI TUNNEL', [114.8, 160.4, 609.8], -2.618, 3.8, 4.8],
+    // Le-Wahi: a mossy outcrop on the level jungle floor west of Le-Koro, out toward the village (NE), deep in the
+    // undergrowth (06_scatter.py, the mouth's thicket)
+    ['le', 'LE-WAHI TUNNEL', [-652.0, 4.1, 750.0], -2.154, 4.4, 5.2],
+  ].map(([m, name, at, yaw, bw, bh]) => ({
+    id: `onu_mouth_${m}`, name, dir: `onu_mouth_${m}`, files: [`onu_mouth_${m}_LOD{k}.glb`],
+    at, yaw, size: { [`${m}_rock`]: 1024, [`${m}_stone`]: 1024 }, lod: [110, 330], shadow: 2,
+    clear: [{ x: [-bw / 2 + 0.15, bw / 2 - 0.15], y: [-9.0, 1.4], floor: [0.02, 0.02], head: bh - 0.25 }],
+  })),
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
 const QUALITY = 'medium';     // astcenc's search effort
@@ -312,7 +334,9 @@ async function main() {
         materials[name] = await material(L.id, name, m, L.size[name]);
         gpuBytes += materials[name].gpuBytes;
       } else {
-        materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness };
+        // (a name ending `_glow` or `_void` is drawn unlit: a lava crack, an orb's light, the tunnel's dark)
+        materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness,
+          ...(/_(glow|void)$/.test(name) ? { unlit: true } : {}) };
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }

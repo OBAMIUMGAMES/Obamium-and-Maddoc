@@ -93,7 +93,7 @@ test('ferns are thick in Le-Wahi\'s wood, present by Ga-Wahi\'s river and Naho\'
 
 test('every fern and every tuft stands on ground that grows it: never in water, on rock, snow, ash or paving', () => {
   let ferns = 0, grass = 0;
-  for (const id of ['le_koro', 'kini_nui', 'fau_swamp', 'hura_mafa', 'naho_falls', 'ga_koro', 'ga_beach', 'ta_beach', 'ko_koro', 'po_koro', 'onu_koro', 'lake_kanae', 'lake_pala']) {
+  for (const id of ['le_koro', 'kini_nui', 'fau_swamp', 'hura_mafa', 'naho_falls', 'ga_koro', 'ga_beach', 'ta_beach', 'ko_koro', 'po_koro', 'onu_tunnel_po', 'lake_kanae', 'lake_pala']) {
     const p = plantsAround(...at(id), 140);
     for (const [x, y, z] of p.ferns) {
       const m = matAt(x, z);
@@ -131,7 +131,7 @@ test('Ga-Wahi\'s grass is thick but not a carpet: its patches differ, and some g
 test('grass is dry where the land is: Po-Wahi\'s and the mountain\'s tufts are the dry cards, Ga-Wahi\'s riverside the green', () => {
   const c = masks.grid, dryAt = (x, z) => sampleChannel(masks.bytes, c, 1, x, z);
   assert.ok(dryAt(...at('po_koro')) > 0.8 && dryAt(...at('motara')) > 0.8, 'Po-Wahi is dry');
-  assert.ok(dryAt(...at('onu_koro')) > 0.6, 'Onu-Wahi\'s surface is dry');
+  assert.ok(dryAt(...at('onu_tunnel_po')) > 0.6, 'the Po-Wahi tunnel mouth stands on dry ground');
   assert.ok(dryAt(...at('hura_mafa')) < 0.3 && dryAt(...at('le_koro')) < 0.1, 'the riverside and the jungle are green');
 });
 

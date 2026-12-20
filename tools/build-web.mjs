@@ -44,7 +44,7 @@ const worldData = {
 };
 // (the island's pictures are two more scripts, of which the game adds one: the GPU texture pack where the GPU samples
 // ASTC, the WebP/JPEG originals elsewhere; src/js/world/data/matanuiGpuData.js, matanuiTexData.js)
-for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData']]) {
+for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData'], ['onu', 'onuData'], ['onu-tex', 'onuTexData'], ['onu-gpu', 'onuGpuData']]) {
   await build({
     entryPoints: [`src/js/world/data/${entry}.js`],
     bundle: true, minify: true, format: 'iife', target: ['chrome80'],

@@ -1,0 +1,55 @@
+{
+ "materials": {
+  "karst": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "damp": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "excavated": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "dwelling": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "tiles": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "foundation": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "room": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "basalt": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "bedrock": {
+   "size": 1024,
+   "flat": false,
+   "emissive": false
+  },
+  "lightstone": {
+   "size": 1024,
+   "flat": true,
+   "emissive": true
+  }
+ },
+ "gpuBytes": 12525760
+}

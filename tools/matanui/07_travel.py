@@ -30,7 +30,7 @@ WADE = 1.0           # CONFIG.matanui.ground.wade
 STAND_SLOPE = 0.7
 SPEEDS = {'toaku': 6.2, 'dreadnought': 5.6, 'tahu': 7.4}      # m/s: CONFIG.<fighter>.moveSpeed
 HEIGHTS = {'toaku': 3.6, 'dreadnought': 5.2, 'tahu': 3.0, 'villager (Tonua)': 1.75}   # m: CONFIG.<fighter>.height
-PLACES = ['ta_beach', 'ta_koro', 'ga_koro', 'po_koro', 'onu_koro', 'ko_koro', 'le_koro', 'kini_nui']
+PLACES = ['ta_beach', 'ta_koro', 'ga_koro', 'po_koro', 'onu_tunnel_po', 'ko_koro', 'le_koro', 'kini_nui']
 EXTRA = ['po_dock', 'ko_beach', 'onu_beach', 'quarry', 'great_telescope', 'charred_forest']
 
 
@@ -81,7 +81,7 @@ def main():
             print(f'  {key}: no ground to stand on'); continue
         x, z = row['stand'][0], row['stand'][1]
         k, i = int(round((z - W.Z0) / W.CELL)), int(round((x - W.X0) / W.CELL))
-        over = float(np.hypot(row['at'][0] - x, row['at'][1] - z)) if not row.get('reached') or key in ('ta_koro', 'ga_koro', 'onu_koro') else 0.0
+        over = float(np.hypot(row['at'][0] - x, row['at'][1] - z)) if not row.get('reached') or key in ('ta_koro', 'ga_koro', 'onu_tunnel_po') else 0.0
         spots[key] = {'k': k, 'i': i, 'x': x, 'z': z, 'over': over, 'name': marks[key]['name'] if key in marks and 'name' in marks[key] else key}
     # (a place whose own stand is not on reached ground: use the reached ground nearest to it)
     G = graph(h, ok)

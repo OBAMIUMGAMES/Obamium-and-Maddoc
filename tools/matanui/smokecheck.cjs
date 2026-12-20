@@ -149,15 +149,17 @@ const fs = require('fs');
       const inside = (s) => !!s.me && s.me.here && s.me.sx >= 0 && s.me.sy >= 0 && s.me.sx <= s.viewport.w && s.me.sy <= s.viewport.h;
       return { layer: a.layer, markOnScreen: inside(a), placesDrawn: a.drawn.length, named: a.named.length, markIsAtTheFighter: !!b.me && Math.hypot(b.me.x - b.at.x, b.me.z - b.at.z) < 0.5, markOff: b.me ? +Math.hypot(b.me.x - b.at.x, b.me.z - b.at.z).toFixed(2) : null, ranOnAfterClosing: +Math.hypot(p.pos.x - b.at.x, p.pos.z - b.at.z).toFixed(2), fighterWalked: a.me && b.me ? +Math.hypot(b.me.x - a.me.x, b.me.z - a.me.z).toFixed(1) : null, mode: G.mode };
     }, { to, move });
-    const sites = await page.evaluate(() => { const m = window.__game.G.map.world.meta.structures.sites; const o = m.find((q) => q.id === 'onu_koro'); return { onu: [o.at[0], o.at[1], o.floor] }; });
+    const sites = await page.evaluate(() => { const m = window.__game.G.map.world.meta.structures.sites; const o = m.find((q) => q.id === 'onu_koro'); return { onu: o ? [o.at[0], o.at[1], o.floor] : null }; });
     const surface = await look('surface', 'ta_beach', Math.PI * 1.5);
     console.log('map     on the surface ' + JSON.stringify(surface));
     if (surface.layer !== 'surface' || !surface.markOnScreen || !surface.markIsAtTheFighter) problem('map: on the surface the player is not marked on the surface layer where he stands');
     if (!(surface.fighterWalked > 5)) problem('map: the mark did not follow the fighter');
     if (surface.mode !== 'playing') problem('map: closing it did not return to the game');
-    const under = await look('under', { x: sites.onu[0] + 2, z: sites.onu[1] + 14, y: sites.onu[2] + 0.1, facing: 0 }, Math.PI / 2);
-    console.log('map     under the ground ' + JSON.stringify(under));
-    if (under.layer !== 'under' || !under.markOnScreen || !under.markIsAtTheFighter) problem('map: under the ground the map does not open on its underground layer with the player marked');
+    if (sites.onu) {        // (the island's own caverns: none since Onu-Koro became a map of its own, 0.38.0)
+      const under = await look('under', { x: sites.onu[0] + 2, z: sites.onu[1] + 14, y: sites.onu[2] + 0.1, facing: 0 }, Math.PI / 2);
+      console.log('map     under the ground ' + JSON.stringify(under));
+      if (under.layer !== 'under' || !under.markOnScreen || !under.markIsAtTheFighter) problem('map: under the ground the map does not open on its underground layer with the player marked');
+    }
     await page.evaluate(async () => { const g = window.__game; await g.openMap(); await new Promise((r) => setTimeout(r, 900)); });
     await shot('map-underground');
     await page.evaluate(() => { const g = window.__game; g.closeMap(); });

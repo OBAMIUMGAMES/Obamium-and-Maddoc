@@ -23,7 +23,7 @@ const fs = require('fs');
   const flags = {};
   for (const a of process.argv.slice(2)) { const m = /^--(\w+)(?:=(.*))?$/.exec(a); if (m) flags[m[1]] = m[2] === undefined ? true : m[2]; }
   const fighters = (flags.fighters || 'toaku,tahu,dreadnought').split(',');
-  const places = (flags.places || 'beach,temple,plaza,tunnel').split(',');
+  const places = (flags.places || 'beach,temple').split(',');   // (plaza, tunnel: the old in-world Onu-Koro, gone since 0.38.0)
   const [w, h] = (flags.size || '480x270').split('x').map(Number);
   if (flags.shots) fs.mkdirSync(flags.shots, { recursive: true });
   const dist = path.resolve(__dirname, '../../dist');

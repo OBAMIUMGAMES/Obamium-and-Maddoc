@@ -31,11 +31,8 @@ export const TRAVERSAL_ROUTES = {
       ],
     },
   ],
-  // Onu-Koro's mine: the ladders between its terraces (tools/matanui/kits/kit_koro_onu.py ladder(): the poles run from
-  // (+-0.36, -0.2, -0.9) to (+-0.36, 3.9, 0.25) of the piece, leaning toward its +z)
-  ladderPieces: [
-    { site: 'onu_koro', model: 'koro_onu/ladder_a', route: 'onu_koro', foot: [0, -0.2, -0.9], top: [0, 3.9, 0.25], below: 0.7, width: 0.8 },
-  ],
+  // (no site draws a ladder of its own since Onu-Koro's mine went under the ground, a map of its own: tools/onu)
+  ladderPieces: [],
   // where the location tests (and the debug panel's teleports) put a fighter: [x, z, facing (rad)], or a registered
   // feature to stand before (`face`/`ladder`: its id; `back` m in front of it, facing it); `air`: dropped from `y`
   spots: {
@@ -46,7 +43,6 @@ export const TRAVERSAL_ROUTES = {
     ta_moat: { x: 944, z: 160, facing: 0, y: 12, air: true, note: 'Ta-Koro: over its lava moat, 2.5 m deep (falls in: deep lava, put back on safe ground)' },
     ko_slope: { x: -722, z: 88, facing: -15 * deg, note: 'Ko-Wahi: the top of a slope too steep to stand on (slide)' },
     le_vines: { ladder: 'le_vines', back: 1.6, note: 'Le-Wahi: the vine ladder up to a Le-Koro platform' },
-    onu_ladder: { ladder: 'onu_koro:ladder0', back: 1.4, note: 'Onu-Koro: a ladder of the mine' },
   },
 };
 

@@ -235,3 +235,44 @@ export async function landmarkTextures(src, { maxAnisotropy = 1, small = false }
   for (const [k, f] of Object.entries(src.tex || {})) textures[k] = { colour: await tex(f.c, true), normal: await tex(f.n, false) };
   return { textures, bytes };
 }
+
+/**
+ * The underworld's pictures (tools/onu/textures.mjs; underworld.js): per material its colour (sRGB, its occlusion
+ * folded in) and its normal map (data), repeating, mipmapped - ASTC where `gpu` holds them, else decoded from the JPEGs
+ * of `tex`. On a device with little memory (`small`) one level down.
+ * @param {{gpu?:Object<string,{c:Uint8Array,n:Uint8Array}>, tex?:Object<string,{c:Uint8Array,n:Uint8Array}>}} src
+ * @returns {Promise<{textures:Object<string,{colour:THREE.Texture, normal:THREE.Texture}>, bytes:number}>}
+ */
+export async function onuTextures(src, { maxAnisotropy = 1, small = false } = {}) {
+  const textures = {};
+  let bytes = 0;
+  const anisotropy = Math.min(4, maxAnisotropy);
+  if (src.gpu) {
+    for (const [k, f] of Object.entries(src.gpu)) {
+      const make = (b) => {
+        const tex = gpuTexture(readGpuTexture(b), { anisotropy, repeat: true, skip: small ? 1 : 0 });
+        for (const m of tex.mipmaps) bytes += m.data.byteLength;
+        tex.onUpdate = () => { for (const m of tex.mipmaps) m.data = null; tex.onUpdate = null; };
+        return tex;
+      };
+      textures[k] = { colour: make(f.c), normal: make(f.n) };
+    }
+    return { textures, bytes };
+  }
+  const tex = async (b, srgb) => {
+    let img = await bitmapOf(b, 'image/jpeg');
+    if (small && img.width > 512 && typeof createImageBitmap === 'function') {
+      try { img = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high' }); } catch (e) { /* (kept full size) */ }
+    }
+    const t = new THREE.Texture(img);
+    t.flipY = false;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = anisotropy;
+    t.needsUpdate = true;
+    return t;
+  };
+  for (const [k, f] of Object.entries(src.tex || {})) textures[k] = { colour: await tex(f.c, true), normal: await tex(f.n, false) };
+  return { textures, bytes };
+}

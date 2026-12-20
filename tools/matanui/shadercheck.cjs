@@ -16,7 +16,7 @@ const dist = path.resolve(args.find((a) => !a.startsWith('--')) || 'dist');
 const strict = args.includes('--strict');
 // the benchmark route's places (CONFIG.perf.benchmark) and the two cameras the owner photographed between them
 const ROUTE = ['ta_beach', 'lake_of_fire', 'ta_koro', 'charred_forest', 'ga_beach', 'ga_koro', 'naho_falls', { x: 360, z: -430, facing: -2.76 },
-  'le_koro', { x: 736, z: 1072, facing: 0.35 }, 'fau_swamp', 'po_koro', 'ko_koro', 'kini_nui', 'mount_ihu', 'onu_koro'];
+  'le_koro', { x: 736, z: 1072, facing: 0.35 }, 'fau_swamp', 'po_koro', 'ko_koro', 'kini_nui', 'mount_ihu', 'onu_tunnel_po'];
 const only = args.find((a) => a.startsWith('--stops='));
 const STOPS = only ? only.slice(8).split(',').map((t) => (t.includes(':') ? (([x, z, f]) => ({ x: +x, z: +z, facing: +f }))(t.split(':')) : t)) : ROUTE;
 

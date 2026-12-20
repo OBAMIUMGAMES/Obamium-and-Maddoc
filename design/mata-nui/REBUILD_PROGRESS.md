@@ -2,6 +2,62 @@
 
 Plan: `MATA_NUI_REBUILD_PLAN.md`. Newest first.
 
+## 2026-12-20 — LM-10: Onu-Koro and its tunnels as a separate map; the five surface mouths (0.38.0)
+
+The owner's requests:
+- Build Onu-Koro and the tunnel system from the modular cave kit, as a **separate map**.
+- Put each tunnel's surface entrance where the lore puts it, looking natural in its biome.
+- Huts of rough, ancient-looking stone; the owner's Noble Ruru as the face over Whenua's Great Hall.
+- After the first review:
+  - Onu-Koro has no door of its own on the surface;
+  - Ta-Wahi's mouth near Mangai or hidden by the ground;
+  - Po-Wahi's mouth in sandstone, from the Drive desert rocks or recoloured Quaternius rocks;
+  - Le-Wahi's mouth moved off its slope and covered in Quaternius plants.
+
+**The underworld** (`tools/onu/`, `src/js/world/underworld.js`, `design/mata-nui/ONU_KORO_UNDERWORLD.md`):
+- A second world, `onu`, loaded only underground and unloaded on the way out.
+- The floor and roof are sampled from the kit's collision meshes. Where there is no cave, the floor rises to the roof
+  and becomes wall: no invisible barriers.
+- A steep face (the portal skirts, n.z 0.36–0.5) gives way to the floor below it when there is 4.2 m of room under it
+  (`fields.py` `floor_at`). This removed a phantom wall in the Po-Wahi tunnel.
+- The old in-island Onu-Koro and its kit are removed (`koro_onu.glb`, `kit_koro_onu.py`, `plan_onu.py`).
+
+**The five surface mouths.** Each is a baked landmark (`tools/landmarks/onu_mouths.py`), ~42k / 21k / 7.6k triangles
+at LOD0/1/2:
+
+| Mouth | Where | Look |
+|---|---|---|
+| Po-Wahi | The canyon's east-facing cliff | Kit-bashed from Erroratten's desert rock pack (CC BY 4.0) in sandstone; a squared portal in sandstone blocks; Midak's dome hut |
+| Ko-Wahi | The icy mountainside | Granite under snow, the totem and the orb tower |
+| Papa Nihu | The sea cliff over the cove | Wet bedded rock, post-and-lintel |
+| Ta-Wahi | The head of a narrow ash-and-basalt ravine on Mangai's flank, 246 m from the crater | Columnar basalt; its 15–25 m walls hide it from all but down the ravine |
+| Le-Wahi | Level jungle floor west of Le-Koro | A mossy broken hole; a thicket of MegaKit bushes, ferns and broad leaves round it (`06_scatter.py` `thicket`), a 5 m path to the door |
+
+- No surface place is called Onu-Koro: the Po mouth's gazetteer entry and fast-travel stop are now `onu_tunnel_po`,
+  `PO-WAHI TUNNEL`.
+- **Ko icicles.** The Ko icicles over the bore are short (tips ≥ 4.1 m), so they no longer read as ground and block the
+  doorway.
+- **Texture fill.** `tools/landmarks/lmfill.py` fills unbaked texels from their nearest baked neighbour. This removes
+  black drops at UV seams.
+
+**Checks**
+- In the built game, walking into each of the five mouths loads the underworld (`landmarkshots --walk`,
+  `mouth-<m>-walk-in`: crossed `onu`).
+- Coming out of the Po-Wahi mouth returns to the island before its door.
+- Underworld walks pass: Po mouth to the plaza, and the plaza to the Ta fork.
+- Traversecheck: 56 climbs, all pass.
+- Walkcheck: the same 11 Kini-Nui lines as at 0.37.0.
+
+**Licences.**
+- The Noble Ruru is decimated from the owner's `Ruru_HP.obj`. Its source and licence are unknown: the owner should
+  confirm it may be redistributed. The OBJ stays out of the repository.
+- The Po rock credits Erroratten (CC BY 4.0, root `README.md`). Only the baked model ships.
+
+**Evidence:** `production/qa/evidence/landmarks/onu-0.38.0/`.
+
+**Tests:** 1,085 of 1,086 pass. The one failure, `network.test.mjs` "climbing a boulder of Ta-Wahi…", also fails at
+0.37.0. The other three 0.37.0 failures now pass.
+
 ## 2026-12-20 — LM-9: Kini-Nui's great temple rebuilt as a landmark, the waterfall's gravel, terrain anti-tiling (0.37.0)
 
 The owner's requests:

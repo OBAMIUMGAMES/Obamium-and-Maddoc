@@ -70,8 +70,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { decodeWorld } from './world/worldData.js';
 import { installNightGrade } from './world/nightGrade.js';
 import { buildMataNui } from './world/matanui.js';
+import { buildUnderworld } from './world/underworld.js';
 import { STYLE_NAMES, nextStyle } from './world/style.js';
-import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures, landmarkTextures } from './world/loader.js';
+import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures, landmarkTextures, onuTextures } from './world/loader.js';
 import { supportsAstc } from './world/gpuTextures.js';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
@@ -1684,6 +1685,67 @@ async function worldTextures(d, smallGpu) {
   G.worldTextures = { kind: 'rgba8' };
   return { surface, layers, flora, rock, coverAtlas, landmarkTex: lm.textures };
 }
+let onuLoad = null; // the underworld being loaded (a promise of its map)
+/**
+ * ONU-KORO AND ITS TUNNELS (underworld.js), loaded once: its data script, its pictures (ASTC where the GPU has it), its
+ * map; the fighters' traversal clips (the island's, if it is loaded; else its own copy of them).
+ */
+function loadOnu(step = () => {}) {
+  if (maps.onu) return Promise.resolve(maps.onu);
+  if (onuLoad) return onuLoad;
+  const t0 = performance.now();
+  onuLoad = (async () => {
+    step('DESCENDING', 0.1);
+    await nextFrame();
+    const d = await loadWorldScript('onu');
+    step('LIGHTING THE LIGHTSTONES', 0.4);
+    await nextFrame();
+    const data = decodeWorld(d.meta, d.files);
+    const small = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
+    let tex = null;
+    if (cfg.matanui.textures.gpu && supportsAstc(renderer)) {
+      try { const pack = await loadWorldScript('onu-gpu'); tex = await onuTextures({ gpu: pack.gpu }, { maxAnisotropy: aniso, small }); } catch (e) { console.warn('ONU-KORO: the GPU textures could not be used; the pictures are decoded instead:', e); }
+      forgetWorldScript('onu-gpu');
+    }
+    if (!tex) {
+      try { const pack = await loadWorldScript('onu-tex'); tex = await onuTextures({ tex: pack.tex }, { maxAnisotropy: aniso, small }); } catch (e) { console.warn('ONU-KORO: its pictures did not load:', e); tex = { textures: {} }; }
+      forgetWorldScript('onu-tex');
+    }
+    step('CARVING THE TUNNELS', 0.7);
+    await nextFrame();
+    const m = buildUnderworld(data, cfg.onu, { files: d.files, textures: tex.textures }, cfg.matanui.ground);
+    const libs = maps.matanui && maps.matanui.traversal ? maps.matanui.traversal.libs : {};
+    if (!Object.keys(libs).length) {
+      for (const [id, bytes] of Object.entries(d.traversal || {})) {
+        try { libs[id] = await parseTraversal(bytes); } catch (e) { console.warn(`ONU-KORO: ${id}'s traversal clips could not be read:`, e); }
+      }
+    }
+    // no climbing of the rock itself underground (its walls are its mounds' rock: the climbing would take him into it)
+    m.traversal = { libs, routes: buildRoutes(m.ground, { routes: [], ladderPieces: [] }, { sites: [] }), sites: null, spots: {}, list: [],
+      cfg: { ...cfg.traversal, climb: { ...cfg.traversal.climb, surface: null } } };
+    forgetWorldScript('onu');
+    maps.onu = m;
+    scene.add(m.group);
+    G.onuLoadMs = Math.round(performance.now() - t0);
+    return m;
+  })();
+  onuLoad.catch(() => { onuLoad = null; });
+  return onuLoad;
+}
+/** The world the journey was last in ('matanui' or 'onu'). */
+function lastWorld() {
+  try { const st = journeyStore(); const w = st && st.getItem('toaku.journey.world'); return w === 'onu' ? 'onu' : 'matanui'; } catch (_) { return 'matanui'; }
+}
+let crossing = false;
+/**
+ * Through a tunnel's mouth to the other world: the loading screen, the world `to` (loaded the first time), the
+ * fighter where the mouth leads (`place`: a place, or a function of the map that gives one).
+ */
+async function crossWorld(to, place) {
+  if (crossing) return false;
+  crossing = true;
+  try { return await enterWorld(G.charId, place, to); } finally { crossing = false; }
+}
 /**
  * The island's traversal (docs/TRAVERSAL_SYSTEM.md): each fighter's baked clips (parsed once, shared by every body of
  * his kind), the ladders registered on its ground, and the developer's spots and route list from the survey of its own
@@ -1709,7 +1771,7 @@ function attachTraversal(p) {
   const lib = T && T.libs[p.kind];
   p.trav = null;
   if (!lib) return null;
-  try { p.trav = new Traverser(p, lib, { cfg: cfg.traversal, routes: T.routes, kind: p.kind }); } catch (e) { console.warn(`MATA NUI: no traversal for ${p.kind}:`, e); }
+  try { p.trav = new Traverser(p, lib, { cfg: T.cfg || cfg.traversal, routes: T.routes, kind: p.kind }); } catch (e) { console.warn(`MATA NUI: no traversal for ${p.kind}:`, e); }
   return p.trav;
 }
 /** The two HUDs' button sets (docs/TRAVERSAL_SYSTEM.md, "The two HUDs"): the fight's, and the exploration HUD's. */
@@ -1732,23 +1794,25 @@ function setExploreHud(on) {
  * ground around his place is built, then the game on the island - where he last was, or on Ta-Wahi's beach.
  * @param {{x:number, z:number, facing?:number, y?:number}|string} [at] a place to start at instead (or a landmark's id)
  */
-async function enterWorld(id = G.charId, at = null) {
+async function enterWorld(id = G.charId, at = null, worldId = null) {
   const c = rosterOf(id);
   if (!assetsReady || !c || !available(c) || G.mode === 'loading') return false;
   G.mode = 'loading';
   endIntroUi();
   setScreen(null);
   document.body.classList.remove('in-game'); // (no HUD behind the loading screen)
-  worldLoading(true, 'CHARTING THE ISLAND', 0.05);
+  const wid = worldId || (at ? 'matanui' : lastWorld());
+  worldLoading(true, wid === 'onu' ? 'DESCENDING' : 'CHARTING THE ISLAND', 0.05);
   try {
-    const map = await loadMataNui((text, k) => worldLoading(true, text, k));
+    const map = await (wid === 'onu' ? loadOnu : loadMataNui)((text, k) => worldLoading(true, text, k));
     worldLoading(true, 'ARRIVING', 0.9);
     await nextFrame();
     const t0 = performance.now();
-    let place = typeof at === 'string' ? landmarkPlace(map, at) : at;
-    if (!place) place = readPlace(journeyStore(), 'matanui', (q) => map.ground.standable(q.x, q.z, 1.4, q.y) && !map.lost(q));
+    let place = typeof at === 'function' ? at(map) : typeof at === 'string' ? landmarkPlace(map, at) : at;
+    if (!place) place = readPlace(journeyStore(), wid, (q) => map.ground.standable(q.x, q.z, 1.4, q.y) && !map.lost(q));
     G.mode = 'title'; // (newGame takes it from here)
-    newGame(id, 'matanui', place);
+    newGame(id, wid, place);
+    saveJourney();
     // every shader the island and what stands on it need, and one real frame, before the screen clears
     renderer.compile(scene, camera);
     warmShadowPass();
@@ -1762,7 +1826,7 @@ async function enterWorld(id = G.charId, at = null) {
     banner(placeTitle(pl), 'place');
     return true;
   } catch (e) {
-    console.error('MATA NUI could not be loaded:', e);
+    console.error(`${wid === 'onu' ? 'ONU-KORO' : 'MATA NUI'} could not be loaded:`, e);
     worldLoading(false);
     G.mode = 'title';
     toTitle();
@@ -1812,7 +1876,10 @@ function saveJourney() {
   const p = G.player;
   if (!G.openWorld || !p || !p.alive || !G.map.openWorld) return;
   const s = G.map.safePoint(p.pos.x, p.pos.z);
-  try { const st = journeyStore(); if (st) st.setItem(placeRecord.key('matanui'), placeRecord.write({ x: s.x, y: s.y, z: s.z, facing: p.facing, fighter: G.charId })); } catch (_) { /* storage full or unavailable */ }
+  try {
+    const st = journeyStore();
+    if (st) { st.setItem(placeRecord.key(G.map.id), placeRecord.write({ x: s.x, y: s.y, z: s.z, facing: p.facing, fighter: G.charId })); st.setItem('toaku.journey.world', G.map.id); }
+  } catch (_) { /* storage full or unavailable */ }
   if (G.map.day) G.map.day.save();                                  // (the island's hour is kept with the journey)
 }
 /**
@@ -1873,6 +1940,7 @@ function stepWorld(dt, p) {
     if (G.lostT >= J.lostGrace) recoverInWorld(map.fluidKind(p.pos) === 'lava' ? 'lava' : 'water');
   } else G.lostT = 0;
   if (p.trav && p.trav.recoverWhy) recoverInWorld(p.trav.recoverWhy, false);
+  stepMouths(p);
   stepWorldHud(dt, p);
   // where he is: named on arriving (a region, then a place in it), shown in the HUD
   const pl = map.place, news = placeWatch.update(dt, pl);
@@ -1881,6 +1949,25 @@ function stepWorld(dt, p) {
   put('wPlace', pl.landmark ? pl.landmark.id : '', () => { $('#world-place').textContent = pl.landmark ? pl.landmark.name.toUpperCase() : ''; });
   if (map.day) { const c = map.day.clock(); put('wClock', c, () => { $('#world-clock').textContent = c; }); }
   if ((G.saveT -= dt) <= 0) { G.saveT = J.saveEvery; saveJourney(); }
+}
+
+/**
+ * The tunnels' mouths (design/mata-nui/ONU_KORO_UNDERWORLD.md): walking into one on the island takes him down into the
+ * underworld (CONFIG.matanui.onuMouths); walking out of one underground (underworld.js mouthAt) brings him up where
+ * it opens on the island. Not in a fight, nor while a cinematic plays.
+ */
+function stepMouths(p) {
+  const map = G.map;
+  if (crossing || G.mode !== 'playing' || world.cinematic() || ultimates.running || modeSwitch.engaged) return;
+  if (map.underworld) {
+    const m = map.mouthAt(p.pos);
+    const s = m && cfg.matanui.onuMouths.find((q) => q.id === m.to);
+    if (s) crossWorld('matanui', { x: s.arrive[0], z: s.arrive[1], facing: s.facing });
+    return;
+  }
+  for (const q of cfg.matanui.onuMouths) {
+    if (q.at && Math.hypot(p.pos.x - q.at[0], p.pos.z - q.at[1]) < q.r && Math.abs(p.pos.y - q.y) < 3) { crossWorld('onu', (m) => m.arrival(q.to)); return; }
+  }
 }
 
 /** The exploration HUD's own elements. */
@@ -2445,7 +2532,7 @@ window.__game = {
   G, world, CONFIG, ROSTER, LOCATIONS, spawnTonua, spawnBohrok, elements, newGame, showSelect, select, fire,
   confirmFighter, skipIntro, showLocations, focusLocation, fightAt, maps,
   /** MATA NUI (tests, captures): load the island, enter it (at a landmark's id or { x, z }), move the fighter there. */
-  loadMataNui, enterWorld, saveJourney,
+  loadMataNui, loadOnu, enterWorld, crossWorld, saveJourney,
   /**
    * THE TRAVERSAL (tests, the debug view): its state, the route spots (routesData.js) and a teleport to one, the routes,
    * the HUD switch, the debug view on / off.

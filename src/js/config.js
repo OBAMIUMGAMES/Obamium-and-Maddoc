@@ -1146,7 +1146,7 @@ export const CONFIG = {
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
       near: 220, mid: 560, far: 2500, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan', koro_onu: 'rock_brown' }, stoneScale: 1, grain: [0.55, 1.7],
+      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan' }, stoneScale: 1, grain: [0.55, 1.7],
       fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the
@@ -1283,6 +1283,43 @@ export const CONFIG = {
       },
       seaLod: [110, 150],
     },
+    // the tunnels' mouths on the island (design/mata-nui/ONU_KORO_UNDERWORLD.md, "Surface mouths"): walking into one
+    // (`at`, within `r` m, `y` m of its floor) takes a fighter down into the underworld, to the mouth `to` there
+    // (CONFIG.onu, underworld.js); coming up out of that mouth he stands at `arrive` facing `facing` (radians: 0 is +z)
+    onuMouths: [
+      // each where its landmark stands (tools/landmarks/game_export.mjs, `onu_mouth_<id>`): `at` 1.2 m inside the
+      // threshold, `y` its sill; `arrive` 7 m out before the door, facing out of the hill
+      { id: 'po', to: 'po_mouth', at: [-468.7, -905.0], r: 2.4, y: 4.1, arrive: [-460.5, -905.0], facing: Math.PI / 2 },
+      { id: 'ko', to: 'ko_mouth', at: [-750.8, -490.1], r: 2.2, y: 65.3, arrive: [-759.0, -489.4], facing: -1.481 },
+      { id: 'papa_nihu', to: 'pn_mouth', at: [-798.9, -988.8], r: 2.4, y: 12.1, arrive: [-799.3, -997.0], facing: -3.092 },
+      { id: 'ta', to: 'ta_mouth', at: [114.2, 608.8], r: 2.4, y: 160.4, arrive: [118.3, 615.9], facing: 0.524 },
+      { id: 'le', to: 'le_mouth', at: [-653.0, 749.3], r: 2.6, y: 4.1, arrive: [-646.2, 753.9], facing: 0.988 },
+    ],
+  },
+
+  /**
+   * ONU-KORO AND ITS TUNNELS (src/js/world/underworld.js, design/mata-nui/ONU_KORO_UNDERWORLD.md): the underworld, a map
+   * of its own. `gain`: the baked light's brightness over its exposure; `relief`: how much the normal maps' grain shades
+   * the rock; `glow`: the lightstones' own brightness; `near` / `far`: m from a coarse cell's square within which its fine
+   * level is drawn / anything of it is (`lodSlack`: m the fine level is kept past `near`); the fighters' light: `fill`
+   * (a hemisphere's sky and ground colours and intensity) and the `lamps.count` baked lamps nearest the viewer within
+   * `lamps.reach` m, as point lights (`gain` x their power, `range` x their reach); `daylight`: the colour past a mouth,
+   * on a veil `veil` m wide and high; `mouthWidth`: m either side of a mouth's middle that walking out of it counts.
+   */
+  onu: {
+    clip: { near: 0.2, far: 420 },
+    gain: 1.0, relief: 0.35, glow: 2.4,
+    near: 30, far: 330, lodSlack: 8,
+    plain: { window: 0xffc070 },
+    fog: { colour: 0x141c2c, near: 60, far: 380 },
+    fill: { sky: 0x5d6f96, ground: 0x2a1c10, intensity: 0.9 },
+    lamps: { count: 4, reach: 40, gain: 1.6, range: 1.2 },
+    water: { colour: 0x0e2a36, opacity: 0.82 },
+    daylight: 0xe8f0ff, veil: [30, 18], spill: 16, spillGain: 0.55, hazeGain: 0.05,
+    mouthWidth: 4,
+    reflect: 0.25,
+    camera: { eye: 2.0, top: 4.2, margin: 0.6, roofMargin: 0.5 },
+    arena: { radius: 30, top: 8, spawn: [10, 20], spawnRise: 3, fireRings: [[8, 6], [16, 10]] },
   },
 
   /**
@@ -1668,7 +1705,7 @@ export const CONFIG = {
         { place: 'kini_nui', name: 'KINI-NUI', run: true },
         { place: 'po_koro', name: 'PO-KORO', run: true },
         { place: 'ko_koro', name: 'KO-KORO' },
-        { place: 'onu_koro', name: 'ONU-KORO' },
+        { place: 'onu_tunnel_po', name: 'PO-WAHI TUNNEL' },
         { place: 'mount_ihu', name: 'MOUNT IHU' },
       ],
       abStop: { x: 360, z: -430, facing: -2.76, name: 'NAHO MEADOW' },

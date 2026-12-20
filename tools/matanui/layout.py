@@ -131,6 +131,16 @@ LANDMARK_GROUNDS = [
     {'landmark': 'toa_head', 'b': (0.0, -131.0), 'half': (6.5, 4.0), 'top': -7.95, 'blend': 5.0, 'below': True},   # (and at Kini-Nui's end)
     {'landmark': 'kini_temple', 'b': (0.0, 26.5), 'half': (11.0, 3.5), 'top': 0.0, 'blend': 6.0},                  # (the temple's forecourt, under its apron)
 ]
+# the Onu-Koro tunnels' mouths (tools/landmarks/onu_mouths.py): the ground under each bore let down below its sill (the
+# hill's slope never rises through the floor), and a level apron before its door easing into the land, `bare`: no
+# prop stands on it (06_scatter: a bush in the doorway hid Le-Wahi's)
+for _m in ('po', 'ko', 'pn', 'ta', 'le'):
+    LANDMARK_GROUNDS += [
+        {'landmark': f'onu_mouth_{_m}', 'b': (0.0, -4.5), 'half': (2.6, 5.0), 'top': -0.5 if _m == 'le' else -0.35, 'blend': 1.5, 'below': True},
+        {'landmark': f'onu_mouth_{_m}', 'b': (0.0, 5.0), 'half': (4.5, 4.0), 'top': -0.02, 'blend': 7.0, 'bare': _m != 'le'},
+    ]
+# (Le-Wahi's mouth hides in its thicket: only a path 5 m wide kept bare up to its door, the undergrowth either side)
+LANDMARK_GROUNDS += [{'landmark': 'onu_mouth_le', 'b': (0.0, 5.0), 'half': (1.6, 4.0), 'top': -0.02, 'blend': 7.0, 'bare': True}]
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through
     'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (752, 560)], 'width_mu': 7.5, 'ev': 'early'},
@@ -169,7 +179,6 @@ SITES = {
     'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
     'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
-    'onu_koro': {'at': (300, 215), 'size': (250.0, 200.0), 'underground': True},   # the main cavern, without its tunnels and mines
     'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'clear': 110.0,
                  # `temple`: the platform's middle, world metres, pinned (it was found from the stream's bank, which the
                  # widened reach moves; the stone head and its viaduct are placed by it). `bridge`: the stone head's
@@ -285,8 +294,19 @@ LANDMARKS = [
     {'id': 'ko_beach', 'name': 'KO-WAHI BEACH', 'kind': 'shore', 'region': 'ko', 'at': (197, 366), 'ev': 'map'},
     {'id': 'ko_kini', 'name': 'KO-KINI', 'kind': 'kini', 'region': 'ko', 'at': (428, 440), 'ev': 'map'},
     # Onu-Wahi
-    {'id': 'onu_koro', 'name': 'ONU-KORO', 'kind': 'koro', 'region': 'onu', 'at': (300, 215), 'ev': 'map', 'layer': 'under'},
-    {'id': 'onu_kini', 'name': 'ONU-KINI', 'kind': 'kini', 'region': 'onu', 'at': (470, 290), 'ev': 'map', 'layer': 'under'},
+    # Onu-Koro and Onu-Kini are under the ground, a map of their own (tools/onu; src/js/world/underworld.js): on the
+    # island their tunnels' five mouths (tools/landmarks/onu_mouths.py), each name on its landmark, a body before its door.
+    # No mouth is Onu-Koro's own: the village is reached only through the tunnels, so each takes its wahi's name
+    {'id': 'onu_tunnel_po', 'name': 'PO-WAHI TUNNEL', 'kind': 'structure', 'region': 'po', 'at': (342.1, 194.3), 'ev': 'map',
+     'on': {'id': 'onu_mouth_po', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
+    {'id': 'onu_tunnel_ko', 'name': 'KO-WAHI TUNNEL', 'kind': 'structure', 'region': 'ko', 'at': (245.9, 334.5), 'ev': 'design',
+     'on': {'id': 'onu_mouth_ko', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
+    {'id': 'onu_tunnel_pn', 'name': 'PAPA NIHU TUNNEL', 'kind': 'structure', 'region': 'onu', 'at': (230.1, 165.5), 'ev': 'design',
+     'on': {'id': 'onu_mouth_pn', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
+    {'id': 'onu_tunnel_ta', 'name': 'TA-WAHI TUNNEL', 'kind': 'structure', 'region': 'ta', 'at': (538.8, 706.0), 'ev': 'map',
+     'on': {'id': 'onu_mouth_ta', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
+    {'id': 'onu_tunnel_le', 'name': 'LE-WAHI TUNNEL', 'kind': 'structure', 'region': 'le', 'at': (279.7, 753.4), 'ev': 'map',
+     'on': {'id': 'onu_mouth_le', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
     {'id': 'papa_nihu', 'name': 'PAPA NIHU REEF', 'kind': 'shore', 'region': 'onu', 'at': (150, 150), 'ev': 'map'},
     {'id': 'onu_beach', 'name': 'ONU-WAHI COAST', 'kind': 'shore', 'region': 'onu', 'at': (253, 141), 'ev': 'map'},
     # the centre

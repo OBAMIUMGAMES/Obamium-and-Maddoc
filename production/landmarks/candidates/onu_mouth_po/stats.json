@@ -1,0 +1,45 @@
+{
+ "LOD0": {
+  "po_rock_LOD0": 39838,
+  "po_stone_LOD0": 2234,
+  "po_void_LOD0": 2,
+  "total": 42074
+ },
+ "LOD1": {
+  "po_rock_LOD1": 19918,
+  "po_stone_LOD1": 1116,
+  "po_void_LOD1": 2,
+  "total": 21036
+ },
+ "LOD2": {
+  "po_rock_LOD2": 7170,
+  "po_stone_LOD2": 402,
+  "po_void_LOD2": 2,
+  "total": 7574
+ },
+ "textures": {
+  "po_rock": {
+   "basecolor": "po_rock_basecolor.jpg",
+   "normal": "po_rock_normal.png",
+   "orm": "po_rock_orm.png"
+  },
+  "po_stone": {
+   "basecolor": "po_stone_basecolor.jpg",
+   "normal": "po_stone_normal.png",
+   "orm": "po_stone_orm.png"
+  }
+ },
+ "mouth": {
+  "mouth": "po",
+  "bore": [
+   3.8,
+   4.8
+  ],
+  "depth": 9.0,
+  "rock_tris": 39838,
+  "stone_tris": 2234,
+  "plain": {
+   "void": 2
+  }
+ }
+}

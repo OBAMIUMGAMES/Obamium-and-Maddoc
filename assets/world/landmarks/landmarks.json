@@ -233,6 +233,366 @@
     }
    },
    "gpuBytes": 7817440
+  },
+  {
+   "id": "onu_mouth_po",
+   "name": "PO-WAHI TUNNEL",
+   "at": [
+    -467.5,
+    4.1,
+    -905
+   ],
+   "yaw": -1.5707963267948966,
+   "lod": [
+    110,
+    330
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "y": [
+      -9,
+      1.4
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 4.55
+    }
+   ],
+   "tris": [
+    42074,
+    21036,
+    7574
+   ],
+   "materials": {
+    "po_rock": {
+     "colour": "onu_mouth_po_po_rock_c",
+     "normal": "onu_mouth_po_po_rock_n",
+     "size": 1024,
+     "roughness": 0.702,
+     "metalness": 0.027,
+     "gpuBytes": 1252576
+    },
+    "po_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "po_stone": {
+     "colour": "onu_mouth_po_po_stone_c",
+     "normal": "onu_mouth_po_po_stone_n",
+     "size": 1024,
+     "roughness": 0.626,
+     "metalness": 0.02,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
+   "id": "onu_mouth_ko",
+   "name": "KO-WAHI TUNNEL",
+   "at": [
+    -752,
+    65.3,
+    -490
+   ],
+   "yaw": 1.661,
+   "lod": [
+    110,
+    330
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -1.55,
+      1.55
+     ],
+     "y": [
+      -9,
+      1.4
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 4.05
+    }
+   ],
+   "tris": [
+    42487,
+    21323,
+    7777
+   ],
+   "materials": {
+    "ko_rock": {
+     "colour": "onu_mouth_ko_ko_rock_c",
+     "normal": "onu_mouth_ko_ko_rock_n",
+     "size": 1024,
+     "roughness": 0.798,
+     "metalness": 0.018,
+     "gpuBytes": 1252576
+    },
+    "ko_orb_glow": {
+     "factor": [
+      0.62,
+      0.86,
+      1
+     ],
+     "roughness": 0.20000000298023224,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ko_ice": {
+     "factor": [
+      0.7,
+      0.84,
+      0.95
+     ],
+     "roughness": 0.15000000596046448,
+     "metalness": 0
+    },
+    "ko_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ko_stone": {
+     "colour": "onu_mouth_ko_ko_stone_c",
+     "normal": "onu_mouth_ko_ko_stone_n",
+     "size": 1024,
+     "roughness": 0.675,
+     "metalness": 0.02,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
+   "id": "onu_mouth_pn",
+   "name": "PAPA NIHU TUNNEL",
+   "at": [
+    -799,
+    12.1,
+    -990
+   ],
+   "yaw": 0.05,
+   "lod": [
+    110,
+    330
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "y": [
+      -9,
+      1.4
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 4.35
+    }
+   ],
+   "tris": [
+    41138,
+    20570,
+    7404
+   ],
+   "materials": {
+    "pn_rock": {
+     "colour": "onu_mouth_pn_pn_rock_c",
+     "normal": "onu_mouth_pn_pn_rock_n",
+     "size": 1024,
+     "roughness": 0.803,
+     "metalness": 0.02,
+     "gpuBytes": 1252576
+    },
+    "pn_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "pn_stone": {
+     "colour": "onu_mouth_pn_pn_stone_c",
+     "normal": "onu_mouth_pn_pn_stone_n",
+     "size": 1024,
+     "roughness": 0.737,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
+   "id": "onu_mouth_ta",
+   "name": "TA-WAHI TUNNEL",
+   "at": [
+    114.8,
+    160.4,
+    609.8
+   ],
+   "yaw": -2.618,
+   "lod": [
+    110,
+    330
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "y": [
+      -9,
+      1.4
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 4.55
+    }
+   ],
+   "tris": [
+    42040,
+    21024,
+    7576
+   ],
+   "materials": {
+    "ta_rock": {
+     "colour": "onu_mouth_ta_ta_rock_c",
+     "normal": "onu_mouth_ta_ta_rock_n",
+     "size": 1024,
+     "roughness": 0.786,
+     "metalness": 0.021,
+     "gpuBytes": 1252576
+    },
+    "ta_sill_glow": {
+     "factor": [
+      1,
+      0.42,
+      0.08
+     ],
+     "roughness": 0.5,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_stone": {
+     "colour": "onu_mouth_ta_ta_stone_c",
+     "normal": "onu_mouth_ta_ta_stone_n",
+     "size": 1024,
+     "roughness": 0.669,
+     "metalness": 0.022,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
+   "id": "onu_mouth_le",
+   "name": "LE-WAHI TUNNEL",
+   "at": [
+    -652,
+    4.1,
+    750
+   ],
+   "yaw": -2.154,
+   "lod": [
+    110,
+    330
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -2.0500000000000003,
+      2.0500000000000003
+     ],
+     "y": [
+      -9,
+      1.4
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 4.95
+    }
+   ],
+   "tris": [
+    47056,
+    23522,
+    8424
+   ],
+   "materials": {
+    "le_rock": {
+     "colour": "onu_mouth_le_le_rock_c",
+     "normal": "onu_mouth_le_le_rock_n",
+     "size": 1024,
+     "roughness": 0.784,
+     "metalness": 0.02,
+     "gpuBytes": 1252576
+    },
+    "le_vine": {
+     "factor": [
+      0.1,
+      0.19,
+      0.05
+     ],
+     "roughness": 0.800000011920929,
+     "metalness": 0
+    },
+    "le_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 1252576
   }
  ]
 }

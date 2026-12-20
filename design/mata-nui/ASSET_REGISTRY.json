@@ -98,7 +98,8 @@
    "author": "project owner (commissioned/produced for this game)",
    "licence": "owner-supplied for this project; redistribution terms to confirm per file before commit",
    "obtained_from": "owner Google Drive folder B (1bIwOswO_N63WKYA1welscO2ExT0xQZ14)",
-   "status": "downloaded, not yet processed (ONU phase, after the surface and the villages)",
+   "status": "processed (0.38.0): the tunnel kit and the Onu-Koro hero pieces are snapped, decimated and re-baked by tools/onu/ into assets/world/onu/geo.bin; only that processed runtime geometry is committed, never the archives",
+  "redistribution_note": "UNCONFIRMED: the owner has not yet confirmed that processed derivatives may be published in this public repository; confirm or ask for removal",
    "archive_in_repo": false,
    "files": {
     "Onu-Wahi-Tunnel-Kit-V2.zip": 75657989,

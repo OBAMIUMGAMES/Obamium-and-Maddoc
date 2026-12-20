@@ -33,12 +33,10 @@ START = 'ta_beach'
 EXEMPT = {
     'ta_koro': 'on its rock in the Lake of Fire: reached by the bridge (a structure, not terrain)',
     'ga_koro': 'floats on Naho Bay: reached by its causeway (a structure, not terrain)',
-    'onu_koro': 'underground',
     'mangai': 'the crater: lava',
     'kumu_islets': 'islets off the south cape',
     'papa_nihu': 'a reef off the coast',
     'gali_landing': "an islet in Naho Bay's mouth",
-    'onu_kini': 'underground',
 }
 
 
