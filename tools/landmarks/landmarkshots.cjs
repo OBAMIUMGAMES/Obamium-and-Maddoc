@@ -32,6 +32,11 @@ const SHOTS = [
   { name: 'ba-kini-aerial', world: true, player: [-325.6, null, 392, 0.5], look: [-325.6, null, 450], eye: [-505, 175, 420], target: [-325, 52, 445], far: 20000 },
   { name: 'ba-kini-bridge-approach', world: true, player: [-325.6, null, 391, 0.5], look: [-325.6, null, 460] },
   { name: 'ba-kini-under-the-arches', world: true, player: [-325.6, null, 391, 0.5], look: [-325.6, null, 460], eye: [-287, 52.9, 452], target: [-325.6, 54, 438] },   // (1.4 m over the water: at 0.2 m the camera sat in it)
+  { name: 'kini-temple-oblique', world: true, player: [-325.6, null, 395, 0.5], look: [-325.6, null, 365], eye: [-392, 108, 322], target: [-325.6, 70, 368], far: 20000 },   // (the great temple: kini_temple.py)
+  { name: 'kini-temple-from-the-bridge', world: true, player: [-325.6, null, 398, 0.5], look: [-325.6, null, 365], eye: [-313, 71, 410], target: [-325.6, 72, 362] },
+  { name: 'kini-temple-the-top', world: true, player: [-325.6, null, 381, 0.5], look: [-325.6, null, 364.9], eye: [-341, 77, 393], target: [-325.6, 69, 366] },
+  { name: 'kini-temple-the-suva', world: true, player: [-322.75, null, 374.3, 0.5], look: [-325.6, null, 364.9], eye: [-317, 70, 382], target: [-325.6, 68.6, 370.5] },
+  { name: 'kini-temple-a-tower', world: true, player: [-338, null, 392, 0.5], look: [-339.5, null, 378.8], eye: [-352, 63.6, 398], target: [-339.5, 76, 378.8] },
   { name: 'ba-kini-head-terrace', world: true, player: [-325.6, null, 512, 0.5], look: [-325.6, null, 530], eye: [-268, 98, 462], target: [-322, 66, 503] },
   { name: 'ba-telescope-platform-to-the-ocean', lm: 'great_telescope', player: [2, -4.5, 0], look: [30, -4.5], eye: [-13, 0.5, 8], target: [50, -9, -1], far: 20000 },   // (behind the base, past its side, out to sea)
   // the river banks (02_surface, 06_scatter) and the coast's sea stacks (tools/envassets/coast_formations.py)
@@ -45,6 +50,13 @@ const SHOTS = [
 // at the last point he should reach; `jump`: a jump on that step
 const WALKS = [
   { name: 'head-kini-bridge-to-the-amaja-circle', lm: 'toa_head', path: [[0, -141], [0, -60], [0, -42], [4.5, -40.5], [9.6, -35], [10.2, -27], [7.5, -21], [3, -19], [0, -26], [0, -31]], expect: 0.1, seconds: 95 },
+  // (0.37, the open round temple: off the viaduct's temple end, up the front flight, across the terrace, up the right
+  // inner flight to the dais; and from the west, up the side flight and round the terrace to the left inner flight)
+  // the great temple (kini_temple.py; its frame: front +y toward the viaduct, the platform's floor at 5, the court's 6,
+  // the Suva-Kaita's podium 8.25): off the viaduct, up the front staircase, over the court's rings, up a podium flight
+  { name: 'kini-viaduct-up-the-front-stair-to-the-suva-podium', lm: 'kini_temple', path: [[0, 40], [0, 29], [0, 26.5], [0, 17], [2.85, 10.4], [2.85, 9.2], [2.85, 4.4]], expect: 8.25, seconds: 70 },
+  { name: 'kini-west-up-the-side-flight-round-to-the-suva-podium', lm: 'kini_temple', path: [[33, 0], [27.5, 0], [17, 0], [14, 7], [8, 10.5], [2.85, 10.4], [2.85, 9.2], [2.85, 4.4]], expect: 8.25, seconds: 75 },
+  { name: 'kini-off-the-platform-edge', lm: 'kini_temple', from: [12, -6], path: [[12, -6], [30, -6]], expectBelow: 3.0, seconds: 8, jump: true },
   { name: 'head-off-the-viaduct-into-the-river', lm: 'toa_head', from: [0, -90], path: [[0, -90], [30, -90]], expectBelow: -15, seconds: 8, jump: true },
   { name: 'head-off-the-terrace-edge', lm: 'toa_head', from: [10, -14], path: [[10, -14], [26, -14]], expectBelow: -1, seconds: 8, jump: true },
   // (along the beach towards the formation, a right turn at the stair's foot - seaward - and up it, over the arch to the crater)

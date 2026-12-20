@@ -31,6 +31,14 @@ import lm_great_telescope_telescope_base_c from 'optional:../../../../assets/wor
 import lm_great_telescope_telescope_base_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_base_n.ktx2';
 import lm_great_telescope_telescope_arm_c from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_arm_c.ktx2';
 import lm_great_telescope_telescope_arm_n from 'optional:../../../../assets/world/landmarks/gpu/great_telescope_telescope_arm_n.ktx2';
+import lm_kini_temple_kini_temple_c from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_temple_c.ktx2';
+import lm_kini_temple_kini_temple_n from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_temple_n.ktx2';
+import lm_kini_temple_kini_tower_c from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_tower_c.ktx2';
+import lm_kini_temple_kini_tower_n from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_tower_n.ktx2';
+import lm_kini_temple_kini_metal_c from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_metal_c.ktx2';
+import lm_kini_temple_kini_metal_n from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_metal_n.ktx2';
+import lm_kini_temple_kini_shrine_c from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_shrine_c.ktx2';
+import lm_kini_temple_kini_shrine_n from 'optional:../../../../assets/world/landmarks/gpu/kini_temple_kini_shrine_n.ktx2';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -40,5 +48,5 @@ const registry = window.__worldData || (window.__worldData = {});
 registry['matanui-gpu'] = () => ({
   list,
   files: Object.fromEntries(Object.entries({ ground, foliage, cover, barkC, barkN, rockC, rockN }).filter(([, b]) => b.length).map(([k, b]) => [k, unzlibSync(b)])),
-  landmarks: Object.fromEntries(Object.entries({ toa_head_toa_head: [lm_toa_head_toa_head_c, lm_toa_head_toa_head_n], toa_head_outcrop: [lm_toa_head_outcrop_c, lm_toa_head_outcrop_n], toa_head_terrace: [lm_toa_head_terrace_c, lm_toa_head_terrace_n], toa_head_viaduct: [lm_toa_head_viaduct_c, lm_toa_head_viaduct_n], great_telescope_env_stack: [lm_great_telescope_env_stack_c, lm_great_telescope_env_stack_n], great_telescope_env_cliff: [lm_great_telescope_env_cliff_c, lm_great_telescope_env_cliff_n], great_telescope_telescope_base: [lm_great_telescope_telescope_base_c, lm_great_telescope_telescope_base_n], great_telescope_telescope_arm: [lm_great_telescope_telescope_arm_c, lm_great_telescope_telescope_arm_n] }).filter(([, [c, n]]) => c.length && n.length).map(([k, [c, n]]) => [k, { c: unzlibSync(c), n: unzlibSync(n) }])),
+  landmarks: Object.fromEntries(Object.entries({ toa_head_toa_head: [lm_toa_head_toa_head_c, lm_toa_head_toa_head_n], toa_head_outcrop: [lm_toa_head_outcrop_c, lm_toa_head_outcrop_n], toa_head_terrace: [lm_toa_head_terrace_c, lm_toa_head_terrace_n], toa_head_viaduct: [lm_toa_head_viaduct_c, lm_toa_head_viaduct_n], great_telescope_env_stack: [lm_great_telescope_env_stack_c, lm_great_telescope_env_stack_n], great_telescope_env_cliff: [lm_great_telescope_env_cliff_c, lm_great_telescope_env_cliff_n], great_telescope_telescope_base: [lm_great_telescope_telescope_base_c, lm_great_telescope_telescope_base_n], great_telescope_telescope_arm: [lm_great_telescope_telescope_arm_c, lm_great_telescope_telescope_arm_n], kini_temple_kini_temple: [lm_kini_temple_kini_temple_c, lm_kini_temple_kini_temple_n], kini_temple_kini_tower: [lm_kini_temple_kini_tower_c, lm_kini_temple_kini_tower_n], kini_temple_kini_shrine: [lm_kini_temple_kini_shrine_c, lm_kini_temple_kini_shrine_n], kini_temple_kini_metal: [lm_kini_temple_kini_metal_c, lm_kini_temple_kini_metal_n] }).filter(([, [c, n]]) => c.length && n.length).map(([k, [c, n]]) => [k, { c: unzlibSync(c), n: unzlibSync(n) }])),
 });

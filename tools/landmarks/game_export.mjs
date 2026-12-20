@@ -60,6 +60,19 @@ export const LANDMARKS = [
     // ramp (rampWay)
     clear: [{ x: [-92.5, -41.0], y: [5.6, 10.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 }],
   },
+  {
+    id: 'kini_temple', name: 'KINI-NUI', dir: 'kini_temple', files: ['kini_temple_LOD{k}.glb'],
+    // the great temple (kini_temple.py): its front stair's foot on the forecourt at y 62.3, toward +z (yaw pi): the
+    // stone head's viaduct arrives at the paved apron's end (z 394.1, deck y 62.4); the four towers share one texture
+    at: [-325.6, 62.3, 364.9], yaw: Math.PI,
+    size: { kini_temple: 2048, kini_shrine: 1024, kini_tower: 1024, kini_metal: 512 },
+    lod: [160, 460], shadow: 2,
+    // the Suva's two podium flights (kini_temple.py FL_*: x 1.55..4.15, 9 risers of 0.25 m, 0.45 m apart, from the
+    // court's 6.0 at their foot, y 8.856, to the landing's 8.25 at y 5.256): their ground the plane through the
+    // treads' middles (landmarksData.planeWay, feet within half a riser of every tread), so a wide body's ring never
+    // reads two risers as a wall; no headroom clip
+    clear: [{ x: [1.6, 4.1], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }, { x: [-4.1, -1.6], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }],
+  },
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
 const QUALITY = 'medium';     // astcenc's search effort

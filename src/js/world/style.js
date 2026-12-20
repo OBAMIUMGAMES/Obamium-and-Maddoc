@@ -23,7 +23,7 @@ import * as THREE from 'three';
 export const STYLE_NAMES = ['OFF', 'TERRAIN', '+FLORA', '+LIGHT'];
 
 /** The shader's program version: raised whenever STYLE_GLSL changes (part of every taking-part material's key). */
-export const STYLE_SHADER_VERSION = 2;
+export const STYLE_SHADER_VERSION = 3;
 
 /**
  * The shared uniforms (one object for every material: a change of a number reaches them all).
@@ -36,6 +36,11 @@ export const STYLE_SHADER_VERSION = 2;
  *        Impact's minimum on the trees' sun), how much of the canopy's shade on the ground lifts toward sunlight, -.
  * uStyCool / uStyWarm: the hue of the dark and the light tones (a multiplier, linear).
  * uStyShade / uStySun: the tint of the light in shade (sky, bounce) and of the sun's.
+ * uStyG: the land's gradient (Genshin Impact's "gradient tint": height and depth read by hue, not by noise) - m above
+ *        the sea where the low tint is whole and where the high one is; m from the viewer where the far tint begins and
+ *        where it is whole.
+ * uStyLow / uStyHigh: the low ground's tint and the high ground's (a multiplier, linear).
+ * uStyFar: the far ground's hue (rgb, at its own brightness) and how much of it it takes at most.
  */
 export function styleUniforms(cfg) {
   const s = cfg || {};
@@ -49,7 +54,36 @@ export function styleUniforms(cfg) {
     uStyWarm: { value: new THREE.Vector3(...(c.warm || [1.05, 1.02, 0.93])) },
     uStyShade: { value: new THREE.Vector3(...(l.shade || [0.9, 0.97, 1.12])) },
     uStySun: { value: new THREE.Vector3(...(l.sun || [1.04, 1.0, 0.94])) },
+    uStyG: { value: new THREE.Vector4(...gradientConfig(s.gradient).at) },
+    uStyLow: { value: new THREE.Vector3(...gradientConfig(s.gradient).low) },
+    uStyHigh: { value: new THREE.Vector3(...gradientConfig(s.gradient).high) },
+    uStyFar: { value: new THREE.Vector4(...gradientConfig(s.gradient).far) },
   };
+}
+
+/**
+ * The land's gradient (CONFIG.matanui.style.gradient) with its defaults: `low` and `high` tints, whole at `heights`
+ * [low, high] m above the sea; `far` [r, g, b, most] the far ground's hue, from `distance` [begins, whole] m. `false`:
+ * none (white tints, no far hue). Pure.
+ * @returns {{at:number[], low:number[], high:number[], far:number[]}}
+ */
+export function gradientConfig(g) {
+  if (g === false) return { at: [0, 1, 1e6, 2e6], low: [1, 1, 1], high: [1, 1, 1], far: [1, 1, 1, 0] };
+  const a = g || {}, h = a.heights || [10, 300], d = a.distance || [250, 1200], f = a.far || [0.92, 1.0, 1.1, 0.3];
+  return { at: [h[0], h[1], d[0], d[1]], low: a.low || [1.03, 1.0, 0.95], high: a.high || [0.95, 1.0, 1.05], far: f };
+}
+
+/**
+ * A colour under the land's gradient (the shader's mnGradient): tinted from low to high by `y` (m above the sea), then
+ * moved toward the far hue at its own brightness by `dist` (m from the viewer). Pure.
+ * @param {number[]} c linear rgb
+ */
+export function gradientTint(c, y, dist, cfg) {
+  const G = gradientConfig(cfg), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const t = ss(G.at[0], G.at[1], y), k = ss(G.at[2], G.at[3], dist) * G.far[3];
+  const m = c.map((v, i) => v * (G.low[i] + (G.high[i] - G.low[i]) * t));
+  const l = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+  return m.map((v, i) => v + (l * G.far[i] - v) * k);
 }
 
 /**
@@ -61,7 +95,13 @@ export function styleUniforms(cfg) {
 export const STYLE_GLSL = /* glsl */`
 #if MN_STYLE >= 1
 uniform vec4 uStyP, uStyC, uStyF, uStyL;
-uniform vec3 uStyCool, uStyWarm, uStyShade, uStySun;
+uniform vec3 uStyCool, uStyWarm, uStyShade, uStySun, uStyLow, uStyHigh;
+uniform vec4 uStyG, uStyFar;
+vec3 mnGradient(vec3 c, float y, float d) {
+  c *= mix(uStyLow, uStyHigh, smoothstep(uStyG.x, uStyG.y, y));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return mix(c, l * uStyFar.rgb, smoothstep(uStyG.z, uStyG.w, d) * uStyFar.w);
+}
 vec3 mnPaint(vec3 c) {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(l), c, uStyC.x), 0.0);

@@ -115,7 +115,7 @@ RIVERS = {
 #   steep:  how much steeper its banks are than the stream's own valley (0..1): rock, not a grassy bowl
 RIVER_REACHES = {
     'kini': {'at': (-325.6, 439.0), 'half': 41.5, 'along': 20.0, 'taper': 60.0,
-             'bars': 0.15, 'bar_side': (-1.0, 0.0), 'steep': 0.62},   # (bars downstream of the viaduct, beside it: not under its arches)
+             'bars': 0.0, 'bar_side': (-1.0, 0.0), 'steep': 0.62},   # (no dry bars: the river runs as one sheet under the viaduct and over the falls; a bar at the lip read as a dark mud patch)
 }
 # The ground where a landmark's way meets the island (production/landmarks), in the landmark's own frame (Blender
 # metres: bx across, by along, heights over its origin; where it stands: tools/matanui/data/landmarks.json): a level
@@ -129,6 +129,7 @@ LANDMARK_GROUNDS = [
     {'landmark': 'great_telescope', 'b': (-94.0, 7.9), 'half': (3.0, 3.9), 'top': -19.38, 'blend': 9.0},
     {'landmark': 'toa_head', 'b': (0.0, -47.0), 'half': (6.5, 8.0), 'top': -7.95, 'blend': 7.0, 'below': True},
     {'landmark': 'toa_head', 'b': (0.0, -131.0), 'half': (6.5, 4.0), 'top': -7.95, 'blend': 5.0, 'below': True},   # (and at Kini-Nui's end)
+    {'landmark': 'kini_temple', 'b': (0.0, 26.5), 'half': (11.0, 3.5), 'top': 0.0, 'blend': 6.0},                  # (the temple's forecourt, under its apron)
 ]
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through

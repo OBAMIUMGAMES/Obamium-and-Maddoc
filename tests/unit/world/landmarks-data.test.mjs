@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseLandmark, landmarkMound, toGame, toLocal, landmarkLevel, clearClip } from '../../../src/js/world/landmarksData.js';
+import { parseLandmark, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay } from '../../../src/js/world/landmarksData.js';
 
 const ROOT = new URL('../../../assets/world/landmarks/', import.meta.url);
 const LIST = JSON.parse(readFileSync(new URL('landmarks.json', ROOT))).landmarks;
@@ -153,5 +153,57 @@ test('the telescope stair is one flight under the rock that hangs over it, its g
       const s = (at(bx + 0.6, by) - at(bx, by)) / 0.6;
       assert.ok(s < 0.7, `by ${by}: at bx ${bx.toFixed(1)} the stair's ground climbs ${s.toFixed(2)} (rise over run)`);
     }
+  }
+});
+
+test('rampWay along y: a flight of treads narrower than the grid reads as its slope, and nothing outside it moves', () => {
+  // a 6 x 12 grid, 0.4 m cells, the site's frame (by = -z): a stair rising 0.25 m every 0.4 m toward -by
+  const nx = 6, nz = 12, cell = 0.4, h = new Float32Array(nx * nz);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) h[k * nx + i] = 0.25 * k;
+  const g = { x0: 0, z0: -4.4, cell, nx, nz, h };
+  const before = Float32Array.from(h);
+  rampWay(g, { x: [0.3, 1.3], y: [0, 4.4], ramp: 1.2, along: 'y' });
+  for (let k = 0; k < nz; k++) {
+    for (let i = 0; i < nx; i++) {
+      const bx = i * cell, v = g.h[k * nx + i];
+      if (bx < 0.3 || bx > 1.3) assert.equal(v, before[k * nx + i], `outside the way (bx ${bx}) is untouched`);
+    }
+  }
+  // inside, away from its ends: the mean over 5 points of a straight slope is the slope itself
+  assert.ok(Math.abs(g.h[5 * nx + 2] - before[5 * nx + 2]) < 1e-6);
+  // a riser twice as tall every other cell (two risers in one cell): over 5 points no step is more than 0.3 m
+  const s = { x0: 0, z0: -4.4, cell, nx, nz, h: new Float32Array(nx * nz) };
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) s.h[k * nx + i] = 0.5 * Math.floor(k / 2);
+  rampWay(s, { x: [0, 2.4], y: [0, 4.4], ramp: 1.6, along: 'y' });
+  for (let k = 3; k < nz - 3; k++) {
+    const step = Math.abs(s.h[(k + 1) * nx + 2] - s.h[k * nx + 2]);
+    assert.ok(step <= 0.3 + 1e-6, `row ${k}: a step of ${step.toFixed(3)} m over one cell`);
+  }
+});
+
+test('clearClip: a way without `head` (a ramp only) clips nothing', () => {
+  const clip = clearClip([{ x: [0, 10], y: [-2, 2], ramp: 1.2, along: 'y' }]);
+  assert.equal(clip(5, 0, 100), false);
+});
+
+test('planeWay: a flight\'s treads take the plane it climbs, a wall beside it keeps its height', () => {
+  // the site's frame (by = -z): 0.45 m treads rising 0.25 m toward -by, a 3 m wall in the first column
+  const nx = 4, nz = 10, cell = 0.4, h = new Float32Array(nx * nz);
+  const tread = (by) => 0.25 * Math.ceil((4.0 - by) / 0.45);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) h[k * nx + i] = i === 0 ? 3.0 : tread(-(-4.0 + k * cell));
+  const g = { x0: 0, z0: -4.0, cell, nx, nz, h };
+  planeWay(g, { x: [0, 1.2], y: [0, 4.0], plane: [2.25, 0], along: 'y' });
+  for (let k = 0; k < nz; k++) {
+    const by = -(-4.0 + k * cell);
+    assert.equal(g.h[k * nx], 3.0, 'the wall stands');
+    assert.ok(Math.abs(g.h[k * nx + 2] - (2.25 - 2.25 * by / 4.0)) < 1e-5, `by ${by.toFixed(1)}: on the plane`);
+  }
+  // the Kini temple's podium flights: a 0.9 m body's ring (ground.js pushOut, stepUp 0.6) meets no wall up them
+  const L = LIST.find((l) => l.id === 'kini_temple');
+  const m = landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`${L.id}.glb`, ROOT)))), 0.4, L.clear);
+  const at = (bx, by) => m.h[Math.round((-by - m.z0) / m.cell) * m.nx + Math.round((bx - m.x0) / m.cell)];
+  for (let by = 5.6; by <= 8.8; by += 0.2) {
+    const rise = at(2.85, by - 0.9) - at(2.85, by);
+    assert.ok(rise < 0.6, `by ${by.toFixed(1)}: ${rise.toFixed(2)} m within a 0.9 m radius`);
   }
 });

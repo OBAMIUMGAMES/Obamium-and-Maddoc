@@ -32,7 +32,6 @@ import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
 import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
 import kitKoroLe from 'optional:../../../../assets/world/kits/koro_le.glb';
-import kitKiniNui from 'optional:../../../../assets/world/kits/kini_nui.glb';
 import kitKoroOnu from 'optional:../../../../assets/world/kits/koro_onu.glb';
 // the environment overhaul's flora (tools/envassets/flora_kit.py): its models, the bark sheet's layout (its pictures and
 // the foliage atlas are in the island's texture scripts: matanuiTexData.js, matanuiGpuData.js)
@@ -57,6 +56,7 @@ import travDreadnought from 'optional:../../../../assets/models/traversal/dreadn
 import landmarkList from '../../../../assets/world/landmarks/landmarks.json';
 import lmToaHead from 'optional:../../../../assets/world/landmarks/toa_head.glb';
 import lmTelescope from 'optional:../../../../assets/world/landmarks/great_telescope.glb';
+import lmKiniTemple from 'optional:../../../../assets/world/landmarks/kini_temple.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -79,10 +79,10 @@ registry.matanui = () => ({
   surfacePng: surface,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, kini_nui: kitKiniNui, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, koro_le: kitKoroLe, koro_onu: kitKoroOnu, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unzlibSync(bytes)])),
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unzlibSync(kitCover), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });

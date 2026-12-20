@@ -146,6 +146,93 @@
     }
    },
    "gpuBytes": 12496000
+  },
+  {
+   "id": "kini_temple",
+   "name": "KINI-NUI",
+   "at": [
+    -325.6,
+    62.3,
+    364.9
+   ],
+   "yaw": 3.141592653589793,
+   "lod": [
+    160,
+    460
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      1.6,
+      4.1
+     ],
+     "y": [
+      5.256,
+      8.856
+     ],
+     "plane": [
+      8.125,
+      6.125
+     ],
+     "along": "y"
+    },
+    {
+     "x": [
+      -4.1,
+      -1.6
+     ],
+     "y": [
+      5.256,
+      8.856
+     ],
+     "plane": [
+      8.125,
+      6.125
+     ],
+     "along": "y"
+    }
+   ],
+   "tris": [
+    19256,
+    10132,
+    5333
+   ],
+   "materials": {
+    "kini_temple": {
+     "colour": "kini_temple_kini_temple_c",
+     "normal": "kini_temple_kini_temple_n",
+     "size": 2048,
+     "roughness": 0.524,
+     "metalness": 0.01,
+     "gpuBytes": 4995424
+    },
+    "kini_shrine": {
+     "colour": "kini_temple_kini_shrine_c",
+     "normal": "kini_temple_kini_shrine_n",
+     "size": 1024,
+     "roughness": 0.52,
+     "metalness": 0.011,
+     "gpuBytes": 1252576
+    },
+    "kini_metal": {
+     "colour": "kini_temple_kini_metal_c",
+     "normal": "kini_temple_kini_metal_n",
+     "size": 512,
+     "roughness": 0.748,
+     "metalness": 0.6,
+     "gpuBytes": 316864
+    },
+    "kini_tower": {
+     "colour": "kini_temple_kini_tower_c",
+     "normal": "kini_temple_kini_tower_n",
+     "size": 1024,
+     "roughness": 0.521,
+     "metalness": 0.007,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 7817440
   }
  ]
 }

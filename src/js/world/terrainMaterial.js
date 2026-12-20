@@ -194,9 +194,39 @@ float mnGrainK;          // how much of the close grain this fragment takes (0 p
 uniform vec4 uAnti;      // 1 / m between the patches' middles; that in the readings' repeats (m / tileMeters); half the blend band; how far the higher grain moves the border
 uniform vec4 uAntiQ;     // the patches' lattice: the cos and sin of its turn off the world's axes; how far the slow noise moves it (in patches); how unequal the patches are
 uniform float uAntiS;    // each patch's scale +-
+#endif
+#if MN_ANTI == 1 || MN_ANTI == 3
 vec2 mnU0, mnG01, mnG02;   // the plain reading (the paving: antiTile.plain)
 vec2 mnSA, mnSB;           // patch a's and b's readings shifted and scaled, not turned (a ground with a direction: antiTile.straight)
 float mnKA, mnKB;          // their scales
+#endif
+#if MN_ANTI == 3
+uniform vec4 uVirt;      // 1 / m of the index noise; how many readings it walks through; half the blend band; how far the higher grain moves the border
+uniform float uVirtS;    // each reading's scale +-
+// one of the virtual readings (stylized: antiTile.virtual): reading i shifted, turned anywhere on the circle and scaled by
+// its own hashed numbers (none shared island-wide); a ground with a direction only shifted and scaled (virtualReading)
+void mnVirtOf(float i, vec2 uv, vec2 gx, vec2 gy, out vec2 u, out vec2 g1, out vec2 g2, out vec2 su, out float k) {
+  vec2 h = mnHash2(vec2(i, 17.3));
+  vec2 d = fract(h.yx * vec2(5.731, 3.917) + h * 1.618) * 2.0 - 1.0;
+  d *= inversesqrt(max(dot(d, d), 1e-4));
+  mat2 r = mat2(d.x, d.y, -d.y, d.x);
+  k = 1.0 + (fract(h.x * 9.137 + h.y * 4.271) - 0.5) * 2.0 * uVirtS;
+  vec2 o = h * 97.0;
+  u = r * uv * k + o; g1 = r * gx * k; g2 = r * gy * k;
+  su = uv * k + o;
+}
+// the two readings a place lies between (Inigo Quilez's virtual texture offsets, technique 3): a smooth noise over the
+// place walks through uVirt.y readings; a place takes the reading below its value (a) and the one above (b), and mnPick
+// how far between them it lies. Where the noise passes a whole number the two sides read the same reading: no seam
+void mnVirtual(vec2 p, vec2 uv, vec2 gx, vec2 gy) {
+  float n = mnValue(p * uVirt.x) * 0.62 + mnValue(p * (uVirt.x * 2.3) + 5.3) * 0.38;
+  float v = n * uVirt.y, i = floor(v);
+  mnPick = v - i;
+  mnVirtOf(i, uv, gx, gy, mnUA, mnGA1, mnGA2, mnSA, mnKA);
+  if (mnPick > 0.5 - uVirt.z - uVirt.w) mnVirtOf(i + 1.0, uv, gx, gy, mnUB, mnGB1, mnGB2, mnSB, mnKB);
+}
+#endif
+#if MN_ANTI == 1
 // one patch's reading from above: its own shift, a whole turn and a scale, all from its lattice point's hash (no two
 // patches alike, none shared island-wide; the turn is a unit vector: no sine, no cosine). The reading is turned about the
 // point itself, so its numbers stay small and keep their precision far from the world's origin (patchReading)
@@ -318,6 +348,20 @@ vec4 mnTopOf(float id) {
   vec4 b = st ? textureGrad(tLayers, vec3(mnSB * s, id), mnG01 * (mnKB * s), mnG02 * (mnKB * s))
               : textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
   return mix(a, b, smoothstep(0.5 - uAnti.z, 0.5 + uAnti.z, mnPick + (b.a - a.a) * uAnti.w));
+#elif MN_ANTI == 3
+  // reading a, reading b, or near the middle between them both: the higher grain wins within a band (virtualBlend)
+  vec2 m = uMatA[int(id)].xy;
+  if (m.x <= 0.0) return textureGrad(tLayers, vec3(mnU0 * s, id), mnG01 * s, mnG02 * s);
+  bool st = m.y <= 0.0;
+  float lo = 0.5 - uVirt.z - uVirt.w, hi = 0.5 + uVirt.z + uVirt.w;
+  vec4 a = vec4(0.0), b = vec4(0.0);
+  if (mnPick < hi) a = st ? textureGrad(tLayers, vec3(mnSA * s, id), mnG01 * (mnKA * s), mnG02 * (mnKA * s))
+                          : textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
+  if (mnPick <= lo) return a;
+  b = st ? textureGrad(tLayers, vec3(mnSB * s, id), mnG01 * (mnKB * s), mnG02 * (mnKB * s))
+         : textureGrad(tLayers, vec3(mnUB * s, id), mnGB1 * s, mnGB2 * s);
+  if (mnPick >= hi) return b;
+  return mix(a, b, smoothstep(0.5 - uVirt.z, 0.5 + uVirt.z, mnPick + (b.a - a.a) * uVirt.w));
 #else
   return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
 #endif
@@ -427,6 +471,10 @@ if (mnDetail > 0.001) {
   // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
   mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
   mnPatches(vWPos.xz, mnVar, uvT, gTx, gTy);
+#elif MN_ANTI == 3
+  // from above: the two virtual readings this place lies between (stylized)
+  mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
+  mnVirtual(vWPos.xz, uvT, gTx, gTy);
 #else
   mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
@@ -503,6 +551,10 @@ mnCol.rgb *= 1.0 + mnBand * uStrata.y * smoothstep(0.3, 0.8, mnRockK);   // (on 
 float mnLum = dot(mnCol.rgb, vec3(0.2126, 0.7152, 0.0722));
 mnCol.rgb = max(mix(vec3(mnLum), mnCol.rgb, 1.0 + mnVar.y * uVary.z), 0.0) * (1.0 + mnVar.x * uVary.y)
   * vec3(1.0 + mnVar.y * uVary.w, 1.0, 1.0 - mnVar.y * uVary.w);
+#if MN_STYLE >= 1
+// (stylized: the land's gradient - low ground warmer, high ground cooler, far ground toward the sky's hue: style.js)
+mnCol.rgb = mnGradient(mnCol.rgb, vWPos.y, mnDist);
+#endif
 // albedo balance: the brightest ground (snow, ice, pale sand) brought down toward its neighbours
 mnLum = dot(mnCol.rgb, vec3(0.2126, 0.7152, 0.0722));
 if (mnLum > uKnee.x) mnCol.rgb *= (uKnee.x + (mnLum - uKnee.x) * uKnee.y) / mnLum;
@@ -551,7 +603,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 14;
+export const TERRAIN_SHADER_VERSION = 15;
 
 /**
  * Each material's rock as the shader reads it (`look.rockOf`: one material id per material). A material without a
@@ -727,6 +779,46 @@ export function cellHash(x, y) {
   const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
   a += d; b += d; c += d;
   return [fr((a + b) * c), fr((a + c) * b)];
+}
+
+/**
+ * The stylized look's anti-tiling (CONFIG.matanui.terrain.antiTile.virtual; the shader's MN_ANTI 3) with its defaults:
+ * `on`, `metres` of the index noise's cells, `count` readings it walks through, `band` half the blend band and `lift` how
+ * far the higher grain moves the border (both in units of one step between two readings), `scale` +- of each reading.
+ * `virtual: false` turns it off (one plain reading a material, the look before 0.37). Pure.
+ * @param {object} anti antiTile
+ */
+export function virtualConfig(anti) {
+  const v = anti && anti.virtual;
+  if (v === false || !anti || antiTileMode(anti) === 0) return { on: false, metres: 8, count: 8, band: 0.12, lift: 0.08, scale: 0 };
+  const a = v || {};
+  return { on: true, metres: a.metres > 0 ? a.metres : 8, count: a.count > 1 ? a.count : 8, band: a.band ?? 0.12, lift: a.lift ?? 0.08, scale: a.scale ?? 0.08 };
+}
+
+/**
+ * How much of reading b a place takes (the shader's mnTopOf, MN_ANTI 3): none while `pick` (how far from reading a toward
+ * b, 0..1) is under 0.5 - band - lift, all of it past 0.5 + band + lift, and between, the one whose grain stands higher
+ * (`ha`, `hb`: the two readings' heights 0..1) wins within the band. Pure.
+ * @returns {{weight:number, reads:number}} b's share, and how many textures the place reads (1 or 2)
+ */
+export function virtualBlend(pick, ha, hb, anti) {
+  const V = virtualConfig(anti), lo = 0.5 - V.band - V.lift, hi = 0.5 + V.band + V.lift;
+  if (pick <= lo) return { weight: 0, reads: 1 };
+  if (pick >= hi) return { weight: 1, reads: 1 };
+  const t = Math.min(1, Math.max(0, (pick + (hb - ha) * V.lift - (0.5 - V.band)) / (2 * V.band)));
+  return { weight: t * t * (3 - 2 * t), reads: 2 };
+}
+
+/**
+ * One virtual reading (the shader's mnVirtOf): reading `i`'s shift (in repeats), turn (radians, anywhere on the circle)
+ * and scale (+-`scale`), from its own hash - no two alike, none shared island-wide. Pure.
+ * @param {number} i the reading's number
+ * @param {object} anti
+ */
+export function virtualReading(i, anti) {
+  const V = virtualConfig(anti), h = cellHash(i, 17.3), fr = (v) => v - Math.floor(v);
+  const dx = fr(h[1] * 5.731 + h[0] * 1.618) * 2 - 1, dy = fr(h[0] * 3.917 + h[1] * 1.618) * 2 - 1;
+  return { shift: [h[0] * 97, h[1] * 97], turn: Math.atan2(dy, dx), scale: 1 + (fr(h[0] * 9.137 + h[1] * 4.271) - 0.5) * 2 * V.scale };
 }
 
 /**
@@ -937,6 +1029,11 @@ export function createTerrainMaterial(o) {
     uniforms.uHex = { value: new THREE.Vector4(anti.band ?? 0.2, anti.lift ?? 0.3, near[0], near[1]) };
     uniforms.uMatA = { value: materialLattice(o.materials || o.means.map(() => ({})), anti).map((k) => new THREE.Vector4(...k)) };
   }
+  if (antiMode >= 1) {
+    const V = virtualConfig(anti);
+    uniforms.uVirt = { value: new THREE.Vector4(1 / V.metres, V.count, V.band, V.lift) };
+    uniforms.uVirtS = { value: V.scale };
+  }
   if (antiMode === 2) {
     const even = anti.even || [-1, 0.5];
     uniforms.uHexK = { value: new THREE.Vector4((o.layers && o.layers.image && o.layers.image.width) || 512, even[0], even[1], anti.keep ?? 0.8) };
@@ -951,8 +1048,9 @@ export function createTerrainMaterial(o) {
   const styleLevel = () => (mat.defines && mat.defines.MN_STYLE) || 0;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, sky.uniforms, o.style ? o.style.uniforms : {});
-    // (stylized: one plain reading per material - the painted tones hide the repeats the patches broke up)
-    const anti = styleLevel() >= 1 ? 0 : antiMode;
+    // (stylized: the virtual readings - one a pixel over most of the ground, two near the middle between them; the
+    // painted tones did not hide the repeats of one plain reading)
+    const anti = styleLevel() >= 1 ? (antiMode >= 1 && virtualConfig(o.antiTile).on ? 3 : 0) : antiMode;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
@@ -962,7 +1060,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${virtualConfig(o.antiTile).on ? 'v' : ''}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

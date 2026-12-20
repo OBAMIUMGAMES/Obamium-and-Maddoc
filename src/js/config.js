@@ -827,7 +827,10 @@ export const CONFIG = {
     // (1 the dunes' wind ripples, 27 the canyon's strata). `grain`: how much of a close-range material's grain an
     // aerial scan takes under the viewer's feet (island.json `grain`), in full to `grainNear[0]` m, none past
     // `grainNear[1]` (in both modes). `mode` 'none' or null: one plain reading - the cheapest, for a phone that
-    // struggles.
+    // struggles. `virtual` (the stylized look, 0.37: design/mata-nui/research/STYLIZED_TERRAIN_TEXTURING.md): Inigo
+    // Quilez's virtual offsets - a smooth noise of `metres` cells walks through `count` readings of every photograph (each
+    // shifted, turned and scaled +-`scale` by its own number); a place reads the two it lies between only within `band`
+    // (+ `lift`, how far the higher grain moves the border) of their middle, one elsewhere. `false`: one plain reading.
     // `look` (terrainMaterial.js; production/env-overhaul/corrective/terrain.md): `detail`: m from the viewer between
     // which the textures' grain fades into the far-view colour (no texture is read past it), read `blur` x more
     // blurred per m past the first; `warp`: m the slow noise moves the textures on steep faces; `steep`: rise over run
@@ -847,7 +850,8 @@ export const CONFIG = {
     // off the world's axes (terrainMaterial.js edgeLines: one octave on a lattice at 45 degrees ran along the mesh's own
     // diagonals, a 6 m diamond pattern)
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
-      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45] },
+      sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45],
+        virtual: { metres: 8, count: 8, band: 0.12, lift: 0.08, scale: 0.08 } },
       look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
         medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
@@ -869,12 +873,16 @@ export const CONFIG = {
     // sky-facing `cap` of ground colour from a normal's y of `capFrom`. `light`: the sun's `wrap`, the least of the sun a
     // leaf keeps in its crown's shadow (`sunMin`), how far the canopy's shade on the ground lifts (`canopyLift`), the
     // `shade` and `sun` tints. `grade`: saturation given back before the filmic curve, the `split` toning after it.
+    // `gradient` (0.37, Genshin Impact's gradient tint): the ground's `low` tint whole at `heights[0]` m, its `high` tint
+    // at `heights[1]` m; from `distance[0]` to `distance[1]` m it moves toward the `far` hue (at its own brightness) by up
+    // to far[3]. `false`: none.
     style: { variant: 3, storeKey: 'mn-style',
       paint: { blur: 1.6, spread: 0.26, soft: 0.14, keep: 0.35 },
       palette: { saturation: 1.12, push: 1, lift: 0, bump: 0.5, cool: [0.94, 0.98, 1.08], warm: [1.04, 1.01, 0.97] },
       flora: { sync: 0.25, gradient: 0.42, cap: 0.6, capFrom: 0.55 },
       light: { wrap: 0.45, sunMin: 0.45, canopyLift: 0.3, shade: [0.95, 1.02, 1.16], sun: [1.05, 1.01, 0.97] },
-      grade: { saturation: 0.08, split: 0.5 } },
+      grade: { saturation: 0.08, split: 0.5 },
+      gradient: { heights: [10, 300], low: [1.03, 1.0, 0.95], high: [0.95, 1.0, 1.05], distance: [250, 1200], far: [0.92, 1.0, 1.1, 0.3] } },
     // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
     // round the camera, from the cover kit (tools/envassets/cover_kit.py) and the pipeline's cover masks (cover.bin:
     // how thickly grass, dry grass and ferns grow, by biome, moisture, height, slope and water). `patch`: m a side of

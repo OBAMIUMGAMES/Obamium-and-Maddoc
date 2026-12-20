@@ -1,0 +1,85 @@
+{
+ "LOD0": {
+  "kini_temple_LOD0": 3136,
+  "kini_shrine_LOD0": 8776,
+  "kini_metal_LOD0": 1320,
+  "kini_tower_0_LOD0": 694,
+  "kini_tower_1_LOD0": 694,
+  "kini_tower_2_LOD0": 694,
+  "kini_tower_3_LOD0": 694,
+  "kini_tower_metal_0_LOD0": 812,
+  "kini_tower_metal_1_LOD0": 812,
+  "kini_tower_metal_2_LOD0": 812,
+  "kini_tower_metal_3_LOD0": 812,
+  "total": 19256
+ },
+ "LOD1": {
+  "kini_temple_LOD1": 1568,
+  "kini_shrine_LOD1": 4388,
+  "kini_metal_LOD1": 660,
+  "kini_tower_0_LOD1": 346,
+  "kini_tower_1_LOD1": 346,
+  "kini_tower_2_LOD1": 346,
+  "kini_tower_3_LOD1": 346,
+  "kini_tower_metal_0_LOD1": 538,
+  "kini_tower_metal_1_LOD1": 538,
+  "kini_tower_metal_2_LOD1": 538,
+  "kini_tower_metal_3_LOD1": 538,
+  "total": 10152
+ },
+ "LOD2": {
+  "kini_temple_LOD2": 564,
+  "kini_shrine_LOD2": 1684,
+  "kini_metal_LOD2": 478,
+  "kini_tower_0_LOD2": 124,
+  "kini_tower_1_LOD2": 124,
+  "kini_tower_2_LOD2": 124,
+  "kini_tower_3_LOD2": 124,
+  "kini_tower_metal_0_LOD2": 538,
+  "kini_tower_metal_1_LOD2": 538,
+  "kini_tower_metal_2_LOD2": 538,
+  "kini_tower_metal_3_LOD2": 538,
+  "total": 5374
+ },
+ "textures": {
+  "kini_temple": {
+   "basecolor": "kini_temple_basecolor.jpg",
+   "normal": "kini_temple_normal.png",
+   "orm": "kini_temple_orm.png"
+  },
+  "kini_shrine": {
+   "basecolor": "kini_shrine_basecolor.jpg",
+   "normal": "kini_shrine_normal.png",
+   "orm": "kini_shrine_orm.png"
+  },
+  "kini_tower": {
+   "basecolor": "kini_tower_basecolor.jpg",
+   "normal": "kini_tower_normal.png",
+   "orm": "kini_tower_orm.png"
+  },
+  "kini_metal": {
+   "basecolor": "kini_metal_basecolor.jpg",
+   "normal": "kini_metal_normal.png",
+   "orm": "kini_metal_orm.png"
+  }
+ },
+ "texture_size": {
+  "kini_temple": 2048,
+  "kini_shrine": 2048,
+  "kini_tower": 2048,
+  "kini_metal": 1024
+ },
+ "temple": {
+  "apothem": 18.0,
+  "top": 5.0,
+  "court_top": 6.0,
+  "shrine_top": 10.95,
+  "dome_top": 13.95,
+  "tower_r": 19.6,
+  "tower_top": 30.0,
+  "stair_foot_y": 27.0,
+  "steps": 20,
+  "rise": 0.25,
+  "tread": 0.45
+ }
+}

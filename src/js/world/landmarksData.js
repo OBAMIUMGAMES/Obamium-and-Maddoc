@@ -60,34 +60,61 @@ function COMPONENTS(t) {
 export function landmarkMound(parts, cell = 0.4, clear = []) {
   const lod0 = [...parts.entries()].filter(([, e]) => e.lods[0]).map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
   const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
-  if (g) for (const c of clear) if (c.ramp) rampWay(g, c);
+  if (g) for (const c of clear) { if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }
   return g;
 }
 
 /**
- * A stair's ground as a ramp (a way's `ramp`, m): along the way (its x) each point of the grid inside it takes the
- * mean of the points within ramp/2 of it, so a flight of narrow treads reads as the slope it climbs, not as a wall
- * of risers (ground.js measures a mound's slope over a few tenths of a metre and stops a body at 45 degrees). The
- * steps are still drawn; the feet stand within about half a riser of them. Changes `g.h` in place.
+ * A straight flight's ground as the plane it climbs (a way's `plane`: [h at its start, h at its end], m in the site's
+ * frame, along its x, or its y with `along: 'y'`): each point of the grid inside it whose drawn top is within `tol`
+ * (0.6 m) of the plane takes the plane's height; what stands further off it (a wall, a portal beside the flight)
+ * keeps its own. A body's ring then never meets two risers as a wall (ground.js pushOut: more than a step within its
+ * radius), whatever the treads against the grid's cell. Changes `g.h` in place.
  */
-export function rampWay(g, c) {
-  const r = Math.max(1, Math.round(c.ramp / 2 / g.cell)), row = new Float32Array(g.nx);
+export function planeWay(g, c) {
+  const alongY = c.along === 'y', tol = c.tol ?? 0.6, [a0, a1] = alongY ? c.y : c.x;
   for (let k = 0; k < g.nz; k++) {
     const by = -(g.z0 + k * g.cell);
     if (by < c.y[0] || by > c.y[1]) continue;
-    const inside = (i) => { const bx = g.x0 + i * g.cell; return bx >= c.x[0] && bx <= c.x[1]; };
     for (let i = 0; i < g.nx; i++) {
-      row[i] = g.h[k * g.nx + i];
-      if (!inside(i) || row[i] !== row[i]) continue;
-      let sum = 0, n = 0;
-      for (let j = Math.max(0, i - r); j <= Math.min(g.nx - 1, i + r); j++) {
-        const v = g.h[k * g.nx + j];
-        if (inside(j) && v === v) { sum += v; n++; }
-      }
-      row[i] = sum / n;
+      const bx = g.x0 + i * g.cell;
+      if (bx < c.x[0] || bx > c.x[1]) continue;
+      const v = g.h[k * g.nx + i], t = ((alongY ? by : bx) - a0) / (a1 - a0);
+      const p = c.plane[0] + t * (c.plane[1] - c.plane[0]);
+      if (v === v && Math.abs(v - p) <= tol) g.h[k * g.nx + i] = p;
     }
-    for (let i = 0; i < g.nx; i++) g.h[k * g.nx + i] = row[i];
   }
+}
+
+/**
+ * A stair's ground as a ramp (a way's `ramp`, m): along the way (its x, or its y with `along: 'y'`) each point of the
+ * grid inside it takes the mean of the points within ramp/2 of it, so a flight of narrow treads reads as the slope it
+ * climbs, not as a wall of risers (ground.js measures a mound's slope over a few tenths of a metre and stops a body at
+ * 45 degrees; a tread narrower than the grid's cell can put two risers in one step of it). The steps are still drawn;
+ * the feet stand within about half a riser of them. Changes `g.h` in place.
+ */
+export function rampWay(g, c) {
+  const r = Math.max(1, Math.round(c.ramp / 2 / g.cell)), alongY = c.along === 'y';
+  const inside = (i, k) => {
+    const bx = g.x0 + i * g.cell, by = -(g.z0 + k * g.cell);
+    return bx >= c.x[0] && bx <= c.x[1] && by >= c.y[0] && by <= c.y[1];
+  };
+  const out = new Float32Array(g.h);
+  for (let k = 0; k < g.nz; k++) {
+    for (let i = 0; i < g.nx; i++) {
+      const v0 = g.h[k * g.nx + i];
+      if (!inside(i, k) || v0 !== v0) continue;
+      let sum = 0, n = 0;
+      for (let d = -r; d <= r; d++) {
+        const ii = alongY ? i : i + d, kk = alongY ? k + d : k;
+        if (ii < 0 || ii >= g.nx || kk < 0 || kk >= g.nz || !inside(ii, kk)) continue;
+        const v = g.h[kk * g.nx + ii];
+        if (v === v) { sum += v; n++; }
+      }
+      out[k * g.nx + i] = sum / n;
+    }
+  }
+  g.h.set(out);
 }
 
 /**
@@ -102,6 +129,7 @@ export function clearClip(clear) {
   return (x, z, y) => {
     const bx = x, by = -z;
     for (const c of clear) {
+      if (c.head == null) continue;
       if (bx < c.x[0] || bx > c.x[1] || by < c.y[0] || by > c.y[1]) continue;
       const floor = c.floor[0] + ((bx - c.x[0]) / (c.x[1] - c.x[0])) * (c.floor[1] - c.floor[0]);
       if (y > floor + c.head) return true;

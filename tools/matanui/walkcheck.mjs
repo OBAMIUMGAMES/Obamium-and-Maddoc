@@ -28,6 +28,7 @@ import { decodeWorld, FLUID } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
 import { CONFIG } from '../../src/js/config.js';
+import { parseLandmark, landmarkMound } from '../../src/js/world/landmarksData.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const flags = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
@@ -42,6 +43,13 @@ const ground = new Ground(world, cfg);
 for (const s of meta.structures.sites) {
   for (const o of s.obstacles || []) ground.addObstacle(groundObstacle(o, ground.terrain(o.x, o.z)));
   for (const d of s.decks || []) ground.addDeck(groundDeck(d));
+}
+// the landmarks' grounds (the stone head's viaduct, Kini-Nui's temple, the telescope's stack), as the game makes
+// them (landmarks.js): the top of what is drawn at the finest level, a mound on the ground rules
+const LM = resolve(here, '../../assets/world/landmarks');
+for (const L of JSON.parse(readFileSync(`${LM}/landmarks.json`, 'utf8')).landmarks) {
+  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
+  if (g) ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g, id: `landmark:${L.id}` });
 }
 
 // who walks: the game's own radii (CONFIG)

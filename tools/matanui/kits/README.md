@@ -48,7 +48,7 @@ Every model's docstring says what a source gives for it and what is this project
 section 6: "a name in a source is not a look"). Sizes are gameplay sizes; the scatter step sets the range each
 model is sized over (`MODELS` in `06_scatter.py`).
 
-## Architecture kits (`kit_koro_*.py`, `kit_kini_nui.py`, built with `arch.py`)
+## Architecture kits (`kit_koro_*.py`, built with `arch.py`; Kini-Nui's temple is a landmark since 0.37.0, `tools/landmarks/kini_temple.py`)
 
 (Onu-Koro's, `kit_koro_onu.py`, is made to a plan it shares with the layout: `plan_onu.py`. Its cavern is one model.)
 
@@ -86,8 +86,8 @@ file contract with these differences:
   be stood at a size of its own (`Site.piece(..., scale=)`): three rock models make a ring in which no two are
   alike.
 
-    python3 tools/matanui/kits/kit_koro_ta.py            # also kit_koro_ga.py, kit_koro_po.py, kit_koro_ko.py, kit_koro_le.py, kit_kini_nui.py
-    python3 tools/matanui/kits/check.py assets/world/kits/koro_*.glb assets/world/kits/kini_nui.glb --shells --strict
+    python3 tools/matanui/kits/kit_koro_ta.py            # also kit_koro_ga.py, kit_koro_po.py, kit_koro_ko.py, kit_koro_le.py
+    python3 tools/matanui/kits/check.py assets/world/kits/koro_*.glb --shells --strict
     blender -b --python tools/matanui/kits/preview.py -- assets/world/kits/koro_ta.glb tools/matanui/out/kit-koro_ta --cull [--back]
 
 `check.py` reads a kit file back and prints, per model: its triangles by level, triangles with no area,

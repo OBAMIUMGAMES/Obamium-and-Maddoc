@@ -2,6 +2,61 @@
 
 Plan: `MATA_NUI_REBUILD_PLAN.md`. Newest first.
 
+## 2026-12-20 — LM-9: Kini-Nui's great temple rebuilt as a landmark, the waterfall's gravel, terrain anti-tiling (0.37.0)
+
+The owner's requests:
+- Remove the dark gravel above the Kini waterfall.
+- Remove the statues from the Kini platform.
+- Research stylized open-world terrain texturing and apply it.
+- Fix the asset pipeline (done in c6fb2d0).
+- Then: "the new temple is wrong". The first round redesign was rejected. The old model in the owner's render (the
+  kit `kit_kini_nui.py` before VIL-1) is in no git ref and on no disk, so it could not be restored.
+- The owner asked for a rebuild without statues, after four reference pictures:
+  - four tall symmetrical towers;
+  - one raised platform joining them;
+  - a broad ceremonial stair;
+  - at the centre, the Suva-Kaita as a round, raised shrine with a sealed way down;
+  - grey-green weathered stone with a few mechanical parts;
+  - the surrounding landscape, the bridge and the stone head unchanged.
+
+**The temple** (`tools/landmarks/kini_temple.py`, an original model after the owner's pictures):
+- **Platform.** A battered octagonal platform, 5 m high, 36 m across the flats. A 14 m-wide front stair (20 × 0.25 m
+  risers on 0.45 m treads) runs down to a paved apron at the viaduct's end. Three 7 m-wide side flights.
+- **Towers.** Four cleft twin-slab towers on the diagonals, 30 m tall. Each stands on a stepped base with two arched
+  fins, and its chisel tops rise outward. Bronze collars and clamps.
+- **Court and Suva.** A court of four low rings. In it the Suva-Kaita: a two-tier podium, a drum with slit windows,
+  and a ribbed dome with a bronze crown. Two podium flights run up to it. Between them, under a lintel, is the sealed
+  door: a stone disc with a carved swirl, a bronze ring and six latch bars.
+- **Materials.** Four, with the viaduct's and the head's recipes: Poly Haven rock_boulder_dry and rock_face_03 (CC0)
+  and rusty_metal_02 for the bronze.
+- **Size.** LOD0 / LOD1 / LOD2: 19,256 / 10,132 / 5,333 triangles. 1.7 MB of geometry, 7.5 MB of ASTC.
+- **Placement.** It is a landmark like the head and the telescope (`game_export.mjs`). Its ground is its drawn top,
+  with no decks and no invisible walls. You can jump off any edge.
+- **Retired.** The kit temple and its kit (`kit_kini_nui.py`, `assets/world/kits/kini_nui.glb`).
+- **Forecourt.** `layout.LANDMARK_GROUNDS` lays the ground under the apron level with the deck.
+- **Podium flights.** They have 0.45 m treads and are 2.6 m wide, so Toaku (0.9 m radius) climbs them.
+  `landmarksData.planeWay` gives their ground the plane they climb. A 0.38 m tread on the 0.4 m ground grid read as
+  a wall to him.
+
+**Checks**
+- `walkcheck --site=kini_nui` now loads the landmarks' grounds, as the game does. The villager, bohrok, Tahu and
+  Toaku walk the 120 m from the head's viaduct up the front stair and a podium flight to the Suva's podium.
+- The dreadnought (1.35 m radius) is held at the stair's foot.
+- Toaku's straight "in" lattice search stops at the flight's top turn. That is a limit of its 0.5 m lattice:
+  continuous movement climbs it.
+- In-game walks pass: up the front stair to the podium, round from the west flight, off the platform edge.
+
+**The waterfall's gravel.** `RIVER_REACHES` kini `bars` 0 removes the shingle bar above the fall.
+
+**Terrain** (`STYLIZED_TERRAIN_TEXTURING.md`):
+- Three virtual anti-tiling offsets (`terrainMaterial` v15).
+- A height and slope gradient tint (`style` v3).
+- The visible change is small: it mostly breaks up the ash repeat in Ta-Wahi. Its GPU cost is not measured.
+
+**Evidence:** `production/qa/evidence/landmarks/kini-0.37.0/`.
+
+**Tests:** 1,075 of 1,079 pass. The 4 failures (406, 407, 410, 413) are the same as before this change.
+
 ## 2026-12-19 — LM-8: Kini-Nui river and bridge, the telescope turned to the sea, coast formations (0.36.0)
 
 The owner approved both landmarks and asked for an environmental correction pass. The requests:
