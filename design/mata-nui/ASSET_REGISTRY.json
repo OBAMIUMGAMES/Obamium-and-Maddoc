@@ -1,6 +1,6 @@
 {
  "about": "Licence record for every external asset the Mata Nui semi-stylized overhaul uses or evaluated (ART_DIRECTION.md section 4). Nothing is committed before it has an entry here. Source archives and source GLBs stay outside the repository; only processed runtime files are committed.",
- "updated": "2026-12-18",
+ "updated": "2026-12-20",
  "branch": "overhaul/mata-nui-stylized",
  "base": "0.30.0 (2541464)",
  "sources": [
@@ -13,7 +13,7 @@
    "licence_evidence": "License_Source.txt inside the archive: \"CC0 1.0 Universal (CC0 1.0) Public Domain Dedication\"",
    "obtained_from": "owner Google Drive folder A (1Bq1CvXDWldU4TTjNgYT-aGgHOwH-Toeq), Stylized Nature MegaKit[Source].zip, 717,549,997 bytes",
    "archive_in_repo": false,
-   "archive_location": "tools/envassets/cache/megakit (git-ignored symlink to the extracted glTF folder)",
+   "archive_location": "the external library restored by tools/envassets/restore_sources.py (default /home/user/asset-sources: archives/megakit.zip, megakit/glTF), linked as tools/envassets/cache/megakit (git-ignored); sha256 c4bc53015a3a1ecd5785131107164e6742af834eeaedacd3982b9d53674f133e",
    "distribution": "CC0 places no conditions on redistribution; only processed runtime derivatives are committed (the archive is a paid Source edition, kept out of the public repository).",
    "used_by": "tools/envassets/stylized_flora.py"
   },

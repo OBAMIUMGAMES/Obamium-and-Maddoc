@@ -38,6 +38,33 @@ when a key is absent from `project.yaml`. It is not imported here: before
 `/setup-engine` runs it is almost entirely `[TO BE CONFIGURED]` placeholders, and
 after it runs `project.yaml` holds the real values.
 
+## Asset Availability (required before any environment-building task)
+
+Any task that builds, edits or re-bakes the world's environment (terrain, rocks, flora, landmarks, villages, caves,
+the island export in `tools/matanui/`, the kits in `tools/envassets/` or `tools/landmarks/`) starts with:
+
+1. **Check the sources.** `python3 -I tools/envassets/restore_sources.py --check` (add `--groups env,natenv,onu` when
+   the task touches Onu-Wahi or the Natural Environment library). Exit 0 means every file is present and linked.
+2. **Restore what is missing.** `python3 -I tools/envassets/restore_sources.py [--groups ...]` downloads the owner's
+   public Google Drive files (no credentials), checks each byte count and SHA-256 recorded in
+   `tools/envassets/sources.json`, extracts them and links `tools/envassets/cache/megakit` and the `--lib` layout.
+   The library lives **outside the repository** (`/home/user/asset-sources`, or `MATANUI_ASSET_LIB`).
+3. **Pick from the catalogue first.** `tools/envassets/asset_catalogue.json` (readable:
+   `design/mata-nui/ASSET_CATALOGUE.md`) lists every available model with its source path, category, preview,
+   triangle count and intended biome. **Prefer an existing catalogued model over a procedurally generated
+   substitute.** A procedural asset is acceptable only where the catalogue has nothing fitting, and the task report
+   says so.
+4. **If a source cannot be restored, stop and report the blocker**: name the exact files the script reports as not
+   `ok` and why. Never silently substitute primitives or procedural replacements for an unavailable source, and never
+   fabricate an inventory.
+
+Rules that always hold: source archives, extracted sources, `.blend` files and any credentials stay out of git (the
+cache and `tools/envassets/work/` are git-ignored); only optimised runtime derivatives are committed, and only where
+the licence in `design/mata-nui/ASSET_REGISTRY.json` permits (CC0; CC BY 4.0 with credit; owner-supplied files once
+their redistribution terms are confirmed). Keep the Three.js architecture, the three-LOD kits, the ASTC texture packs
+and the APK size budget as they are. After restoring a new Drive file, re-run `build_catalogue.py` (Blender step,
+then the assemble step) so the catalogue stays complete.
+
 ## Coordination Rules
 
 @.claude/docs/coordination-rules.md

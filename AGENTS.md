@@ -67,6 +67,11 @@ while checks read `dist/`: `OUT=dist-check node tools/build-web.mjs`.
    `dist/`, `dist-*/`, `build/`, `tools/envassets/cache/`, `tools/envassets/work/`, `tools/matanui/out/`, or
    third-party source packs (`*.zip`). They are git-ignored; do not force-add them. The one forced file is the
    release APK (see 10).
+   **Before any environment-building task**, check the external sources with
+   `python3 -I tools/envassets/restore_sources.py --check`, restore them with the same script without `--check`
+   (into a library outside the repository), and choose models from `tools/envassets/asset_catalogue.json` before
+   generating procedural substitutes. If a source cannot be restored, report the exact files; never substitute
+   silently (CLAUDE.md, "Asset Availability").
 8. **Dependencies.** Every runtime dependency ends up in the phone's bundle. Use three.js and the existing utilities;
    add an npm package only when the task needs it, and pin it in `package-lock.json`.
 9. **Commits** use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`). The body says

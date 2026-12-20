@@ -1,0 +1,344 @@
+{
+  "about": "The external SOURCE assets of the Mata Nui overhaul that live on the owner's Google Drive (design/mata-nui/ASSET_REGISTRY.json holds their licences). tools/envassets/restore_sources.py downloads them into a library OUTSIDE the repository, checks every byte count and SHA-256 below, extracts what the pipeline reads, and links the paths the build scripts expect. Archives, extracted sources and credentials never enter git or the APK; only processed runtime derivatives are committed, and only where the licence permits (CC0, CC BY 4.0 with credit). Public Drive links need no credentials: never add a token here.",
+  "library_default": "/home/user/asset-sources",
+  "library_env": "MATANUI_ASSET_LIB",
+  "drive_download": "https://drive.usercontent.google.com/download?id={id}&export=download&confirm=t",
+  "drive_folder_listing": "https://drive.google.com/embeddedfolderview?id={id}",
+  "folders": {
+    "A": {
+      "id": "1Bq1CvXDWldU4TTjNgYT-aGgHOwH-Toeq",
+      "what": "MegaKit [Source] zip + 5 Sketchfab packs (environment overhaul)"
+    },
+    "B": {
+      "id": "1bIwOswO_N63WKYA1welscO2ExT0xQZ14",
+      "what": "owner's project folder: Onu-Wahi / Onu-Koro kits, Toaku, Ga-Koro, the Natural Environment Assets library"
+    },
+    "natenv": {
+      "id": "1lT_lv9PPfQTHhFSn5VyFjDAnbwUFDfcW",
+      "what": "Mata Nui - Natural Environment Assets (in B): per-region source LINK lists (Poly Haven, ambientCG, Sketchfab), ALL_ASSETS catalogue, Onu-Wahi cave geometry"
+    }
+  },
+  "groups": {
+    "env": "what an environment-building task needs: the MegaKit and Folder A's five packs (default)",
+    "natenv": "the Natural Environment Assets library: its catalogue files and every region folder's files",
+    "onu": "Folder B's Onu-Wahi / Onu-Koro kit archives (ONU phase)"
+  },
+  "files": [
+    {
+      "key": "megakit",
+      "group": "env",
+      "registry_id": "quaternius-stylized-nature-megakit-source",
+      "drive_id": "1cPX3--3z6wnvC3jqWDWVH7zDacYpRpG4",
+      "name": "Stylized Nature MegaKit[Source].zip",
+      "bytes": 717549997,
+      "sha256": "c4bc53015a3a1ecd5785131107164e6742af834eeaedacd3982b9d53674f133e",
+      "store": "archives/megakit.zip",
+      "extract": {
+        "to": "megakit",
+        "members": [
+          "glTF/",
+          "Blends/textures/",
+          "License_Source.txt",
+          "Preview_1.jpg",
+          "Preview_2.jpg",
+          "Preview_3.jpg",
+          "Preview_4.jpg"
+        ]
+      },
+      "links": {
+        "lib/megakit": "megakit/glTF",
+        "REPO:tools/envassets/cache/megakit": "megakit/glTF"
+      }
+    },
+    {
+      "key": "sand_rock_desert_mountain_pack",
+      "group": "env",
+      "registry_id": "sketchfab-sand-rock-desert-mountain-pack",
+      "drive_id": "1HNTTE3f64SosDLE_fmXY5OCOz8jB4_mW",
+      "name": "sand__rock__desert__mountain__pack.glb",
+      "bytes": 54500188,
+      "sha256": "21b14e145fe0ca8e9602bf83f9bea4afa8af68576ca8e3b6f2418827da9f8b9b",
+      "store": "folderA/sand__rock__desert__mountain__pack.glb",
+      "links": {
+        "lib/sand_rock_desert_mountain_pack.glb": "folderA/sand__rock__desert__mountain__pack.glb"
+      }
+    },
+    {
+      "key": "desert_rocks_stones_pack",
+      "group": "env",
+      "registry_id": "sketchfab-desert-rocks-stones-pack",
+      "drive_id": "10Y3aCkpQV5VpW58MhwCu4YHQgrZ9HN-m",
+      "name": "desert__rocks__stones__pack.glb",
+      "bytes": 27250840,
+      "sha256": "3c54b0abfd185275c64217af71ef6e7dbaf7d91a990de4fbed4c9fcebbba6284",
+      "store": "folderA/desert__rocks__stones__pack.glb",
+      "links": {
+        "lib/desert_rocks_stones_pack.glb": "folderA/desert__rocks__stones__pack.glb"
+      }
+    },
+    {
+      "key": "free_lava_rock",
+      "group": "env",
+      "registry_id": "sketchfab-free-lava-rock",
+      "drive_id": "1LcQV3cAjFfWRmcKAe_jpCD0elYfFq1XP",
+      "name": "free_lava_rock.glb",
+      "bytes": 15939844,
+      "sha256": "9eec58f68f5c7b42c669ff7788ea7f977d65f3013d708132b0e031415fc245e1",
+      "store": "folderA/free_lava_rock.glb",
+      "links": {
+        "lib/free_lava_rock.glb": "folderA/free_lava_rock.glb"
+      }
+    },
+    {
+      "key": "modular_caves",
+      "group": "env",
+      "registry_id": "sketchfab-modular-caves",
+      "drive_id": "1dhTCYisbM_0T5DiV4B2lAa3gVbHeOFX0",
+      "name": "modular_caves.glb",
+      "bytes": 19148840,
+      "sha256": "4662d8559684f2008292e4e8052f09246cfef933426daecd65d59a655c2905bf",
+      "store": "folderA/modular_caves.glb",
+      "links": {
+        "lib/modular_caves.glb": "folderA/modular_caves.glb"
+      }
+    },
+    {
+      "key": "low_poly_coconut_palm",
+      "group": "env",
+      "registry_id": "sketchfab-low-poly-coconut-palm",
+      "drive_id": "1DM1-8poRADnMgpK5q6LB0qeQOuaZ9jb3",
+      "name": "low_poly_coconut_palm_tree_3d_model_free.glb",
+      "bytes": 9349248,
+      "sha256": "21c7ae2509440d06c992365884cf069c0d6a5575cb9dfba6775afac3bfce77ad",
+      "store": "folderA/low_poly_coconut_palm_tree_3d_model_free.glb",
+      "links": {
+        "lib/low_poly_coconut_palm.glb": "folderA/low_poly_coconut_palm_tree_3d_model_free.glb"
+      }
+    },
+    {
+      "key": "natenv_01_ta_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1i_VdqXExKgcvufX9SrPbokk14zorsKZV",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 4929,
+      "sha256": "fb782eea0740ed75960abe1d0706bba8290a6c21d026ea9669e5be45d57bb96d",
+      "store": "natenv/01 Ta-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_01_ta_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "15B-cRBf06IbUpckQP7k-Vdg1Kj-ZW_tU",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2339,
+      "sha256": "514059514af74a9f0af4d1af577034d9a8ab49cd109aef1dbcddd7fececf95b2",
+      "store": "natenv/01 Ta-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_02_ga_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1JBjYdwD3osufw4hT7mAG7ZhleOhXavnw",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 5141,
+      "sha256": "d12a97bf7abc61db444284257399b2ce16ddb284170b361e2cf2c8180bbeb7fb",
+      "store": "natenv/02 Ga-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_02_ga_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1WnVzM7EZ0HIz79DSNIl-MJw_Q8VYkubp",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2434,
+      "sha256": "e1e7cbe255b46daf20efc6aed7211076b82d9e791f455e0385e2d2eb35066f9a",
+      "store": "natenv/02 Ga-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_03_le_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1d8jK7-BDLJBSmpwImN5a6Pz_QEtldhbi",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 5774,
+      "sha256": "633d3d85faaa819b2ad14617715d9dbcd141bb9cf7cbd941d56b8a57b58f8c16",
+      "store": "natenv/03 Le-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_03_le_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1tE7isf8Q_ww2K8PyjaV47ZuC1_WlEykW",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2650,
+      "sha256": "f19bc7040940438464888ae11582486b4392dcd919cc6e96c6028005a73beaaa",
+      "store": "natenv/03 Le-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_04_po_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1_arFnEpSEk6yn_Ygp3jdCLAZQ6CvB1dO",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 4280,
+      "sha256": "060b28678e92cba8b5fe445e278d7ea28f7013810630af74df94d73a21f25396",
+      "store": "natenv/04 Po-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_04_po_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1xzWQLM_iX20c7XEc-AQgShDJ4BJ9q5bR",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2115,
+      "sha256": "0042fc3b9edf4c03709a656798ed4ab70965bf1622e996f530d002d90bf70627",
+      "store": "natenv/04 Po-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_05_ko_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1aDOI2G1yBQXvVpip2wYZagI2ePaRdBJa",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 5886,
+      "sha256": "ecd018c7018bb822b4e6730831b2d616b229bd4864393453312c2a14d2b035ee",
+      "store": "natenv/05 Ko-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_05_ko_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1Aa4iMRkxw2RT2t-ixUl_A06Ljzc62sIG",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2762,
+      "sha256": "ec141981782790a82bcc32b086ea69206e6a48af014336a14040cc6287b607ca",
+      "store": "natenv/05 Ko-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_06_onu_wahi_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1Xl_aRlfBMdal0aCthJp5FZtCBNajidA8",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 5789,
+      "sha256": "ab2ff4ace807cc5eec2d5b139626f07aa8096705d349c0250c954b2cf892a828",
+      "store": "natenv/06 Onu-Wahi/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_06_onu_wahi_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1I_7i1VlmDZA6h1BhdH7D4xY66OKa2elh",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2823,
+      "sha256": "1c92994b46586273e3bfb5b359d47f72c7b6fbeb6f28bdfc3f1a5d5ba6937237",
+      "store": "natenv/06 Onu-Wahi/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_06_onu_wahi_natural_cave_geology_existing_source_zip",
+      "group": "natenv",
+      "drive_id": "1Wgajpjd2U_YJURLQ6iXwqIPfb8zCDJoh",
+      "name": "Natural_Cave_Geology_Existing_Source.zip",
+      "bytes": 11787517,
+      "sha256": "75a0785602a138596515f36c8955b929eed9839048592bf9278adc3e761167fb",
+      "store": "natenv/06 Onu-Wahi/Natural_Cave_Geology_Existing_Source.zip"
+    },
+    {
+      "key": "natenv_07_kini_nui_surroundings_asset_manifest_json",
+      "group": "natenv",
+      "drive_id": "1H130xCt79G2EVKQgG8HKAhZMf00e3nYb",
+      "name": "ASSET_MANIFEST.json",
+      "bytes": 4497,
+      "sha256": "ac64a6bf54d69af5521ed297900ac2f00302f51f8361538c1f8dba74a8fb6353",
+      "store": "natenv/07 Kini-Nui surroundings/ASSET_MANIFEST.json"
+    },
+    {
+      "key": "natenv_07_kini_nui_surroundings_asset_sources_md",
+      "group": "natenv",
+      "drive_id": "1WnEooSjPfxcx3OYuKlngqdBwynP4ZAFx",
+      "name": "ASSET_SOURCES.md",
+      "bytes": 2031,
+      "sha256": "57465c5aff1a27bab54b523fc1665dd32dcdce5d41f647ed50cf5d6ae80db231",
+      "store": "natenv/07 Kini-Nui surroundings/ASSET_SOURCES.md"
+    },
+    {
+      "key": "natenv_all_assets_csv",
+      "group": "natenv",
+      "drive_id": "16AAWloC7bLGIGLv_-9eWiweSGCPdOHiW",
+      "name": "ALL_ASSETS.csv",
+      "bytes": 20816,
+      "sha256": "57585c03192f5cccc5b6043438acd7fd592ab7031db3582f5292a75a6f1eb852",
+      "store": "natenv/ALL_ASSETS.csv"
+    },
+    {
+      "key": "natenv_all_assets_json",
+      "group": "natenv",
+      "drive_id": "1bH764yY9RVA7oX1cDd9npaBjzIP-upf-",
+      "name": "ALL_ASSETS.json",
+      "bytes": 36284,
+      "sha256": "7879535b88306e36ba0596ac5a03dc5f2a51e657f125fdaf35148d49705a358b",
+      "store": "natenv/ALL_ASSETS.json"
+    },
+    {
+      "key": "natenv_fetch_cc0_assets_py",
+      "group": "natenv",
+      "drive_id": "1MREvCeQ1f10PRbPvdYNiqIbauQ47Kfkb",
+      "name": "fetch_cc0_assets.py",
+      "bytes": 3868,
+      "sha256": "455244d40afd2542c0240cbeab6ba5aed095f01c12f4a3d4628ae573753e2969",
+      "store": "natenv/fetch_cc0_assets.py"
+    },
+    {
+      "key": "natenv_readme_md",
+      "group": "natenv",
+      "drive_id": "1U48C-DzjX9ad1FWiCZKDws9gSeUrtsKL",
+      "name": "README.md",
+      "bytes": 2699,
+      "sha256": "56e55dfc8805565122aa8528e49a04b4611393c6cd9dcab8581a33c3729b6c64",
+      "store": "natenv/README.md"
+    },
+    {
+      "key": "onu_onu_koro_production_assets_zip",
+      "group": "onu",
+      "drive_id": "17vFzlrP9cuY4NgdrI_RTp-wwKa1V3V6Q",
+      "name": "Onu-Koro-Production-Assets.zip",
+      "bytes": 74411175,
+      "sha256": "ba1998f8112339578a5b2d3df0dc72ec918ad7953f72c7d0d9f39ac9a17d5143",
+      "store": "onu/Onu-Koro-Production-Assets.zip"
+    },
+    {
+      "key": "onu_onu_koro_external_geology_assets_zip",
+      "group": "onu",
+      "drive_id": "1ffUtG4VVLJoCYFG0U4exUYmNhaVk3XhM",
+      "name": "Onu-Koro-External-Geology-Assets.zip",
+      "bytes": 75161613,
+      "sha256": "444c24dc5df968b22e18d6154630db53227c659febc0e9df30a26a1c50be2819",
+      "store": "onu/Onu-Koro-External-Geology-Assets.zip"
+    },
+    {
+      "key": "onu_onu_koro_finishing_pass_assets_zip",
+      "group": "onu",
+      "drive_id": "1RaR_ySEimj6ZFnhG12iGAuf7kDcgPWuG",
+      "name": "Onu-Koro-Finishing-Pass-Assets.zip",
+      "bytes": 60326600,
+      "sha256": "ac8d7b789cb876868a4e99a3191a25a9c5d3880fb11c5c67f59d21b6a5821d90",
+      "store": "onu/Onu-Koro-Finishing-Pass-Assets.zip"
+    },
+    {
+      "key": "onu_onu_koro_panoramic_approval_assets_zip",
+      "group": "onu",
+      "drive_id": "1ctp5cNthzeOyxWMjDVG7JQ8ds3f1ocoC",
+      "name": "Onu-Koro-Panoramic-Approval-Assets.zip",
+      "bytes": 53528439,
+      "sha256": "cd8bb6d75c87d9d8a6605e73b0aa8c0b3937fd789cf4deb9af946e8433ecff5a",
+      "store": "onu/Onu-Koro-Panoramic-Approval-Assets.zip"
+    },
+    {
+      "key": "onu_onu_wahi_biome_entrances_zip",
+      "group": "onu",
+      "drive_id": "1425NIOJT4e3Qa_mKittcEq8xgdN8199W",
+      "name": "Onu-Wahi-Biome-Entrances.zip",
+      "bytes": 79905283,
+      "sha256": "9b41e682d12abfe8a69ed4704ec8a88cc78522e52c8ab915e90a7b84228e4715",
+      "store": "onu/Onu-Wahi-Biome-Entrances.zip"
+    },
+    {
+      "key": "onu_onu_wahi_tunnel_kit_v2_zip",
+      "group": "onu",
+      "drive_id": "1AceedZZTc635xnjeAOZiRmnj7a3jqKc6",
+      "name": "Onu-Wahi-Tunnel-Kit-V2.zip",
+      "bytes": 75657989,
+      "sha256": "b136701e46ebbca062ff74335b31adc86b98a8f91cf4cd1f1211a99caaf2a497",
+      "store": "onu/Onu-Wahi-Tunnel-Kit-V2.zip"
+    }
+  ]
+}
