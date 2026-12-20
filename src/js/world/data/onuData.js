@@ -14,6 +14,12 @@ import regions from '../../../../assets/world/onu/regions.bin';
 import floor from '../../../../assets/world/onu/floor.bin';
 import roof from '../../../../assets/world/onu/roof.bin';
 import geo from '../../../../assets/world/onu/geo.bin';
+// the view out of each tunnel's mouth (tools/onu/mouthviews.cjs: the island drawn from outside each surface mouth)
+import viewPo from 'optional:../../../../assets/world/onu/views/po.jpg';
+import viewTa from 'optional:../../../../assets/world/onu/views/ta.jpg';
+import viewLe from 'optional:../../../../assets/world/onu/views/le.jpg';
+import viewKo from 'optional:../../../../assets/world/onu/views/ko.jpg';
+import viewPn from 'optional:../../../../assets/world/onu/views/papa_nihu.jpg';
 import travToaku from 'optional:../../../../assets/models/traversal/toaku.glb';
 import travTahu from 'optional:../../../../assets/models/traversal/tahu.glb';
 import travDreadnought from 'optional:../../../../assets/models/traversal/dreadnought.glb';
@@ -21,10 +27,12 @@ import travDreadnought from 'optional:../../../../assets/models/traversal/dreadn
 const registry = window.__worldData || (window.__worldData = {});
 /**
  * @returns {{meta:object, files:object, traversal:Object<string, Uint8Array>}} `files`: the grids decodeWorld reads and
- *   the underworld's own (floor, roof, geo); `traversal`: each fighter's traversal clips by fighter id
+ *   the underworld's own (floor, roof, geo; `views`: each mouth's view out, JPEG bytes by the island mouth it leads to); `traversal`: each
+ *   fighter's traversal clips by fighter id
  */
 registry.onu = () => ({
   meta,
-  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), floor: unzlibSync(floor), roof: unzlibSync(roof), geo: unzlibSync(geo) },
+  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), floor: unzlibSync(floor), roof: unzlibSync(roof), geo: unzlibSync(geo),
+    views: Object.fromEntries(Object.entries({ po: viewPo, ta: viewTa, le: viewLe, ko: viewKo, papa_nihu: viewPn }).filter(([, b]) => b.length)) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 });

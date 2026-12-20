@@ -10,27 +10,30 @@ const fs = require('fs');
 const path = require('path');
 
 const G3 = (b) => [b[0], b[2], -b[1]];
-const SHOTS = [
-  { name: 'cavern-east', player: [80, 40, null], look: [0, 25], eye: [106, 51, 10.6], target: [-16, 26, 20.1] },
-  { name: 'cavern-west', player: [-100, -25, null], look: [0, 0], eye: [-117, -31, 12], target: [21, 7, 17.1] },
-  { name: 'plaza', player: [20, -5, null], look: [-8, 6], eye: [45, -18, 6.8], target: [-8, 6, 9.3] },
-  { name: 'whenua-hall', player: [-60, 60, null], look: [-79, 76], eye: [-45, 45, 8], target: [-79, 76, 12] },
-  { name: 'ta-tunnel', player: [172, 0, null], look: [200, -2], eye: [168, 0, 2.6], target: [200, -2, 2.4] },
-  { name: 'po-tunnel', player: [3, 145, null], look: [8, 170], eye: [2, 140, 2.6], target: [8, 170, 4] },
-  { name: 'po-mouth', player: [50.4, 245, null], look: [50.4, 257], eye: [50.4, 238, 12.4], target: [50.4, 258, 11.5] },
-  { name: 'ko-bridge', player: [-183, -40, null], look: [-183, -70], eye: [-183, -36, 2.4], target: [-183, -70, 1.5] },
-  { name: 'mine', player: [150, -75, null], look: [200, -100], eye: [150, -75, 3], target: [200, -100, 2] },
-  { name: 'hut-close', player: [64, -11, null], look: [75, -17], eye: [62.7, -6.3, 3.2], target: [75, -17, 3.0] },
-  { name: 'tower-close', player: [90, -36, null], look: [96, -52], eye: [82, -40, 8], target: [96, -52, 11] },
-  { name: 'hall-close', player: [-74, 64, null], look: [-79, 79], eye: [-71, 58, 14], target: [-79, 79, 13] },
-  { name: 'ruru-close', player: [-72, 62, null], look: [-79, 79], eye: [-79, 61, 17.0], target: [-79, 79, 17.8] },
-  { name: 'player-cavern', player: [10, 10, null], look: [-20, 30] },
+const SHOTS = [   // (0.40.0: the compact cavern, tools/onu/compact.py)
+  { name: 'cavern-east', player: [55, 25, null], look: [0, 20], eye: [76, 34, 9], target: [-12, 18, 11] },
+  { name: 'cavern-west', player: [-62, -15, null], look: [0, 0], eye: [-82, -20, 9], target: [15, 6, 11] },
+  { name: 'plaza', player: [14, -4, null], look: [-8, 6], eye: [30, -14, 6], target: [-8, 8, 7] },
+  { name: 'whenua-hall', player: [-40, 38, null], look: [-53, 53], eye: [-32, 30, 7], target: [-53, 53, 9] },
+  { name: 'ta-tunnel', player: [106, 0, null], look: [130, -2], eye: [104, 0, 2.6], target: [130, -2, 2.4] },
+  { name: 'po-tunnel', player: [2, 86, null], look: [4, 110], eye: [2, 84, 2.6], target: [4, 115, 4] },
+  { name: 'po-mouth', player: [0, 134, null], look: [0, 141], eye: [0, 127, 8.4], target: [0, 142, 7.2] },
+  { name: 'ko-bridge', player: [-124.7, -22, null], look: [-124.7, -50], eye: [-124.7, -19, 2.4], target: [-124.7, -50, 1.5] },
+  { name: 'mine', player: [228, 27, null], look: [260, 30], eye: [226, 27, 3], target: [260, 30, 2] },
+  { name: 'mine-door', player: [60, -28, null], look: [75, -40], eye: [58, -24, 4], target: [77, -42, 3] },
+  { name: 'hut-close', player: [40, -8, null], look: [50, -16], eye: [39, -6, 3.2], target: [50, -16, 3.0] },
+  { name: 'tower-close', player: [10, 50, null], look: [19, 63], eye: [8, 47, 6], target: [19, 63, 8] },
+  { name: 'tower-west', player: [-45, 18, null], look: [-59, 26], eye: [-44, 15, 5], target: [-59, 26, 7] },
+  { name: 'hall-close', player: [-48, 42, null], look: [-53, 53], eye: [-46, 38, 10], target: [-53, 53, 10] },
+  { name: 'dwellings-east', player: [30, 0, null], look: [60, 0], eye: [26, 2, 4.5], target: [70, -5, 3] },
+  { name: 'dwellings-south', player: [0, -40, null], look: [0, -60], eye: [0, -32, 5], target: [10, -60, 3] },
+  { name: 'player-cavern', player: [5, 5, null], look: [-20, 25] },
 ];
 // walks: `path` [bx, by] points (the first is where he starts); `to`: the world he should end in
 const WALKS = [
-  { name: 'po-mouth-to-the-plaza', path: [[50.4, 249], [50.4, 230], [24.5, 183], [6, 165], [0, 140], [0, 110], [-2, 40]], seconds: 160, stride: 10 },
-  { name: 'plaza-to-the-ta-fork', path: [[-2, 25], [60, 5], [140, 0], [170, 0], [205, 0], [215, 15], [235, 24]], seconds: 150, stride: 10 },
-  { name: 'out-of-the-po-mouth', path: [[50.4, 245], [50.4, 262]], seconds: 20, stride: 5, to: 'matanui' },
+  { name: 'po-mouth-to-the-plaza', path: [[0, 134], [0, 120], [0, 100], [0, 82], [-2, 40], [-2, 22]], seconds: 120, stride: 10 },
+  { name: 'plaza-to-the-ta-fork', path: [[-2, 22], [40, 4], [95, 0], [115, 0], [128, 0], [140, 10], [158, 18]], seconds: 120, stride: 10 },
+  { name: 'out-of-the-po-mouth', path: [[0, 134], [0, 146]], seconds: 20, stride: 5, to: 'matanui' },
 ];
 
 (async () => {

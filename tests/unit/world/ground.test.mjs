@@ -48,6 +48,15 @@ test('nobody stands on a cliff: ground steeper than the slide slope carries a st
   near(held.x, 10, 1e-6, 'no slide below the slide slope');
 });
 
+test('a world without a sea (the underworld): ground below 0 is dry and walked, not swum (the Papa Nihu tunnel, 0.40.0)', () => {
+  const g = new Ground({ ...makeWorld((x) => -x * 0.1), sea: false });
+  assert.equal(g.fluidAt(40, 0).kind, FLUID.NONE, 'dry 4 m below 0');
+  assert.equal(g.fluidAt(1e6, 0).kind, FLUID.NONE, 'dry off the grid too');
+  const end = walk(g, { x: -10, z: 0 }, { x: 1, z: 0 }, RUN, 8);
+  near(end.x, -10 + RUN * 8, 0.1, 'walked the whole way down');
+  assert.equal(new Ground(makeWorld((x) => -x * 0.1)).fluidAt(40, 0).kind, FLUID.SEA, 'the island keeps its sea');
+});
+
 test('a body wades into the sea as deep as the wade depth and no further, and walks back out', () => {
   // a beach: dry at x < 0, the sea floor dropping 1 m every 10 m
   const g = new Ground(makeWorld((x) => -x * 0.1));

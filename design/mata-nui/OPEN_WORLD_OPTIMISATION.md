@@ -277,3 +277,16 @@ The player takes no damage while it runs.
 The device run decides.
 
 **HUD:** the special, OVERFLOW and GALAXY button rings now repaint in 5-degree steps (`--fill` quantised to 1/72), not 1/200.
+
+## 0.40.0: the compact Onu-Koro
+
+The underworld is drawn compact (`design/mata-nui/ONU_KORO_UNDERWORLD.md`, "The compact cavern").
+
+| | 0.39.6 | 0.40.0 |
+|---|---|---|
+| `dist/world/onu.js` | 32.2 MB | 26.8 MB |
+| Onu geometry (`geo.bin`, raw) | 34 MB | 28.7 MB |
+| Tunnel triangles | 331k | 182k |
+| APK | 126.5 MB | 122.5 MB |
+
+Headless frame counts in the cavern (evidence 350): 57–118 draw calls, 240k–478k triangles, no shadow pass. Not an FPS claim: the device run decides.

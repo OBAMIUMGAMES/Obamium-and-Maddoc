@@ -8,7 +8,7 @@ its biome. The reference pictures and their sources are listed in `research/05-v
 
 | Fact | Source | How it is built |
 |---|---|---|
-| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | The owner's panoramic cavern (300 × 240 m, a vault about 100 m high), lit only by lightstones and lamps |
+| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | The owner's panoramic cavern, made compact in 0.40.0 (about 203 × 167 m, the vault 43 m high; see below), lit only by lightstones and lamps |
 | Dark half-sphere dome huts with round, glowing windows; a teal stream with a slab bridge; lightstone globes on thin lamp posts | MNOG 2001 village | Dome huts with round windows, a stream with slab bridges, lamp posts carrying lightstone globes |
 | A blue cathedral cavern, huts stacked up the walls, a grove of dark stalagmite spires in the middle | 2003 film | The vault's cold-blue top light, terraces of huts climbing the walls, the central spire grove kept |
 | Tower houses on flowstone columns with arched doors and stairs; nested stone domes on a round plaza; a walled garden | Unused 2003 concept art (Hilleary, Faber, Dave Max) | Flowstone tower houses against the walls; Whenua's Great Hall as nested domes; the garden |
@@ -71,6 +71,41 @@ its own wahi's name.
   outside the same mouth, facing out. The save keeps which world he is in.
 - The old Onu-Koro under the island (sites `onu_gate`, `onu_koro`; `kits/kit_koro_onu.py`, `kits/plan_onu.py`, the
   kit `koro_onu.glb`, its mine ladder) is removed (0.38.0): the island has no caverns of its own now.
+
+## The compact cavern and its collision (0.40.0)
+
+The owner found the cavern too big and empty beside the other villages. It is now drawn **compact**
+(`tools/onu/compact.py`, applied in `assemble.py`; `--compact=0` builds the old one):
+
+- A smooth warp of the whole cavern: full size within 8.5 m of each axis, easing to 0.6 beyond 20 m, so the
+  four door strips keep their width; heights scale by 0.6, easing back to 1 at the doors. The vault falls from
+  72 m to 43 m; the cavern goes from about 300 × 260 m to 203 × 167 m. Every hut, tower, the Great Hall, the
+  Suva, the lamps and the mine are the same models, placed on the warped plan, so they now stand closer together.
+- The tunnels are shorter (`tunnels.py` `WAYS`: 24 placements, was 45), with the same canon order of modules:
+  Po's ramp and reinforced portal, Ta's fork with the Cavern of Light, Le's half-collapsed way, Ko's stone bridge.
+- Size: `dist/world/onu.js` 32.2 MB → 26.8 MB; geometry 34 MB → 28.7 MB raw; level-0 triangles about 860k.
+
+**Collision is what is drawn** (`tools/onu/walk.py`). The owner's separate collision meshes did not match the
+picture (invisible walls, bumps, the `north_watch` tower 5.6 m down a cleft), so the walk floor is the drawn cavern
+itself, less the ceiling, stalactites, small props and building meshes, plus each building's own collider
+(open porches, solid walls). A floor counts only under a roof and below 30 m. Each building is seated on the
+median of 48 samples round its footing and its plinth is sunk to the lowest of them (1.4 to 5 m), so none
+stands in a crevice or on air.
+
+`tools/onu/colcheck.py` compares the walked floor with the drawn floor on a 0.5 m grid (evidence 346, 349).
+0.40.0: no building sunk or perched; the wall clusters left are the door strips' feet at the cavern's edge and
+the hall's apex; the bump clusters are drawn plinths (the Suva's stepped dais, tower plinths) that the check
+does not count as floor; the holes are small rims round hut plinths (13 cells at most, under 1.4 m deep).
+
+## Tunnel mouths from inside (0.40.0)
+
+- Walking into an island mouth asks first (`#tunnel-ask`: the tunnel's name, ENTER or STAY); STAY is not asked
+  again until the player has walked away. Coming up from below does not ask.
+- From inside, the doorway shows **the island as seen from just outside that mouth** (`tools/onu/mouthviews.cjs`
+  renders it from the game: `assets/world/onu/views/<mouth>.jpg`), not a white glow; its mean colour tints the
+  daylight that spills a few metres onto the tunnel floor. Without a picture, the old dim gradient is the fallback.
+- The underworld has no sea (`Ground` with `sea: false`), so the Papa Nihu mouth, below sea level, no longer
+  makes the player swim; all five exits walk out, ask and go back down (evidence 348).
 
 ## Creative liberties (after the canon core)
 

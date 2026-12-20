@@ -2022,9 +2022,32 @@ function stepMouths(p) {
     return;
   }
   for (const q of cfg.matanui.onuMouths) {
-    if (q.at && Math.hypot(p.pos.x - q.at[0], p.pos.z - q.at[1]) < q.r && Math.abs(p.pos.y - q.y) < 3) { crossWorld('onu', (m) => m.arrival(q.to)); return; }
+    const d = q.at ? Math.hypot(p.pos.x - q.at[0], p.pos.z - q.at[1]) : Infinity;
+    if (tunnelDeclined === q.id) { if (d > q.r + 1.5) tunnelDeclined = null; continue; }   // (asked: not again until he leaves)
+    if (d < q.r && Math.abs(p.pos.y - q.y) < 3) { askTunnel(q); return; }
   }
 }
+/** The mouth he said STAY at (asked again once he has stepped away from it). */
+let tunnelDeclined = null, tunnelAsked = null;
+/** Ask before going down (the owner: "add a prompt before teleporting"): the game holds still while it asks. */
+function askTunnel(q) {
+  tunnelAsked = q;
+  G.mode = 'paused';
+  $('#tunnel-name').textContent = `${q.name || 'THE TUNNEL'} - DOWN TO ONU-KORO`;
+  setScreen('tunnel-ask');
+}
+function answerTunnel(go) {
+  const q = tunnelAsked;
+  tunnelAsked = null;
+  if (!q || G.mode !== 'paused') return;
+  setScreen(null);
+  G.mode = 'playing';
+  pm.grace();
+  if (go) crossWorld('onu', (m) => m.arrival(q.to));
+  else tunnelDeclined = q.id;
+}
+tap('#tunnel-yes', () => answerTunnel(true));
+tap('#tunnel-no', () => answerTunnel(false));
 
 /** The exploration HUD's own elements. */
 const xb = { climb: $('#btn-climb'), vault: $('#btn-vault'), sprint: $('#btn-sprint'), vit: $('#vitality'), vitFill: $('#vitality i'), heat: $('#heat') };

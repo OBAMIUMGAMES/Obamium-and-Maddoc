@@ -162,6 +162,8 @@ export class Ground {
     this.dt = 1 / 60;
     this.decks = [];
     this.caves = false;       // whether any deck is a cave's floor (`under`)
+    /** Whether ground under height 0 is the sea (the island); the underworld has no sea: a tunnel below 0 is dry. */
+    this.sea = world.sea !== false;
     this.obstacles = [];
     this.mounds = [];
     const F = this.field, b = this.c.bucket;
@@ -507,9 +509,9 @@ export class Ground {
     out.kind = FLUID.NONE; out.level = 0; out.depth = 0;
     if (this.caves && this.caveAt(x, z, y)) return out;              // (a cave is dry whatever lies on the ground over it)
     const ground = this.height(x, z, y);
-    if (!F.inside(x, z)) { out.kind = FLUID.SEA; out.depth = Math.max(0, -ground); return out; }
+    if (!F.inside(x, z)) { if (this.sea) { out.kind = FLUID.SEA; out.depth = Math.max(0, -ground); } return out; }
     const p = F.index(x, z), k = this.fluid[p];
-    if (k) { out.kind = k; out.level = this.level[p]; out.depth = out.level - ground; } else if (ground < 0) { out.kind = FLUID.SEA; out.depth = -ground; }
+    if (k) { out.kind = k; out.level = this.level[p]; out.depth = out.level - ground; } else if (ground < 0 && this.sea) { out.kind = FLUID.SEA; out.depth = -ground; }
     if (out.depth <= 0) { out.kind = FLUID.NONE; out.depth = 0; }
     return out;
   }

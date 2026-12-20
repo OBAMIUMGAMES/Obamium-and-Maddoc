@@ -3,12 +3,17 @@ Assemble the underworld (design/mata-nui/ONU_KORO_UNDERWORLD.md) in Blender: the
 stand-in dwellings, and the tunnels of the owner's tunnel kit snapped on (tools/onu/tunnels.py), each module with its
 LOD1 and its collider. Saves the scene the later steps read (buildings.py, light.py, export.py).
 
-    blender -b <hero>/ONU_KORO_HERO.blend --python tools/onu/assemble.py -- --kit=<kit>/assets/onu-wahi --out=<out>/onu_world.blend
+    blender -b <hero>/ONU_KORO_HERO.blend --python tools/onu/assemble.py -- --kit=<kit>/assets/onu-wahi --out=<out>/onu_world.blend [--compact=0]
 
 <hero>: the extracted Onu-Koro-Panoramic-Approval archive (Onu-Koro-Hero/); <kit>: the extracted Onu-Wahi-Tunnel-Kit-V2.
 Collections in the result: ONU_LOD0, ONU_LOD1 (what is drawn), ONU_COL (what is walked on and stopped by: the cavern's
 validated colliders and each module's COL__ mesh), ONU_WATER (the rills' surfaces), ONU_LIGHT (lightstones: what glows),
 ONU_MARK (empties: the mouths, the arrival points, the named places).
+
+0.40.0: the cavern is drawn in (tools/onu/compact.py: its warp, every vertex, normal and mark), and what is walked is
+what is drawn (tools/onu/walk.py), so the owner's separate cavern colliders (their "03 Validated collision", which
+stood up to a metre off the drawn floor and short of the drawn walls) are left out; the tunnel modules keep their
+own colliders, made to their shapes.
 """
 import json
 import os
@@ -22,6 +27,7 @@ import tunnels as T  # noqa: E402
 
 args = dict(a[2:].split('=', 1) for a in sys.argv[sys.argv.index('--') + 1:] if a.startswith('--') and '=' in a)
 KIT, OUT = args['kit'], args['out']
+COMPACT = args.get('compact', '1') != '0'      # the cavern drawn in (tools/onu/compact.py, 0.40.0); --compact=0: as the owner made it
 
 # --- the cavern: what is kept, what goes --------------------------------------------------------------------------
 # The stand-in dwellings go (canon buildings take their places: buildings.py), and so does what only served the
@@ -37,6 +43,7 @@ LIGHT = ['16 Solid lightstone growth']
 WATER = ['15 Optional opaque water']
 LOD1 = ['04 Geometry LOD1 and LOD2', '11 Roof overhang LOD']
 COL = ['03 Validated collision']
+OVERHEAD = ['04 Connected ceiling sections', '06 Stalactite formations', '05 Overhanging vault shelves']   # (not walked: walk.py)
 MARK = ['02 Preserved connection anchors']
 
 
@@ -66,6 +73,49 @@ def move(objs, dest):
         dest.objects.link(o)
 
 
+def warp_cavern():
+    """Every object of the owner's cavern where tools/onu/compact.py's warp puts it: each vertex moved (in the world),
+    each custom normal turned by the warp's inverse transpose, each empty moved."""
+    import compact as C
+    from mathutils import Vector
+    done = set()
+    n_v = 0
+    for o in list(bpy.data.objects):
+        if not o.users_collection or not o.users_collection[0].name.startswith('ONU_'):
+            continue
+        mw = o.matrix_world.copy()
+        if o.type != 'MESH':
+            o.matrix_world.translation = Vector(C.warp(tuple(mw.translation)))
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        me = o.data
+        if me.name in done:
+            continue
+        done.add(me.name)
+        if abs(mw.determinant()) < 1e-12:      # (a flattened helper: nothing to move)
+            continue
+        inv = mw.inverted()
+        custom = me.has_custom_normals
+        if custom:
+            me.calc_normals_split()
+            nworld = mw.to_3x3().inverted().transposed()
+            loops = []
+            for lp in me.loops:
+                q = mw @ me.vertices[lp.vertex_index].co
+                n = nworld @ lp.normal
+                sx, sy, sz = C.normal_scale(q.x, q.y)
+                loops.append(Vector((n.x / sx, n.y / sy, n.z / sz)))
+        for v in me.vertices:
+            v.co = inv @ Vector(C.warp(tuple(mw @ v.co)))
+            n_v += 1
+        if custom:
+            back = mw.to_3x3().transposed()
+            me.normals_split_custom_set([tuple((back @ n).normalized()) for n in loops])
+        me.update()
+    print('warped', len(done), 'meshes,', n_v, 'vertices')
+
+
 def main():
     for n in DROP_COLLECTIONS:
         c = bpy.data.collections.get(n)
@@ -76,6 +126,11 @@ def main():
     # the dwellings' colliders and their LODs go with them
     for o in list(bpy.data.objects):
         if o.name.startswith(('COL__hut_', 'hut_')):
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in objects_of(OVERHEAD):
+        o['onu_overhead'] = 1
+    if COMPACT:      # (what is walked is what is drawn: tools/onu/walk.py)
+        for o in objects_of(COL):
             bpy.data.objects.remove(o, do_unlink=True)
     groups = {'ONU_LOD0': LOD0, 'ONU_LOD1': LOD1, 'ONU_COL': COL, 'ONU_WATER': WATER, 'ONU_LIGHT': LIGHT, 'ONU_MARK': MARK}
     found = {k: objects_of(v) for k, v in groups.items()}
@@ -91,9 +146,13 @@ def main():
         if not c.all_objects:
             bpy.data.collections.remove(c)
 
+    if COMPACT:
+        warp_cavern()
+        bpy.context.scene['onu_compact'] = __import__('compact').SCALE
+
     # --- the tunnels ------------------------------------------------------------------------------------------
     man = json.load(open(os.path.join(KIT, 'module_manifest.json')))
-    placed, mouths = T.graph(man)
+    placed, mouths = T.graph(man, compact=COMPACT)
     proto = {}
 
     def load(path, tag):

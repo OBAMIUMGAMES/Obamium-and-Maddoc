@@ -1,5 +1,6 @@
 """A picture of the underworld's fields (tools/onu/fields.py): the floor's height in grey, rock black, water blue,
-the roof's height over the floor in red where it is low. python3 tools/onu/preview.py <dir>"""
+the roof's height over the floor in red where it is low. python3 tools/onu/preview.py <dir>
+(or --plan=<colcheck_plan.npy>: tools/onu/colcheck.py's plan as a png)"""
 import json
 import os
 import sys
@@ -7,6 +8,11 @@ import sys
 import numpy as np
 from PIL import Image
 
+if sys.argv[1].startswith('--plan='):     # tools/onu/colcheck.py's plan
+    a = sys.argv[1][7:]
+    im = np.load(a)
+    Image.fromarray(im).resize((im.shape[1] * 2, im.shape[0] * 2), Image.NEAREST).save(a.replace('_plan.npy', '.png'))
+    sys.exit(0)
 d = sys.argv[1]
 F = np.load(os.path.join(d, 'fields.npz'))
 J = json.load(open(os.path.join(d, 'fields.json')))

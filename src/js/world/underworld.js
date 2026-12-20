@@ -77,6 +77,24 @@ export function underworldMaterial({ colour, normal, emissive = false, expose = 
   return m;
 }
 
+/** The mean colour of a picture (0..1 linear-ish sRGB), from it drawn 8 x 8; null where no canvas can be had. */
+function meanColour(bmp) {
+  try {
+    const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(8, 8) : Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data;
+    let r = 0, gg = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4 * 255, lin = (v) => Math.pow(v, 2.2);
+    const out = [lin(r / n), lin(gg / n), lin(b / n)];
+    const top = Math.max(...out, 1e-3);
+    return out.map((v) => v / top);     // (its hue at full strength: the spill's gain sets how bright)
+  } catch (e) {
+    return null;
+  }
+}
+
 /**
  * The underworld's floor as mounds on `ground` (ground.js addMound): squares of MOUND m sharing their edge samples, a
  * square that is all rock left out. Rock stands `rock` m over the floor's quantization: walls.
@@ -118,7 +136,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const meta = world.meta, U = meta.underground;
   const group = new THREE.Group();
   group.name = 'onu';
-  const ground = new Ground(world, groundCfg);
+  const ground = new Ground({ ...world, sea: false }, groundCfg);   // (no sea underground: a tunnel below 0 is dry)
   const u16 = (b) => new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   const floor = u16(assets.files.floor), roof = u16(assets.files.roof);
   const FL = U.floor, RF = U.roof;
@@ -205,9 +223,11 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   })();
   if (waterMesh) group.add(waterMesh);
 
-  // the mouths: daylight past each one's opening. Seen through it, a bright view out (sky over a sunlit ground, a
-  // vertical gradient); on the floor inside, the light it spills, fading into the dark; across the opening a faint
-  // glowing haze. All drawn without light or fog, the spill and haze added to what is behind them.
+  // the mouths: daylight past each one's opening. Seen through it, the island outside that mouth (0.40.0: its view,
+  // drawn in the game from just outside the surface mouth - tools/onu/mouthviews.cjs - where there is one; else a
+  // plain sky over sunlit ground); on the floor inside, the light it spills, the view's own colour, fading into the
+  // dark. Drawn without light or fog; the spill added to what is under it. (No glowing haze across the opening: the
+  // owner, 0.39.6: "make the exits of the tunnels more realistic and not glowing white light".)
   const veilMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false });
@@ -221,6 +241,11 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   };
   const sky = [0.3, 0.42, 0.6], sun = [day.r * 0.62, day.g * 0.58, day.b * 0.46], field = [0.14, 0.2, 0.1];
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  const views = (assets.files && assets.files.views) || {};
+  const spillOf = (geo, tint) => shade(geo, (u, v) => {
+    const k = Math.pow(v, 2.2) * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2.5)) * cfg.spillGain;
+    return [tint[0] * k, tint[1] * k, tint[2] * k];
+  });
   for (const m of U.mouths) {
     const [vw, vh] = cfg.veil;
     const yaw = Math.atan2(-m.out[0], -m.out[1]);      // (a plane faces +z: turn it to face into the tunnel)
@@ -231,25 +256,29 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     view.name = `onu:daylight:${m.id}`;
     group.add(view);
     const reach = cfg.spill;
-    const spill = new THREE.Mesh(shade(new THREE.PlaneGeometry(vw * 0.8, reach, 4, 8), (u, v) => {
-      const k = Math.pow(v, 2.2) * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2.5)) * cfg.spillGain;
-      return [day.r * k, day.g * k, day.b * k];
-    }), glowMat);
+    const spillGeo = spillOf(new THREE.PlaneGeometry(vw * 0.8, reach, 4, 8), [day.r, day.g, day.b]);
+    const spill = new THREE.Mesh(spillGeo, glowMat);
     spill.rotation.set(-Math.PI / 2, 0, 0, 'YXZ');
     spill.rotation.y = yaw;              // (its far end, v = 1, at the mouth)
     spill.position.set(m.at[0] - m.out[0] * (reach / 2 - 1.2), m.y + 0.06, m.at[1] - m.out[1] * (reach / 2 - 1.2));
     spill.renderOrder = 3;
     spill.name = `onu:spill:${m.id}`;
     group.add(spill);
-    const haze = new THREE.Mesh(shade(new THREE.PlaneGeometry(vw, vh, 4, 4), (u, v) => {
-      const k = (1 - Math.pow(Math.abs(u - 0.5) * 2, 2)) * (1 - Math.pow(Math.abs(v - 0.45) * 2, 2)) * cfg.hazeGain;
-      return [day.r * k, day.g * k, day.b * k];
-    }), glowMat);
-    haze.position.set(m.at[0] - m.out[0] * 2.5, m.y + vh / 2 - 0.5, m.at[1] - m.out[1] * 2.5);
-    haze.rotation.set(0, yaw, 0);
-    haze.renderOrder = 3;
-    haze.name = `onu:haze:${m.id}`;
-    group.add(haze);
+    const bytes = views[m.to];
+    if (bytes && typeof createImageBitmap === 'function') {
+      createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'flipY' }).then((bmp) => {
+        const tex = new THREE.Texture(bmp);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;                 // (flipped as it was decoded: a bitmap cannot be flipped on upload everywhere)
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.needsUpdate = true;
+        view.material = new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false, color: new THREE.Color(cfg.viewGain, cfg.viewGain, cfg.viewGain) });
+        // the spill takes the view's own colour (its mean, from a few pixels)
+        const tint = meanColour(bmp);
+        if (tint) spillOf(spillGeo, tint).attributes.color.needsUpdate = true;
+      }).catch(() => {});
+    }
   }
 
   // the fighters' light: a dim fill, and the lamps nearest the viewer

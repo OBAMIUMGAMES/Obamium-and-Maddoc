@@ -1291,12 +1291,13 @@ export const CONFIG = {
     // (CONFIG.onu, underworld.js); coming up out of that mouth he stands at `arrive` facing `facing` (radians: 0 is +z)
     onuMouths: [
       // each where its landmark stands (tools/landmarks/game_export.mjs, `onu_mouth_<id>`): `at` 1.2 m inside the
-      // threshold, `y` its sill; `arrive` 7 m out before the door, facing out of the hill
-      { id: 'po', to: 'po_mouth', at: [-468.7, -905.0], r: 2.4, y: 4.1, arrive: [-460.5, -905.0], facing: Math.PI / 2 },
-      { id: 'ko', to: 'ko_mouth', at: [-750.8, -490.1], r: 2.2, y: 65.3, arrive: [-759.0, -489.4], facing: -1.481 },
-      { id: 'papa_nihu', to: 'pn_mouth', at: [-798.9, -988.8], r: 2.4, y: 12.1, arrive: [-799.3, -997.0], facing: -3.092 },
-      { id: 'ta', to: 'ta_mouth', at: [114.2, 608.8], r: 2.4, y: 160.4, arrive: [118.3, 615.9], facing: 0.524 },
-      { id: 'le', to: 'le_mouth', at: [-653.0, 749.3], r: 2.6, y: 4.1, arrive: [-646.2, 753.9], facing: 0.988 },
+      // threshold, `y` its sill; `arrive` 7 m out before the door, facing out of the hill; `name` on the prompt that
+      // asks before going down (0.40.0: the owner asked to be asked)
+      { id: 'po', name: 'PO-WAHI TUNNEL', to: 'po_mouth', at: [-468.7, -905.0], r: 2.4, y: 4.1, arrive: [-460.5, -905.0], facing: Math.PI / 2 },
+      { id: 'ko', name: 'KO-WAHI TUNNEL', to: 'ko_mouth', at: [-750.8, -490.1], r: 2.2, y: 65.3, arrive: [-759.0, -489.4], facing: -1.481 },
+      { id: 'papa_nihu', name: 'PAPA NIHU TUNNEL', to: 'pn_mouth', at: [-798.9, -988.8], r: 2.4, y: 12.1, arrive: [-799.3, -997.0], facing: -3.092 },
+      { id: 'ta', name: 'TA-WAHI TUNNEL', to: 'ta_mouth', at: [114.2, 608.8], r: 2.4, y: 160.4, arrive: [118.3, 615.9], facing: 0.524 },
+      { id: 'le', name: 'LE-WAHI TUNNEL', to: 'le_mouth', at: [-653.0, 749.3], r: 2.6, y: 4.1, arrive: [-646.2, 753.9], facing: 0.988 },
     ],
   },
 
@@ -1307,7 +1308,9 @@ export const CONFIG = {
    * level is drawn / anything of it is (`lodSlack`: m the fine level is kept past `near`); the fighters' light: `fill`
    * (a hemisphere's sky and ground colours and intensity) and the `lamps.count` baked lamps nearest the viewer within
    * `lamps.reach` m, as point lights (`gain` x their power, `range` x their reach); `daylight`: the colour past a mouth,
-   * on a veil `veil` m wide and high; `mouthWidth`: m either side of a mouth's middle that walking out of it counts.
+   * on a veil `veil` m wide and high (0.40.0: the island's own view out of that mouth on it, tools/onu/mouthviews.cjs,
+   * `viewGain` x its brightness), the light it spills `spill` m into the tunnel (`spillGain`, in the view's colour);
+   * `mouthWidth`: m either side of a mouth's middle that walking out of it counts.
    */
   onu: {
     clip: { near: 0.2, far: 420 },
@@ -1318,7 +1321,7 @@ export const CONFIG = {
     fill: { sky: 0x5d6f96, ground: 0x2a1c10, intensity: 0.9 },
     lamps: { count: 4, reach: 40, gain: 1.6, range: 1.2 },
     water: { colour: 0x0e2a36, opacity: 0.82 },
-    daylight: 0xe8f0ff, veil: [30, 18], spill: 16, spillGain: 0.55, hazeGain: 0.05,
+    daylight: 0xe8f0ff, veil: [30, 18], spill: 16, spillGain: 0.4, viewGain: 1.15,
     mouthWidth: 4,
     reflect: 0.25,
     camera: { eye: 2.0, top: 4.2, margin: 0.6, roofMargin: 0.5 },

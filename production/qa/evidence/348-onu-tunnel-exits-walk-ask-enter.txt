@@ -1,0 +1,25 @@
+pn_mouth
+  under: onu (-124.7,-4.80,-45.0) ground
+  after walking out: matanui (-799.3,12.08,-997.0) ground
+    asked: PAPA NIHU TUNNEL - DOWN TO ONU-KORO
+  after walking in: onu (-124.7,-4.80,-45.0) ground
+po_mouth
+  under: onu (0.0,4.80,-133.7) ground
+  after walking out: matanui (-460.5,4.06,-905.0) ground
+    asked: PO-WAHI TUNNEL - DOWN TO ONU-KORO
+  after walking in: onu (0.0,4.80,-133.7) ground
+ko_mouth
+  under: onu (-124.7,0.00,69.0) ground
+  after walking out: matanui (-759.0,65.28,-489.4) ground
+    asked: KO-WAHI TUNNEL - DOWN TO ONU-KORO
+  after walking in: onu (-124.7,0.00,69.0) ground
+ta_mouth
+  under: onu (158.3,4.80,37.0) ground
+  after walking out: matanui (118.3,160.35,615.9) ground
+    asked: TA-WAHI TUNNEL - DOWN TO ONU-KORO
+  after walking in: onu (158.3,4.80,37.0) ground
+le_mouth
+  under: onu (21.0,0.00,113.3) ground
+  after walking out: matanui (-646.2,4.04,753.9) ground
+    asked: LE-WAHI TUNNEL - DOWN TO ONU-KORO
+  after walking in: onu (21.0,0.00,113.3) ground

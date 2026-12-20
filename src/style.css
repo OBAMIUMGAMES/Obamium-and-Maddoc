@@ -967,3 +967,9 @@ body.ult-cine #heat { opacity: 0 !important; }
 
 /* THE ARENA BENCHMARK's hudfx A/B (main.js arenaBenchHost): the HUD's filters and endless animations stopped */
 body.bench-hudstill #hud, body.bench-hudstill #hud * { animation: none !important; filter: none !important; }
+
+/* the tunnels' prompt (main.js askTunnel) */
+#tunnel-ask { background: radial-gradient(ellipse at center, rgba(4, 6, 9, .35), rgba(4, 6, 9, .75)); }
+#tunnel-ask .panel h2 { font-size: 30px; letter-spacing: 4px; }
+#tunnel-name { margin: 0 0 6px; font-family: var(--display); font-size: 16px; letter-spacing: 3px; color: #d9c9a8; }
+#tunnel-ask .bench-row { display: flex; gap: 14px; align-items: center; }
