@@ -1033,6 +1033,8 @@ def le_koro(h, placed):
     site.decks.append({'shape': 'path', 'points': stair_pts, 'width': 3.0, 'rail': True, 'thick': 0.4, 'id': 'le_stair'})
 
     decks = []                                                        # [centre, radius, top, [(angle, half width of its gap)]]
+    deck_ids = []
+    mouths = {}                                                       # deck -> [(angle, half width)]: where a way comes onto it (bridge, stair)
 
     def deck(c, top, yaw, ident, r=DECK_R, piece='deck'):
         if piece:
@@ -1040,6 +1042,7 @@ def le_koro(h, placed):
         site.decks.append({'shape': 'disc', 'x': round(float(c[0]), 2), 'z': round(float(c[1]), 2), 'r': round(r - 0.05, 2), 'top': top,
                            'rail': True, 'thick': 0.8, 'id': ident})
         decks.append([np.asarray(c, float), r, top, []])
+        deck_ids.append(ident)
         return len(decks) - 1
 
     def carried(c, a_out, top, tree, ident):
@@ -1073,6 +1076,8 @@ def le_koro(h, placed):
         site.decks.append({'shape': 'path', 'points': pts, 'width': 2.0 * s, 'rail': True, 'thick': 0.3, 'id': ident})
         ga.append((ang(u), float(np.arcsin(min(1.0, 1.6 * s / ra)))))
         gb.append((ang(-u), float(np.arcsin(min(1.0, 1.6 * s / rb)))))
+        mouths.setdefault(i, []).append(ga[-1])
+        mouths.setdefault(j, []).append(gb[-1])
         return round(gap, 1)
 
     def hut(model, c, door_a, top, back=0.0):
@@ -1098,6 +1103,7 @@ def le_koro(h, placed):
         site.tree('giant_lk_tree_a', t[0], t[1], 0.5, float(rng.uniform(0, 6.28)))
         decks[plaza][3].append((a, deg(10)))
     decks[plaza][3].append((a_g, deg(7)))                             # (the stair: there the plaza's rim is open)
+    mouths.setdefault(plaza, []).append((a_g, deg(7)))
 
     # the huts' decks off the plaza, on the sectors' middles between the carrying trees
     huts_m = []
@@ -1117,6 +1123,7 @@ def le_koro(h, placed):
     Lc = T0 + D(a_L) * (S_OUT + 0.1 + DECK_R)
     low = carried(Lc, a_L, Y_L, 'giant_lk_tree_a', 'le_lower')
     decks[low][3].append((a_L + np.pi, deg(14)))                      # (the stair)
+    mouths.setdefault(low, []).append((a_L + np.pi, deg(14)))
     hut('hut3', Lc, a_L + np.pi, Y_L, back=1.8)                       # (its doors to the stair)
     best_l = None
     for sg in (-1, 1):
@@ -1141,6 +1148,7 @@ def le_koro(h, placed):
     head = T0 + D(a_U) * R_MID
     decks[up][3].append((a_up + np.pi, deg(12)))                      # (the trunk)
     decks[up][3].append((ang(head - Uc), deg(15)))                    # (the stair's head)
+    mouths.setdefault(up, []).append((ang(head - Uc), deg(15)))
     hut('matau', Uc, a_up, Y_U, back=1.5)
     perch = Uc + D(a_up + deg(80)) * (UR - 2.0)
     put('perch', perch, Y_U, a_up)
@@ -1209,23 +1217,6 @@ def le_koro(h, placed):
             if any(abs((a - g + np.pi) % (2 * np.pi) - np.pi) < w + deg(8) for g, w in gaps):
                 continue
             put('vines', c + D(a) * (r - 0.6), top - 0.45, a + np.pi / 2)
-    lanterns = 0
-    for c, r, top, gaps in decks:
-        n = 6 if r > 10 else 1
-        for q in range(n):
-            if r > 10:
-                a = a_g + deg(22.5) + q * 2 * np.pi / n
-                if any(abs((a - g + np.pi) % (2 * np.pi) - np.pi) < w + deg(10) for g, w in gaps):
-                    a += deg(25)
-            elif gaps:                                                # (a small deck's: by a bridge's or the stair's
-                g, gw = gaps[0]                                       # mouth, at the rail - a lamp to cross by, and
-                a = g + (gw + deg(14)) * (1 if rng.uniform() < 0.5 else -1)   # off the way round the deck)
-            else:
-                a = float(rng.uniform(0, 2 * np.pi))
-            w = c + D(a) * (r - (1.2 if r > 10 else 0.75))
-            put('lantern', w, top, a + np.pi)
-            site.circle(w[0], w[1], 0.3, top + 3.0, foot=top)
-            lanterns += 1
     dr = c0 + D(a_g + deg(112)) * 8.0
     put('drums', dr, Y_M, a_g + deg(112) - np.pi / 2)
     site.box(dr[0], dr[1], 1.7, 0.6, a_g + deg(112) - np.pi / 2, Y_M + 1.5, foot=Y_M)
@@ -1245,10 +1236,59 @@ def le_koro(h, placed):
                         rp(c_l2 + D(a_l2 + np.pi) * (DECK_R - 2.6))], 'to': Y_L2, 'from': Y_LAND + 0.1})
     site.climbs.append({'id': 'le_stair_upper', 'points': [lp] + on_stair(3 * N_Q) + [rp(toward(stair_pts[3 * N_Q], Uc, 3.0))], 'to': Y_U, 'from': Y_LAND + 0.1})
 
+    # ---- lanterns where light is wanted, as a village would hang them: at the head of every bridge and of the stair
+    # (a lamp to cross by), beside the lift's wheel, beside Matau's door, at the end of the drums (the drummers lit,
+    # their place behind the drums kept clear). Each on the rim's side of its mouth that keeps clear of every hut,
+    # trunk and prop on its deck (0.7 m) and of every walk above (the Dreadnought's 1.35 m and the lamp's 0.3 m)
+    walks = [np.array(w['points'], float) for w in site.climbs]
+    def clearance(p, top):
+        """(the gap to the nearest solid standing on this deck, the gap to the nearest walk)"""
+        best = 99.0
+        for o in site.obstacles:
+            if o.get('foot', -1e9) > top + 2.0 or o['top'] < top + 0.3:
+                continue
+            q = p - np.array([o['x'], o['z']])
+            if o['shape'] == 'circle':
+                d = float(np.linalg.norm(q)) - o['r']
+            else:
+                u, v = abs(float(q @ D(o['yaw']))), abs(float(q @ D(o['yaw'] + np.pi / 2)))
+                d = float(np.hypot(max(u - o['hx'], 0.0), max(v - o['hz'], 0.0)))
+            best = min(best, d)
+        way = 99.0
+        for P in walks:
+            for a_, b_ in zip(P[:-1], P[1:]):
+                ab = b_ - a_
+                t = float(np.clip((p - a_) @ ab / max(ab @ ab, 1e-9), 0.0, 1.0))
+                way = min(way, float(np.linalg.norm(p - (a_ + ab * t))))
+        return best - 0.3, way - 0.3
+    lanterns, lamp_log = 0, []
+    def lamp(cands, top, why, c):
+        """The first of `cands` (in order of preference) that keeps clear; else the clearest of them, logged."""
+        nonlocal lanterns
+        scored = [(p, *clearance(p, top)) for p in cands]
+        ok = [q for q in scored if q[1] >= 0.7 and q[2] >= 1.55]
+        p, solid, way = ok[0] if ok else max(scored, key=lambda q: min(q[1] / 0.7, q[2] / 1.55))
+        put('lantern', p, top, ang(p - c) + np.pi)                     # (as before: its face to the deck's middle)
+        site.circle(p[0], p[1], 0.3, top + 3.0, foot=top)
+        lanterns += 1
+        lamp_log.append({'why': why, 'at': [round(float(p[0]), 2), round(float(p[1]), 2), top], 'solid': round(solid, 2), 'walk': round(way, 2), 'ok': bool(ok)})
+    for i, (c, r, top, gaps) in enumerate(decks):
+        rr = r - (1.2 if r > 10 else 0.75)
+        for g, gw in mouths.get(i, []):
+            cands = [c + D(g + sg * (gw + deg(dd))) * rr for dd in (12, 20, 28, 36) for sg in (1, -1)]
+            lamp(cands, top, f'{deck_ids[i]} mouth {round(float(np.degrees(g)) % 360)}', c)
+    # the lift's wheel: beside it on the plaza's rim
+    lamp([c0 + D(a_lift + sg * deg(dd)) * (PLAZA_R - 1.2) for dd in (9, 13, 17) for sg in (1, -1)], Y_M, 'lift', c0)
+    # Matau's door: before it, to one side of the way out of it
+    door = Uc + D(a_up) * (3.4 - 1.5 + 1.4)
+    lamp([door + D(a_up + sg * np.pi / 2) * dd for dd in (2.2, 2.8, 3.4) for sg in (-1, 1)], Y_U, 'matau door', Uc)
+    # the drums: at one end of their row
+    lamp([dr + D(a_g + deg(112) - np.pi / 2) * sg * (1.7 + dd) + D(a_g + deg(112)) * 0.4 for dd in (0.9, 1.4) for sg in (1, -1)], Y_M, 'drums', c0)
+
     note = {'ground_under_it': [round(min(ground(*(c0 + D(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1), round(max(ground(*(c0 + D(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1)],
             'storeys': {'landing': Y_LAND, 'lower': Y_L, 'lower_2': Y_L2, 'plaza': Y_M, 'upper': Y_U, 'huts_decks': [decks[i][2] for i, _ in huts_m]}, 'great_tree': [round(float(T0[0]), 2), round(yg, 2), round(float(T0[1]), 2)],
             'landing_over_ground': round(Y_LAND - ground(*C), 2), 'stair_quarters': N_Q, 'trees': len(site.trees), 'decks': len(decks), 'rails': rails,
-            'huts_hanging': hung, 'lanterns': lanterns, 'lift': lift_, 'climb_block': climb_block,
+            'huts_hanging': hung, 'lanterns': lanterns, 'lamps': lamp_log, 'lift': lift_, 'climb_block': climb_block,
             'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'walk_decks': len(site.decks)}
     return site, note
 

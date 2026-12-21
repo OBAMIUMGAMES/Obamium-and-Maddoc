@@ -618,7 +618,7 @@ The tree village over the Fau marsh, rebuilt in 0.44.0. Le-Koro stands on nine g
 | Lower 2 | `le_lower_2` | 19.59 | ≈ 15 | giant_lk_tree_b | `le_hut` |
 | Hut deck 7 | `le_deck_7` | 25.62 | ≈ 21 | giant_lk_tree_b | `le_hut` |
 | Hut deck 5 | `le_deck_5` | 26.67 | ≈ 22 | giant_lk_tree_b | `le_hut` |
-| Plaza | `le_plaza` | 28.69 | 24.0 | three giant_lk_tree_a and the stair | Suva drums, 6 lanterns, 2 huts hung under it |
+| Plaza | `le_plaza` | 28.69 | 24.0 | three giant_lk_tree_a and the stair | Suva drums (8 m from the Suva; the drummers' place behind them kept clear), 6 lanterns, 2 huts hung under it |
 | Hut deck 3 | `le_deck_3` | 31.83 | ≈ 27 | giant_lk_tree_b | `le_hut3` |
 | Upper | `le_upper` | 37.94 | ≈ 33 | the great tree | Turaga Matau's house, the Gukko perch |
 | Lift floor (parked) | `le_lift` | 5.15 | 0.45 | the pod, on the marsh floor | — |
@@ -646,7 +646,7 @@ Every walkable platform top is distinct. The smallest step between two of them i
 | `lm/le_perch` | 1 | other | Gukko perch on the upper deck |
 | `lm/le_lift`, `lm/le_gantry` | 1 + 1 | lift | open-top pod and its winch gantry on the plaza rim |
 | `lm/le_rail` | 98 | rail | rope rail lengths of about 3 m along the deck rims |
-| `lm/le_lantern` | 12 | other | 6 on the plaza, 1 per deck. On a small deck the lantern stands beside the first bridge or stair mouth (14° clear of it, 0.75 m in from the rim) so the rim walk stays open |
+| `lm/le_lantern` | 14 | other | Where light is wanted: at the head of every bridge and of the stair (in front of each hut, whose door faces its bridge), beside the lift's wheel, beside Matau's door and at one end of the drums. Each keeps 0.7 m clear of huts, trunks and props and 1.55 m clear of every walk (09_structures.py logs each one's clearance) |
 | `lm/le_vines` | 10 | other | under the deck rims: three strands of the owner's vine (vine_3d_model_free, CC BY 4.0), 6.6k tris |
 | `lm/le_drums` | 1 | other | Suva drums |
 
