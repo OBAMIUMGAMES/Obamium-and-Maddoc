@@ -12,6 +12,9 @@ const MAX = 900;
  * @param {THREE.Camera} camera
  * @param {HTMLElement} overlay element for damage numbers
  */
+/** An exhaust's sparks [r, g, b]: the default blue, or a fighter's own (Toaku's jets are green). */
+const EXHAUST_BLUE = [0.55, 0.85, 1];
+
 export function createFx(scene, camera, overlay) {
   // ---- particles ----
   const geo = new THREE.BufferGeometry();
@@ -98,10 +101,10 @@ export function createFx(scene, camera, overlay) {
     }
   }
   /** Thruster exhaust. */
-  function exhaust(at, down = 1) {
+  function exhaust(at, down = 1, tint = EXHAUST_BLUE) {
     emit(parts, false, { x: at.x + (Math.random() - 0.5) * 0.2, y: at.y, z: at.z + (Math.random() - 0.5) * 0.2,
       vx: (Math.random() - 0.5) * 1.5, vy: -8 * down - Math.random() * 3, vz: (Math.random() - 0.5) * 1.5,
-      g: 0, s: 0.6 + Math.random() * 0.4, max: 0.22, r: 0.55, gC: 0.85, b: 1, drag: 3 });
+      g: 0, s: 0.6 + Math.random() * 0.4, max: 0.22, r: tint[0], gC: tint[1], b: tint[2], drag: 3 });
     if (Math.random() < 0.6) emit(smoke, true, { x: at.x, y: at.y - 0.4, z: at.z, vx: (Math.random() - 0.5) * 2, vy: -2, vz: (Math.random() - 0.5) * 2,
       g: -1, s: 0.45 + Math.random() * 0.35, max: 0.45, r: 0.93, gC: 0.87, b: 0.78, drag: 2.5 });
   }

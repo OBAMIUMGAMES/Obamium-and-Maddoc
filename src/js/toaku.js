@@ -58,16 +58,16 @@ export function segmentDistance(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }
 
-const flameMat = () => new THREE.MeshBasicMaterial({ color: 0x2f8cff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
-const flameCoreMat = () => new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.95, depthWrite: false });
+const flameMat = () => new THREE.MeshBasicMaterial({ color: 0x2fe85a, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
+const flameCoreMat = () => new THREE.MeshBasicMaterial({ color: 0xdcffc8, transparent: true, opacity: 0.95, depthWrite: false });
+/** The jets' sparks: green (fx.exhaust's tint). */
+const JET_TINT = [0.35, 1, 0.45];
 
 let _thrusterGeo = null;
-/** The thruster parts' geometry, built once and shared by every Toaku. */
+/** The jets' geometry, built once and shared by every Toaku. */
 function thrusterGeometry() {
   if (!_thrusterGeo) {
     _thrusterGeo = {
-      body: new THREE.CylinderGeometry(0.06, 0.085, 0.16, 12),
-      lip: new THREE.TorusGeometry(0.083, 0.014, 6, 14),
       flame: new THREE.ConeGeometry(0.09, 0.7, 12, 1, true),
       core: new THREE.ConeGeometry(0.048, 0.42, 10, 1, true),
     };
@@ -197,30 +197,22 @@ export class Toaku extends ClipFighter {
   requestOverflow() { if (this.overflowReady) this.overflowQueue = this.cfg.overflow.queue; }
 
   /**
-   * Back thrusters with flames, and the core / eye / turbine glows, fixed to his bones. The parts'
+   * The jets out of his back vents (flames only: the vents are the model's own), and the core / eye / turbine glows,
+   * fixed to his bones. The parts'
    * geometry is shared by every Toaku (each VS match builds fresh fighters; nothing to dispose).
    */
   dress(inst) {
     const A = this.cfg.attach, G = thrusterGeometry();
-    const metal = new THREE.MeshStandardMaterial({ color: 0x3a3c42, metalness: 0.8, roughness: 0.35 });
-    const rim = new THREE.MeshStandardMaterial({ color: 0x9ea3aa, metalness: 0.9, roughness: 0.25 });
     inst.flames = [];
-    for (const [key, splay] of [['nozzleL', -0.14], ['nozzleR', 0.14]]) {
+    for (const [key, splay] of [['ventL', -0.14], ['ventR', 0.14]]) {
       const noz = new THREE.Group();
-      const body = new THREE.Mesh(G.body, metal);
-      body.castShadow = true;
-      noz.add(body);
-      const lip = new THREE.Mesh(G.lip, rim);
-      lip.rotation.x = Math.PI / 2;
-      lip.position.y = -0.08;
-      noz.add(lip);
       const fl = new THREE.Mesh(G.flame, flameMat());
-      fl.position.y = -0.43;
+      fl.position.y = -0.35;
       fl.rotation.x = Math.PI;
       const inner = new THREE.Mesh(G.core, flameCoreMat());
       inner.position.y = -0.1;
       fl.add(inner);
-      const hot = glowSprite(0x7fc4ff, 0.34);
+      const hot = glowSprite(0x8dffa4, 0.34);
       hot.position.y = 0.33;
       fl.add(hot);
       fl.visible = false;
@@ -569,10 +561,10 @@ export class Toaku extends ClipFighter {
     if (this.state !== 'idle') this.setState('idle');
     world.audio.thruster();
     world.shake(0.12);
-    world.fx.shockwave(tmpV.set(this.pos.x, this.pos.y + 0.4, this.pos.z), 2.8, 0x9fdcff);
+    world.fx.shockwave(tmpV.set(this.pos.x, this.pos.y + 0.4, this.pos.z), 2.8, 0x9fffb8);
     for (const fl of this.inst.flames) {
       fl.getWorldPosition(tmpV);
-      for (let i = 0; i < 8; i++) world.fx.exhaust(tmpV, 1.6);
+      for (let i = 0; i < 8; i++) world.fx.exhaust(tmpV, 1.6, JET_TINT);
     }
   }
 
@@ -1001,7 +993,7 @@ export class Toaku extends ClipFighter {
     this.setThrustGlow(flameOn ? Math.min(1, 0.45 + this.thrust * 1.5) : 0);
     // getWorldPosition() refreshes just the bone's own parent chain; re-walking the whole
     // 66-bone hierarchy here every frame (the renderer does it again anyway) was wasted work
-    if (flameOn) for (const fl of this.inst.flames) world.fx.exhaust(fl.getWorldPosition(tmpV));
+    if (flameOn) for (const fl of this.inst.flames) world.fx.exhaust(fl.getWorldPosition(tmpV), 1, JET_TINT);
     // the core glows brighter as the special meter fills, and pulses when it is ready; ENERGY OVERFLOW
     // floods the core and eyes
     const charge = this.meter / this.cfg.special.meterMax;

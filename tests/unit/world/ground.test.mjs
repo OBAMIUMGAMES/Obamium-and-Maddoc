@@ -153,6 +153,11 @@ test('a railed deck is left only where ground adjoins; an open one can be steppe
   open.addDeck({ shape: 'box', x: 0, z: 0, hx: 6, hz: 6, yaw: 0, top: 12 });
   const off = walk(open, { x: 0, z: 0, y: 12 }, { x: -1, z: 0 }, RUN, 3);
   assert.ok(off.x < -6, 'stepped off the open edge');
+  // in a jump clear of the rail (feet a rope rail's height over the deck) the edge holds no one
+  const C = g.c;
+  assert.equal(g.whyBarred(-5.9, 0, -6.2, 0, 12, undefined), 'rail', 'walked into: held');
+  assert.equal(g.whyBarred(-5.9, 0, -6.2, 0, 12 + C.railClear - 0.05, undefined), 'rail', 'a hop lower than the rail: held');
+  assert.equal(g.whyBarred(-5.9, 0, -6.2, 0, 12 + C.railClear + 0.05, undefined), null, 'jumped over the rail: off');
 });
 
 test('a terrace with a crown swells toward its middle and is level with its rim all round', () => {

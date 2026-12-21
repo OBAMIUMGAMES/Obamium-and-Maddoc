@@ -16,7 +16,8 @@
  *     than `slideSlope` it slides down - cliffs are not climbed, and nobody stands on one;
  *   - fluid: water deeper than `wade` m, lava at all, and the edge of the world. A body already in too deep
  *     may always move to where it is shallower;
- *   - a railed deck's edge, where the step would be a drop;
+ *   - a railed deck's edge, where the step would be a drop - for a body on its feet: one in a jump `railClear` m over
+ *     the deck goes over the rail and off (the owner: off a platform from anywhere, if one wants to);
  *   - obstacles, which push it out along their surface; and a mound's walls (what rises more than a step over its
  *     feet within its radius), which push it out the same way.
  * Blocked moves slide: first along x, then along z, else the body stays.
@@ -25,7 +26,8 @@ import { FLUID } from './worldData.js';
 
 export const GROUND_DEFAULTS = {
   stepUp: 0.6,       // m a body steps up without jumping
-  stepDown: 0.9,     // m: a larger drop off a railed deck is barred
+  stepDown: 0.9,     // m: a larger drop off a railed deck is barred to a body walking ...
+  railClear: 1.0,    // ... but not to one this high over the deck in a jump (a rope rail's height: it jumps the rail)
   slowSlope: 0.7,    // rise over run from which uphill movement slows (35 degrees)
   maxClimb: 1.0,     // ... and stops (45 degrees)
   slideSlope: 1.2,   // steeper ground than this slides a standing body down (50 degrees)
@@ -204,7 +206,8 @@ export class Ground {
    *                                                     its +z end; `crown`: its floor swells by this toward its middle
    *   { shape: 'path', points: [{x, y, z}, ...], width }  a bridge, a ramp, a walkway: straight stretches, round joints
    *   { shape: 'poly', outline: [[x, z], ...], top }      a level floor of any outline (a cavern's)
-   * `rail: true`: no step off it that would be a drop (bodies leave it only where other ground adjoins).
+   * `rail: true`: no step off it that would be a drop (bodies walk off it only where other ground adjoins; a jump
+   * clears the rail: GROUND_DEFAULTS.railClear).
    * `thick`: how deep its body is below its top (a bridge's slab: bodies pass under it); default solid to the
    * ground, so its sides are walls to anyone who cannot step onto it.
    * `under: true`: a cave's floor, lying UNDER the open ground. To a body whose feet are below its `roof` (m over
@@ -556,7 +559,8 @@ export class Ground {
       if (over > 0 && over >= this._excess(px, pz, y)) return 'fluid';  // deeper water, lava (moving out of it is allowed)
     }
     const d = this.deckUnder(px, pz, y);
-    if (d && d.rail && h1 < y - this.c.stepDown && !(rules && rules.overWater && this._wet(x, z, y))) return 'rail';  // a railed edge
+    if (d && d.rail && h1 < y - this.c.stepDown && y < deckTop(d, px, pz) + this.c.railClear
+      && !(rules && rules.overWater && this._wet(x, z, y))) return 'rail';                      // a railed edge, walked into
     return null;
   }
 

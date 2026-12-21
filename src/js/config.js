@@ -255,7 +255,9 @@ export const CONFIG = {
       core: [0, 1.32, 0.15], // green chest core
       eyeL: [0.038, 1.582, 0.13], eyeR: [-0.041, 1.579, 0.135],
       turbine: [0, 1.341, -0.2], // the round disc on his back
-      nozzleL: [0.105, 1.24, -0.13], nozzleR: [-0.105, 1.24, -0.13], // thrusters flanking it
+      // the two vents on his back the double jump's green jets come out of (no nozzles of their own: the owner).
+      // Placed where the old nozzles were until the owner's new model, whose back has the two vents, is fitted
+      ventL: [0.105, 1.24, -0.15], ventR: [-0.105, 1.24, -0.15],
     },
   },
 
@@ -1359,9 +1361,11 @@ export const CONFIG = {
     // footing, water or lava; `roll.clipSpeed` rig units a second its clip covers at rate 1: the roll plays at the
     // run's pace); `cancel`: share of a recovery after which the stick may take over. FALL DAMAGE is
     // separate from the animation: from `damage.from` m/s, `damage.perMps` of full health per m/s beyond, `damage.max`
-    // at most (a fall can kill only through the normal defeat)
+    // at most (a fall can kill only through the normal defeat). The owner: a fall should rarely kill - 100 m (an impact
+    // of sqrt(2 x 26 x 100) = 72.1 m/s) costs half the health bar: perMps = 0.5 / (72.11 - 24); from 11 m (24 m/s)
+    // it begins; Le-Koro's plaza (24 m) costs 12%, its upper deck (38 m) 21%
     landing: { soft: 11, hard: 19, hardMax: 30, cancel: 0.6, roll: { speed: 5.5, minImpact: 12.5, margin: 0.35, clipSpeed: 2.12 },
-      damage: { from: 24, perMps: 0.035, max: 0.6 } },
+      damage: { from: 24, perMps: 0.0104, max: 0.9 } },
     // CLIMBING - only what is registered (src/js/traversal/routesData.js): everything else stays unclimbable.
     // CLIMB starts it: on the ground within `reach` m of a registered face (front of the body to the face), facing it
     // within `face` rad; a ledge above is jumped to (Jump To Hang) when its height is `hangJump` x the character's own

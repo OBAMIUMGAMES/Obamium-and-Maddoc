@@ -93,13 +93,25 @@ test('fall damage starts at its threshold, grows with the impact, and is capped'
   // dropped from a height giving the impact speed v
   const fallFrom = (v) => {
     const { f, tr, world } = bench('toaku', flat(), { x: 0, z: 0, y: 10 + v * v / (2 * CONFIG.arena.gravity) });
-    run(tr, world, 4, 0, 0, {}, () => tr.mode === 'land' || (tr.mode === 'ground' && f.onGround && tr.t > 0.1));
+    run(tr, world, 8, 0, 0, {}, () => tr.mode === 'land' || (tr.mode === 'ground' && f.onGround && tr.t > 0.1));
     return { lost: (f.maxHp - f.hp) / f.maxHp, v: tr.dbg.impact };
   };
   assert.equal(fallFrom(LD.damage.from - 1.5).lost, 0, 'under the threshold: nothing');
   const mid = fallFrom(LD.damage.from + 6);
   assert.ok(Math.abs(mid.lost - (mid.v - LD.damage.from) * LD.damage.perMps) < 1e-9, `${mid.lost} of his health at ${mid.v.toFixed(2)} m/s`);
-  assert.ok(Math.abs(fallFrom(LD.damage.from + 60).lost - LD.damage.max) < 1e-9, 'capped');
+  assert.ok(Math.abs(fallFrom(LD.damage.from + 95).lost - LD.damage.max) < 1e-9, 'capped');
+});
+
+test('a fall of 100 m costs about half the health bar, and the Le-Koro plaza\'s 24 m far less', () => {
+  const lostFrom = (h) => {
+    const { f, tr, world } = bench('toaku', flat(), { x: 0, z: 0, y: 10 + h });
+    run(tr, world, 8, 0, 0, {}, () => tr.mode === 'land' || (tr.mode === 'ground' && f.onGround && tr.t > 0.1));
+    return (f.maxHp - f.hp) / f.maxHp;
+  };
+  const hundred = lostFrom(100);
+  assert.ok(Math.abs(hundred - 0.5) < 0.02, `100 m: ${hundred.toFixed(3)} of his health`);
+  const plaza = lostFrom(24);
+  assert.ok(plaza > 0.05 && plaza < 0.15, `24 m: ${plaza.toFixed(3)}`);
 });
 
 test('in a fight the body goes back to his own moves once he stands, and the controller lets it go', () => {

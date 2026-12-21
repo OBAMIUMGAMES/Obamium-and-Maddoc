@@ -697,7 +697,7 @@ Rails are left open where a bridge, the stair or the stair's landing meets a dec
   - each frame, move the `le_lift` deck's `top` between `floor` and `dock` (about 8 s, eased), and move the pod's landmark instance matrix with it;
   - carry the bodies whose ground is `le_lift` by the same dy;
   - the wall boxes move with it, so their `y0` and `top` are offset by the same dy;
-  - open the plaza rail gap at the dock only while the pod is docked.
+  - no gate and no gap in the plaza's rail: a railed edge holds only a body walking into it, and one in a jump 1 m over the deck clears it (ground.js `railClear`). Riders jump the pod's 0.9 m wall onto the plaza at the dock, and anyone may jump off a platform anywhere.
 - **HLOD**: none yet. Each piece has three LODs (LOD2 at 128 textures), the small pieces stop drawing past `far` (140–200 m), and the trees use impostors at distance.
 - **Dropped**: the crow's nest from the earlier plan.
 - **Walls / gate**: none. The ways in are the climb and the lift.
