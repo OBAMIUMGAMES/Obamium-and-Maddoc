@@ -1,0 +1,48 @@
+{
+ "LOD0": {
+  "le_hut_hang_weave_LOD0": 4600,
+  "le_hut_hang_wood_LOD0": 446,
+  "le_hut_hang_rope_LOD0": 48,
+  "total": 5094
+ },
+ "LOD1": {
+  "le_hut_hang_weave_LOD1": 1932,
+  "le_hut_hang_wood_LOD1": 186,
+  "le_hut_hang_rope_LOD1": 24,
+  "total": 2142
+ },
+ "LOD2": {
+  "le_hut_hang_weave_LOD2": 736,
+  "le_hut_hang_wood_LOD2": 70,
+  "le_hut_hang_rope_LOD2": 12,
+  "total": 818
+ },
+ "textures": {
+  "le_hut_hang_weave": {
+   "basecolor": "le_hut_hang_weave_basecolor.jpg",
+   "normal": "le_hut_hang_weave_normal.png",
+   "orm": "le_hut_hang_weave_orm.png"
+  },
+  "le_hut_hang_wood": {
+   "basecolor": "le_hut_hang_wood_basecolor.jpg",
+   "normal": "le_hut_hang_wood_normal.png",
+   "orm": "le_hut_hang_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut_hang",
+  "src_tris": {
+   "weave": 596132,
+   "wood": 446
+  },
+  "plain": {
+   "rope": 48
+  },
+  "size": [
+   4.78,
+   5.29,
+   -10.6,
+   -4.5
+  ]
+ }
+}

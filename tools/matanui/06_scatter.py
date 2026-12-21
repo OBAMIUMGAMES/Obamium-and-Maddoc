@@ -263,6 +263,11 @@ MODELS = [
     flora('giant_d', 'tree', (0.88, 1.40), 6.5, 2.9),                 # 25.4-40.5 m
     flora('giant_e', 'tree', (0.60, 1.03), 7.0, 4.2),                 # 29.0-49.7 m
     flora('giant_f', 'tree', (0.72, 1.30), 6.5, 2.6),                 # 26.6-48.1 m
+    # Le-Koro's carrying trees (tools/envassets/le_giants.py): planted by the village only (09_structures.py le_koro:
+    # a site's `trees`), at their one size - its decks are lashed to their trunks at fixed heights
+    flora('giant_lk_great', 'tree', (1.0, 1.0), 9.0, 4.0),            # 71 m: the spiral stair's column, 3.8 m round
+    flora('giant_lk_tree_a', 'tree', (1.0, 1.0), 7.5, 3.0),           # 56 m
+    flora('giant_lk_tree_b', 'tree', (1.0, 1.0), 7.0, 2.7),           # 53 m
     # the island's trees, young (4-8 m) to mature (8-20 m; the owner's target for ordinary tropical trees): one size
     # range each, of which each layer draws its own part (LAYERS `size`)
     flora('isle_tree_a', 'tree', (0.45, 1.9), 2.4),                   # 4.5-18.8 m

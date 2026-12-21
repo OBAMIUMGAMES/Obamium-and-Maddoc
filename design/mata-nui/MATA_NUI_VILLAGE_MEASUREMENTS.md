@@ -591,7 +591,7 @@ In-game pictures, captured in the running game:
 
 ## 5. Le-Koro
 
-The tree village over the Fau marsh. Twelve trees, 55.7–70.2 m tall, carry seven round decks at y 28.69, 24 m over the ground, joined by 6 m walkways. The only way up is a ramp, 82 m long, winding round the great tree. Huts stand on the decks and hang under them.
+The tree village over the Fau marsh, rebuilt in 0.44.0. Le-Koro stands on nine giant jungle trees: one great tree and eight carriers, each modelled after the Quaternius MegaKit, with buttressed trunks and open, clumped crowns. Seven platforms are joined by rope-and-wood bridges, and no two of them are at the same height. A spiral stair winds round the great tree. It stops 9 m above the marsh, and you reach its first landing by climbing the great tree's strangler roots. An open-top lift pod, big enough for the Dreadnought, waits at the foot of the plaza. It is static for now (§5.6, Lift).
 
 ### 5.1 Location, size and ground
 
@@ -609,162 +609,102 @@ The tree village over the Fau marsh. Twelve trees, 55.7–70.2 m tall, carry sev
 | Maximum practical expansion [C] | within the site radius 110 m: 38,034 m², of which gentle and dry 17,181 m² and still free 7,758 m²; within 165 m: free 12,654 m² |
 | Kept-clear circles [M] (no piece or prop: ways in) | (-266.6, 1,039.1) r 12 |
 
+### 5.1a Storeys [M]
+
+| Storey | Deck id | Top y | Over the ground (m) | Carried by | On it |
+|---|---|---|---|---|---|
+| Climb landing | `le_landing` | 13.89 | 9.0 | the great tree (strangler roots) | the stair's foot |
+| Lower | `le_lower` | 17.59 | ≈ 13 | giant_lk_tree_a, and the stair | `le_hut3`, door toward the stair |
+| Lower 2 | `le_lower_2` | 19.59 | ≈ 15 | giant_lk_tree_b | `le_hut` |
+| Hut deck 7 | `le_deck_7` | 25.62 | ≈ 21 | giant_lk_tree_b | `le_hut` |
+| Hut deck 5 | `le_deck_5` | 26.67 | ≈ 22 | giant_lk_tree_b | `le_hut` |
+| Plaza | `le_plaza` | 28.69 | 24.0 | three giant_lk_tree_a and the stair | Suva drums, 6 lanterns, 2 huts hung under it |
+| Hut deck 3 | `le_deck_3` | 31.83 | ≈ 27 | giant_lk_tree_b | `le_hut3` |
+| Upper | `le_upper` | 37.94 | ≈ 33 | the great tree | Turaga Matau's house, the Gukko perch |
+| Lift floor (parked) | `le_lift` | 5.15 | 0.45 | the pod, on the marsh floor | — |
+
+Every walkable platform top is distinct. The smallest step between two of them is 1.05 m (25.62 → 26.67).
+
 ### 5.2 Buildings and pieces
 
-225 pieces [M]. By role: tree 12, ramp 17, platform 7, walkway 23, dwelling 12, rail 125, other 29.
+185 pieces [M] plus 9 trees from the flora set. Every piece is a landmark in `production/landmarks/candidates/le_*`. It is baked by `tools/landmarks/village_le.py` with 1024 textures (small props 256–512) and instanced as copies, with three LODs.
 
-| Model | Role | Count | Kit size x × y × z (m) | Solid size (m) | Top over origin (m) | Foot below origin (m) | Scale | Max top over terrain (m) | Triangles lod0/1/2 |
-|---|---|---|---|---|---|---|---|---|---|
-| `koro_le/chimes_a` | other | 1 | 3.51 × 2.77 × 0.16 | 3.51 × 2.77 × 0.16 | 2.76 | 0.02 | 1 | 29.57 | 118 / 64 |
-| `koro_le/deck_a` | platform | 2 | 22.57 × 1.55 × 22.57 | 22.57 × 1.55 × 22.57 | 0.2 | 1.35 | 1 | 24.46 | 264 / 120 / 32 |
-| `koro_le/deck_b` | platform | 4 | 18.06 × 1.55 × 18.06 | 18.06 × 1.55 × 18.06 | 0.2 | 1.35 | 1 | 26.41 | 264 / 120 / 32 |
-| `koro_le/deck_main` | platform | 1 | 40.33 × 1.55 × 40.33 | 40.33 × 1.55 × 40.33 | 0.2 | 1.35 | 1 | 24.19 | 408 / 164 / 40 |
-| `koro_le/hut_a` | dwelling | 5 | 6.09 × 9.5 × 6.76 | 6.09 × 9.5 × 6.76 | 8.9 | 0.6 | 1 | 34.98 | 269 / 108 / 34 |
-| `koro_le/hut_b` | dwelling | 2 | 4.6 × 7.7 × 5.35 | 4.6 × 7.7 × 5.35 | 7.1 | 0.6 | 1 | 32.02 | 247 / 100 / 32 |
-| `koro_le/hut_hang_a` | dwelling | 5 | 4.4 × 13 × 5.05 | 4.4 × 13 × 5.05 | 0 | 13 | 1 | 23.5 | 275 / 116 / 46 |
-| `koro_le/leaf_a` | other | 16 | 3.16 × 1.01 × 2.21 | 3.16 × 1.01 × 2.21 | 1.18 | -0.17 | 1 | 27.99 | 60 / 36 |
-| `koro_le/rail_a` | rail | 125 | 3.09 × 1.4 × 0.18 | 3.09 × 1.4 × 0.18 | 1.35 | 0.05 | 0.887 – 1.3 | 28.45 | 26 / 18 |
-| `koro_le/ramp_a` | ramp | 17 | 7.85 × 6.46 × 6.18 | 7.85 × 6.46 × 6.18 | 2.75 | 3.71 | 1 | 25.33 | 58 / 34 / 2 |
-| `koro_le/tree_a` | tree | 6 | 47.12 × 64.12 × 47.95 | 47.12 × 64.12 × 47.95 | 61.62 | 2.5 | 1 | 61.62 | 770 / 222 / 80 |
-| `koro_le/tree_b` | tree | 5 | 43.64 × 58.16 × 45.36 | 43.64 × 58.16 × 45.36 | 55.66 | 2.5 | 1 | 55.66 | 770 / 222 / 80 |
-| `koro_le/tree_great` | tree | 1 | 47.7 × 72.74 × 52.9 | 47.7 × 72.74 × 52.9 | 70.24 | 2.5 | 1 | 70.23 | 798 / 230 / 80 |
-| `koro_le/vine_a` | other | 3 | 8.79 × 5.26 × 0.48 | 8.79 × 5.26 × 0.48 | -0.04 | 5.29 | 1 | 25.97 | 84 / 32 |
-| `koro_le/vine_b` | other | 9 | 4.74 × 10.29 × 1.75 | 4.74 × 10.29 × 1.75 | 0.01 | 10.29 | 1 | 26.02 | 104 / 32 |
-| `koro_le/walk_a` | walkway | 23 | 6 × 1.65 × 7.5 | 6 × 1.65 × 7.5 | 1.35 | 0.3 | 1 | 28.16 | 72 / 48 / 2 |
-
-- Kit size and solid size are at scale 1 [M]; for a scaled piece multiply by the scale [C].
-- Le-Koro's deck pieces stand on the trees: the "top over terrain" is measured from the marsh floor.
-
-### 5.3 Distances between structures [C]
-
-Nearest neighbour of each piece among the pieces of the same role:
-- *Clear gap* is between the solid footprints.
-- *Centre distance* is between the piece origins.
-
-| Role | Count | Clear gap min / median / max (m) | Centre distance min / median / max (m) |
+| Model | Count | Role | Notes |
 |---|---|---|---|
-| dwelling | 12 | 0 / 11.78 / 27.37 | 3.75 / 17.17 / 33.65 |
-| other | 29 | 0.28 / 3.68 / 17.47 | 2.92 / 6.58 / 18.55 |
-| platform | 7 | 6.88 / 9.2 / 13.22 | 32.76 / 38 / 40.73 |
-| rail | 125 | 0 / 0 / 6.53 | 0 / 2.96 / 9.57 |
-| ramp | 17 | 0 / 0 / 0 | 0 / 0 / 0 |
-| tree | 12 | 0 / 0 / 0 | 21.6 / 25.47 / 36.33 |
-| walkway | 23 | 0 / 0 / 0 | 4.93 / 5.71 / 6.53 |
+| `giant_lk_great` (flora) | 1 | tree | 71.2 m tall, trunk radius 3.8 m, a 38° climb gap of strangler roots. Tris 14,131 / 5,495 / 1,224, impostor 6 |
+| `giant_lk_tree_a` (flora) | 4 | tree | trunk radius 2.8 m. Tris 12,110 / 5,056 / 1,228, impostor 6 |
+| `giant_lk_tree_b` (flora) | 4 | tree | trunk radius 2.5 m. Tris 11,488 / 4,732 / 1,199, impostor 6 |
+| `lm/le_deck` | 6 | platform | round deck of 7.5 m radius on braces, scaled r/7.5 (the upper deck 1.2) |
+| `lm/le_sector`, `lm/le_sector_b` | 5 + 3 | platform | the plaza's eight 45° sectors |
+| `lm/le_stair` | 13 | stair | a quarter turn each, radius 3.9–6.5 m, rise 1.85 m |
+| `lm/le_stair_rail` | 21 | rail | eighths of a turn, left out where a deck meets the stair |
+| `lm/le_climb` | 1 | climb | strangler-root pillar 4 × 2.6 × 9 m with its landing, the owner's vine hanging over its climbable face |
+| `lm/le_bridge_s`, `lm/le_bridge_l` | 2 + 2 | bridge | 11 m / 17 m, sag 0.4 / 0.6 m, rise 2 / 3 m, scaled 0.85–1.18 |
+| `lm/le_hut`, `lm/le_hut3` | 3 + 2 | dwelling | gourd huts of ribbed withies. An arched doorway (1.5 × 2.45 m on `le_hut`) with a withy frame and a rolled mat, and round windows with withy rims. Doorways and windows are blind black recesses 0.6 m and 0.4 m deep, as at Po-Koro and Ta-Koro, not ways in. A thatch of the owner's banana leaves is draped over the crown and kept clear of the doorway and windows. Every door faces a deck edge or a bridge. Tris (LOD0) `le_hut` 8.6k, `le_hut3` 11.8k |
+| `lm/le_hut_hang` | 2 | dwelling | hung under the plaza; a blind arched doorway over a ledge |
+| `lm/le_matau` | 1 | dwelling | Turaga Matau's house: three gourds with blind doorways (2.0 × 2.9 m) and windows. The Mahiki (owner's model, thing:5357876), 1.6 m tall and carved in dark hardwood, sits on a pale timber boss over the door, with the leaf thatch kept below it. Tris 19.8k / 8.3k / 3.2k |
+| `lm/le_perch` | 1 | other | Gukko perch on the upper deck |
+| `lm/le_lift`, `lm/le_gantry` | 1 + 1 | lift | open-top pod and its winch gantry on the plaza rim |
+| `lm/le_rail` | 98 | rail | rope rail lengths of about 3 m along the deck rims |
+| `lm/le_lantern` | 12 | other | 6 on the plaza, 1 per deck. On a small deck the lantern stands beside the first bridge or stair mouth (14° clear of it, 0.75 m in from the rim) so the rim walk stays open |
+| `lm/le_vines` | 10 | other | under the deck rims: three strands of the owner's vine (vine_3d_model_free, CC BY 4.0), 6.6k tris |
+| `lm/le_drums` | 1 | other | Suva drums |
 
-### 5.4 Walkable decks (platforms, bridges, walkways, ramps, floors) [M]
+The old `koro_le/*` kit (deck_a, ramp_a, walk_a, tree_*) is no longer placed.
+
+The owner's leaf and vine models (big_banana_leaf by sv1nks and vine_3d_model_free by iGauravRajput, both CC BY 4.0, credited in README and ASSET_REGISTRY) keep their own textures and UVs (`image_maps` in village_le.py), saved at 512–1024 and not baked. The two-sided vine leaves get a reversed copy of their faces.
+
+### 5.3 Bridges [M]
+
+| Deck id | Piece | From → to | Rise (m) | Width (m) |
+|---|---|---|---|---|
+| `le_bridge_3` | bridge_l | plaza 28.69 → hut deck 3 31.83 | +3.14 | 2.10 |
+| `le_bridge_5` | bridge_s | plaza 28.69 → hut deck 5 26.67 | −2.02 | 2.02 |
+| `le_bridge_7` | bridge_l | plaza 28.69 → hut deck 7 25.62 | −3.07 | 2.04 |
+| `le_bridge_lower` | bridge_s | lower 17.59 → lower 2 19.59 | +2.00 | 2.00 |
+
+Each bridge deck is a 7-point path that follows the plank sag and the rise, with a rope rail and thickness 0.3 m. A bridge's piece scale is the gap divided by its length, and its rise is scaled the same way.
+
+### 5.4 Walkable decks [M]
 
 | id | Shape | Size | Top y | Rail | Other |
 |---|---|---|---|---|---|
-| `le_ramp` | path | 6 m wide × 82.13 m, heading 114.5°, ends (-266.56, 4.46, 1,039.14) → (-250.49, 28.69, 1,046.45) | 4.46 → 28.69 | yes | thick 0.6 |
-| `le_plaza` | disc | r 18.75 (Ø 37.5), 1,104.5 m², at (-213.1, 1,041.9) | 28.69 | yes | thick 0.8, terrain below y 4.7 |
-| `le_landing` | disc | r 7.75 (Ø 15.5), 188.7 m², at (-250.38, 1,050.45) | 28.69 | yes | thick 0.8, terrain below y 4.92 |
-| `le_walk_ramp` | path | 6 m wide × 13.05 m, heading 77.1°, ends (-243.46, 28.69, 1,048.86) → (-230.74, 28.69, 1,045.94) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_deck_1` | disc | r 7.75 (Ø 15.5), 188.7 m², at (-234.06, 1,007.83) | 28.69 | yes | thick 0.8, terrain below y 5.01 |
-| `le_walk_1` | path | 6 m wide × 14.8 m, heading 328.4°, ends (-222.58, 28.69, 1,026.48) → (-230.34, 28.69, 1,013.88) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_deck_2` | disc | r 9.75 (Ø 19.5), 298.6 m², at (-195.03, 1,008.47) | 28.69 | yes | thick 0.8, terrain below y 4.62 |
-| `le_walk_2` | path | 6 m wide × 10.8 m, heading 28.4°, ends (-204.49, 28.69, 1,025.98) → (-199.35, 28.69, 1,016.48) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_deck_3` | disc | r 7.75 (Ø 15.5), 188.7 m², at (-170.12, 1,040.7) | 28.69 | yes | thick 0.8, over water -0.1 m deep |
-| `le_walk_3` | path | 6 m wide × 17.81 m, heading 88.4°, ends (-195.01, 28.69, 1,041.4) → (-177.21, 28.69, 1,040.9) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_deck_4` | disc | r 9.75 (Ø 19.5), 298.6 m², at (-192.67, 1,075.12) | 28.69 | yes | thick 0.8, over water -2.05 m deep |
-| `le_walk_4` | path | 6 m wide × 11.8 m, heading 148.4°, ends (-203.62, 28.69, 1,057.32) → (-197.43, 28.69, 1,067.37) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_deck_5` | disc | r 7.75 (Ø 15.5), 188.7 m², at (-232.6, 1,077.97) | 28.69 | yes | thick 0.8, terrain below y 4.54 |
-| `le_walk_5` | path | 6 m wide × 15.8 m, heading 208.4°, ends (-221.71, 28.69, 1,057.82) → (-229.22, 28.69, 1,071.72) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_walk_ring_a` | path | 6 m wide × 22.84 m, heading 90.9°, ends (-226.96, 28.69, 1,007.95) → (-204.12, 28.69, 1,008.32) | 28.69 → 28.69 | yes | thick 0.4 |
-| `le_walk_ring_b` | path | 6 m wide × 23.84 m, heading 265.9°, ends (-201.74, 28.69, 1,075.76) → (-225.52, 28.69, 1,077.46) | 28.69 → 28.69 | yes | thick 0.4 |
+| `le_landing` | box | 5 × 3.1 m | 13.89 | yes | thick 0.4. Reached from the climb |
+| `le_stair` | path | 3 m wide, 40 points every 30° at radius 5.2 | 13.89 → 37.94 | yes | thick 0.4. Overlaps the decks it meets |
+| `le_plaza` | disc | r 15.95 at (-213.1, 1,041.9) | 28.69 | yes | thick 0.8 |
+| `le_lower` | disc | r 7.45 at (-249.8, 1,041.9) | 17.59 | yes | thick 0.8 |
+| `le_lower_2` | disc | r 7.45 at (-258.69, 1,017.47) | 19.59 | yes | thick 0.8 |
+| `le_deck_3` | disc | r 7.45 at (-183.89, 1,071.11) | 31.83 | yes | thick 0.8 |
+| `le_deck_5` | disc | r 7.45 at (-188.62, 1,017.42) | 26.67 | yes | thick 0.8 |
+| `le_deck_7` | disc | r 7.45 at (-242.0, 1,013.0) | 25.62 | yes | thick 0.8 |
+| `le_upper` | disc | r 8.95 at (-241.26, 1,029.97) | 37.94 | yes | thick 0.8 |
+| `le_lift` | disc | r 3.7 at (-227.24, 1,056.04) | 5.15 | no | the pod floor |
+| bridges | path | see §5.3 | — | yes | thick 0.3 |
 
-- `rail: yes` keeps bodies on the deck at its edge, an invisible wall.
-- `roof` is a ceiling height the camera and bodies keep under.
-- `under` marks the underground layer.
-- `thick` is the solid depth below the top.
+Rails are left open where a bridge, the stair or the stair's landing meets a deck: the merged gaps in `09_structures.py` `le_koro()`.
 
 ### 5.5 Collision [M]
 
-- 477 obstacles.
-- Their footprints cover 1,089 m² [C].
-- The highest obstacle top is y 74.9.
-- Obstacles are vertical prisms (`poly` with a `top`), fitted by `tools/matanui/solids.py` to each piece's solid geometry, in the band 0.3–1.8 m over the feet.
-- Bodies stop at them and vault the low ones (see the world-scale document §5). No structure obstacle is ever climbed.
+- 40 structure obstacles: hut circles per gourd (with their foot at the deck top), lantern circles, the drums box, the gantry leg, the climb's foot, and the lift pod's wall boxes. The pod walls leave the entry open.
+- The trees are not pieces. Their trunk circles (the great tree's r 3.95 from the ground to above the upper deck) are kept as laid out. The flora colliders follow the buttresses up to 4.5 m above the seat.
+- The climb is a traversal block (`routesData.js`, `le_climb`, `look: 'site'`). It registers a climb face `le_climb:face` and a ledge at the landing.
 
 ### 5.6 Village-specific features
 
-- **Trees** [M] — source: design/mata-nui/scale-reference/kits/kits-ga-le.md (section: tree builder)
-  - tree great:
-    - count: 1
-    - height (m): 70.2
-    - trunk at deck (m): 7.6
-  - tree a:
-    - count: 6
-    - height (m): 61.6
-    - trunk at deck (m): 4.9
-  - tree b:
-    - count: 5
-    - height (m): 55.7
-    - trunk at deck (m): 4.1
-  - canopy across (m): 43.6 – 52.9
-- **Elevated platforms** [M] — source: island.json decks
-  - le plaza:
-    - radius (m): 18.75
-    - top (y): 28.69
-  - le landing:
-    - radius (m): 7.75
-    - top (y): 28.69
-  - le deck 1 3 5:
-    - radius (m): 7.75
-    - top (y): 28.69
-  - le deck 2 4:
-    - radius (m): 9.75
-    - top (y): 28.69
-  - deck thickness (m): 0.8
-- **Bridges walkways** [M] — source: island.json decks; design/mata-nui/scale-reference/kits/kits-ga-le.md (section: walk_a le)
-  - width (m): 6
-  - lengths (m): 10.8, 11.8, 13.05, 14.8, 15.8, 17.81, 22.84, 23.84
-  - rope height (m): 1.28
-  - thickness (m): 0.4
-- **Ramp** [M] — source: design/mata-nui/scale-reference/kits/kits-ga-le.md (section: ramp_a)
-  - deck: le_ramp
-  - width (m): 6
-  - length (m): 82.13
-  - from (y): 4.46
-  - to (y): 28.69
-  - radius from axis (m): 5.5 – 11.5
-  - rise per 30 deg (m): 1.43
-  - slope rise per run: 0.32
-  - note: winds round the great tree
-- **Huts** [M] — source: design/mata-nui/scale-reference/kits/kits-ga-le.md (section: hut builder)
-  - hut a:
-    - count: 5
-    - body diameter (m): 5.8
-    - body height (m): 8.2
-    - kit solid (m): 6.09 × 6.76
-    - kit top (m): 8.9
-  - hut b:
-    - count: 2
-    - body diameter (m): 4.6
-    - body height (m): 6.4
-    - kit solid (m): 4.6 × 5.35
-    - kit top (m): 7.1
-  - hut hang a:
-    - count: 5
-    - body diameter (m): 4.4
-    - body height (m): 6
-    - hang (m): 7
-    - kit bottom below origin (m): 13
-    - bottom below deck top (m): 13.8
-- **Suspended huts** [M]: hut_hang_a (5): hung under the decks, bottom 13.8 m below the deck top
-- **Vertical distances (m)** [C]
-  - ground under plaza (y): 4.7
-  - plaza over ground: 23.99
-  - marsh water level (y): 2.38 – 2.5
-  - ramp rise: 24.23
-  - highest canopy over plaza: 46.24
-  - note: 28.69 - 4.70; 28.69 - 4.46; highest structure y 74.93 - 28.69
-- **Walls** [M]: ABSENT
-- **Gate** [M]: ABSENT: the way in is the ramp
-- **Entrances** [M]
-  - count: 1
-  - way: the ramp from the marsh floor, round the great tree (site climbs: le_ramp)
+- **Way up**: from the marsh, climb the great tree's strangler roots (9 m, `le_climb:face`). That brings you to the stair's landing at y 13.89. From there the stair climbs 13 quarter turns (24.05 m) round the great tree. It passes the lower deck (17.59), the plaza (28.69) and ends at the upper deck (37.94). The walk checks are `le_stair_plaza`, `le_stair_lower` and `le_stair_upper`.
+- **Lift (static, design for later)**: the pod is an open-top cage, r 3.7 m inside and wide enough for the Dreadnought (5.2 m), parked on the marsh floor at (-227.24, 1,056.04), floor y 5.15. The gantry on the plaza rim at bearing a_g + 45° is its dock (y 28.69). The site note carries `lift: {pod, floor, dock, yaw}`. To make it work later:
+  - an interaction trigger on the pod floor and at the dock;
+  - each frame, move the `le_lift` deck's `top` between `floor` and `dock` (about 8 s, eased), and move the pod's landmark instance matrix with it;
+  - carry the bodies whose ground is `le_lift` by the same dy;
+  - the wall boxes move with it, so their `y0` and `top` are offset by the same dy;
+  - open the plaza rail gap at the dock only while the pod is docked.
+- **HLOD**: none yet. Each piece has three LODs (LOD2 at 128 textures), the small pieces stop drawing past `far` (140–200 m), and the trees use impostors at distance.
+- **Dropped**: the crow's nest from the earlier plan.
+- **Walls / gate**: none. The ways in are the climb and the lift.
 
 ### 5.7 Reference pictures
+
+> These pictures show the layout before 0.44.0 and are kept until they are retaken. The in-game evidence for the rebuild is in `production/qa/evidence/le-koro-0.44/`.
 
 Orthographic views. Each carries a 1 m grid, 10 m and 50 m lines with world coordinates, a compass, a scale bar with marks at 3, 5, 10, 25 and 50 m, the walkable decks, the planned ground and the built extent, plus scale objects that are NOT in the game: Toaku, Dreadnought and villager capsules, and banded poles 3, 5, 10, 25 and 50 m tall.
 

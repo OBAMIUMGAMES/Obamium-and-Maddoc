@@ -306,7 +306,7 @@ export function buildRouteSites(routes, opts = {}) {
     if (!sinks.has(key)) sinks.set(key, new Sink((i + 0.5) * chunk, (k + 0.5) * chunk));
     return sinks.get(key);
   };
-  for (const b of routes.blocks) testBlock(sinkAt(b.x, b.z), b, sink, ground);
+  for (const b of routes.blocks) if (b.look !== 'site') testBlock(sinkAt(b.x, b.z), b, sink, ground);   // ('site': its site draws it)
   for (const v of routes.vaults) testBox(sinkAt(v.x, v.z), v, Math.min(sink, 0.5));
   for (const l of routes.ladders) if (!l.drawn) vineLadder(sinkAt(l.foot.x, l.foot.z), l);
 

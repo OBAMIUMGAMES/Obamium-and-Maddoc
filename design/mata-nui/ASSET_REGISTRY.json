@@ -175,6 +175,28 @@
    "obtained_from": "https://www.thingiverse.com/thing:6764225 (owner upload; raw files gitignored)",
    "status": "processed: the Toa's names cut in Matoran letters round each Suva's plinth (tools/landmarks/suva.py)",
    "archive_in_repo": false
+  },
+  {
+   "id": "sketchfab-big-banana-leaf",
+   "title": "big banana leaf",
+   "author": "sv1nks (Sketchfab)",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "the GLB's asset.extras.license: \"CC-BY-4.0\"",
+   "obtained_from": "https://sketchfab.com/3d-models/big-banana-leaf-e11d64ec73da4ff9a7e14c9e6d007633 (owner upload; raw file gitignored in tools/.cache/owner/le_models/)",
+   "status": "processed: copies placed, bent and decimated, their own texture baked onto Le-Koro's leaf maps (tools/landmarks/village_le.py: le_hut, le_hut3, le_matau thatch; le_vines, le_climb vines); credited in README.md",
+   "archive_in_repo": false
+  },
+  {
+   "id": "sketchfab-vine-3d-model-free",
+   "title": "Vine 3d model free",
+   "author": "iGauravRajput (Sketchfab)",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "licence_evidence": "the GLB's asset.extras.license: \"CC-BY-4.0\"",
+   "obtained_from": "https://sketchfab.com/3d-models/vine-3d-model-free-595774bff3b4464aaf40c9160222d427 (owner upload; raw file gitignored in tools/.cache/owner/le_models/)",
+   "status": "processed: copies placed, bent and decimated, their own texture baked onto Le-Koro's leaf maps (tools/landmarks/village_le.py: le_hut, le_hut3, le_matau thatch; le_vines, le_climb vines); credited in README.md",
+   "archive_in_repo": false
   }
  ],
  "flora_kit": {

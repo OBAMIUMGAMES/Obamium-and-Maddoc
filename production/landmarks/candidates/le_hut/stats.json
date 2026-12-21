@@ -1,0 +1,52 @@
+{
+ "LOD0": {
+  "le_hut_weave_LOD0": 5600,
+  "le_hut_wood_LOD0": 590,
+  "le_hut_leaf_LOD0": 2400,
+  "total": 8590
+ },
+ "LOD1": {
+  "le_hut_weave_LOD1": 2352,
+  "le_hut_wood_LOD1": 246,
+  "le_hut_leaf_LOD1": 1007,
+  "total": 3605
+ },
+ "LOD2": {
+  "le_hut_weave_LOD2": 896,
+  "le_hut_wood_LOD2": 94,
+  "le_hut_leaf_LOD2": 384,
+  "total": 1374
+ },
+ "textures": {
+  "le_hut_leaf": {
+   "basecolor": "le_hut_leaf_basecolor.jpg",
+   "normal": "le_hut_leaf_normal.png",
+   "orm": "le_hut_leaf_orm.png"
+  },
+  "le_hut_weave": {
+   "basecolor": "le_hut_weave_basecolor.jpg",
+   "normal": "le_hut_weave_normal.png",
+   "orm": "le_hut_weave_orm.png"
+  },
+  "le_hut_wood": {
+   "basecolor": "le_hut_wood_basecolor.jpg",
+   "normal": "le_hut_wood_normal.png",
+   "orm": "le_hut_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut",
+  "src_tris": {
+   "weave": 722956,
+   "wood": 590,
+   "leaf": 353460
+  },
+  "plain": {},
+  "size": [
+   5.49,
+   5.47,
+   -0.3,
+   4.98
+  ]
+ }
+}

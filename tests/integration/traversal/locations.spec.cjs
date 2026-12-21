@@ -582,7 +582,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
       ok && !!lad && lit.stopped && underOk && up.state.trail.includes('ladder') && top.stopped && Math.abs(top.state.pos.y - lad.exit.y) < ON_TOP && !up.weaponOut && !top.weaponOut,
       `CLIMB ${lit.stopped ? 'lit' : 'never lit'}${walkIn ? `; walked on in under it to the wall, ${f2(past)} m past its foot: CLIMB ${under.state.avail.climb ? 'still lit' : 'OFF'}` : ''}; ${trailOf(top)}; at y ${f2(top.state.pos.y)} (its floor ${f2(lad && lad.exit.y)}, ${f2(lad && lad.exit.y - lad.foot.y)} m up) after ${f2((up.frames + top.frames) / 60)} s`);
   };
-  if (want('le-wahi-vines')) await ladder('le-wahi-vines', 'le_vines', 'le_vines', 'the vine ladder takes him up onto a Le-Koro platform');
+  if (want('le-koro-climb')) await climbWall('le-koro-climb', 'le_climb', 'le_climb:face', 'he climbs the strangler roots up the great tree onto the stair\'s landing');
 
   // ================================================================ THE ISLAND'S OWN CLIMBS AND OBSTACLES
   const LIST = await page.evaluate(() => window.__game.trav.routeList());

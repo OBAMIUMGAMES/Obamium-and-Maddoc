@@ -1,0 +1,61 @@
+{
+ "LOD0": {
+  "le_matau_weave_LOD0": 9800,
+  "le_matau_wood_LOD0": 1576,
+  "le_matau_leaf_LOD0": 2400,
+  "le_matau_mask_LOD0": 6000,
+  "total": 19776
+ },
+ "LOD1": {
+  "le_matau_weave_LOD1": 4116,
+  "le_matau_wood_LOD1": 660,
+  "le_matau_leaf_LOD1": 1007,
+  "le_matau_mask_LOD1": 2520,
+  "total": 8303
+ },
+ "LOD2": {
+  "le_matau_weave_LOD2": 1568,
+  "le_matau_wood_LOD2": 252,
+  "le_matau_leaf_LOD2": 384,
+  "le_matau_mask_LOD2": 960,
+  "total": 3164
+ },
+ "textures": {
+  "le_matau_leaf": {
+   "basecolor": "le_matau_leaf_basecolor.jpg",
+   "normal": "le_matau_leaf_normal.png",
+   "orm": "le_matau_leaf_orm.png"
+  },
+  "le_matau_weave": {
+   "basecolor": "le_matau_weave_basecolor.jpg",
+   "normal": "le_matau_weave_normal.png",
+   "orm": "le_matau_weave_orm.png"
+  },
+  "le_matau_wood": {
+   "basecolor": "le_matau_wood_basecolor.jpg",
+   "normal": "le_matau_wood_normal.png",
+   "orm": "le_matau_wood_orm.png"
+  },
+  "le_matau_mask": {
+   "basecolor": "le_matau_mask_basecolor.jpg",
+   "normal": "le_matau_mask_normal.png",
+   "orm": "le_matau_mask_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "matau",
+  "src_tris": {
+   "weave": 798140,
+   "wood": 1576,
+   "leaf": 353460,
+   "mask": 110468
+  },
+  "plain": {},
+  "size": [
+   12.24,
+   7.38,
+   -0.3,
+   6.78
+  ]
+ }
+}

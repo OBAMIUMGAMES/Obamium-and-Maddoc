@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "le_sector_b_wood_LOD0": 2204,
+  "le_sector_b_rope_LOD0": 756,
+  "total": 2960
+ },
+ "LOD1": {
+  "le_sector_b_wood_LOD1": 924,
+  "le_sector_b_rope_LOD1": 378,
+  "total": 1302
+ },
+ "LOD2": {
+  "le_sector_b_wood_LOD2": 352,
+  "le_sector_b_rope_LOD2": 188,
+  "total": 540
+ },
+ "textures": {
+  "le_sector_b_wood": {
+   "basecolor": "le_sector_b_wood_basecolor.jpg",
+   "normal": "le_sector_b_wood_normal.png",
+   "orm": "le_sector_b_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "sector_b",
+  "src_tris": {
+   "wood": 2204
+  },
+  "plain": {
+   "rope": 756
+  },
+  "size": [
+   16.13,
+   11.53,
+   -4.92,
+   0.24
+  ]
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "LOD0": {
+  "le_climb_root_LOD0": 3718,
+  "le_climb_leaf_LOD0": 4800,
+  "le_climb_wood_LOD0": 196,
+  "le_climb_rope_LOD0": 112,
+  "total": 8826
+ },
+ "LOD1": {
+  "le_climb_root_LOD1": 1560,
+  "le_climb_leaf_LOD1": 2015,
+  "le_climb_wood_LOD1": 82,
+  "le_climb_rope_LOD1": 56,
+  "total": 3713
+ },
+ "LOD2": {
+  "le_climb_root_LOD2": 594,
+  "le_climb_leaf_LOD2": 768,
+  "le_climb_wood_LOD2": 30,
+  "le_climb_rope_LOD2": 28,
+  "total": 1420
+ },
+ "textures": {
+  "le_climb_leaf": {
+   "basecolor": "le_climb_leaf_basecolor.jpg",
+   "normal": "le_climb_leaf_normal.png",
+   "orm": "le_climb_leaf_orm.png"
+  },
+  "le_climb_root": {
+   "basecolor": "le_climb_root_basecolor.jpg",
+   "normal": "le_climb_root_normal.png",
+   "orm": "le_climb_root_orm.png"
+  },
+  "le_climb_wood": {
+   "basecolor": "le_climb_wood_basecolor.jpg",
+   "normal": "le_climb_wood_normal.png",
+   "orm": "le_climb_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "climb",
+  "src_tris": {
+   "root": 3718,
+   "leaf": 63144,
+   "wood": 196
+  },
+  "plain": {
+   "rope": 112
+  },
+  "size": [
+   5.98,
+   4.58,
+   -0.95,
+   10.87
+  ]
+ }
+}

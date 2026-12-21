@@ -1,0 +1,43 @@
+{
+ "LOD0": {
+  "le_perch_wood_LOD0": 424,
+  "le_perch_weave_LOD0": 400,
+  "total": 824
+ },
+ "LOD1": {
+  "le_perch_wood_LOD1": 178,
+  "le_perch_weave_LOD1": 168,
+  "total": 346
+ },
+ "LOD2": {
+  "le_perch_wood_LOD2": 66,
+  "le_perch_weave_LOD2": 64,
+  "total": 130
+ },
+ "textures": {
+  "le_perch_wood": {
+   "basecolor": "le_perch_wood_basecolor.jpg",
+   "normal": "le_perch_wood_normal.png",
+   "orm": "le_perch_wood_orm.png"
+  },
+  "le_perch_weave": {
+   "basecolor": "le_perch_weave_basecolor.jpg",
+   "normal": "le_perch_weave_normal.png",
+   "orm": "le_perch_weave_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "perch",
+  "src_tris": {
+   "wood": 424,
+   "weave": 38840
+  },
+  "plain": {},
+  "size": [
+   2.6,
+   2.41,
+   -0.51,
+   4.93
+  ]
+ }
+}

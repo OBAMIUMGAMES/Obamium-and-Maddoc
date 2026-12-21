@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "le_deck_wood_LOD0": 4114,
+  "le_deck_rope_LOD0": 868,
+  "total": 4982
+ },
+ "LOD1": {
+  "le_deck_wood_LOD1": 1726,
+  "le_deck_rope_LOD1": 434,
+  "total": 2160
+ },
+ "LOD2": {
+  "le_deck_wood_LOD2": 658,
+  "le_deck_rope_LOD2": 216,
+  "total": 874
+ },
+ "textures": {
+  "le_deck_wood": {
+   "basecolor": "le_deck_wood_basecolor.jpg",
+   "normal": "le_deck_wood_normal.png",
+   "orm": "le_deck_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "deck",
+  "src_tris": {
+   "wood": 4114
+  },
+  "plain": {
+   "rope": 868
+  },
+  "size": [
+   16.37,
+   15.04,
+   -4.71,
+   0.24
+  ]
+ }
+}

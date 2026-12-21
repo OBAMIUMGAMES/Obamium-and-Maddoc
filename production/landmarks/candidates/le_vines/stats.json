@@ -1,0 +1,34 @@
+{
+ "LOD0": {
+  "le_vines_leaf_LOD0": 6600,
+  "total": 6600
+ },
+ "LOD1": {
+  "le_vines_leaf_LOD1": 2772,
+  "total": 2772
+ },
+ "LOD2": {
+  "le_vines_leaf_LOD2": 1056,
+  "total": 1056
+ },
+ "textures": {
+  "le_vines_leaf": {
+   "basecolor": "le_vines_leaf_basecolor.jpg",
+   "normal": "le_vines_leaf_normal.png",
+   "orm": "le_vines_leaf_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "vines",
+  "src_tris": {
+   "leaf": 47358
+  },
+  "plain": {},
+  "size": [
+   3.68,
+   2.31,
+   -6.19,
+   0.0
+  ]
+ }
+}

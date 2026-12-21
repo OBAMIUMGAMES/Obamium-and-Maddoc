@@ -164,7 +164,8 @@ export function createLandmarks(o) {
     }
     group.add(holder);
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const mound = landmarkMound(parts, cfg.moundCell, L.clear || []);
+    // (`mound: false`: walked on by its site's decks instead - a treetop deck a body passes under is no hill)
+    const mound = L.mound === false ? null : landmarkMound(parts, cfg.moundCell, L.clear || []);
     for (const c of list) {
       c.centre = sphere.center.clone().applyMatrix4(c.matrix);
       c.level = -1;

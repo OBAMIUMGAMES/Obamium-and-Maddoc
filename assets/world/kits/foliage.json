@@ -3,70 +3,70 @@
  "sprites": {
   "imp_fir_a_0": {
    "rect": [
-    0.503906,
-    0.464844,
-    0.542969,
-    0.53125
+    0.003906,
+    0.539062,
+    0.042969,
+    0.605469
    ],
    "source": "rendered:fir_a__lod0",
    "kind": "impostor"
   },
   "imp_fir_a_1": {
    "rect": [
-    0.546875,
-    0.464844,
-    0.585938,
-    0.53125
+    0.046875,
+    0.539062,
+    0.085938,
+    0.605469
    ],
    "source": "rendered:fir_a__lod0",
    "kind": "impostor"
   },
   "imp_fir_b_0": {
    "rect": [
-    0.753906,
-    0.464844,
-    0.792969,
-    0.523438
+    0.253906,
+    0.539062,
+    0.292969,
+    0.597656
    ],
    "source": "rendered:fir_b__lod0",
    "kind": "impostor"
   },
   "imp_fir_b_1": {
    "rect": [
-    0.796875,
-    0.464844,
-    0.835938,
-    0.523438
+    0.296875,
+    0.539062,
+    0.335938,
+    0.597656
    ],
    "source": "rendered:fir_b__lod0",
    "kind": "impostor"
   },
   "imp_giant_a_0": {
    "rect": [
-    0.699219,
-    0.386719,
-    0.757812,
-    0.453125
+    0.238281,
+    0.464844,
+    0.296875,
+    0.53125
    ],
    "source": "rendered:giant_a__lod0",
    "kind": "impostor"
   },
   "imp_giant_a_1": {
    "rect": [
-    0.761719,
-    0.386719,
-    0.820312,
-    0.453125
+    0.300781,
+    0.464844,
+    0.359375,
+    0.53125
    ],
    "source": "rendered:giant_a__lod0",
    "kind": "impostor"
   },
   "imp_giant_a_2": {
    "rect": [
-    0.824219,
-    0.386719,
-    0.882812,
-    0.453125
+    0.363281,
+    0.464844,
+    0.421875,
+    0.53125
    ],
    "source": "rendered:giant_a__lod0",
    "kind": "impostor"
@@ -103,19 +103,19 @@
   },
   "imp_giant_c_0": {
    "rect": [
-    0.886719,
-    0.386719,
-    0.945312,
-    0.453125
+    0.425781,
+    0.464844,
+    0.484375,
+    0.53125
    ],
    "source": "rendered:giant_c__lod0",
    "kind": "impostor"
   },
   "imp_giant_c_1": {
    "rect": [
-    0.003906,
+    0.488281,
     0.464844,
-    0.0625,
+    0.546875,
     0.53125
    ],
    "source": "rendered:giant_c__lod0",
@@ -123,9 +123,9 @@
   },
   "imp_giant_c_2": {
    "rect": [
-    0.066406,
+    0.550781,
     0.464844,
-    0.125,
+    0.609375,
     0.53125
    ],
    "source": "rendered:giant_c__lod0",
@@ -193,9 +193,9 @@
   },
   "imp_giant_f_0": {
    "rect": [
-    0.128906,
+    0.613281,
     0.464844,
-    0.1875,
+    0.671875,
     0.53125
    ],
    "source": "rendered:giant_f__lod0",
@@ -203,9 +203,9 @@
   },
   "imp_giant_f_1": {
    "rect": [
-    0.191406,
+    0.675781,
     0.464844,
-    0.25,
+    0.734375,
     0.53125
    ],
    "source": "rendered:giant_f__lod0",
@@ -213,12 +213,102 @@
   },
   "imp_giant_f_2": {
    "rect": [
-    0.253906,
+    0.738281,
     0.464844,
-    0.3125,
+    0.796875,
     0.53125
    ],
    "source": "rendered:giant_f__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_great_0": {
+   "rect": [
+    0.417969,
+    0.386719,
+    0.472656,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_great__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_great_1": {
+   "rect": [
+    0.476562,
+    0.386719,
+    0.53125,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_great__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_great_2": {
+   "rect": [
+    0.535156,
+    0.386719,
+    0.589844,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_great__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_a_0": {
+   "rect": [
+    0.59375,
+    0.386719,
+    0.648438,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_a_1": {
+   "rect": [
+    0.652344,
+    0.386719,
+    0.707031,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_a_2": {
+   "rect": [
+    0.710938,
+    0.386719,
+    0.765625,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_a__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_b_0": {
+   "rect": [
+    0.769531,
+    0.386719,
+    0.824219,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_b_1": {
+   "rect": [
+    0.828125,
+    0.386719,
+    0.882812,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_b__lod0",
+   "kind": "impostor"
+  },
+  "imp_giant_lk_tree_b_2": {
+   "rect": [
+    0.886719,
+    0.386719,
+    0.941406,
+    0.457031
+   ],
+   "source": "rendered:giant_lk_tree_b__lod0",
    "kind": "impostor"
   },
   "imp_isle_tree_a_0": {
@@ -283,9 +373,9 @@
   },
   "imp_palm_a_0": {
    "rect": [
-    0.417969,
+    0.945312,
     0.386719,
-    0.460938,
+    0.988281,
     0.457031
    ],
    "source": "rendered:palm_a__lod0",
@@ -293,10 +383,10 @@
   },
   "imp_palm_a_1": {
    "rect": [
+    0.003906,
     0.464844,
-    0.386719,
-    0.507812,
-    0.457031
+    0.046875,
+    0.535156
    ],
    "source": "rendered:palm_a__lod0",
    "kind": "impostor"
@@ -323,29 +413,29 @@
   },
   "imp_quiver_a_0": {
    "rect": [
-    0.511719,
-    0.386719,
-    0.554688,
-    0.457031
+    0.050781,
+    0.464844,
+    0.09375,
+    0.535156
    ],
    "source": "rendered:quiver_a__lod0",
    "kind": "impostor"
   },
   "imp_quiver_a_1": {
    "rect": [
-    0.558594,
-    0.386719,
-    0.601562,
-    0.457031
+    0.097656,
+    0.464844,
+    0.140625,
+    0.535156
    ],
    "source": "rendered:quiver_a__lod0",
    "kind": "impostor"
   },
   "imp_quiver_b_0": {
    "rect": [
-    0.316406,
+    0.800781,
     0.464844,
-    0.359375,
+    0.84375,
     0.53125
    ],
    "source": "rendered:quiver_b__lod0",
@@ -353,9 +443,9 @@
   },
   "imp_quiver_b_1": {
    "rect": [
-    0.363281,
+    0.847656,
     0.464844,
-    0.40625,
+    0.890625,
     0.53125
    ],
    "source": "rendered:quiver_b__lod0",
@@ -363,9 +453,9 @@
   },
   "imp_rain_a_0": {
    "rect": [
-    0.410156,
+    0.894531,
     0.464844,
-    0.453125,
+    0.9375,
     0.53125
    ],
    "source": "rendered:rain_a__lod0",
@@ -373,9 +463,9 @@
   },
   "imp_rain_a_1": {
    "rect": [
-    0.457031,
+    0.941406,
     0.464844,
-    0.5,
+    0.984375,
     0.53125
    ],
    "source": "rendered:rain_a__lod0",
@@ -383,20 +473,20 @@
   },
   "imp_rain_b_0": {
    "rect": [
-    0.605469,
-    0.386719,
-    0.648438,
-    0.457031
+    0.144531,
+    0.464844,
+    0.1875,
+    0.535156
    ],
    "source": "rendered:rain_b__lod0",
    "kind": "impostor"
   },
   "imp_rain_b_1": {
    "rect": [
-    0.652344,
-    0.386719,
-    0.695312,
-    0.457031
+    0.191406,
+    0.464844,
+    0.234375,
+    0.535156
    ],
    "source": "rendered:rain_b__lod0",
    "kind": "impostor"
@@ -423,120 +513,120 @@
   },
   "imp_shrub_a_0": {
    "rect": [
-    0.933594,
-    0.464844,
-    0.976562,
-    0.5
+    0.433594,
+    0.539062,
+    0.476562,
+    0.574219
    ],
    "source": "rendered:shrub_a__lod0",
    "kind": "impostor"
   },
   "imp_shrub_a_1": {
    "rect": [
-    0.003906,
-    0.535156,
-    0.046875,
-    0.570312
+    0.480469,
+    0.539062,
+    0.523438,
+    0.574219
    ],
    "source": "rendered:shrub_a__lod0",
    "kind": "impostor"
   },
   "imp_shrub_b_0": {
    "rect": [
-    0.050781,
-    0.535156,
-    0.09375,
-    0.570312
+    0.527344,
+    0.539062,
+    0.570312,
+    0.574219
    ],
    "source": "rendered:shrub_b__lod0",
    "kind": "impostor"
   },
   "imp_shrub_b_1": {
    "rect": [
-    0.097656,
-    0.535156,
-    0.140625,
-    0.570312
+    0.574219,
+    0.539062,
+    0.617188,
+    0.574219
    ],
    "source": "rendered:shrub_b__lod0",
    "kind": "impostor"
   },
   "imp_shrub_c_0": {
    "rect": [
-    0.144531,
-    0.535156,
-    0.1875,
-    0.570312
+    0.621094,
+    0.539062,
+    0.664062,
+    0.574219
    ],
    "source": "rendered:shrub_c__lod0",
    "kind": "impostor"
   },
   "imp_shrub_c_1": {
    "rect": [
-    0.191406,
-    0.535156,
-    0.234375,
-    0.570312
+    0.667969,
+    0.539062,
+    0.710938,
+    0.574219
    ],
    "source": "rendered:shrub_c__lod0",
    "kind": "impostor"
   },
   "imp_spruce_a_0": {
    "rect": [
-    0.589844,
-    0.464844,
-    0.628906,
-    0.53125
+    0.089844,
+    0.539062,
+    0.128906,
+    0.605469
    ],
    "source": "rendered:spruce_a__lod0",
    "kind": "impostor"
   },
   "imp_spruce_a_1": {
    "rect": [
-    0.632812,
-    0.464844,
-    0.671875,
-    0.53125
+    0.132812,
+    0.539062,
+    0.171875,
+    0.605469
    ],
    "source": "rendered:spruce_a__lod0",
    "kind": "impostor"
   },
   "imp_spruce_b_0": {
    "rect": [
-    0.839844,
-    0.464844,
-    0.882812,
-    0.519531
+    0.339844,
+    0.539062,
+    0.382812,
+    0.59375
    ],
    "source": "rendered:spruce_b__lod0",
    "kind": "impostor"
   },
   "imp_spruce_b_1": {
    "rect": [
-    0.886719,
-    0.464844,
-    0.929688,
-    0.519531
+    0.386719,
+    0.539062,
+    0.429688,
+    0.59375
    ],
    "source": "rendered:spruce_b__lod0",
    "kind": "impostor"
   },
   "imp_spruce_c_0": {
    "rect": [
-    0.675781,
-    0.464844,
-    0.710938,
-    0.53125
+    0.175781,
+    0.539062,
+    0.210938,
+    0.605469
    ],
    "source": "rendered:spruce_c__lod0",
    "kind": "impostor"
   },
   "imp_spruce_c_1": {
    "rect": [
-    0.714844,
-    0.464844,
-    0.75,
-    0.53125
+    0.214844,
+    0.539062,
+    0.25,
+    0.605469
    ],
    "source": "rendered:spruce_c__lod0",
    "kind": "impostor"
@@ -633,10 +723,10 @@
   },
   "moss_patch": {
    "rect": [
-    0.238281,
-    0.535156,
-    0.300781,
-    0.566406
+    0.714844,
+    0.539062,
+    0.777344,
+    0.570312
    ],
    "source": "painted (stylized_flora.py)",
    "kind": "cluster"

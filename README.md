@@ -315,4 +315,8 @@ builds/toaku-desert-brawl.apk.idsig`.
   by LehvakNuva, licensed under CC BY-NC; the Matoran letters cut in the Suvas are from "Matoran font (normals baking)"
   by umbrousfolk (https://www.thingiverse.com/thing:6764225), licensed under CC BY-SA. The shrine and the Matoran
   head were supplied by the project owner.
+- Le-Koro's leaves and vines (owner-supplied models, decimated, bent and re-baked): "big banana leaf" by sv1nks
+  (https://sketchfab.com/3d-models/big-banana-leaf-e11d64ec73da4ff9a7e14c9e6d007633) and "Vine 3d model free" by
+  iGauravRajput (https://sketchfab.com/3d-models/vine-3d-model-free-595774bff3b4464aaf40c9160222d427), both licensed
+  under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 - Animations: Mixamo. Character, enemy and arena models: generated with Meshy (sources in `assets/source/`).

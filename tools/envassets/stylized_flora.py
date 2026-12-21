@@ -126,9 +126,19 @@ SPECS = {
     'grass_c': dict(src='Grass_Wispy_Short', h=0.92, green='grass', cls='grass'),
     'moss_a': dict(src='Plant_7', h=0.12, green='moss', cls='plant', width=0.7),
 }
+# Le-Koro's carrying trees (tools/envassets/le_giants.py, the Le-Koro rebuild): the MegaKit's bark and leaf cards on
+# trunks of ours, at their own size (h: the source's own height, so nothing is scaled: the village's decks, stairs and
+# lashings are fitted to their columns); a bigger budget than the island's giants (54-70 m, 30-40 leaf clumps)
+_LE = os.path.join(HERE, 'work', 'le_giants', 'facts.json')
+if os.path.exists(_LE):
+    for _n, _f in json.load(open(_LE)).items():
+        SPECS[f'giant_lk_{_n[3:]}'] = dict(src=f'le:{_n}', h=round(_f['height'] - _f['foot'], 3), green='giant', cls='giant',
+                                           bark=[6500, 2200, 480] if _n == 'le_great' else [4800, 1700, 420],
+                                           budget=(16000, 5400, 1200, 6))
 # the kit's classes (flora_kit.BUDGETS) and impostor views (flora_kit.IMPOSTORS: unchanged, by the same names)
 CLASS = {'tree': 'tree', 'giant': 'giant', 'bush': 'bush', 'fern': 'fern', 'plant': 'plant', 'grass': 'grass'}
 IMPOSTORS = {k: v for k, v in fk.IMPOSTORS.items() if k in SPECS or k.startswith('palm')}
+IMPOSTORS.update({k: (3, (128, 128)) for k in SPECS if k.startswith('giant_lk_')})
 fk.IMPOSTORS = IMPOSTORS
 
 
@@ -140,6 +150,10 @@ _SRC = {}
 def load_source(name):
     """A MegaKit glTF: per material name, (pos, nrm, uv, col, tri) in metres, glTF axes, v down."""
     if name in _SRC:
+        return _SRC[name]
+    if name.startswith('le:'):                                    # Le-Koro's carrying trees (le_giants.py): sources of ours
+        import le_giants
+        _SRC[name] = le_giants.load(name[3:])
         return _SRC[name]
     path = os.path.join(MK, f'{name}.gltf')
     j = json.load(open(path))
@@ -369,11 +383,12 @@ def components(n, tri):
     return lab, k
 
 
-def card_levels(cls, leaf_tris, bark_tris, fill=False):
-    """Per level: (share of the leaf triangles kept, their growth). Trees keep their lod0 within the class budget;
-    fill (a conifer: few, big branches) gives every level as many leaf triangles as its budget leaves room for."""
+def card_levels(cls, leaf_tris, bark_tris, fill=False, budget=None):
+    """Per level: (share of the leaf triangles kept, their growth). Trees keep their lod0 within the class budget
+    (or the model's own, `budget`: Le-Koro's carrying trees, 54-70 m); fill (a conifer: few, big branches) gives every
+    level as many leaf triangles as its budget leaves room for."""
     if cls in ('tree', 'giant'):
-        b = fk.BUDGETS[cls]
+        b = budget or fk.BUDGETS[cls]
         f0 = min(1.0, max(0.5, (b[0] - bark_tris[0]) / max(leaf_tris, 1)))
         f1, f2 = (0.42, 0.13) if cls == 'tree' else (0.5, 0.15)
         if fill:
@@ -452,7 +467,7 @@ def build_mk(model, rng):
     if 'leaf_min' in sp:                                       # (a canopy tree: its crown clear of a body's head at its
         clusters = [c for c in clusters if c['pos'][:, 1].min() >= sp['leaf_min'] + 1.4]   # smallest scale; tests)
     leaf_tris = sum(len(c['tri']) for c in clusters)
-    plan = card_levels(cls, leaf_tris, bark_tris, fill=sp['green'] in ('conifer', 'spruce'))
+    plan = card_levels(cls, leaf_tris, bark_tris, fill=sp['green'] in ('conifer', 'spruce'), budget=sp.get('budget'))
     # units: what a level keeps or drops whole. A MegaKit pine's whorl comes as ~200 bits of 1-2 triangles; dropped
     # bit by bit it left a bare pole and floating scraps (lod2), so a conifer's neighbouring bits are one unit
     # (its branch), the biggest branches kept first. Broadleaf crowns keep their outer leaf quads first.

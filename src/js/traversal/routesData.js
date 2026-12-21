@@ -2,7 +2,7 @@
  * THE TRAVERSAL ROUTES REGISTERED (docs/TRAVERSAL_SYSTEM.md, "Routes"). Nothing on the island is built for climbing or
  * vaulting: its steep rock is climbed and its rocks, logs and stumps vaulted as they are (surface.js, probes.js), and a
  * survey of them - assets/world/matanui/traverse.json, written by tools/matanui/traversecheck.mjs - serves the
- * developer's tools only (network.js). What is registered here: the vine ladder up to a Le-Koro platform, the ladders
+ * developer's tools only (network.js). What is registered here: the climb up Le-Koro's great tree, the ladders
  * Onu-Koro's mine already has, the teleport spots of the places the location checks visit, and - off in normal play -
  * the old trial courses, kept as a developer's regression area (TRAVERSAL_TEST_ROUTES, CONFIG.traversal.network.testCourses).
  *
@@ -10,7 +10,7 @@
  * `yaw` (the game's yaw: (sin yaw, cos yaw)), centred at (x, z):
  *   climb: its front face is climbable (Climbing Up / Down Wall), from its foot to its top;
  *   ledge: its front top edge can be hung from (Jump To Hang, shimmy, Braced Hang To Crouch, Braced Hang Drop);
- *   look:  how sites.js draws it.
+ *   look:  how sites.js draws it ('site': not at all - the site's own piece is what is seen).
  * A route's VAULTS are blocks too (solid, with a walkable top); the VAULT button reads their size like any obstacle's.
  * A route's LADDERS hang from a rim: `rim` [x, z] (the edge the hands reach last), `top` (its height), `facing`
  * (the way a climber on it faces). `ladderPieces`: the ladders a site already draws (its model's foot and top, in the
@@ -24,10 +24,12 @@ const deg = Math.PI / 180;
 export const TRAVERSAL_ROUTES = {
   routes: [
     {
-      // LE-KORO: a vine ladder from the forest floor to le_deck_1 (its rim at 10 degrees from its centre, where no rail stands)
-      id: 'le_koro', region: 'le', name: "Le-Koro's vine ladder",
-      ladders: [
-        { id: 'le_vines', rim: [-232.71, 1015.46], top: 28.69, facing: 190 * deg, hang: 0.18, exitIn: 1.6, width: 1.1, look: 'vine' },
+      // LE-KORO: the way up the great tree (tools/matanui/09_structures.py le_koro, its note's `climb_block`): a pillar of
+      // strangler roots up its side (lm/le_climb, drawn by the site: `look: 'site'`), its face climbed to the spiral
+      // stair's first landing 9 m up; the stair (a walk of the site's) takes him on to every storey
+      id: 'le_koro', region: 'le', name: "Le-Koro's climb up the great tree",
+      blocks: [
+        { id: 'le_climb', x: -231.12, z: 1044.14, yaw: 1.117, w: 4, d: 2.6, h: 9, base: 4.89, climb: true, ledge: true, look: 'site' },
       ],
     },
   ],
@@ -42,7 +44,7 @@ export const TRAVERSAL_ROUTES = {
     ta_lava: { x: 716, z: 233.5, facing: -90 * deg, note: 'Ta-Wahi: the bank of a lava river, a clear line in (walk in: burns, slows, never traps)' },
     ta_moat: { x: 944, z: 160, facing: 0, y: 12, air: true, note: 'Ta-Koro: over its lava moat, 2.5 m deep (falls in: deep lava, put back on safe ground)' },
     ko_slope: { x: -722, z: 88, facing: -15 * deg, note: 'Ko-Wahi: the top of a slope too steep to stand on (slide)' },
-    le_vines: { ladder: 'le_vines', back: 1.6, note: 'Le-Wahi: the vine ladder up to a Le-Koro platform' },
+    le_climb: { face: 'le_climb:face', back: 3, note: "Le-Koro: the roots up the great tree to the stair's landing" },
   },
 };
 

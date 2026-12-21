@@ -1,0 +1,48 @@
+{
+ "LOD0": {
+  "le_drums_wood_LOD0": 860,
+  "le_drums_weave_LOD0": 200,
+  "le_drums_rope_LOD0": 288,
+  "total": 1348
+ },
+ "LOD1": {
+  "le_drums_wood_LOD1": 360,
+  "le_drums_weave_LOD1": 84,
+  "le_drums_rope_LOD1": 144,
+  "total": 588
+ },
+ "LOD2": {
+  "le_drums_wood_LOD2": 250,
+  "le_drums_weave_LOD2": 32,
+  "le_drums_rope_LOD2": 72,
+  "total": 354
+ },
+ "textures": {
+  "le_drums_wood": {
+   "basecolor": "le_drums_wood_basecolor.jpg",
+   "normal": "le_drums_wood_normal.png",
+   "orm": "le_drums_wood_orm.png"
+  },
+  "le_drums_weave": {
+   "basecolor": "le_drums_weave_basecolor.jpg",
+   "normal": "le_drums_weave_normal.png",
+   "orm": "le_drums_weave_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "drums",
+  "src_tris": {
+   "wood": 860,
+   "weave": 21876
+  },
+  "plain": {
+   "rope": 288
+  },
+  "size": [
+   3.2,
+   1.12,
+   -0.06,
+   1.47
+  ]
+ }
+}

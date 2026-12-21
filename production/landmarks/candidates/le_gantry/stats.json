@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "le_gantry_wood_LOD0": 620,
+  "le_gantry_rope_LOD0": 460,
+  "total": 1080
+ },
+ "LOD1": {
+  "le_gantry_wood_LOD1": 260,
+  "le_gantry_rope_LOD1": 230,
+  "total": 490
+ },
+ "LOD2": {
+  "le_gantry_wood_LOD2": 98,
+  "le_gantry_rope_LOD2": 114,
+  "total": 212
+ },
+ "textures": {
+  "le_gantry_wood": {
+   "basecolor": "le_gantry_wood_basecolor.jpg",
+   "normal": "le_gantry_wood_normal.png",
+   "orm": "le_gantry_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "gantry",
+  "src_tris": {
+   "wood": 620
+  },
+  "plain": {
+   "rope": 460
+  },
+  "size": [
+   3.06,
+   8.57,
+   -0.27,
+   3.53
+  ]
+ }
+}

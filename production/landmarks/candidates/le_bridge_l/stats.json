@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "le_bridge_l_wood_LOD0": 660,
+  "le_bridge_l_rope_LOD0": 3104,
+  "total": 3764
+ },
+ "LOD1": {
+  "le_bridge_l_wood_LOD1": 276,
+  "le_bridge_l_rope_LOD1": 1552,
+  "total": 1828
+ },
+ "LOD2": {
+  "le_bridge_l_wood_LOD2": 104,
+  "le_bridge_l_rope_LOD2": 776,
+  "total": 880
+ },
+ "textures": {
+  "le_bridge_l_wood": {
+   "basecolor": "le_bridge_l_wood_basecolor.jpg",
+   "normal": "le_bridge_l_wood_normal.png",
+   "orm": "le_bridge_l_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "bridge_l",
+  "src_tris": {
+   "wood": 660
+  },
+  "plain": {
+   "rope": 3104
+  },
+  "size": [
+   2.71,
+   17.99,
+   -0.6,
+   4.45
+  ]
+ }
+}

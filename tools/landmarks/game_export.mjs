@@ -188,6 +188,22 @@ export const LANDMARKS = [
     id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
     copies: true, size, lod: [35, 100], far: 160, shadow: 2,
   })),
+  // Le-Koro (village_le.py; 09_structures.py le_koro puts every piece `lm/le_<piece>`): the treetop village's decks,
+  // the plaza's eight sectors, rope bridges, the spiral stair round the great tree and the climb to it, the huts, the
+  // lift. No mound (`mound: false`): what is walked on up there is the site's own decks, which a body can pass under -
+  // a mound is a solid hill from the ground up. Its maps at most 1024 (the owner: "all assets must be in 1024").
+  ...[['deck', [80, 240]], ['sector', [80, 240]], ['sector_b', [80, 240]], ['bridge_s', [70, 200]], ['bridge_l', [80, 240]], ['stair', [70, 220]],
+    ['climb', [70, 220]], ['lift', [60, 180]], ['gantry', [50, 150]], ['hut', [60, 180]], ['hut3', [60, 180]], ['hut_hang', [50, 150]],
+    ['matau', [70, 200]]].map(([p, lod]) => ({
+    id: `le_${p}`, name: p === 'matau' ? 'TURAGA MATAU\'S HOUSE' : 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`],
+    copies: true, size: {}, lod, shadow: 2, mound: false,
+  })),
+  // the small things, close by only: rope rails (the decks' and the stair's), lanterns, the drums, the Gukko perch, vines
+  ...[['rail', [25, 70], 140, -1], ['stair_rail', [25, 70], 140, -1], ['lantern', [30, 90], 170, 2], ['drums', [30, 90], 170, 2],
+    ['perch', [35, 100], 200, 2], ['vines', [30, 90], 150, -1]].map(([p, lod, far, shadow]) => ({
+    id: `le_${p}`, name: 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`],
+    copies: true, size: {}, lod, far, shadow, mound: false,
+  })),
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
 const QUALITY = 'medium';     // astcenc's search effort
@@ -446,7 +462,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

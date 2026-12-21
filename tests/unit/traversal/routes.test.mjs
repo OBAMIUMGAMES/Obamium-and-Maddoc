@@ -112,16 +112,16 @@ test('a question looks only at the cells around the body, never the whole island
   assert.equal(seen[0].id, 'l0');
 });
 
-test('the trial courses register only as the developer test area; the vine ladder always', () => {
+test('the trial courses register only as the developer test area; Le-Koro\'s climb always', () => {
   // a flat island wide enough for every course: what is registered, not where the ground lies
   const g = new Ground(makeWorld(() => 5, { grid: { nx: 161, nz: 161, x0: -1000, z0: -1400, cell: 16 } }));
   const normal = buildRoutes(g, TRAVERSAL_ROUTES);
-  assert.equal(normal.faces.length + normal.ledges.length + normal.vaults.length, 0, 'nothing of the test area in normal play');
-  assert.deepEqual(normal.ladders.map((l) => l.id), ['le_vines']);
+  assert.deepEqual(normal.faces.map((f) => f.id), ['le_climb:face'], 'nothing of the test area in normal play: only the great tree\'s climb');
+  assert.equal(normal.ledges.length + normal.vaults.length + normal.ladders.length, 1, 'its landing\'s edge');
   const g2 = new Ground(makeWorld(() => 5, { grid: { nx: 161, nz: 161, x0: -1000, z0: -1400, cell: 16 } }));
   const test = buildRoutes(g2, { routes: [...TRAVERSAL_ROUTES.routes, ...TRAVERSAL_TEST_ROUTES.routes] });
-  assert.deepEqual(test.faces.map((f) => f.id).sort(), ['ko_wall:face', 'le_wall:face', 'po_wall:face']);
-  assert.equal(test.ledges.length, 5, 'three walls and two steps');
-  assert.deepEqual([...new Set(test.blocks.map((b) => b.route))].sort(), ['ko_wahi', 'le_wahi', 'po_wahi']);
+  assert.deepEqual(test.faces.map((f) => f.id).sort(), ['ko_wall:face', 'le_climb:face', 'le_wall:face', 'po_wall:face']);
+  assert.equal(test.ledges.length, 6, 'three walls, two steps and the great tree\'s landing');
+  assert.deepEqual([...new Set(test.blocks.map((b) => b.route))].sort(), ['ko_wahi', 'le_koro', 'le_wahi', 'po_wahi']);
   assert.equal(test.vaults.length, 3);
 });

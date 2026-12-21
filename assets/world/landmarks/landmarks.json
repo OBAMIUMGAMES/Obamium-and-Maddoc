@@ -1729,6 +1729,755 @@
     }
    },
    "gpuBytes": 316864
+  },
+  {
+   "id": "le_deck",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    80,
+    240
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    4982,
+    2160,
+    866
+   ],
+   "materials": {
+    "le_deck_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_deck_wood": {
+     "colour": "le_deck_le_deck_wood_c",
+     "normal": "le_deck_le_deck_wood_n",
+     "size": 1024,
+     "roughness": 0.392,
+     "metalness": 0.007,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "le_sector",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    80,
+    240
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    2052,
+    860,
+    328
+   ],
+   "materials": {
+    "le_sector_wood": {
+     "colour": "le_sector_le_sector_wood_c",
+     "normal": "le_sector_le_sector_wood_n",
+     "size": 1024,
+     "roughness": 0.575,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "le_sector_b",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    80,
+    240
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    2960,
+    1302,
+    540
+   ],
+   "materials": {
+    "le_sector_b_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_sector_b_wood": {
+     "colour": "le_sector_b_le_sector_b_wood_c",
+     "normal": "le_sector_b_le_sector_b_wood_n",
+     "size": 1024,
+     "roughness": 0.562,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "le_bridge_s",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    3368,
+    1646,
+    746
+   ],
+   "materials": {
+    "le_bridge_s_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_bridge_s_wood": {
+     "colour": "le_bridge_s_le_bridge_s_wood_c",
+     "normal": "le_bridge_s_le_bridge_s_wood_n",
+     "size": 512,
+     "roughness": 0.72,
+     "metalness": 0.006,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "le_bridge_l",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    80,
+    240
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    3764,
+    1828,
+    796
+   ],
+   "materials": {
+    "le_bridge_l_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_bridge_l_wood": {
+     "colour": "le_bridge_l_le_bridge_l_wood_c",
+     "normal": "le_bridge_l_le_bridge_l_wood_n",
+     "size": 1024,
+     "roughness": 0.674,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "le_stair",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    220
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    722,
+    302,
+    108
+   ],
+   "materials": {
+    "le_stair_wood": {
+     "colour": "le_stair_le_stair_wood_c",
+     "normal": "le_stair_le_stair_wood_n",
+     "size": 1024,
+     "roughness": 0.589,
+     "metalness": 0.004,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "le_climb",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    220
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    8826,
+    3713,
+    1409
+   ],
+   "materials": {
+    "le_climb_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_climb_root": {
+     "colour": "le_climb_le_climb_root_c",
+     "normal": "le_climb_le_climb_root_n",
+     "size": 1024,
+     "roughness": 0.424,
+     "metalness": 0.006,
+     "gpuBytes": 1252576
+    },
+    "le_climb_leaf": {
+     "colour": "le_climb_le_climb_leaf_c",
+     "normal": "le_climb_le_climb_leaf_n",
+     "size": 512,
+     "roughness": 0.698,
+     "metalness": 0,
+     "gpuBytes": 316864
+    },
+    "le_climb_wood": {
+     "colour": "le_climb_le_climb_wood_c",
+     "normal": "le_climb_le_climb_wood_n",
+     "size": 512,
+     "roughness": 0.784,
+     "metalness": 0.004,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 1886304
+  },
+  {
+   "id": "le_lift",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    5482,
+    2388,
+    972
+   ],
+   "materials": {
+    "le_lift_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_lift_weave": {
+     "colour": "le_lift_le_lift_weave_c",
+     "normal": "le_lift_le_lift_weave_n",
+     "size": 512,
+     "roughness": 0.588,
+     "metalness": 0.002,
+     "gpuBytes": 316864
+    },
+    "le_lift_wood": {
+     "colour": "le_lift_le_lift_wood_c",
+     "normal": "le_lift_le_lift_wood_n",
+     "size": 1024,
+     "roughness": 0.52,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1569440
+  },
+  {
+   "id": "le_gantry",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    50,
+    150
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    1080,
+    490,
+    200
+   ],
+   "materials": {
+    "le_gantry_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_gantry_wood": {
+     "colour": "le_gantry_le_gantry_wood_c",
+     "normal": "le_gantry_le_gantry_wood_n",
+     "size": 512,
+     "roughness": 0.674,
+     "metalness": 0.005,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "le_hut",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    8590,
+    3605,
+    1374
+   ],
+   "materials": {
+    "le_hut_weave": {
+     "colour": "le_hut_le_hut_weave_c",
+     "normal": "le_hut_le_hut_weave_n",
+     "size": 1024,
+     "roughness": 0.566,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    },
+    "le_hut_wood": {
+     "colour": "le_hut_le_hut_wood_c",
+     "normal": "le_hut_le_hut_wood_n",
+     "size": 512,
+     "roughness": 0.553,
+     "metalness": 0.003,
+     "gpuBytes": 316864
+    },
+    "le_hut_leaf": {
+     "colour": "le_hut_le_hut_leaf_c",
+     "normal": "le_hut_le_hut_leaf_n",
+     "size": 512,
+     "roughness": 0.297,
+     "metalness": 0.001,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 1886304
+  },
+  {
+   "id": "le_hut3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    11780,
+    4944,
+    1883
+   ],
+   "materials": {
+    "le_hut3_weave": {
+     "colour": "le_hut3_le_hut3_weave_c",
+     "normal": "le_hut3_le_hut3_weave_n",
+     "size": 1024,
+     "roughness": 0.621,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    },
+    "le_hut3_wood": {
+     "colour": "le_hut3_le_hut3_wood_c",
+     "normal": "le_hut3_le_hut3_wood_n",
+     "size": 512,
+     "roughness": 0.595,
+     "metalness": 0.004,
+     "gpuBytes": 316864
+    },
+    "le_hut3_leaf": {
+     "colour": "le_hut3_le_hut3_leaf_c",
+     "normal": "le_hut3_le_hut3_leaf_n",
+     "size": 1024,
+     "roughness": 0.297,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2822016
+  },
+  {
+   "id": "le_hut_hang",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    50,
+    150
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    5094,
+    2142,
+    816
+   ],
+   "materials": {
+    "le_hut_hang_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_hut_hang_weave": {
+     "colour": "le_hut_hang_le_hut_hang_weave_c",
+     "normal": "le_hut_hang_le_hut_hang_weave_n",
+     "size": 1024,
+     "roughness": 0.584,
+     "metalness": 0.001,
+     "gpuBytes": 1252576
+    },
+    "le_hut_hang_wood": {
+     "colour": "le_hut_hang_le_hut_hang_wood_c",
+     "normal": "le_hut_hang_le_hut_hang_wood_n",
+     "size": 512,
+     "roughness": 0.591,
+     "metalness": 0.003,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 1569440
+  },
+  {
+   "id": "le_matau",
+   "name": "TURAGA MATAU'S HOUSE",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    19776,
+    8303,
+    3162
+   ],
+   "materials": {
+    "le_matau_weave": {
+     "colour": "le_matau_le_matau_weave_c",
+     "normal": "le_matau_le_matau_weave_n",
+     "size": 1024,
+     "roughness": 0.661,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    },
+    "le_matau_wood": {
+     "colour": "le_matau_le_matau_wood_c",
+     "normal": "le_matau_le_matau_wood_n",
+     "size": 512,
+     "roughness": 0.585,
+     "metalness": 0.003,
+     "gpuBytes": 316864
+    },
+    "le_matau_leaf": {
+     "colour": "le_matau_le_matau_leaf_c",
+     "normal": "le_matau_le_matau_leaf_n",
+     "size": 1024,
+     "roughness": 0.297,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    },
+    "le_matau_mask": {
+     "colour": "le_matau_le_matau_mask_c",
+     "normal": "le_matau_le_matau_mask_n",
+     "size": 1024,
+     "roughness": 0.529,
+     "metalness": 0.002,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 4074592
+  },
+  {
+   "id": "le_rail",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    25,
+    70
+   ],
+   "shadow": -1,
+   "far": 140,
+   "mound": false,
+   "tris": [
+    716,
+    354,
+    173
+   ],
+   "materials": {
+    "le_rail_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_rail_wood": {
+     "colour": "le_rail_le_rail_wood_c",
+     "normal": "le_rail_le_rail_wood_n",
+     "size": 256,
+     "roughness": 0.484,
+     "metalness": 0.001,
+     "gpuBytes": 80192
+    }
+   },
+   "gpuBytes": 80192
+  },
+  {
+   "id": "le_stair_rail",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    25,
+    70
+   ],
+   "shadow": -1,
+   "far": 140,
+   "mound": false,
+   "tris": [
+    756,
+    374,
+    183
+   ],
+   "materials": {
+    "le_stair_rail_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_stair_rail_wood": {
+     "colour": "le_stair_rail_le_stair_rail_wood_c",
+     "normal": "le_stair_rail_le_stair_rail_wood_n",
+     "size": 256,
+     "roughness": 0.416,
+     "metalness": 0.001,
+     "gpuBytes": 80192
+    }
+   },
+   "gpuBytes": 80192
+  },
+  {
+   "id": "le_lantern",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": 2,
+   "far": 170,
+   "mound": false,
+   "tris": [
+    520,
+    260,
+    145
+   ],
+   "materials": {
+    "le_lantern_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_lantern_glow": {
+     "factor": [
+      1,
+      0.86,
+      0.45
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "le_lantern_wood": {
+     "colour": "le_lantern_le_lantern_wood_c",
+     "normal": "le_lantern_le_lantern_wood_n",
+     "size": 256,
+     "roughness": 0.307,
+     "metalness": 0.003,
+     "gpuBytes": 80192
+    },
+    "le_lantern_weave": {
+     "colour": "le_lantern_le_lantern_weave_c",
+     "normal": "le_lantern_le_lantern_weave_n",
+     "size": 256,
+     "roughness": 0.773,
+     "metalness": 0.005,
+     "gpuBytes": 80192
+    }
+   },
+   "gpuBytes": 160384
+  },
+  {
+   "id": "le_drums",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": 2,
+   "far": 170,
+   "mound": false,
+   "tris": [
+    1348,
+    586,
+    346
+   ],
+   "materials": {
+    "le_drums_rope": {
+     "factor": [
+      0.56,
+      0.45,
+      0.3
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "le_drums_wood": {
+     "colour": "le_drums_le_drums_wood_c",
+     "normal": "le_drums_le_drums_wood_n",
+     "size": 512,
+     "roughness": 0.738,
+     "metalness": 0.003,
+     "gpuBytes": 316864
+    },
+    "le_drums_weave": {
+     "colour": "le_drums_le_drums_weave_c",
+     "normal": "le_drums_le_drums_weave_n",
+     "size": 256,
+     "roughness": 0.508,
+     "metalness": 0.002,
+     "gpuBytes": 80192
+    }
+   },
+   "gpuBytes": 397056
+  },
+  {
+   "id": "le_perch",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    35,
+    100
+   ],
+   "shadow": 2,
+   "far": 200,
+   "mound": false,
+   "tris": [
+    824,
+    332,
+    115
+   ],
+   "materials": {
+    "le_perch_wood": {
+     "colour": "le_perch_le_perch_wood_c",
+     "normal": "le_perch_le_perch_wood_n",
+     "size": 512,
+     "roughness": 0.68,
+     "metalness": 0.004,
+     "gpuBytes": 316864
+    },
+    "le_perch_weave": {
+     "colour": "le_perch_le_perch_weave_c",
+     "normal": "le_perch_le_perch_weave_n",
+     "size": 256,
+     "roughness": 0.53,
+     "metalness": 0.002,
+     "gpuBytes": 80192
+    }
+   },
+   "gpuBytes": 397056
+  },
+  {
+   "id": "le_vines",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": -1,
+   "far": 150,
+   "mound": false,
+   "tris": [
+    6600,
+    2772,
+    1056
+   ],
+   "materials": {
+    "le_vines_leaf": {
+     "colour": "le_vines_le_vines_leaf_c",
+     "normal": "le_vines_le_vines_leaf_n",
+     "size": 512,
+     "roughness": 0.698,
+     "metalness": 0,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
   }
  ]
 }

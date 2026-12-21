@@ -1,0 +1,52 @@
+{
+ "LOD0": {
+  "le_lantern_wood_LOD0": 128,
+  "le_lantern_weave_LOD0": 300,
+  "le_lantern_rope_LOD0": 16,
+  "le_lantern_glow_LOD0": 76,
+  "total": 520
+ },
+ "LOD1": {
+  "le_lantern_wood_LOD1": 52,
+  "le_lantern_weave_LOD1": 124,
+  "le_lantern_rope_LOD1": 8,
+  "le_lantern_glow_LOD1": 76,
+  "total": 260
+ },
+ "LOD2": {
+  "le_lantern_wood_LOD2": 20,
+  "le_lantern_weave_LOD2": 48,
+  "le_lantern_rope_LOD2": 4,
+  "le_lantern_glow_LOD2": 76,
+  "total": 148
+ },
+ "textures": {
+  "le_lantern_wood": {
+   "basecolor": "le_lantern_wood_basecolor.jpg",
+   "normal": "le_lantern_wood_normal.png",
+   "orm": "le_lantern_wood_orm.png"
+  },
+  "le_lantern_weave": {
+   "basecolor": "le_lantern_weave_basecolor.jpg",
+   "normal": "le_lantern_weave_normal.png",
+   "orm": "le_lantern_weave_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "lantern",
+  "src_tris": {
+   "wood": 128,
+   "weave": 13392
+  },
+  "plain": {
+   "rope": 16,
+   "glow": 76
+  },
+  "size": [
+   1.42,
+   1.04,
+   -0.4,
+   3.05
+  ]
+ }
+}

@@ -54,15 +54,17 @@ test('every recorded natural obstacle is still vaulted or jumped over by every f
   assert.deepEqual(bad, [], 'stale or failing obstacles (re-run node tools/matanui/traversecheck.mjs --write)');
 });
 
-test('nothing is built for climbing or vaulting in normal play: the routes registered are the ladders', () => {
+test('nothing is built for climbing or vaulting in normal play but the climbs a village draws itself', () => {
   // Arrange / Act
   const play = networkData(TRAVERSAL_ROUTES), dev = networkData(TRAVERSAL_ROUTES, TRAVERSAL_TEST_ROUTES);
-  // Assert: no block (a climbable face, a ledge) and no vault box - only ladders
+  // Assert: no vault box, and no block (a climbable face, a ledge) but one a village's own model draws (`look: 'site'`:
+  // Le-Koro's strangler roots up the great tree, MATA_NUI_VILLAGE_MEASUREMENTS.md section 5.6) - no trial course
   for (const r of play.routes) {
-    assert.equal((r.blocks || []).length, 0, `${r.id}: no block`);
+    for (const b of r.blocks || []) assert.equal(b.look, 'site', `${r.id}/${b.id}: drawn by its village, not a trial block`);
     assert.equal((r.vaults || []).length, 0, `${r.id}: no vault box`);
   }
-  assert.ok(play.routes.some((r) => (r.ladders || []).length), 'the ladders stay');
+  assert.ok(play.routes.some((r) => (r.blocks || []).some((b) => b.id === 'le_climb' && b.climb)), "Le-Koro's climb is there")
+  // (no ladder is left in normal play: Le-Koro's vine ladder gave way to the climb in 0.44.0, Onu-Koro's mine is a map of its own)
   // the old trial courses only in the developer's test area
   assert.ok(dev.routes.length > play.routes.length && dev.routes.some((r) => (r.blocks || []).length));
 });

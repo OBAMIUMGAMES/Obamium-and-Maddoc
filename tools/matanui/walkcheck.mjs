@@ -48,6 +48,7 @@ for (const s of meta.structures.sites) {
 // them (landmarks.js): the top of what is drawn at the finest level, a mound on the ground rules
 const LM = resolve(here, '../../assets/world/landmarks');
 for (const L of JSON.parse(readFileSync(`${LM}/landmarks.json`, 'utf8')).landmarks) {
+  if (L.copies) continue;   // (a piece standing many times: walked on as its site's solids and decks, fitted by solids.py)
   const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
   if (g) ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g, id: `landmark:${L.id}` });
 }
