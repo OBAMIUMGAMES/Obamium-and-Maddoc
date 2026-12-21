@@ -122,12 +122,21 @@ def local(x, z, yaw, lx, lz):
 
 def ta_koro(h, placed):
     """
-    The fortress on its rock. Its ground is the level oval of layout.LAKE_OF_FIRE['usable'], long axis along the
-    site's own; the bridge leaves toward layout's 'bridge' (north-north-east, the way to the beach).
+    The fortress on its rock (the owner's rebuild: 2001, pale domes, a natural bridge of volcanic rock, walkable
+    walls; research 02 1.2-1.3). Its ground is the level oval of layout.LAKE_OF_FIRE['usable'], long axis along the
+    site's own; the bridge leaves toward layout's 'bridge' (north-north-east, the way to the beach). Every piece is a
+    baked landmark, `lm/ta_<piece>` (tools/landmarks/ta_fort.py, village_po.py --village=ta), each on its own mound
+    (the mound stops a body or carries it: the wall's walk, the stairs, the bridge's road), so none has an obstacle.
+
+    The plan: the gate where the bridge arrives; a paved street lined with torch pillars from the gate to the court
+    in the middle (the Ta-Suva: landmark suva_ta); Vakama's house across the court, its door toward the gate; six
+    lanes out from the court to a lane round the inside of the wall, the houses in wards between them, each door
+    toward its lane; stairs up the wall where four lanes meet it; the closed tunnel door in the wall opposite the gate.
     """
     rng = np.random.default_rng(SEED + 1)
     LF, S = L.LAKE_OF_FIRE, L.SITES['ta_koro']
     cx, cz = placed['sites']['ta_koro']
+    c0 = np.array([cx, cz])
     e1 = np.array(S['axis'], float); e1 /= np.linalg.norm(e1)
     e2 = np.array([-e1[1], e1[0]])
     g = np.array(LF['bridge'], float); g /= np.linalg.norm(g)        # toward the bridge
@@ -136,166 +145,266 @@ def ta_koro(h, placed):
     site.way_out = (g[0], g[1])
     at = lambda a, b: (cx + e1[0] * a + e2[0] * b, cz + e1[1] * a + e2[1] * b)        # metres along / across the rock
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    PAINT_TONE = (0.85, 0.83, 0.82)                                  # (lighter: at 0.6 the court read as a dark blot from afar)
+
+    def shape(mat, **k):
+        PAINT.append(dict(k, mat=mat, site='ta_koro', **({'tone': PAINT_TONE} if mat == 'paving' else {})))
 
     # ---- the wall: round the edge of the level ground, the gate where the bridge leaves ----
-    A, B = LF['usable'][0] / 2 - 2.2, LF['usable'][1] / 2 - 2.2      # the wall's middle line (its foot is 3.2 m thick)
+    A, B = LF['usable'][0] / 2 - 2.2, LF['usable'][1] / 2 - 2.2      # the wall's line
     t = np.linspace(0, 2 * np.pi, 4001)
     ring = np.stack([A * np.cos(t), B * np.sin(t)], 1)
-    # masons build level courses: the whole wall stands at one height, the mean of the ground along its line (the
-    # rock is level to a hand or two; the wall's foot goes 1.6 m down). What stands free stands on its own ground.
     ring_xz = np.array([at(a, b) for a, b in ring[::40]])
     wall_y = float(F.sample(h, ring_xz[:, 0], ring_xz[:, 1]).mean())
     arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))])
-    g_ab = np.array([g @ e1, g @ e2])                                # the bridge's direction in the rock's own frame
-    t_gate = float(np.arctan2(g_ab[1] / B, g_ab[0] / A))             # where the ring's outward normal looks that way
+    g_ab = np.array([g @ e1, g @ e2])
+    t_gate = float(np.arctan2(g_ab[1] / B, g_ab[0] / A))
     s_gate = float(np.interp(t_gate % (2 * np.pi), t, arc))
     point = lambda s: (np.interp(s % arc[-1], arc, ring[:, 0]), np.interp(s % arc[-1], arc, ring[:, 1]))
 
-    def normal(s):
+    def world_normal(s):
         (a0, b0), (a1, b1) = point(s - 0.5), point(s + 0.5)
         ta, tb = a1 - a0, b1 - b0
-        n = np.array([tb, -ta]) / np.hypot(ta, tb)                    # outward for a ring walked counter-clockwise in (a, b)
-        return n if n @ np.array(point(s)) > 0 else -n
-
-    def world_normal(s):
-        n = normal(s)
+        n = np.array([tb, -ta]) / np.hypot(ta, tb)
+        n = n if n @ np.array(point(s)) > 0 else -n
         return n[0] * e1 + n[1] * e2
 
-    GATE_HALF = 8.6                                                   # the gatehouse's half width (its pylons' outer faces)
+    GATE_HALF = 10.6                                                  # ta_fort.py GX, less the stones' overlap
     wn = world_normal(s_gate)
     gx, gz = at(*point(s_gate))
-    gyaw = facing(wn[0], wn[1])
-    site.piece('koro_ta/gate', gx, gz, wall_y, gyaw)
-    for sx in (-1, 1):                                                # its two pylons are solid; the passage between them is free
-        px, pz = local(gx, gz, gyaw, sx * 5.85, 0)
-        site.box(px, pz, 2.7, 3.5, gyaw, wall_y + 22.0)
-
+    gyaw = facing(wn[0], wn[1])                                       # (the pieces' +y, their inside, toward the village)
+    site.piece('lm/ta_gate', gx, gz, wall_y, gyaw)
     n_seg = int(round((arc[-1] - 2 * GATE_HALF) / 14.0))
     step = (arc[-1] - 2 * GATE_HALF) / n_seg
-    kinds = []
-    for i in range(n_seg):
-        # dwellings in most of the wall ("the majority of which were built into the walls"): shut doors and open,
-        # fire-lit doorways in turn; a buttress now and then; plain wall beside the gate
-        k = 'c' if i % 6 == 0 else ('a' if i % 6 == 3 else ('b' if i % 2 else 'd'))
-        kinds.append(k if 1 < i < n_seg - 2 else ('c' if i in (0, n_seg - 1) else 'a'))
+    # the stairs: four, spread round; the tunnel door: across from the gate
+    stairs = {int(round(n_seg * f)) for f in (0.16, 0.38, 0.62, 0.84)}
+    door = int(round(n_seg / 2 - 0.5))
+    stairs.discard(door)
+    segs = []
     for i in range(n_seg):
         s0 = s_gate + GATE_HALF + i * step
         (a0, b0), (a1, b1) = point(s0), point(s0 + step)
-        mid = at((a0 + a1) / 2, (b0 + b1) / 2)
+        mid = np.array(at((a0 + a1) / 2, (b0 + b1) / 2))
         ch = np.array(at(a1, b1)) - np.array(at(a0, b0))
         nrm = np.array([ch[1], -ch[0]]) / np.hypot(*ch)
-        if nrm @ (np.array(mid) - np.array([cx, cz])) < 0:
+        if nrm @ (mid - c0) < 0:
             nrm = -nrm
-        yaw = facing(nrm[0], nrm[1])
-        site.piece(f'koro_ta/wall_{kinds[i]}', mid[0], mid[1], wall_y, yaw)
-        site.box(mid[0], mid[1], np.hypot(*ch) / 2 + 0.3, 1.75, yaw, wall_y + 12.0)
-        if kinds[i] in ('b', 'd'):                                    # the dwelling's front stands into the village
-            fx, fz = local(mid[0], mid[1], yaw, 0, -(1.6 + 1.0))
-            site.box(fx, fz, 3.8, 1.1, yaw, wall_y + 5.6)
-        if kinds[i] == 'd':                                           # ... and its porch before the open doorway (no one goes in)
-            fx, fz = local(mid[0], mid[1], yaw, 0.9, -4.25)
-            site.box(fx, fz, 1.7, 0.95, yaw, wall_y + 3.3)
-        if i < n_seg - 1:                                             # a pylon at the joint with the next section
-            jx, jz = at(a1, b1)
-            site.piece('koro_ta/pylon_b' if i % 3 == 1 else 'koro_ta/pylon_a', jx, jz, wall_y, yaw + (i % 4) * np.pi / 2)
-            site.circle(jx, jz, 2.9 if i % 3 == 1 else 2.6, wall_y + (20.5 if i % 3 == 1 else 17.0))
+        kind = 'wall_stair' if i in stairs else ('wall_door' if i == door else 'wall')
+        site.piece(f'lm/ta_{kind}', mid[0], mid[1], wall_y, facing(nrm[0], nrm[1]))
+        segs.append((mid, nrm, kind, np.array(at(a1, b1))))
+        if i < n_seg - 1 and i % 3 == 1:                              # a spire tower on every third joint
+            jn = world_normal(s0 + step)
+            site.piece('lm/ta_tower', segs[-1][3][0], segs[-1][3][1], wall_y, facing(jn[0], jn[1]))
 
-    # ---- the bridge: stone platforms standing in the lava, from under the gate to the shore ----
-    # One walkway for the ground rules (a straight line from inside the gate to the shore); the platforms are what
-    # is seen under it: each PITCH along the way, end to end with a seam between them, their tops on the walkway's
-    # line. The first and the last stand partly in the rock and in the shore.
-    PLATFORM, SEAM = 11.0, 0.5                                        # kit_koro_ta.BRIDGE_L; the gap a foot crosses
-    d_gate = float(np.hypot(gx - cx, gz - cz))
-    far = LF['size'][1] / 2 + 6.0                                     # the lake's rim on that side, and a little
-    shore = (cx + g[0] * far, cz + g[1] * far)
-    y_shore = ground(*shore)
-    w0, w1 = d_gate - 2.0, far                                        # the walkway's two ends, metres from the rock's middle
-    deck_y = lambda d: wall_y + (y_shore - wall_y) * (d - w0) / (w1 - w0)
-    d0, d1 = d_gate + 4.0, far - 3.0                                  # what the platforms must cover (the gate's passage ends 3.4 m out)
-    pitch = PLATFORM + SEAM
-    n_pl = int(np.ceil((d1 - d0 + SEAM) / pitch))
-    first = (d0 + d1) / 2 - (n_pl - 1) * pitch / 2                    # the chain is centred on the span
-    for i in range(n_pl):
-        d = first + i * pitch
-        site.piece('koro_ta/bridge_b' if i % 2 else 'koro_ta/bridge_a', cx + g[0] * d, cz + g[1] * d, deck_y(d), gyaw + (np.pi if i % 3 == 1 else 0.0))
-    site.decks.append({'shape': 'path', 'width': 9.0, 'rail': True, 'thick': 13.0, 'id': 'ta_koro_bridge',
-                       'points': [{'x': round(cx + g[0] * w0, 2), 'y': round(wall_y, 2), 'z': round(cz + g[1] * w0, 2)},
-                                  {'x': round(shore[0], 2), 'y': round(y_shore, 2), 'z': round(shore[1], 2)}]})
-    # the bridge head on the shore: a lesser gate, and beside it the closed house the texts call the winch room
-    fort = (cx + g[0] * (far + 9.0), cz + g[1] * (far + 9.0))
-    site.piece('koro_ta/fort_a', fort[0], fort[1], ground(*fort), gyaw)
-    for sx in (-1, 1):
-        px, pz = local(fort[0], fort[1], gyaw, sx * 5.85, 0)
-        site.box(px, pz, 2.7, 3.5, gyaw, ground(*fort) + 14.0)
-    hx_, hz_ = local(fort[0], fort[1], gyaw, 14.5, 1.0)              # (its door looks back at the bridge)
-    site.piece('koro_ta/house_a', hx_, hz_, ground(hx_, hz_), gyaw)
-    site.box(hx_, hz_, 3.7, 3.0, gyaw, ground(hx_, hz_) + 6.0)
-    site.keep += [(fort[0] + g[0] * 14.0, fort[1] + g[1] * 14.0, 16.0), (fort[0] + g[0] * 34.0, fort[1] + g[1] * 34.0, 12.0)]
-    for sx in (-1, 1):                                               # two braziers light the way on from the bridge head
-        bx, bz = local(fort[0], fort[1], gyaw, sx * 7.2, 9.5)
-        site.piece('koro_ta/brazier_a', bx, bz, ground(bx, bz), 0.0)
-        site.circle(bx, bz, 0.95, ground(bx, bz) + 3.2)
+    # ---- the merlons: one asset (ta_fort.py merlon: a dressed block and its spike, foot at its z 0) stood along every
+    # walk's coping, round each tower's outer half and on the gate's tops; places in each piece's own frame (ta_fort.py:
+    # the walk at z 8, its coping's top 8.15, its outer edge y -1.75; a tower's drum round (0, -1.3), r 4.7; the
+    # gate's tops at z 13 and its middle at 12.6) ----
+    WALK, Y_MER, R_T, CY_T, TOP, GY0, GY1 = 8.0, -1.39, 4.7, -1.3, 13.0, -5.6, 4.2
+    n_mer = 0
 
-    # ---- inside: a street from the gate to an open court, huts round the court ----
-    # The ground is paved by the terrain itself (layout.PAVED). The court is clear for a fight (bible 3.5); its
-    # middle, where the texts put the Ta-Suva, is left empty: no source shows the 2001 shrine (bible 9.3).
-    court_r = 26.0
-    side = np.array([-g[1], g[0]])                                   # across the street
-    for d in np.linspace(d_gate - 13.0, court_r + 5.0, 3):           # pillars with flame-shaped tops line the street, in pairs
+    def merlon(px, pz, py, pyaw, bx, by, bz, ryaw=0.0, s_=1.0):
+        nonlocal n_mer
+        x_, z_ = local(px, pz, pyaw, bx * s_, -by * s_)
+        site.piece('lm/ta_merlon', x_, z_, py + bz * s_, pyaw + ryaw + rng.choice((0.0, np.pi)) + rng.uniform(-0.02, 0.02),
+                   scale=s_ * rng.uniform(0.97, 1.03))
+        n_mer += 1
+
+    towers = []
+    for i, (mid, nrm, kind, end) in enumerate(segs):
+        if i < n_seg - 1 and i % 3 == 1:
+            towers.append(end)
+    for mid, nrm, kind, end in segs:
+        yaw_ = facing(nrm[0], nrm[1])
+        for k in range(7):
+            bx = -step / 2 + step / 7 * (k + 0.5)
+            w_ = np.array(local(mid[0], mid[1], yaw_, bx, -Y_MER))
+            if any(np.hypot(*(w_ - tj)) < R_T + 0.9 for tj in towers):    # (the tower's drum stands there)
+                continue
+            merlon(mid[0], mid[1], wall_y, yaw_, bx, Y_MER, WALK + 0.15)
+    for tj in towers:
+        k_ = min(range(len(segs)), key=lambda j: np.hypot(*(segs[j][3] - tj)))
+        s_t = s_gate + GATE_HALF + (k_ + 1) * step
+        jn = world_normal(s_t)
+        tyaw = facing(jn[0], jn[1])
+        for k in range(7):
+            a_ = np.radians(195 + 25 * k)
+            merlon(tj[0], tj[1], wall_y, tyaw, (R_T - 0.5) * np.cos(a_), CY_T + (R_T - 0.5) * np.sin(a_), WALK, ryaw=a_ + np.pi / 2)
+
+    def gate_merlons(px, pz, py, pyaw, s_=1.0):
         for sx in (-1, 1):
-            x, z = cx + g[0] * d + side[0] * sx * 7.5, cz + g[1] * d + side[1] * sx * 7.5
-            site.piece('koro_ta/pillar_a', x, z, ground(x, z), rng.uniform(0, 6.28))
-            site.circle(x, z, 0.7, ground(x, z) + 6.0)
-    lights = []
-    for sx in (-1, 1):                                               # braziers where the street meets the court ...
-        lights.append((cx + g[0] * (court_r + 1.5) + side[0] * sx * 9.0, cz + g[1] * (court_r + 1.5) + side[1] * sx * 9.0))
-    for a in np.linspace(0, 2 * np.pi, 8, endpoint=False) + 0.4:     # ... and round it
-        p = np.array([np.cos(a), np.sin(a)]) * (court_r + 2.0)
-        if abs(p @ g_ab - (court_r + 2.0)) < 12.0:
-            continue                                                  # (not in the street's mouth)
-        lights.append(at(*p))
-    for x, z in lights:
-        site.piece('koro_ta/brazier_a', x, z, ground(x, z), 0.0)
-        site.circle(x, z, 0.95, ground(x, z) + 3.2)
-    # free-standing domed huts between the court and the wall, their doors toward the court; none in the street.
-    # The largest stands across the court from the gate.
-    huts = []
+            for k in range(4):
+                bx = sx * (4.0 + 7.0 * (k + 0.5) / 4)
+                merlon(px, pz, py, pyaw, bx, GY0 + 1.5, TOP, s_=s_)
+                merlon(px, pz, py, pyaw, bx, GY1 - 0.7, TOP, s_=s_)
+        for bx in (-3.0, 0.0, 3.0):
+            merlon(px, pz, py, pyaw, bx, GY0 + 1.9, TOP - 0.4, s_=s_)
 
-    def put_hut(p, model, r):
-        huts.append((np.array(p, float), r))
-        x, z = at(*p)
-        door = np.array([cx - x, cz - z]); door /= np.linalg.norm(door)          # its door (the piece's -z) looks at the court
-        yaw = facing(-door[0], -door[1])
-        site.piece(f'koro_ta/{model}', x, z, ground(x, z) - 0.02, yaw)
-        site.circle(x, z, r, ground(x, z) + r * 1.2)
-        return x, z, yaw
+    gate_merlons(gx, gz, wall_y, gyaw)
 
-    back = -g_ab * (court_r + 13.0)
-    put_hut(back, 'hut_b', 4.9)
-    tries = 0
-    while len(huts) < 22 and tries < 20000:
-        tries += 1
-        a = rng.uniform(0, 2 * np.pi)
-        k = rng.uniform(0.42, 0.84)
-        p = np.array([A * k * np.cos(a), B * k * np.sin(a)])
-        model, r = [('hut_a', 4.0), ('hut_b', 4.9), ('hut_c', 3.1), ('hut_a', 4.0)][int(rng.integers(0, 4))]
-        along = p @ g_ab
-        if np.hypot(*p) < court_r + r + 5.0 or (along > 0 and abs(p @ np.array([-g_ab[1], g_ab[0]])) < 11.5 + r):
-            continue                                                  # in the court, or in the street
-        if (p[0] / (A - 8.5 - r)) ** 2 + (p[1] / (B - 8.5 - r)) ** 2 > 1:
-            continue                                                  # against the wall and its dwellings
-        if any(np.hypot(*(p - q)) < r + rq + 4.6 for q, rq in huts):
-            continue                                                  # a fighter passes between two huts
-        if any(np.hypot(*(np.array(at(*p)) - np.array(l))) < r + 3.0 for l in lights):
+    # ---- the bridge: a natural ridge of cooled lava from the gate's passage to the shore (ta_fort.py bridge: 80 m
+    # along its y, its road at its z 0, +y toward the gate); no rail: what falls in burns (the lava's own rules) ----
+    d_gate = float((np.array([gx, gz]) - c0) @ g)
+    d_in = d_gate + 3.0                                               # its gate end 2.6 m into the passage
+    bc = c0 + g * (d_in + 40.0)
+    site.piece('lm/ta_bridge', bc[0], bc[1], wall_y, gyaw)
+    shore_d = d_in + 80.0
+    # the bridge head on the shore: a lesser gate (the gatehouse at 0.72: its passage 5.8 x 6.5 m) and two guard-fires;
+    # no winch room or stockades beside it (owner: the lone wall and the spiked fences looked wrong)
+    fort = c0 + g * (shore_d + 3.5)
+    side = np.array([-g[1], g[0]])
+    site.piece('lm/ta_gate', fort[0], fort[1], ground(*fort), gyaw, scale=0.72)
+    gate_merlons(fort[0], fort[1], ground(*fort), gyaw, 0.72)
+    for sx in (-1, 1):
+        b_ = fort + side * sx * 6.2 + g * 9.0
+        site.piece('lm/ta_brazier', b_[0], b_[1], ground(*b_), 0.0)
+    site.keep += [(fort[0] + g[0] * 14.0, fort[1] + g[1] * 14.0, 16.0), (fort[0] + g[0] * 34.0, fort[1] + g[1] * 34.0, 12.0)]
+
+    # ---- inside: the court, the street, the lanes ----
+    COURT = 22.0
+    circles = []                                                      # (centre, r): what is built on the ground inside
+    lanes = []                                                        # (a, b, half width)
+    shape('paving', disc=[float(cx), float(cz)], r=COURT)
+    street_a, street_b = c0 + g * (COURT - 2.0), c0 + g * (d_gate - 4.0)
+    shape('paving', path=[[*map(float, street_a)], [*map(float, street_b)]], w=9.0)
+    lanes.append((c0 + g * COURT, street_b, 4.5))
+    # Vakama's house across the court, its door toward the gate; paving from the court to its door
+    vk = c0 - g * (COURT + 11.0)
+    site.piece('lm/ta_vakama', vk[0], vk[1], min(ground(*(vk + q)) for q in (side * 7, -side * 7, g * 5, -g * 5)) - 0.05, facing(-g[0], -g[1]))
+    circles += [(vk, 7.2), (vk + side * 7.0 + g * 1.2, 4.8), (vk - side * 7.0 + g * 1.2, 4.8)]
+    shape('paving', path=[[*map(float, c0 - g * (COURT - 2.0))], [*map(float, vk + g * 6.0)]], w=5.0)
+    # torch pillars in pairs along the street, braziers where it meets the court, torches by Vakama's door
+    for d in np.linspace(COURT + 6.0, d_gate - 12.0, 3):
+        for sx in (-1, 1):
+            p_ = c0 + g * d + side * sx * 6.4
+            site.piece('lm/ta_torches', p_[0], p_[1], ground(*p_), rng.uniform(0, 6.28))
+            circles.append((p_, 1.6))
+    for sx in (-1, 1):
+        p_ = c0 + g * (COURT + 1.5) + side * sx * 7.0
+        site.piece('lm/ta_brazier', p_[0], p_[1], ground(*p_), 0.0)
+        p_ = vk + g * 8.5 + side * sx * 4.2
+        site.piece('lm/ta_brazier', p_[0], p_[1], ground(*p_), 0.0)
+    # the lane round the inside of the wall, 12 m in from its line (the wall's foot, its stairs, a body's way)
+    IN = 12.0
+    ra, rb = A - IN, B - IN
+    wob = [rng.uniform(0, 6.28) for _ in range(3)]                   # (not drawn with a compass: it wanders a little)
+    oval_pts = [np.array(at((ra + 1.3 * np.sin(2 * u + wob[0]) + 0.7 * np.sin(5 * u + wob[1])) * np.cos(u),
+                            (rb + 1.3 * np.sin(3 * u + wob[2]) + 0.7 * np.sin(5 * u + wob[1])) * np.sin(u))) for u in np.linspace(0, 2 * np.pi, 73)]
+    oval_pts[-1] = oval_pts[0]
+    shape('soil_trail', path=[[*map(float, q)] for q in oval_pts], w=4.0)
+    for q0, q1 in zip(oval_pts[:-1], oval_pts[1:]):
+        lanes.append((q0, q1, 2.0))
+    # six lanes out from the court to it, between the street and Vakama's house
+    spokes = []
+    for deg in (52, 104, 150, -52, -104, -150):
+        a_ = np.radians(deg + rng.uniform(-6, 6))
+        dirw = g * np.cos(a_) + side * np.sin(a_)
+        dab = np.array([dirw @ e1, dirw @ e2])
+        u_ = np.arctan2(dab[1] / rb, dab[0] / ra)
+        end = np.array(at(ra * np.cos(u_), rb * np.sin(u_)))
+        start = c0 + dirw * COURT
+        # a lane bends where it was walked, not ruled: two kinks either side of its line
+        ln = float(np.hypot(*(end - start)))
+        nn = np.array([-(end - start)[1], (end - start)[0]]) / ln
+        k1, k2 = rng.uniform(-2.6, 2.6), rng.uniform(-2.6, 2.6)
+        pts = [start, start + (end - start) * 0.36 + nn * k1, start + (end - start) * 0.7 + nn * k2, end]
+        shape('soil_trail', path=[[*map(float, q)] for q in pts], w=3.4)
+        for q0, q1 in zip(pts[:-1], pts[1:]):
+            lanes.append((q0, q1, 1.7))
+        spokes.append((start, end))
+
+    def seg_d(p_, a_, b_):
+        ab = b_ - a_
+        tt = float(np.clip((p_ - a_) @ ab / max(ab @ ab, 1e-9), 0, 1))
+        q = a_ + ab * tt
+        return float(np.hypot(*(p_ - q))), q
+
+    def in_wall(p_, inset):
+        d_ = p_ - c0
+        return (d_ @ e1 / (A - inset)) ** 2 + (d_ @ e2 / (B - inset)) ** 2 <= 1.0
+
+    FOOT = {'hut_a': [(0.0, 0.0, 5.0)], 'hut_b': [(-1.0, 0.3, 5.35), (4.3, -0.6, 3.6)], 'hut_c': [(0.0, 0.0, 4.1)]}
+    houses = {'hut_a': 0, 'hut_b': 0, 'hut_c': 0}
+
+    def feet(model, x, z, yaw):
+        return [(np.array(local(x, z, yaw, bx, -by)), r) for bx, by, r in FOOT[model]]
+
+    def free(model, x, z, yaw):
+        for w_, r in feet(model, x, z, yaw):
+            if np.hypot(*(w_ - c0)) < COURT + r + 1.5:              # off the court
+                return False
+            if not in_wall(w_, IN + 2.9 + r):                         # inside the lane round the wall
+                return False
+            if any(seg_d(w_, a_, b_)[0] < r + hw + 0.9 for a_, b_, hw in lanes):
+                return False
+            if any(np.hypot(*(w_ - q)) < r + rq + 2.6 for q, rq in circles):
+                return False
+        return True
+
+    def house(model, x, z, yaw):
+        if len(FOOT[model]) == 1:                                     # a round house turns its door to the nearest way
+            c_ = np.array([x, z])
+            d_, q_ = min((seg_d(c_, a_, b_) for a_, b_, _ in lanes), key=lambda t_: t_[0])
+            dc = float(np.hypot(*(c_ - c0)))
+            if dc - COURT < d_:
+                q_ = c0 + (c_ - c0) / dc * COURT
+            u_ = c_ - q_
+            yaw = facing(u_[0], u_[1]) + rng.uniform(-0.1, 0.1)
+        fs = feet(model, x, z, yaw)
+        y = min(ground(w_[0], w_[1]) for w_, _ in fs)
+        site.piece(f'lm/ta_{model}', x, z, y - 0.05, yaw)
+        circles.extend(fs)
+        houses[model] += 1
+
+    # houses along both sides of every lane and the court, each door toward its lane: walk each lane, and at each
+    # step try a house on either side at the lane's edge (the larger first; a smaller where it does not fit)
+    order = [('hut_b', 6.9), ('hut_a', 6.3), ('hut_c', 5.4)]        # (its centre this far off the lane's edge: its plinth clear of it)
+    fronts = [(a_, b_, hw) for a_, b_, hw in lanes]
+    for a_, b_, hw in fronts:
+        L_ = float(np.hypot(*(b_ - a_)))
+        if L_ < 4.0:
             continue
-        x, z, yaw = put_hut(p, model, r)
-        if len(huts) == 3:                                            # three pillars stand by one hut, as in the game's screen
-            for j in range(3):
-                px, pz = local(x, z, yaw, r + 1.4 + j * 1.6, -1.2 - 0.5 * j)
-                site.piece('koro_ta/pillar_a', px, pz, ground(px, pz), rng.uniform(0, 6.28))
-                site.circle(px, pz, 0.7, ground(px, pz) + 6.0)
-    note = {'level': round(level, 2), 'wall_level': round(wall_y, 2), 'wall_sections': n_seg, 'section_m': round(step, 2), 'dwellings_in_the_wall': kinds.count('b') + kinds.count('d'), 'huts': len(huts), 'braziers': len(lights) + 2,
-            'bridge_platforms': n_pl, 'bridge_m': round(w1 - w0, 1), 'bridge_over_lava_m': round(d1 - d0, 1), 'pieces': len(site.pieces), 'obstacles': len(site.obstacles)}
+        tdir = (b_ - a_) / L_
+        nrm = np.array([-tdir[1], tdir[0]])
+        for sx in (-1, 1):
+            d = 3.0 + rng.uniform(0, 2.0)
+            while d < L_ - 2.0:
+                placed_ = False
+                for model, off in order[int(rng.integers(0, 2)):]:
+                    w_ = a_ + tdir * d + nrm * sx * (hw + off)
+                    door = -nrm * sx                                  # toward the lane
+                    yaw = facing(-door[0], -door[1]) + rng.uniform(-0.12, 0.12)
+                    if free(model, w_[0], w_[1], yaw):
+                        house(model, w_[0], w_[1], yaw)
+                        d += 2 * off + rng.uniform(1.5, 4.0)
+                        placed_ = True
+                        break
+                if not placed_:
+                    d += 2.0
+    # round the court: houses facing it between the street and the lanes
+    for deg in np.arange(-180, 180, 14.0):
+        a_ = np.radians(deg + rng.uniform(-3, 3))
+        dirw = g * np.cos(a_) + side * np.sin(a_)
+        for model, off in order:
+            w_ = c0 + dirw * (COURT + off + 1.0)
+            yaw = facing(dirw[0], dirw[1])                            # its door toward the court (-dirw)
+            if free(model, w_[0], w_[1], yaw):
+                house(model, w_[0], w_[1], yaw)
+                break
+    # the work of the place: carts of stone by the court and the street, braziers at lane ends
+    for k, deg in enumerate((30, -28, 130, -132)):
+        a_ = np.radians(deg)
+        dirw = g * np.cos(a_) + side * np.sin(a_)
+        p_ = c0 + dirw * (COURT - 2.5)
+        site.piece('lm/ta_cart', p_[0], p_[1], ground(*p_), facing(dirw[1], -dirw[0]) + rng.uniform(-0.4, 0.4))
+    for a_s, b_s in spokes:
+        p_ = b_s + (a_s - b_s) / np.hypot(*(a_s - b_s)) * 3.0
+        tdir = (b_s - a_s) / np.hypot(*(b_s - a_s))
+        q_ = p_ + np.array([-tdir[1], tdir[0]]) * 3.2
+        site.piece('lm/ta_brazier', q_[0], q_[1], ground(*q_), 0.0)
+    note = {'merlons': n_mer, 'level': round(level, 2), 'wall_level': round(wall_y, 2), 'wall_sections': n_seg, 'section_m': round(step, 2),
+            'stairs': len(stairs), 'towers': sum(1 for p_ in site.pieces if 'ta_tower' in str(p_)), 'houses': houses,
+            'lanes': len(spokes) + 1, 'bridge_m': 80.0, 'pieces': len(site.pieces)}
     return site, note
 
 

@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "ta_brazier_stone_LOD0": 1400,
+  "total": 1400
+ },
+ "LOD1": {
+  "ta_brazier_stone_LOD1": 588,
+  "total": 588
+ },
+ "LOD2": {
+  "ta_brazier_stone_LOD2": 224,
+  "total": 224
+ },
+ "textures": {
+  "ta_brazier_stone": {
+   "basecolor": "ta_brazier_stone_basecolor.jpg",
+   "normal": "ta_brazier_stone_normal.png",
+   "orm": "ta_brazier_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "brazier",
+  "src_tris": {
+   "stone": 84384
+  },
+  "plain": {},
+  "size": [
+   1.68,
+   1.68,
+   -0.5,
+   1.71
+  ],
+  "clear": []
+ }
+}

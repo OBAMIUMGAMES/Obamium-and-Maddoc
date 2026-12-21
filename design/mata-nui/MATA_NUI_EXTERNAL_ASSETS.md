@@ -46,6 +46,25 @@ How it enters the game: add the file to `src/js/world/data/matanuiData.js`, add 
 
 World coordinates are the built island's (metres: x east, z south; `assets/world/matanui/island.json`).
 
+### TA-00 Ta-Koro rebuilt at landmark quality (the owner's direction, 2026-12-21)
+
+"2001, pale domes, no pillar bridge: make it as if it is made of volcanic rock and look natural; make the walls
+walkable; a realistic layout for the huts and streets"; the towers are guard posts ("don't put spikes on the tower
+since matorans will have to be posted there"); the merlons "a little more well done", made once and reused ("I don't
+want each village to add too much to the game size"); no hut's door toward a wall.
+
+| Piece | Built (baked landmark, `copies`) | Placed by `09_structures.py ta_koro` |
+|---|---|---|
+| Houses | `village_po.py --village=ta`: pale pumice domes with dark bands, round ports; `ta_hut_a/b/c` | ~35 along the lanes and round the court, every door on a way |
+| Turaga Vakama's house | `ta_vakama`: the largest domes, the Huna in stone over a lit door (thing:5357876, CC BY-NC) | across the court from the gate, its door toward it |
+| Wall | `ta_fort.py wall / wall_stair / wall_door`: 14.6 m sections of rough lava masonry, the walk at 8 m, a dressed coping; four with a stair up the inner face; one with the closed tunnel door (TA-02) | ring of 35 sections round the rock |
+| Merlon | `ta_fort.py merlon`: one dressed basalt block (chest high to a Matoran) with a moulded cap and a turned, tapered spike: 512 px, 900 triangles, ~300 copies | along every walk, round each tower's outer half, on the gates |
+| Tower | `ta_fort.py tower`: a drum of lava masonry, its top a paved guard post at the walk (no spire) | every third joint |
+| Gate | `ta_fort.py gate`: 8 m by 9 m passage (the Dreadnought passes), two lit arches over it; at 0.72 the shore fort | where the bridge arrives; the shore end |
+| Bridge | `ta_fort.py bridge`: a natural ridge of cooled lava, 80 m, flow bands, two ragged arches, its top a road, no rail | gate to shore over the Lake of Fire |
+| Props | `ta_torches`, `ta_brazier` (a bowl of coals: the fire to be a VFX, task #31), `ta_cart` | street; court; lanes; the shore fort's two guard-fires |
+| Removed (owner, 2026-12-21) | the winch room beside the shore gate ("the single wall next to the gate before the bridge looks weird") and the stockades of stakes ("remove it as well as the spiked fences") | — |
+
 ### TA-01 Ta-Suva, the shrine in Ta-Koro's court
 
 | | |
@@ -77,7 +96,7 @@ World coordinates are the built island's (metres: x east, z south; `assets/world
 |---|---|
 | Blocked by | **Reference** |
 | What the sources give | "use the winch room if the bridge is down"; "I pull on the lever and the bridge stones start rising up out of the lava" [DIGEST bs01:MNOG-W/3] |
-| Built instead | A closed masonry house at the bridge head (`koro_ta/house_a`, at about (911, -46)): the room exists, its machine is not shown |
+| Built instead | Nothing: a masonry winch room stood at the bridge head until the owner had it removed (2026-12-21); the bridge stays raised |
 | Reference needed | A picture of the winch room or its lever. Without one nothing is added: the bridge stays raised (bible 5.1) |
 
 ### TA-04 Ta-Kini, the Temple of Fire

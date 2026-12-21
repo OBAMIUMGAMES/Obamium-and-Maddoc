@@ -1,0 +1,60 @@
+{
+ "LOD0": {
+  "ta_gate_stone_LOD0": 9000,
+  "ta_gate_glow_LOD0": 476,
+  "ta_gate_iron_LOD0": 304,
+  "total": 9780
+ },
+ "LOD1": {
+  "ta_gate_stone_LOD1": 3780,
+  "ta_gate_glow_LOD1": 476,
+  "ta_gate_iron_LOD1": 304,
+  "total": 4560
+ },
+ "LOD2": {
+  "ta_gate_stone_LOD2": 1440,
+  "ta_gate_glow_LOD2": 476,
+  "ta_gate_iron_LOD2": 304,
+  "total": 2220
+ },
+ "textures": {
+  "ta_gate_stone": {
+   "basecolor": "ta_gate_stone_basecolor.jpg",
+   "normal": "ta_gate_stone_normal.png",
+   "orm": "ta_gate_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "gate",
+  "src_tris": {
+   "stone": 1541790
+  },
+  "plain": {
+   "glow": 476,
+   "iron": 304
+  },
+  "size": [
+   22.96,
+   11.19,
+   -1.8,
+   13.0
+  ],
+  "clear": [
+   {
+    "x": [
+     -3.85,
+     3.85
+    ],
+    "y": [
+     -6.199999999999999,
+     4.8
+    ],
+    "floor": [
+     0.02,
+     0.02
+    ],
+    "head": 8.7
+   }
+  ]
+ }
+}

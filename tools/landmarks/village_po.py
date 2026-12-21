@@ -46,7 +46,8 @@ PREVIEW = '--preview' in ARGS
 SRC = OPT.get('src', 'tools/.cache/owner/props')
 TEX = OPT.get('tex', '')
 PIECE = OPT.get('piece', 'hut_a')
-ID = f'po_{PIECE}'
+VILLAGE = OPT.get('village', 'po')          # 'po': Po-Koro's sandstone; 'ta': Ta-Koro's pale domes (PIECES_TA)
+ID = f'{VILLAGE}_{PIECE}'
 
 # A dome: at (x, y), height H, foot radius R, footprint stretched sx along x, its top leaning `lean` (m, x and y),
 # the profile's shoulder `p` (higher: a taller, more upright egg; lower: a squat bun). Openings, by kind:
@@ -93,6 +94,38 @@ PIECES = {
                                     ('port', 20, 3.0, 0.26, 0.3, False)])],
                    mask=dict(name='Komau_new_HP', z=6.4, h=2.4, boss=1.7, relief=0.38), low=16000, res=2048, seed=13),
 }
+# Ta-Koro's houses (the owner: "pale domes"; MNOG's Ta-Koro frame, research 02 1.3: "a pale domed hut with round
+# windows", the huts "built from cooled lava"): low pale domes of pumice-white volcanic stone, a broad half-egg with
+# grey bands round their upper part, round windows, a dark low door, each on a low stepped base. `bands`: heights (m)
+# of the raised grey rings; `plinth`: the base's step round the foot. Vakama's house carries his Kanohi Huna in its
+# own stone over a door lit by the forge's fire inside ("a fire-lit room": MNOG). Sized for a 1.74 m Matoran.
+T = dict(D, plinth=True)
+PIECES_TA = {
+    'hut_a': dict(domes=[dict(T, at=(0.0, 0.0), H=5.8, R=4.2, p=2.2, lean=(0.05, 0.1), bands=[4.15, 4.8],
+                              ops=[('door', 90, 2.1, 3.0, 1.4, True), ('port', 32, 3.2, 0.55, 0.45, True),
+                                   ('port', 150, 3.1, 0.5, 0.45, True), ('port', 250, 2.6, 0.4, 0.4, False)])],
+                  low=6000, res=1024, seed=21),
+    'hut_b': dict(domes=[dict(T, at=(-1.0, 0.3), H=6.6, R=4.6, p=2.2, lean=(-0.1, 0.15), bands=[4.7, 5.45],
+                              ops=[('door', 94, 2.2, 3.1, 1.5, True), ('port', 140, 3.4, 0.6, 0.45, True),
+                                   ('port', 210, 3.0, 0.42, 0.4, False)]),
+                         dict(T, at=(4.3, -0.6), H=4.0, R=2.8, p=2.0, lean=(0.2, 0.05), bands=[2.95],
+                              ops=[('port', 60, 2.0, 0.34, 0.35, True), ('port', 330, 1.9, 0.3, 0.3, False)])],
+                  low=8000, res=1024, seed=23),
+    'hut_c': dict(domes=[dict(T, at=(0.0, 0.0), H=3.9, R=3.0, p=1.9, sx=1.1, lean=(0.05, 0.05), bands=[2.9],
+                              ops=[('door', 90, 1.7, 2.5, 1.1, False), ('port', 40, 1.9, 0.32, 0.3, True),
+                                   ('port', 200, 1.8, 0.28, 0.3, False)])],
+                  low=3500, res=1024, seed=25),
+    'vakama': dict(domes=[dict(T, at=(0.0, 0.0), H=9.0, R=6.2, p=2.3, lean=(0.0, 0.2), bands=[7.75, 8.35],
+                               ops=[('door', 90, 2.8, 4.0, 2.0, True), ('port', 35, 5.0, 0.7, 0.5, True),
+                                    ('port', 145, 5.0, 0.7, 0.5, True), ('port', 270, 4.2, 0.55, 0.45, False)]),
+                          dict(T, at=(-7.0, -1.2), H=5.6, R=3.8, p=2.1, lean=(-0.2, 0.1), bands=[3.95],
+                               ops=[('port', 110, 2.8, 0.45, 0.4, True), ('port', 190, 2.6, 0.36, 0.35, False)]),
+                          dict(T, at=(7.0, -1.2), H=5.6, R=3.8, p=2.1, lean=(0.2, 0.1), bands=[3.95],
+                               ops=[('port', 70, 2.8, 0.45, 0.4, True), ('port', 350, 2.6, 0.36, 0.35, False)])],
+                   mask=dict(name='Huna_HP', z=5.95, h=2.1, boss=1.5, relief=0.38), glow=True, low=16000, res=1024, seed=27),
+}
+if VILLAGE == 'ta':
+    PIECES = PIECES_TA
 S = PIECES[PIECE]
 
 # Po-Koro's sandstone as the MNOG frames paint the houses: a warm golden tan, lighter than the carvers' raw blocks,
@@ -102,6 +135,13 @@ LOOK = dict(tile=2.5, grain=0.55, base=(0.84, 0.60, 0.33), base2=(0.91, 0.70, 0.
             bands=0.14, band=(0.75, 0.48, 0.26), band_scale=1.4,
             paint={'attr': 'dark', 'col': (0.055, 0.035, 0.022), 'rough': 0.97})
 SKIRT = 1.2
+# Ta-Koro's stone: pale pumice-white, sooted in streaks from the village's fires, grey in its hollows
+LOOK_TA = dict(tile=2.5, grain=0.5, base=(0.90, 0.89, 0.86), base2=(0.95, 0.94, 0.91), edge=(0.98, 0.97, 0.95),
+               cavity=(0.42, 0.40, 0.38), moss=((0.62, 0.60, 0.58), (0.70, 0.68, 0.65)), moss_amount=0.22, streaks=0.3,
+               bands=0.06, band=(0.80, 0.78, 0.75), band_scale=1.4,
+               paint={'attr': 'dark', 'col': (0.10, 0.095, 0.09), 'rough': 0.97})
+if VILLAGE == 'ta':
+    LOOK = LOOK_TA
 
 # ------------------------------------------------------------------------------------------------ a dome's shape
 def radius(d, z):
@@ -299,6 +339,11 @@ def paint_dark(hp, holes, pits):
         w = np.clip(1.0 - (dist / r) ** 2, 0.0, 1.0)
         co -= nr * (w ** 0.7 * dep)[:, None]
         dark = np.maximum(dark, np.clip(w * 1.6, 0.0, 1.0) * 0.8)
+    for d, zb in S.get('band_rings', ()):                             # the bands: grey (a third of the way to dark)
+        cz_ = np.array(centre(d, zb))
+        rr = np.hypot(co[:, 0] - cz_[0], co[:, 1] - cz_[1])
+        on = (np.abs(co[:, 2] - zb) < 0.19) & (rr > radius(d, zb) * min(d['sx'], 1.0) - 0.3)
+        dark = np.where(on, np.maximum(dark, 0.34), dark)
     me.vertices.foreach_set('co', co.ravel())
     at = me.attributes.get('dark') or me.attributes.new('dark', 'FLOAT', 'POINT')
     at.data.foreach_set('value', dark.astype(np.float32))
@@ -361,6 +406,21 @@ def build(rng):
         cuts += c
         lips += l_
         holes += h
+        if d.get('plinth'):                                           # a low stepped base round the foot
+            R = d['R']
+            pl = L.lathe(f'plinth{k}', [(R + 0.75, -SKIRT), (R + 0.75, 0.18), (R + 0.6, 0.36), (R - 0.4, 0.36)], n=56)
+            pl.data.transform(Matrix.Diagonal((d['sx'], 1.0, 1.0, 1.0)))
+            c0 = centre(d, 0.0)
+            pl.data.transform(Matrix.Translation((c0.x, c0.y, 0.0)))
+            lips.append(pl)
+        for j, zb in enumerate(d.get('bands', ())):                   # raised grey rings round the upper dome
+            ring = []
+            for i in range(73):
+                p_, n_ = surface(d, 360.0 * i / 72, zb)
+                ring.append(p_ - n_ * 0.03)
+            sec = [(0.16 * math.cos(2 * math.pi * i / 10), 0.13 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+            lips.append(L.sweep(f'band{k}_{j}', ring, sec))
+            S.setdefault('band_rings', []).append((d, zb))
     body = solids[0]
     for s in solids[1:]:
         L.boolean(body, s, op='UNION')
@@ -391,6 +451,14 @@ def build(rng):
         S['mask_at'] = (p.x, p.y, p.z)
     for c in cuts:
         L.boolean(body, c)
+    if S.get('glow'):                                                 # the forge's light deep in the door
+        kind, p, u, v, n, hw, h, depth = holes[0]
+        bm = bmesh.new()
+        q = p - n * (depth - 0.08)
+        vs = [bm.verts.new(q + u * x + Vector((0, 0, z))) for x, z in ((-hw - 0.2, -0.5), (hw + 0.2, -0.5), (hw + 0.2, h + 0.2), (-hw - 0.2, h + 0.2))]
+        bm.faces.new(vs)
+        S['glow_obj'] = L.mesh_obj(f'{ID}_glow', bm)
+        S['glow_obj'].hide_render = True
     body = L.join([body] + lips, f'{ID}_stone')
     m = body.modifiers.new('rm', 'REMESH')
     m.mode, m.voxel_size = 'VOXEL', 0.035
@@ -438,7 +506,8 @@ def main():
     L.proxy_unwrap(low, S['res'])
     lows = [low]
     looks = {f'{ID}_stone': (low, hp, lambda: B.stone_look(hp, f'{ID}_stone', dict(LOOK, tex=tex, zones=[
-        {'centre': (0.0, 0.0), 'r': 40.0, 'zmax': 0.45, 'col': (0.86, 0.73, 0.52), 'rough': 0.97, 'grain': 3.0}] + mask_zone())),
+        {'centre': (0.0, 0.0), 'r': 40.0, 'zmax': 0.45, 'col': (0.86, 0.73, 0.52) if VILLAGE == 'po' else (0.58, 0.56, 0.53),
+         'rough': 0.97, 'grain': 3.0}] + mask_zone())),
         S['res'], 0.0, float(OPT.get('cage', 0.05)), float(OPT.get('ray', 0.12)))}
     highs = [hp]
     print('HIGH', {o.name: L.tris(o) for o in highs}, 'LOW', {o.name: L.tris(o) for o in lows}, flush=True)
@@ -460,6 +529,15 @@ def main():
         sets[0].append(lo_)
         sets[1].append(l1)
         sets[2].append(l2)
+    if 'glow_obj' in S:                                               # (an unlit colour: the same at every level)
+        gl = S['glow_obj']
+        gl.data.materials.clear()
+        gl.data.materials.append(L.pbr_material(f'{ID}_glow', (1.0, 0.45, 0.1), rough=0.6, metal=0.0))
+        for kk in (0, 1, 2):
+            g_ = gl if kk == 0 else L.duplicate(gl, f'{ID}_glow_LOD{kk}')
+            if kk == 0:
+                gl.name = gl.data.name = f'{ID}_glow_LOD0'
+            sets[kk].append(g_)
     for kk, objs in sets.items():
         stats[f'LOD{kk}'] = {o.name: L.tris(o) for o in objs}
         stats[f'LOD{kk}']['total'] = sum(L.tris(o) for o in objs)

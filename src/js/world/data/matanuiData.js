@@ -81,6 +81,20 @@ import lm_po_gate from 'optional:../../../../assets/world/landmarks/po_gate.glb'
 import lm_po_pebbles from 'optional:../../../../assets/world/landmarks/po_pebbles.glb';
 import lm_po_stall_a from 'optional:../../../../assets/world/landmarks/po_stall_a.glb';
 import lm_po_stall_b from 'optional:../../../../assets/world/landmarks/po_stall_b.glb';
+import lm_ta_hut_a from 'optional:../../../../assets/world/landmarks/ta_hut_a.glb';
+import lm_ta_hut_b from 'optional:../../../../assets/world/landmarks/ta_hut_b.glb';
+import lm_ta_hut_c from 'optional:../../../../assets/world/landmarks/ta_hut_c.glb';
+import lm_ta_vakama from 'optional:../../../../assets/world/landmarks/ta_vakama.glb';
+import lm_ta_wall from 'optional:../../../../assets/world/landmarks/ta_wall.glb';
+import lm_ta_wall_door from 'optional:../../../../assets/world/landmarks/ta_wall_door.glb';
+import lm_ta_wall_stair from 'optional:../../../../assets/world/landmarks/ta_wall_stair.glb';
+import lm_ta_tower from 'optional:../../../../assets/world/landmarks/ta_tower.glb';
+import lm_ta_gate from 'optional:../../../../assets/world/landmarks/ta_gate.glb';
+import lm_ta_bridge from 'optional:../../../../assets/world/landmarks/ta_bridge.glb';
+import lm_ta_torches from 'optional:../../../../assets/world/landmarks/ta_torches.glb';
+import lm_ta_brazier from 'optional:../../../../assets/world/landmarks/ta_brazier.glb';
+import lm_ta_cart from 'optional:../../../../assets/world/landmarks/ta_cart.glb';
+import lm_ta_merlon from 'optional:../../../../assets/world/landmarks/ta_merlon.glb';
 import lm_po_turaga from 'optional:../../../../assets/world/landmarks/po_turaga.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
@@ -109,6 +123,6 @@ registry.matanui = async () => { await meshReady; return {
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 }; };

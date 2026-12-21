@@ -189,7 +189,7 @@ SITES = {
 # Ground laid by hands: inside a site's building ground the terrain is flagstones (the ground material `paving`),
 # level to the stone, toned to the place: `tone` times the paving's own colour (sRGB). Ta-Koro: the 2001 game's
 # screen shows dark grey flags (bible 5.1). No tone below 0.66: the game bends a texture no further.
-PAVED = {'ta_koro': {'tone': (0.70, 0.68, 0.68)}}
+PAVED = {}   # (Ta-Koro's court and street are painted by 09_structures.py: tools/matanui/out/paint.json)
 # The Fau Swamp: a waterlogged flat with standing pools; and the marsh at Lake Kanae's west shore, where
 # Le-Koro's trees stand in the water (written sources put the village over the swamp and its trees in the lake)
 FAU_SWAMP = {'at': (332, 742), 'r_mu': 100.0, 'level': 2.4}

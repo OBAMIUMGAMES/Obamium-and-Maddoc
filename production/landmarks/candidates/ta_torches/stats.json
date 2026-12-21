@@ -1,0 +1,40 @@
+{
+ "LOD0": {
+  "ta_torches_pale_LOD0": 2500,
+  "ta_torches_glow_LOD0": 684,
+  "total": 3184
+ },
+ "LOD1": {
+  "ta_torches_pale_LOD1": 1050,
+  "ta_torches_glow_LOD1": 684,
+  "total": 1734
+ },
+ "LOD2": {
+  "ta_torches_pale_LOD2": 400,
+  "ta_torches_glow_LOD2": 684,
+  "total": 1084
+ },
+ "textures": {
+  "ta_torches_pale": {
+   "basecolor": "ta_torches_pale_basecolor.jpg",
+   "normal": "ta_torches_pale_normal.png",
+   "orm": "ta_torches_pale_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "torches",
+  "src_tris": {
+   "pale": 357668
+  },
+  "plain": {
+   "glow": 684
+  },
+  "size": [
+   3.27,
+   2.58,
+   -0.91,
+   6.81
+  ],
+  "clear": []
+ }
+}

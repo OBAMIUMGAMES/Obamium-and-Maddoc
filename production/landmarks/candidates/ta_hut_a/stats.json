@@ -1,0 +1,33 @@
+{
+ "LOD0": {
+  "ta_hut_a_stone_LOD0": 6000,
+  "total": 6000
+ },
+ "LOD1": {
+  "ta_hut_a_stone_LOD1": 2400,
+  "total": 2400
+ },
+ "LOD2": {
+  "ta_hut_a_stone_LOD2": 840,
+  "total": 840
+ },
+ "textures": {
+  "ta_hut_a_stone": {
+   "basecolor": "ta_hut_a_stone_basecolor.jpg",
+   "normal": "ta_hut_a_stone_normal.png",
+   "orm": "ta_hut_a_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut_a",
+  "domes": 1,
+  "openings": 4,
+  "pits": 26,
+  "src_tris": 636156,
+  "size": [
+   9.9,
+   9.9,
+   5.78
+  ]
+ }
+}

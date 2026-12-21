@@ -65,6 +65,12 @@ their redistribution terms are confirmed). Keep the Three.js architecture, the t
 and the APK size budget as they are. After restoring a new Drive file, re-run `build_catalogue.py` (Blender step,
 then the assemble step) so the catalogue stays complete.
 
+**Bake at the size that ships** (the owner, 2026-12-21: "bake everything at 1024 from now on since they're shipped
+that way"). A landmark's bake resolution (`res` in `tools/landmarks/*.py`) equals its texture size in
+`tools/landmarks/game_export.mjs` (`size`): 1024 for buildings, walls, gates and bridges; 512 for small props. Make a
+detail used many times (a merlon, a torch, a pebble strip) one small `copies` landmark placed many times, never
+geometry baked into every piece: the village must not add much to the game's size.
+
 ## Coordination Rules
 
 @.claude/docs/coordination-rules.md

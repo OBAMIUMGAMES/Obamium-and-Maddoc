@@ -1231,6 +1231,504 @@
     }
    },
    "gpuBytes": 316864
+  },
+  {
+   "id": "ta_hut_a",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    5984,
+    2384,
+    824
+   ],
+   "materials": {
+    "ta_hut_a_stone": {
+     "colour": "ta_hut_a_ta_hut_a_stone_c",
+     "normal": "ta_hut_a_ta_hut_a_stone_n",
+     "size": 1024,
+     "roughness": 0.621,
+     "metalness": 0.003,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_hut_b",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    7990,
+    3190,
+    1110
+   ],
+   "materials": {
+    "ta_hut_b_stone": {
+     "colour": "ta_hut_b_ta_hut_b_stone_c",
+     "normal": "ta_hut_b_ta_hut_b_stone_n",
+     "size": 1024,
+     "roughness": 0.702,
+     "metalness": 0.003,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_hut_c",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    3498,
+    1398,
+    488
+   ],
+   "materials": {
+    "ta_hut_c_stone": {
+     "colour": "ta_hut_c_ta_hut_c_stone_c",
+     "normal": "ta_hut_c_ta_hut_c_stone_n",
+     "size": 1024,
+     "roughness": 0.66,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_vakama",
+   "name": "TURAGA VAKAMA'S HOUSE",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    15967,
+    6367,
+    2207
+   ],
+   "materials": {
+    "ta_vakama_glow": {
+     "factor": [
+      1,
+      0.45,
+      0.1
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_vakama_stone": {
+     "colour": "ta_vakama_ta_vakama_stone_c",
+     "normal": "ta_vakama_ta_vakama_stone_n",
+     "size": 1024,
+     "roughness": 0.684,
+     "metalness": 0.004,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_wall",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    120,
+    380
+   ],
+   "shadow": 2,
+   "tris": [
+    5001,
+    2101,
+    800
+   ],
+   "materials": {
+    "ta_wall_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_wall_stone": {
+     "colour": "ta_wall_ta_wall_stone_c",
+     "normal": "ta_wall_ta_wall_stone_n",
+     "size": 1024,
+     "roughness": 0.662,
+     "metalness": 0.007,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_wall_door",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    120,
+    380
+   ],
+   "shadow": 2,
+   "tris": [
+    4998,
+    2098,
+    798
+   ],
+   "materials": {
+    "ta_wall_door_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_wall_door_stone": {
+     "colour": "ta_wall_door_ta_wall_door_stone_c",
+     "normal": "ta_wall_door_ta_wall_door_stone_n",
+     "size": 1024,
+     "roughness": 0.721,
+     "metalness": 0.007,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_tower",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    120,
+    380
+   ],
+   "shadow": 2,
+   "tris": [
+    5501,
+    2311,
+    881
+   ],
+   "materials": {
+    "ta_tower_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_tower_stone": {
+     "colour": "ta_tower_ta_tower_stone_c",
+     "normal": "ta_tower_ta_tower_stone_n",
+     "size": 1024,
+     "roughness": 0.571,
+     "metalness": 0.008,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_wall_stair",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    120,
+    380
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -6.6,
+      4.6
+     ],
+     "y": [
+      1.95,
+      4.35
+     ],
+     "plane": [
+      0.16,
+      7.84
+     ]
+    }
+   ],
+   "tris": [
+    4995,
+    2095,
+    795
+   ],
+   "materials": {
+    "ta_wall_stair_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_wall_stair_stone": {
+     "colour": "ta_wall_stair_ta_wall_stair_stone_c",
+     "normal": "ta_wall_stair_ta_wall_stair_stone_n",
+     "size": 1024,
+     "roughness": 0.59,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_gate",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    160,
+    480
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -3.85,
+      3.85
+     ],
+     "y": [
+      -6.2,
+      4.8
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 8.7
+    }
+   ],
+   "tris": [
+    9772,
+    4552,
+    2212
+   ],
+   "materials": {
+    "ta_gate_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_gate_iron": {
+     "factor": [
+      0.1,
+      0.09,
+      0.085
+     ],
+     "roughness": 0.699999988079071,
+     "metalness": 0
+    },
+    "ta_gate_stone": {
+     "colour": "ta_gate_ta_gate_stone_c",
+     "normal": "ta_gate_ta_gate_stone_n",
+     "size": 1024,
+     "roughness": 0.618,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_bridge",
+   "name": "TA-KORO BRIDGE",
+   "copies": true,
+   "lod": [
+    180,
+    520
+   ],
+   "shadow": 2,
+   "tris": [
+    9000,
+    3780,
+    1440
+   ],
+   "materials": {
+    "ta_bridge_rock": {
+     "colour": "ta_bridge_ta_bridge_rock_c",
+     "normal": "ta_bridge_ta_bridge_rock_n",
+     "size": 1024,
+     "roughness": 0.666,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_merlon",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    45,
+    150
+   ],
+   "shadow": 2,
+   "far": 320,
+   "tris": [
+    900,
+    378,
+    144
+   ],
+   "materials": {
+    "ta_merlon_stone": {
+     "colour": "ta_merlon_ta_merlon_stone_c",
+     "normal": "ta_merlon_ta_merlon_stone_n",
+     "size": 512,
+     "roughness": 0.547,
+     "metalness": 0.01,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ta_torches",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    35,
+    100
+   ],
+   "shadow": 2,
+   "far": 160,
+   "tris": [
+    3174,
+    1724,
+    1074
+   ],
+   "materials": {
+    "ta_torches_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_torches_pale": {
+     "colour": "ta_torches_ta_torches_pale_c",
+     "normal": "ta_torches_ta_torches_pale_n",
+     "size": 512,
+     "roughness": 0.493,
+     "metalness": 0.011,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ta_brazier",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    35,
+    100
+   ],
+   "shadow": 2,
+   "far": 160,
+   "tris": [
+    1399,
+    587,
+    223
+   ],
+   "materials": {
+    "ta_brazier_stone": {
+     "colour": "ta_brazier_ta_brazier_stone_c",
+     "normal": "ta_brazier_ta_brazier_stone_n",
+     "size": 512,
+     "roughness": 0.559,
+     "metalness": 0.008,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ta_cart",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    35,
+    100
+   ],
+   "shadow": 2,
+   "far": 160,
+   "tris": [
+    1736,
+    1038,
+    728
+   ],
+   "materials": {
+    "ta_cart_paint": {
+     "factor": [
+      0.24,
+      0.34,
+      0.45
+     ],
+     "roughness": 0.800000011920929,
+     "metalness": 0
+    },
+    "ta_cart_iron": {
+     "factor": [
+      0.1,
+      0.09,
+      0.085
+     ],
+     "roughness": 0.699999988079071,
+     "metalness": 0
+    },
+    "ta_cart_stone": {
+     "colour": "ta_cart_ta_cart_stone_c",
+     "normal": "ta_cart_ta_cart_stone_n",
+     "size": 512,
+     "roughness": 0.712,
+     "metalness": 0.011,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
   }
  ]
 }

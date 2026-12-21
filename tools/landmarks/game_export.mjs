@@ -14,7 +14,7 @@
  *                                       materials (texture size, roughness and metalness measured from the ORM map, or
  *                                       a plain colour)
  *
- *     node tools/landmarks/game_export.mjs [--only=<id>]
+ *     node tools/landmarks/game_export.mjs [--only=<id>[,<id>...]]
  *
  * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then
  * tools/landmarks/footprints.mjs and the island's pipeline (tools/matanui: 01 .. 03), which fit the island to the landmarks.
@@ -149,6 +149,45 @@ export const LANDMARKS = [
     id: 'po_pebbles', name: 'PO-KORO', dir: 'po_pebbles', files: ['po_pebbles_LOD{k}.glb'],
     copies: true, size: { po_pebbles_stone: 512 }, lod: [12, 35], far: 95, shadow: -1,
   },
+  // Ta-Koro (2001; the owner: pale domes, a natural bridge of volcanic rock, walkable walls). The houses (village_po.py
+  // --village=ta): pale pumice domes with dark bands, Turaga Vakama's the largest, the Huna in stone over its lit door
+  ...[['hut_a', 1024], ['hut_b', 1024], ['hut_c', 1024], ['vakama', 1024]].map(([p, t]) => ({
+    id: `ta_${p}`, name: p === 'vakama' ? 'TURAGA VAKAMA\'S HOUSE' : 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
+    copies: true, size: { [`ta_${p}_stone`]: t }, lod: [70, 200], shadow: 2,
+  })),
+  // the fortress (ta_fort.py): the wall's sections, each a 14.6 m length of basalt with its walk at 8 m (the mound
+  // carries a body along it; the parapet's merlons stop it), one with a stair up its inner face (its ground the plane
+  // the treads climb), one with the closed tunnel door; the guard towers on its joints
+  ...[['wall', 1024], ['wall_door', 1024], ['tower', 1024]].map(([p, t]) => ({
+    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
+    copies: true, size: { [`ta_${p}_stone`]: t }, lod: [120, 380], shadow: 2,
+  })),
+  {
+    id: 'ta_wall_stair', name: 'TA-KORO', dir: 'ta_wall_stair', files: ['ta_wall_stair_LOD{k}.glb'],
+    copies: true, size: { ta_wall_stair_stone: 1024 }, lod: [120, 380], shadow: 2,
+    clear: [{ x: [-6.6, 4.6], y: [1.95, 4.35], plane: [0.16, 7.84] }],
+  },
+  // the gate (8 m wide, 9 m high: the Dreadnought's 5.2 m walks through), headroom over its passage; scaled to 0.72
+  // it is the shore fort at the bridge's far end
+  {
+    id: 'ta_gate', name: 'TA-KORO', dir: 'ta_gate', files: ['ta_gate_LOD{k}.glb'],
+    copies: true, size: { ta_gate_stone: 1024 }, lod: [160, 480], shadow: 2,
+    clear: [{ x: [-3.85, 3.85], y: [-6.2, 4.8], floor: [0.02, 0.02], head: 8.7 }],
+  },
+  // the bridge: a natural ridge of cooled lava over the Lake of Fire, its top a road (no rail)
+  {
+    id: 'ta_bridge', name: 'TA-KORO BRIDGE', dir: 'ta_bridge', files: ['ta_bridge_LOD{k}.glb'],
+    copies: true, size: { ta_bridge_rock: 1024 }, lod: [180, 520], shadow: 2,
+  },
+  // the merlon (ta_fort.py merlon): one dressed block and its spike, stood ~300 times along the walks, the towers and
+  // the gates (a guard stands behind it): one small asset many times, not a parapet baked into every wall
+  { id: 'ta_merlon', name: 'TA-KORO', dir: 'ta_merlon', files: ['ta_merlon_LOD{k}.glb'],
+    copies: true, size: { ta_merlon_stone: 512 }, lod: [45, 150], far: 320, shadow: 2 },
+  // the small things: torch pillars, braziers, lava carts (close by only)
+  ...[['torches', { ta_torches_pale: 512 }], ['brazier', { ta_brazier_stone: 512 }], ['cart', { ta_cart_stone: 512 }]].map(([p, size]) => ({
+    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
+    copies: true, size, lod: [35, 100], far: 160, shadow: 2,
+  })),
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
 const QUALITY = 'medium';     // astcenc's search effort
@@ -376,7 +415,7 @@ async function main() {
   const old = existsSync(listPath) ? JSON.parse(readFileSync(listPath, 'utf8')) : { landmarks: [] };
   const list = { note: 'made by tools/landmarks/game_export.mjs: do not edit; run it again when a candidate changes', landmarks: [] };
   for (const L of LANDMARKS) {
-    if (only && L.id !== only) { const o = old.landmarks.find((x) => x.id === L.id); if (o) { const { placed, ...kept } = o; list.landmarks.push(kept); } continue; }
+    if (only && !only.split(',').includes(L.id)) { const o = old.landmarks.find((x) => x.id === L.id); if (o) { const { placed, ...kept } = o; list.landmarks.push(kept); } continue; }
     const entries = [], mats = {}, tris = [];
     for (let k = 0; k < 3; k++) {
       const byMat = new Map();

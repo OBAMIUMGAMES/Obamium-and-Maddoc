@@ -1,0 +1,44 @@
+{
+ "LOD0": {
+  "ta_cart_stone_LOD0": 1200,
+  "ta_cart_iron_LOD0": 484,
+  "ta_cart_paint_LOD0": 52,
+  "total": 1736
+ },
+ "LOD1": {
+  "ta_cart_stone_LOD1": 502,
+  "ta_cart_iron_LOD1": 484,
+  "ta_cart_paint_LOD1": 52,
+  "total": 1038
+ },
+ "LOD2": {
+  "ta_cart_stone_LOD2": 192,
+  "ta_cart_iron_LOD2": 484,
+  "ta_cart_paint_LOD2": 52,
+  "total": 728
+ },
+ "textures": {
+  "ta_cart_stone": {
+   "basecolor": "ta_cart_stone_basecolor.jpg",
+   "normal": "ta_cart_stone_normal.png",
+   "orm": "ta_cart_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "cart",
+  "src_tris": {
+   "stone": 20460
+  },
+  "plain": {
+   "iron": 484,
+   "paint": 52
+  },
+  "size": [
+   1.31,
+   0.99,
+   0.91,
+   1.57
+  ],
+  "clear": []
+ }
+}

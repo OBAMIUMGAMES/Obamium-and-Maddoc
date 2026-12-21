@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "ta_bridge_rock_LOD0": 9000,
+  "total": 9000
+ },
+ "LOD1": {
+  "ta_bridge_rock_LOD1": 3780,
+  "total": 3780
+ },
+ "LOD2": {
+  "ta_bridge_rock_LOD2": 1440,
+  "total": 1440
+ },
+ "textures": {
+  "ta_bridge_rock": {
+   "basecolor": "ta_bridge_rock_basecolor.jpg",
+   "normal": "ta_bridge_rock_normal.png",
+   "orm": "ta_bridge_rock_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "bridge",
+  "src_tris": {
+   "rock": 164000
+  },
+  "plain": {},
+  "size": [
+   27.41,
+   82.7,
+   -16.4,
+   0.97
+  ],
+  "clear": []
+ }
+}

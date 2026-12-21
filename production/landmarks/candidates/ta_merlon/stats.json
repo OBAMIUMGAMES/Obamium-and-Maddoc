@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "ta_merlon_stone_LOD0": 900,
+  "total": 900
+ },
+ "LOD1": {
+  "ta_merlon_stone_LOD1": 378,
+  "total": 378
+ },
+ "LOD2": {
+  "ta_merlon_stone_LOD2": 144,
+  "total": 144
+ },
+ "textures": {
+  "ta_merlon_stone": {
+   "basecolor": "ta_merlon_stone_basecolor.jpg",
+   "normal": "ta_merlon_stone_normal.png",
+   "orm": "ta_merlon_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "merlon",
+  "src_tris": {
+   "stone": 41740
+  },
+  "plain": {},
+  "size": [
+   1.29,
+   0.74,
+   -0.0,
+   2.26
+  ],
+  "clear": []
+ }
+}
