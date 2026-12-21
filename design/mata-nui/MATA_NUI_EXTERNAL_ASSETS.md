@@ -187,8 +187,8 @@ Po-Koro is built (report 3.9) and rebuilt at landmark quality (task #14): baked 
 house with a stone Komau (tools/landmarks/village_po.py), a ring of baked spires, mesas and boulders and the head
 gate (po_rocks.py), the carvers' yard of half-cut Matoran heads from the owner's model (po_carvings.py), market
 stalls (po_market.py) and pebble strips (po_rocks.py `pebbles`). The plan (tools/matanui/09_structures.py po_koro,
-the owner's direction): a main street of pale flags edged with pebbles from the gate to the open middle and Onewa's
-door; a market square off the street's north side, six stalls under striped cloths round it and the carvings along
+the owner's direction): a main street of trodden earth (no paving: the owner) edged with irregular pebbles from the gate to the open middle and Onewa's
+door; a market square off the street's north side, six stalls (sized for a 1.74 m Matoran: counter 1 m, the seller seen behind it) under striped cloths round it and the carvings along
 its back; the Koli field to the south side; little yards of houses each joined by a pebble-edged lane of trodden
 earth to the street, the middle or another lane (the ground painted from out/paint.json by 02_surface.py).
 

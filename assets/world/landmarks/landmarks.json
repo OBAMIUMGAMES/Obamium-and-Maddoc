@@ -1156,15 +1156,15 @@
      "colour": "po_stall_a_po_stall_a_stone_c",
      "normal": "po_stall_a_po_stall_a_stone_n",
      "size": 1024,
-     "roughness": 0.6,
-     "metalness": 0.009,
+     "roughness": 0.749,
+     "metalness": 0.013,
      "gpuBytes": 1252576
     },
     "po_stall_a_cloth": {
      "colour": "po_stall_a_po_stall_a_cloth_c",
      "normal": "po_stall_a_po_stall_a_cloth_n",
      "size": 512,
-     "roughness": 0.557,
+     "roughness": 0.56,
      "metalness": 0.004,
      "gpuBytes": 316864
     }
@@ -1190,16 +1190,16 @@
      "colour": "po_stall_b_po_stall_b_stone_c",
      "normal": "po_stall_b_po_stall_b_stone_n",
      "size": 1024,
-     "roughness": 0.609,
-     "metalness": 0.009,
+     "roughness": 0.653,
+     "metalness": 0.012,
      "gpuBytes": 1252576
     },
     "po_stall_b_cloth": {
      "colour": "po_stall_b_po_stall_b_cloth_c",
      "normal": "po_stall_b_po_stall_b_cloth_n",
      "size": 512,
-     "roughness": 0.564,
-     "metalness": 0.004,
+     "roughness": 0.561,
+     "metalness": 0.005,
      "gpuBytes": 316864
     }
    },

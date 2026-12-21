@@ -455,7 +455,7 @@ def po_koro(h, placed):
     and there was only one entrance in"); the one gap looks down the road the Path of Prophecies comes by.
     The gate - "carved into the mouth of a large Matoran head" - is a cliff of the ring with the owner's Matoran head
     carved on its outer face and the way in cut through its mouth (tools/landmarks/po_rocks.py `gate`).
-    Inside, a plan a village would have (the owner's direction): a main street of pale flags from the gate to the
+    Inside, a plan a village would have (the owner's direction): a main street of trodden earth from the gate to the
     open middle round the Po-Suva, Turaga Onewa's house across it; a market square off the street's north side,
     stalls under striped cloths round it and the carvers' half-cut heads along its back; the Koli field to the south
     side; little yards of houses, each joined by a lane of trodden earth to the street, the middle or another lane;
@@ -552,7 +552,6 @@ def po_koro(h, placed):
     PEB = 3.25                                                        # a pebble strip's pitch (po_rocks.py `pebbles`: 3.14 m)
     paint = []                                                        # the ground under it all (02_surface.py reads it)
     shape = lambda m, tone=None, **k: paint.append(dict(mat=m, **({'tone': tone} if tone else {}), **k))
-    FLAG = (1.95, 1.72, 1.22)                                         # swept flags of pale sandstone, against the yellow sand
 
     def seg_d(p, a, b):
         ab = b - a
@@ -630,27 +629,28 @@ def po_koro(h, placed):
         return y
 
     built = {}
-    # Onewa's house, across the middle from the way in, its door toward it; flags from the middle to its door
+    # Onewa's house, across the middle from the way in, its door toward it; trodden earth from the middle to its door
     tx, tz = P(-(PLAZA + 9.0), 0.0)
     house('turaga', tx, tz, facing(-g[0], -g[1]))
     built['turaga'] = 1
-    shape('paving', FLAG, disc=[*map(float, c0)], r=PLAZA)
-    shape('paving', FLAG, path=[[*map(float, P(0.0, 0.0))], [*map(float, P(-PLAZA - 3.5, 0.0))]], w=5.0)
-    # the main street: flags from the middle to the way through the rock
-    shape('paving', FLAG, path=[[*map(float, P(PLAZA - 2.0, 0.0))], [*map(float, P(s_end + 12.0, 0.0))]], w=2 * PAVE)
+    shape('soil_trail', disc=[*map(float, c0)], r=PLAZA)
+    shape('soil_trail', path=[[*map(float, P(0.0, 0.0))], [*map(float, P(-PLAZA - 3.5, 0.0))]], w=5.0)
+    # the main street: trodden earth from the middle to the way through the rock
+    shape('soil_trail', path=[[*map(float, P(PLAZA - 2.0, 0.0))], [*map(float, P(s_end + 12.0, 0.0))]], w=2 * PAVE)
 
     # ---- the market: a square off the street's north side, stalls round it under striped cloths
     # (tools/landmarks/po_market.py) and the carvers' yard along its back (po_carvings.py: the blocks at five stages
     # of the work, every face toward the street) ----
     MU, MV = (MK[0] + MK[1]) / 2, (MK[2] + MK[3]) / 2
-    shape('paving', FLAG, box=[*map(float, P(MU, MV)), float(g[0]), float(g[1]), (MK[1] - MK[0]) / 2, (MK[3] - MK[2]) / 2])
+    shape('soil_trail', box=[*map(float, P(MU, MV)), float(g[0]), float(g[1]), (MK[1] - MK[0]) / 2, (MK[3] - MK[2]) / 2])
     w_ = P(MU, MK[3] - 4.5)
     site.piece('lm/po_carvings', w_[0], w_[1], min(ground(*P(MU + e, MK[3] - 4.5)) for e in (-9.0, 0.0, 9.0)), facing(-side[0], -side[1]))
-    stalls = [((MK[0] + 3.0, 21.0), g), ((MK[0] + 3.0, 29.0), g), ((MK[1] - 3.0, 21.0), -g), ((MK[1] - 3.0, 29.0), -g),
-              ((MK[0] + 6.0, MK[2] + 9.5), -side), ((MK[1] - 6.0, MK[2] + 9.5), -side)]
+    STALL = 1.0                                                       # (po_market.py is sized for a Matoran of 1.74 m: no scaling)
+    stalls = [((MK[0] + 3.5, 20.0), g), ((MK[0] + 3.5, 28.5), g), ((MK[1] - 3.5, 20.0), -g), ((MK[1] - 3.5, 28.5), -g),
+              ((MK[0] + 9.0, MK[2] + 9.0), -side), ((MK[1] - 9.0, MK[2] + 9.0), -side)]
     for k, ((u, v), d) in enumerate(stalls):                          # (its counter, its -z, toward d)
         w_ = P(u, v)
-        site.piece(f"lm/po_stall_{'ab'[k % 2]}", w_[0], w_[1], min(ground(*(w_ + q)) for q in (g * 2, -g * 2, side * 2, -side * 2)) - 0.05, facing(-d[0], -d[1]))
+        site.piece(f"lm/po_stall_{'ab'[k % 2]}", w_[0], w_[1], min(ground(*(w_ + q)) for q in (g * 2.8, -g * 2.8, side * 2.8, -side * 2.8)) - 0.05, facing(-d[0], -d[1]), scale=STALL)
     openings.append((P((MK[0] + MK[1]) / 2, PAVE + 0.6), 16.0))       # (the square opens on the street: no pebbles there)
 
     # ---- the yards: little round yards in clusters, each joined by a lane to the street, the middle or another lane ----
@@ -753,13 +753,17 @@ def po_koro(h, placed):
         nrm = np.array([-t_[1], t_[0]])
         k = int(L_ // PEB)
         for i in range(k):
-            m = a + t_ * ((L_ - PEB * k) / 2 + PEB * (i + 0.5)) + nrm * off
+            # (the owner: fewer, and not in a line - here a stone, there two together, gaps between, each set a little
+            # in or out of the way, turned and sized its own way)
+            if rng.random() < 0.45:
+                continue
+            m = a + t_ * ((L_ - PEB * k) / 2 + PEB * (i + 0.5) + rng.uniform(-1.0, 1.0)) + nrm * (off + np.sign(off or 1) * rng.uniform(-0.45, 0.55))
             if any(np.hypot(*(m - q)) < rq for q, rq in openings) or any(np.hypot(*(m - q)) < rq + 0.6 for q, rq in circles):
                 continue
             if any(seg_d(m, *ln)[0] < LANE + 0.9 for ln in lanes if ln is not own):
                 continue                                              # (where another lane crosses or joins)
-            yaw = float(np.arctan2(-t_[1], t_[0])) + (np.pi if rng.random() < 0.5 else 0.0) + rng.uniform(-0.05, 0.05)
-            site.piece('lm/po_pebbles', m[0], m[1], ground(m[0], m[1]) - 0.12, yaw)
+            yaw = float(np.arctan2(-t_[1], t_[0])) + (np.pi if rng.random() < 0.5 else 0.0) + rng.uniform(-0.45, 0.45)
+            site.piece('lm/po_pebbles', m[0], m[1], ground(m[0], m[1]) - 0.12, yaw, scale=float(rng.uniform(0.7, 1.15)))
             n_peb += 1
 
     for sg in (-1, 1):                                                # the street's two edges

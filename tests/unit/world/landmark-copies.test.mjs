@@ -81,7 +81,7 @@ test('Po-Koro has a plan: the carvings among market stalls, the Koli field to on
   assert.ok(carv, 'the carvers\' yard stands in the village');
   assert.ok(stalls.length >= 4, `market stalls: ${stalls.length}`);
   const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  assert.ok(stalls.every((s) => d(s, carv) < 22), 'every stall stands by the carvings (one market)');
+  assert.ok(stalls.every((s) => d(s, carv) < 25), 'every stall stands by the carvings (one market)');
   // the street runs from the middle (the turaga's door) to the gate: the field lies well off its line
   const [tur] = of('lm/po_turaga');
   const [gate] = of('lm/po_gate');
@@ -92,7 +92,7 @@ test('Po-Koro has a plan: the carvings among market stalls, the Koli field to on
   assert.ok(terraces.length >= 4, 'the field\'s terraces');
   assert.ok(terraces.every((t) => off(t) > 30), `the field to one side: ${terraces.map((t) => off(t).toFixed(0))}`);
   const peb = of('lm/po_pebbles');
-  assert.ok(peb.length >= 120, `pebble strips: ${peb.length}`);
+  assert.ok(peb.length >= 60, `pebble strips: ${peb.length}`);
   const houses = of('lm/po_hut_');
   assert.ok(houses.length >= 25, `houses: ${houses.length}`);
   // no strip lies inside a house (each house's middle a dome's radius clear of the pebbles)

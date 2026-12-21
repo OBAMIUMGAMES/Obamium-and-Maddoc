@@ -38,16 +38,20 @@ PIECE = OPT.get('piece', 'stall_a')
 ID = f'po_{PIECE}'
 
 PIECES = {
-    'stall_a': dict(stripe=(0.58, 0.17, 0.07), jars=[(-1.05, 0.75, 0.2, 0.42), (-0.55, 0.8, 0.15, 0.3), (0.95, 0.7, 0.22, 0.5)],
-                    big_jar=(2.25, 1.0), blocks=0, seed=41),
-    'stall_b': dict(stripe=(0.11, 0.18, 0.42), jars=[(-1.0, 0.75, 0.2, 0.46), (1.1, 0.78, 0.16, 0.34)],
-                    big_jar=(-2.25, 0.8), blocks=3, seed=43),
+    'stall_a': dict(stripe=(0.58, 0.17, 0.07), jars=[(-1.35, 1.15, 0.2, 0.42), (-0.8, 1.2, 0.15, 0.3), (1.25, 1.1, 0.22, 0.5)],
+                    big_jar=(2.95, 1.3), blocks=0, seed=41),
+    'stall_b': dict(stripe=(0.11, 0.18, 0.42), jars=[(-1.3, 1.15, 0.2, 0.46), (1.4, 1.18, 0.16, 0.34)],
+                    big_jar=(-2.95, 1.1), blocks=3, seed=43),
 }
 S = PIECES[PIECE]
-W, D_FRONT, D_BACK = 4.0, 1.45, -1.55          # the awning: its width, its front and back edges (y)
-POSTS = [(-1.75, 1.25, 2.75), (1.75, 1.25, 2.75), (-1.75, -1.35, 3.15), (1.75, -1.35, 3.15)]
+# Sized for the Matoran who keeps it (Tonua's 1.74 m, the game's Matoran: config.js): the counter's top at 1.03 m, a
+# seller seen from the chest up behind it; 2.3 m of floor between the counter and the back wall; the cloth's lowest
+# edge (the valance) 2.6 m over the floor
+W, D_FRONT, D_BACK = 5.2, 1.95, -1.95          # the awning: its width, its front and back edges (y)
+PX, PYF, PYB = 2.3, 1.7, -1.8                  # the posts: half the width between them, the front and back rows (y)
+POSTS = [(-PX, PYF, 2.95), (PX, PYF, 2.95), (-PX, PYB, 3.35), (PX, PYB, 3.35)]
 PLINTH = 0.15
-COUNTER_TOP = PLINTH + 1.05
+COUNTER_TOP = PLINTH + 0.78
 
 # Po-Koro's sandstone (village_po.py LOOK: the houses' stone) and the cloth: undyed, sun-bleached, striped
 STONE_LOOK = dict(tile=2.5, grain=0.55, base=(0.84, 0.60, 0.33), base2=(0.91, 0.70, 0.43), edge=(0.96, 0.83, 0.62),
@@ -76,10 +80,10 @@ def jar(name, r, h):
 
 
 def stone_parts(rng):
-    parts = [box('plinth', 4.1, PLINTH + 0.3, -1.85, 1.7, 0.25, -0.3),
-             box('counter', 3.2, 1.05, 0.45, 1.2, 0.24, PLINTH),
-             box('counter_top', 3.45, 0.12, 0.33, 1.32, 0.05, COUNTER_TOP),
-             box('back_wall', 3.6, 1.85, -1.6, -1.15, 0.42, PLINTH)]
+    parts = [box('plinth', 5.3, PLINTH + 0.3, -2.25, 2.15, 0.25, -0.3),
+             box('counter', 4.0, 0.78, 0.8, 1.5, 0.22, PLINTH),
+             box('counter_top', 4.3, 0.1, 0.68, 1.62, 0.04, COUNTER_TOP),
+             box('back_wall', 4.6, 1.6, -2.05, -1.6, 0.4, PLINTH)]
     for k, (x, y, h) in enumerate(POSTS):
         p = L.lathe(f'post{k}', [(0.21, 0.0), (0.2, 0.12), (0.15, 0.3), (0.125, 0.5), (0.115, h - 0.35), (0.15, h - 0.2),
                                  (0.18, h - 0.08), (0.17, h)], n=14)
@@ -91,24 +95,24 @@ def stone_parts(rng):
     for k in range(S['blocks']):                                     # cut blocks stacked by the counter's end
         b = box(f'block{k}', 0.55 - 0.08 * k, 0.32, -0.25 + 0.03 * k, 0.25 - 0.03 * k, 0.04, 0.0 + 0.32 * k)
         b.data.transform(Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, 'Z'))
-        parts.append(at(b, 2.3, -0.4, PLINTH * 0))
+        parts.append(at(b, 2.95, -0.6, PLINTH * 0))
     return parts
 
 
 def awning_z(x, y):
     """The cloth's height at (x, y): from the back posts' tops down to the front's, sagging between the posts."""
     t = (y - D_BACK) / (D_FRONT - D_BACK)
-    zb, zf = PLINTH - 0.05 + 3.15 + 0.13, PLINTH - 0.05 + 2.75 + 0.13
+    zb, zf = PLINTH - 0.05 + POSTS[2][2] + 0.13, PLINTH - 0.05 + POSTS[0][2] + 0.13
     base = zb + (zf - zb) * t
-    sag_y = 0.16 * math.sin(math.pi * min(max((y + 1.35) / 2.6, 0.0), 1.0))
-    sag_x = 0.1 * math.sin(math.pi * min(max((x + 1.75) / 3.5, 0.0), 1.0)) * (1 - abs(2 * t - 1) * 0.5)
+    sag_y = 0.16 * math.sin(math.pi * min(max((y - PYB) / (PYF - PYB), 0.0), 1.0))
+    sag_x = 0.1 * math.sin(math.pi * min(max((x + PX) / (2 * PX), 0.0), 1.0)) * (1 - abs(2 * t - 1) * 0.5)
     return base - sag_y - sag_x
 
 
 def cloth(rng):
     """The awning and its front valance as one sheet (a grid), given thickness."""
     bm = bmesh.new()
-    nx, ny = 40, 30
+    nx, ny = 52, 30
     rows = []
     for j in range(ny + 1):
         y = D_BACK + (D_FRONT - D_BACK) * j / ny

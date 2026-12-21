@@ -1,11 +1,11 @@
 {
  "piece": "stall_a",
- "stone_tris": 386244,
- "cloth_tris": 6392,
+ "stone_tris": 494148,
+ "cloth_tris": 8264,
  "size": [
-  4.66,
-  3.55,
-  3.4
+  5.96,
+  4.4,
+  3.61
  ],
  "lods": {
   "LOD0": {
