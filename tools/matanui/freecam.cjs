@@ -4,7 +4,10 @@
 // any time is a desktop CPU's, never a phone's).
 //
 //   node tools/matanui/freecam.cjs --dist=<dist folder> --out=<folder> --shots=<shots.json> [--size=1280x720]
-//        [--hour=14.8] [--quality=85] [--settle=120] [--only=name,...] [--profile]
+//        [--hour=14.8] [--quality=85] [--settle=10] [--wait=4000] [--only=name,...] [--profile] [--fast]
+//   --fast     a preview to look at while working: 640x360, the sun's shadow pass off (__game.devPreview). Final
+//              pictures are taken without it. Development only: the game itself is not changed by it
+//   --wait     at most this long (ms) for what streams in round a picture's place to stop arriving
 //   --profile  print where the time goes: the browser's launch, the game's load, entering the world, and per picture
 //              the fighter's placing, the settling ticks, the updates and draws, the picture's encoding (ms)
 //
@@ -25,10 +28,12 @@ const fs = require('fs');
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v === undefined ? true : v]; }));
 const dist = path.resolve(flags.dist || 'dist');
 const out = path.resolve(flags.out || 'freecam');
-const [w, h] = String(flags.size || '1280x720').split('x').map(Number);
+const fast = !!flags.fast;
+const [w, h] = String(flags.size || (fast ? '640x360' : '1280x720')).split('x').map(Number);
 const quality = Number(flags.quality || 85);
 const hour = flags.hour !== undefined ? Number(flags.hour) : 14.8;
-const settle = Number(flags.settle || 120);
+const settle = Number(flags.settle ?? 10);
+const waitMax = Number(flags.wait ?? 4000);
 const only = flags.only ? String(flags.only).split(',') : null;
 const profile = !!flags.profile;
 const T0 = Date.now(), lap = (() => { let t = Date.now(); return () => { const n = Date.now(), d = n - t; t = n; return d; }; })();
@@ -50,11 +55,12 @@ const shots = JSON.parse(fs.readFileSync(path.resolve(flags.shots), 'utf8')).fil
   const ok = await page.evaluate(async () => { const g = window.__game; g.manual = true; return g.enterWorld('toaku', 'ta_beach'); });
   if (!ok) { console.log('could not enter the world\n' + problems.join('\n')); await browser.close(); process.exit(1); }
   prof.enter = lap();
-  await page.evaluate(() => { document.getElementById('hud').style.display = 'none'; });
+  await page.evaluate((fast) => { document.getElementById('hud').style.display = 'none'; if (fast) window.__game.devPreview({ shadows: false }); }, fast);
   if (profile) console.log(JSON.stringify({ profile: 'start', ...prof }));
 
   for (const s of shots) {
-    const r = await page.evaluate(({ s, hour, settle, quality }) => {
+    // 1. the fighter set down at what is looked at, the island built round the eye at once (map.update's snap)
+    const placed = await page.evaluate(({ s, hour, settle }) => {
       const pt = {}, now = () => performance.now();
       let t = now();
       const mark = (k) => { const n = now(); pt[k] = Math.round(n - t); t = n; };
@@ -71,7 +77,6 @@ const shots = JSON.parse(fs.readFileSync(path.resolve(flags.shots), 'utf8')).fil
         const fill = (p) => [p[0], p[1] == null ? ground(p[0], p[2]) + (s.up ?? 1.7) : p[1], p[2]];
         eye = fill(s.cam); at = fill(s.look);
       }
-      // the fighter, set down at what is looked at (the island streams in round him), then hidden
       g.stage.clear();
       if (!g.travel({ x: at[0], z: at[2], facing: 0 })) return { shot: s.name, error: 'no ground at the point looked at' };
       mark('travel');
@@ -81,16 +86,33 @@ const shots = JSON.parse(fs.readFileSync(path.resolve(flags.shots), 'utf8')).fil
       cam.position.set(eye[0], eye[1], eye[2]);
       cam.lookAt(at[0], at[1], at[2]);
       cam.updateMatrixWorld();
-      for (let i = 0; i < 8; i++) { map.update(0, { x: eye[0], y: eye[1], z: eye[2] }); if (i === 0) mark('update0'); g.renderOnly(); if (i === 0) mark('render0'); }
-      mark('updates7');
-      const info = g.renderStats();
+      map.update(0, { x: eye[0], y: eye[1], z: eye[2] }, true);
+      mark('build');
+      window.__fcEye = eye;
+      return { shot: s.name, ms: pt, eye, at };
+    }, { s, hour, settle });
+    if (placed.error) { console.log(JSON.stringify(placed)); continue; }
+    // 2. ready: nothing more streaming in (the page's resource count still for 3 looks, 250 ms apart), at most --wait
+    let t1 = Date.now(), still = 0, last = -1;
+    while (Date.now() - t1 < waitMax && still < 3) {
+      await page.waitForTimeout(250);
+      const n = await page.evaluate(() => { const e = window.__fcEye; window.__game.G.map.update(0, { x: e[0], y: e[1], z: e[2] }, true); return performance.getEntriesByType('resource').length; });
+      still = n === last ? still + 1 : 0; last = n;
+    }
+    placed.ms.ready = Date.now() - t1;
+    // 3. drawn once, read back (the read is where a GPU-less machine draws what was asked)
+    const r = await page.evaluate(({ quality }) => {
+      const now = () => performance.now(), g = window.__game, G = g.G;
+      let t = now();
       g.renderOnly();
-      mark('render');
+      const info = g.renderStats();
       const url = document.querySelector('canvas').toDataURL('image/jpeg', quality / 100);
-      mark('encode');
+      const draw = Math.round(now() - t);
       G.player.root.visible = true;
-      return { shot: s.name, url, ms: pt, camera: eye.map((v) => +v.toFixed(1)), look: at.map((v) => +v.toFixed(1)), triangles: info.triangles, calls: info.calls };
-    }, { s, hour, settle, quality });
+      return { url, draw, triangles: info.triangles, calls: info.calls };
+    }, { quality });
+    Object.assign(r, { shot: placed.shot, ms: { ...placed.ms, draw: r.draw }, camera: placed.eye.map((v) => +v.toFixed(1)), look: placed.at.map((v) => +v.toFixed(1)) });
+    delete r.draw;
     r.ms && (r.ms.total = lap());
     if (!profile) delete r.ms;
     if (r.url) fs.writeFileSync(path.join(out, `${r.shot}.jpg`), Buffer.from(r.url.split(',')[1], 'base64'));

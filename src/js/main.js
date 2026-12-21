@@ -2850,6 +2850,20 @@ window.__game = {
   charMaterial(id) { const t = id === 'tahu' ? tahuTpl : id === 'dreadnought' ? dreadTpl : toakuTpl; let m = null; if (t) t.scene.traverse((o) => { if (o.isMesh && !m) m = o.material; }); return m; },
   /** Draw the frame as it stands (a capture's own camera, nothing stepped). */
   renderOnly() { renderFrame(); },
+  /**
+   * Development and test only (tools/matanui/freecam.cjs --fast): a lighter picture to look at on a machine with no
+   * GPU. `shadows: false` skips the sun's shadow pass and fades its shadows out (a uniform: no shader is rebuilt);
+   * `true` puts both back. Nothing in the game calls it; the shipped game draws as before.
+   */
+  devPreview({ shadows = true } = {}) {
+    benchNoShadow = !shadows;
+    scene.traverse((o) => {
+      if (!o.isLight || !o.castShadow || !o.shadow) return;
+      if (o.userData.devShadow === undefined) o.userData.devShadow = o.shadow.intensity;
+      o.shadow.intensity = shadows ? o.userData.devShadow : 0;
+    });
+    return true;
+  },
   /** Step `frames` fixed ticks with the given input (edge-triggered actions fire on the first tick), then render. */
   step(frames = 1, inp = {}, fps = 60) {
     for (let i = 0; i < frames; i++) {
