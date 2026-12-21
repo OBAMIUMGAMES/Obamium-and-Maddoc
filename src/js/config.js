@@ -88,10 +88,11 @@ export const CONFIG = {
     hurtTime: 0.32,
     stagger: STAGGER,
 
-    // ---- Meshy/Mixamo rigged model (assets/models/toaku.glb, tools/build-character.mjs) ----
-    // Clip times are in the clips' own seconds, measured from bone trajectories of the rigged
-    // exports (fist / foot reach peaks, hand clasp + release, hips root motion).
-    sourceHeight: 1.7, // the rigged export stands 1.70 m tall
+    // ---- the owner's model (TOAKU.glb, decimated and rigged: tools/characters/README.md) with the Mixamo clips
+    // retargeted from his previous rig (assets/models/toaku.glb, tools/build-character.mjs). Clip times are in the
+    // clips' own seconds, measured from bone trajectories of the rigged exports (fist / foot reach peaks, hand
+    // clasp + release, hips root motion); retargeting keeps the timing.
+    sourceHeight: 0.977, // the rigged model stands 0.977 source units tall
     // the export's material is fully matte (metalness 0, roughness 1) and looks chalky under the
     // desert sun; this makes it read as the gunmetal of the character sheet (tuned in-game)
     material: { color: 0xc8c8c8, metalness: 0.5, roughness: 0.45, envMapIntensity: 0.6 },
@@ -178,6 +179,7 @@ export const CONFIG = {
       max: 100, rate: 0.5,
       cpuRange: 8,          // VS MODE's CPU presses it once the opponent is this close (m, centre to centre)
       flurry: [3.2, 4.6],   // his fists' loop speed through a barrage with no tempo of its own (the barrage's 'P' stream sets it)
+      barrageThrust: 0.45,  // the back-vent jets keep burning at this share through the opener and the barrage (contact .. compress)
       // the opener's power straight and the final blow: the 4th punch of Punch_Combo_1 (clip s: drawn back at
       // `chamber`, landing at `impact`, recovered by `recover`)
       straight: { from: 1.0, chamber: 1.21, impact: 1.333, recover: 1.85 },
@@ -188,7 +190,8 @@ export const CONFIG = {
       // 1 upper-right, 2 lower-left, 3 lower-right. Lengths in his heights; poses = the fist's point from the
       // shoulder [out, up, forward] in his heights; the elbow bends toward `pole` (out, up, forward: out and back).
       arms: {
-        anchors: [[0.165, 1.445, -0.2], [-0.165, 1.445, -0.2], [0.15, 1.27, -0.205], [-0.15, 1.27, -0.205]],
+        // (mapped from his previous model onto TOAKU.glb's skeleton: hips-to-shoulder height, shoulder width)
+        anchors: [[0.094, 0.827, -0.112], [-0.094, 0.827, -0.112], [0.086, 0.728, -0.115], [-0.086, 0.728, -0.115]],
         upper: 0.27, fore: 0.265, stretch: 1.3,
         // their look: his own arms (assets/models/energy-arms.glb, tools/energyarms/bake.mjs) at `scale` x his arm's
         // size; the knuckles `reach` (his heights) past the fist's point; the pauldron turns `padFollow` of the way
@@ -249,25 +252,28 @@ export const CONFIG = {
       light: { color: 0x39ff6a, track: [[0, 0], [1.2, 0], [2.5, 0.3, 'out'], [6.2, 0.25], [7.2, 0]] },
       title: 6.05,
     },
-    // points measured on the rigged model by raycasting its bind pose and sampling the texture
-    // (source units, model faces +Z, +X is his left)
+    // points measured on the owner's model (TOAKU.glb, 0.977 source units tall) at its bind pose: the mesh's own
+    // vertices (source units, model faces +Z, +X is his left)
     attach: {
-      core: [0, 1.32, 0.15], // green chest core
-      eyeL: [0.038, 1.582, 0.13], eyeR: [-0.041, 1.579, 0.135],
-      turbine: [0, 1.341, -0.2], // the round disc on his back
-      // the two vents on his back the double jump's green jets come out of (no nozzles of their own: the owner).
-      // Placed where the old nozzles were until the owner's new model, whose back has the two vents, is fitted
-      ventL: [0.105, 1.24, -0.15], ventR: [-0.105, 1.24, -0.15],
+      core: [0, 0.752, 0.077], // green chest core
+      eyeL: [0.022, 0.915, 0.047], eyeR: [-0.023, 0.917, 0.047],
+      turbine: [0, 0.745, -0.09], // the hub between the two back vents: their glow while the jets burn
+      // the two round vents on his upper back the green jets come out of (no nozzles of their own: the owner's
+      // model). Each faces backward: the jet leaves it `ventTilt` rad back from straight down
+      ventL: [0.0713, 0.7467, -0.099], ventR: [-0.0713, 0.7467, -0.099], ventTilt: 0.85,
     },
   },
 
   /**
-   * SUPER TAHU — Meshy model + Mixamo clips. Clip times are in the clips' own seconds and were
+   * SUPER TAHU — the owner's model (rigged and re-weighted per part, tools/characters/README.md) with his Mixamo
+   * clips retargeted from his previous model. Clip times are in the clips' own seconds and were
    * measured from the bone trajectories (hand/foot reach peaks, hips root motion).
    */
   tahu: {
     height: 3.0,
-    sourceHeight: 1.7, // the rigged export stands 1.70 m tall
+    sourceHeight: 0.982, // the owner's model (supertahu.glb) stands 0.982 source units tall at its bind pose
+    // the pauldrons: rigid, hinged at their inner top edge, taking 30% of the arm's swing (src/js/armourFollow.js)
+    follow: [{ bone: 'LeftPauldron', from: 'LeftArm', k: 0.3 }, { bone: 'RightPauldron', from: 'RightArm', k: 0.3 }],
     radius: 0.75,
     maxHp: 340,
     moveSpeed: 7.4,
@@ -321,7 +327,9 @@ export const CONFIG = {
    */
   dreadnought: {
     height: 5.2,              // ~1.45 x Toaku's 3.6 m: a towering warlord
-    sourceHeight: 1.89,       // the rigged export stands 1.89 m tall (bind pose)
+    sourceHeight: 0.9805,     // the owner's model (Dreadnought_1.glb) stands 0.9805 source units tall (bind pose)
+    // the pauldrons (spikes on them): rigid, hinged at their inner top edge, 30% of the arm's swing (src/js/armourFollow.js)
+    follow: [{ bone: 'LeftPauldron', from: 'LeftArm', k: 0.3 }, { bone: 'RightPauldron', from: 'RightArm', k: 0.3 }],
     radius: 1.35,
     maxHp: 600,
     moveSpeed: 5.6,           // top running speed (90% of Toaku's)
@@ -407,7 +415,7 @@ export const CONFIG = {
         LeftForeArm: [-0.12, 0, 0], RightForeArm: [-0.12, 0, 0],                    // elbows a little bent
       },
       breathe: {
-        Hips: { lift: 0.004 },
+        Hips: { lift: 0.0021 }, // (source units: 1.1 cm at his 5.3 x)
         Spine1: { amp: [-0.008, 0, 0] }, Spine2: { amp: [-0.014, 0, 0] },
         LeftShoulder: { amp: [0, 0, 0.016] }, RightShoulder: { amp: [0, 0, -0.016] },
         LeftArm: { amp: [0.01, 0, -0.008] }, RightArm: { amp: [0.01, 0, 0.008] },
@@ -442,9 +450,9 @@ export const CONFIG = {
         overlay: { clip: 'SwordHeavy', at: 1.0, bones: 'RightHandFingers' },
         // (found by a clearance search over the skinned mesh: the blade's flat 8-10 cm over the pauldron, clear of
         // both horns, the fist raised beside the jaw, the tip above and behind his head to the left)
-        arm: { side: 'Right', weapon: 'greatsword', grip: 'rest', palm: [-0.40, 1.42, 0.38], aim: [0.44, 0.72, -0.55], roll: -1.5, pole: [-0.9, -0.5, 0.25] },
+        arm: { side: 'Right', weapon: 'greatsword', grip: 'rest', palm: [-0.208, 0.737, 0.197], aim: [0.44, 0.72, -0.55], roll: -1.5, pole: [-0.9, -0.5, 0.25] },
         breathe: {
-          Hips: { lift: 0.004 },
+          Hips: { lift: 0.0021 }, // (source units: 1.1 cm at his 5.3 x)
           Spine1: { amp: [-0.008, 0, 0] }, Spine2: { amp: [-0.012, 0, 0] },
           LeftShoulder: { amp: [0, 0, 0.014] }, RightShoulder: { amp: [0, 0, -0.012] },
           RightArm: { amp: [0.012, 0, 0.006] }, LeftArm: { amp: [0.01, 0, -0.008] },
@@ -676,7 +684,7 @@ export const CONFIG = {
       // he sits and rises; once he stands (cinematic.weaponAt) he lifts it onto his shoulder over `lift` s
       // (the socket eases from the planted sword to the resting grip while the arm goes from the handle to
       // the resting pose). Nothing materialises, nothing teleports
-      cinematic: { at: [-0.64, 0, -0.12], yaw: 0, tilt: 0.06, embed: 0.03, lift: 0.85 },
+      cinematic: { at: [-0.332, 0, -0.062], yaw: 0, tilt: 0.06, embed: 0.03, lift: 0.85 },
       // the pickup cinematic (src/js/weaponEvent.js WeaponPickupScene), ~5 s: turn, step, the low camera,
       // bend and grip (arm IK onto the handle), the extraction, the sword up onto the shoulder, the pulse
       pickup: {
@@ -699,7 +707,9 @@ export const CONFIG = {
     greatsword: {
       id: 'greatsword', name: 'GREATSWORD', owner: 'dreadnought', hand: 'Right', offHand: 'Left',
       model: 'greatsword',  // assets/models/greatsword.glb (tools/build-weapon.mjs, from Meshy's Golden Flame Trident)
-      sizeFactor: 1.0,      // x the holder's model scale (at Dreadnought's 2.75 x: 4.7 m from pommel to tip)
+      // x the holder's model scale: Dreadnought's rig stands 0.9805 units (5.30 x to 5.2 m), the sword's units were
+      // measured against his old 1.89 one (2.75 x): 0.9805 / 1.89, so it stays 4.7 m from pommel to tip
+      sizeFactor: 0.5188,
       material: { metalness: 0.62, roughness: 0.42, envMapIntensity: 0.9 }, // the export is matte: gold and steel need reflections
       // landmarks along the handle (model units): the leading hand's grip, the trailing hand's, the guard, the blade
       grip: { primary: 0.47, secondary: 0.27, inset: 0.015 },
@@ -1352,8 +1362,10 @@ export const CONFIG = {
     // JUMPING: a press up to `buffer` s before touching down jumps on landing; for `coyote` s after walking off an edge
     // a press still jumps from the ground; the fall loop (Falling Idle) comes in once a descent has lasted `fallAfter` s
     // or has dropped `fallDrop` m below its highest point; it is never forced at a cliff (walking off one just falls).
-    // From `run` m/s the jump is the running one (its momentum kept; a character with his own jump keeps his)
-    jump: { buffer: 0.15, coyote: 0.12, fallAfter: 0.4, fallDrop: 2.2, run: 2.5 },
+    // From `run` m/s the jump is the running one (its momentum kept; a character with his own jump keeps his).
+    // A LONG FREE FALL (the owner's Falling_1, limbs spread) takes over from the fall loop once the descent has lasted
+    // `skyAfter` s or dropped `skyDrop` m below its highest point, blended in over 1 / `skyBlend` s
+    jump: { buffer: 0.15, coyote: 0.12, fallAfter: 0.4, fallDrop: 2.2, run: 2.5, skyAfter: 1.4, skyDrop: 14, skyBlend: 1.5 },
     // LANDINGS by the speed of the impact (m/s down) - the clip is chosen before touchdown, from the predicted impact:
     // under `soft` a squash of the stride; under `hard` the normal landing (short recovery); from `hard` the hard landing,
     // its recovery stretched by severity up to `hardMax`; the ROLL needs `roll.speed` m/s of run, an impact of at least
@@ -1409,7 +1421,9 @@ export const CONFIG = {
     // (a structure's wall, a trunk) or the ground itself rising more than a step steeper than walkable and falling back
     // within the depth (a log, a boulder, a stump, a low ridge); a natural one's sides are read `side` x his radius (at
     // most `sideMax` m) to each side of his line: narrower than that, it is walked round
-    vault: { probe: 2.6, clear: 0.9, land: 2.5, face: 0.7, side: 0.5, sideMax: 0.45, enemy: 6, rate: 1.0, sprintRate: 1.25, buffer: 0.2, box: [1.622, 2.086, 0.742] },
+    // `box`: the source clip's box (near face, far face, top) in the pack's own units; each fighter's library scales it
+    // by its legScale (src/js/traversal/traverser.js)
+    vault: { probe: 2.6, clear: 0.9, land: 2.5, face: 0.7, side: 0.5, sideMax: 0.45, enemy: 6, rate: 1.0, sprintRate: 1.25, buffer: 0.2, box: [1.75, 2.25, 0.8] },
     // SLIDING: open ground steeper than `enter` (rise over run) cannot be stood on - Running Slide's held pose rides it
     // down, gravity's pull along it (`accel` x g x the slope's sine) against `drag`, up to `maxSpeed`; the stick steers
     // `steer` of the speed across; the slide ends once the ground is gentler than `exit` (getting up into a run), or

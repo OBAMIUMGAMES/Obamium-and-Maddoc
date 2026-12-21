@@ -68,6 +68,8 @@ export class Traverser {
     /** Each clip's metadata (rig units), and the measures that place the body against real geometry (metres). */
     this.C = lib.meta.clips;
     this.M = clipMeasures(lib.meta, this.s);
+    /** The vault's box in rig units: CONFIG's is in the pack's own, scaled by this library's leg ratio. */
+    this.vaultBox = (opts.cfg.vault.box || [0, 0, 0]).map((v) => v * (lib.meta.legScale || 1));
     this.H = f.height;
     this.R = this.prof.radius || f.radius;
     const ch = new Set(f.channels);
@@ -117,7 +119,7 @@ export class Traverser {
     this.sprint = false;
     this.stickOff = 0;
     this.jumpBuf = 0; this.climbBuf = 0; this.vaultBuf = 0; this.coyote = 0;
-    this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.fallW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
+    this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.fallW = 0; this.skyW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
     this.tImp = 0; this.vImp = 0; this.pre = null; this.preCt = 0;
     this.land = null; this.runOut = 9; this.dipT = 9; this.dipK = 0;
     this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0; this.side = 0;
@@ -304,7 +306,7 @@ export class Traverser {
     this.airKind = kind;
     this.airT = 0; this.descT = 0;
     this.apexY = f.pos.y;
-    this.fallW = 0;
+    this.fallW = 0; this.skyW = 0;
     this.pre = null;
     this.airTop = Math.hypot(f.vel.x, f.vel.z);
     this.tUp = Math.max(0.05, f.vel.y / this.world.cfg.arena.gravity);
@@ -719,7 +721,7 @@ function stepAir(tr, dt, ctl, world) {
     f.jumps = Math.max(1, f.jumps || 0);
     f.thrusterJump(ctl, world);
     if (f.state !== 'trav') f.setState('trav');
-    tr.airKind = 'own'; tr.apexY = f.pos.y; tr.airTop = Math.hypot(f.vel.x, f.vel.z); tr.fallW = 0; tr.pre = null; tr.descT = 0;
+    tr.airKind = 'own'; tr.apexY = f.pos.y; tr.airTop = Math.hypot(f.vel.x, f.vel.z); tr.fallW = 0; tr.skyW = 0; tr.pre = null; tr.descT = 0;
   }
   // CLIMB in the air: a ledge the hands can reach
   if (tr.climbBuf > 0 && startAirGrab(tr, world)) return;
@@ -749,6 +751,9 @@ function stepAir(tr, dt, ctl, world) {
   // the fall loop (Falling Idle): once a descent has lasted, or dropped far below its highest point
   const J = C.jump, falling = tr.descT >= J.fallAfter || tr.apexY - f.pos.y >= J.fallDrop || (f.vel.y < 0 && tr.tImp > 0.55 && tr.airKind === 'fall');
   tr.fallW = approach(tr.fallW, falling && !tr.pre ? 1 : 0, dt * 4);
+  // a long free fall: the limbs spread (TR_SkyFall) once it has lasted or dropped far enough
+  const sky = falling && !tr.pre && (tr.descT >= J.skyAfter || tr.apexY - f.pos.y >= J.skyDrop);
+  tr.skyW = approach(tr.skyW, sky ? 1 : 0, dt * J.skyBlend);
 }
 function poseAir(tr, T, A) {
   const f = tr.f;
@@ -781,7 +786,11 @@ function poseAir(tr, T, A) {
     case 'drop': T.TR_Drop = 1; A.TR_Drop.time = Math.min(tr.ct, tr.cfg.climb.dropHold); rate = 14; break;
     default: rate = poseGround(tr, T, A);   // walked off an edge: the stride carries on until the fall shows
   }
-  if (tr.fallW > 0.001 && A.TR_Fall) { scaleAll(tr, T, 1 - tr.fallW); T.TR_Fall += tr.fallW; }
+  if (tr.fallW > 0.001 && A.TR_Fall) {
+    const sky = A.TR_SkyFall ? tr.skyW : 0;
+    scaleAll(tr, T, 1 - tr.fallW); T.TR_Fall += tr.fallW * (1 - sky);
+    if (sky > 0) T.TR_SkyFall = (T.TR_SkyFall || 0) + tr.fallW * sky;
+  }
   // the landing chosen ahead: its clip leads into the touchdown
   if (tr.pre) {
     const c = LAND_CLIP[tr.pre];

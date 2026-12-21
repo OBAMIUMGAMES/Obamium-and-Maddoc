@@ -218,12 +218,12 @@ export class Toaku extends ClipFighter {
       fl.visible = false;
       fl.renderOrder = 3;
       noz.add(fl);
-      // exhaust points down and back, splayed slightly outward
-      attachAtBindPose(inst, 'Spine2', A[key], noz, new THREE.Euler(0.38, 0, splay));
+      // exhaust points back and down out of the vent, splayed slightly outward
+      attachAtBindPose(inst, 'Spine2', A[key], noz, new THREE.Euler(A.ventTilt ?? 0.38, 0, splay));
       inst.flames.push(fl);
     }
     const core = attachAtBindPose(inst, 'Spine2', A.core, glowSprite(0x45ff78, 0.26));
-    const turbine = attachAtBindPose(inst, 'Spine2', A.turbine, glowSprite(0x8fd8ff, 0.32));
+    const turbine = attachAtBindPose(inst, 'Spine2', A.turbine, glowSprite(0x8dffa4, 0.32)); // the vents' green glow
     turbine.material.opacity = 0;
     const eyes = [attachAtBindPose(inst, 'Head', A.eyeL, glowSprite(0x62ff8a, 0.09)), attachAtBindPose(inst, 'Head', A.eyeR, glowSprite(0x62ff8a, 0.09))];
     for (const g of [core, turbine, ...eyes]) g.userData.base = g.scale.x;
@@ -381,6 +381,8 @@ export class Toaku extends ClipFighter {
       }
       if (t0 < M.dash) { world.fx.dust(this.pos, 22, 6.5); world.fx.shockwave(this.pos, this.height * 1.4, GREEN, 0.35); world.audio.thruster(); }
     } else if (this.galDash && t >= M.contact) this.galDash = null;
+    // the jets out of his back vents keep driving him into the target through the opener and the barrage
+    if (t >= M.contact && t < M.compress) this.thrust = Math.max(this.thrust, G.barrageThrust ?? 0);
     // MACHINEGUN IMPACT's own fists, quickening on the barrage's own tempo (its 'P' stream: the very punches it
     // lands its blows on)
     if (t >= M.barrage && t < M.compress) {

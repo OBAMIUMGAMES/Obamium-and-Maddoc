@@ -31,12 +31,8 @@
   },
   "unmapped": [
     "headfront",
-    "Bone_029",
-    "Bone_020",
-    "Bone_019",
-    "Bone_030",
-    "Bone_025",
-    "Bone_024"
+    "LeftPauldron",
+    "RightPauldron"
   ],
   "sourceWithoutTarget": [
     "LeftHandThumb4",

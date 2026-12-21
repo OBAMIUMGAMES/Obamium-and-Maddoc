@@ -10,6 +10,8 @@ import { CONFIG } from '../../../src/js/config.js';
 import { mixamoRig } from '../vs/fixture.mjs';
 
 const DEF = CONFIG.weapons.greatsword;
+/** Dreadnought's model scale: the game stands and holds the sword at its holder's. */
+const SCALE = CONFIG.dreadnought.height / CONFIG.dreadnought.sourceHeight;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /**
@@ -110,7 +112,7 @@ test('fitGrips: ONE orientation from the leading fist on the clip\'s frames; gri
 
 test('the weapon in the hand: attached in a grip, eased between grips (never a snap), detached clean', () => {
   const { bones } = rig();
-  const inst = { bones, scale: 2.75 };
+  const inst = { bones, scale: SCALE };
   const fist = fitFist(bones, null, [0], 'Right');
   const a = socketFromFist(DEF, fist, 0.47), b = socketFromFist(DEF, fist, 0.56, [0, 0, 0.6]);
   const w = new Weapon({ ...DEF, gripBlend: 4 }, prop(), { default: { ...a, primary: 0.47, secondary: 0.27 }, heavy: { ...b, primary: 0.56, secondary: 0.1 } });
@@ -229,7 +231,7 @@ test('the trail: a curved ribbon interpolated between the recorded blades, brigh
 
 // ---------------------------------------------------------------------------- the pickup and its spot
 test('the pickup stands tilted with the blade embedded; its grip point is above ground; nearness is body to spot', () => {
-  const pk = new WeaponPickup(DEF, prop(), 2.75);
+  const pk = new WeaponPickup(DEF, prop(), SCALE);
   pk.place(4, 0, -3, 0.7);
   const tip = pk.prop.localToWorld(V3(0, 1.7, 0));
   assert.ok(Math.abs(tip.x - 4) < 1e-6 && Math.abs(tip.z + 3) < 1e-6, 'the tip straight under the spot');
@@ -307,7 +309,7 @@ test('the off hand grips the handle on a scaled rig too: a unit rotation, the ri
   // the live two-handed hold (spin, slam, kick, block, guard): the off hand's rotation came from a matrix that
   // carried the rig's scale (and a scratch quaternion was overwritten mid-expression): a non-unit rotation
   // that blew the hand up about six times and threw it off the handle
-  for (const scale of [1, 2.75]) {
+  for (const scale of [1, SCALE]) {
     const { model, bones } = rig();
     model.scale.setScalar(scale); model.updateMatrixWorld(true);
     const def = { ...DEF, fist: { clip: 'Heavy', from: 0.2, to: 1.0, frames: 3 }, grips: { default: { primary: 0.47, secondary: 0.27 } } };
@@ -337,7 +339,7 @@ test('the off hand grips the handle on a scaled rig too: a unit rotation, the ri
 });
 
 /** A scaled rig holding the sword in its right hand at `spec`; the weapon attached in its default grip. */
-function holding(spec, scale = 2.75) {
+function holding(spec, scale = SCALE) {
   const { model, bones } = rig();
   model.scale.setScalar(scale); model.updateMatrixWorld(true);
   const def = { ...DEF, fist: { clip: 'Heavy', from: 0.2, to: 1.0, frames: 3 }, grips: { default: { primary: 0.47, secondary: 0.27 } } };

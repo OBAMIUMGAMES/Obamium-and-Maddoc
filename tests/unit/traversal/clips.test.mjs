@@ -12,7 +12,7 @@ import { traversalMeta } from './fixture.mjs';
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b} (+-${eps})`);
 const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 /** The clips every mode of the controller plays. */
-const PLAYED = ['TR_Idle', 'TR_Walk', 'TR_Sprint', 'TR_JumpStand', 'TR_Leap', 'TR_Fall', 'TR_Land', 'TR_LandHard', 'TR_LandRoll',
+const PLAYED = ['TR_Idle', 'TR_Walk', 'TR_Sprint', 'TR_JumpStand', 'TR_Leap', 'TR_Fall', 'TR_SkyFall', 'TR_Land', 'TR_LandHard', 'TR_LandRoll',
   'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_HangJump', 'TR_Mantle', 'TR_Drop',
   'TR_Vault', 'TR_SlideIn', 'TR_Slide', 'TR_SlideOut', 'TR_Swim', 'TR_Tread', 'TR_Dive'];
 const out = () => ({ x: 0, y: 0, z: 0 });

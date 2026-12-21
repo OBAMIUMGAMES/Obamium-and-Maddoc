@@ -113,9 +113,9 @@
    "h": 14.7,
    "material": "rock_alpine",
    "top": {
-    "x": 192.11,
-    "y": 144.79,
-    "z": 117.27
+    "x": 192.1,
+    "y": 144.8,
+    "z": 117.29
    },
    "seed": {
     "region": "ta",
@@ -132,22 +132,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.1,
-      "gained": 14.56,
+      "time": 15,
+      "gained": 14.57,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.6,
-      "gained": 14.56,
+      "time": 18.5,
+      "gained": 14.53,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.5,
-      "gained": 14.66,
+      "time": 14.7,
+      "gained": 14.71,
       "stage": "top"
      }
     },
@@ -160,16 +160,16 @@
    "name": "Ta-Wahi: 14 m of basalt toward lake pala",
    "purpose": "plateau",
    "toward": "lake_pala",
-   "x": 483.26,
-   "y": 30.37,
-   "z": 648.28,
+   "x": 481.85,
+   "y": 30.43,
+   "z": 649.69,
    "facing": 0.785,
    "h": 14.3,
    "material": "basalt",
    "top": {
-    "x": 494.36,
-    "y": 50.86,
-    "z": 659.96
+    "x": 493.04,
+    "y": 48.68,
+    "z": 663.13
    },
    "seed": {
     "region": "ta",
@@ -186,22 +186,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 20,
-      "gained": 20.44,
+      "time": 19.4,
+      "gained": 18.1,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 24.9,
-      "gained": 20.43,
+      "time": 24,
+      "gained": 18.07,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 19.1,
-      "gained": 20.45,
+      "time": 18.8,
+      "gained": 18.14,
       "stage": "top"
      }
     },
@@ -221,9 +221,9 @@
    "h": 15.4,
    "material": "rock_alpine",
    "top": {
-    "x": 189.03,
-    "y": 182.32,
-    "z": 186
+    "x": 189.04,
+    "y": 182.3,
+    "z": 185.98
    },
    "seed": {
     "region": "ta",
@@ -240,22 +240,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
-      "gained": 16.62,
+      "time": 17.8,
+      "gained": 16.61,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 22.1,
-      "gained": 16.65,
+      "gained": 16.67,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 17.2,
-      "gained": 16.46,
+      "time": 16.6,
+      "gained": 15.97,
       "stage": "top"
      }
     },
@@ -276,8 +276,8 @@
    "material": "basalt",
    "top": {
     "x": 302.54,
-    "y": 159.85,
-    "z": 479.78
+    "y": 159.86,
+    "z": 479.77
    },
    "seed": {
     "region": "ta",
@@ -294,22 +294,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.9,
-      "gained": 8.51,
+      "time": 9.8,
+      "gained": 8.52,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 12.1,
-      "gained": 8.49,
+      "gained": 8.5,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 9.4,
-      "gained": 8.56,
+      "gained": 8.57,
       "stage": "top"
      }
     },
@@ -329,8 +329,8 @@
    "h": 6.8,
    "material": "basalt",
    "top": {
-    "x": 942.83,
-    "y": 10.43,
+    "x": 942.89,
+    "y": 10.42,
     "z": -68.04
    },
    "seed": {
@@ -348,22 +348,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 8.7,
-      "gained": 7.91,
+      "time": 8.6,
+      "gained": 7.9,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 10.7,
-      "gained": 7.89,
+      "time": 10.6,
+      "gained": 7.87,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 3.3,
-      "gained": 3.92,
+      "time": 3.2,
+      "gained": 3.89,
       "stage": "top"
      }
     },
@@ -383,9 +383,9 @@
    "h": 4.8,
    "material": "basalt",
    "top": {
-    "x": 839.32,
-    "y": 20.77,
-    "z": -48.09
+    "x": 839.34,
+    "y": 20.78,
+    "z": -48.12
    },
    "seed": {
     "region": "ta",
@@ -402,7 +402,7 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 7,
+      "time": 6.9,
       "gained": 6.2,
       "stage": "top"
      },
@@ -417,7 +417,7 @@
       "ok": true,
       "how": "face",
       "time": 6.4,
-      "gained": 6.23,
+      "gained": 6.21,
       "stage": "top"
      }
     },
@@ -437,7 +437,7 @@
    "h": 5,
    "material": "rock",
    "top": {
-    "x": 272.3,
+    "x": 272.29,
     "y": 138.82,
     "z": 622.6
    },
@@ -456,22 +456,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 4,
-      "gained": 5.47,
+      "time": 3.9,
+      "gained": 5.46,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 4.9,
-      "gained": 5.36,
+      "time": 4.8,
+      "gained": 5.35,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 3.6,
-      "gained": 5.84,
+      "time": 3.5,
+      "gained": 5.85,
       "stage": "top"
      }
     },
@@ -491,9 +491,9 @@
    "h": 6.9,
    "material": "rock_alpine",
    "top": {
-    "x": 142.24,
+    "x": 142.23,
     "y": 19.44,
-    "z": -866.92
+    "z": -866.94
    },
    "seed": {
     "region": "ga",
@@ -510,22 +510,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 5.9,
+      "time": 5.8,
       "gained": 5.92,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 7.4,
-      "gained": 5.94,
+      "time": 7.3,
+      "gained": 5.92,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 5.4,
-      "gained": 6.11,
+      "gained": 6.08,
       "stage": "top"
      }
     },
@@ -547,7 +547,7 @@
    "top": {
     "x": 182.34,
     "y": 13.82,
-    "z": -612.6
+    "z": -612.61
    },
    "seed": {
     "region": "ga",
@@ -564,14 +564,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 11,
+      "time": 10.9,
       "gained": 11.14,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 13.5,
+      "time": 13.4,
       "gained": 11.16,
       "stage": "top"
      },
@@ -579,7 +579,7 @@
       "ok": true,
       "how": "face",
       "time": 10.3,
-      "gained": 11.12,
+      "gained": 11.1,
       "stage": "top"
      }
     },
@@ -599,7 +599,7 @@
    "h": 5.6,
    "material": "rock",
    "top": {
-    "x": -7.85,
+    "x": -7.84,
     "y": 29.03,
     "z": -657.17
    },
@@ -625,7 +625,7 @@
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 5.2,
+      "time": 5.1,
       "gained": 5.06,
       "stage": "top"
      },
@@ -653,9 +653,9 @@
    "h": 15.7,
    "material": "canyon_strata",
    "top": {
-    "x": 178.77,
+    "x": 178.76,
     "y": 45.22,
-    "z": -966.08
+    "z": -966.09
    },
    "seed": {
     "region": "po",
@@ -672,22 +672,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.2,
-      "gained": 15.1,
+      "time": 14.1,
+      "gained": 15.11,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.4,
+      "time": 17.3,
       "gained": 15.11,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 10,
-      "gained": 12.71,
+      "time": 9.9,
+      "gained": 12.67,
       "stage": "top"
      }
     },
@@ -726,21 +726,21 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 12.3,
+      "time": 12.2,
       "gained": 14.48,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 15.2,
+      "time": 15,
       "gained": 14.48,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 11.7,
+      "time": 11.6,
       "gained": 14.51,
       "stage": "top"
      }
@@ -761,9 +761,9 @@
    "h": 8.3,
    "material": "rock",
    "top": {
-    "x": -28.89,
-    "y": 38.78,
-    "z": -782.3
+    "x": -28.87,
+    "y": 38.8,
+    "z": -782.33
    },
    "seed": {
     "region": "po",
@@ -780,14 +780,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 7,
-      "gained": 8.61,
+      "time": 6.9,
+      "gained": 8.63,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 7.4,
+      "time": 7.3,
       "gained": 7.98,
       "stage": "top"
      },
@@ -795,7 +795,7 @@
       "ok": true,
       "how": "face",
       "time": 6.4,
-      "gained": 9.01,
+      "gained": 9.04,
       "stage": "top"
      }
     },
@@ -815,9 +815,9 @@
    "h": 17.3,
    "material": "canyon_strata",
    "top": {
-    "x": 281.75,
-    "y": 41.82,
-    "z": -1305.35
+    "x": 281.82,
+    "y": 41.79,
+    "z": -1305.31
    },
    "seed": {
     "region": "po",
@@ -835,14 +835,14 @@
       "ok": true,
       "how": "face",
       "time": 18.8,
-      "gained": 18.54,
+      "gained": 18.51,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 23.2,
-      "gained": 18.51,
+      "time": 23.1,
+      "gained": 18.49,
       "stage": "top"
      },
      "dreadnought": {
@@ -869,9 +869,9 @@
    "h": 19.7,
    "material": "canyon_strata",
    "top": {
-    "x": 123.56,
-    "y": 41.59,
-    "z": -977.61
+    "x": 123.6,
+    "y": 41.58,
+    "z": -977.58
    },
    "seed": {
     "region": "po",
@@ -888,22 +888,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.9,
-      "gained": 18.68,
+      "time": 14.8,
+      "gained": 18.67,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.6,
-      "gained": 18.71,
+      "time": 18.4,
+      "gained": 18.7,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 14.2,
-      "gained": 18.68,
+      "gained": 18.66,
       "stage": "top"
      }
     },
@@ -923,9 +923,9 @@
    "h": 7.9,
    "material": "sandstone",
    "top": {
-    "x": 280.29,
+    "x": 280.3,
     "y": 38.73,
-    "z": -1336.4
+    "z": -1336.38
    },
    "seed": {
     "region": "po",
@@ -949,14 +949,14 @@
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 15.9,
+      "time": 15.8,
       "gained": 12.11,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.2,
+      "time": 12.3,
       "gained": 12.11,
       "stage": "top"
      }
@@ -977,9 +977,9 @@
    "h": 13.8,
    "material": "canyon_strata",
    "top": {
-    "x": -99.34,
-    "y": 22.17,
-    "z": -1062.09
+    "x": -99.27,
+    "y": 22.22,
+    "z": -1062.11
    },
    "seed": {
     "region": "po",
@@ -996,22 +996,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.5,
-      "gained": 16.77,
+      "time": 15.4,
+      "gained": 16.82,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 18.5,
-      "gained": 16.38,
+      "gained": 16.46,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.4,
-      "gained": 16.08,
+      "time": 14.5,
+      "gained": 16.18,
       "stage": "top"
      }
     },
@@ -1031,7 +1031,7 @@
    "h": 18.7,
    "material": "canyon_strata",
    "top": {
-    "x": -430.28,
+    "x": -430.29,
     "y": 41.55,
     "z": -964.83
    },
@@ -1050,14 +1050,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.9,
+      "time": 14.8,
       "gained": 18.37,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.5,
+      "time": 18.4,
       "gained": 18.37,
       "stage": "top"
      },
@@ -1104,22 +1104,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 16.1,
+      "time": 16,
       "gained": 16.14,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 20,
-      "gained": 16.2,
+      "time": 19.9,
+      "gained": 16.15,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 15.7,
-      "gained": 16.32,
+      "gained": 16.35,
       "stage": "top"
      }
     },
@@ -1139,9 +1139,9 @@
    "h": 20.2,
    "material": "canyon_strata",
    "top": {
-    "x": -361.58,
+    "x": -361.56,
     "y": 45.85,
-    "z": -865.39
+    "z": -865.42
    },
    "seed": {
     "region": "po",
@@ -1158,21 +1158,21 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
+      "time": 17.8,
       "gained": 20.12,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 22.2,
-      "gained": 20.1,
+      "time": 22.1,
+      "gained": 20.11,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 17.2,
+      "time": 17.1,
       "gained": 20.13,
       "stage": "top"
      }
@@ -1193,9 +1193,9 @@
    "h": 19.7,
    "material": "canyon_strata",
    "top": {
-    "x": 42.64,
-    "y": 63.9,
-    "z": -1056.3
+    "x": 42.62,
+    "y": 63.85,
+    "z": -1056.23
    },
    "seed": {
     "region": "po",
@@ -1212,22 +1212,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 16.5,
-      "gained": 19.23,
+      "time": 16.3,
+      "gained": 19.18,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 20.4,
-      "gained": 19.17,
+      "time": 20.3,
+      "gained": 19.2,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 15.8,
-      "gained": 19.25,
+      "gained": 19.24,
       "stage": "top"
      }
     },
@@ -1247,9 +1247,9 @@
    "h": 18.3,
    "material": "canyon_strata",
    "top": {
-    "x": -208.91,
-    "y": 62.36,
-    "z": -938.74
+    "x": -208.92,
+    "y": 62.34,
+    "z": -938.77
    },
    "seed": {
     "region": "po",
@@ -1266,15 +1266,15 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.5,
-      "gained": 17.09,
+      "time": 14.4,
+      "gained": 17.07,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
-      "gained": 17.07,
+      "time": 17.7,
+      "gained": 17.03,
       "stage": "top"
      },
      "dreadnought": {
@@ -1301,9 +1301,9 @@
    "h": 16.7,
    "material": "canyon_strata",
    "top": {
-    "x": 31.83,
+    "x": 31.81,
     "y": 59.5,
-    "z": -925.12
+    "z": -925.13
    },
    "seed": {
     "region": "po",
@@ -1327,14 +1327,14 @@
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.6,
+      "time": 18.5,
       "gained": 16.47,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.6,
+      "time": 14.5,
       "gained": 16.56,
       "stage": "top"
      }
@@ -1356,8 +1356,8 @@
    "material": "basalt",
    "top": {
     "x": 169.16,
-    "y": 162.34,
-    "z": 639.8
+    "y": 162.33,
+    "z": 639.82
    },
    "seed": {
     "region": "le",
@@ -1375,7 +1375,7 @@
       "ok": true,
       "how": "face",
       "time": 13.6,
-      "gained": 12.84,
+      "gained": 12.83,
       "stage": "top"
      },
      "tahu": {
@@ -1389,7 +1389,7 @@
       "ok": true,
       "how": "face",
       "time": 13,
-      "gained": 12.88,
+      "gained": 12.91,
       "stage": "top"
      }
     },
@@ -1409,7 +1409,7 @@
    "h": 13.3,
    "material": "rock_brown",
    "top": {
-    "x": -0.16,
+    "x": -0.17,
     "y": 142.33,
     "z": 722.03
    },
@@ -1429,21 +1429,21 @@
       "ok": true,
       "how": "face",
       "time": 15.3,
-      "gained": 13.97,
+      "gained": 13.98,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.9,
-      "gained": 13.96,
+      "time": 18.8,
+      "gained": 13.95,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 14.8,
-      "gained": 14.02,
+      "gained": 14.01,
       "stage": "top"
      }
     },
@@ -1463,9 +1463,9 @@
    "h": 12.8,
    "material": "moss",
    "top": {
-    "x": -287.8,
-    "y": 25.26,
-    "z": 894.2
+    "x": -287.78,
+    "y": 25.24,
+    "z": 894.17
    },
    "seed": {
     "region": "le",
@@ -1483,21 +1483,21 @@
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 13.91,
+      "gained": 13.9,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.8,
-      "gained": 13.84,
+      "time": 17.9,
+      "gained": 13.85,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 13.9,
-      "gained": 13.98,
+      "gained": 14,
       "stage": "top"
      }
     },
@@ -1517,9 +1517,9 @@
    "h": 14.4,
    "material": "rock_brown",
    "top": {
-    "x": -102.07,
-    "y": 144.71,
-    "z": 688.06
+    "x": -102.08,
+    "y": 144.74,
+    "z": 688.02
    },
    "seed": {
     "region": "le",
@@ -1536,22 +1536,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 30.1,
-      "gained": 26.17,
+      "time": 30,
+      "gained": 26.2,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 37,
-      "gained": 26.08,
+      "gained": 26.1,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 29.7,
-      "gained": 26.34,
+      "gained": 26.37,
       "stage": "top"
      }
     },
@@ -1564,16 +1564,16 @@
    "name": "Le-Wahi: 11 m of rock_brown toward le kini",
    "purpose": "plateau",
    "toward": "le_kini",
-   "x": -75.03,
-   "y": 129.75,
-   "z": 684.03,
+   "x": -75.38,
+   "y": 129.81,
+   "z": 684.38,
    "facing": 3.927,
    "h": 10.7,
    "material": "rock_brown",
    "top": {
-    "x": -83.74,
-    "y": 142.11,
-    "z": 677.81
+    "x": -83.66,
+    "y": 141.77,
+    "z": 678.92
    },
    "seed": {
     "region": "le",
@@ -1590,22 +1590,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 12.7,
-      "gained": 12.36,
+      "time": 11.9,
+      "gained": 11.96,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 15.7,
-      "gained": 12.35,
+      "time": 14.4,
+      "gained": 11.64,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.1,
-      "gained": 12.4,
+      "time": 13.7,
+      "gained": 13.42,
       "stage": "top"
      }
     },
@@ -1625,9 +1625,9 @@
    "h": 22.1,
    "material": "basalt",
    "top": {
-    "x": 156.47,
-    "y": 172.62,
-    "z": 624.91
+    "x": 155.65,
+    "y": 172.01,
+    "z": 625.6
    },
    "seed": {
     "region": "le",
@@ -1644,22 +1644,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.7,
-      "gained": 17.16,
+      "time": 15.5,
+      "gained": 16.55,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 23.3,
-      "gained": 18.97,
+      "time": 21.5,
+      "gained": 17.11,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 15,
-      "gained": 16.6,
+      "time": 14.9,
+      "gained": 16.69,
       "stage": "top"
      }
     },
@@ -1680,8 +1680,8 @@
    "material": "rock_alpine",
    "top": {
     "x": 20.87,
-    "y": 202.37,
-    "z": 146.43
+    "y": 202.35,
+    "z": 146.4
    },
    "seed": {
     "region": "ko",
@@ -1699,21 +1699,21 @@
       "ok": true,
       "how": "face",
       "time": 14.8,
-      "gained": 14.46,
+      "gained": 14.43,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 18.2,
-      "gained": 14.46,
+      "gained": 14.42,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.3,
-      "gained": 14.52,
+      "time": 14.1,
+      "gained": 14.43,
       "stage": "top"
      }
     },
@@ -1733,9 +1733,9 @@
    "h": 11.7,
    "material": "scree",
    "top": {
-    "x": -57.1,
-    "y": 205.45,
-    "z": 158.46
+    "x": -57.12,
+    "y": 205.47,
+    "z": 158.51
    },
    "seed": {
     "region": "ko",
@@ -1752,22 +1752,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 12.6,
-      "gained": 11.9,
+      "time": 12.7,
+      "gained": 11.92,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 15.5,
-      "gained": 11.88,
+      "gained": 11.9,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 9.3,
-      "gained": 9.59,
+      "time": 8.9,
+      "gained": 9.15,
       "stage": "top"
      }
     },
@@ -1780,16 +1780,16 @@
    "name": "Ko-Wahi: 17 m of snow toward hura mafa",
    "purpose": "ascent",
    "toward": "hura_mafa",
-   "x": -2.85,
-   "y": 214.97,
-   "z": -389.95,
+   "x": -2.4,
+   "y": 214.89,
+   "z": -389.74,
    "facing": -0.434,
    "h": 17.4,
    "material": "snow",
    "top": {
-    "x": -6.31,
-    "y": 230.85,
-    "z": -377.88
+    "x": -5.66,
+    "y": 230.45,
+    "z": -377.8
    },
    "seed": {
     "region": "ko",
@@ -1806,22 +1806,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.6,
-      "gained": 15.87,
+      "time": 15.3,
+      "gained": 15.56,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 19.2,
-      "gained": 15.86,
+      "time": 18.9,
+      "gained": 15.64,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 23.6,
-      "gained": 24.71,
+      "time": 14,
+      "gained": 13.86,
       "stage": "top"
      }
     },
@@ -1841,8 +1841,8 @@
    "h": 20.7,
    "material": "snow",
    "top": {
-    "x": -377.28,
-    "y": 544.82,
+    "x": -377.27,
+    "y": 544.83,
     "z": -65.84
    },
    "seed": {
@@ -1860,7 +1860,7 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.3,
+      "time": 15.1,
       "gained": 16.25,
       "stage": "top"
      },
@@ -1868,14 +1868,14 @@
       "ok": true,
       "how": "face",
       "time": 18.8,
-      "gained": 16.24,
+      "gained": 16.22,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14.6,
-      "gained": 16.31,
+      "time": 14.5,
+      "gained": 16.33,
       "stage": "top"
      }
     },
@@ -1897,7 +1897,7 @@
    "top": {
     "x": -630.06,
     "y": 272.93,
-    "z": -358.52
+    "z": -358.55
    },
    "seed": {
     "region": "ko",
@@ -1914,14 +1914,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 11.6,
+      "time": 11.4,
       "gained": 12.39,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 14.3,
+      "time": 14.2,
       "gained": 12.39,
       "stage": "top"
      },
@@ -1951,7 +1951,7 @@
    "top": {
     "x": -294.13,
     "y": 530.26,
-    "z": -255.19
+    "z": -255.21
    },
    "seed": {
     "region": "ko",
@@ -1968,22 +1968,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 15.2,
+      "time": 15,
       "gained": 15.76,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 18.8,
-      "gained": 15.83,
+      "time": 18.7,
+      "gained": 15.76,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 14.5,
-      "gained": 15.78,
+      "gained": 15.8,
       "stage": "top"
      }
     },
@@ -2003,9 +2003,9 @@
    "h": 17.3,
    "material": "rock_alpine",
    "top": {
-    "x": -102.59,
-    "y": 326.43,
-    "z": 67.02
+    "x": -102.61,
+    "y": 326.47,
+    "z": 67.03
    },
    "seed": {
     "region": "ko",
@@ -2022,22 +2022,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 17.7,
-      "gained": 17.64,
+      "time": 17.6,
+      "gained": 17.67,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 21.9,
-      "gained": 17.9,
+      "time": 21.8,
+      "gained": 17.69,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 17.1,
-      "gained": 17.8,
+      "time": 17.4,
+      "gained": 17.87,
       "stage": "top"
      }
     },
@@ -2057,9 +2057,9 @@
    "h": 13.6,
    "material": "snow",
    "top": {
-    "x": -611.24,
+    "x": -611.23,
     "y": 326.53,
-    "z": -233.73
+    "z": -233.74
    },
    "seed": {
     "region": "ko",
@@ -2084,14 +2084,14 @@
       "ok": true,
       "how": "face",
       "time": 19.8,
-      "gained": 16.87,
+      "gained": 16.91,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 15.5,
-      "gained": 17.01,
+      "gained": 17,
       "stage": "top"
      }
     },
@@ -2137,7 +2137,7 @@
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 9.4,
+      "time": 9.3,
       "gained": 7.71,
       "stage": "top"
      },
@@ -2145,7 +2145,7 @@
       "ok": true,
       "how": "face",
       "time": 7,
-      "gained": 7.72,
+      "gained": 7.73,
       "stage": "top"
      }
     },
@@ -2165,9 +2165,9 @@
    "h": 11.7,
    "material": "snow",
    "top": {
-    "x": -147.68,
-    "y": 525.13,
-    "z": -128.93
+    "x": -147.72,
+    "y": 525.16,
+    "z": -128.95
    },
    "seed": {
     "region": "ko",
@@ -2184,22 +2184,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 10.9,
-      "gained": 11.56,
+      "time": 10.8,
+      "gained": 11.59,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 13.5,
-      "gained": 11.62,
+      "time": 13.4,
+      "gained": 11.61,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 10.4,
-      "gained": 11.69,
+      "gained": 11.67,
       "stage": "top"
      }
     },
@@ -2219,8 +2219,8 @@
    "h": 9.4,
    "material": "rock",
    "top": {
-    "x": 70.72,
-    "y": 169.59,
+    "x": 70.71,
+    "y": 169.6,
     "z": 94.76
    },
    "seed": {
@@ -2238,22 +2238,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 7.4,
+      "time": 7.3,
       "gained": 9.4,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 9.1,
-      "gained": 9.28,
+      "time": 8.9,
+      "gained": 9.27,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 7,
-      "gained": 9.92,
+      "time": 7.2,
+      "gained": 9.94,
       "stage": "top"
      }
     },
@@ -2263,19 +2263,19 @@
   {
    "id": "ko_c12",
    "region": "ko",
-   "name": "Ko-Wahi: 7 m of rock toward ko kini",
+   "name": "Ko-Wahi: 8 m of rock toward ko kini",
    "purpose": "overlook",
    "toward": "ko_kini",
-   "x": -373.5,
-   "y": 462.23,
-   "z": -310.35,
-   "facing": 0.678,
-   "h": 7.1,
+   "x": -368.67,
+   "y": 461.93,
+   "z": -317.7,
+   "facing": 1.571,
+   "h": 7.8,
    "material": "rock",
    "top": {
-    "x": -372.81,
-    "y": 468.69,
-    "z": -309.22
+    "x": -367.05,
+    "y": 469.67,
+    "z": -317.04
    },
    "seed": {
     "region": "ko",
@@ -2292,22 +2292,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 4.4,
-      "gained": 6.52,
+      "time": 6,
+      "gained": 8.17,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 6.4,
-      "gained": 7.11,
+      "time": 7.4,
+      "gained": 8.08,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 4.5,
-      "gained": 6.94,
+      "time": 5.5,
+      "gained": 8.41,
       "stage": "top"
      }
     },
@@ -2327,9 +2327,9 @@
    "h": 7.8,
    "material": "rock_alpine",
    "top": {
-    "x": -452.32,
-    "y": 340.38,
-    "z": 93.04
+    "x": -452.27,
+    "y": 340.42,
+    "z": 93.05
    },
    "seed": {
     "region": "ko",
@@ -2346,22 +2346,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.1,
-      "gained": 13.49,
+      "time": 13,
+      "gained": 13.52,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 16.1,
-      "gained": 13.44,
+      "time": 16,
+      "gained": 13.48,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 12.6,
-      "gained": 13.6,
+      "time": 12.8,
+      "gained": 13.69,
       "stage": "top"
      }
     },
@@ -2381,7 +2381,7 @@
    "h": 11.6,
    "material": "snow",
    "top": {
-    "x": -480.01,
+    "x": -480,
     "y": 320.19,
     "z": -362.73
    },
@@ -2400,22 +2400,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 10.6,
+      "time": 10.5,
       "gained": 11.19,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 13.1,
+      "time": 13,
       "gained": 11.18,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 9.9,
-      "gained": 11.21,
+      "time": 9.8,
+      "gained": 11.2,
       "stage": "top"
      }
     },
@@ -2435,8 +2435,8 @@
    "h": 5.1,
    "material": "snow",
    "top": {
-    "x": -545.44,
-    "y": 254.59,
+    "x": -545.42,
+    "y": 254.58,
     "z": 128.37
    },
    "seed": {
@@ -2462,7 +2462,7 @@
       "ok": true,
       "how": "face",
       "time": 5.7,
-      "gained": 4.7,
+      "gained": 4.71,
       "stage": "top"
      },
      "dreadnought": {
@@ -2489,7 +2489,7 @@
    "h": 14.4,
    "material": "basalt",
    "top": {
-    "x": -224.25,
+    "x": -224.24,
     "y": 432.02,
     "z": 8.94
    },
@@ -2508,15 +2508,15 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.3,
+      "time": 13.2,
       "gained": 13.9,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 16.5,
-      "gained": 13.9,
+      "time": 16.4,
+      "gained": 13.89,
       "stage": "top"
      },
      "dreadnought": {
@@ -2545,7 +2545,7 @@
    "top": {
     "x": -488.99,
     "y": 334.55,
-    "z": 27.35
+    "z": 27.38
    },
    "seed": {
     "region": "ko",
@@ -2562,14 +2562,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 10.1,
+      "time": 9.9,
       "gained": 10.26,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 12.4,
+      "time": 12.3,
       "gained": 10.25,
       "stage": "top"
      },
@@ -2577,7 +2577,7 @@
       "ok": true,
       "how": "face",
       "time": 9.4,
-      "gained": 10.21,
+      "gained": 10.18,
       "stage": "top"
      }
     },
@@ -2598,8 +2598,8 @@
    "material": "scree",
    "top": {
     "x": -56.73,
-    "y": 203.79,
-    "z": 162.18
+    "y": 203.8,
+    "z": 162.16
    },
    "seed": {
     "region": "ko",
@@ -2616,7 +2616,7 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 13.3,
+      "time": 13.2,
       "gained": 12.77,
       "stage": "top"
      },
@@ -2624,7 +2624,7 @@
       "ok": true,
       "how": "face",
       "time": 16.3,
-      "gained": 12.75,
+      "gained": 12.76,
       "stage": "top"
      },
      "dreadnought": {
@@ -2651,9 +2651,9 @@
    "h": 18.1,
    "material": "cave_rock",
    "top": {
-    "x": -491.29,
+    "x": -491.34,
     "y": 41.43,
-    "z": -860.11
+    "z": -860.15
    },
    "seed": {
     "region": "onu",
@@ -2671,20 +2671,20 @@
       "ok": true,
       "how": "face",
       "time": 14.4,
-      "gained": 18.01,
+      "gained": 18.02,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.9,
+      "time": 17.8,
       "gained": 18,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 14,
+      "time": 13.9,
       "gained": 18.01,
       "stage": "top"
      }
@@ -2706,8 +2706,8 @@
    "material": "cave_rock",
    "top": {
     "x": -404.43,
-    "y": 65.29,
-    "z": -804.32
+    "y": 65.23,
+    "z": -804.43
    },
    "seed": {
     "region": "onu",
@@ -2724,22 +2724,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 14.4,
-      "gained": 15.49,
+      "time": 14.3,
+      "gained": 15.43,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 17.7,
-      "gained": 15.47,
+      "time": 17.6,
+      "gained": 15.46,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 13.7,
-      "gained": 15.41,
+      "time": 13.8,
+      "gained": 15.42,
       "stage": "top"
      }
     },
@@ -2759,9 +2759,9 @@
    "h": 10.4,
    "material": "cave_rock",
    "top": {
-    "x": -752.46,
-    "y": 16.21,
-    "z": -1205.53
+    "x": -752.43,
+    "y": 16.2,
+    "z": -1205.51
    },
    "seed": {
     "region": "onu",
@@ -2778,22 +2778,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 9.8,
-      "gained": 9.62,
+      "time": 9.7,
+      "gained": 9.6,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 12.2,
-      "gained": 9.65,
+      "time": 12.1,
+      "gained": 9.63,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 9.2,
-      "gained": 9.6,
+      "gained": 9.56,
       "stage": "top"
      }
     },
@@ -2813,7 +2813,7 @@
    "h": 16.2,
    "material": "cave_rock",
    "top": {
-    "x": -480.26,
+    "x": -480.28,
     "y": 59.51,
     "z": -963.09
    },
@@ -2832,22 +2832,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 16.4,
-      "gained": 16.07,
+      "time": 16.3,
+      "gained": 16.08,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 20.2,
+      "time": 20.1,
       "gained": 16.06,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 15.9,
-      "gained": 16.11,
+      "time": 15.8,
+      "gained": 16.12,
       "stage": "top"
      }
     },
@@ -2867,7 +2867,7 @@
    "h": 6.6,
    "material": "mossy_outcrop",
    "top": {
-    "x": -253.09,
+    "x": -253.08,
     "y": 80.67,
     "z": 311.72
    },
@@ -2886,22 +2886,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 6.8,
-      "gained": 6.27,
+      "time": 6.7,
+      "gained": 6.28,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 8.4,
-      "gained": 6.25,
+      "time": 8.3,
+      "gained": 6.26,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 6.2,
-      "gained": 6.32,
+      "gained": 6.34,
       "stage": "top"
      }
     },
@@ -2923,7 +2923,7 @@
    "top": {
     "x": -236.85,
     "y": 67.67,
-    "z": 417.61
+    "z": 417.64
    },
    "seed": {
     "region": "kini",
@@ -2940,7 +2940,7 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 16.7,
+      "time": 16.6,
       "gained": 15.56,
       "stage": "top"
      },
@@ -2948,14 +2948,14 @@
       "ok": true,
       "how": "face",
       "time": 20.6,
-      "gained": 15.6,
+      "gained": 15.57,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
       "time": 16.3,
-      "gained": 15.78,
+      "gained": 15.75,
       "stage": "top"
      }
     },
@@ -2975,9 +2975,9 @@
    "h": 5.5,
    "material": "rock",
    "top": {
-    "x": -360.25,
-    "y": 289.33,
-    "z": 111.58
+    "x": -360.23,
+    "y": 289.31,
+    "z": 111.56
    },
    "seed": {
     "region": "kini",
@@ -2994,22 +2994,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 5,
-      "gained": 5.55,
+      "time": 4.9,
+      "gained": 5.53,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 5.5,
-      "gained": 5.43,
+      "gained": 5.45,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 4.9,
-      "gained": 6.12,
+      "time": 4.8,
+      "gained": 6.1,
       "stage": "top"
      }
     },
@@ -3048,14 +3048,14 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 2.8,
+      "time": 2.6,
       "gained": 3.3,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 3.4,
+      "time": 3.3,
       "gained": 3.3,
       "stage": "top"
      },
@@ -3085,7 +3085,7 @@
    "top": {
     "x": 229.09,
     "y": 4.65,
-    "z": -866.9
+    "z": -866.91
    },
    "seed": {
     "region": "ga",
@@ -3102,15 +3102,15 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 2.9,
+      "time": 2.8,
       "gained": 3.31,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
-      "time": 3.6,
-      "gained": 3.3,
+      "time": 3.5,
+      "gained": 3.31,
       "stage": "top"
      },
      "dreadnought": {

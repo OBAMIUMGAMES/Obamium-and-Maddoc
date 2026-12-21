@@ -11,6 +11,8 @@ import { WeaponPickup } from '../../../src/js/weapons.js';
 import { fakeDreadnought, fakeGreatsword, dt } from '../vs/fixture.mjs';
 
 const DEF = CONFIG.weapons.greatsword, M = DEF.manifest, P = CONFIG.dreadnought.sword.pickup;
+/** Dreadnought's model scale (the game stands the sword at its holder's: dreadnought.js, main.js). */
+const SCALE = CONFIG.dreadnought.height / CONFIG.dreadnought.sourceHeight;
 const noop = () => {};
 const fxLog = () => { const log = { bolts: 0, shockwaves: 0, sparks: 0, glows: 0, dust: 0 }; const fx = { bolt: () => log.bolts++, shockwave: () => log.shockwaves++, sparks: () => log.sparks++, glow: () => { log.glows++; return { sp: { scale: new THREE.Vector3(), material: {} } }; }, glowOff: noop, dust: () => log.dust++, crack: noop, emit: noop, damageNumber: noop }; return { fx, log }; };
 const idle = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, punchHeld: false };
@@ -22,7 +24,7 @@ function world(fx, player) {
 test('the manifestation: controls locked, the camera flies in, energy builds, the blast stands the sword at the spot, the camera dwells then lets go', () => {
   const { fx, log } = fxLog();
   const ui = []; let placed = null;
-  const dir = new WeaponManifestation(M, { fx, ui: { cinematic: (on) => ui.push(on), flash: (k) => ui.push('flash:' + k) }, placePickup: (s) => { placed = new WeaponPickup(DEF, new THREE.Group(), 2.75).place(s.x, s.y, s.z, 0.3); return placed; } });
+  const dir = new WeaponManifestation(M, { fx, ui: { cinematic: (on) => ui.push(on), flash: (k) => ui.push('flash:' + k) }, placePickup: (s) => { placed = new WeaponPickup(DEF, new THREE.Group(), SCALE).place(s.x, s.y, s.z, 0.3); return placed; } });
   const player = { pos: new THREE.Vector3(0, 0, 0) };
   const w = world(fx, player);
   dir.start({ x: 10, y: 0, z: 4 }, player);
@@ -57,7 +59,7 @@ test('the pickup: he turns, steps, bends and grips; the sword changes hands exac
   const { fx, log } = fxLog();
   const w = world(fx, f);
   f.facing = Math.PI; f.pos.set(0, 0, 0); f.hp = 480; f.meter = 33;
-  const pk = new WeaponPickup(DEF, new THREE.Group(), 2.75).place(1.4, 0, 4.2, 0.4); // within the pickup's reach of him
+  const pk = new WeaponPickup(DEF, new THREE.Group(), SCALE).place(1.4, 0, 4.2, 0.4); // within the pickup's reach of him
   const weapon = fakeGreatsword(f);
   const ui = []; const banners = [];
   const scene = new WeaponPickupScene(P, f, pk, weapon, { fx, audio: new Proxy({}, { get: () => noop }), ui: { cinematic: (on) => ui.push(on), banner: (t) => banners.push(t) }, map: w.map, restArm: CONFIG.dreadnought.breathLoops.SwordIdle.arm });
@@ -91,7 +93,7 @@ test('the pickup: he turns, steps, bends and grips; the sword changes hands exac
   assert.ok(weapon.grips.rest.primary === weapon.grips.pack.primary && Math.abs(weapon.grips.rest.secondary - weapon.grips.pack.secondary) < 0.02, 'the handle does not slide in his fist');
   assert.ok(ui.includes(false) && banners.length === 1 && log.shockwaves >= 2 && w.shakes.length > 0, 'letterbox off, the pulse');
   // the camera: low and in during the scene, released at the end
-  const s2 = new WeaponPickupScene(P, fakeDreadnought(), new WeaponPickup(DEF, new THREE.Group(), 2.75).place(1.4, 0, 4.2, 0), fakeGreatsword(f), { fx, ui: { cinematic: noop }, map: w.map });
+  const s2 = new WeaponPickupScene(P, fakeDreadnought(), new WeaponPickup(DEF, new THREE.Group(), SCALE).place(1.4, 0, 4.2, 0), fakeGreatsword(f), { fx, ui: { cinematic: noop }, map: w.map });
   s2.start();
   const ws = [];
   const w2 = world(fx, s2.f);

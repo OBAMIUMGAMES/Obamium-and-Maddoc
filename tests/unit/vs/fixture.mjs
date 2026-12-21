@@ -68,8 +68,12 @@ export function mixamoRig(model, H, at = {}) {
 /** Toaku: hands clasped in front of the chest; the flying kick carries him ~2 m. */
 export function fakeToaku() {
   const s = shell('toaku', TOAKU_CHANNELS);
+  // his model carries the real one's scale (height / sourceHeight), so his bind-pose points (source units: the energy
+  // arms' shoulders, the vents, the eyes) land where they do in the game; the bones stand in game metres under it
+  const k = CONFIG.toaku.height / CONFIG.toaku.sourceHeight, inner = new THREE.Group();
+  s.model.scale.setScalar(k); inner.scale.setScalar(1 / k); s.model.add(inner);
   // a full Mixamo rig (the ragdoll needs it), with the joints the moves read where they always were
-  const rig = mixamoRig(s.model, 3.6, { Spine2: [0, 2.7, 0], Head: [0, 3.3, 0.05], LeftForeArm: [0.35, 2.45, 0.6], RightForeArm: [-0.35, 2.45, 0.6], LeftHand: [0.1, 2.3, 1.1], RightHand: [-0.1, 2.3, 1.1], LeftFoot: [0.2, 0.3, 0.3] });
+  const rig = mixamoRig(inner, 3.6, { Spine2: [0, 2.7, 0], Head: [0, 3.3, 0.05], LeftForeArm: [0.35, 2.45, 0.6], RightForeArm: [-0.35, 2.45, 0.6], LeftHand: [0.1, 2.3, 1.1], RightHand: [-0.1, 2.3, 1.1], LeftFoot: [0.2, 0.3, 0.3] });
   s.bones = rig.bones;
   s.restore = rig.restore;
   // the ENERGY OVERFLOW emote's real length (Charged_Spell_Cast, measured on the rig)
@@ -166,11 +170,11 @@ export const FAKES = { toaku: fakeToaku, tahu: fakeTahu, dreadnought: fakeDreadn
 
 /**
  * A greatsword for a fake Dreadnought: a bare prop, grips fitted on the fake rig (no clips: the hand
- * convention). The fake rigs stand in game metres with unscaled bones (the real model is scaled 2.75 x), so
+ * convention). The fake rigs stand in game metres with unscaled bones (the real model is scaled 5.3 x), so
  * the weapon's size factor carries that scale: its blade is as long as in the game.
  */
 export function fakeGreatsword(f) {
-  const def = { ...CONFIG.weapons.greatsword, sizeFactor: CONFIG.dreadnought.height / CONFIG.dreadnought.sourceHeight };
+  const W = CONFIG.weapons.greatsword, def = { ...W, sizeFactor: (W.sizeFactor || 1) * CONFIG.dreadnought.height / CONFIG.dreadnought.sourceHeight };
   return new Weapon(def, new THREE.Group(), fitGrips(def, f.inst.bones, {}));
 }
 /** Arm a fake fighter with the greatsword (resting on his shoulder, at once). */

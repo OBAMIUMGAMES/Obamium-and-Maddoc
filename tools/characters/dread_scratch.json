@@ -1,0 +1,165 @@
+{
+ "front": 0.06,
+ "hand": 0.08,
+ "joints": {
+  "Hips": [
+   0,
+   -0.002,
+   0.538
+  ],
+  "Spine": [
+   0,
+   -0.002,
+   0.603
+  ],
+  "Spine1": [
+   0,
+   -0.01,
+   0.661
+  ],
+  "Spine2": [
+   0,
+   -0.013,
+   0.714
+  ],
+  "Neck": [
+   0,
+   -0.017,
+   0.76
+  ],
+  "Head": [
+   0,
+   -0.029,
+   0.787
+  ],
+  "HeadTop_End": [
+   0,
+   -0.04,
+   0.9
+  ],
+  "LeftShoulder": [
+   0.067,
+   -0.021,
+   0.73
+  ],
+  "LeftArm": [
+   0.186,
+   0.03,
+   0.74
+  ],
+  "LeftForeArm": [
+   0.201,
+   0.033,
+   0.607
+  ],
+  "LeftHand": [
+   0.237,
+   0.008,
+   0.469
+  ],
+  "LeftUpLeg": [
+   0.071,
+   -0.002,
+   0.515
+  ],
+  "LeftLeg": [
+   0.105,
+   -0.01,
+   0.305
+  ],
+  "LeftFoot": [
+   0.144,
+   0.044,
+   0.071
+  ],
+  "LeftToeBase": [
+   0.159,
+   -0.006,
+   0.036
+  ],
+  "LeftToe_End": [
+   0.165,
+   -0.075,
+   0.036
+  ]
+ },
+ "radius": {
+  "Hips": 0.08,
+  "Spine": 0.085,
+  "Spine1": 0.09,
+  "Spine2": 0.095,
+  "Neck": 0.04,
+  "Head": 0.06,
+  "Shoulder": 0.035,
+  "Arm": 0.045,
+  "ForeArm": 0.045,
+  "Hand": 0.04,
+  "UpLeg": 0.055,
+  "Leg": 0.05,
+  "Foot": 0.045,
+  "ToeBase": 0.035
+ },
+ "rules": [
+  {
+   "box": [
+    0.05,
+    0.25,
+    -0.2,
+    0.2,
+    -0.01,
+    0.05
+   ],
+   "bones": {
+    "LeftFoot": 1.0
+   },
+   "mirror": true
+  },
+  {
+   "box": [
+    0.12,
+    0.3,
+    -0.06,
+    0.2,
+    0.72,
+    0.95
+   ],
+   "bones": {
+    "LeftPauldron": 1.0
+   },
+   "mirror": true
+  },
+  {
+   "box": [
+    0.06,
+    0.125,
+    0.0,
+    0.12,
+    0.83,
+    1.0
+   ],
+   "minExt": 0.1,
+   "bones": {
+    "Spine2": 1.0
+   },
+   "mirror": true
+  }
+ ],
+ "torsoX": 0.11,
+ "noVote": [
+  "ToeBase"
+ ],
+ "extra": [
+  {
+   "name": "LeftPauldron",
+   "parent": "LeftShoulder",
+   "like": "LeftArm",
+   "head": [
+    0.125,
+    0.02,
+    0.78
+   ],
+   "mirror": true
+  }
+ ],
+ "keep": "(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[1-4]"
+}

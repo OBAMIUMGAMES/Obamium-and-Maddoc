@@ -1773,6 +1773,7 @@ export class Dreadnought extends ClipFighter {
     const holdW = this.baked ? 0 : this.ikW * this.ikW * (3 - 2 * this.ikW);
     if (this.hold.neutral === null) this.armRests();
     this.holdInfo = holdW > 0.001 ? holdTwoHanded(W, B, holdW, this.hold) : null;
+    if (this.holdInfo && this.follow) this.follow(); // the pauldrons after the arms the hold moved
     // the off hand's fingers closed round the handle (the captured guard's off fist) whenever a hold is solved live
     const fist = P.SwordGuardArms;
     if (fist && holdW > 0.001) {

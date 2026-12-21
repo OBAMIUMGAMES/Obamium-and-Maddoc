@@ -15,6 +15,7 @@ import { smooth } from './pose.js';
 import { sampleRoot, poseFromClip } from './clipUtils.js';
 import { Ragdoll } from './ragdoll.js';
 import { perFrame, rateLerp } from './timestep.js';
+import { armourFollowers } from './armourFollow.js';
 
 /**
  * VS MODE states in which a fighter is out of its own (or its CPU's) control: held in a grip, thrown,
@@ -96,6 +97,8 @@ export class ClipFighter extends Fighter {
     this.koRest = false;  // a knocked-out body has come to rest
     this.poseBlend = null; // ragdoll pose -> get-up clip blend
     this.weights = Object.fromEntries(channels.map((n) => [n, n === 'Idle' ? 1 : 0]));
+    /** Rigid armour on helper bones that follows a limb (src/js/armourFollow.js; cfg.follow), or null. */
+    this.follow = armourFollowers(inst.bones, cfg.follow);
     const A = inst.actions;
     const loops = new Set(['Run', 'Walk', ...Object.keys(cfg.breathLoops || {}), ...(cfg.loopClips || [])]); // play on their own, looping
     for (const n of channels) {
@@ -477,6 +480,7 @@ export class ClipFighter extends Fighter {
     if (this.poseBlend) this.restoreClipPose();
     this.inst.mixer.update(dt);
     if (this.poseBlend) this.applyPoseBlend(dt);
+    if (this.follow) this.follow();
     this.hurtK = Math.max(0, this.hurtK - dt * 4);
     this.pitchSm += (this.pitch - this.pitchSm) * Math.min(1, dt * this.pitchRate);
     const holder = this.inst.holder;

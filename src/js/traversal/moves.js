@@ -85,7 +85,7 @@ export function startVault(tr, world) {
   };
   if (p.kind === 'vault') {
     // the clip's approach as long as the real one: started that far in (the whole of it when the box is farther)
-    const m = tr.C.TR_Vault, B = V.box, z0 = rootAt(m, 0, _a).z;
+    const m = tr.C.TR_Vault, B = tr.vaultBox, z0 = rootAt(m, 0, _a).z;
     const left = B[0] - z0 - p.near / s;
     const t0 = left > 0 ? timeAtTravel(m, left) : 0;
     tr.vault = { ...base, clip: 'TR_Vault', phase: 'air', zs: rootAt(m, t0, _a).z, zl: rootAt(m, m.events.land, _a).z };
@@ -136,7 +136,7 @@ function stepVault(tr, dt, ctl, world) {
 }
 
 function stepBox(tr, dt, ctl, world, Vt) {
-  const f = tr.f, m = tr.C.TR_Vault, E = m.events, B = tr.cfg.vault.box, s = tr.s;
+  const f = tr.f, m = tr.C.TR_Vault, E = m.events, B = tr.vaultBox, s = tr.s;
   const prev = tr.ct;
   tr.ct = Math.min(m.duration, tr.ct + dt * Vt.rate);
   if (prev < E.takeoff && tr.ct >= E.takeoff) world.audio.jump();
