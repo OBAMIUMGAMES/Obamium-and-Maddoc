@@ -1,0 +1,30 @@
+{
+ "LOD0": {
+  "po_spire_b_stone_LOD0": 8000,
+  "total": 8000
+ },
+ "LOD1": {
+  "po_spire_b_stone_LOD1": 3200,
+  "total": 3200
+ },
+ "LOD2": {
+  "po_spire_b_stone_LOD2": 1120,
+  "total": 1120
+ },
+ "textures": {
+  "po_spire_b_stone": {
+   "basecolor": "po_spire_b_stone_basecolor.jpg",
+   "normal": "po_spire_b_stone_normal.png",
+   "orm": "po_spire_b_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "spire_b",
+  "src_tris": 323772,
+  "size": [
+   11.41,
+   6.44,
+   16.59
+  ]
+ }
+}

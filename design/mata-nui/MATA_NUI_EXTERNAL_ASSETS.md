@@ -183,8 +183,14 @@ World coordinates are the built island's (metres: x east, z south; `assets/world
 
 ## 5. Po-Wahi
 
-Po-Koro is built (report 3.9): the ring of rock, the domes, the Koli field with its terraces. Its people carve,
-and everything they carved is missing: that is exactly what a kit of rules cannot make.
+Po-Koro is built (report 3.9) and rebuilt at landmark quality (task #14): baked sandstone domes and Turaga Onewa's
+house with a stone Komau (tools/landmarks/village_po.py), a ring of baked spires, mesas and boulders and the head
+gate (po_rocks.py), the carvers' yard of half-cut Matoran heads from the owner's model (po_carvings.py), market
+stalls (po_market.py) and pebble strips (po_rocks.py `pebbles`). The plan (tools/matanui/09_structures.py po_koro,
+the owner's direction): a main street of pale flags edged with pebbles from the gate to the open middle and Onewa's
+door; a market square off the street's north side, six stalls under striped cloths round it and the carvings along
+its back; the Koli field to the south side; little yards of houses each joined by a pebble-edged lane of trodden
+earth to the street, the middle or another lane (the ground painted from out/paint.json by 02_surface.py).
 
 ### PO-01 The gate: a great Matoran head whose mouth is the way in
 
@@ -193,7 +199,7 @@ and everything they carved is missing: that is exactly what a kit of rules canno
 | Blocked by | **Hands** (a sculpture), and a better **reference**: one thumbnail is in hand |
 | What the sources give | The entrance is "carved into the mouth of a large Matoran head" [DIGEST bs01:Path_of_Prophecies]; the village is "surrounded by huge rocks and there was only one entrance in" [DIGEST fw:Po-Koro]. The thumbnail (reference/03-po-wahi, `po-koro-gate`): a large carved stone head with a glowing doorway at its mouth, grey-blue stone, jagged tan rock with navy shadows beside it, a stack of carved blocks at the left, dusk light |
 | Reference needed | A larger picture of the 2001 gate: the head's brow and eyes, how the mouth frames the doorway, whether the head stands free or is cut from the ring's rock |
-| Built instead | Nothing stands in for it. The ring of rock has ONE gap, 16 m clear between two of its tallest pinnacles, looking east down the road; two pennants stand inside it. Its middle is at (-13.6, -1337.0), ground 40.5 m |
+| Built | tools/landmarks/po_rocks.py `gate`: a 42 m cliff of the ring, 62 m wide, the owner's Matoran head carved 26 m tall on its outer face, the way in a keyhole through its mouth (a slot 4.4-4.8 m wide and 7.6 m high under a round 5.6 m across: Dreadnought's 5.2 m passes). It stands at (-15.8, -1337.2), ground 40.3 m |
 | Place kept for it | The gap. Three circles of 14 m along the road outside it, at (-15.8, -1337.2), (2.1, -1335.7) and (20.0, -1334.2), are kept free of rocks and plants by the scatter step |
 | Size | A head 13 to 15 m tall and 16 m wide (it closes the gap), its mouth a clear opening of at least 6 by 7.5 m (a fighter of 5.2 m passes: bible 3.5) |
 | Budget | 6,000 / 2,200 / 400 triangles. Material `stone`, a single stone (a = 0), grey-blue (#72736e) warming to the ring's tan (#bc9465 to #eacd98); the doorway's light `glow` if the reference confirms it by day |

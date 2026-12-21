@@ -1,0 +1,30 @@
+{
+ "LOD0": {
+  "po_pebbles_stone_LOD0": 1400,
+  "total": 1400
+ },
+ "LOD1": {
+  "po_pebbles_stone_LOD1": 560,
+  "total": 560
+ },
+ "LOD2": {
+  "po_pebbles_stone_LOD2": 196,
+  "total": 196
+ },
+ "textures": {
+  "po_pebbles_stone": {
+   "basecolor": "po_pebbles_stone_basecolor.jpg",
+   "normal": "po_pebbles_stone_normal.png",
+   "orm": "po_pebbles_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "pebbles",
+  "src_tris": 31184,
+  "size": [
+   3.14,
+   0.66,
+   0.36
+  ]
+ }
+}

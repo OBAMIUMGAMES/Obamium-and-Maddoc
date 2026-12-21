@@ -109,7 +109,17 @@ export function buildMataNui(world, cfg, assets = {}) {
   const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
   // the landmarks: the stone Toa head, the Great Telescope (absent until tools/landmarks/game_export.mjs has made them)
-  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon }) : null;
+  // (a village's baked houses are landmarks standing many times: the structures' pieces `lm/<id>` say where)
+  const copies = new Map();
+  for (const st of (meta.structures && meta.structures.sites) || []) {
+    for (const p of st.pieces) {
+      if (!p.m.startsWith('lm/')) continue;
+      const id = p.m.slice(3);
+      if (!copies.has(id)) copies.set(id, []);
+      copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1 });
+    }
+  }
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies }) : null;
   if (landmarks) group.add(landmarks.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;

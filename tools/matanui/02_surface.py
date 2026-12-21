@@ -19,6 +19,7 @@ Per height sample:
     sun: SUN below), softened.
 """
 import json
+import os
 
 import numpy as np
 from PIL import Image
@@ -370,6 +371,31 @@ def main():
         here = F.smoothstep(1.5, -1.5, out_m)
         paved = np.maximum(paved, here)
         paved_tone = np.where((here > 0)[..., None], np.array(P['tone'])[None, None, :], paved_tone)
+    # ... and by shape (tools/matanui/09_structures.py writes them: run it before this step): a village's street and
+    # squares of flags, its lanes of trodden earth
+    trodden = []
+    paint = f'{W.OUT}/paint.json'
+    for P in (json.load(open(paint)) if os.path.exists(paint) else []):
+        if 'disc' in P:
+            out_m = np.hypot(gxw - P['disc'][0], gzw - P['disc'][1]) - P['r']
+        elif 'box' in P:
+            bx, bz, ex, ez, hu, hv = P['box']
+            du, dv = (gxw - bx) * ex + (gzw - bz) * ez, -(gxw - bx) * ez + (gzw - bz) * ex
+            out_m = np.maximum(np.abs(du) - hu, np.abs(dv) - hv)
+        else:                                       # a path: a polyline `w` wide
+            out_m = np.full(h.shape, np.inf)
+            for (ax, az), (bx, bz) in zip(P['path'][:-1], P['path'][1:]):
+                abx, abz = bx - ax, bz - az
+                t = np.clip(((gxw - ax) * abx + (gzw - az) * abz) / max(abx * abx + abz * abz, 1e-9), 0, 1)
+                out_m = np.minimum(out_m, np.hypot(gxw - ax - abx * t, gzw - az - abz * t) - P['w'] / 2)
+        here = F.smoothstep(0.8, -0.8, out_m)
+        if P['mat'] == 'paving':
+            paved = np.maximum(paved, here)
+            paved_tone = np.where((here > 0)[..., None], np.array(P.get('tone', (1.0, 1.0, 1.0)))[None, None, :], paved_tone)
+        else:
+            trodden.append((here > 0.5, ID[P['mat']]))
+    for where, m in trodden:
+        mat[where] = m
     mat[paved > 0.5] = ID['paving']
 
     # ---------------- tint: slow colour variation, neutral 128 ----------------

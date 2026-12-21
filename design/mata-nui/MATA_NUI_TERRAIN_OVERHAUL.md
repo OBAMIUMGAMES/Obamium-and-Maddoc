@@ -709,7 +709,7 @@ The other 35 checks were not re-run on 0.28.1: its changes are two ground textur
 
 ## How to regenerate
 
-The island's data: `tools/matanui/` in this order: `01_terrain.py`, `02_surface.py`, `09_structures.py`,
+The island's data: `tools/matanui/` in this order: `01_terrain.py`, `09_structures.py`, `02_surface.py`,
 `06_scatter.py`, `08_chart.py`, `04_check.py`, `05_textures.py`, `03_export.py`. Then the surveys:
 `node tools/matanui/walkcheck.mjs --strict` and `node tools/matanui/traversecheck.mjs --write`. Then
 `npm run build:web && npm test`. `05_textures.py` needs the scans in `tools/envassets/cache/`

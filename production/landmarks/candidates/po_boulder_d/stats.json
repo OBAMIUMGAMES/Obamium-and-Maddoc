@@ -1,0 +1,30 @@
+{
+ "LOD0": {
+  "po_boulder_d_stone_LOD0": 3000,
+  "total": 3000
+ },
+ "LOD1": {
+  "po_boulder_d_stone_LOD1": 1200,
+  "total": 1200
+ },
+ "LOD2": {
+  "po_boulder_d_stone_LOD2": 420,
+  "total": 420
+ },
+ "textures": {
+  "po_boulder_d_stone": {
+   "basecolor": "po_boulder_d_stone_basecolor.jpg",
+   "normal": "po_boulder_d_stone_normal.png",
+   "orm": "po_boulder_d_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "boulder_d",
+  "src_tris": 153104,
+  "size": [
+   7.67,
+   5.21,
+   3.35
+  ]
+ }
+}

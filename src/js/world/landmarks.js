@@ -10,10 +10,17 @@
  *
  * Its ground is a MOUND (ground.js): the top of what is drawn, so a body climbs its stairs, walks its terrace, its
  * deck and its arch, is stopped by its walls and may jump off anywhere - no rail, no invisible wall.
+ *
+ * A landmark listed with `copies` (a village's house: tools/landmarks/village_po.py) stands wherever the island's
+ * structures put a piece `lm/<id>` (tools/matanui/09_structures.py). Its copies share its meshes: one instanced mesh
+ * per material and level, each copy at the level its own distance is worth, each on its own mound.
  */
 import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
+
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0);
+const REFILL = 2;             // m the viewer moves before the copies' levels are looked at again
 
 const FRAG_PARS = /* glsl */`
 ${HORIZON_GLSL}
@@ -81,6 +88,8 @@ function litMaterial(U, params) {
  * @param {import('./ground.js').Ground} o.ground the island's ground rules: each landmark's mound is added to it
  * @param {object} o.cfg CONFIG.matanui.landmarks
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js)
+ * @param {Map<string, {x:number, y:number, z:number, yaw:number, s?:number}[]>} [o.copies] where each `copies` landmark
+ *   stands (`s`: times its size)
  */
 export function createLandmarks(o) {
   const { data, ground, cfg } = o;
@@ -94,10 +103,117 @@ export function createLandmarks(o) {
   const stats = { drawn: 0, triangles: 0, levels: {} };
   const sites = [];
 
+  /** A landmark's material `name`: its baked pictures, or its plain colour. */
+  function materialOf(L, name) {
+    const def = L.materials[name] || {};
+    const t = o.textures && o.textures[`${L.id}_${name}`];
+    // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
+    const metal = (def.metalness ?? 0) > 0.5;
+    const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
+    const mat = t
+      ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
+        roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
+        ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) })
+      : def.unlit
+        ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
+        : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
+    materials.push(mat);
+    return { mat, textured: !!t };
+  }
+  function geometryOf(a, textured) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
+    if (a.uv && textured) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(a.index, 1));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return geo;
+  }
+
+  /** A landmark that stands many times: instanced meshes per material and level, a mound per copy. */
+  function buildCopies(L, parts, list) {
+    const holder = new THREE.Group();
+    holder.name = `landmark:${L.id}`;
+    const n = list.length;
+    const levels = [[], [], []], tris = [0, 0, 0], box = new THREE.Box3();
+    for (const [name, e] of parts) {
+      const { mat, textured } = materialOf(L, name);
+      e.lods.forEach((a, k) => {
+        if (!a) return;
+        const geo = geometryOf(a, textured);
+        if (k === 0) box.union(geo.boundingBox);
+        const mesh = new THREE.InstancedMesh(geo, mat, n);
+        mesh.name = `${L.id}:${name}:${k}`;
+        mesh.count = 0;
+        mesh.receiveShadow = true;
+        mesh.castShadow = false;
+        holder.add(mesh);
+        levels[k].push(mesh);
+        tris[k] += a.index.length / 3;
+        if (k === L.shadow && cfg.shadows) {
+          const caster = new THREE.InstancedMesh(geo, shadowOnly, n);
+          caster.name = `${L.id}:${name}:shadow`;
+          caster.castShadow = true;
+          caster.receiveShadow = false;
+          list.forEach((c, i) => caster.setMatrixAt(i, c.matrix));
+          caster.computeBoundingSphere();
+          holder.add(caster);
+        }
+      });
+    }
+    group.add(holder);
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const mound = landmarkMound(parts, cfg.moundCell, L.clear || []);
+    for (const c of list) {
+      c.centre = sphere.center.clone().applyMatrix4(c.matrix);
+      c.level = -1;
+      c.radius = sphere.radius * (c.s || 1);
+      c.mound = mound ? ground.addMound({ x: c.x, z: c.z, y: c.y, yaw: c.yaw, s: c.s || 1, g: mound, id: `landmark:${L.id}` }) : null;
+    }
+    sites.push({ L, holder, copies: list, levels, tris, radius: sphere.radius, last: null, drawnTris: 0, level: -1, mound: null });
+  }
+
+  /** Each copy at the level its distance is worth: the instanced meshes refilled (when the viewer has moved). */
+  function fillCopies(s, at) {
+    if (s.last && Math.hypot(at.x - s.last.x, at.z - s.last.z) < REFILL) return;
+    s.last = { x: at.x, z: at.z };
+    // (a small piece drawn only close by - `far` - keeps its own distances: the game's one pair is for the great ones)
+    const lod = (s.L.far && s.L.lod) || cfg.lod || s.L.lod;
+    const counts = [0, 0, 0];
+    let best = 2;
+    const far = s.L.far ?? Infinity;   // (a copy further than `far` is not drawn: the pebbles that edge a village's ways)
+    for (const c of s.copies) {
+      const d = Math.max(0, Math.hypot(at.x - c.centre.x, at.z - c.centre.z) - c.radius);
+      if (d > far) { c.level = -1; continue; }
+      c.level = landmarkLevel(d, lod, c.level, cfg.slack);
+      const k = c.level, i = counts[k]++;
+      for (const m of s.levels[k]) m.setMatrixAt(i, c.matrix);
+      if (k < best) best = k;
+    }
+    s.drawnTris = 0;
+    s.levels.forEach((ms, k) => {
+      for (const m of ms) {
+        m.count = counts[k];
+        m.visible = counts[k] > 0;
+        m.instanceMatrix.needsUpdate = true;
+        if (counts[k]) m.computeBoundingSphere();
+      }
+      s.drawnTris += counts[k] * s.tris[k];
+    });
+    s.level = best;
+  }
+
   for (const L of data.list.landmarks) {
     const bytes = data.files[L.id];
     if (!bytes) continue;
     const parts = parseLandmark(bytes);
+    if (L.copies) {
+      const list = ((o.copies && o.copies.get(L.id)) || []).map((c) => ({ ...c,
+        matrix: new THREE.Matrix4().compose(_v.set(c.x, c.y, c.z), _q.setFromAxisAngle(_up, c.yaw), _one.clone().setScalar(c.s || 1)) }));
+      if (list.length) buildCopies(L, parts, list);
+      continue;
+    }
     const holder = new THREE.Group();
     holder.name = `landmark:${L.id}`;
     holder.position.set(L.at[0], L.at[1], L.at[2]);
@@ -107,28 +223,10 @@ export function createLandmarks(o) {
     const tris = [0, 0, 0];
     const sphere = new THREE.Sphere(), box = new THREE.Box3();
     for (const [name, e] of parts) {
-      const def = L.materials[name] || {};
-      const t = o.textures && o.textures[`${L.id}_${name}`];
-      // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
-      const metal = (def.metalness ?? 0) > 0.5;
-      const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
-      const mat = t
-        ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
-          roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
-          ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) })
-        : def.unlit
-          ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
-          : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
-      materials.push(mat);
+      const { mat, textured } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
-        if (a.uv && t) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
-        geo.setIndex(new THREE.BufferAttribute(a.index, 1));
-        geo.computeBoundingSphere();
-        geo.computeBoundingBox();
+        const geo = geometryOf(a, textured);
         if (k === 0) box.union(geo.boundingBox);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = `${L.id}:${name}:${k}`;
@@ -167,6 +265,12 @@ export function createLandmarks(o) {
     for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
     let drawn = 0, triangles = 0;
     for (const s of sites) {
+      if (s.copies) {
+        s.holder.visible = !deep;
+        if (!deep) { fillCopies(s, at); drawn++; triangles += s.drawnTris; }
+        stats.levels[s.L.id] = s.level;
+        continue;
+      }
       const d = Math.max(0, Math.hypot(at.x - s.centre.x, at.z - s.centre.z) - s.radius);
       const lod = cfg.lod || s.L.lod;
       const level = landmarkLevel(d, lod, s.level, cfg.slack);
@@ -184,6 +288,7 @@ export function createLandmarks(o) {
   function dispose() {
     for (const s of sites) {
       if (s.mound) ground.removeMound(s.mound);
+      for (const c of s.copies || []) if (c.mound) ground.removeMound(c.mound);
       s.holder.traverse((m) => { if (m.isMesh && m.material !== shadowOnly) m.geometry.dispose(); });
     }
     for (const m of materials) { m.dispose(); if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); }

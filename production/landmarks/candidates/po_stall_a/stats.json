@@ -1,0 +1,27 @@
+{
+ "piece": "stall_a",
+ "stone_tris": 386244,
+ "cloth_tris": 6392,
+ "size": [
+  4.66,
+  3.55,
+  3.4
+ ],
+ "lods": {
+  "LOD0": {
+   "po_stall_a_stone_LOD0": 3200,
+   "po_stall_a_cloth_LOD0": 1400,
+   "total": 4600
+  },
+  "LOD1": {
+   "po_stall_a_stone_LOD1": 1440,
+   "po_stall_a_cloth_LOD1": 630,
+   "total": 2070
+  },
+  "LOD2": {
+   "po_stall_a_stone_LOD2": 576,
+   "po_stall_a_cloth_LOD2": 252,
+   "total": 828
+  }
+ }
+}

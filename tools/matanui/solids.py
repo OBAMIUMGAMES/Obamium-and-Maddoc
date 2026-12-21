@@ -63,6 +63,7 @@ WADE = 1.0              # m of water a body walks into (src/js/world/ground.js G
 NOT_MATTER = {'halo'}   # light: drawn, but nothing to walk into (a lit doorway or a flame is a surface like any other)
 
 KITS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/world/kits'))
+LANDMARK_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/world/landmarks'))
 _TYPES = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 _WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 _kits, _models = {}, {}
@@ -74,6 +75,15 @@ def _kit(kit):
         n = struct.unpack('<I', blob[12:16])[0]
         _kits[kit] = (json.loads(blob[20:20 + n]), blob[20 + n + 8:])
     return _kits[kit]
+
+
+def _landmark(lid):
+    key = f'lm/{lid}'
+    if key not in _kits:
+        blob = open(os.path.join(LANDMARK_DIR, f'{lid}.glb'), 'rb').read()
+        n = struct.unpack('<I', blob[12:16])[0]
+        _kits[key] = (json.loads(blob[20:20 + n]), blob[20 + n + 8:])
+    return _kits[key]
 
 
 def _accessor(doc, bin_, i):
@@ -93,10 +103,17 @@ def model_triangles(name, skip=()):
     key = (name, tuple(sorted(skip)))
     if key not in _models:
         kit, model = name.split('/')
-        doc, bin_ = _kit(kit)
-        node = next(n for n in doc['nodes'] if n.get('name') == f'{model}__lod0')
+        if kit == 'lm' and not os.path.exists(os.path.join(LANDMARK_DIR, f'{model}.glb')):
+            # (a landmark not exported yet: nothing drawn, nothing solid; game_export.mjs makes it)
+            print(f'solids: {name} not exported yet: no triangles', flush=True)
+            _models[key] = np.zeros((0, 3, 3))
+            return _models[key]
+        doc, bin_ = _kit(kit) if kit != 'lm' else _landmark(model)   # ('lm/<id>': a village's baked house, a landmark)
+        # (a kit's model is one node; a landmark is a node per material, each `<material>__lod0`)
+        nodes = [n for n in doc['nodes'] if n.get('name') == f'{model}__lod0'] if kit != 'lm' else \
+            [n for n in doc['nodes'] if n.get('name', '').endswith('__lod0')]
         parts = []
-        for prim in doc['meshes'][node['mesh']]['primitives']:
+        for prim in (q for n in nodes for q in doc['meshes'][n['mesh']]['primitives']):
             if doc['materials'][prim['material']]['name'] in NOT_MATTER | set(skip):
                 continue
             P = _accessor(doc, bin_, prim['attributes']['POSITION']).astype(np.float64)

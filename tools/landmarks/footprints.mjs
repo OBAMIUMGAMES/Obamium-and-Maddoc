@@ -24,6 +24,7 @@ function main() {
   const list = JSON.parse(readFileSync(`${LM}/landmarks.json`, 'utf8'));
   const out = { note: 'made by tools/landmarks/footprints.mjs from assets/world/landmarks: do not edit', landmarks: [] };
   for (const L of list.landmarks) {
+    if (L.copies) continue;      // (a house standing many times: the structures' pieces, fitted by tools/matanui/solids.py)
     const m = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), 0.4, L.clear || []);
     // the mound's corners in the world: the grid's box
     const xs = [], zs = [];

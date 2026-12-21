@@ -837,12 +837,7 @@
   {
    "id": "po_carvings",
    "name": "CARVERS' YARD",
-   "at": [
-    -109.4,
-    41.25,
-    -1343.6
-   ],
-   "yaw": 1.5707963267948966,
+   "copies": true,
    "lod": [
     80,
     260
@@ -864,6 +859,378 @@
     }
    },
    "gpuBytes": 1252576
+  },
+  {
+   "id": "po_hut_a",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    7000,
+    2800,
+    980
+   ],
+   "materials": {
+    "po_hut_a_stone": {
+     "colour": "po_hut_a_po_hut_a_stone_c",
+     "normal": "po_hut_a_po_hut_a_stone_n",
+     "size": 1024,
+     "roughness": 0.654,
+     "metalness": 0.003,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "po_hut_b",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    9000,
+    3600,
+    1260
+   ],
+   "materials": {
+    "po_hut_b_stone": {
+     "colour": "po_hut_b_po_hut_b_stone_c",
+     "normal": "po_hut_b_po_hut_b_stone_n",
+     "size": 1024,
+     "roughness": 0.642,
+     "metalness": 0.003,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "po_hut_c",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    12000,
+    4800,
+    1680
+   ],
+   "materials": {
+    "po_hut_c_stone": {
+     "colour": "po_hut_c_po_hut_c_stone_c",
+     "normal": "po_hut_c_po_hut_c_stone_n",
+     "size": 2048,
+     "roughness": 0.699,
+     "metalness": 0.004,
+     "gpuBytes": 4995424
+    }
+   },
+   "gpuBytes": 4995424
+  },
+  {
+   "id": "po_hut_d",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    3500,
+    1400,
+    490
+   ],
+   "materials": {
+    "po_hut_d_stone": {
+     "colour": "po_hut_d_po_hut_d_stone_c",
+     "normal": "po_hut_d_po_hut_d_stone_n",
+     "size": 512,
+     "roughness": 0.622,
+     "metalness": 0.005,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "po_turaga",
+   "name": "TURAGA ONEWA'S HOUSE",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 2,
+   "tris": [
+    15969,
+    6369,
+    2209
+   ],
+   "materials": {
+    "po_turaga_stone": {
+     "colour": "po_turaga_po_turaga_stone_c",
+     "normal": "po_turaga_po_turaga_stone_n",
+     "size": 2048,
+     "roughness": 0.775,
+     "metalness": 0.004,
+     "gpuBytes": 4995424
+    }
+   },
+   "gpuBytes": 4995424
+  },
+  {
+   "id": "po_spire_a",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "tris": [
+    9000,
+    3600,
+    1260
+   ],
+   "materials": {
+    "po_spire_a_stone": {
+     "colour": "po_spire_a_po_spire_a_stone_c",
+     "normal": "po_spire_a_po_spire_a_stone_n",
+     "size": 1024,
+     "roughness": 0.701,
+     "metalness": 0.006,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "po_spire_b",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "tris": [
+    8000,
+    3200,
+    1120
+   ],
+   "materials": {
+    "po_spire_b_stone": {
+     "colour": "po_spire_b_po_spire_b_stone_c",
+     "normal": "po_spire_b_po_spire_b_stone_n",
+     "size": 1024,
+     "roughness": 0.645,
+     "metalness": 0.006,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "po_mesa_c",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "tris": [
+    8000,
+    3200,
+    1120
+   ],
+   "materials": {
+    "po_mesa_c_stone": {
+     "colour": "po_mesa_c_po_mesa_c_stone_c",
+     "normal": "po_mesa_c_po_mesa_c_stone_n",
+     "size": 1024,
+     "roughness": 0.662,
+     "metalness": 0.006,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "po_boulder_d",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "tris": [
+    3000,
+    1200,
+    420
+   ],
+   "materials": {
+    "po_boulder_d_stone": {
+     "colour": "po_boulder_d_po_boulder_d_stone_c",
+     "normal": "po_boulder_d_po_boulder_d_stone_n",
+     "size": 512,
+     "roughness": 0.624,
+     "metalness": 0.007,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "po_gate",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    140,
+    420
+   ],
+   "shadow": 2,
+   "clear": [
+    {
+     "x": [
+      -1.9,
+      1.9
+     ],
+     "y": [
+      -18,
+      18
+     ],
+     "floor": [
+      0.02,
+      0.02
+     ],
+     "head": 7
+    }
+   ],
+   "tris": [
+    45000,
+    18000,
+    6300
+   ],
+   "materials": {
+    "po_gate_stone": {
+     "colour": "po_gate_po_gate_stone_c",
+     "normal": "po_gate_po_gate_stone_n",
+     "size": 2048,
+     "roughness": 0.699,
+     "metalness": 0.01,
+     "gpuBytes": 4995424
+    }
+   },
+   "gpuBytes": 4995424
+  },
+  {
+   "id": "po_stall_a",
+   "name": "PO-KORO MARKET",
+   "copies": true,
+   "lod": [
+    45,
+    140
+   ],
+   "shadow": 2,
+   "tris": [
+    4600,
+    2070,
+    828
+   ],
+   "materials": {
+    "po_stall_a_stone": {
+     "colour": "po_stall_a_po_stall_a_stone_c",
+     "normal": "po_stall_a_po_stall_a_stone_n",
+     "size": 1024,
+     "roughness": 0.6,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    },
+    "po_stall_a_cloth": {
+     "colour": "po_stall_a_po_stall_a_cloth_c",
+     "normal": "po_stall_a_po_stall_a_cloth_n",
+     "size": 512,
+     "roughness": 0.557,
+     "metalness": 0.004,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 1569440
+  },
+  {
+   "id": "po_stall_b",
+   "name": "PO-KORO MARKET",
+   "copies": true,
+   "lod": [
+    45,
+    140
+   ],
+   "shadow": 2,
+   "tris": [
+    4600,
+    2070,
+    828
+   ],
+   "materials": {
+    "po_stall_b_stone": {
+     "colour": "po_stall_b_po_stall_b_stone_c",
+     "normal": "po_stall_b_po_stall_b_stone_n",
+     "size": 1024,
+     "roughness": 0.609,
+     "metalness": 0.009,
+     "gpuBytes": 1252576
+    },
+    "po_stall_b_cloth": {
+     "colour": "po_stall_b_po_stall_b_cloth_c",
+     "normal": "po_stall_b_po_stall_b_cloth_n",
+     "size": 512,
+     "roughness": 0.564,
+     "metalness": 0.004,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 1569440
+  },
+  {
+   "id": "po_pebbles",
+   "name": "PO-KORO",
+   "copies": true,
+   "lod": [
+    12,
+    35
+   ],
+   "shadow": -1,
+   "far": 95,
+   "tris": [
+    1400,
+    560,
+    196
+   ],
+   "materials": {
+    "po_pebbles_stone": {
+     "colour": "po_pebbles_po_pebbles_stone_c",
+     "normal": "po_pebbles_po_pebbles_stone_n",
+     "size": 512,
+     "roughness": 0.39,
+     "metalness": 0.011,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
   }
  ]
 }

@@ -1,0 +1,33 @@
+{
+ "LOD0": {
+  "po_hut_d_stone_LOD0": 3500,
+  "total": 3500
+ },
+ "LOD1": {
+  "po_hut_d_stone_LOD1": 1400,
+  "total": 1400
+ },
+ "LOD2": {
+  "po_hut_d_stone_LOD2": 490,
+  "total": 490
+ },
+ "textures": {
+  "po_hut_d_stone": {
+   "basecolor": "po_hut_d_stone_basecolor.jpg",
+   "normal": "po_hut_d_stone_normal.png",
+   "orm": "po_hut_d_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut_d",
+  "domes": 1,
+  "openings": 4,
+  "pits": 11,
+  "src_tris": 260160,
+  "size": [
+   6.31,
+   5.64,
+   3.59
+  ]
+ }
+}

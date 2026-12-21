@@ -122,6 +122,7 @@ STONE = {
     'zones': [],                     # dicts: {'centre': (x, y), 'r': .., 'zmax': .., 'col': (..), 'rough': ..}
     'pave': None,                    # {'z': 0.0, 'size': (2.2, 1.1), 'mortar': (..), 'within': r} paving joints on flat tops
     'ashlar': None,                  # {'size': (1.6, 0.6), 'mortar': (..), 'joint': 0.035} coursed block joints on walls
+    'paint': None,                   # {'attr': a point float on the high poly, 'col': (..), 'rough': ..} painted where it is 1
     'engrave': None,                 # {'image': relief atlas, 'attr': per-vertex (u, v, on-panel), 'proud': ..} drawings cut in
 }
 
@@ -232,6 +233,16 @@ def stone_look(high, name, opts):
         col = g.mix(inside, col, zc)
         rough = g.mix(inside, rough, (z.get('rough', 0.9),) * 3)
         rough = g.lum(rough)
+
+    # painted from a per-vertex attribute of the high poly (0..1): a door's dark, the soot of a pit
+    if o.get('paint'):
+        pa = o['paint']
+        at = g.n.new('ShaderNodeAttribute')
+        at.attribute_type, at.attribute_name = 'GEOMETRY', pa['attr']
+        f = g.math('MINIMUM', g.math('MAXIMUM', at.outputs['Fac'], 0.0), 1.0)
+        col = g.mix(f, col, pa['col'])
+        rough = g.lum(g.mix(f, rough, (pa.get('rough', 0.95),) * 3))
+        height = g.math('SUBTRACT', height, g.math('MULTIPLY', f, 0.3))
 
     # engraved drawings: a relief image (0 proud .. 1 cut) placed by a per-vertex attribute on the high poly; the cuts
     # are the same stone a shade deeper (the owner: in the telescope's colours, engraved), the proud lines a little worn

@@ -33,6 +33,7 @@ const CAND = 'production/landmarks/candidates';
  * game's x = at.x + bx cos - by sin, z = at.z - bx sin - by cos of the Blender frame's bx, by: three's rotation.y);
  * `files`: each level's GLBs, {k} the level; `size`: the texture size per material (the rest at their own size);
  * `lod`: m from which the second and the third level are drawn; `shadow`: the level that throws the sun's shadow.
+ * `copies`: no `at` - it stands wherever the island's structures put a piece `lm/<id>` (landmarks.js).
  */
 export const LANDMARKS = [
   {
@@ -111,12 +112,42 @@ export const LANDMARKS = [
     keepClear: 4.5,   // (on the village's own anchor: fast travel arrives in front of it, not on it: main.js landmarkPlace)
   })),
   // Po-Koro's carvers' yard (po_carvings.py, from the owner's Matoran head): five blocks at five stages of the work, in
-  // a row east of the village's middle, every head toward the Po-Suva (yaw: the frame's -y to the game's -x)
+  // a row along the back of the market square (09_structures.py po_koro, `lm/po_carvings`), every face toward the street
   {
     id: 'po_carvings', name: 'CARVERS\' YARD', dir: 'po_carvings', files: ['po_carvings_LOD{k}.glb'],
-    at: [-109.4, 41.25, -1343.6], yaw: Math.PI / 2,
-    size: { po_carvings_stone: 1024 }, lod: [80, 260], shadow: 2,
+    copies: true, size: { po_carvings_stone: 1024 }, lod: [80, 260], shadow: 2,
     ao: 0.4,   // (the half-cut heads are a lattice that occludes itself: folded in at 0.85 they read as dark wood, not the block's stone)
+  },
+  // Po-Koro's houses (village_po.py): sandstone domes standing many times, wherever tools/matanui/09_structures.py
+  // puts a piece `lm/<id>` (`copies`: no place of their own here; each copy on its own mound)
+  ...[['hut_a', 1024], ['hut_b', 1024], ['hut_c', 2048], ['hut_d', 512], ['turaga', 2048]].map(([p, t]) => ({
+    id: `po_${p}`, name: p === 'turaga' ? 'TURAGA ONEWA\'S HOUSE' : 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
+    copies: true, size: { [`po_${p}_stone`]: t }, lod: [70, 200], shadow: 2,
+  })),
+  // Po-Koro's ring of rock (po_rocks.py): sandstone spires, a mesa and heaped boulders standing many times round the
+  // village (09_structures.py po_koro, `lm/po_<piece>`, scaled), each on its own mound
+  ...[['spire_a', 1024], ['spire_b', 1024], ['mesa_c', 1024], ['boulder_d', 512]].map(([p, t]) => ({
+    id: `po_${p}`, name: 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
+    copies: true, size: { [`po_${p}_stone`]: t }, lod: [90, 260], shadow: 2 })),
+  // the one way in (po_rocks.py `gate`): a cliff of the ring, a Matoran head carved on its outer face (-z), the way in
+  // a keyhole through its mouth (a slot 4.4-4.8 m wide, 7.6 m high, under a round 5.6 m across: Dreadnought's 5.2 m
+  // walks through): headroom over its floor (clear), the rock over it no mound
+  {
+    id: 'po_gate', name: 'PO-KORO', dir: 'po_gate', files: ['po_gate_LOD{k}.glb'],
+    copies: true, size: { po_gate_stone: 2048 }, lod: [140, 420], shadow: 2,
+    clear: [{ x: [-1.9, 1.9], y: [-18.0, 18.0], floor: [0.02, 0.02], head: 7.0 }],
+  },
+  // Po-Koro's market stalls (po_market.py): a sandstone counter and four posts under a striped cloth, round the market
+  // square (09_structures.py po_koro, `lm/po_stall_<a|b>`)
+  ...['stall_a', 'stall_b'].map((p) => ({
+    id: `po_${p}`, name: 'PO-KORO MARKET', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
+    copies: true, size: { [`po_${p}_stone`]: 1024, [`po_${p}_cloth`]: 512 }, lod: [45, 140], shadow: 2,
+  })),
+  // the pebbles that edge Po-Koro's street and lanes (po_rocks.py `pebbles`: a 3 m strip, hundreds of copies): close
+  // by only (`far`: a copy further than that is not drawn - from afar the ways read by their ground's colour)
+  {
+    id: 'po_pebbles', name: 'PO-KORO', dir: 'po_pebbles', files: ['po_pebbles_LOD{k}.glb'],
+    copies: true, size: { po_pebbles_stone: 512 }, lod: [12, 35], far: 95, shadow: -1,
   },
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
@@ -376,7 +407,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, at: L.at, yaw: L.yaw, lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

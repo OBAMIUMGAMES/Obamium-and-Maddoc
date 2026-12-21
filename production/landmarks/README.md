@@ -37,7 +37,7 @@ Run every step from the repo root. `<ph>` is a folder of Poly Haven CC0 textures
    - `gpu/*.ktx2` (ASTC 6x6; needs `astcenc`);
    - `landmarks.json`.
 8. **Fit the island to them**: `node tools/landmarks/footprints.mjs`, then the island's pipeline in order
-   (`tools/matanui`: `01_terrain`, `02_surface`, `09_structures`, `06_scatter`, `08_chart`, `03_export`).
+   (`tools/matanui`: `01_terrain`, `09_structures`, `02_surface`, `06_scatter`, `08_chart`, `03_export`: the structures step writes `out/paint.json`, the village ways the surface step paints).
    - `footprints.mjs` writes `tools/matanui/data/landmarks.json`: each landmark's walkable top on a 1 m grid.
    - The pipeline reads that file and `layout.py`:
      - `RIVER_REACHES` widens Kini-Nui's river under the viaduct's arches.
