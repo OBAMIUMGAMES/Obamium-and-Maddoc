@@ -161,6 +161,49 @@ export function smoothGait(clip, { seam = 2.5, flip = 20, most = 2 } = {}) {
   return { flips, closed };
 }
 
+/**
+ * A closed loop's rotations and places laid on smooth curves at `rate` keys a second. The exports hold 30 keys a second
+ * and three goes from one to the next in a straight line: drawn at 60, a limb turned a corner on every second picture - the
+ * sprint's hands shook 3 x as much as their swing asks for. A Catmull-Rom curve through the same keys, round the loop's
+ * seam: the clip's keys stay where they were.
+ * @param {THREE.AnimationClip} clip modified in place; its last key equals its first (smoothGait)
+ */
+export function curveLoop(clip, rate = 60) {
+  const D = clip.duration, n = Math.max(2, Math.round(D * rate));
+  for (const t of clip.tracks) {
+    const turn = /\.quaternion$/.test(t.name), size = t.getValueSize(), T = t.times, N = T.length;
+    if (N < 4 || !(turn || /\.position$/.test(t.name))) continue;
+    const V = Float64Array.from(t.values), at = (k, c) => V[k * size + c];
+    if (turn) for (let k = 1; k < N; k++) {                            // (the same turn has two signs: the nearer to the last)
+      let dot = 0; for (let c = 0; c < 4; c++) dot += at(k - 1, c) * at(k, c);
+      if (dot < 0) for (let c = 0; c < 4; c++) V[k * 4 + c] *= -1;
+    }
+    let turned = 1;                                                    // (round the loop it may come back with the other sign)
+    if (turn) { let dot = 0; for (let c = 0; c < 4; c++) dot += at(0, c) * at(N - 1, c); if (dot < 0) turned = -1; }
+    // (what the last key lacks of the first - up to a degree in the packed clips, a twitch each stride - made up along the way)
+    for (let c = 0; c < size; c++) { const gap = at(0, c) * turned - at(N - 1, c); for (let k = 1; k < N; k++) V[k * size + c] += (gap * (T[k] - T[0])) / (T[N - 1] - T[0]); }
+    // the key before the first is the one before the last, a loop earlier; and so after the last
+    const time = (k) => (k < 0 ? T[N - 1 + k] - D : k >= N ? T[k - N + 1] + D : T[k]);
+    const val = (k, c) => (k < 0 ? at(N - 1 + k, c) * turned : k >= N ? at(k - N + 1, c) * turned : at(k, c));
+    const times = new Float32Array(n + 1), out = new Float32Array((n + 1) * size);
+    for (let i = 0, k = 0; i <= n; i++) {
+      const x = i === n ? T[N - 1] : T[0] + ((T[N - 1] - T[0]) * i) / n;
+      while (k < N - 2 && x > T[k + 1]) k++;
+      const h = T[k + 1] - T[k], u = (x - T[k]) / h, u2 = u * u, u3 = u2 * u;
+      let len = 0;
+      for (let c = 0; c < size; c++) {
+        const p1 = val(k, c), p2 = val(k + 1, c);
+        const m1 = ((p2 - val(k - 1, c)) / (T[k + 1] - time(k - 1))) * h, m2 = ((val(k + 2, c) - p1) / (time(k + 2) - T[k])) * h;
+        const v = (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * p2 + (u3 - u2) * m2;
+        out[i * size + c] = v; len += v * v;
+      }
+      if (turn) { len = Math.sqrt(len) || 1; for (let c = 0; c < 4; c++) out[i * 4 + c] /= len; }
+      times[i] = x;
+    }
+    t.times = times; t.values = out;
+  }
+}
+
 /** A single frame of `clip` at time t, as a clip (play it held at time 0). */
 export function bakePose(clip, name, t) {
   return bakeSubclip(clip, name, t, t + 1 / 30, 30);

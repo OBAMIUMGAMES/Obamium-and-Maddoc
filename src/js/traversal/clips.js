@@ -10,11 +10,29 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { smoothGait } from '../clipUtils.js';
+import { smoothGait, curveLoop } from '../clipUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** The clips that grip (they carry finger tracks); every other clip's fingers take TR_Hands' rest pose. */
 export const GRIPPING = new Set(['TR_HangJump', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_Mantle', 'TR_Drop', 'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_Vault']);
+
+const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d\.quaternion$/;
+
+const hasFingers = (action) => !!action.getClip && action.getClip().tracks.some((t) => FINGER.test(t.name));
+
+/**
+ * A clip without fingers, with the hands of another: that one's pose at its start, held (his fists stay shut from the
+ * run into the sprint, instead of springing open).
+ * @param {THREE.AnimationClip} clip
+ * @param {THREE.AnimationClip} from
+ * @returns {THREE.AnimationClip} a new clip, or `clip` itself when there is nothing to give it
+ */
+export function withHandsOf(clip, from) {
+  const held = from ? from.tracks.filter((t) => FINGER.test(t.name)) : [];
+  if (!held.length || clip.tracks.some((t) => FINGER.test(t.name))) return clip;
+  const tracks = held.map((t) => new THREE.QuaternionKeyframeTrack(t.name, [0], Array.from(t.values.slice(0, 4))));
+  return new THREE.AnimationClip(clip.name, clip.duration, [...clip.tracks, ...tracks]);
+}
 
 /**
  * Parse a fighter's traversal library.
@@ -29,7 +47,7 @@ export async function parseTraversal(bytes) {
   if (!meta || !meta.clips) throw new Error('traversal library without metadata');
   const clips = {};
   for (const c of gltf.animations) if (meta.clips[c.name]) clips[c.name] = c;
-  for (const n of ['TR_Walk', 'TR_Sprint']) if (clips[n]) smoothGait(clips[n]);
+  for (const n of ['TR_Walk', 'TR_Sprint']) if (clips[n]) { smoothGait(clips[n]); curveLoop(clips[n]); }
   return { meta, clips };
 }
 
@@ -40,13 +58,14 @@ export async function parseTraversal(bytes) {
  * are driven by their time (timeScale 0), like the fighter's own moves.
  * @param {import('../clipFighter.js').ClipFighter} fighter
  * @param {{meta:object, clips:Object<string, THREE.AnimationClip>}} lib
- * @returns {{names:string[], hands:THREE.AnimationAction|null}} the channels added
+ * @returns {{names:string[], hands:THREE.AnimationAction|null, grips:Set<string>}} the channels added; those with fingers of their own
  */
 export function attachTraversalClips(fighter, lib) {
   const inst = fighter.inst, names = [];
   let hands = null;
-  for (const [name, clip] of Object.entries(lib.clips)) {
+  for (const [name, own] of Object.entries(lib.clips)) {
     if (inst.actions[name]) { if (name !== 'TR_Hands') names.push(name); continue; }     // (already there)
+    const clip = name === 'TR_Sprint' && inst.actions.Run && inst.actions.Run.getClip ? withHandsOf(own, inst.actions.Run.getClip()) : own;
     const a = inst.mixer.clipAction(clip);
     const m = lib.meta.clips[name];
     if (m.mode === 'once') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = 0; }
@@ -62,7 +81,8 @@ export function attachTraversalClips(fighter, lib) {
   // (a fighter's channel list may be its kind's shared array - TOAKU_CHANNELS: his own copy, never the shared one)
   fighter.channels = [...fighter.channels, ...names.filter((n) => !fighter.channels.includes(n))];
   for (const n of names) if (fighter.weights[n] === undefined) fighter.weights[n] = 0;
-  return { names, hands };
+  const grips = new Set(names.filter((n) => GRIPPING.has(n) || hasFingers(inst.actions[n])));
+  return { names, hands, grips };
 }
 
 /**

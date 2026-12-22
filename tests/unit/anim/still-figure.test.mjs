@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FramePacer } from '../../../src/js/perf/pacer.js';
 import { follow } from '../../../src/js/timestep.js';
-import { smoothGait } from '../../../src/js/clipUtils.js';
+import { smoothGait, curveLoop } from '../../../src/js/clipUtils.js';
 import { snapAcross } from '../../../src/js/world/atmosphere.js';
 import { Fighter } from '../../../src/js/fighters.js';
 
@@ -33,6 +33,25 @@ test('the clock: a dropped frame is two refreshes long, a pause is not made up',
   p.step(V);
   assert.ok(Math.abs(p.step(2 * V) - 2 * V) < 0.5);
   assert.equal(p.step(400), 400); assert.equal(p.owed, 0);
+});
+
+test('a loop on smooth curves: its poses kept, its end its start, and no corner on every key', () => {
+  // Arrange: a swing of 30 keys a second whose last key is a degree off its first
+  const at = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
+  const n = 17, angle = (t) => 0.7 * Math.cos((t / ((n - 1) / 30)) * 2 * Math.PI), v = [];
+  for (let i = 0; i < n; i++) v.push(...at(angle(i / 30) + (i === n - 1 ? 0.017 : 0)).toArray());
+  const make = () => new THREE.AnimationClip('sprint', -1, [new THREE.QuaternionKeyframeTrack('b.quaternion', Array.from({ length: n }, (_, i) => i / 30), v)]);
+  const read = (clip) => { const it = clip.tracks[0].createInterpolant(new Float32Array(4)); return (t) => { const r = it.evaluate(((t % clip.duration) + clip.duration) % clip.duration); return 2 * Math.atan2(r[0], r[3]); }; };
+  const corner = (clip) => { const f = read(clip), h = 1 / 120; let w = 0; for (let i = 0; i < 128; i++) w = Math.max(w, Math.abs(f((i + 1) * h) - 2 * f(i * h) + f((i - 1) * h))); return w; };
+  const was = make(), now = make();
+  // Act
+  curveLoop(now);
+  // Assert
+  assert.equal(now.tracks[0].times.length, 33);
+  for (let i = 0; i < n; i++) assert.ok(Math.abs(read(now)(i / 30) - angle(i / 30)) < 0.02);
+  const q = (i) => new THREE.Quaternion().fromArray(now.tracks[0].values, i * 4);
+  assert.ok(q(0).angleTo(q(32)) < 1e-3);
+  assert.ok(corner(now) < corner(was) * 0.6, `${corner(was)} -> ${corner(now)}`);
 });
 
 test('the camera follows a runner at the same distance whatever the frames are long', () => {

@@ -19,7 +19,7 @@ import { ClipFighter } from './clipFighter.js';
 import { inArc, angleDiff } from './combat.js';
 import { sampleRoot } from './clipUtils.js';
 import { smooth } from './pose.js';
-import { attachAtBindPose, glowSprite } from './characterModel.js';
+import { attachAtBindPose, bodyGlow, glowSprite } from './characterModel.js';
 import { createRageAura } from './rageAura.js';
 import { pickGrabTarget, assistReach, bodyGap, offAngle, clearLine } from './grabAssist.js';
 import { EnergyArms } from './energyArms.js';
@@ -222,10 +222,10 @@ export class Toaku extends ClipFighter {
       attachAtBindPose(inst, 'Spine2', A[key], noz, new THREE.Euler(A.ventTilt ?? 0.38, 0, splay));
       inst.flames.push(fl);
     }
-    const core = attachAtBindPose(inst, 'Spine2', A.core, glowSprite(0x45ff78, 0.26));
-    const turbine = attachAtBindPose(inst, 'Spine2', A.turbine, glowSprite(0x8dffa4, 0.32)); // the vents' green glow
+    const core = attachAtBindPose(inst, 'Spine2', A.core, bodyGlow(0x45ff78, 0.26, [0, 0, 1], 0.16));
+    const turbine = attachAtBindPose(inst, 'Spine2', A.turbine, bodyGlow(0x8dffa4, 0.32, [0, 0, -1], 0.16)); // the vents' green glow
     turbine.material.opacity = 0;
-    const eyes = [attachAtBindPose(inst, 'Head', A.eyeL, glowSprite(0x62ff8a, 0.09)), attachAtBindPose(inst, 'Head', A.eyeR, glowSprite(0x62ff8a, 0.09))];
+    const eyes = [attachAtBindPose(inst, 'Head', A.eyeL, bodyGlow(0x62ff8a, 0.09, [0.8, 0, 1], 0.08)), attachAtBindPose(inst, 'Head', A.eyeR, bodyGlow(0x62ff8a, 0.09, [-0.8, 0, 1], 0.08))];
     for (const g of [core, turbine, ...eyes]) g.userData.base = g.scale.x;
     this.glow = { core, turbine, eyes };
   }

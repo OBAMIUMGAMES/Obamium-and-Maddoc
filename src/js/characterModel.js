@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { lagShadows } from './perf/shadowLag.js';
-import { extractRootMotion, bakeSubclip, bakePose, groundAnchor, poseFromClip, smoothGait } from './clipUtils.js';
+import { extractRootMotion, bakeSubclip, bakePose, groundAnchor, poseFromClip, smoothGait, curveLoop } from './clipUtils.js';
 import { bakeEditedLoop, bakeEditedPose, recentreHips, bakeBonePose, shortName } from './clipPose.js';
 import { fitGrips, poseArmForWeapon } from './weapons.js';
 
@@ -43,7 +43,7 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
     if (!byName[source]) throw new Error(`model is missing the ${source} clip`);
     clips[action] = byName[source];
   }
-  for (const a of cfg.gaits || []) smoothGait(clips[a]);   // (played over and over, on their own: no jerk at the seam)
+  for (const a of cfg.gaits || []) { smoothGait(clips[a]); curveLoop(clips[a]); }   // (played over and over, on their own: no jerk at the seam)
   // root motion first, so poses baked from these clips stay centred on the fighter
   const rootMotion = {};
   for (const a of cfg.rootMotion || []) rootMotion[a] = extractRootMotion(clips[a]);
@@ -224,5 +224,48 @@ export function glowSpriteTexture() {
 export function glowSprite(color, size, map = glowSpriteTexture()) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   sp.scale.set(size, size, 1);
+  return sp;
+}
+
+/** The least width a body glow is drawn at, in picture pixels (under it: that wide, and fainter by as much). */
+const GLOW_PIXELS = 5;
+
+/**
+ * A light worn on a body (eyes, a chest core): a glow that holds still. A plain sprite is a flat disc through the very
+ * surface it lights, so the armour cut it somewhere else in every picture as he moved, and at the play camera's distance
+ * an eye was a few pixels that came and went: the lights flickered. This one is tested against the body `pull` metres
+ * nearer the camera than it is (what passes well in front still covers it), fades out as the face it sits on turns away,
+ * and never gets narrower than GLOW_PIXELS.
+ * @param {number} color
+ * @param {number} size game metres
+ * @param {number[]} out the way the surface faces (model space: +Z forward, +X the figure's left)
+ * @param {number} pull game metres
+ */
+export function bodyGlow(color, size, out, pull) {
+  const sp = glowSprite(color, size), m = sp.material;
+  const uniforms = { uOut: { value: new THREE.Vector3(...out).normalize() }, uPull: { value: pull }, uPixel: { value: 0 } };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'uniform vec3 uOut;\nuniform float uPull;\nuniform float uPixel;\nvarying float vLit;\nvoid main() {')
+      .replace('vec2 alignedPosition =', `float least = uPixel * - mvPosition.z;
+	float wide = max( scale.x, least );
+	vLit = scale.x / wide;
+	vLit *= vLit * smoothstep( - 0.05, 0.45, dot( normalize( mat3( modelViewMatrix ) * uOut ), normalize( - mvPosition.xyz ) ) );
+	scale *= wide / scale.x;
+	vec2 alignedPosition =`)
+      .replace('gl_Position = projectionMatrix * mvPosition;', `gl_Position = projectionMatrix * mvPosition;
+	vec4 nearer = projectionMatrix * vec4( mvPosition.xy, min( mvPosition.z + uPull, - 0.5 ), 1.0 );
+	gl_Position.z = nearer.z / nearer.w * gl_Position.w;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'varying float vLit;\nvoid main() {')
+      .replace('vec4( diffuse, opacity )', 'vec4( diffuse, opacity * vLit )');
+  };
+  m.customProgramCacheKey = () => 'bodyglow';
+  // a pixel's width at 1 m, of whatever picture this is drawn into
+  sp.onBeforeRender = (renderer, scene, camera) => {
+    const target = renderer.getRenderTarget(), h = target ? target.height : renderer.domElement.height;
+    uniforms.uPixel.value = GLOW_PIXELS * 2 / (camera.projectionMatrix.elements[5] * Math.max(1, h));
+  };
   return sp;
 }

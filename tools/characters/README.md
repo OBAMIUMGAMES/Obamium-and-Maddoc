@@ -46,6 +46,16 @@ Other options:
 The script prints `PARTS`, `SPLIT` (pieces whose vote was under 60 %), `EXTRA` and `KEPT`. Check `SPLIT` before
 going on.
 
+### Toaku's fingers: `fingers.mjs`
+
+`rig_toaku.py` leaves both hands whole on the wrist bone. `fingers.mjs` puts the finger bones into his three fingers and
+thumb, hangs each piece on its own bone, and replaces the clips' finger turns (made for the old, thinner hand) with three
+poses of his own: `fist`, `grip` and `rest` (`POSES`, degrees a joint). Run it once, after the clips are in:
+
+    node tools/characters/fingers.mjs <toaku.glb> <out.glb> <traversal/toaku.glb> <traversal out.glb>
+
+Run and the punches and kicks are fists throughout; the other fight clips close the hand by as much as the old clip did.
+
 ## 2. Clips: retarget, then the post-passes
 
 The source is always the **previous** model of the same fighter, never a second-generation retarget.

@@ -27,7 +27,7 @@
  *   ladder  a registered ladder                             vault  over a box, or a jump over a low obstacle
  *   slide   down a slope too steep to stand on              swim   at the surface        dive   the automatic dive
  */
-import { attachTraversalClips, clipMeasures, rootAt, GRIPPING } from './clips.js';
+import { attachTraversalClips, clipMeasures, rootAt } from './clips.js';
 import { fluidHere, isWater, rollClear } from './probes.js';
 import { angleDelta } from './routes.js';
 import { FLUID } from '../world/worldData.js';
@@ -55,10 +55,11 @@ export class Traverser {
    */
   constructor(fighter, lib, opts) {
     const f = (this.f = fighter);
-    const { names, hands } = attachTraversalClips(fighter, lib);
+    const { names, hands, grips } = attachTraversalClips(fighter, lib);
     /** The traversal channels added to his blend, and the finger rest pose weighed apart (null: no fingers). */
     this.names = names;
     this.hands = hands;
+    this.grips = grips;
     this.has = new Set(names);
     this.cfg = opts.cfg;
     this.routes = opts.routes || null;
@@ -577,7 +578,7 @@ export class Traverser {
     if (!h) return;
     const W = this.f.weights;
     let w = 0;
-    for (const n of this.names) if (!GRIPPING.has(n)) w += W[n] || 0;
+    for (const n of this.names) if (!this.grips.has(n)) w += W[n] || 0;
     h.enabled = w > 0.001;
     h.setEffectiveWeight(Math.min(1, w));
   }

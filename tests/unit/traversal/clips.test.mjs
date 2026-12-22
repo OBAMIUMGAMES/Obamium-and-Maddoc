@@ -2,11 +2,12 @@
 // (assets/models/traversal/<id>.glb): the root curve read between its samples, the time a run-up covers a distance,
 // the measures that place a body against a ledge, a wall or the water, and every clip the controller plays present
 // for the three playable fighters - and for nobody else.
+import * as THREE from 'three';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { CONFIG } from '../../../src/js/config.js';
-import { rootAt, timeAtTravel, clipMeasures, GRIPPING } from '../../../src/js/traversal/clips.js';
+import { rootAt, timeAtTravel, clipMeasures, GRIPPING, withHandsOf } from '../../../src/js/traversal/clips.js';
 import { traversalMeta } from './fixture.mjs';
 
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b} (+-${eps})`);
@@ -76,4 +77,19 @@ test('the pull-up rises from the hang to the top: its root climbs from under the
     assert.ok(start.y < m.ledge - 0.5, `${id}: it starts hanging under the ledge`);
     assert.ok(top.y > start.y && end.y >= m.ledge - 0.2, `${id}: and ends on top of it`);
   }
+});
+
+test('a sprint without fingers keeps the run\'s fists; a clip with fingers of its own is left as it is', () => {
+  // Arrange
+  const Q = (n, ...v) => new THREE.QuaternionKeyframeTrack(`${n}.quaternion`, v.length > 4 ? [0, 1] : [0], v);
+  const run = new THREE.AnimationClip('Run', 1, [Q('mixamorigHips', 0, 0, 0, 1), Q('mixamorigLeftHandIndex1', 1, 0, 0, 0, 0, 1, 0, 0)]);
+  const sprint = new THREE.AnimationClip('TR_Sprint', 0.5, [Q('mixamorigHips', 0, 0, 0, 1)]);
+  // Act
+  const shut = withHandsOf(sprint, run);
+  // Assert
+  assert.equal(shut.name, 'TR_Sprint'); assert.equal(shut.duration, 0.5);
+  assert.deepEqual(shut.tracks.map((t) => t.name), ['mixamorigHips.quaternion', 'mixamorigLeftHandIndex1.quaternion']);
+  assert.deepEqual(Array.from(shut.tracks[1].values), [1, 0, 0, 0]);
+  assert.equal(withHandsOf(shut, run), shut);
+  assert.equal(sprint.tracks.length, 1);
 });
