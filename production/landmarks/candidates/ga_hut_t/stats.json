@@ -1,0 +1,52 @@
+{
+ "LOD0": {
+  "ga_hut_t_pad_LOD0": 7000,
+  "ga_hut_t_root_LOD0": 3488,
+  "ga_hut_t_void_LOD0": 2492,
+  "ga_hut_t_glow_LOD0": 32,
+  "total": 13012
+ },
+ "LOD1": {
+  "ga_hut_t_pad_LOD1": 2940,
+  "ga_hut_t_root_LOD1": 1464,
+  "ga_hut_t_void_LOD1": 2492,
+  "ga_hut_t_glow_LOD1": 32,
+  "total": 6928
+ },
+ "LOD2": {
+  "ga_hut_t_pad_LOD2": 1120,
+  "ga_hut_t_root_LOD2": 996,
+  "ga_hut_t_void_LOD2": 2492,
+  "ga_hut_t_glow_LOD2": 32,
+  "total": 4640
+ },
+ "textures": {
+  "ga_hut_t_root": {
+   "basecolor": "ga_hut_t_root_basecolor.jpg",
+   "normal": "ga_hut_t_root_normal.png",
+   "orm": "ga_hut_t_root_orm.png"
+  },
+  "ga_hut_t_pad": {
+   "basecolor": "ga_hut_t_pad_basecolor.jpg",
+   "normal": "ga_hut_t_pad_normal.png",
+   "orm": "ga_hut_t_pad_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut_t",
+  "src_tris": {
+   "pad": 243186,
+   "root": 3488
+  },
+  "plain": {
+   "void": 2492,
+   "glow": 32
+  },
+  "size": [
+   9.59,
+   9.63,
+   -0.3,
+   10.13
+  ]
+ }
+}

@@ -74,6 +74,15 @@ export const LANDMARKS = [
     // reads two risers as a wall; no headroom clip
     clear: [{ x: [1.6, 4.1], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }, { x: [-4.1, -1.6], y: [5.256, 8.856], plane: [8.125, 6.125], along: 'y' }],
   },
+  {
+    id: 'naho_falls', name: 'NAHO FALLS', dir: 'naho_falls', files: ['naho_falls_LOD{k}.glb'],
+    // the Hura-Mafa pouring out of a giant Kaukau carved in the cliff over Naho Bay (naho_falls.py; MNOG 2001): the
+    // mask's front toward the bay (-z, yaw pi), its heights absolute (the site's frame on y 0); the mask and the cliff
+    // one sandstone, the water from its triangle a `_fall` sheet (no ground), the hollow behind it a `_void`
+    at: [296.0, 0.0, -566.0], yaw: Math.PI,
+    size: { naho_falls_mask: 1024, naho_falls_rock: 1024 },
+    lod: [200, 600], shadow: 2,
+  },
   // the Onu-Koro tunnels' five surface mouths (onu_mouths.py; design/mata-nui/ONU_KORO_UNDERWORLD.md, "The surface
   // mouths"): each its threshold's middle at `at`, the bore toward -y into its hill, its front turned (yaw) out of the
   // hill (to face game (dx, dz): yaw = atan2(-dx, -dz)). Headroom over the bore's floor (clear), so the walker steps in
@@ -203,6 +212,19 @@ export const LANDMARKS = [
     ['perch', [35, 100], 200, 2], ['vines', [30, 90], 150, -1]].map(([p, lod, far, shadow]) => ({
     id: `le_${p}`, name: 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`],
     copies: true, size: {}, lod, far, shadow, mound: false,
+  })),
+  // Ga-Koro (village_ga.py; 09_structures.py ga_koro puts every piece `lm/ga_<piece>`): the lily pads, the kelp-thatched
+  // huts, Turaga Nokama's with her Rau, the sea-stone gate on the beach, the water wheel, the canoes. No mound: the pads
+  // float on the bay (pad_d raised on its stalk) and are walked on as the site's decks; the huts and the gate stand by
+  // the site's own colliders. The plank walkways (`walk`, pitched and stretched copies), their bamboo gateways, lilies.
+  ...[['pad_a', [100, 300]], ['pad_b', [90, 260]], ['pad_c', [90, 260]], ['pad_d', [90, 260]], ['hut_a', [60, 180]], ['hut_b', [60, 180]],
+    ['hut_c', [60, 180]], ['nokama', [70, 200]], ['gate', [80, 240]], ['hut_t', [60, 180]], ['stalk', [60, 180]]].map(([p, lod]) => ({
+    id: `ga_${p}`, name: p === 'nokama' ? 'TURAGA NOKAMA\'S HOUSE' : p === 'hut_t' ? 'GA-KORO TELESCOPE' : 'GA-KORO', dir: `ga_${p}`, files: [`ga_${p}_LOD{k}.glb`],
+    copies: true, size: {}, lod, shadow: p === 'nokama' ? 0 : 2, mound: false, ...(p.startsWith('pad') ? { sink: 0.45 } : {}),   // (hers casts her shadow whole: a coarser one stands out of her many leaves and slits them)
+  })),
+  ...[['wheel', [35, 100], 200], ['canoe', [30, 90], 160], ['walk', [30, 90], 260], ['posts', [25, 70], 150], ['lily', [60, 180], 420], ['wlily', [18, 50], 160], ['wlilyc', [30, 90], 260], ['stone', [20, 60], 160]].map(([p, lod, far]) => ({
+    id: `ga_${p}`, name: 'GA-KORO', dir: `ga_${p}`, files: [`ga_${p}_LOD{k}.glb`],
+    copies: true, size: {}, lod, far, shadow: p.startsWith('wlily') ? -1 : 2, mound: false, ...(p.startsWith('wlily') ? { afloat: true } : {}),   // (the lilies ride the swell)
   })),
 ];
 const AO = 0.85;              // how much of the baked occlusion is folded into the colour
@@ -397,19 +419,24 @@ async function gpuFile(px, w, h, srgb) {
   return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [6, 6], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
 }
 
-/** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness measured. */
+/** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness
+ * measured over the texels the bake filled (the atlas's empty ground is black: counted, it made a sparse atlas shine). */
 async function material(id, name, m, size, aoFold = AO) {
   const side = size || (await sharp(m.colour).metadata()).width;
   const c = await rgba(m.colour, side), orm = m.orm ? await rgba(m.orm, side) : null, nm = await rgba(m.normal, side);
   const ao = m.ao && m.ao !== m.orm ? await rgba(m.ao, side) : orm;
-  let rough = 0, metal = 0;
+  let rough = 0, metal = 0, filled = 0, roughAll = 0, metalAll = 0;
   for (let i = 0; i < c.px.length; i += 4) {
     const occ = ao ? 1 - aoFold * (1 - ao.px[i] / 255) : 1;
     for (let k = 0; k < 3; k++) c.px[i + k] = toSrgb8(TO_LIN[c.px[i + k]] * occ);
     c.px[i + 3] = 255;
-    if (orm) { rough += orm.px[i + 1]; metal += orm.px[i + 2]; }
+    if (orm) {
+      roughAll += orm.px[i + 1]; metalAll += orm.px[i + 2];
+      if (orm.px[i + 1] > 40) { rough += orm.px[i + 1]; metal += orm.px[i + 2]; filled++; }   // (over the JPEG's smear round a chart)
+    }
   }
-  const n = c.px.length / 4;
+  if (!filled) { rough = roughAll; metal = metalAll; }                   // (a mirror all over: nothing to leave out)
+  const n = filled || c.px.length / 4;
   const file = (k) => `${id}_${name}_${k}`;
   mkdirSync(`${OUT}/tex`, { recursive: true }); mkdirSync(`${OUT}/gpu`, { recursive: true });
   await sharp(Buffer.from(c.px.buffer), { raw: { width: side, height: side, channels: 4 } }).removeAlpha().jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/tex/${file('c')}.jpg`);
@@ -456,13 +483,14 @@ async function main() {
         materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO);
         gpuBytes += materials[name].gpuBytes;
       } else {
-        // (a name ending `_glow` or `_void` is drawn unlit: a lava crack, an orb's light, the tunnel's dark)
+        // (a name ending `_glow` or `_void` is drawn unlit: a lava crack, an orb's light, the tunnel's dark; `_fall`: falling
+        // water, drawn by landmarks.js fallMaterial over its own UVs: across the sheet in u, down it in v)
         materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness,
-          ...(/_(glow|void)$/.test(name) ? { unlit: true } : {}) };
+          ...(/_(glow|void)$/.test(name) ? { unlit: true } : {}), ...(/_fall$/.test(name) ? { fall: true } : {}) };
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

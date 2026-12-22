@@ -1,0 +1,43 @@
+{
+ "LOD0": {
+  "ga_wlilyc_pad_LOD0": 1798,
+  "ga_wlilyc_leaf_LOD0": 3000,
+  "total": 4798
+ },
+ "LOD1": {
+  "ga_wlilyc_pad_LOD1": 755,
+  "ga_wlilyc_leaf_LOD1": 1260,
+  "total": 2015
+ },
+ "LOD2": {
+  "ga_wlilyc_pad_LOD2": 287,
+  "ga_wlilyc_leaf_LOD2": 480,
+  "total": 767
+ },
+ "textures": {
+  "ga_wlilyc_pad": {
+   "basecolor": "ga_wlilyc_pad_basecolor.jpg",
+   "normal": "ga_wlilyc_pad_normal.png",
+   "orm": "ga_wlilyc_pad_orm.png"
+  },
+  "ga_wlilyc_leaf": {
+   "basecolor": "ga_wlilyc_leaf_basecolor.jpg",
+   "normal": "ga_wlilyc_leaf_normal.png",
+   "orm": "ga_wlilyc_leaf_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "wlilyc",
+  "src_tris": {
+   "pad": 10870,
+   "leaf": 7350
+  },
+  "plain": {},
+  "size": [
+   5.76,
+   6.25,
+   -0.3,
+   0.4
+  ]
+ }
+}

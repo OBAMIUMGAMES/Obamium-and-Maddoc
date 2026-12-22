@@ -1,0 +1,34 @@
+{
+ "LOD0": {
+  "ga_wlily_pad_LOD0": 520,
+  "total": 520
+ },
+ "LOD1": {
+  "ga_wlily_pad_LOD1": 218,
+  "total": 218
+ },
+ "LOD2": {
+  "ga_wlily_pad_LOD2": 83,
+  "total": 83
+ },
+ "textures": {
+  "ga_wlily_pad": {
+   "basecolor": "ga_wlily_pad_basecolor.jpg",
+   "normal": "ga_wlily_pad_normal.png",
+   "orm": "ga_wlily_pad_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "wlily",
+  "src_tris": {
+   "pad": 2174
+  },
+  "plain": {},
+  "size": [
+   1.59,
+   1.52,
+   -0.01,
+   0.08
+  ]
+ }
+}

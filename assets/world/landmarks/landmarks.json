@@ -235,6 +235,65 @@
    "gpuBytes": 7817440
   },
   {
+   "id": "naho_falls",
+   "name": "NAHO FALLS",
+   "at": [
+    296,
+    0,
+    -566
+   ],
+   "yaw": 3.141592653589793,
+   "lod": [
+    200,
+    600
+   ],
+   "shadow": 2,
+   "tris": [
+    45306,
+    19160,
+    7444
+   ],
+   "materials": {
+    "naho_falls_void": {
+     "factor": [
+      0.012,
+      0.014,
+      0.016
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "naho_falls_fall": {
+     "factor": [
+      0.55,
+      0.75,
+      0.82
+     ],
+     "roughness": 0.10000000149011612,
+     "metalness": 0,
+     "fall": true
+    },
+    "naho_falls_rock": {
+     "colour": "naho_falls_naho_falls_rock_c",
+     "normal": "naho_falls_naho_falls_rock_n",
+     "size": 1024,
+     "roughness": 0.656,
+     "metalness": 0.023,
+     "gpuBytes": 1252576
+    },
+    "naho_falls_mask": {
+     "colour": "naho_falls_naho_falls_mask_c",
+     "normal": "naho_falls_naho_falls_mask_n",
+     "size": 1024,
+     "roughness": 0.557,
+     "metalness": 0.017,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
    "id": "onu_mouth_po",
    "name": "PO-WAHI TUNNEL",
    "at": [
@@ -2474,6 +2533,711 @@
      "size": 512,
      "roughness": 0.698,
      "metalness": 0,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ga_pad_a",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    100,
+    300
+   ],
+   "shadow": 2,
+   "mound": false,
+   "sink": 0.45,
+   "tris": [
+    8768,
+    3682,
+    1391
+   ],
+   "materials": {
+    "ga_pad_a_pad": {
+     "colour": "ga_pad_a_ga_pad_a_pad_c",
+     "normal": "ga_pad_a_ga_pad_a_pad_n",
+     "size": 1024,
+     "roughness": 0.864,
+     "metalness": 0.019,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_pad_b",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "mound": false,
+   "sink": 0.45,
+   "tris": [
+    6944,
+    2916,
+    1100
+   ],
+   "materials": {
+    "ga_pad_b_pad": {
+     "colour": "ga_pad_b_ga_pad_b_pad_c",
+     "normal": "ga_pad_b_ga_pad_b_pad_n",
+     "size": 1024,
+     "roughness": 0.867,
+     "metalness": 0.016,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_pad_c",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "mound": false,
+   "sink": 0.45,
+   "tris": [
+    5328,
+    2237,
+    837
+   ],
+   "materials": {
+    "ga_pad_c_pad": {
+     "colour": "ga_pad_c_ga_pad_c_pad_c",
+     "normal": "ga_pad_c_ga_pad_c_pad_n",
+     "size": 1024,
+     "roughness": 0.867,
+     "metalness": 0.014,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_pad_d",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    90,
+    260
+   ],
+   "shadow": 2,
+   "mound": false,
+   "sink": 0.45,
+   "tris": [
+    6312,
+    2651,
+    990
+   ],
+   "materials": {
+    "ga_pad_d_pad": {
+     "colour": "ga_pad_d_ga_pad_d_pad_c",
+     "normal": "ga_pad_d_ga_pad_d_pad_n",
+     "size": 1024,
+     "roughness": 0.85,
+     "metalness": 0.027,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_hut_a",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    9492,
+    5432,
+    3612
+   ],
+   "materials": {
+    "ga_hut_a_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_hut_a_pad": {
+     "colour": "ga_hut_a_ga_hut_a_pad_c",
+     "normal": "ga_hut_a_ga_hut_a_pad_n",
+     "size": 1024,
+     "roughness": 0.802,
+     "metalness": 0.05,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_hut_b",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    7692,
+    4676,
+    3324
+   ],
+   "materials": {
+    "ga_hut_b_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_hut_b_pad": {
+     "colour": "ga_hut_b_ga_hut_b_pad_c",
+     "normal": "ga_hut_b_ga_hut_b_pad_n",
+     "size": 1024,
+     "roughness": 0.807,
+     "metalness": 0.048,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_hut_c",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    7692,
+    4676,
+    3324
+   ],
+   "materials": {
+    "ga_hut_c_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_hut_c_pad": {
+     "colour": "ga_hut_c_ga_hut_c_pad_c",
+     "normal": "ga_hut_c_ga_hut_c_pad_n",
+     "size": 1024,
+     "roughness": 0.81,
+     "metalness": 0.045,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_nokama",
+   "name": "TURAGA NOKAMA'S HOUSE",
+   "copies": true,
+   "lod": [
+    70,
+    200
+   ],
+   "shadow": 0,
+   "mound": false,
+   "tris": [
+    24939,
+    13579,
+    8454
+   ],
+   "materials": {
+    "ga_nokama_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_nokama_back": {
+     "factor": [
+      0.07,
+      0.17,
+      0.02
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "ga_nokama_rope": {
+     "factor": [
+      0.55,
+      0.47,
+      0.33
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "ga_nokama_pad": {
+     "colour": "ga_nokama_ga_nokama_pad_c",
+     "normal": "ga_nokama_ga_nokama_pad_n",
+     "size": 1024,
+     "roughness": 0.758,
+     "metalness": 0.073,
+     "gpuBytes": 1252576
+    },
+    "ga_nokama_wood": {
+     "colour": "ga_nokama_ga_nokama_wood_c",
+     "normal": "ga_nokama_ga_nokama_wood_n",
+     "size": 1024,
+     "roughness": 0.839,
+     "metalness": 0.025,
+     "gpuBytes": 1252576
+    },
+    "ga_nokama_mask": {
+     "colour": "ga_nokama_ga_nokama_mask_c",
+     "normal": "ga_nokama_ga_nokama_mask_n",
+     "size": 1024,
+     "roughness": 0.852,
+     "metalness": 0.005,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 3757728
+  },
+  {
+   "id": "ga_gate",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    80,
+    240
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    19709,
+    8627,
+    3630
+   ],
+   "materials": {
+    "ga_gate_gem": {
+     "factor": [
+      0.05,
+      0.32,
+      0.85
+     ],
+     "roughness": 0.20000000298023224,
+     "metalness": 0
+    },
+    "ga_gate_rope": {
+     "factor": [
+      0.55,
+      0.47,
+      0.33
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "ga_gate_stone": {
+     "colour": "ga_gate_ga_gate_stone_c",
+     "normal": "ga_gate_ga_gate_stone_n",
+     "size": 1024,
+     "roughness": 0.858,
+     "metalness": 0.012,
+     "gpuBytes": 1252576
+    },
+    "ga_gate_mask": {
+     "colour": "ga_gate_ga_gate_mask_c",
+     "normal": "ga_gate_ga_gate_mask_n",
+     "size": 1024,
+     "roughness": 0.847,
+     "metalness": 0.021,
+     "gpuBytes": 1252576
+    },
+    "ga_gate_wood": {
+     "colour": "ga_gate_ga_gate_wood_c",
+     "normal": "ga_gate_ga_gate_wood_n",
+     "size": 512,
+     "roughness": 0.863,
+     "metalness": 0.003,
+     "gpuBytes": 316864
+    },
+    "ga_gate_root": {
+     "colour": "ga_gate_ga_gate_root_c",
+     "normal": "ga_gate_ga_gate_root_n",
+     "size": 512,
+     "roughness": 0.859,
+     "metalness": 0.012,
+     "gpuBytes": 316864
+    },
+    "ga_gate_leaf": {
+     "colour": "ga_gate_ga_gate_leaf_c",
+     "normal": "ga_gate_ga_gate_leaf_n",
+     "size": 512,
+     "roughness": 0.854,
+     "metalness": 0.011,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 3455744
+  },
+  {
+   "id": "ga_hut_t",
+   "name": "GA-KORO TELESCOPE",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    13012,
+    6928,
+    4640
+   ],
+   "materials": {
+    "ga_hut_t_void": {
+     "factor": [
+      0,
+      0,
+      0
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_hut_t_glow": {
+     "factor": [
+      0.08,
+      0.62,
+      0.22
+     ],
+     "roughness": 0.25,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ga_hut_t_pad": {
+     "colour": "ga_hut_t_ga_hut_t_pad_c",
+     "normal": "ga_hut_t_ga_hut_t_pad_n",
+     "size": 1024,
+     "roughness": 0.81,
+     "metalness": 0.049,
+     "gpuBytes": 1252576
+    },
+    "ga_hut_t_root": {
+     "colour": "ga_hut_t_ga_hut_t_root_c",
+     "normal": "ga_hut_t_ga_hut_t_root_n",
+     "size": 1024,
+     "roughness": 0.813,
+     "metalness": 0.018,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 2505152
+  },
+  {
+   "id": "ga_stalk",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    1668,
+    700,
+    266
+   ],
+   "materials": {
+    "ga_stalk_pad": {
+     "colour": "ga_stalk_ga_stalk_pad_c",
+     "normal": "ga_stalk_ga_stalk_pad_n",
+     "size": 1024,
+     "roughness": 0.852,
+     "metalness": 0.022,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_wheel",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    35,
+    100
+   ],
+   "shadow": 2,
+   "far": 200,
+   "mound": false,
+   "tris": [
+    1442,
+    606,
+    208
+   ],
+   "materials": {
+    "ga_wheel_rope": {
+     "factor": [
+      0.55,
+      0.47,
+      0.33
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "ga_wheel_wood": {
+     "colour": "ga_wheel_ga_wheel_wood_c",
+     "normal": "ga_wheel_ga_wheel_wood_n",
+     "size": 1024,
+     "roughness": 0.829,
+     "metalness": 0.033,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_canoe",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": 2,
+   "far": 160,
+   "mound": false,
+   "tris": [
+    844,
+    354,
+    133
+   ],
+   "materials": {
+    "ga_canoe_wood": {
+     "colour": "ga_canoe_ga_canoe_wood_c",
+     "normal": "ga_canoe_ga_canoe_wood_n",
+     "size": 512,
+     "roughness": 0.85,
+     "metalness": 0.021,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ga_walk",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": 2,
+   "far": 260,
+   "mound": false,
+   "tris": [
+    132,
+    54,
+    11
+   ],
+   "materials": {
+    "ga_walk_wood": {
+     "colour": "ga_walk_ga_walk_wood_c",
+     "normal": "ga_walk_ga_walk_wood_n",
+     "size": 1024,
+     "roughness": 0.855,
+     "metalness": 0.01,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_posts",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    25,
+    70
+   ],
+   "shadow": 2,
+   "far": 150,
+   "mound": false,
+   "tris": [
+    2080,
+    911,
+    375
+   ],
+   "materials": {
+    "ga_posts_rope": {
+     "factor": [
+      0.55,
+      0.47,
+      0.33
+     ],
+     "roughness": 0.8999999761581421,
+     "metalness": 0
+    },
+    "ga_posts_wood": {
+     "colour": "ga_posts_ga_posts_wood_c",
+     "normal": "ga_posts_ga_posts_wood_n",
+     "size": 1024,
+     "roughness": 0.836,
+     "metalness": 0.027,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_lily",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    180
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    4200,
+    1764,
+    1229
+   ],
+   "materials": {
+    "ga_lily_pad": {
+     "colour": "ga_lily_ga_lily_pad_c",
+     "normal": "ga_lily_ga_lily_pad_n",
+     "size": 1024,
+     "roughness": 0.824,
+     "metalness": 0.04,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1252576
+  },
+  {
+   "id": "ga_wlily",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    18,
+    50
+   ],
+   "shadow": -1,
+   "far": 160,
+   "mound": false,
+   "afloat": true,
+   "tris": [
+    520,
+    218,
+    83
+   ],
+   "materials": {
+    "ga_wlily_pad": {
+     "colour": "ga_wlily_ga_wlily_pad_c",
+     "normal": "ga_wlily_ga_wlily_pad_n",
+     "size": 512,
+     "roughness": 0.698,
+     "metalness": 0,
+     "gpuBytes": 316864
+    }
+   },
+   "gpuBytes": 316864
+  },
+  {
+   "id": "ga_wlilyc",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    30,
+    90
+   ],
+   "shadow": -1,
+   "far": 260,
+   "mound": false,
+   "afloat": true,
+   "tris": [
+    4798,
+    2015,
+    767
+   ],
+   "materials": {
+    "ga_wlilyc_pad": {
+     "colour": "ga_wlilyc_ga_wlilyc_pad_c",
+     "normal": "ga_wlilyc_ga_wlilyc_pad_n",
+     "size": 512,
+     "roughness": 0.698,
+     "metalness": 0,
+     "gpuBytes": 316864
+    },
+    "ga_wlilyc_leaf": {
+     "colour": "ga_wlilyc_ga_wlilyc_leaf_c",
+     "normal": "ga_wlilyc_ga_wlilyc_leaf_n",
+     "size": 1024,
+     "roughness": 0.698,
+     "metalness": 0,
+     "gpuBytes": 1252576
+    }
+   },
+   "gpuBytes": 1569440
+  },
+  {
+   "id": "ga_stone",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    20,
+    60
+   ],
+   "shadow": 2,
+   "far": 160,
+   "mound": false,
+   "tris": [
+    500,
+    210,
+    80
+   ],
+   "materials": {
+    "ga_stone_stone": {
+     "colour": "ga_stone_ga_stone_stone_c",
+     "normal": "ga_stone_ga_stone_stone_n",
+     "size": 512,
+     "roughness": 0.869,
+     "metalness": 0.009,
      "gpuBytes": 316864
     }
    },

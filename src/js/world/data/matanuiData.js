@@ -57,6 +57,7 @@ import landmarkList from '../../../../assets/world/landmarks/landmarks.json';
 import lmToaHead from 'optional:../../../../assets/world/landmarks/toa_head.glb';
 import lmTelescope from 'optional:../../../../assets/world/landmarks/great_telescope.glb';
 import lmKiniTemple from 'optional:../../../../assets/world/landmarks/kini_temple.glb';
+import lmNahoFalls from 'optional:../../../../assets/world/landmarks/naho_falls.glb';
 import lmOnuMouth_po from 'optional:../../../../assets/world/landmarks/onu_mouth_po.glb';
 import lmOnuMouth_ko from 'optional:../../../../assets/world/landmarks/onu_mouth_ko.glb';
 import lmOnuMouth_pn from 'optional:../../../../assets/world/landmarks/onu_mouth_pn.glb';
@@ -116,6 +117,25 @@ import lm_le_lantern from 'optional:../../../../assets/world/landmarks/le_lanter
 import lm_le_drums from 'optional:../../../../assets/world/landmarks/le_drums.glb';
 import lm_le_perch from 'optional:../../../../assets/world/landmarks/le_perch.glb';
 import lm_le_vines from 'optional:../../../../assets/world/landmarks/le_vines.glb';
+import lm_ga_canoe from 'optional:../../../../assets/world/landmarks/ga_canoe.glb';
+import lm_ga_gate from 'optional:../../../../assets/world/landmarks/ga_gate.glb';
+import lm_ga_hut_a from 'optional:../../../../assets/world/landmarks/ga_hut_a.glb';
+import lm_ga_hut_b from 'optional:../../../../assets/world/landmarks/ga_hut_b.glb';
+import lm_ga_hut_c from 'optional:../../../../assets/world/landmarks/ga_hut_c.glb';
+import lm_ga_lily from 'optional:../../../../assets/world/landmarks/ga_lily.glb';
+import lm_ga_nokama from 'optional:../../../../assets/world/landmarks/ga_nokama.glb';
+import lm_ga_pad_a from 'optional:../../../../assets/world/landmarks/ga_pad_a.glb';
+import lm_ga_pad_b from 'optional:../../../../assets/world/landmarks/ga_pad_b.glb';
+import lm_ga_pad_c from 'optional:../../../../assets/world/landmarks/ga_pad_c.glb';
+import lm_ga_pad_d from 'optional:../../../../assets/world/landmarks/ga_pad_d.glb';
+import lm_ga_posts from 'optional:../../../../assets/world/landmarks/ga_posts.glb';
+import lm_ga_walk from 'optional:../../../../assets/world/landmarks/ga_walk.glb';
+import lm_ga_wheel from 'optional:../../../../assets/world/landmarks/ga_wheel.glb';
+import lm_ga_hut_t from 'optional:../../../../assets/world/landmarks/ga_hut_t.glb';
+import lm_ga_stalk from 'optional:../../../../assets/world/landmarks/ga_stalk.glb';
+import lm_ga_stone from 'optional:../../../../assets/world/landmarks/ga_stone.glb';
+import lm_ga_wlily from 'optional:../../../../assets/world/landmarks/ga_wlily.glb';
+import lm_ga_wlilyc from 'optional:../../../../assets/world/landmarks/ga_wlilyc.glb';
 
 const registry = window.__worldData || (window.__worldData = {});
 /**
@@ -143,6 +163,6 @@ registry.matanui = async () => { await meshReady; return {
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, naho_falls: lmNahoFalls, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines, ga_canoe: lm_ga_canoe, ga_gate: lm_ga_gate, ga_hut_a: lm_ga_hut_a, ga_hut_b: lm_ga_hut_b, ga_hut_c: lm_ga_hut_c, ga_lily: lm_ga_lily, ga_nokama: lm_ga_nokama, ga_pad_a: lm_ga_pad_a, ga_pad_b: lm_ga_pad_b, ga_pad_c: lm_ga_pad_c, ga_pad_d: lm_ga_pad_d, ga_posts: lm_ga_posts, ga_walk: lm_ga_walk, ga_wheel: lm_ga_wheel, ga_hut_t: lm_ga_hut_t, ga_stalk: lm_ga_stalk, ga_stone: lm_ga_stone, ga_wlily: lm_ga_wlily, ga_wlilyc: lm_ga_wlilyc }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 }; };

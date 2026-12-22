@@ -1,0 +1,34 @@
+{
+ "LOD0": {
+  "ga_stone_stone_LOD0": 500,
+  "total": 500
+ },
+ "LOD1": {
+  "ga_stone_stone_LOD1": 210,
+  "total": 210
+ },
+ "LOD2": {
+  "ga_stone_stone_LOD2": 80,
+  "total": 80
+ },
+ "textures": {
+  "ga_stone_stone": {
+   "basecolor": "ga_stone_stone_basecolor.jpg",
+   "normal": "ga_stone_stone_normal.png",
+   "orm": "ga_stone_stone_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "stone",
+  "src_tris": {
+   "stone": 60448
+  },
+  "plain": {},
+  "size": [
+   1.3,
+   1.04,
+   -0.23,
+   0.45
+  ]
+ }
+}

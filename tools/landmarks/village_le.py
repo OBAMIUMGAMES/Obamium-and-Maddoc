@@ -374,7 +374,7 @@ def image_maps(low, src, name, res, outdir):
     bsdf = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
     tex = bsdf.inputs['Base Color'].links[0].from_node
     uvn = tex.inputs['Vector'].links[0].from_node if tex.inputs['Vector'].links else None
-    uv = uvn.uv_map if uvn is not None and getattr(uvn, 'uv_map', '') else next(u.name for u in low.data.uv_layers if u.active_render)
+    uv = uvn.uv_map if uvn is not None and getattr(uvn, 'uv_map', '') else next((u.name for u in low.data.uv_layers if u.active_render), low.data.uv_layers[0].name)
     for u in [u for u in low.data.uv_layers if u.name != uv]:
         low.data.uv_layers.remove(u)
     os.makedirs(outdir, exist_ok=True)
@@ -946,6 +946,7 @@ BUILD = {'deck': deck, 'sector': lambda r: sector(r), 'sector_b': lambda r: sect
 SEEDS = {k: 71 + i for i, k in enumerate(BUILD)}
 REMESH = {'weave': 0.02, 'stone': 0.012, 'mask': 0.008}            # the fused solids; boards, poles, roots and leaves stay separate shells
 BIG = ('deck', 'sector', 'sector_b', 'bridge_l', 'climb', 'matau', 'lift')
+BAKED_MATS = ('wood', 'weave', 'leaf', 'stone', 'root', 'mask', 'pad', 'thatch')   # (village_ga.py's pad and thatch too)
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -954,7 +955,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     rng = random.Random(SEEDS[PIECE])
     spec = BUILD[PIECE](rng)
-    baked = {k: v for k, v in spec.items() if k in ('wood', 'weave', 'leaf', 'stone', 'root', 'mask')}
+    baked = {k: v for k, v in spec.items() if k in BAKED_MATS}
     srcs = {}
     for mat, val in baked.items():
         objs = val[0]
@@ -1012,6 +1013,8 @@ def main():
         if mat == 'weave' and spec.get('inside'):
             paint_inside(hp, spec['inside'])
         low = L.duplicate(st, f'{ID}_{mat}_lo')
+        if mat in spec.get('cull', {}):               # (what no one can see left out of the drawn mesh: village_ga.uncovered)
+            spec['cull'][mat](low)
         L.decimate(low, target=spec['low'][mat])
         st.hide_set(True)
         st.hide_render = True

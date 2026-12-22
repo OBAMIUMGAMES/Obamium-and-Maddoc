@@ -58,7 +58,8 @@ function COMPONENTS(t) {
  * @param {object[]} [clear] the landmark's ways with headroom (clearClip)
  */
 export function landmarkMound(parts, cell = 0.4, clear = []) {
-  const lod0 = [...parts.entries()].filter(([, e]) => e.lods[0]).map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
+  const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_fall$/.test(m))   // (falling water is no ground)
+    .map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
   const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
   if (g) for (const c of clear) { if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }
   return g;

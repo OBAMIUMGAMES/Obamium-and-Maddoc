@@ -116,10 +116,10 @@ export function buildMataNui(world, cfg, assets = {}) {
       if (!p.m.startsWith('lm/')) continue;
       const id = p.m.slice(3);
       if (!copies.has(id)) copies.set(id, []);
-      copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1 });
+      copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1, ...(p.p ? { p: p.p } : {}), ...(p.sz ? { sz: p.sz } : {}) });
     }
   }
-  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies }) : null;
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat }) : null;
   if (landmarks) group.add(landmarks.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;

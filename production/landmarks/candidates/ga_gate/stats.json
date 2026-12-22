@@ -1,0 +1,79 @@
+{
+ "LOD0": {
+  "ga_gate_stone_LOD0": 6500,
+  "ga_gate_mask_LOD0": 9000,
+  "ga_gate_wood_LOD0": 56,
+  "ga_gate_root_LOD0": 1400,
+  "ga_gate_leaf_LOD0": 1200,
+  "ga_gate_rope_LOD0": 1094,
+  "ga_gate_gem_LOD0": 464,
+  "total": 19714
+ },
+ "LOD1": {
+  "ga_gate_stone_LOD1": 2730,
+  "ga_gate_mask_LOD1": 3780,
+  "ga_gate_wood_LOD1": 22,
+  "ga_gate_root_LOD1": 588,
+  "ga_gate_leaf_LOD1": 502,
+  "ga_gate_rope_LOD1": 546,
+  "ga_gate_gem_LOD1": 464,
+  "total": 8632
+ },
+ "LOD2": {
+  "ga_gate_stone_LOD2": 1040,
+  "ga_gate_mask_LOD2": 1440,
+  "ga_gate_wood_LOD2": 8,
+  "ga_gate_root_LOD2": 224,
+  "ga_gate_leaf_LOD2": 192,
+  "ga_gate_rope_LOD2": 272,
+  "ga_gate_gem_LOD2": 464,
+  "total": 3640
+ },
+ "textures": {
+  "ga_gate_stone": {
+   "basecolor": "ga_gate_stone_basecolor.jpg",
+   "normal": "ga_gate_stone_normal.png",
+   "orm": "ga_gate_stone_orm.png"
+  },
+  "ga_gate_mask": {
+   "basecolor": "ga_gate_mask_basecolor.jpg",
+   "normal": "ga_gate_mask_normal.png",
+   "orm": "ga_gate_mask_orm.png"
+  },
+  "ga_gate_wood": {
+   "basecolor": "ga_gate_wood_basecolor.jpg",
+   "normal": "ga_gate_wood_normal.png",
+   "orm": "ga_gate_wood_orm.png"
+  },
+  "ga_gate_root": {
+   "basecolor": "ga_gate_root_basecolor.jpg",
+   "normal": "ga_gate_root_normal.png",
+   "orm": "ga_gate_root_orm.png"
+  },
+  "ga_gate_leaf": {
+   "basecolor": "ga_gate_leaf_basecolor.jpg",
+   "normal": "ga_gate_leaf_normal.png",
+   "orm": "ga_gate_leaf_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "gate",
+  "src_tris": {
+   "stone": 2226052,
+   "mask": 2027704,
+   "wood": 56,
+   "root": 2240,
+   "leaf": 3960
+  },
+  "plain": {
+   "rope": 1094,
+   "gem": 464
+  },
+  "size": [
+   16.95,
+   2.91,
+   -1.5,
+   10.61
+  ]
+ }
+}

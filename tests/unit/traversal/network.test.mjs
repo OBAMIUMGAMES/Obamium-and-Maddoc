@@ -119,12 +119,13 @@ test("the survey names each climb's rock by the island's own materials: no climb
 
 // ---- a regression on the island's own ground: no synthetic face reproduced it ----
 test('climbing a boulder of Ta-Wahi, a ledge in its face at his middle is no lip: his hands never snap him down to it', () => {
-  // Arrange: Toaku at the foot of a boulder in Ta-Wahi, at (-13, 255), facing it. Its face has a ledge 1.1 m up,
+  // Arrange: Toaku at the foot of a boulder in Ta-Wahi, at (-32, 252), facing it. Its face has a ledge 1.1 m up,
   // about his middle: the ground along his way is flat over 0.3 m with steep rock under and over it. (The fixture was
   // the basalt hump south of Ta-Koro, where the old route ta_r08 stood, until the corrective pass's rocks rested on
-  // their outlines and that one sank; this is the one face of Ta-Wahi's rocks with a ledge at his middle that the old
-  // lip - the highest ground within reach - still holds him under: 1.4 m up in 8 s, against 5.5 m climbed past it now)
-  const I = island(), at = { x: -13.36, z: 255.438, facing: 0 };
+  // their outlines and that one sank, then a boulder at (-13, 255) until Ga-Koro's rebuild laid the island's rocks anew;
+  // that was the one face of Ta-Wahi's rocks with a ledge at his middle that the old
+  // lip - the highest ground within reach - still held him under: 1.4 m up in 8 s, against 5.5 m climbed past it; this one, its ledge as high, he climbs 5.2 m)
+  const I = island(), at = { x: -31.8, z: 252.2, facing: 0 };
   const env = groundAround(I, at.x, at.z), g = env.ground, fx = Math.sin(at.facing), fz = Math.cos(at.facing);
   const along = (u) => groundAlong(g, at.x, at.z, fx, fz, u), steep = (u) => along(u + 0.3) - along(u) > 0.3 * g.c.slowSlope;
   let ledge = null;

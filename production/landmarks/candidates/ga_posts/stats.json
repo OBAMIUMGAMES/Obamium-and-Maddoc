@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "ga_posts_wood_LOD0": 1600,
+  "ga_posts_rope_LOD0": 480,
+  "total": 2080
+ },
+ "LOD1": {
+  "ga_posts_wood_LOD1": 671,
+  "ga_posts_rope_LOD1": 240,
+  "total": 911
+ },
+ "LOD2": {
+  "ga_posts_wood_LOD2": 256,
+  "ga_posts_rope_LOD2": 120,
+  "total": 376
+ },
+ "textures": {
+  "ga_posts_wood": {
+   "basecolor": "ga_posts_wood_basecolor.jpg",
+   "normal": "ga_posts_wood_normal.png",
+   "orm": "ga_posts_wood_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "posts",
+  "src_tris": {
+   "wood": 2272
+  },
+  "plain": {
+   "rope": 480
+  },
+  "size": [
+   5.4,
+   0.33,
+   -0.35,
+   7.07
+  ]
+ }
+}

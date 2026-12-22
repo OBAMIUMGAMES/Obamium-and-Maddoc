@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "ga_hut_c_pad_LOD0": 5200,
+  "ga_hut_c_void_LOD0": 2492,
+  "total": 7692
+ },
+ "LOD1": {
+  "ga_hut_c_pad_LOD1": 2184,
+  "ga_hut_c_void_LOD1": 2492,
+  "total": 4676
+ },
+ "LOD2": {
+  "ga_hut_c_pad_LOD2": 832,
+  "ga_hut_c_void_LOD2": 2492,
+  "total": 3324
+ },
+ "textures": {
+  "ga_hut_c_pad": {
+   "basecolor": "ga_hut_c_pad_basecolor.jpg",
+   "normal": "ga_hut_c_pad_normal.png",
+   "orm": "ga_hut_c_pad_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "hut_c",
+  "src_tris": {
+   "pad": 179378
+  },
+  "plain": {
+   "void": 2492
+  },
+  "size": [
+   6.06,
+   6.0,
+   -0.34,
+   3.71
+  ]
+ }
+}

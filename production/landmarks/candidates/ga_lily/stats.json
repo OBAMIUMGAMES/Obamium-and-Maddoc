@@ -1,0 +1,34 @@
+{
+ "LOD0": {
+  "ga_lily_pad_LOD0": 4200,
+  "total": 4200
+ },
+ "LOD1": {
+  "ga_lily_pad_LOD1": 1764,
+  "total": 1764
+ },
+ "LOD2": {
+  "ga_lily_pad_LOD2": 1232,
+  "total": 1232
+ },
+ "textures": {
+  "ga_lily_pad": {
+   "basecolor": "ga_lily_pad_basecolor.jpg",
+   "normal": "ga_lily_pad_normal.png",
+   "orm": "ga_lily_pad_orm.png"
+  }
+ },
+ "piece": {
+  "piece": "lily",
+  "src_tris": {
+   "pad": 28200
+  },
+  "plain": {},
+  "size": [
+   7.02,
+   4.72,
+   -3.0,
+   11.85
+  ]
+ }
+}

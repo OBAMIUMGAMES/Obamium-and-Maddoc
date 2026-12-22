@@ -387,6 +387,23 @@ float swell(vec2 xz, float depth) {
   return uSwell.x * smoothstep(1.0, 4.0, depth) * mix(shore, open, smoothstep(2.5, 9.0, depth));
 }`;
 
+// how deep the sea is at a point (packShore: the root of the depth's share of uShore.w)
+const SEA_DEPTH = /* glsl */`
+float seaDepth(vec2 xz) {
+  vec2 guv = (xz - uGrid.xy) * uGrid.zw + uHalf;
+  float r = textureLod(tShore, guv, 0.0).r;
+  return (r * r + step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0)) * uShore.w;
+}`;
+// how far the swell lifts the sea's surface at a point, for what floats on it (the water lilies: landmarks.js)
+const AFLOAT = /* glsl */`
+uniform sampler2D tShore;
+uniform vec4 uGrid, uShore, uSwell;
+uniform vec2 uHalf, uViewer;
+uniform float uTime;
+${SEA_DEPTH}
+${SWELL}
+float seaLift(vec2 xz) { return swell(xz, seaDepth(xz)) * (1.0 - smoothstep(uSwell.w * 0.55, uSwell.w, length(xz - uViewer))); }`;
+
 // the sea's: the swell lifts it about the viewer (its height and slope go on to the fragment)
 const SEA_VERT = /* glsl */`
 #include <common>
@@ -399,11 +416,7 @@ uniform vec4 uSwell;       // height m; metres of depth from one crest to the ne
 varying vec3 vWorld;
 varying float vLift, vShade;
 varying vec2 vTilt;
-float seaDepth(vec2 xz) {
-  vec2 guv = (xz - uGrid.xy) * uGrid.zw + uHalf;
-  float r = textureLod(tShore, guv, 0.0).r;                     // (packShore: the root of the depth's share of uShore.w)
-  return (r * r + step(1.0, max(abs(guv.x - 0.5), abs(guv.y - 0.5)) * 2.0)) * uShore.w;
-}
+${SEA_DEPTH}
 ${SWELL}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -915,6 +928,8 @@ export function createWater({ world, surface, cfg, horizon = null }) {
     feet: { water: surveyOf[FLUID.WATER].feet, lava: surveyOf[FLUID.LAVA].feet },
     /** The ripples' normal map (alpha: their height) and the noise the water is patterned with, for other water to share. */
     textures: { ripple, noise },
+    /** The sea's swell for what floats on it: the GLSL (`float seaLift(vec2 xz)`, m) and the uniforms it reads. */
+    afloat: { glsl: AFLOAT, uniforms: { tShore: seaOnly.tShore, uShore: seaOnly.uShore, uGrid: shared.uGrid, uHalf: shared.uHalf, uSwell: shared.uSwell, uViewer: shared.uViewer, uTime: shared.uTime } },
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} focus the viewer

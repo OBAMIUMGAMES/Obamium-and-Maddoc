@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
 
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0);
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
 const REFILL = 2;             // m the viewer moves before the copies' levels are looked at again
 
 const FRAG_PARS = /* glsl */`
@@ -64,19 +64,66 @@ function metalEnv() {
   return metalEnvTex;
 }
 
+/**
+ * Falling water on a landmark (a material named `..._fall`: Naho Falls pouring out of the Kaukau): a translucent sheet
+ * over its own UVs (u across it 0..1, v down it from the lip, 0..1), threads of white drawn down it at a speed that
+ * grows as it falls, glassy and darker at the lip, a band of white where it lands; no ground (landmarksData.js).
+ * Unlit but for the sun's strength (uSunComp's inverse is the scene's dimming), so it fades with the day as the rest.
+ */
+function fallMaterial(U) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFallUv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFallUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform float uFallTime, uFallLight;
+varying vec2 vFallUv;
+float fallH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fallN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(fallH(i), fallH(i + vec2(1.0, 0.0)), f.x), mix(fallH(i + vec2(0.0, 1.0)), fallH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
+  float fu = vFallUv.x, fv = vFallUv.y, ft = uFallTime;
+  float run = fv * (1.0 + fv);                                  // (further down, further run: it gathers speed)
+  float s1 = fallN(vec2(fu * 9.0, run * 4.0 - mod(ft * 1.7, 64.0)));
+  float s2 = fallN(vec2(fu * 23.0, run * 11.0 - mod(ft * 2.9, 64.0)));
+  float threads = smoothstep(0.42, 0.85, s1 * 0.6 + s2 * 0.55);
+  float lip = 1.0 - smoothstep(0.0, 0.1, fv), foot = smoothstep(0.8, 1.0, fv);
+  float white = clamp(0.18 + threads * 0.75 + foot * 0.85 + smoothstep(0.08, 0.25, fv) * 0.15 - lip * 0.25, 0.0, 1.0);
+  vec3 fc = mix(vec3(0.13, 0.36, 0.42), vec3(0.90, 0.95, 0.97), white);
+  float edge = smoothstep(0.0, 0.07, fu) * smoothstep(1.0, 0.93, fu);
+  vec4 diffuseColor = vec4(fc * uFallLight, (0.72 + 0.28 * white) * edge);`);
+  };
+  mat.customProgramCacheKey = () => 'matanui-landmark-fall-1';
+  return mat;
+}
+
 /** A landmark material: lit by the scene, its sun undimmed (uSunComp) and shaded by the island's horizon. */
-function litMaterial(U, params) {
+/** `afloat` (water.js): every point rides the sea's swell under it, so a leaf lies along the wave. */
+function litMaterial(U, params, afloat = null) {
   const mat = new THREE.MeshStandardMaterial(params);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWXZ;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    if (afloat) {
+      Object.assign(shader.uniforms, afloat.uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${afloat.glsl}`)
+        // (a copy is turned about the upright and scaled alike all ways: its own y is the world's, over its scale)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz) / length(instanceMatrix[1].xyz);
+#endif`);
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-landmark-1-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}`;
+  mat.customProgramCacheKey = () => `matanui-landmark-1-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}${afloat ? 'f' : ''}`;
   return mat;
 }
 
@@ -90,13 +137,14 @@ function litMaterial(U, params) {
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js)
  * @param {Map<string, {x:number, y:number, z:number, yaw:number, s?:number}[]>} [o.copies] where each `copies` landmark
  *   stands (`s`: times its size)
+ * @param {{glsl:string, uniforms:object}} [o.afloat] the sea's swell (water.js `afloat`): a landmark listed `afloat` rides it
  */
 export function createLandmarks(o) {
   const { data, ground, cfg } = o;
   const group = new THREE.Group();
   group.name = 'landmarks';
   const sky = o.horizon || horizonFallback();
-  const U = { ...sky.uniforms, uSunComp: { value: 1 }, uFill: { value: cfg.fill } };
+  const U = { ...sky.uniforms, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uFallTime: { value: 0 }, uFallLight: { value: 1 } };
   const tint = new THREE.Color().fromArray(cfg.tint || [1, 1, 1]);
   const shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const materials = [];
@@ -110,10 +158,11 @@ export function createLandmarks(o) {
     // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
     const metal = (def.metalness ?? 0) > 0.5;
     const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
+    if (def.fall) { const mat = fallMaterial(U); materials.push(mat); return { mat, textured: true }; }
     const mat = t
       ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
         roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
-        ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) })
+        ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, L.afloat && o.afloat)
       : def.unlit
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
         : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
@@ -156,7 +205,10 @@ export function createLandmarks(o) {
           caster.name = `${L.id}:${name}:shadow`;
           caster.castShadow = true;
           caster.receiveShadow = false;
-          list.forEach((c, i) => caster.setMatrixAt(i, c.matrix));
+          // (`sink`: the caster, a coarser level, let down so far that nowhere it stands out of the drawn one and
+          // shades it in patches - a wide leaf, all but flat)
+          const down = new THREE.Matrix4().makeTranslation(0, -(L.sink || 0), 0);
+          list.forEach((c, i) => caster.setMatrixAt(i, _m4.multiplyMatrices(down, c.matrix)));
           caster.computeBoundingSphere();
           holder.add(caster);
         }
@@ -211,7 +263,11 @@ export function createLandmarks(o) {
     const parts = parseLandmark(bytes);
     if (L.copies) {
       const list = ((o.copies && o.copies.get(L.id)) || []).map((c) => ({ ...c,
-        matrix: new THREE.Matrix4().compose(_v.set(c.x, c.y, c.z), _q.setFromAxisAngle(_up, c.yaw), _one.clone().setScalar(c.s || 1)) }));
+        // (a copy may also be pitched about its own x after its turn, `p`, and stretched along its own z, `sz`: a
+        // walkway's planks climbing from one leaf to a higher one, 09_structures.py ga_koro)
+        matrix: new THREE.Matrix4().compose(_v.set(c.x, c.y, c.z),
+          c.p ? _q.setFromAxisAngle(_up, c.yaw).multiply(_qp.setFromAxisAngle(_ax, c.p)) : _q.setFromAxisAngle(_up, c.yaw),
+          _one.clone().set(c.s || 1, c.s || 1, (c.s || 1) * (c.sz || 1))) }));
       if (list.length) buildCopies(L, parts, list);
       continue;
     }
@@ -263,6 +319,8 @@ export function createLandmarks(o) {
    */
   function update(at, sunComp, deep = false, reflect = 1) {
     U.uSunComp.value = sunComp;
+    U.uFallTime.value = (performance.now() / 1000) % 3600;
+    U.uFallLight.value = Math.min(1, 1 / Math.max(1e-3, sunComp));   // (the sheet is unlit: dimmed as the sun is)
     for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
     let drawn = 0, triangles = 0;
     for (const s of sites) {
