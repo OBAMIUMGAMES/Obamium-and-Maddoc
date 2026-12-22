@@ -37,7 +37,22 @@ test('the rest pose is kept relative to, and missing bones are skipped', () => {
 test('Tahu and Dreadnought name both pauldrons, with a share between 0 and 1', () => {
   for (const id of ['tahu', 'dreadnought']) {
     const F = CONFIG.characters ? CONFIG.characters[id].follow : CONFIG[id].follow;
-    assert.deepEqual(F.map((f) => f.bone).sort(), ['LeftPauldron', 'RightPauldron']);
-    for (const f of F) assert.ok(f.k > 0 && f.k < 1);
+    const pads = F.filter((f) => f.from);
+    assert.deepEqual(pads.map((f) => f.bone).sort(), ['LeftPauldron', 'RightPauldron']);
+    for (const f of pads) assert.ok(f.k > 0 && f.k < 1);
   }
+});
+
+test('a seated horn goes where its shoulder goes and keeps the turning of the chest', () => {
+  const chest = new THREE.Bone(), B = { Spine2: chest, LeftShoulder: new THREE.Bone(), LeftArm: new THREE.Bone(), LeftPauldron: new THREE.Bone(), LeftHorn: new THREE.Bone() };
+  chest.add(B.LeftShoulder); B.LeftShoulder.add(B.LeftArm, B.LeftPauldron); B.LeftPauldron.add(B.LeftHorn);
+  B.LeftShoulder.position.set(0.2, 0.1, 0); B.LeftPauldron.position.set(0.1, 0, 0); B.LeftHorn.position.set(0, 0.1, 0);
+  B.LeftShoulder.quaternion.setFromEuler(new THREE.Euler(0.3, 0.2, -1.2)); B.LeftHorn.quaternion.setFromEuler(new THREE.Euler(0, 0.4, 0));
+  const turn = () => { chest.updateMatrixWorld(true); return chest.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(B.LeftHorn.getWorldQuaternion(new THREE.Quaternion())); };
+  const rest = turn(), step = armourFollowers(B, CONFIG.dreadnought ? CONFIG.dreadnought.follow : CONFIG.characters.dreadnought.follow);
+  chest.quaternion.setFromEuler(new THREE.Euler(0.5, 0.1, 0.2)); B.LeftShoulder.quaternion.setFromEuler(new THREE.Euler(-0.4, 0.6, -0.5)); B.LeftArm.quaternion.setFromEuler(new THREE.Euler(1, 0, 0.7));
+  step();
+  assert.ok(turn().angleTo(rest) < 1e-6, 'the horn stands as the chest does');
+  const seat = B.LeftPauldron.localToWorld(new THREE.Vector3(0, 0.1, 0)), at = B.LeftHorn.getWorldPosition(new THREE.Vector3());
+  assert.ok(seat.distanceTo(at) < 1e-9, 'its base stays in the socket');
 });

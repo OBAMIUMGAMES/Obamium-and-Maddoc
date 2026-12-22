@@ -170,7 +170,8 @@ float mnSink(vec2 foot, vec3 sink) {
 }`;
 /**
  * The see-through (the corrective pass, spec section 7): a leaf or a card between the camera and the player, nearer
- * the line from the one to his chest (uSeeAt) than the outer radius, is dithered away - all of it within the inner
+ * the line from the one to his chest (uSeeAt) than the outer radius, and over his head's height (a crown, not a bush
+ * he runs past) or right before the camera, is dithered away - all of it within the inner
  * radius - by the same noise as the crossfade (a discard: nothing is sorted or blended). uSee: (on, outer radius²,
  * 1 / (outer² - inner²)). What lies beyond him is left; near the camera, the radius is about the camera. About a
  * dozen operations a fragment of the leaf kinds while it is on, none while off (a uniform's branch); the shadows
@@ -188,6 +189,9 @@ if (uSee.x > 0.5) {
   float mnSt = dot(mnSp, mnSv) / max(dot(mnSv, mnSv), 1e-4);
   vec3 mnSq = mnSp - mnSv * clamp(mnSt, 0.0, 1.0);
   float mnSk = clamp((uSee.y - dot(mnSq, mnSq)) * uSee.z, 0.0, 1.0) * (1.0 - smoothstep(0.94, 1.02, mnSt));
+  // (a crown over him, not a bush at his feet: a bush he ran past went at his heels and came up again before the camera -
+  // the owner's "assets popping up in front of me", 0.50.0. What the camera itself is in still goes)
+  mnSk *= max(smoothstep(1.6, 2.4, vSeeY - uSeeAt.y), 1.0 - smoothstep(1.2, 2.4, length(mnSp)));
   if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < mnSk) discard;
 }
 #endif`;

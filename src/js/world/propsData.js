@@ -843,10 +843,13 @@ export function propObstacles(def, x, z, s, yaw, y, top, stepOver = 0, near = nu
     // (the first from where any obstacle stops feet: ground.js addObstacle's own default)
     const f0 = k ? y + tiers[k].at * s : y0 - 2, f1 = Math.min(stop, k + 1 < tiers.length ? y + tiers[k + 1].at * s : Infinity);
     if (f1 <= f0) continue;
+    const under = out.length;
     for (const p of tiers[k].parts) {
       const points = hullAt(p, x, z, s, yaw);
-      if (!near || near(points, f0, f1)) out.push({ shape: 'poly', points, y0, y1, f0, f1 });
+      if (!near || near(points, f0, f1)) out.push({ shape: 'poly', points, y0, y1, f0, f1, tier: false, over: under > 0 });
     }
+    // (with a tier over them, whichever it is, those below it stand at their own height only: ground.js obstacleTop)
+    if (out.length > under) for (let i = under - 1; i >= 0 && !out[i].tier; i--) out[i].tier = true;
   }
   return out;
 }

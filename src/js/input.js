@@ -2,7 +2,7 @@ import { refStep } from './timestep.js';
 
 /**
  * Touch controls (virtual joystick + action buttons + camera drag) with keyboard/mouse fallback.
- * Exposes a polled state: { moveX, moveY, camDX, punch, kick, grab, jump, dodge, special, overflow, ultimate, lock,
+ * Exposes a polled state: { moveX, moveY, camDX, camDY, punch, kick, grab, jump, dodge, special, overflow, ultimate, lock,
  * lockPrev, lockNext, pickup, sprint, climb, vault } where actions
  * are edge-triggered "pressed this frame" flags consumed by `consume()`; punchHeld is true while PUNCH
  * is down (Dreadnought's hold-to-charge uppercut); dodgeHeld while DODGE / BLOCK is down (his greatsword block).
@@ -16,7 +16,7 @@ import { refStep } from './timestep.js';
  * @param {{walkKey?: number}} [opts] `walkKey`: the stick's tilt while Ctrl is held (CONFIG.traversal.stick.walkKey)
  */
 export function createInput(root, opts = {}) {
-  const state = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
+  const state = { moveX: 0, moveY: 0, camDX: 0, camDY: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
   /** The edge-triggered flags (cleared by consume()). */
   const EDGES = ['punch', 'kick', 'grab', 'jump', 'dodge', 'special', 'overflow', 'ultimate', 'lock', 'lockPrev', 'lockNext', 'pickup', 'sprint', 'climb', 'vault'];
   const walkKey = opts.walkKey ?? 0.5;
@@ -29,7 +29,7 @@ export function createInput(root, opts = {}) {
   const knob = root.querySelector('#knob');
   let stickId = null, sx = 0, sy = 0;
   const RADIUS = 55;
-  let camId = null, camLastX = 0;
+  let camId = null, camLastX = 0, camLastY = 0;
 
   const zone = root.querySelector('#touchzone');
   zone.addEventListener('touchstart', (e) => {
@@ -40,7 +40,7 @@ export function createInput(root, opts = {}) {
         stick.classList.add('active');
         knob.style.transform = 'translate(-50%,-50%)';
       } else if (camId === null) {
-        camId = t.identifier; camLastX = t.clientX;
+        camId = t.identifier; camLastX = t.clientX; camLastY = t.clientY;
       }
     }
     e.preventDefault();
@@ -55,6 +55,7 @@ export function createInput(root, opts = {}) {
         knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
       } else if (t.identifier === camId) {
         state.camDX += t.clientX - camLastX; camLastX = t.clientX;
+        state.camDY += t.clientY - camLastY; camLastY = t.clientY;
       }
     }
     e.preventDefault();
@@ -133,10 +134,10 @@ export function createInput(root, opts = {}) {
     if (e.code === 'KeyJ') state.punchHeld = false;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') state.dodgeHeld = false;
   });
-  let dragging = false, lastMX = 0;
-  zone.addEventListener('mousedown', (e) => { dragging = true; lastMX = e.clientX; });
+  let dragging = false, lastMX = 0, lastMY = 0;
+  zone.addEventListener('mousedown', (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
   window.addEventListener('mouseup', () => { dragging = false; });
-  window.addEventListener('mousemove', (e) => { if (dragging) { state.camDX += e.clientX - lastMX; lastMX = e.clientX; } });
+  window.addEventListener('mousemove', (e) => { if (dragging) { state.camDX += e.clientX - lastMX; state.camDY += e.clientY - lastMY; lastMX = e.clientX; lastMY = e.clientY; } });
 
   /**
    * The input for this frame. `dt` (s, the frame's real time): the Q / R keys turn the camera 6 a 60 Hz frame, so as
@@ -156,7 +157,7 @@ export function createInput(root, opts = {}) {
     }
     return state;
   }
-  function consume() { for (const k of EDGES) state[k] = false; state.camDX = 0; }
+  function consume() { for (const k of EDGES) state[k] = false; state.camDX = 0; state.camDY = 0; }
   /**
    * Which bindings are live: the exploration HUD's (true) or the fight's (false). A switch drops every press and hold
    * of the set going away (a held PUNCH's charge, a held BLOCK).

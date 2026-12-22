@@ -69,9 +69,10 @@ float mnDist = length(mnRoot - cameraPosition);
 float mnTone = mnCHash(mnRoot.xz * 1.7);
 #ifdef MN_CARD
   float mnGone = aD.y * uCoverK.x;
-  float mnShow = clamp((mnGone - mnDist) / uCoverK.y, 0.0, 1.0);
+  // (it grows out of the ground from nothing, the farther off the more slowly: never there all at once)
+  float mnShow = clamp((mnGone - mnDist) / max(uCoverK.y, mnGone * 0.2), 0.0, 1.0);
   if (aD.x > 0.0) mnShow *= clamp((mnDist - aD.x * uCoverK.x) / uCoverK.y + 1.0, 0.0, 1.0);
-  float mnW = aA.w * (1.0 + uCoverK.z * smoothstep(10.0, 40.0, mnDist)), mnH = aB.z * (0.25 + 0.75 * mnShow);
+  float mnW = aA.w * (1.0 + uCoverK.z * smoothstep(10.0, 40.0, mnDist)), mnH = aB.z * mnShow * (2.0 - mnShow);
   vec3 mnL = vec3(position.x * mnW, (position.y - aB.w) * mnH, position.z * mnW);
   vec2 mnO = vec2(aB.x * mnL.x + aB.y * mnL.z, -aB.y * mnL.x + aB.x * mnL.z);
   float mnUp = position.y, mnBend = mnUp * mnUp;

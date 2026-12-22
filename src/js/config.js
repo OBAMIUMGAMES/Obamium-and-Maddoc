@@ -331,7 +331,9 @@ export const CONFIG = {
     height: 5.2,              // ~1.45 x Toaku's 3.6 m: a towering warlord
     sourceHeight: 0.9805,     // the owner's model (Dreadnought_1.glb) stands 0.9805 source units tall (bind pose)
     // the pauldrons (spikes on them): rigid, hinged at their inner top edge, 30% of the arm's swing (src/js/armourFollow.js)
-    follow: [{ bone: 'LeftPauldron', from: 'LeftArm', k: 0.3 }, { bone: 'RightPauldron', from: 'RightArm', k: 0.3 }],
+    // the two big horns: seated in the shoulders' sockets, standing with the chest (tools/characters/horns.mjs)
+    follow: [{ bone: 'LeftPauldron', from: 'LeftArm', k: 0.3 }, { bone: 'RightPauldron', from: 'RightArm', k: 0.3 },
+      { bone: 'LeftHorn', as: 'Spine2' }, { bone: 'RightHorn', as: 'Spine2' }],
     radius: 1.35,
     maxHp: 600,
     moveSpeed: 5.6,           // top running speed (90% of Toaku's)
@@ -915,7 +917,8 @@ export const CONFIG = {
     // in drifts of `drift` m over `seedShare` of the ground; `kinds`: the cards by use (cover.json); `on`: how much
     // of the mask's grass each ground material lets grow (a material not named: none - sand, rock, snow, ash, paving).
     // `fern`: a lattice of `spacing` m; `scale` [least, most] x fern_02's own size (0.5-1.0 m across; most are near
-    // the least: the size is drawn squared); `reach` [m]: its near mesh, its middle mesh, its card (ferns as meshes to 40 m, as cards to 64 m),
+    // the least: the size is drawn squared); `reach` [m]: its near mesh, its middle mesh, its card (ferns as meshes to 40 m, as cards to 54-104 m: `keep`, as the grass's -
+    // all going at one line, 64 m and 35 on a tablet, they came up in front of a runner as a hedge, 0.50.0),
     // crossing over in a dither `band` m wide; `most` meshes of a model at a level; only those the camera can face
     // are meshes (its heading +-`wedge` degrees, and all within `always` m), picked again every `refresh` m.
     // `wind`: m a top sways, its rate (rad/s), m of a gust's wave, m/s it travels.
@@ -926,7 +929,7 @@ export const CONFIG = {
       grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[17, 1], [36, 0.5], [58, 0.2], [84, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
         kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
         on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.25, forest_soil: 0.12, forest_leaves: 0.12, mud_leaves: 0.2, roots: 0.15, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
-      fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [12, 40, 64], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
+      fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [12, 40, 104], keep: [[54, 1], [104, 0]], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
         on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25 } },
       wind: { sway: 0.07, rate: 1.4, gust: 14, speed: 5 },
     },
@@ -937,7 +940,7 @@ export const CONFIG = {
     // distance to which the ground's textures keep their grain (x `detail` at the lowest quality, 1 at full). (`window`,
     // `slow`, `fast`: the frame-time controller this replaced, groundCoverData.js adaptQuality, kept for its tests.)
     // null: fixed at full.
-    quality: { window: 2.5, slow: 33.3, fast: 18.5, down: 0.06, up: 0.03, min: 0.55, detail: 0.7 },
+    quality: { window: 2.5, slow: 33.3, fast: 18.5, down: 0.06, up: 0.03, min: 0.8, detail: 0.7 },
     // the island's pictures (perf overhaul phase 7; src/js/world/gpuTextures.js): `gpu`: where the GPU samples ASTC, read
     // them from the GPU texture pack (tools/matanui/10_compress.mjs: ASTC 6x6, 15.1 MB on the GPU against 134.7 MB
     // of RGBA8 decoded from the WebP/JPEG originals); false: always decode the originals (an A/B; a GPU that draws it wrong)
@@ -956,7 +959,7 @@ export const CONFIG = {
     // above them at the arm's end, and may dip `slack` m into the ground before the arm shortens; the camera
     // keeps `margin` m above ground and water; `clearance`: how far above the viewer a surface still counts as
     // ground for the camera (a deck over his head does)
-    camera: { eye: 2.0, top: 5.2, slack: 0.4, margin: 0.8, clearance: 8, roofMargin: 0.6 },   // (roofMargin: m it keeps under a cave's roof)
+    camera: { eye: 2.0, top: 5.2, slack: 0.4, margin: 0.8, clearance: 8, roofMargin: 0.6, under: 0.9, over: 0.45 },   // (roofMargin: m it keeps under a cave's roof; under, over: under a deck's slab and over its top)
     // the ground around the viewer as an "arena" for what expects one (cinematic framing, arena-wide effects,
     // spawns): its radius and height, how far away others appear and how much higher or lower they may stand
     arena: { radius: 42, top: 14, spawn: [14, 26], spawnRise: 5, fireRings: [[10, 8], [21, 12], [33, 16]] },
@@ -1106,7 +1109,7 @@ export const CONFIG = {
       // boulders, shelves and stumps -5..-18%); counting every point, cliff_mount_a measured 2.3x and the coast cliffs
       // up to 1.35x their 0.28 size, and were drawn that much further
       rootSpan: 0.75,
-      fade: { band: [0.2, 3, 60], unit: 2, plantReach: 50, lead: [2.5, 160, 60], buildMs: 3 },
+      fade: { band: [0.2, 3, 60], unit: 2, plantReach: 90, lead: [2.5, 160, 60], buildMs: 3 },
       // a cell's trunks and rocks stop bodies once he is within `reach` m of it (its nearest point): made nearest cell
       // first for at most `ms` ms a frame (all of a cell within `now` m at once, whatever that costs the frame: where
       // a body can be within seconds), and let go when he is `release` m from it, in a budget of `ms` of their own -
@@ -1760,7 +1763,7 @@ export const CONFIG = {
     // plants' reach x `vegetation`; optional effects x `effects`; the finest props' distance x `lod`; the falls'
     // particles x `falls`; the ground and water detail x `shader` (the island's quality `qShader`); the pixel ratio
     // down to pixelRatio[0], then [1]; last, the frame rate one mode lower.
-    levels: { shadowEvery: 2, vegetation: 0.75, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.55, pixelRatio: [1.25, 1.0] },
+    levels: { shadowEvery: 2, vegetation: 0.9, effects: 0.5, lod: 0.7, falls: 0.5, shader: 0.7, qShader: 0.8, pixelRatio: [1.25, 1.0] },
     // the PERF overlay: a frame this long or longer counts as a stall (ms); frames summarised
     stallMs: 50,
     frames: 300,
@@ -1896,7 +1899,17 @@ export const CONFIG = {
     // maps with a spring arm (map.cameraReach, the Glatorian Arena): the arm shortens to stay over the
     // floor, never shorter than minArm m, and the camera rises by armRise x the length it lost (at most
     // maxRise m); with less than 60% of the arm free it swings toward open floor at up to wallTurn rad/s
-    minArm: 1.6, armRise: 0.35, maxRise: 2.6, wallTurn: 1.8 },
+    minArm: 1.6, armRise: 0.35, maxRise: 2.6, wallTurn: 1.8,
+    // the free look (src/js/cameraOrbit.js): the drag turns the camera all round him and up and down. rad: `down` the
+    // highest it stands over him, `up` the steepest it looks up, `low` the lowest its arm goes (the view tilts on from
+    // there); `sens` rad a pixel; after a drag it stays where it was put for `hold` s before it eases back behind him
+    // as he runs. Under a low ceiling the arm goes down to `duck` where the way it had is under `duckBelow` of its length
+    // free (`duckCost`: of the arm, what a radian lowered must win; `duckRate` /s: how fast it goes there and back)
+    look: { down: 1.3, up: -0.62, low: -0.12, sens: 0.0045, hold: 2.5, duck: 0.0, duckBelow: 0.85, duckCost: 0.25, duckRate: 5,
+      // shorter than `swingBelow` of itself, the arm swings toward the nearest side where it is free, up to `swingRate` rad/s
+      swingBelow: 0.7, swingRate: 4,
+      // for `tight` s after that it follows his turns at `tightFollow` (/s; 0.8 in the open)
+      tight: 1.5, tightFollow: 3 } },
 
   /**
    * TARGET LOCK-ON (src/js/lockOn.js), every mode with a player fighter: LOCK-ON toggles it, the arrows next

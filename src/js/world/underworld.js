@@ -482,6 +482,20 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
       }
       return d;
     },
+    /** How far (m) the camera's arm is free from (px, py, pz) toward `yaw` at the elevation `elev` (matanui.js cameraClear). */
+    cameraClear(px, py, pz, yaw, elev, maxD) {
+      const sx = Math.sin(yaw) * Math.cos(elev), sz = Math.cos(yaw) * Math.cos(elev), sy = Math.sin(elev);
+      let d = 0;
+      for (const step of [1, 0.25]) {
+        while (d + step <= maxD) {
+          const k = d + step, x = px + sx * k, z = pz + sz * k, y = py + sy * k;
+          const f = floorAt(x, z), r = roofAt(x, z);
+          if (f !== f || r !== r || y > r - camera.roofMargin || y < f + 0.4) break;
+          d = k;
+        }
+      }
+      return d;
+    },
     bounds: () => ({ x: focus.x, y: ground.height(focus.x, focus.z, focus.y), z: focus.z, radius: cfg.arena.radius, top: cfg.arena.top }),
     spawnPoint(near, minD = cfg.arena.spawn[0], maxD = cfg.arena.spawn[1], rnd = Math.random) {
       const y0 = ground.height(near.x, near.z, near.y ?? focus.y);

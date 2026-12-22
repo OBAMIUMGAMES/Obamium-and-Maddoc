@@ -88,7 +88,8 @@ export function groundObstacle(o, groundY) {
   if (o.shape === 'circle') k.r = o.r;
   else if (o.shape === 'poly') k.points = o.points;
   else { k.hx = o.hx; k.hz = o.hz; k.yaw = -o.yaw; }
-  if (o.feet) { k.f0 = o.feet[0]; k.f1 = o.feet[1]; }
+  // (fitted at one height of several, a tall thing is another shape over the feet it stops: ground.js obstacleTop)
+  if (o.feet) { k.f0 = o.feet[0]; k.f1 = o.feet[1]; if (o.top > o.feet[1] + 4) k.tier = true; }
   return k;
 }
 

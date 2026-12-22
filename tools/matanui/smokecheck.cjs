@@ -20,7 +20,7 @@ const fs = require('fs');
   const only = flags.only ? flags.only.split(',') : ['horde', 'vs', 'island', 'map', 'perf'];
   const [w, h] = (flags.size || '640x360').split('x').map(Number);
   if (flags.shots) fs.mkdirSync(flags.shots, { recursive: true });
-  const dist = path.resolve(__dirname, '../../dist');
+  const dist = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.resolve(__dirname, '../../dist'));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
   const errors = [];

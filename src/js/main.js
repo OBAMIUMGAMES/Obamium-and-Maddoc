@@ -7,6 +7,7 @@
  * SUNSET TERRACES (locations.js).
  */
 import * as THREE from 'three';
+import { orbitPose, clampPitch, tiltLift, duckUnder, clearSide } from './cameraOrbit.js';
 import { CONFIG } from './config.js';
 import { clearArrival } from './world/landmarksData.js';
 import { buildArena } from './arena.js';
@@ -316,6 +317,8 @@ const G = {
   wave: 0, score: 0, kills: 0, bestCombo: 0,
   toSpawn: [], spawnT: 0, breakT: 0, waveActive: false,
   hitStop: 0, shake: 0, camYaw: 0, camYawTarget: 0, specialCam: 0, camLift: 0,
+  camPitch: 0, camPitchTarget: 0, camHold: 0, camDuck: 0, camRise: 0, camTight: 0,   // the free look and the low ceilings (cameraOrbit.js)
+ 
   // the lock-on camera's framing, blended in and out (lockW 0..1): how far to pull back, how far toward the
   // target to look, and the (smoothed) point on the target it looks toward; which side of the target's line
   // the camera keeps (lockSide, chosen per target: lockFor) and its eased turn off that line (lockOff), which
@@ -1049,7 +1052,7 @@ function newGame(id = G.charId, mapId, at = null) {
   placeWatch.reset();
   lockOn.release(); G.lockW = 0; G.lockPull = 1; G.lockLook = 0; G.lockFor = null; G.lockOff = 0;
   G.camYaw = G.camYawTarget = s.facing + Math.PI;
-  G.camLift = 0;
+  G.camLift = 0; G.camPitch = G.camPitchTarget = 0; G.camHold = 0;
   G.camArm = -1;
   const cm = p.cfg.camera || NO_CAM;
   camera.position.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance * cm.distance, p.pos.y + cfg.camera.height * cm.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance * cm.distance);
@@ -2022,7 +2025,7 @@ function recoverInWorld(why, burn = true) {
   if (p.trav) p.trav.afterRecover();
   p.sync();
   map.prepare(s.x, s.z, s.y);
-  G.camArm = -1; G.camLift = 0;
+  G.camArm = -1; G.camLift = 0; G.camPitch = G.camPitchTarget = 0;
   const cm = p.cfg.camera || NO_CAM;
   camera.position.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance * cm.distance, p.pos.y + cfg.camera.height * cm.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance * cm.distance);
   G.gameCam.copy(camera.position);
@@ -2189,6 +2192,7 @@ const clock = new THREE.Clock();
 const shadowAt = new THREE.Vector3(); // where the player stood when the sun's shadow map was last drawn
 const camWas = new THREE.Vector3();   // where the chase camera was heading last frame
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), camScript = new THREE.Vector3(), menuLook = new THREE.Vector3();
+const ORBIT = {}, DUCK = {};   // (the camera's own scratch: cameraOrbit.js)
 const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
 const NO_CAM = { distance: 1, height: 1, look: 1 }; // fighters without their own camera framing
 let titleT = 0;
@@ -2305,15 +2309,20 @@ function stepGame(dt, inp) {
     if (G.lockW < 0.01) G.lockOff = 0;
     // camera yaw from drag + gentle auto-follow behind the fighter while moving
     G.camYawTarget -= inp.camDX * cfg.camera.dragSensitivity;
+    if (Math.abs(inp.camDX) > 0.5) G.camHold = cfg.camera.look.hold;
     const moving = Math.hypot(inp.moveX, inp.moveY) > 0.3 && Math.abs(inp.moveY) > 0.5 && inp.moveY > 0;
-    if (moving && Math.abs(inp.camDX) < 1 && !G.camLock) {
+    if (moving && !(G.camHold > 0) && !G.camLock) {
       const behind = p.facing + Math.PI;
       let d = behind - G.camYawTarget;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      G.camYawTarget += d * Math.min(1, dt * 0.8);
+      G.camYawTarget += d * Math.min(1, dt * (G.camTight > 0 ? cfg.camera.look.tightFollow : 0.8));
     }
     G.camYaw += (G.camYawTarget - G.camYaw) * rateLerp(10, dt);
   }
+
+  // the drag up and down (cameraOrbit.js), in every one of them
+  if (inp.camDY) { G.camPitchTarget += inp.camDY * cfg.camera.look.sens; if (Math.abs(inp.camDY) > 0.5) G.camHold = cfg.camera.look.hold; }
+  G.camHold = Math.max(0, G.camHold - dt);
 
   // the stick's frame: the camera's, less the lock's turn off the target's line (blended in and out with
   // the lock), so while locked forward heads at the target and sideways circles it
@@ -2394,18 +2403,52 @@ function stepGame(dt, inp) {
   G.bossZoom += ((G.bossRef && G.bossRef.alive ? 1 : 0) - G.bossZoom) * Math.min(1, dt * 1.5);
   const cm = p.cfg.camera || NO_CAM;
   const zoom = (G.specialCam > 0 ? 0.72 : 1) * (1 + cfg.camera.bossPull * G.bossZoom);
-  let dist = cfg.camera.distance * cm.distance * zoom * (1 + (G.lockPull - 1) * G.lockW), rise = 0;
-  if (G.map.cameraReach) {
+  const C = cfg.camera, L = C.look, tall = C.lookHeight * cm.look;
+  const far = C.distance * cm.distance * zoom * (1 + (G.lockPull - 1) * G.lockW);
+  const above = C.height * cm.height * (G.specialCam > 0 ? 0.8 : 1) * (1 + C.bossLift * G.bossZoom) - tall;
+  // the free look: the arm turned up or down round him by what the player dragged (cameraOrbit.js)
+  G.camPitchTarget = clampPitch(G.camPitchTarget, Math.atan2(above, far), L);
+  G.camPitch += (G.camPitchTarget - G.camPitch) * rateLerp(12, dt);
+  const O = orbitPose(far, above, G.camPitch, L, ORBIT);
+  let dist = O.R * Math.cos(O.elev), up = O.R * Math.sin(O.elev), rise = 0;
+  // backed against a wall with the camera on the wall's side, it also swings round toward open floor - unless the player
+  // has just turned it himself
+  const swing = (reach, full, at) => {
+    if (reach >= full * 0.6 || G.camHold > 0 || G.camLock || lockT) return;
+    const l = at(G.camYaw - 0.6), r = at(G.camYaw + 0.6);
+    G.camYawTarget += (Math.abs(r - l) > 0.3 ? Math.sign(r - l) : 1) * C.wallTurn * (1 - reach / full) * dt;
+  };
+  if (G.map.cameraClear) {
+    // the open worlds: the arm itself is what must be clear - of the ground, of what stands on it, of a cave's roof and
+    // of every deck over or under it. Where it is not, it goes down before it gets shorter (duckUnder)
+    const px = p.pos.x, py = p.pos.y + p.stepOff + tall, pz = p.pos.z, at = (yaw) => G.map.cameraClear(px, py, pz, yaw, O.elev + G.camDuck, O.R);
+    const D = duckUnder((e) => G.map.cameraClear(px, py, pz, G.camYaw, e, O.R), O.elev, O.R, L, DUCK);
+    // on the wrong side of a trunk or a wall (a stair wound round a tree turns him faster than the camera follows): it
+    // swings round the short way to where the arm is free, unless the player has just put it there
+    // (and for a while it follows his turns more closely: `camTight`)
+    G.camTight = D.reach < O.R * L.swingBelow ? L.tight : Math.max(0, (G.camTight || 0) - dt);
+    if (D.reach < O.R * L.swingBelow && !(G.camHold > 0) && !G.camLock && !lockT) {
+      G.camYawTarget += clearSide(at, G.camYaw, D.reach, O.R, L) * L.swingRate * (1 - D.reach / O.R) * dt;
+    }
+    const fresh = G.camArm < 0;
+    G.camDuck = fresh ? D.elev - O.elev : G.camDuck + (D.elev - O.elev - G.camDuck) * rateLerp(L.duckRate, dt);
+    const arm = Math.max(C.minArm, D.reach);
+    G.camArm = fresh ? arm : G.camArm + (arm - G.camArm) * Math.min(1, dt * (arm < G.camArm ? 14 : 2.5));
+    const elev = O.elev + G.camDuck, R = Math.min(O.R, G.camArm);
+    dist = R * Math.cos(elev); up = R * Math.sin(elev);
+    // shortened by a wall behind him in the open, it looks down over his shoulder; under a roof there is no room for it
+    if (R < O.R && G.camPitch > -0.1) {
+      const more = Math.min(C.maxRise, (O.R - R) * C.armRise) * Math.max(0, 1 + G.camDuck * 8);
+      for (let k = 1; k > 0 && !rise; k -= 0.25) if (more * k > 0.05 && G.map.cameraClear(px, py + up, pz, G.camYaw, Math.PI / 2, more * k + 0.3) >= more * k) rise = more * k;
+    }
+    G.camRise = fresh ? rise : G.camRise + (rise - G.camRise) * rateLerp(6, dt);
+    rise = G.camRise;
+  } else if (G.map.cameraReach) {
     // spring arm (the Glatorian Arena): the arm shortens so the camera stays over the floor, never in
     // the podium wall or the stands; it shortens fast, lengthens slowly, and the camera rises by part
-    // of the length it lost, looking down over the fighter. Backed against the wall with the camera on
-    // the wall side, the camera also swings round toward open floor (unless it is being dragged).
-    const C = cfg.camera, px = p.pos.x, pz = p.pos.z;
-    const reach = G.map.cameraReach(px, pz, G.camYaw, dist);
-    if (reach < dist * 0.6 && Math.abs(inp.camDX) < 1 && !G.camLock && !lockT) {
-      const l = G.map.cameraReach(px, pz, G.camYaw - 0.6, dist), r = G.map.cameraReach(px, pz, G.camYaw + 0.6, dist);
-      G.camYawTarget += (Math.abs(r - l) > 0.3 ? Math.sign(r - l) : 1) * C.wallTurn * (1 - reach / dist) * dt;
-    }
+    // of the length it lost, looking down over the fighter. Backed against the wall it swings (above).
+    const px = p.pos.x, pz = p.pos.z, reach = G.map.cameraReach(px, pz, G.camYaw, dist);
+    swing(reach, dist, (yaw) => G.map.cameraReach(px, pz, yaw, dist));
     const arm = Math.max(C.minArm, reach);
     G.camArm = G.camArm < 0 ? arm : G.camArm + (arm - G.camArm) * Math.min(1, dt * (arm < G.camArm ? 14 : 2.5));
     if (G.camArm < dist) { rise = Math.min(C.maxRise, (dist - G.camArm) * C.armRise); dist = G.camArm; }
@@ -2417,8 +2460,8 @@ function stepGame(dt, inp) {
   const high = p.onGround ? 0 : Math.max(0, p.pos.y - G.camGround);
   const tx = p.pos.x + Math.sin(G.camYaw) * dist;
   const tz = p.pos.z + Math.cos(G.camYaw) * dist;
-  let ty = py + rise + high * -0.4 + cfg.camera.height * cm.height * (G.specialCam > 0 ? 0.8 : 1) * (1 + cfg.camera.bossLift * G.bossZoom);
-  const floor = Math.max(G.map.cameraFloor(tx, tz), G.map.cameraFloor((tx + p.pos.x) / 2, (tz + p.pos.z) / 2));
+  let ty = py + rise + high * -0.4 + tall + up;
+  const floor = Math.max(G.map.cameraFloor(tx, tz, ty), G.map.cameraFloor((tx + p.pos.x) / 2, (tz + p.pos.z) / 2, ty));
   G.camLift += (Math.max(0, floor - ty) - G.camLift) * rateLerp(5, dt);
   ty += G.camLift;
   if (G.map.cameraCeiling) ty = Math.min(ty, G.map.cameraCeiling(tx, tz));   // (under a cave's roof)
@@ -2432,7 +2475,7 @@ function stepGame(dt, inp) {
     camWas.copy(camPos);
   }
   camera.position.copy(G.gameCam);
-  look.set(p.pos.x, py + high * 0.3 + cfg.camera.lookHeight * cm.look + cfg.camera.bossLook * G.bossZoom, p.pos.z);
+  look.set(p.pos.x, py + high * 0.3 + tall + tiltLift(O.elev, O.view, dist) + cfg.camera.bossLook * G.bossZoom, p.pos.z);
   if (G.lockW > 0.001) look.lerp(G.lockFocus, G.lockLook * G.lockW); // locked: partway toward the target
   if (camOverride) {
     camera.position.lerp(camScript.set(camOverride.pos.x, camOverride.pos.y, camOverride.pos.z), camOverride.w);
@@ -2778,7 +2821,7 @@ window.__game = {
       const put = (py, groundY) => {
         p.pos.set(x, py, z); p.vel.set(0, 0, 0); p.facing = facing; p.onGround = false; p.groundY = groundY;
         p.sync(); map.prepare(x, z, py);
-        G.camYaw = G.camYawTarget = facing + Math.PI; G.camArm = -1; G.camLift = 0;
+        G.camYaw = G.camYawTarget = facing + Math.PI; G.camArm = -1; G.camLift = 0; G.camPitch = G.camPitchTarget = 0;
         G.gameCam.set(x + Math.sin(G.camYaw) * cfg.camera.distance, py + cfg.camera.height, z + Math.cos(G.camYaw) * cfg.camera.distance);
       };
       if (S.air && y !== undefined) put(y, map.ground.height(x, z, y));
@@ -2802,7 +2845,7 @@ window.__game = {
     if (to && to.facing !== undefined) p.facing = to.facing;
     p.sync();
     map.prepare(s.x, s.z, s.y);
-    G.camArm = -1; G.camLift = 0;
+    G.camArm = -1; G.camLift = 0; G.camPitch = G.camPitchTarget = 0;
     G.camYaw = G.camYawTarget = p.facing + Math.PI;
     G.gameCam.set(p.pos.x + Math.sin(G.camYaw) * cfg.camera.distance, p.pos.y + cfg.camera.height, p.pos.z + Math.cos(G.camYaw) * cfg.camera.distance);
     return true;

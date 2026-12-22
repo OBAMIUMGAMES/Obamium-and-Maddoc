@@ -132,7 +132,7 @@ test('a fern is a mesh near the camera and a card from where its middle mesh end
   for (let i = 0; i < r.ferns; i++) {
     const c = i * CARD_STRIDE, f = i * FERN_STRIDE;
     assert.equal(r.b.cards[c + 12], COVER.fern.reach[1]);
-    assert.equal(r.b.cards[c + 13], COVER.fern.reach[2]);
+    assert.ok(r.b.cards[c + 13] >= COVER.fern.keep[0][0] && r.b.cards[c + 13] <= COVER.fern.reach[2]);
     assert.equal(r.b.cards[c], r.b.ferns[f], 'the card stands where the fern does');
     const s = r.b.ferns[f + 3];
     assert.ok(s >= COVER.fern.scale[0] && s <= COVER.fern.scale[1]);
@@ -169,7 +169,7 @@ test('the adaptive quality drifts: one long frame changes nothing, sustained slo
   for (let i = 0; i < 25; i++) adaptQuality(s, 0.04, A);
   assert.equal(s.q, 1);
   // a long stretch at 25 FPS: it falls, slowly, and never under its floor
-  for (let i = 0; i < 25 * 4; i++) adaptQuality(s, 0.04, A);
+  for (let i = 0; i < 25 * 4 && s.q === 1; i++) adaptQuality(s, 0.04, A);
   assert.ok(s.q < 1, 'four more seconds at 25 FPS and it has begun to fall');
   const before = s.q;
   for (let i = 0; i < 25; i++) adaptQuality(s, 0.04, A);                     // one second
@@ -177,9 +177,9 @@ test('the adaptive quality drifts: one long frame changes nothing, sustained slo
   for (let i = 0; i < 25 * 60; i++) adaptQuality(s, 0.04, A);
   assert.equal(s.q, A.min);
   // 45 FPS, between the two thresholds: it holds where it is (no hunting)
-  const s2 = { q: 0.8, ms: 22 };
+  const hold = (A.min + 1) / 2, s2 = { q: hold, ms: 22 };
   for (let i = 0; i < 2000; i++) adaptQuality(s2, 1 / 45, A);
-  assert.equal(s2.q, 0.8);
+  assert.equal(s2.q, hold);
   // back at 60 FPS it returns once that has lasted, more slowly than it fell
   for (let i = 0; i < 60 * 8; i++) adaptQuality(s, 1 / 60, A);
   const mid = s.q;

@@ -171,7 +171,7 @@ export function* coverPatchSteps(px, pz, o, out, rows) {
       nf++;
       // far off the same fern is a card: it appears where the middle mesh goes, and goes at the cards' reach
       const kind = o.kinds.fern[model], c = o.cards[kind];
-      card(x, z, kind, c.size[0] * scale, c.size[1] * scale, yaw, F.reach[1], F.reach[2]);
+      card(x, z, kind, c.size[0] * scale, c.size[1] * scale, yaw, F.reach[1], F.keep ? goneAt(coverHash(i, k, 27), F.keep) : F.reach[2]);
     }
   }
   return { cards: nc, ferns: nf, minY, maxY };

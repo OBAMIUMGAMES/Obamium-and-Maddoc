@@ -271,8 +271,11 @@ HULLS.update(kit_hulls(_FLORA_KIT, _FOOTED, low=0.5, most=8,
 # matter up to the highest ground beside one on the island (3.7 m at size 1, tools/matanui/collisionaudit.mjs
 # --placed), never in its crown.
 FIT = {'rock': (0.2, 0.12, None, None), 'cliff': (0.75, 0.25, 0.3, None), 'shelf': (0.3, 0.15, 0.3, None),
-       'giant': (0.5, 0.2, 0.25, 4.5)}
-FIT_OF = lambda name: ('giant' if name.startswith('giant_') else 'cliff' if name.startswith(('stack_', 'arch_')) else
+       'giant': (0.5, 0.2, 0.25, 4.5),
+       # Le-Koro's carrying trees are walked beside at every storey (the spiral stair, the decks round their trunks): fitted
+       # to over the highest one. Left at 4.5 m their root flare stood as a wall up to the crown, and shut the stair's foot.
+       'carrier': (0.5, 0.15, 0.12, 40.0)}
+FIT_OF = lambda name: ('carrier' if name.startswith('giant_lk_') else 'giant' if name.startswith('giant_') else 'cliff' if name.startswith(('stack_', 'arch_')) else
                        'shelf' if name.startswith('shelf_') else 'rock')
 
 

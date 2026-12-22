@@ -337,14 +337,18 @@ export function buildMataNui(world, cfg, assets = {}) {
       const hb = b.y !== undefined ? ground.height(b.x, b.z, b.y) : ground.height(b.x, b.z);
       return Math.abs(ha - hb) < 1.2 + cfg.ground.maxClimb * Math.hypot(a.x - b.x, a.z - b.z);
     },
-    /** The lowest the camera may be over (x, z): clear of the ground and of any water. */
-    cameraFloor(x, z) {
+    /**
+     * The lowest the camera may be over (x, z): clear of the ground and of any water. `y`: where it would be - a deck over
+     * that (a stair's next turn, a bridge over his head) is a ceiling to it, not a floor to be lifted onto.
+     */
+    cameraFloor(x, z, at = Infinity) {
       // in a cave: its floor there; where the camera's place is not over the floor, the viewer's own
       const c = ground.caveAt(x, z, focus.y + 0.3);
       if (c) return deckTop(c, x, z) + camera.margin;
       if (under.cave && ground.terrain(x, z) > focus.y + camera.clearance) return focus.y + camera.margin;
-      const y = ground.height(x, z, focus.y + camera.clearance);
-      const f = ground.fluidAt(x, z, focus.y + camera.clearance);
+      const from = Math.min(focus.y + camera.clearance, at);
+      const y = ground.height(x, z, from);
+      const f = ground.fluidAt(x, z, from);
       return Math.max(y, f.kind ? (f.kind === FLUID.SEA ? 0 : f.level) : -Infinity) + camera.margin;
     },
     /**
@@ -375,6 +379,28 @@ export function buildMataNui(world, cfg, assets = {}) {
           const c = ground.caveAt(x, z, focus.y + 0.3);
           if (c ? y > deckTop(c, x, z) + c.roof - camera.roofMargin : ground.terrain(x, z) > y + camera.slack) break;
           if (ground.obstacleTop(x, z, y) > y) break;
+          d = k;
+        }
+      }
+      return d;
+    },
+    /**
+     * How far (m, at most maxD) the camera's arm is free from (px, py, pz) toward `yaw` at the elevation `elev`: of the
+     * ground, of what stands on it, of a cave's rock and of every deck - his own floor under it, a stair's next turn or
+     * a bridge over it (a deck solid to the ground from its top down).
+     */
+    cameraClear(px, py, pz, yaw, elev, maxD) {
+      const sx = Math.sin(yaw) * Math.cos(elev), sz = Math.cos(yaw) * Math.cos(elev), sy = Math.sin(elev);
+      // (looking across or down at him the arm may graze a rise, the camera is lifted over it; looking up it stays clear)
+      const slack = camera.slack - (camera.slack + camera.over) * Math.max(0, Math.min(1, 1 - elev / 0.2));
+      let d = 0;
+      for (const step of [1, 0.25]) {
+        while (d + step <= maxD) {
+          const k = d + step, x = px + sx * k, z = pz + sz * k, y = py + sy * k;
+          const c = ground.caveAt(x, z, focus.y + 0.3);
+          if (c ? y > deckTop(c, x, z) + c.roof - camera.roofMargin : ground.terrain(x, z) > y + slack) break;
+          if (ground.obstacleTop(x, z, y) > y) break;
+          if (!c && ground.slabAt(x, z, y, camera.under, camera.over)) break;
           d = k;
         }
       }

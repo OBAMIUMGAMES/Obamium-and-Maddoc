@@ -119,19 +119,26 @@ body.in-game #hud { display: block; animation: hud-in .35s ease-out; }
 /* the secondary energy bar: thinner and shorter than the health bar, directly underneath */
 .meter-wrap { margin: 4px 0 0 4px; height: 11px; width: 74%; border-width: 1.5px; }
 #meter { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, var(--en-3), var(--en-2) 70%, var(--en-1)); transition: transform .15s ease-out; }
-#meter.ready { background: linear-gradient(90deg, var(--en-2), var(--en-1), #fff, var(--en-1), var(--en-2)); background-size: 200% 100%; animation: shimmer .7s linear infinite; }
+#meter.ready { --sheen: linear-gradient(90deg, var(--en-2), var(--en-1), #fff, var(--en-1), var(--en-2)); --sheen-t: .7s; }
 /* TOAKU's SUPER GALAXY MACHINEGUN IMPACT: its own named charge, thinner still, under the energy bar - neon green,
    a white-hot shimmer once full */
 .galaxy-wrap { display: none; margin: 3px 0 0 4px; height: 9px; width: 66%; border-width: 1.5px; }
 body.has-galaxy .galaxy-wrap { display: block; }
 #galaxy-fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #06521f, #00ff66 70%, #39ff14); transition: transform .15s ease-out; }
-.galaxy-wrap.ready #galaxy-fill { background: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); background-size: 200% 100%; animation: shimmer .6s linear infinite; }
+.galaxy-wrap.ready #galaxy-fill { --sheen: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); --sheen-t: .6s; }
 .galaxy-wrap.ready { box-shadow: 0 0 10px rgba(57, 255, 20, .75); }
 .galaxy-wrap span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 6.5px; letter-spacing: 1.5px; color: #eaffe0; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 .meter-wrap span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 7.5px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
-@keyframes shimmer { to { background-position: -200% 0; } }
-body.special-on #player-panel .emblem { animation: emblem-glow .35s ease-in-out infinite alternate; }
-@keyframes emblem-glow { to { filter: brightness(1.5) drop-shadow(0 0 6px rgba(var(--acc-rgb), 1)); } }
+/* A LIVE BAR'S SHEEN, and every endless animation of the fight's HUD: only `transform` and `opacity` move, on a layer of
+   their own, so the picture is painted once and the GPU slides it. (Until 0.50.0 the sheen moved the gradient itself and
+   the ready buttons' glow was a box-shadow animated: each repainted the HUD on every frame, half the frame's time in the
+   Horde on a Galaxy Tab S9 FE - 29.8 ms a frame against 16.6 without: the owner's benchmark.) */
+#meter.ready, .galaxy-wrap.ready #galaxy-fill, #meter.overflowing, .vs-res.overflowing i, #meter.raging, .stat-bar.max i, .vs-res.ready i, .vs-res.raging i, .vs-ult.ready i { background: none; overflow: hidden; }
+#meter.ready::before, .galaxy-wrap.ready #galaxy-fill::before, #meter.overflowing::before, .vs-res.overflowing i::before, #meter.raging::before, .stat-bar.max i::before, .vs-res.ready i::before, .vs-res.raging i::before, .vs-ult.ready i::before { content: ''; position: absolute; top: 0; bottom: 0; left: -200%; width: 400%;
+  background: var(--sheen); background-size: 50% 100%; will-change: transform; animation: sheen var(--sheen-t) linear infinite; }
+@keyframes sheen { to { transform: translateX(50%); } }
+body.special-on #player-panel .emblem::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, .5), rgba(var(--acc-rgb), .55)); will-change: opacity; animation: glow-in .35s ease-in-out infinite alternate; }
+@keyframes glow-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* wave + enemy counters: two distinct panels, centre top */
 #wave-panel { position: absolute; top: calc(6px + var(--safe-t)); left: 50%; transform: translateX(-50%); min-width: 92px; padding: 2px 16px 4px; text-align: center;
@@ -238,7 +245,8 @@ body.has-overflow #btn-overflow { display: flex; right: 112px; bottom: 184px; wi
 #btn-overflow.ready .ic { color: #eaffd8; filter: drop-shadow(0 0 7px #39ff6a); }
 #btn-overflow.ready span { color: #fff; }
 #btn-overflow.ready::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #39ff6a; opacity: .8; animation: sp-ring .9s ease-out infinite; }
-@keyframes of-ready { to { transform: scale(1.07); box-shadow: 0 0 26px rgba(57, 255, 106, 1), 0 4px 0 rgba(0, 0, 0, .4); } }
+@keyframes of-ready { to { transform: scale(1.07); } }
+#btn-overflow.ready::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 26px rgba(57, 255, 106, 1); will-change: opacity; animation: glow-in .45s ease-in-out infinite alternate; }
 #btn-overflow.active { background: radial-gradient(circle, #1f8a3c 0, #0b3a18 52%, rgba(4, 16, 8, .9) 59%, transparent 60%) padding-box,
   conic-gradient(#b8ffc8 var(--fill), rgba(255, 255, 255, .06) var(--fill)) padding-box,
   conic-gradient(from 200deg, var(--frame-1), var(--frame-2), var(--frame-3), var(--frame-1)) border-box;
@@ -258,10 +266,11 @@ body.has-galaxy #btn-galaxy { display: flex; right: 190px; bottom: 182px; width:
 #btn-galaxy.ready .ic { color: #f0ffe6; filter: drop-shadow(0 0 8px #39ff14); }
 #btn-galaxy.ready span { color: #fff; }
 #btn-galaxy.ready::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #39ff14; opacity: .85; animation: sp-ring .8s ease-out infinite; }
-@keyframes gx-ready { to { transform: scale(1.08); box-shadow: 0 0 30px rgba(57, 255, 20, 1), 0 4px 0 rgba(0, 0, 0, .4); } }
+@keyframes gx-ready { to { transform: scale(1.08); } }
+#btn-galaxy.ready::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 30px rgba(57, 255, 20, 1); will-change: opacity; animation: glow-in .4s ease-in-out infinite alternate; }
 #banner.info { font-size: clamp(16px, 3.4vw, 30px); }
 /* the ENERGY OVERFLOW bar while the mode runs: the time left, in surging greens */
-#meter.overflowing, .vs-res.overflowing i { background: linear-gradient(90deg, #0b6a28, #39ff6a 45%, #eaffd8 70%, #39ff6a 85%, #0b6a28); background-size: 200% 100%; animation: shimmer .8s linear infinite; }
+#meter.overflowing, .vs-res.overflowing i { --sheen: linear-gradient(90deg, #0b6a28, #39ff6a 45%, #eaffd8 70%, #39ff6a 85%, #0b6a28); --sheen-t: .8s; }
 /* the screen edges glow green while it runs (the player's own fighter) */
 body.overflowing #hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(57, 255, 106, .32); animation: rage-edge 1.2s ease-in-out infinite alternate; }
 #banner.overflow { top: 13%; color: #eaffd8; -webkit-text-stroke-color: #032810; font-size: clamp(24px, 5.4vw, 52px); text-shadow: 0 4px 0 #021a08, 0 0 26px rgba(57, 255, 106, 1); --acc: #39ff6a; --acc-rgb: 57, 255, 106; }
@@ -281,7 +290,8 @@ body.overflowing #hud::before { content: ''; position: absolute; inset: 0; point
   background: linear-gradient(rgba(30, 10, 50, .92), rgba(14, 6, 24, .94)) padding-box, linear-gradient(160deg, #ffe08a, #a64dff 50%, #2a0a4a) border-box;
   clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: 0 0 18px rgba(166, 77, 255, .55); transition: opacity .18s, transform .18s, visibility 0s .18s; }
 #btn-pickup .ic { width: 22px; height: 22px; color: #ffd27a; filter: drop-shadow(0 0 5px rgba(255, 207, 90, .8)); pointer-events: none; }
-#btn-pickup span { pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 8px rgba(166, 77, 255, .9); animation: skip-pulse 1s ease-in-out infinite alternate; }
+#btn-pickup span { pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 8px rgba(166, 77, 255, .9); }
+body.can-pickup #btn-pickup span { animation: skip-pulse 1s ease-in-out infinite alternate; }
 body.can-pickup #btn-pickup { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .18s, transform .18s; }
 #btn-pickup.down { filter: brightness(1.4); transform: scale(.96); }
 body.cine #btn-pickup, body.vs-fight #btn-pickup { display: none; }
@@ -326,7 +336,7 @@ body[data-fighter="dreadnought"] #btn-special.ready::after { border-color: #c47d
 #btn-special.raging .ic { color: #fff !important; filter: drop-shadow(0 0 8px #ffcf5a) !important; }
 #btn-special.raging span { color: #fff !important; }
 /* the WARLORD RAGE bar while raging: the time left, in burning purple and gold */
-#meter.raging { background: linear-gradient(90deg, #5a12a8, #b45cff 45%, #ffd36a 70%, #b45cff 85%, #5a12a8); background-size: 200% 100%; animation: shimmer .9s linear infinite; }
+#meter.raging { --sheen: linear-gradient(90deg, #5a12a8, #b45cff 45%, #ffd36a 70%, #b45cff 85%, #5a12a8); --sheen-t: .9s; }
 /* the screen edges glow violet while he rages */
 body.raging #hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(150, 60, 255, .38); animation: rage-edge 1.2s ease-in-out infinite alternate; }
 @keyframes rage-edge { from { opacity: .55; } to { opacity: 1; } }
@@ -358,7 +368,8 @@ body.has-charge #btn-punch.charged::after { animation: heavy-tag .55s ease-out b
 #btn-special.ready .ic { color: #fff; filter: drop-shadow(0 0 6px var(--acc)); }
 #btn-special.ready span { color: #fff; }
 #btn-special.ready::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--acc); opacity: .8; animation: sp-ring .9s ease-out infinite; }
-@keyframes sp-ready { to { transform: scale(1.06); box-shadow: 0 0 26px rgba(var(--acc-rgb), 1), 0 4px 0 rgba(0,0,0,.4); } }
+@keyframes sp-ready { to { transform: scale(1.06); } }
+#btn-special.ready::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 26px rgba(var(--acc-rgb), 1); will-change: opacity; animation: glow-in .45s ease-in-out infinite alternate; }
 @keyframes sp-ring { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
 
 #flash { position: fixed; inset: 0; background: radial-gradient(circle, rgba(200,255,210,.8), rgba(69,255,120,0) 70%); opacity: 0; pointer-events: none; z-index: 2; }
@@ -382,14 +393,17 @@ body.cine #hud button, body.cine #touchzone { pointer-events: none; }
 /* WARNING - BOSS APPROACHING */
 #boss-warning { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 #boss-warning.show { opacity: 1; visibility: visible; transition: opacity .2s; }
-#boss-warning::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 18vh 4vh rgba(200, 0, 10, .75); animation: bw-pulse .55s ease-in-out infinite alternate; }
+#boss-warning::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 18vh 4vh rgba(200, 0, 10, .75); }
+#boss-warning.show::before { animation: bw-pulse .55s ease-in-out infinite alternate; }
 .bw-band { position: relative; height: clamp(14px, 3.4vh, 28px); overflow: hidden; background: #120002; border-top: 2px solid #ff2a1a; border-bottom: 2px solid #ff2a1a; }
-.bw-band i { position: absolute; inset: 0 -60px; background: repeating-linear-gradient(-45deg, #ff2a1a 0 14px, #120002 14px 28px); animation: bw-slide .7s linear infinite; }
-.bw-band:last-child i { animation-direction: reverse; }
+.bw-band i { position: absolute; inset: 0 -60px; background: repeating-linear-gradient(-45deg, #ff2a1a 0 14px, #120002 14px 28px); }
+#boss-warning.show .bw-band i { animation: bw-slide .7s linear infinite; }
+#boss-warning.show .bw-band:last-child i { animation-direction: reverse; }
 #boss-warning.show .bw-band { animation: bw-band-in .35s ease-out both; }
 .bw-msg { position: relative; display: flex; flex-direction: column; align-items: center; padding: clamp(6px, 1.6vh, 14px) 0; background: linear-gradient(90deg, transparent, rgba(30, 0, 3, .88) 18%, rgba(30, 0, 3, .88) 82%, transparent); }
 .bw-w { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(34px, 8.5vw, 84px); letter-spacing: .32em; line-height: 1; color: #ff3b2a;
-  -webkit-text-stroke: 2px #2a0002; text-shadow: 0 0 18px rgba(255, 40, 20, .9), 0 4px 0 #2a0002; animation: bw-flicker .55s steps(2, jump-none) infinite; }
+  -webkit-text-stroke: 2px #2a0002; text-shadow: 0 0 18px rgba(255, 40, 20, .9), 0 4px 0 #2a0002; }
+#boss-warning.show .bw-w { animation: bw-flicker .55s steps(2, jump-none) infinite; }
 .bw-t { font-family: var(--display); font-weight: 800; font-size: clamp(12px, 2.4vw, 24px); letter-spacing: .6em; color: #ffd2c8; text-shadow: 0 0 10px rgba(255, 60, 40, .9); margin-top: 4px; }
 .bw-t::before, .bw-t::after { content: '\2014'; margin: 0 .5em; color: #ff3b2a; }
 @keyframes bw-pulse { from { opacity: .45; } to { opacity: 1; } }
@@ -458,7 +472,7 @@ body.cine #sidorak-bar { opacity: 0; }
 .cta[disabled]::before { animation: none; opacity: .15; }
 .cta.small .cta-text { font-size: 22px; padding: 11px 40px 12px; letter-spacing: 6px; }
 @keyframes cta-glow { 50% { opacity: .9; transform: scale(1.04); } }
-@keyframes cta-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes cta-shine { 0%, 55% { transform: none; } 100% { transform: translateX(475%); } }
 .chip-btn { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: 2px; padding: 8px 16px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .chip-btn:active { filter: brightness(1.4); }
 
@@ -503,7 +517,7 @@ body.cine #sidorak-bar { opacity: 0; }
 .stat-bar { position: relative; height: 9px; transform: skewX(-20deg); background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
 .stat-bar i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--acc-3), var(--acc) 75%, var(--acc2)); transition: transform .7s cubic-bezier(.2, .9, .3, 1); }
 .stat-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0,0,0,.55) calc(10% - 1px) 10%); }
-.stat-bar.max i { background: linear-gradient(90deg, var(--acc), var(--acc2), #fff, var(--acc2), var(--acc)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.stat-bar.max i { --sheen: linear-gradient(90deg, var(--acc), var(--acc2), #fff, var(--acc2), var(--acc)); --sheen-t: 1.2s; }
 #sel-special { margin: 8px 0 4px; font-family: var(--display); font-weight: 600; font-size: 10px; letter-spacing: 2px; color: rgba(255,255,255,.75); }
 #sel-special b { display: inline-block; margin-left: 6px; padding: 2px 8px; font-weight: 800; font-size: 11px; color: #05100a; background: var(--acc); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 #sel-moves { list-style: none; padding: 0; margin: 4px 0; font-family: var(--text); font-weight: 600; font-size: 13px; line-height: 1.3; color: #e8eef0; text-shadow: 0 1px 2px #000; }
@@ -756,8 +770,8 @@ body.vs-fight.vs-cvc #vs-cam { display: block; position: absolute; right: calc(1
 .vs-side.r .vs-res { margin-left: auto; transform: skewX(20deg); }
 .vs-res i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, var(--en-3), var(--en-2) 70%, var(--en-1)); transition: transform .15s ease-out; }
 .vs-side.r .vs-res i { transform-origin: 100% 50%; }
-.vs-res.ready i { background: linear-gradient(90deg, var(--en-2), var(--en-1), #fff, var(--en-1), var(--en-2)); background-size: 200% 100%; animation: shimmer .7s linear infinite; }
-.vs-res.raging i { background: linear-gradient(90deg, #5a12a8, #b45cff 45%, #ffd36a 70%, #b45cff 85%, #5a12a8); background-size: 200% 100%; animation: shimmer .9s linear infinite; }
+.vs-res.ready i { --sheen: linear-gradient(90deg, var(--en-2), var(--en-1), #fff, var(--en-1), var(--en-2)); --sheen-t: .7s; }
+.vs-res.raging i { --sheen: linear-gradient(90deg, #5a12a8, #b45cff 45%, #ffd36a 70%, #b45cff 85%, #5a12a8); --sheen-t: .9s; }
 .vs-res span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 6.5px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 .vs-side.r .vs-res span { left: auto; right: 8px; transform: translateY(-50%) skewX(-20deg); }
 /* TOAKU's SUPER GALAXY MACHINEGUN IMPACT charge in a duel (player or CPU) */
@@ -766,7 +780,7 @@ body.vs-fight.vs-cvc #vs-cam { display: block; position: absolute; right: calc(1
 .vs-side.r .vs-ult { margin-left: auto; transform: skewX(20deg); }
 .vs-ult i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #06521f, #00ff66 70%, #39ff14); transition: transform .15s ease-out; }
 .vs-side.r .vs-ult i { transform-origin: 100% 50%; }
-.vs-ult.ready i { background: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); background-size: 200% 100%; animation: shimmer .6s linear infinite; }
+.vs-ult.ready i { --sheen: linear-gradient(90deg, #00ff66, #39ff14, #f2ffe8, #39ff14, #00ff66); --sheen-t: .6s; }
 .vs-ult span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%) skewX(20deg); font-family: var(--display); font-weight: 800; font-size: 5.5px; letter-spacing: 1.4px; color: #eaffe0; text-shadow: 0 1px 0 #000, 0 0 3px #000; white-space: nowrap; }
 .vs-side.r .vs-ult span { left: auto; right: 8px; transform: translateY(-50%) skewX(-20deg); }
 .vs-heal { position: absolute; right: 6px; top: 2px; opacity: 0; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 13px; color: #c8ffd4; text-shadow: 0 1px 0 #000, 0 0 8px rgba(120, 255, 160, .9); }
@@ -917,11 +931,9 @@ body.open-world.explore #explore-buttons { display: block; position: absolute; r
 /* CLIMB, VAULT: subdued until they would do something here (still pressable: a press just before counts) */
 #btn-climb, #btn-vault { transition: opacity .15s, filter .15s, transform .06s; }
 #btn-climb:not(.avail), #btn-vault:not(.avail) { opacity: .4; filter: saturate(.2) brightness(.8); }
-#btn-climb.avail, #btn-vault.avail { animation: xb-avail .8s ease-in-out infinite alternate; }
-@keyframes xb-avail {
-  from { box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 8px rgba(var(--btn-rgb), .35), 0 0 6px rgba(var(--btn-rgb), .45); }
-  to { box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 16px rgba(var(--btn-rgb), .6), 0 0 22px rgba(var(--btn-rgb), .95); }
-}
+#btn-climb.avail, #btn-vault.avail { box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 8px rgba(var(--btn-rgb), .35), 0 0 6px rgba(var(--btn-rgb), .45); }
+#btn-climb.avail::before, #btn-vault.avail::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; will-change: opacity;
+  box-shadow: inset 0 0 16px rgba(var(--btn-rgb), .6), 0 0 22px rgba(var(--btn-rgb), .95); animation: glow-in .8s ease-in-out infinite alternate; }
 /* SPRINT: lit while the toggle is on; dimmed where it cannot be switched (hanging, swimming) */
 #btn-sprint.on { box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 18px rgba(var(--btn-rgb), .7), 0 0 20px rgba(var(--btn-rgb), .9); }
 #btn-sprint.on .ic { color: #fff; }

@@ -387,3 +387,26 @@ have both.
 
 Triangles a frame, low class, headless (0.49 -> 0.50): Le-Wahi cliff 168k -> 174k, Ga-Koro meadow 365k -> 510k, Ta-Wahi
 179k -> 190k, Le-Wahi beach 575k -> 590k, Po-Wahi 235k -> 279k. Not measured on a device.
+
+## 0.51.0: the Horde's jitter, the free camera, Le-Koro's spiral, small plants popping up
+
+The owner's five points on 0.50.0, with the arena benchmark of the Galaxy Tab S9 FE.
+
+- **Horde jitter.** The device's own A/B: 29.8 ms a frame, 16.6 with the HUD's endless animations off. They changed
+  `background-position`, `box-shadow` and `filter`, so a ready button or a full bar was painted again on every frame. They
+  now only change `transform` and `opacity` (style.css; a unit test holds every endless animation to that). In headless
+  Chromium, with everything ready, 3 s: 930 raster tasks and 1067 ms before, 47 and 25 ms after. The tablet's own number
+  is to be measured by the owner's next benchmark.
+- **The camera** (`src/js/cameraOrbit.js`). The drag now also turns it up and down (from over his head to 35 degrees above
+  the horizon); after a drag it stays where it was put for 2.5 s. In the open worlds the arm itself is what must be clear
+  (`cameraClear`): a deck over his head is a ceiling now, no longer a floor to be lifted onto. Under a low ceiling the arm
+  goes down before it gets shorter, and it swings clear of a trunk or a wall on its side.
+- **Le-Koro's spiral.** The great tree's solid kept the outline of its roots up to its crown, across the stair's foot. Its
+  solids now follow the trunk to 40 m (06_scatter.py `carrier`). `walkcheck.mjs` knows the trees at a site: on the 0.50.0
+  island it now reports the stair blocked. In the game Toaku, Super Tahu and the Dreadnought walk it up and down.
+- **Popping up in front of him.** With the processor slowed six times nothing that should have been drawn was late: what
+  popped was meant to. (1) The see-through hid a bush at his heels and gave it back before the camera: only what stands
+  over his head's height goes now. (2) Ferns all began at one line, 35 m on the tablet: they now thin out from 54 to
+  104 m. (3) Small plants begin at 90 m per metre of their size, not 50. (4) Grass and far ferns grow from nothing instead
+  of from a quarter of their height. (5) The ladder's lowest quality is 0.8, not 0.55. Drawn at four places: +0.2 to
+  +3.5% triangles, +1 to +6% draw calls.

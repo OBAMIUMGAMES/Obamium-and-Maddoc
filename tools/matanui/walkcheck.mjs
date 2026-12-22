@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld, FLUID } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
+import { parseProps, propSeat, propObstacles, pieceNear } from '../../src/js/world/propsData.js';
 import { CONFIG } from '../../src/js/config.js';
 import { parseLandmark, landmarkMound } from '../../src/js/world/landmarksData.js';
 
@@ -43,6 +44,19 @@ const ground = new Ground(world, cfg);
 for (const s of meta.structures.sites) {
   for (const o of s.obstacles || []) ground.addObstacle(groundObstacle(o, ground.terrain(o.x, o.z)));
   for (const d of s.decks || []) ground.addDeck(groundDeck(d));
+}
+// the trees at the sites, as props.js makes them solid (0.51.0: Le-Koro's great tree stood with its roots' outline all the
+// way up through its own stair, and this check, which knew of no tree, had every body walk through them)
+{
+  const P = parseProps(file('props'), meta.props, meta.grid), C = CONFIG.matanui.props, height = (x, z) => ground.terrain(x, z);
+  const near = pieceNear(height, { decks: (x, z, lo, hi) => ground.deckBetween(x, z, lo, hi) });
+  for (let i = 0; i < P.count; i++) {
+    const m = meta.props.models[P.model(i)], x = P.x(i), z = P.z(i);
+    if (!m || !m.collider || C.mound.classes.includes(m.class) || C.mound.models.includes(m.name)) continue;
+    if (!meta.structures.sites.some((s) => Math.hypot(s.at[0] - x, s.at[1] - z) < (s.radius || 0) + 20)) continue;
+    const y = propSeat(m, x, z, P.size(i), P.yaw(i), height, world.field);
+    for (const o of propObstacles(m, x, z, P.size(i), P.yaw(i), y, m.top || 6, C.stepOver, near)) ground.addObstacle(o);
+  }
 }
 // the landmarks' grounds (the stone head's viaduct, Kini-Nui's temple, the telescope's stack), as the game makes
 // them (landmarks.js): the top of what is drawn at the finest level, a mound on the ground rules

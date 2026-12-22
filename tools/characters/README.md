@@ -46,6 +46,15 @@ Other options:
 The script prints `PARTS`, `SPLIT` (pieces whose vote was under 60 %), `EXTRA` and `KEPT`. Check `SPLIT` before
 going on.
 
+### Dreadnought's big horns: `horns.mjs`
+
+The two big inner horns stand in sockets on his shoulders, but the box rule hung them on the chest, so they were left in
+the air when a shoulder moved (up to 0.79 m over his 62 clips). `horns.mjs` gives each a bone of its own under the
+pauldron, its pivot in the middle of the horn's base. `armourFollow.js` keeps its direction with the chest (`as: 'Spine2'`).
+Measured after: never further from the socket than the model itself has it (0.05 m), never in his head. Run it once:
+
+    node tools/characters/horns.mjs <dreadnought.glb> <out.glb>
+
 ### Toaku's fingers: `fingers.mjs`
 
 `rig_toaku.py` leaves both hands whole on the wrist bone. `fingers.mjs` puts the finger bones into his three fingers and

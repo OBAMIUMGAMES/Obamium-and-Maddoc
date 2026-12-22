@@ -317,6 +317,19 @@ export class Ground {
     return false;
   }
 
+  /** Whether the height `y` over (x, z) is in a deck's slab, `under` m under it or `over` m over its top (a cave's floor left out). */
+  slabAt(x, z, y, under = 0, over = 0) {
+    const cell = this._cell(this.deckCells, x, z);
+    if (!cell) return false;
+    for (let i = 0; i < cell.length; i++) {
+      const d = cell[i];
+      if (d.under) continue;
+      const t = deckTop(d, x, z);
+      if (t === t && y < t + over && y > t - d.thick - under) return true;
+    }
+    return false;
+  }
+
   /**
    * Take back an obstacle addObstacle returned (props.js lets the solid of what is far behind a body go): from the
    * list and from every bucket it was indexed in. The order the rest are tested in may change.
@@ -779,14 +792,16 @@ export class Ground {
 
   /**
    * The top of the tallest obstacle or mound standing at (x, z) (the camera's line of sight), or -Infinity. With `y`,
-   * the height of that line there: what begins above it does not count (a hut on a deck high over a body on the ground).
+   * the height of that line there: what begins above it does not count (a hut on a deck high over a body on the ground),
+   * nor a tier of a solid that is another shape at that height (`tier`: a giant's buttress roots under its trunk;
+   * `over`: where its boughs leave it, over the trunk beside him).
    */
   obstacleTop(x, z, y) {
     const cell = this._cell(this.obstacleCells, x, z);
     let top = this.moundTop(x, z);                                   // (a rock: solid from the ground to its top)
     if (cell) {
       for (const o of cell) {
-        if (o.top <= top || (y !== undefined && o.y0 > y)) continue;
+        if (o.top <= top || (y !== undefined && (o.y0 > y || (o.tier && y >= o.f1) || (o.over && y < o.f0)))) continue;
         if (o.shape === 'circle') { if (Math.hypot(x - o.x, z - o.z) < o.r) top = o.top; }
         else if (o.shape === 'poly') { if (Math.hypot(x - o.x, z - o.z) < o.reach && polyNearest(o, x, z, this._near).inside) top = o.top; } else {
           const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sin, lz = -dx * o.sin + dz * o.cos;
