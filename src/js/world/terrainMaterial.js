@@ -478,6 +478,15 @@ for (int mnH = 0; mnH < MN_HOLES; mnH++) {
 }
 #endif
 vec3 mnN = normalize(vWNrm);
+#if !MN_CLIFF
+// a wall one cell wide (the ground's grid is 3 m): its corners' normals lean half way to the flat ground above and below, so
+// the slope they carry across its two triangles ran the grass down it and the sand up it in a row of teeth. There the
+// wall's own triangles say how steep it is, and it is rock from foot to crest (not under snow, which lies in such places)
+MN_HP vec3 mnFace = cross(dFdx(vWPos), dFdy(vWPos));
+mnFace *= mnFace.y < 0.0 ? -1.0 : 1.0;
+float mnWall = smoothstep(1.3, 1.9, length(mnFace.xz) / max(mnFace.y, 1e-9)) * (1.0 - dot(vBary, vec3(equal(floor(vMat + 0.5), vec3(MN_SNOW)))));
+if (mnWall > 0.001) mnN = normalize(mix(mnN, normalize(mnFace), mnWall));
+#endif
 float mnDist = length(vViewPosition);
 // (how much of its grain the bared rock keeps: all of it on a wall. A slope of 35 to 50 degrees, read from the side like a
 // wall, drew the cracks out along itself, longer the gentler - thatch round every headland: there it is worn smooth)
@@ -547,6 +556,10 @@ vec3 mnRockMean = mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT);
 // (the tint is the ground's own beside its mean; under snow it says nothing of the rock, and beside snow the blurred
 // white would light the rock up: a pale fringe and a row of teeth where Mount Ihu's snow country ends)
 vec3 mnRockTint = mix(min(mnBend, vec3(1.12)), vec3(1.0), mnSnow);
+#if !MN_CLIFF
+// (its brightness, hardly its hue: grass at one corner and earth under it in the map made the rock beside it pink)
+mnRockTint = mix(vec3(dot(mnRockTint, vec3(0.2126, 0.7152, 0.0722))), mnRockTint, 0.15);
+#endif
 vec3 mnRockBase = mnPaint(mnRockMean * mnRockTint);               // (the rock's colour far off is also its base near: style.js mnStroke)
 vec4 mnCol = vec4(mix(mnMacro, mnRockBase, mnFarRock), 0.5);
 #else
@@ -780,7 +793,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 22;
+export const TERRAIN_SHADER_VERSION = 23;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision

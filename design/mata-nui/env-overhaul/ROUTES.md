@@ -197,7 +197,7 @@ Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 48/48 climbs and 3
 |---|---|---|---|---|---|---|
 | Ta-Wahi | 5 | 13.9 m | 6 | 3 | 79.6% of 3251 | lava_crust 664 |
 | Ga-Wahi | 3 | 10.3 m | 5 | 3 | 100.0% of 311 | none |
-| Po-Wahi | 12 | 19.9 m | 6 | 1 | 100.0% of 1616 | none |
+| Po-Wahi | 12 | 19.0 m | 6 | 1 | 100.0% of 1616 | none |
 | Le-Wahi | 5 | 15.0 m | 6 | 4 | 100.0% of 2218 | none |
 | Ko-Wahi | 17 | 49.3 m | 2 | 1 | 100.0% of 21472 | none |
 | Onu-Wahi | 3 | 18.8 m | 6 | 1 | 100.0% of 694 | none |
@@ -225,7 +225,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `po_c07` | Po-Wahi | canyon (tiro canyon) | 16.4 m | rock | -111, -1060 | pass: face, 12.7 s | pass: face, 15.8 s | pass: face, 12.1 s |
 | `po_c08` | Po-Wahi | overlook (tiro canyon) | 18.4 m | rock | -425, -959 | pass: face, 12.9 s | pass: face, 16.3 s | pass: face, 12.1 s |
 | `po_c09` | Po-Wahi | plateau (quarry) | 9.2 m | rock | 315, -1254 | pass: face, 6.4 s | pass: face, 8.2 s | pass: face, 5.8 s |
-| `po_c10` | Po-Wahi | overlook (tiro canyon) | 19.9 m | canyon_strata | -372, -870 | pass: face, 17.2 s | pass: face, 21.4 s | pass: face, 16.7 s |
+| `po_c10` | Po-Wahi | overlook (tiro canyon) | 18.7 m | rock | -372, -870 | pass: face, 13.8 s | pass: face, 17.2 s | pass: face, 13.2 s |
 | `po_c11` | Po-Wahi | waterview (tiro canyon) | 18.4 m | rock | 39, -1045 | pass: face, 13.2 s | pass: face, 16.1 s | pass: face, 12.4 s |
 | `po_c12` | Po-Wahi | overlook (tiro canyon) | 18.0 m | canyon_strata | -216, -940 | pass: face, 12.8 s | pass: face, 15.9 s | pass: face, 12.2 s |
 | `po_c13` | Po-Wahi | waterview (tiro canyon) | 18.7 m | rock | 37, -934 | pass: face, 13.3 s | pass: face, 16.5 s | pass: face, 12.6 s |
@@ -250,7 +250,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `ko_c17` | Ko-Wahi | overlook (drifts) | 5.4 m | snow | -507, 13 | pass: face, 11.6 s | pass: face, 14.5 s | pass: face, 6.6 s |
 | `ko_c18` | Ko-Wahi | overlook (north march) | 13.8 m | snow | -60, 159 | pass: face, 28 s | pass: face, 34.7 s | pass: face, 28.2 s |
 | `onu_c01` | Onu-Wahi | shortcut (onu beach) | 18.8 m | rock | -465, -869 | pass: face, 14.3 s | pass: face, 17.6 s | pass: face, 13.6 s |
-| `onu_c02` | Onu-Wahi | overlook (tiro canyon) | 16.1 m | rock | -407, -814 | pass: face, 11.3 s | pass: face, 14.8 s | pass: face, 11.1 s |
+| `onu_c02` | Onu-Wahi | overlook (tiro canyon) | 16.6 m | rock | -410, -813 | pass: face, 11.8 s | pass: face, 14.7 s | pass: face, 11.1 s |
 | `onu_c04` | Onu-Wahi | overlook (onu beach) | 18.5 m | rock | -468, -951 | pass: face, 14.5 s | pass: face, 18.1 s | pass: face, 13.3 s |
 | `kini_c01` | Kini-Nui | kini (kini nui) | 8.3 m | snow | -255, 324 | pass: face, 5.5 s | pass: face, 7 s | pass: face, 5 s |
 | `kini_c02` | Kini-Nui | kini (kini nui) | 7.3 m | rock_brown | -243, 402 | pass: face, 17.8 s | pass: face, 22 s | pass: face, 17.4 s |

@@ -25,7 +25,8 @@ A slope steeper than ground can lie and higher than one cliff (the drop under Ko
 the banks over a river) is cut into bands: cliffs one over another, a ledge before each where the snow or the soil lies,
 their lines wandering with a slow noise so that they part, thin out and run into gullies (`bands`, BANDS). So no steep
 ground is left a smooth ramp, which read as a stretched texture whatever was painted on it (the owner: "it's a steep
-surface and there should probably be a cliff there ... wherever there is a cliff or a drop").
+surface and there should probably be a cliff there ... wherever there is a cliff or a drop"). Last, what walls of ground one
+cell wide are still bare get the kit's pieces too (`fill`): the ground is not moved for them.
 """
 import json
 import os
@@ -379,13 +380,13 @@ def along(line, rng, ground):
         nn = n[a] + n[b] + n[mid]
         nn /= max(np.hypot(*nn), 1e-6)
         turn = np.degrees(np.arctan2(n[a, 0] * n[b, 1] - n[a, 1] * n[b, 0], n[a] @ n[b]))
-        q = p[mid] + nn * (1.6 + 0.5 * s)
+        q = p[mid] + nn * (1.6 + 0.5 * s + line.get('out', 0.0))
         base = float(np.min([ground(*(q + nn * r)) for r in (0.5, 2.0 * s)]))
         add(mod, q[0], q[1], min(base, foot[mid]) - 0.12 * s, nn[0], nn[1], s)
         if abs(turn) > 30:
             e = p[b] + n[b] * 0.5
             add('crag', e[0], e[1], ground(*e) - 0.6 * s, n[b, 0], n[b, 1], np.clip(t / 5.0, 0.8, 3.0))
-        if rng.random() < 0.45:
+        if not line.get('out') and rng.random() < 0.45:                     # (a filled gap has no fallen blocks: the island's pieces are counted)
             e = p[mid] + nn * (3.0 + 2.4 * s) + rng.uniform(-3, 3) * np.array([-nn[1], nn[0]]) * s
             add('talus', e[0], e[1], ground(*e) - 0.2 * s, nn[0], nn[1], s * rng.uniform(0.6, 1.0), rng.uniform(-0.5, 0.5))
         prev = mod
@@ -432,6 +433,62 @@ def backs(pieces, h, out):
             continue
         more.append({'l': q['l'], 'm': mod, 'x': round(x, 2), 'y': round(top - HEIGHT[mod] * k - 0.05, 2), 'z': round(z, 2), 'yaw': round(float(np.arctan2(nx, nz)), 4), 's': round(k, 3)})
     return more
+
+
+def covered(h, pieces):
+    """The ground's cells that a wall of the kit stands before (or over)."""
+    c = np.stack([h[:-1, :-1], h[1:, :-1], h[:-1, 1:], h[1:, 1:]]).mean(0)
+    X, Z = W.X0 + (np.arange(W.NX - 1) + 0.5) * W.CELL, W.Z0 + (np.arange(W.NZ - 1) + 0.5) * W.CELL
+    got = np.zeros(c.shape, bool)
+    for q in pieces:
+        if q['m'] not in HEIGHT:
+            continue
+        s = q['s']
+        r = 9.0 * s + 3.0
+        i0, i1 = np.searchsorted(X, [q['x'] - r, q['x'] + r])
+        k0, k1 = np.searchsorted(Z, [q['z'] - r, q['z'] + r])
+        dx, dz = X[i0:i1][None] - q['x'], Z[k0:k1][:, None] - q['z']
+        nx, nz = -np.sin(q['yaw']), -np.cos(q['yaw'])
+        c0 = c[k0:k1, i0:i1]
+        got[k0:k1, i0:i1] |= (np.abs(dz * nx - dx * nz) < 5.2 * s + 1) & (np.abs(dx * nx + dz * nz) < 8 * s + 2) & (c0 < q['y'] + HEIGHT[q['m']] * s + 1) & (c0 > q['y'] - 3)
+    return got
+
+
+def fill(h, pieces, out):
+    """The last gaps: a wall of ground one cell wide between flat ground above and below (a cut's end, a line too short for the
+    passes before, a piece `standing` took away) with nothing of the kit before it. The ground is left as it is; the lines as
+    `along` takes them."""
+    hh = np.maximum(h, 0.0)
+    c = np.stack([hh[:-1, :-1], hh[1:, :-1], hh[:-1, 1:], hh[1:, 1:]])
+    gx, gz = (c[2] + c[3] - c[0] - c[1]) / 2 / W.CELL, (c[1] + c[3] - c[0] - c[2]) / 2 / W.CELL
+    sl = np.hypot(gx, gz)
+    nx, nz = gx / np.maximum(sl, 1e-6), gz / np.maximum(sl, 1e-6)
+    K, I = np.mgrid[:sl.shape[0], :sl.shape[1]]
+    by = lambda d: ndi.map_coordinates(sl, [K + nz * d, I + nx * d], order=1, mode='nearest')
+    sharp = (sl > 1.6) & (c.max(0) - c.min(0) > 5.0) & (by(2.2) < 0.8) & (by(-2.2) < 0.8) & ~covered(h, pieces)
+    near = np.zeros(h.shape, bool)
+    near[:-1, :-1] = ndi.binary_dilation(sharp, iterations=1)
+    lo, hi = ndi.minimum_filter(hh, 5), ndi.maximum_filter(hh, 5)
+    f = (hh - ndi.gaussian_filter(lo, 1.0)) / np.maximum(ndi.gaussian_filter(hi, 1.0) - ndi.gaussian_filter(lo, 1.0), 0.5)
+    lines = []
+    for q in chains(f, near):
+        p = np.stack([W.X0 + q[:, 0] * W.CELL, W.Z0 + q[:, 1] * W.CELL], 1)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        if s[-1] < 7.0:
+            continue
+        m = np.arange(0, s[-1], 1.0)
+        p = np.stack([ndi.gaussian_filter1d(np.interp(m, s, p[:, a]), 3.0, mode='nearest') for a in (0, 1)], 1)
+        d = np.gradient(p, axis=0)
+        d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+        n = np.stack([-d[:, 1], d[:, 0]], 1)
+        if np.median(F.sample(hh, *(p + n * 5).T) - F.sample(hh, *(p - n * 5).T)) > 0:
+            p, n = p[::-1], n[::-1] * -1.0
+        foot, crest = np.min([F.sample(hh, *(p + n * r).T) for r in (3.5, 5, 6.5)], 0), np.median([F.sample(hh, *(p - n * r).T) for r in (3.5, 5, 6.5)], 0)
+        foot, crest = (ndi.gaussian_filter1d(v, 3.0, mode='nearest') for v in (foot, crest))
+        free = np.max([F.sample(out.astype(float), *(p + n * r).T) for r in (-4, 0, 5)], 0) < 0.2
+        line = {'p': p, 'n': n, 'foot': foot, 'crest': np.maximum(crest, foot + 1.0)}
+        lines += [dict(v, most=1.9, out=1.3) for v in split(line, free & (crest - foot > 5.0) & (crest - foot < 26.0), 7)]
+    return lines
 
 
 def mouths(h):
@@ -538,6 +595,14 @@ def main():
         more = backs(kept, h, out) if q['id'].endswith('_wahi') else []
         print(q['id'], len(more), 'walls back to back')
         q['pieces'] = kept + more
+    rng = np.random.default_rng(53)
+    for i, q in enumerate(fill(h, [p for s in sites for p in s['pieces']], out | (flank > 0.02))):
+        q['id'] = f'f{i}'
+        mid = q['p'][len(q['p']) // 2]
+        reg = max(regions, key=lambda r: float(F.sample(regions[r], mid[:1], mid[1:])[0]))
+        m = along(q, rng, lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0]))
+        print('gap filled', reg, mid.round(), len(q['p']), 'm,', len(m), 'pieces')
+        next(s for s in sites if s['id'] == f'{reg}_wahi')['pieces'].extend(m)
     print('in all', sum(len(s['pieces']) for s in sites), 'pieces; left out for the count (m):', rest, '; ground moved: most', round(float(np.abs(h - raw).max()), 1), 'm, over', round((np.abs(h - raw) > 0.05).sum() * W.CELL ** 2 / 1e4, 1), 'ha')
     T['h_raw'], T['h'] = raw.astype(np.float32), h.astype(np.float32)
     np.savez_compressed(f, **T)

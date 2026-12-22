@@ -152,6 +152,23 @@ PAINTED_M = {'sandstone': 7.0, 'canyon_strata': 8.0, 'cliff_tan': 7.0, 'basalt':
              'sand_dark': 5.0, 'desert_gravel': 5.0, 'snow': 7.0, 'ice': 6.0, 'snow_rock': 4.0, 'ash': 4.0, 'paving': 6.0, 'gravel': 2.0, 'gray_rocks': 2.0}
 
 
+def own_stone(mat, h):
+    """The ground at a steep wall's edges in Po-Wahi, Onu-Wahi and Le-Wahi, of the region's own stone: a sea wall showed the beach's
+    grey rock under it beside cliffs of orange sandstone."""
+    T = np.load(f'{W.OUT}/terrain.npz')
+    gz, gx = np.gradient(np.maximum(h, -1.0), W.CELL)
+    steep = ndi.binary_dilation(np.hypot(gx, gz) > 1.1, iterations=1)
+    names = [n for _, n, _ in import_materials()]
+    grey = np.isin(mat, [names.index(n) for n in ('sand_beach', 'sand_coast', 'sand_wet', 'shore_rocks', 'rock_alpine', 'gravel', 'gray_rocks', 'scree', 'alpine_soil')])
+    out = mat.astype(np.uint8).copy()
+    for r, own in (('po', 'sand_dune'), ('onu', 'earth_dry'), ('le', 'forest_soil')):
+        most = T[f'w_{r}'] >= np.max([T[f'w_{q}'] for q in L.REGION_ORDER], 0)
+        at = grey & steep & most
+        out[at] = names.index(own)
+        print(f'  {r}: {int(at.sum())} samples at steep walls of its own stone')
+    return out
+
+
 def cliffs(mat):
     """The cliffs' pieces (step 1b), each with the ground it stands in: what lies flat on it, and by it its stone."""
     f = f'{W.OUT}/cliffs.json'
@@ -237,7 +254,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     h = T['h'].astype(np.float64)
     delta_rows(quantise(h)).tofile(f'{out}/height.bin')
-    S['mat'].astype(np.uint8).tofile(f'{out}/mat.bin')
+    own_stone(S['mat'], h).tofile(f'{out}/mat.bin')
     # A fluid's surface is carried SPREAD samples past its edge, at the level of the nearest wet sample: the game
     # draws it there too and drops what lies under the ground, so a shoreline is where the land rises through
     # the surface, not the stair of the 2 m grid (a body standing on such a sample is on dry ground: the fluid

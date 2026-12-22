@@ -344,3 +344,22 @@ back to the island is a full load again, not the quick return it was.
 ### Out of the package
 Models nothing places (30 of them: `tools/kitprune.mjs`, at build time; a test holds that every placed one is in) and two pictures no
 material used. Small: culling and streaming make the game lighter to run, not smaller to download.
+
+## 0.49.0: the shadow map kept, arrivals spread out
+
+The owner's 0.48.0 benchmark (Tab S9 FE) named the shadow pass as the second cost at Fau Swamp (11.9 ms of 32) and counted 300 stalls
+over 50 ms on its route, the longest 1.4 s. Numbers below are from the headless browser: triangles and pictures, not device frame times.
+
+### The shadow map kept (`perf/shadowCache.js`)
+What stands still is drawn into a map of its own and kept; each time, that map is copied and only the fighters are drawn over it. The next
+one is drawn a slice at a time for where he is heading. Triangles in a shadow pass: 457-486 thousand before; now a median of 30 thousand
+standing, 38-43 thousand running, about 90 thousand at worst. `tools/matanui/shadowcheck.cjs` compares with nothing kept: at most 1,020
+of 256,000 pixels differ. A fighter's own shadow is now drawn every frame on the island: at the tablet's step it was drawn every other
+frame, and trailed him by up to 23 cm on the frames between - part of the shaking the owner saw.
+
+### Arrivals
+The streamed rings of props are merged into arrays that grow, not into many small ones thrown away, and a picture's head is decoded off the
+main thread. Arriving at Le-Koro, headless: 1,066 ms before, 364 ms after.
+
+### Tried and dropped
+Evening out the time step between frames, against the shaking: measured, it made the motion less even.
