@@ -21,7 +21,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/ui`, { recursive: true });
 await build({
   entryPoints: ['src/js/main.js'],
-  bundle: true, minify: true, format: 'iife', target: ['chrome80'],
+  bundle: true, minify: !process.env.READABLE, format: 'iife', target: ['chrome80'],
   outfile: `${OUT}/game.js`, legalComments: 'none',
   loader: { '.glb': 'binary', '.jpg': 'binary' }, // models and cinematic textures embedded: the game also runs from file:// and in the APK WebView
   // the build's version (package.json), for what the game reports of itself (the benchmark's header)
@@ -88,7 +88,7 @@ const worldData = {
 for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData'], ['onu', 'onuData'], ['onu-tex', 'onuTexData'], ['onu-gpu', 'onuGpuData']]) {
   await build({
     entryPoints: [`src/js/world/data/${entry}.js`],
-    bundle: true, minify: true, format: 'iife', target: ['chrome80'],
+    bundle: true, minify: !process.env.READABLE, format: 'iife', target: ['chrome80'],
     outfile: `${OUT}/world/${id}.js`, legalComments: 'none',
     loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary', '.jpg': 'binary', '.ktx2': 'binary' }, plugins: [worldData],
   });

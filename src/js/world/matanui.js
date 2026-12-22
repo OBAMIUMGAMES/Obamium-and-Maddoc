@@ -141,7 +141,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     const canopyAt = canopy ? (x, z) => sampleChannel(world.regions.bytes, rg, canopyChannel, x, z) : null;
     const sun = [atmosphere.sunDir.x, atmosphere.sunDir.y, atmosphere.sunDir.z];
     props = createProps({ style, world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: meanList, tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
-      canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
+      canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half + cfg.atmosphere.shadow.cache.lead, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
     if (props.tops) water.addRocks(props.store, props.tops);
   }
@@ -317,9 +317,11 @@ export function buildMataNui(world, cfg, assets = {}) {
         if (structures) occlusion.apply(structures.group, cfg.occlusion.sway);
         if (cliffs) cliffs.view(occlusion);
       }
-      if (landmarks) landmarks.view(camera, occlusion, { at: focus, light: atmosphere.sunDir, half: cfg.atmosphere.shadow.half });
+      if (landmarks) landmarks.view(camera, occlusion, { at: focus, light: atmosphere.sunDir, half: cfg.atmosphere.shadow.half + cfg.atmosphere.shadow.cache.lead });
     },
     occlusion,
+    /** The light whose shadow map is kept (perf/shadowCache.js): everything under `group` that casts stands still. */
+    keptSun: cfg.atmosphere.shadow.cache.on ? atmosphere.sun : null,
     deactivate() { group.visible = false; clearGrade(); style.showGrade(false); reflect = 1; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */

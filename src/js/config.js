@@ -978,7 +978,11 @@ export const CONFIG = {
       // its place (from above, from below) and how much stronger it is beside a lamp; where a cave's air ends in
       // its lamps' haze (m, and that haze's colour); and how dark it must be before nothing of the surface is drawn
       underground: { ambientCut: 0.75, sky: 0xe8d48c, ground: 0x2a1d0e, lampGain: 1.8, fogFar: 300, haze: 0x1c140b, hide: 0.97 },
-      shadow: { size: 1024, half: 30, distance: 120, bias: -0.0006, normalBias: 0.04 },
+      // (shown `inner` m to each side of the player: the map is larger, `half`, at the same texels a metre, for the still
+      // world's shadows are kept in it as he walks - perf/shadowCache.js. `cache`: the next map is begun once he is `start`
+      // m from the kept one's middle or the light has turned `turn` degrees, up to `lead` m ahead of him (his next `frames`
+      // frames), `slice` triangles a frame; past `slack` m or `jump` degrees it is drawn whole at once)
+      shadow: { size: 1152, half: 33.75, inner: 30, distance: 120, bias: -0.0006, normalBias: 0.04, cache: { on: true, start: 1.25, slack: 3.7, lead: 2, frames: 14, turn: 0.15, jump: 1.5, slice: 60000 } },
       regions: {
         sea: { zenith: 0x2f6db5, horizon: 0xbcd9ea, density: 0.00023, sun: [0xfff3dc, 2.4], ambient: [0xcfe4ff, 0x8a8f7a, 1.36], clouds: [0.42, 0xffffff, 0xaebdcc] },
         ta: { zenith: 0x4a5f86, horizon: 0xd8c0aa, density: 0.00046, sun: [0xffe9d0, 2.3], ambient: [0xd9d6dc, 0x5c4c46, 1.42], clouds: [0.6, 0xf3dcc4, 0x8a7468] },

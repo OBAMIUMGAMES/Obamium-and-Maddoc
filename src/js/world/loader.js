@@ -42,6 +42,31 @@ export function forgetWorldScript(id) {
   if (window.__worldData) delete window.__worldData[id];
 }
 
+// A worker that turns a head's text into its bytes: decoding a megabyte and a half of base64 on the main thread was 10 ms
+// of a frame on the owner's tablet, and left as much again to be collected. `false` once the page may not have one.
+let decoder = null, jobs = 0;
+const waiting = new Map();
+const DECODER = `onmessage = async (e) => { const [n, t] = e.data; try {
+  const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  const out = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+  postMessage([n, out], [out]); } catch (x) { postMessage([n, null]); } };`;
+/** `text` decoded and inflated in the worker; null where that cannot be had (the caller does it itself). */
+function inWorker(text) {
+  if (decoder === null) {
+    decoder = false;
+    try {
+      if (typeof Worker === 'function' && typeof DecompressionStream === 'function') {
+        const url = URL.createObjectURL(new Blob([DECODER], { type: 'text/javascript' }));
+        decoder = new Worker(url);
+        decoder.onmessage = (e) => { const [n, out] = e.data, give = waiting.get(n); waiting.delete(n); if (give) give(out ? new Uint8Array(out) : null); };
+        decoder.onerror = () => { decoder = false; for (const give of waiting.values()) give(null); waiting.clear(); };
+      }
+    } catch (e) { decoder = false; }
+  }
+  if (!decoder) return Promise.resolve(null);
+  return new Promise((resolve) => { waiting.set(++jobs, resolve); decoder.postMessage([jobs, text]); });
+}
+
 /**
  * A picture's larger levels (dist/world/lm/<hash>.js: a deflated run of bytes, as base64 text): decoded and inflated by
  * the browser off the main thread where it can, here where it cannot.
@@ -50,6 +75,8 @@ export async function loadHead(hash) {
   const id = `lm/${hash}`;
   try {
     const text = await loadWorldScript(id);
+    const apart = await inWorker(text);
+    if (apart) return apart;
     try {
       const packed = await (await fetch(`data:application/octet-stream;base64,${text}`)).blob();
       return new Uint8Array(await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());

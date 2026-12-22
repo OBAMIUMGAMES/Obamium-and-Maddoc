@@ -650,6 +650,32 @@ function floraFallback() {
 const LIGHT_TURN = Math.cos(2 * Math.PI / 180);
 
 const srgbToLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+/** A typed array that grows: `a` holds it, `length` of it is filled. */
+class Run {
+  constructor(Type) { this.Type = Type; this.a = new Type(4096); this.length = 0; }
+  /** Room for `n` more; the index of the first. */
+  more(n) {
+    const at = this.length, need = at + n;
+    if (need > this.a.length) { const b = new this.Type(Math.max(need, this.a.length * 2)); b.set(this.a.subarray(0, at)); this.a = b; }
+    this.length = need;
+    return at;
+  }
+  push(...v) { const at = this.more(v.length); for (let i = 0; i < v.length; i++) this.a[at + i] = v[i]; }
+  /** A copy of what is filled. */
+  cut() { return this.a.slice(0, this.length); }
+}
+/** The sphere round points `pos` (their box's middle, as three's computeBoundingSphere). */
+function sphereOf(pos, out) {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, r = 0;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+  for (let i = 0; i < pos.length; i += 3) { const x = pos[i] - cx, y = pos[i + 1] - cy, z = pos[i + 2] - cz; r = Math.max(r, x * x + y * y + z * z); }
+  out.center.set(cx, cy, cz); out.radius = Math.sqrt(r);
+  return out;
+}
 const linearToSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /**
@@ -992,8 +1018,13 @@ export function createProps(o) {
   /** How much of the light the canopy lets through `up` m above the foot of a thing where the canopy shades `under` (0..1). */
   const through = (under, up) => under + (1 - under) * smooth(cfg.crown[0], cfg.crown[1], up);
   const toByte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
-  /** A growing set of vertex arrays for one block's mesh. */
-  const makeBuffers = () => ({ pos: [], col: [], nrm: [], thing: [], sink: [], idx: [], uv: [] });
+  /** A colour channel (linear, 0..1) as its sRGB byte, from a table: a block of the mid ring asks for some fifty thousand. */
+  const SRGB = new Uint8Array(16385).map((_, i) => toByte(linearToSrgb(i / 16384)));
+  const srgbByte = (v) => SRGB[v >= 1 ? 16384 : v > 0 ? (v * 16384 + 0.5) | 0 : 0];
+  // One block's vertex arrays as it is built: typed arrays that grow and are used again for the next block (runs()). As
+  // plain arrays they were 5-10 MB of garbage a block, and collecting it stopped the owner's tablet for 100 ms at a time.
+  const spareRuns = [];
+  const runs = () => { const B = spareRuns.pop() || { pos: new Run(Float32Array), col: new Run(Uint8Array), nrm: new Run(Int8Array), thing: new Run(Uint8Array), sink: new Run(Int8Array), idx: new Run(Uint32Array), uv: new Run(Uint16Array) }; for (const k in B) B[k].length = 0; return B; };
   const sinkByte = (v) => Math.max(-127, Math.min(127, Math.round(v / SINK_Q)));
   // a scanned bark cell's mean colour (linear), for the merged rings: they draw it without its picture
   const barkMean = sheetMeans(barkCells, SHEET_FULL.bark);
@@ -1012,60 +1043,76 @@ export function createProps(o) {
     const under = 1 - o.canopyShade * canopyAt(x, z), hue = store.hue(p) / 15 - 0.5;
     const sk = sinkOf(p, m, x, z, s), s0 = sinkByte(sk[0]), s1 = sinkByte(sk[1]), s2 = sinkByte(sk[2]);
     let tris = 0;
-    for (const { part, kind, twoSided } of parts) {
-      lookOf(p, kind, m.barkLayer, look3);
-      const tint = kind === 'leaf' || kind === 'card' ? [1 + cfg.leafHue[0] * hue, 1, 1 - cfg.leafHue[1] * hue] : null;
-      const P = part.position, N = part.normal, C = part.color, card = kind === 'card', B = card ? BC : B0;
+    for (const entry of parts) {
+      const { kind, twoSided } = entry, card = kind === 'card', B = card ? BC : B0;
       if (card && BC === B0) continue;                       // (a ring without a material for cards does not draw them)
-      const cellOf = kind === 'scanbark' && part.cell ? (j) => barkMean[Math.round(part.cell[(j / 3) * 2])] || null : () => null;
+      lookOf(p, kind, m.barkLayer, look3);
+      const { P, N, L, cap, keep, scan, uv, I } = entry.flat || (entry.flat = flatPart(entry.part, kind));
+      const leaf = kind === 'leaf' || card, t0 = leaf ? 1 + cfg.leafHue[0] * hue : 1, t2 = leaf ? 1 - cfg.leafHue[1] * hue : 1;
+      const stone = kind === 'stone' || kind === 'scan', M0 = stone ? o.means[look3[0]] : null, M1 = stone ? o.means[look3[1]] : null, shade = look3[2];
+      const nv = P.length / 3, nk = 127 * ringNormalLength(kind);             // (a crown's at half length: lit through from behind)
       for (let side = 0; side < (twoSided && !card ? 2 : 1); side++) {
-        const base = B.pos.length / 3, flip = side ? backNormal(kind) : 1;   // (a back face: CROWN_LIT keeps its normal)
-        const nk = 127 * ringNormalLength(kind);                              // (a crown's at half length: lit through from behind)
-        for (let j = 0; j < P.length; j += 3) {
-          const lx = P[j] * s, ly = P[j + 1] * s, lz = P[j + 2] * s;
-          const vx = x + lx * c + lz * sn, vz = z - lx * sn + lz * c;
-          B.pos.push(vx, y + ly, vz);
-          const nx = (N[j] * c + N[j + 2] * sn) * flip, ny = N[j + 1] * flip, nz = (-N[j] * sn + N[j + 2] * c) * flip;
-          B.nrm.push(Math.round(nx * nk), Math.round(ny * nk), Math.round(nz * nk));
-          const q = (j / 3) * 4, capK = kind === 'stone' || kind === 'scan' ? (C[q + 3] / 255) * cfg.cap : 0;
-          const cellMean = cellOf(j);
-          // (a scanned rock far away: the island's stone and its scan's mean colour, mixed as near)
-          const scanMean = kind === 'scan' && part.cell ? rockMean[Math.round(part.cell[(j / 3) * 2])] : null, keepOwn = scanMean ? part.cell[(j / 3) * 2 + 1] : 0;
-          for (let ch = 0; ch < 3; ch++) {
-            let own = srgbToLinear(C[q + ch] / 255);
-            if (kind === 'stone') own = (o.means[look3[0]][ch] * own) * (1 - capK) + o.means[look3[1]][ch] * capK;
-            else if (kind === 'scan') own = ((scanMean ? o.means[look3[0]][ch] * (1 - keepOwn) + scanMean[ch] * keepOwn : o.means[look3[0]][ch]) * own) * (1 - capK) + o.means[look3[1]][ch] * capK;
-            else if (tint) own *= tint[ch];
-            if (cellMean) own *= cellMean[ch];
-            B.col.push(toByte(linearToSrgb(Math.min(1, own * look3[2]))));
+        const flip = side ? backNormal(kind) : 1;                             // (a back face: CROWN_LIT keeps its normal)
+        const base = B.pos.length / 3, i3 = B.pos.more(nv * 3), i4 = B.col.more(nv * 4);
+        B.nrm.more(nv * 3); B.thing.more(nv * 4); B.sink.more(nv * 4);
+        const pos = B.pos.a, nrm = B.nrm.a, col = B.col.a, thing = B.thing.a, sink = B.sink.a;
+        if (card) { const u = B.uv.more(nv * 2); B.uv.a.set(uv, u); }
+        for (let v = 0, j = 0, q = i4, w = i3; v < nv; v++, j += 3, q += 4, w += 3) {
+          const lx = P[j] * s, ly = P[j + 1] * s, lz = P[j + 2] * s, vx = x + lx * c + lz * sn, vz = z - lx * sn + lz * c;
+          pos[w] = vx; pos[w + 1] = y + ly; pos[w + 2] = vz;
+          nrm[w] = Math.round((N[j] * c + N[j + 2] * sn) * flip * nk);
+          nrm[w + 1] = Math.round(N[j + 1] * flip * nk);
+          nrm[w + 2] = Math.round((-N[j] * sn + N[j + 2] * c) * flip * nk);
+          let r = L[j], g = L[j + 1], b = L[j + 2];
+          if (stone) {
+            // (a scanned rock far away: the island's stone and its scan's mean colour, mixed as near)
+            const k = cap[v] * cfg.cap, n = 1 - k, own = 1 - keep[v];
+            r = (M0[0] * own + scan[j]) * r * n + M1[0] * k;
+            g = (M0[1] * own + scan[j + 1]) * g * n + M1[1] * k;
+            b = (M0[2] * own + scan[j + 2]) * b * n + M1[2] * k;
           }
-          if (card) B.uv.push(Math.round(part.uv[(j / 3) * 2] * 65535), Math.round(part.uv[(j / 3) * 2 + 1] * 65535));
-          B.col.push(toByte(through(under, ly)));
+          col[q] = srgbByte(r * t0 * shade); col[q + 1] = srgbByte(g * shade); col[q + 2] = srgbByte(b * t2 * shade);
+          col[q + 3] = toByte(through(under, ly));
           // its foot from this vertex in quarter metres (a forest giant's crown reaches 28 m: within the byte's 32)
-          B.thing.push(Math.max(0, Math.min(255, Math.round((x - vx) * 4) + 128)), Math.max(0, Math.min(255, Math.round((z - vz) * 4) + 128)), ein, eout);
-          B.sink.push(s0, s1, s2, 0);
+          thing[q] = Math.max(0, Math.min(255, Math.round((x - vx) * 4) + 128)); thing[q + 1] = Math.max(0, Math.min(255, Math.round((z - vz) * 4) + 128));
+          thing[q + 2] = ein; thing[q + 3] = eout;
+          sink[q] = s0; sink[q + 1] = s1; sink[q + 2] = s2; sink[q + 3] = 0;
         }
-        const I = part.index;
-        if (side) for (let j = 0; j < I.length; j += 3) B.idx.push(base + I[j], base + I[j + 2], base + I[j + 1]);
-        else for (let j = 0; j < I.length; j++) B.idx.push(base + I[j]);
+        const at = B.idx.more(I.length), idx = B.idx.a, o1 = side ? 2 : 1, o2 = side ? 1 : 2;
+        for (let j = 0; j < I.length; j += 3) { idx[at + j] = base + I[j]; idx[at + j + 1] = base + I[j + o1]; idx[at + j + 2] = base + I[j + o2]; }
         tris += I.length / 3;
       }
     }
     return tris;
   }
+  /** What mergeThing reads of a part, once for all its instances: its colour linear (a bark cell's mean in it), a scanned rock's share of its own. */
+  function flatPart(part, kind) {
+    const P = Float32Array.from(part.position), N = Float32Array.from(part.normal), C = part.color, n = P.length / 3;
+    const L = new Float32Array(n * 3), cap = new Float32Array(n), keep = new Float32Array(n), scan = new Float32Array(n * 3);
+    for (let v = 0; v < n; v++) {
+      const cell = part.cell ? Math.round(part.cell[v * 2]) : -1, bark = kind === 'scanbark' && cell >= 0 ? barkMean[cell] : null, rock = kind === 'scan' && cell >= 0 ? rockMean[cell] : null;
+      if (rock) keep[v] = part.cell[v * 2 + 1];
+      cap[v] = C[v * 4 + 3] / 255;
+      for (let ch = 0; ch < 3; ch++) {
+        L[v * 3 + ch] = srgbToLinear(C[v * 4 + ch] / 255) * (bark ? bark[ch] : 1);
+        if (rock) scan[v * 3 + ch] = rock[ch] * keep[v];
+      }
+    }
+    return { P, N, L, cap, keep, scan, I: Uint32Array.from(part.index), uv: kind === 'card' ? Uint16Array.from(part.uv, (u) => Math.round(u * 65535)) : null };
+  }
   /** One block's mesh from its buffers (null when it holds nothing). */
   function blockMesh(B, material, name) {
     if (!B.idx.length) return null;
-    const n = B.pos.length / 3;
+    const n = B.pos.length / 3, pos = B.pos.cut();
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(B.col), 4, true));
-    geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B.nrm), 3, true));
-    geo.setAttribute('aThing', new THREE.BufferAttribute(new Uint8Array(B.thing), 4));
-    geo.setAttribute('aSink', new THREE.BufferAttribute(new Int8Array(B.sink), 4));
-    if (B.uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B.uv), 2, true));
-    geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
-    geo.computeBoundingSphere();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(B.col.cut(), 4, true));
+    geo.setAttribute('normal', new THREE.BufferAttribute(B.nrm.cut(), 3, true));
+    geo.setAttribute('aThing', new THREE.BufferAttribute(B.thing.cut(), 4));
+    geo.setAttribute('aSink', new THREE.BufferAttribute(B.sink.cut(), 4));
+    if (B.uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(B.uv.cut(), 2, true));
+    geo.setIndex(new THREE.BufferAttribute(n > 65535 ? B.idx.cut() : Uint16Array.from(B.idx.a.subarray(0, B.idx.length)), 1));
+    geo.boundingSphere = sphereOf(pos, new THREE.Sphere());
     const mesh = new THREE.Mesh(geo, material);
     mesh.name = name;
     mesh.matrixAutoUpdate = false;
@@ -1098,7 +1145,8 @@ export function createProps(o) {
     let until = Infinity;
     const over = () => performance.now() >= until;
     function* build(bx, bz) {
-      const buf = makeBuffers(), cards = cardMaterial ? makeBuffers() : buf;
+      const buf = runs(), cards = cardMaterial ? runs() : buf;
+      try {
       let tris = 0;
       // its things, farthest-ending first (byReach), with their edges in the ring as the shader has them: what the
       // block cannot show from where the viewer stands is then a head and a tail of its index buffer (cutBlocks)
@@ -1140,6 +1188,7 @@ export function createProps(o) {
       both.add(plain.mesh, leaves.mesh);
       both.matrixAutoUpdate = false;
       return { mesh: both, tris: plain.tris + leaves.tris, ...cut };
+      } finally { spareRuns.push(buf); if (cards !== buf) spareRuns.push(cards); }   // (given up half way too)
     }
     let pending = null;                     // the block being built: { bx, bz, key, it }
     const drop = (obj) => obj.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
@@ -1152,7 +1201,7 @@ export function createProps(o) {
       step(x, z, lead, deadline = Infinity) {
         until = deadline;
         // (a block half built that the viewer has left behind is given up)
-        if (pending && blockStale(store, B, pending.bx, pending.bz, x, z, reach * cfg.keep, inner, reach * (cfg.keep - 1), lead)) pending = null;
+        if (pending && blockStale(store, B, pending.bx, pending.bz, x, z, reach * cfg.keep, inner, reach * (cfg.keep - 1), lead)) { pending.it.return(); pending = null; }
         if (!pending) {
           const want = nextBlock(store, B, x, z, reach, (i, k) => blocks.has(blockKey(i, k)), inner, lead);
           if (want) pending = { bx: want[0], bz: want[1], key: blockKey(want[0], want[1]), it: build(want[0], want[1]) };
@@ -1245,11 +1294,11 @@ export function createProps(o) {
       }
       used[v] = buf.pos.length / 3;
       buf.pos.push(px[v], py[v], pz[v]);
-      buf.col.push(toByte(linearToSrgb(Math.min(1, r))), toByte(linearToSrgb(Math.min(1, g2))), toByte(linearToSrgb(Math.min(1, b2))), 255);
+      buf.col.push(srgbByte(r), srgbByte(g2), srgbByte(b2), 255);
       buf.nrm.push(Math.round(nx / nl), Math.round(ny / nl), Math.round(nz / nl));
       buf.thing.push(128, 128, ein, eout);                             // (a point of the sheet fades by its own distance)
       // (... and stands on the ground drawn under it: moved as the ground there is on each coarse level)
-      if (coarse) { const f = ground.terrain(px[v], pz[v]); buf.sink.push(...[0, 1, 2].map((L) => (L < coarse ? sinkByte(drawnAt(L, px[v], pz[v]) - f) : 0)), 0); } else buf.sink.push(0, 0, 0, 0);
+      if (coarse) { const f = ground.terrain(px[v], pz[v]); const sinkAt = (L) => (L < coarse ? sinkByte(drawnAt(L, px[v], pz[v]) - f) : 0); buf.sink.push(sinkAt(0), sinkAt(1), sinkAt(2), 0); } else buf.sink.push(0, 0, 0, 0);
       return used[v];
     };
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {

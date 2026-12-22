@@ -28,6 +28,7 @@ import { LOCATIONS, availableLocations, defaultLocation, stepLocation } from './
 import { waveComposition, killScore, waveClearHp, angleDiff } from './combat.js';
 import { LockOn, LockReticle, lockFraming, approachAngle } from './lockOn.js';
 import { shadowLag } from './perf/shadowLag.js';
+import { createShadowCache } from './perf/shadowCache.js';
 import { frames, slowedTime, slowClock, everyPeriod, setFrameClock, rateLerp, follow } from './timestep.js';
 import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite } from './characterModel.js';
 import { Weapon, WeaponPickup, BladeTrail, pickManifestSpot } from './weapons.js';
@@ -133,11 +134,18 @@ renderer.shadowMap.enabled = true;
 // pass alone, as the budget tools have always read it.
 renderer.info.autoReset = false;
 const shadowInfo = { calls: 0, triangles: 0 };
+// the island's still shadows kept between frames (perf/shadowCache.js); `shadowWarm`: warmShadowPass draws them all itself
+let shadowWarm = false;
+const shadowCache = createShadowCache(renderer, renderer.shadowMap.render.bind(renderer.shadowMap), CONFIG.matanui.atmosphere.shadow);
 {
-  const sm = renderer.shadowMap, shadowRender = sm.render, info = renderer.info, render = renderer.render;
+  const sm = renderer.shadowMap, shadowRender = sm.render.bind(sm), info = renderer.info, render = renderer.render;
   sm.render = function (...a) {
-    const r = info.render, c = r.calls, t = r.triangles;
-    shadowRender.apply(this, a);
+    const r = info.render, c = r.calls, t = r.triangles, kept = !shadowWarm && G.map && G.map.keptSun;
+    if (kept && (sm.autoUpdate || sm.needsUpdate) && shadowCache.serves(a[0], kept)) {
+      const auto = sm.autoUpdate;
+      sm.autoUpdate = false;
+      try { shadowCache.render(kept, G.map.group, a[1], a[2], { once: !!(window.__game && window.__game.manual && !window.__game.shadowSlices) }); } finally { sm.autoUpdate = auto; }
+    } else shadowRender.apply(this, a);
     shadowInfo.calls += r.calls - c; shadowInfo.triangles += r.triangles - t;
   };
   renderer.render = function (sc, cam) {
@@ -1944,9 +1952,9 @@ function warmShadowPass() {
     o.visible = true; o.castShadow = cast;
   });
   const sm = renderer.shadowMap, was = sm.needsUpdate;
-  sm.needsUpdate = true;
+  sm.needsUpdate = true; shadowWarm = true;
   try { renderer.render(scene, camera); } finally {
-    sm.needsUpdate = was;
+    sm.needsUpdate = was; shadowWarm = false; shadowCache.drop();
     for (let i = 0; i < undo.length; i += 3) { undo[i].visible = undo[i + 1]; undo[i].castShadow = undo[i + 2]; }
   }
   return undo.length / 3;
@@ -2695,6 +2703,7 @@ function renderFrame() {
   // last one drawn: the light moves 0.125 degrees a second, a fighter's shadow trails by at most n-1 frames)
   const sm = renderer.shadowMap;
   if (benchNoShadow) { sm.autoUpdate = false; sm.needsUpdate = false; }          // (the benchmark's A/B: the shadow pass skipped)
+  else if (G.map && G.map.keptSun) sm.autoUpdate = true;                          // (the island: only the fighters are drawn, perf/shadowCache.js - his own shade is then never a frame behind his limbs)
   else if (lv.shadowEvery > 1 && !(window.__game && window.__game.manual)) {
     sm.autoUpdate = false;
     if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
@@ -2922,6 +2931,8 @@ window.__game = {
     });
     return true;
   },
+  /** THE KEPT SHADOWS (perf/shadowCache.js) and whether frames stepped by hand draw them in slices, as play does (checks). */
+  shadowCache, shadowSlices: false,
   /** Step `frames` fixed ticks with the given input (edge-triggered actions fire on the first tick), then render. */
   step(frames = 1, inp = {}, fps = 60) {
     for (let i = 0; i < frames; i++) {

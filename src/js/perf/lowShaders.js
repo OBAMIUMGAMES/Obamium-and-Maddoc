@@ -14,6 +14,8 @@
  * the screen for a frame or two. Its size on screen is capped at `px`.
  */
 import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+import { SHIFT_MOST, SHIFT_STEPS } from './shadowCache.js';
 
 /** The PCF branch of three's shadowmap_pars_fragment, from its #if to the PCF_SOFT #elif. */
 const PCF_BRANCH = /#if defined\( SHADOWMAP_TYPE_PCF \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))/;
@@ -55,20 +57,31 @@ export function applyLowShaders() {
   THREE.ShaderChunk.shadowmap_pars_fragment = cheapShadowFilter(THREE.ShaderChunk.shadowmap_pars_fragment);
 }
 
+/** The share of a kept map its shadows are shown in. */
+const KEPT_INNER = CONFIG.matanui.atmosphere.shadow.inner / CONFIG.matanui.atmosphere.shadow.half;
+
 /** The end of three's getShadow (the directional and spot lights'; the first in its chunk). */
 const SHADOW_END = 'return mix( 1.0, shadow, shadowIntensity );';
 
 /**
  * The shadow chunk with a map's shadows thinning out over the last twelfth of it toward each edge: a shadow the map's
- * edge crossed ended in a straight line over the ground, moving along with the player. Unchanged if already so, or
+ * edge crossed ended in a straight line over the ground, moving along with the player. Where the still world's map is kept
+ * (shadowCache.js) that square is a smaller one round the player, its offset packed in the light's shadow intensity. Unchanged if already so, or
  * when three's chunk is another.
  * @param {string} chunk three's shadowmap_pars_fragment
  */
 export function fadeShadowEdge(chunk) {
   const at = chunk.indexOf(SHADOW_END);
   if (at < 0 || chunk.includes('mnEdge')) return chunk;
-  return `${chunk.slice(0, at)}vec2 mnEdge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
-		shadowIntensity *= smoothstep( 0.0, 0.085, min( mnEdge.x, mnEdge.y ) );
+  return `${chunk.slice(0, at)}vec2 mnEdge = shadowCoord.xy - 0.5;
+		float mnSide = 0.5;
+		if ( shadowIntensity > 1.5 ) {
+			float mnShift = floor( shadowIntensity * 0.5 ), mnU = floor( mnShift / 512.0 );
+			shadowIntensity -= mnShift * 2.0;
+			mnEdge -= ( vec2( mnU, mnShift - mnU * 512.0 ) - ${(SHIFT_MOST + 1).toFixed(1)} ) / ${SHIFT_STEPS.toFixed(1)};
+			mnSide *= ${KEPT_INNER.toFixed(6)};
+		}
+		shadowIntensity *= smoothstep( 0.0, 0.17 * mnSide, mnSide - max( abs( mnEdge.x ), abs( mnEdge.y ) ) );
 		${chunk.slice(at)}`;
 }
 
