@@ -864,10 +864,10 @@ export const CONFIG = {
     // that places rock's edges, two octaves of `metres` and `fine` x finer (`share` of the second), turned `turns` radians
     // off the world's axes (terrainMaterial.js edgeLines: one octave on a lattice at 45 degrees ran along the mesh's own
     // diagonals, a 6 m diamond pattern)
-    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.42,
+    terrain: { levels: 4, split: [1400, 680, 270], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.42,
       sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45],
         virtual: { metres: 8, count: 8, band: 0.12, lift: 0.08, scale: 0.08 } },
-      look: { detail: [80, 145], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.78, 1.0], jitter: 0.1, snowline: [30, 95],
+      look: { detail: [220, 420], blur: 0.006, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.78, 1.0], jitter: 0.1, snowline: [30, 95],
         medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
         // (grey: beaches, snow, ice, Mount Ihu's scree and soil), mossy_outcrop 31 (Ga-Wahi's grass), canyon_strata 27
@@ -1080,11 +1080,11 @@ export const CONFIG = {
     props: {
       // per category (the terrain overhaul; propsData.js detailKinds): `rock`, `tree` (crowned, lone and bare trees, logs)
       // and `plant` may each have their own {fine, near}; a kind without keeps these. Lower them on a phone that struggles
-      detail: { fine: [1.5, 10, 36], near: [6, 60, 240], rock: { fine: [2, 15, 48], near: [20, 80, 240] }, tree: { fine: [1.5, 15, 36], near: [8, 90, 120] } },
+      detail: { fine: [1.5, 10, 36], near: [6, 60, 240], rock: { fine: [3, 22, 72], near: [28, 110, 300] }, tree: { fine: [2.4, 24, 60], near: [12, 120, 180] } },
       wedge: 25, always: 36, refresh: 6,
       // the low device class (props.js setLowProps): `detail` kinds replaced (each kind's middle level handed to the
       // rings sooner), and the sun's shadow from props no further than `casterMost` m from the viewer
-      low: { detail: { rock: { fine: [2, 12, 36], near: [14, 50, 160] }, tree: { fine: [1.5, 12, 30], near: [6, 60, 90] } }, casterMost: 50 },
+      low: { detail: { rock: { fine: [3, 20, 60], near: [22, 85, 240] }, tree: { fine: [1.5, 12, 30], near: [6, 60, 90] } }, casterMost: 50 },
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
       // sent that is not seen, for a draw call more each
@@ -1161,12 +1161,12 @@ export const CONFIG = {
     // the skyline is taken lower by; `move`: m the camera goes before it is read again; `swell`, `sway`: m the water,
     // and what grows, may stand over its own shape at rest.
     occlusion: { on: true, rays: 192, near: 30, far: 2600, step: [8, 0.05], fine: [12, 500], coarse: 24, margin: 0.012, move: 0.5, swell: 2, sway: 1 },
-    cliffs: { on: true, lod: [50, 140], far: 900, chunk: 160, cell: 0.35, shadows: true },
+    cliffs: { on: true, lod: [110, 300], far: 900, chunk: 160, cell: 0.35, shadows: true },
     // (`spout`, Naho Falls' triangle: s its water runs along the mouth's floor, s it falls, m round it, m of drop to all white - naho_falls.py FALL_RUN, hole_and_fall)
     // (`stream`: their pictures' larger levels are in memory only within `perRadius` m for each metre of a landmark's
     // radius, at least and at most `reach` m, let go `keep` x further out; looked at every `move` m. 24: a picture of 128
     // texels then has a texel to a pixel of a 1080-line screen or finer)
-    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
+    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to
@@ -1181,7 +1181,7 @@ export const CONFIG = {
     // The three lines are set by what still shows on a 720-line screen: from 220 m a window is under two pixels
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
-      near: 220, mid: 560, far: 2500, slack: 1.12,
+      near: 330, mid: 800, far: 2500, slack: 1.12,
       stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan' }, stoneScale: 1, grain: [0.55, 1.7],
       fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],

@@ -1711,7 +1711,7 @@ function loadMataNui(step = () => {}) {
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
     // (a phone with little memory or a small largest texture gets the rock sheets at half size)
-    const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
+    const smallGpu = SMALL_GPU();
     const { surface, layers, flora, rock, coverAtlas, landmarkTex, landmarkStream } = await worldTextures(d, smallGpu);
     const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
@@ -1780,7 +1780,7 @@ function loadOnu(step = () => {}) {
     step('LIGHTING THE LIGHTSTONES', 0.4);
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
-    const small = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
+    const small = SMALL_GPU();
     let tex = null;
     if (cfg.matanui.textures.gpu && supportsAstc(renderer)) {
       try { const pack = await loadWorldScript('onu-gpu'); tex = await onuTextures({ gpu: pack.gpu }, { maxAnisotropy: aniso, small }); } catch (e) { console.warn('ONU-KORO: the GPU textures could not be used; the pictures are decoded instead:', e); }
@@ -1834,6 +1834,9 @@ async function crossWorld(to, place) {
  * with 4 GB or less, the underworld is let go - its geometry, its pictures, its materials - when he comes back up to the
  * island; going down again loads it again behind the loading screen (a few seconds). Elsewhere both worlds stay ready.
  */
+/** Whether every picture is read at half its size: 2 GB phones only. (navigator.deviceMemory is rounded down to a power of
+ * two: a tablet of 6 GB says 4, and was given half-size rocks, landmarks and villages until 0.49.0; whole, they take tens of MB.) */
+const SMALL_GPU = () => renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 2;
 const RELEASE_HIDDEN_WORLD = DEVICE.name === 'low' || (navigator.deviceMemory || 8) <= 4;
 function releaseOnu() {
   const m = maps.onu;

@@ -399,10 +399,24 @@ def card_levels(cls, leaf_tris, bark_tris, fill=False, budget=None):
             f1, f2 = (min(f0, (b[i] - bark_tris[i]) / max(leaf_tris, 1)) for i in (1, 2))
         f1 = min(f1, max(0.08, (b[1] - bark_tris[1]) / max(leaf_tris, 1)))
         f2 = min(f2, max(0.03, (b[2] - bark_tris[2]) / max(leaf_tris, 1)))
-        return [(f, min(2.6, (f0 / f) ** 0.5 * (0.92 if f < f0 else 1.0)) if f < f0 else 1.0) for f in (f0, f1, f2)]
+        return [(f, min(2.8, (f0 / f) ** 0.5 * (0.92 if f < f0 else 1.0)) if f < f0 else 1.0) for f in (f0, f1, f2)]
     b = fk.BUDGETS[cls]
     fs = [min(1.0, b[i] / max(leaf_tris, 1)) for i in range(3)]
     return [(f, min(2.4, (1 / f) ** 0.5 * 0.9) if f < 1 else 1.0) for f in fs]
+
+
+def even_order(cen, sizes, rng):
+    """An order in which every beginning is spread evenly over the crown: the largest cluster far out first, then always
+    the one farthest from those taken (`cen`: the clusters' middles in crown radii; a big one counts as farther)."""
+    out = [int(np.argmax(np.linalg.norm(cen, axis=1)))]
+    gap = np.linalg.norm(cen - cen[out[0]], axis=1)
+    for _ in range(len(cen) - 1):
+        s = gap * sizes ** 0.25 * (0.6 + 0.4 * np.minimum(np.linalg.norm(cen, axis=1), 1.0))
+        s[out] = -1.0
+        i = int(np.argmax(s))
+        out.append(i)
+        gap = np.minimum(gap, np.linalg.norm(cen - cen[i], axis=1))
+    return np.array(out)
 
 
 def build_mk(model, rng):
@@ -518,6 +532,9 @@ def build_mk(model, rng):
     else:
         uorder = rng.permutation(len(ulist))
 
+    cmid = np.array([c['pos'].mean(0) for c in clusters]) if clusters else np.zeros((0, 3))
+    ctree = cKDTree(cmid) if clusters else None
+    cfloor = min((c['pos'][:, 1].min() for c in clusters), default=0.0)
     levels = []
     for li in range(3):
         L = fk.Level()
@@ -526,7 +543,12 @@ def build_mk(model, rng):
             L.bark.add(P, nrm, col, uv, tri, cell=cell)
         frac, grow = plan[li]
         keep, budget, got = [], frac * leaf_tris, 0             # (a level's share of the leaf triangles, not of the bits)
-        for ui in uorder:
+        # a broadleaf crown's masses (level 2, drawn from some 60 m to the far ring): the few clusters kept are spread
+        # evenly over the crown and grown until they cover what all of them did, so it stays as full as it was near (until
+        # 0.50.0 an eighth of them, hardly grown: the trunk and the sky showed through every tree of the middle distance)
+        mass = li == 2 and len(ulist) > 0 and cls in ('tree', 'giant') and sp['green'] not in ('conifer', 'spruce')
+        order = even_order(np.array([(np.vstack([clusters[ci]['pos'] for ci in u]).mean(0) - C) / radii for u in ulist]), utris, rng) if mass else uorder
+        for ui in order:
             if keep and got + utris[ui] > budget * 1.04:
                 continue
             keep.extend(ulist[ui])
@@ -537,8 +559,13 @@ def build_mk(model, rng):
             m = P.mean(0)
             if grow != 1.0:                                       # a big cluster (a pine whorl) grows little: no LOD pop
                 rc = float(np.linalg.norm(P - m, axis=1).max())
-                g = min(grow, 1.0 + 0.22 * float(radii[[0, 2]].mean()) / max(rc, 1e-3))
+                g = min(grow, 1.0 + (0.42 if mass else 0.22) * float(radii[[0, 2]].mean()) / max(rc, 1e-3))
                 P = m + (P - m) * g
+                if mass:                                          # (drawn into its own lobe by what it grew: the crown
+                    lobe = cmid[ctree.query_ball_point(m, 0.38 * float(radii.mean()))].mean(0) - m      # keeps its outline
+                    far = float(np.linalg.norm(lobe))                                                   # and its gaps)
+                    P = P + lobe * min(1.0, (g - 1) * rc * 0.62 / max(far, 1e-3))
+                    P[:, 1] += max(0.0, cfloor - P[:, 1].min())   # (nor hangs lower than its lowest leaf)
             # UV: the cluster into its sprite's rect (MegaKit repeats a picture over 0..2: one tile a cluster)
             uv = c['uv'] - np.floor(c['uv'].min(0) + 1e-4)
             uv = np.clip(uv, 0, 1)

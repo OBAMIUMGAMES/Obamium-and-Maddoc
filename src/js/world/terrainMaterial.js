@@ -565,7 +565,13 @@ vec4 mnCol = vec4(mix(mnMacro, mnRockBase, mnFarRock), 0.5);
 #else
 vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
 #endif
-float mnDetail = 1.0 - smoothstep(uDetail.x, uDetail.y, mnDist);
+// how far the materials' own pictures are drawn: whole to uDetail.x and gone by uDetail.y on steep ground, which faces the
+// viewer (cliffs, mountainsides); flat ground, seen at a slant, lets go at MN_FLAT of that
+float mnReach = mix(MN_FLAT, 1.0, smoothstep(0.18, 0.42, 1.0 - mnN.y));
+float mnDetail = 1.0 - smoothstep(uDetail.x * mnReach, uDetail.y * mnReach, mnDist);
+// far off a picture is drawn larger (MN_FAR_TILE of its repeats a metre): a few metres' repeat over a whole mountainside
+// read as fish scales. The change is a dither by the pixel between 110 and 230 m
+MN_HP float mnTile = uTile * (smoothstep(110.0, 230.0, mnDist) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.998 + 0.001 ? MN_FAR_TILE : 1.0);
 #if MN_LITE
 if (mnDetail > 0.001) {
   // (the low device class: mnLiteOf - the corners' materials and the rock written out, no loop, no array)
@@ -576,16 +582,16 @@ if (mnDetail > 0.001) {
   // the mip levels from the place's own footprint (metres a pixel, from above and in full): the longer axis less one
   // level at most, so grazing ground stays sharp without anisotropic reads
   MN_HP vec3 mnPx = dFdx(vWPos), mnPy = dFdy(vWPos);
-  float mnK = log2(float(textureSize(tLayers, 0).x) * uTile * mnBlur);
+  float mnK = log2(float(textureSize(tLayers, 0).x) * mnTile * mnBlur);
   MN_HP float mnTa = dot(mnPx.xz, mnPx.xz), mnTb = dot(mnPy.xz, mnPy.xz), mnSa = dot(mnPx, mnPx), mnSb = dot(mnPy, mnPy);
   float mnLt = mnK + max(0.5 * log2(max(min(mnTa, mnTb), 1e-10)), 0.5 * log2(max(max(mnTa, mnTb), 1e-10)) - 1.0);
   float mnLs = mnK + max(0.5 * log2(max(min(mnSa, mnSb), 1e-10)), 0.5 * log2(max(max(mnSa, mnSb), 1e-10)) - 1.0);
-  vec2 mnWarp = mnVar * (uDetail.w * uTile);
-  MN_HP vec2 mnUT = vWPos.xz * uTile;
+  vec2 mnWarp = mnVar * (uDetail.w * mnTile);
+  MN_HP vec2 mnUT = vWPos.xz * mnTile;
   // (square on to the nearest of eight ways, as the full path)
   MN_HP vec2 mnAn = abs(mnN.xz);
   MN_HP vec2 mnUS = (min(mnAn.x, mnAn.y) > 0.414 * max(mnAn.x, mnAn.y) ? vec2((vWPos.x + (mnN.x * mnN.z < 0.0 ? 1.0 : -1.0) * vWPos.z) * 0.70710678, vWPos.y)
-    : (mnAn.x > mnAn.y ? vWPos.zy : vWPos.xy)) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+    : (mnAn.x > mnAn.y ? vWPos.zy : vWPos.xy)) * mnTile + vec2(mnWarp.x, mnWarp.y * 0.5);
   mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
   vec4 mnTex = mnShow < 0.999 ? mnLiteOf(mnIds.x, mnUT, mnUS, mnLt, mnLs) : vec4(0.0);
   vec3 mnMeanN = mnMean;
@@ -623,20 +629,20 @@ if (mnDetail > 0.001) {
 #if MN_STYLE >= 1
   mnBlur *= uStyP.x;      // (stylized: read softer - no photographic grain, only the forms)
 #endif
-  vec2 uvT = vWPos.xz * uTile;
-  vec2 gTx = dFdx(uvT) * mnBlur, gTy = dFdy(uvT) * mnBlur;
+  vec2 uvT = vWPos.xz * mnTile;
+  vec2 gTx = dFdx(vWPos.xz) * (mnTile * mnBlur), gTy = dFdy(vWPos.xz) * (mnTile * mnBlur);
   // from the side: the slow noise moves the readings a little (no two repeats alike; the strata undulate)
-  vec2 mnWarp = mnVar * (uDetail.w * uTile);
+  vec2 mnWarp = mnVar * (uDetail.w * mnTile);
   // (a face is read square on to the nearest of eight ways, not of four: read along x or z alone, a face between the two
   // stretched its rock by two fifths and drew the cracks slanting across it, one way and the other as it turned - the
   // Mangai's walls were combed like hair)
   bool mnOnX = abs(mnN.x) > abs(mnN.z);
   float mnTurn = mnN.x * mnN.z < 0.0 ? 1.0 : -1.0;
   MN_HP vec3 mnPx = dFdx(vWPos), mnPy = dFdy(vWPos);
-  mnUX = vec2((vWPos.x + mnTurn * vWPos.z) * 0.70710678, vWPos.y) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
-  mnUZ = (mnOnX ? vWPos.zy : vWPos.xy) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
-  mnGX1 = vec2((mnPx.x + mnTurn * mnPx.z) * 0.70710678, mnPx.y) * (uTile * mnBlur); mnGX2 = vec2((mnPy.x + mnTurn * mnPy.z) * 0.70710678, mnPy.y) * (uTile * mnBlur);
-  mnGZ1 = (mnOnX ? mnPx.zy : mnPx.xy) * (uTile * mnBlur); mnGZ2 = (mnOnX ? mnPy.zy : mnPy.xy) * (uTile * mnBlur);
+  mnUX = vec2((vWPos.x + mnTurn * vWPos.z) * 0.70710678, vWPos.y) * mnTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  mnUZ = (mnOnX ? vWPos.zy : vWPos.xy) * mnTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  mnGX1 = vec2((mnPx.x + mnTurn * mnPx.z) * 0.70710678, mnPx.y) * (mnTile * mnBlur); mnGX2 = vec2((mnPy.x + mnTurn * mnPy.z) * 0.70710678, mnPy.y) * (mnTile * mnBlur);
+  mnGZ1 = (mnOnX ? mnPx.zy : mnPx.xy) * (mnTile * mnBlur); mnGZ2 = (mnOnX ? mnPy.zy : mnPy.xy) * (mnTile * mnBlur);
 #if MN_ANTI == 1
   // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
   mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
@@ -793,7 +799,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 23;
+export const TERRAIN_SHADER_VERSION = 24;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision
@@ -1269,7 +1275,7 @@ export function createTerrainMaterial(o) {
       .replace('#include <color_vertex>', cliff ? '' : '#include <color_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cliff ? VERT_MAIN_CLIFF : VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_SNOWLINE ${(look.snowline || [0, 1]).map((v) => v.toFixed(1)).join(', ')}, vWPos.y\n#define MN_SNOW ${((o.materials || []).findIndex((m) => m && m.name === 'snow')).toFixed(1)}\n#define MN_CLIFF ${cliff ? 1 : 0}\n${cliff ? 'varying vec3 vCliff;\n' : ''}#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_FLAT 0.45\n#define MN_FAR_TILE 0.36\n#define MN_SNOWLINE ${(look.snowline || [0, 1]).map((v) => v.toFixed(1)).join(', ')}, vWPos.y\n#define MN_SNOW ${((o.materials || []).findIndex((m) => m && m.name === 'snow')).toFixed(1)}\n#define MN_CLIFF ${cliff ? 1 : 0}\n${cliff ? 'varying vec3 vCliff;\n' : ''}#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
       .replace('#include <packing>', LITE ? LITE_HIGHP('#include <packing>') : '#include <packing>')
       .replace('#include <shadowmap_pars_fragment>', LITE ? LITE_HIGHP('#include <shadowmap_pars_fragment>') : '#include <shadowmap_pars_fragment>')
       .replace('#include <color_fragment>', cliff ? '' : '#include <color_fragment>')

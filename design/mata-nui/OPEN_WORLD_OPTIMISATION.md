@@ -363,3 +363,27 @@ main thread. Arriving at Le-Koro, headless: 1,066 ms before, 364 ms after.
 
 ### Tried and dropped
 Evening out the time step between frames, against the shaking: measured, it made the motion less even.
+
+## 0.50.0: full quality further out
+
+The owner's request: what the camera sees should be drawn at its best much further away.
+
+| What | Until 0.49 | 0.50 |
+|---|---|---|
+| Ground and cliff pictures (steep ground) | fade 80-145 m | fade 220-420 m, drawn 2.8x larger past 110-230 m (`MN_FAR_TILE`) |
+| The same on flat ground (`MN_FLAT`) | fade 80-145 m | fade 99-189 m |
+| Finest ground mesh | 195 m | 270 m |
+| Cliff pieces, whole / middle level | 50 / 140 m | 110 / 300 m |
+| Landmarks | 90 / 330 m | 160 / 560 m |
+| Villages, whole / masses | 220 / 560 m | 330 / 800 m |
+| Rocks (low class), middle level at most | 160 m | 240 m |
+| Rock and landmark pictures at half size | phones reporting 4 GB or less (a 6 GB tablet reports 4) | 2 GB or less |
+
+Trees: the detailed levels at 1.5x the distance cost half a million triangles in Le-Wahi, so on the low class their
+distances are as they were. Their simplest level was mended instead, at the same triangle count: the leaf clusters it keeps are
+spread evenly, grown to cover what the whole crown did and drawn into their own lobes (`stylized_flora.py`, `mass`), and
+the merged rings take the near crowns' grading, ground hue and sun tint (`props.js` ringMaterial). Middle and high classes
+have both.
+
+Triangles a frame, low class, headless (0.49 -> 0.50): Le-Wahi cliff 168k -> 174k, Ga-Koro meadow 365k -> 510k, Ta-Wahi
+179k -> 190k, Le-Wahi beach 575k -> 590k, Po-Wahi 235k -> 279k. Not measured on a device.

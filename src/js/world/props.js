@@ -568,8 +568,15 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         uniform vec3 uLDir, uLSun, uLSky, uLGround;
         uniform vec2 uFarK;
         ${HORIZON_GLSL}
+        ${style ? STYLE_GLSL : '#define MN_STYLE 0'}
         varying vec2 vFade;
         varying vec3 vLit;
+        ${card ? `#if MN_STYLE >= 2
+        uniform mediump sampler2D tSurface;
+        uniform highp vec4 uSurf;
+        uniform highp vec2 uSurfHalf;
+        varying vec3 vTone, vGnd;
+        #endif` : ''}
         #ifdef MN_CLUMP
         varying vec4 vClump;
         #endif
@@ -586,15 +593,34 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
           float mnS = color.a * mnSky(mnW.xz), mnNL = dot(mnN, uLDir);
           // (a crown's normal is stored at half length, ringNormalLength: the sun on its far side shows through it, sunOn)
           float mnL = (max(mnNL, 0.0) + (dot(normal, normal) < 0.5 ? uThrough * max(-mnNL, 0.0) : 0.0)) * uSunComp * (mnS + (1.0 - mnS) * uFill);
+          #if MN_STYLE >= 3
+          vLit = (uLSun * uStySun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uStyShade * uFarK.x) * RECIPROCAL_PI;
+          #else
           vLit = (uLSun * mnL * uFarK.y + mix(uLGround, uLSky, 0.5 + 0.5 * mnN.y) * uFarK.x) * RECIPROCAL_PI;
+          #endif
+          ${card ? `#if MN_STYLE >= 2
+          {
+            // (a crown graded as the instances' is, FRAG_COLOR: dark and cool below, light and warm above, its hue drawn
+            // toward the ground's where it stands - without it a sunlit tree turned from yellow to plain green where the ring took it over)
+            float mnG = 0.5 + 0.5 * mnN.y;
+            vTone = mix(1.0 - uStyF.y, 1.0 + uStyF.y * 0.6, mnG) * mix(uStyCool, uStyWarm, mnG);
+            vGnd = mnPaint(pow(textureLod(tSurface, (transformed.xz + (aThing.xy - 128.0) * 0.25 - uSurf.xy) * uSurf.zw + uSurfHalf, 0.0).rgb, vec3(2.2)));
+            vGnd /= max(dot(vGnd, vec3(0.2126, 0.7152, 0.0722)), 0.004);
+          }
+          #endif` : ''}
           #ifdef MN_CLUMP
           vClump = vec4(mnW, dot(normal, normal) < 0.5 ? 1.0 : 0.0);
           #endif
         }`);
     shader.fragmentShader = hardDef() + shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;\n${CLUMP_GLSL}`)
+      .replace('#include <common>', `#include <common>\n${style ? '' : '#define MN_STYLE 0\n'}${STYLE_GLSL}\nvarying vec2 vFade;\nvarying vec3 vLit;\n${card ? '#if MN_STYLE >= 2\nvarying vec3 vTone, vGnd;\n#endif\n' : ''}${CLUMP_GLSL}`)
       .replace('#include <color_fragment>', `${FADE_DISCARD}
-        #if MN_STYLE >= 2
+        #if MN_STYLE >= 2 && ${+card}
+        {
+          vec3 mnC = mnPaint(pow(vColor.rgb, vec3(2.2))) * vTone;
+          diffuseColor.rgb *= mix(mnC, vGnd * dot(mnC, vec3(0.2126, 0.7152, 0.0722)), uStyF.x) * vLit;
+        }
+        #elif MN_STYLE >= 2
         diffuseColor.rgb *= mnPaint(pow(vColor.rgb, vec3(2.2))) * vLit;   // (stylized: the far crowns in the near ones' palette)
         #else
         diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2)) * vLit;
@@ -610,7 +636,7 @@ function ringMaterial(U, L, unit, side = THREE.FrontSide, card = false, gone = t
         #endif`);
     if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uFlora;');
   };
-  mat.customProgramCacheKey = () => `matanui-prop-ring-9-${side}-${card}-${gone}-h${+HARD_LOD}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-c${(mat.defines && mat.defines.MN_CLUMP) || 0}-${STYLE_SHADER_VERSION}`;
+  mat.customProgramCacheKey = () => `matanui-prop-ring-10-${side}-${card}-${gone}-h${+HARD_LOD}-s${(mat.defines && mat.defines.MN_STYLE) || 0}-c${(mat.defines && mat.defines.MN_CLUMP) || 0}-${STYLE_SHADER_VERSION}`;
   return mat;
 }
 

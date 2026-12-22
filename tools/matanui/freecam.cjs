@@ -49,7 +49,7 @@ const shots = JSON.parse(fs.readFileSync(path.resolve(flags.shots), 'utf8')).fil
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 400)); });
   page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.stack || e).slice(0, 800)}`));
   prof.launch = lap();
-  await page.goto('file://' + dist + '/index.html');
+  await page.goto('file://' + dist + '/index.html' + (flags.class ? `?class=${flags.class}` : ''));   // (--class=low|mid|high: as that device draws it)
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 300000 });
   prof.load = lap();
   const ok = await page.evaluate(async () => { const g = window.__game; g.manual = true; return g.enterWorld('toaku', 'ta_beach'); });
