@@ -24,7 +24,7 @@ local x is the world's -x. The mask's face looks toward -y.
     the ribs     two spines of rock down the chute from the mask's lower face to the pool, splitting the river into the
                  three falls of the 2001 picture
 
-Materials `naho_falls_mask` and `naho_falls_rock` (one ochre sandstone, moss; no bands), baked at 1024.
+Materials `naho_falls_mask` and `naho_falls_rock`: the ground's own stone (no pictures: game_export.mjs `ground`).
 Outputs: naho_falls_LOD{0,1,2}.glb, textures/, stats.json, naho_falls.blend.
 """
 import json
@@ -146,71 +146,60 @@ def rock(rng, mask):
         """A buttress of the cliff (MNOG's: one smooth rounded mass from the ground to its top, swelling and narrowing
         a little up its height, leaning back, its top rounded over), from 4 m under the lowest ground round it, so it
         never stands on air. Neighbours overlap: the clefts between them are the cliff's flutes."""
-        rx = rx or rng.uniform(5.0, 6.8)
-        ry = ry or rng.uniform(4.8, 6.2)
+        rx = rx or rng.uniform(1.9, 4.4)
+        ry = ry or rng.uniform(2.4, 4.4)
         g = min(ground(x + dx, y + dy) for dx in (-1.4 * rx, 0, 1.4 * rx) for dy in (-1.4 * ry, 0, 1.4 * ry)) - 4.0
-        n = 18
-        a0 = rng.uniform(0, 2 * math.pi)
-        plan = []
-        for i in range(n):
-            t = a0 + 2 * math.pi * i / n
-            k = 1.0 + 0.07 * math.sin(3 * t + a0) + rng.uniform(-0.04, 0.04)
-            plan.append((math.cos(t) * rx * k, math.sin(t) * ry * k))
+        # (the owner: as the island's new cliffs - tools/cliffs/cliff_kit.py: upright blocks with broad flat faces, five
+        # to seven sides, one to the front, snapped here and there into pieces that slipped a little, their heads broken
+        # off nearly level, chipped at the arris)
         h = top - g
-        ph, lean = rng.uniform(0, 6.3), rng.uniform(0.8, 2.0)
-        rings = []
-        steps = max(4, int(h / 3.0))
-        for j in range(steps + 1):
-            t = j / steps
-            z = g + t * (h - 0.35 * min(rx, ry))
-            f = (1.0 - 0.18 * t) * (1.0 + 0.05 * math.sin(ph + t * 7.0))
-            oy = y + lean * t * t
-            rings.append([(x + px * f, oy + py * f, z) for px, py in plan])
-        zt = rings[-1][0][2]
-        for j, (sc, dz) in enumerate(((0.8, 0.22), (0.5, 0.32), (0.18, 0.35))):   # the rounded top
-            f = (1.0 - 0.18) * sc
-            oy = y + lean
-            rings.append([(x + px * f, oy + py * f, zt + dz * min(rx, ry)) for px, py in plan])
-        parts.append(L.loft(f'butt{len(parts)}', rings))
+        cuts = [0.0] + sorted(rng.uniform(0.3, 0.85) for _ in range(rng.choice((0, 0, 1, 1, 2)) if h > 14 else 0)) + [1.0]
+        px, py = x, y
+        for j in range(len(cuts) - 1):
+            n = rng.choice((5, 6, 6, 7))
+            a0 = rng.uniform(-0.25, 0.25) + math.pi / 2 + math.pi / n
+            pl = []
+            for i in range(n):
+                t = a0 + 2 * math.pi * (i + rng.uniform(-0.15, 0.15)) / n
+                k = rng.uniform(0.9, 1.1)
+                pl.append((math.cos(t) * rx * k, math.sin(t) * ry * k))
+            z0, z1 = g + h * cuts[j] - (3.0 if j else 0.0), g + h * cuts[j + 1]
+            tx, ty, lean = rng.uniform(-0.06, 0.06), rng.uniform(-0.03, 0.1), rng.uniform(0.3, 1.1) * (z1 - z0) / 30.0
+            k1, ch = rng.uniform(0.86, 0.95), rng.uniform(0.35, 0.8)
+            ring = lambda f, z, k: [(px + qx * k, py + qy * k + lean * f, z + (qx * tx + qy * ty) * f) for qx, qy in pl]
+            parts.append(L.loft(f'butt{len(parts)}', [ring(0, z0, 1.0), ring(1, z1 - ch, k1), ring(1, z1, k1 - ch * 0.14)]))
+            px += rng.uniform(-0.8, 0.8)
+            py += rng.uniform(-0.3, 1.0)
 
     # the cliff the mask stands out from (the 2001 picture: the whole mask in view, its dome, brow, tubes and chin
     # proud of the rock; the cliff only behind it and well out to either side, lower than its dome near it, rising
     # again further along the bay): close behind its back, set back behind its tubes beside it
-    x = -60.0
-    while x <= 60.0:
+    # (the cliff on either hand is the island's own - tools/matanui/01b_cliffs.py, `naho_shore` and `ga_shore`: here is
+    # only the crag the mask is cut from, coming down in broken steps to the plateau behind them)
+    x = -34.0
+    while x <= 34.0:
         ax = abs(x)
-        if ax < 18.0:
-            for row, y in enumerate((27.0, 35.0, 43.0, 51.0, 59.0)):
-                column(x, y + rng.uniform(-1.5, 1.5), 44.0 - row * 1.5 + rng.uniform(-4, 4))
-        else:
-            top = (40.0 + (ax - 18.0) * 0.5 if ax < 34 else 48.0 - (ax - 34.0) * 0.35) + rng.uniform(-5.0, 5.0)
-            yf = 18.0 if ax < 26 else (8.0 if ax < 34 else 3.0 + rng.uniform(-2, 2))   # back from the coast's edge
-            for row in range(5):
-                column(x, yf + row * 9.0 + rng.uniform(-1.5, 1.5), top + row * 1.5 + rng.uniform(-3, 3))
-        x += rng.uniform(5.2, 6.6)
-    # the sea cliff under it, to the beach: the same ochre buttresses down the coast's face either side of the falls'
-    # ravine (MNOG: the cliff all one warm sandstone from the bay to the mask), lower toward the ravine, kept out of
-    # the falls' lanes (narrow ones next to the ravine, broad ones further out)
-    x = -64.0
-    while x <= 64.0:
-        ax = abs(x)
-        if ax >= 17.5:
-            narrow = ax < 23.0
-            r = (rng.uniform(3.3, 4.0), rng.uniform(3.6, 4.4)) if narrow else (None, None)
-            # rooted on the coast's own face, wherever it stands out into the bay there: from its foot on the sand
-            # (the first ground a metre over the sea) up to its crest (nine tenths of the height 30 m inland), each
-            # row's top a few metres over the ground just behind it, so no grey of the island's cliff shows between
-            # them and none hangs out of it
+        y = (25.5 if ax < 15.5 else 17.0 - (ax - 15.5) * 0.25) + rng.uniform(-1.0, 1.0)
+        crown = 45.0 - max(0.0, ax - 13.0) * 0.42
+        while y < 60.0:
+            back = max(0.0, y - 40.0) * 0.25
+            t = crown - back + rng.uniform(-4.5, 3.0)
+            if ax > 24:                                        # (its shoulders: down to the turf)
+                t = min(t, ground(x, y) + (34.0 - ax) * 1.1 + rng.uniform(0.5, 3.5))
+            column(x + rng.uniform(-0.8, 0.8), y, t)
+            y += rng.uniform(4.6, 6.4)
+        x += rng.uniform(3.0, 4.2)
+    # the ravine's own sides under it, down to the beach, where the falls come out between the two cliffs
+    for sx in (-1, 1):
+        x = 17.6
+        while x <= 25.0:
             ys = [y_ * 0.5 for y_ in range(-90, 60)]
-            foot = next((y_ for y_ in ys if ground(x, y_) > 0.8), -21.0)
-            crest_h = 0.9 * ground(x, foot + 30.0)
-            crest = next((y_ for y_ in ys if y_ > foot and ground(x, y_) >= crest_h), foot + 14.0)
-            ry0 = r[1] or 5.4
-            y = foot + ry0 * 0.55
-            while y < crest + 4.0:
-                column(x + rng.uniform(-1.0, 1.0), y + rng.uniform(-1.0, 1.0), ground(x, y + ry0 + 2.0) + rng.uniform(3.0, 7.0), *r)
-                y += rng.uniform(6.0, 7.5)
-        x += rng.uniform(5.0, 6.2)
+            foot = next((y_ for y_ in ys if ground(sx * x, y_) > 0.8), -21.0)
+            y = foot + 2.0
+            while y < 16.0:
+                column(sx * x + rng.uniform(-0.6, 0.6), y, min(33.0, ground(sx * x, y + 7.0) + rng.uniform(1.0, 5.0)), rng.uniform(1.9, 3.0), rng.uniform(2.2, 3.4))
+                y += rng.uniform(3.8, 5.2)
+            x += rng.uniform(3.0, 3.9)
     # the mask's seat: the gorge's lips under its flanks, broken into shaded ledges it rests on (each from under the
     # ground to a metre or two over it, beside the mask's lower bowl; its own outline is cut out of them below)
     for sx in (-1, 1):
@@ -232,12 +221,12 @@ def rock(rng, mask):
     o = L.join(parts, 'rock')
     # one solid, cut while it is clean (cut after weathering, the exact boolean shattered the surface), then weathered
     m = o.modifiers.new('rm', 'REMESH')
-    m.mode, m.voxel_size = 'VOXEL', 0.7
+    m.mode, m.voxel_size = 'VOXEL', 0.35
     L.apply_mods(o)
     sm = o.modifiers.new('sm', 'SMOOTH')
-    sm.factor, sm.iterations = 0.5, 2
+    sm.factor, sm.iterations = 0.4, 1
     L.apply_mods(o)
-    L.decimate(o, target=120000)
+    L.decimate(o, target=170000)
     # where the cliff meets the mask's back: its hull, 0.25 m proud, cut out of the rock (nothing passes through it)
     hull = L.duplicate(mask, 'mask_hull')
     bm = bmesh.new()
@@ -266,13 +255,13 @@ def rock(rng, mask):
     for x0, x1 in ((-RIB_X + 1.9, RIB_X - 1.9), (RIB_X + 2.1, 14.6), (-14.6, -RIB_X - 2.1)):
         L.boolean(o, L.prism('lane', [(x0, -40), (x1, -40), (x1, 90), (x0, 90)], -60, MASK_Y - 0.6))
     # weathered: broad lumps and a faceted break-up pressed in (no second remesh: the cuts stay where they were made)
-    for nm, kind, scale, strength, mid in (('lumps', 'CLOUDS', 6.0, 0.6, 0.5), ('facets', 'VORONOI', 2.6, 0.35, 0.4)):
+    for nm, kind, scale, strength, mid in (('lumps', 'CLOUDS', 7.0, 0.35, 0.5), ('facets', 'VORONOI', 3.2, 0.16, 0.4)):
         tx = bpy.data.textures.new(f'naho_{nm}', kind)
         tx.noise_scale = scale
         d = o.modifiers.new(nm, 'DISPLACE')
         d.texture, d.strength, d.mid_level = tx, strength, mid
     L.apply_mods(o)
-    L.decimate(o, target=30000)
+    L.decimate(o, target=24000)
     L.recalc(o)
     # no loose shards: whatever the cuts left floating (a small island of rock) is dropped
     bm = bmesh.new()
@@ -380,6 +369,39 @@ def main():
     if PREVIEW:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, f'{ID}_work.blend'))
         return
+    # no pictures of their own since 0.47: the mask and the cliff are painted by the island's ground shader, as every cliff
+    # is (src/js/world/cliffs.js) - one stone, the grass on their flat tops the ground's. What they carry per corner is
+    # their occlusion and edges, read off the bodies before they are reduced
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cliffs'))
+    import cliff_kit as K
+    from mathutils.bvhtree import BVHTree
+    both = [mask, rk]
+    ref = BVHTree.FromPolygons([v.co.copy() for o in both for v in o.data.vertices],
+                               [tuple(i + (len(mask.data.vertices) if o is rk else 0) for i in p.vertices) for o in both for p in o.data.polygons])
+    sets = {0: [], 1: [], 2: []}
+    for name, src, n0 in (('mask', mask, 14000), ('rock', rk, 24000)):
+        for kk, share in ((0, 1.0), (1, 0.4), (2, 0.14)):
+            o = L.duplicate(src, f'{ID}_{name}_LOD{kk}')
+            L.decimate(o, target=int(n0 * share))
+            K.paint(o, ref, False, reach=9.0)
+            L.shade_flat_auto(o, 38)
+            o.data.materials.clear()
+            o.data.materials.append(L.pbr_material(f'{ID}_{name}', (0.7, 0.68, 0.62), rough=0.95, metal=0.0) if f'{ID}_{name}' not in bpy.data.materials else bpy.data.materials[f'{ID}_{name}'])
+            sets[kk].append(o)
+    for name, o in plain.items():
+        for kk in sets:
+            sets[kk].append(L.duplicate(o, f'{name}_LOD{kk}'))
+    for kk, objs in sets.items():
+        for o in bpy.data.objects:
+            o.select_set(False)
+        for o in objs:
+            o.hide_set(False)
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'{ID}_LOD{kk}.glb'), use_selection=True, export_format='GLB', export_yup=True, export_colors=True, export_normals=True)
+    stats = {f'LOD{kk}': {o.name: L.tris(o) for o in objs} for kk, objs in sets.items()}
+    json.dump(stats, open(os.path.join(OUT, 'stats.json'), 'w'), indent=1)
+    print('STATS', json.dumps(stats), flush=True)
+    return
     import lmbake as B
     low_m = L.duplicate(mask, f'{ID}_mask_lo')
     L.decimate(low_m, target=16000)

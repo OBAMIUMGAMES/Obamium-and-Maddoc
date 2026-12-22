@@ -16,6 +16,7 @@
  * per material and level, each copy at the level its own distance is worth, each on its own mound.
  */
 import * as THREE from 'three';
+import { cliffCorners } from './cliffs.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
 
@@ -137,6 +138,7 @@ transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0))
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js)
  * @param {Map<string, {x:number, y:number, z:number, yaw:number, s?:number}[]>} [o.copies] where each `copies` landmark
  *   stands (`s`: times its size)
+ * @param {(name:string)=>THREE.Material} [o.groundMaterial] the ground's shader for a part of the ground `name`'s own stone
  * @param {{glsl:string, uniforms:object}} [o.afloat] the sea's swell (water.js `afloat`): a landmark listed `afloat` rides it
  */
 export function createLandmarks(o) {
@@ -158,6 +160,8 @@ export function createLandmarks(o) {
     // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
     const metal = (def.metalness ?? 0) > 0.5;
     const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
+    // (a part of the island's own stone: the ground's shader paints it, as it does the cliffs)
+    if (def.ground && o.groundMaterial) { const mat = o.groundMaterial(def.ground); return { mat, textured: false, stone: true }; }
     if (def.fall) { const mat = fallMaterial(U); materials.push(mat); return { mat, textured: true }; }
     const mat = t
       ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
@@ -169,8 +173,17 @@ export function createLandmarks(o) {
     materials.push(mat);
     return { mat, textured: !!t };
   }
-  function geometryOf(a, textured) {
+  function geometryOf(a, textured, stone) {
     const geo = new THREE.BufferGeometry();
+    if (stone && a.color) {
+      const c = cliffCorners(a);
+      geo.setAttribute('position', new THREE.BufferAttribute(c.position, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(c.normal, 3));
+      geo.setAttribute('aCliff', new THREE.BufferAttribute(c.aCliff, 4, true));
+      geo.computeBoundingSphere();
+      geo.computeBoundingBox();
+      return geo;
+    }
     geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
     if (a.uv && textured) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
@@ -280,10 +293,10 @@ export function createLandmarks(o) {
     const tris = [0, 0, 0];
     const sphere = new THREE.Sphere(), box = new THREE.Box3();
     for (const [name, e] of parts) {
-      const { mat, textured } = materialOf(L, name);
+      const { mat, textured, stone } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
-        const geo = geometryOf(a, textured);
+        const geo = geometryOf(a, textured, stone);
         if (k === 0) box.union(geo.boundingBox);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = `${L.id}:${name}:${k}`;

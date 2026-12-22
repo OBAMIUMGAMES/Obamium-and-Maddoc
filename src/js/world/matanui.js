@@ -23,6 +23,7 @@ import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
 import { createStructures } from './structures.js';
 import { createLandmarks } from './landmarks.js';
+import { createCliffs } from './cliffs.js';
 import { createHorizon, horizonFallback } from './horizon.js';
 import { createDay } from './daynight.js';
 import { setGrade, clearGrade, STYLE_GRADE } from './nightGrade.js';
@@ -93,7 +94,8 @@ export function buildMataNui(world, cfg, assets = {}) {
   // the semi-stylized look's switch (style.js; the proof of concept, design/mata-nui/STYLIZED_POC.md): level 0 is the
   // game as released
   const style = createStyle(cfg.style || {}, assets.storage || null, STYLE_GRADE);
-  const material = createTerrainMaterial({ style, layers, surface, means, materials: meta.materials, medium, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore });
+  const groundLook = { style, layers, surface, means, materials: meta.materials, medium, grid: g, tileMeters: cfg.terrain.tileMeters, bump: cfg.terrain.bump, far: cfg.terrain.far, fill: cfg.terrain.fill, antiTile: cfg.terrain.antiTile, look: cfg.terrain.look, canopy, holes, horizon, wet: cfg.water.shore };
+  const material = createTerrainMaterial(groundLook);
 
   // --- the pieces ---
   const tiles = new TerrainTiles({ field: world.field, mat: world.mat, material, split: cfg.terrain.split, levels: cfg.terrain.levels, seaFloor: cfg.terrain.seaFloor });
@@ -108,6 +110,13 @@ export function buildMataNui(world, cfg, assets = {}) {
   // villages and landmarks (absent until the pipeline has laid them out)
   const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
+  // the cliffs (absent until tools/matanui/01b_cliffs.py has stood them)
+  const cliffKit = meta.cliffs && meta.cliffs.length && cfg.cliffs && cfg.cliffs.on ? kits.get('cliffs') : null;
+  const stoneOf = new Map();
+  const cliffMaterial = (ground) => createTerrainMaterial({ ...groundLook, holes: [], cliff: ground, share: material.userData.uniforms });
+  const groundMaterial = (name) => { if (!stoneOf.has(name)) stoneOf.set(name, cliffMaterial(Math.max(0, meta.materials.findIndex((m) => m.name === name)))); return stoneOf.get(name); };
+  const cliffs = cliffKit ? createCliffs({ sites: meta.cliffs, kit: cliffKit, material: cliffMaterial(true), ground, cfg: cfg.cliffs }) : null;
+  if (cliffs) group.add(cliffs.group);
   // the landmarks: the stone Toa head, the Great Telescope (absent until tools/landmarks/game_export.mjs has made them)
   // (a village's baked houses are landmarks standing many times: the structures' pieces `lm/<id>` say where)
   const copies = new Map();
@@ -119,7 +128,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1, ...(p.p ? { p: p.p } : {}), ...(p.sz ? { sz: p.sz } : {}) });
     }
   }
-  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat }) : null;
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, groundMaterial }) : null;
   if (landmarks) group.add(landmarks.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
@@ -240,6 +249,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     }
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
+    if (cliffs) cliffs.update(focus, deep || (!!cave && cave.dark >= 0.5));
     if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5), reflect);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
@@ -255,7 +265,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures, landmarks, horizon, cover, style,
+    world, ground, tiles, atmosphere, water, material, props, structures, landmarks, cliffs, horizon, cover, style,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**
@@ -401,7 +411,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
       return f.kind === FLUID.LAVA ? f.depth > cfg.ground.lavaDepth + 0.15 : f.kind ? f.depth > cfg.ground.wade + 0.4 : false;
     },
-    dispose() { clearGrade(); style.showGrade(false); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); if (landmarks) landmarks.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
+    dispose() { clearGrade(); style.showGrade(false); tiles.dispose(); water.dispose(); atmosphere.dispose(); horizon.dispose(); if (day) day.save(); if (props) props.dispose(); if (structures) structures.dispose(); if (landmarks) landmarks.dispose(); if (cliffs) cliffs.dispose(); layers.dispose(); material.dispose(); if (canopy) canopy.texture.dispose(); },
   };
   group.visible = false;
   return map;

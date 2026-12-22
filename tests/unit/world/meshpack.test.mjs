@@ -6,16 +6,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { packGlb } from '../../../tools/meshpack.mjs';
-import { ready, unpackMesh } from '../../../src/js/world/data/meshpack.js';
+import { MeshoptEncoder } from 'meshoptimizer';
+import { packGlb, packGeo, reordered } from '../../../tools/meshpack.mjs';
+import { ready, unpackMesh, unpackGeo } from '../../../src/js/world/data/meshpack.js';
 
 const DIRS = ['../../../assets/world/landmarks/', '../../../assets/world/kits/'];
 const FILES = DIRS.flatMap((d) => readdirSync(new URL(d, import.meta.url)).filter((f) => f.endsWith('.glb')).map((f) => new URL(d + f, import.meta.url)));
 const SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
-// the tolerance per semantic: the packer keeps 18 bits of mantissa for positions and uvs, 14 for normals
-const TOL = { POSITION: (scale) => scale * 2 ** -17, TEXCOORD_0: (s) => s * 2 ** -17, TEXCOORD_1: (s) => s * 2 ** -17, NORMAL: () => 2 ** -13, TANGENT: () => 2 ** -13 };
+// the tolerance per semantic: the packer keeps 16 bits of mantissa for positions, 15 for uvs, 10 for normals
+const TOL = { POSITION: (scale) => scale * 2 ** -15, TEXCOORD_0: (s) => s * 2 ** -14, TEXCOORD_1: (s) => s * 2 ** -14, NORMAL: () => 2 ** -9, TANGENT: () => 2 ** -9 };
 
 const parse = (b) => {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), jl = dv.getUint32(12, true);
@@ -27,12 +28,52 @@ const read = (b, doc, bin, a) => {
 };
 const tri = (ix, k) => { const t = [ix[k], ix[k + 1], ix[k + 2]], r = t.indexOf(Math.min(...t)); return `${t[r]},${t[(r + 1) % 3]},${t[(r + 2) % 3]}`; };
 
+/** A mesh's triangles as its corners' own bytes, each from its least corner, sorted: what is drawn, whatever its order. */
+const drawn = (b, { doc, bin }, p) => {
+  const ix = read(b, doc, bin, p.indices), at = Object.values(p.attributes).map((a) => {
+    const v = read(b, doc, bin, a), w = v.byteLength / doc.accessors[a].count; return [Buffer.from(v.buffer), w];
+  });
+  const corner = Array.from({ length: doc.accessors[Object.values(p.attributes)[0]].count }, (_, i) => at.map(([v, w]) => v.toString('latin1', i * w, i * w + w)).join('|'));
+  const out = [];
+  for (let k = 0; k < ix.length; k += 3) { const c = [corner[ix[k]], corner[ix[k + 1]], corner[ix[k + 2]]], r = c.indexOf([...c].sort()[0]); out.push(c[r] + c[(r + 1) % 3] + c[(r + 2) % 3]); }
+  return out.sort();
+};
+
+test('putting a model in its triangles\' order draws the same triangles, corner for corner', async () => {
+  await MeshoptEncoder.ready;
+  for (const f of FILES) {
+    const glb = new Uint8Array(readFileSync(f)), out = reordered(glb), a = parse(glb);
+    assert.equal(out.length, glb.length);
+    for (const m of a.doc.meshes) for (const p of m.primitives) {
+      if (p.indices === undefined) continue;
+      const x = drawn(glb, a, p), y = drawn(out, a, p);
+      assert.ok(x.length === y.length && x.every((t, i) => t === y[i]), `${f.pathname}: ${m.name}`);
+    }
+  }
+});
+
+test('the underworld\'s geometry comes back exactly, corner for corner, from its packed form', async () => {
+  await ready;
+  // two triangles sharing an edge, one corner's attributes told apart by their bytes; a primitive with 32-bit indices is the same path
+  const listing = { primitives: [{ vertices: 4, triangles: 2, position: [0, 24], normal: [24, 12], uv: [36, 16], light: [52, 12], index: [64, 12] }] };
+  const geo = new Uint8Array(76).map((_, i) => i * 3 + 1);
+  geo.set(new Uint8Array(Uint16Array.of(3, 1, 0, 0, 1, 2).buffer), 64);
+  const back = unpackGeo(await packGeo(geo, listing), listing), p = listing.primitives[0];
+  const tris = (b) => {
+    const ix = new Uint16Array(b.slice(64, 76).buffer), c = (v) => [[p.position[0], 6], [p.normal[0], 3], [p.uv[0], 4], [p.light[0], 3]].map(([o, w]) => [...b.subarray(o + v * w, o + v * w + w)].join()).join('|');
+    return [0, 3].map((k) => { const t = [c(ix[k]), c(ix[k + 1]), c(ix[k + 2])], r = t.indexOf([...t].sort()[0]); return t[r] + t[(r + 1) % 3] + t[(r + 2) % 3]; }).sort();
+  };
+  assert.equal(back.length, geo.length);
+  assert.deepEqual(tris(back), tris(geo));
+  assert.deepEqual(unpackGeo(geo, listing), geo, 'bytes that are not packed come back as they are');
+});
+
 test('every world model round-trips through the packer: same layout, same triangles, floats within tolerance', async () => {
   await ready;
   assert.ok(FILES.length >= 10, 'the landmarks and kits are found');
   for (const f of FILES) {
-    const glb = new Uint8Array(readFileSync(f));
-    const { bytes, packed } = await packGlb(glb);
+    const source = new Uint8Array(readFileSync(f)), { bytes, packed } = await packGlb(source);
+    const glb = packed ? reordered(source) : source;
     const back = unpackMesh(bytes);
     assert.equal(back.length, glb.length, `${f.pathname}: same length`);
     if (!packed) { assert.deepEqual(back, glb); continue; }
@@ -56,7 +97,7 @@ test('every world model round-trips through the packer: same layout, same triang
           }
         }
         assert.equal(over, 0, `${f.pathname}: ${sem} within tolerance (worst ${worst})`);
-        if (sem === 'POSITION') assert.ok(worst < 0.002, `${f.pathname}: positions within 2 mm (worst ${worst})`);
+        if (sem === 'POSITION') assert.ok(worst < 0.004, `${f.pathname}: positions within 4 mm (worst ${worst})`);
       }
     }
   }

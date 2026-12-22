@@ -5,7 +5,7 @@
  * Onu-Koro hero pack's shared CC0 textures (its SOURCES.md), as the game samples them:
  *
  *   <out>/tex/<m>_c.jpg, <m>_n.jpg     where the GPU has no ASTC (world/onu-tex.js)
- *   <out>/gpu/<m>_c.ktx2, <m>_n.ktx2   ASTC 6x6 in KTX 2.0, every mip level (world/onu-gpu.js; gpuTextures.js)
+ *   <out>/gpu/<m>_c.ktx2, <m>_n.ktx2   ASTC 8x8 in KTX 2.0, every mip level (world/onu-gpu.js; gpuTextures.js)
  *   <out>/tex.json                     the materials and their sizes
  *
  *     node tools/onu/textures.mjs --shared=<Onu-Koro-Hero/shared> [--out=assets/world/onu] [--size=1024] [--only=<m,...>]
@@ -75,17 +75,17 @@ let tmp = null, seq = 0;
 async function astc(px, w, h, srgb) {
   const png = join(tmp, `${seq}.png`), out = join(tmp, `${seq++}.astc`);
   await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 0 }).toFile(png);
-  execFileSync('astcenc', [srgb ? '-cs' : '-cl', png, out, '6x6', '-medium', '-silent', '-j', String(Math.max(1, cpus().length - 1))], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('astcenc', [srgb ? '-cs' : '-cl', png, out, '8x8', '-thorough', '-silent', '-j', String(Math.max(1, cpus().length - 1))], { stdio: ['ignore', 'ignore', 'inherit'] });
   const f = readFileSync(out);
   unlinkSync(png); unlinkSync(out);
   const blocks = new Uint8Array(f.subarray(16));
-  if (blocks.byteLength !== astcBytes(w, h, 6, 6)) throw new Error(`astcenc: ${blocks.byteLength} bytes for ${w} x ${h}`);
+  if (blocks.byteLength !== astcBytes(w, h, 8, 8)) throw new Error(`astcenc: ${blocks.byteLength} bytes for ${w} x ${h}`);
   return blocks;
 }
 async function gpuFile(px, w, h, srgb) {
   const lv = levels(px, w, h, srgb), chain = mipChain(w, h), blocks = [];
   for (let l = 0; l < lv.length; l++) blocks.push(await astc(lv[l], chain[l][0], chain[l][1], srgb));
-  return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [6, 6], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
+  return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [8, 8], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
 }
 
 async function main() {

@@ -401,6 +401,7 @@ DESERT_STONE = ('sandstone', 'canyon_strata', 'cliff_tan')
 REGION_STONE = {'ta': 'basalt', 'po': 'sandstone', 'onu': 'rock_brown', 'ko': 'rock_alpine', 'ga': 'mossy_outcrop', 'le': 'rock_brown'}
 SHORE_STONE = {'ga': 'rock_alpine', 'le': 'rock_alpine'}
 SHORE_GROUND = ('sand_beach', 'sand_wet', 'shore_rocks')
+IHU_AT = (-266.4, -88.8)                 # its summit, world m (island.json's landmark)
 IHU_STONE_M = 10.0                       # m of Mount Ihu's own rise (01_terrain `ihu`) from which its rocks are its grey stone
 
 
@@ -940,12 +941,19 @@ def main():
                 ground = MATERIALS[here[j]][1]
                 s = STONE_OF[ground]
                 best = max(L.REGION_ORDER, key=lambda r: w[r][k[j], i[j]])
+                if best == 'po':                                                # (on the very border the game's coarser map may read the neighbour: his, then)
+                    other = max((r for r in L.REGION_ORDER if r != 'po'), key=lambda r: w[r][k[j], i[j]])
+                    best = other if w['po'][k[j], i[j]] - w[other][k[j], i[j]] < 0.03 else best
                 if s is None:                                                   # beach sand, grass: the stone of the region around it
                     s = SHORE_STONE.get(best, REGION_STONE[best]) if ground in SHORE_GROUND else REGION_STONE[best]
                 elif s in DESERT_STONE and best != 'po':                        # (desert stone is Po-Wahi's own: a dune's edge in Ga-
                     s = REGION_STONE[best]                                      # or Onu-Wahi takes the region's stone)
-                if T['ihu'][k[j], i[j]] >= IHU_STONE_M and s not in ('basalt', 'cave_rock'):
-                    s = 'rock_alpine'                                           # (Mount Ihu's own mass: its grey stone)
+                if s in DESERT_STONE and np.hypot(x[j] - IHU_AT[0], z[j] - IHU_AT[1]) < 770:
+                    s = 'rock_alpine'                                           # (nor at Mount Ihu's foot)
+                if T['ihu'][k[j], i[j]] >= IHU_STONE_M and s not in ('basalt', 'cave_rock') and not (best == 'po' and s in DESERT_STONE):
+                    s = 'rock_alpine'                                           # (Mount Ihu's own mass: its grey stone; past its foot the desert keeps its own)
+                if best == 'po' and s not in DESERT_STONE and np.hypot(x[j] - IHU_AT[0], z[j] - IHU_AT[1]) >= 770:
+                    s = 'sandstone'                                             # (nothing else in Po-Wahi, whatever gravel it lies on: no grey among the orange)
                 stone[j] = STONES.index('ice' if name == 'ice' else s)
             hue = stone
         if fid is not None and n:
@@ -957,17 +965,25 @@ def main():
                 first.setdefault(int(fid[j]), j)
                 pieces.setdefault(int(fid[j]), []).append(j)
             desert = {STONES.index(s) for s in DESERT_STONE}
+            astray = set()                                                      # (mostly desert: its few sections past the border are left out, not all of it turned grey)
             lead_of = {}
             for f, j0 in first.items():
                 lead_of[f] = j0
                 others = [j for j in pieces[f] if int(hue[j]) not in desert]
-                if int(hue[j0]) in desert and others:
+                if others and len(others) * 2 < len(pieces[f]):
+                    astray.update(others)
+                    lead_of[f] = next(j for j in pieces[f] if int(hue[j]) in desert)
+                elif int(hue[j0]) in desert and others:
                     votes = {}
                     for j in others:
                         votes.setdefault(int(hue[j]), []).append(j)
                     lead_of[f] = max(votes.values(), key=len)[0]
             lead = np.array([lead_of[int(f)] for f in fid])
             hue, shade = hue[lead], shade[lead]
+            if astray:
+                kept = np.array([j not in astray for j in range(n)])
+                x, z, model, size, yaw, shade, hue, fid = (v[kept] for v in (x, z, model, size, yaw, shade, hue, fid))
+                n = len(x)
             counts[f'{name}_formations'] = int(sum(1 for f in first if (fid == f).sum() > 1))
         rows.append(np.stack([x, z, model, np.round(size * 255), yaw, shade + hue * 16], 1))
         counts[name] = n

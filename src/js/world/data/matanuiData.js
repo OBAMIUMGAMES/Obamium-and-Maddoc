@@ -28,6 +28,7 @@ import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
 import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
 import kitLe from 'optional:../../../../assets/world/kits/le.glb';
 import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
+import kitCliffs from 'optional:../../../../assets/world/kits/cliffs.glb';
 import kitKoroTa from 'optional:../../../../assets/world/kits/koro_ta.glb';
 import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
@@ -159,7 +160,7 @@ registry.matanui = async () => { await meshReady; return {
   surfacePng: surface,
   props: props.length ? props : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unpackMesh(unzlibSync(bytes))])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, cliffs: kitCliffs, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unpackMesh(unzlibSync(bytes))])),
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,

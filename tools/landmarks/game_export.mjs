@@ -9,7 +9,7 @@
  *                                       applied. The site's own frame: glTF's (y up; the Blender frame's -y is +z).
  *   assets/world/landmarks/tex/         per material: <m>_c.jpg (colour, its baked occlusion folded in; sRGB) and
  *                                       <m>_n.jpg (tangent-space normal) - the pictures where the GPU has no ASTC
- *   assets/world/landmarks/gpu/         the same as ASTC 6x6 in KTX 2.0 containers, every mip level (gpuTextures.js)
+ *   assets/world/landmarks/gpu/         the same as ASTC 8x8 in KTX 2.0 containers, every mip level (gpuTextures.js)
  *   assets/world/landmarks/landmarks.json  where each stands (game x, y, z, yaw), its levels' distances, its
  *                                       materials (texture size, roughness and metalness measured from the ORM map, or
  *                                       a plain colour)
@@ -80,7 +80,7 @@ export const LANDMARKS = [
     // mask's front toward the bay (-z, yaw pi), its heights absolute (the site's frame on y 0); the mask and the cliff
     // one sandstone, the water from its triangle a `_fall` sheet (no ground), the hollow behind it a `_void`
     at: [296.0, 0.0, -566.0], yaw: Math.PI,
-    size: { naho_falls_mask: 1024, naho_falls_rock: 1024 },
+    size: {}, ground: { naho_falls_mask: 'grass_ground', naho_falls_rock: 'grass_ground' },
     lod: [200, 600], shadow: 2,
   },
   // the Onu-Koro tunnels' five surface mouths (onu_mouths.py; design/mata-nui/ONU_KORO_UNDERWORLD.md, "The surface
@@ -281,6 +281,7 @@ function primitives(path) {
       for (const p of doc.meshes[n.mesh].primitives) {
         const P = accessor(g, p.attributes.POSITION), N = accessor(g, p.attributes.NORMAL);
         const U = p.attributes.TEXCOORD_0 !== undefined ? accessor(g, p.attributes.TEXCOORD_0) : null;
+        const C = p.attributes.COLOR_0 !== undefined ? accessor(g, p.attributes.COLOR_0) : null;   // (a part painted by the ground's shader: its corners' occlusion, edge, turf)
         const I = p.indices !== undefined ? accessor(g, p.indices) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
         const pos = new Float32Array(P.length), nor = new Float32Array(N.length);
         for (let i = 0; i < P.length; i += 3) {
@@ -304,7 +305,9 @@ function primitives(path) {
           if (s < 0) flipped++;
         }
         if (flipped > idx.length / 3 * 0.01) console.warn(`  WARNING ${mat.name}: ${flipped}/${idx.length / 3} triangles have normals against their winding`);
-        out.push({ material: mat.name, position: pos, normal: nor, uv: U, index: idx });
+        const k8 = C instanceof Uint16Array ? 1 / 257 : C instanceof Float32Array ? 255 : 1, w = C ? C.length / (P.length / 3) : 0;
+        const color = C ? Uint8Array.from({ length: (P.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 255 : Math.round(C[Math.floor(i / 4) * w + (i % 4)] * k8))) : null;
+        out.push({ material: mat.name, position: pos, normal: nor, uv: U, color, index: idx });
       }
     }
     for (const c of n.children || []) walk(c, m);
@@ -327,14 +330,16 @@ function primitives(path) {
 function join_(parts) {
   const nv = parts.reduce((s, p) => s + p.position.length / 3, 0), ni = parts.reduce((s, p) => s + p.index.length, 0);
   const position = new Float32Array(nv * 3), normal = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), index = new Uint32Array(ni);
+  const color = parts.every((p) => p.color) ? new Uint8Array(nv * 4) : null;
   let v = 0, i = 0;
   for (const p of parts) {
     position.set(p.position, v * 3); normal.set(p.normal, v * 3);
     if (p.uv) uv.set(p.uv, v * 2);
+    if (color) color.set(p.color, v * 4);
     for (let k = 0; k < p.index.length; k++) index[i + k] = p.index[k] + v;
     v += p.position.length / 3; i += p.index.length;
   }
-  return { position, normal, uv, index, hasUv: parts.every((p) => p.uv) };
+  return { position, normal, uv, color, index, hasUv: parts.every((p) => p.uv) };
 }
 
 // ------------------------------------------------------------------------------------------------ GLB out
@@ -360,6 +365,7 @@ function writeGlb(entries) {
     accessors.push({ bufferView: add(e.position, 34962), componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }); attributes.POSITION = accessors.length - 1;
     accessors.push({ bufferView: add(e.normal, 34962), componentType: 5126, count: n, type: 'VEC3' }); attributes.NORMAL = accessors.length - 1;
     if (e.uv) { accessors.push({ bufferView: add(e.uv, 34962), componentType: 5126, count: n, type: 'VEC2' }); attributes.TEXCOORD_0 = accessors.length - 1; }
+    if (e.color) { accessors.push({ bufferView: add(e.color, 34962), componentType: 5121, normalized: true, count: n, type: 'VEC4' }); attributes.COLOR_0 = accessors.length - 1; }
     const idx = n < 65536 ? Uint16Array.from(e.index) : e.index;
     accessors.push({ bufferView: add(idx, 34963), componentType: n < 65536 ? 5123 : 5125, count: idx.length, type: 'SCALAR' });
     meshes.push({ name: e.name, primitives: [{ attributes, indices: accessors.length - 1, material: materials.indexOf(e.material) }] });
@@ -406,17 +412,17 @@ let tmp = null, seq = 0;
 async function astc(px, w, h, srgb) {
   const png = join(tmp, `${seq}.png`), out = join(tmp, `${seq++}.astc`);
   await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 0 }).toFile(png);
-  execFileSync('astcenc', [srgb ? '-cs' : '-cl', png, out, '6x6', `-${QUALITY}`, '-silent', '-j', String(Math.max(1, cpus().length - 1))], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('astcenc', [srgb ? '-cs' : '-cl', png, out, '8x8', `-${QUALITY}`, '-silent', '-j', String(Math.max(1, cpus().length - 1))], { stdio: ['ignore', 'ignore', 'inherit'] });
   const f = readFileSync(out);
   unlinkSync(png); unlinkSync(out);
   const blocks = new Uint8Array(f.subarray(16));
-  if (blocks.byteLength !== astcBytes(w, h, 6, 6)) throw new Error(`astcenc: ${blocks.byteLength} bytes for ${w} x ${h}`);
+  if (blocks.byteLength !== astcBytes(w, h, 8, 8)) throw new Error(`astcenc: ${blocks.byteLength} bytes for ${w} x ${h}`);
   return blocks;
 }
 async function gpuFile(px, w, h, srgb) {
   const lv = levels(px, w, h, srgb), chain = mipChain(w, h), blocks = [];
   for (let l = 0; l < lv.length; l++) blocks.push(await astc(lv[l], chain[l][0], chain[l][1], srgb));
-  return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [6, 6], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
+  return { bytes: writeGpuTexture(blocks, { width: w, height: h, block: [8, 8], srgb }), gpu: blocks.reduce((s, b) => s + b.byteLength, 0) };
 }
 
 /** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness
@@ -470,7 +476,7 @@ async function main() {
       }
       for (const [name, parts] of byMat) {
         const j = join_(parts);
-        entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, index: j.index });
+        entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: L.ground && L.ground[name] ? j.color : null, index: j.index });
         t += j.index.length / 3;
       }
       tris.push(t);
@@ -479,7 +485,9 @@ async function main() {
     const materials = {};
     let gpuBytes = 0;
     for (const [name, m] of Object.entries(mats)) {
-      if (m.colour && m.normal) {
+      if (L.ground && L.ground[name]) {
+        materials[name] = { ground: L.ground[name] };               // (painted by the island's ground shader: landmarks.js)
+      } else if (m.colour && m.normal) {
         materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO);
         gpuBytes += materials[name].gpuBytes;
       } else {

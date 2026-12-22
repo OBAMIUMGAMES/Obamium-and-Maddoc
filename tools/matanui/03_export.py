@@ -145,6 +145,67 @@ def delta_rows(q):
     return ((d + 32768) % 65536 - 32768).astype('<i2')
 
 
+# metres one repeat of a painted texture covers (tools/matanui/05b_paint.py): a rock's cell is five to eight planes
+# across, so its columns stand about a metre wide; sand's and snow's washes are broad
+PAINTED_M = {'sandstone': 7.0, 'canyon_strata': 8.0, 'cliff_tan': 7.0, 'basalt': 7.0, 'rock_alpine': 8.0, 'rock_brown': 7.0, 'cave_rock': 7.0,
+             'mossy_outcrop': 7.0, 'scree': 5.0, 'basalt_scree': 5.0, 'sand_beach': 5.0, 'sand_dune': 7.0, 'sand_coast': 5.0, 'sand_wet': 5.0,
+             'sand_dark': 5.0, 'desert_gravel': 5.0, 'snow': 7.0, 'ice': 6.0, 'snow_rock': 4.0, 'ash': 4.0, 'paving': 6.0, 'gravel': 2.0, 'gray_rocks': 2.0}
+
+
+def cliffs(mat):
+    """The cliffs' pieces (step 1b), each with the ground it stands in: what lies flat on it, and by it its stone."""
+    f = f'{W.OUT}/cliffs.json'
+    if not os.path.exists(f):
+        return {}
+    sites = json.load(open(f))
+    rocky = {i for i, n, _ in import_materials() if n in ('mossy_outcrop', 'rock_alpine', 'canyon_strata', 'sandstone', 'basalt', 'cave_rock', 'rock_brown', 'cliff_tan', 'snow_rock', 'lava_crust', 'crust_cracked',
+                                                         'gray_rocks', 'gravel', 'scree', 'basalt_scree', 'grass_rock', 'shore_rocks', 'soil_trail', 'sand_beach', 'sand_coast', 'sand_wet', 'sand_dark')}
+    names = [n for _, n, _ in import_materials()]
+    # (each ground's stone: CONFIG.matanui.terrain.look.rockOf; the ground that lies on that stone where none is near)
+    stone = [12, 27, 27, 29, 31, 13, 13, 7, 7, 7, 12, 12, 12, 13, 27, 12, 12, 12, 31, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7, 31, 31, 31, 31, 12, 12, 13]
+    lies = {12: 'alpine_soil', 27: 'sand_dune', 29: 'earth_dry', 31: 'grass_ground', 13: 'jungle_floor', 7: 'ash'}
+    T = np.load(f'{W.OUT}/terrain.npz')
+    weight = {r: T[f'w_{r}'] for r in L.REGION_ORDER}
+
+    def region(x, z):
+        k, i = int(round((z - W.Z0) / W.CELL)), int(round((x - W.X0) / W.CELL))
+        return 'po' if weight['po'][k, i] > 0.42 else max(weight, key=lambda r: weight[r][k, i])
+    for s in sites:
+        for p in s['pieces']:
+            # its stone is the commonest within 20 m; on it lies the commonest ground of that stone that is not bare rock itself
+            bx, bz = np.sin(p['yaw']), np.cos(p['yaw'])
+            k, i = int(round((p['z'] + bz * 9 - W.Z0) / W.CELL)), int(round((p['x'] + bx * 9 - W.X0) / W.CELL))
+            near = [int(v) for v in mat[k - 5:k + 6, i - 5:i + 6].ravel() if not names[int(v)].startswith('sand_') or names[int(v)] == 'sand_dune']
+            st = [stone[v] for v in near]
+            r = max(set(st), key=st.count) if st else None
+            soft = [v for v in near if stone[v] == r and v not in rocky]
+            p['g'] = None if r is None else max(set(soft), key=soft.count) if len(soft) >= 6 else names.index(lies[r])
+        # (one cliff, one stone in each region it runs through: the commonest of its pieces')
+        lines = {}
+        for p in s['pieces']:
+            lines.setdefault((p.pop('l'), region(p['x'], p['z'])), []).append(p)
+        for (_, where), q in lines.items():
+            found = [p['g'] for p in q if p['g'] is not None]
+            own = max(set(found), key=found.count) if found else names.index('grass_ground')
+            # (a desert cliff is sandstone, Onu-Wahi's its own brown stone, whatever scree lies near: no grey beside the orange)
+            force = {'po': 27, 'onu': 29}.get(where)
+            if force and stone[own] != force:
+                own = names.index(lies[force])
+            for p in q:
+                p['g'] = names.index('grass_ground') if s['id'] in ('ga_shore', 'naho_shore') else own
+    return {'cliffs': sites}
+
+
+def import_materials():
+    from importlib import import_module
+    return import_module('02_surface').MATERIALS
+
+
+def painted_med(m):
+    """A material's medium detail, gentler over painted ground (washes, not a photograph's stains)."""
+    return [m[0], round(m[1] * 0.55, 3)] if isinstance(m, (list, tuple)) and len(m) == 2 else m
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
     S = np.load(f'{W.OUT}/surface.npz')
@@ -282,8 +343,9 @@ def main():
                 'bearings': [round(b, 4) for b in sky_bearings()], 'maxDeg': SKY_MAX_DEG},
         'chart': chart,
         # `tile`: metres one repeat of its texture covers; `med`: [channel, amount] of the sheet's medium detail
-        'materials': [{'id': i, 'name': n, 'color': list(c), 'tile': round(TEX.tile_m(n), 3), 'med': TEX.medium_of(n), **({'grain': TEX.grain_of(n)} if TEX.grain_of(n) else {})} for i, n, c in mats],
+        'materials': [{'id': i, 'name': n, 'color': list(c), 'tile': PAINTED_M.get(n, 3.0), 'med': painted_med(TEX.medium_of(n))} for i, n, c in mats],
         'regions': {'order': L.REGION_ORDER, 'names': L.REGION_NAMES, 'cell': REGION_CELL, 'nx': int(rw.shape[2]), 'nz': int(rw.shape[1]), 'extra': ['shade', 'canopyR', 'canopyG', 'canopyB', 'canopy']},
+        **cliffs(S['mat']),
         'landmarks': [landmark(m) for m in L.LANDMARKS],
         'sites': {k: site(k, v) for k, v in L.SITES.items()},
         'routes': placed['routes'],

@@ -249,11 +249,17 @@
    ],
    "shadow": 2,
    "tris": [
-    45306,
-    19160,
-    7444
+    37171,
+    15423,
+    8285
    ],
    "materials": {
+    "naho_falls_mask": {
+     "ground": "grass_ground"
+    },
+    "naho_falls_rock": {
+     "ground": "grass_ground"
+    },
     "naho_falls_void": {
      "factor": [
       0.012,
@@ -273,25 +279,9 @@
      "roughness": 0.10000000149011612,
      "metalness": 0,
      "fall": true
-    },
-    "naho_falls_rock": {
-     "colour": "naho_falls_naho_falls_rock_c",
-     "normal": "naho_falls_naho_falls_rock_n",
-     "size": 1024,
-     "roughness": 0.656,
-     "metalness": 0.023,
-     "gpuBytes": 1252576
-    },
-    "naho_falls_mask": {
-     "colour": "naho_falls_naho_falls_mask_c",
-     "normal": "naho_falls_naho_falls_mask_n",
-     "size": 1024,
-     "roughness": 0.557,
-     "metalness": 0.017,
-     "gpuBytes": 1252576
     }
    },
-   "gpuBytes": 2505152
+   "gpuBytes": 0
   },
   {
    "id": "onu_mouth_po",
@@ -678,24 +668,24 @@
      "colour": "suva_ta_suva_ta_stone_c",
      "normal": "suva_ta_suva_ta_stone_n",
      "size": 1024,
-     "roughness": 0.349,
-     "metalness": 0.01,
+     "roughness": 0.835,
+     "metalness": 0.021,
      "gpuBytes": 1252576
     },
     "suva_ta_masks": {
      "colour": "suva_ta_suva_ta_masks_c",
      "normal": "suva_ta_suva_ta_masks_n",
      "size": 512,
-     "roughness": 0.302,
-     "metalness": 0.03,
+     "roughness": 0.728,
+     "metalness": 0.061,
      "gpuBytes": 316864
     },
     "suva_ta_gold": {
      "colour": "suva_ta_suva_ta_gold_c",
      "normal": "suva_ta_suva_ta_gold_n",
      "size": 1024,
-     "roughness": 0.204,
-     "metalness": 0.993,
+     "roughness": 0.364,
+     "metalness": 0.996,
      "gpuBytes": 1252576
     }
    },
@@ -726,24 +716,24 @@
      "colour": "suva_ga_suva_ga_stone_c",
      "normal": "suva_ga_suva_ga_stone_n",
      "size": 1024,
-     "roughness": 0.351,
-     "metalness": 0.01,
+     "roughness": 0.84,
+     "metalness": 0.021,
      "gpuBytes": 1252576
     },
     "suva_ga_masks": {
      "colour": "suva_ga_suva_ga_masks_c",
      "normal": "suva_ga_suva_ga_masks_n",
      "size": 512,
-     "roughness": 0.297,
-     "metalness": 0.032,
+     "roughness": 0.719,
+     "metalness": 0.067,
      "gpuBytes": 316864
     },
     "suva_ga_gold": {
      "colour": "suva_ga_suva_ga_gold_c",
      "normal": "suva_ga_suva_ga_gold_n",
      "size": 1024,
-     "roughness": 0.239,
-     "metalness": 0.992,
+     "roughness": 0.372,
+     "metalness": 0.995,
      "gpuBytes": 1252576
     }
    },
@@ -774,24 +764,24 @@
      "colour": "suva_po_suva_po_stone_c",
      "normal": "suva_po_suva_po_stone_n",
      "size": 1024,
-     "roughness": 0.349,
-     "metalness": 0.01,
+     "roughness": 0.835,
+     "metalness": 0.021,
      "gpuBytes": 1252576
     },
     "suva_po_masks": {
      "colour": "suva_po_suva_po_masks_c",
      "normal": "suva_po_suva_po_masks_n",
      "size": 512,
-     "roughness": 0.3,
-     "metalness": 0.03,
+     "roughness": 0.724,
+     "metalness": 0.061,
      "gpuBytes": 316864
     },
     "suva_po_gold": {
      "colour": "suva_po_suva_po_gold_c",
      "normal": "suva_po_suva_po_gold_n",
      "size": 1024,
-     "roughness": 0.221,
-     "metalness": 0.993,
+     "roughness": 0.36,
+     "metalness": 0.996,
      "gpuBytes": 1252576
     }
    },
@@ -822,24 +812,24 @@
      "colour": "suva_le_suva_le_stone_c",
      "normal": "suva_le_suva_le_stone_n",
      "size": 1024,
-     "roughness": 0.354,
-     "metalness": 0.01,
+     "roughness": 0.847,
+     "metalness": 0.021,
      "gpuBytes": 1252576
     },
     "suva_le_masks": {
      "colour": "suva_le_suva_le_masks_c",
      "normal": "suva_le_suva_le_masks_n",
      "size": 512,
-     "roughness": 0.312,
-     "metalness": 0.028,
+     "roughness": 0.741,
+     "metalness": 0.056,
      "gpuBytes": 316864
     },
     "suva_le_gold": {
      "colour": "suva_le_suva_le_gold_c",
      "normal": "suva_le_suva_le_gold_n",
      "size": 1024,
-     "roughness": 0.213,
-     "metalness": 0.993,
+     "roughness": 0.362,
+     "metalness": 0.996,
      "gpuBytes": 1252576
     }
    },
@@ -870,24 +860,24 @@
      "colour": "suva_ko_suva_ko_stone_c",
      "normal": "suva_ko_suva_ko_stone_n",
      "size": 1024,
-     "roughness": 0.352,
-     "metalness": 0.01,
+     "roughness": 0.842,
+     "metalness": 0.021,
      "gpuBytes": 1252576
     },
     "suva_ko_masks": {
      "colour": "suva_ko_suva_ko_masks_c",
      "normal": "suva_ko_suva_ko_masks_n",
      "size": 512,
-     "roughness": 0.309,
-     "metalness": 0.028,
+     "roughness": 0.738,
+     "metalness": 0.056,
      "gpuBytes": 316864
     },
     "suva_ko_gold": {
      "colour": "suva_ko_suva_ko_gold_c",
      "normal": "suva_ko_suva_ko_gold_n",
      "size": 1024,
-     "roughness": 0.252,
-     "metalness": 0.993,
+     "roughness": 0.365,
+     "metalness": 0.996,
      "gpuBytes": 1252576
     }
    },

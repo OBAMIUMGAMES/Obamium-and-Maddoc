@@ -75,6 +75,27 @@ varying vec3 vBary;
 varying vec3 vWPos;
 varying vec3 vWNrm;
 `;
+// (the cliffs' modules, cliffs.js: a batch's copy, its own place, turn and size; its ground's material where a colour
+// would be; and per corner how open it lies, how sharp its edge is, and whether it is the turf over a crest)
+const VERT_PARS_CLIFF = /* glsl */`
+attribute vec4 aCliff;
+uniform float uCliffGround;   // (a landmark of the island's stone: its ground, where a batch's copies each have their own)
+varying vec3 vCliff;
+`;
+const VERT_MAIN_CLIFF = /* glsl */`
+#ifdef USE_BATCHING
+vMat = vec3(getBatchingColor(getIndirectIndex(gl_DrawID)).r);
+mat4 mnPlace = batchingMatrix;
+#else
+vMat = vec3(uCliffGround);
+mat4 mnPlace = modelMatrix;
+#endif
+int mnCorner = gl_VertexID - (gl_VertexID / 3) * 3;
+vBary = vec3(mnCorner == 0 ? 1.0 : 0.0, mnCorner == 1 ? 1.0 : 0.0, mnCorner == 2 ? 1.0 : 0.0);
+vWPos = (mnPlace * vec4(position, 1.0)).xyz;
+vWNrm = mat3(mnPlace) * normal;
+vCliff = aCliff.xyz;
+`;
 const VERT_MAIN = /* glsl */`
 vMat = aMat;
 int mnCorner = gl_VertexID - (gl_VertexID / 3) * 3;
@@ -366,12 +387,39 @@ vec4 mnTopOf(float id) {
   return textureGrad(tLayers, vec3(mnUA * s, id), mnGA1 * s, mnGA2 * s);
 #endif
 }
+#if MN_ANTI == 3
+// the two readings of a steep face a place lies between, as mnVirtual's from above but only shifted and scaled (its
+// strata stay level): read plainly, a rock face repeated every tile - rows of the same crack up Mount Ihu
+vec3 mnVA, mnVB;         // each reading's shift, and its scale
+float mnVPick;
+vec3 mnSideShift(float i) {
+  vec2 h = mnHash2(vec2(i, 41.7));
+  return vec3(h * 61.0, 1.0 + (fract(h.x * 9.137 + h.y * 4.271) - 0.5) * 3.0 * uVirtS);
+}
+void mnSideVirtual(vec3 p) {
+  vec2 q = p.xz + p.y * vec2(0.7, -0.6);
+  float v = (mnValue(q * uVirt.x + 11.7) * 0.62 + mnValue(q * (uVirt.x * 2.3) + 3.9) * 0.38) * uVirt.y, i = floor(v);
+  mnVPick = v - i;
+  mnVA = mnSideShift(i); mnVB = mnSideShift(i + 1.0);
+}
+vec4 mnSideRead(vec2 uv, vec2 g1, vec2 g2, float s, float id) {
+  float lo = 0.5 - uVirt.z - uVirt.w, hi = 0.5 + uVirt.z + uVirt.w;
+  vec4 a = vec4(0.0);
+  if (mnVPick < hi) a = textureGrad(tLayers, vec3((uv * mnVA.z + mnVA.xy) * s, id), g1 * (mnVA.z * s), g2 * (mnVA.z * s));
+  if (mnVPick <= lo) return a;
+  vec4 b = textureGrad(tLayers, vec3((uv * mnVB.z + mnVB.xy) * s, id), g1 * (mnVB.z * s), g2 * (mnVB.z * s));
+  if (mnVPick >= hi) return b;
+  return mix(a, b, smoothstep(0.5 - uVirt.z, 0.5 + uVirt.z, mnVPick + (b.a - a.a) * uVirt.w));
+}
+#else
+vec4 mnSideRead(vec2 uv, vec2 g1, vec2 g2, float s, float id) { return textureGrad(tLayers, vec3(uv * s, id), g1 * s, g2 * s); }
+#endif
 // one material seen from the side (u along the face, v up: strata lie level)
 vec4 mnSideOf(float id) {
   float s = uMatK[int(id)].y;
-  if (mnSide < 0.001) return textureGrad(tLayers, vec3(mnUZ * s, id), mnGZ1 * s, mnGZ2 * s);
-  if (mnSide > 0.999) return textureGrad(tLayers, vec3(mnUX * s, id), mnGX1 * s, mnGX2 * s);
-  return mix(textureGrad(tLayers, vec3(mnUZ * s, id), mnGZ1 * s, mnGZ2 * s), textureGrad(tLayers, vec3(mnUX * s, id), mnGX1 * s, mnGX2 * s), mnSide);
+  if (mnSide < 0.001) return mnSideRead(mnUZ, mnGZ1, mnGZ2, s, id);
+  if (mnSide > 0.999) return mnSideRead(mnUX, mnGX1, mnGX2, s, id);
+  return mix(mnSideRead(mnUZ, mnGZ1, mnGZ2, s, id), mnSideRead(mnUX, mnGX1, mnGX2, s, id), mnSide);
 }
 // one material as the slope shows it
 vec4 mnLayer(float id) {
@@ -426,7 +474,14 @@ for (int mnH = 0; mnH < MN_HOLES; mnH++) {
 #endif
 vec3 mnN = normalize(vWNrm);
 float mnDist = length(vViewPosition);
+#if MN_CLIFF
+// (a face stands over the edge between two grounds: its shade and light are read a little before it)
+vec4 mnSrf = texture2D(tSurface, (vWPos.xz + mnN.xz * 3.5 - uSurf.xy) * uSurf.zw + uSurfHalf);
+// (its ground's own colour, not the map's under it - but for the turf on its crest, which goes over into the ground there)
+mnSrf.rgb = mix(pow(uMean[int(vMat.x + 0.5)], vec3(1.0 / 2.2)), mnSrf.rgb, 0.75 * smoothstep(0.35, 0.65, vCliff.z));
+#else
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
+#endif
 vec3 mnMacro = pow(mnSrf.rgb, vec3(2.2));                      // the far-view colour (stored as sRGB)
 #if MN_STYLE >= 1
 mnMacro = mnPaint(mnMacro);                                    // (stylized: graded to the palette, near and far alike - style.js)
@@ -441,7 +496,12 @@ vec2 mnVar = mnVar1 + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 
 #endif
 // rise over run, and the rock it bares: none on walkable ground, all of it past the climbable limit
 float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
-float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
+// (snow lies steeper than grass or sand: to about 51 degrees, gone at 61)
+float mnSnow = dot(vBary, vec3(equal(floor(vMat + 0.5), vec3(MN_SNOW))));
+float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope / (1.0 + mnSnow * mix(-0.08, 0.75, smoothstep(MN_SNOWLINE))) - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
+#if MN_CLIFF
+mnRockK = max(mnRockK, smoothstep(0.42, 0.62, 1.0 - mnN.y)) * (1.0 - smoothstep(0.35, 0.65, vCliff.z));   // (the turf over a crest is ground whatever its slope)
+#endif
 vec3 mnIds = floor(vMat + 0.5);
 bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;         // most triangles: one material
 // each corner's rock: where two meet (the lava's crust and Ta-Wahi's basalt) they blend smoothly over the triangles
@@ -464,7 +524,10 @@ float mnEdge = mnShow > 0.001 ? mnEdgeAt(vWPos) : 0.0;
 float mnFarRock = clamp(mnShow + mnEdge * mnShow * (1.0 - mnShow) * (1.0 - smoothstep(uStrata.w * 0.5, uStrata.w, mnDist)), 0.0, 1.0);
 #if MN_STYLE >= 1
 vec3 mnRockMean = mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT);
-vec3 mnRockBase = mnPaint(mnRockMean * mnBend);               // (the rock's colour far off is also its base near: style.js mnStroke)
+// (the tint is the ground's own beside its mean; under snow it says nothing of the rock, and beside snow the blurred
+// white would light the rock up: a pale fringe and a row of teeth where Mount Ihu's snow country ends)
+vec3 mnRockTint = mix(min(mnBend, vec3(1.12)), vec3(1.0), mnSnow);
+vec3 mnRockBase = mnPaint(mnRockMean * mnRockTint);               // (the rock's colour far off is also its base near: style.js mnStroke)
 vec4 mnCol = vec4(mix(mnMacro, mnRockBase, mnFarRock), 0.5);
 #else
 vec4 mnCol = vec4(mix(mnMacro, mix(uMean[int(mnRockId)], uMean[int(mnRockB)], mnRockT) * mnBend, mnFarRock), 0.5);
@@ -537,6 +600,7 @@ if (mnDetail > 0.001) {
   // from above: the two virtual readings this place lies between (stylized)
   mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
   mnVirtual(vWPos.xz, uvT, gTx, gTy);
+  mnSideVirtual(vWPos);
 #else
   mnUA = uvT; mnGA1 = gTx; mnGA2 = gTy; mnPick = 0.0;
 #endif
@@ -606,6 +670,10 @@ if (mnDetail > 0.001) {
   mnCol.rgb *= max(1.0 + dot(mnM, mnMk) * (1.0 - 0.6 * smoothstep(0.25, 0.6, 1.0 - mnN.y)), 0.2);
 }
 #endif
+#if MN_CLIFF
+// (dark in the clefts and at the foot, the arrises catching the light)
+mnCol.rgb *= mix(0.40, 1.05, smoothstep(0.12, 0.85, vCliff.x)) * (1.0 + (vCliff.y - 0.5) * 0.55 * (1.0 - vCliff.z));
+#endif
 // strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
 MN_HP float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
 float mnBand = smoothstep(0.15, 0.85, mnValue1(mnBy)) - 0.5
@@ -674,7 +742,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 17;
+export const TERRAIN_SHADER_VERSION = 21;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision
@@ -1059,6 +1127,9 @@ function configLook() {
  *   one plain reading
  * @param {{register:Function, uniforms:object}} [o.style] the semi-stylized look's switch (style.js createStyle): the
  *   material takes part (MN_STYLE); absent: never stylized
+ * @param {boolean|number} [o.cliff] for the cliffs' batches (cliffs.js; true) or a landmark of the island's own stone (its
+ *   ground's material id) instead of the terrain's tiles; `share`: the ground's
+ *   material's own uniforms, taken as they are
  * @param {object} [o.look] the ground's look (CONFIG.matanui.terrain.look, its default): `detail` [m, m] where the
  *   grain fades, `blur`, `warp`, `steep` [rise over run, rise over run], `jitter`, `rockOf`, `strata`, `vary`, `knee`
  * @param {{x:number, z:number, hx:number, hz:number, yaw:number, top:number}[]} [o.holes] where the ground is cut
@@ -1131,26 +1202,31 @@ export function createTerrainMaterial(o) {
     uniforms.uHole = { value: holes.map((q) => new THREE.Vector4(q.x, q.z, Math.cos(q.yaw || 0), Math.sin(q.yaw || 0))) };
     uniforms.uHoleBox = { value: holes.map((q) => new THREE.Vector3(q.hx, q.hz, q.top)) };
   }
+  if (o.share) Object.assign(uniforms, o.share);                // (the cliffs' material: the ground's own numbers, whatever changes them)
+  const cliff = o.cliff !== undefined && o.cliff !== false;
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   if (o.style) o.style.register(mat);
   const styleLevel = () => (mat.defines && mat.defines.MN_STYLE) || 0;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, sky.uniforms, o.style ? o.style.uniforms : {});
+    if (cliff) shader.uniforms.uCliffGround = { value: typeof o.cliff === 'number' ? o.cliff : 0 };
     // (stylized: the virtual readings - one a pixel over most of the ground, two near the middle between them; the
     // painted tones did not hide the repeats of one plain reading)
     const anti = styleLevel() >= 1 ? (antiMode >= 1 && virtualConfig(o.antiTile).on ? 3 : 0) : antiMode;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_MAIN}`);
+      .replace('#include <common>', `#include <common>\n${VERT_PARS}${cliff ? VERT_PARS_CLIFF : ''}`)
+      .replace('#include <color_vertex>', cliff ? '' : '#include <color_vertex>')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cliff ? VERT_MAIN_CLIFF : VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_SNOWLINE ${(look.snowline || [0, 1]).map((v) => v.toFixed(1)).join(', ')}, vWPos.y\n#define MN_SNOW ${((o.materials || []).findIndex((m) => m && m.name === 'snow')).toFixed(1)}\n#define MN_CLIFF ${cliff ? 1 : 0}\n${cliff ? 'varying vec3 vCliff;\n' : ''}#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
       .replace('#include <packing>', LITE ? LITE_HIGHP('#include <packing>') : '#include <packing>')
       .replace('#include <shadowmap_pars_fragment>', LITE ? LITE_HIGHP('#include <shadowmap_pars_fragment>') : '#include <shadowmap_pars_fragment>')
+      .replace('#include <color_fragment>', cliff ? '' : '#include <color_fragment>')
       .replace('#include <map_fragment>', FRAG_COLOR)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${virtualConfig(o.antiTile).on ? 'v' : ''}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}-l${+LITE}`;
+  mat.customProgramCacheKey = () => `${cliff ? 'cliff-' : ''}matanui-terrain-${TERRAIN_SHADER_VERSION}-${o.means.length}-${holes.length}-${antiMode}-${virtualConfig(o.antiTile).on ? 'v' : ''}-${medium}-s${styleLevel()}-${STYLE_SHADER_VERSION}-l${+LITE}`;
   mat.userData.uniforms = uniforms;
   return mat;
 }

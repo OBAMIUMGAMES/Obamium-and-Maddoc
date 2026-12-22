@@ -1,0 +1,449 @@
+"""
+THE CLIFF KIT: original modular cliffs, one kit for every region (the owner's brief; design/mata-nui/CLIFFS.md).
+
+    blender -b --factory-startup --python tools/cliffs/cliff_kit.py -- <out_dir> [--only=wall_a,...] [--save]
+
+Genshin Impact builds its cliffs as rock meshes blended into the ground, not as steep ground (GDC 2021): broad upright
+planes, columns that split and break off in steps, a cushion of turf over the edge. So here: each module is a body of
+convex blocks - columns with flat faces and chipped heads, some snapped into two or three pieces that slipped a little -
+fused (a voxel remesh rounds every arris a hand's width) and reduced to 500-2,000 triangles with its planes kept. No
+textures of their own: the game paints them with the ground's own shader (src/js/world/cliffs.js), so a module takes
+the stone, the grass or the snow of the place it stands in. What a module carries per corner is
+    COLOR  r  how open it lies to the sky and to its neighbours (occlusion, 0 deep in a cleft .. 1)
+           g  how sharp an edge it is (0.5 flat, 1 an arris that catches the light, 0 a crease)
+           b  turf: 1 on the cushion of ground over the crest, whatever its slope
+
+Frame: +y out of the cliff, z up, z = 0 its foot (its body goes 2 m under), x along the wall; a wall is WIDE m wide and
+its blocks reach past that on either side, so neighbours grow into each other. Its back is closed, and plain (it stands in the hill, or shows on a ridge).
+Exported y up (the game's: +y here is -z there). Names cliff_<module>__lod{0,1,2}; one GLB, positions and normals and
+colours only.
+"""
+import json
+import math
+import os
+import random
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
+
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['.']
+OUT = ARGS[0]
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in ARGS[1:])
+WIDE = 10.0
+V = Vector
+
+
+def block(bm, plan, z0, z1, lean=(0, 0), taper=0.92, tilt=(0, 0), chip=0.25):
+    """A convex column: a polygon `plan` [(x, y)] from z0 to z1, narrowing, leaning, its head tilted and its arris chipped."""
+    cx, cy = sum(p[0] for p in plan) / len(plan), sum(p[1] for p in plan) / len(plan)
+
+    def ring(f, z, k):
+        return [bm.verts.new((cx + (x - cx) * k + lean[0] * f, cy + (y - cy) * k + lean[1] * f, z + ((x - cx) * tilt[0] + (y - cy) * tilt[1]) * f)) for x, y in plan]
+    a, b, c = ring(0, z0, 1.0), ring(1, z1 - chip, taper), ring(1, z1, max(0.3, taper - chip * 0.55))
+    n = len(plan)
+    bm.faces.new(a[::-1])
+    bm.faces.new(c)
+    for lo, hi in ((a, b), (b, c)):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+
+
+def plan(x, y, rx, ry, rng, n=None, turn=None):
+    """A column's outline: five to seven unequal sides, a flat one to the front."""
+    n = n or rng.choice((5, 5, 6, 6, 7))
+    t0 = rng.uniform(-0.25, 0.25) if turn is None else turn
+    out = []
+    for i in range(n):
+        a = t0 + math.pi / 2 + math.pi / n + 2 * math.pi * (i + rng.uniform(-0.16, 0.16)) / n
+        k = rng.uniform(0.86, 1.08)
+        out.append((x + math.cos(a) * rx * k, y + math.sin(a) * ry * k))
+    return out
+
+
+def column(bm, rng, x, y, r, top, deep=None, splits=0, slip=0.22, lean=(0, 0), z0=-2.0):
+    """A column from under the foot to `top`; `splits`: snapped so many times, each piece slipped and turned a little."""
+    ry = deep or r * rng.uniform(0.85, 1.15)
+    hs = [z0] + sorted(z0 + (top - z0) * (i + rng.uniform(-0.18, 0.18)) / (splits + 1) for i in range(1, splits + 1)) + [top]
+    px, py = x, y
+    for k in range(len(hs) - 1):
+        f = 1.0 - 0.05 * k
+        block(bm, plan(px, py, r * f, ry * f, rng), hs[k] - (1.1 if k else 0), hs[k + 1], lean=(lean[0] / (splits + 1), lean[1] / (splits + 1)),
+              taper=rng.uniform(0.86, 0.95), tilt=(rng.uniform(-0.12, 0.12), rng.uniform(-0.22, 0.04)), chip=rng.uniform(0.15, 0.4))
+        px += rng.uniform(-slip, slip) + lean[0] / (splits + 1)
+        py += rng.uniform(-slip, slip * 0.4) - 0.12 + lean[1] / (splits + 1)
+
+
+def face(bm, rng, w, h, line=lambda u: 0.0, top=lambda u: 1.0, rows=2, r=(0.85, 1.75), splits=(0, 1, 1, 2), low=0.55, lean=0.0):
+    """
+    A wall: rows of columns along `line` (y at u, -1..1 across), the back row to the crest, those before it to broken
+    heights (natural ledges). A big column stands beside small ones: planes of unequal width, never a palisade.
+    """
+    for row in range(rows):
+        x = -w / 2 - 0.9
+        while x < w / 2 + 0.9:
+            R = rng.uniform(*r) if rng.random() < 0.7 else r[1] * rng.uniform(1.05, 1.35)
+            x += R * 0.72
+            u = max(-1.0, min(1.0, x / (w / 2)))
+            t = h * min(top(u), top(max(-1, u - 0.16)), top(min(1, u + 0.16)))     # (under the turf where the crest runs down)
+            if row:
+                t *= rng.choice((rng.uniform(low, 0.75), rng.uniform(0.75, 0.93), rng.uniform(0.18, 0.45)))
+            y = line(u) - 1.7 + row * 1.15 + rng.uniform(-0.3, 0.3)
+            column(bm, rng, x, y, R, t + (rng.uniform(-0.45, 0.12) if not row else 0), splits=rng.choice(splits), lean=(rng.uniform(-0.25, 0.25), lean * t / h))
+            x += R * 0.72
+        r = (r[0] * 0.9, r[1] * 0.86)
+    # (the body behind: nothing shows through between two columns)
+    if top(-1) != top(1):                                            # (the crest runs down: one body with a sloping back, in slices its steps showed as slats of turf)
+        n = 24
+        ring = []
+        for i in range(n + 1):
+            u = -1 + 2 * i / n
+            t = h * min(top(u), top(max(-1, u - 0.12)), top(min(1, u + 0.12))) - 0.45 + 0.16 * math.sin(u * 9.0) + 0.1 * math.sin(u * 21.0)
+            x, y0, y1 = u * (w / 2 + 0.35), line(u) - 7.4, line(u) - 0.9
+            ring.append([bm.verts.new(p) for p in ((x, y0, -2.0), (x, y1, -2.0), (x, y1 + lean * 0.7, t), (x, y0 + lean * 0.7, t + 0.25))])
+        fs = [bm.faces.new((ring[i][k], ring[i][(k + 1) % 4], ring[i + 1][(k + 1) % 4], ring[i + 1][k])) for i in range(n) for k in range(4)]
+        fs += [bm.faces.new(ring[0][::-1]), bm.faces.new(ring[-1])]
+        bmesh.ops.recalc_face_normals(bm, faces=fs)
+        return
+    n = 7
+    for i in range(n):
+        u = -1 + 2 * (i + 0.5) / n
+        block(bm, [(u * w / 2 - w / n * 0.75, line(u) - 7.4), (u * w / 2 + w / n * 0.75, line(u) - 7.4), (u * w / 2 + w / n * 0.75, line(u) - 0.9), (u * w / 2 - w / n * 0.75, line(u) - 0.9)],
+              -2.0, h * min(top(u), top(max(-1, u - 1.2 / n)), top(min(1, u + 1.2 / n))) - 0.3, lean=(0, lean * 0.7), taper=1.0, chip=0.2)
+
+
+def turf(rng, w, h, line, top=lambda u: 1.0, lip=0.75):
+    """The cushion of ground over a wall's crest: 0.5 m thick, spilling over the edge in lobes of unequal length."""
+    bm = bmesh.new()
+    n, m = 34, 9
+    ph = [rng.uniform(0, 9) for _ in range(4)]
+    rows, bares = [], []
+    for i in range(n + 1):
+        u = -1.06 + 2.12 * i / n
+        uu = max(-1, min(1, u))
+        x = u * w / 2
+        lobes = 0.55 + 0.45 * math.sin(x * 1.15 + ph[0]) * math.sin(x * 0.53 + ph[1]) + 0.25 * math.sin(x * 2.7 + ph[2])
+        ends = max(0.0, (abs(u) - 0.80) / 0.26) ** 2                       # (towards its ends it draws back into the wall and ends inside the next module's: no cut end, no tusk)
+        fall = abs(top(min(1, uu + 0.06)) - top(max(-1, uu - 0.06))) / 0.12 * h / (w / 2)   # (where the crest itself comes down steeply no turf hangs: it goes into the rock)
+        bare = min(1.0, max(0.0, (fall - 0.45) / 0.4))
+        ends = max(ends, bare)
+        out = line(uu) + lip * (0.35 + 0.75 * lobes) * (1 - ends) - 1.7 * ends
+        zt = h * top(uu) + 0.24 + 0.12 * math.sin(x * 0.8 + ph[3])
+        zt -= 0.3 * ends + 1.6 * bare
+        drop = (0.45 + 0.75 * max(0.0, lobes)) * (1 - 0.8 * ends)
+        prof = [(line(uu) - 7.1, zt - 1.3), (line(uu) - 6.6, zt - 0.08), (line(uu) - 1.2, zt + 0.03),   # (its back edge goes down into the rock: past it, its dark underside showed)
+                (out - 0.55, zt - 0.05), (out - 0.12, zt - 0.2),
+                (out, zt - 0.2 - drop * 0.45), (out - 0.14, zt - 0.25 - drop), (out - 0.9, zt - 0.35 - drop * 0.8), (out - 2.6, zt - 1.2)]
+        bares.append(bare)
+        rows.append([bm.verts.new((x + 0.05 * math.sin(k * 2.1 + x), y, z)) for k, (y, z) in enumerate(prof)])
+    for i in range(n):
+        if min(bares[i], bares[i + 1]) >= 1:                              # (none at all where it would lie wholly inside the rock)
+            continue
+        for k in range(m - 1):
+            bm.faces.new((rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]))
+        bm.faces.new((rows[i][m - 1], rows[i][0], rows[i + 1][0], rows[i + 1][m - 1]))
+    if bares[0] < 1:
+        bm.faces.new(rows[0][::-1])
+    if bares[-1] < 1:
+        bm.faces.new(rows[-1])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+# ------------------------------------------------------------------------------------------------ the modules
+# each: (rng) -> (rock bmesh, turf bmesh or None); `tris` its finest level's budget
+def _wall(w, h, **k):
+    def make(rng):
+        ph = rng.uniform(0, 6)
+        bend = k.get('bend', 0.0)
+        line = lambda u: bend * (1 - u * u) + 0.35 * math.sin(u * 2.4 + ph) * (1 - u * u)     # (all walls meet their neighbours at y 0)
+        top = k.get('top', lambda u: 1.0)
+        bm = bmesh.new()
+        face(bm, rng, w, h, line, top, **{a: b for a, b in k.items() if a not in ('bend', 'top', 'turf', 'more')})
+        if 'more' in k:
+            k['more'](bm, rng, line)
+        return bm, (turf(rng, w, h, line, top) if k.get('turf', True) else None)
+    return make
+
+
+def _overhang(bm, rng, line):
+    """A brow: heavy blocks out of the upper third, undercut, a cleft under them."""
+    for x, s in ((-2.6, 1.0), (0.5, 1.25), (3.1, 0.9)):
+        block(bm, plan(x + rng.uniform(-0.3, 0.3), line(x / 5) + 0.35, 1.9 * s, 1.7 * s, rng), 6.3 + rng.uniform(-0.4, 0.4), 9.5 + rng.uniform(-0.3, 0.2),
+              lean=(rng.uniform(-0.2, 0.2), 0.55), taper=1.02, tilt=(0, -0.05), chip=0.35)
+        block(bm, plan(x, line(x / 5) - 0.3, 1.2 * s, 1.1 * s, rng), 5.1, 6.9, lean=(0, 0.6), taper=1.25, chip=0.1)
+
+
+def _steps(bm, rng, line):
+    """Broken shelves up the face, each a step to the next: the way a body climbs or rests."""
+    for i, (x, z) in enumerate(((-3.7, 1.5), (-2.0, 3.1), (0.1, 4.7), (2.1, 6.3), (3.8, 7.9))):
+        block(bm, plan(x, line(x / 5) + 0.6 - i * 0.14, 1.7, 1.5, rng, n=6), -2.0, z, taper=0.9, tilt=(rng.uniform(-0.04, 0.04), -0.03), chip=0.2)
+    for x, z in ((-4.4, 0.8), (-0.9, 2.2), (1.3, 3.0), (3.2, 4.4)):
+        block(bm, plan(x, line(x / 5) + 1.5, 0.95, 0.85, rng), -2.0, z, taper=0.85, chip=0.2)
+
+
+def _slabs(bm, rng, line):
+    """Great plates split from the face along slanting joints, each leaning on the next."""
+    for x, w, z, sl in ((-3.0, 2.3, 5.8, 0.5), (0.9, 2.7, 4.1, -0.45), (3.5, 1.8, 7.2, 0.35)):
+        x += rng.uniform(-0.4, 0.4)
+        y = line(x / 5) + 0.35
+        block(bm, [(x - w, y - 1.0), (x + w, y - 1.0), (x + w * 0.86, y + 0.35), (x - w * 0.8, y + 0.55)], -2.0, z + rng.uniform(-0.6, 0.6),
+              lean=(rng.uniform(-0.2, 0.2), -0.35), taper=0.86, tilt=(sl, -0.1), chip=0.3)
+
+
+def _corner(sign):
+    """A quarter of a round wall: `sign` +1 a headland (its face outside), -1 a cove."""
+    def make(rng):
+        bm, R, h = bmesh.new(), 6.0, 10.0
+        k = 9 if sign > 0 else 8
+        for row in range(2):
+            for i in range(k):
+                a = math.radians(-8 + 106 * (i + rng.uniform(0.2, 0.8)) / k)
+                rad = (R - 1.7 + row * 1.0) if sign > 0 else (R + 1.7 - row * 1.0)
+                x, y = math.sin(a) * rad * 1.0, math.cos(a) * rad
+                p = (x, y) if sign > 0 else (R - x + 0.0, R - y)
+                t = h * (1.0 if not row else rng.choice((0.35, 0.6, 0.85))) + rng.uniform(-0.4, 0.2)
+                column(bm, rng, p[0], p[1], rng.uniform(0.95, 1.8), t, splits=rng.choice((0, 1, 1, 2)))
+        if sign > 0:
+            block(bm, [(math.sin(math.radians(a)) * (R - 1.9), math.cos(math.radians(a)) * (R - 1.9)) for a in range(100, -11, -10)] + [(0, 0)], -2, h - 0.35, taper=1.0, chip=0.1)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=V((-R * 0.5, -R * 0.5 - (0.0), 0)))
+        return bm, None
+    return make
+
+
+def pillar(rng, lean=0.0, h=11.0, spread=2.6, k=7):
+    """A stand of columns by itself, its heads stepping down from the tallest."""
+    bm = bmesh.new()
+    column(bm, rng, 0, 0, spread * 0.62, h, splits=2, lean=(lean, 0))
+    for i in range(k):
+        a = 2 * math.pi * (i + rng.uniform(-0.25, 0.25)) / k
+        d = spread * rng.uniform(0.62, 0.95)
+        column(bm, rng, math.cos(a) * d, math.sin(a) * d, spread * rng.uniform(0.34, 0.55), h * rng.choice((0.28, 0.45, 0.62, 0.8)) * rng.uniform(0.9, 1.08),
+               splits=rng.choice((0, 1, 1)), lean=(lean * 0.6, 0))
+    return bm
+
+
+def prow(rng):
+    """A sea stack like a ship's bow: one great leaning blade of rock, lesser ones at its foot."""
+    bm = bmesh.new()
+    for i, (x, r, t, l) in enumerate(((-2.2, 1.9, 11.5, -2.3), (-0.4, 2.1, 9.2, -1.8), (1.6, 2.0, 6.4, -1.2), (3.4, 1.7, 3.6, -0.7), (0.6, 1.6, 4.4, -0.8))):
+        column(bm, rng, x, (-1.0 if i == 4 else rng.uniform(-0.25, 0.25)) + (2.0 if i == 4 else 0), r, t, deep=r * 0.8, splits=1 if i < 2 else 0, lean=(l, 0), slip=0.12)
+    return bm
+
+
+def crag(rng):
+    """An outcrop for a crest or a hillside: low broad blocks bedded in the ground, tilted one way."""
+    bm = bmesh.new()
+    for x, y, r, t in ((-2.6, -0.4, 1.9, 2.4), (0.0, 0.1, 2.4, 3.9), (2.6, -0.5, 1.8, 2.0), (1.3, 1.6, 1.4, 1.5), (-1.2, 1.7, 1.3, 1.1), (4.0, 0.6, 1.0, 0.9)):
+        column(bm, rng, x, y, r, t, splits=0, lean=(0.5, 0), slip=0.1)
+    return bm
+
+
+def talus(rng):
+    """What fell from the face: blocks half sunk at its foot, the large near it."""
+    bm = bmesh.new()
+    for i in range(15):
+        d = rng.random() ** 0.8
+        x, y = rng.uniform(-4.8, 4.8), -0.8 + d * 4.0
+        r = (1.25 - 0.75 * d) * rng.uniform(0.7, 1.25)
+        block(bm, plan(x, y, r, r * rng.uniform(0.7, 1.1), rng, turn=rng.uniform(0, 6)), -0.9, r * rng.uniform(0.7, 1.15), lean=(rng.uniform(-0.2, 0.2), rng.uniform(-0.1, 0.2)),
+              taper=rng.uniform(0.66, 0.85), tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)), chip=0.2)
+    return bm
+
+
+ease = lambda t: max(0.0, min(1.0, t)) ** 2 * (3 - 2 * max(0.0, min(1.0, t)))
+MODULES = {
+    'wall_a': (_wall(WIDE, 10.0, r=(0.8, 2.2), splits=(0, 0, 1, 2)), 1500),                                            # upright planes
+    'wall_b': (_wall(WIDE, 10.0, r=(0.6, 1.25), splits=(1, 2, 2, 3), low=0.35), 1700),   # shattered: narrow, much split
+    'wall_c': (_wall(WIDE, 10.0, r=(1.9, 3.3), splits=(0, 1, 1), rows=2, low=0.5, more=_slabs), 1300),  # massive: few broad faces
+    'wall_low': (_wall(WIDE, 5.0, r=(0.8, 1.6), splits=(0, 0, 1)), 900),
+    'wall_tall': (_wall(WIDE, 16.0, r=(1.0, 2.9), more=_slabs, splits=(1, 2, 2, 3), low=0.5), 1900),
+    'wall_steps': (_wall(WIDE, 10.0, more=_steps, rows=1), 1700),
+    'wall_brow': (_wall(WIDE, 10.0, more=_overhang, rows=1), 1700),
+    'headland': (_corner(1), 1500),
+    'cove': (_corner(-1), 1500),
+    'end_left': (_wall(WIDE, 10.0, top=lambda u: 0.12 + 0.88 * ease((u + 1.0) / 1.5), low=0.4), 1300),
+    'end_right': (_wall(WIDE, 10.0, top=lambda u: 0.12 + 0.88 * ease((1.0 - u) / 1.5), low=0.4), 1300),
+    'pillar': (lambda rng: (pillar(rng), None), 1300),
+    'pillar_lean': (lambda rng: (pillar(rng, lean=1.5, h=8.5, spread=2.1, k=5), None), 1100),
+    'prow': (lambda rng: (prow(rng), None), 1200),
+    'crag': (lambda rng: (crag(rng), None), 800),
+    'talus': (lambda rng: (talus(rng), None), 900),
+}
+
+
+# ------------------------------------------------------------------------------------------------ making
+def to_obj(name, bm):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def apply(o):
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    o.modifiers.clear()
+    o.data = me
+
+
+def tris(o):
+    o.data.calc_loop_triangles()
+    return len(o.data.loop_triangles)
+
+
+def weather(o, seed, amp=0.10):
+    """The planes a little uneven, the arrises worn (more where they are sharp)."""
+    ph = V((seed * 3.1, seed * 1.7, seed * 2.3))
+    me = o.data
+    co = np.empty(len(me.vertices) * 3)
+    nr = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get('co', co)
+    me.vertices.foreach_get('normal', nr)
+    co, nr = co.reshape(-1, 3), nr.reshape(-1, 3)
+    d = np.array([noise.noise(V(p) * 0.45 + ph) * amp + noise.noise(V((p[0] * 1.6, p[1] * 1.6, p[2] * 0.5)) + ph) * amp * 0.5 for p in co.tolist()])
+    me.vertices.foreach_set('co', (co + nr * d[:, None]).ravel())
+    me.update()
+
+
+def reduce(o, target, back=True):
+    """Down to `target` triangles, the flat planes first; without its foot's underside (a wall keeps its back: on a ridge the open one showed the turf's dark underside)."""
+    if back:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.normal_update()
+        drop = [f for f in bm.faces if f.calc_center_median().z < -1.85]
+        bmesh.ops.delete(bm, geom=drop, context='FACES')
+        bm.to_mesh(o.data)
+        bm.free()
+    for _ in range(4):
+        n = tris(o)
+        if n <= target * 1.03:
+            break
+        m = o.modifiers.new('dec', 'DECIMATE')
+        m.ratio = max(0.002, target / n)
+        m.use_collapse_triangulate = True
+        apply(o)
+
+
+def paint(o, ref, turfy, reach=3.5):
+    """COLOR per corner (see the head): occlusion and edges read off the fine body `ref`."""
+    me = o.data
+    tree = ref
+    rng = random.Random(5)
+    dirs = []
+    for i in range(40):
+        z = 1 - (i + 0.5) / 40
+        a = i * 2.39996
+        dirs.append(V((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)))
+    ao, ed = [], []
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    for v in bm.verts:
+        q = v.normal.to_track_quat('Z', 'Y')
+        p, k = v.co + v.normal * 0.12, 0.0
+        for d in dirs:
+            w = q @ d
+            hit = tree.ray_cast(p, w, reach)[3]
+            k += 1.0 if hit is None else hit / reach * 0.7
+        ao.append(k / len(dirs))
+        c = 0.0
+        for e in v.link_edges:
+            if len(e.link_faces) == 2:
+                s = e.calc_face_angle_signed(0.0)
+                c += s * min(1.0, e.calc_length())
+        ed.append(0.5 + max(-0.5, min(0.5, c / max(1, len(v.link_edges)) * 0.7)))
+    bm.free()
+    col = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT') if not me.color_attributes else me.color_attributes[0]
+    for i in range(len(me.vertices)):
+        lin = lambda x: x                                             # (data, not a colour: written as it is, see export)
+        col.data[i].color = (lin(ao[i]), lin(ed[i]), 1.0 if turfy else 0.0, 1.0)
+
+
+def join(objs, name):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    objs[0].name = objs[0].data.name = name
+    return objs[0]
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    os.makedirs(OUT, exist_ok=True)
+    only = OPT['only'].split(',') if 'only' in OPT else list(MODULES)
+    stats, keep = {}, []
+    for idx, (name, (make, budget)) in enumerate(MODULES.items()):
+        if name not in only:
+            continue
+        rng = random.Random(4100 + idx * 17)
+        rbm, tbm = make(rng)
+        bmesh.ops.recalc_face_normals(rbm, faces=rbm.faces[:])
+        body = to_obj(name + '_hp', rbm)
+        m = body.modifiers.new('rm', 'REMESH')
+        m.mode, m.voxel_size = 'VOXEL', 0.13
+        sm = body.modifiers.new('sm', 'SMOOTH')
+        sm.factor, sm.iterations = 0.5, 2
+        apply(body)
+        weather(body, idx + 1)
+        ref = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
+        turf_o = None
+        if tbm:
+            turf_o = to_obj(name + '_turf', tbm)
+            weather(turf_o, idx + 40, 0.09)
+        for lod, share in ((0, 1.0), (1, 0.36), (2, 0.12)):
+            b = body.copy()
+            b.data = body.data.copy()
+            bpy.context.scene.collection.objects.link(b)
+            total = budget * share
+            t_share = total * 0.2 if turf_o else 0
+            reduce(b, total - t_share, back=tbm is not None)
+            paint(b, ref, False)
+            parts = [b]
+            if turf_o:
+                t = turf_o.copy()
+                t.data = turf_o.data.copy()
+                bpy.context.scene.collection.objects.link(t)
+                reduce(t, t_share, back=False)
+                paint(t, ref, True)
+                parts.append(t)
+            o = join(parts, f'cliff_{name}__lod{lod}')
+            me = o.data
+            me.validate()
+            for p in me.polygons:
+                p.use_smooth = True
+            me.use_auto_smooth = True                                  # (broad planes meet in clean arrises)
+            me.auto_smooth_angle = math.radians(34 if lod < 2 else 50)
+            keep.append(o)
+            zs = [v.co for v in me.vertices]
+            stats.setdefault(name, {})[f'lod{lod}'] = tris(o)
+            if lod == 0:
+                stats[name]['size'] = [round(max(c[i] for c in zs) - min(c[i] for c in zs), 1) for i in range(3)]
+                stats[name]['top'] = round(max(c.z for c in zs), 1)
+        for o in (body, turf_o):
+            if o:
+                bpy.data.objects.remove(o)
+        print('MODULE', name, json.dumps(stats[name]), flush=True)
+    json.dump(stats, open(os.path.join(OUT, 'stats.json'), 'w'), indent=1)
+    if 'save' in OPT:                                                 # (for the previews: the finest levels in a row)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'cliffs.blend'))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in keep:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'cliffs.glb'), use_selection=True, export_format='GLB', export_yup=True, export_texcoords=False,
+                              export_normals=True, export_colors=True, export_materials='NONE', export_animations=False)
+
+
+if __name__ == '__main__':
+    main()

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
-import { packGlb } from './meshpack.mjs';
+import { packGlb, packGeo } from './meshpack.mjs';
 
 // OUT=<dir> builds elsewhere (a second build while checks run from dist/); dist/ by default
 const OUT = process.env.OUT || 'dist';
@@ -44,13 +44,18 @@ const worldData = {
     b.onLoad({ filter: /.*/, namespace: 'optional' }, async (a) => {
       let bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
       if (bytes.length && packed.test(a.path)) bytes = (await packGlb(new Uint8Array(bytes))).bytes;
-      // the APK (APK=1, tools/build-apk.sh): the fallback pack's per-material pictures (landmarks, the underworld) at half
-      // size. Android phones whose GPU samples ASTC (nearly all) never read them - they use the GPU pack at full size -
+      // the APK (APK=1, tools/build-apk.sh): the fallback pack's per-material pictures (landmarks, the underworld) at a quarter
+      // of their size. Android phones whose GPU samples ASTC (nearly all) never read them - they use the GPU pack at full size -
       // and the few that do not are old phones that could not hold them full size uncompressed (four bytes a texel).
-      if (bytes.length && APK && halved.test(a.path)) bytes = await sharp(bytes).resize({ width: Math.max(256, (await sharp(bytes).metadata()).width >> 1) }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+      if (bytes.length && APK && halved.test(a.path)) bytes = await sharp(bytes).resize({ width: Math.max(256, (await sharp(bytes).metadata()).width >> 2) }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
       return { contents: bytes.length && deflated.test(a.path) ? deflateSync(bytes, { level: 9 }) : bytes, loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
     });
-    b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, (a) => ({ contents: deflateSync(readFileSync(a.path), { level: 9 }), loader: 'binary' }));
+    b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, async (a) => {
+      let bytes = readFileSync(a.path);
+      // (the underworld's geometry: its own packer, nothing rounded)
+      if (/[\\/]onu[\\/]geo\.bin$/.test(a.path)) bytes = await packGeo(new Uint8Array(bytes), JSON.parse(readFileSync(resolve(dirname(a.path), 'onu.json'), 'utf8')).underground.geo);
+      return { contents: deflateSync(bytes, { level: 9 }), loader: 'binary' };
+    });
   },
 };
 // (the island's pictures are two more scripts, of which the game adds one: the GPU texture pack where the GPU samples

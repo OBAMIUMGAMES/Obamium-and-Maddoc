@@ -23,12 +23,12 @@ import * as THREE from 'three';
 export const STYLE_NAMES = ['OFF', 'TERRAIN', '+FLORA', '+LIGHT'];
 
 /** The shader's program version: raised whenever STYLE_GLSL changes (part of every taking-part material's key). */
-export const STYLE_SHADER_VERSION = 3;
+export const STYLE_SHADER_VERSION = 4;
 
 /**
  * The shared uniforms (one object for every material: a change of a number reaches them all).
- * uStyP: the ground's paint - how much blurrier the textures are read, the two tones' spread, the softness of the
- *        line between them, how much of the texture's own detail is kept besides.
+ * uStyP: the ground's paint - how much blurrier the textures are read; how much of the cool and warm push their dark
+ *        and light dabs take; how far from the mean a dab takes it whole; the dabs' contrast.
  * uStyC: the palette - saturation, how much of the hue push dark and light take, the shade's lift, the bump's scale.
  * uStyF: the flora and rocks - the crowns' hue taken from the ground, the crowns' base-to-top gradient, a rock's sky-facing
  *        cap of ground colour, its threshold (normal's y).
@@ -89,8 +89,8 @@ export function gradientTint(c, y, dist, cfg) {
 /**
  * GLSL shared by every material that takes part (declared only where MN_STYLE >= 1).
  * mnPaint: a colour graded to the palette (saturation; dark tones pushed cool, light tones warm).
- * mnStroke: a colour as a painter lays it: the base colour in two soft tones about a texture's brightness ratio
- * against its own mean (r: 1 at the mean), with a little of the texture's own detail kept.
+ * mnStroke: a colour as a painter lays it: the base colour, lighter and warmer or darker and cooler
+ * by a painted texture's brightness against its own mean (r: 1 at the mean).
  */
 export const STYLE_GLSL = /* glsl */`
 #if MN_STYLE >= 1
@@ -109,10 +109,10 @@ vec3 mnPaint(vec3 c) {
   return c * mix(vec3(1.0), h, uStyC.y) + uStyC.z;
 }
 vec3 mnStroke(vec3 base, float r) {
-  r = clamp(r, 0.35, 2.0);
-  float s = smoothstep(1.0 - uStyP.z, 1.0 + uStyP.z, r);
-  float v = mix(1.0 - uStyP.y, 1.0 + uStyP.y * 0.7, s) * (1.0 + (r - 1.0) * uStyP.w);
-  return base * v * mix(uStyCool, uStyWarm, s);
+  // (0.47: the textures themselves are painted now - tools/matanui/05b_paint.py. They were photographs cut here into two
+  // flat tones along a line uStyP.z wide: camouflage on the ash, tiger stripes on the canyon walls)
+  float d = clamp(r, 0.4, 1.8) - 1.0;
+  return base * (1.0 + d * uStyP.w) * mix(vec3(1.0), mix(uStyCool, uStyWarm, smoothstep(-uStyP.z, uStyP.z, d)), uStyP.y);
 }
 #endif
 `;

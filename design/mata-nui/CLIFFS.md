@@ -1,0 +1,65 @@
+# The cliffs
+
+Mata Nui's steep ground is a height field: it can lean, never stand, and its paint stretches down it. Where the island
+has a real cliff, modules of drawn rock stand in front of the ground, painted by the ground's own shader.
+
+## References
+
+- The owner's Genshin Impact pictures (Liyue's coast; Mondstadt's meadow cliffs; Sumeru), not kept in the repository.
+- miHoYo at GDC 2021 ("Genshin Impact": Crafting an Anime-Style Open World): cliffs are rock meshes blended into the
+  terrain, brushwork on the textures, moss only on what faces the sky.
+- The island in the story: Ta-Wahi's black cliffs over its beach, the pale cliffs round Naho Bay, Po-Wahi's sandstone
+  cliffs, mesas and canyons, the icy cliffs of Ko-Wahi. Nothing was found for Le-Wahi and Onu-Wahi; theirs follow the ground.
+- The Quaternius set holds loose rocks only (Rock_Medium_1-4, Rock_Big_1-2), no cliff modules, so the modules are ours.
+
+## The kit
+
+`tools/cliffs/cliff_kit.py` (Blender) makes 16 modules: `wall_a` (upright planes), `wall_b` (shattered), `wall_c` (massive),
+`wall_low`, `wall_tall`, `wall_steps` (ledges), `wall_brow` (overhang), `headland`, `cove`, `end_left`, `end_right`, `pillar`,
+`pillar_lean`, `prow`, `crag`, `talus`. 800-1,900 triangles near, about a third and an eighth of that further off. Closed
+all round but underneath. No textures: each corner carries its occlusion, how much of an edge it is, and whether it is turf. `preview.py` renders the
+kit from four sides; `pack.py` writes `assets/world/kits/cliffs.glb`.
+
+## Where they stand
+
+`tools/matanui/01b_cliffs.py`, after the terrain and before its surface:
+
+1. finds the lines where the ground drops 6 m or more within 16 m at over 41 degrees and is easy to walk above or below
+   (a mountainside is not a cliff), 30 m and longer, up to 34 m high;
+2. keeps them off the villages, landmarks, natural ways, fresh water, lava, and off Mount Ihu's own flanks;
+3. cuts the ground back behind each to one or two steps (15 m a tier, a 10 m ledge), by no more than 24 m of height;
+4. stands modules along it, broken rock at the foot, outcrops on the crest;
+5. leaves out what the ground finally buries (two valleys sharing a ridge), so no top shows in patches through a slope;
+6. where the ground falls away behind a cliff too (a ridge), stands a second wall back to back with the first.
+
+`03_export.py` gives a cliff one ground in each region it runs through: the commonest of the stone it stands in; always
+sandstone in Po-Wahi and cave rock in Onu-Wahi. That is all that makes it Ta-Wahi's or
+Ko-Wahi's: basalt under ash, sandstone under dune sand, grey rock under snow, pale rock under grass.
+
+## In the game
+
+`src/js/world/cliffs.js`: one `BatchedMesh` for the island (one draw call with WEBGL_multi_draw; one a visible copy without
+it), levels at 50 and 140 m, none past 900 m. A copy is also a height grid of the ground, so its ledges are stood on and
+its faces climbed by the ground's own rules; an overhang is solid underneath.
+
+Ground by its slope (`CONFIG.matanui.terrain.look`): the region's own ground when gentle, blending through broken ground to its rock by
+about 45 degrees, side-projected rock above; snow holds to steeper ground than earth does. Low-end devices take the
+single-projection path (`MN_LITE`).
+
+A steep face is read as the ground from above is: two shifted readings of its rock that a slow noise chooses between
+(`mnSideVirtual`), or a mountainside shows the same crack every 7 m. The turf on a crest takes the ground's colour there.
+
+## Checks
+
+- `node tools/matanui/traversecheck.mjs`: the island's recorded climbs, with the modules solid as in the game.
+- `node tools/cliffs/climbcheck.mjs --per=8`: a sample of walls in every region under each fighter: climbed from the foot,
+  stood on at the top, walked off the edge. It reports; a wall that holds a fighter below its lip is not an error by itself.
+- `tests/unit/world/cliffs.test.mjs`: triangle budgets, levels, one batch, collision grids, pieces per region.
+
+0.47.0: 81 walls with 3 fighters each. Of the 186 climbs with an open foot 151 reach the top (Toaku 53 and Super Tahu 53 of
+62, Dreadnought 45); 232 of 243 stand on the crest (the rest slide off a narrow end piece); 243 of 243 come down clear of the
+rock. The frame grows by at most 108,000 triangles and 10 draw calls over 17 viewpoints.
+
+## Not verified
+
+Frame rate on a phone. The numbers in the reports are triangles and draw calls from the software renderer.

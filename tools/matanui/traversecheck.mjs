@@ -29,6 +29,7 @@ import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
 import { parseProps, forEachNear, propSeat, propObstacles, pieceNear, parseKit, moundGrid } from '../../src/js/world/propsData.js';
+import { cliffGrid } from '../../src/js/world/cliffs.js';
 import { CONFIG } from '../../src/js/config.js';
 import { buildRoutes } from '../../src/js/traversal/routes.js';
 import { networkData } from '../../src/js/traversal/network.js';
@@ -85,7 +86,14 @@ export function loadIsland(dir = ISLAND_DIR) {
     const src = kits.get(m.kit) && kits.get(m.kit).get(m.name);
     return src ? { g: moundGrid(src.lods[0], { cell: M.cell, cells: M.cells, scale: (m.scale[0] + m.scale[1]) / 2 }), climb: !M.noClimb.includes(m.name) } : null;
   });
-  return { dir, meta, world, props, mounds };
+  // the cliffs' modules (CLIFFS.md), solid as cliffs.js makes them
+  const file_ = `${KIT_DIR}/cliffs.glb`, cliffKit = meta.cliffs && meta.cliffs.length && CONFIG.matanui.cliffs.on && existsSync(file_) ? parseKit(new Uint8Array(readFileSync(file_))) : null;
+  const grids = new Map(), cliffs = [];
+  if (cliffKit) for (const p of meta.cliffs.flatMap((s) => s.pieces)) {
+    if (!grids.has(p.m)) grids.set(p.m, cliffGrid(cliffKit, p.m, CONFIG.matanui.cliffs));
+    if (grids.get(p.m)) cliffs.push({ ...p, grid: grids.get(p.m) });
+  }
+  return { dir, meta, world, props, mounds, cliffs };
 }
 
 /**
@@ -101,6 +109,7 @@ export function islandStamp(dir = ISLAND_DIR) {
   for (const n of ['height', 'mat', 'fluid', 'fluidh', 'regions', 'sky', 'props']) add(`${dir}/${n}.bin`, `${n}.bin`);
   const M = CONFIG.matanui.props.mound;
   const kits = new Set((meta.props ? meta.props.models : []).filter((m) => M.classes.includes(m.class) || M.models.includes(m.name)).map((m) => m.kit));
+  if (meta.cliffs && meta.cliffs.length) kits.add('cliffs');
   for (const k of [...kits].sort()) add(`${KIT_DIR}/${k}.glb`, `${k}.glb`);
   return h.digest('hex').slice(0, 16);
 }
@@ -128,6 +137,7 @@ export function groundAround(isl, x, z, radius = AROUND) {
     for (const d of s.decks || []) ground.addDeck(groundDeck(d));
   }
   const routes = buildRoutes(ground, networkData(TRAVERSAL_ROUTES), { sites: isl.meta.structures.sites });
+  for (const p of isl.cliffs || []) if (Math.hypot(p.x - x, p.z - z) < radius) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw, s: p.s || 1, g: p.grid, id: `cliff:${p.m}` });
   if (isl.props) {
     const P = isl.props, models = isl.meta.props.models, height = (x_, z_) => ground.terrain(x_, z_);
     const near = pieceNear(height, { decks: (x_, z_, lo, hi) => ground.deckBetween(x_, z_, lo, hi) });

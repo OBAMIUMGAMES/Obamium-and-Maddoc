@@ -503,7 +503,7 @@ export function parseKit(bytes) {
     if (!m || node.mesh === undefined) continue;
     const parts = doc.meshes[node.mesh].primitives.map((p) => ({
       material: doc.materials[p.material].name,
-      position: read(p.attributes.POSITION), normal: mendNormals(read(p.attributes.NORMAL)), color: read(p.attributes.COLOR_0), uv: read(p.attributes.TEXCOORD_0),
+      position: read(p.attributes.POSITION), normal: mendNormals(read(p.attributes.NORMAL)), color: read(p.attributes.COLOR_0), uv: p.attributes.TEXCOORD_0 !== undefined ? read(p.attributes.TEXCOORD_0) : null,
       cell: p.attributes.TEXCOORD_1 !== undefined ? read(p.attributes.TEXCOORD_1) : null,
       // (a scanned rock's finest level, for the tools and the tests - the game does not draw by it: what each point is,
       //  0 the rock as scanned .. 1 bent into its roots, 2 the closure behind it; tools/envassets/scan_rocks.py)

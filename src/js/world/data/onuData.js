@@ -5,6 +5,7 @@
  * scripts (onuGpuData.js where the GPU samples ASTC, onuTexData.js elsewhere). The build deflates the .bin files.
  */
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { ready as meshReady, unpackGeo } from './meshpack.js';
 import meta from '../../../../assets/world/onu/onu.json';
 import height from '../../../../assets/world/onu/height.bin';
 import mat from '../../../../assets/world/onu/mat.bin';
@@ -30,9 +31,10 @@ const registry = window.__worldData || (window.__worldData = {});
  *   the underworld's own (floor, roof, geo; `views`: each mouth's view out, JPEG bytes by the island mouth it leads to); `traversal`: each
  *   fighter's traversal clips by fighter id
  */
-registry.onu = () => ({
+// (async: the geometry is packed by the build, tools/meshpack.mjs packGeo, and the decoder starts first)
+registry.onu = () => meshReady.then(() => ({
   meta,
-  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), floor: unzlibSync(floor), roof: unzlibSync(roof), geo: unzlibSync(geo),
+  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), floor: unzlibSync(floor), roof: unzlibSync(roof), geo: unpackGeo(unzlibSync(geo), meta.underground.geo),
     views: Object.fromEntries(Object.entries({ po: viewPo, ta: viewTa, le: viewLe, ko: viewKo, papa_nihu: viewPn }).filter(([, b]) => b.length)) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
-});
+}));

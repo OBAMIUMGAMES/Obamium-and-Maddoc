@@ -861,10 +861,10 @@ export const CONFIG = {
     // that places rock's edges, two octaves of `metres` and `fine` x finer (`share` of the second), turned `turns` radians
     // off the world's axes (terrainMaterial.js edgeLines: one octave on a lattice at 45 degrees ran along the mesh's own
     // diagonals, a 6 m diamond pattern)
-    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.3,
+    terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.42,
       sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45],
         virtual: { metres: 8, count: 8, band: 0.12, lift: 0.08, scale: 0.08 } },
-      look: { detail: [100, 170], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1,
+      look: { detail: [80, 145], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1, snowline: [280, 430],
         medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
         // (grey: beaches, snow, ice, Mount Ihu's scree and soil), mossy_outcrop 31 (Ga-Wahi's grass), canyon_strata 27
@@ -873,9 +873,9 @@ export const CONFIG = {
         // showed cliff_tan where its grass and beach bared rock)
         // 35-41 (the geology overhaul): Ga-Wahi's grasses, bare earth and grass over rock -> mossy_outcrop 31; grey cobbles
         // and the upper beach -> rock_alpine 12; the jungle's leaf litter -> rock_brown 13
-        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 12, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7,
+        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 31, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7,
           31, 31, 31, 31, 12, 12, 13],
-        strata: { band: 4.5, amount: 0.15, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.14, colour: 0.22, warm: 0.05 }, knee: [0.42, 0.55] } },
+        strata: { band: 4.5, amount: 0.05, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.09, colour: 0.12, warm: 0.045 }, knee: [0.42, 0.55] } },
     // the semi-stylized look, proof of concept (src/js/world/style.js; design/mata-nui/STYLIZED_POC.md): `variant` the
 
     // the pause menu's STYLE button changing it (remembered under `storeKey`). `paint`: the ground's textures read `blur`
@@ -889,10 +889,10 @@ export const CONFIG = {
     // at `heights[1]` m; from `distance[0]` to `distance[1]` m it moves toward the `far` hue (at its own brightness) by up
     // to far[3]. `false`: none.
     style: { variant: 3, storeKey: 'mn-style',
-      paint: { blur: 1.6, spread: 0.26, soft: 0.14, keep: 0.35 },
+      paint: { blur: 1.0, spread: 0.6, soft: 0.35, keep: 1.0 },
       palette: { saturation: 1.12, push: 1, lift: 0, bump: 0.5, cool: [0.94, 0.98, 1.08], warm: [1.04, 1.01, 0.97] },
       flora: { sync: 0.25, gradient: 0.42, cap: 0.6, capFrom: 0.55 },
-      light: { wrap: 0.45, sunMin: 0.45, canopyLift: 0.3, shade: [0.95, 1.02, 1.16], sun: [1.05, 1.01, 0.97] },
+      light: { wrap: 0.45, sunMin: 0.5, canopyLift: 0.45, shade: [1.0, 1.03, 1.1], sun: [1.05, 1.01, 0.96] },
       grade: { saturation: 0.08, split: 0.5 },
       gradient: { heights: [10, 300], low: [1.03, 1.0, 0.95], high: [0.95, 1.0, 1.05], distance: [250, 1200], far: [0.92, 1.0, 1.1, 0.3] } },
     // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
@@ -922,9 +922,9 @@ export const CONFIG = {
       tone: [0.82, 1.12], hue: 0.1, cardMip: 0.3, scale: 1,
       grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
         kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
-        on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.25, forest_soil: 0.12, forest_leaves: 0.12, mud_leaves: 0.2, roots: 0.15, alpine_soil: 0.5, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
+        on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.25, forest_soil: 0.12, forest_leaves: 0.12, mud_leaves: 0.2, roots: 0.15, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
       fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [12, 40, 64], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
-        on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25, alpine_soil: 0.2 } },
+        on: { grass: 0.6, grass_ground: 0.5, grass_sparse: 0.3, moss: 1, jungle_floor: 1, forest_soil: 1, forest_leaves: 1, mud_leaves: 0.9, roots: 0.8, mud: 0.5, mossy_outcrop: 0.7, grass_rock: 0.3, rock_brown: 0.25 } },
       wind: { sway: 0.07, rate: 1.4, gust: 14, speed: 5 },
     },
     // THE ADAPTIVE QUALITY (groundCoverData.js followQuality; matanui.js setPerf; the performance overhaul): the
@@ -1119,7 +1119,7 @@ export const CONFIG = {
       // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black). 0.7 gives
       // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that
       // does not glow (the strength probe, MATA_NUI_ENVIRONMENT_OVERHAUL.md "Le-Wahi's canopy drawn near-black")
-      stoneScale: 1, cap: 0.7, fill: 0.3, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
+      stoneScale: 1, cap: 0.7, fill: 0.4, through: 0.7, sway: 0.1, shade: [0.84, 1.12], leafHue: [0.22, 0.3], crown: [2.5, 7],
       // the sun's shadow on leaves and leaf cards (perf overhaul phase 2, audit 04 B1): read once per vertex from the
       // sun's map (as the grass does), not the 16-tap soft filter per pixel - the crowns are most of the island's
       // pixels. The read is lifted this far toward the light (m) so a leaf does not shadow itself
@@ -1145,6 +1145,9 @@ export const CONFIG = {
     // coarsest level throws the sun's shadow; `tint`: a factor on its baked colour (linear); `normal`: how deep its
     // normal maps read; `roughness`: [least, most] of what its ORM map measured; `fill`: as the villages' (the sun's
     // light reaching a face in the island's baked shadow); `moundCell`: m between the points of its ground's grid
+    // the cliffs' modules (src/js/world/cliffs.js; tools/matanui/01b_cliffs.py): `lod` m from which the second and third
+    // levels are drawn, `far` m to which they are drawn at all, by squares of `chunk` m; `cell` m of the height grid bodies stand on
+    cliffs: { on: true, lod: [50, 140], far: 900, chunk: 160, cell: 0.35, shadows: true },
     landmarks: { on: true, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its

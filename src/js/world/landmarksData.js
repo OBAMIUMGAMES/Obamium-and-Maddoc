@@ -38,6 +38,7 @@ export function parseLandmark(bytes) {
     entry.lods[Number(m[2])] = {
       position: read(p.attributes.POSITION), normal: read(p.attributes.NORMAL),
       uv: p.attributes.TEXCOORD_0 !== undefined ? read(p.attributes.TEXCOORD_0) : null, index: read(p.indices),
+      ...(p.attributes.COLOR_0 !== undefined ? { color: read(p.attributes.COLOR_0) } : {}),
     };
     out.set(m[1], entry);
   }
