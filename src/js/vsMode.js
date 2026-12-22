@@ -212,6 +212,7 @@ export function createVsMode(d) {
     $('#banner').className = ''; // nothing from the previous match carries over (a K.O.! still showing)
     const map = d.maps.glatorian;
     d.setMap('glatorian');
+    if (d.releaseWorlds) d.releaseWorlds();   // (the island, if it was visited: modeAssets.js)
     d.hideShowcases();
     d.setMode('vs');
     const type = flow.type;

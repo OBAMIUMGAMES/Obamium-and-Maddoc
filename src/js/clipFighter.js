@@ -137,7 +137,7 @@ export class ClipFighter extends Fighter {
     this.inputActive = mag > 0.15 || !!(input.punch || input.kick || input.jump || input.grab);
     // the open world's traversal: while it holds the body it alone moves it (his own moves wait; his meters, timers and
     // cooldowns run on as ever)
-    if (this.trav && this.trav.update(dt, ctl, world)) { this.animate(dt); this.sync(); this.postAnimate(dt, world); return; }
+    if (this.trav && this.trav.update(dt, ctl, world)) { this.animate(dt); this.easeStep(dt); this.sync(); this.postAnimate(dt, world); return; }
     // buffer move presses briefly so a tap while another move finishes still comes out
     for (const k of this.bufferedKeys) this.buffer[k] = input[k] ? cfg.inputBuffer : Math.max(0, (this.buffer[k] || 0) - dt);
 
@@ -163,6 +163,7 @@ export class ClipFighter extends Fighter {
     const vy = this.vel.y;
     if (this.physics(dt, world, friction)) this.onLanded(vy, world);
     this.animate(dt);
+    if (this.trav) this.easeStep(dt);
     this.sync();
     this.postAnimate(dt, world);
   }

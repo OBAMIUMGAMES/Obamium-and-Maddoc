@@ -65,6 +65,9 @@ const SWINGS = [180, 720];                        // degrees a second
     const read = () => { const b = new Uint8Array(cv.width * cv.height * 4); gl.readPixels(0, 0, cv.width, cv.height, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
     const key = new THREE.Color(1, 0, 1);
     const others = map.group.children.filter((o) => o !== map.props.group);
+    // (the hole dithered through what stands between the camera and the hero follows him, not the camera: between A and B it
+    // moves on a step, and every leaf it uncovers counted as a pop)
+    Object.defineProperty(map.props.uniforms.uSee.value, 'x', { get: () => 0, set() {} });
     /** The props alone over a key colour: 1 where they cover a pixel. */
     const propsMask = () => {
       const was = others.map((o) => o.visible), bg = g.scene.background, pv = G.player.root.visible;
@@ -104,6 +107,9 @@ const SWINGS = [180, 720];                        // degrees a second
       const n = await page.evaluate(({ run, v, metres }) => {
         const g = window.__game, G = g.G, map = G.map, P = window.__pop, U = map.props.uniforms, cam = g.camera;
         g.stage.clear();
+        // (the props are drawn here without the ground: what a hill hides from him would count as gone. Whether the hills hide
+        // only what they do hide is measured with everything drawn: tools/matanui/movecheck.cjs, and the TURNS below)
+        if (map.occlusion) map.occlusion.enable(false);
         g.travel({ x: run.from[0], z: run.from[1], facing: run.heading });
         for (let i = 0; i < 60; i++) g.step(1);                       // (the island settles about him, as on arrival)
         const sway = U.uSway.value;
@@ -130,6 +136,7 @@ const SWINGS = [180, 720];                        // degrees a second
           p = q;
         }
         U.uSway.value = sway;
+        if (map.occlusion) map.occlusion.enable(true);
         return { frames: steps, framesChanged: frames.filter((f) => f > 0).length, changedPx: frames.reduce((s, f) => s + f, 0), worst, over: frames };
       }, { run, v, metres });
       const over = n.over.filter((f) => f > RUN_FRAME_PX).length;

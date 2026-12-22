@@ -160,6 +160,8 @@ export function createPerfManager({ cfg, bridge = null, store = null, deviceClas
      * A requestAnimationFrame callback at `now` (ms): whether to run a frame.
      */
     tick(now) { return pacer.tick(now); },
+    /** How long the frame being run lasts on the screen (ms), from the real time since the last (pacer.step). */
+    step(ms) { return pacer.step(ms); },
     /**
      * A frame was drawn: `ms` since the last one drawn. Returns whether it was late. Steps the ladder.
      */

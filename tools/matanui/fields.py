@@ -140,10 +140,11 @@ def resample_polyline(points, step_m=2.0):
     return np.interp(t, s, pts[:, 0]), np.interp(t, s, pts[:, 1]), t
 
 
-def dist_polyline(points, values=None):
+def dist_polyline(points, values=None, sharp=False):
     """
     Metres from every grid sample to a map-unit polyline. With `values` (one per vertex) also the value
-    at the nearest point of the line, interpolated along it; otherwise the arc length there (metres).
+    at the nearest point of the line, interpolated along it; otherwise the arc length there (metres). `sharp`: a step in
+    the values stays a step (a waterfall's ledge: the smoothing below drew a 20 m ramp of every one).
     """
     xs, zs, t = resample_polyline(points, W.CELL * 0.5)
     ii, kk = W.to_grid(xs, zs)
@@ -152,13 +153,17 @@ def dist_polyline(points, values=None):
     on = np.ones(SHAPE, bool)
     on[kk, ii] = False
     along = np.zeros(SHAPE)
-    if values is None:
+    if values is None or sharp:
         along[kk, ii] = t
     else:
         pts = np.array([W.map_to_world(u, v) for u, v in points], float)
         s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
         along[kk, ii] = np.interp(t, s, np.asarray(values, float))
     d, (nk, ni) = ndi.distance_transform_edt(on, return_indices=True)
+    if sharp and values is not None:
+        pts = np.array([W.map_to_world(u, v) for u, v in points], float)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        return d * W.CELL, np.interp(ndi.gaussian_filter(along[nk, ni], 2.5, mode='nearest'), s, np.asarray(values, float))
     # (the nearest-point lookup steps from one line sample to the next: smoothed, or it combs the ground)
     return d * W.CELL, ndi.gaussian_filter(along[nk, ni], 2.5, mode='nearest')
 

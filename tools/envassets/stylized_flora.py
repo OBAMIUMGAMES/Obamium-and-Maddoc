@@ -13,8 +13,8 @@ renderer (src/js/world/props.js `card` and `scanbark`) take it unchanged.
             the source's own baked occlusion is carried in COLOR_0.
 
 A tree's or bush's lod1/lod2 keep fewer, larger leaf clusters; its lod3 is the impostor flora_kit draws (crossed
-quads with pictures of its own lod0). Palms and fallen logs are flora_kit's own builders, drawn with painted
-stylized frond, moss and bark pictures. Sources: tools/envassets/cache/megakit (the MegaKit's glTF folder; git-ignored,
+quads with pictures of its own lod0). Fallen logs are flora_kit's own builder, drawn with the pack's bark and a
+painted moss. (The palms went in 0.48.0: the owner keeps only what the pack holds.) Sources: tools/envassets/cache/megakit (the MegaKit's glTF folder; git-ignored,
 never committed: the runtime kit holds only the processed meshes and downscaled pictures).
 
     python3 tools/envassets/stylized_flora.py all      # atlas -> bark -> dec -> models -> impostors -> previews -> report
@@ -101,6 +101,9 @@ SPECS = {
     'isle_tree_c': dict(src='CommonTree_5', h=8.3, green='lowland', cls='tree', bark=TREE_BARK),
     'quiver_a': dict(src='DeadTree_2', h=6.5, green='lowland', cls='tree', bark=[3200, 1200, 340]),
     'quiver_b': dict(src='DeadTree_4', h=5.0, green='lowland', cls='tree', bark=[3200, 1200, 340]),
+    # Ta-Wahi's burnt trees (they were the old charred kit's): the pack's dead trees, their bark charcoal
+    'burnt_a': dict(src='DeadTree_1', h=7.4, green='lowland', cls='tree', bark=[2600, 900, 260], cell=2, char=(1.0, 0.97, 0.95)),
+    'burnt_b': dict(src='DeadTree_3', h=8.2, green='lowland', cls='tree', bark=[2600, 900, 260], cell=2, char=(0.86, 0.83, 0.82)),
     'fir_a': dict(src='Pine_4', h=17.0, green='conifer', cls='tree', bark=TREE_BARK),
     'fir_b': dict(src='Pine_1', h=12.0, green='conifer', cls='tree', bark=TREE_BARK),
     'spruce_a': dict(src='Pine_4', h=21.0, green='spruce', cls='tree', bark=TREE_BARK, snow=True, mirror=True),
@@ -118,6 +121,9 @@ SPECS = {
     'shrub_a': dict(src='Bush_Common', h=1.34, green='shrub', cls='bush'),
     'shrub_b': dict(src='Bush_Common_Flowers', h=1.7, green='shrub', cls='bush'),
     'shrub_c': dict(src='Bush_Large', h=1.12, green='shrub', cls='bush'),
+    # by fresh water and on the upper beaches (they were the old kit's harakeke and bamboo)
+    'longbush_a': dict(src='Bush_Long_1', h=1.35, green='shrub', cls='bush'),
+    'reed_a': dict(src='Grass_Wispy_Tall', h=1.7, green='grass', cls='grass'),
     'fern_a': dict(src='Fern_1', h=0.76, green='fern', cls='fern', width=2.2),
     'fern_b': dict(src='Fern_2', h=0.75, green='fern', cls='fern', width=1.8),
     'broadleaf_a': dict(src='Plant_2', h=1.08, green='plant', cls='plant'),
@@ -137,7 +143,8 @@ if os.path.exists(_LE):
                                            budget=(16000, 5400, 1200, 6))
 # the kit's classes (flora_kit.BUDGETS) and impostor views (flora_kit.IMPOSTORS: unchanged, by the same names)
 CLASS = {'tree': 'tree', 'giant': 'giant', 'bush': 'bush', 'fern': 'fern', 'plant': 'plant', 'grass': 'grass'}
-IMPOSTORS = {k: v for k, v in fk.IMPOSTORS.items() if k in SPECS or k.startswith('palm')}
+IMPOSTORS = {k: v for k, v in fk.IMPOSTORS.items() if k in SPECS}
+IMPOSTORS.update({'burnt_a': (2, (96, 128)), 'burnt_b': (2, (96, 128)), 'longbush_a': (2, (64, 96))})
 IMPOSTORS.update({k: (3, (128, 128)) for k in SPECS if k.startswith('giant_lk_')})
 fk.IMPOSTORS = IMPOSTORS
 
@@ -281,9 +288,6 @@ def stage_atlas(args):
             im = neutral(im)
         pieces[name] = fk.premul_resize(im, size)
         meta[name] = dict(kind='leaf', source=f'megakit:{fn}', mpp=None, anchors={})
-    for name, seed in (('oga_palm02', 1), ('oga_palm39', 2)):        # (flora_kit's palm builder names its sprites so)
-        pieces[name] = paint_frond(seed)
-        meta[name] = dict(kind='leaf', source='painted (stylized_flora.py)', mpp=None, anchors={})
     pieces['moss_patch'] = paint_moss(3)
     meta['moss_patch'] = dict(kind='cluster', source='painted (stylized_flora.py)', mpp=None, anchors={})
     for model, (views, size) in IMPOSTORS.items():
@@ -415,6 +419,7 @@ def build_mk(model, rng):
 
     def place(p):
         q = (p - np.array([0, y0, 0])) * s * mx
+        q[..., 1] -= 0.17 * sp['h'] if cls == 'bush' else 0.0      # (a bush is a ball of cards: set on its lowest corner, its leaves hung over the ground)
         return q
 
     # the crown: its leaf cards' middle and spread
@@ -434,7 +439,7 @@ def build_mk(model, rng):
         D = np.load(dec_path(model))
         spos, _, _, scol, _ = src[bk[0]]
         tree = cKDTree(spos)
-        cell = BARK_OF[bk[0]]
+        cell = sp.get('cell', BARK_OF[bk[0]])                      # (the burnt trees: the twisted tree's grey bark - the dead tree's own is black already)
         for i in range(3):
             pos, uv, tri = D[f'pos{i}'].astype(np.float64), D[f'uv{i}'].astype(np.float64), D[f'tri{i}'].astype(np.int64)
             ao = scol[tree.query(pos)[1]]
@@ -445,6 +450,8 @@ def build_mk(model, rng):
             foot = 0.55 + 0.45 * smoothstep(0.0, 1.5, P[:, 1])
             lift = 0.55 if sp['green'] == 'rain' else 0.35            # (a rainforest trunk stands bare 10 m: not a dark pole)
             col = np.clip(np.concatenate([(lift + (1 - lift) * ao) * foot[:, None], np.zeros((len(P), 1))], 1), 0, 1)
+            if sp.get('char'):
+                col[:, :3] *= np.asarray(sp['char'])
             bark_levels.append((P, nrm, col, uv, tri, cell))
             bark_tris[i] = len(tri)
         trunk = bark_levels[0][0]
@@ -579,7 +586,6 @@ def build_mk(model, rng):
 
 
 fk.MODELS = {**{m: (build_mk, CLASS[sp['cls']], m in IMPOSTORS) for m, sp in SPECS.items()},
-             'palm_a': (fk.build_palm, 'tree', True), 'palm_b': (fk.build_palm, 'tree', True),
              'log_a': (fk.build_log, 'log', False), 'log_b': (fk.build_log, 'log', False)}
 
 
@@ -690,8 +696,7 @@ def stage_report(args):
                   'height, crown radius, trunk radius (a collider; 0 for plants), foot radius, triangles per level, cards per level, the atlas sprites it '
                   'uses and its crown colour from above (sRGB). Sizes in metres at scale 1.')
     d['sources'] = {m: f"megakit:{sp['src']}" for m, sp in SPECS.items()}
-    d['sources'].update({'palm_a': 'flora_kit.build_palm (painted fronds)', 'palm_b': 'flora_kit.build_palm (painted fronds)',
-                         'log_a': 'flora_kit.build_log (MegaKit dead-tree bark)', 'log_b': 'flora_kit.build_log (MegaKit dead-tree bark)'})
+    d['sources'].update({'log_a': 'flora_kit.build_log (MegaKit dead-tree bark)', 'log_b': 'flora_kit.build_log (MegaKit dead-tree bark)'})
     # a leafless tree (quiver_a/b: MegaKit's dead trees) has no crown to colour the far ground with: no key, not null
     for m in d['models'].values():
         if m.get('crownRGB') is None:

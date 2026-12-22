@@ -22,6 +22,7 @@ import { readSurface, surfaceUAt, surfaceNear, surfaceAt, dropAt, groundAlong, h
 import { clamp, lerp, smooth, approach } from './kit.js';
 
 const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0], _sl = { x: 0, z: 0 };
+const _o2 = [0, 0];
 
 // ---------------------------------------------------------------- what CLIMB would do here
 /**
@@ -102,6 +103,22 @@ export function startAirGrab(tr, world) {
 }
 
 /**
+ * Whether what stands by the pull-up's end leaves him room: it pushes him (from `q` to `o`) hardly at all (`endPush`), or
+ * along the top or farther in by no more than `endSide` m, to a place as level where nothing pushes him again - the
+ * pull-up is drawn over to there (stepMantle). Out over the edge: never. (Le-Koro's landing: the Dreadnought's shoulders
+ * reach the great tree from wherever he comes up; 0.48.0.)
+ */
+function endRoom(tr, L, q, o, y) {
+  const g = tr.g, C = tr.cfg.climb, dx = o[0] - q.x, dz = o[1] - q.z, d = Math.hypot(dx, dz);
+  if (d <= C.endPush) return true;
+  if (d > C.endSide || dx * L.nx + dz * L.nz > C.endPush) return false;
+  const h = g.height(o[0], o[1], y + 0.3);
+  if (!(Math.abs(h - y) <= 0.3)) return false;
+  g.pushOut(o[0], o[1], tr.R, y, _o2);
+  return Math.hypot(_o2[0] - o[0], _o2[1] - o[1]) <= C.endPush;
+}
+
+/**
  * Whether he can pull up over ledge L at s: standable ground on its top behind the edge (his radius, and `topDepth`
  * m in), level with it, headroom (`topClear` H) over it, and room for his whole body where the pull-up leaves him - a
  * hand past the edge, where whatever stands within his radius would push him (`endPush`) back over it, from his feet
@@ -130,7 +147,7 @@ export function topOk(tr, L, s) {
   pointOn(L, s, end, _q);
   const feet = rise ? g.height(_q.x, _q.z, L.y + 0.3 + rise * Math.abs(end)) : L.y;
   g.pushOut(_q.x, _q.z, tr.R, rise ? Math.max(L.y, feet) : L.y, _o);
-  if (Math.hypot(_o[0] - _q.x, _o[1] - _q.z) > C.endPush) return false;
+  if (!endRoom(tr, L, _q, _o, rise ? Math.max(L.y, feet) : L.y)) return false;
   // ... and where a natural top's ground lies under the lip there, the pull-up sets his feet down onto it (stepMantle):
   // the walls round him counted from there, a rock's shoulder a step over the lip is two steps over his feet - what
   // pushes him back out over the brink from there leaves him no room either (kini_c03, Tahu, 0.27.0)
@@ -339,7 +356,12 @@ function startMantle(tr, L, s, world, pitch = 0, t0 = 0) {
   const r0 = rootAt(m, t0, _a), rise = (m.ledge - r0.y) * sc;
   pointOn(L, s, (m.wall - r0.z) * sc, _q);
   tr.ledge = L; tr.hs = s;
-  tr.mantle = { reverse: false, ky: clamp((L.y - f.pos.y) / rise, 0.25, 1.3), dx: f.pos.x - _q.x, dz: f.pos.z - _q.z, pitch, then: null };
+  tr.mantle = { reverse: false, ky: clamp((L.y - f.pos.y) / rise, 0.25, 1.3), dx: f.pos.x - _q.x, dz: f.pos.z - _q.z, ex: 0, ez: 0, pitch, then: null };
+  // (what stands by its end: he is drawn clear of it on the way, not pushed when he stands: endRoom)
+  pointOn(L, s, (m.wall - rootAt(m, m.duration, _b).z) * sc, _q);
+  tr.g.pushOut(_q.x, _q.z, tr.R, L.y, _o);
+  const ex = _o[0] - _q.x, ez = _o[1] - _q.z;
+  if (Math.hypot(ex, ez) <= tr.cfg.climb.endSide && ex * L.nx + ez * L.nz <= tr.cfg.climb.endPush) { tr.mantle.ex = ex; tr.mantle.ez = ez; }
   tr.ct = t0;
   tr.sprint = false;
   tr.face = null; tr.ladder = null;
@@ -374,7 +396,8 @@ function stepMantle(tr, dt, ctl, world) {
   const r = rootAt(m, tr.ct, _a);
   const k = Mn.reverse ? 0 : 1 - smooth(0, E.release, tr.ct);
   pointOn(L, tr.hs, (m.wall - r.z) * sc, _q);
-  f.pos.x = _q.x + Mn.dx * k; f.pos.z = _q.z + Mn.dz * k;
+  const e = Mn.reverse ? 0 : smooth(E.release, E.top + 0.1, tr.ct);
+  f.pos.x = _q.x + Mn.dx * k + (Mn.ex || 0) * e; f.pos.z = _q.z + Mn.dz * k + (Mn.ez || 0) * e;
   f.pos.y = L.y + (r.y - m.ledge) * sc * Mn.ky;
   f.facing = L.facing;
   if (Mn.reverse) {

@@ -84,6 +84,9 @@ export class Fighter {
     this.moveRules = null;
     /** His ground speed after the last physics step's friction (physics' free-slide check; NaN: none yet). */
     this.slideVx = NaN; this.slideVz = NaN;
+    /** m he is drawn over (or under) where he stands: his height eased over steps (easeStep; the open world). */
+    this.stepOff = 0;
+    this._ease = { y: 0, v: 0, on: false };
   }
   setState(s) { this.state = s; this.stateT = 0; }
 
@@ -167,8 +170,30 @@ export class Fighter {
     this.slideVx = this.vel.x; this.slideVz = this.vel.z; // (the free-slide check above, next step)
     return wasAir && this.onGround;
   }
+  /**
+   * Ease the height he is drawn at while he walks: `pos` takes the ground as it is - every pebble, sill and stair a step
+   * of up to 0.6 m in one frame - and drawn so he shook. The drawn height follows it as a critically damped follower that
+   * knows the slope it is on (no lag up a hill, his feet stay on it), never more than `most` m off. Nothing in the game's
+   * rules reads it.
+   */
+  easeStep(dt, rate = 20, most = 0.32) {
+    const e = this._ease;
+    if (!(dt > 0)) return;
+    if (!this.onGround || !e.on || Math.abs(this.pos.y - e.y) > 1.2) {
+      this.stepOff *= Math.exp(-rate * dt);                          // (in the air, or put somewhere: what was left fades)
+      if (Math.abs(this.stepOff) < 1e-4) this.stepOff = 0;
+      e.on = this.onGround; e.y = this.pos.y + this.stepOff; e.v = 0;
+      return;
+    }
+    const th = Math.exp(-rate * dt), to = e.y + e.v * dt, r = this.pos.y - to;
+    e.y = to + (1 - th * th) * r;
+    e.v += ((1 - th) * (1 - th) / dt) * r;
+    this.stepOff = Math.max(-most, Math.min(most, e.y - this.pos.y));
+    e.y = this.pos.y + this.stepOff;
+  }
   sync() {
     this.root.position.copy(this.pos);
+    this.root.position.y += this.stepOff;
     this.root.rotation.y = this.facing;
   }
   turnTowards(yaw, rate, dt) {

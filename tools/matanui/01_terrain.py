@@ -38,24 +38,32 @@ K, V, mu = W.GROW, W.RISE, W.mu
 
 # How each region meets the sea. `low`: how much of its coast is low shore (the rest rises in bluffs and cliffs);
 # `rise`: over how many metres from the waterline the land comes up to its own height at a bluff coast.
+# (`cliff`: how high its sea cliffs stand, least and most m)
 COAST = {
-    'ta': {'low': 0.35, 'rise': 38.0 * V},     # black sand between basalt bluffs
-    'ga': {'low': 0.55, 'rise': 44.0 * V},     # beaches on the open coast, cliffs over the bay
-    'po': {'low': 0.50, 'rise': 56.0 * V},     # dunes running into the sea, sandstone heads
-    'le': {'low': 0.75, 'rise': 70.0 * V},     # low jungle shores
-    'ko': {'low': 0.08, 'rise': 26.0 * V},     # ice cliffs
-    'onu': {'low': 0.15, 'rise': 24.0 * V},    # a fjord coast behind its reef
+    'ta': {'low': 0.42, 'rise': 38.0 * V, 'cliff': (7.0, 14.0)},     # black sand between basalt bluffs
+    'ga': {'low': 0.54, 'rise': 44.0 * V, 'cliff': (7.0, 12.0)},     # beaches on the open coast, cliffs over the bay
+    'po': {'low': 0.50, 'rise': 56.0 * V, 'cliff': (9.0, 18.0)},     # dunes running into the sea, sandstone heads
+    'le': {'low': 0.50, 'rise': 70.0 * V, 'cliff': (7.0, 14.0)},     # jungle beaches, mossy heads
+    'ko': {'low': 0.14, 'rise': 26.0 * V, 'cliff': (14.0, 26.0)},    # ice cliffs
+    'onu': {'low': 0.24, 'rise': 24.0 * V, 'cliff': (9.0, 18.0)},    # a fjord coast behind its reef
 }
 BEACH_RISE = 150.0 * V    # the same distance at a beach
+PAD_TILT = 30.0      # m: how much of the land's own rise and fall a village's ground follows (a thirtieth of it)
+WAY_STEEPEST = 0.6    # rise over run: a way up to Ko-Koro (from 0.7 a walker slows, at 1.0 it stops: ground.js)
 ROUTE_GRADE = 0.36        # the steepest a natural route climbs along its line (rise over run)
 ROUTE_MARGIN = 18.0       # routes keep this far from the waterline (m)
 ROUTE_REACH = 140.0       # how far from its line a route may take ground down (m)
 ROUTE_FLOOR = 6.5         # half the width of a route's floor (m): room for the largest fighter to pass another
+MOUTH_LEVEL = 0.12        # m over the sea a river's surface never lies under (at its mouth the sea's own surface takes over)
 RIVER_REACH = 120.0 * K   # how far from its bed a river's valley may reach
 
 
 def seed_of(name):
     return zlib.crc32(name.encode()) % 100000
+
+
+KO_FOOT = 162.0           # how far from Ko-Koro's middle the rock under it reaches (m)
+KO_DROP = (4.0, 2.35)     # its cliffs: m over the sea at the shore, and m up a metre inland (01b_cliffs cuts them into steps)
 
 
 def load_coast():
@@ -66,6 +74,11 @@ def load_coast():
     u, v = W.world_to_map(gx, gz)
     land = ndi.map_coordinates(m, [W.canvas_rows(v), u], order=1, cval=0.0) > 0.5
     land = ndi.binary_opening(land, iterations=1)
+    # (the rock Ko-Koro's plateau stands on: the coast ran 4 m from its rim, 80 m of drop in one 3 m cell - a bare drum
+    # with a sawn foot. A shelf of rock under it gives the drop the ground its cliffs and ledges need: `ko_drop`)
+    x, z = W.map_to_world(*L.SITES['ko_koro']['at'])
+    away = np.hypot(gx - x, gz - z) + F.fbm(271, 70, 3) * 16 + F.fbm(272, 24, 2) * 5
+    land = ndi.binary_closing(land | (away < KO_FOOT), iterations=2) | land
     return land, F.signed_distance(land)
 
 
@@ -81,41 +94,170 @@ def region_weights():
     return {r: e[r] / total for r in e}
 
 
-def shore_character(w):
+def shore_character(w, land):
     """
     How gentle the shore is, 0 (bluffs, cliffs) .. 1 (a beach), as a field over the whole grid: by each
     region's share of low coast, in stretches a few hundred metres long; the layout's beaches are always
     gentle, the cliffs it asks for (Naho Falls) never.
     """
     low = sum(w[r] * COAST[r]['low'] for r in w)
-    n = F.fbm(26, 420, 3) * 0.5 + 0.5
-    g = F.smoothstep(-0.13, 0.13, low - n * 0.92 - 0.04)
+    # which stretches: a real coast's rule - the points that stand out into the waves are worn to cliffs, the bays between
+    # them, sheltered, fill with sand. (By noise alone a shore was as often neither: a slope of grass running into the sea)
+    inside = F.blur(land.astype(np.float64), 75.0)                    # (at the waterline: over a half in a bay, under it on a point)
+    n = np.clip(0.5 - (inside - 0.5) * 2.4 + F.fbm(26, 300, 2) * 0.30, 0, 1)
+    g = F.smoothstep(-0.05, 0.05, low - n * 0.92 - 0.04)
+    # (an islet too small to carry a cliff is a sandbank, but for the rocks of Onu-Wahi's reef and Ko-Wahi's ice)
+    broad = ndi.maximum_filter(ndi.distance_transform_edt(land) * W.CELL, 61)
+    kk, ii = ndi.distance_transform_edt(~land, return_distances=False, return_indices=True)       # (out at sea: its nearest shore's)
+    broad = np.where(land, broad, ndi.gaussian_filter(broad[kk, ii], 9.0))                          # (blended where one shore's reach ends and the next begins)
+    g = np.maximum(g, F.smoothstep(46.0, 30.0, broad) * (1 - F.smoothstep(0.2, 0.5, w['onu'] + w['ko'])))
     for B in L.BEACHES:
         r = mu(B['r_mu'])
         db = F.dist_point(*B['at']) + F.fbm(seed_of(B['id']), 70, 2) * 14 * K
         g = np.maximum(g, F.smoothstep(r * 1.5, r * 0.5, db))
+    # (no sliver of cliff on the edge of a beach: a lip of rock with lower ground behind it)
+    here = F.blur(g * land, 27.0) / np.maximum(F.blur(land.astype(np.float64), 27.0), 0.02)
+    g = np.maximum(g, F.smoothstep(0.42, 0.62, here))
+    ox, oz = W.map_to_world(*L.LAVA['outflow']['pts'][-1])            # (where the lava meets the sea it has built rock, not a beach)
+    gx, gz = W.grid_xz()
+    g = g * F.smoothstep(70.0, 130.0, np.hypot(gx - ox, gz - oz))
     NF = L.NAHO_FALLS
     return g * (1 - F.smoothstep(mu(NF['r_mu']) * 1.15, mu(NF['r_mu']) * 0.7, F.dist_point(*NF['at'])))
 
 
-def ihu():
-    """Mount Ihu: an envelope from the summit and its ridges, broken into crests and couloirs by ridged noise."""
-    H = L.IHU['height']
-    up = H / 345.0                                        # (its widths below were tuned when it stood 345 m)
-    env = np.zeros(F.SHAPE)
+# Mount Ihu's skeleton (the owner: "rework mount ihu ... after looking at mountains in games and real ones";
+# design/mata-nui/COAST_BIOMES_FALLS.md, "Mount Ihu"). `every` m between the side ridges a main ridge throws off, `fork`
+# m between those a side ridge throws off in its turn; `fall`: how steeply each kind comes down, at its head and at its
+# foot; `face`: a face's slope under a crest, further down, and m over which it eases; `apron` m of height over which the
+# mountain's foot eases out into its snow; `fill`: [m the hollows are smoothed over, m the snow in them lies under that]
+IHU_FORM = {'every': (105.0, 170.0), 'fork': (70.0, 120.0), 'fall': ((1.05, 0.62), (1.2, 0.8)), 'face': (2.3, 1.45, 42.0), 'apron': 70.0,
+            'fill': (34.0, 2.0), 'buttress': (4500.0, 24.0), 'seed': 2211}
+
+
+def ihu_ridges():
+    """
+    Mount Ihu's ridges as points: (x, z, height, which ridge). A glaciated peak is what the ice left standing: ridges
+    sharp as knives that meet in a horn, three or four hollowed faces between them (the Matterhorn), and side ridges off
+    each, forking on their way down into buttresses with couloirs between. The layout's ridges are the main ones; the
+    others grow from them, alternately to either side, turned downhill, until they reach the ground or another ridge.
+    """
+    G, rng = IHU_FORM, np.random.default_rng(IHU_FORM['seed'])
+    H, STEP = L.IHU['height'], 5.0
+    pts, ident = [], [0]
+
+    def height_at(x, z, skip):
+        """The mountain so far (without ridge `skip`), at a point."""
+        q = np.concatenate([p for p in pts if p[0, 3] != skip] or [np.zeros((1, 4))])
+        d = np.hypot(q[:, 0] - x, q[:, 1] - z)
+        return float((q[:, 2] - ihu_face(d)).max())
+
+    def keep(line):
+        ident[0] += 1
+        pts.append(np.array([(x, z, y, ident[0]) for x, z, y in line]))
+        return ident[0]
+
+    def grow(x, z, y, ang, fall, parent):
+        """A side ridge from (x, z, y) toward `ang`, coming down as it goes."""
+        line, y0, bend = [], y, rng.uniform(-0.0035, 0.0035)
+        for n in range(200):
+            line.append((x, z, y))
+            ang += bend * STEP + rng.normal(0, 0.05)
+            x, z = x + np.cos(ang) * STEP, z + np.sin(ang) * STEP
+            slope = F.lerp(fall[1], fall[0], np.clip(y / max(y0, 1.0), 0, 1) ** 1.5)
+            y -= STEP * slope * (1.0 + 0.9 * np.sin(n * 0.42 + ident[0]))                # (in steps: shoulders and drops, not a ramp)
+            if y < 6 or (n > 5 and height_at(x, z, parent) > y + 4):
+                break
+        return np.array(line)
+    mains = []
     for r in L.IHU['ridges']:
-        d, top = F.dist_polyline(r['pts'], np.asarray(r['h']) * H)
-        env = F.smax(env, top * np.exp(-(d / (K * (0.85 * top / up + 70))) ** 1.3), 34.0 * up)
-    ds = F.dist_point(*L.IHU['summit'])
-    env = F.smax(env, H * np.exp(-(ds / (230 * K)) ** 1.25), 30.0 * up)
-    env = F.blur(env, 16 * K)
-    crest = F.warp(F.ridged(71, 250, 5, sharp=0.9), 72, 320, 70)
-    fine = F.ridged(73, 70, 3, sharp=0.6)
-    body = env * (0.60 + 0.50 * crest + 0.07 * fine)
-    horn = 34.0 * up * np.exp(-(ds / (60 * K)) ** 2)      # the summit itself stands clear
+        w = np.array([W.map_to_world(*p) for p in r['pts']], float)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(w, axis=0).T))])
+        m = np.arange(0, s[-1], STEP)
+        x, z = np.interp(m, s, w[:, 0]), np.interp(m, s, w[:, 1])
+        off = np.cumsum(rng.normal(0, 1.0, len(m)))
+        off = (off - np.linspace(off[0], off[-1], len(m))) * 0.9                            # (no ridge runs straight)
+        d = np.stack([np.gradient(x), np.gradient(z)], 1) / STEP
+        x, z = x + -d[:, 1] * off, z + d[:, 0] * off
+        y = np.interp(m, s, np.array(r['h']) * H)
+        # (teeth and saddles along the crest, none at its ends)
+        y = y + (9.0 * np.sin(m / 23.0 + rng.uniform(0, 6)) + 6.0 * np.sin(m / 11.0 + rng.uniform(0, 6)) - 8.0) * np.sin(np.pi * np.clip(m / s[-1], 0, 1)) ** 0.5
+        mains.append((keep(np.stack([x, z, y], 1)), np.stack([x, z, y], 1)))
+    second = []
+    for who, line in mains:
+        j, side = rng.uniform(25, 60) / STEP, rng.choice((-1, 1))
+        while j < len(line) - 4:
+            i = int(j)
+            d = line[min(i + 3, len(line) - 1), :2] - line[max(i - 3, 0), :2]
+            ang = np.arctan2(d[1], d[0]) + side * rng.uniform(0.85, 1.25)
+            s = grow(*line[i, :2], line[i, 2] - rng.uniform(2, 12), ang, G['fall'][0], who)
+            if len(s) > 7:
+                second.append((keep(s), s))
+            side = -side
+            j += rng.uniform(*G['every']) * 0.5 / STEP
+        # (and its end comes down to the ground as a ridge, not a wall)
+        d = line[-1, :2] - line[-5, :2]
+        for turn in (-0.5, 0.45):
+            s = grow(*line[-1], np.arctan2(d[1], d[0]) + turn, G['fall'][0], who)
+            if len(s) > 7:
+                second.append((keep(s), s))
+    for who, line in second:
+        j, side = rng.uniform(30, 55) / STEP, rng.choice((-1, 1))
+        while j < len(line) - 5:
+            i = int(j)
+            d = line[min(i + 3, len(line) - 1), :2] - line[max(i - 3, 0), :2]
+            s = grow(*line[i, :2], line[i, 2] - rng.uniform(1, 6), np.arctan2(d[1], d[0]) + side * rng.uniform(0.7, 1.05), G['fall'][1], who)
+            if len(s) > 6:
+                keep(s)
+            side = -side
+            j += rng.uniform(*G['fork']) * 0.5 / STEP
+    return np.concatenate(pts)
+
+
+def ihu_face(d):
+    """How far under its crest a face lies, `d` m out from it: steep under the crest, easing below."""
+    a, b, over = IHU_FORM['face']
+    return b * d + (a - b) * over * (1 - np.exp(-d / over))
+
+
+def ihu():
+    """Mount Ihu over sea level, and which of its ridges each place belongs to (01b_cliffs: its cliffs break from one
+    buttress to the next)."""
+    G, q = IHU_FORM, ihu_ridges()
+    gx, gz = W.grid_xz()
+    # (its faces bend with a slow noise: no plane, no ruled lines)
+    wx, wz = gx + F.fbm(75, 90, 3, grow=False) * 16, gz + F.fbm(76, 90, 3, grow=False) * 16
+    h, ids = np.full(F.SHAPE, -1e9), np.zeros(F.SHAPE, np.int32)
+    for n in np.unique(q[:, 3]):
+        r = q[q[:, 3] == n]
+        for c in range(0, len(r), 24):                                                     # (a stretch at a time, over the ground its faces reach)
+            p = r[c:c + 24]
+            far = p[:, 2].max() / G['face'][1] + 40
+            k0, k1 = (int(np.clip((v - W.Z0) / W.CELL, 0, F.SHAPE[0])) for v in (p[:, 1].min() - far, p[:, 1].max() + far))
+            i0, i1 = (int(np.clip((v - W.X0) / W.CELL, 0, F.SHAPE[1])) for v in (p[:, 0].min() - far, p[:, 0].max() + far))
+            s = np.s_[k0:k1, i0:i1]
+            px, pz = wx[s].astype(np.float32), wz[s].astype(np.float32)
+            for x, z, y, _ in p.astype(np.float32):
+                v = y - ihu_face(np.hypot(px - x, pz - z))
+                up = v > h[s]
+                h[s] = np.where(up, v, h[s])
+                ids[s] = np.where(up, int(n), ids[s])
+    h = np.maximum(h, 0)
+    # the snow and the scree in its hollows: a couloir's bed is rounded, a crest stays sharp
+    h = np.maximum(h, F.blur(h, G['fill'][0]) - G['fill'][1])
+    h = h + F.fbm(77, 34, 3, grow=False) * 5.0 * F.smoothstep(20, 120, h)
+    # its foot eases out: the last `apron` m of height over a widening skirt
+    a = G['apron']
+    h = np.where(h < a, h * h / (2 * a), h - a / 2)
     # the massif builds up from Ko-Wahi's edge inward (foothills, not a wall)
     inland = F.blur(F.signed_distance(F.poly_mask(L.REGIONS['ko'])), 30 * K) + F.fbm(74, 180, 3) * 45 * K
-    return np.maximum(body + horn, 0) * F.smoothstep(-80 * K, 220 * K, inland)
+    # (a buttress is the ground of one ridge or of several slight ones together: cliffs want room to run)
+    big = np.bincount(ids.ravel(), minlength=ids.max() + 1) * W.CELL ** 2
+    core = ndi.distance_transform_edt(ndi.maximum_filter(ids, 3) == ndi.minimum_filter(ids, 3)) * W.CELL
+    deep = ndi.maximum(core, ids, np.arange(ids.max() + 1))
+    few = (big < G['buttress'][0]) | (deep < G['buttress'][1])
+    near = ndi.distance_transform_edt(few[ids], return_distances=False, return_indices=True)
+    ids = ids[near[0], near[1]]
+    return h * F.smoothstep(-80 * K, 140 * K, inland), ids
 
 
 # Mount Ihu's rock (the terrain overhaul): how strongly each of its forms is cut into the massif. `band`: the strata's
@@ -123,8 +265,10 @@ def ihu():
 # bands between them a steep flank is pulled; `cells`: [least, full] grid cells a band must span across the ground for
 # its ledge to be cut (10 m bands 2-3 cells apart on the steepest flanks drew as fine corrugations, aliased on the
 # 3 m grid); `gully`: m of runnel per unit of drained area's log past `gully_from`, cut where the ground lies `hollow`
-# [from, full] m under its 12 m surroundings; `outcrop`: m a crest's rock stands out of it
-IHU_GEO = {'band': 24.0, 'ledge': 0.25, 'cells': (3.0, 6.0), 'gully': 0.55, 'gully_from': 2.3, 'gully_most': 4.5, 'hollow': (0.1, 1.2),
+# [from, full] m under its 12 m surroundings; `couloirs`: the gullies its snow lies in, (m of blur/3 the ground is read
+# through, m cut per unit of the drained area's log, the most m), the wide ones first; `broken`: the ribs' blocks,
+# (seed, m across, m high); `outcrop`: m a crest's rock stands out of it
+IHU_GEO = {'band': 24.0, 'ledge': 0.0, 'broken': ((314, 34.0, 11.0), (315, 13.0, 5.0)), 'couloirs': ((3.0, 2.6, 17.0), (1.6, 1.3, 8.0)), 'cells': (3.0, 6.0), 'gully': 0.55, 'gully_from': 2.3, 'gully_most': 4.5, 'hollow': (0.1, 1.2),
            'outcrop': 2.8}
 
 
@@ -161,26 +305,95 @@ def ihu_geology(h, massif, land, away):
     crest = F.smoothstep(0.3, 3.0, h - F.blur(h, 18.0))
     knobs = F.smoothstep(0.35, 0.8, F.ridged(304, 40, 3, sharp=0.8, grow=False))
     outcrops = G['outcrop'] * m * crest * knobs
-    return np.where(land, h + ledges + outcrops - gully, h), np.where(land, gully, 0.0)
+    out = np.where(land, h + ledges + outcrops - gully, h)
+    # couloirs: carved down the fall lines by what gathers in them, the small ones on what the wide ones left; the ribs
+    # between them stand (the owner: ledges across the flank "look like terraces ... check again how a real mountain looks":
+    # rock and snow both run DOWN a peak's sides. Nothing on it is level)
+    whole = F.smoothstep(20.0, 90.0, massif) * away
+    for r, cut, most in G['couloirs']:
+        s = ndi.gaussian_filter(out, r)
+        gz, gx = np.gradient(s, W.CELL)
+        c = np.clip((np.log1p(flow_accumulation(s + F.fbm(311, 40, 2, grow=False) * 3.0, land)) - 2.0) * cut, 0, most)
+        c = ndi.gaussian_filter(c * F.smoothstep(0.5, 1.0, np.hypot(gx, gz)) * whole, r * 0.55)
+        out = np.where(land, out - c + ndi.gaussian_filter(c, 14.0) * 0.8 * whole, out)
+    # and the ribs are broken rock: blocks and clefts, on what stands out of the snow alone
+    s = ndi.gaussian_filter(out, 1.2)
+    gz, gx = np.gradient(s, W.CELL)
+    rib = F.smoothstep(0.0, 3.5, s - F.blur(out, 24.0)) * F.smoothstep(0.8, 1.3, np.hypot(gx, gz)) * whole
+    broken = sum((F.ridged(seed, wide, 2, sharp=0.9, grow=False) - 0.5) * high for seed, wide, high in G['broken'])
+    return np.where(land, out + broken * rib, out), np.where(land, gully, 0.0)
+
+
+def mangai_ribs(th, r, R):
+    """The ridges that run down a volcano's flanks from its rim to its foot, and the ravines between them: sharp crests, V
+    ravines, none as wide, as high or as straight as the next; each ridge forks as the cone widens, so they stand about as
+    far apart at the foot as under the rim (Batok and Semeru in Java). In [0, 1] (0 a ravine's bed, 1 a ridge's crest),
+    and how deep the ravines lie (m)."""
+    lr = np.log(np.maximum(r, 8.0) / 62.0)
+    rng = np.random.default_rng(1303)
+    p = rng.uniform(0, 2 * np.pi, 16)
+    # (uneven spacing round the cone, and a slow wander on the way down)
+    wander = (0.10 * np.sin(3 * th + p[0]) + 0.075 * np.sin(5 * th + p[1]) + 0.045 * np.sin(8 * th + p[2])
+              + 0.05 * np.sin(2.6 * lr + 4 * th + p[3]) * lr + 0.035 * np.sin(6.0 * lr + 7 * th + p[4]) * np.clip(lr, 0, 1)
+              + F.fbm(733, 60, 2, grow=False) * 0.05)
+    t_ = (th + wander) / (2 * np.pi)
+    saw = lambda n, q=0.0: 1 - np.abs(((t_ * n + q) % 1.0) * 2 - 1)                  # 0 at a ravine, 1 on a crest
+    high = 0.86 + 0.18 * np.sin(6 * th + p[5]) * np.sin(4 * th + p[6]) + 0.16 * np.sin(11 * th + p[7] + 2 * lr)
+    f1, f2 = F.smoothstep(0.35, 0.95, lr + 0.25 * np.sin(5 * th + p[8])), F.smoothstep(1.05, 1.7, lr + 0.25 * np.sin(7 * th + p[9]))
+    a, b, c = saw(13), saw(26), saw(52)                                              # (26's ravines lie in 13's and down the middle of its ridges)
+    rib = a * (1 - 0.34 * f1) + b * 0.34 * f1 * (1 - 0.4 * f2) + c * 0.14 * f2
+    rib = rib - 0.10 * (1 - np.abs(F.fbm(734, 34, 3, grow=False)) * 2.2) * np.sin(np.pi * np.clip(rib, 0, 1))     # (side gullies bite into a ridge's faces)
+    depth = np.minimum(0.42 * 2 * np.pi * np.maximum(r, 40.0) / 13, 36.0) * high * F.lerp(1.0, 0.8, f1)
+    return np.clip(rib, 0, 1), depth
 
 
 def mangai():
-    """The Mangai: a steep cone with a long apron, a crater, gullies down its flanks."""
+    """The Mangai: a volcano - a cone steepest under its rim and easing out into its skirt, its top cut off by its mouth."""
     M = L.MANGAI
     apron, rim = mu(M['apron_mu']), mu(M['crater_r_mu'])
     x0, z0 = W.map_to_world(*M['at'])
     gx, gz = W.grid_xz()
     r = np.hypot(gx - x0, gz - z0)
     th = np.arctan2(gz - z0, gx - x0)
-    cone = M['height'] / (1 + (r / apron) ** 1.6)
-    gull = (np.sin(th * 17 + F.fbm(7, 180, 2) * 3.0) * 0.5 + 0.5) ** 1.5
-    gull2 = (np.sin(th * 41 + F.fbm(9, 90, 2) * 4.0) * 0.5 + 0.5) ** 2
-    fade = F.smoothstep(rim * 1.2, 110 * K, r) * (1 - F.smoothstep(240 * K, 520 * K, r))
-    cone = cone * (1 - 0.13 * gull * fade - 0.05 * gull2 * fade)
-    rim_h = M['height'] / (1 + (rim / apron) ** 1.6)
-    bowl = M['crater_depth'] * (1 - np.clip(r / rim, 0, 1) ** 2.2)
-    cone = np.where(r < rim, rim_h - bowl + F.fbm(8, 18, 2) * 0.8, cone)
-    return cone, r
+    bell = lambda q: M['height'] / (1 + (q / apron) ** 1.6)
+    # the cone: from its rim to `out` m a slope that eases (48 degrees to 31), then the old skirt (a bell's top is round:
+    # the cone read as a thimble)
+    out, top_h = 330.0, bell(rim)
+    s0, s1 = 1.13, 0.6
+    s0, s1 = (v * (top_h - bell(out)) / ((s0 + s1) / 2 * (out - rim)) for v in (s0, s1))
+    q = np.clip(r - rim, -rim, out - rim)
+    cone = np.where(r < out, top_h - s0 * q + (s0 - s1) * q * np.abs(q) / (2 * (out - rim)), bell(r))
+    # the mouth (the owner: "it has to look like the mouth of a vulcano"): a thin broken rim - the ridges of the flanks end in
+    # it as its teeth, their ravines as its notches - open on the side the river of lava leaves by; inside, the rim breaks
+    # off sheer, ledges of old floors stand here and there, and rubble slopes down into the lava
+    rng = np.random.default_rng(505)
+    ph = rng.uniform(0, 2 * np.pi, 12)
+    wave = lambda terms: sum(a * np.sin(n * th + ph[i]) for i, (n, a) in enumerate(terms))
+    rib, depth = mangai_ribs(th, np.full_like(r, rim), rim)
+    R = rim * (1 + wave([(2, 0.07), (3, 0.05), (5, 0.03)])) + (rib - 0.5) * 5.0          # the rim's line
+    level = top_h - M['crater_depth']                                                  # the lava's surface
+    sx, sz = W.map_to_world(*L.LAVA['flow']['pts'][1])
+    arc = np.abs(np.angle(np.exp(1j * (th - np.arctan2(sz - z0, sx - x0))))) * R        # m along the rim from the breach
+    crest = top_h + wave([(1, 5.5), (2, 4.5), (4, 3.0)]) + (F.smoothstep(0.0, 1.0, rib) - 0.55) * depth * 0.48 + F.fbm(8, 22, 2, grow=False) * 2.2
+    crest = F.lerp(level + 5.0, crest, F.smoothstep(14.0, 62.0, arc + F.fbm(13, 20, 2, grow=False) * 5))   # open where the lava leaves
+    foot = R * (0.50 + wave([(3, 0.04), (4, 0.035), (6, 0.03)]))                        # where the rubble meets the lava
+    t = np.clip((R - r) / np.maximum(R - foot, 1.0), 0, 1)
+    u = t + F.fbm(12, 13, 2, grow=False) * 0.05 * np.sin(np.pi * t) + (rib - 0.5) * 0.07 * np.sin(np.pi * t)   # (buttresses and chutes)
+    step = lambda a, b: F.smoothstep(a, b, u)
+    ledge = np.clip(0.5 + wave([(2, 0.5), (3, 0.45), (5, 0.4)]), 0, 1)                  # (1: a ledge half way down; 0: it has fallen)
+    sheer = 0.50 * step(-0.02, 0.17)
+    drop = sheer + (1 - 0.50) * F.lerp(np.clip((u - 0.13) / 0.87, 0, 1) ** 0.85, 0.42 * step(0.34, 0.46) + 0.58 * step(0.44, 1.0), ledge)
+    wall = crest - (crest - (level - 3.5)) * np.clip(drop, 0, 1) + F.fbm(11, 9, 2, grow=False) * 1.1 * np.sin(np.pi * t)
+    outside = cone + (crest - top_h) * F.smoothstep(1.9, 1.0, r / R) + s0 * (R - rim) * F.smoothstep(1.9, 1.0, r / R)
+    cone = np.where(r < R, wall, outside)
+    return cone, r, R, level
+
+
+def soften_rim(h):
+    """The rim's teeth weathered: on a grid of 3 m a notch two samples wide is a spike."""
+    _, r, R, _ = mangai()
+    q = r / R
+    return F.lerp(h, ndi.gaussian_filter(h, 1.0), F.smoothstep(0.84, 0.94, q) * F.smoothstep(1.5, 1.2, q))
 
 
 def flow_accumulation(h, land):
@@ -271,6 +484,23 @@ def through(xs, zs, point, reach, core):
     return xs + (point[0] - xs[i]) * k, zs + (point[1] - zs[i]) * k
 
 
+def to_the_sea(xs, zs, s, sd, seed, out=24.0):
+    """A river's line carried on from its end to the nearest open water and `out` m into it, winding a little."""
+    if float(F.sample(sd, xs[-1:], zs[-1:])[0]) < -out * 0.6:
+        return xs, zs, s
+    x1, z1 = nearest_cell(sd < -out, xs[-1], zs[-1])
+    n = max(3, int(np.hypot(x1 - xs[-1], z1 - zs[-1]) / 2.0))
+    t = np.linspace(0, 1, n + 1)[1:]
+    back = min(20, len(xs) - 1)                                                # (it leaves the old end the way it came)
+    hx, hz = xs[-1] - xs[-1 - back], zs[-1] - zs[-1 - back]
+    q = np.hypot(hx, hz) or 1.0
+    k = np.hypot(x1 - xs[-1], z1 - zs[-1]) * 0.45
+    cx, cz = xs[-1] + hx / q * k, zs[-1] + hz / q * k
+    ex, ez = (1 - t) ** 2 * xs[-1] + 2 * t * (1 - t) * cx + t ** 2 * x1, (1 - t) ** 2 * zs[-1] + 2 * t * (1 - t) * cz + t ** 2 * z1
+    xs, zs = np.concatenate([xs, ex]), np.concatenate([zs, ez])
+    return xs, zs, np.concatenate([[0], np.cumsum(np.hypot(np.diff(xs), np.diff(zs)))])
+
+
 def nearest_cell(mask, x, z):
     """The world position of the grid sample nearest to (x, z) where `mask` holds."""
     _, (nk, ni) = ndi.distance_transform_edt(~mask, return_indices=True)
@@ -304,6 +534,23 @@ def landmark_grounds(h, land, notes):
         return h
     marks = {m['id']: m for m in json.load(open(path))['landmarks']}
     xg, zg = W.grid_xz()
+    # the hills the tunnels' mouths are built into (layout.MOUTH_HILLS): raised only, never cut
+    inland = F.smoothstep(4.0, 26.0, ndi.distance_transform_edt(land) * W.CELL)
+    for key, H in L.MOUTH_HILLS.items():
+        m = marks[key]
+        c, s = np.cos(m['yaw']), np.sin(m['yaw'])
+        dx, dz = xg - m['at'][0], zg - m['at'][2]
+        bx, by = dx * c - dz * s, -(dx * s + dz * c)                    # (by: out of the door +, into the hill -)
+        n = F.fbm(seed_of(key) + 9, 26, 3, grow=False)
+        away, into = np.maximum(np.abs(bx + n * 3.0) - 13.0, 0), -by - 1.0
+        crest = 11.0 + n * 2.0
+        up = np.where(into < 0, 0.0, H['rise'] * F.smoothstep(-3.0, crest + 3.0, into)) - np.maximum(into - crest, 0) * H['fall'] * 0.8
+        front = np.maximum(-into - 10.0, 0) * H['fall']
+        side = H['fall'] * away * (1 + 0.012 * away)
+        hill = m['at'][1] - 0.4 + up - front - side + n * F.smoothstep(4.0, 14.0, np.hypot(bx, np.maximum(-into - 6, 0))) * 1.6
+        laid = F.lerp(h, F.smax(h, hill, 3.0), inland * (hill > h - 6))
+        notes.setdefault('mouth_hills', {})[key] = round(float((laid - h).max()), 1)
+        h = laid
     for G in L.LANDMARK_GROUNDS:
         m = marks.get(G['landmark'])
         if not m:
@@ -319,6 +566,75 @@ def landmark_grounds(h, land, notes):
         moved, h = np.abs(laid - h), laid
         notes.setdefault('landmark_grounds', []).append({'landmark': G['landmark'], 'cells': int((wgt > 0.05).sum()), 'most_m': round(float(moved.max()), 2)})
     return h
+
+
+def smooth_seabed(h, land):
+    """The sea's floor without steps: a sandy shelf beside a cliff's deep foot met it in a wall, and the sea, coloured by its
+    depth, showed it as a hard jagged line. Smoothed among the sea's own samples, from a few metres off the shore out."""
+    sea = (~land).astype(np.float64)
+    d = ndi.distance_transform_edt(~land) * W.CELL
+    out = h
+    for sigma, near, far in ((4.0, 6.0, 24.0), (10.0, 24.0, 80.0)):
+        soft = ndi.gaussian_filter(np.where(land, 0.0, out), sigma) / np.maximum(ndi.gaussian_filter(sea, sigma), 1e-3)
+        out = np.where(land, out, F.lerp(out, np.minimum(soft, -0.4), F.smoothstep(near, far, d)))
+    return out
+
+
+NARROWS = 3.2                                                    # samples: a stream's least half width (shape_banks)
+
+
+def shape_banks(h, land, wet, level, other=None, soft_banks=None, bars=None):
+    """The banks of a fluid along a smooth line. The grid's samples are 3 m apart: a bed cut by whole samples has a stair for
+    a bank, and its water's edge ran in and out of it in teeth (the owner: "weird jagged spots in rivers"); where the bank lay
+    under the water the surface bent down into it, in teeth as well. So the edge is the nought line of the bed's own distance
+    field, smoothed: through it the ground passes the water's level at an even slope, whatever the samples - a ledge of a few
+    metres at a wall's foot, a low levee where the land beside it is lower - and the surface itself is marked on a sample or
+    two under the bank, so that where the two meet is always between two smooth slopes. Not where it runs out into the sea.
+    And a bank no higher than a house comes down to the water in one slope the grass holds on (`soft_banks`: where this may
+    be, 0-1); a wall two samples wide showed its rock as a row of single triangles. A gorge keeps its walls.
+    Returns h, wet, level."""
+    # (a stretch narrower than the smoothing below closed: the stream stood in pools with a dry bed between them. The middle
+    # of every such stretch is given NARROWS samples to either hand first)
+    deep = ndi.distance_transform_edt(wet)
+    middle = wet & (deep >= ndi.maximum_filter(deep, 3)) & (ndi.maximum_filter(deep, 7) < NARROWS)
+    if bars is not None:                                                                   # (not the channels between a braided reach's bars)
+        middle &= ~ndi.binary_dilation(bars, iterations=5)
+    if middle.any():
+        wide = wet | (ndi.distance_transform_edt(~middle) <= NARROWS - 0.4) & land & (True if other is None else ~other)
+        kw, iw = ndi.distance_transform_edt(~wet, return_distances=False, return_indices=True)
+        level, wet = np.where(wide & ~wet, level[kw, iw], level), wide
+    sdm = (ndi.distance_transform_edt(wet) - ndi.distance_transform_edt(~wet)) * W.CELL
+    sdm = ndi.gaussian_filter(sdm, 2.0)
+    kn, in_ = ndi.distance_transform_edt(~wet, return_distances=False, return_indices=True)
+    lev = level[kn, in_]
+    soft = ndi.gaussian_filter(lev, 1.6)
+    lip = ndi.maximum_filter(lev, 5) - ndi.minimum_filter(lev, 5) >= 1.2                            # (a fall's lip: left as it is)
+    lev = np.where(lip, lev, soft)
+    out, into = np.maximum(-sdm, 0), np.maximum(sdm, 0)
+    cap = lev + 0.10 + 0.42 * np.minimum(out, 5.0) + 2.2 * np.maximum(out - 5.0, 0)
+    if soft_banks is not None:
+        near = F.smoothstep(60.0, 40.0, out) * land
+        high = ndi.gaussian_filter(np.where(near > 0, ndi.maximum_filter(np.where(out < 34.0, h - lev, 0.0), 9), 0.0), 7.0)
+        talus = lev + 0.10 + 0.42 * np.minimum(out, 5.0) + 0.58 * np.maximum(out - 5.0, 0)
+        gentle = soft_banks * F.smoothstep(17.0, 11.0, high) * ~ndi.binary_dilation(lip, iterations=8)
+        cap = np.where(out > 0, F.lerp(cap, talus, ndi.gaussian_filter(gentle, 4.0)), cap)
+    levee = lev + 0.10 + 0.34 * np.minimum(out, 4.5) - 0.5 * np.maximum(out - 4.5, 0)
+    side = np.maximum(np.minimum(h, cap), np.where(out < 9.0, levee, -99.0))
+    bed = np.clip(h, lev - 0.05 - 0.55 * into - np.where(into > 4.0, 99.0, 0.0), lev + 0.10 - np.minimum(0.36 * into, 0.8))
+    k = F.smoothstep(0.3, 0.9, lev) * F.smoothstep(34.0, 26.0, out)
+    ok = land if other is None else land & ~other
+    new = np.where(ok, F.lerp(h, np.where(sdm > 0, bed, side), k), h)
+    more = ok & (sdm > -1.7 * W.CELL) & (lev > 0.3) & ~wet & ~lip
+    print('banks: ', int((ok & (np.abs(new - h) > 0.05)).sum()), 'samples shaped,', int(more.sum()), 'marked under them')
+    return new, wet | more, np.where(more, lev, level)
+
+
+def under_falls(h, wet, level):
+    """The rock a fall comes down over stays behind it: a sample whose water stands a metre and more over a neighbour's keeps
+    under the lower one (its corner stood through the falling sheet)."""
+    low = -ndi.maximum_filter(np.where(wet, -level, -1e4), 3)
+    fall = wet & (level - low > 1.0) & (low < 9e3)
+    return np.where(fall, np.minimum(h, low - 0.4), h)
 
 
 def main():
@@ -365,20 +681,26 @@ def main():
     # is applied only where the mountain is: anywhere else it would lift flat ground by a quarter of its blend
     # width, shores included.
     up_i, up_m = L.IHU['height'] / 345.0, L.MANGAI['height'] / 255.0
-    massif = ihu()
+    massif, buttress = ihu()
     h = F.lerp(h, F.smax(h, massif + h * 0.3, 26.0 * up_i), F.smoothstep(2 * up_i, 40 * up_i, massif))
-    cone, r_m = mangai()
+    cone, r_m, rim_r, crater_level = mangai()
     apron = cone * F.smoothstep(780 * K, 320 * K, r_m)
     h = F.lerp(h, F.smax(h, apron + h * 0.12 * F.smoothstep(60 * K, 300 * K, r_m), 16.0 * up_m), F.smoothstep(2 * up_m, 30 * up_m, apron))
-    crater_r = mu(L.MANGAI['crater_r_mu'])
-    crater = r_m < crater_r
-    h = np.where(crater, cone, h)
+    h = F.lerp(h, cone, F.smoothstep(1.6, 1.05, r_m / rim_r))
 
     # ---------------- the shore ----------------
-    G = shore_character(w)
+    G = shore_character(w, land)
     come_up = F.lerp(sum(w[r] * COAST[r]['rise'] for r in w), BEACH_RISE, G)
     d_r = np.maximum(d + F.fbm(27, 70, 2) * np.minimum(d, 14 * V) * 0.9, 0)    # the bluff line does not copy the waterline
     h = 1.5 * F.smoothstep(0, F.lerp(15, 58, G), d) + np.maximum(h, 0) * F.smoothstep(0, come_up, d_r)
+    # the sea cliffs: where it is no beach the land stands up out of the water within a few metres of it, over a narrow shelf
+    # of broken rock, and runs back level behind its edge; lower on an islet too small to carry one
+    tall = sum(w[r] * COAST[r]['cliff'][0] for r in w), sum(w[r] * COAST[r]['cliff'][1] for r in w)
+    tall = F.lerp(tall[0], tall[1], F.fbm(33, 130, 2) * 0.5 + 0.5) * F.smoothstep(6.0, 40.0, ndi.maximum_filter(d, 41))
+    edge = d + F.fbm(34, 24, 2, grow=False) * 3.0 + F.fbm(35, 70, 2) * 5.0
+    face = F.smoothstep(3.0, 13.0, edge) * 0.86 + 0.14 * F.smoothstep(12.0, 40.0, edge)
+    bluff = tall * face * F.smoothstep(0.62, 0.40, G) * F.smoothstep(190.0, 60.0, d)
+    h = F.smax(h, bluff, 1.6) * np.where(bluff > 0.05, 1.0, 0.0) + h * np.where(bluff > 0.05, 0.0, 1.0)
 
     # the cliffs of Naho Bay's south shore, where the Hura-Mafa falls into it
     NF = L.NAHO_FALLS
@@ -468,9 +790,11 @@ def main():
         # them (a height or a hollow, not a drum)
         t = F.smoothstep(r * 0.9 + abs(level - natural) * 2.5, 0.0, out)
         notes[f'natural_{key}'] = round(natural, 1)
-        h = np.where(land & ~water_mask, F.lerp(h, level + (h - level) * 0.035 + F.fbm(seed_of(key) + 1, 24, 2, grow=False) * 0.25, t), h)
+        # (it keeps a thirtieth of the land's own rise and fall, a metre of it at most: under a mountain it would tilt)
+        tilt = S.get('tilt', PAD_TILT)
+        h = np.where(land & ~water_mask, F.lerp(h, level + np.clip(h - level, -tilt, tilt) * 0.035 + F.fbm(seed_of(key) + 1, 24, 2, grow=False) * 0.25, t), h)
         pad = np.maximum(pad, F.smoothstep(r * 0.25, 0.0, out))
-        pads.append((level + (natural - level) * 0.035, np.maximum(out, 0)))   # (the ground's height as laid, at its middle)
+        pads.append((level + float(np.clip(natural - level, -tilt, tilt)) * 0.035, np.maximum(out, 0)))   # (the ground's height as laid, at its middle)
         notes[f'pad_{key}'] = round(level, 1)
 
     # rivers: beds that fall steadily to their mouths; they wind, widen and narrow
@@ -480,6 +804,9 @@ def main():
         else:
             pts = F.meander(F.meander(R['pts'], seed_of(key), 20, 200), seed_of(key) + 1, 6, 60)
         xs, zs, s = F.resample_polyline(pts, 2.0)
+        s_end = s[-1]                                     # (what `fall` is a fraction of: the course as laid out)
+        if key != 'fau':                                  # every river runs out into the sea (the Kini stream and Kanae's outlet died inland)
+            xs, zs, s = to_the_sea(xs, zs, s, sd, seed_of(key))
         RR = L.RIVER_REACHES.get(key)
         if RR:                                            # a widened reach (layout.RIVER_REACHES): its weight along the stream, its course bent to it
             ax, az = RR['at']
@@ -495,26 +822,32 @@ def main():
             bed = np.minimum(np.minimum.accumulate(F.sample(F.blur(h, 5 * K), xs, zs)) - 0.9, np.linspace(floor - 0.6, -0.6, len(bed)))
         elif 'fall' in R:                                 # a stream with a set head and a fall: level above the ledge, then down to the sea
             at, drop = R['fall']
-            s_f = s[-1] * at
-            below = (R['head'] - drop) * np.clip(1 - (s - s_f) / (s[-1] - s_f), 0, 1) ** 0.7 - 0.5
+            s_f = s_end * at
+            below = (R['head'] - drop) * np.clip(1 - (s - s_f) / (s[-1] - 40.0 - s_f), 0, 1) ** 1.15 - 0.7
             above = R['head'] - 0.5 - 0.012 * s / K
             if RR and s_c is not None:                    # the cascade into the reach: the fall below is that much lower
                 above = above - RR['cascade'][1] * F.smoothstep(s_c - 3.0, s_c + 3.0, s)
             bed = np.where(s < s_f - 2, above, below)
         elif 'lip' in R:                                    # the Hura-Mafa: a set fall to the lip of Naho Falls, then the drop
-            lip = s[-1] - 26 * K
-            bed = np.where(s < lip, R['head'] + (R['lip'] - R['head']) * (s / lip) ** 0.8, R['lip'] * np.clip((s[-1] - 6 * K - s) / (20 * K), 0, 1) ** 0.5)
+            # (from the lip it runs down through the cave behind the great mask to its mouth, `mouth` over the sea, and falls
+            # sheer from there: tools/landmarks/naho_falls.py cuts its outlets at that height. Before, one ramp to the sea)
+            lip, mouth = s_end - 26 * K, s_end - 9.2 * K - 11.0
+            chute = R['lip'] - (R['lip'] - R['mouth']) * np.clip((s - lip) / (mouth - lip), 0, 1) ** 1.8
+            bed = np.where(s < lip, R['head'] + (R['lip'] - R['head']) * (s / lip) ** 0.8,
+                           np.where(s < mouth, chute, R['mouth'] * np.clip(1 - (s - mouth) / 4.0, 0, 1) ** 0.5 - 1.3 * F.smoothstep(mouth + 2, mouth + 8, s)))
         elif 'head' in R:                                 # a stream with a set head, falling to the sea
-            bed = np.minimum(bed, R['head'] * (1 - s / s[-1]) ** 0.7 - 0.5)
+            bed = np.minimum(bed, R['head'] * (1 - s / s[-1]) ** 1.1 - 0.5)
         elif key == 'fau':
             bed = np.maximum(bed, end - 0.6)
             bed = np.minimum(bed, np.linspace(L.FAU_SWAMP['level'] - 0.7, end - 0.6, len(bed)))
         else:
             bed = np.maximum(np.minimum(bed, np.linspace(L.LAKES['kanae']['level'] - 0.8, -0.6, len(bed))), -0.8)
         line = list(zip(*W.world_to_map(xs, zs)))
-        dl, lev = F.dist_polyline(line, bed)
+        dl, lev = F.dist_polyline(line, bed, sharp=True)
         sk = seed_of(key)
         half = mu(R['width_mu']) / 2 * (1 + F.fbm(sk + 5, 90, 2) * 0.4)
+        if key in ('kini', 'kanae_out'):                                       # (its mouth opens: a small estuary)
+            half = half * (1 + 1.1 * F.smoothstep(110.0, 0.0, sd))
         # the valley it has cut: the deeper below the land, the wider (never a slot), its sides steepening upward
         dn = np.maximum(dl + F.fbm(sk + 6, 34, 2) * 5 * K, 0)
         side = 1.3 + F.fbm(sk + 7, 120, 2) * 0.45                              # metres out per metre up
@@ -538,9 +871,13 @@ def main():
             bars = (bar > 0.6) & (dl < half)
             gravel_bars |= (bar > 0.3) & (dl < half + 2.0) & land
             notes[f'reach_{key}'] = {'cells': int((wc > 0.5).sum()), 'bar_cells': int((bars & (wc > 0.25)).sum()), 'cascade_s': None if s_c is None else round(float(s_c), 1), 's0': round(float(s0), 1)}
-        h = np.where(land, F.lerp(F.smin(h, valley, 2.0), h, F.smoothstep(RIVER_REACH * 0.6, RIVER_REACH, dn)), h)
-        wet = (dl < half + 1.0) & land & ~bars
-        water = np.where(wet, lev + 0.8, water)             # (0.8 m deep: every river can be forded)
+        # (no stream's valley reaches the Mangai's crown: Kini-Nui's had taken the whole west wall off its crater)
+        spare = np.maximum(F.smoothstep(RIVER_REACH * 0.6, RIVER_REACH, dn), F.smoothstep(rim_r * 3.2, rim_r * 1.5, r_m + F.fbm(sk + 10, 40, 2) * 12))
+        h = np.where(land, F.lerp(F.smin(h, valley, 2.0), h, spare), h)
+        # (the water fills the bed it has: the bed's edge wanders - `dn` - and water kept to the even line `dl` left it dry in
+        # places, its surface's edge bent down into it cell by cell, in teeth)
+        wet = (np.minimum(dl, dn) < half + 4.0) & (h < lev + 1.6) & land & ~bars
+        water = np.where(wet, np.maximum(lev + 0.8, MOUTH_LEVEL), water)      # (0.8 m deep: every river can be forded)
         water_mask |= wet
         notes[f'river_{key}'] = [round(float(bed[0]), 1), round(float(bed[-1]), 1), round(float(s[-1]))]
 
@@ -548,8 +885,9 @@ def main():
     lakes = np.zeros(F.SHAPE, np.uint8)
     for n, (key, Lk) in enumerate(L.LAKES.items(), 1):
         sdl = F.blur(F.signed_distance(F.poly_mask(Lk['poly'])), 6 * K)
-        bank = F.smoothstep(-40 * K, -4 * K, sdl)         # the ground eases down to the shore
-        h = F.lerp(h, np.minimum(h, Lk['level'] + 0.6 + np.maximum(-sdl, 0) * 0.07 / K), bank)
+        far, rise_ = (105.0, 0.13) if key == 'kanae' else (40.0, 0.07)       # the ground eases down to the shore
+        bank = F.smoothstep(-far * K, -4 * K, sdl + F.fbm(36, 60, 2) * 8 * F.smoothstep(-8 * K, -30 * K, sdl))    # (Lake Kanae's hills stood round it as an even wall of rock)
+        h = F.lerp(h, np.minimum(h, Lk['level'] + 0.6 + np.maximum(-sdl, 0) * rise_ / K), bank)
         h = np.where(sdl > -4 * K, np.minimum(h, Lk['level'] + 0.5 - (Lk['depth'] + 0.5) * F.smoothstep(-4 * K, 22 * K, sdl)), h)
         wet = (sdl > -1.0 * K) & (h < Lk['level'])
         lakes[wet] = n
@@ -559,16 +897,21 @@ def main():
     # the lava: the crater's pool, the river to the Lake of Fire, the falls, the lake itself
     lava = np.zeros(F.SHAPE, np.float32)       # lava surface height where there is lava, else 0
     lava_mask = np.zeros(F.SHAPE, bool)
-    pool = r_m < crater_r * 0.72
-    lava = np.where(pool, float(cone[crater].min()) + 1.2, lava)
+    pool = (r_m < rim_r * 0.95) & (h < crater_level - 0.2)       # (the crater's walls stand in it: its shore is where they meet it)
+    lava = np.where(pool, crater_level, lava)
     lava_mask |= pool
     LF = L.LAKE_OF_FIRE
+    lake_far = np.hypot(gx - W.map_to_world(*LF['at'])[0], gz - W.map_to_world(*LF['at'])[1]) - max(LF['size']) * 0.5
     for key, Lv in L.LAVA.items():
         pts = F.meander(F.meander(Lv['pts'], seed_of(key), 16, 180), seed_of(key) + 1, 5, 55)
         xs, zs, s = F.resample_polyline(pts, 2.0)
-        bed = np.minimum.accumulate(F.sample(F.blur(h, 12 * K), xs, zs)) - 3.2
+        top = F.sample(F.blur(h, 12 * K), xs, zs)
+        # (out of the crater's lake at its level: the stream is the lake running over, not a drop out of it)
+        top = np.where(F.sample(r_m / rim_r, xs, zs) < 1.0, crater_level + 2.5, np.minimum(top, crater_level + 2.5))
+        bed = np.minimum.accumulate(top) - 3.2
         if Lv.get('to') == 'sea':                         # it leaves the lake at its level and reaches the sea
-            bed = np.minimum(bed, np.linspace(LF['level'] - 0.6, -0.8, len(bed)))
+            q = F.sample(sd, xs, zs)                      # (level to the delta's edge, then off it)
+            bed = np.where(q > 11.0, LF['level'] - 0.6 - 0.5 * F.smoothstep(60.0, 11.0, q), F.lerp(-1.2, LF['level'] - 1.1, F.smoothstep(3.0, 10.0, q)))
         else:
             bed = np.maximum(bed, LF['level'] - 0.5)
         P = Lv.get('pool')
@@ -576,7 +919,7 @@ def main():
             pr = mu(P['r_mu'])
             pit = max(float(bed[-1]) - P['drop'], 1.0)
             bed = np.where(s > s[-1] - pr + 3 * K, pit, bed)
-        dl, lev = F.dist_polyline(list(zip(*W.world_to_map(xs, zs))), bed)
+        dl, lev = F.dist_polyline(list(zip(*W.world_to_map(xs, zs))), bed, sharp=True)
         half = mu(Lv['width_mu']) / 2 * (1 + F.fbm(seed_of(key) + 3, 60, 2) * 0.45) + F.fbm(seed_of(key) + 4, 16, 2, grow=False) * 1.4   # a ragged edge
         # where the stream runs under a roof of crust (the only places it can be crossed)
         roof = np.zeros(F.SHAPE)
@@ -589,7 +932,11 @@ def main():
             dx = np.hypot(gx - xs[i], gz - zs[i]) + F.fbm(seed_of(X['id']), 22, 2, grow=False) * 2.5
             roof = np.maximum(roof, F.smoothstep(X['r'] + 3, X['r'] - 3, dx))
         t = np.maximum(F.smoothstep(half, half + 16, dl), roof)
-        cut = land & (r_m > crater_r * 0.9)
+        if Lv.get('to') == 'sea':                         # its delta: its own cooled rock, a little higher than the lava, uneven
+            fan = (LF['level'] + 0.9 + F.fbm(98, 14, 2, grow=False) * 1.1) * F.smoothstep(2.0, 9.0, sd + F.fbm(99, 12, 2, grow=False) * 2.0)
+            h = np.where(land & (lake_far > 0), F.lerp(h, fan, F.smoothstep(44.0, 16.0, dl)), h)
+            t = np.maximum(F.smoothstep(half, half + 4, dl), roof)
+        cut = land & (r_m > rim_r * 0.4)
         h = np.where(cut, F.lerp(np.minimum(h, lev), h, t), h)
         hot = (dl < half) & cut & (roof < 0.5)
         lava = np.where(hot, lev + 0.7, lava)
@@ -640,6 +987,10 @@ def main():
     route_d = np.full(F.SHAPE, 1e9)
     detail = np.clip(h - F.blur(h, 9), -0.7, 0.7)                              # the land's small roughness (not its cliffs)
     crossings = [tuple(c) for c in placed['crossings'].values()]
+    # (Mount Ihu rises from its ways as a peak rises from its valleys: ever steeper toward its horn, its ridges and couloirs
+    # running down to the way's own shoulders. Cut as other land is, it stood over them in one bare wall 300 m high)
+    on_ihu = F.smoothstep(15.0, 50.0, massif)
+    ribs = np.clip(massif - F.blur(massif, 55.0), -22.0, 70.0) * on_ihu
     for key, pts in L.ROUTES.items():
         xs, zs, _ = F.resample_polyline(F.meander(pts, seed_of(key), 14, 150), 2.0)
         for c in crossings:
@@ -660,17 +1011,38 @@ def main():
         floor_w = ROUTE_FLOOR + F.fbm(sk + 11, 80, 2) * 2.5                    # the floor's half-width
         side = 2.3 + F.fbm(sk + 12, 110, 2) * 0.8                              # the sides: this many metres out per metre up, steepening
         allowed = np.maximum(lev + (np.maximum(dn - floor_w, 0) / side) ** 1.18, pad_floor)
+        x = np.maximum(dn - floor_w, 0)
+        flank = lev + x * F.lerp(0.45, 1.12, F.smoothstep(0.0, 30.0, x)) + 0.0017 * x * x + ribs * F.smoothstep(4.0, 55.0, x)
+        allowed = F.lerp(allowed, np.maximum(flank, pad_floor), on_ihu)
+        reach = F.lerp(ROUTE_REACH, 900.0, on_ihu)
         cut_to = F.smin(h, allowed, 2.5)
         took = F.smoothstep(0.3, 2.5, h - cut_to)
         cut_to = cut_to + detail * 0.8 * took                                  # the cut ground keeps the land's own roughness
         # a valley is ROUTE_REACH wide at most: what stands higher further out stays (a wall over the way, not a quarried mountain)
-        keep = np.maximum(pad, F.smoothstep(ROUTE_REACH * 0.6, ROUTE_REACH, dn))
+        # (and none takes the Mangai's crown down: it is climbed, or gone round)
+        keep = np.maximum(np.maximum(pad, F.smoothstep(rim_r * 2.6, rim_r * 1.35, r_m + F.fbm(sk + 13, 36, 2) * 10)), F.smoothstep(reach * 0.6, reach, dn))
         ok = land & ~near_fluid
         h = np.where(ok, F.lerp(cut_to, h, keep), h)
         route_d = np.minimum(route_d, dl)
         placed['routes'][key] = [[round(float(x), 1), round(float(z), 1)] for x, z in zip(xs[::5], zs[::5])] + [[round(float(xs[-1]), 1), round(float(zs[-1]), 1)]]
         if moved > 0.5:
             notes.setdefault('routes_moved_inland', {})[key] = round(moved)
+
+    # ---------------- the Mangai's flanks: its ridges and ravines ----------------
+    # (after the erosion, which would round them off. They run from the rim to the foot of the cone and fade out over its
+    #  skirt; the ways, the river of lava and the waters keep their ground)
+    x_m, z_m = W.map_to_world(*L.MANGAI['at'])
+    rib, depth = mangai_ribs(np.arctan2(gz - z_m, gx - x_m), r_m, rim_r)
+    flank = F.smoothstep(rim_r * 1.0, rim_r * 1.18, r_m) * F.smoothstep(470.0, 270.0, r_m) * F.smoothstep(8.0, 40.0, route_d) * land
+    flank = ndi.gaussian_filter(flank * F.smoothstep(4.0, 26.0, ndi.distance_transform_edt(~(water_mask | lava_mask)) * W.CELL) * (1 - pad), 1.0)
+    h = h + flank * ((rib - 0.62) * depth + F.fbm(732, 14, 2, grow=False) * 1.8)
+
+    # ---------------- the gate before Ta-Koro's bridge stands on level ground ----------------
+    # (it stood across a slope: its sill was a step too high to walk up from the beach's side)
+    ax_, az_ = np.array(LF['bridge'], float) / np.hypot(*LF['bridge'])
+    out_, side_ = (gx - centre[0]) * ax_ + (gz - centre[1]) * az_, np.abs((gx - centre[0]) * -az_ + (gz - centre[1]) * ax_)
+    head = F.smoothstep(15.0, 8.5, side_) * F.smoothstep(151.0, 154.5, out_) * F.smoothstep(184.0, 167.0, out_)
+    h = np.where(land & ~lava_mask, F.lerp(h, LF['rock_h'] - 0.03, head), h)
 
     # ---------------- Mount Ihu's own rock: ledges, runnels, outcrops ----------------
     # (last: the erosion would wash them out; and the ways, the grounds, the water and the lava keep their shapes)
@@ -680,18 +1052,52 @@ def main():
     notes['ihu_geology'] = {'summit': round(float(h[np.unravel_index(np.argmax(np.where(massif > 0, h, -1e9)), h.shape)]), 1),
                             'runnels_m': round(float(runnels.max()), 2), 'cells': int((runnels > 0.3).sum())}
 
+    # ---------------- the ways up to Ko-Koro are walked, not climbed ----------------
+    # (the mountain's valleys meet the village's level ground at its edge: where a way comes up over it steeper than
+    #  WAY_STEEPEST the edge is eased, cut above and filled below by as much)
+    for key, P in placed['routes'].items():
+        if 'ko' not in key.split('_'):
+            continue
+        xs, zs, s = resample_xy(np.array([p[0] for p in P]), np.array([p[1] for p in P]), 2.0)
+        p0 = F.sample(F.blur(h, 1.0), xs, zs)
+        gap = np.abs(s[:, None] - s[None, :]) * WAY_STEEPEST
+        eased = ((p0[None, :] + gap).min(1) + (p0[None, :] - gap).max(1)) / 2
+        dl, add = F.dist_polyline(list(zip(*W.world_to_map(xs, zs))), ndi.gaussian_filter1d(eased - p0, 2.0))
+        dry = land & ~ndi.binary_dilation(water_mask | lava_mask, iterations=3)
+        h = np.where(dry, h + add * F.smoothstep(22.0, 7.0, dl), h)
+        notes[f'eased_{key}'] = round(float(np.abs(eased - p0).max()), 1)
+
     # ---------------- the landmarks' grounds (layout.LANDMARK_GROUNDS) ----------------
     h = landmark_grounds(h, land, notes)
 
+    h = soften_rim(h)
+    # Ko-Koro's rock falls to the sea at a slope its cliffs can stand on (its rim and its ground stay)
+    x_k, z_k = W.map_to_world(*L.SITES['ko_koro']['at'])
+    gx_k, gz_k = W.grid_xz()
+    in_ = sd + F.fbm(273, 46, 3, grow=False) * 11 + F.fbm(274, 17, 2, grow=False) * 3.5
+    fall = KO_DROP[0] + KO_DROP[1] * np.maximum(in_, 0)
+    under = F.smoothstep(300.0, 210.0, np.hypot(gx_k - x_k, gz_k - z_k)) * F.smoothstep(1.0, 0.6, pad)
+    h = np.where(land, F.lerp(h, F.smin(h, fall, 5.0), under), h)
     h = np.where(land, np.maximum(h, 0.2), np.minimum(h, sea))
     h = np.where(lava_mask, np.minimum(h, lava - 0.6), h)
     h = np.where(water_mask, np.minimum(h, water - 0.5), h)
+    h = smooth_seabed(h, land)
+    h, water_mask, water = shape_banks(h, land, water_mask, water, ndi.binary_dilation(lava_mask, iterations=3), soft_banks=1 - np.clip(pad * 2, 0, 1), bars=gravel_bars)
+    # the plunge pool of Naho Falls and its way out to the bay: deep, as such a fall digs it (over a hand's depth of water
+    # the sea laid its surf)
+    gx, gz = W.grid_xz()
+    at_naho = F.smoothstep(75.0, 55.0, np.hypot(gx - 296.0, gz + 590.0)) * (water < 0.3) * water_mask
+    h = F.lerp(h, np.minimum(h, -np.minimum(0.45 * ndi.gaussian_filter(ndi.distance_transform_edt(water_mask & (water < 0.3)) * W.CELL, 1.0), 2.8)), at_naho)
+    h, lava_mask, lava = shape_banks(h, land, lava_mask, lava, water_mask)
+    h = under_falls(under_falls(h, water_mask, water), lava_mask, lava)
+    fluid = water_mask | lava_mask
+    fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
 
     np.savez_compressed(f'{W.OUT}/terrain.npz', h=h.astype(np.float32), land=land, sd=sd.astype(np.float32),
                         water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask,
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
-                        ihu=massif.astype(np.float32), runnels=runnels.astype(np.float32), bars=gravel_bars,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
+                        ihu=massif.astype(np.float32), buttress=buttress.astype(np.int16), runnels=runnels.astype(np.float32), bars=gravel_bars,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
                         **{f'w_{r}': w[r].astype(np.float32) for r in w})
     json.dump(placed, open(f'{W.OUT}/placed.json', 'w'), separators=(',', ':'))
     print('height range', round(float(h.min()), 1), round(float(h.max()), 1), notes)

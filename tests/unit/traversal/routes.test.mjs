@@ -61,14 +61,16 @@ test('a block without climb or ledge registers nothing to climb', () => {
   assert.equal(routes.faces.length + routes.ledges.length, 0);
 });
 
-test('a face is found only by a body in front of it, facing it, within reach and between its ends', () => {
+test('a face is found only by a body in front of it, facing it, within reach and no farther than a step past its ends', () => {
   const { routes } = course();
   const y = routes.blocks[0].base;
   const before = 2.5 + R + 0.5;
   assert.ok(routes.faceAhead(0, before, y, Math.PI, R, REACH, TOL), 'before it, facing it');
   assert.equal(routes.faceAhead(0, before, y, 0, R, REACH, TOL), null, 'its back to it');
   assert.equal(routes.faceAhead(0, 2.5 + R + REACH + 0.3, y, Math.PI, R, REACH, TOL), null, 'out of reach');
-  assert.equal(routes.faceAhead(6.6, before, y, Math.PI, R, REACH, TOL), null, 'past its end');
+  const len = routes.faceAhead(0, before, y, Math.PI, R, REACH, TOL).face.len, edge = routes.faceAhead(len / 2 + 0.6, before, y, Math.PI, R, REACH, TOL);
+  assert.ok(edge && edge.s >= R * 0.5 - 1e-6 && edge.s <= len - R * 0.5 + 1e-6, 'a step past its end: held at the end, inside the face');
+  assert.equal(routes.faceAhead(len / 2 + 2.5, before, y, Math.PI, R, REACH, TOL), null, 'well past its end');
   assert.equal(routes.faceAhead(0, before, y + 20, Math.PI, R, REACH, TOL), null, 'above its top');
 });
 

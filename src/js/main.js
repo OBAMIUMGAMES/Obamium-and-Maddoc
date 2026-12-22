@@ -23,10 +23,12 @@ import { WeaponGizmos } from './weaponDebug.js';
 import { buildGlatorian, GLATORIAN_ENV } from './glatorian.js';
 import { buildThrone } from './throne.js';
 import { SelectCinematic, defaultCinematic } from './selectCinematic.js';
+import { freeGpu, inUse } from './modeAssets.js';
 import { LOCATIONS, availableLocations, defaultLocation, stepLocation } from './locations.js';
 import { waveComposition, killScore, waveClearHp, angleDiff } from './combat.js';
 import { LockOn, LockReticle, lockFraming, approachAngle } from './lockOn.js';
-import { frames, slowedTime, slowClock, everyPeriod, setFrameClock } from './timestep.js';
+import { shadowLag } from './perf/shadowLag.js';
+import { frames, slowedTime, slowClock, everyPeriod, setFrameClock, rateLerp, follow } from './timestep.js';
 import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite } from './characterModel.js';
 import { Weapon, WeaponPickup, BladeTrail, pickManifestSpot } from './weapons.js';
 import { WeaponManifestation, WeaponPickupScene } from './weaponEvent.js';
@@ -92,7 +94,7 @@ import { createDeviceBridge } from './perf/device.js';
 import { createGpuTimer, rendererName } from './perf/gpuTimer.js';
 import { deviceClass, CLASSES as DEVICE_CLASSES } from './perf/deviceClass.js';
 import { setHardLod, setLowProps } from './world/props.js';
-import { applyLowShaders, capPointSprites } from './perf/lowShaders.js';
+import { applyLowShaders, applyShadowEdge, capPointSprites } from './perf/lowShaders.js';
 import { setTerrainLite } from './world/terrainMaterial.js';
 import { RUNGS } from './perf/qualityLadder.js';
 import { boundBy } from './perf/frameStats.js';
@@ -119,6 +121,7 @@ const DEVICE = (() => {
 setHardLod(DEVICE.name === 'low');
 setLowProps(DEVICE.name === 'low');   // (the props' low-class detail and shadow casters; world/props.js)
 if (DEVICE.name === 'low') applyLowShaders();   // (the sun's shadow read 4 times a pixel, not 17; perf/lowShaders.js)
+applyShadowEdge();   // (no shadow ends in a straight line at its map's edge)
 capPointSprites(CONFIG.perf.pointSpriteMost);   // (no dust mote drawn over the screen as it passes the camera)   // (the props' hard level switch: no discard in their shaders; world/props.js)
 setTerrainLite(DEVICE.name === 'low');   // (the ground's cheaper shader variant; world/terrainMaterial.js)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: DEVICE.msaa, powerPreference: 'high-performance' });
@@ -321,6 +324,7 @@ function setMap(id) {
   if (G.map && G.map.id === id) return;
   for (const m of Object.values(maps)) m.deactivate();
   G.map = maps[id];
+  if (!G.map.group.parent) scene.add(G.map.group);     // (an arena taken out of the scene while the island was played)
   G.map.activate(scene);
   if (levelsNow && G.map.setPerf) G.map.setPerf(levelsNow);
   // an open world sees as far as its horizon (its own clip planes); an arena keeps the game's
@@ -632,12 +636,43 @@ function warmShaders() {
   }
   // upload every Bohrok type's textures now: the warm-up robots stand out of view, so their first
   // on-screen appearance would otherwise upload them mid-fight
-  for (const tpl of [...Object.values(bohrokTpl), sidorakTpl].filter(Boolean)) tpl.scene.traverse((o) => { if (o.isMesh && o.material.map) renderer.initTexture(o.material.map); });
+  uploadFoes();
   for (const d of temps) { scene.remove(d.root); d.dispose(); }
   // the warm-up trail goes, its material stays: disposing it would release the compiled program, and the first real
   // swing would compile it again mid-fight (every trail draws with the same shaders, so this one keeps them warm)
   for (const { prop, trail } of props) { scene.remove(prop); trail.mesh.removeFromParent(); trail.mesh.geometry.dispose(); }
   setMap(start);
+}
+/** Every robot's pictures on the GPU now, not in the middle of a fight (three leaves one that is there alone). */
+function uploadFoes() {
+  for (const tpl of [...Object.values(bohrokTpl), sidorakTpl].filter(Boolean)) tpl.scene.traverse((o) => { if (o.isMesh && o.material.map) renderer.initTexture(o.material.map); });
+}
+/**
+ * EACH MODE HOLDS ITS OWN (modeAssets.js). Onto the island: the arenas leave the scene, and the GPU lets go of them, of
+ * the robots, of the weapons he does not carry and of the fighters not chosen. They are sent to it again when a menu or
+ * a fight shows them.
+ */
+function releaseFights() {
+  const arenas = Object.values(maps).filter((m) => !m.openWorld);
+  for (const m of arenas) scene.remove(m.group);
+  const foes = [...Object.values(bohrokTpl), sidorakTpl].filter(Boolean).map((t) => t.scene);
+  const idle = [toakuTpl, tahuTpl, dreadTpl, ...Object.values(weaponTpl)].filter(Boolean).map((t) => t.scene);
+  const kept = new Set(Object.values(maps).filter((m) => m.openWorld).map((m) => m.group)), live = [];
+  for (const o of scene.children) if (!kept.has(o) && o.visible) live.push(o);        // (the player, the effects in play)
+  releasePlanet();
+  freeGpu([...arenas.map((m) => m.group), ...foes, ...idle, ...Object.values(showcases).map((f) => f && f.root)], inUse(live));
+}
+/** Into a fight: the island and the underworld let go whole; entered again, they are read again behind the loading screen. */
+function releaseWorlds() {
+  uploadFoes();
+  releaseOnu();
+  const m = maps.matanui;
+  if (!m || G.map === m) return;
+  scene.remove(m.group);
+  m.dispose();
+  freeGpu([m.group], new Set(), true);
+  delete maps.matanui;
+  worldLoad = null;
 }
 
 // ---------- spawning ----------
@@ -982,6 +1017,7 @@ function newGame(id = G.charId, mapId, at = null) {
   hideShowcases();
   const p = createFighter(id);
   const s = at || G.map.start;   // (`at`: the open world's saved place - { x, z, facing, y? })
+  if (!G.map.openWorld) releaseWorlds();
   if (G.map.prepare) G.map.prepare(s.x, s.z, s.y); // an open world builds what is seen from there before the first frame
   p.pos.set(s.x, G.map.groundHeight(s.x, s.z, s.y), s.z);
   p.groundY = p.pos.y;
@@ -1668,15 +1704,16 @@ function loadMataNui(step = () => {}) {
     const data = decodeWorld(d.meta, d.files);
     // (a phone with little memory or a small largest texture gets the rock sheets at half size)
     const smallGpu = renderer.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) <= 4;
-    const { surface, layers, flora, rock, coverAtlas, landmarkTex } = await worldTextures(d, smallGpu);
+    const { surface, layers, flora, rock, coverAtlas, landmarkTex, landmarkStream } = await worldTextures(d, smallGpu);
     const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, kits: d.kits, flora, rock, cover, landmarks: d.landmarks, landmarkTextures: landmarkTex, storage: journeyStore() });
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, currents: d.currents, kits: d.kits, flora, rock, cover, landmarks: d.landmarks, landmarkTextures: landmarkTex, landmarkStream, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
     worldChart = d.chart || null;
+    forgetWorldScript('matanui');                     // (what the island keeps of it, it holds itself)
     maps.matanui = m;
     scene.add(m.group);
     G.worldLoadMs = Math.round(performance.now() - t0);
@@ -1702,7 +1739,7 @@ async function worldTextures(d, smallGpu) {
       const lm = await landmarkTextures({ gpu: pack.landmarks || {} }, { maxAnisotropy: aniso, small: smallGpu });
       forgetWorldScript('matanui-gpu');
       G.worldTextures = { kind: 'astc', mb: Math.round((t.bytes + lm.bytes) / 104857.6) / 10 };
-      return { surface, layers: t.layers, flora: d.flora ? { ...t.flora, bark: d.flora.bark } : null, rock: d.rock ? { ...t.rock, sheet: d.rock.sheet } : null, coverAtlas: t.cover, landmarkTex: lm.textures };
+      return { surface, layers: t.layers, flora: d.flora ? { ...t.flora, bark: d.flora.bark } : null, rock: d.rock ? { ...t.rock, sheet: d.rock.sheet } : null, coverAtlas: t.cover, landmarkTex: lm.textures, landmarkStream: lm.stream };
     } catch (e) {
       console.warn('MATA NUI: the GPU texture pack could not be used; the pictures are decoded instead:', e);
       forgetWorldScript('matanui-gpu');
@@ -1795,6 +1832,7 @@ function releaseOnu() {
   if (!m || G.map === m) return;
   scene.remove(m.group);
   m.dispose();
+  freeGpu([m.group], new Set(), true);
   delete maps.onu;
   onuLoad = null;
 }
@@ -1865,6 +1903,8 @@ async function enterWorld(id = G.charId, at = null, worldId = null) {
     G.mode = 'title'; // (newGame takes it from here)
     newGame(id, wid, place);
     saveJourney();
+    if (map.settle) { G.mode = 'loading'; try { await map.settle(); } finally { G.mode = 'playing'; } }
+    releaseFights();
     // every shader the island and what stands on it need, and one real frame, before the screen clears
     renderer.compile(scene, camera);
     warmShadowPass();
@@ -2097,7 +2137,7 @@ const vsMode = createVsMode({
   createFighter, setScreen, setMap, hideShowcases, configureHud, banner, flash, reticle, playCinematic, weaponHud: applyWeaponHud,
   galaxyHud: (p, put) => galaxyHud(p, put, hud),
   clearHorde: () => { if (G.player || G.enemies.length) clearWorld(); endIntroUi(); },
-  toTitle,
+  toTitle, releaseWorlds,
   setMode: (m) => { G.mode = m; },
 });
 tap('#btn-vs', () => { if (assetsReady) vsMode.open(); });
@@ -2135,6 +2175,8 @@ window.addEventListener('keydown', (e) => {
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
+const shadowAt = new THREE.Vector3(); // where the player stood when the sun's shadow map was last drawn
+const camWas = new THREE.Vector3();   // where the chase camera was heading last frame
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), camScript = new THREE.Vector3(), menuLook = new THREE.Vector3();
 const idleInput = { moveX: 0, moveY: 0, camDX: 0, punch: false, kick: false, grab: false, jump: false, dodge: false, special: false, overflow: false, ultimate: false, lock: false, lockPrev: false, lockNext: false, pickup: false, punchHeld: false, dodgeHeld: false, sprint: false, climb: false, vault: false };
 const NO_CAM = { distance: 1, height: 1, look: 1 }; // fighters without their own camera framing
@@ -2259,7 +2301,7 @@ function stepGame(dt, inp) {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       G.camYawTarget += d * Math.min(1, dt * 0.8);
     }
-    G.camYaw += (G.camYawTarget - G.camYaw) * Math.min(1, dt * 10);
+    G.camYaw += (G.camYawTarget - G.camYaw) * rateLerp(10, dt);
   }
 
   // the stick's frame: the camera's, less the lock's turn off the target's line (blended in and out with
@@ -2357,19 +2399,29 @@ function stepGame(dt, inp) {
     G.camArm = G.camArm < 0 ? arm : G.camArm + (arm - G.camArm) * Math.min(1, dt * (arm < G.camArm ? 14 : 2.5));
     if (G.camArm < dist) { rise = Math.min(C.maxRise, (dist - G.camArm) * C.armRise); dist = G.camArm; }
   }
+  // the fighter as he is drawn (his height eased over steps and pebbles: fighters.js easeStep), and the ground far below
+  // him eased as well: it leaps where he falls past a ledge, and what looks at him must not
+  const py = p.pos.y + p.stepOff;
+  G.camGround = p.onGround || !(Math.abs(G.camGround - p.groundY) < 60) ? p.groundY : G.camGround + (p.groundY - G.camGround) * rateLerp(5, dt);
+  const high = p.onGround ? 0 : Math.max(0, p.pos.y - G.camGround);
   const tx = p.pos.x + Math.sin(G.camYaw) * dist;
   const tz = p.pos.z + Math.cos(G.camYaw) * dist;
-  let ty = p.pos.y + rise + Math.max(0, p.altitude()) * -0.4 + cfg.camera.height * cm.height * (G.specialCam > 0 ? 0.8 : 1) * (1 + cfg.camera.bossLift * G.bossZoom);
+  let ty = py + rise + high * -0.4 + cfg.camera.height * cm.height * (G.specialCam > 0 ? 0.8 : 1) * (1 + cfg.camera.bossLift * G.bossZoom);
   const floor = Math.max(G.map.cameraFloor(tx, tz), G.map.cameraFloor((tx + p.pos.x) / 2, (tz + p.pos.z) / 2));
-  G.camLift += (Math.max(0, floor - ty) - G.camLift) * Math.min(1, dt * 5);
+  G.camLift += (Math.max(0, floor - ty) - G.camLift) * rateLerp(5, dt);
   ty += G.camLift;
   if (G.map.cameraCeiling) ty = Math.min(ty, G.map.cameraCeiling(tx, tz));   // (under a cave's roof)
   camPos.set(tx, ty, tz);
   // the gameplay camera is smoothed on its own; a scripted shot is blended over it (no snaps in or out)
   // (per 60 Hz frame: followLerp a second plus followFloor a frame; over a frame of m 60 Hz frames, compounded)
-  { const m = frames(dt), a = Math.min(1, (dt / m) * cfg.camera.followLerp + cfg.camera.followFloor); G.gameCam.lerp(camPos, dt === 0 ? 0 : m === 1 ? a : 1 - Math.pow(1 - a, m)); }
+  if (dt > 0) {
+    const a = Math.min(1, (dt / frames(dt)) * cfg.camera.followLerp + cfg.camera.followFloor), c = G.gameCam;
+    if (camWas.distanceToSquared(camPos) > 25) camWas.copy(camPos);   // (a new place, not a movement)
+    c.set(follow(c.x, camWas.x, camPos.x, a, dt), follow(c.y, camWas.y, camPos.y, a, dt), follow(c.z, camWas.z, camPos.z, a, dt));
+    camWas.copy(camPos);
+  }
   camera.position.copy(G.gameCam);
-  look.set(p.pos.x, p.pos.y + Math.max(0, p.altitude()) * 0.3 + cfg.camera.lookHeight * cm.look + cfg.camera.bossLook * G.bossZoom, p.pos.z);
+  look.set(p.pos.x, py + high * 0.3 + cfg.camera.lookHeight * cm.look + cfg.camera.bossLook * G.bossZoom, p.pos.z);
   if (G.lockW > 0.001) look.lerp(G.lockFocus, G.lockLook * G.lockW); // locked: partway toward the target
   if (camOverride) {
     camera.position.lerp(camScript.set(camOverride.pos.x, camOverride.pos.y, camOverride.pos.z), camOverride.w);
@@ -2594,7 +2646,8 @@ function frame(now) {
   const t0 = performance.now();
   const ms = lastDrawn ? now - lastDrawn : 0;
   lastDrawn = now;
-  const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20);
+  clock.getDelta();
+  const raw = pm.step(ms) / 1000, dt = Math.min(raw, 1 / 20);   // (whole refreshes, not the callback's wobbling clock: pacer.js)
   pm.pollThermal(raw);
   let inp = input.poll(dt);                           // (dt: the Q/R camera turn per second, not per frame: timestep.js)
   if (curBench.running) {
@@ -2646,6 +2699,11 @@ function renderFrame() {
     sm.autoUpdate = false;
     if (++shadowTick >= lv.shadowEvery) { shadowTick = 0; sm.needsUpdate = true; }
   } else sm.autoUpdate = true;
+  // (and the fighter's own shading under a map drawn before he moved on: perf/shadowLag.js)
+  if (G.player) {
+    if (sm.autoUpdate || sm.needsUpdate || !G.openWorld) { shadowAt.copy(G.player.root.position); shadowLag.value.set(0, 0, 0); }
+    else { shadowLag.value.subVectors(G.player.root.position, shadowAt); if (shadowLag.value.lengthSq() > 9) shadowLag.value.set(0, 0, 0); }
+  }
   const timed = perf.on || curBench.running;
   if (timed) gpuTimer.begin();
   renderer.render(v ? v.scene : scene, v ? v.camera : camera);

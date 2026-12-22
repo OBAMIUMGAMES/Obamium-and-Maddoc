@@ -249,9 +249,9 @@
    ],
    "shadow": 2,
    "tris": [
-    37171,
-    15423,
-    8285
+    40696,
+    16750,
+    5902
    ],
    "materials": {
     "naho_falls_mask": {
@@ -259,16 +259,6 @@
     },
     "naho_falls_rock": {
      "ground": "grass_ground"
-    },
-    "naho_falls_void": {
-     "factor": [
-      0.012,
-      0.014,
-      0.016
-     ],
-     "roughness": 1,
-     "metalness": 0,
-     "unlit": true
     },
     "naho_falls_fall": {
      "factor": [
@@ -297,6 +287,62 @@
     330
    ],
    "shadow": 2,
+   "rock": [
+    {
+     "m": "cave_gate",
+     "b": [
+      0,
+      0
+     ],
+     "y": 0,
+     "s": 1
+    },
+    {
+     "m": "wall_tall",
+     "b": [
+      -15,
+      2.6
+     ],
+     "s": 1,
+     "turn": -0.74
+    },
+    {
+     "m": "wall_a",
+     "b": [
+      -24.5,
+      12.2
+     ],
+     "s": 1.2,
+     "turn": -0.8
+    },
+    {
+     "m": "end_left",
+     "b": [
+      -33,
+      20
+     ],
+     "s": 1,
+     "turn": -0.9
+    },
+    {
+     "m": "wall_steps",
+     "b": [
+      17,
+      -4.6
+     ],
+     "s": 0.8,
+     "turn": 0.04
+    },
+    {
+     "m": "end_right",
+     "b": [
+      27.5,
+      -5
+     ],
+     "s": 0.8,
+     "turn": -0.06
+    }
+   ],
    "clear": [
     {
      "x": [
@@ -315,19 +361,11 @@
     }
    ],
    "tris": [
-    42074,
-    21036,
-    7574
+    1274,
+    666,
+    246
    ],
    "materials": {
-    "po_rock": {
-     "colour": "onu_mouth_po_po_rock_c",
-     "normal": "onu_mouth_po_po_rock_n",
-     "size": 1024,
-     "roughness": 0.702,
-     "metalness": 0.027,
-     "gpuBytes": 1252576
-    },
     "po_void": {
      "factor": [
       0,
@@ -342,12 +380,12 @@
      "colour": "onu_mouth_po_po_stone_c",
      "normal": "onu_mouth_po_po_stone_n",
      "size": 1024,
-     "roughness": 0.626,
-     "metalness": 0.02,
-     "gpuBytes": 1252576
+     "roughness": 0.734,
+     "metalness": 0.023,
+     "gpuBytes": 699136
     }
    },
-   "gpuBytes": 2505152
+   "gpuBytes": 699136
   },
   {
    "id": "onu_mouth_ko",
@@ -363,6 +401,17 @@
     330
    ],
    "shadow": 2,
+   "rock": [
+    {
+     "m": "cave_gate",
+     "b": [
+      0,
+      0
+     ],
+     "y": 0,
+     "s": 0.92
+    }
+   ],
    "clear": [
     {
      "x": [
@@ -381,29 +430,11 @@
     }
    ],
    "tris": [
-    42487,
-    21323,
-    7777
+    1375,
+    729,
+    367
    ],
    "materials": {
-    "ko_rock": {
-     "colour": "onu_mouth_ko_ko_rock_c",
-     "normal": "onu_mouth_ko_ko_rock_n",
-     "size": 1024,
-     "roughness": 0.798,
-     "metalness": 0.018,
-     "gpuBytes": 1252576
-    },
-    "ko_orb_glow": {
-     "factor": [
-      0.62,
-      0.86,
-      1
-     ],
-     "roughness": 0.20000000298023224,
-     "metalness": 0,
-     "unlit": true
-    },
     "ko_ice": {
      "factor": [
       0.7,
@@ -427,12 +458,12 @@
      "colour": "onu_mouth_ko_ko_stone_c",
      "normal": "onu_mouth_ko_ko_stone_n",
      "size": 1024,
-     "roughness": 0.675,
+     "roughness": 0.691,
      "metalness": 0.02,
-     "gpuBytes": 1252576
+     "gpuBytes": 699136
     }
    },
-   "gpuBytes": 2505152
+   "gpuBytes": 699136
   },
   {
    "id": "onu_mouth_pn",
@@ -448,6 +479,35 @@
     330
    ],
    "shadow": 2,
+   "rock": [
+    {
+     "m": "cave_gate",
+     "b": [
+      0,
+      0
+     ],
+     "y": 0,
+     "s": 0.98
+    },
+    {
+     "m": "end_left",
+     "b": [
+      -13.5,
+      -5
+     ],
+     "s": 0.8,
+     "turn": 0.22
+    },
+    {
+     "m": "end_right",
+     "b": [
+      13.5,
+      -5.5
+     ],
+     "s": 0.92,
+     "turn": -0.2
+    }
+   ],
    "clear": [
     {
      "x": [
@@ -466,19 +526,11 @@
     }
    ],
    "tris": [
-    41138,
-    20570,
-    7404
+    1142,
+    572,
+    206
    ],
    "materials": {
-    "pn_rock": {
-     "colour": "onu_mouth_pn_pn_rock_c",
-     "normal": "onu_mouth_pn_pn_rock_n",
-     "size": 1024,
-     "roughness": 0.803,
-     "metalness": 0.02,
-     "gpuBytes": 1252576
-    },
     "pn_void": {
      "factor": [
       0,
@@ -493,27 +545,56 @@
      "colour": "onu_mouth_pn_pn_stone_c",
      "normal": "onu_mouth_pn_pn_stone_n",
      "size": 1024,
-     "roughness": 0.737,
-     "metalness": 0.009,
-     "gpuBytes": 1252576
+     "roughness": 0.745,
+     "metalness": 0.01,
+     "gpuBytes": 699136
     }
    },
-   "gpuBytes": 2505152
+   "gpuBytes": 699136
   },
   {
    "id": "onu_mouth_ta",
    "name": "TA-WAHI TUNNEL",
    "at": [
-    114.8,
-    160.4,
-    609.8
+    120,
+    142,
+    700
    ],
-   "yaw": -2.618,
+   "yaw": -2.99,
    "lod": [
     110,
     330
    ],
    "shadow": 2,
+   "rock": [
+    {
+     "m": "cave_gate",
+     "b": [
+      0,
+      0
+     ],
+     "y": 0,
+     "s": 1
+    },
+    {
+     "m": "end_left",
+     "b": [
+      -14,
+      -5.5
+     ],
+     "s": 0.9,
+     "turn": 0.2
+    },
+    {
+     "m": "end_right",
+     "b": [
+      14,
+      -5
+     ],
+     "s": 1,
+     "turn": -0.2
+    }
+   ],
    "clear": [
     {
      "x": [
@@ -532,19 +613,11 @@
     }
    ],
    "tris": [
-    42040,
-    21024,
-    7576
+    2202,
+    1106,
+    406
    ],
    "materials": {
-    "ta_rock": {
-     "colour": "onu_mouth_ta_ta_rock_c",
-     "normal": "onu_mouth_ta_ta_rock_n",
-     "size": 1024,
-     "roughness": 0.786,
-     "metalness": 0.021,
-     "gpuBytes": 1252576
-    },
     "ta_sill_glow": {
      "factor": [
       1,
@@ -569,12 +642,12 @@
      "colour": "onu_mouth_ta_ta_stone_c",
      "normal": "onu_mouth_ta_ta_stone_n",
      "size": 1024,
-     "roughness": 0.669,
+     "roughness": 0.678,
      "metalness": 0.022,
-     "gpuBytes": 1252576
+     "gpuBytes": 699136
     }
    },
-   "gpuBytes": 2505152
+   "gpuBytes": 699136
   },
   {
    "id": "onu_mouth_le",
@@ -590,6 +663,44 @@
     330
    ],
    "shadow": 2,
+   "rock": [
+    {
+     "m": "cave_mouth",
+     "b": [
+      0,
+      0
+     ],
+     "y": 0,
+     "s": 1
+    },
+    {
+     "m": "end_left",
+     "b": [
+      -13.5,
+      -5.5
+     ],
+     "s": 0.75,
+     "turn": 0.25
+    },
+    {
+     "m": "end_right",
+     "b": [
+      13,
+      -5
+     ],
+     "s": 0.85,
+     "turn": -0.22
+    },
+    {
+     "m": "talus",
+     "b": [
+      8.5,
+      4.2
+     ],
+     "s": 0.7,
+     "turn": -0.4
+    }
+   ],
    "clear": [
     {
      "x": [
@@ -608,28 +719,11 @@
     }
    ],
    "tris": [
-    47056,
-    23522,
-    8424
+    2,
+    2,
+    2
    ],
    "materials": {
-    "le_rock": {
-     "colour": "onu_mouth_le_le_rock_c",
-     "normal": "onu_mouth_le_le_rock_n",
-     "size": 1024,
-     "roughness": 0.784,
-     "metalness": 0.02,
-     "gpuBytes": 1252576
-    },
-    "le_vine": {
-     "factor": [
-      0.1,
-      0.19,
-      0.05
-     ],
-     "roughness": 0.800000011920929,
-     "metalness": 0
-    },
     "le_void": {
      "factor": [
       0,
@@ -641,7 +735,7 @@
      "unlit": true
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
   },
   {
    "id": "suva_ta",
@@ -744,7 +838,7 @@
    "name": "PO-SUVA",
    "at": [
     -133.2,
-    41.3,
+    33.38,
     -1346.8
    ],
    "yaw": 3.0296596039794825,
@@ -840,7 +934,7 @@
    "name": "KO-SUVA",
    "at": [
     -843.6,
-    138.83,
+    136.05,
     0
    ],
    "yaw": -2.1844960486284553,
@@ -1642,6 +1736,52 @@
     }
    },
    "gpuBytes": 1252576
+  },
+  {
+   "id": "ta_sign",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 2,
+   "mound": false,
+   "tris": [
+    8692,
+    4922,
+    3232
+   ],
+   "materials": {
+    "ta_sign_glow": {
+     "factor": [
+      1,
+      0.5,
+      0.12
+     ],
+     "roughness": 0.6000000238418579,
+     "metalness": 0,
+     "unlit": true
+    },
+    "ta_sign_iron": {
+     "factor": [
+      0.1,
+      0.09,
+      0.085
+     ],
+     "roughness": 0.699999988079071,
+     "metalness": 0
+    },
+    "ta_sign_stone": {
+     "colour": "ta_sign_ta_sign_stone_c",
+     "normal": "ta_sign_ta_sign_stone_n",
+     "size": 1024,
+     "roughness": 0.86,
+     "metalness": 0,
+     "gpuBytes": 699136
+    }
+   },
+   "gpuBytes": 699136
   },
   {
    "id": "ta_merlon",

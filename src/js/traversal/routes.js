@@ -37,6 +37,10 @@ export function pointOn(seg, s, d, out = { x: 0, z: 0 }) {
   return out;
 }
 
+// m past a face's ends a body before it still takes hold of it, drawn over to its end (Le-Koro's roots are drawn wider than
+// the part of them that leads to the landing: from their edges CLIMB did nothing)
+const END_SLACK = 1.3;
+
 /** A block of routesData (its centre, its outward yaw, its size): the corners of its front face, left to right. */
 export function blockFront(b) {
   const nx = Math.sin(b.yaw), nz = Math.cos(b.yaw), ux = Math.cos(b.yaw), uz = -Math.sin(b.yaw);
@@ -138,7 +142,7 @@ export class Routes {
 
   /**
    * The climbable face a body at (x, z) with its feet at `y` stands before: its front within `reach` m of the face,
-   * facing it within `tol` rad, not past its ends, its feet between the face's foot and top. Best: the nearest.
+   * facing it within `tol` rad, at most END_SLACK m past its ends (`s`: the place on it he takes hold at), its feet between the face's foot and top. Best: the nearest.
    * @returns {{face:object, s:number, d:number}|null}
    */
   faceAhead(x, z, y, facing, radius, reach, tol) {
@@ -147,11 +151,11 @@ export class Routes {
     for (const it of this.near(x, z, radius + reach + 1)) {
       if (it.kind !== 'face') continue;
       local(it, x, z, L);
-      const m = Math.min(radius * 0.5, it.len / 2);
-      if (L.s < m || L.s > it.len - m || L.d < radius * 0.3 || L.d > radius + reach) continue;
+      const m = Math.min(radius * 0.5, it.len / 2), s = Math.max(m, Math.min(it.len - m, L.s)), off = Math.abs(L.s - s);
+      if (off > END_SLACK || L.d < radius * 0.3 || L.d > radius + reach) continue;
       if (Math.abs(angleDelta(facing, it.facing)) > tol) continue;
       if (y < it.y0 - 0.8 || y > it.y1 - 0.5) continue;
-      if (L.d < bd) { bd = L.d; best = { face: it, s: L.s, d: L.d }; }
+      if (L.d + off < bd) { bd = L.d + off; best = { face: it, s, d: L.d }; }
     }
     return best;
   }

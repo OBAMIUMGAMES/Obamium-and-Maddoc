@@ -1,20 +1,17 @@
 {
  "LOD0": {
-  "naho_falls_mask_LOD0": 13996,
-  "naho_falls_rock_LOD0": 22939,
-  "naho_falls_void_LOD0": 12,
-  "naho_falls_fall_LOD0": 224
+  "naho_falls_mask_LOD0": 14302,
+  "naho_falls_rock_LOD0": 23274,
+  "naho_falls_fall_LOD0": 3120
  },
  "LOD1": {
-  "naho_falls_mask_LOD1": 5597,
-  "naho_falls_rock_LOD1": 9590,
-  "naho_falls_void_LOD1": 12,
-  "naho_falls_fall_LOD1": 224
+  "naho_falls_mask_LOD1": 5904,
+  "naho_falls_rock_LOD1": 9598,
+  "naho_falls_fall_LOD1": 1248
  },
  "LOD2": {
-  "naho_falls_mask_LOD2": 1959,
-  "naho_falls_rock_LOD2": 6090,
-  "naho_falls_void_LOD2": 12,
-  "naho_falls_fall_LOD2": 224
+  "naho_falls_mask_LOD2": 2264,
+  "naho_falls_rock_LOD2": 3358,
+  "naho_falls_fall_LOD2": 280
  }
 }

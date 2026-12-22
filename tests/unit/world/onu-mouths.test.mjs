@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONFIG } from '../../../src/js/config.js';
 import { toLocal } from '../../../src/js/world/landmarksData.js';
+import { cliffGrid } from '../../../src/js/world/cliffs.js';
+import { parseKit } from '../../../src/js/world/propsData.js';
+import { moundHeight } from '../../../src/js/world/ground.js';
 
 const LIST = JSON.parse(readFileSync(new URL('../../../assets/world/landmarks/landmarks.json', import.meta.url))).landmarks;
 const LANDMARK = { po: 'onu_mouth_po', ko: 'onu_mouth_ko', papa_nihu: 'onu_mouth_pn', ta: 'onu_mouth_ta', le: 'onu_mouth_le' };
@@ -39,13 +42,33 @@ for (const q of CONFIG.matanui.onuMouths) {
   });
 }
 
-test('the mouths\' tunnel dark and glow are drawn unlit; their stone is baked', () => {
+test('the mouths\' tunnel dark and glow are drawn unlit; the rock they open in is the cliff kit\'s', () => {
   for (const id of Object.values(LANDMARK)) {
     const L = LIST.find((l) => l.id === id);
     const m = L.materials;
-    const rock = Object.keys(m).find((k) => k.endsWith('_rock'));
-    assert.ok(rock && m[rock].size, `${id}: its rock is a baked texture`);
+    assert.ok(!Object.keys(m).some((k) => /_(rock|vine)$/.test(k)), `${id}: no rock of its own (the owner: "the old look looks out of place")`);
     for (const [k, v] of Object.entries(m)) if (/_(void|glow)$/.test(k)) assert.equal(v.unlit, true, `${id}: ${k} unlit`);
     assert.ok(Object.keys(m).some((k) => k.endsWith('_void')), `${id}: the tunnel's dark`);
+    assert.equal(L.rock[0].m, id === 'onu_mouth_le' ? 'cave_mouth' : 'cave_gate', `${id}: a module with a way in at its threshold`);
+  }
+});
+
+test('the rock is stood where each mouth is, and a body walks in through it and stands on its top', () => {
+  const kit = parseKit(new Uint8Array(readFileSync(new URL('../../../assets/world/kits/cliffs.glb', import.meta.url))));
+  const stood = JSON.parse(readFileSync(new URL('../../../assets/world/matanui/island.json', import.meta.url))).cliffs.find((s) => s.id === 'onu_mouths').pieces;
+  for (const id of Object.values(LANDMARK)) {
+    const L = LIST.find((l) => l.id === id), r = L.rock[0];
+    const p = stood.find((q) => q.m === r.m && Math.hypot(q.x - L.at[0], q.z - L.at[2]) < 0.1);
+    assert.ok(p, `${id}: its rock is on the island`);
+    assert.ok(Math.abs(p.y - L.at[1]) < 0.02 && Math.abs(p.yaw - L.yaw) < 0.001, `${id}: at its sill, turned as it is`);
+    const g = cliffGrid(kit, r.m, CONFIG.matanui.cliffs);
+    const at = (bx, by) => moundHeight(g, bx / r.s, -by / r.s) * r.s;
+    // (the walker is taken down 1.2 m inside: CONFIG.matanui.onuMouths)
+    const half = L.clear[0].x[1] - 0.3;
+    for (const bx of [-half, 0, half]) for (let by = 5; by > -3.5; by -= 0.5) {
+      const h = at(bx, by);
+      assert.ok(!(h > 0.35), `${id}: nothing in the way at (${bx.toFixed(1)}, ${by}): ${h}`);
+    }
+    assert.ok(at(5.5, -3) > 3, `${id}: rock beside the door`);
   }
 });

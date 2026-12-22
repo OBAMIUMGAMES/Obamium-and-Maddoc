@@ -77,7 +77,7 @@ export function fallSpeed(d, run) {
  * Least squares over a graph: x[t] - x[s] as near as can be to each edge's wish, by conjugate gradients (Jacobi
  * preconditioned). Each connected part's mean is left at nought.
  */
-function fitEdges(n, es, et, ew, wish, iterations) {
+export function fitEdges(n, es, et, ew, wish, iterations) {
   const diag = new Float64Array(n), b = new Float64Array(n);
   for (let e = 0; e < es.length; e++) {
     const s = es[e], t = et[e], w = ew[e];

@@ -55,6 +55,28 @@ export function applyLowShaders() {
   THREE.ShaderChunk.shadowmap_pars_fragment = cheapShadowFilter(THREE.ShaderChunk.shadowmap_pars_fragment);
 }
 
+/** The end of three's getShadow (the directional and spot lights'; the first in its chunk). */
+const SHADOW_END = 'return mix( 1.0, shadow, shadowIntensity );';
+
+/**
+ * The shadow chunk with a map's shadows thinning out over the last twelfth of it toward each edge: a shadow the map's
+ * edge crossed ended in a straight line over the ground, moving along with the player. Unchanged if already so, or
+ * when three's chunk is another.
+ * @param {string} chunk three's shadowmap_pars_fragment
+ */
+export function fadeShadowEdge(chunk) {
+  const at = chunk.indexOf(SHADOW_END);
+  if (at < 0 || chunk.includes('mnEdge')) return chunk;
+  return `${chunk.slice(0, at)}vec2 mnEdge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
+		shadowIntensity *= smoothstep( 0.0, 0.085, min( mnEdge.x, mnEdge.y ) );
+		${chunk.slice(at)}`;
+}
+
+/** Thin every shadow map out toward its edges (all classes; once, before the first render). */
+export function applyShadowEdge() {
+  THREE.ShaderChunk.shadowmap_pars_fragment = fadeShadowEdge(THREE.ShaderChunk.shadowmap_pars_fragment);
+}
+
 /** Cap every PointsMaterial's sprites at `px` on screen (all classes). */
 export function capPointSprites(px) {
   THREE.ShaderLib.points.vertexShader = capPointSize(THREE.ShaderLib.points.vertexShader, px);

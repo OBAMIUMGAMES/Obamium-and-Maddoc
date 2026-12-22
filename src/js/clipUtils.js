@@ -105,6 +105,62 @@ export function groundAnchor(scene, clip, clearance = 0) {
   scene.updateMatrixWorld(true);
 }
 
+/** The angle between two rotations of a track (radians), keys `i` and `j` of `v` (quaternions, any length). */
+function keyAngle(v, i, j) {
+  const a = i * 4, b = j * 4;
+  const d = v[a] * v[b] + v[a + 1] * v[b + 1] + v[a + 2] * v[b + 2] + v[a + 3] * v[b + 3];
+  const l = Math.hypot(v[a], v[a + 1], v[a + 2], v[a + 3]) * Math.hypot(v[b], v[b + 1], v[b + 2], v[b + 3]);
+  return 2 * Math.acos(Math.min(1, Math.abs(d) / (l || 1)));
+}
+
+/**
+ * Make a gait's loop run without a jerk (the owner: "he vibrates when he walks and runs"). In place, two faults of the
+ * exports:
+ *   - FLIPPED KEYS: a bone that swings away over one key and back `most` keys later at the latest, ending near where it
+ *     began (a solver's elbow turning over for two frames): those keys are laid on the way between their neighbours;
+ *   - AN OPEN SEAM: a loop cut before its last frames, whose end does not lead into its start (Toaku's run: his hand
+ *     jumped 0.47 m once a stride). A closing key equal to the first is added after as long as the bones need for the gap
+ *     at the pace they move at on both sides of it, and the clip ends there.
+ * @param {THREE.AnimationClip} clip modified in place
+ * @param {{seam?:number, flip?:number, most?:number}} [o] degrees of gap that count as open, of swing that count as a flip
+ * @returns {{flips:number, closed:number}} keys relaid; seconds added
+ */
+export function smoothGait(clip, { seam = 2.5, flip = 20, most = 2 } = {}) {
+  const DEG = Math.PI / 180, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q = new THREE.Quaternion();
+  const turns = clip.tracks.filter((t) => /\.quaternion$/.test(t.name) && t.times.length > 3);
+  let flips = 0;
+  for (const { times, values: v } of turns) {
+    const n = times.length;
+    for (let i = 0; i < n - 2; i++) {
+      if (keyAngle(v, i, i + 1) < flip * DEG) continue;
+      for (let w = 1; w <= most && i + w + 1 < n; w++) {
+        const back = keyAngle(v, i + w, i + w + 1);
+        if (back < flip * DEG || keyAngle(v, i, i + w + 1) > Math.min(back, keyAngle(v, i, i + 1)) * 0.55) continue;
+        q0.fromArray(v, i * 4).normalize(); q1.fromArray(v, (i + w + 1) * 4).normalize();
+        for (let j = 1; j <= w; j++, flips++) q.slerpQuaternions(q0, q1, (times[i + j] - times[i]) / (times[i + w + 1] - times[i])).toArray(v, (i + j) * 4);
+        break;
+      }
+    }
+  }
+  let gap = 0, pace = 0, widest = 0;
+  for (const { times, values: v } of turns) {
+    const n = times.length, g = keyAngle(v, n - 1, 0);
+    const r = (keyAngle(v, n - 2, n - 1) / (times[n - 1] - times[n - 2]) + keyAngle(v, 0, 1) / (times[1] - times[0])) / 2;
+    widest = Math.max(widest, g); gap += g * g; pace += r * g;
+  }
+  if (widest < seam * DEG || !(pace > 0)) return { flips, closed: 0 };
+  const closed = Math.min(0.1, Math.max(1 / 60, gap / pace)), end = clip.duration + closed;
+  for (const t of clip.tracks) {
+    const size = t.getValueSize(), n = t.times.length;
+    const times = new Float32Array(n + 1), values = new t.values.constructor((n + 1) * size);
+    times.set(t.times); times[n] = end;
+    values.set(t.values); values.set(t.values.subarray(0, size), n * size);
+    t.times = times; t.values = values;
+  }
+  clip.duration = end;
+  return { flips, closed };
+}
+
 /** A single frame of `clip` at time t, as a clip (play it held at time 0). */
 export function bakePose(clip, name, t) {
   return bakeSubclip(clip, name, t, t + 1 / 30, 30);

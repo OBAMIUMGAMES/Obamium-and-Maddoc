@@ -17,10 +17,15 @@
  */
 import * as THREE from 'three';
 import { cliffCorners } from './cliffs.js';
+import { streamReach } from './textureStream.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
 
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
+const _m4 = new THREE.Matrix4(), _m5 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
+const _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere();
+/** A caster is in the shadow pass only: none of its instances in the frame's own. */
+function castBegin() { this.count = this.userData.cast; }
+function castEnd() { this.count = 0; }
 const REFILL = 2;             // m the viewer moves before the copies' levels are looked at again
 
 const FRAG_PARS = /* glsl */`
@@ -65,42 +70,6 @@ function metalEnv() {
   return metalEnvTex;
 }
 
-/**
- * Falling water on a landmark (a material named `..._fall`: Naho Falls pouring out of the Kaukau): a translucent sheet
- * over its own UVs (u across it 0..1, v down it from the lip, 0..1), threads of white drawn down it at a speed that
- * grows as it falls, glassy and darker at the lip, a band of white where it lands; no ground (landmarksData.js).
- * Unlit but for the sun's strength (uSunComp's inverse is the scene's dimming), so it fades with the day as the rest.
- */
-function fallMaterial(U) {
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vFallUv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFallUv = uv;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform float uFallTime, uFallLight;
-varying vec2 vFallUv;
-float fallH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float fallN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(fallH(i), fallH(i + vec2(1.0, 0.0)), f.x), mix(fallH(i + vec2(0.0, 1.0)), fallH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
-      .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-  float fu = vFallUv.x, fv = vFallUv.y, ft = uFallTime;
-  float run = fv * (1.0 + fv);                                  // (further down, further run: it gathers speed)
-  float s1 = fallN(vec2(fu * 9.0, run * 4.0 - mod(ft * 1.7, 64.0)));
-  float s2 = fallN(vec2(fu * 23.0, run * 11.0 - mod(ft * 2.9, 64.0)));
-  float threads = smoothstep(0.42, 0.85, s1 * 0.6 + s2 * 0.55);
-  float lip = 1.0 - smoothstep(0.0, 0.1, fv), foot = smoothstep(0.8, 1.0, fv);
-  float white = clamp(0.18 + threads * 0.75 + foot * 0.85 + smoothstep(0.08, 0.25, fv) * 0.15 - lip * 0.25, 0.0, 1.0);
-  vec3 fc = mix(vec3(0.13, 0.36, 0.42), vec3(0.90, 0.95, 0.97), white);
-  float edge = smoothstep(0.0, 0.07, fu) * smoothstep(1.0, 0.93, fu);
-  vec4 diffuseColor = vec4(fc * uFallLight, (0.72 + 0.28 * white) * edge);`);
-  };
-  mat.customProgramCacheKey = () => 'matanui-landmark-fall-1';
-  return mat;
-}
-
 /** A landmark material: lit by the scene, its sun undimmed (uSunComp) and shaded by the island's horizon. */
 /** `afloat` (water.js): every point rides the sea's swell under it, so a leaf lies along the wave. */
 function litMaterial(U, params, afloat = null) {
@@ -133,12 +102,15 @@ transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0))
  * @param {object} o
  * @param {{list:object, files:Object<string, Uint8Array>}} o.data the listing (landmarks.json) and each landmark's file
  * @param {Object<string, {colour:THREE.Texture, normal:THREE.Texture}>} o.textures by `<id>_<material>` (loader.js)
+ * @param {object} [o.stream] what brings the pictures' larger levels as they are neared (textureStream.js; loader.js)
  * @param {import('./ground.js').Ground} o.ground the island's ground rules: each landmark's mound is added to it
  * @param {object} o.cfg CONFIG.matanui.landmarks
  * @param {{uniforms:object}} [o.horizon] the island's horizon (horizon.js)
  * @param {Map<string, {x:number, y:number, z:number, yaw:number, s?:number}[]>} [o.copies] where each `copies` landmark
  *   stands (`s`: times its size)
- * @param {(name:string)=>THREE.Material} [o.groundMaterial] the ground's shader for a part of the ground `name`'s own stone
+ * @param {(name:string, moss:number)=>THREE.Material} [o.groundMaterial] the ground's shader for a part of the ground
+ *   `name`'s own stone; `moss` 0..1: how far its green is an old carving's own growth, not turf on what lies flat
+ * @param {(span:number[])=>THREE.Material} [o.spout] the shader for a landmark's own falling water (water.js)
  * @param {{glsl:string, uniforms:object}} [o.afloat] the sea's swell (water.js `afloat`): a landmark listed `afloat` rides it
  */
 export function createLandmarks(o) {
@@ -146,12 +118,29 @@ export function createLandmarks(o) {
   const group = new THREE.Group();
   group.name = 'landmarks';
   const sky = o.horizon || horizonFallback();
-  const U = { ...sky.uniforms, uSunComp: { value: 1 }, uFill: { value: cfg.fill }, uFallTime: { value: 0 }, uFallLight: { value: 1 } };
+  const U = { ...sky.uniforms, uSunComp: { value: 1 }, uFill: { value: cfg.fill } };
   const tint = new THREE.Color().fromArray(cfg.tint || [1, 1, 1]);
   const shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const materials = [];
   const stats = { drawn: 0, triangles: 0, levels: {} };
   const sites = [];
+  const pictures = new Map();               // a landmark's id -> its streamed pictures (textureStream.js)
+  const streamed = { x: NaN, z: NaN };
+  let viewed = false;                       // whether a camera has been given (view): until then every copy is drawn
+
+  /** What throws a landmark's shadow: its geometry in the shadow pass only, `n` places. */
+  function casterOf(L, name, geo, n) {
+    const caster = new THREE.InstancedMesh(geo, shadowOnly, n);
+    caster.name = `${L.id}:${name}:shadow`;
+    caster.castShadow = true;
+    caster.receiveShadow = false;
+    caster.frustumCulled = false;             // (its instances are chosen: castFrom)
+    caster.userData.cast = n;
+    caster.count = 0;
+    caster.onBeforeShadow = castBegin;
+    caster.onAfterShadow = castEnd;
+    return caster;
+  }
 
   /** A landmark's material `name`: its baked pictures, or its plain colour. */
   function materialOf(L, name) {
@@ -161,8 +150,9 @@ export function createLandmarks(o) {
     const metal = (def.metalness ?? 0) > 0.5;
     const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
     // (a part of the island's own stone: the ground's shader paints it, as it does the cliffs)
-    if (def.ground && o.groundMaterial) { const mat = o.groundMaterial(def.ground); return { mat, textured: false, stone: true }; }
-    if (def.fall) { const mat = fallMaterial(U); materials.push(mat); return { mat, textured: true }; }
+    if (def.ground && o.groundMaterial) { const mat = o.groundMaterial(def.ground, (cfg.moss && cfg.moss[name]) || 0); return { mat, textured: false, stone: true }; }
+    // (falling water of its own, Naho Falls' triangle: the waterfalls' own shader - water.js `spout`)
+    if (def.fall && o.spout) { const mat = o.spout(cfg.spout); materials.push(mat); return { mat, textured: true, water: true }; }
     const mat = t
       ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
         roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
@@ -171,6 +161,14 @@ export function createLandmarks(o) {
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
         : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
     materials.push(mat);
+    // (its pictures' larger levels come and go with the viewer: `follow`)
+    if (t && t.heads && o.stream) {
+      const own = [];
+      if (t.heads[0]) own.push(o.stream.use(t.heads[0], t.colour, (x) => { mat.map = x; }));
+      if (t.heads[1]) own.push(o.stream.use(t.heads[1], t.normal, (x) => { mat.normalMap = x; }));
+      if (!pictures.has(L.id)) pictures.set(L.id, []);
+      pictures.get(L.id).push(...own);
+    }
     return { mat, textured: !!t };
   }
   function geometryOf(a, textured, stone) {
@@ -198,7 +196,7 @@ export function createLandmarks(o) {
     const holder = new THREE.Group();
     holder.name = `landmark:${L.id}`;
     const n = list.length;
-    const levels = [[], [], []], tris = [0, 0, 0], box = new THREE.Box3();
+    const levels = [[], [], []], places = [], casters = [], tris = [0, 0, 0], box = new THREE.Box3();
     for (const [name, e] of parts) {
       const { mat, textured } = materialOf(L, name);
       e.lods.forEach((a, k) => {
@@ -207,26 +205,27 @@ export function createLandmarks(o) {
         if (k === 0) box.union(geo.boundingBox);
         const mesh = new THREE.InstancedMesh(geo, mat, n);
         mesh.name = `${L.id}:${name}:${k}`;
+        // (one list of places a level, whatever the number of its materials)
+        if (places[k]) mesh.instanceMatrix = places[k]; else (places[k] = mesh.instanceMatrix).setUsage(THREE.DynamicDrawUsage);
         mesh.count = 0;
+        mesh.frustumCulled = false;             // (its copies are culled one by one: view)
         mesh.receiveShadow = true;
         mesh.castShadow = false;
         holder.add(mesh);
         levels[k].push(mesh);
         tris[k] += a.index.length / 3;
         if (k === L.shadow && cfg.shadows) {
-          const caster = new THREE.InstancedMesh(geo, shadowOnly, n);
-          caster.name = `${L.id}:${name}:shadow`;
-          caster.castShadow = true;
-          caster.receiveShadow = false;
-          // (`sink`: the caster, a coarser level, let down so far that nowhere it stands out of the drawn one and
-          // shades it in patches - a wide leaf, all but flat)
-          const down = new THREE.Matrix4().makeTranslation(0, -(L.sink || 0), 0);
-          list.forEach((c, i) => caster.setMatrixAt(i, _m4.multiplyMatrices(down, c.matrix)));
-          caster.computeBoundingSphere();
+          const caster = casterOf(L, name, geo, n);
+          if (casters.length) caster.instanceMatrix = casters[0].instanceMatrix;
+          casters.push(caster);
           holder.add(caster);
         }
       });
     }
+    // (`sink`: the caster, a coarser level, let down so far that nowhere it stands out of the drawn one and shades it in
+    // patches - a wide leaf, all but flat)
+    const down = new THREE.Matrix4().makeTranslation(0, -(L.sink || 0), 0);
+    for (const c of list) c.cast = new THREE.Matrix4().multiplyMatrices(down, c.matrix);
     group.add(holder);
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     // (`mound: false`: walked on by its site's decks instead - a treetop deck a body passes under is no hill)
@@ -234,40 +233,111 @@ export function createLandmarks(o) {
     for (const c of list) {
       c.centre = sphere.center.clone().applyMatrix4(c.matrix);
       c.level = -1;
-      c.radius = sphere.radius * (c.s || 1);
-      c.mound = mound ? ground.addMound({ x: c.x, z: c.z, y: c.y, yaw: c.yaw, s: c.s || 1, g: mound, id: `landmark:${L.id}` }) : null;
+      c.drawn = c.casts = -1;
+      c.top = box.max.y * (c.s || 1) + c.y;
+      c.radius = sphere.radius * (c.s || 1) * Math.max(1, c.sz || 1);
+      if (c.p) c.top = c.centre.y + c.radius;                       // (pitched: its box is no measure of its top)
+      // (`air`: it hangs over a way - a battlement over a gate's arch: no ground, whoever comes under it walks on)
+      c.mound = mound && !c.air ? ground.addMound({ x: c.x, z: c.z, y: c.y, yaw: c.yaw, s: c.s || 1, g: mound, id: `landmark:${L.id}` }) : null;
     }
-    sites.push({ L, holder, copies: list, levels, tris, radius: sphere.radius, last: null, drawnTris: 0, level: -1, mound: null });
+    sites.push({ L, holder, copies: list, levels, casters, tris, radius: sphere.radius, last: null, drawnTris: 0, level: -1, mound: null, seen: -1 });
   }
 
-  /** Each copy at the level its distance is worth: the instanced meshes refilled (when the viewer has moved). */
-  function fillCopies(s, at) {
+  /** Each copy at the level its distance is worth (looked at again when the viewer has moved). */
+  function levelCopies(s, at) {
     if (s.last && Math.hypot(at.x - s.last.x, at.z - s.last.z) < REFILL) return;
     s.last = { x: at.x, z: at.z };
     // (a small piece drawn only close by - `far` - keeps its own distances: the game's one pair is for the great ones)
     const lod = (s.L.far && s.L.lod) || cfg.lod || s.L.lod;
-    const counts = [0, 0, 0];
-    let best = 2;
     const far = s.L.far ?? Infinity;   // (a copy further than `far` is not drawn: the pebbles that edge a village's ways)
+    let best = 2;
     for (const c of s.copies) {
       const d = Math.max(0, Math.hypot(at.x - c.centre.x, at.z - c.centre.z) - c.radius);
       if (d > far) { c.level = -1; continue; }
       c.level = landmarkLevel(d, lod, c.level, cfg.slack);
-      const k = c.level, i = counts[k]++;
-      for (const m of s.levels[k]) m.setMatrixAt(i, c.matrix);
-      if (k < best) best = k;
+      if (c.level < best) best = c.level;
+    }
+    s.level = best;
+    if (!viewed) fillCopies(s, null, null);
+  }
+
+  /**
+   * The instanced meshes filled with the copies the camera can see: in its view, not behind the ground. Nothing is
+   * written while the same copies are seen at the same levels.
+   */
+  function fillCopies(s, frustum, occlusion) {
+    const tested = occlusion && occlusion.version !== s.seen;
+    if (tested) s.seen = occlusion.version;
+    let changed = false;
+    for (const c of s.copies) {
+      let k = c.level;
+      if (k >= 0 && occlusion) {
+        if (tested) c.behind = occlusion.hidden(c.centre.x, c.centre.z, c.radius, c.top);
+        if (c.behind) k = -1;
+      }
+      // (a copy just out of the view stays in the list, one step further than it came in at: a turning camera writes seldom)
+      if (k >= 0 && frustum) { _sphere.center.copy(c.centre); _sphere.radius = c.radius + (c.drawn >= 0 ? 6 : 2); if (!frustum.intersectsSphere(_sphere)) k = -1; }
+      if (k !== c.drawn) { c.drawn = k; changed = true; }
+    }
+    if (!changed) return;
+    const counts = [0, 0, 0];
+    for (const c of s.copies) if (c.drawn >= 0) {
+      const i = counts[c.drawn]++;
+      if (s.levels[c.drawn].length) s.levels[c.drawn][0].setMatrixAt(i, c.matrix);
     }
     s.drawnTris = 0;
     s.levels.forEach((ms, k) => {
-      for (const m of ms) {
-        m.count = counts[k];
-        m.visible = counts[k] > 0;
-        m.instanceMatrix.needsUpdate = true;
-        if (counts[k]) m.computeBoundingSphere();
-      }
+      for (const m of ms) { m.count = counts[k]; m.visible = counts[k] > 0; }
+      if (ms.length && counts[k]) upload(ms[0].instanceMatrix, counts[k]);
       s.drawnTris += counts[k] * s.tris[k];
     });
-    s.level = best;
+  }
+  /** Send the first `n` places of a list. */
+  function upload(attr, n) { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * 16); attr.needsUpdate = true; }
+
+  /** Whether a sphere throws a shadow into the sun's shadow map: near enough the line from the viewer to the light. */
+  function inShadowBox(centre, radius, at, light, half) {
+    const x = centre.x - at.x, y = centre.y - at.y, z = centre.z - at.z, along = x * light.x + y * light.y + z * light.z;
+    const r = half * Math.SQRT2 + 2 + radius;
+    return x * x + y * y + z * z - along * along < r * r;
+  }
+  /** The casters filled with what throws a shadow into the map. */
+  function castFrom(at, light, half) {
+    for (const s of sites) {
+      if (!s.casters.length) continue;
+      if (!s.copies) { const n = inShadowBox(s.centre, s.radius, at, light, half) ? 1 : 0; for (const m of s.casters) { m.userData.cast = n; m.visible = n > 0; } continue; }
+      let n = 0, changed = false;
+      for (const c of s.copies) {
+        const k = inShadowBox(c.centre, c.radius, at, light, half) ? n++ : -1;
+        if (k !== c.casts) { c.casts = k; changed = true; }
+      }
+      if (!changed) continue;
+      for (const c of s.copies) if (c.casts >= 0) s.casters[0].setMatrixAt(c.casts, c.cast);
+      for (const m of s.casters) { m.userData.cast = n; m.visible = n > 0; }
+      if (n) upload(s.casters[0].instanceMatrix, n);
+    }
+  }
+
+  /**
+   * The camera this frame is drawn from (call before rendering): only the landmarks and the copies it can see are drawn,
+   * and only what can throw a shadow into the sun's map is in the shadow pass.
+   * @param {THREE.Camera} camera
+   * @param {object|null} occlusion the island's skyline (occlusion.js), at this camera
+   * @param {{at:{x:number, y:number, z:number}, light:THREE.Vector3, half:number}|null} [shadow] the shadow map's middle,
+   *   the way to its light, and half its side
+   */
+  function view(camera, occlusion, shadow = null) {
+    viewed = true;
+    _frustum.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, _m5.copy(camera.matrixWorld).invert()));
+    for (const s of sites) {
+      if (!s.holder.visible) continue;
+      if (s.copies) { fillCopies(s, _frustum, occlusion); continue; }
+      if (!occlusion || occlusion.version === s.seen) continue;
+      s.seen = occlusion.version;
+      s.behind = occlusion.hidden(s.centre.x, s.centre.z, s.radius, s.top);
+      s.levels.forEach((g, k) => { g.visible = k === s.level && !s.behind; });
+    }
+    if (shadow) castFrom(shadow.at, shadow.light, shadow.half);
   }
 
   for (const L of data.list.landmarks) {
@@ -290,10 +360,10 @@ export function createLandmarks(o) {
     holder.rotation.y = L.yaw;
     holder.updateMatrixWorld(true);
     const levels = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
-    const tris = [0, 0, 0];
+    const tris = [0, 0, 0], casters = [];
     const sphere = new THREE.Sphere(), box = new THREE.Box3();
     for (const [name, e] of parts) {
-      const { mat, textured, stone } = materialOf(L, name);
+      const { mat, textured, stone, water } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
         const geo = geometryOf(a, textured, stone);
@@ -304,11 +374,10 @@ export function createLandmarks(o) {
         mesh.castShadow = false;
         levels[k].add(mesh);
         tris[k] += a.index.length / 3;
-        if (k === L.shadow && cfg.shadows) {
-          const caster = new THREE.Mesh(geo, shadowOnly);
-          caster.name = `${L.id}:${name}:shadow`;
-          caster.castShadow = true;
-          caster.receiveShadow = false;
+        if (k === L.shadow && cfg.shadows && !water) {
+          const caster = casterOf(L, name, geo, 1);
+          caster.setMatrixAt(0, _m4.identity());
+          casters.push(caster);
           holder.add(caster);
         }
       });
@@ -320,7 +389,27 @@ export function createLandmarks(o) {
     // its ground: the top of what is drawn, a mound on the island's ground rules
     const mound = landmarkMound(parts, cfg.moundCell, L.clear || []);
     const kept = mound ? ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g: mound, id: `landmark:${L.id}` }) : null;
-    sites.push({ L, holder, levels, tris, centre: sphere.center.clone(), radius: sphere.radius, level: -1, mound: kept });
+    sites.push({ L, holder, levels, casters, tris, centre: sphere.center.clone(), radius: sphere.radius, top: L.at[1] + box.max.y, behind: false, seen: -1, level: -1, mound: kept });
+  }
+
+  /** Which pictures the viewer is near enough to want whole, looked at every `cfg.stream.move` m of his way. */
+  function follow(at) {
+    if (!o.stream) return;
+    if (!(Math.hypot(at.x - streamed.x, at.z - streamed.z) < cfg.stream.move)) {
+      streamed.x = at.x; streamed.z = at.z;
+      const wanted = new Map();
+      for (const s of sites) {
+        const own = pictures.get(s.L.id);
+        if (!own) continue;
+        let d = Infinity;
+        for (const c of s.copies || [s]) d = Math.min(d, Math.hypot(at.x - c.centre.x, at.z - c.centre.z) - (c.radius ?? s.radius));
+        const reach = Math.min(streamReach(s.radius, cfg.stream), (s.L.far ?? Infinity) + 40);
+        s.held = d < reach * (s.held ? cfg.stream.keep : 1);
+        if (s.held) for (const p of own) if (!(wanted.get(p) <= d)) wanted.set(p, d);
+      }
+      o.stream.want(wanted);
+    }
+    o.stream.step();
   }
 
   /**
@@ -332,14 +421,13 @@ export function createLandmarks(o) {
    */
   function update(at, sunComp, deep = false, reflect = 1) {
     U.uSunComp.value = sunComp;
-    U.uFallTime.value = (performance.now() / 1000) % 3600;
-    U.uFallLight.value = Math.min(1, 1 / Math.max(1e-3, sunComp));   // (the sheet is unlit: dimmed as the sun is)
+    follow(at);
     for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
     let drawn = 0, triangles = 0;
     for (const s of sites) {
       if (s.copies) {
         s.holder.visible = !deep;
-        if (!deep) { fillCopies(s, at); drawn++; triangles += s.drawnTris; }
+        if (!deep) { levelCopies(s, at); drawn++; triangles += s.drawnTris; }
         stats.levels[s.L.id] = s.level;
         continue;
       }
@@ -347,7 +435,7 @@ export function createLandmarks(o) {
       const lod = cfg.lod || s.L.lod;
       const level = landmarkLevel(d, lod, s.level, cfg.slack);
       if (level !== s.level) {
-        s.levels.forEach((g, k) => { g.visible = k === level; });
+        s.levels.forEach((g, k) => { g.visible = k === level && !s.behind; });
         s.level = level;
       }
       s.holder.visible = !deep;
@@ -358,14 +446,15 @@ export function createLandmarks(o) {
   }
 
   function dispose() {
+    if (o.stream) o.stream.dispose();                                 // (its textures; the materials' own are their tails again)
     for (const s of sites) {
       if (s.mound) ground.removeMound(s.mound);
       for (const c of s.copies || []) if (c.mound) ground.removeMound(c.mound);
-      s.holder.traverse((m) => { if (m.isMesh && m.material !== shadowOnly) m.geometry.dispose(); });
+      s.holder.traverse((m) => { if (m.isMesh && m.material !== shadowOnly) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); });
     }
     for (const m of materials) { m.dispose(); if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); }
     shadowOnly.dispose();
   }
 
-  return { group, stats, sites, uniforms: U, update, dispose };
+  return { group, stats, sites, uniforms: U, stream: o.stream || null, update, view, dispose };
 }

@@ -73,7 +73,8 @@ test('every world model round-trips through the packer: same layout, same triang
   assert.ok(FILES.length >= 10, 'the landmarks and kits are found');
   for (const f of FILES) {
     const source = new Uint8Array(readFileSync(f)), { bytes, packed } = await packGlb(source);
-    const glb = packed ? reordered(source) : source;
+    // (a model too small for packing to pay is shipped as it is, its triangles in their order all the same)
+    const glb = reordered(source);
     const back = unpackMesh(bytes);
     assert.equal(back.length, glb.length, `${f.pathname}: same length`);
     if (!packed) { assert.deepEqual(back, glb); continue; }

@@ -187,12 +187,35 @@ def cliffs(mat):
         for (_, where), q in lines.items():
             found = [p['g'] for p in q if p['g'] is not None]
             own = max(set(found), key=found.count) if found else names.index('grass_ground')
-            # (a desert cliff is sandstone, Onu-Wahi's its own brown stone, whatever scree lies near: no grey beside the orange)
+            # (a desert cliff is sandstone, Onu-Wahi's its own brown stone, whatever scree lies near: no grey beside the orange.
+            # On their border the ground tells which: brown cliffs stood in the orange dunes round Po-Wahi's tunnel)
             force = {'po': 27, 'onu': 29}.get(where)
-            if force and stone[own] != force:
+            if force and stone[own] not in (27, 29):
                 own = names.index(lies[force])
             for p in q:
                 p['g'] = names.index('grass_ground') if s['id'] in ('ga_shore', 'naho_shore') else own
+    # (where two regions' stones meet - Po-Wahi's orange, Onu-Wahi's dark - one cliff passed from the one to the other between
+    # two blocks (the owner: "some cliff go from a lighter color to a darker one"): each piece shows the share of the other
+    # stone that stands round it, half and half where they meet, none a hundred metres on)
+    ps = [p for s in sites for p in s['pieces']]
+    xz, g = np.array([[p['x'], p['z']] for p in ps]), np.array([p['g'] for p in ps])
+    st = np.array(stone)[g]
+    for i, p in enumerate(ps):
+        d2 = ((xz - xz[i]) ** 2).sum(1)
+        near = np.nonzero(d2 < 130.0 ** 2)[0]
+        other = near[st[near] != st[i]]
+        if not len(other):
+            continue
+        k = np.exp(-d2 / (2 * 46.0 ** 2))
+        share = {int(q): float(k[other[st[other] == q]].sum()) for q in set(st[other])}
+        q = max(share, key=share.get)
+        t = share[q] / (share[q] + float(k[near[st[near] == st[i]]].sum()))
+        t = min(0.5, t)                                                    # (its own never the lesser part: the two sides meet at half)
+        if t < 0.03:
+            continue
+        gs = [int(v) for v in g[other[st[other] == q]]]
+        p['g2'], p['t'] = max(set(gs), key=gs.count), round(t, 2)
+    print('cliffs:', sum('t' in p for p in ps), 'of', len(ps), 'pieces blend two stones')
     return {'cliffs': sites}
 
 
@@ -297,7 +320,8 @@ def main():
         top = np.frombuffer(base64.b64decode(g['top']), '<i2').reshape(g['nz'], g['nx'])
         def world(lx, lz):
             x, z = lm['at'][0] + lx * c + lz * sn, lm['at'][2] - lx * sn + lz * c
-            t = top[int(round((z - g['z0']) / g['cell'])), int(round((x - g['x0']) / g['cell']))]
+            k, i = int(round((z - g['z0']) / g['cell'])), int(round((x - g['x0']) / g['cell']))
+            t = top[k, i] if 0 <= k < g['nz'] and 0 <= i < g['nx'] else -32768       # (off its grid: the island's own ground)
             return r1(x), r1(z), round(float(t) / 100.0, 2) if t != -32768 else ground(x, z)
         ax, az, ay = world(*m['on']['at'])
         sx, sz, sy = world(*m['on']['stand'])

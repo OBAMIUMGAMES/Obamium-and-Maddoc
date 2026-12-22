@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import { read, write, createDefaultContainer, KHR_DF_MODEL_ASTC, KHR_DF_PRIMARIES_BT709, KHR_DF_TRANSFER_SRGB, KHR_DF_TRANSFER_LINEAR } from 'ktx-parse';
 
+/** A KTX 2.0 key's value as text (the reader gives the bytes of a key that is not the format's own), or null. */
+const textOf = (v) => (v ? (typeof v === 'string' ? v : new TextDecoder().decode(v)).replace(/\0+$/, '') : null);
 /** three's ASTC formats by block size. */
 const ASTC_FORMATS = {
   '4x4': THREE.RGBA_ASTC_4x4_Format, '5x4': THREE.RGBA_ASTC_5x4_Format, '5x5': THREE.RGBA_ASTC_5x5_Format,
@@ -54,7 +56,8 @@ export function astcBytes(w, h, bx, by) {
  * @param {Uint8Array} bytes
  * @returns {{format:number, block:number[], srgb:boolean, width:number, height:number, layers:number,
  *   mipmaps:{data:Uint8Array, width:number, height:number}[], bytes:number}} `layers` 0: a plain 2D texture;
- *   `bytes`: what the GPU holds of it, all levels
+ *   `bytes`: what the GPU holds of it, all levels; `head`: the name of the file its larger levels are in
+ *   (textureStream.js), or null
  */
 export function readGpuTexture(bytes) {
   const c = read(bytes);
@@ -72,7 +75,7 @@ export function readGpuTexture(bytes) {
     total += want;
     return { data: lv.levelData, width: w, height: h };
   });
-  return { format: ASTC_FORMATS[`${bx}x${by}`], block: [bx, by], srgb, width: c.pixelWidth, height: c.pixelHeight, layers, mipmaps, bytes: total };
+  return { format: ASTC_FORMATS[`${bx}x${by}`], block: [bx, by], srgb, width: c.pixelWidth, height: c.pixelHeight, layers, mipmaps, bytes: total, head: textOf(c.keyValue.head) };
 }
 
 /**
@@ -82,7 +85,7 @@ export function readGpuTexture(bytes) {
  * @param {{width:number, height:number, layers?:number, block:number[], srgb:boolean}} o `layers` 0: a plain 2D texture
  * @returns {Uint8Array}
  */
-export function writeGpuTexture(levels, { width, height, layers = 0, block, srgb }) {
+export function writeGpuTexture(levels, { width, height, layers = 0, block, srgb, head = null }) {
   const [bx, by] = block;
   const c = createDefaultContainer();
   c.vkFormat = astcVkFormat(bx, by, srgb);
@@ -100,7 +103,7 @@ export function writeGpuTexture(levels, { width, height, layers = 0, block, srgb
   dfd.bytesPlane = [16, 0, 0, 0, 0, 0, 0, 0];
   // one sample: the whole 128-bit block, ASTC data (channel type 0)
   dfd.samples = [{ bitOffset: 0, bitLength: 127, channelType: 0, samplePosition: [0, 0, 0, 0], sampleLower: 0, sampleUpper: 0xffffffff }];
-  c.keyValue = { KTXorientation: 'rd' };   // (row 0 is the picture's top, as the game uploads its pictures: flipY false)
+  c.keyValue = { KTXorientation: 'rd', ...(head ? { head: new TextEncoder().encode(head) } : {}) };   // (row 0 is the picture's top, as the game uploads its pictures: flipY false)
   return write(c);
 }
 

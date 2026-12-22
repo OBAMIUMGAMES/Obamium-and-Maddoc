@@ -5,7 +5,7 @@
   "cover": {
    "file": "cover.ktx2",
    "source": "assets/world/kits/cover.webp",
-   "sha256": "0d2ce96ba21c91440b5a22164f4866df8a8617e92b37a12283f8479b7ecfebd2",
+   "sha256": "971a80c1794d303fbe941a15e7328a022eb682c185f7f205d06c8b014069d59b",
    "block": [
     6,
     6
@@ -18,8 +18,8 @@
    "gpuBytes": 626288,
    "rgba8Bytes": 5592404,
    "psnr": {
-    "mean": 38.49,
-    "worst": 38.49
+    "mean": 40.69,
+    "worst": 40.69
    }
   },
   "ground": {
@@ -45,7 +45,7 @@
   "foliage": {
    "file": "foliage.ktx2",
    "source": "assets/world/kits/foliage.webp",
-   "sha256": "076b021b1ad011d1eb391b0d6ff4fbf500b6a05effc5dd159bc784efa9946312",
+   "sha256": "aecd9e44e90253dd1044be97c393a10a0f0aa3442bc381d51fef9ab389d3aea3",
    "block": [
     6,
     6
@@ -58,8 +58,8 @@
    "gpuBytes": 2497712,
    "rgba8Bytes": 22369620,
    "psnr": {
-    "mean": 43.39,
-    "worst": 43.39
+    "mean": 43.65,
+    "worst": 43.65
    }
   },
   "barkC": {

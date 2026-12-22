@@ -43,7 +43,7 @@ REGION_ORDER = ['ta', 'ga', 'po', 'le', 'ko', 'onu']
 # MOUNTAINS
 # ---------------------------------------------------------------------------------------------
 # (owner's target: 350-450 m)
-MANGAI = {'at': (505, 630), 'height': 420.0, 'apron_mu': 75.0, 'crater_r_mu': 18.75, 'crater_depth': 62.0}
+MANGAI = {'at': (505, 630), 'height': 420.0, 'apron_mu': 75.0, 'crater_r_mu': 21.0, 'crater_depth': 38.0}   # (`crater_depth`: its rim over the lava in it)
 # Mount Ihu: the summit (owner's target: 600-700 m) and the ridges that run off it (`h`: each ridge point's
 # height as a share of the summit's)
 IHU = {
@@ -67,7 +67,7 @@ LAKES = {
     'kanae': {'name': 'LAKE KANAE', 'poly': [(452, 846), (447, 828), (432, 808), (412, 792), (420, 784), (442, 795), (464, 811),
                                              (492, 812), (508, 822), (506, 845), (488, 866), (466, 868)],
               'level': 2.0, 'depth': 3.5, 'ev': 'map'},
-    'pala': {'name': 'LAKE PALA', 'poly': [(640, 722), (628, 705), (640, 688), (660, 672), (676, 668), (682, 680), (670, 698), (656, 716)],
+    'pala': {'name': 'LAKE PALA', 'poly': [(640, 722), (628, 705), (638, 690), (652, 680), (664, 680), (670, 690), (664, 703), (654, 716)],
              'level': 20.0, 'depth': 3.0, 'ev': 'map'},
 }
 # The Lake of Fire (lava) around Ta-Koro; the village's rock stands in it. One bridge crosses it, on the
@@ -82,7 +82,7 @@ LAKE_OF_FIRE = {'at': (790, 535), 'size': (320.0, 280.0), 'rock': (198.0, 168.0)
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
     'hura_mafa': {'name': 'HURA-MAFA RIVER', 'pts': [(604, 446), (610, 420), (612, 388), (606, 352), (602, 324), (600, 306), (600, 300)],
-                  'width_mu': 8.1, 'head': 62.0, 'lip': 28.0, 'ev': 'map'},
+                  'width_mu': 8.1, 'head': 62.0, 'lip': 28.0, 'mouth': 16.3, 'ev': 'map'},
     # Lake Kanae's outlet, south-west through the delta
     'kanae_out': {'name': None, 'pts': [(462, 862), (440, 892), (410, 918), (372, 936), (335, 958)], 'width_mu': 6.25, 'ev': 'map'},
     # the stream that feeds Lake Kanae from the Fau Swamp
@@ -139,13 +139,20 @@ for _m in ('po', 'ko', 'pn', 'ta', 'le'):
         {'landmark': f'onu_mouth_{_m}', 'b': (0.0, -4.5), 'half': (2.6, 5.0), 'top': -0.5 if _m == 'le' else -0.35, 'blend': 1.5, 'below': True},
         {'landmark': f'onu_mouth_{_m}', 'b': (0.0, 5.0), 'half': (4.5, 4.0), 'top': -0.02, 'blend': 7.0, 'bare': _m != 'le'},
     ]
+# the hill a mouth is built into, where the land's own does not reach it: from its door's jambs back up to `rise` m over its
+# sill, as wide as its rocks, falling off to the sides, behind and before it as a spur of the slope does (`fall`: m a m)
+MOUTH_HILLS = {'onu_mouth_po': {'rise': 10.0, 'fall': 0.5}, 'onu_mouth_le': {'rise': 9.0, 'fall': 0.42}, 'onu_mouth_ko': {'rise': 15.0, 'fall': 0.5}, 'onu_mouth_pn': {'rise': 13.0, 'fall': 0.42}, 'onu_mouth_ta': {'rise': 12.0, 'fall': 0.5}}
 # (Le-Wahi's mouth hides in its thicket: only a path 5 m wide kept bare up to its door, the undergrowth either side)
 LANDMARK_GROUNDS += [{'landmark': 'onu_mouth_le', 'b': (0.0, 5.0), 'half': (1.6, 4.0), 'top': -0.02, 'blend': 7.0, 'bare': True}]
 LAVA = {
     # from the crater's east notch down to the Lake of Fire; the Tren Krom Break is the rift it runs through
     'flow': {'pts': [(516, 627), (548, 628), (590, 640), (628, 650), (668, 632), (706, 600), (752, 560)], 'width_mu': 7.5, 'ev': 'early'},
     # the lake's outflow: the Tren Krom Break reaches the sea south of Ta-Wahi Beach
-    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_mu': 6.9, 'ev': 'text', 'to': 'sea'},
+    # (it ends as lava does on a real volcanic coast: over a black delta of its own cooled rock it parts into narrow
+    # fingers, and each pours off the delta's edge into the surf. One broad ribbon ran flat into the sea before)
+    'outflow': {'pts': [(840, 540), (860, 544), (878, 546)], 'width_mu': 5.0, 'ev': 'text', 'to': 'sea'},
+    'outflow_n': {'pts': [(856, 543), (866, 537), (879, 534)], 'width_mu': 2.6, 'ev': 'design', 'to': 'sea'},
+    'outflow_s': {'pts': [(861, 544), (868, 551), (879, 558)], 'width_mu': 2.2, 'ev': 'design', 'to': 'sea'},
     # the Mangai Lava Falls, south-east of the cone: the stream drops into a pit (`pool`: its radius, and how far
     # the lava falls, metres)
     'falls': {'pts': [(628, 650), (662, 656), (694, 668), (714, 686)], 'width_mu': 5.6, 'ev': 'map',
@@ -179,7 +186,7 @@ SITES = {
     'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
     'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
-    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'clear': 110.0,
+    'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'tilt': 200.0, 'clear': 110.0,
                  # `temple`: the platform's middle, world metres, pinned (it was found from the stream's bank, which the
                  # widened reach moves; the stone head and its viaduct are placed by it). `bridge`: the stone head's
                  # viaduct carries the temple's way over the stream from the stair's foot (its deck's length from the
@@ -206,6 +213,7 @@ BEACHES = [
     {'id': 'ga_beach', 'at': (688, 299), 'r_mu': 68.75, 'ev': 'design'},   # Naho Bay's south shore, south-east of Ga-Koro
     {'id': 'leva_dock', 'at': (688, -31), 'r_mu': 53.0, 'ev': 'design'},   # Leva Bay's inner shore, where the dock is
     {'id': 'ko_beach', 'at': (198, 360), 'r_mu': 65.6, 'ev': 'map'},      # Ko-Wahi Beach (the map's "Kopaka's landing site"): the cove below the ice cliffs
+    {'id': 'kini_mouth', 'at': (170, 622), 'r_mu': 52.0, 'ev': 'design'},  # both banks where Kini-Nui's river comes out of the jungle into the sea
     {'id': 'onu_cove', 'at': (253, 141), 'r_mu': 37.5, 'ev': 'design'},    # Onua's landing: the cove of the Onu-Wahi coast
 ]
 
@@ -303,7 +311,7 @@ LANDMARKS = [
      'on': {'id': 'onu_mouth_ko', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
     {'id': 'onu_tunnel_pn', 'name': 'PAPA NIHU TUNNEL', 'kind': 'structure', 'region': 'onu', 'at': (230.1, 165.5), 'ev': 'design',
      'on': {'id': 'onu_mouth_pn', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
-    {'id': 'onu_tunnel_ta', 'name': 'TA-WAHI TUNNEL', 'kind': 'structure', 'region': 'ta', 'at': (538.8, 706.0), 'ev': 'map',
+    {'id': 'onu_tunnel_ta', 'name': 'TA-WAHI TUNNEL', 'kind': 'structure', 'region': 'ta', 'at': (540.54, 736.49), 'ev': 'map',
      'on': {'id': 'onu_mouth_ta', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},
     {'id': 'onu_tunnel_le', 'name': 'LE-WAHI TUNNEL', 'kind': 'structure', 'region': 'le', 'at': (279.7, 753.4), 'ev': 'map',
      'on': {'id': 'onu_mouth_le', 'at': (0.0, 0.0), 'stand': (0.0, -6.0)}},

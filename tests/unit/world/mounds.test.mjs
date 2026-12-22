@@ -88,6 +88,17 @@ test('a gentle rock is walked up; a steep one is not', () => {
   assert.ok(stop.y < C.stepUp + 0.05, `no more than a step gained on the steep rock (y = ${stop.y})`);
 });
 
+test('a wide body walks up a stair whose far steps pass over his feet within his own radius (Ta-Koro, 0.47.0: held at its foot)', () => {
+  // (the Dreadnought: 1.35 m; steps of 0.3 m on 0.45 m, a rise of 0.9 m within his radius - more than a step up)
+  const steps = [], n = 10;
+  for (let i = 0; i < n; i++) steps.push(...box(0.225, 2, 0.3 * (i + 1)).map((p) => ({ ...p, position: p.position.map((v, k) => (k % 3 === 0 ? v + 0.45 * i : v)) })));
+  const { g } = withMound(steps, { x: 0, z: 0 });
+  const up = walk(g, { x: -3, z: 0 }, { x: 1, z: 0 }, RUN, 1.1, 1.35);
+  assert.ok(up.y > 1.5, `up the stair (y = ${up.y}, x = ${up.x})`);
+  const wall = withMound(box(1, 3, 1.2), { x: 0, z: 0 }).g, stop = walk(wall, { x: -5, z: 0 }, { x: 1, z: 0 }, RUN, 1.5, 1.35);
+  assert.ok(stop.x <= -1 - 1.35 + 0.15, `a wall still stops him at his radius (x = ${stop.x})`);
+});
+
 test('nobody stands on a steep rock flank: a still body there slides off it', () => {
   const { g } = withMound(wedge(2, 3, 1.6), { x: 0, z: 0 });
   const y0 = g.height(0.5, 0, 10);

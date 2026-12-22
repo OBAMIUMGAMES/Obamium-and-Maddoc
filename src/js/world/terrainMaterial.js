@@ -84,14 +84,16 @@ varying vec3 vCliff;
 `;
 const VERT_MAIN_CLIFF = /* glsl */`
 #ifdef USE_BATCHING
-vMat = vec3(getBatchingColor(getIndirectIndex(gl_DrawID)).r);
+// (its ground, the ground of the next region's stone near by, and how much of that it shows: 03_export.py cliffs)
+vec3 mnOwn = getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;
+vMat = mnOwn.rgr;
 mat4 mnPlace = batchingMatrix;
 #else
-vMat = vec3(uCliffGround);
+vec3 mnOwn = vec3(uCliffGround, uCliffGround, 0.0);
+vMat = mnOwn.rgr;
 mat4 mnPlace = modelMatrix;
 #endif
-int mnCorner = gl_VertexID - (gl_VertexID / 3) * 3;
-vBary = vec3(mnCorner == 0 ? 1.0 : 0.0, mnCorner == 1 ? 1.0 : 0.0, mnCorner == 2 ? 1.0 : 0.0);
+vBary = vec3(1.0 - mnOwn.b, mnOwn.b, 0.0);
 vWPos = (mnPlace * vec4(position, 1.0)).xyz;
 vWNrm = mat3(mnPlace) * normal;
 vCliff = aCliff.xyz;
@@ -121,6 +123,9 @@ uniform vec4 uBend;      // the far view's hold on the textures: their brightnes
 uniform vec4 uMed;       // the medium detail: 1 / m of its repeat, the cos and sin of its turn off the world's axes, m the slow noise moves it
 uniform float uMedK;     // how much its one reading's forms are raised (two readings were read until the performance overhaul)
 #endif
+#if MN_CLIFF
+uniform float uMoss;     // how far a stone's moss is a growth of its own (createTerrainMaterial moss); nought: turf on what lies flat
+#endif
 uniform vec4 uEdge;      // where rock meets other ground, the edge noise's two octaves: the cos and sin of the first's turn off the world's axes, of the second's
 uniform vec3 uEdgeK;     // 1 / m of the first octave, how much finer the second is, the second's share
 uniform sampler2D tCanopy;   // the canopy from above, coarse: its colour x its cover (sRGB), its cover
@@ -146,8 +151,8 @@ uniform MN_HP vec3 uHoleBox[MN_HOLES];   // its half sizes across and along, and
 
 // the place's readings, set once per fragment (the colour stage) and shared by every material it samples
 vec2 mnUA, mnGA1, mnGA2, mnUB, mnGB1, mnGB2;   // from above: patch a's reading and patch b's (uv, gradients)
-vec2 mnUX, mnGX1, mnGX2, mnUZ, mnGZ1, mnGZ2;   // from the side: across x and across z
-float mnPick, mnSteep, mnSide;                  // between patch a (0) and b (1); from above (0) .. the side (1); z (0) .. x (1)
+vec2 mnUX, mnGX1, mnGX2, mnUZ, mnGZ1, mnGZ2;   // from the side: square on to the nearest diagonal, and to the nearer of x and z
+float mnPick, mnSteep, mnSide;                  // between patch a (0) and b (1); from above (0) .. the side (1); the axis (0) .. the diagonal (1)
 
 float mnHash(MN_HP vec2 p) {
   MN_HP vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -327,7 +332,7 @@ vec4 mnHex(vec2 uv, vec2 g1, vec2 g2, float id, float cells, float turn) {
 }
 #endif
 #if MN_ANTI == 2
-// one material as the slope shows it: from above on gentle ground, from the side on steep (across z, across x), each
+// one material as the slope shows it: from above on gentle ground, from the side on steep (the nearer axis, the nearer diagonal), each
 // reading on the material's lattice (at its own true size: the readings are in repeats of uTile, the material's texture
 // repeats uMatK.y times in one). From the side u runs along the face and v up: strata lie level, so those readings are
 // shifted, never turned.
@@ -444,7 +449,7 @@ vec4 mnLayer(float id) {
 
 #if MN_LITE
 // (the low device class) one material as the slope shows it: one reading from above and, on steep ground, one from the
-// side (its dominant axis), at explicit mip levels (lt, ls: the caller's, + the material's own scale) - no anti-tiling
+// side (the nearest of eight ways), at explicit mip levels (lt, ls: the caller's, + the material's own scale) - no anti-tiling
 // readings, no gradients carried: a few registers. The full path spilled its registers to memory on a Mali-G68
 // (malioc: 64-230 load/store cycles a pixel; the Tab S9 FE drew the ground in about 100 ms a frame)
 vec4 mnLiteOf(float id, MN_HP vec2 ut, MN_HP vec2 us, float lt, float ls) {
@@ -474,11 +479,18 @@ for (int mnH = 0; mnH < MN_HOLES; mnH++) {
 #endif
 vec3 mnN = normalize(vWNrm);
 float mnDist = length(vViewPosition);
+// (how much of its grain the bared rock keeps: all of it on a wall. A slope of 35 to 50 degrees, read from the side like a
+// wall, drew the cracks out along itself, longer the gentler - thatch round every headland: there it is worn smooth)
+#if MN_CLIFF
+#define MN_ROCK_CALM 1.0
+#else
+#define MN_ROCK_CALM mix(0.3, 1.0, smoothstep(0.30, 0.50, 1.0 - mnN.y))
+#endif
 #if MN_CLIFF
 // (a face stands over the edge between two grounds: its shade and light are read a little before it)
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz + mnN.xz * 3.5 - uSurf.xy) * uSurf.zw + uSurfHalf);
 // (its ground's own colour, not the map's under it - but for the turf on its crest, which goes over into the ground there)
-mnSrf.rgb = mix(pow(uMean[int(vMat.x + 0.5)], vec3(1.0 / 2.2)), mnSrf.rgb, 0.75 * smoothstep(0.35, 0.65, vCliff.z));
+mnSrf.rgb = mix(pow(mix(uMean[int(vMat.x + 0.5)], uMean[int(vMat.y + 0.5)], vBary.y), vec3(1.0 / 2.2)), mnSrf.rgb, 0.75 * smoothstep(0.35, 0.65, vCliff.z));
 #else
 vec4 mnSrf = texture2D(tSurface, (vWPos.xz - uSurf.xy) * uSurf.zw + uSurfHalf);
 #endif
@@ -498,9 +510,17 @@ vec2 mnVar = mnVar1 + (mnValue2(vWPos.xz * (uVary.x * 3.1) + 7.7) - 0.5) * (0.7 
 float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
 // (snow lies steeper than grass or sand: to about 51 degrees, gone at 61)
 float mnSnow = dot(vBary, vec3(equal(floor(vMat + 0.5), vec3(MN_SNOW))));
-float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope / (1.0 + mnSnow * mix(-0.08, 0.75, smoothstep(MN_SNOWLINE))) - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
+float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope / (1.0 + mnSnow * mix(-0.08, 1.5, smoothstep(MN_SNOWLINE))) - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
 #if MN_CLIFF
-mnRockK = max(mnRockK, smoothstep(0.42, 0.62, 1.0 - mnN.y)) * (1.0 - smoothstep(0.35, 0.65, vCliff.z));   // (the turf over a crest is ground whatever its slope)
+mnRockK = max(max(mnRockK, 1.0 - smoothstep(0.22, 0.36, vCliff.x)), smoothstep(0.42, 0.62, 1.0 - mnN.y)) * (1.0 - smoothstep(0.35, 0.65, vCliff.z));   // (the turf over a crest is ground whatever its slope; and where next to no light comes - a cave's floor - it is bare rock)
+if (uMoss > 0.0) {
+  // an old carving's moss (Naho Falls' mask): not turf on whatever lies flat - it covered every ledge of the mask edge to
+  // edge, one side the other's mirror (the owner) - but a growth of its own: cushions where a broad noise has it take, thick
+  // where the stone is sheltered, ragged tongues of it creeping down from the ledges, bare stone between
+  float mnTake = mnEdgeAt(vWPos * 0.42 + 13.0), mnCreep = mnEdgeAt(vec3(vWPos.x * 1.7, vWPos.y * 0.45, vWPos.z * 1.7) + 5.0);
+  float mnGrow = 0.92 * smoothstep(-0.05, 0.9, mnN.y) + 0.62 * mnTake + 0.42 * mnCreep + 0.55 * (0.62 - vCliff.x);
+  mnRockK = mix(mnRockK, max(1.0 - smoothstep(0.66, 0.9, mnGrow), 1.0 - smoothstep(0.1, 0.24, vCliff.x)), uMoss);
+}
 #endif
 vec3 mnIds = floor(vMat + 0.5);
 bool mnOne = mnIds.x == mnIds.y && mnIds.y == mnIds.z;         // most triangles: one material
@@ -549,7 +569,10 @@ if (mnDetail > 0.001) {
   float mnLs = mnK + max(0.5 * log2(max(min(mnSa, mnSb), 1e-10)), 0.5 * log2(max(max(mnSa, mnSb), 1e-10)) - 1.0);
   vec2 mnWarp = mnVar * (uDetail.w * uTile);
   MN_HP vec2 mnUT = vWPos.xz * uTile;
-  MN_HP vec2 mnUS = (abs(mnN.x) > abs(mnN.z) ? vWPos.zy : vWPos.xy) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  // (square on to the nearest of eight ways, as the full path)
+  MN_HP vec2 mnAn = abs(mnN.xz);
+  MN_HP vec2 mnUS = (min(mnAn.x, mnAn.y) > 0.414 * max(mnAn.x, mnAn.y) ? vec2((vWPos.x + (mnN.x * mnN.z < 0.0 ? 1.0 : -1.0) * vWPos.z) * 0.70710678, vWPos.y)
+    : (mnAn.x > mnAn.y ? vWPos.zy : vWPos.xy)) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
   mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
   vec4 mnTex = mnShow < 0.999 ? mnLiteOf(mnIds.x, mnUT, mnUS, mnLt, mnLs) : vec4(0.0);
   vec3 mnMeanN = mnMean;
@@ -567,10 +590,13 @@ if (mnDetail > 0.001) {
   vec4 mnNear = vec4(mnTex.rgb * mnBendN, mnTex.a);
 #endif
   if (mnShow > 0.001) {
+    float mnSteepG = mnSteep;
+    mnSteep = smoothstep(0.1, 0.18, 1.0 - mnN.y);                // (bared rock from the side as soon as the ground tilts: the full path)
     vec4 mnR = mnLiteOf(mnRockT < 0.999 ? mnRockId : mnRockB, mnUT, mnUS, mnLt, mnLs);
+    mnSteep = mnSteepG;
     float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
 #if MN_STYLE >= 1
-    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004)), mnR.a), mnRk);
+    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, 1.0 + (dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004) - 1.0) * MN_ROCK_CALM), mnR.a), mnRk);
 #else
     mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
 #endif
@@ -588,10 +614,16 @@ if (mnDetail > 0.001) {
   vec2 gTx = dFdx(uvT) * mnBlur, gTy = dFdy(uvT) * mnBlur;
   // from the side: the slow noise moves the readings a little (no two repeats alike; the strata undulate)
   vec2 mnWarp = mnVar * (uDetail.w * uTile);
-  mnUX = vec2(vWPos.z * uTile + mnWarp.x, vWPos.y * uTile + mnWarp.y * 0.5);
-  mnUZ = vec2(vWPos.x * uTile + mnWarp.x, vWPos.y * uTile + mnWarp.y * 0.5);
-  mnGX1 = dFdx(vWPos.zy) * (uTile * mnBlur); mnGX2 = dFdy(vWPos.zy) * (uTile * mnBlur);
-  mnGZ1 = dFdx(vWPos.xy) * (uTile * mnBlur); mnGZ2 = dFdy(vWPos.xy) * (uTile * mnBlur);
+  // (a face is read square on to the nearest of eight ways, not of four: read along x or z alone, a face between the two
+  // stretched its rock by two fifths and drew the cracks slanting across it, one way and the other as it turned - the
+  // Mangai's walls were combed like hair)
+  bool mnOnX = abs(mnN.x) > abs(mnN.z);
+  float mnTurn = mnN.x * mnN.z < 0.0 ? 1.0 : -1.0;
+  MN_HP vec3 mnPx = dFdx(vWPos), mnPy = dFdy(vWPos);
+  mnUX = vec2((vWPos.x + mnTurn * vWPos.z) * 0.70710678, vWPos.y) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  mnUZ = (mnOnX ? vWPos.zy : vWPos.xy) * uTile + vec2(mnWarp.x, mnWarp.y * 0.5);
+  mnGX1 = vec2((mnPx.x + mnTurn * mnPx.z) * 0.70710678, mnPx.y) * (uTile * mnBlur); mnGX2 = vec2((mnPy.x + mnTurn * mnPy.z) * 0.70710678, mnPy.y) * (uTile * mnBlur);
+  mnGZ1 = (mnOnX ? mnPx.zy : mnPx.xy) * (uTile * mnBlur); mnGZ2 = (mnOnX ? mnPy.zy : mnPy.xy) * (uTile * mnBlur);
 #if MN_ANTI == 1
   // from above: the patch this place belongs to (a), the next one (b), and where between them it lies
   mnU0 = uvT; mnG01 = gTx; mnG02 = gTy;
@@ -609,9 +641,10 @@ if (mnDetail > 0.001) {
 #endif
   // from above on gentle ground, from the side on steep (the turn between them about 45 degrees)
   mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
-  mnSide = smoothstep(0.38, 0.62, abs(mnN.x) / max(abs(mnN.x) + abs(mnN.z), 1e-4));
+  mnSide = smoothstep(0.32, 0.52, min(abs(mnN.x), abs(mnN.z)) / max(max(abs(mnN.x), abs(mnN.z)), 1e-4));
   // what this fragment reads: its three corners' materials (one, where they are the same) and the rock or two rocks
   // its slope bares - one call of mnLayer in a loop (see mnHex: a handful of sampling sites in the whole program)
+  float mnSteepG = mnSteep, mnSteepR = smoothstep(0.1, 0.18, 1.0 - mnN.y);
   vec4 mnL[5];
   vec3 mnIdsA = mnIds;
   // (the low device class: where two rocks meet, the nearer one alone - no fifth reading)
@@ -619,8 +652,12 @@ if (mnDetail > 0.001) {
   for (int i = 0; i < 5; i++) {
     bool want = i == 0 ? mnShow < 0.999 : (i < 3 ? (mnShow < 0.999 && !mnOne) : (i == 3 ? mnShow > 0.001 : mnRock2));
     if (!want) { mnL[i] = vec4(0.0); continue; }
+    // (bared rock from the side as soon as the ground tilts: its cracks run down the slope - read from above they ran
+    // one way over the whole island, and swirled where a round hill's slope turned past them)
+    mnSteep = i < 3 ? mnSteepG : mnSteepR;
     mnL[i] = mnLayer(i < 3 ? mnIdsA[i] : (i == 3 ? (mnRockT < 0.999 ? mnRockId : mnRockB) : mnRockB));
   }
+  mnSteep = mnSteepG;
   vec4 mnTex = mnL[0];
   vec3 mnMeanN = mnMean;
   if (mnShow < 0.999 && !mnOne) {
@@ -648,7 +685,7 @@ if (mnDetail > 0.001) {
     if (mnRock2) mnR = mix(mnR, mnL[4], smoothstep(-0.15, 0.15, (mnL[4].a - mnR.a) * 0.5 - mnEdge * 0.5 + (mnRockT - 0.5) * 3.4));
     float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
 #if MN_STYLE >= 1
-    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004)), mnR.a), mnRk);
+    mnNear = mix(mnNear, vec4(mnStroke(mnRockBase, 1.0 + (dot(mnR.rgb, mnLw) / max(dot(mnRockMean, mnLw), 0.004) - 1.0) * MN_ROCK_CALM), mnR.a), mnRk);
 #else
     mnNear = mix(mnNear, vec4(mnR.rgb * mnBendN, mnR.a), mnRk);
 #endif
@@ -666,13 +703,14 @@ if (mnDetail > 0.001) {
   MN_HP vec2 mnMp = vWPos.xz + mnVar1 * uMed.w;
   vec4 mnM = (texture(tLayers, vec3(vec2(uMed.y * mnMp.x - uMed.z * mnMp.y, uMed.z * mnMp.x + uMed.y * mnMp.y) * uMed.x, float(MN_MED))) - 0.5) * uMedK;
   vec4 mnMk = mnMedOf(mnIds.x) * mnW.x + mnMedOf(mnIds.y) * mnW.y + mnMedOf(mnIds.z) * mnW.z;
-  mnMk = mix(mnMk, mix(mnMedOf(mnRockId), mnMedOf(mnRockB), mnRockT), mnFarRock);
+  mnMk = mix(mnMk, mix(mnMedOf(mnRockId), mnMedOf(mnRockB), mnRockT) * MN_ROCK_CALM, mnFarRock);
   mnCol.rgb *= max(1.0 + dot(mnM, mnMk) * (1.0 - 0.6 * smoothstep(0.25, 0.6, 1.0 - mnN.y)), 0.2);
 }
 #endif
 #if MN_CLIFF
-// (dark in the clefts and at the foot, the arrises catching the light)
-mnCol.rgb *= mix(0.40, 1.05, smoothstep(0.12, 0.85, vCliff.x)) * (1.0 + (vCliff.y - 0.5) * 0.55 * (1.0 - vCliff.z));
+// (dark in the clefts and at the foot, the arrises catching the light; in a hollow's depth - Naho Falls' mouth - all but black)
+mnCol.rgb *= mix(vec3(1.0), vec3(0.60, 0.70, 0.62), uMoss * (1.0 - mnRockK));      // (moss: deeper than the grass)
+mnCol.rgb *= mix(0.06, 1.0, smoothstep(0.0, 0.12, vCliff.x)) * mix(0.40, 1.05, smoothstep(0.12, 0.85, vCliff.x)) * (1.0 + (vCliff.y - 0.5) * 0.55 * (1.0 - vCliff.z));
 #endif
 // strata: bands along the height on steep ground, wandering up and down with the slow noise (the fine ones fade far off)
 MN_HP float mnBy = (vWPos.y + mnVar.x * uStrata.z) * uStrata.x;
@@ -742,7 +780,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 21;
+export const TERRAIN_SHADER_VERSION = 22;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision
@@ -1209,7 +1247,7 @@ export function createTerrainMaterial(o) {
   const styleLevel = () => (mat.defines && mat.defines.MN_STYLE) || 0;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, sky.uniforms, o.style ? o.style.uniforms : {});
-    if (cliff) shader.uniforms.uCliffGround = { value: typeof o.cliff === 'number' ? o.cliff : 0 };
+    if (cliff) { shader.uniforms.uCliffGround = { value: typeof o.cliff === 'number' ? o.cliff : 0 }; shader.uniforms.uMoss = { value: o.moss || 0 }; }
     // (stylized: the virtual readings - one a pixel over most of the ground, two near the middle between them; the
     // painted tones did not hide the repeats of one plain reading)
     const anti = styleLevel() >= 1 ? (antiMode >= 1 && virtualConfig(o.antiTile).on ? 3 : 0) : antiMode;

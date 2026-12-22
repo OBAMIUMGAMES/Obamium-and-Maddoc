@@ -96,6 +96,7 @@ export const CONFIG = {
     // the export's material is fully matte (metalness 0, roughness 1) and looks chalky under the
     // desert sun; this makes it read as the gunmetal of the character sheet (tuned in-game)
     material: { color: 0xc8c8c8, metalness: 0.5, roughness: 0.45, envMapIntensity: 0.6 },
+    gaits: ['Run'],            // the loops clipUtils.smoothGait closes and cleans
     clips: {
       Run: 'run_fast_7_inplace', Punch: 'Punch_Combo_1', Kick: 'Rising_Flying_Kick', Grab: 'Skill_02', Dodge: 'Roll_Dodge_2',
       Land: 'Dive_Down_and_Land_2', // the air slam's dive and landing
@@ -279,6 +280,7 @@ export const CONFIG = {
     moveSpeed: 7.4,
     turnRate: 13,
     runClipSpeed: 7.8, // ground speed the Running cycle was authored for (game m/s at 3.0 m)
+    gaits: ['Run'],
     clips: { Run: 'Running', Punch: 'Punch_Combo_1', Kick: 'Spartan_Kick', Dodge: 'Run_and_Jump', Special: 'Charged_Ground_Slam' },
     rootMotion: ['Dodge'],
     idle: { clip: 'Punch', from: 0, to: 0.4, speed: 0.45 }, // fighting stance, ping-pong loop
@@ -338,6 +340,7 @@ export const CONFIG = {
     inputBuffer: 0.35,
     airControl: 4,
     noWaveHeal: true,         // no health back between waves: it carries over (WARLORD RAGE kills heal him)
+    gaits: ['Walk', 'Run', 'GSWalk', 'GSRun'],
     clips: {
       Walk: 'walking_2', Run: 'Run_03', Punch: 'Punch_Combo', Uppercut: 'Charged_Upward_Slash', Kick: 'Spartan_Kick',
       Grab: 'Grip_and_Throw_Down', Dodge: 'Roll_Dodge_2', StandUp: 'Sit_to_standTransition_Female_2', Scream: 'Skill_01',
@@ -864,7 +867,7 @@ export const CONFIG = {
     terrain: { levels: 4, split: [1140, 510, 195], budgetMs: 3, seaFloor: -9, tileMeters: 6, bump: 0.2, anisotropy: 8, far: [150, 320], fill: 0.42,
       sheet: { size: 512, cols: 10, count: 42, gutter: 8, medium: 2 }, antiTile: { mode: 'patch', cell: 5, lean: 0.13, wander: 2, unequal: 0.3, scale: 0.1, seam: [0.09, 0.05], size: 0.78, turn: 0.45, band: 0.16, lift: 0.34, even: [-1, 0.5], keep: 0.8, plain: [16], straight: [1, 27], grain: 0.9, grainNear: [14, 45],
         virtual: { metres: 8, count: 8, band: 0.12, lift: 0.08, scale: 0.08 } },
-      look: { detail: [80, 145], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.7, 1.05], jitter: 0.1, snowline: [280, 430],
+      look: { detail: [80, 145], blur: 0.03, bend: [0.6, 1.6, 0.92, 1.08], warp: 1.5, steep: [0.78, 1.0], jitter: 0.1, snowline: [30, 95],
         medium: { metres: 60, turn: 0.55, wander: 9, gain: 1.22, amount: 1 }, edge: { metres: 5, turns: [0.4, -0.39], fine: 2.3, share: 0.35 },
         // ids 0-16 sand_beach..paving, 17-31 sand_wet..mossy_outcrop, 32-34 scree, alpine_soil, sand_dark -> rock_alpine 12
         // (grey: beaches, snow, ice, Mount Ihu's scree and soil), mossy_outcrop 31 (Ga-Wahi's grass), canyon_strata 27
@@ -873,7 +876,7 @@ export const CONFIG = {
         // showed cliff_tan where its grass and beach bared rock)
         // 35-41 (the geology overhaul): Ga-Wahi's grasses, bare earth and grass over rock -> mossy_outcrop 31; grey cobbles
         // and the upper beach -> rock_alpine 12; the jungle's leaf litter -> rock_brown 13
-        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 31, 13, 13, 13, 31, 12, 7, 7, 7, 27, 27, 29, 29, 31, 12, 12, 7,
+        rockOf: [12, 27, 27, 29, 31, 13, 13, 7, 7, 9, 12, 12, 12, 13, 14, 12, 16, 17, 31, 13, 13, 13, 31, 12, 7, 7, 26, 27, 27, 29, 29, 31, 12, 12, 7,
           31, 31, 31, 31, 12, 12, 13],
         strata: { band: 4.5, amount: 0.05, wander: 2.5, far: 700 }, vary: { noise: 46, bright: 0.09, colour: 0.12, warm: 0.045 }, knee: [0.42, 0.55] } },
     // the semi-stylized look, proof of concept (src/js/world/style.js; design/mata-nui/STYLIZED_POC.md): `variant` the
@@ -918,9 +921,9 @@ export const CONFIG = {
     // `wind`: m a top sways, its rate (rad/s), m of a gust's wave, m/s it travels.
     // `scale`: the reach's own scale (1; a setting - the adaptive quality below scales it further).
     cover: {
-      patch: 24, buildMs: 1.2, buildRows: 4, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 5, grow: 0.3, groundMix: [0.5, 0.45], groundGain: 1.0,
+      patch: 24, buildMs: 1.2, buildRows: 4, keep: 1.3, maxSlope: 0.85, minHeight: 0.35, overWater: 0.12, fade: 9, grow: 0.45, groundMix: [0.75, 0.9], groundGain: 1.0,
       tone: [0.82, 1.12], hue: 0.1, cardMip: 0.3, scale: 1,
-      grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[11, 1], [26, 0.5], [40, 0.2], [56, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
+      grass: { spacing: 0.72, jitter: 0.92, planes: 3, keep: [[17, 1], [36, 0.5], [58, 0.2], [84, 0]], width: [0.8, 1.3], thin: 0.3, drift: 9, seedShare: 0.28,
         kinds: { green: ['meadow_a', 'meadow_b'], lush: ['lush_a', 'lush_b'], seed: ['seed_a'], sparse: ['sparse_a'] },
         on: { grass: 1, grass_ground: 0.75, grass_sparse: 0.5, grass_rock: 0.4, moss: 0.35, jungle_floor: 0.25, forest_soil: 0.12, forest_leaves: 0.12, mud_leaves: 0.2, roots: 0.15, earth_dry: 0.35, soil_trail: 0.12, desert_gravel: 0.3, mossy_outcrop: 0.3, sediment: 0.15, sand_beach: 0.25 } },
       fern: { spacing: 1.7, jitter: 0.95, scale: [0.9, 1.75], reach: [12, 40, 64], band: 5, most: 640, wedge: 62, always: 9, refresh: 4,
@@ -1081,7 +1084,7 @@ export const CONFIG = {
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
       // sent that is not seen, for a draw call more each
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: ['palm_a', 'palm_b'], rough: 0.15, relief: 0.2, mottle: 0.3, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: [], rough: 0.15, relief: 0.2, mottle: 0.3, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
       // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
       // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
       // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
@@ -1114,7 +1117,7 @@ export const CONFIG = {
       // `cell` its spacing's [least, most] m at size 1, about `cells` points along its longer side), so bodies stand,
       // land and are stopped where it is drawn (ground.js addMound). `noClimb`: models whose sides nobody climbs
       // (smooth ice)
-      mound: { classes: ['rock'], models: ['log_a', 'log_b', 'charred_log', 'charred_stump', 'stump_a', 'stump_b'], noClimb: ['ice_a', 'ice_b'], cell: [0.12, 0.4], cells: 64 },
+      mound: { classes: ['rock'], models: ['log_a', 'log_b'], noClimb: ['ice_a', 'ice_b'], cell: [0.12, 0.4], cells: 64 },
       // `through`: how much of the sun on a leaf's far side shows through it (a crown's underside and its side away
       // from the sun, lit from behind: propsData.js sunOn; 0 drew a crown seen from below near-black). 0.7 gives
       // Le-Wahi's forest floor the baseline's light under its canopy, the undersides seen from below a deep green that
@@ -1147,8 +1150,19 @@ export const CONFIG = {
     // light reaching a face in the island's baked shadow); `moundCell`: m between the points of its ground's grid
     // the cliffs' modules (src/js/world/cliffs.js; tools/matanui/01b_cliffs.py): `lod` m from which the second and third
     // levels are drawn, `far` m to which they are drawn at all, by squares of `chunk` m; `cell` m of the height grid bodies stand on
+    // OCCLUSION CULLING (src/js/world/occlusion.js): what stands wholly behind the ground is not drawn. `rays` round the
+    // camera; ground from `near` to `far` m away hides; `step`: m, and share of the distance, between two readings along
+    // a ray; `fine` [cell m, out to m] and `coarse` [cell m]: the grids of lowest heights, no finer than the triangles
+    // the ground is drawn with there (terrain.split: 12 m ones begin at 510 m, 24 m ones at 1140); `margin`: the slope
+    // the skyline is taken lower by; `move`: m the camera goes before it is read again; `swell`, `sway`: m the water,
+    // and what grows, may stand over its own shape at rest.
+    occlusion: { on: true, rays: 192, near: 30, far: 2600, step: [8, 0.05], fine: [12, 500], coarse: 24, margin: 0.012, move: 0.5, swell: 2, sway: 1 },
     cliffs: { on: true, lod: [50, 140], far: 900, chunk: 160, cell: 0.35, shadows: true },
-    landmarks: { on: true, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
+    // (`spout`, Naho Falls' triangle: s its water runs along the mouth's floor, s it falls, m round it, m of drop to all white - naho_falls.py FALL_RUN, hole_and_fall)
+    // (`stream`: their pictures' larger levels are in memory only within `perRadius` m for each metre of a landmark's
+    // radius, at least and at most `reach` m, let go `keep` x further out; looked at every `move` m. 24: a picture of 128
+    // texels then has a texel to a pixel of a 1080-line screen or finer)
+    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, lod: [90, 330], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to
@@ -1277,27 +1291,56 @@ export const CONFIG = {
     // performance ladder's `shader` level (water.setPerf).
     water: {
       seaSize: 30000, block: 64,
-      sea: { shallow: 0x3cbfb6, deep: 0x0b3a6a, foam: 0xf4fbff, clarity: 0.24, ripple: [1, 14, 4.5] },
-      fresh: { shallow: 0x4f9e7c, deep: 0x163f3a, foam: 0xe6f2ea, clarity: 0.5, ripple: [0.5, 7, 2.6] },
-      anim: { wind: [0.55, 0.22, -0.3, 0.62], flow: [1.4, 3], fall: [0.08, 0.2], glint: [1, 2.2], swell: [0.14, 1.4, 0.1, 76], grid: [4, 80] },
+      sea: { shallow: 0x8fe0d6, mid: 0x1fa8ba, deep: 0x0b4384, foam: 0xf7fcff, clarity: 0.27, ripple: [0.8, 14, 4.5] },
+      fresh: { shallow: 0x8fd4c0, mid: 0x2b9fae, deep: 0x0f5577, foam: 0xf2faf8, clarity: 0.55, ripple: [0.62, 7, 2.6] },
+      anim: { wind: [0.55, 0.22, -0.3, 0.62], fall: [0.08, 0.2], glint: 1, swell: [0.17, 1.4, 0.1, 76], grid: [4, 80] },
+      // the rivers' and lakes' currents (riverData.js: `bake`, worked out by tools/matanui/11_currents.mjs) and their look
+      // (water.js FRESH_FRAG): `pattern` [s of current a repeat runs over: the large ripples', the small ones', the foam's; m
+      // across a repeat of the foam]; `white` [m/s the current breaks white from, to; the steepness (1 - the normal's y) it
+      // is a rapid from, to]; `lod` m from the viewer a block takes the cheaper shader from
+      rivers: {
+        bake: { typical: 1.1, slope: 2.2, speed: [0.05, 3.4], pattern: [0.7, 2.6], wind: [0.55, 0.22], still: 0.5 },
+        pattern: [5.3, 2.3, 3.9, 4.3], white: [1.7, 3.2, 0.012, 0.04], lod: 170,
+      },
+      // the foam about rocks standing in the water (rockFoam.js): a mesh a square of `cell` m, `wide` m off the stone, `wake` m
+      // drawn out downstream a m/s of current, a rock standing `least` m out of the water; drawn within `reach` m
+      rocks: { cell: 192, wide: 1.1, wake: 0.7, least: 0.15, reach: 110 },
       falls: {
-        keep: 0.6, minDrop: 3, settle: 3, flat: 0.12, spacing: 4.5, boil: [8, 0.4, 3, 8], boilRise: 1.5, bankCap: 40, look: [4, 14, 0.55, 0.85],
+        keep: 0.6, minDrop: 3, settle: 3, flat: 0.12, spacing: 4.5, boil: [8, 0.85, 3, 20], boilRise: 1.5, bankCap: 40,
+        // where a fall breaks over a landmark's stone (x, y, z, m of drop, the way it runs): the chin of Naho Falls' mask
+        strikes: [[288.5, 15.6, -561.6, 6, 0, -1], [292.4, 15.6, -561.6, 6, 0, -1], [299.6, 15.6, -561.6, 6, 0, -1], [303.5, 15.6, -561.6, 6, 0, -1]],
         face: { margin: 2, smooth: 2, flat: 0.12, iterations: 4000 },
-        run: [1.5, 6, 18], threads: [5, 2.4, 13, 0.75], skew: 0.05, band: [2, 2.4],
+        run: [1.5, 6, 18], threads: [7.3, 7, 3.1, 4.3], grain: [8.5, 2.9], skew: 0.03, band: [2, 2.4],
+        // the falls' curtains (curtainData.js; `lod`: m from the viewer the coarse mesh is drawn from). `streaks` [m across a repeat
+        // of its threads, s of fall it runs over; the second layer's]; `torn` [how white at the lip, at the foot; m over its foot
+        // it is all white; how much its light bands show]
+        curtain: { step: 1.2, least: 3, column: 1.5, reach: 1.1, lobes: 1.1, under: 0.6, tight: [296, -561, 14], lod: 160 },
+        streaks: [17, 1.5, 10.3, 0.95], torn: [0.18, 0.56, 3, 0.7],
       },
       lava: {
         crust: 0x1a0f0c, glow: 0xff5a12, glowPower: 2.2, core: 0xffd45a, corePower: 3.0, open: [4, 30], boil: 0.45, creepOpen: 0.5,
         creep: [0.045, 10, 0.55], fine: [120, 170], order: -1,
-        run: [1.5, 3, 10], threads: [8, 4, 11, 2.5], skew: 0.04, band: [3, 3],
+        run: [1.5, 3, 10], threads: [9.7, 9, 5.3, 6.5], grain: [13, 5.7], skew: 0.03, band: [3, 3],
       },
-      mist: { color: 0xeaf3f4, opacity: 0.27, life: 6, rise: 4, drift: 3, size: 2.4, grow: 2.2, scatter: [3, 2], full: 12, perFoot: [6, 3], max: 32, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
+      mist: { color: 0xeaf3f4, opacity: 0.34, life: 7, rise: 3.4, drift: 6, size: 2.6, grow: 2.4, scatter: [3, 2], full: 12, perFoot: [6, 3], max: 36, reach: 240, refresh: 20, fade: [1.4, 4, 12] },
       splash: { color: 0xf2f8f8, opacity: 0.5, life: 1.5, rise: 2.4, drift: 2.2, size: 0.7, grow: 2.2, scatter: [5, 1.5], full: 22, perFoot: [1.35, 32, 16], max: 96, reach: 110, refresh: 12, fade: [0.2, 2.5, 6] },
       steam: { color: 0x5a524e, opacity: 0.3, life: 8, rise: 9, drift: 3, size: 2.6, grow: 2.0, scatter: [5, 2.5], full: 12, perFoot: [5, 4], max: 48, reach: 320, refresh: 20, fade: [1.2, 6, 18], glow: 0.12, vent: [18, 45, 8] },
+      quench: { color: 0xcfcac6, opacity: 0.4, life: 11, rise: 34, drift: 16, size: 5, grow: 3.4, scatter: [7, 4], full: 5, perFoot: [0.5, 9], max: 36, reach: 900, refresh: 20, fade: [0.8, 8, 26], glow: 0.05 },
+      // the Mangai's plume (the same puffs as the steam, from the middle of its lake of lava): `wind` the way it leans; gone within
+      // `fade` m of the camera, so that it never fills the screen of who stands on the rim
+      plume: { color: 0x7d746f, opacity: 0.42, life: 46, rise: 230, drift: 210, size: 40, grow: 3.6, scatter: [26, 26], full: 1, perFoot: [0.04, 26], max: 26, reach: 6000, refresh: 200, fade: [6, 90, 220], glow: 0.10, wind: [0.86, -0.5] },
       shore: [0.9, 0.04, 0.42],
       coast: {
+        // the rivers' mouths (riverData.js mouthRamp, shoreData.js openMouths): m from the open sea at most the sea begins
+        // under a river; m of the river over which it turns into the sea's water before that; m of depth the sea looks
+        // deeper by there, samples (3 m) that thins out over
+        mouths: { most: 48, turn: 90, deep: 1.6, spread: 14 },
         field: { blur: [1, 3], tolerance: 0.5, pull: [2, 1, 2], depthBlur: [1, 2], depthMax: 24 },
         range: 8, edge: [1.5, 0.8],
-        swash: [7, 0.3, 3, 0.4], swashLook: [140, 0.6, 0.9, 1.2], film: [2.6, 0.3],
+        swash: [7, 0.3, 3.6, 0.4], swashLook: [140, 0.8, 1.1, 1.2], film: [2.6, 0.3],
+        // `lace` [m a repeat of the foam covers, how thick the lace the swash leaves lies, m out from its front it reaches, how
+        // bright the sun's web on the bed]
+        lace: [7.3, 0.5, 6.5, 0.5],
       },
       seaLod: [110, 150],
     },
@@ -1311,7 +1354,7 @@ export const CONFIG = {
       { id: 'po', name: 'PO-WAHI TUNNEL', to: 'po_mouth', at: [-468.7, -905.0], r: 2.4, y: 4.1, arrive: [-460.5, -905.0], facing: Math.PI / 2 },
       { id: 'ko', name: 'KO-WAHI TUNNEL', to: 'ko_mouth', at: [-750.8, -490.1], r: 2.2, y: 65.3, arrive: [-759.0, -489.4], facing: -1.481 },
       { id: 'papa_nihu', name: 'PAPA NIHU TUNNEL', to: 'pn_mouth', at: [-798.9, -988.8], r: 2.4, y: 12.1, arrive: [-799.3, -997.0], facing: -3.092 },
-      { id: 'ta', name: 'TA-WAHI TUNNEL', to: 'ta_mouth', at: [114.2, 608.8], r: 2.4, y: 160.4, arrive: [118.3, 615.9], facing: 0.524 },
+      { id: 'ta', name: 'TA-WAHI TUNNEL', to: 'ta_mouth', at: [119.8, 698.8], r: 2.4, y: 142.0, arrive: [121.1, 706.9], facing: 0.152 },
       { id: 'le', name: 'LE-WAHI TUNNEL', to: 'le_mouth', at: [-653.0, 749.3], r: 2.6, y: 4.1, arrive: [-646.2, 753.9], facing: 0.988 },
     ],
   },
@@ -1390,7 +1433,8 @@ export const CONFIG = {
     // needs over a ledge, `topDepth` m of standable ground beyond it, clear of obstacles for `topRoom` x his radius (a
     // prop a metre or two in, beside the way up, never stops it); and where the pull-up leaves him, a hand past the
     // edge, nothing within his full radius may push him more than `endPush` m (the ground pushes a body out of what
-    // stands in it: there, back over the edge). Jump To Hang reaches `jumpReach` m farther than a
+    // stands in it: there, back over the edge) - along the top or farther in, up to `endSide` m, the pull-up itself carries
+    // him clear. Jump To Hang reaches `jumpReach` m farther than a
     // climb; the air grab is refused while still rising faster than `grabRise` m/s. Standing at a ledge's top looking out
     // over it (within `lowerReach` m of its edge) CLIMB lowers him onto it. `onTime` s onto a wall, `turnTime` s to
     // turn round at a top, `mantleRate` x the pull-up's speed; `dropPush` m/s off the wall when letting go, the drop's
@@ -1398,7 +1442,7 @@ export const CONFIG = {
     // more to the side than up or down climbs across it (lateral climbing, between the face's sides) at `side` x the
     // fighter's shimmy speed
     climb: { side: 0.85, reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.3], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
-      topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2,
+      topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, endSide: 0.7, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1, dropPush: 1.2, dropHold: 0.62, buffer: 0.2,
       // NATURAL SURFACES (src/js/traversal/surface.js): the island's own ground (terrain, rocks, logs) is climbable where
       // it rises at least `min` (rise over run: 1 = 45 deg, the steepest ground walked up) for `rise` m, read up in
       // bands of `band` m to `scan` m over the feet (at least the hang's catch); a climber leans into a sloping one by at

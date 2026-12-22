@@ -85,7 +85,7 @@ varying vec2 vUv;
 varying float vAlpha, vRise, vSeed, vY, vBase;
 void main() {
   float life = fract(uTime / uPuff.x + aWay.z);
-  float big = clamp(aSeat.w / uPuff2.w, 0.45, 1.5);
+  float big = clamp(aSeat.w / uPuff2.w, 0.45, 2.3);
   vec2 way = aWay.xy, side = vec2(-way.y, way.x);
   float r1 = fract(aWay.z * 12.9898 + aSeat.x * 0.071) - 0.5, r2 = fract(aWay.z * 78.233 + aSeat.z * 0.053) - 0.5;
   vec3 c = aSeat.xyz;

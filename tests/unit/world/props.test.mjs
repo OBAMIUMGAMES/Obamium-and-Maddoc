@@ -912,12 +912,8 @@ test("every flora model's leaves are lit by day in every region: none is drawn n
   assert.ok(carded >= 20 * regions.length, String(carded));
 });
 
-// Ga-Wahi's flax (harakeke_a, 2,478 placed) and bamboo (bamboo_a, 1,001) are blades of material 'leaf', their normals
-// leaning out from the plant's middle (kitlib.py leaves()). Up to 0.26.2 a leaf's back was lit with its normal turned
-// round, as three.js lights a two-sided face: a bush seen from one side was lit as if its far blades faced the viewer,
-// and the flax, lit from a middle 0.8 m up, had half its normals facing the ground. Both drew it dark by day.
-const GA_KIT = () => parseKit(new Uint8Array(readFileSync(new URL('../../../assets/world/kits/ga.glb', import.meta.url))));
-
+// A leaf's back is lit by the crown's own normal: up to 0.26.2 it was turned round, as three.js lights a two-sided face,
+// and a bush seen from one side was lit as if its far blades faced the viewer.
 test("a leaf blade is lit by its crown's normal from either side, as a foliage card is; any other part's back is turned round", () => {
   // Arrange: the kinds of kit part (props.js KINDS): a crown's two, and the rest
   const crowns = ['card', 'leaf'], others = ['stone', 'bark', 'paint', 'scanbark', 'scan'];
@@ -932,19 +928,11 @@ test("a leaf blade is lit by its crown's normal from either side, as a foliage c
   }
 });
 
-test("no blade of Ga-Wahi's flax faces the ground: its leaves are lit as a fan rising from its foot", () => {
-  // Arrange: the flax as the game draws it, its three levels
-  const flax = GA_KIT().get('harakeke_a');
-  // Act: how far every leaf vertex's normal leans up
-  const ups = [];
-  for (const level of flax.lods) for (const part of level || []) {
-    if (part.material !== 'leaf') continue;
-    for (let i = 1; i < part.normal.length; i += 3) ups.push(part.normal[i]);
-  }
-  // Assert: none leans down or near level (0.26.2's nearest level: 79 of its 192 below level, the lowest -0.88)
-  assert.ok(ups.length >= 250, String(ups.length));
-  const low = ups.filter((y) => !(y > 0.3)).length;
-  assert.equal(low, 0, `${low} of ${ups.length} at or below 0.3, the lowest ${Math.min(...ups).toFixed(2)}`);
+// (0.48.0, the owner: "remove any old vegetation asset that is not from the quaternius pack")
+test("every plant on the island is the Quaternius pack's: none is left of the first build's kits", () => {
+  const island = JSON.parse(readFileSync(new URL('../../../assets/world/matanui/island.json', import.meta.url), 'utf8'));
+  const old = island.props.models.filter((m) => !['flora', 'rocks', 'scan_rocks'].includes(m.kit) || /palm|bamboo|harakeke|charred/.test(m.name));
+  assert.deepEqual(old.map((m) => `${m.kit}/${m.name}`), []);
 });
 
 // ---- light through the leaves (0.26.4) ----
@@ -1151,7 +1139,7 @@ test('a lone crowned tree keeps its far picture past the far ring, out to its ow
   }
 });
 
-test("the island's lone trees and palms keep their own far picture; its closed forests raise the horizon sheet", () => {
+test("the island's lone trees keep their own far picture; its closed forests raise the horizon sheet", () => {
   // Arrange: every crowned tree on the island, the canopy at its foot, how many crowns touch its own (as the sheet
   // reaches them: propsData's buildSheet radius)
   const ISLE = (f) => new URL(`../../../assets/world/matanui/${f}`, import.meta.url);
@@ -1163,7 +1151,7 @@ test("the island's lone trees and palms keep their own far picture; its closed f
   const sheet = CONFIG.matanui.props.sheet;
   const crowned = (q) => kindOf(store.models[store.model(q)]) === KIND.TREE;
   const radius = (q) => Math.max(store.models[store.model(q)].crown * store.size(q), sheet.cell * 0.72);
-  const tally = { palms: [0, 0], alone: [0, 0], closed: [0, 0] };    // [drawn on their own, of]; closed: by crown area, m²
+  const tally = { alone: [0, 0], closed: [0, 0] };    // [drawn on their own, of]; closed: by crown area, m²
   for (let q = 0; q < store.count; q++) {
     if (!crowned(q)) continue;
     const def = store.models[store.model(q)], x = store.x(q), z = store.z(q);
@@ -1179,14 +1167,13 @@ test("the island's lone trees and palms keep their own far picture; its closed f
     // (alone: touching no other, and its crown at least half a sheet cell clear of every other's - nearer, the sheet is
     //  the forest's round it, not a pyramid of one tree. The corrective pass's canopy trees stand 12-16 m apart in the
     //  sparse wood, their crowns 10-16 m across all but touching: production/env-overhaul/corrective/flora.md, "Tests")
-    for (const [key, is] of [['palms', def.name.startsWith('palm')], ['alone', touching === 0 && gap >= sheet.cell / 2]]) if (is) { tally[key][0] += lone; tally[key][1]++; }
+    for (const [key, is] of [['alone', touching === 0 && gap >= sheet.cell / 2]]) if (is) { tally[key][0] += lone; tally[key][1]++; }
     if (touching >= 5) { const area = Math.PI * (def.crown * store.size(q)) ** 2; tally.closed[0] += lone * area; tally.closed[1] += area; }
   }
-  // Assert: every palm; nearly every tree that touches no other; most of the closed forest's crowns are left to the sheet
+  // Assert: nearly every tree that touches no other; most of the closed forest's crowns are left to the sheet
   // (closed forest by crown area, not by count of trees: the corrective pass's Le-Wahi canopy is a third as many trees
   // as the isle trees it replaced, each crown 4-9 times theirs, and counted by trees, the bamboo stands and palm groves
   // drawn on their own as before outweighed it - production/env-overhaul/corrective/flora.md, "Tests")
-  assert.ok(tally.palms[1] >= 1000 && tally.palms[0] === tally.palms[1], String(tally.palms));
   assert.ok(tally.alone[1] >= 200 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
   assert.ok(tally.closed[1] >= 40e4 && tally.closed[0] <= 0.15 * tally.closed[1], String(tally.closed.map(Math.round)));
 });

@@ -35,6 +35,7 @@ The heights a body stands at beside a solid are the ground (where it is not unde
 tops of the site's decks that reach into it, within the feet the shape itself stopped.
 """
 import json
+import multiprocessing
 import os
 import struct
 
@@ -676,25 +677,39 @@ def walk_outline(pieces, ax, az, ux, uz, step=0.1):
     return [[round(float(x), 2), round(float(z), 2)] for x, z in zip(X, Z)]
 
 
+_FIT = {}
+
+
+def _fit_one(job):
+    """One solid of one site (in a forked worker: everything it reads is the parent's, nothing is written)."""
+    si, i = job
+    s, o, terrain, standable = _FIT['sites'][si], _FIT['sites'][si]['obstacles'][i], _FIT['terrain'], _FIT['standable']
+    gy = float(terrain(np.array([o['x']]), np.array([o['z']]))[0])
+    own = Drawn([s['pieces'][o['piece']]]) if 'piece' in o else None
+    return fit_obstacle(o, _FIT['drawn'][si], s['decks'], terrain, standable, gy, own)
+
+
 def fit(sites, h, T):
-    """Fit every site's solids (in place); returns the report's lines."""
+    """Fit every site's solids (in place); returns the report's lines. The solids do not depend on each other: they are
+    fitted on three cores (the same result as one by one)."""
     water, wmask, lava = T['water'], T['water_mask'].astype(np.float32), T['lava_mask'].astype(np.float32)
     terrain = lambda x, z: F.sample(h, x, z)
 
     def standable(x, z):
         deep = (F.sample(wmask, x, z) > 0.5) & (F.sample(water, x, z) - F.sample(h, x, z) > WADE)
         return ~deep & ~(F.sample(lava, x, z) > 0.5)
+    _FIT.update(sites=sites, terrain=terrain, standable=standable, drawn=[Drawn(s['pieces']) for s in sites])
+    jobs = [(si, i) for si, s in enumerate(sites) for i, o in enumerate(s['obstacles']) if o['shape'] in ('circle', 'box')]
+    with multiprocessing.get_context('fork').Pool(3) as pool:
+        done = dict(zip(jobs, pool.map(_fit_one, jobs, chunksize=2)))
     report = []
-    for s in sites:
-        drawn = Drawn(s['pieces'])
+    for si, s in enumerate(sites):
         out, kept, sliced, before, after = [], [], 0, 0.0, 0.0
         for i, o in enumerate(s['obstacles']):
             if o['shape'] not in ('circle', 'box'):
                 out.append(o)
                 continue
-            gy = float(terrain(np.array([o['x']]), np.array([o['z']]))[0])
-            own = Drawn([s['pieces'][o['piece']]]) if 'piece' in o else None
-            fits, groups = fit_obstacle(o, drawn, s['decks'], terrain, standable, gy, own)
+            fits, groups = done[si, i]
             o = {k: v for k, v in o.items() if k != 'piece'}             # (the game has no use for it)
             if not fits:
                 kept.append((i, o, len(groups)))

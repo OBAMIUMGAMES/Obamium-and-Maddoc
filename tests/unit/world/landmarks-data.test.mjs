@@ -88,7 +88,8 @@ test('every landmark in landmarks.json is in the files it names, at three levels
       tris[k] += e.lods[k].index.length / 3;
     }
     assert.deepEqual(tris, L.tris, `${L.id}: triangles`);
-    assert.ok(tris[0] > tris[1] && tris[1] > tris[2], `${L.id}: ${tris}`);
+    // (Le-Wahi's tunnel mouth is but the tunnel's dark, a plane: its rock is the cliff kit's)
+    assert.ok(tris[0] <= 2 || (tris[0] > tris[1] && tris[1] > tris[2]), `${L.id}: ${tris}`);
     for (const m of Object.keys(L.materials)) assert.ok(parts.has(m), `${L.id}: material ${m} listed but not in the file`);
   }
 });

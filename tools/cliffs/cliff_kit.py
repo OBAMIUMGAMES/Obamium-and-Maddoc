@@ -256,6 +256,70 @@ def talus(rng):
     return bm
 
 
+# the Onu-Koro tunnels' mouths (tools/landmarks/onu_mouths.py): `half` the way's half width, `high` its height, `depth` how far
+# the bore runs in; `niche`: what the dressed portal stands in, its half width, height and how far behind the threshold it goes
+CAVE = {'half': 2.05, 'high': 4.95, 'depth': 7.6, 'niche': (3.7, 6.5, -0.55)}
+HOLE = {'half': 2.45, 'high': 5.6, 'depth': 7.6}
+
+
+def _cave(hole=False):
+    """A cliff with a way into it: tall columns drawn together over the opening, heavy blocks for its brow, buttresses that
+    come forward either side and step down, the crest falling away to both hands."""
+    def make(rng):
+        h = 11.4
+        top = lambda x: 0.22 + 0.78 * ease((10.4 - abs(x + 0.5)) / 6.2)
+        bm = bmesh.new()
+        for y0, k, wide, r in ((-1.0, 0.94, 8.6, (1.2, 2.0)), (-3.4, 1.02, 9.6, (1.5, 2.6)), (-6.0, 0.9, 8.8, (1.5, 2.5)), (-8.3, 0.66, 7.0, (1.3, 2.2))):   # (ranks of columns, the second the crest)
+            x = -wide - rng.uniform(0, 1)
+            while x < wide:
+                R = rng.uniform(*r)
+                x += R * 0.74
+                t = h * k * top(x) + rng.uniform(-1.3, 0.5)
+                column(bm, rng, x, y0 + rng.uniform(-0.4, 0.4), R, max(1.6, t), splits=rng.choice((0, 0, 1, 1)), slip=0.16, lean=(-0.03 * x, 0.0))
+                x += R * 0.74
+        for x0, x1, z in ((-9.0, -5.0, 3.2), (-6.2, 6.2, 7.4), (5.0, 9.0, 3.2)):                             # (nothing shows through between them)
+            block(bm, [(x0, -8.6), (x1, -8.6), (x1, -1.2), (x0, -1.2)], -2.0, z, taper=0.94, chip=0.3)
+        over = HOLE['high'] if hole else CAVE['niche'][1]
+        for x, s, z, y in ((-2.9, 1.15, 0.2, 0.75), (-0.3, 1.35, 0.75, 1.0), (2.5, 1.2, 0.0, 0.7), (4.6, 0.9, -0.9, 0.9), (-4.7, 0.95, -1.2, 0.95)):   # (the brow)
+            block(bm, plan(x + rng.uniform(-0.25, 0.25), y - 0.6, 1.9 * s, 1.55 * s, rng, n=6), over - 0.5 + z * 0.4, over + 2.3 * s + z, lean=(rng.uniform(-0.2, 0.2), 0.35),
+                  taper=0.94, tilt=(rng.uniform(-0.1, 0.1), -0.12), chip=0.35)
+        for sx in (-1, 1):                                                                                  # (the buttresses)
+            for x, y, r, t in ((5.5, 0.9, 1.55, 6.6), (7.2, 1.7, 1.3, 4.3), (8.7, 0.9, 1.35, 3.1), (5.6, 2.5, 0.95, 2.2 if sx > 0 else 3.0), (6.9, 3.2, 0.8, 1.2), (10.1, 0.2, 1.0, 1.7)):
+                column(bm, rng, sx * (x + rng.uniform(-0.2, 0.2)), y + rng.uniform(-0.2, 0.2), r, t * rng.uniform(0.88, 1.1), splits=1 if t > 4 else 0, slip=0.15, lean=(-sx * 0.2, -0.2))
+        return bm, None
+    return make
+
+
+def _bore(hole=False):
+    """What is cut out of it: [cutter bmesh]. A squared way behind a niche for the dressed portal, or a broken hole."""
+    def make(rng):
+        out = []
+        if hole:
+            n, rings, bm = 13, [], bmesh.new()
+            for k, (y, g) in enumerate(((7.0, 1.5), (1.6, 1.16), (0.4, 1.0), (-1.4, 0.93), (-3.6, 1.0), (-HOLE['depth'], 0.92))):
+                ring = []
+                for j in range(n):
+                    a = math.pi * j / (n - 1)
+                    jj = rng.uniform(0.86, 1.1) if 0 < j < n - 1 else 1.0
+                    ring.append((math.cos(a) * HOLE['half'] * g * jj * (1.0 + 0.10 * math.sin(a) ** 2), y, 0.02 + math.sin(a) ** 0.8 * HOLE['high'] * 0.88 * min(g, 1.0) * min(jj, 1.0)))      # (flared to the sides alone, under the brow: into it, it cut shards)
+                rings.append([bm.verts.new(p) for p in ring])
+            for a, b in zip(rings, rings[1:]):
+                for j in range(n):
+                    bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]))
+            bm.faces.new(rings[0][::-1])
+            bm.faces.new(rings[-1])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            return [bm]
+        hw, hh, y0 = CAVE['niche']
+        for x, a, b, z in ((CAVE['half'], -CAVE['depth'], 9.0, CAVE['high']), (hw, y0, 9.0, hh)):
+            bm = bmesh.new()
+            block(bm, [(-x, a), (x, a), (x, b), (-x, b)], -0.6, z, taper=1.0, chip=0.01)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            out.append(bm)
+        return out
+    return make
+
+
 ease = lambda t: max(0.0, min(1.0, t)) ** 2 * (3 - 2 * max(0.0, min(1.0, t)))
 MODULES = {
     'wall_a': (_wall(WIDE, 10.0, r=(0.8, 2.2), splits=(0, 0, 1, 2)), 1500),                                            # upright planes
@@ -274,6 +338,8 @@ MODULES = {
     'prow': (lambda rng: (prow(rng), None), 1200),
     'crag': (lambda rng: (crag(rng), None), 800),
     'talus': (lambda rng: (talus(rng), None), 900),
+    'cave_gate': (_cave(), 2600, _bore()),
+    'cave_mouth': (_cave(True), 2600, _bore(True)),
 }
 
 
@@ -333,7 +399,14 @@ def reduce(o, target, back=True):
         apply(o)
 
 
-def paint(o, ref, turfy, reach=3.5):
+def dim(p):
+    """How much light comes into a way: all of it at the threshold, next to none three metres in."""
+    if abs(p.x) > HOLE['half'] + 0.4 or p.z > HOLE['high'] + 0.6 or p.y < -7.0:
+        return 1.0
+    return 1.0 - 0.97 * ease((-0.5 - p.y) / 2.4)
+
+
+def paint(o, ref, turfy, reach=3.5, way=False):
     """COLOR per corner (see the head): occlusion and edges read off the fine body `ref`."""
     me = o.data
     tree = ref
@@ -354,7 +427,7 @@ def paint(o, ref, turfy, reach=3.5):
             w = q @ d
             hit = tree.ray_cast(p, w, reach)[3]
             k += 1.0 if hit is None else hit / reach * 0.7
-        ao.append(k / len(dirs))
+        ao.append(k / len(dirs) * (dim(v.co) if way else 1.0))
         c = 0.0
         for e in v.link_edges:
             if len(e.link_faces) == 2:
@@ -384,7 +457,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     only = OPT['only'].split(',') if 'only' in OPT else list(MODULES)
     stats, keep = {}, []
-    for idx, (name, (make, budget)) in enumerate(MODULES.items()):
+    for idx, (name, (make, budget, *bore)) in enumerate(MODULES.items()):
         if name not in only:
             continue
         rng = random.Random(4100 + idx * 17)
@@ -396,6 +469,21 @@ def main():
         sm = body.modifiers.new('sm', 'SMOOTH')
         sm.factor, sm.iterations = 0.5, 2
         apply(body)
+        for c in (bore[0](rng) if bore else []):
+            cut = to_obj('cut', c)
+            m = body.modifiers.new('cut', 'BOOLEAN')
+            m.operation, m.object, m.solver = 'DIFFERENCE', cut, 'EXACT'
+            apply(body)
+            bpy.data.objects.remove(cut)
+        if bore:                                                      # (what the cut left: slivers, points on their own)
+            bm = bmesh.new()
+            bm.from_mesh(body.data)
+            bmesh.ops.triangulate(bm, faces=bm.faces[:])
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.02)
+            bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=0.004)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+            bm.to_mesh(body.data)
+            bm.free()
         weather(body, idx + 1)
         ref = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
         turf_o = None
@@ -408,8 +496,8 @@ def main():
             bpy.context.scene.collection.objects.link(b)
             total = budget * share
             t_share = total * 0.2 if turf_o else 0
-            reduce(b, total - t_share, back=tbm is not None)
-            paint(b, ref, False)
+            reduce(b, total - t_share, back=tbm is not None or bool(bore))
+            paint(b, ref, False, way=bool(bore))
             parts = [b]
             if turf_o:
                 t = turf_o.copy()
@@ -420,6 +508,12 @@ def main():
                 parts.append(t)
             o = join(parts, f'cliff_{name}__lod{lod}')
             me = o.data
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context='EDGES')
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+            bm.to_mesh(me)
+            bm.free()
             me.validate()
             for p in me.polygons:
                 p.use_smooth = True

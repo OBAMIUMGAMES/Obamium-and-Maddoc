@@ -12,8 +12,8 @@ Run after step 2, before steps 4 and 3.
 
 What grows and lies where follows the world bible, section 6.2 (the kit by region) and its "keep out" lists, and
 the environment overhaul (design/mata-nui/reference/ENV_OVERHAUL_SPEC.txt, sections 9-11; the flora kit,
-tools/envassets/flora_kit.py): charred trunks and little alive on Ta-Wahi's lava field; palms on Ga-Wahi's beaches,
-bamboo and Harakeke, ferns and broad leaves by its fresh water, the jungle only in patches inland; quiver trees and
+tools/envassets/flora_kit.py): burnt dead trees and little alive on Ta-Wahi's lava field; small trees on Ga-Wahi's beaches,
+tall grass and long bushes, ferns and broad leaves by its fresh water, the jungle only in patches inland; quiver trees and
 dry scrub, sparse, in Po-Wahi; Le-Wahi's rainforest in storeys - six giant buttressed trees standing out of a
 high canopy of tall clear-trunked trees, bushes, ferns, broad leaves and moss under them in clumps, fallen logs,
 young trees where the canopy opens, irregular glades of grass left open, and its ways kept clear for a body and the
@@ -124,56 +124,6 @@ def kit_lod0(path, names):
 SEEN, DEEP = 0.6, 0.8
 
 
-def kit_backs(path, names, band=0.2, out=0.05, across=4.0, facts=None):
-    """Where each named cliff meets the hill it is set into (props.json `back`; src/js/world/propsData.js backSeat):
-    every `across` m along it (3 to 8 points), its rearmost point (x, z at size 1) and the top of its back there - its
-    highest within `band` of its depth of that point - less the share `out` of its height it may stand out of the hill
-    (y). The game sinks an instance until the ground at the points reaches those heights over its seat, on average.
-
-    A cliff with roots (the geology overhaul) is read as it was closed, before its roots were bent: scan_rocks.py
-    records those points (`facts`: rockdetail.json `back`). Its roots reach back and down from there, so the cliff
-    stands exactly as high as it did, its visible face and what a fighter climbs unchanged, and what was a flat back
-    wall under that line is now rock diving into the hill. (Read off the bent mesh instead - its rearmost point is now
-    the root's end, metres lower - a cliff sank 3 m, or stood out of its hill.)"""
-    res = {}
-    for nm, (P, R) in kit_lod0(path, names).items():
-        f = (facts or {}).get(nm, {}).get('back')
-        if f:
-            res[nm] = [[q[0], q[1], round(q[2] - out * f['top'], 2)] for q in f['points']]
-            continue
-        x0, x1 = P[:, 0].min(), P[:, 0].max()
-        depth, top = P[:, 2].max() - P[:, 2].min(), P[:, 1].max()
-        k = int(np.clip(round((x1 - x0) / across), 3, 8))
-        edges, pts = np.linspace(x0, x1, k + 1), []
-        for a, c in zip(edges[:-1], edges[1:]):
-            sl = P[(P[:, 0] >= a) & (P[:, 0] <= c)]
-            if not len(sl):
-                continue
-            zb = sl[:, 2].min()
-            pts.append([round(float((a + c) / 2), 2), round(float(zb), 2), round(float(sl[sl[:, 2] < zb + band * depth][:, 1].max() - out * top), 2)])
-        res[nm] = pts
-    return res
-
-
-def kit_back_parts(path, names, depth=0.2, high=0.5, parts=6, most=420):
-    """What of each named cliff must lie in its hill (06 main `fit`; tests/unit/world/rock-integration.test.mjs): points
-    (x, y, z at size 1), the sixth (of `parts`) of its width each is in, and its height. With roots: its deep roots and
-    its closure (`_ROOT` from DEEP), every one of them, thinned evenly to `most` points. Without: its back as before
-    the overhaul, the rearmost `depth` of its depth in the top `high` of its height."""
-    res = {}
-    for nm, (P, R) in kit_lod0(path, names).items():
-        P = P.astype(np.float64)
-        seen = P[R < SEEN] if (R < SEEN).any() else P
-        lo, hi, (xlo, xhi), (zlo, zhi) = seen[:, 1].min(), seen[:, 1].max(), (P[:, 0].min(), P[:, 0].max()), (P[:, 2].min(), P[:, 2].max())
-        if ((R > 0) & (R <= 1)).any():
-            Q = P[R >= DEEP]
-            Q = Q[np.argsort(Q[:, 0], kind='stable')][::max(1, len(Q) // most)]
-        else:
-            Q = P[(P[:, 2] <= zlo + (zhi - zlo) * depth) & (P[:, 1] >= lo + (hi - lo) * high)]
-        res[nm] = (Q, np.minimum(parts - 1, np.floor((Q[:, 0] - xlo) / (xhi - xlo) * parts)).astype(int), float(hi - lo))
-    return res
-
-
 def kit_hulls(path, names, low=2.5, most=14, reach=None):
     """The convex outline (x, z at size 1, counter-clockwise) of each named model's finest level where a body meets it:
     the vertices of what is seen of it (not its roots) up to `low` m (or half its height, if lower) - with `reach`
@@ -229,12 +179,7 @@ RAIN_COLLIDER = lambda name: round(FLORA.get(name, {}).get('trunkRadius', 0.5) *
 # the game does not read where nothing so small is drawn (src/js/world/propsData.js parseProps `smallFrom`).
 MODELS = [
     # ---- the environment overhaul's scanned rocks (tools/envassets/scan_rocks.py; spec sections 4, 10): the island's
-    # boulders, slabs, cliffs and shore shelves. Po-Wahi's spires, Ta-Wahi's columns and Ko-Wahi's ice stay the island's own ----
-    scan('cliff_namaqua_a', (0.9, 1.6)), scan('cliff_namaqua_b', (0.8, 1.4)),
-    scan('cliff_coast_a', (0.6, 1.1)), scan('cliff_coast_b', (0.6, 1.1)), scan('cliff_coast_c', (0.6, 1.1)),
-    scan('cliff_coast_d', (0.7, 1.2)), scan('cliff_coast_e', (0.7, 1.2)),
-    scan('cliff_coast_f', (0.6, 1.0)), scan('cliff_coast_g', (0.6, 1.0)), scan('cliff_coast_h', (0.6, 1.0)),       # (one source's sections: one size range, for its formations)
-    scan('cliff_mount_a', (0.7, 1.5)),
+    # boulders, slabs and shore shelves (its cliffs are step 1b's: 01b_cliffs.py). Po-Wahi's spires, Ta-Wahi's columns and Ko-Wahi's ice stay the island's own ----
     scan('boulder_namaqua_a', (0.6, 2.4)), scan('boulder_namaqua_b', (0.6, 2.0)), scan('boulder_namaqua_c', (0.6, 1.8)),
     scan('boulder_namaqua_d', (0.9, 3.2)),
     scan('boulder_coast_a', (0.35, 1.1)), scan('boulder_coast_b', (0.3, 0.9)), scan('boulder_coast_c', (0.5, 1.6)),
@@ -242,18 +187,13 @@ MODELS = [
     # (the coast's sea stacks and small arches: tools/envassets/coast_formations.py, the Kini-Nui / Telescope correction pass)
     scan('stack_coast_a', (0.8, 1.25)), scan('stack_coast_b', (0.8, 1.2)), scan('arch_coast_a', (0.85, 1.15)),
     scan('basalt_moon_a', (14.0, 34.0)), scan('basalt_moon_b', (14.0, 34.0)),             # (scanned at a few centimetres)
-    scan('stump_a', (0.8, 1.5)), scan('stump_b', (0.8, 1.5)),
+    scan('stump_a', (0.8, 1.5)), scan('stump_b', (0.8, 1.5)),                             # (the pack's dead trees' feet: stylized_rocks.py)
     *[scan(f'moss_rock_{c}', (0.6, 2.1)) for c in 'acdefghijkl' if f'moss_rock_{c}' in ROCKS or not ROCKS],
     ('rocks', 'spire_a', 'rock', (0.7, 1.6), 3.2, 1.9, 0),
     ('rocks', 'spire_b', 'rock', (0.7, 1.5), 3.6, 2.2, 0),
     ('rocks', 'columns_a', 'rock', (0.8, 1.5), 2.6, 1.8, 0),
     ('rocks', 'ice_a', 'rock', (0.7, 1.9), 1.6, 1.1, 0),
     ('rocks', 'ice_b', 'rock', (0.7, 1.7), 2.0, 1.3, 0),
-    ('ta', 'charred_a', 'tree', (0.8, 1.35), 1.2, 0.34, 0),
-    ('ta', 'charred_b', 'tree', (0.8, 1.35), 1.2, 0.38, 0),
-    ('ta', 'charred_log', 'rock', (0.8, 1.3), 1.8, 0.0, 0),
-    ('ta', 'charred_stump', 'rock', (0.8, 1.4), 0.9, 0.45, 0),
-    ('ga', 'bamboo_a', 'tree', (0.8, 1.4), 1.3, 0.75, 1.6),
     # ---- the environment overhaul's flora (tools/envassets/flora_kit.py) ----
     # Le-Wahi's giants, six configurations (spec section 10); the owner's target 25-50 m. Their collider is the trunk
     # and the root flare about it; the ground they keep, their buttress roots'
@@ -273,8 +213,10 @@ MODELS = [
     flora('isle_tree_a', 'tree', (0.45, 1.9), 2.4),                   # 4.5-18.8 m
     flora('isle_tree_b', 'tree', (0.48, 1.6), 2.6),                   # 4.1-13.7 m (the widest crown)
     flora('isle_tree_c', 'tree', (0.50, 1.7), 2.6),                   # 4.1-14.1 m
-    flora('palm_a', 'tree', (0.68, 1.25), 1.6),                       # 8.5-15.5 m
-    flora('palm_b', 'tree', (0.85, 1.55), 1.6),                       # 8.3-15.1 m
+    # (the charred trees, bamboo, harakeke and palms of the older kits are gone: the owner keeps what the Quaternius pack
+    #  holds - its dead trees burnt black stand on Ta-Wahi, its long bushes and tall grass by Ga-Wahi's water)
+    flora('burnt_a', 'tree', (0.6, 1.25), 1.4),                       # 4.4-9.3 m
+    flora('burnt_b', 'tree', (0.6, 1.25), 1.5),                       # 4.9-10.3 m
     flora('quiver_a', 'tree', (0.65, 1.3), 1.6),                      # Po-Wahi's: 4.2-8.5 m
     flora('quiver_b', 'tree', (0.7, 1.4), 1.8),                       # 3.5-7.0 m
     # Le-Wahi's canopy (the corrective pass, spec section 7): tall straight trunks bare to 11-17 m, their crowns a roof
@@ -292,7 +234,8 @@ MODELS = [
     flora('log_a', 'tree', (0.55, 0.95), 2.4, 0.0, 0.0),              # fallen trunks, knee high
     flora('log_b', 'tree', (0.5, 0.85), 2.8, 0.0, 0.0),
     # ---- the small plants: last ----
-    ('ga', 'harakeke_a', 'plant', (0.75, 1.4), 1.1, 0.0, 0),
+    flora('longbush_a', 'plant', (0.7, 1.35), 0.9, 0.0, 0.0),
+    flora('reed_a', 'plant', (0.6, 1.15), 0.6, 0.0, 0.0),
     flora('shrub_a', 'plant', (0.7, 1.5), 0.8, 0.0, 0.0),
     flora('shrub_b', 'plant', (0.7, 1.4), 0.95, 0.0, 0.0),
     flora('shrub_c', 'plant', (0.7, 1.5), 0.75, 0.0, 0.0),
@@ -319,18 +262,6 @@ _FOOTED = {m[1] for m in MODELS if m[0] == 'flora' and not m[1].startswith(('gra
 HULLS.update(kit_hulls(_FLORA_KIT, _FOOTED, low=0.5, most=8,
                        reach={n: FLORA[n]['trunkRadius'] * 2.5 + 0.3 for n in _FOOTED
                               if FLORA.get(n, {}).get('trunkRadius', 0) > 0 and not n.startswith('log')}))
-# a cliff is set into its hill: it sinks until the ground behind it reaches the top of its back as it was before it
-# had roots (kit_backs, `back`), and is placed only where that leaves EMBED_SHOW of its height standing in front and
-# its roots lie in the hill: in no sixth of its width do more than BACK_SHOW of its deep-root and closure points
-# (BACK_PARTS) stand more than ROOT_OVER m over the ground - turned up to TURN (of 256) either way from facing down its
-# slope to find that, a slope running across a cliff burying one end and baring the other (06 main, the cliff layer;
-# tools/matanui/rootcheck.mjs measures the island as placed, tests/unit/world/rock-integration.test.mjs holds it).
-# (Before the geology overhaul a cliff had no roots: its back was a wall on the scan's outline, sunk until its top met
-# the ground, and BACK_SHOW was the share of its height a part of that wall could stand out of the hill, 0.2.)
-BACK_OUT, EMBED_SHOW, BACK_SHOW, ROOT_OVER, TURN = 0.05, 0.5, 0.1, 0.15, (0, 8, -8, 16, -16, 24, -24)
-_CLIFFS = {m[1] for m in MODELS if m[0] == 'scan_rocks' and m[1].startswith('cliff_')}
-BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT, facts=json.load(open(_ROCK_FACTS))['models']), kit_back_parts(_ROCK_KIT, _CLIFFS)
-
 
 # how finely each kind of prop's solid follows it up its sides (tools/matanui/solids.py fit_prop): the feet heights it is
 # fitted at (m), how far the tiers it is gathered into may stand off each of them, how far its pieces may stand off
@@ -341,7 +272,7 @@ BACKS, BACK_PARTS = kit_backs(_ROCK_KIT, _CLIFFS, out=BACK_OUT, facts=json.load(
 # --placed), never in its crown.
 FIT = {'rock': (0.2, 0.12, None, None), 'cliff': (0.75, 0.25, 0.3, None), 'shelf': (0.3, 0.15, 0.3, None),
        'giant': (0.5, 0.2, 0.25, 4.5)}
-FIT_OF = lambda name: ('giant' if name.startswith('giant_') else 'cliff' if name.startswith(('cliff_', 'stack_', 'arch_')) else
+FIT_OF = lambda name: ('giant' if name.startswith('giant_') else 'cliff' if name.startswith(('stack_', 'arch_')) else
                        'shelf' if name.startswith('shelf_') else 'rock')
 
 
@@ -352,37 +283,53 @@ def fitted_parts():
     (`parts`) stops a body's feet from below its seat up, each of `tiers` ([at, pieces]: from `at` m over its seat at
     size 1) the feet over that, where the slope it stands on has buried it to there. Any other model with a collider
     (a trunk, a small rock of another kit) stays a circle."""
+    import hashlib
+    import multiprocessing
     import solids
-    out = {}
+    # (the answer hangs only on the kits, the fitter and the sizes asked for: kept in the cache under their hash, so that
+    #  planting the island again does not fit the same rocks again)
+    jobs = []
     for kit, name, _, sc, _, col, _ in MODELS:
         if not col or not (kit in ('scan_rocks', 'rocks') or name.startswith('giant_')):
             continue
-        mid = 1.0 if sc[0] <= 1 <= sc[1] else (sc[0] + sc[1]) / 2
-        step, agree, tol, cap = FIT[FIT_OF(name)]
-        tiers = solids.fit_prop(f'{kit}/{name}', mid, step, agree, tol, cap)
+        jobs.append((f'{kit}/{name}', 1.0 if sc[0] <= 1 <= sc[1] else (sc[0] + sc[1]) / 2, *FIT[FIT_OF(name)]))
+    here = os.path.dirname(os.path.abspath(__file__))
+    key = hashlib.sha256(repr(jobs).encode() + open(solids.__file__, 'rb').read())
+    for kit in sorted({j[0].split('/')[0] for j in jobs}):
+        key.update(open(f'{here}/../../assets/world/kits/{kit}.glb', 'rb').read())
+    kept = f'{here}/../.cache/fitted-{key.hexdigest()[:24]}.json'
+    if os.path.exists(kept):
+        return json.load(open(kept))
+    with multiprocessing.get_context('fork').Pool(3) as pool:
+        fits = pool.starmap(solids.fit_prop, jobs, chunksize=1)
+    out = {}
+    for job, tiers in zip(jobs, fits):
         if tiers:
-            out[name] = [(round(float(at), 3), [[[round(float(x), 2), round(float(z), 2)] for x, z in H] for H in pieces]) for at, pieces in tiers]
+            out[job[0].split('/')[1]] = [[round(float(at), 3), [[[round(float(x), 2), round(float(z), 2)] for x, z in H] for H in pieces]] for at, pieces in tiers]
+    os.makedirs(os.path.dirname(kept), exist_ok=True)
+    json.dump(out, open(kept, 'w'), separators=(',', ':'))
     return out
+
+
 assert len(MODEL) == len(MODELS), 'a model name twice'
 assert all(m[2] == 'plant' for m in MODELS[min(i for i, m in enumerate(MODELS) if m[2] == 'plant'):]), 'the plants must come last'
 # what a closed canopy of each looks like from above, far away (sRGB): its kit's far crown in the sun. The ground's
 # far-view colour takes it under the trees, so that a forest beyond the last drawn tree is still a forest.
-CROWN_RGB = {'bamboo_a': (72, 120, 38),
-             **{k: tuple(int(round(c * 255)) for c in v['crownRGB']) for k, v in FLORA.items() if 'crownRGB' in v}}
+CROWN_RGB = {**{k: tuple(int(round(c * 255)) for c in v['crownRGB']) for k, v in FLORA.items() if 'crownRGB' in v}}
 assert all(m[1] in CROWN_RGB for m in MODELS if m[6]), 'a crowned model without its far colour'
 
 
 
 # which ground a rock is made of, by the material it lies on (its stone is one of the ground's own textures)
 STONE_OF = {'basalt': 'basalt', 'ash': 'basalt', 'lava_crust': 'basalt', 'sand_dune': 'sandstone', 'sandstone': 'sandstone',
-            'earth_dry': 'rock_brown', 'rock_brown': 'rock_brown', 'gravel': 'rock_brown', 'mud': 'rock_brown',
+            'earth_dry': 'cave_rock', 'rock_brown': 'rock_brown', 'gravel': 'rock_brown', 'mud': 'rock_brown',
             'jungle_floor': 'rock_brown', 'snow': 'rock_alpine', 'ice': 'rock_alpine', 'rock_alpine': 'rock_alpine',
             'grass': None, 'cliff_tan': 'cliff_tan', 'sand_beach': None, 'paving': 'basalt',
             # the environment overhaul's grounds (02_surface.py MATERIALS 17-31)
             'sand_wet': None, 'shore_rocks': None, 'forest_soil': 'rock_brown', 'mud_leaves': 'rock_brown',      # (a shore's rocks: its region's stone - Ta-Wahi's basalt, not Ga-Wahi's tan)
             'roots': 'rock_brown', 'moss': 'mossy_outcrop', 'snow_rock': 'rock_alpine', 'basalt_scree': 'basalt',
             'crust_cracked': 'basalt', 'scoria': 'basalt', 'canyon_strata': 'canyon_strata', 'desert_gravel': 'sandstone',
-            'cave_rock': 'cave_rock', 'sediment': 'rock_brown', 'mossy_outcrop': 'mossy_outcrop',
+            'cave_rock': 'cave_rock', 'sediment': 'cave_rock', 'mossy_outcrop': 'mossy_outcrop',
             # the terrain overhaul's grounds (32-34): Mount Ihu's scree and alpine soil, Ta-Wahi's dark beach
             'scree': 'rock_alpine', 'alpine_soil': 'rock_alpine', 'sand_dark': 'basalt',
             # the geology overhaul's grounds (35-41): Ga-Wahi's grasses and bare earth (its region's stone, as grass),
@@ -442,6 +389,84 @@ def landmark_tops():
         t = np.frombuffer(base64.b64decode(g['top']), '<i2').reshape(g['nz'], g['nx']).astype(np.float64)
         out.append((lm['id'], g['x0'], g['z0'], g['cell'], np.where(t == -32768, np.nan, t / 100.0)))
     return out
+
+
+def near_walls():
+    """Where the island's cliffs stand (01b_cliffs.py), over the grid: 1 on a wall's line, 0 elsewhere."""
+    out, f = np.zeros(F.SHAPE), f'{W.OUT}/cliffs.json'
+    for s in json.load(open(f)) if os.path.exists(f) else []:
+        for p in s['pieces']:
+            i, k = int(round((p['x'] - W.X0) / W.CELL)), int(round((p['z'] - W.Z0) / W.CELL))
+            out[max(k - 1, 0):k + 2, max(i - 1, 0):i + 2] = 1.0
+    return out
+
+
+def clear_cliffs(P):
+    """Take the trees back from the cliffs (the owner: "trees should be further away from the cliff"): none whose crown would
+    reach a wall's face or hang over its crest, no bush or reed against its foot, no loose rock run into its columns."""
+    f = f'{W.OUT}/cliffs.json'
+    if not os.path.exists(f) or not len(P):
+        return P
+    walls = [p for s in json.load(open(f)) for p in s['pieces'] if p['m'] not in ('talus', 'crag')]
+    from scipy.spatial import cKDTree
+    c = np.array([[p['x'], p['z']] for p in walls])
+    nx, nz = -np.sin([p['yaw'] for p in walls]), -np.cos([p['yaw'] for p in walls])          # (out of the face)
+    s = np.array([p['s'] for p in walls])
+    near = cKDTree(c)
+    drop, n = np.zeros(len(P), bool), {}
+    for i in range(len(P)):
+        m = MODELS[int(P[i, 2])]
+        giant = m[1].startswith(('giant_', 'rain_'))
+        if m[1].startswith('giant_lk_'):                                    # (Le-Koro's own, planted by the village)
+            continue
+        size = m[3][0] + (m[3][1] - m[3][0]) * float(P[i, 3]) / 255
+        # (m kept clear before a face, and behind its crest)
+        front, back = (13.0, 9.0) if giant else (9.0, 7.0) if m[2] == 'tree' else (2.5, 2.0) if m[2] == 'plant' else (4.0, 3.0)
+        if m[2] == 'tree':
+            front, back = max(front, min(m[6] * size * 0.9, 18.0) + 2.0), max(back, min(m[6] * size * 0.6, 12.0))
+        for j in near.query_ball_point(P[i, :2], front + 12.0):
+            dx, dz = P[i, 0] - c[j, 0], P[i, 1] - c[j, 1]
+            out, along = dx * nx[j] + dz * nz[j], abs(dx * nz[j] - dz * nx[j])
+            body = 6.6 * s[j]                                               # (the module's depth behind its line)
+            if along < 6.0 * s[j] + front * 0.5 and -body - back < out < 1.5 * s[j] + front:
+                drop[i] = True
+                n[m[2]] = n.get(m[2], 0) + 1
+                break
+    print(f'  cliffs: {int(drop.sum())} props taken back from them {n}')
+    return P[~drop]
+
+
+def clear_sea_cliffs(P):
+    """The same for the island's own sea cliffs (01_terrain: the ground itself stands up out of the water): no tree within
+    its crown's half and a few metres of the face."""
+    with np.load(f'{W.OUT}/terrain.npz') as T:
+        h, sd = T['h'].astype(np.float64), T['sd']
+    gz, gx = np.gradient(h, W.CELL)
+    face = (np.hypot(gx, gz) > 0.95) & (sd > 0) & (sd < 36) & (h < 34)
+    face = ndi.binary_opening(face, np.ones((2, 2), bool))                   # (a wall, not one steep sample)
+    away = ndi.distance_transform_edt(~face) * W.CELL
+    drop = np.zeros(len(P), bool)
+    for i in range(len(P)):
+        m = MODELS[int(P[i, 2])]
+        if m[2] != 'tree':
+            continue
+        size = m[3][0] + (m[3][1] - m[3][0]) * float(P[i, 3]) / 255
+        drop[i] = float(F.sample(away, P[i:i + 1, 0], P[i:i + 1, 1])[0]) < min(m[6] * size * 0.55, 11.0) + 3.0
+    print(f'  sea cliffs: {int(drop.sum())} trees taken back from them')
+    return P[~drop]
+
+
+def clear_banks(P):
+    """No tree with its foot in a river or a lake: one stands its trunk's width and a stride from the water's edge."""
+    with np.load(f'{W.OUT}/terrain.npz') as T:
+        away = ndi.distance_transform_edt(~T['water_mask']) * W.CELL
+    drop = np.zeros(len(P), bool)
+    for i in range(len(P)):
+        m = MODELS[int(P[i, 2])]
+        if m[2] == 'tree' and not m[1].startswith('giant_lk_'):
+            drop[i] = float(F.sample(away, P[i:i + 1, 0], P[i:i + 1, 1])[0]) < 5.0
+    print(f'  banks: {int(drop.sum())} trees taken out of the water')
+    return P[~drop]
 
 
 def clear_landmarks(P, h):
@@ -543,6 +568,10 @@ def main():
     #  boulders low by the water, the moss-grown ones in the wet forests and round Kini-Nui)
     bank_rocks = F.smoothstep(15, 4, d_water) * clump(671, 40, 0.4, 0.65) * 0.3
     rocks = (stony * clump(601, 45, 0.3, 0.7) + 0.55 * faces * clump(602, 28, 0.25, 0.6) + bank_rocks) * (slope < 0.95) * off_route(4.0) * free
+    # (the Mangai's cone is bare: loose stones roll to its foot; blocks stuck to its flanks and rim read as put there)
+    m_at = np.hypot(*(g - v for g, v in zip(W.grid_xz(), W.map_to_world(*L.MANGAI['at']))))
+    bare_cone = F.smoothstep(330.0, 250.0, m_at)
+    rocks = rocks * (1 - bare_cone)
     rocks = rocks * np.where(open_dunes, 0.25, 1.0) * ~on('ice') * (sd > 1.5)
     # (which boulders: the shores' own by the sea, moss-grown in the wet forests, the dry hills' elsewhere)
     # (d_water: the lakes and rivers; sd: the sea, from its shore inland)
@@ -555,17 +584,6 @@ def main():
     dens['boulder_coast'] = (8.0, rocks * coasty * (1 - mossy) * 1.3)
     dens['mossrock'] = (5.5, rocks * mossy * 1.3)
     dens['basalt'] = (7.0, rocks * w['ta'] * 0.9 * (d_lava > 6))
-    # cliffs: on and about the island's steep faces, their backs in the face (turned to look down the slope and sunk
-    # until the top of the back meets the hill, below; the game seats them so: propsData.js propSeat); clear of the
-    # routes, whose faces a body climbs as they are (the corrective pass's slope climbing; traversecheck.mjs surveys it)
-    # (the faces are bands a few metres wide: candidates are drawn 8 m apart so that they are sampled, the kit's own
-    # spacing - keep_ground - thins them to a rock face every few tens of metres)
-    # (gathered into formations - the clumps - with few between them: at 0.55 and a floor of 0.25 the scatter laid
-    #  1,537 cliffs, evenly enough that every steep face carried them and the game drew 2.7 times the baseline's
-    #  triangles at the Ta-Wahi ground camera: design/mata-nui/MATA_NUI_ENVIRONMENT_OVERHAUL.md, "Performance")
-    steep = slope > 0.75
-    faces_near = (F.blur(steep.astype(float), 4) > 0.12) & (slope < 0.9)
-    dens['cliff'] = (8.0, faces_near * (0.12 + 0.88 * clump(607, 90, 0.3, 0.55)) * 0.30 * off_route(12.0) * free * (sd > 4) * (w['le'] < 0.6))
     # shore shelves: broad flat rock on the beaches, turned to the water
     shore = on('shore_rocks', 'sand_beach', 'sand_wet') * F.smoothstep(34, 6, sd) * (sd > 2)
     dens['shelf'] = (24.0, shore * clump(608, 120, 0.4, 0.65) * 0.45 * (slope < 0.3) * off_route(14.0) * free)
@@ -573,6 +591,8 @@ def main():
     crags = (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.4 + w['ta'] * 0.2 * (d_lava > 14)) * clump(604, 130, 0.42, 0.62)
     dens['spire'] = (17.0, crags * (slope < 0.45) * off_route(13.0) * free * (sd > 30))
     dens['columns'] = (11.0, w['ta'] * 0.4 * F.smoothstep(70, 14, d_lava) * (d_lava > 8) * clump(605, 40, 0.3, 0.6) * (slope < 0.6) * off_route(8.0) * free)
+    for k in ('slab', 'spire', 'columns'):                       # (nor any of these on the volcano's cone)
+        dens[k] = (dens[k][0], dens[k][1] * (1 - bare_cone))
     # the coast's sea stacks and small arches (tools/envassets/coast_formations.py; the owner, after the Great Telescope's
     # arch: "put them where the coastline looks empty or less detailed"): on the waterline itself - their feet in the
     # wash, from some 10 m out to a metre or two up the sand, with a ring of the shore's boulders about them (`stackrock`,
@@ -582,7 +602,7 @@ def main():
     # (its cliffs, shelves and coastal boulders, as drawn above), in groups of one or two with long stretches between;
     # never in Ko-Wahi's ice, by a village or its harbour, on a route, nor within 160 m of the Great Telescope (its arch
     # stays the one)
-    shore_rock = F.blur(dens['shelf'][1] + dens['cliff'][1] * 2 + dens['boulder_coast'][1], 26)
+    shore_rock = F.blur(dens['shelf'][1] + near_walls() + dens['boulder_coast'][1], 26)
     tel = [lm['at'] for lm in json.load(open(LANDMARKS))['landmarks'] if lm['id'] == 'great_telescope'] if os.path.exists(LANDMARKS) else []
     away = F.smoothstep(160, 220, np.hypot(gx - tel[0][0], gz - tel[0][2])) if tel else 1.0
     waterline = F.smoothstep(-16, -8, sd) * F.smoothstep(3.0, 0.5, sd) * (h > -3.5) * (slope < 0.5)
@@ -608,9 +628,9 @@ def main():
     # ---- Ta-Wahi: the Charred Forest, and burnt snags scattered over the old flows ----
     cf = next(m for m in L.LANDMARKS if m['id'] == 'charred_forest')
     forest = F.smoothstep(165 * K, 95 * K, F.dist_point(*cf['at']) + F.fbm(631, 70, 2) * 40 * K) * F.smoothstep(0.35, 0.6, w['ta'])
-    burnt = (forest * 0.8 * clump(632, 26, 0.15, 0.5) + w['ta'] * 0.018 * ~on('lava_crust')) * (d_lava > 9) * (slope < 0.6) * off_route(5.0) * free * (sd > 10)
-    dens['charred'] = (5.6, burnt)
-    dens['charred_litter'] = (8.0, forest * 0.3 * (d_lava > 7) * (slope < 0.5) * off_route(4.0) * free)
+    # (the owner: "less of them in the charred forest": a third of what stood, wider apart, in loose groups with open ash between)
+    burnt = (forest * 0.30 * clump(632, 34, 0.42, 0.66) + w['ta'] * 0.012 * ~on('lava_crust')) * (d_lava > 9) * (slope < 0.6) * off_route(5.0) * free * (sd > 10)
+    dens['charred'] = (9.5, burnt)
 
     # ---- Le-Wahi: the rainforest in storeys (spec sections 9 and 11): giants over mature trees over young ones;
     #      irregular glades left open to the sky; palms on the low shores; Kini-Nui's valley rim in old jungle ----
@@ -637,7 +657,7 @@ def main():
     dens['tree'] = (9.0, jungle)                 # (crowns 9-26 m across: the canopy stays closed at this spacing)
     # young trees where the canopy opens: a few in the wood's own gaps, at the glades' edges, in Ga-Wahi's patches
     dens['young'] = (7.0, (wood * 0.06 * clump(615, 30, 0.35, 0.7) + le * floor * glade * (1 - glade) * 0.9 + w['ga'] * patches * 0.25 * floor) * (slope < 0.6) * corridor(4.0, (9.0, 14.0)) * free * (sd > 10))
-    dens['palm'] = (6.5, le * (0.26 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud', 'forest_soil') * (slope < 0.4) * off_route(4.5) * free * (sd > 7))
+    dens['palm'] = (6.5, le * (0.17 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud', 'forest_soil') * (slope < 0.4) * corridor(4.5, (8.5, 13.0)) * free * (sd > 7))
     dens['log'] = (16.0, wood * 0.4 * clump(616, 60, 0.35, 0.65) * (slope < 0.3) * corridor(5.0, (6.0, 10.0)) * free * (sd > 15))
     # stumps on the forest floor: what the old trees left (Le-Wahi)
     dens['stump'] = (22.0, wood * 0.3 * clump(609, 50, 0.4, 0.65) * corridor(3.0, (4.5, 7.5)) * free)
@@ -665,7 +685,7 @@ def main():
     # ---- Po-Wahi: quiver trees, sparse, on rock and gravel; dry scrub here, on Onu-Wahi's surface, Ta-Wahi's ash ----
     dens['quiver'] = (18.0, w['po'] * 0.7 * clump(651, 120, 0.35, 0.65) * on('sandstone', 'earth_dry', 'desert_gravel', 'gravel', 'canyon_strata') * (slope < 0.45) * off_route(5.0) * free * (sd > 10))
     barren = on('sandstone', 'earth_dry', 'desert_gravel', 'gravel', 'canyon_strata', 'sand_dune', 'ash', 'basalt_scree', 'sediment')
-    dens['scrub'] = (11.0, (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.3 + w['ta'] * 0.08 * (d_lava > 25)) * clump(652, 60, 0.4, 0.7) * barren * (slope < 0.6) * off_route(2.5) * free * (sd > 5))
+    dens['scrub'] = (11.0, (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.3) * clump(652, 60, 0.4, 0.7) * barren * (slope < 0.6) * off_route(2.5) * free * (sd > 5))
 
     # ---- what grows under the trees and in the open, in clumps (LAYERS `cluster`): bushes, ferns, broad leaves, grass,
     #      moss - thickest in Le-Wahi's wood and round Kini-Nui, by Ga-Wahi's fresh water, never on every walkable
@@ -713,23 +733,16 @@ def main():
     freef = free.astype(np.float32)
 
     def set_into_hill(name, models, dc, x, z, model, size, yaw_any, shade, hue, keep_r):
-        """The cliffs' and shore shelves' placing, in place of keep_ground: each candidate (in its order) turned to face
-        down its slope - its back into the face - and, a cliff, only where the face really rises behind it (not on a
-        rim, where it would hang over the drop); on free ground clear of the routes under its whole foot; and, a cliff,
-        set into its hill - sunk until the ground behind it reaches the top of its back (BACKS; the game's propsData.js
-        propSeat) - where that leaves EMBED_SHOW of its height standing in front and its roots lie in the hill (no
-        sixth of it showing more than BACK_SHOW of its deep roots: BACK_PARTS), turned by the least of TURN that finds
-        that and, of those, the one that shows least at its worst part. Then its formation: the other
+        """The shore shelves' placing, in place of keep_ground: each candidate (in its order) turned to face down its slope,
+        its back into the rise, on free ground clear of the routes under its whole foot. Then its formation: the other
         sections cut from its scan (rockdetail.json `source`; scan_rocks.py `cut`) at their origins' differences,
-        turned and sized alike - the whole cliff the scan was, the sections' cut ends against each other instead of
-        open to the slope - each where it too stands on the layer's ground, rising behind it and set into its hill,
-        claiming its ground before the next candidate does. -> the kept (x, z, model, size, yaw, shade, hue) and
-        each one's formation (the index of its first)."""
+        turned and sized alike - the whole shelf the scan was - each where it too stands on the layer's ground, claiming
+        its ground before the next candidate does. -> the kept (x, z, model, size, yaw, shade, hue) and each one's
+        formation (the index of its first)."""
         n0 = len(x)
         dx, dz = -F.sample(gx_, x, z), -F.sample(gz_, x, z)
         ln = np.maximum(np.hypot(dx, dz), 1e-6)
         dx, dz = dx / ln, dz / ln
-        rise = F.sample(h, x - dx * 9, z - dz * 9) - F.sample(h, x, z)
         jit = (hash01(SEED + seed_of(name), np.arange(n0).astype(np.uint64), 9) - 0.5) * 14
         yaw = (np.round(np.arctan2(dx, dz) / (2 * np.pi) * 256 + jit) % 256).astype(int)
         size = np.round(size * 255) / 255                                   # (as props.bin keeps it: a formation's sizes agree)
@@ -741,60 +754,17 @@ def main():
             a = yb / 256 * 2 * np.pi
             return lo + (hi - lo) * sf, np.cos(a), np.sin(a)
 
-        def fit(mi, px, pz, sf, yb):
-            """None where the model cannot stand so (off free ground or near a route under its foot; a cliff sunk so
-            deep that less than EMBED_SHOW of it stands in front); else how much of its roots shows at its worst
-            part: the share of that sixth's deep-root and closure points over the ground (0: one without a back)."""
-            mn = MODELS[mi][1]
-            sw, c, sn = turned(mi, sf, yb)
-            hull = np.array(HULLS.get(mn, [[0.0, 0.0]]))
-            hx, hz = px + (hull[:, 0] * c + hull[:, 1] * sn) * sw, pz + (-hull[:, 0] * sn + hull[:, 1] * c) * sw
-            if F.sample(freef, hx, hz).min() < 0.5 or F.sample(route_d, hx, hz).min() < 3.0:
-                return None
-            if mn not in BACKS:
-                return 0.0
-            # (the game seats it on the lowest ground along its outline's whole edges, not only at its corners - some
-            #  5 m apart round a cliff, whose edge hung over a gully between them: propsData.js seatOf)
-            ox, oz = along_outline(hx, hz)
-            y0 = min(at1(h, px, pz), float(F.sample(h, ox, oz).min()))
-            B = np.array(BACKS[mn])
-            bx, bz = px + (B[:, 0] * c + B[:, 1] * sn) * sw, pz + (-B[:, 0] * sn + B[:, 1] * c) * sw
-            y = min(y0, float(np.mean(F.sample(h, bx, bz) - B[:, 2] * sw)))
-            if (y0 - y) > (1 - EMBED_SHOW) * ROCKS[mn]['height'] * sw:
-                return None
-            Q, part, H = BACK_PARTS[mn]
-            if not len(Q):
-                return 0.0
-            qx, qz = px + (Q[:, 0] * c + Q[:, 2] * sn) * sw, pz + (-Q[:, 0] * sn + Q[:, 2] * c) * sw
-            k = np.bincount(part, minlength=part.max() + 1)
-            shown = np.bincount(part, (y + Q[:, 1] * sw - F.sample(h, qx, qz) > ROOT_OVER).astype(np.float64), minlength=len(k))
-            return float((shown[k > 0] / k[k > 0]).max())
-
-        def along_outline(hx, hz, step=W.CELL / 2):
-            """The outline's corners and points along each of its edges no more than `step` m apart."""
-            bx, bz = np.roll(hx, -1), np.roll(hz, -1)
-            n = np.maximum(1, np.ceil(np.hypot(bx - hx, bz - hz) / step)).astype(int)
-            t = np.concatenate([np.arange(k) / k for k in n])
-            e = np.repeat(np.arange(len(hx)), n)
-            return hx[e] + (bx[e] - hx[e]) * t, hz[e] + (bz[e] - hz[e]) * t
-
         def fits(mi, px, pz, sf, yb):
-            sc = fit(mi, px, pz, sf, yb)
-            return sc is not None and sc <= BACK_SHOW
+            """Whether the model stands on free ground, clear of the routes, under its whole foot."""
+            sw, c, sn = turned(mi, sf, yb)
+            hull = np.array(HULLS.get(MODELS[mi][1], [[0.0, 0.0]]))
+            hx, hz = px + (hull[:, 0] * c + hull[:, 1] * sn) * sw, pz + (-hull[:, 0] * sn + hull[:, 1] * c) * sw
+            return F.sample(freef, hx, hz).min() >= 0.5 and F.sample(route_d, hx, hz).min() >= 3.0
 
-        out, firsts, joined, turned_ = [], 0, 0, 0
+        out, firsts, joined = [], 0, 0
         for j in range(n0):
-            if name == 'cliff' and rise[j] <= 4.0:
+            if not fits(model[j], x[j], z[j], size[j], yaw[j]) or not len(keep_ground([x[j]], [z[j]], [keep_r[j]])):
                 continue
-            best = None
-            for t in (TURN if MODELS[model[j]][1] in BACKS else (0,)):
-                sc = fit(model[j], x[j], z[j], size[j], (yaw[j] + t) % 256)
-                if sc is not None and sc <= BACK_SHOW and (best is None or (abs(t), sc) < best[0]):
-                    best = ((abs(t), sc), (yaw[j] + t) % 256)
-            if best is None or not len(keep_ground([x[j]], [z[j]], [keep_r[j]])):
-                continue
-            turned_ += best[1] != yaw[j]
-            yaw[j] = best[1]
             f = len(out)
             out.append((x[j], z[j], model[j], size[j], yaw[j], shade[j], hue[j], f))
             firsts += 1
@@ -811,14 +781,12 @@ def main():
                 px, pz = x[j] + (ddx * c + ddz * sn) * sw, z[j] + (-ddx * sn + ddz * c) * sw
                 if not (W.X0 < px < W.X1 and W.Z0 < pz < W.Z1) or at1(dc, px, pz) <= 0:
                     continue
-                if name == 'cliff' and at1(h, px - sn * 9, pz - c * 9) - at1(h, px, pz) <= 2.0:
-                    continue
                 if not fits(mi, px, pz, sf, yaw[j]) or not len(keep_ground([px], [pz], [MODELS[mi][4] * sw])):
                     continue
                 out.append((px, pz, mi, sf, yaw[j], shade[j], hue[j], f))
                 joined += 1
         if os.environ.get('SCATTER_DEBUG') and name in os.environ['SCATTER_DEBUG'].split(','):
-            print(f'  [debug] {name}: candidates {n0}, placed {firsts} ({turned_} turned to fit their hills) and {joined} sections joined to them')
+            print(f'  [debug] {name}: candidates {n0}, placed {firsts} and {joined} sections joined to them')
         if not out:
             e = np.zeros(0)
             return e, e, e.astype(int), e, e.astype(int), e.astype(int), e.astype(int), e.astype(int)
@@ -831,8 +799,6 @@ def main():
     #         whether a clump is all one model)
     # (the big rocks claim their ground before the trees: a rock face does not give way to a sapling)
     LAYERS = [('giant', ['giant_a', 'giant_b', 'giant_c', 'giant_d', 'giant_e', 'giant_f'], (0, 1, 1.5), None, False),
-              ('cliff', ['cliff_namaqua_a', 'cliff_namaqua_b', 'cliff_coast_a', 'cliff_coast_b', 'cliff_coast_c', 'cliff_coast_d', 'cliff_coast_e',
-                         'cliff_coast_f', 'cliff_coast_g', 'cliff_coast_h', 'cliff_mount_a'], (0, 1, 1.3), None, False),
               ('shelf', ['shelf_coast_a', 'shelf_coast_b', 'shelf_coast_c'], (0, 1, 1.2), None, False),
               ('stack', ['stack_coast_a', 'stack_coast_b', 'arch_coast_a'], (0, 0.7, 1.0), (22.0, 2), False),
               ('stackrock', ['boulder_coast_a', 'boulder_coast_b', 'boulder_coast_c'], (0.25, 1, 1.3), (4.0, 4), False),
@@ -842,9 +808,9 @@ def main():
               ('tree', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.3, 1, 1.2), None, False),
               ('conifer', ['spruce_a', 'spruce_b', 'spruce_c'], (0, 1, 1.3), None, False), ('fir', ['fir_a', 'fir_b'], (0, 1, 1.3), None, False),
               ('fir_snow', ['spruce_b', 'spruce_c'], (0, 1, 1.3), None, False),
-              ('palm', ['palm_a', 'palm_b'], (0, 1, 1.5), None, False), ('palm_ga', ['palm_a', 'palm_b'], (0, 1, 1.5), None, False),
-              ('quiver', ['quiver_a', 'quiver_b'], (0, 1, 1.3), None, False), ('charred', ['charred_a', 'charred_b'], (0, 1, 1.5), None, False),
-              ('bamboo', ['bamboo_a'], (0, 1, 1.5), None, False),
+              ('palm', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.28, 0.75, 1.2), None, False), ('palm_ga', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.15, 0.6, 1.2), None, False),
+              ('quiver', ['quiver_a', 'quiver_b'], (0, 1, 1.3), None, False), ('charred', ['burnt_a', 'burnt_b'], (0, 1, 1.5), None, False),
+              ('bamboo', ['reed_a'], (0, 1, 1.2), (1.6, 5), False),
               ('young', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0, 0.24, 1.0), None, False),
               ('slab', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_coast_c'], (0.45, 1, 1.3), None, False), ('ice', ['ice_a', 'ice_b'], (0, 1, 1.5), None, False),
               ('boulder', ['boulder_namaqua_a', 'boulder_namaqua_b', 'boulder_namaqua_c', 'boulder_namaqua_d'], (0, 1, 1.5), (4.0, 4), False),
@@ -854,8 +820,7 @@ def main():
               ('basalt', ['basalt_moon_a', 'basalt_moon_b'], (0, 1, 1.5), None, False),
               ('stump', ['stump_a', 'stump_b'], (0, 1, 1.2), None, False),
               ('log', ['log_a', 'log_b'], (0, 1, 1.0), None, False),
-              ('charred_litter', ['charred_log', 'charred_stump'], (0, 1, 1.5), None, False),
-              ('harakeke', ['harakeke_a'], (0, 1, 1.5), None, False),
+              ('harakeke', ['longbush_a', 'longbush_a', 'reed_a'], (0, 1, 1.4), None, False),
               ('bush', ['shrub_a', 'shrub_b', 'shrub_c'], (0, 1, 1.4), (3.0, 5), True),
               ('scrub', ['shrub_b', 'shrub_c', 'grass_c'], (0, 1, 1.5), (2.5, 4), False),
               ('broadleaf', ['broadleaf_a'], (0, 1, 1.2), (1.8, 4), True),
@@ -907,7 +872,7 @@ def main():
         lo_hi = np.array([MODELS[m][3] for m in model]).reshape(-1, 2)
         keep_r = np.array([MODELS[m][4] for m in model]) * (lo_hi[:, 0] + (lo_hi[:, 1] - lo_hi[:, 0]) * size)
         fid = None
-        if name in ('cliff', 'shelf'):
+        if name == 'shelf':
             x, z, model, size, yaw, shade, hue, fid = set_into_hill(name, models, dc, x, z, model, size, yw, sh, hu, keep_r)
             n = len(x)
         elif name.startswith('thicket'):
@@ -933,7 +898,7 @@ def main():
                 print(f'  [debug] {name}: cells with ground {int((dc > 0).sum())}, candidates kept by the dice {len(x)}, on free ground {len(kept)}')
             x, z, model, size, yaw, shade, hue = x[kept], z[kept], model[kept], size[kept], yw[kept], sh[kept], hu[kept]
             n = len(x)
-        if MODELS[MODEL[models[0]]][2] == 'rock' and name not in ('charred_litter',):
+        if MODELS[MODEL[models[0]]][2] == 'rock':
             i, k = np.clip(np.round((x - W.X0) / W.CELL).astype(int), 0, W.NX - 1), np.clip(np.round((z - W.Z0) / W.CELL).astype(int), 0, W.NZ - 1)
             here = mat[k, i]
             stone = np.zeros(n, int)
@@ -1102,6 +1067,9 @@ def main():
     np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8), cover=cover)
 
     P = clear_landmarks(P, h)
+    P = clear_cliffs(P)
+    P = clear_sea_cliffs(P)
+    P = clear_banks(P)
 
     # ---- the file ----
     cols, rws = int(np.ceil((W.X1 - W.X0) / CELL_M)), int(np.ceil((W.Z1 - W.Z0) / CELL_M))
@@ -1120,7 +1088,7 @@ def main():
     meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
             'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr,
                        **({'crownRGB': FLORA[n]['crownRGB']} if k == 'flora' and 'crownRGB' in FLORA.get(n, {}) else {}),
-                       **({'foot': HULLS[n]} if n in HULLS else {}), **({'back': BACKS[n]} if n in BACKS else {}),
+                       **({'foot': HULLS[n]} if n in HULLS else {}),
                        **({'parts': parts[n][0][1]} if n in parts else {}),
                        **({'tiers': [[at, H] for at, H in parts[n][1:]]} if n in parts and len(parts[n]) > 1 else {}),
                        **({'top': round(float(ROCKS[n]['height']), 2)} if k == 'scan_rocks' and n in ROCKS else
@@ -1135,17 +1103,17 @@ def main():
     im = Image.fromarray(rgb).resize((W.NX * 2, W.NZ * 2), Image.BILINEAR)
     dr = ImageDraw.Draw(im)
     colour = {'rock': (235, 235, 235), 'tree': (20, 60, 16), 'plant': (120, 220, 60)}
-    special = {'charred_a': (0, 0, 0), 'charred_b': (0, 0, 0), 'spruce_a': (30, 80, 90), 'spruce_b': (30, 80, 90), 'spruce_c': (30, 80, 90), 'fir_a': (30, 110, 90), 'fir_b': (30, 110, 90),
+    special = {'burnt_a': (0, 0, 0), 'burnt_b': (0, 0, 0), 'spruce_a': (30, 80, 90), 'spruce_b': (30, 80, 90), 'spruce_c': (30, 80, 90), 'fir_a': (30, 110, 90), 'fir_b': (30, 110, 90),
                'rain_a': (0, 150, 110), 'rain_b': (0, 150, 110), 'rain_c': (0, 150, 110),
-               'bamboo_a': (190, 255, 120), 'palm_a': (255, 140, 0), 'palm_b': (255, 140, 0), 'quiver_a': (200, 120, 60), 'quiver_b': (200, 120, 60),
+               'quiver_a': (200, 120, 60), 'quiver_b': (200, 120, 60),
                'log_a': (120, 70, 30), 'log_b': (120, 70, 30), 'fern_a': (60, 160, 40), 'fern_b': (60, 160, 40), 'moss_a': (90, 120, 30),
                **{f'giant_{c}': (255, 220, 0) for c in 'abcdef'},
-               **{m[1]: (255, 60, 200) for m in MODELS if m[1].startswith('cliff_')}, **{m[1]: (60, 200, 255) for m in MODELS if m[1].startswith('shelf_')},
+               **{m[1]: (60, 200, 255) for m in MODELS if m[1].startswith('shelf_')},
                **{m[1]: (110, 160, 60) for m in MODELS if m[1].startswith('moss_rock_')}}
     for x, z, m, s, _, _ in P:
         k, n, c = MODELS[int(m)][:3]
         px, pz = (x - W.X0) / W.CELL * 2, (z - W.Z0) / W.CELL * 2
-        r = 2.2 if n.startswith(('giant', 'spire', 'cliff', 'shelf')) else 0.5 if c == 'plant' else 1.2
+        r = 2.2 if n.startswith(('giant', 'spire', 'shelf')) else 0.5 if c == 'plant' else 1.2
         dr.ellipse([px - r, pz - r, px + r, pz + r], fill=special.get(n, colour[c]))
     im.save(f'{W.OUT}/props-preview.png')
 

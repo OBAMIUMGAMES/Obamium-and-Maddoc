@@ -4,7 +4,7 @@
  * level (2 bits a texel; a 6x6 file of the same picture is 1.8 times the size, on disk and in the phone's memory, for
  * some 3 dB). game_export.mjs and tools/onu/textures.mjs write the same for what they export anew.
  *
- *   node tools/landmarks/repack.mjs [--force]      (a file already in 8x8 blocks is left as it is)
+ *   node tools/landmarks/repack.mjs [--force]      (a file already in 8x8 blocks, and as large as its picture, is left as it is)
  */
 import { readdirSync, readFileSync, writeFileSync, renameSync, mkdtempSync, unlinkSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -40,7 +40,8 @@ for (const dir of ['assets/world/landmarks', 'assets/world/onu']) {
   for (const f of readdirSync(`${dir}/tex`)) {
     const id = f.replace(/\.jpg$/, ''), to = `${dir}/gpu/${id}.ktx2`;
     if (!existsSync(to)) continue;
-    if (!force && readGpuTexture(new Uint8Array(readFileSync(to))).block[0] === 8) continue;
+    const was = readGpuTexture(new Uint8Array(readFileSync(to)));
+    if (!force && was.block[0] === 8 && was.width === (await sharp(`${dir}/tex/${f}`).metadata()).width) continue;
     jobs.push([`${dir}/tex/${f}`, to, id.endsWith('_c')]);
   }
 }

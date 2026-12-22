@@ -14,9 +14,10 @@ has a real cliff, modules of drawn rock stand in front of the ground, painted by
 
 ## The kit
 
-`tools/cliffs/cliff_kit.py` (Blender) makes 16 modules: `wall_a` (upright planes), `wall_b` (shattered), `wall_c` (massive),
+`tools/cliffs/cliff_kit.py` (Blender) makes 18 modules: `wall_a` (upright planes), `wall_b` (shattered), `wall_c` (massive),
 `wall_low`, `wall_tall`, `wall_steps` (ledges), `wall_brow` (overhang), `headland`, `cove`, `end_left`, `end_right`, `pillar`,
-`pillar_lean`, `prow`, `crag`, `talus`. 800-1,900 triangles near, about a third and an eighth of that further off. Closed
+`pillar_lean`, `prow`, `crag`, `talus`, and two with a way in, `cave_gate` and `cave_mouth` (the Onu-Koro tunnels' mouths: 20 m wide,
+2,600 triangles; their opening is walked through, `cliffs.js` CLIFF_WAYS). The others 800-1,900 triangles near, about a third and an eighth of that further off. Closed
 all round but underneath. No textures: each corner carries its occlusion, how much of an edge it is, and whether it is turf. `preview.py` renders the
 kit from four sides; `pack.py` writes `assets/world/kits/cliffs.glb`.
 
@@ -42,8 +43,8 @@ Ko-Wahi's: basalt under ash, sandstone under dune sand, grey rock under snow, pa
 it), levels at 50 and 140 m, none past 900 m. A copy is also a height grid of the ground, so its ledges are stood on and
 its faces climbed by the ground's own rules; an overhang is solid underneath.
 
-Ground by its slope (`CONFIG.matanui.terrain.look`): the region's own ground when gentle, blending through broken ground to its rock by
-about 45 degrees, side-projected rock above; snow holds to steeper ground than earth does. Low-end devices take the
+Ground by its slope (`CONFIG.matanui.terrain.look`): the region's own ground when gentle, its rock from about
+38 degrees, all of it by 45 (under that a slope holds ash, soil or sand), side-projected rock above; snow holds to steeper ground than earth does. Low-end devices take the
 single-projection path (`MN_LITE`).
 
 A steep face is read as the ground from above is: two shifted readings of its rock that a slow noise chooses between

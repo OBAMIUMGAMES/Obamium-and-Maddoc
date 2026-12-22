@@ -188,3 +188,44 @@ export function unpackShore(r, g, o) {
   const v = r / 255;
   return { depth: v * v * o.depthMax, sd: (g / 255 - 0.5) * 2 * o.range };
 }
+
+/**
+ * Carry the rivers out into the sea (riverData.js mouthRamp): where a river's water has become the sea the sea goes on
+ * under it - no shoreline, no surf and no swash across a river's mouth - and further up there is none under it at all;
+ * and before the mouth it looks as deep as the river's water, thinning out. Changes `shore` in place; pure (unit-tested).
+ * @param {{sd:Float32Array, depth:Float32Array}} shore shoreField()'s
+ * @param {{field:object, fluid:Uint8Array}} world
+ * @param {{cells:Int32Array, ramp:Float32Array}} river the river's mesh samples, and mouthRamp()'s number for each
+ * @param {{deep:number, spread:number, far:number}} o m of depth added at the mouth; samples it thins out over; m out to
+ *   sea a mouth counts as
+ * @param {number} [water] the fluid that is a river's (worldData.js FLUID.WATER)
+ * @returns {number} samples changed
+ */
+export function openMouths(shore, world, river, o, water = 1) {
+  const { nx, nz, h } = world.field, at = new Map(), R = o.spread;
+  river.cells.forEach((p, j) => {
+    if (world.fluid[p] !== water || !(h[p] < 0)) return;
+    if (river.ramp[j] >= 1) at.set(p, 0); else shore.sd[p] = -o.far;
+  });
+  // (rings outward from the mouths' samples over what lies below the sea: how many samples away each is)
+  let ring = [...at.keys()];
+  for (let d = 1; d <= R && ring.length; d++) {
+    const next = [];
+    for (const p of ring) {
+      const i = p % nx, k = (p - i) / nx;
+      for (let dk = -1; dk <= 1; dk++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, kk = k + dk, q = kk * nx + ii;
+        if (ii < 0 || kk < 0 || ii >= nx || kk >= nz || at.has(q) || !(h[q] < 0) || world.fluid[q]) continue;
+        at.set(q, d + (di && dk ? 0.41 : 0));
+        next.push(q);
+      }
+    }
+    ring = next;
+  }
+  for (const [p, d] of at) {
+    const t = Math.max(0, 1 - d / (R + 1));
+    shore.depth[p] = Math.max(0, shore.depth[p]) + o.deep * t * t * (3 - 2 * t);
+    if (!d) shore.sd[p] = o.far;
+  }
+  return at.size;
+}

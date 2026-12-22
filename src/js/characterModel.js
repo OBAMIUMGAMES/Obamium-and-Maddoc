@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { extractRootMotion, bakeSubclip, bakePose, groundAnchor, poseFromClip } from './clipUtils.js';
+import { lagShadows } from './perf/shadowLag.js';
+import { extractRootMotion, bakeSubclip, bakePose, groundAnchor, poseFromClip, smoothGait } from './clipUtils.js';
 import { bakeEditedLoop, bakeEditedPose, recentreHips, bakeBonePose, shortName } from './clipPose.js';
 import { fitGrips, poseArmForWeapon } from './weapons.js';
 
@@ -42,6 +43,7 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
     if (!byName[source]) throw new Error(`model is missing the ${source} clip`);
     clips[action] = byName[source];
   }
+  for (const a of cfg.gaits || []) smoothGait(clips[a]);   // (played over and over, on their own: no jerk at the seam)
   // root motion first, so poses baked from these clips stay centred on the fighter
   const rootMotion = {};
   for (const a of cfg.rootMotion || []) rootMotion[a] = extractRootMotion(clips[a]);
@@ -95,7 +97,7 @@ export async function loadCharacterTemplate(bytes, cfg, opts = {}) {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.frustumCulled = false; // animated limbs leave the bind-pose bounds
-    const m = o.material;
+    const m = lagShadows(o.material);
     if (opts.envMap) { m.envMap = opts.envMap; m.envMapIntensity = 0.9; }
     const M = cfg.material; // per-fighter look-dev override
     if (M) {

@@ -38,6 +38,9 @@ export const GROUND_DEFAULTS = {
   span: 1.5,         // m: the slope is measured over this distance to each side
   moundSpan: 0.3,    // m: ... and where a mound (a rock, a log) is part of the ground, over this
   moundEdge: 0.5,    // m: a sample that far below the ground under the feet (moundSpan away) is the drop beyond an edge, not slope
+  flightSpan: 1.5,   // m: a stair's slope is read over so much of its flight (ground.js _stairSlope) ...
+  flightRise: 0.68,  // m: ... where no two of its rises, `moundSpan` apart, add up to more (two risers of 0.32 m and a worn edge)
+  wallRise: 0.45,    // m a mound rises within `moundSpan` to be a wall to a body beside it (less: a stair, a ramp)
   bucket: 16,        // m: cell size of the decks' and obstacles' index
 };
 
@@ -627,6 +630,7 @@ export class Ground {
           if (this.moundTop(x + dx * radius, z + dz * radius) <= lim) continue;
           let lo = 0, hi = radius;
           for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (this.moundTop(x + dx * m, z + dz * m) > lim) hi = m; else lo = m; }
+          hi = this._wallFrom(x, z, dx, dz, hi, radius);
           if (radius - hi > best) { best = radius - hi; bx = -dx; bz = -dz; }
         }
         if (best <= 1e-4) break;
@@ -635,6 +639,41 @@ export class Ground {
     }
     out[0] = x; out[1] = z;
     return out;
+  }
+
+  /**
+   * How far from (x, z) along (dx, dz) a WALL stands, looked for from `d` (where the ground there passes a step over the
+   * feet) out to `radius`: the first place it rises by more than `wallRise` within `moundSpan`; `radius` where there is
+   * none. A stair or a ramp a wide body climbs passes a step over his feet within his own radius too, bit by bit: that
+   * is no wall (Toaku and the Dreadnought were pushed back down Ta-Koro's stairs by it).
+   */
+  _wallFrom(x, z, dx, dz, d, radius) {
+    const e = this.c.moundSpan, rise = this.c.wallRise;
+    let a = this.openGround(x + dx * Math.max(0, d - e), z + dz * Math.max(0, d - e));
+    for (; ;) {
+      const b = this.openGround(x + dx * d, z + dz * d);
+      if (b - a > rise) return d;
+      if (d >= radius) return radius;
+      a = b; d = Math.min(radius, d + e);
+    }
+  }
+
+  /**
+   * How steep the way from (x, z) uphill along (ux, uz) is to a walking body, where it reads as `s` over a short span: on
+   * a mound whose rises are all a stair's (none a wall, no two together over `flightRise`), the flight's own slope over
+   * `flightSpan` - two risers in 0.6 m read as steep as a cliff, and he stuck on Ta-Koro's stairs. Else `s`.
+   */
+  _stairSlope(x, z, ux, uz, s) {
+    const c = this.c, e = c.moundSpan;
+    if (!this.moundNear(x + ux * c.flightSpan * 0.5, z + uz * c.flightSpan * 0.5, c.flightSpan)) return s;
+    const h0 = this.openGround(x - ux * e, z - uz * e), n = Math.round(c.flightSpan / e);
+    let a = h0, before = 0;
+    for (let i = 0; i < n; i++) {
+      const h = this.openGround(x + ux * e * i, z + uz * e * i), rise = h - a;
+      if (rise > c.wallRise || rise + before > c.flightRise) return s;
+      a = h; before = Math.max(0, rise);
+    }
+    return Math.min(s, Math.max(0, (a - h0) / (n * e)));
   }
 
   /** Whether a mound's wall (more than a step over feet at `y`) reaches within `radius` of (x, z). */
@@ -667,7 +706,8 @@ export class Ground {
         const ux = g.x / s, uz = g.z / s;                             // uphill
         const up = mx * ux + mz * uz;
         if (up > 0) {
-          const keep = Math.max(0, Math.min(1, (c.maxClimb - s) / (c.maxClimb - c.slowSlope)));
+          const climb = this._stairSlope(px, pz, ux, uz, s);
+          const keep = Math.max(0, Math.min(1, (c.maxClimb - climb) / (c.maxClimb - c.slowSlope)));
           mx -= ux * up * (1 - keep); mz -= uz * up * (1 - keep);
         }
         if (s > c.slideSlope && !(rules && rules.noSlide)) {
@@ -685,7 +725,8 @@ export class Ground {
         if (l > 1e-6) {
           const ux = g.x / l, uz = g.z / l, up = mx * ux + mz * uz, e = 2 * c.moundSpan;
           if (up > 0) {
-            const s = (this.openGround(tx + ux * e, tz + uz * e) - this.openGround(tx, tz)) / e;
+            let s = (this.openGround(tx + ux * e, tz + uz * e) - this.openGround(tx, tz)) / e;
+            if (s > c.slowSlope) s = this._stairSlope(tx, tz, ux, uz, s);
             if (s > c.slowSlope) {
               const keep = Math.max(0, Math.min(1, (c.maxClimb - s) / (c.maxClimb - c.slowSlope)));
               mx -= ux * up * (1 - keep); mz -= uz * up * (1 - keep);

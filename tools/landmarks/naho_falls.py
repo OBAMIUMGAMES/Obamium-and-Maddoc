@@ -56,6 +56,8 @@ RIB_X = 5.6                     # the ribs' lines, either side of the middle
 OUTLETS = [(0.0, 8.0, 8.5), (-10.6, 5.2, 6.5), (10.6, 5.2, 6.5)]   # (x, width, height over the water at the face)
 CAVE = 15.5                     # the cave's half width (the river's: 15 m)
 CAVE_HEAD = 7.0                 # its arch's crown over the water
+GROTTO = 9.0                    # how far the hollow behind it goes back
+FALL_RUN = 2.0                  # seconds the water runs along the hollow's floor before the sill (landmarks.js FALL_SECONDS)
 TRI = (26.6, 35.5, 3.4)         # the hole under the nose: its sill, its apex (z), its half width at the sill
 
 # MNOG's Naho cliff: warm ochre sandstone in smooth rounded buttresses, deep brown in their clefts, green growth on
@@ -239,7 +241,8 @@ def rock(rng, mask):
         v.co += v.normal * 0.25
     bm.to_mesh(hull.data)
     bm.free()
-    L.boolean(o, hull)
+    # (the fast solver for the rock's three cuts: both bodies are clean and closed; the exact one took a quarter of an hour)
+    L.boolean(o, hull, solver='FAST')
     # the cave: the river's way under the crag, from the plateau behind into the mask's hollow
     rings = []
     for y in range(80, int(MASK_Y) + 8, -4):
@@ -250,10 +253,14 @@ def rock(rng, mask):
             ring.append((CAVE * math.cos(a), y, zw + 1.0 + (CAVE_HEAD - 1.0) * math.sin(a) ** 0.6))
         ring.append((-CAVE, y, zb))
         rings.append(ring)
-    L.boolean(o, L.loft('cave', rings))
+    L.boolean(o, L.loft('cave', rings), solver='FAST')
     # nothing over the river in front of the mask but the ribs: the chute is open to the sky
     for x0, x1 in ((-RIB_X + 1.9, RIB_X - 1.9), (RIB_X + 2.1, 14.6), (-14.6, -RIB_X - 2.1)):
-        L.boolean(o, L.prism('lane', [(x0, -40), (x1, -40), (x1, 90), (x0, 90)], -60, MASK_Y - 0.6))
+        L.boolean(o, L.prism('lane', [(x0, -40), (x1, -40), (x1, 90), (x0, 90)], -60, MASK_Y - 0.6), solver='FAST')
+    # nor in the hollow behind the triangle
+    zb, za, hw = TRI
+    L.boolean(o, L.prism('mouth', [(-hw - 1.6, zb - 1.0), (hw + 4.0, zb - 1.0), (hw + 1.8, za + 1.0), (-hw + 1.0, za + 2.0)], MASK_Y - 8.0, MASK_Y + GROTTO + 8.0), solver='FAST')
+    print('CUT', len(o.data.polygons), 'faces', [round(v, 1) for v in o.dimensions], flush=True)
     # weathered: broad lumps and a faceted break-up pressed in (no second remesh: the cuts stay where they were made)
     for nm, kind, scale, strength, mid in (('lumps', 'CLOUDS', 7.0, 0.35, 0.5), ('facets', 'VORONOI', 3.2, 0.16, 0.4)):
         tx = bpy.data.textures.new(f'naho_{nm}', kind)
@@ -290,9 +297,9 @@ def rock(rng, mask):
 
 
 def hole_and_fall(mask):
-    """The triangle under the Kaukau's nose cut through (its outline found on the mask's face: the V's inner edges),
-    a dark backing behind it (`_void`: the hollow seen through it is black, as in the picture), and the sheet of water
-    that pours out of its foot, over the mask's chin, down to the river at its foot (`_fall`)."""
+    """The triangle under the Kaukau's nose cut through (its outline found on the mask's face: the V's inner edges), the
+    hollow behind it carved in the same stone (a plate of flat black stood there: the owner, "it should look like shadow"),
+    and the water that runs out along the hollow's floor, bends over its sill and falls free to the bay (`_fall`)."""
     from mathutils.bvhtree import BVHTree
     bm = bmesh.new()
     bm.from_mesh(mask.data)
@@ -307,34 +314,146 @@ def hole_and_fall(mask):
     cut = L.prism('tri', [(-hw, zb), (hw, zb), (0.0, za)], MASK_Y - 6.0, MASK_Y + 16.0)
     L.boolean(mask, cut, solver='EXACT')
     yb = min(y for y in (face_y(x, zb + 0.3) for x in (-hw * 0.6, 0.0, hw * 0.6)) if y is not None)
-    # the backing: a dark plate behind the hole, in the mask's hollow
-    void = L.prism('void', [(-hw - 2.5, zb - 2.0), (hw + 2.5, zb - 2.0), (hw + 2.5, za + 2.0), (-hw - 2.5, za + 2.0)], yb + 6.0, yb + 6.6)
-    # the sheet: from the hole's sill it leaps out and falls, clear of the chin under it, to the river's surface
     chin = min(y for y in (face_y(x, z) for x in (-hw, -hw / 2, 0.0, hw / 2, hw) for z in (CHIN_Z + 0.5 + k * 1.0 for k in range(int(zb - CHIN_Z)))) if y is not None)
-    n_down, n_across = 14, 8
+    # the hollow: the hole's own outline carried back into the rock, a little wider than the hole (its front edge lies
+    # behind the mask's face), its walls broken by hand-sized lumps, narrowing and turning aside to a blind end
+    rng = random.Random(77)
+    outline = []
+    corners = [(-hw - 0.35, zb - 0.25), (hw + 0.35, zb - 0.25), (0.0, za + 0.5)]
+    for c in range(3):
+        (x0, z0), (x1, z1) = corners[c], corners[(c + 1) % 3]
+        outline += [(x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * i / 6) for i in range(6)]
     bm = bmesh.new()
-    uv_rows = []
-    for j in range(n_down + 1):
-        t = j / n_down
-        z_end = water(chin - 2.7) - 0.4
-        z = zb + 0.15 - (zb + 0.15 - z_end) * t ** 1.6
-        y = yb + 0.5 - (yb + 0.5 - (chin - 1.5)) * min(1.0, t * 2.2) ** 0.5 - 1.2 * t
-        width = (hw * 1.6) * (1.0 + 0.35 * t)
-        row = [bm.verts.new((-width / 2 + width * i / n_across, y, z)) for i in range(n_across + 1)]
-        uv_rows.append([(i / n_across, t) for i in range(n_across + 1)])
-        if j:
-            prev = rows[-1]
-            for i in range(n_across):
-                bm.faces.new((prev[i], prev[i + 1], row[i + 1], row[i]))
-        rows = [row] if not j else rows + [row]
+    rows, zm, deep = [], zb + (za - zb) * 0.36, GROTTO
+    for r in range(9):
+        t = r / 8
+        k = 1.0 + 0.10 * math.sin(math.pi * min(1.0, t * 1.6)) - 0.42 * t ** 2.2
+        rough = 0.0 if r == 0 else 0.42
+        rows.append([bm.verts.new((x * k + 1.8 * t * t + rng.uniform(-rough, rough), yb + 0.7 + deep * t + rng.uniform(-rough, rough),
+                                   max(zb - 0.35, zm + (z - zm) * k + rng.uniform(-rough, rough)))) for x, z in outline])
+    n = len(outline)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    end = bm.verts.new((1.9, yb + 0.7 + deep + 0.8, zm))
+    for i in range(n):
+        bm.faces.new((rows[-1][i], rows[-1][(i + 1) % n], end))
+    # (seen from inside: every face toward the hollow's middle line)
+    bm.normal_update()
+    for f_ in list(bm.faces):
+        c = f_.calc_center_median()
+        if f_.normal.dot(Vector((0.0, yb - 2.0, zm)) - c) < 0:
+            f_.normal_flip()
+    grotto = L.mesh_obj('grotto', bm)
+    print('FALL', 'sill', round(zb, 2), 'face', round(yb, 2), 'chin', round(chin, 2), flush=True)
+    # what the water slides down: the mask's own face under the sill, out to its furthest point there; below the chin the big
+    # fall's face
+    face = {}
+    for k in range(0, int((zb - CHIN_Z) * 4)):
+        z = CHIN_Z + k * 0.25
+        ys = [y for y in (face_y(x, z) for x in (-1.6, -0.8, 0.0, 0.8, 1.6)) if y is not None]
+        if ys and min(ys) < yb + 3.0:
+            face[z] = min(ys)
+    return grotto, yb, face
+
+
+def spout(yb, chin, name, down, around, shell):
+    """The water out of the triangle: a round body, whole from every side (a sheet drawn to face the bay was a flat card seen
+    from beside it: the owner). A slow stream over a ledge does not leap: it bends over the sill, slides down the stone under
+    it and joins the big fall, keeping to its face, spreading and losing itself in it (water.js `spout` thins it out there).
+    Its rows are seconds of its way - a steady run along the hollow's floor, then a parcel's own fall - so the pattern laid
+    on them stretches as it gathers speed; each row a rounded ring square to the way it runs there, fluted down its length
+    as falling water is. Round it `shell`, a second thin ring a little off it, of strands alone. In u the body is 0..0.49
+    round from its back, the shell 0.51..1; v down the way. `chin`: how far out the mask's face stands, by height."""
+    zb, za, hw = TRI
+    g_, v0, lift = 9.8, 1.5, 0.5
+    z0, z_end = zb + lift, -0.5
+    t_fall, t_run = math.sqrt(2 * (z0 - z_end) / g_), FALL_RUN
+    wide = hw * (1 - 0.9 / (za - zb))
+    depth = lambda sec: 0.42 + 0.45 * min(1.0, max(0.0, sec) / 0.9) + 0.35 * (max(0.0, sec) / t_fall) ** 2
+
+    def behind(z):
+        """How far out what stands behind the water is at height z: the stone of the chin, the big fall's own face."""
+        big = next((y * 0.25 for y in range(-40, 80) if water(y * 0.25) >= z), 12.0)
+        return min(big, chin.get(round((z - CHIN_Z) * 4) / 4 + CHIN_Z, 99.0))
+    # its way down: it leaves the sill at a walk and keeps to what is behind it (it floated out over the big fall like a hose's jet:
+    # the owner), never turning back in, its corners rounded
+    n = 240
+    ys = []
+    for k in range(n + 1):
+        sec = t_fall * k / n
+        z = z0 - 0.5 * g_ * sec * sec
+        y = min(yb - v0 * sec, behind(z) - 0.3 * depth(sec))
+        ys.append(min(y, ys[-1]) if ys else y)
+    for _ in range(3):
+        ys = [ys[0]] + [sum(ys[max(0, k - 9):k + 10]) / len(ys[max(0, k - 9):k + 10]) for k in range(1, n + 1)]
+
+    def at(sec):
+        if sec < 0:
+            return Vector((0, ys[0] - v0 * 1.8 * sec, z0 - 0.02 * sec))
+        q = min(n - 1e-6, sec / t_fall * n)
+        a = int(q)
+        return Vector((0, ys[a] + (ys[a + 1] - ys[a]) * (q - a), z0 - 0.5 * g_ * sec * sec))
+
+    bm = bmesh.new()
+    uvs = {}
+    for part in ((0, 1) if shell else (0,)):
+        rows = []
+        for j in range(down + 1):
+            sec = -t_run + (t_run + t_fall) * j / down
+            if part and sec < 0.12:
+                continue
+            c, d = at(sec), (at(sec + 0.02) - at(sec - 0.02)).normalized()
+            up = Vector((1, 0, 0)).cross(d).normalized()
+            if up.z < 0 and sec < 0.05 or up.y > 0 and sec >= 0.05:
+                up = -up                                       # (out of the rock: up in the mouth, toward the bay in the air)
+            f_ = max(0.0, sec) / t_fall
+            half = wide * (1.0 - 0.1 * min(1.0, max(0.0, sec) / 0.7) + 0.75 * f_ * f_)
+            deep = depth(sec)
+            row = []
+            for i in range(around):
+                a = 2 * math.pi * i / around - math.pi / 2     # (from the middle of its back)
+                ca, sa = math.cos(a), math.sin(a)
+                flute = 1.0 + min(1.0, max(0.0, sec) / 0.5) * (0.06 * math.sin(5 * a + 1.3 + sec * 1.1) + 0.05 * math.sin(9 * a + 0.4 - sec * 1.7))
+                kx = math.copysign(abs(ca) ** 0.85, ca) * half * flute
+                kn = math.copysign(abs(sa) ** 0.85, sa) * deep * flute
+                if part:
+                    grow = 0.1 + 0.25 * f_
+                    kx, kn = kx + ca * grow, kn + sa * grow
+                row.append(bm.verts.new(c + Vector((kx, 0, 0)) + up * kn))
+            if rows:
+                p_, v_a, v_b = rows[-1][0], rows[-1][1], j / down
+                for i in range(around):
+                    k = (i + 1) % around
+                    fc = bm.faces.new((p_[i], p_[k], row[k], row[i]))
+                    u0, u1 = part * 0.51 + 0.49 * i / around, part * 0.51 + 0.49 * (i + 1) / around
+                    uvs[fc] = ((u0, v_a), (u1, v_a), (u1, v_b), (u0, v_b))
+            rows.append((row, j / down))
+    bm.normal_update()
+    first = next(iter(uvs))
+    mid = at(-t_run + (t_run + t_fall) * 0.5 / down)
+    flip = first.normal.dot(first.calc_center_median() - mid) < 0
     uvl = bm.loops.layers.uv.new('UVMap')
-    lookup = {v: uv for r, ur in zip(rows, uv_rows) for v, uv in zip(r, ur)}
-    for f in bm.faces:
-        for lp in f.loops:
-            lp[uvl].uv = lookup[lp.vert]
-    sheet = L.mesh_obj(f'{ID}_fall', bm)
-    print('FALL', 'sill', round(zb, 2), 'face', round(yb, 2), 'chin', round(chin, 2), 'lands', round(water(chin - 2.7), 2), flush=True)
-    return void, sheet
+    for fc, q in uvs.items():
+        for lp, uv in zip(fc.loops, q):
+            lp[uvl].uv = uv
+        fc.smooth = True
+    if flip:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    print('SPOUT', name, 'seconds', round(t_run, 3), round(t_fall, 3), 'faces', len(bm.faces) * 2, 'lands y', round(at(t_fall).y, 2), 'way', [(round(at(t_fall * k / 8).y, 1), round(at(t_fall * k / 8).z, 1)) for k in range(9)], flush=True)
+    return L.mesh_obj(name, bm)
+
+
+def shade_hollow(o, yb):
+    """Into the hollow the light goes out by its depth: the corners' occlusion there falls on toward nought."""
+    zb, za, hw = TRI
+    col = o.data.color_attributes[0]
+    for v in o.data.vertices:
+        d = v.co.y - yb
+        if d > 0.4 and abs(v.co.x) < hw + 3.0 and zb - 1.0 < v.co.z < za + 1.5 and d < GROTTO + 3.0:
+            c = col.data[v.index].color
+            t = min(1.0, max(0.0, (d - 0.2) / 4.2))
+            col.data[v.index].color = (min(c[0], 0.62) * (1 - t) ** 1.2, c[1] * (1 - 0.6 * t) , 0.0, 1.0)
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -345,10 +464,12 @@ def main():
     mask = kaukau()
     for c in outlet_cutters():
         L.boolean(mask, c, solver='EXACT')
-    void, sheet = hole_and_fall(mask)
+    grotto, yb, chin = hole_and_fall(mask)
+    sheet = spout(yb, chin, f'{ID}_fall', 40, 26, True)
     rk = rock(rng, mask)
     # age: chips knocked off its rims, ridges and tubes (the silhouette); the bake source erodes and pits the rest
-    L.chip(mask, 30, rng, size=(0.6, 1.7), min_angle=35.0)
+    L.chip(mask, 30, rng, size=(0.6, 1.7), min_angle=35.0, solver='FAST')
+    print('CHIPPED', L.tris(mask), flush=True)
     for o in (mask, rk):                                   # (the cuts' leftovers: zero-area faces, bad loops)
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -359,8 +480,8 @@ def main():
         bm.free()
         print('VALIDATE', o.name, o.data.validate(clean_customdata=False), flush=True)
     plain = {}
-    for o, col, rough in ((void, (0.012, 0.014, 0.016), 1.0), (sheet, (0.55, 0.75, 0.82), 0.1)):
-        o.name = o.data.name = f"{ID}_{'void' if o is void else 'fall'}"
+    for o, col, rough in ((sheet, (0.55, 0.75, 0.82), 0.1),):
+        o.name = o.data.name = f'{ID}_fall'
         o.data.materials.clear()
         o.data.materials.append(L.pbr_material(o.name, col, rough=rough, metal=0.0))
         plain[o.name] = o
@@ -375,22 +496,39 @@ def main():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cliffs'))
     import cliff_kit as K
     from mathutils.bvhtree import BVHTree
-    both = [mask, rk]
-    ref = BVHTree.FromPolygons([v.co.copy() for o in both for v in o.data.vertices],
-                               [tuple(i + (len(mask.data.vertices) if o is rk else 0) for i in p.vertices) for o in both for p in o.data.polygons])
+    both, pts, polys = [mask, rk, grotto], [], []
+    for o in both:
+        base = len(pts)
+        pts += [v.co.copy() for v in o.data.vertices]
+        polys += [tuple(i + base for i in p.vertices) for p in o.data.polygons]
+    ref = BVHTree.FromPolygons(pts, polys)
     sets = {0: [], 1: [], 2: []}
     for name, src, n0 in (('mask', mask, 14000), ('rock', rk, 24000)):
         for kk, share in ((0, 1.0), (1, 0.4), (2, 0.14)):
             o = L.duplicate(src, f'{ID}_{name}_LOD{kk}')
             L.decimate(o, target=int(n0 * share))
+            if L.tris(o) > 1.2 * n0 * share:                    # (the cuts' open seams stop the collapse: closed first)
+                m = o.modifiers.new('rm', 'REMESH')
+                m.mode, m.voxel_size = 'VOXEL', 0.3 + 0.3 * kk
+                L.apply_mods(o)
+                L.decimate(o, target=int(n0 * share))
+            if name == 'mask':                                  # (its hollow with it, whole at every level: 300 faces)
+                g_ = L.duplicate(grotto, f'{ID}_grotto_LOD{kk}')
+                o = L.join([o, g_], f'{ID}_{name}_LOD{kk}')
             K.paint(o, ref, False, reach=9.0)
+            if name == 'mask':
+                shade_hollow(o, yb)
             L.shade_flat_auto(o, 38)
             o.data.materials.clear()
             o.data.materials.append(L.pbr_material(f'{ID}_{name}', (0.7, 0.68, 0.62), rough=0.95, metal=0.0) if f'{ID}_{name}' not in bpy.data.materials else bpy.data.materials[f'{ID}_{name}'])
             sets[kk].append(o)
     for name, o in plain.items():
         for kk in sets:
-            sets[kk].append(L.duplicate(o, f'{name}_LOD{kk}'))
+            w = L.duplicate(o, f'{name}_LOD{kk}') if kk == 0 else spout(yb, chin, f'{name}_LOD{kk}', *((26, 16, True) if kk == 1 else (14, 10, False)))
+            if kk:
+                w.data.materials.clear()
+                w.data.materials.append(bpy.data.materials[name])
+            sets[kk].append(w)
     for kk, objs in sets.items():
         for o in bpy.data.objects:
             o.select_set(False)

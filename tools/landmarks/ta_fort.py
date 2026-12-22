@@ -28,6 +28,7 @@ Matoran, 1.74 m, and the Dreadnought, 5.2 m):
     torches     three pale stone torch pillars, each crowned with carved flame and a fire in the crown
     brazier     a guard-fire: a wide stone bowl on a basalt post, a fire in it
     cart        a low blue-grey cart on two dark wheels, heaped with stones
+    sign        the village's name over the gate before the bridge: a slab, TA KORO cut in it, embers in the letters
     stakes      a stockade: a row of charred sharpened stakes leaning out, lashed to a rail
 
 Frame: the piece's middle on the origin, its foot on z = 0 (masonry goes 1.5 m under, for uneven ground); +y is the
@@ -683,11 +684,43 @@ def merlon_piece(rng):
     return {'stone': ([body, cap, collar, spk], BASALT, [], {}), 'glow': [], 'clear': [], 'low': {'stone': 900}, 'res': {'stone': 512}}
 
 
-BUILD = {'wall': lambda r: wall(r, 'wall'), 'wall_stair': lambda r: wall(r, 'wall_stair'), 'wall_door': lambda r: wall(r, 'wall_door'),
+# ------------------------------------------------------------------------------------------------ the name over the gate
+def sign(rng):
+    """
+    TA KORO over the passage of the gate before the bridge (the owner: "in matoran alphabet on the stone entrance ... like
+    the one in ga koro"): a long basalt slab in a raised frame held by four iron clamps, the letters cut into it, embers in
+    the cuts. Its middle on the origin, its face at y = 0 looking along -y, its back let into the lintel.
+    """
+    W_, H_, D_ = 4.75, 0.86, 0.5                                      # half width, half height, depth
+    objs = [block('slab', (0.0, D_ / 2 + 0.03, 0.0), (W_, D_ / 2, H_), rng, tilt=0.0)]
+    for sz in (-1, 1):                                                # the frame: dressed bars, long ones top and foot
+        x = -W_ - 0.1
+        for k in range(4):
+            l = (2 * W_ + 0.2) / 4
+            objs.append(block(f'bar{sz}{k}', (x + l / 2, D_ / 2 - 0.04, sz * (H_ + 0.02)), (l / 2 + 0.004, D_ / 2 + 0.05, 0.15), rng, tilt=0.0))
+            x += l
+    for sx in (-1, 1):
+        objs.append(block(f'end{sx}', (sx * (W_ + 0.06), D_ / 2 - 0.05, 0.0), (0.2, D_ / 2 + 0.07, H_ + 0.2), rng, tilt=0.004))
+    cuts, glows, iron = [], [], []
+    for g in L.matoran('TA KORO', 1.14, 0.16):
+        e = L.duplicate(g, g.name + '_ember')
+        e.data.transform(Matrix.Diagonal((0.985, 0.35, 0.985, 1.0)))
+        e.data.transform(Matrix.Translation((0.0, 0.035, 0.0)))       # (a hair proud of the slab: the far levels are flat there)
+        L.decimate(e, target=360)
+        glows.append(e)
+        g.data.transform(Matrix.Translation((0.0, 0.03, 0.0)))
+        cuts.append(g)
+    for sx in (-1, 1):                                                # the clamps that hold it to the lintel
+        for sz in (-1, 1):
+            iron.append(block(f'clamp{sx}{sz}', (sx * (W_ - 0.35), -0.08, sz * (H_ + 0.02)), (0.13, 0.07, 0.24), rng, tilt=0.0))
+    return {'stone': (objs, BASALT, cuts, {}), 'glow': glows, 'iron': iron, 'clear': [], 'low': {'stone': 6500}, 'res': {'stone': 1024}}
+
+
+BUILD = {'sign': sign, 'wall': lambda r: wall(r, 'wall'), 'wall_stair': lambda r: wall(r, 'wall_stair'), 'wall_door': lambda r: wall(r, 'wall_door'),
          'tower': tower, 'gate': gate, 'bridge': bridge, 'winch': winch, 'torches': torches, 'brazier': brazier, 'cart': cart,
          'stakes': stakes, 'merlon': merlon_piece}
 SEEDS = {'wall': 51, 'wall_stair': 52, 'wall_door': 53, 'tower': 54, 'gate': 55, 'bridge': 56, 'winch': 57, 'torches': 58,
-         'brazier': 59, 'cart': 60, 'stakes': 61, 'merlon': 62}
+         'brazier': 59, 'cart': 60, 'stakes': 61, 'merlon': 62, 'sign': 63}
 
 
 def main():

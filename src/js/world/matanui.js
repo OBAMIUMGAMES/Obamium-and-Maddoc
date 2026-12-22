@@ -22,6 +22,7 @@ import { sampleChannel } from './heightfield.js';
 import { parseProps, parseKit } from './propsData.js';
 import { createProps } from './props.js';
 import { createStructures } from './structures.js';
+import { createOcclusion } from './occlusion.js';
 import { createLandmarks } from './landmarks.js';
 import { createCliffs } from './cliffs.js';
 import { createHorizon, horizonFallback } from './horizon.js';
@@ -102,7 +103,7 @@ export function buildMataNui(world, cfg, assets = {}) {
   group.add(tiles.group);
   const atmosphere = createAtmosphere({ sun: meta.sun, regions: world.regions.order, cfg: cfg.atmosphere, day, sky: dn && dn.sky });
   group.add(atmosphere.group);
-  const water = createWater({ world, surface, cfg: cfg.water, horizon });
+  const water = createWater({ world, surface, cfg: cfg.water, horizon, volcano: meta.mangai, currents: assets.currents || null });
   group.add(water.group);
   // the kits' models: what stands on the ground is made of them (a kit is read when something first asks for it)
   const kitCache = new Map();
@@ -113,8 +114,12 @@ export function buildMataNui(world, cfg, assets = {}) {
   // the cliffs (absent until tools/matanui/01b_cliffs.py has stood them)
   const cliffKit = meta.cliffs && meta.cliffs.length && cfg.cliffs && cfg.cliffs.on ? kits.get('cliffs') : null;
   const stoneOf = new Map();
-  const cliffMaterial = (ground) => createTerrainMaterial({ ...groundLook, holes: [], cliff: ground, share: material.userData.uniforms });
-  const groundMaterial = (name) => { if (!stoneOf.has(name)) stoneOf.set(name, cliffMaterial(Math.max(0, meta.materials.findIndex((m) => m.name === name)))); return stoneOf.get(name); };
+  const cliffMaterial = (ground, moss = 0) => createTerrainMaterial({ ...groundLook, holes: [], cliff: ground, moss, share: material.userData.uniforms });
+  const groundMaterial = (name, moss = 0) => {
+    const key = `${name} ${moss}`;
+    if (!stoneOf.has(key)) stoneOf.set(key, cliffMaterial(Math.max(0, meta.materials.findIndex((m) => m.name === name)), moss));
+    return stoneOf.get(key);
+  };
   const cliffs = cliffKit ? createCliffs({ sites: meta.cliffs, kit: cliffKit, material: cliffMaterial(true), ground, cfg: cfg.cliffs }) : null;
   if (cliffs) group.add(cliffs.group);
   // the landmarks: the stone Toa head, the Great Telescope (absent until tools/landmarks/game_export.mjs has made them)
@@ -125,10 +130,10 @@ export function buildMataNui(world, cfg, assets = {}) {
       if (!p.m.startsWith('lm/')) continue;
       const id = p.m.slice(3);
       if (!copies.has(id)) copies.set(id, []);
-      copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1, ...(p.p ? { p: p.p } : {}), ...(p.sz ? { sz: p.sz } : {}) });
+      copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1, ...(p.p ? { p: p.p } : {}), ...(p.sz ? { sz: p.sz } : {}), ...(p.air ? { air: true } : {}) });
     }
   }
-  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, groundMaterial }) : null;
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, stream: assets.landmarkStream || null, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, spout: water.spout, groundMaterial }) : null;
   if (landmarks) group.add(landmarks.group);
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
@@ -138,6 +143,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     props = createProps({ style, world, store: parseProps(assets.props, meta.props, g), kits, ground, layers, means: meanList, tiles: texMetres, terrain: tiles, surface, sun, cfg: cfg.props,
       canopyAt, canopyShade: canopy ? canopy.shade : 0, shadowHalf: cfg.atmosphere.shadow.half, horizon, flora: assets.flora || null, rock: assets.rock || null });
     group.add(props.group);
+    if (props.tops) water.addRocks(props.store, props.tops);
   }
 
   // grass and ferns (the geology overhaul): absent until the cover kit and the cover masks have been made
@@ -166,6 +172,8 @@ export function buildMataNui(world, cfg, assets = {}) {
   const detail0 = material.userData.uniforms.uDetail.value.clone();
 
   // --- state that follows the viewer ---
+  const occlusion = cfg.occlusion ? createOcclusion(world.field, cfg.occlusion) : null;
+  const eye = new THREE.Vector3();
   const focus = new THREE.Vector3();
   const weights = world.regions.order.map(() => 0);
   const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
@@ -295,7 +303,23 @@ export function buildMataNui(world, cfg, assets = {}) {
     /** The adaptive quality now: { q: 0..1 drawn, want: the ladder's } (the developer's overlay). */
     quality,
     /** Called before a frame is drawn, with the camera it is drawn from: what stands on the island follows it. */
-    beforeRender(camera) { if (props && !under.deep) props.view(camera); if (cover && !under.deep) cover.view(camera); },
+    beforeRender(camera) {
+      if (props && !under.deep) props.view(camera);
+      if (cover && !under.deep) cover.view(camera);
+      // what stands behind the ground is left out (occlusion.js), and what stands beside the view
+      camera.updateMatrixWorld();
+      if (occlusion) {
+        occlusion.stats.tested = occlusion.stats.hidden = 0;
+        occlusion.look(camera.getWorldPosition(eye));
+        occlusion.apply(tiles.group);
+        occlusion.apply(water.group, cfg.occlusion.swell);
+        if (props) occlusion.apply(props.group, cfg.occlusion.sway);
+        if (structures) occlusion.apply(structures.group, cfg.occlusion.sway);
+        if (cliffs) cliffs.view(occlusion);
+      }
+      if (landmarks) landmarks.view(camera, occlusion, { at: focus, light: atmosphere.sunDir, half: cfg.atmosphere.shadow.half });
+    },
+    occlusion,
     deactivate() { group.visible = false; clearGrade(); style.showGrade(false); reflect = 1; },
 
     /** The ground under a body at (x, z); `y`: its feet (which of two levels at one spot), default the viewer's. */
@@ -385,6 +409,8 @@ export function buildMataNui(world, cfg, assets = {}) {
      * air for it. `y`: his feet, where two levels share the spot (default: the top one).
      */
     prepare(x, z, y) { update(0, { x, y: ground.height(x, z, y === undefined ? Infinity : y + cfg.ground.stepUp), z }, true); },
+    /** The pictures of what stands near the viewer are whole (behind the loading screen, after `prepare`). */
+    async settle() { if (landmarks && landmarks.stream) await landmarks.stream.settle(); },
     /** The nearest ground to (x, z) a fighter can stand on: { x, y, z }, or null within `reach` m. */
     standNear(x, z, y, reach = 200) { return nearestStand(ground, x, z, 1.4, reach, y); },
     /** (x, z) itself as a fighter's foot, however steep its ground (ground.js footAt): { x, y, z }, or null in a solid. */

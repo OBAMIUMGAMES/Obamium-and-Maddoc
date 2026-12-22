@@ -148,8 +148,13 @@ if (vK.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671105
   {
     // (stylized: one colour per tuft, the ground's own, light at the tips and dark at the foot - the grass follows the
     // land's palette, as Genshin Impact's does by default)
+    // (the owner: "in the same color as the ground": the card gives its light and dark about its mean, the ground the colour)
+#ifdef MN_CARD
+    mnC = vGround.rgb * clamp(0.5 + 0.5 * dot(mnC, vec3(0.2126, 0.7152, 0.0722)) / 0.143, 0.55, 1.6) * mix(0.96, 1.16, vK.x);
+#else
     const vec3 mnLw = vec3(0.2126, 0.7152, 0.0722);
     mnC = mix(mnPaint(mnC), vGround.rgb * (dot(mnC, mnLw) / max(dot(vGround.rgb, mnLw), 0.004)), uStyF.x * 2.0);
+#endif
   }
 #endif
   mnC = mix(mnC, vGround.rgb * uTint.w, clamp(uCard.z * (1.0 - vK.x) + uCard.w * vK.w, 0.0, 0.9));
@@ -173,7 +178,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever its text changes (three.js caches programs by key). */
-export const COVER_SHADER_VERSION = 4;
+export const COVER_SHADER_VERSION = 5;
 
 /**
  * The material of the cards (`card` true) or of the ferns' meshes: three.js's Lambert material with the plants' own

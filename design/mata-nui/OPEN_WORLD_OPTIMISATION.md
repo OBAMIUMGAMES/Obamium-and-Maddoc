@@ -168,8 +168,6 @@ run.**
 | Halving landmark normal/colour maps | visible up close on giant landmarks. |
 | Quantised GPU vertex attributes | needs every consumer (collision, kit parser, merged blocks) to read normalised ints; next step after 3.1. |
 | BatchedMesh | three's BatchedMesh per-instance LOD needs r16x features and changes the props architecture; the merged rings already give per-block batching. |
-| Releasing the loader's matanui data after build | kits are still streamed into ring blocks during play; needs a "all kits parsed" point first. |
-| Occlusion culling | open island with few large occluders; the cost/benefit of a CPU occlusion pass on WebGL is unproven. Landmarks already drop to far LODs. |
 | Loading without base64 (Android `shouldInterceptRequest`) | an Android host change; base64 costs RAM at load, not APK size. Next candidate for load-time memory. |
 
 ## 6. How to validate on a device
@@ -290,3 +288,59 @@ The underworld is drawn compact (`design/mata-nui/ONU_KORO_UNDERWORLD.md`, "The 
 | APK | 126.5 MB | 122.5 MB |
 
 Headless frame counts in the cavern (evidence 350): 57–118 draw calls, 240k–478k triangles, no shadow pass. Not an FPS claim: the device run decides.
+
+## 0.48.0: culling, streaming, one mode at a time
+
+What the owner asked for by name, what was there, what is new. All numbers: headless SwiftShader. They count work and memory;
+they are not frame rates, and no phone has been measured.
+
+| | Before 0.48.0 | 0.48.0 |
+|---|---|---|
+| Frustum culling | terrain, props, water by squares; a landmark's copies all or none | each copy of a hut, wall or cliff on its own; sea and falls too |
+| Occlusion culling | none | what the hills hide is not drawn (`occlusion.js`) |
+| Distance culling | props, grass, some landmarks | unchanged, plus small landmarks' own `far` |
+| Asset streaming | terrain tiles, props' blocks; whole worlds as files | landmarks' and villages' pictures too (`textureStream.js`) |
+| LOD / HLOD | three levels, merged rings, far-forest sheet | levels chosen per copy |
+
+### Occlusion (`occlusion.js`)
+A ray fan of 192 directions reads the lowest ground in each 12 m cell (24 m past 500 m) and keeps the skyline at each distance.
+A thing whose top lies under the skyline across its whole width is left out. It errs to drawing: lowest heights, a margin, a ray
+more each side. It is read again when the camera has moved half a metre. The sun's shadow pass draws only what can reach its 30 m box.
+
+| View | Triangles before | after | Draw calls before | after |
+|---|---|---|---|---|
+| Kini Nui, river mouth | 1,437,133 | 613,891 | 439 | 199 |
+| Naho Falls, near | 713,537 | 313,340 | 351 | 149 |
+| Le-Koro | 792,907 | 243,922 | 293 | 110 |
+| Ga-Koro | 786,282 | 325,984 | 285 | 154 |
+| Po shore | 784,733 | 380,434 | 365 | 184 |
+| Mount Ihu | 740,129 | 371,174 | 353 | 177 |
+| Ta-Koro | 498,393 | 342,611 | 193 | 157 |
+| River below Kini Nui | 1,390,863 | 1,098,934 | 300 | 233 |
+
+The pictures are the same as without it (`tools/matanui/drawshare.cjs`: no pixel differs).
+
+### Streaming
+A landmark's pictures are kept in two pieces: levels of 128 texels and under are always in memory; the rest is a file each
+(`world/lm/<hash>.js`, 239 of them) read as he comes near and let go behind him. The line is drawn where a texel of the small one
+is a pixel or less, so nothing changes on the screen when the other arrives. One file at a time, decoded off the main thread; one
+made into a texture a frame. Same pictures share a file. Held at once: 10-23 MB, of about 70 MB. Entering waits for them.
+`tools/matanui/movecheck.cjs` flies between villages at 14 m a step and compares each step with everything drawn: no step
+differed but the first of two flights, where the camera is put down in a village without the loading screen.
+
+### One mode at a time (`modeAssets.js`)
+GPU memory in MB (`tools/matanui/modecheck.cjs`):
+
+| | Textures before | after | Geometry before | after |
+|---|---|---|---|---|
+| Island | 249.4 | 85.1 | 73.1 | 64.8 |
+| Horde, after the island | 249.4 | 37.6 | 73.1 | 2.8 |
+| VS, after the island | 249.4 | 63.2 | 73.1 | 5.4 |
+
+On the island the arenas, the Bohrok, Sidorak and the fighters not chosen leave the GPU (their files stay in the page's memory, some
+tens of MB, so a fight starts at once); the fighters' three reflection maps stay. In a fight the island and Onu-Koro are let go whole. The price: going
+back to the island is a full load again, not the quick return it was.
+
+### Out of the package
+Models nothing places (30 of them: `tools/kitprune.mjs`, at build time; a test holds that every placed one is in) and two pictures no
+material used. Small: culling and streaming make the game lighter to run, not smaller to download.

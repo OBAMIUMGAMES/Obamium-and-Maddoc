@@ -89,6 +89,21 @@ function airOf(a) {
 const AIR_KEYS = ['zenith', 'horizon', 'sun', 'skyLight', 'groundLight', 'cloudLit', 'cloudDark'];
 const AIR_NUMS = ['density', 'sunPower', 'ambientPower', 'cover'];
 
+const right = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+/**
+ * `p` moved by less than a texel so that it lies on the shadow map's own grid: whole texels along the light camera's
+ * right and up (three's lookAt from the sun: right = y x dir, up = dir x right). Pure.
+ */
+export function snapAcross(p, dir, texel, out) {
+  right.crossVectors(UP, dir);
+  if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+  right.normalize();
+  up.crossVectors(dir, right).normalize();
+  const r = p.x * right.x + p.y * right.y + p.z * right.z, u = p.x * up.x + p.y * up.y + p.z * up.z;
+  const dr = Math.round(r / texel) * texel - r, du = Math.round(u / texel) * texel - u;
+  return out.set(p.x + right.x * dr + up.x * du, p.y + right.y * dr + up.y * du, p.z + right.z * dr + up.z * du);
+}
+
 /**
  * Blend airs by weights (pure; tested): `airs[i]` with `weights[i]`, the remainder of 1 going to `rest`.
  * @returns the blended air, written into `out`
@@ -278,11 +293,12 @@ export function createAtmosphere({ sun: sunDir, regions, cfg, day = null, sky: s
       lamp += (lampLight - lamp) * (snap ? 1 : Math.min(1, dt * 4));
       aim();
       apply();
-      // the shadow map follows the viewer, snapped to its own texels (no shimmer as he walks)
+      // the shadow map follows the viewer, snapped to its own texels (no shimmer as he walks or falls): along the two axes
+      // of the map's own picture, across the light - not the world's x and z, which let it slide with his height
       const texel = (cfg.shadow.half * 2) / cfg.shadow.size;
-      const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;
-      sun.target.position.set(fx, focus.y, fz);
-      sun.position.set(fx + dir.x * cfg.shadow.distance, focus.y + dir.y * cfg.shadow.distance, fz + dir.z * cfg.shadow.distance);
+      snapAcross(focus, dir, texel, at);
+      sun.target.position.copy(at);
+      sun.position.set(at.x + dir.x * cfg.shadow.distance, at.y + dir.y * cfg.shadow.distance, at.z + dir.z * cfg.shadow.distance);
     },
     dispose() { sky.geometry.dispose(); sky.material.dispose(); noise.dispose(); },
   };

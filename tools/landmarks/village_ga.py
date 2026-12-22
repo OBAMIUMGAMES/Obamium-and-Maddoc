@@ -902,53 +902,7 @@ def prism(name, pts, y0, y1):
     return L.mesh_obj(name, bm)
 
 
-GLYPHS = os.path.join('tools', '.cache', 'owner', 'props', 'Matoran_font_normals_baking_-_6764225', 'files', 'Matoran_fonts.obj')
-
-
-def matoran(text, size, depth):
-    """`text` in the Matoran alphabet (the owner's ring glyphs, A..Z, suva.py's reading of the set): one cutter per letter,
-    centred on the origin in the xz plane, read from -y, `size` m across, `depth` m through; a space leaves half a letter"""
-    before = set(bpy.data.objects)
-    bpy.ops.wm.obj_import(filepath=GLYPHS)
-    parts = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
-    for o in parts:
-        L.apply_transform(o)
-
-    def bb(o):
-        xs = [o.matrix_world @ v.co for v in o.data.vertices]
-        return V(min(p.x for p in xs), min(p.y for p in xs), min(p.z for p in xs)), V(max(p.x for p in xs), max(p.y for p in xs), max(p.z for p in xs))
-    info = {o: bb(o) for o in parts}
-    rings = [o for o in parts if (info[o][1] - info[o][0]).x > 6.0]
-    groups = {r: [r] for r in rings}
-    for o in parts:
-        if o in groups:
-            continue
-        c = (info[o][0] + info[o][1]) / 2
-        groups[min(rings, key=lambda r: ((info[r][0] + info[r][1]) / 2 - c).length)].append(o)
-    order = sorted(rings, key=lambda r: (round(-((info[r][0] + info[r][1]) / 2).z / 12), ((info[r][0] + info[r][1]) / 2).x))
-    letters = {chr(65 + i): r for i, r in enumerate(order)}
-    step = size * 1.22
-    xs, x = [], 0.0
-    for ch in text:
-        if ch == ' ':
-            x += step * 0.5
-            continue
-        xs.append((ch, x))
-        x += step
-    mid = (xs[0][1] + xs[-1][1]) / 2
-    out = []
-    for i, (ch, x) in enumerate(xs):
-        g = L.join([L.duplicate(q, q.name + '_g') for q in groups[letters[ch]]], f'glyph_{i}_{ch}')
-        lo, hi = bb(g)
-        g.data.transform(Matrix.Translation(-(lo + hi) / 2))
-        g.data.transform(Matrix.Scale(size / (hi.x - lo.x), 4))
-        lo, hi = bb(g)
-        g.data.transform(Matrix.Diagonal((1.0, depth / (hi.y - lo.y), 1.0, 1.0)))
-        g.data.transform(Matrix.Translation((x - mid, 0.0, 0.0)))
-        out.append(g)
-    for o in parts:
-        bpy.data.objects.remove(o)
-    return out
+matoran = L.matoran
 
 
 def groove(name, pts, w=0.1):

@@ -83,6 +83,20 @@ export function gravityLag(g, dt) {
   return 0.5 * g * dt * (dt - dt / m); // dt / m: the game time one 60 Hz frame covers now
 }
 
+/**
+ * A follower that closes the share `a` of the gap to a moving mark each 60 Hz frame, over a step of `dt` in which the
+ * mark went from `t0` to `t1` at an even pace: where it stands after, exactly as the m frames would have left it. (Closing
+ * on `t1` alone, the follower's distance behind a runner depended on the step's length: with frames of uneven length he
+ * shook on the screen.) At 60 FPS: `x + (t1 - x) * a`, the old rule.
+ */
+export function follow(x, t0, t1, a, dt) {
+  const m = frames(dt);
+  if (m === 1) return x + (t1 - x) * a;
+  if (!(m > 0)) return x;
+  const q = 1 - a, k = Math.pow(q, m);
+  return t1 + (x - t0) * k - ((t1 - t0) / m) * (a > 1e-9 ? q * (1 - k) / a : m);
+}
+
 /** The state a slowed clock (slowedTime) carries between frames: the 60 Hz tick in progress. */
 export function slowClock() { return { left: 0, a: false, b: false }; }
 

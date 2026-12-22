@@ -22,18 +22,16 @@ import regions from '../../../../assets/world/matanui/regions.bin';
 import sky from '../../../../assets/world/matanui/sky.bin';
 import surface from '../../../../assets/world/matanui/surface.png';
 import props from 'optional:../../../../assets/world/matanui/props.bin';
+// the fresh water's currents (tools/matanui/11_currents.mjs)
+import currents from 'optional:../../../../assets/world/matanui/currents.bin';
 import chart from 'optional:../../../../assets/world/matanui/chart.webp';
 import kitRocks from 'optional:../../../../assets/world/kits/rocks.glb';
-import kitTa from 'optional:../../../../assets/world/kits/ta.glb';
-import kitKo from 'optional:../../../../assets/world/kits/ko.glb';
-import kitLe from 'optional:../../../../assets/world/kits/le.glb';
-import kitGa from 'optional:../../../../assets/world/kits/ga.glb';
 import kitCliffs from 'optional:../../../../assets/world/kits/cliffs.glb';
-import kitKoroTa from 'optional:../../../../assets/world/kits/koro_ta.glb';
 import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
 import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
-// (koro_le.glb: Le-Koro's old kit, no longer placed since its 0.44.0 rebuild as landmarks, lm/le_*; the file is kept)
+// (not in the game, their files kept: koro_le.glb and koro_ta.glb, rebuilt as landmarks; ta, ko, le and ga.glb, the first
+//  build's plants and rocks, whose places the Quaternius pack's plants and the scanned rocks took)
 // the environment overhaul's flora (tools/envassets/flora_kit.py): its models, the bark sheet's layout (its pictures and
 // the foliage atlas are in the island's texture scripts: matanuiTexData.js, matanuiGpuData.js)
 import kitFlora from 'optional:../../../../assets/world/kits/flora.glb';
@@ -97,6 +95,7 @@ import lm_ta_torches from 'optional:../../../../assets/world/landmarks/ta_torche
 import lm_ta_brazier from 'optional:../../../../assets/world/landmarks/ta_brazier.glb';
 import lm_ta_cart from 'optional:../../../../assets/world/landmarks/ta_cart.glb';
 import lm_ta_merlon from 'optional:../../../../assets/world/landmarks/ta_merlon.glb';
+import lm_ta_sign from 'optional:../../../../assets/world/landmarks/ta_sign.glb';
 import lm_po_turaga from 'optional:../../../../assets/world/landmarks/po_turaga.glb';
 // Le-Koro's pieces (tools/landmarks/village_le.py)
 import lm_le_deck from 'optional:../../../../assets/world/landmarks/le_deck.glb';
@@ -159,11 +158,12 @@ registry.matanui = async () => { await meshReady; return {
   files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), sky: unzlibSync(sky) },
   surfacePng: surface,
   props: props.length ? props : null,
+  currents: currents.length ? unzlibSync(currents) : null,
   chart: chart.length ? chart : null,
-  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, cliffs: kitCliffs, ta: kitTa, ko: kitKo, le: kitLe, ga: kitGa, koro_ta: kitKoroTa, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unpackMesh(unzlibSync(bytes))])),
+  kits: Object.fromEntries(Object.entries({ rocks: kitRocks, cliffs: kitCliffs, koro_ga: kitKoroGa, koro_po: kitKoroPo, koro_ko: kitKoroKo, flora: kitFlora, scan_rocks: kitScanRocks }).filter(([, bytes]) => bytes.length).map(([name, bytes]) => [name, unpackMesh(unzlibSync(bytes))])),
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, naho_falls: lmNahoFalls, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines, ga_canoe: lm_ga_canoe, ga_gate: lm_ga_gate, ga_hut_a: lm_ga_hut_a, ga_hut_b: lm_ga_hut_b, ga_hut_c: lm_ga_hut_c, ga_lily: lm_ga_lily, ga_nokama: lm_ga_nokama, ga_pad_a: lm_ga_pad_a, ga_pad_b: lm_ga_pad_b, ga_pad_c: lm_ga_pad_c, ga_pad_d: lm_ga_pad_d, ga_posts: lm_ga_posts, ga_walk: lm_ga_walk, ga_wheel: lm_ga_wheel, ga_hut_t: lm_ga_hut_t, ga_stalk: lm_ga_stalk, ga_stone: lm_ga_stone, ga_wlily: lm_ga_wlily, ga_wlilyc: lm_ga_wlilyc }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, naho_falls: lmNahoFalls, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon, ta_sign: lm_ta_sign, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines, ga_canoe: lm_ga_canoe, ga_gate: lm_ga_gate, ga_hut_a: lm_ga_hut_a, ga_hut_b: lm_ga_hut_b, ga_hut_c: lm_ga_hut_c, ga_lily: lm_ga_lily, ga_nokama: lm_ga_nokama, ga_pad_a: lm_ga_pad_a, ga_pad_b: lm_ga_pad_b, ga_pad_c: lm_ga_pad_c, ga_pad_d: lm_ga_pad_d, ga_posts: lm_ga_posts, ga_walk: lm_ga_walk, ga_wheel: lm_ga_wheel, ga_hut_t: lm_ga_hut_t, ga_stalk: lm_ga_stalk, ga_stone: lm_ga_stone, ga_wlily: lm_ga_wlily, ga_wlilyc: lm_ga_wlilyc }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 }; };

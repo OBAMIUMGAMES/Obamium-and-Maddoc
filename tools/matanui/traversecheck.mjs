@@ -284,7 +284,7 @@ export function checkClimb(env, c, kind) {
   step(tr, world, 0.25, walk);
   if (!tr.avail.climb) step(tr, world, 3, walk, () => tr.avail.climb);
   if (!tr.avail.climb) { res.stage = 'CLIMB not lit walking at its foot'; return res; }
-  const y0 = f.pos.y, seen = [], T = 120, stick = { my: 1, mag: 1, yaw: c.facing, press: { climb: true } };
+  const y0 = f.pos.y, seen = [], T = 180, stick = { my: 1, mag: 1, yaw: c.facing, press: { climb: true } };
   let mark = f.pos.y, since = 0, stalled = false;
   const up = step(tr, world, T, stick, () => {
     if (seen[seen.length - 1] !== tr.mode) seen.push(tr.mode);
@@ -341,7 +341,7 @@ function alongFace(env, c, s) {
  * The best natural climb for a seed: its candidates tried in turn (Toaku first, then every fighter) until one passes;
  * one some fighters climb is tried again along its face (ALONG) before the next.
  */
-export function findClimb(isl, seed, tries = 16) {
+export function findClimb(isl, seed, tries = 80) {
   const env = groundAround(isl, seed.x, seed.z);
   const cands = climbCandidates(isl, env, seed);
   let fallback = null;
@@ -355,13 +355,14 @@ export function findClimb(isl, seed, tries = 16) {
     const entry = attempt(c);
     if (!entry) continue;
     if (entry.validation.status === 'pass') return entry;
-    if (!fallback) fallback = entry;
+    if (!fallback) fallback = entry;                                      // (the most a place gave: told, not listed - the survey holds only climbs all three make)
     for (const s of ALONG) {
       const m = alongFace(env, c, s), moved = m && attempt(m);
       if (moved && moved.validation.status === 'pass') return moved;
     }
   }
-  return fallback;
+  if (fallback) console.log(`  ${fallback.validation.status} only, left out: a face at (${Math.round(fallback.x)}, ${Math.round(fallback.z)})`);
+  return null;
 }
 
 // ---------------------------------------------------------------- vaults

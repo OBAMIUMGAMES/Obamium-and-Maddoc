@@ -24,8 +24,8 @@ its biome. The reference pictures and their sources are listed in `research/05-v
 
 | Mouth | Where on the island | What it looks like (lore) | Biome dressing |
 |---|---|---|---|
-| Po-Wahi | Map (350, 195): the pale cliff at the west end of Tiro Canyon, on the Po/Onu border | MNOG 2001: a squared portal of big pale dressed blocks in a grey-white limestone cliff, at the end of a sandy path; a small orange dome hut beside it (Midak's Ussal taxi); a Matoran-glyph lintel inside | Pale sandstone blocks, sand drifts, dry grass tufts |
-| Ko-Wahi | Map (245, 335): a snow slope of the Ko-Wahi mountains facing north into Onu-Wahi | 2003 film storyboard: a small tunnel dug into an icy mountainside beside a battered totem carved with a mask face; The Legend Continues: a stone tower crowned with a glowing orb | Snow banks, icicles over the lintel, the totem and the orb tower; the low SECONDARY profile |
+| Po-Wahi | Map (350, 195): the pale cliff at the west end of Tiro Canyon, on the Po/Onu border | MNOG 2001: a squared portal of big pale dressed blocks in a grey-white limestone cliff, at the end of a sandy path; Midak's hut near it (he lent Ussal crabs; not built, see below); a Matoran-glyph lintel inside | Pale sandstone blocks, sand drifts, dry grass tufts |
+| Ko-Wahi | Map (245, 335): a snow slope of the Ko-Wahi mountains facing north into Onu-Wahi | 2003 film: a small tunnel entrance dug out of an icy mountainside | Snow banks, icicles over the lintel; the low SECONDARY profile |
 | Ta-Wahi | In the wall of Ta-Koro's crater, beside the approach to the bridge | MNOG 2001: from the tunnel's dark mouth one sees Ta-Koro's gate across the lava | Black basalt masonry, a heat-glow sill, ash |
 | Le-Wahi | A pale mossy cliff on the jungle floor north of Kini-Nui | MNOG 2001: a ragged hole broken through the rock (the Le-Koro highway), rubble at its foot, green light in the oval | Moss, hanging vines, roots, ferns |
 | Papa Nihu | The Onu-Wahi sea cliff above Onua's cove | Not shown in any source: a creative liberty. A worked post-and-lintel mouth in the sea cliff, reached from the beach | Wet dark rock, sea spray, kelp |
@@ -38,11 +38,20 @@ the front turned out of the hill:
 
 | Mouth | Landmark | Threshold | Faces | Dressing as built |
 |---|---|---|---|---|
-| Po-Wahi | `onu_mouth_po` | (-467.5, 4.1, -905.0) | east, onto the canyon floor | Kit-bashed from the desert rock pack (Erroratten, CC-BY-4.0) in a sandstone palette that matches the canyon's red-ochre walls; a squared portal of big sandstone blocks, corners knocked off; five Matoran-style ring glyphs cut in the lintel (a ring with a dot, a bar, two dots, a bar and dot, three dots: not Latin letters); Midak's ochre dome hut with its round door; sand on the sill |
-| Ko-Wahi | `onu_mouth_ko` | (-752.0, 65.3, -490.0) | west, down the mountainside | Blue-grey rock under snow; icicles under the lintel; the leaning totem with its mask face; the stone tower crowned with a glowing orb |
+| Po-Wahi | `onu_mouth_po` | (-467.5, 4.1, -905.0) | east, onto the canyon floor | Kit-bashed from the desert rock pack (Erroratten, CC-BY-4.0) in a sandstone palette that matches the canyon's red-ochre walls; a squared portal of big sandstone blocks, corners knocked off; five Matoran-style ring glyphs cut in the lintel (a ring with a dot, a bar, two dots, a bar and dot, three dots: not Latin letters); sand on the sill |
+| Ko-Wahi | `onu_mouth_ko` | (-752.0, 65.3, -490.0) | west, down the mountainside | Blue-grey rock under snow; icicles under the lintel. Nothing stands beside it: the totem and the orb tower of 0.38.0 were taken away in 0.48.0 (no source could be found for them; the owner: "looks weird") |
 | Papa Nihu | `onu_mouth_pn` | (-799.0, 12.1, -990.0) | south, to the sea | Dark wet bedded rock with weed; a worked post-and-lintel mouth |
-| Ta-Wahi | `onu_mouth_ta` | (114.8, 160.4, 609.8) | north-east, down a narrow ash-and-basalt ravine on Mangai's flank | Black columnar basalt, hex columns either side, ash on the ledges, a heat-glow crack across the sill (drawn unlit) |
+| Ta-Wahi | `onu_mouth_ta` | (120.0, 142.0, 700.0) | south, down Mangai's southern flank (0.48.0; first in a ravine nearer the crater, which the volcano's new ridges buried) | Black columnar basalt, hex columns either side, ash on the ledges, a heat-glow crack across the sill (drawn unlit) |
 | Le-Wahi | `onu_mouth_le` | (-652.0, 4.1, 750.0) | north-east, toward Le-Koro | The ragged hole broken through pale mossy rock, rubble at its foot, vines hanging over it; no dressed stone; a mossy outcrop on the level jungle floor, sunk in a thicket of the MegaKit's bushes, ferns and broad leaves (`06_scatter.py`, `thicket`) |
+
+**Rebuilt (0.48.0; the owner: "rebuild the cave mouths with the new cliff assets and discard the old ones").** The baked rock
+bodies are gone, with their textures and Le-Wahi's own vines. A mouth opens in the cliff kit's rock: `cave_gate` (a squared way
+behind a niche for the dressed portal) or `cave_mouth` (Le-Wahi's broken hole), a wall two modules wide with a way through it,
+and end walls either side (`tools/landmarks/game_export.mjs` `MOUTH_ROCK`, stood by `tools/matanui/01b_cliffs.py mouths()`). It is
+painted by the ground's shader, so it is its wahi's own stone, snow, ash or grass. What stays a landmark is what hands made: the
+portals, the basalt columns and heat-glow, the tunnel's dark. Over Le-Wahi's hole hang
+Le-Koro's vines (`lm/le_vines`, the owner's). The hill behind each: `layout.MOUTH_HILLS`. The table's "Dressing as built" tells the
+0.38.0 rock; its portals and props stand.
 
 **Placement after the owner's review (0.38.0).** Onu-Koro has no door of its own on the surface: in the lore the
 village is reached only through the tunnels, so every mouth carries its wahi's name and none is called Onu-Koro (the

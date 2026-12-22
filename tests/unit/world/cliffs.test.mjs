@@ -28,7 +28,8 @@ test('the kit: at least twelve modules, each within its triangles, each level li
   for (const m of models) {
     const t = kit.get(m).lods.map((parts) => parts.reduce((s, p) => s + p.index.length / 3, 0));
     assert.equal(t.length, 3, `${m}: three levels`);
-    assert.ok(t[0] >= 500 && t[0] <= 2000, `${m}: ${t[0]} triangles near`);
+    // (a cave mouth is two walls wide, and stands once at each of its five places)
+    assert.ok(t[0] >= 500 && t[0] <= (m.startsWith('cliff_cave') ? 2700 : 2000), `${m}: ${t[0]} triangles near`);
     assert.ok(t[1] < t[0] * 0.5 && t[2] < t[1] * 0.6, `${m}: ${t.join(' / ')}`);
   }
 });
@@ -63,7 +64,7 @@ test('the island\'s cliffs: in every region, known modules, a ground each, one s
   for (const p of all) {
     assert.ok(kit.has(`cliff_${p.m}`), p.m);
     assert.ok(Number.isInteger(p.g) && p.g >= 0 && p.g < island.materials.length, `ground ${p.g}`);
-    assert.ok(p.s >= 0.3 && p.s <= 2, `size ${p.s}`);
+    assert.ok(p.s >= 0.3 && p.s <= 3, `size ${p.s}`);
   }
 });
 

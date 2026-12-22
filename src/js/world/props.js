@@ -1322,6 +1322,8 @@ export function createProps(o) {
 
   return {
     group, stats, uniforms: U, store, rule, band,
+    /** How high each model stands at size 1 (m; 0: a model with nothing to draw). */
+    tops: models.map((m) => (m ? m.top : 0)),
     /**
      * @param {number} dt
      * @param {{x:number, z:number}} at the viewer (what bodies collide with is made solid around him, and let go far behind him)

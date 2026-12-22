@@ -70,7 +70,7 @@ MATERIALS = [
     (26, 'scoria', (94, 72, 66)),         # red cinders on the Mangai's flanks
     (27, 'canyon_strata', (202, 150, 98)), # Po-Wahi's layered canyon walls
     (28, 'desert_gravel', (218, 182, 126)),# packed desert grit, debris under the faces
-    (29, 'cave_rock', (102, 94, 86)),       # Onu-Wahi's dark rock
+    (29, 'cave_rock', (112, 98, 83)),       # Onu-Wahi's dark rock
     (30, 'sediment', (134, 122, 108)),      # Onu-Wahi's stony sediments
     (31, 'mossy_outcrop', (178, 176, 158)), # Kini-Nui's mossy outcrops
     # the terrain overhaul's grounds (design/mata-nui/MATA_NUI_TERRAIN_OVERHAUL.md, "Material assignment"), appended
@@ -95,6 +95,26 @@ SUN_AZIMUTH, SUN_ELEVATION = 245.0, 42.0
 # its faces are grey rock past MOUNT_FACE degrees, grey scree on the slopes below them (MOUNT_SCREE degrees), and its
 # gentle ground turns to alpine soil between ALPINE m of height (Ko-Wahi's own snow stays snow)
 MOUNT, MOUNT_FACE, MOUNT_SCREE, ALPINE = (10.0, 40.0), (38.0, 50.0), (27.0, 38.0), (95.0, 175.0)
+
+# Mount Ihu's snow: `line` m over the sea where it begins on its sides; `bare`: the share of its steep sides that is rock
+IHU_SNOW = {'line': 72.0, 'bare': 0.36}
+
+
+ROCK_FROM = (37.0, 47.0)      # degrees: where the ground's own bare rock begins, and all is rock (config terrain look.steep: 38 to 45)
+
+def ihu_rock(h, ihu, runs=(38, 24, 60)):
+    """Where Mount Ihu's rock stands out of its snow, 0..1. On a real peak both run down its sides: dark ribs from the
+    ridges, the snow in the couloirs between them and on the side the wind leaves it (the owner's "check again how a real
+    mountain looks"). So: how steep, how far a place stands out of the ground about it (near and far), which way it looks."""
+    hs = ndi.gaussian_filter(h, 1.2)
+    gz, gx = np.gradient(hs, W.CELL)
+    g = np.hypot(gx, gz)
+    slope = np.degrees(np.arctan(g))
+    lee = (gx * 0.6 - gz * 0.8) / np.maximum(g, 0.2)
+    e = ((slope - 56) / 11 + np.clip((hs - F.blur(h, runs[1])) / 5, -1.6, 1.6) * 0.75 + np.clip((hs - F.blur(h, runs[2])) / 14, -1.2, 1.2) * 0.5
+         + F.fbm(312, runs[0], 3) * 0.7 - lee * 0.55)
+    at = np.quantile(e[(ihu > 60) & (slope > 35)], 1 - IHU_SNOW['bare'])
+    return F.smoothstep(at - 0.18, at + 0.18, e) * F.smoothstep(34, 42, slope)
 
 
 def sun_vector():
@@ -181,27 +201,31 @@ def main():
     runnel = F.smoothstep(0.3, 1.5, T['runnels'].astype(np.float64)) if 'runnels' in T else np.zeros(h.shape)
     hold = np.clip((F.blur(h, 12) - h) / 2.5 + runnel * 0.6, -1, 1)
 
+    # (bare rock begins where the soft ground slides off, ROCK_FROM degrees, in every region but the snow's: from 24-34, as
+    # it was before the cliffs' own pieces stood on the steep ground, whole gentle hillsides were skinned in rock that is
+    # painted for walls, and looked combed)
     # Po-Wahi: dune sand on the flats, layered canyon rock on the walls, sandstone between, grit under the faces
-    c = steep(24, 36)
+    c = steep(*ROCK_FROM)
     wall = steep(44, 54)                                     # (steep enough to be textured from the side: the strata lie level)
     dune_zone = T['dunes'].astype(np.float64)                 # the Motara's dunes (step 1)
     stony = np.zeros(h.shape)                                 # (bare rock on its faces alone: on the flats it lay in orange patches)
-    grit = np.maximum(foot * 0.9, F.smoothstep(0.62, 0.78, patch(209, 70)) * 0.5) * (1 - dune_zone)
+    grit = foot * 0.9 * (1 - dune_zone)                       # (only where stone falls: in drifts laid by chance it was spots)
     claim('canyon_strata', w['po'] * wall)
     claim('sandstone', w['po'] * np.maximum(c * (1 - wall), stony * 0.3))            # bare rock on the faces; on the flats only here and there
     claim('desert_gravel', w['po'] * (1 - c) * grit * 0.8)
     claim('sand_dune', w['po'] * (1 - c) * (1 - stony * 0.3) * (1 - grit * 0.8))
     # Onu-Wahi: dark rock on the faces, brown rock below them, sediment and scree on the flats, dry earth
-    c = steep(28, 40)
-    scree = np.maximum(F.smoothstep(0.5, 0.75, patch(202, 60)), foot)
-    sed = F.smoothstep(0.45, 0.65, patch(210, 90))
+    c = steep(*ROCK_FROM)
+    # (its broken stone under its faces, its sediment in its low ground: by chance they lay in grey patches on the brown)
+    scree = foot
+    sed = F.smoothstep(0.25, 0.7, hollow_m)
     claim('cave_rock', w['onu'] * c)                         # (dark rock on all its slopes: brown rock read as Le-Wahi's)
     claim('gravel', w['onu'] * (1 - c) * scree * 0.9)
     claim('sediment', w['onu'] * (1 - c) * (1 - scree * 0.9) * sed)
     claim('earth_dry', w['onu'] * (1 - c) * (1 - scree * 0.9) * (1 - sed))
     # Ga-Wahi: grass, moss in the wet shade; mossy grey rock on its slopes, bare grey rock on its faces (not tan: the
     # tan cliffs read as desert rock beside the grass, and outlined every slope in yellow)
-    c = steep(30, 42)
+    c = steep(*ROCK_FROM)
     gface = steep(42, 52)
     claim('mossy_outcrop', w['ga'] * c * (1 - gface))
     claim('mossy_outcrop', w['ga'] * gface)                   # (its own pale stone)
@@ -226,11 +250,15 @@ def main():
     claim('grass_ground', rest_g * (1 - lush) * (1 - sparse))
     # Le-Wahi: leaf litter and dark soil, mud where it is low and wet (leafy at the swamp's edge), roots, moss in the
     # humid shade, mossy brown rock on the faces
-    c = steep(34, 46)
-    wet = np.maximum(F.smoothstep(4.2, 2.6, h), F.smoothstep(18, 4, d_water)) * F.smoothstep(0.3, 0.6, patch(203, 40) + F.smoothstep(4.2, 2.4, h) * 0.5)
+    c = steep(*ROCK_FROM)
+    # (one floor, the jungle's green, and what differs from it differs for a reason that can be seen: mud by fresh water and
+    # in the swamps, bare soil where the ground is too steep to hold its cover, litter in the deep hollows. Litter, soil and
+    # roots laid by noise in 30-50 m patches read as camouflage)
+    inland = F.smoothstep(60.0, 130.0, d)
+    wet = np.maximum(F.smoothstep(4.2, 2.6, h) * inland, F.smoothstep(18, 4, d_water)) * F.smoothstep(0.3, 0.6, patch(203, 40) + F.smoothstep(4.2, 2.4, h) * 0.5)
     edge = F.smoothstep(0.15, 0.5, wet) * (1 - F.smoothstep(0.6, 0.95, wet))
-    soil = F.smoothstep(0.5, 0.7, patch(211, 50))
-    rooty = F.smoothstep(0.66, 0.8, patch(212, 36))
+    soil = np.zeros(h.shape)                                  # (its slopes stay green until they are rock)
+    rooty = np.zeros(h.shape)
     mossy = F.smoothstep(0.5, 0.8, humid)
     claim('rock_brown', w['le'] * c * (1 - mossy))
     claim('moss', w['le'] * (c * mossy + (1 - c) * mossy * 0.35 * (1 - wet)))
@@ -240,25 +268,48 @@ def main():
     claim('forest_soil', w['le'] * (1 - c) * (1 - wet) * soil * 0.8)
     # (the floor between them: leaf litter in drifts, the low green cover elsewhere; its ways trodden to bare earth)
     floor_le = w['le'] * (1 - c) * (1 - wet) * (1 - soil * 0.8) * (1 - rooty * 0.7) * (1 - mossy * 0.35)
-    litter = F.smoothstep(0.42, 0.62, patch(227, 32))
+    litter = F.smoothstep(0.45, 0.8, hollow_m) * 0.8
     trod_le = F.smoothstep(4.6, 2.2, route_d + (patch(228, 8) - 0.5) * 2.6) * F.smoothstep(0.2, 0.4, patch(229, 30))
     claim('soil_trail', floor_le * trod_le)
     claim('forest_leaves', floor_le * (1 - trod_le) * litter)
     claim('jungle_floor', floor_le * (1 - trod_le) * (1 - litter))
-    # Ta-Wahi: from the lava out: crust, ground cracked by the heat, then ash; basalt on the faces and in sheets,
+    # Ta-Wahi: from the lava out: crust, ground cracked by the heat, then ash; basalt on the faces,
     # its scree under them; red cinders on the Mangai's flanks
-    c = steep(26, 38)
-    sheet = F.smoothstep(0.48, 0.66, patch(204, 80))
-    crust = np.maximum(F.smoothstep(14, 5, d_lava), F.smoothstep(120 * K, 40 * K, r_m) * 0.8)
+    c = steep(*ROCK_FROM)
+    # (the crown was one brown skin of crust to 120 m out: now crust only by the lava and in tongues, black basalt on every
+    #  face of the bowl and its rim, ash and cinders where they can lie)
+    crust = np.maximum(F.smoothstep(14, 5, d_lava), F.smoothstep(120 * K, 40 * K, r_m) * 0.8 * (1 - c) * F.smoothstep(0.55, 0.72, patch(229, 26)))
     baked = F.smoothstep(34, 12, d_lava) * (1 - crust)
-    cinder = F.smoothstep(380 * K, 170 * K, r_m) * F.smoothstep(0.4, 0.62, patch(213, 90)) * (1 - crust)
-    rock = np.maximum(c, sheet * 0.85)
+    cinder = np.zeros(h.shape)                                             # (red cinders are the cone's: below, `red`)
+    rock = c                                                               # (sheets of it laid by chance on the gentle ground looked combed)
+    # the Mangai's own flanks wear their shape (01_terrain.mangai_ribs): bare black rock on its ridges, ash lying in the
+    # ravines between them, red cinders round its mouth thinning out down the slope, and down a few of the ravines the
+    # crust of old flows (what a real cone shows; in patches laid by chance, whatever they lay on, it read as a hill)
+    relief = h - F.blur(h, 26.0)
+    ring = np.clip((r_m / 6).astype(int), 0, 90)                           # (a cone's own curve taken off: how a place stands to its height's ring)
+    relief = relief - np.array([np.median(relief[(ring == q) & land]) if ((ring == q) & land).any() else 0.0 for q in range(91)])[ring]
+    on_cone = cone * F.smoothstep(440.0, 330.0, r_m)
+    ridge = F.smoothstep(-0.6, 1.4, relief + F.fbm(241, 12, 2) * 1.2)
+    red = np.maximum(F.smoothstep(150.0, 74.0, r_m + F.fbm(242, 26, 3) * 46.0) * (0.35 + 0.65 * (1 - ridge)), F.smoothstep(80.0, 68.0, r_m))
+    x_m, z_m = W.map_to_world(*L.MANGAI['at'])
+    th = np.arctan2(gzw - z_m, gxw - x_m)
+    flows = F.smoothstep(0.35, 0.6, np.sin(3 * th + 1.1) * np.sin(5 * th + 0.4)) * F.smoothstep(0.3, -1.6, relief) * F.smoothstep(66.0, 100.0, r_m) * F.smoothstep(400.0, 300.0, r_m + F.fbm(243, 50, 2) * 60)
+    # (the mouth: bare rock where its walls stand, broken crust and red cinders on the rubble under them. The rock is
+    #  painted in long upright strokes: on anything a stone could lie on it is read from above and looks combed)
+    inside = F.smoothstep(80.0, 68.0, r_m)
+    # (inside it one ground, the cinders: the shader bares the rock where the walls stand, along a noise. Rock laid here on
+    #  the 3 m grid drew the border between the two as a row of teeth)
+    rock = F.lerp(rock, np.clip(F.lerp(ridge * steep(35, 45), 0.0, inside), 0, 1), on_cone)
+    cinder = F.lerp(cinder, np.maximum(red * 1.2, inside * 1.25), on_cone)
+    rubble = 0.0
+    crust = F.lerp(crust, np.clip(np.maximum(np.maximum(F.smoothstep(14, 5, d_lava), flows * 0.95), rubble), 0, 1), on_cone)
+    baked, foot_ta = baked * (1 - on_cone * (r_m > 90)), foot * (1 - on_cone * 0.8)
     claim('lava_crust', w['ta'] * crust)
     claim('crust_cracked', w['ta'] * baked * (1 - c))
     claim('basalt', w['ta'] * (1 - crust) * (1 - baked * (1 - c)) * rock)
-    claim('basalt_scree', w['ta'] * (1 - crust) * (1 - rock) * foot * 0.9)
-    claim('scoria', w['ta'] * (1 - crust) * (1 - rock) * (1 - foot * 0.9) * cinder * 0.8)
-    claim('ash', w['ta'] * (1 - crust) * (1 - baked) * (1 - rock) * (1 - foot * 0.9) * (1 - cinder * 0.8))
+    claim('basalt_scree', w['ta'] * (1 - crust) * (1 - rock) * foot_ta * 0.9)
+    claim('scoria', w['ta'] * (1 - crust) * (1 - rock) * (1 - foot_ta * 0.9) * cinder * 0.8)
+    claim('ash', w['ta'] * (1 - crust) * (1 - baked) * (1 - rock) * (1 - foot_ta * 0.9) * (1 - cinder * 0.8))
     # Ko-Wahi: snow; rock where it cannot lie, snow among rocks between, grey scree under the crags; glacier ice in
     # patches on the gentle ground and at the sea. Where Ko-Wahi's influence only reaches over another region's low ground
     # (not its own country, not high up) the snow gives way to alpine soil: snow does not lie in patches in Ga-Wahi's grass.
@@ -266,9 +317,11 @@ def main():
     c = steep(50 + 6 * hold, 62 + 6 * hold)
     among = steep(40 + 6 * hold, 50 + 6 * hold) * (1 - c)
     snowline = (150 + F.fbm(206, 200, 3) * 26) * L.IHU['height'] / 345.0      # (it rises with the mountain: about 0.43 of its height)
+    # (and on Mount Ihu it lies far down the sides: the owner, "put more snow on the sides of the mountain")
+    snowline = F.lerp(snowline, IHU_SNOW['line'] + F.fbm(206, 200, 3) * 26 + F.fbm(275, 70, 3) * 34, ihus)
     cold_ko = np.maximum(ko_core, F.smoothstep(snowline * 0.45, snowline * 0.8, h))
     gentle = 1 - steep(14, 24)
-    scoured = np.clip(F.smoothstep(0.66, 0.82, patch(205, 70)) * 0.8 * gentle + F.smoothstep(26, 8, d) * F.smoothstep(2, 10, h), 0, 1)
+    scoured = np.clip(F.smoothstep(26, 8, d) * F.smoothstep(2, 10, h), 0, 1)
     crag_foot = foot * (1 - among) * F.smoothstep(0.4, 0.6, patch(218, 40))
     # (cold country is snow whatever its slope: the shader bares the rock where it is too steep for snow to lie, by the
     # pixel - terrainMaterial.js. Given out here by the 3 m sample it lay on the mountain in ragged patches)
@@ -281,11 +334,10 @@ def main():
     claim('alpine_soil', rest * (1 - cold_ko))
     # Kini-Nui: the temple valley's mossy outcrops and roots in the jungle floor
     kini = F.smoothstep(240 * K, 120 * K, F.dist_point(*L.SITES['kini_nui']['at'])) * (1 - cone)
-    kc = steep(30, 42)
+    kc = steep(*ROCK_FROM)
     S *= (1 - kini * 0.85)[None]
-    claim('mossy_outcrop', kini * 0.85 * kc)
-    claim('roots', kini * 0.85 * (1 - kc) * F.smoothstep(0.6, 0.78, patch(214, 30)) * 0.6)
-    claim('moss', kini * 0.85 * (1 - kc) * F.smoothstep(0.5, 0.7, patch(215, 45)) * 0.5)
+    claim('rock_brown', kini * 0.85 * kc)                     # (Le-Wahi's own rock, as all round it: Ga-Wahi's pale stone lay in white streaks)
+    claim('moss', kini * 0.85 * (1 - kc) * F.smoothstep(0.3, 0.7, hollow_m) * 1.2)
     claim('jungle_floor', kini * 0.85 * (1 - kc))
 
     # Mount Ihu, whoever's region it stands in: grey rock on its faces, grey scree on the slopes under them and in its
@@ -332,12 +384,13 @@ def main():
 
     # shores: the beach by region (sand; black sand in Ta-Wahi; shingle on the reef coast; ice in Ko-Wahi), its
     # lowest band wet, rocky stretches on Ga-Wahi's coast
-    reach = F.lerp(32, 90, G) * (1 + F.fbm(207, 60, 2) * 0.25)
+    reach = F.lerp(26, 74, G) * (1 + F.fbm(207, 90, 2) * 0.55)
     beach = F.smoothstep(reach, reach * 0.4, d) * F.smoothstep(F.lerp(3.0, 4.4, G), 1.5, h) * (1 - F.smoothstep(22, 34, slope))
-    jungle_shore = F.smoothstep(0.35, 0.6, patch(208, 150)) * 0.6          # much of Le-Wahi's shore is mud under the trees, not sand
+    beach = beach * F.smoothstep(0.34, 0.5, G)                               # (a shore is a beach or it is a sea cliff over its rocks)
+    jungle_shore = 0.0                                                      # (Le-Wahi's shore was mud in stretches: a brown band, neither beach nor cliff)
     sandy = w['ga'] + w['le'] * (1 - jungle_shore) + w['po']
     wetband = F.smoothstep(1.25, 0.55, h + F.fbm(216, 14, 2) * 0.25) * F.smoothstep(reach * 0.15, 0, d) * (1 - F.smoothstep(14, 24, slope))
-    rocky = F.smoothstep(0.6, 0.74, patch(217, 110)) * w['ga']
+    rocky = F.smoothstep(0.75, 0.5, G) * w['ga']                            # (cobbles where a beach runs out at a cliff's foot)
     S *= (1 - beach * 0.97)[None]
     # (the upper beach, past the reach of the waves: dry coastal sand, in drifts - the geology overhaul)
     upper = F.smoothstep(1.2, 2.0, h + F.fbm(230, 22, 2) * 0.5) * F.smoothstep(0.2, 0.45, patch(231, 60) + F.smoothstep(1.6, 3.0, h) * 0.4)
@@ -354,14 +407,14 @@ def main():
     # on the inside of a bend or a bar in others - with a ragged outer edge. Its ground: gravel and grey cobbles,
     # mud in the jungle and in Ga-Wahi's fresh water, broken grey stone where the bank is cut steep (06_scatter sets
     # the rocks and the plants on it). Poly Haven photographs: tools/matanui/05_textures.py PHOTO
-    wide = F.lerp(3.0, 13.0, patch(233, 80) ** 1.4)
+    wide = F.lerp(3.0, 9.0, patch(233, 80) ** 1.4)
     margin = F.smoothstep(wide, wide * 0.3, d_water + F.fbm(234, 10, 2) * 2.0) * (1 - cold)
     if 'bars' in T:                                              # a widened reach's bars (step 1): shingle all through, however wide
         margin = np.maximum(margin, F.blur(T['bars'].astype(np.float64), 3.0) * (1 - cold))
     S *= (1 - margin * 0.9)[None]
     cut = steep(22, 36)                                          # a bank cut steep: broken stone, whatever the region
     cobble = F.smoothstep(0.4, 0.6, patch(232, 46))
-    open_w = np.clip(1 - w['le'] - w['ga'] - w['po'], 0, 1)
+    open_w = np.clip(1 - w['le'] - w['ga'] - w['po'], 0, 1) * (1 - F.smoothstep(0.25, 0.45, w['le']))
     flat = margin * 0.9 * (1 - cut)
     claim('gray_rocks', margin * 0.9 * cut * (1 - w['po']))
     claim('sandstone', margin * 0.9 * cut * w['po'])               # (Po-Wahi's banks are its own stone and grit: no grey in the desert)
@@ -378,7 +431,7 @@ def main():
     S /= np.maximum(S.sum(0, keepdims=True), 1e-9)
     rng = np.random.default_rng(77)
     for i in range(len(MATERIALS)):
-        S[i] += (F.fbm(260 + i, 110, 2) * 0.30 + F.fbm(300 + i, 22, 2) * 0.20 + F.fbm(340 + i, 6, 1) * 0.10) * (S[i] > 0.02)
+        S[i] += (F.fbm(260 + i, 110, 2) * 0.10 + F.fbm(300 + i, 22, 2) * 0.14 + F.fbm(340 + i, 6, 1) * 0.08) * (S[i] > 0.02)
     mat = np.argmax(S, 0).astype(np.uint8)
     # stray samples go to what surrounds them: a patch is at least a few samples across (twice: 3 x 3 votes, the
     # sample's own material breaking ties)
@@ -396,30 +449,54 @@ def main():
     peak = T['ihu'].astype(np.float64) > 60
     snowy = (mat == ID['snow']) | (mat == ID['ice']) | (mat == ID['snow_rock'])
     FAMILY = {'ko': ('alpine_soil', 'rock_alpine', 'rock_alpine', {'alpine_soil', 'rock_alpine', 'scree', 'gravel', 'gray_rocks', 'snow', 'ice', 'snow_rock', 'sand_wet', 'soil_trail'}),
-              'po': ('desert_gravel', 'sandstone', 'canyon_strata', {'sand_dune', 'sandstone', 'canyon_strata', 'desert_gravel', 'sand_beach', 'sand_coast', 'sand_wet', 'cliff_tan', 'soil_trail'}),
+              'po': ('sand_dune', 'sandstone', 'canyon_strata', {'sand_dune', 'sandstone', 'canyon_strata', 'desert_gravel', 'sand_beach', 'sand_coast', 'sand_wet', 'cliff_tan', 'soil_trail'}),
               'ta': ('ash', 'basalt', 'basalt', {'ash', 'basalt', 'basalt_scree', 'lava_crust', 'crust_cracked', 'scoria', 'sand_dark', 'sand_wet'}),
               'onu': ('earth_dry', 'cave_rock', 'cave_rock', {'earth_dry', 'sediment', 'gravel', 'cave_rock', 'gray_rocks', 'sand_wet'}),
-              'le': ('forest_soil', 'rock_brown', 'rock_brown', {'jungle_floor', 'forest_leaves', 'forest_soil', 'mud', 'mud_leaves', 'roots', 'moss', 'rock_brown', 'soil_trail', 'sand_beach', 'sand_coast', 'sand_wet',
-                                                              'gravel', 'gray_rocks', 'mossy_outcrop', 'grass'}),
-              'ga': ('grass_ground', 'grass_rock', 'mossy_outcrop', {ID_ for _, ID_, _ in MATERIALS} - {'gray_rocks', 'rock_alpine', 'scree', 'gravel', 'alpine_soil', 'rock_brown', 'basalt', 'cave_rock', 'sandstone'})}
-    desert = (raw_w['po'] + fray > 0.42) & ~peak & (cone <= 0.5)      # (where the desert meets Onu-Wahi the sand has it: no grey stone among the orange)
+              'le': ('jungle_floor', 'rock_brown', 'rock_brown', {'jungle_floor', 'forest_leaves', 'forest_soil', 'mud', 'mud_leaves', 'roots', 'moss', 'rock_brown', 'soil_trail', 'sand_beach', 'sand_coast', 'sand_wet',
+                                                              'grass'}),
+              'ga': ('grass', 'grass_rock', 'mossy_outcrop', {ID_ for _, ID_, _ in MATERIALS} - {'gray_rocks', 'rock_alpine', 'scree', 'gravel', 'alpine_soil', 'rock_brown', 'basalt', 'cave_rock', 'sandstone'})}
+    # every place is one region's, wholly (it was only past half a region's weight, and never on a mountain's skirts: the
+    # ground between was nobody's, a mottle of its neighbours' stone, sand and moss): the heaviest weight, the line frayed
+    peak_ = (T['ihu'].astype(np.float64) > 60) & (ihus > 0.5)
+    order = list(FAMILY)
+    lean = {'po': 0.06}                                       # (where the desert meets Onu-Wahi the sand has it)
+    heavy = np.stack([raw_w[r] + lean.get(r, 0.0) + (F.fbm(250 + n, 60, 3) * 0.10 + F.fbm(256 + n, 14, 2) * 0.05) for n, r in enumerate(order)])
+    region = np.argmax(heavy, 0)
+    region[(kini > 0.35) & (T['ihu'] < 60)] = order.index('le')
+    region[peak_] = order.index('ko')
+    tiro_d, _ = F.dist_polyline(L.TIRO_CANYON['pts'])          # (Tiro Canyon is Po-Wahi's from end to end: its west end was Onu-Wahi's black rock)
+    region[(tiro_d + F.fbm(262, 40, 2) * 14 < W.mu(L.TIRO_CANYON['rim_mu']) + 14) & (raw_w['onu'] > 0.3)] = order.index('po')
+    region[cone > 0.5] = order.index('ta')
     for r, (loose, rock_, face, own_) in FAMILY.items():
-        here = (cone > 0.5) if r == 'ta' else np.zeros(h.shape, bool)
-        if r == 'ko':                                          # (and all that is Mount Ihu's own: no green, no tan on the mountain)
-            here = ((raw_w[r] + fray > 0.5) | ((T['ihu'].astype(np.float64) > 110) & (ihus > 0.5))) & (cone <= 0.5)
-        elif r == 'po':
-            here = desert
-        else:
-            here = here | ((raw_w[r] + fray > 0.5) & ~peak & (cone <= 0.5) & ~desert)
+        here = region == order.index(r)
         alien = here & ~np.isin(mat, [ID[n] for n in own_]) & ~(snowy & (r != 'ta')) & land
         if r == 'ga':                                          # (its rivers' banks: warm stones and sand, not the mountain's grey)
             bank = alien & (d_water < 14) & (slope < 32)
             mat[bank] = np.where(slope[bank] < 13, ID['shore_rocks'], ID['grass_ground'])    # (cut steep: turf over mossy stone)
             alien &= ~bank
+        if r == 'le':                                          # (turf does not hold on a steep bank: one sample of it was a green spike on the rock)
+            alien |= here & (slope > 34) & np.isin(mat, [ID['grass'], ID['moss']])
+        if r == 'ga':
             face_ = here & (d_water < 11) & (slope >= 28) & land          # (a bank cut steep is one face of mossy stone: grass on it showed the rock in triangles)
             mat[face_] = ID[face]
             alien &= ~face_
-        mat[alien] = np.where(slope[alien] > 52, ID[face], np.where(slope[alien] > 32, ID[rock_], ID[loose]))
+        under = here & land & (d < 10) & (G < 0.4) & (h < 3.2)               # (the shelf at a sea cliff's foot: its own rock)
+        mat[under & ~snowy] = ID[rock_ if r != 'ga' else face]
+        mat[alien] = np.where(slope[alien] > 52, ID[face], np.where(slope[alien] > ROCK_FROM[0], ID[rock_], ID[loose]))
+
+    # ---------------- Mount Ihu's sides: rock ribs and the snow between them ----------------
+    ihu_m = T['ihu'].astype(np.float64)
+    ribs = ihu_rock(h, ihu_m)
+    side = (((ihu_m > 45) & (ihus > 0.5)) | ((raw_w['ko'] > 0.5) & (slope > 34) & (h > 24))) & (cone < 0.5) & land & (d_water > 8) & (region != order.index('po'))
+    white = h > IHU_SNOW['line'] + F.fbm(275, 70, 3) * 40 + F.fbm(313, 18, 2) * 9
+    mat[side & (ribs > 0.5)] = ID['rock_alpine']
+    mat[side & (ribs <= 0.5) & white] = ID['snow']
+    # (Ga-Wahi's mossy stone in the snow's own ground was a green strip: there it is the mountain's grey)
+    mat[(mat == ID['mossy_outcrop']) & (F.blur((mat == ID['snow']).astype(float), 9) > 0.35)] = ID['rock_alpine']
+    # (dark against the snow: as pale as the pack's grey, the mountain was one tone from foot to top)
+    stone = (np.isin(mat, [ID['rock_alpine']]) & ((ihu_m > 25) | (raw_w['ko'] > 0.5)) & (cone < 0.5)).astype(float)
+    cleft = np.clip((ndi.gaussian_filter(h, 0.6) - F.blur(h, 7.0)) / 2.2, -1.2, 1.0)
+    dark = 1 - stone * (0.34 - 0.17 * cleft - 0.06 * F.fbm(316, 12, 2))
 
     # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
     placed = json.load(open(f'{W.OUT}/placed.json'))
@@ -468,6 +545,8 @@ def main():
     tone *= 1 - 0.16 * np.clip(hollow, 0, 1) + 0.07 * np.clip(-hollow, 0, 1)
     damp = F.smoothstep(20, 3, d_water) * (1 - cold)
     tone *= 1 - 0.22 * damp
+    # (a sea cliff's foot is dark where the waves wet it: the band every rocky shore wears at its waterline)
+    tone *= 1 - 0.34 * F.smoothstep(2.8, 0.9, h + F.fbm(406, 16, 2) * 0.5) * F.smoothstep(26, 10, d) * F.smoothstep(0.45, 0.25, G)
     scorch = F.smoothstep(34, 5, d_lava)
     tint = np.stack([tone * (1 + 0.20 * scorch), tone * (1 - 0.06 * scorch - 0.02 * damp), tone * (1 - 0.14 * scorch + 0.03 * damp)], -1)
     # warm / cool drift by region: bleached warm crests in the desert, blue hollows in the snow, deep green in the jungle
@@ -475,7 +554,10 @@ def main():
     tint[..., 0] *= 1 + 0.05 * warm * (w['po'] + w['onu'] + w['ta'])
     tint[..., 2] *= 1 - 0.05 * warm * (w['po'] + w['onu'] + w['ta']) + 0.07 * np.clip(hollow, 0, 1) * w['ko']
     tint[..., 1] *= 1 + 0.06 * F.fbm(404, 90, 2) * (w['le'] + w['ga'])
+    # (the volcano's ridges weathered paler, its ravines black: its shape still reads from across the island)
+    tint *= (1 + on_cone * F.smoothstep(66.0, 84.0, r_m) * (0.20 * np.clip(relief / 5.0, -1.4, 1.2)))[..., None]
     tint = ndi.gaussian_filter(tint, (1.1, 1.1, 0), mode='nearest')   # (a 2 m plan sample is a tall stripe on a cliff: nothing finer than a few metres)
+    tint *= np.stack([dark, dark * 1.01, dark ** 0.92], -1)
     # paving has its place's tone and little else: swept stone does not scorch or go damp like open ground
     slab = paved_tone * (1 + F.fbm(405, 34, 2) * 0.05)[..., None]
     tint = tint * (1 - paved[..., None]) + slab * paved[..., None]
@@ -507,8 +589,8 @@ def preview(h, land, macro, shade, water_mask, lava_mask):
     n = np.stack([-gx, np.ones_like(h), -gz], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     lam = np.clip(n @ sun_vector(), 0, 1)
-    light = 0.42 + 0.78 * lam * shade
-    rgb = rgb * light[..., None]
+    sunlit = (lam * shade)[..., None]
+    rgb = rgb * (np.array([0.52, 0.56, 0.64]) + np.array([0.68, 0.64, 0.56]) * sunlit)      # (the shadow is the sky's, blue: near black it hid a mountain's snow)
     rgb[~land] = np.array([24, 78, 122]) * (0.55 + 0.45 * np.clip(1 + h[~land] / 24, 0, 1))[:, None] + np.array([60, 120, 110]) * np.clip(1 + h[~land] / 5, 0, 1)[:, None] * 0.5
     rgb[water_mask] = [64, 142, 190]
     rgb[lava_mask] = [255, 122, 24]

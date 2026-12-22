@@ -12,7 +12,7 @@
  * (past it the ground's own cut face is what shows), culled one by one against the view, their level by distance.
  * A body walks on a module's second level as a height grid (propsData.js moundGrid), as it does on the island's rocks:
  * its ledges are stood on, its faces climbed by the ground's own rules. What a height grid cannot say is the room under
- * an overhang: there the rock is solid down to the ground.
+ * an overhang: there the rock is solid down to the ground - but for the ways in of the modules that have one (CLIFF_WAYS).
  */
 import * as THREE from 'three';
 import { moundGrid } from './propsData.js';
@@ -63,10 +63,22 @@ export function cliffChunks(pieces, chunk) {
   return out;
 }
 
+/** The ways into the modules made with one (cliff_kit.py `cave_gate`, `cave_mouth`), in the module's own frame: x across, z out of the hill is minus. */
+export const CLIFF_WAYS = {
+  cave_gate: { x: [-2.1, 2.1], z: [-6.0, 7.6], floor: 0 },
+  cave_mouth: { x: [-2.1, 2.1], z: [-6.0, 7.6], floor: 0 },
+};
+
 /** A module's height grid, what a body stands on and climbs: its second level's. (The traversal survey makes the same.) */
 export function cliffGrid(kit, m, cfg) {
-  const c = kit.get(`cliff_${m}`).lods[1][0];
-  return moundGrid([{ material: 'rock', position: c.position, index: c.index }], { cell: [cfg.cell, cfg.cell], cells: 1, skip: new Set() });
+  const c = kit.get(`cliff_${m}`).lods[1][0], way = CLIFF_WAYS[m];
+  const g = moundGrid([{ material: 'rock', position: c.position, index: c.index }], { cell: [cfg.cell, cfg.cell], cells: 1, skip: new Set() });
+  // (a height grid holds one height a place, the brow's: in a way under it nothing stands over its floor)
+  if (way) for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
+    const x = g.x0 + i * g.cell, z = g.z0 + k * g.cell, q = k * g.nx + i;
+    if (x >= way.x[0] && x <= way.x[1] && z >= way.z[0] && z <= way.z[1] && g.h[q] > way.floor) g.h[q] = way.floor;
+  }
+  return g;
 }
 
 /**
@@ -116,10 +128,10 @@ export function createCliffs(o) {
       const id = batch.addInstance(ids.get(`${p.m}:2`));
       _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.yaw), _s.setScalar(p.s || 1));
       batch.setMatrixAt(id, _m);
-      batch.setColorAt(id, _c.setRGB(p.g || 0, 0, 0));                 // (not a colour: its ground's material, read by the shader)
+      batch.setColorAt(id, _c.setRGB(p.g || 0, p.g2 ?? p.g ?? 0, p.t || 0));   // (not a colour: its ground's material, the next region's near it and its share, read by the shader)
       batch.setVisibleAt(id, false);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
-      return { id, m: p.m, x: p.x, z: p.z, r: 7 * (p.s || 1), level: 2 };
+      return { id, m: p.m, x: p.x, y: p.y, z: p.z, r: 7 * (p.s || 1), s: p.s || 1, level: 2, shown: false };
     });
     chunks.push({ copies, box: [x0, x1, z0, z1], shown: false });
   }
@@ -134,7 +146,16 @@ export function createCliffs(o) {
   }
   stats.pieces = pieces.length;
   stats.moundMs = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
-  let last = null;
+  let last = null, seen = -1;
+  /** The copies behind the ground are not drawn (occlusion.js; called with the camera a frame is drawn from). */
+  function view(occlusion) {
+    if (!group.visible || occlusion.version === seen) return;
+    seen = occlusion.version;
+    for (const c of chunks) if (c.shown) for (const q of c.copies) {
+      const show = !occlusion.hidden(q.x, q.z, q.r, q.y + q.r * 2);
+      if (show !== q.shown) { q.shown = show; batch.setVisibleAt(q.id, show); }
+    }
+  }
   function update(at, hidden = false) {
     group.visible = !hidden;
     if (hidden || (last && Math.hypot(at.x - last.x, at.z - last.z) < 2)) return;
@@ -142,10 +163,11 @@ export function createCliffs(o) {
     stats.triangles = 0;
     for (const c of chunks) {
       const [x0, x1, z0, z1] = c.box, away = Math.hypot(Math.max(x0 - at.x, 0, at.x - x1), Math.max(z0 - at.z, 0, at.z - z1)), show = away < cfg.far;
-      if (show !== c.shown) { c.shown = show; for (const q of c.copies) batch.setVisibleAt(q.id, show); }
+      if (show !== c.shown) { c.shown = show; for (const q of c.copies) { q.shown = show; batch.setVisibleAt(q.id, show); } seen = -1; }
       if (!show) continue;
       for (const q of c.copies) {
-        const k = cliffLevel(Math.max(0, Math.hypot(at.x - q.x, at.z - q.z) - q.r), cfg.lod, q.level, 1.1);
+        // (a copy drawn large keeps its nearer levels further out: its facets are as large on the screen as a small one's near by)
+        const k = cliffLevel(Math.max(0, Math.hypot(at.x - q.x, at.z - q.z) - q.r) / Math.max(1, q.s * 0.7), cfg.lod, q.level, 1.1);
         if (k !== q.level) { q.level = k; batch.setGeometryIdAt(q.id, ids.get(`${q.m}:${k}`)); }
         stats.triangles += tris.get(`${q.m}:${q.level}`);
       }
@@ -156,5 +178,5 @@ export function createCliffs(o) {
     batch.dispose();
     for (const g of corners.values()) g.dispose();
   }
-  return { group, stats, update, dispose };
+  return { group, stats, update, view, dispose };
 }

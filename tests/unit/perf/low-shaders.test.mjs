@@ -28,3 +28,13 @@ test('point sprites are capped on screen, once', () => {
   assert.ok(v.indexOf('min( gl_PointSize') > v.indexOf('scale / - mvPosition.z'), 'after the size by distance');
   assert.equal(capPointSize(v, 48), v);
 });
+
+test('a shadow map thins out toward its edges, once, in either filter\'s chunk', async () => {
+  const { fadeShadowEdge } = await import('../../../src/js/perf/lowShaders.js');
+  const THREE = await import('three');
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, faded = fadeShadowEdge(chunk);
+  assert.notEqual(faded, chunk);
+  assert.equal(faded.split('mnEdge = ').length - 1, 1, 'the sun\'s alone, not the point lights\'');
+  assert.equal(fadeShadowEdge(faded), faded, 'not twice');
+  assert.equal(fadeShadowEdge('another three'), 'another three');
+});

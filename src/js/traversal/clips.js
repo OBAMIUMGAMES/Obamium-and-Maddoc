@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { smoothGait } from '../clipUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** The clips that grip (they carry finger tracks); every other clip's fingers take TR_Hands' rest pose. */
@@ -28,6 +29,7 @@ export async function parseTraversal(bytes) {
   if (!meta || !meta.clips) throw new Error('traversal library without metadata');
   const clips = {};
   for (const c of gltf.animations) if (meta.clips[c.name]) clips[c.name] = c;
+  for (const n of ['TR_Walk', 'TR_Sprint']) if (clips[n]) smoothGait(clips[n]);
   return { meta, clips };
 }
 

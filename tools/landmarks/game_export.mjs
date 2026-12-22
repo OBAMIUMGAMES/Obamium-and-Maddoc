@@ -35,6 +35,14 @@ const CAND = 'production/landmarks/candidates';
  * `lod`: m from which the second and the third level are drawn; `shadow`: the level that throws the sun's shadow.
  * `copies`: no `at` - it stands wherever the island's structures put a piece `lm/<id>` (landmarks.js).
  */
+const MOUTH_ROCK = {
+  po: [{ m: 'cave_gate', b: [0, 0], y: 0, s: 1 }, { m: 'wall_tall', b: [-15, 2.6], s: 1, turn: -0.74 }, { m: 'wall_a', b: [-24.5, 12.2], s: 1.2, turn: -0.8 }, { m: 'end_left', b: [-33, 20], s: 1, turn: -0.9 },
+    { m: 'wall_steps', b: [17, -4.6], s: 0.8, turn: 0.04 }, { m: 'end_right', b: [27.5, -5], s: 0.8, turn: -0.06 }],
+  ko: [{ m: 'cave_gate', b: [0, 0], y: 0, s: 0.92 }],                    // (nothing beside it: on this slope a wing stood half buried, cut off from the rest)
+  pn: [{ m: 'cave_gate', b: [0, 0], y: 0, s: 0.98 }, { m: 'end_left', b: [-13.5, -5.0], s: 0.8, turn: 0.22 }, { m: 'end_right', b: [13.5, -5.5], s: 0.92, turn: -0.2 }],
+  ta: [{ m: 'cave_gate', b: [0, 0], y: 0, s: 1 }, { m: 'end_left', b: [-14, -5.5], s: 0.9, turn: 0.2 }, { m: 'end_right', b: [14, -5], s: 1, turn: -0.2 }],
+  le: [{ m: 'cave_mouth', b: [0, 0], y: 0, s: 1 }, { m: 'end_left', b: [-13.5, -5.5], s: 0.75, turn: 0.25 }, { m: 'end_right', b: [13, -5.0], s: 0.85, turn: -0.22 }, { m: 'talus', b: [8.5, 4.2], s: 0.7, turn: -0.4 }],
+};
 export const LANDMARKS = [
   {
     id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
@@ -94,15 +102,19 @@ export const LANDMARKS = [
     ['ko', 'KO-WAHI TUNNEL', [-752.0, 65.3, -490.0], 1.661, 3.4, 4.3],
     // Papa Nihu: the Onu-Wahi sea cliff over the cove, out to the sea (south)
     ['pn', 'PAPA NIHU TUNNEL', [-799.0, 12.1, -990.0], 0.05, 3.8, 4.6],
-    // Ta-Wahi: at the head of a narrow ravine of ash and basalt on Mangai's north-east flank, 246 m from the crater,
-    // its walls 15-25 m high either side, so the door shows only from down the ravine (out to the north-east)
-    ['ta', 'TA-WAHI TUNNEL', [114.8, 160.4, 609.8], -2.618, 3.8, 4.8],
+    // Ta-Wahi: low on Mangai's southern flank, out down the slope to the south (its first place, a ravine nearer the
+    // crater, was buried when the volcano was given its ridges: 0.48.0)
+    ['ta', 'TA-WAHI TUNNEL', [120.0, 142.0, 700.0], -2.99, 3.8, 4.8],
     // Le-Wahi: a mossy outcrop on the level jungle floor west of Le-Koro, out toward the village (NE), deep in the
     // undergrowth (06_scatter.py, the mouth's thicket)
     ['le', 'LE-WAHI TUNNEL', [-652.0, 4.1, 750.0], -2.154, 4.4, 5.2],
   ].map(([m, name, at, yaw, bw, bh]) => ({
     id: `onu_mouth_${m}`, name, dir: `onu_mouth_${m}`, files: [`onu_mouth_${m}_LOD{k}.glb`],
-    at, yaw, size: { [`${m}_rock`]: 1024, [`${m}_stone`]: 1024 }, lod: [110, 330], shadow: 2,
+    at, yaw, size: { [`${m}_stone`]: 1024 }, lod: [110, 330], shadow: 2,
+    // the rock it opens in: the cliff kit's (tools/cliffs/cliff_kit.py), stood by the island's pipeline (01b_cliffs.py) and
+    // painted by the ground's own shader. Each piece `b` [across, out of the door] m from the threshold, `turn`ed; one
+    // with `y` stands that high over the sill, the others on their ground
+    rock: MOUTH_ROCK[m],
     clear: [{ x: [-bw / 2 + 0.15, bw / 2 - 0.15], y: [-9.0, 1.4], floor: [0.02, 0.02], head: bh - 0.25 }],
   })),
   // the village Suvas (suva.py, from the owner's shrine, masks and Matoran alphabet; design/mata-nui/
@@ -111,9 +123,9 @@ export const LANDMARKS = [
   ...[
     ['ta', 'TA-SUVA', [858.4, 14.0, 103.6]],
     ['ga', 'GA-SUVA', [473.6, 0.6, -669.0]],           // (on the great pad's heart: its deck at 0.6)
-    ['po', 'PO-SUVA', [-133.2, 41.3, -1346.8]],
+    ['po', 'PO-SUVA', [-133.2, 33.38, -1346.8]],
     ['le', 'LE-SUVA', [-213.1, 28.69, 1041.9]],          // (on the plaza's deck)
-    ['ko', 'KO-SUVA', [-843.6, 138.83, 0.0]],
+    ['ko', 'KO-SUVA', [-843.6, 136.05, 0.0]],
   ].map(([v, name, at]) => ({
     id: `suva_${v}`, name, dir: `suva_${v}`, files: [`suva_${v}_LOD{k}.glb`],
     at, yaw: Math.atan2(-(-325.6 - at[0]), -(364.9 - at[2])),
@@ -190,6 +202,8 @@ export const LANDMARKS = [
   },
   // the merlon (ta_fort.py merlon): one dressed block and its spike, stood ~300 times along the walks, the towers and
   // the gates (a guard stands behind it): one small asset many times, not a parapet baked into every wall
+  { id: 'ta_sign', name: 'TA-KORO', dir: 'ta_sign', files: ['ta_sign_LOD{k}.glb'],
+    copies: true, mound: false, size: { ta_sign_stone: 1024 }, lod: [60, 200], shadow: 2 },
   { id: 'ta_merlon', name: 'TA-KORO', dir: 'ta_merlon', files: ['ta_merlon_LOD{k}.glb'],
     copies: true, size: { ta_merlon_stone: 512 }, lod: [45, 150], far: 320, shadow: 2 },
   // the small things: torch pillars, braziers, lava carts (close by only)
@@ -498,7 +512,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

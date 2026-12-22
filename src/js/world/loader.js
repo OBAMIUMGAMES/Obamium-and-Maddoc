@@ -4,7 +4,9 @@
  * thread, and the result is kept: entering the world again costs nothing.
  */
 import * as THREE from 'three';
-import { readGpuTexture, gpuTexture } from './gpuTextures.js';
+import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { readGpuTexture, gpuTexture, astcBytes } from './gpuTextures.js';
+import { createTextureStream, wholePicture } from './textureStream.js';
 
 const scripts = new Map();
 
@@ -21,8 +23,8 @@ export function loadWorldScript(id, doc = document) {
     const s = doc.createElement('script');
     s.src = `world/${id}.js`;
     s.async = true;
-    s.onload = () => { if (have()) give(); else reject(new Error(`world ${id}: its data script ran but registered nothing`)); };
-    s.onerror = () => reject(new Error(`world ${id}: its data script did not load`));
+    s.onload = () => { s.remove(); if (have()) give(); else reject(new Error(`world ${id}: its data script ran but registered nothing`)); };
+    s.onerror = () => { s.remove(); reject(new Error(`world ${id}: its data script did not load`)); };
     doc.head.appendChild(s);
   });
   scripts.set(id, p);
@@ -38,6 +40,23 @@ export function loadWorldScript(id, doc = document) {
 export function forgetWorldScript(id) {
   scripts.delete(id);
   if (window.__worldData) delete window.__worldData[id];
+}
+
+/**
+ * A picture's larger levels (dist/world/lm/<hash>.js: a deflated run of bytes, as base64 text): decoded and inflated by
+ * the browser off the main thread where it can, here where it cannot.
+ */
+export async function loadHead(hash) {
+  const id = `lm/${hash}`;
+  try {
+    const text = await loadWorldScript(id);
+    try {
+      const packed = await (await fetch(`data:application/octet-stream;base64,${text}`)).blob();
+      return new Uint8Array(await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    } catch (e) {
+      return unzlibSync(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
+    }
+  } finally { forgetWorldScript(id); }
 }
 
 /** Decode image bytes without colour management or alpha premultiplication (they hold data, not pictures). */
@@ -199,24 +218,34 @@ export async function groundLayers(bytes, { size = 512, cols = 7, count = 16, gu
  * occlusion folded in) and its normal map (data), mipmapped - from the GPU texture pack's ASTC where `gpu` holds them,
  * else decoded from the JPEGs of `tex`. On a device with little memory (`small`) one level down: half size.
  * @param {{gpu?:Object<string,{c:Uint8Array,n:Uint8Array}>, tex?:Object<string,{c:Uint8Array,n:Uint8Array}>}} src
- * @returns {Promise<{textures:Object<string,{colour:THREE.Texture, normal:THREE.Texture}>, bytes:number}>} `bytes`: the
- *   GPU memory the ASTC ones take (0 for decoded pictures)
+ * The ASTC ones are streamed (textureStream.js): what is made here are their small levels, and the stream that brings the
+ * rest as they are neared.
+ * @returns {Promise<{textures:Object<string,{colour:THREE.Texture, normal:THREE.Texture, heads?:string[]}>, bytes:number,
+ *   stream?:object}>} `bytes`: the GPU memory the ASTC ones made here take (0 for decoded pictures); `heads`: the names of
+ *   its colour's and its normal map's larger levels
  */
 export async function landmarkTextures(src, { maxAnisotropy = 1, small = false } = {}) {
   const textures = {};
   let bytes = 0;
   const anisotropy = Math.min(4, maxAnisotropy);
   if (src.gpu) {
+    const tails = new Map();
+    const once = (tex) => { tex.onUpdate = () => { for (const m of tex.mipmaps) m.data = null; tex.onUpdate = null; }; return tex; };
+    const make = (b) => {
+      const t = readGpuTexture(b);
+      const tex = gpuTexture(t, { anisotropy, skip: small && !t.head ? 1 : 0 });
+      for (const m of tex.mipmaps) bytes += m.data.byteLength;
+      // (a tail's few kilobytes are kept: its levels are the end of the whole picture's)
+      if (t.head) { if (!tails.has(t.head)) tails.set(t.head, t); } else once(tex);
+      return { tex, head: t.head };
+    };
     for (const [k, f] of Object.entries(src.gpu)) {
-      const make = (b) => {
-        const tex = gpuTexture(readGpuTexture(b), { anisotropy, skip: small ? 1 : 0 });
-        for (const m of tex.mipmaps) bytes += m.data.byteLength;
-        tex.onUpdate = () => { for (const m of tex.mipmaps) m.data = null; tex.onUpdate = null; };
-        return tex;
-      };
-      textures[k] = { colour: make(f.c), normal: make(f.n) };
+      const c = make(f.c), n = make(f.n);
+      textures[k] = { colour: c.tex, normal: n.tex, heads: [c.head, n.head] };
     }
-    return { textures, bytes };
+    const stream = createTextureStream({ load: loadHead,
+      make: (hash, b) => once(gpuTexture(wholePicture(tails.get(hash), b, astcBytes), { anisotropy, skip: small ? 1 : 0 })) });
+    return { textures, bytes, stream };
   }
   const tex = async (b, srgb) => {
     let img = await bitmapOf(b, 'image/jpeg');

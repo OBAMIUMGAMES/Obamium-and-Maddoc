@@ -325,8 +325,8 @@ def _weighted(rng, w, n):
     return out
 
 
-def chip(obj, n, rng, size=(0.35, 1.1), min_angle=40.0, zmin=-1e9, front_only=False):
-    """Knock n chips off the object's sharp edges (exact boolean with faceted cutters set into each edge)."""
+def chip(obj, n, rng, size=(0.35, 1.1), min_angle=40.0, zmin=-1e9, front_only=False, solver='EXACT'):
+    """Knock n chips off the object's sharp edges (a boolean with faceted cutters set into each edge)."""
     pts = edge_points(obj, n, rng, min_angle, zmin, front_only)
     cut = []
     for k, (m, nrm, _) in enumerate(pts):
@@ -334,7 +334,7 @@ def chip(obj, n, rng, size=(0.35, 1.1), min_angle=40.0, zmin=-1e9, front_only=Fa
         c = chunk(f'chip{k}', m + nrm * s * 0.25, (s, s * rng.uniform(0.5, 0.9), s * rng.uniform(0.4, 0.8)), rng, facets=14)
         cut.append(c)
     for c in cut:
-        boolean(obj, c)
+        boolean(obj, c, solver=solver)
     return obj
 
 
@@ -692,3 +692,54 @@ def weather(obj, voxel=0.4, smooth=6, lumps=1.2, lump_scale=4.5, facets=0.6, fac
         decimate(obj, target=target)
     recalc(obj)
     return obj
+
+
+# ------------------------------------------------------------------------------------------------ the Matoran letters
+_v = lambda x, y, z: Vector((x, y, z))  # noqa: E731
+GLYPHS = os.path.join('tools', '.cache', 'owner', 'props', 'Matoran_font_normals_baking_-_6764225', 'files', 'Matoran_fonts.obj')
+
+
+def matoran(text, size, depth):
+    """`text` in the Matoran alphabet (the owner's ring glyphs, A..Z, suva.py's reading of the set): one cutter per letter,
+    centred on the origin in the xz plane, read from -y, `size` m across, `depth` m through; a space leaves half a letter"""
+    before = set(bpy.data.objects)
+    bpy.ops.wm.obj_import(filepath=GLYPHS)
+    parts = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    for o in parts:
+        apply_transform(o)
+
+    def bb(o):
+        xs = [o.matrix_world @ v.co for v in o.data.vertices]
+        return _v(min(p.x for p in xs), min(p.y for p in xs), min(p.z for p in xs)), _v(max(p.x for p in xs), max(p.y for p in xs), max(p.z for p in xs))
+    info = {o: bb(o) for o in parts}
+    rings = [o for o in parts if (info[o][1] - info[o][0]).x > 6.0]
+    groups = {r: [r] for r in rings}
+    for o in parts:
+        if o in groups:
+            continue
+        c = (info[o][0] + info[o][1]) / 2
+        groups[min(rings, key=lambda r: ((info[r][0] + info[r][1]) / 2 - c).length)].append(o)
+    order = sorted(rings, key=lambda r: (round(-((info[r][0] + info[r][1]) / 2).z / 12), ((info[r][0] + info[r][1]) / 2).x))
+    letters = {chr(65 + i): r for i, r in enumerate(order)}
+    step = size * 1.22
+    xs, x = [], 0.0
+    for ch in text:
+        if ch == ' ':
+            x += step * 0.5
+            continue
+        xs.append((ch, x))
+        x += step
+    mid = (xs[0][1] + xs[-1][1]) / 2
+    out = []
+    for i, (ch, x) in enumerate(xs):
+        g = join([duplicate(q, q.name + '_g') for q in groups[letters[ch]]], f'glyph_{i}_{ch}')
+        lo, hi = bb(g)
+        g.data.transform(Matrix.Translation(-(lo + hi) / 2))
+        g.data.transform(Matrix.Scale(size / (hi.x - lo.x), 4))
+        lo, hi = bb(g)
+        g.data.transform(Matrix.Diagonal((1.0, depth / (hi.y - lo.y), 1.0, 1.0)))
+        g.data.transform(Matrix.Translation((x - mid, 0.0, 0.0)))
+        out.append(g)
+    for o in parts:
+        bpy.data.objects.remove(o)
+    return out

@@ -5,10 +5,13 @@
 //    pre-blurred backdrop, so the menu never runs a live blur filter
 import { build } from 'esbuild';
 import sharp from 'sharp';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { packGlb, packGeo } from './meshpack.mjs';
+import { namesIn, namesQuoted, pruneKit } from './kitprune.mjs';
+import { readGpuTexture, writeGpuTexture } from '../src/js/world/gpuTextures.js';
 
 // OUT=<dir> builds elsewhere (a second build while checks run from dist/); dist/ by default
 const OUT = process.env.OUT || 'dist';
@@ -29,6 +32,26 @@ cpSync('src/index.html', `${OUT}/index.html`);
 // The open worlds' data: one script per world (dist/world/<id>.js), added to the page when the world is first
 // entered (src/js/world/loader.js). The pipeline's raw .bin files and the kits' models are deflated here
 // (src/js/world/data/ inflates them); an `optional:` import of a file that is not there yet is an empty array.
+// The landmarks' pictures are streamed (src/js/world/textureStream.js): their levels of TAIL texels and under stay in the
+// texture pack, the larger ones go to a script each (dist/world/lm/<hash>.js; pictures that are the same share one)
+const TAIL = 128, heads = new Map();
+function cutPicture(bytes) {
+  const t = readGpuTexture(new Uint8Array(bytes));
+  const k = t.mipmaps.findIndex((m) => Math.max(m.width, m.height) <= TAIL);
+  if (k < 1 || t.layers) return bytes;
+  const whole = Buffer.concat(t.mipmaps.slice(0, k).map((m) => Buffer.from(m.data)));
+  const head = createHash('sha256').update(whole).update(`${t.width}x${t.height} ${t.format}`).digest('hex').slice(0, 12);
+  if (!heads.has(head)) heads.set(head, deflateSync(whole, { level: 9 }).toString('base64'));
+  return Buffer.from(writeGpuTexture(t.mipmaps.slice(k).map((m) => m.data.slice()), { width: t.mipmaps[k].width, height: t.mipmaps[k].height, block: t.block, srgb: t.srgb, head }));
+}
+// The kits' models that neither the island's data nor the game's code names stay out of the game (tools/kitprune.mjs)
+const named = namesIn(JSON.parse(readFileSync('assets/world/matanui/island.json', 'utf8')));
+for (const f of readdirSync('src/js', { recursive: true })) if (String(f).endsWith('.js')) namesQuoted(readFileSync(`src/js/${f}`, 'utf8'), named);
+function pruned(path, bytes) {
+  const id = path.split(/[\\/]/).pop().replace('.glb', ''), r = pruneKit(new Uint8Array(bytes), named, id);
+  if (r.dropped.length) console.log(`left out of ${id} (placed nowhere): ${r.dropped.join(', ')}`);
+  return r.bytes;
+}
 const worldData = {
   name: 'world-data',
   setup(b) {
@@ -37,12 +60,14 @@ const worldData = {
     // (and the ground cover's masks, an optional .bin: island data made before the geology overhaul has none)
     // (and the landmarks' geometry: assets/world/landmarks/<id>.glb)
     // (and the GPU texture pack's KTX 2.0 containers: ASTC blocks of pictures with clear areas, about half their size)
-    const deflated = /[\\/]assets[\\/](world[\\/]kits|world[\\/]landmarks|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/]cover\.bin$|\.ktx2$/;
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|world[\\/]landmarks|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/](cover|currents)\.bin$|\.ktx2$/;
     const halved = /[\\/]assets[\\/]world[\\/](landmarks|onu)[\\/]tex[\\/][^\\/]+\.jpg$/;
     // (the world's models are packed first (tools/meshpack.mjs: meshopt, floats to 18 bits), unpacked by the data scripts)
     const packed = /[\\/]assets[\\/]world[\\/](kits|landmarks)[\\/][^\\/]+\.glb$/;
     b.onLoad({ filter: /.*/, namespace: 'optional' }, async (a) => {
       let bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
+      if (bytes.length && /[\\/]assets[\\/]world[\\/]landmarks[\\/]gpu[\\/][^\\/]+\.ktx2$/.test(a.path)) bytes = cutPicture(bytes);
+      if (bytes.length && /[\\/]assets[\\/]world[\\/]kits[\\/][^\\/]+\.glb$/.test(a.path)) bytes = pruned(a.path, bytes);
       if (bytes.length && packed.test(a.path)) bytes = (await packGlb(new Uint8Array(bytes))).bytes;
       // the APK (APK=1, tools/build-apk.sh): the fallback pack's per-material pictures (landmarks, the underworld) at a quarter
       // of their size. Android phones whose GPU samples ASTC (nearly all) never read them - they use the GPU pack at full size -
@@ -69,6 +94,11 @@ for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiT
   });
   console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }
+
+mkdirSync(`${OUT}/world/lm`, { recursive: true });
+let headBytes = 0;
+for (const [id, text] of heads) { headBytes += text.length; writeFileSync(`${OUT}/world/lm/${id}.js`, `(window.__worldData||(window.__worldData={}))["lm/${id}"]=()=>"${text}";`); }
+console.log(`streamed pictures -> ${OUT}/world/lm/ (${heads.size} files, ${(headBytes / 1048576).toFixed(2)} MB)`);
 
 const css = readFileSync('src/style.css', 'utf8').replace(/url\('fonts\/([\w.-]+\.woff2)'\)/g, (_, f) =>
   `url(data:font/woff2;base64,${readFileSync(`assets/fonts/${f}`).toString('base64')})`);

@@ -27,8 +27,8 @@ at LOD0/1/2:
 
 | Mouth | Where | Look |
 |---|---|---|
-| Po-Wahi | The canyon's east-facing cliff | Kit-bashed from Erroratten's desert rock pack (CC BY 4.0) in sandstone; a squared portal in sandstone blocks; Midak's dome hut |
-| Ko-Wahi | The icy mountainside | Granite under snow, the totem and the orb tower |
+| Po-Wahi | The canyon's east-facing cliff | Kit-bashed from Erroratten's desert rock pack (CC BY 4.0) in sandstone; a squared portal in sandstone blocks |
+| Ko-Wahi | The icy mountainside | Granite under snow, icicles |
 | Papa Nihu | The sea cliff over the cove | Wet bedded rock, post-and-lintel |
 | Ta-Wahi | The head of a narrow ash-and-basalt ravine on Mangai's flank, 246 m from the crater | Columnar basalt; its 15–25 m walls hide it from all but down the ravine |
 | Le-Wahi | Level jungle floor west of Le-Koro | A mossy broken hole; a thicket of MegaKit bushes, ferns and broad leaves round it (`06_scatter.py` `thicket`), a 5 m path to the door |

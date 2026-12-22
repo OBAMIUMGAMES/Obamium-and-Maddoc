@@ -85,6 +85,7 @@ export class FramePacer {
     this._est = 60;           // estimated from the callbacks
     this._every = 1;
     this._fps = 60;
+    this.owed = 0;            // ms of real time not yet given to the game (step)
     this.ran = 0;             // frames run
     this.skipped = 0;         // callbacks skipped
   }
@@ -107,7 +108,7 @@ export class FramePacer {
   get interval() { return 1000 / this._fps; }
 
   /** Forget the last frame's time (after a pause or the page coming back): the next callback runs. */
-  reset() { this.lastRun = 0; this.lastCallback = 0; }
+  reset() { this.lastRun = 0; this.lastCallback = 0; this.owed = 0; }
 
   /**
    * A requestAnimationFrame callback arrived at `now` (ms). Returns whether a frame should run.
@@ -126,6 +127,24 @@ export class FramePacer {
     this.lastRun = now;
     this.ran++;
     return true;
+  }
+
+  /**
+   * How long the frame being run lasts on the screen (ms), from the real time since the last one. A picture is shown for
+   * whole refreshes, whatever the callback's clock says a millisecond or two either way: moved by that clock, everything
+   * the camera trails shook. So: whole refreshes, and what that leaves over (a refresh rate slightly off) given back a
+   * tenth at a time.
+   * @param {number} ms real time since the last frame that ran (0: none)
+   */
+  step(ms) {
+    const v = this.vsync;
+    if (!(ms > 0)) { this.owed = 0; return this.interval; }
+    if (ms > 250) { this.owed = 0; return ms; }
+    const whole = Math.max(1, Math.round((ms + this.owed) / v)) * v;
+    this.owed += ms - whole;
+    const back = this.owed * 0.1;
+    this.owed -= back;
+    return whole + back;
   }
 
   // the refresh interval: a low percentile of the callback intervals (a skipped callback lasts exactly one refresh;

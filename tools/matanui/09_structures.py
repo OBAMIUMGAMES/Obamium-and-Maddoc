@@ -54,9 +54,10 @@ class Site:
         self.floor = None                          # a deep site's floor height (where its walks begin)
         self.trees = []                            # trees it plants that are the island's own (06_scatter.py places them with the rest)
 
-    def piece(self, model, x, z, y, yaw, scale=1.0, pitch=0.0, sz=1.0):
+    def piece(self, model, x, z, y, yaw, scale=1.0, pitch=0.0, sz=1.0, air=False):
         """A kit model set down: its middle on the ground at (x, z), its foot at y, turned `yaw`; `scale` times its own size (a rock: no two alike).
-        A landmark copy (`lm/`) may also be pitched about its own x after its turn and stretched along its own z (a walkway's planks: ga_koro)."""
+        A landmark copy (`lm/`) may also be pitched about its own x after its turn and stretched along its own z (a walkway's planks: ga_koro).
+        `air`: it hangs over a way (a stone over a gate's arch): no ground of its own, or its top would stop whoever walks under it."""
         p = {'m': model, 'x': round(float(x), 2), 'y': round(float(y), 2), 'z': round(float(z), 2), 'yaw': round(float(yaw), 4)}
         if abs(scale - 1.0) > 1e-3:
             p['s'] = round(float(scale), 3)
@@ -64,6 +65,8 @@ class Site:
             p['p'] = round(float(pitch), 4)
         if abs(sz - 1.0) > 1e-3:
             p['sz'] = round(float(sz), 3)
+        if air:
+            p['air'] = 1
         self.pieces.append(p)
 
     def tree(self, model, x, z, size, yaw):
@@ -182,9 +185,11 @@ def ta_koro(h, placed):
     n_seg = int(round((arc[-1] - 2 * GATE_HALF) / 14.0))
     step = (arc[-1] - 2 * GATE_HALF) / n_seg
     # the stairs: four, spread round; the tunnel door: across from the gate
-    stairs = {int(round(n_seg * f)) for f in (0.16, 0.38, 0.62, 0.84)}
+    # (a tower stands on the joint after every section with i % 3 == 1: its drum took half the foot of a stair beside it, and
+    #  the wider bodies could not get by. A stair stands on a section with no tower at either end)
     door = int(round(n_seg / 2 - 0.5))
-    stairs.discard(door)
+    open_ = [i for i in range(1, n_seg - 1) if i % 3 == 0 and i != door]
+    stairs = {min(open_, key=lambda i: abs(i - n_seg * f)) for f in (0.16, 0.38, 0.62, 0.84)}
     segs = []
     for i in range(n_seg):
         s0 = s_gate + GATE_HALF + i * step
@@ -208,11 +213,13 @@ def ta_koro(h, placed):
     WALK, Y_MER, R_T, CY_T, TOP, GY0, GY1 = 8.0, -1.39, 4.7, -1.3, 13.0, -5.6, 4.2
     n_mer = 0
 
-    def merlon(px, pz, py, pyaw, bx, by, bz, ryaw=0.0, s_=1.0):
+    def merlon(px, pz, py, pyaw, bx, by, bz, ryaw=0.0, s_=1.0, air=False):
         nonlocal n_mer
         x_, z_ = local(px, pz, pyaw, bx * s_, -by * s_)
         site.piece('lm/ta_merlon', x_, z_, py + bz * s_, pyaw + ryaw + rng.choice((0.0, np.pi)) + rng.uniform(-0.02, 0.02),
-                   scale=s_ * rng.uniform(0.97, 1.03))
+                   scale=s_ * rng.uniform(0.97, 1.03), air=air)
+        if air:                                                       # (solid to who stands on the gate, not to who walks under)
+            site.box(x_, z_, 0.62 * s_, 0.36 * s_, pyaw + ryaw, py + (bz + 1.2) * s_, foot=py + bz * s_)
         n_mer += 1
 
     towers = []
@@ -243,7 +250,7 @@ def ta_koro(h, placed):
                 merlon(px, pz, py, pyaw, bx, GY0 + 1.5, TOP, s_=s_)
                 merlon(px, pz, py, pyaw, bx, GY1 - 0.7, TOP, s_=s_)
         for bx in (-3.0, 0.0, 3.0):
-            merlon(px, pz, py, pyaw, bx, GY0 + 1.9, TOP - 0.4, s_=s_)
+            merlon(px, pz, py, pyaw, bx, GY0 + 1.9, TOP - 0.4, s_=s_, air=True)
 
     gate_merlons(gx, gz, wall_y, gyaw)
 
@@ -260,6 +267,9 @@ def ta_koro(h, placed):
     side = np.array([-g[1], g[0]])
     site.piece('lm/ta_gate', fort[0], fort[1], ground(*fort), gyaw, scale=0.72)
     gate_merlons(fort[0], fort[1], ground(*fort), gyaw, 0.72)
+    # TA KORO in the Matoran letters over its passage, read as one comes from the beach (the owner; ta_fort.py `sign`)
+    sg_ = local(fort[0], fort[1], gyaw, 0.0, -(GY0 - 0.36) * 0.72)
+    site.piece('lm/ta_sign', sg_[0], sg_[1], ground(*fort) + 9.62 * 0.72, gyaw, scale=0.72, air=True)
     for sx in (-1, 1):
         b_ = fort + side * sx * 6.2 + g * 9.0
         site.piece('lm/ta_brazier', b_[0], b_[1], ground(*b_), 0.0)
@@ -704,13 +714,15 @@ def ga_koro(h, placed):
                     site.piece('lm/ga_canoe', xc, zc, -0.05, facing(tx, tz))
                     taken.append(ac)
                     canoes += 1
-        # what grows and stands at the pad's edge: flax, bamboo, a loom
-        for j, a2 in enumerate(spread(p, taken, 3 if big else 2)):
-            kind = ('flax_a', 'bamboo_a', 'flax_a')[j] if (p['i'] + j) % 4 else 'loom_a'
-            d2 = R - (1.6 if kind != 'loom_a' else 2.4)
+        # what stands at the pad's edge: a loom on every other pad (the flax and bamboo of the old kit went in 0.48.0: the
+        # owner keeps only the Quaternius pack's plants, and those are the props', on the ground)
+        for a2 in spread(p, taken, 1):
+            if p['i'] % 2:
+                continue
+            d2 = R - 2.4
             x2, z2 = px + np.cos(a2) * d2, pz + np.sin(a2) * d2
-            site.piece(f'koro_ga/{kind}', x2, z2, top, facing(-np.cos(a2), -np.sin(a2)) if kind == 'loom_a' else rng.uniform(0, 6.28))
-            site.circle(x2, z2, 0.8 if kind != 'loom_a' else 1.1, top + (3.0 if kind != 'bamboo_a' else 6.5), foot=top if top > DECK else None)
+            site.piece('koro_ga/loom_a', x2, z2, top, facing(-np.cos(a2), -np.sin(a2)))
+            site.circle(x2, z2, 1.1, top + 3.0, foot=top if top > DECK else None)
     # the giant lilies (village_ga.py `lily`: stems out of the bay, a cupped leaf on each) round the village, in water
     # clear of the leaves and their walkways
     lilies = 0
@@ -1171,7 +1183,7 @@ def le_koro(h, placed):
     # (village_le.py's measures: keep them in step)
     DECK_R, TRUNK_GAP, PLAZA_R, COLUMN_R = 7.5, 0.3, 16.0, 3.8
     S_IN, S_OUT, S_RISE = 3.9, 6.5, 1.85
-    CLIMB_W, CLIMB_D, CLIMB_H = 4.0, 2.6, 9.0
+    CLIMB_W, CLIMB_D, CLIMB_H = 4.0, 3.9, 9.0                          # (the pillar drawn is 2.6 m deep, stood 1.5 times as deep: room on its top for the Dreadnought to pull himself up)
     BRIDGE = {'bridge_s': 11.0, 'bridge_l': 17.0}
     SAG = {'bridge_s': 0.4, 'bridge_l': 0.6}
     RISE = {'bridge_s': 2.0, 'bridge_l': 3.0}                         # (a bridge climbs: the owner, "each platform should be on different levels")
@@ -1188,8 +1200,8 @@ def le_koro(h, placed):
     north = toward('kini_le')
     site.way_out = (north[0], north[1])
 
-    def put(name, at, y, yaw, scale=1.0):
-        site.piece(f'lm/le_{name}', at[0], at[1], y, yaw, scale)
+    def put(name, at, y, yaw, scale=1.0, sz=1.0):
+        site.piece(f'lm/le_{name}', at[0], at[1], y, yaw, scale, sz=sz)
 
     def local_pt(at, yaw, bx, by, s=1.0):
         """A point of a piece's own frame (village_le.py's x, y) in the world."""
@@ -1231,13 +1243,13 @@ def le_koro(h, placed):
     # the climb: its face at the column's surface + CLIMB_D, its landing's top Y_LAND
     yaw_c = a_C - np.pi / 2
     C = T0 + D(a_C) * (COLUMN_R + CLIMB_D)
-    put('climb', C, Y_LAND - CLIMB_H, yaw_c)
+    put('climb', C, Y_LAND - CLIMB_H, yaw_c, sz=CLIMB_D / 2.6)
     face_yaw = facing(*D(a_C))                                        # (the game's yaw: its face looks out along D(a_C))
     blk = local_pt(C, yaw_c, 0.0, -CLIMB_D / 2)
     climb_block = {'id': 'le_climb', 'x': round(float(blk[0]), 2), 'z': round(float(blk[1]), 2), 'yaw': round(face_yaw, 4),
                    'w': CLIMB_W, 'd': CLIMB_D, 'h': CLIMB_H, 'base': round(Y_LAND - CLIMB_H, 2), 'climb': True, 'ledge': True, 'look': 'site'}
-    land = local_pt(C, yaw_c, -0.3, -1.4)
-    site.decks.append({'shape': 'box', 'x': round(float(land[0]), 2), 'z': round(float(land[1]), 2), 'hx': 2.5, 'hz': 1.55, 'yaw': round(yaw_c, 4),
+    land = local_pt(C, yaw_c, -0.3, -2.05)
+    site.decks.append({'shape': 'box', 'x': round(float(land[0]), 2), 'z': round(float(land[1]), 2), 'hx': 2.5, 'hz': 2.2, 'yaw': round(yaw_c, 4),
                        'top': Y_LAND, 'rise': 0.0, 'rail': True, 'thick': 0.4, 'id': 'le_landing'})
     site.keep.append((C[0] + D(a_C)[0] * 4.0, C[1] + D(a_C)[1] * 4.0, 7.0))
 
@@ -1438,6 +1450,11 @@ def le_koro(h, placed):
             if any(abs((a - g + np.pi) % (2 * np.pi) - np.pi) < w + deg(8) for g, w in gaps):
                 continue
             put('vines', c + D(a) * (r - 0.6), top - 0.45, a + np.pi / 2)
+    # (and over the Le-Wahi tunnel's mouth, the owner's: the same vines, from the brow of its rock)
+    le = next(m for m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')))['landmarks'] if m['id'] == 'onu_mouth_le')
+    for bx, by, up, s_ in ((-5.1, 1.7, 8.2, 0.95), (-1.9, 2.1, 9.0, 0.6), (1.2, 1.9, 9.1, 0.52), (3.9, 1.7, 8.5, 0.85), (6.3, 1.2, 6.9, 0.7)):
+        w_ = np.array([le['at'][0], le['at'][2]]) + np.array(local(0.0, 0.0, le['yaw'], bx, -by))
+        site.piece('lm/le_vines', w_[0], w_[1], le['at'][1] + up, le['yaw'], scale=s_, air=True)
     dr = c0 + D(a_g + deg(112)) * 8.0
     put('drums', dr, Y_M, a_g + deg(112) - np.pi / 2)
     site.box(dr[0], dr[1], 1.7, 0.6, a_g + deg(112) - np.pi / 2, Y_M + 1.5, foot=Y_M)
@@ -1646,7 +1663,8 @@ def ko_koro(h, placed):
     S_HX, S_HZ, S_UP = 5.0, 2.5, 1.5                                 # (STAIR)
     reach = 1.0 / np.sqrt((sb[0] / ra) ** 2 + (sb[1] / rb) ** 2)     # how far the ring is along the Sanctum's line
     pt = c0 + sb * (reach - 7.0 - T_HZ)
-    yb = ground(pt[0], pt[1])
+    foot = pt - sb * (T_HZ + 4 * S_HZ)
+    yb = max(ground(pt[0], pt[1]), ground(foot[0], foot[1]))          # (the stair's foot on the ground, never under it: the terrace has its own footing)
     yaw_t = facing(sb[0], sb[1])                                      # (its +z looks away from the plaza: the stair climbs that way)
     at_t = lambda lx, lz: pt + sside_t * lx + sb * lz
     sside_t = np.array([np.cos(yaw_t), -np.sin(yaw_t)])               # the terrace's own +x in the world

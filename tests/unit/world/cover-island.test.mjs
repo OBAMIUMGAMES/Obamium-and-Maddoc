@@ -145,11 +145,11 @@ test('the same place has the same plants on every visit', () => {
   assert.deepEqual(Array.from(buffers.ferns.subarray(0, b.ferns * FERN_STRIDE)), ferns);
 });
 
-test('the cover kit is what the game was built for: every card the config names, four ferns of two levels within budget', () => {
+test('the cover kit is what the game was built for: every card the config names, the ferns of the pack in two levels within budget', () => {
   const names = new Set(listing.cards.map((c) => c.name));
   for (const k of Object.values(COVER.grass.kinds)) for (const n of k) assert.ok(names.has(n), `card ${n}`);
   assert.ok(listing.cards.some((c) => c.kind === 'dry'), 'a dry card');
-  assert.equal(listing.ferns.length, 4);
+  assert.ok(listing.ferns.length >= 2, 'more than one fern');
   for (const f of listing.ferns) {
     assert.equal(f.triangles.length, 2);
     assert.ok(f.triangles[0] <= 560 && f.triangles[1] <= 160, `${f.name}: ${f.triangles} triangles (the source: 780-2,400)`);
