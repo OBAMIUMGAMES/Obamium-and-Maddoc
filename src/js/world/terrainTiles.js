@@ -239,6 +239,7 @@ export class TerrainTiles {
     geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(TILE_VERTS * 3), 3, true));
     geo.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(TILE_VERTS * 3), 3, false));
     geo.boundingSphere = new THREE.Sphere();
+    geo.boundingBox = new THREE.Box3();
     return geo;
   }
 
@@ -254,6 +255,9 @@ export class TerrainTiles {
     const drop = rect.step * 2.5 + 0.5, lo = r.min - drop;
     geo.boundingSphere.center.set(rect.x0 + rect.size / 2, (lo + r.max) / 2, rect.z0 + rect.size / 2);
     geo.boundingSphere.radius = Math.hypot(rect.size * 0.7072, (r.max - lo) / 2);
+    // (both bounds are this tile's, not those of the tile the arrays last were: occlusion.js culls by the box)
+    geo.boundingBox.min.set(rect.x0, lo, rect.z0);
+    geo.boundingBox.max.set(rect.x0 + rect.size, r.max, rect.z0 + rect.size);
     const mesh = new THREE.Mesh(geo, this.material);
     mesh.matrixAutoUpdate = false;
     mesh.receiveShadow = true;

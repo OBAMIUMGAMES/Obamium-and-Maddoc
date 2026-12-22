@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Heightfield } from '../../../src/js/world/heightfield.js';
 import { createOcclusion, lowGrid } from '../../../src/js/world/occlusion.js';
+import * as THREE from 'three';
+import { TerrainTiles } from '../../../src/js/world/terrainTiles.js';
 import { CONFIG } from '../../../src/js/config.js';
 
 const CFG = CONFIG.matanui.occlusion;
@@ -91,4 +93,28 @@ test('the grids are no finer than the triangles the ground is drawn with at each
   // (level k of the tiles is drawn beyond split[k - ...]: the coarsest, 24 m, past split[0]; 12 m past split[1])
   assert.ok(CFG.fine[0] >= cell * 4 && CFG.fine[1] <= T.split[0], 'fine');
   assert.ok(CFG.coarse >= cell * 2 ** (T.levels - 1), 'coarse');
+});
+
+// Regression, 0.48.0: a tile's arrays are used again for another place once the player has moved on; its box stayed the
+// old place's, and the ground underfoot was left out as if it stood behind a hill.
+test('ground tiles built in arrays used before carry their own bounds, and the ground underfoot is never hidden', () => {
+  const field = ridge(), o = createOcclusion(field, CFG), box = new THREE.Box3();
+  const tiles = new TerrainTiles({ field, mat: new Uint8Array(GRID.nx * GRID.nz), material: new THREE.MeshBasicMaterial(), split: [260, 90], levels: 3 });
+  let reused = 0;
+  const seen = new Set();
+  for (const [x, z] of [[-500, -500], [500, 500], [-500, 500], [500, -500], [-500, -500]]) {
+    for (let f = 0; f < 240; f++) tiles.update(x + (f % 2), z, 1e9);
+    o.look({ x, y: field.height(x, z) + 4, z });
+    o.apply(tiles.group);
+    for (const m of tiles.group.children) {
+      const g = m.geometry;
+      if (seen.has(g) && m.userData.counted !== true) reused++;
+      seen.add(g); m.userData.counted = true;
+      box.setFromBufferAttribute(g.attributes.position);
+      for (const k of ['x', 'z']) { assert.ok(Math.abs(g.boundingBox.min[k] - box.min[k]) < 0.01); assert.ok(Math.abs(g.boundingBox.max[k] - box.max[k]) < 0.01); }
+      assert.ok(g.boundingBox.max.y >= box.max.y - 0.01 && g.boundingBox.min.y <= box.min.y + 0.01);
+      if (m.visible && x >= box.min.x && x <= box.max.x && z >= box.min.z && z <= box.max.z) assert.notEqual(m.layers.mask, 0, 'the ground underfoot');
+    }
+  }
+  assert.ok(reused > 0, 'arrays were used again');
 });
