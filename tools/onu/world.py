@@ -38,7 +38,6 @@ GEO = json.load(open(os.path.join(args['geo'], 'geo.json')))
 
 ROCK = F['rock']
 STEP = 0.01                 # m per unit of the quantized heights
-WATER_KIND = 1              # worldData.js FLUID.WATER
 
 # where each mouth leads on the island (its landmark id there; the island's own portal, cfg.matanui.onu, puts one
 # there) and what it is called
@@ -48,13 +47,19 @@ MOUTH_NAMES = {
 }
 # the named places (Blender metres; reach in m): the banner says where one is
 PLACES = [
-    {'id': 'onu_koro', 'name': 'Onu-Koro', 'at': [0, 0], 'reach': 150},
-    {'id': 'onu_plaza', 'name': 'The Onu-Koro Market', 'at': [-2, 25], 'reach': 28},
-    {'id': 'whenua_hall', 'name': "Whenua's Hall", 'at': [-79, 76], 'reach': 30},
-    {'id': 'onu_mine', 'name': 'The Great Mine', 'at': [175, -100], 'reach': 45},
-    {'id': 'onu_workshop', 'name': 'The Lightstone Works', 'at': [100, -76], 'reach': 22},
-    {'id': 'cavern_of_light', 'name': 'The Cavern of Light', 'at': [250, -120], 'reach': 40},
-    {'id': 'ta_fork', 'name': 'The Fork of Three Ways', 'at': [230, -10], 'reach': 18},
+    {'id': 'onu_koro', 'name': 'Onu-Koro', 'at': [0, 0], 'reach': 64},
+    {'id': 'onu_market', 'name': 'The Great Market', 'at': [26, -20], 'reach': 14},
+    {'id': 'onu_park', 'name': 'The Park Cavern', 'at': [0, 98], 'reach': 36},
+    {'id': 'whenua_hall', 'name': "Whenua's Hall", 'at': [-97, 14], 'reach': 24},
+    {'id': 'ussalry', 'name': 'The Ussalry', 'at': [-12, -92], 'reach': 38},
+    {'id': 'onu_mine', 'name': 'The Great Mine', 'at': [94, -80], 'reach': 34},
+    {'id': 'sundial', 'name': 'The Sundial Shaft', 'at': [130, -120], 'reach': 12},
+    {'id': 'lava_pump', 'name': 'The Lightstone Mine', 'at': [112, 46], 'reach': 20},
+    {'id': 'cavern_of_light', 'name': 'The Cavern of Light', 'at': [116, 92], 'reach': 20},
+    {'id': 'kofo_nests', 'name': 'The Kofo-Jaga Nests', 'at': [-122, 72], 'reach': 13},
+    {'id': 'ko_bridge', 'name': 'The Bridge of the Ko-Wahi Way', 'at': [-146, -38], 'reach': 16},
+    {'id': 'le_highway', 'name': 'The Le-Koro Highway', 'at': [4, -148], 'reach': 24},
+    {'id': 'ta_fork', 'name': 'The Fork of the Ways', 'at': [92, 10], 'reach': 12},
 ]
 
 
@@ -134,7 +139,7 @@ def main():
 
     # the water: where the measured surface stands over the floor
     has = ~np.isnan(water)
-    fluid = np.where(has, WATER_KIND, 0).astype(np.uint8)
+    fluid = np.where(has, game_rows(Z['kind']), 0).astype(np.uint8)       # (worldData.js FLUID: 1 water, 2 lava)
     fluid.tofile(os.path.join(OUT, 'fluid.bin'))
     lq = np.where(has, np.round((np.nan_to_num(water) - hmin) / STEP), 0).astype(np.int64)
     write_u16(os.path.join(OUT, 'fluidh.bin'), lq)

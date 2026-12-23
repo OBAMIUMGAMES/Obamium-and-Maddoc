@@ -1,28 +1,14 @@
 """
-ONU-KORO'S BUILDINGS (design/mata-nui/ONU_KORO_UNDERWORLD.md, "The village"), modelled here from the canon references
-(the 2001 Mata Nui Online Game's village, the 2003 film's cavern, the Hilleary concept paintings) on the assembled
-cavern (tools/onu/assemble.py), before the light is baked (tools/onu/light.py):
+THE UNDERWORLD'S KIT OF PARTS (design/mata-nui/ONU_KORO_UNDERWORLD.md), modelled from the canon references (the 2001 Mata
+Nui Online Game's village, the 2003 film's cavern, the Hilleary concept paintings): the dome hut (dark umber, ribbed, on a
+stepped plinth, its round windows lit), the tower house, Whenua's Great Hall under the Kanohi Ruru, the lamp post and the
+sconce, the track and its carts, the foundry, the fork's sign, and the mesh builder they are made with. tools/onu/koro.py
+stands them in the caves.
 
-- DOME HUTS on the owner's hut sockets: dark umber half-domes, ribbed, on stepped stone plinths; round recessed
-  windows glowing amber behind lighter stone rims, each under a stone hood; an arched porch with a framed door and a
-  glowing fanlight; a stone collar and a lightstone finial on top (MNOG). Three sizes; fitted to the floor and the
-  walls each stands among.
-- TOWER HOUSES where the sockets stand against the cavern wall or on its ledges: flowstone shafts in two tiers with
-  tall arched windows, a balcony, a helical stair to it, and a ribbed pumpkin dome with a spire (the Hilleary
-  paintings).
-- WHENUA'S GREAT HALL on its court: a great ribbed dome on a buttressed drum, two lesser domes joined to it by
-  barrel vaults, a lantern, and over its deep portal the Kanohi Pakari, the mask of strength, in relief.
-- THE ONU-SUVA on the market plaza: a stepped dais and a polished dome ringed with six framed niches.
-- LAMP POSTS (MNOG): slender bronze posts whose two horns cradle a lightstone, along the ways of the cavern and by the
-  doors; LIGHTSTONE SCONCES every ~12 m along the tunnels.
-
-Each building is three objects: ONU_LOD0 (the model), ONU_LOD1 (the same, coarser: the game's far level) and ONU_COL
-(a simple solid the fighters walk on and are stopped by: tools/onu/fields.py). Its lights are empties in ONU_MARK
-(LAMP__, WINDOW__, CRYSTAL__: tools/onu/light.py). Materials carry `onu_mat` (the game's texture) and `onu_tint` (a
-colour folded into the baked light: tools/onu/export.py). Objects named NB_* (the lamps, the sconces) are drawn but
-neither roof the camera nor shade the bake.
-
-    blender -b <onu_world.blend> --python tools/onu/buildings.py -- --save=<onu_built.blend> [--report=<json>]
+Each building is three objects: ONU_LOD0 (the model), ONU_LOD1 (the same, coarser) and ONU_COL (a simple solid the fighters
+walk on and are stopped by: tools/onu/fields.py). Its lights are empties in ONU_MARK (tools/onu/light.py). Materials carry
+`onu_mat` (the game's texture) and `onu_tint` (a colour folded into the baked light: tools/onu/export.py). Objects named NB_*
+(lamps, sconces, the lava's face) are drawn but neither roof the camera nor shade the bake.
 """
 import json
 import math
@@ -36,8 +22,6 @@ from mathutils.bvhtree import BVHTree
 
 import os  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import compact  # noqa: E402
-import walk as WK  # noqa: E402
 
 args = dict(a[2:].split('=', 1) for a in sys.argv[sys.argv.index('--') + 1:] if a.startswith('--') and '=' in a)
 TAU = 2 * math.pi
@@ -45,16 +29,16 @@ UP = Vector((0, 0, 1))
 
 # --- materials: the game's texture and the tint folded into the light ------------------------------------------------
 MATS = {
-    'umber': ('karst', (0.50, 0.34, 0.24)),         # the domes (MNOG's dark umber), rough hewn rock
-    'umber_band': ('karst', (0.40, 0.28, 0.20)),     # the drums' bands, a shade darker
-    'rim': ('karst', (1.05, 0.90, 0.70)),            # window rims, hoods, archivolts: the lighter stone
-    'plinth': ('foundation', (0.95, 0.88, 0.80)),    # coursed blocks of the plinths
-    'paving': ('tiles', (0.90, 0.85, 0.80)),         # the plinths' treads
-    'door': ('basalt', (0.85, 0.70, 0.55)),          # the doors
-    'bronze': ('dwelling', (1.25, 0.82, 0.40)),      # lamp posts, finials, holders
-    'flow': ('karst', (1.10, 0.86, 0.62)),           # the towers' flowstone
-    'relief': ('karst', (1.05, 0.90, 0.70)),         # the Noble Ruru carved on the hall's medallion: the rims' stone
-    'polished': ('basalt', (0.75, 0.80, 0.95)),      # the Suva's dome
+    'umber': ('hewn', (0.60, 0.42, 0.31)),         # the domes (MNOG's dark umber), rough hewn rock
+    'umber_band': ('hewn', (0.46, 0.34, 0.27)),     # the drums' bands, a shade darker
+    'rim': ('slab', (0.92, 0.86, 0.78)),            # window rims, hoods, archivolts: the lighter stone
+    'plinth': ('block', (0.95, 0.95, 0.98)),    # coursed blocks of the plinths
+    'paving': ('slab', (0.78, 0.78, 0.80)),         # the plinths' treads
+    'door': ('slab', (0.16, 0.12, 0.10)),          # the doors
+    'bronze': ('metal', (0.72, 0.46, 0.20)),      # lamp posts, finials, holders
+    'flow': ('hewn', (0.86, 0.76, 0.66)),           # the towers' flowstone
+    'relief': ('slab', (0.92, 0.86, 0.78)),         # the Noble Ruru carved on the hall's medallion: the rims' stone
+    'polished': ('slab', (0.40, 0.44, 0.52)),      # the Suva's dome
     'pane': ('window', None),                        # glowing windows (drawn without light: the game's emissive)
     'crystal': ('lightstone', None),                 # lightstones held by lamps and sconces
 }
@@ -82,67 +66,15 @@ def coll(name):
     return c
 
 
-def tree_of(colls):
-    """(Before 0.40.0 what was walked; now walk.py.)"""
-    verts, polys = [], []
-    for cn in colls:
-        for o in coll(cn).all_objects:
-            if o.type != 'MESH':
-                continue
-            m = o.matrix_world
-            b = len(verts)
-            verts += [m @ v.co for v in o.data.vertices]
-            polys += [[b + i for i in p.vertices] for p in o.data.polygons]
-    return BVHTree.FromPolygons(verts, polys, all_triangles=False, epsilon=0.0)
-
-
-WALK = None     # what is walked (walk.py; built in main)
-OVER = None     # ... and what roofs it
-
-
-def floor(x, y, top=60.0):
-    """The walkable top under `top` at (x, y), or None."""
-    return WK.floor(WALK, x, y, min(top, WK.CAP + 10.0), over=OVER)
-
-
-def W(x, y):
-    """A place of the owner's cavern where the compact cavern has it (compact.py), if the scene was drawn in."""
-    if bpy.context.scene.get('onu_compact'):
-        return compact.warp2(x, y, float(bpy.context.scene['onu_compact']))
-    return (x, y)
 
 
 # how deep a building's plinth goes under its floor (m): set for each building by seat()
 DEEP = [1.4]
 
 
-def seat(c, R, plinth, z0):
-    """The floor a round building of radius R stands on at c: the median of the floor under its centre and round its
-    plinth's edge (so it neither perches on a rim nor drops into a cleft), and its plinth sunk to the lowest of them
-    (a footing down into the dip, 1.4 m at least, 5 m at most). Sets DEEP; returns (z, lowest, highest)."""
-    zs = [floor(c[0], c[1], z0 + 6)]
-    for k in range(24):
-        a = TAU * k / 24
-        for f in (0.55, 1.0):
-            zs.append(floor(c[0] + (R + plinth) * f * math.cos(a), c[1] + (R + plinth) * f * math.sin(a), z0 + 6))
-    zs = sorted(q for q in zs if q is not None)
-    if not zs:
-        DEEP[0] = 1.4
-        return z0, z0, z0
-    z = zs[len(zs) // 2]
-    DEEP[0] = max(1.4, min(5.0, z - zs[0] + 0.4))
-    return z, zs[0], zs[-1]
-
-
-def clearance(c, z, reach=30.0, n=24):
-    """Distance to the nearest wall around point c at height z, by direction."""
-    out = []
-    for k in range(n):
-        a = TAU * k / n
-        d = Vector((math.cos(a), math.sin(a), 0))
-        h = WALK.ray_cast(Vector((c[0], c[1], z)), d, reach)
-        out.append((a, h[3] if h[0] is not None else reach))
-    return out
+def skirt(R):
+    """How far a hut's plinth reaches past its dome."""
+    return min(1.7, 0.36 * R)
 
 
 # how far each stone sinks where it is most worn (m): hewn rock, not cast; bronze, doors and lights stay true
@@ -332,10 +264,6 @@ def lathe(m, M, prof, seg, keys, rf=None, a0=0.0, a1=TAU, smooth=True, cap=True,
             m.face(pts[::-1] if flip else pts, keys[0], smooth=False)
 
 
-def ring_pts(n, f, a0=0.0):
-    return [f(a0 + TAU * k / n) for k in range(n)]
-
-
 def prism(m, M, outline, y0, y1, key, hole=None, caps=True, side_key=None, front_key=None):
     """An outline (counter-clockwise in the local x, z plane) extruded along local y from y0 to y1, its faces out.
     With `hole` (as many points, both open at the bottom: an arch), a U-shaped frame; `front_key` for the y0 face."""
@@ -455,7 +383,6 @@ def mark(kind, at, **props):
 
 
 MARKS = []
-REPORT = {'huts': [], 'towers': [], 'lamps': 0, 'sconces': 0}
 
 
 # --- dome huts (MNOG) -----------------------------------------------------------------------------------------------
@@ -479,8 +406,9 @@ def hut(c, z, yaw, R, rng, lod, ribs, nwin, finial=True):
     m = Mesh()
     M = frame((c[0], c[1], z), yaw)
     s0 = 96 if lod == 0 else 20
+    q = skirt(R)
     # the plinth: two stepped courses with paved treads, sunk into the floor
-    lathe(m, M, [(R + 1.7, -DEEP[0]), (R + 1.7, 0.30), (R + 1.62, 0.38), (R + 1.05, 0.38), (R + 1.05, 0.80), (R + 0.97, 0.88), (R + 0.2, 0.88), (0, 0.88)],
+    lathe(m, M, [(R + q, -DEEP[0]), (R + q, 0.30), (R + q - 0.08, 0.38), (R + q * 0.62, 0.38), (R + q * 0.62, 0.80), (R + q * 0.62 - 0.08, 0.88), (R + 0.2, 0.88), (0, 0.88)],
           s0, ['plinth', 'plinth', 'paving', 'plinth', 'plinth', 'paving', 'paving'])
     # the drum with its band and cornice
     if lod == 0:
@@ -526,7 +454,7 @@ def hut(c, z, yaw, R, rng, lod, ribs, nwin, finial=True):
         p, n = dome_pt(a, 0.42 + rng.uniform(-0.03, 0.05))
         window_round(m, None, M @ (p + n * 0.02 * R / 5), M.to_3x3() @ n, 0.42 + 0.045 * R, lod)
     # the porch: an arched vestibule out of the dome, its framed door and fanlight
-    w, h = 0.8 + 0.07 * R, 1.35 + 0.1 * R
+    w, h = 0.46 + 0.10 * R, 1.08 + 0.20 * R
     P = M @ Matrix.Translation((0, 0, 0.88)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z')   # local y: out of the door
     na = 10 if lod == 0 else 5
     outer, inner = arch(w + 0.42, h, na), arch(w, h, na)
@@ -556,43 +484,14 @@ def hut(c, z, yaw, R, rng, lod, ribs, nwin, finial=True):
 
 def hut_collider(c, z, yaw, R):
     m = Mesh()
+    q = skirt(R)
     M = frame((c[0], c[1], z), yaw)
-    lathe(m, M, [(R + 1.7, -DEEP[0]), (R + 1.7, 0.38), (R + 1.05, 0.38), (R + 1.05, 0.88), (R + 0.05, 0.88), (R + 0.05, 1.84)] +
+    lathe(m, M, [(R + q, -DEEP[0]), (R + q, 0.38), (R + q * 0.62, 0.38), (R + q * 0.62, 0.88), (R + 0.05, 0.88), (R + 0.05, 1.84)] +
           [(R * max(0.0, math.cos(t)) ** 0.92, 1.84 + 0.86 * R * math.sin(t)) for t in (0.4, 0.8, 1.2)] + [(0, 1.84 + 0.86 * R + 0.6)], 16, 'plinth')
     P = M @ Matrix.Translation((0, 0, 0.88)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z')
-    w, h = 0.8 + 0.07 * R, 1.35 + 0.1 * R
+    w, h = 0.46 + 0.10 * R, 1.08 + 0.20 * R
     prism(m, P, [(w + 0.5, 0), (w + 0.5, h), (0, h + w + 0.5), (-w - 0.5, h), (-w - 0.5, 0)], R - 1.6, R + 0.8, 'plinth')
     return m
-
-
-PLACED = []     # (centre, radius) of each building placed so far: a new one keeps off them (0.40.0: the compact cavern)
-
-
-def fit(c, z0, R, rmin=3.6, plinth=1.9):
-    """Where and how big a round building of dome radius R can stand at c: moved off the walls and off the buildings
-    already placed, shrunk to fit."""
-    c = Vector((c[0], c[1]))
-    for _ in range(10):
-        cl = clearance(c, z0 + 1.2, reach=R + 12)
-        need = R + plinth + 0.6
-        push = Vector((0, 0))
-        for a, d in cl:
-            if d < need:
-                push -= Vector((math.cos(a), math.sin(a))) * (need - d)
-        for q, r in PLACED:
-            v = c - q
-            gap = v.length - (r + R + plinth + 0.8)
-            if gap < 0:
-                push += (v.normalized() if v.length > 1e-3 else Vector((1, 0))) * (-gap)
-        if push.length < 0.2:
-            break
-        c += push.normalized() * min(2.5, max(push.length / 3, 0.5))
-    cl = min(d for _, d in clearance(c, z0 + 1.2, reach=R + 12))
-    R = max(rmin, min(R, cl - plinth - 0.6))
-    # the floor under the plinth's edge
-    zs = [floor(c.x + (R + plinth) * math.cos(a), c.y + (R + plinth) * math.sin(a), z0 + 4) for a in [TAU * k / 16 for k in range(16)]]
-    zs = [q for q in zs if q is not None]
-    return c, R, (min(zs) if zs else z0), (max(zs) if zs else z0)
 
 
 # --- tower houses (the Hilleary paintings) ---------------------------------------------------------------------------
@@ -839,10 +738,10 @@ def off_portal(a, half):
 HALL_R, HALL_R2 = 8.2, 4.6
 
 
-def great_hall(c, z, yaw, lod):
+def great_hall(c, z, yaw, lod, k=1.0):
     """Whenua's hall; its frame's +x is out of the portal."""
     m = Mesh()
-    M = frame((c[0], c[1], z), yaw)
+    M = frame((c[0], c[1], z), yaw) @ Matrix.Scale(k, 4)
     R, r2 = HALL_R, HALL_R2
     s0 = 64 if lod == 0 else 28
     na = 14 if lod == 0 else 6
@@ -971,9 +870,9 @@ def great_hall(c, z, yaw, lod):
     return m
 
 
-def hall_collider(c, z, yaw):
+def hall_collider(c, z, yaw, k=1.0):
     m = Mesh()
-    M = frame((c[0], c[1], z), yaw)
+    M = frame((c[0], c[1], z), yaw) @ Matrix.Scale(k, 4)
     R, r2 = HALL_R, HALL_R2
     lathe(m, M, [(R + 2.6, -max(1.0, DEEP[0])), (R + 2.6, 0.42), (R + 1.8, 0.42), (R + 1.8, 0.9), (R + 1.0, 0.9), (R + 1.0, 1.38), (R + 0.4, 1.38), (R + 0.4, 4.2)] +
           [(R * max(0.0, math.cos(t)) ** 0.9, 4.2 + 0.92 * R * math.sin(t)) for t in (0.4, 0.8, 1.2)] + [(0, 4.2 + 0.92 * R + 3.2)], 20, 'plinth')
@@ -995,29 +894,6 @@ def hall_collider(c, z, yaw):
         box(m, P @ Matrix.Translation((0, R + 3.35 + 0.55 * k, -0.6)), 2 * w + 3.4, 0.55, 1.38 - 0.46 * k + 0.6, 'plinth')
     return m
 
-
-# --- the Onu-Suva ------------------------------------------------------------------------------------------------------
-def suva(c, z, yaw, lod):
-    m = Mesh()
-    M = frame((c[0], c[1], z), yaw)
-    s0 = 48 if lod == 0 else 20
-    lathe(m, M, [(6.0, -max(1.0, DEEP[0])), (6.0, 0.3), (5.9, 0.36), (5.0, 0.36), (5.0, 0.7), (4.9, 0.76), (4.0, 0.76), (4.0, 1.1), (3.9, 1.16), (0, 1.16)], s0,
-          ['plinth', 'plinth', 'paving', 'plinth', 'plinth', 'paving', 'plinth', 'plinth', 'paving'])
-    lathe(m, M, [(2.9, 1.0), (2.9, 2.6), (3.15, 2.7), (3.15, 2.95), (2.9, 3.0)], s0, ['umber_band', 'rim', 'rim', 'rim'])
-    n_t = 12 if lod == 0 else 6
-    lathe(m, M, [(2.9 * max(0.0, math.cos(t)) ** 0.8, 3.0 + 2.6 * math.sin(t)) for t in [math.pi / 2 * k / n_t for k in range(n_t)]] + [(0, 5.6)], s0, 'polished')
-    gem(m, M @ Matrix.Translation((0, 0, 6.15)), 0.4, 0.55, 0.8)
-    lathe(m, M, [(0.5, 5.45), (0.55, 5.62), (0.35, 5.7), (0, 5.66)], 12, 'bronze')
-    mark('LAMP', M @ Vector((0, 0, 6.2)), power=14.0)
-    # six framed niches round the drum, each holding a small lightstone
-    for k in range(6):
-        a = TAU * k / 6
-        F = M @ Matrix.Rotation(a - math.pi / 2, 4, 'Z')
-        prism(m, F, [(x, 1.3 + zz) for x, zz in arch(0.65, 0.5, 8 if lod == 0 else 4)], 2.55, 3.05, 'rim',
-              hole=[(x, 1.3 + zz) for x, zz in arch(0.42, 0.5, 8 if lod == 0 else 4)])
-        m.face([F @ Vector((x, 2.62, 1.3 + zz)) for x, zz in arch(0.42, 0.5, 8 if lod == 0 else 4)][::-1], 'door', smooth=False)
-        gem(m, F @ Matrix.Translation((0, 2.75, 1.55)), 0.13, 0.15, 0.25)
-    return m
 
 
 
@@ -1142,99 +1018,6 @@ def foundry(c, z, yaw, R, top, lod):
     return m, P, R
 
 
-def place_mine(rng, footprints):
-    # the Lightstone Works, by the mine's way in
-    MINE = Vector(W(118.0, -55.0))           # the mine's way in (the owner's FUTURE__GREAT_MINE, by its door)
-    c, R, lo, hi = fit(W(112.0, -36.0), 0.0, 5.5, rmin=4.5, plinth=1.6)
-    z, lo, hi = seat(c, R, 1.6, floor(c.x, c.y, 8) or 0.0)
-    roof = WALK.ray_cast(Vector((c.x - 2, c.y, z + 8)), UP, 200.0)
-    top = min(roof[0].z if roof[0] is not None else z + 60, z + 60)
-    toward = MINE - c
-    yaw = math.atan2(toward.y, toward.x)
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        mm, P, R = foundry(c, z, yaw, R, top, lod)
-        mm.finish(f'B_foundry{"_LOD1" if lod else ""}', dest)
-    cm = Mesh()
-    lathe(cm, frame((c.x, c.y, z), yaw), [(R + 1.4, -max(1.2, DEEP[0])), (R + 1.4, 0.6), (R + 0.35, 0.6), (R + 0.35, 3.4), (R * 0.6, 3.45 + 0.5 * R), (0, 3.45 + 0.6 * R)], 16, 'plinth')
-    cm.finish('COL__B_foundry', 'ONU_COL')
-    footprints.append((c, R + 2.0))
-    # the track: from the furnace's mouth to the Great Mine's far end, on the floor
-    door = c + toward.normalized() * (R + 2.6)
-    # (0.40.0: the old way to the mine has caved in at the cavern's door - tunnels.py 'mine' - the track ends at the fall)
-    way = [Vector((door.x, door.y)), MINE] + [Vector(W(*q)) for q in ((126.0, -60.0), (134.0, -64.0))] if bpy.context.scene.get('onu_compact') else \
-        [Vector((door.x, door.y)), MINE, Vector((141.8, -70.4)), Vector((159.7, -79.4)), Vector((175.0, -87.0)), Vector((190.1, -94.6)), Vector((204.0, -101.5))]
-    pts = []
-    for a, b in zip(way, way[1:]):
-        L = (b - a).length
-        n = max(1, int(L / 2.0))
-        for k in range(n):
-            p = a + (b - a) * (k / n)
-            fz = floor(p.x, p.y, 6.0)
-            pts.append((p.x, p.y, fz))
-    pts.append((way[-1].x, way[-1].y, floor(way[-1].x, way[-1].y, 6.0)))
-    runs, run = [], []
-    for p in pts:                    # (only where there is floor, and it does not jump)
-        if p[2] is None or (run and abs(p[2] - run[-1][2]) > 0.5):
-            if len(run) > 1:
-                runs.append(run)
-            run = [] if p[2] is None else [p]
-            continue
-        run.append(p)
-    if len(run) > 1:
-        runs.append(run)
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        m = Mesh()
-        for r in runs:
-            track(m, r, lod)
-        for i in (3, len(pts) // 2, len(pts) - 6):
-            if 0 < i < len(pts) - 1 and pts[i][2] is not None and pts[i + 1][2] is not None:
-                d = Vector(pts[i + 1][:2]) - Vector(pts[i][:2])
-                cart(m, pts[i], math.atan2(d.y, d.x), lod)
-        m.finish(f'NB_track{"_LOD1" if lod else ""}', dest)
-    REPORT['track'] = {'points': len(pts), 'runs': [len(r) for r in runs], 'foundry': [round(c.x, 1), round(c.y, 1), round(z, 2), round(R, 2)], 'stack_top': round(top, 1)}
-    # the two lamps marking the mine (MNOG: two torches), either side of its way in
-    d = (way[2] - MINE).normalized()
-    side = Vector((-d.y, d.x))
-    for sgn in (1, -1):
-        p = MINE - d * 4.0 + side * 3.6 * sgn
-        fz = floor(p.x, p.y, 6.0)
-        if fz is not None:
-            LAMPS.append((p, fz))
-    # the fork sign, before the wedge of rock between the two ways
-    tun = json.load(open(args['tunnels'])) if args.get('tunnels') else None
-    fx = tun['modules']['ta_fork']['at'][0] - 8.0 if tun else 188.0
-    h = WALK.ray_cast(Vector((fx, 0.0, 2.0)), Vector((1, 0, 0)), 40.0)
-    sx = (h[0].x - 1.6) if h[0] is not None else fx + 12.0
-    fz = floor(sx, 0.0, 6.0) or 0.0
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        m = Mesh()
-        # (the sign faces back down the way from the village: fire for Ta-Wahi, ahead right; the lightstone for the
-        # Cavern of Light, ahead left; the Pakari for Onu-Koro, back the way one came)
-        signpost(m, (sx, 0.0, fz), math.pi, [('flame', math.pi - 0.5), ('stone', 0.5), ('pakari', -math.pi / 2)], lod)
-        m.finish(f'B_forksign{"_LOD1" if lod else ""}', dest)
-    cm = Mesh()
-    box(cm, frame((sx, 0.0, fz), math.pi), 1.0, 2.2, 3.5, 'plinth')
-    cm.finish('COL__B_forksign', 'ONU_COL')
-    REPORT['forksign'] = [round(sx, 1), 0.0, round(fz, 2)]
-
-
-# --- placing ------------------------------------------------------------------------------------------------------------
-SOCKETS = {   # the owner's hut sockets (Blender x, y, floor z) and the kind each gets
-    'east_apron': (101, -15, 0), 'east_lower': (75, -17, 0), 'east_sill': (108, 24, 0), 'north_steps': (66, 75, 6.1),
-    'north_terrace': (48, 87, 6.1), 'north_watch': (26, 99, 0), 'northeast_bend': (95, 58, 0), 'northwest_gate': (-52, 99, 0),
-    'northwest_lower': (-30, 76, 0), 'northwest_wall': (-112, 69, 0), 'south_approach': (26, -87, 0), 'south_court': (58, -87, 0),
-    'south_east_niche': (75, -66, 5), 'south_east_upper': (96, -52, 5), 'southwest_approach': (-26, -83, 0),
-    'southwest_bench': (-62, -76, 0), 'southwest_clearing': (-90, -56, 0), 'west_bench': (-111, 34, 4.4), 'west_crossing': (-72, -20, 0),
-    'west_forge': (-112, -46, 0), 'west_high': (-93, 45, 4.4), 'west_quarry': (-111, -24, 0),
-}
-TOWERS = {'northwest_wall', 'west_bench', 'west_high', 'south_east_upper', 'north_watch'}
-SIZE = {'large': 6.2, 'medium': 5.4, 'small': 4.6}
-PLAZA = (-2.0, 25.0)
-HALL = (-79.0, 79.0, 9.0)
-SUVA = (-14.0, 24.0)
 
 
 SUVA_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'production', 'landmarks', 'candidates',
@@ -1294,199 +1077,3 @@ def owner_suva(c, z, yaw):
                 r = max(r, math.hypot(v.co.x - c[0], v.co.y - c[1]))
                 h = max(h, v.co.z - z)
     return r, h
-
-
-def door_yaw(c):
-    """Doors face the market (the cavern's heart)."""
-    return math.atan2(PLAZA[1] - c[1], PLAZA[0] - c[0])
-
-
-def place_all(rng):
-    fit_report = {}
-    footprints = PLACED   # (centre, radius): what lamps keep clear of, and later buildings
-    # Whenua's hall, on its court, the portal to the stair (south)
-    hz = floor(HALL[0], HALL[1], HALL[2] + 6) or HALL[2]
-    DEEP[0] = 1.0
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        great_hall(HALL[:2], hz, -math.pi / 2, lod).finish(f'B_whenua_hall{"_LOD1" if lod else ""}', dest)
-    hall_collider(HALL[:2], hz, -math.pi / 2).finish('COL__B_whenua_hall', 'ONU_COL')
-    footprints.append((Vector(HALL[:2]), 24.0))
-    # the Suva on the plaza
-    sc, _, lo, hi = fit(SUVA, 0.0, 4.0, rmin=3.0, plinth=2.2)
-    sz, lo, hi = seat(sc, 4.0, 2.2, floor(sc.x, sc.y, 10) or 0.0)
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        suva_plinth(sc, sz, door_yaw(sc), lod).finish(f'B_suva_plinth{"_LOD1" if lod else ""}', dest)
-    CUR['lod'] = 0
-    sr, sh = owner_suva(sc, sz + 1.16, door_yaw(sc))
-    print(f'SUVA owner model: radius {sr:.2f} m, height {sh:.2f} m over the plinth', flush=True)
-    m = Mesh()   # (the shrine's drum and dome as a solid: nothing climbs into its open top)
-    lathe(m, frame((sc.x, sc.y, sz), 0), [(6.0, -max(1.0, DEEP[0])), (6.0, 1.16), (sr, 1.16), (sr, 1.16 + 0.35 * sh), (0.55 * sr, 1.16 + sh), (0, 1.16 + sh)], 24, 'plinth')
-    m.finish('COL__B_suva', 'ONU_COL')
-    footprints.append((sc, 7.0))
-    fit_report['suva'] = [round(sc.x, 1), round(sc.y, 1), round(sz, 2)]
-    for name, (x, y, z0) in SOCKETS.items():
-        zf = floor(x, y, z0 + 4) or z0
-        if name in TOWERS:
-            c, Rt, lo, hi = fit((x, y), zf, 3.6, rmin=2.8, plinth=2.6)
-            zf, lo, hi = seat(c, Rt, 2.6, zf)
-            yaw = door_yaw(c)
-            for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-                CUR['lod'] = lod
-                tower(c, zf, yaw, Rt, random.Random(name), lod).finish(f'B_tower_{name}{"_LOD1" if lod else ""}', dest)
-            tower_collider(c, zf, yaw, Rt).finish(f'COL__B_tower_{name}', 'ONU_COL')
-            footprints.append((c, Rt + 3.0))
-            REPORT['towers'].append({'site': name, 'at': [round(c.x, 1), round(c.y, 1), round(zf, 2)], 'radius': round(Rt, 2),
-                                     'floor': [round(lo, 2), round(hi, 2)], 'footing': round(DEEP[0], 2)})
-            continue
-        size = rng.choice(['large', 'medium', 'medium', 'small'])
-        c, R, lo, hi = fit((x, y), zf, SIZE[size])
-        zf, lo, hi = seat(c, R, 1.9, zf)
-        yaw = door_yaw(c) + rng.uniform(-0.25, 0.25)
-        ribs = rng.choice([10, 12, 12, 14])
-        nwin = 3 if R < 5 else rng.choice([4, 5])
-        for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-            CUR['lod'] = lod
-            mm, (w, h, yf) = hut(c, zf, yaw, R, random.Random(name), lod, ribs, nwin)
-            mm.finish(f'B_hut_{name}{"_LOD1" if lod else ""}', dest)
-        hut_collider(c, zf, yaw, R).finish(f'COL__B_hut_{name}', 'ONU_COL')
-        footprints.append((c, R + 2.2))
-        REPORT['huts'].append({'site': name, 'size': size, 'at': [round(c.x, 1), round(c.y, 1), round(zf, 2)], 'radius': round(R, 2),
-                               'floor': [round(lo, 2), round(hi, 2)], 'footing': round(DEEP[0], 2), 'ribs': ribs, 'windows': nwin})
-        # a lamp by most doors
-        if rng.random() < 0.7:
-            d = Vector((math.cos(yaw), math.sin(yaw)))
-            s = Vector((-d.y, d.x)) * (w + 1.5) * rng.choice([1, -1])
-            p = c + d * (R + 2.6) + s
-            pz = floor(p.x, p.y, zf + 3)
-            if pz is not None and abs(pz - zf) < 0.6:
-                LAMPS.append((p, pz))
-    return footprints, fit_report
-
-
-LAMPS = []
-
-
-def plan_lamps(footprints, mouths):
-    """Lamps along the ways from the market to each tunnel mouth into the cavern, and round the plaza."""
-    taken = [p for p, _ in LAMPS]
-    out = list(LAMPS)
-
-    def ok(p, z):
-        if any((p - c).length < r + 1.2 for c, r in footprints):
-            return False
-        if any((p - q).length < 9.0 for q in taken):
-            return False
-        # flat footing, clear of walls
-        zs = [floor(p.x + dx, p.y + dy, z + 3) for dx, dy in ((0.6, 0), (-0.6, 0), (0, 0.6), (0, -0.6))]
-        if any(q is None or abs(q - z) > 0.3 for q in zs):
-            return False
-        if min(d for _, d in clearance(p, z + 2.0, reach=3, n=8)) < 1.2:
-            return False
-        return True
-    for a in [TAU * k / 8 + 0.2 for k in range(8)]:
-        p = Vector(PLAZA) + Vector((math.cos(a), math.sin(a))) * 15.0
-        z = floor(p.x, p.y, 10)
-        if z is not None and ok(p, z):
-            out.append((p, z)); taken.append(p)
-    for to in mouths:
-        a, b = Vector(PLAZA), Vector(to)
-        L = (b - a).length
-        d = (b - a).normalized()
-        side = Vector((-d.y, d.x))
-        k = 0
-        t = 18.0
-        while t < L - 6:
-            for sgn in ((1, -1) if k % 2 == 0 else (-1, 1)):
-                p = a + d * t + side * 4.0 * sgn
-                z = floor(p.x, p.y, 20)
-                if z is not None and ok(p, z):
-                    out.append((p, z)); taken.append(p)
-                    break
-            t += 13.0
-            k += 1
-    return out
-
-
-def plan_sconces():
-    """Lightstone sconces every ~12 m along each tunnel, on alternate walls."""
-    tun = json.load(open(args['tunnels'])) if args.get('tunnels') else None
-    if not tun:
-        return []
-    ways = {}
-    for k, v in tun['modules'].items():
-        ways.setdefault(v['way'], []).append(Vector(v['at']))
-    out = []
-    for way, pts in ways.items():
-        side = 1
-        for a, b in zip(pts, pts[1:]):
-            L = (b - a).length
-            if L < 1 or L > 40:          # (consecutive modules of a branching way may not be neighbours)
-                continue
-            d = (b - a) / L
-            perp = Vector((-d.y, d.x, 0)).normalized()
-            t = 4.0
-            while t < L:
-                p = a + d * t
-                z = floor(p.x, p.y, p.z + 4)
-                roof = WALK.ray_cast(Vector((p.x, p.y, (z or 0) + 0.5)), UP, 14.0) if z is not None else (None,)
-                if z is not None and abs(z - p.z) < 3.0 and roof[0] is not None and roof[1].z < 0:
-                    o = Vector((p.x, p.y, z + 2.6))
-                    h = WALK.ray_cast(o, perp * side, 8.0)
-                    if h[0] is not None and abs(h[1].z) < 0.6:
-                        n = Vector((h[1].x, h[1].y, 0))
-                        if n.length > 0.3:
-                            out.append((h[0] + n.normalized() * 0.12, n))
-                side = -side
-                t += 12.0
-    return out
-
-
-def main():
-    global WALK, OVER, SOCKETS, PLAZA, HALL, SUVA
-    WALK, _n = WK.tree()
-    OVER, _n = WK.tree(pred=lambda o: WK.roofs(o) and not o.name.startswith('B_'))
-    # the owner's places, where the compact cavern has them (compact.py; their floors are found again)
-    k = bpy.context.scene.get('onu_compact')
-    wp = (lambda p: compact.warp(p, float(k))) if k else (lambda p: p)
-    SOCKETS = {n: wp(p) for n, p in SOCKETS.items()}
-    PLAZA, SUVA = W(*PLAZA), W(*SUVA)
-    HALL = wp(HALL)
-    rng = random.Random(2001)
-    footprints, rep = place_all(rng)
-    place_mine(rng, footprints)
-    mouths = [W(*q) for q in ((0, 118), (0, -118), (148, 0), (-148, 0))]   # the cavern's four portals (the owner's portal surrounds)
-    lamps = plan_lamps(footprints, mouths)
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        m = Mesh()
-        for p, z in lamps:
-            lamp(m, (p.x, p.y, z), rng.uniform(0, math.pi), lod)
-        m.finish(f'NB_lamps{"_LOD1" if lod else ""}', dest)
-    m = Mesh()
-    for p, z in lamps:
-        box(m, frame((p.x, p.y, z), 0), 0.7, 0.7, 3.6, 'plinth')
-    m.finish('COL__B_lamps', 'ONU_COL')
-    sc = plan_sconces()
-    for lod, dest in ((0, 'ONU_LOD0'), (1, 'ONU_LOD1')):
-        CUR['lod'] = lod
-        m = Mesh()
-        for p, n in sc:
-            sconce(m, p, n, lod)
-        m.finish(f'NB_sconces{"_LOD1" if lod else ""}', dest)
-    REPORT['lamps'] = len(lamps)
-    REPORT['sconces'] = len(sc)
-    REPORT.update(rep)
-    REPORT['marks'] = len(MARKS)
-    for k in ('ONU_LOD0', 'ONU_LOD1', 'ONU_COL'):
-        objs = [o for o in coll(k).objects if o.name.startswith(('B_', 'NB_', 'COL__B_'))]
-        REPORT[k] = {'objects': len(objs), 'triangles': sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in objs)}
-    print(json.dumps(REPORT, indent=1))
-    if args.get('report'):
-        json.dump(REPORT, open(args['report'], 'w'), indent=1)
-    if args.get('save'):
-        bpy.ops.wm.save_as_mainfile(filepath=args['save'], compress=True)
-
-
-main()

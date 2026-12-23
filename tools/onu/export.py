@@ -7,13 +7,11 @@ THE UNDERWORLD'S GEOMETRY, FOR THE GAME (design/mata-nui/ONU_KORO_UNDERWORLD.md,
 Writes <dir>/geo.bin and <dir>/geo.json:
 
   - level 0 (ONU_LOD0 + ONU_LIGHT) in cells of CELL[0] m, level 1 (ONU_LOD1 + ONU_LIGHT) in cells of CELL[1] m, each
-    cell one primitive per game material (MATERIALS: the blend's many material copies folded into the few the game
-    textures with). A triangle belongs to the cell its centre is in.
+    cell one primitive per game material (`onu_mat`: the few the game textures with). A triangle belongs to the cell its centre is in.
   - the game's frame: Blender's (x, y, z) is the game's (x, z, -y).
   - per vertex: position (uint16 x 3 over the primitive's box, one step for all three axes), normal (int8 x 3),
-    uv (int16 x 2 over the primitive's uv box), light (uint8 x 3: sqrt of the baked `onu_light`, the blend's own tint
-    - its `CavernTone` vertex colour, where its material multiplies by it, and a material's `onu_tint` folded in; the
-    game squares it). Shared
+    uv (int16 x 2 over the primitive's uv box), light (uint8 x 3: sqrt of the baked `onu_light`, a mesh's `onu_tone` and
+    a material's `onu_tint` folded in; the game squares it). Shared
     corners are welded.
   - geo.bin: every primitive's arrays back to back, each 4-byte aligned; geo.json: where each is, its box and steps.
 
@@ -21,7 +19,6 @@ Water is not exported (the game draws its water from the fluid grid, tools/onu/w
 """
 import json
 import os
-import re
 import sys
 
 import bpy
@@ -33,53 +30,13 @@ os.makedirs(OUT, exist_ok=True)
 
 CELL = (48.0, 96.0)
 LEVELS = ((0, ('ONU_LOD0', 'ONU_LIGHT')), (1, ('ONU_LOD1', 'ONU_LIGHT')))
-# the blend's material (its name without Blender's .NNN) -> the game's
-MATERIALS = {
-    'Koro fractured charcoal karst': 'karst',
-    'Koro damp rock edge': 'damp',
-    'Koro excavated bedrock': 'excavated',
-    'Koro carved weathered solid stone': 'dwelling',
-    'Koro public worn paving': 'tiles',
-    'Koro retaining stonework': 'foundation',
-    'V2 charcoal basalt': 'basalt',
-    'V2 fractured bedrock': 'bedrock',
-    'V2 golden lightstone': 'lightstone',
-    'Koro solid faceted lightstone': 'lightstone',
-    'Koro warm recessed window': 'window',
-}
-SKIP = {'Koro deep water configurable'}
-
-
 def game_material(m):
     """The game's material for blend material `m` (its `onu_mat` property first), None to leave out."""
     if m is None:
         return None
     if m.get('onu_mat'):
         return str(m['onu_mat'])
-    base = re.sub(r'\.\d+$', '', m.name)
-    if base in SKIP:
-        return None
-    if base in MATERIALS:
-        return MATERIALS[base]
-    raise SystemExit(f'export: material {m.name!r} has no game material (MATERIALS, or an onu_mat property)')
-
-
-def tint_of(m):
-    """(colour attribute, factor) when material `m` multiplies its base colour by a vertex colour, else None."""
-    if m is None or not m.use_nodes or not m.node_tree:
-        return None
-    for n in m.node_tree.nodes:
-        if n.type == 'MIX_RGB' and n.blend_type == 'MULTIPLY':
-            for i in (1, 2):
-                for l in n.inputs[i].links:
-                    if l.from_node.type == 'VERTEX_COLOR':
-                        return l.from_node.layer_name, float(n.inputs[0].default_value)
-        if n.type == 'MIX' and getattr(n, 'data_type', '') == 'RGBA' and n.blend_type == 'MULTIPLY':
-            for s in n.inputs:
-                for l in s.links:
-                    if l.from_node.type == 'VERTEX_COLOR':
-                        return l.from_node.layer_name, float(n.inputs[0].default_value)
-    return None
+    raise SystemExit(f'export: material {m.name!r} has no game material (its onu_mat property)')
 
 
 def point_colour(mesh, name):
@@ -133,13 +90,9 @@ def corners(obj, dg):
     # the materials, and the tint each folds into the light
     mats = [s.material for s in obj.material_slots] or [None]
     gm = [game_material(m) for m in mats]
-    tints = {}
-    for k, m in enumerate(mats):
-        t = tint_of(m)
-        if t:
-            c = point_colour(me, t[0])
-            if c is not None:
-                tints[k] = ((c[1][lv] if c[0] == 'point' else c[1]), t[1])
+    tone = point_colour(me, 'onu_tone')              # (a thing's own colours: koro.py from_po)
+    if tone is not None:
+        tone = tone[1][lv] if tone[0] == 'point' else tone[1]
     M = np.array(obj.matrix_world, np.float32)
     N = np.linalg.inv(M[:3, :3]).T
     ev.to_mesh_clear()
@@ -151,9 +104,8 @@ def corners(obj, dg):
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     col = lc[c_loop].copy()
     tri_mat = np.repeat(tm, 3)
-    for k, (tc, fac) in tints.items():
-        sel = tri_mat == k
-        col[sel] *= (1 - fac) + fac * tc[c_loop[sel]]
+    if tone is not None:
+        col *= tone[c_loop]
     for k, mt in enumerate(mats):                  # (a material's own tint: buildings.py's `onu_tint`)
         if mt is not None and mt.get('onu_tint') is not None:
             col[tri_mat == k] *= np.array(list(mt['onu_tint']), np.float32)
@@ -181,10 +133,23 @@ def write_level(level, colls, dg, blob, listing, stats):
             cen = c['p'].reshape(nt, 3, 3).mean(1)
             cx = np.floor(cen[:, 0] / CELL[level]).astype(int)
             cz = np.floor(cen[:, 2] / CELL[level]).astype(int)
+            which = np.arange(nt)
+            if level and obj.name.startswith('cave_'):
+                # (the caves' own rock, far: a triangle is in every cell it touches, so no gap opens beside a near one)
+                P = c['p'].reshape(nt, 3, 3)
+                x0, x1 = (np.floor((P[:, :, 0].min(1) - 0.4) / CELL[1]).astype(int), np.floor((P[:, :, 0].max(1) + 0.4) / CELL[1]).astype(int))
+                z0, z1 = (np.floor((P[:, :, 2].min(1) - 0.4) / CELL[1]).astype(int), np.floor((P[:, :, 2].max(1) + 0.4) / CELL[1]).astype(int))
+                W, X, Z = [], [], []
+                for ax in (x0, x1):
+                    for az in (z0, z1):
+                        W.append(which); X.append(ax); Z.append(az)
+                T = np.unique(np.stack([np.concatenate(W), np.concatenate(X), np.concatenate(Z)], 1), axis=0)
+                which, cx, cz = T.T
+            tmat, tkeep = c['tri_mat'][which], c['keep'][which]
             for mat in set(c['tri_mat'][c['keep']]):
-                for key in set(zip(cx[(c['tri_mat'] == mat) & c['keep']], cz[(c['tri_mat'] == mat) & c['keep']])):
-                    sel = (c['tri_mat'] == mat) & c['keep'] & (cx == key[0]) & (cz == key[1])
-                    ci = (np.nonzero(sel)[0][:, None] * 3 + np.arange(3)).ravel()
+                for key in set(zip(cx[(tmat == mat) & tkeep], cz[(tmat == mat) & tkeep])):
+                    sel = (tmat == mat) & tkeep & (cx == key[0]) & (cz == key[1])
+                    ci = (which[np.nonzero(sel)[0]][:, None] * 3 + np.arange(3)).ravel()
                     b = buckets.setdefault((int(key[0]), int(key[1]), mat), {'p': [], 'n': [], 'uv': [], 'col': []})
                     for a in ('p', 'n', 'uv', 'col'):
                         b[a].append(c[a][ci])

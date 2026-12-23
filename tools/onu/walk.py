@@ -4,12 +4,12 @@ owner found "spots with invisible walls or bumps" in Onu-Koro: the cavern's sepa
 off its drawn floor and short of its drawn walls (tools/onu/colcheck.py measured it). Since 0.40.0 the floor and the
 walls a body meets are the drawn cavern itself (ONU_LOD0), less:
 
-- what hangs overhead (the ceiling, the stalactites, the vault's high shelves: marked `onu_overhead` by assemble.py);
+- what hangs overhead (the ceiling, the stalactites, the vault's high shelves: marked `onu_overhead` by koro.py);
 - the small props a body goes round (no wider than SMALL m: pebbles, lamps, crystals);
 - the buildings and the tunnel modules as drawn: each has its collider (ONU_COL: COL__B_*, COL__T_*), made to its
   shape (a dome's plinth, drum and dome; a tunnel's floor, walls and roof), which stands in for it.
 
-Used by buildings.py (seating the buildings), fields.py (the floor and roof the game reads) and colcheck.py (the
+Used by fields.py (the floor and roof the game reads) and colcheck.py (the
 check). Blender-side.
 """
 import bpy

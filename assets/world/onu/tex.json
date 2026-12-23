@@ -1,76 +1,82 @@
 {
  "materials": {
-  "karst": {
+  "rock": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "damp": {
+  "hewn": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "excavated": {
+  "block": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "dwelling": {
+  "slab": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "tiles": {
+  "cobble": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "foundation": {
+  "earth": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "room": {
+  "metal": {
    "size": 1024,
    "flat": false,
-   "emissive": false
+   "emissive": false,
+   "metal": false,
+   "gpu": 699136
   },
-  "basalt": {
-   "size": 1024,
-   "flat": false,
-   "emissive": false
-  },
-  "bedrock": {
-   "size": 1024,
-   "flat": false,
-   "emissive": false
-  },
-  "lightstone": {
-   "size": 1024,
+  "lava": {
+   "size": 512,
    "flat": true,
-   "emissive": true
+   "emissive": true,
+   "metal": false,
+   "gpu": 174848
   },
   "suva_stone": {
    "size": 1024,
    "flat": false,
    "emissive": false,
    "metal": false,
-   "gpu": 1252576
+   "gpu": 699136
   },
   "suva_masks": {
    "size": 512,
    "flat": false,
    "emissive": false,
    "metal": false,
-   "gpu": 316864
+   "gpu": 174848
   },
   "suva_gold": {
    "size": 1024,
    "flat": false,
    "emissive": false,
    "metal": true,
-   "gpu": 1252576
+   "gpu": 699136
   }
  },
- "gpuBytes": 15347776
+ "gpuBytes": 6641920
 }

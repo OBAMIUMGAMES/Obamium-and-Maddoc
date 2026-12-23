@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 /**
  * THE UNDERWORLD'S PICTURES (design/mata-nui/ONU_KORO_UNDERWORLD.md, "Engine"): per game material of the geometry
- * (tools/onu/export.py MATERIALS) its colour (sRGB, the ORM map's occlusion folded in) and its normal map, from the
- * Onu-Koro hero pack's shared CC0 textures (its SOURCES.md), as the game samples them:
+ * (tools/onu/export.py) its colour (sRGB, the ORM map's occlusion folded in) and its normal map, as the game samples them:
  *
  *   <out>/tex/<m>_c.jpg, <m>_n.jpg     where the GPU has no ASTC (world/onu-tex.js)
  *   <out>/gpu/<m>_c.ktx2, <m>_n.ktx2   ASTC 8x8 in KTX 2.0, every mip level (world/onu-gpu.js; gpuTextures.js)
  *   <out>/tex.json                     the materials and their sizes
  *
- *     node tools/onu/textures.mjs --shared=<Onu-Koro-Hero/shared> [--out=assets/world/onu] [--size=1024] [--only=<m,...>]
+ *     node tools/onu/textures.mjs [--out=assets/world/onu] [--size=1024] [--only=<m,...>]
  *
- * The Suva's three materials take their own baked maps from its landmark candidate (no --shared needed for them).
+ * The Suva's three materials take their own baked maps from its landmark candidate.
  *
  * Needs astcenc and sharp.
  */
@@ -22,24 +21,17 @@ import sharp from 'sharp';
 import { mipChain, astcBytes, writeGpuTexture } from '../../src/js/world/gpuTextures.js';
 
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
-const SHARED = args.shared;
 const OUT = args.out || 'assets/world/onu';
 const SIZE_ALL = Number(args.size || 1024);
 const AO = 0.7;
 const SUVA = 'production/landmarks/candidates/suva_onu/textures';
 const ONLY = args.only ? args.only.split(',') : null;                // how much of the ORM map's occlusion darkens the colour
-// game material -> its pictures in the pack's shared/ (normal: whose relief it borrows; none: flat)
+// game material -> its pictures (0.53.0: painted by tools/landmarks/onu_masonry.py, in the island's hand)
+const OWN = 'production/landmarks/candidates/onu_masonry';
+const own = (m, more = {}) => ({ dir: OWN, c: `onu_${m}_basecolor`, n: `onu_${m}_normal`, orm: `onu_${m}_orm`, ...more });
 const MATERIALS = {
-  karst: { c: 'karst_color', n: 'karst_normal', orm: 'karst_orm' },
-  damp: { c: 'damp_color', n: 'karst_normal', orm: 'karst_orm' },
-  excavated: { c: 'excavated_color', n: 'karst_normal', orm: 'karst_orm' },
-  dwelling: { c: 'dwelling_color', n: 'dwelling_normal', orm: 'dwelling_orm' },
-  tiles: { c: 'tiles_color', n: 'tiles_normal', orm: 'tiles_orm' },
-  foundation: { c: 'foundation_color', n: 'foundation_normal', orm: 'foundation_orm' },
-  room: { c: 'room_color', n: 'room_normal', orm: 'room_orm' },
-  basalt: { c: 'basalt_color', n: 'basalt_normal', orm: 'basalt_orm' },
-  bedrock: { c: 'bedrock_color', n: 'bedrock_normal', orm: 'bedrock_orm' },
-  lightstone: { c: 'lightstone_emission', n: null, orm: null },
+  rock: own('rock'), hewn: own('hewn'), block: own('block'), slab: own('slab'), cobble: own('cobble'), earth: own('earth'), metal: own('metal'),
+  lava: own('lava', { n: null, orm: null, size: 512 }),
   // the Suva on the plaza (tools/onu/buildings.py owner_suva): its own baked maps, from its landmark candidate, toned to
   // the cavern (gain, sat)
   suva_stone: { dir: SUVA, c: 'suva_onu_stone_basecolor', n: 'suva_onu_stone_normal', orm: 'suva_onu_stone_orm', size: 1024, gain: 0.55 },
@@ -90,7 +82,6 @@ async function gpuFile(px, w, h, srgb) {
 
 async function main() {
   const todo = Object.entries(MATERIALS).filter(([m]) => !ONLY || ONLY.includes(m));
-  if (todo.some(([, s]) => !s.dir) && (!SHARED || !existsSync(SHARED))) throw new Error('--shared=<the Onu-Koro hero pack\'s shared/ folder> is needed');
   tmp = mkdtempSync(join(tmpdir(), 'onutex-'));
   mkdirSync(join(OUT, 'tex'), { recursive: true });
   mkdirSync(join(OUT, 'gpu'), { recursive: true });
@@ -99,10 +90,11 @@ async function main() {
   const list = prev.materials;
   let gpuBytes = ONLY ? prev.gpuBytes - todo.reduce((s, [m]) => s + (list[m]?.gpu || 0), 0) : 0;
   for (const [m, src] of todo) {
-    const SIZE = src.size || SIZE_ALL, dir = src.dir || SHARED;
-    const c = await rgba(join(dir, `${src.c}.jpg`), SIZE);
-    const orm = src.orm ? await rgba(join(dir, `${src.orm}.jpg`), SIZE) : null;
-    const n = src.n ? await rgba(join(dir, `${src.n}.jpg`), SIZE) : new Uint8Array(SIZE * SIZE * 4).fill(255).map((v, i) => [128, 128, 255, 255][i & 3]);
+    const SIZE = src.size || SIZE_ALL, dir = src.dir;
+    const at = (f) => (existsSync(join(dir, `${f}.jpg`)) ? join(dir, `${f}.jpg`) : join(dir, `${f}.png`));
+    const c = await rgba(at(src.c), SIZE);
+    const orm = src.orm ? await rgba(at(src.orm), SIZE) : null;
+    const n = src.n ? await rgba(at(src.n), SIZE) : new Uint8Array(SIZE * SIZE * 4).fill(255).map((v, i) => [128, 128, 255, 255][i & 3]);
     for (let i = 0; i < c.length; i += 4) {
       const occ = orm ? 1 - AO * (1 - orm[i] / 255) : 1;
       // gain: the surface Suva's maps (graded for daylight) brought down to the cavern's lamplit stone; sat: more colour
@@ -116,7 +108,7 @@ async function main() {
     writeFileSync(join(OUT, 'gpu', `${m}_c.ktx2`), gc.bytes);
     writeFileSync(join(OUT, 'gpu', `${m}_n.ktx2`), gn.bytes);
     gpuBytes += gc.gpu + gn.gpu;
-    list[m] = { size: SIZE, flat: !src.n, emissive: m === 'lightstone', metal: m === 'suva_gold', gpu: gc.gpu + gn.gpu };
+    list[m] = { size: SIZE, flat: !src.n, emissive: m === 'lava', metal: m === 'suva_gold', gpu: gc.gpu + gn.gpu };
     console.log('onu texture', m);
   }
   writeFileSync(join(OUT, 'tex.json'), JSON.stringify({ materials: list, gpuBytes }, null, 1));

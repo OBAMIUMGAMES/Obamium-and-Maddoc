@@ -1,6 +1,6 @@
 """
 The underworld's ground and roof (design/mata-nui/ONU_KORO_UNDERWORLD.md, "The engine"), sampled in Blender from the
-assembled scene (tools/onu/assemble.py, then buildings.py):
+built scene (tools/onu/koro.py):
 
 - FLOOR, every 0.5 m: the walkable top under the roof. Rays fall from high above through what is walked on (walk.py:
   0.40.0, what is drawn);
@@ -13,7 +13,7 @@ assembled scene (tools/onu/assemble.py, then buildings.py):
 Writes <out>/fields.npz (floor, roof, water: float32 arrays, row k = Blender y0 + k * cell, column i = x0 + i * cell)
 and fields.json (the grids); tools/onu/preview.py draws them.
 
-    blender -b <onu_world.blend> --python tools/onu/fields.py -- --out=<dir>
+    blender -b <built.blend> --python tools/onu/fields.py -- --out=<dir>
 """
 import json
 import os
@@ -29,6 +29,7 @@ OUT = args['out']
 os.makedirs(OUT, exist_ok=True)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plan as P  # noqa: E402
 import walk as WK  # noqa: E402
 
 # The underworld's extent (Blender x, y): what is walked, with a margin (0.40.0: measured, the cavern and the tunnels
@@ -41,6 +42,7 @@ ROCK = 120.0         # m: the floor of solid rock (a wall to anything)
 HEADROOM = 1.9       # m: less room than this between floor and roof is no place to stand
 UP = 0.35            # a face is a floor where its normal's z is over this
 STEEP = 0.5          # ... and a steep one (60 degrees or more) only where no floor with room over it lies under it
+ROCK_TOP = 9.0       # m over the laid floor: rock higher than this is roof
 ROOM = 4.2           # m: the room that floor needs (the tallest fighter, 3.6 m, and a margin)
 
 
@@ -133,8 +135,11 @@ def main():
     global X0, Y0, NX1, NY1
     X0, Y0, NX1, NY1 = extent()
     print('extent', X0, Y0, NX1, NY1)
-    walk, n = WK.tree()
-    print('walked faces', n)
+    # (the caves' own rock apart from what is built: a shelf in the roof, the shoulder of a hanging spike, is no floor)
+    rock_ = lambda o: o.name.startswith(('cave_rock', 'spikes_'))
+    walk, n = WK.tree(pred=lambda o: WK.walked(o) and not rock_(o))
+    rock, n2 = WK.tree(pred=lambda o: WK.walked(o) and rock_(o))
+    print('walked faces', n, n2)
     # what roofs a floor (walk.py roofs: the lamps and sconces roof nothing)
     over, n = WK.tree(pred=WK.roofs)
     print('roofing faces', n)
@@ -143,14 +148,20 @@ def main():
     floor = np.full((nyf, nxf), np.nan, np.float32)
     for k in range(nyf):
         y = Y0 + k * FINE
+        base = P.floor(np.stack([X0 + np.arange(nxf) * FINE, np.full(nxf, y)], 1))
         for i in range(nxf):
             z = floor_at(walk, X0 + i * FINE, y, over=over)
+            zr = floor_at(rock, X0 + i * FINE, y, top=float(base[i]) + ROCK_TOP, over=over)
+            if zr is not None and (z is None or zr > z):
+                z = zr
             if z is not None:
                 floor[k, i] = z
         if k % 100 == 0:
             print('floor row', k, '/', nyf, flush=True)
     roof = np.full((NY1, NX1), np.nan, np.float32)
     wat = np.full((NY1, NX1), np.nan, np.float32)
+    lava, _ = WK.tree(pred=lambda o: o.get('kind') == 'lava')
+    kind = np.zeros((NY1, NX1), np.uint8)               # (1: water, 2: lava, as worldData.js FLUID)
     for k in range(NY1):
         y = Y0 + k * CELL
         for i in range(NX1):
@@ -158,10 +169,11 @@ def main():
             f = floor[k * 2, i * 2]
             if f != f:
                 continue
-            roof[k, i] = up_hit(over, x, y, f + 0.3)
+            roof[k, i] = up_hit(over, x, y, f + 0.5)      # (over the nose of the next step)
             hit, _n, _i, _d = water.ray_cast(Vector((x, y, f + 30.0)), Vector((0, 0, -1)), 40.0)
             if hit is not None and hit.z > f:
                 wat[k, i] = hit.z
+                kind[k, i] = 2 if lava.ray_cast(Vector((x, y, f + 30.0)), Vector((0, 0, -1)), 40.0)[0] is not None else 1
         if k % 100 == 0:
             print('roof row', k, '/', NY1, flush=True)
     # no room to stand (a fold of rock over the floor, a wall's own foot): rock
@@ -172,7 +184,7 @@ def main():
     print('rock specks filled', specks)
     rock = np.isnan(floor)
     floor[rock] = ROCK
-    np.savez_compressed(os.path.join(OUT, 'fields.npz'), floor=floor, roof=roof, water=wat)
+    np.savez_compressed(os.path.join(OUT, 'fields.npz'), floor=floor, roof=roof, water=wat, kind=kind)
     json.dump({'x0': X0, 'y0': Y0, 'cell': CELL, 'nx': NX1, 'ny': NY1, 'fine': FINE, 'nxf': nxf, 'nyf': nyf, 'rock': ROCK,
                'headroom': HEADROOM}, open(os.path.join(OUT, 'fields.json'), 'w'), indent=1)
     f = np.where(rock, np.nan, floor)

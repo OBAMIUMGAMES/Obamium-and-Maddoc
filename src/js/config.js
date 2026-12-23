@@ -1374,7 +1374,7 @@ export const CONFIG = {
    * level is drawn / anything of it is (`lodSlack`: m the fine level is kept past `near`); the fighters' light: `fill`
    * (a hemisphere's sky and ground colours and intensity) and the `lamps.count` baked lamps nearest the viewer within
    * `lamps.reach` m, as point lights (`gain` x their power, `range` x their reach); `daylight`: the colour past a mouth,
-   * on a veil `veil` m wide and high (0.40.0: the island's own view out of that mouth on it, tools/onu/mouthviews.cjs,
+   * on a veil `veil` m wide and high, its middle (the horizon) `veilRise` m over the sill (0.40.0: the island's own view out of that mouth on it, tools/onu/mouthviews.cjs,
    * `viewGain` x its brightness), the light it spills `spill` m into the tunnel (`spillGain`, in the view's colour);
    * `mouthWidth`: m either side of a mouth's middle that walking out of it counts.
    */
@@ -1383,11 +1383,11 @@ export const CONFIG = {
     gain: 1.0, relief: 0.35, glow: 2.4,
     near: 30, far: 330, lodSlack: 8,
     plain: { window: 0xffc070, lightstone: 0xffdc9a, cloth: 0xffffff },
-    fog: { colour: 0x141c2c, near: 60, far: 380 },
-    fill: { sky: 0x5d6f96, ground: 0x2a1c10, intensity: 0.9 },
+    fog: { colour: 0x18233a, near: 60, far: 380 },
+    fill: { sky: 0x7488b2, ground: 0x3a2a1c, intensity: 1.35 },
     lamps: { count: 4, reach: 40, gain: 1.6, range: 1.2 },
-    water: { colour: 0x0e2a36, opacity: 0.82 },
-    daylight: 0xe8f0ff, veil: [30, 18], spill: 16, spillGain: 0.4, viewGain: 1.15,
+    water: { colour: 0x174a5c, opacity: 0.8 },
+    daylight: 0xe8f0ff, veil: [30, 18], veilRise: 2.8, spill: 16, spillGain: 0.4, viewGain: 1.15,
     mouthWidth: 4,
     reflect: 0.25,
     camera: { eye: 2.0, top: 4.2, margin: 0.6, roofMargin: 0.5 },

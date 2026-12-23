@@ -1,7 +1,7 @@
 /**
  * ONU-KORO AND ITS TUNNELS: the underworld, a map of its own (design/mata-nui/ONU_KORO_UNDERWORLD.md). Entered from
  * the island through the tunnels' mouths, left through them (main.js travelBetween); its data is the world `onu`
- * (src/js/world/data/onuData.js, made by tools/onu/: assemble, fields, light, export, world, textures).
+ * (src/js/world/data/onuData.js, made by tools/onu/: shell, koro, light, fields, export, world, textures).
  *
  * What is drawn: the cavern and the tunnels as cells of geometry (geo.bin; export.py), the finer level near the viewer
  * and the coarser one farther, each material's texture times the light baked into its vertices (light.py: the
@@ -202,7 +202,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const materialOf = (name) => {
     if (!mats.has(name)) {
       const t = tex[name];
-      const emissive = name === 'lightstone' || name === 'window';
+      const emissive = name === 'lightstone' || name === 'window' || name === 'lava';
       mats.set(name, underworldMaterial({ colour: t ? t.colour : null, normal: t && !emissive ? t.normal : null, emissive, expose: U.expose, gain: cfg.gain, relief: cfg.relief, glow: cfg.glow, metal: name === 'suva_gold' ? (cfg.metalReflect ?? 0.9) : 0 }));
       if (!t) mats.get(name).color.set(cfg.plain[name] ?? 0x6b625a);
     }
@@ -285,7 +285,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     const yaw = Math.atan2(-m.out[0], -m.out[1]);      // (a plane faces +z: turn it to face into the tunnel)
     const view = new THREE.Mesh(shade(new THREE.PlaneGeometry(vw, vh, 1, 6), (u, v) =>
       v > 0.22 ? mix(sun, sky, Math.min(1, (v - 0.22) / 0.45)) : mix(field, sun, Math.pow(v / 0.22, 1.4))), veilMat);
-    view.position.set(m.at[0] + m.out[0] * 6, m.y + vh / 2 - 1.0, m.at[1] + m.out[1] * 6);
+    view.position.set(m.at[0] + m.out[0] * 6, m.y + cfg.veilRise, m.at[1] + m.out[1] * 6);
     view.rotation.set(0, yaw, 0);
     view.name = `onu:daylight:${m.id}`;
     group.add(view);

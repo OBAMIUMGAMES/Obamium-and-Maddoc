@@ -1,20 +1,20 @@
 # Onu-Koro and the tunnels: a separate map
 
-The owner's brief (0.38 cycle): Onu-Koro and the Onu-Wahi tunnel system are a **separate map**, built from the owner's
-modular cave kit. Each canon tunnel mouth is placed on the island where the lore puts it, looks natural, and belongs to
+The owner's brief (0.38 cycle): Onu-Koro and the Onu-Wahi tunnel system are a **separate map** (built from the owner's
+modular cave kit until 0.52.0; drawn new in 0.53.0, see below). Each canon tunnel mouth is placed on the island where the lore puts it, looks natural, and belongs to
 its biome. The reference pictures and their sources are listed in `research/05-village-references.md`.
 
 ## What the lore fixes (the canon core)
 
 | Fact | Source | How it is built |
 |---|---|---|
-| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | The owner's panoramic cavern, made compact in 0.40.0 (about 203 × 167 m, the vault 43 m high; see below), lit only by lightstones and lamps |
+| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | Two caverns, the park and the city (0.53.0, see below), lit only by lightstones and lamps |
 | Dark half-sphere dome huts with round, glowing windows; a teal stream with a slab bridge; lightstone globes on thin lamp posts | MNOG 2001 village | Dome huts with round windows, a stream with slab bridges, lamp posts carrying lightstone globes |
 | A blue cathedral cavern, huts stacked up the walls, a grove of dark stalagmite spires in the middle | 2003 film | The vault's cold-blue top light, terraces of huts climbing the walls, the central spire grove kept |
 | Tower houses on flowstone columns with arched doors and stairs; nested stone domes on a round plaza; a walled garden | Unused 2003 concept art (Hilleary, Faber, Dave Max) | Flowstone tower houses against the walls; Whenua's Great Hall as nested domes; the garden |
 | Mine carts loaded with lightstones on tracks; exhaust chimneys cut into the roof | BIONICLE Chronicles 2003 | Mine-cart tracks from the Great Mine with carts of lightstones; the foundry's chimneys into the vault |
 | The Great Mine: a bowl of ring terraces, lift cages on cables | MNOG 2001 | The Great Mine off the village (the cavern's mine socket) |
-| Wild tunnels are rough ovals; worked tunnels are round-arch masonry; the mouths Onu-Matoran build are squared post-and-lintel stone | MNOG 2001 tunnel frames | The tunnel kit's natural modules for the wild ways, its reinforced entrance for the worked ones, post-and-lintel portals at the mouths |
+| Wild tunnels are rough ovals; worked tunnels are round-arch masonry; the mouths Onu-Matoran build are squared post-and-lintel stone | MNOG 2001 tunnel frames | Bare broken rock in the wild ways, ribs of dressed stone in the worked ones, post-and-lintel portals at the mouths |
 | A painted fork sign with pictograms (fire = Ta, three wavy lines = Le, a lightstone = the mine), two torches marking the mine | MNOG 2001 | A signpost at the fork, in Matoran pictograms |
 | Tunnels reach Ta-Koro, Po-Wahi, Ko-Wahi, Le-Wahi and the Papa Nihu reef; none goes to Ga-Koro | MNOG 2001, BIONICLE Chronicles; the wiki lists every region but Ga-Wahi | Five tunnels to five surface mouths; no Ga-Wahi mouth |
 | The Ussal crabs are stabled in a timber stall; the tunnels are too low to ride a crab to Ko-Wahi | MNOG 2001; 2003 film | A timber Ussal stable; the Ko-Wahi tunnel kept low (the kit's SECONDARY profile) |
@@ -69,10 +69,10 @@ its own wahi's name.
 
 - The island stays `matanui`. The underworld is a second world, `onu`, with its own data script (`dist/world/onu.js`)
   and the same map interface. It is loaded only when someone goes underground, and unloaded on the way out.
-- **Ground**: the underworld's height grid *is* the cave floor, sampled from the kit's collision meshes (0.5 m). A
+- **Ground**: the underworld's height grid *is* the cave floor, sampled from what is walked (0.5 m). A
   second grid holds the roof. Where there is no cave, the floor stands up to the roof: rock is a wall. Every floor,
   ramp, stair and bridge is walked as it is drawn, with no invisible barrier. Climbing is off underground; ladders work.
-- **Picture**: shared tiled rock materials from the kit (CC0 Poly Haven / ambientCG scans), static batches in
+- **Picture**: shared tiled rock pictures, painted in the island's style (0.53.0), static batches in
   spatial cells with two levels of detail, and the lamps' and lightstones' light baked into the vertices. Characters
   get a few unshadowed point lights near them.
 - **Mouths**: each surface mouth has a doorway volume. Walking into it shows the loading screen and puts the player at
@@ -81,30 +81,39 @@ its own wahi's name.
 - The old Onu-Koro under the island (sites `onu_gate`, `onu_koro`; `kits/kit_koro_onu.py`, `kits/plan_onu.py`, the
   kit `koro_onu.glb`, its mine ladder) is removed (0.38.0): the island has no caverns of its own now.
 
-## The compact cavern and its collision (0.40.0)
+## The caves drawn new (0.53.0)
 
-The owner found the cavern too big and empty beside the other villages. It is now drawn **compact**
-(`tools/onu/compact.py`, applied in `assemble.py`; `--compact=0` builds the old one):
+The owner's request: read the lore again, find what is missing, make better stalactites and stalagmites in the game's style,
+add the canon places, and rework the tunnels. What the sources say is in `ONU_KORO_LORE.md`; the plan is `tools/onu/plan.py`
+(numbers only, one table per kind of thing). The owner's cavern and the tunnel kit are no longer used; the compact cavern of
+0.40.0 (`assemble.py`, `compact.py`, `tunnels.py`) is gone.
 
-- A smooth warp of the whole cavern: full size within 8.5 m of each axis, easing to 0.6 beyond 20 m, so the
-  four door strips keep their width; heights scale by 0.6, easing back to 1 at the doors. The vault falls from
-  72 m to 43 m; the cavern goes from about 300 × 260 m to 203 × 167 m. Every hut, tower, the Great Hall, the
-  Suva, the lamps and the mine are the same models, placed on the warped plan, so they now stand closer together.
-- The tunnels are shorter (`tunnels.py` `WAYS`: 24 placements, was 45), with the same canon order of modules:
-  Po's ramp and reinforced portal, Ta's fork with the Cavern of Light, Le's half-collapsed way, Ko's stone bridge.
-- Size: `dist/world/onu.js` 32.2 MB → 26.8 MB; geometry 34 MB → 28.7 MB raw; level-0 triangles about 860k.
+| Place (Blender x, y) | What it is | Source |
+|---|---|---|
+| The park cavern (0, 98) | The way in from Po-Wahi: great columns, cut pillars with lightstones on flat tops, cobbled paths, benches, a stream into a round pool, the city's name in red stones | the encyclopedia page in `ONU_KORO_LORE.md` |
+| The city (0, 0), 124 x 100 m, 31 m high | Dwellings carved in the walls on two terraces, stairs to them, domes and towers on the floor, the fountain with Toa Onua, the Great Market, arched stone gates | same; MNOG |
+| Whenua's terrace (-93, 14) | The Great Hall under the Kanohi Ruru, the shrine before it, the map with symbols in the tunnel beyond | MNOG |
+| The Ussalry (-12, -92) | The oval race track, the stables | MNOG |
+| The Great Mine (92, -78) | A bowl in four rings, a ramp down it, the lift, shafts 2, 3 and 8, the sundial, and under it the gold mask over its column | MNOG |
+| The lightstone mine (112, 46) and the Cavern of Light (116, 92) | The fork marked by a lightstone, two torches, the lake of fire, broken pipes, the pump of buttons; the roof of glowing stones | MNOG |
+| The Kofo-Jaga nests (-122, 72) | A low cave off the way to Papa Nihu | MNOG |
+| The Le-Koro Highway | Unfinished, flooded in its middle | MNOG |
+| Five tunnels | One to each mouth of the table above; ribs of dressed stone where they were worked | MNOG |
 
-**Collision is what is drawn** (`tools/onu/walk.py`). The owner's separate collision meshes did not match the
-picture (invisible walls, bumps, the `north_watch` tower 5.6 m down a cleft), so the walk floor is the drawn cavern
-itself, less the ceiling, stalactites, small props and building meshes, plus each building's own collider
-(open porches, solid walls). A floor counts only under a roof and below 30 m. Each building is seated on the
-median of 48 samples round its footing and its plinth is sunk to the lowest of them (1.4 to 5 m), so none
-stands in a crevice or on air.
+**How the rock is made.** `shell.py` works the caves out as a distance grid (0.5 m), breaks its face along planes of two sizes
+and along beds, and finds where spikes and boulders go; `cave.py` turns the grid into a mesh and hangs the stalactites and
+stands the stalagmites: ringed, tapering, in groups, one over another, in the caves' own rock. `koro.py` builds what hands made
+from `buildings.py`'s parts and the MegaKit's rocks and mushrooms. The rock, the hewn stone and the paving are painted
+pictures in the style of the island's (`tools/landmarks/onu_masonry.py`), 1024 px.
 
-`tools/onu/colcheck.py` compares the walked floor with the drawn floor on a 0.5 m grid (evidence 346, 349).
-0.40.0: no building sunk or perched; the wall clusters left are the door strips' feet at the cavern's edge and
-the hall's apex; the bump clusters are drawn plinths (the Suva's stepped dais, tower plinths) that the check
-does not count as floor; the holes are small rims round hut plinths (13 cells at most, under 1.4 m deep).
+**Light** (`light.py`): Cycles, baked into the vertices. Warm lamps, a weak blue half-light, a roof that goes to dark
+from 7 m up. A vertex buried in rock takes the light of its open neighbours. In the Cavern of Light the rock is nearly black.
+
+**Building it.** `shell.py`, `koro.py`, then `light.py` + `export.py`, `fields.py`, `world.py`, `textures.mjs`.
+
+**Collision is what is drawn** (`walk.py`), but the caves' own rock counts as floor only up to 9 m over the laid floor
+(`fields.py`): a ledge in the roof is no place to stand. Buildings have their own colliders. `colcheck.py` compares the walked
+floor with the drawn one; `onushots.cjs --walk` walks ten ways on the game's controls, one through each mouth.
 
 ## Tunnel mouths from inside (0.40.0)
 

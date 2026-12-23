@@ -84,8 +84,8 @@ def main():
     OVER, _n = WK.tree(pred=lambda o: drawn(o) or (WK.roofs(o) and o.users_collection[0].name != 'ONU_COL'))
     xs = [o.matrix_world.translation.x for o in bpy.data.objects if o.type == 'MESH' and o.users_collection and o.users_collection[0].name == 'ONU_COL']
     ys = [o.matrix_world.translation.y for o in bpy.data.objects if o.type == 'MESH' and o.users_collection and o.users_collection[0].name == 'ONU_COL']
-    x0, x1 = float(args.get('x0', -200)), float(args.get('x1', 200))
-    y0, y1 = float(args.get('y0', -170)), float(args.get('y1', 170))
+    x0, x1 = float(args.get('x0', -164)), float(args.get('x1', 220))
+    y0, y1 = float(args.get('y0', -202)), float(args.get('y1', 214))
     if args.get('fields'):
         # the floor the game walks: fields.py's (0.5 m; rock where it is ROCK), over its own grid
         F = np.load(os.path.join(args['fields'], 'fields.npz'))
