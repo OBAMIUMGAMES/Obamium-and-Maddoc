@@ -421,3 +421,9 @@ named by a piece and every piece placed; what was left to take out:
   never in the package.
 Tried and left: LZMA in place of deflate (15-20% smaller models, but its decoder would lengthen the loading), a stronger deflate (1-2%), the
 ASTC blocks' bytes regrouped (2%).
+
+## 0.53.0: the package
+APK 139 MB (0.52.0: 125 MB). The 14 MB are the models of Ko-Koro and Po-Koro (87 new pieces; the landmarks' and kits' models 112 to 158 MB
+before packing). Onu-Koro and its caves, drawn new, stayed at 24 MB. Every model in the package is placed on the island. The heaviest place to
+stand is Le-Koro (1.09 million triangles, 242 draw calls in the smoke test), as before; the caves stay under 400 thousand and 130.
+No frame rate is given here: none has been measured on a tablet or a phone for this version.
