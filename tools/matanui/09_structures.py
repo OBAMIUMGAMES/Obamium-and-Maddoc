@@ -21,6 +21,7 @@ plan of each - Ta-Koro's is drawn by tools/landmarks/ta_plan.py - is this projec
 import json
 import os
 import struct
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -1369,253 +1370,201 @@ def le_koro(h, placed):
 
 def ko_koro(h, placed):
     """
-    The village of ice in its hollow on Mount Ihu (bible 5.5; kits/kit_koro_ko.py). Its ground is layout.SITES'
-    level oval of 180 by 150 m. Tall sheets of ice stand round it shoulder to shoulder, a second row behind the
-    first ("hidden beneath a giant block of ice that separated two glaciers": the screen shows an enclosure of
-    tall curved sheets open to the sky). Two ways lead through them, as the texts have it:
-      - the gate ("a single gate facing a massive crevasse"): the gap toward the gully the way from Le-Wahi climbs.
-        Its look is not known: the gap is left clear between the two tallest sheets (MATA_NUI_EXTERNAL_ASSETS.md);
-      - the back way ("The only other known entrance was a tunnel that led from the Sanctum to the Drifts"): a
-        vaulted passage through the ice beside the Sanctum, where the way from the north arrives.
-    Inside: the Sanctum at the back on its terrace, reached by a broad stair in two flights (the screen's); ice
-    huts round an open plaza; conifers. The plan is this project's: no source gives one.
+    The village under the ice (design/mata-nui/KO_KORO_CITY.md: the texts' and the 2001 game's): between two glaciers, behind a
+    chasm crossed by a bridge of ice and a wall with one gate; the Sanctum at its head under the block of ice that parted the
+    glaciers; a tunnel from the Sanctum's court out to the Drifts. Its plan is tools/landmarks/ko_plan.py's
+    (data/ko_koro_plan.json), its ground ko_ground.py's, its pieces ko_city.py's and ko_ice.py's: `lm/ko_<piece>`.
+
+    The plan's frame: X east, Y north, Z over the plaza; the site's middle its 0.
     """
+    here = os.path.dirname(os.path.abspath(__file__))
+    P = json.load(open(os.path.join(here, 'data', 'ko_koro_plan.json')))
+    TUN = json.load(open(os.path.join(here, 'data', 'ko_koro_tunnel.json')))
     rng = np.random.default_rng(SEED + 5)
-    S = L.SITES['ko_koro']
     cx, cz = placed['sites']['ko_koro']
-    A, B = S['size'][0] / 2, S['size'][1] / 2
-    site = Site('ko_koro', (cx, cz), 150)
+    Y0, LV = 136.0, P['Z']
+    site = Site('ko_koro', (cx, cz), 170)
+    site.way_out = (0.0, 1.0)                                         # (the gate looks south over the chasm)
+    site.ways = [(TUN['d'][0], -TUN['d'][1])]                         # the back way, to the Drifts
+    at = lambda q: np.array([cx + q[0], cz - q[1]])
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-    c0 = np.array([cx, cz])
 
-    def toward(route):
-        """The way a route leaves the village by: toward its nearest point 100 m or more from the middle."""
-        P = np.array(placed['routes'][route], float)[:, :2]
-        d = np.hypot(P[:, 0] - cx, P[:, 1] - cz)
-        q = P[d > max(A, B) + 12][np.argmin(d[d > max(A, B) + 12])]
-        v = q - c0
-        return v / np.linalg.norm(v)
-    g = toward('ko_le')                                               # the gate looks down the gully
-    nb = toward('onu_ko')                                             # the back way looks to the north
-    side = np.array([-g[1], g[0]])
-    site.way_out = (g[0], g[1])
-    site.ways = [(nb[0], nb[1])]
-    turn = lambda v, deg: np.array([v[0] * np.cos(np.radians(deg)) - v[1] * np.sin(np.radians(deg)), v[0] * np.sin(np.radians(deg)) + v[1] * np.cos(np.radians(deg))])
-    # the Sanctum stands at the back, turned off the gate's line far enough that the back way passes beside it
-    sb = turn(-g, -19.0)
-    if abs(np.degrees(np.arccos(np.clip(sb @ nb, -1, 1)))) < 30:
-        sb = turn(-g, 19.0)
-    sside = np.array([-sb[1], sb[0]])
+    def piece(name, q, z=0.0, out=None, **k):
+        """`out`: where the piece's own +y looks, in the plan."""
+        w = at(q)
+        n = (0.0, 1.0) if out is None else out
+        site.piece(f'lm/ko_{name}', w[0], w[1], Y0 + z, facing(-n[0], n[1]), **k)
+        return w
 
-    # ---- the ring of ice ----
-    ra, rb = A - 6.0, B - 6.0
-    t = np.linspace(0, 2 * np.pi, 4001)
-    ring = np.stack([ra * np.cos(t), rb * np.sin(t)], 1)
-    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))])
-    LEN = arc[-1]
-    point = lambda s_: np.array([np.interp(s_ % LEN, arc, ring[:, 0]), np.interp(s_ % LEN, arc, ring[:, 1])])
-    where = lambda v: float(np.interp(np.arctan2(v[1] / rb, v[0] / ra) % (2 * np.pi), t, arc))       # where a ray from the middle meets the ring
-    outward = lambda q: (lambda o: o / np.linalg.norm(o))(np.array([q[0] / ra ** 2, q[1] / rb ** 2]))
-    sizes = {m: kit_size('koro_ko', m) for m in ('slab_a', 'slab_b', 'slab_c')}
-    WIDE = {m: v[0] for m, v in sizes.items()}                        # a sheet's width and height at the kit's own size
-    TALL = {m: v[1] for m, v in sizes.items()}
-    GATE = 6.5                                                        # half the clear way in (a fighter of 5.2 m passes)
-    half_v, high_v, wall_v, len_v = 3.25, 7.5, 2.2, 4.5              # the vault's measures (kits/kit_koro_ko.py VAULT)
-    BACK = half_v + wall_v                                            # half the room the vault takes in the ring
-    s_gate, s_back = where(g), where(nb)
-    first_row = []
+    # ---- what stands in the plan's own frame: the ice, the floors, the Sanctum ----
+    for name in ['low', 'high', 'sanctum', 'block', 'bridge', 'thin'] + [f'glacier_{i}' for i in range(10)] + [f'chasm_{i}' for i in range(4)]:
+        piece(name, (0, 0))
+    t0, td = np.array(TUN['at']), np.array(TUN['d'])
+    piece('tunnel', t0, TUN['z0'], td)
 
-    def sheet(s_, model, k, push, obstacle=True):
-        q = point(s_)
-        o = outward(q)
-        w = c0 + q + o * push
-        yaw = facing(o[0], o[1]) + rng.uniform(-0.1, 0.1)             # (its hollow side, -z, looks at the village)
-        site.piece(f'koro_ko/{model}', w[0], w[1], ground(w[0], w[1]), yaw, scale=k)
-        if obstacle:
-            bow = 0.05 * WIDE[model] * k                              # (its middle stands back: the box sits on the sheet's own line)
-            x2, z2 = local(w[0], w[1], yaw, 0.0, bow)
-            site.box(x2, z2, WIDE[model] * k * 0.52, 0.055 * TALL[model] * k + 0.9, yaw, ground(w[0], w[1]) + TALL[model] * k)
-        return WIDE[model] * k
+    # ---- the wall and its gate; the houses, every door on its street; the rooms in the glacier ----
+    piece('gate', P['gate'])
+    for k, q in enumerate(P['wall']):                                 # (every other length a hair out and up, or two tops flicker where they lap)
+        piece(q['kind'], (q['at'][0], q['at'][1] - 0.02 * (k % 2)), 0.02 * (k % 2))
+    houses, doors = {}, []
+    for q in P['houses']:
+        f = np.array(q['f'], float)
+        piece(q['kind'], q['at'], LV[q['level']] + 0.03, f)
+        houses[q['kind']] = houses.get(q['kind'], 0) + 1
+        doors.append((np.array(q['at']), f, q['r'], q['level']))
+    rooms = 0
+    for q in P['rooms']:
+        if np.hypot(*(np.array(q['at']) - t0)) < (7.6 if q['kind'] == 'door' else 5.6) and q['z'] < TUN['z0'] + 9:
+            continue                                                  # (the tunnel's mouth is there)
+        piece('niche_' + q['kind'], q['at'], q['z'], q['n'])
+        rooms += 1
 
-    def run(s0, s1, flank0, flank1):
-        """Sheets shoulder to shoulder along the ring from s0 to s1; the first and the last are the given (model, size)."""
-        order = ('slab_b', 'slab_c', 'slab_a', 'slab_c', 'slab_b', 'slab_a', 'slab_c', 'slab_b')
-        w0 = WIDE[flank0[0]] * flank0[1]
-        s_ = s0 + w0 * 0.42
-        sheet(s_, flank0[0], flank0[1], 0.0)
-        first_row.append(s_)
-        prev, n_ = w0, 0
-        w1 = WIDE[flank1[0]] * flank1[1]
-        end = s1 - w1 * 0.42
-        while True:
-            m = order[n_ % len(order)]
-            k = float(rng.uniform(0.85, 1.3))
-            wide = WIDE[m] * k
-            nxt = s_ + (prev + wide) * 0.5 * 0.76                     # (each overlaps the last by a quarter of itself)
-            if nxt + (wide + w1) * 0.5 * 0.76 > end:
-                break
-            s_ = nxt
-            sheet(s_, m, k, float(rng.uniform(-0.6, 2.2)))
-            first_row.append(s_)
-            if n_ % 2 == 0:                                           # behind every other one a taller sheet stands further out
-                m2, k2 = ('slab_a', 'slab_b')[int(rng.integers(0, 2))], float(rng.uniform(1.25, 1.6))
-                sheet(s_ + rng.uniform(-3.0, 3.0), m2, k2, float(rng.uniform(6.5, 9.5)))
-            prev, n_ = wide, n_ + 1
-        # what is left between the last one and the far flank is closed by one sheet of the room's own width
-        room = end - s_ - (prev + w1) * 0.5 * 0.76
-        if room > -1.0:
-            mid = (s_ + end) / 2
-            k = max(0.75, (end - s_) * 0.62 / WIDE['slab_c'])
-            sheet(mid, 'slab_c' if k < 1.5 else 'slab_b', k if k < 1.5 else max(0.75, (end - s_) * 0.62 / WIDE['slab_b']), 0.8)
-            first_row.append(mid)
-        sheet(end, flank1[0], flank1[1], 0.0)
-        first_row.append(end)
+    # ---- what one mound cannot say: ways over a way ----
+    def way(a, b, w, rise, z, thick, ident, lift=0.08):
+        a, b = np.array(a, float), np.array(b, float)
+        pts = []
+        for t in np.linspace(0, 1, 11):
+            q = at(a + (b - a) * t)
+            pts.append({'x': round(float(q[0]), 2), 'y': round(Y0 + z + rise * (1 - (2 * t - 1) ** 2) + lift, 2), 'z': round(float(q[1]), 2)})
+        site.decks.append({'shape': 'path', 'points': pts, 'width': w, 'rail': False, 'thick': thick, 'id': ident})
+    B, N = P['bridge'], P['thin']
+    way(B['a'], B['b'], B['w'] - 0.3, B['rise'], 0.0, 1.5, 'ko_bridge')
+    way(N['a'], N['b'], N['w'] - 0.2, N['rise'], N['z'], 0.6, 'ko_thin_bridge')
 
-    d_back = (s_back - s_gate) % LEN
-    run(s_gate + GATE, s_gate + d_back - BACK + 0.5, ('slab_a', 1.25), ('slab_b', 1.15))
-    run(s_gate + d_back + BACK - 0.5, s_gate + LEN - GATE, ('slab_b', 1.15), ('slab_a', 1.25))
+    def over(x0, x1, y0, y1, foot, top):
+        w = at(((x0 + x1) / 2, (y0 + y1) / 2))
+        site.box(w[0], w[1], (x1 - x0) / 2, (y1 - y0) / 2, 0.0, Y0 + top, foot=Y0 + foot)
+    gx, gy = P['gate']
+    over(gx - 4.6, gx + 4.6, gy - 3.2, gy + 3.2, 8.8, 14.0)           # (over the gate's passage)
+    over(74.5, 97.0, 6.5, 29.5, LV[2] + 11.2, LV[2] + 16.0)           # (over the Sanctum's hall)
 
-    # the gate: the gap itself (its look is not known); its approach kept clear, spikes of ice to either side of it
-    gq = c0 + point(s_gate)
-    site.keep += [(gq[0] + g[0] * k, gq[1] + g[1] * k, 14.0) for k in (2.0, 20.0, 38.0)]
-    for sg in (-1, 1):
-        w = gq + side * sg * (GATE + 11.0) + g * 9.0
-        site.piece('koro_ko/spire_a', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28), scale=1.25)
-        site.circle(w[0], w[1], 3.6, ground(w[0], w[1]) + 17.0)
+    # ---- lightstones along the streets and round the plaza, none before a door ----
+    lights = []
+    pc, pr = np.array(P['plaza'][:2]), np.array(P['plaza'][2:])
+    inside = lambda q, poly: sum((a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(poly, poly[1:] + poly[:1])) % 2 == 1
 
-    # the back way: the vault through the ring
-    bq = c0 + point(s_back)
-    bo = outward(point(s_back))
-    yaw_b = facing(bo[0], bo[1])
-    vq = bq + bo * 1.0
-    site.piece('koro_ko/vault_a', vq[0], vq[1], ground(vq[0], vq[1]), yaw_b)
-    for sg in (-1, 1):                                                # its two walls
-        x2, z2 = local(vq[0], vq[1], yaw_b, sg * (half_v + wall_v / 2), 0.0)
-        site.box(x2, z2, wall_v / 2, len_v, yaw_b, ground(vq[0], vq[1]) + high_v + wall_v)
-    site.keep += [(vq[0] + bo[0] * k, vq[1] + bo[1] * k, 10.0) for k in (8.0, 22.0)]
+    def on_stair(q, more=0.9):
+        for v in P['stairs']:
+            f, dv = np.array(v['foot']), np.array(v['d'], float)
+            d = q - f
+            if -min(7.0, 1.5 + v['w'] / 2) < d @ dv < v['run'] + 3.0 and abs(d @ np.array([-dv[1], dv[0]])) < v['w'] / 2 + more:
+                return True
+        return False
 
-    # ---- the Sanctum: terrace, stair in two flights, hall, towers ----
-    T_HX, T_HZ, T_UP = 15.0, 10.0, 3.0                               # (kits/kit_koro_ko.py TERRACE)
-    S_HX, S_HZ, S_UP = 5.0, 2.5, 1.5                                 # (STAIR)
-    reach = 1.0 / np.sqrt((sb[0] / ra) ** 2 + (sb[1] / rb) ** 2)     # how far the ring is along the Sanctum's line
-    pt = c0 + sb * (reach - 7.0 - T_HZ)
-    foot = pt - sb * (T_HZ + 4 * S_HZ)
-    yb = max(ground(pt[0], pt[1]), ground(foot[0], foot[1]))          # (the stair's foot on the ground, never under it: the terrace has its own footing)
-    yaw_t = facing(sb[0], sb[1])                                      # (its +z looks away from the plaza: the stair climbs that way)
-    at_t = lambda lx, lz: pt + sside_t * lx + sb * lz
-    sside_t = np.array([np.cos(yaw_t), -np.sin(yaw_t)])               # the terrace's own +x in the world
-    site.piece('koro_ko/terrace_a', pt[0], pt[1], yb, yaw_t)
-    site.decks.append({'shape': 'box', 'x': round(float(pt[0]), 2), 'z': round(float(pt[1]), 2), 'hx': T_HX, 'hz': T_HZ, 'yaw': round(yaw_t, 4),
-                       'top': round(yb + T_UP, 2), 'rail': True, 'id': 'ko_terrace'})
-    for k, lz in enumerate((-T_HZ - 3 * S_HZ, -T_HZ - S_HZ)):         # the lower flight, then the upper
-        w = at_t(0.0, lz)
-        site.piece('koro_ko/stair_a', w[0], w[1], yb + k * S_UP, yaw_t)
-        site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': S_HX, 'hz': S_HZ, 'yaw': round(yaw_t, 4),
-                           'top': round(yb + k * S_UP, 2), 'rise': S_UP, 'rail': True, 'id': f'ko_stair_{k}'})
-    top = yb + T_UP
-    hw = at_t(0.0, 3.0)
-    site.piece('koro_ko/hall_a', hw[0], hw[1], top, yaw_t)
-    site.box(hw[0], hw[1], 10.0, 5.0, yaw_t, top + 9.6)
-    towers = (('tower_a', 1.5, 7.0, 1.15), ('tower_b', -4.5, 7.3, 1.1), ('tower_a', -9.6, 6.4, 0.95), ('tower_b', 7.0, 7.2, 1.0),
-              ('tower_b', -13.0, 2.4, 0.85), ('tower_a', 12.6, 3.0, 0.85))
-    for model, lx, lz, k in towers:
-        w = at_t(lx, lz)
-        site.piece(f'koro_ko/{model}', w[0], w[1], top, yaw_t + rng.uniform(-0.25, 0.25), scale=k)
-        site.circle(w[0], w[1], (2.3 if model == 'tower_a' else 1.8) * k, top + (17.0 if model == 'tower_a' else 12.0) * k)
+    def light(q, level, near=8.0):
+        q = np.array(q, float)
+        for c, f, r, lv in doors:
+            d = q - c
+            if lv == level and (np.hypot(*d) < r + 0.8 or (0 < d @ f < r + 9.0 and abs(d @ np.array([-f[1], f[0]])) < 1.9)):
+                return
+        if on_stair(q) or any(np.hypot(*(q - o)) < near for o in lights) or np.hypot(*(q - np.array(P['suva'][:2]))) < 8:
+            return
+        piece('lamp', q, LV[level] + 0.05)
+        lights.append(q)
+    art = [('carved_akaku', (10.7, 20.5), 0), ('carved_hau', (-17.0, 17.3), 0), ('carved_matatu', (51.6, 31.6), 1)]   # Kopeke's sculptures
+    for deg in np.arange(12.0, 372.0, 30.0):
+        q = pc + (pr - 1.0) * (np.cos(np.radians(deg)), np.sin(np.radians(deg)))
+        if min(np.hypot(*(q - np.array(a[1]))) for a in art) > 4 and min(abs(q[0] - 8) + (q[1] > 0) * 99, 99) > 6:
+            light(q, 0, near=6.0)
+    for v in P['streets']:
+        pts = np.array(v['pts'], float)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        for i, m in enumerate(np.arange(5.0, s[-1] - 3.0, 12.0)):
+            q = np.array([np.interp(m, s, pts[:, a]) for a in (0, 1)])
+            t = np.array([np.interp(m + 0.5, s, pts[:, a]) - np.interp(m - 0.5, s, pts[:, a]) for a in (0, 1)])
+            t /= max(np.hypot(*t), 1e-6)
+            if np.hypot(*((q - pc) / (pr + 1.5))) < 1:                # (the plaza has its own)
+                continue
+            light(q + np.array([-t[1], t[0]]) * (v['w'] / 2 - 0.45) * (1 if i % 2 else -1), v['level'])
 
-    # ---- the huts round the plaza ----
-    plaza = 26.0                                                      # the open middle, clear for a fight (bible 3.5)
-    HUT = {'hut_a': (3.5, 2.8, 4.8), 'hut_b': (2.8, 2.5, 4.4), 'hut_c': (2.3, 2.1, 4.0)}      # half width, half depth, height with its snow
-    huts = []
+    # ---- sculptures, telescopes, the Kolhii field's goals ----
+    for name, q, lv in art:
+        piece(name, q, LV[lv] + 0.05, (pc - q) / np.hypot(*(pc - q)) if lv == 0 else (-1.0, 0.0))
+    for x, y, lv in P['scopes']:
+        piece('scope', (x, y), LV[int(lv)] + 0.02, (0.0, 1.0))
+    x0, y0, x1, y1 = P['field']
+    for x, o in ((x0 + 2.2, (1.0, 0.0)), (x1 - 2.2, (-1.0, 0.0))):
+        piece('goal', (x, (y0 + y1) / 2), P['FZ'] + 0.02, o)
 
-    def free(w, r):
-        """Whether a thing of radius r may stand at w: off the plaza, the two ways in, the Sanctum and its stair, the ring and the other huts."""
-        p_ = w - c0
-        if np.hypot(*p_) < plaza + r:
+    # ---- between the houses, on the valley's own snow: spruces under snow, crystals ----
+    ring = np.array(P['ring'])[:, :2]
+    pool = [tuple(p) for p in P['pool'][0]]
+    tiers = [[tuple(p) for p in loop[0]] for loop in P['L1'] + P['L2']]
+    taken = [(np.array(q), 1.0) for q in lights] + [(np.array(a[1]), 1.8) for a in art]
+
+    def free(q, r):
+        if np.hypot(*((q - pc) / (pr + r + 0.6))) < 1 or np.min(np.hypot(*(ring - q).T)) < r + 1.6 or not inside(q, [tuple(p) for p in ring] + [(84, -43), (-66, -43)]):
             return False
-        if p_ @ g > 0 and abs(p_ @ side) < 8.5 + r:
-            return False                                              # the way from the gate to the plaza
-        if p_ @ nb > 0 and abs(p_[0] * nb[1] - p_[1] * nb[0]) < 7.5 + r:
-            return False                                              # the way from the back way to the plaza
-        q = w - pt
-        lx, lz = q @ sside_t, q @ sb
-        if abs(lx) < T_HX + 5.0 + r and lz > -T_HZ - 4 * S_HZ - 9.0 - r:
-            return False                                              # the terrace, its stair and the ground before it
-        if abs(lx) < 7.5 + r and lz <= -T_HZ - 4 * S_HZ:
-            return False                                              # the way from the stair's foot to the plaza
-        if (p_[0] / (ra - 9.0 - r)) ** 2 + (p_[1] / (rb - 9.0 - r)) ** 2 > 1:
-            return False                                              # under the sheets (they lean in)
-        return not any(np.hypot(*(w - q2)) < r + r2 + 4.4 for q2, r2 in huts)    # a fighter passes between two huts
-    tries = 0
-    while len(huts) < 18 and tries < 30000:
-        tries += 1
-        model = ('hut_a', 'hut_b', 'hut_c', 'hut_b', 'hut_c')[len(huts) % 5]
-        hx, hz, tall = HUT[model]
-        r = float(np.hypot(hx, hz)) * 0.92
-        a_, k = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.12, 0.9))
-        w = c0 + np.array([ra * k * np.cos(a_), rb * k * np.sin(a_)])
-        if not free(w, r):
+        if q[1] < P['gate'][1] + 6.5 + r or (x0 - 3 - r < q[0] < x1 + 2 + r and y0 - 5 - r < q[1] < y1 + 2 + r) or on_stair(q, r + 0.5):
+            return False
+        for v in P['streets']:
+            for a, b in zip(np.array(v['pts'], float), np.array(v['pts'][1:], float)):
+                t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+                if np.hypot(*(q - a - (b - a) * t)) < v['w'] / 2 + r + 0.3:
+                    return False
+        for c, f, rr, lv in doors:
+            d = q - c
+            if np.hypot(*d) < rr + r + 0.7 or (0 < d @ f < rr + 7 and abs(d @ np.array([-f[1], f[0]])) < 1.8 + r):
+                return False
+        for poly in tiers + [pool]:
+            if inside(q, poly) or min(np.hypot(q[0] - p[0], q[1] - p[1]) for p in poly) < r + 1.0:
+                return False
+        return not any(np.hypot(*(q - o)) < r + ro + 1.2 for o, ro in taken)
+    n_tree = n_shard = 0
+    for _ in range(9000):
+        if n_tree >= 13 and n_shard >= 11:
+            break
+        q = np.array([rng.uniform(-66, 110), rng.uniform(-40, 60)])
+        tree = n_tree < 13 and (n_shard >= 11 or rng.uniform() < 0.6)
+        r = 2.0 if tree else 1.3
+        if not free(q, r):
             continue
-        huts.append((w, r))
-        door = c0 - w; door /= np.linalg.norm(door)
-        ang = np.arctan2(door[1], door[0]) + rng.uniform(-0.35, 0.35)
-        yaw = facing(-np.cos(ang), -np.sin(ang))                      # (the piece's -z is its doorway: it opens toward the plaza)
-        site.piece(f'koro_ko/{model}', w[0], w[1], ground(w[0], w[1]), yaw)
-        site.box(w[0], w[1], hx, hz, yaw, ground(w[0], w[1]) + tall)
+        w = at(q)
+        if tree:
+            site.tree('spruce_c' if n_tree % 3 else 'spruce_b', w[0], w[1], rng.uniform(0.0, 0.6), rng.uniform(0, 6.28))
+            n_tree += 1
+        else:
+            a = rng.uniform(0, 6.28)
+            piece('shards', q, -0.1, (np.cos(a), np.sin(a)), scale=float(rng.uniform(0.7, 1.25)))
+            n_shard += 1
+        taken.append((q, r))
 
-    # ---- conifers in the village (the screen shows about eight), splinters of ice, spikes at the sheets' feet ----
-    trees = []
-    for lx in (-9.5, 9.5):                                            # two by the stair's foot
-        w = at_t(lx, -T_HZ - 4 * S_HZ - 2.5)
-        trees.append(w)
-    tries = 0
-    while len(trees) < 10 and tries < 20000:
-        tries += 1
-        a_, k = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.2, 0.92))
-        w = c0 + np.array([ra * k * np.cos(a_), rb * k * np.sin(a_)])
-        if free(w, 2.6) and not any(np.hypot(*(w - q2)) < 9.0 for q2 in trees):
-            trees.append(w)
-    # (the corrective pass, spec section 6: Ko-Wahi's mature spruces with snow on their branches, the island's own -
-    #  no longer the village kit's low cones; a third the taller spruce_b, the rest spruce_c, 8.3-15.7 m. The dice are
-    #  thrown as they were, so the spires and splinters after them stand where they did)
-    for i, w in enumerate(trees):
-        k = float(rng.uniform(0.85, 1.25))
-        site.tree('spruce_c' if i % 3 else 'spruce_b', w[0], w[1], (k - 0.85) / 0.4 * 0.7, rng.uniform(0, 6.28))
-        huts.append((w, 1.2))                                         # (what comes next keeps off them too)
-    n_spire = n_shard = 0
-    tries = 0
-    while n_spire < 9 and tries < 20000:                              # spikes standing out of the snow at the sheets' feet
-        tries += 1
-        a_ = rng.uniform(0, 2 * np.pi)
-        k_ = rng.uniform(0.83, 0.9)
-        w = c0 + np.array([ra * k_ * np.cos(a_), rb * k_ * np.sin(a_)])
-        k = float(rng.uniform(0.55, 1.0))
-        p_ = w - c0
-        if (p_ @ g > 0 and abs(p_ @ side) < 16) or (p_ @ nb > 0 and abs(p_[0] * nb[1] - p_[1] * nb[0]) < 14) or (abs((w - pt) @ sside_t) < T_HX + 8 and (w - pt) @ sb > -T_HZ - 16):
-            continue
-        if any(np.hypot(*(w - q2)) < 3.0 * k + r2 + 3.0 for q2, r2 in huts):
-            continue
-        site.piece('koro_ko/spire_a', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28), scale=k)
-        site.circle(w[0], w[1], 3.0 * k, ground(w[0], w[1]) + 14.0 * k)
-        huts.append((w, 3.0 * k)); n_spire += 1
-    tries = 0
-    while n_shard < 8 and tries < 20000:
-        tries += 1
-        a_, k_ = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.25, 0.8))
-        w = c0 + np.array([ra * k_ * np.cos(a_), rb * k_ * np.sin(a_)])
-        if not free(w, 1.4):
-            continue
-        site.piece('koro_ko/shard_a', w[0], w[1], ground(w[0], w[1]), rng.uniform(0, 6.28))
-        site.circle(w[0], w[1], 1.0, ground(w[0], w[1]) + 4.0)
-        huts.append((w, 1.0)); n_shard += 1
+    # ---- the Drifts: red signal flags along the way, ice statues by the tunnel's mouth ----
+    mouth = t0 + td * TUN['l']
+    side = np.array([-td[1], td[0]])
+    for sg, name in ((-1, 'carved_hau'), (1, 'carved_akaku')):
+        q = mouth + td * 5.5 + side * sg * 10.5
+        w = at(q)
+        piece(name, q, ground(*w) - Y0 - 0.15, td, scale=1.35)
+    R = np.array(placed['routes']['onu_ko'], float)[:, :2]
+    if np.hypot(*(R[0] - at(mouth))) > np.hypot(*(R[-1] - at(mouth))):
+        R = R[::-1]
+    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(R, axis=0).T))])
+    flags = 0
+    for i, m in enumerate(np.arange(6.0, min(s[-1], 420.0), 30.0)):
+        q = np.array([np.interp(m, s, R[:, a]) for a in (0, 1)])
+        t = np.array([np.interp(m + 2, s, R[:, a]) - np.interp(m - 2, s, R[:, a]) for a in (0, 1)])
+        t /= max(np.hypot(*t), 1e-6)
+        w = q + np.array([-t[1], t[0]]) * (4.2 if i % 2 else -4.2)
+        site.piece('lm/ko_flag', w[0], w[1], ground(w[0], w[1]) - 0.15, float(rng.uniform(-0.5, 0.5)) + 0.6)
+        flags += 1
 
-    lo = [ground(*(c0 + np.array([ra * 0.9 * np.cos(q), rb * 0.9 * np.sin(q)]))) for q in np.linspace(0, 6.28, 60)]
-    gaps = np.diff(sorted(s_ % LEN for s_ in first_row))
-    bearing = lambda v: round(float((np.degrees(np.arctan2(v[0], -v[1])) + 360) % 360))
-    note = {'ground': [round(min(lo), 1), round(max(lo), 1)], 'sheets': sum(1 for p_ in site.pieces if '/slab_' in p_['m']), 'first_row': len(first_row),
-            'widest_step_between_two_sheets_m': round(float(np.sort(gaps)[-3]), 1), 'gate_bears_deg': bearing(g), 'gate_clear_m': 2 * GATE, 'back_way_bears_deg': bearing(nb),
-            'sanctum_bears_deg': bearing(sb), 'terrace_top': round(top, 2), 'huts': sum(1 for p_ in site.pieces if '/hut_' in p_['m']), 'conifers': len(trees), 'spires': n_spire + 2,
-            'plaza_clear_m': plaza, 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
+    # ---- nothing of the island's grows or lies in the village, in its ice, in the chasm and in the ways in ----
+    full = np.array(P['ring'], float)
+    tn = np.gradient(full[:, :2], axis=0)
+    tn /= np.hypot(*tn.T)[:, None]
+    spots = [((q[0] - n[1] * q[4] * 0.5, q[1] + n[0] * q[4] * 0.5), q[4] * 0.55 + 3.0) for q, n in zip(full[::7], tn[::7])]
+    hull = [tuple(p) for p in ring] + [(84, -46), (-66, -46)]
+    spots += [((x, y), 16.0) for x in range(-90, 120, 20) for y in range(-44, 70, 20) if inside((x, y), hull)]
+    spots += [((q[0], q[1]), q[2] + 3.0) for q in P['chasm']]
+    for q, r in spots:
+        w = at(q)
+        site.keep.append((w[0], w[1], r))
+    for q, r in (((8, -82), 13.0), ((10, -98), 11.0), (tuple(mouth + td * 6), 10.0), (tuple(mouth + td * 18), 9.0)):
+        w = at(q)
+        site.keep.append((w[0], w[1], r))
+    note = {'houses': houses, 'rooms_in_the_ice': rooms, 'lights': len(lights), 'conifers': n_tree, 'crystals': n_shard, 'flags': flags,
+            'wall_m': sum(q['l'] for q in P['wall']), 'tunnel_m': TUN['l'], 'decks': len(site.decks), 'pieces': len(site.pieces)}
     return site, note
 
 
@@ -1707,7 +1656,14 @@ def main():
     placed = json.load(open(f'{W.OUT}/placed.json'))
     h = T['h'].astype(np.float64)
     sites, notes = [], {}
+    # (`--only=ko_koro[,...]`: those built again, the others as they stand in out/structures.json; not after the ground has changed)
+    only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), None)
+    kept = {s['id']: s for s in json.load(open(f'{W.OUT}/structures.json'))['sites']} if only else {}
+    casts = json.load(open(f'{W.OUT}/casts.json')) if only else {}
     for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui):   # (Onu-Koro: a map of its own, tools/onu)
+        if only and build.__name__ not in only and build.__name__ in kept:
+            sites.append(kept[build.__name__])
+            continue
         built, note = build(h, placed)
         for site in built if isinstance(built, list) else [built]:
             sites.append(site.out())
@@ -1716,8 +1672,9 @@ def main():
     kits = sorted({p['m'].split('/')[0] for s in sites for p in s['pieces']})
     # the solid things as laid out throw the ground's far shadow (03_export.py); the game's bodies walk round them
     # fitted to what is drawn (solids.py)
-    json.dump({s['id']: s['obstacles'] for s in sites}, open(f'{W.OUT}/casts.json', 'w'), separators=(',', ':'))
-    for line in solids.fit(sites, h, T):
+    fresh = [s for s in sites if s is not kept.get(s['id'])]
+    json.dump({s['id']: casts.get(s['id']) if s not in fresh else s['obstacles'] for s in sites}, open(f'{W.OUT}/casts.json', 'w'), separators=(',', ':'))
+    for line in solids.fit(fresh, h, T):
         print(line)
     json.dump({'kits': kits, 'sites': sites}, open(f'{W.OUT}/structures.json', 'w'), separators=(',', ':'))
     json.dump(PAINT, open(f'{W.OUT}/paint.json', 'w'), separators=(',', ':'))

@@ -50,16 +50,23 @@ function COMPONENTS(t) {
   return T;
 }
 
+const SOLID = /_solid$/;
+/** What of a landmark is drawn: all but the shape it only stands a body against (landmarkMound). */
+export const drawnParts = (parts) => new Map([...parts].filter(([m]) => !SOLID.test(m)));
+
 /**
  * The ground a landmark makes (ground.js addMound): the top of what is drawn at its finest level, as a height grid in
  * its own frame. Everything it is made of is ground - its rock, its terrace, its stairs, its bridge - so a body walks
  * up its steps, along its deck and over its rock where what is drawn is, is stopped by its walls, and may jump off.
+ * One that leans out over a way (Ko-Koro's glaciers) brings a shape of its own to stand against instead: a material named
+ * `<..>_solid`, never drawn (drawnParts); when there is one, it alone is the ground.
  * @param {Map} parts parseLandmark's
  * @param {number} [cell] m between the grid's points
  * @param {object[]} [clear] the landmark's ways with headroom (clearClip)
  */
 export function landmarkMound(parts, cell = 0.4, clear = []) {
-  const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_fall$/.test(m))   // (falling water is no ground)
+  const solid = [...parts.keys()].some((m) => SOLID.test(m));
+  const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_fall$/.test(m) && (!solid || SOLID.test(m)))   // (falling water is no ground)
     .map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
   const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
   if (g) for (const c of clear) { if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }

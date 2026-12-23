@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseLandmark, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay } from '../../../src/js/world/landmarksData.js';
+import { parseLandmark, drawnParts, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay } from '../../../src/js/world/landmarksData.js';
 
 const ROOT = new URL('../../../assets/world/landmarks/', import.meta.url);
 const LIST = JSON.parse(readFileSync(new URL('landmarks.json', ROOT))).landmarks;
@@ -83,7 +83,7 @@ test('every landmark in landmarks.json is in the files it names, at three levels
   for (const L of LIST) {
     const parts = parseLandmark(new Uint8Array(readFileSync(new URL(`${L.id}.glb`, ROOT))));
     let tris = [0, 0, 0];
-    for (const [, e] of parts) for (let k = 0; k < 3; k++) {
+    for (const [, e] of drawnParts(parts)) for (let k = 0; k < 3; k++) {       // (`*_solid`: a shape bodies stand against, never drawn)
       // (a piece's small ironwork, or a path's stones, may be left out far off: gone at a level, gone at the next)
       if (!e.lods[k] && k && L.copies && e.lods[0] && !e.lods[k + 1]) continue;
       assert.ok(e.lods[k], `${L.id}: a material without level ${k}`);

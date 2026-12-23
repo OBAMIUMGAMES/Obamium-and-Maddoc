@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import lmlib as L  # noqa: E402
 
-ARGS = sys.argv[sys.argv.index('--') + 1:]
+ARGS = sys.argv[sys.argv.index('--') + 1:]                              # (ko_city.py builds with the same parts, in ice)
 OUT = ARGS[0]
 OPT = {a.split('=', 1)[0][2:]: a.split('=', 1)[1] for a in ARGS if a.startswith('--') and '=' in a}
 PLAN = json.load(open(os.path.join(HERE, '..', 'matanui', 'data', 'ta_koro_plan.json')))
@@ -50,6 +50,8 @@ OWNER = OPT.get('src', 'tools/.cache/owner/props')
 TILE = 4.0
 V = Vector
 UP = V((0, 0, 1))
+# what lies in the dark takes this much of each colour (its openness to a power), and what shines on stone lights it so
+DARK, SHINE, PREFIX = (1.0, 1.0, 1.0), (1.25, 0.52, 0.13), 'ta'
 COLOURS = {'glow': (1.0, 0.40, 0.07), 'iron': (0.075, 0.068, 0.066), 'void': (0.012, 0.010, 0.010), 'gem': (0.50, 0.018, 0.012)}
 
 
@@ -95,6 +97,7 @@ class Mesh:
                 if k not in skip:
                     self.poly(mat, [T(q[s]) for s in f], None, tone)
             return
+        edge = tuple(t * 1.06 for t in tone) if isinstance(tone, tuple) else tone * 1.06
         ax = {'x': 0, 'X': 0, 'y': 1, 'Y': 1, 'z': 2, 'Z': 2}
         def inset(s, a):                                              # the corner s as the face across axis a has it
             p = q[s].copy()
@@ -117,12 +120,12 @@ class Mesh:
                     p = [inset(lo, o1), inset(hi, o1), inset(hi, o2), inset(lo, o2)]
                     n = (p[1] - p[0]).cross(p[3] - p[0])
                     w = V([0, 0, 0]); w[o1], w[o2] = s1, s2
-                    self.poly(mat, [T(v) for v in (p if n.dot(w) > 0 else p[::-1])], None, tone * 1.06)
+                    self.poly(mat, [T(v) for v in (p if n.dot(w) > 0 else p[::-1])], None, edge)
         for s in q:                                                   # and its corners
             if any('xXyYzZ'[2 * o + (s[o] > 0)] in skip for o in range(3)):
                 continue
             p = [inset(s, 0), inset(s, 1), inset(s, 2)]
-            self.poly(mat, [T(v) for v in (p if (p[1] - p[0]).cross(p[2] - p[0]).dot(V(s)) > 0 else p[::-1])], None, tone * 1.06)
+            self.poly(mat, [T(v) for v in (p if (p[1] - p[0]).cross(p[2] - p[0]).dot(V(s)) > 0 else p[::-1])], None, edge)
 
     def drum(self, mat, c, prof, n, tone=1.0, a0=0.0, a1=2 * math.pi, smooth=True, cap=None, turn=0.0, ledge='ta_slab', flat=0.35):
         """A turned wall round c: prof [(r, z)] from its foot up, n sides; the picture goes round it a whole number of times."""
@@ -1523,7 +1526,7 @@ def shade(m, tree, ground, seed):
         for x in (-1, 0, 1):
             for y in (-1, 0, 1):
                 cells.setdefault((math.floor(q.x / 6) + x, math.floor(q.y / 6) + y), []).append(i)
-    memo, out = {}, []
+    memo, open_, out = {}, {}, []
     for mat, pts, uv, tone, sm in m.f:
         if mat in ('ta_glow', 'ta_void'):
             out.append([tone[i] if isinstance(tone, tuple) else tone for i in range(len(pts))])
@@ -1552,6 +1555,7 @@ def shade(m, tree, ground, seed):
                 ao = max(0.0, 1 - hit / len(D))
                 if back > 0.4 * len(D):                               # (inside something solid: never seen, but its neighbours lean on it)
                     ao = max(ao, 0.6)
+                open_[key] = 0.30 + 0.70 * ao ** 0.9
                 st = 1.0 + 0.16 * noise.noise(q * 0.21 + V((seed, 0, 0))) + 0.10 * noise.noise(q * 0.7 + V((0, seed, 0)))
                 memo[key] = (0.30 + 0.70 * ao ** 0.9) * st
             w = 0.0
@@ -1564,8 +1568,12 @@ def shade(m, tree, ground, seed):
                 l = math.sqrt(l2) + 1e-6
                 w += k * max(0.0, 0.25 + 0.75 * d.dot(n) / l) / (0.6 + l2) * (1 - l2 / 36) * (1 if face_ is None else 0.35 + 0.65 * max(0.0, -d.dot(face_) / l))
             w = min(w, 1.6) * (0.4 + 0.6 * min(1.0, memo[key]))
-            g = memo[key] * tone
-            row.append((g + 1.25 * w, g + 0.52 * w, g + 0.13 * w))
+            if DARK == (1.0, 1.0, 1.0):
+                g = memo[key] * tone
+                row.append((g + SHINE[0] * w, g + SHINE[1] * w, g + SHINE[2] * w))
+            else:
+                t3 = tone if isinstance(tone, tuple) else (tone,) * 3
+                row.append(tuple(memo[key] / open_[key] * open_[key] ** d * t_ + s_ * w for d, t_, s_ in zip(DARK, t3, SHINE)))
         out.append(row)
     return out
 
@@ -1680,4 +1688,5 @@ def main():
             print('PIECE', name, {k: v['total'] for k, v in t.items()}, flush=True)
 
 
-main()
+if __name__ == '__main__':
+    main()

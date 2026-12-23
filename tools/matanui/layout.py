@@ -234,9 +234,9 @@ ROUTES = {
     'po_quarry':  [(569, 25), (595, 40), (619, 50)],                                                  # the junction to the Quarry's mouth
     'po_tiro':    [(470, 70), (462, 110), (452, 140), (440, 160)],                                    # Po-Koro down into Tiro Canyon
     'tiro_onu':   [(352, 196), (322, 200), (296, 190), (278, 168), (262, 150), (255, 143)],           # the canyon's west end to the cove of the Onu-Wahi coast
-    'onu_ko':     [(322, 200), (300, 250), (262, 300), (228, 352), (212, 410), (214, 460), (215, 492)],  # the west-coast pass up to Ko-Koro
+    'onu_ko':     [(322, 200), (300, 250), (262, 300), (228, 352), (212, 410), (217, 446), (227, 463), (229.9, 468.9)],  # the west-coast pass to the Drifts behind Ko-Koro: the tunnel into its Sanctum (ko_plan.py TUNNEL)
     'ko_beach':   [(240, 322), (226, 336), (212, 352), (200, 364)],                                   # down from the pass to Ko-Wahi Beach
-    'ko_le':      [(215, 508), (232, 545), (262, 580), (296, 606), (336, 626), (372, 640)],           # down the southern snowfields to Kini-Nui's valley
+    'ko_le':      [(217.7, 525.5), (221.5, 536), (233, 552), (262, 580), (296, 606), (336, 626), (372, 640)],           # down the southern snowfields to Kini-Nui's valley
     'kini_le':    [(392, 662), (398, 712), (408, 760), (420, 806), (428, 838)],                       # the jungle floor south to Le-Koro
     'kini_ta':    [(412, 648), (440, 690), (480, 722), (540, 742), (600, 742), (648, 728)],           # round Mangai's southern foot to Lake Pala
     'ihu_pass':   [(412, 632), (436, 606), (472, 588), (512, 572), (552, 530), (578, 470)],           # the North March: the saddle between Ihu and the Mangai, to the Hura-Mafa's head

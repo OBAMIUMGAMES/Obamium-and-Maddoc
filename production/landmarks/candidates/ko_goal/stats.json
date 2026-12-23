@@ -1,0 +1,15 @@
+{
+ "LOD0": {
+  "ko_slab": 312,
+  "ko_iron": 112,
+  "total": 424
+ },
+ "LOD1": {
+  "ko_slab": 156,
+  "total": 156
+ },
+ "LOD2": {
+  "ko_slab": 76,
+  "total": 76
+ }
+}

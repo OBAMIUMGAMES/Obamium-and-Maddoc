@@ -1188,7 +1188,7 @@ export const CONFIG = {
       near: 330, mid: 800, far: 2500, slack: 1.12,
       stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', koro_po: 'sandstone', kini_nui: 'cliff_tan' }, stoneScale: 1, grain: [0.55, 1.7],
       fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
-      earth: { default: 'earth_dry', koro_po: 'sand_dune', koro_ko: 'snow' }, earthGrain: [0.86, 1.16],
+      earth: { default: 'earth_dry', koro_po: 'sand_dune' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the
       // kit's colour is shown (1: as given; it is lit by nothing else)
       cave: { default: 'rock_brown' }, caveGrain: [0.62, 1.5], caveLight: 1.0,

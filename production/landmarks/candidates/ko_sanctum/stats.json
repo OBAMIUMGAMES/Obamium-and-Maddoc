@@ -1,0 +1,34 @@
+{
+ "LOD0": {
+  "ko_block": 1120,
+  "ko_slab": 22992,
+  "ko_floor": 194,
+  "ko_ice": 112,
+  "ko_warm_glow": 481,
+  "ko_snow": 4380,
+  "ko_iron": 437,
+  "ko_glow": 15052,
+  "total": 44768
+ },
+ "LOD1": {
+  "ko_block": 384,
+  "ko_slab": 6897,
+  "ko_floor": 66,
+  "ko_ice": 24,
+  "ko_warm_glow": 342,
+  "ko_snow": 1560,
+  "ko_iron": 281,
+  "ko_glow": 628,
+  "total": 10182
+ },
+ "LOD2": {
+  "ko_block": 156,
+  "ko_slab": 1857,
+  "ko_floor": 26,
+  "ko_ice": 2,
+  "ko_warm_glow": 236,
+  "ko_snow": 420,
+  "ko_iron": 185,
+  "total": 2882
+ }
+}

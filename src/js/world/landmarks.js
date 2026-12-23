@@ -20,7 +20,7 @@ import { cliffCorners } from './cliffs.js';
 import { streamReach } from './textureStream.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { createFires, firePlaces } from './fires.js';
-import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
+import { parseLandmark, landmarkMound, landmarkLevel, drawnParts } from './landmarksData.js';
 
 const _m4 = new THREE.Matrix4(), _m5 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
 const _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere();
@@ -149,11 +149,20 @@ export function createLandmarks(o) {
     return caster;
   }
 
+  /** The light of what hangs clear of the island's horizon: the same shader, a horizon that hides nothing. */
+  let openU = null, openHorizon = null;
+  function openSky() {
+    if (!openU) { openHorizon = horizonFallback(); openU = { ...U, ...openHorizon.uniforms }; }
+    return openU;
+  }
+
   /** A landmark's material `name`: its baked pictures, or its plain colour. */
   function materialOf(L, name) {
     const def = L.materials[name] || {};
-    if (def.shared && sharedMaterials.has(def.shared)) {
-      const m = sharedMaterials.get(def.shared);
+    // (`open`: it hangs high over the ground, clear of the horizon the ground under it lies behind)
+    const key = def.shared && def.shared + (L.open ? ':open' : ''), light = L.open ? openSky() : U;
+    if (key && sharedMaterials.has(key)) {
+      const m = sharedMaterials.get(key);
       if (m.own.length) pictures.set(L.id, [...(pictures.get(L.id) || []), ...m.own]);
       return { mat: m.mat, textured: m.textured, tones: true };
     }
@@ -168,12 +177,12 @@ export function createLandmarks(o) {
     // (falling water of its own, Naho Falls' triangle: the waterfalls' own shader - water.js `spout`)
     if (def.fall && o.spout) { const mat = o.spout(cfg.spout); materials.push(mat); return { mat, textured: true, water: true }; }
     const mat = t
-      ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint.clone().multiplyScalar(lift), ...tones,
+      ? litMaterial(light, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint.clone().multiplyScalar(lift), ...tones,
         roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
         ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, L.afloat && o.afloat)
       : def.unlit
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]).multiplyScalar(lift), ...tones })    // (its own light, or none)
-        : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
+        : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
     materials.push(mat);
     // (its pictures' larger levels come and go with the viewer: `follow`)
     const own = [];
@@ -183,7 +192,7 @@ export function createLandmarks(o) {
       if (!pictures.has(L.id)) pictures.set(L.id, []);
       pictures.get(L.id).push(...own);
     }
-    if (def.shared) sharedMaterials.set(def.shared, { mat, own, textured: !!t });
+    if (key) sharedMaterials.set(key, { mat, own, textured: !!t });
     return { mat, textured: !!t, tones: !!def.tones };
   }
   function geometryOf(a, textured, stone, tones) {
@@ -213,7 +222,7 @@ export function createLandmarks(o) {
     holder.name = `landmark:${L.id}`;
     const n = list.length;
     const levels = [[], [], []], places = [], casters = [], tris = [0, 0, 0], box = new THREE.Box3();
-    for (const [name, e] of parts) {
+    for (const [name, e] of drawnParts(parts)) {
       const { mat, textured, tones } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
@@ -378,7 +387,7 @@ export function createLandmarks(o) {
     const levels = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
     const tris = [0, 0, 0], casters = [];
     const sphere = new THREE.Sphere(), box = new THREE.Box3();
-    for (const [name, e] of parts) {
+    for (const [name, e] of drawnParts(parts)) {
       const { mat, textured, stone, water, tones } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
@@ -478,6 +487,7 @@ export function createLandmarks(o) {
     }
     for (const m of materials) { m.dispose(); if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); }
     shadowOnly.dispose();
+    if (openHorizon) openHorizon.dispose();
     if (fires) fires.dispose();
   }
 

@@ -1,0 +1,18 @@
+{
+ "LOD0": {
+  "ko_ice": 1920,
+  "ko_snow": 480,
+  "ko_slab": 420,
+  "total": 2820
+ },
+ "LOD1": {
+  "ko_ice": 480,
+  "ko_snow": 240,
+  "total": 720
+ },
+ "LOD2": {
+  "ko_ice": 72,
+  "ko_snow": 96,
+  "total": 168
+ }
+}

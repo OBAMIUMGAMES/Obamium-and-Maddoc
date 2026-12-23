@@ -125,7 +125,7 @@ export const LANDMARKS = [
     ['ga', 'GA-SUVA', [473.6, 0.6, -669.0]],           // (on the great pad's heart: its deck at 0.6)
     ['po', 'PO-SUVA', [-133.2, 33.38, -1346.8]],
     ['le', 'LE-SUVA', [-213.1, 28.69, 1041.9]],          // (on the plaza's deck)
-    ['ko', 'KO-SUVA', [-843.6, 136.05, 0.0]],
+    ['ko', 'KO-SUVA', [-845.6, 136.12, -10.0]],          // (on the frozen middle of the plaza: ko_koro_plan.json `suva`)
   ].map(([v, name, at]) => ({
     id: `suva_${v}`, name, dir: `suva_${v}`, files: [`suva_${v}_LOD{k}.glb`],
     at, yaw: Math.atan2(-(-325.6 - at[0]), -(364.9 - at[2])),
@@ -202,6 +202,32 @@ export const LANDMARKS = [
     id: 'ta_bridge', name: 'TA-KORO BRIDGE', dir: 'ta_bridge', files: ['ta_bridge_LOD2.glb'],
     copies: true, size: { ta_bridge_rock: 256 }, lod: [180, 520], shadow: 2, light: 2.2,
   },
+  // Ko-Koro, the village under the ice (ko_city.py, ko_ice.py; laid out by data/ko_koro_plan.json; 09_structures.py ko_koro). Built
+  // as Ta-Koro is, of its own masonry. The glaciers lean out over the streets: each brings the shape a body stands against
+  // (its material `ko_solid`). What hangs over a way (the wedged block, the two bridges) is no ground: the bridges' ways are decks.
+  ...[
+    ['hut_a', { lod: [60, 190], far: 1900 }], ['hut_c', { lod: [60, 190], far: 1900 }], ['hut_d', { lod: [70, 210], far: 1900 }],
+    ['nuju', { name: 'TURAGA NUJU\'S HOUSE', lod: [80, 240], far: 2400 }],
+    ['wall', {}], ['wall_stair', { clear: [{ x: [-6.1, 4.9], y: [2.1, 4.6], plane: [0.0, 8.0] }] }],
+    ['gate', { lod: [130, 420], clear: [{ x: [-3.5, 3.5], y: [-7.2, 4.9], floor: [0.07, 0.07], head: 5.6 }] }],
+    ['low', { lod: [130, 420], clear: [{ x: [34.3, 38.9], y: [-16.46, -12.5], along: 'y', plane: [-3, 0] }] }],
+    ['high', { lod: [130, 420], clear: [
+      { x: [26.72, 32.0], y: [10.5, 25.5], plane: [0, 4] }, { x: [50.72, 56.0], y: [12.0, 24.0], plane: [4, 8] },
+      { x: [-57.0, -51.72], y: [1.5, 10.5], plane: [4, 0] }, { x: [-63.5, -58.5], y: [42.22, 47.5], along: 'y', plane: [4, 8] }] }],
+    ['sanctum', { name: 'THE SANCTUM', lod: [130, 420], clear: [{ x: [70.6, 75.1], y: [15.6, 20.4], floor: [8.09, 8.09], head: 5.8 }, { x: [74.9, 95.1], y: [6.5, 29.5], floor: [8.09, 8.09], head: 7 }] }],
+    ...Array.from({ length: 10 }, (_, i) => [`glacier_${i}`, { lod: [150, 480], far: 6000, shadow: 0 }]),
+    ['block', { lod: [150, 480], far: 6000, mound: false, shadow: 0, open: true }],
+    ...Array.from({ length: 4 }, (_, i) => [`chasm_${i}`, { lod: [150, 480], far: 2600, shadow: 0 }]),
+    ['tunnel', { lod: [90, 280], far: 1600 }],
+    ['bridge', { lod: [100, 330], far: 2600, mound: false }], ['thin', { lod: [80, 240], far: 1600, mound: false }],
+    ['niche_door', { lod: [45, 140], far: 900 }], ['niche_window', { lod: [45, 140], far: 900, mound: false }],
+    ['lamp', { lod: [35, 110], far: 420 }], ['flag', { lod: [40, 130], far: 600, mound: false }],
+    ['scope', { lod: [50, 150], far: 700 }], ['goal', { lod: [50, 150], far: 600 }], ['shards', { lod: [45, 140], far: 700 }],
+    ['carved_akaku', { lod: [45, 140], far: 700 }], ['carved_matatu', { lod: [45, 140], far: 700 }], ['carved_hau', { lod: [45, 140], far: 700 }],
+  ].map(([p, k]) => ({
+    id: `ko_${p}`, name: 'KO-KORO', dir: `ko_${p}`, files: [`ko_${p}_LOD{k}.glb`], copies: true, size: {},
+    shared: { ko_block: 'ko_block', ko_slab: 'ko_slab', ko_ice: 'ko_ice', ko_snow: 'ko_snow', ko_pave: 'ko_pave', ko_floor: 'ko_floor' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
+  })),
   // Le-Koro (village_le.py; 09_structures.py le_koro puts every piece `lm/le_<piece>`): the treetop village's decks,
   // the plaza's eight sectors, rope bridges, the spiral stair round the great tree and the climb to it, the huts, the
   // lift. No mound (`mound: false`): what is walked on up there is the site's own decks, which a body can pass under -
@@ -464,7 +490,12 @@ async function material(id, name, m, size, aoFold = AO) {
 // stored over TONES so that a stone may be lighter than the picture.
 // `LIT`: how much lighter the game shows Ta-Koro's stone than its pictures: read by eye in the game's own evening light, so that a
 // black wall still shows its courses.
-const TONES = 2.4, LIT = 3.0, MASONRY = 'production/landmarks/candidates/ta_masonry';
+// Ko-Koro's ice and snow (ko_masonry.py) are painted as light as they are seen.
+const TONES = 2.4;
+const MASONRY = {
+  ta: { dir: 'production/landmarks/candidates/ta_masonry', lit: 3.0 },
+  ko: { dir: 'production/landmarks/candidates/ko_masonry', lit: 1.0 },
+};
 const sharedDone = new Map();
 /** Where a piece's fires burn (written beside it by ta_city.py): src/js/world/fires.js draws them. */
 function firesOf(L) {
@@ -474,9 +505,10 @@ function firesOf(L) {
 }
 async function sharedMaterial(key) {
   if (!sharedDone.has(key)) {
-    const f = (k, e) => readFileSync(`${MASONRY}/${key}_${k}.${e}`);
+    const { dir, lit } = MASONRY[key.split('_')[0]];
+    const f = (k, e) => readFileSync(`${dir}/${key}_${k}.${e}`);
     const m = await material('mason', key, { colour: f('basecolor', 'jpg'), normal: f('normal', 'png'), orm: f('orm', 'png'), ao: null, factor: [1, 1, 1], roughness: 1, metalness: 1 }, 1024);
-    sharedDone.set(key, { ...m, shared: `mason_${key}`, tones: +(TONES * LIT).toFixed(3) });
+    sharedDone.set(key, { ...m, shared: `mason_${key}`, tones: +(TONES * lit).toFixed(3) });
   }
   return { ...sharedDone.get(key) };
 }
@@ -504,7 +536,7 @@ async function main() {
       for (const [name, parts] of byMat) {
         const j = join_(parts);
         entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: (L.ground && L.ground[name]) || L.shared ? j.color : null, index: j.index });
-        t += j.index.length / 3;
+        if (!/_solid$/.test(name)) t += j.index.length / 3;          // (what a body stands against, never drawn: landmarksData.js)
       }
       tris.push(t);
     }
@@ -512,6 +544,7 @@ async function main() {
     const materials = {};
     let gpuBytes = 0;
     for (const [name, m] of Object.entries(mats)) {
+      if (/_solid$/.test(name)) continue;
       if (L.ground && L.ground[name]) {
         materials[name] = { ground: L.ground[name] };               // (painted by the island's ground shader: landmarks.js)
       } else if (L.shared && L.shared[name]) {
@@ -528,7 +561,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

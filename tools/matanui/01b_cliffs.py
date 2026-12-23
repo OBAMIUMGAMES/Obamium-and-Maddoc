@@ -164,6 +164,7 @@ def keep_out():
             out |= s
     T = np.load(f'{W.OUT}/terrain.npz')
     out |= ndi.gaussian_filter((T['route_d'] < 9.0).astype(float), 0.7) > 0.3
+    out |= ndi.binary_dilation(T['ko'] > 0, iterations=3)                     # (Ko-Koro's glaciers and its chasm clad their own ground)
     out |= ndi.distance_transform_edt(~(T['water_mask'] | T['lava_mask'])) * W.CELL < 5.0
     return out
 

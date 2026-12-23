@@ -1,0 +1,26 @@
+{
+ "LOD0": {
+  "ko_pave": 1062,
+  "ko_slab": 6024,
+  "ko_floor": 1804,
+  "ko_block": 392,
+  "ko_snow": 2782,
+  "total": 12064
+ },
+ "LOD1": {
+  "ko_pave": 513,
+  "ko_slab": 454,
+  "ko_floor": 808,
+  "ko_block": 206,
+  "ko_snow": 1216,
+  "total": 3197
+ },
+ "LOD2": {
+  "ko_pave": 32,
+  "ko_slab": 98,
+  "ko_floor": 530,
+  "ko_block": 48,
+  "ko_snow": 160,
+  "total": 868
+ }
+}

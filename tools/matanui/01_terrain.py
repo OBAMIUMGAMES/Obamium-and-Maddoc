@@ -30,6 +30,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 import world as W
+import ko_ground
 import layout as L
 import fields as F
 
@@ -1099,12 +1100,13 @@ def main():
     h = under_falls(under_falls(h, water_mask, water), lava_mask, lava)
     fluid = water_mask | lava_mask
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
+    h, ko = ko_ground.carve(h, notes)                                        # Ko-Koro's floor, and the chasm before its gate
 
     np.savez_compressed(f'{W.OUT}/terrain.npz', h=h.astype(np.float32), land=land, sd=sd.astype(np.float32),
                         water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask, rock_d=rock_d.astype(np.float32),
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
-                        ihu=massif.astype(np.float32), buttress=buttress.astype(np.int16), runnels=runnels.astype(np.float32), bars=gravel_bars,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
+                        ihu=massif.astype(np.float32), buttress=buttress.astype(np.int16), runnels=runnels.astype(np.float32), bars=gravel_bars, ko=ko,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)
                         **{f'w_{r}': w[r].astype(np.float32) for r in w})
     json.dump(placed, open(f'{W.OUT}/placed.json', 'w'), separators=(',', ':'))
     print('height range', round(float(h.min()), 1), round(float(h.max()), 1), notes)

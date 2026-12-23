@@ -1,0 +1,455 @@
+"""Ko-Koro's ice: the two glaciers the village lies between, the block wedged over the Sanctum, the chasm before the gate and the
+two bridges. Each a surface shaped by a function, not a set of blocks laid together: blades of ice that lean in over the
+village, deep blue clefts between them, flutes down their faces, the bands of the years, snow on their backs.
+
+    blender -b --factory-startup --python tools/landmarks/ko_ice.py -- <out_dir> --piece=glacier_0,...,glacier_9,block,chasm_0..3,bridge,thin
+
+In the plan's own frame (data/ko_koro_plan.json; the ground behind the ice from the island's own heights, out/terrain.npz).
+A glacier's look: https://www.nps.gov/mora/learn/nature/glacier-features.htm (seracs, crevasses, bands)."""
+import json
+import math
+import os
+import random
+import sys
+
+import numpy as np
+from mathutils import Vector as V
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'matanui'))
+import ko_city as K  # noqa: E402
+import ta_city as T  # noqa: E402
+import lmlib as L  # noqa: E402
+from formlib import planes, smooth, vnoise  # noqa: E402
+import world as W  # noqa: E402
+import layout as LAY  # noqa: E402
+
+P = K.P
+N_CH = 10
+RING = np.array(P['ring'])                                            # x, y, crest, lean, depth: a metre apart
+S = np.arange(len(RING), dtype=float)
+X0, Z0 = W.map_to_world(*LAY.SITES['ko_koro']['at'])
+_t = np.gradient(RING[:, :2], axis=0)
+_t /= np.hypot(*_t.T)[:, None]
+OUTN = np.stack([-_t[:, 1], _t[:, 0]], 1)                             # out of the village
+for _ in range(12):                                                   # (smoothed: the back of a bend must not cross itself)
+    OUTN[1:-1] = (OUTN[:-2] + OUTN[1:-1] * 2 + OUTN[2:]) / 4
+OUTN /= np.hypot(*OUTN.T)[:, None]
+
+
+def ground(x, y):
+    """The island's height over the plaza at a place of the plan."""
+    if ground.h is None:
+        ground.h = np.load(f'{W.OUT}/terrain.npz')['h']
+    u, v = (np.asarray(x, float) + X0 - W.X0) / W.CELL, (Z0 - np.asarray(y, float) - W.Z0) / W.CELL
+    i, k = np.floor(u).astype(int), np.floor(v).astype(int)
+    a, b, h = u - i, v - k, ground.h
+    return (h[k, i] * (1 - a) + h[k, i + 1] * a) * (1 - b) + (h[k + 1, i] * (1 - a) + h[k + 1, i + 1] * a) * b - 136.0
+
+
+ground.h = None
+
+
+# ---- the blades: where one ends and the next begins (m along the ring), how high each stands and how it is set
+_r = random.Random(5)
+CUTS = [0.0]
+while CUTS[-1] < S[-1] - 14:
+    CUTS.append(CUTS[-1] + _r.uniform(11, 23))
+CUTS[-1] = S[-1]
+CUTS = np.array(CUTS)
+TALL = np.array([_r.uniform(-0.14, 0.18) for _ in CUTS])
+SKEW = np.array([_r.uniform(-0.40, 0.40) for _ in CUTS])
+CUT = np.array([_r.choice((0.25, 0.5, 0.8, 1.0)) for _ in CUTS])                # how deep each cleft goes, and how wide it gapes
+GAPE = np.array([_r.uniform(0.8, 2.4) for _ in CUTS])
+UV = 0.36                                                             # (the ice's picture laid larger on what is seen from far)
+ROOMS = [(int(np.argmin(np.hypot(RING[:, 0] - q['at'][0], RING[:, 1] - q['at'][1]))), q['z'], q['kind']) for q in P['rooms'] if min(np.hypot(RING[:, 0] - q['at'][0], RING[:, 1] - q['at'][1])) < 1.0]
+# the way to the Drifts: straight through the ice, from the Sanctum's court (Z 8) out onto the snow behind
+TUN_S = float(np.argmin(np.abs(RING[:, 0] - 47.0) + (RING[:, 1] < 40) * 99))
+TUN_W, TUN_H, TUN_L, Z_IN = 3.4, 6.9, 27.0, P['Z'][2]
+TUN_AT, TUN_D = RING[int(TUN_S), :2], OUTN[int(TUN_S)]
+Z_OUT = float(ground(*(TUN_AT + TUN_D * (TUN_L + 1.5))))
+
+
+def floor_at(s):
+    """The village's floor at the ice's foot there: the plaza's, or a terrace's."""
+    x, y = np.interp(s, S, RING[:, 0]), np.interp(s, S, RING[:, 1])
+    f = np.zeros(np.shape(s))
+    f = np.where((x < -57) & (y > -20) & (y < 47), 4.0, f)
+    f = np.where((y > 44) & (x > -66) & (x < 3.5), 8.0, f)
+    f = np.where((x > 28) & (y > -8), 8.0, f)
+    return f
+
+
+class Cols:
+    """The ring over columns s: its line, the blades they belong to, the floor before them; `face(z)`: how far the ice stands back
+    from the line (m, less: over the village) at heights z."""
+
+    def __init__(q, s):
+        q.s = s
+        q.c = c = [np.interp(s, S, RING[:, k]) for k in range(5)]
+        n = np.stack([np.interp(s, S, OUTN[:, k]) for k in (0, 1)], 1)
+        q.n = n / np.hypot(*n.T)[:, None]
+        q.i = i = np.clip(np.searchsorted(CUTS, s, 'right') - 1, 0, len(CUTS) - 2)
+        q.a, q.b = CUTS[i], CUTS[i + 1]
+        q.u = u = (s - q.a) / (q.b - q.a)
+        q.big = big = smooth(3.0, 16.0, c[2])                         # (by the lookout the ice sinks to a kerb)
+        q.end = smooth(0.0, 5.0, s) * smooth(S[-1], S[-1] - 5.0, s)
+        q.H = c[2] * (1 + big * (TALL[i] + 0.12 * np.sin(np.pi * u) ** 0.8 - 0.06 + 0.26 * planes(s / 6.5, s * 0, 3, 0.7)))
+        q.left = u < 0.5
+        q.cut, q.gape = np.where(q.left, CUT[i], CUT[i + 1]), np.where(q.left, GAPE[i], GAPE[i + 1])
+        q.fl = floor_at(s)
+        q.door = smooth(6.4, 4.4, np.abs(s - TUN_S))                  # (the way to the Drifts)
+
+    def face(q, z):
+        s, u, big, fl, H, i = q.s, q.u, q.big, q.fl, q.H, q.i
+        over = np.clip((z - fl - 7.5) / np.maximum(H - fl - 7.5, 4), 0, 1)
+        lean = -1.45 * q.c[3] * over ** 1.9 * (0.6 + 0.6 * np.sin(np.pi * u))           # in over the village, higher up
+        ss = s + SKEW[i] * z * 0.5                                    # (the flutes slant)
+        # (the clefts wander as they rise: columns would stand like a fence)
+        wand = 2.2 * vnoise(z / 13, np.where(q.left, i, i + 1) * 7.3, 19) * smooth(0, 10, z - fl)
+        cleft = np.abs(np.where(q.left, s - q.a, s - q.b) - wand)
+        belly = -1.9 * big * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.7 * smooth(0, 6, z - fl)
+        gap = 5.0 * q.cut * big * np.exp(-(cleft / q.gape) ** 2) * (0.45 + 0.55 * smooth(0, 8, z - fl))
+        fluted = np.abs(((ss / 2.7 + 0.35 * vnoise(ss / 6, z / 9, 7)) % 1) - 0.5) * 2
+        d = lean + belly + gap + big * (0.45 * (1 - fluted ** 1.6) + 4.2 * planes(ss / 12.0, z / 15.0, 13, 0.7) + 2.0 * planes(ss / 5.2, z / 7.5, 11, 0.7)
+                                        + 0.6 * planes(ss / 2.3, z / 3.4, 17, 0.7) + 0.18 * np.sin(z * 1.9 + 1.4 * vnoise(s / 9, z / 9, 5)))
+        flat = q.door * smooth(fl + 12.0, fl + 8.4, z)                # what is cut into it keeps its face plain
+        for r, zr, kind in ROOMS:
+            flat = np.maximum(flat, smooth(4.2, 2.6, np.abs(s - r)) * (smooth(zr + 7.0, zr + 3.6, z) if kind == 'door' else smooth(3.4, 1.9, np.abs(z - zr))))
+        d = np.maximum(d, np.where(z < fl + 7.0, 0.0, -9.0)) * (1 - flat)
+        low = smooth(fl + 7.5, fl + 4.0, z)                           # (nothing leans over a street under 5 m)
+        d = np.where(low > 0, np.maximum(d, -(1 - low) * 9), d) * q.end
+        return d, gap
+
+
+def face_grid(s, rows, back):
+    """The glacier over columns s: rows of points from its foot up its face, over its crest and down its back."""
+    q = Cols(s)
+    c, n, H, big, end, u = q.c, q.n, q.H, q.big, q.end, q.u
+    G, tone, U = [], [], []
+    hole = np.abs(s - TUN_S) < TUN_W                                  # (over the tunnel the ice begins above its lintel)
+    z0 = np.where(hole, Z_IN + TUN_H, -3.0)
+    for r in rows:                                                    # ---- the face, r 0..1 from under the floor to the crest
+        z = z0 + (H - z0) * r
+        t = np.clip(z / np.maximum(H, 1), 0, 1)
+        d, gap = q.face(z)
+        G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, z], 1))
+        deep = np.clip(gap / 4.0, 0, 1)
+        pale = smooth(0.15, 0.95, t + 0.25 * vnoise(s / 8, z / 7, 29))       # (old blue ice at the foot, white new ice above)
+        tone.append(np.stack([0.84 - 0.50 * deep + 0.42 * pale, 0.94 - 0.28 * deep + 0.24 * pale, 1.00 - 0.12 * deep + 0.12 * pale], 1))
+        U.append(np.stack([s, np.zeros(len(s)) + z], 1) * UV)
+    crest_d = np.hypot(G[-1][:, 0] - c[0], G[-1][:, 1] - c[1]) * np.sign((G[-1][:, 0] - c[0]) * n[:, 0] + (G[-1][:, 1] - c[1]) * n[:, 1])
+    nice = len(G)
+    dep, bx, by, zb = foot_line(q)
+    # ---- the snow on it: a lip over the crest, then down its back to the land
+    lip = [(-0.55 * big, -0.75), (-0.75 * big, -0.05), (-0.45 * big, 0.55), (0.5, 0.95)]
+    for k, dz in lip:
+        w = 1 + 0.5 * vnoise(s / 2.6, s * 0 + dz, 31)
+        d = crest_d + k * w
+        G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, H + dz * (0.5 + 0.5 * big) * (w if dz < 0 else 1)], 1))
+    calm = 1 - q.door
+    for r in back:
+        d = crest_d + 0.5 + (dep - crest_d - 0.5) * r
+        z = (H + 0.95 * (0.5 + 0.5 * big)) * (1 - r ** 1.5) + zb * r ** 1.5 + np.sin(np.pi * r) * (1.4 * big * vnoise(s / 8, r * 2.6 + s * 0, 41) + big * 0.9 * planes(s / 9, r * 2.5 + s * 0, 43, 0.5)) * calm
+        G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, z], 1))
+    return np.array(G), np.array(tone), np.array(U), nice
+
+
+def foot_line(q):
+    """Where its back meets the land: how far out, the place, the height (over the tunnel: its roof's edge)."""
+    dep = q.c[4] * (1 + 0.25 * q.big * vnoise(q.s / 11, q.s * 0, 23) * (1 - q.door)) * (0.35 + 0.65 * q.end)
+    dep = dep * (1 - q.door) + (TUN_L - 1.4) * q.door
+    bx, by = q.c[0] + q.n[:, 0] * dep, q.c[1] + q.n[:, 1] * dep
+    zb = np.minimum(ground(bx, by), q.H) - 2.5
+    return dep, bx, by, np.where(np.abs(q.s - TUN_S) < TUN_W, Z_OUT + TUN_H + 0.3, zb)
+
+
+def rowset(lod):
+    face = [30, 14, 6][lod]
+    return np.linspace(0, 1, face + 1), np.linspace(0, 1, [8, 4, 2][lod] + 1)[1:]
+
+
+def columns(s0, s1, lod):
+    """The columns of a stretch: even, but one in every cleft and one on each side of it."""
+    step = [1.25, 2.8, 6.5][lod]
+    s = list(np.linspace(s0, s1, max(2, round((s1 - s0) / step)) + 1))
+    if lod < 2:
+        for c in CUTS:
+            for q in ((c - 1.0, c, c + 1.0) if lod == 0 else (c,)):
+                if s0 + 0.3 < q < s1 - 0.3:
+                    s = [v for v in s if abs(v - q) > step * 0.42 or v in (s0, s1)] + [q]
+    for q in (TUN_S - TUN_W - 0.02, TUN_S - TUN_W + 0.02, TUN_S + TUN_W - 0.02, TUN_S + TUN_W + 0.02):      # (the tunnel's two jambs)
+        if s0 < q < s1:
+            s = [v for v in s if abs(v - q) > 0.6 or v in (s0, s1) or abs(abs(v - TUN_S) - TUN_W) < 0.03] + [q]
+    return np.array(sorted(s))
+
+
+def solid(m, s0, s1):
+    """What stops a body there (the piece's `ko_solid`: landmarksData.js): the face as it stands at a body's height, straight up to the
+    crest, then its back. The ice that leans out overhead stops no one; the tunnel is left open."""
+    for a, b in ((s0, min(s1, TUN_S - TUN_W)), (max(s0, TUN_S + TUN_W), s1)):
+        if b - a < 0.3:
+            continue
+        s = np.linspace(a, b, max(2, round((b - a) / 0.8)) + 1)
+        q = Cols(s)
+        d0 = np.maximum(q.face(q.fl + 1.4)[0], q.face(q.fl + 2.6)[0]) + 0.1
+        dep, bx, by, zb = foot_line(q)
+        rows = []
+        for d, z in ((d0, np.minimum(-2.0, q.H - 1)), (d0 + 0.15, q.H), (np.maximum(d0 + 1, dep * 0.45), q.H * 0.75 + zb * 0.25), (dep, zb)):
+            rows.append([V((q.c[0][j] + q.n[j, 0] * d[j], q.c[1][j] + q.n[j, 1] * d[j], z[j])) for j in range(len(s))])
+        for A, B in zip(rows, rows[1:]):
+            for j in range(len(s) - 1):
+                m.poly('ko_solid', [A[j], A[j + 1], B[j + 1], B[j]])
+
+
+def glacier(i):
+    def mk(lod):
+        m = T.Mesh(lod)
+        s0, s1 = S[-1] * i / N_CH, S[-1] * (i + 1) / N_CH
+        s = columns(s0, min(S[-1], s1 + (0.0 if i == N_CH - 1 else 0.02)), lod)
+        G, tone, U, nice = face_grid(s, *rowset(lod))
+        # (the ring runs with the village on its right: seen from it, its columns run to the right)
+        K.sheet(m, 'ko_ice', G[:nice], uv=U, crease=34, tone=tone, flip=False)
+        B = G[nice - 1:]
+        K.sheet(m, 'ko_snow', B, uv=np.stack([B[..., 0] + B[..., 2] * .35, B[..., 1] + B[..., 2] * .6], -1), crease=60)
+        for e, col in ((0, 0), (N_CH - 1, -1)):                       # the two ends of the ring, closed
+            if i == e:
+                p = [V(q) for q in G[:, col]]
+                c = sum(p, V((0, 0, 0))) / len(p)
+                for a, b in zip(p, p[1:] + p[:1]):
+                    m.poly('ko_ice', [a, b, c] if col else [b, a, c])
+        if lod == 0:                                                  # icicles under the lip, in runs
+            solid(m, s0, s1)
+            rng = random.Random(i + 40)
+            lipz = G[nice]
+            for a, b in zip(lipz, lipz[1:]):
+                if rng.random() < 0.55 and a[2] > 9:
+                    q = a + (b - a) * rng.random()
+                    K.icicle(m, (q[0], q[1], q[2] + 0.1), rng.uniform(0.8, 3.4), rng, 0.16)
+        return m
+    return mk
+
+
+def block(lod):
+    """The block of ice that parted the two glaciers: come to rest on both, over the Sanctum's roof."""
+    m = T.Mesh(lod)
+    n, k = [(40, 9), (22, 6), (10, 3)][lod]
+    C, half, z0, z1 = np.array([93.0, 13.0]), (25.0, 36.0), 45.0, 67.0
+    rows = []
+    prof = [(0.0, -0.10, 0), (0.38, -0.08, 0), (0.70, 0.0, 0), (0.88, 0.08, 1), (0.97, 0.20, 1), (1.03, 0.38, 1), (1.0, 0.56, 1), (0.97, 0.74, 1), (0.92, 0.90, 1)]
+    if lod == 2:
+        prof = [(0.0, 0.0, 0), (0.90, 0.05, 1), (1.02, 0.4, 1), (0.92, 0.9, 1)]
+    # an uneven outline of few corners, each kept
+    A = np.array([0.25, 1.15, 2.05, 2.75, 3.6, 4.35, 5.35])
+    q = np.array([1.15, 1.10, 1.22, 0.98, 1.20, 1.02, 1.25])
+    a = np.unique(np.concatenate([np.linspace(0, 2 * np.pi, n + 1), A]))
+    a = a[np.concatenate([[True], np.diff(a) > 0.03])]
+    aa, qq = np.concatenate([A - 2 * np.pi, A, A + 2 * np.pi]), np.tile(q, 3)
+    cx, cy = qq * np.cos(aa), qq * np.sin(aa)
+    j = np.clip(np.searchsorted(aa, a, 'right') - 1, 0, len(aa) - 2)
+    ta = np.array([(lambda p0, p1, d: (p0[0] * (p1[1] - p0[1]) - p0[1] * (p1[0] - p0[0])) / (d[0] * (p1[1] - p0[1]) - d[1] * (p1[0] - p0[0])))((cx[v], cy[v]), (cx[v + 1], cy[v + 1]), (math.cos(w), math.sin(w))) for v, w in zip(j, a)])
+    ox, oy = ta * np.cos(a) * half[0], ta * np.sin(a) * half[1]
+    tilt = lambda x, y: 0.16 * x - 0.05 * y
+    for r, t, wall in prof:
+        z = z0 + (z1 - z0) * t
+        d = (4.0 * planes(a * 3.2, z / 13 + a * 0, 61, 0.7) + 1.6 * planes(a * 8, z / 6 + a * 0, 67, 0.7)) * wall
+        d[-1] = d[0]
+        x, y = ox * r + np.cos(a) * d, oy * r + np.sin(a) * d
+        under = (1.2 * vnoise(x / 7, y / 7, 71) + 4.0 * planes(x / 13, y / 13, 73, 0.7)) * (0.0 if wall else 1.0)
+        rows.append(np.stack([C[0] + x, C[1] + y, z + tilt(x, y) + under], 1))
+    G = np.array(rows)
+    G[:, -1] = G[:, 0]
+    u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(G[-1][:, 0]), np.diff(G[-1][:, 1])))])
+    v = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
+    hz = np.broadcast_to(np.linspace(0, 1, len(G))[:, None], G.shape[:2])
+    side_uv = np.array(np.stack(np.broadcast_arrays(u[None], v[:, None]), -1) * UV)
+    under_ = [i for i, p in enumerate(prof) if not p[2]]
+    k_ = under_[-1] + 1
+    tn = np.stack([0.74 + 0.45 * hz, 0.92 + 0.22 * hz, 1.04 + 0.08 * hz], -1)
+    K.sheet(m, 'ko_ice', G[:k_ + 1], uv=G[:k_ + 1, :, :2] * UV, crease=28, tone=tn[:k_ + 1])
+    K.sheet(m, 'ko_ice', G[k_:], uv=side_uv[k_:], crease=28, tone=tn[k_:])
+    top = []
+    for r, dz in ((0.92, 0.0), (0.95, 0.35), (0.93, 1.1), (0.82, 1.8), (0.55, 2.7), (0.25, 3.2), (0.0, 3.3)):
+        x, y = (G[-1][:, 0] - C[0]) * r / 0.92, (G[-1][:, 1] - C[1]) * r / 0.92        # (the ice's own uneven rim: no gap under the snow)
+        top.append(np.stack([C[0] + x, C[1] + y, z0 + (z1 - z0) * 0.9 + tilt(x, y) + dz + 0.5 * vnoise(x / 6, y / 6, 77) * (r < 0.92)], 1))
+    top = np.array(top)
+    top[:, -1] = top[:, 0]
+    top[0] = G[-1]
+    K.sheet(m, 'ko_snow', top, uv=np.stack([top[..., 0] + top[..., 2] * .3, top[..., 1] + top[..., 2] * .5], -1), crease=60)
+    if lod == 0:
+        rng = random.Random(3)
+        for _ in range(46):
+            w = rng.uniform(0, 2 * math.pi)
+            e = np.interp(w, a, np.arange(len(a)))
+            p = G[3 if len(G) > 3 else 1][int(e)]
+            K.icicle(m, (C[0] + (p[0] - C[0]) * 0.985, C[1] + (p[1] - C[1]) * 0.985, z0 + 1.0 + tilt(p[0] - C[0], p[1] - C[1])), rng.uniform(1.5, 5.0), rng, 0.3)
+    return m
+
+
+# ------------------------------------------------------------------------------------------------ the chasm and its bridges
+def chasm_line():
+    ch = np.array(P['chasm'], float)
+    s = np.arange(ch[0, 0], ch[-1, 0] + 0.5, 1.0)
+    g = lambda q, k: np.convolve(np.pad(q, 24, 'edge'), np.exp(-(np.arange(-24, 25) / k) ** 2 / 2) / np.exp(-(np.arange(-24, 25) / k) ** 2 / 2).sum(), 'valid')
+    return s, g(np.interp(s, ch[:, 0], ch[:, 1]), 8), g(np.interp(s, ch[:, 0], ch[:, 2]), 6), g(np.interp(s, ch[:, 0], ch[:, 3]), 6)
+
+
+def chasm(i, parts=4):
+    """A stretch of the chasm's two walls, from their snowy lips to its floor."""
+    def mk(lod):
+        m = T.Mesh(lod)
+        x, y, w, f = chasm_line()
+        lo, hi = x[0] + (x[-1] - x[0]) * i / parts, x[0] + (x[-1] - x[0]) * (i + 1) / parts
+        s = np.linspace(lo, hi, max(2, round((hi - lo) / [2.2, 4.5, 11][lod])) + 1)
+        yy, ww, ff = np.interp(s, x, y), np.interp(s, x, w), np.interp(s, x, f)
+        slope = np.gradient(yy, s)
+        nn = np.stack([-slope, np.ones(len(s))], 1) / np.sqrt(1 + slope ** 2)[:, None]
+        end = smooth(x[0], x[0] + 14, s) * smooth(x[-1], x[-1] - 8, s)
+        for side in (1, -1):
+            G, U, tone = [], [], []
+            lipx, lipy = s + nn[:, 0] * side * (ww + 0.9), yy + nn[:, 1] * side * (ww + 0.9)
+            top = ground(lipx, lipy)
+            rows = np.linspace(0, 1, [17, 9, 4][lod])
+            for r in rows:
+                z = ff - 2.0 + (top - ff + 1.9) * r
+                ss = s + side * 50
+                d = 0.4 * (1 - r) + end * (2.6 * planes(ss / 10, z / 12, 81, 0.7) + 0.9 * planes(ss / 4, z / 5, 83, 0.7) + 1.1 * np.sin(np.pi * r) * vnoise(ss / 9, z / 14, 85) - 0.8)
+                d = np.minimum(d, 1.2) if r < 0.9 else np.minimum(d, 0.0) * 0
+                # (always before the ground's own wall, which goes down over 4.5 m inside the edge: matanui/ko_ground.py carve)
+                t = np.interp(1 - r, smooth(0, 1, np.linspace(0, 1, 33)), np.linspace(0, 1, 33))
+                off = ww - 0.4 - (4.5 * t + 1.0 * min(1.0, 5 * (1 - r))) - np.maximum(d, -0.2) * 0.9
+                G.append(np.stack([s + nn[:, 0] * side * off, yy + nn[:, 1] * side * off, z], 1))
+                U.append(np.stack([s, z], 1) * UV)
+                k = 1 - r
+                tone.append(np.tile([1.0 - 0.42 * k, 1.0 - 0.22 * k, 1.0 - 0.10 * k], (len(s), 1)))
+            G, U, tone = np.array(G), np.array(U), np.array(tone)
+            K.sheet(m, 'ko_ice', G, uv=U, crease=34, tone=tone, flip=side < 0)
+            B = [G[-1]]
+            for off, dz in ((-0.75, 0.06), (-0.35, 0.55), (0.9, 0.42), (2.8, -0.25)):
+                q = ww + off + 0.3 * vnoise(s / 3, s * 0 + off, 91)
+                px, py = s + nn[:, 0] * side * q, yy + nn[:, 1] * side * q
+                bz = np.where(np.abs(px - P['bridge']['a'][0]) < 5.0, 0.25, 1.0)
+                g = top if off < 1 else ground(px, py)
+                B.append(np.stack([px, py, g + dz * (bz if dz > 0 else 1)], 1))
+            B = np.array(B)
+            K.sheet(m, 'ko_snow', B, uv=np.stack([B[..., 0], B[..., 1] + B[..., 2] * .5], -1), crease=70, flip=side < 0)
+            if lod == 0:
+                rng = random.Random(i * 7 + side)
+                for a, b in zip(G[-1], G[-1][1:]):
+                    if rng.random() < 0.5:
+                        q = a + (b - a) * rng.random()
+                        K.icicle(m, (q[0], q[1], q[2] - 0.1), rng.uniform(0.7, 2.6), rng, 0.13)
+        return m
+    return mk
+
+
+def span(a, b, w, rise, deep, z, seed, posts=0, rail=0.0):
+    """A bridge of ice a glacier left standing: a slab that swells at its ends, thin in the middle, snow trodden along its back."""
+    def mk(lod):
+        m = T.Mesh(lod)
+        A, B = np.array(a, float), np.array(b, float)
+        ln = np.hypot(*(B - A))
+        d = (B - A) / ln
+        n = np.array([-d[1], d[0]])
+        k = [22, 10, 5][lod]
+        t = np.linspace(0, 1, k + 1)
+        e = np.abs(2 * t - 1)
+        top = z + rise * (1 - e ** 2)
+        hw = w / 2 * (1 + 0.55 * e ** 3 + 0.05 * vnoise(t * 9, t * 0, seed))
+        thick = deep * (0.42 + 1.5 * e ** 2.4)
+        sec = [(-0.10, -1.0), (0.42, -0.86), (0.80, -0.52), (1.02, -0.18), (0.97, 0.02)] if lod < 2 else [(0.0, -1.0), (1.0, -0.2), (0.97, 0.02)]
+        prof = [(-u, v) for u, v in sec[::-1][:-1]] + [(-0.0, -1.0)] + sec[1:]
+        G = []
+        for u, v in prof:                                             # across the section, from its left edge under to its right
+            rough = (0.55 * planes(t * ln / 3.2, u * 1.6 + t * 0, seed + 3, 0.6) + 0.25 * vnoise(t * ln / 1.6, u * 3 + t * 0, seed + 5)) * (v < -0.05)
+            side = hw * u
+            p = A[None] + (t * ln)[:, None] * d[None] + side[:, None] * n[None]
+            G.append(np.column_stack([p, top + v * thick + rough * thick * 0.22]))
+        G = np.array(G)
+        uv = np.stack(np.broadcast_arrays((t * ln)[None], np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])[:, None]), -1)
+        K.sheet(m, 'ko_ice', G, uv=uv, crease=36, tone=1.12, flip=True)
+        # its back: trodden snow in the middle, two low banks at its edges
+        bank = 0.42 if w > 4 else 0.26
+        Q = []
+        for u, h in ((-0.97, 0.02), (-0.99, bank * 0.8), (-0.86, bank), (-0.68, 0.10), (0.0, 0.05), (0.68, 0.10), (0.86, bank), (0.99, bank * 0.8), (0.97, 0.02)):
+            p = A[None] + (t * ln)[:, None] * d[None] + (hw * u)[:, None] * n[None]
+            wob = 1 + 0.5 * vnoise(t * ln / 2.2, t * 0 + u * 4, seed + 9)
+            fade = np.where(e > 0.96, 0.3, 1.0)
+            Q.append(np.column_stack([p, top + 0.03 + (h * wob * fade if h > 0.12 else h)]))
+        Q = np.array(Q)
+        K.sheet(m, 'ko_snow', Q, uv=np.stack([Q[..., 0], Q[..., 1]], -1), crease=70)
+        if lod == 0:
+            rng = random.Random(seed)
+            for i in range(int(ln * 2.2)):
+                q, s_ = rng.random(), rng.choice((-1, 1)) * rng.uniform(0.80, 1.0)
+                h = np.interp(q, t, hw) * s_
+                p = A + d * (q * ln) + n * h
+                K.icicle(m, (p[0], p[1], np.interp(q, t, top) - np.interp(q, t, thick) * (0.55 if abs(s_) < 0.9 else 0.22)), rng.uniform(0.4, 1.9) * (1.4 if w > 4 else 0.7), rng, 0.09)
+        return m
+    return mk
+
+
+def tunnel(lod):
+    """The way through the ice (its frame: +y out, its mouth on the court at the middle, Z 0 there): ribbed blue walls, trodden snow,
+    lightstones, and out in the Drifts a mouth of dressed ice under its own snow."""
+    m = T.Mesh(lod)
+    rng = random.Random(77)
+    k = [14, 7, 3][lod]
+    y = np.linspace(-0.3, TUN_L, k + 1)
+    pts = TUN_AT[None] + y[:, None] * TUN_D[None]
+    line = -(Z_IN - Z_OUT) * np.clip((y - 1.5) / (TUN_L - 2.0), 0, 1)
+    fz = np.maximum(line, np.where(y > 6, ground(pts[:, 0], pts[:, 1]) + 0.12 - Z_IN, -99))
+    sec = T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12)
+    G, tone, U = [], [], []
+    for j, (px, pz) in enumerate(sec):
+        ripple = (0.32 * planes(y / 2.4 + j * 0.0, np.full(len(y), j * 0.7), 151, 0.8) + 0.18 * (np.arange(len(y)) % 2)) * (0 if pz < 0.1 else 1) * smooth(-0.2, 1.4, y) * smooth(TUN_L, TUN_L - 1.6, y)
+        r = 1 + ripple / 3.2
+        G.append(np.stack([np.full(len(y), px * r), y, fz + (pz * (1 + (r - 1) * 0.6) if pz > 0 else -0.4)], 1))
+        dim = 0.62 + 0.38 * np.abs(y / TUN_L * 2 - 1) ** 1.5
+        tone.append(np.stack([dim * 0.85, dim * 1.0, dim * 1.08], 1))
+        U.append(np.stack([y, np.full(len(y), float(j) * 1.3)], 1) * 0.6)
+    K.sheet(m, 'ko_ice', np.array(G), uv=np.array(U), crease=30, tone=np.array(tone), flip=False)
+    # its floor, trodden snow, banked at the sides
+    F = []
+    for u, h in ((-1.0, 0.45), (-0.80, 0.12), (-0.45, 0.02), (0.45, 0.02), (0.80, 0.12), (1.0, 0.45)):
+        F.append(np.stack([np.full(len(y), u * TUN_W), y, fz + h + 0.03], 1))
+    F = np.array(F)
+    K.sheet(m, 'ko_snow', F, uv=F[..., :2], crease=80, tone=0.86, flip=True)
+    for q, out, zq in ((-0.3, -1, fz[0]), (TUN_L, 1, fz[-1])):        # its two mouths
+        M = K.place((0, q, zq), (0, out))
+        T.surround(m, M, T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12), 1.05, 0.7, rng, keep=-0.5)
+    z1 = fz[-1]
+    for sx in (-1, 1):                                                # the outer mouth's cheeks and its hood of snow
+        m.box('ko_block', (sx * (TUN_W + 1.0), TUN_L - 1.6, z1 + 2.6), (1.2, 1.7, 5.6), None, 1.0, skip='z')
+        if lod < 2:
+            K.cluster(m, (sx * (TUN_W + 2.6), TUN_L + 0.2, z1 - 1.0), 0.75, 5.6, rng, 5)
+            K.shard(m, (sx * (TUN_W - 0.55), TUN_L * 0.35, np.interp(TUN_L * 0.35, y, fz)), (-sx * 0.08, 0, 1), 0.34, 4.6, rng, 'ko_slab', 6, 1.05, 0.2)
+    K.snowcap(m, (0, TUN_L - 1.6, z1 + 6.7), TUN_W + 2.0, 1.9, 1.6, rng, 0.5, 0.8, 1.0)
+    K.icicles(m, [(-TUN_W, TUN_L + 0.65), (TUN_W, TUN_L + 0.65)], (0, 0, 0), z1 + 6.6, rng, 0.34, 1.5, 0.7)
+    if lod < 2:
+        for q in (0.22, 0.5, 0.78):                                   # lightstones set in its walls
+            for sx in (-1, 1):
+                yy = q * TUN_L + (1.2 if sx > 0 else -1.2)
+                z = float(np.interp(yy, y, fz)) + 2.7
+                n0 = len(m.f)
+                K.shard(m, (sx * (TUN_W - 0.15), yy, z), (-sx * 0.8, 0, 0.7), 0.17, 0.62, rng, 'ko_warm_glow', 5, 0.95, 0.4, 0.05)
+                K.facets(m, n0)
+    if lod == 0:                                                      # where a body stands and what stops it
+        for j in range(len(y) - 1):
+            m.poly('ko_solid', [V((-TUN_W - .2, y[j], fz[j] + .03)), V((TUN_W + .2, y[j], fz[j] + .03)), V((TUN_W + .2, y[j + 1], fz[j + 1] + .03)), V((-TUN_W - .2, y[j + 1], fz[j + 1] + .03))])
+        for sx in (-1, 1):
+            m.box('ko_solid', (sx * (TUN_W + 1.0), TUN_L - 1.6, z1 + 2.6), (1.0, 1.7, 5.6), None, 1.0)
+    return m
+
+
+_b, _t2 = P['bridge'], P['thin']
+MAKE = {**{f'glacier_{i}': glacier(i) for i in range(N_CH)}, **{f'chasm_{i}': chasm(i) for i in range(4)}, 'block': block, 'tunnel': tunnel,
+        'bridge': span(_b['a'], _b['b'], _b['w'], _b['rise'], 3.6, 0.0, 101), 'thin': span(_t2['a'], _t2['b'], _t2['w'], _t2['rise'], 1.3, _t2['z'], 131)}
+
+if __name__ == '__main__':
+    print('TUNNEL', TUN_AT, TUN_D, 'out', TUN_AT + TUN_D * TUN_L, Z_OUT, flush=True)
+    json.dump(dict(at=[round(float(v), 3) for v in TUN_AT], d=[round(float(v), 5) for v in TUN_D], l=TUN_L, z0=Z_IN, z1=round(Z_OUT, 2)), open(os.path.join(HERE, '..', 'matanui', 'data', 'ko_koro_tunnel.json'), 'w'))
+    for piece in T.OPT['piece'].split(','):
+        L.reset()
+        K.save(piece, MAKE[piece], T.OUT, None, 9.0)
