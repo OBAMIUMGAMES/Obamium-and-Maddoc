@@ -1,0 +1,20 @@
+{
+ "LOD0": {
+  "po_rock": 3593,
+  "po_sand": 270,
+  "po_block": 324,
+  "po_solid": 438,
+  "total": 4625
+ },
+ "LOD1": {
+  "po_rock": 678,
+  "po_sand": 84,
+  "po_block": 70,
+  "total": 832
+ },
+ "LOD2": {
+  "po_rock": 46,
+  "po_sand": 32,
+  "total": 78
+ }
+}

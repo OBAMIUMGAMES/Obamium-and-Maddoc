@@ -60,7 +60,7 @@ test('chunks hold every piece once', () => {
 test('the island\'s cliffs: in every region, known modules, a ground each, one stone a cliff of Ga-Wahi\'s', () => {
   const sites = island.cliffs, all = sites.flatMap((s) => s.pieces);
   for (const r of ['ta', 'ga', 'po', 'le', 'ko', 'onu']) assert.ok(sites.some((s) => s.id === `${r}_wahi` && s.pieces.length > 20), `${r}: has cliffs`);
-  assert.ok(all.length <= 3400, `${all.length} pieces`);
+  assert.ok(all.length <= 3700, `${all.length} pieces`);                  // (0.53.0: 300 more in Po-Wahi, round its canyon; only what is near is drawn)
   for (const p of all) {
     assert.ok(kit.has(`cliff_${p.m}`), p.m);
     assert.ok(Number.isInteger(p.g) && p.g >= 0 && p.g < island.materials.length, `ground ${p.g}`);

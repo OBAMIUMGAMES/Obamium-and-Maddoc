@@ -31,6 +31,7 @@ from scipy import ndimage as ndi
 
 import world as W
 import ko_ground
+import po_ground
 import layout as L
 import fields as F
 
@@ -1101,6 +1102,8 @@ def main():
     fluid = water_mask | lava_mask
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
     h, ko = ko_ground.carve(h, notes)                                        # Ko-Koro's floor, and the chasm before its gate
+    h, po_floor = po_ground.carve(h, notes)                                  # Po-Koro's canyon: its level floor, its sunken field, its way in
+    ko = np.maximum(ko, po_floor)
 
     np.savez_compressed(f'{W.OUT}/terrain.npz', h=h.astype(np.float32), land=land, sd=sd.astype(np.float32),
                         water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask, rock_d=rock_d.astype(np.float32),

@@ -1,0 +1,21 @@
+{
+ "LOD0": {
+  "po_slab": 3975,
+  "po_cloth": 880,
+  "po_solid": 84,
+  "po_block": 30,
+  "total": 4969
+ },
+ "LOD1": {
+  "po_slab": 365,
+  "po_cloth": 428,
+  "po_block": 10,
+  "total": 803
+ },
+ "LOD2": {
+  "po_slab": 51,
+  "po_cloth": 224,
+  "po_block": 10,
+  "total": 285
+ }
+}

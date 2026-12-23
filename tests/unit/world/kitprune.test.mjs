@@ -15,7 +15,7 @@ test('names are found in a listing and in code', () => {
 });
 
 test('what is kept is the same, vertex for vertex; what is not used is gone', () => {
-  const src = kit('koro_po'), whole = parseKit(src), names = [...whole.keys()], keep = new Set(names.filter((_, i) => i % 2));
+  const src = kit('koro_ga'), whole = parseKit(src), names = [...whole.keys()], keep = new Set(names.filter((_, i) => i % 2));
   const { bytes, dropped } = pruneKit(src, keep), cut = parseKit(bytes);
   assert.deepEqual([...cut.keys()].sort(), [...keep].sort());
   assert.equal(dropped.length, names.length - keep.size);
@@ -24,7 +24,7 @@ test('what is kept is the same, vertex for vertex; what is not used is gone', ()
 });
 
 test('a kit used whole is left as it is', () => {
-  const src = kit('koro_po'), { bytes } = pruneKit(src, new Set(parseKit(src).keys()));
+  const src = kit('koro_ga'), { bytes } = pruneKit(src, new Set(parseKit(src).keys()));
   assert.equal(bytes, src);
 });
 
@@ -34,7 +34,7 @@ test('every model the island places, of every kit, is in what the game carries',
   for (const m of island.props.models) add(m.kit, m.name);
   for (const c of island.cliffs) for (const p of c.pieces) add('cliffs', `cliff_${p.m}`);
   for (const s of island.structures.sites) for (const p of s.pieces) { const [k, n] = p.m.split('/'); if (k !== 'lm') add(k, n); }
-  assert.ok(placed.size >= 6);
+  assert.ok(placed.size >= 5);                                        // (0.53.0: Po-Koro is a landmark's pieces, no kit's)
   for (const [id, names] of placed) {
     const cut = parseKit(pruneKit(kit(id), used, id).bytes);
     for (const n of names) assert.ok(cut.has(n), `${id}/${n}`);

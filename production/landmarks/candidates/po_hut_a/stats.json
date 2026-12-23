@@ -1,33 +1,32 @@
 {
  "LOD0": {
-  "po_hut_a_stone_LOD0": 7000,
-  "total": 7000
+  "po_adobe": 1050,
+  "po_solid": 122,
+  "po_slab": 3130,
+  "po_rock": 324,
+  "po_block": 567,
+  "po_void": 30,
+  "po_glow": 60,
+  "po_iron": 220,
+  "po_cloth": 336,
+  "total": 5839
  },
  "LOD1": {
-  "po_hut_a_stone_LOD1": 2800,
-  "total": 2800
+  "po_adobe": 368,
+  "po_slab": 814,
+  "po_rock": 35,
+  "po_block": 140,
+  "po_void": 17,
+  "po_glow": 40,
+  "po_cloth": 84,
+  "total": 1498
  },
  "LOD2": {
-  "po_hut_a_stone_LOD2": 980,
-  "total": 980
- },
- "textures": {
-  "po_hut_a_stone": {
-   "basecolor": "po_hut_a_stone_basecolor.jpg",
-   "normal": "po_hut_a_stone_normal.png",
-   "orm": "po_hut_a_stone_orm.png"
-  }
- },
- "piece": {
-  "piece": "hut_a",
-  "domes": 1,
-  "openings": 8,
-  "pits": 40,
-  "src_tris": 724052,
-  "size": [
-   8.89,
-   8.96,
-   8.57
-  ]
+  "po_adobe": 81,
+  "po_void": 13,
+  "po_glow": 30,
+  "po_cloth": 24,
+  "po_slab": 72,
+  "total": 220
  }
 }

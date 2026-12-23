@@ -139,31 +139,38 @@ export const LANDMARKS = [
     copies: true, size: { po_carvings_stone: 1024 }, lod: [80, 260], shadow: 2,
     ao: 0.4,   // (the half-cut heads are a lattice that occludes itself: folded in at 0.85 they read as dark wood, not the block's stone)
   },
-  // Po-Koro's houses (village_po.py): sandstone domes standing many times, wherever tools/matanui/09_structures.py
-  // puts a piece `lm/<id>` (`copies`: no place of their own here; each copy on its own mound)
-  ...[['hut_a', 1024], ['hut_b', 1024], ['hut_c', 2048], ['hut_d', 512], ['turaga', 2048]].map(([p, t]) => ({
-    id: `po_${p}`, name: p === 'turaga' ? 'TURAGA ONEWA\'S HOUSE' : 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
-    copies: true, size: { [`po_${p}_stone`]: t }, lod: [70, 200], shadow: 2,
+  // Po-Koro, the carvers' city (po_city.py, po_cliff.py; laid out by data/po_koro_plan.json; 09_structures.py po_koro). Built as
+  // Ta-Koro is, of its own masonry. The canyon's wall leans and steps: each length brings the shape a body stands against
+  // (`po_solid`). What hangs over a way (cloths, masts, hoists) is no ground: posts are the site's circles.
+  ...[
+    ['hut_a', { lod: [60, 190], far: 1900 }], ['hut_b', { lod: [60, 190], far: 1900 }], ['hut_c', { lod: [60, 190], far: 1900 }], ['hut_d', { lod: [60, 190], far: 1900 }],
+    ['onewa', { name: 'TURAGA ONEWA\'S HOUSE', lod: [80, 240], far: 2400 }],
+    ['low', { lod: [130, 420] }],
+    ['high', { lod: [130, 420], clear: [
+      { x: [-16.5, -7.5], y: [-50.0, -44.72], along: 'y', plane: [4, 0] }, { x: [47.0, 53.0], y: [-50.0, -44.72], along: 'y', plane: [4, 0] }] }],
+    ...Array.from({ length: 10 }, (_, i) => [`cliff_${i}`, { lod: [150, 480], far: 6000, shadow: 0 }]),
+    ['hall', { name: 'PO-KORO MARKET', lod: [70, 220], far: 1600, clear: [{ x: [-11.5, 11.5], y: [-2.2, 3.4], floor: [0.09, 0.09], head: 3.9 }] }],
+    ...['a', 'b', 'c', 'd'].map((k) => [`stall_${k}`, { name: 'PO-KORO MARKET', lod: [45, 140], far: 700 }]),
+    ['canopy', { lod: [60, 190], far: 1200, mound: false }], ['mast', { lod: [60, 190], far: 1200, mound: false }],
+    ['well', { lod: [45, 140], far: 700 }], ['pen', { lod: [45, 140], far: 700 }],
+    ['lamp', { lod: [30, 100], far: 420 }], ['jars', { lod: [25, 80], far: 260 }], ['banner', { lod: [45, 140], far: 700, mound: false }],
+    ['blocks', { lod: [40, 130], far: 600 }], ['crane', { lod: [50, 150], far: 900, mound: false }], ['goal', { lod: [50, 150], far: 700 }],
+    ...['hau', 'kaukau', 'miru', 'kakama', 'pakari', 'akaku'].map((k) => [`mask_${k}`, { lod: [80, 240], far: 1900 }]),
+    ...['huna', 'rau', 'mahiki', 'komau', 'ruru', 'matatu'].map((k) => [`face_${k}`, { lod: [80, 240], far: 2600 }]),
+    ['niche_door', { lod: [45, 140], far: 900 }], ['niche_window', { lod: [45, 140], far: 900, mound: false }],
+  ].map(([p, k]) => ({
+    id: `po_${p}`, name: 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`], copies: true, size: {},
+    shared: { po_rock: 'po_rock', po_sand: 'po_sand', po_block: 'po_block', po_slab: 'po_slab', po_gravel: 'po_gravel', po_adobe: 'po_adobe', po_cloth: 'po_cloth' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
   })),
-  // Po-Koro's ring of rock (po_rocks.py): sandstone spires, a mesa and heaped boulders standing many times round the
-  // village (09_structures.py po_koro, `lm/po_<piece>`, scaled), each on its own mound
-  ...[['spire_a', 1024], ['spire_b', 1024], ['mesa_c', 1024], ['boulder_d', 512]].map(([p, t]) => ({
-    id: `po_${p}`, name: 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
-    copies: true, size: { [`po_${p}_stone`]: t }, lod: [90, 260], shadow: 2 })),
   // the one way in (po_rocks.py `gate`): a cliff of the ring, a Matoran head carved on its outer face (-z), the way in
   // a keyhole through its mouth (a slot 4.4-4.8 m wide, 7.6 m high, under a round 5.6 m across: Dreadnought's 5.2 m
   // walks through): headroom over its floor (clear), the rock over it no mound
   {
     id: 'po_gate', name: 'PO-KORO', dir: 'po_gate', files: ['po_gate_LOD{k}.glb'],
     copies: true, size: { po_gate_stone: 2048 }, lod: [140, 420], shadow: 2,
+    grade: [1.9, 1.62, 1.18],                                              // (its brown to the canyon's sandstone: po_masonry.py po_rock)
     clear: [{ x: [-1.9, 1.9], y: [-18.0, 18.0], floor: [0.02, 0.02], head: 7.0 }],
   },
-  // Po-Koro's market stalls (po_market.py): a sandstone counter and four posts under a striped cloth, round the market
-  // square (09_structures.py po_koro, `lm/po_stall_<a|b>`)
-  ...['stall_a', 'stall_b'].map((p) => ({
-    id: `po_${p}`, name: 'PO-KORO MARKET', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`],
-    copies: true, size: { [`po_${p}_stone`]: 1024, [`po_${p}_cloth`]: 512 }, lod: [45, 140], shadow: 2,
-  })),
   // the pebbles that edge Po-Koro's street and lanes (po_rocks.py `pebbles`: a 3 m strip, hundreds of copies): close
   // by only (`far`: a copy further than that is not drawn - from afar the ways read by their ground's colour)
   {
@@ -458,14 +465,14 @@ async function gpuFile(px, w, h, srgb) {
 
 /** One material's pictures: colour with occlusion folded in, and the normal map; roughness and metalness
  * measured over the texels the bake filled (the atlas's empty ground is black: counted, it made a sparse atlas shine). */
-async function material(id, name, m, size, aoFold = AO) {
+async function material(id, name, m, size, aoFold = AO, grade = null) {
   const side = size || (await sharp(m.colour).metadata()).width;
   const c = await rgba(m.colour, side), orm = m.orm ? await rgba(m.orm, side) : null, nm = await rgba(m.normal, side);
   const ao = m.ao && m.ao !== m.orm ? await rgba(m.ao, side) : orm;
   let rough = 0, metal = 0, filled = 0, roughAll = 0, metalAll = 0;
   for (let i = 0; i < c.px.length; i += 4) {
     const occ = ao ? 1 - aoFold * (1 - ao.px[i] / 255) : 1;
-    for (let k = 0; k < 3; k++) c.px[i + k] = toSrgb8(TO_LIN[c.px[i + k]] * occ);
+    for (let k = 0; k < 3; k++) c.px[i + k] = toSrgb8(Math.min(1, TO_LIN[c.px[i + k]] * occ * (grade ? grade[k] : 1)));
     c.px[i + 3] = 255;
     if (orm) {
       roughAll += orm.px[i + 1]; metalAll += orm.px[i + 2];
@@ -495,6 +502,7 @@ const TONES = 2.4;
 const MASONRY = {
   ta: { dir: 'production/landmarks/candidates/ta_masonry', lit: 3.0 },
   ko: { dir: 'production/landmarks/candidates/ko_masonry', lit: 1.0 },
+  po: { dir: 'production/landmarks/candidates/po_masonry', lit: 1.0 },
 };
 const sharedDone = new Map();
 /** Where a piece's fires burn (written beside it by ta_city.py): src/js/world/fires.js draws them. */
@@ -550,7 +558,7 @@ async function main() {
       } else if (L.shared && L.shared[name]) {
         materials[name] = await sharedMaterial(L.shared[name]);     // (one picture that repeats, many pieces': SHARED)
       } else if (m.colour && m.normal) {
-        materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO);
+        materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO, L.grade);
         if (L.light) materials[name].light = L.light;               // (shown so many times lighter than its picture)
         gpuBytes += materials[name].gpuBytes;
       } else {

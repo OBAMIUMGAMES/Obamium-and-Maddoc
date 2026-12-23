@@ -58,19 +58,36 @@ const SITES = {
     walk: { from: [126, 0], until: 4, wall: [0, 1], bridge: [84, 0] },
   },
   po_koro: {
+    mirror: true,
     shots: [
-      { name: 'the-way-in', player: [150, 0], look: [100, 0], eye: [166, -7, 6], target: [100, 1, 8] },
-      { name: 'in-the-gap', player: [118, 0], look: [60, 0] },
-      { name: 'the-middle', player: [4, 3], look: [-40, 0], eye: [26, 16, 6], target: [-30, -8, 3], figures: true },
-      { name: 'a-great-dome', piece: 'koro_po/dome_a', eye: [6, -15, 3.4], target: [0, 0, 2.2], figures: true },
-      { name: 'domes-grown-together', piece: 'koro_po/dome_stack_a', eye: [-6, -14, 3.2], target: [-1, 0, 2.0], figures: true },
-      { name: 'the-koli-field', player: [-56, 0], look: [-56, 30], eye: [-30, -34, 9], target: [-60, 4, 1], figures: true },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [190, -150, 170], target: [-10, 0, 0], far: 20000 },
+      { name: 'the-way-in', player: [168, 0], look: [100, 0], eye: [192, -3, 7], target: [113, 0, 11], figures: true },
+      { name: 'the-market', player: [84, 1], look: [40, 0], eye: [92, 3, 5], target: [40, -2, 3], figures: true },
+      { name: 'among-the-stalls', player: [58, 16], look: [40, 17], eye: [66, 17.5, 3.6], target: [36, 13, 2] },
+      { name: 'the-carvers-yard', player: [66, -15], look: [69, -24], eye: [58, -10, 5], target: [71, -24, 2] },
+      { name: 'the-suva', player: [22, 0], look: [0, 0], eye: [29, 5, 6], target: [-8, -3, 4], figures: true },
+      { name: 'onewa-s-house', player: [16, -21], look: [19, -34], eye: [10, -13, 5], target: [20, -34, 4] },
+      { name: 'the-koli-field', player: [-38, 38], look: [-50, 44], ground: true, eye: [-14, 40, 15], target: [-48, 41, -6], figures: true },
+      { name: 'the-quarry', player: [-80, -2], look: [-106, -2], eye: [-66, -4, 6], target: [-108, -4, 8], figures: true },
+      { name: 'the-upper-quarter', player: [-12, -40], look: [-12, -60], eye: [-6, -22, 7], target: [-14, -66, 8], figures: true },
+      { name: 'on-the-upper-street', player: [-20, -66], look: [20, -67], eye: [-34, -63, 9], target: [20, -68, 6] },
+      { name: 'a-street-of-huts', player: [17, 40], look: [18, 58], eye: [18, 37, 4.2], target: [18, 60, 2.6], figures: true },
+      { name: 'over-the-roofs', player: [0, 0], look: [40, 0], eye: [40, -50, 26], target: [-20, 30, 0] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [170, -120, 150], target: [-5, 0, 0], far: 20000 },
       { name: 'from-the-desert', player: [0, 0], look: [40, 0], eyeAway: 420, up: 40, far: 30000 },
       { name: 'from-1500-m', player: [0, 0], look: [40, 0], eyeAway: 1500, up: 150, far: 60000, lens: 28 },
     ],
-    // the walk: from the road through the gap to the middle; then at the ring of rock; (no bridge here: the third leg walks at a terrace)
-    walk: { from: [160, 0], until: 6, wall: [0, 1], bridge: [-56, 0] },
+    // the walk: from the road between the six faces through the gate and the market to the middle; then at the canyon's wall
+    walk: {
+      legs: [
+        { label: 'through the gate and the market to the middle', from: [160, 0], look: [9, 0], arrive: true },
+        { label: 'down into the Koli field', from: [-17, 34], look: [-42, 38], arrive: true },
+        { label: 'out of the field', from: [-36, 42], look: [-36, 62], arrive: true },
+        { label: 'up to the upper quarter', from: [-12, -38], look: [-12, -60], arrive: true },
+        { label: 'up the potters\' stair', from: [52, -43], look: [51, -53], arrive: true },
+        { label: 'up the west stair', from: [-66.5, -45], look: [-60, -57], arrive: true },
+        { label: 'to the quarry', from: [-20, 0], look: [-88, -3], arrive: true },
+        { label: 'through a hall of the market', from: [43, 15], look: [43, 23.5], arrive: true },
+      ] },
   },
   le_koro: {
     // (the village stands on decks 24 m over the ground: `up` is counted from the plaza's top)
@@ -183,11 +200,11 @@ const SITES = {
   if (!entered.ok) { console.log(problems.join('\n')); await browser.close(); process.exit(1); }
 
   // the site's frame in the page: its middle, its way out, helpers
-  await page.evaluate((id) => {
+  await page.evaluate(({ id: id, mirror }) => {
     const g = window.__game, map = g.G.map, meta = map.world.meta;
     const s = meta.structures.sites.find((q) => q.id === id), c = s.at;
     const out = s.out || [0, -1];                                      // (its way out: 09_structures.py gives it)
-    const side = [-out[1], out[0]];
+    const side = mirror ? [out[1], -out[0]] : [-out[1], out[0]];         // (po_koro_plan.json counts Y to the left of the way in)
     const y0 = id === 'ta_koro' ? meta.lakeOfFire.rockY : map.ground.height(c[0], c[1], Infinity);              // (its ground: a deck, where the village stands on the water)
     // a place: [out, side] in the site's frame; { piece, local: [x, z] } in the frame of the first piece of that model;
     // { deck: id, at } on a deck: a path's point by its number, 'mid' its middle, 'side' 400 m to its side; a disc's middle
@@ -210,7 +227,7 @@ const SITES = {
       frame: (x, z) => [(x - c[0]) * out[0] + (z - c[1]) * out[1], (x - c[0]) * side[0] + (z - c[1]) * side[1]],
     };
     document.getElementById('hud').style.display = 'none';
-  }, siteId);
+  }, { id: siteId, mirror: !!plan.mirror });
 
   for (const shot of plan.shots) {
     if (flags.walk && !only) break;                                // (--walk alone: the walk only; with --only: those pictures, then the walk)
@@ -296,6 +313,13 @@ const SITES = {
     const W = plan.walk;
     if (W.legs) {
       for (const leg of W.legs) {
+        if (leg.arrive) {                      // (to a place: does he get there?)
+          const far = Math.hypot(leg.look[0] - leg.from[0], leg.look[1] - leg.from[1]);
+          const rows = await walk(leg.label, leg.from, leg.look, Math.ceil(far / 3 + 4), null, leg.ground);
+          const best = Math.min(...rows.map((r) => Math.hypot(r.out - leg.look[0], r.side - leg.look[1])));
+          console.log(JSON.stringify({ leg: leg.label, ok: best < 3, nearest: +best.toFixed(1), up: +(rows[rows.length - 1].y - rows[0].y).toFixed(1) }));
+          continue;
+        }
         await walk(leg.label, leg.from, leg.look, leg.seconds, leg.until === undefined ? null : leg.until, leg.ground);
         await page.screenshot({ path: path.join(outDir, `${siteId}-${leg.shot}.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
       }

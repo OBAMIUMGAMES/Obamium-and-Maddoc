@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "po_adobe": 3150,
+  "po_solid": 366,
+  "po_slab": 12710,
+  "po_rock": 1215,
+  "po_block": 1872,
+  "po_glow": 198,
+  "po_iron": 752,
+  "po_void": 10,
+  "total": 20273
+ },
+ "LOD1": {
+  "po_adobe": 1104,
+  "po_slab": 3670,
+  "po_rock": 210,
+  "po_block": 450,
+  "po_glow": 132,
+  "po_void": 7,
+  "po_iron": 128,
+  "total": 5701
+ },
+ "LOD2": {
+  "po_adobe": 243,
+  "po_glow": 96,
+  "po_void": 7,
+  "po_slab": 379,
+  "po_block": 10,
+  "po_iron": 80,
+  "total": 815
+ }
+}

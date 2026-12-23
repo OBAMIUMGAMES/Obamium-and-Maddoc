@@ -68,10 +68,11 @@ test('the Po-Koro gate: the way through the head\'s mouth is ground a body walks
   for (const bx of [-12, 12]) assert.ok(at(bx, 0) > 8.0, `the cliff at x ${bx} stands tall: ${at(bx, 0)}`);
 });
 
-// The owner's direction for Po-Koro's plan: "the stone statue carvings should be next to market stalls in a
-// dedicated small market district, move the Koli field to one of the sides of the settlement, create roads
-// highlighted by pebbles that connect the houses" (09_structures.py po_koro).
-test('Po-Koro has a plan: the carvings among market stalls, the Koli field to one side, pebble-edged ways', { skip: !existsSync(ISLAND) }, () => {
+// The owner's directions for Po-Koro: "the stone statue carvings should be next to market stalls in a dedicated ... market
+// district, move the Koli field to one of the sides of the settlement, create roads highlighted by pebbles that connect the
+// houses"; and later: "build a better and bigger market district, rebuild the kholi field, it needs to feel like a breathing
+// and living city" (tools/landmarks/po_plan.py; 09_structures.py po_koro).
+test('Po-Koro has a plan: a great market with the carvers among its stalls, the Koli field to one side, pebble-edged ways', { skip: !existsSync(ISLAND) }, () => {
   const meta = JSON.parse(readFileSync(ISLAND));
   const po = ((meta.structures && meta.structures.sites) || []).find((s) => s.id === 'po_koro');
   assert.ok(po, 'Po-Koro is laid out');
@@ -79,24 +80,29 @@ test('Po-Koro has a plan: the carvings among market stalls, the Koli field to on
   const [carv] = of('lm/po_carvings');
   const stalls = of('lm/po_stall_');
   assert.ok(carv, 'the carvers\' yard stands in the village');
-  assert.ok(stalls.length >= 4, `market stalls: ${stalls.length}`);
+  assert.ok(stalls.length >= 16, `market stalls: ${stalls.length}`);
+  assert.ok(of('lm/po_hall').length >= 3 && of('lm/po_canopy').length >= 3, 'halls and cloths over the aisle');
   const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  assert.ok(stalls.every((s) => d(s, carv) < 25), 'every stall stands by the carvings (one market)');
-  // the street runs from the middle (the turaga's door) to the gate: the field lies well off its line
-  const [tur] = of('lm/po_turaga');
-  const [gate] = of('lm/po_gate');
-  const ax = { x: gate.x - tur.x, z: gate.z - tur.z };
+  assert.ok(stalls.every((s) => d(s, carv) < 60), 'every stall stands by the carvings (one market)');
+  // the street runs from the middle to the gate: the field lies well off its line
+  const [mid] = of('lm/po_low'), [gate] = of('lm/po_gate');
+  const ax = { x: gate.x - mid.x, z: gate.z - mid.z };
   const len = Math.hypot(ax.x, ax.z);
-  const off = (p) => Math.abs(((p.x - tur.x) * ax.z - (p.z - tur.z) * ax.x) / len);
-  const terraces = of('koro_po/terrace_a');
-  assert.ok(terraces.length >= 4, 'the field\'s terraces');
-  assert.ok(terraces.every((t) => off(t) > 30), `the field to one side: ${terraces.map((t) => off(t).toFixed(0))}`);
+  const off = (p) => Math.abs(((p.x - mid.x) * ax.z - (p.z - mid.z) * ax.x) / len);
+  const goals = of('lm/po_goal');
+  assert.equal(goals.length, 4, 'the field\'s four goals (the 2001 game\'s)');
+  assert.ok(goals.every((t) => off(t) > 20), `the field to one side: ${goals.map((t) => off(t).toFixed(0))}`);
   const peb = of('lm/po_pebbles');
   assert.ok(peb.length >= 60, `pebble strips: ${peb.length}`);
   const houses = of('lm/po_hut_');
-  assert.ok(houses.length >= 25, `houses: ${houses.length}`);
+  assert.ok(houses.length >= 90, `houses: ${houses.length}`);
+  assert.equal(of('lm/po_onewa').length, 1, 'the Turaga\'s house');
+  assert.equal(of('lm/po_face_').length, 6, 'six great faces watch the way in');
+  assert.equal(of('lm/po_mask_').length, 6, 'the quarry\'s masks');
   // no strip lies inside a house (each house's middle a dome's radius clear of the pebbles)
   for (const p of peb) assert.ok(houses.every((h) => d(p, h) > 3.0), `a pebble strip at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is inside a house`);
+  // and no house stands on another
+  for (const [i, a] of houses.entries()) for (const b of houses.slice(i + 1)) assert.ok(d(a, b) > 6.0, `two houses ${d(a, b).toFixed(1)} m apart`);
 });
 
 // Ta-Koro (09_structures.py ta_koro; tools/landmarks/ta_plan.py, ta_city.py). The owner: the black castle city of the 2001

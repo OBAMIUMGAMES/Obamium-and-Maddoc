@@ -1,0 +1,15 @@
+{
+ "LOD0": {
+  "po_slab": 1416,
+  "po_void": 36,
+  "total": 1452
+ },
+ "LOD1": {
+  "po_slab": 40,
+  "total": 40
+ },
+ "LOD2": {
+  "po_slab": 30,
+  "total": 30
+ }
+}

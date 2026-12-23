@@ -1553,6 +1553,8 @@ def shade(m, tree, ground, seed):
                     elif ground is not None and d.z < -1e-3 and (q.z - ground) / -d.z < 5.0:
                         hit += 1.0 - 0.75 * ((q.z - ground) / -d.z / 5.0)
                 ao = max(0.0, 1 - hit / len(D))
+                if mat.endswith('cloth') and mat != 'ta_cloth':                # (thin: the sky shows through it)
+                    ao = max(ao, 0.88)
                 if back > 0.4 * len(D):                               # (inside something solid: never seen, but its neighbours lean on it)
                     ao = max(ao, 0.6)
                 open_[key] = 0.30 + 0.70 * ao ** 0.9

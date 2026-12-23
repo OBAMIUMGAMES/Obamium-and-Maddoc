@@ -1,0 +1,14 @@
+{
+ "LOD0": {
+  "po_cloth": 640,
+  "total": 640
+ },
+ "LOD1": {
+  "po_cloth": 160,
+  "total": 160
+ },
+ "LOD2": {
+  "po_cloth": 32,
+  "total": 32
+ }
+}

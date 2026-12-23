@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw
 
 import world as W
 import layout as L
+import po_ground as PG
 import fields as F
 import solids
 
@@ -126,6 +127,12 @@ def local(x, z, yaw, lx, lz):
     """A point given in a piece's own frame, in the world."""
     c, s = np.cos(yaw), np.sin(yaw)
     return x + lx * c + lz * s, z - lx * s + lz * c
+
+
+# The huts' measures are Ta-Koro's in every Koro (the owner: "use the ta koro dimensions as standard both for the turaga hut and
+# matoran huts"; design/mata-nui/HUT_SIZES.md): a Matoran's hut 8.5 m wide with a door of 1.7 by 2.7 m or 6.3 m with one of 1.45
+# by 2.35, 5.4 to 6.7 m high; a Turaga's 18.5 by 11 m, 9.6 m high. What the older villages' baked huts are drawn times to be so:
+HUT_K = {'ga_hut_a': 1.0, 'ga_hut_t': 1.0, 'ga_hut_b': 1.12, 'ga_hut_c': 1.2, 'ga_nokama': 1.2, 'le_hut': 1.15, 'le_hut3': 1.15, 'le_matau': 1.4}
 
 
 def ta_koro(h, placed):
@@ -519,14 +526,16 @@ def ga_koro(h, placed):
             model, hr = 'nokama', 6.3                                  # Turaga Nokama's hut, her Rau on its porch
         elif p is scope_pad:
             model, hr = 'hut_t', 4.2                                   # the watch hut, the telescope out of its roof
+        kh = HUT_K[f'ga_{model}']
+        hr *= kh
         d = R - hr - 1.9
         hx, hz = px + np.cos(a) * d, pz + np.sin(a) * d
-        site.piece(f'lm/ga_{model}', hx, hz, top, facing(np.cos(a), np.sin(a)))      # (its back to the water, its front to the pad)
+        site.piece(f'lm/ga_{model}', hx, hz, top, facing(np.cos(a), np.sin(a)), scale=kh)      # (its back to the water, its front to the pad)
         site.circle(hx, hz, hr * 0.98, top + hr * 1.15, foot=top if top > DECK else None)               # (village_ga.py: the leaves' foot flares to ~R)
         if model == 'nokama':                                         # (the two poles bent over her door: village_ga.py nokama's foot)
             for sx in (-1, 1):
-                fx, fz = hx - np.cos(a) * 7.48 - np.sin(a) * sx * 1.31, hz - np.sin(a) * 7.48 + np.cos(a) * sx * 1.31
-                site.circle(fx, fz, 0.18, top + 3.4, foot=top if top > DECK else None)
+                fx, fz = hx - (np.cos(a) * 7.48 + np.sin(a) * sx * 1.31) * kh, hz - (np.sin(a) * 7.48 - np.cos(a) * sx * 1.31) * kh
+                site.circle(fx, fz, 0.18 * kh, top + 3.4 * kh, foot=top if top > DECK else None)
         if model == 'hut_a':
             site.piece('koro_ga/mat_a', hx - np.cos(a) * (hr + 0.9), hz - np.sin(a) * (hr + 0.9), top, facing(np.cos(a), np.sin(a)))      # (on the leaf before its door)
         huts += 1
@@ -629,359 +638,213 @@ def ga_koro(h, placed):
 
 def po_koro(h, placed):
     """
-    The carvers' village in its ring of rock (bible 5.3; kits/kit_koro_po.py). Its ground is layout.SITES' level
-    oval of 250 by 200 m on the desert's edge. Pinnacles and low rocks close it round ("surrounded by huge rocks
-    and there was only one entrance in"); the one gap looks down the road the Path of Prophecies comes by.
-    The gate - "carved into the mouth of a large Matoran head" - is a cliff of the ring with the owner's Matoran head
-    carved on its outer face and the way in cut through its mouth (tools/landmarks/po_rocks.py `gate`).
-    Inside, a plan a village would have (the owner's direction): a main street of trodden earth from the gate to the
-    open middle round the Po-Suva, Turaga Onewa's house across it; a market square off the street's north side,
-    stalls under striped cloths round it and the carvers' half-cut heads along its back; the Koli field to the south
-    side; little yards of houses, each joined by a lane of trodden earth to the street, the middle or another lane;
-    every way edged with pebbles. The plan is this project's: no source gives one.
+    The carvers' city in its canyon (design/mata-nui/PO_KORO_CITY.md: the texts' and the 2001 game's): a wall of rock all round, one
+    gate in it, six great faces of stone on the way to it; the market right inside; the Suva in the open middle; Onewa's house; the
+    Koli field sunk in the ground, Huki's hut by it; the quarry with its masks in the far wall; rooms cut in the rock; an upper
+    quarter on a terrace. Its plan is tools/landmarks/po_plan.py's (data/po_koro_plan.json), its ground po_ground.py's, its pieces
+    po_city.py's and po_cliff.py's: `lm/po_<piece>`.
+
+    The plan's frame: X out along the way in, Y to its left hand, Z over the plaza; the site's middle its 0.
     """
+    P = PG.plan()
     rng = np.random.default_rng(SEED + 3)
-    S = L.SITES['po_koro']
     cx, cz = placed['sites']['po_koro']
-    A, B = S['size'][0] / 2, S['size'][1] / 2
+    LV = P['Z']
     site = Site('po_koro', (cx, cz), 190)
+    g, up = PG.G, PG.Y
+    site.way_out = (float(g[0]), float(g[1]))
+    at = lambda q: np.array(PG.to_world(q[0], q[1]))
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-    road = W.map_to_world(*next(m['at'] for m in L.LANDMARKS if m['id'] == 'path_of_prophecies'))
-    g = np.array([road[0] - cx, road[1] - cz]); g /= np.linalg.norm(g)
-    side = np.array([-g[1], g[0]])
-    site.way_out = (g[0], g[1])
-    at = lambda a, b: (cx + a, cz + b)                               # (the oval's long side lies east-west: layout gives no other axis)
 
-    # ---- the ring of rock (tools/landmarks/po_rocks.py: baked sandstone, drawn as landmarks standing many times,
-    # `lm/po_<piece>`, each on its own mound - the mound is what stops a body, so they have no obstacle here) ----
-    ra, rb = A - 7.0, B - 7.0
-    t = np.linspace(0, 2 * np.pi, 4001)
-    ring = np.stack([ra * np.cos(t), rb * np.sin(t)], 1)
-    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))])
-    t_gate = float(np.arctan2(g[1] / rb, g[0] / ra))                 # where the ring's outward normal looks down the road
-    s_gate = float(np.interp(t_gate % (2 * np.pi), t, arc))
-    point = lambda s_: (float(np.interp(s_ % arc[-1], arc, ring[:, 0])), float(np.interp(s_ % arc[-1], arc, ring[:, 1])))
-    # each rock's half length along its own x (laid along the ring) and across it, and its top (po_rocks.py's sizes)
-    ROCK = {'spire_a': (6.15, 4.35, 22.1), 'spire_b': (5.7, 3.2, 16.6), 'mesa_c': (9.85, 5.15, 9.1), 'boulder_d': (3.85, 2.6, 3.6)}
-    GATE = 28.5                                                       # half the gate's cliff along the ring (it is 62 m: its two end spires touch the next rocks)
+    def yaw_of(n):
+        w = g * n[0] + up * n[1]
+        return facing(-w[0], -w[1])
 
-    def along(s_):
-        a, b = point(s_)
-        a2, b2 = point(s_ + 0.5)
-        tg = np.array([a2 - a, b2 - b]); tg /= np.linalg.norm(tg)
-        out = np.array([a / ra ** 2, b / rb ** 2]); out /= np.linalg.norm(out)
-        return a, b, tg, out
+    def piece(name, q, z=0.0, out=(0.0, 1.0), **k):
+        """`out`: where the piece's own +y looks, in the plan."""
+        w = at(q)
+        site.piece(f'lm/po_{name}', w[0], w[1], PG.ZERO + z, yaw_of(out), **k)
+        return w
+    unit = lambda a: (np.cos(a), np.sin(a))
 
-    def rock(model, x, z, tg, k, jitter=0.2):
-        """A rock of the ring, its long side along the ring (`tg`), its foot at the lowest ground under its ends."""
-        hl = ROCK[model][0] * k
-        y = min(ground(x + tg[0] * e, z + tg[1] * e) for e in (-hl * 0.8, 0.0, hl * 0.8))
-        yaw = float(np.arctan2(-tg[1], tg[0])) + rng.uniform(-jitter, jitter) + (np.pi if rng.random() < 0.5 else 0.0)
-        site.piece(f'lm/po_{model}', x, z, y, yaw, scale=k)
+    # ---- what stands in the plan's own frame: the canyon's wall, the streets, the upper quarter ----
+    for name in ['low', 'high'] + [f'cliff_{i}' for i in range(10)]:
+        piece(name, (0, 0))
+    w = at(P['gate'])
+    site.piece('lm/po_gate', w[0], w[1], PG.ZERO, facing(-g[0], -g[1]))
+    for q, name in zip(P['faces'], ('huna', 'rau', 'mahiki', 'komau', 'ruru', 'matatu')):
+        w = at(q['at'])
+        piece('face_' + name, q['at'], min(ground(*w), PG.ZERO) - PG.ZERO - 0.2, np.array(q['f']) / np.hypot(*q['f']))
+    for q, name in zip(P['masks'], ('hau', 'kaukau', 'miru', 'kakama', 'pakari', 'akaku')):
+        piece('mask_' + name, q['at'], 0.0, q['n'])
 
-    order = ('spire_b', 'mesa_c', 'spire_a', 'boulder_d', 'spire_b', 'spire_a', 'mesa_c', 'spire_b', 'boulder_d', 'spire_a')
-    s_, n_rock, first = s_gate + GATE, 0, True
-    in_ring = []                                                      # the ring's rocks in order: (x, z, half length along the ring)
-    while True:
-        left = s_gate + arc[-1] - GATE - s_
-        flank = first or left < 15.0                                  # the two that flank the gate are the tallest
-        m = 'spire_a' if flank else order[n_rock % len(order)]
-        k = 1.1 if flank else float(rng.uniform(0.8, 1.25))           # no two rocks of one size
-        hl = ROCK[m][0] * k
-        if s_ + hl * 0.8 > s_gate + arc[-1] - GATE + 2.0:
-            break
-        s_ += hl * 0.8                                                # (each one's end over the last one's: no body passes between two)
-        a, b, tg, out = along(s_)
-        push = 0.0 if flank else float(rng.uniform(-1.0, 4.0))        # ... nor all on one line
-        x, z = at(a + out[0] * push, b + out[1] * push)
-        rock(m, x, z, tg, k)
-        in_ring.append((x, z, hl))
-        if not flank and m != 'boulder_d' and rng.random() < 0.45:   # here and there a lower rock stands behind the first
-            m2, k2 = ('spire_b', 'boulder_d')[int(rng.integers(0, 2))], float(rng.uniform(0.8, 1.3))
-            d2 = push + ROCK[m][1] * k + ROCK[m2][1] * k2 + 1.5
-            x2, z2 = at(a + out[0] * d2 + tg[0] * rng.uniform(-3, 3), b + out[1] * d2 + tg[1] * rng.uniform(-3, 3))
-            rock(m2, x2, z2, tg, k2, jitter=0.6)
-        first = False
-        n_rock += 1
-        s_ += hl * 0.8
-    # the one way in: a cliff of the ring with a Matoran head carved huge on its outer face, the way through its mouth
-    # (MNOG; research 3.5) - its face (its -z) out along the road, its foot at the lowest ground along the way through
-    ga, gb = point(s_gate)
-    gate = at(ga, gb)
-    gy = min(ground(gate[0] + g[0] * e, gate[1] + g[1] * e) for e in (-11.0, -5.5, 0.0, 5.5, 11.0))
-    site.piece('lm/po_gate', gate[0], gate[1], gy, facing(-g[0], -g[1]))
-    site.keep += [(gate[0] + g[0] * k, gate[1] + g[1] * k, 14.0) for k in (18.0, 36.0)]
-    for sx, model in ((-1, 'pennant_a'), (1, 'pennant_b')):           # two pennants mark the way in, inside the cliff
-        x, z = gate[0] + side[0] * sx * 5.5 - g[0] * 14.0, gate[1] + side[1] * sx * 5.5 - g[1] * 14.0
-        site.piece(f'koro_po/{model}', x, z, ground(x, z), facing(g[0], g[1]) + sx * 0.4)
-        site.circle(x, z, 0.3, ground(x, z) + 6.0)
+    # ---- the houses, every door on its street; the rooms in the rock ----
+    houses, doors = {}, []                                            # doors: (middle, its door's way, its half width, level)
+    for q in P['houses']:
+        f = np.array(q['f'], float)
+        piece(q['kind'], q['at'], LV[q['level']] + 0.03, f)
+        houses[q['kind']] = houses.get(q['kind'], 0) + 1
+        doors.append((np.array(q['at'], float), f, q['r'], q['level']))
+    for q in P['rooms']:
+        piece('niche_' + q['kind'], q['at'], q['z'], q['n'])
 
-    # ---- the plan inside the ring (the owner: "the main street should be better highlighted, the stone statue
-    # carvings next to market stalls in a dedicated small market district, the Koli field to one of the sides,
-    # roads highlighted by pebbles that connect the houses: a place Matoran live in, with an actual layout").
-    # Everything below is laid out in the village's own frame: u along the way in (g), v across it (side). ----
-    c0 = np.array([cx, cz])
-    P = lambda u, v: c0 + g * u + side * v
-    UV = lambda w: (float((w - c0) @ g), float((w - c0) @ side))
-    PLAZA, STREET, PAVE, LANE = 15.0, 7.0, 4.5, 1.8                   # the middle; the houses' setback, the paved half width, a lane's
-    s_end = float(np.hypot(ga, gb)) - 18.0                            # (the street ends short of the way through the rock)
-    MK = (43.0, 73.0, 4.0, 38.0)                                      # the market square (u0, u1, v0, v1): off the street's north side
-    FU, FV, FL, FW = 6.0, -56.0, 46.0, 30.0                           # the Koli pitch: its middle, its length along u, width along v
-    fc = P(FU, FV)
-    PEB = 3.25                                                        # a pebble strip's pitch (po_rocks.py `pebbles`: 3.14 m)
-    paint = []                                                        # the ground under it all (02_surface.py reads it)
-    shape = lambda m, tone=None, **k: paint.append(dict(mat=m, **({'tone': tone} if tone else {}), **k))
+    for s in P['stairs']:                                             # (a stair that lies across the plan's axes: its way a deck of its own)
+        if min(abs(s['d'][0]), abs(s['d'][1])) > 0.05:
+            f, d = np.array(s['foot']), np.array(s['d'])
+            pts = []
+            for t in (-0.03, 0.0, 0.5, 1.0, 1.12):
+                w = at(f + d * s['run'] * t)
+                pts.append({'x': round(float(w[0]), 2), 'y': round(PG.ZERO + s['z0'] + (s['z1'] - s['z0']) * float(np.clip(t, 0, 1)) + 0.1, 2), 'z': round(float(w[1]), 2)})
+            site.decks.append({'shape': 'path', 'points': pts, 'width': s['w'] - 0.6, 'rail': False, 'thick': 0.4, 'id': 'po_west_stair'})
 
-    def seg_d(p, a, b):
-        ab = b - a
-        t = float(np.clip((p - a) @ ab / (ab @ ab), 0.0, 1.0))
-        return float(np.hypot(*(p - a - ab * t))), a + ab * t
+    # ---- the market: two aisles of stalls under cloths stretched from mast to mast, halls of arches at the corners ----
+    def over(q, f, hx, hy, foot, top):
+        w = at(q)
+        site.box(w[0], w[1], hx, hy, yaw_of(f), PG.ZERO + top, foot=PG.ZERO + foot)
 
-    def in_market(u, v, m=0.0):
-        return MK[0] - m < u < MK[1] + m and MK[2] - m < v < MK[3] + m
+    def post(q, r, top, z=0.0):
+        w = at(q)
+        site.circle(w[0], w[1], r, PG.ZERO + z + top)
+    for q in P['stalls']:
+        piece(q['kind'], q['at'], 0.05, q['f'])
+    halls = P['halls'][:1] + P['halls'][2:]
+    yard = P['halls'][1]                                              # (the fourth side is the carvers' yard: the half-cut heads among the stalls)
+    piece('carvings', (yard['at'][0], yard['at'][1] - 0.6), 0.0, -np.array(yard['f'], float))
+    for q in halls:
+        piece('hall', q['at'], 0.03, q['f'])
+        over(q['at'], q['f'], 12.0, 2.8, 4.6, 5.8)                    # (over its colonnade)
+    M = [np.array(q['at'], float) for q in P['masts']]
+    for k, q in enumerate(M):
+        piece('mast', q, 0.0, unit(rng.uniform(0, 6.28)))
+        post(q, 0.75, 8.3)
+    for a in sorted({q[0] for q in M})[:-1]:
+        piece('canopy', (a + 6.0, 0.0))
+    for q in P['wells']:
+        piece('well', q, 0.05)
+    for q in P['pens']:
+        piece('pen', q['at'], 0.0, -np.array(q['f'], float))         # (its open gate on the lane)
 
-    def in_field(u, v, mu=0.0, mv=0.0):
-        return abs(u - FU) < FL / 2 + mu and abs(v - FV) < FW / 2 + mv
+    # ---- the quarry under the great masks: split blocks and hoists ----
+    quarry = [((-92.0, -23.5), 'blocks', 0.3), ((-93.5, 3.0), 'crane', 1.4), ((-91.0, 14.5), 'blocks', 2.2), ((-95.5, 24.0), 'blocks', 4.0), ((-90.5, -12.0), 'crane', 2.2)]
+    for q, name, a in quarry:
+        piece(name, q, 0.0, unit(a))
+        if name == 'crane':
+            f = np.array(unit(a))
+            s = np.array([f[1], -f[0]])
+            for deg in (90, 215, 325):
+                post(np.array(q) + (s * np.cos(np.radians(deg)) + f * np.sin(np.radians(deg))) * 2.5, 0.35, 7.0)
+            over(np.array(q) + f * 5.2, f, 0.95, 0.8, 2.1, 3.4)
 
-    def in_oval(w, inset):
-        p = w - c0
-        return (p[0] / (ra - inset)) ** 2 + (p[1] / (rb - inset)) ** 2 < 1
+    # ---- the Koli field: a goal on each of its four sides, banners at its corners ----
+    (fx, fy), fh, brim = P['field']['c'], P['field']['h'], P['field']['h'] + P['field']['tiers'] * P['field']['depth']
+    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        piece('goal', (fx + d[0] * (fh - 2.0), fy + d[1] * (fh - 2.0)), P['FZ'] + 0.02, (-d[0], -d[1]))
+    flags = [(fx + sx * (brim + 1.6), fy + sy * (brim + 1.6)) for sx in (-1, 1) for sy in (-1, 1)] + [(94.0, 6.6), (94.0, -6.6), (31.0, 7.0), (31.0, -7.0), (-18.0, 6.2), (-18.0, -6.4)]
 
-    # ---- the Koli field, to the south side: the pitch along the way in, a terrace along each long side ----
-    for sg in (-1, 1):
-        for k in (-1, 0, 1):
-            p = fc + side * sg * (FW / 2 + 4.6) + g * k * 12.0
-            site.piece('koro_po/terrace_a', p[0], p[1], ground(p[0], p[1]), facing(side[0] * sg, side[1] * sg))   # (it rises away from the pitch)
-            site.box(p[0], p[1], 6.0, 3.2, facing(side[0] * sg, side[1] * sg), ground(p[0], p[1]) + 3.4)
-    for k in np.arange(-FL / 2, FL / 2 + 0.1, 5.75):                  # low stones along the two long sides, under the terraces
-        for sg in (-1, 1):
-            p = fc + g * k + side * sg * (FW / 2 + 0.6)
-            site.piece('koro_po/kerb_a', p[0], p[1], ground(p[0], p[1]), facing(g[0], g[1]))
-    for k in np.arange(-FW / 2 + 3.0, FW / 2 - 2.9, 6.0):            # ... and across the two open ends
-        for sg in (-1, 1):
-            p = fc + g * sg * (FL / 2 + 0.6) + side * k
-            site.piece('koro_po/kerb_a', p[0], p[1], ground(p[0], p[1]), facing(g[0], g[1]) + np.pi / 2)
-    for sa, sb in ((-1, -1), (-1, 1), (1, -1), (1, 1)):               # a pennant at each corner
-        p = fc + g * sa * (FL / 2 + 2.0) + side * sb * (FW / 2 + 2.0)
-        site.piece('koro_po/pennant_a' if sa * sb > 0 else 'koro_po/pennant_b', p[0], p[1], ground(p[0], p[1]), rng.uniform(0, 6.28))
-        site.circle(p[0], p[1], 0.3, ground(p[0], p[1]) + 6.0)
-    shape('soil_trail', box=[*map(float, fc), float(g[0]), float(g[1]), FL / 2 + 1.0, FW / 2 + 1.0])
+    # ---- fires, jars, banners, pebbles along the ways, none before a door or on a stair ----
+    pc, pr = np.array(P['plaza'][:2], float), float(P['plaza'][2])
+    ways = [(np.array(s['pts'], float), s['w'], s['level']) for s in P['streets']]
+    solid = [(np.array(q['at'], float), 3.6) for q in P['stalls']] + [(q, 1.6) for q in M] + [(np.array(q, float), 2.6) for q in P['wells']]
+    solid += [(np.array(q['at'], float) + (e, 0), 5.0) for q in P['halls'] for e in (-8, 0, 8)] + [(np.array(q['at'], float) + (e, 0), 5.2) for q in P['pens'] for e in (-3, 3)]
+    solid += [(np.array(q, float), 4.0) for q, *_ in quarry] + [(np.array(q), 1.0) for q in flags]
 
-    # ---- the houses (tools/landmarks/village_po.py: baked sandstone domes, drawn as landmarks standing many times,
-    # `lm/po_<piece>`; each stands on its own mound - its walls stop a body, its domes may be climbed - so it has no
-    # obstacle here) ----
-    # each piece's ground as circles (x, y, r) in its Blender frame (village_po.py; its doors toward +y, the -z here)
-    FOOT = {'hut_a': [(0.0, 0.0, 4.8)], 'hut_b': [(-1.2, 0.4, 4.4), (3.7, -0.6, 3.2)],
-            'hut_c': [(-5.0, 0.3, 4.8), (0.9, 0.0, 4.2), (5.9, -0.5, 3.3)], 'hut_d': [(0.0, 0.0, 3.2)],
-            'turaga': [(0.0, 0.0, 6.0), (-6.4, -1.4, 3.9), (6.4, -1.4, 3.9)]}
-    SPAN = {'hut_a': 9.6, 'hut_b': 12.4, 'hut_c': 20.6, 'hut_d': 6.4, 'turaga': 20.4}   # along its own x
-    circles, lanes, yards, openings = [], [], [], []                  # houses' ground; lanes (a, b); yards; breaks in the pebble lines
+    def seg(q, pts):
+        a, b = pts[:-1], pts[1:]
+        t = np.clip(((q - a) * (b - a)).sum(1) / np.maximum(((b - a) ** 2).sum(1), 1e-9), 0, 1)
+        return float(np.min(np.hypot(*(q - a - (b - a) * t[:, None]).T)))
 
-    def feet(model, x, z, yaw):
-        return [(np.array(local(x, z, yaw, bx, -by)), r) for bx, by, r in FOOT[model]]
+    def before_a_door(q, level, r=0.0):
+        for c, f, hr, lv in doors:
+            d = q - c
+            if lv == level and (np.hypot(*d) < hr + 0.7 + r or (0 < d @ f < hr + 7.0 and abs(d @ np.array([-f[1], f[0]])) < 1.9 + r)):
+                return True
+        return any(np.hypot(*(q - np.array(n['at']))) < 3.2 + r for n in P['rooms'] if n['kind'] == 'door' and abs(n['z'] - LV[level]) < 1)
 
-    def free(model, x, z, yaw, street=True):
-        """Whether the house may stand there: off the middle, the street, the market, the field, the lanes and the
-        yards, inside the ring of rock, and a fighter's way (4 m) from every other house."""
-        for w, r in feet(model, x, z, yaw):
-            u, v = UV(w)
-            if np.hypot(u, v) < PLAZA + r + 2.0:
-                return False
-            if street and u > 0 and abs(v) < STREET + r - 0.3:
-                return False
-            if in_market(u, v, 3.0 + r) or in_field(u, v, 6.0 + r, 11.5 + r) or not in_oval(w, 11.0 + r):
-                return False
-            if any(seg_d(w, a, b)[0] < r + LANE + 0.8 for a, b in lanes):
-                return False
-            if any(np.hypot(*(w - y_)) < 7.0 + r for y_ in yards):
-                return False
-            if any(np.hypot(*(w - q)) < r + rq + 4.0 for q, rq in circles):
-                return False
-        return True
+    def on_stair(q, more=1.2):
+        for s in P['stairs']:
+            dv, d = np.array(s['d'], float), q - np.array(s['foot'])
+            if -4.0 < d @ dv < s['run'] + 3.5 and abs(d @ np.array([-dv[1], dv[0]])) < s['w'] / 2 + 2.6 + more:
+                return True
+        return False
 
-    def house(model, x, z, yaw):
-        fs = feet(model, x, z, yaw)
-        # its foot at the lowest ground under it (a 1.2 m skirt goes under: no gap on a slope)
-        y = min(ground(w[0], w[1]) for w, _ in fs)
-        site.piece(f'lm/po_{model}', x, z, y, yaw)
-        circles.extend(fs)
-        return y
+    def clear(q, level, r, own=None, streets=True):
+        """Whether a small thing of radius r may stand there: out of every way but at the edge of its own, off all that stands."""
+        q = np.asarray(q, float)
+        if before_a_door(q, level, r) or on_stair(q) or any(np.hypot(*(q - c)) < R + r for c, R in solid):
+            return False
+        if max(abs(q[0] - fx), abs(q[1] - fy)) < brim + 0.6 + r:
+            return False
+        return not streets or not any(lv == level and pts is not own and seg(q, pts) < wd / 2 + r - 0.2 for pts, wd, lv in ways)
+    for q in flags:
+        if not before_a_door(np.array(q), 0):
+            piece('banner', q, 0.0, unit(rng.uniform(-0.3, 0.3) + (0 if q[1] > 0 else np.pi)))
+            post(q, 0.45, 6.4)
+    lights = []
 
-    built = {}
-    # Onewa's house, across the middle from the way in, its door toward it; trodden earth from the middle to its door
-    tx, tz = P(-(PLAZA + 9.0), 0.0)
-    house('turaga', tx, tz, facing(-g[0], -g[1]))
-    built['turaga'] = 1
-    shape('soil_trail', disc=[*map(float, c0)], r=PLAZA)
-    shape('soil_trail', path=[[*map(float, P(0.0, 0.0))], [*map(float, P(-PLAZA - 3.5, 0.0))]], w=5.0)
-    # the main street: trodden earth from the middle to the way through the rock
-    shape('soil_trail', path=[[*map(float, P(PLAZA - 2.0, 0.0))], [*map(float, P(s_end + 12.0, 0.0))]], w=2 * PAVE)
-
-    # ---- the market: a square off the street's north side, stalls round it under striped cloths
-    # (tools/landmarks/po_market.py) and the carvers' yard along its back (po_carvings.py: the blocks at five stages
-    # of the work, every face toward the street) ----
-    MU, MV = (MK[0] + MK[1]) / 2, (MK[2] + MK[3]) / 2
-    shape('soil_trail', box=[*map(float, P(MU, MV)), float(g[0]), float(g[1]), (MK[1] - MK[0]) / 2, (MK[3] - MK[2]) / 2])
-    w_ = P(MU, MK[3] - 4.5)
-    site.piece('lm/po_carvings', w_[0], w_[1], min(ground(*P(MU + e, MK[3] - 4.5)) for e in (-9.0, 0.0, 9.0)), facing(-side[0], -side[1]))
-    STALL = 1.0                                                       # (po_market.py is sized for a Matoran of 1.74 m: no scaling)
-    stalls = [((MK[0] + 3.5, 20.0), g), ((MK[0] + 3.5, 28.5), g), ((MK[1] - 3.5, 20.0), -g), ((MK[1] - 3.5, 28.5), -g),
-              ((MK[0] + 9.0, MK[2] + 9.0), -side), ((MK[1] - 9.0, MK[2] + 9.0), -side)]
-    for k, ((u, v), d) in enumerate(stalls):                          # (its counter, its -z, toward d)
-        w_ = P(u, v)
-        site.piece(f"lm/po_stall_{'ab'[k % 2]}", w_[0], w_[1], min(ground(*(w_ + q)) for q in (g * 2.8, -g * 2.8, side * 2.8, -side * 2.8)) - 0.05, facing(-d[0], -d[1]), scale=STALL)
-    openings.append((P((MK[0] + MK[1]) / 2, PAVE + 0.6), 16.0))       # (the square opens on the street: no pebbles there)
-
-    # ---- the yards: little round yards in clusters, each joined by a lane to the street, the middle or another lane ----
-    tries = 0
-    while len(yards) < 9 and tries < 20000:
-        tries += 1
-        a_, k = rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0.08, 0.7))
-        y_ = np.array([cx + ra * k * np.cos(a_), cz + rb * k * np.sin(a_)])
-        u, v = UV(y_)
-        if np.hypot(u, v) < PLAZA + 14.0 or (u > 0 and abs(v) < STREET + 16.0) or in_market(u, v, 16.0) or in_field(u, v, 14.0, 17.0):
-            continue
-        if not in_oval(y_, 22.0) or any(np.hypot(*(y_ - q)) < 34.0 for q in yards) or np.hypot(*(y_ - c0 + g * (PLAZA + 9.0))) < 26.0:
-            continue
-        yards.append(y_)
-
-    def clear_way(a, q, own):
-        """A lane from a to q may run there: round the market, the field, Onewa's house and the other yards."""
-        n = max(2, int(np.hypot(*(q - a)) / 1.0))
-        for t in np.linspace(0.0, 1.0, n)[1:-1]:
-            w = a + (q - a) * t
-            if np.hypot(*(w - a)) < 6.5:
-                continue
-            u, v = UV(w)
-            if in_market(u, v, 2.5) or in_field(u, v, 0.0, 8.0) or not in_oval(w, 14.0):
-                return False
-            if any(np.hypot(*(w - qq)) < rq + LANE + 1.0 for qq, rq in circles):
-                return False
-            if any(np.hypot(*(w - y2)) < 8.0 for y2 in yards if y2 is not own):
-                return False
-        return True
-
-    def lane_from(a, own=None):
-        u, v = UV(a)
-        cands = [c0 + np.array([np.cos(t_), np.sin(t_)]) * PLAZA for t_ in np.linspace(0, 2 * np.pi, 72, endpoint=False)]
-        if u > PLAZA and not in_market(u, v, 0.0):
-            cands.append(P(float(np.clip(u, PLAZA + 3.0, s_end - 4.0)), np.sign(v) * PAVE))
-        cands += [seg_d(a, la, lb)[1] for la, lb in lanes]
-        for q in sorted(cands, key=lambda q: np.hypot(*(q - a))):
-            if np.hypot(*(q - a)) < 75.0 and clear_way(a, q, own):
-                lanes.append((a, q))
-                openings.append((q, 3.0))
-                shape('soil_trail', path=[[*map(float, a)], [*map(float, q)]], w=2 * LANE + 1.0)
-                return q
-        return None
-
-    for y_ in sorted(yards, key=lambda y_: np.hypot(*(y_ - c0))):
-        if lane_from(y_, y_) is None:
-            yards[:] = [q for q in yards if q is not y_]
-            continue
-        shape('soil_trail', disc=[*map(float, y_)], r=6.5)
-    lane_from(P(FU + FL / 2 + 1.0, FV))                               # the field's open east end, to the street
-
-    # the street: both sides lined, the houses' doors on it, the tall rows first (not over the market or a lane)
-    for sg, order in ((1, ('hut_c', 'hut_a', 'hut_b', 'hut_c', 'hut_a', 'hut_c', 'hut_b')), (-1, ('hut_a', 'hut_c', 'hut_b', 'hut_a', 'hut_c', 'hut_a', 'hut_c'))):
-        s_ = PLAZA + 6.0 + (0.0 if sg > 0 else 3.5)
-        yaw = facing(side[0] * sg, side[1] * sg)                      # (its door, its -z, toward the street)
-        j = 0
-        while j < len(order) and s_ < s_end:
-            for model in dict.fromkeys((order[j], 'hut_a', 'hut_d')):   # (where the row's next will not go, a smaller one may)
-                span = SPAN[model]
-                depth = max(abs(by) + r for _, by, r in FOOT[model])
-                c = P(s_ + span / 2, sg * (STREET + depth + rng.uniform(0.3, 1.6)))
-                if s_ + span <= s_end and free(model, c[0], c[1], yaw, street=False):
-                    house(model, c[0], c[1], yaw)
-                    built[model] = built.get(model, 0) + 1
-                    openings.append((P(s_ + span / 2, sg * (PAVE + 0.6)), 2.2))
-                    j += 1
-                    s_ += span + rng.uniform(3.8, 6.0)
-                    break
-            else:
-                s_ += 2.0
-    # round each yard, the doors on it, the yard left open toward its lane
-    for n_y, y_ in enumerate(yards):
-        q = next(b for a, b in lanes if a is y_)
-        out = float(np.arctan2(*(q - y_)[::-1]))
-        n = int(rng.integers(3, 6))
-        models = [('hut_b', 'hut_a', 'hut_c')[n_y % 3]] + [('hut_d', 'hut_a', 'hut_d', 'hut_b', 'hut_d')[j % 5] for j in range(n - 1)]
-        for j, model in enumerate(models):
-            reach = max(np.hypot(bx, by) + r for bx, by, r in FOOT[model])
-            for attempt in range(14):
-                ang = out + np.radians(55.0) + j * np.radians(250.0) / max(1, n - 1) + rng.uniform(-0.15, 0.15)
-                w = y_ + np.array([np.cos(ang), np.sin(ang)]) * (6.5 + reach * 0.75 + rng.uniform(0.0, 3.0) + attempt * 0.9)
-                door = y_ - w; door /= np.linalg.norm(door)
-                yaw = facing(-door[0], -door[1]) + rng.uniform(-0.2, 0.2)    # (its -z, its doors, toward the yard)
-                if free(model, w[0], w[1], yaw):
-                    house(model, w[0], w[1], yaw)
-                    built[model] = built.get(model, 0) + 1
-                    break
-
-    # ---- pebbles edge every way (po_rocks.py `pebbles`: a 3 m strip of small boulders, sunk a hand) ----
-    n_peb = 0
-
-    def pebbles(a, b, off, own=None):
-        nonlocal n_peb
-        d = b - a
-        L_ = float(np.hypot(*d))
-        if L_ < PEB:
+    def light(q, level, own=None, near=9.0):
+        q = np.asarray(q, float)
+        if any(np.hypot(*(q - o)) < near for o in lights) or not clear(q, level, 0.5, own):
             return
-        t_ = d / L_
-        nrm = np.array([-t_[1], t_[0]])
-        k = int(L_ // PEB)
-        for i in range(k):
-            # (the owner: fewer, and not in a line - here a stone, there two together, gaps between, each set a little
-            # in or out of the way, turned and sized its own way)
-            if rng.random() < 0.45:
+        piece('lamp', q, LV[level] + 0.03)
+        lights.append(q)
+    for deg in np.arange(15.0, 375.0, 30.0):
+        light(pc + (pr + 0.9) * np.array(unit(np.radians(deg))), 0, near=6.0)
+    n_jar = 0
+    for pts, wd, lv in ways:
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        for i, m in enumerate(np.arange(4.0, s[-1] - 2.0, 6.5)):
+            q = np.array([np.interp(m, s, pts[:, a]) for a in (0, 1)])
+            t = np.array([np.interp(m + 0.5, s, pts[:, a]) - np.interp(m - 0.5, s, pts[:, a]) for a in (0, 1)])
+            t /= max(np.hypot(*t), 1e-6)
+            n = np.array([-t[1], t[0]]) * (1 if (i // 2) % 2 else -1)
+            if np.hypot(*(q - pc)) < pr + 1.5:
                 continue
-            m = a + t_ * ((L_ - PEB * k) / 2 + PEB * (i + 0.5) + rng.uniform(-1.0, 1.0)) + nrm * (off + np.sign(off or 1) * rng.uniform(-0.45, 0.55))
-            if any(np.hypot(*(m - q)) < rq for q, rq in openings) or any(np.hypot(*(m - q)) < rq + 0.6 for q, rq in circles):
-                continue
-            if any(seg_d(m, *ln)[0] < LANE + 0.9 for ln in lanes if ln is not own):
-                continue                                              # (where another lane crosses or joins)
-            yaw = float(np.arctan2(-t_[1], t_[0])) + (np.pi if rng.random() < 0.5 else 0.0) + rng.uniform(-0.45, 0.45)
-            site.piece('lm/po_pebbles', m[0], m[1], ground(m[0], m[1]) - 0.12, yaw, scale=float(rng.uniform(0.7, 1.15)))
-            n_peb += 1
+            if i % 2 == 0:
+                light(q + n * (wd / 2 + 0.3), lv, pts)
+            elif rng.uniform() < 0.5 and clear(q + n * (wd / 2 + 1.0), lv, 1.1, pts) and all(np.hypot(*(q + n * (wd / 2 + 1.0) - o)) > 2.5 for o in lights):
+                piece('jars', q + n * (wd / 2 + 1.0), LV[lv], unit(rng.uniform(0, 6.28)))
+                solid.append((q + n * (wd / 2 + 1.0), 1.3))
+                n_jar += 1
+    n_peb = 0                                                         # stones that edge the ways, few, no two alike
+    for w_ in P['ways']:
+        for loop in w_['loops']:
+            loop = np.array(loop, float)
+            s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(loop, axis=0).T))])
+            m = rng.uniform(0, 6)
+            while m < s[-1] - 3:
+                q = np.array([np.interp(m, s, loop[:, a]) for a in (0, 1)])
+                t = np.array([np.interp(m + 1, s, loop[:, a]) - np.interp(m - 1, s, loop[:, a]) for a in (0, 1)])
+                if clear(q, w_['level'], 1.2, streets=False) and np.hypot(*(q - pc)) > pr + 2 and np.hypot(*t) > 1e-6 and q[0] < 88:
+                    piece('pebbles', q, LV[w_['level']] - 0.10, (-t[1] / np.hypot(*t), t[0] / np.hypot(*t)), scale=float(rng.uniform(0.7, 1.1)))
+                    n_peb += 1
+                m += rng.uniform(5.0, 13.0)
 
-    for sg in (-1, 1):                                                # the street's two edges
-        pebbles(P(np.sqrt(PLAZA ** 2 - PAVE ** 2) + 1.0, sg * (PAVE + 0.6)), P(s_end + 4.0, sg * (PAVE + 0.6)), 0.0)
-    for ln in lanes:                                                  # each lane's, from its yard's edge to where it joins
-        a, b = ln
-        d = (b - a) / np.linalg.norm(b - a)
-        for sg in (-1, 1):
-            pebbles(a + d * 6.5, b - d * 1.5, sg * (LANE + 0.35), own=ln)
-    ring_n = int(2 * np.pi * (PLAZA + 0.6) / PEB)                     # round the middle
-    for i in range(ring_n):
-        t0, t1 = 2 * np.pi * i / ring_n, 2 * np.pi * (i + 1) / ring_n
-        a = c0 + np.array([np.cos(t0), np.sin(t0)]) * (PLAZA + 0.6)
-        b = c0 + np.array([np.cos(t1), np.sin(t1)]) * (PLAZA + 0.6)
-        m = (a + b) / 2
-        u, v = UV(m)
-        if (u > 0 and abs(v) < PAVE + 2.6) or (u < 0 and abs(v) < 4.0):   # (the street and Onewa's door)
-            continue
-        pebbles(a, b, 0.0)
+    # ---- the sand round the ways, trodden: the ground's own paint, wider than the gravel laid on it ----
+    paint = []
+    for pts, wd, lv in ways:
+        if lv == 0:
+            paint.append(dict(mat='soil_trail', path=[[round(float(c), 2) for c in at(q)] for q in pts], w=wd + 4.0))
+    paint.append(dict(mat='soil_trail', disc=[float(c) for c in at(pc)], r=pr + 2.5))
+    x0, y0, x1, y1 = P['market']
+    paint.append(dict(mat='soil_trail', box=[*map(float, at(((x0 + x1) / 2, (y0 + y1) / 2))), float(g[0]), float(g[1]), (x1 - x0) / 2 + 2, (y1 - y0) / 2 + 2]))
     PAINT.extend(dict(s, site='po_koro') for s in paint)
-    huts = circles
-    lo = [ground(*at(ra * 0.9 * np.cos(q), rb * 0.9 * np.sin(q))) for q in np.linspace(0, 6.28, 60)]
-    # No body passes between two rocks of the ring: where two stand apart (they are set unevenly), boulders lie
-    # between them, wide enough to touch both.
-    closed = [in_ring[0]]
-    for a_, b_ in zip(in_ring[:-1], in_ring[1:]):
-        room_ = float(np.hypot(b_[0] - a_[0], b_[1] - a_[1]) - a_[2] - b_[2])
-        if room_ > -0.5:
-            d_ = np.array([b_[0] - a_[0], b_[1] - a_[1]]); d_ /= np.linalg.norm(d_)
-            mx, mz = a_[0] + d_[0] * (a_[2] + room_ / 2), a_[1] + d_[1] * (a_[2] + room_ / 2)
-            kf = max(1.0, (room_ / 2 + 1.2) / ROCK['boulder_d'][0])
-            rock('boulder_d', mx, mz, d_, kf)
-            closed.append((mx, mz, ROCK['boulder_d'][0] * kf))
-        closed.append(b_)
-    # how much room is left between each thing of the ring and the next (less than nothing: they touch)
-    room = [float(np.hypot(b_[0] - a_[0], b_[1] - a_[1]) - a_[2] - b_[2]) for a_, b_ in zip(closed[:-1], closed[1:])]
-    way_in = float(np.hypot(in_ring[0][0] - in_ring[-1][0], in_ring[0][1] - in_ring[-1][1]) - in_ring[0][2] - in_ring[-1][2])
-    note = {'ground': [round(min(lo), 1), round(max(lo), 1)], 'ring_pieces': len(closed), 'widest_room_between_two_rocks_m': round(max(room), 2), 'room_for_the_gate_m': round(way_in, 1), 'gate': [round(gate[0], 2), round(gate[1], 2), round(gy, 2)], 'houses': built, 'yards': len(yards), 'lanes': len(lanes), 'pebble_strips': n_peb, 'stalls': len(stalls), 'field_m': [FL, FW],
-            'way_out': [round(float(g[0]), 2), round(float(g[1]), 2)], 'pieces': len(site.pieces), 'obstacles': len(site.obstacles)}
+
+    # ---- nothing of the island's grows or lies in the city, in its wall and on the way in ----
+    ring = np.array(P['ring'], float)
+    tn = np.gradient(ring[:, :2], axis=0)
+    tn /= np.hypot(*tn.T)[:, None]
+    hull = ring[:, :2]
+    inside = lambda q: sum((a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(hull, np.roll(hull, -1, 0))) % 2 == 1
+    spots = [((q[0] - n[1] * q[4] * 0.5, q[1] + n[0] * q[4] * 0.5), q[4] * 0.55 + 3.0) for q, n in zip(ring[::7], tn[::7])]
+    spots += [((x, y), 16.0) for x in range(-110, 120, 20) for y in range(-90, 100, 20) if inside((x, y))]
+    spots += [((x, 0.0), 17.0) for x in range(104, 196, 18)]
+    for q, r in spots:
+        w = at(q)
+        site.keep.append((float(w[0]), float(w[1]), r))
+    gw = at(P['gate'])
+    note = {'houses': houses, 'rooms_in_the_rock': len(P['rooms']), 'stalls': len(P['stalls']), 'halls': len(halls), 'fires': len(lights), 'jars': n_jar, 'pebble_strips': n_peb,
+            'gate': [round(float(gw[0]), 2), round(float(gw[1]), 2), PG.ZERO], 'field_m': 2 * fh, 'way_out': [round(float(g[0]), 2), round(float(g[1]), 2)],
+            'pieces': len(site.pieces), 'obstacles': len(site.obstacles)}
     return site, note
 
 
@@ -1152,12 +1015,13 @@ def le_koro(h, placed):
 
     def hut(model, c, door_a, top, back=0.0):
         """A house on a deck, its door looking along D(door_a) (onto the deck), drawn `back` m from its middle the other way."""
+        k = HUT_K[f'le_{model}']
         w = c - D(door_a) * back
         yaw = door_a - np.pi / 2
-        put(model, w, top, yaw)
+        put(model, w, top, yaw, k)
         for bx, by, r, tall in HUTS[model]:
-            p = local_pt(w, yaw, bx, by)
-            site.circle(p[0], p[1], r * 0.95, top + tall, foot=top)
+            p = local_pt(w, yaw, bx, by, k)
+            site.circle(p[0], p[1], r * 0.95 * k, top + tall * k, foot=top)
         return w
 
     # ---- the plaza: eight sectors, the first facing the great tree; the carrying trees at the middles of the 3rd,
@@ -1210,16 +1074,16 @@ def le_koro(h, placed):
     hut('hut', c_l2, a_l2 + np.pi, Y_L2, back=1.6)
 
     # ---- the upper tier: round the great tree at the stair's head, Matau's house, the Gukko perch
-    # (a deck drawn 1.2 times: Matau's house is the largest, and the Dreadnought walks round it)
-    UR = DECK_R * 1.2
+    # (a deck drawn 1.55 times: Matau's house is the largest, and the Dreadnought walks round it)
+    UR = DECK_R * 1.55
     a_up = a_U + deg(25)
-    Uc = T0 + D(a_up) * (COLUMN_R + TRUNK_GAP * 1.2 + UR)
+    Uc = T0 + D(a_up) * (COLUMN_R + TRUNK_GAP * 1.55 + UR)
     up = deck(Uc, Y_U, a_up, 'le_upper', r=UR)
     head = T0 + D(a_U) * R_MID
     decks[up][3].append((a_up + np.pi, deg(12)))                      # (the trunk)
     decks[up][3].append((ang(head - Uc), deg(15)))                    # (the stair's head)
     mouths.setdefault(up, []).append((ang(head - Uc), deg(15)))
-    hut('matau', Uc, a_up, Y_U, back=1.5)
+    hut('matau', Uc, a_up, Y_U, back=2.6)
     perch = Uc + D(a_up + deg(80)) * (UR - 2.0)
     put('perch', perch, Y_U, a_up)
     site.circle(perch[0], perch[1], 0.45, Y_U + 5.0, foot=Y_U)
@@ -1355,8 +1219,8 @@ def le_koro(h, placed):
     # the lift's wheel: beside it on the plaza's rim
     lamp([c0 + D(a_lift + sg * deg(dd)) * (PLAZA_R - 1.2) for dd in (9, 13, 17) for sg in (1, -1)], Y_M, 'lift', c0)
     # Matau's door: before it, to one side of the way out of it
-    door = Uc + D(a_up) * (3.4 - 1.5 + 1.4)
-    lamp([door + D(a_up + sg * np.pi / 2) * dd for dd in (2.2, 2.8, 3.4) for sg in (-1, 1)], Y_U, 'matau door', Uc)
+    door = Uc + D(a_up) * (3.4 * HUT_K['le_matau'] - 2.6 + 1.4)
+    lamp([door + D(a_up + sg * np.pi / 2) * dd for dd in (3.0, 3.6, 4.2) for sg in (-1, 1)], Y_U, 'matau door', Uc)
     # the drums: at one end of their row
     lamp([dr + D(a_g + deg(112) - np.pi / 2) * sg * (1.7 + dd) + D(a_g + deg(112)) * 0.4 for dd in (0.9, 1.4) for sg in (1, -1)], Y_M, 'drums', c0)
 

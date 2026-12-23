@@ -232,7 +232,7 @@ ROUTES = {
     'po_path':    [(455, 45), (500, 48), (540, 40), (569, 25)],                                       # Po-Koro, the Path of Prophecies, the junction
     'po_leva':    [(569, 25), (610, 5), (650, -10), (686, -24)],                                      # the junction to the dock of Leva Bay
     'po_quarry':  [(569, 25), (595, 40), (619, 50)],                                                  # the junction to the Quarry's mouth
-    'po_tiro':    [(470, 70), (462, 110), (452, 140), (440, 160)],                                    # Po-Koro down into Tiro Canyon
+    'po_tiro':    [(506, 49), (500, 75), (478, 100), (462, 112), (452, 140), (440, 160)],             # from the way to Po-Koro's gate, round its canyon, down into Tiro Canyon
     'tiro_onu':   [(352, 196), (322, 200), (296, 190), (278, 168), (262, 150), (255, 143)],           # the canyon's west end to the cove of the Onu-Wahi coast
     'onu_ko':     [(322, 200), (300, 250), (262, 300), (228, 352), (212, 410), (217, 446), (227, 463), (229.9, 468.9)],  # the west-coast pass to the Drifts behind Ko-Koro: the tunnel into its Sanctum (ko_plan.py TUNNEL)
     'ko_beach':   [(240, 322), (226, 336), (212, 352), (200, 364)],                                   # down from the pass to Ko-Wahi Beach

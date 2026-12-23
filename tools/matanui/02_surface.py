@@ -508,6 +508,51 @@ def main():
     cleft = np.clip((ndi.gaussian_filter(h, 0.6) - F.blur(h, 7.0)) / 2.2, -1.2, 1.0)
     dark = 1 - stone * (0.34 - 0.17 * cleft - 0.06 * F.fbm(316, 12, 2))
 
+    # ---------------- where two countries meet, their grounds reach into each other ----------------
+    # (the owner: "when a biome meets another there's a sudden change in biome color, fix it and make it look natural": the
+    # line between two was one sample wide. Here: drifts of each lie in the other's edge, fewer the farther in; and below,
+    # `meet`, their colours run together over some tens of metres. A country is told by what lies on it - snow, sand, ash,
+    # green, brown earth - not by its region's border: Mount Ihu's snow ends short of one or runs over it)
+    COUNTRY = (('snow', 'ice', 'snow_rock', 'rock_alpine', 'scree', 'alpine_soil', 'gray_rocks'),
+               ('sand_dune', 'sandstone', 'canyon_strata', 'desert_gravel', 'cliff_tan'),
+               ('ash', 'basalt', 'basalt_scree', 'lava_crust', 'crust_cracked', 'scoria'),
+               ('grass', 'grass_ground', 'grass_sparse', 'grass_rock', 'moss', 'mossy_outcrop', 'jungle_floor', 'forest_leaves', 'forest_soil', 'roots', 'mud', 'mud_leaves', 'rock_brown'),
+               ('earth_dry', 'sediment', 'cave_rock', 'gravel'))
+    vote = np.stack([ndi.gaussian_filter(np.isin(mat, [ID[n] for n in names if n in ID]).astype(np.float32) * land, 4.0) for names in COUNTRY])
+    country = np.argmax(vote, 0)
+    cold_, over_d, over_mat = 0, np.full(h.shape, np.inf), mat.copy()
+    kk, jj = np.mgrid[0:h.shape[0], 0:h.shape[1]]
+    other = np.zeros(h.shape, int)
+    for q in range(len(COUNTRY)):                                        # how far each sample is from another country's ground, and what lies there
+        there = land & (country != q)
+        here = land & (country == q)
+        if not there.any() or not here.any():
+            continue
+        dq, (ki, ii) = ndi.distance_transform_edt(~there, return_indices=True)
+        over_d[here] = dq[here] * W.CELL
+        other[here] = country[ki, ii][here]
+        # (the ground a little way in on the other side, not its very edge)
+        far_k = np.clip(ki + np.round((ki - kk) * 0.6).astype(int), 0, h.shape[0] - 1)
+        far_i = np.clip(ii + np.round((ii - jj) * 0.6).astype(int), 0, h.shape[1] - 1)
+        good = here & there[far_k, far_i]
+        over_mat[good] = mat[far_k, far_i][good]
+    loose_ = [ID[n] for n in ('grass', 'grass_ground', 'grass_sparse', 'grass_rock', 'moss', 'jungle_floor', 'forest_leaves', 'forest_soil', 'earth_dry', 'sediment', 'sand_dune',
+                              'desert_gravel', 'ash', 'alpine_soil', 'scree', 'gravel', 'snow')]
+    drift = F.fbm(263, 26, 3) * 0.85 + F.fbm(264, 9, 2) * 0.22
+    # (a mountain's snow does not end at a meadow: under it lies its bare foot, scree and thin soil, and the snow above that
+    # in patches first - Ko-Wahi's white ran to a line drawn across the brown earth and the ash)
+    foot_m = 46.0 + 40.0 * F.fbm(265, 90, 3) + 26.0 * F.fbm(266, 24, 2) - 22.0 * np.clip(hold, -1, 1)
+    bared = land & (country == cold_) & np.isin(mat, [ID['snow'], ID['snow_rock']]) & (over_d < foot_m) & (d > 24)
+    mat[bared] = np.where(slope[bared] > 34, ID['rock_alpine'], np.where(F.fbm(267, 30, 3)[bared] > 0.1, ID['scree'], ID['alpine_soil']))
+    # (snow thins out farther than sand or grass does: in hollows, in patches, over some tens of metres)
+    far_ = np.where((country == cold_) | (other == cold_), 78.0, 34.0)
+    drift = drift + np.where(other == cold_, 0.25 * np.clip(hold, -1, 1), 0.0)
+    into = (drift > 0.10 + over_d / far_) & (over_d < 70) & (slope < 32) & np.isin(mat, loose_) & np.isin(over_mat, loose_) & (d_water > 9) & (d > 20) & land
+    mat[into] = over_mat[into]
+    votes = np.stack([ndi.uniform_filter((mat == i).astype(np.float32), 3, mode='nearest') for i in range(len(MATERIALS))])     # (no lone samples: dots)
+    near_ = land & (over_d < 90) & (slope < 32)
+    mat[near_] = np.argmax(votes, 0).astype(np.uint8)[near_]
+
     # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
     placed = json.load(open(f'{W.OUT}/placed.json'))
     paved, paved_tone = np.zeros(h.shape), np.ones(h.shape + (3,))
@@ -568,6 +613,25 @@ def main():
     tint *= (1 + on_cone * F.smoothstep(66.0, 84.0, r_m) * (0.20 * np.clip(relief / 5.0, -1.4, 1.2)))[..., None]
     tint = ndi.gaussian_filter(tint, (1.1, 1.1, 0), mode='nearest')   # (a 2 m plan sample is a tall stripe on a cliff: nothing finer than a few metres)
     tint *= np.stack([dark, dark * 1.01, dark ** 0.92], -1)
+    # where two countries meet their colours run together: each side's own mean colour is drawn to the mean of both, the more
+    # the nearer the line (the detail of each ground stays; what is caught is the step between them)
+    lin_m = (np.array([c for _, _, c in MATERIALS], float) / 255.0)[mat] ** 2.2
+    open_ = (land & ~water_mask & ~lava_mask & (paved < 0.5) & ~np.isin(mat, [ID[n] for n in ('sand_beach', 'sand_coast', 'sand_wet', 'sand_dark', 'shore_rocks', 'soil_trail')])).astype(np.float64)
+    for reach in (13.0, 6.0):                                              # samples: 39 m, then 18 for what is left of it
+        look = lin_m * tint ** 2.2
+        soft_ = lambda a: ndi.gaussian_filter(a, reach, mode='nearest', truncate=2.6)
+        both_w = soft_(open_)
+        both = np.stack([soft_(look[..., q] * open_) for q in range(3)], -1) / np.maximum(both_w, 1e-4)[..., None]
+        meet = np.ones(h.shape + (3,))
+        for q in range(len(COUNTRY)):
+            here = (country == q) & (open_ > 0)
+            if not here.any():
+                continue
+            m = here.astype(np.float64)
+            wq = soft_(m)
+            own_ = np.stack([soft_(look[..., t] * m) for t in range(3)], -1) / np.maximum(wq, 1e-4)[..., None]
+            meet[here] = (np.clip(both, 1e-4, None) / np.clip(own_, 1e-4, None))[here]
+        tint = tint * np.clip(meet, 0.12, 6.0) ** (1 / 2.2)
     # paving has its place's tone and little else: swept stone does not scorch or go damp like open ground
     slab = paved_tone * (1 + F.fbm(405, 34, 2) * 0.05)[..., None]
     tint = tint * (1 - paved[..., None]) + slab * paved[..., None]

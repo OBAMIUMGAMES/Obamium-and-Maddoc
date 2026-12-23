@@ -1,27 +1,24 @@
 {
- "piece": "stall_b",
- "stone_tris": 503740,
- "cloth_tris": 8264,
- "size": [
-  6.59,
-  4.4,
-  3.6
- ],
- "lods": {
-  "LOD0": {
-   "po_stall_b_stone_LOD0": 3200,
-   "po_stall_b_cloth_LOD0": 1400,
-   "total": 4600
-  },
-  "LOD1": {
-   "po_stall_b_stone_LOD1": 1440,
-   "po_stall_b_cloth_LOD1": 630,
-   "total": 2070
-  },
-  "LOD2": {
-   "po_stall_b_stone_LOD2": 576,
-   "po_stall_b_cloth_LOD2": 252,
-   "total": 828
-  }
+ "LOD0": {
+  "po_slab": 2928,
+  "po_cloth": 400,
+  "po_solid": 84,
+  "po_block": 30,
+  "po_void": 140,
+  "total": 3582
+ },
+ "LOD1": {
+  "po_slab": 708,
+  "po_cloth": 108,
+  "po_block": 10,
+  "po_void": 70,
+  "total": 896
+ },
+ "LOD2": {
+  "po_slab": 276,
+  "po_cloth": 24,
+  "po_block": 10,
+  "po_void": 24,
+  "total": 334
  }
 }
