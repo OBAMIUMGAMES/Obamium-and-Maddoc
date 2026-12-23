@@ -83,10 +83,67 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     m.customProgramCacheKey = () => kind + metres + bump;
     return m;
   };
-  const MATS = { ko_carved: stuff('carved', 4, .8), ko_ice: stuff('ice', 9, 1, { roughness: .55 }), ko_snow: stuff('snow', 4, .8), ko_path: stuff('path', 7, .5), ko_floor: stuff('floor', 5, .4, { roughness: .35 }), ko_mask: stuff('snow', 4, 0, { roughness: .6 }),
+  const MATS = { ko_carved: stuff('carved', 4, .8), ko_ice: stuff('ice', 9, 1, { roughness: .55 }), ko_snow: stuff('snow', 4, .8), ko_path: stuff('path', 7, .5), ko_floor: stuff('floor', 5, .4, { roughness: .35 }), ko_icicle: stuff('snow', 4, .15, { roughness: .12, color: 0xeaf7fc }), ko_wood: stuff('wood', 1.1, 1), ko_stone: stuff('stone', 1.6, 1), ko_ember: new THREE.MeshBasicMaterial({ vertexColors: true }), ko_mask: stuff('snow', 4, 0, { roughness: .6 }),
     ko_iron: new THREE.MeshStandardMaterial({ color: 0x4a5a68, roughness: .5, metalness: .3 }), ko_void: new THREE.MeshBasicMaterial({ color: 0x04131b }), ko_day: new THREE.MeshBasicMaterial({ color: 0xf4fcff }),
-    ko_warm_glow: new THREE.MeshBasicMaterial({ color: 0xffc766 }), ko_glow: new THREE.MeshBasicMaterial({ color: 0x9fe6f5 }), ko_red: new THREE.MeshLambertMaterial({ color: 0xa3241c, side: THREE.DoubleSide }),
+    ko_warm_glow: new THREE.MeshBasicMaterial({ color: 0xffd27a, vertexColors: true }), ko_glow: new THREE.MeshBasicMaterial({ color: 0x9fe6f5 }), ko_red: new THREE.MeshLambertMaterial({ color: 0xa3241c, side: THREE.DoubleSide }),
     ko_beam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide }), ko_needle: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), ko_scope: new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.4, 1.4, 1.4), roughness: .6, metalness: .1 }), ko_lens: new THREE.MeshStandardMaterial({ color: 0x2fc46a, emissive: 0x0d6a33, roughness: .25 }), ko_figure: new THREE.MeshLambertMaterial({ color: 0xc23a22 }) };
+  // the game's own flame: a card turned to the eye, its tongues drawn by the shader
+  const VERT = /* glsl */`
+  attribute vec3 aAt;
+  attribute vec3 aFire;                     // the bowl's radius, the flame's height, its own time
+  uniform float uFar;
+  varying vec2 vP;
+  varying float vSeed, vFade;
+  void main() {
+    vec3 at = (modelMatrix * vec4(aAt, 1.0)).xyz;
+    vec3 to = cameraPosition - at;
+    float d = length(to);
+    vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-5, 0.0, 0.0));
+    vec2 q = vec2(position.x * 3.4 * aFire.x, (position.y * 1.75 - 0.3) * aFire.y);
+    at += side * q.x + vec3(0.0, q.y, 0.0);
+    vP = vec2(q.x / aFire.x, q.y / aFire.y);
+    vSeed = aFire.z;
+    vFade = 1.0 - smoothstep(uFar * 0.7, uFar, d);
+    gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+  }`;
+  const FRAG = /* glsl */`
+  uniform float uTime;
+  varying vec2 vP;
+  varying float vSeed, vFade;
+  float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main() {
+    float t = uTime + vSeed * 17.0, y = max(vP.y, 0.0);
+    float n = noise(vec2(vP.x * 1.7 + vSeed * 9.0, vP.y * 2.2 - t * 2.3)) * 0.65 + noise(vec2(vP.x * 3.9 - vSeed * 5.0, vP.y * 4.6 - t * 3.7)) * 0.35;
+    float lean = sin(t * 1.7 + y * 3.0) * 0.12 + sin(t * 3.1 - y * 4.0) * 0.06;
+    float x = vP.x + (lean + (n - 0.5) * 0.9) * y;
+    float w = 0.95 * pow(max(0.0, 1.0 - y / 1.12), 0.72) * (0.72 + 0.5 * y * (1.0 - y)) + 0.02;
+    float body = 1.0 - abs(x) / w - y * (0.75 - n) * 1.1;
+    body *= smoothstep(-0.12, 0.05, vP.y);
+    float a = smoothstep(0.02, 0.16, body);
+    vec3 c = mix(vec3(0.86, 0.13, 0.015), vec3(1.0, 0.36, 0.03), smoothstep(0.08, 0.30, body));
+    c = mix(c, vec3(1.0, 0.70, 0.16), smoothstep(0.34, 0.52, body));
+    c = mix(c, vec3(1.0, 0.92, 0.55), smoothstep(0.62, 0.82, body) * (1.0 - 0.6 * y));
+    vec2 g = vec2(vP.x / 1.7, (vP.y - 0.42) / (vP.y > 0.42 ? 1.03 : 0.72));
+    float halo = pow(max(0.0, 1.0 - dot(g, g)), 2.0) * (0.24 + 0.05 * sin(t * 7.0 + vSeed * 40.0));
+    float k = max(a, halo);
+    gl_FragColor = vec4(mix(vec3(1.0, 0.38, 0.07), c, a), k * vFade);
+    if (gl_FragColor.a < 0.004) discard;
+    #include <colorspace_fragment>
+  }`;
+  const flames = { uTime: { value: 0 }, uFar: { value: 400 } };
+  const burn = (list) => {
+    const g = new THREE.InstancedBufferGeometry(), n = list.length;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(([x, y, z]) => [x, z, -y])), 3));
+    g.setAttribute('aFire', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(([, , , r, h], i) => [r, h * 1.3, (i * .37) % 1])), 3)); g.instanceCount = n;
+    const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: flames, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); o.frustumCulled = false; o.renderOrder = 6; scene.add(o);
+    for (const [x, y, z] of list) { const l = new THREE.PointLight(0xff8a3a, 16, 14, 1.6); l.position.set(x, z + 1.5, -y); scene.add(l); }
+  };
   const v = new THREE.Vector3();
   let first = true;
   renderer.setAnimationLoop(() => {
@@ -95,13 +152,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       camera.position.lerpVectors(fly.a, fly.b, k); controls.target.lerpVectors(fly.c, fly.d, k); camera.fov = fly.f0 + (fly.f1 - fly.f0) * k; camera.updateProjectionMatrix();
       if (fly.t >= 1) fly = null;
     }
-    controls.update(); renderer.render(scene, camera);
+    flames.uTime.value = still ? 3 : (performance.now() / 1000) % 600; controls.update(); renderer.render(scene, camera);
     const high = camera.position.y > 62;                                  // names only from the air: at street level they would hang over everything
     for (const { e, p } of tags) { v.copy(p).project(camera); const on = showLabels && high && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
   });
   const wait = document.getElementById('w');
   try {
-    const { p, put, b } = await (await fetch('model.json')).json(), raw = Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+    const { p, put, b, fires } = await (await fetch('model.json')).json(), raw = Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
     const turn = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0));   // the plan's z up to the scene's y up
     for (const [name, q] of Object.entries(p)) {
       const at = put.filter(x => x[0] === name);
@@ -112,12 +169,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(new Int8Array(raw, s.o[1], s.v * 3)).map(x => x / 100), 3));
         g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw, s.o[2], s.v * 3), 3, true));
         g.setIndex(new THREE.BufferAttribute(s.w ? new Uint32Array(raw, s.o[3], s.i) : new Uint16Array(raw, s.o[3], s.i), 1));
-        const glow = /glow|void|beam|day/.test(s.m), o = new THREE.InstancedMesh(g, MATS[s.m], at.length);
+        const glow = /glow|void|beam|day|ember/.test(s.m), o = new THREE.InstancedMesh(g, MATS[s.m], at.length);
         if (!MATS[s.m]) console.error('no material', s.m);
         at.forEach(([, x, y, z, a, k], i) => o.setMatrixAt(i, turn.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeScale(k || 1, k || 1, k || 1))));
         o.castShadow = !glow && name !== 'ground'; o.receiveShadow = !glow; o.computeBoundingSphere(); scene.add(o);
       }
     }
+    if (fires.length) burn(fires);
     renderer.shadowMap.needsUpdate = true; setTimeout(() => { renderer.shadowMap.needsUpdate = true; }, 800); wait.remove(); window.ready = true;
   } catch (e) { wait.textContent = 'The model could not be loaded. Reload the page to try again.'; console.error(e); }
 }

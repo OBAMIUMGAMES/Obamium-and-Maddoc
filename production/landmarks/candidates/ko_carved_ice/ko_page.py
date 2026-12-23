@@ -1,6 +1,6 @@
 """Pieces for the model page: blender -b --factory-startup --python ko_page.py -- <out> --piece=a,b [--lod=0]  -> <out>/<piece>.npz
 (corner places, normals, colours with the shade of what stands near, by material)."""
-import os, sys, math, random, time
+import json, os, sys, math, random, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.chdir('/home/user/tjs')
@@ -39,7 +39,7 @@ def ground(m, rng):
     """The valley's own snow, for the page: flat where streets run; and the land round it at the island's own heights."""
     import ko_ice as I
     from formlib import vnoise
-    P = K.P; fx0, fy0, fx1, fy1 = P['field']
+    P = K.P; fx0, fy0, fx1, fy1 = 38.0, -34.0, 80.0, -10.0
     x, y, w, f = I.chasm_line()
     xs = sorted(set(list(np.arange(-150.0, 113.0, 3.0)) + [fx0, fx1])); X = np.array(xs)
     nn = np.interp(X, x, y); ww = np.interp(X, x, w); sl = np.interp(X, x, np.gradient(y, x)); k = np.sqrt(1 + sl ** 2)
@@ -57,7 +57,6 @@ def ground(m, rng):
             (Y0, H0), (Y1, H1) = cols
             for b in range(len(Y0) - 1):
                 cx, cy = (xs[a] + xs[a + 1]) / 2, (Y0[b] + Y0[b + 1] + Y1[b] + Y1[b + 1]) / 4
-                if fx0 < cx < fx1 and fy0 < cy < fy1: continue
                 q = [V((xs[a], Y0[b], H0[b])), V((xs[a + 1], Y1[b], H1[b])), V((xs[a + 1], Y1[b + 1], H1[b + 1])), V((xs[a], Y0[b + 1], H0[b + 1]))]
                 if not far and not (-84 < cx < 97): continue
                 m.poly('ko_snow', q if not far else q[::-1], None, 1.0)
@@ -83,7 +82,7 @@ for name in T.OPT['piece'].split(','):
         for i, p in enumerate(pts):
             nn = sm[i] if sm else n
             t = tone[i] if isinstance(tone, list) else (tone if isinstance(tone, tuple) else (tone,) * 3)
-            if mat.endswith(('glow', 'void', 'lens', 'day', 'beam')): row.append(t); continue
+            if mat.endswith(('glow', 'void', 'lens', 'day', 'beam', 'ember')): row.append(t); continue
             k = (round(p.x * 14), round(p.y * 14), round(p.z * 14), round(nn.x * 3), round(nn.y * 3), round(nn.z * 3))
             if k not in memo:
                 q = p.lerp(c, min(.25, .12 / max(1e-6, (c - p).length))) + n * .03; a = nn.orthogonal().normalized(); b = nn.cross(a); hit = back = 0
@@ -102,4 +101,5 @@ for name in T.OPT['piece'].split(','):
     d = {}
     for mat, (p, n_, c) in out.items(): d[mat + '|p'], d[mat + '|n'], d[mat + '|c'] = np.array(p, np.float32), np.array(n_, np.float32), np.array(c, np.float32)
     np.savez_compressed(os.path.join(T.OUT, name + '.npz'), **d)
+    if m.fires: json.dump(m.fires, open(os.path.join(T.OUT, name + '.fires.json'), 'w'))
     print('PIECE', name, {k: len(v[0]) // 3 for k, v in out.items()}, round(time.time() - t0, 1), 's', flush=True)

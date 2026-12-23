@@ -65,8 +65,7 @@ UP = Polygon([(-120, -20), (-62, -21), (-51.5, -21), (-51, -18), (-45, -18), (-4
 L3 = unary_union([COURT, GAL]).intersection(hollow)
 L2 = unary_union([TERR, WEST]).intersection(hollow).difference(L3)
 L1 = UP.intersection(hollow).difference(L2).difference(L3)
-FIELD = sbox(38, -34, 80, -10)                     # the Kolhii field, FZ below the plaza, at the Sanctum's foot
-FZ, BZ = -3.0, Z[1] - 1.0
+BZ = Z[1] - 1.0
 POOL = affinity.scale(Point(16.5, 53).buffer(1, 40), 10.5, 8.0).intersection(hollow.buffer(-1.0))         # the frozen pool under the thin bridge
 THIN = dict(a=[30.0, 55.0], b=[1.6, 57.0], w=2.6, rise=1.1, z=Z[3])
 
@@ -82,12 +81,11 @@ stair('Low stair', (-48.0, -18.0), (0, 1), 5.0, Z[0], Z[1])
 stair('East stair', (24.0, -18.0), (0, 1), 5.4, Z[0], Z[1])
 stair('West stair', (-57.0, 6.0), (-1, 0), 9.0, Z[1], Z[2])
 stair('Gallery stair', (-61.0, 47.5), (0, 1), 5.0, Z[2], Z[3])
-stair('Field stair', (33.6, -27.0), (-1, 0), 4.6, FZ, Z[0])
 
 # ---- streets and squares
 PLAZA = affinity.scale(Point(-2, 8).buffer(1, 64), 23, 19)
-streets = [('Gate street', 0, [(GX, -44), (GX, -30), (5.0, -18)], 10.0), ('Wall lane', 0, [(-62, -36), (-20, -38), (GX, -39), (33, -39)], 6.0),
-           ('Low lane', 0, [(-48, -24), (-48, -36)], 5.4), ('East lane', 0, [(24, -24), (24, -39)], 6.0), ('Field walk', 0, [(24, -27), (34, -27)], 5.0),
+streets = [('Gate street', 0, [(GX, -44), (GX, -30), (5.0, -18)], 10.0), ('Wall lane', 0, [(-62, -36), (-20, -38), (GX, -39), (44, -39), (78, -37)], 6.0),
+           ('Low lane', 0, [(-48, -24), (-48, -36)], 5.4), ('East lane', 0, [(24, -24), (24, -39)], 6.0), ('Foot street', 0, [(24, -25.5), (40, -23.4), (66, -22.6), (82, -21)], 6.0),
            ('West street', 1, [(-22, 8), (-52, 6)], 7.0), ('Sanctum way', 1, [(18, 14), (28, 18)], 11.0), ('Low street', 1, [(-18, -4), (-34, -13), (-48, -14), (-48, -18)], 6.0),
            ('Glacier street', 1, [(-46, 8), (-44, 26), (-34, 41), (-10, 45), (4, 44)], 6.0), ('North lane', 1, [(-6, 24), (-10, 45)], 6.0), ('East street', 1, [(17, -2), (24, -10), (24, -18)], 6.0),
            ('Terrace walk', 2, [(42.6, -4), (42.6, 18), (42.6, 33)], 7.0), ('West terrace', 2, [(-63, 6), (-72, 6), (-85, -2)], 7.0), ('West row', 2, [(-70, -16), (-72, 6), (-70, 26), (-61, 38)], 6.0),
@@ -100,10 +98,10 @@ def stair_poly(s, pad=0, ext=0):
     return Polygon([a + n, b + n, b - n, a - n])
 SANCTUM = dict(x0=72.0, x1=97.0, y0=4.0, y1=32.0, door=[72.0, 18.0], tunnel=[66.0, 40.0])
 TUNNEL = [(61.0, 40.0), (57.0, 58.0), (50.0, 74.0), (44.0, 92.0)]                                          # out of the court's north side to the Drifts
-suva = [-2.0, 10.0, 5.5]
+suva = [-2.0, 8.0, 5.5]
 scopes = [[49.5, -3.5, 2], [-84.0, -11.0, 2]]      # the star-watchers' telescopes
 
-keep = {0: [FIELD.buffer(1.4)], 1: [POOL.buffer(0.6)], 2: [], 3: []}
+keep = {0: [], 1: [POOL.buffer(0.6)], 2: [], 3: []}
 for n, l, p, *_ in street_poly: keep[l].append(p)
 for n, l, p in plazas: keep[l].append(p)
 for s in stairs:
@@ -154,7 +152,8 @@ def on_ring(x_from, x_to, z, every, kind='door', y_min=20, ph=0.0):
     s = ph * every
     while s < len(pts) - 2:
         i = pts[int(s)]; t = np.array(face[i + 1]) - np.array(face[i - 1]); t /= np.hypot(*t); n = np.array([t[1], -t[0]])
-        rooms.append(dict(at=list(face[i]), n=n.tolist(), z=z, kind=kind)); s += every
+        if abs(face[i][0] - 47.0) > 8.5 or face[i][1] < 40: rooms.append(dict(at=list(face[i]), n=n.tolist(), z=z, kind=kind))
+        s += every
 on_ring(-57, 0, Z[3], 8.0, ph=0.45); on_ring(-54, -2, Z[3] + 6.3, 8.0, 'window', ph=0.95); on_ring(30, 52, Z[3], 8.5, ph=0.5); on_ring(31, 52, Z[3] + 6.5, 8.5, 'window', ph=0.95)
 gal_edge = [(-52, 45.5), (-40, 49), (-20, 51.5), (3.5, 51.5)]
 g_ = LineString(gal_edge)
@@ -163,7 +162,7 @@ for s in np.arange(5.0, g_.length - 3.0, 7.4):
     if not any(stair_poly(q, 0.5).distance(Point(p)) < 1.6 for q in stairs): rooms.append(dict(at=p.tolist(), n=[float(t[1]), float(-t[0])], z=Z[1], kind='door'))
 for y, z in ((17, Z[2]), (27, Z[2]), (22, Z[2] + 6.2)):
     i = min(range(len(face)), key=lambda i: math.hypot(face[i][0] + 86, face[i][1] - y)); t = np.array(face[i + 1]) - np.array(face[i - 1]); t /= np.hypot(*t)
-    rooms.append(dict(at=list(face[i]), n=[float(t[1]), float(-t[0])], z=z, kind='door' if z == Z[2] else 'window'))
+    if abs(face[i][0] - 47.0) > 8.5 or face[i][1] < 40: rooms.append(dict(at=list(face[i]), n=[float(t[1]), float(-t[0])], z=z, kind='door' if z == Z[2] else 'window'))     # (none over the tunnel's mouth)
 
 # ---- the terraces' faces: where a level ends over a lower one (not along the ice), but where a stair comes up
 def edges(reg, low, z1, skip):
@@ -187,7 +186,7 @@ def edges(reg, low, z1, skip):
                     if on[i] is not None: out.append(dict(a=[round(xa + (xb - xa) * i / k, 3), round(ya + (yb - ya) * i / k, 3)], b=[round(xa + (xb - xa) * j / k, 3), round(ya + (yb - ya) * j / k, 3)], n=n.round(4).tolist(), z0=on[i], z1=z1))
                     i = j
     return out
-walls = edges(L3.simplify(0.02), [(FIELD, FZ), (L2, Z[2]), (L1, Z[1])], Z[3], None) + edges(L2.simplify(0.02), [(FIELD, FZ), (L1, Z[1])], Z[2], L3) + edges(L1.simplify(0.02), [(FIELD, FZ)], Z[1], unary_union([L2, L3]))
+walls = edges(L3.simplify(0.02), [(L2, Z[2]), (L1, Z[1])], Z[3], None) + edges(L2.simplify(0.02), [(L1, Z[1])], Z[2], L3) + edges(L1.simplify(0.02), [], Z[1], unary_union([L2, L3]))
 # (their floors run on under the ice)
 under = lambda g: g.union(g.buffer(5.0, join_style='mitre').difference(hollow.buffer(0.02))).buffer(0.03).difference(hollow.difference(g.buffer(0.05)))
 
@@ -196,11 +195,11 @@ ways = []
 for l in range(4):
     reg = [hollow, L1, L2, L3][l]
     q = unary_union([p for _, k, p, *_ in street_poly if k == l] + [p for _, k, p in plazas if k == l and l == 3]).intersection(reg)
-    if l == 0: q = q.difference(FIELD.buffer(1.4)).difference(L1).difference(L2).difference(L3)
+    if l == 0: q = q.difference(L1).difference(L2).difference(L3)
     if l == 1: q = q.difference(PLAZA)
     for g in loops(q.simplify(0.04)): ways.append(dict(level=l, loops=g))
-plan = dict(Z=Z, FZ=FZ, BZ=BZ, ring=[[round(float(v), 3) for v in q] for q in ring], wall=wall, gate=[GX, WY], chasm=CHASM, bridge=BRIDGE, hollow=loops(hollow)[0], L1=loops(under(L1)), L2=loops(under(L2)), L3=loops(under(L3)), walls=walls,
-            field=list(FIELD.bounds), pool=loops(POOL)[0], thin=THIN, stairs=stairs, streets=[dict(name=n, level=l, pts=pts, w=w) for n, l, p, pts, w in street_poly], ways=ways,
+plan = dict(Z=Z, BZ=BZ, ring=[[round(float(v), 3) for v in q] for q in ring], wall=wall, gate=[GX, WY], chasm=CHASM, bridge=BRIDGE, hollow=loops(hollow)[0], L1=loops(under(L1)), L2=loops(under(L2)), L3=loops(under(L3)), walls=walls,
+            pool=loops(POOL)[0], thin=THIN, stairs=stairs, streets=[dict(name=n, level=l, pts=pts, w=w) for n, l, p, pts, w in street_poly], ways=ways,
             plaza=[-2, 8, 23, 19], court=list(CRT.bounds), sanctum=SANCTUM, tunnel=TUNNEL, suva=suva, scopes=scopes, houses=houses, rooms=rooms, gal_edge=gal_edge)
 json.dump(plan, open(OUT, 'w'), separators=(',', ':'))
 from collections import Counter
@@ -214,7 +213,7 @@ if len(sys.argv) > 1:
     D.polygon(T(list(zip(xs, f(1) + f(2))) + list(zip(xs, f(1) - f(2)))[::-1]), fill=(60, 100, 140))
     nx = np.gradient(ring[:, :2], axis=0); nx = np.stack([-nx[:, 1], nx[:, 0]], 1) / np.hypot(*nx.T)[:, None]
     D.polygon(T(list(map(tuple, ring[:, :2])) + list(map(tuple, ring[:, :2] + nx * ring[:, 4:5]))[::-1]), fill=(150, 195, 220))
-    poly(hollow, fill=(250, 252, 255)); poly(L1, fill=(222, 232, 242)); poly(L2, fill=(198, 214, 230)); poly(L3, fill=(170, 190, 212)); poly(FIELD, fill=(170, 210, 225)); poly(POOL, fill=(120, 180, 205))
+    poly(hollow, fill=(250, 252, 255)); poly(L1, fill=(222, 232, 242)); poly(L2, fill=(198, 214, 230)); poly(L3, fill=(170, 190, 212)); poly(POOL, fill=(120, 180, 205))
     for w in ways: D.polygon(T(w['loops'][0]), fill=(240, 226, 200))
     poly(PLAZA, fill=(244, 232, 210))
     for s in stairs: poly(stair_poly(s), fill=(235, 130, 70))

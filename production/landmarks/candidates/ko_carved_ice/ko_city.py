@@ -153,31 +153,64 @@ def snowcap(m, c, hx, hy, h, rng, over=0.42, drop=0.45, corner=1.2, lump=1.0, ba
 
 
 def icicles(m, o, c, z, rng, every=0.42, long=0.75, keep=0.62, clear=()):
-    """Icicles along an outline (closed, [(x, y)]) at the height z, longer and shorter in runs; none in `clear` ([(x, y, r)])."""
+    """Icicles along an outline (closed, [(x, y)]) at the height z: in runs where the snow above melts, none in `clear` ([(x, y, r)])."""
+    pts = [V((x + c[0], y + c[1], c[2] + z)) for x, y in o]
+    fringe(m, pts + pts[:1], rng, long, keep, clear)
+
+
+def fringe(m, pts, rng, long, keep=0.6, clear=(), size=1.0):
+    """What meltwater leaves along an edge: a few long icicles, each with shorter ones grown together with it at the root, and bare
+    edge between the runs; their roots spread and join in a low scalloped curtain."""
     if m.lod:
         return
-    pts = [V((x + c[0], y + c[1], c[2] + z)) for x, y in o]
-    s = rng.uniform(0, 50)
-    for a, b in zip(pts, pts[1:] + pts[:1]):
-        n = max(1, round((b - a).length / every))
-        for i in range(n):
-            p = a.lerp(b, (i + rng.uniform(0.2, 0.8)) / n)
-            if rng.random() > keep or any(math.hypot(p.x - x, p.y - y) < r for x, y, r in clear):
-                continue
-            l = long * (0.35 + 0.65 * abs(noise.noise(V((p.x * 0.5 + s, p.y * 0.5, 0)))) * 2) * rng.uniform(0.6, 1.1)
-            icicle(m, p, l, rng)
+    pts = [V(p) for p in pts]
+    L_ = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        L_.append(L_[-1] + (b - a).length)
+    def at(s):
+        k = min(len(L_) - 2, max(0, int(np.searchsorted(L_, s, 'right')) - 1))
+        return pts[k].lerp(pts[k + 1], (s - L_[k]) / max(1e-6, L_[k + 1] - L_[k]))
+    s0, s = rng.uniform(0, 50), rng.uniform(0.1, 0.8)
+    while s < L_[-1]:
+        wet = 0.5 + 1.1 * noise.noise(V((s * 0.33 + s0, s0, 0)))
+        if wet > 1 - keep - 0.12 and rng.random() < 0.55 + wet * 0.5:
+            l = long * min(1.35, 0.40 + 0.75 * wet) * rng.uniform(0.75, 1.25)
+            run = [(0.0, l)]
+            for sd in (-1, 1):
+                q, k = 0.0, l
+                for _ in range(rng.choice((0, 1, 1, 2, 3))):
+                    q += sd * rng.uniform(0.09, 0.17) * size * (0.6 + 0.5 * l / size)
+                    k *= rng.uniform(0.38, 0.80)
+                    run.append((q, k))
+            for q, k in run:
+                if 0 <= s + q <= L_[-1]:
+                    p = at(s + q)
+                    if not any(math.hypot(p.x - x, p.y - y) < r for x, y, r in clear):
+                        icicle(m, p, max(0.10, k), rng, size=size)
+        s += rng.uniform(0.35, 1.05) * size * (1.7 - min(1.2, wet))
 
 
-def icicle(m, p, l, rng, r=None):
-    r = r or 0.035 + l * 0.055
-    k = 4
-    a0 = rng.uniform(0, 6)
-    ring = lambda q, z: [V((p[0] + q * math.cos(a0 + 2 * math.pi * i / k), p[1] + q * math.sin(a0 + 2 * math.pi * i / k), p[2] + z)) for i in range(k)]
-    a, b, tip = ring(r, 0.12), ring(r * 0.62, -l * 0.45), V((p[0], p[1], p[2] - l))
-    for i in range(k):
-        j = (i + 1) % k
-        m.poly('ko_slab', [b[i], b[j], a[j], a[i]], None, 1.15)
-        m.poly('ko_slab', [tip, b[j], b[i]], None, 1.3)
+def icicle(m, p, l, rng, r=None, size=1.0):
+    """One icicle: round, long and slender, narrowing slowly and then quickly to a fine point, ringed by faint ripples; its root spread
+    under what it hangs from; a little out of true."""
+    r = r or (0.030 + 0.034 * l ** 0.85) * (1 + 0.16 * (size - 1))
+    big = l > 1.4
+    n = 7 if big else (5 if l > 0.45 else 4)
+    T_ = [1.0, 0.95, 0.82, 0.66, 0.46, 0.24, 0.0] if big else ([1.0, 0.86, 0.56, 0.24, 0.0] if l > 0.45 else [1.0, 0.72, 0.0])
+    a0, bend, way = rng.uniform(0, 6), rng.uniform(0.0, 0.05) * l, rng.uniform(0, 6.28)
+    ph, turn = rng.uniform(0, 6), rng.uniform(0, 1)
+    G, tone = [], []
+    for t in T_:
+        q = r * (1 - t) ** 0.62 * (1 + (0.10 if big else 0.05) * math.sin(t * l * 2 * math.pi / (0.9 if big else 0.4) + ph))
+        off = bend * (t * t + 0.25 * math.sin(t * 5 + turn))
+        c = V((p[0] + off * math.cos(way), p[1] + off * math.sin(way), p[2] - l * t))
+        G.append([tuple(c + V((math.cos(a0 + 2 * math.pi * i / n) * q, math.sin(a0 + 2 * math.pi * i / n) * q, 0))) for i in range(n)])
+        tone.append([(0.93 + 0.17 * t, 1.04 + 0.09 * t, 1.09 + 0.05 * t)] * n)
+    f = min(0.30, 0.10 + 0.10 * l)                                    # its root
+    for k, z in ((1.5, 0.45), (2.2, 1.3)) if big else ((1.7, 0.6), (2.2, 1.3)):
+        G.append([(p[0] + math.cos(a0 + 2 * math.pi * i / n) * r * k, p[1] + math.sin(a0 + 2 * math.pi * i / n) * r * k, p[2] + f * z) for i in range(n)])
+        tone.append([(1.0, 1.05, 1.08)] * n)
+    sheet(m, 'ko_icicle', np.array(G), around=True, crease=85, tone=np.array(tone))
 
 
 def shard(m, c, d, r, h, rng, mat='ko_slab', n=6, tone=1.05, tip=0.30, sink=0.6):
@@ -472,7 +505,20 @@ def nuju(m, rng):
 
 # ------------------------------------------------------------------------------------------------ the wall and its gate
 def in_ice(m, x, z, w=0.9, h=1.7):
-    return C.Hole([(a, b) for a, b in C.arch(w, h, [8, 5, 3][m.lod], 0.06)], x, z, 0.9, 'ko_void', 0.12)
+    return C.Hole([(a, b) for a, b in C.arch(w, h, [10, 5, 3][m.lod], 0.06)], x, z, 0.65, 'ko_void', 0.05, inner=(0.16, 0.36, 0.46))
+
+
+def look_out(m, side, h, rng):
+    """The frame of an opening cut high in a blade: a roll of ice round it, snow lying on its sill."""
+    moulding(m, side['S'], side['N'], h.o, 0.10, 0.34, 0.20, (0.95, 1.03, 1.06))
+    if m.lod < 2:
+        lo, w = min(z for _, z in h.o), max(x for x, _ in h.o) - min(x for x, _ in h.o)
+        q, nn = side['S'](h.x, lo), side['N'](h.x, lo)
+        a = side['d']
+        G = []
+        for u, v in ((0.02, -0.34), (0.20, -0.24), (0.30, -0.06), (0.20, 0.07), (-0.10, 0.10), (-0.40, 0.04)):
+            G.append([tuple(q + a * (x * (w / 2 + 0.42)) + nn * (u * (1 - 0.5 * x * x)) + UP * (v * (1 - 0.35 * x * x))) for x in np.linspace(-1, 1, 9)])
+        sheet(m, 'ko_snow', np.array(G), crease=85, tone=1.05)
 
 
 def blades(m, rng, x0, x1, side):
@@ -486,7 +532,9 @@ def blades(m, rng, x0, x1, side):
         h = tall(c) * rng.uniform(0.82, 1.22)
         a = rng.uniform(-0.10, 0.10)
         hol = {1: [in_ice(m, rng.uniform(-.5, .5), h * rng.uniform(0.52, 0.66) + 3.0)]} if h > 14 and rng.random() < 0.5 and m.lod < 2 else None
-        C.blade(m, (c, y - 0.6 + rng.uniform(-.4, .4)), (1, a), w + 1.7, 3.4, h, rng, hol, (rng.uniform(-.9, .9), 0.5), rng.uniform(-.34, .34))
+        s_ = C.blade(m, (c, y - 0.6 + rng.uniform(-.4, .4)), (1, a), w + 1.7, 3.4, h, rng, hol, (rng.uniform(-.9, .9), 0.5), rng.uniform(-.34, .34))
+        if hol:
+            look_out(m, s_[1], hol[1][0], rng)
         x += w
     x = x0 - 1.0
     while x < x1:                                                     # lesser ones before them, split from their foot
@@ -573,7 +621,10 @@ def gate(m, rng):
     name = [letters('KO KORO', size, 0.0, 11.35, 0.30)] if m.lod == 0 else []
     look = [in_ice(m, 1.7, 17.6, 1.0, 1.9), in_ice(m, -2.3, 15.0, 0.85, 1.6)]
     tone = C.paint(-1.0, 20.0, 3.0, 0.95, 0.30)
-    S = C.block(m, R, {5: [front] + name + look[:1], 2: [back, in_ice(m, 0.6, 14.0, 0.9, 1.7)]}, tone, 'ko_ice', 0.30, 1.3, top='ko_snow')
+    behind = in_ice(m, 0.6, 14.0, 0.9, 1.7)
+    S = C.block(m, R, {5: [front] + name + look[:1], 2: [back, behind]}, tone, 'ko_ice', 0.30, 1.3, top='ko_snow')
+    look_out(m, S[5], look[0], rng)
+    look_out(m, S[2], behind, rng)
     # the passage through it
     f, b = S[5], S[2]
     k = [6, 3, 1][m.lod]
@@ -588,7 +639,10 @@ def gate(m, rng):
         for d0, w, pr in ((0.42, 0.62, 0.34), (1.02, 0.36, 0.17)):
             moulding(m, q['S'], q['N'], o, d0, w, pr, (0.95, 1.03, 1.06))
     for s in (-1, 1):                                                 # what leans to it on both hands
-        C.blade(m, (gx + s * 8.4, gy - 2.6), (1, s * 0.10), 5.4, 4.6, 18.5 if s > 0 else 15.5, rng, {1: [in_ice(m, 0.3, 11.0, 0.9, 1.7)]} if s > 0 and m.lod < 2 else None, (-s * 1.6, 0.8), -s * 0.30)
+        hol = in_ice(m, 0.3, 11.0, 0.9, 1.7) if s > 0 and m.lod < 2 else None
+        s_ = C.blade(m, (gx + s * 8.4, gy - 2.6), (1, s * 0.10), 5.4, 4.6, 18.5 if s > 0 else 15.5, rng, {1: [hol]} if hol else None, (-s * 1.6, 0.8), -s * 0.30)
+        if hol:
+            look_out(m, s_[1], hol, rng)
         C.blade(m, (gx + s * 7.6, gy + 0.6), (1, -s * 0.14), 5.0, 3.0, 13.0 if s > 0 else 20.0, rng, None, (-s * 1.2, -0.2), s * 0.26)
         C.blade(m, (gx + s * 6.6, gy - 4.9), (1, s * 0.25), 3.2, 2.2, 8.5 + s * 1.5, rng, None, (-s * 0.5, 0.9), s * 0.4, n=5)
         cluster(m, (gx + s * 9.4, gy - 5.6, -0.6), 0.7, 5.0, rng, 5, 0.35, 'ko_ice', 1.0)
@@ -597,33 +651,44 @@ def gate(m, rng):
 
 
 # ------------------------------------------------------------------------------------------------ rooms in the glacier; small things
-def in_glacier(m, w, h, hole, z0):
-    """A place smoothed in the glacier's face for what is cut into it, sinking back into the ice at its edges."""
+def in_glacier(m, w, h, hole, z0, mid=0.30):
+    """A place worn smooth in the ice for what is cut into it: the same ice as round it, bulging a little and sinking back at its edges, no
+    edge of it straight (the ice's own face stands back behind the opening: ko_ice.py, cliff)."""
+    s = hole.x + z0 * 3.1 + w
     def S(x, t):
-        z = z0 + t
-        e = max(abs(x) / (w / 2), abs(t - h * 0.40) / (h * 0.60))
-        return V((-x, 0.30 - 1.1 * C.ss(0.62, 1.0, e) ** 1.3, z)) if False else V((-x, 0.30 - 1.2 * C.ss(0.60, 1.0, e), z))
-    N = lambda x, t: ((S(x + 0.02, t) - S(x - 0.02, t)).cross(S(x, t + 0.02) - S(x, t - 0.02))).normalized()
+        u, v = abs(x) / (w / 2), abs(t - h * mid) / (h * (1 - mid) if t > h * mid else h * max(mid, 0.05))
+        if z0 >= 0 and t < h * mid:
+            v = 0.0
+        e = (u ** 2.4 + v ** 2.4) ** (1 / 2.4) * (1 + 0.16 * C.n3(x, t, s, 0.55))
+        return V((-x, 0.34 + 0.10 * C.n3(x, t, s + 9, 0.9) * C.ss(0.25, 0.5, e) * C.ss(0.75, 0.6, e) - 0.31 * C.ss(0.35, 0.72, e) - 2.0 * C.ss(0.72, 1.06, e), z0 + t))
+    N = lambda x, t: ((S(x + 0.03, t) - S(x - 0.03, t)).cross(S(x, t + 0.03) - S(x, t - 0.03))).normalized()
     zs = list(np.linspace(0, h, 6))
-    tone = lambda p, n, u=0.5: tuple(np.array([0.74, 0.92, 1.0]) + 0.20 * C.ss(0, h, p.z - z0))
-    C.panel(m, 'ko_carved', S, [-w / 2] * 6, [w / 2] * 6, zs, [hole], tone, [0.5, 1.0, 9][m.lod], N)
+    tone = lambda p, n, u=0.5: tuple(np.array([0.90, 0.99, 1.04]) + 0.10 * C.ss(0, h, p.z - z0))
+    C.panel(m, 'ko_ice', S, [-w / 2] * 6, [w / 2] * 6, zs, [hole], tone, [0.42, 1.0, 9][m.lod], N)
     return S, N
 
 
 def niche_door(m, rng):
-    """(frame: +y out of the ice; the ice's own face is held back round it: ko_ice.py)"""
-    S, N = in_glacier(m, 4.6, 4.6, door_hole(1.55, 2.5, m, 1.1), 0.0)
-    moulding(m, S, N, C.arch(1.55, 2.5, [12, 7, 4][m.lod], 0.04), 0.20, 0.32, 0.17, (0.95, 1.03, 1.06))
+    """(frame: +y out of the ice; the ice's own face is held back round it: ko_ice.py, cliff)"""
+    o = C.arch(1.55, 2.5, [12, 7, 4][m.lod], 0.04)
+    S, N = in_glacier(m, 8.8, 6.6, C.Hole(o, 0, 0, 1.0, 'ko_void', 0.06, floor=True, inner=(0.16, 0.36, 0.46)), 0.0)
+    moulding(m, S, N, o, 0.12, 0.40, 0.24, (0.95, 1.03, 1.06))
+    moulding(m, S, N, o, 0.56, 0.24, 0.12, (0.92, 1.01, 1.05))
     if m.lod < 2:
-        bank(m, [(-2.4, 0.15), (-1.15, 0.15)], (0, 1), rng, 0.9, 0.9, every=0.3)
-        bank(m, [(1.15, 0.15), (2.4, 0.15)], (0, 1), rng, 0.9, 0.9, every=0.3)
+        C.block(m, [C.at_z(C.cut_rect(1.25, 0.55, 0.3, (0, 0.72)), -0.25), C.at_z(C.cut_rect(1.18, 0.50, 0.3, (0, 0.72)), 0.14)], None, C.flat_tone((0.86, 1.0, 1.07)), 'ko_carved', 0.08, 1.0, top='ko_snow')
+        for s in (-1, 1):
+            bank(m, [(s * 1.35, 0.25), (s * 3.9, 0.05)], (0, 1), rng, 1.2, 1.1, every=0.3)
 
 
 def niche_window(m, rng):
-    S, N = in_glacier(m, 3.0, 3.6, C.Hole(C.arch(0.95, 1.6, [10, 6, 3][m.lod], 0.05), 0, 0.9, 0.8, 'ko_void', 0.13), -1.6)
+    o = [(a, b + 2.25) for a, b in C.arch(0.95, 1.6, [10, 6, 3][m.lod], 0.05)]
+    h = C.Hole(o, 0, 0, 0.8, 'ko_void', 0.05, inner=(0.16, 0.36, 0.46))
+    S, N = in_glacier(m, 6.0, 6.0, h, -3.1, 0.5)
+    moulding(m, S, N, o, 0.10, 0.34, 0.20, (0.95, 1.03, 1.06))
     if m.lod < 2:
-        p = S(0, 0.86)
-        snowcap(m, (0, p.y + 0.10, p.z - 0.10), 0.62, 0.22, 0.16, rng, 0.06, 0.12, 0.2)
+        q = S(0, 2.25)
+        G = [[(x * 0.86, q.y + u * (1 - 0.5 * x * x), q.z + v * (1 - 0.35 * x * x)) for x in np.linspace(1, -1, 9)] for u, v in ((0.02, -0.34), (0.20, -0.24), (0.32, -0.06), (0.22, 0.07), (-0.10, 0.11), (-0.40, 0.04))]
+        sheet(m, 'ko_snow', np.array(G), crease=85, tone=1.05)
 
 
 def facets(m, n0, lo=0.60, hi=1.08):
@@ -640,6 +705,7 @@ def lamp(m, rng):
         shard(m, (0.27 * math.cos(a), 0.27 * math.sin(a), 2.65), (0.12 * math.cos(a), 0.12 * math.sin(a), 1), 0.085, rng.uniform(0.75, 1.05), rng, 'ko_slab', 5, 1.1, 0.5, 0.1)
     n = [8, 6, 4][m.lod]
     G = [[(q * math.cos(2 * math.pi * i / n), q * math.sin(2 * math.pi * i / n), z) for i in range(n)] for q, z in ((0.02, 2.66), (0.21, 2.86), (0.23, 3.06), (0.02, 3.34))]
+    m.poly('ko_slab', [(0.335 * math.cos(2 * math.pi * i / 12), 0.335 * math.sin(2 * math.pi * i / 12), 2.735) for i in range(12)], None, 0.9)
     n0 = len(m.f)
     sheet(m, 'ko_warm_glow', G, around=True, crease=5)
     facets(m, n0)
@@ -782,6 +848,11 @@ def chains(walls):
     return out
 
 
+def C_ss(a, b, x):
+    q = np.clip((x - a) / (b - a), 0, 1)
+    return q * q * (3 - 2 * q)
+
+
 def cliff(m, pts, z0, z1, rng, seed, reach=1.0):
     """Where a level ends: a bank of old ice breaking off in planes, blue at its foot, snow rolling over its edge and heaped below it."""
     from formlib import planes, vnoise
@@ -800,12 +871,18 @@ def cliff(m, pts, z0, z1, rng, seed, reach=1.0):
     o = np.stack([t[:, 1], -t[:, 0]], 1)
     H = z1 - z0
     e = np.clip(np.minimum(s, ln - s) / 1.0, 0, 1) ** 0.6
+    held, held_in = s * 0, s * 0                                      # (where a room's door is cut in it: the niche's own ice stands before)
+    for v in P['rooms']:
+        if v['kind'] == 'door' and abs(v['z'] - z0) < 0.1:
+            e_ = np.hypot(X - v['at'][0], Y - v['at'][1])
+            held, held_in = np.maximum(held, C_ss(6.4, 3.4, e_)), np.maximum(held_in, C_ss(3.0, 2.2, e_))
     G, tone = [], []
     rows = np.linspace(0, 1, [max(6, round(H / 0.75)), 4, 2][m.lod] + 1)
     for r in rows:
         z = z0 - 0.6 + (H + 0.5) * r
         d = (1 - r) ** 1.5 * (0.55 + 0.05 * H) + e * ((0.62 * planes((s + seed * 31) / 3.4, z / 4.5 + s * 0, 201, 0.7) + 0.26 * planes((s + seed * 31) / 1.5, z / 1.9 + s * 0, 203, 0.7)) * math.sin(math.pi * min(1.0, 0.18 + r * 0.74)) + 0.10) + 0.10
-        d = np.clip(d, 0.06, 1.55) * reach * np.clip(np.minimum(s, ln - s) / 1.1, 0, 1) ** 0.5      # (two banks that end on one spot close there)
+        d = np.clip(d, 0.06, 1.55) * (1 - held * C_ss(10.0, 4.6, z - z0)) - 1.7 * held_in * C_ss(4.9, 3.9, z - z0)
+        d = d * reach * np.clip(np.minimum(s, ln - s) / 1.1, 0, 1) ** 0.5      # (two banks that end on one spot close there)
         G.append(np.stack([X + o[:, 0] * d, Y + o[:, 1] * d, z + s * 0], 1))
         w = np.clip(r + 0.22 * vnoise((s + seed * 9) / 4, z / 3 + s * 0, 205), 0, 1)
         w = w * w * (3 - 2 * w)
@@ -822,18 +899,15 @@ def cliff(m, pts, z0, z1, rng, seed, reach=1.0):
         S_.append(np.stack([X + o[:, 0] * u, Y + o[:, 1] * u, z1 + v + s * 0], 1))
     sheet(m, 'ko_snow', np.array(S_), crease=85, flip=False)
     g = np.clip(0.62 + 0.75 * vnoise((s + seed * 5) / 4.2, s * 0, 211) + 0.3 * vnoise(s / 1.4, s * 0 + seed, 213), 0.12, 1.35) * (0.1 + 0.9 * e)      # and what fell, heaped at its foot
-    foot = np.hypot(G[1][:, 0] - X, G[1][:, 1] - Y)
+    foot = np.hypot(G[1][:, 0] - X, G[1][:, 1] - Y) * (1 - held_in)
+    g = g * (1 - 0.97 * held)
     hh = min(1.7, 0.45 + 0.16 * H)
     D_ = []
     for u, v in ((1.0, -0.03), (0.70, 0.05), (0.44, 0.22), (0.22, 0.52), (0.02, 0.86), (-0.35, 1.0)):
         d = foot + (0.55 + 1.15 * g) * u * reach
         D_.append(np.stack([X + o[:, 0] * d, Y + o[:, 1] * d, z0 + (hh * g * v if v > 0 else -0.04 + s * 0)], 1))
     sheet(m, 'ko_snow', np.array(D_), crease=89, flip=False)
-    icicles(m, [(X[i] + o[i, 0] * (dl[i] + 0.12), Y[i] + o[i, 1] * (dl[i] + 0.12)) for i in range(len(s))][: -1], (0, 0, 0), z1 - 0.42, rng, 0.55, 0.9, 0.35) if ln > 6 and False else None
-    if m.lod == 0:
-        for i in range(len(s) - 1):
-            if rng.random() < 0.42 and 0.8 < s[i] < ln - 0.8:
-                icicle(m, (X[i] + o[i, 0] * (dl[i] + 0.10), Y[i] + o[i, 1] * (dl[i] + 0.10), z1 - 0.36 * w[i]), rng.uniform(0.35, 1.3) * min(1.3, H / 5), rng)
+    fringe(m, [(X[i] + o[i, 0] * (dl[i] + 0.08), Y[i] + o[i, 1] * (dl[i] + 0.08), z1 - 0.34 * w[i] - 0.10) for i in range(len(s))], rng, 0.95 * min(1.5, 0.5 + H / 9), 0.34, size=1.7)
 
 
 def flight(m, name, rng):
@@ -886,11 +960,11 @@ def flight(m, name, rng):
                 z = line + hh * v
             G.append([tuple(at(s * (w / 2 + oo), y, zz)) for oo, y, zz in zip(np.broadcast_to(o_, Yy.shape), Yy, np.broadcast_to(z, Yy.shape))])
             tn.append([(c * 0.98 if c > 0.95 else 0.78, c if c > 0.95 else 0.94, c if c > 0.95 else 1.02)] * len(Yy))
-        sheet(m, 'ko_snow', np.array(G), crease=75, tone=np.array(tn), flip=s < 0)
+        sheet(m, 'ko_snow', np.array(G), crease=75, tone=np.array(tn), flip=s > 0)
 
 
 def low(m, rng):
-    """The plaza, the frozen pool, the streets on the valley's floor, the Kolhii field."""
+    """The plaza, the frozen pool, the streets on the valley's floor."""
     for l in range(4):
         paving(m, l)
     cx, cy, ax, by = P['plaza']
@@ -907,25 +981,6 @@ def low(m, rng):
     for k, zz in ((0.285, 0.05), (0.297, 0.17), (0.315, 0.20), (0.335, 0.05)):
         G.append([(x, y, z + (0.07 if zz < .06 else zz * (0.75 + 0.5 * abs(noise.noise(V((x * .5, y * .5, 1))))))) for x, y, _ in E(k, 0)])
     sheet(m, 'ko_snow', np.array(G)[::-1], around=True, crease=80, tone=1.03) if m.lod < 2 else None
-    # the Kolhii field
-    x0, y0, x1, y1 = P['field']
-    fz = P['FZ']
-    T._flags(m, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], fz + 0.02, 1.0, 'ko_floor', 4.0)
-    fs = next(q for q in P['stairs'] if q['name'] == 'Field stair')
-    yf, hw = fs['foot'][1], fs['w'] / 2 + 0.55
-    for pts in ([(x1, y0), (x0, y0)], [(x1, y1), (x1, y0)], [(x0, y1), (x1, y1)], [(x0, y0), (x0, yf - hw)], [(x0, yf + hw), (x0, y1)]):
-        cliff(m, pts, fz, 0.0, rng, 40 + pts[0][0] % 7, 0.7)
-    flight(m, 'Field stair', rng)
-    if m.lod < 2:                                                     # its lines, let into the ice; two long seats cut in the snow on its south side
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        k = 40
-        for i in range(k):
-            a, b = 2 * math.pi * i / k, 2 * math.pi * (i + 1) / k
-            pp = lambda q, r: (mx + r * math.cos(q), my + r * math.sin(q), fz + 0.045)
-            m.poly('ko_snow', [pp(a, 4.0), pp(a, 4.3), pp(b, 4.3), pp(b, 4.0)], None, 1.1)
-        T._flags(m, [(mx - .15, y0 + 1.2), (mx + .15, y0 + 1.2), (mx + .15, y1 - 1.2), (mx - .15, y1 - 1.2)], fz + 0.04, 1.1, 'ko_snow', 4.0)
-        for i in range(2):
-            C.block(m, [C.at_z(C.cut_rect(17.0, 0.62, 0.4, (mx, y0 - 2.6 - 1.25 * i)), -0.3), C.at_z(C.cut_rect(16.9, 0.56, 0.4, (mx, y0 - 2.6 - 1.25 * i)), 0.44 + 0.46 * i)], None, C.paint(-0.3, 1.0), 'ko_carved', 0.12, 1.6, top='ko_snow')
     # the pool under the thin bridge
     pool = P['pool'][0]
     T._flags(m, pool, P['BZ'] + 0.02, 0.9, 'ko_floor', 4.0)
@@ -946,12 +1001,11 @@ def high(m, rng):
         loops = P[k]
         if l == 1:                                                    # (the pool is a hole in the plaza's level)
             loops = [r + [pool[::-1]] if any(abs(x) < 60 and y > 20 for x, y in r[0]) else r for r in loops]
-        deck(m, loops, Z[l], cell=3.0)
+        deck(m, loops, Z[l], cell=5.0)
     for i, (pts, z0, z1) in enumerate(chains(P['walls'])):
         cliff(m, pts, z0, z1, rng, i)
     for q in P['stairs']:
-        if q['name'] != 'Field stair':
-            flight(m, q['name'], rng)
+        flight(m, q['name'], rng)
 
 
 # ------------------------------------------------------------------------------------------------ the Sanctum
@@ -1126,19 +1180,13 @@ def sanctum(m, rng):
     if m.lod == 0:
         for text, zz, size in (('MATA NUI', 5.75, 0.60), ('TAHU GALI LEWA', 4.72, 0.46), ('ONUA POHATU', 3.86, 0.46), ('KOPAKA NUJU', 3.0, 0.46), ('KO KORO', 2.05, 0.52)):
             hs.append(letters(text, size, 0, zz, 0.13))
-    hs.append(C.Hole(C.pointed(6.4, 7.6, [8, 5, 3][m.lod]), 0, 7.1, 0.8, 'ko_ice', 0.22, inner=(0.40, 0.66, 0.80), back_tone=(0.52, 0.78, 0.90)))
+    hs.append(C.Hole(C.pointed(6.4, 7.6, [8, 5, 3][m.lod]), 0, 7.1, 0.8, 'ko_ice', 0.22, inner=(0.40, 0.66, 0.80), back_tone=(0.26, 0.47, 0.62)))
     C.panel(m, 'ko_carved', S_, [-nw_] * 2, [nw_] * 2, [0.0, hi], hs, tn, cell, E)
     n0 = len(m.f)
-    mask_from(m, place((xi1, cy, z), (-1, 0)) @ Matrix.Translation((0, 0.30, 10.4)) @ Matrix.Rotation(math.radians(-6), 4, 'X'), 'Akaku_HP', 4.6)
-    m.f[n0:] = [('ko_mask', p_, u, 1.0, s_) for mat, p_, u, tt, s_ in m.f[n0:]]
-    # the pot over its fire
-    fx, fy = mx + 1.0, cy
-    m.drum('ko_carved', (fx, fy, z), [(2.0, 0.0), (2.0, 0.30), (1.7, 0.42), (1.3, 0.30), (1.2, 0.22)], [20, 10, 6][m.lod], 0.95, ledge='ko_carved')
-    T.ember(m, (fx, fy, z + 0.24), 0.95, 1.1, rng)
-    for i in range(3):
-        a = 2 * math.pi * i / 3 + 0.3
-        shard(m, (fx + 1.55 * math.cos(a), fy + 1.55 * math.sin(a), z + 0.2), (-0.62 * math.cos(a), -0.62 * math.sin(a), 1), 0.08, 3.4, rng, 'ko_iron', 5, 2.4, 0.1)
-    m.drum('ko_iron', (fx, fy, z + 1.35), [(0.12, 0.0), (0.55, 0.16), (0.78, 0.55), (0.70, 0.95), (0.80, 1.05), (0.70, 1.05), (0.60, 0.9)], [14, 9, 5][m.lod], 2.0, ledge='ko_iron')
+    mask_from(m, place((xi1, cy, z), (-1, 0)) @ Matrix.Translation((0, 0.30, 10.0)) @ Matrix.Rotation(math.radians(-6), 4, 'X'), 'Akaku_HP', 4.2)
+    deep = lambda q: tuple(np.array([0.36, 0.62, 0.80]) + np.array([0.74, 0.50, 0.32]) * C.ss(-0.3, 1.9, xi1 - q[0]))      # (blue in its hollows, white where it stands out)
+    m.f[n0:] = [('ko_mask', p_, u, [deep(q) for q in p_], s_) for mat, p_, u, tt, s_ in m.f[n0:]]
+    hearth(m, (mx + 1.0, cy, z + 0.09), rng)
     if m.lod < 2:                                                     # the shaft of light, from a south window across to the floor
         wx = xi0 + bl * 1.5
         a = [V((wx + dx, cy - nw_, z + t)) for dx, t in ((-.55, 8.4), (.55, 8.4), (.55, 11.2), (-.55, 11.2))]
@@ -1149,8 +1197,132 @@ def sanctum(m, rng):
             m.poly('ko_beam', [a[i], a[j], b[j], b[i]])
 
 
+def lump(m, mat, c, r, rng, tone, sq=(1.0, 1.0, 0.8), n=9, k=6, rough_=0.20):
+    """A rounded stone or coal: a ball worn uneven, its foot flat on the ground."""
+    s, a0 = rng.uniform(0, 99), rng.uniform(0, 6)
+    n, k = (n, k) if m.lod == 0 else (6, 4)
+    G = []
+    for i in range(k + 1):
+        t = -math.pi / 2 * 0.62 + (math.pi / 2 * 1.62) * i / k
+        row = []
+        for j in range(n):
+            a = 2 * math.pi * j / n
+            d = V((math.cos(a) * math.cos(t), math.sin(a) * math.cos(t), math.sin(t)))
+            q = r * (1 + rough_ * noise.noise(d * 1.5 + V((s, s, 0))) + rough_ * 0.4 * noise.noise(d * 3.4 + V((0, s, s))))
+            v = V((d.x * sq[0], d.y * sq[1], d.z * sq[2])) * q
+            row.append((c[0] + v.x * math.cos(a0) - v.y * math.sin(a0), c[1] + v.x * math.sin(a0) + v.y * math.cos(a0), c[2] + r * sq[2] * 0.55 + v.z))
+        G.append(row)
+    G = np.array(G)
+    G[-1] = G[-1].mean(0)
+    f = tone if callable(tone) else (lambda p: tone)
+    sheet(m, mat, G, around=True, crease=50, tone=np.array([[f(V(q)) for q in row] for row in G]))
+
+
+def log(m, a, b, r, rng, burnt=0.0):
+    """A length of a felled spruce from a to b: bark, a little crooked, its sawn end pale; charred and glowing toward b."""
+    a, b = V(a), V(b)
+    d = (b - a).normalized()
+    x = d.orthogonal().normalized()
+    y = d.cross(x)
+    n, k = ([11, 7, 5][m.lod], [7, 3, 1][m.lod])
+    s, bend = rng.uniform(0, 99), rng.uniform(-0.03, 0.03) * (b - a).length
+    G, tone = [], []
+    for i in range(k + 1):
+        t = i / k
+        c = a.lerp(b, t) + x * (bend * math.sin(math.pi * t))
+        ch = C.ss(0.35, 0.80, t) * burnt
+        row, tn = [], []
+        for j in range(n):
+            w = 2 * math.pi * j / n
+            q = r * (1 - 0.12 * t) * (1 + 0.10 * noise.noise(V((math.cos(w) * 1.6 + s, math.sin(w) * 1.6, t * 3))) - 0.18 * ch)
+            row.append(tuple(c + x * (math.cos(w) * q) + y * (math.sin(w) * q)))
+            g = 0.92 + 0.22 * noise.noise(V((math.cos(w) * 2 + s, math.sin(w) * 2, t * 2.2)))
+            tn.append((g * (1 - 0.86 * ch), g * (1 - 0.90 * ch), g * (1 - 0.92 * ch)))
+        G.append(row)
+        tone.append(tn)
+    G, tone = np.array(G), np.array(tone)
+    sheet(m, 'ko_wood', G, around=True, crease=60, tone=tone)
+    for e, (ring, tn) in enumerate(((G[0], (1.75, 1.45, 1.05)), (G[-1], (0.12, 0.09, 0.08) if burnt else (1.75, 1.45, 1.05)))):
+        c = V(ring.mean(0)) + d * (0.02 if e else -0.02)
+        p = [V(q) for q in ring]
+        for u, v in zip(p, p[1:] + p[:1]):
+            m.poly('ko_wood', [u, v, c] if e else [v, u, c], None, tn)
+
+
+def hearth(m, c, rng):
+    """The great fire in the middle of the hall (the 2001 game): a pit let into the floor under an eight-sided curb of ice, a ring of
+    fire-blackened stones, spruce logs leaning together over a bed of coals. The flame itself is the game's own (fires.js)."""
+    c = V(c)
+    P0 = C.ngon((c.x, c.y), 2.55, 8, math.pi / 8)
+    n = 8
+    for i in range(n):                                                # the curb: two low steps, rounded, wet and blue on the fire's side
+        j = (i + 1) % n
+    G, tone = [], []
+    for d, h, t in ((0.0, -0.05, (0.86, 1.0, 1.06)), (-0.03, 0.10, (0.95, 1.04, 1.07)), (-0.09, 0.15, (1.04, 1.07, 1.08)), (-0.30, 0.16, (1.0, 1.05, 1.07)), (-0.34, 0.27, (0.95, 1.03, 1.06)), (-0.40, 0.32, (1.04, 1.07, 1.08)), (-0.66, 0.31, (0.98, 1.02, 1.02)),
+                    (-0.76, 0.25, (0.90, 0.92, 0.90)), (-0.84, 0.06, (0.66, 0.60, 0.55)), (-0.92, 0.03, (0.42, 0.38, 0.36))):
+        r = C.grow(P0, d)
+        k = [4, 2, 1][m.lod]
+        G.append([(x0 + (x1 - x0) * u / k, y0 + (y1 - y0) * u / k, c.z + h) for (x0, y0), (x1, y1) in zip(r, r[1:] + r[:1]) for u in range(k)])
+        tone.append([t] * len(G[-1]))
+    sheet(m, 'ko_carved', np.array(G), around=True, crease=48, tone=np.array(tone))
+    k = [22, 12, 8][m.lod]                                            # the bed: ash, grey at its rim, dark and hot in the middle
+    G, tone = [], []
+    for r, h, t in ((1.95, 0.02, 0.50), (1.45, 0.07, 0.62), (1.0, 0.13, 0.34), (0.55, 0.20, 0.20), (0.0, 0.24, 0.16)):
+        G.append([(c.x + r * math.cos(2 * math.pi * i / k), c.y + r * math.sin(2 * math.pi * i / k), c.z + h + 0.03 * noise.noise(V((i * 1.3, r * 3, 2)))) for i in range(k)])
+        tone.append([(t, t * 0.95, t * 0.92)] * k)
+    sheet(m, 'ko_stone', np.array(G), around=True, crease=85, tone=np.array(tone))
+    warm = lambda p: tuple(np.array([0.62, 0.62, 0.66]) + np.array([0.95, 0.38, 0.06]) * max(0.0, 1 - ((V((p.x, p.y, c.z)) - c).length - 1.05) / 0.42) * 0.55 * max(0.0, 1 - (p.z - c.z) / 0.5))
+    k = 11
+    for i in range(k):                                                # the stones round it
+        a = 2 * math.pi * (i + rng.uniform(-.13, .13)) / k
+        r = rng.uniform(0.25, 0.34)
+        lump(m, 'ko_stone', (c.x + 1.40 * math.cos(a), c.y + 1.40 * math.sin(a), c.z + 0.02), r, rng, warm, (1.12, 0.92, rng.uniform(0.72, 0.98)), 10, 6)
+    if m.lod < 2:                                                     # coals, some of them alight
+        for i in range(30 if m.lod == 0 else 9):
+            a, r = rng.uniform(0, 6.28), 0.92 * math.sqrt(rng.random())
+            hot = rng.random() < 0.62 - 0.35 * r
+            lump(m, 'ko_ember' if hot else 'ko_stone', (c.x + r * math.cos(a), c.y + r * math.sin(a), c.z + 0.16 - 0.08 * r), rng.uniform(0.06, 0.12), rng, (1.0, rng.uniform(0.30, 0.55), 0.08) if hot else (0.14, 0.12, 0.12), (1.2, 0.9, 0.8), 6, 4, 0.3)
+    for i in range(7):                                                # logs leaning together; three more pushed in from the side
+        a = 2 * math.pi * (i + rng.uniform(-.18, .18)) / 7
+        r0, h = rng.uniform(0.86, 0.98), rng.uniform(1.10, 1.42)
+        q = V((math.cos(a), math.sin(a), 0))
+        log(m, c + q * r0 + UP * 0.10, c - q * rng.uniform(0.02, 0.16) + V((-q.y, q.x, 0)) * rng.uniform(-.10, .10) + UP * h, rng.uniform(0.085, 0.125), rng, 1.0)
+    for i in range(3):
+        a = 2 * math.pi * (i + 0.38) / 3
+        q = V((math.cos(a), math.sin(a), 0))
+        log(m, c + q * 1.92 + UP * 0.44, c + q * 0.30 + UP * 0.24, rng.uniform(0.13, 0.16), rng, 1.0)
+    m.fires.append((c.x, c.y, c.z + 0.26, 0.98, 1.60))
+
+
+def heap(k):
+    """A clump of snow: thrown up when the streets were cleared, or blown there; soft lumps run together, a hard blue shadow at its foot."""
+    def mk(m, rng):
+        rng = random.Random(k * 13 + 5)
+        lumps = [(rng.uniform(-.75, .75) * (i > 0), rng.uniform(-.5, .5) * (i > 0), rng.uniform(.55, 1.0) * (1 if i == 0 else 0.72)) for i in range((3, 5, 4)[k])]
+        n, kk = [20, 12, 7][m.lod], [7, 4, 3][m.lod]
+        R_ = 1.75
+        def hgt(x, y):
+            v = sum(math.exp(-((x - a) ** 2 + (y - b) ** 2) / (0.34 * w)) * w for a, b, w in lumps)
+            e = max(0.0, 1 - (math.hypot(x, y * 1.18) / (R_ * (1 + 0.16 * noise.noise(V((x * .8 + k * 7, y * .8, 0)))))) ** 2)
+            return (0.98 * v ** 0.80 + 0.24 * noise.noise(V((x * 1.9, y * 1.9, k * 3.1))) + 0.05 * noise.noise(V((x * 4.7, y * 4.7, k)))) * e ** 0.62
+        G, tone = [], []
+        for i in range(kk + 1):
+            r = R_ * 1.12 * (1 - i / kk) ** 0.9
+            row = [(r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n)) for j in range(n)]
+            z = [max(-0.05, hgt(x, y) - 0.05) if i else -0.10 for x, y in row]
+            G.append([(x, y, q) for (x, y), q in zip(row, z)])
+            tone.append([(0.68 + 0.38 * C.ss(0.0, 0.7, q), 0.84 + 0.22 * C.ss(0.0, 0.7, q), 0.97 + 0.09 * C.ss(0.0, 0.7, q)) for q in z])
+        sheet(m, 'ko_snow', np.array(G), around=True, crease=85, tone=np.array(tone))
+        if m.lod == 0:                                                # crumbs that rolled off it
+            for _ in range(7):
+                a, r = rng.uniform(0, 6.28), rng.uniform(1.5, 2.2)
+                lump(m, 'ko_snow', (r * math.cos(a), r * math.sin(a), -0.03), rng.uniform(0.07, 0.17), rng, 1.03, (1.1, 1.0, 0.8), 5, 3)
+    return mk
+
+
 def roll(m, M, o, d0, wide, proud, tone=(0.95, 1.03, 1.06)):
-    moulding(m, lambda x, t: M @ V((x, 0, t)), lambda x, t: (M.to_3x3() @ V((0, 1, 0))).normalized(), o, d0, wide, proud, tone)
+    o = sorted(o, key=lambda q: 0) if o[0][0] < o[-1][0] else o[::-1]
+    moulding(m, lambda x, t: M @ V((-x, 0, t)), lambda x, t: (M.to_3x3() @ V((0, 1, 0))).normalized(), o, d0, wide, proud, tone)
 
 
 def conifer(m, rng):
@@ -1174,7 +1346,7 @@ def conifer(m, rng):
     C.skirt(m, C.ngon((0, 0), 0.5, 8), 0.0, rng.uniform(0, 99), 1.0, 0.35, foot=0.1)
 
 
-BUILD = dict(west_wall=west_wall, east_wall=east_wall, gate=gate, hut_a=hut_a, hut_c=hut_c, hut_d=hut_d, nuju=nuju, niche_door=niche_door, niche_window=niche_window,
+BUILD = dict(heap_0=heap(0), heap_1=heap(1), heap_2=heap(2), west_wall=west_wall, east_wall=east_wall, gate=gate, hut_a=hut_a, hut_c=hut_c, hut_d=hut_d, nuju=nuju, niche_door=niche_door, niche_window=niche_window,
              lamp=lamp, scope=scope, flag=flag, goal=goal, shards=shards, carved_akaku=carved('Akaku_HP', 2.7), carved_matatu=carved('Matatu_HP', 2.4), carved_hau=carved('Hau_HP', 2.4),
              low=low, high=high, sanctum=sanctum, conifer=conifer)
 SUNK = ('low', 'high', 'sanctum', 'gate')

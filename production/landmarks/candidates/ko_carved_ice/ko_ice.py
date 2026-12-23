@@ -116,11 +116,13 @@ class Cols:
         d = lean + belly + gap + big * (0.45 * (1 - fluted ** 1.6) + 4.2 * planes(ss / 12.0, z / 15.0, 13, 0.7) + 2.0 * planes(ss / 5.2, z / 7.5, 11, 0.7)
                                         + 0.6 * planes(ss / 2.3, z / 3.4, 17, 0.7) + 0.18 * np.sin(z * 1.9 + 1.4 * vnoise(s / 9, z / 9, 5)))
         flat = q.door * smooth(fl + 12.0, fl + 8.4, z)                # what is cut into it keeps its face plain
+        back = flat * 0
         for r, zr, kind in ROOMS:
-            flat = np.maximum(flat, smooth(4.2, 2.6, np.abs(s - r)) * (smooth(zr + 7.0, zr + 3.6, z) if kind == 'door' else smooth(3.4, 1.9, np.abs(z - zr))))
+            flat = np.maximum(flat, smooth(6.0, 4.2, np.abs(s - r)) * (smooth(zr + 8.6, zr + 6.2, z) if kind == 'door' else smooth(4.6, 3.2, np.abs(z - zr))))
+            back = np.maximum(back, smooth(3.1, 2.1, np.abs(s - r)) * (smooth(zr + 5.0, zr + 3.9, z) * (z > zr - 4) if kind == 'door' else smooth(2.2, 1.5, np.abs(z - zr))))
         d = np.maximum(d, np.where(z < fl + 7.0, 0.0, -9.0)) * (1 - flat)
         low = smooth(fl + 7.5, fl + 4.0, z)                           # (nothing leans over a street under 5 m)
-        d = np.where(low > 0, np.maximum(d, -(1 - low) * 9), d) * q.end
+        d = np.where(low > 0, np.maximum(d, -(1 - low) * 9), d) * q.end + 1.9 * back          # (the ice stands back behind an opening: the niche's own ice before it)
         return d, gap
 
 
@@ -153,6 +155,9 @@ def face_grid(s, rows, back):
     for r in back:
         d = crest_d + 0.5 + (dep - crest_d - 0.5) * r
         z = (H + 0.95 * (0.5 + 0.5 * big)) * (1 - r ** 1.5) + zb * r ** 1.5 + np.sin(np.pi * r) * (1.4 * big * vnoise(s / 8, r * 2.6 + s * 0, 41) + big * 0.9 * planes(s / 9, r * 2.5 + s * 0, 43, 0.5)) * calm
+        F = np.array(G[:nice])                                        # (never out through the face, however thin the ice is there)
+        fd = (F[..., 0] - c[0]) * n[:, 0] + (F[..., 1] - c[1]) * n[:, 1]
+        d = np.maximum(d, np.array([np.interp(min(z[j], F[-1, j, 2]), F[:, j, 2], np.maximum.accumulate(fd[::-1, j])[::-1]) for j in range(len(s))]) + 1.2 + 0.5 * r)
         G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, z], 1))
     return np.array(G), np.array(tone), np.array(U), nice
 
@@ -178,6 +183,11 @@ def columns(s0, s1, lod):
     if lod < 2:
         for c in CUTS:
             for q in ((c - 1.0, c, c + 1.0) if lod == 0 else (c,)):
+                if s0 + 0.3 < q < s1 - 0.3:
+                    s = [v for v in s if abs(v - q) > step * 0.42 or v in (s0, s1)] + [q]
+    if lod == 0:                                                      # (and round every room)
+        for r, _, kind in ROOMS:
+            for q in ((r - 3.4, r - 2.2, r, r + 2.2, r + 3.4) if kind == 'door' else (r - 2.7, r - 1.6, r, r + 1.6, r + 2.7)):
                 if s0 + 0.3 < q < s1 - 0.3:
                     s = [v for v in s if abs(v - q) > step * 0.42 or v in (s0, s1)] + [q]
     for q in (TUN_S - TUN_W - 0.02, TUN_S - TUN_W + 0.02, TUN_S + TUN_W - 0.02, TUN_S + TUN_W + 0.02):      # (the tunnel's two jambs)
@@ -217,17 +227,24 @@ def glacier(i):
         for e, col in ((0, 0), (N_CH - 1, -1)):                       # the two ends of the ring, closed
             if i == e:
                 p = [V(q) for q in G[:, col]]
-                c = sum(p, V((0, 0, 0))) / len(p)
-                for a, b in zip(p, p[1:] + p[:1]):
-                    m.poly('ko_ice', [a, b, c] if col else [b, a, c])
+                from mathutils.geometry import tessellate_polygon
+                out = V((G[-1, col] - G[-1, 1 if col == 0 else -2]))      # (away from the ring)
+                out.z = 0
+                for t in tessellate_polygon([p]):
+                    q = [p[a] for a in t]
+                    m.poly('ko_ice', q if (q[1] - q[0]).cross(q[2] - q[0]).dot(out) > 0 else q[::-1])
         if lod == 0:                                                  # icicles under the lip, in runs
             solid(m, s0, s1)
             rng = random.Random(i + 40)
-            lipz = G[nice]
-            for a, b in zip(lipz, lipz[1:]):
-                if rng.random() < 0.55 and a[2] > 9:
-                    q = a + (b - a) * rng.random()
-                    K.icicle(m, (q[0], q[1], q[2] + 0.1), rng.uniform(0.8, 3.4), rng, 0.16)
+            e = [tuple(V(a) * 0.72 + V(b) * 0.28) for a, b in zip(G[nice], G[nice + 1])]
+            run = []
+            for q in e + [None]:                                      # (not on the kerb by the lookout)
+                if q is not None and q[2] > 9:
+                    run.append(q)
+                else:
+                    if len(run) > 2:
+                        K.fringe(m, run, rng, 2.0, 0.42, size=2.6)
+                    run = []
         return m
     return mk
 
@@ -280,11 +297,16 @@ def block(lod):
     K.sheet(m, 'ko_snow', top, uv=np.stack([top[..., 0] + top[..., 2] * .3, top[..., 1] + top[..., 2] * .5], -1), crease=60)
     if lod == 0:
         rng = random.Random(3)
-        for _ in range(46):
-            w = rng.uniform(0, 2 * math.pi)
-            e = np.interp(w, a, np.arange(len(a)))
-            p = G[3 if len(G) > 3 else 1][int(e)]
-            K.icicle(m, (C[0] + (p[0] - C[0]) * 0.985, C[1] + (p[1] - C[1]) * 0.985, z0 + 1.0 + tilt(p[0] - C[0], p[1] - C[1])), rng.uniform(1.5, 5.0), rng, 0.3)
+        # (its lowest edge, all the way round; and in its hollow underside, each from the ice as it is there)
+        rim = [tuple(V(p) + V((0, 0, 0.35))) for p in G[k_]]
+        K.fringe(m, rim, rng, 3.4, 0.72, size=2.6)
+        for _ in range(0):
+            j_, t = int(rng.uniform(0, len(a) - 1.001)), rng.random()
+            row = rng.choice((0, 1, 2))
+            p = V(G[row][j_]).lerp(V(G[row + 1][j_]), t)
+            for q in range(rng.choice((1, 2, 3, 4))):
+                w = rng.uniform(0, 6.28)
+                K.icicle(m, (p.x + 0.55 * q * math.cos(w), p.y + 0.55 * q * math.sin(w), p.z + 0.45), rng.uniform(1.6, 4.6) * (1 - 0.18 * q), rng, size=3.8)
     return m
 
 
@@ -399,7 +421,7 @@ def tunnel(lod):
     k = [14, 7, 3][lod]
     y = np.linspace(-0.3, TUN_L, k + 1)
     pts = TUN_AT[None] + y[:, None] * TUN_D[None]
-    line = -(Z_IN - Z_OUT) * np.clip((y - 1.5) / (TUN_L - 2.0), 0, 1)
+    line = -(Z_IN - Z_OUT) * np.clip((y - 4.5) / (TUN_L - 5.0), 0, 1)
     fz = np.maximum(line, np.where(y > 6, ground(pts[:, 0], pts[:, 1]) + 0.12 - Z_IN, -99))
     sec = T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12)
     G, tone, U = [], [], []
@@ -414,13 +436,13 @@ def tunnel(lod):
     # its floor, trodden snow, banked at the sides
     F = []
     for u, h in ((-1.0, 0.45), (-0.80, 0.12), (-0.45, 0.02), (0.45, 0.02), (0.80, 0.12), (1.0, 0.45)):
-        F.append(np.stack([np.full(len(y), u * TUN_W), y, fz + h + 0.03], 1))
+        F.append(np.stack([np.full(len(y), u * TUN_W), y, fz + 0.05 + h * smooth(-0.2, 3.2, y)], 1))
     F = np.array(F)
-    K.sheet(m, 'ko_snow', F, uv=F[..., :2], crease=80, tone=0.86, flip=True)
+    K.sheet(m, 'ko_snow', F, uv=F[..., :2], crease=80, tone=np.repeat((1.0 - 0.14 * smooth(1.0, 9.0, y))[None], len(F), 0), flip=True)
     for q, out, zq in ((-0.3, -1, fz[0]), (TUN_L, 1, fz[-1])):        # its two mouths
         M = K.place((0, q, zq), (0, out))
         K.roll(m, M, T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12), 0.0, 1.0, 0.6)
-        K.roll(m, M, T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12), 1.0, 0.5, 0.25)
+        K.roll(m, M, T.arch(2 * TUN_W - 0.3, 6.3, [9, 6, 4][lod], pointed=0.12), 0.95, 1.0, 0.30)
     z1 = fz[-1]
     for sx in (-1, 1):                                                # the outer mouth's cheeks and its hood of snow
         K.C.blade(m, (sx * (TUN_W + 1.4), TUN_L - 1.6), (1, 0.1 * sx), 3.4, 3.2, 8.8, rng, None, (-sx * 0.4, -0.4), -0.2 * sx, z0=z1 - 3.0)

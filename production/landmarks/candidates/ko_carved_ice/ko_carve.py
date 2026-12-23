@@ -263,7 +263,7 @@ def lip(m, S, normal, h, lo):
         G.append(row)
     G = np.array(G).transpose(1, 0, 2)
     import ko_city as K
-    K.sheet(m, 'ko_snow', G, crease=80, tone=1.04, flip=not ccw if closed else not ccw)
+    K.sheet(m, 'ko_snow', G, crease=80, tone=1.04, flip=ccw)
 
 
 # ------------------------------------------------------------------------------------------------ the solids

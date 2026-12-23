@@ -18,5 +18,12 @@ for name in sorted({q[0] for q in S['put']}):
             b = a.tobytes(); o.append(len(blob)); blob += b + b'\0' * (-len(b) % 4)
         ms.append(dict(m=mat, v=len(first), i=int(t.size), o=o, w=wide)); tris += t.size // 3 * sum(1 for x in S['put'] if x[0] == name)
     pieces[name] = dict(s=s, c=[float(v) for v in c], ms=ms)
-json.dump(dict(p=pieces, put=S['put'], trees=S.get('trees', []), b=base64.b64encode(blob).decode()), open(sys.argv[2], 'w'), separators=(',', ':'))
+import os, math
+fires=[]
+for n,x,y,z,a,k in S['put']:
+    f=P+n+'.fires.json'
+    if os.path.exists(f):
+        for fx,fy,fz,r,h in json.load(open(f)): fires.append([x+k*(math.cos(a)*fx-math.sin(a)*fy),y+k*(math.sin(a)*fx+math.cos(a)*fy),z+k*fz,r*k,h*k])
+print('fires',len(fires))
+json.dump(dict(fires=fires,p=pieces, put=S['put'], trees=S.get('trees', []), b=base64.b64encode(blob).decode()), open(sys.argv[2], 'w'), separators=(',', ':'))
 print('MB', round(len(blob) * 4 / 3 / 1e6, 2), 'triangles in the scene', tris)
