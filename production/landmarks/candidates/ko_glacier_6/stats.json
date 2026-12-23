@@ -3,8 +3,8 @@
   "ko_ice": 1860,
   "ko_snow": 744,
   "ko_solid": 252,
-  "ko_slab": 240,
-  "total": 3096
+  "ko_icicle": 5393,
+  "total": 8249
  },
  "LOD1": {
   "ko_ice": 476,

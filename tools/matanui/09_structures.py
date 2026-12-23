@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw
 
 import world as W
 import layout as L
+import ko_place
 import po_ground as PG
 import fields as F
 import solids
@@ -70,12 +71,13 @@ class Site:
             p['air'] = 1
         self.pieces.append(p)
 
-    def tree(self, model, x, z, size, yaw):
+    def tree(self, model, x, z, size, yaw, up=0.0):
         """
         A tree of the island's flora kit, planted here: 06_scatter.py places it as one of the island's own (its levels,
-        far picture, snow and trunk's collider), `size` 0..1 of that model's range, turned `yaw` (radians).
+        far picture, snow and trunk's collider), `size` 0..1 of that model's range, turned `yaw` (radians);
+        `up`: how far over the island's own ground it stands (m), on a terrace the village built there.
         """
-        self.trees.append({'m': model, 'x': round(float(x), 2), 'z': round(float(z), 2), 'size': round(float(size), 3), 'yaw': round(float(yaw), 4)})
+        self.trees.append({'m': model, 'x': round(float(x), 2), 'z': round(float(z), 2), 'size': round(float(size), 3), 'yaw': round(float(yaw), 4), **({'up': round(float(up), 2)} if up else {})})
 
     def box(self, x, z, hx, hz, yaw, top, foot=None):
         """
@@ -1253,35 +1255,17 @@ def ko_koro(h, placed):
     at = lambda q: np.array([cx + q[0], cz - q[1]])
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
 
-    def piece(name, q, z=0.0, out=None, **k):
-        """`out`: where the piece's own +y looks, in the plan."""
+    # ---- all that stands in it (ko_place.py: the layout the owner approved) ----
+    put, lights = ko_place.village(P, TUN)
+    count = {}
+    for name, q, z, out, k in put:
         w = at(q)
-        n = (0.0, 1.0) if out is None else out
-        site.piece(f'lm/ko_{name}', w[0], w[1], Y0 + z, facing(-n[0], n[1]), **k)
-        return w
-
-    # ---- what stands in the plan's own frame: the ice, the floors, the Sanctum ----
-    for name in ['low', 'high', 'sanctum', 'block', 'bridge', 'thin'] + [f'glacier_{i}' for i in range(10)] + [f'chasm_{i}' for i in range(4)]:
-        piece(name, (0, 0))
+        count[name] = count.get(name, 0) + 1
+        if name.startswith('spruce'):                                 # (a tree of the island's own kit)
+            site.tree(name, w[0], w[1], k, facing(-out[0], out[1]) % (2 * np.pi), up=z)
+            continue
+        site.piece(f'lm/ko_{name}', w[0], w[1], Y0 + z, facing(-out[0], out[1]), scale=k)
     t0, td = np.array(TUN['at']), np.array(TUN['d'])
-    piece('tunnel', t0, TUN['z0'], td)
-
-    # ---- the wall and its gate; the houses, every door on its street; the rooms in the glacier ----
-    piece('gate', P['gate'])
-    for k, q in enumerate(P['wall']):                                 # (every other length a hair out and up, or two tops flicker where they lap)
-        piece(q['kind'], (q['at'][0], q['at'][1] - 0.02 * (k % 2)), 0.02 * (k % 2))
-    houses, doors = {}, []
-    for q in P['houses']:
-        f = np.array(q['f'], float)
-        piece(q['kind'], q['at'], LV[q['level']] + 0.03, f)
-        houses[q['kind']] = houses.get(q['kind'], 0) + 1
-        doors.append((np.array(q['at']), f, q['r'], q['level']))
-    rooms = 0
-    for q in P['rooms']:
-        if np.hypot(*(np.array(q['at']) - t0)) < (7.6 if q['kind'] == 'door' else 5.6) and q['z'] < TUN['z0'] + 9:
-            continue                                                  # (the tunnel's mouth is there)
-        piece('niche_' + q['kind'], q['at'], q['z'], q['n'])
-        rooms += 1
 
     # ---- what one mound cannot say: ways over a way ----
     def way(a, b, w, rise, z, thick, ident, lift=0.08):
@@ -1299,107 +1283,11 @@ def ko_koro(h, placed):
         w = at(((x0 + x1) / 2, (y0 + y1) / 2))
         site.box(w[0], w[1], (x1 - x0) / 2, (y1 - y0) / 2, 0.0, Y0 + top, foot=Y0 + foot)
     gx, gy = P['gate']
-    over(gx - 4.6, gx + 4.6, gy - 3.2, gy + 3.2, 8.8, 14.0)           # (over the gate's passage)
-    over(74.5, 97.0, 6.5, 29.5, LV[2] + 11.2, LV[2] + 16.0)           # (over the Sanctum's hall)
+    over(gx - 4.6, gx + 4.6, gy - 3.2, gy + 1.2, 8.8, 14.0)           # (over the gate's passage)
+    over(74.5, 97.0, 6.5, 29.5, LV[3] + 14.4, LV[3] + 18.0)           # (over the Sanctum's hall)
 
-    # ---- lightstones along the streets and round the plaza, none before a door ----
-    lights = []
-    pc, pr = np.array(P['plaza'][:2]), np.array(P['plaza'][2:])
-    inside = lambda q, poly: sum((a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(poly, poly[1:] + poly[:1])) % 2 == 1
-
-    def on_stair(q, more=0.9):
-        for v in P['stairs']:
-            f, dv = np.array(v['foot']), np.array(v['d'], float)
-            d = q - f
-            if -min(7.0, 1.5 + v['w'] / 2) < d @ dv < v['run'] + 3.0 and abs(d @ np.array([-dv[1], dv[0]])) < v['w'] / 2 + more:
-                return True
-        return False
-
-    def light(q, level, near=8.0):
-        q = np.array(q, float)
-        for c, f, r, lv in doors:
-            d = q - c
-            if lv == level and (np.hypot(*d) < r + 0.8 or (0 < d @ f < r + 9.0 and abs(d @ np.array([-f[1], f[0]])) < 1.9)):
-                return
-        if on_stair(q) or any(np.hypot(*(q - o)) < near for o in lights) or np.hypot(*(q - np.array(P['suva'][:2]))) < 8:
-            return
-        piece('lamp', q, LV[level] + 0.05)
-        lights.append(q)
-    art = [('carved_akaku', (10.7, 20.5), 0), ('carved_hau', (-17.0, 17.3), 0), ('carved_matatu', (51.6, 31.6), 1)]   # Kopeke's sculptures
-    for deg in np.arange(12.0, 372.0, 30.0):
-        q = pc + (pr - 1.0) * (np.cos(np.radians(deg)), np.sin(np.radians(deg)))
-        if min(np.hypot(*(q - np.array(a[1]))) for a in art) > 4 and min(abs(q[0] - 8) + (q[1] > 0) * 99, 99) > 6:
-            light(q, 0, near=6.0)
-    for v in P['streets']:
-        pts = np.array(v['pts'], float)
-        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
-        for i, m in enumerate(np.arange(5.0, s[-1] - 3.0, 12.0)):
-            q = np.array([np.interp(m, s, pts[:, a]) for a in (0, 1)])
-            t = np.array([np.interp(m + 0.5, s, pts[:, a]) - np.interp(m - 0.5, s, pts[:, a]) for a in (0, 1)])
-            t /= max(np.hypot(*t), 1e-6)
-            if np.hypot(*((q - pc) / (pr + 1.5))) < 1:                # (the plaza has its own)
-                continue
-            light(q + np.array([-t[1], t[0]]) * (v['w'] / 2 - 0.45) * (1 if i % 2 else -1), v['level'])
-
-    # ---- sculptures, telescopes, the Kolhii field's goals ----
-    for name, q, lv in art:
-        piece(name, q, LV[lv] + 0.05, (pc - q) / np.hypot(*(pc - q)) if lv == 0 else (-1.0, 0.0))
-    for x, y, lv in P['scopes']:
-        piece('scope', (x, y), LV[int(lv)] + 0.02, (0.0, 1.0))
-    x0, y0, x1, y1 = P['field']
-    for x, o in ((x0 + 2.2, (1.0, 0.0)), (x1 - 2.2, (-1.0, 0.0))):
-        piece('goal', (x, (y0 + y1) / 2), P['FZ'] + 0.02, o)
-
-    # ---- between the houses, on the valley's own snow: spruces under snow, crystals ----
-    ring = np.array(P['ring'])[:, :2]
-    pool = [tuple(p) for p in P['pool'][0]]
-    tiers = [[tuple(p) for p in loop[0]] for loop in P['L1'] + P['L2']]
-    taken = [(np.array(q), 1.0) for q in lights] + [(np.array(a[1]), 1.8) for a in art]
-
-    def free(q, r):
-        if np.hypot(*((q - pc) / (pr + r + 0.6))) < 1 or np.min(np.hypot(*(ring - q).T)) < r + 1.6 or not inside(q, [tuple(p) for p in ring] + [(84, -43), (-66, -43)]):
-            return False
-        if q[1] < P['gate'][1] + 6.5 + r or (x0 - 3 - r < q[0] < x1 + 2 + r and y0 - 5 - r < q[1] < y1 + 2 + r) or on_stair(q, r + 0.5):
-            return False
-        for v in P['streets']:
-            for a, b in zip(np.array(v['pts'], float), np.array(v['pts'][1:], float)):
-                t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-                if np.hypot(*(q - a - (b - a) * t)) < v['w'] / 2 + r + 0.3:
-                    return False
-        for c, f, rr, lv in doors:
-            d = q - c
-            if np.hypot(*d) < rr + r + 0.7 or (0 < d @ f < rr + 7 and abs(d @ np.array([-f[1], f[0]])) < 1.8 + r):
-                return False
-        for poly in tiers + [pool]:
-            if inside(q, poly) or min(np.hypot(q[0] - p[0], q[1] - p[1]) for p in poly) < r + 1.0:
-                return False
-        return not any(np.hypot(*(q - o)) < r + ro + 1.2 for o, ro in taken)
-    n_tree = n_shard = 0
-    for _ in range(9000):
-        if n_tree >= 13 and n_shard >= 11:
-            break
-        q = np.array([rng.uniform(-66, 110), rng.uniform(-40, 60)])
-        tree = n_tree < 13 and (n_shard >= 11 or rng.uniform() < 0.6)
-        r = 2.0 if tree else 1.3
-        if not free(q, r):
-            continue
-        w = at(q)
-        if tree:
-            site.tree('spruce_c' if n_tree % 3 else 'spruce_b', w[0], w[1], rng.uniform(0.0, 0.6), rng.uniform(0, 6.28))
-            n_tree += 1
-        else:
-            a = rng.uniform(0, 6.28)
-            piece('shards', q, -0.1, (np.cos(a), np.sin(a)), scale=float(rng.uniform(0.7, 1.25)))
-            n_shard += 1
-        taken.append((q, r))
-
-    # ---- the Drifts: red signal flags along the way, ice statues by the tunnel's mouth ----
+    # ---- the Drifts: red signal flags along the way ----
     mouth = t0 + td * TUN['l']
-    side = np.array([-td[1], td[0]])
-    for sg, name in ((-1, 'carved_hau'), (1, 'carved_akaku')):
-        q = mouth + td * 5.5 + side * sg * 10.5
-        w = at(q)
-        piece(name, q, ground(*w) - Y0 - 0.15, td, scale=1.35)
     R = np.array(placed['routes']['onu_ko'], float)[:, :2]
     if np.hypot(*(R[0] - at(mouth))) > np.hypot(*(R[-1] - at(mouth))):
         R = R[::-1]
@@ -1414,6 +1302,8 @@ def ko_koro(h, placed):
         flags += 1
 
     # ---- nothing of the island's grows or lies in the village, in its ice, in the chasm and in the ways in ----
+    ring = np.array(P['ring'])[:, :2]
+    inside = ko_place.inside
     full = np.array(P['ring'], float)
     tn = np.gradient(full[:, :2], axis=0)
     tn /= np.hypot(*tn.T)[:, None]
@@ -1427,8 +1317,9 @@ def ko_koro(h, placed):
     for q, r in (((8, -82), 13.0), ((10, -98), 11.0), (tuple(mouth + td * 6), 10.0), (tuple(mouth + td * 18), 9.0)):
         w = at(q)
         site.keep.append((w[0], w[1], r))
-    note = {'houses': houses, 'rooms_in_the_ice': rooms, 'lights': len(lights), 'conifers': n_tree, 'crystals': n_shard, 'flags': flags,
-            'wall_m': sum(q['l'] for q in P['wall']), 'tunnel_m': TUN['l'], 'decks': len(site.decks), 'pieces': len(site.pieces)}
+    n = lambda *k: sum(v for q, v in count.items() if q.startswith(k))
+    note = {'houses': {k: count[k] for k in ('hut_a', 'hut_c', 'hut_d', 'nuju')}, 'rooms_in_the_ice': n('niche_'), 'lights': len(lights), 'spruces': n('spruce'), 'fallen_ice': n('shards'),
+            'clumps_of_snow': n('heap_'), 'flags': flags, 'tunnel_m': TUN['l'], 'decks': len(site.decks), 'pieces': len(site.pieces)}
     return site, note
 
 

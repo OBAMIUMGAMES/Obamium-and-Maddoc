@@ -1,19 +1,19 @@
 {
  "LOD0": {
-  "ko_slab": 144,
+  "ko_carved": 154,
   "ko_warm_glow": 48,
   "ko_snow": 748,
-  "total": 940
+  "total": 950
  },
  "LOD1": {
-  "ko_slab": 132,
+  "ko_carved": 142,
   "ko_warm_glow": 36,
   "ko_snow": 312,
-  "total": 480
+  "total": 490
  },
  "LOD2": {
-  "ko_slab": 60,
+  "ko_carved": 70,
   "ko_warm_glow": 24,
-  "total": 84
+  "total": 94
  }
 }

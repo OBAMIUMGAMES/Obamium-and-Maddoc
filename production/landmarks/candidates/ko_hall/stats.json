@@ -1,0 +1,39 @@
+{
+ "LOD0": {
+  "ko_floor": 410,
+  "ko_ice": 221,
+  "ko_carved": 51459,
+  "ko_snow": 2008,
+  "ko_day": 152,
+  "ko_mask": 3200,
+  "ko_stone": 2184,
+  "ko_ember": 462,
+  "ko_wood": 1760,
+  "ko_solid": 258,
+  "ko_beam": 8,
+  "total": 62122
+ },
+ "LOD1": {
+  "ko_floor": 120,
+  "ko_ice": 66,
+  "ko_carved": 6319,
+  "ko_snow": 668,
+  "ko_day": 72,
+  "ko_mask": 1000,
+  "ko_stone": 852,
+  "ko_ember": 84,
+  "ko_wood": 560,
+  "ko_beam": 8,
+  "total": 9749
+ },
+ "LOD2": {
+  "ko_floor": 54,
+  "ko_ice": 24,
+  "ko_carved": 3185,
+  "ko_day": 40,
+  "ko_mask": 300,
+  "ko_stone": 526,
+  "ko_wood": 200,
+  "total": 4329
+ }
+}

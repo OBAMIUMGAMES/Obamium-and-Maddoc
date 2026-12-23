@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseLandmark, drawnParts, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay } from '../../../src/js/world/landmarksData.js';
+import { parseLandmark, drawnParts, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay, floorWay } from '../../../src/js/world/landmarksData.js';
 
 const ROOT = new URL('../../../assets/world/landmarks/', import.meta.url);
 const LIST = JSON.parse(readFileSync(new URL('landmarks.json', ROOT))).landmarks;
@@ -190,6 +190,29 @@ test('clearClip: a way without `head` (a ramp only) clips nothing', () => {
   assert.equal(clip(5, 0, 100), false);
 });
 
+test('floorWay: a way under a roof keeps its floor where the grid closed the gap at the roof\'s height; what is lower, or outside it, stays', () => {
+  const nx = 6, nz = 3, h = new Float32Array(nx * nz).fill(9);
+  h[nx + 2] = 0.4;                                                    // (a step inside the way)
+  const g = { x0: 0, z0: -2, cell: 1, nx, nz, h };
+  floorWay(g, { x: [1, 4], y: [0.5, 1.5], floor: [0, 0.3], head: 3 });
+  assert.deepEqual([...g.h].map((v) => Math.round(v * 10) / 10), [9, 9, 9, 9, 9, 9, 9, 0, 0.4, 0.2, 0.3, 9, 9, 9, 9, 9, 9, 9]);
+});
+
+test('planeWay by foot and direction: a flight turned off the axes takes its plane, and nothing beside it moves', () => {
+  const cell = 0.4, n = 26, d = [Math.SQRT1_2, Math.SQRT1_2], h = new Float32Array(n * n);
+  const along = (i, k) => { const x = i * cell, y = 10 - k * cell; return [(x - 2) * d[0] + (y - 2) * d[1], (x - 2) * d[1] - (y - 2) * d[0]]; };
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) h[k * n + i] = Math.min(2, Math.max(0, Math.ceil(along(i, k)[0] / 0.5) * 0.25));
+  const g = { x0: 0, z0: -10, nx: n, nz: n, cell, h: Float32Array.from(h) };
+  planeWay(g, { foot: [2, 2], d, w: 3, run: 4, plane: [0, 2] });
+  let on = 0;
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+    const [t, s] = along(i, k), v = g.h[k * n + i];
+    if (t > 0.01 && t < 3.99 && Math.abs(s) < 1.49) { on++; assert.ok(Math.abs(v - t / 2) < 1e-4, `at ${t} along: ${v}`); }
+    else if (t < -0.01 || t > 4.01 || Math.abs(s) > 1.51) assert.equal(v, h[k * n + i]);
+  }
+  assert.ok(on > 40);
+});
+
 test('planeWay: a flight\'s treads take the plane it climbs, a wall beside it keeps its height', () => {
   // the site's frame (by = -z): 0.45 m treads rising 0.25 m toward -by, a 3 m wall in the first column
   const nx = 4, nz = 10, cell = 0.4, h = new Float32Array(nx * nz);
@@ -240,4 +263,13 @@ test('clearArrival turns round the landmark when the ground in front of it is no
   const standNear = (x, z) => (z > 1 ? null : { x, y: 0, z });        // nothing to stand on in front of it
   const a = clearArrival(L, { x: 0.2, y: 1, z: 0.1 }, standNear);
   assert.ok(a && a.z <= 1 && Math.hypot(a.x, a.z) >= 4.5);
+});
+
+test('every landmark listed, and every picture it names, is among what the game brings along (an `optional:` import missing says nothing)', () => {
+  const list = JSON.parse(readFileSync(new URL('landmarks.json', ROOT), 'utf8')).landmarks, data = (n) => readFileSync(new URL(`../../../src/js/world/data/${n}.js`, import.meta.url), 'utf8');
+  const files = data('matanuiData'), pictures = [data('matanuiGpuData'), data('matanuiTexData')];
+  for (const L of list) {
+    if (L.id !== 'toa_head') assert.ok(files.includes(`/${L.id}.glb'`) && files.includes(` ${L.id}: `), `${L.id} is not in matanuiData.js`);
+    for (const m of Object.values(L.materials)) for (const p of [m.colour, m.normal]) if (p) for (const d of pictures) assert.ok(d.includes(`/${p}.`) || d.includes(`lm_${p}`), `${L.id}: picture ${p}`);
+  }
 });

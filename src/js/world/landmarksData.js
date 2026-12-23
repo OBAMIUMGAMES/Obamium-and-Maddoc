@@ -66,11 +66,29 @@ export const drawnParts = (parts) => new Map([...parts].filter(([m]) => !SOLID.t
  */
 export function landmarkMound(parts, cell = 0.4, clear = []) {
   const solid = [...parts.keys()].some((m) => SOLID.test(m));
-  const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_fall$/.test(m) && (!solid || SOLID.test(m)))   // (falling water is no ground)
+  const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_(fall|beam)$/.test(m) && (!solid || SOLID.test(m)))   // (falling water and a shaft of light are no ground)
     .map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
   const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
-  if (g) for (const c of clear) { if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }
+  if (g) for (const c of clear) { if (c.head != null) floorWay(g, c); if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }
   return g;
+}
+
+/**
+ * A way under a roof whose floor another piece draws (the hall under the Sanctum's roof): with its roof taken off (clearClip)
+ * nothing of this piece is left there, and the grid closed the gap from the walls round it (propsData fillHoles) as if it were
+ * a hole in the ground. What stands over the way's headroom inside it is such a filling: it takes the way's floor. In place.
+ */
+export function floorWay(g, c) {
+  for (let k = 0; k < g.nz; k++) {
+    const by = -(g.z0 + k * g.cell);
+    if (by < c.y[0] || by > c.y[1]) continue;
+    for (let i = 0; i < g.nx; i++) {
+      const bx = g.x0 + i * g.cell;
+      if (bx < c.x[0] || bx > c.x[1]) continue;
+      const p = c.floor[0] + ((bx - c.x[0]) / (c.x[1] - c.x[0])) * (c.floor[1] - c.floor[0]);
+      if (g.h[k * g.nx + i] > p + c.head) g.h[k * g.nx + i] = p;
+    }
+  }
 }
 
 /**
@@ -78,9 +96,22 @@ export function landmarkMound(parts, cell = 0.4, clear = []) {
  * frame, along its x, or its y with `along: 'y'`): each point of the grid inside it whose drawn top is within `tol`
  * (0.6 m) of the plane takes the plane's height; what stands further off it (a wall, a portal beside the flight)
  * keeps its own. A body's ring then never meets two risers as a wall (ground.js pushOut: more than a step within its
- * radius), whatever the treads against the grid's cell. Changes `g.h` in place.
+ * radius), whatever the treads against the grid's cell. A flight that runs neither along x nor y says where it runs instead:
+ * `foot` [x, y] the middle of its first riser, `d` [x, y] the way it climbs, `w` m across, `run` m long. Changes `g.h` in place.
  */
 export function planeWay(g, c) {
+  if (c.foot) {
+    const tol = c.tol ?? 0.6, [fx, fy] = c.foot, l = Math.hypot(...c.d), dx = c.d[0] / l, dy = c.d[1] / l;
+    for (let k = 0; k < g.nz; k++) {
+      for (let i = 0; i < g.nx; i++) {
+        const x = g.x0 + i * g.cell - fx, y = -(g.z0 + k * g.cell) - fy, t = (x * dx + y * dy) / c.run;
+        if (t < 0 || t > 1 || Math.abs(x * dy - y * dx) > c.w / 2) continue;
+        const v = g.h[k * g.nx + i], p = c.plane[0] + t * (c.plane[1] - c.plane[0]);
+        if (v === v && Math.abs(v - p) <= tol) g.h[k * g.nx + i] = p;
+      }
+    }
+    return;
+  }
   const alongY = c.along === 'y', tol = c.tol ?? 0.6, [a0, a1] = alongY ? c.y : c.x;
   for (let k = 0; k < g.nz; k++) {
     const by = -(g.z0 + k * g.cell);

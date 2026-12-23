@@ -1,7 +1,7 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk] [--fighter=toaku] [--dist=<build>]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk [--legs=words of their labels]] [--fighter=toaku] [--dist=<build>]
 //
 // --dist: the build to take them in (dist/ unless given; another build to set beside it, as the corrective pass's before)
 //
@@ -135,44 +135,69 @@ const SITES = {
     },
   },
   ko_koro: {
-    // (its way out is south, over the chasm: [out, side] is [-y, -x] of data/ko_koro_plan.json)
+    // (its way out is south, over the chasm: [out, side] is [-y, -x] of data/ko_koro_plan.json; heights over the plaza, Z 3.5 there.
+    // The first are the views of the model page the owner approved)
     shots: [
-      { name: 'the-valley-s-end', player: [104, -10], look: [50, -8], eye: [122, -14, 7], target: [45, -10, 11], figures: true },
-      { name: 'on-the-bridge', player: [72, -8], look: [40, -8] },
-      { name: 'the-gate', player: [54, -8], look: [40, -8], eye: [66, 2, 4], target: [45, -9, 7], figures: true },
-      { name: 'gate-street', player: [32, -8], look: [0, 0], eye: [40, -8, 4], target: [0, -14, 9], figures: true },
-      { name: 'the-plaza', player: [2, 12], look: [-14, -30], eye: [12, 24, 5], target: [-20, -40, 12], figures: true },
-      { name: 'the-sanctum', player: [-18, -46], look: [-18, -72], eye: [-6, -24, 7], target: [-19, -74, 19], figures: true },
-      { name: 'the-court', player: [-18, -60], look: [-18, -80], eye: [-8, -58, 11], target: [-20, -76, 15] },
-      { name: 'in-the-sanctum', player: [-18, -77], look: [-18, -90], eye: [-15, -76, 11.5], target: [-19, -92, 12] },
-      { name: 'nuju-s-house', piece: 'lm/ko_nuju', eye: [7, -14, 3.6], target: [0, 0, 3.4], figures: true },
-      { name: 'a-street-of-huts', player: [-26, 44], look: [-41, 34], eye: [-14, 46, 4], target: [-44, 26, 5], figures: true },
-      { name: 'the-gallery', player: [-55, 30], look: [-56, 0], eye: [-52.5, 38, 11.5], target: [-57, 0, 11] },
-      { name: 'the-thin-bridge', player: [-57, 2], look: [-56, -30], eye: [-34, 2, 6], target: [-57, -16, 8] },
-      { name: 'the-kolhii-field', player: [24, -44], look: [22, -80], eye: [38, -33, 8], target: [16, -72, 0], figures: true },
-      { name: 'the-west-terrace', player: [-4, 60], look: [-2, 90], eye: [2, 52, 9], target: [2, 88, 8] },
-      { name: 'the-wall-from-inside', player: [37, 2], look: [38, 60], eye: [33, -8, 3.4], target: [42, 40, 5.5] },
-      { name: 'from-the-sanctum', player: [-18, -62], look: [-10, 0], eye: [-18, -66, 13], target: [0, 20, 4] },
-      { name: 'the-tunnel', player: [-64, -47.2], look: [-90, -50.3] },
-      { name: 'the-drifts-mouth', player: [-102, -48], look: [-86, -50], eye: [-112, -45, 3.5], target: [-86, -50, 2], figures: true },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [150, 70, 130], target: [-5, -10, 0], far: 20000 },
-      { name: 'straight-down', player: [0, 0], look: [40, 0], eye: [6, -5, 260], target: [0, -5, 0], far: 20000 },
-      { name: 'the-hanging-ice', player: [0, 0], look: [40, 0], eye: [30, -40, 96], target: [-13, -93, 68] },
-      { name: 'from-the-valley', player: [104, -10], look: [50, 0], eye: [230, -60, 45], target: [0, 0, 20], far: 30000 },
-      { name: 'behind', player: [0, 0], look: [40, 0], eye: [-190, -30, 60], target: [0, 0, 20], far: 20000 },
+      { name: 'from-above', player: [0, 0], look: [-2, -10], eye: [150, 35, 121.5], target: [-2, -10, 1.5], far: 20000 },
+      { name: 'the-bridge', player: [66, -9], look: [42, -9], eye: [96, 6, 3.5], target: [42, -9, 6.5] },
+      { name: 'the-gate', player: [54, -8], look: [46, -8], eye: [65, -10, -0.9], target: [46, -8, 5] },
+      { name: 'the-low-quarter', player: [36, 2], look: [20, -20], eye: [42, 20, -0.5], target: [20, -20, 1.5] },
+      { name: 'the-low-quarter-east', player: [23, -44], look: [22, -62], eye: [29, -28, 3], target: [22, -62, -1] },
+      { name: 'the-plaza', player: [-4, -6], look: [-15, -24], eye: [6, 17, 4.5], target: [-15, -24, 4.5] },
+      { name: 'the-houses', player: [-7, 30], look: [-10, 34], eye: [9, 9, 9.5], target: [-10, 34, 0.5] },
+      { name: 'nuju-s-house', player: [-29, -44.5], look: [-38.5, -43], eye: [-19, -41.5, 9], target: [-38.5, -43, 9.5] },
+      { name: 'the-great-stair', player: [-17, -22], look: [-19, -52], eye: [-9, -12, 3.5], target: [-19, -52, 10.5] },
+      { name: 'the-sanctum', player: [-18, -66], look: [-19, -84], eye: [-14, -50, 14], target: [-19, -84, 19.5] },
+      { name: 'in-the-sanctum', player: [-14.4, -80], look: [-18, -95], eye: [-17.6, -77.2, 13.1], target: [-18, -95, 17.5] },
+      { name: 'the-fire', player: [-18, -77], look: [-18, -86], eye: [-15.5, -80.5, 12.9], target: [-18, -86, 11.5] },
+      { name: 'from-inside-the-door', player: [-20, -90], look: [-18, -75], eye: [-18.5, -93.5, 13.5], target: [-18, -75, 16.5] },
+      { name: 'the-gallery', player: [-44, 0], look: [-56, 14], eye: [-38, -24, 11.5], target: [-56, 14, 10.5] },
+      { name: 'the-west-terrace', player: [-2, 71], look: [-6, 78], eye: [26, 50, 13.5], target: [-6, 78, 6.5] },
+      { name: 'under-the-ice', player: [-8, -42.6], look: [-20, -102], eye: [-4, -40, 6.5], target: [-20, -102, 42.5] },
+      { name: 'the-tunnel-mouth', player: [-52, -47], look: [-60, -46], eye: [-46, -48, 12.2], target: [-60, -46, 14.5] },
+      { name: 'from-the-sanctum', player: [-20, -62], look: [-8, 0], eye: [-18, -64, 14.5], target: [-8, 0, 0.5] },
+      { name: 'up-the-tunnel', player: [-63, -47], look: [-60, -46.7], eye: [-85, -49.8, 2.6], target: [-66, -47.3, 11.5] },
+      { name: 'down-the-tunnel', player: [-80, -49.2], look: [-88, -50.2], eye: [-64, -47, 14], target: [-88, -50.2, 1.5] },
+      { name: 'the-drifts-arch', player: [-80, -49.2], look: [-88, -50.2], eye: [-101, -55, 1.5], target: [-88, -50.2, 1.2] },
+      { name: 'the-drifts-arch-s-foot', player: [-80, -49.2], look: [-88, -50.2], eye: [-95.5, -54.5, 0.6], target: [-88, -46.6, -1.6] },
+      { name: 'fallen-ice-by-the-gate', player: [40, 0], look: [30, 0], eye: [46, 4, 1.2], target: [34, 11, 0.2] },
+      { name: 'the-drifts-mouth-west', player: [-100, -50], look: [-88, -49], eye: [-95, -41, -4.6], target: [-86.5, -49.5, -4.5] },
+      { name: 'the-drifts-mouth-east', player: [-100, -50], look: [-88, -49], eye: [-97, -60, 0.5], target: [-86.5, -50.5, -4.5] },
+      { name: 'the-drifts-mouth', player: [-100, -50], look: [-88, -49], eye: [-112, -50, -4.5], target: [-88, -49, -3.5] },
+      { name: 'straight-down', player: [0, 0], look: [0, 0], eye: [6, 0, 256.5], target: [0, 0, -3.5], far: 20000 },
+      { name: 'from-the-valley', player: [0, 0], look: [0, 0], eye: [230, -60, 41.5], target: [0, 0, 16.5], far: 20000 },
+      { name: 'behind', player: [0, 0], look: [0, 0], eye: [-190, -30, 56.5], target: [0, 0, 16.5], far: 20000 },
+      { name: 'a-hut-close', piece: 'lm/ko_hut_c', eye: [4, 8, 2.4], target: [0, 0, 2.2] },
+      { name: 'rooms-in-the-ice', player: [-52, 6], look: [-56, 14], eye: [-46, 2, 13.2], target: [-58, 14, 13.5] },
+      { name: 'rooms-in-the-ice-low', player: [-34, 6], look: [-44, 10], eye: [-32, 8, 3.4], target: [-46, 14, 3.5] },
+      { name: 'the-spruces', player: [-27, -12], look: [-35, -22], eye: [-22, -10, 2.8], target: [-36, -23, 3.6] },
+      { name: 'spruces-from-afar', player: [0, 20], look: [-35, -22], eye: [14, 34, 12], target: [-30, -12, 3] },
+      { name: 'a-spruce-by-the-sanctum', player: [-6, -52], look: [3, -64], eye: [-14, -48, 13.4], target: [3, -65, 14.5] },
+      { name: 'the-gallery-stair', player: [-30, 46], look: [-40, 57], eye: [-24, 44, 3.6], target: [-40, 58, 2.6] },
+      { name: 'the-west-wall-s-joint', player: [8, 74], look: [3, 90], eye: [14, 72, 9.5], target: [2, 91, 6.5] },
+      { name: 'behind-the-west-glacier', player: [12, 100], look: [3, 93], eye: [9, 96, 0.8], target: [3, 93, 5] },
+      { name: 'the-wall-s-foot', player: [30, 26], look: [40, 30], eye: [31, 24, 2.2], target: [44, 40, -3.2] },
+      { name: 'the-three-telescopes', player: [0, 0], look: [-2, -10], eye: [92, 0, 40], target: [2, -4, 2], far: 20000 },
+      { name: 'a-tower-hut-close', piece: 'lm/ko_hut_d', eye: [-2, 9, 2.6], target: [0, 0, 3.2] },
+      { name: 'a-roof-telescope', piece: 'lm/ko_roof_scope', eye: [-7, 15, 8], target: [0, 0, 7.5] },
       { name: 'from-1400-m', player: [0, 0], look: [40, 0], eyeAway: 1400, up: 160, far: 60000, lens: 28 },
     ],
     walk: {
       legs: [
-        { label: 'over the bridge through the gate to the plaza', from: [118, -14], look: [76, -8.2], seconds: 34, until: { near: 6 }, shot: 'walk-arrived' },
-        { label: 'from the plaza up the great stair to the Sanctum\'s court', from: [-16, -16], look: [-18, -64], seconds: 16, until: { near: 3 }, shot: 'walk-on-the-court' },
-        { label: 'from the court into the Sanctum', from: [-18, -62], look: [-18, -80], seconds: 7, until: { near: 3 }, shot: 'walk-in-the-sanctum' },
-        { label: 'by the tunnel out to the Drifts', from: [-55, -46], look: [-94, -50.9], seconds: 18, until: { near: 3 }, shot: 'walk-out-in-the-drifts' },
-        { label: 'over the thin bridge', from: [-55, -32], look: [-57, 2], seconds: 12, until: { near: 3 }, shot: 'walk-thin-bridge' },
-        { label: 'up the west stair', from: [-6, 44], look: [-6, 66], seconds: 9, until: { near: 3 }, shot: 'walk-west-terrace' },
-        { label: 'up the gallery stair', from: [-38, 61], look: [-51, 61], seconds: 8, until: { near: 3 }, shot: 'walk-gallery' },
-        { label: 'down to the Kolhii field', from: [10.3, -36.6], look: [22, -36.6], seconds: 7, until: { near: 3 }, shot: 'walk-field' },
-        { label: 'straight at the glacier', from: [-46, 16], look: [-120, 16], seconds: 8, shot: 'walk-at-the-glacier' },
+        { label: 'over the bridge to the gate', from: [112, -14], look: [46, -8], arrive: true },
+        { label: 'through the gate to the plaza stair', from: [50, -8], look: [14, -6], arrive: true },
+        { label: 'from the plaza up the lower stair', from: [-14, -16], look: [-18, -42], arrive: true },
+        { label: 'up the upper stair to the court', from: [-18, -43], look: [-18, -64], arrive: true },
+        { label: 'from the court into the Sanctum', from: [-18, -62], look: [-18, -80], arrive: true },
+        { label: 'round the fire to the Wall of Prophecy', from: [-11.6, -80], look: [-11.6, -92], arrive: true },
+        { label: 'from the court by the tunnel out to the Drifts', from: [-60, -46.7], look: [-96, -51.2], arrive: true },
+        { label: 'over the thin bridge', from: [-55, -32], look: [-57, 4], arrive: true },
+        { label: 'up the west stair', from: [-6, 44], look: [-6, 68], arrive: true },
+        { label: 'up the gallery stair', from: [-35, 62.4], look: [-51, 60], arrive: true },
+        { label: 'up the low stair', from: [27, 48], look: [15, 48], arrive: true },
+        { label: 'up the east stair', from: [27, -24], look: [15, -24], arrive: true },
+        { label: 'along the Foot street', from: [25, -28], look: [22.6, -64], arrive: true },
+        { label: 'straight at the glacier', from: [-46, 16], look: [-120, 16], seconds: 7, shot: 'walk-at-the-glacier' },
       ],
     },
   },
@@ -313,6 +338,7 @@ const SITES = {
     const W = plan.walk;
     if (W.legs) {
       for (const leg of W.legs) {
+        if (flags.legs && !String(flags.legs).split(',').some((q) => leg.label.includes(q))) continue;
         if (leg.arrive) {                      // (to a place: does he get there?)
           const far = Math.hypot(leg.look[0] - leg.from[0], leg.look[1] - leg.from[1]);
           const rows = await walk(leg.label, leg.from, leg.look, Math.ceil(far / 3 + 4), null, leg.ground);

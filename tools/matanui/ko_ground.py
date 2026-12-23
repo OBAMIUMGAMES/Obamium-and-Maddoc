@@ -1,6 +1,6 @@
-"""The ground under Ko-Koro (tools/landmarks/ko_plan.py, data/ko_koro_plan.json): its level floor between the glaciers, the hollows of
-the Kolhii field and the frozen pool, and the chasm before its gate. Called last of all by 01_terrain.py. What stands on it - the
-glaciers' faces, the chasm's walls, the terraces - are pieces (ko_ice.py, ko_city.py): the height field only runs under them."""
+"""The ground under Ko-Koro (tools/landmarks/ko_plan.py, data/ko_koro_plan.json): its level floor between the glaciers and the
+chasm before its gate. Called last of all by 01_terrain.py. What stands on it - the
+glaciers' faces, the chasm's walls, the terraces and the frozen pool on the first of them - are pieces (ko_ice.py, ko_city.py): the height field only runs under them."""
 import json
 import os
 
@@ -66,11 +66,6 @@ def carve(h, notes):
     base = h[k] - ZERO
     flat = F.smoothstep(7.0, 0.0, at(e))                                               # level right up to the ice, then the land again
     out = F.lerp(base, 0.0, flat)
-    x_0, y_0, x_1, y_1 = P['field']
-    field = raster([[(x_0, y_0), (x_1, y_0), (x_1, y_1), (x_0, y_1)]])
-    pool = raster(P['pool'])
-    out = np.where(at(field) > 0.02, P['FZ'] - 1.2, out)
-    out = np.where(at(pool) > 0.02, P['BZ'] - 1.0, out)
     ins, floor = chasm(P)
     ins, floor = at(ins + 0), at(floor)
     wall = F.smoothstep(0.0, 4.5, ins)

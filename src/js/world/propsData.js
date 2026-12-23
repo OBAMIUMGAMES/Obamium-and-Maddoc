@@ -10,7 +10,8 @@ const HEAD = 16, RECORD = 8;
 /**
  * The placed instances.
  * @param {Uint8Array} bytes props.bin
- * @param {{step:number, models:object[]}} meta island.json `props`
+ * @param {{step:number, models:object[], raised?:Array<[number, number]>}} meta island.json `props`; `raised`: the instances that stand
+ *   over the height field, on what a village built there (a terrace), as [index, metres over the ground]
  * @param {{x0:number, z0:number}} grid the height grid (positions are stored from its origin)
  * @returns the store: counts and offsets per cell, and readers of an instance's fields by index
  */
@@ -36,6 +37,7 @@ export function parseProps(bytes, meta, grid) {
     while (p > offsets[c] && small[dv.getUint8(body + (p - 1) * RECORD + 4)]) p--;
     smallFrom[c] = p;
   }
+  const raised = new Map(meta.raised || []);
   return {
     cell, cols, rows, count, counts, offsets, smallFrom, models, x0: grid.x0, z0: grid.z0,
     x: (i) => grid.x0 + dv.getUint16(body + i * RECORD, true) * step,
@@ -43,6 +45,8 @@ export function parseProps(bytes, meta, grid) {
     model: (i) => dv.getUint8(body + i * RECORD + 4),
     /** The instance's size: a factor on its kit model. */
     size(i) { const m = models[dv.getUint8(body + i * RECORD + 4)]; return m.scale[0] + (m.scale[1] - m.scale[0]) * dv.getUint8(body + i * RECORD + 5) / 255; },
+    /** How far over the height field it stands, m: 0 but for a tree on a village's terrace. */
+    lift: (i) => raised.get(i) || 0,
     /** Its turn about the vertical, radians. */
     yaw: (i) => dv.getUint8(body + i * RECORD + 6) / 256 * Math.PI * 2,
     /** Darker .. lighter than its kind, 0..15. */

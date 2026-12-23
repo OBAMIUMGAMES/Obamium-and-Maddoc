@@ -941,7 +941,7 @@ export function createProps(o) {
   const sinks = coarse ? new Float32Array(store.count * SINKS).fill(NaN) : null, sinkOut = new Float32Array(coarse), NO_SINK = new Float32Array(SINKS);
   /** Instance i's sinks on the coarse levels (m, within what the rings keep): SINKS values from sinks[i * SINKS]. */
   function sinkOf(i, m, x, z, s) {
-    if (!coarse || !m) return NO_SINK;
+    if (!coarse || !m || store.lift(i)) return NO_SINK;                // (on a terrace: that does not sink with the drawn ground)
     const q = i * SINKS;
     if (sinks[q] !== sinks[q]) {
       levelSinks(m.def, x, z, s, store.yaw(i), terrainAt, drawnAt, sinkOut, world.field, latticeAt);
@@ -951,9 +951,9 @@ export function createProps(o) {
   }
   /** The height instance `i` (of model `m`, at x, z, size s) stands at. */
   function seat(i, m, x, z, s) {
-    if (!m || !(propFoot(m.def) || m.def.back)) return ground.terrain(x, z);
+    if (!m || !(propFoot(m.def) || m.def.back)) return ground.terrain(x, z) + store.lift(i);
     let y = seats[i];
-    if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt, world.field);
+    if (y !== y) y = seats[i] = propSeat(m.def, x, z, s, store.yaw(i), terrainAt, world.field) + store.lift(i);
     return y;
   }
 
@@ -1021,7 +1021,7 @@ export function createProps(o) {
         const m = models[store.model(i)];
         if (!m) return;
         const px = viewer.x + dx, pz = viewer.z + dz, s = store.size(i);
-        if (castsInto(px, ground.terrain(px, pz), pz, m.top * s, m.reach * s)) take(i, px - x, pz - z, true);
+        if (castsInto(px, ground.terrain(px, pz) + store.lift(i), pz, m.top * s, m.reach * s)) take(i, px - x, pz - z, true);
       }, plantsTo);
     }
     let shadows = 0;
@@ -1281,7 +1281,7 @@ export function createProps(o) {
       const a0 = Math.max(-1, Math.ceil((x - R - x0) / SC)), a1 = Math.min(n + 1, Math.floor((x + R - x0) / SC));
       const b0 = Math.max(-1, Math.ceil((z - R - z0) / SC)), b1 = Math.min(n + 1, Math.floor((z + R - z0) / SC));
       if (a0 > a1 || b0 > b1) return;
-      const y = ground.terrain(x, z), hue = store.hue(p) / 15 - 0.5, shade = cfg.shade[0] + (cfg.shade[1] - cfg.shade[0]) * store.shade(p) / 15;
+      const y = ground.terrain(x, z) + store.lift(p), hue = store.hue(p) / 15 - 0.5, shade = cfg.shade[0] + (cfg.shade[1] - cfg.shade[0]) * store.shade(p) / 15;
       for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
         const dx = x0 + a * SC - x, dz = z0 + b * SC - z, d2 = (dx * dx + dz * dz) / (R * R);
         if (d2 > 1) continue;

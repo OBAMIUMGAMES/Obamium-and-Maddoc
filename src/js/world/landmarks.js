@@ -72,8 +72,9 @@ function metalEnv() {
 }
 
 /** A landmark material: lit by the scene, its sun undimmed (uSunComp) and shaded by the island's horizon. */
-/** `afloat` (water.js): every point rides the sea's swell under it, so a leaf lies along the wave. */
-function litMaterial(U, params, afloat = null) {
+/** `afloat` (water.js): every point rides the sea's swell under it, so a leaf lies along the wave. `ice` (linear r, g, b): the light
+ * that comes through ice from its other side, so that its shaded faces are blue and not the grey of a stone. */
+function litMaterial(U, params, afloat = null, ice = null) {
   const mat = new THREE.MeshStandardMaterial(params);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
@@ -97,9 +98,9 @@ transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0))
     }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}${ice ? `\nreflectedLight.indirectDiffuse += vec3(${ice.map((v) => v.toFixed(4)).join(', ')}) * diffuseColor.rgb;` : ''}`);
   };
-  mat.customProgramCacheKey = () => `matanui-landmark-2-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}${afloat ? 'f' : ''}`;
+  mat.customProgramCacheKey = () => `matanui-landmark-2-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}${afloat ? 'f' : ''}${ice ? `i${ice.join()}` : ''}`;
   return mat;
 }
 
@@ -179,10 +180,12 @@ export function createLandmarks(o) {
     const mat = t
       ? litMaterial(light, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint.clone().multiplyScalar(lift), ...tones,
         roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
-        ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, L.afloat && o.afloat)
+        ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, L.afloat && o.afloat, def.ice ? cfg.ice : null)
+      : def.beam                                                       // (a shaft of light in the air of a hall: added to what stands behind it)
+        ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [1, 1, 1]), transparent: true, opacity: cfg.beam ?? 0.07, depthWrite: false, side: THREE.DoubleSide })
       : def.unlit
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]).multiplyScalar(lift), ...tones })    // (its own light, or none)
-        : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
+        : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 }, null, def.ice ? cfg.ice : null);
     materials.push(mat);
     // (its pictures' larger levels come and go with the viewer: `follow`)
     const own = [];

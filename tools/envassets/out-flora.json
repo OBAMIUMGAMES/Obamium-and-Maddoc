@@ -31,8 +31,8 @@
     "mk_leaf_normal"
    ],
    "crownRGB": [
-    0.306,
-    0.458,
+    0.312,
+    0.466,
     0.17
    ]
   },
@@ -66,9 +66,9 @@
     "mk_leaf_normal"
    ],
    "crownRGB": [
-    0.303,
-    0.457,
-    0.17
+    0.309,
+    0.465,
+    0.171
    ]
   },
   "isle_tree_c": {
@@ -101,9 +101,9 @@
     "mk_leaf_normal"
    ],
    "crownRGB": [
-    0.308,
-    0.462,
-    0.17
+    0.298,
+    0.448,
+    0.165
    ]
   },
   "quiver_a": {
@@ -231,14 +231,14 @@
    "footRadius": 1.52,
    "tris": [
     3095,
-    1529,
-    408,
+    1084,
+    275,
     4
    ],
    "cards": [
     237,
-    67,
-    15
+    55,
+    55
    ],
    "budget": [
     4000,
@@ -252,9 +252,9 @@
     "mk_leaf_pine"
    ],
    "crownRGB": [
-    0.132,
-    0.271,
-    0.186
+    0.131,
+    0.264,
+    0.175
    ]
   },
   "fir_b": {
@@ -266,14 +266,14 @@
    "footRadius": 0.42,
    "tris": [
     2667,
-    1418,
-    406,
+    928,
+    195,
     4
    ],
    "cards": [
     130,
-    130,
-    17
+    35,
+    35
    ],
    "budget": [
     4000,
@@ -287,28 +287,28 @@
     "mk_leaf_pine"
    ],
    "crownRGB": [
-    0.132,
-    0.266,
-    0.179
+    0.133,
+    0.267,
+    0.176
    ]
   },
   "spruce_a": {
    "class": "tree",
    "height": 21.0,
    "below": 0.0,
-   "crownRadius": 4.55,
+   "crownRadius": 4.83,
    "trunkRadius": 1.76,
    "footRadius": 2.47,
    "tris": [
-    3095,
-    1529,
-    409,
+    3711,
+    1308,
+    387,
     4
    ],
    "cards": [
-    237,
-    67,
-    16
+    383,
+    83,
+    83
    ],
    "budget": [
     4000,
@@ -322,28 +322,28 @@
     "mk_leaf_pine"
    ],
    "crownRGB": [
-    0.284,
-    0.362,
-    0.352
+    0.583,
+    0.613,
+    0.614
    ]
   },
   "spruce_b": {
    "class": "tree",
    "height": 15.5,
    "below": 0.0,
-   "crownRadius": 4.44,
+   "crownRadius": 5.84,
    "trunkRadius": 0.4,
    "footRadius": 0.56,
    "tris": [
-    2659,
-    1418,
-    408,
+    3011,
+    1056,
+    260,
     4
    ],
    "cards": [
-    198,
-    198,
-    28
+    276,
+    51,
+    51
    ],
    "budget": [
     4000,
@@ -357,28 +357,28 @@
     "mk_leaf_pine"
    ],
    "crownRGB": [
-    0.296,
-    0.372,
-    0.361
+    0.587,
+    0.616,
+    0.617
    ]
   },
   "spruce_c": {
    "class": "tree",
    "height": 11.0,
    "below": 0.0,
-   "crownRadius": 2.53,
+   "crownRadius": 3.07,
    "trunkRadius": 0.73,
    "footRadius": 1.03,
    "tris": [
-    2361,
-    1102,
-    407,
+    2801,
+    968,
+    220,
     4
    ],
    "cards": [
-    137,
-    137,
-    34
+    252,
+    41,
+    41
    ],
    "budget": [
     4000,
@@ -392,9 +392,9 @@
     "mk_leaf_pine"
    ],
    "crownRGB": [
-    0.34,
-    0.407,
-    0.402
+    0.558,
+    0.596,
+    0.594
    ]
   },
   "rain_a": {
@@ -427,9 +427,9 @@
     "mk_leaf_tallthick"
    ],
    "crownRGB": [
-    0.15,
-    0.311,
-    0.127
+    0.163,
+    0.342,
+    0.146
    ]
   },
   "rain_b": {
@@ -462,9 +462,9 @@
     "mk_leaf_tallthick"
    ],
    "crownRGB": [
-    0.16,
-    0.333,
-    0.139
+    0.168,
+    0.351,
+    0.144
    ]
   },
   "rain_c": {
@@ -497,9 +497,9 @@
     "mk_leaf_tallthick"
    ],
    "crownRGB": [
-    0.158,
-    0.328,
-    0.136
+    0.176,
+    0.364,
+    0.146
    ]
   },
   "giant_a": {
@@ -533,9 +533,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.196,
-    0.373,
-    0.147
+    0.193,
+    0.363,
+    0.139
    ]
   },
   "giant_b": {
@@ -569,9 +569,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.19,
-    0.361,
-    0.141
+    0.185,
+    0.354,
+    0.139
    ]
   },
   "giant_c": {
@@ -605,9 +605,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.2,
-    0.38,
-    0.147
+    0.197,
+    0.374,
+    0.146
    ]
   },
   "giant_d": {
@@ -641,9 +641,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.205,
-    0.388,
-    0.148
+    0.195,
+    0.372,
+    0.15
    ]
   },
   "giant_e": {
@@ -677,9 +677,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.208,
-    0.393,
-    0.154
+    0.197,
+    0.375,
+    0.148
    ]
   },
   "giant_f": {
@@ -713,15 +713,15 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.189,
-    0.36,
-    0.142
+    0.19,
+    0.361,
+    0.141
    ]
   },
   "shrub_a": {
    "class": "bush",
-   "height": 1.39,
-   "below": 0.07,
+   "height": 1.16,
+   "below": 0.3,
    "crownRadius": 0.79,
    "trunkRadius": 0.0,
    "footRadius": 0.53,
@@ -755,8 +755,8 @@
   },
   "shrub_b": {
    "class": "bush",
-   "height": 1.84,
-   "below": 0.15,
+   "height": 1.55,
+   "below": 0.44,
    "crownRadius": 1.07,
    "trunkRadius": 0.0,
    "footRadius": 0.7,
@@ -791,8 +791,8 @@
   },
   "shrub_c": {
    "class": "bush",
-   "height": 1.14,
-   "below": 0.04,
+   "height": 0.95,
+   "below": 0.23,
    "crownRadius": 0.6,
    "trunkRadius": 0.0,
    "footRadius": 0.4,
@@ -826,8 +826,8 @@
   },
   "longbush_a": {
    "class": "bush",
-   "height": 1.33,
-   "below": -0.02,
+   "height": 1.1,
+   "below": 0.21,
    "crownRadius": 0.38,
    "trunkRadius": 0.0,
    "footRadius": 0.29,
@@ -1126,20 +1126,20 @@
   "giant_lk_great": {
    "class": "giant",
    "height": 71.97,
-   "below": 0.0,
+   "below": 0.01,
    "crownRadius": 22.06,
-   "trunkRadius": 6.24,
-   "footRadius": 8.74,
+   "trunkRadius": 8.59,
+   "footRadius": 12.02,
    "tris": [
-    14131,
-    5495,
-    1224,
+    11631,
+    4867,
+    1228,
     6
    ],
    "cards": [
     2566,
-    1248,
-    312
+    1334,
+    375
    ],
    "budget": [
     12000,
@@ -1154,28 +1154,28 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.209,
-    0.397,
-    0.156
+    0.196,
+    0.373,
+    0.146
    ]
   },
   "giant_lk_tree_a": {
    "class": "giant",
    "height": 57.0,
-   "below": 0.0,
+   "below": 0.01,
    "crownRadius": 17.71,
-   "trunkRadius": 4.44,
-   "footRadius": 6.21,
+   "trunkRadius": 6.7,
+   "footRadius": 9.38,
    "tris": [
-    12110,
-    5056,
-    1228,
+    9908,
+    4356,
+    1216,
     6
    ],
    "cards": [
     2555,
     1328,
-    364
+    398
    ],
    "budget": [
     12000,
@@ -1190,22 +1190,22 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.208,
-    0.396,
-    0.155
+    0.189,
+    0.363,
+    0.144
    ]
   },
   "giant_lk_tree_b": {
    "class": "giant",
    "height": 53.67,
-   "below": 0.0,
+   "below": 0.01,
    "crownRadius": 16.12,
-   "trunkRadius": 3.91,
-   "footRadius": 5.48,
+   "trunkRadius": 6.04,
+   "footRadius": 8.46,
    "tris": [
-    11488,
-    4732,
-    1199,
+    9287,
+    4032,
+    1120,
     6
    ],
    "cards": [
@@ -1226,9 +1226,9 @@
     "mk_leaf_twisted"
    ],
    "crownRGB": [
-    0.193,
-    0.37,
-    0.147
+    0.191,
+    0.365,
+    0.144
    ]
   },
   "log_a": {
@@ -1299,9 +1299,9 @@
   }
  },
  "files": {
-  "assets/world/kits/flora.glb": 11211164,
-  "assets/world/kits/foliage.webp": 351224,
-  "assets/world/kits/foliage.json": 12212,
+  "assets/world/kits/flora.glb": 10954628,
+  "assets/world/kits/foliage.webp": 353696,
+  "assets/world/kits/foliage.json": 12215,
   "assets/world/kits/barkdetail-n.jpg": 136575,
   "assets/world/kits/barkdetail-c.jpg": 67255,
   "assets/world/kits/barkdetail.json": 1011
@@ -1371,7 +1371,7 @@
    "kind": "impostor",
    "source": "rendered:fir_b__lod0",
    "px": [
-    344,
+    376,
     1096,
     80,
     120
@@ -1381,7 +1381,7 @@
    "kind": "impostor",
    "source": "rendered:fir_b__lod0",
    "px": [
-    432,
+    464,
     1096,
     80,
     120
@@ -1721,7 +1721,7 @@
    "kind": "impostor",
    "source": "rendered:longbush_a__lod0",
    "px": [
-    712,
+    776,
     1096,
     64,
     96
@@ -1731,7 +1731,7 @@
    "kind": "impostor",
    "source": "rendered:longbush_a__lod0",
    "px": [
-    784,
+    848,
     1096,
     64,
     96
@@ -1841,7 +1841,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_a__lod0",
    "px": [
-    856,
+    920,
     1096,
     88,
     72
@@ -1851,7 +1851,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_a__lod0",
    "px": [
-    952,
+    1016,
     1096,
     88,
     72
@@ -1861,7 +1861,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_b__lod0",
    "px": [
-    1048,
+    1112,
     1096,
     88,
     72
@@ -1871,7 +1871,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_b__lod0",
    "px": [
-    1144,
+    1208,
     1096,
     88,
     72
@@ -1881,7 +1881,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_c__lod0",
    "px": [
-    1240,
+    1304,
     1096,
     88,
     72
@@ -1891,7 +1891,7 @@
    "kind": "impostor",
    "source": "rendered:shrub_c__lod0",
    "px": [
-    1336,
+    1400,
     1096,
     88,
     72
@@ -1904,7 +1904,7 @@
     8,
     1096,
     80,
-    136
+    128
    ]
   },
   "imp_spruce_a_1": {
@@ -1914,27 +1914,27 @@
     96,
     1096,
     80,
-    136
+    128
    ]
   },
   "imp_spruce_b_0": {
    "kind": "impostor",
    "source": "rendered:spruce_b__lod0",
    "px": [
-    520,
+    552,
     1096,
-    88,
-    112
+    104,
+    96
    ]
   },
   "imp_spruce_b_1": {
    "kind": "impostor",
    "source": "rendered:spruce_b__lod0",
    "px": [
-    616,
+    664,
     1096,
-    88,
-    112
+    104,
+    96
    ]
   },
   "imp_spruce_c_0": {
@@ -1943,18 +1943,18 @@
    "px": [
     184,
     1096,
-    72,
-    136
+    88,
+    120
    ]
   },
   "imp_spruce_c_1": {
    "kind": "impostor",
    "source": "rendered:spruce_c__lod0",
    "px": [
-    264,
+    280,
     1096,
-    72,
-    136
+    88,
+    120
    ]
   },
   "mk_flowers": {
@@ -2051,7 +2051,7 @@
    "kind": "cluster",
    "source": "painted (stylized_flora.py)",
    "px": [
-    1432,
+    1496,
     1096,
     128,
     64
@@ -2068,9 +2068,9 @@
   "burnt_b": "megakit:DeadTree_3",
   "fir_a": "megakit:Pine_4",
   "fir_b": "megakit:Pine_1",
-  "spruce_a": "megakit:Pine_4",
-  "spruce_b": "megakit:Pine_2",
-  "spruce_c": "megakit:Pine_3",
+  "spruce_a": "megakit:Pine_4 (its lowest boughs set again down to the ground)",
+  "spruce_b": "megakit:Pine_2 (its lowest boughs set again down to the ground)",
+  "spruce_c": "megakit:Pine_3 (its lowest boughs set again down to the ground)",
   "rain_a": "megakit:TallThick_1",
   "rain_b": "megakit:TallThick_3",
   "rain_c": "megakit:TallThick_5",

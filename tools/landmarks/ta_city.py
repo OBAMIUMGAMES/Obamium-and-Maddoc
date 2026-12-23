@@ -52,6 +52,7 @@ V = Vector
 UP = V((0, 0, 1))
 # what lies in the dark takes this much of each colour (its openness to a power), and what shines on stone lights it so
 DARK, SHINE, PREFIX = (1.0, 1.0, 1.0), (1.25, 0.52, 0.13), 'ta'
+FINER = {}                                                             # {material: times finer its picture is laid than TILE}
 COLOURS = {'glow': (1.0, 0.40, 0.07), 'iron': (0.075, 0.068, 0.066), 'void': (0.012, 0.010, 0.010), 'gem': (0.50, 0.018, 0.012)}
 
 
@@ -1608,7 +1609,8 @@ def to_object(m, tones, name):
                     t = V((-n.y, n.x, 0)).normalized()
                     s = 1.0 / max(0.4, math.sqrt(1 - n.z * n.z))
                     uv = [(p.dot(t), p.z * s) for p in pts]
-            uvs += [(u / TILE, v / TILE) for u, v in uv]
+            k_ = FINER.get(mat, 1.0) / TILE
+            uvs += [(u * k_, v * k_) for u, v in uv]
             cols += [c for c in col]
         me = bpy.data.meshes.new(f'{name}_{mat}')
         me.from_pydata(vs, [], fs)

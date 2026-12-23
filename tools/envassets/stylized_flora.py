@@ -89,12 +89,13 @@ GREEN = {
     'moss': [(0.34, 0.56, 0.20)],
     'flower': [(1.0, 1.0, 1.0)],
 }
-SNOW = (0.93, 0.96, 1.0)
+SNOW = (0.97, 0.99, 1.0)
 
 # model -> source and how it is made. h: its height at size 1 (the old kit's, so the scatter's size ranges hold);
 # green: palette; tree: crown cards thinned and grown per level; snow: Ko-Wahi's; mirror: x flipped (a second model
 # from one source); bark: Blender's triangle targets per level.
 TREE_BARK = [1900, 650, 160]
+PINE_BARK = [1900, 650, 56]                                      # (hidden by its boughs: from afar they need the triangles more)
 SPECS = {
     'isle_tree_a': dict(src='CommonTree_1', h=9.9, green='lowland', cls='tree', bark=TREE_BARK),
     'isle_tree_b': dict(src='CommonTree_2', h=8.6, green='lowland', cls='tree', bark=TREE_BARK),
@@ -104,11 +105,12 @@ SPECS = {
     # Ta-Wahi's burnt trees (they were the old charred kit's): the pack's dead trees, their bark charcoal
     'burnt_a': dict(src='DeadTree_1', h=7.4, green='lowland', cls='tree', bark=[2600, 900, 260], cell=2, char=(1.0, 0.97, 0.95)),
     'burnt_b': dict(src='DeadTree_3', h=8.2, green='lowland', cls='tree', bark=[2600, 900, 260], cell=2, char=(0.86, 0.83, 0.82)),
-    'fir_a': dict(src='Pine_4', h=17.0, green='conifer', cls='tree', bark=TREE_BARK),
-    'fir_b': dict(src='Pine_1', h=12.0, green='conifer', cls='tree', bark=TREE_BARK),
-    'spruce_a': dict(src='Pine_4', h=21.0, green='spruce', cls='tree', bark=TREE_BARK, snow=True, mirror=True),
-    'spruce_b': dict(src='Pine_2', h=15.5, green='spruce', cls='tree', bark=TREE_BARK, snow=True),
-    'spruce_c': dict(src='Pine_3', h=11.0, green='spruce', cls='tree', bark=TREE_BARK, snow=True),
+    'fir_a': dict(src='Pine_4', h=17.0, green='conifer', cls='tree', bark=PINE_BARK),
+    'fir_b': dict(src='Pine_1', h=12.0, green='conifer', cls='tree', bark=PINE_BARK),
+    # (their crowns brought down almost to the ground: low_boughs)
+    'spruce_a': dict(src='low:Pine_4', h=21.0, green='spruce', cls='tree', bark=PINE_BARK, snow=True, mirror=True),
+    'spruce_b': dict(src='low:Pine_2', h=15.5, green='spruce', cls='tree', bark=PINE_BARK, snow=True),
+    'spruce_c': dict(src='low:Pine_3', h=11.0, green='spruce', cls='tree', bark=PINE_BARK, snow=True),
     'rain_a': dict(src='TallThick_1', h=25.6, green='rain', cls='tree', bark=[1700, 600, 160], leaf_min=9.0),
     'rain_b': dict(src='TallThick_3', h=21.5, green='rain', cls='tree', bark=[1700, 600, 160], leaf_min=8.5),
     'rain_c': dict(src='TallThick_5', h=28.6, green='rain', cls='tree', bark=[1700, 600, 160], leaf_min=9.6),
@@ -162,6 +164,9 @@ def load_source(name):
         import le_giants
         _SRC[name] = le_giants.load(name[3:])
         return _SRC[name]
+    if name.startswith('low:'):
+        _SRC[name] = low_boughs(load_source(name[4:]))
+        return _SRC[name]
     path = os.path.join(MK, f'{name}.gltf')
     j = json.load(open(path))
     bins = {}
@@ -210,8 +215,79 @@ def load_source(name):
                 out[k] = (np.vstack([p0, pos]), np.vstack([n0, nrm]), np.vstack([u0, uv]), np.vstack([c0, col]), np.vstack([t0, tri + len(p0)]))
             else:
                 out[k] = (pos, nrm, uv, col, tri)
+    if name.startswith('Pine_'):                                  # (its triangles bough after bough: the pieces that share points)
+        for k, (pos, nrm, uv, col, tri) in out.items():
+            if not is_bark(k):
+                _, at = np.unique(np.round(pos * 1e3).astype(int), axis=0, return_inverse=True)
+                at = at.reshape(-1)
+                lab, _ = components(at.max() + 1, at[tri])
+                of = lab[at[tri[:, 0]]]
+                assert (np.unique(of, return_counts=True)[1] == BOUGH).all(), name
+                out[k] = (pos, nrm, uv, col, tri[np.argsort(of, kind='stable')])
     _SRC[name] = out
     return out
+
+
+BOUGH = 22                                                        # a pine's bough in the pack: so many triangles, a bent sheet (load_source sets them one after another)
+
+
+def bough_sheet(pos, nrm, uv, k):
+    """A bough's sheet drawn with fewer triangles, on the surface that fits it: a k x k grid over the same picture, or (k 2) the
+    picture's own diamond, folded along its rib."""
+    f = lambda q: np.stack([np.ones(len(q)), q[:, 0], q[:, 1], q[:, 0] ** 2, q[:, 1] ** 2, q[:, 0] * q[:, 1]], 1)
+    P, *_ = np.linalg.lstsq(f(uv), pos, rcond=None)
+    N, *_ = np.linalg.lstsq(f(uv)[:, :3], nrm, rcond=None)
+    U = np.linspace(0.14, 0.86, k)
+    V = np.array([0.98, 0.50, 0.02])
+    g = np.array([(u, v) for v in V for u in U])
+    if k == 2:
+        g = np.array([(0.5, 1.0), (0.08, 0.56), (0.5, 0.52), (0.92, 0.56), (0.5, 0.0)])
+        return f(g) @ P, unit(f(g)[:, :3] @ N), g, np.array([(0, 2, 1), (0, 3, 2), (2, 4, 1), (2, 3, 4)])
+    t = [q for i in range(len(V) - 1) for j in range(k - 1) for a in [i * k + j] for q in ((a, a + 1, a + k + 1), (a, a + k + 1, a + k))]
+    return f(g) @ P, unit(f(g)[:, :3] @ N), g, np.array(t)
+
+
+def low_boughs(src, foot=0.05, tier=0.30, spread=1.03):
+    """A pine whose crown reaches almost to the ground: the pack's pines stand bare for 24-48% of their height, a spruce in
+    the open does not. Its own lowest tier of boughs (`tier` of the crown's height) is set again under itself, each time
+    turned and a little wider, on the trunk's own line, until its tips are `foot` of the height over the ground."""
+    k = next(q for q in src if not is_bark(q))
+    pos, nrm, uv, col, tri = src[k]
+    bark = next(v[0] for q, v in src.items() if is_bark(q))
+    y0, H = bark[:, 1].min(), pos[:, 1].max() - bark[:, 1].min()
+
+    def axis(y):
+        """The trunk's middle at a height: of the bark's points there, those nearest their own middle."""
+        q = bark[np.abs(bark[:, 1] - y) < 0.05 * H][:, [0, 2]]
+        if len(q) < 4:
+            return np.zeros(2)
+        m = np.median(q, axis=0)
+        return q[np.argsort(np.hypot(*(q - m).T))[:max(4, len(q) // 2)]].mean(0)
+    lo = np.percentile(pos[:, 1], 1)
+    band = tier * (pos[:, 1].max() - lo)
+    whole = tri.reshape(-1, BOUGH, 3)
+    t0 = whole[pos[whole][..., 1].mean((1, 2)) < lo + band].reshape(-1, 3)
+    used = np.unique(t0)
+    remap = np.full(len(pos), -1)
+    remap[used] = np.arange(len(used))
+    t0 = remap[t0]
+    P0, N0 = pos[used], nrm[used]
+    drop = lo - (y0 + foot * H)
+    copies = max(1, int(math.ceil(drop / (0.62 * band))))
+    out = [(pos, nrm, uv, col, tri)]
+    at, size = len(pos), 1.0
+    for i in range(1, copies + 1):
+        dy, a, r = drop * i / copies, 2.4 * i, spread ** i
+        ca, sa = math.cos(a), math.sin(a)
+        y1 = lo + band / 2
+        c0, c1 = axis(y1), axis(y1 - dy)
+        q = (P0[:, [0, 2]] - c0) * r
+        p = np.stack([ca * q[:, 0] + sa * q[:, 1] + c1[0], P0[:, 1] - dy, -sa * q[:, 0] + ca * q[:, 1] + c1[1]], 1)
+        p[:, 1] = np.maximum(p[:, 1], y0 + 0.03 * H)                # (no tip in the ground)
+        m = np.stack([ca * N0[:, 0] + sa * N0[:, 2], N0[:, 1], -sa * N0[:, 0] + ca * N0[:, 2]], 1)
+        out.append((p, m, uv[used], col[used], t0 + at))
+        at += len(p)
+    return {**src, k: tuple(np.concatenate([o[j] for o in out]) for j in range(5))}
 
 
 def is_bark(mat):
@@ -460,6 +536,9 @@ def build_mk(model, rng):
             P = place(pos)
             if sp.get('mirror'):
                 tri = tri[:, [0, 2, 1]]
+            if sp['green'] in ('conifer', 'spruce'):                 # (a pine's stem thins in its crown: it showed through the top boughs)
+                mid = np.stack([np.polyval(np.polyfit(P[:, 1], P[:, a], 2), P[:, 1]) for a in (0, 2)], 1)
+                P[:, [0, 2]] = mid + (P[:, [0, 2]] - mid) * (1 - 0.7 * smoothstep(0.45, 0.85, P[:, 1] / sp['h']))[:, None]
             nrm = welded_normals(P, tri)
             foot = 0.55 + 0.45 * smoothstep(0.0, 1.5, P[:, 1])
             lift = 0.55 if sp['green'] == 'rain' else 0.35            # (a rainforest trunk stands bare 10 m: not a dark pole)
@@ -471,9 +550,21 @@ def build_mk(model, rng):
         trunk = bark_levels[0][0]
 
     # cards: clusters (connected pieces) of every leaf material
-    clusters = []
+    clusters, sheets = [], []
+    pine = sp['green'] in ('conifer', 'spruce')
     for k, (pos, nrm, uv, col, tri) in leaves:
         sprite = LEAF_SPRITE[k]
+        if pine:                                                  # (its boughs whole: one tint and one snow each; from the
+            seeds, facing = [], []                                # middle distance on every one of them stands, drawn with fewer triangles)
+            for i, t in enumerate(tri.reshape(-1, BOUGH, 3)):
+                q = np.unique(t)
+                w = uv[q] - np.floor(uv[q].min(0) + 1e-4)
+                seeds.append(int(rng.integers(1 << 30)))
+                facing.append(float(nrm[q][:, 1].mean()))
+                sheets.append([dict(sprite=sprite, pos=place(a), nrm=unit(b * mx), uv=c, tri=d[:, [0, 2, 1]] if sp.get('mirror') else d, seed=seeds[-1], up=facing[-1])
+                               for a, b, c, d in (bough_sheet(pos[q], nrm[q], w, k_) for k_ in (3, 2))])
+            of = np.zeros(len(pos), int)
+            of[tri] = (np.arange(len(tri)) // BOUGH)[:, None]
         lab, n = components(len(pos), tri)
         tl = lab[tri[:, 0]]
         for c in range(n):
@@ -484,7 +575,7 @@ def build_mk(model, rng):
             remap = np.full(len(pos), -1)
             remap[used] = np.arange(len(used))
             clusters.append(dict(sprite=sprite, pos=place(pos[used]), nrm=unit(nrm[used] * mx), uv=uv[used], tri=remap[t][:, [0, 2, 1]] if sp.get('mirror') else remap[t],
-                                 seed=int(rng.integers(1 << 30))))
+                                 **(dict(seed=seeds[of[used[0]]], up=facing[of[used[0]]]) if pine else dict(seed=int(rng.integers(1 << 30))))))
     if 'leaf_min' in sp:                                       # (a canopy tree: its crown clear of a body's head at its
         clusters = [c for c in clusters if c['pos'][:, 1].min() >= sp['leaf_min'] + 1.4]   # smallest scale; tests)
     leaf_tris = sum(len(c['tri']) for c in clusters)
@@ -553,8 +644,10 @@ def build_mk(model, rng):
                 continue
             keep.extend(ulist[ui])
             got += utris[ui]
-        for ci in keep:
-            c = clusters[ci]
+        # (a pine's: every bough, as a sheet of fewer triangles; until 0.54.0 those kept by chance left it a bare pole)
+        for c in [q[li - 1] for q in sheets] if pine and li else [clusters[ci] for ci in keep]:
+            if pine and li:
+                grow = [1.0, 1.0, 1.10][li]
             P = c['pos']
             m = P.mean(0)
             if grow != 1.0:                                       # a big cluster (a pine whorl) grows little: no LOD pop
@@ -591,8 +684,8 @@ def build_mk(model, rng):
                 wind = np.clip(hy ** 1.2, 0, 1)
             rgb = ao[:, None] * tint[None]
             if sp.get('snow'):
-                up = smoothstep(0.35, 0.8, c['nrm'][:, 1].mean()) * smoothstep(-0.9, -0.2, float(((P - C) / radii)[:, 1].mean()))
-                rgb = rgb * (1 - 0.8 * up) + np.asarray(SNOW) * ao[:, None] * 0.8 * up
+                up = smoothstep(0.35, 0.8, c.get('up', c['nrm'][:, 1].mean())) * smoothstep(-2.0, -0.9, float(((P - C) / radii)[:, 1].mean()))
+                rgb = rgb * (1 - 0.95 * up) + np.asarray(SNOW) * (0.45 + 0.55 * ao)[:, None] * 0.95 * up       # (snow lights itself: its shade is pale)
             colr = np.concatenate([np.clip(rgb, 0, 1), wind[:, None]], 1)
             tri = c['tri'].copy()
             # winding agrees with the stored normal (both sides are drawn; the kit check reads them so)
@@ -722,7 +815,7 @@ def stage_report(args):
     d['about'] = ('The semi-stylized flora kit (tools/envassets/stylized_flora.py, from the Quaternius Stylized Nature MegaKit, CC0): per model its class, '
                   'height, crown radius, trunk radius (a collider; 0 for plants), foot radius, triangles per level, cards per level, the atlas sprites it '
                   'uses and its crown colour from above (sRGB). Sizes in metres at scale 1.')
-    d['sources'] = {m: f"megakit:{sp['src']}" for m, sp in SPECS.items()}
+    d['sources'] = {m: f"megakit:{sp['src'].replace('low:', '')}" + (' (its lowest boughs set again down to the ground)' if sp['src'].startswith('low:') else '') for m, sp in SPECS.items()}
     d['sources'].update({'log_a': 'flora_kit.build_log (MegaKit dead-tree bark)', 'log_b': 'flora_kit.build_log (MegaKit dead-tree bark)'})
     # a leafless tree (quiver_a/b: MegaKit's dead trees) has no crown to colour the far ground with: no key, not null
     for m in d['models'].values():

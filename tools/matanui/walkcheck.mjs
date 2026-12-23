@@ -55,7 +55,7 @@ for (const s of meta.structures.sites) {
     const m = meta.props.models[P.model(i)], x = P.x(i), z = P.z(i);
     if (!m || !m.collider || C.mound.classes.includes(m.class) || C.mound.models.includes(m.name)) continue;
     if (!meta.structures.sites.some((s) => Math.hypot(s.at[0] - x, s.at[1] - z) < (s.radius || 0) + 20)) continue;
-    const y = propSeat(m, x, z, P.size(i), P.yaw(i), height, world.field);
+    const y = propSeat(m, x, z, P.size(i), P.yaw(i), height, world.field) + P.lift(i);
     for (const o of propObstacles(m, x, z, P.size(i), P.yaw(i), y, m.top || 6, C.stepOver, near)) ground.addObstacle(o);
   }
 }

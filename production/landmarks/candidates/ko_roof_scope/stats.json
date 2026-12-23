@@ -1,0 +1,20 @@
+{
+ "LOD0": {
+  "ko_carved": 48,
+  "ko_snow": 24,
+  "ko_scope": 1606,
+  "total": 1678
+ },
+ "LOD1": {
+  "ko_carved": 16,
+  "ko_snow": 8,
+  "ko_scope": 374,
+  "total": 398
+ },
+ "LOD2": {
+  "ko_carved": 16,
+  "ko_snow": 8,
+  "ko_scope": 145,
+  "total": 169
+ }
+}

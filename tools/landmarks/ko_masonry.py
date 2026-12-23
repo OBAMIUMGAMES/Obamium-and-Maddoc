@@ -2,14 +2,14 @@
 (the owner: "remember to use semi stylized textures like for the rest of the textures present in game"): broad soft shapes, a few
 clear strokes, colour laid in flat patches with soft edges (a Kuwahara filter, the way a brush would), little fine noise.
 
-    python3 tools/landmarks/ko_masonry.py <out_dir> [--only=block,...]
+    python3 tools/landmarks/ko_masonry.py <out_dir> [--only=carved,...]
 
-    ko_block   blocks of cut ice in courses, snow in their joints      walls, huts, towers
-    ko_slab    dressed ice: clouded, long soft cracks inside           copings, frames, treads, floors of rooms
-    ko_ice     a glacier's own ice: bands, flutes, deep clear places   the glaciers, the chasm, the bridges
-    ko_snow    snow: shallow drifts                                    caps, ledges
-    ko_pave    flags of ice, snow between them                         streets, squares
-    ko_floor   a frozen sheet with long white streaks                  the plaza's middle, the Kolhii field, the pool
+    ko_carved  packed snow turning to ice, smoothed by hand            huts, towers, the Sanctum, the gate's frame
+    ko_ice     a glacier's own ice: bands, flutes, deep clear places   the glaciers, the wall, the chasm, the bridges
+    ko_snow    snow: shallow drifts                                    caps, ledges, terraces, banks
+    ko_path    trodden snow, small cracks with ice showing in them     streets, squares
+    ko_floor   a frozen sheet with long white streaks                  the plaza's middle, the pool, the hall
+    ko_bark    spruce bark                                             the logs of the Sanctum's fire
 Outputs: <out_dir>/ko_<kind>_{basecolor.jpg,normal.png,orm.png} (occlusion, roughness, metalness)."""
 import os
 import sys
@@ -129,55 +129,6 @@ def clear_ice(seed, clear=0.35, n=5, squash=0.8):
     return c, q
 
 
-def block():
-    r = np.random.default_rng(5)
-    y, x = (np.mgrid[0:N, 0:N] + 0.5) / N * T
-    x, y = x + 0.020 * torus(61, 4, octaves=2), y + 0.014 * torus(62, 4, octaves=2)
-    y = y % T
-    hs = np.array([0.52, 0.60, 0.47, 0.57, 0.50, 0.63, 0.71])
-    z = np.concatenate([[0], np.cumsum(hs * T / hs.sum())])
-    D, tone, up, lx, ly = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
-    for c in range(len(hs)):
-        n = r.choice((3, 4, 4))
-        ls = r.uniform(0.75, 1.35, n)
-        ls *= T / ls.sum()
-        x0 = r.uniform(0, T)
-        for l in ls:
-            u = (x - x0) % T
-            m = (y >= z[c]) & (y < z[c + 1]) & (u < l)
-            a, b, hw, hh = u - l / 2, y - (z[c] + z[c + 1]) / 2, l / 2 - 0.018, (z[c + 1] - z[c]) / 2 - 0.016
-            rad = r.uniform(0.05, 0.10)
-            qx, qy = np.abs(a) - hw + rad, np.abs(b) - hh + rad
-            d = rad - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
-            D[m], tone[m], up[m] = d[m], r.random(), r.uniform(-0.012, 0.022) + (r.uniform(-0.03, 0.03) * a + r.uniform(-0.05, 0.05) * b)[m]
-            lx[m], ly[m] = (a / hw)[m], (b / hh)[m]
-            x0 += l
-    D += 0.006 * torus(63, 14, octaves=2)
-    body, edge = smooth(-0.002, 0.075, D), np.exp(-((D - 0.035) / 0.026) ** 2) * (D > 0)
-    ice, q = clear_ice(64, 0.6, 5, 0.9)
-    ice = lerp(ice, MID, 0.40 * smooth(0.35, 0.95, 1 - tone))            # (some blocks cut from older, bluer ice)
-    ice = lerp(ice, DEEP, 0.35 * (tone > 0.84))
-    ice = lerp(ice, PALE, 0.42 * smooth(0.2, -0.9, ly))                  # (lighter toward its upper edge: the picture's rows run down)
-    ice = lerp(ice, DEEP, 0.22 * smooth(0.25, 1.0, ly))
-    crack = strokes(65, 26, 0.16, 0.0022) * body
-    ice = lerp(ice, SNOW, 0.75 * crack)
-    ice = lerp(ice, SNOW, 0.65 * edge)
-    snow = lerp(SNOW, SHADE, 0.55 * smooth(0.0, 1.0, torus(66, 6)))
-    c = brush(lerp(snow, ice, smooth(0.0, 0.03, D)), 5)
-    H = body ** 0.7 * (0.055 + up) + 0.004 * torus(67, 7, octaves=3) * body + 0.018 * (1 - body)
-    return c, H, 1 - 0.30 * smooth(0.03, 0.0, D), 0.80 - 0.42 * body
-
-
-def slab():
-    ice, q = clear_ice(21, 0.25, 3, 0.7)
-    inner = strokes(22, 9, 0.55, 0.010, spread=0.8, angle=0.6)           # (planes of old cracks inside, seen soft)
-    ice = lerp(ice, MID, 0.35 * inner)
-    ice = lerp(ice, SNOW, 0.7 * strokes(23, 16, 0.22, 0.0024))
-    ice = lerp(ice, PALE, 0.4)
-    H = 0.006 * torus(24, 3, octaves=3) + 0.002 * torus(25, 14, octaves=2)
-    return brush(ice, 5), H, np.ones((N, N)), 0.45 + 0.15 * q
-
-
 def ice():
     # seen from far and laid large (ko_ice.py UV): broad upright planes, cloudy white to clear blue, a white line where two meet; soft
     # strokes down the face; hardly a band across. Quiet: the glacier's own shape does the rest
@@ -201,35 +152,71 @@ def snow():
     return brush(c, 9), 0.012 * a + 0.004 * b, np.ones((N, N)), np.full((N, N), 0.92)
 
 
-def pave():
-    d, who = cells(51, 5, 1.0, 0.012)
-    r = np.random.default_rng(52)
-    tone, up = r.random(who.max() + 1)[who], r.uniform(-0.008, 0.012, who.max() + 1)[who]
-    d = d + 0.018 * torus(53, 9, octaves=2)
-    body = smooth(0.04, 0.16, d)
-    ice, q = clear_ice(54, 0.45, 7, 1.0)
-    ice = lerp(ice, MID, 0.45 * smooth(0.4, 1.0, tone))
-    ice = lerp(ice, SNOW, 0.70 * strokes(55, 22, 0.13, 0.0026))
-    ice = lerp(ice, SNOW, 0.45 * np.exp(-((d - 0.24) / 0.07) ** 2))
-    drift = smooth(0.7, 1.7, torus(56, 2.5, octaves=3))                  # (trodden snow left lying on it)
-    sn = lerp(SNOW, SHADE, 0.5 * smooth(0.0, 1.4, torus(57, 6)))
-    cover = np.maximum(1 - smooth(0.05, 0.11, d), drift * 0.8)
-    H = body * (0.028 + up) + 0.010 * drift + 0.002 * torus(58, 12, octaves=2)
-    return brush(lerp(ice, sn, cover), 5), H, 1 - 0.22 * (1 - body), 0.42 + 0.45 * cover
-
-
 def floor():
-    ice, q = clear_ice(71, 0.6, 3, 1.6)
-    ice = lerp(ice, DEEP, 0.30)
-    s = strokes(72, 34, 0.42, 0.0035, angle=0.0, spread=0.16, bend=0.05)
-    wide = strokes(73, 9, 0.6, 0.016, angle=0.0, spread=0.12, bend=0.04)
-    c = lerp(ice, PALE, 0.55 * wide)
-    c = lerp(c, SNOW, 0.8 * s)
+    """A frozen sheet: clear and clouded, cracks running every way in it."""
+    ice, q = clear_ice(71, 0.6, 3, 1.0)
+    ice = lerp(ice, DEEP, 0.26)
+    d, _ = cells(72, 4, 1.0, 0.012)
+    s = np.maximum(np.exp(-(d / 0.014) ** 2) * smooth(-0.4, 0.8, torus(73, 3, octaves=2)), 0.8 * strokes(75, 12, 0.30, 0.0030, spread=1.0, bend=0.3))
+    haze = np.exp(-(d / 0.12) ** 2) * smooth(-0.2, 1.0, torus(76, 3, octaves=2))
+    c = lerp(ice, PALE, 0.35 * haze)
+    c = lerp(c, SNOW, 0.75 * s)
     H = 0.003 * torus(74, 3, octaves=2) - 0.004 * s
-    return brush(c, 7), H, np.ones((N, N)), 0.24 + 0.3 * s
+    return brush(c, 5), H, np.ones((N, N)), 0.24 + 0.3 * s
 
 
-KINDS = {'block': block, 'slab': slab, 'ice': ice, 'snow': snow, 'pave': pave, 'floor': floor}
+def carved():
+    """Packed snow turning to ice, cut and smoothed by hand: no joint in it. Clouds of white and pale blue, the shallow hollows a blade left,
+    clear seams where meltwater froze in a crack, a run or two down the face."""
+    y, x = np.mgrid[0:N, 0:N] / N
+    d, who = cells(81, 9, 0.62, 0.012)
+    r = np.random.default_rng(82)
+    k = who.max() + 1
+    hollow = smooth(0.0, 0.55, d) * (0.45 + 0.55 * r.random(k)[who])     # (scallops, wider than high)
+    cloud = 0.5 + 0.24 * torus(83, 2.2, 3.0, 3) + 0.07 * torus(84, 9, 5, 2)
+    q = np.clip(0.74 * cloud + 0.26 * (1 - hollow), 0, 1)
+    c = lerp(SNOW, PALE, 0.8 * smooth(0.30, 0.68, q))
+    c = lerp(c, LIGHT, 0.40 * smooth(0.56, 0.84, q))
+    c = lerp(c, SNOW, 0.45 * np.exp(-(d / 0.10) ** 2))                    # (the ridge between two hollows catches the light)
+    seam = strokes(86, 7, 0.60, 0.0050, spread=0.9, angle=0.9, bend=0.3)
+    c = lerp(c, MID, 0.42 * seam)
+    c = lerp(c, SNOW, 0.6 * strokes(87, 9, 0.34, 0.0024, spread=1.2, angle=0.7))
+    H = -0.016 * hollow + 0.007 * torus(88, 5, 3, 3) - 0.007 * seam
+    return brush(c, 7), H, np.ones((N, N)), 0.62 + 0.22 * (1 - q)
+
+
+def path():
+    """Snow trodden smooth and hard; a few thin cracks have opened in it, no way more than another, and where they gape the ice under it shows."""
+    a, b = torus(91, 2, octaves=3), torus(92, 6, octaves=2)
+    c = lerp(SNOW, SHADE, np.clip(0.16 + 0.09 * a + 0.04 * b, 0, 0.40))
+    d, _ = cells(93, 4, 1.0, 0.012)
+    d2, _ = cells(97, 7, 1.0, 0.010)
+    some = smooth(0.15, 0.95, torus(94, 2.2, octaves=2))                 # (most of it is whole)
+    some2 = smooth(0.65, 1.35, torus(98, 2.6, octaves=2))
+    wide = 0.016 + 0.060 * smooth(0.7, 2.0, torus(99, 5, octaves=2)) + 0.006 * torus(96, 26, octaves=3)
+    ice = np.maximum(smooth(wide * 1.12, wide * 0.80, d) * smooth(0.35, 0.6, some), smooth(0.030, 0.014, d2) * smooth(0.45, 0.7, some2) * 0.85)
+    edge = np.maximum(np.exp(-(np.maximum(d - wide, 0) / 0.07) ** 2) * some, np.exp(-(d2 / 0.06) ** 2) * some2 * 0.7) * (1 - ice)
+    clear, _ = clear_ice(95, 0.4, 5, 1.0)
+    clear = lerp(clear, MID, 0.40)
+    c = lerp(c, LIGHT, 0.32 * edge)
+    c = lerp(c, clear, 0.90 * ice)
+    H = 0.006 * a + 0.0015 * b - 0.016 * ice - 0.004 * edge
+    return brush(c, 5), H, np.ones((N, N)), 0.90 - 0.55 * ice
+
+
+def bark():
+    """Spruce bark: small plates, scaly, red-brown to grey, dark in their joints (the logs of the Sanctum's fire)."""
+    d, who = cells(111, 13, 0.62, 0.012)
+    r = np.random.default_rng(112)
+    k = r.random(who.max() + 1)[who]
+    a = torus(113, 14, 5, 3)
+    c = lerp(np.array([0.42, 0.32, 0.25]), np.array([0.60, 0.49, 0.40]), np.clip(0.2 + 0.6 * k + 0.12 * a, 0, 1))
+    c = lerp(np.array([0.22, 0.16, 0.13]), c, smooth(0.02, 0.22, d))
+    H = 0.012 * smooth(0.0, 0.25, d) + 0.002 * a
+    return brush(c, 5), H, 1 - 0.4 * (1 - smooth(0.02, 0.2, d)), np.full((N, N), 0.93)
+
+
+KINDS = {'bark': bark, 'carved': carved, 'path': path, 'ice': ice, 'snow': snow, 'floor': floor}
 
 
 def paint(kinds, prefix):

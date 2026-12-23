@@ -93,6 +93,13 @@ test('its size runs over its model\'s own range, its turn over the full circle',
   assert.ok(Math.abs(store.yaw(at(LIST[2])) - Math.PI) < 1e-9);
 });
 
+test('a tree a village stands on its terrace says how far over the island\'s ground it is; all others say 0', () => {
+  const store = parseProps(propsFile(LIST), { ...META, raised: [[1, 8.5]] }, GRID);
+  assert.equal(store.lift(1), 8.5);
+  assert.equal(store.lift(0), 0);
+  assert.equal(parseProps(propsFile(LIST), META, GRID).lift(1), 0);
+});
+
 test('asking what stands near a point finds exactly what is within the radius, across cells', () => {
   const store = parseProps(propsFile(LIST), META, GRID);
   const near = (x, z, r) => { const got = []; forEachNear(store, x, z, r, (i, dx, dz) => got.push([Math.round(Math.hypot(dx, dz) * 100) / 100, store.model(i)])); return got.sort((a, b) => a[0] - b[0]); };

@@ -3,14 +3,14 @@
 // it (landmarks.js) - from starts spread across the way's mouth and beyond it, each heading straight for the far end as
 // a player holding the stick would, both ways. No browser: seconds.
 //
-//   node tools/matanui/passcheck.mjs [--site=ta_koro] [--v]
+//   node tools/matanui/passcheck.mjs [--site=ta_koro] [--why]
 //
 // One line a way and body: how many of the walks arrived, and where the others stood still. Observations only.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
-import { Ground } from '../../src/js/world/ground.js';
+import { Ground, moundHeight } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
 import { parseKit } from '../../src/js/world/propsData.js';
 import { cliffGrid } from '../../src/js/world/cliffs.js';
@@ -49,6 +49,7 @@ for (const p of site.pieces) {
 }
 
 // the ways: from a to b in the piece's Blender frame (m, before its scale), the starts spread `wide` m either side of a
+const KO = JSON.parse(readFileSync(resolve(here, 'data/ko_koro_plan.json'), 'utf8'));
 const WAYS = {
   ta_shore: [{ name: 'in', a: [0, -12], b: [0, 9], wide: 6 }, { name: 'out', a: [0, 9], b: [0, -12], wide: 3.6 }],
   ta_gate: [{ name: 'out-in', a: [0, 9], b: [0, -14], wide: 4 }, { name: 'in-out', a: [0, -14], b: [0, 9], wide: 4 }],
@@ -60,6 +61,17 @@ const WAYS = {
   ta_castle: [{ name: 'castle up', a: [0, 30.5], b: [0, 50], wide: 5, from: 9, top: 13.5 }, { name: 'castle down', a: [0, 50], b: [0, 30.5], wide: 2, from: 15 }],
   ta_west: [{ name: 'lane up', a: [-69, -25], b: [-69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [-58, 8.5], b: [-58, 19], wide: 2, from: 5, top: 7.5 }],
   ta_east: [{ name: 'lane up', a: [69, -25], b: [69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [58, 8.5], b: [58, 19], wide: 2, from: 5, top: 7.5 }],
+  // (Ko-Koro in its plan's frame, data/ko_koro_plan.json: every stair both ways, the gate, the Sanctum, the tunnel, the streets)
+  ko_high: [...KO.stairs.flatMap((v) => {
+    const at = (m) => [v.foot[0] + v.d[0] * m, v.foot[1] + v.d[1] * m], wide = v.w / 2 - 1.8;
+    return [{ name: `${v.name} up`, a: at(-2.6), b: at(v.run + 2.4), wide, from: v.z0 + 1.5, top: v.z1 - 0.5 }, { name: `${v.name} down`, a: at(v.run + 2.4), b: at(-2.6), wide, from: v.z1 + 1.5 }];
+  }),
+    { name: 'court to hall', a: [62, 18], b: [79, 18], wide: 1.6, from: 15.5, top: 13.5 }, { name: 'hall to court', a: [79, 18], b: [62, 18], wide: 1.2, from: 15.5 },
+    ...[11.6, 24.4].map((y) => ({ name: 'round the fire', a: [79, y], b: [92, y], wide: 0.8, from: 15.5 })),
+    { name: 'tunnel out', a: [46, 56], b: [50.6, 92], wide: 1.6, from: 15.5 }, { name: 'tunnel in', a: [50.6, 92], b: [46, 56], wide: 1.6, from: -1 },
+    { name: 'thin bridge', a: [30, 55.3], b: [0, 57], wide: 0.7, from: 15.5, top: 13.5 }],
+  ko_low: [{ name: 'gate in', a: [8, -55], b: [8, -34], wide: 3.2 }, { name: 'gate out', a: [8, -34], b: [8, -55], wide: 3 }, { name: 'bridge', a: [9, -96], b: [8, -56], wide: 1.6 },
+    ...KO.streets.flatMap((v) => v.pts.slice(1).map((b, i) => ({ name: v.name, a: v.pts[i], b, wide: Math.max(0.4, v.w / 2 - 1.9), from: KO.Z[v.level] + 1.5 })))],
   ga_gate: [{ name: 'out-in', a: [0, 9], b: [0, -9], wide: 4 }, { name: 'in-out', a: [0, -9], b: [0, 9], wide: 4 }],
 };
 const only = flags.only ? String(flags.only).split(',').map(Number) : null;
@@ -68,6 +80,22 @@ const STEP = 0.11, TURN = [-0.45, 0, 0.45];
 const local = (p, x, y) => { const s = p.s || 1, c = Math.cos(p.yaw || 0), n = Math.sin(p.yaw || 0), lx = x * s, lz = -y * s; return [p.x + lx * c + lz * n, p.z - lx * n + lz * c]; };
 const back = (p, x, z) => { const s = p.s || 1, c = Math.cos(p.yaw || 0), n = Math.sin(p.yaw || 0), dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) / s, -(dx * n + dz * c) / s]; };
 ground.dt = 1 / 60;
+// --probe=x0,y0,x1,y1,z[;...]: the ground along a line of the first landmark's frame, for a body that stands z over it: what is there, piece by piece
+if (flags.probe) {
+  const p = site.pieces.find((q) => WAYS[q.m.slice(3)]);
+  for (const line of String(flags.probe).split(';')) {
+    const [x0, y0, x1, y1, z0] = line.split(',').map(Number), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5);
+    let y = p.y + z0;
+    console.log(`-- ${line}`);
+    for (let i = 0; i <= n; i++) {
+      const bx = x0 + (x1 - x0) * i / n, by = y0 + (y1 - y0) * i / n, [x, z] = local(p, bx, by), under = [];
+for (const m of ground.mounds) { const dx = x - m.x, dz = z - m.z, h = m.y + moundHeight(m.g, (dx * m.c - dz * m.sn) / m.s, (dx * m.sn + dz * m.c) / m.s) * m.s; if (h > -1e8) under.push(`${m.id.replace('landmark:', '')} ${(h - p.y).toFixed(2)}`); }
+      const h = ground.height(x, z, y + 1.5); y = h;
+      console.log(`${bx.toFixed(1)},${by.toFixed(1)} ground ${(h - p.y).toFixed(2)} terrain ${(ground.terrain(x, z) - p.y).toFixed(2)} | ${under.join(' ')}`);
+    }
+  }
+  process.exit(0);
+}
 let bad = 0;
 site.pieces.forEach((p, i) => {
   const ways = WAYS[p.m.slice(3)];
@@ -93,7 +121,7 @@ site.pieces.forEach((p, i) => {
         if (still > 45) break;
       }
       if (done) ok++;
-      else { const [bx, by] = back(p, x, z), k = `${bx.toFixed(0)},${by.toFixed(0)} up ${(y - p.y).toFixed(1)}`; stuck.set(k, (stuck.get(k) || 0) + 1); }
+      else { const [bx, by] = back(p, x, z), near = !flags.why ? '' : ` [${[...site.pieces.filter((q) => { const o = marks.find((l) => `lm/${l.id}` === q.m); return o && Math.hypot(q.x - x, q.z - z) < 4; }).map((q) => `${q.m.slice(6)} ${Math.hypot(q.x - x, q.z - z).toFixed(1)}m`), ...(site.obstacles || []).filter((q) => Math.hypot(q.x - x, q.z - z) < 4).map((q) => `obstacle ${Math.hypot(q.x - x, q.z - z).toFixed(1)}m`), ...[...Array(8)].map((_, a) => { const dx = Math.cos(a * Math.PI / 4) * radius, dz = Math.sin(a * Math.PI / 4) * radius, h = ground.moundTop(x + dx, z + dz); return h > y + 0.45 ? `wall ${ground.lastMound && ground.lastMound.id.slice(9)} +${(h - y).toFixed(1)}` : ''; }).filter(Boolean)].join(', ')}]`, k = `${bx.toFixed(0)},${by.toFixed(0)} up ${(y - p.y).toFixed(1)}${near}`; stuck.set(k, (stuck.get(k) || 0) + 1); }
     }
     if (ok < n) bad++;
     console.log(`${p.m.slice(3)}#${i}${p.s ? ` x${p.s}` : ''} ${w.name.padEnd(7)} ${who.padEnd(12)} ${ok}/${n}${ok < n ? `  held at (x,y in its frame) ${[...stuck].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, c]) => `${k} x${c}`).join('; ')}` : ''}`);

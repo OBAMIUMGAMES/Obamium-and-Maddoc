@@ -286,6 +286,7 @@ python3 08_chart.py          # the map
 python3 04_check.py          # can the island be walked?
 python3 03_export.py         # -> assets/world/matanui/island.json (what the game ships)
 node walkcheck.mjs --strict  # every village walked at every body's size
+node gapcheck.mjs --site=<id>   # holes, open backs and gaping seams, seen from wherever a body can stand (--all: every village)
 cd ../.. && npm run build:web && npm test
 node tools/matanui/koroshots.cjs <out-dir> --site=<id> --walk   # see it in the game, walked by the fighter
 ```

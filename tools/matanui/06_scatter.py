@@ -967,6 +967,7 @@ def main():
             dens['stackrock'] = (dens['stackrock'][0], ring * 0.8 * clear)
     # ---- the trees a village plants (09_structures.py: a site's `trees`; Ko-Koro's spruces): placed like the island's
     # own - their levels, far pictures, snow, trunks - on ground the scatter keeps clear for the village ----
+    planted = []
     if os.path.exists(f'{W.OUT}/structures.json'):
         planted = [t for site in json.load(open(f'{W.OUT}/structures.json'))['sites'] for t in site.get('trees', [])]
         if planted:
@@ -1069,10 +1070,17 @@ def main():
     Image.fromarray(np.dstack([cover[2], cover[0], cover[1]])).save(f'{W.OUT}/cover-preview.png')
     np.savez_compressed(f'{W.OUT}/props.npz', canopy=canopy, canopy_rgb=np.clip(canopy_rgb, 0, 255).astype(np.uint8), cover=cover)
 
+    # (a village's own trees stand where the village put them, against its walls or not: only the island's are taken back.
+    #  Le-Koro's giants keep their own rules below)
+    own = {(t['x'], t['z']) for t in planted if not t['m'].startswith('giant_lk_')}
+    kept = np.array([(x, z) in own for x, z in P[:, :2].tolist()], bool)
+    Q, P = P[kept], P[~kept]
     P = clear_landmarks(P, h)
     P = clear_cliffs(P)
     P = clear_sea_cliffs(P)
     P = clear_banks(P)
+    P = np.concatenate([P, Q])
+    print(f'  a village\'s own trees: {len(Q)} of {len(own)}')
 
     # ---- the file ----
     cols, rws = int(np.ceil((W.X1 - W.X0) / CELL_M)), int(np.ceil((W.Z1 - W.Z0) / CELL_M))
@@ -1088,7 +1096,11 @@ def main():
     out = f'{W.ASSETS}/matanui/props.bin'
     open(out, 'wb').write(head + per_cell.tobytes() + rec.tobytes())
     parts = fitted_parts()
-    meta = {'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
+    # (those that stand on what a village built over the island's ground: which of them, and how far over it)
+    up = {(t['x'], t['z']): t['up'] for t in planted if t.get('up')}
+    raised = [[i, up[q]] for i, q in enumerate(map(tuple, P[:, :2].tolist())) if q in up]
+    assert len(raised) == len(up), (len(raised), len(up))
+    meta = {**({'raised': raised} if raised else {}), 'cell': CELL_M, 'step': POS_STEP, 'count': int(len(P)), 'most': int(per_cell.max()), 'stones': STONES,
             'models': [{'kit': k, 'name': n, 'class': c, 'scale': list(sc), 'collider': col, 'crown': cr,
                        **({'crownRGB': FLORA[n]['crownRGB']} if k == 'flora' and 'crownRGB' in FLORA.get(n, {}) else {}),
                        **({'foot': HULLS[n]} if n in HULLS else {}),

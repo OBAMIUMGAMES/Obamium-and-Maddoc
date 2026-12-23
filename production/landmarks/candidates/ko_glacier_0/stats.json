@@ -1,19 +1,19 @@
 {
  "LOD0": {
-  "ko_ice": 1963,
+  "ko_ice": 1961,
   "ko_snow": 768,
   "ko_solid": 288,
-  "ko_slab": 228,
-  "total": 3247
+  "ko_icicle": 2713,
+  "total": 5730
  },
  "LOD1": {
-  "ko_ice": 415,
+  "ko_ice": 413,
   "ko_snow": 224,
-  "total": 639
+  "total": 637
  },
  "LOD2": {
-  "ko_ice": 85,
+  "ko_ice": 83,
   "ko_snow": 72,
-  "total": 157
+  "total": 155
  }
 }
