@@ -98,8 +98,9 @@ const SITES = {
         { label: 'through the market', from: [84, 2], look: [24, -1], arrive: true },
         { label: 'into the Suva\'s hollow', from: [22, 0], look: [9, 0], arrive: true },
         { label: 'west along the carvers\' street', from: [-18, -2.5], look: [-72, -3], arrive: true },
-        { label: 'down into the Koli field', from: [-14, 39], look: [-41, 39], arrive: true },
-        { label: 'out of the field', from: [-41, 39], look: [-41, 63], arrive: true },
+        // (a goal stands in the middle of each side: the steps are 9.5 m beside it)
+        { label: 'down into the Koli field by its steps', from: [-14, 48.5], look: [-34, 48.5], arrive: true }, { label: 'down into the Koli field by its other side', from: [-14, 29.5], look: [-34, 29.5], arrive: true },
+        { label: 'out of the field by its steps', from: [-31.5, 39], look: [-31.5, 63], arrive: true }, { label: 'out of the field by its other side', from: [-50.5, 39], look: [-50.5, 63], arrive: true },
         { label: 'up: onewas stair', from: [14.5, -19.0], look: [18.4, -32.0], arrive: true },
         { label: 'down: onewas stair', from: [18.4, -32.0], look: [14.5, -19.0], arrive: true },
         { label: 'up: south stair', from: [-29.3, -44.7], look: [-28.2, -58.2], arrive: true },
