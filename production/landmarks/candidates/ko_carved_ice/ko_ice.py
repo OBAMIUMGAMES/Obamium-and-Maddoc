@@ -82,6 +82,23 @@ def floor_at(s):
     return f
 
 
+# ---- over the Sanctum the two glaciers bend forward like breaking waves, and part in a crack behind it: the block that parted them
+#      is wedged there. (columns s: where they begin to bend, the crack, where they end)
+CR = float(np.argmin(np.hypot(RING[:, 0] - 105.0, RING[:, 1] - 20.0)))
+BEND, REACH, SPRING = (CR - 50.0, CR + 48.0), 38.0, 27.0
+
+
+def bend(s):
+    """How far over the village the crest stands there (0..1 of REACH): its edge broken, blade by blade."""
+    w = smooth(BEND[0], BEND[0] + 25, s) * smooth(BEND[1], BEND[1] - 25, s)
+    return w * (0.97 + 0.16 * planes(s / 5.5, s * 0 + 3.3, 83, 0.6) + 0.07 * vnoise(s / 2.6, s * 0, 89))
+
+
+def crack(s, z):
+    """The crack between the two (0..1): narrow at its foot, gaping at the crest."""
+    return smooth(38, 46, z) * np.exp(-((s - CR - 0.9 * np.sin(z * 0.5)) / (3.4 + 7.6 * np.clip((z - 42) / 26, 0, 1))) ** 4)
+
+
 class Cols:
     """The ring over columns s: its line, the blades they belong to, the floor before them; `face(z)`: how far the ice stands back
     from the line (m, less: over the village) at heights z."""
@@ -97,6 +114,9 @@ class Cols:
         q.big = big = smooth(3.0, 16.0, c[2])                         # (by the lookout the ice sinks to a kerb)
         q.end = smooth(0.0, 5.0, s) * smooth(S[-1], S[-1] - 5.0, s)
         q.H = c[2] * (1 + big * (TALL[i] + 0.12 * np.sin(np.pi * u) ** 0.8 - 0.06 + 0.26 * planes(s / 6.5, s * 0, 3, 0.7)))
+        q.w = np.clip(bend(s), 0, 1.3)
+        q.H = q.H * (1 - 0.8 * (q.w > 0) * smooth(0, 0.4, q.w)) + (c[2] + 9.0) * 0.8 * smooth(0, 0.4, q.w) + 0.0
+        q.H = q.H - 15.0 * np.exp(-((s - CR) / 10.0) ** 4)
         q.left = u < 0.5
         q.cut, q.gape = np.where(q.left, CUT[i], CUT[i + 1]), np.where(q.left, GAPE[i], GAPE[i + 1])
         q.fl = floor_at(s)
@@ -134,14 +154,24 @@ def face_grid(s, rows, back):
     hole = np.abs(s - TUN_S) < TUN_W                                  # (over the tunnel the ice begins above its lintel)
     z0 = np.where(hole, Z_IN + TUN_H, -3.0)
     for r in rows:                                                    # ---- the face, r 0..1 from under the floor to the crest
-        z = z0 + (H - z0) * r
+        z = z0 + (H - z0) * (1 - (1 - r) ** (1 + 0.75 * np.minimum(q.w, 1)))          # (closer together where it bends)
         t = np.clip(z / np.maximum(H, 1), 0, 1)
         d, gap = q.face(z)
-        G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, z], 1))
+        up = np.clip((z - SPRING) / (H - SPRING), 0, 1)                # (the hollow of the wave: a quarter of an ellipse, ribbed)
+        d = np.where(q.w > 0.05, np.maximum(d, -5), d)
+        d = d - REACH * q.w * (1 - 0.93 * crack(s, z)) * (1 - np.sqrt(1 - (0.985 * up) ** 2))
+        arc = up ** 3 * np.minimum(q.w, 1) * (1 - crack(s, z))
+        rib = np.abs(((s / 4.6 + 0.5 * vnoise(s / 9, up * 3, 91)) % 1) - 0.5) * 2
+        z_ = z + arc * (1 - 0.75 * smooth(0.93, 1.0, up)) * (1.5 * rib ** 1.5 + 2.2 * planes(s / 9.0, up * 5, 87, 0.7))
+        G.append(np.stack([c[0] + n[:, 0] * d, c[1] + n[:, 1] * d, z_], 1))
         deep = np.clip(gap / 4.0, 0, 1)
         pale = smooth(0.15, 0.95, t + 0.25 * vnoise(s / 8, z / 7, 29))       # (old blue ice at the foot, white new ice above)
+        pale = pale * (1 - 0.55 * np.clip(q.w, 0, 1) * smooth(0.25, 0.8, up)) + 0.35 * arc * smooth(0.9, 1.0, up)
         tone.append(np.stack([0.84 - 0.50 * deep + 0.42 * pale, 0.94 - 0.28 * deep + 0.24 * pale, 1.00 - 0.12 * deep + 0.12 * pale], 1))
         U.append(np.stack([s, np.zeros(len(s)) + z], 1) * UV)
+    run = np.concatenate([np.zeros((1, len(s))), np.cumsum(np.linalg.norm(np.diff(np.array(G), axis=0), axis=2), 0)])
+    k_ = np.minimum(q.w, 1)[None]
+    U = [np.stack([s, v], 1) * UV for v in np.array(G)[..., 2] * (1 - k_) + (run + G[0][:, 2]) * k_]           # (along the ice, not straight up)
     crest_d = np.hypot(G[-1][:, 0] - c[0], G[-1][:, 1] - c[1]) * np.sign((G[-1][:, 0] - c[0]) * n[:, 0] + (G[-1][:, 1] - c[1]) * n[:, 1])
     nice = len(G)
     dep, bx, by, zb = foot_line(q)
@@ -155,6 +185,7 @@ def face_grid(s, rows, back):
     for r in back:
         d = crest_d + 0.5 + (dep - crest_d - 0.5) * r
         z = (H + 0.95 * (0.5 + 0.5 * big)) * (1 - r ** 1.5) + zb * r ** 1.5 + np.sin(np.pi * r) * (1.4 * big * vnoise(s / 8, r * 2.6 + s * 0, 41) + big * 0.9 * planes(s / 9, r * 2.5 + s * 0, 43, 0.5)) * calm
+        z = z + 8.0 * np.minimum(q.w, 1) * np.sin(np.pi * r ** 0.62) * (1 + 0.25 * vnoise(s / 7, r * 3 + s * 0, 93))      # (thick at its root)
         F = np.array(G[:nice])                                        # (never out through the face, however thin the ice is there)
         fd = (F[..., 0] - c[0]) * n[:, 0] + (F[..., 1] - c[1]) * n[:, 1]
         d = np.maximum(d, np.array([np.interp(min(z[j], F[-1, j, 2]), F[:, j, 2], np.maximum.accumulate(fd[::-1, j])[::-1]) for j in range(len(s))]) + 1.2 + 0.5 * r)
@@ -250,63 +281,65 @@ def glacier(i):
 
 
 def block(lod):
-    """The block of ice that parted the two glaciers: come to rest on both, over the Sanctum's roof."""
+    """The block of ice that parted the two glaciers: broken in three, wedged in the crack between them behind the Sanctum."""
     m = T.Mesh(lod)
-    n, k = [(40, 9), (22, 6), (10, 3)][lod]
-    C, half, z0, z1 = np.array([93.0, 13.0]), (25.0, 36.0), 53.0, 75.0
-    rows = []
-    prof = [(0.0, -0.10, 0), (0.38, -0.08, 0), (0.70, 0.0, 0), (0.88, 0.08, 1), (0.97, 0.20, 1), (1.03, 0.38, 1), (1.0, 0.56, 1), (0.97, 0.74, 1), (0.92, 0.90, 1)]
-    if lod == 2:
-        prof = [(0.0, 0.0, 0), (0.90, 0.05, 1), (1.02, 0.4, 1), (0.92, 0.9, 1)]
-    # an uneven outline of few corners, each kept
-    A = np.array([0.25, 1.15, 2.05, 2.75, 3.6, 4.35, 5.35])
-    q = np.array([1.15, 1.10, 1.22, 0.98, 1.20, 1.02, 1.25])
-    a = np.unique(np.concatenate([np.linspace(0, 2 * np.pi, n + 1), A]))
-    a = a[np.concatenate([[True], np.diff(a) > 0.03])]
-    aa, qq = np.concatenate([A - 2 * np.pi, A, A + 2 * np.pi]), np.tile(q, 3)
-    cx, cy = qq * np.cos(aa), qq * np.sin(aa)
-    j = np.clip(np.searchsorted(aa, a, 'right') - 1, 0, len(aa) - 2)
-    ta = np.array([(lambda p0, p1, d: (p0[0] * (p1[1] - p0[1]) - p0[1] * (p1[0] - p0[0])) / (d[0] * (p1[1] - p0[1]) - d[1] * (p1[0] - p0[0])))((cx[v], cy[v]), (cx[v + 1], cy[v + 1]), (math.cos(w), math.sin(w))) for v, w in zip(j, a)])
-    ox, oy = ta * np.cos(a) * half[0], ta * np.sin(a) * half[1]
-    tilt = lambda x, y: 0.16 * x - 0.05 * y
-    for r, t, wall in prof:
-        z = z0 + (z1 - z0) * t
-        d = (4.0 * planes(a * 3.2, z / 13 + a * 0, 61, 0.7) + 1.6 * planes(a * 8, z / 6 + a * 0, 67, 0.7)) * wall
-        d[-1] = d[0]
-        x, y = ox * r + np.cos(a) * d, oy * r + np.sin(a) * d
-        under = (1.2 * vnoise(x / 7, y / 7, 71) + 4.0 * planes(x / 13, y / 13, 73, 0.7)) * (0.0 if wall else 1.0)
-        rows.append(np.stack([C[0] + x, C[1] + y, z + tilt(x, y) + under], 1))
-    G = np.array(rows)
-    G[:, -1] = G[:, 0]
-    u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(G[-1][:, 0]), np.diff(G[-1][:, 1])))])
-    v = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
-    hz = np.broadcast_to(np.linspace(0, 1, len(G))[:, None], G.shape[:2])
-    side_uv = np.array(np.stack(np.broadcast_arrays(u[None], v[:, None]), -1) * UV)
-    under_ = [i for i, p in enumerate(prof) if not p[2]]
-    k_ = under_[-1] + 1
-    tn = np.stack([0.74 + 0.45 * hz, 0.92 + 0.22 * hz, 1.04 + 0.08 * hz], -1)
-    K.sheet(m, 'ko_ice', G[:k_ + 1], uv=G[:k_ + 1, :, :2] * UV, crease=28, tone=tn[:k_ + 1])
-    K.sheet(m, 'ko_ice', G[k_:], uv=side_uv[k_:], crease=28, tone=tn[k_:])
-    top = []
-    for r, dz in ((0.92, 0.0), (0.95, 0.35), (0.93, 1.1), (0.82, 1.8), (0.55, 2.7), (0.25, 3.2), (0.0, 3.3)):
-        x, y = (G[-1][:, 0] - C[0]) * r / 0.92, (G[-1][:, 1] - C[1]) * r / 0.92        # (the ice's own uneven rim: no gap under the snow)
-        top.append(np.stack([C[0] + x, C[1] + y, z0 + (z1 - z0) * 0.9 + tilt(x, y) + dz + 0.5 * vnoise(x / 6, y / 6, 77) * (r < 0.92)], 1))
-    top = np.array(top)
-    top[:, -1] = top[:, 0]
-    top[0] = G[-1]
-    K.sheet(m, 'ko_snow', top, uv=np.stack([top[..., 0] + top[..., 2] * .3, top[..., 1] + top[..., 2] * .5], -1), crease=60)
+    c, n = np.array([np.interp(CR, S, RING[:, k]) for k in (0, 1)]), np.array([np.interp(CR, S, OUTN[:, k]) for k in (0, 1)])
+    n /= np.hypot(*n)
+    t = np.array([-n[1], n[0]])
+    at = lambda a, b, z: V((c[0] + t[0] * a + n[0] * b, c[1] + t[1] * a + n[1] * b, z))
+    # (each part: its outline as seen from the village, how far forward it stands)
+    parts = [([(-2.0, 47.0), (1.8, 44.5), (4.0, 48.6), (5.4, 53.0), (0.9, 54.8), (-5.2, 52.4), (-3.9, 49.0)], 0.0),
+             ([(-5.7, 53.1), (0.3, 55.6), (1.2, 58.6), (-0.7, 61.6), (0.0, 65.4), (-4.4, 66.6), (-7.4, 64.2), (-7.0, 58.4)], -1.6),
+             ([(1.5, 55.6), (6.1, 53.8), (7.2, 58.2), (7.6, 62.4), (5.6, 65.0), (1.0, 64.4), (0.4, 61.6), (2.4, 58.6)], -0.5)]
+    hollow = lambda z: -REACH * (1 - math.sqrt(max(0.0, 1 - min(0.97, max(0.0, (z - SPRING) / (68.0 - SPRING))) ** 2)))       # (the wave's own hollow)
+    rng = random.Random(11)
+    for o, b0 in parts:
+        o = np.array(o)
+        mid = o.mean(0)
+        def on(q, k, out):
+            a_, z_ = mid + (q - mid) * k
+            return at(a_, 0.5 * hollow(z_) + 0.5 * hollow(mid[1]) - out, z_)
+        rim = [on(q, 1.0, b0 * -1 + 0.6 + rng.uniform(-0.6, 0.6)) for q in o]
+        inn = [on(q, 0.78, b0 * -1 + 2.4 + rng.uniform(-0.6, 0.6)) for q in o]
+        far = [at((mid + (q - mid) * 0.85)[0], hollow(mid[1]) + 13.0, (mid + (q - mid) * 0.85)[1]) for q in o]
+        peak = on(mid + np.array([rng.uniform(-1, 1), rng.uniform(-1, 1)]), 1.0, b0 * -1 + 3.3)
+        k = len(o)
+        heart = at(mid[0], hollow(mid[1]) + 5.5, mid[1])
+        def put(p, tone):
+            nn = (p[1] - p[0]).cross(p[2] - p[0])
+            if nn.length > 1e-6:
+                p = p if nn.dot(sum(p, V((0, 0, 0))) / len(p) - heart) > 0 else p[::-1]
+                e = max(range(3), key=lambda q: abs(nn[q]))
+                m.poly('ko_ice', p, [((q[1] if e == 0 else q[0]) * UV, (q[1] if e == 2 else q[2]) * UV) for q in p], tone)
+        for i in range(k):
+            j = (i + 1) % k
+            put([peak, inn[i], inn[j]], rng.uniform(1.22, 1.38))
+            for tri in ([inn[i], rim[i], rim[j]], [inn[i], rim[j], inn[j]]):
+                put(tri, rng.uniform(1.34, 1.52))
+            put([rim[i], far[i], far[j]], 1.1)
+            put([rim[i], far[j], rim[j]], 1.1)
+            put([far[0], far[i], far[j]], 0.95)
+    # ---- snow: on its top, and packed where the two glaciers hold it
+    def drift(a, b, z, ra, rb, h):
+        N, R = [(18, 6), (12, 4), (8, 2)][lod]
+        G = []
+        for i in range(R + 1):
+            e = i / R
+            r, up = math.cos(e * math.pi / 2) ** 0.8, math.sin(e * math.pi / 2)
+            row = []
+            for j in range(N):
+                w = 2 * math.pi * j / N
+                k = 1 + 0.22 * float(vnoise(np.array([a + 1.3 * math.cos(w)]), np.array([b + 1.3 * math.sin(w)]), 97)[0])
+                row.append(tuple(at(a + ra * r * k * math.cos(w), b + rb * r * k * math.sin(w), z + h * up * k - 0.8 * (1 - e) * (1 + 0.5 * math.sin(3 * w)))))
+            G.append(row)
+        K.sheet(m, 'ko_snow', np.array(G), around=True, crease=70, flip=True)
+    for q in ((-3.6, -14.5, 65.2, 4.4, 7.4, 2.2), (4.0, -13.0, 63.6, 4.0, 6.8, 2.0)):
+        drift(*q)
     if lod == 0:
         rng = random.Random(3)
-        # (its lowest edge, all the way round; and in its hollow underside, each from the ice as it is there)
-        rim = [tuple(V(p) + V((0, 0, 0.35))) for p in G[k_]]
-        K.fringe(m, rim, rng, 3.4, 0.72, size=2.6)
-        for _ in range(0):
-            j_, t = int(rng.uniform(0, len(a) - 1.001)), rng.random()
-            row = rng.choice((0, 1, 2))
-            p = V(G[row][j_]).lerp(V(G[row + 1][j_]), t)
-            for q in range(rng.choice((1, 2, 3, 4))):
-                w = rng.uniform(0, 6.28)
-                K.icicle(m, (p.x + 0.55 * q * math.cos(w), p.y + 0.55 * q * math.sin(w), p.z + 0.45), rng.uniform(1.6, 4.6) * (1 - 0.18 * q), rng, size=3.8)
+        for o, b0 in parts:
+            low = sorted((q for q in o if q[1] < sum(p[1] for p in o) / len(o) - 1), key=lambda q: q[0])
+            K.fringe(m, [tuple(at(a, hollow(z) + b0 + 0.2, z + 0.5)) for a, z in low], rng, 1.8, 0.4, size=1.8)
     return m
 
 
