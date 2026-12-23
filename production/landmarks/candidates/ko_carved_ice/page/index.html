@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ko-Koro in carved ice</title>
+<meta name="claude:search" content="A 3D model of the corrected Ko-Koro, the village under the ice: houses carved from ice and snow with eight-sided tops, the Sanctum, a gate through blades of ice, four levels joined by stairs. Drag to turn it, pinch to zoom, tap a place to stand there.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#0d3342;--deep:#123f52;--ice:#e9f6fb;--mark:#ffcf5a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bcdcea;color:var(--ink);font:16px/1.45 "Barlow",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:16px;top:12px;pointer-events:none;text-shadow:0 0 8px #e9f6fbcc}
+h1{font:700 32px/1.05 "Barlow Condensed","Barlow",system-ui,sans-serif;margin:0}
+header p{margin:4px 0 0;max-width:34ch}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:12px 16px 16px}
+button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:var(--deep);color:var(--ice);font:600 16px/1 "Barlow",system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--mark);color:#2b2003}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.l{position:fixed;left:0;top:0;pointer-events:none;background:#123f52e0;color:var(--ice);padding:3px 9px;border-radius:4px;font-size:14px;font-weight:600;white-space:nowrap}
+#w{position:fixed;inset:0;display:grid;place-items:center;background:#bcdcea;font-size:18px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header><h1>Ko-Koro in carved ice</h1><p>Drag to turn, pinch to zoom, two fingers to move.</p></header>
+<div id="labels"></div><nav id="nav" aria-label="Places"></nav><div id="w" role="status">Loading the model…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+  // model space: x east, y into the village, z up; the scene is y-up
+  const { views: VIEWS, labels: LABELS } = await (await fetch('places.json')).json();   // name: [eye, looked at, field of view]
+  const to = ([x, y, z]) => new THREE.Vector3(x, z, -y);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.NoToneMapping;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); const sky = new THREE.Color(0xa9d0e4); scene.background = sky; scene.fog = new THREE.Fog(sky, 190, 620);
+  const camera = new THREE.PerspectiveCamera(42, 1, .15, 1600);
+  scene.add(new THREE.HemisphereLight(0xd2eaff, 0x9fd0e8, 2.05));
+  const sun = new THREE.DirectionalLight(0xffeed6, 1.75); sun.position.set(-120, 165, 95); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -135, right: 135, top: 125, bottom: -125, near: 10, far: 520 }); sun.shadow.normalBias = .12; sun.shadow.bias = -.0004; scene.add(sun);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.maxDistance = 420; controls.minDistance = .5;
+  const nav = document.getElementById('nav'), box = document.getElementById('labels');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let fly = null, showLabels = true;
+  const go = (name, now) => {
+    const [e, t, f] = VIEWS[name], tall = innerWidth < innerHeight ? 1.25 : 1;
+    fly = { a: camera.position.clone(), b: to(e), c: controls.target.clone(), d: to(t), f0: camera.fov, f1: Math.min(f * tall, 85), t: now || still ? 1 : 0 };
+    for (const b of nav.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', b.dataset.v === name);
+  };
+  window.go = go; window.cam = (e, t, f) => { VIEWS['?'] = [e, t, f]; go('?', true); };
+  for (const name of Object.keys(VIEWS)) { const b = document.createElement('button'); b.textContent = name; b.dataset.v = name; b.onclick = () => go(name); nav.append(b); }
+  const names = document.createElement('button'); names.textContent = 'Names'; names.setAttribute('aria-pressed', 'true');
+  names.onclick = () => { showLabels = !showLabels; names.setAttribute('aria-pressed', showLabels); }; nav.prepend(names);
+  const tags = LABELS.map(([t, ...p]) => { const e = document.createElement('div'); e.className = 'l'; e.textContent = t; box.append(e); return { e, p: to(p) }; });
+  const size = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  addEventListener('resize', size); size(); go(Object.keys(VIEWS)[0], true);
+  controls.addEventListener('start', () => { fly = null; });
+  // the painted pictures, laid from three sides by the way a face looks
+  const loader = new THREE.TextureLoader();
+  const pic = (n, srgb) => { const t = loader.load(n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const stuff = (kind, metres, bump, extra = {}) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, ...extra });
+    const u = { map3: { value: pic(kind + '.jpg', true) }, nor3: { value: pic(kind + '_n.jpg') } };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP3; varying vec3 vN3;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 wp3 = vec4(transformed, 1.); vec3 wn3 = objectNormal;
+        #ifdef USE_INSTANCING
+          wp3 = instanceMatrix * wp3; wn3 = mat3(instanceMatrix) * wn3;
+        #endif
+        vP3 = (modelMatrix * wp3).xyz; vN3 = normalize(mat3(modelMatrix) * wn3);`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D map3, nor3; varying vec3 vP3; varying vec3 vN3;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 w3 = pow(abs(normalize(vN3)), vec3(5.)); w3 /= w3.x + w3.y + w3.z; vec3 q3 = vP3 / ${metres.toFixed(1)};
+        diffuseColor.rgb *= 1.4 * (texture2D(map3, q3.zy).rgb * w3.x + texture2D(map3, q3.xz).rgb * w3.y + texture2D(map3, q3.xy).rgb * w3.z);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 a = texture2D(nor3, q3.zy).xyz * 2. - 1., b = texture2D(nor3, q3.xz).xyz * 2. - 1., c = texture2D(nor3, q3.xy).xyz * 2. - 1.;
+          vec3 d = vec3(0., a.y, a.x) * w3.x + vec3(b.x, 0., b.y) * w3.y + vec3(c.x, c.y, 0.) * w3.z;
+          normal = normalize(normal + mat3(viewMatrix) * d * ${bump.toFixed(2)}); }`);
+    };
+    m.customProgramCacheKey = () => kind + metres + bump;
+    return m;
+  };
+  const MATS = { ko_carved: stuff('carved', 4, .8), ko_ice: stuff('ice', 9, 1, { roughness: .55 }), ko_snow: stuff('snow', 4, .8), ko_path: stuff('path', 7, .5), ko_floor: stuff('floor', 5, .4, { roughness: .35 }), ko_mask: stuff('snow', 4, 0, { roughness: .6 }),
+    ko_iron: new THREE.MeshStandardMaterial({ color: 0x4a5a68, roughness: .5, metalness: .3 }), ko_void: new THREE.MeshBasicMaterial({ color: 0x04131b }), ko_day: new THREE.MeshBasicMaterial({ color: 0xf4fcff }),
+    ko_warm_glow: new THREE.MeshBasicMaterial({ color: 0xffc766 }), ko_glow: new THREE.MeshBasicMaterial({ color: 0x9fe6f5 }), ko_red: new THREE.MeshLambertMaterial({ color: 0xa3241c, side: THREE.DoubleSide }),
+    ko_beam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide }), ko_needle: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), ko_scope: new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.4, 1.4, 1.4), roughness: .6, metalness: .1 }), ko_lens: new THREE.MeshStandardMaterial({ color: 0x2fc46a, emissive: 0x0d6a33, roughness: .25 }), ko_figure: new THREE.MeshLambertMaterial({ color: 0xc23a22 }) };
+  const v = new THREE.Vector3();
+  let first = true;
+  renderer.setAnimationLoop(() => {
+    if (fly) {
+      fly.t = Math.min(1, fly.t + 1 / 70); const k = fly.t * fly.t * (3 - 2 * fly.t);
+      camera.position.lerpVectors(fly.a, fly.b, k); controls.target.lerpVectors(fly.c, fly.d, k); camera.fov = fly.f0 + (fly.f1 - fly.f0) * k; camera.updateProjectionMatrix();
+      if (fly.t >= 1) fly = null;
+    }
+    controls.update(); renderer.render(scene, camera);
+    const high = camera.position.y > 62;                                  // names only from the air: at street level they would hang over everything
+    for (const { e, p } of tags) { v.copy(p).project(camera); const on = showLabels && high && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
+  });
+  const wait = document.getElementById('w');
+  try {
+    const { p, put, b } = await (await fetch('model.json')).json(), raw = Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+    const turn = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0));   // the plan's z up to the scene's y up
+    for (const [name, q] of Object.entries(p)) {
+      const at = put.filter(x => x[0] === name);
+      for (const s of q.ms) {
+        const g = new THREE.BufferGeometry(), P = new Int16Array(raw, s.o[0], s.v * 3), pos = new Float32Array(s.v * 3);
+        for (let i = 0; i < pos.length; i++) pos[i] = P[i] * q.s + q.c[i % 3];
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(new Int8Array(raw, s.o[1], s.v * 3)).map(x => x / 100), 3));
+        g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw, s.o[2], s.v * 3), 3, true));
+        g.setIndex(new THREE.BufferAttribute(s.w ? new Uint32Array(raw, s.o[3], s.i) : new Uint16Array(raw, s.o[3], s.i), 1));
+        const glow = /glow|void|beam|day/.test(s.m), o = new THREE.InstancedMesh(g, MATS[s.m], at.length);
+        if (!MATS[s.m]) console.error('no material', s.m);
+        at.forEach(([, x, y, z, a, k], i) => o.setMatrixAt(i, turn.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeScale(k || 1, k || 1, k || 1))));
+        o.castShadow = !glow && name !== 'ground'; o.receiveShadow = !glow; o.computeBoundingSphere(); scene.add(o);
+      }
+    }
+    renderer.shadowMap.needsUpdate = true; setTimeout(() => { renderer.shadowMap.needsUpdate = true; }, 800); wait.remove(); window.ready = true;
+  } catch (e) { wait.textContent = 'The model could not be loaded. Reload the page to try again.'; console.error(e); }
+}
+</script></body></html>
