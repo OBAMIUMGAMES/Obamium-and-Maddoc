@@ -1,5 +1,5 @@
 // Landmarks that stand many times (src/js/world/landmarks.js buildCopies; tools/landmarks/game_export.mjs `copies`):
-// Po-Koro's baked houses, ring rocks and head gate are placed by the structures step as pieces `lm/<id>`
+// Po-Koro's carved houses, its cliffs and its gate are placed by the structures step as pieces `lm/<id>`
 // (tools/matanui/09_structures.py po_koro), each copy on its own mound, scaled as the piece is.
 // Task: #14 (villages at landmark quality), design/mata-nui/MATA_NUI_EXTERNAL_ASSETS.md PO-01.
 import { test } from 'node:test';
@@ -47,62 +47,58 @@ test('every structures piece lm/<id> names a landmark that stands many times', {
       if (!p.m.startsWith('lm/')) continue;
       n++;
       assert.ok(ids.has(p.m.slice(3)), `${st.id}: ${p.m} is not a copies landmark`);
-      assert.ok(!p.s || (p.s > 0.5 && p.s < 2.5), `${p.m}: scale ${p.s}`);
+      assert.ok(!p.s || (p.s > 0.5 && p.s <= 2.5), `${p.m}: scale ${p.s}`);
     }
   }
   if (ids.size) assert.ok(n > 0, 'copies landmarks exist but no piece places one');
 });
 
-const GATE = LIST.find((L) => L.id === 'po_gate');
-const gateFile = new URL('po_gate.glb', ROOT);
-test('the Po-Koro gate: the way through the head\'s mouth is ground a body walks, the cliff beside it is not', { skip: !GATE || !existsSync(gateFile) }, () => {
-  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(gateFile))), 0.4, GATE.clear || []);
-  const at = (bx, by) => {                                         // (Blender x, y: the grid's z is -y)
+const PO = JSON.parse(readFileSync(new URL('../../../tools/matanui/data/po_koro_plan.json', import.meta.url)));
+/** A landmark's own ground; `at(bx, by)`: its height at a place of its model (Blender's x and y: the grid's z is -y). */
+function standing(id) {
+  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`${id}.glb`, ROOT)))), 0.4, LIST.find((L) => L.id === id).clear || []);
+  return (bx, by) => {
     const i = Math.round((bx - g.x0) / g.cell), k = Math.round((-by - g.z0) / g.cell);
     return i >= 0 && i < g.nx && k >= 0 && k < g.nz ? g.h[k * g.nx + i] : NaN;
   };
-  for (const by of [-8, -4, 0, 4, 8]) {
-    const h = at(0, by);
-    assert.ok(!(h > 1.0), `the way at y ${by}: ground ${h} (the cliff over it is a roof)`);
-  }
-  for (const bx of [-12, 12]) assert.ok(at(bx, 0) > 8.0, `the cliff at x ${bx} stands tall: ${at(bx, 0)}`);
+}
+test('the Po-Koro gate: the way through the head\'s mouth is open to a body, the spires beside it are not', { skip: !existsSync(new URL('po_gate.glb', ROOT)) }, () => {
+  const gate = standing('po_gate'), head = standing('po_gate_head');
+  for (let x = 96; x <= 126; x += 3) for (const y of [-1.4, 0, 1.4]) for (const h of [gate(x, y), head(x, y)]) assert.ok(!(h > 0.35), `the way at ${x}, ${y}: ground ${h}`);
+  for (const y of [-9, 9]) assert.ok(Math.max(gate(106, y) || 0, head(106, y) || 0) > 6.0, `the spire at y ${y} stands tall`);
 });
 
-// The owner's directions for Po-Koro: "the stone statue carvings should be next to market stalls in a dedicated ... market
-// district, move the Koli field to one of the sides of the settlement, create roads highlighted by pebbles that connect the
-// houses"; and later: "build a better and bigger market district, rebuild the kholi field, it needs to feel like a breathing
-// and living city" (tools/landmarks/po_plan.py; 09_structures.py po_koro).
-test('Po-Koro has a plan: a great market with the carvers among its stalls, the Koli field to one side, pebble-edged ways', { skip: !existsSync(ISLAND) }, () => {
-  const meta = JSON.parse(readFileSync(ISLAND));
-  const po = ((meta.structures && meta.structures.sites) || []).find((s) => s.id === 'po_koro');
-  assert.ok(po, 'Po-Koro is laid out');
-  const of = (m) => po.pieces.filter((p) => p.m === m || p.m.startsWith(m));
-  const [carv] = of('lm/po_carvings');
-  const stalls = of('lm/po_stall_');
-  assert.ok(carv, 'the carvers\' yard stands in the village');
-  assert.ok(stalls.length >= 16, `market stalls: ${stalls.length}`);
-  assert.ok(of('lm/po_hall').length >= 3 && of('lm/po_canopy').length >= 3, 'halls and cloths over the aisle');
-  const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  assert.ok(stalls.every((s) => d(s, carv) < 60), 'every stall stands by the carvings (one market)');
-  // the street runs from the middle to the gate: the field lies well off its line
-  const [mid] = of('lm/po_low'), [gate] = of('lm/po_gate');
-  const ax = { x: gate.x - mid.x, z: gate.z - mid.z };
-  const len = Math.hypot(ax.x, ax.z);
-  const off = (p) => Math.abs(((p.x - mid.x) * ax.z - (p.z - mid.z) * ax.x) / len);
+test('Po-Koro\'s stairs climb from their street to their ledge without a step a body cannot take', { skip: !existsSync(new URL('po_stair_0.glb', ROOT)) }, () => {
+  for (const s of PO.stairs) {
+    const at = standing(`po_${s.piece}`), rise = s.z1 - s.z0;
+    let last = at(0, 0.4);
+    assert.ok(last < 0.6, `${s.name}: its foot is ${last} m up`);
+    for (let y = 0.8; y <= s.run - 0.2; y += 0.4) { const h = at(0, y); assert.ok(h - last < 0.55 && h >= last - 0.1, `${s.name} at ${y.toFixed(1)} m: ${last} -> ${h}`); last = h; }
+    assert.ok(Math.abs(last - rise) < 0.45, `${s.name}: its head at ${last} of ${rise}`);
+  }
+});
+
+// The owner's directions for Po-Koro: "roads ... that connect the houses", "build a better and bigger market district, rebuild the kholi
+// field, it needs to feel like a breathing and living city"; the quarry "a real quarry" (design/mata-nui/PO_KORO_CITY.md; 09_structures.py po_koro).
+test('Po-Koro stands as approved: clusters of domes, a great market, the Koli field to one side, six heads by the road', { skip: !existsSync(ISLAND) }, () => {
+  const sites = (JSON.parse(readFileSync(ISLAND)).structures || {}).sites || [], po = sites.find((s) => s.id === 'po_koro'), quarry = sites.find((s) => s.id === 'po_quarry');
+  assert.ok(po && quarry, 'the city and its quarry are laid out');
+  const of = (m, s = po) => s.pieces.filter((p) => p.m === m || p.m.startsWith(m)), d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  // the plan's own frame: X out along the way in
+  const [gx, gz] = po.out, frame = (p) => [(p.x - po.at[0]) * gx + (p.z - po.at[1]) * gz, (p.x - po.at[0]) * gz - (p.z - po.at[1]) * gx];
+  assert.ok(of('lm/po_hut_').length >= 45, `clusters of houses: ${of('lm/po_hut_').length}`);
+  assert.equal(of('lm/po_hut_onewa').length, 1, 'the Turaga\'s house');
+  assert.ok(frame(of('lm/po_hut_onewa')[0])[1] < 0, 'on the left hand of whoever comes in');
+  const stalls = of('lm/po_mstall_');
+  assert.ok(stalls.length >= 40 && new Set(stalls.map((s) => s.m)).size === 8, `market stalls: ${stalls.length}`);
+  assert.equal(of('lm/po_sail_').length, 3, 'cloths over the market');
+  for (const [i, a] of stalls.entries()) for (const b of stalls.slice(i + 1)) assert.ok(d(a, b) > 4.0, `two stalls ${d(a, b).toFixed(1)} m apart`);
   const goals = of('lm/po_goal');
   assert.equal(goals.length, 4, 'the field\'s four goals (the 2001 game\'s)');
-  assert.ok(goals.every((t) => off(t) > 20), `the field to one side: ${goals.map((t) => off(t).toFixed(0))}`);
-  const peb = of('lm/po_pebbles');
-  assert.ok(peb.length >= 60, `pebble strips: ${peb.length}`);
-  const houses = of('lm/po_hut_');
-  assert.ok(houses.length >= 90, `houses: ${houses.length}`);
-  assert.equal(of('lm/po_onewa').length, 1, 'the Turaga\'s house');
-  assert.equal(of('lm/po_face_').length, 6, 'six great faces watch the way in');
-  assert.equal(of('lm/po_mask_').length, 6, 'the quarry\'s masks');
-  // no strip lies inside a house (each house's middle a dome's radius clear of the pebbles)
-  for (const p of peb) assert.ok(houses.every((h) => d(p, h) > 3.0), `a pebble strip at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is inside a house`);
-  // and no house stands on another
-  for (const [i, a] of houses.entries()) for (const b of houses.slice(i + 1)) assert.ok(d(a, b) > 6.0, `two houses ${d(a, b).toFixed(1)} m apart`);
+  assert.ok(goals.every((g) => frame(g)[1] > 20), 'the field to one side of the street');
+  assert.equal(of('lm/po_road_head_').length, 6, 'six great heads watch the way in');
+  assert.equal(of('lm/po_word_po').length, 1, 'its name by the road');
+  assert.equal(of('lm/po_toa_', quarry).length, 6, 'the quarry\'s six masks');
 });
 
 // Ta-Koro (09_structures.py ta_koro; tools/landmarks/ta_plan.py, ta_city.py). The owner: the black castle city of the 2001

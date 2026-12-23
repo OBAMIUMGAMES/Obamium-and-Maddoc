@@ -83,9 +83,11 @@ test('every landmark in landmarks.json is in the files it names, at three levels
   for (const L of LIST) {
     const parts = parseLandmark(new Uint8Array(readFileSync(new URL(`${L.id}.glb`, ROOT))));
     let tris = [0, 0, 0];
-    for (const [, e] of drawnParts(parts)) for (let k = 0; k < 3; k++) {       // (`*_solid`: a shape bodies stand against, never drawn)
+    for (const [name, e] of drawnParts(parts)) for (let k = 0; k < 3; k++) {   // (`*_solid`: a shape bodies stand against, never drawn)
       // (a piece's small ironwork, or a path's stones, may be left out far off: gone at a level, gone at the next)
       if (!e.lods[k] && k && L.copies && e.lods[0] && !e.lods[k + 1]) continue;
+      // (Po-Koro's far levels draw all of a small thing's stuffs in one plain one: it stands in for them from there on)
+      if (!e.lods[k] && name === 'po_plain' && L.copies && e.lods[2]) continue;
       assert.ok(e.lods[k], `${L.id}: a material without level ${k}`);
       tris[k] += e.lods[k].index.length / 3;
     }
@@ -272,4 +274,21 @@ test('every landmark listed, and every picture it names, is among what the game 
     if (L.id !== 'toa_head') assert.ok(files.includes(`/${L.id}.glb'`) && files.includes(` ${L.id}: `), `${L.id} is not in matanuiData.js`);
     for (const m of Object.values(L.materials)) for (const p of [m.colour, m.normal]) if (p) for (const d of pictures) assert.ok(d.includes(`/${p}.`) || d.includes(`lm_${p}`), `${L.id}: picture ${p}`);
   }
+});
+
+test('two fields of one floor, cut along a line: no point between them is without ground', async () => {
+  const { landmarkMound } = await import('../../../src/js/world/landmarksData.js');
+  const { moundHeight } = await import('../../../src/js/world/ground.js');
+  // a flat floor cut at x = 62: the first field's last grid point stands 0.3 m short of the cut, the second's first point on it
+  const TOP = 2, quad = (x0, x1) => [[x0, TOP, 10], [x0, TOP, 38], [x1, TOP, 38], [x1, TOP, 10]], cut = [quad(46.5, 62), quad(62, 75)];
+  const mound = (Q, seam) => landmarkMound(new Map([['stone', { lods: [{ position: new Float32Array(Q.flat()), index: new Uint32Array([0, 1, 2, 0, 2, 3]) }] }]]), 0.4, [], seam);
+  const holes = (seam) => {
+    const g = cut.map((Q) => mound(Q, seam)); let n = 0;
+    for (let x = 56; x < 68; x += 0.07) for (let z = 13; z < 36; z += 0.07) if (!g.some((q) => moundHeight(q, x, z) === TOP)) n++;
+    return n;
+  };
+  assert.ok(holes(0) > 0, 'the case is the one that was met');
+  assert.equal(holes(62), 0);
+  // (away from the cut the floor ends where it is drawn)
+  assert.ok(Number.isNaN(moundHeight(mound(cut[0], 62), 46.2, 20)) && Number.isNaN(moundHeight(mound(cut[0], 62), 50, 9.7)));
 });

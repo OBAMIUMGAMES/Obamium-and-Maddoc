@@ -1,7 +1,7 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk [--legs=words of their labels]] [--fighter=toaku] [--dist=<build>]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|po_quarry|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk [--legs=words of their labels]] [--fighter=toaku] [--dist=<build>]
 //
 // --dist: the build to take them in (dist/ unless given; another build to set beside it, as the corrective pass's before)
 //
@@ -59,35 +59,75 @@ const SITES = {
   },
   po_koro: {
     mirror: true,
+    // (the plan's own X and Y, metres over the plaza; the first are the views of the model page the owner approved)
     shots: [
-      { name: 'the-way-in', player: [168, 0], look: [100, 0], eye: [192, -3, 7], target: [113, 0, 11], figures: true },
-      { name: 'the-market', player: [84, 1], look: [40, 0], eye: [92, 3, 5], target: [40, -2, 3], figures: true },
-      { name: 'among-the-stalls', player: [58, 16], look: [40, 17], eye: [66, 17.5, 3.6], target: [36, 13, 2] },
-      { name: 'the-carvers-yard', player: [66, -15], look: [69, -24], eye: [58, -10, 5], target: [71, -24, 2] },
-      { name: 'the-suva', player: [22, 0], look: [0, 0], eye: [29, 5, 6], target: [-8, -3, 4], figures: true },
-      { name: 'onewa-s-house', player: [16, -21], look: [19, -34], eye: [10, -13, 5], target: [20, -34, 4] },
-      { name: 'the-koli-field', player: [-38, 38], look: [-50, 44], ground: true, eye: [-14, 40, 15], target: [-48, 41, -6], figures: true },
-      { name: 'the-quarry', player: [-80, -2], look: [-106, -2], eye: [-66, -4, 6], target: [-108, -4, 8], figures: true },
-      { name: 'the-upper-quarter', player: [-12, -40], look: [-12, -60], eye: [-6, -22, 7], target: [-14, -66, 8], figures: true },
-      { name: 'on-the-upper-street', player: [-20, -66], look: [20, -67], eye: [-34, -63, 9], target: [20, -68, 6] },
-      { name: 'a-street-of-huts', player: [17, 40], look: [18, 58], eye: [18, 37, 4.2], target: [18, 60, 2.6], figures: true },
-      { name: 'over-the-roofs', player: [0, 0], look: [40, 0], eye: [40, -50, 26], target: [-20, 30, 0] },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [170, -120, 150], target: [-5, 0, 0], far: 20000 },
+      { name: 'from-above', player: [4, 0], look: [4.0, 4.0], eye: [60.0, -165.0, 135.0], target: [4.0, 4.0, 0.0], lens: 46, far: 20000 },
+      { name: 'the-gate', player: [157.0, -2.2], look: [110.0, 0.0], eye: [173.0, 0.0, 4.5], target: [110.0, 0.0, 21.0], lens: 58, figures: true },
+      { name: 'the-sign', player: [215.2, 6.5], look: [204.0, 14.0], eye: [226.0, 4.0, -2.1], target: [204.0, 14.0, 0.3], lens: 60 },
+      { name: 'the-name', player: [210.5, 10.0], look: [203.5, 16.1], eye: [212.5, 12.6, -0.6], target: [203.5, 16.1, -1.0], lens: 58 },
+      { name: 'the-six-heads', player: [191.0, -2.9], look: [150.0, 0.0], eye: [207.0, -1.0, 3.8], target: [150.0, 0.0, 8.0], lens: 50, figures: true },
+      { name: 'through-the-gate', player: [82.9, -1.4], look: [60.0, 2.0], eye: [99.0, 0.0, 3.2], target: [60.0, 2.0, 3.0], lens: 66 },
+      { name: 'market', player: [72.3, -0.6], look: [44.0, -1.0], eye: [88.0, 3.0, 5.2], target: [44.0, -1.0, 2.4], lens: 66, figures: true },
+      { name: 'market-stalls', player: [78.2, -18.9], look: [66.0, -17.0], eye: [88.0, -16.4, 2.7], target: [66.0, -17.0, 1.7], lens: 66 },
+      { name: 'market-from-above', player: [79.9, -3.5], look: [52.0, 0.0], eye: [96.0, -2.0, 20.0], target: [52.0, 0.0, 0.0], lens: 62 },
+      // every fighter at a counter, from the smallest to the greatest; the seller's own view; the greatest under a great cloth
+      { name: 'at-the-counters', player: [74.5, -3.2], look: [74.4, -6], eye: [79.5, 7.5, 3.2], target: [70.5, -4.6, 2.5], lens: 66, stand: [['tonua', 81.2, -4.0, 81.1, -6.2], ['dreadnought', 67.95, -2.35, 67.8, -5.6], ['tahu', 59.6, -3.1, 60.2, -6.1]] },
+      { name: 'the-seller-s-view', player: [74.5, -3.2], look: [74.4, -6], eye: [67.75, -6.75, 2.15], target: [67.95, -2.4, 3.3], lens: 78, stand: [['dreadnought', 67.95, -2.35, 67.8, -5.6]] },
+      { name: 'under-the-cloth', player: [64.0, 0.6], look: [90, 2], eye: [75.0, -1.6, 2.4], target: [60.0, 2.6, 4.6], lens: 70, stand: [['dreadnought', 60.3, 2.6, 90, 2]] },
+      { name: 'suva', player: [10.7, -3.9], look: [0.0, -9.0], eye: [17.0, 3.5, 3.0], target: [0.0, -9.0, 3.0], lens: 70 },
+      { name: 'onewa-s-house', player: [16.1, -30.0], look: [23.0, -46.0], eye: [7.0, -19.0, 5.0], target: [23.0, -46.0, 6.5], lens: 60 },
+      { name: 'houses', player: [-31.9, -37.4], look: [-42.0, -50.0], eye: [-27.0, -25.0, 13.0], target: [-42.0, -50.0, 4.0], lens: 62, figures: true },
+      { name: 'upper-street', player: [-17.9, -61.2], look: [12.0, -70.0], eye: [-34.0, -60.0, 15.5], target: [12.0, -70.0, 7.0], lens: 62 },
+      { name: 'koli-field', player: [-22.5, 24.0], look: [-41.0, 39.0], eye: [-8.0, 17.0, 8.0], target: [-41.0, 39.0, -2.0], lens: 60 },
+      { name: 'carvers-yard', player: [-42.2, -12.9], look: [-48.0, -19.0], eye: [-41.0, -6.0, 4.6], target: [-48.0, -19.0, 1.6], lens: 64 },
+      { name: 'the-way-west', player: [-74.8, 1.6], look: [-96.0, -2.0], eye: [-60.0, 8.0, 7.0], target: [-96.0, -2.0, 5.0], lens: 62 },
+      { name: 'the-great-pile', player: [5.0, 66.7], look: [-1.0, 78.0], eye: [13.0, 60.0, 5.0], target: [-1.0, 78.0, 6.5], lens: 70 },
+      { name: 'huki-s-house', player: [-70.0, 39.0], look: [-75.1, 41.4], eye: [-65.6, 41.0, 3.0], target: [-75.1, 41.4, 2.4], lens: 58 },
+      { name: 'straight-down', player: [4, 0], look: [0, 0], eye: [4, 0, 330], target: [0, 0, 0], far: 20000 },
+      { name: 'up-the-road', player: [262, 14], look: [230, 6], eye: [292, 22, -11], target: [120, 0, 8], far: 20000 },
+      { name: 'the-cliffs-foot', player: [100, 90], look: [80, 80], eye: [120, 112, 8], target: [80, 90, 4] },
+      { name: 'behind', player: [0, 0], look: [40, 0], eye: [-230, 90, 60], target: [0, 0, 10], far: 20000 },
       { name: 'from-the-desert', player: [0, 0], look: [40, 0], eyeAway: 420, up: 40, far: 30000 },
       { name: 'from-1500-m', player: [0, 0], look: [40, 0], eyeAway: 1500, up: 150, far: 60000, lens: 28 },
     ],
-    // the walk: from the road between the six faces through the gate and the market to the middle; then at the canyon's wall
+    // the walk: up the road, through the gate and the market to the middle; up every stair; down into the field and out
     walk: {
       legs: [
-        { label: 'through the gate and the market to the middle', from: [160, 0], look: [9, 0], arrive: true },
-        { label: 'down into the Koli field', from: [-17, 34], look: [-42, 38], arrive: true },
-        { label: 'out of the field', from: [-36, 42], look: [-36, 62], arrive: true },
-        { label: 'up to the upper quarter', from: [-12, -38], look: [-12, -60], arrive: true },
-        { label: 'up the potters\' stair', from: [47.6, -44], look: [47.4, -53], arrive: true },
-        { label: 'up the west stair', from: [-66.5, -45], look: [-60, -57], arrive: true },
-        { label: 'to the quarry', from: [-20, 0], look: [-88, -3], arrive: true },
-        { label: 'through a hall of the market', from: [43, 15], look: [43, 23.5], arrive: true },
+        { label: 'up the road to the gate', from: [250, 12], look: [204, 3], arrive: true },
+        { label: 'through the gate', from: [150, 0], look: [84, 2], arrive: true },
+        { label: 'through the market', from: [84, 2], look: [24, -1], arrive: true },
+        { label: 'into the Suva\'s hollow', from: [22, 0], look: [9, 0], arrive: true },
+        { label: 'west along the carvers\' street', from: [-18, -2.5], look: [-72, -3], arrive: true },
+        { label: 'down into the Koli field', from: [-14, 39], look: [-41, 39], arrive: true },
+        { label: 'out of the field', from: [-41, 39], look: [-41, 63], arrive: true },
+        { label: 'up: onewas stair', from: [14.5, -19.0], look: [18.4, -32.0], arrive: true },
+        { label: 'down: onewas stair', from: [18.4, -32.0], look: [14.5, -19.0], arrive: true },
+        { label: 'up: south stair', from: [-29.3, -44.7], look: [-28.2, -58.2], arrive: true },
+        { label: 'down: south stair', from: [-28.2, -58.2], look: [-29.3, -44.7], arrive: true },
+        { label: 'up: east stair', from: [57.2, -41.4], look: [56.5, -55.0], arrive: true },
+        { label: 'down: east stair', from: [56.5, -55.0], look: [57.2, -41.4], arrive: true },
+        { label: 'up: upper stair', from: [-13.0, -59.5], look: [-13.7, -73.5], arrive: true },
+        { label: 'down: upper stair', from: [-13.7, -73.5], look: [-13.0, -59.5], arrive: true },
+        { label: 'up: upper stair east', from: [30.6, -55.1], look: [29.9, -69.1], arrive: true },
+        { label: 'down: upper stair east', from: [29.9, -69.1], look: [30.6, -55.1], arrive: true },
+        { label: 'up: west stair', from: [-76.1, -3.9], look: [-89.2, -4.5], arrive: true },
+        { label: 'down: west stair', from: [-89.2, -4.5], look: [-76.1, -3.9], arrive: true },
+        { label: 'up: north stair', from: [54.8, 52.0], look: [56.3, 64.5], arrive: true },
+        { label: 'down: north stair', from: [56.3, 64.5], look: [54.8, 52.0], arrive: true },
       ] },
+  },
+  po_quarry: {
+    mirror: true,
+    // (its way out is the gorge; [out, side] is [y, -x] of tools/landmarks/po/po_quarry.py, heights over the yard)
+    shots: [
+      { name: 'quarry', player: [62.3, 2.4], look: [0, -1], eye: [78, 6, 6], target: [0, -1, 7], lens: 68 },
+      { name: 'quarry-workings', player: [33.6, 9.6], look: [8, -4], eye: [46, 20, 4], target: [8, -4, 4], lens: 66 },
+      { name: 'the-gorge', player: [150, 14], look: [120, 8], eye: [172, 20, 4], target: [100, 4, 8] },
+      { name: 'out-of-the-gorge', player: [240, 30], look: [200, 28], eye: [262, 34, 5], target: [190, 26, 8] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [130, -110, 120], target: [10, 0, 0], far: 20000 },
+      { name: 'behind', player: [0, 0], look: [40, 0], eye: [-190, 40, 90], target: [0, 0, 10], far: 20000 },
+    ],
+    walk: { legs: [{ label: 'up the gorge into the yard', from: [150, 13], look: [60, 0], arrive: true }, { label: 'across the yard to the statues\' foot', from: [50, 0], look: [10, 20], arrive: true }] },
   },
   le_koro: {
     // (the village stands on decks 24 m over the ground: `up` is counted from the plaza's top)
@@ -281,6 +321,7 @@ const SITES = {
         g.stage.figure('dreadnought', p.pos.x - fx * 5.0, p.pos.z - fz * 5.0, facing);
         g.stage.figure('tonua', p.pos.x + fx * 3.6, p.pos.z + fz * 3.6, facing);
       }
+      for (const [who, x, y, lx, ly] of s.stand || []) { const at = K.at(x, y), to = K.at(lx, ly); g.stage.figure(who, at[0], at[1], Math.atan2(to[0] - at[0], to[1] - at[1])); }
       for (let i = 0; i < 24; i++) g.step(1);
       const c = g.camera;
       if (s.lens) { c.fov = s.lens; c.updateProjectionMatrix(); }

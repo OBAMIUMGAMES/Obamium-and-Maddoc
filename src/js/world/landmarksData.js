@@ -63,14 +63,40 @@ export const drawnParts = (parts) => new Map([...parts].filter(([m]) => !SOLID.t
  * @param {Map} parts parseLandmark's
  * @param {number} [cell] m between the grid's points
  * @param {object[]} [clear] the landmark's ways with headroom (clearClip)
+ * @param {number} [seam] it is one field of a greater piece cut along every so many metres of its frame (joinSeams)
  */
-export function landmarkMound(parts, cell = 0.4, clear = []) {
+export function landmarkMound(parts, cell = 0.4, clear = [], seam = 0) {
   const solid = [...parts.keys()].some((m) => SOLID.test(m));
   const lod0 = [...parts.entries()].filter(([m, e]) => e.lods[0] && !/_(fall|beam)$/.test(m) && (!solid || SOLID.test(m)))   // (falling water and a shaft of light are no ground)
     .map(([material, e]) => ({ material, position: e.lods[0].position, index: e.lods[0].index }));
-  const g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
+  let g = moundGrid(lod0, { cell: [cell, cell], cells: 1, skip: new Set(), clip: clear.length ? clearClip(clear) : null });
+  if (g && seam) g = joinSeams(g, seam);
   if (g) for (const c of clear) { if (c.head != null) floorWay(g, c); if (c.plane) planeWay(g, c); else if (c.ramp) rampWay(g, c); }
   return g;
+}
+
+/**
+ * The ground of one field of a greater piece (Po-Koro's floor, its cliffs, the quarry's steps), whose triangles go to one
+ * field or the other along each line of a `seam` m grid: a point between the last point of its height grid and the first of
+ * the next field's is on neither, and a body fell through the floor there. Within `near` m of such a line the grid is
+ * carried one point further out than what is drawn, at the lowest height beside it (a floor's, not a wall's), so that two
+ * fields' grounds overlap. Everywhere else it ends where it is drawn. Returns a new grid. Pure.
+ */
+export function joinSeams(g, seam, near = 4) {
+  const nx = g.nx + 2, nz = g.nz + 2, x0 = g.x0 - g.cell, z0 = g.z0 - g.cell, h = new Float32Array(nx * nz).fill(NaN);
+  for (let k = 0; k < g.nz; k++) h.set(g.h.subarray(k * g.nx, (k + 1) * g.nx), (k + 1) * nx + 1);
+  const off = (v) => Math.abs(v - Math.round(v / seam) * seam), out = h.slice();
+  for (let k = 0; k < nz; k++) {
+    const rowNear = off(z0 + k * g.cell) <= near;
+    for (let i = 0; i < nx; i++) {
+      const p = k * nx + i;
+      if (h[p] === h[p] || !(rowNear || off(x0 + i * g.cell) <= near)) continue;
+      let low = Infinity;
+      for (let b = Math.max(0, k - 1); b <= Math.min(nz - 1, k + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) if (h[b * nx + a] < low) low = h[b * nx + a];
+      if (low < Infinity) out[p] = low;
+    }
+  }
+  return { ...g, x0, z0, nx, nz, h: out, reach: g.reach + g.cell * 1.5 };
 }
 
 /**

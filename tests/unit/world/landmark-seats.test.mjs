@@ -12,10 +12,11 @@ import { parseLandmark, landmarkMound } from '../../../src/js/world/landmarksDat
 const LIST = JSON.parse(readFileSync(new URL('../../../assets/world/landmarks/landmarks.json', import.meta.url))).landmarks;
 const island = loadIsland(), field = island.world.field;
 const at = (id) => LIST.find((l) => l.id === id).at;
-/** What a Suva is seated on: the bare ground, and in Ta-Koro the paved terraces that stand on it, in Ko-Koro the plaza and its pool. */
-const SEATS = ['lm/ta_middle', 'lm/ko_low', 'lm/ko_high'];
+/** What a Suva is seated on: the bare ground, and in Ta-Koro the paved terraces that stand on it, in Ko-Koro the plaza and its pool,
+ * in Po-Koro the town's own skin of sand, that goes down into the hollow. */
+const SEATS = /^lm\/(ta_middle|ko_low|ko_high|po_ground_\d+)$/;
 const paved = new Ground(island.world, CONFIG.matanui.ground);
-for (const s of island.meta.structures.sites) for (const p of s.pieces) if (SEATS.includes(p.m)) {
+for (const s of island.meta.structures.sites) for (const p of s.pieces) if (SEATS.test(p.m)) {
   const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`../../../assets/world/landmarks/${p.m.slice(3)}.glb`, import.meta.url)))), CONFIG.matanui.landmarks.moundCell, []);
   paved.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: p.m });
 }

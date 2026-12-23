@@ -22,7 +22,7 @@ const SCENES = [
   { name: 'ga-koro-shore-walkway', site: 'ga_koro', player: [86, 0], look: [44, 0] },
   { name: 'ta-koro-bridge', site: 'ta_koro', player: [128, 0], look: [70, 0] },
   { name: 'ta-koro-court', site: 'ta_koro', player: [6, 2], look: [40, 14] },
-  { name: 'po-koro-middle', site: 'po_koro', player: [4, 3], look: [-40, 0] },
+  { name: 'po-koro-middle', site: 'po_koro', player: [16, 1], look: [-40, 0] },
   { name: 'ko-koro-plaza', site: 'ko_koro', player: [4, 3], look: [-40, 0] },
   { name: 'le-koro-plaza', site: 'le_koro', player: [4, 3], look: [-40, 0] },
   { name: 'le-wahi-forest-deep', at: [736, 1072], facing: 0.35 },      // (the densest 64 m cell of Le-Wahi's trees)

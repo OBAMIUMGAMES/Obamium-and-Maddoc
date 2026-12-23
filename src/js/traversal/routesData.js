@@ -56,16 +56,16 @@ export const TRAVERSAL_ROUTES = {
 export const TRAVERSAL_TEST_ROUTES = {
   routes: [
     {
-      // PO-WAHI, 41 m from the quarry: a wall to climb and hang from, a lower step to jump up to and three boxes to vault
+      // PO-WAHI, 150 m from the quarry: a wall to climb and hang from, a lower step to jump up to and three boxes to vault
       id: 'po_wahi', region: 'po', name: 'Po-Wahi climbing trial (test area)',
       blocks: [
-        { id: 'po_wall', x: 420, z: -1237.5, yaw: 0, w: 12, d: 5, h: 9, climb: true, ledge: true, look: 'test' },
-        { id: 'po_step', x: 431, z: -1237.5, yaw: 0, w: 6, d: 5, h: 4.5, climb: false, ledge: true, look: 'test' },
+        { id: 'po_wall', x: 566, z: -1240.5, yaw: 0, w: 12, d: 5, h: 9, climb: true, ledge: true, look: 'test' },
+        { id: 'po_step', x: 577, z: -1240.5, yaw: 0, w: 6, d: 5, h: 4.5, climb: false, ledge: true, look: 'test' },
       ],
       vaults: [
-        { id: 'po_box', x: 417, z: -1224, yaw: 0, w: 3, d: 1.2, h: 1.4, look: 'test' },
-        { id: 'po_low', x: 424, z: -1224, yaw: 0, w: 3, d: 2.4, h: 0.8, look: 'test' },
-        { id: 'po_big', x: 431, z: -1224, yaw: 0, w: 3, d: 1.4, h: 3.2, look: 'test' },
+        { id: 'po_box', x: 563, z: -1227, yaw: 0, w: 3, d: 1.2, h: 1.4, look: 'test' },
+        { id: 'po_low', x: 570, z: -1227, yaw: 0, w: 3, d: 2.4, h: 0.8, look: 'test' },
+        { id: 'po_big', x: 577, z: -1227, yaw: 0, w: 3, d: 1.4, h: 3.2, look: 'test' },
       ],
     },
     {
@@ -86,7 +86,7 @@ export const TRAVERSAL_TEST_ROUTES = {
   ],
   spots: {
     po_wall: { face: 'po_wall:face', back: 6, note: 'test area, Po-Wahi: the climbing wall (CLIMB), its ledge, the step' },
-    po_vault: { x: 417, z: -1214, facing: 180 * deg, note: 'test area, Po-Wahi: three boxes to vault (low: jump over; tall: refused)' },
+    po_vault: { x: 563, z: -1217, facing: 180 * deg, note: 'test area, Po-Wahi: three boxes to vault (low: jump over; tall: refused)' },
     ko_wall: { face: 'ko_wall:face', back: 6, note: 'test area, Ko-Wahi: the ice wall (climb it; walk off its 8 m top: a hard landing)' },
     le_wall: { face: 'le_wall:face', back: 6, note: 'test area, Le-Wahi: the wall and step' },
   },

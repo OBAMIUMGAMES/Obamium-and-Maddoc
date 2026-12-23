@@ -1275,7 +1275,10 @@ export function createTerrainMaterial(o) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}${cliff ? VERT_PARS_CLIFF : ''}`)
       .replace('#include <color_vertex>', cliff ? '' : '#include <color_vertex>')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cliff ? VERT_MAIN_CLIFF : VERT_MAIN}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cliff ? VERT_MAIN_CLIFF : VERT_MAIN}`)
+      // (a tile's skirt, known by its short normals - terrainTiles.js buildTile: drawn as if 4 m further from the eye than
+      // it is, so that where two tiles meet, one a little lower than the other, the ground is always before it; a true crack still shows it)
+      .replace('#include <project_vertex>', cliff ? '#include <project_vertex>' : '#include <project_vertex>\nif (dot(normal, normal) < 0.5) gl_Position.z -= projectionMatrix[3][2] * 4.0 / (max(gl_Position.w, 0.1) + 4.0);');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n#define MN_LAYERS ${o.means.length}\n#define MN_FLAT 0.45\n#define MN_FAR_TILE 0.36\n#define MN_SNOWLINE ${(look.snowline || [0, 1]).map((v) => v.toFixed(1)).join(', ')}, vWPos.y\n#define MN_SNOW ${((o.materials || []).findIndex((m) => m && m.name === 'snow')).toFixed(1)}\n#define MN_CLIFF ${cliff ? 1 : 0}\n${cliff ? 'varying vec3 vCliff;\n' : ''}#define MN_MED ${medium}\n#define MN_HOLES ${holes.length}\n#define MN_ANTI ${anti}\n#define MN_LITE ${LITE ? 1 : 0}\n${LITE ? LITE_PRECISION : '#define MN_HP\n'}${mat.defines && 'MN_STYLE' in mat.defines ? '' : '#define MN_STYLE 0\n'}${FRAG_PARS}`)
       .replace('#include <packing>', LITE ? LITE_HIGHP('#include <packing>') : '#include <packing>')

@@ -34,7 +34,7 @@ for (const p of site.pieces) {
   if (!p.m.startsWith('lm/')) continue;
   const id = p.m.slice(3), L = marks.find((l) => l.id === id);
   if (!L || L.mound === false || p.air) continue;
-  if (!moundOf.has(id)) moundOf.set(id, landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []));
+  if (!moundOf.has(id)) moundOf.set(id, landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || [], L.seam));
   const g = moundOf.get(id);
   if (g) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: `landmark:${id}` });
 }
@@ -50,6 +50,7 @@ for (const p of site.pieces) {
 
 // the ways: from a to b in the piece's Blender frame (m, before its scale), the starts spread `wide` m either side of a
 const KO = JSON.parse(readFileSync(resolve(here, 'data/ko_koro_plan.json'), 'utf8'));
+const PO = JSON.parse(readFileSync(resolve(here, 'data/po_koro_plan.json'), 'utf8'));
 const WAYS = {
   ta_shore: [{ name: 'in', a: [0, -12], b: [0, 9], wide: 6 }, { name: 'out', a: [0, 9], b: [0, -12], wide: 3.6 }],
   ta_gate: [{ name: 'out-in', a: [0, 9], b: [0, -14], wide: 4 }, { name: 'in-out', a: [0, -14], b: [0, 9], wide: 4 }],
@@ -72,6 +73,14 @@ const WAYS = {
     { name: 'thin bridge', a: [30, 55.3], b: [0, 57], wide: 0.7, from: 15.5, top: 13.5 }],
   ko_low: [{ name: 'gate in', a: [8, -55], b: [8, -34], wide: 3.2 }, { name: 'gate out', a: [8, -34], b: [8, -55], wide: 3 }, { name: 'bridge', a: [9, -96], b: [8, -56], wide: 1.6 },
     ...KO.streets.flatMap((v) => v.pts.slice(1).map((b, i) => ({ name: v.name, a: v.pts[i], b, wide: Math.max(0.4, v.w / 2 - 1.9), from: KO.Z[v.level] + 1.5 })))],
+  // (Po-Koro in its plan's frame, data/po_koro_plan.json: the road, the gate, every stair both ways, the streets; a buyer at every counter)
+  po_cliffs_0: [{ name: 'gate in', a: [150, 0], b: [88, 1.5], wide: 1.6, from: 1.5 }, { name: 'gate out', a: [88, 1.5], b: [150, 0], wide: 1.6, from: 1.5 },
+    ...PO.stairs.flatMap((v) => {
+      const at = (m) => [v.foot[0] + v.d[0] * m, v.foot[1] + v.d[1] * m], wide = v.w / 2 - 1.8;
+      return [{ name: `${v.name} up`, a: at(-2.6), b: at(v.run + 2.4), wide, from: v.z0 + 1.5, top: v.z1 - 0.5 }, { name: `${v.name} down`, a: at(v.run + 2.4), b: at(-2.6), wide, from: v.z1 + 1.5 }];
+    }),
+    ...PO.streets.flatMap((v) => v.pts.filter((_, i) => i % 5 === 0 || i === v.pts.length - 1).slice(0, -1).map((a, i, A) => ({ name: v.name, a, b: A[i + 1] || v.pts[v.pts.length - 1], wide: Math.max(0.4, v.w / 2 - 2), from: (v.level === 'floor' ? 0 : PO.shelves[v.level].z) + 1.5 })))],
+  ...Object.fromEntries([...'abcdefgh'].map((k) => [`po_mstall_${k}`, [{ name: 'counter', a: [0, 5], b: [0, 1.7], wide: 0.9 }]])),
   ga_gate: [{ name: 'out-in', a: [0, 9], b: [0, -9], wide: 4 }, { name: 'in-out', a: [0, -9], b: [0, 9], wide: 4 }],
 };
 const only = flags.only ? String(flags.only).split(',').map(Number) : null;

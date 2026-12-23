@@ -202,6 +202,8 @@ want each village to add too much to the game size"); no hut's door toward a wal
 
 ## 5. Po-Wahi
 
+(Po-Koro as it stands since 0.55.0: PO_KORO_CITY.md. What follows is its first form.)
+
 Po-Koro is built (report 3.9) and rebuilt at landmark quality (task #14): baked sandstone domes and Turaga Onewa's
 house with a stone Komau (tools/landmarks/village_po.py), a ring of baked spires, mesas and boulders and the head
 gate (po_rocks.py), the carvers' yard of half-cut Matoran heads from the owner's model (po_carvings.py), market

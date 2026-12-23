@@ -73,11 +73,11 @@ for (const s of meta.structures.sites) {
 const LM = resolve(here, '../../assets/world/landmarks');
 for (const L of JSON.parse(readFileSync(`${LM}/landmarks.json`, 'utf8')).landmarks) {
   if (L.copies) {   // (a piece standing many times: walked on as the game walks on it, each copy a mound where its site stands it)
-    const g = L.mound === false ? null : landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
+    const g = L.mound === false ? null : landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || [], L.seam);
     if (g) for (const s of meta.structures.sites) for (const p of s.pieces) if (p.m === `lm/${L.id}` && !p.air) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: `landmark:${L.id}` });
     continue;
   }
-  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
+  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || [], L.seam);
   if (g) ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g, id: `landmark:${L.id}` });
 }
 

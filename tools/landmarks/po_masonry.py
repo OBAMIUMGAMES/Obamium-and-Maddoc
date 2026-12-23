@@ -1,15 +1,10 @@
-"""Po-Koro's stone, sand and cloth: pictures that repeat every 4 m, 1024 across, shared by all the village is built of. Painted with
+"""Two of Po-Koro's pictures, that repeat every 4 m (the others: po/paint_po.py), 1024 across, painted with
 ko_masonry.py's brushes (broad soft shapes, flat patches of colour, little fine noise), not scanned.
 
     python3 tools/landmarks/po_masonry.py <out_dir> --stones=<po_stones.py's npz> [--only=block,...]
 
-    po_adobe   sand and stone laid up by hand, worn round, a stone showing through here and there     houses' drums and domes
-    po_block   blocks of sandstone in courses                                                          walls, halls, terraces
-    po_slab    dressed sandstone, its bedding a soft wave                                              frames, copings, treads, carvings
-    po_rock    a canyon wall's own beds: hard pale ledges, soft red ones between                       the cliffs
-    po_gravel  the Quaternius path stones and pebbles (po_stones.py) laid close in sand                 streets, squares
-    po_sand    trodden sand                                                                            the terrace, the Koli field
-    po_cloth   a coarse weave, near white: a piece dyes it (awnings, canopies, banners)
+    po_block   blocks of sandstone in courses                                                          the stone blocks things stand on
+    po_gravel  the Quaternius path stones and pebbles (po_stones.py) laid close in sand                 the streets
 Outputs: <out_dir>/po_<kind>_{basecolor.jpg,normal.png,orm.png}."""
 import os
 import sys
@@ -26,25 +21,6 @@ CREAM, PALE, SAND, OCHRE, RUST, UMBER = rgb('f3ddb0'), rgb('e6c288'), rgb('d3a46
 def grain(seed, c, k=0.10):
     g = torus(seed, 5, 14, 3)
     return lerp(lerp(c, CREAM, np.clip(g, 0, 2) * k), OCHRE, np.clip(-g, 0, 2) * k)
-
-
-def adobe():
-    a, b = torus(11, 2, 3, 3), torus(12, 6, 9, 3)
-    c = lerp(SAND, PALE, np.clip(0.55 + 0.22 * a + 0.12 * b, 0, 1))
-    y = np.mgrid[0:N, 0:N][0] / N
-    lay = (y * 7 + 0.05 * torus(13, 3, 2, 2)) % 1                         # the courses it was laid up in, hardly seen
-    line = np.exp(-(np.minimum(lay, 1 - lay) / 0.035) ** 2)
-    c = lerp(c, OCHRE, 0.26 * line)
-    c = lerp(c, CREAM, 0.30 * np.exp(-((lay - 0.90) / 0.06) ** 2))
-    d, who = cells(14, 9, 1.8, 0.010)                                     # stones showing through where the coat has worn
-    r = np.random.default_rng(15)
-    shown = smooth(0.95, 1.5, torus(16, 2.4, octaves=2))
-    body = smooth(0.06, 0.20, d) * shown
-    c = lerp(c, lerp(SAND, RUST, 0.55 * r.random(who.max() + 1)[who]), body * 0.75)
-    c = lerp(c, UMBER, 0.45 * shown * smooth(0.10, 0.0, d))
-    c = lerp(c, UMBER, 0.35 * strokes(17, 9, 0.20, 0.0022))
-    H = 0.012 * a + 0.005 * b - 0.010 * line + 0.022 * body - 0.012 * shown * smooth(0.12, 0.0, d)
-    return brush(c, 7), H, 1 - 0.20 * line - 0.30 * shown * smooth(0.10, 0.0, d), np.full((N, N), 0.90)
 
 
 def block():
@@ -82,49 +58,6 @@ def block():
     c = lerp(lerp(UMBER, OCHRE, 0.45), c, smooth(0.0, 0.022, D))
     H = body ** 0.7 * (0.045 + up) + 0.003 * torus(27, 9, octaves=3) * body
     return brush(c, 5), H, 1 - 0.38 * smooth(0.03, 0.0, D), 0.95 - 0.12 * body
-
-
-def slab():
-    y = np.mgrid[0:N, 0:N][0] / N
-    w = y * 9 + 0.55 * torus(31, 2, 2, 3)
-    bed = 0.5 + 0.5 * np.sin(2 * np.pi * w)
-    c = lerp(PALE, SAND, 0.55 * bed)
-    c = lerp(c, CREAM, 0.30 * np.clip(0.5 + 0.4 * torus(32, 3), 0, 1))
-    c = lerp(c, RUST, 0.16 * smooth(0.90, 1.0, 0.5 + 0.5 * np.sin(2 * np.pi * (w / 3))))
-    c = lerp(c, UMBER, 0.40 * strokes(33, 12, 0.18, 0.0020))
-    H = 0.004 * bed + 0.006 * torus(34, 4, octaves=3) - 0.006 * strokes(33, 12, 0.18, 0.0020)
-    return brush(c, 7), H, np.ones((N, N)), np.full((N, N), 0.86)
-
-
-def rock():
-    # laid large (po_cliff.py UV): beds across, each its own colour and hardness, their edges ragged; joints down them; dark streaks
-    # the rain drew. Where the beds change across the tile they do so softly, so that no row repeats like a ruler's
-    r = np.random.default_rng(45)
-    y, x = np.mgrid[0:N, 0:N] / N
-    yy = (y + 0.014 * torus(41, 2, 1.2, 3) + 0.004 * torus(42, 9, 5, 2)) % 1
-    n = 11
-    hs = r.uniform(0.45, 1.6, n)
-    z = np.concatenate([[0], np.cumsum(hs / hs.sum())])
-    k = np.clip(np.searchsorted(z, yy, 'right') - 1, 0, n - 1)
-    hard = np.array([1, .15, .8, .3, 1, .1, .7, .95, .2, .85, .35])
-    CLAY = lerp(OCHRE, RUST, 0.35)
-    pal = np.array([PALE, CLAY, PALE, OCHRE, SAND, CLAY, SAND, PALE, OCHRE, SAND, SAND])
-    f = (yy - z[k]) / (z[k + 1] - z[k])
-    c = pal[k]
-    d, e, dd = facets(46, 6, 2.2, 0.012)
-    d2, e2, _ = facets(47, 12, 1.7, 0.012)
-    c = lerp(c, CREAM, 0.34 * np.clip((d - 0.5) * 2, 0, 1)) ; c = lerp(c, RUST, 0.30 * np.clip((0.5 - d) * 2, 0, 1))
-    c = lerp(c, SAND, 0.54)                                               # (one stone, told apart by its beds: cream against rust was bunting)
-    edge = np.exp(-(np.minimum(f, 1 - f) * (z[k + 1] - z[k]) / 0.006) ** 2)
-    c = lerp(c, UMBER, 0.24 * edge)
-    lit = np.exp(-(f * (z[k + 1] - z[k]) / 0.016) ** 2) * hard[k]         # a hard ledge's upper lip catches the light (rows run down)
-    c = lerp(c, CREAM, 0.40 * lit)
-    c = lerp(c, CREAM, 0.22 * e) ; c = lerp(c, UMBER, 0.10 * e2)
-    varnish = smooth(0.7, 2.0, torus(48, 14, 1.3, 2)) * smooth(-0.3, 1.0, torus(49, 2.5, 2, 2))
-    c = lerp(c, UMBER, 0.22 * varnish)
-    c = np.clip(c, 0, 1) ** np.array([0.80, 0.84, 0.88])                    # (the wild cliffs' brightness: a wall in shade read as mud beside them)
-    H = 0.060 * ndi.gaussian_filter(hard[k], 5, mode='wrap') + 0.045 * d + 0.018 * d2 - 0.02 * edge + 0.006 * torus(50, 9, octaves=3)
-    return brush(c, 7), H, 1 - 0.28 * edge, np.full((N, N), 0.92)
 
 
 def gravel():
@@ -183,28 +116,6 @@ def gravel():
     return brush(c, 3), H2, ao, 0.94 - 0.08 * A
 
 
-def sand():
-    a, b = torus(81, 2, 3, 3), torus(82, 5, 11, 2)
-    c = lerp(PALE, SAND, np.clip(0.42 + 0.17 * a + 0.09 * b, 0, 1))
-    d, who = cells(83, 21, 1.0, 0.004)
-    r = np.random.default_rng(84)
-    pick = r.random(who.max() + 1)[who] > 0.90
-    peb = smooth(0.40, 0.62, d) * pick * 0.9
-    c = lerp(c, lerp(OCHRE, CREAM, r.random(who.max() + 1)[who]), 0.6 * peb)
-    prints = smooth(1.3, 2.2, torus(85, 16, octaves=2))
-    c = lerp(c, OCHRE, 0.20 * prints)
-    return brush(c, 7), 0.010 * a + 0.004 * b + 0.012 * peb - 0.006 * prints, 1 - 0.10 * prints, np.full((N, N), 0.95)
-
-
-def cloth():
-    y, x = np.mgrid[0:N, 0:N] / N
-    w = 0.5 + 0.25 * np.sin(2 * np.pi * x * 128) + 0.25 * np.sin(2 * np.pi * y * 128)
-    a = torus(91, 3, 2, 3)
-    c = np.array([0.93, 0.90, 0.84]) * (0.94 + 0.05 * w + 0.025 * a)[..., None]
-    c = lerp(c, c * 0.80, 0.5 * smooth(1.0, 2.2, torus(92, 2, 5, 3)))
-    return c, 0.0012 * w + 0.010 * torus(93, 2, 3, 2), np.ones((N, N)), np.full((N, N), 0.96)
-
-
-KINDS = {'adobe': adobe, 'block': block, 'slab': slab, 'rock': rock, 'gravel': gravel, 'sand': sand, 'cloth': cloth}
+KINDS = {'block': block, 'gravel': gravel}
 if __name__ == '__main__':
     paint(KINDS, 'po')

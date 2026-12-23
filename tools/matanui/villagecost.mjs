@@ -40,7 +40,7 @@ const CHUNKED = new Set([...LIT, 'cave']);                            // (what a
 const SCENES = {
   le_koro: { name: 'le-koro-plaza', player: [4, 3], look: [-40, 0] },
   ko_koro: { name: 'ko-koro-plaza', player: [4, 3], look: [-40, 0] },
-  po_koro: { name: 'po-koro-middle', player: [4, 3], look: [-40, 0] },
+  po_koro: { name: 'po-koro-middle', player: [16, 1], look: [-40, 0] },
   ga_koro: { name: 'ga-koro-great-pad', player: [5, -3], look: [44, 0] },
   kini_nui: { name: 'kini-nui-platform', player: [3, 2], look: [-30, 0] },
   ta_koro: { name: 'ta-koro-yard', player: [4, 3], look: [-40, 0] },
@@ -50,7 +50,7 @@ const HALF_FOV = Math.atan(Math.tan((58 / 2) * Math.PI / 180) * (1170 / 540));  
 
 const island = JSON.parse(readFileSync(`${root}/assets/world/matanui/island.json`, 'utf8'));
 const kits = new Map();
-for (const k of island.structures.kits) kits.set(k, parseKit(new Uint8Array(readFileSync(`${root}/assets/world/kits/${k}.glb`))));
+for (const k of island.structures.kits) if (k !== 'lm') kits.set(k, parseKit(new Uint8Array(readFileSync(`${root}/assets/world/kits/${k}.glb`))));
 
 /** A site's pieces by kit, about the site's middle in (x, z), heights as laid out (structures.js). */
 function piecesByKit(site, filter = () => true) {

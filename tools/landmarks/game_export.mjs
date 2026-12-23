@@ -45,6 +45,24 @@ const MOUTH_ROCK = {
 };
 const KO = JSON.parse(readFileSync(new URL('../matanui/data/ko_koro_plan.json', import.meta.url), 'utf8'));   // (Ko-Koro's levels and stairs)
 const KO_STAIRS = KO.stairs.map((v) => ({ foot: v.foot, d: v.d, w: v.w, run: v.run, plane: [v.z0, v.z1] }));
+// Po-Koro's plan (tools/landmarks/po/outline.py), the fields its ground and rock are cut into (po/game.py), its materials: `tri` pictures laid over the
+// world from three sides, `tri` metres wide, their relief `bump` times theirs; `far`: seen from afar at a larger scale too; `over`: the picture that
+// shows through where the tone's fourth number says; `fades`: it says how far the skin is there at all
+const PO = JSON.parse(readFileSync(new URL('../matanui/data/po_koro_plan.json', import.meta.url), 'utf8'));
+const PO_CUT = existsSync(new URL('../../production/landmarks/candidates/po_fields.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('../../production/landmarks/candidates/po_fields.json', import.meta.url), 'utf8')) : {};
+// (`seam`: m between the lines its fields are cut along, game.py SPLIT: landmarksData.joinSeams)
+const PO_SEAM = { ground: 62, cliffs: 62, quarry: 70, gorge: 62, road: 66 };
+const PO_FIELDS = (name, k) => (PO_CUT[name] || []).map((p) => [p, { ...k, seam: PO_SEAM[name] }]);
+const PO_WAY = [{ x: [92, 128], y: [-2.1, 2.1], floor: [0.05, 0.05], head: 6.5 }];
+// (`tint`: the approved page's tones, under the island's bluer light)
+const PO_WARM = [1.1, 0.96, 0.84], PO_DUNE = [1.0, 0.86, 0.62];      // (the sand: as the desert's that it lies in)
+const PO_STONE = {
+  po_dome: { of: 'po_dome', tri: 4, bump: 1, tint: [1.12, 0.97, 1.0] }, po_rock: { of: 'po_rock', tri: 13, bump: 1.1, far: true }, po_shard: { of: 'po_rock', tri: 6, bump: 1 },
+  po_slab: { of: 'po_slab', tri: 4, bump: 0.9, tint: PO_WARM }, po_head: { of: 'po_slab', tri: 7, bump: 0.8, tint: PO_WARM }, po_block: { of: 'po_block', tri: 4, bump: 0.9, tint: PO_WARM },
+  po_cut: { of: 'po_cut', tri: 8, bump: 0.9, tint: [0.9, 0.74, 0.56] }, po_sand: { of: 'po_sand', tri: 5, bump: 0.5, tint: PO_DUNE },
+  po_ground: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE }, po_edge: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE, fades: true },
+  po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave',
+};
 export const LANDMARKS = [
   {
     id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
@@ -125,7 +143,7 @@ export const LANDMARKS = [
   ...[
     ['ta', 'TA-SUVA', [850.81, 18.05, 106.13]],       // (on the shrine terrace, over the great stair: ta_koro_plan.json `suva`)
     ['ga', 'GA-SUVA', [473.6, 0.6, -669.0]],           // (on the great pad's heart: its deck at 0.6)
-    ['po', 'PO-SUVA', [-133.2, 33.38, -1346.8]],
+    ['po', 'PO-SUVA', PO.suva.at, PO.suva.yaw],         // (its foot's middle in the hollow of the plaza, looking at the gate: po_koro_plan.json)
     ['le', 'LE-SUVA', [-213.1, 28.69, 1041.9]],          // (on the plaza's deck)
     ['ko', 'KO-SUVA', [-845.6, 139.57, -8.0], 0.1865],  // (its foot's middle on the plaza's ice, looking at the gate: ko_koro_plan.json `suva`)
   ].map(([v, name, at, yaw]) => ({
@@ -134,51 +152,30 @@ export const LANDMARKS = [
     size: { [`suva_${v}_stone`]: 1024, [`suva_${v}_masks`]: 512, [`suva_${v}_gold`]: 1024 }, lod: [60, 200], shadow: 2,
     keepClear: 4.5,   // (on the village's own anchor: fast travel arrives in front of it, not on it: main.js landmarkPlace)
   })),
-  // Po-Koro's carvers' yard (po_carvings.py, from the owner's Matoran head): five blocks at five stages of the work, in
-  // a row along the back of the market square (09_structures.py po_koro, `lm/po_carvings`), every face toward the street
-  {
-    id: 'po_carvings', name: 'CARVERS\' YARD', dir: 'po_carvings', files: ['po_carvings_LOD{k}.glb'],
-    copies: true, size: { po_carvings_stone: 1024 }, lod: [80, 260], shadow: 2,
-    ao: 0.4,   // (the half-cut heads are a lattice that occludes itself: folded in at 0.85 they read as dark wood, not the block's stone)
-  },
-  // Po-Koro, the carvers' city (po_city.py, po_cliff.py; laid out by data/po_koro_plan.json; 09_structures.py po_koro). Built as
-  // Ta-Koro is, of its own masonry. The canyon's wall leans and steps: each length brings the shape a body stands against
-  // (`po_solid`). What hangs over a way (cloths, masts, hoists) is no ground: posts are the site's circles.
+  // Po-Koro, the carvers' city, and its quarry (tools/landmarks/po/; laid out by data/po_koro_plan.json; 09_structures.py po_koro): carved of
+  // one honey sandstone, no block of it laid. Its stone, sand and rock are painted from three sides by the way a face looks, over the
+  // whole town as one (`tri`: metres a picture covers; landmarks.js triMaterial): no seam from a house to the ledge it grows out of. What
+  // is wood, rope or cloth is laid along its own length. The ground is one skin: sand, and the streets' gravel where it shows through.
   ...[
-    ['hut_a', { lod: [60, 190], far: 1900 }], ['hut_b', { lod: [60, 190], far: 1900 }], ['hut_c', { lod: [60, 190], far: 1900 }], ['hut_d', { lod: [60, 190], far: 1900 }],
-    ['onewa', { name: 'TURAGA ONEWA\'S HOUSE', lod: [80, 240], far: 2400 }],
-    ['low', { lod: [130, 420] }],
-    ['high', { lod: [130, 420], clear: [
-      { x: [-16.5, -7.5], y: [-50.0, -44.72], along: 'y', plane: [4, 0] }, { x: [47.0, 53.0], y: [-50.0, -44.72], along: 'y', plane: [4, 0] }] }],
-    ...Array.from({ length: 10 }, (_, i) => [`cliff_${i}`, { lod: [150, 480], far: 6000, shadow: 0 }]),
-    ['hall', { name: 'PO-KORO MARKET', lod: [70, 220], far: 1600, clear: [{ x: [-11.5, 11.5], y: [-2.2, 3.4], floor: [0.09, 0.09], head: 3.9 }] }],
-    ...['a', 'b', 'c', 'd'].map((k) => [`stall_${k}`, { name: 'PO-KORO MARKET', lod: [45, 140], far: 700 }]),
-    ['canopy', { lod: [60, 190], far: 1200, mound: false }], ['mast', { lod: [60, 190], far: 1200, mound: false }],
-    ['well', { lod: [45, 140], far: 700 }], ['pen', { lod: [45, 140], far: 700 }],
-    ['lamp', { lod: [30, 100], far: 420 }], ['jars', { lod: [25, 80], far: 260 }], ['banner', { lod: [45, 140], far: 700, mound: false }],
-    ['blocks', { lod: [40, 130], far: 600 }], ['crane', { lod: [50, 150], far: 900, mound: false }], ['goal', { lod: [50, 150], far: 700 }],
-    ...['hau', 'kaukau', 'miru', 'kakama', 'pakari', 'akaku'].map((k) => [`mask_${k}`, { lod: [80, 240], far: 1900 }]),
-    ...['huna', 'rau', 'mahiki', 'komau', 'ruru', 'matatu'].map((k) => [`face_${k}`, { lod: [80, 240], far: 2600 }]),
-    ['niche_door', { lod: [45, 140], far: 900 }], ['niche_window', { lod: [45, 140], far: 900, mound: false }],
-  ].map(([p, k]) => ({
-    id: `po_${p}`, name: 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`], copies: true, size: {},
-    shared: { po_rock: 'po_rock', po_sand: 'po_sand', po_block: 'po_block', po_slab: 'po_slab', po_gravel: 'po_gravel', po_adobe: 'po_adobe', po_cloth: 'po_cloth' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
-  })),
-  // the one way in (po_rocks.py `gate`): a cliff of the ring, a Matoran head carved on its outer face (-z), the way in
-  // a keyhole through its mouth (a slot 4.4-4.8 m wide, 7.6 m high, under a round 5.6 m across: Dreadnought's 5.2 m
-  // walks through): headroom over its floor (clear), the rock over it no mound
-  {
-    id: 'po_gate', name: 'PO-KORO', dir: 'po_gate', files: ['po_gate_LOD{k}.glb'],
-    copies: true, size: { po_gate_stone: 2048 }, lod: [140, 420], shadow: 2,
-    grade: [1.9, 1.62, 1.18],                                              // (its brown to the canyon's sandstone: po_masonry.py po_rock)
-    clear: [{ x: [-1.9, 1.9], y: [-18.0, 18.0], floor: [0.02, 0.02], head: 7.0 }],
-  },
-  // the pebbles that edge Po-Koro's street and lanes (po_rocks.py `pebbles`: a 3 m strip, hundreds of copies): close
-  // by only (`far`: a copy further than that is not drawn - from afar the ways read by their ground's colour)
-  {
-    id: 'po_pebbles', name: 'PO-KORO', dir: 'po_pebbles', files: ['po_pebbles_LOD{k}.glb'],
-    copies: true, size: { po_pebbles_stone: 512 }, lod: [12, 35], far: 95, shadow: -1,
-  },
+    ...PO_FIELDS('ground', { lod: [55, 190], shadow: -1 }), ...PO_FIELDS('cliffs', { lod: [90, 330], far: 6000 }), ...PO_FIELDS('road', { lod: [45, 150], far: 700, shadow: -1 }),
+    ...PO_FIELDS('quarry', { name: 'PO-WAHI QUARRY', lod: [90, 330], far: 6000 }), ...PO_FIELDS('gorge', { name: 'PO-WAHI QUARRY', lod: [90, 330], far: 6000 }),
+    // the one way in: two leaning spires, a boulder wedged between, a Matoran head whose mouth is the gate
+    ['gate', { lod: [110, 380], far: 6000, clear: PO_WAY }], ['gate_head', { lod: [90, 320], far: 3000, clear: PO_WAY }],
+    ...['one', 'one2', 'pair', 'pair2', 'three2', 'four', 'four2', 'five', 'row', 'row2', 'pile', 'pile2', 'tall', 'low', 'small'].map((k) => [`hut_${k}`, { lod: [45, 170], far: 2400 }]),
+    ['hut_onewa', { name: 'TURAGA ONEWA\'S HOUSE', lod: [55, 200], far: 2400 }], ['komau', { name: 'TURAGA ONEWA\'S HOUSE', lod: [30, 90], far: 500, mound: false }], ['huki_door', { lod: [25, 80], far: 300, mound: false }],
+    ...PO.stairs.map((v) => [v.piece, { lod: [50, 180], far: 1200, clear: [{ x: [-v.w / 2, v.w / 2], y: [0, v.run], along: 'y', plane: [0, v.z1 - v.z0] }] }]),
+    ['field', { lod: [60, 200], far: 1200 }], ['goal', { lod: [40, 130], far: 900 }], ['hollow', { lod: [50, 170], far: 700 }],
+    ...[...'abcdefgh'].map((k) => [`mstall_${k}`, { name: 'PO-KORO MARKET', lod: [22, 75], far: 700, shadow: 1 }]),
+    ...['cloth', 'fruit', 'kohlii', 'masks', 'pots', 'rope', 'spice', 'stones', 'tools'].map((k) => [`goods_${k}`, { name: 'PO-KORO MARKET', lod: [18, 55], far: 320, shadow: 2 }]),
+    ['mast2', { lod: [30, 100], far: 900 }], ...['a', 'b', 'c'].map((k) => [`sail_${k}`, { name: 'PO-KORO MARKET', lod: [40, 130], far: 900, mound: false }]),
+    ['well2', { lod: [25, 80], far: 500 }], ['pen2', { lod: [25, 80], far: 500 }], ['lamp', { lod: [30, 100], far: 420 }],
+    ...['headblock_a', 'headblock_b', 'headblock_c', 'matanui_big', 'matanui_half'].map((k) => [k, { name: 'CARVERS\' YARD', lod: [25, 85], far: 600 }]),
+    ['matanui_road_a', { lod: [40, 130], far: 900 }], ['matanui_road_b', { lod: [40, 130], far: 900 }], ['letter_wall', { lod: [40, 130], far: 700 }], ['word_po', { lod: [40, 130], far: 900, mound: false }],
+    ...['a', 'b', 'c'].map((k) => [`road_head_${k}`, { lod: [55, 200], far: 2600 }]), ...[0, 1, 2].map((k) => [`rubble_${k}`, { lod: [35, 120], far: 700 }]),
+    ...['akaku', 'hau', 'kakama', 'kaukau', 'miru', 'pakari'].map((k) => [`toa_${k}`, { name: 'PO-WAHI QUARRY', lod: [55, 200], far: 2600, mound: false }]), ['stand', { name: 'PO-WAHI QUARRY', lod: [55, 200], far: 2600 }],
+    ...['derrick', 'staging'].map((k) => [k, { name: 'PO-WAHI QUARRY', lod: [35, 120], far: 900 }]),
+    ...['tripod', 'sledge', 'ladder', 'barrow', 'tools_yard', 'stack_a', 'stack_b', 'spoil_0', 'spoil_1'].map((k) => [k, { name: 'PO-WAHI QUARRY', lod: [25, 85], far: 600 }]),
+  ].map(([p, k]) => ({ id: `po_${p}`, name: 'PO-KORO', dir: `po_${p}`, files: [`po_${p}_LOD{k}.glb`], copies: true, size: {}, shared: PO_STONE, lod: [100, 330], far: 4000, shadow: 1, ...k })),
   // Ta-Koro, the black city (ta_city.py; laid out by data/ta_koro_plan.json; 09_structures.py ta_koro). Every piece is built of
   // the same masonry (`shared`). Its flights are the planes they climb; its passages, arcades and hall keep the ground under
   // their roofs (what is walked on over them are the site's decks). `far`: a piece keeps its own distances.
@@ -314,7 +311,7 @@ function mul(a, b) {
  * Every primitive of a GLB with its node's world transform applied, by material name: {position, normal, uv, index}[]
  * (uv null where it has none), and the materials' definitions with their images' bytes.
  */
-function primitives(path) {
+export function primitives(path) {
   const g = readGlb(path), { doc } = g, out = [];
   const walk = (ni, parent) => {
     const n = doc.nodes[ni], m = mul(parent, localMatrix(n));
@@ -347,7 +344,7 @@ function primitives(path) {
         }
         if (flipped > idx.length / 3 * 0.01) console.warn(`  WARNING ${mat.name}: ${flipped}/${idx.length / 3} triangles have normals against their winding`);
         const k8 = C instanceof Uint16Array ? 1 / 257 : C instanceof Float32Array ? 255 : 1, w = C ? C.length / (P.length / 3) : 0;
-        const color = C ? Uint8Array.from({ length: (P.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 255 : Math.round(C[Math.floor(i / 4) * w + (i % 4)] * k8))) : null;
+        const color = C ? Uint8Array.from({ length: (P.length / 3) * 4 }, (_, i) => (i % 4 === 3 && !/^po_(ground|edge)$/.test(mat.name) ? 255 : Math.round(C[Math.floor(i / 4) * w + (i % 4)] * k8))) : null;
         out.push({ material: mat.name, position: pos, normal: nor, uv: U, color, index: idx });
       }
     }
@@ -520,10 +517,14 @@ function firesOf(L) {
   return q.length ? q : null;
 }
 async function sharedMaterial(key) {
+  if (typeof key === 'object') {
+    const { of, over, ...how } = key;
+    return { ...await sharedMaterial(of), ...how, ...(over ? { over: (await sharedMaterial(over)).shared } : {}) };
+  }
   if (!sharedDone.has(key)) {
     const { dir, lit } = MASONRY[key.split('_')[0]];
     const f = (k, e) => readFileSync(`${dir}/${key}_${k}.${e}`);
-    const m = await material('mason', key, { colour: f('basecolor', 'jpg'), normal: f('normal', 'png'), orm: f('orm', 'png'), ao: null, factor: [1, 1, 1], roughness: 1, metalness: 1 }, 1024);
+    const m = await material('mason', key, { colour: f('basecolor', 'jpg'), normal: f('normal', 'png'), orm: existsSync(`${dir}/${key}_orm.png`) ? f('orm', 'png') : null, ao: null, factor: [1, 1, 1], roughness: existsSync(`${dir}/${key}_orm.png`) ? 1 : 0.88, metalness: existsSync(`${dir}/${key}_orm.png`) ? 1 : 0 }, 1024);
     sharedDone.set(key, { ...m, shared: `mason_${key}`, tones: +(TONES * lit).toFixed(3) });
   }
   return { ...sharedDone.get(key) };
@@ -572,12 +573,12 @@ async function main() {
       } else {
         // (a name ending `_glow`, `_ember`, `_day` or `_void` is drawn unlit: a lava crack, an orb's light, a hot coal, a window's sky, the tunnel's dark; `_fall`: falling
         // water, drawn by landmarks.js fallMaterial over its own UVs: across the sheet in u, down it in v)
-        materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness,
+        materials[name] = { factor: name === 'po_glow' ? [1, 0.4, 0.07] : m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: /_plain$/.test(name) ? 0.85 : m.roughness, metalness: /_plain$/.test(name) ? 0 : m.metalness,
           ...(L.shared ? { tones: TONES } : {}), ...(/_(glow|void|ember|day)$/.test(name) ? { unlit: true } : {}), ...(/_fall$/.test(name) ? { fall: true } : {}), ...(/_beam$/.test(name) ? { beam: true } : {}) };
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.sink ? { sink: L.sink } : {}), ...(L.seam ? { seam: L.seam } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   // (ice lets light through: landmarks.js `ice`)

@@ -1101,6 +1101,7 @@ def main():
     h = under_falls(under_falls(h, water_mask, water), lava_mask, lava)
     fluid = water_mask | lava_mask
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
+    np.save(f'{W.OUT}/before_villages.npy', h.astype(np.float32))              # (the land as it lies under Po-Koro: tools/landmarks/po/ground.py)
     h, ko = ko_ground.carve(h, notes)                                        # Ko-Koro's floor, and the chasm before its gate
     h, po_floor = po_ground.carve(h, notes)                                  # Po-Koro's canyon: its level floor, its sunken field, its way in
     ko = np.maximum(ko, po_floor)

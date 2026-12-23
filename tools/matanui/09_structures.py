@@ -30,6 +30,7 @@ import world as W
 import layout as L
 import ko_place
 import po_ground as PG
+import po_place
 import fields as F
 import solids
 
@@ -640,214 +641,39 @@ def ga_koro(h, placed):
 
 def po_koro(h, placed):
     """
-    The carvers' city in its canyon (design/mata-nui/PO_KORO_CITY.md: the texts' and the 2001 game's): a wall of rock all round, one
-    gate in it, six great faces of stone on the way to it; the market right inside; the Suva in the open middle; Onewa's house; the
-    Koli field sunk in the ground, Huki's hut by it; the quarry with its masks in the far wall; rooms cut in the rock; an upper
-    quarter on a terrace. Its plan is tools/landmarks/po_plan.py's (data/po_koro_plan.json), its ground po_ground.py's, its pieces
-    po_city.py's and po_cliff.py's: `lm/po_<piece>`.
-
-    The plan's frame: X out along the way in, Y to its left hand, Z over the plaza; the site's middle its 0.
+    The carvers' city in its canyon, and its quarry a way off (design/mata-nui/PO_KORO_CITY.md): domes carved of the honey sandstone,
+    in clusters, on the canyon's floor and on four ledges; a gate of two leaning spires with a Matoran's head between them; the market;
+    the Suva in a round hollow; the Koli field sunk in the ground; the road of slabs outside, between six heads. The quarry in a gorge
+    of its own, where the Toa's masks are cut. Its plan is tools/landmarks/po/plan.py's (data/po_koro_plan.json), its ground po_ground.py's,
+    its pieces tools/landmarks/po's, set here by po_place.py as the owner approved them: `lm/po_<piece>`.
     """
     P = PG.plan()
-    rng = np.random.default_rng(SEED + 3)
-    cx, cz = placed['sites']['po_koro']
-    LV = P['Z']
-    site = Site('po_koro', (cx, cz), 190)
-    g, up = PG.G, PG.Y
-    site.way_out = (float(g[0]), float(g[1]))
-    at = lambda q: np.array(PG.to_world(q[0], q[1]))
-    ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    site, quarry = Site('po_koro', placed['sites']['po_koro'], 190), Site('po_quarry', (PG.QX, PG.QZ), 140)
+    site.way_out = (float(PG.G[0]), float(PG.G[1]))
+    quarry.way_out = (float(PG.QG[0]), float(PG.QG[1]))
+    count = {}
+    for name, x, y, z, yaw, k, away in po_place.pieces(P):
+        if name.startswith('rubble') and not away:                          # (fallen outside the canyon: bedded in the island's own ground, clear of the cliffs' foot)
+            x, z = map(float, PG.to_world(*po_place.outside(P['foot'], *PG.to_plan(x, z), 1.7 * k)))
+            y = min(float(F.sample(h, np.float32([x + a * k]), np.float32([z + b * k]))[0]) for a in (-1.1, 0, 1.1) for b in (-1.1, 0, 1.1)) - 0.1 * k
+        (quarry if away else site).piece(f'lm/po_{name}', x, z, y, yaw, scale=k)
+        count[name] = count.get(name, 0) + 1
 
-    def yaw_of(n):
-        w = g * n[0] + up * n[1]
-        return facing(-w[0], -w[1])
-
-    def piece(name, q, z=0.0, out=(0.0, 1.0), **k):
-        """`out`: where the piece's own +y looks, in the plan."""
-        w = at(q)
-        site.piece(f'lm/po_{name}', w[0], w[1], PG.ZERO + z, yaw_of(out), **k)
-        return w
-    unit = lambda a: (np.cos(a), np.sin(a))
-
-    # ---- what stands in the plan's own frame: the canyon's wall, the streets, the upper quarter ----
-    for name in ['low', 'high'] + [f'cliff_{i}' for i in range(10)]:
-        piece(name, (0, 0))
-    w = at(P['gate'])
-    site.piece('lm/po_gate', w[0], w[1], PG.ZERO, facing(-g[0], -g[1]))
-    for q, name in zip(P['faces'], ('huna', 'rau', 'mahiki', 'komau', 'ruru', 'matatu')):
-        w = at(q['at'])
-        piece('face_' + name, q['at'], min(ground(*w), PG.ZERO) - PG.ZERO - 0.2, np.array(q['f']) / np.hypot(*q['f']))
-    for q, name in zip(P['masks'], ('hau', 'kaukau', 'miru', 'kakama', 'pakari', 'akaku')):
-        piece('mask_' + name, q['at'], 0.0, q['n'])
-
-    # ---- the houses, every door on its street; the rooms in the rock ----
-    houses, doors = {}, []                                            # doors: (middle, its door's way, its half width, level)
-    for q in P['houses']:
-        f = np.array(q['f'], float)
-        piece(q['kind'], q['at'], LV[q['level']] + 0.03, f)
-        houses[q['kind']] = houses.get(q['kind'], 0) + 1
-        doors.append((np.array(q['at'], float), f, q['r'], q['level']))
-    for q in P['rooms']:
-        piece('niche_' + q['kind'], q['at'], q['z'], q['n'])
-
-    for s in P['stairs']:                                             # (a stair that lies across the plan's axes: its way a deck of its own)
-        if min(abs(s['d'][0]), abs(s['d'][1])) > 0.05:
-            f, d = np.array(s['foot']), np.array(s['d'])
-            pts = []
-            for t in (-0.03, 0.0, 0.5, 1.0, 1.12):
-                w = at(f + d * s['run'] * t)
-                pts.append({'x': round(float(w[0]), 2), 'y': round(PG.ZERO + s['z0'] + (s['z1'] - s['z0']) * float(np.clip(t, 0, 1)) + 0.1, 2), 'z': round(float(w[1]), 2)})
-            site.decks.append({'shape': 'path', 'points': pts, 'width': s['w'] - 0.6, 'rail': False, 'thick': 0.4, 'id': 'po_west_stair'})
-
-    # ---- the market: two aisles of stalls under cloths stretched from mast to mast, halls of arches at the corners ----
-    def over(q, f, hx, hy, foot, top):
-        w = at(q)
-        site.box(w[0], w[1], hx, hy, yaw_of(f), PG.ZERO + top, foot=PG.ZERO + foot)
-
-    def post(q, r, top, z=0.0):
-        w = at(q)
-        site.circle(w[0], w[1], r, PG.ZERO + z + top)
-    for q in P['stalls']:
-        piece(q['kind'], q['at'], 0.05, q['f'])
-    halls = P['halls'][:1] + P['halls'][2:]
-    yard = P['halls'][1]                                              # (the fourth side is the carvers' yard: the half-cut heads among the stalls)
-    piece('carvings', (yard['at'][0], yard['at'][1] - 0.6), 0.0, -np.array(yard['f'], float))
-    for q in halls:
-        piece('hall', q['at'], 0.03, q['f'])
-        over(q['at'], q['f'], 12.0, 2.8, 4.6, 5.8)                    # (over its colonnade)
-    M = [np.array(q['at'], float) for q in P['masts']]
-    for k, q in enumerate(M):
-        piece('mast', q, 0.0, unit(rng.uniform(0, 6.28)))
-        post(q, 0.75, 8.3)
-    for a in sorted({q[0] for q in M})[:-1]:
-        piece('canopy', (a + 6.0, 0.0))
-    for q in P['wells']:
-        piece('well', q, 0.05)
-    for q in P['pens']:
-        piece('pen', q['at'], 0.0, -np.array(q['f'], float))         # (its open gate on the lane)
-
-    # ---- the quarry under the great masks: split blocks and hoists ----
-    quarry = [((-92.0, -23.5), 'blocks', 0.3), ((-93.5, 3.0), 'crane', 1.4), ((-91.0, 14.5), 'blocks', 2.2), ((-95.5, 24.0), 'blocks', 4.0), ((-90.5, -12.0), 'crane', 2.2)]
-    for q, name, a in quarry:
-        piece(name, q, 0.0, unit(a))
-        if name == 'crane':
-            f = np.array(unit(a))
-            s = np.array([f[1], -f[0]])
-            for deg in (90, 215, 325):
-                post(np.array(q) + (s * np.cos(np.radians(deg)) + f * np.sin(np.radians(deg))) * 2.5, 0.35, 7.0)
-            over(np.array(q) + f * 5.2, f, 0.95, 0.8, 2.1, 3.4)
-
-    # ---- the Koli field: a goal on each of its four sides, banners at its corners ----
-    (fx, fy), fh, brim = P['field']['c'], P['field']['h'], P['field']['h'] + P['field']['tiers'] * P['field']['depth']
-    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        piece('goal', (fx + d[0] * (fh - 2.0), fy + d[1] * (fh - 2.0)), P['FZ'] + 0.02, (-d[0], -d[1]))
-    flags = [(fx + sx * (brim + 1.6), fy + sy * (brim + 1.6)) for sx in (-1, 1) for sy in (-1, 1)] + [(94.0, 6.6), (94.0, -6.6), (31.0, 7.0), (31.0, -7.0), (-18.0, 6.2), (-18.0, -6.4)]
-
-    # ---- fires, jars, banners, pebbles along the ways, none before a door or on a stair ----
-    pc, pr = np.array(P['plaza'][:2], float), float(P['plaza'][2])
-    ways = [(np.array(s['pts'], float), s['w'], s['level']) for s in P['streets']]
-    solid = [(np.array(q['at'], float), 3.6) for q in P['stalls']] + [(q, 1.6) for q in M] + [(np.array(q, float), 2.6) for q in P['wells']]
-    solid += [(np.array(q['at'], float) + (e, 0), 5.0) for q in P['halls'] for e in (-8, 0, 8)] + [(np.array(q['at'], float) + (e, 0), 5.2) for q in P['pens'] for e in (-3, 3)]
-    solid += [(np.array(q, float), 4.0) for q, *_ in quarry] + [(np.array(q), 1.0) for q in flags]
-
-    def seg(q, pts):
-        a, b = pts[:-1], pts[1:]
-        t = np.clip(((q - a) * (b - a)).sum(1) / np.maximum(((b - a) ** 2).sum(1), 1e-9), 0, 1)
-        return float(np.min(np.hypot(*(q - a - (b - a) * t[:, None]).T)))
-
-    def before_a_door(q, level, r=0.0):
-        for c, f, hr, lv in doors:
-            d = q - c
-            if lv == level and (np.hypot(*d) < hr + 0.7 + r or (0 < d @ f < hr + 7.0 and abs(d @ np.array([-f[1], f[0]])) < 1.9 + r)):
-                return True
-        return any(np.hypot(*(q - np.array(n['at']))) < 3.2 + r for n in P['rooms'] if n['kind'] == 'door' and abs(n['z'] - LV[level]) < 1)
-
-    def on_stair(q, more=1.2):
-        for s in P['stairs']:
-            dv, d = np.array(s['d'], float), q - np.array(s['foot'])
-            if -4.0 < d @ dv < s['run'] + 3.5 and abs(d @ np.array([-dv[1], dv[0]])) < s['w'] / 2 + 2.6 + more:
-                return True
-        return False
-
-    def clear(q, level, r, own=None, streets=True):
-        """Whether a small thing of radius r may stand there: out of every way but at the edge of its own, off all that stands."""
-        q = np.asarray(q, float)
-        if before_a_door(q, level, r) or on_stair(q) or any(np.hypot(*(q - c)) < R + r for c, R in solid):
-            return False
-        if max(abs(q[0] - fx), abs(q[1] - fy)) < brim + 0.6 + r:
-            return False
-        return not streets or not any(lv == level and pts is not own and seg(q, pts) < wd / 2 + r - 0.2 for pts, wd, lv in ways)
-    for q in flags:
-        if not before_a_door(np.array(q), 0):
-            piece('banner', q, 0.0, unit(rng.uniform(-0.3, 0.3) + (0 if q[1] > 0 else np.pi)))
-            post(q, 0.45, 6.4)
-    lights = []
-
-    def light(q, level, own=None, near=9.0):
-        q = np.asarray(q, float)
-        if any(np.hypot(*(q - o)) < near for o in lights) or not clear(q, level, 0.5, own):
-            return
-        piece('lamp', q, LV[level] + 0.03)
-        lights.append(q)
-    for deg in np.arange(15.0, 375.0, 30.0):
-        light(pc + (pr + 0.9) * np.array(unit(np.radians(deg))), 0, near=6.0)
-    n_jar = 0
-    for pts, wd, lv in ways:
-        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
-        for i, m in enumerate(np.arange(4.0, s[-1] - 2.0, 6.5)):
-            q = np.array([np.interp(m, s, pts[:, a]) for a in (0, 1)])
-            t = np.array([np.interp(m + 0.5, s, pts[:, a]) - np.interp(m - 0.5, s, pts[:, a]) for a in (0, 1)])
-            t /= max(np.hypot(*t), 1e-6)
-            n = np.array([-t[1], t[0]]) * (1 if (i // 2) % 2 else -1)
-            if np.hypot(*(q - pc)) < pr + 1.5:
-                continue
-            if i % 2 == 0:
-                light(q + n * (wd / 2 + 0.3), lv, pts)
-            elif rng.uniform() < 0.5 and clear(q + n * (wd / 2 + 1.0), lv, 1.1, pts) and all(np.hypot(*(q + n * (wd / 2 + 1.0) - o)) > 2.5 for o in lights):
-                piece('jars', q + n * (wd / 2 + 1.0), LV[lv], unit(rng.uniform(0, 6.28)))
-                solid.append((q + n * (wd / 2 + 1.0), 1.3))
-                n_jar += 1
-    n_peb = 0                                                         # stones that edge the ways, few, no two alike
-    for w_ in P['ways']:
-        for loop in w_['loops']:
-            loop = np.array(loop, float)
-            s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(loop, axis=0).T))])
-            m = rng.uniform(0, 6)
-            while m < s[-1] - 3:
-                q = np.array([np.interp(m, s, loop[:, a]) for a in (0, 1)])
-                t = np.array([np.interp(m + 1, s, loop[:, a]) - np.interp(m - 1, s, loop[:, a]) for a in (0, 1)])
-                if clear(q, w_['level'], 1.2, streets=False) and np.hypot(*(q - pc)) > pr + 2 and np.hypot(*t) > 1e-6 and q[0] < 88:
-                    piece('pebbles', q, LV[w_['level']] - 0.10, (-t[1] / np.hypot(*t), t[0] / np.hypot(*t)), scale=float(rng.uniform(0.7, 1.1)))
-                    n_peb += 1
-                m += rng.uniform(5.0, 13.0)
-
-    # ---- the sand round the ways, trodden: the ground's own paint, wider than the gravel laid on it ----
-    paint = []
-    for pts, wd, lv in ways:
-        if lv == 0:
-            paint.append(dict(mat='soil_trail', path=[[round(float(c), 2) for c in at(q)] for q in pts], w=wd + 4.0))
-    paint.append(dict(mat='soil_trail', disc=[float(c) for c in at(pc)], r=pr + 2.5))
-    x0, y0, x1, y1 = P['market']
-    paint.append(dict(mat='soil_trail', box=[*map(float, at(((x0 + x1) / 2, (y0 + y1) / 2))), float(g[0]), float(g[1]), (x1 - x0) / 2 + 2, (y1 - y0) / 2 + 2]))
-    PAINT.extend(dict(s, site='po_koro') for s in paint)
-
-    # ---- nothing of the island's grows or lies in the city, in its wall and on the way in ----
-    ring = np.array(P['ring'], float)
-    tn = np.gradient(ring[:, :2], axis=0)
-    tn /= np.hypot(*tn.T)[:, None]
-    hull = ring[:, :2]
-    inside = lambda q: sum((a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(hull, np.roll(hull, -1, 0))) % 2 == 1
-    spots = [((q[0] - n[1] * q[4] * 0.5, q[1] + n[0] * q[4] * 0.5), q[4] * 0.55 + 3.0) for q, n in zip(ring[::7], tn[::7])]
-    spots += [((x, y), 16.0) for x in range(-110, 120, 20) for y in range(-90, 100, 20) if inside((x, y))]
-    spots += [((x, 0.0), 17.0) for x in range(104, 196, 18)]
-    for q, r in spots:
-        w = at(q)
-        site.keep.append((float(w[0]), float(w[1]), r))
-    gw = at(P['gate'])
-    note = {'houses': houses, 'rooms_in_the_rock': len(P['rooms']), 'stalls': len(P['stalls']), 'halls': len(halls), 'fires': len(lights), 'jars': n_jar, 'pebble_strips': n_peb,
-            'gate': [round(float(gw[0]), 2), round(float(gw[1]), 2), PG.ZERO], 'field_m': 2 * fh, 'way_out': [round(float(g[0]), 2), round(float(g[1]), 2)],
-            'pieces': len(site.pieces), 'obstacles': len(site.obstacles)}
-    return site, note
+    # ---- nothing of the island's grows or lies in the city, in its cliffs, on the road, in the quarry and in its gorge ----
+    for x, y, r in po_place.covered(P['foot']):
+        site.keep.append((*map(float, PG.to_world(x, y)), r))
+    road = np.array(P['road'], float)
+    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(road, axis=0).T))])
+    for m in np.arange(0, s[-1] + 1, 10.0):
+        x, y = np.interp(m, s, road[:, 0]), np.interp(m, s, road[:, 1])
+        site.keep.append((*map(float, PG.to_world(x, y)), 13.0 if x < 230 else 9.0))
+    for name in ('rock', 'gorge'):
+        for x, y, r in po_place.covered(P['quarry'][name]):
+            quarry.keep.append((*map(float, PG.quarry_to_world(x, y)), r))
+    n = lambda *k: sum(v for q, v in count.items() if q.startswith(k))
+    note = {'clusters of huts': n('hut_'), 'stalls': n('mstall_'), 'goods': n('goods_'), 'fires': n('lamp'), 'gate': [round(float(v), 2) for v in PG.to_world(110, 0)], 'quarry': [round(float(PG.QX), 1), round(float(PG.QZ), 1)],
+            'keep': [len(site.keep), len(quarry.keep)], 'pieces': [len(site.pieces), len(quarry.pieces)]}
+    return [site, quarry], note
 
 
 def le_koro(h, placed):
@@ -1417,7 +1243,7 @@ def main():
     casts = json.load(open(f'{W.OUT}/casts.json')) if only else {}
     for build in (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui):   # (Onu-Koro: a map of its own, tools/onu)
         if only and build.__name__ not in only and build.__name__ in kept:
-            sites.append(kept[build.__name__])
+            sites += [kept[k] for k in ((build.__name__, 'po_quarry') if build is po_koro else (build.__name__,)) if k in kept]
             continue
         built, note = build(h, placed)
         for site in built if isinstance(built, list) else [built]:

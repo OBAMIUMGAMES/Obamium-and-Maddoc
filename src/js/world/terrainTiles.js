@@ -134,11 +134,11 @@ export function buildTile(field, mat, rect, out, seaMat = 0) {
     }
   }
   const P = out.position, Nn = out.normal, Mm = out.mat;
-  let v = 0;
+  let v = 0, hang = 1;
   const put = (p, a, b, drop, m0, m1, m2) => {
     const o = v * 3;
     P[o] = rect.x0 + a * step; P[o + 1] = H[p] - drop; P[o + 2] = rect.z0 + b * step;
-    Nn[o] = NX[p]; Nn[o + 1] = NY[p]; Nn[o + 2] = NZ[p];
+    Nn[o] = NX[p] / hang; Nn[o + 1] = NY[p] / hang; Nn[o + 2] = NZ[p] / hang;
     Mm[o] = m0; Mm[o + 1] = m1; Mm[o + 2] = m2;
     v++;
   };
@@ -160,7 +160,9 @@ export function buildTile(field, mat, rect, out, seaMat = 0) {
       }
     }
   }
-  // skirts: a wall hanging from each edge, facing outward
+  // skirts: a wall hanging from each edge, facing outward; its normals are half as long, by which the shader knows it and
+  // draws it some metres behind the ground (terrainMaterial.js): where two tiles meet no dot of it shows between them
+  hang = 2;
   const drop = step * 2.5 + 0.5;
   for (let a = 0; a < N; a++) {
     let p = a, q = a + 1;                                     // north edge (b = 0)

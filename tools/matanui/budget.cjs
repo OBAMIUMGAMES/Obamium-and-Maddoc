@@ -25,7 +25,7 @@ const SCENES = [
   { name: 'ihu-rocks', at: [150, -432], facing: -0.63 },
   { name: 'ihu-summit-panorama', at: [-258, -96], facing: 3.6 },
   { name: 'ko-koro-plaza', site: 'ko_koro', player: [4, 3], look: [-40, 0] },
-  { name: 'po-koro-middle', site: 'po_koro', player: [4, 3], look: [-40, 0] },
+  { name: 'po-koro-middle', site: 'po_koro', player: [16, 1], look: [-40, 0] },
   { name: 'ga-koro-great-pad', site: 'ga_koro', player: [5, -3], look: [44, 0] },
   { name: 'kini-nui-platform', site: 'kini_nui', player: [3, 2], look: [-30, 0] },
   { name: 'ta-koro-yard', site: 'ta_koro', player: [4, 3], look: [-40, 0] },

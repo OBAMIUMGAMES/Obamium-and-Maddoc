@@ -29,7 +29,7 @@ function main() {
   const kit = parseKit(new Uint8Array(readFileSync('assets/world/kits/cliffs.glb')));
   for (const L of list.landmarks) {
     if (L.copies) continue;      // (a house standing many times: the structures' pieces, fitted by tools/matanui/solids.py)
-    const m = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), 0.4, L.clear || []);
+    const m = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), 0.4, L.clear || [], L.seam);
     // (with the rock it stands in: the cliff kit's module at its threshold, 01b_cliffs.py)
     const own = (L.rock || []).filter((r) => r.y !== undefined).map((r) => ({ r, g: cliffGrid(kit, r.m, CONFIG.matanui.cliffs) }));
     // the mounds' corners in the world: the grid's box
