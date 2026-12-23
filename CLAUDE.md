@@ -71,6 +71,23 @@ that way"). A landmark's bake resolution (`res` in `tools/landmarks/*.py`) equal
 detail used many times (a merlon, a torch, a pebble strip) one small `copies` landmark placed many times, never
 geometry baked into every piece: the village must not add much to the game's size.
 
+## Character Rigging (required reading before rigging or re-rigging a character)
+
+An unrigged character gets its skeleton and weights from the automatic pipeline in `tools/autorig/` (SkinTokens on the
+CPU, then our own corrections). Follow `tools/autorig/README.md`; the clips and the run-time side are in
+`tools/characters/README.md`. In short: `setup_local.sh` once per machine, then `strip.mjs`, `skintokens_local.py`,
+`correct.py`, `fit.mjs`, `tools/retarget-clip.mjs`, `check.py`.
+
+- **Work on a copy.** Never overwrite a working rig or its clips. A result goes into `assets/models/` only after the owner
+  has seen its pictures and agreed.
+- **No paid GPU time without the owner's approval.** The CPU route is free. The hosted application's free allowance is
+  too small for a run without an account; when it refuses, stop.
+- **Armour stays hard.** Each piece of the mesh goes whole onto one bone; only parts named under `bend` may bend. Textures,
+  materials, proportions and scale are the original's.
+- **Check before showing**: `check.py --against <the present rig> --clips all --shots <dir>`, and look at the head from
+  behind and from the sides as well as from the front.
+- SkinTokens' code and weights, raw Mixamo files, the owner's raw models and any token stay out of the repository.
+
 ## Coordination Rules
 
 @.claude/docs/coordination-rules.md

@@ -46,8 +46,9 @@ if (!sAnim) throw new Error(`no clip ${wanted || ''} in ${src}`);
 
 /** Joints by name with their parent joint (or null) and rest local rotation / translation. */
 function rig(doc) {
+  // (a Mixamo clip downloaded "without skin" is a skeleton alone: its bones, by their names, in their bind pose)
   const skin = doc.getRoot().listSkins()[0];
-  const joints = skin.listJoints();
+  const joints = skin ? skin.listJoints() : doc.getRoot().listNodes().filter((n) => /^mixamorig:/.test(n.getName()));
   const set = new Set(joints);
   const parentOf = new Map();
   for (const j of joints) for (const c of j.listChildren()) if (set.has(c)) parentOf.set(c, j);
@@ -161,7 +162,8 @@ const times = [];
 }
 const sHips = sr.byName.get('mixamorig:Hips'), tHips = tr.byName.get('mixamorig:Hips');
 const sHip0 = sHips.getTranslation(), tHip0 = tHips.getTranslation();
-const hipScale = tHip0[1] / sHip0[1];
+// (heights and travel as they stand in the world: a Mixamo skeleton lies on its back under an armature that turns it up)
+const upright = (r, v) => new THREE.Vector3(...v).applyQuaternion(r.armQ), hipScale = upright(tr, tHip0).y / upright(sr, sHip0).y;
 
 const rot = new Map(tr.joints.map((j) => [j, []]));
 const hipPos = [];
@@ -186,7 +188,8 @@ for (const t of times) {
     rot.get(j).push(l.x, l.y, l.z, l.w);
   }
   const sp = sample(sHips.getName(), 'translation', t) || sHip0;
-  hipPos.push(...tHip0.map((v, k) => v + (sp[k] - sHip0[k]) * hipScale));
+  const by = upright(sr, sp.map((x, k) => x - sHip0[k])).multiplyScalar(hipScale).applyQuaternion(tr.armQ.clone().invert()).toArray();
+  hipPos.push(...tHip0.map((v, k) => v + by[k]));
 }
 
 // write: the target file with its clips replaced by the retargeted one

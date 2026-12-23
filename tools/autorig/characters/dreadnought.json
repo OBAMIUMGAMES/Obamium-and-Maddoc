@@ -1,0 +1,13 @@
+{
+ "about": "Dreadnought: hard armour throughout, only the hands bend. Shoulders where the owner had them widened; pauldrons and big horns on bones of their own (tools/characters/dread_scratch.json, horns.mjs).",
+ "joints": { "LeftArm": [0.186, 0.03, 0.74] },
+ "bend": ["LeftHand", "RightHand"],
+ "extra": [
+  { "name": "LeftPauldron", "parent": "LeftShoulder", "like": "LeftArm", "head": [0.125, 0.02, 0.78], "mirror": true },
+  { "name": "LeftHorn", "parent": "LeftPauldron", "like": "LeftArm", "head": [0.11, 0.055, 0.791], "mirror": true }
+ ],
+ "rules": [
+  { "box": [0.06, 0.125, 0.0, 0.12, 0.83, 1.0], "minExt": 0.1, "bones": { "LeftHorn": 1 }, "mirror": true },
+  { "box": [0.12, 0.3, -0.06, 0.2, 0.72, 0.95], "bones": { "LeftPauldron": 1 }, "mirror": true }
+ ]
+}

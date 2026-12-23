@@ -17,6 +17,9 @@ written in *source units* changes when the model does. That covers bind-pose poi
 energy arms' `anchors`), arm-IK palms, the pickup's cinematic spot, breathing lifts, and the greatsword's
 `sizeFactor` (a multiple of the holder's model scale). Re-measure or rescale all of them when a model changes.
 
+A new character starts with the automatic pipeline, `tools/autorig/README.md`: it finds the joints and the weights by
+itself. The hand-made way below remains for what it cannot do.
+
 ## 1. Rig from scratch: `rig_scratch.py` (Blender 4.x)
 
     blender -b --python tools/characters/rig_scratch.py -- <model.glb> <out.glb> <out.blend> <options.json>
