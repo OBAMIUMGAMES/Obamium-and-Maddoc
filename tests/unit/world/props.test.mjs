@@ -165,7 +165,7 @@ test('no kit the island draws has a vertex without a normal (isle_tree_b\'s bark
     }
   }
   // Assert
-  assert.ok(kits.length >= 10, String(kits));
+  assert.ok(kits.length >= 8, String(kits));                         // (0.52.0: the six kits nothing drew are gone)
   assert.deepEqual(bad, []);
 });
 

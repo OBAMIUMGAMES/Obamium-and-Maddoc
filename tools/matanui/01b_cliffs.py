@@ -52,8 +52,10 @@ MOVE = 24.0                                                       # m: no ground
 AREAS = [{'id': 'naho_shore', 'x': (214.0, 276.5), 'z': (-606.0, -556.0), 'seed': 5},                      # (the sea cliff on the far side of Naho Falls' ravine; the next begins on its near side)
          {'id': 'ga_shore', 'x': (315.5, 452.0), 'z': (-596.0, -546.0), 'seed': 11, 'stacks': [(372.0, -606.0, 'prow', 0.95, 2.5), (397.0, -600.0, 'pillar', 0.62, 0.4), (424.0, -604.0, 'pillar_lean', 0.7, 1.9)]}]
 HEIGHT = {'wall_a': 10.0, 'wall_b': 10.0, 'wall_c': 10.0, 'wall_low': 5.0, 'wall_tall': 16.0, 'wall_steps': 10.0, 'wall_brow': 10.0, 'headland': 10.0, 'cove': 10.0,
-          'end_left': 10.0, 'end_right': 10.0}
+          'end_left': 10.0, 'end_right': 10.0, 'basalt_a': 10.0, 'basalt_b': 10.0, 'basalt_c': 10.0, 'great_a': 50.0, 'great_b': 50.0, 'great_c': 50.0}
 WIDE = 10.0
+GREAT = (26.0, 20.0)                                              # the great walls' width, and m of height from which a face is made of them (the Lake of Fire's back)
+BASALT = 12.0                                                              # the low basalt walls' width at scale 1, m
 
 
 def chains(f, mask):
@@ -231,6 +233,9 @@ def bare(h, pieces, out):
 def tiers(line):
     """Each step of the cliff: (how far behind the line it stands, its share of the height), per point of the line."""
     H = line['crest'] - line['foot']
+    if line.get('one'):                                                    # (one face from its foot to its crest, however high: `lake`)
+        H = np.minimum(H, 36.0 if not line.get('great') else 62.0)
+        return H, np.zeros_like(H)
     two = F.smoothstep(TIER - 1.5, TIER + 1.5, ndi.gaussian_filter1d(H, 6.0, mode='nearest'))
     return H, two
 
@@ -254,9 +259,12 @@ def cut(h, line):
     want += np.clip(-d - 1.0, 0, 6) * -0.03
     end = F.smoothstep(0.0, 9.0, np.minimum(j, len(p) - 1 - j)) * F.smoothstep(6.0, 1.0, off)
     w = F.smoothstep(-15.0, -9.0, d) * (1 - F.smoothstep(last + 4.0, last + 13.0, d)) * end
+    if line.get('great'):                                                   # (behind so high a wall the ground runs back to the old slope over a longer way)
+        w = F.smoothstep(-15.0, -9.0, d) * (1 - F.smoothstep(6.0, np.where(H[j] > GREAT[1], 32.0, 13.0), d)) * end
     old = h[sel]
     out = h.copy()
-    out[sel] = old + np.clip((np.where(d < 3.0, np.minimum(old, want), want) - old) * w, -MOVE, MOVE)
+    most = MOVE if not line.get('great') else 60.0
+    out[sel] = old + np.clip((np.where(d < 3.0, np.minimum(old, want), want) - old) * w, -most, most)
     return out
 
 
@@ -278,11 +286,41 @@ def place(line, area, rng, ground):
         while j < lastj:
             c = int(min(m - 1, j))
             t = max(2.0, high(c))
+            if line.get('great') and t > GREAT[1]:                         # (a wall of basalt from the lava to its crest, one piece high)
+                half = GREAT[0] * np.clip(t / 50.0, 0.4, 1.2) * 0.5
+                a, b = int(min(m - 1, max(0, j))), int(min(m - 1, j + 2 * half))
+                mid, t = (a + b) // 2, float(np.max(H[a:b + 1]))
+                s = float(np.clip(t / 50.0, 0.4, 1.25))
+                mod = [q for q in ('great_a', 'great_b', 'great_c') if q != prev][int(rng.integers(3 if prev is None else 2))]
+                nn = n[a] + n[b]
+                nn /= np.hypot(*nn)
+                q = p[mid] + n[mid] * 0.9
+                add(mod, q[0], q[1], base(mid) - 0.1, nn[0], nn[1], s, rng.uniform(-0.05, 0.05))
+                prev, count = mod, count + 1
+                j += GREAT[0] * s * 0.88
+                continue
+            if line.get('basalt'):                                         # (the lake's shore and the city's rock: low walls of the same stone, one after another)
+                half = BASALT * np.clip(t / 10.0, 0.5, 2.1) * 0.5
+                mid = int(min(m - 1, j + half))
+                a, b = int(max(0, mid - half)), int(min(m - 1, mid + half))
+                s = float(np.clip((max(2.0, high(mid)) - (0.25 if line.get('even') else 0.0)) / 10.0, 0.5, 2.1))
+                mod = [q for q in ('basalt_a', 'basalt_b', 'basalt_c') if q != prev][int(rng.integers(3 if prev is None else 2))]
+                nn = n[a] + n[b]
+                nn /= np.hypot(*nn)
+                q = p[mid] + n[mid] * 0.6
+                add(mod, q[0], q[1], base(mid) - 0.1, nn[0], nn[1], s)
+                prev, count = mod, count + 1
+                j += BASALT * s * 0.9
+                continue
             tall = 'wall_tall' if t > 13.5 else 'wall_low' if t < 6.2 else None
-            s0 = np.clip(t / HEIGHT[tall or 'wall_a'], 0.55, 1.5)
+            most = 1.5
+            if line.get('one') and t > 13.5:                               # (one great wall: the high module, and the others grown to it)
+                most = 2.6
+                tall = [q for q in ('wall_tall', 'wall_tall', 'wall_b', 'wall_tall', 'wall_brow', 'wall_a', 'wall_c') if q != prev or q == 'wall_tall'][int(rng.integers(5))]
+            s0 = np.clip(t / HEIGHT[tall or 'wall_a'], 0.55, most)
             half = WIDE * s0 * 0.5
             mid = int(min(m - 1, j + half))
-            t = max(2.0, high(mid))
+            t = max(2.0, high(mid) - (0.45 if line.get('even') else 0.0))
             a, b = int(max(0, mid - half)), int(min(m - 1, mid + half))
             turn = np.degrees(np.arctan2(n[a, 0] * n[b, 1] - n[a, 1] * n[b, 0], n[a] @ n[b]))
             first, end = count == 0, j + 2 * half >= lastj - 1.0
@@ -293,7 +331,7 @@ def place(line, area, rng, ground):
             else:
                 pool = [q for q in ('wall_a', 'wall_b', 'wall_c', 'wall_a', 'wall_steps', 'wall_brow') if q != prev]
                 mod = pool[int(rng.integers(len(pool)))]
-            s = np.clip(t / HEIGHT[mod], 0.45, 1.55)
+            s = np.clip(t / HEIGHT[mod], 0.45, max(1.55, most))
             q = p[mid] - n[mid] * (back - 0.9)
             nn = n[a] + n[b]
             nn /= np.hypot(*nn)
@@ -303,6 +341,8 @@ def place(line, area, rng, ground):
                 add('crag', e[0], e[1], base(b) - 0.6, n[b, 0], n[b, 1], np.clip(t / 5.0, 0.8, 1.9))
             prev, count = mod, count + 1
             j += WIDE * s * 0.86
+        if line.get('basalt'):
+            continue
         # what lies at the foot, what breaks the crest
         j = js[0] + 6.0
         while j < js[-1] - 6:
@@ -491,6 +531,116 @@ def fill(h, pieces, out):
     return lines
 
 
+def lake(T, h):
+    """The Lake of Fire's walls and the sides of Ta-Koro's rock, and the ridge the shore gate is set in: cliffs that stand in
+    the lava (the owner: the rim from the cliffs' own pieces). Returns (h, the pieces, the lava's new cells)."""
+    LF = L.LAKE_OF_FIRE
+    lake_d, rock_d, lava = (T[k].astype(np.float64) for k in ('lake_d', 'rock_d', 'lava'))
+    hot = T['lava_raw' if 'lava_raw' in T else 'lava_mask'].astype(bool)
+    cx, cz = W.map_to_world(*LF['at'])
+    g = np.array(LF['bridge'], float) / np.hypot(*LF['bridge'])
+    side = np.array([-g[1], g[0]])
+    gx, gz = W.grid_xz()
+    out_, side_ = (gx - cx) * g[0] + (gz - cz) * g[1], (gx - cx) * side[0] + (gz - cz) * side[1]
+    river = ndi.distance_transform_edt(~(hot & (lake_d > 14.0))) * W.CELL        # the lava's way in and its way out keep their gaps
+    fall = ndi.distance_transform_edt(~(hot & (lava > LF['level'] + 1.5))) * W.CELL       # (and the fall it comes down by: no wall before it)
+    foot = LF['level'] - 1.6                                                      # (under the lava)
+
+    def walk(f, level, out_of, low, high, box=None, free=None, least=16):
+        lines = []
+        for q in chains(ndi.gaussian_filter(f, 1.2) / 4.0 + 0.5 - level / 4.0, (np.abs(f - level) < 12.0) & (True if box is None else box)):
+            p = np.stack([W.X0 + q[:, 0] * W.CELL, W.Z0 + q[:, 1] * W.CELL], 1)
+            s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+            if s[-1] < least:
+                continue
+            closed = np.hypot(*(p[0] - p[-1])) < 6.0
+            if closed:
+                p = np.concatenate([p, p[:1]])
+                s = np.append(s, s[-1] + np.hypot(*(p[-2] - p[-1])))
+            m = np.arange(0, s[-1], 1.0)
+            p = np.stack([ndi.gaussian_filter1d(np.interp(m, s, p[:, a]), 3.0, mode='wrap' if closed else 'nearest') for a in (0, 1)], 1)
+            if closed and free is not None and not free(p).all():              # (a ring begins at one of its gaps, not at a gap of its own)
+                p = np.roll(p, -int(np.nonzero(~free(p))[0][0]), axis=0)
+            d = np.gradient(p, axis=0)
+            d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+            n = np.stack([-d[:, 1], d[:, 0]], 1)
+            if np.median(F.sample(f, *(p + n * 4).T) - F.sample(f, *(p - n * 4).T)) * out_of < 0:
+                p, n = p[::-1], n[::-1] * -1.0
+            crest = high(p, n)
+            line = {'p': p, 'n': n, 'foot': np.broadcast_to(low(p, n) if callable(low) else low, len(p)).astype(np.float64), 'crest': ndi.gaussian_filter1d(crest, 4.0, mode='nearest')}
+            lines += split(line, np.ones(len(p), bool) if free is None else free(p), least)
+        return lines
+    # (at the lake's back the slope of the Mangai comes down 50 m to the lava: the wall takes all of it, to where the ground lies back)
+    behind = lambda p, n: np.maximum(np.max([F.sample(h, *(p - n * r).T) for r in (4.0, 6.0)], 0),
+                                     F.smoothstep(18.0, 30.0, F.sample(h, *(p - n * 22.0).T) - LF['level']) * F.sample(h, *(p - n * 22.0).T))
+    on = lambda p: np.stack([(p - (cx, cz)) @ g, (p - (cx, cz)) @ side], 1)
+    # the lake's shore (it faces the lava: -lake_d), but not under the bridge's end; the rock's sides (they face out)
+    shore = walk(lake_d, 0.0, -1.0, foot, behind, box=lake_d < 30.0, free=lambda p: (F.sample(river, *p.T) > 13.0) & (F.sample(fall, *p.T) > 1.5) & ~((np.abs(on(p)[:, 1]) < 7.5) & (on(p)[:, 0] > 120)))
+    rock = walk(rock_d, -1.5, 1.0, foot, lambda p, n: np.full(len(p), LF['rock_h'] + 0.2), box=rock_d < 30.0, free=lambda p: ~((np.abs(on(p)[:, 1]) < 6.5) & (on(p)[:, 0] > 0)))
+    # the ridge's landward sides, either side of the gate
+    land = walk(np.where(np.abs(side_) < 60.0, out_, 400.0), LF['shore'] + 14.0, 1.0, lambda p, n: ndi.gaussian_filter1d(np.min([F.sample(h, *(p + n * r).T) for r in (4.0, 6.0)], 0), 3.0),
+                lambda p, n: np.max([F.sample(h, *(p - n * r).T) for r in (5.0, 8.0)], 0), box=(np.abs(side_) < 60.0) & (out_ > 120), free=lambda p: (np.abs(on(p)[:, 1]) > 12.0) & (np.abs(on(p)[:, 1]) < 48.0), least=10)
+    rng, pieces, raw = np.random.default_rng(61), [], h
+    for k, lines in (('l', shore), ('r', rock), ('g', land)):
+        for i, q in enumerate(lines):
+            q['id'], q['one'], q['great'] = f'{k}{i}', True, k == 'l'      # (steps up its sides were terraces: one wall)
+            q['basalt'] = True
+            q['even'] = k != 'l'                                           # (the city's rock: no crest through the ground that lies on it)
+            h = cut(h, q)
+    # (what the gate, its towers and the bridge's end stand on stays as it was laid)
+    keep = (np.abs(side_) < 17.0) & (out_ > LF['shore'] - 1.0) | (rock_d < -9.0)
+    h = np.where(keep, raw, h)
+    at = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
+    for lines in (shore, rock, land):
+        for q in lines:
+            m = place(q, None, rng, at)
+            low = q['foot'].mean() < LF['level']
+            # (in the lava no fallen blocks: they would lie under it; no crags in the wall's walk or on the gate's ground)
+            pieces += [w for w in m if not (low and w['m'] == 'talus') and not (w['m'] == 'crag' and (F.sample(rock_d, np.array([w['x']]), np.array([w['z']]))[0] < 6.0 or
+                       (abs(on(np.array([[w['x'], w['z']]]))[0, 1]) < 24.0 and on(np.array([[w['x'], w['z']]]))[0, 0] > 120)))]
+    # the columns' heads go on behind the rock's rim to the foot of the city's wall (the ground's own slope there was a smooth red band)
+    for q in rock:
+        j, n_ = 5.0, len(q['p'])
+        while j < n_ - 4:
+            c = int(j)
+            nn = q['n'][max(0, c - 5)] + q['n'][min(n_ - 1, c + 5)]
+            nn /= np.hypot(*nn)
+            x, z = q['p'][c] - nn * 6.6
+            pieces.append({'l': q['id'], 'm': 'basalt_top', 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.42 + float(rng.uniform(-0.05, 0.05)), 2), 'z': round(float(z), 2),
+                           'yaw': round(float(np.arctan2(-nn[0], -nn[1])), 4), 's': 1.0})
+            j += BASALT * 0.97
+    # the bridge: a dyke of the same basalt (the owner: the new cliffs "on the bridge as well"), from the city's gate to the shore
+    ls = 1.02                                                             # (a little longer than the kit's 10 m: the last came 1 m short of the shore gate)
+    for i in range(8):
+        x, z = np.array([cx, cz]) + g * (72.8 + 10.0 * ls * (i + 0.5))
+        pieces.append({'l': 'bridge', 'm': ('span_a', 'span_b')[i % 2], 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.06 - 10.66 * ls, 2), 'z': round(float(z), 2),
+                       'yaw': round(float(np.arctan2(-side[0], -side[1])), 4), 's': ls})
+    # the cleft the lava falls down: a great wall either side of it, a step before the others, over the sheet's straight edges
+    k = np.argwhere(hot & (lava > LF['level'] + 20.0) & (lake_d < 1.5))
+    e = np.stack([W.X0 + k[:, 1] * W.CELL, W.Z0 + k[:, 0] * W.CELL], 1)
+    if len(e):
+        mid = e.mean(0)
+        n = np.array([cx, cz]) - mid
+        n /= np.hypot(*n)
+        along = np.array([-n[1], n[0]])
+        a, o = (e - mid) @ along, ((e - mid) @ n).max()
+        print('the fall into the lake: at', mid.round(1), 'across', a.min().round(1), a.max().round(1), 'out', o.round(1))
+        for v, mod in ((a.min() - 11.0, 'great_a'), (a.max() + 11.0, 'great_c')):
+            x, z = mid + along * v + n * (o + 4.5)
+            pieces.append({'l': 'cleft', 'm': mod, 'x': round(float(x), 2), 'y': round(foot - 0.1, 2), 'z': round(float(z), 2), 'yaw': round(float(np.arctan2(-n[0], -n[1])), 4), 's': 1.02})
+    # stacks of the same rock standing in the lava, off the city's sides and its back (never by the bridge)
+    for u, r, mod, s in ((205, 1.17, 'pillar_lean', 1.5), (214, 1.24, 'pillar', 1.15), (292, 1.2, 'prow', 1.3), (283, 1.3, 'pillar', 0.95), (342, 1.2, 'pillar_lean', 1.2),
+                         (166, 1.2, 'prow', 1.15), (20, 1.24, 'pillar', 1.2), (152, 1.3, 'pillar', 1.0)):
+        a = np.radians(u)                                                         # (90: toward the bridge)
+        x, z = np.array([cx, cz]) + side * np.cos(a) * LF['rock'][0] / 2 * r + g * np.sin(a) * LF['rock'][1] / 2 * r
+        pieces.append({'l': 'stack', 'm': mod, 'x': round(float(x), 2), 'y': round(LF['level'] - 1.2, 2), 'z': round(float(z), 2), 'yaw': round(float(rng.uniform(-3, 3)), 3), 's': s})
+    for q in pieces:                                                       # (basalt, bare on top too: pale ground on its ledges was bright patches in the red ash)
+        q['b'] = 1
+    more = (h < LF['level'] - 0.4) & ((lake_d < 7.0) | ndi.binary_dilation(hot & (lake_d < 14), iterations=2)) & (lake_d < 9.0) & ((rock_d > -7.0) | hot)
+    print('the Lake of Fire:', {k: [len(q['p']) for q in v] for k, v in (('shore', shore), ('rock', rock), ('ridge', land))}, len(pieces), 'pieces; lava cells', int(hot.sum()), '->', int((hot | more).sum()))
+    return h, pieces, more | hot
+
+
 def mouths(h):
     """The rock the Onu-Koro tunnels' mouths open in: the kit's modules with a way in, and the walls either side, as
     each landmark lists them (tools/landmarks/game_export.mjs MOUTH_ROCK)."""
@@ -516,6 +666,12 @@ def main():
         print(f'the whole island: {len(ls)} cliff lines, {km:.1f} km, drops {np.percentile(np.concatenate([q["crest"] - q["foot"] for q in ls]), (10, 50, 90)).round(1)} m (not built: AREAS)')
         return
     h, sites = raw.copy(), []
+    h, rocks, hot = lake(T, h)
+    if 'lava_raw' not in T:
+        T['lava_raw'] = T['lava_mask']
+    T['lava'] = np.where(hot & ~T['lava_raw'], L.LAKE_OF_FIRE['level'], T['lava']).astype(T['lava'].dtype)
+    T['lava_mask'] = hot
+    sites.append({'id': 'lake_of_fire', 'pieces': rocks})
     for area in AREAS:
         rng = np.random.default_rng(area['seed'])
         lines = [dict(q, id=f"{area['id']}{i}") for i, q in enumerate(find(raw, area)) if len(q['p']) >= 24]
@@ -537,6 +693,7 @@ def main():
     for area in AREAS:
         gxw, gzw = W.grid_xz()
         out |= (gxw > area['x'][0] - 14) & (gxw < area['x'][1] + 10) & (gzw > area['z'][0] - 10) & (gzw < area['z'][1] + 14)
+    out |= (T['lake_d'] < 34.0)                                                          # (the lake's own walls: `lake`)
     ihu = T['ihu'].astype(np.float64)
     away = F.smoothstep(0.0, 9.0, ndi.distance_transform_edt(~out) * W.CELL)            # (the bands thin out toward what is kept)
     flank = F.smoothstep(22.0, 40.0, ihu)

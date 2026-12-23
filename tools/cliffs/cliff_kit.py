@@ -11,7 +11,7 @@ textures of their own: the game paints them with the ground's own shader (src/js
 the stone, the grass or the snow of the place it stands in. What a module carries per corner is
     COLOR  r  how open it lies to the sky and to its neighbours (occlusion, 0 deep in a cleft .. 1)
            g  how sharp an edge it is (0.5 flat, 1 an arris that catches the light, 0 a crease)
-           b  turf: 1 on the cushion of ground over the crest, whatever its slope
+           b  turf: 1 on the cushion of ground over the crest, whatever its slope; 0.25 bare rock, even where it lies flat
 
 Frame: +y out of the cliff, z up, z = 0 its foot (its body goes 2 m under), x along the wall; a wall is WIDE m wide and
 its blocks reach past that on either side, so neighbours grow into each other. Its back is closed, and plain (it stands in the hill, or shows on a ridge).
@@ -34,6 +34,8 @@ ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['.']
 OUT = ARGS[0]
 OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in ARGS[1:])
 WIDE = 10.0
+BARE = 0.25                                                             # COLOR b: bare rock, no ground on what lies flat (terrainMaterial.js; 1: turf)
+GREAT = (26.0, 50.0)                                                    # a great wall's width and height (see `great`)
 V = Vector
 
 
@@ -153,6 +155,256 @@ def turf(rng, w, h, line, top=lambda u: 1.0, lip=0.75):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return bm
+
+
+def great(kind):
+    """
+    A great wall of basalt, 26 m wide and 50 high, as a lava flow cooled and the weather took it (the owner: "look at real
+    volcanic/basaltic cliffs"; USGS on the Columbia River basalt, the walls of Crater Lake): thick upright columns below (the
+    colonnade), broken off at every height; over them a taller rough band of thin columns that lean and fan (the entablature);
+    a rubbly slope to the crest; gullies that part it into buttresses, and a cone of fallen blocks under each. No band runs
+    level or unbroken along it.
+    """
+    w, h = GREAT
+
+    def make(rng):
+        bm = bmesh.new()
+        ph = [rng.uniform(0, 6.28) for _ in range(6)]
+        gul = {'a': [(-4.5, 4.4, 2.0), (7.0, 2.6, 1.3)], 'b': [(2.5, 5.2, 2.6)], 'c': [(-8.0, 3.0, 1.4), (0.5, 3.4, 1.5), (8.6, 2.4, 1.1)]}[kind]
+        butt = {'a': 1.7, 'b': 2.5, 'c': 1.2}[kind]
+        U = lambda x: max(-1.0, min(1.0, x / (w / 2)))
+        end = lambda x: 1 - abs(U(x)) ** 5
+        notch = lambda x: sum(d * math.exp(-((x - g) / k) ** 2) for g, d, k in gul)
+        line = lambda x: end(x) * (butt * math.sin(x * 0.33 + ph[0]) + 0.6 * math.sin(x * 0.95 + ph[1]) - notch(x))
+        joint = lambda x: h * (0.40 + 0.085 * math.sin(x * 0.27 + ph[2]) + 0.03 * math.sin(x * 0.9 + ph[3])) + notch(x) * 1.6      # (where the thick columns end)
+        brink = lambda x: h * (0.90 + 0.04 * math.sin(x * 0.4 + ph[4])) - notch(x) * 1.6                                      # (where the rubble begins)
+        crest = lambda x: h * (1.0 + 0.022 * math.sin(x * 0.7 + ph[5]) * end(x)) - notch(x) * 0.35
+        # the body behind it all: nothing shows through; its top slopes back to the crest
+        n, ring = 26, []
+        for i in range(n + 1):
+            x = -w / 2 - 0.5 + (w + 1.0) * i / n
+            y, a, b = line(x), brink(x), crest(x)
+            ring.append([bm.verts.new(q) for q in ((x, -11.5, -2.0), (x, y - 0.9, -2.0), (x, y - 1.5, joint(x)), (x, y - 2.4, a), (x, y - 5.0, b - 0.7), (x, y - 7.2, b - 2.6), (x, min(-11.5, y - 8.0), b - 9.0))])   # (its back goes down under the ground behind)
+        k = len(ring[0])
+        fs = [bm.faces.new((ring[i][q], ring[i][(q + 1) % k], ring[i + 1][(q + 1) % k], ring[i + 1][q])) for i in range(n) for q in range(k)]
+        fs += [bm.faces.new(ring[0][::-1]), bm.faces.new(ring[-1])]
+        bmesh.ops.recalc_face_normals(bm, faces=fs)
+        # the colonnade: three rows, the front ones broken off low, some gone altogether
+        for row, (y0, gone, lo, hi) in enumerate(((-0.7, 0.0, 0.86, 1.08), (0.55, 0.22, 0.35, 1.0), (1.8, 0.5, 0.12, 0.62))):
+            x = -w / 2 - 0.4
+            while x < w / 2 + 0.6:
+                r = rng.uniform(0.85, 1.45)
+                x += r * 0.86
+                near = notch(x)
+                if rng.random() >= gone + 0.12 * near:
+                    t = joint(x) * rng.uniform(lo, hi)
+                    lean = 0.5 * math.sin(x * 0.2 + ph[2])
+                    cuts = [-2.0] + sorted(t * rng.uniform(0.2, 0.9) for _ in range(rng.choice((0, 1, 1, 2)))) + [t]
+                    py = line(x) + y0 + rng.uniform(-0.25, 0.25)
+                    for c0, c1 in zip(cuts, cuts[1:]):
+                        block(bm, plan(x, py, r, r * 0.95, rng, n=rng.choice((5, 6, 6))), c0 - (0.8 if c0 > 0 else 0), c1, lean=(lean * (c1 - c0) / h * 3, -0.1), taper=0.97,
+                              tilt=(rng.uniform(-0.16, 0.16), rng.uniform(-0.25, 0.05)), chip=0.15)
+                        py -= rng.uniform(0.0, 0.28)
+                x += r * 0.86
+        # the entablature: thin columns in fans that lean this way and that, broken in lengths, standing out here and hollowed there
+        for row, (y0, gone) in enumerate(((-1.25, 0.0), (-0.45, 0.2))):
+            x = -w / 2 - 0.4
+            while x < w / 2 + 0.6:
+                r = rng.uniform(0.5, 0.95)
+                x += r * 0.86
+                z0, z1 = joint(x) - 2.0, brink(x) + rng.uniform(-3.2, 2.4)
+                fan = 3.4 * math.sin(x * 0.42 + ph[3]) * end(x)
+                cuts = [0.0] + sorted(rng.uniform(0.12, 0.92) for _ in range(rng.choice((1, 2, 3)))) + [1.0]
+                for f0, f1 in zip(cuts, cuts[1:]):
+                    if row and rng.random() < gone + 0.1 * notch(x):
+                        continue
+                    a, b = z0 + (z1 - z0) * f0, z0 + (z1 - z0) * f1
+                    out = line(x) + y0 - 1.0 * (f0 + f1) / 2 + 0.75 * math.sin(x * 0.7 + f0 * 5.0 + ph[1]) + rng.uniform(-0.3, 0.3)
+                    block(bm, plan(x + fan * f0 ** 1.4, out, r, r * 1.1, rng, n=rng.choice((4, 5, 5, 6))), a - 0.7, b, lean=(fan * (f1 ** 1.4 - f0 ** 1.4), rng.uniform(-0.5, 0.1)), taper=0.95,
+                          tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.4, 0.1)), chip=0.15)
+                x += r * 0.86
+        # the flow's rubbly top: blocks bedded in the slope up to the crest
+        for _ in range(150):
+            x, f = rng.uniform(-w / 2, w / 2), rng.random()
+            r = rng.uniform(0.7, 1.7) * (1.1 - 0.3 * f)
+            z = brink(x) + (crest(x) - 0.6 - brink(x)) * f
+            y = line(x) - 2.5 - 2.9 * f + rng.uniform(-0.3, 0.3)
+            block(bm, plan(x, y, r * 1.15, r, rng, turn=rng.uniform(0, 6)), z - r * 2.2, z + r * rng.uniform(0.2, 0.6), lean=(rng.uniform(-0.3, 0.3), rng.uniform(-0.4, 0.0)),
+                  taper=rng.uniform(0.75, 0.92), tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.45, 0.1)), chip=0.25)
+        for _ in range(45):                                            # (and over it, going down into the ground behind)
+            x, f = rng.uniform(-w / 2, w / 2), rng.random()
+            r, z = rng.uniform(0.7, 1.6), crest(x) - 0.7 - 2.2 * f
+            block(bm, plan(x, line(x) - 4.8 - 2.6 * f, r * 1.2, r, rng, turn=rng.uniform(0, 6)), z - 2.5, z + r * rng.uniform(0.1, 0.5), taper=rng.uniform(0.7, 0.9),
+                  tilt=(rng.uniform(-0.3, 0.3), rng.uniform(0.0, 0.4)), chip=0.25)
+        # what fell: a cone of blocks under every gully, a scatter along the rest
+        for g, d, k_ in gul:
+            for _ in range(int(16 + d * 5)):
+                f = rng.random() ** 0.7
+                x = g + rng.gauss(0, 0.35 + f) * (1.2 + 2.4 * f)
+                r = rng.uniform(0.5, 1.0) + 0.9 * f * rng.random()
+                z = (1 - f) * d * 2.3 - 0.5
+                block(bm, plan(x, line(g) + 1.0 + f * (d + 3.2), r, r * rng.uniform(0.75, 1.1), rng, turn=rng.uniform(0, 6)), -2.0, z + r * rng.uniform(0.3, 0.9),
+                      lean=(rng.uniform(-0.3, 0.3), 0.2), taper=rng.uniform(0.5, 0.75), tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.6, 0.0)), chip=0.25)
+        for _ in range(12):
+            x, r = rng.uniform(-w / 2, w / 2), rng.uniform(0.5, 1.4)
+            block(bm, plan(x, line(x) + rng.uniform(1.8, 4.2), r, r, rng, turn=rng.uniform(0, 6)), -2.0, r * rng.uniform(0.5, 1.3), taper=0.7, tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.2)), chip=0.25)
+        return bm, None                                                 # (no cushion: such a crest is bare, the ground begins behind it)
+    return make
+
+
+SPAN = (10.0, 6.3, 10.66)                                                # the bridge's: a piece's length, half its way's width, its way's height over the foot
+
+
+def lattice(kind):
+    """The heads of the span's columns: [(x, y, r, the outline's turn)], six-sided, its two ends the same in every piece."""
+    rng, out, d = random.Random(77), [], 1.25
+    rows = int(round(SPAN[1] * 2 / (d * 0.8)))
+    for i in range(8):
+        for k in range(rows + 1):
+            out.append((-5.0 + d * i + rng.uniform(-0.1, 0.1), -SPAN[1] + 2 * SPAN[1] * (k + 0.5 * (i % 2)) / rows + rng.uniform(-0.1, 0.1), d * 0.6))
+    return [q for q in out if abs(q[1]) < SPAN[1] - 0.6]                   # (the edge stones stand where the last would hang over)
+
+
+def span(kind):
+    """Ten metres of the bridge over the Lake of Fire: a dyke of the same basalt (the owner: the new cliffs "on the bridge as
+    well"), its columns broken off in steps down both sides; the way over it is their worn heads (`heads`)."""
+    w, half, h = SPAN
+
+    def make(rng):
+        bm = bmesh.new()
+        ph = [rng.uniform(0, 6.28) for _ in range(4)]
+        block(bm, [(-w / 2 - 0.3, -half - 0.2), (w / 2 + 0.3, -half - 0.2), (w / 2 + 0.3, half + 0.2), (-w / 2 - 0.3, half + 0.2)], -2.0, h - 0.2, taper=1.0, chip=0.02)
+        for e in (-1, 1):
+            line = lambda x: half + (1 - abs(x / 5.0) ** 4 if abs(x) < 5 else 0) * 0.5 * math.sin(x * 0.8 + ph[0] + e)
+            for y0, gone, lo, hi in ((-0.1, 0.0, 1.015, 1.075), (0.85, 0.08, 0.62, 0.99), (1.85, 0.25, 0.25, 0.74), (2.6, 0.5, 0.08, 0.36)):
+                x = -w / 2 - 0.3
+                while x < w / 2 + 0.3:
+                    r = rng.uniform(0.46, 0.8)
+                    x += r * 0.86
+                    if rng.random() >= gone:
+                        t = h * rng.uniform(lo, hi)
+                        cuts = [-2.0] + sorted(t * rng.uniform(0.25, 0.9) for _ in range(rng.choice((0, 1, 1)))) + [t]
+                        py = e * (line(x) + y0 + rng.uniform(-0.14, 0.14))
+                        for c0, c1 in zip(cuts, cuts[1:]):
+                            block(bm, plan(x, py, r, r * 0.95, rng, n=rng.choice((5, 6, 6))), c0 - (0.6 if c0 > 0 else 0), c1, taper=0.97,
+                                  tilt=(rng.uniform(-0.14, 0.14), e * rng.uniform(-0.2, 0.04)), chip=0.1)
+                            py -= e * rng.uniform(0.0, 0.15)
+                    x += r * 0.86
+            for _ in range(6):
+                x, r = rng.uniform(-w / 2, w / 2), rng.uniform(0.4, 0.9)
+                block(bm, plan(x, e * (line(x) + rng.uniform(2.6, 3.8)), r, r, rng, turn=rng.uniform(0, 6)), -2.0, r * rng.uniform(1.6, 2.6), taper=0.7, tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)), chip=0.2)
+        return bm, None
+    return make
+
+
+def heads(kind, lod):
+    """The way over a span: the columns' heads side by side, worn, a dark joint round each. An object with its COLOR."""
+    w, half, h = SPAN
+    me, vs, fs, cs = bpy.data.meshes.new('heads'), [], [], []
+    rng = random.Random({'a': 5, 'b': 6}[kind])
+    if lod == 2:
+        vs, fs, cs = [(-w / 2, -half, h), (w / 2, -half, h), (w / 2, half, h), (-w / 2, half, h)], [(0, 1, 2, 3)], [(0.86, 0.5)] * 4
+    else:
+        for x, y, r in lattice(kind):
+            edge = x < -4.9
+            q = random.Random(int(y * 50)) if edge else rng                   # (a joint between two pieces: alike in both)
+            z, tx, ty, tone = h + q.uniform(-0.03, 0.04), q.uniform(-0.035, 0.035), q.uniform(-0.035, 0.035), q.uniform(0.74, 1.0)
+            o = [(math.cos(a) * r * k, math.sin(a) * r * k * 0.92) for a, k in ((math.radians(60 * i + 30 + q.uniform(-7, 7)), q.uniform(0.96, 1.08)) for i in range(6))]
+            b = len(vs)
+            vs += [(x + a * 0.86, y + c * 0.86, z + a * tx + c * ty) for a, c in o]
+            cs += [(tone, 0.5)] * 6
+            fs.append(tuple(b + i for i in range(6)))
+            if lod == 0:
+                vs += [(x + a, y + c, z - 0.16) for a, c in o]
+                cs += [(0.2, 0.35)] * 6
+                fs += [(b + 6 + i, b + 6 + (i + 1) % 6, b + (i + 1) % 6, b + i) for i in range(6)]
+    me.from_pydata(vs, [], fs)
+    me.update()
+    col = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT')
+    for i, (a, e) in enumerate(cs):
+        col.data[i].color = (a, e, BARE, 1.0)
+    o = bpy.data.objects.new('heads', me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+LOW = (12.0, 10.0)                                                       # the low basalt's: a piece's width and height
+
+
+def basalt(kind):
+    """
+    A low wall of the same basalt, for the lake's shore and the city's rock (the owner: "use the basalt cliffs all around the
+    lava lake"): upright columns side by side, broken off in groups at one height or another, down to the lava; its crest the
+    worn heads of the columns behind, one a hand higher than the next, that sink into the ground: no slab laid on a wall.
+    """
+    w, h = LOW
+
+    def make(rng):
+        bm = bmesh.new()
+        ph = [rng.uniform(0, 6.28) for _ in range(5)]
+        end = lambda x: max(0.0, 1 - abs(x / (w / 2)) ** 4)
+        butt = {'a': 0.7, 'b': 1.1, 'c': 0.5}[kind]
+        line = lambda x: end(x) * (butt * math.sin(x * 0.55 + ph[0]) + 0.35 * math.sin(x * 1.5 + ph[1]))
+        group = lambda x, k: 0.5 + 0.5 * math.sin(x * (0.75 + 0.2 * k) + ph[2 + k % 3])                  # (a clump of columns breaks off together)
+        n, ring = 14, []                                                 # the body: nothing shows through; behind, it goes down under the ground
+        for i in range(n + 1):
+            x = -w / 2 - 0.3 + (w + 0.6) * i / n
+            y = line(x)
+            ring.append([bm.verts.new(q) for q in ((x, -6.0, -2.0), (x, y - 0.6, -2.0), (x, y - 0.6, h - 0.45), (x, y - 2.6, h - 0.7), (x, -6.0, h - 3.6))])
+        k = len(ring[0])
+        fs = [bm.faces.new((ring[i][q], ring[i][(q + 1) % k], ring[i + 1][(q + 1) % k], ring[i + 1][q])) for i in range(n) for q in range(k)]
+        fs += [bm.faces.new(ring[0][::-1]), bm.faces.new(ring[-1])]
+        bmesh.ops.recalc_face_normals(bm, faces=fs)
+        for row, (y0, gone, lo, hi) in enumerate(((-0.55, 0.0, 0.95, 1.02), (0.3, 0.08, 0.62, 1.0), (1.15, 0.3, 0.26, 0.8), (1.95, 0.55, 0.06, 0.42))):
+            x = -w / 2 - 0.3
+            while x < w / 2 + 0.4:
+                r = rng.uniform(0.5, 0.95)
+                x += r * 0.86
+                g = group(x, row)
+                if rng.random() >= gone * (1.5 - g):
+                    t = h * (lo + (hi - lo) * min(1.0, max(0.0, g + rng.uniform(-0.22, 0.22))))
+                    cuts = [-2.0] + sorted(t * rng.uniform(0.2, 0.9) for _ in range(rng.choice((0, 0, 1, 1, 2)))) + [t]
+                    py = line(x) + y0 + rng.uniform(-0.15, 0.15)
+                    for c0, c1 in zip(cuts, cuts[1:]):
+                        block(bm, plan(x, py, r, r * 0.95, rng, n=rng.choice((5, 6, 6))), c0 - (0.6 if c0 > 0 else 0), c1, lean=(0.012 * (c1 - c0) * math.sin(x * 0.4 + ph[4]), -0.04), taper=0.97,
+                              tilt=(rng.uniform(-0.12, 0.12), rng.uniform(-0.2, 0.04)), chip=0.12)
+                        py -= rng.uniform(0.0, 0.18)
+                x += r * 0.86
+        for row in range(4):                                             # the heads behind the brink, lower and fewer into the ground
+            x = -w / 2 + rng.uniform(-0.3, 0.6)
+            while x < w / 2 + 0.2:
+                r = rng.uniform(0.55, 0.95)
+                x += r * 0.84
+                if rng.random() > 0.12 * row:
+                    t = h + rng.uniform(-0.38, 0.16) - 0.13 * row
+                    block(bm, plan(x, line(x) - 1.35 - 0.95 * row + rng.uniform(-0.15, 0.15), r, r * 0.95, rng, n=rng.choice((5, 6, 6))), t - 2.4, t, taper=0.98,
+                          tilt=(rng.uniform(-0.09, 0.09), rng.uniform(-0.09, 0.09)), chip=0.1)
+                x += r * 0.84
+        for _ in range(7):
+            x, r = rng.uniform(-w / 2 + 0.6, w / 2 - 0.6), rng.uniform(0.4, 0.95)
+            block(bm, plan(x, line(x) + rng.uniform(2.2, 3.3), r, r, rng, turn=rng.uniform(0, 6)), -2.0, r * rng.uniform(1.4, 2.6), taper=0.72, tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.2)), chip=0.2)
+        return bm, None
+    return make
+
+
+def basalt_top(rng):
+    """The worn heads of the same columns, six rows deep, laid behind a low wall where its ground shows (the city's rock, up to
+    the foot of its wall): their tops about z = 0, each a hand higher or lower than the next."""
+    bm = bmesh.new()
+    w = LOW[0]
+    vs = [bm.verts.new((x, y, z)) for x in (-w / 2 - 0.2, w / 2 + 0.2) for y in (-3.0, 2.6) for z in (-3.0, -0.5)]
+    fs = [bm.faces.new([vs[i] for i in f]) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4))]
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+    for row in range(6):
+        x = -w / 2 - 0.3 + (0.6 if row % 2 else 0.0)
+        while x < w / 2 + 0.3:
+            r = rng.uniform(0.6, 1.05)
+            x += r * 0.84
+            t = rng.uniform(-0.22, 0.14) + 0.12 * math.sin(x * 0.8 + row * 0.7) - 0.05 * row
+            block(bm, plan(x, -2.5 + row * 1.0 + rng.uniform(-0.15, 0.15), r, r * 0.95, rng, n=rng.choice((5, 6, 6))), -3.0, t, taper=0.98,
+                  tilt=(rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08)), chip=0.1)
+            x += r * 0.84
+    return bm, None
 
 
 # ------------------------------------------------------------------------------------------------ the modules
@@ -340,6 +592,16 @@ MODULES = {
     'talus': (lambda rng: (talus(rng), None), 900),
     'cave_gate': (_cave(), 2600, _bore()),
     'cave_mouth': (_cave(True), 2600, _bore(True)),
+    # (new ones after the old: a module's seed is its place in this list)
+    'great_a': (great('a'), 6000),
+    'great_b': (great('b'), 6000),
+    'great_c': (great('c'), 6000),
+    'span_a': (span('a'), 2000),
+    'span_b': (span('b'), 2000),
+    'basalt_a': (basalt('a'), 2400),
+    'basalt_b': (basalt('b'), 2400),
+    'basalt_c': (basalt('c'), 2400),
+    'basalt_top': (basalt_top, 1100),
 }
 
 
@@ -406,7 +668,7 @@ def dim(p):
     return 1.0 - 0.97 * ease((-0.5 - p.y) / 2.4)
 
 
-def paint(o, ref, turfy, reach=3.5, way=False):
+def paint(o, ref, turfy, reach=3.5, way=False, flat=0.0):
     """COLOR per corner (see the head): occlusion and edges read off the fine body `ref`."""
     me = o.data
     tree = ref
@@ -438,7 +700,7 @@ def paint(o, ref, turfy, reach=3.5, way=False):
     col = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT') if not me.color_attributes else me.color_attributes[0]
     for i in range(len(me.vertices)):
         lin = lambda x: x                                             # (data, not a colour: written as it is, see export)
-        col.data[i].color = (lin(ao[i]), lin(ed[i]), 1.0 if turfy else 0.0, 1.0)
+        col.data[i].color = (lin(ao[i]), lin(ed[i]), 1.0 if turfy else flat, 1.0)
 
 
 def join(objs, name):
@@ -465,7 +727,7 @@ def main():
         bmesh.ops.recalc_face_normals(rbm, faces=rbm.faces[:])
         body = to_obj(name + '_hp', rbm)
         m = body.modifiers.new('rm', 'REMESH')
-        m.mode, m.voxel_size = 'VOXEL', 0.13
+        m.mode, m.voxel_size = 'VOXEL', 0.2 if name.startswith('great') else 0.13
         sm = body.modifiers.new('sm', 'SMOOTH')
         sm.factor, sm.iterations = 0.5, 2
         apply(body)
@@ -496,9 +758,9 @@ def main():
             bpy.context.scene.collection.objects.link(b)
             total = budget * share
             t_share = total * 0.2 if turf_o else 0
-            reduce(b, total - t_share, back=tbm is not None or bool(bore))
-            paint(b, ref, False, way=bool(bore))
-            parts = [b]
+            reduce(b, total - t_share, back=tbm is not None or bool(bore) or name.startswith(('great', 'span', 'basalt')))
+            paint(b, ref, False, way=bool(bore), flat=BARE if name.startswith(('great', 'span', 'basalt')) else 0.0)
+            parts = [b] + ([heads(name[-1], lod)] if name.startswith('span') else [])
             if turf_o:
                 t = turf_o.copy()
                 t.data = turf_o.data.copy()

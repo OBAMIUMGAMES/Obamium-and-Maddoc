@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
+import { parseKit } from '../../src/js/world/propsData.js';
+import { cliffGrid } from '../../src/js/world/cliffs.js';
 import { CONFIG } from '../../src/js/config.js';
 import { parseLandmark, landmarkMound } from '../../src/js/world/landmarksData.js';
 
@@ -36,11 +38,28 @@ for (const p of site.pieces) {
   const g = moundOf.get(id);
   if (g) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: `landmark:${id}` });
 }
+// the cliffs' modules round the site, solid as the game makes them (cliffs.js): Ta-Koro's bridge is made of them
+{
+  const kit = parseKit(new Uint8Array(readFileSync(resolve(here, '../../assets/world/kits/cliffs.glb')))), grids = new Map();
+  for (const p of (meta.cliffs || []).flatMap((s) => s.pieces)) {
+    if (!kit.has(`cliff_${p.m}`) || !(Math.hypot(p.x - site.at[0], p.z - site.at[1]) < 260)) continue;
+    if (!grids.has(p.m)) grids.set(p.m, cliffGrid(kit, p.m, CONFIG.matanui.cliffs));
+    ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw, s: p.s || 1, g: grids.get(p.m), id: `cliff:${p.m}` });
+  }
+}
 
 // the ways: from a to b in the piece's Blender frame (m, before its scale), the starts spread `wide` m either side of a
 const WAYS = {
+  ta_shore: [{ name: 'in', a: [0, -12], b: [0, 9], wide: 6 }, { name: 'out', a: [0, 9], b: [0, -12], wide: 3.6 }],
   ta_gate: [{ name: 'out-in', a: [0, 9], b: [0, -14], wide: 4 }, { name: 'in-out', a: [0, -14], b: [0, 9], wide: 4 }],
   ta_wall_stair: [{ name: 'up', a: [-10, 3.15], b: [4.2, 3.15], wide: 1.0, top: 7.0 }, { name: 'down', a: [4.2, 3.15], b: [-10, 3.15], wide: 0.6, from: 9 }],
+  // (the city's own streets and stairs, in the plan's frame: data/ta_koro_plan.json)
+  ta_middle: [{ name: 'boulevard', a: [0, -66], b: [0, -10], wide: 5 }, { name: 'bridge in', a: [0, -150], b: [0, -74], wide: 3.2, far: 1800 }, { name: 'bridge out', a: [0, -74], b: [0, -150], wide: 3.2, far: 1800 }, { name: 'grand up', a: [0, -11], b: [0, 0.6], wide: 6.5, top: 3.5 }, { name: 'grand down', a: [0, 0.6], b: [0, -13], wide: 6.5, from: 5 },
+    ...[-13, 13].flatMap((x) => [{ name: 'shrine up', a: [x, 13.5], b: [x, 25], wide: 2.4, from: 5, top: 7.5 }, { name: 'shrine down', a: [x, 25], b: [x, 13.5], wide: 2.4, from: 9 }]),
+    ...[-17, 17].map((x) => ({ name: 'arcade', a: [x - 6, -5.2], b: [x + 6, -5.2], wide: 0.5 }))],
+  ta_castle: [{ name: 'castle up', a: [0, 30.5], b: [0, 50], wide: 5, from: 9, top: 13.5 }, { name: 'castle down', a: [0, 50], b: [0, 30.5], wide: 2, from: 15 }],
+  ta_west: [{ name: 'lane up', a: [-69, -25], b: [-69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [-58, 8.5], b: [-58, 19], wide: 2, from: 5, top: 7.5 }],
+  ta_east: [{ name: 'lane up', a: [69, -25], b: [69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [58, 8.5], b: [58, 19], wide: 2, from: 5, top: 7.5 }],
   ga_gate: [{ name: 'out-in', a: [0, 9], b: [0, -9], wide: 4 }, { name: 'in-out', a: [0, -9], b: [0, 9], wide: 4 }],
 };
 const only = flags.only ? String(flags.only).split(',').map(Number) : null;
@@ -60,7 +79,7 @@ site.pieces.forEach((p, i) => {
       let [x, z] = local(p, w.a[0] - uy * o, w.a[1] + ux * o);
       let y = ground.height(x, z, w.from ? p.y + w.from : p.y + 1.5), still = 0, tx, tz, done = false;
       n++;
-      for (let s = 0; s < 900 && !done; s++) {
+      for (let s = 0; s < (w.far || 900) && !done; s++) {
         const [bx, by] = back(p, x, z), along = (bx - w.a[0]) * ux + (by - w.a[1]) * uy;
         // (the stick held for the far end; the first steps a little off, as thumbs are)
         const [gx, gz] = local(p, w.b[0], w.b[1]);

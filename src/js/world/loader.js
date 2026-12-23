@@ -255,26 +255,29 @@ export async function landmarkTextures(src, { maxAnisotropy = 1, small = false }
   const textures = {};
   let bytes = 0;
   const anisotropy = Math.min(4, maxAnisotropy);
+  const repeats = (k) => k.startsWith('mason_');                    // (a picture many pieces share, run on past its edge: game_export.mjs sharedMaterial)
   if (src.gpu) {
     const tails = new Map();
     const once = (tex) => { tex.onUpdate = () => { for (const m of tex.mipmaps) m.data = null; tex.onUpdate = null; }; return tex; };
-    const make = (b) => {
+    const runs = new Set();                       // (the pictures that repeat, by their larger levels' names)
+    const make = (b, repeat) => {
       const t = readGpuTexture(b);
-      const tex = gpuTexture(t, { anisotropy, skip: small && !t.head ? 1 : 0 });
+      const tex = gpuTexture(t, { anisotropy, repeat, skip: small && !t.head ? 1 : 0 });
+      if (repeat && t.head) runs.add(t.head);
       for (const m of tex.mipmaps) bytes += m.data.byteLength;
       // (a tail's few kilobytes are kept: its levels are the end of the whole picture's)
       if (t.head) { if (!tails.has(t.head)) tails.set(t.head, t); } else once(tex);
       return { tex, head: t.head };
     };
     for (const [k, f] of Object.entries(src.gpu)) {
-      const c = make(f.c), n = make(f.n);
+      const c = make(f.c, repeats(k)), n = make(f.n, repeats(k));
       textures[k] = { colour: c.tex, normal: n.tex, heads: [c.head, n.head] };
     }
     const stream = createTextureStream({ load: loadHead,
-      make: (hash, b) => once(gpuTexture(wholePicture(tails.get(hash), b, astcBytes), { anisotropy, skip: small ? 1 : 0 })) });
+      make: (hash, b) => once(gpuTexture(wholePicture(tails.get(hash), b, astcBytes), { anisotropy, repeat: runs.has(hash), skip: small ? 1 : 0 })) });
     return { textures, bytes, stream };
   }
-  const tex = async (b, srgb) => {
+  const tex = async (b, srgb, repeat) => {
     let img = await bitmapOf(b, 'image/jpeg');
     if (small && img.width > 1024 && typeof createImageBitmap === 'function') {
       try { img = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high' }); } catch (e) { /* (kept full size) */ }
@@ -282,13 +285,13 @@ export async function landmarkTextures(src, { maxAnisotropy = 1, small = false }
     const t = new THREE.Texture(img);
     t.flipY = false;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
     t.anisotropy = anisotropy;
     t.needsUpdate = true;
     return t;
   };
-  for (const [k, f] of Object.entries(src.tex || {})) textures[k] = { colour: await tex(f.c, true), normal: await tex(f.n, false) };
+  for (const [k, f] of Object.entries(src.tex || {})) textures[k] = { colour: await tex(f.c, true, repeats(k)), normal: await tex(f.n, false, repeats(k)) };
   return { textures, bytes };
 }
 

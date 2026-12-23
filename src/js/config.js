@@ -1169,7 +1169,8 @@ export const CONFIG = {
     // (`stream`: their pictures' larger levels are in memory only within `perRadius` m for each metre of a landmark's
     // radius, at least and at most `reach` m, let go `keep` x further out; looked at every `move` m. 24: a picture of 128
     // texels then has a texel to a pixel of a 1080-line screen or finer)
-    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
+    // (`fires`, fires.js: seen to `far` m, `size` times their bowls)
+    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, fires: { far: 700, size: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to

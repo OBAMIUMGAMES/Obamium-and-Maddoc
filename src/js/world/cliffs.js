@@ -128,7 +128,7 @@ export function createCliffs(o) {
       const id = batch.addInstance(ids.get(`${p.m}:2`));
       _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(_up, p.yaw), _s.setScalar(p.s || 1));
       batch.setMatrixAt(id, _m);
-      batch.setColorAt(id, _c.setRGB(p.g || 0, p.g2 ?? p.g ?? 0, p.t || 0));   // (not a colour: its ground's material, the next region's near it and its share, read by the shader)
+      batch.setColorAt(id, _c.setRGB((p.g || 0) + (p.b ? 0.25 : 0), p.g2 ?? p.g ?? 0, p.t || 0));   // (not a colour: its ground's material, the next region's near it and its share, and whether it is bare rock (`b`), read by the shader)
       batch.setVisibleAt(id, false);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
       return { id, m: p.m, x: p.x, y: p.y, z: p.z, r: 7 * (p.s || 1), s: p.s || 1, level: 2, shown: false };

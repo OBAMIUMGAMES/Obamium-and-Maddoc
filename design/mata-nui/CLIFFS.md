@@ -10,16 +10,25 @@ has a real cliff, modules of drawn rock stand in front of the ground, painted by
   terrain, brushwork on the textures, moss only on what faces the sky.
 - The island in the story: Ta-Wahi's black cliffs over its beach, the pale cliffs round Naho Bay, Po-Wahi's sandstone
   cliffs, mesas and canyons, the icy cliffs of Ko-Wahi. Nothing was found for Le-Wahi and Onu-Wahi; theirs follow the ground.
+- Real basalt, for the walls at the Lake of Fire (0.52.0): a flow cooled in place has a colonnade of upright, mostly
+  six-sided columns below, a hackly entablature of thinner, fanned columns over it and a rubbly top, with broken blocks
+  in cones at its foot (US National Park Service on columnar jointing and Mount Mazama; US Geological Survey on the
+  Columbia River flows and the Dutton Cliff).
 - The Quaternius set holds loose rocks only (Rock_Medium_1-4, Rock_Big_1-2), no cliff modules, so the modules are ours.
 
 ## The kit
 
-`tools/cliffs/cliff_kit.py` (Blender) makes 18 modules: `wall_a` (upright planes), `wall_b` (shattered), `wall_c` (massive),
+`tools/cliffs/cliff_kit.py` (Blender) makes 27 modules: `wall_a` (upright planes), `wall_b` (shattered), `wall_c` (massive),
 `wall_low`, `wall_tall`, `wall_steps` (ledges), `wall_brow` (overhang), `headland`, `cove`, `end_left`, `end_right`, `pillar`,
 `pillar_lean`, `prow`, `crag`, `talus`, and two with a way in, `cave_gate` and `cave_mouth` (the Onu-Koro tunnels' mouths: 20 m wide,
 2,600 triangles; their opening is walked through, `cliffs.js` CLIFF_WAYS). The others 800-1,900 triangles near, about a third and an eighth of that further off. Closed
-all round but underneath. No textures: each corner carries its occlusion, how much of an edge it is, and whether it is turf. `preview.py` renders the
+all round but underneath.
+Since 0.52.0 also the Lake of Fire's basalt: `great_a/b/c` (26 m wide, 50 m high: colonnade, entablature, rubble, gullies and
+their cones of blocks; 6,000 / 2,160 / 720 triangles) and `span_a/b` (10 m of Ta-Koro's bridge, a dyke of columns whose worn
+heads are the road; 3,470 / 1,090 / 240). Their COLOR's third number is 0.25: bare stone, no ground on what lies flat. No textures: each corner carries its occlusion, how much of an edge it is, and whether it is turf. `preview.py` renders the
 kit from four sides; `pack.py` writes `assets/world/kits/cliffs.glb`.
+`basalt_a/b/c` (12 m wide, 10 high, stood at half to twice that; 2,400 / 860 / 290 triangles) are the low walls of the same basalt
+round the Lake of Fire: columns that break off in groups, a crest of worn heads that sinks into the ground, no cushion; `basalt_top` (1,100 triangles) is those heads alone, laid from the city's rim to the foot of its wall.
 
 ## Where they stand
 
@@ -31,6 +40,8 @@ kit from four sides; `pack.py` writes `assets/world/kits/cliffs.glb`.
 3. cuts the ground back behind each to one or two steps (15 m a tier, a 10 m ledge), by no more than 24 m of height;
 4. stands modules along it, broken rock at the foot, outcrops on the crest;
 5. leaves out what the ground finally buries (two valleys sharing a ridge), so no top shows in patches through a slope;
+   At the Lake of Fire (`lake`) the slope behind the city is one `great` wall as high as it is, not tiers; two more stand
+   a step before the lava fall's edges, so that it comes down a cleft; and the bridge is eight spans;
 6. where the ground falls away behind a cliff too (a ridge), stands a second wall back to back with the first.
 
 `03_export.py` gives a cliff one ground in each region it runs through: the commonest of the stone it stands in; always

@@ -195,12 +195,12 @@ Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 48/48 climbs and 3
 
 | Region | Climbs | Tallest | Obstacles | Places without a climb | Steep ground a hand holds | Steep ground not climbable (samples) |
 |---|---|---|---|---|---|---|
-| Ta-Wahi | 5 | 13.9 m | 6 | 3 | 79.6% of 3251 | lava_crust 664 |
-| Ga-Wahi | 3 | 10.3 m | 5 | 3 | 100.0% of 311 | none |
-| Po-Wahi | 12 | 19.0 m | 6 | 1 | 100.0% of 1616 | none |
-| Le-Wahi | 5 | 15.0 m | 6 | 4 | 100.0% of 2218 | none |
+| Ta-Wahi | 5 | 13.9 m | 6 | 3 | 86.4% of 3158 | lava_crust 430 |
+| Ga-Wahi | 3 | 10.0 m | 5 | 3 | 100.0% of 311 | none |
+| Po-Wahi | 12 | 20.1 m | 6 | 1 | 100.0% of 1616 | none |
+| Le-Wahi | 5 | 15.2 m | 6 | 4 | 100.0% of 2218 | none |
 | Ko-Wahi | 17 | 49.3 m | 2 | 1 | 100.0% of 21472 | none |
-| Onu-Wahi | 3 | 18.8 m | 6 | 1 | 100.0% of 694 | none |
+| Onu-Wahi | 3 | 19.1 m | 6 | 1 | 100.0% of 694 | none |
 | Kini-Nui | 3 | 11.7 m | 0 | 0 | - | - |
 
 ### Climbs
@@ -212,23 +212,23 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 |---|---|---|---|---|---|---|---|---|
 | `ta_c02` | Ta-Wahi | plateau (lake pala) | 13.6 m | rock | 484, 646 | pass: face, 9.7 s | pass: face, 12.2 s | pass: face, 9 s |
 | `ta_c03` | Ta-Wahi | overlook (north march) | 13.9 m | basalt | 201, 180 | pass: face, 16.4 s | pass: face, 20.4 s | pass: face, 15.8 s |
-| `ta_c05` | Ta-Wahi | plateau (ta beach) | 6.8 m | basalt | 948, -72 | pass: face, 3.7 s | pass: face, 10.5 s | pass: face, 3.1 s |
-| `ta_c06` | Ta-Wahi | plateau (ta beach) | 3.8 m | lava_crust | 831, -42 | pass: face, 5 s | pass: face, 6.2 s | pass: face, 4.5 s |
+| `ta_c05` | Ta-Wahi | plateau (ta beach) | 5.8 m | basalt | 948, -73 | pass: face, 9.6 s | pass: face, 10.7 s | pass: face, 9.1 s |
+| `ta_c06` | Ta-Wahi | plateau (ta beach) | 5.0 m | lava_crust | 818, -57 | pass: face, 3.5 s | pass: face, 4.4 s | pass: face, 2.9 s |
 | `ta_c07` | Ta-Wahi | waterview (lake pala) | 5.3 m | ash | 267, 594 | pass: face, 9.4 s | pass: face, 11.6 s | pass: face, 9 s |
 | `ga_c01` | Ga-Wahi | waterview (naho bay) | 6.9 m | sandstone | 145, -871 | pass: face, 5.8 s | pass: face, 7.3 s | pass: face, 5.4 s |
-| `ga_c02` | Ga-Wahi | waterview (naho falls) | 10.3 m | rock | 189, -615 | pass: face, 7.5 s | pass: face, 9.3 s | pass: face, 7 s |
-| `po_c01` | Po-Wahi | waterview (naho bay) | 18.1 m | canyon_strata | 176, -961 | pass: face, 14.7 s | pass: face, 18.4 s | pass: face, 14 s |
-| `po_c02` | Po-Wahi | waterview (tiro canyon) | 15.0 m | rock | 87, -912 | pass: face, 11 s | pass: face, 13.7 s | pass: face, 12.9 s |
-| `po_c04` | Po-Wahi | overlook (po junction) | 10.9 m | rock | 292, -1307 | pass: face, 7.8 s | pass: face, 9.7 s | pass: face, 7.1 s |
-| `po_c05` | Po-Wahi | waterview (tiro canyon) | 19.0 m | rock | 129, -964 | pass: face, 14 s | pass: face, 17.4 s | pass: face, 13.3 s |
-| `po_c06` | Po-Wahi | overlook (po junction) | 8.9 m | rock | 283, -1355 | pass: face, 6.6 s | pass: face, 8.2 s | pass: face, 6 s |
-| `po_c07` | Po-Wahi | canyon (tiro canyon) | 16.4 m | rock | -111, -1060 | pass: face, 12.7 s | pass: face, 15.8 s | pass: face, 12.1 s |
-| `po_c08` | Po-Wahi | overlook (tiro canyon) | 18.4 m | rock | -425, -959 | pass: face, 12.9 s | pass: face, 16.3 s | pass: face, 12.1 s |
+| `ga_c02` | Ga-Wahi | waterview (naho falls) | 10.0 m | rock | 185, -619 | pass: face, 7 s | pass: face, 8.6 s | pass: face, 6.4 s |
+| `po_c01` | Po-Wahi | waterview (naho bay) | 17.9 m | canyon_strata | 174, -961 | pass: face, 14.3 s | pass: face, 17.8 s | pass: face, 13.5 s |
+| `po_c02` | Po-Wahi | waterview (tiro canyon) | 15.5 m | rock | 83, -917 | pass: face, 11.3 s | pass: face, 14.1 s | pass: face, 10.6 s |
+| `po_c04` | Po-Wahi | overlook (po junction) | 17.6 m | canyon_strata | 289, -1336 | pass: face, 13.3 s | pass: face, 16.5 s | pass: face, 13 s |
+| `po_c05` | Po-Wahi | waterview (tiro canyon) | 19.6 m | rock | 132, -977 | pass: face, 13.3 s | pass: face, 16.5 s | pass: face, 12.7 s |
+| `po_c06` | Po-Wahi | overlook (po junction) | 7.6 m | rock | 278, -1355 | pass: face, 5 s | pass: face, 6.4 s | pass: face, 4.5 s |
+| `po_c07` | Po-Wahi | canyon (tiro canyon) | 15.8 m | rock | -111, -1057 | pass: face, 13.6 s | pass: face, 17 s | pass: face, 12.7 s |
+| `po_c08` | Po-Wahi | overlook (tiro canyon) | 18.2 m | rock | -425, -959 | pass: face, 13.3 s | pass: face, 16.5 s | pass: face, 12.7 s |
 | `po_c09` | Po-Wahi | plateau (quarry) | 9.2 m | rock | 315, -1254 | pass: face, 6.4 s | pass: face, 8.2 s | pass: face, 5.8 s |
-| `po_c10` | Po-Wahi | overlook (tiro canyon) | 18.7 m | rock | -372, -870 | pass: face, 13.8 s | pass: face, 17.2 s | pass: face, 13.2 s |
-| `po_c11` | Po-Wahi | waterview (tiro canyon) | 18.4 m | rock | 39, -1045 | pass: face, 13.2 s | pass: face, 16.1 s | pass: face, 12.4 s |
-| `po_c12` | Po-Wahi | overlook (tiro canyon) | 18.0 m | canyon_strata | -216, -940 | pass: face, 12.8 s | pass: face, 15.9 s | pass: face, 12.2 s |
-| `po_c13` | Po-Wahi | waterview (tiro canyon) | 18.7 m | rock | 37, -934 | pass: face, 13.3 s | pass: face, 16.5 s | pass: face, 12.6 s |
+| `po_c10` | Po-Wahi | overlook (tiro canyon) | 18.2 m | rock | -370, -875 | pass: face, 13.1 s | pass: face, 16.3 s | pass: face, 12.4 s |
+| `po_c11` | Po-Wahi | waterview (tiro canyon) | 20.1 m | rock | 36, -1046 | pass: face, 15.1 s | pass: face, 18.8 s | pass: face, 14.4 s |
+| `po_c12` | Po-Wahi | overlook (tiro canyon) | 19.8 m | canyon_strata | -217, -939 | pass: face, 12.9 s | pass: face, 16.2 s | pass: face, 12.3 s |
+| `po_c13` | Po-Wahi | waterview (tiro canyon) | 18.6 m | rock | 37, -933 | pass: face, 13.8 s | pass: face, 17 s | pass: face, 13 s |
 | `le_c01` | Le-Wahi | overlook (tren krom break) | 9.2 m | ash | 183, 696 | pass: face, 12.9 s | pass: face, 15.9 s | pass: face, 12.5 s |
 | `le_c05` | Le-Wahi | overlook (le kini) | 10.4 m | basalt | -102, 759 | pass: face, 23.7 s | pass: face, 29.3 s | pass: face, 23.3 s |
 | `le_c07` | Le-Wahi | plateau (le kini) | 10.1 m | basalt | -46, 647 | pass: face, 10.2 s | pass: face, 12.6 s | pass: face, 9.7 s |
@@ -249,14 +249,14 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `ko_c16` | Ko-Wahi | ascent (mount ihu) | 12.8 m | snow | -241, 42 | pass: face, 131.9 s | pass: face, 163.2 s | pass: face, 131.6 s |
 | `ko_c17` | Ko-Wahi | overlook (drifts) | 5.4 m | snow | -507, 13 | pass: face, 11.6 s | pass: face, 14.5 s | pass: face, 6.6 s |
 | `ko_c18` | Ko-Wahi | overlook (north march) | 13.8 m | snow | -60, 159 | pass: face, 28 s | pass: face, 34.7 s | pass: face, 28.2 s |
-| `onu_c01` | Onu-Wahi | shortcut (onu beach) | 18.8 m | rock | -465, -869 | pass: face, 14.3 s | pass: face, 17.6 s | pass: face, 13.6 s |
-| `onu_c02` | Onu-Wahi | overlook (tiro canyon) | 16.6 m | rock | -410, -813 | pass: face, 11.8 s | pass: face, 14.7 s | pass: face, 11.1 s |
-| `onu_c04` | Onu-Wahi | overlook (onu beach) | 18.5 m | rock | -468, -951 | pass: face, 14.5 s | pass: face, 18.1 s | pass: face, 13.3 s |
+| `onu_c01` | Onu-Wahi | shortcut (onu beach) | 19.1 m | rock | -464, -865 | pass: face, 13.8 s | pass: face, 17.1 s | pass: face, 13.1 s |
+| `onu_c02` | Onu-Wahi | overlook (tiro canyon) | 16.9 m | rock | -408, -815 | pass: face, 12.1 s | pass: face, 14.9 s | pass: face, 11.2 s |
+| `onu_c04` | Onu-Wahi | overlook (onu beach) | 18.6 m | rock | -467, -952 | pass: face, 12.9 s | pass: face, 16 s | pass: face, 13.3 s |
 | `kini_c01` | Kini-Nui | kini (kini nui) | 8.3 m | snow | -255, 324 | pass: face, 5.5 s | pass: face, 7 s | pass: face, 5 s |
 | `kini_c02` | Kini-Nui | kini (kini nui) | 7.3 m | rock_brown | -243, 402 | pass: face, 17.8 s | pass: face, 22 s | pass: face, 17.4 s |
 | `kini_c03` | Kini-Nui | kini (mount ihu) | 11.7 m | snow | -338, 139 | pass: face, 10.4 s | pass: face, 12.5 s | pass: face, 78 s |
 | `ga_c04` | Ga-Wahi | waterview (naho falls) | 7.8 m | mossy_outcrop | 323, -564 | pass: face, 9 s | pass: face, 11.1 s | pass: face, 8.7 s |
-| `le_c09` | Le-Wahi | plateau (lake kanae) | 15.0 m | rock | 60, 840 | pass: face, 10.8 s | pass: face, 13.4 s | pass: face, 10.1 s |
+| `le_c09` | Le-Wahi | plateau (lake kanae) | 15.2 m | rock | 56, 840 | pass: face, 10.9 s | pass: face, 16.8 s | pass: face, 14.3 s |
 | `ko_c03` | Ko-Wahi | ascent (hura mafa) | 6.9 m | rock_alpine | -10, -429 | pass: face, 135.1 s | pass: face, 167.2 s | pass: face, 136.8 s |
 
 ### Places without a natural climb
@@ -285,7 +285,7 @@ Each cell: what VAULT did walking at it (`vault`, or `leap`: jumped over by a bo
 
 | id | Region | Kind | Model | Height | Depth | At (x, z) | Toaku | Super Tahu | Dreadnought |
 |---|---|---|---|---|---|---|---|---|---|
-| `ta_v01` | Ta-Wahi | rock | basalt_moon_b | 0.82 m | 1.19 m | 986, 264 | pass: leap | pass: leap | pass: leap |
+| `ta_v01` | Ta-Wahi | rock | basalt_moon_b | 1.01 m | 1.30 m | 986, 264 | pass: leap | pass: vault | pass: leap |
 | `ta_v02` | Ta-Wahi | rock | basalt_moon_a | 1.19 m | 1.15 m | 621, 472 | pass: vault | pass: vault | pass: leap |
 | `ta_v03` | Ta-Wahi | rock | basalt_moon_b | 1.40 m | 1.44 m | 343, -41 | pass: vault | pass: vault | pass: leap |
 | `ta_v04` | Ta-Wahi | rock | basalt_moon_a | 1.26 m | 1.52 m | 542, 274 | pass: vault | pass: vault | pass: leap |
@@ -299,7 +299,7 @@ Each cell: what VAULT did walking at it (`vault`, or `leap`: jumped over by a bo
 | `po_v01` | Po-Wahi | rock | boulder_namaqua_c | 1.36 m | 1.31 m | 323, -1539 | pass: vault | pass: vault | pass: leap |
 | `po_v02` | Po-Wahi | rock | boulder_namaqua_d | 0.81 m | 2.47 m | 456, -1509 | pass: leap | pass: leap | pass: leap |
 | `po_v03` | Po-Wahi | rock | boulder_namaqua_c | 1.28 m | 1.00 m | 93, -1030 | pass: vault | pass: vault | pass: leap |
-| `po_v04` | Po-Wahi | rock | boulder_namaqua_d | 0.85 m | 2.00 m | 36, -980 | pass: leap | pass: leap | pass: leap |
+| `po_v04` | Po-Wahi | rock | boulder_namaqua_d | 0.87 m | 1.33 m | 36, -980 | pass: leap | pass: leap | pass: leap |
 | `po_v05` | Po-Wahi | rock | boulder_namaqua_c | 1.27 m | 0.88 m | 361, -1517 | pass: vault | pass: vault | pass: leap |
 | `po_v06` | Po-Wahi | rock | boulder_namaqua_c | 1.28 m | 0.68 m | -442, -1259 | pass: vault | pass: vault | pass: leap |
 | `le_v01` | Le-Wahi | rock | moss_rock_d | 0.97 m | 1.38 m | -607, 632 | pass: leap | pass: vault | pass: leap |

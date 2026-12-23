@@ -97,6 +97,8 @@ vBary = vec3(1.0 - mnOwn.b, mnOwn.b, 0.0);
 vWPos = (mnPlace * vec4(position, 1.0)).xyz;
 vWNrm = mat3(mnPlace) * normal;
 vCliff = aCliff.xyz;
+// (a piece of bare rock - 0.25 on its ground's number, cliffs.js: what lies flat on it is its stone, no ground)
+vCliff.z = max(vCliff.z, 0.25 * step(0.1, mnOwn.r - floor(mnOwn.r + 0.05)));
 `;
 const VERT_MAIN = /* glsl */`
 vMat = aMat;
@@ -521,7 +523,7 @@ float mnSlope = length(mnN.xz) / max(mnN.y, 0.05);
 float mnSnow = dot(vBary, vec3(equal(floor(vMat + 0.5), vec3(MN_SNOW))));
 float mnRockK = smoothstep(uSteep.x, uSteep.y, mnSlope / (1.0 + mnSnow * mix(-0.08, 1.5, smoothstep(MN_SNOWLINE))) - uSteep.z * (0.5 + 0.5 * clamp(mnVar.y, -1.0, 1.0)));
 #if MN_CLIFF
-mnRockK = max(max(mnRockK, 1.0 - smoothstep(0.22, 0.36, vCliff.x)), smoothstep(0.42, 0.62, 1.0 - mnN.y)) * (1.0 - smoothstep(0.35, 0.65, vCliff.z));   // (the turf over a crest is ground whatever its slope; and where next to no light comes - a cave's floor - it is bare rock)
+mnRockK = max(max(mnRockK, 1.0 - smoothstep(0.22, 0.36, vCliff.x)), max(smoothstep(0.42, 0.62, 1.0 - mnN.y), smoothstep(0.1, 0.2, vCliff.z))) * (1.0 - smoothstep(0.35, 0.65, vCliff.z));   // (the turf over a crest is ground whatever its slope; and where next to no light comes - a cave's floor - it is bare rock)
 if (uMoss > 0.0) {
   // an old carving's moss (Naho Falls' mask): not turf on whatever lies flat - it covered every ledge of the mask edge to
   // edge, one side the other's mirror (the owner) - but a growth of its own: cushions where a broad noise has it take, thick
@@ -799,7 +801,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 24;
+export const TERRAIN_SHADER_VERSION = 26;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision

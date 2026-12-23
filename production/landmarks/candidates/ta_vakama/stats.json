@@ -1,36 +1,24 @@
 {
  "LOD0": {
-  "ta_vakama_stone_LOD0": 15998,
-  "ta_vakama_glow": 2,
-  "total": 16000
+  "ta_brick": 1434,
+  "ta_slab": 17039,
+  "ta_void": 10,
+  "ta_glow": 192,
+  "ta_iron": 460,
+  "total": 19135
  },
  "LOD1": {
-  "ta_vakama_stone_LOD1": 6398,
-  "ta_vakama_glow_LOD1": 2,
-  "total": 6400
+  "ta_brick": 550,
+  "ta_slab": 3973,
+  "ta_void": 7,
+  "ta_glow": 136,
+  "total": 4666
  },
  "LOD2": {
-  "ta_vakama_stone_LOD2": 2238,
-  "ta_vakama_glow_LOD2": 2,
-  "total": 2240
- },
- "textures": {
-  "ta_vakama_stone": {
-   "basecolor": "ta_vakama_stone_basecolor.jpg",
-   "normal": "ta_vakama_stone_normal.png",
-   "orm": "ta_vakama_stone_orm.png"
-  }
- },
- "piece": {
-  "piece": "vakama",
-  "domes": 3,
-  "openings": 8,
-  "pits": 108,
-  "src_tris": 1919408,
-  "size": [
-   23.1,
-   13.9,
-   8.97
-  ]
+  "ta_brick": 156,
+  "ta_void": 7,
+  "ta_glow": 96,
+  "ta_slab": 560,
+  "total": 819
  }
 }

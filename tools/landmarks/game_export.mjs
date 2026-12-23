@@ -121,7 +121,7 @@ export const LANDMARKS = [
   // MATA_NUI_EXTERNAL_ASSETS.md TA-01, GA-03, PO-04, KO-04, LE-02): each in its village's middle, the place kept for it,
   // the Toa head's chin (the shrine's front, -y) turned toward Kini-Nui, the Toa's great temple at the island's heart
   ...[
-    ['ta', 'TA-SUVA', [858.4, 14.0, 103.6]],
+    ['ta', 'TA-SUVA', [850.81, 18.05, 106.13]],       // (on the shrine terrace, over the great stair: ta_koro_plan.json `suva`)
     ['ga', 'GA-SUVA', [473.6, 0.6, -669.0]],           // (on the great pad's heart: its deck at 0.6)
     ['po', 'PO-SUVA', [-133.2, 33.38, -1346.8]],
     ['le', 'LE-SUVA', [-213.1, 28.69, 1041.9]],          // (on the plaza's deck)
@@ -170,47 +170,38 @@ export const LANDMARKS = [
     id: 'po_pebbles', name: 'PO-KORO', dir: 'po_pebbles', files: ['po_pebbles_LOD{k}.glb'],
     copies: true, size: { po_pebbles_stone: 512 }, lod: [12, 35], far: 95, shadow: -1,
   },
-  // Ta-Koro (2001; the owner: pale domes, a natural bridge of volcanic rock, walkable walls). The houses (village_po.py
-  // --village=ta): pale pumice domes with dark bands, Turaga Vakama's the largest, the Huna in stone over its lit door
-  ...[['hut_a', 1024], ['hut_b', 1024], ['hut_c', 1024], ['vakama', 1024]].map(([p, t]) => ({
-    id: `ta_${p}`, name: p === 'vakama' ? 'TURAGA VAKAMA\'S HOUSE' : 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
-    copies: true, size: { [`ta_${p}_stone`]: t }, lod: [70, 200], shadow: 2,
+  // Ta-Koro, the black city (ta_city.py; laid out by data/ta_koro_plan.json; 09_structures.py ta_koro). Every piece is built of
+  // the same masonry (`shared`). Its flights are the planes they climb; its passages, arcades and hall keep the ground under
+  // their roofs (what is walked on over them are the site's decks). `far`: a piece keeps its own distances.
+  ...[
+    ['hut_a', { lod: [60, 190], far: 1900 }], ['hut_c', { lod: [60, 190], far: 1900 }], ['hut_d', { lod: [70, 210], far: 1900 }],
+    ['vakama', { name: 'TURAGA VAKAMA\'S HOUSE', lod: [80, 240], far: 2400 }],
+    ['wall', {}], ['wall_stair', { clear: [{ x: [-6.8, 4.7], y: [1.95, 4.35], plane: [0.0, 8.0] }] }],
+    ['tower', { lod: [100, 330] }],
+    ['gate', { lod: [130, 420], clear: [{ x: [-5.6, 5.6], y: [-8.4, -5.1], floor: [0.05, 0.05], head: 3.6 }, { x: [-3.95, 3.95], y: [-5.6, 4.4], floor: [0.05, 0.05], head: 6.4 }] }],
+    ['shore', { lod: [130, 420], clear: [{ x: [-3.95, 3.95], y: [-3.4, 3.4], floor: [0.06, 0.06], head: 6.1 }] }],
+    ['lamp', { lod: [35, 110], far: 420 }], ['brazier', { lod: [35, 110], far: 420 }],
+    ['west', { lod: [110, 380], clear: [{ x: [-72, -66], y: [-23.32, -18.04], along: 'y', plane: [0, 4] }, { x: [-61, -55], y: [10.45, 15.73], along: 'y', plane: [4, 8] }] }],
+    ['east', { lod: [110, 380], clear: [{ x: [66, 72], y: [-22.32, -17.04], along: 'y', plane: [0, 4] }, { x: [55, 61], y: [10.79, 16.07], along: 'y', plane: [4, 8] }] }],
+    ['middle', { lod: [110, 380], clear: [
+      { x: [8.75, 25.6], y: [-7.75, -2.06], floor: [0.05, 0.05], head: 2.68 }, { x: [-25.6, -8.75], y: [-7.75, -2.06], floor: [0.05, 0.05], head: 2.68 },
+      { x: [-8, 8], y: [-7.28, -2.0], along: 'y', plane: [0, 4] }, { x: [-16.5, -9.5], y: [16.72, 22.0], along: 'y', plane: [4, 8] }, { x: [9.5, 16.5], y: [16.72, 22.0], along: 'y', plane: [4, 8] }] }],
+    ['castle', { lod: [130, 420], clear: [
+      { x: [-3.05, 3.05], y: [44.9, 48.6], floor: [14, 14], head: 3.3 }, { x: [-9.55, 9.55], y: [48.55, 60.15], floor: [14, 14], head: 7.32 },
+      { x: [-7, 7], y: [33.64, 42.0], along: 'y', plane: [8, 14] },
+      { x: [-31.3, -27.5], y: [48.0, 59.8], along: 'y', plane: [14, 23] }, { x: [27.5, 31.3], y: [48.0, 59.8], along: 'y', plane: [14, 23] }] }],
+    // (its ground lies in castle's hall and over it: the storeys' floors are the site's decks where the hall runs under them)
+    ['castle_top', { lod: [130, 420], clear: [{ x: [-18.7, -15.3], y: [49.4, 59.6], along: 'y', plane: [23, 31] }, { x: [-9.6, 9.6], y: [45.0, 60.2], floor: [14, 14], head: 0.1 }] }],
+  ].map(([p, k]) => ({
+    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`], copies: true, size: {},
+    shared: { ta_brick: 'ta_brick', ta_slab: 'ta_slab', ta_pave: 'ta_pave', ta_path: 'ta_path' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
   })),
-  // the fortress (ta_fort.py): the wall's sections, each a 14.6 m length of basalt with its walk at 8 m (the mound
-  // carries a body along it; the parapet's merlons stop it), one with a stair up its inner face (its ground the plane
-  // the treads climb), one with the closed tunnel door; the guard towers on its joints
-  ...[['wall', 1024], ['wall_door', 1024], ['tower', 1024]].map(([p, t]) => ({
-    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
-    copies: true, size: { [`ta_${p}_stone`]: t }, lod: [120, 380], shadow: 2,
-  })),
+  // the bridge: what is seen and walked on is the cliff kit's basalt (cliff_kit.py `span`, 01b_cliffs.py `lake`); this is what
+  // stands inside it, half a metre under its way, for where the kit's pieces are no longer drawn: one light level
   {
-    id: 'ta_wall_stair', name: 'TA-KORO', dir: 'ta_wall_stair', files: ['ta_wall_stair_LOD{k}.glb'],
-    copies: true, size: { ta_wall_stair_stone: 1024 }, lod: [120, 380], shadow: 2,
-    clear: [{ x: [-6.6, 4.6], y: [1.95, 4.35], plane: [0.16, 7.84] }],
+    id: 'ta_bridge', name: 'TA-KORO BRIDGE', dir: 'ta_bridge', files: ['ta_bridge_LOD2.glb'],
+    copies: true, size: { ta_bridge_rock: 256 }, lod: [180, 520], shadow: 2, light: 2.2,
   },
-  // the gate (8 m wide, 9 m high: the Dreadnought's 5.2 m walks through), headroom over its passage; scaled to 0.72
-  // it is the shore fort at the bridge's far end
-  {
-    id: 'ta_gate', name: 'TA-KORO', dir: 'ta_gate', files: ['ta_gate_LOD{k}.glb'],
-    copies: true, size: { ta_gate_stone: 1024 }, lod: [160, 480], shadow: 2,
-    clear: [{ x: [-3.85, 3.85], y: [-6.2, 4.8], floor: [0.02, 0.02], head: 8.7 }],
-  },
-  // the bridge: a natural ridge of cooled lava over the Lake of Fire, its top a road (no rail)
-  {
-    id: 'ta_bridge', name: 'TA-KORO BRIDGE', dir: 'ta_bridge', files: ['ta_bridge_LOD{k}.glb'],
-    copies: true, size: { ta_bridge_rock: 1024 }, lod: [180, 520], shadow: 2,
-  },
-  // the merlon (ta_fort.py merlon): one dressed block and its spike, stood ~300 times along the walks, the towers and
-  // the gates (a guard stands behind it): one small asset many times, not a parapet baked into every wall
-  { id: 'ta_sign', name: 'TA-KORO', dir: 'ta_sign', files: ['ta_sign_LOD{k}.glb'],
-    copies: true, mound: false, size: { ta_sign_stone: 1024 }, lod: [60, 200], shadow: 2 },
-  { id: 'ta_merlon', name: 'TA-KORO', dir: 'ta_merlon', files: ['ta_merlon_LOD{k}.glb'],
-    copies: true, size: { ta_merlon_stone: 512 }, lod: [45, 150], far: 320, shadow: 2 },
-  // the small things: torch pillars, braziers, lava carts (close by only)
-  ...[['torches', { ta_torches_pale: 512 }], ['brazier', { ta_brazier_stone: 512 }], ['cart', { ta_cart_stone: 512 }]].map(([p, size]) => ({
-    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`],
-    copies: true, size, lod: [35, 100], far: 160, shadow: 2,
-  })),
   // Le-Koro (village_le.py; 09_structures.py le_koro puts every piece `lm/le_<piece>`): the treetop village's decks,
   // the plaza's eight sectors, rope bridges, the spiral stair round the great tree and the climb to it, the huts, the
   // lift. No mound (`mound: false`): what is walked on up there is the site's own decks, which a body can pass under -
@@ -468,6 +459,28 @@ async function material(id, name, m, size, aoFold = AO) {
     metalness: orm ? +(m.metalness * metal / n / 255).toFixed(3) : m.metalness, gpuBytes: gc.gpu + gn.gpu };
 }
 
+// Pictures that repeat (their texture coordinates run on past 1) and are shared by many pieces: Ta-Koro's masonry, a tile 4 m
+// across (ta_masonry.py). The pieces' vertex colours carry what a baked picture would: their occlusion and each stone's tone,
+// stored over TONES so that a stone may be lighter than the picture.
+// `LIT`: how much lighter the game shows Ta-Koro's stone than its pictures: read by eye in the game's own evening light, so that a
+// black wall still shows its courses.
+const TONES = 2.4, LIT = 3.0, MASONRY = 'production/landmarks/candidates/ta_masonry';
+const sharedDone = new Map();
+/** Where a piece's fires burn (written beside it by ta_city.py): src/js/world/fires.js draws them. */
+function firesOf(L) {
+  const f = `production/landmarks/candidates/${L.dir}/fires.json`;
+  const q = L.dir && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [];
+  return q.length ? q : null;
+}
+async function sharedMaterial(key) {
+  if (!sharedDone.has(key)) {
+    const f = (k, e) => readFileSync(`${MASONRY}/${key}_${k}.${e}`);
+    const m = await material('mason', key, { colour: f('basecolor', 'jpg'), normal: f('normal', 'png'), orm: f('orm', 'png'), ao: null, factor: [1, 1, 1], roughness: 1, metalness: 1 }, 1024);
+    sharedDone.set(key, { ...m, shared: `mason_${key}`, tones: +(TONES * LIT).toFixed(3) });
+  }
+  return { ...sharedDone.get(key) };
+}
+
 // ------------------------------------------------------------------------------------------------ main
 async function main() {
   try { execFileSync('astcenc', ['-version'], { stdio: 'ignore' }); } catch (e) { throw new Error('astcenc is not installed (apt-get install astcenc)'); }
@@ -490,7 +503,7 @@ async function main() {
       }
       for (const [name, parts] of byMat) {
         const j = join_(parts);
-        entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: L.ground && L.ground[name] ? j.color : null, index: j.index });
+        entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: (L.ground && L.ground[name]) || L.shared ? j.color : null, index: j.index });
         t += j.index.length / 3;
       }
       tris.push(t);
@@ -501,18 +514,21 @@ async function main() {
     for (const [name, m] of Object.entries(mats)) {
       if (L.ground && L.ground[name]) {
         materials[name] = { ground: L.ground[name] };               // (painted by the island's ground shader: landmarks.js)
+      } else if (L.shared && L.shared[name]) {
+        materials[name] = await sharedMaterial(L.shared[name]);     // (one picture that repeats, many pieces': SHARED)
       } else if (m.colour && m.normal) {
         materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO);
+        if (L.light) materials[name].light = L.light;               // (shown so many times lighter than its picture)
         gpuBytes += materials[name].gpuBytes;
       } else {
         // (a name ending `_glow` or `_void` is drawn unlit: a lava crack, an orb's light, the tunnel's dark; `_fall`: falling
         // water, drawn by landmarks.js fallMaterial over its own UVs: across the sheet in u, down it in v)
         materials[name] = { factor: m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: m.roughness, metalness: m.metalness,
-          ...(/_(glow|void)$/.test(name) ? { unlit: true } : {}), ...(/_fall$/.test(name) ? { fall: true } : {}) };
+          ...(L.shared ? { tones: TONES } : {}), ...(/_(glow|void)$/.test(name) ? { unlit: true } : {}), ...(/_fall$/.test(name) ? { fall: true } : {}) };
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.sink ? { sink: L.sink } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   writeFileSync(listPath, JSON.stringify(list, null, 1) + '\n');

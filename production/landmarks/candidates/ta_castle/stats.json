@@ -1,0 +1,26 @@
+{
+ "LOD0": {
+  "ta_brick": 2048,
+  "ta_slab": 54602,
+  "ta_glow": 723,
+  "ta_iron": 1770,
+  "ta_pave": 446,
+  "total": 59589
+ },
+ "LOD1": {
+  "ta_brick": 936,
+  "ta_slab": 10914,
+  "ta_glow": 558,
+  "ta_pave": 192,
+  "ta_iron": 152,
+  "total": 12752
+ },
+ "LOD2": {
+  "ta_brick": 426,
+  "ta_slab": 1348,
+  "ta_glow": 414,
+  "ta_pave": 58,
+  "ta_iron": 120,
+  "total": 2366
+ }
+}

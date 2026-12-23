@@ -99,10 +99,9 @@ test('Po-Koro has a plan: the carvings among market stalls, the Koli field to on
   for (const p of peb) assert.ok(houses.every((h) => d(p, h) > 3.0), `a pebble strip at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is inside a house`);
 });
 
-// Ta-Koro (09_structures.py ta_koro; tools/landmarks/ta_fort.py, village_po.py --village=ta). The owner: "2001, pale
-// domes, no pillar bridge: volcanic rock, natural; make the walls walkable; a realistic layout for the huts and
-// streets"; the towers are guard posts (no spires); the merlons one well-made asset reused, not baked into every wall;
-// no hut's door toward a wall.
+// Ta-Koro (09_structures.py ta_koro; tools/landmarks/ta_plan.py, ta_city.py). The owner: the black castle city of the 2001
+// game, its walls walkable, round huts, a realistic layout ("no stairs that lead nowhere or huts facing the wrong way"),
+// streets wide enough for the Dreadnought, the shore gate set in rock, no carts, no brazier before a door.
 const lmGrid = (id) => {
   const L = LIST.find((x) => x.id === id);
   const f = new URL(`${id}.glb`, ROOT);
@@ -132,41 +131,39 @@ test('Ta-Koro\'s gate: a passage the Dreadnought walks through, towers either si
   for (const bx of [-7.5, 7.5]) assert.ok(at(bx, 0) > 10, `the tower at x ${bx}: ${at(bx, 0)}`);
 });
 
-test('Ta-Koro\'s merlon stops a body: a block chest high and its spike', { skip: !lmGrid('ta_merlon') }, () => {
-  const at = lmGrid('ta_merlon');
-  assert.ok(at(0, 0) > 1.1, `the merlon's top over its middle: ${at(0, 0)}`);
+test('Ta-Koro\'s shore gate: the Dreadnought walks through, piers either side', { skip: !lmGrid('ta_shore') }, () => {
+  const at = lmGrid('ta_shore');
+  for (const by of [-3, 0, 3]) assert.ok(!(at(0, by) > 0.6), `the passage at y ${by}: ground ${at(0, by)}`);
+  for (const bx of [-5.5, 5.5]) assert.ok(at(bx, 0) > 8, `the pier at x ${bx}: ${at(bx, 0)}`);
 });
 
-test('Ta-Koro has a plan: gate, bridge, walkable walls with merlons, houses each facing a way', { skip: !existsSync(ISLAND) }, () => {
+test('Ta-Koro has a plan: gates, bridge, walls and towers, houses each facing a free way, stairs that arrive', { skip: !existsSync(ISLAND) }, () => {
   const meta = JSON.parse(readFileSync(ISLAND));
   const ta = ((meta.structures && meta.structures.sites) || []).find((s) => s.id === 'ta_koro');
   assert.ok(ta, 'Ta-Koro is laid out');
   const of = (m) => ta.pieces.filter((p) => p.m === m || p.m.startsWith(m));
-  assert.equal(of('lm/ta_gate').length, 2, 'the gate and the shore fort');
-  assert.equal(of('lm/ta_bridge').length, 1, 'one bridge');
+  for (const one of ['gate', 'shore', 'bridge', 'west', 'east', 'middle', 'castle_top', 'vakama']) assert.equal(of(`lm/ta_${one}`).length, 1, `one ${one}`);
   assert.ok(of('lm/ta_wall_stair').length >= 4, 'stairs up the wall');
-  assert.equal(of('lm/ta_wall_door').length, 1, 'the closed tunnel door');
-  assert.ok(of('lm/ta_merlon').length >= 200, `merlons: ${of('lm/ta_merlon').length}`);
-  assert.equal(of('koro_ta/').length, 0, 'no old kit piece is left');
+  assert.ok(of('lm/ta_tower').length >= 8, 'towers along the wall');
+  assert.equal(of('koro_ta/').length + of('lm/ta_cart').length, 0, 'no old kit piece and no cart is left');
   const [vak] = of('lm/ta_vakama');
-  assert.ok(vak, 'Turaga Vakama\'s house');
   const houses = of('lm/ta_hut_');
-  assert.ok(houses.length >= 30, `houses: ${houses.length}`);
-  const walls = of('lm/ta_wall');
-  const R = { 'lm/ta_hut_a': 5.0, 'lm/ta_hut_b': 5.4, 'lm/ta_hut_c': 4.1 };
-  // in front of every door (4 m past its plinth) is neither a wall nor another house
+  assert.ok(houses.length >= 50, `houses: ${houses.length}`);
+  const walls = of('lm/ta_wall'), lights = [...of('lm/ta_lamp'), ...of('lm/ta_brazier')];
+  assert.ok(lights.length >= 30, `lights: ${lights.length}`);
+  const R = { 'lm/ta_hut_a': 4.5, 'lm/ta_hut_c': 3.4, 'lm/ta_hut_d': 4.1 };
+  const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   for (const h of [...houses, vak]) {
-    const r = R[h.m] || 8.0;
-    const q = { x: h.x - Math.sin(h.yaw) * (r + 4), z: h.z - Math.cos(h.yaw) * (r + 4) };
-    for (const w of walls) {
-      const ax = Math.cos(w.yaw), az = -Math.sin(w.yaw);
-      const t = Math.max(-7.3, Math.min(7.3, (q.x - w.x) * ax + (q.z - w.z) * az));
-      const dd = Math.hypot(q.x - (w.x + ax * t), q.z - (w.z + az * t));
-      assert.ok(dd > 4.0, `a door at ${h.x.toFixed(1)}, ${h.z.toFixed(1)} looks at the wall (${dd.toFixed(1)} m)`);
-    }
-    for (const o of houses) {
-      if (o === h) continue;
-      assert.ok(Math.hypot(q.x - o.x, q.z - o.z) > (R[o.m] || 5) - 0.5, `a door at ${h.x.toFixed(1)}, ${h.z.toFixed(1)} looks into another house`);
+    const r = R[h.m] || 5.5, out = [-Math.sin(h.yaw), -Math.cos(h.yaw)];
+    for (const reach of [1.5, 3]) {                                  // before every door: no wall, no house, no light
+      const q = { x: h.x + out[0] * (r + reach), z: h.z + out[1] * (r + reach) };
+      for (const w of walls) {
+        const ax = Math.cos(w.yaw), az = -Math.sin(w.yaw);
+        const t = Math.max(-7.3, Math.min(7.3, (q.x - w.x) * ax + (q.z - w.z) * az));
+        assert.ok(Math.hypot(q.x - (w.x + ax * t), q.z - (w.z + az * t)) > 2.5, `a door at ${h.x}, ${h.z} looks at the wall`);
+      }
+      for (const o of [...houses, vak]) if (o !== h && Math.abs(o.y - h.y) < 2) assert.ok(d(q, o) > (R[o.m] || 5.5), `a door at ${h.x}, ${h.z} looks into a house at ${o.x}, ${o.z}`);
+      for (const o of lights) if (Math.abs(o.y - h.y) < 2) assert.ok(d(q, o) > 1.4, `a light stands before the door at ${h.x}, ${h.z}`);
     }
   }
 });

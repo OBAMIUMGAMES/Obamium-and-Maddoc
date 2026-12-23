@@ -304,6 +304,16 @@ def main():
     rubble = 0.0
     crust = F.lerp(crust, np.clip(np.maximum(np.maximum(F.smoothstep(14, 5, d_lava), flows * 0.95), rubble), 0, 1), on_cone)
     baked, foot_ta = baked * (1 - on_cone * (r_m > 90)), foot * (1 - on_cone * 0.8)
+    # (the city's rock stands bare to its rim and is ash on top, as its cliffs' ledges are: baked ground there met them in a jagged line)
+    own = F.smoothstep(6.0, 1.0, T['rock_d'].astype(np.float64))
+    crust, baked = crust * (1 - own), baked * (1 - own)
+    # (and what shows between the columns' heads and the city's wall, and just behind the lake's shore, is their own black stone
+    #  with its broken pieces: the ash's brown was a red seam all round under the wall - the owner)
+    brink = np.maximum(own, F.smoothstep(9.0, 3.0, T['lake_d'].astype(np.float64)))
+    crust, baked, foot_ta, cinder = crust * (1 - brink), baked * (1 - brink), F.lerp(foot_ta, 0.0, brink), cinder * (1 - brink)
+    grit_ta = F.smoothstep(0.45, 0.75, patch(947, 9))
+    claim('basalt', w['ta'] * brink * (1 - 0.6 * grit_ta) * 4)
+    claim('basalt_scree', w['ta'] * brink * 0.6 * grit_ta * 4)
     claim('lava_crust', w['ta'] * crust)
     claim('crust_cracked', w['ta'] * baked * (1 - c))
     claim('basalt', w['ta'] * (1 - crust) * (1 - baked * (1 - c)) * rock)

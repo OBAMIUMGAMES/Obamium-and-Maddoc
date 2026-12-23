@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { cliffCorners } from './cliffs.js';
 import { streamReach } from './textureStream.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { createFires, firePlaces } from './fires.js';
 import { parseLandmark, landmarkMound, landmarkLevel } from './landmarksData.js';
 
 const _m4 = new THREE.Matrix4(), _m5 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
@@ -78,7 +79,12 @@ function litMaterial(U, params, afloat = null) {
     Object.assign(shader.uniforms, U);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWXZ;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+#ifdef USE_INSTANCING
+vWXZ = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;   // (a copy stands where its own matrix puts it: without it every copy took the shade of the island's middle)
+#else
+vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
+#endif`);
     if (afloat) {
       Object.assign(shader.uniforms, afloat.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -93,7 +99,7 @@ transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0))
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-landmark-1-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}${afloat ? 'f' : ''}`;
+  mat.customProgramCacheKey = () => `matanui-landmark-2-${params.map ? 't' : 'c'}${params.envMap ? 'e' : ''}${afloat ? 'f' : ''}`;
   return mat;
 }
 
@@ -125,6 +131,7 @@ export function createLandmarks(o) {
   const stats = { drawn: 0, triangles: 0, levels: {} };
   const sites = [];
   const pictures = new Map();               // a landmark's id -> its streamed pictures (textureStream.js)
+  const sharedMaterials = new Map();        // a repeating picture many pieces are built of (Ta-Koro's masonry): one material for all
   const streamed = { x: NaN, z: NaN };
   let viewed = false;                       // whether a camera has been given (view): until then every copy is drawn
 
@@ -145,7 +152,14 @@ export function createLandmarks(o) {
   /** A landmark's material `name`: its baked pictures, or its plain colour. */
   function materialOf(L, name) {
     const def = L.materials[name] || {};
-    const t = o.textures && o.textures[`${L.id}_${name}`];
+    if (def.shared && sharedMaterials.has(def.shared)) {
+      const m = sharedMaterials.get(def.shared);
+      if (m.own.length) pictures.set(L.id, [...(pictures.get(L.id) || []), ...m.own]);
+      return { mat: m.mat, textured: m.textured, tones: true };
+    }
+    const t = o.textures && o.textures[def.shared || `${L.id}_${name}`];
+    // (its corners' own tones, times the picture or the colour: stored over `tones`, so that a stone may be lighter than either)
+    const tones = def.tones ? { vertexColors: true } : {}, lift = (def.tones || 1) * (def.light || 1);
     // a metal (its ORM says so): the sky to reflect, and its own, smoother roughness range
     const metal = (def.metalness ?? 0) > 0.5;
     const rr = metal ? (cfg.metalRoughness || [0.25, 0.7]) : cfg.roughness;
@@ -154,24 +168,25 @@ export function createLandmarks(o) {
     // (falling water of its own, Naho Falls' triangle: the waterfalls' own shader - water.js `spout`)
     if (def.fall && o.spout) { const mat = o.spout(cfg.spout); materials.push(mat); return { mat, textured: true, water: true }; }
     const mat = t
-      ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint,
+      ? litMaterial(U, { map: t.colour, normalMap: t.normal, normalScale: new THREE.Vector2(cfg.normal, -cfg.normal), color: tint.clone().multiplyScalar(lift), ...tones,
         roughness: Math.max(rr[0], Math.min(rr[1], def.roughness ?? 0.85)), metalness: def.metalness ?? 0,
         ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, L.afloat && o.afloat)
       : def.unlit
-        ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]) })    // (its own light, or none)
-        : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint), roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
+        ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]).multiplyScalar(lift), ...tones })    // (its own light, or none)
+        : litMaterial(U, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 });
     materials.push(mat);
     // (its pictures' larger levels come and go with the viewer: `follow`)
+    const own = [];
     if (t && t.heads && o.stream) {
-      const own = [];
       if (t.heads[0]) own.push(o.stream.use(t.heads[0], t.colour, (x) => { mat.map = x; }));
       if (t.heads[1]) own.push(o.stream.use(t.heads[1], t.normal, (x) => { mat.normalMap = x; }));
       if (!pictures.has(L.id)) pictures.set(L.id, []);
       pictures.get(L.id).push(...own);
     }
-    return { mat, textured: !!t };
+    if (def.shared) sharedMaterials.set(def.shared, { mat, own, textured: !!t });
+    return { mat, textured: !!t, tones: !!def.tones };
   }
-  function geometryOf(a, textured, stone) {
+  function geometryOf(a, textured, stone, tones) {
     const geo = new THREE.BufferGeometry();
     if (stone && a.color) {
       const c = cliffCorners(a);
@@ -185,6 +200,7 @@ export function createLandmarks(o) {
     geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
     if (a.uv && textured) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
+    if (tones && a.color) geo.setAttribute('color', new THREE.BufferAttribute(a.color, 4, true));
     geo.setIndex(new THREE.BufferAttribute(a.index, 1));
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
@@ -198,10 +214,10 @@ export function createLandmarks(o) {
     const n = list.length;
     const levels = [[], [], []], places = [], casters = [], tris = [0, 0, 0], box = new THREE.Box3();
     for (const [name, e] of parts) {
-      const { mat, textured } = materialOf(L, name);
+      const { mat, textured, tones } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
-        const geo = geometryOf(a, textured);
+        const geo = geometryOf(a, textured, false, tones);
         if (k === 0) box.union(geo.boundingBox);
         const mesh = new THREE.InstancedMesh(geo, mat, n);
         mesh.name = `${L.id}:${name}:${k}`;
@@ -363,10 +379,10 @@ export function createLandmarks(o) {
     const tris = [0, 0, 0], casters = [];
     const sphere = new THREE.Sphere(), box = new THREE.Box3();
     for (const [name, e] of parts) {
-      const { mat, textured, stone, water } = materialOf(L, name);
+      const { mat, textured, stone, water, tones } = materialOf(L, name);
       e.lods.forEach((a, k) => {
         if (!a) return;
-        const geo = geometryOf(a, textured, stone);
+        const geo = geometryOf(a, textured, stone, tones);
         if (k === 0) box.union(geo.boundingBox);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = `${L.id}:${name}:${k}`;
@@ -391,6 +407,13 @@ export function createLandmarks(o) {
     const kept = mound ? ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g: mound, id: `landmark:${L.id}` }) : null;
     sites.push({ L, holder, levels, casters, tris, centre: sphere.center.clone(), radius: sphere.radius, top: L.at[1] + box.max.y, behind: false, seen: -1, level: -1, mound: kept });
   }
+
+  const burning = cfg.fires ? firePlaces(data.list.landmarks, (L) => {
+    const s = sites.find((q) => q.L === L);
+    return !s ? [] : s.copies || [{ matrix: s.holder.matrixWorld }];
+  }) : [];
+  const fires = burning.length ? createFires(burning, cfg.fires) : null;
+  if (fires) group.add(fires.mesh);
 
   /** Which pictures the viewer is near enough to want whole, looked at every `cfg.stream.move` m of his way. */
   function follow(at) {
@@ -422,6 +445,7 @@ export function createLandmarks(o) {
   function update(at, sunComp, deep = false, reflect = 1) {
     U.uSunComp.value = sunComp;
     follow(at);
+    if (fires) fires.update(at, performance.now() / 1000, deep);
     for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
     let drawn = 0, triangles = 0;
     for (const s of sites) {
@@ -454,6 +478,7 @@ export function createLandmarks(o) {
     }
     for (const m of materials) { m.dispose(); if (m.map) m.map.dispose(); if (m.normalMap) m.normalMap.dispose(); }
     shadowOnly.dispose();
+    if (fires) fires.dispose();
   }
 
   return { group, stats, sites, uniforms: U, stream: o.stream || null, update, view, dispose };

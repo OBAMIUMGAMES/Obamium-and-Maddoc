@@ -410,3 +410,14 @@ The owner's five points on 0.50.0, with the arena benchmark of the Galaxy Tab S9
   104 m. (3) Small plants begin at 90 m per metre of their size, not 50. (4) Grass and far ferns grow from nothing instead
   of from a quarter of their height. (5) The ladder's lowest quality is 0.8, not 0.55. Drawn at four places: +0.2 to
   +3.5% triangles, +1 to +6% draw calls.
+
+## 0.52.0: the package
+Ta-Koro's city went in and the package went down: APK 132 MB (0.51.0), 125 MB (0.52.0). An audit of what is bundled found every picture
+named by a piece and every piece placed; what was left to take out:
+- the city's masonry shares four pictures over all its pieces (`tools/landmarks/ta_masonry.py`), in place of a baked pair for each;
+- `tools/repack.mjs`, undone by `src/js/world/data/repack.js`, both lossless: long repeats in the models (a coarser level uses the finest's own
+  vertices, further back than deflate sees), and the horizon (`sky.bin`) as differences from its neighbours, 1.3 MB to 0.7 MB;
+- six kits nothing drew, out of the repository (`ta`, `ga`, `ko`, `le`, `koro_ta`, `koro_le`; `tools/matanui/kits/` makes them again). They were
+  never in the package.
+Tried and left: LZMA in place of deflate (15-20% smaller models, but its decoder would lengthen the loading), a stronger deflate (1-2%), the
+ASTC blocks' bytes regrouped (2%).

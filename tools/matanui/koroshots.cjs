@@ -19,20 +19,28 @@ const path = require('path');
 const SITES = {
   ta_koro: {
     shots: [
-      { name: 'approach-from-the-shore', player: [172, 0], look: [80, 0], eye: [190, -9, 8], target: [70, 2, 10] },
-      { name: 'on-the-bridge', player: [128, 0], look: [70, 0] },
+      { name: 'approach-from-the-shore', player: [178, 0], look: [80, 0], eye: [196, -9, 5], target: [120, 1, 9], figures: true },
+      { name: 'the-shore-gate', player: [168, 1], look: [150, 0], eye: [181, 5, 3], target: [160, 0, 8], figures: true },
+      { name: 'on-the-bridge', player: [128, 0], look: [70, 0], eye: [140, -4, 6], target: [70, 1, 14] },
       { name: 'at-the-gate', player: [86, 0], look: [60, 0], eye: [101, 6.5, 4.2], target: [72, -1, 9.5], figures: true },
-      { name: 'in-the-gateway', player: [74, 0], look: [40, 0] },
-      { name: 'the-court', player: [6, 2], look: [40, 14], eye: [30, 10, 6.5], target: [-26, -8, 4], figures: true },
-      { name: 'a-dwelling-in-the-wall', piece: 'koro_ta/wall_b', eye: [0, -17, 4.2], target: [0, 0, 4.5], figures: true },
-      { name: 'huts', piece: 'koro_ta/hut_b', eye: [9, -15, 3.6], target: [0, 0, 2.6], figures: true },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [185, -150, 150], target: [20, 0, 0], far: 20000 },
-      { name: 'from-the-lake-rim', player: [150, 0], look: [80, 0], eye: [150, 150, 26], target: [10, 0, 6], far: 20000 },
+      { name: 'the-square', player: [45, 2], look: [0, 0], eye: [60, 3, 4], target: [0, -2, 11], figures: true },
+      { name: 'the-arcades', player: [22, 14], look: [2, 14], eye: [30, 6, 3], target: [0, 20, 4] },
+      { name: 'the-shrine-terrace', player: [-6, 16], look: [-8, 0], eye: [2, 24, 8], target: [-14, -10, 8] },
+      { name: 'a-high-street', player: [2, 42], look: [-6, 60], eye: [4, 32, 7], target: [-8, 62, 6] },
+      { name: 'castle-door', player: [-36, 0], look: [-46, 0], eye: [-26, 5, 11], target: [-50, 0, 20] },
+      { name: 'from-the-castle', player: [-46, 0], look: [0, 0], eye: [-49, 3, 25.5], target: [30, 0, 0] },
+      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [170, -110, 110], target: [0, 0, 0], far: 20000 },
+      { name: 'behind', player: [0, 0], look: [40, 0], eye: [-190, 90, 60], target: [0, 0, 8], far: 20000 },
+      { name: 'the-castle-s-back', player: [-80, 14], look: [-60, 0], eye: [-116, 34, 27], target: [-58, 0, 13] },
+      { name: 'a-stair-s-side', player: [-12, 18], look: [-20, 14], eye: [-9, 23, 7.5], target: [-21, 14, 5.5] },
+      { name: 'the-rim-beside-the-wall', player: [16, -88], look: [0, -90], eye: [44, -118, 13], target: [6, -88, 0] },
+      { name: 'the-cliffs-behind', player: [-66, 30], look: [-150, 30], eye: [-40, 62, 27], target: [-140, 18, 16], far: 20000 },
+      { name: 'the-bridge-s-side', player: [120, 0], look: [60, 0], eye: [140, 42, 6], target: [104, 0, 0] },
+      { name: 'from-the-lake-rim', player: [150, 0], look: [80, 0], eye: [120, 150, 26], target: [10, 0, 6], far: 20000 },
       { name: 'from-600-m', player: [150, 0], look: [80, 0], eyeAway: 600, up: 60, far: 30000 },
-      { name: 'from-1600-m', player: [150, 0], look: [80, 0], eyeAway: 1600, up: 160, far: 60000, lens: 28 },
     ],
     // the walk: from outside the bridge head, straight in until the court; then into the wall; then off the bridge's side
-    walk: { from: [182, 0], until: 12, wall: [0, 1], bridge: [112, 0] },
+    walk: { from: [182, 0], until: 14, wall: [0, 1], bridge: [112, 0] },
   },
   ga_koro: {
     shots: [
@@ -162,7 +170,7 @@ const SITES = {
     const s = meta.structures.sites.find((q) => q.id === id), c = s.at;
     const out = s.out || [0, -1];                                      // (its way out: 09_structures.py gives it)
     const side = [-out[1], out[0]];
-    const y0 = map.ground.height(c[0], c[1], Infinity);              // (its ground: a deck, where the village stands on the water)
+    const y0 = id === 'ta_koro' ? meta.lakeOfFire.rockY : map.ground.height(c[0], c[1], Infinity);              // (its ground: a deck, where the village stands on the water)
     // a place: [out, side] in the site's frame; { piece, local: [x, z] } in the frame of the first piece of that model;
     // { deck: id, at } on a deck: a path's point by its number, 'mid' its middle, 'side' 400 m to its side; a disc's middle
     const place = (q) => {

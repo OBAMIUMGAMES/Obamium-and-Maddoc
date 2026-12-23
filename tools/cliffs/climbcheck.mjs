@@ -12,7 +12,7 @@ const flags = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^
 const PER = +(flags.per || 8);
 const isl = loadIsland(), out = [];
 for (const site of isl.meta.cliffs) {
-  const walls = site.pieces.filter((p) => /^(wall|headland|cove|end)/.test(p.m));
+  const walls = site.pieces.filter((p) => /^(wall|headland|cove|end|basalt)/.test(p.m));
   const step = Math.max(1, walls.length / PER);
   for (let i = 0; i < walls.length; i += step) {
     const p = walls[Math.floor(i)], env = groundAround(isl, p.x, p.z), g = env.ground;

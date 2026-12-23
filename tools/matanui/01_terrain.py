@@ -956,12 +956,17 @@ def main():
     rho_r, r_r = oval(gx, gz, centre, LF['rock'], long_side)
     lake_d = (rho_l - 1) * r_l + (F.fbm(91, 150, 2) * 9 + F.fbm(99, 46, 2) * 6) * 1.3      # metres outside its uneven shore (the rock stays clear of it)
     rock_d = (rho_r - 1) * r_r + F.fbm(92, 26, 2, grow=False) * 2.5
+    # (where Ta-Koro's bridge lands the shore stands at its end and runs across it: the shore gate is set in that rock)
+    ax_, az_ = np.array(LF['bridge'], float) / np.hypot(*LF['bridge'])
+    out_, side_ = (gx - centre[0]) * ax_ + (gz - centre[1]) * az_, np.abs((gx - centre[0]) * -az_ + (gz - centre[1]) * ax_)
+    lake_d = F.lerp(lake_d, out_ - LF['shore'], F.smoothstep(66.0, 34.0, side_) * F.smoothstep(100.0, 120.0, out_))
     h = F.lerp(h, np.minimum(h, LF['level'] - 2.5), F.smoothstep(18, -8, lake_d))
     rock = F.smoothstep(4, -5, rock_d)                     # (level over all of `rock`; the usable ground lies well inside)
-    # the ground to build on is level to the stone (it is paved: layout.PAVED); round it the rock is left rough
+    # the ground to build on is level to the stone and a hand under the city's paving (its floors are the pieces' own:
+    # tools/landmarks/ta_city.py); round it the rock is left rough
     rho_u, r_u = oval(gx, gz, centre, LF['usable'], long_side)
     rough = F.smoothstep(2.0, 10.0, (rho_u - 1) * r_u)
-    h = F.lerp(h, LF['rock_h'] + F.fbm(93, 30, 2, grow=False) * 0.4 * rough, rock)
+    h = F.lerp(h, LF['rock_h'] - 0.35 * (1 - rough) + F.fbm(93, 30, 2, grow=False) * 0.4 * rough, rock)
     # its rim: the lava stands in a basin walled by rock (low ground beside it is not flooded: from outside the
     # lake is seen only from the rim's crest); the river in and the stream out keep their gaps
     channels = ndi.binary_dilation(lava_mask, iterations=5)
@@ -1039,10 +1044,12 @@ def main():
 
     # ---------------- the gate before Ta-Koro's bridge stands on level ground ----------------
     # (it stood across a slope: its sill was a step too high to walk up from the beach's side)
-    ax_, az_ = np.array(LF['bridge'], float) / np.hypot(*LF['bridge'])
-    out_, side_ = (gx - centre[0]) * ax_ + (gz - centre[1]) * az_, np.abs((gx - centre[0]) * -az_ + (gz - centre[1]) * ax_)
-    head = F.smoothstep(15.0, 8.5, side_) * F.smoothstep(151.0, 154.5, out_) * F.smoothstep(184.0, 167.0, out_)
+    # (its towers stand 15 m out to either side; past them a ridge of the lake's own rock, the gate set in it: the cliffs on
+    #  its two sides are the kit's, 01b_cliffs.py `lake`)
+    head = F.smoothstep(27.0, 18.0, side_) * F.smoothstep(149.0, 152.0, out_) * F.smoothstep(184.0, 167.0, out_)
     h = np.where(land & ~lava_mask, F.lerp(h, LF['rock_h'] - 0.03, head), h)
+    ridge = F.smoothstep(16.0, 19.5, side_) * F.smoothstep(62.0, 34.0, side_) * F.smoothstep(151.0, 154.0, out_) * F.smoothstep(168.0, 163.5, out_)
+    h = np.where(land & ~lava_mask, h + ridge * (LF['rock_h'] + 9.5 + F.fbm(733, 16, 2, grow=False) * 1.6 - h), h)
 
     # ---------------- Mount Ihu's own rock: ledges, runnels, outcrops ----------------
     # (last: the erosion would wash them out; and the ways, the grounds, the water and the lava keep their shapes)
@@ -1094,7 +1101,7 @@ def main():
     fluid_level = np.where(water_mask, water, np.where(lava_mask, lava, -1e3))
 
     np.savez_compressed(f'{W.OUT}/terrain.npz', h=h.astype(np.float32), land=land, sd=sd.astype(np.float32),
-                        water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask,
+                        water=water, water_mask=water_mask, lakes=lakes, lava=lava, lava_mask=lava_mask, rock_d=rock_d.astype(np.float32),
                         route_d=route_d.astype(np.float32), shore=G.astype(np.float32), pad=pad.astype(np.float32),
                         dunes=dunes_w.astype(np.float32), lake_d=lake_d.astype(np.float32), mangai_d=r_m.astype(np.float32),
                         ihu=massif.astype(np.float32), buttress=buttress.astype(np.int16), runnels=runnels.astype(np.float32), bars=gravel_bars,   # Mount Ihu's own rise (m): where the mountain is (02_surface: its rock, scree and soil)

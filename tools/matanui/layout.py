@@ -71,14 +71,15 @@ LAKES = {
              'level': 20.0, 'depth': 3.0, 'ev': 'map'},
 }
 # The Lake of Fire (lava) around Ta-Koro; the village's rock stands in it. One bridge crosses it, on the
-# north-north-east side: whoever comes from the beach sees the fortress with the Mangai behind it.
-# `bridge`: the bearing of the bridge from the rock's centre, as a unit vector in map units (design); the lake
+# east side: whoever comes from the beach sees the fortress with the Mangai behind it.
+# `bridge`: the bearing of the bridge from the rock's centre, as a unit vector in map units: straight away from the Mangai, so
+# that who comes in over it sees the volcano stand behind the castle (the owner: "aligned the city with the mangai"); the lake
 # and the rock are ovals, longer across the bridge's line, so the fortress shows its long side to the approach.
 # `size`: the lake, shore to shore, with the rock in it (owner's target: 320 x 280 m); `rock`: the rock itself;
 # `usable`: the level ground on it for building (owner's target: 180 x 150 m). `level`: the lava's surface;
 # `rock_h`: the rock's top; `rim_h`: how high the basin's rim stands over the lava. All metres.
 LAKE_OF_FIRE = {'at': (790, 535), 'size': (320.0, 280.0), 'rock': (198.0, 168.0), 'usable': (180.0, 150.0), 'level': 5.0, 'rock_h': 14.0,
-                'rim_h': 9.0, 'bridge': (0.25, -0.97), 'ev': 'text'}
+                'rim_h': 9.0, 'bridge': (0.9487, -0.3163), 'shore': 152.0, 'ev': 'text'}     # (`shore`: how far out the bridge's far end meets the shore)
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
     'hura_mafa': {'name': 'HURA-MAFA RIVER', 'pts': [(604, 446), (610, 420), (612, 388), (606, 352), (602, 324), (600, 306), (600, 300)],
@@ -180,7 +181,7 @@ TIRO_CANYON = {'pts': [(352, 196), (392, 176), (430, 162), (470, 158), (512, 168
 # there ('ground': at the land's own height, within `min`..`max`), easing it into the land around.
 # ---------------------------------------------------------------------------------------------
 SITES = {
-    'ta_koro': {'at': (790, 535), 'size': (180.0, 150.0), 'axis': (0.97, 0.25)},   # on its rock in the Lake of Fire (LAKE_OF_FIRE)
+    'ta_koro': {'at': (790, 535), 'size': (180.0, 150.0), 'axis': (0.3163, 0.9487)},   # on its rock in the Lake of Fire (LAKE_OF_FIRE)
     'telescope': {'at': (853, 503), 'size': (36.0, 36.0), 'level': 17.0, 'snap': 40.0},   # the Great Telescope's bluff over the beach
     'ga_koro': {'at': (660, 274), 'size': (200.0, 180.0), 'water': True},          # floats on Naho Bay
     'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
@@ -222,8 +223,8 @@ BEACHES = [
 # Each is a chain of map points; the terrain step grades the ground along it.
 # ---------------------------------------------------------------------------------------------
 ROUTES = {
-    'ta_beach':   [(804, 480), (812, 468), (819, 457)],                                               # Ta-Koro's bridge head (on the lake's shore) to the beach
-    'ta_forest':  [(804, 480), (784, 470), (760, 478), (735, 492), (712, 512), (700, 519)],           # the bridge head west along the lake's north shore into the Charred Forest
+    'ta_beach':   [(845, 517), (846, 503), (836, 494), (824, 489), (815, 483), (808, 476), (810, 468), (819, 457)],   # Ta-Koro's bridge head on the lake's east shore, round its rim to the beach
+    'ta_forest':  [(808, 476), (784, 470), (760, 478), (735, 492), (712, 512), (700, 519)],           # the way to the bridge head, west along the lake's north shore into the Charred Forest
     'pala_ta':    [(668, 708), (702, 708), (734, 700), (748, 672), (742, 640), (730, 612), (722, 590), (716, 560), (708, 535), (700, 519)],  # Lake Pala, east of the lava falls' pit, over the crust arch of the lava river, to the Charred Forest
     'ta_ga':      [(819, 457), (806, 432), (784, 392), (760, 352), (738, 322), (718, 305)],           # the east coast, north to Ga-Wahi's beach
     'ga_west':    [(718, 305), (690, 308), (655, 312), (620, 318), (585, 312), (552, 298), (522, 280), (506, 268)],  # the beach, the cliff top past Naho Falls, to the bay's head
@@ -255,7 +256,8 @@ ROUTE_GRADES = {'onu_ko': 0.5, 'ko_le': 0.5, 'ko_beach': 0.45}
 # ---------------------------------------------------------------------------------------------
 LANDMARKS = [
     # Ta-Wahi
-    {'id': 'ta_koro', 'name': 'TA-KORO', 'kind': 'koro', 'region': 'ta', 'at': (790, 535), 'ev': 'map'},
+    {'id': 'ta_koro', 'name': 'TA-KORO', 'kind': 'koro', 'region': 'ta', 'at': (790, 535), 'ev': 'map',
+     'arrive': (886.9, 94.1), 'facing': -1.249},   # (in the middle of the square, before the castle)
     {'id': 'lake_of_fire', 'name': 'LAKE OF FIRE', 'kind': 'lake', 'region': 'ta', 'at': (800, 574), 'ev': 'text'},
     {'id': 'mangai', 'name': 'MANGAI VOLCANO', 'kind': 'mountain', 'region': 'ta', 'at': (505, 630), 'ev': 'map'},
     {'id': 'tren_krom_break', 'name': 'TREN KROM BREAK', 'kind': 'landform', 'region': 'ta', 'at': (620, 650), 'ev': 'map'},

@@ -10,6 +10,7 @@ import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { packGlb, packGeo } from './meshpack.mjs';
+import { longPack, gridPack } from './repack.mjs';
 import { namesIn, namesQuoted, pruneKit } from './kitprune.mjs';
 import { readGpuTexture, writeGpuTexture } from '../src/js/world/gpuTextures.js';
 
@@ -68,7 +69,11 @@ const worldData = {
       let bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
       if (bytes.length && /[\\/]assets[\\/]world[\\/]landmarks[\\/]gpu[\\/][^\\/]+\.ktx2$/.test(a.path)) bytes = cutPicture(bytes);
       if (bytes.length && /[\\/]assets[\\/]world[\\/]kits[\\/][^\\/]+\.glb$/.test(a.path)) bytes = pruned(a.path, bytes);
-      if (bytes.length && packed.test(a.path)) bytes = (await packGlb(new Uint8Array(bytes))).bytes;
+      if (bytes.length && packed.test(a.path)) {
+        bytes = (await packGlb(new Uint8Array(bytes))).bytes;
+        const long = longPack(bytes, 16);
+        if (deflateSync(long, { level: 9 }).length < deflateSync(bytes, { level: 9 }).length) bytes = long;
+      }
       // the APK (APK=1, tools/build-apk.sh): the fallback pack's per-material pictures (landmarks, the underworld) at a quarter
       // of their size. Android phones whose GPU samples ASTC (nearly all) never read them - they use the GPU pack at full size -
       // and the few that do not are old phones that could not hold them full size uncompressed (four bytes a texel).
@@ -79,6 +84,7 @@ const worldData = {
       let bytes = readFileSync(a.path);
       // (the underworld's geometry: its own packer, nothing rounded)
       if (/[\\/]onu[\\/]geo\.bin$/.test(a.path)) bytes = await packGeo(new Uint8Array(bytes), JSON.parse(readFileSync(resolve(dirname(a.path), 'onu.json'), 'utf8')).underground.geo);
+      if (/[\\/]matanui[\\/]sky\.bin$/.test(a.path)) { const { nx, nz } = JSON.parse(readFileSync(resolve(dirname(a.path), 'island.json'), 'utf8')).sky; bytes = gridPack(bytes, nx, nz); }
       return { contents: deflateSync(bytes, { level: 9 }), loader: 'binary' };
     });
   },

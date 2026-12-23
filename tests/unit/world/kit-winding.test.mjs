@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseKit, CROWN_LIT } from '../../../src/js/world/propsData.js';
 
-const KITS = ['rocks', 'ta', 'ga', 'ko', 'le'];
+const KITS = ['rocks'];                                       // (the first build's plants, kits ta, ga, ko and le, went in 0.52.0: nothing drew them)
 // (KITS_DIR: another folder of kits to check, as rebuilt kits are before they are installed; the shipped ones otherwise)
 const DIR = process.env.KITS_DIR ? new URL(`file://${process.env.KITS_DIR.replace(/\/?$/, '/')}`) : new URL('../../../assets/world/kits/', import.meta.url);
 const FACING = 0.95;      // of the rays that meet a level, at least this share meet a face turned toward them first
@@ -104,7 +104,7 @@ test('every solid model of the props kits is seen by its outside from every side
       });
     }
   }
-  assert.ok(levels >= 60, `${levels} levels judged: the kits were not read`);
+  assert.ok(levels >= 30, `${levels} levels judged: the kits were not read`);
   assert.deepEqual(inside, [], 'model levels seen by the inside of their far faces');
 });
 

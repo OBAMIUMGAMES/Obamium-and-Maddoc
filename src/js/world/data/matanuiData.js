@@ -7,6 +7,7 @@
  * The build deflates the .bin files and the kits (they are the pipeline's raw output in the repository); here
  * they are inflated again when the game asks for them.
  */
+import { unrepack } from './repack.js';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { ready as meshReady, unpackMesh } from './meshpack.js';
 import meta from '../../../../assets/world/matanui/island.json';
@@ -30,8 +31,7 @@ import kitCliffs from 'optional:../../../../assets/world/kits/cliffs.glb';
 import kitKoroGa from 'optional:../../../../assets/world/kits/koro_ga.glb';
 import kitKoroPo from 'optional:../../../../assets/world/kits/koro_po.glb';
 import kitKoroKo from 'optional:../../../../assets/world/kits/koro_ko.glb';
-// (not in the game, their files kept: koro_le.glb and koro_ta.glb, rebuilt as landmarks; ta, ko, le and ga.glb, the first
-//  build's plants and rocks, whose places the Quaternius pack's plants and the scanned rocks took)
+// (the first build's plants and rocks and the first Ta-Koro and Le-Koro kits are gone: 0.52.0; tools/matanui/kits/ makes them again)
 // the environment overhaul's flora (tools/envassets/flora_kit.py): its models, the bark sheet's layout (its pictures and
 // the foliage atlas are in the island's texture scripts: matanuiTexData.js, matanuiGpuData.js)
 import kitFlora from 'optional:../../../../assets/world/kits/flora.glb';
@@ -82,20 +82,22 @@ import lm_po_pebbles from 'optional:../../../../assets/world/landmarks/po_pebble
 import lm_po_stall_a from 'optional:../../../../assets/world/landmarks/po_stall_a.glb';
 import lm_po_stall_b from 'optional:../../../../assets/world/landmarks/po_stall_b.glb';
 import lm_ta_hut_a from 'optional:../../../../assets/world/landmarks/ta_hut_a.glb';
-import lm_ta_hut_b from 'optional:../../../../assets/world/landmarks/ta_hut_b.glb';
 import lm_ta_hut_c from 'optional:../../../../assets/world/landmarks/ta_hut_c.glb';
 import lm_ta_vakama from 'optional:../../../../assets/world/landmarks/ta_vakama.glb';
 import lm_ta_wall from 'optional:../../../../assets/world/landmarks/ta_wall.glb';
-import lm_ta_wall_door from 'optional:../../../../assets/world/landmarks/ta_wall_door.glb';
 import lm_ta_wall_stair from 'optional:../../../../assets/world/landmarks/ta_wall_stair.glb';
 import lm_ta_tower from 'optional:../../../../assets/world/landmarks/ta_tower.glb';
 import lm_ta_gate from 'optional:../../../../assets/world/landmarks/ta_gate.glb';
 import lm_ta_bridge from 'optional:../../../../assets/world/landmarks/ta_bridge.glb';
-import lm_ta_torches from 'optional:../../../../assets/world/landmarks/ta_torches.glb';
 import lm_ta_brazier from 'optional:../../../../assets/world/landmarks/ta_brazier.glb';
-import lm_ta_cart from 'optional:../../../../assets/world/landmarks/ta_cart.glb';
-import lm_ta_merlon from 'optional:../../../../assets/world/landmarks/ta_merlon.glb';
-import lm_ta_sign from 'optional:../../../../assets/world/landmarks/ta_sign.glb';
+import lm_ta_hut_d from 'optional:../../../../assets/world/landmarks/ta_hut_d.glb';
+import lm_ta_shore from 'optional:../../../../assets/world/landmarks/ta_shore.glb';
+import lm_ta_lamp from 'optional:../../../../assets/world/landmarks/ta_lamp.glb';
+import lm_ta_west from 'optional:../../../../assets/world/landmarks/ta_west.glb';
+import lm_ta_east from 'optional:../../../../assets/world/landmarks/ta_east.glb';
+import lm_ta_middle from 'optional:../../../../assets/world/landmarks/ta_middle.glb';
+import lm_ta_castle from 'optional:../../../../assets/world/landmarks/ta_castle.glb';
+import lm_ta_castle_top from 'optional:../../../../assets/world/landmarks/ta_castle_top.glb';
 import lm_po_turaga from 'optional:../../../../assets/world/landmarks/po_turaga.glb';
 // Le-Koro's pieces (tools/landmarks/village_le.py)
 import lm_le_deck from 'optional:../../../../assets/world/landmarks/le_deck.glb';
@@ -155,7 +157,7 @@ const registry = window.__worldData || (window.__worldData = {});
 registry.matanui = async () => { await meshReady; return {
   meta,
   traverse,
-  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), sky: unzlibSync(sky) },
+  files: { height: unzlibSync(height), mat: unzlibSync(mat), fluid: unzlibSync(fluid), fluidh: unzlibSync(fluidh), regions: unzlibSync(regions), sky: unrepack(unzlibSync(sky)) },
   surfacePng: surface,
   props: props.length ? props : null,
   currents: currents.length ? unzlibSync(currents) : null,
@@ -164,6 +166,6 @@ registry.matanui = async () => { await meshReady; return {
   flora: kitFlora.length ? { bark: barkCells } : null,
   rock: kitScanRocks.length ? { sheet: rockCells } : null,
   cover: kitCover.length && coverMasks.length && meta.cover ? { kit: unpackMesh(unzlibSync(kitCover)), listing: coverListing, masks: unzlibSync(coverMasks) } : null,
-  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, naho_falls: lmNahoFalls, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_b: lm_ta_hut_b, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_door: lm_ta_wall_door, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_torches: lm_ta_torches, ta_brazier: lm_ta_brazier, ta_cart: lm_ta_cart, ta_merlon: lm_ta_merlon, ta_sign: lm_ta_sign, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines, ga_canoe: lm_ga_canoe, ga_gate: lm_ga_gate, ga_hut_a: lm_ga_hut_a, ga_hut_b: lm_ga_hut_b, ga_hut_c: lm_ga_hut_c, ga_lily: lm_ga_lily, ga_nokama: lm_ga_nokama, ga_pad_a: lm_ga_pad_a, ga_pad_b: lm_ga_pad_b, ga_pad_c: lm_ga_pad_c, ga_pad_d: lm_ga_pad_d, ga_posts: lm_ga_posts, ga_walk: lm_ga_walk, ga_wheel: lm_ga_wheel, ga_hut_t: lm_ga_hut_t, ga_stalk: lm_ga_stalk, ga_stone: lm_ga_stone, ga_wlily: lm_ga_wlily, ga_wlilyc: lm_ga_wlilyc }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
+  landmarks: { list: landmarkList, files: Object.fromEntries(Object.entries({ toa_head: lmToaHead, great_telescope: lmTelescope, kini_temple: lmKiniTemple, naho_falls: lmNahoFalls, onu_mouth_po: lmOnuMouth_po, onu_mouth_ko: lmOnuMouth_ko, onu_mouth_pn: lmOnuMouth_pn, onu_mouth_ta: lmOnuMouth_ta, onu_mouth_le: lmOnuMouth_le, suva_ta: lm_suva_ta, suva_ga: lm_suva_ga, suva_po: lm_suva_po, suva_le: lm_suva_le, suva_ko: lm_suva_ko, po_carvings: lm_po_carvings, po_hut_a: lm_po_hut_a, po_hut_b: lm_po_hut_b, po_hut_c: lm_po_hut_c, po_hut_d: lm_po_hut_d, po_turaga: lm_po_turaga, po_spire_a: lm_po_spire_a, po_spire_b: lm_po_spire_b, po_mesa_c: lm_po_mesa_c, po_boulder_d: lm_po_boulder_d, po_gate: lm_po_gate, po_pebbles: lm_po_pebbles, po_stall_a: lm_po_stall_a, po_stall_b: lm_po_stall_b, ta_hut_a: lm_ta_hut_a, ta_hut_c: lm_ta_hut_c, ta_vakama: lm_ta_vakama, ta_wall: lm_ta_wall, ta_wall_stair: lm_ta_wall_stair, ta_tower: lm_ta_tower, ta_gate: lm_ta_gate, ta_bridge: lm_ta_bridge, ta_hut_d: lm_ta_hut_d, ta_shore: lm_ta_shore, ta_lamp: lm_ta_lamp, ta_west: lm_ta_west, ta_east: lm_ta_east, ta_middle: lm_ta_middle, ta_castle: lm_ta_castle, ta_castle_top: lm_ta_castle_top, ta_brazier: lm_ta_brazier, le_deck: lm_le_deck, le_sector: lm_le_sector, le_sector_b: lm_le_sector_b, le_bridge_s: lm_le_bridge_s, le_bridge_l: lm_le_bridge_l, le_stair: lm_le_stair, le_climb: lm_le_climb, le_lift: lm_le_lift, le_gantry: lm_le_gantry, le_hut: lm_le_hut, le_hut3: lm_le_hut3, le_hut_hang: lm_le_hut_hang, le_matau: lm_le_matau, le_rail: lm_le_rail, le_stair_rail: lm_le_stair_rail, le_lantern: lm_le_lantern, le_drums: lm_le_drums, le_perch: lm_le_perch, le_vines: lm_le_vines, ga_canoe: lm_ga_canoe, ga_gate: lm_ga_gate, ga_hut_a: lm_ga_hut_a, ga_hut_b: lm_ga_hut_b, ga_hut_c: lm_ga_hut_c, ga_lily: lm_ga_lily, ga_nokama: lm_ga_nokama, ga_pad_a: lm_ga_pad_a, ga_pad_b: lm_ga_pad_b, ga_pad_c: lm_ga_pad_c, ga_pad_d: lm_ga_pad_d, ga_posts: lm_ga_posts, ga_walk: lm_ga_walk, ga_wheel: lm_ga_wheel, ga_hut_t: lm_ga_hut_t, ga_stalk: lm_ga_stalk, ga_stone: lm_ga_stone, ga_wlily: lm_ga_wlily, ga_wlilyc: lm_ga_wlilyc }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unpackMesh(unzlibSync(bytes))])) },
   traversal: Object.fromEntries(Object.entries({ toaku: travToaku, tahu: travTahu, dreadnought: travDreadnought }).filter(([, bytes]) => bytes.length).map(([id, bytes]) => [id, unzlibSync(bytes)])),
 }; };

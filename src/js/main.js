@@ -1977,7 +1977,7 @@ function landmarkPlace(map, id) {
     const a = clearArrival(site.L, s, (x, z) => map.standNear(x, z));
     if (a) return a;
   }
-  return { x: s.x, z: s.z, y: s.y, facing: 0 };
+  return { x: s.x, z: s.z, y: s.y, facing: m.facing || 0 };
 }
 /** What a banner says of a place: the landmark he stands at, or else the region. */
 const placeTitle = (pl) => ((pl.landmark && pl.landmark.name) || pl.name || '').toUpperCase();

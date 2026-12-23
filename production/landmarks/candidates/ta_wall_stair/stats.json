@@ -1,55 +1,24 @@
 {
  "LOD0": {
-  "ta_wall_stair_stone_LOD0": 5000,
-  "ta_wall_stair_glow_LOD0": 4,
-  "total": 5004
+  "ta_brick": 514,
+  "ta_slab": 3998,
+  "ta_glow": 20,
+  "ta_iron": 36,
+  "ta_pave": 54,
+  "total": 4622
  },
  "LOD1": {
-  "ta_wall_stair_stone_LOD1": 2100,
-  "ta_wall_stair_glow_LOD1": 4,
-  "total": 2104
+  "ta_brick": 242,
+  "ta_slab": 604,
+  "ta_glow": 16,
+  "ta_pave": 16,
+  "total": 878
  },
  "LOD2": {
-  "ta_wall_stair_stone_LOD2": 800,
-  "ta_wall_stair_glow_LOD2": 4,
-  "total": 804
- },
- "textures": {
-  "ta_wall_stair_stone": {
-   "basecolor": "ta_wall_stair_stone_basecolor.jpg",
-   "normal": "ta_wall_stair_stone_normal.png",
-   "orm": "ta_wall_stair_stone_orm.png"
-  }
- },
- "piece": {
-  "piece": "wall_stair",
-  "src_tris": {
-   "stone": 936126
-  },
-  "plain": {
-   "glow": 4
-  },
-  "size": [
-   18.28,
-   9.64,
-   -1.81,
-   8.16
-  ],
-  "clear": [
-   {
-    "x": [
-     -6.6,
-     4.6
-    ],
-    "y": [
-     1.95,
-     4.35
-    ],
-    "plane": [
-     0.16,
-     7.84
-    ]
-   }
-  ]
+  "ta_brick": 60,
+  "ta_slab": 194,
+  "ta_glow": 12,
+  "ta_pave": 4,
+  "total": 270
  }
 }

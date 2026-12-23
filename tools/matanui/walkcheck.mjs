@@ -27,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { decodeWorld, FLUID } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck } from '../../src/js/world/structuresData.js';
-import { parseProps, propSeat, propObstacles, pieceNear } from '../../src/js/world/propsData.js';
+import { parseProps, propSeat, propObstacles, pieceNear, parseKit } from '../../src/js/world/propsData.js';
+import { cliffGrid } from '../../src/js/world/cliffs.js';
 import { CONFIG } from '../../src/js/config.js';
 import { parseLandmark, landmarkMound } from '../../src/js/world/landmarksData.js';
 
@@ -58,11 +59,24 @@ for (const s of meta.structures.sites) {
     for (const o of propObstacles(m, x, z, P.size(i), P.yaw(i), y, m.top || 6, C.stepOver, near)) ground.addObstacle(o);
   }
 }
+// the cliffs' modules round the site, solid as the game makes them (cliffs.js): Ta-Koro's bridge is made of them
+{
+  const kit = parseKit(new Uint8Array(readFileSync(resolve(here, '../../assets/world/kits/cliffs.glb')))), grids = new Map();
+  for (const p of (meta.cliffs || []).flatMap((s) => s.pieces)) {
+    if (!kit.has(`cliff_${p.m}`) || !meta.structures.sites.some((s) => Math.hypot(p.x - s.at[0], p.z - s.at[1]) < (s.radius || 0) + 40)) continue;
+    if (!grids.has(p.m)) grids.set(p.m, cliffGrid(kit, p.m, CONFIG.matanui.cliffs));
+    ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw, s: p.s || 1, g: grids.get(p.m), id: `cliff:${p.m}` });
+  }
+}
 // the landmarks' grounds (the stone head's viaduct, Kini-Nui's temple, the telescope's stack), as the game makes
 // them (landmarks.js): the top of what is drawn at the finest level, a mound on the ground rules
 const LM = resolve(here, '../../assets/world/landmarks');
 for (const L of JSON.parse(readFileSync(`${LM}/landmarks.json`, 'utf8')).landmarks) {
-  if (L.copies) continue;   // (a piece standing many times: walked on as its site's solids and decks, fitted by solids.py)
+  if (L.copies) {   // (a piece standing many times: walked on as the game walks on it, each copy a mound where its site stands it)
+    const g = L.mound === false ? null : landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
+    if (g) for (const s of meta.structures.sites) for (const p of s.pieces) if (p.m === `lm/${L.id}` && !p.air) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: `landmark:${L.id}` });
+    continue;
+  }
   const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || []);
   if (g) ground.addMound({ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw, g, id: `landmark:${L.id}` });
 }

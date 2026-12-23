@@ -228,9 +228,9 @@ file.
 
 | Kit | File (bytes) | Models | Largest model at lod0 (triangles) | Village lod0 total (triangles) |
 |---|---|---|---|---|
-| `koro_ta.glb` | 1,303,580 | 16 | `gate` 1,080 | 27,398 |
+| `koro_ta.glb` (gone since 0.52.0) | 1,303,580 | 16 | `gate` 1,080 | 27,398 |
 | `koro_ga.glb` | 685,780 | 15 | `hut_leaf_a` 464 | 21,240 |
-| `koro_le.glb` | 816,712 | 16 | `tree_great` 798 | 22,632 |
+| `koro_le.glb` (gone since 0.52.0) | 816,712 | 16 | `tree_great` 798 | 22,632 |
 | `koro_po.glb` | 484,752 | 12 | `dome_stack_a` 693 | 31,170 |
 | `koro_ko.glb` | 475,332 | 16 | `hall_a` 218 | 14,916 |
 | `koro_onu.glb` | 1,241,600 | 32 | `cavern_a` 2,826 | 53,138 |
@@ -365,7 +365,8 @@ The game supports both: a model can be anything from a kerb to the whole Onu-Kor
 - **Keep the ways in clear:**
   - the keep-clear circles and the out bearings (measurement document §1.3 and each village's §x.1);
   - the route ends (§2 there: 13 m wide graded floors, grade ≤ 0.36).
-- **Ta-Koro:** the only way in is the 9 m bridge at bearing 14.5° to the gate. Keep a building off its line.
+- **Ta-Koro:** the only way in is the basalt bridge from the lake's east shore (`layout.py` `LAKE_OF_FIRE['bridge']`, straight away from the
+  Mangai) to the gate. Keep a building off its line. New stone uses the city's shared pictures (`ta_masonry.py`).
 - **Feet:** set a piece's `y` to the terrain under its middle; its foot covers the rest. The terrain is bilinear
   between 3 m samples (`heightfield.js`).
 - **Nothing narrower than 6 m can be shaped in the terrain:** two samples of the 3 m grid. Moats, trenches, plinths

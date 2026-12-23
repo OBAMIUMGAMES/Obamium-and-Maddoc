@@ -6,15 +6,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONFIG } from '../../../src/js/config.js';
 import { loadIsland } from '../../../tools/matanui/traversecheck.mjs';
+import { Ground } from '../../../src/js/world/ground.js';
+import { parseLandmark, landmarkMound } from '../../../src/js/world/landmarksData.js';
 
 const LIST = JSON.parse(readFileSync(new URL('../../../assets/world/landmarks/landmarks.json', import.meta.url))).landmarks;
 const island = loadIsland(), field = island.world.field;
 const at = (id) => LIST.find((l) => l.id === id).at;
+/** What a Suva is seated on: the bare ground, and in Ta-Koro the paved terraces that stand on it (`lm/ta_middle`). */
+const paved = new Ground(island.world, CONFIG.matanui.ground);
+for (const s of island.meta.structures.sites) for (const p of s.pieces) if (p.m === 'lm/ta_middle') {
+  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL('../../../assets/world/landmarks/ta_middle.glb', import.meta.url)))), CONFIG.matanui.landmarks.moundCell, []);
+  paved.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: p.m });
+}
 /** The ground's lowest and highest within `r` m of (x, z). */
 function round(x, z, r) {
   let lo = Infinity, hi = -Infinity;
   for (let k = 0; k < 16; k++) for (const q of [0, r / 2, r]) {
-    const h = field.height(x + Math.sin(k * Math.PI / 8) * q, z + Math.cos(k * Math.PI / 8) * q);
+    const h = paved.height(x + Math.sin(k * Math.PI / 8) * q, z + Math.cos(k * Math.PI / 8) * q, Infinity);
     lo = Math.min(lo, h); hi = Math.max(hi, h);
   }
   return { lo, hi };

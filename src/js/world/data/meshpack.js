@@ -4,6 +4,7 @@
  * rotated) - so the game's model readers need no change. Bytes that are not packed come back as they are.
  * The decoder is meshoptimizer's (MIT), as three.js ships it; `ready` must be awaited once before `unpackMesh`.
  */
+import { unrepack } from './repack.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const MAGIC = 0x314b504d; // 'MPK1'
@@ -16,6 +17,7 @@ export const ready = MeshoptDecoder.ready;
  * @returns {Uint8Array} the .glb (or the bytes unchanged when they are not packed)
  */
 export function unpackMesh(bytes) {
+  bytes = unrepack(bytes);
   if (!bytes || bytes.length < 8) return bytes;
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (dv.getUint32(0, true) !== MAGIC) return bytes;

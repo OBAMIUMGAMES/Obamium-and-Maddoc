@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "ta_slab": 37986,
+  "ta_brick": 606,
+  "ta_void": 60,
+  "ta_glow": 6684,
+  "ta_gem": 216,
+  "ta_pave": 44,
+  "ta_iron": 928,
+  "total": 46524
+ },
+ "LOD1": {
+  "ta_slab": 10088,
+  "ta_brick": 150,
+  "ta_void": 60,
+  "ta_glow": 2240,
+  "ta_gem": 144,
+  "ta_pave": 12,
+  "ta_iron": 256,
+  "total": 12950
+ },
+ "LOD2": {
+  "ta_slab": 1216,
+  "ta_brick": 86,
+  "ta_void": 60,
+  "ta_glow": 1056,
+  "ta_gem": 90,
+  "ta_pave": 2,
+  "ta_iron": 160,
+  "total": 2670
+ }
+}

@@ -1,40 +1,27 @@
 {
  "LOD0": {
-  "ta_tower_stone_LOD0": 5500,
-  "ta_tower_glow_LOD0": 6,
-  "total": 5506
+  "ta_brick": 276,
+  "ta_slab": 14766,
+  "ta_glow": 120,
+  "ta_iron": 192,
+  "ta_void": 10,
+  "ta_pave": 12,
+  "total": 15376
  },
  "LOD1": {
-  "ta_tower_stone_LOD1": 2310,
-  "ta_tower_glow_LOD1": 6,
-  "total": 2316
+  "ta_brick": 56,
+  "ta_glow": 96,
+  "ta_slab": 3362,
+  "ta_void": 7,
+  "ta_pave": 2,
+  "total": 3523
  },
  "LOD2": {
-  "ta_tower_stone_LOD2": 880,
-  "ta_tower_glow_LOD2": 6,
-  "total": 886
- },
- "textures": {
-  "ta_tower_stone": {
-   "basecolor": "ta_tower_stone_basecolor.jpg",
-   "normal": "ta_tower_stone_normal.png",
-   "orm": "ta_tower_stone_orm.png"
-  }
- },
- "piece": {
-  "piece": "tower",
-  "src_tris": {
-   "stone": 538960
-  },
-  "plain": {
-   "glow": 6
-  },
-  "size": [
-   10.81,
-   10.55,
-   -1.72,
-   8.03
-  ],
-  "clear": []
+  "ta_brick": 20,
+  "ta_glow": 72,
+  "ta_slab": 28,
+  "ta_void": 7,
+  "ta_pave": 2,
+  "total": 129
  }
 }

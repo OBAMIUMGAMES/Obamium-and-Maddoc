@@ -59,6 +59,8 @@ def built_tops(structures, every):
     for site in structures['sites']:
         if site.get('cave') == 'deep':
             continue                                                   # (a cavern throws no shadow on the ground over it)
+        if site['id'] == 'ta_koro':
+            continue                                                   # (its houses stand too close for 6 m a texel: their shadows would run into one blurred sheet; the land's own shadow lies on it still)
         obs = [o for o in casts.get(site['id'], site['obstacles']) if o['shape'] != 'poly']
         obs += [{'shape': 'circle', 'x': d['x'], 'z': d['z'], 'r': d['r'] / 0.8, 'top': d['top']}
                 for d in site['decks'] if d['shape'] == 'disc' and 'thick' in d]
@@ -354,11 +356,15 @@ def main():
             x, z, _ = F.nearest_true(deep, x, z)
         o = {'id': m['id'], 'name': m['name'], 'kind': m['kind'], 'region': m['region'], 'ev': m['ev'],
              'layer': m.get('layer', 'surface'), 'at': [r1(x), r1(z)], 'y': ground(x, z)}
-        near = F.nearest_true(stand, float(x), float(z), STAND_REACH)
+        # (`arrive`: where fast travel sets one down, if not beside the name; `facing`: what he looks at)
+        ax, az = m.get('arrive', (x, z))
+        near = F.nearest_true(stand, float(ax), float(az), STAND_REACH)
         if near:
             o['stand'] = [r1(near[0]), r1(near[1]), ground(near[0], near[1])]
         if m.get('under_water'):
             o['underWater'] = True
+        if 'facing' in m:
+            o['facing'] = m['facing']
         return o
 
     def site(key, v):
