@@ -18,7 +18,9 @@ import { readGpuTexture, writeGpuTexture } from '../src/js/world/gpuTextures.js'
 const OUT = process.env.OUT || 'dist';
 // APK=1: the build for the Android package (tools/build-apk.sh): see `halved` below
 const APK = process.env.APK === '1';
-rmSync(OUT, { recursive: true, force: true });
+// ONLY=onu,... (development): build the game's code and these worlds' scripts again in an OUT that is already whole
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+if (!ONLY) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/ui`, { recursive: true });
 await build({
   entryPoints: ['src/js/main.js'],
@@ -92,6 +94,7 @@ const worldData = {
 // (the island's pictures are two more scripts, of which the game adds one: the GPU texture pack where the GPU samples
 // ASTC, the WebP/JPEG originals elsewhere; src/js/world/data/matanuiGpuData.js, matanuiTexData.js)
 for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData'], ['onu', 'onuData'], ['onu-tex', 'onuTexData'], ['onu-gpu', 'onuGpuData']]) {
+  if (ONLY && !ONLY.includes(id)) continue;
   await build({
     entryPoints: [`src/js/world/data/${entry}.js`],
     bundle: true, minify: !process.env.READABLE, format: 'iife', target: ['chrome80'],
@@ -101,6 +104,7 @@ for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiT
   console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }
 
+if (ONLY) process.exit(0);
 mkdirSync(`${OUT}/world/lm`, { recursive: true });
 let headBytes = 0;
 for (const [id, text] of heads) { headBytes += text.length; writeFileSync(`${OUT}/world/lm/${id}.js`, `(window.__worldData||(window.__worldData={}))["lm/${id}"]=()=>"${text}";`); }

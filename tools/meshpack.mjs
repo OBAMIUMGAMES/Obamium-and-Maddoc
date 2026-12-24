@@ -128,7 +128,7 @@ export function reordered(glb) {
 const GEO_MAGIC = 0x314b5047; // 'GPK1'
 
 /**
- * The underworld's geometry (geo.bin, tools/onu/export.py) packed: each primitive's vertices put in the order its
+ * The underworld's geometry (geo.bin, tools/onu/city/world_out.py) packed: each primitive's vertices put in the order its
  * triangles first use them (its picture the same, its listing too), all four attributes of a vertex side by side in 16
  * bytes, and both streams through meshopt's codecs. Nothing is rounded: `unpackGeo` (src/js/world/data/meshpack.js)
  * gives a file of the same layout with the same corners.

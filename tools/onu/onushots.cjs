@@ -10,45 +10,42 @@ const fs = require('fs');
 const path = require('path');
 
 const G3 = (b) => [b[0], b[2], -b[1]];
-const SHOTS = [   // (0.53.0: the caves of tools/onu/plan.py)
-  { name: 'the-city', player: [-30, -3, null], look: [0, 0], eye: [-39, -10, 8], target: [16, 14, 7] },
-  { name: 'city-from-the-ledge', player: [30, 34, null], look: [0, 0], eye: [40, 28, 13], target: [-10, -8, 1] },
-  { name: 'fountain', player: [9, -6, null], look: [0, 0], eye: [13, -9, 3.4], target: [-4, 4, 4.6] },
-  { name: 'market', player: [22, -18, null], look: [34, -26], eye: [15, -13, 4.6], target: [32, -25, 1.5] },
-  { name: 'dwellings', player: [34, 21, null], look: [42, 34], eye: [27, 13, 4], target: [43, 34, 5] },
-  { name: 'north-gate', player: [0, 40, null], look: [0, 57], eye: [-3, 34, 4], target: [0, 57, 5.5] },
-  { name: 'park-gate', player: [0, 76, null], look: [0, 60], eye: [2, 82, 3.2], target: [0, 58, 6.5] },
-  { name: 'park', player: [-8, 88, null], look: [6, 104], eye: [-22, 80, 5], target: [10, 106, 4] },
-  { name: 'whenua-hall', player: [-80, 12, null], look: [-100, 14], eye: [-72, 6, 8.5], target: [-104, 16, 8] },
-  { name: 'ussalry', player: [-8, -76, null], look: [-14, -92], eye: [14, -78, 7], target: [-24, -94, 0] },
-  { name: 'stable', player: [-30, -84, null], look: [-38, -78], eye: [-24, -90, 3.6], target: [-38, -77, 1.6] },
-  { name: 'great-mine', player: [78, -62, null], look: [94, -80], eye: [80, -57, 5.4], target: [96, -84, -9] },
-  { name: 'mine-foot', player: [96, -84, null], look: [88, -75], eye: [101, -87, -8.4], target: [88, -75, -5] },
-  { name: 'gold-mask', player: [122, -117, null], look: [132, -120], eye: [125.6, -119.4, -9.6], target: [133, -120, -9.6] },
-  { name: 'lava-pump', player: [104, 40, null], look: [118, 48], eye: [100, 37, 3.4], target: [118, 49, 0.5] },
-  { name: 'cavern-of-light', player: [110, 90, null], look: [117, 98], eye: [114.6, 84, 2.2], target: [118, 99, 7] },
-  { name: 'nests', player: [-124, 78, null], look: [-120, 73], eye: [-129, 71, 2.8], target: [-118, 73, 1.4] },
-  { name: 'ko-bridge', player: [-146, -24, null], look: [-146, -50], eye: [-144.6, -19, 7.4], target: [-146, -46, 4.5] },
-  { name: 'highway', player: [-6, -120, null], look: [6, -150], eye: [-8, -117, 2.6], target: [7, -152, 0] },
-  { name: 'fork', player: [80, 8.6, null], look: [96, 10], eye: [77, 8, 2.6], target: [98, 11, 2.4] },
-  { name: 'po-tunnel', player: [-2, 138, null], look: [2, 156], eye: [-1.6, 134, 3.2], target: [2, 160, 4.4] },
-  { name: 'po-mouth', player: [2, 176, null], look: [2, 184], eye: [2, 169, 6.8], target: [2, 186, 7.2] },
-  { name: 'player-city', player: [6, 12, null], look: [-12, 2] },
-  { name: 'player-market', player: [18, -14, null], look: [30, -23] },
+const SHOTS = [   // (0.56.0: the city and its caves as tools/onu/city/ lays them out; `player` third number: his height, where floors lie over one another)
+  { name: 'the-city', player: [-30, 6, null], look: [0, 0], eye: [-46, 26, 13], target: [10, -8, 5] },
+  { name: 'suva', player: [3, 24, null], look: [0, 0], eye: [6, 27, 4.4], target: [-1, 0, 4.6] },
+  { name: 'market', player: [18, -14, null], look: [30, -24], eye: [12, -9, 5.4], target: [32, -26, 1.8] },
+  { name: 'gems', player: [28, 14, null], look: [35, 21], eye: [27, 12, 4.8], target: [36, 23, .4] },
+  { name: 'dwellings', player: [30, 34, null], look: [42, 44], eye: [18, 24, 6.4], target: [44, 46, 5] },
+  { name: 'hall', player: [0, -40, null], look: [0, -72], eye: [3, -30, 6.5], target: [0, -70, 9] },
+  { name: 'name-slab', player: [-2, 30, null], look: [-8, 21], eye: [-.5, 29, 4.6], target: [-8.5, 20, .2] },
+  { name: 'city-stable', player: [-52, -2, null], look: [-57, -9], eye: [-49, 2, 4.4], target: [-58, -10, 1.8] },
+  { name: 'mine-gate', player: [54, -36, null], look: [66, -52], eye: [48, -32, 5.6], target: [68, -54, 4] },
+  { name: 'mineway', player: [74, -60, null], look: [90, -74], eye: [70, -57, 4.4], target: [92, -76, 2.6] },
+  { name: 'great-mine', player: [98, -86, null], look: [120, -102], eye: [97, -83, 6.4], target: [122, -104, -6] },
+  { name: 'mine-gallery', player: [120, -83, -5], look: [104, -96], eye: [124, -82.5, -3.2], target: [103, -98, -9] },
+  { name: 'mine-foot', player: [116, -112, -44], look: [124, -92], eye: [113, -112, -40], target: [126, -90, -34] },
+  { name: 'park', player: [-8, 84, null], look: [6, 104], eye: [-14, 78, 6], target: [8, 106, 4] },
+  { name: 'ussalry', player: [-100, 2, null], look: [-121, 12], eye: [-96, -4, 8], target: [-122, 14, 1] },
+  { name: 'fork', player: [84, 8.6, null], look: [100, 12], eye: [80, 8, 3.6], target: [102, 13, 3.4] },
+  { name: 'lava-mine', player: [105, 38, null], look: [118, 48], eye: [102, 33, 4.4], target: [118, 50, .6] },
+  { name: 'cavern-of-light', player: [114, 80, null], look: [117, 98], eye: [113, 77, 2.8], target: [118, 99, 9] },
+  { name: 'nests', player: [-128, 73, null], look: [-112, 75], eye: [-131, 72, 3.6], target: [-112, 75, 2] },
+  { name: 'ko-bridge', player: [-146.5, -28, null], look: [-146, -50], eye: [-141, -26, 7], target: [-148, -48, -2] },
+  { name: 'highway', player: [5, -128, null], look: [7, -150], eye: [4, -124, 5.4], target: [8, -152, -1] },
+  { name: 'po-tunnel', player: [8, 158, null], look: [28, 178], eye: [4, 154, 4.6], target: [30, 180, 4] },
+  { name: 'po-mouth', player: [2, 300, null], look: [4, 312], eye: [1, 294, 8], target: [4, 316, 9] },
+  { name: 'warren', player: [-40, 225, null], look: [-62, 222], eye: [-36, 226, 6], target: [-64, 221, 4] },
+  { name: 'grotto', player: [-214, -127, null], look: [-230, -127], eye: [-209, -128, 9], target: [-234, -128, 7] },
+  { name: 'drowned', player: [-36, -238, null], look: [-54, -238], eye: [-31, -238, 3.4], target: [-58, -239, 1] },
+  { name: 'cinder', player: [219, 66, null], look: [222, 84], eye: [218, 60, 5], target: [224, 88, 2.6] },
+  { name: 'dead-end', player: [70, 176, null], look: [74, 168], eye: [66, 183, 3.8], target: [75, 166, 2.2] },
+  { name: 'player-city', player: [6, 22, null], look: [-12, 2] },
+  { name: 'player-mine', player: [120, -83, -5], look: [104, -90] },
+  { name: 'player-tunnel', player: [-150, 46, null], look: [-146, 68] },
 ];
-// walks: `path` [bx, by] points (the first is where he starts); `to`: the world he should end in
-const WALKS = [
-  { name: 'po-mouth-to-the-fountain', path: [[2, 177], [2, 156], [-3, 136], [0, 121], [-8, 117], [-21, 106], [-19, 93], [0, 82], [0, 60], [0, 32], [0, 12]], seconds: 90, stride: 10 },
-  { name: 'fountain-to-whenua', path: [[-9, 1], [-40, 6], [-58, 9], [-76, 12], [-86, 13.4]], seconds: 60, stride: 10 },
-  { name: 'terrace-to-the-ko-mouth', path: [[-84, 4], [-96, -4], [-108, 6], [-116, 18], [-132, 20], [-143, 2], [-146, -20], [-146, -56], [-142, -84], [-142, -95]], seconds: 90, stride: 10, to: 'matanui' },
-  { name: 'map-to-the-papa-nihu-mouth', path: [[-128, 19.5], [-134, 24], [-142, 40], [-146, 66], [-150, 100], [-150, 114]], seconds: 60, stride: 10, to: 'matanui' },
-  { name: 'fountain-to-the-ta-mouth', path: [[9, 1], [40, 4], [62, 6.4], [92, 9], [112, 4], [138, 0], [166, 0]], seconds: 80, stride: 10, to: 'matanui' },
-  { name: 'fork-to-the-cavern-of-light', path: [[92, 10], [102, 22], [107, 33], [105, 40], [101, 50], [108, 58], [114, 66], [115, 88]], seconds: 60, stride: 10 },
-  { name: 'market-to-the-mine-s-foot', path: [[26, -16], [40, -29], [56, -46], [69, -61], [76, -61.5], [84.8, -58.3], [90.3, -57.8], [95.5, -58.6], [100.2, -60.6], [104.0, -63.6], [106.9, -67.1], [108.6, -71.1], [109.3, -75.1], [108.9, -78.9], [107.7, -82.3], [105.8, -85.1], [103.4, -87.1], [100.8, -88.2], [97, -86], [104, -100], [112, -112], [122, -118]], seconds: 60, stride: 10 },
-  { name: 'fountain-to-the-le-mouth', path: [[-2, -10], [-6, -42], [-8, -66], [-8, -80], [3, -92], [2, -104], [-7, -112], [-4, -128], [1, -139], [2, -150], [9, -160], [10, -176]], seconds: 90, stride: 10, to: 'matanui' },
-  { name: 'up-to-the-dwellings', path: [[57.5, 6.1], [53.7, 16.1], [51.4, 17.4], [48.8, 21.5], [43.3, 27.8], [36.5, 33.3]], seconds: 30, stride: 5 },
-  { name: 'out-of-the-po-mouth', path: [[2, 176], [2, 186]], seconds: 20, stride: 5, to: 'matanui' },
-];
+// walks: the ways of tools/onu/city/plan/walks.json, with a time each; `to`: the world he should end in
+const WALKS = JSON.parse(fs.readFileSync(path.join(__dirname, 'city/plan/walks.json'))).map((r) => ({
+  name: r.name, path: r.path, seconds: 30 + Math.round(r.long / 4), stride: 5, to: r.name.endsWith('-mouth') ? 'matanui' : undefined }));
 
 (async () => {
   const args = process.argv.slice(2), flags = {};
@@ -83,7 +80,7 @@ const WALKS = [
       const info = await page.evaluate(({ s, at, look, eye, target }) => {
         const g = window.__game, G = g.G, map = G.map;
         const facing = Math.atan2(look[0] - at[0], look[2] - at[2]);
-        g.travel({ x: at[0], z: at[2], facing });
+        g.travel({ x: at[0], z: at[2], y: at[1] === null ? undefined : at[1], facing, exact: at[1] !== null });
         for (let i = 0; i < 24; i++) g.step(1);
         const c = g.camera, p = G.player;
         if (eye) {
@@ -93,7 +90,7 @@ const WALKS = [
         g.renderOnly(); g.finishGL(); g.renderOnly(); g.finishGL();
         return { name: s.name, player: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(2), +p.pos.z.toFixed(1)], place: map.place.landmark ? map.place.landmark.name : map.place.name,
           drawn: map.stats.drawn, cellTris: map.stats.triangles, frame: g.renderStats() };
-      }, { s, at: G3([s.player[0], s.player[1], 0]), look: G3([s.look[0], s.look[1], 0]), eye: s.eye ? G3(s.eye) : null, target: s.target ? G3(s.target) : null });
+      }, { s, at: [s.player[0], s.player[2], -s.player[1]], look: G3([s.look[0], s.look[1], 0]), eye: s.eye ? G3(s.eye) : null, target: s.target ? G3(s.target) : null });
       await page.screenshot({ path: path.join(outDir, `${s.name}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 });
       console.log(JSON.stringify(info));
     }
@@ -106,12 +103,12 @@ const WALKS = [
       if (await page.evaluate(() => window.__game.G.map.id) !== 'onu') {
         await page.evaluate(async () => { await window.__game.enterWorld(window.__game.G.charId, null, 'onu'); document.getElementById('hud').style.display = 'none'; });
       }
-      const pts = W.path.map((q) => G3([q[0], q[1], 0]));
+      const pts = W.path.map((q) => G3([q[0], q[1], q[2]]));
       const r = await page.evaluate(async ({ W, pts }) => {
         const g = window.__game, G = g.G;
         let map = G.map, p = G.player;
         const first = pts[1] || pts[0];
-        g.travel({ x: pts[0][0], z: pts[0][2], facing: Math.atan2(first[0] - pts[0][0], first[2] - pts[0][2]) });
+        g.travel({ x: pts[0][0], z: pts[0][2], y: pts[0][1] + 0.3, exact: true, facing: Math.atan2(first[0] - pts[0][0], first[2] - pts[0][2]) });
         const rows = [];
         let k = 1, t = 0, crossed = null;
         const stride = W.stride || 5, frames = W.seconds * 60;

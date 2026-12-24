@@ -269,3 +269,8 @@ export function bodyGlow(color, size, out, pull) {
   };
   return sp;
 }
+
+/** A plain model with its clips from GLB bytes: { scene, animations } (the underworld's Ussals: world/ussals.js). */
+export function parseModel(bytes) {
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}

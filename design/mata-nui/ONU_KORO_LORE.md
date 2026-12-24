@@ -1,4 +1,4 @@
-# Onu-Koro: what the sources say (read before the 0.53 rebuild)
+# Onu-Koro: what the sources say (read before the 0.53 and 0.56 rebuilds)
 
 | Place | Source |
 |---|---|

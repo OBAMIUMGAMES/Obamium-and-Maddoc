@@ -31,7 +31,7 @@ import { LockOn, LockReticle, lockFraming, approachAngle } from './lockOn.js';
 import { shadowLag } from './perf/shadowLag.js';
 import { createShadowCache } from './perf/shadowCache.js';
 import { frames, slowedTime, slowClock, everyPeriod, setFrameClock, rateLerp, follow } from './timestep.js';
-import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite } from './characterModel.js';
+import { loadCharacterTemplate, buildCharacterInstance, loadWeaponTemplate, buildWeaponProp, glowSprite, parseModel } from './characterModel.js';
 import { Weapon, WeaponPickup, BladeTrail, pickManifestSpot } from './weapons.js';
 import { WeaponManifestation, WeaponPickupScene } from './weaponEvent.js';
 import { ROSTER, nextSelectable, fighterStats } from './characters.js';
@@ -361,7 +361,7 @@ const world = {
   shake(a) { G.shake = Math.min(1.2, Math.max(G.shake, a)); },
   hitStop(t) { G.hitStop = Math.max(G.hitStop, t); },
   /** A scripted sequence holds the fight (boss warning, cinematic, defeat focus, a weapon's manifestation or pickup): the player cannot act. */
-  cinematic() { return !!((encounter && encounter.active && encounter.lockInput) || (G.weaponEvent && G.weaponEvent.active) || (G.pickupScene && G.pickupScene.active)); },
+  cinematic() { return !!((encounter && encounter.active && encounter.lockInput) || (G.weaponEvent && G.weaponEvent.active) || (G.pickupScene && G.pickupScene.active) || (G.map && G.map.lift && G.map.lift.riding)); },
   /** A fighter took or lost a weapon: the player's buttons follow (SWORD for PUNCH, no GRAB). */
   onWeapon(f) { if (f === G.player) applyWeaponHud(f); },
   attackersActive() { let n = 0; for (const e of G.enemies) if (e.alive && e.attacking) n++; return n; },
@@ -1795,7 +1795,9 @@ function loadOnu(step = () => {}) {
     }
     step('CARVING THE TUNNELS', 0.7);
     await nextFrame();
-    const m = buildUnderworld(data, cfg.onu, { files: d.files, textures: tex.textures }, cfg.matanui.ground);
+    let ussal = null;
+    try { ussal = await parseModel(d.files.ussal); } catch (e) { console.warn('ONU-KORO: the Ussals could not be read:', e); }
+    const m = buildUnderworld(data, cfg.onu, { files: d.files, textures: tex.textures, ussal }, cfg.matanui.ground);
     const libs = maps.matanui && maps.matanui.traversal ? maps.matanui.traversal.libs : {};
     if (!Object.keys(libs).length) {
       for (const [id, bytes] of Object.entries(d.traversal || {})) {
@@ -2088,6 +2090,43 @@ function stepMouths(p) {
     if (d < q.r && Math.abs(p.pos.y - q.y) < 3) { askTunnel(q); return; }
   }
 }
+/** A lift's frame (world/lift.js): the cage carries whoever rides it; stepping in asks for a floor. Its shot, or null. */
+const LIFT_SHOT = { pos: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, w: 0 };
+function stepLift(dt, p) {
+  const L = G.map.lift, idle = !crossing && G.mode === 'playing' && !world.cinematic() && !ultimates.running && !modeSwitch.engaged;
+  const news = L.update(dt, p.pos, idle && p.alive && p.onGround);
+  if (L.riding || news === 'there') { p.pos.y = p.groundY = L.y; p.vel.set(0, 0, 0); p.onGround = true; }
+  if (news === 'ask') askLift(L);
+  return L.shot(LIFT_SHOT);
+}
+function askLift(L) {
+  G.mode = 'paused';
+  const box = $('#lift-floors');
+  box.textContent = '';
+  L.spec.names.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.className = 'cta small';
+    b.disabled = i === L.at;
+    b.innerHTML = '<span class="cta-text"></span>';
+    b.firstChild.textContent = i === L.at ? `${name} (HERE)` : name;
+    box.appendChild(b);
+    if (i !== L.at) tap(`#lift-floors button:nth-child(${i + 1})`, () => answerLift(i));
+  });
+  setScreen('lift-ask');
+}
+function answerLift(i) {
+  if (G.mode !== 'paused' || !G.map.lift) return;
+  setScreen(null);
+  G.mode = 'playing';
+  pm.grace();
+  if (i === null) G.map.lift.decline(); else G.map.lift.go(i, true);
+}
+tap('#lift-no', () => answerLift(null));
+/** An Ussal's claws shut on him (world/ussals.js). */
+function ussalSnaps(crab) {
+  const p = G.player;
+  if (p.alive) p.takeHit(Math.max(1, Math.round(p.maxHp * cfg.onu.ussal.damage)), crab.x, crab.z, world);
+}
 /** The mouth he said STAY at (asked again once he has stepped away from it). */
 let tunnelDeclined = null, tunnelAsked = null;
 /** Ask before going down (the owner: "add a prompt before teleporting"): the game holds still while it asks. */
@@ -2262,7 +2301,7 @@ function stepGame(dt, inp) {
   const p = G.player;
   // boss warning / cinematic / defeat focus, the greatsword's manifestation or its pickup: controls locked,
   // the player cannot be hurt; during the pickup the enemies are held where they stand
-  const held = !!((G.weaponEvent && G.weaponEvent.active) || (G.pickupScene && G.pickupScene.active));
+  const held = !!((G.weaponEvent && G.weaponEvent.active) || (G.pickupScene && G.pickupScene.active) || (G.map.lift && G.map.lift.riding));
   const frozen = !!(G.pickupScene && G.pickupScene.active);
   const scripted = (encounter && encounter.active && encounter.lockInput) || held;
   if (scripted) { inp = idleInput; p.invuln = Math.max(p.invuln || 0, 0.25); }
@@ -2394,6 +2433,8 @@ function stepGame(dt, inp) {
     if (c) camOverride = c;
     if (G.pickupScene.done) G.pickupScene = null;
   }
+  if (G.map.lift && !camOverride) camOverride = stepLift(dt, p);
+  if (G.map.ussals) G.map.ussals.update(dt, p.pos, p.radius, ussalSnaps);
   if (G.pickup && !G.pickup.taken) G.pickup.update(dt, fx);
 
   // camera: chase cam that rises over terrace walls instead of clipping into them; it pulls back a
@@ -2473,6 +2514,11 @@ function stepGame(dt, inp) {
     if (camWas.distanceToSquared(camPos) > 25) camWas.copy(camPos);   // (a new place, not a movement)
     c.set(follow(c.x, camWas.x, camPos.x, a, dt), follow(c.y, camWas.y, camPos.y, a, dt), follow(c.z, camWas.z, camPos.z, a, dt));
     camWas.copy(camPos);
+    // (in a cave the way from one clear place to the next may still lead through a corner of the rock: drawn in before it)
+    if (G.map.enclosed) {
+      const dx = c.x - p.pos.x, dy = c.y - (py + tall), dz = c.z - p.pos.z, R = Math.hypot(dx, dy, dz), k = R > 0.5 ? G.map.cameraClear(p.pos.x, py + tall, p.pos.z, Math.atan2(dx, dz), Math.asin(dy / R), R) / R : 1;
+      if (k < 1) { const q = Math.max(k, C.minArm / R); c.set(p.pos.x + dx * q, py + tall + dy * q, p.pos.z + dz * q); }
+    }
   }
   camera.position.copy(G.gameCam);
   look.set(p.pos.x, py + high * 0.3 + tall + tiltLift(O.elev, O.view, dist) + cfg.camera.bossLook * G.bossZoom, p.pos.z);

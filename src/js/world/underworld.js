@@ -1,25 +1,24 @@
 /**
- * ONU-KORO AND ITS TUNNELS: the underworld, a map of its own (design/mata-nui/ONU_KORO_UNDERWORLD.md). Entered from
- * the island through the tunnels' mouths, left through them (main.js travelBetween); its data is the world `onu`
- * (src/js/world/data/onuData.js, made by tools/onu/: shell, koro, light, fields, export, world, textures).
+ * ONU-KORO, THE GREAT MINE AND THEIR TUNNELS: the underworld, a map of its own (design/mata-nui/ONU_KORO_UNDERWORLD.md).
+ * Entered from the island through the tunnels' mouths, left through them (main.js travelBetween); its data is the world
+ * `onu` (src/js/world/data/onuData.js), made by tools/onu/city/.
  *
- * What is drawn: the cavern and the tunnels as cells of geometry (geo.bin; export.py), the finer level near the viewer
- * and the coarser one farther, each material's texture times the light baked into its vertices (light.py: the
- * lightstones, the lamps, the daylight at the mouths). No sun, no sky, no day: the fighters are lit by a dim fill and
+ * What is drawn: cells of geometry (geo.bin) at three levels, the finest near the viewer; each material's texture times
+ * the light baked into its vertices (underworldMats.js). No sun, no sky, no day: the fighters are lit by a dim fill and
  * by the few lamps nearest the viewer, as point lights.
  *
- * What is walked: the floor (0.5 m, fields.py: the first floor up from the bottom, the rock ROCK m high) as mounds on
- * the ground (ground.js addMound): a body's radius is kept off the rock by pushOut, as off a landmark's walls; the
- * height field (1 m) lies just under it. The camera keeps over the floor and under the roof (1 m).
+ * What is walked: floors one over another (layers.bin, layeredGround.js), half a metre a cell; the camera keeps in the
+ * hollows of a coarser grid (roof.bin). What moves: the mine's lift (lift.js) and the Ussals of the stables (ussals.js).
  */
 import * as THREE from 'three';
-import { Ground, footAt, nearestStand } from './ground.js';
+import { footAt, nearestStand } from './ground.js';
+import { LayeredGround, hollows, readLayers } from './layeredGround.js';
+import { underworldMaterials } from './underworldMats.js';
+import { Lift } from './lift.js';
+import { Ussals } from './ussals.js';
 import { FLUID } from './worldData.js';
 
 const TAU = Math.PI * 2;
-/** m along each side of one mound of the floor (a body's ring reads a few at most at a time). */
-const MOUND = 64;
-
 /**
  * The geometry's primitives (export.py geo.bin / geo.json) as buffer geometries: positions and uvs decoded to floats,
  * normals as normalized bytes, the baked light as normalized bytes (`light`: the square root of the light; the
@@ -38,7 +37,7 @@ export function parseGeo(bytes, listing) {
       pos[i] = p.min[0] + q[i] * p.step; pos[i + 1] = p.min[1] + q[i + 1] * p.step; pos[i + 2] = p.min[2] + q[i + 2] * p.step;
     }
     const qu = view(Int16Array, p.uv), uv = new Float32Array(qu.length);
-    for (let i = 0; i < qu.length; i += 2) { uv[i] = p.uvMin[0] + (qu[i] + 32768) * p.uvStep; uv[i + 1] = p.uvMin[1] + (qu[i + 1] + 32768) * p.uvStep; }
+    for (let i = 0; i < qu.length; i++) uv[i] = qu[i] / 512;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(view(Int8Array, p.normal), 3, true));
@@ -47,39 +46,9 @@ export function parseGeo(bytes, listing) {
     g.setIndex(new THREE.BufferAttribute(p.vertices < 65536 ? view(Uint16Array, p.index) : view(Uint32Array, p.index), 1));
     g.computeBoundingSphere();
     const c = [(p.min[0] + p.max[0]) / 2, (p.min[1] + p.max[1]) / 2, (p.min[2] + p.max[2]) / 2];
-    out.push({ level: p.level, cell: p.cell, material: p.material, geometry: g, centre: c, radius: Math.hypot(p.max[0] - c[0], p.max[1] - c[1], p.max[2] - c[2]) });
+    out.push({ level: p.level, cell: p.cell, material: p.material, part: p.part || null, geometry: g, centre: c, radius: Math.hypot(p.max[0] - c[0], p.max[1] - c[1], p.max[2] - c[2]) });
   }
   return out;
-}
-
-/**
- * A material of the underworld: its colour texture times the baked light (the vertex colour squared, over the bake's
- * exposure), the normal map's grain read against a fixed light as a little relief; `emissive`: the lightstones, their
- * own picture bright whatever the bake. Fogged.
- */
-export function underworldMaterial({ colour, normal, emissive = false, expose = 0.5, gain = 1, relief = 0.35, glow = 2.4, metal = 0 }) {
-  const m = new THREE.MeshBasicMaterial({ map: colour || null, color: 0xffffff, vertexColors: !emissive, fog: true });
-  if (metal) {   // a metal (the Suva's gold): its lit colour times a reflection of the lamplit cavern, so it shines as it turns
-    m.envMap = caveEnv();
-    m.combine = THREE.MultiplyOperation;
-    m.reflectivity = metal;
-  }
-  const U = { uGain: { value: gain / expose }, uRelief: { value: normal ? relief : 0 }, uGlow: { value: glow } };
-  m.userData.uniforms = U;
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
-    if (normal) s.uniforms.uNormal = { value: normal };
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uGain; uniform float uRelief; uniform float uGlow;${normal ? '\nuniform sampler2D uNormal;' : ''}`)
-      .replace('#include <color_fragment>', emissive
-        ? 'diffuseColor.rgb *= uGlow;'
-        : `diffuseColor.rgb *= vColor * vColor * uGain;${normal ? `
-        { vec3 nt = texture2D(uNormal, vMapUv).xyz * 2.0 - 1.0;
-          float r = dot(normalize(nt), normalize(vec3(0.35, 0.45, 0.82))) / 0.82;
-          diffuseColor.rgb *= mix(1.0, clamp(r, 0.55, 1.3), uRelief); }` : ''}`);
-  };
-  m.customProgramCacheKey = () => `onu:${emissive ? 'e' : 'l'}:${normal ? 'n' : ''}:${metal ? 'm' : ''}`;
-  return m;
 }
 
 let caveEnvTex = null;
@@ -111,54 +80,6 @@ export function caveEnv() {
   return caveEnvTex;
 }
 
-/** The mean colour of a picture (0..1 linear-ish sRGB), from it drawn 8 x 8; null where no canvas can be had. */
-function meanColour(bmp) {
-  try {
-    const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(8, 8) : Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
-    const g = c.getContext('2d');
-    g.drawImage(bmp, 0, 0, 8, 8);
-    const d = g.getImageData(0, 0, 8, 8).data;
-    let r = 0, gg = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
-    const n = d.length / 4 * 255, lin = (v) => Math.pow(v, 2.2);
-    const out = [lin(r / n), lin(gg / n), lin(b / n)];
-    const top = Math.max(...out, 1e-3);
-    return out.map((v) => v / top);     // (its hue at full strength: the spill's gain sets how bright)
-  } catch (e) {
-    return null;
-  }
-}
-
-/**
- * The underworld's floor as mounds on `ground` (ground.js addMound): squares of MOUND m sharing their edge samples, a
- * square that is all rock left out. Rock stands `rock` m over the floor's quantization: walls.
- * @returns {number} how many mounds
- */
-export function floorMounds(ground, floor, F, rockHeight) {
-  const per = Math.round(MOUND / F.cell);
-  let n = 0;
-  for (let k0 = 0; k0 < F.nz - 1; k0 += per) {
-    for (let i0 = 0; i0 < F.nx - 1; i0 += per) {
-      const nx = Math.min(per, F.nx - 1 - i0) + 1, nz = Math.min(per, F.nz - 1 - k0) + 1;
-      const h = new Float32Array(nx * nz);
-      let open = 0, top = -Infinity;
-      for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-        const v = floor[(k0 + k) * F.nx + i0 + i];
-        const y = v === F.rock ? rockHeight : F.min + v * F.step;
-        if (v !== F.rock) open++;
-        h[k * nx + i] = y;
-        if (y > top) top = y;
-      }
-      if (!open) continue;
-      const w = (nx - 1) * F.cell, d = (nz - 1) * F.cell;
-      const cx = F.x0 + i0 * F.cell + w / 2, cz = F.z0 + k0 * F.cell + d / 2;
-      ground.addMound({ x: cx, z: cz, y: 0, g: { x0: -w / 2, z0: -d / 2, cell: F.cell, nx, nz, h, reach: Math.hypot(w, d) / 2, top }, id: `onu:floor:${i0}:${k0}`, climb: false });
-      n++;
-    }
-  }
-  return n;
-}
-
 /**
  * Build the underworld.
  * @param {object} world decodeWorld()'s result for the world `onu`
@@ -170,101 +91,48 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const meta = world.meta, U = meta.underground;
   const group = new THREE.Group();
   group.name = 'onu';
-  const ground = new Ground({ ...world, sea: false }, groundCfg);   // (no sea underground: a tunnel below 0 is dry)
-  const u16 = (b) => new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  const floor = u16(assets.files.floor), roof = u16(assets.files.roof);
   const FL = U.floor, RF = U.roof;
-  const mounds = floorMounds(ground, floor, FL, U.rock);
-
-  /** The floor at (x, z) between its four samples, NaN in the rock (or off the grid). */
-  function floorAt(x, z) {
-    const u = (x - FL.x0) / FL.cell, v = (z - FL.z0) / FL.cell;
-    if (!(u >= 0 && v >= 0 && u < FL.nx - 1 && v < FL.nz - 1)) return NaN;
-    const i = Math.floor(u), k = Math.floor(v), p = k * FL.nx + i, fu = u - i, fv = v - k;
-    const a = floor[p], b = floor[p + 1], c = floor[p + FL.nx], d = floor[p + FL.nx + 1];
-    if (a === FL.rock || b === FL.rock || c === FL.rock || d === FL.rock) {
-      const near = fv < 0.5 ? (fu < 0.5 ? a : b) : (fu < 0.5 ? c : d);
-      return near === FL.rock ? NaN : FL.min + near * FL.step;
-    }
-    return FL.min + ((a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv) * FL.step;
-  }
-  /** The roof over (x, z), NaN in the rock. */
-  function roofAt(x, z) {
-    const i = Math.round((x - RF.x0) / RF.cell), k = Math.round((z - RF.z0) / RF.cell);
-    if (i < 0 || k < 0 || i >= RF.nx || k >= RF.nz) return NaN;
-    const v = roof[k * RF.nx + i];
-    return v ? RF.min + (v - 1) * RF.step : NaN;
-  }
+  const floor = new Uint16Array(assets.files.floor.buffer.slice(assets.files.floor.byteOffset, assets.files.floor.byteOffset + assets.files.floor.byteLength));
+  // (no sea underground: a tunnel below 0 is dry)
+  const ground = new LayeredGround({ ...world, sea: false }, groundCfg, { grid: floor, F: FL, layers: readLayers(assets.files.layers), rock: U.rock });
+  const hollow = hollows(readLayers(assets.files.roof), RF);
 
   // --- what is drawn ---
-  const tex = assets.textures || {};
-  const mats = new Map();
-  const materialOf = (name) => {
-    if (!mats.has(name)) {
-      const t = tex[name];
-      const emissive = name === 'lightstone' || name === 'window' || name === 'lava';
-      mats.set(name, underworldMaterial({ colour: t ? t.colour : null, normal: t && !emissive ? t.normal : null, emissive, expose: U.expose, gain: cfg.gain, relief: cfg.relief, glow: cfg.glow, metal: name === 'suva_gold' ? (cfg.metalReflect ?? 0.9) : 0 }));
-      if (!t) mats.get(name).color.set(cfg.plain[name] ?? 0x6b625a);
-    }
-    return mats.get(name);
-  };
+  const mats = underworldMaterials(assets.textures || {}, { ...cfg, max: U.max }, caveEnv);
   const prims = parseGeo(assets.files.geo, U.geo);
-  // the cells: each coarse cell (U.geo.cell[1] m) holds its coarse meshes and the fine meshes of the cells inside it
-  const ratio = Math.round(U.geo.cell[1] / U.geo.cell[0]);
-  const cells = new Map();
-  const cellOf = (key, cx, cz) => {
-    if (!cells.has(key)) {
-      const c = { fine: new THREE.Group(), coarse: new THREE.Group(), cx, cz, level: -1, tris: [0, 0] };
-      c.fine.visible = c.coarse.visible = false;
-      group.add(c.fine, c.coarse);
-      cells.set(key, c);
-    }
-    return cells.get(key);
-  };
+  const C1 = U.geo.cell[0], LEVELS = cfg.levels.length + 1;
+  // the cells: each holds its meshes at every level, one level shown at a time; what moves (the lift) is on its own
+  const cells = new Map(), parts = {};
   let totalTris = 0;
   for (const p of prims) {
-    const cx = p.level ? p.cell[0] : Math.floor(p.cell[0] / ratio), cz = p.level ? p.cell[1] : Math.floor(p.cell[1] / ratio);
-    const c = cellOf(`${cx},${cz}`, cx, cz);
-    const mesh = new THREE.Mesh(p.geometry, materialOf(p.material));
-    mesh.name = `onu:${p.material}:${p.level}:${p.cell.join(',')}`;
+    const mesh = new THREE.Mesh(p.geometry, mats.of(p.material));
+    mesh.name = `onu:${p.part || p.material}:${p.level}:${p.cell.join(',')}`;
+    if (p.material === 'water' || p.material === 'fall') mesh.renderOrder = 2;
+    if (p.part) { (parts[p.part] || (parts[p.part] = new THREE.Group())).add(mesh); continue; }
     mesh.matrixAutoUpdate = false;
-    (p.level ? c.coarse : c.fine).add(mesh);
-    c.tris[p.level] += p.geometry.index.count / 3;
-    totalTris += p.geometry.index.count / 3;
-  }
-  const C1 = U.geo.cell[1];
-
-  // the water: the fluid grid's cells as one surface at their level
-  const waterMesh = (() => {
-    const g = world.grid, pos = [], idx = [];
-    const lvl = world.fluidLevel;
-    for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
-      const p = k * g.nx + i;
-      if (world.fluid[p] !== FLUID.WATER) continue;
-      const x = g.x0 + i * g.cell, z = g.z0 + k * g.cell, y = lvl[p], h = g.cell / 2 + 0.05, n = pos.length / 3;
-      pos.push(x - h, y, z - h, x + h, y, z - h, x + h, y, z + h, x - h, y, z + h);
-      idx.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    const key = p.cell.join(',');
+    if (!cells.has(key)) {
+      const c = { at: Array.from({ length: LEVELS }, () => new THREE.Group()), cx: p.cell[0], cz: p.cell[1], y0: Infinity, y1: -Infinity, level: -1, tris: new Array(LEVELS).fill(0) };
+      for (const g of c.at) { g.visible = false; g.matrixAutoUpdate = false; group.add(g); }
+      cells.set(key, c);
     }
-    if (!idx.length) return null;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx);
-    geo.computeBoundingSphere();
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cfg.water.colour, transparent: true, opacity: cfg.water.opacity, depthWrite: false, fog: true }));
-    m.name = 'onu:water';
-    m.renderOrder = 2;
-    return m;
-  })();
-  if (waterMesh) group.add(waterMesh);
+    const c = cells.get(key), n = p.geometry.index.count / 3;
+    c.at[p.level].add(mesh);
+    c.tris[p.level] += n; totalTris += n;
+    c.y0 = Math.min(c.y0, p.centre[1] - p.radius); c.y1 = Math.max(c.y1, p.centre[1] + p.radius);
+  }
+  for (const [k, g] of Object.entries(parts)) { g.name = `onu:${k}`; group.add(g); }
+  const lift = U.lift && parts.cage ? new Lift(parts, U.lift, ground, cfg.lift) : null;
+  const ussals = assets.ussal ? new Ussals(assets.ussal, U.crabs, cfg.ussal, ground) : null;
+  if (ussals) group.add(ussals.group);
 
   // the mouths: daylight past each one's opening. Seen through it, the island outside that mouth (0.40.0: its view,
   // drawn in the game from just outside the surface mouth - tools/onu/mouthviews.cjs - where there is one; else a
-  // plain sky over sunlit ground); on the floor inside, the light it spills, the view's own colour, fading into the
-  // dark. Drawn without light or fog; the spill added to what is under it. (No glowing haze across the opening: the
+  // plain sky over sunlit ground). Drawn
+  // without light or fog; the day it lets in lies in the rock's own baked light (tools/onu/city/land_in.py day()).
+  // (No glowing haze across the opening: the
   // owner, 0.39.6: "make the exits of the tunnels more realistic and not glowing white light".)
   const veilMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
-  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false });
   const day = new THREE.Color(cfg.daylight);
   const shade = (geo, f) => {          // vertex colours from f(u, v) -> [r, g, b] over the plane's uv
     const uv = geo.attributes.uv;
@@ -276,10 +144,6 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const sky = [0.3, 0.42, 0.6], sun = [day.r * 0.62, day.g * 0.58, day.b * 0.46], field = [0.14, 0.2, 0.1];
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
   const views = (assets.files && assets.files.views) || {};
-  const spillOf = (geo, tint) => shade(geo, (u, v) => {
-    const k = Math.pow(v, 2.2) * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2.5)) * cfg.spillGain;
-    return [tint[0] * k, tint[1] * k, tint[2] * k];
-  });
   for (const m of U.mouths) {
     const [vw, vh] = cfg.veil;
     const yaw = Math.atan2(-m.out[0], -m.out[1]);      // (a plane faces +z: turn it to face into the tunnel)
@@ -289,15 +153,6 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     view.rotation.set(0, yaw, 0);
     view.name = `onu:daylight:${m.id}`;
     group.add(view);
-    const reach = cfg.spill;
-    const spillGeo = spillOf(new THREE.PlaneGeometry(vw * 0.8, reach, 4, 8), [day.r, day.g, day.b]);
-    const spill = new THREE.Mesh(spillGeo, glowMat);
-    spill.rotation.set(-Math.PI / 2, 0, 0, 'YXZ');
-    spill.rotation.y = yaw;              // (its far end, v = 1, at the mouth)
-    spill.position.set(m.at[0] - m.out[0] * (reach / 2 - 1.2), m.y + 0.06, m.at[1] - m.out[1] * (reach / 2 - 1.2));
-    spill.renderOrder = 3;
-    spill.name = `onu:spill:${m.id}`;
-    group.add(spill);
     const bytes = views[m.to];
     if (bytes && typeof createImageBitmap === 'function') {
       createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'flipY' }).then((bmp) => {
@@ -308,9 +163,6 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.needsUpdate = true;
         view.material = new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false, color: new THREE.Color(cfg.viewGain, cfg.viewGain, cfg.viewGain) });
-        // the spill takes the view's own colour (its mean, from a few pixels)
-        const tint = meanColour(bmp);
-        if (tint) spillOf(spillGeo, tint).attributes.color.needsUpdate = true;
       }).catch(() => {});
     }
   }
@@ -333,8 +185,8 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
   const safe = { x: 0, y: 0, z: 0, set: false, t: 0 };
   const place = { region: 0, id: 'onu', name: meta.regions.names.onu, landmark: null };
   const camera = cfg.camera;
-  const stats = { drawn: 0, triangles: 0, cells: cells.size, mounds, total: totalTris };
-  let lampT = 0;
+  const stats = { drawn: 0, triangles: 0, cells: cells.size, total: totalTris };
+  let lampT = 0, clock = 0;
   let nearK = 1;   // the performance ladder's lod rung (setPerf): the fine cells' reach scaled
 
   function whereIs(x, z, out = {}) {
@@ -370,21 +222,22 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     focus.set(at.x, at.y ?? ground.height(at.x, at.z), at.z);
     ground.focusY = focus.y;
     ground.dt = dt || 1 / 60;
-    // the cells: the fine level within `near` m of a coarse cell's square, the coarse one out to `far`, none past it
+    // the cells: the finest level nearest the viewer, coarser ones out to `far`, none past it
     let drawn = 0, triangles = 0;
     for (const c of cells.values()) {
       const x0 = c.cx * C1, z0 = c.cz * C1;
       const dx = Math.max(x0 - focus.x, 0, focus.x - x0 - C1), dz = Math.max(z0 - focus.z, 0, focus.z - z0 - C1), d = Math.hypot(dx, dz);
-      const slack = c.level === 0 ? cfg.lodSlack : 0;
-      const level = d <= cfg.near * nearK + slack ? 0 : d <= cfg.far ? 1 : -1;
+      let level = 0;
+      while (level < LEVELS - 1 && d > cfg.levels[level] * nearK + (c.level >= 0 && c.level <= level ? cfg.lodSlack : 0)) level++;
+      if (d > cfg.far) level = -1;
       if (level !== c.level) {
-        c.fine.visible = level === 0 && c.fine.children.length > 0;
-        c.coarse.visible = level === 1 || (level === 0 && !c.fine.children.length);
+        if (c.level >= 0) c.at[c.level].visible = false;
+        if (level >= 0) c.at[level].visible = true;
         c.level = level;
       }
-      if (c.fine.visible) { drawn += c.fine.children.length; triangles += c.tris[0]; }
-      if (c.coarse.visible) { drawn += c.coarse.children.length; triangles += c.tris[1]; }
+      if (level >= 0) { drawn += c.at[level].children.length; triangles += c.tris[level]; }
     }
+    mats.update(clock = (clock + (dt || 0)) % 3600);
     stats.drawn = drawn; stats.triangles = triangles;
     if ((lampT -= dt) <= 0 || snap) { lampT = 0.25; placeLamps(); }
     safe.t -= dt;
@@ -408,6 +261,19 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     return null;
   }
 
+  /** How far (m, up to maxD) a line from (px, py, pz) along (sx, sy, sz) stays in the open. */
+  function arm(px, py, pz, sx, sy, sz, maxD, low) {
+    let d = 0;
+    for (const step of [1, 0.25]) {
+      while (d + step <= maxD) {
+        const k = d + step, y = py + sy * k, h = hollow(px + sx * k, pz + sz * k, y);
+        if (!h || y > h.roof - camera.roofMargin || y < h.floor + low) break;
+        d = k;
+      }
+    }
+    return d;
+  }
+
   const startMouth = () => U.mouths.find((m) => m.id === U.start) || U.mouths[0];
 
   const map = {
@@ -415,6 +281,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     name: meta.name,
     openWorld: true,
     underworld: true,
+    enclosed: true,                         // (rock all round: the smoothed camera is kept out of it too, main.js)
     group, snapDown: groundCfg.snapDown,
     world, ground, stats,
     day: null, sky: null,
@@ -432,7 +299,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     quality: { q: 1, want: 1 },
     beforeRender() {},
     deactivate() { group.visible = false; },
-    floorAt, roofAt, mouthAt,
+    mouthAt, lift, ussals,
     /** The mouth `id` (where one arrives from the island: { x, z, facing }), or null. */
     arrival(id) { const m = U.mouths.find((q) => q.id === id || q.to === id); return m ? { x: m.arrive[0], z: m.arrive[1], facing: m.facing } : null; },
     groundHeight: (x, z, y) => ground.height(x, z, y),
@@ -443,58 +310,37 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
       const ha = ground.height(a.x, a.z, a.y), hb = ground.height(b.x, b.z, b.y);
       return Math.abs(ha - hb) < 1.2 + groundCfg.maxClimb * Math.hypot(a.x - b.x, a.z - b.z);
     },
-    cameraFloor(x, z) {
-      const f = floorAt(x, z);
-      if (f !== f) return focus.y + camera.margin;
-      const w = ground.fluidAt(x, z, f + 0.1);
-      return Math.max(f, w.kind ? w.level : -Infinity) + camera.margin;
+cameraFloor(x, z) {
+      const h = hollow(x, z, focus.y + camera.eye);
+      if (!h) return focus.y + camera.margin;
+      const w = ground.fluidAt(x, z, h.floor + 0.1);
+      return Math.max(h.floor, w.kind ? w.level : -Infinity) + camera.margin;
     },
     cameraCeiling(x, z) {
-      const r = roofAt(x, z);
-      return r === r ? Math.max(r - camera.roofMargin, focus.y + camera.margin + 0.2) : focus.y + camera.eye + 0.4;
+      const h = hollow(x, z, focus.y + camera.eye);
+      return h ? Math.max(h.roof - camera.roofMargin, focus.y + camera.margin + 0.2) : focus.y + camera.eye + 0.4;
     },
     confineCamera(pos, look) {
       // back along the line from the subject to the last point over the floor and under the roof
-      const dx = pos.x - look.x, dz = pos.z - look.z, d = Math.hypot(dx, dz);
+      const dx = pos.x - look.x, dz = pos.z - look.z, d = Math.hypot(dx, dz), y0 = focus.y + camera.eye;
       let k = 0;
       for (let s = 0.5; s <= d; s += 0.5) {
-        const x = look.x + dx * s / d, z = look.z + dz * s / d, f = floorAt(x, z), r = roofAt(x, z);
-        if (f !== f || r !== r || r - f < camera.margin + camera.roofMargin) break;
+        const h = hollow(look.x + dx * s / d, look.z + dz * s / d, y0 + (pos.y - y0) * s / d);
+        if (!h || h.roof - h.floor < camera.margin + camera.roofMargin) break;
         k = s;
       }
       if (d > 0 && k < d) { pos.x = look.x + dx * k / d; pos.z = look.z + dz * k / d; }
-      const f = floorAt(pos.x, pos.z), r = roofAt(pos.x, pos.z);
-      if (f === f) pos.y = Math.max(pos.y, f + camera.margin);
-      if (r === r) pos.y = Math.min(pos.y, r - camera.roofMargin);
+      const h = hollow(pos.x, pos.z, pos.y);
+      if (h) pos.y = Math.min(Math.max(pos.y, h.floor + camera.margin), h.roof - camera.roofMargin);
       return pos;
     },
     cameraReach(px, pz, yaw, maxD) {
-      const sx = Math.sin(yaw), sz = Math.cos(yaw);
-      const y0 = focus.y + camera.eye, rise = (camera.top - camera.eye) / Math.max(1, maxD);
-      let d = 0;
-      for (const step of [1, 0.25]) {
-        while (d + step <= maxD) {
-          const k = d + step, x = px + sx * k, z = pz + sz * k, y = y0 + rise * k;
-          const f = floorAt(x, z), r = roofAt(x, z);
-          if (f !== f || r !== r || y > r - camera.roofMargin || y < f + 0.2) break;
-          d = k;
-        }
-      }
-      return d;
+      const rise = (camera.top - camera.eye) / Math.max(1, maxD);
+      return arm(px, focus.y + camera.eye, pz, Math.sin(yaw), rise, Math.cos(yaw), maxD, 0.2);
     },
     /** How far (m) the camera's arm is free from (px, py, pz) toward `yaw` at the elevation `elev` (matanui.js cameraClear). */
     cameraClear(px, py, pz, yaw, elev, maxD) {
-      const sx = Math.sin(yaw) * Math.cos(elev), sz = Math.cos(yaw) * Math.cos(elev), sy = Math.sin(elev);
-      let d = 0;
-      for (const step of [1, 0.25]) {
-        while (d + step <= maxD) {
-          const k = d + step, x = px + sx * k, z = pz + sz * k, y = py + sy * k;
-          const f = floorAt(x, z), r = roofAt(x, z);
-          if (f !== f || r !== r || y > r - camera.roofMargin || y < f + 0.4) break;
-          d = k;
-        }
-      }
-      return d;
+      return arm(px, py, pz, Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev), maxD, 0.4);
     },
     bounds: () => ({ x: focus.x, y: ground.height(focus.x, focus.z, focus.y), z: focus.z, radius: cfg.arena.radius, top: cfg.arena.top }),
     spawnPoint(near, minD = cfg.arena.spawn[0], maxD = cfg.arena.spawn[1], rnd = Math.random) {
@@ -529,7 +375,7 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
     },
     lost(pos, fluids = true) {
       if (!world.field.inside(pos.x, pos.z)) return true;
-      if (floorAt(pos.x, pos.z) !== floorAt(pos.x, pos.z) && pos.y < ground.height(pos.x, pos.z, pos.y) - 2) return true;
+      if (pos.y < ground.height(pos.x, pos.z, pos.y) - 2) return true;
       if (!fluids) return false;
       if (pos.y > ground.height(pos.x, pos.z, pos.y) + 0.5) return false;
       const f = ground.fluidAt(pos.x, pos.z, pos.y);
@@ -539,10 +385,8 @@ export function buildUnderworld(world, cfg, assets, groundCfg) {
       // (its pictures too: they were made for it alone, main.js loadOnu; a world let go is let go whole)
       for (const t of Object.values((assets && assets.textures) || {})) for (const x of Object.values(t || {})) if (x && x.isTexture) x.dispose();
       for (const p of prims) p.geometry.dispose();
-      for (const m of mats.values()) m.dispose();
+      mats.dispose();
       veilMat.dispose();
-      glowMat.dispose();
-      if (waterMesh) { waterMesh.geometry.dispose(); waterMesh.material.dispose(); }
     },
   };
   group.visible = false;

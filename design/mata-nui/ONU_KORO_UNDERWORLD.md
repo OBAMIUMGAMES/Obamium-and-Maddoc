@@ -1,14 +1,14 @@
 # Onu-Koro and the tunnels: a separate map
 
 The owner's brief (0.38 cycle): Onu-Koro and the Onu-Wahi tunnel system are a **separate map** (built from the owner's
-modular cave kit until 0.52.0; drawn new in 0.53.0, see below). Each canon tunnel mouth is placed on the island where the lore puts it, looks natural, and belongs to
+modular cave kit until 0.52.0; drawn new in 0.53.0 and again in 0.56.0, see below). Each canon tunnel mouth is placed on the island where the lore puts it, looks natural, and belongs to
 its biome. The reference pictures and their sources are listed in `research/05-village-references.md`.
 
 ## What the lore fixes (the canon core)
 
 | Fact | Source | How it is built |
 |---|---|---|
-| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | Two caverns, the park and the city (0.53.0, see below), lit only by lightstones and lamps |
+| Onu-Koro is a village in a great cavern under Onu-Wahi, lit by lightstones | MNOG 2001, BIONICLE Chronicles, the 2003 film | The park and the city (0.56.0, see below), lit only by lightstones and lamps |
 | Dark half-sphere dome huts with round, glowing windows; a teal stream with a slab bridge; lightstone globes on thin lamp posts | MNOG 2001 village | Dome huts with round windows, a stream with slab bridges, lamp posts carrying lightstone globes |
 | A blue cathedral cavern, huts stacked up the walls, a grove of dark stalagmite spires in the middle | 2003 film | The vault's cold-blue top light, terraces of huts climbing the walls, the central spire grove kept |
 | Tower houses on flowstone columns with arched doors and stairs; nested stone domes on a round plaza; a walled garden | Unused 2003 concept art (Hilleary, Faber, Dave Max) | Flowstone tower houses against the walls; Whenua's Great Hall as nested domes; the garden |
@@ -18,7 +18,7 @@ its biome. The reference pictures and their sources are listed in `research/05-v
 | A painted fork sign with pictograms (fire = Ta, three wavy lines = Le, a lightstone = the mine), two torches marking the mine | MNOG 2001 | A signpost at the fork, in Matoran pictograms |
 | Tunnels reach Ta-Koro, Po-Wahi, Ko-Wahi, Le-Wahi and the Papa Nihu reef; none goes to Ga-Koro | MNOG 2001, BIONICLE Chronicles; the wiki lists every region but Ga-Wahi | Five tunnels to five surface mouths; no Ga-Wahi mouth |
 | The Ussal crabs are stabled in a timber stall; the tunnels are too low to ride a crab to Ko-Wahi | MNOG 2001; 2003 film | A timber Ussal stable; the Ko-Wahi tunnel kept low (the kit's SECONDARY profile) |
-| The Pakari is Onu-Koro's crest | Toa Onua's mask | The Pakari's outline on the signs. Over the Great Hall's door, the Noble Ruru, Turaga Whenua's mask (the owner's model, `Ruru_HP.obj`, at 9000 triangles), carved in the hall's own stone, weathered, its eyes lit; the Pakari is drawn there only if the owner's model is missing (`tools/onu/buildings.py ruru()`) |
+| The Pakari is Onu-Koro's crest | Toa Onua's mask | The Pakari's outline on the signs. Over the Great Hall's door, the Noble Ruru, Turaga Whenua's mask (the owner's model, `Ruru_HP.obj`, at 9000 triangles), carved in the hall's own stone, weathered, its eyes lit; the Pakari is drawn there only if the owner's model is missing (`tools/onu/city/onu_huts.py`) |
 
 ## The surface mouths
 
@@ -72,8 +72,8 @@ its own wahi's name.
 - **Ground**: the underworld's height grid *is* the cave floor, sampled from what is walked (0.5 m). A
   second grid holds the roof. Where there is no cave, the floor stands up to the roof: rock is a wall. Every floor,
   ramp, stair and bridge is walked as it is drawn, with no invisible barrier. Climbing is off underground; ladders work.
-- **Picture**: shared tiled rock pictures, painted in the island's style (0.53.0), static batches in
-  spatial cells with two levels of detail, and the lamps' and lightstones' light baked into the vertices. Characters
+- **Picture**: shared tiled rock pictures, painted in the island's style (0.56.0), static batches in
+  32 m cells with three levels of detail, and the lamps' and lightstones' light baked into the vertices. Characters
   get a few unshadowed point lights near them.
 - **Mouths**: each surface mouth has a doorway volume. Walking into it shows the loading screen and puts the player at
   that tunnel's end in the underworld, facing in. Walking out of an underworld mouth puts him back on the island
@@ -81,39 +81,42 @@ its own wahi's name.
 - The old Onu-Koro under the island (sites `onu_gate`, `onu_koro`; `kits/kit_koro_onu.py`, `kits/plan_onu.py`, the
   kit `koro_onu.glb`, its mine ladder) is removed (0.38.0): the island has no caverns of its own now.
 
-## The caves drawn new (0.53.0)
+## The city, the Great Mine and the tunnels, made again (0.56.0)
 
-The owner's request: read the lore again, find what is missing, make better stalactites and stalagmites in the game's style,
-add the canon places, and rework the tunnels. What the sources say is in `ONU_KORO_LORE.md`; the plan is `tools/onu/plan.py`
-(numbers only, one table per kind of thing). The owner's cavern and the tunnel kit are no longer used; the compact cavern of
-0.40.0 (`assemble.py`, `compact.py`, `tunnels.py`) is gone.
+The owner reviewed the city and the mine as a 3D page, then asked for them in the game "first connect the great mine to the
+city", with the tunnels "longer as well as some leading nowhere or opening up in caverns where rahi can spawn", natural and in the
+game's style. (The Rahi are for later, with the Bohrok's own spawning; the caverns stand empty.) The caves of 0.53.0 are gone.
 
-| Place (Blender x, y) | What it is | Source |
-|---|---|---|
-| The park cavern (0, 98) | The way in from Po-Wahi: great columns, cut pillars with lightstones on flat tops, cobbled paths, benches, a stream into a round pool, the city's name in red stones | the encyclopedia page in `ONU_KORO_LORE.md` |
-| The city (0, 0), 124 x 100 m, 31 m high | Dwellings carved in the walls on two terraces, stairs to them, domes and towers on the floor, the fountain with Toa Onua, the Great Market, arched stone gates | same; MNOG |
-| Whenua's terrace (-93, 14) | The Great Hall under the Kanohi Ruru, the shrine before it, the map with symbols in the tunnel beyond | MNOG |
-| The Ussalry (-12, -92) | The oval race track, the stables | MNOG |
-| The Great Mine (92, -78) | A bowl in four rings, a ramp down it, the lift, shafts 2, 3 and 8, the sundial, and under it the gold mask over its column | MNOG |
-| The lightstone mine (112, 46) and the Cavern of Light (116, 92) | The fork marked by a lightstone, two torches, the lake of fire, broken pipes, the pump of buttons; the roof of glowing stones | MNOG |
-| The Kofo-Jaga nests (-122, 72) | A low cave off the way to Papa Nihu | MNOG |
-| The Le-Koro Highway | Unfinished, flooded in its middle | MNOG |
-| Five tunnels | One to each mouth of the table above; ribs of dressed stone where they were worked | MNOG |
+| Place (x east, y north) | What it is |
+|---|---|
+| The city (0, 0) | One hall, 171 x 171 m: the raised suva in its middle with Toa Onua's mask, a ring of water lower round it, the name on a slab in the ground; earth houses grown together on the floor and on three terraces (5, 10, 15 m) with 11 stairs; the market, the gem cutters, two stables |
+| Whenua's hall (0, -72) | Closed: a door lit like every other, over it the Ruru as a boss |
+| The Great Mine (120, -102) | Off the city's south-east gate, by a short way with a track: a round shaft 44 m deep, one gallery winding four times down its wall with rails, 33 lit doors, a lift; the gold mask's crypt leaves its first turn |
+| Five tunnels | One to each mouth, some 220 to 420 m, winding, unlit in long stretches |
+| Six wild caverns | The nests, the warren, the grotto, the drowned cave, the cinder cave, the Cavern of Light: off the tunnels, ways through or to the end |
+| Five dead ends | Fallen rock (three), a face still being cut, a vein of lightstone |
+| Signs | At each way out of the city, in Matoran letters: where it leads |
 
-**How the rock is made.** `shell.py` works the caves out as a distance grid (0.5 m), breaks its face along planes of two sizes
-and along beds, and finds where spikes and boulders go; `cave.py` turns the grid into a mesh and hangs the stalactites and
-stands the stalagmites: ringed, tapering, in groups, one over another, in the caves' own rock. `koro.py` builds what hands made
-from `buildings.py`'s parts and the MegaKit's rocks and mushrooms. The rock, the hewn stone and the paving are painted
-pictures in the style of the island's (`tools/landmarks/onu_masonry.py`), 1024 px.
+Colours after the 2001 game: dull olive-grey rock, umber houses, warm lightstone, no braziers, no daylight.
 
-**Light** (`light.py`): Cycles, baked into the vertices. Warm lamps, a weak blue half-light, a roof that goes to dark
-from 7 m up. A vertex buried in rock takes the light of its open neighbours. In the Cavern of Light the rock is nearly black.
+**Room.** Dreadnought's highest point is the tips of the shoulder spikes: 5.2 m, standing or running. Everything anybody walks has 5.6 m or
+more over it (`under_rock.py CLEAR`, `head.py`); no roof of rock would leave that over the crypt's entrance, so it is open to above.
 
-**Building it.** `shell.py`, `koro.py`, then `light.py` + `export.py`, `fields.py`, `world.py`, `textures.mjs`.
+**The lift** (`src/js/world/lift.js`; `CONFIG.onu.lift`). A cage on a rope with any number of landings (`spec.stops`), made to be used
+again (Le-Koro). It comes to whoever waits at a landing; who steps in is asked for a floor (`#lift-ask`); the ride takes a few
+seconds, seen from a camera standing in the shaft. 4.9 m wide, 7.3 m high inside: every fighter fits. The gallery goes all the
+way down as well.
 
-**Collision is what is drawn** (`walk.py`), but the caves' own rock counts as floor only up to 9 m over the laid floor
-(`fields.py`): a ledge in the roof is no place to stand. Buildings have their own colliders. `colcheck.py` compares the walked
-floor with the drawn one; `onushots.cjs --walk` walks ten ways on the game's controls, one through each mouth.
+**The Ussal crabs** (`src/js/world/ussals.js`, `assets/world/onu/ussal.glb` from the owner's own model by `tools/onu/ussal.mjs`).
+Three, in their stalls. They breathe; whoever comes too near is snapped at and hurt if still in reach. They never walk about. Posed only while
+someone is near.
+
+**Ground** (`src/js/world/layeredGround.js`). The mine's turns lie under one another, so a place can have several floors, each with a
+roof: which is "the ground" follows the feet of whoever asks. The camera keeps to the hollow it is in, and is drawn in to the fighter
+where a corner of rock comes between them (`map.enclosed`).
+
+**Building and checking it**: `tools/onu/city/README.md`. In the built game: `tools/onu/walk.cjs` (a fighter walks all 24 ways, 11 stairs,
+41 doors), `cross.cjs` (out of each mouth and in again), `holes.cjs` (is the void to be seen from anywhere), `onushots.cjs`.
 
 ## Tunnel mouths from inside (0.40.0)
 

@@ -1380,17 +1380,24 @@ export const CONFIG = {
    */
   onu: {
     clip: { near: 0.2, far: 420 },
-    gain: 1.0, relief: 0.35, glow: 2.4,
-    near: 30, far: 330, lodSlack: 8,
-    plain: { window: 0xffc070, lightstone: 0xffdc9a, cloth: 0xffffff },
+    // `levels`: how far (m) the finest and the middle level of a cell reach; `land`: metres one picture of the rock, the
+    // earth and the cobbles covers (`far`: the broad second laying of the rock, against repeats)
+    gain: 1.0, relief: 0.8, glow: 1.0, metalReflect: 0.9,
+    levels: [22, 80], far: 300, lodSlack: 6,
+    land: { rock: 4.2, far: 0.23, earth: 3.6, cobble: 4.2 },
     fog: { colour: 0x18233a, near: 60, far: 380 },
     fill: { sky: 0x7488b2, ground: 0x3a2a1c, intensity: 1.35 },
     lamps: { count: 4, reach: 40, gain: 1.6, range: 1.2 },
-    water: { colour: 0x174a5c, opacity: 0.8 },
-    daylight: 0xe8f0ff, veil: [30, 18], veilRise: 2.8, spill: 16, spillGain: 0.4, viewGain: 1.15,
+    daylight: 0xe8f0ff, veil: [30, 18], veilRise: 2.8, viewGain: 1.15,
     mouthWidth: 4,
     reflect: 0.25,
     camera: { eye: 2.0, top: 4.2, margin: 0.6, roofMargin: 0.5 },
+    // the Great Mine's lift (world/lift.js): m/s and the shortest and longest ride (s); it comes to whoever waits `wait` s
+    // within `call` m of it; whoever stands `settle` s in the cage is asked for a floor. `half`: its floor, `inside`: its room
+    lift: { speed: 8, time: [2.6, 6.5], call: 6.5, wait: 0.7, half: 3.05, inside: 2.5, settle: 0.35, rise: 7 },
+    // the Ussals in the city's stables (world/ussals.js), metres for one of size 1 from its middle to a body's skin: `near`
+    // is snapped at, within `reach` and `arc` (rad) of its front as the claws `shut` (s into the clip) is hurt (share of all health)
+    ussal: { shade: 2.1, body: 1.45, tall: 1.6, seen: 95, awake: 42, near: 3.6, reach: 2.6, arc: 1.25, shut: 0.55, damage: 0.05, rest: 2.2 },
     arena: { radius: 30, top: 8, spawn: [10, 20], spawnRise: 3, fireRings: [[8, 6], [16, 10]] },
   },
 

@@ -98,7 +98,7 @@
    "author": "project owner (commissioned/produced for this game)",
    "licence": "owner-supplied for this project; redistribution terms to confirm per file before commit",
    "obtained_from": "owner Google Drive folder B (1bIwOswO_N63WKYA1welscO2ExT0xQZ14)",
-   "status": "processed (0.38.0): the tunnel kit and the Onu-Koro hero pieces are snapped, decimated and re-baked by tools/onu/ into assets/world/onu/geo.bin; only that processed runtime geometry is committed, never the archives",
+   "status": "processed until 0.52.0 (no longer used: tools/onu/city/ builds assets/world/onu/geo.bin anew since 0.56.0); only that processed runtime geometry is committed, never the archives",
    "redistribution_note": "UNCONFIRMED: the owner has not yet confirmed that processed derivatives may be published in this public repository; confirm or ask for removal",
    "archive_in_repo": false,
    "files": {
@@ -134,7 +134,7 @@
    "author": "supplied by the project owner",
    "licence": "published with the owner's permission (2026-12-20); no licence file came with it",
    "obtained_from": "owner upload; raw file in tools/.cache/owner/props (gitignored)",
-   "status": "processed: tools/landmarks/suva.py -> assets/world/landmarks/suva_{ta,ga,po,le,ko}.glb and the Onu-Koro plaza's Suva (tools/onu/buildings.py)",
+   "status": "processed: tools/landmarks/suva.py -> assets/world/landmarks/suva_{ta,ga,po,le,ko}.glb and the Onu-Koro plaza's Suva (tools/onu/city/suva_page.py)",
    "archive_in_repo": false
   },
   {

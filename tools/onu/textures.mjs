@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
  * THE UNDERWORLD'S PICTURES (design/mata-nui/ONU_KORO_UNDERWORLD.md, "Engine"): per game material of the geometry
- * (tools/onu/export.py) its colour (sRGB, the ORM map's occlusion folded in) and its normal map, as the game samples them:
+ * (tools/onu/city/world_out.py) its colour (sRGB, the ORM map's occlusion folded in) and its normal map, as the game samples them:
  *
  *   <out>/tex/<m>_c.jpg, <m>_n.jpg     where the GPU has no ASTC (world/onu-tex.js)
  *   <out>/gpu/<m>_c.ktx2, <m>_n.ktx2   ASTC 8x8 in KTX 2.0, every mip level (world/onu-gpu.js; gpuTextures.js)
  *   <out>/tex.json                     the materials and their sizes
  *
  *     node tools/onu/textures.mjs [--out=assets/world/onu] [--size=1024] [--only=<m,...>]
- *
- * The Suva's three materials take their own baked maps from its landmark candidate.
  *
  * Needs astcenc and sharp.
  */
@@ -24,20 +22,11 @@ const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith
 const OUT = args.out || 'assets/world/onu';
 const SIZE_ALL = Number(args.size || 1024);
 const AO = 0.7;
-const SUVA = 'production/landmarks/candidates/suva_onu/textures';
 const ONLY = args.only ? args.only.split(',') : null;                // how much of the ORM map's occlusion darkens the colour
-// game material -> its pictures (0.53.0: painted by tools/landmarks/onu_masonry.py, in the island's hand)
-const OWN = 'production/landmarks/candidates/onu_masonry';
-const own = (m, more = {}) => ({ dir: OWN, c: `onu_${m}_basecolor`, n: `onu_${m}_normal`, orm: `onu_${m}_orm`, ...more });
-const MATERIALS = {
-  rock: own('rock'), hewn: own('hewn'), block: own('block'), slab: own('slab'), cobble: own('cobble'), earth: own('earth'), metal: own('metal'),
-  lava: own('lava', { n: null, orm: null, size: 512 }),
-  // the Suva on the plaza (tools/onu/buildings.py owner_suva): its own baked maps, from its landmark candidate, toned to
-  // the cavern (gain, sat)
-  suva_stone: { dir: SUVA, c: 'suva_onu_stone_basecolor', n: 'suva_onu_stone_normal', orm: 'suva_onu_stone_orm', size: 1024, gain: 0.55 },
-  suva_masks: { dir: SUVA, c: 'suva_onu_masks_basecolor', n: 'suva_onu_masks_normal', orm: 'suva_onu_masks_orm', size: 512, gain: 0.55 },
-  suva_gold: { dir: SUVA, c: 'suva_onu_gold_basecolor', n: 'suva_onu_gold_normal', orm: null, size: 1024, gain: 0.62, sat: 1.25 },
-};
+// game material -> its pictures (painted by tools/landmarks/onu_masonry.py and graded for the cave: the owner, 2026-12,
+// "the rock colors less brown, it's a cave not a desert"), their occlusion folded in already
+const OWN = 'tools/onu/city/pictures';
+const MATERIALS = Object.fromEntries(['rock', 'earth', 'cobble', 'slab', 'clay', 'metal', 'wood', 'weave'].map((m) => [m, { dir: OWN, c: `${m}_c`, n: `${m}_n`, orm: null }]));
 
 const TO_LIN = new Float32Array(256);
 for (let i = 0; i < 256; i++) { const c = i / 255; TO_LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
@@ -108,7 +97,7 @@ async function main() {
     writeFileSync(join(OUT, 'gpu', `${m}_c.ktx2`), gc.bytes);
     writeFileSync(join(OUT, 'gpu', `${m}_n.ktx2`), gn.bytes);
     gpuBytes += gc.gpu + gn.gpu;
-    list[m] = { size: SIZE, flat: !src.n, emissive: m === 'lava', metal: m === 'suva_gold', gpu: gc.gpu + gn.gpu };
+    list[m] = { size: SIZE, flat: !src.n, gpu: gc.gpu + gn.gpu };
     console.log('onu texture', m);
   }
   writeFileSync(join(OUT, 'tex.json'), JSON.stringify({ materials: list, gpuBytes }, null, 1));
