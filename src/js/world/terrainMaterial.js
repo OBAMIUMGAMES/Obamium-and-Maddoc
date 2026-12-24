@@ -490,6 +490,15 @@ float mnWall = smoothstep(1.3, 1.9, length(mnFace.xz) / max(mnFace.y, 1e-9)) * (
 if (mnWall > 0.001) mnN = normalize(mix(mnN, normalize(mnFace), mnWall));
 #endif
 float mnDist = length(vViewPosition);
+// how level a face lies, whichever way it looks: a cliff's underside (an overhang, the roof of Naho Falls' hollow) is read
+// straight on too - read from the side its rock ran out into long streaks
+#if MN_CLIFF
+#define MN_LEVEL abs(mnN.y)
+#define MN_ROCK_LEAN (mnN.y < 0.0 ? smoothstep(0.25, 0.33, 1.0 + mnN.y) : smoothstep(0.1, 0.18, 1.0 - mnN.y))
+#else
+#define MN_LEVEL mnN.y
+#define MN_ROCK_LEAN smoothstep(0.1, 0.18, 1.0 - mnN.y)
+#endif
 // (how much of its grain the bared rock keeps: all of it on a wall. A slope of 35 to 50 degrees, read from the side like a
 // wall, drew the cracks out along itself, longer the gentler - thatch round every headland: there it is worn smooth)
 #if MN_CLIFF
@@ -594,7 +603,7 @@ if (mnDetail > 0.001) {
   MN_HP vec2 mnAn = abs(mnN.xz);
   MN_HP vec2 mnUS = (min(mnAn.x, mnAn.y) > 0.414 * max(mnAn.x, mnAn.y) ? vec2((vWPos.x + (mnN.x * mnN.z < 0.0 ? 1.0 : -1.0) * vWPos.z) * 0.70710678, vWPos.y)
     : (mnAn.x > mnAn.y ? vWPos.zy : vWPos.xy)) * mnTile + vec2(mnWarp.x, mnWarp.y * 0.5);
-  mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
+  mnSteep = smoothstep(0.25, 0.33, 1.0 - MN_LEVEL);
   vec4 mnTex = mnShow < 0.999 ? mnLiteOf(mnIds.x, mnUT, mnUS, mnLt, mnLs) : vec4(0.0);
   vec3 mnMeanN = mnMean;
   if (mnShow < 0.999 && !mnOne) {
@@ -612,7 +621,7 @@ if (mnDetail > 0.001) {
 #endif
   if (mnShow > 0.001) {
     float mnSteepG = mnSteep;
-    mnSteep = smoothstep(0.1, 0.18, 1.0 - mnN.y);                // (bared rock from the side as soon as the ground tilts: the full path)
+    mnSteep = MN_ROCK_LEAN;                // (bared rock from the side as soon as the ground tilts: the full path)
     vec4 mnR = mnLiteOf(mnRockT < 0.999 ? mnRockId : mnRockB, mnUT, mnUS, mnLt, mnLs);
     mnSteep = mnSteepG;
     float mnRk = mnShow > 0.999 ? 1.0 : smoothstep(-0.15, 0.15, (mnR.a - mnTex.a) * 0.5 + mnEdge + (mnShow - 0.5) * 3.4);
@@ -661,11 +670,11 @@ if (mnDetail > 0.001) {
   mnGrainK = 1.0 - smoothstep(uHex.z, uHex.w, mnDist);
 #endif
   // from above on gentle ground, from the side on steep (the turn between them about 45 degrees)
-  mnSteep = smoothstep(0.25, 0.33, 1.0 - mnN.y);
+  mnSteep = smoothstep(0.25, 0.33, 1.0 - MN_LEVEL);
   mnSide = smoothstep(0.32, 0.52, min(abs(mnN.x), abs(mnN.z)) / max(max(abs(mnN.x), abs(mnN.z)), 1e-4));
   // what this fragment reads: its three corners' materials (one, where they are the same) and the rock or two rocks
   // its slope bares - one call of mnLayer in a loop (see mnHex: a handful of sampling sites in the whole program)
-  float mnSteepG = mnSteep, mnSteepR = smoothstep(0.1, 0.18, 1.0 - mnN.y);
+  float mnSteepG = mnSteep, mnSteepR = MN_ROCK_LEAN;
   vec4 mnL[5];
   vec3 mnIdsA = mnIds;
   // (the low device class: where two rocks meet, the nearer one alone - no fifth reading)
@@ -793,6 +802,11 @@ const FRAG_LIGHT = /* glsl */`
 #endif
   reflectedLight.directDiffuse = mnSun * mnShade;
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
+#if MN_CLIFF && NUM_HEMI_LIGHTS > 0
+  // (an underside gets the ground's light alone, and Ga-Wahi's is the green of its grass: a rock's roof looked like turf)
+  vec3 mnUnder = hemisphereLights[0].groundColor;
+  reflectedLight.indirectDiffuse *= mix(vec3(1.0), dot(mnUnder, vec3(0.2126, 0.7152, 0.0722)) / max(mnUnder, vec3(0.02)), 0.8 * smoothstep(0.1, 0.7, -mnN.y));
+#endif
 #if MN_STYLE >= 3
   reflectedLight.directDiffuse *= uStySun;          // warm sun, cool shade
   reflectedLight.indirectDiffuse *= uStyShade;
@@ -801,7 +815,7 @@ const FRAG_LIGHT = /* glsl */`
 `;
 
 /** The shader's program version: raised whenever the shader's text changes (three.js caches programs by key). */
-export const TERRAIN_SHADER_VERSION = 26;
+export const TERRAIN_SHADER_VERSION = 27;
 
 let LITE = false;
 // (the low device class) the ground's fragment shader in half precision by default: on a Mali-G68 the full-precision

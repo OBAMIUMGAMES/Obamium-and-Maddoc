@@ -57,9 +57,11 @@ const PO_FIELDS = (name, k) => (PO_CUT[name] || []).map((p) => [p, { ...k, seam:
 const PO_WAY = [{ x: [92, 128], y: [-2.1, 2.1], floor: [0.05, 0.05], head: 6.5 }];
 // (`tint`: the approved page's tones, under the island's bluer light)
 const PO_WARM = [1.1, 0.96, 0.84], PO_DUNE = [1.0, 0.86, 0.62];      // (the sand: as the desert's that it lies in)
+// (the carved stones' own: cracked, chipped rock, tinted the slabs' sand: stone_rough.py --tile; the owner: "they also look too smooth")
+const PO_FACE = [1.50, 1.02, 0.52];
 const PO_STONE = {
   po_dome: { of: 'po_dome', tri: 4, bump: 1, tint: [1.12, 0.97, 1.0] }, po_rock: { of: 'po_rock', tri: 13, bump: 1.1, far: true }, po_shard: { of: 'po_rock', tri: 6, bump: 1 },
-  po_slab: { of: 'po_slab', tri: 4, bump: 0.9, tint: PO_WARM }, po_head: { of: 'po_slab', tri: 7, bump: 0.8, tint: PO_WARM }, po_block: { of: 'po_block', tri: 4, bump: 0.9, tint: PO_WARM },
+  po_slab: { of: 'po_slab', tri: 4, bump: 0.9, tint: PO_WARM }, po_head: { of: 'po_face', tri: 5, bump: 1.2, tint: PO_FACE }, po_block: { of: 'po_block', tri: 4, bump: 0.9, tint: PO_WARM },
   po_cut: { of: 'po_cut', tri: 8, bump: 0.9, tint: [0.9, 0.74, 0.56] }, po_sand: { of: 'po_sand', tri: 5, bump: 0.5, tint: PO_DUNE },
   po_ground: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE }, po_edge: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE, fades: true },
   po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave',
@@ -70,16 +72,20 @@ const TA_LIFE = JSON.parse(readFileSync(new URL('../matanui/data/ta_koro_things.
 const GA_PADS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/ga_koro_plan.json', import.meta.url), 'utf8')).pads);
 export const LANDMARKS = [
   {
-    id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
+    id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb', 'toa_head_rock_LOD{k}.glb'],
     // the terrace's floor at y 69.9: the viaduct's deck (7.5 m under it, y 62.4) runs seven arches over the widened river
     // to Kini-Nui's forecourt (its far end at z 394.1): the one bridge - the pipeline no longer lays the kit's own
     // (tools/matanui/09_structures.py kini_nui, layout.SITES 'bridge')
     at: [-325.6, 69.9, 530.5], yaw: Math.PI,
-    size: { toa_head: 2048, outcrop: 2048, terrace: 2048, viaduct: 1024 },
+    // the crag it is carved in and the rock under its terrace: the cliff kit's (kit_rock.py), in the green cliffs' ground;
+    // head_site.py's own (`outcrop`) stays out
+    size: { toa_head: 2048, terrace: 2048, viaduct: 1024 }, ground: { head_rock: 'jungle_floor' }, drop: ['outcrop'],
+    // its stone roughened: planes, cracks and chips over the bake (stone_rough.py)
+    pictures: { toa_head: 'toa_head_rough', terrace: 'terrace_rough', viaduct: 'viaduct_rough' },
     lod: [160, 460], shadow: 2,
   },
   {
-    id: 'great_telescope', name: 'GREAT TELESCOPE', dir: 'great_telescope', files: ['telescope_site_LOD{k}.glb', 'great_telescope_LOD{k}.glb'],
+    id: 'great_telescope', name: 'GREAT TELESCOPE', dir: 'great_telescope', files: ['telescope_site_LOD{k}.glb', 'great_telescope_LOD{k}.glb', 'telescope_panels_LOD{k}.glb'],
     // the crater's floor at y 20 on the sea stack. The whole formation stands across the shore, out to sea (the
     // owner: the arch perpendicular to the shoreline, the telescope at its seaward end): the site's +x (stack end) is
     // the shore's outward normal (0.918, -0.395), fitted to the Ta-Wahi beach's waterline over z -175..-55 (shore
@@ -87,12 +93,18 @@ export const LANDMARKS = [
     // stair's foot (-92) is on the beach. The site is mirrored (telescope.py): the stair is on the south face (by > 0),
     // which walkers coming up the beach from the south meet, and turn right, seaward, up it
     at: [1046.0, 20, -100.6], yaw: 0.406337,
-    size: { env_stack: 2048, env_cliff: 2048, telescope_base: 1024, telescope_arm: 1024 },
+    size: { telescope_base: 1024, telescope_arm: 1024, telescope_panels: 1024 },
+    drop: ['red_stud'],                                      // (the drawings carry their own: telescope_panels.py)
+    // the headland, the arch and the stack: the cliff kit's basalt (kit_rock.py), painted as Ta-Wahi's other cliffs; the
+    // crater's sand the beach's
+    ground: { env_rock: 'ash', env_sand: 'sand_beach' },
     lod: [140, 420], shadow: 2,
     // the cliff stair, its foot at (-92, -19.4) and its head at (-42, 0) (telescope.py STAIR_*, mirrored: by +7.9):
     // headroom over it, under the rock that hangs over its inner side (landmarksData.clearClip), and its ground a
     // ramp (rampWay)
-    clear: [{ x: [-92.5, -41.0], y: [5.6, 10.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 }],
+    clear: [{ x: [-92.5, -41.0], y: [5.6, 10.2], floor: [-19.4, -0.4], head: 4.4, ramp: 1.6 },
+      // the way over the arch: one level floor, whatever the joints between its hexagons (the owner: "flat to walk on")
+      { x: [-47.0, -11.4], y: [-3.0, 3.0], plane: [-1.5, -1.5], tol: 0.35 }],
   },
   {
     id: 'kini_temple', name: 'KINI-NUI', dir: 'kini_temple', files: ['kini_temple_LOD{k}.glb'],
@@ -113,7 +125,10 @@ export const LANDMARKS = [
     // mask's front toward the bay (-z, yaw pi), its heights absolute (the site's frame on y 0); the mask and the cliff
     // one sandstone, the water from its triangle a `_fall` sheet (no ground), the hollow behind it a `_void`
     at: [296.0, 0.0, -566.0], yaw: Math.PI,
-    size: {}, ground: { naho_falls_mask: 'grass_ground', naho_falls_rock: 'grass_ground' },
+    // the mask itself the carved stones' cracked rock (stone_rough.py --tile), in the cliff's grey, moss where it faces up; its corners'
+    // occlusion and worn edges (the ground shader's marks) as tones
+    size: {}, ground: { naho_falls_rock: 'grass_ground' }, shared: { naho_falls_mask: { of: 'po_face', tri: 17, bump: 1.2, tint: [1.14, 1.10, 0.78], moss: [0.24, 0.46, 0.05] } }, marks: ['naho_falls_mask'],
+    cave: { part: 'naho_falls_rock', half: 17, top: 40, z: [-62, -12], dark: 0.3, run: 9 },
     lod: [200, 600], shadow: 2,
   },
   // the Onu-Koro tunnels' five surface mouths (onu_mouths.py; design/mata-nui/ONU_KORO_UNDERWORLD.md, "The surface
@@ -547,6 +562,17 @@ async function sharedMaterial(key) {
   return { ...sharedDone.get(key) };
 }
 
+/** Inside a part's cave the light goes out with the way from its mouths (the corners' occlusion scaled): the upright
+ *  faces of the roof's steps stood lit as the cliff outside. `c`: { half, top, z: [mouth, mouth], dark, run } m. */
+function caveShade(j, c) {
+  for (let i = 0, v = 0; i < j.position.length; i += 3, v += 4) {
+    const [x, y, z] = [j.position[i], j.position[i + 1], j.position[i + 2]];
+    if (Math.abs(x) > c.half || y > c.top) continue;
+    const t = Math.min(1, Math.max(0, Math.min(z - c.z[0], c.z[1] - z) / c.run));
+    j.color[v] = Math.round(Math.min(j.color[v], 200) * (1 - (1 - c.dark) * t));
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ main
 async function main() {
   try { execFileSync('astcenc', ['-version'], { stdio: 'ignore' }); } catch (e) { throw new Error('astcenc is not installed (apt-get install astcenc)'); }
@@ -563,11 +589,14 @@ async function main() {
       const byMat = new Map();
       for (const f of L.files) {
         const { parts, materials } = primitives(join(CAND, L.dir, f.replace('{k}', k)));
-        for (const p of parts) { if (!byMat.has(p.material)) byMat.set(p.material, []); byMat.get(p.material).push(p); }
-        for (const [name, m] of Object.entries(materials)) if (!mats[name]) mats[name] = m;
+        for (const p of parts) { if (L.drop?.includes(p.material)) continue; if (!byMat.has(p.material)) byMat.set(p.material, []); byMat.get(p.material).push(p); }
+        for (const [name, m] of Object.entries(materials)) if (!mats[name] && !L.drop?.includes(name)) mats[name] = m;
       }
       for (const [name, parts] of byMat) {
         const j = join_(parts);
+        // (`marks`: a part whose corners say occlusion, edge, turf, now painted from three sides: said as tones)
+        if (L.marks?.includes(name) && j.color) for (let i = 0; i < j.color.length; i += 4) { const v = Math.round(255 / TONES * (0.22 + 0.78 * (j.color[i] / 255) ** 1.6) * (0.75 + 0.5 * j.color[i + 1] / 255)); j.color[i] = j.color[i + 1] = j.color[i + 2] = v; j.color[i + 3] = 255; }
+        if (L.cave?.part === name && j.color) caveShade(j, L.cave);
         entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: (L.ground && L.ground[name]) || L.shared ? j.color : null, index: j.index });
       }
       const level = entries.filter((e) => e.name.endsWith(`__lod${k}`)), dark = doorsOut(L.id, level);
@@ -586,6 +615,7 @@ async function main() {
       } else if (L.shared && L.shared[name]) {
         materials[name] = await sharedMaterial(L.shared[name]);     // (one picture that repeats, many pieces': SHARED)
       } else if (m.colour && m.normal) {
+        if (L.pictures?.[name]) { m.colour = join(CAND, L.dir, `${L.pictures[name]}_c.jpg`); m.normal = join(CAND, L.dir, `${L.pictures[name]}_n.jpg`); }   // (in place of the bake's own)
         materials[name] = await material(L.id, name, m, L.size[name], L.ao ?? AO, L.grade);
         if (L.light) materials[name].light = L.light;               // (shown so many times lighter than its picture)
         gpuBytes += materials[name].gpuBytes;

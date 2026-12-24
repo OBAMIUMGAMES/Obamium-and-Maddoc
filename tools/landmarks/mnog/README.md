@@ -16,6 +16,10 @@ The panels are, left to right:
 
 A row of numeral dates runs along the bottom of the panels.
 
+Since 0.60.0 the game's base carries the drawings **cut into the stone**: `tools/landmarks/telescope_panels.py` draws the three
+panels again over the capture's coordinates and carves them as geometry, with one small picture for the far levels. The
+relief below stays in the base's bake under them. The rights note at the end holds for both.
+
 ## How they are made and used
 
 1. `python3 -I tools/landmarks/mnog_panels.py <capture.jpg> tools/landmarks/mnog` traces the capture into a relief.
@@ -41,6 +45,7 @@ The use and its removal path are recorded in `design/mata-nui/ASSET_REGISTRY.jso
 
 To remove it:
 
-1. Delete this folder.
+1. Delete this folder, `tools/landmarks/telescope_panels.py` and `production/landmarks/candidates/great_telescope/telescope_panels_*`,
+   and take the panels out of `great_telescope` in `game_export.mjs`.
 2. In `telescope.py`, remove the `engrave` option from the base's look.
 3. Re-bake the telescope, then run steps 2–7 of `production/landmarks/README.md`.

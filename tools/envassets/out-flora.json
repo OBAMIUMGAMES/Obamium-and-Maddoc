@@ -1126,20 +1126,20 @@
   "giant_lk_great": {
    "class": "giant",
    "height": 71.97,
-   "below": 0.01,
+   "below": 0.03,
    "crownRadius": 22.06,
-   "trunkRadius": 8.59,
-   "footRadius": 12.02,
+   "trunkRadius": 6.75,
+   "footRadius": 9.46,
    "tris": [
     11631,
-    4867,
-    1228,
+    4868,
+    1227,
     6
    ],
    "cards": [
     2566,
     1334,
-    375
+    374
    ],
    "budget": [
     12000,
@@ -1164,11 +1164,11 @@
    "height": 57.0,
    "below": 0.01,
    "crownRadius": 17.71,
-   "trunkRadius": 6.7,
-   "footRadius": 9.38,
+   "trunkRadius": 4.88,
+   "footRadius": 6.84,
    "tris": [
     9908,
-    4356,
+    4355,
     1216,
     6
    ],
@@ -1200,8 +1200,8 @@
    "height": 53.67,
    "below": 0.01,
    "crownRadius": 16.12,
-   "trunkRadius": 6.04,
-   "footRadius": 8.46,
+   "trunkRadius": 4.56,
+   "footRadius": 6.38,
    "tris": [
     9287,
     4032,
@@ -1229,6 +1229,78 @@
     0.191,
     0.365,
     0.144
+   ]
+  },
+  "palm_a": {
+   "class": "tree",
+   "height": 11.9,
+   "below": 0.45,
+   "crownRadius": 6.03,
+   "trunkRadius": 0.21,
+   "footRadius": 0.3,
+   "tris": [
+    1203,
+    366,
+    64,
+    4
+   ],
+   "cards": [
+    30,
+    24,
+    9
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_palm_a_0",
+    "imp_palm_a_1",
+    "palm_frond_1",
+    "palm_frond_2"
+   ],
+   "crownRGB": [
+    0.322,
+    0.463,
+    0.157
+   ]
+  },
+  "palm_b": {
+   "class": "tree",
+   "height": 8.65,
+   "below": 0.41,
+   "crownRadius": 4.41,
+   "trunkRadius": 0.18,
+   "footRadius": 0.25,
+   "tris": [
+    1155,
+    334,
+    64,
+    4
+   ],
+   "cards": [
+    26,
+    20,
+    9
+   ],
+   "budget": [
+    4000,
+    1500,
+    400,
+    6
+   ],
+   "sprites": [
+    "imp_palm_b_0",
+    "imp_palm_b_1",
+    "palm_frond_1",
+    "palm_frond_2"
+   ],
+   "crownRGB": [
+    0.316,
+    0.456,
+    0.155
    ]
   },
   "log_a": {
@@ -1299,9 +1371,9 @@
   }
  },
  "files": {
-  "assets/world/kits/flora.glb": 10954628,
-  "assets/world/kits/foliage.webp": 353696,
-  "assets/world/kits/foliage.json": 12215,
+  "assets/world/kits/flora.glb": 11066932,
+  "assets/world/kits/foliage.webp": 414996,
+  "assets/world/kits/foliage.json": 13200,
   "assets/world/kits/barkdetail-n.jpg": 136575,
   "assets/world/kits/barkdetail-c.jpg": 67255,
   "assets/world/kits/barkdetail.json": 1011
@@ -1311,8 +1383,8 @@
    "kind": "impostor",
    "source": "rendered:burnt_a__lod0",
    "px": [
-    1288,
-    952,
+    1864,
+    960,
     88,
     136
    ]
@@ -1321,8 +1393,8 @@
    "kind": "impostor",
    "source": "rendered:burnt_a__lod0",
    "px": [
-    1384,
-    952,
+    8,
+    1112,
     88,
     136
    ]
@@ -1331,7 +1403,7 @@
    "kind": "impostor",
    "source": "rendered:burnt_b__lod0",
    "px": [
-    1504,
+    1768,
     528,
     80,
     160
@@ -1341,7 +1413,7 @@
    "kind": "impostor",
    "source": "rendered:burnt_b__lod0",
    "px": [
-    1592,
+    1856,
     528,
     80,
     160
@@ -1351,8 +1423,8 @@
    "kind": "impostor",
    "source": "rendered:fir_a__lod0",
    "px": [
-    1864,
-    952,
+    488,
+    1112,
     80,
     136
    ]
@@ -1361,8 +1433,8 @@
    "kind": "impostor",
    "source": "rendered:fir_a__lod0",
    "px": [
-    1952,
-    952,
+    576,
+    1112,
     80,
     136
    ]
@@ -1371,8 +1443,8 @@
    "kind": "impostor",
    "source": "rendered:fir_b__lod0",
    "px": [
-    376,
-    1096,
+    1032,
+    1112,
     80,
     120
    ]
@@ -1381,8 +1453,8 @@
    "kind": "impostor",
    "source": "rendered:fir_b__lod0",
    "px": [
-    464,
-    1096,
+    1120,
+    1112,
     80,
     120
    ]
@@ -1391,8 +1463,8 @@
    "kind": "impostor",
    "source": "rendered:giant_a__lod0",
    "px": [
-    1672,
-    792,
+    104,
+    960,
     120,
     136
    ]
@@ -1401,8 +1473,8 @@
    "kind": "impostor",
    "source": "rendered:giant_a__lod0",
    "px": [
-    1800,
-    792,
+    232,
+    960,
     120,
     136
    ]
@@ -1411,8 +1483,8 @@
    "kind": "impostor",
    "source": "rendered:giant_a__lod0",
    "px": [
-    8,
-    952,
+    360,
+    960,
     120,
     136
    ]
@@ -1421,7 +1493,7 @@
    "kind": "impostor",
    "source": "rendered:giant_b__lod0",
    "px": [
-    536,
+    800,
     528,
     96,
     168
@@ -1431,7 +1503,7 @@
    "kind": "impostor",
    "source": "rendered:giant_b__lod0",
    "px": [
-    640,
+    904,
     528,
     96,
     168
@@ -1441,7 +1513,7 @@
    "kind": "impostor",
    "source": "rendered:giant_b__lod0",
    "px": [
-    744,
+    1008,
     528,
     96,
     168
@@ -1451,8 +1523,8 @@
    "kind": "impostor",
    "source": "rendered:giant_c__lod0",
    "px": [
-    136,
-    952,
+    488,
+    960,
     120,
     136
    ]
@@ -1461,8 +1533,8 @@
    "kind": "impostor",
    "source": "rendered:giant_c__lod0",
    "px": [
-    264,
-    952,
+    616,
+    960,
     120,
     136
    ]
@@ -1471,8 +1543,8 @@
    "kind": "impostor",
    "source": "rendered:giant_c__lod0",
    "px": [
-    392,
-    952,
+    744,
+    960,
     120,
     136
    ]
@@ -1481,8 +1553,8 @@
    "kind": "impostor",
    "source": "rendered:giant_d__lod0",
    "px": [
-    1856,
-    528,
+    96,
+    792,
     104,
     152
    ]
@@ -1491,7 +1563,7 @@
    "kind": "impostor",
    "source": "rendered:giant_d__lod0",
    "px": [
-    8,
+    208,
     792,
     104,
     152
@@ -1501,7 +1573,7 @@
    "kind": "impostor",
    "source": "rendered:giant_d__lod0",
    "px": [
-    120,
+    320,
     792,
     104,
     152
@@ -1511,7 +1583,7 @@
    "kind": "impostor",
    "source": "rendered:giant_e__lod0",
    "px": [
-    232,
+    432,
     792,
     104,
     152
@@ -1521,7 +1593,7 @@
    "kind": "impostor",
    "source": "rendered:giant_e__lod0",
    "px": [
-    344,
+    544,
     792,
     104,
     152
@@ -1531,7 +1603,7 @@
    "kind": "impostor",
    "source": "rendered:giant_e__lod0",
    "px": [
-    456,
+    656,
     792,
     104,
     152
@@ -1541,8 +1613,8 @@
    "kind": "impostor",
    "source": "rendered:giant_f__lod0",
    "px": [
-    520,
-    952,
+    872,
+    960,
     120,
     136
    ]
@@ -1551,8 +1623,8 @@
    "kind": "impostor",
    "source": "rendered:giant_f__lod0",
    "px": [
-    648,
-    952,
+    1000,
+    960,
     120,
     136
    ]
@@ -1561,8 +1633,8 @@
    "kind": "impostor",
    "source": "rendered:giant_f__lod0",
    "px": [
-    776,
-    952,
+    1128,
+    960,
     120,
     136
    ]
@@ -1571,8 +1643,8 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_great__lod0",
    "px": [
-    904,
-    952,
+    1256,
+    960,
     120,
     136
    ]
@@ -1581,8 +1653,8 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_great__lod0",
    "px": [
-    1032,
-    952,
+    1384,
+    960,
     120,
     136
    ]
@@ -1591,8 +1663,8 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_great__lod0",
    "px": [
-    1160,
-    952,
+    1512,
+    960,
     120,
     136
    ]
@@ -1601,7 +1673,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_a__lod0",
    "px": [
-    568,
+    976,
     792,
     112,
     144
@@ -1611,7 +1683,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_a__lod0",
    "px": [
-    688,
+    1096,
     792,
     112,
     144
@@ -1621,7 +1693,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_a__lod0",
    "px": [
-    808,
+    1216,
     792,
     112,
     144
@@ -1631,7 +1703,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_b__lod0",
    "px": [
-    928,
+    1336,
     792,
     112,
     144
@@ -1641,7 +1713,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_b__lod0",
    "px": [
-    1048,
+    1456,
     792,
     112,
     144
@@ -1651,7 +1723,7 @@
    "kind": "impostor",
    "source": "rendered:giant_lk_tree_b__lod0",
    "px": [
-    1168,
+    1576,
     792,
     112,
     144
@@ -1661,7 +1733,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_a__lod0",
    "px": [
-    1056,
+    1320,
     528,
     104,
     160
@@ -1671,7 +1743,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_a__lod0",
    "px": [
-    1168,
+    1432,
     528,
     104,
     160
@@ -1681,7 +1753,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_b__lod0",
    "px": [
-    848,
+    1112,
     528,
     96,
     168
@@ -1691,7 +1763,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_b__lod0",
    "px": [
-    952,
+    1216,
     528,
     96,
     168
@@ -1701,7 +1773,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_c__lod0",
    "px": [
-    1280,
+    1544,
     528,
     104,
     160
@@ -1711,7 +1783,7 @@
    "kind": "impostor",
    "source": "rendered:isle_tree_c__lod0",
    "px": [
-    1392,
+    1656,
     528,
     104,
     160
@@ -1721,8 +1793,8 @@
    "kind": "impostor",
    "source": "rendered:longbush_a__lod0",
    "px": [
-    776,
-    1096,
+    1432,
+    1112,
     64,
     96
    ]
@@ -1731,17 +1803,57 @@
    "kind": "impostor",
    "source": "rendered:longbush_a__lod0",
    "px": [
-    848,
-    1096,
+    1504,
+    1112,
     64,
     96
+   ]
+  },
+  "imp_palm_a_0": {
+   "kind": "impostor",
+   "source": "rendered:palm_a__lod0",
+   "px": [
+    768,
+    792,
+    96,
+    152
+   ]
+  },
+  "imp_palm_a_1": {
+   "kind": "impostor",
+   "source": "rendered:palm_a__lod0",
+   "px": [
+    872,
+    792,
+    96,
+    152
+   ]
+  },
+  "imp_palm_b_0": {
+   "kind": "impostor",
+   "source": "rendered:palm_b__lod0",
+   "px": [
+    1640,
+    960,
+    104,
+    136
+   ]
+  },
+  "imp_palm_b_1": {
+   "kind": "impostor",
+   "source": "rendered:palm_b__lod0",
+   "px": [
+    1752,
+    960,
+    104,
+    136
    ]
   },
   "imp_quiver_a_0": {
    "kind": "impostor",
    "source": "rendered:quiver_a__lod0",
    "px": [
-    1288,
+    1696,
     792,
     88,
     144
@@ -1751,7 +1863,7 @@
    "kind": "impostor",
    "source": "rendered:quiver_a__lod0",
    "px": [
-    1384,
+    1792,
     792,
     88,
     144
@@ -1761,8 +1873,8 @@
    "kind": "impostor",
    "source": "rendered:quiver_b__lod0",
    "px": [
-    1480,
-    952,
+    104,
+    1112,
     88,
     136
    ]
@@ -1771,8 +1883,8 @@
    "kind": "impostor",
    "source": "rendered:quiver_b__lod0",
    "px": [
-    1576,
-    952,
+    200,
+    1112,
     88,
     136
    ]
@@ -1781,8 +1893,8 @@
    "kind": "impostor",
    "source": "rendered:rain_a__lod0",
    "px": [
-    1672,
-    952,
+    296,
+    1112,
     88,
     136
    ]
@@ -1791,8 +1903,8 @@
    "kind": "impostor",
    "source": "rendered:rain_a__lod0",
    "px": [
-    1768,
-    952,
+    392,
+    1112,
     88,
     136
    ]
@@ -1801,7 +1913,7 @@
    "kind": "impostor",
    "source": "rendered:rain_b__lod0",
    "px": [
-    1480,
+    1888,
     792,
     88,
     144
@@ -1811,8 +1923,8 @@
    "kind": "impostor",
    "source": "rendered:rain_b__lod0",
    "px": [
-    1576,
-    792,
+    8,
+    960,
     88,
     144
    ]
@@ -1821,7 +1933,7 @@
    "kind": "impostor",
    "source": "rendered:rain_c__lod0",
    "px": [
-    1680,
+    1944,
     528,
     80,
     160
@@ -1831,8 +1943,8 @@
    "kind": "impostor",
    "source": "rendered:rain_c__lod0",
    "px": [
-    1768,
-    528,
+    8,
+    792,
     80,
     160
    ]
@@ -1841,8 +1953,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_a__lod0",
    "px": [
-    920,
-    1096,
+    1576,
+    1112,
     88,
     72
    ]
@@ -1851,8 +1963,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_a__lod0",
    "px": [
-    1016,
-    1096,
+    1672,
+    1112,
     88,
     72
    ]
@@ -1861,8 +1973,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_b__lod0",
    "px": [
+    1768,
     1112,
-    1096,
     88,
     72
    ]
@@ -1871,8 +1983,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_b__lod0",
    "px": [
-    1208,
-    1096,
+    1864,
+    1112,
     88,
     72
    ]
@@ -1881,8 +1993,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_c__lod0",
    "px": [
-    1304,
-    1096,
+    8,
+    1256,
     88,
     72
    ]
@@ -1891,8 +2003,8 @@
    "kind": "impostor",
    "source": "rendered:shrub_c__lod0",
    "px": [
-    1400,
-    1096,
+    104,
+    1256,
     88,
     72
    ]
@@ -1901,8 +2013,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_a__lod0",
    "px": [
-    8,
-    1096,
+    664,
+    1112,
     80,
     128
    ]
@@ -1911,8 +2023,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_a__lod0",
    "px": [
-    96,
-    1096,
+    752,
+    1112,
     80,
     128
    ]
@@ -1921,8 +2033,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_b__lod0",
    "px": [
-    552,
-    1096,
+    1208,
+    1112,
     104,
     96
    ]
@@ -1931,8 +2043,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_b__lod0",
    "px": [
-    664,
-    1096,
+    1320,
+    1112,
     104,
     96
    ]
@@ -1941,8 +2053,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_c__lod0",
    "px": [
-    184,
-    1096,
+    840,
+    1112,
     88,
     120
    ]
@@ -1951,8 +2063,8 @@
    "kind": "impostor",
    "source": "rendered:spruce_c__lod0",
    "px": [
-    280,
-    1096,
+    936,
+    1112,
     88,
     120
    ]
@@ -1961,7 +2073,7 @@
    "kind": "leaf",
    "source": "megakit:Flowers.png",
    "px": [
-    664,
+    936,
     8,
     256,
     256
@@ -1981,7 +2093,7 @@
    "kind": "leaf",
    "source": "megakit:Leaves_Birch_C.png",
    "px": [
-    928,
+    1200,
     8,
     256,
     256
@@ -1991,7 +2103,7 @@
    "kind": "leaf",
    "source": "megakit:Leaves_GiantPine_C.png",
    "px": [
-    1192,
+    1464,
     8,
     256,
     256
@@ -2001,7 +2113,7 @@
    "kind": "leaf",
    "source": "megakit:Leaves_NormalTree_C.png",
    "px": [
-    1456,
+    1728,
     8,
     256,
     256
@@ -2011,8 +2123,8 @@
    "kind": "leaf",
    "source": "megakit:Leaf_Pine_C.png",
    "px": [
-    1720,
     8,
+    528,
     256,
     256
    ]
@@ -2021,7 +2133,7 @@
    "kind": "leaf",
    "source": "megakit:Leaves_TallThick_C.png",
    "px": [
-    8,
+    272,
     528,
     256,
     256
@@ -2031,7 +2143,7 @@
    "kind": "leaf",
    "source": "megakit:Leaves_TwistedTree_C.png",
    "px": [
-    272,
+    536,
     528,
     256,
     256
@@ -2051,10 +2163,30 @@
    "kind": "cluster",
    "source": "painted (stylized_flora.py)",
    "px": [
-    1496,
-    1096,
+    200,
+    1256,
     128,
     64
+   ]
+  },
+  "palm_frond_1": {
+   "kind": "frond",
+   "source": "painted (stylized_flora.py)",
+   "px": [
+    664,
+    8,
+    128,
+    384
+   ]
+  },
+  "palm_frond_2": {
+   "kind": "frond",
+   "source": "painted (stylized_flora.py)",
+   "px": [
+    800,
+    8,
+    128,
+    384
    ]
   }
  },
@@ -2095,6 +2227,8 @@
   "giant_lk_great": "megakit:le:le_great",
   "giant_lk_tree_a": "megakit:le:le_tree_a",
   "giant_lk_tree_b": "megakit:le:le_tree_b",
+  "palm_a": "stylized_flora.build_shore_palm (painted fronds; MegaKit bark)",
+  "palm_b": "stylized_flora.build_shore_palm (painted fronds; MegaKit bark)",
   "log_a": "flora_kit.build_log (MegaKit dead-tree bark)",
   "log_b": "flora_kit.build_log (MegaKit dead-tree bark)"
  }

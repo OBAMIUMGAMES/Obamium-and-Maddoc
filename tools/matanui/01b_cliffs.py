@@ -657,6 +657,107 @@ def mouths(h):
     return out
 
 
+def kit_faces():
+    """Each of the kit's models, at its finest level: (its corners [x, y, z], its triangles), at size 1."""
+    b = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/world/kits/cliffs.glb'), 'rb').read()
+    n = int.from_bytes(b[12:16], 'little')
+    doc, start = json.loads(b[20:20 + n]), 28 + n
+    kind = {5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}
+
+    def read(i, width):
+        a = doc['accessors'][i]
+        v = doc['bufferViews'][a['bufferView']]
+        return np.frombuffer(b, kind[a['componentType']], a['count'] * width, start + v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, width)
+    out = {}
+    for node in doc['nodes']:
+        nm = node.get('name', '')
+        if not nm.startswith('cliff_') or not nm.endswith('__lod0') or 'mesh' not in node:
+            continue
+        P, T, k = [], [], 0
+        for prim in doc['meshes'][node['mesh']]['primitives']:
+            P.append(read(prim['attributes']['POSITION'], 3).astype(float))
+            T.append(read(prim['indices'], 1).reshape(-1, 3).astype(int) + k)
+            k += len(P[-1])
+        out[nm[6:-6]] = (np.concatenate(P), np.concatenate(T))
+    return out
+
+
+def seated(sites, h):
+    """No piece hangs: the ground is still cut after a piece is stood (a later line, a band, a neighbour), and then its foot
+    was left in the open air. A foot is held by the ground, or by another piece it stands in (a plumb line up from it meets
+    that one's skin). Fallen blocks and crags go down to the ground that is there now - or away, where that is further than
+    they are high; a wall goes down up to 1.5 m, and over more it gets another wall of its own width under it."""
+    kit = kit_faces()
+    every = [q for s in sites for q in s['pieces'] if q['m'] in kit]
+    ex, ez = np.array([q['x'] for q in every]), np.array([q['z'] for q in every])
+    reach = {m: float(np.hypot(v[:, 0], v[:, 2]).max()) for m, (v, _) in kit.items()}
+    er = np.array([reach[q['m']] * q['s'] for q in every])
+
+    def held(q, x, y, z):
+        got = np.zeros(len(x), bool)
+        for j in np.flatnonzero(np.hypot(ex - q['x'], ez - q['z']) < er + reach[q['m']] * q['s']):
+            o = every[j]
+            if o is q or o.get('gone'):
+                continue
+            V, T = kit[o['m']]
+            c, n = np.cos(o['yaw']), np.sin(o['yaw'])
+            lx, lz, ly = ((x - o['x']) * c - (z - o['z']) * n) / o['s'], ((x - o['x']) * n + (z - o['z']) * c) / o['s'], (y - o['y']) / o['s']
+            A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+            d = (B[:, 0] - A[:, 0]) * (C[:, 2] - A[:, 2]) - (C[:, 0] - A[:, 0]) * (B[:, 2] - A[:, 2])
+            ok = np.abs(d) > 1e-9
+            A, B, C, d = A[ok], B[ok], C[ok], d[ok]
+            px, pz = lx[:, None] - A[None, :, 0], lz[:, None] - A[None, :, 2]
+            u = (px * (C[:, 2] - A[:, 2]) - (C[:, 0] - A[:, 0]) * pz) / d
+            v = ((B[:, 0] - A[:, 0]) * pz - px * (B[:, 2] - A[:, 2])) / d
+            up = A[:, 1] + (B[:, 1] - A[:, 1]) * u + (C[:, 1] - A[:, 1]) * v
+            # (in it, where the first face over the foot is that one's top seen from within; under its overhang it is a soffit)
+            up = np.where((u >= 0) & (v >= 0) & (u + v <= 1) & (up > ly[:, None] - 0.3 / o['s']), up, np.inf)
+            first = up.argmin(1)
+            got |= np.isfinite(up[np.arange(len(x)), first]) & (d[first] < 0)
+        return got
+    down = gone = under = 0
+    for _ in range(4):                       # (again: what a piece stood in may itself have been let down or taken away)
+        before = down + gone + under
+        for s in sites:
+            kept = []
+            for q in s['pieces']:
+                kept.append(q)
+                if q.get('on') or q['m'] not in kit or q['m'].startswith(('great', 'basalt', 'cave')):
+                    continue
+                V = kit[q['m']][0]
+                v = np.unique(np.round(V[V[:, 1] < V[:, 1].min() + 0.6], 2), axis=0)
+                x, z = q['x'] + (v[:, 0] * np.cos(q['yaw']) + v[:, 2] * np.sin(q['yaw'])) * q['s'], q['z'] + (-v[:, 0] * np.sin(q['yaw']) + v[:, 2] * np.cos(q['yaw'])) * q['s']
+                y = q['y'] + v[:, 1] * q['s']
+                open_ = y - F.sample(h, x, z)
+                if (open_ > 0.15).mean() <= 0.08:
+                    continue
+                open_ = np.where(held(q, x, y, z), 0.0, open_)
+                if (open_ > 0.15).mean() <= 0.08:
+                    continue
+                need, tall = float(np.percentile(open_, 97)), float(np.ptp(V[:, 1])) * q['s']
+                if q['m'] not in HEIGHT and need > 0.55 * tall:
+                    q['gone'] = 1
+                    kept.pop()
+                    gone += 1
+                elif q['m'] not in HEIGHT or need <= 1.5:
+                    q['y'] = round(q['y'] - need, 2)
+                    down += 1
+                else:
+                    q['on'] = 1                  # (once: its own outline over the other's reads as open still)
+                    mod = 'wall_low' if need < 4.4 * q['s'] else 'wall_c' if q['m'] == 'wall_a' else 'wall_a'
+                    kept.append({**{k: v for k, v in q.items() if k != 'on'}, 'm': mod, 'y': round(q['y'] + (0.8 - HEIGHT[mod]) * q['s'], 2)})
+                    under += 1
+            s['pieces'] = kept
+        if down + gone + under == before:
+            break
+        every = [q for s in sites for q in s['pieces'] if q['m'] in kit]
+        ex, ez = np.array([q['x'] for q in every]), np.array([q['z'] for q in every])
+        er = np.array([reach[q['m']] * q['s'] for q in every])
+    for q in every:
+        q.pop('on', None)
+    print('seated:', down, 'pieces let down,', gone, 'taken away,', under, 'walls stood under another')
+
+
 def main():
     f = f'{W.OUT}/terrain.npz'
     T = dict(np.load(f))
@@ -761,6 +862,7 @@ def main():
         m = along(q, rng, lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0]))
         print('gap filled', reg, mid.round(), len(q['p']), 'm,', len(m), 'pieces')
         next(s for s in sites if s['id'] == f'{reg}_wahi')['pieces'].extend(m)
+    seated(sites, h)
     print('in all', sum(len(s['pieces']) for s in sites), 'pieces; left out for the count (m):', rest, '; ground moved: most', round(float(np.abs(h - raw).max()), 1), 'm, over', round((np.abs(h - raw) > 0.05).sum() * W.CELL ** 2 / 1e4, 1), 'ha')
     T['h_raw'], T['h'] = raw.astype(np.float32), h.astype(np.float32)
     np.savez_compressed(f, **T)

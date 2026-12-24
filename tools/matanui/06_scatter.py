@@ -213,12 +213,15 @@ MODELS = [
     flora('isle_tree_a', 'tree', (0.45, 1.9), 2.4),                   # 4.5-18.8 m
     flora('isle_tree_b', 'tree', (0.48, 1.6), 2.6),                   # 4.1-13.7 m (the widest crown)
     flora('isle_tree_c', 'tree', (0.50, 1.7), 2.6),                   # 4.1-14.1 m
-    # (the charred trees, bamboo, harakeke and palms of the older kits are gone: the owner keeps what the Quaternius pack
-    #  holds - its dead trees burnt black stand on Ta-Wahi, its long bushes and tall grass by Ga-Wahi's water)
+    # (the charred trees, bamboo and harakeke of the older kits are gone: the owner keeps what the Quaternius pack holds -
+    #  its dead trees burnt black stand on Ta-Wahi, its long bushes and tall grass by Ga-Wahi's water. The pack has no palm;
+    #  the owner wants them on the beaches, and no ordinary tree there: these two are our own, in the pack's manner)
     flora('burnt_a', 'tree', (0.6, 1.25), 1.4),                       # 4.4-9.3 m
     flora('burnt_b', 'tree', (0.6, 1.25), 1.5),                       # 4.9-10.3 m
     flora('quiver_a', 'tree', (0.65, 1.3), 1.6),                      # Po-Wahi's: 4.2-8.5 m
     flora('quiver_b', 'tree', (0.7, 1.4), 1.8),                       # 3.5-7.0 m
+    flora('palm_a', 'tree', (0.55, 1.05), 1.7),                       # the beaches': 6.5-12.5 m, leaning
+    flora('palm_b', 'tree', (0.70, 1.30), 1.7),                       # 6-11.5 m
     # Le-Wahi's canopy (the corrective pass, spec section 7): tall straight trunks bare to 11-17 m, their crowns a roof
     # well over a body's head, the giants standing out of it. Their collider is the trunk and the foot of its fins
     flora('rain_a', 'tree', (0.80, 1.08), 3.8, RAIN_COLLIDER('rain_a')),   # 20.5-27.6 m
@@ -472,6 +475,50 @@ def clear_banks(P):
     return P[~drop]
 
 
+def clear_biomes(P, mat, w):
+    """Each kind on its own ground (tools/matanui/placecheck.mjs tells what is not): a layer's density is read between the
+    ground's samples and its clumps reach past it, so a tree came to stand on the sand beside its wood, moss on the snow
+    beside its rock. No ordinary tree, stump or log on a beach or within a few metres of its sand; no palm off one; nothing
+    green on snow or ice, no forest plant on burnt ground, no burnt tree off it; quiver trees in the desert's own country.
+    And no bush or fern grown in the middle of a rock or a trunk."""
+    far = lambda *names: ndi.distance_transform_edt(~np.isin(mat, [ID[n] for n in names])) * W.CELL
+    sand = far('sand_beach', 'sand_coast', 'sand_wet', 'sand_dark', 'shore_rocks')
+    snow, burnt = far('snow', 'ice', 'snow_rock'), far('ash', 'basalt', 'lava_crust', 'crust_cracked', 'scoria', 'basalt_scree', 'sand_dark')
+    at = lambda f: F.sample(f, P[:, 0], P[:, 1])
+    sand, snow, burnt = at(sand), at(snow), at(burnt)
+    po, ta = at(w['po']), at(w['ta'])
+    name = np.array([MODELS[int(m)][1] for m in P[:, 2]])
+    is_ = lambda *k: np.char.startswith(name, k[0]) if len(k) == 1 else np.any([np.char.startswith(name, q) for q in k], 0)
+    wild = ~is_('giant_lk_')
+    why = {'trees off the beaches': wild & is_('isle_tree', 'rain_', 'giant_', 'spruce_', 'fir_', 'stump_', 'log_') & (sand < np.where(is_('rain_', 'giant_'), 11.0, 8.5)),
+           'palms from inland': is_('palm_') & (sand > 20.0),
+           'green off the snow': is_('moss_a', 'fern_', 'broadleaf_', 'reed_', 'longbush_', 'shrub_', 'isle_tree', 'rain_', 'palm_') & (snow < 1.5),
+           'moss and ferns off the sand': is_('moss_a', 'fern_', 'broadleaf_') & (sand < 1.5),
+           'bushes off the open beach': wild & is_('shrub_', 'longbush_', 'flower') & (sand < 0.5) & (po < 0.6),
+           'forest plants off burnt ground': wild & is_('isle_tree', 'rain_', 'giant_', 'fern_', 'broadleaf_', 'reed_', 'moss_a') & (burnt < 1.5),
+           'burnt trees off living ground': is_('burnt_') & (burnt > 6.0) & (ta < 0.5),
+           'quiver trees out of other countries': is_('quiver_') & (po < 0.42)}
+    from scipy.spatial import cKDTree
+    solid = np.flatnonzero([MODELS[int(m)][5] > 0 for m in P[:, 2]])
+    size = np.array([MODELS[int(m)][3][0] + (MODELS[int(m)][3][1] - MODELS[int(m)][3][0]) * s / 255 for m, s in P[:, 2:4]])
+    r = np.array([MODELS[int(m)][5] for m in P[:, 2]]) * size
+    near = cKDTree(P[solid, :2])
+    grown, giant = np.zeros(len(P), bool), is_('giant_')
+    crags = [(p['x'], p['z'], p['s']) for s in json.load(open(f'{W.OUT}/cliffs.json')) for p in s['pieces'] if p['m'] in ('talus', 'crag')]
+    loose = cKDTree([c[:2] for c in crags])
+    for i in np.flatnonzero([MODELS[int(m)][2] != 'rock' for m in P[:, 2]]):
+        plant = MODELS[int(P[i, 2])][2] == 'plant'
+        for j in near.query_ball_point(P[i, :2], 10.0):
+            if solid[j] != i and (plant or giant[solid[j]] and wild[i]):          # (a giant's roots spread past its trunk)
+                grown[i] |= np.hypot(*(P[solid[j], :2] - P[i, :2])) < r[solid[j]] * (1.45 if giant[solid[j]] else 0.85)
+        for j in loose.query_ball_point(P[i, :2], 9.0):
+            grown[i] |= np.hypot(crags[j][0] - P[i, 0], crags[j][1] - P[i, 1]) < 3.2 * crags[j][2]
+    why['plants out of rocks and trunks'] = grown
+    drop = np.any(list(why.values()), 0)
+    print('  biomes:', int(drop.sum()), 'props taken out:', {k: int(v.sum()) for k, v in why.items()})
+    return P[~drop]
+
+
 def clear_landmarks(P, h):
     """Take out the props that would stand in a landmark's solid: where its top stands LM_SOLID over the ground at the
     prop or LM_CLEAR m round it (a rock in the head's terrace, a tree through the viaduct's deck)."""
@@ -612,7 +659,8 @@ def main():
     dens['shelf'] = (24.0, shore * clump(608, 120, 0.4, 0.65) * 0.45 * (slope < 0.3) * off_route(14.0) * free)
     dens['slab'] = (8.5, (w['po'] * 0.06 + w['onu'] * 0.08 + w['ta'] * 0.09 + w['ko'] * 0.03) * clump(603, 60) * (slope < 0.5) * off_route(5.0) * free * ~open_dunes * (sd > 6))
     crags = (w['po'] * 0.5 * ~open_dunes + w['onu'] * 0.4 + w['ta'] * 0.2 * (d_lava > 14)) * clump(604, 130, 0.42, 0.62)
-    dens['spire'] = (17.0, crags * (slope < 0.45) * off_route(13.0) * free * (sd > 30))
+    # (Po-Wahi's hoodoos and nothing else's: on the ash, in the meadows and on the sand they stood as cairns: 0.60.0)
+    dens['spire'] = (17.0, crags * (w['po'] > 0.6) * (slope < 0.45) * off_route(13.0) * free * (sd > 30))
     dens['columns'] = (11.0, w['ta'] * 0.4 * F.smoothstep(70, 14, d_lava) * (d_lava > 8) * clump(605, 40, 0.3, 0.6) * (slope < 0.6) * off_route(8.0) * free)
     for k in ('slab', 'spire', 'columns'):                       # (nor any of these on the volcano's cone)
         dens[k] = (dens[k][0], dens[k][1] * (1 - bare_cone))
@@ -656,7 +704,7 @@ def main():
     dens['charred'] = (9.5, burnt)
 
     # ---- Le-Wahi: the rainforest in storeys (spec sections 9 and 11): giants over mature trees over young ones;
-    #      irregular glades left open to the sky; palms on the low shores; Kini-Nui's valley rim in old jungle ----
+    #      irregular glades left open to the sky; palms on the beaches; Kini-Nui's valley rim in old jungle ----
     floor = on('jungle_floor', 'mud', 'grass', 'forest_soil', 'mud_leaves', 'roots', 'moss')
     le = F.smoothstep(0.3, 0.65, w['le'])
     glade = F.smoothstep(0.6, 0.7, F.fbm(619, 170, 3) * 0.5 + 0.5)                       # 1 in a glade: grass, no trees
@@ -680,13 +728,19 @@ def main():
     dens['tree'] = (9.0, jungle)                 # (crowns 9-26 m across: the canopy stays closed at this spacing)
     # young trees where the canopy opens: a few in the wood's own gaps, at the glades' edges, in Ga-Wahi's patches
     dens['young'] = (7.0, (wood * 0.06 * clump(615, 30, 0.35, 0.7) + le * floor * glade * (1 - glade) * 0.9 + w['ga'] * patches * 0.25 * floor) * (slope < 0.6) * corridor(4.0, (9.0, 14.0)) * free * (sd > 10))
-    dens['palm'] = (6.5, le * (0.17 * F.smoothstep(75, 22, sd) + 0.05 * clump(614, 60, 0.6, 0.75)) * on('sand_beach', 'jungle_floor', 'mud', 'forest_soil') * (slope < 0.4) * corridor(4.5, (8.5, 13.0)) * free * (sd > 7))
+    # the beaches' palms, on every warm coast (the owner: "normal trees shouldn't be on the beaches, there should be palm
+    # trees"): loose groups on the dry sand and the first metres of soil behind it, thick on Ga-Wahi's and Le-Wahi's shores,
+    # a few on the other coasts, none on Ko-Wahi's; never on the wet sand, on a way, or where the lava comes down
+    sands = on('sand_beach', 'sand_wet', 'sand_dark', 'shore_rocks')
+    by_sand = F.smoothstep(16, 6, ndi.distance_transform_edt(~sands) * W.CELL)
+    lush = w['ga'] * 1.0 + w['le'] * 0.55 + w['onu'] * 0.5 + w['ta'] * 0.6 + w['po'] * 0.3
+    dens['palm'] = (11.0, lush * by_sand * clump(614, 85, 0.34, 0.6) * F.smoothstep(5, 9, sd) * F.smoothstep(90, 60, sd) * ~on('sand_wet', 'ash', 'basalt', 'lava_crust', 'snow', 'ice', 'snow_rock')
+                    * (w['ko'] < 0.25) * (d_lava > 25) * (h > 0.9) * (slope < 0.4) * corridor(5.0, (7.0, 11.0)) * free)
     dens['log'] = (16.0, wood * 0.4 * clump(616, 60, 0.35, 0.65) * (slope < 0.3) * corridor(5.0, (6.0, 10.0)) * free * (sd > 15))
     # stumps on the forest floor: what the old trees left (Le-Wahi)
     dens['stump'] = (22.0, wood * 0.3 * clump(609, 50, 0.4, 0.65) * corridor(3.0, (4.5, 7.5)) * free)
 
-    # ---- Ga-Wahi: palms on the beaches; bamboo in stands near the water, Harakeke on the upper beach and plains ----
-    dens['palm_ga'] = (7.5, w['ga'] * 0.5 * F.smoothstep(80, 14, sd) * clump(623, 70, 0.35, 0.65) * on('sand_beach', 'grass') * (slope < 0.4) * off_route(4.5) * free * (sd > 6))
+    # ---- Ga-Wahi: bamboo in stands near the water, Harakeke on the upper beach and plains ----
     near_water = F.smoothstep(130, 30, np.minimum(d_water, np.maximum(sd, 0)))
     dens['bamboo'] = (3.1, w['ga'] * 0.85 * clump(621, 55, 0.6, 0.7) * near_water * on('grass', 'jungle_floor') * (slope < 0.4) * off_route(4.0) * free * (sd > 9))
     flax = w['ga'] * (0.4 * F.smoothstep(7, 15, sd) * F.smoothstep(85, 40, sd) + 0.05) + w['le'] * 0.025 + 0.006
@@ -840,7 +894,7 @@ def main():
               ('tree', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.3, 1, 1.2), None, False),
               ('conifer', ['spruce_a', 'spruce_b', 'spruce_c'], (0, 1, 1.3), None, False), ('fir', ['fir_a', 'fir_b'], (0, 1, 1.3), None, False),
               ('fir_snow', ['spruce_b', 'spruce_c'], (0, 1, 1.3), None, False),
-              ('palm', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.28, 0.75, 1.2), None, False), ('palm_ga', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0.15, 0.6, 1.2), None, False),
+              ('palm', ['palm_a', 'palm_b'], (0, 1, 0.9), (6.5, 4), False),
               ('quiver', ['quiver_a', 'quiver_b'], (0, 1, 1.3), None, False), ('charred', ['burnt_a', 'burnt_b'], (0, 1, 1.5), None, False),
               ('bamboo', ['reed_a'], (0, 1, 1.2), (1.6, 5), False),
               ('young', ['isle_tree_a', 'isle_tree_b', 'isle_tree_c'], (0, 0.24, 1.0), None, False),
@@ -1108,6 +1162,7 @@ def main():
     P = clear_cliffs(P)
     P = clear_sea_cliffs(P)
     P = clear_banks(P)
+    P = clear_biomes(P, mat, w)
     P = np.concatenate([P, Q])
     print(f'  a village\'s own trees: {len(Q)} of {len(own)}')
 

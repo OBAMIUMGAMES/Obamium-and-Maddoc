@@ -549,8 +549,10 @@ def le_koro(h, placed):
         w = at(d['c'])
         site.decks.append({'shape': 'disc', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'r': round(d['r'] - 0.05, 2), 'top': lv(d['z']), 'rail': True, 'thick': 0.6, 'id': f'le_{name}'})
         if d['stump']:
-            solid(d['c'], 3.05, ground(*w) - Y0 - 1.0, d['z'] - 0.7)
-            solid(d['c'], 5.2, ground(*w) - Y0 - 1.0, ground(*w) - Y0 + 1.6)   # (its roots)
+            # (no `foot`: they stand on the ground itself, so solids.py fits them at the height of the slope they grow on;
+            # with a foot a metre under it, what bodies met was the roots' spread below ground, up to 1.6 m of air)
+            site.circle(w[0], w[1], 3.05, lv(d['z'] - 0.7))
+            site.circle(w[0], w[1], 5.2, ground(*w) + 1.6)                    # (its roots)
         for v in d['huts']:
             yaw = deg(v['look'] - 90)
             put(v['m'], (v['x'], v['y']), d['z'], yaw)

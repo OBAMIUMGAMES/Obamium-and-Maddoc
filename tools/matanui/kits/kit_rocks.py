@@ -95,6 +95,9 @@ def seat(upper, lower, x, z):
     return min(ys)
 
 
+SUNK = 1.4       # m a pinnacle's lowest stone is let into the ground: to where it is widest (on its own foot it stood on a point)
+
+
 def stack(seed, blocks, lean=0.0, points=12, extent=(1.7, 1.7, 1.7)):
     """
     Stones set into one another (each: radii, offset): a pinnacle. Returns the four levels.
@@ -132,6 +135,9 @@ def stack(seed, blocks, lean=0.0, points=12, extent=(1.7, 1.7, 1.7)):
     rr = np.array([rr[0] * 1.05, rr[0], rr[len(rr) // 2], rr[-1] * 0.8])
     v, f, _ = S.tube(path[[0, 2, 3]], rr[[0, 2, 3]], 4, closed_top=True, phase=rng.uniform(0, 1.5))
     out.append([stone(v, f, np.random.default_rng(seed + 1), flat=True, ground=0.5, cap=0.6)])
+    for level in out:
+        for part in level:
+            part.pos = part.pos - np.array([0, SUNK, 0], np.float32)
     return out
 
 

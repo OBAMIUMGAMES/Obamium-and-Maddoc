@@ -1106,7 +1106,7 @@ export const CONFIG = {
       // `block`: cells along a side of the mid, far and horizon rings' merged blocks; each block draws only the run of its
       // things that can show from where the viewer stands (props.js cutBlocks), so the smaller the block the less is
       // sent that is not seen, for a draw call more each
-      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: [], rough: 0.15, relief: 0.2, mottle: 0.3, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
+      mid: 220, far: [400, 1700], sheet: { cell: 8, edge: 0.62, jitter: 0.5, skirt: 0.45, canopy: 0.6, apart: ['palm_a', 'palm_b'], rough: 0.15, relief: 0.2, mottle: 0.3, range: [0.55, 1.35], clump: 7 }, keep: 1.25, block: [1, 2, 8], reach: 120, farLight: [1, 1],
       // a rock is drawn only as far as its coarsest level's faces still cover `farFaces[1]` px² each on a screen of
       // `farFaces[0]` px per radian (a 1170 px view 70 degrees wide): a scanned cliff of 200 faces stops at about 40 m
       // per m of its span, a boulder of 60 keeps `reach` (propsData.js farReach)
@@ -1188,7 +1188,7 @@ export const CONFIG = {
     // Le-Koro's lift (world/lift.js; its measures come with the village): m/s and the shortest and longest ride (s); it comes to whoever
     // waits `wait` s within `call` m of its shaft; `inside` m from its middle one stands in it, `settle` s before it asks
     lift: { speed: 7, time: [2.6, 5], call: 7.5, wait: 0.7, inside: 2.7, settle: 0.35, rise: 5 },
-    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, fires: { far: 700, size: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, ice: [0.015, 0.085, 0.15], fill: 0.3, moundCell: 0.4 },
+    landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], fires: { far: 700, size: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, ice: [0.015, 0.085, 0.15], fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
     // distance is worth: everything within `near` m of its edge, its masses and lights to `mid`, its silhouette to

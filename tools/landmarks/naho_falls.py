@@ -24,7 +24,8 @@ local x is the world's -x. The mask's face looks toward -y.
     the ribs     two spines of rock down the chute from the mask's lower face to the pool, splitting the river into the
                  three falls of the 2001 picture
 
-Materials `naho_falls_mask` and `naho_falls_rock`: the ground's own stone (no pictures: game_export.mjs `ground`).
+Materials: `naho_falls_rock` the ground's own stone (no pictures: game_export.mjs `ground`); `naho_falls_mask` a repeating rock of
+its own, cracked and chipped, with moss where it faces up (game_export.mjs `shared`, stone_rough.py --tile; 0.60.0).
 Outputs: naho_falls_LOD{0,1,2}.glb, textures/, stats.json, naho_falls.blend.
 """
 import json

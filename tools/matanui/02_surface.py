@@ -397,6 +397,10 @@ def main():
     reach = F.lerp(26, 74, G) * (1 + F.fbm(207, 90, 2) * 0.55)
     beach = F.smoothstep(reach, reach * 0.4, d) * F.smoothstep(F.lerp(3.0, 4.4, G), 1.5, h) * (1 - F.smoothstep(22, 34, slope))
     beach = beach * F.smoothstep(0.34, 0.5, G)                               # (a shore is a beach or it is a sea cliff over its rocks)
+    # (an islet of a few hundred square metres is a sandbank right across: no disc of ash or soil in the middle of its ring of sand)
+    isles, n_isles = ndi.label(land)
+    small = np.concatenate([[False], (ndi.sum(land, isles, range(1, n_isles + 1)) < 2500 / W.CELL ** 2) & (ndi.maximum(h, isles, range(1, n_isles + 1)) < 3.0)])
+    beach = np.maximum(beach, small[isles] * 1.0)
     jungle_shore = 0.0                                                      # (Le-Wahi's shore was mud in stretches: a brown band, neither beach nor cliff)
     sandy = w['ga'] + w['le'] * (1 - jungle_shore) + w['po']
     wetband = F.smoothstep(1.25, 0.55, h + F.fbm(216, 14, 2) * 0.25) * F.smoothstep(reach * 0.15, 0, d) * (1 - F.smoothstep(14, 24, slope))
@@ -493,6 +497,8 @@ def main():
         under = here & land & (d < 10) & (G < 0.4) & (h < 3.2)               # (the shelf at a sea cliff's foot: its own rock)
         mat[under & ~snowy] = ID[rock_ if r != 'ga' else face]
         mat[alien] = np.where(slope[alien] > 52, ID[face], np.where(slope[alien] > ROCK_FROM[0], ID[rock_], ID[loose]))
+    # (Ta-Wahi's islets are the sea's pale sand like their shallows: black sand was a dark disc in a yellow ring)
+    mat[small[isles] & np.isin(mat, [ID[n] for n in ('sand_dark', 'ash', 'basalt', 'basalt_scree')])] = ID['sand_beach']
 
     # ---------------- Mount Ihu's sides: rock ribs and the snow between them ----------------
     ihu_m = T['ihu'].astype(np.float64)

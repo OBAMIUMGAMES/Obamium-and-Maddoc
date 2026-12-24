@@ -195,7 +195,7 @@ Tried per fighter by `tools/matanui/traversecheck.mjs`: Toaku 48/48 climbs and 3
 
 | Region | Climbs | Tallest | Obstacles | Places without a climb | Steep ground a hand holds | Steep ground not climbable (samples) |
 |---|---|---|---|---|---|---|
-| Ta-Wahi | 5 | 14.6 m | 6 | 3 | 86.4% of 3158 | lava_crust 430 |
+| Ta-Wahi | 5 | 13.9 m | 6 | 3 | 86.4% of 3158 | lava_crust 430 |
 | Ga-Wahi | 3 | 10.7 m | 5 | 3 | 100.0% of 311 | none |
 | Po-Wahi | 12 | 20.6 m | 6 | 1 | 100.0% of 1563 | none |
 | Le-Wahi | 5 | 14.8 m | 6 | 4 | 100.0% of 2224 | none |
@@ -210,7 +210,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 
 | id | Region | Purpose | Height | Material | At (x, z) | Toaku | Super Tahu | Dreadnought |
 |---|---|---|---|---|---|---|---|---|
-| `ta_c02` | Ta-Wahi | plateau (lake pala) | 14.6 m | rock | 486, 641 | pass: face, 10.8 s | pass: face, 13.4 s | pass: face, 12 s |
+| `ta_c02` | Ta-Wahi | plateau (lake pala) | 13.5 m | rock | 485, 641 | pass: face, 8.6 s | pass: face, 10.7 s | pass: face, 8.5 s |
 | `ta_c03` | Ta-Wahi | overlook (north march) | 13.9 m | basalt | 201, 180 | pass: face, 16.4 s | pass: face, 20.4 s | pass: face, 15.8 s |
 | `ta_c05` | Ta-Wahi | plateau (ta beach) | 5.8 m | basalt | 948, -73 | pass: face, 9.6 s | pass: face, 10.7 s | pass: face, 9.1 s |
 | `ta_c06` | Ta-Wahi | plateau (ta beach) | 5.0 m | lava_crust | 818, -57 | pass: face, 3.5 s | pass: face, 4.4 s | pass: face, 2.9 s |
@@ -226,7 +226,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `po_c08` | Po-Wahi | overlook (tiro canyon) | 18.9 m | rock | -426, -959 | pass: face, 15.3 s | pass: face, 19.1 s | pass: face, 14.7 s |
 | `po_c09` | Po-Wahi | plateau (quarry) | 15.8 m | canyon_strata | 302, -1289 | pass: face, 7.7 s | pass: face, 9.6 s | pass: face, 6.9 s |
 | `po_c10` | Po-Wahi | overlook (tiro canyon) | 19.9 m | canyon_strata | -368, -873 | pass: face, 15.2 s | pass: face, 18.7 s | pass: face, 14.8 s |
-| `po_c11` | Po-Wahi | waterview (tiro canyon) | 17.2 m | rock | 38, -1043 | pass: face, 12.6 s | pass: face, 15.6 s | pass: face, 12 s |
+| `po_c11` | Po-Wahi | waterview (tiro canyon) | 17.2 m | rock | 38, -1043 | pass: face, 12.6 s | pass: face, 15.6 s | pass: face, 11.8 s |
 | `po_c12` | Po-Wahi | overlook (tiro canyon) | 18.8 m | rock | -214, -945 | pass: face, 13.8 s | pass: face, 17.2 s | pass: face, 13 s |
 | `po_c13` | Po-Wahi | waterview (tiro canyon) | 17.7 m | rock | 38, -935 | pass: face, 14.3 s | pass: face, 18 s | pass: face, 13.7 s |
 | `le_c01` | Le-Wahi | overlook (tren krom break) | 9.2 m | ash | 183, 696 | pass: face, 12.9 s | pass: face, 15.9 s | pass: face, 12.5 s |
@@ -255,7 +255,7 @@ standing on top. Teleport: `__game.trav.teleport('<id>')` (at its foot, facing i
 | `kini_c01` | Kini-Nui | kini (kini nui) | 8.3 m | snow | -255, 324 | pass: face, 5.5 s | pass: face, 7 s | pass: face, 5 s |
 | `kini_c02` | Kini-Nui | kini (kini nui) | 7.3 m | rock_brown | -243, 402 | pass: face, 17.8 s | pass: face, 22 s | pass: face, 17.4 s |
 | `kini_c03` | Kini-Nui | kini (mount ihu) | 11.7 m | snow | -338, 139 | pass: face, 10.4 s | pass: face, 12.5 s | pass: face, 78 s |
-| `ga_c04` | Ga-Wahi | waterview (naho falls) | 7.8 m | mossy_outcrop | 323, -564 | pass: face, 9 s | pass: face, 11.1 s | pass: face, 8.7 s |
+| `ga_c04` | Ga-Wahi | waterview (naho falls) | 7.8 m | mossy_outcrop | 323, -564 | pass: face, 11.5 s | pass: face, 14.3 s | pass: face, 11 s |
 | `le_c09` | Le-Wahi | plateau (lake kanae) | 14.8 m | rock | 61, 838 | pass: face, 11.3 s | pass: face, 13.9 s | pass: face, 10.8 s |
 | `ko_c03` | Ko-Wahi | ascent (hura mafa) | 6.9 m | rock_alpine | -10, -429 | pass: face, 135.1 s | pass: face, 167.2 s | pass: face, 136.8 s |
 

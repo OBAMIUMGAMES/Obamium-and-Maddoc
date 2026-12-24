@@ -23,7 +23,7 @@ const SHOTS = [
   { name: 'head-right-side', lm: 'toa_head', player: [0, -40, -7.5], look: [0, 0], eye: [-22, -34, 5], target: [12, 0, 4] },
   { name: 'head-from-above', lm: 'toa_head', player: [0, -14, 0], look: [0, 0], eye: [-70, -150, 70], target: [0, -40, 0], far: 20000 },
   // the Great Telescope
-  { name: 'telescope-from-the-beach', lm: 'great_telescope', player: [-91, 26, -19.4], look: [-30, 0], eye: [-104, 40, -16.5], target: [-40, 2, -6] },
+  { name: 'telescope-from-the-beach', lm: 'great_telescope', player: [-91, 26, -19.4], look: [-30, 0], eye: [-78, 52, -9], target: [-40, 2, -6] },
   { name: 'telescope-from-the-sea', lm: 'great_telescope', player: [-60, 4, -2], look: [0, 0], eye: [45, -85, 4], target: [-35, 0, -6], far: 20000 },
   { name: 'telescope-the-stair', lm: 'great_telescope', player: [-70, 7.9, -10], look: [-40, 7.9], eye: [-82, 22, -6], target: [-55, 6, -8] },
   { name: 'ba-telescope-beach-stair', lm: 'great_telescope', player: [-91, 22, -19.4], look: [-80, 7.9], eye: [-99, 34, -17.6], target: [-78, 7, -14] },
@@ -41,6 +41,8 @@ const SHOTS = [
   { name: 'kini-temple-the-suva', world: true, player: [-322.75, null, 374.3, 0.5], look: [-325.6, null, 364.9], eye: [-317, 70, 382], target: [-325.6, 68.6, 370.5] },
   { name: 'kini-temple-a-tower', world: true, player: [-338, null, 392, 0.5], look: [-339.5, null, 378.8], eye: [-352, 63.6, 398], target: [-339.5, 76, 378.8] },
   { name: 'ba-kini-head-terrace', world: true, player: [-325.6, null, 512, 0.5], look: [-325.6, null, 530], eye: [-268, 98, 462], target: [-322, 66, 503] },
+  { name: 'telescope-the-drawings', lm: 'great_telescope', player: [-9.5, 3.5, 0], look: [0, 0], eye: [-9.6, 0.4, 2.9], target: [-2.4, 0, 2.3] },
+  { name: 'telescope-the-drawings-corner', lm: 'great_telescope', player: [-7.5, -5.5, 0], look: [0, 0], eye: [-6.6, 6.2, 3.4], target: [-1.5, 1.5, 2.2] },
   { name: 'ba-telescope-platform-to-the-ocean', lm: 'great_telescope', player: [2, -4.5, 0], look: [30, -4.5], eye: [-13, 0.5, 8], target: [50, -9, -1], far: 20000 },   // (behind the base, past its side, out to sea)
   // the river banks (02_surface, 06_scatter) and the coast's sea stacks (tools/envassets/coast_formations.py)
   { name: 'bank-ga-wahi-river', world: true, player: [352, null, -362, 0.5], look: [339, null, -378], eye: [372, 58, -342], target: [339, 40, -378] },
@@ -82,7 +84,7 @@ const WALKS = [
   // (along the beach towards the formation, a right turn at the stair's foot - seaward - and up it, over the arch to the crater)
   // (along the beach, onto the sand laid before the first tread, then a right turn square up the stair's middle:
   // cutting the corner, a body meets the edge of the first riser outside the stair's lane, a wall)
-  { name: 'telescope-along-the-beach-right-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', from: [-91, 45], path: [[-91, 45], [-93, 14], [-94.5, 10], [-94.5, 7.9], [-88, 7.9], [-41.5, 7.9], [-38, 3], [-30, 0], [-12, 0], [-6.5, 0]], expect: 0, seconds: 120, stride: 15 },
+  { name: 'telescope-along-the-beach-right-up-the-stair-over-the-arch-to-the-crater', lm: 'great_telescope', from: [-91, 45], path: [[-91, 45], [-93, 14], [-94.5, 10], [-94.5, 7.9], [-88, 7.9], [-41.5, 7.9], [-38, 3], [-30, 0], [-12, 0], [-6.5, 0]], expect: 0, seconds: 30, stride: 15 },
   { name: 'telescope-off-the-arch-into-the-sea', lm: 'great_telescope', from: [-28, 0], path: [[-28, 0], [-28, -30]], expectBelow: -10, seconds: 8, stride: 10, jump: true },
 ];
 

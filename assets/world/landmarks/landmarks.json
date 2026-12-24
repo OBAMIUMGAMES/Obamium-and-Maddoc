@@ -16,45 +16,40 @@
    ],
    "shadow": 2,
    "tris": [
-    33868,
-    16993,
-    6155
+    40748,
+    18117,
+    6420
    ],
    "materials": {
-    "outcrop": {
-     "colour": "toa_head_outcrop_c",
-     "normal": "toa_head_outcrop_n",
-     "size": 2048,
-     "roughness": 0.557,
-     "metalness": 0.019,
-     "gpuBytes": 4995424
-    },
     "terrace": {
      "colour": "toa_head_terrace_c",
      "normal": "toa_head_terrace_n",
      "size": 2048,
-     "roughness": 0.354,
-     "metalness": 0.013,
-     "gpuBytes": 4995424
+     "roughness": 0.843,
+     "metalness": 0.028,
+     "gpuBytes": 2796288
     },
     "viaduct": {
      "colour": "toa_head_viaduct_c",
      "normal": "toa_head_viaduct_n",
      "size": 1024,
-     "roughness": 0.704,
-     "metalness": 0.01,
-     "gpuBytes": 1252576
+     "roughness": 0.856,
+     "metalness": 0.011,
+     "gpuBytes": 699136
     },
     "toa_head": {
      "colour": "toa_head_toa_head_c",
      "normal": "toa_head_toa_head_n",
      "size": 2048,
-     "roughness": 0.647,
-     "metalness": 0.014,
-     "gpuBytes": 4995424
+     "roughness": 0.859,
+     "metalness": 0.016,
+     "gpuBytes": 2796288
+    },
+    "head_rock": {
+     "ground": "jungle_floor"
     }
    },
-   "gpuBytes": 16238848
+   "gpuBytes": 6291712
   },
   {
    "id": "great_telescope",
@@ -86,54 +81,50 @@
      ],
      "head": 4.4,
      "ramp": 1.6
+    },
+    {
+     "x": [
+      -47,
+      -11.4
+     ],
+     "y": [
+      -3,
+      3
+     ],
+     "plane": [
+      -1.5,
+      -1.5
+     ],
+     "tol": 0.35
     }
    ],
    "tris": [
-    31832,
-    16156,
-    7472
+    62328,
+    14790,
+    4855
    ],
    "materials": {
-    "env_stack": {
-     "colour": "great_telescope_env_stack_c",
-     "normal": "great_telescope_env_stack_n",
-     "size": 2048,
-     "roughness": 0.63,
-     "metalness": 0.018,
-     "gpuBytes": 4995424
+    "env_rock": {
+     "ground": "ash"
     },
-    "env_cliff": {
-     "colour": "great_telescope_env_cliff_c",
-     "normal": "great_telescope_env_cliff_n",
-     "size": 2048,
-     "roughness": 0.498,
-     "metalness": 0.023,
-     "gpuBytes": 4995424
-    },
-    "red_stud": {
-     "factor": [
-      0.62,
-      0.04,
-      0.03
-     ],
-     "roughness": 0.25,
-     "metalness": 0
+    "env_sand": {
+     "ground": "sand_beach"
     },
     "telescope_base": {
      "colour": "great_telescope_telescope_base_c",
      "normal": "great_telescope_telescope_base_n",
      "size": 1024,
-     "roughness": 0.413,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
+     "roughness": 0.855,
+     "metalness": 0.01,
+     "gpuBytes": 699136
     },
     "telescope_arm": {
      "colour": "great_telescope_telescope_arm_c",
      "normal": "great_telescope_telescope_arm_n",
      "size": 1024,
-     "roughness": 0.532,
-     "metalness": 0.549,
-     "gpuBytes": 1252576
+     "roughness": 0.833,
+     "metalness": 0.567,
+     "gpuBytes": 699136
     },
     "lens_crystal": {
      "factor": [
@@ -143,9 +134,26 @@
      ],
      "roughness": 0.07999999821186066,
      "metalness": 0
+    },
+    "telescope_panels": {
+     "colour": "great_telescope_telescope_panels_c",
+     "normal": "great_telescope_telescope_panels_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136
+    },
+    "key_stone": {
+     "factor": [
+      0.62,
+      0.04,
+      0.03
+     ],
+     "roughness": 0.25,
+     "metalness": 0
     }
    },
-   "gpuBytes": 12496000
+   "gpuBytes": 2097408
   },
   {
    "id": "kini_temple",
@@ -255,7 +263,26 @@
    ],
    "materials": {
     "naho_falls_mask": {
-     "ground": "grass_ground"
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_face",
+     "tones": 2.4,
+     "tri": 17,
+     "bump": 1.2,
+     "tint": [
+      1.14,
+      1.1,
+      0.78
+     ],
+     "moss": [
+      0.24,
+      0.46,
+      0.05
+     ]
     },
     "naho_falls_rock": {
      "ground": "grass_ground"
@@ -268,6 +295,7 @@
      ],
      "roughness": 0.10000000149011612,
      "metalness": 0,
+     "tones": 2.4,
      "fall": true
     }
    },
@@ -3014,20 +3042,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -4960,20 +4988,20 @@
      "tones": 2.4
     },
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     },
     "po_block": {
@@ -5110,20 +5138,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     },
     "po_slab": {
@@ -5680,20 +5708,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5716,20 +5744,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5752,20 +5780,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5788,20 +5816,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5824,20 +5852,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5860,20 +5888,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5896,20 +5924,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5932,20 +5960,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -5969,20 +5997,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6005,20 +6033,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6041,20 +6069,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6077,20 +6105,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6207,20 +6235,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6244,20 +6272,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6281,20 +6309,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6318,20 +6346,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6355,20 +6383,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6392,20 +6420,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },
@@ -6428,20 +6456,20 @@
    ],
    "materials": {
     "po_head": {
-     "colour": "mason_po_slab_c",
-     "normal": "mason_po_slab_n",
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
      "size": 1024,
      "roughness": 0.88,
      "metalness": 0,
      "gpuBytes": 699136,
-     "shared": "mason_po_slab",
+     "shared": "mason_po_face",
      "tones": 2.4,
-     "tri": 7,
-     "bump": 0.8,
+     "tri": 5,
+     "bump": 1.2,
      "tint": [
-      1.1,
-      0.96,
-      0.84
+      1.5,
+      1.02,
+      0.52
      ]
     }
    },

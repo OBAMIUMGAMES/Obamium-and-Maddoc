@@ -155,6 +155,7 @@ transformed.y += seaLift((modelMatrix * instanceMatrix * vec4(transformed, 1.0))
  * A side a face hardly looks to is not read at all: most faces read one or two pictures, not three.
  * `def.over` (one skin of sand and gravel): the second picture shows through where the corner's fourth number says so, its stones first
  * by their own height; `def.fades`: that number says instead how far the skin is there (it thins out over the island's own sand).
+ * `def.moss` (a carving that has stood in the wet for ages: the Kaukau of Naho Falls): the colour of what grows where it faces up.
  */
 function triMaterial(U, params, def, maps) {
   const mat = new THREE.MeshStandardMaterial({ ...params, ...(def.fades ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } : {}) });
@@ -207,7 +208,12 @@ triQ = vTriP / ${M}; triX = dFdx(triQ); triY = dFdy(triQ);
 {
   vec3 t = triRead(uTriC, triQ, triX, triY);
 ${def.far ? '  t = mix(t, triRead(uTriC, triQ * 0.273 + vec3(0.31, -0.31, -0.31), triX * 0.273, triY * 0.273), 0.30 + 0.55 * smoothstep(25.0, 110.0, length(vViewPosition)));\n' : ''}  diffuseColor.rgb *= t;
-}`;
+${def.moss ? `  float up = normalize(vTriN).y;
+  if (up > 0.2) {
+    float lum = dot(t, vec3(0.3333)), wide = texture2D(uTriC, vTriP.xz * 0.043 + vTriP.y * 0.021).g;
+    float grows = smoothstep(0.0, 0.16, up - 0.62 + (wide - 0.72) * 1.1 + (lum - 0.72) * 0.35);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${def.moss.map((v) => v.toFixed(4)).join(', ')}) * (0.55 + 0.6 * lum), grows);
+  }\n` : ''}}`;
     const relief = flat ? /* glsl */`
 {
   vec2 q = vec2(vTriP.x, -vTriP.z), d = (texture2D(uTriN, q / ${M}).xy * 2.0 - 1.0) * ${def.bump.toFixed(2)};
@@ -227,7 +233,7 @@ ${def.far ? '  t = mix(t, triRead(uTriC, triQ * 0.273 + vec3(0.31, -0.31, -0.31)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${relief}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `matanui-tri-1-${def.tri}-${def.bump}${def.far ? 'f' : ''}${def.over ? 'o' : ''}${def.fades ? 'e' : ''}`;
+  mat.customProgramCacheKey = () => `matanui-tri-1-${def.tri}-${def.bump}${def.far ? 'f' : ''}${def.over ? 'o' : ''}${def.fades ? 'e' : ''}${def.moss ? `m${def.moss.join()}` : ''}`;
   return mat;
 }
 
@@ -295,7 +301,7 @@ export function createLandmarks(o) {
   function materialOf(L, name) {
     const def = L.materials[name] || {};
     // (`open`: it hangs high over the ground, clear of the horizon the ground under it lies behind)
-    const key = def.shared && def.shared + (def.tri ? `:${def.tri}${def.over ? ':over' : ''}${def.fades ? ':fades' : ''}` : '') + (L.open ? ':open' : '') + (def.hours ? ':hours' : ''), light = L.open ? openSky() : U;
+    const key = def.shared && def.shared + (def.tri ? `:${def.tri}${def.over ? ':over' : ''}${def.fades ? ':fades' : ''}${def.tint ? `:${def.tint.join()}` : ''}${def.moss ? ':moss' : ''}` : '') + (L.open ? ':open' : '') + (def.hours ? ':hours' : ''), light = L.open ? openSky() : U;
     if (key && sharedMaterials.has(key)) {
       const m = sharedMaterials.get(key);
       if (m.own.length) pictures.set(L.id, [...(pictures.get(L.id) || []), ...m.own]);

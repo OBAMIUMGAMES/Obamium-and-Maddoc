@@ -1,6 +1,6 @@
 {
  "about": "Licence record for every external asset the Mata Nui semi-stylized overhaul uses or evaluated (ART_DIRECTION.md section 4). Nothing is committed before it has an entry here. Source archives and source GLBs stay outside the repository; only processed runtime files are committed.",
- "updated": "2026-12-20",
+ "updated": "2026-12-24",
  "branch": "overhaul/mata-nui-stylized",
  "base": "0.30.0 (2541464)",
  "sources": [
@@ -118,13 +118,17 @@
    "author": "LEGO / Templar Studios: artwork of the Mata Nui Online Game (2001)",
    "licence": "NOT open-licensed. Third-party copyrighted artwork (LEGO Group). Used, on the owner's instruction, as a fan-project reference traced into a greyscale relief; no permission is on record",
    "obtained_from": "a Let's Play capture of the game's telescope close-up (production/landmarks/research/research-report.md, section 3.3, lpzone_telescope_base_carvings.jpg); the capture itself is not committed",
-   "status": "processed: tools/landmarks/mnog_panels.py -> tools/landmarks/mnog/relief_atlas.png (1194 x 708, 16-bit grey) and panels.json; engraved into the telescope base's baked maps (telescope.py, lmbake.py `engrave`)",
+   "status": "processed: tools/landmarks/mnog_panels.py -> tools/landmarks/mnog/relief_atlas.png (1194 x 708, 16-bit grey) and panels.json; engraved into the telescope base's baked maps (telescope.py, lmbake.py `engrave`). Since 0.60.0 drawn again and cut into the base as geometry (tools/landmarks/telescope_panels.py)",
    "archive_in_repo": false,
    "files_in_repo": [
     "tools/landmarks/mnog/relief_atlas.png",
     "tools/landmarks/mnog/panels.json",
     "assets/world/landmarks/tex/great_telescope_telescope_base_c.jpg (baked, carries the relief)",
-    "assets/world/landmarks/tex/great_telescope_telescope_base_n.jpg (baked, carries the relief)"
+    "assets/world/landmarks/tex/great_telescope_telescope_base_n.jpg (baked, carries the relief)",
+    "tools/landmarks/telescope_panels.py (the drawings, by coordinate)",
+    "production/landmarks/candidates/great_telescope/telescope_panels_LOD{0,1,2}.glb",
+    "assets/world/landmarks/tex/great_telescope_telescope_panels_{c,n}.jpg",
+    "assets/world/landmarks/great_telescope.glb (the cuts)"
    ],
    "flag": "IP: the repository is public. The owner must decide whether derived LEGO artwork may stay in it; to remove it, delete tools/landmarks/mnog/ and re-bake the telescope without `engrave` (telescope.py)"
   },
@@ -607,6 +611,30 @@
      24
     ],
     "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "palm_a",
+    "source": "stylized_flora.py palm (project's own: trunk, fronds and their painted picture)",
+    "class": "tree",
+    "tris_by_level": [
+     1203,
+     366,
+     64,
+     4
+    ],
+    "licence": "project-original (procedural)"
+   },
+   {
+    "game_model": "palm_b",
+    "source": "stylized_flora.py palm (project's own: trunk, fronds and their painted picture)",
+    "class": "tree",
+    "tris_by_level": [
+     1155,
+     334,
+     64,
+     4
+    ],
+    "licence": "project-original (procedural)"
    }
   ],
   "textures": [

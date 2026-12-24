@@ -61,6 +61,14 @@ single-projection path (`MN_LITE`).
 A steep face is read as the ground from above is: two shifted readings of its rock that a slow noise chooses between
 (`mnSideVirtual`), or a mountainside shows the same crack every 7 m. The turf on a crest takes the ground's colour there.
 
+## No foot in the air (0.60.0)
+
+The ground is still cut after a module is stood (a later line, a band, a neighbour), and 225 modules had their foot in the air,
+fallen blocks 30 m up a canyon's wall among them. `01b_cliffs.py seated` runs last: fallen blocks and crags go down to the
+ground that is there, or away where that is further than they are high; a wall goes down up to 1.5 m, and over more it gets a
+wall of its own width under it. A foot that stands in another module is held: the first face over it
+is that one's top, seen from within (under an overhang it is a soffit, and does not hold). It goes over them again until nothing moves. `node tools/matanui/placecheck.mjs --only=hangs`.
+
 ## Checks
 
 - `node tools/matanui/traversecheck.mjs`: the island's recorded climbs, with the modules solid as in the game.

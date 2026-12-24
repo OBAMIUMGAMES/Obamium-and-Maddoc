@@ -38,8 +38,8 @@ export const TRAVERSAL_ROUTES = {
   // where the location tests (and the debug panel's teleports) put a fighter: [x, z, facing (rad)], or a registered
   // feature to stand before (`face`/`ladder`: its id; `back` m in front of it, facing it); `air`: dropped from `y`
   spots: {
-    ga_pad: { x: 421.8, z: -648.7, facing: -80 * deg, note: 'Ga-Koro: a lily pad 9 m from its rim over deep water (dive, swim, climb back)' },
-    ga_swim: { x: 409.0, z: -652.0, facing: -100 * deg, note: 'Ga-Koro: in the deep water between two pads' },
+    ga_pad: { x: 388, z: -637, facing: 80 * deg, note: 'Ga-Koro: a lily pad 9 m from its rim over deep water (dive, swim, climb back)' },
+    ga_swim: { x: 442.0, z: -646.0, facing: 0, note: 'Ga-Koro: in the deep water between two pads' },
     ta_bridge: { x: 961.3, z: 69.3, facing: 108 * deg, y: 14, note: 'Ta-Koro: the bridge over the lava moat' },
     ta_lava: { x: 716, z: 233.5, facing: -90 * deg, note: 'Ta-Wahi: the bank of a lava river, a clear line in (walk in: burns, slows, never traps)' },
     ta_moat: { x: 944, z: 160, facing: 0, y: 12, air: true, note: 'Ta-Koro: over its lava moat, 2.5 m deep (falls in: deep lava, put back on safe ground)' },

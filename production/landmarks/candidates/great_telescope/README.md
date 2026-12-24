@@ -4,6 +4,9 @@ Status: **approved and in the game** (0.35.0). The owner approved this landmark 
 everything into the game"). These files are its source. The game's copy is `assets/world/landmarks/great_telescope.glb`,
 made from them by `tools/landmarks/game_export.mjs` (see `production/landmarks/README.md`).
 
+Since 0.60.0 the site's rock is built of the cliff kit's basalt columns (`tools/landmarks/kit_rock.py telescope`), with a level walk
+through the hexagons' heads, and the drawings are cut into the base (`telescope_panels_LOD*.glb`, `tools/landmarks/telescope_panels.py`).
+
 ## What is here
 
 | File | What it is |

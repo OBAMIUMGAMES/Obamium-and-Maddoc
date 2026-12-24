@@ -1059,6 +1059,48 @@ the story circle in the castle's hall; the bridge has one level floor; the rock 
 where it is: `TA_KORO_CITY.md`. The collision audit reads the landmarks' own files again (it had looked for a kit that 0.52.0
 took out) and begins in the middle of a site as well as at its edge: a city in a lake of lava is not reached from its edge.
 
+### The whole island looked over (0.60.0)
+
+The owner: "start a whole Island check for: floating assets, misplaced assets, gaps between the textures, clipping assets and
+all the things out of place for the biome or in general, like normal trees shouldn't be on the beaches, there should be palm
+trees".
+
+- **The checker**: `node tools/matanui/placecheck.mjs` (about ten seconds) looks at every plant, tree and rock and every section of a
+  cliff: what grows where it does not belong, floats, lies drowned, passes through something built, and which cliff sections
+  have their foot in the air. It tells what is there; whether one is a fault is for the eye. The rules are its table `RULES`.
+- **What it found and what changed** (before and after):
+
+  | | before | after |
+  |---|---|---|
+  | ordinary trees on a beach or within 8 m of its sand | 1,051 | 0 |
+  | green plants on snow and ice, forest plants on burnt ground, moss on sand | 60 and more | 0 |
+  | round bushes on open beach sand | 206 | 0 |
+  | plants grown through rocks, trunks and crags | 32 | 7 |
+  | cliff sections with their foot in the air (a foot only under another's overhang counts) | 225 and more | about 60, all ledges over a wall |
+  | places where nothing drawn stops a body (`collisionaudit.mjs`) | 69 | 4, 0.46 m at most |
+
+- **Stacked stones** (`spire_a`, `spire_b`): 205 stood about the island on a foot a metre wide, and read as hanging over the ground.
+  They are Po-Wahi's hoodoos: they grow only there now, let 1.4 m into the ground, to where the lowest stone is widest
+  (`kit_rocks.py` SUNK; `rock-kit-stacks.test.mjs`).
+- **The cave behind Naho Falls' mask** darkens with the way from its mouths (`game_export.mjs` caveShade): the upright steps of its roof
+  stood as bright as the cliff outside.
+- **Undersides**: a cliff's overhang and a cave's roof read their rock straight on, not from the side (long streaks), and take the
+  ground's bounced light without its green (`terrainMaterial.js` MN_LEVEL, FRAG_LIGHT): the roof behind Naho Falls' mask.
+- **Palms**: `palm_a` and `palm_b` (`tools/envassets/stylized_flora.py`, in the Quaternius pack's manner: the pack has none),
+  in loose groups on the dry sand of every warm coast, thick in Ga-Wahi and Le-Wahi, a few elsewhere, none in Ko-Wahi. No other
+  tree stands within 8 m of a beach's sand (`06_scatter.py clear_biomes`).
+- **Each kind on its own ground**: `clear_biomes` also takes moss and reeds off the snow, forest plants off burnt ground, quiver
+  trees out of the neighbours' countries and plants out of rocks and trunks.
+- **Cliffs**: `01b_cliffs.py seated` (`CLIFFS.md`).
+- **Islets** under 2,500 m2 are sandbanks right across: the one south of the Great Telescope had a disc of ash in a ring of sand.
+- **Solids** beside ramps and stairs are fitted every 12.5 cm of height (`solids.py` STEP; 50 cm before), so an invisible edge no longer
+  stands before a leaning trunk or stalk.
+- **Two landmarks' rock** is built of the cliff kit's columns (`tools/landmarks/kit_rock.py`): the Great Telescope's headland,
+  arch and stack, with a level walk through the hexagons' heads, and the crag behind the Toa head at Kini-Nui.
+- **The telescope's drawings** are cut into the base's faces (`tools/landmarks/telescope_panels.py`), as the Koro's signs are.
+- **Rougher stone** (`tools/landmarks/stone_rough.py`): the Toa head at Kini-Nui, the Matoran heads outside Po-Koro, the Kaukau of
+  Naho Falls (its moss grows only where the stone faces up).
+
 ## Removal of the test geometry
 
 The trial courses of the traversal build are no longer in normal play. These were:

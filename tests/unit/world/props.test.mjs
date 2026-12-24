@@ -936,9 +936,11 @@ test("a leaf blade is lit by its crown's normal from either side, as a foliage c
 });
 
 // (0.48.0, the owner: "remove any old vegetation asset that is not from the quaternius pack")
-test("every plant on the island is the Quaternius pack's: none is left of the first build's kits", () => {
+// (0.60.0: "normal trees shouldn't be on the beaches, there should be palm trees": palm_a and palm_b, built in the pack's
+// manner by tools/envassets/stylized_flora.py - the flora kit's own, not the first build's)
+test("every plant on the island is the flora kit's: none is left of the first build's kits", () => {
   const island = JSON.parse(readFileSync(new URL('../../../assets/world/matanui/island.json', import.meta.url), 'utf8'));
-  const old = island.props.models.filter((m) => !['flora', 'rocks', 'scan_rocks'].includes(m.kit) || /palm|bamboo|harakeke|charred/.test(m.name));
+  const old = island.props.models.filter((m) => !['flora', 'rocks', 'scan_rocks'].includes(m.kit) || /bamboo|harakeke|charred/.test(m.name));
   assert.deepEqual(old.map((m) => `${m.kit}/${m.name}`), []);
 });
 
@@ -1181,7 +1183,8 @@ test("the island's lone trees keep their own far picture; its closed forests rai
   // (closed forest by crown area, not by count of trees: the corrective pass's Le-Wahi canopy is a third as many trees
   // as the isle trees it replaced, each crown 4-9 times theirs, and counted by trees, the bamboo stands and palm groves
   // drawn on their own as before outweighed it - production/env-overhaul/corrective/flora.md, "Tests")
-  assert.ok(tally.alone[1] >= 200 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
+  // (0.60.0: 166 stand alone, 200 and more before the ordinary trees went off the beaches, where many of them stood)
+  assert.ok(tally.alone[1] >= 150 && tally.alone[0] >= 0.95 * tally.alone[1], String(tally.alone));
   assert.ok(tally.closed[1] >= 40e4 && tally.closed[0] <= 0.15 * tally.closed[1], String(tally.closed.map(Math.round)));
 });
 
