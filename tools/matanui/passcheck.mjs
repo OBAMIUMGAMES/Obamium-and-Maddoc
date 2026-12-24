@@ -54,12 +54,14 @@ const PO = JSON.parse(readFileSync(resolve(here, 'data/po_koro_plan.json'), 'utf
 const WAYS = {
   ta_shore: [{ name: 'in', a: [0, -12], b: [0, 9], wide: 6 }, { name: 'out', a: [0, 9], b: [0, -12], wide: 3.6 }],
   ta_gate: [{ name: 'out-in', a: [0, 9], b: [0, -14], wide: 4 }, { name: 'in-out', a: [0, -14], b: [0, 9], wide: 4 }],
-  ta_wall_stair: [{ name: 'up', a: [-10, 3.15], b: [4.2, 3.15], wide: 1.0, top: 7.0 }, { name: 'down', a: [4.2, 3.15], b: [-10, 3.15], wide: 0.6, from: 9 }],
+  ta_wall_stair: [{ name: 'up', a: [-10, 3.5], b: [4.2, 3.5], wide: 1.0, top: 7.0 }, { name: 'down', a: [4.2, 3.5], b: [-10, 3.5], wide: 0.6, from: 9 }],
   // (the city's own streets and stairs, in the plan's frame: data/ta_koro_plan.json)
-  ta_middle: [{ name: 'boulevard', a: [0, -66], b: [0, -10], wide: 5 }, { name: 'bridge in', a: [0, -150], b: [0, -74], wide: 3.2, far: 1800 }, { name: 'bridge out', a: [0, -74], b: [0, -150], wide: 3.2, far: 1800 }, { name: 'grand up', a: [0, -11], b: [0, 0.6], wide: 6.5, top: 3.5 }, { name: 'grand down', a: [0, 0.6], b: [0, -13], wide: 6.5, from: 5 },
+  ta_middle: [...[-3, 0, 3].flatMap((x) => [{ name: 'grand stair up', a: [x, -14], b: [x, 3], wide: 1, top: 3.5 }, { name: 'grand stair down', a: [x, 3], b: [x, -14], wide: 1, from: 6 }]), { name: 'boulevard', a: [0, -66], b: [0, -38], wide: 5 }, ...[-1, 1].flatMap((q) => [{ name: 'round Toa Tahu', a: [0, -40], b: [q * 8, -26], wide: 1.5 }, { name: 'round Toa Tahu', a: [q * 8, -26], b: [0, -10], wide: 1.5 }]), { name: 'bridge in', a: [0, -150], b: [0, -74], wide: 3.2, far: 1800 }, { name: 'bridge out', a: [0, -74], b: [0, -150], wide: 3.2, far: 1800 }, { name: 'grand up', a: [0, -11], b: [0, 0.6], wide: 6.5, top: 3.5 }, { name: 'grand down', a: [0, 0.6], b: [0, -13], wide: 6.5, from: 5 },
     ...[-13, 13].flatMap((x) => [{ name: 'shrine up', a: [x, 13.5], b: [x, 25], wide: 2.4, from: 5, top: 7.5 }, { name: 'shrine down', a: [x, 25], b: [x, 13.5], wide: 2.4, from: 9 }]),
     ...[-17, 17].map((x) => ({ name: 'arcade', a: [x - 6, -5.2], b: [x + 6, -5.2], wide: 0.5 }))],
-  ta_castle: [{ name: 'castle up', a: [0, 30.5], b: [0, 50], wide: 5, from: 9, top: 13.5 }, { name: 'castle down', a: [0, 50], b: [0, 30.5], wide: 2, from: 15 }],
+  ta_castle: [{ name: 'castle up', a: [0, 30.5], b: [0, 50], wide: 5, from: 9, top: 13.5 }, { name: 'castle down', a: [0, 47], b: [0, 30.5], wide: 2, from: 15 },
+    ...[-29.1, 29.1].flatMap((x) => [{ name: 'flank up', a: [x, 46], b: [x, 61.5], wide: 0.6, from: 15.5, top: 22.4 }, { name: 'flank down', a: [x, 61.5], b: [x, 46], wide: 0.6, from: 24 }]),
+    { name: 'second roof', a: [-16.8, 47.4], b: [-16.8, 61.2], wide: 0.4, from: 24, top: 30.4 }, { name: 'third roof', a: [7.55, 52.6], b: [7.55, 60.8], wide: 0.1, from: 32, top: 35.4 }],
   ta_west: [{ name: 'lane up', a: [-69, -25], b: [-69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [-58, 8.5], b: [-58, 19], wide: 2, from: 5, top: 7.5 }],
   ta_east: [{ name: 'lane up', a: [69, -25], b: [69, -14.5], wide: 2, top: 3.5 }, { name: 'ward up', a: [58, 8.5], b: [58, 19], wide: 2, from: 5, top: 7.5 }],
   // (Ko-Koro in its plan's frame, data/ko_koro_plan.json: every stair both ways, the gate, the Sanctum, the tunnel, the streets)

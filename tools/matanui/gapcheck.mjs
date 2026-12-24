@@ -4,6 +4,7 @@
 //   node tools/matanui/gapcheck.mjs --site=ko_koro            a village of island.json (ta_koro, ga_koro, po_koro, ko_koro, le_koro, kini_nui)
 //   node tools/matanui/gapcheck.mjs --site=onu_koro           Onu-Koro and its tunnels (a map of its own); --at=x,z --radius=r for a part of it
 //   node tools/matanui/gapcheck.mjs --landmark=kini_temple    one landmark of landmarks.json where it stands
+//   node tools/matanui/gapcheck.mjs --page=<folder>          a village's 3D page (model.json, model.bin) before it is in the game; own = the plan's frame
 //   node tools/matanui/gapcheck.mjs --all                     every village, one after the other: its count and its three worst places
 //     [--step=3]    m between the places it looks from          [--rays=220]  how many ways it looks from each
 //     [--fine=0.1]  m between the points of the search for slits (0: none)
@@ -23,6 +24,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gather } from './drawn.mjs';
+import { gatherPage } from './drawn_page.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const flags = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
@@ -219,10 +221,10 @@ if (!isMainThread) {
     console.log(r.status ? `${site}: ${r.stderr.trim().split('\n').slice(-3).join(' ')}` : [l[0], ...l.slice(1, 7), l.at(-1), ''].join('\n'));
   }
 } else {
-  const t0 = Date.now(), { tris, own, names, centre, radius } = await gather(flags, SKIP, true);   // (with the site's own trees: a rope round a trunk is seen against its bark)
+  const t0 = Date.now(), { tris, own, names, centre, radius } = flags.page ? gatherPage(flags.page, SKIP, flags) : await gather(flags, SKIP, true);   // (with the site's own trees: a rope round a trunk is seen against its bark)
   const tree = build(tris), OWN = new Uint32Array(new SharedArrayBuffer(own.length * 4)), of = Number(flags.workers || 4);
   OWN.set(own);
-  const say = `${flags.landmark || flags.site}: ${own.length} triangles of ${names.length} parts, within ${radius} m of ${centre.map((v) => v.toFixed(0)).join(', ')}`;
+  const say = `${flags.landmark || flags.site || flags.page}: ${own.length} triangles of ${names.length} parts, within ${radius} m of ${centre.map((v) => v.toFixed(0)).join(', ')}`;
   let top = -1e9;
   for (let i = 1; i < tree.T.length; i += 3) top = Math.max(top, tree.T[i]);
   const { places, apart } = reachable({ tree, centre, radius, top, roofed: /^onu/.test(flags.site || '') });

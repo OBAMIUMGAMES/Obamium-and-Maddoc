@@ -333,10 +333,11 @@ export function probeSite(ground, drawn, area, radii, opts = {}) {
  * stand at there, that the ground rules' own steps reach from the area's edge, or from a floor under the ground (a
  * cave is entered by ways walkcheck.mjs walks). A place shut in - the inside of a temple's platform, under its deck
  * and behind its sloping sides - is never reached.
+ * @param {number[][]} [from] [[x, z]...] places a body is known to come to by other ways (a city in a lake of lava: its square)
  * @returns {(x:number, z:number, y:number, tol?:number) => boolean} for a place of the grid and one of its levels;
  *   with `tol` (m) for any place: whether a grid place about it was reached at a level within `tol` of y
  */
-export function reachable(ground, area, grid = AUDIT.grid) {
+export function reachable(ground, area, grid = AUDIT.grid, from = []) {
   const nx = Math.floor((area.x1 - area.x0) / grid + 1e-9) + 1, nz = Math.floor((area.z1 - area.z0) / grid + 1e-9) + 1;
   const levels = new Map();
   const at = (i, k) => {
@@ -353,6 +354,7 @@ export function reachable(ground, area, grid = AUDIT.grid) {
   const visit = (i, k, j) => { const s = (k * nx + i) * 8 + j; if (!seen.has(s)) { seen.add(s); queue.push(i, k, j); } };
   for (let i = 0; i < nx; i++) for (const k of [0, nz - 1]) at(i, k).forEach((_, j) => visit(i, k, j));
   for (let k = 1; k < nz - 1; k++) for (const i of [0, nx - 1]) at(i, k).forEach((_, j) => visit(i, k, j));
+  for (const [x, z] of from) { const i = Math.round((x - area.x0) / grid), k = Math.round((z - area.z0) / grid); if (i >= 0 && k >= 0 && i < nx && k < nz) at(i, k).forEach((_, j) => visit(i, k, j)); }
   if (ground.caves) {
     for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
       const x = area.x0 + i * grid, z = area.z0 + k * grid;

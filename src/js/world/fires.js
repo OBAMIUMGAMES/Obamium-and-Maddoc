@@ -45,7 +45,7 @@ void main() {
   float x = vP.x + (lean + (n - 0.5) * 0.9) * y;
   float w = 0.95 * pow(max(0.0, 1.0 - y / 1.12), 0.72) * (0.72 + 0.5 * y * (1.0 - y)) + 0.02;
   float body = 1.0 - abs(x) / w - y * (0.75 - n) * 1.1;
-  body *= smoothstep(-0.12, 0.05, vP.y);
+  body = body * smoothstep(-0.12, 0.05, vP.y) - smoothstep(0.88, 1.12, y) * 0.5;      // (no threads over its tip)
   float a = smoothstep(0.02, 0.16, body);
   // its colours in soft steps, as the island is painted: a red edge, orange, a pale heart low in it
   vec3 c = mix(vec3(0.86, 0.13, 0.015), vec3(1.0, 0.36, 0.03), smoothstep(0.08, 0.30, body));

@@ -79,7 +79,8 @@ LAKES = {
 # `usable`: the level ground on it for building (owner's target: 180 x 150 m). `level`: the lava's surface;
 # `rock_h`: the rock's top; `rim_h`: how high the basin's rim stands over the lava. All metres.
 LAKE_OF_FIRE = {'at': (790, 535), 'size': (320.0, 280.0), 'rock': (198.0, 168.0), 'usable': (180.0, 150.0), 'level': 5.0, 'rock_h': 14.0,
-                'rim_h': 9.0, 'bridge': (0.9487, -0.3163), 'shore': 152.0, 'ev': 'text'}     # (`shore`: how far out the bridge's far end meets the shore)
+                'rim_h': 9.0, 'bridge': (0.9487, -0.3163), 'shore': 152.0, 'ev': 'text',     # (`shore`: how far out the bridge's far end meets the shore)
+                'bridge_sink': 0.34}                                                       # (its rock's uneven heads lie so far under the way's one level floor)
 RIVERS = {
     # the Hura-Mafa: from the east flank of Mount Ihu north to Naho Bay, over Naho Falls
     'hura_mafa': {'name': 'HURA-MAFA RIVER', 'pts': [(604, 446), (610, 420), (612, 388), (606, 352), (602, 324), (600, 306), (600, 300)],

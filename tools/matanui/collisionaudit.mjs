@@ -26,6 +26,7 @@ import { decodeWorld } from '../../src/js/world/worldData.js';
 import { Ground } from '../../src/js/world/ground.js';
 import { groundObstacle, groundDeck, mergeSite } from '../../src/js/world/structuresData.js';
 import { parseKit, parseProps, forEachNear, propSolids, propTiers, propSeat, propObstacles, propReach, pieceNear } from '../../src/js/world/propsData.js';
+import { parseLandmark, drawnParts } from '../../src/js/world/landmarksData.js';
 import { Drawn, trianglesOf, probeSite, reachable, cluster, checkDecks, checkObstacles, checkPlaced, holders, AUDIT } from '../../src/js/world/collisionAudit.js';
 import { CONFIG } from '../../src/js/config.js';
 
@@ -51,7 +52,13 @@ export function loadIsland() {
     return { def: s, obstacles, decks };
   });
   const kits = new Map();
-  for (const name of meta.structures.kits) kits.set(name, parseKit(new Uint8Array(readFileSync(resolve(root, `assets/world/kits/${name}.glb`)))));
+  for (const name of meta.structures.kits) if (name !== 'lm') kits.set(name, parseKit(new Uint8Array(readFileSync(resolve(root, `assets/world/kits/${name}.glb`)))));
+  // (`lm`: the landmarks, a file each, read when a piece first asks for it)
+  const lm = new Map();
+  kits.set('lm', { get(id) {
+    if (!lm.has(id)) lm.set(id, { lods: [[...drawnParts(parseLandmark(new Uint8Array(readFileSync(resolve(root, `assets/world/landmarks/${id}.glb`)))))].filter(([, e]) => e.lods[0]).map(([material, e]) => ({ material, color: new Uint8Array(e.lods[0].position.length / 3 * 4), ...e.lods[0] }))] });
+    return lm.get(id);
+  } });
   return { meta, world, ground, sites, kits, owner };
 }
 
@@ -87,16 +94,23 @@ function main() {
   const radii = BODIES.map((b) => b[1]);
   const report = { sites: [], props: [] };
   let invisibleTotal = 0;
+  const marks = JSON.parse(readFileSync(resolve(root, 'assets/world/landmarks/landmarks.json'), 'utf8')).landmarks;
   for (const site of sites) {
     const s = site.def;
     if (only && !only.includes(s.id)) continue;
-    let drawn = drawnOf(s, kits);
+    // (its own trees, drawn with the island's plants, and the landmarks that stand in it by themselves)
+    if (s.trees && s.trees.length && !kits.has('flora')) kits.set('flora', parseKit(new Uint8Array(readFileSync(resolve(root, 'assets/world/kits/flora.glb')))));
+    const trees = (s.trees || []).map((q) => {
+      const m = island.meta.props.models.find((e) => e.name === q.m), k = m.scale[0] + (m.scale[1] - m.scale[0]) * q.size;
+      return { m: `flora/${q.m}`, x: q.x, z: q.z, y: propSeat(m, q.x, q.z, k, q.yaw, (x, z) => ground.terrain(x, z), ground.world?.field) + (q.up || 0), yaw: q.yaw, s: k };
+    }).concat(marks.filter((l) => l.at && Math.hypot(l.at[0] - s.at[0], l.at[2] - s.at[1]) < s.radius).map((l) => ({ m: `lm/${l.id}`, x: l.at[0], y: l.at[1], z: l.at[2], yaw: l.yaw || 0 })));
+    let drawn = drawnOf(s, kits, trees);
     const b = drawn.bounds, area = { x0: b.x0 - 3, z0: b.z0 - 3, x1: b.x1 + 3, z1: b.z1 + 3 };
     // what other sites draw in its ground is drawn too: their solids stop bodies here, fitted to their own pieces
     const others = sites.filter((o) => o !== site).flatMap((o) => o.def.pieces)
       .filter((p) => p.x > area.x0 - 20 && p.x < area.x1 + 20 && p.z > area.z0 - 20 && p.z < area.z1 + 20);
-    if (others.length) drawn = drawnOf(s, kits, others);
-    const known = reachable(ground, area);                            // (where a body can get to: probed, and outlines checked, only there)
+    if (others.length) drawn = drawnOf(s, kits, trees.concat(others));
+    const known = reachable(ground, area, AUDIT.grid, s.decks.map((d) => [d.x, d.z]));                            // (where a body can get to: probed, and outlines checked, only there)
     const { tried, stops } = probeSite(ground, drawn, area, radii, { known });
     const label = (o) => { const w = owner.get(o); return w ? `${w.site === s.id ? '' : `${w.site} `}${w.kind} #${w.i}${w.src.id ? ` ${w.src.id}` : ''}` : 'a tree or rock'; };
     // the invisible stops, gathered: a held body by what held it, a step by why

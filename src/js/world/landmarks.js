@@ -324,7 +324,8 @@ export function createLandmarks(o) {
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [1, 1, 1]), transparent: true, opacity: cfg.beam ?? 0.07, depthWrite: false, side: THREE.DoubleSide })
       : def.unlit
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]).multiplyScalar(lift), ...tones })    // (its own light, or none)
-        : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 }, null, def.ice ? cfg.ice : null);
+        : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0,
+          ...(metal ? { envMap: metalEnv(), envMapIntensity: cfg.metalEnv ?? 1 } : {}) }, null, def.ice ? cfg.ice : null);      // (a statue's gold)
     if (maps) mat.userData.pictures = Object.values(maps);
     if (hours && !maps && !t && (def.beam || /_day$/.test(name))) skies.push({ mat, beam: !!def.beam, by: def.beam ? mat.opacity : mat.color.clone() });
     if (def.hours && hours) keepHours(mat, hours, def.hours, !!def.pane);

@@ -58,6 +58,13 @@ export async function gather(flags, SKIP, trees = false) {
       put.push({ m: `flora/${q.m}`, x: q.x, z: q.z, y: propSeat(m, q.x, q.z, s, q.yaw, (x, z) => ground.terrain(x, z), ground.world?.field) + (q.up || 0), yaw: q.yaw, s });
     }
     put.forEach((p, i) => { for (const e of partsOf(p.m)) add(`${p.m.replace('lm/', '')}#${i} ${e.material}`, e.position, e.index, p); });
+    if (site) {                                                                    // (the cliffs' modules it stands on or among: cliffs.js)
+      const K = parseKit(new Uint8Array(readFileSync(`${A}/kits/cliffs.glb`)));
+      for (const q of (meta.cliffs || []).flatMap((e) => e.pieces)) {
+        if (Math.hypot(q.x - site.at[0], q.z - site.at[1]) > site.radius + 20) continue;
+        for (const e of K.get(`cliff_${q.m}`)?.lods[Number(flags.cliffs || 0)] || []) add(`cliff ${q.m}`, e.position, e.index, q);
+      }
+    }
     centre = site ? site.at : [put[0].x, put[0].z]; radius = site ? site.radius : 90;
     for (let i = 0; i < tris.length; i += 3) { lo = [Math.min(lo[0], tris[i]), Math.min(lo[1], tris[i + 2])]; hi = [Math.max(hi[0], tris[i]), Math.max(hi[1], tris[i + 2])]; }
     const c = 2, id = names.length, h = (x, z) => ground.terrain(x, z);

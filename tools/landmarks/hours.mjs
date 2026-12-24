@@ -102,6 +102,31 @@ function jointsOf(stones, p) {
   return found.filter((q) => Number.isFinite(q.deep));
 }
 
+/**
+ * Ta-Koro's ways in are lit from within in the model itself (ta_city.py doorway: its glow, as a window's): taken out of the glow for the
+ * pane's own stuff, so that the stones round a door catch its light too. Changes the level's glow; returns the new part, or null.
+ */
+export function doorsOut(id, entries) {
+  const K = hoursOf(id);
+  if (!K || K.village !== 'ta') return null;
+  const out = { material: 'ta_void', position: [], normal: [], color: [], index: [] };
+  for (const e of entries.filter((q) => /_glow$/.test(q.material))) {
+    const gone = new Set();
+    for (const tris of partsOf(e)) {
+      const p = paneOf(e, tris);
+      if (!p || !p.whole) continue;
+      const tall = 2 * Math.max(...p.R.map((r) => Math.abs(r[1] - p.mid[1]))), wide = 2 * Math.max(...p.R.map((r) => Math.hypot(r[0] - p.mid[0], r[2] - p.mid[2])));
+      if (tall < 1.9 || wide < 1.3) continue;                              // (a window)
+      const o = out.position.length / 3;
+      for (const i of p.rim) { out.position.push(...at(e.position, i)); out.normal.push(...p.N); out.color.push(255, 255, 255, 255); }
+      for (let i = 1; i < p.rim.length - 1; i++) out.index.push(o, o + i, o + i + 1);
+      for (const t of tris) gone.add(t);
+    }
+    if (gone.size) e.index = Uint32Array.from([...e.index].filter((_, i) => !gone.has(Math.floor(i / 3))));
+  }
+  return out.index.length ? { ...out, position: Float32Array.from(out.position), normal: Float32Array.from(out.normal), color: Uint8Array.from(out.color), index: Uint32Array.from(out.index), uv: null } : null;
+}
+
 /** Mark one level of a piece: `entries` as game_export.mjs makes them ({material, position, normal, color, index}). Returns the openings. */
 export function markHours(id, entries, tones = 2.4) {
   const K = hoursOf(id);

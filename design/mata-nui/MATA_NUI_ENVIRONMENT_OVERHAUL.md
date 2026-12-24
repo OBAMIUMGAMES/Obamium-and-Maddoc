@@ -1052,6 +1052,13 @@ they are always lit; lanterns, lightstones, fires and every other light always s
 - The Sanctum's hall: the sky in its windows and the shaft of light fade with the sun to the moon's (`windows.sky`, `skyAt`).
 - Pictures at any hour: `node tools/matanui/koroshots.cjs <out> --site=po_koro --hours=12,18.4,21`.
 
+### Ta-Koro lived in (0.59.0)
+
+The castle city has its market, forges, gardens, the Guard's house, the disc throwers' yard, Toa Tahu's statue on the square and
+the story circle in the castle's hall; the bridge has one level floor; the rock round the walls is closed. What was asked and
+where it is: `TA_KORO_CITY.md`. The collision audit reads the landmarks' own files again (it had looked for a kit that 0.52.0
+took out) and begins in the middle of a site as well as at its edge: a city in a lake of lava is not reached from its edge.
+
 ## Removal of the test geometry
 
 The trial courses of the traversal build are no longer in normal play. These were:

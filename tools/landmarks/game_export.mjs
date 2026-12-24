@@ -19,7 +19,7 @@
  * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then
  * tools/landmarks/footprints.mjs and the island's pipeline (tools/matanui: 01 .. 03), which fit the island to the landmarks.
  */
-import { hoursOf, markHours } from './hours.mjs';
+import { hoursOf, markHours, doorsOut } from './hours.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, cpus } from 'node:os';
@@ -65,6 +65,8 @@ const PO_STONE = {
   po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave',
 };
 const LE_DECKS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/le_koro_plan.json', import.meta.url), 'utf8')).decks);
+// (what stands about in Ta-Koro, a quarter a piece: ta/ta_game.py)
+const TA_LIFE = JSON.parse(readFileSync(new URL('../matanui/data/ta_koro_things.json', import.meta.url), 'utf8')).pieces.filter((p) => p.startsWith('ta_life_')).map((p) => p.slice(3));
 const GA_PADS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/ga_koro_plan.json', import.meta.url), 'utf8')).pads);
 export const LANDMARKS = [
   {
@@ -185,7 +187,7 @@ export const LANDMARKS = [
   ...[
     ['hut_a', { lod: [60, 190], far: 1900 }], ['hut_c', { lod: [60, 190], far: 1900 }], ['hut_d', { lod: [70, 210], far: 1900 }],
     ['vakama', { name: 'TURAGA VAKAMA\'S HOUSE', lod: [80, 240], far: 2400 }],
-    ['wall', {}], ['wall_stair', { clear: [{ x: [-6.8, 4.7], y: [1.95, 4.35], plane: [0.0, 8.0] }] }],
+    ['wall', {}], ['wall_stair', { clear: [{ x: [-6.8, 4.7], y: [1.95, 5.05], plane: [0.0, 8.0] }] }],
     ['tower', { lod: [100, 330] }],
     ['gate', { lod: [130, 420], clear: [{ x: [-5.6, 5.6], y: [-8.4, -5.1], floor: [0.05, 0.05], head: 3.6 }, { x: [-3.95, 3.95], y: [-5.6, 4.4], floor: [0.05, 0.05], head: 6.4 }] }],
     ['shore', { lod: [130, 420], clear: [{ x: [-3.95, 3.95], y: [-3.4, 3.4], floor: [0.06, 0.06], head: 6.1 }] }],
@@ -204,6 +206,15 @@ export const LANDMARKS = [
   ].map(([p, k]) => ({
     id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`], copies: true, size: {},
     shared: { ta_brick: 'ta_brick', ta_slab: 'ta_slab', ta_pave: 'ta_pave', ta_path: 'ta_path' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
+  })),
+  // what stands about in it, for its trades and its Guard (tools/landmarks/ta/): a quarter of the city a piece, and its floors and solids the
+  // site's own (09_structures.py); the way in, one level floor from the shore's gate to the Square; Toa Tahu; the Guard's house on the wall
+  ...[...TA_LIFE.map((p) => [p, { lod: [14, 60], shadow: 2, far: p.endsWith('keep') ? 900 : 420 }]), ['statue', { name: 'TOA TAHU', lod: [18, 75], shadow: 1, far: 1200 }],
+    ['road', { lod: [40, 140], shadow: -1, far: 1200 }], ['guard', { lod: [60, 200], shadow: 1, far: 1900 }],
+  ].map(([p, k]) => ({
+    id: `ta_${p}`, name: 'TA-KORO', dir: `ta_${p}`, files: [`ta_${p}_LOD{k}.glb`], copies: true, size: {}, mound: false,
+    shared: { ta_brick: 'ta_brick', ta_slab: 'ta_slab', ta_pave: 'ta_pave', po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave' },
+    stuff: { ta_glow: { factor: [1, 0.4, 0.07], roughness: 0.85, metalness: 0 }, ta_metal: { roughness: 0.5, metalness: 0.2 }, ta_gold: { roughness: 0.38, metalness: 0.8 } }, ...k,
   })),
   // the bridge: what is seen and walked on is the cliff kit's basalt (cliff_kit.py `span`, 01b_cliffs.py `lake`); this is what
   // stands inside it, half a metre under its way, for where the kit's pieces are no longer drawn: one light level
@@ -559,6 +570,8 @@ async function main() {
         const j = join_(parts);
         entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: (L.ground && L.ground[name]) || L.shared ? j.color : null, index: j.index });
       }
+      const level = entries.filter((e) => e.name.endsWith(`__lod${k}`)), dark = doorsOut(L.id, level);
+      if (dark) { entries.push({ ...dark, name: `${dark.material}__lod${k}` }); if (!mats[dark.material]) mats[dark.material] = { factor: [0.012, 0.01, 0.01], roughness: 1, metalness: 0 }; }
       const cut = markHours(L.id, entries.filter((e) => e.name.endsWith(`__lod${k}`)), TONES);   // (its doors and windows: dark by day, lit at night)
       if (cut) console.log(`  ${L.id} level ${k}: ${cut} doors and windows keep the hours`);
       tris.push(entries.filter((e) => e.name.endsWith(`__lod${k}`) && !/_solid$/.test(e.material)).reduce((s, e) => s + e.index.length / 3, 0));   // (`_solid`: what a body stands against, never drawn: landmarksData.js)
@@ -587,6 +600,7 @@ async function main() {
         materials[name] = { ...materials[name], hours: kept.village, ...(kept.pane && kept.pane.test(name) ? { pane: true } : {}) };
         if (materials[name].pane) materials[name].factor = [1, 1, 1];
       }
+      if (L.stuff && L.stuff[name]) Object.assign(materials[name], L.stuff[name]);
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
     list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.moves ? { moves: L.moves } : {}), ...(L.sink ? { sink: L.sink } : {}), ...(L.seam ? { seam: L.seam } : {}), tris, materials, gpuBytes });

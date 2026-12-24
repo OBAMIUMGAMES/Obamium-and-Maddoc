@@ -606,15 +606,15 @@ def lake(T, h):
             c = int(j)
             nn = q['n'][max(0, c - 5)] + q['n'][min(n_ - 1, c + 5)]
             nn /= np.hypot(*nn)
-            x, z = q['p'][c] - nn * 6.6
-            pieces.append({'l': q['id'], 'm': 'basalt_top', 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.42 + float(rng.uniform(-0.05, 0.05)), 2), 'z': round(float(z), 2),
+            x, z = q['p'][c] - nn * 5.4                                    # (a metre over the walls' own crest: at 6.6 a seam gaped between the two, the lava down in it)
+            pieces.append({'l': q['id'], 'm': 'basalt_top', 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.69 + float(rng.uniform(-0.05, 0.05)), 2), 'z': round(float(z), 2),
                            'yaw': round(float(np.arctan2(-nn[0], -nn[1])), 4), 's': 1.0})
             j += BASALT * 0.97
     # the bridge: a dyke of the same basalt (the owner: the new cliffs "on the bridge as well"), from the city's gate to the shore
     ls = 1.02                                                             # (a little longer than the kit's 10 m: the last came 1 m short of the shore gate)
     for i in range(8):
         x, z = np.array([cx, cz]) + g * (72.8 + 10.0 * ls * (i + 0.5))
-        pieces.append({'l': 'bridge', 'm': ('span_a', 'span_b')[i % 2], 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.06 - 10.66 * ls, 2), 'z': round(float(z), 2),
+        pieces.append({'l': 'bridge', 'm': ('span_a', 'span_b')[i % 2], 'x': round(float(x), 2), 'y': round(LF['rock_h'] + 0.06 - LF['bridge_sink'] - 10.66 * ls, 2), 'z': round(float(z), 2),
                        'yaw': round(float(np.arctan2(-side[0], -side[1])), 4), 's': ls})
     # the cleft the lava falls down: a great wall either side of it, a step before the others, over the sheet's straight edges
     k = np.argwhere(hot & (lava > LF['level'] + 20.0) & (lake_d < 1.5))

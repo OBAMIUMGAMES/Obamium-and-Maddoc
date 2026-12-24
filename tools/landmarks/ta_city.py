@@ -16,7 +16,7 @@ piece - the dark of its corners, soot, one stone unlike the next - is in its ver
 
 Pieces (each `ta_<piece>`; placed by tools/matanui/09_structures.py ta_koro from data/ta_koro_plan.json):
     wall, wall_stair, wall_door     14.6 m of the wall, its walk at 8 m, its merlons part of it
-    tower                           a tall square tower outside a joint of the wall, a pointed roof of stone
+    tower                           a tall square tower outside a joint of the wall, a flat top with merlons
     gate                            the city's gate: two towers, a passage 8 by 9 m, lit arches over it, a portcullis drawn up
     hut_a, hut_c, hut_d             round houses: broad; small; tall (one drum on another)
     vakama                          the Turaga's: a great drum between two, his Huna over the door
@@ -62,7 +62,7 @@ class Mesh:
     """Faces by material, each with its own corners, its place in the repeating picture (m) and its tone."""
 
     def __init__(self, lod):
-        self.lod, self.f, self.fires = lod, [], []
+        self.lod, self.f, self.fires, self.loose = lod, [], [], []       # (`loose`: the bricks that stand out of a wall, looked over at the end)
 
     def poly(self, mat, pts, uv=None, tone=1.0, smooth=None):
         """One flat face, seen from the side its corners run counter-clockwise. `smooth`: its corners' own normals."""
@@ -161,6 +161,7 @@ class Mesh:
     def add(self, other, M, tone=1.0):
         """Another mesh's faces, moved."""
         R = M.to_3x3()
+        self.loose += [(i + len(self.f), n, M @ Q, w, h) for i, n, Q, w, h in other.loose]
         for mat, pts, uv, t, sm in other.f:
             self.f.append((mat, [M @ p for p in pts], uv, tuple(q * tone for q in t) if isinstance(t, tuple) else t * tone, sm and [R @ q for q in sm]))
 
@@ -207,13 +208,10 @@ def surround(m, M, o, wide, deep, rng, mat='ta_slab', keep=-0.24):
         t = V((b[0] - a[0], b[1] - a[1])).normalized()
         return pts[i][0] - t[1] * d, pts[i][1] + t[0] * d
     for i in range(n - 1):
-        d = deep * (1.0 + (rng.uniform(-0.12, 0.3) if m.lod == 0 else 0))
+        d = deep + (rng.uniform(-0.03, 0.07) if m.lod == 0 else 0)
         w_ = wide * (1.0 + (0.14 if i % 2 else 0.0) * (m.lod == 0))
-        g = 0.012 if m.lod == 0 else 0.0
         a0, b0 = V((*out_at(i, -0.015), 0)), V((*out_at(i + 1, -0.015), 0))   # (a hair into the opening: not in one plane with its reveal)
         a1, b1 = V((*out_at(i, w_), 0)), V((*out_at(i + 1, w_), 0))
-        e = (b0 - a0).normalized() * g
-        a0, a1, b0, b1 = a0 + e, a1 + e, b0 - e, b1 - e
         F = lambda p, y: M @ V((p.x, y, p.y))
         tone = rng.uniform(0.86, 1.12)
         b = min(0.035, d * 0.3) if m.lod == 0 else 0.0
@@ -282,9 +280,9 @@ def port(m, at, out, r, rng, tone=1.0, wide=0.24, deep=0.34):
             m.poly('ta_iron', [p(a, r * 0.40), p(b, r * 0.40), p(b, r * 0.52), p(a, r * 0.52)], None, 1.2)
 
 
-def doorway(m, at, out, w, h, rng, leaf=False, light=False, deep=0.55, wide=0.42):
-    """A way in: a deep arch of cut stones on two plinth blocks, a step, and the dark inside (the owner: "make the entrance black
-    and the windows lit"). `leaf`: shut by slabs of stone bound in iron instead; `light`: lit from inside."""
+def doorway(m, at, out, w, h, rng, leaf=False, deep=0.55, wide=0.42):
+    """A way in: a deep arch of cut stones on two plinth blocks, a step, the hearth's light inside (the owner, 2026-12-24: "many doors
+    are not lit"). `leaf`: shut by slabs of stone bound in iron instead."""
     M = place(at, out)
     o = arch(w, h, 9 if m.lod == 0 else 6, pointed=0.05)
     surround(m, M, o, wide, deep, rng, keep=-0.3)
@@ -304,10 +302,8 @@ def doorway(m, at, out, w, h, rng, leaf=False, light=False, deep=0.55, wide=0.42
                 a, b = 2 * math.pi * i / k, 2 * math.pi * (i + 1) / k
                 p = lambda q, r_, yy: M @ V((w * 0.0 + math.cos(q) * r_, yy, zz + math.sin(q) * r_))
                 m.poly('ta_iron', [p(a, rr * .72, y + .09), p(b, rr * .72, y + .09), p(b, rr, y + .09), p(a, rr, y + .09)], None, 1.5)
-    elif light:
-        pane(m, M, o, y, 0.8)
     else:
-        m.poly('ta_void', [M @ V((x, y, z)) for x, z in o])
+        pane(m, M, o, y, 0.9)
     if m.lod < 2:
         m.box('ta_slab', (0, deep + 0.10, 0.05), (w / 2 + wide + 0.12, 0.50, 0.11), M, bevel=0.035, skip='z')
         for s in (-1, 1):
@@ -344,7 +340,9 @@ def lumps(m, a, b, z0, z1, out, batter, rng, every=14.0, clear=(), lean=0.0):
             continue
         p = a + t * s + V((*out, 0)) * -batter * (z - z0) / max(1e-6, z1 - z0)
         d = rng.uniform(0.03, 0.075)
-        m.box('ta_slab', (0, 0, 0), (w / 2, d + 0.05, h / 2), place((p.x, p.y, z), out), rng.uniform(0.75, 1.05), 0.05, rough=0.025, rng=rng, skip='y')
+        M, i = place((p.x, p.y, z), out), len(m.f)
+        m.box('ta_slab', (0, 0, 0), (w / 2, d + 0.05, h / 2), M, rng.uniform(0.75, 1.05), 0.05, rough=0.025, rng=rng, skip='y')
+        m.loose.append((i, len(m.f) - i, M, w / 2, h / 2))
 
 
 def face(m, a, b, z0, z1, out, batter=0.0, mat='ta_brick', cell=2.4, tone=1.0, rng=None, rough=14.0, clear=()):
@@ -370,7 +368,7 @@ def course(m, a, b, z, out, h=0.28, proud=0.14, rng=None, l=1.3, mat='ta_slab', 
     sgn = 1 if x_.dot(t) > 0 else -1
     for i in range(n):
         g = rng.uniform(-0.03, 0.04) if (rng and m.lod == 0) else 0.0
-        c, w = ln * (i + 0.5) / n, ln / n / 2 - (0.01 if m.lod == 0 else 0)
+        c, w = ln * (i + 0.5) / n, ln / n / 2
         m.box(mat, (sgn * c, (proud + g - deep) / 2, 0), (w, (proud + g + deep) / 2, h / 2), M, tone * (rng.uniform(0.88, 1.08) if rng and m.lod == 0 else 1), 0.05, skip=skip)
 
 
@@ -386,7 +384,7 @@ def corbels(m, a, b, z, out, rng, step=1.15, proud=0.42, h=0.5):
         M = place((p.x, p.y, z), out)
         if m.lod == 0:
             m.box('ta_slab', (0, proud * 0.30 - 0.1, -h * 0.72), (0.17, proud * 0.32 + 0.1, h * 0.28), M, 0.92, 0.05, skip='yZ')
-        m.box('ta_slab', (0, proud * 0.46 - 0.1, -h * 0.24), (0.19, proud * 0.5 + 0.1, h * 0.24), M, 1.0, 0.05, skip='yZ')
+        m.box('ta_slab', (0, proud * 0.46 - 0.1, -h * 0.24), (0.19, proud * 0.5 + 0.1, h * 0.24), M, 1.0, 0.05, skip='y')
 
 
 def merlon(m, c, half, M, rng, tip=0.42):
@@ -404,7 +402,7 @@ def merlon(m, c, half, M, rng, tip=0.42):
         m.poly('ta_slab', q, None, 1.08)
 
 
-def battlement(m, a, b, z, out, rng, w=0.72, d=0.36, h=0.52, gap=1.15, deep=0.9, step=None):
+def battlement(m, a, b, z, out, rng, w=0.72, d=0.36, h=0.52, gap=1.15, deep=0.9, step=None, clear=0.0):
     """A parapet along a->b, its outer face `out`: corbels, a coping, merlons with gaps a body goes through."""
     A, B = V((*a, 0)), V((*b, 0))
     ln = (B - A).length
@@ -414,9 +412,9 @@ def battlement(m, a, b, z, out, rng, w=0.72, d=0.36, h=0.52, gap=1.15, deep=0.9,
         face(m, (a[0] + k.x, a[1] + k.y), (b[0] + k.x, b[1] + k.y), z - 0.75, z, out, 0.0, cell=0, tone=0.75)
     corbels(m, a, b, z - 0.12, out, rng)
     course(m, a, b, z - 0.02, out, 0.38, 0.42, rng, 1.5, deep=deep, skip='')   # (its back is seen from the walk)
-    n = max(1, round(ln / (2 * w + gap)))
+    n = max(1, round((ln - 2 * clear) / (2 * w + gap)))
     for i in range(n):
-        p = A.lerp(B, (i + 0.5) / n)
+        p = A.lerp(B, (i + 0.5) / n if not clear else (clear + w + (ln - 2 * clear - 2 * w) * i / (n - 1)) / ln)        # (`clear`: m left open at each end)
         merlon(m, (0, 0, 0), (w, d, h + 0.07), place((p.x, p.y, z + 0.02), out) @ Matrix.Translation((0, 0.29 - d, 0)), rng)   # (its foot sunk in the coping)
 
 
@@ -478,6 +476,10 @@ def pointed(m, c, r0, z0, h, rng, turn=0.0, n=4, tone=0.95, flare=0.5):
             q = (i + 1) % n
             m.poly('ta_slab', [prev[i], prev[q], top[q], top[i]], None, tone * (rng.uniform(0.86, 1.10) if m.lod == 0 else 1))
         prev = ring(R(t1), z0 + h * t1)
+        if lip:                                                       # (each course's head, where the next steps in)
+            for i in range(n):
+                q = (i + 1) % n
+                m.poly('ta_slab', [top[i], top[q], prev[q], prev[i]], None, tone * 1.06)
     m.poly('ta_slab', prev, None, tone)
 
 
@@ -500,10 +502,10 @@ def wall(m, rng, kind='wall'):
             m.box('ta_slab', (x, YO0 - d / 2 + 0.36, z1 + 0.05), (0.70, d / 2 + 0.40, 0.11), None, 1.0, 0.04, 0.05, skip='Y')
     for x, z in wins:
         window(m, (x, YO0 + 0.6 * z / WALK - 0.02, z), (0, -1), 0.62, 1.55, rng)
-    battlement(m, (x0, YO1 - 0.02), (x1, YO1 - 0.02), WALK, (0, -1), rng)
+    battlement(m, (x0, YO1 - 0.02), (x1, YO1 - 0.02), WALK, (0, -1), rng, clear=1.16)       # (a tower's door stands at every fourth joint)
     # the walk, and the inner face
-    flags(m, [(x0, YO1 + 0.2), (x1, YO1 + 0.2), (x1, YI1 + 0.1), (x0, YI1 + 0.1)], WALK, cell=2.4)
-    course(m, (x0, YI1), (x1, YI1), WALK - 0.13, (0, 1), 0.27, 0.16, rng, 1.4)
+    flags(m, [(x0, YO1 + 0.2), (x1, YO1 + 0.2), (x1, YI1 - 0.02), (x0, YI1 - 0.02)], WALK, cell=2.4)
+    course(m, (x0, YI1), (x1, YI1), WALK - 0.12, (0, 1), 0.27, 0.16, rng, 1.4)
     door = kind == 'wall_door'
     face(m, (x0, YI0), (x1, YI0), -1.5, WALK - 0.2, (0, 1), YI0 - YI1, rng=rng, clear=[(-x0, 0, 2.4, 4.6)] if door else ())
     course(m, (x0, YI0), (x1, YI0), 0.0, (0, 1), 0.9, 0.12, rng, 1.5)
@@ -512,18 +514,21 @@ def wall(m, rng, kind='wall'):
     if door:
         doorway(m, (0, YI0 - 0.1, 0), (0, 1), 2.5, 3.6, rng, deep=0.7, wide=0.55)
     if kind == 'wall_stair':
-        stair(m, (x0 + 0.5, YI0 + 1.2), (1, 0), 2.6, 0.0, WALK, 25, 0.46, rng, cheeks=False)
+        stair(m, (x0 + 0.5, YI0 + 1.6), (1, 0), 3.4, 0.0, WALK, 25, 0.46, rng, cheeks=(-1,))
         xt = x0 + 0.5 + 25 * 0.46
-        y1 = YI0 + 2.5
+        y1 = YI0 + 3.3
         flags(m, [(xt - 0.02, YI1), (x1, YI1), (x1, y1), (xt - 0.02, y1)], WALK, cell=2.4)
         face(m, (xt, y1), (x1, y1), -1.5, WALK - 0.2, (0, 1), 0, rng=rng)
         face(m, (x1, YI0), (x1, y1), -1.5, WALK - 0.2, (1, 0), 0, rng=rng)
         course(m, (xt, y1 - 0.02), (x1, y1 - 0.02), WALK - 0.13, (0, 1), 0.27, 0.14, rng)
         course(m, (x1 - 0.02, YI1), (x1 - 0.02, y1), WALK - 0.13, (1, 0), 0.27, 0.08, rng)
+        parapet(m, (xt + 0.62, y1 + 0.24), (x1, y1 + 0.24), WALK, (0, 1), rng)
+        parapet(m, (x1, YI1 + 0.5), (x1, y1 - 0.14), WALK, (1, 0), rng)
 
 
 def stair(m, foot, d, w, z0, z1, n, run, rng, cheeks=True, base=None, side=1.0):
-    """A flight: foot its foot's middle, d the way up, n treads `run` m deep; solid under, brick at its sides, a kerb each side."""
+    """A flight: foot its foot's middle, d the way up, n treads `run` m deep; solid under, brick at its sides, a kerb each side.
+    `cheeks`: a tuple of sides (-1, 1; its right hand is +1) for a flight along a wall: the kerb there on its own edge."""
     M = place((foot[0], foot[1], 0), d)                               # (x across, y up the flight)
     rise = (z1 - z0) / n
     base = z0 - 0.6 if base is None else base
@@ -547,14 +552,24 @@ def stair(m, foot, d, w, z0, z1, n, run, rng, cheeks=True, base=None, side=1.0):
         for ya, yb, za, zb in ends:
             q = [M @ V(p) for p in ((s * w / 2, ya, base), (s * w / 2, yb, base), (s * w / 2, yb, zb), (s * w / 2, ya, za))]
             m.poly('ta_brick', q[::s])
-        if cheeks:                                                    # a raking kerb with a block at its foot and its head
+        if isinstance(cheeks, tuple) and s in cheeks:                 # along a wall: the kerb on the open edge, a post at its foot and its head
+            kw, kh, kx = 0.24, 0.50, s * (w / 2 + 0.10)
+            L_, a = math.hypot(n * run, z1 - z0), math.atan2(z1 - z0, n * run)
+            K = M @ Matrix.Translation((kx, 0, z0)) @ Matrix.Rotation(a, 4, 'X')
+            seg = max(1, round(L_ / 1.7)) if m.lod == 0 else 1
+            for i in range(seg):
+                m.box('ta_slab', (0, L_ * (i + 0.5) / seg, 0.14), (kw, L_ / seg / 2, kh), K, rng.uniform(0.9, 1.08), 0.05)
+            for y, zb, hh in ((-0.26, z0, 1.22), (n * run + 0.30, z1, 1.0)) if m.lod < 2 else ():
+                m.box('ta_slab', (kx, y, zb + hh / 2 - 0.10), (kw + 0.09, kw + 0.09, hh / 2 + 0.10), M, 1.0, 0.06)
+                m.box('ta_slab', (kx, y, zb + hh + 0.07), (kw + 0.16, kw + 0.16, 0.08), M, 1.06, 0.04)
+        elif cheeks is True:                                          # a raking kerb with a block at its foot and its head
             kw, kh = 0.32, 0.55
             L_ = math.hypot(n * run, z1 - z0)
             a = math.atan2(z1 - z0, n * run)
             K = M @ Matrix.Translation((s * (w / 2 + kw), 0, z0)) @ Matrix.Rotation(a, 4, 'X')
             seg = max(1, round(L_ / 1.7)) if m.lod == 0 else 1
             for i in range(seg):
-                m.box('ta_slab', (0, L_ * (i + 0.5) / seg, 0.12), (kw, L_ / seg / 2 - 0.01, kh), K, rng.uniform(0.9, 1.08), 0.05)
+                m.box('ta_slab', (0, L_ * (i + 0.5) / seg, 0.12), (kw, L_ / seg / 2, kh), K, rng.uniform(0.9, 1.08), 0.05)
             # (and what closes the slot behind it, between the flight's side and the end of the terrace's face)
             m.box('ta_brick', (s * (w / 2 + 0.40), n * run + 0.26, (base + z1 - 0.012) / 2), (0.47, 0.31, (z1 - 0.012 - base) / 2), M, 0.95, skip='z')
             if m.lod < 2:
@@ -562,10 +577,19 @@ def stair(m, foot, d, w, z0, z1, n, run, rng, cheeks=True, base=None, side=1.0):
                 m.box('ta_slab', (s * (w / 2 + kw), -0.30, z0 + 1.30), (kw + 0.17, 0.51, 0.09), M, 1.06, 0.04)
 
 
+def parapet(m, a, b, z, out, rng, l=1.6):
+    """The same kerb on the level: round a landing, along an edge that drops away; low enough to jump over."""
+    A, B = V((*a, 0)), V((*b, 0))
+    n = max(1, round((B - A).length / l)) if m.lod == 0 else 1
+    for i in range(n):
+        p = A.lerp(B, (i + 0.5) / n)
+        m.box('ta_slab', (0, -0.14, z + 0.26), ((B - A).length / n / 2, 0.24, 0.36), place((p.x, p.y, 0), out), rng.uniform(0.9, 1.08), 0.05)
+
+
 # ------------------------------------------------------------------------------------------------ towers and the gate
 def square_tower(m, c, r, z0, z1, roof, rng, wins=((0.45,), (0.45,), (0.45,), ()), batter=0.7, ww=0.85, wh=2.0, turn=0.0, mid=None, quoin=True):
     """A tall square tower: brick, cut stones up its corners, string courses, lit lancets, a head carried out on brackets,
-    a pointed roof of stone. `wins`: per side (-y, +x, +y, -x) the heights of its windows, 0..1 of the shaft."""
+    a flat top with merlons (`roof`: the pointed roof it had, unused). `wins`: per side (-y, +x, +y, -x) the heights of its windows, 0..1 of the shaft."""
     S = Mesh(m.lod)
     H = z1 - z0
     dirs = ((0, -1), (1, 0), (0, 1), (-1, 0))
@@ -604,8 +628,105 @@ def square_tower(m, c, r, z0, z1, roof, rng, wins=((0.45,), (0.45,), (0.45,), ()
         for sx in (-1, 1):
             for sy in (-1, 1):
                 quoins(S, sx * r, sy * r, 0.0, H - 0.3, -sx, -sy, rng, (-sx * batter, -sy * batter), 0.58, 0.78)
-    pointed(S, (0, 0, 0), (r - batter + 0.62) * math.sqrt(2), H + 2.0, roof, rng, 0.0)
+    crenels(S, r - batter + 0.42, H + 2.0 + 0.13, rng)
     m.add(S, Matrix.Translation(c) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation((0, 0, z0)))
+
+
+def crenels(m, r, z, rng):
+    """A square tower's top (the owner, 2026-12-24: "similar to the movie and concept arts, square tops but with merlons, not
+    pointy"): its roof a paved floor inside a parapet, on it great blocks with their outer edge worn round, one on each corner."""
+    m.poly('ta_slab', [V((x * (r + .10), y * (r + .10), z)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], None, 0.9)
+    hw, t, h = r + 0.10, 0.30, 0.42                                   # the parapet: its outside, half its thickness, its height
+    n = max(1, round((2 * hw - 1.2) / 1.9) - 1)
+    for ox, oy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        M = place((ox * hw, oy * hw, z), (ox, oy))                    # (its y looks out)
+        if m.lod < 2:
+            m.box('ta_brick', (0, -t, h / 2 - .13), (hw - (0 if ox == 0 else 2 * t), t, h / 2 + .13), M, 1.0, 0.03, skip='z')   # (its foot in the cornice)
+        else:
+            m.box('ta_brick', (0, -t, h / 2 - .13), (hw, t, h / 2 + .13), M, 1.0, 0.0, skip='z')
+        for i in range(n):
+            x = (i + 1) / (n + 1) * 2 * (hw - 0.52) - (hw - 0.52)
+            merlon_block(m, x, 0.60 if n > 1 else 0.52, M @ Matrix.Translation((0, 0.03, h - 0.02)), rng)
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        k = 0.52
+        c = (sx * (hw - k + 0.05), sy * (hw - k + 0.05), z + h + 0.44)
+        m.box('ta_slab', c, (k, k, 0.48), None, rng.uniform(0.92, 1.08), [0.15, 0.13, 0.0][m.lod], 0.05)
+
+
+def merlon_block(m, x, w, M, rng, d=0.34, h=0.92):
+    """One block of the parapet, its outer top edge worn round."""
+    p = [(0.04, 0.0), (0.04, h * 0.62), (-0.04, h * 0.84), (-0.20, h * 0.97), (-0.34, h), (-2 * d, h * 0.96), (-2 * d, 0.0)]
+    if m.lod == 2:
+        p = [p[0], p[1], p[4], p[5], p[6]]
+    c = 0.05 if m.lod == 0 else 0.0
+    tone = rng.uniform(0.92, 1.08)
+    P = lambda s, i, k=0.0: M @ V((x + s * (w - k), p[i][0] - (c if k == 0 and i < len(p) - 2 else 0) * 0, p[i][1]))
+    for i in range(len(p) - 1):
+        m.poly('ta_slab', [P(1, i), P(-1, i), P(-1, i + 1), P(1, i + 1)][::1], None, tone * (1.0 if i else 0.96))
+    m.poly('ta_slab', [P(-1, 0), P(1, 0), P(1, len(p) - 1), P(-1, len(p) - 1)], None, tone * 0.7)     # (it stands out a hand over the parapet)
+    for s in (-1, 1):
+        q = [P(s, i) for i in range(len(p))]
+        m.poly('ta_slab', q if s > 0 else q[::-1], None, tone * 0.94)
+
+
+def arched(m, M, u0, u1, a0, a1, spring, rise, top, th, rng, ends=()):
+    """A wall `th` thick on an arch, its outer face M's plane (x along, y out): it runs u0..u1, open a0..a1; from `spring` up to `top`."""
+    n = [12, 7, 4][m.lod]
+    c, h = (a0 + a1) / 2, (a1 - a0) / 2
+    f = lambda x: spring + rise * math.sqrt(max(0.0, 1 - ((x - c) / h) ** 2)) if a0 - 1e-6 <= x <= a1 + 1e-6 else spring
+    in_ = [c - h * math.cos(math.pi * i / n) for i in range(n + 1)]       # (by even turns: an arch's first stone lies level on its pier)
+    xs = [u0] + in_ + [u1]
+    P = lambda x, y, z: M @ V((x, y, z))
+    for a, b in zip(xs, xs[1:]):
+        if b - a < 1e-6:
+            continue
+        za, zb = f(a), f(b)
+        m.poly('ta_brick', [P(b, 0, zb), P(a, 0, za), P(a, 0, top), P(b, 0, top)])
+        m.poly('ta_brick', [P(a, -th, za), P(b, -th, zb), P(b, -th, top), P(a, -th, top)], None, 0.85)
+        m.poly('ta_slab', [P(a, 0, za), P(b, 0, zb), P(b, -th, zb), P(a, -th, za)], None, 0.8)
+    for x, s in ((u0, -1), (u1, 1)):
+        if s in ends:
+            m.poly('ta_brick', [P(x, 0, spring), P(x, -th, spring), P(x, -th, top), P(x, 0, top)][::-s])
+    surround(m, M @ Matrix.Translation((0, -0.02, 0)), [(x, f(x)) for x in in_], 0.48, 0.15, rng)
+
+
+def guard(m, rng):
+    """The Guard's house inside the gate, built against the city's wall (its frame a wall's: y inward from the walk's middle): a
+    vaulted porch of two great arches, open at both its ends; its roof one steps down onto from the walk. The clear height is 5.8 m."""
+    X0, X1, YB, YF, SP, TOP = -5.4, 7.0, 1.70, 7.30, 4.4, 6.75
+    xs = [X0, (X0 + X1) / 2, X1]
+    flags(m, [(X0 - 0.7, YB), (X1 + 0.7, YB), (X1 + 0.7, YF + 0.3), (X0 - 0.7, YF + 0.3)], 0.17, 1.0, cell=2.4)
+    course(m, (X0 - 0.7, YF + 0.3), (X1 + 0.7, YF + 0.3), 0.06, (0, 1), 0.26, 0.10, rng, 1.5)
+    for x, s in ((X0 - 0.7, -1), (X1 + 0.7, 1)):
+        course(m, (x, YB), (x, YF + 0.3), 0.06, (s, 0), 0.26, 0.10, rng, 1.5)
+    for x in xs:
+        column(m, (x, YF - 0.45, 0.12), 0.44, SP - 0.12, rng)
+    for x in (X0, X1):                                                # against the wall: a pier each end
+        m.box('ta_brick', (x, YB + 0.32, SP / 2), (0.45, 0.42, SP / 2), None, 1.0, 0.05, skip='yz')
+        m.box('ta_slab', (x, YB + 0.32, 0.36), (0.55, 0.52, 0.40), None, 1.0, 0.05, skip='yz')
+        m.box('ta_slab', (x, YB + 0.32, SP - 0.13), (0.55, 0.52, 0.14), None, 1.05, 0.04, skip='y')
+    F = place((0, YF, 0), (0, 1))
+    for i, (a, b) in enumerate(zip(xs, xs[1:])):
+        arched(m, F, a - (0.45 if i == 0 else 0), b + (0.45 if i == 1 else 0), a + 0.62, b - 0.62, SP, 1.45, TOP, 0.9, rng, (-1,) if i == 0 else (1,))
+    for x, s in ((X0 - 0.45, -1), (X1 + 0.45, 1)):
+        M = place((x, 0, 0), (s, 0))                                  # (its x is +y at the low end, -y at the high)
+        q = [sorted((-s * y0, -s * y1)) for y0, y1 in ((YB - 0.1, YF - 0.9), (YB + 0.84, YF - 1.06))]
+        arched(m, M, *q[0], *q[1], SP, 1.05, TOP, 0.9, rng)
+        course(m, (x, YB), (x, YF), TOP + 0.10, (s, 0), 0.34, 0.22, rng, 1.5, deep=0.5)
+        parapet(m, (x, YB + 0.35), (x, YF - 0.4), TOP + 0.25, (s, 0), rng)
+        quoins(m, x, YF, SP, TOP - 0.08, -s, -1, rng, (0, 0), 0.47, 0.62)
+    m.poly('ta_slab', [(X0, YB, TOP - 0.05), (X0, YF, TOP - 0.05), (X1, YF, TOP - 0.05), (X1, YB, TOP - 0.05)], None, 0.6)
+    for x in [X0 + (X1 - X0) * i / 6 for i in range(1, 6)] if m.lod < 2 else ():
+        m.box('ta_slab', (x, (YB + YF) / 2 - 0.3, TOP - 0.22), (0.16, (YF - YB) / 2 - 0.4, 0.20), None, 0.8, 0.04, skip='yYZ')
+    course(m, (X0 - 0.45, YF), (X1 + 0.45, YF), TOP + 0.10, (0, 1), 0.34, 0.22, rng, 1.5, deep=0.5)
+    corbels(m, (X0 - 0.45, YF), (X1 + 0.45, YF), TOP - 0.06, (0, 1), rng, 1.1, 0.22, 0.4)
+    flags(m, [(X0 - 0.45, YB - 0.05), (X1 + 0.45, YB - 0.05), (X1 + 0.45, YF), (X0 - 0.45, YF)], TOP + 0.25, cell=2.4)
+    parapet(m, (X0 - 0.45, YF), (X1 + 0.45, YF), TOP + 0.25, (0, 1), rng)
+    M = place((xs[1], YF, 5.62), (0, 1))                              # over the middle column: flames cut round a red stone
+    etched(m, M, 'sun', 0.27)                                         # (proud of the arches' stones that meet under it)
+    k = [24, 12, 8][m.lod]
+    ribbon(m, M, [(1.27 * math.cos(2 * math.pi * i / k), 1.27 * math.sin(2 * math.pi * i / k)) for i in range(k + 1)], 0.16, 0.16, 0.0, 0.32, 'ta_slab', 1.15)
+    gem(m, M, 0.36, y0=0.22)
 
 
 def tower(m, rng):
@@ -626,8 +747,16 @@ def gate(m, rng):
         xa, xb = sorted((s * GW / 2, s * GX))
         face(m, (xa, GY0), (xb, GY0), -1.5, GTOP - 0.5, (0, -1), 0.4, rng=rng)
         face(m, (xa, GY1), (xb, GY1), -1.5, GTOP - 0.5, (0, 1), 0.2, rng=rng)
-        face(m, (s * GX, GY0), (s * GX, GY1), -1.5, GTOP - 0.3, (s, 0), 0.0, rng=rng)
-        face(m, (s * GW / 2, GY0), (s * GW / 2, GY1), -0.6, GH, (-s, 0), 0.0, rng=rng, rough=20)
+        q = [(s * GX, GY0, -1.5), (s * GX, GY1, -1.5), (s * GX, GY1 - 0.2, GTOP - 0.5), (s * GX, GY0 + 0.4, GTOP - 0.5)]     # (its flank leans with its two faces)
+        m.quadgrid('ta_brick', *[V(p) for p in (q if s > 0 else (q[1], q[0], q[3], q[2]))], [2.4, 4.8, 0][m.lod])
+        lumps(m, (s * GX, GY0), (s * GX, GY1), -1.5, GTOP - 0.5, (s, 0), 0.0, rng, 14.0, (), 0.4)
+        face(m, (s * GX, GY0 + 0.40), (s * GX, GY1 - 0.31), GTOP - 0.5, GTOP, (s, 0), 0.0)
+        course(m, (s * GX, GY0 + 0.2), (s * GX, GY1 - 0.1), WALK - 0.4, (s, 0), 0.30, 0.14, rng, 1.5, deep=0.2)
+        battlement(m, (s * GX, GY0 + 1.9), (s * GX, GY1 - 1.05), GTOP, (s, 0), rng)
+        lean = lambda z: (GY0 + 0.4 * (z + 1.5) / (GTOP + 1.0), GY1 - 0.2 * (z + 1.5) / (GTOP + 1.0))
+        q = [(s * GW / 2, lean(-0.6)[1], -0.6), (s * GW / 2, lean(-0.6)[0], -0.6), (s * GW / 2, lean(GH)[0], GH), (s * GW / 2, lean(GH)[1], GH)]
+        m.quadgrid('ta_brick', *[V(p) for p in (q if s > 0 else (q[1], q[0], q[3], q[2]))], [2.4, 4.8, 0][m.lod])
+        lumps(m, (s * GW / 2, GY0 + 0.5), (s * GW / 2, GY1 - 0.3), -0.6, GH, (-s, 0), 0.0, rng, 20, (), 0.4)
         course(m, (s * GW / 2, GY0), (s * GW / 2, GY1), 0.25, (-s, 0), 0.9, 0.12, rng)
         for y in (-3.2, 1.6):                                         # ribs in the passage
             m.box('ta_slab', (s * (GW / 2 - 0.12), y, GH / 2), (0.3, 0.42, GH / 2), None, 0.95, 0.05, skip='zZ')
@@ -649,18 +778,19 @@ def gate(m, rng):
     # the block over the passage: its arch, five lit windows, the battlement
     n = [14, 8, 6][m.lod]
     zc = lambda x: GH - 1.0 + 1.0 * math.sqrt(max(0.0, 1 - (x / (GW / 2)) ** 2))
-    xs = [-GW / 2 + GW * i / n for i in range(n + 1)]
+    xs = [-GW / 2 * math.cos(math.pi * i / n) for i in range(n + 1)]
     for x, q in zip(xs, xs[1:]):
-        for y, o in ((GY0, -1), (GY1, 1)):
-            p = [V((x, y, zc(x))), V((q, y, zc(q))), V((q, y - o * 0.4 * 1, GTOP - 0.5)), V((x, y - o * 0.4 * 1, GTOP - 0.5))]
+        for y, o, b in ((GY0, -1, 0.4), (GY1, 1, 0.2)):              # (in the plane of the wall either side of it)
+            yz = lambda z: y - o * b * (z + 1.5) / (GTOP + 1.0)
+            p = [V((x, yz(zc(x)), zc(x))), V((q, yz(zc(q)), zc(q))), V((q, y - o * b, GTOP - 0.5)), V((x, y - o * b, GTOP - 0.5))]
             m.poly('ta_brick', p if o < 0 else p[::-1])
         m.poly('ta_brick', [V((x, GY0, zc(x))), V((x, GY1, zc(x))), V((q, GY1, zc(q))), V((q, GY0, zc(q)))], None, 0.8)
     o = [(x, zc(x)) for x in xs]
     for y, out in ((GY0 + 0.06, (0, -1)), (GY1 - 0.06, (0, 1))):
         surround(m, place((0, y, 0), out), o, 0.85, 0.42, rng)
     for i, x in enumerate((-2.9, -1.45, 0, 1.45, 2.9)):
-        window(m, (x, GY0 + 0.22, 9.95 + (0.25 if i == 2 else 0.0)), (0, -1), 0.72, 1.6, rng)
-        window(m, (x, GY1 - 0.22, 9.95), (0, 1), 0.72, 1.6, rng)
+        window(m, (x, GY0 + 0.32, 9.95 + (0.25 if i == 2 else 0.0)), (0, -1), 0.72, 1.6, rng)
+        window(m, (x, GY1 - 0.16, 9.95), (0, 1), 0.72, 1.6, rng)
     for y, out in ((GY0 + 0.42, (0, -1)), (GY1 - 0.32, (0, 1))):
         battlement(m, (-GX, y), (GX, y), GTOP, out, rng)
     flags(m, [(-GX, GY0 + 0.3), (GX, GY0 + 0.3), (GX, GY1 - 0.2), (-GX, GY1 - 0.2)], GTOP, cell=3.5)
@@ -708,21 +838,14 @@ def ribbon(m, M, pts, w0, w1, y0, y1, mat, tone=1.0, tip=False):
         m.poly('ta_slab', [P(d, y0), P(b, y0), P(b, y1), P(d, y1)], None, 0.9)
 
 
-def flame_glyph(m, M, h, rng, y0=0.0, mirror=1):
-    """A flame carved like a letter: a tall tongue that curls over at its tip, a lesser one each side, a spiral at its root -
-    the wave scrolls of Ga-Koro's gate, turned to fire. h m tall, standing on the origin."""
-    k = [15, 7, 4][m.lod]
-    def bez(a, b, c, d):
-        return [tuple(a[i] * (1 - t) ** 3 + 3 * b[i] * t * (1 - t) ** 2 + 3 * c[i] * t * t * (1 - t) + d[i] * t ** 3 for i in (0, 1)) for t in [j / k for j in range(k + 1)]]
-    S = lambda q: [(mirror * x * h, z * h) for x, z in q]
-    y1 = y0 + 0.10
-    ribbon(m, M, S(bez((0.02, 0.16), (-0.34, 0.42), (0.26, 0.58), (-0.06, 1.0))), 0.17 * h, 0.03 * h, y0, y1, 'ta_glow', 0.8)
-    ribbon(m, M, S(bez((0.13, 0.13), (0.46, 0.30), (0.10, 0.46), (0.36, 0.74))), 0.12 * h, 0.025 * h, y0, y1, 'ta_glow', 0.62)
-    ribbon(m, M, S(bez((-0.12, 0.13), (-0.44, 0.24), (-0.16, 0.42), (-0.40, 0.60))), 0.12 * h, 0.025 * h, y0, y1, 'ta_glow', 0.62)
-    if m.lod < 2:
-        n = [22, 11][m.lod]
-        sp = [((0.13 - 0.10 * i / n) * math.cos(0.6 + i / n * 9.0), 0.13 + (0.13 - 0.10 * i / n) * math.sin(0.6 + i / n * 9.0)) for i in range(n + 1)]
-        ribbon(m, M, S(sp), 0.055 * h, 0.03 * h, y0, y1, 'ta_glow', 0.7)
+CUTS = np.load(os.path.join(HERE, 'ta_flames.npz'))
+
+
+def etched(m, M, name, out=0.0):
+    """A panel of the gate's own stone with flames cut into it (ta/ta_flames.py), its face `out` before M's plane."""
+    for part, dark in (('face', 1.08), ('wall', 0.60), ('floor', 0.27)):
+        for t in CUTS[f'{name}_{part}{m.lod}']:                        # (x to the reader's right: this frame's own runs the other way)
+            m.poly('ta_slab', [M @ V((-float(q[0]), float(q[1]) + out, float(q[2]))) for q in t], None, dark)
 
 
 def gem(m, M, r, mat='ta_gem', tone=1.0, y0=0.0):
@@ -763,18 +886,17 @@ def shore(m, rng):
         for cx, dx in ((s * W / 2, s), (s * X, -s)):
             for cy, dy in ((D0, 1), (D1, -1)):
                 quoins(m, cx, cy, 1.45, HH - 1.1, dx, dy, rng, h=0.62, w=0.72)
-        for y, o in ((D0, -1), (D1, 1)):                              # on each pier: a dark sunk panel in a frame, a flame in it, a red stone over it
+        for y, o in ((D0, -1), (D1, 1)):                              # on each pier: a panel of cut stone in a frame, a flame etched in it
             cx = s * (W / 2 + PW / 2)
             M = place((cx, y, 0), (0, o))
             z0, z1, w = 1.9, 5.5, 0.92
-            m.box('ta_void', (0, 0.02, (z0 + z1) / 2), (w, 0.03, (z1 - z0) / 2), M, 3.2, skip='y')
+            etched(m, M, 'pier', 0.13)
             for q in ((-w - 0.11, (z0 + z1) / 2, 0.12, (z1 - z0) / 2 + 0.22), (w + 0.11, (z0 + z1) / 2, 0.12, (z1 - z0) / 2 + 0.22), (0, z0 - 0.11, w + 0.02, 0.12), (0, z1 + 0.11, w + 0.02, 0.12)):
                 m.box('ta_slab', (q[0], 0.10, q[1]), (q[2], 0.15, q[3]), M, 1.1, 0.04, skip='y')
-            flame_glyph(m, M @ Matrix.Translation((0, 0.05, 2.12)) @ Matrix.Diagonal((0.62, 1, 1, 1)), 3.1, rng, 0.0, s * o)
     # the lintel: an arched soffit, a carved band of flames, the name in a cartouche, a cornice, a crown
     n = [16, 8, 4][m.lod]
     zc = lambda x: HH - 1.3 + 1.3 * math.sqrt(max(0.0, 1 - min(1.0, abs(x) / (W / 2)) ** 2.4))
-    xs = [-W / 2 + W * i / n for i in range(n + 1)]
+    xs = [-W / 2 * math.cos(math.pi * i / n) for i in range(n + 1)]
     g = 0.30
     for x, q in zip(xs, xs[1:]):
         for y, o in ((D0 - g, -1), (D1 + g, 1)):
@@ -799,10 +921,12 @@ def shore(m, rng):
         for part, dark in (('face', 1.12), ('wall', 0.62), ('floor', 0.26)):
             for t in NAME[f'{part}{m.lod}']:                          # (x to the reader's right: this frame's own runs the other way)
                 m.poly('ta_slab', [M @ V((-float(q[0]), float(q[1]) + 0.11, float(q[2]) + z)) for q in t], None, dark)
-        for s in (-1, 1):                                             # a red stone each side of it, small flames beyond
-            gem(m, M @ Matrix.Translation((s * 5.55, -0.14, z)), 0.62)
-            for dx in (-0.95, 0.95):
-                flame_glyph(m, M @ Matrix.Translation((s * 5.55 + dx, 0.0, z - 1.0)), 0.95 if m.lod < 2 else 0.9, rng, 0.0, 1 if dx > 0 else -1)
+        for s in (-1, 1):                                             # a red stone each side of it between two flames
+            Q = M @ Matrix.Translation((s * 5.88, 0.0, z))
+            etched(m, Q, 'gem', 0.11)
+            gem(m, Q, 0.36)
+            for q in ((0, 0.80, 1.50, 0.11), (0, -0.80, 1.50, 0.11), (1.44, 0, 0.09, 0.70)):
+                m.box('ta_slab', (q[0] * s, 0.10, q[1]), (q[2], 0.14, q[3]), Q, 1.1, 0.04, skip='y')
         course(m, (-X - g, y), (X + g, y), TOP - 1.35, (0, o), 0.42, 0.34, rng, 1.7, deep=0.3)
         corbels(m, (-X - g, y), (X + g, y), TOP - 1.58, (0, o), rng, 1.0, 0.30, 0.42)
     for s in (-1, 1):
@@ -810,8 +934,13 @@ def shore(m, rng):
     # its crown: a stepped back rising to a disc with the great red stone, flames of stone up its shoulders
     for j, (w, z0, z1, d) in enumerate(((X + 0.1, TOP - 1.2, TOP - 0.55, 2.2), (5.0, TOP - 0.55, TOP + 0.35, 1.8), (3.0, TOP + 0.35, TOP + 1.15, 1.45))):
         m.box('ta_slab' if j else 'ta_brick', (0, 0, (z0 + z1) / 2), (w, d, (z1 - z0) / 2), None, 1.0, 0.09, skip='z')
+    for y, o in ((-1.8, -1), (1.8, 1)):                               # a row of flames along the crown's step
+        etched(m, place((0, y, TOP - 0.06), (0, o)), 'row', 0.07)
+        M = place((0, y, TOP - 0.06), (0, o))
+        for q in ((0, 0.38, 4.9, 0.04), (0, -0.38, 4.9, 0.04), (4.88, 0, 0.04, 0.36), (-4.88, 0, 0.04, 0.36)):
+            m.box('ta_slab', (q[0], 0.05, q[1]), (q[2], 0.05, q[3]), M, 1.1, 0.0, skip='y')
     k = [28, 14, 8][m.lod]
-    R0, zd = 1.55, TOP + 1.15
+    R0, zd = 1.55, TOP + 1.15 + 0.62                                   # (the whole red stone clear of the step)
     for y, o in ((-1.0, -1), (1.0, 1)):
         c = [V((R0 * math.cos(2 * math.pi * i / k), y, zd + R0 * math.sin(2 * math.pi * i / k))) for i in range(k)]
         m.poly('ta_slab', c if o < 0 else c[::-1], None, 1.05)
@@ -819,11 +948,8 @@ def shore(m, rng):
         ring_ = [(1.32 * math.cos(2 * math.pi * i / k), 1.32 * math.sin(2 * math.pi * i / k)) for i in range(k + 1)]
         if m.lod < 2:
             ribbon(m, M, ring_, 0.20, 0.20, 0.0, 0.12, 'ta_slab', 1.2)
-            for i in range(8):                                        # the sun's rays round it: little flames
-                a = 2 * math.pi * i / 8
-                Q = M @ Matrix.Rotation(-a, 4, 'Y') @ Matrix.Translation((0, 0, 0.72))
-                ribbon(m, Q, [(0, 0), (0.05, 0.16), (-0.03, 0.30), (0.0, 0.44)], 0.17, 0.03, 0.0, 0.08, 'ta_glow', 0.7)
-        gem(m, M, 0.55)
+        etched(m, M, 'sun', 0.07)
+        gem(m, M, 0.34)
     for i in range(k):
         a, b = 2 * math.pi * i / k, 2 * math.pi * (i + 1) / k
         m.poly('ta_slab', [(R0 * math.cos(a), -1, zd + R0 * math.sin(a)), (R0 * math.cos(b), -1, zd + R0 * math.sin(b)), (R0 * math.cos(b), 1, zd + R0 * math.sin(b)), (R0 * math.cos(a), 1, zd + R0 * math.sin(a))][::-1], None, 1.0)
@@ -832,7 +958,7 @@ def shore(m, rng):
     m.box('ta_slab', (0, D1 + 1.72, -1.0), (7.05, 1.5, 1.04), None, 1.0, 0.05, skip='z')
     # a tower each side, as the city's own, and a fire before each pier
     for s in (-1, 1):
-        square_tower(m, (s * 11.4, 0.6, 0), 3.3, -4.0, 15.5, 8.5, rng, wins=((0.44, 0.72), (0.55,), (0.44, 0.72), (0.55,)), batter=0.7, ww=0.9, wh=2.1)
+        square_tower(m, (s * 11.4, 0.6, 0), 3.3, -4.0, 15.5, 8.5, rng, wins=((0.44, 0.72), (0.55,) if s > 0 else (), (0.44, 0.72), (0.55,) if s < 0 else ()), batter=0.7, ww=0.9, wh=2.1)      # (none toward the gatehouse, a step away)
         for y in (D0 - 1.9, D1 + 1.9):
             c = (s * (W / 2 + 1.5), y, 0)
             brazier(m, c, rng)
@@ -841,7 +967,7 @@ def shore(m, rng):
 def brazier(m, c, rng, h=1.5):
     """A stone foot, an iron bowl, coals."""
     k = [14, 8, 5][m.lod]
-    m.drum('ta_slab', c, [(0.62, -0.3), (0.62, 0.22), (0.50, 0.30), (0.30, 0.46), (0.25, h - 0.42), (0.43, h - 0.22)], k)
+    m.drum('ta_slab', c, [(0.62, -0.3), (0.62, 0.22), (0.50, 0.30), (0.30, 0.46), (0.25, h - 0.42), (0.43, h - 0.22), (0.26, h - 0.215)], k)
     m.drum('ta_iron', c, [(0.30, h - 0.30), (0.66, h - 0.04), (0.78, h + 0.26), (0.68, h + 0.26), (0.5, h + 0.06)], k, 1.4, ledge='ta_iron')
     ember(m, (c[0], c[1], c[2] + h + 0.08), 0.62, 1.0, rng)
 
@@ -861,10 +987,18 @@ def post(m, rng):
 
 
 def ember(m, c, r, h, rng):
-    """A low heap of coals; the flame over it is the game's own, moving (src/js/world/fires.js: its place goes with the piece)."""
+    """Coals: a bed of red heat, on it a heap of lumps, black ones and burning ones (the owner, 2026-12-24: "many fire pits lack coals
+    inside them and look empty"); the flame over it is the game's own, moving (src/js/world/fires.js: its place goes with the piece)."""
     n = [9, 6, 4][m.lod]
     c = V(c)
-    m.drum('ta_glow', c, [(r, 0.0), (r * 0.8, r * 0.22), (0.0, r * 0.34)], n, 0.36, smooth=False, flat=0)
+    m.drum('ta_glow', c, [(r * 1.08, -0.04), (r * 0.82, r * 0.16), (r * 0.4, r * 0.32), (0.0, r * 0.36)][::1 if m.lod < 2 else 3] if m.lod < 2 else [(r, 0.0), (0.0, r * 0.4)], n, 0.36, smooth=False, flat=0)
+    k = [max(16, min(44, int(12 + 26 * r))), 9, 0][m.lod]
+    for i in range(k):
+        a, d = i * 2.39996 + rng.uniform(-0.3, 0.3), math.sqrt((i + 0.5) / k) * r * 0.97
+        s = (r * rng.uniform(0.11, 0.18) + 0.012) * (1.0 if m.lod == 0 else 1.6)
+        lit = rng.random() < 0.42 * (1.25 - d / r)
+        M = Matrix.Translation(c + V((d * math.cos(a), d * math.sin(a), r * 0.42 * (1 - (d / r) ** 1.6) + r * 0.02))) @ Matrix.Rotation(rng.uniform(0, 3), 4, 'Z') @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, 'X') @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, 'Y')
+        m.box('ta_glow' if lit else 'ta_slab', (0, 0, 0), (s, s * rng.uniform(0.7, 0.95), s * rng.uniform(0.6, 0.85)), M, rng.uniform(0.45, 1.0) if lit else rng.uniform(0.12, 0.30), taper=s * 0.25, rough=s * 0.2, rng=rng, skip='z')
     m.fires.append((c.x, c.y, c.z, r, h))
 
 
@@ -1028,9 +1162,9 @@ def edge(F, x0, x1):
     return [(x0, y(x0))] + [tuple(p) for p in F if x0 < p[0] < x1] + [(x1, y(x1))]
 
 
-def retaining(m, pts, z0, z1, rng, gaps=(), light=()):
+def retaining(m, pts, z0, z1, rng, gaps=(), bare=()):
     """A terrace's face: brick on a plinth, pilasters, a coping; a low kerb along its top but where a stair comes up (gaps:
-    [x0, x1]) - low enough to step or jump off anywhere."""
+    [x0, x1]) or another roof goes on level from it (bare) - low enough to step or jump off anywhere."""
     for a, b in zip(pts, pts[1:]):
         A, B = V(a), V(b)
         d = (B - A).normalized()
@@ -1055,7 +1189,7 @@ def retaining(m, pts, z0, z1, rng, gaps=(), light=()):
             for i in range(n):                                        # pilasters with a small lamp niche on every other
                 c = p.lerp(q, (i + 0.5) / n)
                 M = place((c.x, c.y, 0), out)
-                m.box('ta_brick', (0, 0.10, (z0 + z1) / 2 - 0.1), (0.55, 0.26, (z1 - z0) / 2 - 0.1), M, 1.0, 0.05, skip='yzZ')
+                m.box('ta_brick', (0, 0.10, (z0 + z1) / 2 - 0.1), (0.55, 0.26, (z1 - z0) / 2 - 0.1), M, 1.0, 0.05, skip='yz')
             for i in range(n if n > 1 else 0):
                 if i:
                     c = p.lerp(q, i / n)
@@ -1064,6 +1198,8 @@ def retaining(m, pts, z0, z1, rng, gaps=(), light=()):
             if m.lod < 2:                                             # the kerb: long low stones, a gap between each two
                 for i in range(k):
                     c = p.lerp(q, (i + 0.5) / k)
+                    if any(g0 < c.x < g1 for g0, g1 in bare):
+                        continue
                     m.box('ta_slab', (0, -0.18, z1 + 0.18), ((s1 - s0) / k / 2 - 0.16, 0.24, 0.26), place((c.x, c.y, 0), out), rng.uniform(0.9, 1.1), 0.06, skip='z')
 
 
@@ -1081,6 +1217,13 @@ def streets(m, part):
             t = [flat[i] for i in t]
             if abs((t[1] - t[0]).cross(t[2] - t[0]).z) > 1e-4:
                 _flags(m, t, Z[w['level']] + (0.10 if w['level'] == 0 else 0.045), 1.05, 'ta_path', 6.0)
+        for i, l in enumerate(loops if m.lod == 0 else ()):           # and the stones' own edge, where one looks at it from a stair
+            area = sum(p.x * q.y - q.x * p.y for p, q in zip(l, l[1:] + l[:1]))
+            l = l if (area > 0) == (i == 0) else l[::-1]
+            z = Z[w['level']] + (0.10 if w['level'] == 0 else 0.045)
+            for p, q in zip(l, l[1:] + l[:1]):
+                if (q - p).length > 0.01:
+                    m.poly('ta_slab', [p + UP * (z - 0.09), q + UP * (z - 0.09), q + UP * z, p + UP * z], None, 0.9)
 
 
 def behind(m, F, xa, xb, y, z0, z1):
@@ -1091,6 +1234,7 @@ def behind(m, F, xa, xb, y, z0, z1):
         if abs(ye - y) > 0.03:
             lo, hi = min(y - 0.05, ye), max(y, ye) + 0.05
             m.box('ta_brick', (x + s * 0.14, (lo + hi) / 2, (z0 + z1) / 2 - 0.35), (0.15, (hi - lo) / 2, (z1 - z0) / 2 + 0.15), None, 0.95, skip='z')
+            m.box('ta_slab', (x + s * 0.13, (lo + hi) / 2, z1 - 0.08), (0.22, (hi - lo) / 2 + 0.10, 0.115), None, 1.0, 0.04)      # its coping, that the floor runs up to
 
 
 def half(m, rng, sx):
@@ -1115,7 +1259,7 @@ def half(m, rng, sx):
     st = [s for s in PLAN['stairs'] if s['foot'][0] * sx > 25]
     lane, ward = next(s for s in st if s['name'] == 'Lane stair'), next(s for s in st if s['name'] == 'Ward stair')
     g = lambda s: [(s['foot'][0] - s['w'] / 2 - 0.62, s['foot'][0] + s['w'] / 2 + 0.62)]
-    retaining(m, edge(F1, x0, x1), Z[0], Z[1], rng, g(lane))
+    retaining(m, edge(F1, x0, x1), Z[0], Z[1], rng, g(lane), [(-26.2, 26.2)])          # (the arcades' roofs)
     retaining(m, edge(F2, x0, x1), Z[1], Z[2], rng, g(ward))
     for s in (lane, ward):
         stair(m, s['foot'], s['d'], s['w'], s['z0'], s['z1'], s['n'], s['run'] / s['n'], rng)
@@ -1125,6 +1269,10 @@ def half(m, rng, sx):
         xa, xb = g(s)[0]
         e = edge(F, xa, xb)
         flags(m, [(xa, y - 0.02), (xb, y - 0.02)] + [(p[0], max(p[1], y)) for p in reversed(e)], s['z1'] - 0.004, cell=0)
+        a, b = s['foot'][0] - s['w'] / 2, s['foot'][0] + s['w'] / 2     # (in the flight's own width the street's round stones, down to its last tread)
+        if m.lod < 2:
+            _flags(m, [V((a, y, 0)), V((b, y, 0))] + [V((p[0], max(p[1], y), 0)) for p in reversed(edge(F, a, b))], s['z1'] + 0.045, 1.05, 'ta_path', 0)
+            m.poly('ta_slab', [V((a, y, s['z1'] - 0.03)), V((b, y, s['z1'] - 0.03)), V((b, y, s['z1'] + 0.045)), V((a, y, s['z1'] + 0.045))], None, 0.9)
         behind(m, F, xa, xb, y, s['z0'], s['z1'])
 
 
@@ -1216,22 +1364,23 @@ def middle(m, rng):
             w = bay - 0.95
             nn = [8, 5, 2][m.lod]
             f = lambda q: 2.72 + 0.62 * math.sqrt(max(0, 1 - (q / (w / 2)) ** 2))
-            xs = [-bay / 2] + [-w / 2 + w * j / nn for j in range(nn + 1)] + [bay / 2]
+            arc = [-w / 2 * math.cos(math.pi * j / nn) for j in range(nn + 1)]      # (by even turns: the stones at its feet stand as fair as those at its crown)
+            xs = [-bay / 2] + arc + [bay / 2]
             for q, r in zip(xs, xs[1:]):
                 zq, zr = (f(q) if abs(q) <= w / 2 + 1e-6 else 2.7), (f(r) if abs(r) <= w / 2 + 1e-6 else 2.7)
                 m.poly('ta_brick', [(x + q, y0 + 0.12, zq), (x + r, y0 + 0.12, zr), (x + r, y0 + 0.12, 3.75), (x + q, y0 + 0.12, 3.75)])
                 m.poly('ta_slab', [(x + q, y0 + 0.12, zq), (x + q, y0 + 0.9, zq), (x + r, y0 + 0.9, zr), (x + r, y0 + 0.12, zr)], None, 0.7)
                 m.poly('ta_brick', [(x + r, y0 + 0.9, zr), (x + q, y0 + 0.9, zq), (x + q, y0 + 0.9, 3.75), (x + r, y0 + 0.9, 3.75)], None, 0.7)
-            surround(m, place((x, y0 + 0.14, 0), (0, -1)), [(-q, f(q)) for q in [w / 2 - w * j / nn for j in range(nn + 1)]], 0.34, 0.12, rng)
+            surround(m, place((x, y0 + 0.14, 0), (0, -1)), [(-q, f(q)) for q in reversed(arc)], 0.34, 0.12, rng)
             if i == 1 and s < 0:                                      # the closed way down to Onu-Koro
                 doorway(m, (x, y1 - 0.02, 0), (0, -1), 2.2, 2.9, rng, deep=0.5, wide=0.4)
-            else:
+            elif abs(x) < 21:                                         # (further out the terrace's own wall stands before it)
                 window(m, (x, y1, 1.2), (0, -1), 0.7, 1.5, rng, tone=0.9)
         m.poly('ta_slab', [(xa, y0 + 0.12, 3.6), (xa, y1, 3.6), (xb, y1, 3.6), (xb, y0 + 0.12, 3.6)], None, 0.55)
         face(m, (xa, y1), (xb, y1), -0.5, 3.7, (0, -1), rng=rng)
         for x, o in ((xa, -1), (xb, 1)):
             for d_ in (1, -1):                                        # (seen from the stair, and from in under it)
-                m.poly('ta_brick', [(x - 0.01 * o * (d_ != o), y, q) for y, q in ((y0 + 0.12, 2.9), (y1, 2.9), (y1, 3.98), (y0 + 0.12, 3.98))][::d_])
+                m.poly('ta_brick', [(x - 0.01 * o * (d_ != o), y, q) for y, q in ((y0 + 0.12, 2.68), (y1, 2.68), (y1, 4.0), (y0 + 0.12, 4.0))][::d_])
         course(m, (xa, y0 + 0.12), (xb, y0 + 0.12), Z[1] - 0.14, (0, -1), 0.30, 0.24, rng, 1.6, deep=0.5)
         course(m, (xb if s > 0 else xa, y0 + 0.12), (xb if s > 0 else xa, y1), Z[1] - 0.14, (s, 0), 0.30, 0.14, rng, 1.6, deep=0.3)
         flags(m, [(xa, y0 + 0.1), (xb, y0 + 0.1), (xb, y1 + 0.01), (xa, y1 + 0.01)], Z[1], cell=4)
@@ -1279,7 +1428,7 @@ def tier(m, x0, x1, y0, y1, z0, z1, rng, front=(), sides=(), skip=(), holes={}):
     for k, (a, b, out) in sides_.items():
         if k in skip:
             continue
-        face(m, a, b, z0 - 0.5, z1 - 0.4, out, 0.0, rng=rng, cell=3.0, rough=20, clear=[(x - x0 if k == 'f' else 0, z0 + z - 0.4, w, z0 + z + h) for x, z, w, h in (front if k == 'f' else ())] + [(x, z0 + z - 0.5, w + 0.5, z0 + z + h + 0.3) for x, z, w, h in holes.get(k, ())])
+        face(m, a, b, z0 - 0.5, z1 - 0.03, out, 0.0, rng=rng, cell=3.0, rough=20, clear=[(x - x0 if k == 'f' else 0, z0 + z - 0.4, w, z0 + z + h) for x, z, w, h in (front if k == 'f' else ())] + [(x, z0 + z - 0.5, w + 0.5, z0 + z + h + 0.3) for x, z, w, h in holes.get(k, ())])
         course(m, a, b, z0 + 0.25, out, 0.9, 0.16, rng, 1.7)
         course(m, a, b, z0 + H * 0.60, out, 0.30, 0.14, rng, 1.6)
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -1315,7 +1464,7 @@ def castle_back(m, rng, z, R1, R2, R3):
         port(m, (c, yr, z + 5.45), out, 0.72, rng)
         for dx in (-2.0, 2.0):                                        # (and the cellars' slits under them)
             window(m, (c + dx, Y, g + 2.5), out, 0.6, 1.5, rng, wide=0.2, tone=0.9)
-        xs = [-half + 2 * half * k / n for k in range(n + 1)]
+        xs = [-half * math.cos(math.pi * k / n) for k in range(n + 1)]
         for a, b in zip(xs, xs[1:]):                                  # the arch: its face over the curve, its soffit, its stones
             m.poly('ta_brick', [(c + b, Y, zc(b)), (c + a, Y, zc(a)), (c + a, Y, zc_), (c + b, Y, zc_)])
             m.poly('ta_slab', [(c + a, Y, zc(a)), (c + b, Y, zc(b)), (c + b, yr, zc(b)), (c + a, yr, zc(a))], None, 0.8)
@@ -1331,7 +1480,7 @@ def castle_back(m, rng, z, R1, R2, R3):
         m.box('ta_slab', (x, Y + 0.50, z + 0.55), (0.92, 0.82, 0.13), None, 1.1, 0.05, skip='y')
         m.box('ta_brick', (x, Y + 0.30, z + 2.7), (0.68, 0.60, 2.1), None, 1.0, 0.05, 0.04, skip='zy')
         m.box('ta_slab', (x, Y + 0.30, z + 4.85), (0.80, 0.70, 0.13), None, 1.1, 0.05, skip='y')
-        pointed(m, (x, Y + 0.30, 0), 0.92, z + 4.95, 1.9, rng, flare=0)
+        pointed(m, (x, Y + 0.30, 0), 0.92, z + 4.95, 0.55, rng, flare=0)
     # the terrace on it
     flags(m, [(-x1, 61.58), (x1, 61.58), (x1, Y), (-x1, Y)], R1, cell=4)
     battlement(m, (x1 - 1.9, Y - 0.02), (-x1 + 1.9, Y - 0.02), R1, out, rng)
@@ -1342,7 +1491,10 @@ def castle_back(m, rng, z, R1, R2, R3):
         m.drum('ta_brick', c, [(1.82, R1 - 2.5), (1.78, R1 + 4.0)], k)
         m.drum('ta_slab', c, [(1.80, R1 - 0.2), (1.98, R1 - 0.12), (1.98, R1 + 0.16), (1.80, R1 + 0.22)], k)
         m.drum('ta_slab', c, [(1.80, R1 + 3.6), (2.12, R1 + 3.9), (2.12, R1 + 4.2), (1.9, R1 + 4.2)], k)
-        pointed(m, c, 2.35, R1 + 4.15, 5.2, rng, n=[10, 8, 6][m.lod], flare=0.5)
+        m.poly('ta_slab', [V((c[0] + 2.1 * math.cos(2 * math.pi * i / k), c[1] + 2.1 * math.sin(2 * math.pi * i / k), R1 + 4.2)) for i in range(k)], None, 0.9)
+        for i in range(7):                                            # (a flat top with merlons, as the square towers have)
+            a = 2 * math.pi * (i + 0.5) / 7
+            merlon_block(m, 0, 0.46, place((c[0] + 2.08 * math.cos(a), c[1] + 2.08 * math.sin(a), R1 + 4.18), (math.cos(a), math.sin(a))), rng, d=0.24, h=0.85)
         for a in (-20, 35, 90):
             q = V((math.cos(math.radians(a)) * s, math.sin(math.radians(a))))
             window(m, (c[0] + q.x * 1.74, c[1] + q.y * 1.74, R1 + 1.0), (q.x, q.y), 0.62, 1.7, rng, wide=0.18)
@@ -1372,7 +1524,7 @@ def castle_back(m, rng, z, R1, R2, R3):
 
 def castle(m, rng):
     """The castle on its own terrace: a hall one walks into, stairs up both its flanks to the first roof, one to the second, one
-    to the beacon; its faces full of lit windows (the 2001 square's), its towers' pointed roofs over them."""
+    to the beacon; its faces full of lit windows (the 2001 square's), its square towers over them."""
     z, y0, y1 = Z[3], 46.8, 61.6
     # its terrace, faced toward the court, and the stair up
     cs = next(s for s in PLAN['stairs'] if s['name'] == 'Castle stair')
@@ -1382,7 +1534,10 @@ def castle(m, rng):
         face(m, (s * X, Y0), (s * X, Y1), Z[2] - 0.5, z - 0.2, (s, 0), rng=rng)
         course(m, (s * X, Y0), (s * X, Y1), z - 0.10, (s, 0), 0.34, 0.2, rng, 1.6)
         quoins(m, s * X, Y0, Z[2], z - 0.3, -s, 1, rng, w=0.9)
-    face(m, (-X, Y1), (X, Y1), Z[2] - 0.5, z - 0.1, (0, 1))
+    face(m, (-X, Y1), (X, Y1), Z[2] - 0.5, z, (0, 1))
+    for s in (-1, 1):                                                 # a kerb along what drops away
+        parapet(m, (s * X, Y0 + 0.3), (s * X, Y1), z, (s, 0), rng)
+        parapet(m, (s * 27.2, Y1), (s * (X - 0.45), Y1), z, (0, 1), rng)
     flags(m, [(-X, Y0), (X, Y0), (X, Y1), (-X, Y1)], z, 1.0, cell=6)
     stair(m, cs['foot'], cs['d'], cs['w'], cs['z0'], cs['z1'], cs['n'], cs['run'] / cs['n'], rng)
     # the first tier: two wings and the hall between
@@ -1402,7 +1557,7 @@ def castle(m, rng):
             m.box('ta_brick', (x, y0 - 0.45, z + hh / 2 - 0.2), (w, 0.75, hh / 2), None, 1.0, 0.05, 0.05, skip='z')
             m.box('ta_slab', (x, y0 - 0.45, z + 0.35), (w + 0.16, 0.92, 0.5), None, 1.0, 0.06, skip='zY')
             m.box('ta_slab', (x, y0 - 0.45, z + hh - 0.05), (w + 0.14, 0.9, 0.16), None, 1.06, 0.05)
-            pointed(m, (x, y0 - 0.45, 0), w * 1.35, z + hh + 0.1, 2.1, rng, flare=0)
+            pointed(m, (x, y0 - 0.45, 0), w * 1.35, z + hh + 0.1, 0.55, rng, flare=0)
         # a hanging fire basket each side of the door
         M = place((s * 3.75, y0 - 1.2, z + 4.3), (0, -1))
         m.drum('ta_iron', M @ V((0, 0.5, -0.45)), [(0.14, 0.0), (0.42, 0.34), (0.48, 0.62), (0.40, 0.62), (0.05, 0.3)], [12, 8, 6][m.lod], ledge='ta_iron')
@@ -1420,31 +1575,40 @@ def castle(m, rng):
         m.poly('ta_brick', [(p, y0, z + top(p)), (q, y0, z + top(q)), (q, y0, R1 - 0.4), (p, y0, R1 - 0.4)])
         m.poly('ta_brick', [(p, y0, z + top(p)), (p, y0 + 1.7, z + top(p)), (q, y0 + 1.7, z + top(q)), (q, y0, z + top(q))], None, 0.8)
         m.poly('ta_brick', [(q, y0 + 1.7, z + top(q)), (p, y0 + 1.7, z + top(p)), (p, y0 + 1.7, z + 7.4), (q, y0 + 1.7, z + 7.4)], None, 0.8)
+    # (the hall's own walls are plain: no brick stands out of them)
     for s in (-1, 1):
         m.poly('ta_brick', [(s * D, y0, z), (s * D, y0 + 1.7, z), (s * D, y0 + 1.7, z + 3.5), (s * D, y0, z + 3.5)][::1 if s < 0 else -1], None, 0.8)
         a, b = sorted((s * D, s * 9.6))
-        face(m, (a, y0 + 1.7), (b, y0 + 1.7), z, z + 7.4, (0, 1), tone=0.8, rng=rng, rough=24)
-        face(m, (s * 9.6, y0 + 1.7), (s * 9.6, y1 - 1.4), z, z + 7.4, (-s, 0), tone=0.8, rng=rng, rough=24)
+        face(m, (a, y0 + 1.7), (b, y0 + 1.7), z, z + 7.4, (0, 1), tone=0.8)
+        face(m, (s * 9.6, y0 + 1.7), (s * 9.6, y1 - 1.4), z, z + 7.4, (-s, 0), tone=0.8)
         for y in (50.6, 54.2, 57.8):
             column(m, (s * 7.4, y, z), 0.55, 7.3, rng, 0.95)
-    face(m, (-9.6, y1 - 1.4), (9.6, y1 - 1.4), z, z + 7.4, (0, -1), tone=0.8, rng=rng, rough=24)
-    m.poly('ta_slab', [(-9.6, y0 + 1.7, z + 7.35), (-9.6, y1 - 1.4, z + 7.35), (9.6, y1 - 1.4, z + 7.35), (9.6, y0 + 1.7, z + 7.35)], None, 0.55)
+    face(m, (-9.6, y1 - 1.4), (9.6, y1 - 1.4), z, z + 7.4, (0, -1), tone=0.8)
+    nx, ny = [(12, 9), (6, 5), (1, 1)][m.lod]                         # (its ceiling: in cells, for the fires' light on it; a stone beam from column to column)
+    for i in range(nx):
+        for j in range(ny):
+            xa, xb = (-9.6 + 19.2 * (i + k) / nx for k in (0, 1))
+            ya, yb = (y0 + 1.7 + (y1 - 3.1 - y0) * (j + k) / ny for k in (0, 1))
+            m.poly('ta_slab', [(xa, ya, z + 7.35), (xa, yb, z + 7.35), (xb, yb, z + 7.35), (xb, ya, z + 7.35)], None, 0.62)
+    for y in (50.6, 54.2, 57.8) if m.lod < 2 else ():
+        for k in range(8 if m.lod == 0 else 2):
+            w_ = 9.6 / (8 if m.lod == 0 else 2)
+            m.box('ta_slab', (-9.6 + w_ * (2 * k + 1), y, z + 7.12), (w_, 0.42, 0.26), None, 0.9, skip='Z')
     for x in (-3.4, 0, 3.4):
-        window(m, (x, y1 - 1.42, z + 2.4), (0, -1), 1.1, 3.0, rng, tone=0.9)
-    ringed(m, (0, 54.2), 4.6, z + 0.03, rng)
-    m.drum('ta_slab', (0, 54.2, z), [(1.75, 0.0), (1.7, 0.55), (1.45, 0.62), (1.35, 0.35)], [20, 12, 8][m.lod])
-    ember(m, (0, 54.2, z + 0.32), 1.3, 1.5, rng)
+        window(m, (x, y1 - 1.42, z + 4.05), (0, -1), 1.1, 2.7, rng, tone=0.9)      # (over the story circle's wall, which stands in the hall's middle: ta_props.py amaja)
     # the first roof, its parapet open where the stairs land
     flags(m, [(-27, y0), (27, y0), (27, y1), (-27, y1)], R1, cell=6)
     battlement(m, (-27, y0 + 0.02), (27, y0 + 0.02), R1, (0, -1), rng)
     for s in (-1, 1):
         battlement(m, (s * 26.98, y0 + 0.6), (s * 26.98, 59.4), R1, (s, 0), rng)
-        stair(m, (s * 29.1, 48.0), (0, 1), 4.4, z, R1, 28, 11.8 / 28, rng, cheeks=False)
+        stair(m, (s * 29.1, 48.0), (0, 1), 4.4, z, R1, 28, 11.8 / 28, rng, cheeks=(s,))
         a, b = sorted((s * 26.9, s * 31.3))
         for p, q, out in (((a, 59.8), (b, 59.8), (0, -1)), ((s * 31.3, 59.8), (s * 31.3, 61.9), (s, 0)), ((a, 61.9), (b, 61.9), (0, 1))):
             face(m, p, q, z - 0.4, R1 - 0.15, out, rng=rng)
             course(m, p, q, R1 - 0.12, out, 0.26, 0.12, rng, 1.6)
         flags(m, [(a, 59.78), (b, 59.78), (b, 61.9), (a, 61.9)], R1, cell=3)
+        parapet(m, (s * 31.54, 60.42), (s * 31.54, 61.9), R1, (s, 0), rng)
+        parapet(m, (s * 27.3, 61.9), (s * 31.16, 61.9), R1, (0, 1), rng)
         square_tower(m, (s * 22.8, 50.9, 0), 2.75, R1 - 0.6, R1 + (13.5 if s > 0 else 11.0), 9.0, rng, wins=((0.22, 0.60), (0.45,), (0.45,), (0.45,)), batter=0.45, ww=0.8, wh=1.8)
     castle_back(m, rng, z, R1, R2, R3)
     # the second tier
@@ -1458,11 +1622,13 @@ def castle(m, rng):
     battlement(m, (14.98, b0 + 0.6), (14.98, b1), R2, (1, 0), rng)
     battlement(m, (-14.98, b0 + 0.6), (-14.98, 58.9), R2, (-1, 0), rng)
     battlement(m, (15, b1 - 0.02), (-15, b1 - 0.02), R2, (0, 1), rng)
-    stair(m, (-16.8, 49.4), (0, 1), 3.8, R1, R2, 24, 10.2 / 24, rng, cheeks=False)
+    stair(m, (-16.8, 49.4), (0, 1), 3.8, R1, R2, 24, 10.2 / 24, rng, cheeks=(-1,))
     for p, q, out in (((-18.7, 59.6), (-15, 59.6), (0, -1)), ((-18.7, 59.6), (-18.7, b1), (-1, 0)), ((-18.7, b1), (-15, b1), (0, 1))):
         face(m, p, q, R1 - 0.4, R2 - 0.15, out, rng=rng)
         course(m, p, q, R2 - 0.12, out, 0.26, 0.12, rng, 1.6)
     flags(m, [(-18.7, 59.58), (-14.9, 59.58), (-14.9, b1), (-18.7, b1)], R2, cell=3)
+    parapet(m, (-18.94, 60.22), (-18.94, b1), R2, (-1, 0), rng)
+    parapet(m, (-18.56, b1), (-15.2, b1), R2, (0, 1), rng)
     # the keep, and the beacon on it
     tier(m, -6, 6, 55.4, 61.2, R2, R3, rng, [(x, 1.0, 0.85, 1.6) for x in (-3.8, 0, 3.8)], holes={'b': [(6 - x, 1.1, 0.85, 1.9) for x in (-3.8, 0, 3.8)]})
     flags(m, [(-6, 55.4), (6, 55.4), (6, 61.2), (-6, 61.2)], R3, cell=3)
@@ -1470,17 +1636,19 @@ def castle(m, rng):
     battlement(m, (-5.98, 56.0), (-5.98, 61.2), R3, (-1, 0), rng)
     battlement(m, (5.98, 56.0), (5.98, 58.6), R3, (1, 0), rng)
     battlement(m, (6, 61.18), (-6, 61.18), R3, (0, 1), rng)
-    stair(m, (7.55, 53.3), (0, 1), 3.0, R2, R3, 15, 6.3 / 15, rng, cheeks=False)
+    stair(m, (7.55, 53.3), (0, 1), 3.0, R2, R3, 15, 6.3 / 15, rng, cheeks=(1,))
     for p, q, out in (((6, 59.6), (9.05, 59.6), (0, -1)), ((9.05, 59.6), (9.05, 61.2), (1, 0)), ((9.05, 61.2), (6, 61.2), (0, 1))):
         face(m, p, q, R2 - 0.4, R3 - 0.15, out)
         course(m, p, q, R3 - 0.12, out, 0.26, 0.1, rng, 1.6)
     flags(m, [(5.9, 59.58), (9.05, 59.58), (9.05, 61.2), (5.9, 61.2)], R3, cell=3)
+    parapet(m, (9.29, 60.22), (9.29, 61.2), R3, (1, 0), rng)
+    parapet(m, (6.3, 61.2), (8.9, 61.2), R3, (0, 1), rng)
     m.drum('ta_slab', (0, 58.3, R3), [(1.25, 0.0), (1.05, 0.25), (0.85, 0.9), (1.5, 1.35), (1.62, 1.6), (1.42, 1.62), (1.2, 1.35)], [18, 10, 7][m.lod])
     ember(m, (0, 58.3, R3 + 1.32), 1.15, 2.2, rng)
     square_tower(m, (-9.6, 58.6, 0), 2.1, R2 - 0.5, R2 + 11.5, 8.5, rng, wins=((0.25, 0.62), (0.62,), (0.45,), (0.45,)), batter=0.35, ww=0.7, wh=1.6)
 
 
-BUILD = {'wall': lambda m, r: wall(m, r, 'wall'), 'wall_stair': lambda m, r: wall(m, r, 'wall_stair'), 'wall_door': lambda m, r: wall(m, r, 'wall_door'),
+BUILD = {'guard': guard, 'wall': lambda m, r: wall(m, r, 'wall'), 'wall_stair': lambda m, r: wall(m, r, 'wall_stair'), 'wall_door': lambda m, r: wall(m, r, 'wall_door'),
          'tower': tower, 'gate': gate, 'hut_a': hut_a, 'hut_c': hut_c, 'hut_d': hut_d, 'vakama': vakama, 'shore': shore, 'lamp': lamp, 'brazier': post, 'west': west, 'east': east, 'middle': middle,
          'castle': castle}
 
@@ -1503,12 +1671,47 @@ def dirs(n):
 def build(piece, lod):
     m = Mesh(lod)
     BUILD[piece](m, random.Random(sum(map(ord, piece)) * 7 + 1))
+    settle(m, piece)
     return m
 
 
-def warmth(m):
-    """What shines in a piece: [(place, how strong, the way it faces or None)] - its fires and its windows."""
-    out = [(V((x, y, z + 0.6 * h)), 1.5 * r * (1 + h), None) for x, y, z, r, h in m.fires]
+def settle(m, piece):
+    """Takes out every loose brick that is not wholly on plain wall: one that reaches over a window, a door, a string course, a corner's
+    stones, a floor, another loose brick, or a place where there is no wall."""
+    if not m.loose:
+        return
+    own = {i for a, n, *_ in m.loose for i in range(a, a + n)}
+    vs, fs = [], []
+    for i, (_, pts, *_r) in enumerate(m.f):
+        if i not in own:
+            fs.append(tuple(range(len(vs), len(vs) + len(pts))))
+            vs += pts
+    tree, gone, kept = BVHTree.FromPolygons(vs, fs), set(), []
+    for a, n, M, w, h in m.loose:
+        O_, at = (M.to_3x3() @ V((0, 1, 0))).normalized(), M @ V((0, 0, 0))
+        w_, h_ = w + 0.05, h + 0.05
+        bad = any(abs((at - q).dot(O_)) < 0.3 and abs((Q.inverted() @ at).x) < w_ + w2 and abs((Q.inverted() @ at).z) < h_ + h2 for Q, q, w2, h2 in kept)
+        for i in range(7):
+            for k in range(5):
+                if bad:
+                    break
+                x, z = w_ * (i / 3 - 1), h_ * (k / 2 - 1)
+                q = tree.ray_cast(M @ V((x, 0.45, z)), -O_, 0.75)[0]
+                bad = q is None or not -0.09 < (M.inverted() @ q).y < 0.02     # (a tower's face leans: its bricks stand a little off it)
+        c = [M @ V((x, 0.06, z)) for x, z in ((-w_, -h_), (w_, -h_), (w_, h_), (-w_, h_))]
+        for p, q in zip(c, c[1:] + c[:1]):                            # and nothing that cuts through it from the side
+            bad = bad or tree.ray_cast(p, (q - p).normalized(), (q - p).length)[0] is not None or tree.ray_cast(q, (p - q).normalized(), (q - p).length)[0] is not None
+        if bad:
+            gone |= set(range(a, a + n))
+        else:
+            kept.append((M, at, w, h))
+    m.f = [q for i, q in enumerate(m.f) if i not in gone]
+    print('LOOSE', piece, 'kept', len(kept), 'taken out', len(m.loose) - len(kept), flush=True)
+
+
+def warmth(m, more=()):
+    """What shines in a piece: [(place, how strong, the way it faces or None)] - its fires, `more` that burn by it, and its windows."""
+    out = [(V((x, y, z + 0.6 * h)), 1.5 * r * (1 + h), None) for x, y, z, r, h in [*m.fires, *more]]
     pane_ = {}
     for mat, pts, _, tone, _s in m.f:
         if mat != 'ta_glow' or len(pts) < 3:
@@ -1524,10 +1727,10 @@ def warmth(m):
     return out
 
 
-def shade(m, tree, ground, seed):
+def shade(m, tree, ground, seed, more=()):
     """Every corner's tone: how open it lies (rays), a slow stain over the stone, soot under the glow, its own face's tone."""
     D = dirs(28 if m.lod == 0 else 20)
-    W, cells = warmth(m), {}
+    W, cells = warmth(m, more), {}
     for i, (q, k, _) in enumerate(W):                                 # (by 6 m boxes, each lamp in all it reaches)
         for x in (-1, 0, 1):
             for y in (-1, 0, 1):
@@ -1575,7 +1778,7 @@ def shade(m, tree, ground, seed):
                     continue
                 l = math.sqrt(l2) + 1e-6
                 w += k * max(0.0, 0.25 + 0.75 * d.dot(n) / l) / (0.6 + l2) * (1 - l2 / 36) * (1 if face_ is None else 0.35 + 0.65 * max(0.0, -d.dot(face_) / l))
-            w = min(w, 1.6) * (0.4 + 0.6 * min(1.0, memo[key]))
+            w = min(w + room(p, n, more), 1.6) * (0.4 + 0.6 * min(1.0, memo[key]))
             if DARK == (1.0, 1.0, 1.0):
                 g = memo[key] * tone
                 row.append((g + SHINE[0] * w, g + SHINE[1] * w, g + SHINE[2] * w))
@@ -1584,6 +1787,22 @@ def shade(m, tree, ground, seed):
                 row.append(tuple(memo[key] / open_[key] * open_[key] ** d * t_ + s_ * w for d, t_, s_ in zip(DARK, t3, SHINE)))
         out.append(row)
     return out
+
+
+ROOMS = [((-10.0, 44.4, 13.6), (10.0, 60.6, 21.6), 7.0)]                # a closed room no sun comes into, and how strong its fires light all of it: the castle's hall
+
+
+def room(p, n, fires):
+    """How much a room's own fires light a corner in it (ta/ta_game.py has the same)."""
+    w = 0.0
+    for lo, hi, k in ROOMS if fires else ():
+        if all(lo[i] <= p[i] <= hi[i] for i in range(3)):
+            for x, y, z, r, h in fires:
+                if all(lo[i] <= (x, y, z)[i] <= hi[i] for i in range(3)):
+                    d = V((x, y, z + 0.6 * h)) - p
+                    l2 = d.length_squared
+                    w += k * 1.5 * r * (1 + h) * max(0.0, 0.2 + 0.8 * d.dot(n) / math.sqrt(l2 + 1e-9)) / (3.0 + l2) * max(0.0, 1 - l2 / 260)
+    return w
 
 
 STORE = 2.4                                                           # game_export.mjs TONES
@@ -1671,8 +1890,10 @@ def main():
                 k = len(vs)
                 vs += pts
                 fs.append(tuple(range(k, k + len(pts))))
-            sunk = piece in ('castle', 'middle', 'east', 'west', 'tower', 'gate')
-            tones = shade(whole, BVHTree.FromPolygons(vs, fs), None if sunk else 0.0, 3.0)
+            sunk = piece in ('castle', 'guard', 'middle', 'east', 'west', 'tower', 'gate')
+            # (what stands in the plan's own frame is warmed by every fire the city burns about it: data/ta_koro_fires.json, ta/ta_game.py)
+            by = json.load(open(os.path.join(HERE, '../matanui/data/ta_koro_fires.json')))['fires'] if PREFIX == 'ta' and piece in ('castle', 'middle', 'east', 'west') else ()
+            tones = shade(whole, BVHTree.FromPolygons(vs, fs), None if sunk else 0.0, 3.0, by)
             parts = [(piece, whole, tones)]
             if piece in SPLIT:
                 lo, hi, z = SPLIT[piece]

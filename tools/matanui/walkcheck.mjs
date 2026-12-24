@@ -177,7 +177,7 @@ function steer(x, z, tx, tz, radius, near, wide = 30, LATTICE = 0.5) {
 
 /** Walk from point to point of `pts` ([x, z]), turning toward each next one; returns where it ends and how high. */
 function follow(pts, radius, from) {
-  let [x, z] = pts[0], y = ground.height(x, z, from ?? ground.terrain(x, z) + 0.2), gone = 0, reached = 0;
+  let [x, z] = pts[0], y = ground.height(x, z, from ?? ground.terrain(x, z) + 0.2), gone = 0, reached = 0, wet = 0;
   ground.dt = STEP / 6;
   for (let k = 1; k < pts.length; k++) {
     const [tx, tz] = pts[k];
@@ -189,10 +189,12 @@ function follow(pts, radius, from) {
       if (Math.hypot(nx - x, nz - z) < STEP * 0.02) break;              // held
       gone += Math.hypot(nx - x, nz - z);
       x = nx; z = nz; y = ground.height(x, z, y);
+      const f = ground.fluidAt(x, z, y);
+      if (f.kind) wet = Math.max(wet, f.kind === FLUID.LAVA ? f.depth + 10 : f.depth);
     }
     if (reached < k) break;
   }
-  return { x, z, y, gone, reached };
+  return { x, z, y, gone, reached, wet };
 }
 
 let bad = 0;
@@ -218,7 +220,11 @@ for (const s of meta.structures.sites) {
       const sx = cx + w[0] * outside, sz = cz + w[1] * outside;
       const a = walk(sx, sz, -w[0], -w[1], radius, outside + 30, (x, z) => Math.hypot(x - cx, z - cz) < 6);
       if (Math.hypot(a.x - cx, a.z - cz) < 6.5) return { a, arrived: true };
-      // (held on the straight way: round what holds it)
+      // (held on the straight way: a few metres aside past what holds it, a statue in the middle of a street; else any way there is)
+      for (const o of [4, -4, 6, -6, 8, -8, 10, -10]) {
+        const at = (m) => [a.x - w[0] * m - w[1] * o, a.z - w[1] * m + w[0] * o], pts = [[sx, sz], [a.x + w[0] * 9, a.z + w[1] * 9], at(-4), at(12), [cx + w[0] * 4, cz + w[1] * 4]], q = follow(pts, radius);
+        if (q.reached === pts.length - 1) return { a: { ...q, stray: Math.abs(o) }, arrived: true, round: true };
+      }
       const r = steer(sx, sz, cx, cz, radius, 6);
       return r ? { a: r, arrived: true, round: true } : { a, arrived: false };
     });

@@ -186,12 +186,11 @@ def ta_koro(h, placed):
         piece('tower', np.array(q['at']) + n * 5.2, 0, n)
 
     # ---- the houses, every door on its street ----
-    houses, doors = {}, []
+    houses = {}
     for q in P['houses']:
         f = np.array(q['f'])
         piece(q['kind'], q['at'], P['Z'][q['level']] + 0.03, -f)
         houses[q['kind']] = houses.get(q['kind'], 0) + 1
-        doors.append((np.array(q['at']), f, q['r'], q['level']))
 
     # ---- floors over a way: decks ----
     def deck(x0, x1, y0, y1, top, thick, ident):
@@ -215,60 +214,41 @@ def ta_koro(h, placed):
     site.decks.append({'shape': 'path', 'points': [{'x': round(float(q[0]), 2), 'y': round(Y0 + z, 2), 'z': round(float(q[1]), 2)} for q, z in ((a, R2), (b, R3))],
                        'width': 3.0, 'rail': False, 'thick': 0.4, 'id': 'ta_castle_stair'})
 
-    # ---- the lights of the streets: braziers round the Square, lamps along the streets, none before a door ----
-    lights, count = [], {'brazier': 0, 'lamp': 0}
-
-    def light(name, q, level, near=5.0):
-        q = np.array(q, float)
-        for c, f, r, lv in doors:
-            if lv != level:
-                continue
-            d = q - c
-            if np.hypot(*d) < r + 0.8:                                 # (in a house)
-                return
-            if 0 < d @ f < r + 9.0 and abs(d @ np.array([-f[1], f[0]])) < 1.9:      # (before its door)
-                return
-        for v in P['stairs']:                                          # (on a stair or at its foot or head)
-            f, dv = np.array(v['foot']), np.array(v['d'], float)
-            d = q - f
-            if -min(9.0, 1.5 + v['w'] / 2) < d @ dv < v['run'] + 3.0 and abs(d @ np.array([-dv[1], dv[0]])) < v['w'] / 2 + 0.9:
-                return
-        if any(np.hypot(*(q - o)) < near for o in lights) or np.hypot(*(q - np.array(P['suva'][:2]))) < 7.5:
-            return
-        w = at(q)
-        site.piece(f'lm/ta_{name}', w[0], w[1], Y0 + P['Z'][level] + 0.05, yaw0)
-        lights.append(q)
+    # ---- what stands about in it (tools/landmarks/ta/ta_game.py: the props' own places), the streets' lights, the Guard's house ----
+    T = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'ta_koro_things.json')))
+    count = {'brazier': 0, 'lamp': 0}
+    for name in T['pieces']:
+        piece(name[3:], (0, 0), 0)
+    for name, x, y, k in T['lights']:
+        w = at((x, y))
+        site.piece(f'lm/ta_{name}', w[0], w[1], Y0 + P['Z'][k] + (0.10 if k == 0 and abs(x) < 27 and -43 < y < -8 else 0.05), yaw0)      # (the Square's paving lies higher)
         count[name] += 1
-    sq = np.array(next(q for q in P['plazas'] if q['name'] == 'The Square')['poly'])
-    sc, sr = (sq.max(0) + sq.min(0)) / 2, (sq.max(0) - sq.min(0)) / 2 - 1.6
-    for deg in np.arange(9.0, 369.0, 18.0):
-        q = sc + sr * (np.cos(np.radians(deg)), np.sin(np.radians(deg)))
-        if q[1] < -8.6 and not (abs(q[0]) < 7.2 and q[1] < sc[1]):     # (clear of the arcades and of the boulevard)
-            light('brazier', q, 0, near=6.0)
-    for sx in (-1, 1):                                                 # fires that frame the great stairs and the castle's door
-        light('brazier', (sx * 9.6, -9.2), 0, near=2.0)
-        light('brazier', (sx * 8.8, 31.8), 2, near=2.0)
-    for v in P['streets']:
-        pts = np.array(v.get('pts') or [], float)
-        if len(pts) < 2:
-            continue
-        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
-        for i, m in enumerate(np.arange(6.0, s[-1] - 4.0, 13.0)):
-            q = np.array([np.interp(m, s, pts[:, a]) for a in (0, 1)])
-            t = np.array([np.interp(m + 0.5, s, pts[:, a]) - np.interp(m - 0.5, s, pts[:, a]) for a in (0, 1)])
-            t /= max(np.hypot(*t), 1e-6)
-            light('lamp', q + np.array([-t[1], t[0]]) * (v['w'] / 2 - 0.55) * (1 if i % 2 else -1), v['level'], near=8.0)
+    piece('guard', T['guard']['at'], 0.055, T['guard']['n'])
+    turned = lambda a: facing(*way((-np.sin(a), np.cos(a))))           # (a turn in the plan, counter-clockwise from above -> a piece's)
+    for kind, x, y, a_, b_, turn, top, thick, ident in T['decks']:
+        w = at((x, y))
+        o = {'shape': kind, 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2)}
+        o.update({'r': a_} if kind == 'disc' else {'hx': a_, 'hz': b_, 'yaw': round(turned(turn), 4), 'rise': 0.0})
+        site.decks.append({**o, 'top': round(Y0 + top, 2), 'rail': False, 'thick': thick, 'id': ident})
+    for kind, x, y, a_, b_, turn, z0, z1 in T['solids']:
+        w = at((x, y))
+        if kind == 'circle':
+            site.circle(w[0], w[1], a_, Y0 + z1, foot=Y0 + z0)
+        else:
+            site.box(w[0], w[1], a_, b_, turned(turn), Y0 + z1, foot=Y0 + z0)
 
     # ---- the bridge: a natural ridge of cooled lava from the gate's passage to the shore (ta_fort.py bridge: 80 m along its
-    # y, its road at its z 0, +y toward the gate); no rail: what falls in burns (the lava's own rules) - and the gate on the
+    # y, its road at its z 0, +y toward the gate), its uneven heads under one level floor of the shore gate's flagstones (`ta_road`: a
+    # deck; the owner: "make it the same floor material as the entrance"); no rail: what falls in burns (the lava's own rules) - and the gate on the
     # shore, set in the lake's own rock (01_terrain.py raises it, 01b_cliffs.py `lake` stands the cliffs' pieces either side) ----
     d_in = P['B'] + 3.0                                               # its gate end 2.6 m into the passage
     bc = c0 + g * (d_in + 40.0)
-    site.piece('lm/ta_bridge', bc[0], bc[1], Y0 + 0.06, yaw0)
+    site.piece('lm/ta_bridge', bc[0], bc[1], Y0 + 0.06 - LF['bridge_sink'], yaw0)
+    deck(-4.94, 4.94, -154.4, -78.0, 0.06, 0.6, 'ta_road')
     fort = c0 + g * (d_in + 83.5)
     site.piece('lm/ta_shore', fort[0], fort[1], Y0, yaw0)
     site.keep += [(fort[0] + g[0] * 14.0, fort[1] + g[1] * 14.0, 16.0), (fort[0] + g[0] * 34.0, fort[1] + g[1] * 34.0, 12.0)]
-    note = {'wall_sections': len(P['segs']), 'stairs': sum(1 for q in P['segs'] if q['kind'] == 'wall_stair'), 'towers': len(P['joints']), 'houses': houses, 'lights': count,
+    note = {'wall_sections': len(P['segs']), 'stairs': sum(1 for q in P['segs'] if q['kind'] == 'wall_stair'), 'towers': len(P['joints']), 'houses': houses, 'lights': count, 'things': len(T['pieces']), 'solids': len(T['solids']),
             'decks': len(site.decks), 'bridge_m': 80.0, 'pieces': len(site.pieces)}
     return site, note
 

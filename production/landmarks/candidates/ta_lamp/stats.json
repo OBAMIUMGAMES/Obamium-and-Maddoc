@@ -1,20 +1,20 @@
 {
  "LOD0": {
-  "ta_slab": 90,
+  "ta_slab": 250,
   "ta_iron": 96,
-  "ta_glow": 27,
-  "total": 213
+  "ta_glow": 105,
+  "total": 451
  },
  "LOD1": {
-  "ta_slab": 30,
+  "ta_slab": 80,
   "ta_iron": 64,
-  "ta_glow": 18,
-  "total": 112
+  "ta_glow": 70,
+  "total": 214
  },
  "LOD2": {
   "ta_slab": 18,
   "ta_iron": 40,
-  "ta_glow": 12,
-  "total": 70
+  "ta_glow": 4,
+  "total": 62
  }
 }

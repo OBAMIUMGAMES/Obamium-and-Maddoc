@@ -7094,7 +7094,7 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    6102,
+    5898,
     1339,
     177
    ],
@@ -7120,19 +7120,6 @@
      "tones": 7.2,
      "hours": "ta"
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_glow": {
      "factor": [
       1,
@@ -7153,6 +7140,19 @@
      "roughness": 0.550000011920929,
      "metalness": 0,
      "tones": 2.4
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7168,7 +7168,7 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    5120,
+    4940,
     1251,
     171
    ],
@@ -7194,19 +7194,6 @@
      "tones": 7.2,
      "hours": "ta"
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_glow": {
      "factor": [
       1,
@@ -7227,6 +7214,19 @@
      "roughness": 0.550000011920929,
      "metalness": 0,
      "tones": 2.4
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7242,7 +7242,7 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    10086,
+    9706,
     2303,
     299
    ],
@@ -7268,19 +7268,6 @@
      "tones": 7.2,
      "hours": "ta"
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_glow": {
      "factor": [
       1,
@@ -7301,6 +7288,19 @@
      "roughness": 0.550000011920929,
      "metalness": 0,
      "tones": 2.4
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7316,7 +7316,7 @@
    "shadow": 1,
    "far": 2400,
    "tris": [
-    19845,
+    19233,
     4672,
     821
    ],
@@ -7342,19 +7342,6 @@
      "tones": 7.2,
      "hours": "ta"
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_glow": {
      "factor": [
       1,
@@ -7375,6 +7362,19 @@
      "roughness": 0.550000011920929,
      "metalness": 0,
      "tones": 2.4
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7390,9 +7390,9 @@
    "shadow": 1,
    "far": 4000,
    "tris": [
-    4464,
-    720,
-    238
+    4424,
+    736,
+    236
    ],
    "materials": {
     "ta_brick": {
@@ -7466,7 +7466,7 @@
      ],
      "y": [
       1.95,
-      4.35
+      5.05
      ],
      "plane": [
       0,
@@ -7476,9 +7476,9 @@
    ],
    "far": 4000,
    "tris": [
-    4622,
-    878,
-    270
+    5152,
+    960,
+    304
    ],
    "materials": {
     "ta_brick": {
@@ -7546,9 +7546,9 @@
    "shadow": 1,
    "far": 4000,
    "tris": [
-    16042,
-    3525,
-    131
+    15530,
+    3819,
+    329
    ],
    "materials": {
     "ta_brick": {
@@ -7593,19 +7593,6 @@
      "metalness": 0,
      "tones": 2.4
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
      "normal": "mason_ta_pave_n",
@@ -7616,6 +7603,19 @@
      "shared": "mason_ta_pave",
      "tones": 7.2,
      "hours": "ta"
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7679,9 +7679,9 @@
    ],
    "far": 4000,
    "tris": [
-    53985,
-    11888,
-    794
+    53699,
+    13024,
+    1280
    ],
    "materials": {
     "ta_brick": {
@@ -7726,19 +7726,6 @@
      "metalness": 0,
      "tones": 2.4
     },
-    "ta_void": {
-     "factor": [
-      1,
-      1,
-      1
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true,
-     "hours": "ta",
-     "pane": true
-    },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
      "normal": "mason_ta_pave_n",
@@ -7748,6 +7735,19 @@
      "gpuBytes": 699136,
      "shared": "mason_ta_pave",
      "tones": 7.2
+    },
+    "ta_void": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -7810,9 +7810,9 @@
    ],
    "far": 4000,
    "tris": [
-    45442,
-    13656,
-    3162
+    61298,
+    22092,
+    8394
    ],
    "materials": {
     "ta_slab": {
@@ -7835,28 +7835,6 @@
      "shared": "mason_ta_brick",
      "tones": 7.2
     },
-    "ta_void": {
-     "factor": [
-      0.012,
-      0.01,
-      0.01
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true
-    },
-    "ta_glow": {
-     "factor": [
-      1,
-      0.4,
-      0.07
-     ],
-     "roughness": 0.8500000238418579,
-     "metalness": 0,
-     "tones": 2.4,
-     "unlit": true
-    },
     "ta_gem": {
      "factor": [
       0.5,
@@ -7876,6 +7854,17 @@
      "gpuBytes": 699136,
      "shared": "mason_ta_pave",
      "tones": 7.2
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.8500000238418579,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
     },
     "ta_iron": {
      "factor": [
@@ -7910,9 +7899,9 @@
    ],
    "far": 420,
    "tris": [
-    213,
-    112,
-    70
+    451,
+    214,
+    62
    ],
    "materials": {
     "ta_slab": {
@@ -7969,9 +7958,9 @@
    ],
    "far": 420,
    "tris": [
-    279,
-    162,
-    102
+    605,
+    280,
+    104
    ],
    "materials": {
     "ta_slab": {
@@ -8051,9 +8040,9 @@
    ],
    "far": 4000,
    "tris": [
-    13853,
-    2925,
-    752
+    13699,
+    2967,
+    816
    ],
    "materials": {
     "ta_pave": {
@@ -8076,16 +8065,6 @@
      "shared": "mason_ta_path",
      "tones": 7.2
     },
-    "ta_brick": {
-     "colour": "mason_ta_brick_c",
-     "normal": "mason_ta_brick_n",
-     "size": 1024,
-     "roughness": 0.853,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ta_brick",
-     "tones": 7.2
-    },
     "ta_slab": {
      "colour": "mason_ta_slab_c",
      "normal": "mason_ta_slab_n",
@@ -8094,6 +8073,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_brick": {
+     "colour": "mason_ta_brick_c",
+     "normal": "mason_ta_brick_n",
+     "size": 1024,
+     "roughness": 0.853,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_brick",
      "tones": 7.2
     },
     "ta_glow": {
@@ -8163,9 +8152,9 @@
    ],
    "far": 4000,
    "tris": [
-    13798,
-    2899,
-    742
+    13622,
+    2941,
+    806
    ],
    "materials": {
     "ta_pave": {
@@ -8188,16 +8177,6 @@
      "shared": "mason_ta_path",
      "tones": 7.2
     },
-    "ta_brick": {
-     "colour": "mason_ta_brick_c",
-     "normal": "mason_ta_brick_n",
-     "size": 1024,
-     "roughness": 0.853,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ta_brick",
-     "tones": 7.2
-    },
     "ta_slab": {
      "colour": "mason_ta_slab_c",
      "normal": "mason_ta_slab_n",
@@ -8206,6 +8185,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_brick": {
+     "colour": "mason_ta_brick_c",
+     "normal": "mason_ta_brick_n",
+     "size": 1024,
+     "roughness": 0.853,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_brick",
      "tones": 7.2
     },
     "ta_glow": {
@@ -8320,9 +8309,9 @@
    ],
    "far": 4000,
    "tris": [
-    15941,
-    4831,
-    1411
+    14687,
+    4665,
+    1409
    ],
    "materials": {
     "ta_pave": {
@@ -8393,7 +8382,7 @@
       1,
       1
      ],
-     "roughness": 0.8500000238418579,
+     "roughness": 1,
      "metalness": 0,
      "tones": 2.4,
      "unlit": true,
@@ -8426,13 +8415,6 @@
      -45.1,
      0.36,
      0.9
-    ],
-    [
-     0,
-     14.32,
-     -54.2,
-     1.3,
-     1.5
     ]
    ],
    "clear": [
@@ -8514,9 +8496,9 @@
    ],
    "far": 4000,
    "tris": [
-    59589,
-    12752,
-    2366
+    62244,
+    13176,
+    2348
    ],
    "materials": {
     "ta_brick": {
@@ -8639,9 +8621,9 @@
    ],
    "far": 4000,
    "tris": [
-    76496,
-    17057,
-    2534
+    76632,
+    18549,
+    3190
    ],
    "materials": {
     "ta_brick": {
@@ -8686,18 +8668,2178 @@
      "metalness": 0,
      "tones": 2.4
     },
+    "ta_pave": {
+     "colour": "mason_ta_pave_c",
+     "normal": "mason_ta_pave_n",
+     "size": 1024,
+     "roughness": 0.857,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_pave",
+     "tones": 7.2
+    },
     "ta_void": {
      "factor": [
       1,
       1,
       1
      ],
-     "roughness": 0.8500000238418579,
+     "roughness": 1,
      "metalness": 0,
      "tones": 2.4,
      "unlit": true,
      "hours": "ta",
      "pane": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_court_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     17.6,
+     8.47,
+     -38.1,
+     0.76,
+     2.1
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    13079,
+    4103,
+    1096
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_court_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    20007,
+    4722,
+    1565
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end0_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    2725,
+    967,
+    324
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end0_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    3366,
+    1026,
+    368
+   ],
+   "materials": {
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end1_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    4975,
+    1681,
+    556
+   ],
+   "materials": {
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end1_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    2447,
+    768,
+    218
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end2_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    1799,
+    445,
+    154
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_end2_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    3495,
+    1256,
+    348
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_gate_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     20.749,
+     4.22,
+     65.69,
+     0.15,
+     0.42
+    ],
+    [
+     19.66,
+     4.22,
+     65.873,
+     0.15,
+     0.42
+    ],
+    [
+     19.843,
+     4.22,
+     66.962,
+     0.15,
+     0.42
+    ],
+    [
+     20.932,
+     4.22,
+     66.779,
+     0.15,
+     0.42
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    32049,
+    9433,
+    2537
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_gold": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.38,
+     "metalness": 0.8,
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_gate_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     -16,
+     0.47,
+     64.6,
+     0.76,
+     2.1
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    15553,
+    5400,
+    1851
+   ],
+   "materials": {
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_hall",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     4.547,
+     15.45,
+     -53.909,
+     0.34,
+     0.85
+    ],
+    [
+     -4.547,
+     15.45,
+     -53.909,
+     0.34,
+     0.85
+    ],
+    [
+     -1.512,
+     15.1,
+     -49.258,
+     0.18,
+     0.48
+    ],
+    [
+     1.512,
+     15.1,
+     -49.258,
+     0.18,
+     0.48
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    23767,
+    10433,
+    2487
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_keep",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 900,
+   "mound": false,
+   "tris": [
+    5571,
+    1202,
+    439
+   ],
+   "materials": {
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_market_en",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    23226,
+    5441,
+    1858
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_market_es",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    20009,
+    4841,
+    1600
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_market_wn",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    19539,
+    4510,
+    1503
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_market_ws",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    16522,
+    5153,
+    1426
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_mid1_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    4381,
+    1515,
+    490
+   ],
+   "materials": {
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_mid1_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    2874,
+    1035,
+    354
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_roof_e",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     17.4,
+     4.47,
+     2.6,
+     0.76,
+     2.1
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    6955,
+    3053,
+    1073
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_roof_w",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    33952,
+    9429,
+    2643
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_shrine",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     6.7,
+     10.32,
+     -8,
+     0.33,
+     0.95
+    ],
+    [
+     3.649,
+     10.32,
+     -13.619,
+     0.33,
+     0.95
+    ],
+    [
+     -3.649,
+     10.32,
+     -13.619,
+     0.33,
+     0.95
+    ],
+    [
+     -6.7,
+     10.32,
+     -8,
+     0.33,
+     0.95
+    ],
+    [
+     -3.649,
+     10.32,
+     -2.381,
+     0.33,
+     0.95
+    ],
+    [
+     3.649,
+     10.32,
+     -2.381,
+     0.33,
+     0.95
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    15951,
+    10969,
+    3597
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_square",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    1056,
+    662,
+    272
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_yard_en",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "fires": [
+    [
+     53.521,
+     8.93,
+     -51.447,
+     0.42,
+     0.85
+    ]
+   ],
+   "far": 420,
+   "mound": false,
+   "tris": [
+    33879,
+    12287,
+    3163
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_yard_es",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    5288,
+    1730,
+    594
+   ],
+   "materials": {
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_yard_wn",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    26141,
+    7713,
+    2012
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_weave": {
+     "colour": "mason_po_weave_c",
+     "normal": "mason_po_weave_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_weave",
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_life_yard_ws",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    60
+   ],
+   "shadow": 2,
+   "far": 420,
+   "mound": false,
+   "tris": [
+    3664,
+    1310,
+    432
+   ],
+   "materials": {
+    "po_wood": {
+     "colour": "mason_po_wood_c",
+     "normal": "mason_po_wood_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_wood",
+     "tones": 2.4
+    },
+    "po_rope": {
+     "colour": "mason_po_rope_c",
+     "normal": "mason_po_rope_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_rope",
+     "tones": 2.4
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_statue",
+   "name": "TOA TAHU",
+   "copies": true,
+   "lod": [
+    18,
+    75
+   ],
+   "shadow": 1,
+   "fires": [
+    [
+     2.107,
+     0.92,
+     23.893,
+     0.32,
+     0.75
+    ],
+    [
+     -2.107,
+     0.92,
+     23.893,
+     0.32,
+     0.75
+    ],
+    [
+     -2.107,
+     0.92,
+     28.107,
+     0.32,
+     0.75
+    ],
+    [
+     2.107,
+     0.92,
+     28.107,
+     0.32,
+     0.75
+    ]
+   ],
+   "far": 1200,
+   "mound": false,
+   "tris": [
+    44926,
+    18060,
+    4691
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    },
+    "ta_metal": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.5,
+     "metalness": 0.2,
+     "tones": 2.4
+    },
+    "ta_gold": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.38,
+     "metalness": 0.8,
+     "tones": 2.4
+    },
+    "ta_glow": {
+     "factor": [
+      1,
+      0.4,
+      0.07
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_road",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    40,
+    140
+   ],
+   "shadow": -1,
+   "far": 1200,
+   "mound": false,
+   "tris": [
+    4106,
+    2412,
+    1187
+   ],
+   "materials": {
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
     },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
@@ -8708,6 +10850,76 @@
      "gpuBytes": 699136,
      "shared": "mason_ta_pave",
      "tones": 7.2
+    },
+    "ta_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ta_guard",
+   "name": "TA-KORO",
+   "copies": true,
+   "lod": [
+    60,
+    200
+   ],
+   "shadow": 1,
+   "far": 1900,
+   "mound": false,
+   "tris": [
+    6006,
+    1902,
+    693
+   ],
+   "materials": {
+    "ta_pave": {
+     "colour": "mason_ta_pave_c",
+     "normal": "mason_ta_pave_n",
+     "size": 1024,
+     "roughness": 0.857,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_pave",
+     "tones": 7.2
+    },
+    "ta_slab": {
+     "colour": "mason_ta_slab_c",
+     "normal": "mason_ta_slab_n",
+     "size": 1024,
+     "roughness": 0.859,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_slab",
+     "tones": 7.2
+    },
+    "ta_brick": {
+     "colour": "mason_ta_brick_c",
+     "normal": "mason_ta_brick_n",
+     "size": 1024,
+     "roughness": 0.853,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ta_brick",
+     "tones": 7.2
+    },
+    "ta_gem": {
+     "factor": [
+      0.5,
+      0.018,
+      0.012
+     ],
+     "roughness": 0.18000000715255737,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
    "gpuBytes": 0
